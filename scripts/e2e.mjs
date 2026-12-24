@@ -3,15 +3,21 @@
 // scripts/throwaway-convex.mjs, so it starts with the server up, the app on it, and `npx convex` and
 // VITE_CONVEX_URL pointing at it; the server goes when this ends, however it ends.
 //
-// In order: the fake world (scripts/fake-world.mjs) starts; the server's settings point every outside
-// service at it, turn the test-only functions on and give sign-in its keys, timed jobs left off; the
-// seed (convex/e2e/seed.ts) makes a league; then Playwright (playwright.e2e.config.ts) runs, the app on
-// a port of its own. A test reads who the seed made, and where the fake is, from E2E_ENV's settings.
+// In order: the fake world (scripts/fake-world.mjs) starts; the competitions read are set as the fresh
+// start sets them (Premier League on, Scotland off); the server's settings point every outside service
+// at it, give Sportmonks a token the fake takes, turn the test-only functions on and give sign-in its
+// keys, timed jobs left off; the six-hourly read and the positions read run once, loading the recorded
+// Premier League, every man with a position; the seed (convex/e2e/seed.ts) makes a league; then
+// Playwright (playwright.e2e.config.ts) runs, the app on a port of its own. A test reads who the seed made, and where the fake is, from E2E_ENV's settings.
 
 import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { SPORTMONKS_TOKEN_ENV } from "../convex/football/sportmonks/sportmonksUrls.ts";
 import { ADMIN_EMAIL_SETTING, E2E_FUNCTIONS_SETTING, OUTSIDE_WORLD_SETTING, RESEND_KEY_SETTING, SITE_URL_SETTING } from "../convex/outbound/deploymentSettings.ts";
 import { startFakeWorld } from "./fake-world.mjs";
+import { COMPETITIONS } from "./fresh-start.mjs";
 import { signInKeys } from "./live-setup/secrets.mjs";
 import { captured } from "./live-setup/tools.mjs";
 import { localUrl } from "./port.mjs";
@@ -22,13 +28,17 @@ import { CONVEX_CLI, freePorts } from "./throwaway-convex.mjs";
 const E2E_ADMIN = "e2e-admin@example.com";
 /** Resend's key on the throwaway server: email goes to the fake world, which takes any key. */
 const FAKE_RESEND_KEY = "re_e2e_fake";
+/** Sportmonks' token on the throwaway server: its reads go to the fake world, which takes any. */
+const FAKE_SPORTMONKS_TOKEN = "sportmonks-e2e-fake";
+/** The reads that load the football, in order: clubs, players and matches, then each man's position. */
+const FOOTBALL_READS = ["football/sportmonks/sportmonksSync:run", "football/sportmonks/sportmonksPositionsSync:run"];
 const PLAYWRIGHT_CLI = join(CHECKOUT, "node_modules", "@playwright", "test", "cli.js");
 
 /** The settings Playwright and its tests read from the run. */
 export const E2E_ENV = { appPort: "E2E_APP_PORT", fakeWorld: "E2E_FAKE_WORLD_URL", seed: "E2E_SEED" };
 
-/** The throwaway server's settings: every outside service at the fake world at `fakeUrl`, the test-only
- *  functions on, sign-in's links to `siteUrl` signed with `keys`. Timed jobs stay off: TIMED_JOBS_ON is
+/** The throwaway server's settings: every outside service at the fake world at `fakeUrl`, Sportmonks'
+ *  token one it takes, the test-only functions on, sign-in's links to `siteUrl` signed with `keys`. Timed jobs stay off: TIMED_JOBS_ON is
  *  never among them. */
 export function serverSettings({ fakeUrl, siteUrl, keys }) {
   return {
@@ -37,6 +47,7 @@ export function serverSettings({ fakeUrl, siteUrl, keys }) {
     [ADMIN_EMAIL_SETTING]: E2E_ADMIN,
     [SITE_URL_SETTING]: siteUrl,
     [RESEND_KEY_SETTING]: FAKE_RESEND_KEY,
+    [SPORTMONKS_TOKEN_ENV]: FAKE_SPORTMONKS_TOKEN,
     ...keys,
   };
 }
@@ -46,6 +57,27 @@ async function convex(args, input) {
   const { code, stdout, stderr } = await captured(process.execPath, [CONVEX_CLI, ...args], { cwd: CHECKOUT, env: process.env, input });
   if (code !== 0) throw new Error(`npx convex ${args.slice(0, 2).join(" ")} failed (${code}):\n${stdout}${stderr}`);
   return stdout.trim();
+}
+
+/** The competitions read set as the fresh start sets them, in one import. Before the token, or the
+ *  first read seeds its own list, Scotland on. */
+async function setCompetitions() {
+  const dir = mkdtempSync(join(tmpdir(), "e2e-"));
+  try {
+    const file = join(dir, "sportmonksCompetitions.json");
+    writeFileSync(file, JSON.stringify(COMPETITIONS));
+    await convex(["import", "--table", "sportmonksCompetitions", "--format", "jsonArray", "--replace", "--yes", file]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Loads the recorded Premier League through the fake world. A read that fails logs it and carries
+ *  on, so the fake's misses are what say one did: the run stops on any. */
+async function loadFootball(fake) {
+  for (const read of FOOTBALL_READS) await convex(["run", read, JSON.stringify({ trigger: "manual" })]);
+  const misses = fake.misses();
+  if (misses.length > 0) throw new Error(`loading the football asked the fake outside world for what it has no recording of:\n${misses.join("\n")}`);
 }
 
 /** Runs Playwright to its end, its output passed through, and resolves with its exit code. */
@@ -63,9 +95,11 @@ async function e2e(args) {
   const fake = await startFakeWorld();
   try {
     const [appPort] = await freePorts();
+    await setCompetitions();
     const settings = serverSettings({ fakeUrl: fake.url, siteUrl: localUrl(appPort), keys: signInKeys() });
     // On stdin, as a value read from the arguments could be taken for a flag (a key starts "-----").
     for (const [name, value] of Object.entries(settings)) await convex(["env", "set", name], value);
+    await loadFootball(fake);
     const seed = await convex(["run", "e2e/seed:seed"]);
     return await playwright(args, {
       ...process.env,
