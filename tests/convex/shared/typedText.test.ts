@@ -46,6 +46,14 @@ test("S13.2: names differing only by an invisible character are the same name, a
   expect(nameKey("Red Army")).not.toBe(nameKey("RedArmy"));
 });
 
+test("S13.2: names differing only by how an accent is typed, one character or a letter and a combining mark, are the same name", () => {
+  const composed = "Café";
+  const combining = "Café";
+  expect(nameKey(combining)).toBe(nameKey(composed));
+  expect(nameKey("CAFÉ")).toBe(nameKey(composed));
+  expect(typedName(combining, 30, REFUSALS)).toBe(combining);
+});
+
 test("S13.2: a name whose letters need a joiner to read properly is still let in", () => {
   const persian = "می‌خواهم";
   expect(typedName(persian, 30, REFUSALS)).toBe(persian);

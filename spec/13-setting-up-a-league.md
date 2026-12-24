@@ -29,7 +29,8 @@ comes to exist, fills, changes and ends.
   name, so "rovers " is refused when "Rovers" exists (Craig, 14 Nov 2026, grill batch 3). Invisible
   characters are ignored when names are compared, so "Rovers" with a zero-width space in it is
   refused when "Rovers" exists; the name is kept as typed (Craig, 24 Dec 2026, on #3732: "Refuse
-  it as taken"). A name of only invisible characters, such as a zero-width space, is refused as
+  it as taken"). An accent typed as one character or as a letter and a combining mark is the
+  same name, so a second "Café" is refused either way (as built for #3069). A name of only invisible characters, such as a zero-width space, is refused as
   blank, as one of only spaces is, and so is any other text typed on the site, such as a Mail or
   feedback (as built for #3068; 24 Dec 2026, on #3737). `S13.2`
 - The admin can name a team's manager directly, from the command line; the commissioner and
