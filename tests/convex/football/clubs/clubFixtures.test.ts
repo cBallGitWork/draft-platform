@@ -4,13 +4,13 @@ import {
   fixturesOf,
   type HeldMatch,
 } from "../../../../convex/football/clubs/clubFixtures";
-import { previewPremierLeague } from "../../../../src/competition/preview";
+import { previewCompetition } from "../../../../src/competition/preview";
 import { previewClub, proLeague } from "../../../../src/shared/preview";
 import {
   ARSENAL,
   CHELSEA,
   SPURS,
-} from "../../../support/src/premierLeague.harness";
+} from "../../../support/src/competition.harness";
 
 // A club's matches from its side (spec/18, the Fixtures tab, `S18.9`): each at home or away by the
 // match's home and away clubs (#1966).
@@ -63,7 +63,7 @@ test("S18.7: an abandoned match isn't the club's next, though its feed reads it 
 });
 
 test("the preview's Arsenal plays half its season at home and half away", () => {
-  const { fixtures } = previewPremierLeague.useClub(
+  const { fixtures } = previewCompetition.useClub(
     proLeague.leagueId,
     previewClub("ARS").code,
   )!;

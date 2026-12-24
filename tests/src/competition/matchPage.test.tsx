@@ -34,7 +34,7 @@ import { fullTime, halfTime, ownGoalWords } from "../../../src/shared/match/word
 import { FIXTURE, matchOf, openMatch } from "../../support/src/matchPage.harness";
 import { styledColour } from "../../support/src/styledColour";
 import { headToHead, playing, slot, teamSide } from "../../support/src/matchup.harness";
-import { ARSENAL, CHELSEA, plMatch } from "../../support/src/premierLeague.harness";
+import { ARSENAL, CHELSEA, plMatch } from "../../support/src/competition.harness";
 import { league, manager, openApp } from "../../support/src/shell.harness";
 
 // The team sheets and team stats are matchSheets.test.tsx's.
@@ -43,7 +43,7 @@ describe("reaching it", () => {
   it("opens from a Premier League fixture's score, for the league the app is in", async () => {
     const begun = Date.now() - HOUR_MS;
     const app = openApp(PREMIER_LEAGUE_PATH, manager, {
-      premierLeague: {
+      competition: {
         firstKickoffs: [{ gameweek: 9, firstKickoff: begun }],
         matches: { 9: [plMatch(FIXTURE, ARSENAL, CHELSEA, begun, { state: "live", homeGoals: 2, awayGoals: 1, minutes: 67 })] },
         match: matchOf(),
@@ -53,7 +53,7 @@ describe("reaching it", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: MATCH_TITLE })).toBeTruthy();
     expect(app.path()).toBe(matchPath(FIXTURE));
-    expect(app.premierLeague.useMatch).toHaveBeenLastCalledWith(league.leagueId, expect.any(Number), FIXTURE);
+    expect(app.competition.useMatch).toHaveBeenLastCalledWith(league.leagueId, expect.any(Number), FIXTURE);
     // Under the Football section, whose tab stays lit.
     expect(screen.getByRole("link", { name: "Football" }).getAttribute("data-status")).toBe("active");
   });
@@ -74,7 +74,7 @@ describe("reaching it", () => {
 
   it("opens from a player's status on the matchup, at his match", async () => {
     const app = openApp(MATCHUP_PATH, manager, {
-      premierLeague: { match: matchOf() },
+      competition: { match: matchOf() },
       matchup: {
         matchup: headToHead({
           kind: "scored",
@@ -90,7 +90,7 @@ describe("reaching it", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: MATCH_TITLE })).toBeTruthy();
     expect(app.path()).toBe(matchPath(FIXTURE));
-    expect(app.premierLeague.useMatch).toHaveBeenLastCalledWith(league.leagueId, expect.any(Number), FIXTURE);
+    expect(app.competition.useMatch).toHaveBeenLastCalledWith(league.leagueId, expect.any(Number), FIXTURE);
   });
 
   it("a man whose club has no match has no match to open", async () => {
@@ -106,7 +106,7 @@ describe("reaching it", () => {
   it("a fixture before kickoff links from its v", async () => {
     const soon = Date.now() + HOUR_MS;
     openApp(PREMIER_LEAGUE_PATH, manager, {
-      premierLeague: { firstKickoffs: [{ gameweek: 9, firstKickoff: soon }], matches: { 9: [plMatch(FIXTURE, ARSENAL, CHELSEA, soon)] } },
+      competition: { firstKickoffs: [{ gameweek: 9, firstKickoff: soon }], matches: { 9: [plMatch(FIXTURE, ARSENAL, CHELSEA, soon)] } },
     });
     const link = await screen.findByRole("link", { name: matchLinkLabel(ARSENAL.name, CHELSEA.name, null) });
     expect(link.textContent).toBe(versusWords);

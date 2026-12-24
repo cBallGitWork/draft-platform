@@ -34,7 +34,7 @@ import { fakeScouting } from "./scouting.harness";
 import { fakeDraft } from "./draft.harness";
 import { fakeTrades } from "./trades.harness";
 import { fakeHome } from "./home.harness";
-import { fakePremierLeague } from "./premierLeague.harness";
+import { fakeCompetition } from "./competition.harness";
 import { fakeTable } from "./table.harness";
 import { MY_TEAM_NAME } from "./teams.harness";
 import { LEAGUE_NAME } from "../convex/leagues.harness";
@@ -171,7 +171,7 @@ const FAKES = {
   home: fakeHome,
   myTeam: fakeMyTeam,
   matchup: fakeMatchup,
-  premierLeague: fakePremierLeague,
+  competition: fakeCompetition,
   admin: fakeAdmin,
   feedback: fakeFeedback,
   patches: fakePatches,
