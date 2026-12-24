@@ -321,7 +321,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
 - The league each person used last is a row in `lastLeagues`, by email, not in the browser, so
   the app opens it on any device they sign in on (#76).
 - Squads (#122): a `squadPlayers` row (league, team, FPL `code`) for each player on a team, one
-  team per player per league (index `by_leagueId_and_playerCode`). Assigning, moving and
+  team per player per league (index `by_leagueId_and_playerId`). Assigning, moving and
   releasing a player are filed as `leagueEvents` for Mail, and so is a draft pick, as an
   assignment; each pick is also a `draftPicks` row (league, pick number, team, `code`), and the
   draft's row in `drafts` (#1089, one a league at most) keeps the squad rules its picks follow

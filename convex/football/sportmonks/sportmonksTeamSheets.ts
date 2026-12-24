@@ -94,7 +94,7 @@ export function sheetMen(match: RawFixture): TeamSheetMan[] {
     const places = placesOf(match, side, theirs);
     return theirs.map(({ playerId, started }) => {
       const place = places.get(playerId);
-      return { playerId: playerId, started, ...(place && { formationPlace: place }) };
+      return { playerId, started, ...(place && { formationPlace: place }) };
     });
   });
 }

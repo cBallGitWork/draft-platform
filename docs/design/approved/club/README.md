@@ -1,6 +1,6 @@
 # Football: a club's page
 
-Route: `/premier-league/club/$clubCode`, checked on `/premier-league/club/$clubCode?preview=manager`.
+Route: `/premier-league/club/$clubId`, checked on `/premier-league/club/$clubId?preview=manager`.
 For #1935.
 
 ## The picture
