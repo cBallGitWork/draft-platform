@@ -7818,6 +7818,39 @@
               "value": true
             },
             "optional": true
+          },
+          "formationBlocks": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "literal",
+                          "value": "preset"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "classic"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  },
+                  "entriesAbove": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": false
+                  }
+                }
+              }
+            },
+            "optional": true
           }
         }
       }
