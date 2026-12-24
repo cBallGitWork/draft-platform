@@ -3,11 +3,13 @@
   "entry": [
     "src/main.tsx!",
     "convex/**/*.ts!",
+    "!convex/_generated/**",
     "scripts/*.mjs!",
     "tests/**/*.{test,spec}.{ts,tsx,mjs}"
   ],
   "project": ["src/**/*.{ts,tsx}!", "convex/**/*.ts!", "scripts/**/*.mjs!", "tests/**/*.{ts,tsx,mjs}"],
   "ignore": ["convex/_generated/**", "scripts/qa-walk.mjs", "scripts/cortana.mjs", "scripts/sightings.mjs", "scripts/spark-secrets.mjs"],
+  "convex": false,
   "ignoreExportsUsedInFile": false,
   "includeEntryExports": true
 }
