@@ -49,7 +49,7 @@ export const moveWords = "Move";
 export const releaseWords = {
   button: "Release",
   /** Beside the button: a released player goes on waivers, as a manager's drop does (S15.19). */
-  then: `then released for ${hoursWords(WAIVER_MS)}`,
+  then: `then open to bids for ${hoursWords(WAIVER_MS)}`,
   confirm: (name: string, teamName: string) => `Release ${name} from ${teamName}?`,
   yes: "Release him",
   no: "Keep him", // one-home-ok: the words of this kept elsewhere are another feature's, which featureImports keeps out
