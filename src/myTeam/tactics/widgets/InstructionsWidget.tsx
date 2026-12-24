@@ -5,7 +5,7 @@ import { INSTRUCTIONS_TITLE, instructionLines, pointsLine, SIDE_WORDS } from "..
 
 /** The two team instructions picked, one a side, down the Tactics tab's right (spec/05, Team
  *  instructions; #990): what each rewards, and under it what it costs, then the same in points as
- *  the scoring in force holds them (`S05.82`). What else the formation offers is in the toolbar's
+ *  the scoring in force holds them (`S05.84`). What else the formation offers is in the toolbar's
  *  two menus (Craig, 23 Dec 2026: "a sea of info"). */
 export function InstructionsWidget({
   instructions,

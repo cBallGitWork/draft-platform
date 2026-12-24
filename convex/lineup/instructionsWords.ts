@@ -73,7 +73,7 @@ export function pairRefusalWords(refusal: { side: Side; key: string; blockedBy?:
 }
 
 /** One team instruction's points in numbers, as the scoring in force holds them (spec/05
- *  `S05.82`): each line it can gain a man and each it can cost him. */
+ *  `S05.84`): each line it can gain a man and each it can cost him. */
 export interface InstructionPoints {
   instruction: string;
   gains: string[];
@@ -90,7 +90,7 @@ function pointsLineWords({ positions, stats, every, points, most, minMinutes }: 
   ].join(", ");
 }
 
-/** Every instruction the scoring set scores, its gains and costs in words (spec/05 `S05.82`): what
+/** Every instruction the scoring set scores, its gains and costs in words (spec/05 `S05.84`): what
  *  the Tactics tab's menus and Instructions panel show, read from the set, never typed. */
 export const instructionPointsOf = (set: StoredScoringSet): InstructionPoints[] =>
   (set.instructions ?? []).map(({ instruction, lines }) => ({

@@ -26,6 +26,7 @@ import { instructionPointsOf } from "./instructionsWords";
 import { roleStarsShape } from "../stars/starsShape";
 import { roleRunShape } from "../scoring/scoringSetShape";
 import { siteScoringInGameweek } from "../scoring/siteVersions";
+import { notPlayingOf } from "../scouting/notPlaying";
 
 // My team's Tactics tab (#14; spec/05, The pitch): what the pitch is set from. The gameweek is the
 // one a save now is from (lineups.ts's `save`), so the screen edits the lineup that save replaces,
@@ -57,6 +58,9 @@ const squadMember = v.object({
    *  Lineup check flags him by; null for one the football sync doesn't hold. */
   availability: v.union(playerFlagShape.fields.availability, v.null()),
   availabilityReason: playerFlagShape.fields.availabilityReason,
+  /** No minutes in his club's last few finished gameweeks (notPlaying.ts `notPlayingOf`): tagged, and
+   *  Quick Pick picks him only where nobody else fits (spec/05 `S05.83`, `S05.82`). */
+  notPlaying: v.boolean(),
 });
 
 const tacticsShape = v.union(
@@ -77,7 +81,7 @@ const tacticsShape = v.union(
      *  formation's defaults (instructions.ts). */
     picked: instructionPairShape,
     /** Each instruction's points in numbers, as the site's scoring set in the gameweek holds them
-     *  (spec/05 `S05.82`): what it can gain and cost; one it doesn't score is absent. */
+     *  (spec/05 `S05.84`): what it can gain and cost; one it doesn't score is absent. */
     instructionPoints: v.array(instructionPointsShape),
     /** In the order its players joined it. */
     squad: v.array(squadMember),
@@ -130,6 +134,10 @@ async function openTactics(
     ctx,
     members.map(({ playerCode }) => playerCode),
   );
+  const notPlaying = await notPlayingOf(
+    ctx,
+    members.map(({ playerCode }) => playerCode),
+  );
   const squad = await Promise.all(
     members.map(async (member) => {
       const { playerCode } = member;
@@ -147,6 +155,7 @@ async function openTactics(
         number: shirtNumber(member.number, player),
         stars: starsOf(playerCode),
         ...(player === null ? { availability: null, availabilityReason: null } : await flagOf(ctx, player)),
+        notPlaying: notPlaying.has(playerCode),
       };
     }),
   );

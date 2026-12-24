@@ -68,7 +68,7 @@ describe("the lineup to set", () => {
     });
     if (tactics.kind !== "open") throw new Error("expected an open gameweek");
     expect(tactics.squad).toEqual(
-      SQUAD.map((code) => ({ playerCode: code, name: nameOf(code), clubShortName: CLUB.shortName, clubCode: CLUB.code, unheld: false, positions: STARTER_POSITIONS.get(code) ?? [BENCH_POSITION], flagged: [], number: null, stars: noStarsYet(STARTER_POSITIONS.get(code) ?? [BENCH_POSITION]), availability: "available", availabilityReason: null })),
+      SQUAD.map((code) => ({ playerCode: code, name: nameOf(code), clubShortName: CLUB.shortName, clubCode: CLUB.code, unheld: false, positions: STARTER_POSITIONS.get(code) ?? [BENCH_POSITION], flagged: [], number: null, stars: noStarsYet(STARTER_POSITIONS.get(code) ?? [BENCH_POSITION]), availability: "available", availabilityReason: null, notPlaying: false })),
     );
   });
 
@@ -81,7 +81,7 @@ describe("the lineup to set", () => {
     expect(after.kind === "open" && after.runs).toEqual(FIRST_RUNS);
   });
 
-  test("S05.82 sends each instruction's points the site's scoring set holds in the gameweek, none while it scores none", async () => {
+  test("S05.84 sends each instruction's points the site's scoring set holds in the gameweek, none while it scores none", async () => {
     const before = await tacticsAs(ANN);
     expect(before.kind === "open" && before.instructionPoints).toEqual([]);
     const scoring = { ...FIRST_SCORING, ownStats: [...FIRST_ROLE_OWN_STATS], instructions: [...FIRST_INSTRUCTION_SCORING] };
@@ -94,7 +94,7 @@ describe("the lineup to set", () => {
     await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: UNHELD }));
     const tactics = await tacticsAs(ANN);
     if (tactics.kind !== "open") throw new Error("expected an open gameweek");
-    expect(tactics.squad.at(-1)).toEqual({ playerCode: UNHELD, name: unheldPlayerWords(UNHELD), clubShortName: null, clubCode: null, unheld: true, positions: [], flagged: [], number: null, stars: [], availability: null, availabilityReason: null });
+    expect(tactics.squad.at(-1)).toEqual({ playerCode: UNHELD, name: unheldPlayerWords(UNHELD), clubShortName: null, clubCode: null, unheld: true, positions: [], flagged: [], number: null, stars: [], availability: null, availabilityReason: null, notPlaying: false });
     expect(tactics.squad).toHaveLength(SQUAD.length + 1);
   });
 
