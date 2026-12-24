@@ -6,9 +6,8 @@
 // 9 Nov 2026, on #1391, against `/v3/core/types`). Sportmonks has no in-box split, no shot
 // placement, no FPL index and no pass zones, which is most of what is missing (Craig, 9 Nov 2026,
 // on #1196). Clearances off the line have two types (582, 2271): the Premier League's gameweek 10
-// (17 Nov 2026, #2545) sent 582, as it did 95, 121 and 27269 (PASSES_IN_FINAL_THIRD). 27269 is
-// left out until Sportmonks' docs say whether it counts every final-third pass or the successful
-// ones. No match sends CLEANSHEET (194): it is a season-only type, so the clean sheet is worked out
+// (17 Nov 2026, #2545) sent 582, as it did 95, 121 and 27269 (PASSES_IN_FINAL_THIRD), which
+// Sportmonks' docs define as every final-third pass, never only the successful ones (#2961). No match sends CLEANSHEET (194): it is a season-only type, so the clean sheet is worked out
 // in sportmonksPlayerStats.ts.
 
 import { ACCURATE_LAUNCHES, LAUNCHES } from "../../scoring/statKeys";
@@ -70,6 +69,7 @@ export const SPORTMONKS_STAT_IDS: Readonly<Record<string, number>> = {
   total_clearance: 101, // CLEARANCES
   total_contest: 108, // DRIBBLE_ATTEMPTS
   total_cross: 98, // TOTAL_CROSSES
+  total_final_third_passes: 27269, // PASSES_IN_FINAL_THIRD
   total_long_balls: 122, // LONG_BALLS
   total_offside: 51, // OFFSIDES
   total_pass: 80, // PASSES
@@ -124,7 +124,7 @@ export const NOT_IN_SPORTMONKS: readonly string[] = [
   "stand_catch", "stand_save", "successful_final_third_entries", "successful_final_third_entries_open_play",
   "successful_final_third_passes", "successful_open_play_pass", "successful_pen_area_entries",
   "successful_pen_area_entries_open_play", "successful_put_through", "threat", "times_tackled", "total_back_zone_pass",
-  "total_chipped_pass", "total_corners_intobox", "total_cross_nocorner", "total_fastbreak", "total_final_third_passes",
+  "total_chipped_pass", "total_corners_intobox", "total_cross_nocorner", "total_fastbreak",
   "total_flick_on", "total_fwd_zone_pass", "total_high_claim", "total_keeper_sweeper", LAUNCHES, "total_layoffs",
   "total_pull_back", "total_sub_off", "total_sub_on", "total_throws", "touches_in_final_third", "touches_in_opp_box",
   "unsuccessful_touch", "winning_goal", "wins", "won_corners",
