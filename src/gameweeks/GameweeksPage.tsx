@@ -12,6 +12,7 @@ import { useNowEachMinute } from "../shared/useMinute";
 import { notSetWords } from "../shared/words";
 import { countdownWords, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
 import type { LeagueGameweeksView } from "./seam";
+import type { EveryTeamClaimsLink } from "../myTeam/claims/paths";
 import { WaiversPanel } from "./WaiversPanel";
 import {
   begunWords,
@@ -46,13 +47,13 @@ export function GameweeksPage({
   view,
   settingsPath,
   inSection = false,
-  claimsLink = false,
+  claimsLink,
 }: {
   view: LeagueGameweeksView;
   settingsPath: string;
   inSection?: boolean;
-  /** Whether See them › can open the claims: only in the league the app is in, whose My team it opens. */
-  claimsLink?: boolean;
+  /** Where See them › opens every team's claims; none, no link. */
+  claimsLink?: EveryTeamClaimsLink;
 }) {
   const { gameweeks, scoringStart, setUsed } = view;
   /** Which gameweek's tick is waiting on the server; useChange's own busy can't say which row. */
