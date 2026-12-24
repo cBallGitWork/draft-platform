@@ -6,7 +6,7 @@ import { longestLockWaitMs } from "../../admin/platformSettings";
 import { inPremierLeague } from "../../shared/competitions";
 import { LIVE_WINDOW_MS } from "./dueMatches";
 import { logFailure } from "../../shared/errors";
-import { byKickoffOrder, currentFixtures, fixtureByCode, heldFixturesSeason, seasonFixtures } from "../../shared/fixtures";
+import { byKickoffOrder, currentFixtures, fixtureByCode, heldFixturesSeason, seasonFixtures } from "../matches/fixtures";
 import { seasonName } from "../../shared/time";
 import { recordHeldFinals } from "../../stats/gameweekFinals";
 import { statusOf } from "../../stats/matchRecordReads";

@@ -1,8 +1,8 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { delayedFrom, earliestDelay, heldOf } from "../football/matchCommentary";
-import { scoreOf } from "../football/matchScores";
-import { playerByCode, unheldPlayerWords, type PlayerCode } from "../shared/players";
+import { delayedFrom, earliestDelay, heldOf } from "../football/matches/matchCommentary";
+import { scoreOf } from "../football/matches/matchScores";
+import { playerByCode, unheldPlayerWords, type PlayerCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import type { GameweekTeams } from "../gameweekScorer/gameweekScores";
 import type { HeldMatch } from "../gameweekScorer/heldMatches";

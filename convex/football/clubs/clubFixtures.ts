@@ -1,8 +1,8 @@
-import type { Result } from "../table/standings";
-import { FORM_RESULTS } from "../table/standings";
-import { byKickoff } from "../shared/fixtures";
-import type { Club } from "../shared/players";
-import type { ScoreRead } from "./scoreReads";
+import type { Result } from "../../table/standings";
+import { FORM_RESULTS } from "../../table/standings";
+import { byKickoff } from "../matches/fixtures";
+import type { Club } from "./players";
+import type { ScoreRead } from "../matches/scoreReads";
 
 // A real club's matches as its page shows them (#1936; spec/18, Club pages, `S18.7`, `S18.9`): each
 // from the club's side, its form and its next match, pure so the query (clubPage.ts) and the

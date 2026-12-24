@@ -13,7 +13,7 @@ import { RECORDED_SEASON } from "../../support/recorded/season.payloads";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { SEASON_PLAYERS_MOST } from "../../../convex/stats/matchRecords";
 import { seasonTotals } from "../../../convex/stats/seasonStats";
-import { CLUB_PLAYERS_MOST } from "../../../convex/shared/players";
+import { CLUB_PLAYERS_MOST } from "../../../convex/football/clubs/players";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { COMMISSIONER, MANAGERS, actingAs, addManagers, adminCreatesLeague, teamName, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { ARSENAL, CHELSEA, GONE, PALMER, RICE as CDM_RICE, SAKA, insertClubs, insertDroppedPlayer, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";

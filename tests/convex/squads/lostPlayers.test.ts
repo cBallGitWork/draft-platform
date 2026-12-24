@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { lostPlayerName } from "../../../convex/shared/players";
+import { lostPlayerName } from "../../../convex/football/clubs/players";
 import { LOST_FROM_DATA } from "../../../convex/squads/squadPlace";
 import { actingAs, ANN, BOB, COMMISSIONER, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { ARSENAL, insertClubs, UNHELD } from "../../support/convex/footballRows.harness";
@@ -96,6 +96,6 @@ test("S15.22: the line shows on the league's News and on his team's Transactions
 });
 
 test("S15.22: after a Premier League sync every open league is checked, each in its own transaction", async () => {
-  await t.mutation(internal.football.afterFootballSync.afterPlayersSynced, {});
+  await t.mutation(internal.football.matches.afterFootballSync.afterPlayersSynced, {});
   expect((await pendingJobs(t, internal.squads.lostPlayers.lineLostPlayersIn)).map(({ args }) => args[0])).toEqual([{ leagueId }]);
 });

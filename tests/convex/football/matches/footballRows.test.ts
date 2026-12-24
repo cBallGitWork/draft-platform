@@ -3,18 +3,18 @@
 // alone.
 
 import { beforeEach, expect, test } from "vitest";
-import { internal } from "../../../convex/_generated/api";
-import type { Doc } from "../../../convex/_generated/dataModel";
-import { CLUB_COLOURS } from "../../../convex/football/clubColours";
-import schema from "../../../convex/schema";
-import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
-import { ARSENAL, insertClubs, insertPlayers, SAKA } from "../../support/convex/footballRows.harness";
-import { held, NOTHING_CHANGED } from "../../support/convex/seasonSync.harness";
-import { PL_SHIFT, premierLeagueOn, SCOTTISH, sync, syncs, useSportmonks } from "../../support/convex/sportmonks.harness";
-import { freshConvex, pendingJobs, type TestConvex } from "../../support/convex/test.harness";
-import { waiverLeague } from "../../support/convex/waivers.harness";
-import { SM } from "../../support/recorded/sportmonks.payloads";
+import { internal } from "../../../../convex/_generated/api";
+import type { Doc } from "../../../../convex/_generated/dataModel";
+import { CLUB_COLOURS } from "../../../../convex/football/clubs/clubColours";
+import schema from "../../../../convex/schema";
+import { PREMIER_LEAGUE } from "../../../../convex/shared/competitions";
+import { BATCH_SIZE } from "../../../../convex/shared/syncRuns";
+import { ARSENAL, insertClubs, insertPlayers, SAKA } from "../../../support/convex/footballRows.harness";
+import { held, NOTHING_CHANGED } from "../../../support/convex/seasonSync.harness";
+import { PL_SHIFT, premierLeagueOn, SCOTTISH, sync, syncs, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { freshConvex, pendingJobs, type TestConvex } from "../../../support/convex/test.harness";
+import { waiverLeague } from "../../../support/convex/waivers.harness";
+import { SM } from "../../../support/recorded/sportmonks.payloads";
 
 useSportmonks();
 let t: TestConvex;
@@ -22,7 +22,7 @@ beforeEach(() => {
   t = freshConvex();
 });
 
-const { upsertClubs, upsertPlayers, upsertFixtures, markDropped } = internal.football.footballRows;
+const { upsertClubs, upsertPlayers, upsertFixtures, markDropped } = internal.football.matches.footballRows;
 const THREE = ["clubs", "players", "fixtures"] as const;
 const scouted = () => t.run(async (ctx) => (await ctx.db.query("scoutingPlayers").collect()).filter(({ droppedAt }) => droppedAt === undefined).map(({ code }) => code));
 const manHeld = (code: number) => t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique());
@@ -84,7 +84,7 @@ test("S20.39: only the Premier League's players join Scouting and waivers, and o
   ({ t } = await waiverLeague());
   const onWaivers = () => t.run(async (ctx) => (await ctx.db.query("waiverPlayers").collect()).map(({ playerCode }) => playerCode));
   /** Everyone whose claims a queued job ends: the league's own squads among them, which these short reads leave out. */
-  const leavers = async () => (await pendingJobs(t, internal.football.afterFootballSync.playersLeftIn)).flatMap(({ args }) => (args[0] as { playerCodes: number[] }).playerCodes);
+  const leavers = async () => (await pendingJobs(t, internal.football.matches.afterFootballSync.playersLeftIn)).flatMap(({ args }) => (args[0] as { playerCodes: number[] }).playerCodes);
   await playersRead(PREMIER_LEAGUE, MAN);
   await playersRead(SCOTTISH, SCOTSMAN);
   expect(await scouted()).toContain(MAN.code);

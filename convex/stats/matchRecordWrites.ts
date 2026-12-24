@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { matchStatsState } from "../schema";
 import { inPremierLeague } from "../shared/competitions";
-import { playerByCode } from "../shared/players";
+import { playerByCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { withHandSet } from "./handSetStats";
 import { sameRecord } from "./livePrints";

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { FEED_TYPE } from "../../../convex/football/commentary";
+import { FEED_TYPE } from "../../../convex/football/matches/commentary";
 import { NO_SUB, subsOf } from "../../../convex/match/matchSubs";
 import { HULL_SCORER } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords } from "../../support/convex/gameweekScoresMatch.harness";

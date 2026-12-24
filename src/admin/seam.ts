@@ -6,7 +6,7 @@ import type { FeedsReport } from "../../convex/admin/feeds";
 import type { PlatformSettings } from "../../convex/admin/platformSettings";
 import type { AvailabilityRow } from "../../convex/availability/availability";
 import type { Availability } from "../../convex/shared/playerAvailability";
-import type { Colours } from "../../convex/football/clubColours";
+import type { Colours } from "../../convex/football/clubs/clubColours";
 import type { GameweekMatch, MatchMoveLogRow } from "../../convex/gameweeks/matchMoves";
 import type { Area } from "../../convex/lineup/pitch";
 import type { FoundPlayerPositions, PlayerForAdmin, PositionsQueue } from "../../convex/positions/playerPositions";

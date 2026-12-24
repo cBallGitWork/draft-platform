@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { FEED_TYPE, fullTimeWords, kickOffWords, lineWords, withFullTimePoints } from "../../../convex/football/commentary";
-import { commentaryRead, stagedGw6 } from "../../support/convex/liveStats.harness";
+import { FEED_TYPE, fullTimeWords, kickOffWords, lineWords, withFullTimePoints } from "../../../../convex/football/matches/commentary";
+import { commentaryRead, stagedGw6 } from "../../../support/convex/liveStats.harness";
 
 // Our own commentary's words (#43). What each of Sportmonks' events and comments is worded as is in
 // feed/sportmonksCommentary.test.ts and feed/sportmonksCommentLines.test.ts.
@@ -12,7 +12,7 @@ const texts = (minute?: number) => {
 
 test("a whole match's full-time read writes every line, kick-off to full time, as the golden file has them", async () => {
   expect(commentaryRead().delayed).toBeNull();
-  await expect(`${texts().join("\n")}\n`).toMatchFileSnapshot("../../support/golden/hull-everton.commentary.txt");
+  await expect(`${texts().join("\n")}\n`).toMatchFileSnapshot("../../../support/golden/hull-everton.commentary.txt");
 });
 
 test("before full time no full-time line is written, and after it the line is the score alone: the matchup adds the points", () => {

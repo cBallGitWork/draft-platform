@@ -10,7 +10,7 @@ import type { ActionCtx } from "../../_generated/server";
 import { groupedBy } from "../../shared/groupedBy";
 import { seasonName } from "../../shared/time";
 import { inBatches } from "../../shared/syncRuns";
-import type { Football } from "../football";
+import type { Football } from "../matches/football";
 import { getData, kickoffOf, namesOf, photoOf, scheduledMatches, seasonStart, shortNameOf } from "./sportmonks";
 import { calledNeverPlayed, isFullTime, knownMen, type KnownLineup } from "./sportmonksMatch";
 import { CARD_STATS } from "./sportmonksEventStats";
@@ -32,7 +32,7 @@ export async function openPastSeason(ctx: ActionCtx, token: string, competition:
   const { data: schedule } = await getData<RawStage[]>(scheduleUrl(past.id), token);
   const { clubs, fixtures } = playedIn(schedule);
   if (fixtures.length === 0) throw new Error(`${SPORTMONKS} sent no played matches for ${seasonName(season)}`);
-  const { addPast } = internal.football.footballRows;
+  const { addPast } = internal.football.matches.footballRows;
   await ctx.runMutation(addPast, { competition, addedAt, clubs });
   for (const batch of inBatches(fixtures)) await ctx.runMutation(addPast, { competition, addedAt, fixtures: batch });
 }
@@ -64,7 +64,7 @@ export async function holdMen(ctx: ActionCtx, competition: number, match: RawFix
   const men = groupedBy(knownMen(match), ({ player_id }) => player_id);
   // A man sent twice is his later row, as his stats are (sportmonksMatch.ts's `lineupMen`).
   const players = [...men.values()].map((sent) => manOf(sent[sent.length - 1], match.id));
-  await ctx.runMutation(internal.football.footballRows.addPast, { competition, addedAt, players });
+  await ctx.runMutation(internal.football.matches.footballRows.addPast, { competition, addedAt, players });
   if (!cardsInEvents(kickoffOf(match))) return;
   const untaken = (match.events ?? []).filter(({ type_id, player_id }) => CARD_STATS.has(type_id) && (player_id === null || !men.has(player_id)));
   if (untaken.length > 0) console.warn(`match ${match.id}: ${untaken.length} cards for no player in its lineups, so in nobody's stats: events ${untaken.map(({ id }) => id).join(", ")}`);

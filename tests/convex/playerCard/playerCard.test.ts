@@ -9,7 +9,7 @@ import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
 import { OUTSIDER, actingAs, teamName, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { EXAMPLE_SET, GOAL_AND_ASSIST, pricedRole } from "../../support/convex/scoring.example";
 import { holdExampleScoring, holdSiteScoring } from "../../support/convex/siteScoring.harness";
-import { heldFixturesSeason } from "../../../convex/shared/fixtures";
+import { heldFixturesSeason } from "../../../convex/football/matches/fixtures";
 import { ARSENAL, CHELSEA, COVENTRY, GONE, completeRecord, insertClubs, insertDroppedPlayer, insertPlayers, insertSeasonPoints } from "../../support/convex/footballRows.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 

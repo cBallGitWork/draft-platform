@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { FEED_TYPE, lineWords } from "../../../../convex/football/commentary";
+import { FEED_TYPE, lineWords } from "../../../../convex/football/matches/commentary";
 import { commentKind, commentLines } from "../../../../convex/football/feed/sportmonksCommentLines";
 import { mapSportmonksMatch, type SportmonksComment } from "../../../../convex/football/feed/sportmonksMatch";
 import { FINISHED_MATCHES, recordedCommentary, recordedMen, type RecordedLine } from "../../../support/recorded/commentary.payloads";

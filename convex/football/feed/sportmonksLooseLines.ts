@@ -4,7 +4,7 @@
 // that say what happened, and its men by the lineups' names found in it: who it is about, and who set
 // a shot up. A line that names no one it should, or says nothing known here, is not guessed. Pure.
 
-import { FEED_TYPE } from "../commentary";
+import { FEED_TYPE } from "../matches/commentary";
 import { folded } from "../../shared/foldedLetters";
 
 /** What a loosely worded line says. */

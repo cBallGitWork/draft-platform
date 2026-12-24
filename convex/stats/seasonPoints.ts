@@ -12,7 +12,7 @@ import { siteScoringAt, siteScoringByGameweek } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../shared/competitions";
-import { fixtureByCode, heldFixturesSeason } from "../shared/fixtures";
+import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import { readOnce } from "../shared/readOnce";
 import { matchRecordOf } from "./matchRecordReads";
@@ -232,7 +232,7 @@ export const rebuild = internalMutation({
 
 /** Sets a page of players' rows for a past season (S20.40), as `rebuild` does this season's, but under
  *  the site's set in force as the page runs, so past points go by today's scoring. Started at the end
- *  of that season's totals rebuild, when the season is over (football/afterFootballSync.ts
+ *  of that season's totals rebuild, when the season is over (football/matches/afterFootballSync.ts
  *  `afterSeasonMoved`), and for each past season held by `rebuildEveryPast`. */
 export const rebuildPast = internalMutation({
   args: { cursor: v.union(v.string(), v.null()), season: v.optional(v.number()) },

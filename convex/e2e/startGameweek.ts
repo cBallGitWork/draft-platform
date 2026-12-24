@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { beginNow, earliestUnfinished, openLeagues } from "../gameweeks/beginNow";
 import { nextToBegin, noDeadlineToComeRefusal } from "../gameweeks/setDeadline";
-import { heldFixturesSeason } from "../shared/fixtures";
+import { heldFixturesSeason } from "../football/matches/fixtures";
 import { refuse } from "../shared/leagueAccess";
 import { testGameweeksHeld } from "../shared/testGameweeks";
 import { MINUTE_MS } from "../shared/time";

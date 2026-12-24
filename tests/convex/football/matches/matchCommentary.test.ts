@@ -1,13 +1,13 @@
 import { expect, test } from "vitest";
-import { internal } from "../../../convex/_generated/api";
-import { COMMENTARY_BEHIND_MINUTES, EMPTY_STREAM, heldOf, STREAM_BEHIND, type CommentaryRead } from "../../../convex/football/matchCommentary";
-import type { RawFixture } from "../../../convex/football/feed/sportmonksRaw";
-import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
-import { MINUTE_MS } from "../../../convex/shared/time";
-import { commentaryRead, stagedGw6, stageTime } from "../../support/convex/liveStats.harness";
-import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
-import { freshConvex, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
-import { recordedMatch } from "../../support/recorded/gw6.payloads";
+import { internal } from "../../../../convex/_generated/api";
+import { COMMENTARY_BEHIND_MINUTES, EMPTY_STREAM, heldOf, STREAM_BEHIND, type CommentaryRead } from "../../../../convex/football/matches/matchCommentary";
+import type { RawFixture } from "../../../../convex/football/feed/sportmonksRaw";
+import { SM_STATE } from "../../../../convex/football/feed/sportmonksIds";
+import { MINUTE_MS } from "../../../../convex/shared/time";
+import { commentaryRead, stagedGw6, stageTime } from "../../../support/convex/liveStats.harness";
+import { HULL_EVERTON } from "../../../support/convex/matchStats.harness";
+import { freshConvex, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
+import { recordedMatch } from "../../../support/recorded/gw6.payloads";
 
 // Hull v Everton's commentary replayed read by read into the store the live tick writes (#43): each
 // read replaces the match's lines, a stalled stream is recorded as delayed, and a screen reads the
@@ -31,7 +31,7 @@ function readAt(minute: number, change: (match: RawFixture) => void = () => {}):
 const clockOn = (minutes: number) => (match: RawFixture) => void (match.periods!.find(({ ticking }) => ticking)!.minutes! += minutes);
 
 async function store(t: TestConvex, at: number, read: CommentaryRead) {
-  await t.mutation(internal.football.matchCommentary.store, { fixtureCode: HULL_EVERTON, readAt: at, ...read });
+  await t.mutation(internal.football.matches.matchCommentary.store, { fixtureCode: HULL_EVERTON, readAt: at, ...read });
 }
 
 /** The match's commentary as the matchup and the match page read it: its lines, and whether it is delayed. */

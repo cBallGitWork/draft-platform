@@ -8,7 +8,7 @@ import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { seasonRules } from "../rules/rulesHistory";
 import { siteScoringByGameweek } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { heldFixturesSeason } from "../shared/fixtures";
+import { heldFixturesSeason } from "../football/matches/fixtures";
 import { readOnce } from "../shared/readOnce";
 import { passedDeadlinesOf } from "../gameweeks/passedDeadlines";
 import { squadMovesFrom } from "../squads/squadPlace";

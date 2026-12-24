@@ -76,8 +76,11 @@ export const STILL_USED_BY_THREE: string[] = [
   // Moved out of shared/ with the feed by Craig's call on #3448: football-only, so the feed's.
   "convex/football/feed/dueMatches",
   "convex/football/feed/feedSchedule",
-  "convex/football/matchCommentary",
-  "convex/football/matchScores",
+  // Moved out of shared/ by the same call: football-only, so the clubs' and the matches'.
+  "convex/football/clubs/players",
+  "convex/football/matches/fixtures",
+  "convex/football/matches/matchCommentary",
+  "convex/football/matches/matchScores",
   "convex/gameweekScorer/gameweekScores",
   "convex/gameweekScorer/heldMatches",
   "convex/gameweekScorer/teamGameweek",

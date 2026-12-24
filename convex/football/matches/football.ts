@@ -1,7 +1,7 @@
 // What the football layer takes from a feed, whichever feed it is, and how long any read of one waits.
 
 import type { Infer } from "convex/values";
-import type { clubRow, fixtureRecord, playerRecord, roundRecord } from "../schema";
+import type { clubRow, fixtureRecord, playerRecord, roundRecord } from "../../schema";
 import type { ScoreReads } from "./scoreReads";
 
 /** The football layer's one seam: the real Premier League as any feed hands it to the platform.

@@ -124,7 +124,7 @@ describe("the season just played is last season from then on, priced whole under
 
   test("as every match of it is dropped, before a new one is held", async () => {
     const t = await playedSeason();
-    await t.mutation(internal.football.footballRows.markDropped, {
+    await t.mutation(internal.football.matches.footballRows.markDropped, {
       table: "fixtures", competition: PREMIER_LEAGUE, sentKeys: [], droppedAt: SUMMER_SYNC, paginationOpts: { numItems: RECORDED_COUNT.fixtures, cursor: null },
     });
     expect(await rebuilds(t)).toEqual([{ cursor: null, season: PLAYED }]);

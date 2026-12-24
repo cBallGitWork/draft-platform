@@ -128,7 +128,7 @@ describe("players no team holds", () => {
 
   test("a player new to the Premier League once the draft is over goes on waivers for the next run", async () => {
     const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Still to draft");
-    await t.mutation(internal.football.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ code: FREE_AGENT, name: "New", fullName: "New Man", clubCode: 1 }] });
+    await t.mutation(internal.football.matches.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ code: FREE_AGENT, name: "New", fullName: "New Man", clubCode: 1 }] });
 
     expect(await w.stateOf(FREE_AGENT)).toEqual({ kind: "onWaivers", claimableFrom: Date.now() });
     const elsewhere = await t.run((ctx) =>
@@ -146,7 +146,7 @@ describe("players no team holds", () => {
         if (held === null) throw new Error(`player ${code} isn't held`);
         await ctx.db.patch("players", held._id, { droppedAt: Date.now() - DAY_MS });
       });
-      await t.mutation(internal.football.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [row(code)] });
+      await t.mutation(internal.football.matches.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [row(code)] });
     };
 
     test("goes on waivers for the next run, like a first-time arrival", async () => {
@@ -172,7 +172,7 @@ describe("players no team holds", () => {
 
     test("sent again with no gap stays a free agent", async () => {
       await holdPlayers(t, [FREE_AGENT]);
-      await t.mutation(internal.football.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [row(FREE_AGENT)] });
+      await t.mutation(internal.football.matches.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [row(FREE_AGENT)] });
 
       expect(await w.stateOf(FREE_AGENT)).toEqual({ kind: "freeAgent" });
     });

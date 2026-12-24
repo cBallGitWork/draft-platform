@@ -9,7 +9,7 @@ import { positionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { memberOf, ownTeam, playerOrRefuse, refuse, teamsOf } from "../shared/leagueAccess";
-import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../shared/players";
+import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../football/clubs/players";
 import { ownerOf } from "../squads/squadPlace";
 import { onWaiversShape, unownedOnWaivers, type WithFirstRun } from "../waivers/onWaivers";
 
@@ -68,7 +68,7 @@ export async function listedPlayers(ctx: QueryCtx, leagueId: Id<"leagues">, code
   const owner = await ownerOf(ctx, leagueId);
   return Promise.all(
     codes.map(async (playerCode) => {
-      // Players are never deleted (shared/players.ts), and only a held one is ever listed.
+      // Players are never deleted (football/clubs/players.ts), and only a held one is ever listed.
       const player = await heldPlayerByCode(ctx, playerCode, `Listed player ${playerCode} isn't held`);
       const club = await clubByCode(ctx, player.clubCode);
       return {

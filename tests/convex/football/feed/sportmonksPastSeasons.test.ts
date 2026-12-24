@@ -15,8 +15,8 @@ import { seasonGameweekCount } from "../../../../convex/gameweeks/seasonGameweek
 import { inTenths } from "../../../../convex/scoring/values";
 import { positionedIn } from "../../../../convex/positions/playerLines";
 import { LIVE_WINDOW_MS } from "../../../../convex/football/feed/dueMatches";
-import { currentFixtures, heldFixturesSeason } from "../../../../convex/shared/fixtures";
-import { currentClubs, playersNamed } from "../../../../convex/shared/players";
+import { currentFixtures, heldFixturesSeason } from "../../../../convex/football/matches/fixtures";
+import { currentClubs, playersNamed } from "../../../../convex/football/clubs/players";
 import { DAY_MS, HOUR_MS, SECOND_MS } from "../../../../convex/shared/time";
 import { STARTER_COUNT } from "../../../../convex/lineup/lineup";
 import { pickUpRefusals } from "../../../../convex/waivers/freeAgents";

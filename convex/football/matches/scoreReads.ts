@@ -3,7 +3,7 @@
 // one (matchScores.ts).
 
 import type { Infer } from "convex/values";
-import type { scoreProblem, scoreRead } from "../schema";
+import type { scoreProblem, scoreRead } from "../../schema";
 
 export type ScoreRead = Infer<typeof scoreRead>;
 export type ScoreProblem = Infer<typeof scoreProblem>;

@@ -9,7 +9,7 @@ import { ADMIN, COMMISSIONER, CO_COMMISSIONER, actingAs, addManager, addManagers
 import { ARSENAL, CHELSEA, GONE, UNHELD, insertClubs, insertDroppedPlayer, insertSetPositions } from "../../support/convex/footballRows.harness";
 import { squadRefusals } from "../../../convex/squads/squads";
 import { squadCodes as joinOrder } from "../../../convex/squads/squadPlace";
-import { CURRENT_CLUBS_MOST } from "../../../convex/shared/players";
+import { CURRENT_CLUBS_MOST } from "../../../convex/football/clubs/players";
 import { expectRefused } from "../../support/convex/test.harness";
 import { SAKA, squadMoves } from "../../support/convex/lineupSquad.harness";
 import { startingName } from "../../../convex/mail/letterWords";

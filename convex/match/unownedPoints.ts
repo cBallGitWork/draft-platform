@@ -21,7 +21,7 @@ import { cardLinesIn } from "../positions/playerLines";
 import { isClassic } from "../rules/gameMode";
 import { latestRules } from "../rules/rulesHistory";
 import type { Line } from "../shared/lineNames";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerCode } from "../football/clubs/players";
 import { statsIfWhole } from "../stats/matchRecords";
 import { otherPointsOf, type OtherPoints } from "./otherPoints";
 

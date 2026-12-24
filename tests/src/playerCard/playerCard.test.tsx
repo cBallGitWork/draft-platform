@@ -42,7 +42,7 @@ import {
 } from "../../../src/playerCard/words";
 import { freeScoutsWords, sendScoutWords } from "../../../src/scouting/scouts/words";
 import { addToShortlistWords } from "../../../src/scouting/shortlist/words";
-import { CLUB_COLOURS } from "../../../convex/football/clubColours";
+import { CLUB_COLOURS } from "../../../convex/football/clubs/clubColours";
 import { styledColour } from "../../support/src/styledColour";
 import { clubPath } from "../../../src/premierLeague/paths";
 import { freeAgentWords, menuWords } from "../../../src/shared/words";

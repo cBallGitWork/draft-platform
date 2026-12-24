@@ -11,13 +11,13 @@ import type { PremierLeagueSeam } from "./seam";
  *  minute (#1550; commentaryAt.ts). */
 export const livePremierLeague: PremierLeagueSeam = {
   useGameweeks: () => useQuery(api.football.competitionTable.rounds.firstKickoffs, {}),
-  useGameweekMatches: (gameweek) => useQuery(api.football.matchScores.ofGameweek, { gameweek }),
+  useGameweekMatches: (gameweek) => useQuery(api.football.matches.matchScores.ofGameweek, { gameweek }),
   useMatch: (leagueId, now, fixtureCode) => {
     const held = useQuery(api.match.matchPage.ofMatch, { leagueId, fixtureCode });
     return useMemo(() => (held === undefined || held === null ? held : matchPageAt(held, now)), [held, now]);
   },
   useStandings: () => useQuery(api.football.competitionTable.standings.ofSeason, {}),
-  useClub: (leagueId, clubCode) => useQuery(api.football.clubPage.ofClub, { leagueId, clubCode }),
+  useClub: (leagueId, clubCode) => useQuery(api.football.clubs.clubPage.ofClub, { leagueId, clubCode }),
   useClubSquad: (leagueId, clubCode) => useQuery(api.scouting.clubSquad.ofClub, { leagueId, clubCode }),
   useAbandonedMark: () => {
     const mark = useMutation(api.match.abandonedMatches.mark);

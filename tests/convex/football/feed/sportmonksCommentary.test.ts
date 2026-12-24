@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { STREAM_BEHIND } from "../../../../convex/football/matchCommentary";
+import { STREAM_BEHIND } from "../../../../convex/football/matches/matchCommentary";
 import { ASSIST_RULE } from "../../../../convex/football/feed/sportmonksAssistRule";
 import { commentLines } from "../../../../convex/football/feed/sportmonksCommentLines";
 import { mapSportmonksMatch, type SportmonksComment, type SportmonksEvent, type SportmonksMatch } from "../../../../convex/football/feed/sportmonksMatch";

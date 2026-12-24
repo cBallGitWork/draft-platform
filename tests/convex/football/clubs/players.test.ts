@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
-import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { clubByCode, clubOf, findClubByCode, hasLeft, heldPlayerByCode } from "../../../convex/shared/players";
-import { HULL, withHullEverton } from "../../support/convex/matchStats.harness";
+import { PREMIER_LEAGUE } from "../../../../convex/shared/competitions";
+import { clubByCode, clubOf, findClubByCode, hasLeft, heldPlayerByCode } from "../../../../convex/football/clubs/players";
+import { HULL, withHullEverton } from "../../../support/convex/matchStats.harness";
 
-// The club reads every module shares (shared/players.ts): one club by its code, found or not, and
+// The club reads every module shares (football/clubs/players.ts): one club by its code, found or not, and
 // a club's row as a screen names it.
 
 /** A club code no club holds. */

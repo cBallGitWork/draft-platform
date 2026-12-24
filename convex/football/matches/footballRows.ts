@@ -8,17 +8,17 @@ import {
   type WithoutSystemFields,
 } from "convex/server";
 import { v, type Infer, type Value } from "convex/values";
-import { internal } from "../_generated/api";
-import type { Doc } from "../_generated/dataModel";
-import { internalMutation, type ActionCtx, type MutationCtx } from "../_generated/server";
-import { clubRow, fixtureRecord, playerRecord, roundRecord, type tableWrites } from "../schema";
-import { inPremierLeague, PREMIER_LEAGUE, premierLeagueOnly } from "../shared/competitions";
-import { heldFixturesSeason } from "../shared/fixtures";
-import { inOneOf, leavingTestGameweeks, testGameweeksHeld } from "../shared/testGameweeks";
-import { BATCH_SIZE, inBatches } from "../shared/syncRuns";
-import { seedColours } from "./clubKits";
-import { heldGameweeksSeason, heldRound } from "../gameweeks/seasonGameweeks";
-import { inKickoffOrder, placeInWindows } from "../gameweeks/roundStarts";
+import { internal } from "../../_generated/api";
+import type { Doc } from "../../_generated/dataModel";
+import { internalMutation, type ActionCtx, type MutationCtx } from "../../_generated/server";
+import { clubRow, fixtureRecord, playerRecord, roundRecord, type tableWrites } from "../../schema";
+import { inPremierLeague, PREMIER_LEAGUE, premierLeagueOnly } from "../../shared/competitions";
+import { heldFixturesSeason } from "./fixtures";
+import { inOneOf, leavingTestGameweeks, testGameweeksHeld } from "../../shared/testGameweeks";
+import { BATCH_SIZE, inBatches } from "../../shared/syncRuns";
+import { seedColours } from "../clubs/clubKits";
+import { heldGameweeksSeason, heldRound } from "../../gameweeks/seasonGameweeks";
+import { inKickoffOrder, placeInWindows } from "../../gameweeks/roundStarts";
 import {
   afterGameweeksSent,
   afterKickoffsChanged,
@@ -241,7 +241,7 @@ const keyOf = (row: Keyed): number => ("code" in row ? row.code : row.season * S
 /** Every match of the competition the feed sent, written as `syncTable` writes: earliest first, so
  *  each round's first kickoff is in the first batch naming it (#1416). */
 export const syncFixtures = (ctx: ActionCtx, rows: Infer<typeof fixtureRecord>[], run: SyncOf) =>
-  syncTable(ctx, "fixtures", internal.football.footballRows.upsertFixtures, inKickoffOrder(rows), run);
+  syncTable(ctx, "fixtures", internal.football.matches.footballRows.upsertFixtures, inKickoffOrder(rows), run);
 
 /** The competition a sync's rows are for, and when it ran. */
 interface SyncOf {
@@ -269,7 +269,7 @@ export async function syncTable<Row extends Keyed>(
   let cursor: string | null = null;
   for (let isDone = false; !isDone; ) {
     const page: MarkedPage = await ctx.runMutation(
-      internal.football.footballRows.markDropped,
+      internal.football.matches.footballRows.markDropped,
       { table, competition, sentKeys, droppedAt: ranAt, paginationOpts: { cursor, numItems: BATCH_SIZE } },
     );
     writes.marked += page.marked;

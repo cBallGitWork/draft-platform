@@ -6,7 +6,7 @@ import { positionsNow } from "../positions/playerPositions";
 import { clubRecord, namedPlayer, pinnedLetter, position, tradedSide } from "../schema";
 import { takeAllOrThrow, takeShown } from "../shared/cappedRead";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode } from "../shared/players";
+import { clubsByCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { isListedMove, LISTED_MOVES, newestFirst, playerMoveKind } from "../squads/squadPlace";
 import { shownPlayer } from "../trades/tradedPlayers";

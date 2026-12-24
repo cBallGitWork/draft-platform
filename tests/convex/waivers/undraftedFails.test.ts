@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { LEAGUE_JOB_FAILED } from "../../../convex/football/feed/feedSchedule";
-import { currentPlayersAt } from "../../../convex/shared/players";
+import { currentPlayersAt } from "../../../convex/football/clubs/players";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { draftStarted, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
@@ -13,8 +13,8 @@ import { everyJobRuns, silenceConsoleError } from "../../support/convex/test.har
 // Putting the undrafted on waivers after the draft (undrafted.test.ts) failing on an error: the
 // admin is emailed why, with how to run it again (S15.15), and a second run doubles nothing.
 
-vi.mock("../../../convex/shared/players", async (actual) => {
-  const players = await actual<typeof import("../../../convex/shared/players")>();
+vi.mock("../../../convex/football/clubs/players", async (actual) => {
+  const players = await actual<typeof import("../../../convex/football/clubs/players")>();
   return { ...players, currentPlayersAt: vi.fn(players.currentPlayersAt) };
 });
 const FAULT = "the players couldn't be read";

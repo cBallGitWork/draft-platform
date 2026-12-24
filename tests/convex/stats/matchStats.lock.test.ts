@@ -18,7 +18,7 @@ import type { RawFixture } from "../../../convex/football/feed/sportmonksRaw";
 import { insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { elapse, freshConvex, pendingJobs, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
-import { CURRENT_FIXTURES_MOST } from "../../../convex/shared/fixtures";
+import { CURRENT_FIXTURES_MOST } from "../../../convex/football/matches/fixtures";
 
 beforeEach(() => vi.useFakeTimers());
 

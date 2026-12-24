@@ -4,7 +4,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { logFailure } from "../shared/errors";
 import { PREMIER_LEAGUE, premierLeagueOnly } from "../shared/competitions";
-import { fixtureByCode, heldFixturesSeason } from "../shared/fixtures";
+import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
 import { seasonStartYear } from "../shared/time";
 import { PLAYERS_PAGE } from "./matchRecords";
 

@@ -16,7 +16,7 @@ import { cardLinesIn } from "../positions/playerLines";
 import { gameModeOf } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { flagOf } from "../shared/playerAvailability";
-import { clubsByCode, hasLeft, playerByCode } from "../shared/players";
+import { clubsByCode, hasLeft, playerByCode } from "../football/clubs/players";
 import { starsLookupIn } from "../stars/playerStars";
 import { notFiledLetter, playerLeftLetter, REPORT_MAX_TOKENS, REPORT_SYSTEM, reportInLetter, reportPrompt, type ScoutBrief } from "./scoutWords";
 

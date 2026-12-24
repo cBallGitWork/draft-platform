@@ -132,7 +132,7 @@ test("before the league's gameweek begins, a man moved shows the team that owns 
 test("before kickoff, the men the team sheets name show as the sheets have them, each owned man with his team, none yet played", async () => {
   const league = await matchLeague();
   const sheets = mergedHullEverton().map(({ playerCode, started }) => ({ playerCode, started }));
-  await league.t.mutation(internal.football.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: sheets });
+  await league.t.mutation(internal.football.matches.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: sheets });
   const page = (await matchAs(league, ANN))!;
 
   const byCode = (one: { playerCode: number }, other: { playerCode: number }) => one.playerCode - other.playerCode;
@@ -145,7 +145,7 @@ test("before kickoff, the men the team sheets name show as the sheets have them,
 
 test("once the match has records, they are its men, not the sheets", async () => {
   const league = await matchLeague();
-  await league.t.mutation(internal.football.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: [{ playerCode: PHILLIPS, started: true }] });
+  await league.t.mutation(internal.football.matches.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: [{ playerCode: PHILLIPS, started: true }] });
   await fullTimeRecords(league);
   const page = (await matchAs(league, ANN))!;
   expect(page.men).toHaveLength(mergedHullEverton().length);
@@ -252,7 +252,7 @@ test("a goal's points include his role's adjustment, on the match page and the m
 
 test("the five team stats show each side's, home and away, as the live poller last stored them", async () => {
   const league = await matchLeague();
-  await league.t.mutation(internal.football.matchTeamStats.store, { fixtureCode: HULL_EVERTON, ...HULL_EVERTON_TEAM_STATS });
+  await league.t.mutation(internal.football.matches.matchTeamStats.store, { fixtureCode: HULL_EVERTON, ...HULL_EVERTON_TEAM_STATS });
   expect((await matchAs(league, BOB))!.teamStats).toEqual(HULL_EVERTON_TEAM_STATS);
 });
 

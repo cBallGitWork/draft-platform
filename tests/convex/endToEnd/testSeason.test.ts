@@ -65,7 +65,7 @@ test("S20.50: a seeded league drafts, plays three gameweeks, settles a bid, is r
 
   // The real feed syncs: the gameweeks played stay as they were played.
   const before = await asPlayed(t);
-  await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: seasonNow });
+  await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: seasonNow });
   await runsOut(t);
   expect(await asPlayed(t)).toEqual(before);
 

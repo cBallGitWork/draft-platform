@@ -171,7 +171,7 @@ export const pointsByMan = (points: string): { name: string; points: string }[] 
  *  (spec/10, The commentary), a goal or a card none, "YELLOW Tonali −1". */
 export const withWorthAfter = (text: string) => (text.includes(": ") ? `${text},` : text);
 /** A full-time line's score, "ARS 2–1 CHE: ", and the men listed after it with their points, as the
- *  server writes them (convex/football/commentary.ts); any other line's words whole, with no men. */
+ *  server writes them (convex/football/matches/commentary.ts); any other line's words whole, with no men. */
 const FULL_TIME = /^(\S+ \d+–\d+ [^:]+: )(.+)$/;
 const HIS_TOTAL = /^(.+) (−?\d\S*)$/;
 export const fullTimeMen = (text: string): { score: string; men: { name: string; points: string }[] } => {

@@ -9,7 +9,7 @@ import { takeAllOrThrow } from "../../shared/cappedRead";
 import { inPremierLeague } from "../../shared/competitions";
 import { LIVE_WINDOW_MS } from "./dueMatches";
 import { groupedBy } from "../../shared/groupedBy";
-import { findClubByCode, playerByCode } from "../../shared/players";
+import { findClubByCode, playerByCode } from "../clubs/players";
 import { seasonName, seasonStartYear } from "../../shared/time";
 import { SEASON_PLAYERS_MOST } from "../../stats/matchRecords";
 

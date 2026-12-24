@@ -61,7 +61,7 @@ export const heldOpener = () =>
 /** markDropped run on the held fixtures as if the feed had sent every one but gameweek 8's opener. */
 export async function markOpenerDropped() {
   const opener = await heldOpener();
-  return t.mutation(internal.football.footballRows.markDropped, {
+  return t.mutation(internal.football.matches.footballRows.markDropped, {
     competition: PREMIER_LEAGUE,
     table: "fixtures",
     sentKeys: matchesOf(payloads).map(({ id }) => id).filter((code) => code !== opener.code),

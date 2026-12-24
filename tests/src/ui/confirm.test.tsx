@@ -5,7 +5,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { contrast } from "../../../convex/football/clubColours";
+import { contrast } from "../../../convex/football/clubs/clubColours";
 import stylesCss from "../../../src/styles.css?raw";
 import controlsCss from "../../../src/ui/controls.css?raw";
 import { Confirm } from "../../../src/ui/Confirm";

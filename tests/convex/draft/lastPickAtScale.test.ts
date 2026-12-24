@@ -16,7 +16,7 @@ import { clockRunsTo, ROWS_TO_THE_CAP } from "../../support/convex/test.harness"
 // limit, and the draft sat with its clock run out.
 
 const POOL = 900;
-/** Ten clubs of 90, a Premier League club holding at most 100 (shared/players.ts). */
+/** Ten clubs of 90, a Premier League club holding at most 100 (football/clubs/players.ts). */
 const CLUBS: Club[] = Array.from({ length: 10 }, (_, index) => ({ code: 500 + index, name: `Club ${index}`, shortName: `C${index}` }));
 const player = (index: number): HeldPlayer => ({
   code: 10_000 + index,

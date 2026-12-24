@@ -41,9 +41,9 @@ shows. Sportmonks' text commentary has the same words, Opta's, so the recorded l
 patterns (`tests/support/recorded/commentary.payloads.ts`), and `scripts/record-match.mjs` records a
 match from Sportmonks the same way, every 30 s. Sportmonks' live tick writes the commentary (#1426,
 below), and stores the written lines in `commentaryChunks`, counted
-from the oldest, so a new line rewrites only the newest chunk (#2004, `convex/football/commentaryChunks.ts`), delayed
+from the oldest, so a new line rewrites only the newest chunk (#2004, `convex/football/matches/commentaryChunks.ts`), delayed
 when a read fails or the stream trails the clock (`COMMENTARY_BEHIND_MINUTES`)
-(`convex/football/matchCommentary.ts`, #43). The timings and
+(`convex/football/matches/matchCommentary.ts`, #43). The timings and
 counts: [docs/pl-commentary.md](docs/pl-commentary.md) and
 [docs/pl-match-stats.md](docs/pl-match-stats.md).
 
@@ -85,9 +85,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
 ## Data
 
 - Clubs, players, fixtures, rounds and scores sit behind one seam, so another feed can replace
-  Sportmonks: `Football` in `convex/football/football.ts`, filled by Sportmonks' adapter
+  Sportmonks: `Football` in `convex/football/matches/football.ts`, filled by Sportmonks' adapter
   (`convex/football/feed/sportmonks.ts`, below) and written by the one writer,
-  `convex/football/footballRows.ts`, a competition at a time, so a sync marks no other competition's
+  `convex/football/matches/footballRows.ts`, a competition at a time, so a sync marks no other competition's
   rows dropped (#3467, #3468). Nothing else goes through it. The rest of `convex/football/feed/`
   reads Sportmonks' own shapes directly, so another feed would replace it too.
 - Players, clubs and matches are keyed on Sportmonks' ids, named `playerId`, `clubId` and
@@ -216,7 +216,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   Each tick that found a match live is a row a competition in `sportmonksLiveTicks`, failed or not.
   A match's five team stats (#45) are Sportmonks' (#1426, `convex/football/feed/sportmonksTeamStats.ts`):
   `statistics` in the live read its points come from, so no call more, and in late stats' after full
-  time, kept as one row a match in `matchTeamStats` (`convex/football/matchTeamStats.ts`). The reds
+  time, kept as one row a match in `matchTeamStats` (`convex/football/matches/matchTeamStats.ts`). The reds
   are counted from the read's events, and a figure not sent is null, shown as a dash, never 0.
   Team sheets are Sportmonks' (#1426, `convex/football/feed/sportmonksTeamSheets.ts`): in the
   hour before a Premier League kickoff its live tick reads every match due in one `fixtures/multi`
@@ -237,12 +237,12 @@ Tactics pitch are built with no package, and components, motion, forms and chart
 - Match scores (#49): each match's state, score and clock in `matchScores`, apart from
   `fixtures`, because more than one read writes it, each row naming its competition and the read
   (#3469): Sportmonks' six-hourly read and its live tick. Both go through one rule
-  (`convex/football/matchScores.ts`): the newest read wins, but neither moves a match back a
+  (`convex/football/matches/matchScores.ts`): the newest read wins, but neither moves a match back a
   state the other moved it on to. `fullTimeAt` is when a match was seen reaching full time; one first
   read more than four hours after kickoff (`LIVE_WINDOW_MS`) has none, so a first load never makes
   old gameweeks look as if they ended that day. A read that gives no score for a match (none sent once it has
   kicked off, or a status never seen) is a problem on that run's row, and the held score stands.
-  `football/matchScores:ofGameweek` reads a gameweek's matches with their scores.
+  `football/matches/matchScores:ofGameweek` reads a gameweek's matches with their scores.
 - The run logs (#146): `admin/runLogs:prune` deletes a run row 7 days after its run if it
   succeeded (Craig, 13 Nov 2026, #2002, the Convex quota; it was 30), and 180 days after if it
   failed (Craig, 22 Oct 2026). It always keeps each feed's newest five rows and its newest
@@ -428,7 +428,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   dropped, as is a man of this season's matches who has left since. The last one's points, off
   `playerSeasonPoints`, are what the draft and Scouting go by until this season's first match is
   priced (`lastPricedSeason`, `convex/stats/seasonPoints.ts`), and a season is priced as a past one
-  once the next one's matches are held (`afterSeasonMoved`, `convex/football/afterFootballSync.ts`).
+  once the next one's matches are held (`afterSeasonMoved`, `convex/football/matches/afterFootballSync.ts`).
   Each starter's match record keeps where he lined up (`formationPlace`), read off his side's
   starters, so the balance lab (#843) backtests a draft patch on the past seasons' starts, each in
   the slot he played, and saves nothing.
@@ -526,6 +526,11 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
 - A real competition's table (#50, #898, #899): `convex/football/competitionTable/`, the table from
   Sportmonks' standings (S18.2), its lines per competition (`tableLines.ts`), the admin's totals (`clubPointsOverrides.ts`), the section's table
   (`standings.ts`) and each round's first kickoff (`rounds.ts`).
+- A real competition's clubs: `convex/football/clubs/`, their players (`players.ts`), kits and colours
+  (`clubKits.ts`, `clubColours.ts`) and a club's page (`clubPage.ts`, `clubFixtures.ts`).
+- A real competition's matches: `convex/football/matches/`, the `Football` seam (`football.ts`) and
+  its one writer (`footballRows.ts`), the held matches (`fixtures.ts`), each match's scores, team
+  sheets, team stats and commentary, and what a sync's rows set off (`afterFootballSync.ts`).
 - A gameweek played or ended in test mode (S20.46 to S20.48, S20.50): the admin's buttons in
   `convex/admin/testGameweek.ts` and `src/admin/testGameweek/`; the run in `convex/e2e/`
   (`startGameweek.ts` starts it, `gameweekRun.ts` takes its steps, `matchSteps.ts` plays a match,
@@ -659,7 +664,7 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
    rest), then the screens' reads (`home`, `playerCard`, `scouting`, `match`, `matchup`). `shared`
    sits under them all. What a football sync's rows set off in the layers above, the deadlines,
    season points, a waiting patch, waivers and Scouting, runs from one home,
-   `convex/football/afterFootballSync.ts`, which a feed adapter writing the site's tables calls
+   `convex/football/matches/afterFootballSync.ts`, which a feed adapter writing the site's tables calls
    instead of naming those features (#1581). Today's imports up the layers stay until each moves
    (#1581's 11 Nov count: 56 folder pairs import each other).
 

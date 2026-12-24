@@ -13,7 +13,7 @@ import { writeRecords } from "./matchRecordWrites";
 import { rescoreEveryLive } from "../shared/liveRescore";
 import { inTestGameweek } from "../shared/testGameweeks";
 import { inPremierLeague, PREMIER_LEAGUE } from "../shared/competitions";
-import { longOverBy } from "../football/matchScores";
+import { longOverBy } from "../football/matches/matchScores";
 import { delayPoints, livePrintsOf, undelayPoints } from "./livePrints";
 
 // Issue #27: the stored side of match stats. Sportmonks' live tick and late stats

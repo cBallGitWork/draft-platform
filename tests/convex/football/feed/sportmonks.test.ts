@@ -3,7 +3,7 @@
 
 import { expect, test } from "vitest";
 import { mapSportmonks, shortNameOf } from "../../../../convex/football/feed/sportmonks";
-import { CLUB_COLOURS } from "../../../../convex/football/clubColours";
+import { CLUB_COLOURS } from "../../../../convex/football/clubs/clubColours";
 import { mapSportmonksMatch, smScoreRead } from "../../../../convex/football/feed/sportmonksMatch";
 import { FIRST_HALF, SECOND_HALF, SM_STATE } from "../../../../convex/football/feed/sportmonksIds";
 import { MISSING, NOT_IN_SPORTMONKS, SPORTMONKS_STAT_IDS, SPORTMONKS_STAT_TYPES } from "../../../../convex/football/feed/sportmonksStats";

@@ -1,4 +1,4 @@
-import type { Pattern } from "../../../convex/football/clubColours";
+import type { Pattern } from "../../../convex/football/clubs/clubColours";
 
 // The Clubs tab's words (spec/15, #838; docs/design/approved/admin/1440-clubs.png).
 

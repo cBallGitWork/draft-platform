@@ -4,7 +4,7 @@ import type { Doc } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { matchRecordsOf } from "./matchRecordReads";
 import { logFailure } from "../shared/errors";
-import { heldFixturesSeason } from "../shared/fixtures";
+import { heldFixturesSeason } from "../football/matches/fixtures";
 import { seasonStartYear } from "../shared/time";
 import { queueRefresh } from "./seasonPointsQueue";
 import { POINTS_REBUILD_COMMAND } from "./seasonRebuilds";

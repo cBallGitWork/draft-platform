@@ -1,8 +1,8 @@
 import type { Infer } from "convex/values";
-import type { Doc, Id } from "../_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
-import type { commentaryLine } from "../schema";
-import { takeAllOrThrow } from "../shared/cappedRead";
+import type { Doc, Id } from "../../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../../_generated/server";
+import type { commentaryLine } from "../../schema";
+import { takeAllOrThrow } from "../../shared/cappedRead";
 
 // A match's commentary lines in chunks (#2004): the database I/O cut 15 of #1995. A match stored
 // its lines whole on one row, so each read that added a line rewrote every line the match had

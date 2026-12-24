@@ -7,10 +7,10 @@
 // `matchCommentary.ts` stores out; the live tick and late stats call it (sportmonksLive.ts).
 
 import { FULL_MINUTES, HALF_MINUTES } from "../../shared/time";
-import type { ScoreRead } from "../scoreReads";
+import type { ScoreRead } from "../matches/scoreReads";
 import { byEventMinute, type SportmonksEvent } from "./sportmonksMatch";
-import { assistWords, FEED_TYPE, fullTimeWords, kickOffWords, minuteOf, UNLISTED_NAME, type WrittenLine } from "../commentary";
-import { behind, joinedReasons, type CommentaryRead, type MatchClubs } from "../matchCommentary";
+import { assistWords, FEED_TYPE, fullTimeWords, kickOffWords, minuteOf, UNLISTED_NAME, type WrittenLine } from "../matches/commentary";
+import { behind, joinedReasons, type CommentaryRead, type MatchClubs } from "../matches/matchCommentary";
 import { ASSIST_REASON } from "./sportmonksAssistRule";
 import type { RuledAssist } from "./sportmonksAssists";
 import { SM_EVENT_TYPE } from "./sportmonksIds";

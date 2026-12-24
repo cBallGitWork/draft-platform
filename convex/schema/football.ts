@@ -1,7 +1,7 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { AVAILABILITIES } from "../availability/availabilities";
-import { SHIRT_PATTERNS } from "../football/clubColours";
+import { SHIRT_PATTERNS } from "../football/clubs/clubColours";
 
 // The real Premier League, as the football layer hands it over (#21). Each row is keyed on a
 // season-stable code, Sportmonks' id for it, and names its clubs by their codes too, so a
@@ -28,7 +28,7 @@ export const clubRow = clubRecord.extend({
 export const shirtPattern = v.union(...SHIRT_PATTERNS.map((pattern) => v.literal(pattern)));
 
 /** A club's two colours, `#rrggbb` (the shirt a fan would name first, and its trim), and its
- *  shirt's pattern: the admin's (spec/15, The admin), seeded from convex/football/clubColours.ts. */
+ *  shirt's pattern: the admin's (spec/15, The admin), seeded from convex/football/clubs/clubColours.ts. */
 export const clubColoursRecord = v.object({ primary: v.string(), secondary: v.string(), pattern: shirtPattern });
 
 /** Whether a player can play, as the platform holds it (spec/06, Availability): the feed's, or the
@@ -91,7 +91,7 @@ export const standingRecord = v.object({
 });
 
 // Each match's score and clock (#49, #50), written by more than one read, so kept apart from
-// `fixtures`, one read's record rewritten whole: football/matchScores.ts.
+// `fixtures`, one read's record rewritten whole: football/matches/matchScores.ts.
 
 /** Where a match stands. */
 export const matchState = v.union(v.literal("upcoming"), v.literal("live"), v.literal("halfTime"), v.literal("fullTime"));

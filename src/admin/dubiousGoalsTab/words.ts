@@ -1,7 +1,7 @@
 // What the Dubious goals tab says (spec/24 S24.19 to S24.29), in one place for Craig to change in the
 // pull request. Why one is refused is the server's to say.
 
-import { minuteOf } from "../../../convex/football/commentary";
+import { minuteOf } from "../../../convex/football/matches/commentary";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { capitalised } from "../../../convex/shared/moments";
 import { DAY_MS } from "../../../convex/shared/time";

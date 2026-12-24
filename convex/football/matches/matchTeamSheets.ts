@@ -1,9 +1,9 @@
 import { v, type Infer } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
-import { internalMutation, type QueryCtx } from "../_generated/server";
-import { teamSheetMan } from "../schema";
-import { logFailure } from "../shared/errors";
-import { playerByCode } from "../shared/players";
+import type { Doc } from "../../_generated/dataModel";
+import { internalMutation, type QueryCtx } from "../../_generated/server";
+import { teamSheetMan } from "../../schema";
+import { logFailure } from "../../shared/errors";
+import { playerByCode } from "../clubs/players";
 
 // Each match's held team sheets (#45; spec/10, The match page), one row a match, read before kickoff
 // by Sportmonks' live tick (feed/sportmonksTeamSheets.ts). A man the site holds no player for

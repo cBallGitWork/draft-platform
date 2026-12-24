@@ -4,7 +4,7 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { clubColourRefusals } from "../../../convex/football/clubKits";
+import { clubColourRefusals } from "../../../convex/football/clubs/clubKits";
 import {
   clubsTitle,
   patternWords,

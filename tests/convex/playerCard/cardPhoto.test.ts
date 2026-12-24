@@ -22,7 +22,7 @@ beforeEach(async () => {
 });
 
 const sendPhoto = (photo?: string) =>
-  t.mutation(internal.football.footballRows.upsertPlayers, {
+  t.mutation(internal.football.matches.footballRows.upsertPlayers, {
     competition: PREMIER_LEAGUE,
     rows: [{ code: SAKA.code, name: SAKA.name, fullName: SAKA.fullName, clubCode: ARSENAL.code, ...(photo && { photo }) }],
   });

@@ -3,7 +3,7 @@
 
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { afterPlayersDropped } from "../../../convex/football/afterFootballSync";
+import { afterPlayersDropped } from "../../../convex/football/matches/afterFootballSync";
 import { pendingJobs } from "./test.harness";
 import { actingAs, type TestConvex, ANN, BOB, freshLeague } from "./leagues.harness";
 import { ARSENAL, CHELSEA, GONE, ODEGAARD, PALMER, SAKA, insertClubs, insertDroppedPlayer, insertPlayers, insertSetPositions } from "./footballRows.harness";
@@ -58,8 +58,8 @@ export const playerLeaves = (t: TestConvex, code: number) =>
 export async function playerSoldAbroad(t: TestConvex, code: number): Promise<void> {
   await playerLeaves(t, code);
   await t.run((ctx) => afterPlayersDropped(ctx, [code]));
-  for (const job of await pendingJobs(t, internal.football.afterFootballSync.playersLeftIn)) {
-    await t.mutation(internal.football.afterFootballSync.playersLeftIn, job.args[0] as { leagueId: Id<"leagues">; playerCodes: number[] });
+  for (const job of await pendingJobs(t, internal.football.matches.afterFootballSync.playersLeftIn)) {
+    await t.mutation(internal.football.matches.afterFootballSync.playersLeftIn, job.args[0] as { leagueId: Id<"leagues">; playerCodes: number[] });
   }
 }
 

@@ -5,13 +5,13 @@ import { namedRole, roleIn, type Role } from "../lineup/roles";
 import type { SlotPoints } from "../scoring/teamPoints";
 import { shirtNumber } from "../squads/squadNumbers";
 import { placeOf as squadPlaceOf } from "../squads/squadPlace";
-import { isPlaying } from "../football/matchScores";
+import { isPlaying } from "../football/matches/matchScores";
 import { isFinished, overrideOf, type HeldMatch } from "../gameweekScorer/heldMatches";
 import { scoredByMatch, type TeamInGameweek } from "../gameweekScorer/teamGameweek";
 import { instructionLinesOf, namedCategoriesOf, roleLineOf } from "../scoring/breakdownShape";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { MINUTES_STAT, statValue } from "../stats/matchRecords";
-import { byKickoff, byKickoffOrder } from "../shared/fixtures";
+import { byKickoff, byKickoffOrder } from "../football/matches/fixtures";
 import type { MatchBreakdown, MatchupPlace, MatchupSlot, SlotStatus } from "./matchupShape";
 
 // The parts of a matchup slot that matchup.ts reads beside the scorer's points: his role, his

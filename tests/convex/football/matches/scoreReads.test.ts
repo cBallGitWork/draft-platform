@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
-import { mapSportmonks } from "../../../convex/football/feed/sportmonks";
-import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
-import { smScoreRead } from "../../../convex/football/feed/sportmonksMatch";
-import { readEach } from "../../../convex/football/scoreReads";
-import { FIXTURE_CODE, matchIn, recordedOpening } from "../../support/recorded/season.payloads";
+import { mapSportmonks } from "../../../../convex/football/feed/sportmonks";
+import { SM_STATE } from "../../../../convex/football/feed/sportmonksIds";
+import { smScoreRead } from "../../../../convex/football/feed/sportmonksMatch";
+import { readEach } from "../../../../convex/football/matches/scoreReads";
+import { FIXTURE_CODE, matchIn, recordedOpening } from "../../../support/recorded/season.payloads";
 
 // How a read becomes each match's score and clock (#49): the recorded season with a match finished, one
 // live and one to come, one problem never stopping the rest.

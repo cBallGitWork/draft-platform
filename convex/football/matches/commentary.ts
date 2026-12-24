@@ -6,8 +6,8 @@
 // is copied.
 
 import type { Infer } from "convex/values";
-import type { ruledLine } from "../schema";
-import { figureWords } from "../shared/numberWords";
+import type { ruledLine } from "../../schema";
+import { figureWords } from "../../shared/numberWords";
 
 /** The match as the full-time line shows it: each club's short name ("ARS") and its goals. */
 export interface MatchHeader {

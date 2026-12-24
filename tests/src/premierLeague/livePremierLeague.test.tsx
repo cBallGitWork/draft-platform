@@ -14,7 +14,7 @@ vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
     queries: {
       "football/competitionTable/rounds:firstKickoffs": convex.firstKickoffs,
-      "football/matchScores:ofGameweek": convex.ofGameweek,
+      "football/matches/matchScores:ofGameweek": convex.ofGameweek,
       "football/competitionTable/standings:ofSeason": convex.ofSeason,
       "match/matchPage:ofMatch": convex.ofMatch,
     },
@@ -28,7 +28,7 @@ test("it asks football/competitionTable/rounds:firstKickoffs with nothing, and h
   expect(convex.firstKickoffs).toHaveBeenCalledWith({});
 });
 
-test("it asks football/matchScores:ofGameweek with the gameweek, and hands on what comes back", () => {
+test("it asks football/matches/matchScores:ofGameweek with the gameweek, and hands on what comes back", () => {
   const matches = [plMatch(1, ARSENAL, CHELSEA, 1_000)];
   convex.ofGameweek.mockReturnValue(matches);
   expect(renderHook(() => livePremierLeague.useGameweekMatches(9)).result.current).toBe(matches);

@@ -5,7 +5,7 @@ import type { Doc } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { PREMIER_LEAGUE, premierLeagueOnly } from "../shared/competitions";
-import { CLUB_PLAYERS_MOST } from "../shared/players";
+import { CLUB_PLAYERS_MOST } from "../football/clubs/players";
 import { eachPlayerPage } from "../stats/seasonRebuilds";
 
 // Scouting's row a player (#1559, the scoutingPlayers table): his name and club, what his

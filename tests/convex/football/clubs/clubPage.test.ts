@@ -1,16 +1,16 @@
 import { expect, test } from "vitest";
-import { api } from "../../../convex/_generated/api";
-import { clubResultOf } from "../../../convex/football/clubFixtures";
-import { FORM_RESULTS } from "../../../convex/table/standings";
-import { refusals } from "../../../convex/shared/leagueAccess";
-import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
-import { actingAs, addManager, ADMIN, adminCreatesLeague, ANN, OUTSIDER } from "../../support/convex/leagues.harness";
-import { holdRecordedPlStandings, syncRun } from "../../support/convex/seasonSync.harness";
-import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
-import { expectRefused, SLOW_TEST } from "../../support/convex/test.harness";
-import { SM, sportmonksSeason } from "../../support/recorded/sportmonks.payloads";
-import { recordedSeason } from "../../support/recorded/season.payloads";
-import { mapSportmonks } from "../../../convex/football/feed/sportmonks";
+import { api } from "../../../../convex/_generated/api";
+import { clubResultOf } from "../../../../convex/football/clubs/clubFixtures";
+import { FORM_RESULTS } from "../../../../convex/table/standings";
+import { refusals } from "../../../../convex/shared/leagueAccess";
+import { DAY_MS, HOUR_MS } from "../../../../convex/shared/time";
+import { actingAs, addManager, ADMIN, adminCreatesLeague, ANN, OUTSIDER } from "../../../support/convex/leagues.harness";
+import { holdRecordedPlStandings, syncRun } from "../../../support/convex/seasonSync.harness";
+import { fakeResend, signInDeployment } from "../../../support/convex/signIn.harness";
+import { expectRefused, SLOW_TEST } from "../../../support/convex/test.harness";
+import { SM, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
+import { recordedSeason } from "../../../support/recorded/season.payloads";
+import { mapSportmonks } from "../../../../convex/football/feed/sportmonks";
 
 // A real club's page (#1936; spec/18, Club pages), the same read for any club the league's
 // competitions hold (`S18.11`): its table place, its last five results, its next match as an
@@ -33,7 +33,7 @@ async function setUp() {
 
 test("a club's page has its place, its last five results, its next match and its season's matches", SLOW_TEST, async () => {
   const { t, leagueId } = await setUp();
-  const page = (await (await actingAs(t, ANN)).query(api.football.clubPage.ofClub, { leagueId, clubCode: COVENTRY_CODE }))!;
+  const page = (await (await actingAs(t, ANN)).query(api.football.clubs.clubPage.ofClub, { leagueId, clubCode: COVENTRY_CODE }))!;
 
   expect(page.club).toMatchObject({ code: COVENTRY_CODE, name: "Coventry City" });
   expect(page.position).toBe(19);
@@ -54,7 +54,7 @@ test("a club's page has its place, its last five results, its next match and its
 test("S18.7: a match the admin marked abandoned isn't the club's next until it has a new date", SLOW_TEST, async () => {
   const { t, leagueId } = await setUp();
   const ann = await actingAs(t, ANN);
-  const coventry = async () => (await ann.query(api.football.clubPage.ofClub, { leagueId, clubCode: COVENTRY_CODE }))!;
+  const coventry = async () => (await ann.query(api.football.clubs.clubPage.ofClub, { leagueId, clubCode: COVENTRY_CODE }))!;
   const { next, fixtures } = await coventry();
   const { fixtureCode, kickoff } = next!;
   await t.run((ctx) => ctx.db.insert("abandonedMatches", { fixtureCode, by: ADMIN, at: kickoff + HOUR_MS }));
@@ -77,17 +77,17 @@ test("a club's page has its stadium, capacity and manager where its row holds th
   const { t, leagueId } = await setUp();
   const celtic = mapSportmonks(sportmonksSeason()).clubs.find(({ code }) => code === SM.celtic)!;
   const ann = await actingAs(t, ANN);
-  expect((await ann.query(api.football.clubPage.ofClub, { leagueId, clubCode: COVENTRY_CODE }))!.club).toEqual({ code: COVENTRY_CODE, name: "Coventry City", shortName: expect.any(String) });
+  expect((await ann.query(api.football.clubs.clubPage.ofClub, { leagueId, clubCode: COVENTRY_CODE }))!.club).toEqual({ code: COVENTRY_CODE, name: "Coventry City", shortName: expect.any(String) });
 
   await t.run(async (ctx) => {
     const row = (await ctx.db.query("clubs").withIndex("by_code", (q) => q.eq("code", COVENTRY_CODE)).unique())!;
     await ctx.db.patch(row._id, { stadium: celtic.stadium, capacity: celtic.capacity, manager: celtic.manager });
   });
-  expect((await ann.query(api.football.clubPage.ofClub, { leagueId, clubCode: COVENTRY_CODE }))!.club).toMatchObject({ stadium: "Celtic Park", capacity: 60411, manager: "Martin O'Neill" });
+  expect((await ann.query(api.football.clubs.clubPage.ofClub, { leagueId, clubCode: COVENTRY_CODE }))!.club).toMatchObject({ stadium: "Celtic Park", capacity: 60411, manager: "Martin O'Neill" });
 });
 
 test("a club the football sync doesn't hold has no page; someone outside the league can't read one", SLOW_TEST, async () => {
   const { t, leagueId } = await setUp();
-  expect(await (await actingAs(t, ANN)).query(api.football.clubPage.ofClub, { leagueId, clubCode: 999 })).toBeNull();
-  await expectRefused((await actingAs(t, OUTSIDER)).query(api.football.clubPage.ofClub, { leagueId, clubCode: COVENTRY_CODE }), refusals.notInLeague);
+  expect(await (await actingAs(t, ANN)).query(api.football.clubs.clubPage.ofClub, { leagueId, clubCode: 999 })).toBeNull();
+  await expectRefused((await actingAs(t, OUTSIDER)).query(api.football.clubs.clubPage.ofClub, { leagueId, clubCode: COVENTRY_CODE }), refusals.notInLeague);
 });

@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { inTenths } from "../../../convex/scoring/values";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { unheldPlayerWords } from "../../../convex/shared/players";
+import { unheldPlayerWords } from "../../../convex/football/clubs/players";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import {
   ANNS_TEAM,

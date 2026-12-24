@@ -9,7 +9,7 @@ import { gameModeOf } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { premierLeagueOnly } from "../shared/competitions";
-import { CURRENT_FIXTURES_MOST } from "../shared/fixtures";
+import { CURRENT_FIXTURES_MOST } from "../football/matches/fixtures";
 import { memberOf } from "../shared/leagueAccess";
 import { HOUR_MS } from "../shared/time";
 import { statusOf } from "../stats/matchRecordReads";

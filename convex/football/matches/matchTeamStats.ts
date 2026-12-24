@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
-import { internalMutation, type QueryCtx } from "../_generated/server";
-import { sideTeamStats } from "../schema";
+import type { Doc } from "../../_generated/dataModel";
+import { internalMutation, type QueryCtx } from "../../_generated/server";
+import { sideTeamStats } from "../../schema";
 
 // Each match's five team stats (#45; spec/10, The match page), read with its points by Sportmonks'
 // live tick and late stats (feed/sportmonksTeamStats.ts, #1426) and stored one row a match.

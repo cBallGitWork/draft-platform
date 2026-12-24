@@ -9,7 +9,7 @@ import type { ScoringSet } from "../scoring/scoringSet";
 import { instructionPoints } from "../scoring/teamScoring";
 import { inTenths, statIn, type MatchStats } from "../scoring/values";
 import { signedWords } from "../shared/numberWords";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerCode } from "../football/clubs/players";
 import { MINUTES_STAT } from "../stats/matchRecords";
 import type { TeamInGameweek } from "../gameweekScorer/teamGameweek";
 import type { PricedLine, StoredStep, VidiprinterPlayer, VidiprinterTeam } from "./vidiprinter";

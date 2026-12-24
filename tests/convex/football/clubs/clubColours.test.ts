@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CLUB_COLOURS, coloursFrom, contrast, INKS, isColour, kitOf, SEEDED_COLOURS, UNSET_COLOURS } from "../../../convex/football/clubColours";
-import bootstrap from "../../support/recorded/fpl-bootstrap-static.json";
+import { CLUB_COLOURS, coloursFrom, contrast, INKS, isColour, kitOf, SEEDED_COLOURS, UNSET_COLOURS } from "../../../../convex/football/clubs/clubColours";
+import bootstrap from "../../../support/recorded/fpl-bootstrap-static.json";
 
 // The shirts on the pitch (spec/12, plate.md Marks): every club's first colours, inks that read,
 // and the one read of a club's colours from what the table holds (#838).

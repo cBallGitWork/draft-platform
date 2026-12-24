@@ -1,10 +1,10 @@
 import type { Infer } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
-import type { QueryCtx } from "../_generated/server";
-import type { clubRecord } from "../schema";
-import { takeAllOrThrow } from "./cappedRead";
-import { inPremierLeague, premierLeagueOnly } from "./competitions";
-import { readOnce } from "./readOnce";
+import type { Doc } from "../../_generated/dataModel";
+import type { QueryCtx } from "../../_generated/server";
+import type { clubRecord } from "../../schema";
+import { takeAllOrThrow } from "../../shared/cappedRead";
+import { inPremierLeague, premierLeagueOnly } from "../../shared/competitions";
+import { readOnce } from "../../shared/readOnce";
 
 // The Premier League's clubs and players as the football sync holds them (#21): the reads that
 // squads and the admin's positions both make, so each limit and the search have one home. Clubs
