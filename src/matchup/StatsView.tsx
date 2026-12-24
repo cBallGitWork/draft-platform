@@ -214,12 +214,17 @@ function ManRow({ man, stats, instructed, picking }: { man: TileMan; stats: read
       ) : (
         // A long line runs on to a second, so it never slides under his points.
         <td className={`${cellClassOf(true)} whitespace-normal`}>
+<<<<<<< HEAD
           {how.map(({ words, points }) => (
             <Fragment key={words}>
               {words}
               {points !== null && <span className={figure}>{points}</span>}
             </Fragment>
           ))}
+=======
+          {how.lead}
+          {how.role !== null && <span className={figure}>{how.role}</span>}
+>>>>>>> origin/main
         </td>
       )}
       <td className={`${cellClassOf(false)} ${LAST_CELL} ${PINNED} bg-panel font-bold ${figure}`}>{points === null ? noFigureWords : figureWords(points)}</td>
