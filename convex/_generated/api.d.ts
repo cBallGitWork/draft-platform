@@ -358,6 +358,7 @@ import type * as scouting_clubSquadOrder from "../scouting/clubSquadOrder.js";
 import type * as scouting_compare from "../scouting/compare.js";
 import type * as scouting_comparedPlayers from "../scouting/comparedPlayers.js";
 import type * as scouting_nextFixturesAt from "../scouting/nextFixturesAt.js";
+import type * as scouting_notPlaying from "../scouting/notPlaying.js";
 import type * as scouting_per90 from "../scouting/per90.js";
 import type * as scouting_per90Figures from "../scouting/per90Figures.js";
 import type * as scouting_period from "../scouting/period.js";
@@ -896,6 +897,7 @@ declare const fullApi: ApiFromModules<{
   "scouting/compare": typeof scouting_compare;
   "scouting/comparedPlayers": typeof scouting_comparedPlayers;
   "scouting/nextFixturesAt": typeof scouting_nextFixturesAt;
+  "scouting/notPlaying": typeof scouting_notPlaying;
   "scouting/per90": typeof scouting_per90;
   "scouting/per90Figures": typeof scouting_per90Figures;
   "scouting/period": typeof scouting_period;

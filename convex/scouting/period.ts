@@ -2,20 +2,19 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { overridesIn } from "../gameweekScorer/heldMatches";
 import { matchRecordOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
-import { MINUTES_STAT, statValue } from "../stats/matchRecords";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { siteScoringByGameweek, siteScoringInForce } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
 import { startedGameweeks } from "../gameweeks/seasonGameweeks";
 import { gameweekFixtures, heldFixturesSeason, seasonFixtures } from "../shared/fixtures";
 import { groupedBy } from "../shared/groupedBy";
-import { isCurrent, playerByCode } from "../shared/players";
+import { playerByCode } from "../shared/players";
 import { seasonStartYear } from "../shared/time";
 import { matchPointsAt, pricedAtOf, type SeasonPointsOf } from "../stats/seasonPoints";
 import { playerRecords } from "../stats/seasonRecords";
 import { countedStats, newestSeasonWithTotals, seasonTotals } from "../stats/seasonStats";
 import { addStats, type Stats } from "../stats/statTotals";
-import { NOT_PLAYING_GAMEWEEKS, PERIOD_GAMEWEEKS, type Period } from "./periods";
+import { PERIOD_GAMEWEEKS, type Period } from "./periods";
 
 // Every player's totals and points over the period Scouting's figures are over (periods.ts): the
 // season, or the last 4 or 6 finished Premier League gameweeks, whatever the league's draft date, a
@@ -69,7 +68,7 @@ export async function lastGameweeksTotals(ctx: QueryCtx, count: number, only?: r
 
 /** These players' records in the matches, by match. A man's own club's are looked up one by one;
  *  one missing from any of them may have played it for another club, so his season's are read. */
-async function recordsOf(ctx: QueryCtx, season: number, fixtures: readonly Doc<"fixtures">[], playerCodes: readonly number[]): Promise<Map<number, Doc<"playerMatchStats">[]>> {
+export async function recordsOf(ctx: QueryCtx, season: number, fixtures: readonly Doc<"fixtures">[], playerCodes: readonly number[]): Promise<Map<number, Doc<"playerMatchStats">[]>> {
   const theirs = await Promise.all(
     playerCodes.map(async (playerCode) => {
       const clubCode = (await playerByCode(ctx, playerCode))?.clubCode ?? null;
@@ -81,48 +80,15 @@ async function recordsOf(ctx: QueryCtx, season: number, fixtures: readonly Doc<"
   return groupedBy(theirs.flat(), (record) => record.fixtureCode);
 }
 
-/** Which of these players aren't playing (spec/05 `S05.79`): no minutes in any of his club's last
- *  NOT_PLAYING_GAMEWEEKS finished gameweeks of the season the feed sends, a gameweek his club didn't
- *  play in not counting. One whose club hasn't played that many yet, as at a season's start, is
- *  playing, and so is one the football sync doesn't hold: nothing says either way. One who has left
- *  the Premier League is marked so already (`hasLeft`), and isn't judged, so his old club's season
- *  isn't walked. */
-export async function notPlayingOf(ctx: QueryCtx, playerCodes: readonly number[]): Promise<Set<number>> {
-  const season = await heldFixturesSeason(ctx);
-  const players = (await Promise.all(playerCodes.map((code) => playerByCode(ctx, code)))).filter((player): player is Doc<"players"> => player !== null && isCurrent(player));
-  if (season === null || players.length === 0) return new Set();
-  const plays = (fixtures: readonly Doc<"fixtures">[], clubCode: number) => fixtures.some((fixture) => fixture.homeClubCode === clubCode || fixture.awayClubCode === clubCode);
-  const clubsGameweeks = (finished: readonly FinishedGameweek[], clubCode: number) =>
-    finished.filter(([, fixtures]) => plays(fixtures, clubCode)).slice(0, NOT_PLAYING_GAMEWEEKS).map(([gameweek]) => gameweek);
-  const clubCodes = [...new Set(players.map(({ clubCode }) => clubCode))];
-  const finished = await finishedGameweeks(ctx, season, (sofar) => clubCodes.every((clubCode) => clubsGameweeks(sofar, clubCode).length === NOT_PLAYING_GAMEWEEKS));
-  const gameweekOf = new Map(finished.flatMap(([gameweek, fixtures]) => fixtures.map(({ code }) => [code, gameweek] as const)));
-  const records = await recordsOf(ctx, season, finished.flatMap(([, fixtures]) => fixtures), players.map(({ code }) => code));
-  const playedIn = new Map<number, Set<number>>();
-  for (const record of [...records.values()].flat()) {
-    const gameweek = gameweekOf.get(record.fixtureCode);
-    if (gameweek === undefined || (statValue(record, MINUTES_STAT) ?? 0) === 0) continue;
-    playedIn.set(record.playerCode, (playedIn.get(record.playerCode) ?? new Set()).add(gameweek));
-  }
-  return new Set(
-    players
-      .filter(({ code, clubCode }) => {
-        const counted = clubsGameweeks(finished, clubCode);
-        return counted.length === NOT_PLAYING_GAMEWEEKS && !counted.some((gameweek) => playedIn.get(code)?.has(gameweek));
-      })
-      .map(({ code }) => code),
-  );
-}
-
 /** The last `count` finished gameweeks of `season`, newest first, each with its matches. */
 const lastFinishedGameweeks = (ctx: QueryCtx, season: number, count: number) => finishedGameweeks(ctx, season, (sofar) => sofar.length === count);
 
 /** A finished gameweek and its matches. */
-type FinishedGameweek = [number, Doc<"fixtures">[]];
+export type FinishedGameweek = [number, Doc<"fixtures">[]];
 
 /** `season`'s finished gameweeks, newest first, each with its matches, until those found are
- *  `enough`, or none is left. */
-async function finishedGameweeks(ctx: QueryCtx, season: number, enough: (sofar: readonly FinishedGameweek[]) => boolean): Promise<FinishedGameweek[]> {
+ *  `enough`, or none is left: Scouting's periods, and who isn't playing (notPlaying.ts). */
+export async function finishedGameweeks(ctx: QueryCtx, season: number, enough: (sofar: readonly FinishedGameweek[]) => boolean): Promise<FinishedGameweek[]> {
   const { gameweeks, matchesIn } = await countedGameweeks(ctx, season);
   const finished: FinishedGameweek[] = [];
   for (const gameweek of gameweeks.toSorted((one, other) => other - one)) {

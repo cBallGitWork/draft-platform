@@ -1,0 +1,44 @@
+import type { Doc } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
+import { heldFixturesSeason } from "../shared/fixtures";
+import { isCurrent, playerByCode } from "../shared/players";
+import { MINUTES_STAT, statValue } from "../stats/matchRecords";
+import { finishedGameweeks, recordsOf, type FinishedGameweek } from "./period";
+import { NOT_PLAYING_GAMEWEEKS } from "./periods";
+
+// Who isn't playing (spec/05 `S05.79`; Craig, 24 Dec 2026, on #3794): the one answer My team's tag
+// and Best XI (`S05.80`) both read, over finished gameweeks as Scouting's periods count them
+// (period.ts).
+
+/** Which of these players aren't playing: no minutes in any of his club's last
+ *  NOT_PLAYING_GAMEWEEKS finished gameweeks of the season the feed sends, a gameweek his club didn't
+ *  play in not counting. One whose club hasn't played that many yet, as at a season's start, is
+ *  playing, and so is one the football sync doesn't hold: nothing says either way. One who has left
+ *  the Premier League is marked so already (`hasLeft`), and isn't judged, so his old club's season
+ *  isn't walked. */
+export async function notPlayingOf(ctx: QueryCtx, playerCodes: readonly number[]): Promise<Set<number>> {
+  const season = await heldFixturesSeason(ctx);
+  const players = (await Promise.all(playerCodes.map((code) => playerByCode(ctx, code)))).filter((player): player is Doc<"players"> => player !== null && isCurrent(player));
+  if (season === null || players.length === 0) return new Set();
+  const plays = (fixtures: readonly Doc<"fixtures">[], clubCode: number) => fixtures.some((fixture) => fixture.homeClubCode === clubCode || fixture.awayClubCode === clubCode);
+  const clubsGameweeks = (finished: readonly FinishedGameweek[], clubCode: number) =>
+    finished.filter(([, fixtures]) => plays(fixtures, clubCode)).slice(0, NOT_PLAYING_GAMEWEEKS).map(([gameweek]) => gameweek);
+  const clubCodes = [...new Set(players.map(({ clubCode }) => clubCode))];
+  const finished = await finishedGameweeks(ctx, season, (sofar) => clubCodes.every((clubCode) => clubsGameweeks(sofar, clubCode).length === NOT_PLAYING_GAMEWEEKS));
+  const gameweekOf = new Map(finished.flatMap(([gameweek, fixtures]) => fixtures.map(({ code }) => [code, gameweek] as const)));
+  const records = await recordsOf(ctx, season, finished.flatMap(([, fixtures]) => fixtures), players.map(({ code }) => code));
+  const playedIn = new Map<number, Set<number>>();
+  for (const record of [...records.values()].flat()) {
+    const gameweek = gameweekOf.get(record.fixtureCode);
+    if (gameweek === undefined || (statValue(record, MINUTES_STAT) ?? 0) === 0) continue;
+    playedIn.set(record.playerCode, (playedIn.get(record.playerCode) ?? new Set()).add(gameweek));
+  }
+  return new Set(
+    players
+      .filter(({ code, clubCode }) => {
+        const counted = clubsGameweeks(finished, clubCode);
+        return counted.length === NOT_PLAYING_GAMEWEEKS && !counted.some((gameweek) => playedIn.get(code)?.has(gameweek));
+      })
+      .map(({ code }) => code),
+  );
+}

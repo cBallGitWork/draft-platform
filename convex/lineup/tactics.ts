@@ -25,7 +25,7 @@ import { instructionPairShape, instructionShape } from "./instructionsShape";
 import { roleStarsShape } from "../stars/starsShape";
 import { roleRunShape } from "../scoring/scoringSetShape";
 import { siteScoringInGameweek } from "../scoring/siteVersions";
-import { notPlayingOf } from "../scouting/period";
+import { notPlayingOf } from "../scouting/notPlaying";
 
 // My team's Tactics tab (#14; spec/05, The pitch): what the pitch is set from. The gameweek is the
 // one a save now is from (lineups.ts's `save`), so the screen edits the lineup that save replaces,
@@ -57,7 +57,7 @@ const squadMember = v.object({
    *  Lineup check flags him by; null for one the football sync doesn't hold. */
   availability: v.union(playerFlagShape.fields.availability, v.null()),
   availabilityReason: playerFlagShape.fields.availabilityReason,
-  /** No minutes in his club's last few finished gameweeks (period.ts `notPlayingOf`): tagged, and
+  /** No minutes in his club's last few finished gameweeks (notPlaying.ts `notPlayingOf`): tagged, and
    *  Quick Pick picks him only where nobody else fits (spec/05 `S05.79`, `S05.80`). */
   notPlaying: v.boolean(),
 });

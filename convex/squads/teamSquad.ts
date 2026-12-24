@@ -10,7 +10,7 @@ import { flagOf, playerFlagShape } from "../shared/playerAvailability";
 import { clubsByCode, hasLeft, type Clubs } from "../shared/players";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
 import { CLEAN_SHEETS, EVENT_STATS, MINUTES_STAT, SAVES } from "../stats/matchRecords";
-import { notPlayingOf } from "../scouting/period";
+import { notPlayingOf } from "../scouting/notPlaying";
 import { seasonPointsIn } from "../stats/seasonPoints";
 import { newestSeasonWithTotals, playerSeasonTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
@@ -106,7 +106,7 @@ const squadRow = v.object({
   stats: v.union(seasonStats, v.null()),
   /** Whether he can play, and why not (spec/06, Availability). */
   ...playerFlagShape.fields,
-  /** No minutes in his club's last few finished gameweeks (period.ts `notPlayingOf`), so tagged
+  /** No minutes in his club's last few finished gameweeks (notPlaying.ts `notPlayingOf`), so tagged
    *  (spec/05 `S05.79`). */
   notPlaying: v.boolean(),
 });
