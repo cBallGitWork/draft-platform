@@ -179,6 +179,7 @@ import type * as leagues_leagues from "../leagues/leagues.js";
 import type * as leagues_liveCheckLeague from "../leagues/liveCheckLeague.js";
 import type * as leagues_myLeagues from "../leagues/myLeagues.js";
 import type * as leagues_teams from "../leagues/teams.js";
+import type * as leagues_waitingAsksToVotes from "../leagues/waitingAsksToVotes.js";
 import type * as lineup_autoSubs from "../lineup/autoSubs.js";
 import type * as lineup_autoTeam from "../lineup/autoTeam.js";
 import type * as lineup_autoTeamSwitch from "../lineup/autoTeamSwitch.js";
@@ -258,7 +259,6 @@ import type * as migrations_guideFirstEntries from "../migrations/guideFirstEntr
 import type * as migrations_guideTactics from "../migrations/guideTactics.js";
 import type * as migrations_letterNameMarks from "../migrations/letterNameMarks.js";
 import type * as migrations_teamColoursBackfill from "../migrations/teamColoursBackfill.js";
-import type * as migrations_waitingAsksToVotes from "../migrations/waitingAsksToVotes.js";
 import type * as outbound_claude from "../outbound/claude.js";
 import type * as outbound_deploymentSettings from "../outbound/deploymentSettings.js";
 import type * as outbound_email from "../outbound/email.js";
@@ -714,6 +714,7 @@ declare const fullApi: ApiFromModules<{
   "leagues/liveCheckLeague": typeof leagues_liveCheckLeague;
   "leagues/myLeagues": typeof leagues_myLeagues;
   "leagues/teams": typeof leagues_teams;
+  "leagues/waitingAsksToVotes": typeof leagues_waitingAsksToVotes;
   "lineup/autoSubs": typeof lineup_autoSubs;
   "lineup/autoTeam": typeof lineup_autoTeam;
   "lineup/autoTeamSwitch": typeof lineup_autoTeamSwitch;
@@ -793,7 +794,6 @@ declare const fullApi: ApiFromModules<{
   "migrations/guideTactics": typeof migrations_guideTactics;
   "migrations/letterNameMarks": typeof migrations_letterNameMarks;
   "migrations/teamColoursBackfill": typeof migrations_teamColoursBackfill;
-  "migrations/waitingAsksToVotes": typeof migrations_waitingAsksToVotes;
   "outbound/claude": typeof outbound_claude;
   "outbound/deploymentSettings": typeof outbound_deploymentSettings;
   "outbound/email": typeof outbound_email;

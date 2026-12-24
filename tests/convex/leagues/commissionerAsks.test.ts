@@ -36,7 +36,7 @@ const voteEnds = async () => {
 };
 /** An ask made before the vote, once waiting for the admin, written straight in, oldest first. */
 const askedBeforeTheVote = (email: string) => t.run((ctx) => ctx.db.insert("commissionerAsks", { leagueId, email }));
-const toVotes = () => t.mutation(internal.migrations.waitingAsksToVotes.oneLeague, { leagueId });
+const toVotes = () => t.mutation(internal.leagues.waitingAsksToVotes.oneLeague, { leagueId });
 /** The other two managers vote ASKER in. */
 const votedInByAll = async () => {
   await vote(SET_UP_BY, "for");
