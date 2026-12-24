@@ -270,7 +270,7 @@ test("a match left out, one called abandoned and one with a man missing are name
   expect(await statusOf(t, unsent)).toMatchObject({ state: "locked", lockedAt: EARLIER[2].kickoff + LOCKED_AFTER });
 });
 
-test("S07.2, S24.22: a match that may still be waiting to lock is left to late stats", SLOW_TEST, async () => {
+test("S07.2: a match still inside its correction window is left to late stats", SLOW_TEST, async () => {
   const t = await emptied();
   const asked = sending();
   vi.setSystemTime(LEAGUE_KICKOFF + LOADED_AFTER - 1);
