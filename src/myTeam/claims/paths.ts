@@ -10,7 +10,7 @@ import { claimsViews, type ClaimsView } from "./words";
 type TransactionsSearch = { claims?: ClaimsView };
 
 /** A link's `to` and `search` for Transactions open on every team's claims. */
-export const everyTeamClaimsLink = { to: MY_TEAM_TRANSACTIONS_PATH, search: { claims: "everyTeam" } satisfies TransactionsSearch } as const;
+const everyTeamClaimsLink = { to: MY_TEAM_TRANSACTIONS_PATH, search: { claims: "everyTeam" } satisfies TransactionsSearch } as const;
 
 /** A link's `to` and `hash` for Commissioner › Settings open on its Waivers tab, the hash the tab's own name. */
 const settingsWaiversLink = { to: COMMISSIONER_SETTINGS_PATH, hash: "waivers" } as const;
