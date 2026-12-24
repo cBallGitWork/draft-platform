@@ -126,10 +126,16 @@ export function statValue(record: Pick<PlayerMatchRecord, "played" | "arrived" |
   return isWhole(record) ? (record.stats[stat] ?? 0) : null;
 }
 
-/** Every man who played has his whole record: a match read at full time stops being provisional.
- *  `workedOut` counts a man's worked-out stats as his record (`S07.16`). */
-export function isMatchComplete(records: readonly PlayerMatchRecord[], { workedOut = false } = {}): boolean {
-  return records.length > 0 && records.every(workedOut ? isWhole : hasArrived);
+/** Every man who played has his whole record: a match read at full time stops being provisional. */
+export function isMatchComplete(records: readonly PlayerMatchRecord[]): boolean {
+  return records.length > 0 && records.every(hasArrived);
+}
+
+/** Short only of men whose stats were worked out (`S07.16`): every other man's record arrived, and
+ *  none of them held as last read. */
+export function isWorkedOut(records: readonly PlayerMatchRecord[]): boolean {
+  const others = records.filter((record) => record.workedOut === undefined);
+  return others.length < records.length && others.every((record) => hasArrived(record) && record.held !== true);
 }
 
 /** When a complete match locks: the window after full time, or, for a match whose last record

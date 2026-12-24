@@ -70,16 +70,18 @@ test("each run row says whether the cron or a hand started it, and when it ran",
   expect(byCron).toMatchObject({ trigger: "cron", ranAt: FULL_TIME_READ + HOUR_MS / 2 });
 });
 
-// S07.4
-test("a starter's record not yet arrived shows — and keeps the match provisional until it does", async () => {
+// S07.4, S07.16
+test("S07.16: a starter's record not arrived at full time is worked out, and keeps the match provisional until his own comes", async () => {
   const t = await withHullEverton();
 
   await syncAt(t, FULL_TIME_READ, withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code));
 
   const before = await heldMatch(t);
-  expect(before.status).toMatchObject({ state: "provisional" });
+  expect(before.status).toMatchObject({ state: "provisional", workedOut: true });
   expect(before.status).not.toHaveProperty("completeAt");
-  expect(statValue(before.records.get(FULL_STATS.coyle.code)!, "won_tackle")).toBeNull();
+  const coyle = before.records.get(FULL_STATS.coyle.code)!;
+  expect(coyle).toMatchObject({ arrived: false, stats: expect.objectContaining({ minutes: 90, goals_conceded: 2 }) });
+  expect(coyle.stats).not.toHaveProperty("won_tackle");
   expect(statValue(before.records.get(FULL_STATS.mcBurnie.code)!, "minutes")).toBe(90);
   expect([...before.records.values()].every((row) => row.state === "provisional")).toBe(true);
 
@@ -90,17 +92,15 @@ test("a starter's record not yet arrived shows — and keeps the match provision
   expect(statValue(after.records.get(FULL_STATS.coyle.code)!, "won_tackle")).toBe(1);
 });
 
-test("a match with no man's stats sent yet stays provisional, and a starter's minutes and goals show —", async () => {
+test("S07.16: a match with no man's stats sent at full time stays provisional, each man's minutes and goals worked out", async () => {
   const t = await withHullEverton();
 
   await syncAt(t, FULL_TIME_READ, withNoStats(recordedGw6()));
 
   const { records, status } = await heldMatch(t);
-  expect(status).toMatchObject({ state: "provisional" });
-  const mcBurnie = records.get(FULL_STATS.mcBurnie.code)!;
-  expect(mcBurnie.arrived).toBe(false);
-  expect(statValue(mcBurnie, "minutes")).toBeNull();
-  expect(statValue(mcBurnie, "goals_scored")).toBeNull();
+  expect(status).toMatchObject({ state: "provisional", workedOut: true });
+  expect(records.get(FULL_STATS.mcBurnie.code)).toMatchObject({ arrived: false, stats: expect.objectContaining({ minutes: 90, goals_scored: 0, yellow_cards: 1 }) });
+  expect(records.get(FULL_STATS.belloumi.code)).toMatchObject({ arrived: false, stats: expect.objectContaining({ minutes: 26, goals_scored: 1 }) });
 });
 
 // S07.2

@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { asHeld, hasArrived, isMatchComplete, statChanges, withCutOffHeld, type PlayerMatchRecord, type StatChange } from "./matchRecords";
+import { asHeld, hasArrived, isMatchComplete, isWorkedOut, statChanges, withCutOffHeld, type PlayerMatchRecord, type StatChange } from "./matchRecords";
 import { matchStatsState, matchStatsSyncFields, playerMatchRecord } from "../schema";
 import { latestRuns } from "../shared/syncRuns";
 import { afterRunLogged } from "../admin/feedStatuses";
@@ -93,7 +93,7 @@ export const upsertMatch = internalMutation({
     const complete = !cutOff && isMatchComplete(records);
     // Short only of men whose stats were worked out, it stays provisional and locks when the dubious
     // goals close; Sportmonks' own figures coming first make it complete, to lock as S07.2 says (S07.16).
-    const workedOut = !complete && missing.length === 0 && isMatchComplete(records, { workedOut: true });
+    const workedOut = !complete && missing.length === 0 && isWorkedOut(records);
     if (cutOff && !workedOut) await delayPoints(ctx, fixtureCode, readAt);
     else await undelayPoints(ctx, fixtureCode);
     const firstFound = status === null || loading ? ((await longOverBy(ctx, fixtureCode, readAt)) ?? readAt) : readAt;
