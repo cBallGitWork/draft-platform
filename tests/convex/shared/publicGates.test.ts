@@ -125,6 +125,7 @@ beforeEach(async () => {
       "home/leagueHome:ofLeague": () => caller.query(api.home.leagueHome.ofLeague, { leagueId, gameweek: null }),
       "home/leagueNews:ofLeague": () => caller.query(api.home.leagueNews.ofLeague, { leagueId, before: null, teamId: null, kind: null }),
       "home/recaps:ofGameweek": () => caller.query(api.home.recaps.ofGameweek, { leagueId, gameweek: 1 }),
+      "home/runLeague:jobs": () => caller.query(api.home.runLeague.jobs, { leagueId, gameweek: 1 }),
       "joining/endedInvite:mine": () => caller.query(api.joining.endedInvite.mine, { now }),
       "joining/inviteLink:signInToJoin": () => caller.action(api.joining.inviteLink.signInToJoin, { token: NO_SUCH_LINK, email: OUTSIDER }),
       "joining/invitesPage:page": () => caller.query(api.joining.invitesPage.page, { leagueId }),
@@ -140,6 +141,7 @@ beforeEach(async () => {
       "lineup/roleCard:forSlot": () =>
         caller.query(api.lineup.roleCard.forSlot, { leagueId, playerCode: SOME_CODE, cell: { area: "goalkeeper", lane: "centre" }, formation: [], hour: now }),
       "lineup/autoTeam:ofMyTeam": () => caller.query(api.lineup.autoTeam.ofMyTeam, { leagueId }),
+      "leagues/teams:ofTeam": () => caller.query(api.leagues.teams.ofTeam, { leagueId, teamId: rows.annsTeam._id }),
       "leagues/teams:ofMyTeam": () => caller.query(api.leagues.teams.ofMyTeam, { leagueId }),
       "lineup/savedPlans:mine": () => caller.query(api.lineup.savedPlans.mine, { leagueId }),
       "lineup/tactics:ofMyTeam":() => caller.query(api.lineup.tactics.ofMyTeam, { leagueId, hour: now }),

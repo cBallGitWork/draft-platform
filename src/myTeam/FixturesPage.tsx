@@ -106,7 +106,7 @@ function Note({ children }: { children: ReactNode }) {
 
 type ListProps = { fixtures: TeamFixtures; games: readonly Game[]; table: LeagueTable | undefined; leagueId: LeagueSummary["leagueId"] };
 
-/** Every game to come, next first, marked with the cyan edge and Next; each opponent's place is
+/** Every game to come, next first, its row lit, with the cyan edge and Next; each opponent's place is
  *  today's. The list scrolls inside its panel. */
 function ToPlayPanel({ fixtures, games, next, table, leagueId }: ListProps & { next: number | undefined }) {
   return (
@@ -118,7 +118,7 @@ function ToPlayPanel({ fixtures, games, next, table, leagueId }: ListProps & { n
             {games.map((game) => {
               const isNext = game.gameweek === next;
               return (
-                <tr key={`${game.gameweek}-${game.game}`} aria-current={isNext || undefined} className="h-row border-t border-panel-rule aria-current:shadow-current-edge">
+                <tr key={`${game.gameweek}-${game.game}`} aria-current={isNext || undefined} className="h-row border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge">
                   <GameCells game={game} table={table} leagueId={leagueId} />
                   <td className={classOf("now")}>{placeOf(table, game.against)}</td>
                   <td className={`${classOf("next")} text-derived`}>{isNext && nextGameWords}</td>

@@ -7,8 +7,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
 import type { Stats } from "../../../convex/stats/statTotals";
-import { pickUpWords } from "../../../src/playerCard/words";
+import { bidInWords, pickUpWords, withdrawWords } from "../../../src/playerCard/words";
 import { playerCardPath } from "../../../src/playerCard/paths";
+import type { CardAction } from "../../../src/playerCard/seam";
 import { freeAgentWords, noPointsYetWords } from "../../../src/shared/words";
 import { roleName } from "../../../convex/lineup/roles";
 import { sendScoutWords } from "../../../src/scouting/scouts/words";
@@ -218,7 +219,7 @@ describe("a pending claim on him", () => {
     teamId: id as unknown as Id<"teams">,
     teamName: yours ? "Kroos Control" : "Saka Potatoes",
     yours,
-    claim: { playerCode: code, playerName: name, positions, club, seasonPoints: null },
+    claim: { playerCode: code, playerName: name, positions, club, recentPoints: null },
     drop: null,
     run: { at, skippedIf: null },
   });
@@ -233,6 +234,17 @@ describe("a pending claim on him", () => {
     await userEvent.click(rowOf("Saka"));
     await userEvent.click(within(panelOf("W")).getByRole("link", { name: yourClaimWords(1, { at: THU, skippedIf: null }) }));
     expect(app.path()).toBe(MY_TEAM_TRANSACTIONS_PATH);
+  });
+
+  it("S08.32: a bid he has in is said once, with Withdraw beside his other buttons", async () => {
+    const bids = [{ claimId: "c1" as Id<"waiverClaims">, dropName: null }];
+    const action: CardAction = { kind: "claim", firstRun: { at: WED, skippedIf: null }, squad: [], full: false, closed: false, order: "reverseStandings", wonBid: false, bids };
+    await openOnAll({ ...HELD, claims: [claimOn("c1", RICE, WED)], actions: new Map([[RICE.code, action]]) });
+    await userEvent.click(rowOf("Rice"));
+    const panel = within(panelOf("DM"));
+    expect(panel.getByRole("link", { name: yourClaimWords(1, { at: WED, skippedIf: null }) })).toBeTruthy();
+    expect(panel.getByRole("button", { name: withdrawWords })).toBeTruthy();
+    expect(panel.queryByText(bidInWords(action.firstRun))).toBeNull();
   });
 
   it("with no claim of his on him, the panel says nothing of claims", async () => {

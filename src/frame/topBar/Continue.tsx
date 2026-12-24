@@ -7,7 +7,7 @@ const placementClasses = `lg:basis-bar-job ${TOP_BAR_GIVES}`;
 
 /** The top bar's button: the next job that needs the manager, named ("3 unread", "Set line-up"),
  *  and going to it; or a plain "Nothing to do". On the desk a long job, such as a letter's subject, is
- *  cut before the bar wraps, whole on hover. */
+ *  given two lines before it is cut, whole on hover. */
 export function Continue({ next }: { next: NextStep | null }) {
   if (!next) {
     return (
@@ -23,7 +23,7 @@ export function Continue({ next }: { next: NextStep | null }) {
       aria-label={continueLabel(next.job, next.place)}
       className={`action ${placementClasses}`}
     >
-      <span title={next.job} className="lg:truncate">
+      <span title={next.job} className="lg:line-clamp-2 lg:text-center lg:leading-tight">
         {next.job}
       </span>
     </Link>

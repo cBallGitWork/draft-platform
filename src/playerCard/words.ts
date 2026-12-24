@@ -138,8 +138,13 @@ export const bidOrderWords = (firstRun: FirstRun, order: WaiverOrderType, wonBid
   ]
     .filter((line) => line !== null)
     .join(" ");
-/** Once his bid is in, with Withdraw beside it (#2648). */
-export const bidInWords = (firstRun: FirstRun) => (firstRun === null ? "Bid in. You'll hear in Mail." : `Bid in. You'll hear ${firstRun.skippedIf !== null ? settleWords(firstRun) : `after ${settleWords(firstRun)}`}, in Mail.`);
+/** While he has a bid in, or more than one, with Withdraw beside it (S08.32, #2648). */
+export const bidInWords = (firstRun: FirstRun, bids = 1) => {
+  const hear = firstRun === null ? "" : ` ${firstRun.skippedIf !== null ? settleWords(firstRun) : `after ${settleWords(firstRun)}`},`;
+  return `${bids === 1 ? "Bid" : `${bids} bids`} in. You'll hear${hear} in Mail.`;
+};
+/** Withdraw, where he has more than one bid in on him: each by who it drops. */
+export const withdrawOneWords = (dropName: string | null) => (dropName === null ? "Withdraw, no drop" : `Withdraw, drop ${dropName}`);
 export { withdrawWords } from "../shared/controls/words";
 export const waiverFailedWords = "That couldn't be done. Try again.";
 

@@ -6,16 +6,14 @@ import { YOUR_LINEUP } from "../../convex/lineup/instructionsWords";
 import { andListWords, LOCALE } from "../../convex/shared/moments";
 import { wonBidWords } from "../../convex/mail/waiverLetterWords";
 import { BIDS_SETTLE_TITLE, DRAFT_TITLE, fewestTeamsWords, noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
-import { foldedGlyph } from "../shared/controls/words";
-import { gameweekShort } from "../shared/when/words";
+import { dateWords, gameweekShort, lastSeenWords, weekdayTimeWords, whenWords } from "../shared/when/words";
 import { columns as tableColumns } from "../table/words";
-import type { LeagueHome, NewsMove } from "./seam";
+import type { LeagueHome, NewsMove, RunLeagueJobs } from "./seam";
 
-export { figureWords, tradedNames, withTeamWords } from "../shared/words";
+export { draftOrderWords, figureWords, joinRequestsWords, nothingNeedsYouWords, tradedNames } from "../shared/words";
 export { foldedGlyph, openGlyph } from "../shared/controls/words";
 export { scoreWords } from "../shared/match/words";
-export { gameweekShort, whenWords } from "../shared/when/words";
-export { andListWords };
+export { dateWords, gameweekShort, whenWords } from "../shared/when/words";
 export { leagueAverageWords, noResultsWords, TABLE_TITLE } from "../shared/words";
 
 export const loadingWords = "Loading league home…";
@@ -55,6 +53,8 @@ export const MATCHUP_PANEL_TITLE = "Your matchup";
 export const openMatchupLink = "Open the matchup";
 export { flagWords, setLineupLink } from "../shared/words";
 export const standingWords = (place: number, points: number) => `${placeWords(place)}, ${points} ${pointsShortWords}`;
+/** When his matchup starts: the first kickoff with a player of either side. */
+export const startsWords = (kickoff: number) => `starts ${weekdayTimeWords(kickoff)}`;
 export const scoreToComeLabel = toComeLabel("The score");
 
 export const THIS_GAMEWEEK_TITLE = "This gameweek";
@@ -73,8 +73,17 @@ export const allFixturesLink = "All fixtures";
 export const SQUAD_NEWS_TITLE = "Your squad news";
 export const noSquadNewsWords = "No news on your squad.";
 export const RUN_LEAGUE_TITLE = "Run the league";
-export const runLeagueAside = "commissioner";
-export const runLeagueLink = `${RUN_LEAGUE_TITLE} ${foldedGlyph}`;
+/** Run the league's lines (S12.17), each with its figure after it. */
+export const runLeagueJobsLabel = "What the league needs";
+export const runLeagueLoadingWords = "Loading what the league needs…";
+export const noLineupWords = "Teams with no line-up yet";
+export const tradesToVetoWords = "Trades waiting your veto";
+export const joinRequestsFigure = ({ joinRequests, joinRequestsCut }: RunLeagueJobs) => `${joinRequests}${joinRequestsCut ? "+" : ""}`;
+export const teamNoManagerWords = "Team with no manager";
+export const teamsNoManagerWords = "Teams with no manager";
+/** One team with no manager is named; more are counted. */
+export const noManagerJob = (teams: readonly string[]) =>
+  teams.length === 1 ? { label: teamNoManagerWords, figure: teams[0] } : { label: teamsNoManagerWords, figure: `${teams.length}` };
 /** The recap's panel before the gameweek is final. */
 export const recapToComeWords = (gameweek: number) => `Ready once every ${gameweekShort(gameweek)} match is final.`;
 /** The ▾ on a right-hand panel: it folds the panel away, and opens it again. */
@@ -149,6 +158,14 @@ export const newsKindWords = {
   playerPickedUp: "Signed",
   tradeMade: "Trade",
 } as const satisfies Record<NewsMove["kind"], string>;
+/** When a move on Overview's News was made, after the gameweek it was for: "GW9, Sun 6.40pm". */
+export const moveWhenWords = ({ at, gameweek }: Pick<LeagueHome["squadMoves"][number], "at" | "gameweek">, now: number) =>
+  gameweek === null ? whenWords(at) : `${gameweekShort(gameweek)}, ${lastSeenWords(at, now)}`;
+/** The selected move's day and gameweek: "Sat 31 Oct, GW8". */
+export const moveDayWords = ({ at, gameweek }: Pick<NewsMove, "at" | "gameweek">) => (gameweek === null ? dateWords(at) : `${dateWords(at)}, ${gameweekShort(gameweek)}`);
+/** A trade on one line of the News table: its two teams, then what the first got for what it gave. */
+export const tradeTeamsWords = (teamName: string, otherTeamName: string) => andListWords([teamName, otherTeamName]);
+export const swapWords = ({ gets, gives }: Extract<NewsMove, { kind: "tradeMade" }>) => `${andListWords(tradedNames(gets))} for ${andListWords(tradedNames(gives))}`;
 export const fromTeamWords = (teamName: string) => `From ${teamName}`;
 /** The selected move's detail: who got whom, who left whom, and where he went. */
 export const gotWords = (teamName: string) => `${teamName} got`;

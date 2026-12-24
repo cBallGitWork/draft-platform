@@ -1,7 +1,7 @@
 import type { Id } from "../../../convex/_generated/dataModel";
 import { ColumnHeads } from "../../ui/ColumnHeads";
 import { byRun, clashOf } from "./claimGroups";
-import { Chip, claimCellClass, DropCell, GROUP_ROW, PlayerName } from "./ClaimCells";
+import { Chip, CLAIM_ROW, claimCellClass, DropCell, GROUP_ROW, PlayerName } from "./ClaimCells";
 import type { PendingClaim, WaiversView } from "./seam";
 import { claimColumns, everyTeamTableLabel, firstRunShort, teamGroupWords } from "./words";
 
@@ -26,13 +26,13 @@ export function EveryTeamTable({ claims, waivers }: { claims: readonly PendingCl
         return (
           <tbody key={teamId}>
             <tr className={GROUP_ROW}>
-              <th scope="rowgroup" colSpan={COLUMNS.length} className="px-3 py-1 text-left">
-                <span className="font-semibold text-lead">{theirs[0].teamName}</span> <span className="text-soft">{teamGroupWords(placeOf(teamId), theirs.length)}</span>
+              <th scope="rowgroup" colSpan={COLUMNS.length} className="px-3 text-left">
+                <span className="font-semibold text-lead">{theirs[0].teamName}</span> <span className="ml-1 font-normal text-soft">{teamGroupWords(placeOf(teamId), theirs.length)}</span>
               </th>
             </tr>
             {byRun(theirs).flatMap((group) =>
               group.claims.map((claim, index) => (
-                <tr key={claim.claimId} className="border-t border-panel-rule">
+                <tr key={claim.claimId} className={CLAIM_ROW}>
                   <td className={claimCellClass("rank")}>{index + 1}</td>
                   <td className={claimCellClass("positions")}>
                     <Chip player={claim.claim} />

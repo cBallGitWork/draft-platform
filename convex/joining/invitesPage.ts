@@ -1,5 +1,6 @@
 import { ConvexError, v, type Infer } from "convex/values";
-import { query } from "../_generated/server";
+import type { Id } from "../_generated/dataModel";
+import { query, type QueryCtx } from "../_generated/server";
 import { linkOf } from "./inviteLink";
 import { runnerOf, teamsOf } from "../shared/leagueAccess";
 import { delivery } from "../schema";
@@ -54,6 +55,17 @@ const invitesPageData = v.union(
 );
 export type InvitesPageData = NonNullable<Infer<typeof invitesPageData>>;
 
+/** The league's join requests waiting for an answer, the newest ROWS_SHOWN, and whether more wait:
+ *  the page's, and the count on Home's Run the league. */
+export const requestsWaiting = (ctx: QueryCtx, leagueId: Id<"leagues">) =>
+  takeShown(
+    ctx.db
+      .query("joinRequests")
+      .withIndex("by_leagueId_and_decision", (q) => q.eq("leagueId", leagueId).eq("decision", undefined))
+      .order("desc"),
+    ROWS_SHOWN,
+  );
+
 /** The page's data, or null when the league doesn't exist or the caller doesn't run it. */
 export const page = query({
   args: { leagueId: v.string() },
@@ -79,13 +91,7 @@ export const page = query({
         .order("desc"),
       ROWS_SHOWN,
     );
-    const { rows: requests, more: requestsCut } = await takeShown(
-      ctx.db
-        .query("joinRequests")
-        .withIndex("by_leagueId_and_decision", (q) => q.eq("leagueId", leagueId).eq("decision", undefined))
-        .order("desc"),
-      ROWS_SHOWN,
-    );
+    const { rows: requests, more: requestsCut } = await requestsWaiting(ctx, leagueId);
 
     return {
       leagueId,

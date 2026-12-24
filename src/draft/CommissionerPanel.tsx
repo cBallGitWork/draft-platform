@@ -8,7 +8,8 @@ import type { Change } from "../shared/refusal";
 import { useChange } from "../shared/useChange";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { Loading, PANEL_BODY, Panel, Problem } from "../ui/Panel";
-import { pickInRoundOf, roundOf } from "./board";
+import { isSlowDraft, pickInRoundOf, roundOf } from "./board";
+import { DESK_ACTION, DESK_ACTION_IDLE } from "./deskAction";
 import { whyNotWords } from "./DraftPlayers";
 import type { DraftBoard, DraftSeam, DraftState } from "./seam";
 import {
@@ -90,7 +91,7 @@ export function CommissionerPanel({
               <Action disabled={changing.busy} onClick={() => run(() => changes.start(leagueId))}>
                 {startNowWords}
               </Action>
-              <Link to={settingsPath(leagueId)} hash={SETTINGS_DRAFT_HASH} className="secondary-action">
+              <Link to={settingsPath(leagueId)} hash={SETTINGS_DRAFT_HASH} className={DESK_ACTION}>
                 {changeStartWords}
               </Link>
               {view.unmanaged.map(({ teamId, name, marked }) => (
@@ -186,20 +187,22 @@ function LiveActions({
 function Action({ disabled, onClick, children }: { disabled: boolean; onClick: () => void; children: string }) {
   return (
     // Greyed, the action with nothing to do (plate.md, Colour roles), as the pick panel's are.
-    <button type="button" disabled={disabled} onClick={onClick} className={disabled ? "action-idle" : "secondary-action"}>
+    <button type="button" disabled={disabled} onClick={onClick} className={disabled ? DESK_ACTION_IDLE : DESK_ACTION}>
       {children}
     </button>
   );
 }
 
-/** Who made the last pick, whom they took, and its slot: "Last pick: Show Me Your Moyes took Gordon NEW, 4.02". */
+/** Who made the last pick, whom they took, and its slot: "Last pick: Show Me Your Moyes took Gordon NEW, 4.02",
+ *  and in a slow draft when. */
 function LastPick({ draft, board }: { draft: Live; board: DraftBoard }) {
   const last = board.picks.at(-1);
   if (last === undefined) return null;
   const team = draft.order.find((each) => each.teamId === last.teamId)?.name ?? lostTeamWords;
   const teams = draft.order.length;
   const player = last.player === null ? lostPlayerWords : `${last.player.name} ${last.player.clubShortName}`;
-  return <p className="text-soft">{lastPickWords(team, player, slotWords(roundOf(last.pick, teams), pickInRoundOf(last.pick, teams)))}</p>;
+  const at = isSlowDraft(board.pickSeconds) ? board.lastPickAt : null;
+  return <p className="text-soft">{lastPickWords(team, player, slotWords(roundOf(last.pick, teams), pickInRoundOf(last.pick, teams)), at)}</p>;
 }
 
 const UNITS: Record<string, PickClockUnit> = { "": "seconds", s: "seconds", m: "minutes", h: "hours" };
@@ -249,7 +252,7 @@ function PickTime({ seconds, open, busy, save }: { seconds: number; open: boolea
           disabled={!open || busy}
           onChange={(event) => setTyped(event.target.value)}
           onBlur={() => submit()}
-          className="text-box w-number-box"
+          className="text-box w-number-box disabled:border-muted disabled:text-muted lg:min-h-row lg:text-data"
         />
         {!open && <span className="text-soft">{whilePausedWords}</span>}
       </div>

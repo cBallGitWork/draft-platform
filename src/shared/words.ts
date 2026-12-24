@@ -97,7 +97,7 @@ export const STAT_POINTS_WORDS = "Stat points";
 export const ROLE_POINTS_WORDS = "Role points";
 export const TOTAL_WORDS = "Total";
 export const SEASON_POINTS_WORDS = "Season points";
-/** A player's season points as a column, on My team's squad table and the bids alike. */
+/** A player's season points as a column, on My team's squad table. */
 export const seasonPointsHead = { short: "Pts", long: "Points this season" };
 /** A breakdown's role line, on the player card and the matchup: "Role points, Attacking full-back". */
 export const roleLineLabel = (name: string) => `${ROLE_POINTS_WORDS}, ${name}`;
@@ -139,6 +139,8 @@ export const notHeldLabel = (what: string) => `${what}: ${notYetWords}`;
 export const notHeldShown = (what: string) => `${what} ${noFigureWords}`;
 /** A player no team in the league owns. */
 export const freeAgentWords = "Free agent";
+/** One up for bids, where only his state shows, not when the bids settle. */
+export const waiversWords = "Released";
 /** Where his Suits stars would be, on Scouting and his card, until he is yours or your scout has
  *  reported on him (spec/19, Role stars). */
 export const suitsHiddenWords = "Shows once you scout him";
@@ -262,6 +264,10 @@ export const mailTabWords = (unread: number, needsYou: number): Record<MailTab, 
 });
 export const noUnreadWords = "No unread letters.";
 export const nothingNeedsYouWords = "Nothing needs you.";
+/** Over the draft's order, and the line that says it isn't set. */
+export const draftOrderWords = "Draft order";
+/** Over the join requests a league's runners answer, and the count of them. */
+export const joinRequestsWords = "Join requests";
 /** What a man's availability says of him (spec/06, Availability). */
 export const AVAILABILITY_WORDS: Record<Availability, string> = { out: "Out", doubtful: "Doubtful", available: "Available" };
 /** What a row says of whether he can play: null for one the football sync doesn't hold. */
@@ -278,6 +284,8 @@ export const doubtKindWords = "Doubt";
 const withReasonWords = (what: string, reason: string | null) => (reason === null ? what : `${what}: ${reason}`);
 /** A doubtful or out starter, a Needs you item opening Tactics (S16.7). */
 export const starterNeedsYouWords = (name: string, availability: FlaggedStarter["availability"]) => `${name} is ${availability} and starts`;
+/** The same on the top bar's Continue, which has room for a couple of words: "Saka doubtful". */
+export const starterOnContinueWords = ({ name, availability }: FlaggedStarter) => `${name} ${availability}`;
 /** The flagged starters Home's Mail panel and Mail list under Needs you (S16.7), each in its words. */
 export const startersNeedingYou = (flagged: readonly FlaggedStarter[]) =>
   flagged.map(({ playerCode, name, availability }) => ({ playerCode, words: starterNeedsYouWords(name, availability) }));

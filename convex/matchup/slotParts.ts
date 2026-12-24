@@ -57,7 +57,7 @@ export async function statusOf(matches: readonly HeldMatch[], score: (fixtureCod
   const states = await Promise.all(matches.map(async (match) => ({ match, score: await score(match.fixture.code) })));
   for (const { match, score } of states) {
     if (!isFinished(match) && score !== null && isPlaying(score.state)) {
-      return { kind: "playing", fixtureCode: match.fixture.code, state: score.state, minute: score.minutes };
+      return { kind: "playing", fixtureCode: match.fixture.code, state: score.state, minute: score.minutes, stoppage: score.stoppage };
     }
   }
   const toCome = states.filter(({ match, score }) => !isFinished(match) && score?.state !== "fullTime").map(({ match }) => match.fixture);
@@ -90,7 +90,7 @@ export async function namedMatch(
     score:
       read === null
         ? null
-        : { state: read.state, homeGoals: read.homeGoals, awayGoals: read.awayGoals, minutes: read.minutes },
+        : { state: read.state, homeGoals: read.homeGoals, awayGoals: read.awayGoals, minutes: read.minutes, stoppage: read.stoppage },
   };
 }
 

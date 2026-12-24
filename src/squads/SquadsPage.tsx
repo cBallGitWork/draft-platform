@@ -89,6 +89,11 @@ function PickedTeam({
     pickPlayer(null);
     table.current?.focus();
   }
+  /** Opening a found player on his own team takes the pressed row with it, so the focus goes to that squad. */
+  function openFound(team: Id<"teams">, code: number) {
+    open(team, code);
+    table.current?.focus();
+  }
   return (
     <>
       <div className="flex min-w-0 flex-col gap-2">
@@ -102,7 +107,7 @@ function PickedTeam({
           )}
         </div>
         {/* Keyed on the team, so a refusal or a player picked for one is never read as another's. */}
-        <AddPlayer key={squad.teamId} leagueId={leagueId} seam={seam} squad={squad} squads={squads} open={open} />
+        <AddPlayer key={squad.teamId} leagueId={leagueId} seam={seam} squad={squad} squads={squads} open={openFound} />
       </div>
       <div className="flex min-w-0 flex-col gap-2">
         {player !== undefined && <PlayerPanel key={player.code} leagueId={leagueId} seam={seam} player={player} squad={squad} squads={squads} onGone={gone} />}

@@ -21,3 +21,12 @@ test("at half-time his match is sent as at half-time, with the clock it stopped 
   await scoreRead(league, "live", SECOND_HALF_MINUTE);
   expect(await scorerStatus()).toEqual({ kind: "playing", fixtureCode: HULL_EVERTON, state: "live", minute: SECOND_HALF_MINUTE });
 });
+
+test("S10.21 stoppage time goes with his minute, on his status and his breakdown", async () => {
+  const league = await scoresLeague();
+  await scoreRead(league, "live", HALF_TIME_MINUTES, HULL_EVERTON, 2);
+
+  const his = slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_SCORER);
+  expect(his.status).toMatchObject({ kind: "playing", minute: HALF_TIME_MINUTES, stoppage: 2 });
+  expect(his.breakdown[0].score).toMatchObject({ minutes: HALF_TIME_MINUTES, stoppage: 2 });
+});

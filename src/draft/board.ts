@@ -1,4 +1,5 @@
 import { pickOwner, roundOf, snakeOrder, type TradedPick } from "../../convex/draft/snakeOrder";
+import { HOUR_MS, SECOND_MS } from "../../convex/shared/time";
 
 // Where each pick sits on the board (spec/04, The picks and The draft room): a column a team in
 // the draft order, a row a round, each round running the other way from the one before (snake
@@ -26,6 +27,10 @@ export const pickInRoundAt = (round: number, column: number, teams: number) => (
 
 /** The pick number, from 1, that the team in `column` makes in `round`. */
 export const pickAt = (round: number, column: number, teams: number) => (round - 1) * teams + pickInRoundAt(round, column, teams);
+
+/** Whether a pick time makes it a slow draft, run over days (spec/04, The picks): an hour or more,
+ *  as the approved slow picture's is. */
+export const isSlowDraft = (pickSeconds: number) => pickSeconds * SECOND_MS >= HOUR_MS;
 
 /** Which pick of its round pick number `pick` is. */
 export const pickInRoundOf = (pick: number, teams: number) => ((pick - 1) % teams) + 1;

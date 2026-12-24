@@ -119,6 +119,19 @@ test("a newer one from the other read wins at the same state", async () => {
   expect(await heldLive(t)).toEqual({ ...live(2, 1, 73), readBy: "sixHourly", readAt: AT + MINUTE_MS });
 });
 
+test("S10.21 stoppage time is held with its minute through a read with no clock, and gone once the second half starts", async () => {
+  const t = freshConvex();
+  const stoppage = { ...live(1, 1, 47), stoppage: 2 };
+  await write(t, "live", AT, stoppage);
+
+  await write(t, "sixHourly", AT + MINUTE_MS, { ...live(2, 1, 47), minutes: null });
+  expect(await heldLive(t)).toMatchObject({ homeGoals: 2, minutes: 47, stoppage: 2 });
+
+  // The second half's 47th minute, the same minute as sent: only the half tells them apart.
+  expect(await write(t, "live", AT + 2 * MINUTE_MS, live(2, 1, 47))).toBe(1);
+  expect(await heldLive(t)).toEqual({ ...live(2, 1, 47), readBy: "live", readAt: AT + 2 * MINUTE_MS });
+});
+
 test("a read lagging behind never moves the other's full time back to live", async () => {
   const t = freshConvex();
   await write(t, "live", AT, fullTime);

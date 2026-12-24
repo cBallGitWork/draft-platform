@@ -35,7 +35,7 @@ function man(
   const marks = { ...NO_MARKS, ...MARKS[name] };
   const drawn = PLACES[name];
   const formationPlace = started && drawn !== undefined ? { formation: FORMATION, line: drawn[0], place: drawn[1] } : null;
-  return { playerCode, name, position, side, started, formationPlace, played, ownerTeamName, mine: owner === MY_TEAM, marks, statLine: played ? statLineOf(started, marks) : null, statPoints: played ? statPointsOf(started, marks) : null, otherPoints: played ? otherPointsOf(statPointsOf(started, marks), points) : [], points, counts };
+  return { playerCode, name, position, side, started, formationPlace, played, ownerTeamName, onWaivers: UP_FOR_BIDS.has(name), mine: owner === MY_TEAM, marks, statLine: played ? statLineOf(started, marks) : null, statPoints: played ? statPointsOf(started, marks) : null, otherPoints: played ? otherPointsOf(statPointsOf(started, marks), points) : [], points, counts };
 }
 
 /** What his made-up points hold beyond his stat line's, put down to interceptions, so his panel adds up. */
@@ -98,6 +98,9 @@ const MARKS: Record<string, Partial<MatchMarks>> = {
   Diop: { yellowCards: 1 },
   Murillo: { yellowCards: 1 },
 };
+
+/** The free agents up for bids, by name. */
+const UP_FOR_BIDS: ReadonlySet<string> = new Set(["Palacios", "Milenković"]);
 
 /** The sheets in the recording's order. */
 const SHEETS: Unsubbed[] = [

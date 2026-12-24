@@ -21,6 +21,7 @@ import { isAbandoned, matchRecordsOf } from "../stats/matchRecordReads";
 import { livePointsDelayOf } from "../stats/livePrints";
 import { isGameweekFinal } from "../stats/gameweekFinals";
 import { leagueReads, slotInMatch } from "../gameweekScorer/teamGameweek";
+import { unownedOnWaivers } from "../waivers/onWaivers";
 import { deadlineLineupsOf, matchOwnersOf, type DeadlineLineups } from "./matchOwners";
 import { marksOf, matchMarks } from "./matchMarks";
 import { otherPoints, otherPointsOf, type OtherPoints } from "./otherPoints";
@@ -70,6 +71,8 @@ const matchMan = v.object({
   sub: matchSub,
   /** The league's team his points are for (matchOwners.ts); null for a man no team holds. */
   ownerTeamName: v.union(v.string(), v.null()),
+  /** With no such team, whether he is up for bids now rather than a free agent (S10.22). */
+  onWaivers: v.boolean(),
   /** Whether that team is the viewer's own, whose men the sheets light (spec/10 S10.9). */
   mine: v.boolean(),
   /** His goals, assists and cards in this match so far, by his record; all 0 before it. */
@@ -264,6 +267,7 @@ async function menOf(
   unownedPoints: UnownedPricer,
 ): Promise<{ men: Omit<MatchMan, "sub">[]; unowned: Map<PlayerCode, VidiprinterPlayer> }> {
   const positionsOfNow = await positionsNow(ctx, leagueId);
+  const onWaiversOf = unownedOnWaivers(ctx, leagueId);
   const unowned = new Map<PlayerCode, VidiprinterPlayer>();
   const men = await Promise.all(
     named.map(async ({ playerCode, started, played, clubCode, stats }) => {
@@ -286,6 +290,7 @@ async function menOf(
         formationPlace: started ? (places.get(playerCode) ?? null) : null,
         played,
         ownerTeamName: owner?.name ?? null,
+        onWaivers: owner === undefined && (await onWaiversOf(playerCode)) !== null,
         mine: owner !== undefined && owner._id === viewerTeam,
         marks: marksOf(stats),
         statLine: statLineOf(stats),

@@ -7,21 +7,22 @@ import { heldHomeCommentary, homeCommentary } from "../matchup/matchupShape";
 import { gameModeOf } from "../rules/gameMode";
 import { leagueRulesShape } from "../rules/leagueRulesShape";
 import { pinnedLetter, tradedSide } from "../schema";
-import { anyoneHeld, isListedMove, LISTED_MOVES, newestFirst, playerMoveKind } from "../squads/squadPlace";
+import { isListedMove, LISTED_MOVES, newestFirst, playerMoveKind } from "../squads/squadPlace";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { scoredFixture, standingsOf } from "../table/leagueTable";
 import { gameweekVidiprinter, matchdayOfLines } from "../table/liveScores";
 import { scoredFixtures } from "../table/sentTables";
 import { formOf, RESULTS } from "../table/standings";
 import { gamesOf } from "../table/teamGames";
-import { draftIsOver, draftOf } from "../draft/draftRow";
+import { draftOf } from "../draft/draftRow";
 import { askStanding, askStandingShape } from "../leagues/commissionerAsks";
 import { deadlineOf, leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { gameweekDeadline } from "../gameweeks/nextGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { lastPlayedGameweek, scoredGameweeksOf } from "../gameweeks/usedGameweeks";
-import { shownRows, TICKER_MOST } from "./glance";
+import { moveGameweekOf, shownRows, TICKER_MOST } from "./glance";
 import { heldRecap, homeRecap, shownRecap } from "./recaps";
+import { draftToCome } from "./runLeague";
 import { flaggedStarter, lineupOf, yourGameweek, yourGameweekOf } from "./yourGameweek";
 
 // League home (spec/12, League home; #387): the glance (this gameweek's head-to-heads, scored once
@@ -54,6 +55,8 @@ const homeRow = v.object({
 
 const playerMove = v.object({
   at: v.number(),
+  /** The gameweek it was made for (glance.ts's `moveGameweekOf`); null once none is to come. */
+  gameweek: v.union(v.number(), v.null()),
   kind: playerMoveKind,
   playerName: v.string(),
   teamName: v.string(),
@@ -65,6 +68,7 @@ const playerMove = v.object({
  *  went to and what came back. */
 const tradeMove = v.object({
   at: v.number(),
+  gameweek: playerMove.fields.gameweek,
   kind: v.literal("tradeMade"),
   fromTeamName: v.string(),
   toTeamName: v.string(),
@@ -121,7 +125,7 @@ export type LeagueHome = Infer<typeof leagueHome>;
 
 /** The league's latest TICKER_MOST squad moves, newest first: that many of each kind read, by the
  *  index, so no other event is read. */
-async function latestSquadMoves(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Infer<typeof squadMove>[]> {
+async function latestSquadMoves(ctx: QueryCtx, leagueId: Id<"leagues">, gameweekOf: (at: number) => number | null): Promise<Infer<typeof squadMove>[]> {
   const ofEachKind = await Promise.all(
     LISTED_MOVES.map((kind) =>
       ctx.db
@@ -140,10 +144,10 @@ async function latestSquadMoves(ctx: QueryCtx, leagueId: Id<"leagues">): Promise
       if (!isListedMove(event)) throw new Error(`League event ${_id} is a ${event.kind}, not a listed squad move`);
       if (event.kind === "tradeMade") {
         const { kind, fromTeamName, toTeamName, gives, gets } = event;
-        return { at, kind, fromTeamName, toTeamName, gives, gets };
+        return { at, gameweek: gameweekOf(at), kind, fromTeamName, toTeamName, gives, gets };
       }
       const fromTeamName = event.kind === "playerMoved" ? event.fromTeamName : null;
-      return { at, kind: event.kind, playerName: event.playerName, teamName: event.teamName, fromTeamName };
+      return { at, gameweek: gameweekOf(at), kind: event.kind, playerName: event.playerName, teamName: event.teamName, fromTeamName };
     });
 }
 
@@ -186,7 +190,7 @@ export const ofLeague = query({
         mine: row.teamId === mine,
       })),
       teams: teamIds.length,
-      squadMoves: await latestSquadMoves(ctx, leagueId),
+      squadMoves: await latestSquadMoves(ctx, leagueId, moveGameweekOf(league, deadlines)),
       pinnedLetter: league.pinnedLetter ?? null,
       recap: await homeRecap(ctx, leagueId, results),
       // Total points draws no head-to-heads, so his team meets no one in its gameweek (S12.39).
@@ -207,14 +211,13 @@ export const flaggedStarters = query({
   },
 });
 
-/** Where the league's season stands with `gameweek` shown: its draft until that is over; over once
- *  `gameweek` is the last it plays and every team's score in it is final, in either format. A league
- *  with no draft row whose squads were filled without one, as one moved from Fantrax, skips the draft
- *  (Craig, 10 Dec 2026, on #2717). */
+/** Where the league's season stands with `gameweek` shown: its draft until that is over
+ *  (runLeague.ts's `draftToCome`); over once `gameweek` is the last it plays and every team's score
+ *  in it is final, in either format. */
 async function stageOf(ctx: QueryCtx, league: Doc<"leagues">, gameweek: number | null, results: ReadonlyMap<number, TeamScores>): Promise<Infer<typeof homeStage>> {
-  if (!(await draftIsOver(ctx, league._id))) {
+  if (await draftToCome(ctx, league._id)) {
     const draft = await draftOf(ctx, league._id);
-    if (draft !== null || !(await anyoneHeld(ctx, league._id))) return { kind: "draft", startsAt: draft?.started?.at ?? draft?.startsAt ?? null };
+    return { kind: "draft", startsAt: draft?.started?.at ?? draft?.startsAt ?? null };
   }
   const scores = gameweek === null ? undefined : results.get(gameweek);
   const final =

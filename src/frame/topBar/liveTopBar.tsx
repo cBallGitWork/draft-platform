@@ -4,15 +4,17 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { lineupDueAt } from "../../../convex/lineup/lineupDueAt";
+import { liveHome } from "../../home/liveHome";
 import { useMinute } from "../../shared/useMinute";
+import { starterOnContinueWords } from "../../shared/words";
 import { nextStep, type TopBarState, type WaitingLetter } from "./topBarState";
 
 /** A league's latest answer to whether the manager's lineup is due. */
 type LineupDueAnswer = { leagueId: Id<"leagues">; due: boolean };
 
 /** The top bar filled in by Convex: Mail's unread count (useLiveMail's), whether the manager's
- *  lineup in the league the app is in is due, his pending claims there and the newest letter there
- *  waiting on him (Mail's Needs you, S12.21). `watch` must be rendered: it reads the times the lineup is due by, which
+ *  lineup in the league the app is in is due, his pending claims there, and the newest letter there
+ *  waiting on him and his first doubtful or out starter (Mail's Needs you, S12.21). `watch` must be rendered: it reads the times the lineup is due by, which
  *  take no minute (#2005), and judges them at the minute it holds itself, so the shell re-renders
  *  only when the answer changes, never each minute. Due only by the league's latest answer: not with
  *  no league, nor before the league first answers; while new times load, the last answer stands. */
@@ -20,12 +22,14 @@ export function useLiveTopBar(unreadMail: number, leagueId: Id<"leagues"> | null
   const [answer, setAnswer] = useState<LineupDueAnswer | null>(null);
   const [claims, setClaims] = useState<CountAnswer | null>(null);
   const [needsYou, setNeedsYou] = useState<WaitingAnswer | null>(null);
+  const [flagged, setFlagged] = useState<StarterAnswer | null>(null);
   const lineupDue = answer !== null && answer.leagueId === leagueId && answer.due;
   const pendingClaims = countIn(claims, leagueId);
   const waiting = needsYou !== null && needsYou.leagueId === leagueId ? needsYou.letter : null;
+  const starter = flagged !== null && flagged.leagueId === leagueId ? flagged.starter : null;
   const topBar = useMemo(
-    () => ({ unreadMail, next: nextStep({ unreadMail, lineupDue, waiting }), pendingClaims }),
-    [unreadMail, lineupDue, waiting, pendingClaims],
+    () => ({ unreadMail, next: nextStep({ unreadMail, lineupDue, waiting, starter }), pendingClaims }),
+    [unreadMail, lineupDue, waiting, starter, pendingClaims],
   );
   // The same answer again keeps the state as it was, so the shell doesn't re-render for it.
   const onAnswer = useCallback(
@@ -34,10 +38,14 @@ export function useLiveTopBar(unreadMail: number, leagueId: Id<"leagues"> | null
   );
   const onClaims = useCallback((next: CountAnswer) => setClaims((last) => sameCount(last, next)), []);
   const onNeedsYou = useCallback((next: WaitingAnswer) => setNeedsYou((last) => sameWaiting(last, next)), []);
+  const onStarter = useCallback(
+    (next: StarterAnswer) => setFlagged((last) => (last?.leagueId === next.leagueId && last.starter === next.starter ? last : next)),
+    [],
+  );
   const watch =
     leagueId === null ? null : (
       <>
-        <LineupDueWatch key={leagueId} leagueId={leagueId} onAnswer={onAnswer} />
+        <LineupDueWatch key={leagueId} leagueId={leagueId} onAnswer={onAnswer} onStarter={onStarter} />
         <CountWatch key={`claims-${leagueId}`} query={api.waivers.waiverClaims.countMine} leagueId={leagueId} onAnswer={onClaims} />
         <NeedsYouWatch key={`needs-you-${leagueId}`} leagueId={leagueId} onAnswer={onNeedsYou} />
       </>
@@ -81,12 +89,29 @@ function NeedsYouWatch({ leagueId, onAnswer }: { leagueId: Id<"leagues">; onAnsw
   return null;
 }
 
-function LineupDueWatch({ leagueId, onAnswer }: { leagueId: Id<"leagues">; onAnswer: (answer: LineupDueAnswer) => void }) {
+/** Whether his lineup is due, and his first doubtful or out starter. The second is asked only once
+ *  the first says he runs a team there: isDue's null is anyone else, whom league home's reads refuse. */
+function LineupDueWatch({ leagueId, onAnswer, onStarter }: { leagueId: Id<"leagues">; onAnswer: (answer: LineupDueAnswer) => void; onStarter: (answer: StarterAnswer) => void }) {
   const times = useQuery(api.lineup.lineupDue.isDue, { leagueId });
   const minute = useMinute();
   const due = times === undefined ? undefined : lineupDueAt(times, minute);
   useEffect(() => {
     if (due !== undefined) onAnswer({ leagueId, due });
   }, [due, leagueId, onAnswer]);
+  return times ? <StarterWatch leagueId={leagueId} minute={minute} onAnswer={onStarter} /> : null;
+}
+
+/** A league's latest answer to which of his starters is doubtful or out, the first in the pitch's
+ *  order, in Continue's words: null for none. */
+type StarterAnswer = { leagueId: Id<"leagues">; starter: string | null };
+
+/** The starters Home's and Mail's Needs you list (S16.7), by the same read. No answer while it loads. */
+function StarterWatch({ leagueId, minute, onAnswer }: { leagueId: Id<"leagues">; minute: number; onAnswer: (answer: StarterAnswer) => void }) {
+  const flagged = liveHome.useFlaggedStarters(leagueId, minute);
+  const [first] = flagged ?? [];
+  const starter = flagged === undefined ? undefined : first === undefined ? null : starterOnContinueWords(first);
+  useEffect(() => {
+    if (starter !== undefined) onAnswer({ leagueId, starter });
+  }, [starter, leagueId, onAnswer]);
   return null;
 }

@@ -68,7 +68,7 @@ import {
 } from "./words";
 
 /** One real Premier League match (spec/10, The match page), live: the score and clock, each club's
- *  team sheet with every man's points and the team they're for, or "Free agent", the five team
+ *  team sheet with every man's points and the team they're for, "Free agent" or "Released", the five team
  *  stats, and the match's commentary, newest first. Opened from the Premier League's fixtures (spec/18) and from a
  *  player's status on the matchup. `picked`, from the address, is the man whose panel is open (S10.9). */
 export function MatchPage({ league, seam, fixtureCode, picked, isAdmin }: { league: LeagueSummary; seam: PremierLeagueSeam; fixtureCode: number; picked?: number; isAdmin: boolean }) {
@@ -267,14 +267,13 @@ function TeamSheet({ club, men, beside = false, aside, picking }: { club: Club |
 }
 
 /** One man: an unused substitute greyed, his points a dash as he never came on, one who came on
- *  marked, his goals, assists and cards marked after his name (S10.9), the team his points are for under Owner (S10.7), or "Free agent"
- *  for a man no lineup held at the deadline (once waivers are built, a man on waivers reads so
- *  instead), the viewer's own men lit, and his points, greyed while his team's lineup doesn't count
+ *  marked, his goals, assists and cards marked after his name (S10.9), the team his points are for under Owner (S10.7), or for a man
+ *  no lineup held at the deadline "Free agent", or "Released" while he is up for bids (S10.22), the viewer's own men lit, and his points, greyed while his team's lineup doesn't count
  *  them, as the matchup greys a bench man (spec/14). A free agent's show plainly: "people don't
  *  think grey means no teams" (Craig, 31 Oct 2026). His name opens his panel, and the picked man's
  *  row has the cyan bar (S10.9). */
 function ManRow({ man, picking }: { man: MatchMan; picking: Picking }) {
-  const { playerCode, name, position, started, played, sub, ownerTeamName, mine, marks } = man;
+  const { playerCode, name, position, started, played, sub, ownerTeamName, onWaivers, mine, marks } = man;
   const unused = isUnused(man);
   const isPicked = picking.picked === playerCode;
   return (
@@ -293,7 +292,7 @@ function ManRow({ man, picking }: { man: MatchMan; picking: Picking }) {
         {unused && <span className="sr-only"> {unusedLabel}</span>}
       </th>
       <td className={`${SHEET_CELLS.owner} text-left ${mine ? "font-semibold text-fact" : ownerTeamName === null ? "" : "text-soft"}`}>
-        <OwnerName teamName={ownerTeamName} />
+        <OwnerName teamName={ownerTeamName} onWaivers={onWaivers} />
       </td>
       <PointsCell man={man} />
     </tr>

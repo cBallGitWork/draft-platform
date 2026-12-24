@@ -13,7 +13,8 @@ export const AWAY = "away";
 /** What Sportmonks calls a match's running score among its `scores`. */
 export const CURRENT_SCORE = "CURRENT";
 
-/** What Sportmonks calls a match's second half among its `periods`. */
+/** What Sportmonks calls a match's halves among its `periods`. */
+export const FIRST_HALF = "1st-half";
 export const SECOND_HALF = "2nd-half";
 
 /** Sportmonks' match state ids (a fixture's `state_id`), by their v3 names. */
