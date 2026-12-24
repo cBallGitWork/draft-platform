@@ -3,9 +3,10 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { fileLetter } from "../mail/letters";
-import { askVotedDownLetter, askVoteLetter } from "../mail/letterWords";
-import { LEAGUES_READ_MOST, takeAllOrThrow, takeShown } from "../shared/cappedRead";
-import { adminOf, getLeague, managerOf, refuse, teamOf, teamsOf } from "../shared/leagueAccess";
+import { askDroppedLetter, askVotedDownLetter, askVoteLetter } from "../mail/letterWords";
+import { takeAllOrThrow } from "../shared/cappedRead";
+import { managerOf, refuse, teamOf, teamsOf } from "../shared/leagueAccess";
+import { leagueOpens } from "./leagueOpens";
 import { REVIEW_MS } from "../trades/tradeLimits";
 import { mostAgainst } from "../trades/tradeReview";
 import { votersAmong } from "../trades/tradeReviewers";
@@ -16,16 +17,13 @@ import { handOver } from "./leagues";
 // manager may ask at any time, mid-draft included, from the commissioner's letters (S01.2). The
 // ask starts a vote of the other managers still playing, counted as a trade vote's voters are
 // (`votersAmong`), for 24 hours (a trade vote's REVIEW_MS); the asker is commissioner the moment
-// most of them vote for. One vote runs at a time in a league. Asks made before the vote wait for
-// the admin to approve or refuse (`approve`, `refuseAsk`). A manager has at most one ask waiting in
-// a league.
+// most of them vote for. One vote runs at a time in a league. Asks made before the vote, which
+// waited for the admin, become votes once (`waitingAsksToVotes`). A manager has at most one ask
+// waiting in a league.
 
 /** Why an ask was refused, as the person who asked is told it. */
 export const commissionerAskRefusals = {
   hasCommissioner: "This league already has a commissioner.",
-  noAsk: "There's no such ask to be commissioner.",
-  decided: "That ask has already been approved or refused.",
-  leftLeague: "They no longer run a team in this league.",
   voteRunning: "A commissioner vote is already on. You can ask once it ends.",
   noVote: "There's no commissioner vote on.",
   notYourVote: "Only the other managers still playing can vote.",
@@ -104,14 +102,18 @@ export const ask = mutation({
       await votedIn(ctx, league, email);
       return null;
     }
-    const askId = await ctx.db.insert("commissionerAsks", { leagueId, email });
-    const endsAt = Date.now() + REVIEW_MS;
-    const scheduledId = await ctx.scheduler.runAt(endsAt, internal.leagues.commissionerAsks.finishVote, { askId });
-    await ctx.db.patch("commissionerAsks", askId, { vote: { endsAt, scheduledId, for: [], against: [] } });
-    await fileLetter(ctx, league, "commissioner", voters, askVoteLetter(email), { askVote: askId });
+    await startVote(ctx, league, await ctx.db.insert("commissionerAsks", { leagueId, email }), email, voters);
     return null;
   },
 });
+
+/** `email`'s ask goes to a 24-hour vote of `voters`, each sent a letter asking for theirs (S01.6, S01.8). */
+async function startVote(ctx: MutationCtx, league: Doc<"leagues">, askId: Id<"commissionerAsks">, email: string, voters: string[]): Promise<void> {
+  const endsAt = Date.now() + REVIEW_MS;
+  const scheduledId = await ctx.scheduler.runAt(endsAt, internal.leagues.commissionerAsks.finishVote, { askId });
+  await ctx.db.patch("commissionerAsks", askId, { vote: { endsAt, scheduledId, for: [], against: [] } });
+  await fileLetter(ctx, league, "commissioner", voters, askVoteLetter(email), { askVote: askId });
+}
 
 /** Whether most of the managers who may vote on the ask now voted for it (S01.6: 5 of 9), counted
  *  as a trade vote counts its Against votes. */
@@ -217,65 +219,37 @@ export async function endAskOf(ctx: MutationCtx, leagueId: Id<"leagues">, email:
   await ctx.db.patch("commissionerAsks", ask._id, { decision: "refused" });
 }
 
-const waitingAsk = v.object({ askId: v.id("commissionerAsks"), leagueName: v.string(), email: v.string() });
-export type WaitingAsk = Infer<typeof waitingAsk>;
-
-/** The asks waiting for the admin, oldest first, and whether more wait than are shown. */
-export const waiting = query({
-  args: {},
-  returns: v.object({ asks: v.array(waitingAsk), more: v.boolean() }),
-  handler: async (ctx) => {
-    await adminOf(ctx);
-    const { rows, more } = await takeShown(
-      ctx.db.query("commissionerAsks").withIndex("by_decision", (q) => q.eq("decision", undefined)),
-      LEAGUES_READ_MOST,
-    );
-    const asks = await Promise.all(
-      rows.map(async (row) => {
-        const league = await ctx.db.get("leagues", row.leagueId);
-        return league && { askId: row._id, leagueName: league.name, email: row.email };
-      }),
-    );
-    return { asks: asks.filter((each) => each !== null), more };
-  },
-});
-
-/** The ask and its league, if it waits, the league isn't being deleted and the caller is the admin. */
-async function waitingAskToDecide(ctx: QueryCtx, askId: Id<"commissionerAsks">) {
-  const by = await adminOf(ctx);
-  const ask = (await ctx.db.get("commissionerAsks", askId)) ?? refuse(commissionerAskRefusals.noAsk);
-  const league = await getLeague(ctx, ask.leagueId);
-  if (ask.decision !== undefined) refuse(commissionerAskRefusals.decided);
-  return { by, ask, league };
-}
-
 /** The other asks waiting in the league, refused once one is approved: the league has its commissioner. */
 async function refuseTheRest(ctx: MutationCtx, leagueId: Id<"leagues">) {
   for (const each of await waitingAsksIn(ctx, leagueId)) await ctx.db.patch("commissionerAsks", each._id, { decision: "refused" });
 }
 
-/** Approves the ask: the manager is the league's commissioner at once, with every power (S01.3). */
-export const approve = mutation({
-  args: { askId: v.id("commissionerAsks") },
-  returns: v.null(),
-  handler: async (ctx, { askId }) => {
-    const { by, ask, league } = await waitingAskToDecide(ctx, askId);
-    if (league.commissionerEmail !== undefined) refuse(commissionerAskRefusals.hasCommissioner);
-    if (!(await teamOf(ctx, league._id, ask.email))) refuse(commissionerAskRefusals.leftLeague);
-    await ctx.db.patch("commissionerAsks", askId, { decision: "approved" });
-    await refuseTheRest(ctx, league._id);
-    await handOver(ctx, league, by, { kind: "commissionerNamed", email: ask.email, replaced: null });
-    return null;
-  },
-});
-
-/** Refuses the ask. The manager may ask again. */
-export const refuseAsk = mutation({
-  args: { askId: v.id("commissionerAsks") },
-  returns: v.null(),
-  handler: async (ctx, { askId }) => {
-    await waitingAskToDecide(ctx, askId);
-    await ctx.db.patch("commissionerAsks", askId, { decision: "refused" });
-    return null;
-  },
-});
+/** The asks still waiting from before the vote, once the admin's panel went (#3179; Craig, 24 Dec
+ *  2026): in each league with no commissioner, the oldest becomes a vote starting now, unless a
+ *  vote already runs; every other is dropped with a letter saying the asker can ask again once that
+ *  vote ends. One whose asker no longer runs a team there, or whose league has found a
+ *  commissioner since, is dropped quietly. A league frozen for deletion is left as it is. */
+export async function waitingAsksToVotes(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
+  const league = await ctx.db.get("leagues", leagueId);
+  if (league === null || !leagueOpens(league)) return;
+  const waiting = await waitingAsksIn(ctx, leagueId);
+  let voteOn = waiting.some((each) => each.vote !== undefined);
+  for (const ask of waiting.filter((each) => each.vote === undefined)) {
+    if (league.commissionerEmail !== undefined || !(await teamOf(ctx, leagueId, ask.email))) {
+      await ctx.db.patch("commissionerAsks", ask._id, { decision: "refused" });
+    } else if (voteOn) {
+      await ctx.db.patch("commissionerAsks", ask._id, { decision: "refused" });
+      await fileLetter(ctx, league, "league", [ask.email], askDroppedLetter);
+    } else {
+      const voters = await votersOnAsk(ctx, leagueId, ask.email);
+      if (voters.length <= 1) {
+        // One other manager at most passes at once (S01.14); the rest of the asks go with it.
+        await ctx.db.patch("commissionerAsks", ask._id, { decision: "approved" });
+        await votedIn(ctx, league, ask.email);
+        return;
+      }
+      await startVote(ctx, league, ask._id, ask.email, voters);
+      voteOn = true;
+    }
+  }
+}
