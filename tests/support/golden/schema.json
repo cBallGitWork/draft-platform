@@ -1081,6 +1081,101 @@
       }
     },
     {
+      "tableName": "clubStandings",
+      "indexes": [
+        {
+          "indexDescriptor": "by_competition_and_season_and_clubId",
+          "fields": [
+            "competition",
+            "season",
+            "clubId"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "clubId": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "position": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "played": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "won": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "drawn": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "lost": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "goalsFor": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "goalsAgainst": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "goalDifference": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "points": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "season": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
       "tableName": "clubPointsOverrides",
       "indexes": [
         {
@@ -32364,6 +32459,44 @@
                         }
                       },
                       "optional": false
+                    },
+                    "standings": {
+                      "fieldType": {
+                        "type": "object",
+                        "value": {
+                          "received": {
+                            "fieldType": {
+                              "type": "number"
+                            },
+                            "optional": false
+                          },
+                          "inserted": {
+                            "fieldType": {
+                              "type": "number"
+                            },
+                            "optional": false
+                          },
+                          "updated": {
+                            "fieldType": {
+                              "type": "number"
+                            },
+                            "optional": false
+                          },
+                          "marked": {
+                            "fieldType": {
+                              "type": "number"
+                            },
+                            "optional": true
+                          },
+                          "unmarked": {
+                            "fieldType": {
+                              "type": "number"
+                            },
+                            "optional": true
+                          }
+                        }
+                      },
+                      "optional": true
                     }
                   }
                 },

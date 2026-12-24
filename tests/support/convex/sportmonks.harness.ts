@@ -5,12 +5,12 @@
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { SEEDED_COMPETITIONS } from "../../../convex/football/sportmonks/sportmonks";
-import { leagueUrl, liveFixturesUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonksUrls";
-import type { RawFixture, SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { leagueUrl, liveFixturesUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV, standingsUrl } from "../../../convex/football/sportmonks/sportmonksUrls";
+import type { RawFixture, RawStanding, SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
 import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
 import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmonksStats";
 import { MINUTE_MS } from "../../../convex/shared/time";
-import { SM, sportmonksLiveRead, sportmonksSeason } from "../recorded/sportmonks.payloads";
+import { SM, sportmonksLiveRead, sportmonksSeason, sportmonksStandings } from "../recorded/sportmonks.payloads";
 import type { TestConvex } from "./test.harness";
 
 export const TOKEN = "test-token";
@@ -49,20 +49,29 @@ function premierLeagueSeason(season = sportmonksSeason()): SportmonksPayloads {
 }
 
 /** The six-hourly read's bodies for one competition, by URL. */
-function seasonBodies(leagueId: number, seasonId: number, season: SportmonksPayloads): Record<string, unknown> {
+function seasonBodies(leagueId: number, seasonId: number, season: SportmonksPayloads, standings: RawStanding[]): Record<string, unknown> {
   return {
     [leagueUrl(leagueId)]: { data: season.league },
     [seasonTeamsUrl(seasonId, 1)]: { data: season.teams, pagination: { has_more: false } },
     [scheduleUrl(seasonId)]: { data: season.schedule },
+    [standingsUrl(seasonId)]: { data: standings },
   };
 }
 
+/** The Scottish table as the Premier League's, its clubs' ids moved on by `PL_SHIFT`. */
+const premierLeagueStandings = (standings: RawStanding[]) => standings.map((row) => ({ ...row, participant_id: row.participant_id + PL_SHIFT }));
+
 /** Sportmonks as these payloads, each URL its body, `refuse` answering 403, `premierLeague` its ids
  *  moved on by `PL_SHIFT`; the token asked for in the header. */
-export function fakeSportmonks({ refuse, season = sportmonksSeason(), premierLeague }: { refuse?: string; season?: SportmonksPayloads; premierLeague?: SportmonksPayloads } = {}) {
+export function fakeSportmonks({
+  refuse,
+  season = sportmonksSeason(),
+  premierLeague,
+  standings = sportmonksStandings(),
+}: { refuse?: string; season?: SportmonksPayloads; premierLeague?: SportmonksPayloads; standings?: RawStanding[] } = {}) {
   const bodies: Record<string, unknown> = {
-    ...seasonBodies(SCOTTISH, SEASON_ID, season),
-    ...seasonBodies(PREMIER_LEAGUE, SEASON_ID + PL_SHIFT, premierLeagueSeason(premierLeague)),
+    ...seasonBodies(SCOTTISH, SEASON_ID, season, standings),
+    ...seasonBodies(PREMIER_LEAGUE, SEASON_ID + PL_SHIFT, premierLeagueSeason(premierLeague), premierLeagueStandings(standings)),
     [liveFixturesUrl([SM.oldFirm])]: sportmonksLiveRead(),
   };
   return vi.fn(async (url: string, init?: RequestInit) => {

@@ -1,0 +1,74 @@
+[
+  {
+    "id": 2747101,
+    "participant_id": 53,
+    "sport_id": 1,
+    "league_id": 501,
+    "season_id": 25598,
+    "stage_id": 77471288,
+    "group_id": null,
+    "round_id": 274719,
+    "standing_rule_id": 13224,
+    "position": 1,
+    "result": "equal",
+    "points": 28,
+    "details": [
+      { "id": 1, "standing_type": "standing", "standing_id": 2747101, "type_id": 129, "value": 11 },
+      { "id": 2, "standing_type": "standing", "standing_id": 2747101, "type_id": 130, "value": 9 },
+      { "id": 3, "standing_type": "standing", "standing_id": 2747101, "type_id": 131, "value": 1 },
+      { "id": 4, "standing_type": "standing", "standing_id": 2747101, "type_id": 132, "value": 1 },
+      { "id": 5, "standing_type": "standing", "standing_id": 2747101, "type_id": 133, "value": 28 },
+      { "id": 6, "standing_type": "standing", "standing_id": 2747101, "type_id": 134, "value": 8 },
+      { "id": 7, "standing_type": "standing", "standing_id": 2747101, "type_id": 179, "value": 20 },
+      { "id": 8, "standing_type": "standing", "standing_id": 2747101, "type_id": 187, "value": 28 }
+    ]
+  },
+  {
+    "id": 2747102,
+    "participant_id": 62,
+    "sport_id": 1,
+    "league_id": 501,
+    "season_id": 25598,
+    "stage_id": 77471288,
+    "group_id": null,
+    "round_id": 274719,
+    "standing_rule_id": 13224,
+    "position": 2,
+    "result": "equal",
+    "points": 21,
+    "details": [
+      { "id": 9, "standing_type": "standing", "standing_id": 2747102, "type_id": 129, "value": 11 },
+      { "id": 10, "standing_type": "standing", "standing_id": 2747102, "type_id": 130, "value": 6 },
+      { "id": 11, "standing_type": "standing", "standing_id": 2747102, "type_id": 131, "value": 3 },
+      { "id": 12, "standing_type": "standing", "standing_id": 2747102, "type_id": 132, "value": 2 },
+      { "id": 13, "standing_type": "standing", "standing_id": 2747102, "type_id": 133, "value": 20 },
+      { "id": 14, "standing_type": "standing", "standing_id": 2747102, "type_id": 134, "value": 11 },
+      { "id": 15, "standing_type": "standing", "standing_id": 2747102, "type_id": 179, "value": 9 },
+      { "id": 16, "standing_type": "standing", "standing_id": 2747102, "type_id": 187, "value": 21 }
+    ]
+  },
+  {
+    "id": 2747103,
+    "participant_id": 273,
+    "sport_id": 1,
+    "league_id": 501,
+    "season_id": 25598,
+    "stage_id": 77471288,
+    "group_id": null,
+    "round_id": 274719,
+    "standing_rule_id": 13224,
+    "position": 3,
+    "result": "down",
+    "points": 17,
+    "details": [
+      { "id": 17, "standing_type": "standing", "standing_id": 2747103, "type_id": 129, "value": 11 },
+      { "id": 18, "standing_type": "standing", "standing_id": 2747103, "type_id": 130, "value": 5 },
+      { "id": 19, "standing_type": "standing", "standing_id": 2747103, "type_id": 131, "value": 2 },
+      { "id": 20, "standing_type": "standing", "standing_id": 2747103, "type_id": 132, "value": 4 },
+      { "id": 21, "standing_type": "standing", "standing_id": 2747103, "type_id": 133, "value": 15 },
+      { "id": 22, "standing_type": "standing", "standing_id": 2747103, "type_id": 134, "value": 14 },
+      { "id": 23, "standing_type": "standing", "standing_id": 2747103, "type_id": 179, "value": 1 },
+      { "id": 24, "standing_type": "standing", "standing_id": 2747103, "type_id": 187, "value": 17 }
+    ]
+  }
+]
