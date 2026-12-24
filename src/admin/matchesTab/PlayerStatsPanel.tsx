@@ -69,7 +69,7 @@ function Stats({ seam, fixtureCode, playerCode, name, figures }: { seam: AdminSe
 
   return (
     <>
-      <table aria-label={name}className="w-full border-collapse">
+      <table aria-label={name} className="w-full border-collapse">
         <ColumnHeads columns={columns} classOf={classOf} unseen={["take"]} />
         <tbody>
           {rows.map((row) => {
