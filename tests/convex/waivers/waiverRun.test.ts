@@ -71,7 +71,7 @@ describe("a run", () => {
     expect(await w.squadCodes(w.bobsTeam)).not.toContain(SAKA);
     const gone = claimFailedLetter({ playerName: nameOf(SAKA), dropName: null, why: "playerGone" });
     expect(await w.lettersTo(BOB)).toContainEqual(gone);
-    expect(gone.body).toContain("He has left the Premier League, so he couldn't join your squad.");
+    expect(gone.body).toContain("He has left the Premier League, so he couldn't join your squad."); // one-home-ok: pins the exact words a manager reads
   });
 });
 
