@@ -152,8 +152,8 @@ function runnersPage<Seam extends keyof RunnerSeams, Path extends `${string}/$le
   return route;
 }
 
-const gameweeksRoute = runnersPage(GAMEWEEKS_ROUTE, GAMEWEEKS_TITLE, "gameweeks", ({ league, seam }) => (
-  <GameweeksRoute league={league} seam={seam} settingsPath={settingsPath(league.leagueId)} />
+const gameweeksRoute = runnersPage(GAMEWEEKS_ROUTE, GAMEWEEKS_TITLE, "gameweeks", ({ league, seam, inCurrentLeague }) => (
+  <GameweeksRoute league={league} seam={seam} settingsPath={settingsPath(league.leagueId)} claimsLink={inCurrentLeague} />
 )); // #74
 const squadsRoute = runnersPage(SQUADS_ROUTE, SQUADS_TITLE, "squads", SquadsPage); // #31
 const settingsRoute = runnersPage(SETTINGS_ROUTE, SETTINGS_TITLE, "leagueSettings", SettingsPage, true); // League settings, read by every manager (S03.12)

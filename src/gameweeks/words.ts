@@ -57,6 +57,8 @@ export const waiversFactWords = {
   freeAgencyStates: { closed: "Closed", open: "Open", locked: "Locked" },
   nextRun: "Next run",
   claimsDue: "Claims due",
+  /** Beside the count: My team's Transactions on every team's claims (Craig, 24 Dec 2026, on #3405). */
+  seeThem: "See them ›",
 } as const;
 export const runNowWords = {
   button: "Run waivers now",

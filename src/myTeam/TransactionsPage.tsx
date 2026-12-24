@@ -9,7 +9,7 @@ import { byRun, clashOf, movedBy } from "./claims/claimGroups";
 import { ClaimPanel } from "./claims/ClaimPanel";
 import { canRank, ClaimsPanel, closedWords } from "./claims/ClaimsPanel";
 import { RunsPanel, WaiverOrderPanel } from "./claims/WaiverOrderPanel";
-import { claimsLoadingWords, waiverOrderLoadingWords } from "./claims/words";
+import { claimsLoadingWords, waiverOrderLoadingWords, type ClaimsView } from "./claims/words";
 import { TeamPage } from "./header/TeamHeader";
 import { HistoryPanel } from "./HistoryPanel";
 import type { MyTeamSeam } from "./seam";
@@ -19,16 +19,16 @@ import { TRANSACTIONS_TITLE } from "./words";
  *  team-transactions picture): the team's pending claims by run, its history, newest first; beside
  *  them the selected claim's panel, the waiver order and the runs; all of it under My team's header
  *  band (header/TeamHeader.tsx), as the other tabs are. */
-export function TransactionsPage({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
+export function TransactionsPage({ league, seam, claimsView }: { league: LeagueSummary; seam: MyTeamSeam; claimsView?: ClaimsView }) {
   if (league.teamName === null) return <NoTeam title={TRANSACTIONS_TITLE} />;
   return (
     <TeamPage league={league} teamName={league.teamName} seam={seam}>
-      <TransactionsBody league={league} teamName={league.teamName} seam={seam} />
+      <TransactionsBody league={league} teamName={league.teamName} seam={seam} claimsView={claimsView} />
     </TeamPage>
   );
 }
 
-function TransactionsBody({ league, teamName, seam }: { league: LeagueSummary; teamName: string; seam: MyTeamSeam }) {
+function TransactionsBody({ league, teamName, seam, claimsView }: { league: LeagueSummary; teamName: string; seam: MyTeamSeam; claimsView?: ClaimsView }) {
   const { leagueId } = league;
   const found = seam.useTeamTransactions(leagueId);
   const claims = seam.usePendingClaims(leagueId);
@@ -61,6 +61,7 @@ function TransactionsBody({ league, teamName, seam }: { league: LeagueSummary; t
             claims={claims}
             waivers={waivers}
             runsLeague={league.powers.runs}
+            view={claimsView}
             selected={selected?.claimId ?? null}
             onSelect={select}
             onReorder={(ids) => void change.run(() => changes.rank(leagueId, ids))}
