@@ -5,7 +5,7 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LetterSummary } from "../../convex/mail/mail";
 import { LATEST_LETTERS, UNREAD_COUNTED } from "../../convex/mail/mailLimits";
-import { startingName } from "../../convex/mail/letterWords";
+import { pickColoursLetter, startingName } from "../../convex/mail/letterWords";
 import { deadlineLetter } from "../../convex/mail/deadlineLetterWords";
 import { resultLetter } from "../../convex/mail/resultLetterWords";
 import { screenMoment } from "../../convex/shared/moments";
@@ -24,8 +24,8 @@ const commissioner = proLeague.commissionerEmail && startingName(proLeague.commi
 /** A letter he sent, or about what he did, is from him (#2969). */
 const fromCommissioner: LetterSummary["sender"] = { by: "person", name: commissioner ?? "", part: "commissioner" };
 
-type Made = Pick<LetterSummary, "subject" | "body" | "read"> & Partial<Pick<LetterSummary, "sender" | "kind" | "link">>;
-const letter = (number: number, hoursAgo: number, { sender = fromCommissioner, kind = "commissioner", link = null, ...made }: Made): LetterSummary => ({
+type Made = Pick<LetterSummary, "subject" | "body" | "read"> & Partial<Pick<LetterSummary, "sender" | "kind" | "link" | "needsYou">>;
+const letter = (number: number, hoursAgo: number, { sender = fromCommissioner, kind = "commissioner", link = null, needsYou = false, ...made }: Made): LetterSummary => ({
   letterId: `preview-letter-${number}` as Id<"letters">,
   leagueName: proLeague.name,
   at: NEWEST - hoursAgo * HOUR_MS,
@@ -33,7 +33,7 @@ const letter = (number: number, hoursAgo: number, { sender = fromCommissioner, k
   link,
   sender,
   ...made,
-  needsYou: false,
+  needsYou,
   locks: null,
   askToRun: null,
   askVote: null,
@@ -107,6 +107,15 @@ const previewLetters: LetterSummary[] = [
     body: `${commissioner} added ${startingName(manager.email)} as the manager of ${proLeague.teamName}.`,
     read: true,
   }),
+  // Filed as he joined, and waiting still: his colours aren't saved (myTeam/preview.ts).
+  letter(8, 72, {
+    ...pickColoursLetter(previewTeamNames[0], false),
+    kind: "colours",
+    sender: { by: "league" },
+    link: { to: "teamSettings" },
+    read: true,
+    needsYou: true,
+  }),
 ];
 
 export const previewMail: MailSeam = {
@@ -122,10 +131,10 @@ export const previewMail: MailSeam = {
 const unreadLetters = previewLetters.filter((each) => !each.read);
 // At the limits the menu's count is its longest, "99+", so the top bar is as full as it gets.
 const unreadMail = previewAtLimits ? UNREAD_COUNTED + 1 : unreadLetters.length;
-// The preview's lineup locks more than a day off (myTeam/tactics/preview.ts), so it isn't due yet,
-// and no letter waits on him (previewLatestMail's Needs you is empty).
+// The preview's lineup locks more than a day off (myTeam/tactics/preview.ts), so it isn't due yet.
+// Continue leads to the unread letters, as the approved pictures show it, not the one waiting.
 export const previewTopBar: TopBarState = { unreadMail, next: nextStep({ unreadMail, lineupDue: false, waiting: null }) };
 
 /** The newest letters a screen's Mail panel shows (My team's Squad tab, League home), how many are
- *  unread, the newest of those, and none waiting on him, as no offer does. */
-export const previewLatestMail = { letters: previewLetters.slice(0, LATEST_LETTERS), unread: unreadMail, unreadLetters: unreadLetters.slice(0, LATEST_LETTERS), needsYou: [] };
+ *  unread, the newest of those, and those waiting on him. */
+export const previewLatestMail = { letters: previewLetters.slice(0, LATEST_LETTERS), unread: unreadMail, unreadLetters: unreadLetters.slice(0, LATEST_LETTERS), needsYou: previewLetters.filter((each) => each.needsYou) };

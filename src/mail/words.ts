@@ -75,6 +75,7 @@ export const letterKindWords = {
   scout: "Scout",
   recap: "Recap",
   result: "Result",
+  colours: "Colours",
   patch: "Scoring",
 } as const satisfies Record<LetterKind, string>;
 /** A letter's one link to a place, its last line (S16.2, S16.10), worded as the approved picture's
@@ -87,6 +88,7 @@ export const letterLinkWords = {
   scouting: "Open Scouting",
   table: "Open the table",
   draft: "Open the draft room",
+  teamSettings: "Open your Team settings",
   patchNotes: "Read the scoring changes",
   recap: readRecapLink,
   matchup: "Open your matchup",

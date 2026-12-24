@@ -7,13 +7,13 @@ import type { Id } from "../_generated/dataModel";
 
 /** What a letter is about, which its chip on Mail names (approved/mail): one for each kind of
  *  letter Mail files (spec/16, S16.5), its words in src/mail/words.ts (`letterKindWords`). */
-export const LETTER_KINDS = ["trade", "waivers", "assigned", "commissioner", "league", "draft", "lineup", "deadline", "positions", "scout", "recap", "result", "patch"] as const;
+export const LETTER_KINDS = ["trade", "waivers", "assigned", "commissioner", "league", "draft", "lineup", "deadline", "positions", "scout", "recap", "result", "colours", "patch"] as const;
 export type LetterKind = (typeof LETTER_KINDS)[number];
 export const letterKind = v.union(...LETTER_KINDS.map((kind) => v.literal(kind)));
 
 /** The screens a letter's one link goes to with nothing more to name (S16.2, S16.10), each where
  *  what the letter reports shows or is acted on; their words and paths in src/mail/letterLinks.ts. */
-export const LETTER_PLACES = ["trades", "transactions", "tactics", "squad", "scouting", "table", "draft", "patchNotes"] as const;
+export const LETTER_PLACES = ["trades", "transactions", "tactics", "squad", "scouting", "table", "draft", "teamSettings", "patchNotes"] as const;
 export type LetterPlace = (typeof LETTER_PLACES)[number];
 
 /** Where a letter's one link goes (S16.2; approved/mail, The one link): the trade offer it is

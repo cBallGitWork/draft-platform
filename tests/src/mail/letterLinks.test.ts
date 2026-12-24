@@ -8,6 +8,7 @@ import { LETTER_PLACES } from "../../../convex/mail/letterShape";
 import {
   DRAFT_PATH,
   MY_TEAM_PATH,
+  MY_TEAM_SETTINGS_PATH,
   MY_TEAM_SQUAD_PATH,
   MY_TEAM_TRANSACTIONS_PATH,
   SCOUTING_PATH,
@@ -36,6 +37,7 @@ describe("letterLinkTarget", () => {
       scouting: SCOUTING_PATH,
       table: TABLE_PATH,
       draft: DRAFT_PATH,
+      teamSettings: MY_TEAM_SETTINGS_PATH,
       patchNotes: PATCH_NOTES_PATH,
     };
     for (const place of LETTER_PLACES) {

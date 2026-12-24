@@ -205,6 +205,13 @@ function movedWords({ matchName, from, to }: Extract<LeagueEvent, { kind: "match
   return { subject: `${matchName} now counts in gameweek ${to}`, body: `${moved}, and its players' points moved with it.` };
 }
 
+/** To a team's new manager, until he saves its colours (S12.33): in random ones if the team is new,
+ *  or, `handedOn`, still in the last manager's. */
+export function pickColoursLetter(teamName: string, handedOn: boolean): Words {
+  const wearing = handedOn ? `${teamName} still has its old colours.` : `${teamName} has random colours for now.`;
+  return { subject: "Pick your team's colours", body: `${wearing} Pick your own, or save these to keep them.` };
+}
+
 /** The subject, and the opening, of the letter when the abandoned mark is taken back. */
 export const unabandonedSubject = (matchName: string) => `${matchName} is no longer abandoned`;
 export const tookBackWords = (who: string, matchName: string, gameweek: number) =>

@@ -8,8 +8,8 @@ import type { LetterKind, LetterLink } from "./letterShape";
 /** Where a letter of `kind` links when its filer names nowhere of its own: a trade's to Trades, a
  *  claim's or a drop's to My team's Transactions, a lineup's to Tactics, a position's to the squad,
  *  the draft's to the draft room, a join or a team renamed to the table that lists the league's
- *  teams, a result to the table it counts in, a patch to the patch notes. A commissioner's action, an assignment, a scout's report and
- *  a recap have none of their own: the filer names one where it shows, or the letter has no link. */
+ *  teams, a result to the table it counts in, picking a team's colours to its settings, a patch to the patch notes. A
+ *  commissioner's action, an assignment, a scout's report and a recap have none of their own: the filer names one where it shows, or the letter has no link. */
 export function kindLink(kind: LetterKind): LetterLink | undefined {
   switch (kind) {
     case "trade":
@@ -26,6 +26,8 @@ export function kindLink(kind: LetterKind): LetterLink | undefined {
     case "league":
     case "result":
       return { to: "table" };
+    case "colours":
+      return { to: "teamSettings" };
     case "patch":
       return { to: "patchNotes" };
     case "assigned":

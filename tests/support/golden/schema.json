@@ -7313,6 +7313,10 @@
                 },
                 {
                   "type": "literal",
+                  "value": "colours"
+                },
+                {
+                  "type": "literal",
                   "value": "patch"
                 }
               ]
@@ -7460,6 +7464,10 @@
                           {
                             "type": "literal",
                             "value": "draft"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "teamSettings"
                           },
                           {
                             "type": "literal",
