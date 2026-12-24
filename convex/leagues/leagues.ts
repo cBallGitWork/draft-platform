@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalAction, internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { internalAction, internalMutation, mutation, type MutationCtx } from "../_generated/server";
 import type { LeagueEvent } from "../schema";
 import { admitEmail } from "../signIn/allowedEmails";
 import { nameOnJoining } from "../signIn/displayName";
@@ -20,6 +20,7 @@ import { typedName } from "../shared/typedText";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { recordEvent } from "../mail/letters";
 import { checkSoon } from "./leagueChecks";
+import { firstToHaveJoined } from "./leagueRunners";
 import { FEWEST_TEAMS, LEAGUE_NAME_MAX, MOST_TEAMS } from "./leagueLimits";
 import { giveDefaultRules, refuseTooFewForGames } from "../rules/leagueRules";
 import { latestRules, rulesInForceNow } from "../rules/rulesHistory";
@@ -141,36 +142,6 @@ export const nameCommissioner = mutation({
     return null;
   },
 });
-
-/** The events that put a manager on a team (teams.ts's putOnTeam): the latest of them on a team is
- *  its manager's joining. */
-const JOINING_KINDS = ["managerAdded", "joinedByInvite", "joinRequestApproved"] as const;
-
-/** The manager other than `besides` who joined the league first, by when they took the team they
- *  run now, or null when there is none. A team with no joining event is its first manager's since
- *  it was made, so it counts from then. */
-async function firstToHaveJoined(ctx: QueryCtx, leagueId: Id<"leagues">, besides: string): Promise<string | null> {
-  const managed = (await teamsOf(ctx, leagueId)).flatMap(({ managerEmail: email, ...team }) =>
-    email === undefined || email === besides ? [] : [{ ...team, email }],
-  );
-  const joined = await Promise.all(
-    managed.map(async (team) => {
-      const joinings = await Promise.all(
-        JOINING_KINDS.map((kind) =>
-          ctx.db
-            .query("leagueEvents")
-            .withIndex("by_teamId_and_kind_and_at", (q) => q.eq("event.teamId", team._id).eq("event.kind", kind))
-            .order("desc")
-            .first(),
-        ),
-      );
-      const at = Math.max(team._creationTime, ...joinings.map((joining) => joining?.at ?? 0));
-      return { email: team.email, at, number: team.number };
-    }),
-  );
-  joined.sort((a, b) => a.at - b.at || a.number - b.number);
-  return joined[0]?.email ?? null;
-}
 
 /** spec/01 S01.5: the commissioner steps down, and the role passes to the co-commissioner, or with
  *  none to the manager who joined first, who can hand it on (`nameCommissioner`). With neither
