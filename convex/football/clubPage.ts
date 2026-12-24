@@ -8,8 +8,8 @@ import { inPremierLeague } from "../shared/competitions";
 import { clubOf, findClubByCode, type Club } from "../shared/players";
 import { RESULTS } from "../table/standings";
 import { clubPageOf, type HeldMatch } from "./clubFixtures";
+import { scoredFixtures, standingsOf } from "./competitionTable/standings";
 import { scoreOnly } from "./matchScores";
-import { scoredFixtures, standingsOf } from "./plStandings";
 
 // A real club's page under Football (#1936; spec/18, Club pages): its header (`S18.7`: its table
 // place, its last five results, its next match as an opponent card, and its stadium, capacity and

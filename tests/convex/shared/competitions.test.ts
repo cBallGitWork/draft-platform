@@ -136,7 +136,7 @@ test("S20.39: another competition's score never reaches a Premier League screen:
   await write(PREMIER_LEAGUE, [score(PLAYING, 1)]);
   const ann = await actingAs(t, ANN);
   const screens = async () => ({
-    table: await ann.query(api.football.plStandings.ofSeason, {}),
+    table: await ann.query(api.football.competitionTable.standings.ofSeason, {}),
     matches: await ann.query(api.football.matchScores.ofGameweek, { gameweek: THIS_GAMEWEEK }),
     page: await ann.query(api.match.matchPage.ofMatch, { leagueId, fixtureCode: PLAYING }),
     theirPage: await ann.query(api.match.matchPage.ofMatch, { leagueId, fixtureCode: THEIR_MATCH_ON }),

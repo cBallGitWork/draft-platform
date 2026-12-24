@@ -1,17 +1,17 @@
 import { expect, test } from "vitest";
-import { api, internal } from "../../../convex/_generated/api";
-import { pointsOverrideRefusals } from "../../../convex/football/plPointsOverrides";
-import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
-import type { ScoreRead } from "../../../convex/football/scoreReads";
-import { refusals } from "../../../convex/shared/leagueAccess";
-import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { HOUR_MS } from "../../../convex/shared/time";
-import { actingAs } from "../../support/convex/leagues.harness";
-import { sideOf, syncRun } from "../../support/convex/seasonSync.harness";
-import { asAdmin } from "../../support/convex/positionsSync.harness";
-import { expectRefused, freshConvex, SLOW_TEST, type TestConvex } from "../../support/convex/test.harness";
-import { recordedSeason, seasonRounds } from "../../support/recorded/season.payloads";
-import { clubCodeOfPlTeam, recordedStandings } from "../../support/recorded/standings.payloads";
+import { api, internal } from "../../../../convex/_generated/api";
+import { pointsOverrideRefusals } from "../../../../convex/football/competitionTable/clubPointsOverrides";
+import type { RawFixture } from "../../../../convex/football/sportmonks/sportmonksRaw";
+import type { ScoreRead } from "../../../../convex/football/scoreReads";
+import { refusals } from "../../../../convex/shared/leagueAccess";
+import { PREMIER_LEAGUE } from "../../../../convex/shared/competitions";
+import { HOUR_MS } from "../../../../convex/shared/time";
+import { actingAs } from "../../../support/convex/leagues.harness";
+import { sideOf, syncRun } from "../../../support/convex/seasonSync.harness";
+import { asAdmin } from "../../../support/convex/positionsSync.harness";
+import { expectRefused, freshConvex, SLOW_TEST, type TestConvex } from "../../../support/convex/test.harness";
+import { recordedSeason, seasonRounds } from "../../../support/recorded/season.payloads";
+import { clubCodeOfPlTeam, recordedStandings } from "../../../support/recorded/standings.payloads";
 
 // The Premier League table on the section (#50; spec/18, The table): worked out from the held
 // results, live during matches and provisional until they are final.
@@ -19,7 +19,7 @@ import { clubCodeOfPlTeam, recordedStandings } from "../../support/recorded/stan
 const MANAGER = "manager@example.com";
 
 async function table(t: TestConvex) {
-  return (await actingAs(t, MANAGER)).query(api.football.plStandings.ofSeason, {});
+  return (await actingAs(t, MANAGER)).query(api.football.competitionTable.standings.ofSeason, {});
 }
 
 /** A row as [position, club code, P, W, D, L, GF, GA, GD, Pts]. */
@@ -243,7 +243,7 @@ test("a match held as played with no score throws, never left out of the table",
 // total points"; #898).
 
 const setTotal = async (t: TestConvex, clubCode: number, points: number | null) =>
-  (await asAdmin(t)).mutation(api.football.plPointsOverrides.set, { clubCode, points });
+  (await asAdmin(t)).mutation(api.football.competitionTable.clubPointsOverrides.set, { clubCode, points });
 
 /** Each row as [position, club code, played, points]. */
 const totals = async (t: TestConvex) => (await lines(t)).map(([position, club, played, , , , , , , points]) => [position, club, played, points]);
@@ -279,7 +279,7 @@ test("a total is refused for a club not in the league now, or one that isn't who
 
   await expectRefused(setTotal(t, 99, 4), pointsOverrideRefusals.notCurrent);
   await expectRefused(setTotal(t, 2, 4.5), pointsOverrideRefusals.notWhole);
-  await expectRefused((await actingAs(t, MANAGER)).mutation(api.football.plPointsOverrides.set, { clubCode: 2, points: 4 }), refusals.notAdmin);
+  await expectRefused((await actingAs(t, MANAGER)).mutation(api.football.competitionTable.clubPointsOverrides.set, { clubCode: 2, points: 4 }), refusals.notAdmin);
 });
 
 test("with no season's matches held, a total is refused", async () => {
@@ -289,5 +289,5 @@ test("with no season's matches held, a total is refused", async () => {
 test("someone signed out is refused the table", async () => {
   const t = freshConvex();
 
-  await expectRefused(t.query(api.football.plStandings.ofSeason, {}), refusals.signedOut);
+  await expectRefused(t.query(api.football.competitionTable.standings.ofSeason, {}), refusals.signedOut);
 });

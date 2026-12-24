@@ -1,7 +1,7 @@
 // What splits clubs level on points, held per competition as data, not built into the table
 // (spec/18, The table: "the real competition's own tie-break order, held per competition as data,
 // not built in": "but remember to scale for other leagues", Craig, 1 Nov 2026; #899). A competition
-// added later (SPEC.md, Later: Other leagues) is one more entry here; the table (plTable.ts) applies
+// added later (SPEC.md, Later: Other leagues) is one more entry here; the table (competitionTable.ts) applies
 // whichever order it is given and needs no change.
 
 /** Every tie-break a real competition's table can apply, higher first in each (a draft league's

@@ -1081,7 +1081,7 @@
       }
     },
     {
-      "tableName": "plPointsOverrides",
+      "tableName": "clubPointsOverrides",
       "indexes": [
         {
           "indexDescriptor": "by_season_and_clubCode",
