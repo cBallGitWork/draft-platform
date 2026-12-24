@@ -11,6 +11,7 @@ import { useRulesEdits, type RulesView } from "../rules/rulesEdits";
 import { SaveBar } from "../rules/SaveBar";
 import { useChoiceAmong } from "../shared/useChoiceAmong";
 import type { Asked } from "../ui/ConfirmButton";
+import { NextGlyph } from "../ui/MoreLink";
 import { Panel, PanelNote } from "../ui/Panel";
 import { StatOptions } from "../ui/StatBox";
 import { CategoryEditor } from "./CategoryEditor";
@@ -24,6 +25,7 @@ import {
   blankBoxWords,
   categoriesLabel,
   changeMarks,
+  makeOwnStatWords,
   perCountSummary,
   pointsWords,
   pricingWords,
@@ -68,7 +70,12 @@ export function Editor<Rev>({
   aside?: (edited: Edited) => ReactNode;
   below?: (edited: Edited) => ReactNode;
 }) {
-  const [picked, choose] = useState(0);
+  const [picked, pick] = useState(0);
+  const [making, setMaking] = useState(false);
+  function choose(index: number) {
+    pick(index);
+    setMaking(false);
+  }
   const rulesEdits = useRulesEdits(view, save, blankBoxRefusal, (refusedSet) => choose(firstBlankRule(refusedSet)));
   const { draft, edit } = rulesEdits;
   const edited = !rulesEdits.unchanged;
@@ -102,7 +109,7 @@ export function Editor<Rev>({
               <li key={index} className="border-b border-panel-rule">
                 <button
                   type="button"
-                  aria-current={index === chosen || undefined}
+                  aria-current={(index === chosen && !making) || undefined}
                   onClick={() => choose(index)}
                   className="flex min-h-tap w-full items-center gap-2 px-3 text-left font-semibold hover:bg-stepper aria-current:bg-name-plate aria-current:shadow-current-edge lg:min-h-row"
                 >
@@ -116,36 +123,43 @@ export function Editor<Rev>({
           {!locked && !valuesOnly && (
             <>
               <AddCategory ruled={draft.rules.map((each) => each.stat)} ownStats={draft.ownStats ?? []} onAdd={add} />
-              <OwnStatMaker onMake={make} />
+              <button type="button" onClick={() => setMaking(true)} className="link-look mx-3 mb-2 flex min-h-tap items-center gap-1 font-semibold lg:min-h-bar-control">
+                {makeOwnStatWords}
+                <NextGlyph />
+              </button>
             </>
           )}
         </Panel>
-        <div className="flex min-w-0 grow flex-col">
-          {rule && (
-            <BoxRefusalContext value={rulesEdits.boxRefusal}>
-              <CategoryEditor
-                key={chosen}
-                name={nameOf(rule.stat)}
-                rule={rule}
-                readOnly={locked}
-                valuesOnly={valuesOnly}
-                compared={compared && comparedRule && { rule: comparedRule, head: compared.head }}
-                onChange={(changed) => setRule(chosen, changed)}
-                onRemove={valuesOnly ? undefined : () => remove(chosen)}
-              />
-            </BoxRefusalContext>
-          )}
-          <div className="border-t border-panel-rule bg-panel">
-            {locked ? (
-              readOnly
-            ) : (
-              <>
-                {valuesOnly && edited && <Changes lines={changesBetween(view.part, draft)} />}
-                <SaveBar draft={rulesEdits} {...bar} />
-              </>
+        {making ? (
+          <OwnStatMaker ownStats={draft.ownStats} onMake={make} onDiscard={() => setMaking(false)} />
+        ) : (
+          <div className="flex min-w-0 grow flex-col">
+            {rule && (
+              <BoxRefusalContext value={rulesEdits.boxRefusal}>
+                <CategoryEditor
+                  key={chosen}
+                  name={nameOf(rule.stat)}
+                  rule={rule}
+                  readOnly={locked}
+                  valuesOnly={valuesOnly}
+                  compared={compared && comparedRule && { rule: comparedRule, head: compared.head }}
+                  onChange={(changed) => setRule(chosen, changed)}
+                  onRemove={valuesOnly ? undefined : () => remove(chosen)}
+                />
+              </BoxRefusalContext>
             )}
+            <div className="border-t border-panel-rule bg-panel">
+              {locked ? (
+                readOnly
+              ) : (
+                <>
+                  {valuesOnly && edited && <Changes lines={changesBetween(view.part, draft)} />}
+                  <SaveBar draft={rulesEdits} {...bar} />
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        )}
         {aside && <div className="flex flex-col gap-2 lg:shrink-0 lg:basis-scoring-aside">{aside({ draft, edited, edit })}</div>}
       </div>
       {below?.({ draft, edited, edit })}

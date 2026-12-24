@@ -95,6 +95,9 @@
   /* The Squad tab on the desk (its approved picture): the table grows from its basis, and the
      right-hand column of widgets beside it from its own; with less room than both, the widgets
      wrap under the table */
+  /* The past-seasons test's tables (approved/admin-scoring): the roles, and the two beside them */
+  --flex-basis-lab-roles: 480px;
+  --flex-basis-lab-list: 300px;
   --flex-basis-squad-table: 640px;
   --flex-basis-widgets: 300px;
   /* The Signings tab's right-hand column: the bid picked, the bid order and when bids settle, as

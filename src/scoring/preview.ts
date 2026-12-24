@@ -58,7 +58,8 @@ const PREVIEW_DRAFT: Scoring = {
   ],
 };
 
-/** The lab's report in the preview: one role tested on target, one off it, one not tested. */
+/** The lab's report in the preview: roles on target, off it and not tested, team instructions the
+ *  same, and past starters with no position. */
 const PREVIEW_LAB: LabReport = {
   seasons: [2021, 2022, 2023, 2024, 2025],
   starts: 41820,
@@ -68,4 +69,18 @@ const PREVIEW_LAB: LabReport = {
     { role: "distributor", slot: "GK", target: 0.9, starts: 1900, average: 1.31, offTarget: true },
     { role: "poacher", slot: "ST", target: 0.5, missing: ["att_ibox_goal", "att_ibox_target", "big_chance_missed"] },
   ],
+  instructions: [
+    { instruction: "gungHo", xis: 960, average: 0.61 },
+    { instruction: "parkTheBus", xis: 0, average: null },
+    { instruction: "shootOnSight", missing: ["att_obox_goal"] },
+  ],
+  xis: 7410,
+  xisShort: 37,
+  noPosition: {
+    count: 37,
+    first: [
+      { name: "Ben Mee", club: "Brentford", kickoff: Date.UTC(2023, 2, 4, 15) },
+      { name: "Joel Ward", club: "Crystal Palace", kickoff: Date.UTC(2022, 10, 12, 15) },
+    ],
+  },
 };
