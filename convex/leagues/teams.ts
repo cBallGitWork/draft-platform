@@ -25,6 +25,7 @@ import { seasonRules } from "../rules/rulesHistory";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { storeBegunFixtures } from "../table/playedFixtures";
 import { endAskOf } from "./commissionerAsks";
+import { passSetUpRoleOn } from "./leagues";
 import { TEAM_COLOURS_MOST, TEAM_NAME_MAX } from "./leagueLimits";
 import { startingColours, teamColours } from "../shared/teamColours";
 import { cancelLiveInvites, waitingRequestOf } from "../joining/liveInvites";
@@ -159,8 +160,7 @@ export const removeManager = mutation({
     const team = await teamIn(ctx, leagueId, teamId);
     if (team.managerEmail === undefined) refuse(refusals.noManager);
     if (email !== undefined && email !== team.managerEmail) refuse(refusals.otherManager);
-    await vacateTeam(ctx, team, team.managerEmail);
-    await recordEvent(ctx, leagueId, by, { kind: "managerRemoved", email: team.managerEmail, teamId, teamName: team.name });
+    await vacateTeam(ctx, team, team.managerEmail, by, "managerRemoved");
     return null;
   },
 });
@@ -179,8 +179,7 @@ export const leave = mutation({
 /** Its manager, `email`, leaves the team and the league files it: `leave`, and deleting an account
  *  in each of his leagues (spec/25 S25.9). */
 export async function leaveTeam(ctx: MutationCtx, team: Doc<"teams">, email: string): Promise<void> {
-  await vacateTeam(ctx, team, email);
-  await recordEvent(ctx, team.leagueId, email, { kind: "managerLeft", email, teamId: team._id, teamName: team.name });
+  await vacateTeam(ctx, team, email, email, "managerLeft");
 }
 
 /** The team loses its manager, `email`, by removal or leaving alike (spec/13, Leaving): a pick of
@@ -188,8 +187,9 @@ export async function leaveTeam(ctx: MutationCtx, team: Doc<"teams">, email: str
  *  their ask to be its commissioner ends, so another manager can ask (S01.7). A co-commissioner's
  *  role ends too (S13.14), and a trade waiting on their review goes to whoever reviews it now.
  *  With no manager it is on the auto team (spec/09), so its open trade offers close (spec/08) and
- *  its pending waiver claims are withdrawn (#1464). Each caller files its own event after. */
-async function vacateTeam(ctx: MutationCtx, team: Doc<"teams">, email: string): Promise<void> {
+ *  its pending waiver claims are withdrawn (#1464). `by` did it, filed as `kind`; then running a
+ *  league with no commissioner, if it was theirs, passes on (S01.11, S01.12). */
+async function vacateTeam(ctx: MutationCtx, team: Doc<"teams">, email: string, by: string, kind: "managerRemoved" | "managerLeft"): Promise<void> {
   await ctx.db.patch("teams", team._id, { managerEmail: undefined });
   await pickAtOnceIfOnTheClock(ctx, { ...team, managerEmail: undefined });
   await closeOffersOfTeam(ctx, team);
@@ -202,6 +202,8 @@ async function vacateTeam(ctx: MutationCtx, team: Doc<"teams">, email: string): 
     await ctx.db.patch("leagues", league._id, { coCommissionerEmail: undefined });
     await passReviews(ctx, league._id);
   }
+  await recordEvent(ctx, team.leagueId, by, { kind, email, teamId: team._id, teamName: team.name });
+  if (league !== null && email === league.setUpBy) await passSetUpRoleOn(ctx, league, by, email);
 }
 
 /** spec/04, Auto-pick (S04.5): a team that has just lost its manager while its pick is on the clock is

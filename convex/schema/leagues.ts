@@ -56,9 +56,10 @@ const leagueFields = {
   competition,
   /** Absent in a league made with no commissioner (spec/01 S01.1) until someone takes the role. */
   commissionerEmail: v.optional(v.string()),
-  /** In a league made with no commissioner, the manager who sets it up: until the draft starts he
-   *  has the commissioner's powers but naming either commissioner and deleting the league
-   *  (../shared/leagueAccess.ts `powersIn`); then this goes, and the settings lock (S01.1). */
+  /** In a league made with no commissioner, the manager who sets it up, or whoever took that on from
+   *  him (S01.11, S01.12): until the draft starts he has the commissioner's powers but naming either
+   *  commissioner and deleting the league (../shared/leagueAccess.ts `powersIn`); then this goes, and
+   *  the settings lock (S01.1). */
   setUpBy: v.optional(v.string()),
   /** Absent while the league has none. */
   coCommissionerEmail: v.optional(v.string()),
@@ -120,6 +121,9 @@ export const leagueEvent = v.union(
   v.object({ kind: v.literal("commissionerNamed"), email: v.string(), replaced, byVote: v.optional(v.literal(true)) }),
   /** The commissioner `replaced` stepped down and `email` took the role on (spec/01 S01.5). */
   v.object({ kind: v.literal("commissionerSteppedDown"), email: v.string(), replaced: v.string() }),
+  /** `email` runs a league with no commissioner in place of `replaced`, who set it up or took the role
+   *  on: handed it, or passed it as `replaced` left (spec/01 S01.11, S01.12). */
+  v.object({ kind: v.literal("setUpRolePassed"), email: v.string(), replaced: v.string() }),
   v.object({ kind: v.literal("coCommissionerNamed"), email: v.string(), replaced }),
   v.object({ kind: v.literal("coCommissionerRemoved"), email: v.string() }),
   v.object({ kind: v.literal("managerAdded"), ...managerOfTeam }),

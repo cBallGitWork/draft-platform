@@ -4991,6 +4991,30 @@
                     "kind": {
                       "fieldType": {
                         "type": "literal",
+                        "value": "setUpRolePassed"
+                      },
+                      "optional": false
+                    },
+                    "email": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "replaced": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "kind": {
+                      "fieldType": {
+                        "type": "literal",
                         "value": "coCommissionerNamed"
                       },
                       "optional": false

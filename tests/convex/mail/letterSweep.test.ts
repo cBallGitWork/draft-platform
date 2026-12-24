@@ -72,6 +72,13 @@ async function askingLeague() {
   return { ...world, askId };
 }
 
+/** joiningLeague's, made with no commissioner and COMMISSIONER running it until the draft (S01.1). */
+async function setUpLeague() {
+  const world = await joiningLeague();
+  await world.t.run((ctx) => ctx.db.patch("leagues", world.leagueId, { commissionerEmail: undefined, setUpBy: COMMISSIONER }));
+  return world;
+}
+
 /** A league mid-season, its draft over and squads held: tradeLeague's. */
 const seasonLeague = tradeLeague;
 type Season = Awaited<ReturnType<typeof seasonLeague>>;
@@ -115,6 +122,7 @@ const SWEPT: Record<string, Sweep<World>> = {
   "leagues/leagues:nameCommissioner": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.nameCommissioner, { leagueId, email: NEWCOMER }) }),
   "leagues/leagues:nameCoCommissioner": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: NEWCOMER }) }),
   "leagues/leagues:stepDown": sweep({ world: joiningLeague, onlyBy: COMMISSIONER, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.stepDown, { leagueId }) }),
+  "leagues/leagues:handOnSetUp": sweep({ world: setUpLeague, onlyBy: COMMISSIONER, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.handOnSetUp, { leagueId, email: NEWCOMER }) }),
   "leagues/teams:addManager": sweep({ world: joiningLeague, onlyBy: ADMIN, change: ({ leagueId }, by) => by.mutation(api.leagues.teams.addManager, { leagueId, email: NEWCOMER }) }),
   "leagues/teams:removeManager": sweep({ world: joiningLeague, change: ({ leagueId, annsTeam }, by) => by.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam }) }),
   // A league being deleted is hidden from its managers, so only its commissioner hears (spec/13, Deleting).
