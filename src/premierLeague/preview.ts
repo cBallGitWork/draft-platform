@@ -126,7 +126,7 @@ const unplayed = [...matches.values()].flat().filter(({ score }) => score === nu
 const tableOf = (counted: typeof results) => competitionTable(CLUBS, counted, { competition: COMPETITION_TIE_BREAKS.premierLeague, seasonOver: false, unplayed });
 const rows = tableOf(results);
 /** The current gameweek is live: each club's places moved since it began, by the server's rule
- *  (plStandings.ts), the table again without its matches. */
+ *  (standings.ts), the table again without its matches. */
 const before = resultsOf([...matches].flatMap(([gameweek, gameweekMatches]) => (gameweek === CURRENT ? [] : gameweekMatches)));
 const moved = placesMoved(tableOf(before), rows);
 const standings = {
