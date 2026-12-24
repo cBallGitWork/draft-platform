@@ -37,7 +37,7 @@ import type { TestConvex } from "../../support/convex/test.harness";
 import { seededRandom } from "../../support/seededDraw";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
-// The season simulation (#2132): `npm run simulate`, run by hand until a nightly job calls it
+// The season simulation (#2132): `npm run simulate`, which season.yml runs every night
 // (#2185); never part of `npm test`, being minutes long. Six leagues, 80 teams, a whole season of 39 gameweeks on the
 // in-memory backend with a fake clock, every function held to Convex's own per-transaction limits.
 // The leagues' rules cover every pair of spec/03's settings between them and change mid-season;
