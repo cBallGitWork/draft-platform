@@ -20,7 +20,7 @@ import { GAMEWEEK, HULL_SCORER, readTable, LEAGUE_KICKOFF, type ScoresLeague } f
 import { actingAs, ADMIN } from "../../../support/convex/leagues.harness";
 import { HULL_EVERTON } from "../../../support/convex/matchStats.harness";
 import { fullTimeRead, PREMIER_LEAGUE, SCOTTISH, TOKEN } from "../../../support/convex/sportmonks.harness";
-import { asHullEverton, lateRunReads, matchDelayedFrom, LEAGUE_LIVE_READ, liveRead, readLeague, statusOfMatch, tickReads } from "../../../support/convex/sportmonksLeague.harness";
+import { asHullEverton, lateRunReads, matchDelayedFrom, LEAGUE_LIVE_READ, liveRead, readLeague, scorerWith, statusOfMatch, tickReads } from "../../../support/convex/sportmonksLeague.harness";
 import { BELLOUMI } from "../../../support/convex/teamPoints.harness";
 import { clockRunsTo, elapse, pendingJobs, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM } from "../../../support/recorded/sportmonks.payloads";
@@ -59,9 +59,6 @@ const everyGoalNamed = (raw: RawFixture) => raw.events!.forEach((event) => {
   if ([502, 506].includes(event.id)) event.related_player_id = SM.schmeichel;
 });
 
-/** Hull's scorer given `goals` where the recording has two. */
-const scorerWith = (goals: number) => (raw: RawFixture) =>
-  void (raw.lineups!.find((man) => man.player_id === SM.kyogo)!.details!.find((detail) => detail.type_id === 52)!.data!.value = goals);
 
 test("S07.2: a correction inside the window moves the points; one after the lock is recorded and moves nothing", async () => {
   await minuteTickAt(FULL_TIME, fullTimeRead(everyGoalNamed));
