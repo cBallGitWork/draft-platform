@@ -84,7 +84,7 @@ export const finishedColumns = {
   give: { short: "You gave", long: "You gave" },
   when: { short: "When", long: "When" },
 } as const;
-export const noFinishedWords = "No trades done this season.";
+export const noFinishedWords = "No finished trades this season.";
 
 /** Why an offer closed, from the manager's side: `you` when his team is the one that acted. */
 export function closedWhyWords(why: ClosedOffer["why"], you: boolean): string {
