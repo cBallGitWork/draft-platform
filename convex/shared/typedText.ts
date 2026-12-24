@@ -30,8 +30,8 @@ export const firstCharacters = (name: string, count: number) =>
  *  reads as one of the site's marks (Craig, 10 Dec 2026, on #3133: "block it"). */
 export const unmarked = (typed: string) => typed.replaceAll(SITE_MARK, "").trim();
 
-/** Characters that show nothing on their own: spaces, and the ones Unicode says to ignore when
- *  drawing (a zero-width space, a joiner, a soft hyphen, a Hangul filler), and the blank braille cell. */
+/** Characters that show nothing on their own: spaces, the blank braille cell, and those Unicode
+ *  says to ignore when drawing, such as a zero-width space, a joiner, a soft hyphen or a Hangul filler. */
 const INVISIBLE = /[\s\p{Default_Ignorable_Code_Point}⠀]/gu;
 
 /** Whether `text` shows nothing, so a name of only a zero-width space is as blank as one of spaces (#3068). */
