@@ -7,7 +7,7 @@ import { actingAs, COMMISSIONER, eventsIn, ANN, BOB, TEAM_1 } from "../../suppor
 import { nameOf } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, noDraft, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 
-// The commissioner's release (spec/15 Assigning players, S15.19): the player goes on waivers for
+// The commissioner's release (spec/15 Assigning players, S15.21): the player goes on waivers for
 // 24 hours, the same as a manager's drop, never straight to free agency; before the draft is over,
 // while waivers aren't open (spec/08), he is a free agent.
 
@@ -23,7 +23,7 @@ const release = async () => (await actingAs(w.t, COMMISSIONER)).mutation(api.squ
 const shortlist = async (email: string) => (await actingAs(w.t, email)).mutation(api.scouting.shortlist.add, { leagueId: w.leagueId, playerCode: RELEASED });
 const lastEvent = async () => (await eventsIn(w.t, w.leagueId)).at(-1);
 
-describe("S15.19: released by the commissioner once the draft is over", () => {
+describe("S15.21: released by the commissioner once the draft is over", () => {
   test("he goes on waivers for 24 hours, and the event says so", async () => {
     const at = Date.now();
     await release();

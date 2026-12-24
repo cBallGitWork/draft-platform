@@ -12,7 +12,7 @@ export const shortlistRefusals = {
   full: (most: number) => `A shortlist holds at most ${most} players. Take one off first.`,
 };
 
-/** To a manager whose shortlist holds a player just released by `who`: onto waivers (S15.19), or
+/** To a manager whose shortlist holds a player just released by `who`: onto waivers (S15.21), or
  *  to free agency before the draft is over; `gone` once he has left the Premier League (S15.3). */
 export function shortlistedReleasedLetter(playerName: string, teamName: string, who: string, went: Partial<DropWent> = {}): Words {
   const freeAgent = !went.toWaivers && !went.gone;

@@ -26,7 +26,7 @@ import { switchOf } from "../lineup/autoTeam";
 
 // Assigning players (#31, spec/15): the league's commissioners and the admin put any player on any
 // team, one at a time, move him between teams, or release him: onto waivers for 24 hours, as a
-// manager's drop goes (S15.19), or to free agency before the draft is over, while waivers aren't
+// manager's drop goes (S15.21), or to free agency before the draft is over, while waivers aren't
 // open (spec/08). Each files a Mail
 // letter (spec/15: nothing changes quietly), and a release also tells each manager whose shortlist
 // holds him (spec/19); a move or release closes each open trade offer holding him (spec/08,
@@ -120,7 +120,7 @@ export const move = mutation({
 });
 
 /** Releases a player from his team: onto waivers for WAIVER_MS once the league's draft is over, as a
- *  manager's drop goes (S15.19: "Waivers for 24 hours"), and to free agency before it, while
+ *  manager's drop goes (S15.21: "Waivers for 24 hours"), and to free agency before it, while
  *  waivers aren't open (spec/08). */
 export const release = mutation({
   args: { leagueId: v.id("leagues"), playerCode: v.number() },
