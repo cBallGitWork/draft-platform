@@ -41,6 +41,9 @@ Among them:
   nothing else per area: "a squad can be full of whatever you want with a few minimum counts". A
   player who can play two areas fills one minimum, whichever helps the squad. A maximum per club,
   off by default.
+- A new league starts with these minimums in a squad: 2 keepers, 4 in defence, 3 in midfield and 2 in
+  attack. Its commissioner can change them, and leagues already made keep their own (Craig, 24 Dec
+  2026: "Yes build and ship"). `S03.13`
 - Carry-over: redraft, keeper (the league sets how many each team keeps; keeping costs nothing)
   or dynasty (the whole squad carries over).
 - The deadline: when it falls, as a time before the gameweek's first kickoff, starting at 15
