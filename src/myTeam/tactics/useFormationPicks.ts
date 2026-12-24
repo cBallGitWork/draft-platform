@@ -12,7 +12,7 @@ import { useSavedPlans } from "./useSavedPlans";
 import { inOutWords } from "./words";
 
 /** What the Tactics toolbar and the formation window pick (spec/05): a preset, a classic formation, a saved
- *  plan or one side's team instruction, each a move on `edits` that puts down the player in hand
+ *  plan, one side's team instruction or a starter's role, each a move on `edits` that puts down the player in hand
  *  (`putDown`) first. */
 export function useFormationPicks({
   leagueId,
@@ -87,7 +87,14 @@ export function useFormationPicks({
     putDown();
     edits.edit(withInstruction(draft, instructions, side, key));
   };
-  const plans = useSavedPlans({ leagueId, seam, draft, instructions, presets: tactics.presets, inUse, rules,
+  const plans = useSavedPlans({
+    leagueId,
+    seam,
+    draft,
+    instructions,
+    presets: tactics.presets,
+    inUse,
+    rules,
     ratingsOf,
     onLoad: (preset, lineup, said) => {
       rememberRolesOf(lineup);

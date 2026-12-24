@@ -38,7 +38,7 @@ const IN_A_433 = (() => {
   const squad = starters.map(({ playerCode, area }) => member(playerCode, `Player ${playerCode}`, positionsIn(area)));
   return { tactics: openTactics({ squad, lineup: { ...SAVED.lineup, starters, bench: [] } }) };
 })();
-const roleOf = (app: Awaited<ReturnType<typeof openedPitch>>, playerCode: number) =>
+const savedRoleOf = (app: Awaited<ReturnType<typeof openedPitch>>, playerCode: number) =>
   savedOf(app).starters.find((starter: { playerCode: number }) => starter.playerCode === playerCode)?.role;
 
 describe("a change of formation and back", () => {
@@ -46,9 +46,9 @@ describe("a change of formation and back", () => {
     const app = await openedPitch(IN_A_433);
     await pickRole("Player 8", "Ball-winner");
     await pickFormation("4-4-2");
-    expect(roleOf(app, 8)).not.toBe("ballWinner");
+    expect(savedRoleOf(app, 8)).not.toBe("ballWinner");
     await pickFormation("4-3-3");
-    expect(roleOf(app, 8)).toBe("ballWinner");
+    expect(savedRoleOf(app, 8)).toBe("ballWinner");
   });
 
   it("S05.82 keeps a role picked in between over the one remembered", async () => {
@@ -56,10 +56,10 @@ describe("a change of formation and back", () => {
     await pickRole("Player 7", "Ball-winner");
     await pickFormation("4-4-2");
     // His slot offered it all along, so he kept it, as before.
-    expect(roleOf(app, 7)).toBe("ballWinner");
+    expect(savedRoleOf(app, 7)).toBe("ballWinner");
     await pickRole("Player 7", "Attacking 8");
     await pickFormation("4-3-3");
-    expect(roleOf(app, 7)).toBe("attackingEight");
+    expect(savedRoleOf(app, 7)).toBe("attackingEight");
   });
 });
 
