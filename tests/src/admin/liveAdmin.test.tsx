@@ -73,6 +73,8 @@ vi.mock("convex/react", async () =>
       "availability/availability:set": convex.setAvailability,
       "admin/platformSettings:save": convex.savePlatformSettings,
       "gameweeks/matchMoves:move": convex.moveMatch,
+      "admin/matchStatEdits:setStat": vi.fn(),
+      "admin/matchStatEdits:clearStat": vi.fn(),
       "admin/testMode:setDeadline": convex.setDeadline,
       "admin/testMode:nextDeadline": convex.nextDeadline,
       "admin/testMode:resetLeague": convex.resetLeague,

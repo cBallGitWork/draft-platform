@@ -75,6 +75,7 @@ describe("a played match on the Matches tab", () => {
   it("S07.13: a club's name shows its men who played, with minutes, goals and assists, and no figure where Sportmonks sent none", async () => {
     openMatches();
     const panel = await matchPanel();
+    await userEvent.click(within(panel.getByRole("group", { name: clubTabsLabel })).getByRole("button", { name: /Fulham/ }));
     expect(panel.getByRole("table", { name: "Fulham" }).textContent).toContain("CMRaúl Jiménez9000");
     await userEvent.click(within(panel.getByRole("group", { name: clubTabsLabel })).getByRole("button", { name: /Burnley/ }));
     const rows = panel.getByRole("table", { name: "Burnley" }).querySelectorAll("tbody tr");

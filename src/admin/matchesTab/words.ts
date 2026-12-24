@@ -1,6 +1,6 @@
 import { ownGoalWords, scoreWords, versusWords } from "../../shared/match/words";
 import { gameweekShort, timeOfDayWords } from "../../shared/when/words";
-import { figureOrNone, noFigureWords } from "../../shared/words";
+import { figureOrNone, noFigureWords, STAT_WORD } from "../../shared/words";
 
 // The Matches tab's words (#1417; spec/07 S07.9; docs/design/approved/admin/1440-matches.png), and its
 // match's (#3880; S07.13, S07.17; docs/design/approved/admin-matches/1440.png).
@@ -70,6 +70,20 @@ export const manColumns = {
   assists: { short: "Assists", long: "Assists" },
 } as const;
 export { figureOrNone, noFigureWords };
+
+/** The picked man's stats (#3881; S07.16, S07.17; docs/design/approved/admin-matches/1440-newer.png):
+ *  the figure column is full time's worked-out one where any is, Sportmonks' otherwise. */
+export const statColumns = (workedOut: boolean) => ({
+  stat: { short: STAT_WORD, long: STAT_WORD },
+  figure: workedOut ? { short: "Worked out", long: "Worked out at full time" } : { short: "Sportmonks", long: "Sportmonks' figure" },
+  take: { short: "Take", long: "Take Sportmonks' figure" },
+  yours: { short: "Yours", long: "Your figure" },
+});
+export const takeWords = (figure: number) => `Take ${figure}`;
+export const takeLabel = (figure: number, stat: string) => `Take ${figure}, Sportmonks' ${stat.toLowerCase()}`;
+export const yoursLabel = (stat: string) => `Your ${stat.toLowerCase()}`;
+export const anotherStatWords = "Another stat";
+export const saveStatsWords = "Save his stats";
 
 /** Past the newest the log shows, said as the late corrections say it. */
 export { newestShownWords as moreMovesWords } from "../words";

@@ -8,7 +8,8 @@ import { FIRST_PLATFORM_SETTINGS } from "../../convex/admin/platformSettingDefau
 import { FIRST_THRESHOLDS } from "../../convex/positions/positionChanges";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
 import { miniBeta, previewSays, previewSeasonGameweeks, proLeague } from "../shared/preview";
-import type { AdminSeam, AvailabilityRow, FeedsReport, GameweekMatch, MatchMoveLogRow, PlayedMatch, PlayerForAdmin, PositionsQueue } from "./seam";
+import { ASSISTS, CLEAN_SHEETS, GOALS_CONCEDED, MINUTES_STAT, SAVES, YELLOW_CARDS } from "../../convex/stats/matchRecords";
+import type { AdminSeam, AvailabilityRow, FeedsReport, GameweekMatch, MatchMoveLogRow, PlayedMatch, PlayerForAdmin, PlayerMatchStats, PositionsQueue } from "./seam";
 import { previewDubiousGoals } from "./dubiousGoalsTab/preview";
 import { previewTestLeague } from "./testLeague/preview";
 import { previewTestGameweek } from "./testGameweek/preview";
@@ -118,6 +119,29 @@ const notPlayed = (home: string, away: string): PlayedMatch => ({
   goals: [],
   sides: [home, away].map((name, clubCode) => ({ clubCode, name, marks: { noStats: 0, newer: 0 }, men: [] })),
 });
+/** Solanke's figures worked out at full time, and Saka's: Sportmonks' newer 79 minutes and no yellow
+ *  beside the admin's 78 and 1 (the approved pictures). */
+const figure = (stat: string, given: Partial<PlayerMatchStats["stats"][number]>) => ({ stat, sportmonks: null, workedOut: null, yours: null, newer: false, ...given });
+const solanke: PlayerMatchStats = {
+  locked: false,
+  stats: [
+    figure(MINUTES_STAT, { workedOut: 88 }),
+    figure(ASSISTS, { workedOut: 0 }),
+    figure(CLEAN_SHEETS, { workedOut: 0 }),
+    figure(GOALS_CONCEDED, { workedOut: 1 }),
+    figure(SAVES, {}),
+    figure(YELLOW_CARDS, { workedOut: 1 }),
+  ],
+};
+const saka: PlayerMatchStats = {
+  locked: false,
+  stats: [
+    figure(MINUTES_STAT, { sportmonks: 79, yours: 78, newer: true }),
+    figure(ASSISTS, { sportmonks: 0 }),
+    figure(YELLOW_CARDS, { sportmonks: 0, yours: 1, newer: true }),
+  ],
+};
+const playerMatchStats: Record<number, PlayerMatchStats> = { 21: saka, 31: solanke };
 const playedMatches: Record<number, PlayedMatch> = { 101: arsenalSpurs, 102: notPlayed("Chelsea", "Newcastle"), 103: notPlayed("Brentford", "Fulham") };
 const moveLog: MatchMoveLogRow[] =[{ fixtureCode: 101, match: "Arsenal v Spurs", from: 13, to: 14, at: now - 3 * HOUR_MS }];
 
@@ -178,6 +202,9 @@ export const previewAdmin: AdminSeam = {
   useMatchMoveLog: () => ({ rows: moveLog, more: false }),
   useMatchMarks: () => ({ total: { noStats: 1, newer: 1 }, matches: [{ fixtureCode: 101, marks: { noStats: 1, newer: 1 } }] }),
   useMatch: (fixtureCode) => (fixtureCode === null ? undefined : playedMatches[fixtureCode]),
+  usePlayerMatchStats: (_fixtureCode, playerCode) => playerMatchStats[playerCode] ?? { locked: false, stats: [figure(MINUTES_STAT, { sportmonks: 90 })] },
+  setMatchStat: previewSays("no stat was set"),
+  clearMatchStat: previewSays("no stat was cleared"),
   moveMatch: previewSays("no match moved"),
   useTestModeOn: () => true,
   setDeadline: previewSays("no deadline was set"),
