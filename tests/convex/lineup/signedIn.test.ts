@@ -50,7 +50,7 @@ describe("in a league", () => {
     expect(lineup.vacated.map(({ playerCode }) => playerCode)).toEqual([striker.playerCode]);
   });
 
-  test("S05.76 one signed for a man on the bench, or for nobody, joins the end of the bench", async () => {
+  test("S05.76 one signed for a bench man, or for nobody, joins the end of the bench", async () => {
     await w.runWaivers();
     await w.pickUp(ANN, SAKA, ANNS_FIRST_DROP);
     await w.pickUp(ANN, PALMER);
@@ -96,7 +96,7 @@ describe("the swap alone", () => {
     expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(RICE, centreMid.playerCode));
   });
 
-  test("S05.76 a man the saved lineup still names on the bench, signed back for a starter, is in it once", () => {
+  test("S05.76 a man the saved lineup still names among the bench men, signed back for a starter, is in it once", () => {
     const [back] = FOUR_FOUR_TWO.bench;
     const lineup = withSigningsIn(ELEVEN, [{ ...swap, signed: back }], new Map([[back, CM]]), NORMAL, noStars);
     expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(back, centreMid.playerCode));
