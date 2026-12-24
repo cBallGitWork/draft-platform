@@ -1,9 +1,9 @@
 import { v } from "convex/values";
-import { mutation, type QueryCtx } from "../_generated/server";
-import { takeAllOrThrow } from "../shared/cappedRead";
-import { heldFixturesSeason } from "../shared/fixtures";
-import { adminOf, refuse } from "../shared/leagueAccess";
-import { CURRENT_CLUBS_MOST, findClubByCode, isCurrent } from "../shared/players";
+import { mutation, type QueryCtx } from "../../_generated/server";
+import { takeAllOrThrow } from "../../shared/cappedRead";
+import { heldFixturesSeason } from "../../shared/fixtures";
+import { adminOf, refuse } from "../../shared/leagueAccess";
+import { CURRENT_CLUBS_MOST, findClubByCode, isCurrent } from "../../shared/players";
 
 // A club's points deduction: the admin sets its total points in the Premier League table, in place
 // of what its results earn (spec/18, The table: "you hard override the total points", Craig, 1 Nov
@@ -29,15 +29,15 @@ export const set = mutation({
     if (club === null || !isCurrent(club)) refuse(pointsOverrideRefusals.notCurrent);
     if (points !== null && !Number.isInteger(points)) refuse(pointsOverrideRefusals.notWhole);
     const held = await ctx.db
-      .query("plPointsOverrides")
+      .query("clubPointsOverrides")
       .withIndex("by_season_and_clubCode", (q) => q.eq("season", season).eq("clubCode", clubCode))
       .unique();
     if (points === null) {
-      if (held !== null) await ctx.db.delete("plPointsOverrides", held._id);
+      if (held !== null) await ctx.db.delete("clubPointsOverrides", held._id);
     } else if (held === null) {
-      await ctx.db.insert("plPointsOverrides", { season, clubCode, points });
+      await ctx.db.insert("clubPointsOverrides", { season, clubCode, points });
     } else {
-      await ctx.db.patch("plPointsOverrides", held._id, { points });
+      await ctx.db.patch("clubPointsOverrides", held._id, { points });
     }
     return null;
   },
@@ -46,7 +46,7 @@ export const set = mutation({
 /** The season's set totals, by club code: one a club at most, so never more than there are clubs. */
 export async function seasonPointsOverrides(ctx: QueryCtx, season: number): Promise<Map<number, number>> {
   const rows = await takeAllOrThrow(
-    ctx.db.query("plPointsOverrides").withIndex("by_season_and_clubCode", (q) => q.eq("season", season)),
+    ctx.db.query("clubPointsOverrides").withIndex("by_season_and_clubCode", (q) => q.eq("season", season)),
     CURRENT_CLUBS_MOST,
     `More than ${CURRENT_CLUBS_MOST} clubs have a total set in season ${season}, so some would be left out`,
   );

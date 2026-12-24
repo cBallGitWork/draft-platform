@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
-import { api } from "../../../convex/_generated/api";
-import { refusals } from "../../../convex/shared/leagueAccess";
-import { insertSeasonGameweeks } from "../../support/convex/footballRows.harness";
-import { HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
-import { actingAs } from "../../support/convex/leagues.harness";
-import { expectRefused, freshConvex, type TestConvex } from "../../support/convex/test.harness";
+import { api } from "../../../../convex/_generated/api";
+import { refusals } from "../../../../convex/shared/leagueAccess";
+import { insertSeasonGameweeks } from "../../../support/convex/footballRows.harness";
+import { HOUR_MS, WEEK_MS } from "../../../../convex/shared/time";
+import { actingAs } from "../../../support/convex/leagues.harness";
+import { expectRefused, freshConvex, type TestConvex } from "../../../support/convex/test.harness";
 
 // Each Premier League gameweek's first kickoff (#49), which the section's fixtures open on the
 // current gameweek from.
@@ -30,7 +30,7 @@ test("each gameweek's earliest kickoff, in gameweek order, leaving out matches w
     { code: 7, gameweek: 8, kickoff: SATURDAY - HOUR_MS, droppedAt: SATURDAY },
   ]);
 
-  expect(await (await actingAs(t, MANAGER)).query(api.football.plGameweeks.firstKickoffs, {})).toEqual({
+  expect(await (await actingAs(t, MANAGER)).query(api.football.competitionTable.rounds.firstKickoffs, {})).toEqual({
     // However many gameweeks the season holds (#1618): here the latest a match is in.
     seasonGameweeks: 10,
     firstKickoffs: [
@@ -44,17 +44,17 @@ test("the season's gameweeks are however many it holds: a 34-gameweek season sto
   const t = freshConvex();
   await t.run((ctx) => insertSeasonGameweeks(ctx, 34));
 
-  expect((await (await actingAs(t, MANAGER)).query(api.football.plGameweeks.firstKickoffs, {})).seasonGameweeks).toBe(34);
+  expect((await (await actingAs(t, MANAGER)).query(api.football.competitionTable.rounds.firstKickoffs, {})).seasonGameweeks).toBe(34);
 });
 
 test("with no matches held, none", async () => {
   const t = freshConvex();
 
-  expect(await (await actingAs(t, MANAGER)).query(api.football.plGameweeks.firstKickoffs, {})).toEqual({ seasonGameweeks: 0, firstKickoffs: [] });
+  expect(await (await actingAs(t, MANAGER)).query(api.football.competitionTable.rounds.firstKickoffs, {})).toEqual({ seasonGameweeks: 0, firstKickoffs: [] });
 });
 
 test("someone signed out is refused them", async () => {
   const t = freshConvex();
 
-  await expectRefused(t.query(api.football.plGameweeks.firstKickoffs, {}), refusals.signedOut);
+  await expectRefused(t.query(api.football.competitionTable.rounds.firstKickoffs, {}), refusals.signedOut);
 });

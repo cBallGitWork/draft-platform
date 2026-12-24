@@ -72,7 +72,7 @@ The admin alone names a team's manager directly, the same way with the admin's `
 A Premier League club's points deduction has no screen yet either: the admin sets the club's total
 points this season, by FPL's club `code`, the same way, and `"points":null` goes back to its
 results' total:
-`npx convex run football/plPointsOverrides:set '{"clubCode":11,"points":4}' --identity '{"subject":"<admin's _id>|cli"}'`.
+`npx convex run football/competitionTable/clubPointsOverrides:set '{"clubCode":11,"points":4}' --identity '{"subject":"<admin's _id>|cli"}'`.
 
 The admin moves a match to another gameweek on his dashboard's Move a match panel, which also
 lists his moves. From the command line he moves it by the match's `code`, the same way, and `"gameweek":null` clears the move, back to the gameweek its kickoff
