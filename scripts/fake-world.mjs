@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { SM_STATE } from "../convex/football/feed/sportmonksIds.ts";
-import { leagueUrl, lineupsUrl, liveFixturesUrl, scheduleUrl, seasonTeamsUrl, standingsUrl, teamSheetsUrl } from "../convex/football/feed/sportmonksUrls.ts";
+import { leagueUrl, lineupsUrl, liveFixturesUrl, liveStandingsUrl, scheduleUrl, seasonTeamsUrl, standingsUrl, teamSheetsUrl } from "../convex/football/feed/sportmonksUrls.ts";
 import { MINUTE_MS, SECOND_MS } from "../convex/shared/time.ts";
 import { CHECKOUT, ranDirectly } from "./thisScript.mjs";
 
@@ -64,8 +64,9 @@ function recordedAnswers({ league, teams, schedule }) {
     [leagueUrl(league.id), league],
     [seasonTeamsUrl(league.currentseason.id, 1), teams],
     [scheduleUrl(league.currentseason.id), schedule],
-    // No Premier League table is recorded: an empty one, so the run stores none.
+    // No Premier League table is recorded, live or not: an empty one, so neither read stores one.
     [standingsUrl(league.currentseason.id), []],
+    [liveStandingsUrl(league.id), []],
     ...[liveFixturesUrl(ids), teamSheetsUrl(ids), lineupsUrl(ids)].map((url) => [url, match]),
   ]);
 }

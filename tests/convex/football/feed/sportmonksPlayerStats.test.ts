@@ -2,7 +2,7 @@
 // `S05.16`): the recorded Celtic v Rangers (2-1: Kyogo 12' and 45+1', Tavernier's penalty 55',
 // McCowan on for Kyogo 68') mapped to one record per man, and the stats no type sends worked out.
 
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
 import { sides } from "../../../../convex/football/feed/sportmonks";
 import { blankGoalAssists } from "../../../../convex/football/feed/sportmonksAssists";
@@ -19,7 +19,7 @@ import { isMatchComplete } from "../../../../convex/stats/matchRecords";
 import { freshConvex, silenceConsoleError } from "../../../support/convex/test.harness";
 import { FULL_STATS, recordedMatch } from "../../../support/recorded/gw6.payloads";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
-import { mcCowanSent, sync, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { mcCowanSent, stubSportmonks, sync, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { recordOf } from "../../../support/convex/teamPoints.harness";
 
 useSportmonks();
@@ -207,7 +207,7 @@ test("the live tick stores each man's stats, and a match whose stats can't be wo
   const t = freshConvex();
   await sync(t);
   const read = sportmonksLiveRead();
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json(read)));
+  stubSportmonks(async () => Response.json(read));
   await t.action(internal.football.feed.sportmonksLive.tick, {});
   const held = await t.run((ctx) => ctx.db.query("playerMatchStats").collect());
   expect(held.map(({ playerCode, played, state }) => [playerCode, played, state])).toEqual([
@@ -219,7 +219,7 @@ test("the live tick stores each man's stats, and a match whose stats can't be wo
 
   const bad = sportmonksLiveRead();
   bad.data[0].events!.find((event) => event.id === 504)!.result = null;
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json(bad)));
+  stubSportmonks(async () => Response.json(bad));
   await t.action(internal.football.feed.sportmonksLive.tick, {});
   const [, row] = await ticks(t);
   expect(row.outcome).toEqual({

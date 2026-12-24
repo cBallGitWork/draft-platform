@@ -11,7 +11,7 @@ import { MINUTE_MS } from "../../../convex/shared/time";
 import { SM, sportmonksLiveRead } from "../recorded/sportmonks.payloads";
 import { holdHullAndEverton, HULL_SCORER, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "./gameweekScores.harness";
 import { EVERTON, HULL, HULL_EVERTON } from "./matchStats.harness";
-import { mcCowanSent, premierLeagueOn } from "./sportmonks.harness";
+import { mcCowanSent, premierLeagueOn, stubSportmonks } from "./sportmonks.harness";
 import { BELLOUMI, DEWSBURY_HALL, TZOLAKIS } from "./teamPoints.harness";
 import { elapse, type TestConvex } from "./test.harness";
 
@@ -57,7 +57,7 @@ type Read = { data: RawFixture[] } | null;
 /** Sportmonks answering `read` as Hull v Everton, refusing with none. */
 function sending(read: Read) {
   const fetch = vi.fn(async (_url: string) => (read === null ? new Response(null, { status: 503 }) : Response.json(asHullEverton(read))));
-  vi.stubGlobal("fetch", fetch);
+  stubSportmonks(fetch);
   return fetch;
 }
 /** One live tick at `at`, and what it asks for at once. */

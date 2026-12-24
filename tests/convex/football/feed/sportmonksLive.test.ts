@@ -21,7 +21,7 @@ import { SM_STATE } from "../../../../convex/football/feed/sportmonksIds";
 import { halfTimeReached, sportmonksPlayerStats } from "../../../../convex/football/feed/sportmonksPlayerStats";
 import { freshConvex, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
-import { fullTimeRead, SCOTTISH, sync, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { fullTimeRead, SCOTTISH, stubSportmonks, sync, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
 
 useSportmonks();
 
@@ -80,7 +80,7 @@ test("a live read that changes nothing writes no match row and no man's stats ag
 test("S24.14: the live tick stores each goal Sportmonks sent with no assister, ruled, and a re-read rewrites them", async () => {
   const t = freshConvex();
   await sync(t);
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json(sportmonksLiveRead())));
+  answers(sportmonksLiveRead());
   await t.action(live.tick, {});
   // The Old Firm's three goals all came with no assister: Kyogo's rebound off McCowan's saved shot
   // is dubious (S24.4), Kyogo's header has no line to read (dubious), and Tavernier won and took
@@ -95,7 +95,7 @@ test("S24.14: the live tick stores each goal Sportmonks sent with no assister, r
   // Sportmonks fills in the rebound's assister: that goal is ruled no more (S24.2).
   const filled = sportmonksLiveRead();
   filled.data[0].events!.find((event) => event.id === 502)!.related_player_id = SM.mcCowan;
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json(filled)));
+  answers(filled);
   await t.action(live.tick, {});
   const [reread] = await t.run((ctx) => ctx.db.query("sportmonksMatches").collect());
   expect(reread.ruledAssists?.map(({ eventId }) => eventId)).toEqual([506, 504]);
@@ -124,7 +124,7 @@ test("S24.2: a goal the live tick gave a man from his stats stays his when his s
 // the match is read on until every man who played has his stats.
 const answers = (read: ReturnType<typeof sportmonksLiveRead>) => {
   const fetch = vi.fn(async () => Response.json(read));
-  vi.stubGlobal("fetch", fetch);
+  stubSportmonks(fetch);
   return fetch;
 };
 const statStates = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).map(({ state }) => state));

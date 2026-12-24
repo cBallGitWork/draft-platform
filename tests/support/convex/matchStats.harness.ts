@@ -5,7 +5,7 @@ import type { Infer } from "convex/values";
 import { vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { sides } from "../../../convex/football/feed/sportmonks";
-import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV, teamSheetsUrl } from "../../../convex/football/feed/sportmonksUrls";
+import { liveFixturesUrl, liveStandingsUrl, SPORTMONKS_TOKEN_ENV, teamSheetsUrl } from "../../../convex/football/feed/sportmonksUrls";
 import { blankGoalAssists } from "../../../convex/football/feed/sportmonksAssists";
 import { mapSportmonksMatch } from "../../../convex/football/feed/sportmonksMatch";
 import { halfTimeReached, sportmonksPlayerStats } from "../../../convex/football/feed/sportmonksPlayerStats";
@@ -52,6 +52,8 @@ export function fakeFeeds(payloads: Gw6Payloads, refuse?: string) {
   const bodies = seasonBodies(payloads.season);
   bodies.set(MATCH_READ, { data: [payloads.match] });
   bodies.set(teamSheetsUrl([HULL_EVERTON]), { data: [payloads.match] });
+  // No Premier League table is recorded, live or not: an empty one, so the tick stores none (S18.4).
+  bodies.set(liveStandingsUrl(PREMIER_LEAGUE), { data: [] });
   return fakeFetch(bodies, (url) => refuse !== undefined && url.includes(refuse));
 }
 

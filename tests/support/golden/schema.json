@@ -1171,6 +1171,32 @@
               "type": "number"
             },
             "optional": false
+          },
+          "provisional": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": true
+          },
+          "gameweekStart": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "gameweek": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                },
+                "position": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                }
+              }
+            },
+            "optional": true
           }
         }
       }

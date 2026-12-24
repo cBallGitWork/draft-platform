@@ -5,12 +5,12 @@
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { SEEDED_COMPETITIONS } from "../../../convex/football/feed/sportmonks";
-import { leagueUrl, liveFixturesUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV, standingsUrl } from "../../../convex/football/feed/sportmonksUrls";
+import { leagueUrl, liveFixturesUrl, liveStandingsUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV, standingsUrl } from "../../../convex/football/feed/sportmonksUrls";
 import type { RawFixture, RawStanding, SportmonksPayloads } from "../../../convex/football/feed/sportmonksRaw";
 import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
 import { SPORTMONKS_STAT_IDS } from "../../../convex/football/feed/sportmonksStats";
 import { MINUTE_MS } from "../../../convex/shared/time";
-import { SM, sportmonksLiveRead, sportmonksSeason, sportmonksStandings } from "../recorded/sportmonks.payloads";
+import { SM, sportmonksLiveRead, sportmonksLiveStandings, sportmonksSeason, sportmonksStandings } from "../recorded/sportmonks.payloads";
 import type { TestConvex } from "./test.harness";
 
 export const TOKEN = "test-token";
@@ -73,6 +73,8 @@ export function fakeSportmonks({
     ...seasonBodies(SCOTTISH, SEASON_ID, season, standings),
     ...seasonBodies(PREMIER_LEAGUE, SEASON_ID + PL_SHIFT, premierLeagueSeason(premierLeague), premierLeagueStandings(standings)),
     [liveFixturesUrl([SM.oldFirm])]: sportmonksLiveRead(),
+    [liveStandingsUrl(SCOTTISH)]: { data: sportmonksLiveStandings() },
+    [liveStandingsUrl(PREMIER_LEAGUE)]: { data: premierLeagueStandings(sportmonksLiveStandings()) },
   };
   return vi.fn(async (url: string, init?: RequestInit) => {
     expect((init?.headers as Record<string, string>).Authorization).toBe(TOKEN);
@@ -80,6 +82,13 @@ export function fakeSportmonks({
     if (!(url in bodies)) throw new Error(`no fake for ${url}`);
     return Response.json(bodies[url]);
   });
+}
+
+/** `fetch` stubbed as `answer`, but for each competition's live table (`liveStandingsUrl`, spec/18
+ *  S18.4), answered with `table`, the recorded one unless given: most tests fake only the matches. */
+export function stubSportmonks(answer: (url: string, init?: RequestInit) => Response | Promise<Response>, table = sportmonksLiveStandings()) {
+  const tables = new Set(SEEDED_COMPETITIONS.map(({ competition }) => liveStandingsUrl(competition)));
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => (tables.has(url) ? Response.json({ data: table }) : answer(url, init)));
 }
 
 /** McCowan came on with no `lineups.details` in the recording: give him some. */

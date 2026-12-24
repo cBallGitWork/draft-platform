@@ -5,13 +5,13 @@
 import type { Infer } from "convex/values";
 import { expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
-import { scheduleUrl, SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/feed/sportmonksUrls";
+import { liveFixturesUrl, liveStandingsUrl, scheduleUrl, SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/feed/sportmonksUrls";
 import { upsertScore } from "../../../../convex/football/matchScores";
 import type { ScoreRead } from "../../../../convex/football/scoreReads";
 import type { scoreReader } from "../../../../convex/schema";
 import { freshConvex, silenceConsoleError, everyJobRuns, clockRunsTo } from "../../../support/convex/test.harness";
 import { SM, sportmonksSeason } from "../../../support/recorded/sportmonks.payloads";
-import { fakeSportmonks, fullTimeRead, LIVE_NOW, REFUSED, SCOTTISH, SEASON_ID, sync, syncs, ticks, useSportmonks, WRITES } from "../../../support/convex/sportmonks.harness";
+import { fakeSportmonks, fullTimeRead, LIVE_NOW, REFUSED, SCOTTISH, SEASON_ID, stubSportmonks, sync, syncs, ticks, useSportmonks, WRITES } from "../../../support/convex/sportmonks.harness";
 
 useSportmonks();
 
@@ -125,14 +125,14 @@ test("with no token set nothing is read and no row is written, on either job", a
   expect([...(await syncs(t)), ...(await ticks(t))]).toEqual([]);
 });
 
-test("during a Scottish match the tick reads it in one call and writes its lineups, stats, events and score, and its row", async () => {
+test("during a Scottish match the tick reads it in one call, and its table in another, and writes its lineups, stats, events and score, and its row", async () => {
   const t = freshConvex();
   await sync(t);
   const fetch = fakeSportmonks();
   vi.stubGlobal("fetch", fetch);
   await t.action(internal.football.feed.sportmonksLive.tick, {});
 
-  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual([liveFixturesUrl([SM.oldFirm]), liveStandingsUrl(SCOTTISH)]);
   expect((await ticks(t)).map(({ ranAt, outcome }) => ({ ranAt, outcome }))).toEqual([
     { ranAt: LIVE_NOW, outcome: { ok: true, matches: [{ fixtureCode: SM.oldFirm, ok: true }] } },
   ]);
@@ -151,7 +151,7 @@ test("during a Scottish match the tick reads it in one call and writes its lineu
 test("a match read at full time is no longer live, so the next tick calls nothing and writes no row", async () => {
   const t = freshConvex();
   await sync(t);
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json(fullTimeRead())));
+  stubSportmonks(async () => Response.json(fullTimeRead()));
   await t.action(internal.football.feed.sportmonksLive.tick, {});
   const fetch = fakeSportmonks();
   vi.stubGlobal("fetch", fetch);

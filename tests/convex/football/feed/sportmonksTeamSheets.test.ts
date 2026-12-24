@@ -16,7 +16,7 @@ import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../../../../convex/sha
 import { outcomesOf } from "../../../support/convex/feeds.harness";
 import { insertClubs } from "../../../support/convex/footballRows.harness";
 import { actingAs, ANN, freshLeague } from "../../../support/convex/leagues.harness";
-import { PREMIER_LEAGUE, premierLeagueOn, REFUSED, SCOTTISH, ticks, TOKEN, useSportmonks } from "../../../support/convex/sportmonks.harness";
+import { PREMIER_LEAGUE, premierLeagueOn, REFUSED, SCOTTISH, stubSportmonks, ticks, TOKEN, useSportmonks } from "../../../support/convex/sportmonks.harness";
 import { pendingJobs, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, SM_REAL, sportmonksLiveRead, sportmonksRealLiveRead } from "../../../support/recorded/sportmonks.payloads";
 
@@ -80,7 +80,7 @@ async function smTickAt(time: number, bodies: Record<string, RawFixture[]>) {
     expect((init?.headers as Record<string, string>).Authorization).toBe(TOKEN);
     return url in bodies ? Response.json({ data: bodies[url] }) : Response.json({ message: REFUSED }, { status: 403 });
   });
-  vi.stubGlobal("fetch", fetch);
+  stubSportmonks(fetch);
   await t.action(tick, {});
   return fetch.mock.calls.map(([url]) => url);
 }
