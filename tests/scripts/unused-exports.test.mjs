@@ -4,11 +4,12 @@
 // check end to end.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { beforeEach, describe, expect, test } from "vitest";
 import {
-  BASELINE_PATH, baselineProblems, knipFindings, lineOf, readsOf, reexportedNames, registeredNames, unusedExports,
+  BASELINE_PATH, baselineProblems, knipFindings, lineOf, readsOf, reexportedNames, registeredNames, registrationsOf,
+  unimportedTypes, unusedExports,
 } from "../../scripts/unused-exports.mjs";
 import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
 import { scratchDir } from "../support/scripts/scratchDir.mjs";
@@ -48,6 +49,34 @@ describe("registeredNames", () => {
       export const shape = v.object({});
       const hidden = mutation({ handler: async () => null });`;
     expect([...registeredNames("convex/x.ts", text)].sort()).toEqual(["list", "run"]);
+  });
+});
+
+describe("registrationsOf", () => {
+  const TEXTS = {
+    "convex/shared/runs.ts": "export function latestRuns() {\n  return internalQuery({ handler: async () => [] });\n}\nexport function helper() {}",
+    "convex/feed/live.ts": 'import { latestRuns, helper } from "../shared/runs";\nexport const tick = internalAction({});\n' +
+      "export const latest = latestRuns();\nexport const made = helper();\nexport const LOG = 1;",
+    "convex/old/live.ts": 'export { tick, LOG } from "../feed/live";',
+  };
+  const textOf = (file) => TEXTS[file];
+
+  test("names a registration a function returning one makes, and one an old path re-exports, never a helper", () => {
+    expect([...registrationsOf("convex/feed/live.ts", textOf)].sort()).toEqual(["latest", "tick"]);
+    expect([...registrationsOf("convex/old/live.ts", textOf)]).toEqual(["tick"]);
+  });
+});
+
+describe("unimportedTypes", () => {
+  const FILES = [
+    ["convex/a.ts", "export type Alone = 1;\nexport interface Read { x: 1 }\nexport const value = 1;\ntype Own = 2;"],
+    ["convex/whole.ts", "export type Any = 1;"],
+    ["src/b.ts", "export type InSrc = 1;"],
+  ];
+
+  test("names a type under convex/ no other file imports, even one a used export's signature names (#2418)", () => {
+    const reads = new Map([["convex/a.ts", new Set(["Read"])], ["convex/whole.ts", new Set(["*"])]]);
+    expect(unimportedTypes(FILES, reads)).toEqual([{ file: "convex/a.ts", name: "Alone" }]);
   });
 });
 
@@ -141,6 +170,24 @@ describe("the check in a project", () => {
   test("an export a config file at the top reads passes, though knip's production run never reads that file", () => {
     scratch.write("tool.config.ts", 'import { DUMMY_UNUSED } from "./src/used";\nconsole.log(DUMMY_UNUSED);\n');
     expect(check()).toEqual({ status: 0, said: "" });
+  });
+
+  test("with the repo's knip.json, Convex's generated api doesn't hide a Convex export nothing reads (#2418)", () => {
+    scratch.write("package.json", '{ "name": "scratch", "private": true, "type": "module", "dependencies": { "convex": "*" } }');
+    scratch.write("knip.json", readFileSync(join(REPO_ROOT, "knip.json"), "utf8"));
+    scratch.write("src/main.tsx", 'import { api } from "../convex/_generated/api";\nconsole.log(api);\n');
+    scratch.write("convex/_generated/api.js", "export const api = {};\n");
+    scratch.write("convex/_generated/api.d.ts", 'import type * as feed from "../feed.js";\nexport declare const api: { feed: typeof feed };\n');
+    scratch.write("convex/feed.ts", 'import { thing, type Shape } from "./shape";\nexport const tick = internalAction({});\n' +
+      "export const DEAD = 1;\nexport function shapeOf(): Shape { return thing; }\n");
+    scratch.write("convex/shape.ts", "export type Shape = number;\nexport type Hidden = number;\nexport const thing: Hidden = 1;\n");
+    const { status, said } = check();
+    expect(status).toBe(1);
+    expect(said).toContain("  convex/feed.ts: DEAD\n");
+    expect(said).toContain("  convex/feed.ts: shapeOf\n");
+    expect(said).toContain("  convex/shape.ts: Hidden\n");
+    expect(said).not.toContain("tick");
+    expect(said).not.toContain("Shape\n");
   });
 
   test("pinned in the baseline it passes, and a stale baseline line fails", () => {
