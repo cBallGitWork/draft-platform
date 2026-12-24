@@ -9,7 +9,7 @@ import { linkIn, newestMatch } from "../../scripts/sign-in-inbox.mjs";
 import { signInWords } from "../../src/signIn/words";
 
 /** Who `convex/e2e/seed.ts` made for this run. */
-export const seed: { leagueId: string; admin: string; commissioner: string; managers: string[] } = JSON.parse(process.env[E2E_ENV.seed] ?? "{}");
+export const e2eSeed: { leagueId: string; admin: string; commissioner: string; managers: string[] } = JSON.parse(process.env[E2E_ENV.seed] ?? "{}");
 const fakeWorld = process.env[E2E_ENV.fakeWorld];
 
 /** How long the caught email and the signed-in app may take: an action sends it, then Convex redeems the code. */

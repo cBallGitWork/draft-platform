@@ -3,10 +3,10 @@
 
 import { expect, test } from "@playwright/test";
 import { signOutWords } from "../../src/frame/words";
-import { askForLink, caughtLink, seed, WAIT_MS } from "../support/e2eSignIn";
+import { askForLink, caughtLink, e2eSeed, WAIT_MS } from "../support/e2eSignIn";
 
 test("S20.17: a seeded manager signs in through the fake world's caught email", async ({ page, request, baseURL }) => {
-  const [email] = seed.managers;
+  const [email] = e2eSeed.managers;
   await page.goto("/");
   const since = await askForLink(page, email);
   await page.goto(await caughtLink(request, email, since, baseURL!));

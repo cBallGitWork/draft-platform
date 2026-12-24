@@ -12,9 +12,9 @@ import { linkProblemWords, replyWords } from "../../src/signIn/words";
 import { ASKS_PER_HOUR } from "../../convex/signIn/signInLinks";
 import { SEEDED_DOMAIN } from "../../convex/shared/testManagers";
 import { convex } from "../../scripts/e2e.mjs";
-import { askForLink, caughtEmails, caughtLink, seed, WAIT_MS } from "../support/e2eSignIn";
+import { askForLink, caughtEmails, caughtLink, e2eSeed, WAIT_MS } from "../support/e2eSignIn";
 
-const [, ann, bea, cal] = seed.managers;
+const [, ann, bea, cal] = e2eSeed.managers;
 
 /** An address on nobody's allowed list, new to each call. */
 const unlisted = (who: string) => `${who}-${Date.now().toString(36)}@${SEEDED_DOMAIN}`;
@@ -76,9 +76,9 @@ test(`S02.5: a ${ASKS_PER_HOUR + 1}th link in an hour gets "try again later"`, a
 
 test("S02.1: an invite link opened signed out keeps the join through sign-in, for an email not on the list", async ({ page, browser, request, baseURL }) => {
   await page.goto("/");
-  await page.goto(await caughtLink(request, seed.commissioner, await askForLink(page, seed.commissioner), baseURL!));
+  await page.goto(await caughtLink(request, e2eSeed.commissioner, await askForLink(page, e2eSeed.commissioner), baseURL!));
   await signedIn(page);
-  await page.goto(invitesPath(seed.leagueId));
+  await page.goto(invitesPath(e2eSeed.leagueId));
   await page.getByText(inviteLinkWords.on).click();
   const inviteLink = await page.getByLabel(inviteLinkWords.label).inputValue();
 
