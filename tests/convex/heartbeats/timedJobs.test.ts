@@ -33,7 +33,7 @@ const runRows = (t: TestConvex) =>
   ]);
 
 test("off: the six-hourly read, late stats and the live tick fetch nothing and write no run row when their cron starts them", async () => {
-  // Away from the top of an hour, when a tick called by itself, as here, still pings (#2002): off, none is ever started.
+  // Off, none is ever started.
   vi.useFakeTimers();
   vi.setSystemTime(Date.parse(DAILY_RUN_AT) + HOUR_MS / 2);
   const t = freshConvex();
@@ -48,7 +48,7 @@ test("off: the six-hourly read, late stats and the live tick fetch nothing and w
 
 test("on, as on the live site: the same crons read and write their run rows and ping", async () => {
   // Held, so the failure email the six-hourly read schedules never fires into the next test; at the
-  // top of an hour, when the minutely and 10-minute jobs ping (#2002).
+  // top of an hour, when the 10-minute job pings (#2002).
   vi.useFakeTimers();
   vi.setSystemTime(Date.parse(DAILY_RUN_AT));
   const t = freshConvex();
@@ -58,7 +58,9 @@ test("on, as on the live site: the same crons read and write their run rows and 
   await t.action(internal.football.feed.sportmonksSync.run, { trigger: CRON_TRIGGER });
   await t.action(internal.football.feed.sportmonksLateStats.run, { trigger: CRON_TRIGGER });
   await t.action(internal.football.feed.sportmonksLive.tick, {});
-  expect(fetched().length).toBeGreaterThan(3);
+  // Its reads, and a ping from each but the live tick, whose check was deleted (#2097).
+  expect(fetched().filter((url) => url.startsWith(BASE))).toEqual([`${BASE}/sportmonks-sync`, `${BASE}/late-stats`]);
+  expect(fetched().length).toBeGreaterThan(2);
   // The six-hourly read's row; late stats with nothing due write none (#2002), nor does a tick with no match live.
   expect((await runRows(t)).length).toBe(1);
 });

@@ -42,7 +42,6 @@ export const CHECK_SLUGS = {
   waiverRuns: "waiver-runs",
   tradeOffers: "trade-offers",
   sportmonksSync: "sportmonks-sync",
-  sportmonksLiveTick: "sportmonks-live-tick",
   sportmonksPositions: "sportmonks-positions",
 } as const;
 export type Check = keyof typeof CHECK_SLUGS;

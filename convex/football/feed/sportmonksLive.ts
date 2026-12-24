@@ -2,8 +2,6 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../../_generated/api";
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "../../_generated/server";
 import { errorMessage, logFailure } from "../../shared/errors";
-import { withHeartbeat } from "../../heartbeats/heartbeat";
-import { FEED_SCHEDULES } from "./feedSchedule";
 import { afterRunLogged } from "../../admin/feedStatuses";
 import { LIVE_WINDOW_MS } from "./dueMatches";
 import { inPremierLeague } from "../../shared/competitions";
@@ -107,38 +105,38 @@ export const tick = internalAction({
   handler: async (ctx) => {
     const token = sportmonksToken();
     if (token === null) return null;
-    return chainedTick(ctx, "sportmonksLive", () =>
-      withHeartbeat("sportmonksLiveTick", async () => {
-        const ranAt = Date.now();
-        let due: Infer<typeof liveNow>;
-        try {
-          due = await ctx.runQuery(internal.football.feed.sportmonksLive.live, { now: ranAt });
-        } catch (error: unknown) {
-          // Before any competition is known, a failure is the tick's own, on no competition's row.
-          const outcome = { ok: false as const, error: logFailure(SPORTMONKS_TICK_FAILED_LOG, error) };
-          await ctx.runMutation(internal.football.feed.sportmonksLive.recordTick, { ranAt, outcome });
-          return null;
+    // No Healthchecks ping: its check was deleted on 19 Nov 2026 (#2097). The feeds page and the
+    // admin's failure email watch the tick.
+    return chainedTick(ctx, "sportmonksLive", async () => {
+      const ranAt = Date.now();
+      let due: Infer<typeof liveNow>;
+      try {
+        due = await ctx.runQuery(internal.football.feed.sportmonksLive.live, { now: ranAt });
+      } catch (error: unknown) {
+        // Before any competition is known, a failure is the tick's own, on no competition's row.
+        const outcome = { ok: false as const, error: logFailure(SPORTMONKS_TICK_FAILED_LOG, error) };
+        await ctx.runMutation(internal.football.feed.sportmonksLive.recordTick, { ranAt, outcome });
+        return null;
+      }
+      // Each competition with a match on is its own row: one the plan refuses fails alone.
+      for (const competition of new Set(due.matches.map((match) => match.competition))) {
+        const on = due.matches.filter((match) => match.competition === competition);
+        const { outcome, thresholdSteps, teamStats } = await tickCompetition(ctx, token, competition, on, ranAt);
+        await ctx.runMutation(internal.football.feed.sportmonksLive.recordTick, { competition, ranAt, outcome });
+        // The team stats and the threshold lines are the Premier League's alone. A tick that read none
+        // of its matches leaves them no row, so they show late beside its failure rather than emailing
+        // it twice (#824). A match read whose players' stats alone failed still has its team stats.
+        const anyMatchRead = outcome.ok && outcome.matches.some((match) => match.ok);
+        if (inPremierLeague({ competition })) {
+          await recordSideMatches(ctx, ranAt, { teamStats }, false);
+          if (anyMatchRead) await recordSideMatches(ctx, ranAt, { thresholdSteps }, true);
         }
-        // Each competition with a match on is its own row: one the plan refuses fails alone.
-        for (const competition of new Set(due.matches.map((match) => match.competition))) {
-          const on = due.matches.filter((match) => match.competition === competition);
-          const { outcome, thresholdSteps, teamStats } = await tickCompetition(ctx, token, competition, on, ranAt);
-          await ctx.runMutation(internal.football.feed.sportmonksLive.recordTick, { competition, ranAt, outcome });
-          // The team stats and the threshold lines are the Premier League's alone. A tick that read none
-          // of its matches leaves them no row, so they show late beside its failure rather than emailing
-          // it twice (#824). A match read whose players' stats alone failed still has its team stats.
-          const anyMatchRead = outcome.ok && outcome.matches.some((match) => match.ok);
-          if (inPremierLeague({ competition })) {
-            await recordSideMatches(ctx, ranAt, { teamStats }, false);
-            if (anyMatchRead) await recordSideMatches(ctx, ranAt, { thresholdSteps }, true);
-          }
-        }
-        await scoreLeagues(ctx, due);
-        // After the live matches and apart from them: it never throws, and is on its own feed's row.
-        await syncTeamSheets(ctx, token, ranAt, due.sheets);
-        return due.matches.length > 0 || due.sheets.length > 0;
-      }, FEED_SCHEDULES.sportmonksLive.every),
-    );
+      }
+      await scoreLeagues(ctx, due);
+      // After the live matches and apart from them: it never throws, and is on its own feed's row.
+      await syncTeamSheets(ctx, token, ranAt, due.sheets);
+      return due.matches.length > 0 || due.sheets.length > 0;
+    });
   },
 });
 
