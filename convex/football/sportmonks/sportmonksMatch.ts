@@ -121,6 +121,8 @@ export function lineupMen(match: RawFixture): SportmonksMan[] {
     return {
       playerId: man.player_id,
       teamId: man.team_id,
+      ...(man.player_name && { name: man.player_name }),
+      ...(man.jersey_number && { number: man.jersey_number }),
       started: man.type_id === LINEUP_STARTER,
       formationField: man.formation_field,
       formationPosition: man.formation_position,

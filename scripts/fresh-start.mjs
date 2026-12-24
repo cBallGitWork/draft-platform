@@ -50,7 +50,7 @@ export const EMPTIED = [
   "awards", "recaps", "pointsOverrides", "teamOverrides", "scouts", "leagueEvents",
   // Sportmonks' own tables.
   "sportmonksCompetitions", "sportmonksClubs", "sportmonksPlayers", "sportmonksFixtures", "sportmonksRounds", "sportmonksScores",
-  "sportmonksMatches", "sportmonksPlayerMatchStats", "sportmonksPlayerStarts", "sportmonksLineupsRead",
+  "sportmonksMatches", "dubiousGoals", "sportmonksPlayerMatchStats", "sportmonksPlayerStarts", "sportmonksLineupsRead",
   // The link to FPL's codes and the switch the fresh start replaced.
   "sportmonksFplLinks", "sportmonksFirstMinutes", "sportmonksPastSquadMen", "unlinkedSavedPlayers", "playerSwitchRuns",
   "clubSwitchRuns", "matchSwitchRuns", "switchStandIns",

@@ -91,6 +91,7 @@ import type * as football_sportmonks_sportmonksAssistRule from "../football/spor
 import type * as football_sportmonks_sportmonksAssists from "../football/sportmonks/sportmonksAssists.js";
 import type * as football_sportmonks_sportmonksCommentLines from "../football/sportmonks/sportmonksCommentLines.js";
 import type * as football_sportmonks_sportmonksCommentary from "../football/sportmonks/sportmonksCommentary.js";
+import type * as football_sportmonks_sportmonksDubiousGoals from "../football/sportmonks/sportmonksDubiousGoals.js";
 import type * as football_sportmonks_sportmonksIds from "../football/sportmonks/sportmonksIds.js";
 import type * as football_sportmonks_sportmonksLateStats from "../football/sportmonks/sportmonksLateStats.js";
 import type * as football_sportmonks_sportmonksLive from "../football/sportmonks/sportmonksLive.js";
@@ -446,6 +447,9 @@ import type * as stars_playerStars from "../stars/playerStars.js";
 import type * as stars_stars from "../stars/stars.js";
 import type * as stars_starsRefresh from "../stars/starsRefresh.js";
 import type * as stars_starsShape from "../stars/starsShape.js";
+import type * as stats_dubiousGoalRows from "../stats/dubiousGoalRows.js";
+import type * as stats_dubiousGoalWords from "../stats/dubiousGoalWords.js";
+import type * as stats_dubiousGoals from "../stats/dubiousGoals.js";
 import type * as stats_gameweekFinals from "../stats/gameweekFinals.js";
 import type * as stats_lastSeason from "../stats/lastSeason.js";
 import type * as stats_livePrints from "../stats/livePrints.js";
@@ -613,6 +617,7 @@ declare const fullApi: ApiFromModules<{
   "football/sportmonks/sportmonksAssists": typeof football_sportmonks_sportmonksAssists;
   "football/sportmonks/sportmonksCommentLines": typeof football_sportmonks_sportmonksCommentLines;
   "football/sportmonks/sportmonksCommentary": typeof football_sportmonks_sportmonksCommentary;
+  "football/sportmonks/sportmonksDubiousGoals": typeof football_sportmonks_sportmonksDubiousGoals;
   "football/sportmonks/sportmonksIds": typeof football_sportmonks_sportmonksIds;
   "football/sportmonks/sportmonksLateStats": typeof football_sportmonks_sportmonksLateStats;
   "football/sportmonks/sportmonksLive": typeof football_sportmonks_sportmonksLive;
@@ -968,6 +973,9 @@ declare const fullApi: ApiFromModules<{
   "stars/stars": typeof stars_stars;
   "stars/starsRefresh": typeof stars_starsRefresh;
   "stars/starsShape": typeof stars_starsShape;
+  "stats/dubiousGoalRows": typeof stats_dubiousGoalRows;
+  "stats/dubiousGoalWords": typeof stats_dubiousGoalWords;
+  "stats/dubiousGoals": typeof stats_dubiousGoals;
   "stats/gameweekFinals": typeof stats_gameweekFinals;
   "stats/lastSeason": typeof stats_lastSeason;
   "stats/livePrints": typeof stats_livePrints;

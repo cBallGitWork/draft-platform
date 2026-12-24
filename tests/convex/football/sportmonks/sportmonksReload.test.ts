@@ -26,6 +26,8 @@ const { season } = internal.football.sportmonks.sportmonksReload;
 const LOADED_AT = LEAGUE_KICKOFF + 7 * DAY_MS;
 /** How long after kickoff an old match is taken to have locked: over by the window's end, then an hour. */
 const LOCKED_AFTER = LIVE_WINDOW_MS + HOUR_MS;
+/** How long after kickoff a load takes a match: one with a dubious goal may wait 3 hours for the admin (`S24.22`). */
+const LOADED_AFTER = LIVE_WINDOW_MS + 3 * HOUR_MS;
 const EARLIER_MATCHES = 22;
 const PLAYED_MATCHES = EARLIER_MATCHES + 1;
 /** Earlier matches a day apart, five to a gameweek, back from the league's own. */
@@ -268,16 +270,16 @@ test("a match left out, one called abandoned and one with a man missing are name
   expect(await statusOf(t, unsent)).toMatchObject({ state: "locked", lockedAt: EARLIER[2].kickoff + LOCKED_AFTER });
 });
 
-test("S07.2: a match still inside its correction window is left to late stats", SLOW_TEST, async () => {
+test("S07.2, S24.22: a match that may still be waiting to lock is left to late stats", SLOW_TEST, async () => {
   const t = await emptied();
   const asked = sending();
-  vi.setSystemTime(LEAGUE_KICKOFF + LOCKED_AFTER - 1);
+  vi.setSystemTime(LEAGUE_KICKOFF + LOADED_AFTER - 1);
   await load(t);
   expect(asked.flat()).not.toContain(HULL_EVERTON);
   expect(await statuses(t)).toHaveLength(EARLIER_MATCHES);
   expect((await finals(t)).get(GAMEWEEK)).toBeUndefined();
 
-  vi.setSystemTime(LEAGUE_KICKOFF + LOCKED_AFTER);
+  vi.setSystemTime(LEAGUE_KICKOFF + LOADED_AFTER);
   await load(t);
   expect(await statusOf(t, HULL_EVERTON)).toMatchObject({ state: "locked" });
 });

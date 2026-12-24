@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { statCorrectionWindowMs } from "../admin/platformSettings";
+import { longestLockWaitMs } from "../admin/platformSettings";
 import { scoreOf, writeScore } from "../football/matchScores";
 import { matchOver } from "../gameweeks/gameweekEnd";
 import { clearMark, isCurrent, lockUnplayed } from "../match/abandonedMatches";
@@ -77,7 +77,7 @@ async function finish(ctx: MutationCtx, { code: fixtureCode, gameweek }: Doc<"fi
     return;
   }
   await ctx.runMutation(internal.stats.matchStats.upsertMatch, { fixtureCode, ...asLive(), records, inTestMode: true });
-  await ctx.runMutation(internal.stats.matchStats.lock, { fixtureCode, now: now + (await statCorrectionWindowMs(ctx)) });
+  await ctx.runMutation(internal.stats.matchStats.lock, { fixtureCode, now: now + (await longestLockWaitMs(ctx)) });
 }
 
 /** The match's records as held, each taken as all there is of him: none is still to come. */

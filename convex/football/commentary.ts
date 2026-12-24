@@ -5,6 +5,8 @@
 // Championship Manager's and Football Manager's commentary is a style reference only; none of it
 // is copied.
 
+import type { Infer } from "convex/values";
+import type { ruledLine } from "../schema";
 import { figureWords } from "../shared/numberWords";
 
 /** The match as the full-time line shows it: each club's short name ("ARS") and its goals. */
@@ -26,6 +28,8 @@ export interface WrittenLine {
   addedMinute: number | null;
   type: string;
   playerCodes: (number | null)[];
+  /** How a goal's ruled assist stands (spec/24 `S24.18`), on a goal sent with no assister. */
+  ruled?: Infer<typeof ruledLine>;
 }
 
 /** For a man the feed names but the site does not hold. */

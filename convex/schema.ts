@@ -33,7 +33,7 @@ import { sportmonksTables } from "./schema/sportmonks";
 export { availability, clubRecord, clubRow, clubColoursRecord, shirtPattern, playerRecord, fixtureRecord, roundRecord, matchState, scoreReader, scoreRead, scoreProblem, scoreWrites, tableWrites, syncTrigger } from "./schema/football";
 export { matchStatsState, playerMatchRecord, lateStatChange, matchSyncOutcome, matchStatsSyncFields } from "./schema/matchStats";
 export { position, line, startRecord, approveMode, changeThresholds } from "./schema/positions";
-export { sideMatchOutcome, sideRunFields, commentaryLine, sideTeamStats, teamSheetMan, formationPlace, liveTickFeed } from "./schema/live";
+export { sideMatchOutcome, sideRunFields, commentaryLine, ruledLine, sideTeamStats, teamSheetMan, formationPlace, liveTickFeed } from "./schema/live";
 export { feedCalled, leagueDeletion, pinnedLetter, leagueEvent } from "./schema/leagues";
 export type { FeedCalled, LeagueEvent } from "./schema/leagues";
 export { delivery } from "./schema/joining";
@@ -48,7 +48,7 @@ export { platformSettingName } from "./schema/platform";
 export { recapTeamPoints } from "./schema/recaps";
 export { scoutState } from "./schema/scouting";
 export { tradePick, closedWhy } from "./schema/trades";
-export { sportmonksCompetition, sportmonksLineupMan, sportmonksEvent, ruledAssist, sportmonksSyncFields, sportmonksTickFields, sportmonksPositionsSyncFields } from "./schema/sportmonks";
+export { sportmonksCompetition, sportmonksLineupMan, sportmonksEvent, ruledAssist, saidLine, sportmonksSyncFields, sportmonksTickFields, sportmonksPositionsSyncFields } from "./schema/sportmonks";
 
 export default defineSchema({
   ...authTables,

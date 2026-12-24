@@ -62,6 +62,8 @@ export interface RawLineup {
   team_id: number;
   /** His name as the commentary names him (#2811). */
   player_name?: string | null;
+  /** His club number on the team sheet. */
+  jersey_number?: number | null;
   /** 11 named to start, 12 on the bench. */
   type_id: number;
   formation_field: string | null;
