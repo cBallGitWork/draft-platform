@@ -12,6 +12,6 @@ describe("the two rules screens' shared words", () => {
   it("say an empty box has no number the same way", () => {
     expect(blankBoxWords("Assists")).toBe("A box in Assists has no number. Fill it in, then save.");
     expect(blankGamesWords).toBe("Games a gameweek has no number. Fill it in, then save.");
-    expect(blankMissedPicksWords).toBe("Missed picks before auto-pick has no number. Fill it in, or turn auto-pick after missed picks off, then save.");
+    expect(blankMissedPicksWords).toBe("Missed picks before auto-pick has no number. Fill it in, or turn auto-pick after missed picks off, then save."); // one-home-ok: the test spells out the whole sentence a commissioner reads
   });
 });
