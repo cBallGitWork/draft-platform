@@ -49,10 +49,15 @@ export async function positionedFromRows(ctx: QueryCtx, leagueId: Id<"leagues">,
 }
 
 /** Each player's line now as the league prices his card (spec/22 `S22.19`), by his code: null while
- *  he has none, and undefined for everyone in a league that isn't classic. */
-export async function cardLinesIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<(code: number) => Promise<Line | null | undefined>> {
+ *  he has none, and undefined for everyone in a league that isn't classic. Read through `lookup`
+ *  when the caller has one. */
+export async function cardLinesIn(
+  ctx: QueryCtx,
+  leagueId: Id<"leagues">,
+  lookup?: Pick<Awaited<ReturnType<typeof playerPositionsNow>>, "lineOf">,
+): Promise<(code: number) => Promise<Line | null | undefined>> {
   if (!isClassic(await latestRules(ctx, leagueId))) return async () => undefined;
-  return (await playerPositionsNow(ctx, leagueId)).lineOf;
+  return (lookup ?? (await playerPositionsNow(ctx, leagueId))).lineOf;
 }
 
 /** Sets the line a player plays in every classic league, whatever his starts say, or with null

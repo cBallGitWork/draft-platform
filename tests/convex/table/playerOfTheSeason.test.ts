@@ -3,11 +3,16 @@ import { internal } from "../../../convex/_generated/api";
 import { seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
 import { playerOfTheSeasonLetter } from "../../../convex/table/awardWords";
+import { CLASSIC_SCORING } from "../../../convex/scoring/classicScoring";
+import { scoreMatch } from "../../../convex/scoring/scoring";
+import { statsIfWhole } from "../../../convex/stats/matchRecords";
 import { playersOfTheSeason } from "../../../convex/table/playerOfTheSeason";
+import { setLines } from "../../support/convex/footballRows.harness";
 import { GAMEWEEK, HULL_SCORER, nameOf, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, lockMatch, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
 import { fakeClaude } from "../../support/convex/scouts.harness";
 import { HULL_EVERTON, mergedHullEverton } from "../../support/convex/matchStats.harness";
+import { DEWSBURY_HALL } from "../../support/convex/teamPoints.harness";
 import { everyJobRuns } from "../../support/convex/test.harness";
 
 // Player of the Season (spec/09, Awards; #2678): the most points over the league's own gameweeks,
@@ -51,10 +56,10 @@ describe("the season's winner", () => {
   });
 });
 
-/** The scores league with gameweek 6 its only one, so its season ends once it is final, its match
+/** The scores league, classic with `classic`, with gameweek 6 its only one, so its season ends once it is final, its match
  *  at full time and locked, and a read of its Player of the Season rows. */
-async function lastGameweekLeague() {
-  const league = await scoresLeague();
+async function lastGameweekLeague({ classic = false } = {}) {
+  const league = await scoresLeague({ classic });
   const count = await league.t.run((ctx) => seasonGameweekCount(ctx));
   const unusedGameweeks = seasonGameweeks(count).filter((gameweek) => gameweek > GAMEWEEK);
   await league.t.run((ctx) => ctx.db.patch("leagues", league.leagueId, { unusedGameweeks, scoringStart: GAMEWEEK }));
@@ -138,4 +143,25 @@ test("S09.5: an overridden player with no position counts for nothing, as his se
   await everyJobRuns(league.t);
   const [award] = await awards();
   expect("playerCode" in award && award.playerCode).not.toBe(HULL_SCORER);
+});
+
+test("S22.26: in a classic league each match counts classic's points at his line", async () => {
+  const { league, awards } = await lastGameweekLeague({ classic: true });
+  const best = await league.t.run(async (ctx) => {
+    // Everton's midfielder set at keeper, whose goal and assist classic prices apart from the site's.
+    await setLines(ctx, new Map([[DEWSBURY_HALL, "GK"]]));
+    const lineOf = new Map((await ctx.db.query("playerPositions").collect()).map(({ code, line }) => [code, line]));
+    const priced = (await ctx.db.query("playerMatchStats").collect()).flatMap((record) => {
+      const line = lineOf.get(record.playerCode);
+      const points = record.played === false || line === undefined ? null : scoreMatch(statsIfWhole(record), CLASSIC_SCORING, line).total;
+      return points === null ? [] : [points];
+    });
+    return Math.max(...priced);
+  });
+
+  await storeLeague(league);
+  await everyJobRuns(league.t);
+  const won = await awards();
+  expect(won.length).toBeGreaterThan(0);
+  expect(won.map(({ points }) => points)).toEqual(won.map(() => best));
 });
