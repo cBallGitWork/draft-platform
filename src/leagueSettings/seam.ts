@@ -72,6 +72,9 @@ export type LeagueSettingsSeam = {
   /** Hands a league with no commissioner to whoever runs it next until its draft (S01.11): resolves
    *  with null once handed on, or the words saying why not. It never rejects. */
   handOnSetUp(leagueId: Id<"leagues">, email: string): Change;
+  /** The co-commissioner steps down, and the league has none (S25.10): resolves with null once done,
+   *  or the words saying why not. It never rejects. */
+  stepDownAsCoCommissioner(leagueId: Id<"leagues">): Change;
 };
 
 /** Who runs the league (convex/leagues/leagueRunners.ts). */

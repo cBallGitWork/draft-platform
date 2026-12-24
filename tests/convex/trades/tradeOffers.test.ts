@@ -164,7 +164,7 @@ describe("answering an offer", () => {
     expect(await w.offers()).toEqual([]);
     for (const email of [ANN, BOB]) {
       expect(await w.lettersTo(email)).toContainEqual({
-        subject: `The trade between ${TEAM_1} and ${TEAM_2} is closed`,
+        subject: `${TEAM_1}'s offer of ${nameOf(ANNS_FIRST_DROP)} for ${nameOf(SAKA)} is closed`,
         body: `${TEAM_2} rejected it. The offer was: ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)}.`,
       });
     }
