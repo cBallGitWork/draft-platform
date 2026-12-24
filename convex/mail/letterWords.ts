@@ -3,7 +3,7 @@ import { andListWords } from "../shared/moments";
 import { autoTeamSwitchedWords } from "../lineup/autoTeamWords";
 import type { LeagueEvent } from "../schema";
 import { overrideLetterWords } from "./overrideLetterWords";
-import { rulesChangedBody } from "./rulesLetterWords";
+import { rulesChangedBody } from "../rules/rulesLetterWords";
 import { afterDropWords, claimedBody, letGoBody, pickedUpBody, wonBidWords } from "./waiverLetterWords";
 import { personMark } from "../shared/siteMark";
 import type { TellMoment } from "./letterMoments";

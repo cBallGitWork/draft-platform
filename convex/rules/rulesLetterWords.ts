@@ -1,27 +1,41 @@
 import { AREAS, type Area } from "../lineup/pitch";
 import { AREA_PLAYER_WORDS } from "../lineup/pitchWords";
-import type { LeagueRules } from "../rules/leagueRulesShape";
-import type { LeagueSettings, SettingsChange } from "../rules/leagueSettingsPart";
+import type { LeagueRules } from "./leagueRulesShape";
+import type { LeagueSettings, SettingsChange } from "./leagueSettingsPart";
 import type { LeagueEvent } from "../schema";
 import { andListWords, capitalised, twelveHourWords } from "../shared/moments";
 import { sortedJson } from "../shared/sortedJson";
 import { HOUR_MS, MINUTES_PER_HOUR, SECOND_MS, hoursWords } from "../shared/time";
 
 // What a rule change's letter says: the parts that changed and from when, and each setting League
-// settings shows from what to what (#3798). Split from letterWords.ts, as trades' letters are
-// (tradeLetterWords.ts).
+// settings shows from what to what (#3798). Moved from ../mail/letterWords.ts, which files it, as
+// trades' own words are theirs (../trades/tradeShutWords.ts).
 
-/** "The format changes from head-to-head to total points." */
-const changeWords = (name: string, was: string, now: string) => `${capitalised(name)} changes from ${was} to ${now}.`;
+/** A line saying a setting changed, from `was` to `now`, each in words: "The bid order changes
+ *  from reverse table order to rolling." Every line is written whole, so its words have one home. */
+type Line = (was: string, now: string) => string;
 
-const FORMAT_WORDS: Record<LeagueSettings["format"], string> = { headToHead: "head-to-head", totalPoints: "total points" };
-const DOUBLE_GAMEWEEK_WORDS: Record<LeagueSettings["doubleGameweek"], string> = { bothMatches: "both matches", bestMatch: "the best match only" };
+// A setting of two values says the line for its new one.
+const FORMAT_LINES: Record<LeagueSettings["format"], string> = {
+  totalPoints: "The format changes from head-to-head to total points.",
+  headToHead: "The format changes from total points to head-to-head.",
+};
+const DOUBLE_GAMEWEEK_LINES: Record<LeagueSettings["doubleGameweek"], string> = {
+  bestMatch: "What counts in a double gameweek changes from both matches to the best match only.",
+  bothMatches: "What counts in a double gameweek changes from the best match only to both matches.",
+};
+const WAIVER_ORDER_LINES: Record<LeagueSettings["waivers"]["order"], string> = {
+  rotating: "The bid order changes from reverse table order to rolling.",
+  reverseStandings: "The bid order changes from rolling to reverse table order.",
+};
+const UNDRAFTED_LINES: Record<LeagueSettings["draft"]["undrafted"], string> = {
+  freeAgents: "Where undrafted players go changes from waivers to free agents.",
+  waivers: "Where undrafted players go changes from free agents to waivers.",
+};
 const TIE_BREAK_WORDS: Record<LeagueSettings["tieBreaks"][number], string> = { pointsFor: "points for", headToHead: "head-to-head", pointsAgainst: "points against" };
-const UNDRAFTED_WORDS: Record<LeagueSettings["draft"]["undrafted"], string> = { waivers: "waivers", freeAgents: "free agents" };
-const TRADE_REVIEW_WORDS: Record<LeagueSettings["trades"]["review"], string> = { none: "no one", veto: "the commissioner", vote: "the league" };
-const WAIVER_ORDER_WORDS: Record<LeagueSettings["waivers"]["order"], string> = { reverseStandings: "reverse table order", rotating: "rolling" };
+const TRADE_REVIEW_WORDS: Record<LeagueSettings["trades"]["review"], string> = { none: "none", veto: "a veto by the commissioner", vote: "a vote of the league" };
 
-const noLimit = (most: number | null, words: (most: number) => string) => (most === null ? "no limit" : words(most));
+const noLimit = (most: number | null) => (most === null ? "no limit" : String(most));
 
 /** A pick's clock as a manager says it: "45 seconds", "2 minutes", "an hour". */
 function clockWords(seconds: number): string {
@@ -35,48 +49,52 @@ const runsWords = (runs: LeagueSettings["waivers"]["runs"]) =>
   runs.length === 0 ? "none" : andListWords(runs.map(({ day, hour, minute }) => `${capitalised(day)} ${twelveHourWords(hour, minute)}`));
 
 /** One line for each area whose number changed: "The fewest defenders in the squad changes from 3 to 4." */
-const byAreaWords = (name: (area: Area) => string, was: (area: Area) => number, now: (area: Area) => number) =>
-  AREAS.filter((area) => was(area) !== now(area)).map((area) => changeWords(name(area), String(was(area)), String(now(area))));
+const byAreaWords = (line: (area: Area) => Line, was: (area: Area) => number, now: (area: Area) => number) =>
+  AREAS.filter((area) => was(area) !== now(area)).map((area) => line(area)(String(was(area)), String(now(area))));
 
-/** One line for each field of a setting that changed. */
-function fieldWords<Value extends object>(was: Value, now: Value, lines: { [Field in keyof Value]: [string, (value: Value[Field]) => string] }): string[] {
+/** One line for each field of a setting that changed, its value in words. */
+function fieldWords<Value extends object>(was: Value, now: Value, lines: { [Field in keyof Value]: [Line, (value: Value[Field]) => string] }): string[] {
   return (Object.keys(lines) as (keyof Value)[])
     .filter((field) => sortedJson(was[field]) !== sortedJson(now[field]))
-    .map((field) => changeWords(lines[field][0], lines[field][1](was[field]), lines[field][1](now[field])));
+    .map((field) => lines[field][0](lines[field][1](was[field]), lines[field][1](now[field])));
 }
+
+/** A field of two values, whose line is its new value's. */
+const twoWay = <Value extends string>(lines: Record<Value, string>): [Line, (value: Value) => string] => [(_was, now) => lines[now as Value], (value) => value];
 
 /** Each setting's lines, from what it was to what it is now. */
 const SETTING_LINES: { [Setting in keyof LeagueSettings]: (was: LeagueSettings[Setting], now: LeagueSettings[Setting]) => string[] } = {
-  format: (was, now) => [changeWords("the format", FORMAT_WORDS[was], FORMAT_WORDS[now])],
-  deadline: (was, now) => [changeWords("the deadline", `${was.minutesBeforeFirstKickoff} minutes`, `${now.minutesBeforeFirstKickoff} minutes before the first kick-off`)],
-  doubleGameweek: (was, now) => [changeWords("what counts in a double gameweek", DOUBLE_GAMEWEEK_WORDS[was], DOUBLE_GAMEWEEK_WORDS[now])],
+  format: (_was, now) => [FORMAT_LINES[now]],
+  deadline: (was, now) => [`The deadline changes from ${was.minutesBeforeFirstKickoff} minutes to ${now.minutesBeforeFirstKickoff} minutes before the first kick-off.`],
+  doubleGameweek: (_was, now) => [DOUBLE_GAMEWEEK_LINES[now]],
   tieBreaks: (was, now) => {
     const order = (breaks: typeof was) => breaks.map((tieBreak) => TIE_BREAK_WORDS[tieBreak]).join(", then ");
-    return [changeWords("the tie-break order", order(was), order(now))];
+    return [`The tie-break order changes from ${order(was)} to ${order(now)}.`];
   },
-  gamesPerGameweek: (was, now) => [changeWords("the number of games each gameweek", String(was), String(now))],
-  squadMaximum: (was, now) => [changeWords("the most players in a squad", noLimit(was, String), noLimit(now, String))],
-  minimumByArea: (was, now) => byAreaWords((area) => `the fewest ${AREA_PLAYER_WORDS[area]} in the squad`, (area) => was?.[area] ?? 0, (area) => now?.[area] ?? 0),
-  maxPerClub: (was, now) => [changeWords("the most players from one club", noLimit(was, String), noLimit(now, String))],
+  gamesPerGameweek: (was, now) => [`The number of games each gameweek changes from ${was} to ${now}.`],
+  squadMaximum: (was, now) => [`The most players in a squad changes from ${noLimit(was)} to ${noLimit(now)}.`],
+  minimumByArea: (was, now) =>
+    byAreaWords((area) => (from, to) => `The fewest ${AREA_PLAYER_WORDS[area]} in the squad changes from ${from} to ${to}.`, (area) => was?.[area] ?? 0, (area) => now?.[area] ?? 0),
+  maxPerClub: (was, now) => [`The most players from one club changes from ${noLimit(was)} to ${noLimit(now)}.`],
   areaLimits: (was, now) => [
-    ...byAreaWords((area) => `the fewest ${AREA_PLAYER_WORDS[area]} starting`, (area) => was[area].minimum, (area) => now[area].minimum),
-    ...byAreaWords((area) => `the most ${AREA_PLAYER_WORDS[area]} starting`, (area) => was[area].maximum, (area) => now[area].maximum),
+    ...byAreaWords((area) => (from, to) => `The fewest ${AREA_PLAYER_WORDS[area]} starting changes from ${from} to ${to}.`, (area) => was[area].minimum, (area) => now[area].minimum),
+    ...byAreaWords((area) => (from, to) => `The most ${AREA_PLAYER_WORDS[area]} starting changes from ${from} to ${to}.`, (area) => was[area].maximum, (area) => now[area].maximum),
   ],
   draft: (was, now) =>
     fieldWords(was, now, {
-      pickSeconds: ["the time for each pick", clockWords],
-      timeoutsBeforeAutoPick: ["auto-pick", (missed) => (missed === null ? "never" : `after ${missed} missed ${missed === 1 ? "pick" : "picks"}`)],
-      undrafted: ["where undrafted players go", (goTo) => UNDRAFTED_WORDS[goTo]],
+      pickSeconds: [(from, to) => `The time for each pick changes from ${from} to ${to}.`, clockWords],
+      timeoutsBeforeAutoPick: [(from, to) => `Auto-pick changes from ${from} to ${to}.`, (missed) => (missed === null ? "never" : `after ${missed} missed ${missed === 1 ? "pick" : "picks"}`)],
+      undrafted: twoWay(UNDRAFTED_LINES),
     }),
   trades: (was, now) =>
     fieldWords(was, now, {
-      review: ["who can stop a trade", (review) => TRADE_REVIEW_WORDS[review]],
-      deadline: ["the trade deadline", (gameweek) => (gameweek === null ? "no deadline" : `after gameweek ${gameweek}`)],
+      review: [(from, to) => `Trade review changes from ${from} to ${to}.`, (review) => TRADE_REVIEW_WORDS[review]],
+      deadline: [(from, to) => `The trade deadline changes from ${from} to ${to}.`, (gameweek) => (gameweek === null ? "no deadline" : `after gameweek ${gameweek}`)],
     }),
   waivers: (was, now) =>
     fieldWords(was, now, {
-      runs: ["when bids settle", runsWords],
-      order: ["the bid order", (order) => WAIVER_ORDER_WORDS[order]],
+      runs: [(from, to) => `When bids settle changes from ${from} to ${to}.`, runsWords],
+      order: twoWay(WAIVER_ORDER_LINES),
     }),
 };
 

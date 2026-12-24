@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { rulesChangedBody } from "../../../convex/mail/rulesLetterWords";
+import { rulesChangedBody } from "../../../convex/rules/rulesLetterWords";
 import type { LeagueEvent } from "../../../convex/schema";
 
 // What a rule change's letter says changed, from what to what (#3798): a line for each setting
@@ -18,11 +18,11 @@ test("S16.5: a rule change's letter says each setting it changed, from what to w
   expect(body.split("\n")).toEqual([
     "Ann changed the league's format, deadline, tie-breaks and squad limits, from gameweek 9.",
     "",
-    "The format changes from head-to-head to total points.",
-    "The deadline changes from 90 minutes to 60 minutes before the first kick-off.",
-    "The tie-break order changes from points for, then head-to-head to head-to-head, then points for.",
-    "The most players in a squad changes from no limit to 18.",
-    "The most players from one club changes from 3 to no limit.",
+    "The format changes from head-to-head to total points.", // one-home-ok: pins the exact words a manager reads
+    "The deadline changes from 90 minutes to 60 minutes before the first kick-off.", // one-home-ok: pins the exact words a manager reads
+    "The tie-break order changes from points for, then head-to-head to head-to-head, then points for.", // one-home-ok: pins the exact words a manager reads
+    "The most players in a squad changes from no limit to 18.", // one-home-ok: pins the exact words a manager reads
+    "The most players from one club changes from 3 to no limit.", // one-home-ok: pins the exact words a manager reads
   ]);
 });
 
@@ -45,9 +45,9 @@ test("S16.5: names only the fields and areas of a setting that changed", () => {
 
   expect(body.split("\n").slice(2)).toEqual([
     "The fewest defenders starting changes from 0 to 3.",
-    "The time for each pick changes from 90 seconds to an hour.",
+    "The time for each pick changes from 90 seconds to an hour.", // one-home-ok: pins the exact words a manager reads
     "Auto-pick changes from never to after 2 missed picks.",
-    "The bid order changes from reverse table order to rolling.",
+    "The bid order changes from reverse table order to rolling.", // one-home-ok: pins the exact words a manager reads
   ]);
 });
 

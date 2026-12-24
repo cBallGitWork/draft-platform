@@ -294,6 +294,7 @@ import type * as rules_leagueRulesShape from "../rules/leagueRulesShape.js";
 import type * as rules_leagueSettings from "../rules/leagueSettings.js";
 import type * as rules_leagueSettingsPart from "../rules/leagueSettingsPart.js";
 import type * as rules_rulesHistory from "../rules/rulesHistory.js";
+import type * as rules_rulesLetterWords from "../rules/rulesLetterWords.js";
 import type * as rules_rulesToChanges from "../rules/rulesToChanges.js";
 import type * as rules_siteRulesChange from "../rules/siteRulesChange.js";
 import type * as rules_squadMaximums from "../rules/squadMaximums.js";
@@ -832,6 +833,7 @@ declare const fullApi: ApiFromModules<{
   "rules/leagueSettings": typeof rules_leagueSettings;
   "rules/leagueSettingsPart": typeof rules_leagueSettingsPart;
   "rules/rulesHistory": typeof rules_rulesHistory;
+  "rules/rulesLetterWords": typeof rules_rulesLetterWords;
   "rules/rulesToChanges": typeof rules_rulesToChanges;
   "rules/siteRulesChange": typeof rules_siteRulesChange;
   "rules/squadMaximums": typeof rules_squadMaximums;

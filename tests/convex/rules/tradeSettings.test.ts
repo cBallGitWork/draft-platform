@@ -42,7 +42,8 @@ describe("the trades' settings", () => {
     await change({ review: "vote", deadline: 30 });
 
     const letter = await t.run(async (ctx) => (await ctx.db.query("letters").collect()).at(-1)!);
-    expect(letter.body).toContain("\n\nWho can stop a trade changes from the commissioner to the league.\nThe trade deadline changes from no deadline to after gameweek 30.");
+    const lines = "\n\nTrade review changes from a veto by the commissioner to a vote of the league.\nThe trade deadline changes from no deadline to after gameweek 30."; // one-home-ok: pins the exact words a manager reads
+    expect(letter.body).toContain(lines);
     expect(letter.link).toEqual({ to: "settings", leagueId, tab: "trades" });
   });
 
