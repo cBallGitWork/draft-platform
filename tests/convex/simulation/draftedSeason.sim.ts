@@ -44,6 +44,8 @@ const BETWEEN_LOOKS_MS = 3 * PICK_GAP_MS;
 const LOOKS_MOST = 1_000;
 /** The signings each league tries between gameweeks. */
 const SIGNINGS_A_WEEK = 2;
+/** The managers who bid for each man dropped. */
+const BIDDERS = 2;
 
 interface League {
   leagueId: Id<"leagues">;
@@ -128,11 +130,17 @@ async function moves(t: TestConvex, random: Random, league: League): Promise<{ s
   }
 
   const held = await squads(t, leagueId);
-  const [dropper, ...others] = [...teams].sort(() => random.next() - 0.5);
+  const { minimum } = (await rulesIn(t, leagueId, 1)).squad.size!;
+  // The site lets a squad fall under its minimum, with a warning; these managers never do.
+  const spare = teams.filter(({ _id }) => held.get(_id)!.length > minimum);
+  if (spare.length === 0) return { signed, bidFor: null };
+  const dropper = random.oneOf(spare);
+  const others = teams.filter((team) => team !== dropper);
   const wanted = random.oneOf(held.get(dropper._id)!);
   if (!(await allowed((await actingAs(t, dropper.managerEmail)).mutation(api.waivers.waivers.drop, { leagueId, playerCode: wanted })))) return { signed, bidFor: null };
   let bids = 0;
-  for (const bidder of others.slice(0, 2)) {
+  for (let bid = 0; bid < BIDDERS; bid += 1) {
+    const [bidder] = others.splice(random.between(0, others.length - 1), 1);
     const [dropCode] = held.get(bidder._id)!.filter((code) => lineOf.get(code) === lineOf.get(wanted));
     if (dropCode === undefined) continue;
     if (await allowed((await actingAs(t, bidder.managerEmail)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerCode: wanted, dropCode }))) bids += 1;

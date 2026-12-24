@@ -20,15 +20,14 @@ on:
 permissions:
   contents: read
 
-concurrency:  # one season at a time: a second night's waits for the first
-  group: season-${{ github.ref }}
-
 jobs:
   play:
     # a pull request from a fork's own `main` would match the branch filter above
     if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request'
     name: ${{ matrix.season }}
     runs-on: ubuntu-latest
+    concurrency:  # one of each season at a time: a second night's waits for the first
+      group: season-${{ matrix.season }}-${{ github.ref }}
     timeout-minutes: 300  # the 80 teams took 48 to 80 minutes on a Mac (#2323); a runner is slower
     strategy:
       fail-fast: false
