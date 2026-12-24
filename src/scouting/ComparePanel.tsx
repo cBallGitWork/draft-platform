@@ -185,7 +185,9 @@ function TakeFirst({ leagueId, first, second, seam }: { leagueId: Id<"leagues">;
   // Held as the minute turns, so "drop Y" never falls off the button for a moment (#1777).
   const squadFull = useLastLoaded(seam.useYourPlayer(leagueId, first.code, useMinute()), `${leagueId}/${first.code}`)?.squadFull ?? false;
   // His stars are only ever hidden from someone with no team, too, who has no scouts to send.
-  const unscouted = seam.useStarsOf(leagueId, first.code) === null && seam.useMyScouts(leagueId) != null;
+  const stars = seam.useStarsOf(leagueId, first.code);
+  const scouts = seam.useMyScouts(leagueId);
+  const unscouted = stars === null && scouts != null;
   return (
     <WaiverAction
       leagueId={leagueId}
