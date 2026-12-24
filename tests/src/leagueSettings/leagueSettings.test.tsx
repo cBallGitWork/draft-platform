@@ -25,6 +25,7 @@ import {
   squadMaximumLabel,
   squadTitle,
   teamOrderTitle,
+  tradesTitle,
 } from "../../../src/leagueSettings/words";
 import { WAIVER_ORDER_TITLE } from "../../../src/myTeam/claims/words";
 import type { Revision } from "../../../src/rules/rulesEdits";
@@ -81,7 +82,7 @@ describe("its tabs (#1034, the approved pictures)", () => {
   const tabs = () => within(screen.getByRole("group", { name: settingsTabsLabel })).getAllByRole("button");
   const region = (name: string) => screen.queryByRole("region", { name });
 
-  it("S03.12: Rules shows Fixtures, Squad, Draft, Waivers, Trades and Draft order on the title plate, opening on Fixtures, with the league's name", async () => {
+  it("S03.12: Rules shows Matchups, Squad, Draft, Waivers, Trades and Draft order on the title plate, opening on Matchups, with the league's name", async () => {
     openApp(RULES_PAGE, commissioner);
     await screen.findByRole("heading", { level: 1, name: RULES_TITLE });
 
@@ -118,6 +119,13 @@ describe("its tabs (#1034, the approved pictures)", () => {
     openApp(`${SETTINGS_PAGE}#${SETTINGS_DRAFT_HASH}`, commissioner);
 
     expect(await screen.findByRole("region", { name: draftTitle })).toBeTruthy();
+    expect(region(fixturesTitle)).toBeNull();
+  });
+
+  it("S16.10: opens on the tab a rule change's letter links to (#3798)", async () => {
+    openApp(`${SETTINGS_PAGE}#trades`, commissioner);
+
+    expect(await screen.findByRole("region", { name: tradesTitle })).toBeTruthy();
     expect(region(fixturesTitle)).toBeNull();
   });
 });

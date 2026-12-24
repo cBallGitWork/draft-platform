@@ -100,5 +100,6 @@ export function fakeLeagueSettings({
     nameCoCommissioner: vi.fn<LeagueSettingsSeam["nameCoCommissioner"]>(async () => null),
     nameCommissioner: vi.fn<LeagueSettingsSeam["nameCommissioner"]>(async () => null),
     handOnSetUp: vi.fn<LeagueSettingsSeam["handOnSetUp"]>(async () => null),
+    stepDownAsCoCommissioner: vi.fn<LeagueSettingsSeam["stepDownAsCoCommissioner"]>(async () => null),
   };
 }

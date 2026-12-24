@@ -64,6 +64,13 @@ export const instructionLabel = (side: Side) => `${SIDE_WORDS[side]} instruction
  *  costs on the next, from its own description ("Rewards crosses; costs failed crosses."). */
 export const INSTRUCTIONS_TITLE = "Instructions";
 export const instructionLines = (description: string) => description.replace(/\.$/, "").split("; ").map(capitalised);
+/** An instruction's points in numbers, as the scoring in force holds them (spec/05 `S05.84`): the
+ *  panel's line of what it can gain, and the one of what it can cost. */
+export const pointsLine = (lines: readonly string[]) => lines.join("; ");
+/** A menu's option: its name, then its gains and costs ("Get it wide (Accurate crosses +1 each;
+ *  Failed crosses −1 per 2)"); just the name where the scoring doesn't score it. */
+export const instructionOption = (name: string, points: { gains: readonly string[]; costs: readonly string[] } | undefined) =>
+  points === undefined ? name : `${name} (${pointsLine([...points.gains, ...points.costs])})`;
 export const presetsWords = "Presets";
 /** The toolbar's button and the formation window's tile that both save a preset. */
 export const savePresetWords = "Save preset…";
@@ -72,9 +79,14 @@ export const quickPickWords = "Best XI";
 /** What Best XI changed, said until the next move (spec/05 `S05.77`): "In: Saka, Rice. Out: Bogle,
  *  Palmer." */
 export function bestXiWords({ cameIn, droppedOut, moved }: { cameIn: readonly string[]; droppedOut: readonly string[]; moved: boolean }): string {
-  if (cameIn.length === 0 && droppedOut.length === 0) return moved ? "Same XI, in new positions." : "No changes. This is already your best XI.";
+  return inOutWords({ cameIn, droppedOut }) ?? (moved ? "Same XI, in new positions." : "No changes. This is already your best XI.");
+}
+/** Who came into the eleven and who dropped out, as Best XI says it (`S05.77`, `S05.80`): null when
+ *  nobody did. */
+export function inOutWords({ cameIn, droppedOut }: { cameIn: readonly string[]; droppedOut: readonly string[] }): string | null {
   const said = (head: string, names: readonly string[]) => (names.length === 0 ? [] : [`${head}: ${names.join(", ")}.`]);
-  return [...said("In", cameIn), ...said("Out", droppedOut)].join(" ");
+  const lines = [...said("In", cameIn), ...said("Out", droppedOut)];
+  return lines.length === 0 ? null : lines.join(" ");
 }
 
 /** Back one move, through every move since the tab was opened (spec/05, Moving players). */

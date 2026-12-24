@@ -7,6 +7,8 @@ import { gameModeOf } from "../../../convex/rules/gameMode";
 import { cardRolesOf, pricedMatch, type MatchToPrice } from "../../../convex/lineup/roleCardShape";
 import { FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
 import { FIRST_RUNS } from "../../../convex/scoring/draftedRoleRuns";
+import { FIRST_INSTRUCTION_SCORING } from "../../../convex/scoring/draftedInstructionScoring";
+import { instructionPointsOf } from "../../../convex/lineup/instructionsWords";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { BasedOn } from "../../../convex/lineup/lineupRows";
 import type { HeldDescription } from "../../../convex/guide/formationEntries";
@@ -25,6 +27,10 @@ export const OPEN_PICKED = firstPairFor([]);
  *  place. */
 export const firstRunOf = (key: string) => FIRST_RUNS.find(({ role }) => role === key) ?? null;
 
+/** The first instructions' points in words, as the fake server's scoring set holds them (spec/05
+ *  `S05.84`). */
+export const FIRST_INSTRUCTION_POINTS = instructionPointsOf({ ...FIRST_SCORING_WITH_ROLES, instructions: [...FIRST_INSTRUCTION_SCORING] });
+
 /** An open gameweek under the first rules, with this squad and lineup: an empty squad and its
  *  empty first lineup, and no deadline, unless a test says. */
 export const openTactics = (change: Partial<OpenTactics> = {}): OpenTactics => ({
@@ -40,6 +46,7 @@ export const openTactics = (change: Partial<OpenTactics> = {}): OpenTactics => (
   lineup: { fromGameweek: TACTICS_GAMEWEEK, starters: [], bench: [], leftSquad: [], joinedBench: [], vacated: [] },
   mode: gameModeOf(FIRST_RULES),
   runs: [...FIRST_RUNS],
+  instructionPoints: FIRST_INSTRUCTION_POINTS,
   ...change,
 });
 

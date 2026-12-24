@@ -9,7 +9,7 @@ import { PositionChipRow } from "../../ui/PositionChip";
 import { flagWords, unheldPlayerWords } from "../../shared/words";
 import type { TeamSquad } from "../seam";
 import { StatusMark } from "../../ui/StatusMark";
-import { NextMatches } from "../SquadCells";
+import { NextMatches, NotPlayingTag } from "../SquadCells";
 import { PositionMarks, type PositionMark } from "../tactics/positionMarks";
 import { benchWords, figureWords, lastGameweekLong, noPointsWords, noStatsWords, openPanelLabel, squadColumns, squadTableLabel, goneWords } from "./words";
 
@@ -150,6 +150,7 @@ export function PlayerCell({ className, player, starts, marks, isSelected, onSel
       <ClubTag club={player.club} className="font-normal text-muted" />
       {flagWords(player) !== null && " "}
       <StatusMark flag={player} className="size-3 align-middle" />
+      <NotPlayingTag player={player} />
       <PositionMarks marks={marks} />
       {player.gone && <span className="block font-normal text-event">{goneWords}</span>}
     </th>
