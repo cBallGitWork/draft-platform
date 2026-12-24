@@ -28,8 +28,6 @@ export const guideTabWords = "Guide";
 /** A tab with something for him, its shown words first (WCAG 2.5.3; S12.14). */
 export const tabWaitingLabel = (tab: string, count: number) => `${tab} ${count} waiting`;
 
-export const approveWords = "Approve";
-
 /** The Feedback tab (#357): what managers sent from the top bar. */
 export const feedbackListTitle = "Feedback from managers";
 export const feedbackLoadingWords = "Loading the feedback…";
