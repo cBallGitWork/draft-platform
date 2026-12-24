@@ -259,12 +259,9 @@ describe("naming a new commissioner", () => {
     await expectRefused(commissioner.mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 6 }), refusals.notRunner);
   });
 
-  test("naming the commissioner again, or the co-commissioner, is refused", async () => {
+  test("naming the commissioner again is refused", async () => {
     const commissioner = await actingAs(t, COMMISSIONER);
-    await commissioner.mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: CO_COMMISSIONER });
-
     await expectRefused(commissioner.mutation(api.leagues.leagues.nameCommissioner, { leagueId, email: COMMISSIONER }), refusals.alreadyCommissioner(COMMISSIONER));
-    await expectRefused(commissioner.mutation(api.leagues.leagues.nameCommissioner, { leagueId, email: CO_COMMISSIONER }), refusals.alreadyCoCommissioner(CO_COMMISSIONER));
     expect((await leagueRow(t, leagueId))?.commissionerEmail).toBe(COMMISSIONER);
   });
 

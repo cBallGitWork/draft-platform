@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { commissionerSubject, steppedDownBody } from "../../../convex/mail/letterWords";
+import { commissionerSubject, displayNameOf, steppedDownBody } from "../../../convex/mail/letterWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import {
   ADMIN,
@@ -19,7 +19,8 @@ import {
 } from "../../support/convex/leagues.harness";
 import { expectRefused, everyJobRuns } from "../../support/convex/test.harness";
 
-// A commissioner stepping down, and to whom the role passes (spec/01 S01.5; #2659).
+// A commissioner stepping down, and to whom the role passes (spec/01 S01.5; #2659), and a
+// co-commissioner stepping down (spec/25 S25.10; #3726).
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -88,5 +89,46 @@ describe("the commissioner stepping down", () => {
     await nameCoCommissioner();
     for (const email of [CO_COMMISSIONER, MANAGERS[0], ADMIN]) await expectRefused(stepDown(email), refusals.notCommissioner);
     expect(await commissionerNow()).toBe(COMMISSIONER);
+  });
+});
+
+describe("handing the league on with a co-commissioner", () => {
+  test.each([COMMISSIONER, ADMIN])("S01.5 %s hands it to the co-commissioner, whose co-commissioner role ends", async (by) => {
+    await nameCoCommissioner();
+    await (await actingAs(t, by)).mutation(api.leagues.leagues.nameCommissioner, { leagueId, email: CO_COMMISSIONER });
+
+    expect(await commissionerNow()).toBe(CO_COMMISSIONER);
+    expect(await leagueRow(t, leagueId)).not.toHaveProperty("coCommissionerEmail");
+  });
+
+  test("S13.17 handed to someone else, the co-commissioner stays on", async () => {
+    await nameCoCommissioner();
+    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.nameCommissioner, { leagueId, email: MANAGERS[0] });
+
+    expect(await leagueRow(t, leagueId)).toMatchObject({ commissionerEmail: MANAGERS[0], coCommissionerEmail: CO_COMMISSIONER });
+  });
+});
+
+describe("the co-commissioner stepping down", () => {
+  const coStepsDown = async (email = CO_COMMISSIONER) =>
+    (await actingAs(t, email)).mutation(api.leagues.leagues.stepDownAsCoCommissioner, { leagueId });
+
+  test("S25.10 leaves the league with no co-commissioner, and the league gets the letter", async () => {
+    await addManagers(t, leagueId, [MANAGERS[0]]);
+    await nameCoCommissioner();
+    await coStepsDown();
+    await everyJobRuns(t);
+
+    expect(await leagueRow(t, leagueId)).not.toHaveProperty("coCommissionerEmail");
+    expect(await commissionerNow()).toBe(COMMISSIONER);
+    expect((await eventsIn(t, leagueId)).at(-1)).toEqual({ by: CO_COMMISSIONER, kind: "coCommissionerRemoved", email: CO_COMMISSIONER });
+    expect((await lettersTo(t, MANAGERS[0])).map(({ body }) => body)).toContain(`${displayNameOf(CO_COMMISSIONER)} stepped down as co-commissioner.`);
+  });
+
+  test("S25.10 only the co-commissioner can", async () => {
+    await addManagers(t, leagueId, [MANAGERS[0]]);
+    await nameCoCommissioner();
+    for (const email of [COMMISSIONER, MANAGERS[0], ADMIN]) await expectRefused(coStepsDown(email), refusals.notCoCommissioner);
+    expect((await leagueRow(t, leagueId))?.coCommissionerEmail).toBe(CO_COMMISSIONER);
   });
 });

@@ -121,6 +121,13 @@ describe("a trade the commissioner is in, reviewed by the co-commissioner,", () 
     expect((await offersTab(BOB))[0]).toMatchObject({ reviewer: "vote" });
   });
 
+  test("S25.10 goes to a league vote when he steps down, as when he is removed", async () => {
+    await (await actingAs(w.t, CO_COMMISSIONER)).mutation(api.leagues.leagues.stepDownAsCoCommissioner, { leagueId: w.leagueId });
+
+    expect(await w.subjectsTo(CAT)).toContain(`Vote on the trade between ${TEAM_1} and ${TEAM_2}`);
+    expect((await offersTab(BOB))[0]).toMatchObject({ reviewer: "vote" });
+  });
+
   test("goes to a league vote when he runs a team and leaves the league, as his role ends with it (S13.14)", async () => {
     await nameCoCommissioner(CAT, ANN);
     await (await actingAs(w.t, CAT)).mutation(api.leagues.teams.leave, { leagueId: w.leagueId });

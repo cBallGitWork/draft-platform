@@ -47,14 +47,14 @@ describe("deleting an account", () => {
   test("is refused for a commissioner, naming every league he runs (S25.10)", async () => {
     await adminCreatesLeague(t, 4, SECOND_LEAGUE);
 
-    await expectRefused(deleteAccount(t, COMMISSIONER), deleteAccountRefusals.commissioner([LEAGUE_NAME, SECOND_LEAGUE]));
+    await expectRefused(deleteAccount(t, COMMISSIONER), deleteAccountRefusals.stillRunning({ handOn: [LEAGUE_NAME, SECOND_LEAGUE] }));
     expect(await signInRows(t, COMMISSIONER)).toEqual({ user: true, sessions: 0 });
   });
 
   test("is refused for a co-commissioner, naming his league, and changes nothing (S25.10)", async () => {
     await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: ANN });
 
-    await expectRefused(deleteAccount(t, ANN), deleteAccountRefusals.stillRunning([LEAGUE_NAME]));
+    await expectRefused(deleteAccount(t, ANN), deleteAccountRefusals.stillRunning({ stepDown: [LEAGUE_NAME] }));
     expect((await managersOf(t, leagueId))[0].managerEmail).toBe(ANN);
   });
 
@@ -63,7 +63,7 @@ describe("deleting an account", () => {
     await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.nameCoCommissioner, { leagueId: other, email: ANN });
     await t.run((ctx) => ctx.db.patch("leagues", leagueId, { commissionerEmail: ANN }));
 
-    await expectRefused(deleteAccount(t, ANN), deleteAccountRefusals.stillRunning([LEAGUE_NAME, SECOND_LEAGUE]));
+    await expectRefused(deleteAccount(t, ANN), deleteAccountRefusals.stillRunning({ handOn: [LEAGUE_NAME], stepDown: [SECOND_LEAGUE] }));
   });
 
   test("takes a manager in two leagues off both teams, each left to the auto team and filed as leaving (S25.9)", async () => {
@@ -128,5 +128,5 @@ test("is refused for the manager setting up a league with no commissioner, namin
   const { t, leagueId } = await noCommissionerLeague();
   const setUpBy = (await t.run((ctx) => ctx.db.get("leagues", leagueId)))!.setUpBy!;
 
-  await expectRefused(deleteAccount(t, setUpBy), deleteAccountRefusals.stillRunning([LEAGUE_NAME]));
+  await expectRefused(deleteAccount(t, setUpBy), deleteAccountRefusals.stillRunning({ handOn: [LEAGUE_NAME] }));
 });

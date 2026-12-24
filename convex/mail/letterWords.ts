@@ -75,7 +75,11 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
         body: `${who} named ${displayNameOf(event.email)} the league's co-commissioner${inPlaceOf(event.replaced)}.`,
       };
     case "coCommissionerRemoved":
-      return { subject: `${displayNameOf(event.email)} is no longer co-commissioner`, body: `${who} removed ${displayNameOf(event.email)} as co-commissioner.` };
+      return {
+        subject: `${displayNameOf(event.email)} is no longer co-commissioner`,
+        // Stepping down is the co-commissioner removing himself (leagues.ts stepDownAsCoCommissioner).
+        body: who === displayNameOf(event.email) ? `${who} stepped down as co-commissioner.` : `${who} removed ${displayNameOf(event.email)} as co-commissioner.`,
+      };
     case "managerAdded":
       return { subject: joinedSubject(event), body: `${who} added ${displayNameOf(event.email)} as the manager of ${event.teamName}.` };
     case "managerRemoved":
