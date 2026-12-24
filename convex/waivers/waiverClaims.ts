@@ -11,9 +11,10 @@ import { takeAllOrThrow } from "../shared/cappedRead";
 import { MOST_TEAMS, squadIsFull } from "../leagues/leagueLimits";
 import { managerOf, memberOf, ownTeamOrNone, playerOrRefuse, powersIn, refuse, teamsOf } from "../shared/leagueAccess";
 import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../shared/players";
+import { lastGameweeksTotals, periodPointsIn } from "../scouting/period";
+import { PERIOD_GAMEWEEKS } from "../scouting/periods";
 import { placeOf, squadOf } from "../squads/squadPlace";
 import { squadRefusals } from "../squads/squads";
-import { seasonPointsIn } from "../stats/seasonPoints";
 import { rulesInForceNow, seasonRules } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { bidsClosedWords } from "./bidsClosedWords";
@@ -203,8 +204,9 @@ const claimedPlayer = v.object({
   playerName: v.string(),
   positions: v.array(position),
   club: clubRecord,
-  /** His points this season, as on the players list, or null while none of his matches is priced. */
-  seasonPoints: v.union(v.number(), v.null()),
+  /** His points over the last 6 finished gameweeks, as Scouting's period counts them (period.ts),
+   *  or null while none of his matches is priced (S12.48). */
+  recentPoints: v.union(v.number(), v.null()),
 });
 
 const pendingClaim = v.object({
@@ -240,12 +242,14 @@ export const pending = query({
     const claims = (await Promise.all(shown.map(async (owner) => (await claimsOf(ctx, leagueId, owner._id)).map((claim) => ({ owner, claim }))))).flat();
     const codes = [...new Set(claims.flatMap(({ claim }) => (claim.dropCode === null ? [claim.playerCode] : [claim.playerCode, claim.dropCode])))];
     const positionsOf = await positionsNow(ctx, leagueId);
-    const seasonPointsOf = await seasonPointsIn(ctx, leagueId, codes);
+    // The last 6 gameweeks' matches and each named man's records in them, so opening it costs a team
+    // its own few bids however many teams the site holds.
+    const recentPointsOf = await periodPointsIn(ctx, leagueId, await lastGameweeksTotals(ctx, PERIOD_GAMEWEEKS.last6, codes));
     const lineOf = await cardLinesIn(ctx, leagueId);
     const described = async (playerCode: number) => {
       const player = await heldPlayerByCode(ctx, playerCode, unheldClaimWords(playerCode));
       const positions = await positionsOf(playerCode);
-      return { playerCode, playerName: player.name, positions, club: clubOf(await clubByCode(ctx, player.clubCode)), seasonPoints: seasonPointsOf(playerCode, positions, await lineOf(playerCode)) };
+      return { playerCode, playerName: player.name, positions, club: clubOf(await clubByCode(ctx, player.clubCode)), recentPoints: recentPointsOf(playerCode, positions, await lineOf(playerCode)) };
     };
     return Promise.all(
       claims.map(async ({ owner, claim }) => {

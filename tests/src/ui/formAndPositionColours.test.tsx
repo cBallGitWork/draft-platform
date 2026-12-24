@@ -40,7 +40,7 @@ describe("a two-position player", () => {
   });
 
   it("S12.29: sets a code whose colour can't be read as words on its chip's fill and ink", () => {
-    render(<PositionCodes positions={["ST", "W"]} spaced />);
+    render(<PositionCodes positions={["ST", "W"]} />);
 
     expect(classOf(POSITION_NAMES.ST)).toContain("text-area-attack");
     expect(classOf(POSITION_NAMES.ST)).not.toContain("bg-");

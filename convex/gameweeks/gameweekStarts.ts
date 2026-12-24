@@ -69,7 +69,7 @@ export async function recordGameweekFinal(ctx: MutationCtx, matches: readonly Sc
 }
 
 /** Every gameweek start recorded for `season`, none for no season. */
-async function startRowsOf(ctx: QueryCtx, season: number | null) {
+export async function startRowsOf(ctx: QueryCtx, season: number | null) {
   if (season === null) return [];
   // Never more: `recordGameweekStarts` writes one row a season and gameweek.
   return takeAllOrThrow(

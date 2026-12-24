@@ -162,6 +162,8 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
   - **Fixtures**: the team's head-to-head fixtures and results for the season. A player's fixtures
     in his competition belong on the players screen (Craig, 9 Nov 2026, on #1196: the beta plays
     the Premier League and the Scottish Premiership).
+  - On Transactions, a bid's Pts is the man's points over the last 6 finished gameweeks, said in its title
+    (Craig, 10 Nov 2026, on the Transactions picture: "Keep as Pts"). `S12.48`
   - **Transactions**: the team's claims, drops, trades and commissioner assignments, newest first,
     from the same events Mail files. `S12.5`
 - **The player card** is its own page, with Back, opened from any player's name anywhere (25 Oct
