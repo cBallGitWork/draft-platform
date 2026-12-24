@@ -8,12 +8,16 @@ import { GOAL_TYPES } from "../football/feed/sportmonksEventStats";
 import { SM_EVENT_TYPE } from "../football/feed/sportmonksIds";
 import { fixtureByCode } from "../football/matches/fixtures";
 import { STAT_CATALOGUE } from "../scoring/statCatalogueList";
+import { positionsNow, type PositionsNow } from "../positions/playerPositions";
+import { EVERY_LEAGUE } from "../positions/positionSettings";
+import { matchStatsState, position } from "../schema";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { inPremierLeague } from "../shared/competitions";
 import { adminOf } from "../shared/leagueAccess";
 import { handSetOf } from "../stats/handSetStats";
 import { ASSISTS, GOALS, MINUTES_STAT } from "../stats/matchRecords";
 import { matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
+import { lockAtNow } from "../stats/matchStats";
 
 // What the admin's Matches tab reads of a played match (spec/07 S07.13, S07.16, S07.17, S07.19; #3878,
 // part of #2194; docs/design/approved/admin-matches/README.md): its goals and each side's men who played,
@@ -33,6 +37,8 @@ type Marks = Infer<typeof marks>;
 const man = v.object({
   playerCode: v.number(),
   name: v.string(),
+  /** His first position now, as every league's screens show him; none before a feed names him. */
+  position: v.union(position, v.null()),
   started: v.boolean(),
   /** Null where Sportmonks sent him nothing and nothing was worked out or set. */
   minutes: v.union(v.number(), v.null()),
@@ -87,12 +93,14 @@ export const tabMarks = query({
   },
 });
 
-/** A match's goals and each side, home first, by name, with its men who played and its marks, and whether it has locked, when
- *  the tab only shows it (`S07.19`). */
+/** A match's goals and each side, home first, by name, with its men who played and its marks; its
+ *  stats' state, locked when the tab only shows it (`S07.19`), and when it locks where that is set
+ *  (`S07.16`). */
 export const matchOf = query({
   args: { fixtureCode: v.number() },
   returns: v.object({
-    locked: v.boolean(),
+    state: matchStatsState,
+    locksAt: v.union(v.number(), v.null()),
     goals: v.array(goal),
     sides: v.array(v.object({ clubCode: v.number(), name: v.string(), marks, men: v.array(man) })),
   }),
@@ -108,12 +116,15 @@ export const matchOf = query({
       }
     }
     const clubs = clubsByCode(ctx);
+    const positionsOf = await positionsNow(ctx, EVERY_LEAGUE);
     const sides = [];
     for (const clubCode of [fixture.homeClubCode, fixture.awayClubCode]) {
       const his = men.filter((each) => each.clubCode === clubCode);
-      sides.push({ clubCode, name: (await clubs(clubCode)).name, marks: sumMarks(his.map(({ marked }) => marked)), men: await Promise.all(his.map((each) => manOf(ctx, each))) });
+      sides.push({ clubCode, name: (await clubs(clubCode)).name, marks: sumMarks(his.map(({ marked }) => marked)), men: await Promise.all(his.map((each) => manOf(ctx, each, positionsOf))) });
     }
-    return { locked: await isLocked(ctx, fixtureCode), goals: await goalsOf(ctx, fixtureCode), sides };
+    const status = await statusOf(ctx, fixtureCode);
+    const locksAt = status === null ? null : await lockAtNow(ctx, status);
+    return { state: status?.state ?? "provisional", locksAt, goals: await goalsOf(ctx, fixtureCode), sides };
   },
 });
 
@@ -158,11 +169,12 @@ async function menOf(ctx: QueryCtx, fixtureCode: number): Promise<HeldMan[]> {
   });
 }
 
-async function manOf(ctx: QueryCtx, { row, marked }: HeldMan): Promise<Infer<typeof man>> {
+async function manOf(ctx: QueryCtx, { row, marked }: HeldMan, positionsOf: PositionsNow): Promise<Infer<typeof man>> {
   const figure = (stat: string) => row.stats[stat] ?? (row.arrived ? 0 : null);
   return {
     playerCode: row.playerCode,
     name: await playerNameOf(ctx, row.playerCode),
+    position: (await positionsOf(row.playerCode))[0] ?? null,
     started: row.started,
     minutes: figure(MINUTES_STAT),
     goals: figure(GOALS),

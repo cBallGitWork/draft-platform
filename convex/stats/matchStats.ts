@@ -140,12 +140,8 @@ export const lock = internalMutation({
  *  complete, or locked already, is left as it is, so a lock asked for twice happens once. */
 export async function lockIfDue(ctx: MutationCtx, fixtureCode: number, now: number): Promise<number | null> {
   const status = await statusOf(ctx, fixtureCode);
-  if (status === null || !lockable(status)) return null;
-  const { fullTimeAt, workedOut } = status;
-  // One provisional only for worked-out stats is timed from full time (S07.16).
-  const completeAt = status.completeAt ?? (workedOut ? fullTimeAt : undefined);
-  if (completeAt === undefined) throw new Error(`match ${fixtureCode} is complete with no completeAt`);
-  const lockAt = await lockAtOf(ctx, { fixtureCode, fullTimeAt, completeAt, workedOut });
+  const lockAt = status === null ? null : await lockAtNow(ctx, status);
+  if (status === null || lockAt === null) return null;
   if (now < lockAt) return lockAt;
   await closeWaiting(ctx, fixtureCode);
   await ctx.db.patch("matchStatsStatus", status._id, { state: "locked", lockedAt: Date.now() });
@@ -159,6 +155,16 @@ export async function lockIfDue(ctx: MutationCtx, fixtureCode: number, now: numb
 /** Whether the match can lock when its time comes: complete, or provisional only for men whose stats
  *  were worked out (`S07.16`). */
 const lockable = ({ state, workedOut }: Doc<"matchStatsStatus">) => state === "complete" || (state === "provisional" && workedOut === true);
+
+/** When the match locks as things stand, or null where it can't lock yet or has locked. */
+export async function lockAtNow(ctx: QueryCtx, status: Doc<"matchStatsStatus">): Promise<number | null> {
+  if (!lockable(status)) return null;
+  const { fixtureCode, fullTimeAt, workedOut } = status;
+  // One provisional only for worked-out stats is timed from full time (S07.16).
+  const completeAt = status.completeAt ?? (workedOut ? fullTimeAt : undefined);
+  if (completeAt === undefined) throw new Error(`match ${fixtureCode} is complete with no completeAt`);
+  return lockAtOf(ctx, { fixtureCode, fullTimeAt, completeAt, workedOut });
+}
 
 /** What a late-stats run records: its row, and the kickoff `due` gave it. */
 export const lateRunFields = { ...matchStatsSyncFields, unseenFrom: v.optional(v.number()) };

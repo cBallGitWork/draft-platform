@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
 import { Loading, Panel, PanelNote } from "../../ui/Panel";
+import { PositionChip } from "../../ui/PositionChip";
 import { CountBadge, subTabClasses } from "../../ui/SectionTabs";
 import type { AdminSeam, PlayedMatch } from "../seam";
 import { loadingWords } from "../words";
@@ -10,7 +11,7 @@ import {
   goalColumns,
   manColumns,
   manMarkWords,
-  matchStatsStateWords,
+  matchStateWords,
   noFigureWords,
   notPlayedWords,
   playedMatchTitle,
@@ -25,7 +26,7 @@ import {
 type Side = PlayedMatch["sides"][number];
 
 const classOfGoal = (column: keyof typeof goalColumns) => cellClassOf(true, column === "club");
-const classOfMan = (column: keyof typeof manColumns) => cellClassOf(column === "player");
+const classOfMan = (column: keyof typeof manColumns) => cellClassOf(column === "position" || column === "player");
 
 export function MatchPanel({ seam, fixtureCode }: { seam: AdminSeam; fixtureCode: number }) {
   const match = seam.useMatch(fixtureCode);
@@ -42,7 +43,7 @@ export function MatchPanel({ seam, fixtureCode }: { seam: AdminSeam; fixtureCode
   const goalsFor = (side: Side) => match.goals.filter(({ clubCode }) => clubCode === side.clubCode).length;
   const title = playedMatchTitle(home.name, goalsFor(home), goalsFor(away), away.name);
   return (
-    <Panel title={title} aside={<span className="text-soft">{matchStatsStateWords[match.locked ? "locked" : "provisional"]}</span>}>
+    <Panel title={title} aside={<span className="text-soft">{matchStateWords(match.state, match.locksAt)}</span>}>
       {match.goals.length > 0 && <Goals match={match} title={title} />}
       <Sides sides={match.sides} />
     </Panel>
@@ -89,6 +90,7 @@ function Sides({ sides }: { sides: readonly Side[] }) {
         <tbody>
           {side.men.map((man) => (
             <tr key={man.playerCode} className="h-row border-t border-panel-rule">
+              <td className={`${classOfMan("position")} w-14`}>{man.position === null ? noFigureWords : <PositionChip label={man.position} />}</td>
               <th scope="row" className={`${classOfMan("player")} font-semibold`}>
                 {man.name}
                 {manMarkWords(man).map((words) => (
