@@ -23,7 +23,7 @@ test("S20.17: a league whose draft is over and whose every team has eleven start
   expect(await isDrafted()).toBe(true);
 });
 
-test("S20.17: a league whose draft is over is not drafted while a team's lineup has every man on the bench", async () => {
+test("S20.17: a league whose draft is over is not drafted while a team's lineup has no starters", async () => {
   await t.run(async (ctx) => {
     const rows = await ctx.db
       .query("lineups")
