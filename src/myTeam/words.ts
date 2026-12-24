@@ -4,6 +4,7 @@ import { LOCALE } from "../../convex/shared/moments";
 import { countInWords } from "../../convex/shared/numberWords";
 import { monthStart, monthWords } from "../../convex/table/awardWords";
 import { NEXT_MATCHES_SHOWN } from "../../convex/squads/squadLimits";
+import { NOT_PLAYING_GAMEWEEKS } from "../../convex/scouting/periods";
 import { lineupRefusals } from "../../convex/lineup/lineupWords";
 import { fewestTeamsWords, menuWords, withTeamWords } from "../shared/words";
 import { versusWords } from "../shared/match/words";
@@ -187,3 +188,8 @@ export const teamColourNames: Record<TeamColour, string> = {
 
 /** When every gameweek the league plays has begun: Squad's eleven and Tactics say it alike. */
 export const seasonOverWords = lineupRefusals.seasonOver;
+
+/** The tag after the name of a man with no minutes in his club's last few finished gameweeks
+ *  (spec/05 `S05.79`), and its hover. */
+export const notPlayingWords = `No minutes in ${NOT_PLAYING_GAMEWEEKS}`;
+export const notPlayingLabel = `No minutes in his club's last ${NOT_PLAYING_GAMEWEEKS} gameweeks`;

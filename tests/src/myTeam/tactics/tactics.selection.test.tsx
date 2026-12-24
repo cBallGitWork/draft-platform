@@ -22,7 +22,7 @@ import { roleIn, rolesOfSlot } from "../../../../convex/lineup/roles";
 import { UNSURE } from "../../../../convex/stars/starsShape";
 import { noFigureWords } from "../../../../src/shared/words";
 import { noDataLabel, starsLabel, unsureGlyph, unsureLabel } from "../../../../src/ui/StarRating";
-import { nextFixtureShort } from "../../../../src/myTeam/words";
+import { nextFixtureShort, notPlayingLabel, notPlayingWords } from "../../../../src/myTeam/words";
 import { gameweekShort } from "../../../../src/shared/when/words";
 import { SAKA, squadOf } from "../../../support/src/squadTab.harness";
 import { FIRST_RULES } from "../../../../convex/rules/firstRules";
@@ -57,6 +57,17 @@ describe("the Selection table", () => {
     // His panel says it in words too (S12.8).
     await openPanel(RICE);
     expect(screen.getByText("Doubtful")).toBeTruthy();
+  });
+
+  it("S05.79: tags a starter or bench man with no recent minutes by his name, and nobody else", async () => {
+    const squad = SQUAD.map((each): Member => (each === HAVERTZ || each === WHITE ? { ...each, notPlaying: true } : each));
+    await openedPitch({ tactics: openTactics({ ...SAVED, squad }), squad: TEAM_SQUAD });
+    for (const tagged of [HAVERTZ, WHITE]) {
+      const tag = within(rowOf(tagged)).getByTitle(notPlayingLabel);
+      expect(tag.textContent).toContain(notPlayingWords);
+      expect(tag.closest("th")).toBe(within(rowOf(tagged)).getByRole("button", { name: tagged.name }).closest("th"));
+    }
+    expect(within(rowOf(RAYA)).queryByTitle(notPlayingLabel)).toBeNull();
   });
 
   it("goes chip, player, next match, his points last gameweek and this season, his stars and his role, the player never a middle column", async () => {

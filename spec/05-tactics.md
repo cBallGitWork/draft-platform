@@ -132,6 +132,9 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
 - Undo goes back through every move since the manager opened the Tactics tab this visit. A save
   doesn't clear it: "save doesn't mean we leave the page" (Craig, 31 Oct 2026).
 - Best XI fills the current shape with the best eleven by stars. `S05.75`
+- Best XI treats a man with no minutes in his club's last three finished gameweeks as it treats one
+  who is out: picked only where nobody else can stand (Craig, 24 Dec 2026, on #3794: "Stars, but
+  skip men not playing"). `S05.80`
 - After Best XI, a line under the toolbar lists who came in and who dropped out until the next move,
   "In: Saka, Rice. Out: Bogle, Palmer.", or says nobody did (Craig, 24 Dec 2026: "Yes, build and
   ship"). `S05.77`
@@ -158,6 +161,11 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026).
   and suspensions, and no game (grey) when his club has no match in the gameweek. Which Sportmonks
   levels make out and which doubtful is set after the trial (Craig, 18 Nov 2026: "Both", "Three
   marks"; "has to be sportsmonks for other leagues"). `S05.57`
+- A man in the squad with no minutes in his club's last three finished gameweeks carries a small
+  tag by his name on My team, "No minutes in 3", starter or bench alike; whether to drop him stays
+  up to the manager. A gameweek his club didn't play in doesn't count, and before his club has
+  played three in the season nobody is tagged (Craig, 24 Dec 2026, on #3794: "Yes, build it").
+  `S05.79`
 - The mark shows on the pitch's starters, the bench and the squad list (Craig, 18 Nov 2026:
   "Everywhere"). `S05.58`
 - The mark is a chip after his name, split by reason as CM has it: a red cross injured, a red card
