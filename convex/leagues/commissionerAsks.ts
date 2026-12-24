@@ -88,7 +88,7 @@ async function votedIn(ctx: MutationCtx, league: Doc<"leagues">, email: string):
 }
 
 /** Asks to be the league's commissioner, which starts a 24-hour vote of the other managers still
- *  playing; with one of them or none, the asker is commissioner at once (S01.6). Asking again while one
+ *  playing; with one of them or none, the asker is commissioner at once (S01.6, S01.14). Asking again while one
  *  waits changes nothing; asking while another manager's vote runs is refused (S01.7). */
 export const ask = mutation({
   args: { leagueId: v.id("leagues") },
@@ -98,8 +98,7 @@ export const ask = mutation({
     if (league.commissionerEmail !== undefined) refuse(commissionerAskRefusals.hasCommissioner);
     if (await waitingAskOf(ctx, leagueId, email)) return null;
     if (await runningVoteIn(ctx, leagueId)) refuse(commissionerAskRefusals.voteRunning);
-    // One other manager at most, as in a two-team league: it passes at once (S01.6). Whether a
-    // bigger league with one other manager does the same is Craig's call (#3284).
+    // One other manager at most passes at once, in a league of any size (S01.6, S01.14).
     const voters = await votersOnAsk(ctx, leagueId, email);
     if (voters.length <= 1) {
       await votedIn(ctx, league, email);
