@@ -13,7 +13,7 @@ import { freshConvex, pendingJobs } from "../../support/convex/test.harness";
 import { RULE_RUNS } from "../../support/ruleRuns";
 
 /** holdMatch's gameweek. */
-const GAMEWEEK = 8;
+const HELD_GAMEWEEK = 8;
 const FULL_TIME = T0 + 2 * HOUR_MS;
 /** Well past every lock's moment. */
 const LOCKS_DUE = FULL_TIME + DAY_MS;
@@ -40,7 +40,7 @@ test("S05.54: a gameweek's locks falling due together, run in any order, lock ev
         finals: (await ctx.db.query("gameweekStarts").collect()).filter(({ finalAt }) => finalAt !== undefined).map(({ gameweek }) => gameweek),
       }));
       expect(states).toEqual(codes.map(() => "locked"));
-      expect(finals).toEqual([GAMEWEEK]);
+      expect(finals).toEqual([HELD_GAMEWEEK]);
       expect(await pendingJobs(t, internal.table.finalScores.storeEveryLeague)).toHaveLength(1);
     }),
     RULE_RUNS,
