@@ -60,7 +60,7 @@ test("a ping Healthchecks refuses is logged and never fails the job", async () =
 const pinged = (fetch: ReturnType<typeof pings>) => fetch.mock.calls.map(([url]) => url).filter((url) => url.startsWith(BASE));
 
 // The live tick pings nothing: its Healthchecks check was deleted on 19 Nov 2026 (#2097).
-test("each sync pings its check when the cron runs it, and not when it's run by hand; the live tick pings none", async () => {
+test("each sync pings its check when the cron runs it, and not when it's run by hand", async () => {
   vi.stubEnv(PING_URL_ENV, BASE);
   const fetch = pings();
   vi.useFakeTimers({ now: TOP_OF_HOUR });
