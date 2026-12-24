@@ -15,6 +15,7 @@ import type * as admin_feeds from "../admin/feeds.js";
 import type * as admin_leagueJobEmails from "../admin/leagueJobEmails.js";
 import type * as admin_matchStatEditWords from "../admin/matchStatEditWords.js";
 import type * as admin_matchStatEdits from "../admin/matchStatEdits.js";
+import type * as admin_matchStatReads from "../admin/matchStatReads.js";
 import type * as admin_platformSettingDefaults from "../admin/platformSettingDefaults.js";
 import type * as admin_platformSettings from "../admin/platformSettings.js";
 import type * as admin_runLogs from "../admin/runLogs.js";
@@ -572,6 +573,7 @@ declare const fullApi: ApiFromModules<{
   "admin/leagueJobEmails": typeof admin_leagueJobEmails;
   "admin/matchStatEditWords": typeof admin_matchStatEditWords;
   "admin/matchStatEdits": typeof admin_matchStatEdits;
+  "admin/matchStatReads": typeof admin_matchStatReads;
   "admin/platformSettingDefaults": typeof admin_platformSettingDefaults;
   "admin/platformSettings": typeof admin_platformSettings;
   "admin/runLogs": typeof admin_runLogs;
