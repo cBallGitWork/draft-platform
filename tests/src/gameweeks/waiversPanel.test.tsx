@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
 import { runNowRefusals } from "../../../convex/waivers/waiverRunNow";
 import { COMMISSIONER_PATH, COMMISSIONER_SETTINGS_PATH, MY_TEAM_TRANSACTIONS_PATH } from "../../../src/frame/menu";
+import { CLAIMS_TITLE } from "../../../src/myTeam/claims/words";
 import { runNowWords, waiversFactWords, waiversPanelTitle } from "../../../src/gameweeks/words";
 import { whenWords } from "../../../src/shared/when/words";
 import { noFigureWords } from "../../../src/shared/words";
@@ -88,6 +89,9 @@ it("S08.31 See them › opens My team's Transactions on every team's claims", as
 it("S08.31 for a commissioner who runs no team, See them › opens League settings' Waivers tab", async () => {
   openApp(COMMISSIONER_PATH, commissioner);
   expect(await seeThem()).toBe(`${COMMISSIONER_SETTINGS_PATH}#waivers`);
+
+  await userEvent.click((await waivers()).getByRole("link", { name: waiversFactWords.seeThem }));
+  expect(await panel(CLAIMS_TITLE)).toBeTruthy();
 });
 
 it("S08.31 free agency open, and a dash for the next run with none ahead", async () => {
