@@ -63,7 +63,7 @@ function drawnSquad(draw: Draw): PickedFrom[] {
   return Array.from({ length: size }, (_, index) => {
     const own = slots[index] === undefined ? [] : [positionOfSlot(slots[index])];
     const positions = [...new Set([...own, ...drawnFrom(draw, DRAWN_POSITIONS)])];
-    return { playerCode: index + 1, positions, stars: drawnStars(draw, positions), availability: drawnFrom(draw, [...AVAILABILITIES, null]), unheld: draw(10) === 0 };
+    return { playerCode: index + 1, positions, stars: drawnStars(draw, positions), availability: drawnFrom(draw, [...AVAILABILITIES, null]), unheld: draw(10) === 0, notPlaying: false };
   });
 }
 

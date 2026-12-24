@@ -2,7 +2,8 @@
 // Pure, beside ./lineupEdits.ts, whose moves it makes; the save judges it as any other move.
 // Craig's answers of 6 Nov 2026 on #849: an out player is never picked while a fit one can stand in
 // that slot, and a doubtful one is picked on his stars; "?" and "—" rank below any starred player;
-// a tie keeps whoever is already starting, then goes by bench order.
+// a tie keeps whoever is already starting, then goes by bench order. One with no recent minutes is
+// picked as an out one is (Craig, 24 Dec 2026, on #3794).
 
 import { byPitchOrder, playsCell, type Cell } from "../../../convex/lineup/pitch";
 import { rolesFor } from "../../../convex/lineup/roles";
@@ -11,11 +12,11 @@ import { standingIn, startersInOrder, type EditedLineup, type SquadMember, type 
 import { matchedCells } from "./matching";
 
 /** What Quick Pick reads of each squad player. */
-export type PickedFrom = Pick<SquadMember, "playerCode" | "positions" | "stars" | "availability" | "unheld">;
+export type PickedFrom = Pick<SquadMember, "playerCode" | "positions" | "stars" | "availability" | "unheld" | "notPlaying">;
 
 /** Out, so picked only where no fit player can stand: one the football sync doesn't hold is too,
- *  as nothing says he can play. */
-const isOut = ({ availability, unheld }: PickedFrom) => unheld || availability === "out";
+ *  as nothing says he can play, and one with no recent minutes (spec/05 `S05.82`). */
+const isOut = ({ availability, unheld, notPlaying }: PickedFrom) => unheld || notPlaying || availability === "out";
 
 /** His stars in the cell, on the role he has the most for there; "?" and "—" below any star. */
 function starsThere(member: PickedFrom, cell: Cell, shape: readonly Cell[]): number {
