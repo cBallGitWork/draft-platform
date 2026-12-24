@@ -32,11 +32,12 @@ import { descriptionOf } from "../../support/src/describedBy";
 import { admin, commissioner, expectSentToLeagues, manager, newcomer, openApp, visitor } from "../../support/src/shell.harness";
 
 const SENT_AT = Date.parse("2026-10-24T20:00:00Z");
-const entry = (number: number, from: string, message: string, read = false): FeedbackList["entries"][number] => ({
+const entry = (number: number, from: string, message: string, read = false, page: string | null = null): FeedbackList["entries"][number] => ({
   feedbackId: `feedback-${number}` as Id<"feedback">,
   from,
   at: SENT_AT - number * MINUTE_MS,
   message,
+  page,
   read,
 });
 
@@ -154,6 +155,13 @@ describe("the admin's Feedback tab", () => {
       `ann@example.com${whenWords(SENT_AT - MINUTE_MS)}${markRead}${remove}Newest.\nTwo lines.`,
       `bob@example.com${whenWords(SENT_AT - 2 * MINUTE_MS)}${markRead}${remove}Older.`,
     ]);
+  });
+
+  it("S15.16: each message shows the page it was sent from beside the time, and one with none shows neither a blank nor a guess", async () => {
+    openApp(ADMIN_FEEDBACK_PATH, admin, { feedback: { list: { entries: [entry(1, "ann@example.com", "Blank column.", false, "/table?view=form"), entry(2, "bob@example.com", "Old.")], more: false } } });
+    const page = await screen.findByText("/table?view=form");
+    expect(page.previousElementSibling?.textContent).toBe(whenWords(SENT_AT - MINUTE_MS));
+    expect(screen.getByText(whenWords(SENT_AT - 2 * MINUTE_MS)).nextElementSibling?.querySelector("button")).toBeTruthy();
   });
 
   it("S15.7: a message marked read says so, and has no Mark read", async () => {

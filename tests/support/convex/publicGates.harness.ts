@@ -36,6 +36,8 @@ export const GATES = {
   namer: { signedOut: refusals.signedOut, outsider: refusals.notNamer },
   /** The league's own commissioner alone, stepping down. */
   commissioner: { signedOut: refusals.signedOut, outsider: refusals.notCommissioner },
+  /** Whoever runs a league with no commissioner, handing that on. */
+  settingUp: { signedOut: refusals.signedOut, outsider: refusals.notSettingUp },
   deleter: { signedOut: refusals.signedOut, outsider: refusals.notDeleter },
   undoer: { signedOut: refusals.signedOut, outsider: refusals.notUndoer },
   /** Whoever the letter is to. */
@@ -167,6 +169,7 @@ export const gates: Record<string, Gate> = {
   "leagues/leagueDeletion:deleteLeague": "deleter",
   "leagues/leagueDeletion:undo": "undoer",
   "leagues/leagues:create": "admin",
+  "leagues/leagues:handOnSetUp": "settingUp",
   "leagues/leagues:nameCoCommissioner": "namer",
   "leagues/leagues:nameCommissioner": "namer",
   "leagues/leagues:stepDown": "commissioner",

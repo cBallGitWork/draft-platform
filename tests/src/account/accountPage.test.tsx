@@ -35,6 +35,7 @@ import {
 } from "../../../src/account/words";
 import { TABLE_PATH } from "../../../src/frame/menu";
 import { signOutWords } from "../../../src/frame/words";
+import { guideLinkWords } from "../../../src/guide/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { adminSeeing, coCommissioned, commissioned, league, manager, managerIn, miniBeta, newcomer, openApp, withNoPart } from "../../support/src/shell.harness";
 
@@ -48,6 +49,15 @@ describe("S25.1: the Account page, from the top bar beside Sign out", () => {
     await userEvent.click(account);
     expect(app.path()).toBe(ACCOUNT_PATH);
     expect(screen.getByRole("heading", { level: 1, name: ACCOUNT_TITLE })).toBeTruthy();
+  });
+
+  it("is underlined on Account alone, as the Guide's is on the Guide", async () => {
+    openApp(ACCOUNT_PATH, manager);
+    const account = await screen.findByRole("link", { name: accountLinkWords });
+    const guide = screen.getByRole("link", { name: guideLinkWords });
+    expect(account.getAttribute("data-status")).toBe("active");
+    expect(guide.getAttribute("data-status")).toBeNull();
+    expect([...account.classList]).toEqual(expect.arrayContaining([...guide.classList]));
   });
 
   it("someone in no league has it too", async () => {
@@ -226,6 +236,29 @@ describe("S25.8: deleting the account takes two are you sures, then signs him ou
     expect(screen.queryByText(deleteAccountWords.first.question)).toBeNull();
     expect(screen.getByRole("button", { name: deleteAccountWords.open })).toBeTruthy();
     expect(app.auth.deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it("Escape is No at either question, and the focus goes back to Delete account", async () => {
+    const app = openApp(ACCOUNT_PATH, manager);
+    for (const answers of [[], [deleteAccountWords.first.yes]]) {
+      await openDelete();
+      for (const yes of answers) await press(yes);
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole("button", { name: deleteAccountWords.open }));
+    }
+    expect(app.auth.deleteAccount).not.toHaveBeenCalled();
+  });
+
+  it("neither Escape nor No hides the question once the delete is running", async () => {
+    const app = openApp(ACCOUNT_PATH, manager);
+    app.auth.deleteAccount.mockReturnValue(new Promise(() => {}));
+    await openDelete();
+    await press(deleteAccountWords.first.yes);
+    await press(deleteAccountWords.second.yes);
+    await userEvent.keyboard("{Escape}");
+    await press(deleteAccountWords.second.no);
+    expect(screen.getByText(deleteAccountWords.second.question)).toBeTruthy();
   });
 
   it("Keep it at the second leaves the account", async () => {

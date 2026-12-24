@@ -98,6 +98,30 @@ describe("deleting an account", () => {
     expect(await onTheList(t, ANN)).toBe(false);
     expect(await ann.query(api.signIn.account.signedInAs, {})).toBeNull();
   });
+
+  test("clears the failed sign-ins counted against him and his sessions' verifiers, and nobody else's (S25.8)", async () => {
+    const ann = await actingAs(t, ANN);
+    await actingAs(t, BOB);
+    await t.run(async (ctx) => {
+      for (const email of [ANN, BOB]) {
+        const user = (await ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)).unique())!;
+        const sessionId = await ctx.db.insert("authSessions", { userId: user._id, expirationTime: Date.now() + 60_000 });
+        await ctx.db.insert("authVerifiers", { sessionId, signature: email });
+        const accountId = await ctx.db.insert("authAccounts", { userId: user._id, provider: "test-account", providerAccountId: email });
+        for (const identifier of [email, accountId]) await ctx.db.insert("authRateLimits", { identifier, attemptsLeft: 3, lastAttemptTime: Date.now() });
+      }
+    });
+
+    await ann.mutation(api.signIn.deleteAccount.deleteAccount, {});
+
+    const left = await t.run(async (ctx) => ({
+      verifiers: (await ctx.db.query("authVerifiers").collect()).map(({ signature }) => signature),
+      limits: (await ctx.db.query("authRateLimits").collect()).map(({ identifier }) => identifier),
+      bobsAccounts: (await ctx.db.query("authAccounts").collect()).filter(({ providerAccountId }) => providerAccountId === BOB).map(({ _id }) => _id as string),
+    }));
+    expect(left.verifiers).toEqual([BOB]);
+    expect(left.limits).toEqual([BOB, ...left.bobsAccounts.slice(-1)]);
+  });
 });
 
 test("is refused for the manager setting up a league with no commissioner, naming it (S25.10, S01.1)", async () => {
