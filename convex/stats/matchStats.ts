@@ -10,7 +10,7 @@ import { countedStats, moveSeasonTotals, seasonOfMatch, type RecordChange } from
 import { repriceChanged } from "./seasonPointsQueue";
 import { rebuildTotalsIfNoneKept } from "./seasonRebuilds";
 import { playerByCode } from "../shared/players";
-import { closeWaiting, goalsCloseAt, lockAtOf, windowEndsAt } from "./dubiousGoalRows";
+import { closeWaiting, lockAtOf, windowEndsAt } from "./dubiousGoalRows";
 import { askToStoreFinal } from "./gameweekFinals";
 import { isAbandoned, matchRecordsOf, statusOf } from "./matchRecordReads";
 import { readOnce } from "../shared/readOnce";
@@ -101,7 +101,7 @@ export const upsertMatch = internalMutation({
     const completeAt = complete ? (status?.completeAt ?? firstFound) : undefined;
     const timedFrom = completeAt ?? (workedOut ? fullTimeAt : undefined);
     const windowEnds = timedFrom === undefined ? undefined : await windowEndsAt(ctx, { fullTimeAt, completeAt: timedFrom });
-    const lockAt = windowEnds !== undefined && workedOut ? Math.max(windowEnds, await goalsCloseAt(ctx, { fullTimeAt })) : windowEnds;
+    const lockAt = timedFrom !== undefined && workedOut ? await lockAtOf(ctx, { fixtureCode, fullTimeAt, completeAt: timedFrom, workedOut }) : windowEnds;
     const locksNow = loading && lockAt !== undefined && lockAt <= readAt;
     const state: State = locksNow ? "locked" : complete ? "complete" : "provisional";
     const fields = { fixtureCode, competition, state, fullTimeAt, completeAt, workedOut: workedOut ? (true as const) : undefined, lastReadAt: readAt, ...(locksNow && { lockedAt: lockAt }) };
