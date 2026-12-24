@@ -221,8 +221,11 @@ const NO_LETTER: Record<string, string> = {
   "admin/testLeague:signInAs": "Not a change to the league: a staging-only sign-in as one of its bots (spec/20 S20.28)",
 };
 
-/** Each letter filed in the league, oldest first, as who it went to. */
-const lettersIn = ({ t, leagueId }: World) => t.run(async (ctx) => (await ctx.db.query("letters").collect()).filter((letter) => letter.leagueId === leagueId).map(({ to }) => to));
+/** Each letter filed in the league, by its id: who it went to, and what it says. */
+const lettersIn = async ({ t, leagueId }: World) => {
+  const letters = await t.run(async (ctx) => (await ctx.db.query("letters").collect()).filter((letter) => letter.leagueId === leagueId));
+  return new Map(letters.map(({ _id, to, subject, body }) => [_id, { to, says: `${subject}: ${body}` }]));
+};
 /** Everyone with a part in the league as it is now. */
 const everyoneIn = ({ t, leagueId }: World) => t.run(async (ctx) => wholeLeague(ctx, (await ctx.db.get("leagues", leagueId))!));
 
@@ -235,10 +238,12 @@ describe.each([
     const w = await world();
     const by = await actingAs(w.t, email);
     if (first) await first(w, by);
-    const before = (await lettersIn(w)).length;
+    const before = await lettersIn(w);
     await change(w, by);
 
-    const to = new Set((await lettersIn(w)).slice(before));
+    // A new letter, or the day's own letter now telling this too (S16.18).
+    const filed = [...(await lettersIn(w))].filter(([id, { says }]) => before.get(id)?.says !== says);
+    const to = new Set(filed.map(([, letter]) => letter.to));
     const missed = (told ?? (await everyoneIn(w))).filter((reader) => !to.has(reader));
     expect(to.size).toBeGreaterThan(0);
     expect(missed).toEqual([]);
