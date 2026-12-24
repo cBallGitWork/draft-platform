@@ -20,8 +20,8 @@ import { FORM_GAMEWEEKS } from "../../convex/squads/squadLimits";
 import { previewDone, previewGameMode, previewGameweek, previewSays, proLeague } from "../shared/preview";
 import { previewIdOf } from "../shared/previewDraw";
 import { PREVIEW_UNPLAYED, previewFlagOf } from "../myTeam/tactics/preview";
-import { previewClubMatch, previewClubPostponed, previewClubUpcoming, previewFullTimeGoals } from "../premierLeague/preview";
-import type { GameweekMatch } from "../premierLeague/seam";
+import { previewClubMatch, previewClubPostponed, previewClubUpcoming, previewFullTimeGoals } from "../competition/preview";
+import type { GameweekMatch } from "../competition/seam";
 import { pointsOf, seasonFigures } from "./gameLog";
 import type { CardAction, PlayedMatch, PlayerCard, PlayerCardSeam, PositionRank, RuledGoal, WaiverChanges } from "./seam";
 
@@ -107,7 +107,7 @@ function playedOf(player: PreviewPlayer, gameweek: number, match: GameweekMatch,
   };
 }
 
-/** His matches this season, newest first: his club's in Football's gameweeks (../premierLeague/
+/** His matches this season, newest first: his club's in Football's gameweeks (../competition/
  *  preview.ts) he played in, the newest maybe still being played. */
 function matchesOf(player: PreviewPlayer): PlayedMatch[] {
   const played = SO_FAR.flatMap((gameweek) => {

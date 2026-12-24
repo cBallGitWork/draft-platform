@@ -20,7 +20,7 @@ import { RULES_TITLE } from "../../../src/leagueSettings/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { LEAGUES_TITLE } from "../../../src/leagues/words";
 import { MAIL_TITLE, unreadTabLabel } from "../../../src/mail/words";
-import { matchPath } from "../../../src/premierLeague/paths";
+import { matchPath } from "../../../src/competition/paths";
 import { playerCardPath } from "../../../src/playerCard/paths";
 import { scoringPath } from "../../../src/scoring/paths";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";

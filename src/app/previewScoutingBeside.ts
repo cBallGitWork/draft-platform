@@ -5,7 +5,7 @@
 import { NEXT_MATCHES_SHOWN } from "../../convex/squads/squadLimits";
 import { previewFlagOf } from "../myTeam/tactics/preview";
 import { previewSeasonOf } from "../playerCard/preview";
-import { previewClubUpcoming } from "../premierLeague/preview";
+import { previewClubUpcoming } from "../competition/preview";
 import { previewClubs, previewGameweek } from "../shared/preview";
 import { PREVIEW_PERIOD_GAMEWEEKS, previewPlayers, previewPlayersListOf, previewScouting } from "../scouting/preview";
 import type { BesideList, Period, ScoutingSeam } from "../scouting/seam";

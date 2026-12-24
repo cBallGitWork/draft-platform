@@ -2,7 +2,7 @@
 
 import { vi } from "vitest";
 import type { FirstKickoff } from "../../../src/shared/openingGameweek";
-import type { ClubPageData, ClubSquad, GameweekMatch, MatchPageData, PlStandings, PremierLeagueSeam } from "../../../src/premierLeague/seam";
+import type { ClubPageData, ClubSquad, GameweekMatch, MatchPageData, PlStandings, CompetitionSeam } from "../../../src/competition/seam";
 
 import { PL_GAMEWEEKS } from "../convex/footballRows.harness";
 import { serverStore } from "./serverStore";
@@ -52,16 +52,16 @@ export type PremierLeagueData = {
 export function fakePremierLeague({ seasonGameweeks = PL_GAMEWEEKS, firstKickoffs = [], matches = {}, standings = NO_STANDINGS, match = null, club = null, squad = null, loading = false, markRefusal = null }: PremierLeagueData = {}) {
   const held = serverStore<Record<number, GameweekMatch[] | undefined>>({ ...matches });
   const heldStandings = serverStore(standings);
-  const markAbandoned = vi.fn<ReturnType<PremierLeagueSeam["useAbandonedMark"]>>(() => Promise.resolve(markRefusal));
+  const markAbandoned = vi.fn<ReturnType<CompetitionSeam["useAbandonedMark"]>>(() => Promise.resolve(markRefusal));
   return {
-    useGameweeks: vi.fn<PremierLeagueSeam["useGameweeks"]>(() => (loading ? undefined : { seasonGameweeks, firstKickoffs })),
-    useGameweekMatches: vi.fn<PremierLeagueSeam["useGameweekMatches"]>((gameweek) =>
+    useGameweeks: vi.fn<CompetitionSeam["useGameweeks"]>(() => (loading ? undefined : { seasonGameweeks, firstKickoffs })),
+    useGameweekMatches: vi.fn<CompetitionSeam["useGameweekMatches"]>((gameweek) =>
       held.use((byGameweek) => (loading ? undefined : gameweek in byGameweek ? byGameweek[gameweek] : NO_MATCHES)),
     ),
-    useStandings: vi.fn<PremierLeagueSeam["useStandings"]>(() => heldStandings.use((table) => (loading ? undefined : table))),
-    useMatch: vi.fn<PremierLeagueSeam["useMatch"]>(() => (loading ? undefined : match)),
-    useClub: vi.fn<PremierLeagueSeam["useClub"]>(() => (loading ? undefined : club)),
-    useClubSquad: vi.fn<PremierLeagueSeam["useClubSquad"]>(() => (loading ? undefined : squad)),
+    useStandings: vi.fn<CompetitionSeam["useStandings"]>(() => heldStandings.use((table) => (loading ? undefined : table))),
+    useMatch: vi.fn<CompetitionSeam["useMatch"]>(() => (loading ? undefined : match)),
+    useClub: vi.fn<CompetitionSeam["useClub"]>(() => (loading ? undefined : club)),
+    useClubSquad: vi.fn<CompetitionSeam["useClubSquad"]>(() => (loading ? undefined : squad)),
     /** Each mark the admin set or took back, as the server was asked: saved unless `markRefusal` says why not. */
     useAbandonedMark: () => markAbandoned,
     markAbandoned,

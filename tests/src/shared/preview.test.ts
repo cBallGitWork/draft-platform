@@ -5,7 +5,7 @@ import { previewHome } from "../../../src/home/preview";
 import { previewClaims } from "../../../src/myTeam/claims/preview";
 import { previewMatchup } from "../../../src/matchup/preview";
 import { openingGameweek } from "../../../src/shared/openingGameweek";
-import { previewPremierLeague } from "../../../src/premierLeague/preview";
+import { previewPremierLeague } from "../../../src/competition/preview";
 import { previewPlayerCard } from "../../../src/playerCard/preview";
 import { previewPlayers } from "../../../src/scouting/preview";
 import { previewGameweek, previewTeamNames, proLeague } from "../../../src/shared/preview";

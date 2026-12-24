@@ -10,9 +10,9 @@ import { closeBreakdownLabel, openBreakdownLabel } from "../../src/matchup/words
 import { LETTERS_TITLE } from "../../src/mail/words";
 import { savedWords, selectionTableLabel, swapLabel } from "../../src/myTeam/tactics/words";
 import { playerCardPath } from "../../src/playerCard/paths";
-import { previewMatch } from "../../src/premierLeague/matchPreview";
-import { matchPath } from "../../src/premierLeague/paths";
-import { matchTabWords, playerStatsLabel, statViewWords } from "../../src/premierLeague/words";
+import { previewMatch } from "../../src/competition/matchPreview";
+import { matchPath } from "../../src/competition/paths";
+import { matchTabWords, playerStatsLabel, statViewWords } from "../../src/competition/words";
 import { previewWaiverOutcomes } from "../../src/playerCard/preview";
 import { claimWords, whoGoesLabel } from "../../src/playerCard/words";
 import { previewPlayers } from "../../src/scouting/preview";

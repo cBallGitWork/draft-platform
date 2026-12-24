@@ -5,7 +5,7 @@ import { within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { CLUB_COLOURS } from "../../../convex/football/clubs/clubColours";
 import { styledColour } from "../../support/src/styledColour";
-import type { PlStandings } from "../../../src/premierLeague/seam";
+import type { PlStandings } from "../../../src/competition/seam";
 import { COMPETITION_TABLE_LINES } from "../../../convex/football/competitionTable/tableLines";
 import {
   loadingTableWords,
@@ -17,7 +17,7 @@ import {
   TABLE_TITLE,
   tableColumns,
   tableLineWords,
-} from "../../../src/premierLeague/words";
+} from "../../../src/competition/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";
 import { ARSENAL, CHELSEA, FOREST, SPURS, standingsRow } from "../../support/src/premierLeague.harness";
 import { openSection } from "../../support/src/premierLeagueScreen.harness";

@@ -6,7 +6,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { HOME_PATH, MATCHUP_PATH, MY_TEAM_PATH, SCOUTING_PATH, TABLE_PATH } from "../../../src/frame/menu";
-import { matchPath } from "../../../src/premierLeague/paths";
+import { matchPath } from "../../../src/competition/paths";
 import { leagueTableOf } from "../../../src/table/drawnTable";
 import { gameweekWords } from "../../../src/shared/when/words";
 import { nextGameweekLabel } from "../../../src/shared/controls/words";

@@ -11,8 +11,8 @@ import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { PREMIER_LEAGUE_PATH } from "../../../src/frame/menu";
 import { formLabel } from "../../../src/shared/match/words";
 import { playerCardPath } from "../../../src/playerCard/paths";
-import { clubPath, matchPath } from "../../../src/premierLeague/paths";
-import type { ClubPageData, ClubPageFixture } from "../../../src/premierLeague/seam";
+import { clubPath, matchPath } from "../../../src/competition/paths";
+import type { ClubPageData, ClubPageFixture } from "../../../src/competition/seam";
 import {
   clubTabWords,
   daysAwayWords,
@@ -29,7 +29,7 @@ import {
   scoreWords,
   TABLE_TITLE,
   toBeConfirmed,
-} from "../../../src/premierLeague/words";
+} from "../../../src/competition/words";
 import { ARSENAL, CHELSEA, FOREST, plMatch, SPURS, standingsRow, type PremierLeagueData } from "../../support/src/premierLeague.harness";
 import { HELD, SAKA } from "../../support/src/playerCardScreen.harness";
 import { adminSeeing, expectSentToLeagues, league, manager, newcomer, openApp } from "../../support/src/shell.harness";

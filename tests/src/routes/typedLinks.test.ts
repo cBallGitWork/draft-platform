@@ -1,7 +1,7 @@
 import { linkOptions } from "@tanstack/react-router";
 import { expect, test } from "vitest";
 import { MY_TEAM_PATH } from "../../../src/frame/menu";
-import { MATCH_ROUTE } from "../../../src/premierLeague/paths";
+import { MATCH_ROUTE } from "../../../src/competition/paths";
 import "../../../src/routes/router";
 
 // The router is registered (routes/router.tsx), so a link is checked against the routes when the

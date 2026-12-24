@@ -2,7 +2,7 @@
 // and both are read, else nothing, so the page shows "v".
 
 import { expect, it } from "vitest";
-import { goalsWords, scoreWords } from "../../../src/premierLeague/words";
+import { goalsWords, scoreWords } from "../../../src/competition/words";
 
 it.each([
   ["upcoming", null, null],

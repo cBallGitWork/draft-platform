@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { DAY_MS, HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
 import { MY_TEAM_PATH, PREMIER_LEAGUE_PATH } from "../../../src/frame/menu";
-import type { GameweekMatch } from "../../../src/premierLeague/seam";
+import type { GameweekMatch } from "../../../src/competition/seam";
 import {
   competitionsLabel,
   dayWords,
@@ -24,7 +24,7 @@ import {
   PREMIER_LEAGUE_TITLE,
   scoreWords,
   versusWords,
-} from "../../../src/premierLeague/words";
+} from "../../../src/competition/words";
 import { fullTime, halfTime } from "../../../src/shared/match/words";
 import { menuWords } from "../../../src/shared/words";
 import { nextGameweekLabel, previousGameweekLabel } from "../../../src/shared/controls/words";

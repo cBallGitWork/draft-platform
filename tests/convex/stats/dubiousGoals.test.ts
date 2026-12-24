@@ -14,7 +14,7 @@ import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
 import { GAMEWEEK, HULL_SCORER, LEAGUE_KICKOFF, readTable, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
-import { PREMIER_LEAGUE_TITLE } from "../../../src/premierLeague/words";
+import { PREMIER_LEAGUE_TITLE } from "../../../src/competition/words";
 import { actingAs, ADMIN, ANN, COMMISSIONER, OUTSIDER } from "../../support/convex/leagues.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { fullTimeRead, PREMIER_LEAGUE, SCOTTISH, TOKEN } from "../../support/convex/sportmonks.harness";

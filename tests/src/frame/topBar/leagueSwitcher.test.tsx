@@ -17,7 +17,7 @@ import { matchupLink } from "../../../../src/matchup/paths";
 import { otherTeamPath } from "../../../../src/myTeam/paths";
 import { playerCardPath } from "../../../../src/playerCard/paths";
 import { OVERRIDE_TITLE, overrideLabels } from "../../../../src/playerCard/words";
-import { clubPath } from "../../../../src/premierLeague/paths";
+import { clubPath } from "../../../../src/competition/paths";
 import { scoringPath } from "../../../../src/scoring/paths";
 import { SCORING_TITLE } from "../../../../src/scoring/words";
 import { ESCAPE_KEY } from "../../../../src/shared/browserEvents";

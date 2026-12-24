@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { MatchBreakdown } from "../../convex/matchup/matchupShape";
 import type { RoleLine } from "../../convex/scoring/breakdownShape";
-import { matchPath } from "../premierLeague/paths";
+import { matchPath } from "../competition/paths";
 import { playerCardPath } from "../playerCard/paths";
 import { isShownLine } from "../ui/match/Breakdown";
 import { ClubMark } from "../ui/ClubName";

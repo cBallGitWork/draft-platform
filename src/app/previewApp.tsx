@@ -19,7 +19,7 @@ import { previewPatches } from "../patches/preview";
 import { previewAuth, previewLeagues, previewSession } from "./preview";
 import { previewScoringFor } from "../scoring/preview";
 import { previewPlayerCard } from "../playerCard/preview";
-import { previewPremierLeague } from "../premierLeague/preview";
+import { previewPremierLeague } from "../competition/preview";
 import { previewScouting } from "../scouting/preview";
 import { previewBeside } from "./previewScoutingBeside";
 import { ShellApp } from "./ShellApp";

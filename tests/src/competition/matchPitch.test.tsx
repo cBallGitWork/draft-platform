@@ -18,7 +18,7 @@ import {
   sideFormationWords,
   unusedLabel,
   wentOffWords,
-} from "../../../src/premierLeague/words";
+} from "../../../src/competition/words";
 import { man, matchOf, openMatch } from "../../support/src/matchPage.harness";
 import { ARSENAL, CHELSEA } from "../../support/src/premierLeague.harness";
 import { MY_TEAM_NAME } from "../../support/src/teams.harness";

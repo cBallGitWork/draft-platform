@@ -14,7 +14,7 @@ import { TIMED_JOBS_SETTING } from "../../../../convex/outbound/deploymentSettin
 import { LIVE_WINDOW_MS } from "../../../../convex/football/feed/dueMatches";
 import { DAY_MS, HOUR_MS, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { UNSEEN_LOOKBACK_MS } from "../../../../convex/stats/matchStatsDue";
-import { PREMIER_LEAGUE_TITLE } from "../../../../src/premierLeague/words";
+import { PREMIER_LEAGUE_TITLE } from "../../../../src/competition/words";
 import { feedsAt } from "../../../support/convex/feeds.harness";
 import { GAMEWEEK, HULL_SCORER, readTable, LEAGUE_KICKOFF, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
 import { actingAs, ADMIN } from "../../../support/convex/leagues.harness";

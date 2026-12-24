@@ -4,7 +4,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { NamedMan } from "../../convex/matchup/matchupShape";
 import { PREMIER_LEAGUE_PATH } from "../frame/menu";
 import { playerCardOnMatch, playerCardPath } from "../playerCard/paths";
-import { matchPath } from "../premierLeague/paths";
+import { matchPath } from "../competition/paths";
 import { hasKickedOff, PlayedState } from "../ui/match/PlayedState";
 import { goalsWords } from "../shared/match/words";
 import { PanelNote } from "../ui/Panel";

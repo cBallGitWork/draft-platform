@@ -34,7 +34,7 @@ import {
   wentOffNote,
   whoMadeItLabel,
 } from "../../../src/admin/dubiousGoalsTab/words";
-import { PREMIER_LEAGUE_TITLE } from "../../../src/premierLeague/words";
+import { PREMIER_LEAGUE_TITLE } from "../../../src/competition/words";
 import { adminTabsLabel, dubiousGoalsTabWords, feedsTabWords, loadingWords, matchesTabWords, moreAsksWords, scoringTabWords } from "../../../src/admin/words";
 import { fakeAdmin } from "../../support/src/admin.harness";
 import { serverStore } from "../../support/src/serverStore";

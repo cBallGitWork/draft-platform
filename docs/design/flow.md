@@ -210,12 +210,12 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 | Matchup | `/matchup` | src/matchup/MatchupPage.tsx | spec/10 The matchup, spec/12 | built |
 | Trades (Offers) | `/trades` | src/trades/OffersPage.tsx | spec/12 Trades, spec/08 Trades | built |
 | New offer, a tab of Trades | `/trades/new` | src/trades/NewOfferPage.tsx | spec/12 Trades, spec/08 Trades | built |
-| Premier League | `/premier-league` | src/premierLeague/PremierLeaguePage.tsx | spec/18 | built |
-| Match | `/premier-league/match/$fixtureCode` | src/premierLeague/MatchPage.tsx | spec/10 The match page | built |
+| Premier League | `/premier-league` | src/competition/CompetitionPage.tsx | spec/18 | built |
+| Match | `/premier-league/match/$fixtureCode` | src/competition/MatchPage.tsx | spec/10 The match page | built |
 | Player card | `/leagues/$leagueId/players/$playerCode` | src/playerCard/PlayerCardPage.tsx | spec/12 The player card, spec/05, spec/14, spec/19 | built |
 | Another team's settings, for the admin | `/leagues/$leagueId/teams/$teamId/settings` | src/myTeam/SettingsPage.tsx | spec/12 S12.32, spec/15 | built |
 | Another team's squad, read-only | `/leagues/$leagueId/teams/$teamId` | src/myTeam/OtherTeamPage.tsx | spec/12 The player card | built |
-| Club | `/premier-league/club/$clubCode` | src/premierLeague/ClubPage.tsx | spec/18 Club pages | built |
+| Club | `/premier-league/club/$clubCode` | src/competition/ClubPage.tsx | spec/18 Club pages | built |
 | Commissioner, tab Gameweeks | `/commissioner` | src/gameweeks/GameweeksPage.tsx | spec/12 S12.18, spec/13 Gameweeks | built |
 | Commissioner, tab Invites | `/commissioner/invites` | src/joining/InvitesPage.tsx | spec/12 S12.18, spec/13 Joining | built |
 | Commissioner, tab Squads | `/commissioner/squads` | src/squads/SquadsPage.tsx | spec/12 S12.18, spec/15 Assigning players | built |

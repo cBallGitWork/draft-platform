@@ -4,12 +4,12 @@ import { api } from "../../convex/_generated/api";
 import { matchPageAt } from "../../convex/matchup/commentaryAt";
 import { refusalOf } from "../shared/refusal";
 import { changeFailedWords } from "../shared/words";
-import type { PremierLeagueSeam } from "./seam";
+import type { CompetitionSeam } from "./seam";
 
 /** The Premier League seam filled in by Convex. The match page is read without the minute, so it
  *  is read again only when its data changes; its commentary's delay is judged here at the screen's
  *  minute (#1550; commentaryAt.ts). */
-export const livePremierLeague: PremierLeagueSeam = {
+export const liveCompetition: CompetitionSeam = {
   useGameweeks: () => useQuery(api.football.competitionTable.rounds.firstKickoffs, {}),
   useGameweekMatches: (gameweek) => useQuery(api.football.matches.matchScores.ofGameweek, { gameweek }),
   useMatch: (leagueId, now, fixtureCode) => {

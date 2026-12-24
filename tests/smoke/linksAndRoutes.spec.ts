@@ -20,7 +20,7 @@ import { closeSelectedLabel, onPitchWords, pitchLabel } from "../../src/myTeam/t
 import { joinPath } from "../../convex/joining/joiningShared";
 import { playerCardPath } from "../../src/playerCard/paths";
 import { backWords } from "../../src/playerCard/words";
-import { MATCH_ROUTE } from "../../src/premierLeague/paths";
+import { MATCH_ROUTE } from "../../src/competition/paths";
 import { availabilityWords, nameLabel } from "../../src/scouting/words";
 import { miniBeta, previewGameweek, proLeague } from "../../src/shared/preview";
 import { previewIdOf } from "../../src/shared/previewDraw";

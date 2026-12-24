@@ -32,7 +32,7 @@ import type { MyTeamSeam } from "../myTeam/seam";
 import { PatchBanner } from "../patches/PatchBanner";
 import type { PatchesSeam } from "../patches/seam";
 import type { PlayerCardSeam } from "../playerCard/seam";
-import type { PremierLeagueSeam } from "../premierLeague/seam";
+import type { CompetitionSeam } from "../competition/seam";
 import type { ScoringSeam } from "../scoring/seam";
 import type { ScoutingSeam } from "../scouting/seam";
 import { SIGN_IN_PATH, signInSearchFor, signInSearchOf } from "../signIn/paths";
@@ -64,7 +64,7 @@ export type ShellContext = {
   home: HomeSeam;
   myTeam: MyTeamSeam;
   matchup: MatchupSeam;
-  premierLeague: PremierLeagueSeam;
+  premierLeague: CompetitionSeam;
   admin: AdminSeam;
   feedback: FeedbackSeam;
   patches: PatchesSeam;

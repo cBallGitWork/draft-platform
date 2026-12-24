@@ -1,7 +1,7 @@
 // The order a club page's Squad tab lists the club's players (#1937; spec/18 `S18.8`; the approved
 // picture): by group, GK, DEF, MID, AM, FWD, no position last; in a group by season points, most
 // first, a man with none last; then by name. Pure, so the server's page and the preview's
-// (src/premierLeague/preview.ts) sort alike.
+// (src/competition/preview.ts) sort alike.
 
 import { SQUAD_GROUPS, type SquadGroup } from "../positions/positionTables";
 import type { SquadPlayer } from "./clubSquad";

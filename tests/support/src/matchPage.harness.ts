@@ -1,8 +1,8 @@
 // The match page's tests' one match (#45; spec/10, The match page): Arsenal v Chelsea, live, and
 // the app opened at it. The page's tests share it across files.
 
-import type { MatchMan, MatchPageData } from "../../../src/premierLeague/seam";
-import { matchPath } from "../../../src/premierLeague/paths";
+import type { MatchMan, MatchPageData } from "../../../src/competition/seam";
+import { matchPath } from "../../../src/competition/paths";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { NO_SUB } from "../../../convex/match/matchSubs";
 import { ARSENAL, CHELSEA, type PremierLeagueData } from "./premierLeague.harness";
