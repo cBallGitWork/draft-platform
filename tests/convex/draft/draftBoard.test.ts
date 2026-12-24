@@ -38,7 +38,7 @@ beforeEach(async () => {
 
 describe("the board", () => {
   test("holds no picks before the draft, with the caller's team and the league's pick time", async () => {
-    expect(await board(ANN)).toEqual({ picks: [], yourTeamId: teams[0], pickSeconds: 90, yourAutoPick: { on: false, timeouts: 0, limit: 2 }, tradedPicks: [], maxPerClub: null });
+    expect(await board(ANN)).toEqual({ picks: [], yourTeamId: teams[0], pickSeconds: 90, yourAutoPick: { on: false, timeouts: 0, limit: 2 }, tradedPicks: [], maxPerClub: null, lastPickAt: null });
     expect(await board(COMMISSIONER)).toMatchObject({ yourTeamId: null });
   });
 
@@ -51,6 +51,14 @@ describe("the board", () => {
       { pick: 1, teamId: teams[0], auto: false, player: { code: SAKA.code, name: "Saka", clubShortName: "ARS", position: "W" } },
       { pick: 2, teamId: teams[1], auto: false, player: { code: PALMER.code, name: "Palmer", clubShortName: "CHE", position: "CAM" } },
     ]);
+  });
+
+  test("says when the last pick was made", async () => {
+    await (await as(COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
+    await pick(ANN, SAKA.code);
+    await pick(BOB, PALMER.code);
+    const rows = await t.run((ctx) => ctx.db.query("draftPicks").withIndex("by_leagueId_and_pick", (q) => q.eq("leagueId", leagueId)).collect());
+    expect((await board(BOB)).lastPickAt).toBe(rows[1].at);
   });
 
   test("names a pick's main position as his card and Scouting do, skipping an unpriced SS for his ST (#1790)", async () => {

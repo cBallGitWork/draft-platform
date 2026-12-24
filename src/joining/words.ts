@@ -7,7 +7,7 @@ import type { Delivery } from "../../convex/joining/joining";
 import { INVITE_DAYS, ROWS_SHOWN, aNewTeamWords } from "../../convex/joining/joiningShared";
 import { unsentLinkWords } from "../leagues/words";
 import { capitalised } from "../../convex/shared/moments";
-import { noManagerWords } from "../shared/words";
+import { joinRequestsWords, noManagerWords } from "../shared/words";
 import { dateWords } from "../shared/when/words";
 
 /** The commissioner's page: its title, and the link to it from their leagues. */
@@ -88,7 +88,7 @@ export const linkHint = "Opening it only asks to join. You approve each request.
 
 /** The join requests the link made, each approved to a team or refused. */
 export const requestsWords = {
-  title: "Join requests",
+  title: joinRequestsWords,
   asked: (askedAt: number) => `Asked ${dateWords(askedAt)}`,
   teamLabel: (email: string) => `Team for ${email}`,
   approve: "Approve",

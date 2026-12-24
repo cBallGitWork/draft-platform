@@ -36,6 +36,11 @@ export const liveHome: HomeSeam = {
       return commentary === undefined ? undefined : leagueHomeAt(held, { gameweek: open.gameweek, commentary }, now);
     }, [held, open, commentary, now]);
   },
+  useGameweek: (leagueId, now) => useClock(leagueId, now)?.gameweek,
+  useRunLeagueJobs: (leagueId, now) => {
+    const gameweek = useClock(leagueId, now)?.gameweek;
+    return useLastLoaded(useQuery(api.home.runLeague.jobs, gameweek === undefined ? "skip" : { leagueId, gameweek }), leagueId);
+  },
   useFlaggedStarters: (leagueId, now) => {
     const gameweek = useClock(leagueId, now)?.gameweek;
     const held = useLastLoaded(
