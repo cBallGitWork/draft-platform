@@ -250,6 +250,17 @@ describe("S25.8: deleting the account takes two are you sures, then signs him ou
     expect(app.auth.deleteAccount).not.toHaveBeenCalled();
   });
 
+  it("neither Escape nor No hides the question once the delete is running", async () => {
+    const app = openApp(ACCOUNT_PATH, manager);
+    app.auth.deleteAccount.mockReturnValue(new Promise(() => {}));
+    await openDelete();
+    await press(deleteAccountWords.first.yes);
+    await press(deleteAccountWords.second.yes);
+    await userEvent.keyboard("{Escape}");
+    await press(deleteAccountWords.second.no);
+    expect(screen.getByText(deleteAccountWords.second.question)).toBeTruthy();
+  });
+
   it("Keep it at the second leaves the account", async () => {
     const app = openApp(ACCOUNT_PATH, manager);
     await openDelete();

@@ -40,7 +40,9 @@ export function DeleteAccount({ cannotDelete, deleteAccount, signOut }: { cannot
   const [backed, setBacked] = useState(false);
   const { busy, problem, run } = useChange();
 
+  /** No, or Escape. Once the delete is running it can't be called off, so the question stays up. */
   function cancel() {
+    if (busy) return;
     setBacked(true);
     setAsked(0);
   }
