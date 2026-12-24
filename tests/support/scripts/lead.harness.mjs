@@ -4,17 +4,19 @@ import { join } from "node:path";
 import { REPO_ROOT } from "./repoRoot.mjs";
 import { scratchDir } from "./scratchDir.mjs";
 
-// Runs one step of the lead (.github/workflows/lead.yml) as it stands, its shell and its jq, against a
-// `gh` that answers with GitHub's shapes, so a test reads what the lead would do from what it says.
+// Runs one step of a workflow, the lead's (.github/workflows/lead.yml) or another's, as it stands, its shell and its
+// jq, against a `gh` that answers with GitHub's shapes, so a test reads what the step would do from what it says.
 
 const LEAD = ".github/workflows/lead.yml";
-const lead = readFileSync(join(REPO_ROOT, LEAD), "utf8");
+const read = (workflow) => readFileSync(join(REPO_ROOT, workflow), "utf8");
+const lead = read(LEAD);
 
 /** A step's `run: |` block, its indent taken off. */
-function stepScript(name) {
-  const from = lead.indexOf(`      - name: ${name}\n`);
-  const block = lead.slice(from).match(/^ {8}run: \|\n((?: {10}.*\n|\n)+)/m);
-  if (from < 0 || !block) throw new Error(`${LEAD} has no step "${name}" with a script`);
+function stepScript(name, workflow) {
+  const text = read(workflow);
+  const from = text.indexOf(`      - name: ${name}\n`);
+  const block = text.slice(from).match(/^ {8}run: \|\n((?: {10}.*\n|\n)+)/m);
+  if (from < 0 || !block) throw new Error(`${workflow} has no step "${name}" with a script`);
   return block[1].replace(/^ {10}/gm, "");
 }
 
@@ -55,15 +57,22 @@ const { status, stdout, stderr } = spawnSync("jq", ["-r", args[args.indexOf("--j
 process.stderr.write(stderr); process.stdout.write(stdout); process.exit(status);
 `;
 
-/** Runs the step `name` with these answers, the first match winning; returns what it said and what it asked GitHub to change. */
-export function runLeadStep(name, answers, env = {}) {
+/** Every plain value in the env of `job`, a job of `workflow`. */
+export function jobEnv(workflow, job) {
+  const text = read(workflow);
+  const [, block] = text.slice(text.indexOf(`\n  ${job}:\n`)).match(/^ {4}env:\n((?: {6}.*\n)+)/m);
+  return Object.fromEntries([...block.matchAll(/^ {6}(\w+): (?:"([^"]*)"|'([^']*)'|([^\s"'$#]+))/gm)].map(([, key, double, single, plain]) => [key, double ?? single ?? plain]));
+}
+
+/** Runs the lead's step `name`, or `workflow`'s, with these answers, the first match winning; returns what it said and what it asked GitHub to change. */
+export function runLeadStep(name, answers, env = {}, workflow = LEAD) {
   const dir = scratchDir("lead-");
   for (const [command, script] of Object.entries({ gh: FAKE_GH, date: FAKE_DATE })) {
     writeFileSync(join(dir, command), script);
     chmodSync(join(dir, command), 0o755);
   }
   writeFileSync(join(dir, "answers.json"), JSON.stringify(answers));
-  const { status, stdout, stderr } = spawnSync("bash", ["-e", "-c", stepScript(name)], {
+  const { status, stdout, stderr } = spawnSync("bash", ["-e", "-c", stepScript(name, workflow)], {
     encoding: "utf8",
     env: { ...workflowEnv, PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, ANSWERS: join(dir, "answers.json"), SAID: join(dir, "said"), GH_REPO: "o/r", MAIN: "main", OWNER: "craig", DRY_RUN: "false", ...env },
   });
