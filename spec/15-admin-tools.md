@@ -118,6 +118,12 @@ How invites, the invite link and join requests work in detail is in
   error message. easier to spot/debug"). A player who has left his fantasy league's competition is
   not broken data: he stays on his manager's team, scoring nothing and shown as "left", until his
   manager drops him (Craig, 9 Nov 2026, on #1196). `S15.3`
+- A squad player who drops out of the football data altogether shows a mark on the squad, and the
+  league's history records it once: "A mark and a history line" (Craig, 24 Dec 2026, on #3680).
+  The line shows on the league's News and on his team's Transactions, with no Mail letter: "Yes,
+  News and Transactions". Once per team and player, his return writing nothing. It is spotted at
+  the end of the football sync, and names him as a squad move last did, else by number. He stays
+  on the team, scoring nothing, until his manager drops him. `S15.20`
 
 ## The mini beta
 

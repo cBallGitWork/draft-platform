@@ -3,7 +3,7 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import { leagueOpens } from "../leagues/leagueOpens";
-import { everyLeague } from "../shared/cappedRead";
+import { everyLeague, scheduleEveryLeague } from "../shared/cappedRead";
 import { cancelOffersHoldingLeavers } from "../trades/tradeClose";
 import { withdrawClaimsForLeavers } from "../waivers/waiverClaims";
 import { keepDroppedDeadlines, recordPassedDeadlines } from "../gameweeks/deadlineRecorder";
@@ -66,6 +66,17 @@ export const playersLeftIn = internalMutation({
     const left = new Set(playerCodes);
     await withdrawClaimsForLeavers(ctx, league, left);
     await cancelOffersHoldingLeavers(ctx, leagueId, left);
+    return null;
+  },
+});
+
+/** At the end of a Premier League sync: every open league's squads checked for players the football
+ *  data no longer holds at all, each league in its own transaction (S15.20, lostPlayers.ts). */
+export const afterPlayersSynced = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    await scheduleEveryLeague(ctx, internal.squads.lostPlayers.lineLostPlayersIn, "so some would miss the line for a player lost from the football data", leagueOpens);
     return null;
   },
 });

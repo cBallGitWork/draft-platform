@@ -157,6 +157,7 @@ function linesOf(leagueId: Id<"leagues">, transaction: Transaction, players: Pla
     case "movedOut":
     case "released":
     case "dropped":
+    case "lostFromData":
       return { inLines: [], outLines: him };
     case "claimed":
     case "pickedUp":

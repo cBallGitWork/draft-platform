@@ -156,6 +156,7 @@ export const newsKindWords = {
   playerDropped: "Drop",
   playerClaimed: "Bid",
   playerPickedUp: "Signed",
+  playerLostFromData: "Out of the data",
   tradeMade: "Trade",
 } as const satisfies Record<NewsMove["kind"], string>;
 /** When a move on Overview's News was made, after the gameweek it was for: "GW9, Sun 6.40pm". */
@@ -171,6 +172,12 @@ export const fromTeamWords = (teamName: string) => `From ${teamName}`;
 export const gotWords = (teamName: string) => `${teamName} got`;
 export const letGoWords = (teamName: string) => `Left ${teamName}`;
 export const leftToWords = (toWaivers: boolean) => (toWaivers ? "Released" : "Back to the free agents");
+/** A squad player the football data has lost (S15.20): in the line, then his row's note and the
+ *  detail, as he stays on the team. */
+export const lostFromDataWords = (playerName: string, teamName: string) => `${playerName} has dropped out of the football data but stays on ${teamName}`;
+export { stillOnTeamWords } from "../shared/words";
+export const lostLabelWords = (teamName: string) => `Out of the football data, still on ${teamName}`;
+export const lostNoteWords = "Scores nothing until he's dropped";
 
 /** League home's Calendar tab (#2683; docs/design/approved/home/, The Calendar tab): a UK month,
  *  Monday first, each day's events in its cell. Days and months are named as UTC reads the UK day
@@ -218,5 +225,7 @@ export function moveWords(move: SquadMove): string {
       return wonBidWords(teamName, playerName);
     case "playerPickedUp":
       return `${teamName} signed ${playerName}`;
+    case "playerLostFromData":
+      return lostFromDataWords(playerName, teamName);
   }
 }

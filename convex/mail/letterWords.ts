@@ -164,6 +164,9 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
       return { subject: wonBidWords(event.teamName, event.playerName), body: claimedBody(event, who) };
     case "playerPickedUp":
       return { subject: `${event.teamName} signed ${event.playerName}`, body: pickedUpBody(event, who) };
+    case "playerLostFromData":
+      // Its line is on News and Transactions alone (Craig, 24 Dec 2026, on #3680: "No letter").
+      throw new Error(`A ${event.kind} event files no letter: News and Transactions say it`);
     case "playerTraded":
     case "tradeMade":
       // A trade's letters are its own (tradeLetterWords.ts), so its events are filed with none.
