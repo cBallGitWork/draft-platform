@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { FIRST_GAMEWEEK } from "../../convex/gameweeks/usedGameweeks";
 import { TRADE_REVIEWS } from "../../convex/rules/leagueRulesShape";
 import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
@@ -14,7 +15,7 @@ import {
   tradeDeadlineLabel,
   tradeDeadlineRowLabel,
   tradeDeadlineWords,
-  tradeReviewHint,
+  tradeReviewHints,
   tradeReviewLabel,
   tradeReviewRowLabel,
   tradeReviewWords,
@@ -30,12 +31,14 @@ type Trades = LeagueSettings["trades"];
 
 /** How trades run (spec/03, spec/08; #383), one rule to a row (docs/design/approved/settings/
  *  1440-trades.png): who reviews an accepted trade, and the trade deadline, off by default (Craig,
- *  6 Nov 2026, on #383), a gameweek of the season's `seasonGameweeks`. */
-export function TradesPanel({ trades, seasonGameweeks, edit }: { trades: Trades; seasonGameweeks: number; edit: (trades: Trades) => void }) {
+ *  6 Nov 2026, on #383), a gameweek of the season's `seasonGameweeks`; then the Save `bar`. */
+export function TradesPanel({ trades, seasonGameweeks, edit, bar }: { trades: Trades; seasonGameweeks: number; edit: (trades: Trades) => void; bar: ReactNode }) {
+  const { deadline } = trades;
+  const chosen = deadline !== null && !Number.isNaN(deadline);
   return (
     <Panel title={tradesTitle}>
       <div className={SETTING_ROWS}>
-        <SettingRow label={tradeReviewRowLabel}>
+        <SettingRow label={tradeReviewRowLabel} hint={tradeReviewHints[trades.review]}>
           <Choice
             label={tradeReviewLabel}
             labelShown={false}
@@ -45,24 +48,17 @@ export function TradesPanel({ trades, seasonGameweeks, edit }: { trades: Trades;
             chosen={trades.review}
             onChoose={(review) => edit({ ...trades, review })}
           />
-          <p className="text-muted">{tradeReviewHint}</p>
         </SettingRow>
-        <SettingRow label={tradeDeadlineRowLabel}>
+        <SettingRow label={tradeDeadlineRowLabel} hint={chosen ? <p id={TRADE_DEADLINE_HINT_ID}>{tradeDeadlineHint(deadline)}</p> : undefined}>
           <div className={SETTING_LINE}>
-            <TickBox checked={trades.deadline !== null} onChange={(on) => edit({ ...trades, deadline: blankOrOff(on) })}>
+            <TickBox checked={deadline !== null} onChange={(on) => edit({ ...trades, deadline: blankOrOff(on) })}>
               <ShownAs shown={tradeDeadlineAfterWords}>{tradeDeadlineWords}</ShownAs>
             </TickBox>
-            {trades.deadline !== null && (
-              <DeadlinePicker deadline={trades.deadline} seasonGameweeks={seasonGameweeks} onChange={(deadline) => edit({ ...trades, deadline })} />
-            )}
+            {deadline !== null && <DeadlinePicker deadline={deadline} seasonGameweeks={seasonGameweeks} onChange={(chosenOne) => edit({ ...trades, deadline: chosenOne })} />}
           </div>
-          {trades.deadline !== null && (
-            <p id={TRADE_DEADLINE_HINT_ID} className="text-muted">
-              {tradeDeadlineHint(seasonGameweeks)}
-            </p>
-          )}
         </SettingRow>
       </div>
+      {bar}
     </Panel>
   );
 }

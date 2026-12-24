@@ -14,6 +14,7 @@ import { clubsByCode, playerNameOf } from "../shared/players";
 import { inTestGameweek, refuseTestGameweeks } from "../shared/testGameweeks";
 import { placeOf } from "../squads/squadPlace";
 import { adminEmail } from "../signIn/allowedEmails";
+import { dropDubiousGoals, dropWaiting } from "../stats/dubiousGoalRows";
 import { askToStoreFinal } from "../stats/gameweekFinals";
 import { livePrintsOf } from "../stats/livePrints";
 import { abandonedOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
@@ -128,6 +129,7 @@ export async function clearMark(ctx: MutationCtx, mark: Doc<"abandonedMatches">,
 async function startAfresh(ctx: MutationCtx, { code: fixtureCode, gameweek }: MarkedMatch): Promise<void> {
   const status = await statusOf(ctx, fixtureCode);
   if (status !== null) await ctx.db.delete("matchStatsStatus", status._id);
+  await dropDubiousGoals(ctx, fixtureCode);
   await resetScore(ctx, fixtureCode);
   for (const league of await everyLeague(ctx, "so some would keep points from a match to be replayed")) {
     await ctx.scheduler.runAfter(0, internal.match.abandonedMatches.replayInLeague, { leagueId: league._id, fixtureCode, gameweek });
@@ -231,6 +233,7 @@ async function dropRecords(ctx: MutationCtx, fixtureCode: number): Promise<numbe
  *  played in it. One first read long after isn't locked at the read, or its gameweek would seem to
  *  have gone final then (stats/gameweekFinals.ts). */
 export async function lockUnplayed(ctx: MutationCtx, fixtureCode: number, at: number): Promise<void> {
+  await dropWaiting(ctx, fixtureCode);
   const status = await statusOf(ctx, fixtureCode);
   if (status === null) {
     await ctx.db.insert("matchStatsStatus", { fixtureCode, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: at, completeAt: at, lockedAt: at, lastReadAt: at });

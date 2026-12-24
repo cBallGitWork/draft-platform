@@ -10,7 +10,7 @@ export const GAMEWEEKS_TITLE = "Gameweeks";
 
 /** The line under the table (the approved picture's; spec/13, Gameweeks). */
 export const howTickingWorks =
-  "In a gameweek the league doesn't play, line-ups, bids, signings and trades stay locked. " +
+  "Skip a gameweek and nobody scores in it. Line-ups, bids, signings and trades carry on as normal. " +
   "A change redraws only head-to-heads not yet played.";
 
 export const gameweekColumns = {
@@ -21,6 +21,8 @@ export const gameweekColumns = {
 /** In the Plays column, in place of the tick once the gameweek has begun. The picture's "Begun" is
  *  the Glossary's Avoid word for "under way" (Craig, 18 Nov 2026). */
 export const begunWords = "Under way";
+/** The same place once it is over, the Glossary's word for a final gameweek. */
+export const playedWords = "Played";
 export const noDeadlineWords = "Not known yet";
 /** Beside a gameweek's tick: the league's scoring start, and a gameweek not ticked. */
 export { notUsedWords, scoringStartsWords };

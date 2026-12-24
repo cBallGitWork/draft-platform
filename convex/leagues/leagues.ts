@@ -58,6 +58,7 @@ export async function createLeague(
   const leagueId = await ctx.db.insert("leagues", { name, maxTeams: args.maxTeams, competition: PREMIER_LEAGUE, ...(args.noCommissioner ? { setUpBy: email } : { commissionerEmail: email }) });
   await recordEvent(ctx, leagueId, by, { kind: "created", name, maxTeams: args.maxTeams });
   if (!args.noCommissioner) await recordEvent(ctx, leagueId, by, { kind: "commissionerNamed", email, replaced: null });
+  await nameOnJoining(ctx, await getLeague(ctx, leagueId), email);
   await giveDefaultRules(ctx, leagueId, args.maxTeams, args.classic);
   await checkSoon(ctx, leagueId);
   await admitCommissioner(ctx, email, leagueId);
@@ -185,6 +186,39 @@ export const stepDown = mutation({
     return null;
   },
 });
+
+/** Makes `email` the one who runs a league with no commissioner until its draft starts, in place of
+ *  `replaced` (spec/01 S01.13), tells the league and lets them in. */
+async function passSetUpRole(ctx: MutationCtx, league: Doc<"leagues">, by: string, replaced: string, email: string): Promise<void> {
+  await ctx.db.patch("leagues", league._id, { setUpBy: email, commissionerLink: undefined });
+  await nameOnJoining(ctx, league, email);
+  await recordEvent(ctx, league._id, by, { kind: "setUpRolePassed", email, replaced });
+  await admitCommissioner(ctx, email, league._id);
+}
+
+/** spec/01 S01.11: whoever runs a league with no commissioner hands the role to someone else, by
+ *  email, as `nameCommissioner` takes one. */
+export const handOnSetUp = mutation({
+  args: { leagueId: v.id("leagues"), email: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const by = await callerEmail(ctx);
+    const league = await getLeague(ctx, args.leagueId);
+    if (by !== league.setUpBy) refuse(refusals.notSettingUp);
+    const email = namedEmail(args.email);
+    if (email === by) refuse(refusals.alreadySettingUp);
+    await passSetUpRole(ctx, league, by, by, email);
+    return null;
+  },
+});
+
+/** spec/01 S01.11, S01.12: `email`, who ran `league` until its draft, has left or been removed, by
+ *  `by`: the role passes to the manager who joined first, or ends when there is none. */
+export async function passSetUpRoleOn(ctx: MutationCtx, league: Doc<"leagues">, by: string, email: string): Promise<void> {
+  const next = await firstToHaveJoined(ctx, league._id, email);
+  if (next === null) await ctx.db.patch("leagues", league._id, { setUpBy: undefined, commissionerLink: undefined });
+  else await passSetUpRole(ctx, league, by, email, next);
+}
 
 /** Names the league's one co-commissioner, replacing any, or with `email` null removes them. Only
  *  the commissioner or the admin may. A trade in review goes to whoever reviews it now

@@ -48,11 +48,7 @@ export const STILL_REACHING_IN: string[] = [
   "src/leagueSettings/SettingsPage -> src/myTeam/claims/words",
   "src/leagueSettings/WaiversPanel -> src/myTeam/claims/words",
   "src/leagues/LeaguesPage -> src/admin/words",
-  "src/leagues/LeaguesPage -> src/gameweeks/words",
   "src/leagues/LeaguesPage -> src/joining/words",
-  "src/leagues/LeaguesPage -> src/leagueSettings/words",
-  "src/leagues/LeaguesPage -> src/scoring/words",
-  "src/leagues/LeaguesPage -> src/squads/words",
   "src/leagues/NewLeaguePage -> src/admin/words",
   "src/myTeam/FixturesPage -> src/table/words",
   "src/myTeam/FixturesSidePanels -> src/table/words",
@@ -148,7 +144,6 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/table/playedFixtures",
   "convex/table/standings",
   "convex/trades/tradeClose",
-  "convex/waivers/waiverClaims",  // football/afterFootballSync withdraws claims for leavers since #2200
   "convex/waivers/waiverPlayers",
   "src/myTeam/claims/words",
 ];

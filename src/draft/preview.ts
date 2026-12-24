@@ -1,14 +1,15 @@
 // The draft room in the preview (src/app/preview.ts): the approved picture's live draft, ten teams
 // over twenty rounds, the reader's Saka Potatoes on the clock at round 4, pick 3, with 48 seconds
-// left of 90; `?draft=before` shows it before the start instead, as the before-the-start picture has it.
+// left of 90; `?draft=before` shows it before the start and `?draft=slow` on an 8-hour clock, as their pictures do.
 
 import type { Id } from "../../convex/_generated/dataModel";
 import { snakeOrder } from "../../convex/draft/snakeOrder";
 import type { Position } from "../../convex/positions/positionTables";
-import { DAY_MS, HOUR_MS, SECOND_MS } from "../../convex/shared/time";
+import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import { ARSENAL, CHELSEA, LIVERPOOL, previewListedPlayer, previewPlayersListOf } from "../scouting/preview";
 import { previewDone } from "../shared/preview";
 import { previewLists, previewListsPlayers, setPreviewPlayers, usePreviewAutoPick } from "./previewLists";
+import type { HisFlag } from "../shared/words";
 import type { BoardPick, CommissionerChanges, DraftChanges, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "./seam";
 
 const NAMES = ["Kroos Control", "Rovers XI", "Bale Out", "Pep Talk", "Klopp Shop", "Havertz Rent", "Xhaka Laka", "Saka Potatoes", "Show Me Your Moyes", "Dirty Dozen"];
@@ -40,7 +41,7 @@ const picks: BoardPick[] = TAKEN.map(([name, clubShortName, position], index) =>
 /** When the preview's live draft started: League home's Calendar shows the draft then (#2993). */
 export const previewDraftStartedAt = Date.now();
 const startedAt = previewDraftStartedAt;
-const draft: DraftState = {
+const live: Extract<DraftState, { status: "live" }> = {
   status: "live",
   startedAt,
   rounds: ROUNDS,
@@ -51,14 +52,30 @@ const draft: DraftState = {
   clock: { startsAt: startedAt - 42 * SECOND_MS, endsAt: startedAt + 48 * SECOND_MS, pausedAt: undefined },
 };
 
+/** The slow draft's: 8 hours a pick, 5h 12m of them left. */
+const SLOW_PICK_SECONDS = (8 * HOUR_MS) / SECOND_MS;
+const slowEndsAt = startedAt + 5 * HOUR_MS + 12 * MINUTE_MS;
+const slowStartsAt = slowEndsAt - 8 * HOUR_MS;
+const slow: DraftState = { ...live, clock: { startsAt: slowStartsAt, endsAt: slowEndsAt, pausedAt: undefined } };
+
 /** Before the start: the order drawn and no picks yet, starting in four days and six hours. */
 const before: DraftState = { status: "waiting", startsAt: startedAt + 4 * DAY_MS + 6 * HOUR_MS, rounds: ROUNDS, order };
 
 /** One pick traded before the draft (#1096): Bale Out's round-5 pick, held by Rovers XI. */
 const TRADED = [{ round: 5, teamId: order[2].teamId, ownerId: order[1].teamId }];
 
-/** Whether `?draft=before` asks for the draft before its start. */
-const isBefore = () => new URLSearchParams(window.location.search).get("draft") === "before";
+/** The state `?draft=` asks for: before the start or a slow draft, else live. */
+const asked = () => new URLSearchParams(window.location.search).get("draft");
+const isBefore = () => asked() === "before";
+const isSlow = () => asked() === "slow";
+const LIVE_PICK_SECONDS = 90;
+const pickSeconds = () => (isSlow() ? SLOW_PICK_SECONDS : LIVE_PICK_SECONDS);
+
+/** The reader's auto-pick: no timeouts yet before the start. */
+function useYourAutoPick() {
+  const autoPick = usePreviewAutoPick();
+  return isBefore() ? { ...autoPick, timeouts: 0 } : autoPick;
+}
 
 /** The room's own seven, by Scouting's preview codes: the draft is its own moment, before the Pro
  *  League's season (#2450), so Saka Potatoes holds only Saka. */
@@ -88,6 +105,12 @@ const GREYED: readonly GreyedPlayer[] = [
   { code: 2, reason: "clubFull" },
   { code: 3, reason: "clubFull" },
 ];
+/** James is out, and Pope and Senesi of the queue doubtful, as the pictures have the last two. */
+const FLAGS: ReadonlyMap<number, HisFlag> = new Map([
+  [5, { availability: "out", availabilityReason: "Knee Injury" }],
+  [8105, { availability: "doubtful", availabilityReason: null }],
+  [8106, { availability: "doubtful", availabilityReason: null }],
+]);
 /** The preview's pick is made at once, and changes nothing. */
 const PREVIEW_CHANGES: DraftChanges = { makePick: done, undoMyPick: done };
 
@@ -118,17 +141,26 @@ const figures: RoomFigures = {
 };
 
 export const previewDraft: DraftSeam = {
-  useDraft: () => (isBefore() ? before : draft),
-  useBoard: () => ({ picks: isBefore() ? [] : picks, yourTeamId: YOURS, pickSeconds: 90, yourAutoPick: usePreviewAutoPick(), tradedPicks: TRADED, maxPerClub: 2 }),
+  useDraft: () => (isBefore() ? before : isSlow() ? slow : live),
+  useBoard: () => ({
+    picks: isBefore() ? [] : picks,
+    yourTeamId: YOURS,
+    pickSeconds: pickSeconds(),
+    yourAutoPick: useYourAutoPick(),
+    tradedPicks: TRADED,
+    maxPerClub: 2,
+    lastPickAt: isBefore() ? null : isSlow() ? slowStartsAt : live.clock.startsAt,
+  }),
   useInMenu: () => true,
   // The room's players; Saka Potatoes is at its Arsenal maximum, so Rice and Raya are greyed.
   usePlayersList: previewPlayersListOf(ROOM_PLAYERS),
   useGreyedOut: () => (isBefore() ? [] : GREYED),
   useFigures: () => figures,
+  useFlags: () => FLAGS,
   useDraftChanges: () => PREVIEW_CHANGES,
   ...previewLists,
   // The commissioner panel, for the preview's commissioner session: Dirty Dozen has no manager.
-  useCommissioner: () => ({ pickSeconds: 90, unmanaged: [{ teamId: order[9].teamId, name: NAMES[9], marked: false }] }),
+  useCommissioner: () => ({ pickSeconds: pickSeconds(), unmanaged: [{ teamId: order[9].teamId, name: NAMES[9], marked: false }] }),
   // Saka Potatoes is on the clock, so Pick for is greyed by its Arsenal maximum too.
   useGreyedOnTheClock: () => (isBefore() ? [] : GREYED),
   useCommissionerChanges: () => COMMISSIONER_CHANGES,

@@ -5,7 +5,7 @@
 // tab's two pages of them and the last finished gameweek's recap, its men's points their cards'.
 // Made up.
 
-import { shownRows } from "../../convex/home/glance";
+import { moveGameweekOf, shownRows } from "../../convex/home/glance";
 import { thisGameweekOf } from "../../convex/gameweeks/nextGameweek";
 import { gameModeOf } from "../../convex/rules/gameMode";
 import { DAY_MS, HOUR_MS } from "../../convex/shared/time";
@@ -15,7 +15,8 @@ import { gameNumberAt, gameScore } from "../../convex/table/teamGames";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { previewLatestMail, previewMail } from "../mail/preview";
 import { previewSquad, previewStarterCodes } from "../myTeam/tactics/preview";
-import { previewGameweek, previewTeamNames } from "../shared/preview";
+import { previewClub, previewGameweek, previewTeamNames } from "../shared/preview";
+import { starterOnContinueWords } from "../shared/words";
 import { previewLeagueTable, previewScored } from "../table/preview";
 import { previewIdOf, previewOpponent, previewOpponentOf, previewSchedule, previewSeason } from "../shared/previewDraw";
 import { previewMatchdayLines } from "../matchup/preview";
@@ -27,24 +28,30 @@ import { playsIn, previewClubMatch, previewGameweekMatches } from "../premierLea
 import { flaggedStartersAt } from "../../convex/home/homeAt";
 import type { Id } from "../../convex/_generated/dataModel";
 import { firstRunFrom, ukMonthStart } from "../../convex/waivers/waiverTimes";
-import type { CalendarEvent, CalendarMonth, HomeSeam, LeagueHome, LeagueNews, NewsAsked, NewsMove } from "./seam";
+import type { CalendarEvent, CalendarMonth, HomeSeam, LeagueHome, LeagueNews, NewsAsked, NewsMove, NewsPlayer, RunLeagueJobs } from "./seam";
 
-/** A trade that went through (#1491): Lingard Franca's Strand Larsen for Expected Toulouse's Neto
- *  and Ouattara, none of them a man another screen places, made up. */
-const TRADED = {
-  at: Date.now() - 10 * HOUR_MS,
-  kind: "tradeMade",
-  fromTeamName: "Lingard Franca",
-  toTeamName: "Expected Toulouse",
-  gives: { players: [{ playerCode: 9001, playerName: "Strand Larsen" }], picks: [] },
-  gets: {
-    players: [
-      { playerCode: 9002, playerName: "Neto" },
-      { playerCode: 9003, playerName: "Ouattara" },
-    ],
-    picks: [],
-  },
-} as const satisfies LeagueHome["squadMoves"][number];
+/** The men the News tab's moves name whom no other preview screen lists, with their positions and
+ *  clubs; made-up moves, so they are on no team's list. */
+const MOVED_MEN: Record<string, readonly [number, NonNullable<NewsPlayer["position"]>, Parameters<typeof previewClub>[0]]> = {
+  "Strand Larsen": [9001, "ST", "WOL"],
+  Neto: [9002, "W", "CHE"],
+  Ouattara: [9003, "W", "BRE"],
+  Kudus: [9004, "W", "TOT"],
+  Livramento: [9005, "FB", "NEW"],
+  Konsa: [9006, "CB", "AVL"],
+  "Calvert-Lewin": [9007, "ST", "LEE"],
+  Kamara: [9008, "CDM", "AVL"],
+  Wissa: [9009, "ST", "NEW"],
+  Minteh: [9010, "W", "BHA"],
+  Eze: [9011, "CAM", "ARS"],
+};
+/** A man in a move, as Scouting's list has him, or MOVED_MEN. */
+function moved(name: string): NewsPlayer {
+  const listed = previewPlayers.find((player) => player.name === name);
+  if (listed !== undefined) return { playerCode: listed.code, playerName: name, position: listed.positions[0], club: listed.club };
+  const [playerCode, position, club] = MOVED_MEN[name];
+  return { playerCode, playerName: name, position, club: previewClub(club) };
+}
 
 const [MINE] = previewTeamNames;
 /** The gameweek whose recap the preview has: the last one over, the one before Football's live
@@ -55,6 +62,27 @@ export const PREVIEW_RECAP_GAMEWEEK = SCORED;
 /** The table preview's fixtures and scores, so League home and the table agree (#1969). */
 const schedule = previewSchedule;
 const { scores, provisional, deadlineOf } = previewScored;
+/** A move made `ago`, with the gameweek it was for, by the server's rule. */
+const gameweekAt = moveGameweekOf({}, new Map(schedule.map(({ gameweek }) => [gameweek, deadlineOf(gameweek)])));
+function madeAgo(ago: number) {
+  const at = Date.now() - ago;
+  return { at, gameweek: gameweekAt(at) };
+}
+
+/** A trade that went through (#1491): Lingard Franca's Strand Larsen for Expected Toulouse's Neto
+ *  and Ouattara, none of them a man another screen places, made up. */
+const TRADED = {
+  ...madeAgo(10 * HOUR_MS),
+  kind: "tradeMade",
+  fromTeamName: "Lingard Franca",
+  toTeamName: "Expected Toulouse",
+  gives: { players: [moved("Strand Larsen")], picks: [] },
+  gets: {
+    players: [moved("Neto"), moved("Ouattara")],
+    picks: [],
+  },
+} satisfies LeagueHome["squadMoves"][number];
+
 /** The preview league plays head-to-head. */
 const mode = gameModeOf({ format: "headToHead" });
 const form = formOf(mode, previewTeamNames, schedule, scores);
@@ -77,6 +105,9 @@ const startersOf = new Set(previewStarterCodes);
 const flaggedStarters = previewSquad.flatMap(({ playerCode, name, clubCode, availability }) =>
   availability === "available" || !startersOf.has(playerCode) ? [] : [{ playerCode, name, availability, kickoff: previewClubMatch(current.gameweek, clubCode)?.kickoff ?? null }],
 );
+const flaggedNow = flaggedStartersAt(flaggedStarters, Date.now());
+/** The first of them as the top bar names him; null with none. */
+export const previewStarterNeedingYou = flaggedNow.length > 0 ? starterOnContinueWords(flaggedNow[0]) : null;
 const theirs = previewPlayers.filter(({ ownerTeamName }) => ownerTeamName === previewOpponent);
 const premierLeague = previewGameweekMatches(current.gameweek)
   .map(({ fixtureCode, kickoff, home, away, score }) => ({
@@ -92,7 +123,7 @@ const premierLeague = previewGameweekMatches(current.gameweek)
   .toSorted((one, other) => (one.kickoff ?? 0) - (other.kickoff ?? 0));
 const yours: LeagueHome["yours"] = {
   squadNews,
-  lineup: { set: true, flagged: flaggedStartersAt(flaggedStarters, Date.now()) },
+  lineup: { set: true, flagged: flaggedNow },
   waiverRuns: FIRST_RULES.waivers.runs,
   laterWaiverRuns: [],
   deadlines: [],
@@ -135,10 +166,10 @@ const home: LeagueHome = {
   })),
   teams: previewTeamNames.length,
   squadMoves: [
-    { at: Date.now() - 2 * HOUR_MS, kind: "playerAssigned", playerName: "Saka", teamName: MINE, fromTeamName: null },
+    { ...madeAgo(2 * HOUR_MS), kind: "playerAssigned", playerName: "Saka", teamName: MINE, fromTeamName: null },
     TRADED,
-    { at: Date.now() - DAY_MS, kind: "playerMoved", playerName: "Reijnders", teamName: previewRivals[0], fromTeamName: "Haaland Oates" },
-    { at: Date.now() - 3 * DAY_MS, kind: "playerReleased", playerName: "Minteh", teamName: "Expected Toulouse", fromTeamName: null },
+    { ...madeAgo(DAY_MS), kind: "playerMoved", playerName: "Reijnders", teamName: previewRivals[0], fromTeamName: "Haaland Oates" },
+    { ...madeAgo(3 * DAY_MS), kind: "playerReleased", playerName: "Minteh", teamName: "Expected Toulouse", fromTeamName: null },
   ],
   pinnedLetter: {
     at: Date.now() - 5 * HOUR_MS,
@@ -182,12 +213,13 @@ function recapText(): string {
 /** The News tab's moves (#1356), made up: a page of the newest, and one older page behind it. */
 type PlayerNewsMove = Exclude<NewsMove, { kind: "tradeMade" }>;
 const newsMove = (hoursAgo: number, kind: PlayerNewsMove["kind"], team: string, joined: string | null, left: string | null, rest: Partial<PlayerNewsMove> = {}): NewsMove => {
-  const at = Date.now() - hoursAgo * HOUR_MS;
-  const player = (name: string | null) => (name === null ? null : { playerCode: name.length * 1000 + hoursAgo, playerName: name });
-  return { at, filed: at, kind, teamId: previewIdOf(team), teamName: team, joined: player(joined), left: player(left), toWaivers: null, fromTeamId: null, fromTeamName: null, ...rest };
+  const made = madeAgo(hoursAgo * HOUR_MS);
+  const player = (name: string | null) => (name === null ? null : moved(name));
+  return { ...made, filed: made.at, kind, teamId: previewIdOf(team), teamName: team, joined: player(joined), left: player(left), toWaivers: null, fromTeamId: null, fromTeamName: null, ...rest };
 };
 const TRADE: NewsMove = {
   at: TRADED.at,
+  gameweek: TRADED.gameweek,
   filed: TRADED.at,
   kind: TRADED.kind,
   gives: TRADED.gives,
@@ -230,7 +262,13 @@ function calendarMonth({ year, month }: CalendarMonth): CalendarEvent[] {
   return [...[...deadlines, draft].filter(({ at }) => at >= from && at < to), ...runs].sort((one, other) => one.at - other.at);
 }
 
+/** What the Pro League's commissioner has to do, made up, its join request and trade those the
+ *  Invites and Trades previews hold. */
+const runLeagueJobs: RunLeagueJobs = { joinRequests: 1, joinRequestsCut: false, noLineup: 3, draftOrderNotSet: false, tradesToVeto: 1, noManager: ["Team 5"] };
+
 export const previewHome: HomeSeam = {
+  useGameweek: () => current.gameweek,
+  useRunLeagueJobs: () => runLeagueJobs,
   useCalendarMonth: (_, month) => calendarMonth(month),
   useLeagueHome: () => home,
   useFlaggedStarters: () => home.yours?.lineup?.flagged,

@@ -6,6 +6,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { ASSIST_REASON } from "../../../convex/football/sportmonks/sportmonksAssistRule";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { MATCHUP_PATH, PREMIER_LEAGUE_PATH } from "../../../src/frame/menu";
 import { noMatchBreakdownWords, statusLabels } from "../../../src/matchup/words";
@@ -20,16 +21,16 @@ import {
   loadingMatchWords,
   MATCH_TITLE,
   matchLinkLabel,
+  matchWhereWords,
   noLinesWords,
   noMatchWords,
-  ownGoalWords,
+  ruledAssistsLabel,
   SCORE_LABEL,
   scorersLabel,
   scoreWords,
   versusWords,
 } from "../../../src/premierLeague/words";
-import { gameweekWords } from "../../../src/shared/when/words";
-import { fullTime, halfTime } from "../../../src/shared/match/words";
+import { fullTime, halfTime, ownGoalWords } from "../../../src/shared/match/words";
 import { FIXTURE, matchOf, openMatch } from "../../support/src/matchPage.harness";
 import { styledColour } from "../../support/src/styledColour";
 import { headToHead, playing, slot, teamSide } from "../../support/src/matchup.harness";
@@ -134,7 +135,9 @@ describe("the score and clock", () => {
 
   it("live: the score and the clock's minute, and the gameweek", async () => {
     openMatch({ match: matchOf() });
-    expect(await scoreboard()).toBe(`${ARSENAL.name}${scoreWords(2, 1)}${CHELSEA.name}67' (${gameweekWords(9)})`);
+    expect(await scoreboard()).toBe(`${ARSENAL.name}${ARSENAL.shortName}${scoreWords(2, 1)}67'${CHELSEA.name}${CHELSEA.shortName}${kickoffDayWords(matchOf().kickoff!)}`);
+    // The gameweek stands beside Back, over the scoreboard.
+    expect(screen.getByText(matchWhereWords(9))).toBeTruthy();
   });
 
   it("at half-time, says so", async () => {
@@ -144,7 +147,7 @@ describe("the score and clock", () => {
 
   it("at full time, says so", async () => {
     openMatch({ match: matchOf({ score: { state: "fullTime", homeGoals: 1, awayGoals: 1, minutes: 90 } }) });
-    expect(await scoreboard()).toContain(`${scoreWords(1, 1)}${CHELSEA.name}${fullTime.long}`);
+    expect(await scoreboard()).toContain(`${scoreWords(1, 1)}${fullTime.long}${CHELSEA.name}`);
   });
 
   it("puts each club's mark and name on its first colour, in the ink that reads on it", async () => {
@@ -179,10 +182,33 @@ describe("the score and clock", () => {
     expect(away.className).toContain("text-right");
   });
 
+  it("S24.18: under each side's scorers, how the assist of a goal the site ruled stands: under review, then the man or none, and why", async () => {
+    const underReview = { underReview: true, assister: null, reason: null };
+    const scorers = {
+      home: [
+        { name: "Saka", minute: "23'", ownGoal: false },
+        { name: "Gyökeres", minute: "58'", ownGoal: false, assist: underReview },
+        { name: "Saka", minute: "90+2'", ownGoal: false, assist: { underReview: false, assister: "Rice", reason: "last pass" } },
+      ],
+      away: [{ name: "Palmer", minute: "44'", ownGoal: false, assist: { underReview: false, assister: null, reason: ASSIST_REASON.takerWonIt } }],
+    };
+    openMatch({ match: matchOf({ scorers }) });
+    expect((await screen.findByLabelText(scorersLabel(ARSENAL.name))).textContent).toBe("Saka 23', 90+2', Gyökeres 58'");
+    const assistsOf = (club: string) => within(screen.getByRole("list", { name: ruledAssistsLabel(club) })).getAllByRole("listitem").map((line) => line.textContent);
+    expect(assistsOf(ARSENAL.name)).toEqual(["58' assist under review", "90+2' assist Rice (last pass)"]);
+    expect(assistsOf(CHELSEA.name)).toEqual([`44' no assist (${ASSIST_REASON.takerWonIt})`]);
+  });
+
+  it("S24.18: no line for a goal Sportmonks named the assister of", async () => {
+    openMatch({ match: matchOf({ scorers: { home: [{ name: "Saka", minute: "23'", ownGoal: false }], away: [] } }) });
+    await screen.findByLabelText(scorersLabel(ARSENAL.name));
+    expect(screen.queryByRole("list", { name: ruledAssistsLabel(ARSENAL.name) })).toBeNull();
+  });
+
   it("before kickoff: v and the day and time it kicks off", async () => {
     const kickoff = Date.now() + HOUR_MS;
     openMatch({ match: matchOf({ kickoff, score: null, men: [] }) });
-    expect(await scoreboard()).toBe(`${ARSENAL.name}${versusWords}${CHELSEA.name}${kickoffDayWords(kickoff)} (${gameweekWords(9)})`);
+    expect(await scoreboard()).toBe(`${ARSENAL.name}${ARSENAL.shortName}${versusWords}${CHELSEA.name}${CHELSEA.shortName}${kickoffDayWords(kickoff)}`);
   });
 });
 
@@ -190,8 +216,19 @@ describe("the commentary", () => {
   it("every line, newest first, each with the points it moves", async () => {
     openMatch({ match: matchOf() });
     const list = await screen.findByRole("list", { name: COMMENTARY_TITLE });
-    expect(within(list).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["62' GOAL Saka, assist Ødegaard+5", "KO ARS v CHE"]);
+    expect(within(list).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["62' GOAL Saka, assist Ødegaard +5", "KO ARS v CHE"]);
     expect(screen.queryByText(commentaryDelayedWords)).toBeNull();
+  });
+
+  it("puts each man's points after his name, and a lone figure at the line's end", async () => {
+    const lines = [
+      { key: "2", text: "67' GOAL Gyökeres, assist Saka", points: "Saka +3, Gyökeres +4" },
+      { key: "1", text: "58' Yellow card Caicedo", points: "−1" },
+    ];
+    openMatch({ match: matchOf({ commentary: { kind: "read", lines, delayed: false } }) });
+    const list = await screen.findByRole("list", { name: COMMENTARY_TITLE });
+    expect(within(list).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["67' GOAL Gyökeres +4, assist Saka +3", "58' Yellow card Caicedo −1"]);
+    expect(within(list).getByText("+4").className).toContain("text-figure");
   });
 
   it("says Commentary delayed when the stream falls behind", async () => {

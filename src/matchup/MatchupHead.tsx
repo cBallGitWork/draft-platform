@@ -31,8 +31,8 @@ import {
 } from "./words";
 
 // The matchup's head (spec/10, The matchup, as a live match), as the approved picture draws it:
-// CM's ◄ GW ► stepper, then both team names, each with how many of its men have played, are live
-// and are still to play, and the totals between them as two big figure plates, "Provisional" or
+// CM's ◄ GW ► stepper, then both team names, each in towards the score with how many of its men have
+// played, are live and are still to play, and the totals between them as two big figure plates, "Provisional" or
 // "Final" under them, and the game switch under that in a league with more than one game a
 // gameweek. Whoever runs the league has Override total under each name (spec/14 S14.6; #903).
 
@@ -65,9 +65,10 @@ export function GameSwitch({ matchup: { teamId, games, gameNumber }, gameweek }:
   );
 }
 
-const stepClasses = "flex min-w-tap items-center justify-center text-lead font-bold";
+const stepClasses = "flex min-w-tap items-center justify-center text-lead font-bold lg:min-w-subtab";
 
-/** CM's ◄ GW ► stepper over the gameweeks the team plays, each a link to that gameweek's matchup. */
+/** CM's ◄ GW ► stepper over the gameweeks the team plays, each arrow a link to that gameweek's
+ *  matchup: three keys, ruled apart (the approved picture). */
 export function Stepper({ matchup: { teamId, gameweeks }, gameweek }: { matchup: HeadToHead; gameweek: number }) {
   const index = gameweeks.indexOf(gameweek);
   const step = (to: number | undefined, label: string, glyph: string) =>
@@ -81,7 +82,7 @@ export function Stepper({ matchup: { teamId, gameweeks }, gameweek }: { matchup:
       </Link>
     );
   return (
-    <nav aria-label={gameweekWords(gameweek)} className="flex min-h-tap shrink-0 items-stretch bg-stepper">
+    <nav aria-label={gameweekWords(gameweek)} className="flex min-h-tap shrink-0 items-stretch divide-x divide-plate-rule bg-stepper lg:h-full">
       {step(index > 0 ? gameweeks[index - 1] : undefined, previousLabel, previousGlyph)}
       <h2 className="flex grow items-center justify-center px-3 text-lead font-bold">
         <span aria-hidden="true">{gameweekShort(gameweek)}</span>
@@ -137,12 +138,16 @@ function Standing({ side }: { side: MatchupSide }) {
   );
 }
 
+/** Where each team's head stands over its pitch on the desk: in towards the score, the first clear
+ *  of the stepper (the approved picture). */
+const TOWARDS_SCORE = { first: "lg:items-end lg:pr-4 lg:pl-35 lg:text-right", second: "lg:items-start lg:pl-4 lg:text-left" } as const;
+
 /** A team's name, on its half's colour (S12.27) as a club's name sits on its own on the match
- *  page's scoreboard, over its standing and its override control, if any, centred in its outer half
- *  of the band (the approved picture). */
-function TeamHead({ side, colour, control }: { side: MatchupSide; colour: TeamColour | null; control: ReactNode }) {
+ *  page's scoreboard, over its standing and its override control, if any: in towards the score on
+ *  the desk, centred in its half on a phone. */
+function TeamHead({ side, colour, control, stands }: { side: MatchupSide; colour: TeamColour | null; control: ReactNode; stands: keyof typeof TOWARDS_SCORE }) {
   return (
-    <div className="flex min-w-0 flex-col items-center gap-1 text-center">
+    <div className={`flex min-w-0 flex-col items-center gap-1 text-center lg:gap-0 ${TOWARDS_SCORE[stands]}`}>
       <NameOnColour colour={colour} className="text-lead wrap-break-word lg:text-title">
         {sideName(side)}
       </NameOnColour>
@@ -157,7 +162,9 @@ function TeamHead({ side, colour, control }: { side: MatchupSide; colour: TeamCo
 const coloursOf = (side: MatchupSide) => (side.kind === "team" ? side.colours : undefined);
 
 /** A total on its plate. */
-const ScorePlate = ({ points }: { points: number }) => <span className="bg-name-plate px-2 text-title font-bold text-figure lg:px-3 lg:text-score">{figureWords(points)}</span>;
+const ScorePlate = ({ points }: { points: number }) => (
+  <span className="bg-name-plate px-2 text-center text-title font-bold text-figure lg:min-w-16 lg:text-score">{figureWords(points)}</span>
+);
 
 /** The head of a scored matchup. `overrides` wraps the head's middle in the team override's
  *  controls, for whoever runs the league; null for anyone else. */
@@ -180,12 +187,12 @@ export function ScoredHead({
   const provisional = team.provisional || opponent.provisional;
   const [teamColour, opponentColour] = matchupColours(coloursOf(team), coloursOf(opponent));
   const middle = (controlOf: (side: MatchupSide) => ReactNode) => (
-    <div className="grid grid-cols-sides items-start gap-x-2 px-2 py-2 lg:gap-x-6 lg:px-4">
-      <TeamHead side={team} colour={teamColour} control={controlOf(team)} />
+    <div className="grid grid-cols-sides items-start gap-x-2 px-2 py-2 lg:grid-cols-matchup lg:px-0">
+      <TeamHead stands="first" side={team} colour={teamColour} control={controlOf(team)} />
       <div className="flex flex-col items-center gap-1">
         <p className="flex gap-2">
           <span className="sr-only">{scoreWords(team.points, opponent.points)}</span>
-          <span aria-hidden="true" className="flex gap-2">
+          <span aria-hidden="true" className="flex gap-2 lg:gap-3">
             <ScorePlate points={team.points} />
             <ScorePlate points={opponent.points} />
           </span>
@@ -199,14 +206,15 @@ export function ScoredHead({
         </div>
         {gameSwitch}
       </div>
-      <TeamHead side={opponent} colour={opponentColour} control={controlOf(opponent)} />
+      <TeamHead stands="second" side={opponent} colour={opponentColour} control={controlOf(opponent)} />
     </div>
   );
   return (
-    // On a phone the stepper sits over the rest, as it does with no score.
-    <section aria-label={SCORE_LABEL} className="flex flex-col bg-plate shadow-bevel-plate lg:flex-row">
-      {stepper}
-      <div className="min-w-0 grow">{overrides === null ? middle(() => null) : overrides(middle)}</div>
+    // On a phone the stepper sits over the rest, as it does with no score; on the desk at the band's
+    // left edge, the score in the middle of the page.
+    <section aria-label={SCORE_LABEL} className="relative bg-plate shadow-bevel-plate">
+      <div className="lg:absolute lg:top-2 lg:left-0 lg:h-18">{stepper}</div>
+      {overrides === null ? middle(() => null) : overrides(middle)}
     </section>
   );
 }

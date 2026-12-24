@@ -11,7 +11,7 @@ import { StatusMark } from "../../../ui/StatusMark";
 import { menuGlyph } from "../../../shared/controls/words";
 import { markOf } from "../focusMarks";
 import { pitchChipOf, type PitchChip } from "./pitchChip";
-import { plateNamesOf } from "./plateNames";
+import { plateNamesOf } from "../../../ui/pitch/plateNames";
 import type { RoleRun } from "../../../../convex/scoring/scoringSet";
 import { landingOf, positionsIn, standingIn, type EditedLineup, type Landing, type RatingsOf, type SquadMember } from "../lineupEdits";
 import type { DropTarget, Reach } from "../swaps";
@@ -192,7 +192,7 @@ function PlayerBlock({
       <span className="flex justify-center">
         <span className="relative flex">
           <Shirt number={player.number} clubCode={player.clubCode} goalkeeper={cell.area === GOALKEEPER_AREA} size="size-pitch-shirt" />
-          <StatusMark flag={player} className="absolute top-0 left-full size-3 bg-name-plate" />
+          <StatusMark flag={player} className="absolute top-0 left-full size-3" />
         </span>
       </span>{" "}
       <span title={player.name} className={`px-px py-px text-center leading-pitch-role font-semibold text-balance wrap-anywhere ${isPicked ? "bg-fact text-ground" : "bg-name-plate"}`}>

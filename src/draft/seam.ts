@@ -8,7 +8,7 @@ import type { BoardPick, DraftBoard } from "../../convex/draft/draftBoard";
 import type { CommissionerView } from "../../convex/draft/draftCommissioner";
 import type { DraftList } from "../../convex/draft/draftLists";
 import type { GreyedPlayer, RoomFigure, RoomFigures } from "../../convex/draft/draftPlayers";
-import type { ScoutingSeam } from "../scouting/seam";
+import type { BesideList, ScoutingSeam } from "../scouting/seam";
 import type { Change } from "../shared/refusal";
 
 export type { BoardPick, CommissionerView, DraftBoard, GreyedPlayer, RoomFigure, RoomFigures };
@@ -27,6 +27,8 @@ export type DraftChanges = {
 
 /** The players list is Scouting's (spec/04, The draft room), read the same way. */
 export type DraftSeam = Pick<ScoutingSeam, "usePlayersList"> & {
+  /** The flag of every man out or doubtful, by his code, live (a hook): none while they load. */
+  useFlags(leagueId: Id<"leagues">): BesideList["flags"];
   /** The league's draft, live (a hook): undefined while it loads. */
   useDraft(leagueId: Id<"leagues">): DraftState | undefined;
   /** The board's picks, the reader's team, the pick time and the club maximum, live (a hook):

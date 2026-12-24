@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
+import { inTenths } from "../../convex/scoring/values";
 import { AREAS, LANES, positionOfSlot } from "../../convex/lineup/pitch";
 import type { MatchupSide } from "../../convex/matchup/matchupShape";
 import { signedWords } from "../../convex/shared/numberWords";
@@ -8,6 +9,7 @@ import { cellClassOf, ColumnHeads, type ColumnWords } from "../ui/ColumnHeads";
 import { Panel } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
 import { TickBox } from "../ui/TickBox";
+import { FILLS_COLUMN, FILLS_PANEL } from "./Vidiprinter";
 import type { Picking, TileMan } from "./PlayerTile";
 import { offPitch, onPitch } from "./SidePitch";
 import {
@@ -49,12 +51,15 @@ export function openingView(sides: readonly MatchupSide[]): CentreView {
 /** A stat's cells, narrower than the table's others, so more of the league's set fits beside Role +
  *  and Pts in the centre column. */
 const STAT_CELL = "px-1 text-right align-middle";
+/** A row's first and last cells, in line with the plate's title over them. */
+const FIRST_CELL = "pl-3";
+const LAST_CELL = "pr-3";
 /** Pts, pinned at the right of a table scrolled sideways, on its row's ground. */
 const PINNED = "sticky right-0";
 const headClassOf = (column: string) =>
   column.startsWith("stat:")
     ? STAT_CELL
-    : `${cellClassOf(column === "player" || column === "position" || column === "howHeScored")}${column === "points" ? ` ${PINNED} bg-head` : ""}`;
+    : `${cellClassOf(column === "player" || column === "position" || column === "howHeScored")}${column === "position" ? ` ${FIRST_CELL}` : column === "points" ? ` ${LAST_CELL} ${PINNED} bg-head` : ""}`;
 
 /** A stat column: its key, and its head's short code and full name. */
 type StatColumn = { stat: string; shortCode: string; name: string };
@@ -68,6 +73,8 @@ const actionsOf = (man: TileMan, stat: string) =>
     return category === undefined || category.points === null ? 0 : category.why.actions;
   });
 const roleOf = (man: TileMan) => countedSum(man, (match) => match.role?.points ?? 0);
+/** What his team's instructions added or took, so a row's figures add up to his points. */
+const instructionsOf = (man: TileMan) => countedSum(man, ({ instructions = [] }) => inTenths(instructions.reduce((sum, { points }) => sum + points, 0)));
 
 /** The starters as the pitch shows them, top to bottom (front to back), then left to right (S10.19;
  *  the approved picture). */
@@ -85,29 +92,32 @@ export function StatsView({ sides, stats, picking, heading }: { sides: readonly 
     ...statsColumnWords,
     ...Object.fromEntries(scored.map(({ stat, shortCode, name }) => [`stat:${stat}`, { short: shortCode, long: name }])),
   };
+  const instructed = men.some((man) => instructionsOf(man) !== 0);
   const shown = everyStat
-    ? ["position", "player", "minutes", ...scored.map(({ stat }) => `stat:${stat}`), "role", "points"]
+    ? ["position", "player", "minutes", ...scored.map(({ stat }) => `stat:${stat}`), "role", ...(instructed ? ["instructions"] : []), "points"]
     : ["position", "player", "minutes", "howHeScored", "points"];
   const toFinish = anyToFinish(sides);
   const ordered = (each: readonly TileMan[]) => (toFinish ? each : byPoints(each));
-  const row = (man: TileMan) => <ManRow key={man.playerCode} man={man} stats={everyStat ? scored : null} picking={picking} />;
+  const row = (man: TileMan) => <ManRow key={man.playerCode} man={man} stats={everyStat ? scored : null} instructed={instructed} picking={picking} />;
   return (
     <Panel
+      level
+      className={FILLS_COLUMN}
       title={heading}
       aside={
-        <TickBox checked={everyStat} onChange={setEveryStat}>
+        <TickBox inTableRow checked={everyStat} onChange={setEveryStat}>
           {everyStatWords}
         </TickBox>
       }
     >
       {/* Scrolled within itself, so it is a stop for the keyboard too. */}
-      <div tabIndex={0} className="max-h-vidiprinter overflow-y-auto">
+      <div tabIndex={0} className={`max-h-vidiprinter overflow-y-auto ${FILLS_PANEL}`}>
         {sides.map((side) =>
           side.kind !== "team" ? null : (
             <section key={side.teamId}>
               {/* Each team's name and total stay in view while its table scrolls sideways, where a
                   league scores more stats than the column holds; its Pts stays pinned at the right. */}
-              <p className="flex justify-between px-2 font-bold">
+              <p className="flex h-filter items-center justify-between px-3 text-lead font-bold">
                 {side.teamName} <span className="text-figure">{figureWords(side.points)}</span>
               </p>
               <div tabIndex={0} className="overflow-x-auto">
@@ -117,7 +127,7 @@ export function StatsView({ sides, stats, picking, heading }: { sides: readonly 
                     {ordered(byPitch(onPitch(side))).map(row)}
                     {offPitch(side).length > 0 && (
                       <tr className="border-t border-panel-rule">
-                        <th scope="rowgroup" colSpan={shown.length} className={`${cellClassOf(true)} font-semibold text-soft`}>
+                        <th scope="rowgroup" colSpan={shown.length} className={`${cellClassOf(true)} ${FIRST_CELL} lg:h-row font-semibold text-soft`}>
                           {statsBenchWords}
                         </th>
                       </tr>
@@ -162,27 +172,31 @@ function scoredStatsOf(man: TileMan) {
 /** Blank at nothing, as the picture's dense rows are. */
 const blankAtNothing = (value: number, words: (value: number) => string) => (value === 0 ? "" : words(value));
 
-/** A man's row: the full table's stat columns, or with `stats` null the lean view's How he scored. */
-function ManRow({ man, stats, picking }: { man: TileMan; stats: readonly StatColumn[] | null; picking: Picking }) {
-  const { playerCode, name, club, area, place, points, counts } = man;
+/** A man's row: the full table's stat columns, the instructions' only where any man has points from
+ *  them (`instructed`), or with `stats` null the lean view's How he scored. */
+function ManRow({ man, stats, instructed, picking }: { man: TileMan; stats: readonly StatColumn[] | null; instructed: boolean; picking: Picking }) {
+  const { playerCode, name, club, area, place, points, counts, status } = man;
   const picked = picking.picked === playerCode;
   const minutes = minutesOf(man);
   const role = roleOf(man);
-  const figure = counts ? "text-figure" : "";
-  const how = stats === null ? howHeScoredWords(scoredStatsOf(man), role) : null;
+  const instructions = instructionsOf(man);
+  // A man yet to play is greyed but for his chip, as nothing of his counts yet (the approved picture).
+  const greyed = !counts || status.kind === "yetToPlay";
+  const figure = greyed ? "" : "text-figure";
+  const how = stats === null ? howHeScoredWords(scoredStatsOf(man), { role, instructions }) : null;
   return (
-    <tr aria-current={picked || undefined} className={`border-t border-panel-rule aria-current:shadow-current-edge lg:h-row ${counts ? "" : "text-muted"}`}>
-      <td className={cellClassOf(true)}>
+    <tr aria-current={picked || undefined} className={`border-t border-panel-rule aria-current:shadow-current-edge lg:h-row ${greyed ? "text-muted" : ""}`}>
+      <td className={`${cellClassOf(true)} ${FIRST_CELL}`}>
         <PositionChip label={place?.label ?? positionOfSlot({ area, lane: "centre" })} dimmed={!counts} />
       </td>
       <th scope="row" className={`${cellClassOf(true)} font-normal`}>
-        <button type="button" aria-label={openBreakdownLabel(name)} aria-expanded={picked} onClick={() => picking.pick(playerCode)} className="min-h-tap font-semibold lg:min-h-0">
+        <button type="button" aria-label={openBreakdownLabel(name)} aria-expanded={picked} onClick={() => picking.pick(playerCode)} className="min-h-tap min-w-tap text-left font-semibold lg:min-h-0 lg:min-w-0">
           {name}
         </button>
         {club !== null && (
           <>
             {" "}
-            <ClubShort club={club} className={counts ? "text-soft" : ""} />
+            <ClubShort club={club} className={greyed ? "" : "text-muted"} />
           </>
         )}
       </th>
@@ -195,14 +209,20 @@ function ManRow({ man, stats, picking }: { man: TileMan; stats: readonly StatCol
             </td>
           ))}
           <td className={`${cellClassOf(false)} ${figure}`}>{blankAtNothing(role, signedWords)}</td>
+          {instructed && <td className={`${cellClassOf(false)} ${figure}`}>{blankAtNothing(instructions, signedWords)}</td>}
         </>
       ) : (
-        <td className={cellClassOf(true)}>
-          {how.lead}
-          {how.role !== null && <span className={figure}>{how.role}</span>}
+        // A long line runs on to a second, so it never slides under his points.
+        <td className={`${cellClassOf(true)} whitespace-normal`}>
+          {how.map(({ words, points }) => (
+            <Fragment key={words}>
+              {words}
+              {points !== null && <span className={figure}>{points}</span>}
+            </Fragment>
+          ))}
         </td>
       )}
-      <td className={`${cellClassOf(false)} ${PINNED} bg-panel font-bold ${figure}`}>{points === null ? noFigureWords : figureWords(points)}</td>
+      <td className={`${cellClassOf(false)} ${LAST_CELL} ${PINNED} bg-panel font-bold ${figure}`}>{points === null ? noFigureWords : figureWords(points)}</td>
     </tr>
   );
 }

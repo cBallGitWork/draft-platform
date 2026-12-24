@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useMemo } from "react";
 import { api } from "../../convex/_generated/api";
-import { liveScouting } from "../scouting/liveScouting";
+import { liveScouting, useFlags } from "../scouting/liveScouting";
 import { answerOf, refusalOf } from "../shared/refusal";
 import { changeFailedWords as commissionerFailedWords } from "../shared/words";
 import type { CommissionerChanges, DraftChanges, DraftListChanges, DraftSeam } from "./seam";
@@ -11,6 +11,7 @@ import { listChangeFailedWords, pickFailedWords, undoFailedWords } from "./words
  *  (convex/draft/); any other failure is logged and said plainly. */
 export const liveDraft: DraftSeam = {
   usePlayersList: liveScouting.usePlayersList,
+  useFlags,
   useDraft: (leagueId) => useQuery(api.draft.draftStart.ofLeague, { leagueId }),
   useBoard: (leagueId) => useQuery(api.draft.draftBoard.ofLeague, { leagueId }),
   useInMenu: (leagueId) => useQuery(api.draft.draftBoard.inMenu, { leagueId }),

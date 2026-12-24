@@ -52,6 +52,9 @@ export const sideRunTables = {
 // match for its delay and its lines in chunks, each read writing only the chunks it changes, and
 // kept after the gameweek as written (football/matchCommentary.ts, football/commentaryChunks.ts).
 
+/** How a ruled assist stands on its goal's line: under review, or settled for the reason given. */
+export const ruledLine = v.object({ underReview: v.boolean(), reason: v.union(v.string(), v.null()) });
+
 /** One of our lines, with the feed line it was written from, and that line's minute, type and men
  *  as the site's ids (null for a man it doesn't know), which the matchup sorts and prices by (#44).
  *  Those are absent on lines stored before they were kept; a match's next read writes them. */
@@ -62,6 +65,8 @@ export const commentaryLine = v.object({
   addedMinute: v.optional(v.union(v.number(), v.null())),
   type: v.optional(v.string()),
   playerCodes: v.optional(v.array(v.union(v.number(), v.null()))),
+  /** On a goal sent with no assister, how its ruled assist stands (spec/24 `S24.18`). Absent on lines stored before it was kept. */
+  ruled: v.optional(ruledLine),
 });
 
 /** Why a match's commentary is delayed, and since when: a read that failed, a stream behind the

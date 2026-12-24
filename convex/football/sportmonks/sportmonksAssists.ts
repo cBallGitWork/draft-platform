@@ -21,7 +21,7 @@ const FREE_KICK_INFO = "Free Kick";
 const GOAL_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.goal, SM_EVENT_TYPE.penaltyGoal, SM_EVENT_TYPE.ownGoal]);
 
 /** Whether an event is a goal Sportmonks sent with no assister. */
-const isBlankGoal = ({ typeId, relatedPlayerId }: SportmonksEvent): boolean => GOAL_TYPES.has(typeId) && relatedPlayerId === null;
+export const isBlankGoal = ({ typeId, relatedPlayerId }: SportmonksEvent): boolean => GOAL_TYPES.has(typeId) && relatedPlayerId === null;
 
 /** Each goal Sportmonks sent with no assister, ruled. A goal with one keeps it, and isn't listed. */
 export function blankGoalAssists(match: AssistMatchRead): RuledAssist[] {
@@ -145,8 +145,10 @@ function namedAssists(events: readonly SportmonksEvent[]): Map<number, number> {
   return named;
 }
 
-/** The assists in a man's own stats that no goal names him for. */
+/** The assists in a man's own stats. */
+export const assistsSent = (man: SportmonksMan): number => man.stats.find((stat) => stat.typeId === SPORTMONKS_STAT_IDS.assists)?.value ?? 0;
+
+/** Those of them no goal names him for. */
 function unnamedAssists(man: SportmonksMan, named: ReadonlyMap<number, number>): number {
-  const inStats = man.stats.find((stat) => stat.typeId === SPORTMONKS_STAT_IDS.assists)?.value ?? 0;
-  return Math.max(0, inStats - (named.get(man.playerId) ?? 0));
+  return Math.max(0, assistsSent(man) - (named.get(man.playerId) ?? 0));
 }

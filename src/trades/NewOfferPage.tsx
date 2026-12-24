@@ -35,6 +35,7 @@ import {
   noPartnerWords,
   onePickEachWords,
   partnerCantTradeWords,
+  youAreAwayWords,
   pickPartnerWords,
   sendCounterWords,
   sendOfferWords,
@@ -170,10 +171,11 @@ function NewOffer({
   const picked = (team: ScreenTeam | null, codes: readonly number[]) =>
     (team?.players ?? []).filter((player) => codes.includes(player.code));
   const { gives, gets, ready: ticked } = ticks;
-  const canSend = ticked && partner !== null && view.shut === null;
+  const canSend = ticked && partner !== null && view.shut === null && !mine.onAutoTeam;
   return (
     <PageSection title={TRADES_TITLE} className={PAGE_STACK}>
       {view.shut !== null && <Notice>{shutWords[view.shut]}</Notice>}
+      {view.shut === null && mine.onAutoTeam && <Notice>{youAreAwayWords}</Notice>}
       <div className="grid items-start gap-2 lg:grid-cols-new-offer">
         <Panel
           title={yourSquadWords}

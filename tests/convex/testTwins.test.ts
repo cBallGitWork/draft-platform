@@ -166,7 +166,6 @@ const STILL_TWINNED: string[] = [
   "tests/src/scouting/scouts/scoutsPanel.test.tsx defines PALMER, SAKA, openScouting",
   "tests/src/scouting/shortlist/shortlist.test.tsx defines REFUSAL, RICE, SAKA, openCard, openScouting",
   "tests/src/scouting/statRace.test.tsx defines rowOf, team",
-  "tests/src/squads/squadsAutoTeam.test.tsx defines team",
   "tests/src/trades/counter.test.tsx defines box",
   "tests/src/ui/columnHeads.test.tsx defines table",
   "tests/src/ui/tickBox.test.tsx defines box",

@@ -14,11 +14,9 @@ import {
   draftTitle,
   editGameweeksWords,
   fixturesTitle,
-  gamesHint,
   gamesLabel,
   loadingWords,
   doubleGameweekWords,
-  redrawWords,
   savedWords,
   SETTINGS_TABS,
   SETTINGS_TITLE,
@@ -28,17 +26,15 @@ import {
   squadTitle,
   teamOrderTitle,
 } from "../../../src/leagueSettings/words";
-import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { WAIVER_ORDER_TITLE } from "../../../src/myTeam/claims/words";
 import type { Revision } from "../../../src/rules/rulesEdits";
 import { discardWords, gameweekWords, loadLatestWords, notSavedWords, overtakenWords, saveWords, unchangedWords } from "../../../src/rules/words";
-import { SCORING_TITLE } from "../../../src/scoring/words";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { REVISION } from "../../support/src/leagueSettings.harness";
 import { box, fill, FIRST_SETTINGS, openedOn, openedSettings, openSettings, openTab, save, saveButton, savedSettings, SETTINGS_PAGE } from "../../support/src/leagueSettingsScreen.harness";
 import { CHANGES_FROM } from "../../support/src/scoring.harness";
 import { descriptionOf, refusalBeside } from "../../support/src/describedBy";
-import { adminSeeing, coCommissioned, commissioner, expectNotOffered, expectSentToLeagues, league, managerIn, miniBeta, openApp, withNoPart } from "../../support/src/shell.harness";
+import { adminSeeing, coCommissioned, commissioner, expectSentToLeagues, league, managerIn, miniBeta, openApp, withNoPart } from "../../support/src/shell.harness";
 
 const gamesBox = () => box(gamesLabel);
 const option = (rule: keyof typeof doubleGameweekWords) => screen.getByRole("radio", { name: doubleGameweekWords[rule] }) as HTMLInputElement;
@@ -49,18 +45,11 @@ describe("reaching it", () => {
     ["the commissioner", commissioner],
     ["the co-commissioner", managerIn(coCommissioned)],
     ["the admin, with no part in the league", adminSeeing(withNoPart(league))],
-  ])("%s opens it from the league's row on Your leagues, beside Player scoring", async (_, session) => {
-    const app = openApp(LEAGUES_PATH, session);
-    expect(await screen.findByRole("link", { name: SCORING_TITLE })).toBeTruthy();
-    await userEvent.click(screen.getByRole("link", { name: SETTINGS_TITLE }));
-
+  ])("%s opens it at its own address, as someone may have saved it", async (_, session) => {
+    const app = openApp(SETTINGS_PAGE, session);
     expect(await screen.findByRole("heading", { level: 1, name: SETTINGS_TITLE })).toBeTruthy();
     expect(app.path()).toBe(SETTINGS_PAGE);
     expect(app.leagueSettings.useSettings).toHaveBeenCalledWith(league.leagueId);
-  });
-
-  it("a manager isn't offered it on Your leagues", async () => {
-    await expectNotOffered(SETTINGS_TITLE, managerIn(league));
   });
 
   it("S03.12: a manager who doesn't run the league reads every tab, with nothing to edit or save", async () => {
@@ -161,11 +150,6 @@ describe("editing them", () => {
     expect(screen.queryByRole("radio", { name: /bye/i })).toBeNull();
   });
 
-  it("says saving redraws the fixtures only from the gameweek it applies from (#266)", async () => {
-    openSettings();
-    expect(await screen.findByText(redrawWords)).toBeTruthy();
-  });
-
   it("saves both changed, with the rules they were made from, and says from when", async () => {
     const app = openSettings();
     await userEvent.click(await screen.findByRole("radio", { name: doubleGameweekWords.bestMatch }));
@@ -212,7 +196,7 @@ describe("editing them", () => {
     await screen.findByRole("alert");
     await setGames("2");
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(descriptionOf(gamesBox())).toBe(gamesHint);
+    expect(descriptionOf(gamesBox())).toBe("");
 
     await setGames("");
     await save();

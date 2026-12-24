@@ -74,7 +74,7 @@ function isCutOff(held: Pick<PlayerMatchRecord, "arrived" | "stats">, sent: Pick
 }
 
 /** His record as held, in a read's shape: a stored row's own fields left out. */
-function asRecord({ playerCode, fixtureCode, started, played, arrived, stats, clubCode, formationPlace, held }: PlayerMatchRecord): PlayerMatchRecord {
+export function asRecord({ playerCode, fixtureCode, started, played, arrived, stats, clubCode, formationPlace, held }: PlayerMatchRecord): PlayerMatchRecord {
   return { playerCode, fixtureCode, started, played, arrived, stats, clubCode, formationPlace, held };
 }
 

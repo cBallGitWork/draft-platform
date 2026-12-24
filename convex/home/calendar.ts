@@ -13,8 +13,7 @@ import { firstRunFrom, ukMonthStart, wasRunTime } from "../waivers/waiverTimes";
 // the league plays, only as its deadline (Craig, 18 Nov 2026: "Deadlines only"); the draft; and the
 // waiver runs, each under the rules in force then (waiverTimes.ts's `wasRunTime`), a waiting
 // change's from its deadline.
-// Breaks (spec/13) join once a break's window is held (#2663, #2665). A month is the UK's, as the
-// runs' times are. Takes no clock, so the same month is read once and cached.
+// A month is the UK's, as the runs' times are. Takes no clock, so the same month is read once and cached.
 
 export const calendarEvent = v.union(
   /** The league's own deadline for a gameweek it plays, when that gameweek begins (spec/13). */

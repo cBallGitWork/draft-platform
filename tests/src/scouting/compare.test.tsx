@@ -5,6 +5,7 @@
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { per90Stats } from "../../../convex/scouting/per90Figures";
 import { DAY_MS, MINUTE_MS } from "../../../convex/shared/time";
@@ -13,6 +14,7 @@ import { statFigure } from "../../../src/shared/figures";
 import { freeAgentWords } from "../../../src/shared/words";
 import { scoutNamedWords } from "../../../src/scouting/scouts/words";
 import {
+  availabilityWords,
   clearComparisonWords,
   clubLabel,
   columns,
@@ -29,6 +31,7 @@ import {
   PER90_STAT_NAMES,
   percentileLabel,
   pickSecondWords,
+  scoutingTabWords,
   seasonPointsColumn,
   yoursWords,
 } from "../../../src/scouting/words";
@@ -186,6 +189,24 @@ describe("compare with your player (Craig, 9 Nov 2026, on #1028, answers 1 and 4
     expect(screen.getByRole("region", { name: COMPARE_YOURS_TITLE })).toBeTruthy();
   });
 
+  it("stays up as his stars come in hidden, asking for the same things each time it draws", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const app = await open();
+    // A live read holds a hook of React's own, so one asked for only now and then takes the page
+    // down. Put in while the other tab is open, so the Players tab draws afresh with it.
+    const { useMyScouts, useStarsOf } = app.scouting;
+    const scouts = useMyScouts(league.leagueId);
+    await userEvent.click(screen.getByRole("button", { name: scoutingTabWords.statRace }));
+    useMyScouts.mockImplementation(() => useRef(scouts).current);
+    useStarsOf.mockReturnValue(undefined);
+    await userEvent.click(screen.getByRole("button", { name: scoutingTabWords.players }));
+    await userEvent.click(await screen.findByRole("radio", { name: availabilityWords.all }));
+    await compareWithYours();
+    useStarsOf.mockReturnValue(null);
+    turnTheMinute(app);
+    expect(screen.getByRole("region", { name: COMPARE_YOURS_TITLE })).toBeTruthy();
+  });
+
   it("with no player of yours at his position, only Compare with another… shows", async () => {
     await open({ yours: { player: null, squadFull: false } });
     await userEvent.click(rowOf("Rice"));
@@ -217,7 +238,7 @@ describe("compare with your player (Craig, 9 Nov 2026, on #1028, answers 1 and 4
   });
 
   it("a player on waivers is claimed the same way", async () => {
-    const app = await open({ yours: { ...YOURS, squadFull: true }, actions: new Map([[RICE.code, { kind: "claim", firstRun: null, squad: SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false }]]) });
+    const app = await open({ yours: { ...YOURS, squadFull: true }, actions: new Map([[RICE.code, { kind: "claim", firstRun: null, squad: SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [] }]]) });
     await compareWithYours();
     await userEvent.click(screen.getByRole("button", { name: compareTakeWords("claim", "Rice", "Saka") }));
     expect(app.scouting.waiverChanges.claim).toHaveBeenCalledWith(league.leagueId, RICE.code, SAKA.code);
@@ -225,7 +246,7 @@ describe("compare with your player (Craig, 9 Nov 2026, on #1028, answers 1 and 4
 
   it("S08.39: a player whose bids have closed offers no bid, and says so", async () => {
     const firstRun = { at: Date.now() - 2 * MINUTE_MS, skippedIf: null };
-    await open({ actions: new Map([[RICE.code, { kind: "claim", firstRun, squad: SQUAD, full: false, closed: true, order: "reverseStandings", wonBid: false }]]) });
+    await open({ actions: new Map([[RICE.code, { kind: "claim", firstRun, squad: SQUAD, full: false, closed: true, order: "reverseStandings", wonBid: false, bids: [] }]]) });
     await compareWithYours();
     expect(screen.getByText(bidsClosedWords("Rice"))).toBeTruthy();
     expect(screen.queryByRole("button", { name: compareTakeWords("claim", "Rice", null) })).toBeNull();

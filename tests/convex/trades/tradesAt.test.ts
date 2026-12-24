@@ -15,7 +15,7 @@ import { NEXT } from "../../support/convex/waivers.harness";
 // shut and when each offer closes are what the server worked out when the minute was in the
 // query's arguments.
 
-test("every minute of the hours around a deadline shows why trades are shut, each offer's closing and its reviewer from its hour's one read, as the server worked them out at that minute, whether the gameweek is under way or over (S08.9, spec/13)", async () => {
+test("every minute of the hours around a deadline shows why trades are shut, each offer's closing and its reviewer from its hour's one read, as the server worked them out at that minute, whether the gameweek is under way or over (S08.9, S13.16)", async () => {
   const w = await tradeLeague();
   const caller = await actingAs(w.t, BOB);
   // Gameweek NEXT unplayed, and a change to a league vote and a trade deadline waiting for it, so
@@ -52,9 +52,9 @@ test("every minute of the hours around a deadline shows why trades are shut, eac
   await compareEachMinute();
   await w.matchIs(NEXT, "fullTime");
   await compareEachMinute();
-  // Each answer the deadline turns was judged: open, the unplayed gameweek's lock and the trade
-  // deadline; and the veto in force before it, the vote after.
-  expect(seen.shut).toEqual(new Set([null, "unusedGameweek", "tradeDeadline"]));
+  // Each answer the deadline turns was judged: open, the skipped gameweek shutting nothing, and the
+  // trade deadline; and the veto in force before it, the vote after.
+  expect(seen.shut).toEqual(new Set([null, "tradeDeadline"]));
   expect(seen.reviewer).toEqual(new Set(["commissioner", "vote"]));
 });
 

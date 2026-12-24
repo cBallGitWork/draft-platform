@@ -53,20 +53,25 @@ export function clubFormOf(fixtures: readonly ClubFixture[]): Result[] {
   }).slice(-FORM_RESULTS);
 }
 
-/** A club's page from `matches`, `positionOf` giving a club's table place, null for one not in it:
- *  its place, form, next match with the opponent's place and form, and its matches; `club` as the
- *  header names it, its stadium, capacity and manager where held. */
-export function clubPageOf<C extends Club>(club: C, matches: readonly HeldMatch[], positionOf: (code: number) => number | null) {
+/** A club's place in the table and its points there. */
+type TablePlace = { position: number; points: number };
+
+/** A club's page from `matches`, `placeOf` giving a club's place in the table and its points, null
+ *  for one not in it: its place, points, form, next match with the opponent's place and form, and
+ *  its matches; `club` as the header names it, its stadium, capacity and manager where held. */
+export function clubPageOf<C extends Club>(club: C, matches: readonly HeldMatch[], placeOf: (code: number) => TablePlace | null) {
   const fixtures = fixturesOf(matches, club.code);
+  const place = placeOf(club.code);
   const next = nextFixtureOf(fixturesOf(matches.filter(({ abandoned }) => !abandoned), club.code));
   return {
     club,
-    position: positionOf(club.code),
+    position: place?.position ?? null,
+    points: place?.points ?? null,
     form: clubFormOf(fixtures),
     next:
       next === null
         ? null
-        : { ...next, opponentPosition: positionOf(next.opponent.code), opponentForm: clubFormOf(fixturesOf(matches, next.opponent.code)) },
+        : { ...next, opponentPosition: placeOf(next.opponent.code)?.position ?? null, opponentForm: clubFormOf(fixturesOf(matches, next.opponent.code)) },
     fixtures,
   };
 }

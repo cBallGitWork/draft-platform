@@ -11,9 +11,9 @@ import { SQUAD_STATS } from "../../../convex/squads/teamSquad";
 describe("the points", () => {
   test("add up only the matches priced, and a gameweek he didn't play is '—'", () => {
     const matches = [
-      { gameweek: 1, points: 4, counted: true },
-      { gameweek: 2, points: null, counted: true },
-      { gameweek: 2, points: 3, counted: true },
+      { gameweek: 1, inGameweek: 4 },
+      { gameweek: 2, inGameweek: null },
+      { gameweek: 2, inGameweek: 3 },
     ];
     expect(gameweekPoints(matches, 2)).toBe(3);
     expect(gameweekPoints(matches, 1)).toBe(4);
@@ -21,18 +21,18 @@ describe("the points", () => {
     expect(gameweekPoints([], null)).toBeNull();
   });
 
-  test("leave out a match his team didn't count, so a gameweek of only those is 0, not '—' (#595)", () => {
+  test("add nothing for the match a best-match league leaves out (#595)", () => {
     const matches = [
-      { gameweek: 1, points: 4, counted: true },
-      { gameweek: 2, points: 6, counted: false },
+      { gameweek: 2, inGameweek: 6 },
+      { gameweek: 2, inGameweek: 0 },
     ];
-    expect(gameweekPoints(matches, 2)).toBe(0);
+    expect(gameweekPoints(matches, 2)).toBe(6);
   });
 
   test("keep to tenths, as the table does: 0.1 and 0.2 make 0.3", () => {
     const matches = [
-      { gameweek: 2, points: 0.1, counted: true },
-      { gameweek: 2, points: 0.2, counted: true },
+      { gameweek: 2, inGameweek: 0.1 },
+      { gameweek: 2, inGameweek: 0.2 },
     ];
     expect(0.1 + 0.2).not.toBe(0.3);
     expect(gameweekPoints(matches, 2)).toBe(0.3);
@@ -74,7 +74,7 @@ describe("the season's stats", () => {
 
 describe("the form", () => {
   test("keeps only the last five gameweeks", () => {
-    const matches = [1, 2, 3, 4, 5, 6].map((gameweek) => ({ gameweek, points: gameweek, counted: true }));
+    const matches = [1, 2, 3, 4, 5, 6].map((gameweek) => ({ gameweek, inGameweek: gameweek }));
     expect(squadForm(matches, [1, 2, 3, 4, 5, 6, 7])).toEqual([3, 4, 5, 6, null]);
     expect(FORM_GAMEWEEKS).toBe(5);
   });

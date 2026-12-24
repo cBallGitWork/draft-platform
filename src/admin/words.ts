@@ -20,6 +20,7 @@ export const feedbackTabWords = FEEDBACK_TITLE;
 export const availabilityTabWords = "Availability";
 export const clubsTabWords = "Clubs";
 export const matchesTabWords = "Matches";
+export const dubiousGoalsTabWords = "Dubious goals";
 export const settingsTabWords = "Settings";
 /** Staging's alone (spec/20 S20.25). */
 export const testTabWords = "Test";

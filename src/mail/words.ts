@@ -9,7 +9,7 @@ import { PRODUCT_NAME } from "../../convex/shared/product";
 import { failedWords, menuWords, notHeldLabel, noUnreadWords, nothingNeedsYouWords, readRecapLink, unreadFigure, type MailTab } from "../shared/words";
 import { countdownWords, dateWords, dayWords, timeOfDayWords } from "../shared/when/words";
 
-export { MAIL_TITLE } from "../shared/words";
+export { MAIL_TITLE, doubtKindWords } from "../shared/words";
 export const noLettersWords = "No letters yet.";
 export const loadingWords = "Loading your Mail…";
 export const unreadWords = "Unread";
@@ -74,6 +74,8 @@ export const letterKindWords = {
   positions: "Positions",
   scout: "Scout",
   recap: "Recap",
+  result: "Result",
+  colours: "Colours",
   patch: "Scoring",
 } as const satisfies Record<LetterKind, string>;
 /** A letter's one link to a place, its last line (S16.2, S16.10), worded as the approved picture's
@@ -86,12 +88,12 @@ export const letterLinkWords = {
   scouting: "Open Scouting",
   table: "Open the table",
   draft: "Open the draft room",
+  teamSettings: "Open your Team settings",
   patchNotes: "Read the scoring changes",
   recap: readRecapLink,
+  matchup: "Open your matchup",
   settings: "Open League settings",
-} as const satisfies Record<LetterPlace | "recap" | "settings", string>;
-/** The chip on a starter flagged doubtful or out (S16.7), the approved picture's Doubt. */
-export const doubtKindWords = "Doubt";
+} as const satisfies Record<LetterPlace | "recap" | "matchup" | "settings", string>;
 /** Under a deadline letter's subject while the deadline is to come (S16.4): "Deadline in 1d 2h".
  *  The Glossary says "deadline", never "locks", for the moment itself. */
 export const deadlineInWords =(left: number) => `Deadline ${countdownWords(left)}`;

@@ -2,7 +2,7 @@
 // 23 Dec 2026, of "ST Erlin…").
 
 import { describe, expect, it } from "vitest";
-import { plateNamesOf, surnameOf } from "../../../../../src/myTeam/tactics/pitch/plateNames";
+import { plateNamesOf, surnameOf } from "../../../../src/ui/pitch/plateNames";
 
 describe("the name on his plate", () => {
   it.each([
@@ -11,6 +11,7 @@ describe("the name on his plate", () => {
     ["Micky van de Ven", "Van de Ven"],
     ["Kevin De Bruyne", "De Bruyne"],
     ["Trent Alexander-Arnold", "Alexander-Arnold"],
+    ["Alexis Mac Allister", "Mac Allister"],
     ["Saka", "Saka"],
   ])("draws %s as %s", (name, plate) => {
     expect(surnameOf(name)).toBe(plate);

@@ -16,10 +16,15 @@ export const ADMIN_GUIDE_PATH = `${ADMIN_PATH}/guide`;
 export const ADMIN_CLUBS_PATH = `${ADMIN_PATH}/clubs`;
 export const ADMIN_MATCHES_PATH = `${ADMIN_PATH}/matches`;
 export const ADMIN_SETTINGS_PATH = `${ADMIN_PATH}/settings`;
+/** The dashboard's Dubious goals tab (spec/24 S24.19 to S24.21, #2814): settling the goals waiting. */
+export const ADMIN_DUBIOUS_GOALS_PATH = `${ADMIN_PATH}/dubious-goals`;
 /** The dashboard's Test tab, on staging only (spec/20 S20.25). */
 export const ADMIN_TEST_PATH = `${ADMIN_PATH}/test`;
 
 /** Where the dashboard sends the admin to read up on a player: a web search on one site each. */
 const WEB_SEARCH_URL = "https://www.google.com/search";
 export const siteSearchUrl = (site: string, text: string) => `${WEB_SEARCH_URL}?q=${encodeURIComponent(`site:${site} ${text}`)}`;
+/** A search of YouTube, whose own page finds a match's highlights once they are up (spec/24 S24.29). */
+const VIDEO_SEARCH_URL = "https://www.youtube.com/results";
+export const videoSearchUrl = (text: string) => `${VIDEO_SEARCH_URL}?search_query=${encodeURIComponent(text)}`;
 export const READING_SITES = { transfermarkt: "transfermarkt.co.uk", fotMob: "fotmob.com", understat: "understat.com" } as const;

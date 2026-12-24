@@ -4,6 +4,7 @@ import { CountBadge } from "../ui/SectionTabs";
 import {
   ADMIN_AVAILABILITY_PATH,
   ADMIN_CLUBS_PATH,
+  ADMIN_DUBIOUS_GOALS_PATH,
   ADMIN_FEEDBACK_PATH,
   ADMIN_FEEDS_PATH,
   ADMIN_GUIDE_PATH,
@@ -21,6 +22,7 @@ import {
   adminTabsLabel,
   availabilityTabWords,
   clubsTabWords,
+  dubiousGoalsTabWords,
   feedbackTabWords,
   feedsTabWords,
   guideTabWords,
@@ -33,7 +35,7 @@ import {
 } from "./words";
 
 /** What the tabs count, each undefined while it loads. */
-type Held = { queue: PositionsQueue | undefined; feeds: FeedsReport | undefined };
+type Held = { queue: PositionsQueue | undefined; feeds: FeedsReport | undefined; dubiousGoals: number | undefined };
 type Tab = { path: string; label: string; waiting?: (held: Held) => number | undefined };
 
 /** The dashboard's tabs, each with how many wait for him there. */
@@ -45,6 +47,7 @@ const TABS: readonly Tab[] = [
   },
   { path: ADMIN_CLUBS_PATH, label: clubsTabWords, waiting: ({ queue }) => queue?.clubs.filter((club) => club.colours === null).length },
   { path: ADMIN_MATCHES_PATH, label: matchesTabWords },
+  { path: ADMIN_DUBIOUS_GOALS_PATH, label: dubiousGoalsTabWords, waiting: ({ dubiousGoals }) => dubiousGoals },
   { path: ADMIN_SCORING_PATH, label: scoringTabWords },
   { path: ADMIN_FEEDS_PATH, label: feedsTabWords, waiting: ({ feeds }) => feeds?.feeds.filter(({ state }) => needsYou(state)).length },
   { path: ADMIN_FEEDBACK_PATH, label: feedbackTabWords },
@@ -58,7 +61,7 @@ const TEST_TAB: Tab = { path: ADMIN_TEST_PATH, label: testTabWords };
 /** The dashboard's title plate over each of its tabs (routes/adminPages.tsx), the tabs on it with
  *  what waits on each (the approved admin pictures). Each has its own address. */
 export function AdminHeader({ seam }: { seam: AdminSeam }) {
-  const held = { queue: seam.useQueue(), feeds: seam.useFeeds() };
+  const held = { queue: seam.useQueue(), feeds: seam.useFeeds(), dubiousGoals: seam.dubiousGoals.useWaitingCount() };
   const tabs = seam.useTestModeOn() === true ? [...TABS, TEST_TAB] : TABS;
   return (
     <PageSection

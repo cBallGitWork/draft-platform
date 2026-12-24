@@ -1,13 +1,19 @@
 import { v, type Infer } from "convex/values";
-import { mutation, query, type MutationCtx } from "../_generated/server";
+import { internal } from "../_generated/api";
+import type { Doc } from "../_generated/dataModel";
+import { internalMutation, mutation, query, type MutationCtx } from "../_generated/server";
+import { hasBegun } from "../gameweekScorer/gameweekScores";
 import { checkEveryLeagueSoon } from "../leagues/leagueChecks";
+import { lineupsInGameweek } from "../lineup/lineups";
+import { recordEvent } from "../mail/letters";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague, takeShown } from "../shared/cappedRead";
 import { byKickoff, fixtureByCode, gameweekFixtures, matchName } from "../shared/fixtures";
-import { adminOf, refuse } from "../shared/leagueAccess";
+import { adminOf, refuse, teamsOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../shared/players";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { askToStoreFinalGameweeks } from "../stats/gameweekFinals";
+import { matchRecordsOf } from "../stats/matchRecordReads";
 import { repriceMatches } from "../stats/seasonPointsMoves";
 import { followKickoffs } from "../scoring/patchKickoffs";
 import { recordPassedDeadlines } from "./deadlineRecorder";
@@ -26,7 +32,8 @@ import { isGameweek, noSuchGameweek } from "./usedGameweeks";
 // The deadline follows the gameweek's first kickoff as it stands (Craig, 12 Nov 2026, on #1417:
 // "Deadline follows the match"), and a passed one stays where it fell (S05.25); the admin is
 // warned when the move puts a deadline in the past or before the gameweek before ends. His moves
-// are logged where only he sees them (spec/15). He does both on his dashboard's Move a match panel
+// are logged where only he sees them, and a league whose points one changes gets a Mail letter
+// (spec/15). He does both on his dashboard's Move a match panel
 // (src/admin/matchesTab/MatchesTab.tsx), or from the CLI (docs/setup.md).
 
 /** Why a move is refused, as the admin is told it. */
@@ -54,7 +61,7 @@ export const move = mutation({
   args: { fixtureCode: v.number(), gameweek: v.union(v.number(), v.null()) },
   returns: v.object({ warnings: v.array(v.string()) }),
   handler: async (ctx, { fixtureCode, gameweek }) => {
-    await adminOf(ctx);
+    const by = await adminOf(ctx);
     const match = (await fixtureByCode(ctx, fixtureCode)) ?? refuse(matchMoveRefusals.noMatch);
     if (match.droppedAt !== undefined) refuse(matchMoveRefusals.dropped);
     if (gameweek !== null) {
@@ -87,11 +94,53 @@ export const move = mutation({
     await checkEveryLeagueSoon(ctx);
     // The gameweek he takes the last unlocked match from is now final (S05.54).
     await askToStoreFinalGameweeks(ctx, [match.gameweek, to]);
+    await tellLeagues(ctx, match, to, by);
     return { warnings };
   },
 });
 
 const gameweekOrNone = v.union(v.number(), v.null());
+
+/** Asks each league to file its letter on a played match's move from its gameweek to `to`, each in
+ *  its own transaction (#1558). One with no records has no points to move. */
+async function tellLeagues(ctx: MutationCtx, match: Doc<"fixtures">, to: number | null, by: string): Promise<void> {
+  const playerCodes = (await matchRecordsOf(ctx, match.code, "whose points its move changes")).map(({ playerCode }) => playerCode);
+  if (playerCodes.length === 0) return;
+  const args = { fixtureCode: match.code, matchName: await matchName(clubsByCode(ctx), match), from: match.gameweek, to, by, playerCodes };
+  for (const league of await everyLeague(ctx, "so some wouldn't hear that a match's points moved")) {
+    await ctx.scheduler.runAfter(0, internal.gameweeks.matchMoves.tellLeague, { leagueId: league._id, ...args });
+  }
+}
+
+/** The league's letter on a match moved `from` one gameweek `to` another (spec/15): filed only where
+ *  its points change, one of the match's players being in a team's lineup in either, once begun. */
+export const tellLeague = internalMutation({
+  args: {
+    leagueId: v.id("leagues"),
+    fixtureCode: v.number(),
+    matchName: v.string(),
+    from: gameweekOrNone,
+    to: gameweekOrNone,
+    /** The admin, by email. */
+    by: v.string(),
+    playerCodes: v.array(v.number()),
+  },
+  returns: v.null(),
+  handler: async (ctx, { leagueId, fixtureCode, matchName, from, to, by, playerCodes }) => {
+    const league = await ctx.db.get("leagues", leagueId);
+    if (league === null) return null;
+    const played = new Set(playerCodes);
+    const teamIds = (await teamsOf(ctx, leagueId)).map(({ _id }) => _id);
+    for (const gameweek of [from, to]) {
+      if (gameweek === null || !(await hasBegun(ctx, league, gameweek))) continue;
+      const lineups = [...(await lineupsInGameweek(ctx, leagueId, teamIds, gameweek)).values()];
+      if (!lineups.some(({ starters, bench }) => bench.some((code) => played.has(code)) || starters.some(({ playerCode }) => played.has(playerCode)))) continue;
+      await recordEvent(ctx, leagueId, by, { kind: "matchMoved", fixtureCode, matchName, from, to });
+      break;
+    }
+    return null;
+  },
+});
 
 const gameweekMatch = v.object({
   fixtureCode: v.number(),

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
 import { DOUBLE_GAMEWEEK_RULES } from "../../convex/scoring/values";
@@ -8,9 +9,8 @@ import { Choice } from "../ui/Choice";
 import { MOVE_ACTION, Panel } from "../ui/Panel";
 import { ScoringStartRow } from "./ScoringStartRow";
 import type { LeagueSettingsSeam } from "./seam";
-import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
+import { PLACEHOLDER_BOX, SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
 import {
-  deadlineHint,
   deadlineLabel,
   deadlineUnit,
   doubleGameweekLabel,
@@ -19,7 +19,6 @@ import {
   formatHint,
   formatLabel,
   formatWords,
-  gamesHint,
   gamesLabel,
   gamesUnit,
   moveDownLabel,
@@ -28,15 +27,11 @@ import {
   moveUpWords,
   playOffLegsLabel,
   playOffTeamsLabel,
-  redrawWords,
   tableTitle,
   tieBreaksLabel,
   tieBreakWords,
 } from "./words";
 
-/** The games box's hint's id, which the box is described by (#915). */
-const GAMES_HINT_ID = "settings-games-hint";
-const DEADLINE_HINT_ID = "settings-deadline-hint";
 const TIE_BREAKS_LABEL_ID = "settings-tie-breaks-label";
 const FORMATS = ["headToHead", "totalPoints"] as const satisfies readonly LeagueSettings["format"][];
 
@@ -46,23 +41,18 @@ type Edit = { draft: LeagueSettings; edit: (settings: LeagueSettings) => void };
  *  has begun, which the server refuses with why (spec/03, S03.1); the scoring start, saved at once;
  *  the round robin's games a gameweek (spec/09; the odd team out always plays the league's
  *  average, S03.4, so it is no setting); double gameweeks; the deadline (S03.3); and the table's
- *  tie-breaks (S03.2). */
-export function FixturesPanels({ league, seam, draft, edit }: Edit & { league: LeagueSummary; seam: LeagueSettingsSeam }) {
+ *  tie-breaks (S03.2), with the Save `bar` its last row. */
+export function FixturesPanels({ league, seam, draft, edit, bar }: Edit & { league: LeagueSummary; seam: LeagueSettingsSeam; bar: ReactNode }) {
   return (
     <>
       <Panel title={fixturesTitle}>
         <div className={SETTING_ROWS}>
-          <SettingRow label={formatLabel}>
+          <SettingRow label={formatLabel} hint={formatHint}>
             <Choice label={formatLabel} labelShown={false} name="format" options={FORMATS} words={formatWords} chosen={draft.format} onChoose={(format) => edit({ ...draft, format })} />
-            <p className="text-muted">{formatHint}</p>
           </SettingRow>
           <ScoringStartRow leagueId={league.leagueId} seam={seam} />
           <SettingRow label={gamesLabel}>
-            <NumberWithUnit label={gamesLabel} unit={gamesUnit} hintId={GAMES_HINT_ID} value={draft.gamesPerGameweek} onChange={(gamesPerGameweek) => edit({ ...draft, gamesPerGameweek })} />
-            <p id={GAMES_HINT_ID} className="text-muted">
-              {gamesHint}
-            </p>
-            <p className="text-muted">{redrawWords}</p>
+            <NumberWithUnit label={gamesLabel} unit={gamesUnit} value={draft.gamesPerGameweek} onChange={(gamesPerGameweek) => edit({ ...draft, gamesPerGameweek })} />
           </SettingRow>
           <SettingRow label={doubleGameweekLabel}>
             <Choice
@@ -79,13 +69,9 @@ export function FixturesPanels({ league, seam, draft, edit }: Edit & { league: L
             <NumberWithUnit
               label={deadlineLabel}
               unit={deadlineUnit}
-              hintId={DEADLINE_HINT_ID}
               value={draft.deadline.minutesBeforeFirstKickoff}
               onChange={(minutesBeforeFirstKickoff) => edit({ ...draft, deadline: { minutesBeforeFirstKickoff } })}
             />
-            <p id={DEADLINE_HINT_ID} className="text-muted">
-              {deadlineHint}
-            </p>
           </SettingRow>
         </div>
       </Panel>
@@ -96,17 +82,18 @@ export function FixturesPanels({ league, seam, draft, edit }: Edit & { league: L
           </SettingRow>
           {[playOffTeamsLabel, playOffLegsLabel].map((label) => (
             <SettingRow key={label} label={label} muted>
-              <input type="text" disabled aria-label={label} className="number-box" />
+              <input type="text" disabled aria-label={label} className={`${PLACEHOLDER_BOX} min-w-number-box`} />
             </SettingRow>
           ))}
         </div>
+        {bar}
       </Panel>
     </>
   );
 }
 
 /** A number's box with its unit after it ("90 minutes before the gameweek's first kickoff"). */
-function NumberWithUnit({ unit, ...box }: { label: string; unit: string; hintId: string; value: number; onChange: (value: number) => void }) {
+function NumberWithUnit({ unit, ...box }: { label: string; unit: string; value: number; onChange: (value: number) => void }) {
   return (
     <div className={SETTING_LINE}>
       <NumberBox {...box} />
@@ -123,7 +110,7 @@ function TieBreaks({ tieBreaks, reorder }: { tieBreaks: readonly TieBreak[]; reo
     <ol aria-labelledby={TIE_BREAKS_LABEL_ID} className="flex flex-col gap-1">
       {tieBreaks.map((tieBreak, place) => (
         <li key={tieBreak} className="flex items-center gap-3">
-          <span className="w-4 text-right text-figure tabular-nums">{place + 1}</span>
+          <span className="w-4 text-soft tabular-nums">{place + 1}</span>
           <span className="w-32">{tieBreakWords[tieBreak]}</span>
           <button type="button" aria-label={moveUpLabel(tieBreakWords[tieBreak])} disabled={place === 0} onClick={() => move(place, place - 1)} className={MOVE_ACTION}>
             {moveUpWords}

@@ -31,8 +31,8 @@ commentary` (16 Oct 2026).
 - Tapping a player on the matchup or its pitch shows his breakdown for this match, his role's line
   included (`spec/14`): "the opposition manager needs to see why his opponent got the points"
   (Craig, 31 Oct 2026). It leads on to his player card, which keeps his base points (`spec/12`).
-- His minute shows stoppage time, and "Live" before there is one (Craig, 31 Oct 2026: "Yes
-  stoppage time and live").
+- His minute shows stoppage time, "45+2'" and "90+3'", and "Live" before there is one, as every
+  live minute on the site does (Craig, 31 Oct 2026: "Yes stoppage time and live"). `S10.21`
 - The matchup has commentary: a vidiprinter, newest first, of every line from every match that
   involves either team's players.
 - No line for an auto-sub: whether a player played is known only after his match.
@@ -72,7 +72,7 @@ commentary` (16 Oct 2026).
   "We probably need an assist icon somewhere too" (Craig, 10 Nov 2026, on #1032). `S10.9`
 - Until a team sheet has placed the players, the match page doesn't show the pitch (Craig,
   17 Nov 2026, on #2529). `S10.13`
-- Live points carry a small "prov." tag until the gameweek's points are final (Craig, 10 Nov 2026,
+- Live points carry a small "not final" tag until the gameweek's points are final (Craig, 10 Nov 2026,
   on #1032). `S10.10`
 - A Highlights tab with the match's YouTube highlights: "Oh highlights tab too for YouTube
   connection?" (Craig, 10 Nov 2026, on #1032). The video comes from YouTube, from the competition's
@@ -83,7 +83,7 @@ commentary` (16 Oct 2026).
   doesn't mean they don't get points" (Craig, 31 Oct 2026). A player with no team says so in place
   of a team: "Well he would be a free agent or waiver not blank" (Craig, 31 Oct 2026). His points
   are the ones his player card opens on (`spec/12`), and show plainly, not greyed: "people don't
-  think grey means no teams" (Craig, 31 Oct 2026).
+  think grey means no teams" (Craig, 31 Oct 2026). `S10.22`
 - A player traded or released after the deadline shows the team that had him at it: "Yes show the
   old team as for the current games he's on that team" (Craig, 31 Oct 2026).
 - From the lineups, about an hour before kickoff, to full time; kept afterwards.

@@ -6,11 +6,14 @@
 
 import { bySheetOrder } from "../../convex/match/sheetOrder";
 import type { MatchStatLine } from "../../convex/match/matchStatLine";
+import type { OtherPoints } from "../../convex/match/otherPoints";
 import type { Position } from "../../convex/positions/positionTables";
+import { categoryName } from "../../convex/scoring/categories";
+import { INTERCEPTIONS } from "../../convex/scoring/statKeys";
 import { previewClub, previewTeamNames } from "../shared/preview";
 import type { MatchMan, MatchMarks, MatchPageData } from "./seam";
 
-type Unsubbed = Omit<MatchMan, "sub">;
+type Unsubbed = Omit<MatchMan, "sub" | "clubNumber">;
 
 /** FPL's code for the recorded match. */
 const RECORDED_MATCH = 2645271;
@@ -32,7 +35,13 @@ function man(
   const marks = { ...NO_MARKS, ...MARKS[name] };
   const drawn = PLACES[name];
   const formationPlace = started && drawn !== undefined ? { formation: FORMATION, line: drawn[0], place: drawn[1] } : null;
-  return { playerCode, name, position, side, started, formationPlace, played, ownerTeamName, mine: owner === MY_TEAM, marks, statLine: played ? statLineOf(started, marks) : null, statPoints: played ? statPointsOf(started, marks) : null, points, counts };
+  return { playerCode, name, position, side, started, formationPlace, played, ownerTeamName, onWaivers: UP_FOR_BIDS.has(name), mine: owner === MY_TEAM, marks, statLine: played ? statLineOf(started, marks) : null, statPoints: played ? statPointsOf(started, marks) : null, otherPoints: played ? otherPointsOf(statPointsOf(started, marks), points) : [], points, counts };
+}
+
+/** What his made-up points hold beyond his stat line's, put down to interceptions, so his panel adds up. */
+function otherPointsOf(line: MatchStatLine, points: number | null): OtherPoints {
+  const rest = (points ?? 0) - Object.values(line).reduce((sum, each) => sum + each, 0);
+  return points === null || rest === 0 ? [] : [{ from: "stat", name: categoryName(INTERCEPTIONS, undefined), points: rest }];
 }
 
 /** Each starter's line and place along it, from his side's right, for Overview's Pitch: made up, as
@@ -89,6 +98,9 @@ const MARKS: Record<string, Partial<MatchMarks>> = {
   Diop: { yellowCards: 1 },
   Murillo: { yellowCards: 1 },
 };
+
+/** The free agents up for bids, by name. */
+const UP_FOR_BIDS: ReadonlySet<string> = new Set(["Palacios", "Milenković"]);
 
 /** The sheets in the recording's order. */
 const SHEETS: Unsubbed[] = [
@@ -147,12 +159,15 @@ const SUBS: [string, string, string][] = [
   ["90+4'", "Wood", "Delap"],
 ];
 
-/** A man with his substitution, as the server reads it from the lines. */
-function withSub(man: Unsubbed): MatchMan {
+/** A side's men on the sheet, whose places on it are their made-up squad numbers. */
+const SHEET_SIZE = 20;
+
+/** A man with his substitution, as the server reads it from the lines, and his number. */
+function withSub(man: Unsubbed, index: number): MatchMan {
   const codeOf = (name: string) => SHEETS.find((each) => each.name === name)!.playerCode;
   const on = SUBS.find(([, name]) => name === man.name);
   const off = SUBS.find(([, , name]) => name === man.name);
-  return { ...man, sub: { cameOn: on === undefined ? null : { minute: on[0], replaced: codeOf(on[2]) }, wentOff: off === undefined ? null : { minute: off[0] } } };
+  return { ...man, clubNumber: (index % SHEET_SIZE) + 1, sub: { cameOn: on === undefined ? null : { minute: on[0], replaced: codeOf(on[2]) }, wentOff: off === undefined ? null : { minute: off[0] } } };
 }
 
 /** As the server sends them, in the match page's one order. */
@@ -207,10 +222,10 @@ const LINES: [number, string, string?][] = [
   [2878298, "60' Corner, conceded by Florentino"],
   [2878293, "59' Corner, conceded by Davis"],
   [2878287, "55' Offside Fatawu"],
-  [2878288, "54' YELLOW Murillo", "-1"],
+  [2878288, "54' YELLOW Murillo", "−1"],
   [2878282, "54' Foul Murillo"],
   [2878281, "54' Free kick Emersonn"],
-  [2878275, "51' YELLOW Diop", "-1"],
+  [2878275, "51' YELLOW Diop", "−1"],
   [2878267, "49' VAR Diop"],
   [2878276, "48' Free kick McAtee"],
   [2878272, "48' Foul Diop"],
@@ -225,7 +240,7 @@ const LINES: [number, string, string?][] = [
   [2878186, "45' Foul Diop"],
   [2878174, "42' Foul Emersonn"],
   [2878173, "42' Free kick McAtee"],
-  [2878165, "41' GOAL Enciso", "+5"],
+  [2878165, "41' GOAL Enciso, assist under review", "+5"],
   [2878151, "39' Foul Milenković"],
   [2878145, "39' Free kick Emersonn"],
   [2878120, "33' SHOT Ndoye, off target"],
@@ -244,7 +259,7 @@ const LINES: [number, string, string?][] = [
   [2878037, "19' SHOT Enciso, off target"],
   [2878027, "18' Foul McAtee"],
   [2878026, "18' Free kick Enciso"],
-  [2878012, "13' GOAL N.Williams, assist Muñoz", "N.Williams +6, Muñoz +3"],
+  [2878012, "13' GOAL N.Williams, assist Muñoz (last pass)", "N.Williams +6, Muñoz +3"],
   [2877993, "9' SHOT Fatawu, off target"],
   [2877987, "8' SHOT Delap, off target"],
   [2877979, "7' SHOT Jair Cunha, saved"],
@@ -263,8 +278,12 @@ export const previewMatch: MatchPageData = {
   away: previewClub("NFO"),
   score: { state: "fullTime", homeGoals: 1, awayGoals: 1, minutes: 90 },
   men: MEN,
-  // The recording's two goals, as match/matchScorers.ts reads them from its lines.
-  scorers: { home: [{ name: "Enciso", minute: "41'", ownGoal: false }], away: [{ name: "N.Williams", minute: "13'", ownGoal: false }] },
+  // The recording's two goals, as match/matchScorers.ts reads them from its lines; how each assist
+  // stands is made up, one under review and one settled (spec/24 S24.18).
+  scorers: {
+    home: [{ name: "Enciso", minute: "41'", ownGoal: false, assist: { underReview: true, assister: null, reason: null } }],
+    away: [{ name: "N.Williams", minute: "13'", ownGoal: false, assist: { underReview: false, assister: "Muñoz", reason: "last pass" } }],
+  },
   pointsProblem: null,
   abandoned: false,
   pointsDelayed: false,
@@ -289,7 +308,7 @@ export const previewMatchBeforeKickoff: MatchPageData = {
   ...previewMatch,
   score: null,
   scorers: { home: [], away: [] },
-  men: MEN.map((each) => ({ ...each, played: null, marks: NO_MARKS, statLine: null, statPoints: null, points: null, counts: each.ownerTeamName !== null })),
+  men: MEN.map((each) => ({ ...each, played: null, marks: NO_MARKS, statLine: null, statPoints: null, otherPoints: [], points: null, counts: each.ownerTeamName !== null })),
   teamStats: null,
   commentary: { kind: "read", lines: [], delayed: false },
 };

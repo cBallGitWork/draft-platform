@@ -13,6 +13,10 @@ import { ASSIST_RULE } from "../football/sportmonks/sportmonksAssistRule";
 export const sportmonksLineupMan = v.object({
   playerId: v.number(),
   teamId: v.number(),
+  /** His name and club number on the team sheet (`S24.29`); absent where it sends none, and on a row
+   *  read before they were kept. */
+  name: v.optional(v.string()),
+  number: v.optional(v.number()),
   /** Named to start (Sportmonks' lineup type), or on the bench. */
   started: v.boolean(),
   /** Sportmonks' `formation_field`, row and column, e.g. "2:3"; null on the bench. */
@@ -39,15 +43,22 @@ export const sportmonksEvent = v.object({
   addition: v.union(v.string(), v.null()),
 });
 
+/** What makes a goal the same goal from read to read. */
+const goalAnswered = sportmonksEvent.pick("typeId", "playerId", "teamId");
+
 /** One goal Sportmonks sent with no assister, ruled by the site's assist rules (spec/24, #2819). */
 export const ruledAssist = v.object({
   /** The goal's Sportmonks event id. */
   eventId: v.number(),
   assisterId: v.union(v.number(), v.null()),
   rule: v.union(...Object.values(ASSIST_RULE).map((rule) => v.literal(rule))),
-  /** Settled by the rules alone (`S24.13`); otherwise a dubious goal (`S24.14`). */
+  /** Settled by the rules alone (`S24.13`), by the admin (`S24.16`) or by the lock (`S24.22`);
+   *  otherwise a dubious goal waiting (`S24.14`). */
   settled: v.boolean(),
 });
+
+/** One line of Sportmonks' text commentary near a dubious goal, as the admin reads it (`S24.19`). */
+export const saidLine = v.object({ minute: v.number(), extraMinute: v.union(v.number(), v.null()), text: v.string(), isGoal: v.boolean() });
 
 /** One competition Sportmonks is read for (#1414): data, never a constant, so a league the plan
  *  starts covering is a row turned on. Seeded with the beta's two (sportmonks.ts). */
@@ -125,6 +136,26 @@ export const sportmonksTables = {
     ruledAssists: v.optional(v.array(ruledAssist)),
     readAt: v.number(),
   }).index("by_fixtureCode", ["fixtureCode"]),
+  /** Each dubious goal waiting for the admin (spec/24 `S24.14`), and each he has settled, once for
+   *  every league (`S24.16`): his answer is kept apart from the match row, so every later read lays it
+   *  over the rules' pick. A waiting one goes once it is settled some other way: named by Sportmonks,
+   *  struck off, or its match locked. Written by stats/dubiousGoalRows.ts and stats/dubiousGoals.ts. */
+  dubiousGoals: defineTable({
+    fixtureCode: v.number(),
+    competition: v.number(),
+    /** The goal's Sportmonks event id. */
+    eventId: v.number(),
+    waiting: v.boolean(),
+    /** The rules' own pick, which counts until he settles it (`S24.15`). */
+    pick: ruledAssist.pick("assisterId", "rule"),
+    /** Sportmonks' commentary around the goal, in its order. */
+    said: v.array(saidLine),
+    /** The admin's answer, null for no assist, and the goal he gave it for: one whose scorer, side or
+     *  kind the feed then changes is another goal, and waits again. */
+    settled: v.optional(v.object({ assisterId: v.union(v.number(), v.null()), at: v.number(), goal: goalAnswered })),
+  })
+    .index("by_fixtureCode", ["fixtureCode"])
+    .index("by_waiting", ["waiting"]),
   sportmonksSyncs: defineTable(sportmonksSyncFields).index("by_competition", ["competition"]),
   /** Each played match whose lineups the positions read has filed, so none is filed twice. */
   sportmonksLineupsRead: defineTable({ fixtureCode: v.number() }).index("by_fixtureCode", ["fixtureCode"]),

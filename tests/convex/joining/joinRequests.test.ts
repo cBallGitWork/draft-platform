@@ -15,6 +15,7 @@ import {
 } from "../../support/convex/joining.harness";
 import { joiningRefusals } from "../../../convex/joining/joining";
 import { ROWS_SHOWN } from "../../../convex/joining/joiningShared";
+import { startingName } from "../../../convex/mail/letterWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
 import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
@@ -201,11 +202,12 @@ describe("the commissioner's page", () => {
         { name: teamNumbered(1), managerEmail: null },
         { name: teamNumbered(2), managerEmail: BOB },
       ],
+      maxTeams: 4,
       hasRoom: true,
       linkToken: token,
       invites: [],
       invitesCut: false,
-      requests: [{ email: CAT }],
+      requests: [{ name: startingName(CAT), email: CAT }],
       requestsCut: false,
     });
   });

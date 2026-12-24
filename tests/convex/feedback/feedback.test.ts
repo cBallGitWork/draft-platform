@@ -210,6 +210,16 @@ describe("S15.16: what a message carries", () => {
     expect(rows).toEqual([{ at: SENT_AT, page: "/table?view=form", message: "Blank column." }]);
   });
 
+  test("the admin's list says the page and the time, and no page for a message kept from before pages", async () => {
+    await sendFrom("/table?view=form", "Blank column.");
+    vi.advanceTimersByTime(MINUTE_MS);
+    await send(BOB, "No page.");
+    expect((await list(ADMIN)).entries.map(({ at, page }) => ({ at, page }))).toEqual([
+      { at: SENT_AT + MINUTE_MS, page: null },
+      { at: SENT_AT, page: "/table?view=form" },
+    ]);
+  });
+
   test(`a page address past ${FEEDBACK_PAGE_MAX} characters is cut to it`, async () => {
     await sendFrom(`/${"a".repeat(FEEDBACK_PAGE_MAX)}`, "Long.");
     expect(await t.run(async (ctx) => (await ctx.db.query("feedback").first())?.page)).toBe(`/${"a".repeat(FEEDBACK_PAGE_MAX - 1)}`);

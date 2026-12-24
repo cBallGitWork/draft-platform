@@ -5,6 +5,8 @@
 // Championship Manager's and Football Manager's commentary is a style reference only; none of it
 // is copied.
 
+import type { Infer } from "convex/values";
+import type { ruledLine } from "../schema";
 import { figureWords } from "../shared/numberWords";
 
 /** The match as the full-time line shows it: each club's short name ("ARS") and its goals. */
@@ -26,7 +28,14 @@ export interface WrittenLine {
   addedMinute: number | null;
   type: string;
   playerCodes: (number | null)[];
+  /** How a goal's ruled assist stands (spec/24 `S24.18`), on a goal sent with no assister. */
+  ruled?: Infer<typeof ruledLine>;
 }
+
+/** How a goal's assist the site ruled reads, on its line, the match page's scorers and his card alike
+ *  (spec/24 `S24.18`): the man and why, or no assist and why, once settled. */
+export const assistWords = ({ underReview, assister, reason }: { underReview: boolean; assister: string | null; reason: string | null }) =>
+  underReview ? "assist under review" : `${assister === null ? "no assist" : `assist ${assister}`} (${reason})`;
 
 /** For a man the feed names but the site does not hold. */
 export const UNLISTED_NAME = "unknown";
@@ -105,6 +114,13 @@ export function lineWords(line: LineSaid, man: Named): string | null {
 export function kickOffWords({ home, away }: Pick<MatchHeader, "home" | "away">): string {
   return `KO ${home} v ${away}`;
 }
+
+/** Whether a stored line is the kick-off's: the second half's restart is of its type too. */
+export const isKickOff = ({ type, minute }: { type?: string; minute?: number | null }) => type === FEED_TYPE.start && minute === 0;
+
+/** The stored kick-off line with the men named after it, in the order given: "KO ARS v CHE: Saka,
+ *  Palmer". The matchup adds its own lineups' men to it, as to the full-time line's. */
+export const withKickOffMen = (match: string, names: readonly string[]): string => (names.length === 0 ? match : `${match}: ${names.join(", ")}`);
 
 /** "FT ARS 2–1 CHE": the score alone. Each league scores its own way (#421), so the points are the
  *  matchup's to add (withFullTimePoints). */

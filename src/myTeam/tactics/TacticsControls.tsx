@@ -62,7 +62,6 @@ export function TacticsToolbar({
   canUndo,
   onUndo,
   onQuickPick,
-  saved,
   switchedNote,
   problem,
   standing,
@@ -91,8 +90,6 @@ export function TacticsToolbar({
   onUndo: () => void;
   /** Fills the formation with the best eleven by stars (spec/05, Moving players). */
   onQuickPick: () => void;
-  /** When the last save landed, in words (words.ts `savedWords`); null with none since the last move. */
-  saved: string | null;
   problem: string | null;
   /** What stops the eleven on the pitch standing, in words; null while nothing does. */
   standing: string | null;
@@ -132,7 +129,6 @@ export function TacticsToolbar({
           </button>
         </span>
       </div>
-      <Status words={saved} className="px-3 pb-2" />
       <Status words={switchedNote} className="px-3 pb-2" />
     </div>
   );

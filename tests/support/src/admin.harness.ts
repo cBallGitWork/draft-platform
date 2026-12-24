@@ -16,6 +16,7 @@ import type {
   PositionsQueue,
   TestLeagues,
 } from "../../../src/admin/seam";
+import type { DubiousGoal, DubiousGoalsSeam } from "../../../src/admin/dubiousGoalsTab/seam";
 import type { BotLeagues, TestLeagueSeam } from "../../../src/admin/testLeague/seam";
 import type { TestGameweek, TestGameweekSeam } from "../../../src/admin/testGameweek/seam";
 import type { WaitingAsk } from "../../../convex/leagues/commissionerAsks";
@@ -60,6 +61,11 @@ export type AdminData = {
   botLeagues?: BotLeagues;
   /** The gameweek test mode last played or ended (S20.50): none unless a test says. */
   testGameweek?: TestGameweek;
+  /** The goals waiting for the admin (spec/24 S24.19), read afresh each draw, so a test can change them
+   *  under an open screen (undefined: still loading): none unless a test says. */
+  useDubiousGoals?: () => readonly DubiousGoal[] | undefined;
+  /** Whether more goals wait than the list holds. */
+  moreDubiousGoals?: boolean;
 };
 export const EMPTY_QUEUE: PositionsQueue = {
   newSignings: [],
@@ -95,6 +101,8 @@ export function fakeAdmin({
   testLeagues = { leagues: [], more: false },
   botLeagues = { leagues: [], more: false },
   testGameweek,
+  useDubiousGoals = () => [],
+  moreDubiousGoals = false,
 }: AdminData = {}) {
   return {
     useQueue: vi.fn<AdminSeam["useQueue"]>(() => (loading ? undefined : queue)),
@@ -129,6 +137,14 @@ export function fakeAdmin({
     resetLeague: vi.fn<AdminSeam["resetLeague"]>(async () => null),
     /** Runs waivers as at NEXT_WAIVER_RUN, unless a test says otherwise. */
     nextWaiverRun: vi.fn<AdminSeam["nextWaiverRun"]>(async () => NEXT_WAIVER_RUN),
+    dubiousGoals: {
+      useWaiting: vi.fn<DubiousGoalsSeam["useWaiting"]>(() => {
+        const goals = useDubiousGoals();
+        return goals && { goals, more: moreDubiousGoals };
+      }),
+      useWaitingCount: vi.fn<DubiousGoalsSeam["useWaitingCount"]>(() => useDubiousGoals()?.length),
+      settle: vi.fn<DubiousGoalsSeam["settle"]>(async () => null),
+    },
     testLeague: {
       seed: vi.fn<TestLeagueSeam["seed"]>(async () => SEEDED_LEAGUE),
       useBots: vi.fn<TestLeagueSeam["useBots"]>(() => botLeagues),

@@ -34,11 +34,12 @@ async function leaguesIn(ctx: QueryCtx, email: string): Promise<Doc<"leagues">[]
   return rows.filter((league) => league !== null);
 }
 
-/** `email` has just joined `league`: when their name is someone else's there, a number goes on
- *  it, the first free in all their leagues, "craig2" (S25.3). */
+/** `email` has just joined `league`: their name is stored from here on, so only they change it
+ *  (S25.15), cut to DISPLAY_NAME_MAX. When it is someone else's there, a number goes on it, the
+ *  first free in all their leagues, "craig2" (S25.3). */
 export async function nameOnJoining(ctx: MutationCtx, league: Doc<"leagues">, email: string): Promise<void> {
-  const name = await nameOf(ctx, email);
-  if (!(await namesBeside(ctx, email, [league])).has(nameKey(name))) return;
+  const name = firstCharacters(await nameOf(ctx, email), DISPLAY_NAME_MAX);
+  if (!(await namesBeside(ctx, email, [league])).has(nameKey(name))) return keep(ctx, email, name);
   const taken = await namesBeside(ctx, email, [league, ...(await leaguesIn(ctx, email))]);
   for (let number = 2; ; number += 1) {
     const numbered = firstCharacters(name, DISPLAY_NAME_MAX - String(number).length) + number;

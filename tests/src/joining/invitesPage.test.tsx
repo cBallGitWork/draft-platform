@@ -6,36 +6,39 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { joinPath } from "../../../convex/joining/joiningShared";
+import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
-import { commissioner, league, managerIn, openApp, yourLeaguesHeading } from "../../support/src/shell.harness";
-import { descriptionOf } from "../../support/src/describedBy";
+import { commissioner, expectSentToLeagues, league, managerIn, openApp } from "../../support/src/shell.harness";
 import { invitesPath } from "../../../src/joining/paths";
 import type { InvitesPageData } from "../../../src/joining/seam";
 import {
   deliveryWords,
   emailInvitesWords,
+  emailWord,
   expiredWords,
-  forTeamWords,
-  inviteHint,
+  freeTeamWords,
+  inviteColumns,
   inviteLinkWords,
   invitesCutWords,
   INVITES_TITLE,
   joinedWords,
-  linkHint,
   loadingWords,
   newTeamWords,
+  noRequestsWords,
   noTeamWords,
   notYoursWords,
   pickATeamWords,
   requestsCutWords,
   requestsWords,
+  teamsWords,
   waitingStrip,
 } from "../../../src/joining/words";
+import { dateWords, whenWords } from "../../../src/shared/when/words";
 
 const TEAM_2 = "team-2" as Id<"teams">;
 const TEAM_3 = "team-3" as Id<"teams">;
 const inviteRow = (inviteId: string, email: string) =>
-  ({ inviteId: inviteId as Id<"invites">, email, teamName: null, delivery: "sent", expiresAt: Date.now() + DAY_MS, joinedTeamName: null, couldNotJoin: null }) as const;
+  ({ inviteId: inviteId as Id<"invites">, email, teamName: null, delivery: "sent", sentAt: Date.now(), expiresAt: Date.now() + DAY_MS, joinedTeamName: null, couldNotJoin: null }) as const;
 
 const page: InvitesPageData = {
   leagueId: league.leagueId,
@@ -44,6 +47,7 @@ const page: InvitesPageData = {
     { teamId: "team-1" as Id<"teams">, name: "Team 1", managerEmail: "dan@example.com" },
     { teamId: TEAM_2, name: "Saka Potatoes", managerEmail: null },
   ],
+  maxTeams: 12,
   hasRoom: true,
   linkToken: "the-token",
   invites: [
@@ -53,7 +57,7 @@ const page: InvitesPageData = {
     { ...inviteRow("invite-dan", "dan@example.com"), joinedTeamName: "Team 1" },
   ],
   invitesCut: false,
-  requests: [{ requestId: "request-eve" as Id<"joinRequests">, email: "eve@example.com", askedAt: Date.UTC(2026, 9, 19) }],
+  requests: [{ requestId: "request-eve" as Id<"joinRequests">, name: "Eve", email: "eve@example.com", askedAt: Date.UTC(2026, 9, 19) }],
   requestsCut: false,
 };
 
@@ -62,29 +66,40 @@ const openPage = (invitesPage: InvitesPageData | null = page) =>
 /** The page with two vacated teams, and then with one of them filled by a co-commissioner. */
 const TWO_FREE: InvitesPageData = { ...page, teams: [...page.teams, { teamId: TEAM_3, name: "Kroos Control", managerEmail: null }] };
 const SAKA_POTATOES_FILLED: InvitesPageData = { ...TWO_FREE, teams: TWO_FREE.teams.map((team) => (team.teamId === TEAM_2 ? { ...team, managerEmail: "hal@example.com" } : team)) };
-const inviteItem = (email: string) => within(screen.getByRole("list", { name: emailInvitesWords.listLabel })).getByText(email).closest("li")!;
+const invitesTable = () => within(screen.getByRole("table", { name: emailInvitesWords.title }));
+const inviteItem = (email: string) => invitesTable().getByText(email).closest("tr")!;
+/** Opens the row naming someone, and what its panel holds. */
+async function openRow(name: string) {
+  await userEvent.click(await screen.findByRole("button", { name }));
+  return within(screen.getByRole("region", { name }));
+}
+/** The panel of the one request, open with the page. */
+const eve = async () => within(await screen.findByRole("region", { name: "Eve" }));
+/** The box picking whom an invite is for. */
+const forBox = () => screen.getByRole<HTMLSelectElement>("combobox", { name: inviteColumns.team.short });
 
 describe("the invites page", () => {
-  it("is reached from the commissioner's leagues, and not offered to a manager", async () => {
-    const app = openApp("/leagues", commissioner, { joining: { invitesPage: page } });
-    await userEvent.click(await screen.findByRole("link", { name: INVITES_TITLE }));
+  it("opens at its own address, as someone may have saved it, and sends a manager who doesn't run the league to Your leagues", async () => {
+    const app = openPage();
+    expect(await screen.findByRole("heading", { level: 1, name: INVITES_TITLE })).toBeTruthy();
     expect(app.path()).toBe(invitesPath(league.leagueId));
     cleanup();
 
-    openApp("/leagues", managerIn(league));
-    await yourLeaguesHeading();
-    expect(screen.queryByRole("link", { name: INVITES_TITLE })).toBeNull();
+    await expectSentToLeagues(invitesPath(league.leagueId), managerIn(league));
   });
 
   it("shows how each invite stands, and says when invites wait for tomorrow", async () => {
     openPage();
     expect(await within(await screen.findByRole("main")).findByText(league.name)).toBeTruthy();
-    expect(within(inviteItem("ann@example.com")).getByText(deliveryWords.sent(Date.UTC(2030, 9, 27)))).toBeTruthy();
-    expect(within(inviteItem("bob@example.com")).getByText(deliveryWords.waiting(page.invites[1].expiresAt))).toBeTruthy();
-    expect(within(inviteItem("bob@example.com")).getByText(forTeamWords("Saka Potatoes"))).toBeTruthy();
-    expect(within(inviteItem("cat@example.com")).getByText(expiredWords)).toBeTruthy();
-    expect(within(inviteItem("dan@example.com")).getByText(joinedWords("Team 1"))).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toBe(waitingStrip(1));
+    const ann = within(inviteItem("ann@example.com"));
+    expect(ann.getByText(deliveryWords.sent.short)).toBeTruthy();
+    expect(ann.getByText(newTeamWords)).toBeTruthy();
+    expect(ann.getByText(dateWords(Date.UTC(2030, 9, 27)))).toBeTruthy();
+    expect(within(inviteItem("bob@example.com")).getByText(deliveryWords.waiting.short)).toBeTruthy();
+    expect(within(inviteItem("bob@example.com")).getByText("Saka Potatoes")).toBeTruthy();
+    expect(within(inviteItem("cat@example.com")).getByText(expiredWords.short)).toBeTruthy();
+    expect(within(inviteItem("dan@example.com")).getByText(joinedWords("Team 1").short)).toBeTruthy();
+    expect(screen.getByText(waitingStrip(1)).getAttribute("role")).toBe("status");
     expect(screen.queryByText(invitesCutWords)).toBeNull();
     expect(screen.queryByText(requestsCutWords)).toBeNull();
   });
@@ -99,26 +114,42 @@ describe("the invites page", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const expiresAt = Date.now() + HOUR_MS;
     openPage({ ...page, invites: [{ ...inviteRow("invite-hal", "hal@example.com"), expiresAt }] });
-    expect(await screen.findByText(deliveryWords.sent(expiresAt))).toBeTruthy();
+    expect(await screen.findByText(deliveryWords.sent.short)).toBeTruthy();
 
     // A minute short of the hour, it's still live.
     act(() => vi.advanceTimersByTime(HOUR_MS - MINUTE_MS));
-    expect(within(inviteItem("hal@example.com")).getByText(deliveryWords.sent(expiresAt))).toBeTruthy();
+    expect(within(inviteItem("hal@example.com")).getByText(deliveryWords.sent.short)).toBeTruthy();
 
     // To the hour, then a minute on: by then the page has redrawn.
     act(() => vi.advanceTimersByTime(2 * MINUTE_MS));
-    expect(within(inviteItem("hal@example.com")).getByText(expiredWords)).toBeTruthy();
+    expect(within(inviteItem("hal@example.com")).getByText(expiredWords.short)).toBeTruthy();
   });
 
   it("resends or cancels an invite not yet taken up; one waiting for tomorrow isn't resent", async () => {
     const app = openPage();
-    await userEvent.click(await screen.findByRole("button", { name: emailInvitesWords.resendLabel("cat@example.com") }));
-    await userEvent.click(screen.getByRole("button", { name: emailInvitesWords.cancelLabel("ann@example.com") }));
+    const cat = await openRow("cat@example.com");
+    expect(cat.getByText(expiredWords.more!)).toBeTruthy();
+    await userEvent.click(cat.getByRole("button", { name: emailInvitesWords.resend }));
+    expect(app.joining.resendInvite).toHaveBeenCalledExactlyOnceWith("invite-cat");
 
-    expect(app.joining.resendInvite).toHaveBeenCalledWith("invite-cat");
-    expect(app.joining.cancelInvite).toHaveBeenCalledWith("invite-ann");
-    expect(screen.queryByRole("button", { name: emailInvitesWords.resendLabel("bob@example.com") })).toBeNull();
-    expect(within(inviteItem("dan@example.com")).queryByRole("button")).toBeNull();
+    await userEvent.click((await openRow("ann@example.com")).getByRole("button", { name: emailInvitesWords.cancel }));
+    expect(app.joining.cancelInvite).toHaveBeenCalledExactlyOnceWith("invite-ann");
+    expect(screen.queryByRole("region", { name: "ann@example.com" })).toBeNull();
+
+    const bob = await openRow("bob@example.com");
+    expect(bob.getByText(deliveryWords.waiting.more!)).toBeTruthy();
+    expect(bob.queryByRole("button", { name: emailInvitesWords.resend })).toBeNull();
+    expect(bob.getByRole("button", { name: emailInvitesWords.cancel })).toBeTruthy();
+    const dan = await openRow("dan@example.com");
+    expect(dan.getByText(joinedWords("Team 1").more!)).toBeTruthy();
+    expect(dan.queryByRole("button")).toBeNull();
+  });
+
+  it("counts the league's teams, and names those with no manager", async () => {
+    openPage(TWO_FREE);
+    const teams = within(await screen.findByRole("region", { name: teamsWords.title }));
+    expect(teams.getByText("3").parentElement!.textContent).toBe("3 of 12");
+    expect(teams.getByText("Saka Potatoes, Kroos Control")).toBeTruthy();
   });
 
   it("says so to someone who doesn't run the league", async () => {
@@ -129,20 +160,21 @@ describe("the invites page", () => {
 });
 
 describe("inviting by email", () => {
-  it("the email box is described by its hint, for screen readers", async () => {
-    openPage();
-    expect(descriptionOf(await screen.findByRole("textbox", { name: emailInvitesWords.emailLabel }))).toBe(inviteHint);
+  it("starts on the team with no manager its address names", async () => {
+    openApp(`${invitesPath(league.leagueId)}?team=${TEAM_3}`, commissioner, { joining: { invitesPage: TWO_FREE } });
+    await screen.findByRole("textbox", { name: emailWord });
+    expect(forBox().selectedOptions[0].text).toBe(freeTeamWords("Kroos Control"));
   });
 
   it("invites the email to a new team, or to the vacated team chosen", async () => {
     const app = openPage();
-    await userEvent.type(await screen.findByRole("textbox", { name: emailInvitesWords.emailLabel }), "fay@example.com");
+    await userEvent.type(await screen.findByRole("textbox", { name: emailWord }), "fay@example.com");
     await userEvent.click(screen.getByRole("button", { name: emailInvitesWords.send }));
     expect(app.joining.invite).toHaveBeenLastCalledWith(league.leagueId, "fay@example.com", null);
-    expect((screen.getByRole("textbox", { name: emailInvitesWords.emailLabel }) as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("textbox", { name: emailWord }) as HTMLInputElement).value).toBe("");
 
-    await userEvent.type(screen.getByRole("textbox", { name: emailInvitesWords.emailLabel }), "gus@example.com");
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: emailInvitesWords.teamLabel }), "Saka Potatoes");
+    await userEvent.type(screen.getByRole("textbox", { name: emailWord }), "gus@example.com");
+    await userEvent.selectOptions(forBox(), freeTeamWords("Saka Potatoes"));
     await userEvent.click(screen.getByRole("button", { name: emailInvitesWords.send }));
     expect(app.joining.invite).toHaveBeenLastCalledWith(league.leagueId, "gus@example.com", TEAM_2);
   });
@@ -150,25 +182,25 @@ describe("inviting by email", () => {
   it("shows the server's refusal, and keeps the email typed", async () => {
     const app = openPage();
     app.joining.invite.mockResolvedValue("fay@example.com already has an invite to this league: resend it instead.");
-    await userEvent.type(await screen.findByRole("textbox", { name: emailInvitesWords.emailLabel }), "fay@example.com");
+    await userEvent.type(await screen.findByRole("textbox", { name: emailWord }), "fay@example.com");
     await userEvent.click(screen.getByRole("button", { name: emailInvitesWords.send }));
 
     expect((await screen.findByRole("alert")).textContent).toBe("fay@example.com already has an invite to this league: resend it instead.");
-    expect((screen.getByRole("textbox", { name: emailInvitesWords.emailLabel }) as HTMLInputElement).value).toBe("fay@example.com");
+    expect((screen.getByRole("textbox", { name: emailWord }) as HTMLInputElement).value).toBe("fay@example.com");
   });
 
   it("asks for another team once the one picked has gone, and invites nobody until one is picked", async () => {
     const app = openPage(TWO_FREE);
-    await userEvent.type(await screen.findByRole("textbox", { name: emailInvitesWords.emailLabel }), "gus@example.com");
-    const box = screen.getByRole<HTMLSelectElement>("combobox", { name: emailInvitesWords.teamLabel });
-    await userEvent.selectOptions(box, "Saka Potatoes");
+    await userEvent.type(await screen.findByRole("textbox", { name: emailWord }), "gus@example.com");
+    const box = forBox();
+    await userEvent.selectOptions(box, freeTeamWords("Saka Potatoes"));
     app.joining.showInvitesPage(SAKA_POTATOES_FILLED);
 
     const send = screen.getByRole<HTMLButtonElement>("button", { name: emailInvitesWords.send });
     expect(send.disabled).toBe(true);
     expect(box.selectedOptions[0].text).toBe(pickATeamWords);
 
-    // "A new team" is a pick like any other, not the unpicked line.
+    // "New team" is a pick like any other, not the unpicked line.
     await userEvent.selectOptions(box, newTeamWords);
     await userEvent.click(send);
     expect(app.joining.invite).toHaveBeenCalledExactlyOnceWith(league.leagueId, "gus@example.com", null);
@@ -176,8 +208,8 @@ describe("inviting by email", () => {
 
   it("asks for a team once the one it first showed has gone, though nobody touched the box: a new team, when the league fills up", async () => {
     const app = openPage(TWO_FREE);
-    await userEvent.type(await screen.findByRole("textbox", { name: emailInvitesWords.emailLabel }), "gus@example.com");
-    const box = screen.getByRole<HTMLSelectElement>("combobox", { name: emailInvitesWords.teamLabel });
+    await userEvent.type(await screen.findByRole("textbox", { name: emailWord }), "gus@example.com");
+    const box = forBox();
     expect(box.selectedOptions[0].text).toBe(newTeamWords);
     app.joining.showInvitesPage({ ...TWO_FREE, hasRoom: false });
 
@@ -187,10 +219,10 @@ describe("inviting by email", () => {
 
   it("with no team at first, starts on the first that comes free, and holds that one", async () => {
     const app = openPage({ ...TWO_FREE, hasRoom: false, teams: [page.teams[0]] });
-    await screen.findByRole("textbox", { name: emailInvitesWords.emailLabel });
+    await screen.findByRole("textbox", { name: emailWord });
     app.joining.showInvitesPage({ ...TWO_FREE, hasRoom: false });
-    const box = screen.getByRole<HTMLSelectElement>("combobox", { name: emailInvitesWords.teamLabel });
-    expect(box.selectedOptions[0].text).toBe("Saka Potatoes");
+    const box = forBox();
+    expect(box.selectedOptions[0].text).toBe(freeTeamWords("Saka Potatoes"));
 
     app.joining.showInvitesPage({ ...SAKA_POTATOES_FILLED, hasRoom: false });
     expect(box.selectedOptions[0].text).toBe(pickATeamWords);
@@ -204,64 +236,102 @@ describe("inviting by email", () => {
 });
 
 describe("the invite link", () => {
-  it("is shown whole, to copy, and can be replaced or switched off", async () => {
+  const LINK = new URL(joinPath("the-token"), window.location.origin).href;
+
+  it("is shown whole, and can be replaced or switched off", async () => {
     const app = openPage();
-    const link = (await screen.findByRole("textbox", { name: inviteLinkWords.label })) as HTMLInputElement;
-    expect(link.value).toBe(new URL(joinPath("the-token"), window.location.origin).href);
-    expect(descriptionOf(link)).toBe(linkHint);
+    expect(((await screen.findByRole("textbox", { name: inviteLinkWords.label })) as HTMLInputElement).value).toBe(LINK);
 
     await userEvent.click(screen.getByRole("button", { name: inviteLinkWords.replace }));
-    await userEvent.click(screen.getByRole("button", { name: inviteLinkWords.switchOff }));
-    expect(app.joining.makeLink).toHaveBeenCalledWith(league.leagueId);
-    expect(app.joining.switchOffLink).toHaveBeenCalledWith(league.leagueId);
+    await userEvent.click(screen.getByRole("checkbox", { name: inviteLinkWords.on, checked: true }));
+    expect(app.joining.makeLink).toHaveBeenCalledExactlyOnceWith(league.leagueId);
+    expect(app.joining.switchOffLink).toHaveBeenCalledExactlyOnceWith(league.leagueId);
+  });
+
+  it("is copied, saying so", async () => {
+    const user = userEvent.setup();
+    openPage();
+    await user.click(await screen.findByRole("button", { name: inviteLinkWords.copy }));
+    expect(await screen.findByText(inviteLinkWords.copied)).toBeTruthy();
+    expect(await navigator.clipboard.readText()).toBe(LINK);
+  });
+
+  it("says what to do when the browser won't copy it", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("not allowed"));
+    openPage();
+    await user.click(await screen.findByRole("button", { name: inviteLinkWords.copy }));
+    expect((await screen.findByRole("alert")).textContent).toBe(inviteLinkWords.copyFailed);
+    expect(screen.queryByText(inviteLinkWords.copied)).toBeNull();
   });
 
   it("can be made when the league has none", async () => {
     const app = openPage({ ...page, linkToken: null });
-    await userEvent.click(await screen.findByRole("button", { name: inviteLinkWords.make }));
+    await userEvent.click(await screen.findByRole("checkbox", { name: inviteLinkWords.on, checked: false }));
     expect(app.joining.makeLink).toHaveBeenCalledWith(league.leagueId);
+    expect(screen.queryByRole("textbox", { name: inviteLinkWords.label })).toBeNull();
   });
 });
 
 describe("join requests", () => {
-  it("are approved to the team chosen, a vacated one included, or refused", async () => {
-    const app = openPage();
-    await userEvent.selectOptions(await screen.findByRole("combobox", { name: requestsWords.teamLabel("eve@example.com") }), "Saka Potatoes");
-    await userEvent.click(screen.getByRole("button", { name: requestsWords.approveLabel("eve@example.com") }));
-    expect(app.joining.approve).toHaveBeenCalledWith("request-eve", TEAM_2);
+  const FAY = { requestId: "request-fay" as Id<"joinRequests">, name: "Fay", email: "fay@example.com", askedAt: Date.UTC(2026, 9, 20) };
 
-    await userEvent.click(screen.getByRole("button", { name: requestsWords.refuseLabel("eve@example.com") }));
-    expect(app.joining.refuse).toHaveBeenCalledWith("request-eve");
+  it("are approved to the team chosen, a vacated one included, or refused", async () => {
+    const app = openPage({ ...page, requests: [...page.requests, FAY] });
+    await userEvent.selectOptions((await eve()).getByRole("combobox", { name: requestsWords.team }), freeTeamWords("Saka Potatoes"));
+    await userEvent.click((await eve()).getByRole("button", { name: requestsWords.approve }));
+    expect(app.joining.approve).toHaveBeenCalledExactlyOnceWith("request-eve", TEAM_2);
+
+    await userEvent.click((await openRow("Fay")).getByRole("button", { name: requestsWords.refuse }));
+    expect(app.joining.refuse).toHaveBeenCalledExactlyOnceWith("request-fay");
+  });
+
+  it("once one is answered, open nobody else, so a second press never lets in whoever was next", async () => {
+    openPage({ ...page, requests: [...page.requests, FAY] });
+    await userEvent.click((await eve()).getByRole("button", { name: requestsWords.approve }));
+    expect(screen.queryByRole("button", { name: requestsWords.approve })).toBeNull();
+  });
+
+  it("stay open, saying why, when the answer is refused", async () => {
+    const app = openPage();
+    app.joining.approve.mockResolvedValue(refusals.notRunner);
+    await userEvent.click((await eve()).getByRole("button", { name: requestsWords.approve }));
+    expect((await (await eve()).findByRole("alert")).textContent).toBe(refusals.notRunner);
+  });
+
+  it("say so when no one is waiting", async () => {
+    openPage({ ...page, requests: [] });
+    expect(await screen.findByText(noRequestsWords)).toBeTruthy();
   });
 
   it("never approves to a team the commissioner didn't pick, once the one he picked has gone", async () => {
     const app = openPage({ ...TWO_FREE, hasRoom: false });
-    const box = await screen.findByRole<HTMLSelectElement>("combobox", { name: requestsWords.teamLabel("eve@example.com") });
-    await userEvent.selectOptions(box, "Saka Potatoes");
+    const box = (await eve()).getByRole<HTMLSelectElement>("combobox", { name: requestsWords.team });
+    await userEvent.selectOptions(box, freeTeamWords("Saka Potatoes"));
     app.joining.showInvitesPage({ ...SAKA_POTATOES_FILLED, hasRoom: false });
 
-    const approve = screen.getByRole<HTMLButtonElement>("button", { name: requestsWords.approveLabel("eve@example.com") });
+    const approve = screen.getByRole<HTMLButtonElement>("button", { name: requestsWords.approve });
     expect(approve.disabled).toBe(true);
     expect(box.selectedOptions[0].text).toBe(pickATeamWords);
 
-    await userEvent.selectOptions(box, "Kroos Control");
+    await userEvent.selectOptions(box, freeTeamWords("Kroos Control"));
     await userEvent.click(approve);
     expect(app.joining.approve).toHaveBeenCalledExactlyOnceWith("request-eve", TEAM_3);
   });
 
   it("never approves to a team the commissioner never saw, once the one the box first showed has gone", async () => {
     const app = openPage({ ...TWO_FREE, hasRoom: false });
-    const box = await screen.findByRole<HTMLSelectElement>("combobox", { name: requestsWords.teamLabel("eve@example.com") });
-    expect(box.selectedOptions[0].text).toBe("Saka Potatoes");
+    const box = (await eve()).getByRole<HTMLSelectElement>("combobox", { name: requestsWords.team });
+    expect(box.selectedOptions[0].text).toBe(freeTeamWords("Saka Potatoes"));
     app.joining.showInvitesPage({ ...SAKA_POTATOES_FILLED, hasRoom: false });
 
     expect(box.selectedOptions[0].text).toBe(pickATeamWords);
-    expect(screen.getByRole<HTMLButtonElement>("button", { name: requestsWords.approveLabel("eve@example.com") }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: requestsWords.approve }).disabled).toBe(true);
   });
 
   it("show the day each was asked", async () => {
     openPage();
-    expect(await screen.findByText(requestsWords.asked(Date.UTC(2026, 9, 19)))).toBeTruthy();
+    expect((await eve()).getByText(whenWords(Date.UTC(2026, 9, 19)))).toBeTruthy();
   });
 });
 

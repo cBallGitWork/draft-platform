@@ -1,0 +1,152 @@
+import type { Doc } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { dubiousGoalsLockMs, statCorrectionWindowMs } from "../admin/platformSettings";
+import { heldChunks, linesOf, writeChunks } from "../football/commentaryChunks";
+import { settledByStats, type RuledAssist } from "../football/sportmonks/sportmonksAssists";
+import { sportmonksCommentary } from "../football/sportmonks/sportmonksCommentary";
+import { answered, goalAnswered, type SaidOfGoal } from "../football/sportmonks/sportmonksDubiousGoals";
+import type { SportmonksEvent, SportmonksMan } from "../football/sportmonks/sportmonksMatch";
+import { sameValue } from "../scouting/scoutingPlayers";
+import { takeAllOrThrow } from "../shared/cappedRead";
+import { statusOf } from "./matchRecordReads";
+import { lockTime } from "./matchRecords";
+
+// The dubious goals waiting for the admin, and his answers (spec/24, #2812): kept in step with each
+// read of the match, and closed when its time comes. dubiousGoals.ts lists and settles them. Plain
+// helpers: no Convex function lives here.
+
+/** The most goals of one match kept: far past any match's. More throws, never a silent cut. */
+const MATCH_DUBIOUS_MOST = 40;
+
+/** The match's goals waiting for the admin, and those he has settled. */
+export function dubiousGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"dubiousGoals">[]> {
+  return takeAllOrThrow(
+    ctx.db.query("dubiousGoals").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode)),
+    MATCH_DUBIOUS_MOST,
+    `Match ${fixtureCode} holds more than ${MATCH_DUBIOUS_MOST} dubious goals, so its lock can't be told`,
+  );
+}
+
+/** The match as its live reads last stored it, or null before any. */
+export function readMatchOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"sportmonksMatches"> | null> {
+  return ctx.db
+    .query("sportmonksMatches")
+    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .unique();
+}
+
+/** When a match over at `fullTimeAt` closes its dubious goals, settled or not (`S24.22`). */
+export const goalsCloseAt = async (ctx: QueryCtx, { fullTimeAt }: Pick<Doc<"matchStatsStatus">, "fullTimeAt">): Promise<number> => fullTimeAt + (await dubiousGoalsLockMs(ctx));
+
+/** Whether the match's dubious goals can no longer be settled at `now`: it is locked, or their time is
+ *  up, though the lock itself is late. */
+export async function goalsClosed(ctx: QueryCtx, status: Doc<"matchStatsStatus"> | null, now: number): Promise<boolean> {
+  if (status === null) return false;
+  return status.state === "locked" || now >= (await goalsCloseAt(ctx, status));
+}
+
+type Complete = Pick<Doc<"matchStatsStatus">, "fullTimeAt"> & { completeAt: number };
+
+/** When a complete match's correction window ends (`S07.2`). */
+export const windowEndsAt = async (ctx: QueryCtx, { fullTimeAt, completeAt }: Complete): Promise<number> => lockTime(fullTimeAt, completeAt, await statCorrectionWindowMs(ctx));
+
+/** When a complete match locks: its correction window's end, or, while a dubious goal waits, the moment
+ *  they close, if that is later (`S24.22`). */
+export async function lockAtOf(ctx: QueryCtx, match: Complete & { fixtureCode: number }): Promise<number> {
+  const windowEnds = await windowEndsAt(ctx, match);
+  const waiting = (await dubiousGoalsOf(ctx, match.fixtureCode)).some((row) => row.waiting);
+  return waiting ? Math.max(windowEnds, await goalsCloseAt(ctx, match)) : windowEnds;
+}
+
+/** One read of a match, its goals sent with no assister ruled by the site's rules, and whether it had
+ *  any commentary for them to go by. */
+interface GoalsRead {
+  fixtureCode: number;
+  competition: number;
+  men: SportmonksMan[];
+  events: SportmonksEvent[];
+  ruledNow: readonly RuledAssist[];
+  commentary: boolean;
+  said: readonly SaidOfGoal[];
+  readAt: number;
+}
+
+/** The read's rulings as they stand, and the match's rows brought into step with them. The rules' pick
+ *  gives way to the admin's answer (`S24.16`), and both to an assist Sportmonks' own stats carry
+ *  (`S24.2`). A read with no commentary keeps each goal's last pick (spec/10 `S10.12`). His answer
+ *  outlives a read that leaves the goal out, but not one that changes its scorer, side or kind. Once
+ *  the goals close, each stays as last `held`, settled, whatever the rules now make of it (`S24.22`). */
+export async function ruleGoals(ctx: MutationCtx, read: GoalsRead, held: readonly RuledAssist[]): Promise<RuledAssist[]> {
+  const { fixtureCode, competition, men, events, ruledNow, commentary, said, readAt } = read;
+  const rows = new Map((await dubiousGoalsOf(ctx, fixtureCode)).map((row) => [row.eventId, row]));
+  const closed = await goalsClosed(ctx, await statusOf(ctx, fixtureCode), readAt);
+  const eventOf = new Map(events.map((event) => [event.id, event]));
+  const goals = ruledNow.map((now) => {
+    const row = rows.get(now.eventId);
+    const heldOne = held.find((one) => one.eventId === now.eventId);
+    if (closed) return { pick: heldOne ?? now, row };
+    const changed = row?.settled !== undefined && !sameValue(row.settled.goal, goalAnswered(eventOf.get(now.eventId)!));
+    if (commentary || changed) return { pick: now, row, answer: changed ? undefined : row?.settled };
+    return { pick: row === undefined ? (heldOne ?? now) : { ...now, ...row.pick, settled: false }, row, answer: row?.settled };
+  });
+  const laid = goals.map(({ pick, answer }) => (answer === undefined ? pick : answered(pick.eventId, answer.assisterId, pick)));
+  const rulings = settledByStats({ events, men }, laid, held).map((ruling) => (closed ? { ...ruling, settled: true } : ruling));
+
+  for (const [index, { pick, row, answer }] of goals.entries()) {
+    rows.delete(pick.eventId);
+    const waiting = !rulings[index]!.settled;
+    if (closed || (!waiting && answer === undefined)) {
+      if (row !== undefined && (!closed || row.waiting)) await ctx.db.delete("dubiousGoals", row._id);
+      continue;
+    }
+    const lines = commentary ? (said.find(({ eventId }) => eventId === pick.eventId)?.lines ?? []) : (row?.said ?? []);
+    const next = { fixtureCode, competition, eventId: pick.eventId, waiting, pick: { assisterId: pick.assisterId, rule: pick.rule }, said: lines, ...(answer && { settled: answer }) };
+    if (row === undefined) await ctx.db.insert("dubiousGoals", next);
+    else if (!sameValue(fieldsOf(row), next)) await ctx.db.replace("dubiousGoals", row._id, next);
+  }
+  // A goal waiting that this read struck off, or gave its assister, holds the match no longer.
+  for (const row of rows.values()) if (row.waiting) await ctx.db.delete("dubiousGoals", row._id);
+  return rulings;
+}
+
+function fieldsOf({ _id, _creationTime, ...fields }: Doc<"dubiousGoals">) {
+  return fields;
+}
+
+/** The match's goals still waiting closed as the rules picked them (`S24.22`): off the admin's list,
+ *  settled on the match, and no longer under review in its commentary. No points move. */
+export async function closeWaiting(ctx: MutationCtx, fixtureCode: number): Promise<void> {
+  const waiting = await dropWaiting(ctx, fixtureCode);
+  if (waiting.length === 0) return;
+  const match = await readMatchOf(ctx, fixtureCode);
+  if (match === null) return;
+  const ruledAssists = (match.ruledAssists ?? []).map((ruling) => ({ ...ruling, settled: true }));
+  await ctx.db.patch("sportmonksMatches", match._id, { ruledAssists });
+  await rewriteGoals(ctx, { ...match, ruledAssists }, waiting.map(({ eventId }) => eventId));
+}
+
+/** The match's goals still waiting taken off the admin's list, and returned. On its own for a match
+ *  marked never played, whose commentary stays as it was. */
+export async function dropWaiting(ctx: MutationCtx, fixtureCode: number): Promise<Doc<"dubiousGoals">[]> {
+  const waiting = (await dubiousGoalsOf(ctx, fixtureCode)).filter((row) => row.waiting);
+  for (const row of waiting) await ctx.db.delete("dubiousGoals", row._id);
+  return waiting;
+}
+
+/** Every goal of the match's gone, his answers too: it is to be played again (`S05.7`). */
+export async function dropDubiousGoals(ctx: MutationCtx, fixtureCode: number): Promise<void> {
+  for (const row of await dubiousGoalsOf(ctx, fixtureCode)) await ctx.db.delete("dubiousGoals", row._id);
+}
+
+type Ruled = Pick<Doc<"sportmonksMatches">, "fixtureCode" | "men" | "events" | "ruledAssists">;
+
+/** These goals' lines in the match's stored commentary written again from their rulings (`S24.18`);
+ *  nothing for a match with none stored, as another competition's. */
+export async function rewriteGoals(ctx: MutationCtx, { fixtureCode, men, events, ruledAssists }: Ruled, eventIds: readonly number[]): Promise<void> {
+  const chunks = await heldChunks(ctx, fixtureCode);
+  if (chunks.length === 0) return;
+  const nameById = new Map(men.flatMap(({ playerId, name }) => (name === undefined ? [] : [[playerId, name] as const])));
+  const { lines } = sportmonksCommentary(events.filter(({ id }) => eventIds.includes(id)), nameById, ruledAssists);
+  const written = new Map(lines.map((line) => [line.sourceId, line]));
+  await writeChunks(ctx, fixtureCode, chunks, linesOf(chunks).map((line) => written.get(line.sourceId) ?? line));
+}

@@ -4,6 +4,7 @@ import { AdminHeader } from "../admin/AdminHeader";
 import { PositionsTab } from "../admin/positionsTab/PositionsTab";
 import { AvailabilityTab } from "../admin/AvailabilityTab";
 import { ClubsTab } from "../admin/clubsTab/ClubsTab";
+import { DubiousGoalsTab } from "../admin/dubiousGoalsTab/DubiousGoalsTab";
 import { FeedbackTab } from "../admin/FeedbackTab";
 import { FeedsTab } from "../admin/feedsTab/FeedsTab";
 import { GuideTab } from "../admin/guideTab/GuideTab";
@@ -11,6 +12,7 @@ import { MatchesTab } from "../admin/matchesTab/MatchesTab";
 import {
   ADMIN_AVAILABILITY_PATH,
   ADMIN_CLUBS_PATH,
+  ADMIN_DUBIOUS_GOALS_PATH,
   ADMIN_FEEDBACK_PATH,
   ADMIN_FEEDS_PATH,
   ADMIN_GUIDE_PATH,
@@ -26,6 +28,7 @@ import {
   ADMIN_TITLE,
   availabilityTabWords,
   clubsTabWords,
+  dubiousGoalsTabWords,
   feedbackTabWords,
   feedsTabWords,
   guideTabWords,
@@ -68,6 +71,7 @@ function adminPage<Seam extends keyof AdminSeams, Path extends string>(path: Pat
 }
 
 const adminRoute = adminPage(ADMIN_PATH, positionsTabWords, "admin", PositionsTab); // The admin's dashboard (#87)
+const adminDubiousGoalsRoute = adminPage(ADMIN_DUBIOUS_GOALS_PATH, dubiousGoalsTabWords, "admin", DubiousGoalsTab); // Its Dubious goals tab (#2814)
 // Its Scoring tab, the rules editor (S14.35)
 const adminScoringRoute = adminPage(ADMIN_SCORING_PATH, scoringTabWords, "scoring", ScoringTab);
 const adminFeedsRoute = adminPage(ADMIN_FEEDS_PATH, feedsTabWords, "admin", FeedsTab); // Its feeds tab (#35)
@@ -84,6 +88,7 @@ export const adminPagesChildren = [
   adminRoute,
   adminClubsRoute,
   adminMatchesRoute,
+  adminDubiousGoalsRoute,
   adminScoringRoute,
   adminFeedsRoute,
   adminFeedbackRoute,

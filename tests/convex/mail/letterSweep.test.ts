@@ -29,7 +29,8 @@ import { tradeLeague } from "../../support/convex/trades.harness";
 // the last test, so a new one can't change a league quietly.
 //
 // The admin's changes outside any league aren't swept here: a patch to the site's scoring files
-// its own letter to every manager (siteScoring tests); a position correction files none, as its
+// its own letter to every manager (siteScoring tests); a match moved files one in
+// each league whose points it changes (matchMoveLetters tests); a position correction files none, as its
 // warning tells managers already (spec/15, The admin); the site's settings, club colours,
 // feedback, the draft ranking and a player's availability change no league's score, squad or who
 // runs a team.
@@ -70,6 +71,13 @@ async function askingLeague() {
     return ctx.db.insert("commissionerAsks", { leagueId: world.leagueId, email: ANN });
   });
   return { ...world, askId };
+}
+
+/** joiningLeague's, made with no commissioner and COMMISSIONER running it until the draft (S01.1). */
+async function setUpLeague() {
+  const world = await joiningLeague();
+  await world.t.run((ctx) => ctx.db.patch("leagues", world.leagueId, { commissionerEmail: undefined, setUpBy: COMMISSIONER }));
+  return world;
 }
 
 /** A league mid-season, its draft over and squads held: tradeLeague's. */
@@ -115,6 +123,7 @@ const SWEPT: Record<string, Sweep<World>> = {
   "leagues/leagues:nameCommissioner": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.nameCommissioner, { leagueId, email: NEWCOMER }) }),
   "leagues/leagues:nameCoCommissioner": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: NEWCOMER }) }),
   "leagues/leagues:stepDown": sweep({ world: joiningLeague, onlyBy: COMMISSIONER, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.stepDown, { leagueId }) }),
+  "leagues/leagues:handOnSetUp": sweep({ world: setUpLeague, onlyBy: COMMISSIONER, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.handOnSetUp, { leagueId, email: NEWCOMER }) }),
   "leagues/teams:addManager": sweep({ world: joiningLeague, onlyBy: ADMIN, change: ({ leagueId }, by) => by.mutation(api.leagues.teams.addManager, { leagueId, email: NEWCOMER }) }),
   "leagues/teams:removeManager": sweep({ world: joiningLeague, change: ({ leagueId, annsTeam }, by) => by.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam }) }),
   // A league being deleted is hidden from its managers, so only its commissioner hears (spec/13, Deleting).

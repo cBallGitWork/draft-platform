@@ -13,15 +13,14 @@ league (`spec/13` Leaving), so their team stays, in Away mode.
 ## 2. Delete what lets them sign in
 
 `endSignIn` (`convex/signIn/deleteAccount.ts`) and `eraseEmail` (`convex/signIn/emailErase.ts`)
-delete these when a person deletes their own account, all but the two marked. By hand, delete each
-row; the `auth` tables are Convex Auth's own.
+delete these when a person deletes their own account. By hand, delete each row; the `auth` tables are Convex Auth's own.
 
 | Table | Rows |
 | --- | --- |
 | `authSessions`, `authRefreshTokens` | by `userId`, then `sessionId` |
 | `authVerificationCodes` | by `accountId` |
-| `authVerifiers` (by hand only) | by `sessionId` |
-| `authRateLimits` (by hand only) | `identifier` is the email |
+| `authVerifiers` | by `sessionId` |
+| `authRateLimits` | `identifier` is the email, or their `authAccounts` row's id |
 | `authAccounts` | `providerAccountId` is the email |
 | `users` | `email` |
 | `allowedEmails`, `signInAsks` | `email` |

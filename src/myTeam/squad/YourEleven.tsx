@@ -6,6 +6,7 @@ import { MY_TEAM_PATH } from "../../frame/menu";
 import { NextGlyph } from "../../ui/MoreLink";
 import { Panel, PanelNote } from "../../ui/Panel";
 import { PitchLines } from "../../ui/pitch/PitchLines";
+import { plateNamesOf } from "../../ui/pitch/plateNames";
 import { Shirt } from "../../ui/pitch/Shirt";
 import { cellGridOf, ROWS_DRAWN, rowLayoutOf } from "../../ui/pitch/rowLayout";
 import { PITCH_ASPECT } from "../../ui/pitch/pitchMarkings";
@@ -33,8 +34,8 @@ function formationOf({ lineup: { starters, vacated }, presets }: Pick<OpenTactic
   return presetNameOf([...starters, ...vacated], presets);
 }
 
-/** A status mark's size on a tile, on the name plate's ground. */
-const ELEVEN_MARK = "size-3 bg-name-plate";
+/** A status mark's size on a tile. */
+const ELEVEN_MARK = "size-3";
 
 /** `players` are the squad's rows by code, for each one's season points; `selected` is the player
  *  whose panel is open, his tile outlined in white. */
@@ -63,6 +64,8 @@ export function YourEleven({ tactics, players, selected }: { tactics: Tactics | 
 
 function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; players: ReadonlyMap<number, Row>; selected: number | null }) {
   const members = new Map(tactics.squad.map((member) => [member.playerCode, member]));
+  const standing = tactics.lineup.starters.map(({ playerCode }) => members.get(playerCode)?.name ?? "");
+  const plates = new Map(plateNamesOf(standing).map((plate, index) => [tactics.lineup.starters[index]!.playerCode, plate]));
   // The rows the eleven stand in, a slot left by a man gone from the squad's too, share the length.
   const rows = rowLayoutOf([...tactics.lineup.starters, ...tactics.lineup.vacated]);
   return (
@@ -85,10 +88,10 @@ function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; pla
             >
               {/* His tile: the shirt over the name plate, outlined in white while his panel is open
                   (the approved picture), his status mark at its corner. */}
-              <span className="relative flex max-w-full flex-col items-center p-0.5 group-aria-current:outline-2 group-aria-current:outline-solid group-aria-current:outline-fact">
+              <span className="relative flex max-w-full flex-col items-center py-0.5 group-aria-current:outline-2 group-aria-current:outline-solid group-aria-current:outline-fact">
                 <Shirt number={member.number} clubCode={member.clubCode} goalkeeper={area === GOALKEEPER_AREA} />
-                <span aria-hidden="true" className="flex max-w-full flex-col items-center bg-name-plate px-1">
-                  <span className="max-w-full truncate font-semibold">{member.name}</span>
+                <span aria-hidden="true" className="flex max-w-full flex-col items-center bg-name-plate px-0.5">
+                  <span className="max-w-full text-center text-small wrap-break-word font-semibold">{plates.get(starter.playerCode)}</span>
                   <span className="font-bold text-figure">{points}</span>
                 </span>
                 <StatusMark flag={players.get(starter.playerCode)} className={`${ELEVEN_MARK} absolute top-0 right-0`} />
@@ -104,8 +107,9 @@ function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; pla
 
 function ElevenBench({ tactics, players }: { tactics: OpenTactics; players: ReadonlyMap<number, Row> }) {
   const members = new Map(tactics.squad.map((member) => [member.playerCode, member]));
+  const plates = plateNamesOf(tactics.lineup.bench.map((code) => members.get(code)?.name ?? ""));
   return (
-    <ol aria-label={elevenBenchLabel} className="grid grid-cols-5 gap-px">
+    <ol aria-label={elevenBenchLabel} className="grid grid-cols-4 gap-px">
       {tactics.lineup.bench.map((code, index) => {
         const name = members.get(code)?.name ?? "";
         const points = pointsOf(players, code);
@@ -117,8 +121,8 @@ function ElevenBench({ tactics, players }: { tactics: OpenTactics; players: Read
               </span>
               <StatusMark flag={players.get(code)} className={ELEVEN_MARK} />
             </span>
-            <span aria-hidden="true" className="block truncate font-semibold">
-              {name}
+            <span aria-hidden="true" className="block text-small wrap-break-word font-semibold">
+              {plates[index]}
             </span>
             <span aria-hidden="true" className="block font-bold text-figure">
               {points}

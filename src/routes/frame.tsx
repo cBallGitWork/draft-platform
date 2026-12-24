@@ -6,6 +6,8 @@ import { DraftPage } from "../draft/DraftPage";
 import { commissionerMenuWords } from "../frame/words";
 import { GameweeksRoute } from "../gameweeks/GameweeksRoute";
 import { InvitesPage } from "../joining/InvitesPage";
+import { invitesSearchOf } from "../joining/paths";
+import { DeleteLeaguePanel } from "../leagues/LeagueDeletion";
 import { SettingsPage } from "../leagueSettings/SettingsPage";
 import { SquadsPage } from "../squads/SquadsPage";
 import {
@@ -239,14 +241,33 @@ function CommissionerSection({ league, children }: { league: LeagueSummary; chil
 const commissionerGameweeksRoute = commissionerPage(COMMISSIONER_PATH, commissionerMenuWords.gameweeks, (league, { gameweeks }) => (
   <GameweeksRoute league={league} seam={gameweeks} settingsPath={COMMISSIONER_SETTINGS_PATH} inSection />
 ));
-const commissionerInvitesRoute = commissionerPage(COMMISSIONER_INVITES_PATH, commissionerMenuWords.invites, (league, { joining }) => (
-  <InvitesPage leagueId={league.leagueId} joining={joining} inSection />
-));
+// The address can name the team a new invite is first set to (Squads' "Invite a manager").
+const commissionerInvitesRoute = createRoute({
+  getParentRoute: () => frameRoute,
+  path: COMMISSIONER_INVITES_PATH,
+  head: titled(commissionerMenuWords.invites),
+  validateSearch: invitesSearchOf,
+  beforeLoad: currentRunnersOnly,
+  component: function CommissionerInvites() {
+    const { session, joining } = commissionerInvitesRoute.useRouteContext();
+    const { team } = commissionerInvitesRoute.useSearch();
+    return (
+      <CurrentLeague
+        session={session}
+        page={(league) => (
+          <CommissionerSection league={league}>
+            <InvitesPage leagueId={league.leagueId} joining={joining} team={team} inSection />
+          </CommissionerSection>
+        )}
+      />
+    );
+  },
+});
 const commissionerSquadsRoute = commissionerPage(COMMISSIONER_SQUADS_PATH, commissionerMenuWords.squads, (league, { squads }) => (
   <SquadsPage league={league} seam={squads} inSection />
 ));
-const commissionerSettingsRoute = commissionerPage(COMMISSIONER_SETTINGS_PATH, commissionerMenuWords.settings, (league, { leagueSettings }) => (
-  <SettingsPage league={league} seam={leagueSettings} inCurrentLeague inSection />
+const commissionerSettingsRoute = commissionerPage(COMMISSIONER_SETTINGS_PATH, commissionerMenuWords.settings, (league, { leagueSettings, leagues }) => (
+  <SettingsPage league={league} seam={leagueSettings} inCurrentLeague inSection foot={<DeleteLeaguePanel league={league} deleteLeague={leagues.deleteLeague} />} />
 ));
 
 export const frameChildren = [

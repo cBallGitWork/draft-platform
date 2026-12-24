@@ -9,7 +9,7 @@ import { gameModeOf } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { premierLeagueOnly } from "../shared/competitions";
-import { GAMEWEEK_MATCHES_MOST } from "../shared/fixtures";
+import { CURRENT_FIXTURES_MOST } from "../shared/fixtures";
 import { memberOf } from "../shared/leagueAccess";
 import { HOUR_MS } from "../shared/time";
 import { statusOf } from "../stats/matchRecordReads";
@@ -66,6 +66,6 @@ async function nearMatches(ctx: QueryCtx, hour: number, margins: HeldClock["marg
   );
 }
 
-/** The most matches kicking off in the few days around a matchday: a gameweek's, with room. More
- *  throws, never a silent cut. */
-const NEAR_MATCHES_MOST = GAMEWEEK_MATCHES_MOST;
+/** The most matches kicking off in the few days around a matchday: a season's, as test mode plays
+ *  gameweek after gameweek in one day (S20.26). More throws, never a silent cut. */
+const NEAR_MATCHES_MOST = CURRENT_FIXTURES_MOST;
