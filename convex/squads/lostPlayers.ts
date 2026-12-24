@@ -11,7 +11,7 @@ import { LOST_FROM_DATA, newestFirst, SQUAD_MOVES, squadRowsIn } from "./squadPl
 
 // A squad player the football data no longer holds at all (S15.22): his squad row already shows as
 // an error (S15.3), and the league's history says so once, as one line on News and on his team's
-// Transactions, with no letter. Spotted after each football sync (../football/afterFootballSync.ts),
+// Transactions, with no letter. Spotted after each football sync (../football/matches/afterFootballSync.ts),
 // never by a read, so the line is written once however often a page is opened.
 
 /** The most lines one team can hold: more than a season's squads would ever lose. Past it this

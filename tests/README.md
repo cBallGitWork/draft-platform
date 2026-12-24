@@ -96,7 +96,7 @@ Nothing in it is a test. Each kind of file:
 - **`golden/`**, the expected output a test compares with (`toMatchFileSnapshot`):
   `gameweek6.scores.json` (a whole gameweek's scoring), `hull-everton.scores.json` (one match's
   scoring), `ipswich-forest.commentary.txt` (Ipswich v Forest's written commentary,
-  `tests/convex/football/commentary.test.ts`), `round-robin.txt` (the round-robin fixture draws)
+  `tests/convex/football/matches/commentary.test.ts`), `round-robin.txt` (the round-robin fixture draws)
   and `schema.json` (the saved tables).
 - **`functionInputs.json`**, each public function's and each internal mutation's and action's
   arguments, kept in step with the code by `tests/scripts/function-inputs.test.mjs` (`-u` rewrites

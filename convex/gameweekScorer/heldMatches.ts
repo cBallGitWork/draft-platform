@@ -85,7 +85,7 @@ export const playsIn = (fixture: Doc<"fixtures">, clubCode: number) => fixture.h
 
 /** A match read at full time has a state; one still live has none (liveStats.ts). */
 export const isFinished = (match: HeldMatch) => match.status !== null;
-/** Postponed and not rearranged into its gameweek (../shared/fixtures.ts). */
+/** Postponed and not rearranged into its gameweek (../football/matches/fixtures.ts). */
 export const isPostponed = (match: Pick<HeldMatch, "fixture">) => isPostponedFixture(match.fixture);
 /** Its corrections window shut: nothing changes its points after (spec/07). */
 export const isMatchFinal = (match: Pick<HeldMatch, "status">) => match.status?.state === "locked";
