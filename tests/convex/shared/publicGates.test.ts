@@ -59,6 +59,10 @@ beforeEach(async () => {
       ...changesTo({ admin: caller, ann: caller, commissioner: caller }, rows),
       "admin/feeds:feeds": () => caller.query(api.admin.feeds.feeds, {}),
       "admin/feeds:owed": () => caller.query(api.admin.feeds.owed, { now }),
+      "admin/matchStatEdits:clearStat": () =>
+        caller.mutation(api.admin.matchStatEdits.clearStat, { fixtureCode: SOME_CODE, playerCode: SOME_CODE, stat: "minutes" }),
+      "admin/matchStatEdits:setStat": () =>
+        caller.mutation(api.admin.matchStatEdits.setStat, { fixtureCode: SOME_CODE, playerCode: SOME_CODE, stat: "minutes", value: 90 }),
       "admin/platformSettings:save": () =>
         caller.mutation(api.admin.platformSettings.save, FIRST_PLATFORM_SETTINGS),
       "admin/platformSettings:settings": () => caller.query(api.admin.platformSettings.settings, {}),

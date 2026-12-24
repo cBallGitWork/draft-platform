@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
-import { CATALOGUE_STATS } from "../scoring/statCatalogue";
+import { STAT_CATALOGUE } from "../scoring/statCatalogueList";
 import { inPremierLeague } from "../shared/competitions";
 import { fixtureByCode } from "../shared/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
@@ -27,7 +27,7 @@ export const setStat = mutation({
   returns: v.null(),
   handler: async (ctx, { fixtureCode, playerCode, stat, value }) => {
     const by = await adminOf(ctx);
-    if (!CATALOGUE_STATS.has(stat)) refuse(matchStatEditRefusals.notAStat);
+    if (!STAT_CATALOGUE.some((entry) => entry.stat === stat)) refuse(matchStatEditRefusals.notAStat);
     if (!Number.isInteger(value) || value < 0) refuse(matchStatEditRefusals.notAFigure);
     const row = await editableRecord(ctx, fixtureCode, playerCode);
     const figure = await handSetFigureOf(ctx, fixtureCode, playerCode, stat);
