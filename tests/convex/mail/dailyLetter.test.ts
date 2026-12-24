@@ -36,7 +36,7 @@ describe("S16.18: who joined and whose Away mode changed is one letter a day", (
   test("the first reads as its own letter, and each later one joins it, back at the top and unread", async () => {
     await joins(ANN);
     const [first] = await dailyTo(ANN);
-    expect(first.subject).toBe(`${displayNameOf(ANN)} joined as manager of ${TEAM_1}`);
+    expect(first.subject).toBe(`${displayNameOf(ANN)} joined as manager of ${TEAM_1}`); // one-home-ok: pins the exact words a manager reads
     await opens(ANN, first._id);
 
     await joins(BOB);
@@ -55,7 +55,7 @@ describe("S16.18: who joined and whose Away mode changed is one letter a day", (
     expect(letters[0].readAt).toBeUndefined();
     expect(letters[0].at).toBeGreaterThan(first.at);
     // Who joined later is never told what came before him.
-    expect((await dailyTo(CAT)).map(({ subject }) => subject)).toEqual([`${displayNameOf(CAT)} joined as manager of ${TEAM_3}`]);
+    expect((await dailyTo(CAT)).map(({ subject }) => subject)).toEqual([`${displayNameOf(CAT)} joined as manager of ${TEAM_3}`]); // one-home-ok: pins the exact words a manager reads
   });
 
   test("joins and Away mode share it, a team's newest switch telling over its last", async () => {
@@ -67,12 +67,12 @@ describe("S16.18: who joined and whose Away mode changed is one letter a day", (
 
     const [letter, ...others] = await dailyTo(COMMISSIONER);
     expect(others).toEqual([]);
-    expect(letter.subject).toBe("New managers and Away mode");
+    expect(letter.subject).toBe("New managers and Away mode"); // one-home-ok: pins the exact words a manager reads
     expect(letter.body).toBe(
       [
         `Joined: ${displayNameOf(ANN)} (${TEAM_1}) and ${displayNameOf(BOB)} (${TEAM_2}).`,
-        `In Away mode: ${displayNameOf(ANN)} (${TEAM_1}).`,
-        `Out of Away mode: ${displayNameOf(BOB)} (${TEAM_2}).`,
+        `In Away mode: ${displayNameOf(ANN)} (${TEAM_1}).`, // one-home-ok: pins the exact words a manager reads
+        `Out of Away mode: ${displayNameOf(BOB)} (${TEAM_2}).`, // one-home-ok: pins the exact words a manager reads
       ].join("\n"),
     );
   });
@@ -97,7 +97,7 @@ describe("S16.18: who joined and whose Away mode changed is one letter a day", (
 
     const event = { kind: "autoTeamSwitched", teamId: annsTeam, teamName: TEAM_1, on: false, endsAfter: null } as const;
     const letters = await dailyTo(COMMISSIONER);
-    expect(letters.map(({ subject }) => subject).sort()).toEqual([`${displayNameOf(ANN)} joined as manager of ${TEAM_1}`, autoTeamSwitchedWords(event, "").subject].sort());
+    expect(letters.map(({ subject }) => subject).sort()).toEqual([`${displayNameOf(ANN)} joined as manager of ${TEAM_1}`, autoTeamSwitchedWords(event, "").subject].sort()); // one-home-ok: pins the exact words a manager reads
     expect(letters.find(({ kind }) => kind === "lineup")).toMatchObject({ body: autoTeamSwitchedWords(event, displayNameOf(ANN)).body, link: { to: "tactics" } });
   });
 

@@ -119,10 +119,10 @@ describe("switched on by a person", () => {
     const name = await teamNameOf();
     const toldBob = async () => (await lettersTo(t, BOB)).map(({ body }) => body);
     await switches(ANN, true, NEXT + 2);
-    expect(await toldBob()).toContainEqual(expect.stringContaining(`In Away mode: ${displayNameOf(ANN)} (${name}, until after gameweek ${NEXT + 2}).`));
+    expect(await toldBob()).toContainEqual(expect.stringContaining(`In Away mode: ${displayNameOf(ANN)} (${name}, until after gameweek ${NEXT + 2}).`)); // one-home-ok: pins the exact words a manager reads
     await switches(COMMISSIONER, false);
-    expect(await toldBob()).toContainEqual(expect.stringContaining(`Out of Away mode: ${displayNameOf(ANN)} (${name}).`));
-    expect(await toldBob()).not.toContainEqual(expect.stringContaining("In Away mode"));
+    expect(await toldBob()).toContainEqual(expect.stringContaining(`Out of Away mode: ${displayNameOf(ANN)} (${name}).`)); // one-home-ok: pins the exact words a manager reads
+    expect(await toldBob()).not.toContainEqual(expect.stringContaining("In Away mode")); // one-home-ok: pins the exact words a manager reads
   });
 
   test("a switch told alone says until when, and what Away mode does", () => {

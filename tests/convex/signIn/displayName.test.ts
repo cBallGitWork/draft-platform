@@ -125,12 +125,13 @@ describe("S25.13: a changed name shows everywhere, old letters included", () => 
     await changes(t, BOB, "Bobby Moore");
     await changes(t, COMMISSIONER, "The Gaffer");
     const letters = await mailOf(t, ANN);
-    expect(letters.map(({ subject }) => subject)).toContainEqual(expect.stringMatching(/^Bobby Moore joined/));
+    // The day's one letter names who joined (S16.18).
+    expect(letters.map(({ body }) => body)).toContainEqual(expect.stringMatching(/^Joined: .*Bobby Moore \(/));
     expect(letters.find(({ subject }) => subject === "Draft night")?.sender).toEqual({ by: "person", name: "The Gaffer", part: "commissioner" });
     expect(letters.flatMap(({ subject, body, sender }) => [subject, body, JSON.stringify(sender)])).not.toContainEqual(expect.stringMatching(/@|\{person:/));
     const widget = await (await actingAs(t, ANN)).query(api.mail.mail.latest, { leagueId });
     const shown = [...(widget?.letters ?? []), ...(widget?.needsYou ?? [])];
-    expect(shown.map(({ subject }) => subject)).toContainEqual(expect.stringMatching(/^Bobby Moore joined/));
+    expect(shown.map(({ body }) => body)).toContainEqual(expect.stringMatching(/^Joined: .*Bobby Moore \(/));
     expect(shown.flatMap(({ subject, body, sender }) => [subject, body, JSON.stringify(sender)])).not.toContainEqual(expect.stringMatching(/@|\{person:/));
   });
 
