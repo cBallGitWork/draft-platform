@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
-import { playerByCode, playerNameOf } from "../football/clubs/players";
+import { clubsByCode, playerByCode, playerNameOf } from "../football/clubs/players";
 import { scoringSides } from "../football/feed/sportmonksAssistReader";
 import { eventMinute } from "../football/feed/sportmonksCommentary";
 import { GOAL_TYPES } from "../football/feed/sportmonksEventStats";
@@ -87,14 +87,14 @@ export const tabMarks = query({
   },
 });
 
-/** A match's goals and each side's men who played, with its marks, and whether it has locked, when
+/** A match's goals and each side, home first, by name, with its men who played and its marks, and whether it has locked, when
  *  the tab only shows it (`S07.19`). */
 export const matchOf = query({
   args: { fixtureCode: v.number() },
   returns: v.object({
     locked: v.boolean(),
     goals: v.array(goal),
-    sides: v.array(v.object({ clubCode: v.number(), marks, men: v.array(man) })),
+    sides: v.array(v.object({ clubCode: v.number(), name: v.string(), marks, men: v.array(man) })),
   }),
   handler: async (ctx, { fixtureCode }) => {
     await adminOf(ctx);
@@ -107,10 +107,11 @@ export const matchOf = query({
         throw new Error(`Player ${each.row.playerCode} played in match ${fixtureCode} for club ${each.clubCode}, neither of its sides`);
       }
     }
+    const clubs = clubsByCode(ctx);
     const sides = [];
     for (const clubCode of [fixture.homeClubCode, fixture.awayClubCode]) {
       const his = men.filter((each) => each.clubCode === clubCode);
-      sides.push({ clubCode, marks: sumMarks(his.map(({ marked }) => marked)), men: await Promise.all(his.map((each) => manOf(ctx, each))) });
+      sides.push({ clubCode, name: (await clubs(clubCode)).name, marks: sumMarks(his.map(({ marked }) => marked)), men: await Promise.all(his.map((each) => manOf(ctx, each))) });
     }
     return { locked: await isLocked(ctx, fixtureCode), goals: await goalsOf(ctx, fixtureCode), sides };
   },
