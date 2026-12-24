@@ -262,7 +262,7 @@ and how they score from Craig, 4 Nov 2026.
 - Each instruction shows what it can gain you and what it can cost you in points, read from the
   scoring in force: in the toolbar's two menus before it is picked, and in the Instructions panel
   after. Craig, asked whether to show the cost before you pick one: "Yes, build it" (24 Dec 2026,
-  on #3795). `S05.80`
+  on #3795). `S05.82`
 - Two at the back replaces the base values for its keeper and defence slots rather than adding a
   line of its own: a clean sheet is 3 and keeps its 60-minute minimum, every goal conceded is −1,
   and both show on his clean sheet and goals conceded lines (Craig, 9 Nov 2026, on #990). `S05.19`

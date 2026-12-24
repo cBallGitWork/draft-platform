@@ -77,7 +77,7 @@ const tacticsShape = v.union(
      *  formation's defaults (instructions.ts). */
     picked: instructionPairShape,
     /** Each instruction's points in numbers, as the site's scoring set in the gameweek holds them
-     *  (spec/05 `S05.80`): what it can gain and cost; one it doesn't score is absent. */
+     *  (spec/05 `S05.82`): what it can gain and cost; one it doesn't score is absent. */
     instructionPoints: v.array(instructionPointsShape),
     /** In the order its players joined it. */
     squad: v.array(squadMember),

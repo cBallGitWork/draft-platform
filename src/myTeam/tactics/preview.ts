@@ -123,7 +123,7 @@ const positionsOf = new Map(squad.map(({ playerCode, positions }) => [playerCode
 const nameOf = (playerCode: number) => squad.find((member) => member.playerCode === playerCode)!.name;
 
 const instructions = [...instructionsOf(FIRST_RULES)];
-/** The first instructions' points, as the site's scoring holds them once they go in (spec/05 `S05.80`). */
+/** The first instructions' points, as the site's scoring holds them once they go in (spec/05 `S05.82`). */
 const instructionPoints = instructionPointsOf({ ...FIRST_SCORING_WITH_ROLES, instructions: [...FIRST_INSTRUCTION_SCORING] });
 
 const tacticsWith = ({ starters, bench, classicFormation, instructions: picked }: EditedLineup): Tactics => ({

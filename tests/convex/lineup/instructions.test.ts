@@ -117,7 +117,7 @@ describe("a pair refused", () => {
 describe("each instruction's points in numbers", () => {
   const pointsOf = (key: string) => instructionPointsOf({ ...FIRST_SCORING_WITH_ROLES, instructions: [...FIRST_INSTRUCTION_SCORING] }).find(({ instruction }) => instruction === key);
 
-  it("S05.80 splits what it can gain from what it can cost, each line read from the scoring set", () => {
+  it("S05.82splits what it can gain from what it can cost, each line read from the scoring set", () => {
     expect(pointsOf("getStuckIn")).toEqual({
       instruction: "getStuckIn",
       gains: [expect.stringMatching(/\+1 per 5$/)],
@@ -125,16 +125,16 @@ describe("each instruction's points in numbers", () => {
     });
   });
 
-  it("S05.80 says each line as the stats it counts and the points it gives for them", () => {
+  it("S05.82says each line as the stats it counts and the points it gives for them", () => {
     // The stats' names are the catalogue's (#265).
     expect(pointsOf("shootOnSight")).toEqual({ instruction: "shootOnSight", gains: ["Total scoring att +1 each"], costs: ["Shot off target −1 per 2"] });
   });
 
-  it("S05.80 names the positions a line scores, and a clean sheet's minutes", () => {
+  it("S05.82names the positions a line scores, and a clean sheet's minutes", () => {
     expect(pointsOf("parkTheBus")?.gains).toEqual([expect.stringMatching(/ by GK, FB, CB, WB \+1 each, if he plays 60 minutes$/)]);
   });
 
-  it("S05.80 follows the scoring set, so a patch's new value shows with no words changed", () => {
+  it("S05.82follows the scoring set, so a patch's new value shows with no words changed", () => {
     const scoring = { ...FIRST_SCORING_WITH_ROLES, instructions: [{ instruction: "getItWide", lines: [{ stats: [{ stat: ACCURATE_CROSSES, weight: 1 }], every: 3, points: 2, most: 4 }] }] };
     expect(instructionPointsOf(scoring)).toEqual([{ instruction: "getItWide", gains: [expect.stringMatching(/ \+2 per 3, up to 4$/)], costs: [] }]);
   });

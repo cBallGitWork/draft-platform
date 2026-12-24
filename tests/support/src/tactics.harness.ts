@@ -28,7 +28,7 @@ export const OPEN_PICKED = firstPairFor([]);
 export const firstRunOf = (key: string) => FIRST_RUNS.find(({ role }) => role === key) ?? null;
 
 /** The first instructions' points in words, as the fake server's scoring set holds them (spec/05
- *  `S05.80`). */
+ *  `S05.82`). */
 export const FIRST_INSTRUCTION_POINTS = instructionPointsOf({ ...FIRST_SCORING_WITH_ROLES, instructions: [...FIRST_INSTRUCTION_SCORING] });
 
 /** An open gameweek under the first rules, with this squad and lineup: an empty squad and its

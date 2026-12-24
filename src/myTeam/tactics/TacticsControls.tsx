@@ -82,7 +82,7 @@ export function TacticsToolbar({
   instructions: readonly Instruction[];
   picked: InstructionPair;
   /** Each instruction's points in numbers, so a menu shows them before one is picked (spec/05
-   *  `S05.80`). */
+   *  `S05.82`). */
   points: OpenTactics["instructionPoints"];
   onInstruction: (side: Side, key: string) => void;
   /** What the last move did that the manager didn't pick himself, in words (./useLineupEdits.ts). */
@@ -144,7 +144,7 @@ export function TacticsToolbar({
 }
 
 /** One side's team instruction: only what the formation offers (spec/05, Team instructions; Craig,
- *  6 Nov 2026, on #990), each with its points in numbers (`S05.80`). The box is held to about a
+ *  6 Nov 2026, on #990), each with its points in numbers (`S05.82`). The box is held to about a
  *  name's width, so the toolbar stays one row: the picked one's points run under its edge, the
  *  open list shows them whole, and the Instructions panel the picked one's. */
 function InstructionPicker({
