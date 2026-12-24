@@ -149,7 +149,8 @@ export function Status({ words, className }: { words: string | null; className: 
  *  far end, `className` is the caller's own, such as its share of a row, and `namesTeam` sets a
  *  title that is a team's name in the second face (plate.md, Type). `pageTitle` makes its title the
  *  page's heading, on a page whose approved picture draws its title in a panel's plate (Create a
- *  league's). */
+ *  league's). `level` draws its plate 36px on the desk whatever stands on it, so the plates of panels
+ *  side by side line up (the matchup's approved picture). */
 export function Panel({
   title,
   aside,
@@ -157,6 +158,7 @@ export function Panel({
   children,
   namesTeam = false,
   pageTitle = false,
+  level = false,
 }: {
   title: ReactNode;
   aside?: ReactNode;
@@ -164,11 +166,12 @@ export function Panel({
   children?: ReactNode;
   namesTeam?: boolean;
   pageTitle?: boolean;
+  level?: boolean;
 }) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className={className ? `bg-panel ${className}` : "bg-panel"}>
-      <PanelTitle id={titleId} aside={aside} titleClasses={namesTeam ? "display-face" : "font-bold"} pageTitle={pageTitle}>
+      <PanelTitle id={titleId} aside={aside} titleClasses={namesTeam ? "display-face" : "font-bold"} pageTitle={pageTitle} level={level}>
         {title}
       </PanelTitle>
       {children}
@@ -182,15 +185,27 @@ function PanelTitle({
   aside,
   titleClasses,
   pageTitle,
+  level,
   children,
 }: {
   id: string;
   aside?: ReactNode;
   titleClasses: string;
   pageTitle: boolean;
+  level: boolean;
   children: ReactNode;
 }) {
   const Heading = pageTitle ? "h1" : "h2";
+  if (level) {
+    return (
+      <div className={`flex items-center justify-between gap-2 ${PANEL_PLATE} lg:h-subtab lg:py-0`}>
+        <Heading id={id} className={`flex min-w-0 items-center self-stretch text-lead ${titleClasses}`}>
+          {children}
+        </Heading>
+        {aside}
+      </div>
+    );
+  }
   if (aside === undefined) {
     return (
       <Heading id={id} className={`${PANEL_PLATE} text-lead ${titleClasses}`}>

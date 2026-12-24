@@ -106,6 +106,13 @@ export function kickOffWords({ home, away }: Pick<MatchHeader, "home" | "away">)
   return `KO ${home} v ${away}`;
 }
 
+/** Whether a stored line is the kick-off's: the second half's restart is of its type too. */
+export const isKickOff = ({ type, minute }: { type?: string; minute?: number | null }) => type === FEED_TYPE.start && minute === 0;
+
+/** The stored kick-off line with the men named after it, in the order given: "KO ARS v CHE: Saka,
+ *  Palmer". The matchup adds its own lineups' men to it, as to the full-time line's. */
+export const withKickOffMen = (match: string, names: readonly string[]): string => (names.length === 0 ? match : `${match}: ${names.join(", ")}`);
+
 /** "FT ARS 2–1 CHE": the score alone. Each league scores its own way (#421), so the points are the
  *  matchup's to add (withFullTimePoints). */
 export function fullTimeWords(header: MatchHeader): string {
