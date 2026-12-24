@@ -44,7 +44,7 @@ export const ASSIST_REASON: Readonly<Record<AssistRule, string>> = {
   [ASSIST_RULE.freeKickWon]: "won the free kick",
   [ASSIST_RULE.takerWonIt]: "the taker won it himself",
   [ASSIST_RULE.ownGoal]: "his cross or shot turned in",
-  [ASSIST_RULE.obviousNone]: "no pass made it",
-  [ASSIST_RULE.none]: "no pass made it",
+  [ASSIST_RULE.obviousNone]: "no pass led to it",
+  [ASSIST_RULE.none]: "no pass led to it",
   [ASSIST_RULE.setByAdmin]: "after review",
 };

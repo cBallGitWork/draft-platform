@@ -108,7 +108,7 @@ export const scorersWords = (goals: readonly { name: string; minute: string; own
   return [...minutesByName].map(([name, minutes]) => `${name} ${minutes.join(listSeparator)}`).join(listSeparator);
 };
 /** Under them, a goal whose assist the site ruled: "58' assist under review" (spec/24 S24.18). */
-export const ruledAssistsLabel = (club: string) => `${club}'s assists checked`;
+export const ruledAssistsLabel = (club: string) => `Assists for ${club}'s goals`;
 export const ruledAssistLine = (minute: string, assist: Parameters<typeof assistWords>[0]) => `${minute} ${assistWords(assist)}`;
 export const scorersLabel = (club: string) => `${club}'s scorers`;
 export const loadingMatchWords = "Loading the match…";
