@@ -9,15 +9,15 @@ import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { otherTeamPath } from "../../../src/myTeam/paths";
 import { playerCardPath } from "../../../src/playerCard/paths";
-import { clubPath } from "../../../src/premierLeague/paths";
-import type { ClubPageData, ClubSquad, SquadPlayer } from "../../../src/premierLeague/seam";
+import { clubPath } from "../../../src/competition/paths";
+import type { ClubPageData, ClubSquad, SquadPlayer } from "../../../src/competition/seam";
 import {
   clubTabWords,
   noSeasonPointsWords,
   noSquadWords,
   noTopScorersWords,
   topScorersHead,
-} from "../../../src/premierLeague/words";
+} from "../../../src/competition/words";
 import { freeAgentWords, POSITION_NAMES, teamAndYouWords, waiversWords } from "../../../src/shared/words";
 import { ARSENAL, type PremierLeagueData } from "../../support/src/premierLeague.harness";
 import { league, manager, openApp } from "../../support/src/shell.harness";

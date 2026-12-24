@@ -572,13 +572,14 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   switch of the order's type in `orderSwitch.ts`, #2773; Run waivers now in `waiverRunNow.ts`,
   S08.31). Screens (`src/`): `account` (the Account page, spec/25), `admin` (the admin's
   dashboard, its Guide tab in `guideTab/`, S23.13, its Dubious goals tab in `dubiousGoalsTab/`, spec/24, and test mode's panels, the test leagues' in `testLeague/`
-  and the played gameweek's in `testGameweek/`), `draft` (the draft
+  and the played gameweek's in `testGameweek/`), `competition` (the Football section, a club's
+  page, a match's page and the competition's table), `draft` (the draft
   room), `feedback`, `gameweeks` (the Commissioner section's Gameweeks tab, #74, S12.18, with its
   Waivers panel, S08.31), `guide` (the Guide page, its link and where hover help opens, spec/23),
   `home` (League home, its news and its Calendar tab), `joining`, `leagues`, `leagueSettings`
   (League settings), `mail` (with `letterLinks.ts`, where a letter's link opens), `matchup` (with
   its Stats view, S10.14), `myTeam` (squad, tactics and waiver claims in `claims/`), `patches` (patch notes, the banner, the lab's report), `playerCard`,
-  `premierLeague`, `scoring` (Player scoring), `scouting` (with `shortlist/` and `scouts/`),
+  `scoring` (Player scoring), `scouting` (with `shortlist/` and `scouts/`),
   `signIn`, `squads` (a league's squads, #31), `table` (the table, fixtures, cup and the Scoring tab) and `trades`
   (offers, #383).
 - `qa/` (#2847): the QA team's manual regression pack, outside the app's code. Its CSV is the
@@ -608,7 +609,7 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   | `src/patches` (the lab's report) | `convex/balanceLab` |
   | `src/leagueSettings` | `convex/rules` |
   | `src/patches` | `convex/scoring/patch*` (`patchChanges.ts`, `patchKickoffs.ts`, `patchNotes.ts`) |
-  | `src/premierLeague` | `convex/football` and `convex/match` |
+  | `src/competition` | `convex/football` and `convex/match` |
 - Sub-folders: past about 12 files, a job with its own files and name gets a sub-folder
   (`src/frame/topBar/`, `src/myTeam/header/`, `src/myTeam/squad/`, `src/myTeam/tactics/`,
   `src/scouting/shortlist/`, `src/scouting/scouts/`, `src/myTeam/claims/`, `src/admin/guideTab/`,

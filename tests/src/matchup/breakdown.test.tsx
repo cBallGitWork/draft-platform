@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
 import { MATCHUP_PATH } from "../../../src/frame/menu";
 import { playerCardPath } from "../../../src/playerCard/paths";
-import { matchPath } from "../../../src/premierLeague/paths";
+import { matchPath } from "../../../src/competition/paths";
 import { breakdownRoleWords, closeBreakdownLabel, playerCardWords, roleLineLabel, totalWords } from "../../../src/matchup/words";
 import { breakdownMatchWords, notArrivedWords, notCountedWords, overriddenWords } from "../../../src/shared/match/words";
 import { tileOf } from "../../support/src/matchupScreen.harness";

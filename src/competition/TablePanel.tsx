@@ -5,7 +5,7 @@ import { GuideTerm } from "../ui/GuideTerm";
 import { TERM_ENTRIES } from "../guide/paths";
 import { ClubMark } from "../ui/ClubName";
 import { ClubLink } from "./ClubLink";
-import type { PlStandings, PremierLeagueSeam } from "./seam";
+import type { PlStandings, CompetitionSeam } from "./seam";
 import { TALL_PLATE } from "./tallPlate";
 import {
   goalDifferenceWords,
@@ -59,7 +59,7 @@ const LINE_CLASSES: Record<TableLine, string> = {
 /** The competition's table (spec/18, The table), live: marked Not final while a match in it is
  *  being played, each club's places moved since the live gameweek began, and its lines under the
  *  European places and above relegation, held per competition (tableLines.ts). */
-export function TablePanel({ seam, competition }: { seam: PremierLeagueSeam; competition: Competition }) {
+export function TablePanel({ seam, competition }: { seam: CompetitionSeam; competition: Competition }) {
   const standings = seam.useStandings();
   const lineUnder = new Map<number, TableLine>(
     Object.entries(COMPETITION_TABLE_LINES[competition]).map(([line, place]) => [place, line as TableLine]),

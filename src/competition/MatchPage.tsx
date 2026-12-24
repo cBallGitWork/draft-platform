@@ -15,7 +15,7 @@ import { GuideTerm } from "../ui/GuideTerm";
 import { TERM_ENTRIES } from "../guide/paths";
 import { useMinute } from "../shared/useMinute";
 import { PositionChip } from "../ui/PositionChip";
-import type { MatchMan, MatchPageData, PremierLeagueSeam } from "./seam";
+import type { MatchMan, MatchPageData, CompetitionSeam } from "./seam";
 import { MatchMarks } from "./MatchMarks";
 import { ClubPlateWords, isUnused, MatchPlayerStats, PointsCell, StatViewSwitch, ViewSwitch } from "./MatchPlayerStats";
 import { anyPlaced, MatchPitch, offPitch } from "./MatchPitch";
@@ -73,7 +73,7 @@ import {
  *  team sheet with every man's points and the team they're for, "Free agent" or "Released", the five team
  *  stats, and the match's commentary, newest first. Opened from the Premier League's fixtures (spec/18) and from a
  *  player's status on the matchup. `picked`, from the address, is the man whose panel is open (S10.9). */
-export function MatchPage({ league, seam, fixtureCode, picked, isAdmin }: { league: LeagueSummary; seam: PremierLeagueSeam; fixtureCode: number; picked?: number; isAdmin: boolean }) {
+export function MatchPage({ league, seam, fixtureCode, picked, isAdmin }: { league: LeagueSummary; seam: CompetitionSeam; fixtureCode: number; picked?: number; isAdmin: boolean }) {
   const match = seam.useMatch(league.leagueId, useMinute(), fixtureCode);
   const navigate = useNavigate();
   // Into the address, replacing it, so Back from his card and a reload keep him; his name again, or

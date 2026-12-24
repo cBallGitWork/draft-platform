@@ -1,4 +1,4 @@
-// The matchup preview's matches (preview.ts): Football's gameweek (../premierLeague/preview.ts),
+// The matchup preview's matches (preview.ts): Football's gameweek (../competition/preview.ts),
 // each match's clock, score and lines as the matchup reads them now or in its replay (#2455). Each
 // match comes with its goals at full time, home first, which preview.ts reads from Football's.
 
@@ -6,7 +6,7 @@ import { fullTimeWords, kickOffWords, withFullTimePoints, withKickOffMen } from 
 import type { MatchBreakdown } from "../../convex/matchup/matchupShape";
 import type { MatchStats } from "../../convex/scoring/values";
 import { CLEAN_SHEETS, GOALS, MINUTES_STAT } from "../../convex/stats/matchRecords";
-import type { GameweekMatch } from "../premierLeague/seam";
+import type { GameweekMatch } from "../competition/seam";
 import type { Man } from "./previewMen";
 
 /** A match of Football's gameweek and its goals at full time, home first. */

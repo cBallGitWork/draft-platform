@@ -57,7 +57,7 @@ import { backToLeaguesWords } from "../../../src/leagues/words";
 import { otherTeamPath, otherTeamSettingsPath } from "../../../src/myTeam/paths";
 import { PATCH_NOTES_PATH } from "../../../src/patches/paths";
 import { playerCardPath } from "../../../src/playerCard/paths";
-import { clubPath, matchPath } from "../../../src/premierLeague/paths";
+import { clubPath, matchPath } from "../../../src/competition/paths";
 import { createShellRouter, type ShellContext } from "../../../src/routes/router";
 import { frameRoute, LANDING_PATH, leaguePagesRoute } from "../../../src/routes/root";
 import { scoringPath } from "../../../src/scoring/paths";

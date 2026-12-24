@@ -14,7 +14,7 @@ import { SquadTab, TopScorers } from "./ClubSquad";
 import { MatchState } from "./MatchState";
 import { PageTabs } from "./PageTabs";
 import { footballLink, matchPath } from "./paths";
-import type { ClubPageData, ClubPageFixture, PremierLeagueSeam } from "./seam";
+import type { ClubPageData, ClubPageFixture, CompetitionSeam } from "./seam";
 import {
   backToFootballLabel,
   capacityWords,
@@ -56,7 +56,7 @@ import {
  *  players in the league's numbers (`S18.8`), or the Fixtures tab, its matches this season, each
  *  opening its match page (`S18.9`); and beside either, its next match as an opponent card and its
  *  top scorers. No difficulty colours. */
-export function ClubPage({ league, seam, clubCode }: { league: LeagueSummary; seam: PremierLeagueSeam; clubCode: number }) {
+export function ClubPage({ league, seam, clubCode }: { league: LeagueSummary; seam: CompetitionSeam; clubCode: number }) {
   const page = seam.useClub(league.leagueId, clubCode);
   const squad = seam.useClubSquad(league.leagueId, clubCode);
   const [tab, choose] = useState<ClubTab>("squad");

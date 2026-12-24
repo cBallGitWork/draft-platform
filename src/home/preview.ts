@@ -24,7 +24,7 @@ import { previewDraftStartedAt } from "../draft/preview";
 import { previewSeasonOf } from "../playerCard/preview";
 import { RECAP_PLAYERS } from "../../convex/home/recapWords";
 import { previewPlayers, previewRivals } from "../scouting/preview";
-import { playsIn, previewClubMatch, previewGameweekMatches } from "../premierLeague/preview";
+import { playsIn, previewClubMatch, previewGameweekMatches } from "../competition/preview";
 import { flaggedStartersAt } from "../../convex/home/homeAt";
 import type { Id } from "../../convex/_generated/dataModel";
 import { firstRunFrom, ukMonthStart } from "../../convex/waivers/waiverTimes";

@@ -4,7 +4,7 @@ import {
   fixturesOf,
   type HeldMatch,
 } from "../../../../convex/football/clubs/clubFixtures";
-import { previewPremierLeague } from "../../../../src/premierLeague/preview";
+import { previewPremierLeague } from "../../../../src/competition/preview";
 import { previewClub, proLeague } from "../../../../src/shared/preview";
 import {
   ARSENAL,

@@ -26,7 +26,7 @@ import {
   teamStatRows,
   teamStatsLabel,
   unusedLabel,
-} from "../../../src/premierLeague/words";
+} from "../../../src/competition/words";
 import { freeAgentWords, waiversWords } from "../../../src/shared/words";
 import { expectColumnHeads, expectUnseenHead } from "../../support/src/columnHeads";
 import { man, matchOf, MEN, openMatch } from "../../support/src/matchPage.harness";

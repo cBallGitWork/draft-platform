@@ -6,7 +6,7 @@
 import { MOST_IN_SQUAD } from "../../convex/leagues/leagueLimits";
 import { positionRank, type Position } from "../../convex/positions/positionTables";
 import { previewSeasonOf } from "../playerCard/preview";
-import { previewClubUpcoming } from "../premierLeague/preview";
+import { previewClubUpcoming } from "../competition/preview";
 import { previewListedPlayer, previewPlayers } from "../scouting/preview";
 import { limitsTeamNames, miniBeta, previewAtLimits, previewClubs, previewManagerNames, previewSays, previewTeamNames } from "../shared/preview";
 import { previewIdOf } from "../shared/previewDraw";

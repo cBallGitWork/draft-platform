@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { bySheetOrder } from "../../../convex/match/sheetOrder";
-import { previewMatch } from "../../../src/premierLeague/matchPreview";
+import { previewMatch } from "../../../src/competition/matchPreview";
 
 // The preview's match lists its men in the server's order (#580): the same comparator, so the two
 // can't drift.

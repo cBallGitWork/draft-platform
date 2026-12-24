@@ -9,7 +9,7 @@ import { ClubLink } from "./ClubLink";
 import { openingGameweek } from "../shared/openingGameweek";
 import { matchPath } from "./paths";
 import { TablePanel } from "./TablePanel";
-import type { GameweekMatch, PremierLeagueSeam } from "./seam";
+import type { GameweekMatch, CompetitionSeam } from "./seam";
 import { MatchState } from "./MatchState";
 import { KEYED_PLATE } from "./tallPlate";
 import {
@@ -36,7 +36,7 @@ import {
  *  a time, beside its table (docs/design/approved/premier-league/). No fixture difficulty and no
  *  count of owned players here (spec/18). Its fixtures open on the gameweek the address `asked` for,
  *  as the match page's Back does, while the season has it. */
-export function PremierLeaguePage({ seam, asked }: { seam: PremierLeagueSeam; asked?: number }) {
+export function CompetitionPage({ seam, asked }: { seam: CompetitionSeam; asked?: number }) {
   const gameweeks = seam.useGameweeks();
   const [competition, choose] = useState<Competition>(COMPETITIONS[0]);
   return (
@@ -65,7 +65,7 @@ export function PremierLeaguePage({ seam, asked }: { seam: PremierLeagueSeam; as
 /** One gameweek's matches under the ◄ GW ► stepper on the panel's plate, over the season's
  *  gameweeks to its `last`, opening on `opening`; live, so a score moves as the feeds read it, and
  *  Live after the title while one of them is being played. */
-function GameweekMatches({ seam, opening, last }: { seam: PremierLeagueSeam; opening: number; last: number }) {
+function GameweekMatches({ seam, opening, last }: { seam: CompetitionSeam; opening: number; last: number }) {
   const [gameweek, choose] = useState(opening);
   const matches = seam.useGameweekMatches(gameweek);
   // Being played, as matchScores.ts's isPlaying says on the server, which the browser can't import.

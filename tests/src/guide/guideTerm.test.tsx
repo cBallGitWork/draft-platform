@@ -12,8 +12,8 @@ import { GUIDE_PATH, TERM_ENTRIES, type TermEntry } from "../../../src/guide/pat
 import type { GuideSection } from "../../../src/guide/seam";
 import { BEST_ROLE_HEAD, bestRoleExplained } from "../../../src/myTeam/tactics/words";
 import { playerCardPath } from "../../../src/playerCard/paths";
-import { matchPath } from "../../../src/premierLeague/paths";
-import { provWords } from "../../../src/premierLeague/words";
+import { matchPath } from "../../../src/competition/paths";
+import { provWords } from "../../../src/competition/words";
 import { liveWords, provisionalWords } from "../../../src/shared/match/words";
 import { autoTeamWords, awayModeHoverWords } from "../../../src/shared/words";
 import { leagueTableOf, teamFixturesOf } from "../../../src/table/drawnTable";

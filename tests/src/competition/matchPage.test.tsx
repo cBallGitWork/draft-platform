@@ -13,7 +13,7 @@ import { noMatchBreakdownWords, statusLabels } from "../../../src/matchup/words"
 import { breakdownMatchWords, commentaryDelayedWords } from "../../../src/shared/match/words";
 import { tileOf } from "../../support/src/matchupScreen.harness";
 import { CLUB_COLOURS, contrast, INKS } from "../../../convex/football/clubs/clubColours";
-import { matchPath } from "../../../src/premierLeague/paths";
+import { matchPath } from "../../../src/competition/paths";
 import {
   COMMENTARY_TITLE,
   kickoffDayWords,
@@ -29,7 +29,7 @@ import {
   scorersLabel,
   scoreWords,
   versusWords,
-} from "../../../src/premierLeague/words";
+} from "../../../src/competition/words";
 import { fullTime, halfTime, ownGoalWords } from "../../../src/shared/match/words";
 import { FIXTURE, matchOf, openMatch } from "../../support/src/matchPage.harness";
 import { styledColour } from "../../support/src/styledColour";

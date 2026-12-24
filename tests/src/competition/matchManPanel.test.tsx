@@ -4,8 +4,8 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
-import { matchPath } from "../../../src/premierLeague/paths";
-import { closeManPanelLabel, lineupViewLabel, lineupViewWords, manPanelLabel, manPanelWords, matchPitchLabel, matchStatColumns, noFigureWords, otherPointsLabel, provWords, sheetLabel } from "../../../src/premierLeague/words";
+import { matchPath } from "../../../src/competition/paths";
+import { closeManPanelLabel, lineupViewLabel, lineupViewWords, manPanelLabel, manPanelWords, matchPitchLabel, matchStatColumns, noFigureWords, otherPointsLabel, provWords, sheetLabel } from "../../../src/competition/words";
 import { FIXTURE, man, matchOf, MEN, openMatch } from "../../support/src/matchPage.harness";
 import { ARSENAL, CHELSEA } from "../../support/src/premierLeague.harness";
 import { THEIR_TEAM_NAME } from "../../support/src/teams.harness";

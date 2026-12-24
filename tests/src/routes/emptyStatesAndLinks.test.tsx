@@ -22,7 +22,7 @@ import { mailTabsLabel, mailTabWords, noLetterOpenWords, noLettersWords } from "
 import { noUnreadWords } from "../../../src/shared/words";
 import { noClaimsWords } from "../../../src/myTeam/claims/words";
 import { noTransactionsWords } from "../../../src/myTeam/words";
-import { noClubsWords, TABLE_TITLE as PL_TABLE_TITLE } from "../../../src/premierLeague/words";
+import { noClubsWords, TABLE_TITLE as PL_TABLE_TITLE } from "../../../src/competition/words";
 import { availabilityWords, noneMatchWords, positionLabel } from "../../../src/scouting/words";
 import { POSITION_NAMES } from "../../../src/shared/words";
 import { gameweekShort, gameweekWords } from "../../../src/shared/when/words";
@@ -73,7 +73,7 @@ describe("empty states", () => {
     expect(screen.queryByText(noneMatchWords)).toBeNull();
   });
 
-  it("UI-147 (src/premierLeague/words.ts:49): a new season with no clubs or fixtures synced says there is no table, never an error page", async () => {
+  it("UI-147 (src/competition/words.ts:49): a new season with no clubs or fixtures synced says there is no table, never an error page", async () => {
     openSection({ standings: { rows: [], provisional: false, liveGameweek: null }, firstKickoffs: [], matches: {} });
     expect(within(await panel(PL_TABLE_TITLE)).getByText(noClubsWords)).toBeTruthy();
     expect(screen.queryByRole("heading", { name: ERROR_PAGE_TITLE })).toBeNull();

@@ -21,9 +21,9 @@ import { TacticsPage } from "../myTeam/tactics/TacticsPage";
 import { transactionsSearchOf } from "../myTeam/claims/paths";
 import { TransactionsPage } from "../myTeam/TransactionsPage";
 import { TeamSettingsPage } from "../myTeam/SettingsPage";
-import { MatchPage } from "../premierLeague/MatchPage";
-import { footballSearchOf, MATCH_ROUTE, matchSearchOf } from "../premierLeague/paths";
-import { PremierLeaguePage } from "../premierLeague/PremierLeaguePage";
+import { MatchPage } from "../competition/MatchPage";
+import { footballSearchOf, MATCH_ROUTE, matchSearchOf } from "../competition/paths";
+import { CompetitionPage } from "../competition/CompetitionPage";
 import { ScoutingPage } from "../scouting/ScoutingPage";
 import { ScoringPanels } from "../scoring/ScoringPanels";
 import { tableSearchOf } from "../table/paths";
@@ -32,7 +32,7 @@ import { NewOfferPage } from "../trades/NewOfferPage";
 import { OffersPage } from "../trades/OffersPage";
 import { newOfferSearchOf, offersSearchOf } from "../trades/paths";
 import { NEWS_TITLE, RECAP_TAB_TITLE } from "../home/words";
-import { MATCH_TITLE, PREMIER_LEAGUE_TITLE } from "../premierLeague/words";
+import { MATCH_TITLE, PREMIER_LEAGUE_TITLE } from "../competition/words";
 import { menuWords } from "../shared/words";
 import { CODE_DIGITS, LANDING_PATH, frameRoute, titled, type ShellContext } from "./root";
 
@@ -157,7 +157,7 @@ const premierLeagueRoute = createRoute({
   validateSearch: footballSearchOf,
   component: function PremierLeague() {
     const { gameweek } = premierLeagueRoute.useSearch();
-    return <PremierLeaguePage seam={premierLeagueRoute.useRouteContext({ select: (context) => context.premierLeague })} asked={gameweek} />;
+    return <CompetitionPage seam={premierLeagueRoute.useRouteContext({ select: (context) => context.premierLeague })} asked={gameweek} />;
   },
 });
 

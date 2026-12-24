@@ -16,7 +16,7 @@ import {
   sheetLabel,
   statViewLabel,
   statViewWords,
-} from "../../../src/premierLeague/words";
+} from "../../../src/competition/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";
 import { man, matchOf, openMatch } from "../../support/src/matchPage.harness";
 import { ARSENAL, CHELSEA } from "../../support/src/premierLeague.harness";

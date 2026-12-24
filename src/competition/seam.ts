@@ -1,5 +1,5 @@
 // The seam for the Premier League section (#49; spec/18) and the match page each fixture opens
-// (#45; spec/10): what the screens read. Convex fills it in live (livePremierLeague.ts); the preview
+// (#45; spec/10): what the screens read. Convex fills it in live (liveCompetition.ts); the preview
 // and the tests hand the screens their own.
 
 import type { FunctionReturnType } from "convex/server";
@@ -23,7 +23,7 @@ export type ClubPageData = NonNullable<FunctionReturnType<typeof api.football.cl
 /** One of a club's matches, from its side. */
 export type ClubPageFixture = ClubPageData["fixtures"][number];
 
-export type PremierLeagueSeam = {
+export type CompetitionSeam = {
   /** The season's gameweeks and each one's first kickoff, live (a hook): undefined while they load. */
   useGameweeks(): SeasonGameweeks | undefined;
   /** One gameweek's matches with their scores, live (a hook): undefined while they load. */

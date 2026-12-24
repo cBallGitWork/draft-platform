@@ -1,4 +1,4 @@
-// The Premier League section's tests' opener (tests/src/premierLeague/*.test.tsx): the app at the
+// The Premier League section's tests' opener (tests/src/competition/*.test.tsx): the app at the
 // section, for the manager, with the fake seam's data (premierLeague.harness.ts).
 
 import { PREMIER_LEAGUE_PATH } from "../../../src/frame/menu";

@@ -44,7 +44,7 @@ import { freeScoutsWords, sendScoutWords } from "../../../src/scouting/scouts/wo
 import { addToShortlistWords } from "../../../src/scouting/shortlist/words";
 import { CLUB_COLOURS } from "../../../convex/football/clubs/clubColours";
 import { styledColour } from "../../support/src/styledColour";
-import { clubPath } from "../../../src/premierLeague/paths";
+import { clubPath } from "../../../src/competition/paths";
 import { freeAgentWords, menuWords } from "../../../src/shared/words";
 import { difficultyNotRatedWords } from "../../../src/shared/match/words";
 import { gameweekShort } from "../../../src/shared/when/words";

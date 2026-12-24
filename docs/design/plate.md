@@ -132,7 +132,7 @@ name (the score).
 - **Match events** (spec/10 S10.9; `approved/premier-league-match/`): after a man's name, a
   white ball for each goal, a white boot for each assist, and an 8 by 11 card for each booking,
   `--color-figure` for a yellow and `--color-card-red` for a red. Built once,
-  `src/premierLeague/MatchMarks.tsx`.
+  `src/competition/MatchMarks.tsx`.
 - **Your own men** on a list of everyone's (the match page's sheets): the row lit
   `--color-row-lit`, their owner in `--color-fact` 600; anyone else's owner `--color-soft`. The
   Guide's section rows take the same light, over their entries.

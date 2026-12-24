@@ -1,6 +1,6 @@
 // The order the match page lists a match's men (#45, #580): home first, then away, then any who
 // have left both; each side's starters before its substitutes; each by position, a man with none
-// last; then by name. Pure, so the server's match page and the preview's (src/premierLeague/
+// last; then by name. Pure, so the server's match page and the preview's (src/competition/
 // matchPreview.ts) sort with this one comparator and can't drift apart.
 
 import { positionRank } from "../positions/positionTables";

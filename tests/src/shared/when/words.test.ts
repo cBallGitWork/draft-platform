@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { letterTime } from "../../../../src/mail/words";
-import { kickoffWords } from "../../../../src/premierLeague/words";
+import { kickoffWords } from "../../../../src/competition/words";
 import { timeOfDayWords } from "../../../../src/shared/when/words";
 
 // Moments built in the run's own zone, so the words come out the same in any zone.

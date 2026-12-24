@@ -242,6 +242,9 @@
   "tests/src/admin/feeds.test.tsx": [
     "Premier League"
   ],
+  "tests/src/competition/competitionPage.test.tsx": [
+    "Date to be confirmed"
+  ],
   "tests/src/draft/commissionerPanel.test.tsx": [
     "Change the start",
     "The draft is over"
@@ -382,9 +385,6 @@
   "tests/src/playerCard/season.test.tsx": [
     "Yellow cards",
     "this season"
-  ],
-  "tests/src/premierLeague/premierLeague.test.tsx": [
-    "Date to be confirmed"
   ],
   "tests/src/rules/words.test.ts": [
     "Games a gameweek",

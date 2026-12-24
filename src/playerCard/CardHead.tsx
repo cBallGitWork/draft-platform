@@ -5,7 +5,7 @@ import { bidsClosedAt } from "../../convex/waivers/runsAhead";
 import { SCOUTING_PATH } from "../frame/menu";
 import { otherTeamPath } from "../myTeam/paths";
 import { offerForLink } from "../trades/paths";
-import { ClubLink } from "../premierLeague/ClubLink";
+import { ClubLink } from "../competition/ClubLink";
 import { useMinute } from "../shared/useMinute";
 import { ClubMark } from "../ui/ClubName";
 import { OwnerName } from "../ui/OwnerName";

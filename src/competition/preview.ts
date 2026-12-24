@@ -9,7 +9,7 @@ import { previewIdOf } from "../shared/previewDraw";
 import { DAY_MS, HOUR_MS, WEEK_MS } from "../../convex/shared/time";
 import { previewMatch, previewMatchBeforeKickoff } from "./matchPreview";
 import type { FirstKickoff } from "../shared/openingGameweek";
-import type { ClubPageData, ClubSquad, GameweekMatch, MatchPageData, PremierLeagueSeam, SquadPlayer } from "./seam";
+import type { ClubPageData, ClubSquad, GameweekMatch, MatchPageData, CompetitionSeam, SquadPlayer } from "./seam";
 import { previewPlayers } from "../scouting/preview";
 import { previewFlagOf } from "../myTeam/tactics/preview";
 import { squadGroupOf } from "../../convex/positions/positionTables";
@@ -136,7 +136,7 @@ const standings = {
   liveGameweek: CURRENT,
 };
 
-export const previewPremierLeague: PremierLeagueSeam = {
+export const previewPremierLeague: CompetitionSeam = {
   useGameweeks: () => ({ seasonGameweeks: previewSeasonGameweeks, firstKickoffs }),
   useGameweekMatches: (gameweek) => matches.get(gameweek) ?? [],
   // Each fixture opens its own page; the recorded match (matchPreview.ts) opens by its own code.
