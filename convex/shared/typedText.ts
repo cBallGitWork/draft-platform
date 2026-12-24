@@ -17,10 +17,11 @@ const nameCharacters = (name: string) => [...graphemes.segment(name)].length;
  *  hyphen or a Hangul filler. */
 const IGNORABLE = /\p{Default_Ignorable_Code_Point}/gu;
 
-/** How a name is compared, so "Red Army", "red army " and "Red Army" with a zero-width space in
- *  it are one name in a league; the name itself is kept as typed (Craig, 24 Dec 2026, on #3732:
+/** How a name is compared, so "Red Army", "red army ", "Red Army" with a zero-width space in it,
+ *  and "Café" with its accent typed as one character or as "e" and a combining mark (NFC, #3069)
+ *  are one name in a league; the name itself is kept as typed (Craig, 24 Dec 2026, on #3732:
  *  "Refuse it as taken"). */
-export const nameKey = (name: string) => name.replace(IGNORABLE, "").trim().toLowerCase();
+export const nameKey = (name: string) => name.replace(IGNORABLE, "").normalize("NFC").trim().toLowerCase();
 
 /** The first `count` characters of `name`, counted as they look (`nameCharacters`). */
 export const firstCharacters = (name: string, count: number) =>
