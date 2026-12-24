@@ -6743,6 +6743,12 @@
                       },
                       "optional": false
                     },
+                    "toWaivers": {
+                      "fieldType": {
+                        "type": "boolean"
+                      },
+                      "optional": true
+                    },
                     "gone": {
                       "fieldType": {
                         "type": "literal",

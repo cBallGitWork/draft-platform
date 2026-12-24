@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { draftIsLive } from "../draft/draftRow";
+import { draftIsLive, draftIsOver } from "../draft/draftRow";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { memberOf, playerOrRefuse, powersIn, refuse, refusals, runnerOf, teamIn, teamsOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
@@ -19,12 +19,15 @@ import { readOnce } from "../shared/readOnce";
 import { joinAnother, joinSquad } from "./joinSquad";
 import { heldOrNot, ownerOf, placeOf, squadOf, unheldCodes } from "./squadPlace";
 import { pickFirstLineupAgain } from "../lineup/lineups";
-import { offWaivers } from "../waivers/waiverPlayers";
+import { offWaivers, putOnWaivers } from "../waivers/waiverPlayers";
+import { WAIVER_MS } from "../waivers/waiverLimits";
 import { closeOffersHolding } from "../trades/tradeClose";
 import { switchOf } from "../lineup/autoTeam";
 
 // Assigning players (#31, spec/15): the league's commissioners and the admin put any player on any
-// team, one at a time, move him between teams, or release him to free agency. Each files a Mail
+// team, one at a time, move him between teams, or release him: onto waivers for 24 hours, as a
+// manager's drop goes (S15.21), or to free agency before the draft is over, while waivers aren't
+// open (spec/08). Each files a Mail
 // letter (spec/15: nothing changes quietly), and a release also tells each manager whose shortlist
 // holds him (spec/19); a move or release closes each open trade offer holding him (spec/08,
 // ../trades/tradeClose.ts). The league's squad limits warn, never block. All three are refused while the
@@ -116,7 +119,9 @@ export const move = mutation({
   },
 });
 
-/** Releases a player from his team to free agency. */
+/** Releases a player from his team: onto waivers for WAIVER_MS once the league's draft is over, as a
+ *  manager's drop goes (S15.21: "Waivers for 24 hours"), and to free agency before it, while
+ *  waivers aren't open (spec/08). */
 export const release = mutation({
   args: { leagueId: v.id("leagues"), playerCode: v.number() },
   returns: v.null(),
@@ -126,7 +131,9 @@ export const release = mutation({
     const place = (await placeOf(ctx, leagueId, playerCode)) ?? refuse(squadRefusals.freeAgent(player.name));
     const team = await teamIn(ctx, leagueId, place.teamId);
     await ctx.db.delete("squadPlayers", place._id);
-    const went = hasLeft(player) ? ({ gone: true } as const) : {};
+    const toWaivers = await draftIsOver(ctx, leagueId);
+    if (toWaivers) await putOnWaivers(ctx, leagueId, playerCode, Date.now() + WAIVER_MS);
+    const went = hasLeft(player) ? ({ toWaivers, gone: true } as const) : { toWaivers };
     await recordEvent(ctx, leagueId, by, { kind: "playerReleased", playerCode, playerName: player.name, teamId: team._id, teamName: team.name, ...went });
     await tellShortlisters(ctx, league, player, team, by, { released: true, ...went });
     await pickFirstLineupAgain(ctx, leagueId, team._id);

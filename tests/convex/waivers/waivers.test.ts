@@ -180,11 +180,9 @@ describe("players no team holds", () => {
 
   test("a dropped player assigned to a team again is off waivers", async () => {
     await w.drop(ANN, DROPPED);
-    const commissioner = await squadMoves(t, leagueId, COMMISSIONER);
-    await commissioner.assign(DROPPED, bobsTeam);
-    await commissioner.release(DROPPED);
+    await (await squadMoves(t, leagueId, COMMISSIONER)).assign(DROPPED, bobsTeam);
 
-    expect(await w.stateOf(DROPPED)).toEqual({ kind: "freeAgent" });
+    expect(await t.run((ctx) => ctx.db.query("waiverPlayers").collect())).toEqual([]);
   });
 });
 

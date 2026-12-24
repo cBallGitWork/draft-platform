@@ -23,10 +23,11 @@ export function afterDropWords({ toWaivers, gone }: DropWent, freeAgentWords = "
 /** A won bid as a headline: "Lions won the bid for Saka". */
 export const wonBidWords = (teamName: string, playerName: string) => `${teamName} won the bid for ${playerName}`;
 
-/** A commissioner's letting a player go to free agency: "Ann took Saka off Lions. He's a free
- *  agent.", or that he has left the Premier League (`gone`, S15.3). */
-export const letGoBody = (who: string, playerName: string, teamName: string, gone: DropWent["gone"]) =>
-  `${who} took ${playerName} off ${teamName}. ${afterDropWords({ toWaivers: false, gone }, "He's a free agent.")}`;
+/** A commissioner's letting a player go: "Ann took Saka off Lions. He's released, and bids on him
+ *  settle in at least 24 hours." (S15.21); "He's a free agent." before the draft is over, when he
+ *  isn't put on waivers; or that he has left the Premier League (`gone`, S15.3). */
+export const letGoBody = (who: string, playerName: string, teamName: string, { toWaivers = false, gone }: Partial<DropWent>) =>
+  `${who} took ${playerName} off ${teamName}. ${afterDropWords({ toWaivers, gone }, "He's a free agent.")}`;
 
 /** "Ann won Saka for Lions with a bid and dropped Rice. He's released, and bids on
  *  him settle in at least 24 hours." */

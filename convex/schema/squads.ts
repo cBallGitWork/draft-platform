@@ -36,7 +36,9 @@ export const squadEvents = [
    *  the commissioner. It files no letter. */
   v.object({ kind: v.literal("playerDrafted"), ...playerOnTeam }),
   v.object({ kind: v.literal("playerMoved"), ...playerOnTeam, fromTeamId: v.id("teams"), fromTeamName: v.string() }),
-  v.object({ kind: v.literal("playerReleased"), ...playerOnTeam, gone }),
+  /** The commissioner released him (spec/15): onto waivers (S15.21), or to free agency before the
+   *  draft is over. Events filed before 24 Dec 2026 hold no `toWaivers`: each went to free agency. */
+  v.object({ kind: v.literal("playerReleased"), ...playerOnTeam, toWaivers: v.optional(v.boolean()), gone }),
   /** His manager dropped him (spec/08, #1197): onto waivers, or straight back to the free agents
    *  under the churn rule. */
   v.object({ kind: v.literal("playerDropped"), ...playerOnTeam, ...dropFields }),
