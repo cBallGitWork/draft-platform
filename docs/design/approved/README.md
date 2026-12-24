@@ -1,7 +1,7 @@
 # Approved pictures
 
 Each screen Craig has approved has a folder here, and its picture binds that screen's layout
-(`CLAUDE.md`, Decided; `.claude/rules/ui.md`, Approved pictures). The look's values stay in
+(`.claude/rules/ui.md`, Approved pictures; `CLAUDE.md`, Decided, points there). The look's values stay in
 [plate.md](../plate.md) and `src/styles.css`; where a picture and plate.md disagree, ask Craig.
 
 Structure first: every page is designed and built for what it holds and where things sit, then

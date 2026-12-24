@@ -60,7 +60,7 @@ look-rule breaks as notes that never fail (`tests/smoke/builtScreens.spec.ts`,
 - **A manager**: add `?preview=manager` (`src/app/preview.ts`): the signed-in frame with made-up
   figures, on the dev server only. Shoot the route itself, e.g. `"/team/squad?preview=manager"`.
 - **The admin's pages** (`/admin/…`): add `?preview=admin`, which draws every tab with made-up figures and needs no
-  server; as any other person they land on `/leagues`. League pages only the commissioner sees take `?preview=commissioner`.
+  server; anyone else signed in lands on `/leagues`. League pages only the commissioner sees take `?preview=commissioner`.
   A preview's reads have always landed, so a state still loading can't be shot: say so, UNVERIFIED.
 - **Always include `/` and `/?preview=manager`**, whatever the change touched: they are what
   every visitor and every manager opens first.
