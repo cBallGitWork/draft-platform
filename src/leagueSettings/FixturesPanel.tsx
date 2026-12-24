@@ -37,7 +37,7 @@ const FORMATS = ["headToHead", "totalPoints"] as const satisfies readonly League
 
 type Edit = { draft: LeagueSettings; edit: (settings: LeagueSettings) => void };
 
-/** The Fixtures tab (docs/design/approved/settings/1440.png): the format, locked once the season
+/** The Matchups tab (docs/design/approved/settings/1440.png): the format, locked once the season
  *  has begun, which the server refuses with why (spec/03, S03.1); the scoring start, saved at once;
  *  the round robin's games a gameweek (spec/09; the odd team out always plays the league's
  *  average, S03.4, so it is no setting); double gameweeks; the deadline (S03.3); and the table's
