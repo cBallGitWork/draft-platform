@@ -196,7 +196,7 @@ export const statsColumnWords = {
   player: { short: "Player", long: "Player" },
   minutes: { short: "Min", long: "Minutes" },
   role: { short: "Role +", long: "Role points" },
-  instructions: { short: "Inst +", long: "Instructions points" },
+  instructions: { short: "Inst +", long: "Instruction points" },
   howHeScored: { short: "How he scored", long: "How he scored" },
   points: { short: "Pts", long: "Points" },
 } as const;

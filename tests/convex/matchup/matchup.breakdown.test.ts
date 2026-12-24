@@ -85,8 +85,8 @@ test("his team's picked instructions each get a line under his role's, named as 
   const scorer = slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_SCORER);
   const [match] = scorer.breakdown;
   expect(match.instructions).toEqual([
-    { name: "Shoot on sight", points: 1, sides: [{ points: 1, lines: [{ stat: "goals_scored", name: "Goals scored", actions: 1 }] }] },
-    { name: "Get stuck in", points: 1, sides: [{ points: 1, lines: [{ stat: "goals_scored", name: "Goals scored", actions: 1 }] }] },
+    { name: "Shoot on sight", points: 1, sides: [{ points: 1, lines: [{ stat: "goals_scored", name: "Goal", actions: 1 }] }] },
+    { name: "Get stuck in", points: 1, sides: [{ points: 1, lines: [{ stat: "goals_scored", name: "Goal", actions: 1 }] }] },
   ]);
   const lines = match.categories.reduce((total, each) => total + (each.points ?? 0), 0) + (match.role?.points ?? 0) + 2;
   expect(lines).toBe(match.points);
