@@ -321,6 +321,7 @@ test("S24.19, S24.21, S24.29: the list gives each goal waiting, with its men, th
     fixtureCode: HULL_EVERTON,
     eventId: REBOUND,
     competition: PREMIER_LEAGUE_TITLE,
+    competitionId: PREMIER_LEAGUE,
     home: { shortName: "HUL", goals: 2 },
     away: { shortName: "EVE", goals: 1 },
     minute: 12,

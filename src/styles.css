@@ -204,6 +204,8 @@
   --grid-template-columns-commissioner-squads: minmax(0, 320fr) minmax(0, 676fr) minmax(0, 396fr);
   /* Commissioner's Invites: its lists, and the picked one's panel (approved/commissioner-invites/1440.png) */
   --grid-template-columns-commissioner-invites: minmax(0, 1004fr) minmax(0, 396fr);
+  /* An open dubious goal: its commentary, and who to give the assist (approved/admin/1440-dubious-goals.png) */
+  --grid-template-columns-dubious-goal: minmax(0, 1fr) 18.75rem;
   --grid-template-columns-facts: auto 1fr;
   /* Football's fixtures beside the table (approved/premier-league) */
   --grid-template-columns-football: minmax(0, 600fr) minmax(0, 800fr);

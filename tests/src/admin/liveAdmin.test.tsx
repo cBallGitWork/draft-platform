@@ -6,6 +6,7 @@ import { act, renderHook } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { useLiveAdmin } from "../../../src/admin/liveAdmin";
 import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
+import { dubiousGoalRefusals } from "../../../convex/stats/dubiousGoalWords";
 import { changeFailedWords } from "../../../src/shared/words";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { NEXT_WAIVER_RUN, SEEDED_LEAGUE, TEST_TOKEN } from "../../support/src/admin.harness";
@@ -40,6 +41,9 @@ const convex = vi.hoisted(() => ({
   latestTestGameweek: vi.fn(),
   playGameweek: vi.fn(),
   fullTime: vi.fn(),
+  dubiousGoals: vi.fn(),
+  dubiousGoalsCount: vi.fn(),
+  settleDubiousGoal: vi.fn(),
 }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
@@ -53,8 +57,11 @@ vi.mock("convex/react", async () =>
       "gameweeks/matchMoves:log": convex.moveLog,
       "admin/testLeague:bots": convex.testLeagueBots,
       "admin/testGameweek:latest": convex.latestTestGameweek,
+      "stats/dubiousGoals:waiting": convex.dubiousGoals,
+      "stats/dubiousGoals:waitingCount": convex.dubiousGoalsCount,
     },
     mutations: {
+      "stats/dubiousGoals:settle": convex.settleDubiousGoal,
       "positions/playerPositions:approvePlayer": convex.approvePlayer,
       "positions/playerPositions:approveClub": convex.approveClub,
       "positions/playerPositions:setPosition": convex.setPosition,
@@ -247,4 +254,23 @@ test("S20.28: the bots are asked of admin/testLeague:bots, and signing in as one
   const teamId = "bots-team" as Id<"teams">;
   expect(await seam().testLeague.signInAs(teamId)).toEqual({ token: TEST_TOKEN });
   expect(convex.signInAs).toHaveBeenCalledWith({ teamId });
+});
+
+test("S24.19, S24.21: the dubious goals tab reads the goals waiting and their count, and settles one for its goal and man", async () => {
+  const waiting = { goals: [], more: false };
+  convex.dubiousGoals.mockReturnValue(waiting);
+  convex.dubiousGoalsCount.mockReturnValue(3);
+  const { dubiousGoals } = seam();
+  expect(renderHook(() => dubiousGoals.useWaiting()).result.current).toBe(waiting);
+  expect(renderHook(() => dubiousGoals.useWaitingCount()).result.current).toBe(3);
+
+  convex.settleDubiousGoal.mockResolvedValue(null);
+  const answer = { fixtureCode: 1, eventId: 2, assisterId: null };
+  expect(await dubiousGoals.settle(answer)).toBeNull();
+  expect(convex.settleDubiousGoal).toHaveBeenCalledWith(answer);
+});
+
+test("S24.21: a dubious goal the server won't settle resolves with its reason", async () => {
+  const change = () => seam().dubiousGoals.settle({ fixtureCode: 1, eventId: 2, assisterId: 3 });
+  await refusesInItsOwnWords({ fake: convex.settleDubiousGoal, change, words: dubiousGoalRefusals.closed });
 });

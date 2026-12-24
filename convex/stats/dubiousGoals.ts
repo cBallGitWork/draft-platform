@@ -125,8 +125,9 @@ const clubAndGoals = clubRecord.pick("code", "name", "shortName").extend({ goals
 const dubiousGoal = v.object({
   fixtureCode: v.number(),
   eventId: v.number(),
-  /** The competition's name. */
+  /** The competition's name, and its id at Sportmonks, which its reading list goes by (`S24.19`). */
   competition: v.string(),
+  competitionId: v.number(),
   home: clubAndGoals,
   away: clubAndGoals,
   minute: v.union(v.number(), v.null()),
@@ -180,6 +181,7 @@ async function dubiousGoalOf(ctx: QueryCtx, clubs: Clubs, { fixtureCode, competi
     fixtureCode,
     eventId,
     competition: (await competitionNamed(ctx, competition))!.name,
+    competitionId: competition,
     home: { ...home, goals: score?.homeGoals ?? null },
     away: { ...away, goals: score?.awayGoals ?? null },
     minute: goal.minute,

@@ -19,6 +19,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { WaitingAsk } from "../../convex/leagues/commissionerAsks";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../convex/_generated/api";
+import type { DubiousGoalsSeam } from "./dubiousGoalsTab/seam";
 import type { TestLeagueSeam } from "./testLeague/seam";
 import type { TestGameweekSeam } from "./testGameweek/seam";
 
@@ -90,6 +91,8 @@ export type AdminSeam = {
   /** Runs the league's waivers as at its next run time (S20.26; #3083): resolves with that run
    *  time, null for a league with none, or with the words saying why it was refused. */
   nextWaiverRun(leagueId: Id<"leagues">): Promise<number | null | string>;
+  /** The goals the assist rules can't be sure of, and settling them (spec/24 S24.16 to S24.21). */
+  dubiousGoals: DubiousGoalsSeam;
   /** Seeding a test league and signing in as its bots (S20.27, S20.28). */
   testLeague: TestLeagueSeam;
   /** Playing the next gameweek, and ending the one under way (S20.46 to S20.48, S20.50). */

@@ -5,7 +5,7 @@ import type { TableLine } from "../../convex/football/tableLines";
 import type { OtherPoints } from "../../convex/match/otherPoints";
 import { lastSeasonPointsColumn, listSeparator, menuWords, noFigureWords, notHeldLabel, roleLineLabel, signedWords, STAT_WORD, statColumns, statNames } from "../shared/words";
 import { ascendingGlyph, backWords, descendingGlyph } from "../shared/controls/words";
-import { awayWords, homeWords, overrideWords, versusWords } from "../shared/match/words";
+import { awayWords, homeWords, overrideWords, ownGoalWords, versusWords } from "../shared/match/words";
 import { dateWords, gameweekColumn, gameweekShort, gameweekWords, seasonShortWords, timeOfDayWords } from "../shared/when/words";
 
 export { goalsWords, liveWords, scoreWords, versusWords } from "../shared/match/words";
@@ -97,7 +97,6 @@ export const matchWhereWords = (gameweek: number | null) => (gameweek === null ?
 export const provWords = "not final";
 /** Under the scoreboard, a side's scorers in the order they scored, a man's goals after his name
  *  once: "Saka 23', 58', Gyökeres 67'"; an own goal counts for the other side and says so (S10.7). */
-export const ownGoalWords = "(og)";
 export const scorersWords = (goals: readonly { name: string; minute: string; ownGoal: boolean }[]) => {
   const minutesByName = new Map<string, string[]>();
   for (const { name, minute, ownGoal } of goals) {

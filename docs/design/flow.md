@@ -46,6 +46,7 @@ flowchart TD
     AGD["Guide, a tab of the admin dashboard<br/>/admin/guide<br/>admin"]
     ACL["Clubs, a tab of the admin dashboard<br/>/admin/clubs<br/>admin"]
     AMA["Matches, a tab of the admin dashboard<br/>/admin/matches<br/>admin"]
+    ADG["Dubious goals, a tab of the admin dashboard<br/>/admin/dubious-goals<br/>admin"]
     ASE["Settings, a tab of the admin dashboard<br/>/admin/settings<br/>admin"]
     ATE["Test, a tab of the admin dashboard, on staging only<br/>/admin/test<br/>admin"]
     FB["Feedback<br/>/feedback<br/>manager, commissioner, admin"]
@@ -57,7 +58,7 @@ flowchart TD
     OTEAM["Another team's squad, read-only<br/>/leagues/$leagueId/teams/$teamId<br/>manager, commissioner"]
   end
   LP -.->|"signed out (an invite link keeps ?join)"| SIGNIN
-  NEW & ADMIN & ASC & FEEDS & AFB & AAV & AGD & ACL & AMA & ASE & ATE -.->|"not the admin"| LEAGUES
+  NEW & ADMIN & ASC & FEEDS & AFB & AAV & AGD & ACL & AMA & ADG & ASE & ATE -.->|"not the admin"| LEAGUES
   GW & SQ & SET & INV -.->|"doesn't run it, or it's being deleted"| LEAGUES
   SC & CARD & OTEAM -.->|"not in it, or it's being deleted"| LEAGUES
   LEAGUES -- "Create a league" --> NEW
@@ -72,8 +73,8 @@ flowchart TD
   AAV -- "Positions / Feeds / Feedback" --> ADMIN & FEEDS & AFB
   ADMIN & FEEDS & AFB & AAV -- "Guide (tab)" --> AGD
   AGD -- "Positions / Scoring / Feeds / Feedback / Availability" --> ADMIN & ASC & FEEDS & AFB & AAV
-  ADMIN & ASC & FEEDS & AFB & AAV & AGD -- "Clubs / Matches / Settings / Test (tabs)" --> ACL & AMA & ASE & ATE
-  ACL & AMA & ASE & ATE -- "every other tab" --> ADMIN & ASC & FEEDS & AFB & AAV & AGD
+  ADMIN & ASC & FEEDS & AFB & AAV & AGD -- "Clubs / Matches / Dubious goals / Settings / Test (tabs)" --> ACL & AMA & ADG & ASE & ATE
+  ACL & AMA & ADG & ASE & ATE -- "every other tab" --> ADMIN & ASC & FEEDS & AFB & AAV & AGD
   LEAGUES -- "a row's Gameweeks, Invites and join requests, Squads, League settings (built today; the approved picture has no links on its rows, to-grill: Run the league)" --> GW & INV & SQ & SET
   LEAGUES -- "a row's Player scoring (built today; off the rows in the approved picture)" --> SC
   SC -- "Patch notes" --> PN
@@ -191,6 +192,7 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 | Guide, a tab of the admin dashboard | `/admin/guide` | src/admin/guideTab/GuideTab.tsx | spec/23 | built |
 | Clubs, a tab of the admin dashboard | `/admin/clubs` | src/admin/clubsTab/ClubsTab.tsx | spec/15 The admin, spec/12 | built |
 | Matches, a tab of the admin dashboard | `/admin/matches` | src/admin/matchesTab/MatchesTab.tsx | spec/07 | built |
+| Dubious goals, a tab of the admin dashboard | `/admin/dubious-goals` | src/admin/dubiousGoalsTab/DubiousGoalsTab.tsx | spec/24 | built |
 | Settings, a tab of the admin dashboard | `/admin/settings` | src/admin/settingsTab/SettingsTab.tsx | spec/06, spec/15 The admin | built |
 | Test, a tab of the admin dashboard, on staging only | `/admin/test` | src/admin/testTab/TestTab.tsx | spec/20 | built |
 | Feedback | `/feedback` | src/feedback/FeedbackPage.tsx | spec/12 The frame, spec/15 The admin | built |

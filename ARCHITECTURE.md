@@ -553,7 +553,7 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   points overrides and awards), `trades` (#383) and `waivers` (waivers and free agents, #1197; a
   switch of the order's type in `orderSwitch.ts`, #2773; Run waivers now in `waiverRunNow.ts`,
   S08.31). Screens (`src/`): `account` (the Account page, spec/25), `admin` (the admin's
-  dashboard, its Guide tab in `guideTab/`, S23.13, and test mode's panels, the test leagues' in `testLeague/`
+  dashboard, its Guide tab in `guideTab/`, S23.13, its Dubious goals tab in `dubiousGoalsTab/`, spec/24, and test mode's panels, the test leagues' in `testLeague/`
   and the played gameweek's in `testGameweek/`), `draft` (the draft
   room), `feedback`, `gameweeks` (the Commissioner section's Gameweeks tab, #74, S12.18, with its
   Waivers panel, S08.31), `guide` (the Guide page, its link and where hover help opens, spec/23),
@@ -588,7 +588,7 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
 - Sub-folders: past about 12 files, a job with its own files and name gets a sub-folder
   (`src/frame/topBar/`, `src/myTeam/header/`, `src/myTeam/squad/`, `src/myTeam/tactics/`,
   `src/scouting/shortlist/`, `src/scouting/scouts/`, `src/myTeam/claims/`, `src/admin/guideTab/`,
-  `src/admin/clubsTab/`, `src/admin/matchesTab/`, `src/admin/settingsTab/`, `src/admin/testTab/`,
+  `src/admin/clubsTab/`, `src/admin/matchesTab/`, `src/admin/dubiousGoalsTab/`, `src/admin/settingsTab/`, `src/admin/testTab/`,
   `src/admin/testLeague/`, `src/admin/testGameweek/`,
   `src/shared/when/`, `src/shared/match/`, `src/shared/controls/` (#2232) and `src/shared/trade/`,
   and inside Tactics the pitch's drawing in `pitch/`, the formation window

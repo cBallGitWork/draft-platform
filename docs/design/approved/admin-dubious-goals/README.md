@@ -1,7 +1,8 @@
 # Admin dashboard › Dubious goals
 
-Route: none yet. The picture draws the admin dashboard's Dubious goals tab, to be built at
-/admin/dubious-goals beside the other admin tabs (`spec/24` S24.19 to S24.23, #2814).
+Route: `/admin/dubious-goals`, checked on `/admin/dubious-goals?preview=admin` (`spec/24` S24.19 to
+S24.23, #2814). Craig's 10 Dec 2026 picture, `1440-dubious-goals.png` in [`admin`](../admin/README.md),
+came after this one: where the two differ, the tab is built to that.
 
 ## The picture
 

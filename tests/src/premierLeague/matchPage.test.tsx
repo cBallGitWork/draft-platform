@@ -23,13 +23,12 @@ import {
   matchWhereWords,
   noLinesWords,
   noMatchWords,
-  ownGoalWords,
   SCORE_LABEL,
   scorersLabel,
   scoreWords,
   versusWords,
 } from "../../../src/premierLeague/words";
-import { fullTime, halfTime } from "../../../src/shared/match/words";
+import { fullTime, halfTime, ownGoalWords } from "../../../src/shared/match/words";
 import { FIXTURE, matchOf, openMatch } from "../../support/src/matchPage.harness";
 import { styledColour } from "../../support/src/styledColour";
 import { headToHead, playing, slot, teamSide } from "../../support/src/matchup.harness";
