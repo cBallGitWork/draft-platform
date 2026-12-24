@@ -11,7 +11,7 @@ import { seasonName } from "../../shared/time";
 import { recordHeldFinals } from "../../stats/gameweekFinals";
 import { statusOf } from "../../stats/matchRecordReads";
 import { getData, sportmonksToken } from "./sportmonks";
-import { onPlayerStats, storeMatch } from "./sportmonksLive";
+import { onPlayerStats, storeMatch } from "./sportmonksStoreMatch";
 import { calledNeverPlayed } from "./sportmonksMatch";
 import { holdMen, openPastSeason } from "./sportmonksPastSeasons";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";

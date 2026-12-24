@@ -4,7 +4,7 @@
 // and never doubles it; among them, by minute, the lines its text commentary gives
 // (sportmonksCommentLines.ts); and a kick-off and a full-time line, written from the score, so
 // neither waits on the commentary. Pure: one read of a match in, the lines and the delay
-// `matchCommentary.ts` stores out; the live tick and late stats call it (sportmonksLive.ts).
+// `matchCommentary.ts` stores out; the live tick and late stats call it (sportmonksStoreMatch.ts).
 
 import { FULL_MINUTES, HALF_MINUTES } from "../../shared/time";
 import type { ScoreRead } from "../matches/scoreReads";
