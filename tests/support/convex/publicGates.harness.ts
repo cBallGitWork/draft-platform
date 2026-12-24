@@ -169,6 +169,7 @@ export const gates: Record<string, Gate> = {
   "leagues/lastLeague:switchTo": "member",
   "leagues/leagueDeletion:deleteLeague": "deleter",
   "leagues/leagueDeletion:undo": "undoer",
+  "leagues/leagueRunners:runners": "runner",
   "leagues/leagues:create": "admin",
   "leagues/leagues:handOnSetUp": "settingUp",
   "leagues/leagues:nameCoCommissioner": "namer",

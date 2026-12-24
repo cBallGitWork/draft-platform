@@ -143,6 +143,7 @@ beforeEach(async () => {
       "lineup/autoTeam:ofMyTeam": () => caller.query(api.lineup.autoTeam.ofMyTeam, { leagueId }),
       "leagues/teams:ofTeam": () => caller.query(api.leagues.teams.ofTeam, { leagueId, teamId: rows.annsTeam._id }),
       "leagues/teams:ofMyTeam": () => caller.query(api.leagues.teams.ofMyTeam, { leagueId }),
+      "leagues/leagueRunners:runners": () => caller.query(api.leagues.leagueRunners.runners, { leagueId }),
       "lineup/savedPlans:mine": () => caller.query(api.lineup.savedPlans.mine, { leagueId }),
       "lineup/tactics:ofMyTeam":() => caller.query(api.lineup.tactics.ofMyTeam, { leagueId, hour: now }),
       "mail/mail:latest": () => caller.query(api.mail.mail.latest, { leagueId }),
