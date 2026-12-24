@@ -9,7 +9,6 @@ import { applyWords, backGroupPattern, emptyInPreviewWords, shortInPreviewWords,
 import { allFormationsWords, inOutWords } from "../../../../src/myTeam/tactics/words";
 import { IN_A_442, openedPitch, pickFormation, undo } from "../../../support/src/tacticsScreen.harness";
 
-const nameOf = (playerCode: number) => `Player ${playerCode}`;
 const savedOf = (app: Awaited<ReturnType<typeof openedPitch>>) => app.myTeam.lineupChanges.save.mock.lastCall![1];
 
 /** The formation window opened from All formations, with `name`'s tile picked: its preview shows. */
@@ -34,7 +33,8 @@ describe("a change of formation", () => {
     await pickFormation("3-5-2");
     const benched = savedOf(app).bench;
     expect(benched).toHaveLength(2);
-    const said = inOutWords({ cameIn: [], droppedOut: benched.map(nameOf) })!;
+    // IN_A_442 names each player by his code.
+    const said = inOutWords({ cameIn: [], droppedOut: benched.map((code) => `Player ${code}`) })!;
     expect(screen.getByText(said)).toBeTruthy();
 
     await userEvent.click(undo());
