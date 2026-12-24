@@ -29,7 +29,7 @@ export const resetLeagueAsked = (league: string) => ({
 export const noTestLeaguesWords = "No leagues yet.";
 export const moreTestLeaguesWords = "More leagues not shown.";
 /** Where the bots were read for only some leagues, so a league can show none it has. */
-export const moreBotsWords = "Bots in more leagues not shown.";
+export const moreBotsWords = "Bots not shown for some leagues.";
 export const leagueResetWords = (league: string) => `${league} is back to before its draft.`;
 /** Running one league's waivers as at its next run time (#3083). */
 export const nextWaiverRunWords = "Settle bids";
