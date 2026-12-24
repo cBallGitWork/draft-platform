@@ -264,8 +264,7 @@
   "tests/src/frame/errorScreen.test.tsx": [
     "Find a player",
     "League settings",
-    "Player scoring",
-    "Something went wrong"
+    "Player scoring"
   ],
   "tests/src/home/board.test.tsx": [
     "More, on News",
@@ -411,9 +410,6 @@
   ],
   "tests/src/scouting/shortlist/shortlist.test.tsx": [
     "Add to queue"
-  ],
-  "tests/src/shared/refusal.test.ts": [
-    "Something went wrong"
   ],
   "tests/src/shell.test.tsx": [
     "We email you a link that signs you in.",
