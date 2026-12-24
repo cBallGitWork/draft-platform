@@ -192,22 +192,26 @@ test("S24.22: a match whose lock job was lost is locked by its next read past th
   expect(await waitingIds()).toEqual([]);
 });
 
-test("S05.54: each league's gameweek goes final once, after the lock, however often the lock runs", async () => {
+test("S05.54, S16.5: each league's gameweek goes final once, after the lock, and each manager has one result letter from it, however often the lock runs", async () => {
   const other = await secondLeague();
+  const annsResults = async () => (await rowsOf("letters")).filter(({ kind, to }) => kind === "result" && to === ANN).length;
   await atFullTime();
   await clockRunsTo(t, FULL_TIME + 2 * HOUR_MS);
   expect(await rowsOf("finalScores")).toEqual([]);
+  expect(await annsResults()).toBe(0);
   await settles(REBOUND, null);
   await settles(HEADER, null);
   await clockRunsTo(t, Date.now());
   const stored = await rowsOf("finalScores");
   expect(new Set(stored.map(({ leagueId }) => leagueId))).toEqual(new Set([league.leagueId, other.leagueId]));
+  expect(await annsResults()).toBe(2);
   const finalAt = async () => (await rowsOf("gameweekStarts")).filter((row) => row.finalAt !== undefined).map((row) => [row.gameweek, row.finalAt]);
   expect(await finalAt()).toEqual([[GAMEWEEK, FULL_TIME + 2 * HOUR_MS]]);
 
   await t.mutation(lock, { fixtureCode: HULL_EVERTON });
   await clockRunsTo(t, FULL_TIME + 4 * HOUR_MS);
   expect(await rowsOf("finalScores")).toEqual(stored);
+  expect(await annsResults()).toBe(2);
   expect(await finalAt()).toEqual([[GAMEWEEK, FULL_TIME + 2 * HOUR_MS]]);
   expect(await lockedAt()).toBe(FULL_TIME + 2 * HOUR_MS);
 });
