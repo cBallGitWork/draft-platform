@@ -18,7 +18,7 @@ import {
   loadingWords,
   doubleGameweekWords,
   savedWords,
-  SETTINGS_TABS,
+  RULES_TABS,
   SETTINGS_TITLE,
   settingsTabsLabel,
   settingsTabWords,
@@ -59,7 +59,7 @@ describe("reaching it", () => {
     expect(option("bestMatch").matches(":disabled")).toBe(true);
     // Only those who run the league can open the Gameweeks screen, so nothing links a manager there.
     expect(screen.queryByRole("link", { name: editGameweeksWords })).toBeNull();
-    for (const tab of SETTINGS_TABS) {
+    for (const tab of RULES_TABS) {
       await openTab(tab);
       const controls = ["textbox", "radio", "combobox", "checkbox", "spinbutton"].flatMap((role) => screen.queryAllByRole(role));
       expect(controls.filter((control) => !control.matches(":disabled"))).toEqual([]);
@@ -88,7 +88,7 @@ describe("its tabs (#1034, the approved pictures)", () => {
   it("shows Fixtures, Squad, Draft, Waivers, Trades and Draft order on the title plate, opening on Fixtures, with the league's name", async () => {
     await openedSettings();
 
-    expect(tabs().map((tab) => tab.textContent)).toEqual(SETTINGS_TABS.map((tab) => settingsTabWords[tab]));
+    expect(tabs().map((tab) => tab.textContent)).toEqual(RULES_TABS.map((tab) => settingsTabWords[tab]));
     expect(tabs().filter((tab) => tab.getAttribute("aria-pressed") === "true").map((tab) => tab.textContent)).toEqual([settingsTabWords.fixtures]);
     expect(region(fixturesTitle)).toBeTruthy();
     expect(region(squadTitle)).toBeNull();

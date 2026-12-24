@@ -1,6 +1,8 @@
 // The seam for League settings: what the screen reads of a league's settings and asks of them.
 // Convex fills it in live (liveSettings.ts); the preview and the tests hand the screen their own.
 
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueGameweek } from "../../convex/gameweeks/leagueGameweeks";
 import type { ScoringStartView } from "../../convex/gameweeks/scoringStart";
@@ -55,7 +57,19 @@ export type LeagueSettingsSeam = {
   /** Live (a hook): every trade in review in the league, the soonest to end first, for the In
    *  review widget; undefined while they load. */
   useTradesInReview(leagueId: Id<"leagues">): readonly TradeInReview[] | undefined;
+  /** Live (a hook): who runs the league and its managers in the order they joined, for the League
+   *  tab; undefined while it loads. */
+  useRunners(leagueId: Id<"leagues">): Runners | undefined;
+  /** Sets the most teams the league takes, at once: resolves with null once saved, or the words
+   *  saying why not. It never rejects. */
+  setMaxTeams(leagueId: Id<"leagues">, maxTeams: number): Change;
+  /** Names the co-commissioner by email, or with null removes him, at once: resolves with null once
+   *  saved, or the words saying why not. It never rejects. */
+  nameCoCommissioner(leagueId: Id<"leagues">, email: string | null): Change;
 };
+
+/** Who runs the league (convex/leagues/leagueRunners.ts). */
+export type Runners = FunctionReturnType<typeof api.leagues.leagueRunners.runners>;
 
 /** A team in the draft order (convex/draft/draftOrder.ts): whether the commissioner picks for it,
  *  or null for a team with a manager, which he can't mark. */

@@ -18,6 +18,7 @@ import { BoxRefusalContext } from "../rules/blank";
 import { DraftPanel } from "./DraftPanel";
 import { DraftWidget, GameweeksWidget, InReviewWidget, PresetsWidget, RoundTwoWidget } from "./SettingsWidgets";
 import { FixturesPanels } from "./FixturesPanel";
+import { LeaguePanel } from "./LeaguePanel";
 import type { LeagueSettingsSeam, SettingsView } from "./seam";
 import { SquadPanel } from "./SquadPanel";
 import { TeamOrderPanel } from "./TeamOrderPanel";
@@ -40,6 +41,7 @@ import {
   blankTimeoutsWords,
   blankTradeDeadlineWords,
   loadingWords,
+  RULES_TABS,
   runTwiceWords,
   draftStartSavedWords,
   savedWords,
@@ -60,8 +62,9 @@ import {
  *  how trades do (spec/08; #383), and the commissioner's draft order, which saves at once. The way
  *  back to Your leagues sits beside the league's name, as on the league's other runner pages (#2348).
  *  `inSection` under the Commissioner section's title plate, which names the league, so its tabs are
- *  a row of their own, its Edit › opens the section's Gameweeks, and `foot` (Delete league) ends
- *  the right-hand column (docs/design/approved/settings/1440-commissioner.png). */
+ *  a row of their own, its Edit › opens the section's Gameweeks, and the League tab, last, holds
+ *  most teams and who runs it, with `foot` (Delete league) on its right alone
+ *  (docs/design/approved/settings/1440-league.png; Craig, 24 Dec 2026, on #1975). */
 export function SettingsPage({
   league,
   seam,
@@ -81,7 +84,8 @@ export function SettingsPage({
   // The draft room's "Change the start" opens the Draft tab (SETTINGS_DRAFT_HASH; #1476).
   const hash = useRouterState({ select: (state) => state.location.hash });
   const [tab, choose] = useState<SettingsTab>(hash === SETTINGS_DRAFT_HASH ? "draft" : "fixtures");
-  const tabs = { label: settingsTabsLabel, tabs: SETTINGS_TABS, words: settingsTabWords, chosen: tab, choose };
+  const shownTabs = inSection && league.powers.runs ? SETTINGS_TABS : RULES_TABS;
+  const tabs = { label: settingsTabsLabel, tabs: shownTabs, words: settingsTabWords, chosen: tab, choose };
   const body =
     view === undefined ? (
       <Loading>{loadingWords}</Loading>
@@ -165,6 +169,7 @@ function Editor({
           {tab === "waivers" && <WaiversPanel waivers={draft.waivers} edit={(waivers) => edit({ ...draft, waivers })} bar={bar} />}
           {tab === "trades" && <TradesPanel trades={draft.trades} seasonGameweeks={view.seasonGameweeks} edit={(trades) => edit({ ...draft, trades })} bar={bar} />}
           {tab === "draftOrder" && <TeamOrderPanel leagueId={league.leagueId} seam={seam} />}
+          {tab === "league" && <LeaguePanel league={league} seam={seam} />}
         </BoxRefusalContext>
       </fieldset>
       <div className={`${PAGE_STACK} rule-controls`}>
@@ -174,7 +179,7 @@ function Editor({
         {tab === "draftOrder" && <RoundTwoWidget leagueId={league.leagueId} seam={seam} />}
         {tab === "draft" && <DraftWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} openDraftOrder={() => choose("draftOrder")} />}
         {tab === "waivers" && <WaiverOrderBeside league={league} seam={seam} type={draft.waivers.order === view.part.waivers.order ? undefined : draft.waivers.order} />}
-        {foot}
+        {tab === "league" && foot}
       </div>
     </div>
   );
