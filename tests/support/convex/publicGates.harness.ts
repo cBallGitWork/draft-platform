@@ -58,6 +58,8 @@ export const gates: Record<string, Gate> = {
   "admin/feeds:feeds": "admin",
   "admin/feeds:owed": "admin",
   "admin/matchStatEdits:clearStat": "admin",
+  "admin/matchStatEdits:giveGoalBack": "admin",
+  "admin/matchStatEdits:moveGoal": "admin",
   "admin/matchStatEdits:setStat": "admin",
   "admin/matchStatReads:matchOf": "admin",
   "admin/matchStatReads:playerStatsOf": "admin",
