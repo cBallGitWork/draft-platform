@@ -301,6 +301,12 @@
           "fields": [
             "signature"
           ]
+        },
+        {
+          "indexDescriptor": "sessionId",
+          "fields": [
+            "sessionId"
+          ]
         }
       ],
       "stagedDbIndexes": [],

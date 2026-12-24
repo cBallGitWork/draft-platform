@@ -52,6 +52,9 @@ export { sportmonksCompetition, sportmonksLineupMan, sportmonksEvent, ruledAssis
 
 export default defineSchema({
   ...authTables,
+  // Convex Auth's own table, with an index of ours to find a session's rows by when its person
+  // deletes their account (signIn/deleteAccount.ts).
+  authVerifiers: authTables.authVerifiers.index("sessionId", ["sessionId"]),
   ...signInTables,
   ...outboundTables,
   ...footballTables,
