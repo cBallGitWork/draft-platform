@@ -139,20 +139,22 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - Auto-pick is a pick made for a manager by the draft, not by him (Craig, 2 Nov 2026).
 - It takes the best player left in his queue; when the queue is out, the best in the admin's
   ranking. It skips anyone greyed out or on his do-not-draft list.
-- A league setting says how many timeouts a manager gets before he goes on auto-pick, 2 unless
+- A pick whose clock runs out is a missed pick, and the draft room calls it that, never a timeout:
+  "Missed picks" (Craig, 24 Dec 2026, on #3344). `S04.37`
+- A league setting says how many missed picks a manager gets before he goes on auto-pick, 2 unless
   the league changes it, or "never": then the clock runs for every pick (Craig, 2 Nov 2026). He can
   take control back himself.
-- A league sets from "1 fewest, 15 most" timeouts, so 0 isn't one (Craig, 4 Nov 2026, on #1087).
+- A league sets from "1 fewest, 15 most" missed picks, so 0 isn't one (Craig, 4 Nov 2026, on #1087).
 - When his clock runs out, the pick is made for him even if he is online, and it counts as one of
-  his timeouts (Craig, 4 Nov 2026, "yes" to Claude's recommendation).
+  his missed picks (Craig, 4 Nov 2026, "yes" to Claude's recommendation).
 - A team with no manager is on auto-pick from the start. Before the draft starts, the commissioner
   can mark such a team "I'll pick for this one", and then picks for it himself.
-- Timeouts count across the whole draft, not only in a row (Craig, 4 Nov 2026, on #1091: "ok").
+- Missed picks count across the whole draft, not only in a row (Craig, 4 Nov 2026, on #1091: "ok").
 - A manager on auto-pick gets his full clock for his first auto-pick: "run for the first time incase
   they forgot to switch off". After that his pick is made at once, and the next team's clock waits
   10 seconds (Craig, 4 Nov 2026, on #1091).
 - A manager can turn auto-pick on himself, before the draft or during it. Then the pick on his
-  clock and every later one are made at once, and his timeout count stays as it is (Craig, 5 Nov
+  clock and every later one are made at once, and his missed-pick count stays as it is (Craig, 5 Nov
   2026, on #1100: "Build all, take recs"). `S04.28`
 - An auto-pick shows "auto" in its cell on the board for the whole league, and his panel says "On
   auto-pick: your last pick, 4.03, was made for you" with a Take control back button (Craig, 5 Nov
@@ -162,10 +164,10 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - When a manager leaves or is removed while his team's pick is on the clock, the pick is made for
   the team at once, not at the clock's end, as nobody can pick for it (Craig, 8 Nov 2026, on #1334:
   "Auto-pick at once"). `S04.5`
-- After a timed-out pick, the next clock waits the usual 10 seconds, as after every other pick
+- After a missed pick, the next clock waits the usual 10 seconds, as after every other pick
   (Craig, 4 Nov 2026, on #1091).
 - A draft with a 60-second clock, the site down for 20 minutes: when it comes back, clocks that ran
-  out during the outage fire no auto-picks and count no timeouts. The team that was on the clock
+  out during the outage fire no auto-picks and count no missed picks. The team that was on the clock
   gets its full clock again, as after a resume, and everyone sees "Draft resumed after a break"
   (Craig, 14 Nov 2026, grill batch 2, on #2204). The site counts as down when a pick runs 1 minute
   or more late; a team with no manager whose clock ran out in the outage is auto-picked for at once
@@ -174,7 +176,7 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   no up-next letter, the same as a resume (`S04.14`) (Craig, 16 Nov 2026, on #2398: "Yes to your
   recs"). `S04.22`
 - Players the ranking leaves out come after every ranked player, ordered by last season's points,
-  then newcomers by name ("rec"). A manager who takes control back has his timeout count reset to
+  then newcomers by name ("rec"). A manager who takes control back has his missed-pick count reset to
   0 ("ok"). A new manager taking over an empty team mid-draft starts off auto-pick ("ok") (Craig,
   4 Nov 2026, on #1094).
 - If every legal player is on the do-not-draft list, auto-pick ignores the list for that pick only
@@ -270,7 +272,7 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - While the draft is paused, he can change the pick time; the new time applies when it resumes.
   The pick on the clock restarts on the full new time (Craig, 4 Nov 2026, on #1135: "90s with 30s
   left, changed to 60s: it resumes on 60s").
-- A draft starts on the newest pick time, timeout limit and undrafted-players setting, those last
+- A draft starts on the newest pick time, missed-pick limit and undrafted-players setting, those last
   typed in League settings, even a change waiting for the next gameweek: "Last typed" (Craig, 10
   Nov 2026, on #1439). `S04.30`
 - The commissioner's undo is a plain button, with no confirm (Craig, 4 Nov 2026, "ok" to Claude's
@@ -282,9 +284,9 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - A pause during a manager's 10-second undo window freezes the window too (Craig, 4 Nov 2026, on
   #1091: "ok").
 - Undo after the draft has ended is not allowed: "no". Undoing an auto-pick that came from a
-  timeout takes that timeout off his count, and takes him off auto-pick if that timeout put him on
-  it: "yes". A team the commissioner picks for, whose clock he misses, is auto-picked with no
-  timeout counted; picking for a manager is never that manager's timeout: "ok comishes can undo so
+  missed pick takes that missed pick off his count, and takes him off auto-pick if that missed pick
+  put him on it: "yes". A team the commissioner picks for, whose clock he misses, is auto-picked
+  with no missed pick counted; picking for a manager is never that manager's missed pick: "ok comishes can undo so
   no worried" (Craig, 4 Nov 2026, on #1095).
 - "comish can also make any pick for any team (incase a manger hops on a flight or something)":
   whenever a team is on the clock, managed or not, the commissioner can make its pick, filed as
