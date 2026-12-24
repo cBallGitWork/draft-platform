@@ -1,16 +1,14 @@
 import { seasonName } from "../../../convex/shared/time";
-import { gameweekWords, nextDeadlineWords } from "../../shared/when/words";
+import { gameweekWords } from "../../shared/when/words";
 import type { TestGameweek } from "./seam";
 
-// Test mode's Play a gameweek panel's words (spec/20 S20.46 to S20.48, S20.50).
+// The Test tab's gameweek words (spec/20 S20.46 to S20.48, S20.50).
 
-export const testGameweekTitle = "Play a gameweek";
 export const playWords = "Play the next gameweek";
 export const fullTimeWords = "Full time";
-export const playHint = "Players score what they did in the same gameweek last season.";
+export const playHint = "Scores as in the same gameweek last season.";
 export const playAsked = { question: "Play the next gameweek in every league? It can't be undone.", yes: "Play it" };
-export const playFirstHint = `Don't press ${nextDeadlineWords} first. After that, only ${fullTimeWords} can end the gameweek.`;
-export const fullTimeHint = "Matches with no score end 0–0, and players get no more stats.";
+export const fullTimeHint = "Matches with no score end 0–0.";
 export const fullTimeAsked = { question: "End the gameweek under way in every league? It can't be undone.", yes: "End it" };
 
 /** The server's reason as a sentence, without the code around it: Convex puts the error's kind before

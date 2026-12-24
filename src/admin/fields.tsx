@@ -1,19 +1,7 @@
 import type { ReactNode } from "react";
 import { Problem } from "../ui/Panel";
 
-// The dashboard's form fields, each a label over its one control or beside it (#1714).
-
-/** A label over its one control. */
-export function LabelledField({ id, label, children }: { id: string; label: string; children: ReactNode }) {
-  return (
-    <span className="flex flex-col gap-1">
-      <label htmlFor={id} className="font-semibold">
-        {label}
-      </label>
-      {children}
-    </span>
-  );
-}
+// The dashboard's form fields, each a label beside its control (#1714).
 
 /** The dashboard's list and the picked item's panel beside it, two thirds to one (the approved admin
  *  pictures). */
@@ -47,14 +35,5 @@ export function FieldRow({ label, htmlFor, refusal = null, children }: { label: 
       </span>
       {htmlFor !== undefined && <FieldRefusal id={htmlFor} refusal={refusal} />}
     </span>
-  );
-}
-
-/** A whole number the admin types, the server saying why it is refused. */
-export function NumberField({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (typed: string) => void }) {
-  return (
-    <LabelledField id={id} label={label}>
-      <input id={id} type="number" required value={value} onChange={(event) => onChange(event.target.value)} className="text-box w-wide-number-box" />
-    </LabelledField>
   );
 }

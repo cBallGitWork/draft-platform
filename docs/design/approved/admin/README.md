@@ -99,7 +99,7 @@ FM's inbox: the list on the left, the picked item on the right, one tab per job.
   first. Play the next gameweek, Full time and Next deadline each ask first, in their own row. Set
   deadline takes a gameweek and a time. What came of each, or why it was refused, shows under it.
 - **Test, Leagues:** a row opens the league on the right; Bots is blank for one with none. Make a
-  test league adds one. "No test leagues yet." with none, and "More leagues not shown." past what the
+  test league adds one. "No leagues yet." with none, and "More leagues not shown." past what the
   list holds.
 - **Test, the picked league:** Settle bids goes on one press. A bot's name gets his link, "Open as
   Jamie", in his row, which opens a tab of its own; the last name pressed is the only one with a link.

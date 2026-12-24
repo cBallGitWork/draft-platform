@@ -207,6 +207,8 @@
   --grid-template-columns-commissioner-invites: minmax(0, 1004fr) minmax(0, 396fr);
   /* An open dubious goal: its commentary, and who to give the assist (approved/admin/1440-dubious-goals.png) */
   --grid-template-columns-dubious-goal: minmax(0, 1fr) 18.75rem;
+  /* The admin's Test tab: every league, the list, and the picked league (approved/admin/1440-test.png) */
+  --grid-template-columns-test-tab: minmax(0, 500fr) minmax(0, 340fr) minmax(0, 552fr);
   --grid-template-columns-facts: auto 1fr;
   /* Football's fixtures beside the table (approved/premier-league) */
   --grid-template-columns-football: minmax(0, 600fr) minmax(0, 800fr);

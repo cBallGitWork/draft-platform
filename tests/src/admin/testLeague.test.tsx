@@ -11,16 +11,14 @@ import { notATestManager } from "../../../convex/signIn/testManagerWords";
 import { ADMIN_TEST_PATH } from "../../../src/admin/paths";
 import type { BotLeagues } from "../../../src/admin/testLeague/seam";
 import {
-  botLabel,
   leagueSeededWords,
-  noBotsWords,
   openAsHint,
   openAsWords,
   seedLeagueWords,
-  signInAsWords,
-  testLeagueTitle,
+  signInAsLabel,
+  signInAsTitle,
 } from "../../../src/admin/testLeague/words";
-import { testModeOffWords, moreTestLeaguesWords, testLeagueLabel } from "../../../src/admin/testTab/words";
+import { leaguesTitle, moreTestLeaguesWords, nextWaiverRunWords, noTestLeaguesWords, resetLeagueWords, testModeOffWords } from "../../../src/admin/testTab/words";
 import { testSignInAddress } from "../../../src/signIn/paths";
 import { SEEDED_LEAGUE, TEST_TOKEN } from "../../support/src/admin.harness";
 import { admin, openApp, panel } from "../../support/src/shell.harness";
@@ -31,15 +29,23 @@ const LEAGUES: BotLeagues["leagues"] = [
   { leagueId: "two" as Id<"leagues">, leagueName: "Test league 23 Dec, 5.05pm", bots: [bot("jamie", "Team 2"), bot("lee", "Team 3")] },
 ];
 
-const open = (leagues: BotLeagues["leagues"] = [], more = false) => openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true, botLeagues: { leagues, more } } }).admin.testLeague;
-/** What the Test league panel shows. */
-const shownIn = async () => within(await panel(testLeagueTitle));
+/** A league of real managers, with no bots in it. */
+const REAL = { leagueId: "three" as Id<"leagues">, name: "Pro League" };
+const open = (leagues: BotLeagues["leagues"] = [], more = false) => {
+  const testLeagues = { leagues: [...leagues.map(({ leagueId, leagueName }) => ({ leagueId, name: leagueName })), ...(leagues.length > 0 ? [REAL] : [])], more };
+  return openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true, testLeagues, botLeagues: { leagues, more } } }).admin.testLeague;
+};
+/** What the list of leagues shows, and the picked league's panel. */
+const shownIn = async () => within(await panel(leaguesTitle));
+const shownFor = async (league: string) => within(await panel(league));
+const [FIRST, SECOND] = LEAGUES.map(({ leagueName }) => leagueName) as [string, string];
+const pickLeague = async (league: string) => userEvent.click((await shownIn()).getByRole("button", { name: league }));
 
 describe("test mode's Test league panel", () => {
   it("S20.27 isn't there while test mode is off, as on the live site", async () => {
     openApp(ADMIN_TEST_PATH, admin, { admin: { botLeagues: { leagues: LEAGUES, more: false } } });
     await screen.findByText(testModeOffWords);
-    expect(screen.queryByText(testLeagueTitle)).toBeNull();
+    expect(screen.queryByRole("button", { name: seedLeagueWords })).toBeNull();
   });
 
   it("S20.27 says how many bots a seed makes", async () => {
@@ -66,8 +72,8 @@ describe("test mode's Test league panel", () => {
 
   it("S20.28 with no test league, says to seed one and offers no sign-in", async () => {
     open();
-    expect((await shownIn()).getByText(noBotsWords)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: signInAsWords })).toBeNull();
+    expect((await shownIn()).getByText(noTestLeaguesWords)).toBeTruthy();
+    expect(screen.queryByText(signInAsTitle)).toBeNull();
   });
 
   it("S20.28 says when there are more leagues than it looked through, and only then", async () => {
@@ -80,37 +86,56 @@ describe("test mode's Test league panel", () => {
 
   it("S20.28 gives a link that opens the bot picked in a tab of its own", async () => {
     const seam = open(LEAGUES);
-    const shown = await shownIn();
-    await userEvent.selectOptions(shown.getByLabelText(testLeagueLabel), LEAGUES[1]!.leagueName);
-    await userEvent.selectOptions(shown.getByLabelText(botLabel), "lee (Team 3)");
-    await userEvent.click(shown.getByRole("button", { name: signInAsWords }));
+    await pickLeague(SECOND);
+    const shown = await shownFor(SECOND);
+    await userEvent.click(shown.getByRole("button", { name: signInAsLabel("lee") }));
 
     expect(seam.signInAs).toHaveBeenCalledExactlyOnceWith("team-of-lee");
     const link = await shown.findByRole("link", { name: openAsWords("lee") });
     expect(link.getAttribute("href")).toBe(testSignInAddress(TEST_TOKEN));
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener");
+    expect(within(link.closest("tr")!).getByRole("button", { name: signInAsLabel("lee") })).toBeTruthy();
     expect(shown.getByText(openAsHint)).toBeTruthy();
   });
 
   it("S20.28 shows a bot's link only while he is the one picked", async () => {
     open(LEAGUES);
-    const shown = await shownIn();
-    await userEvent.click(shown.getByRole("button", { name: signInAsWords }));
-    await shown.findByRole("link", { name: openAsWords("alex") });
+    await userEvent.click((await shownFor(FIRST)).getByRole("button", { name: signInAsLabel("alex") }));
+    await screen.findByRole("link", { name: openAsWords("alex") });
 
-    await userEvent.selectOptions(shown.getByLabelText(botLabel), "sam (Team 3)");
-    expect(shown.queryByRole("link")).toBeNull();
-    await userEvent.selectOptions(shown.getByLabelText(testLeagueLabel), LEAGUES[1]!.leagueName);
-    expect(shown.queryByRole("link")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: signInAsLabel("sam") }));
+    await screen.findByRole("link", { name: openAsWords("sam") });
+    expect(screen.queryByRole("link", { name: openAsWords("alex") })).toBeNull();
+    await pickLeague(SECOND);
+    await pickLeague(FIRST);
+    expect(screen.queryByRole("link", { name: openAsWords("sam") })).toBeNull();
   });
 
   it("S20.28 says why a sign-in was refused, and gives no link", async () => {
     const seam = open(LEAGUES);
     seam.signInAs.mockResolvedValue(notATestManager);
-    await userEvent.click((await shownIn()).getByRole("button", { name: signInAsWords }));
+    await userEvent.click((await shownFor(FIRST)).getByRole("button", { name: signInAsLabel("alex") }));
 
     expect(await screen.findByText(notATestManager)).toBeTruthy();
     expect(screen.queryByRole("link", { name: openAsWords("alex") })).toBeNull();
+  });
+
+  it("S20.28 counts each league's bots, and offers one with none its bids and its reset alone", async () => {
+    open(LEAGUES);
+    const rows = (await shownIn()).getAllByRole("row").slice(1);
+    expect(rows.map((row) => within(row).getByRole("cell").textContent)).toEqual(["2", "2", ""]);
+
+    await pickLeague(REAL.name);
+    const shown = await shownFor(REAL.name);
+    for (const name of [nextWaiverRunWords, resetLeagueWords]) expect(shown.getByRole("button", { name })).toBeTruthy();
+    expect(screen.queryByText(signInAsTitle)).toBeNull();
+  });
+
+  it("S20.27 opens the league just made", async () => {
+    const seam = open(LEAGUES);
+    seam.seed.mockResolvedValue({ leagueId: LEAGUES[1]!.leagueId, name: SECOND });
+    await userEvent.click((await shownIn()).getByRole("button", { name: seedLeagueWords }));
+    expect(await panel(SECOND)).toBeTruthy();
   });
 });

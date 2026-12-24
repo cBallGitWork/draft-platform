@@ -1,193 +1,44 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { useChange } from "../../shared/useChange";
-import { ConfirmButton } from "../../ui/ConfirmButton";
-import { Loading, Notice, PAGE_STACK, PANEL_BODY, PANEL_COLUMNS, Panel, PanelNote, Problem } from "../../ui/Panel";
-import { LabelledField, NumberField } from "../fields";
+import { Loading, PAGE_STACK, PanelNote } from "../../ui/Panel";
 import type { AdminSeam } from "../seam";
 import { loadingWords } from "../words";
-import { TestLeaguePanel } from "../testLeague/TestLeaguePanel";
-import { TestGameweekPanel } from "../testGameweek/TestGameweekPanel";
-import {
-  deadlineSetWords,
-  leagueResetWords,
-  moreTestLeaguesWords,
-  testGameweekLabel,
-  nextDeadlineDoneWords,
-  nextDeadlineAsked,
-  nextDeadlineWords,
-  nextWaiverRunDoneWords,
-  nextWaiverRunHint,
-  nextWaiverRunWords,
-  noTestLeaguesWords,
-  resetLeagueAsked,
-  resetLeagueTitle,
-  resetLeagueWords,
-  setDeadlineHint,
-  setDeadlineWords,
-  testDeadlineLabel,
-  testLeagueLabel,
-  testModeOffWords,
-  testModeTitle,
-} from "./words";
+import { EveryLeague } from "./EveryLeague";
+import { LeaguesPanel, type TestTabLeague } from "./LeaguesPanel";
+import { PickedLeague } from "./PickedLeague";
+import { testModeOffWords } from "./words";
 
-// The dashboard's Test tab (spec/20 S20.25, S20.26; #3081 to #3083, #3074), on staging only: the
-// admin's tools for moving time on, resetting a league to before its draft, seeding a test league,
-// and playing a gameweek. The server refuses anyone but the admin, and refuses even him on the live
-// site. It has no approved picture yet: its panels are as they were on the one long page.
+// The dashboard's Test tab (spec/20 S20.25 to S20.28; docs/design/approved/admin/1440-test.png), on
+// staging only: what moves every league on, the leagues, and the picked one's own jobs. The server
+// refuses anyone but the admin, and refuses even him on the live site.
 
-/** Each control makes its own change, so what came of it is said beside its own button. */
-type ControlProps = { seam: AdminSeam };
-
-/** A whole gameweek number typed, or null for none. */
-const gameweekTyped = (typed: string) => (/^\d+$/.test(typed.trim()) ? Number(typed) : null);
-
-/** The panels, while test mode is on. */
+/** The three panels, while test mode is on. */
 export function TestTab({ seam }: { seam: AdminSeam }) {
   const on = seam.useTestModeOn();
   if (on === undefined) return <Loading>{loadingWords}</Loading>;
   if (!on) return <PanelNote>{testModeOffWords}</PanelNote>;
   return (
     <div className={PAGE_STACK}>
-      <div className={PANEL_COLUMNS}>
-        <div className="flex flex-col gap-2">
-          <Panel title={testModeTitle}>
-            <SetDeadline seam={seam} />
-            <NextDeadline seam={seam} />
-            <NextWaiverRun seam={seam} />
-          </Panel>
-          <ResetLeague seam={seam} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <TestGameweekPanel seam={seam.testGameweek} />
-          <TestLeaguePanel seam={seam.testLeague} />
-        </div>
+      <div className="grid items-start gap-2 rule-controls lg:grid-cols-test-tab">
+        <EveryLeague seam={seam} />
+        <Leagues seam={seam} />
       </div>
     </div>
   );
 }
 
-/** Resets the league picked to before its draft (S20.26; #3074). */
-function ResetLeague({ seam }: ControlProps) {
-  const change = useChange();
+/** The leagues and the picked one, the first until a row is pressed. */
+function Leagues({ seam }: { seam: AdminSeam }) {
   const found = seam.useTestLeagues();
-  const [picked, setPicked] = useState<Id<"leagues"> | null>(null);
-  const [resetName, setResetName] = useState<string | null>(null);
-  if (found === undefined) return null;
-  const league = found.leagues.find(({ leagueId }) => leagueId === picked) ?? found.leagues[0];
-  function reset({ leagueId, name }: { leagueId: Id<"leagues">; name: string }) {
-    setResetName(null);
-    void change.run(() => seam.resetLeague(leagueId)).then((made) => made && setResetName(name));
-  }
-  return (
-    <Panel title={resetLeagueTitle}>
-      {league === undefined ? (
-        <PanelNote edge="b">{noTestLeaguesWords}</PanelNote>
-      ) : (
-        <div className={PANEL_BODY}>
-          <LabelledField id="reset-league" label={testLeagueLabel}>
-            <select id="reset-league" value={league.leagueId} onChange={(event) => setPicked(event.target.value as Id<"leagues">)} className="text-box">
-              {found.leagues.map(({ leagueId, name }) => (
-                <option key={leagueId} value={leagueId}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </LabelledField>
-          {found.more && <span>{moreTestLeaguesWords}</span>}
-          <ConfirmButton key={league.leagueId} label={resetLeagueWords} asked={resetLeagueAsked(league.name)} disabled={change.busy} onYes={() => reset(league)} />
-          <Problem problem={change.problem} />
-          {resetName !== null && <Notice>{leagueResetWords(resetName)}</Notice>}
-        </div>
-      )}
-    </Panel>
-  );
-}
-
-/** "Settle bids", the next waiver run (#3083): the league picked runs its waivers as at its next run time, and says
- *  which time that was. */
-function NextWaiverRun({ seam }: ControlProps) {
-  const change = useChange();
-  const leagues = seam.useTestLeagues()?.leagues;
-  const [picked, setPicked] = useState<Id<"leagues"> | null>(null);
-  const [ranAt, setRanAt] = useState<{ at: number | null } | null>(null);
-  const leagueId = picked ?? leagues?.[0]?.leagueId ?? null;
-  function run() {
-    if (leagueId === null) return;
-    setRanAt(null);
-    void change.run(
-      () => seam.nextWaiverRun(leagueId),
-      (at) => setRanAt({ at }),
-    );
-  }
+  const withBots = seam.testLeague.useBots();
+  const [picked, pick] = useState<Id<"leagues"> | null>(null);
+  if (found === undefined) return <Loading>{loadingWords}</Loading>;
+  const leagues = found.leagues.map((league): TestTabLeague => ({ ...league, bots: withBots?.leagues.find(({ leagueId }) => leagueId === league.leagueId)?.bots ?? [] }));
+  const open = leagues.find(({ leagueId }) => leagueId === picked) ?? leagues[0];
   return (
     <>
-      <div className={`${PANEL_BODY} border-t border-panel-rule`}>
-        <LabelledField id="test-league" label={testLeagueLabel}>
-          <select id="test-league" value={leagueId ?? ""} onChange={(event) => setPicked(event.target.value as Id<"leagues">)} className="text-box">
-            {(leagues ?? []).map((league) => (
-              <option key={league.leagueId} value={league.leagueId}>
-                {league.name}
-              </option>
-            ))}
-          </select>
-        </LabelledField>
-        <button type="button" onClick={run} disabled={change.busy || leagueId === null} className="secondary-action self-start">
-          {nextWaiverRunWords}
-        </button>
-        <Problem problem={change.problem} />
-        {ranAt !== null && <Notice>{nextWaiverRunDoneWords(ranAt.at)}</Notice>}
-      </div>
-      <PanelNote edge="b">{nextWaiverRunHint}</PanelNote>
-    </>
-  );
-}
-
-/** "Next deadline" (#3082): the next gameweek not yet begun locks now, and says which it was. */
-function NextDeadline({ seam }: ControlProps) {
-  const change = useChange();
-  const [moved, setMoved] = useState<number | null>(null);
-  function moveOn() {
-    setMoved(null);
-    void change.run(() => seam.nextDeadline(), setMoved);
-  }
-  return (
-    <div className={`${PANEL_BODY} border-t border-panel-rule`}>
-      <ConfirmButton label={nextDeadlineWords} asked={nextDeadlineAsked} disabled={change.busy} onYes={moveOn} />
-      <Problem problem={change.problem} />
-      {moved !== null && <Notice>{nextDeadlineDoneWords(moved)}</Notice>}
-    </div>
-  );
-}
-
-function SetDeadline({ seam }: ControlProps) {
-  const change = useChange();
-  const [typedGameweek, setTypedGameweek] = useState("");
-  const [typedAt, setTypedAt] = useState("");
-  const [setFor, setSetFor] = useState<number | null>(null);
-  const gameweek = gameweekTyped(typedGameweek);
-  // Read in the admin's own zone, as the box shows it.
-  const deadline = typedAt === "" ? null : new Date(typedAt).getTime();
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (gameweek === null || deadline === null) return;
-    setSetFor(null);
-    void change.run(() => seam.setDeadline(gameweek, deadline)).then((made) => made && setSetFor(gameweek));
-  }
-  return (
-    <>
-      <form onSubmit={submit} className={PANEL_BODY}>
-        <NumberField id="test-gameweek" label={testGameweekLabel} value={typedGameweek} onChange={setTypedGameweek} />
-        <LabelledField id="test-deadline" label={testDeadlineLabel}>
-          <input id="test-deadline" type="datetime-local" required value={typedAt} onChange={(event) => setTypedAt(event.target.value)} className="text-box" />
-        </LabelledField>
-        <button type="submit" disabled={change.busy || gameweek === null || deadline === null} className="secondary-action self-start">
-          {setDeadlineWords}
-        </button>
-        <Problem problem={change.problem} />
-        {setFor !== null && <Notice>{deadlineSetWords(setFor)}</Notice>}
-      </form>
-      <PanelNote edge="b">{setDeadlineHint}</PanelNote>
+      <LeaguesPanel leagues={leagues} more={found.more} open={open} pick={pick} seam={seam.testLeague} />
+      {open !== undefined && <PickedLeague key={open.leagueId} league={open} seam={seam} />}
     </>
   );
 }
