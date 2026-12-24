@@ -258,6 +258,7 @@ import type * as migrations_guideFirstEntries from "../migrations/guideFirstEntr
 import type * as migrations_guideTactics from "../migrations/guideTactics.js";
 import type * as migrations_letterNameMarks from "../migrations/letterNameMarks.js";
 import type * as migrations_teamColoursBackfill from "../migrations/teamColoursBackfill.js";
+import type * as migrations_waitingAsksToVotes from "../migrations/waitingAsksToVotes.js";
 import type * as outbound_claude from "../outbound/claude.js";
 import type * as outbound_deploymentSettings from "../outbound/deploymentSettings.js";
 import type * as outbound_email from "../outbound/email.js";
@@ -792,6 +793,7 @@ declare const fullApi: ApiFromModules<{
   "migrations/guideTactics": typeof migrations_guideTactics;
   "migrations/letterNameMarks": typeof migrations_letterNameMarks;
   "migrations/teamColoursBackfill": typeof migrations_teamColoursBackfill;
+  "migrations/waitingAsksToVotes": typeof migrations_waitingAsksToVotes;
   "outbound/claude": typeof outbound_claude;
   "outbound/deploymentSettings": typeof outbound_deploymentSettings;
   "outbound/email": typeof outbound_email;

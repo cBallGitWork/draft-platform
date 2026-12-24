@@ -71,10 +71,5 @@ export const autoTeamReadsWords = "Away mode uses this in every league.";
 /** A player's row button: his name and club, as it shows them (WCAG 2.5.3; S12.14), then what it does. */
 export const pickPlayerLabel = (name: string, club: string) => `${name} ${club}: open his availability`;
 
-/** Managers' asks to be commissioner of a league with none (spec/01 S01.3). */
-export const commissionerAsksTitle = "Commissioner requests";
-export const refuseWords = "Refuse";
-export const approveAskLabel = (email: string, league: string) => `Approve ${email} as commissioner of ${league}`;
-export const refuseAskLabel = (email: string, league: string) => `Refuse ${email} as commissioner of ${league}`;
-/** Past the oldest the panel shows: those decided make room for the rest. */
+/** Past the oldest a list shows: those decided make room for the rest. */
 export const moreAsksWords = "More waiting.";

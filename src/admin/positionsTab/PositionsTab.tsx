@@ -7,7 +7,6 @@ import { ColumnHeads, DESK_ONLY_CELL } from "../../ui/ColumnHeads";
 import { ConfirmButton } from "../../ui/ConfirmButton";
 import { Loading, PAGE_STACK, PANEL_BODY, Panel, PanelNote, Problem } from "../../ui/Panel";
 import { subTabClasses } from "../../ui/SectionTabs";
-import { CommissionerAsks } from "../CommissionerAsksPanel";
 import { LIST_AND_PANEL } from "../fields";
 import { PickButton, PickRow } from "../../ui/PickRow";
 import type { AdminSeam, FoundPlayerPositions, PositionsQueue } from "../seam";
@@ -120,7 +119,6 @@ export function PositionsTab({ seam }: { seam: AdminSeam }) {
           {/* Keyed on the row, so another player's panel starts afresh. */}
           {open !== undefined && <PlayerPanel key={open.key} row={open} club={clubOf(open)} thresholds={queue.thresholds} seam={seam} />}
           <ApproveClub queue={queue} waiting={waiting} seam={seam} />
-          <CommissionerAsks seam={seam} />
         </div>
       </div>
     </div>

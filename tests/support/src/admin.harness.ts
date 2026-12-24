@@ -19,7 +19,6 @@ import type {
 import type { DubiousGoal, DubiousGoalsSeam } from "../../../src/admin/dubiousGoalsTab/seam";
 import type { BotLeagues, TestLeagueSeam } from "../../../src/admin/testLeague/seam";
 import type { TestGameweek, TestGameweekSeam } from "../../../src/admin/testGameweek/seam";
-import type { WaitingAsk } from "../../../convex/leagues/commissionerAsks";
 
 /** The run time "Next waiver run" says it used, unless a test says otherwise. */
 export const NEXT_WAIVER_RUN = Date.parse("2026-12-16T18:00:00Z");
@@ -51,8 +50,6 @@ export type AdminData = {
   /** Any gameweek's matches (#1417), and his log of moves (undefined: still loading). */
   gameweekMatches?: readonly GameweekMatch[];
   moveLog?: { rows: readonly MatchMoveLogRow[]; more: boolean };
-  /** Managers' asks to be commissioner (spec/01 S01.3). */
-  commissionerAsks?: readonly WaitingAsk[];
   /** Whether test mode is on (spec/20 S20.25): off, as on the live site, unless a test says. */
   testMode?: boolean;
   /** The leagues test mode's reset offers (S20.26): none unless a test says. */
@@ -96,7 +93,6 @@ export function fakeAdmin({
   settingsLoading = false,
   gameweekMatches = [],
   moveLog,
-  commissionerAsks = [],
   testMode = false,
   testLeagues = { leagues: [], more: false },
   botLeagues = { leagues: [], more: false },
@@ -126,9 +122,6 @@ export function fakeAdmin({
     useGameweekMatches: vi.fn<AdminSeam["useGameweekMatches"]>(() => gameweekMatches),
     useMatchMoveLog: vi.fn<AdminSeam["useMatchMoveLog"]>(() => moveLog),
     moveMatch: vi.fn<AdminSeam["moveMatch"]>(async () => ({ warnings: [] })),
-    useCommissionerAsks: vi.fn<AdminSeam["useCommissionerAsks"]>(() => ({ asks: commissionerAsks, more: false })),
-    approveAsk: vi.fn<AdminSeam["approveAsk"]>(async () => null),
-    refuseAsk: vi.fn<AdminSeam["refuseAsk"]>(async () => null),
     useTestModeOn: vi.fn<AdminSeam["useTestModeOn"]>(() => testMode),
     setDeadline: vi.fn<AdminSeam["setDeadline"]>(async () => null),
     /** Moves gameweek 14 on to its deadline, unless a test says otherwise. */

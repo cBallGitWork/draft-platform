@@ -45,6 +45,12 @@ export const askVotedDownLetter: Words = {
   subject: "You weren't voted commissioner",
   body: "Your ask to be commissioner didn't get a majority in 24 hours. You can ask again now.",
 };
+/** The letter to a manager whose ask, waiting from before the vote, was dropped as another
+ *  manager's went to a vote (#3179; Craig, 24 Dec 2026). */
+export const askDroppedLetter: Words = {
+  subject: "Your ask to be commissioner was dropped",
+  body: "Asks to be commissioner now go to a vote of the league, and another manager's vote is on. You can ask again once it ends.",
+};
 /** The subject of the letter naming `email` the league's commissioner, however the role came. */
 export const commissionerSubject = (email: string) => `${displayNameOf(email)} is the commissioner`;
 const joinedSubject = ({ email, teamName }: { email: string; teamName: string }) => `${displayNameOf(email)} joined as manager of ${teamName}`;
