@@ -151,4 +151,25 @@ describe("loading the first Guide", () => {
     expect(first?.entries.filter(({ title }) => title === own)).toHaveLength(1);
     expect(first?.entries).toHaveLength(basics.entries.length);
   });
+
+  /** The listed entry tied to Away mode's hover help. */
+  const awayEntry = async () => (await guide()).flatMap(({ entries }) => entries).find((entry) => "term" in entry && entry.term === "awayMode");
+
+  test("S23.11: a term's entry the admin retitles stays tied to the term", async () => {
+    await load();
+    const away = await awayEntry();
+    if (away === undefined || !("entryId" in away)) throw new Error("No Away mode entry");
+    await (await asAdmin(t)).mutation(api.guide.guide.editEntry, { entryId: away.entryId, title: "Going away", text: "Craig's words." });
+    expect(await awayEntry()).toEqual({ entryId: away.entryId, title: "Going away", term: "awayMode" });
+  });
+
+  test("S23.11: loading again ties an entry loaded before its term to the term, by its drafted title", async () => {
+    await load();
+    await t.run(async (ctx) => {
+      for (const entry of await ctx.db.query("guideEntries").collect()) await ctx.db.patch("guideEntries", entry._id, { term: undefined });
+    });
+    expect(await awayEntry()).toBeUndefined();
+    expect(await load()).toBe(0);
+    expect(await awayEntry()).toMatchObject({ title: "Away mode", term: "awayMode" });
+  });
 });
