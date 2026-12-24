@@ -1,11 +1,10 @@
 // A league's squads (#31; spec/15 Assigning players), as docs/design/approved/commissioner-squads:
-// reached from "Your leagues" by whoever runs the league; pick a team to see its squad and the
+// opened by whoever runs the league; pick a team to see its squad and the
 // league's squad limits it breaks, pick a player to move or release him, and add a free agent.
 
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { playerCardPath } from "../../../src/playerCard/paths";
 import { adminSeeing, coCommissioned, commissioner, expectNotOffered, expectSentToLeagues, league, managerIn, openApp, withNoPart } from "../../support/src/shell.harness";
 import { squadsPath } from "../../../src/squads/paths";
@@ -57,10 +56,8 @@ describe("reaching the squads", () => {
     ["the commissioner", commissioner],
     ["the co-commissioner", managerIn(coCommissioned)],
     ["the admin, with no part in the league", adminSeeing(withNoPart(league))],
-  ])("%s opens them from the league's row on Your leagues", async (_, session) => {
-    const app = openApp(LEAGUES_PATH, session);
-    await userEvent.click(await screen.findByRole("link", { name: SQUADS_TITLE }));
-
+  ])("%s opens them at their own address, as someone may have saved it", async (_, session) => {
+    const app = openApp(PAGE, session);
     expect(await screen.findByRole("heading", { level: 1, name: SQUADS_TITLE })).toBeTruthy();
     expect(app.path()).toBe(PAGE);
     expect(app.squads.useSquads).toHaveBeenCalledWith(league.leagueId);

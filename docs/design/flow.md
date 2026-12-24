@@ -75,8 +75,6 @@ flowchart TD
   AGD -- "Positions / Scoring / Feeds / Feedback / Availability" --> ADMIN & ASC & FEEDS & AFB & AAV
   ADMIN & ASC & FEEDS & AFB & AAV & AGD -- "Clubs / Matches / Dubious goals / Settings / Test (tabs)" --> ACL & AMA & ADG & ASE & ATE
   ACL & AMA & ADG & ASE & ATE -- "every other tab" --> ADMIN & ASC & FEEDS & AFB & AAV & AGD
-  LEAGUES -- "a row's Gameweeks, Invites and join requests, Squads, League settings (built today; the approved picture has no links on its rows, to-grill: Run the league)" --> GW & INV & SQ & SET
-  LEAGUES -- "a row's Player scoring (built today; off the rows in the approved picture)" --> SC
   SC -- "Patch notes" --> PN
   NEW -- "Create the league / Back to your leagues" --> LEAGUES
   GW & SQ & SC & SET & INV -- "Back to your leagues" --> LEAGUES
@@ -109,6 +107,7 @@ flowchart TD
     CSET["Commissioner, tab Settings<br/>/commissioner/settings<br/>commissioner"]
   end
   CGW & CINV & CSQ & CSET -.->|"doesn't run the league"| HOME
+  CSET -- "Delete league, for the commissioner and the admin" --> LEAGUES
   CGW & CINV & CSQ & CSET -- "Gameweeks / Invites / Squads / Settings (tabs)" --> CGW & CINV & CSQ & CSET
   CGW -- "This season's Edit ›" --> CSET
   FR -.->|"signed out"| SIGNIN
@@ -227,5 +226,7 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 
 ## Gaps
 
-- Your leagues has no link into a league's frame pages: the menu, or `/`, gets there.
+- `/leagues/$leagueId/gameweeks`, `invites`, `squads`, `settings` and `scoring` have no link in since Your
+  leagues' rows lost theirs: they open for an address someone saved, and the Commissioner section and
+  the Table's Scoring tab hold the same pages.
 - An admin in no league can't open the frame, so `/table` and `/team` send him to Your leagues.
