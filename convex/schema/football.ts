@@ -95,6 +95,10 @@ export const scoreRead = v.object({
   /** The minute on the match clock, null before kickoff: whole minutes, which restart at 45
    *  for the second half and run on in stoppage. */
   minutes: v.union(v.number(), v.null()),
+  /** How many of `minutes` are the half's stoppage time, 2 for 45+2' and 90+2' alike (spec/10
+   *  S10.21), told by which half Sportmonks says is being played. Absent with none, and on every row
+   *  saved before 23 Dec 2026. */
+  stoppage: v.optional(v.number()),
 });
 
 /** A match whose score a read could not give, and why: kept on the run row, never written. */

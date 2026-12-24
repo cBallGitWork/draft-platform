@@ -139,6 +139,8 @@ export const notHeldLabel = (what: string) => `${what}: ${notYetWords}`;
 export const notHeldShown = (what: string) => `${what} ${noFigureWords}`;
 /** A player no team in the league owns. */
 export const freeAgentWords = "Free agent";
+/** One up for bids, where only his state shows, not when the bids settle. */
+export const waiversWords = "Released";
 /** Where his Suits stars would be, on Scouting and his card, until he is yours or your scout has
  *  reported on him (spec/19, Role stars). */
 export const suitsHiddenWords = "Shows once you scout him";
@@ -282,6 +284,8 @@ export const doubtKindWords = "Doubt";
 const withReasonWords = (what: string, reason: string | null) => (reason === null ? what : `${what}: ${reason}`);
 /** A doubtful or out starter, a Needs you item opening Tactics (S16.7). */
 export const starterNeedsYouWords = (name: string, availability: FlaggedStarter["availability"]) => `${name} is ${availability} and starts`;
+/** The same on the top bar's Continue, which has room for a couple of words: "Saka doubtful". */
+export const starterOnContinueWords = ({ name, availability }: FlaggedStarter) => `${name} ${availability}`;
 /** The flagged starters Home's Mail panel and Mail list under Needs you (S16.7), each in its words. */
 export const startersNeedingYou = (flagged: readonly FlaggedStarter[]) =>
   flagged.map(({ playerCode, name, availability }) => ({ playerCode, words: starterNeedsYouWords(name, availability) }));

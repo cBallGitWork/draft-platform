@@ -1,6 +1,7 @@
-import { freeAgentWords } from "../shared/words";
+import { freeAgentWords, waiversWords } from "../shared/words";
 
-/** Who owns a player: his team's name, or a muted "Free agent" when no team does. */
-export function OwnerName({ teamName }: { teamName: string | null }) {
-  return <span className={teamName === null ? "text-muted" : undefined}>{teamName ?? freeAgentWords}</span>;
+/** Who owns a player: his team's name, or when no team does a muted "Free agent", or "Released" while
+ *  he is up for bids (`onWaivers`). */
+export function OwnerName({ teamName, onWaivers = false }: { teamName: string | null; onWaivers?: boolean }) {
+  return <span className={teamName === null ? "text-muted" : undefined}>{teamName ?? (onWaivers ? waiversWords : freeAgentWords)}</span>;
 }

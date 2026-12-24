@@ -17,9 +17,8 @@ import {
   noSquadWords,
   noTopScorersWords,
   topScorersHead,
-  waiversWords,
 } from "../../../src/premierLeague/words";
-import { freeAgentWords, POSITION_NAMES, teamAndYouWords } from "../../../src/shared/words";
+import { freeAgentWords, POSITION_NAMES, teamAndYouWords, waiversWords } from "../../../src/shared/words";
 import { ARSENAL, type PremierLeagueData } from "../../support/src/premierLeague.harness";
 import { league, manager, openApp } from "../../support/src/shell.harness";
 
@@ -135,7 +134,7 @@ describe("the top scorers", () => {
   it("names the club's top three, most points first, each with his position and owner, opening his card", async () => {
     openClub({ squad });
     const scorers = within(await screen.findByRole("list", { name: topScorersHead })).getAllByRole("listitem");
-    expect(scorers.map((scorer) => scorer.textContent)).toEqual(["WSakaSaka Potatoes42", `GKRaya${freeAgentWords}30`, `CBRice${freeAgentWords}25`]);
+    expect(scorers.map((scorer) => scorer.textContent)).toEqual(["WSakaSaka Potatoes42", `GKRaya${freeAgentWords}30`, `CBRice${waiversWords}25`]);
     expect(within(scorers[0]).getByRole("link").getAttribute("href")).toBe(playerCardPath(league.leagueId, 1));
   });
 

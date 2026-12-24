@@ -4,6 +4,7 @@
 // (cardPoints), and his club's next fixtures, Football's too. My team's Squad tab adds up the same
 // season (#2455), and the matchup scores its men by it (#2478). Saka is doubtful, and has an override on one match.
 
+import type { Id } from "../../convex/_generated/dataModel";
 import { areasOf, type Area, type SlotPosition } from "../../convex/lineup/pitch";
 import { basePoints, cardPositions, logCategories, rankOfPlayer } from "../../convex/playerCard/cardPoints";
 import { NEXT_FIXTURES_SHOWN } from "../../convex/playerCard/cardLimits";
@@ -252,13 +253,13 @@ const OWN_TEAM = proLeague.teamName;
 /** The preview manager's squad, to name who goes with a claim or a pickup. */
 const PREVIEW_SQUAD = previewPlayers.filter((player) => player.ownerTeamName === OWN_TEAM).map(({ code, name }) => ({ playerCode: code, playerName: name }));
 
-/** In the preview the manager drops his own team's player, has nothing on another team's, claims
- *  one on Scouting's preview waivers and picks up any other. */
+/** In the preview the manager drops his own team's player, has nothing on another team's, has a bid
+ *  in for the one on Scouting's preview waivers and picks up any other. */
 function cardActionOf(playerCode: number): CardAction {
   const player = playerOf(playerCode);
   if (player === undefined) return { kind: "none" };
   if (player.ownerTeamName !== null) return { kind: player.ownerTeamName === OWN_TEAM ? "drop" : "none" };
-  return player.onWaivers === null ? { kind: "pickUp", squad: PREVIEW_SQUAD, full: false } : { kind: "claim", firstRun: player.onWaivers.firstRun, squad: PREVIEW_SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false };
+  return player.onWaivers === null ? { kind: "pickUp", squad: PREVIEW_SQUAD, full: false } : { kind: "claim", firstRun: player.onWaivers.firstRun, squad: PREVIEW_SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [{ claimId: "preview-card-claim" as Id<"waiverClaims">, dropName: null }] };
 }
 
 export const previewPlayerCard: PlayerCardSeam = {

@@ -3,9 +3,11 @@
 // rest of the page is matchPage.test.tsx's.
 
 import { cleanup, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { HOUR_MS } from "../../../convex/shared/time";
 import {
+  manPanelLabel,
   cameOnWords,
   markLabels,
   matchColumns,
@@ -25,7 +27,7 @@ import {
   teamStatsLabel,
   unusedLabel,
 } from "../../../src/premierLeague/words";
-import { freeAgentWords } from "../../../src/shared/words";
+import { freeAgentWords, waiversWords } from "../../../src/shared/words";
 import { expectColumnHeads, expectUnseenHead } from "../../support/src/columnHeads";
 import { man, matchOf, MEN, openMatch } from "../../support/src/matchPage.harness";
 import { ARSENAL, CHELSEA } from "../../support/src/premierLeague.harness";
@@ -55,6 +57,16 @@ describe("the team sheets", () => {
       ["GK", `Arrizabalaga ${unusedLabel}`, "Team 1", `${noFigureWords} ${notCountingLabel}`],
     ]);
     expect(sheetRows(CHELSEA.name)).toEqual([["CM", "Palmer", "Team 2", "7"]]);
+  });
+
+  it("S10.22 a man up for bids is Released, on his sheet and in his panel, never a free agent", async () => {
+    const isak = man(9, "Isak", "home", { onWaivers: true, points: 6 });
+    openMatch({ match: matchOf({ men: [isak] }) });
+    await userEvent.click(await screen.findByRole("button", { name: "Isak" }));
+    expect(sheetRows(ARSENAL.name)).toEqual([["CM", "Isak", waiversWords, "6"]]);
+    await screen.findByRole("table", { name: manPanelLabel("Isak") });
+    expect(screen.getAllByText(waiversWords)).toHaveLength(2);
+    expect(screen.queryByText(freeAgentWords)).toBeNull();
   });
 
   // "people don't think grey means no teams" (Craig, 31 Oct 2026).

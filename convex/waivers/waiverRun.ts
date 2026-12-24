@@ -21,7 +21,7 @@ import { heldAmong, leagueOffers } from "../trades/tradeClose";
 import { report, tryClaim, type Run } from "./claimTrial";
 import { waiverOrderRow } from "./orderSwitch";
 import { unmadeRunAt } from "./runsAhead";
-import { claimedName, leagueClaims } from "./waiverClaims";
+import { claimedName, leagueClaims } from "./claimRows";
 import { unmadeTimesOf } from "./waiverClock";
 import { latestEnded, runInWaiverLock } from "./waiverLock";
 import { orderNow, orderStateKept, windowShutSince, winnersNow, withWinnersLast, wonBy } from "./waiverOrder";

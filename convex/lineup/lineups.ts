@@ -3,11 +3,9 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { managerOf, refuse } from "../shared/leagueAccess";
 import type { LeagueRules } from "../rules/leagueRulesShape";
-import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
 import { GAMEWEEKS_MOST } from "../gameweeks/usedGameweeks";
-import { inUnplayedGameweek } from "../gameweeks/gameweekEnd";
 import { squadAt, squadCodes, squadMovesSince, type MovesSinceOf, type SquadMovesSince } from "../squads/squadPlace";
 import { lostPlayerName, playerNameOf } from "../shared/players";
 import { placementShape } from "../schema";
@@ -132,12 +130,10 @@ type SentLineup = Infer<typeof sentLineup>;
 type NameOf = (playerCode: number) => string;
 
 /** The gameweek a save now goes to, with the league's rules in force in it. Refused once the
- *  season is over, and through a gameweek the league doesn't play: lineups are locked then
- *  (spec/13, Gameweeks). */
-async function openSaveGameweek(ctx: QueryCtx, league: Doc<"leagues">, now: number): Promise<{ fromGameweek: number; rules: LeagueRules }> {
-  const next = await saveGameweekOf(ctx, league._id, now);
+ *  season is over, and at no other time: a gameweek the league skips changes nothing (S13.16). */
+async function openSaveGameweek(ctx: QueryCtx, leagueId: Id<"leagues">, now: number): Promise<{ fromGameweek: number; rules: LeagueRules }> {
+  const next = await saveGameweekOf(ctx, leagueId, now);
   if (next.kind === "seasonOver") refuse(lineupRefusals.seasonOver);
-  if (await inUnplayedGameweek(ctx, league, await leagueDeadlines(ctx, league._id), now)) refuse(lineupRefusals.unplayedGameweek);
   return { fromGameweek: next.gameweek, rules: next.season.inGameweek(next.gameweek) };
 }
 
@@ -212,8 +208,8 @@ export const save = mutation({
   args: { leagueId: v.id("leagues"), lineup: sentLineup, basedOn: v.optional(basedOnShape) },
   returns: v.number(),
   handler: async (ctx, { leagueId, lineup, basedOn }) => {
-    const { league, team } = await managerOf(ctx, leagueId);
-    const { fromGameweek, rules } = await openSaveGameweek(ctx, league, Date.now());
+    const { team } = await managerOf(ctx, leagueId);
+    const { fromGameweek, rules } = await openSaveGameweek(ctx, leagueId, Date.now());
     const existing = await rowInForce(ctx, leagueId, team._id, fromGameweek);
     if (basedOn !== undefined && changedSince(existing, basedOn)) refuse(lineupRefusals.changedElsewhere);
     const nameOf = await checkedSquad(ctx, team._id, lineup);
