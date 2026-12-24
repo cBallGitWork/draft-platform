@@ -21,8 +21,8 @@ test("S16.5: a rule change's letter says each setting it changed, from what to w
     "The format changes from head-to-head to total points.",
     "The deadline changes from 90 minutes to 60 minutes before the first kick-off.",
     "The tie-break order changes from points for, then head-to-head to head-to-head, then points for.",
-    "The biggest squad changes from no limit to 18 players.",
-    "The most from one club changes from 3 players to no limit.",
+    "The most players in a squad changes from no limit to 18.",
+    "The most players from one club changes from 3 to no limit.",
   ]);
 });
 
@@ -47,7 +47,7 @@ test("S16.5: names only the fields and areas of a setting that changed", () => {
     "The fewest defenders starting changes from 0 to 3.",
     "The time for each pick changes from 90 seconds to an hour.",
     "Auto-pick changes from never to after 2 missed picks.",
-    "The waiver order changes from reverse table order to rotating.",
+    "The bid order changes from reverse table order to rolling.",
   ]);
 });
 

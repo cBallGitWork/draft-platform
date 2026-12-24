@@ -15,14 +15,13 @@ import { HOUR_MS, MINUTES_PER_HOUR, SECOND_MS, hoursWords } from "../shared/time
 const changeWords = (name: string, was: string, now: string) => `${capitalised(name)} changes from ${was} to ${now}.`;
 
 const FORMAT_WORDS: Record<LeagueSettings["format"], string> = { headToHead: "head-to-head", totalPoints: "total points" };
-const DOUBLE_GAMEWEEK_WORDS: Record<LeagueSettings["doubleGameweek"], string> = { bothMatches: "both matches counting", bestMatch: "only the best match counting" };
+const DOUBLE_GAMEWEEK_WORDS: Record<LeagueSettings["doubleGameweek"], string> = { bothMatches: "both matches", bestMatch: "the best match only" };
 const TIE_BREAK_WORDS: Record<LeagueSettings["tieBreaks"][number], string> = { pointsFor: "points for", headToHead: "head-to-head", pointsAgainst: "points against" };
 const UNDRAFTED_WORDS: Record<LeagueSettings["draft"]["undrafted"], string> = { waivers: "waivers", freeAgents: "free agents" };
-const TRADE_REVIEW_WORDS: Record<LeagueSettings["trades"]["review"], string> = { none: "nobody", veto: "the commissioner", vote: "the league" };
-const WAIVER_ORDER_WORDS: Record<LeagueSettings["waivers"]["order"], string> = { reverseStandings: "reverse table order", rotating: "rotating" };
+const TRADE_REVIEW_WORDS: Record<LeagueSettings["trades"]["review"], string> = { none: "no one", veto: "the commissioner", vote: "the league" };
+const WAIVER_ORDER_WORDS: Record<LeagueSettings["waivers"]["order"], string> = { reverseStandings: "reverse table order", rotating: "rolling" };
 
 const noLimit = (most: number | null, words: (most: number) => string) => (most === null ? "no limit" : words(most));
-const playersWords = (count: number) => `${count} ${count === 1 ? "player" : "players"}`;
 
 /** A pick's clock as a manager says it: "45 seconds", "2 minutes", "an hour". */
 function clockWords(seconds: number): string {
@@ -50,15 +49,15 @@ function fieldWords<Value extends object>(was: Value, now: Value, lines: { [Fiel
 const SETTING_LINES: { [Setting in keyof LeagueSettings]: (was: LeagueSettings[Setting], now: LeagueSettings[Setting]) => string[] } = {
   format: (was, now) => [changeWords("the format", FORMAT_WORDS[was], FORMAT_WORDS[now])],
   deadline: (was, now) => [changeWords("the deadline", `${was.minutesBeforeFirstKickoff} minutes`, `${now.minutesBeforeFirstKickoff} minutes before the first kick-off`)],
-  doubleGameweek: (was, now) => [changeWords("a double gameweek", DOUBLE_GAMEWEEK_WORDS[was], DOUBLE_GAMEWEEK_WORDS[now])],
+  doubleGameweek: (was, now) => [changeWords("what counts in a double gameweek", DOUBLE_GAMEWEEK_WORDS[was], DOUBLE_GAMEWEEK_WORDS[now])],
   tieBreaks: (was, now) => {
     const order = (breaks: typeof was) => breaks.map((tieBreak) => TIE_BREAK_WORDS[tieBreak]).join(", then ");
     return [changeWords("the tie-break order", order(was), order(now))];
   },
   gamesPerGameweek: (was, now) => [changeWords("the number of games each gameweek", String(was), String(now))],
-  squadMaximum: (was, now) => [changeWords("the biggest squad", noLimit(was, playersWords), noLimit(now, playersWords))],
+  squadMaximum: (was, now) => [changeWords("the most players in a squad", noLimit(was, String), noLimit(now, String))],
   minimumByArea: (was, now) => byAreaWords((area) => `the fewest ${AREA_PLAYER_WORDS[area]} in the squad`, (area) => was?.[area] ?? 0, (area) => now?.[area] ?? 0),
-  maxPerClub: (was, now) => [changeWords("the most from one club", noLimit(was, playersWords), noLimit(now, playersWords))],
+  maxPerClub: (was, now) => [changeWords("the most players from one club", noLimit(was, String), noLimit(now, String))],
   areaLimits: (was, now) => [
     ...byAreaWords((area) => `the fewest ${AREA_PLAYER_WORDS[area]} starting`, (area) => was[area].minimum, (area) => now[area].minimum),
     ...byAreaWords((area) => `the most ${AREA_PLAYER_WORDS[area]} starting`, (area) => was[area].maximum, (area) => now[area].maximum),
@@ -66,18 +65,18 @@ const SETTING_LINES: { [Setting in keyof LeagueSettings]: (was: LeagueSettings[S
   draft: (was, now) =>
     fieldWords(was, now, {
       pickSeconds: ["the time for each pick", clockWords],
-      timeoutsBeforeAutoPick: ["auto-pick", (missed) => (missed === null ? "never" : `after ${missed} missed picks`)],
+      timeoutsBeforeAutoPick: ["auto-pick", (missed) => (missed === null ? "never" : `after ${missed} missed ${missed === 1 ? "pick" : "picks"}`)],
       undrafted: ["where undrafted players go", (goTo) => UNDRAFTED_WORDS[goTo]],
     }),
   trades: (was, now) =>
     fieldWords(was, now, {
       review: ["who can stop a trade", (review) => TRADE_REVIEW_WORDS[review]],
-      deadline: ["the trade deadline", (gameweek) => (gameweek === null ? "none" : `gameweek ${gameweek}`)],
+      deadline: ["the trade deadline", (gameweek) => (gameweek === null ? "no deadline" : `after gameweek ${gameweek}`)],
     }),
   waivers: (was, now) =>
     fieldWords(was, now, {
-      runs: ["when waivers settle", runsWords],
-      order: ["the waiver order", (order) => WAIVER_ORDER_WORDS[order]],
+      runs: ["when bids settle", runsWords],
+      order: ["the bid order", (order) => WAIVER_ORDER_WORDS[order]],
     }),
 };
 

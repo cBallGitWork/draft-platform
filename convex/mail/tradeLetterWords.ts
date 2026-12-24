@@ -54,7 +54,7 @@ export type OfferClosed =
   | { why: "playerLeft"; playerName: string; teamName: string }
   | { why: "leftPremierLeague"; playerName: string };
 
-/** "Lions' offer of Rice for Mbeumo is closed": its players name the offer, so two between the
+/** "Spurs FC's offer of Rice for Mbeumo is closed": its players name the offer, so two between the
  *  same teams can be told apart (#3798). */
 function closedSubject({ fromTeamName, gives, gets }: TradeWords): string {
   const of = (players: readonly string[]) => (players.length === 0 ? "nothing" : andListWords(players));
