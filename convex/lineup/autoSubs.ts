@@ -5,7 +5,7 @@
 
 import type { Position } from "../positions/positionTables";
 import { hasPosition } from "../positions/lines";
-import { STARTER_COUNT, type ClassicLineup, type Lineup, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
+import { STARTER_COUNT, type ClassicLineup, type Lineup, type LineupMode, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
 import { isWorse, standingProblems } from "./standing";
 import { ALL_CELLS, AREAS, byPitchOrder, cellKey, GOALKEEPER_AREA, heldCell, LANES, playsCell, type Area, type Cell, type Lane } from "./pitch";
 import { roleIn, takesRole } from "./roles";
@@ -105,8 +105,7 @@ export function autoSubs(
   if (corrupt.length > 0) {
     throw new Error(`Auto-subs can't work round ${corrupt.map((problem) => problem.kind).join(", ")}`);
   }
-  const holdsPosition = (playerCode: PlayerCode) =>
-    hasPosition(mode.classic ? { positions: NO_POSITIONS, line: lineOf(mode.lines, playerCode) } : { positions: positionsOf(weighed, playerCode), line: null }, mode.classic);
+  const holdsPosition = (playerCode: PlayerCode) => holdsPositionIn(mode, weighed, playerCode);
   // A starter who lost his only position (in classic mode his line) counts as not playing (`S05.71`).
   const positionless = lineup.starters.map(({ playerCode }) => playerCode).filter((playerCode) => !holdsPosition(playerCode));
   const playOf = (playerCode: PlayerCode): GameweekPlay => {
@@ -133,9 +132,7 @@ export function autoSubs(
   for (const absentee of absentees) {
     // A sub who hasn't played yet may still: he comes on provisionally, and keeps the bench's order.
     const available = current.bench.filter((playerCode) => placed.has(playerCode) && playOf(playerCode) !== "didNotPlay");
-    const sub = mode.classic
-      ? firstValidSub(current, absentee, available, weighed, rules)
-      : firstLegalSub(current, absentee, available, weighed, rules, ratingsOf);
+    const sub = firstSubFor(current, absentee, available, weighed, rules, ratingsOf);
     if (sub === undefined) unfilled.push(absentee.playerCode);
     else {
       substitutions.push(sub.substitution);
@@ -147,6 +144,26 @@ export function autoSubs(
     bench: current.bench.filter((playerCode) => !departed.has(playerCode)),
   };
   return { substitutions, unfilled, lineup: stillInSquad, carriedProblems: standingProblems(stillInSquad, positions, rules), positionless };
+}
+
+/** Whether he holds a position, in classic mode a line: a starter without one counts as not playing
+ *  (`S05.71`), and a bench player without one never comes on (`S05.69`, `S22.23`). */
+export function holdsPositionIn(mode: LineupMode, positions: PlayerPositions, playerCode: PlayerCode): boolean {
+  return hasPosition(mode.classic ? { positions: NO_POSITIONS, line: lineOf(mode.lines, playerCode) } : { positions: positionsOf(positions, playerCode), line: null }, mode.classic);
+}
+
+/** The first of `available`, in their order, who can come on for the absentee, and the lineup he
+ *  leaves, the absentee on the bench where he sat; undefined if none can legally. Auto-subs pick this
+ *  way, and so does a man signed for a starter who can't take his slot (signedIn.ts, `S05.76`). */
+export function firstSubFor(
+  lineup: Lineup,
+  absentee: Placement,
+  available: readonly PlayerCode[],
+  positions: PlayerPositions,
+  rules: RulesInMode,
+  ratingsOf: DeadlineRatings,
+): { substitution: AutoSub; lineup: Lineup } | undefined {
+  return rules.mode.classic ? firstValidSub(lineup, absentee, available, positions, rules) : firstLegalSub(lineup, absentee, available, positions, rules, ratingsOf);
 }
 
 /** Classic mode's (spec/22): the first on the bench, in bench order, who keeps the lineup valid
