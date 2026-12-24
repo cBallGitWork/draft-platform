@@ -5,7 +5,7 @@ import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { overMostInSquad } from "../leagues/leagueLimits";
 import { logFailure } from "../shared/errors";
-import { pickFirstLineupAgain } from "../lineup/lineups";
+import { lineupAfterTrade } from "../lineup/signedIn";
 import { bylineOf, fileEvent, fileLetter, runnerSender, wholeLeague } from "../mail/letters";
 import {
   acceptedLetter,
@@ -110,7 +110,7 @@ async function failTrade(ctx: MutationCtx, offer: Doc<"tradeOffers">, words: Tra
 }
 
 /** Makes the trade: its players move at once, the league gets the usual trade letter, each team's
- *  first lineup is picked again, and any other open offer holding one of them closes. If it can't
+ *  first lineup is picked again and a starter traded away hands his slot on (`S05.78`), and any other open offer holding one of them closes. If it can't
  *  be made (`cantMake`), nobody moves and both managers are told. The letter is filed read for `by`
  *  only when `watched`: accepted with no review, not at a review's end. A throw must roll back the
  *  whole mutation, so the caller never catches it in the same transaction (`makeAtReviewEnd`). */
@@ -159,8 +159,8 @@ async function goThrough(ctx: MutationCtx, offer: Doc<"tradeOffers">, by: string
   }
   const overLimits = warnings.filter(({ warnings }) => warnings.length > 0).map(({ teamName }) => teamName);
   await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeMadeLetter(words, overLimits), { readBy: watched ? by : undefined });
-  await pickFirstLineupAgain(ctx, league._id, from._id);
-  await pickFirstLineupAgain(ctx, league._id, to._id);
+  await lineupAfterTrade(ctx, league._id, from._id, { arriving: offer.gets, departed: offer.gives });
+  await lineupAfterTrade(ctx, league._id, to._id, { arriving: offer.gives, departed: offer.gets });
   await closeOffersHolding(ctx, league._id, from._id, offer.gives);
   await closeOffersHolding(ctx, league._id, to._id, offer.gets);
 }
