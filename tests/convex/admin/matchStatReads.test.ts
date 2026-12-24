@@ -2,7 +2,8 @@ import { beforeEach, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { SM_EVENT_TYPE } from "../../../convex/football/feed/sportmonksIds";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { DAY_MS } from "../../../convex/shared/time";
+import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { asAdmin } from "../../support/convex/feeds.harness";
 import { ADMIN, ANN, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { ARSENAL, CHELSEA, PALMER, RICE, SAKA, completeRecord, insertClubs, insertLockedStatus, insertPlayers } from "../../support/convex/footballRows.harness";
@@ -12,7 +13,6 @@ import { GW1, GW2 } from "../../support/convex/seasonPoints.harness";
 // Arsenal v Chelsea, gameweek 1, past full time. Sportmonks sent Saka's 90 minutes and a goal, which
 // the admin has typed over with 78; it sent nothing for Palmer, whose minutes full time worked out;
 // Rice sat on the bench all match.
-
 const { tabMarks, matchOf, playerStatsOf } = api.admin.matchStatReads;
 const NOW = GW1.kickoff + DAY_MS;
 
@@ -23,7 +23,7 @@ beforeEach(async () => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
     await insertPlayers(ctx, [SAKA, RICE, PALMER]);
     await ctx.db.insert("fixtures", GW1);
-    await ctx.db.insert("matchStatsStatus", { fixtureCode: GW1.code, competition: PREMIER_LEAGUE, state: "complete", fullTimeAt: NOW, lastReadAt: NOW });
+    await ctx.db.insert("matchStatsStatus", { fixtureCode: GW1.code, competition: PREMIER_LEAGUE, state: "complete", fullTimeAt: NOW, completeAt: NOW, lastReadAt: NOW });
     // His record holds the admin's figure laid over Sportmonks' (stats/handSetStats.ts).
     await ctx.db.insert("playerMatchStats", { ...completeRecord(SAKA.code, GW1.code, { minutes: 78, goals_scored: 1 }), clubCode: ARSENAL.code });
     await ctx.db.insert("matchStatEdits", { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "minutes", value: 78, feed: 90, by: ADMIN, at: NOW });
@@ -54,22 +54,45 @@ test("S07.13 S07.17: the tab counts the man with no stats and the man whose Spor
 });
 
 test("S07.13 S07.17: a match shows each side's men who played, the bench left out, each club and man marked", async () => {
-  const { locked, sides } = await (await asAdmin(t)).query(matchOf, { fixtureCode: GW1.code });
-  expect(locked).toBe(false);
+  const { sides } = await (await asAdmin(t)).query(matchOf, { fixtureCode: GW1.code });
   expect(sides).toEqual([
     {
       clubCode: ARSENAL.code,
       name: ARSENAL.name,
       marks: { noStats: 0, newer: 1 },
-      men: [{ playerCode: SAKA.code, name: SAKA.name, started: true, minutes: 78, goals: 1, assists: 0, noStats: false, newer: true }],
+      men: [{ playerCode: SAKA.code, name: SAKA.name, position: SAKA.positions[0], started: true, minutes: 78, goals: 1, assists: 0, noStats: false, newer: true }],
     },
     {
       clubCode: CHELSEA.code,
       name: CHELSEA.name,
       marks: { noStats: 1, newer: 0 },
-      men: [{ playerCode: PALMER.code, name: PALMER.name, started: true, minutes: 90, goals: null, assists: null, noStats: true, newer: false }],
+      men: [{ playerCode: PALMER.code, name: PALMER.name, position: PALMER.positions[0], started: true, minutes: 90, goals: null, assists: null, noStats: true, newer: false }],
     },
   ]);
+});
+
+/** The match's stats now provisional, `workedOut` saying whether only worked-out men keep it so. */
+const makeProvisional = (workedOut: true | undefined) =>
+  t.run(async (ctx) => {
+    const status = await ctx.db.query("matchStatsStatus").unique();
+    await ctx.db.patch("matchStatsStatus", status!._id, { state: "provisional", completeAt: undefined, workedOut });
+  });
+
+test("S07.2: a match with every man's stats in says when its correction window locks it", async () => {
+  const { state, locksAt } = await (await asAdmin(t)).query(matchOf, { fixtureCode: GW1.code });
+  expect({ state, locksAt }).toEqual({ state: "complete", locksAt: NOW + FIRST_PLATFORM_SETTINGS.statCorrectionWindowMinutes * MINUTE_MS });
+});
+
+test("S07.16: a match provisional only for worked-out stats says it locks 3 hours after full time", async () => {
+  await makeProvisional(true);
+  const { state, locksAt } = await (await asAdmin(t)).query(matchOf, { fixtureCode: GW1.code });
+  expect({ state, locksAt }).toEqual({ state: "provisional", locksAt: NOW + FIRST_PLATFORM_SETTINGS.dubiousGoalsLockHours * HOUR_MS });
+});
+
+test("S07.2: a match still waiting on a man's stats gives no lock time", async () => {
+  await makeProvisional(undefined);
+  const { state, locksAt } = await (await asAdmin(t)).query(matchOf, { fixtureCode: GW1.code });
+  expect({ state, locksAt }).toEqual({ state: "provisional", locksAt: null });
 });
 
 test("S07.18: a match shows its goals, an own goal counting for the other side", async () => {
@@ -98,7 +121,7 @@ test("S07.19: once the match locks it says so, and the tab no longer counts it",
     await insertLockedStatus(ctx, GW1.code, NOW);
   });
   const admin = await asAdmin(t);
-  expect((await admin.query(matchOf, { fixtureCode: GW1.code })).locked).toBe(true);
+  expect(await admin.query(matchOf, { fixtureCode: GW1.code })).toMatchObject({ state: "locked", locksAt: null });
   expect((await admin.query(playerStatsOf, { fixtureCode: GW1.code, playerCode: SAKA.code })).locked).toBe(true);
   expect(await admin.query(tabMarks, {})).toEqual({ total: { noStats: 0, newer: 0 }, matches: [] });
 });
