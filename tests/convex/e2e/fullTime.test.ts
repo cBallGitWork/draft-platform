@@ -4,7 +4,7 @@ import { STALE_AFTER_MS, startRefusals } from "../../../convex/e2e/startGameweek
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { LIVE_WINDOW_MS } from "../../../convex/shared/dueMatches";
+import { LIVE_WINDOW_MS } from "../../../convex/football/feed/dueMatches";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { GOALS } from "../../../convex/scoring/statKeys";
 import { completeRecord } from "../../support/convex/footballRows.harness";

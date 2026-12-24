@@ -3,7 +3,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { pickFirstLineupAgain } from "../../../convex/lineup/lineups";
 import { autoPickFailedLetter } from "../../../convex/mail/draftLetterWords";
-import { LEAGUE_JOB_FAILED } from "../../../convex/shared/feedSchedule";
+import { LEAGUE_JOB_FAILED } from "../../../convex/football/feed/feedSchedule";
 import { SECOND_MS } from "../../../convex/shared/time";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";

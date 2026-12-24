@@ -1,6 +1,6 @@
 // One record per player per match (#27, spec/07 "Match stats"): when a record is whole, when a match
 // is complete and when it locks. Pure: no I/O and no clock, so the same reads always give the same
-// answers. The records themselves are Sportmonks' (football/sportmonks/sportmonksPlayerStats.ts).
+// answers. The records themselves are Sportmonks' (football/feed/sportmonksPlayerStats.ts).
 
 import type { Infer } from "convex/values";
 import type { lateStatChange, playerMatchRecord } from "../schema";

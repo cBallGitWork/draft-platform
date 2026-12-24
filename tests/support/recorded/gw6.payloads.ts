@@ -8,7 +8,7 @@
 // Every stat Sportmonks sends is there for the six men in `FULL_STATS`; for the rest, only what FPL
 // counted. Swap it for a real read once one is recorded.
 
-import type { RawFixture, SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture, SportmonksPayloads } from "../../../convex/football/feed/sportmonksRaw";
 import read from "./sportmonks-gw6-match.json";
 import { matchIn, recordedSeason } from "./season.payloads";
 

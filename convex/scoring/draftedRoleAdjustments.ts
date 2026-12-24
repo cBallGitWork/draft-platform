@@ -51,7 +51,7 @@ import {
 // The roles' values (spec/05 Roles; #10, #1445): docs/roles-first-values.md, the mixes redrawn
 // around Sportmonks' stats on 9 and 10 Nov 2026 (#1196), as the site's scoring holds them. Each role
 // scores a plain mix of what it is best at and loses for one bad action (`S05.27`). Every stat is a
-// catalogue stat Sportmonks sends (football/sportmonks/sportmonksStats.ts), or an own stat made of
+// catalogue stat Sportmonks sends (football/feed/sportmonksStats.ts), or an own stat made of
 // them (`S05.28`): a test holds that. The bars are Claude's draft, each aimed at its slot's target
 // role bonus a start (spec/05's table), and the backtest refits them (`S05.10`). This file is only
 // where they start: they go into the site's set by migrations/firstRolesVersion.ts, and change by patch after.

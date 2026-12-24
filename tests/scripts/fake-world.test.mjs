@@ -2,9 +2,9 @@
 // S20.17; #2288), asked as the server asks it: through outsideUrl, with OUTSIDE_WORLD_URL set.
 
 import { afterEach, expect, test, vi } from "vitest";
-import { mapSportmonksMatch } from "../../convex/football/sportmonks/sportmonksMatch.ts";
-import { SM_STATE } from "../../convex/football/sportmonks/sportmonksIds.ts";
-import { labelOf } from "../../convex/football/sportmonks/sportmonksPositions.ts";
+import { mapSportmonksMatch } from "../../convex/football/feed/sportmonksMatch.ts";
+import { SM_STATE } from "../../convex/football/feed/sportmonksIds.ts";
+import { labelOf } from "../../convex/football/feed/sportmonksPositions.ts";
 import {
   leagueSeasonsUrl,
   leagueUrl,
@@ -14,7 +14,7 @@ import {
   scheduleUrl,
   seasonTeamsUrl,
   teamSheetsUrl,
-} from "../../convex/football/sportmonks/sportmonksUrls.ts";
+} from "../../convex/football/feed/sportmonksUrls.ts";
 import { SEEDED_MANAGERS } from "../../convex/e2e/seed.ts";
 import { areasOf } from "../../convex/lineup/pitch.ts";
 import { labelPositions } from "../../convex/positions/positionTables.ts";

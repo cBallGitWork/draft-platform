@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { mapSportmonks } from "../../../convex/football/sportmonks/sportmonks";
-import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
-import { smScoreRead } from "../../../convex/football/sportmonks/sportmonksMatch";
+import { mapSportmonks } from "../../../convex/football/feed/sportmonks";
+import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
+import { smScoreRead } from "../../../convex/football/feed/sportmonksMatch";
 import { readEach } from "../../../convex/football/scoreReads";
 import { FIXTURE_CODE, matchIn, recordedOpening } from "../../support/recorded/season.payloads";
 

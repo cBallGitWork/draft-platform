@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { inPremierLeague } from "../shared/competitions";
-import type { Feed } from "../shared/feedSchedule";
+import type { Feed } from "../football/feed/feedSchedule";
 import { earliestOf } from "../gameweeks/deadline";
 import { WEEK_MS } from "../shared/time";
 import type { FeedsOwed, FeedsRead, FeedsReport } from "./feeds";

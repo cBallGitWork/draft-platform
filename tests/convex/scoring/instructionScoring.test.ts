@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { sides } from "../../../convex/football/sportmonks/sportmonks";
-import { mapSportmonksMatch } from "../../../convex/football/sportmonks/sportmonksMatch";
-import { sportmonksPlayerStats } from "../../../convex/football/sportmonks/sportmonksPlayerStats";
+import { sides } from "../../../convex/football/feed/sportmonks";
+import { mapSportmonksMatch } from "../../../convex/football/feed/sportmonksMatch";
+import { sportmonksPlayerStats } from "../../../convex/football/feed/sportmonksPlayerStats";
 import { FIRST_INSTRUCTIONS } from "../../../convex/lineup/instructions";
 import { FIRST_INSTRUCTION_SCORING } from "../../../convex/scoring/draftedInstructionScoring";
 import { FIRST_ROLE_OWN_STATS } from "../../../convex/scoring/draftedRoleAdjustments";

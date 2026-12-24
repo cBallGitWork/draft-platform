@@ -6,7 +6,7 @@ import { logFailure } from "../shared/errors";
 import { playerByCode } from "../shared/players";
 
 // Each match's held team sheets (#45; spec/10, The match page), one row a match, read before kickoff
-// by Sportmonks' live tick (sportmonks/sportmonksTeamSheets.ts). A man the site holds no player for
+// by Sportmonks' live tick (feed/sportmonksTeamSheets.ts). A man the site holds no player for
 // is left out.
 
 type TeamSheetMan = Infer<typeof teamSheetMan>;

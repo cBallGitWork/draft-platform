@@ -119,7 +119,7 @@ export async function liveTickAt(t: TestConvex, time: number, payloads: Gw6Paylo
   vi.setSystemTime(time);
   vi.stubGlobal("fetch", worldFetch(payloads));
   await premierLeagueAlone(t);
-  await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
+  await t.action(internal.football.feed.sportmonksLive.tick, {});
   return (await newestTick(t))!;
 }
 

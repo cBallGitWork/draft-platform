@@ -2,7 +2,7 @@
 // line and how the commentary changed, its state, clock and team stats, home first, and how many men
 // the team sheets name and whether they are confirmed.
 
-import { AWAY, HOME, SM_TEAM_STAT } from "../convex/football/sportmonks/sportmonksIds.ts";
+import { AWAY, HOME, SM_TEAM_STAT } from "../convex/football/feed/sportmonksIds.ts";
 import { errorMessage } from "../convex/shared/errors.ts";
 import { SECOND_MS } from "../convex/shared/time.ts";
 

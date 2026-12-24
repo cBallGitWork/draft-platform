@@ -4,7 +4,7 @@
 
 What the Premier League's and FPL's own feeds sent for each man (issue #7), read from Craig's Mac from
 19 Oct 2026. **The site no longer reads either** (#3459): every stat comes from Sportmonks, each one's
-Sportmonks type in `convex/football/sportmonks/sportmonksStats.ts`. It is kept because the catalogue
+Sportmonks type in `convex/football/feed/sportmonksStats.ts`. It is kept because the catalogue
 still goes by these names (`convex/scoring/statCatalogueList.ts`), past seasons were saved under them,
 and the recordings in `tests/support/recorded/` are of these feeds.
 

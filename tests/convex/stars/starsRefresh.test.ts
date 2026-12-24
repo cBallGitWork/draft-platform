@@ -175,7 +175,7 @@ const setPositions = (t: TestConvex, code: number, set: Position[]) =>
 
 /** A good positions sync's run logged, and every job it starts run. */
 async function positionsSynced(t: TestConvex) {
-  await t.mutation(internal.football.sportmonks.sportmonksPositionsSync.record, {
+  await t.mutation(internal.football.feed.sportmonksPositionsSync.record, {
     competition: PREMIER_LEAGUE,
     trigger: "cron",
     ranAt: Date.now(),

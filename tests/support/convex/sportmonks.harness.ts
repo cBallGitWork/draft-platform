@@ -4,11 +4,11 @@
 
 import { afterEach, beforeEach, expect, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { SEEDED_COMPETITIONS } from "../../../convex/football/sportmonks/sportmonks";
-import { leagueUrl, liveFixturesUrl, liveStandingsUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV, standingsUrl } from "../../../convex/football/sportmonks/sportmonksUrls";
-import type { RawFixture, RawStanding, SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
-import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
-import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmonksStats";
+import { SEEDED_COMPETITIONS } from "../../../convex/football/feed/sportmonks";
+import { leagueUrl, liveFixturesUrl, liveStandingsUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV, standingsUrl } from "../../../convex/football/feed/sportmonksUrls";
+import type { RawFixture, RawStanding, SportmonksPayloads } from "../../../convex/football/feed/sportmonksRaw";
+import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
+import { SPORTMONKS_STAT_IDS } from "../../../convex/football/feed/sportmonksStats";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { SM, sportmonksLiveRead, sportmonksLiveStandings, sportmonksSeason, sportmonksStandings } from "../recorded/sportmonks.payloads";
 import type { TestConvex } from "./test.harness";
@@ -124,7 +124,7 @@ export const ticks = (t: TestConvex) => t.run((ctx) => ctx.db.query("sportmonksL
 /** One six-hourly run, by hand, against a fake Sportmonks. */
 export async function sync(t: TestConvex, payloads: Parameters<typeof fakeSportmonks>[0] = {}) {
   vi.stubGlobal("fetch", fakeSportmonks(payloads));
-  await t.action(internal.football.sportmonks.sportmonksSync.run, { trigger: "manual" });
+  await t.action(internal.football.feed.sportmonksSync.run, { trigger: "manual" });
 }
 
 /** Both seeded competitions held, the Premier League turned on as well. */

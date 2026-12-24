@@ -11,10 +11,10 @@ import { competitionOnly, premierLeagueOnly } from "../shared/competitions";
 import { fixtureByCode } from "../shared/fixtures";
 import { adminOf } from "../shared/leagueAccess";
 import { findClubByCode, playerByCode } from "../shared/players";
-import { FEED_SCHEDULES, FEEDS, feedValidator, isPerCompetition, lateAfterMs } from "../shared/feedSchedule";
-import { sportmonksLiveMatches } from "../football/sportmonks/sportmonksLive";
-import { dueSheetsAt, sheetsOpenAt } from "../football/sportmonks/sportmonksTeamSheets";
-import { competitionsHeld, positionsCompetitions } from "../football/sportmonks/sportmonksSync";
+import { FEED_SCHEDULES, FEEDS, feedValidator, isPerCompetition, lateAfterMs } from "../football/feed/feedSchedule";
+import { sportmonksLiveMatches } from "../football/feed/sportmonksLive";
+import { dueSheetsAt, sheetsOpenAt } from "../football/feed/sportmonksTeamSheets";
+import { competitionsHeld, positionsCompetitions } from "../football/feed/sportmonksSync";
 import { MINUTE_MS, seasonStartAt } from "../shared/time";
 import { lateStatChange } from "../schema";
 

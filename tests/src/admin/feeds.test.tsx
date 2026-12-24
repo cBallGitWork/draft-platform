@@ -6,7 +6,7 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ALWAYS_OWED, judgeFeed } from "../../../convex/admin/feedState";
-import { FEED_NAMES, FEED_SCHEDULES, lateAfterMs } from "../../../convex/shared/feedSchedule";
+import { FEED_NAMES, FEED_SCHEDULES, lateAfterMs } from "../../../convex/football/feed/feedSchedule";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { ADMIN_FEEDS_PATH, ADMIN_PATH } from "../../../src/admin/paths";
 import type { FeedsReport } from "../../../src/admin/seam";

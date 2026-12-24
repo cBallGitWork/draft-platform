@@ -4,7 +4,7 @@ import { internalAction, internalMutation, type MutationCtx, type QueryCtx } fro
 import { failureOf, type RunOutcome } from "./feedState";
 import { sendEmail } from "../outbound/email";
 import { takeTodaysEmail } from "../outbound/emailLimit";
-import { failureEmailKindValidator, feedNameOf, type FailureEmailKind, type Feed } from "../shared/feedSchedule";
+import { failureEmailKindValidator, feedNameOf, type FailureEmailKind, type Feed } from "../football/feed/feedSchedule";
 import { momentIn } from "../shared/moments";
 import { PRODUCT_NAME } from "../shared/product";
 import { DAY_MS, MINUTE_MS, daysWords } from "../shared/time";

@@ -67,12 +67,12 @@ test("each sync pings its check when the cron runs it, and not when it's run by 
   await premierLeagueAlone(t);
   // The six-hourly read of an empty faked feed fails, and is logged.
   silenceConsoleError();
-  await t.action(internal.football.sportmonks.sportmonksSync.run, { trigger: "manual" });
-  await t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger: "manual" });
+  await t.action(internal.football.feed.sportmonksSync.run, { trigger: "manual" });
+  await t.action(internal.football.feed.sportmonksLateStats.run, { trigger: "manual" });
   expect(pinged(fetch)).toEqual([]);
-  await t.action(internal.football.sportmonks.sportmonksSync.run, { trigger: "cron" });
-  await t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger: "cron" });
-  await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
+  await t.action(internal.football.feed.sportmonksSync.run, { trigger: "cron" });
+  await t.action(internal.football.feed.sportmonksLateStats.run, { trigger: "cron" });
+  await t.action(internal.football.feed.sportmonksLive.tick, {});
   expect(pinged(fetch)).toEqual([`${BASE}/sportmonks-sync`, `${BASE}/late-stats`, `${BASE}/sportmonks-live-tick`]);
 });
 

@@ -184,7 +184,7 @@ export const footballTables = {
     "number",
   ]),
   /** Each competition's table for its current season, a row a club, by Sportmonks' ids (spec/18
-   *  `S18.2`, #3824), rewritten by each six-hourly read (sportmonks/sportmonksStandings.ts). `season`
+   *  `S18.2`, #3824), rewritten by each six-hourly read (feed/sportmonksStandings.ts). `season`
    *  is the year it starts. New with #3824, so every field it brought is set. The live tick rewrites
    *  it too while a match of the competition is being played (spec/18 `S18.4`, #3825): `provisional`
    *  while one of them still is, and `gameweekStart` the club's place as the live gameweek began,

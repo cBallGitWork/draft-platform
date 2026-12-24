@@ -4,11 +4,11 @@ import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated
 import { liveTickFeed } from "../schema";
 import { timedJobsOn } from "../heartbeats/heartbeat";
 import { PREMIER_LEAGUE } from "../shared/competitions";
-import { everyMs, FEED_SCHEDULES } from "../shared/feedSchedule";
-import { sportmonksLiveMatches } from "../football/sportmonks/sportmonksLive";
-import { dueSheetsAt, sheetsOpenAt } from "../football/sportmonks/sportmonksTeamSheets";
-import { competitionsHeld } from "../football/sportmonks/sportmonksSync";
-import { sportmonksToken } from "../football/sportmonks/sportmonks";
+import { everyMs, FEED_SCHEDULES } from "../football/feed/feedSchedule";
+import { sportmonksLiveMatches } from "../football/feed/sportmonksLive";
+import { dueSheetsAt, sheetsOpenAt } from "../football/feed/sportmonksTeamSheets";
+import { competitionsHeld } from "../football/feed/sportmonksSync";
+import { sportmonksToken } from "../football/feed/sportmonks";
 
 // The live ticks run only near matches (#1999, the Convex quota): no cron every minute, but a chain.
 // Each tick schedules the next a minute on while it had a match to read, and otherwise sleeps until
@@ -55,7 +55,7 @@ export const LIVE_TICK_FEEDS = Object.keys(CHAINS) as LiveTickFeed[];
 
 /** Each feed's tick, as the chain schedules it. */
 const TICKS = {
-  sportmonksLive: internal.football.sportmonks.sportmonksLive.tick,
+  sportmonksLive: internal.football.feed.sportmonksLive.tick,
 } as const;
 
 /** How long a busy tick waits before the next: the live tick's minute. */

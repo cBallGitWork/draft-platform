@@ -3,7 +3,7 @@ import { internal } from "../_generated/api";
 import { internalAction, type MutationCtx } from "../_generated/server";
 import { TIMED_JOBS_SETTING } from "../outbound/deploymentSettings";
 import { OUTBOUND_TIMEOUT_MS } from "../outbound/timeouts";
-import { everyMs, type Every } from "../shared/feedSchedule";
+import { everyMs, type Every } from "../football/feed/feedSchedule";
 import { HOUR_MS } from "../shared/time";
 
 // Each timed job in crons.ts pings Healthchecks.io when it finishes (docs/PLAN.md, "No

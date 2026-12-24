@@ -195,7 +195,7 @@ test("with no match due, no feed is read and the run is still recorded", async (
   const fetch = vi.fn();
   vi.stubGlobal("fetch", fetch);
 
-  await t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger: "manual" });
+  await t.action(internal.football.feed.sportmonksLateStats.run, { trigger: "manual" });
 
   expect(fetch).not.toHaveBeenCalled();
   const [run] = await t.query(internal.stats.matchStats.latest, {});

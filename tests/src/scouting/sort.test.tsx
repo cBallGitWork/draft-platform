@@ -4,7 +4,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { HELD_STATS } from "../../../convex/football/sportmonks/sportmonksPlayerStats";
+import { HELD_STATS } from "../../../convex/football/feed/sportmonksPlayerStats";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
 import { columns, noFigureWords, noStatWords, statLabel } from "../../../src/scouting/words";

@@ -15,7 +15,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SPORTMONKS_TOKEN_ENV } from "../convex/football/sportmonks/sportmonksUrls.ts";
+import { SPORTMONKS_TOKEN_ENV } from "../convex/football/feed/sportmonksUrls.ts";
 import { ADMIN_EMAIL_SETTING, E2E_FUNCTIONS_SETTING, OUTSIDE_WORLD_SETTING, RESEND_KEY_SETTING, SITE_URL_SETTING } from "../convex/outbound/deploymentSettings.ts";
 import { startFakeWorld } from "./fake-world.mjs";
 import { COMPETITIONS } from "./fresh-start.mjs";
@@ -32,7 +32,7 @@ const FAKE_RESEND_KEY = "re_e2e_fake";
 /** Sportmonks' token on the throwaway server: its reads go to the fake world, which takes any. */
 const FAKE_SPORTMONKS_TOKEN = "sportmonks-e2e-fake";
 /** The reads that load the football, in order: clubs, players and matches, then each man's position. */
-const FOOTBALL_READS = ["football/sportmonks/sportmonksSync:run", "football/sportmonks/sportmonksPositionsSync:run"];
+const FOOTBALL_READS = ["football/feed/sportmonksSync:run", "football/feed/sportmonksPositionsSync:run"];
 const PLAYWRIGHT_CLI = join(CHECKOUT, "node_modules", "@playwright", "test", "cli.js");
 
 /** The settings Playwright and its tests read from the run. */

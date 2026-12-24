@@ -2,7 +2,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import { emailIfFailed, type FailedCompetition } from "./feedFailureEmails";
 import { failureOf, type FeedRuns, type RunOutcome } from "./feedState";
-import { FEED_RUN_TABLES, isPerCompetition, type Feed } from "../shared/feedSchedule";
+import { FEED_RUN_TABLES, isPerCompetition, type Feed } from "../football/feed/feedSchedule";
 
 // Each feed's status row (#2500): its last run, last success and last error, kept as each run is
 // logged, so the feeds page (admin/feeds.ts) reads one row a feed, where it read up to `RUNS_READ`

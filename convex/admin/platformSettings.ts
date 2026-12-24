@@ -1,5 +1,5 @@
 import { v, type VFloat64 } from "convex/values";
-import { FEEDS, lateAfterSetting, type Feed, type LateAfterSetting } from "../shared/feedSchedule";
+import { FEEDS, lateAfterSetting, type Feed, type LateAfterSetting } from "../football/feed/feedSchedule";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { adminOf, refuse } from "../shared/leagueAccess";
 import { savedSetting, saveSetting } from "../shared/platformSettingRows";

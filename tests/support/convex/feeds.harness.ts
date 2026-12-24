@@ -5,7 +5,7 @@ import { api } from "../../../convex/_generated/api";
 import type { FeedsReport } from "../../../convex/admin/feeds";
 import { feedsReportAt } from "../../../convex/admin/feedState";
 import { keepFeedStatus } from "../../../convex/admin/feedStatuses";
-import { FEED_RUN_TABLES, type Feed } from "../../../convex/shared/feedSchedule";
+import { FEED_RUN_TABLES, type Feed } from "../../../convex/football/feed/feedSchedule";
 import { asAdmin } from "./positionsSync.harness";
 import type { TestConvex } from "./test.harness";
 

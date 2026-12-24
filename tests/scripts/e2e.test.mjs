@@ -3,7 +3,7 @@
 
 import { expect, test } from "vitest";
 import { E2E_FUNCTIONS_SETTING, OUTSIDE_WORLD_SETTING, SITE_URL_SETTING, TIMED_JOBS_SETTING } from "../../convex/outbound/deploymentSettings.ts";
-import { SPORTMONKS_TOKEN_ENV } from "../../convex/football/sportmonks/sportmonksUrls.ts";
+import { SPORTMONKS_TOKEN_ENV } from "../../convex/football/feed/sportmonksUrls.ts";
 import { serverSettings } from "../../scripts/e2e.mjs";
 
 const settings = serverSettings({ fakeUrl: "http://127.0.0.1:2", siteUrl: "http://localhost:3", keys: { JWKS: "{}" } });

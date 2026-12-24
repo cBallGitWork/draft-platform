@@ -13,7 +13,7 @@ import { earliestOf } from "../gameweeks/deadline";
 import { heldChunks, linesOf, writeChunks } from "./commentaryChunks";
 
 // Each live match's commentary, written by Sportmonks' live tick from the read its points come from
-// (#1426, sportmonks/sportmonksCommentary.ts) and stored one row a match, its lines in chunks (#43,
+// (#1426, feed/sportmonksCommentary.ts) and stored one row a match, its lines in chunks (#43,
 // #2004, spec/10, The commentary). Each read replaces the lines whole, writing only the chunks that
 // change, so a reworded line is rewritten and a deleted one goes; once the match is no longer
 // polled they stay as written. A failed read, a stream behind the clock or an unworded line marks

@@ -1,4 +1,4 @@
-import { ASSIST_REASON } from "../../../convex/football/sportmonks/sportmonksAssistRule";
+import { ASSIST_REASON } from "../../../convex/football/feed/sportmonksAssistRule";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { previewClub, previewSays } from "../../shared/preview";

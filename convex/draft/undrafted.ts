@@ -4,7 +4,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type QueryCtx } from "../_generated/server";
 import type { PositionedNow } from "../positions/playerLines";
 import { orTell } from "../shared/errors";
-import { LEAGUE_JOB_FAILED } from "../shared/feedSchedule";
+import { LEAGUE_JOB_FAILED } from "../football/feed/feedSchedule";
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { currentClubs, currentPlayersAt } from "../shared/players";
 import { heldCodesIn } from "../squads/squadPlace";

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmonksStats";
+import { SPORTMONKS_STAT_IDS } from "../../../convex/football/feed/sportmonksStats";
 import type { Cell } from "../../../convex/lineup/pitch";
 import { DEFAULT_ROLES } from "../../../convex/lineup/roles";
 import { FIRST_ROLES, FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";

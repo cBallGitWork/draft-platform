@@ -4,7 +4,7 @@ import { internalMutation, type QueryCtx } from "../_generated/server";
 import { sideTeamStats } from "../schema";
 
 // Each match's five team stats (#45; spec/10, The match page), read with its points by Sportmonks'
-// live tick and late stats (sportmonks/sportmonksTeamStats.ts, #1426) and stored one row a match.
+// live tick and late stats (feed/sportmonksTeamStats.ts, #1426) and stored one row a match.
 // Each read replaces the held five, as they are running totals. A read with none, or one that fails,
 // leaves them; a failure is on the team stats feed's own row (#522).
 

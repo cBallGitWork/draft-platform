@@ -38,7 +38,7 @@ export const PROMOTE_UNTIL_HOUR = 12;
 /** How long before a kick-off the move up holds off. */
 export const KICKOFF_GAP_MINUTES = 60;
 /** How long past its kick-off a match FPL hasn't marked started still counts as on, since FPL can mark it late. As long
- *  as a match is read live (LIVE_WINDOW_MS, convex/shared/dueMatches.ts, which plain node can't load; the test holds them equal). */
+ *  as a match is read live (LIVE_WINDOW_MS, convex/football/feed/dueMatches.ts, which plain node can't load; the test holds them equal). */
 export const LATE_START_HOURS = 4;
 /** The commit status Vercel posts on each commit of `main`, for staging's build of it. */
 const VERCEL_STATUS = "Vercel";

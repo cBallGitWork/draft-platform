@@ -73,6 +73,9 @@ export const STILL_IMPORTING_SCHEMA: string[] = [
 export const STILL_USED_BY_THREE: string[] = [
   "convex/admin/platformSettings",
   "convex/draft/draftRow",
+  // Moved out of shared/ with the feed by Craig's call on #3448: football-only, so the feed's.
+  "convex/football/feed/dueMatches",
+  "convex/football/feed/feedSchedule",
   "convex/football/matchCommentary",
   "convex/football/matchScores",
   "convex/gameweekScorer/gameweekScores",
