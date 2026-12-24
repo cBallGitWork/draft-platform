@@ -11,10 +11,9 @@ import { STAT_CATALOGUE } from "../scoring/statCatalogueList";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { inPremierLeague } from "../shared/competitions";
 import { adminOf } from "../shared/leagueAccess";
-import { readMatchOf } from "../stats/dubiousGoalRows";
 import { handSetOf } from "../stats/handSetStats";
 import { ASSISTS, GOALS, MINUTES_STAT } from "../stats/matchRecords";
-import { matchRecordOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
+import { matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 
 // What the admin's Matches tab reads of a played match (spec/07 S07.13, S07.16, S07.17, S07.19; #3878,
 // part of #2194; docs/design/approved/admin-matches/README.md): its goals and each side's men who played,

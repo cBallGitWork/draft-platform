@@ -3,7 +3,8 @@ import { api } from "../../../convex/_generated/api";
 import { SM_EVENT_TYPE } from "../../../convex/football/feed/sportmonksIds";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { DAY_MS } from "../../../convex/shared/time";
-import { ADMIN, ANN, actingAs, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { asAdmin } from "../../support/convex/feeds.harness";
+import { ADMIN, ANN, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { ARSENAL, CHELSEA, PALMER, RICE, SAKA, completeRecord, insertClubs, insertLockedStatus, insertPlayers } from "../../support/convex/footballRows.harness";
 import { GW1, GW2 } from "../../support/convex/seasonPoints.harness";
 
@@ -45,17 +46,15 @@ beforeEach(async () => {
   });
 });
 
-const asAdmin = () => actingAs(t, ADMIN);
-
 test("S07.13 S07.17: the tab counts the man with no stats and the man whose Sportmonks figure differs from the admin's", async () => {
-  expect(await (await asAdmin()).query(tabMarks, {})).toEqual({
+  expect(await (await asAdmin(t)).query(tabMarks, {})).toEqual({
     total: { noStats: 1, newer: 1 },
     matches: [{ fixtureCode: GW1.code, marks: { noStats: 1, newer: 1 } }],
   });
 });
 
 test("S07.13 S07.17: a match shows each side's men who played, the bench left out, each club and man marked", async () => {
-  const { locked, sides } = await (await asAdmin()).query(matchOf, { fixtureCode: GW1.code });
+  const { locked, sides } = await (await asAdmin(t)).query(matchOf, { fixtureCode: GW1.code });
   expect(locked).toBe(false);
   expect(sides).toEqual([
     {
@@ -72,7 +71,7 @@ test("S07.13 S07.17: a match shows each side's men who played, the bench left ou
 });
 
 test("S07.18: a match shows its goals, an own goal counting for the other side", async () => {
-  const { goals } = await (await asAdmin()).query(matchOf, { fixtureCode: GW1.code });
+  const { goals } = await (await asAdmin(t)).query(matchOf, { fixtureCode: GW1.code });
   expect(goals).toEqual([
     { eventId: 1, minute: expect.any(String), clubCode: ARSENAL.code, scorer: { playerCode: SAKA.code, name: SAKA.name }, ownGoal: false },
     { eventId: 2, minute: expect.any(String), clubCode: ARSENAL.code, scorer: { playerCode: PALMER.code, name: PALMER.name }, ownGoal: true },
@@ -80,13 +79,13 @@ test("S07.18: a match shows its goals, an own goal counting for the other side",
 });
 
 test("S07.17: a man's stats give Sportmonks' figure beside the admin's, and say it differs", async () => {
-  const { stats } = await (await asAdmin()).query(playerStatsOf, { fixtureCode: GW1.code, playerCode: SAKA.code });
+  const { stats } = await (await asAdmin(t)).query(playerStatsOf, { fixtureCode: GW1.code, playerCode: SAKA.code });
   expect(stats).toContainEqual({ stat: "minutes", sportmonks: 90, workedOut: null, yours: 78, newer: true });
   expect(stats).toContainEqual({ stat: "goals_scored", sportmonks: 1, workedOut: null, yours: null, newer: false });
 });
 
 test("S07.16: a man Sportmonks sent nothing for shows full time's worked-out figure, never as Sportmonks'", async () => {
-  const { stats } = await (await asAdmin()).query(playerStatsOf, { fixtureCode: GW1.code, playerCode: PALMER.code });
+  const { stats } = await (await asAdmin(t)).query(playerStatsOf, { fixtureCode: GW1.code, playerCode: PALMER.code });
   expect(stats).toEqual([{ stat: "minutes", sportmonks: null, workedOut: 90, yours: null, newer: false }]);
 });
 
@@ -96,7 +95,7 @@ test("S07.19: once the match locks it says so, and the tab no longer counts it",
     await ctx.db.delete("matchStatsStatus", status!._id);
     await insertLockedStatus(ctx, GW1.code, NOW);
   });
-  const admin = await asAdmin();
+  const admin = await asAdmin(t);
   expect((await admin.query(matchOf, { fixtureCode: GW1.code })).locked).toBe(true);
   expect((await admin.query(playerStatsOf, { fixtureCode: GW1.code, playerCode: SAKA.code })).locked).toBe(true);
   expect(await admin.query(tabMarks, {})).toEqual({ total: { noStats: 0, newer: 0 }, matches: [] });
@@ -107,5 +106,5 @@ test("S07.13: a match not yet past full time marks nothing on the tab", async ()
     await ctx.db.insert("fixtures", GW2);
     await ctx.db.insert("playerMatchStats", { ...completeRecord(SAKA.code, GW2.code, {}, { arrived: false }), clubCode: ARSENAL.code });
   });
-  expect((await (await asAdmin()).query(tabMarks, {})).matches.map(({ fixtureCode }) => fixtureCode)).toEqual([GW1.code]);
+  expect((await (await asAdmin(t)).query(tabMarks, {})).matches.map(({ fixtureCode }) => fixtureCode)).toEqual([GW1.code]);
 });
