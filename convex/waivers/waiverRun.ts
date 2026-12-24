@@ -113,11 +113,12 @@ async function tidyUp(ctx: MutationCtx, run: Run, queues: Queues, order: readonl
 }
 
 /** Runs the league's waivers for its run time `at`, once: skipped in the lock or until the draft
- *  is over (#1326). Run waivers now makes one with `at` its moment (waiverRunNow.ts, `S08.31`). */
-export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: number): Promise<void> {
+ *  is over (#1326). Run waivers now makes one with `at` its moment (waiverRunNow.ts, `S08.31`).
+ *  Returns how many claims it had in, none when skipped. */
+export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: number): Promise<number> {
   const league = await ctx.db.get("leagues", leagueId);
   const held = await waiverOrderRow(ctx, leagueId);
-  if (league === null || !leagueOpens(league) || (held !== null && at <= held.ranAt)) return;
+  if (league === null || !leagueOpens(league) || (held !== null && at <= held.ranAt)) return 0;
   const season = await seasonRules(ctx, leagueId);
   const now = Date.now();
   const deadlines = await leagueDeadlines(ctx, leagueId);
@@ -132,7 +133,7 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
       : ctx.db.patch("waiverOrders", held._id, { winners, gameweek, ranAt: at, madeAt, delayedRun: undefined });
   if (!(await draftIsOver(ctx, leagueId)) || (await runInWaiverLock(ctx, deadlines, now, at))) {
     await save(startWinners);
-    return;
+    return 0;
   }
 
   const onWaivers = await waiverRowsIn(ctx, leagueId);
@@ -155,6 +156,7 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
     positioned: await positionedIn(ctx, leagueId),
   };
   const queues = await claimQueues(ctx, run, onWaivers);
+  const claimsIn = [...queues.values()].reduce((count, queue) => count + queue.length, 0);
   const order = await orderNow(ctx, league, season, state, gameweek);
   const { winners, wonNow, bids } = await playClaims(ctx, run, queues, order, startWinners);
   // Each team that won has its lineup seen to once, from its squad after all its claims: the
@@ -164,9 +166,10 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
   await tidyUp(ctx, run, queues, order);
   await save(winners, at);
   // One email to each manager who had a bid (spec/11 S11.1; waiverEmails.ts).
-  if (bids.length === 0) return;
+  if (bids.length === 0) return claimsIn;
   const managers = [...groupedBy(bids, ({ to }) => to)].map(([to, his]) => ({ to, lines: his.map(({ line }) => line) }));
   await ctx.scheduler.runAfter(0, internal.waivers.waiverEmails.emailResults, { leagueName: league.name, managers });
+  return claimsIn;
 }
 
 /** Runs the league's waivers for its run time `at`, unless already run for it: every claim or none (waiverRunRetries.ts). */

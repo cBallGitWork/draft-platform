@@ -46,6 +46,12 @@ function withDropped(joined: string, dropped: Extract<LeagueEvent, { kind: "play
   return `${joined} and dropped ${dropped.playerName}. ${afterDropWords(dropped)}`;
 }
 
+/** To the whole league when `who`, who runs it, presses Run waivers now with no claims in: the
+ *  claims' own letters tell the rest (S08.40). */
+export function ranEarlyLetter(who: string): Words {
+  return { subject: "Bids settled early", body: `${who} settled bids early, with none in. Free agency is open.` };
+}
+
 /** Why a waiver claim failed (spec/08): another team was ahead, the player claimed has left the
  *  Premier League (#1327) or has no position yet (`S08.36`), the player he named to drop was
  *  already gone or held in a trade under review (#383), or the squad's limits. */

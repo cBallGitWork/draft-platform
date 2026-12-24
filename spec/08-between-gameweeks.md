@@ -53,6 +53,9 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
 - The commissioner can press **Run waivers now**, which runs the waiver claims at once instead of
   waiting for the next scheduled run (Craig, 16 Nov 2026, #2267: "A yes"; Fantrax has the same).
   `S08.31`
+- Run waivers now with no claims in sends the whole league one Mail letter saying waivers ran
+  early and free agency is open; claims that win or lose keep their own letters (Craig, 24 Dec
+  2026, on #3410: "Send one letter"). `S08.40`
 - Both runs work alike: every player whose 24 hours are up is claimed in order. A drop on Tuesday
   at 10:00 makes Wednesday's run; one after 18:00 on Tuesday makes Thursday's.
 - The window: from the first waiver run after a gameweek to the next deadline, when players are free

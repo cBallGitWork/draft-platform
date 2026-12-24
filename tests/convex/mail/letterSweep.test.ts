@@ -18,7 +18,7 @@ import { leagueWithPeople } from "../../support/convex/leagueDeletion.harness";
 import { actingAs, ADMIN, COMMISSIONER, teamsIn, type TestConvex, ANN, BOB, CAT, DAN, freshLeague } from "../../support/convex/leagues.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
-import { NEXT, PALMER, SAKA } from "../../support/convex/waivers.harness";
+import { NEXT, PALMER, SAKA, waiverLeague } from "../../support/convex/waivers.harness";
 import { tradeLeague } from "../../support/convex/trades.harness";
 
 // The letter sweep (#2133): every change the commissioner or the admin makes in a league files a
@@ -173,6 +173,8 @@ const SWEPT: Record<string, Sweep<World>> = {
       });
     },
   }),
+  // With no claims in, the press tells the league itself (S08.40); with some, their own letters do.
+  "waivers/waiverRunNow:runNow": sweep({ world: waiverLeague, change: ({ leagueId }, by) => by.mutation(api.waivers.waiverRunNow.runNow, { leagueId }) }),
   "mail/mail:writeToLeague": sweep({ world: seasonLeague, change: ({ leagueId }, by) => by.mutation(api.mail.mail.writeToLeague, { leagueId, subject: "Kick-off", body: "Good luck all." }) }),
   // The draft's own letters are spec/04's (Mail): starting it tells the first pick's manager he's up.
   "draft/draftStart:start": sweep({ world: draftLeague, told: [ANN], change: ({ leagueId }, by) => by.mutation(api.draft.draftStart.start, { leagueId }) }),
@@ -230,8 +232,6 @@ const NO_LETTER: Record<string, string> = {
   "admin/testMode:resetLeague": "spec/20 S20.26 names no letter for test mode's reset: a staging-only tool for the admin's own testing, never on live",
   "admin/testMode:nextWaiverRun": "spec/20 S20.26 names no letter for test mode's next waiver run: a staging-only tool, and the run it starts is the league's own (spec/08)",
   "admin/testLeague:signInAs": "Not a change to the league: a staging-only sign-in as one of its bots (spec/20 S20.28)",
-  "waivers/waiverRunNow:runNow":
-    "spec/08 S08.31: a run now tells managers in Mail through the run's own letters, each claim's (S16.5's waiver results; Craig, 10 Dec 2026, on #2865: \"managers told in Mail\"), never one about the press",
 };
 
 /** Each letter filed in the league, oldest first, as who it went to. */

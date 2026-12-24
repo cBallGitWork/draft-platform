@@ -1,5 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
+import { wholeLeague } from "../../../convex/mail/letters";
+import { ranEarlyLetter } from "../../../convex/mail/waiverLetterWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { runNowRefusals } from "../../../convex/waivers/waiverRunNow";
@@ -38,6 +40,28 @@ test("S08.31 a run made now decides the claims whose 24 hours are up, opens free
   vi.setSystemTime(Date.now() + DAY_MS + MINUTE_MS);
   await w.t.mutation(internal.waivers.waiverRun.run, { leagueId: w.leagueId, at: Date.now() });
   expect(await w.stateOf(PALMER)).toMatchObject({ kind: "owned", teamId: w.catsTeam });
+});
+
+const lettersAbout = (subject: string) => w.t.run(async (ctx) => (await ctx.db.query("letters").collect()).filter((letter) => letter.subject === subject));
+
+test("S08.40 S16.17 a run now with no claims in tells the whole league, from whoever pressed it, read by them", async () => {
+  await w.onWaivers([SAKA]);
+
+  await runNow();
+
+  const letters = await lettersAbout(ranEarlyLetter("").subject);
+  expect(letters.map(({ to }) => to).sort()).toEqual(await w.t.run(async (ctx) => [...new Set(await wholeLeague(ctx, (await ctx.db.get("leagues", w.leagueId))!))].sort()));
+  expect(letters[0]).toMatchObject({ kind: "waivers", sender: { runner: COMMISSIONER, part: "commissioner" } });
+  expect(letters.filter(({ readAt }) => readAt !== undefined).map(({ to }) => to)).toEqual([COMMISSIONER]);
+});
+
+test("S08.40 a run now with claims in sends no letter of its own, only the claims'", async () => {
+  await w.onWaivers([SAKA]);
+  await w.claim(BOB, SAKA);
+
+  await runNow();
+
+  expect(await lettersAbout(ranEarlyLetter("").subject)).toEqual([]);
 });
 
 test("S08.31 a run now is refused in the lock, naming the gameweek under way", async () => {
