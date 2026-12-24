@@ -6,8 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { ADMIN_SCORING_PATH } from "../../../src/admin/paths";
 import type { Rule, Scoring } from "../../../src/scoring/editing";
 import { scoringPath } from "../../../src/scoring/paths";
-import { boxLabel, categoriesLabel, draftTabWords, saveDraftWords, saveLiveAsked } from "../../../src/scoring/words";
-import { saveWords } from "../../../src/rules/words";
+import { boxLabel, categoriesLabel, draftTabWords, saveDraftWords, saveFixWords, saveLiveAsked } from "../../../src/scoring/words";
 import { pressAndSayYes } from "./confirm";
 import type { ScoringData } from "./scoring.harness";
 import { adminSeeing, league, openApp, withNoPart } from "./shell.harness";
@@ -31,15 +30,21 @@ export async function retype(column: string, row: string, text: string) {
   if (text !== "") await userEvent.type(box(column, row), text);
 }
 /** Saves the live set, saying yes to its question. */
-export const save = () => pressAndSayYes(saveWords, saveLiveAsked);
+export const save = () => pressAndSayYes(saveFixWords, saveLiveAsked);
 /** The Draft patch tab, opened once the editor has loaded. */
 export async function openDraftTab() {
   await categories();
-  await userEvent.click(screen.getByRole("button", { name: draftTabWords }));
+  await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${draftTabWords}`) }));
+}
+/** The editor opened on the changes not announced, where everything about a category changes. */
+export async function openNotAnnounced(data: ScoringData = {}) {
+  const app = openScoring(data);
+  await openDraftTab();
+  return app;
 }
 export const saveDraft = () => userEvent.click(screen.getByRole("button", { name: saveDraftWords }));
 /** The scoring set the seam was asked to save. */
 export const savedSet = (app: App): Scoring => app.scoring.save.mock.calls[0][0];
 /** The scoring set the seam was asked to save as the draft patch. */
 export const draftedSet = (app: App): Scoring => app.scoring.saveDraft.mock.calls[0][0];
-export const savedRule =(app: App, stat: string): Rule | undefined => savedSet(app).rules.find((rule) => rule.stat === stat);
+export const draftedRule = (app: App, stat: string): Rule | undefined => draftedSet(app).rules.find((rule) => rule.stat === stat);

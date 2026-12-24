@@ -184,7 +184,7 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 | Player scoring, read only | `/leagues/$leagueId/scoring` | src/scoring/ScoringPage.tsx | spec/14 Who owns it | built |
 | League settings | `/leagues/$leagueId/settings` | src/leagueSettings/SettingsPage.tsx | spec/03, spec/09 | built |
 | Admin dashboard (Positions) | `/admin` | src/admin/positionsTab/PositionsTab.tsx | spec/15 The admin, spec/06 | built |
-| Scoring, a tab of the admin dashboard: the rules editor | `/admin/scoring` | src/scoring/ScoringPage.tsx | spec/14 The rules editor | built |
+| Scoring, a tab of the admin dashboard: the rules editor | `/admin/scoring` | src/scoring/ScoringTab.tsx | spec/14 The rules editor | built |
 | Feeds, a tab of the admin dashboard | `/admin/feeds` | src/admin/feedsTab/FeedsTab.tsx | spec/15 The admin | built |
 | Feedback, a tab of the admin dashboard | `/admin/feedback` | src/admin/FeedbackTab.tsx | spec/15 The admin | built |
 | Availability, a tab of the admin dashboard | `/admin/availability` | src/admin/AvailabilityTab.tsx | spec/06, spec/09 | built |

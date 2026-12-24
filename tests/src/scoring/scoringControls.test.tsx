@@ -5,40 +5,47 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { discardWords, saveWords } from "../../../src/rules/words";
-import { byAreaWords, columnWords, everyoneWords, saveLiveAsked, shapeLabel, shapeWords, wholePointsWords } from "../../../src/scoring/words";
+import { discardWords } from "../../../src/rules/words";
+import { columnWords, everyoneWords, limitWords, saveFixWords, saveLiveAsked, shapeLabel, shapeWords, wholePointsWords } from "../../../src/scoring/words";
 import { cancelWords } from "../../../src/shared/controls/words";
 import { pressToAsk } from "../../support/src/confirm";
-import { saveButton } from "../../support/src/leagueSettingsScreen.harness";
-import { box, categories, choose, openScoring, save, savedRule, savedSet } from "../../support/src/scoringScreen.harness";
+import { box, categories, choose, draftedRule, draftedSet, openNotAnnounced, openScoring, retype, save, saveDraft } from "../../support/src/scoringScreen.harness";
 
 const tickBox = (name: string) => screen.getByRole("checkbox", { name }) as HTMLInputElement;
+const saveFixButton = () => screen.getByRole("button", { name: saveFixWords }) as HTMLButtonElement;
+/** Live, with one value changed. */
+async function openEdited() {
+  const app = openScoring();
+  await choose("Assists");
+  await retype(columnWords.points, everyoneWords, "4");
+  return app;
+}
 const pointsKey = (name: string) => screen.getByRole("radio", { name }) as HTMLInputElement;
 
 describe("a tick box", () => {
   it("toggles from a click on its row, and back from a click on its words", async () => {
-    openScoring();
+    await openNotAnnounced();
     await choose("Assists");
-    await userEvent.click(tickBox(byAreaWords).closest("label")!);
-    expect(tickBox(byAreaWords).checked).toBe(true);
+    await userEvent.click(tickBox(limitWords).closest("label")!);
+    expect(tickBox(limitWords).checked).toBe(true);
 
-    await userEvent.click(screen.getByText(byAreaWords));
-    expect(tickBox(byAreaWords).checked).toBe(false);
+    await userEvent.click(screen.getByText(limitWords));
+    expect(tickBox(limitWords).checked).toBe(false);
   });
 
   it("toggles from the keyboard: Space on the focused box", async () => {
-    const app = openScoring();
+    const app = await openNotAnnounced();
     await categories();
     tickBox(wholePointsWords).focus();
     await userEvent.keyboard(" ");
     expect(tickBox(wholePointsWords).checked).toBe(true);
-    await save();
+    await saveDraft();
 
-    expect(savedSet(app).wholePointsOnly).toBe(true);
+    expect(draftedSet(app).wholePointsOnly).toBe(true);
   });
 
   it("stays a real checkbox, its drawn tick hidden from screen readers", async () => {
-    openScoring();
+    await openNotAnnounced();
     await categories();
     const row = tickBox(wholePointsWords).closest("label");
 
@@ -49,7 +56,7 @@ describe("a tick box", () => {
 
 describe("the Points keys", () => {
   it("are one radio group named Points, the rule's own kind chosen", async () => {
-    openScoring();
+    await openNotAnnounced();
     await choose("Assists");
 
     expect(screen.getByRole("radiogroup", { name: shapeLabel })).toBeTruthy();
@@ -59,15 +66,15 @@ describe("the Points keys", () => {
   });
 
   it("move the choice with the arrow keys", async () => {
-    const app = openScoring();
+    const app = await openNotAnnounced();
     await choose("Assists");
     pointsKey(shapeWords.perAction).focus();
     await userEvent.keyboard("{ArrowRight}");
 
     expect(pointsKey(shapeWords.perCount).checked).toBe(true);
     expect(box(columnWords.every, everyoneWords).value).toBe("1");
-    await save();
-    expect(savedRule(app, "assists")?.shape).toBe("perCount");
+    await saveDraft();
+    expect(draftedRule(app, "assists")?.shape).toBe("perCount");
   });
 });
 
@@ -77,48 +84,44 @@ describe("Discard and Save", () => {
     await categories();
 
     expect(screen.queryByRole("button", { name: discardWords })).toBeNull();
-    expect(saveButton().disabled).toBe(true);
-    expect(saveButton().className).toBe("action-idle");
+    expect(saveFixButton().disabled).toBe(true);
+    expect(saveFixButton().className).toBe("action-idle");
   });
 
   it("with a change: Discard beside Save, which is the action and enabled", async () => {
-    openScoring();
-    await userEvent.click(await screen.findByText(wholePointsWords));
+    await openEdited();
 
     expect(screen.getByRole("button", { name: discardWords }).className).toBe("secondary-action");
-    expect(saveButton().disabled).toBe(false);
-    expect(saveButton().className).toBe("action");
+    expect(saveFixButton().disabled).toBe(false);
+    expect(saveFixButton().className).toBe("action");
   });
 
   it("asks before a live save, as every league takes it at once, and Cancel saves nothing", async () => {
-    const app = openScoring();
-    await userEvent.click(await screen.findByText(wholePointsWords));
-    await pressToAsk(saveWords, saveLiveAsked);
+    const app = await openEdited();
+    await pressToAsk(saveFixWords, saveLiveAsked);
     await userEvent.click(screen.getByRole("button", { name: cancelWords }));
 
     expect(app.scoring.save).not.toHaveBeenCalled();
-    expect(saveButton().disabled).toBe(false);
+    expect(saveFixButton().disabled).toBe(false);
   });
 
   it("Discard takes the question with it, so a later edit is asked about afresh", async () => {
-    const app = openScoring();
-    await userEvent.click(await screen.findByText(wholePointsWords));
-    await pressToAsk(saveWords, saveLiveAsked);
+    const app = await openEdited();
+    await pressToAsk(saveFixWords, saveLiveAsked);
     await userEvent.click(screen.getByRole("button", { name: discardWords }));
-    await userEvent.click(screen.getByText(wholePointsWords));
+    await retype(columnWords.points, everyoneWords, "5");
 
     expect(screen.queryByText(saveLiveAsked.question)).toBeNull();
-    expect(saveButton().disabled).toBe(false);
+    expect(saveFixButton().disabled).toBe(false);
     expect(app.scoring.save).not.toHaveBeenCalled();
   });
 
   it("Save is disabled while the save is on its way", async () => {
-    const app = openScoring();
+    const app = await openEdited();
     app.scoring.save.mockReturnValueOnce(new Promise(() => {}));
-    await userEvent.click(await screen.findByText(wholePointsWords));
     await save();
 
-    expect(saveButton().disabled).toBe(true);
-    expect(saveButton().className).toBe("action");
+    expect(saveFixButton().disabled).toBe(true);
+    expect(saveFixButton().className).toBe("action");
   });
 });

@@ -12,18 +12,20 @@ export function NextGlyph() {
 export function MoreLink({
   to,
   search,
+  hash,
   className,
   "aria-label": label,
   children,
 }: {
   to: string;
   search?: Record<string, unknown>;
+  hash?: string;
   className?: string;
   "aria-label"?: string;
   children: string;
 }) {
   return (
-    <Link to={to} search={search} aria-label={label} className={`flex min-h-tap items-center gap-1 font-semibold${className === undefined ? "" : ` ${className}`}`}>
+    <Link to={to} search={search} hash={hash} aria-label={label} className={`flex min-h-tap items-center gap-1 font-semibold${className === undefined ? "" : ` ${className}`}`}>
       {children}
       <NextGlyph />
     </Link>
