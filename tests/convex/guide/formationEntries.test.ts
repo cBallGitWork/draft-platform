@@ -75,7 +75,7 @@ describe("formation entries follow the formations list", () => {
   test("S23.16: the admin moves a formation entry within Tactics", async () => {
     await aGuide();
     await (await asAdmin(t)).mutation(api.guide.guide.moveFormationEntry, { formation: KEEGANS_ENTRY, place: 0 });
-    await (await asAdmin(t)).mutation(api.guide.guide.moveFormationEntry, { formation: FOUR_FOUR_TWO, place: 2 });
+    await (await asAdmin(t)).mutation(api.guide.guide.moveFormationEntry, { formation: FOUR_FOUR_TWO, place: 1 });
     const titles = (await tacticsEntries()).map((entry) => entry.title);
     expect(titles.slice(0, 3)).toEqual([OWN, "4-3-3", "4-4-2"]);
     // Each stays in its own row (S23.21): Keegan's heads the classic sides, not the presets.
@@ -94,11 +94,12 @@ describe("formation entries follow the formations list", () => {
     await aGuide();
     const admin = await asAdmin(t);
     await admin.mutation(api.guide.guide.moveFormationBlock, { kind: "classic", place: 1 });
-    await admin.mutation(api.guide.guide.moveFormationEntry, { formation: FOUR_FOUR_TWO, place: 0 });
+    // Its place counts the presets alone, though the classic sides now stand above them.
+    await admin.mutation(api.guide.guide.moveFormationEntry, { formation: FOUR_FOUR_TWO, place: 1 });
     const titles = (await tacticsEntries()).map((entry) => entry.title);
     const classics = FIRST_CLASSIC_FORMATIONS.map(({ name }) => name);
     expect(titles.slice(0, 1 + classics.length)).toEqual([OWN, ...classics]);
-    expect(titles[1 + classics.length]).toBe("4-4-2");
+    expect(titles.slice(1 + classics.length, 3 + classics.length)).toEqual(["4-3-3", "4-4-2"]);
     expect(titles).toHaveLength(1 + LISTED_FORMATIONS.length);
   });
 

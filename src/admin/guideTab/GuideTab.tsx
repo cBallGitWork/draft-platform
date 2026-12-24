@@ -147,25 +147,18 @@ function SectionList({
           : edits.moveEntry(row.entry.entryId, section.sectionId, own.indexOf(next.entry)),
     );
   };
-  // A formation's entry moves inside its block, placed among all Tactics' formation entries (S23.16).
-  const formationMoves = (block: FormationEntry[], formations: readonly FormationEntry[], at: number) => (
-    <Moves
-      title={block[at].title}
-      at={at}
-      count={block.length}
-      move={(by) => void change.run(() => edits.moveFormationEntry(block[at].formation, formations.indexOf(block[at + by])))}
-      busy={change.busy}
-    />
+  // A formation's entry moves inside its block (S23.16, S23.21).
+  const formationMoves = (block: readonly FormationEntry[], at: number) => (
+    <Moves title={block[at].title} at={at} count={block.length} move={(by) => void change.run(() => edits.moveFormationEntry(block[at].formation, at + by))} busy={change.busy} />
   );
   const blockRow = (section: GuideSection, rows: readonly Row[], at: number, block: Block): ReactNode => {
-    const formations = rows.flatMap((each) => ("kind" in each ? each.entries : []));
     const title = block.kind === "preset" ? words.presets : words.classics;
     return (
       <div key={block.kind}>
         <Fold open={unfolded.has(block.kind)} toggle={toggle(block.kind)} title={title} count={block.entries.length} indent="pl-8" note={words.followsFormations}>
           <UpDown title={title} first={at === 0} last={at === rows.length - 1} move={moveRow(section, rows, at)} busy={change.busy} />
         </Fold>
-        {unfolded.has(block.kind) && block.entries.map((entry, place) => entryRow(section, entry, formationMoves(block.entries, formations, place), "pl-14"))}
+        {unfolded.has(block.kind) && block.entries.map((entry, place) => entryRow(section, entry, formationMoves(block.entries, place), "pl-14"))}
       </div>
     );
   };

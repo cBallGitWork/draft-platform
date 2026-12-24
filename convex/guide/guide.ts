@@ -271,14 +271,14 @@ export const editFormationEntry = mutation({
   },
 });
 
-/** The admin moves a formation entry to `place` among Tactics' formation entries, 0 first: never
- *  out of Tactics (S23.16). */
+/** The admin moves a formation entry to `place` inside its own row, the presets or the classic
+ *  sides, 0 first: never out of it (S23.16, S23.21). */
 export const moveFormationEntry = mutation({
   args: { formation, place: v.number() },
   returns: v.null(),
   handler: async (ctx, { formation: { kind, name }, place }) => {
     await adminsFormation(ctx, kind, name);
-    const others = (await formationEntriesOf(ctx)).map((entry) => entry.formation).filter((each) => !(each.kind === kind && each.name === name));
+    const others = (await formationEntriesOf(ctx)).map((entry) => entry.formation).filter((each) => each.kind === kind && each.name !== name);
     for (const [order, each] of placed(others, { kind, name }, place).entries()) await holdFormation(ctx, each.kind, each.name, { order });
     return null;
   },

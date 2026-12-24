@@ -25,8 +25,8 @@ export type GuideEdits = {
   removeEntry(entryId: Id<"guideEntries">): Change;
   /** Moves the entry to `place` in the section, 0 first (S23.13). */
   moveEntry(entryId: Id<"guideEntries">, sectionId: Id<"guideSections">, place: number): Change;
-  /** Moves a formation's or classic side's entry to `place` among Tactics' formation entries, 0
-   *  first (S23.16). */
+  /** Moves a formation's or classic side's entry to `place` inside its own row, 0 first (S23.16,
+   *  S23.21). */
   moveFormationEntry(formation: FormationKey, place: number): Change;
   /** Moves Tactics' Formations or Classic sides row, its entries with it, to `place` among
    *  Tactics' rows, its own entries and the two blocks, 0 first (#3395). */
