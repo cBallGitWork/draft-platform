@@ -120,8 +120,8 @@ const SPOTS: [string, Spot][] = [
   ["the league table's Not final", { path: TABLE_PATH, setUp: { table: { leagueTable: leagueTableOf(TEAMS, LIVE_WEEK) } }, entry: notFinal, name: provisionalWords, times: 1 }],
   ["My team's Results' Not final", { path: MY_TEAM_FIXTURES_PATH, setUp: { myTeam: { fixtures: teamFixturesOf(TEAMS, MY_TEAM_NAME, LIVE_WEEK) } }, entry: notFinal, name: provisionalWords, times: 1 }],
   ["the matchup score's Not final", { path: MATCHUP_PATH, setUp: { matchup: { matchup: matchupInPlay } }, entry: notFinal, name: provisionalWords, times: 1 }],
-  ["the Premier League table's Not final", { path: PREMIER_LEAGUE_PATH, setUp: { premierLeague: { standings: { rows: [], provisional: true, liveGameweek: null } } }, entry: notFinal, name: provisionalWords, times: 1 }],
-  ["both a match's team sheets' not final", { path: matchPath(FIXTURE), setUp: { premierLeague: { match: matchOf() } }, entry: notFinal, name: provWords, times: 2 }],
+  ["the Premier League table's Not final", { path: PREMIER_LEAGUE_PATH, setUp: { competition: { standings: { rows: [], provisional: true, liveGameweek: null } } }, entry: notFinal, name: provisionalWords, times: 1 }],
+  ["both a match's team sheets' not final", { path: matchPath(FIXTURE), setUp: { competition: { match: matchOf() } }, entry: notFinal, name: provWords, times: 2 }],
   ["the player card's Live, in his game log and the match's breakdown", { path: playerCardPath(league.leagueId, liveCard.code), setUp: { playerCard: { cards: [liveCard] } }, entry: notFinal, name: liveWords, times: 2 }],
   ["the Selection table's Best role head", { path: MY_TEAM_PATH, setUp: { myTeam: { tactics: SAVED } }, entry: bestRole, name: BEST_ROLE_HEAD, times: 1 }],
 ];

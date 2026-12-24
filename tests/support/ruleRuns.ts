@@ -22,7 +22,8 @@ export const RULE_RUNS: Parameters<unknown> = {
   ...(path === undefined ? {} : { path }),
 };
 
-/** A model-based run's settings: a tenth as many command lists, as each plays many steps. */
+/** A model-based run's settings: a tenth as many command lists, as each plays many steps, or as many servers, for a
+ *  property that builds one each run. */
 export const MODEL_RUNS: Parameters<unknown> = { ...RULE_RUNS, numRuns: Math.max(10, Math.floor(runs / 10)) };
 
 // Every rule-test file imports this, so on a long run its tests get a time limit that grows with the

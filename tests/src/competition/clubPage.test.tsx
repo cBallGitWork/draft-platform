@@ -30,7 +30,7 @@ import {
   TABLE_TITLE,
   toBeConfirmed,
 } from "../../../src/competition/words";
-import { ARSENAL, CHELSEA, FOREST, plMatch, SPURS, standingsRow, type PremierLeagueData } from "../../support/src/premierLeague.harness";
+import { ARSENAL, CHELSEA, FOREST, plMatch, SPURS, standingsRow, type CompetitionData } from "../../support/src/competition.harness";
 import { HELD, SAKA } from "../../support/src/playerCardScreen.harness";
 import { adminSeeing, expectSentToLeagues, league, manager, newcomer, openApp } from "../../support/src/shell.harness";
 
@@ -63,7 +63,7 @@ const arsenal: ClubPageData = {
   ],
 };
 
-const openClub = (premierLeague: PremierLeagueData) => openApp(clubPath(ARSENAL.code), manager, { premierLeague });
+const openClub = (competition: CompetitionData) => openApp(clubPath(ARSENAL.code), manager, { competition });
 /** Presses the Fixtures tab on the title plate (the Squad tab shows first) and finds its panel. */
 async function showFixtures() {
   await userEvent.click(await screen.findByRole("button", { name: clubTabWords.fixtures }));
@@ -73,7 +73,7 @@ async function showFixtures() {
 describe("reaching it", () => {
   it("opens from a club's name on the Football table, and its fixture opens the match page", async () => {
     const app = openApp(PREMIER_LEAGUE_PATH, manager, {
-      premierLeague: { standings: { rows: [standingsRow(1, ARSENAL)], provisional: false, liveGameweek: null }, club: arsenal, match: null },
+      competition: { standings: { rows: [standingsRow(1, ARSENAL)], provisional: false, liveGameweek: null }, club: arsenal, match: null },
     });
     const table = await screen.findByRole("region", { name: TABLE_TITLE });
     const row = within(table).getAllByRole("row")[1];
@@ -85,7 +85,7 @@ describe("reaching it", () => {
 
     expect(app.path()).toBe(clubPath(ARSENAL.code));
     expect(await screen.findByRole("heading", { level: 1, name: ARSENAL.name })).toBeTruthy();
-    expect(app.premierLeague.useClub).toHaveBeenLastCalledWith(expect.anything(), ARSENAL.code);
+    expect(app.competition.useClub).toHaveBeenLastCalledWith(expect.anything(), ARSENAL.code);
 
     const fixtures = await showFixtures();
     await userEvent.click(within(fixtures).getAllByRole("row")[1].querySelector(`a[href="${matchPath(10)}"]`)!);
@@ -95,7 +95,7 @@ describe("reaching it", () => {
 
   it("opens from a club's name in a gameweek's fixtures", async () => {
     const app = openApp(PREMIER_LEAGUE_PATH, manager, {
-      premierLeague: { firstKickoffs: [{ gameweek: 1, firstKickoff: lastWeek }], matches: { 1: [plMatch(10, ARSENAL, CHELSEA, lastWeek)] }, club: arsenal },
+      competition: { firstKickoffs: [{ gameweek: 1, firstKickoff: lastWeek }], matches: { 1: [plMatch(10, ARSENAL, CHELSEA, lastWeek)] }, club: arsenal },
     });
     const names = await screen.findAllByRole("link", { name: new RegExp(`^${ARSENAL.name}`) });
     await userEvent.click(names[0]);
@@ -103,13 +103,13 @@ describe("reaching it", () => {
   });
 
   it("S18.6: opens from a player card's club name for the admin, who is in no league, reading the card's league", async () => {
-    const app = openApp(playerCardPath(league.leagueId, SAKA.code), adminSeeing(league), { playerCard: HELD, premierLeague: { club: arsenal } });
+    const app = openApp(playerCardPath(league.leagueId, SAKA.code), adminSeeing(league), { playerCard: HELD, competition: { club: arsenal } });
     const head = within(await screen.findByRole("region", { name: SAKA.fullName }));
     await userEvent.click(head.getByRole("link", { name: SAKA.club.name }));
 
     expect(await screen.findByRole("heading", { level: 1, name: ARSENAL.name })).toBeTruthy();
     expect(app.path()).toBe(clubPath(ARSENAL.code));
-    expect(app.premierLeague.useClub).toHaveBeenLastCalledWith(league.leagueId, ARSENAL.code);
+    expect(app.competition.useClub).toHaveBeenLastCalledWith(league.leagueId, ARSENAL.code);
   });
 
   it("S18.6: sends someone in no league, its address naming none of theirs, back to their leagues", async () => {

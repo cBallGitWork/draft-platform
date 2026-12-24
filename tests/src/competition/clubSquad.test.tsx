@@ -19,7 +19,7 @@ import {
   topScorersHead,
 } from "../../../src/competition/words";
 import { freeAgentWords, POSITION_NAMES, teamAndYouWords, waiversWords } from "../../../src/shared/words";
-import { ARSENAL, type PremierLeagueData } from "../../support/src/premierLeague.harness";
+import { ARSENAL, type CompetitionData } from "../../support/src/competition.harness";
 import { league, manager, openApp } from "../../support/src/shell.harness";
 
 const arsenal: ClubPageData = { club: ARSENAL, position: 1, points: 20, form: [], next: null, fixtures: [] };
@@ -60,14 +60,14 @@ const squad: ClubSquad = {
   ],
 };
 
-const openClub = (premierLeague: PremierLeagueData) => openApp(clubPath(ARSENAL.code), manager, { premierLeague: { club: arsenal, ...premierLeague } });
+const openClub = (competition: CompetitionData) => openApp(clubPath(ARSENAL.code), manager, { competition: { club: arsenal, ...competition } });
 const squadPanel = () => screen.findByRole("region", { name: clubTabWords.squad });
 
 describe("the Squad tab", () => {
   it("shows first, its players grouped GK, DEF, MID, AM, FWD with no position last, each row's owner, points, last five, starts and minutes", async () => {
     const app = openClub({ squad });
     const panel = await squadPanel();
-    expect(app.premierLeague.useClubSquad).toHaveBeenLastCalledWith(league.leagueId, ARSENAL.code);
+    expect(app.competition.useClubSquad).toHaveBeenLastCalledWith(league.leagueId, ARSENAL.code);
     const lines = within(panel)
       .getAllByRole("row")
       .slice(1)
