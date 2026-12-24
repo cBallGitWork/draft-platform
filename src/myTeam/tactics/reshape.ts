@@ -16,8 +16,26 @@ import { matchedCells } from "./matching";
  *  that leaves a starter out or a slot empty does it place everyone by best fit instead, taken
  *  where it starts more of the eleven or fills more of the shape (`bestFit`; Craig, 10 Nov 2026,
  *  on #1025). One whose new slot doesn't offer his role starts on his best-star role there (Craig,
- *  1 Nov 2026). */
-export function reshaped(draft: EditedLineup, cells: readonly Cell[], rules: Pick<MoveRules, "positionsOf">, ratingsOf: RatingsOf): EditedLineup {
+ *  1 Nov 2026), unless his slot offers again the role remembered for him (`remembered`, `S05.85`). */
+export function reshaped(draft: EditedLineup, cells: readonly Cell[], rules: Pick<MoveRules, "positionsOf">, ratingsOf: RatingsOf, remembered: RememberedRoles = new Map()): EditedLineup {
+  const shaped = placedOn(draft, cells, rules, ratingsOf);
+  return { ...shaped, starters: shaped.starters.map((starter) => givenBack(starter, cells, remembered, rules.positionsOf)) };
+}
+
+/** The role a manager last picked for each man while Tactics is open, by player (spec/05 `S05.85`). */
+export type RememberedRoles = ReadonlyMap<number, string>;
+
+/** A starter given back the role remembered for him where his slot offers it again and he may take
+ *  it (`S05.85`), the slot's first given as none, as `movedInto` gives it. */
+function givenBack(starter: Starter, cells: readonly Cell[], remembered: RememberedRoles, positionsOf: PositionsOf): Starter {
+  const role = remembered.get(starter.playerCode);
+  if (role === undefined || !offersRole(starter, role, cells) || !takesRole(positionsOf(starter.playerCode), role)) return starter;
+  const { playerCode, area, lane } = starter;
+  return { playerCode, area, lane, ...(role !== rolesOfSlot(starter, cells)[0].key && { role }) };
+}
+
+/** Everyone placed on the preset's cells, each on the role `movedInto` or `droppedInto` gives him. */
+function placedOn(draft: EditedLineup, cells: readonly Cell[], rules: Pick<MoveRules, "positionsOf">, ratingsOf: RatingsOf): EditedLineup {
   const first = ownAreaFirst(draft, cells, rules, ratingsOf);
   const kept = (shaped: EditedLineup) => draft.starters.filter(({ playerCode }) => starts(shaped, playerCode)).length;
   if (first.starters.length === cells.length && kept(first) === draft.starters.length) return first;

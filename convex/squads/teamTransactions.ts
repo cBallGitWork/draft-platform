@@ -9,7 +9,7 @@ import { takeShown } from "../shared/cappedRead";
 import { managerOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../shared/players";
 import { shownPlayer, tradedPlayer } from "../trades/tradedPlayers";
-import { isListedMove, type ListedKind, newestFirst, PLAYER_MOVES } from "./squadPlace";
+import { isListedMove, type ListedKind, LOST_FROM_DATA, newestFirst, PLAYER_MOVES } from "./squadPlace";
 
 // My team's Transactions tab (#366; spec/12, My team's tabs: "the team's claims, drops, trades and
 // commissioner assignments, newest first, from the same events Mail files"): the commissioner's
@@ -29,7 +29,7 @@ const TEAM_FIELDS = [
   {
     index: "by_teamId_and_kind_and_at",
     field: "event.teamId",
-    kinds: PLAYER_MOVES,
+    kinds: [...PLAYER_MOVES, LOST_FROM_DATA],
   },
   { index: "by_fromTeamId_and_kind_and_at", field: "event.fromTeamId", kinds: ["playerMoved", "tradeMade"] },
   { index: "by_toTeamId_and_kind_and_at", field: "event.toTeamId", kinds: ["tradeMade"] },
@@ -44,9 +44,19 @@ const transactionKind = v.union(
   v.literal("dropped"),
   v.literal("claimed"),
   v.literal("pickedUp"),
+  /** The football data lost him while he is on the team (S15.22); he stays on it. */
+  v.literal("lostFromData"),
 );
 
-const kindOf = { playerAssigned: "assigned", playerDrafted: "drafted", playerReleased: "released", playerDropped: "dropped", playerClaimed: "claimed", playerPickedUp: "pickedUp" } as const;
+const kindOf = {
+  playerAssigned: "assigned",
+  playerDrafted: "drafted",
+  playerReleased: "released",
+  playerDropped: "dropped",
+  playerClaimed: "claimed",
+  playerPickedUp: "pickedUp",
+  playerLostFromData: "lostFromData",
+} as const;
 
 /** Who did it: an email, or the admin's byline, as Mail's letter names them; and whether it was the
  *  caller, whom the tab names "You". */

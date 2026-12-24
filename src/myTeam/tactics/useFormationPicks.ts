@@ -1,17 +1,18 @@
+import { useState } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { keptOrSwitched, type InstructionPair, type Side } from "../../../convex/lineup/instructions";
 import { switchedWords } from "../../../convex/lineup/instructionsWords";
 import { onClassicFormation } from "./classicFormationLineup";
-import { withInstruction, type EditedLineup, type MoveRules, type PresetShape, type RatingsOf } from "./lineupEdits";
+import { withInstruction, withRole, type EditedLineup, type MoveRules, type PresetShape, type RatingsOf } from "./lineupEdits";
 import { changesIn } from "./quickPick";
-import { reshaped } from "./reshape";
+import { reshaped, type RememberedRoles } from "./reshape";
 import type { OpenTactics, TacticsSeam } from "./seam";
 import type { useLineupEdits } from "./useLineupEdits";
 import { useSavedPlans } from "./useSavedPlans";
 import { inOutWords } from "./words";
 
 /** What the Tactics toolbar and the formation window pick (spec/05): a preset, a classic formation, a saved
- *  plan or one side's team instruction, each a move on `edits` that puts down the player in hand
+ *  plan, one side's team instruction or a starter's role, each a move on `edits` that puts down the player in hand
  *  (`putDown`) first. */
 export function useFormationPicks({
   leagueId,
@@ -39,6 +40,18 @@ export function useFormationPicks({
   putDown(): void;
 }) {
   const { draft } = edits;
+  /** The role last picked for each man while Tactics is open, which a change of formation gives him
+   *  back where his slot offers it again (spec/05 `S05.85`). A classic formation or a saved plan
+   *  brings its own roles, so its lineup's roles replace every one. */
+  const [remembered, setRemembered] = useState<RememberedRoles>(new Map());
+  const rememberRolesOf = (lineup: EditedLineup) =>
+    setRemembered(new Map(lineup.starters.flatMap(({ playerCode, role }) => (role === undefined ? [] : [[playerCode, role] as const]))));
+  /** The lineup with a role picked on a starter's role card, remembered for him until another
+   *  replaces it. */
+  const pickRole = (playerCode: number, role: string) => {
+    setRemembered(new Map(remembered).set(playerCode, role));
+    return withRole(draft, playerCode, role);
+  };
   /** Who a change of formation brought into the eleven and who it dropped, as Best XI says it
    *  (`S05.80`), then the words for any instruction it switched: null for neither. */
   const saidOf = (next: EditedLineup, switched: string | null = null) => {
@@ -57,7 +70,7 @@ export function useFormationPicks({
   /** A preset picked reshapes the pitch, keeping the players (spec/05; Craig, 26 Oct 2026). */
   const pickPreset = (name: string) => {
     const preset = tactics.presets.find((each) => each.name === name);
-    if (preset !== undefined) reshapeTo(preset, reshaped(draft, preset.cells, rules, ratingsOf));
+    if (preset !== undefined) reshapeTo(preset, reshaped(draft, preset.cells, rules, ratingsOf, remembered));
   };
   /** A classic formation picked sets its shape, every slot's role and its instructions (spec/05;
    *  #991). */
@@ -66,6 +79,7 @@ export function useFormationPicks({
     if (classicFormation === undefined) return;
     putDown();
     const lineup = onClassicFormation(draft, classicFormation, rules, ratingsOf);
+    rememberRolesOf(lineup);
     edits.reshape(name, lineup, saidOf(lineup));
   };
   /** One side's team instruction picked (spec/05, Team instructions). */
@@ -73,6 +87,19 @@ export function useFormationPicks({
     putDown();
     edits.edit(withInstruction(draft, instructions, side, key));
   };
-  const plans = useSavedPlans({ leagueId, seam, draft, instructions, presets: tactics.presets, inUse, rules, ratingsOf, onLoad: reshapeTo });
-  return { pickPreset, pickClassicFormation, pickInstruction, plans };
+  const plans = useSavedPlans({
+    leagueId,
+    seam,
+    draft,
+    instructions,
+    presets: tactics.presets,
+    inUse,
+    rules,
+    ratingsOf,
+    onLoad: (preset, lineup, said) => {
+      rememberRolesOf(lineup);
+      reshapeTo(preset, lineup, said);
+    },
+  });
+  return { pickPreset, pickClassicFormation, pickInstruction, pickRole, remembered, plans };
 }

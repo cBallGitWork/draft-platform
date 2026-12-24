@@ -5,7 +5,7 @@ import type { FlaggedStarter } from "../../convex/home/yourGameweek";
 import { YOUR_LINEUP } from "../../convex/lineup/instructionsWords";
 import { andListWords, LOCALE } from "../../convex/shared/moments";
 import { wonBidWords } from "../../convex/mail/waiverLetterWords";
-import { BIDS_SETTLE_TITLE, DRAFT_TITLE, fewestTeamsWords, noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
+import { BIDS_SETTLE_TITLE, DRAFT_TITLE, fewestTeamsWords, lostKindWords, noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
 import { dateWords, gameweekShort, lastSeenWords, weekdayTimeWords, whenWords } from "../shared/when/words";
 import { columns as tableColumns } from "../table/words";
 import type { LeagueHome, NewsMove, RunLeagueJobs } from "./seam";
@@ -156,6 +156,7 @@ export const newsKindWords = {
   playerDropped: "Drop",
   playerClaimed: "Bid",
   playerPickedUp: "Signed",
+  playerLostFromData: lostKindWords,
   tradeMade: "Trade",
 } as const satisfies Record<NewsMove["kind"], string>;
 /** When a move on Overview's News was made, after the gameweek it was for: "GW9, Sun 6.40pm". */
@@ -171,6 +172,12 @@ export const fromTeamWords = (teamName: string) => `From ${teamName}`;
 export const gotWords = (teamName: string) => `${teamName} got`;
 export const letGoWords = (teamName: string) => `Left ${teamName}`;
 export const leftToWords = (toWaivers: boolean) => (toWaivers ? "Released" : "Back to the free agents");
+/** A squad player the football data has lost (S15.22): in the line, then his row's note and the
+ *  detail, as he stays on the team. */
+const lostFromDataWords = (playerName: string, teamName: string) => `${playerName} left the football data but stays on ${teamName}`;
+export { stillOnTeamWords } from "../shared/words";
+export const lostLabelWords = (teamName: string) => `Out of the football data, still on ${teamName}`;
+export const lostNoteWords = "Scores nothing until he's dropped";
 
 /** League home's Calendar tab (#2683; docs/design/approved/home/, The Calendar tab): a UK month,
  *  Monday first, each day's events in its cell. Days and months are named as UTC reads the UK day
@@ -218,5 +225,7 @@ export function moveWords(move: SquadMove): string {
       return wonBidWords(teamName, playerName);
     case "playerPickedUp":
       return `${teamName} signed ${playerName}`;
+    case "playerLostFromData":
+      return lostFromDataWords(playerName, teamName);
   }
 }

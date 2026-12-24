@@ -365,15 +365,14 @@ test("S24.16: it is refused for a man on the other side, the scorer, one who had
   expect(await assistsOf(BELLOUMI)).toBe(1);
 });
 
-test("S24.22: a match still short of a man's stats closes its goals at 3 hours too, and locks once he comes", async () => {
+test("S24.22, S07.16: a match still short of a man's stats closes its goals and locks at 3 hours, his stats worked out", async () => {
   const noStats = (raw: RawFixture) => void (raw.lineups!.find((man) => man.player_id === SM.tavernier)!.details = []);
   await atFullTime(noStats);
   await lateRunReads(t, FULL_TIME + 3 * HOUR_MS, fullTimeRead(noStats));
-  expect(await statusOfMatch(t)).toBe("provisional");
+  expect(await statusOfMatch(t)).toBe("locked");
   expect(await waitingIds()).toEqual([]);
   await expectRefused(settles(REBOUND, null), dubiousGoalRefusals.closed);
   await lateRunReads(t, FULL_TIME + 4 * HOUR_MS, fullTimeRead());
-  await clockRunsTo(t, FULL_TIME + 5 * HOUR_MS);
   expect(await statusOfMatch(t)).toBe("locked");
   expect(await assistsOf(BELLOUMI)).toBe(1);
 });

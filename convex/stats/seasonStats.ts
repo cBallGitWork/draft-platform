@@ -43,7 +43,7 @@ export function seasonOfFixture({ code, kickoff }: Pick<Doc<"fixtures">, "code" 
 }
 
 /** What a record adds to his totals: its stats once whole, nothing before. */
-export const countedStats = (record: Pick<PlayerMatchRecord, "played" | "arrived" | "stats">): Stats => (isWhole(record) ? record.stats : {});
+export const countedStats = (record: Pick<PlayerMatchRecord, "played" | "arrived" | "workedOut" | "stats">): Stats => (isWhole(record) ? record.stats : {});
 
 /** Each changed record moves its player's totals for its match's season by the difference. A
  *  changed record with stats to take away but no totals row to take them from (one held before the

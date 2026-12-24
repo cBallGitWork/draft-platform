@@ -1,13 +1,17 @@
 // My team's Tactics tab, a change of formation (#3799): the line under the toolbar says who came in
 // and who dropped out, as Best XI's does, and the formation window's preview shows the eleven the
-// formation leaves, a slot nobody can fill marked empty before it is used.
+// formation leaves, a slot nobody can fill marked empty before it is used. Going back to a formation
+// gives back the roles picked for it (#3823).
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { applyWords, backGroupPattern, emptyInPreviewWords, shortInPreviewWords, WINDOW_TITLE } from "../../../../src/myTeam/tactics/formationWindow/words";
 import { allFormationsWords, inOutWords } from "../../../../src/myTeam/tactics/words";
-import { IN_A_442, openedPitch, pickFormation, undo } from "../../../support/src/tacticsScreen.harness";
+import { IN_A_442, member, openedPitch, pickFormation, pickRole, SAVED, undo } from "../../../support/src/tacticsScreen.harness";
+import { openTactics } from "../../../support/src/tactics.harness";
+import { FIRST_RULES } from "../../../../convex/rules/firstRules";
+import type { Position } from "../../../../convex/positions/positionTables";
 
 const savedOf = (app: Awaited<ReturnType<typeof openedPitch>>) => app.myTeam.lineupChanges.save.mock.lastCall![1];
 
@@ -24,6 +28,40 @@ async function previewed(name: string) {
   }
   throw new Error(`No formation called ${name}`);
 }
+
+/** A side in a 4-3-3 whose midfielders play centre or wide midfield: on 4-4-2, Player 8 goes from
+ *  centre midfield out wide, where no ball-winner plays, and Player 7 to another centre slot. */
+const IN_A_433 = (() => {
+  const starters = FIRST_RULES.presets.find(({ name }) => name === "4-3-3")!.cells.map((cell, index) => ({ playerCode: index + 1, ...cell }));
+  const positionsIn = (area: string): Position[] =>
+    area === "goalkeeper" ? ["GK"] : area === "defence" ? ["CB", "FB"] : area === "attack" ? ["ST"] : area === "attackingMidfield" ? ["W"] : ["CM", "WM"];
+  const squad = starters.map(({ playerCode, area }) => member(playerCode, `Player ${playerCode}`, positionsIn(area)));
+  return { tactics: openTactics({ squad, lineup: { ...SAVED.lineup, starters, bench: [] } }) };
+})();
+const savedRoleOf = (app: Awaited<ReturnType<typeof openedPitch>>, playerCode: number) =>
+  savedOf(app).starters.find((starter: { playerCode: number }) => starter.playerCode === playerCode)?.role;
+
+describe("a change of formation and back", () => {
+  it("S05.85 gives back the role picked once his slot offers it again", async () => {
+    const app = await openedPitch(IN_A_433);
+    await pickRole("Player 8", "Ball-winner");
+    await pickFormation("4-4-2");
+    expect(savedRoleOf(app, 8)).not.toBe("ballWinner");
+    await pickFormation("4-3-3");
+    expect(savedRoleOf(app, 8)).toBe("ballWinner");
+  });
+
+  it("S05.85 keeps a role picked in between over the one remembered", async () => {
+    const app = await openedPitch(IN_A_433);
+    await pickRole("Player 7", "Ball-winner");
+    await pickFormation("4-4-2");
+    // His slot offered it all along, so he kept it, as before.
+    expect(savedRoleOf(app, 7)).toBe("ballWinner");
+    await pickRole("Player 7", "Attacking 8");
+    await pickFormation("4-3-3");
+    expect(savedRoleOf(app, 7)).toBe("attackingEight");
+  });
+});
 
 describe("a change of formation", () => {
   // The 4-4-2's side has four at the back who play centre-back or full-back and four midfielders who

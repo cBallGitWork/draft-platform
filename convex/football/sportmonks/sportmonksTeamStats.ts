@@ -4,7 +4,7 @@ import type { SideMatchOutcome } from "../../admin/sideRuns";
 import { logFailure } from "../../shared/errors";
 import type { SideTeamStats } from "../matchTeamStats";
 import { sides } from "./sportmonks";
-import { SENT_OFF_TYPES } from "./sportmonksPlayerStats";
+import { SENT_OFF_TYPES } from "./sportmonksEventStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import { SM_TEAM_STAT } from "./sportmonksIds";
 

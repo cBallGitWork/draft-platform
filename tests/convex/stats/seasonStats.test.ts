@@ -64,10 +64,11 @@ test("a correction moves his totals by the difference: a goal taken away comes o
   expect(belloumi.stats).toEqual((await recordsAddedUp(t)).get(FULL_STATS.belloumi.code));
 });
 
-test("a record counts once whole: one the Premier League hasn't sent yet adds nothing until it has", async () => {
+test("S07.16: a record not sent at full time counts what was worked out of him, until Sportmonks' own replace it", async () => {
   const t = await withHullEverton();
   await syncAt(t, FULL_TIME_READ, withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code));
-  expect((await totalsHeld(t)).get(FULL_STATS.coyle.code)).toBeUndefined();
+  expect((await totalsHeld(t)).get(FULL_STATS.coyle.code)!.stats).toMatchObject({ minutes: 90, goals_conceded: 2 });
+  expect((await totalsHeld(t)).get(FULL_STATS.coyle.code)!.stats).not.toHaveProperty("won_tackle");
 
   await syncAt(t, FULL_TIME_READ + HOUR_MS / 2, recordedGw6());
 

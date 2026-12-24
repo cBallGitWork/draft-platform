@@ -19,6 +19,7 @@ export function sameRecord(row: Doc<"playerMatchStats">, record: PlayerMatchReco
     row.played === record.played &&
     row.arrived === record.arrived &&
     row.held === record.held &&
+    row.workedOut?.join() === record.workedOut?.join() &&
     (record.clubCode === undefined || row.clubCode === record.clubCode) &&
     (record.formationPlace === undefined || samePlace(row.formationPlace, record.formationPlace)) &&
     statChanges(row.stats, record.stats).length === 0
