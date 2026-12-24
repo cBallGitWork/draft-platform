@@ -8,10 +8,10 @@ import { previewDraft } from "../draft/preview";
 import { previewFeedback } from "../feedback/preview";
 import { previewGameweeks } from "../gameweeks/preview";
 import { previewGuide } from "../guide/preview";
-import { previewHome } from "../home/preview";
+import { previewHome, previewStarterNeedingYou } from "../home/preview";
 import { previewJoining } from "../joining/preview";
 import { previewLeagueSettings } from "../leagueSettings/preview";
-import { previewMail, previewTopBar } from "../mail/preview";
+import { previewMail, previewTopBarWith } from "../mail/preview";
 import { previewMatchup } from "../matchup/preview";
 import { previewMyTeam } from "../myTeam/preview";
 import { previewClaims, previewPendingClaims } from "../myTeam/claims/preview";
@@ -38,7 +38,7 @@ export function previewApp(): ReactNode | null {
       leagues={previewLeagues}
       mail={previewMail}
       joining={previewJoining}
-      topBar={{ ...previewTopBar, pendingClaims: previewPendingClaims }}
+      topBar={{ ...previewTopBarWith(previewStarterNeedingYou), pendingClaims: previewPendingClaims }}
       gameweeks={previewGameweeks}
       squads={previewSquads}
       scoring={previewScoringFor(session)}

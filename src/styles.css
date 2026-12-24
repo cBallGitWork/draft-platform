@@ -61,7 +61,7 @@
   --color-form-lost: #f05a50;
   --color-overridden: #c9a0ff; /* a figure the league overrode (plate.md, Marks: an overridden figure) */
   --color-card-red: #e5332a; /* a red card's mark (plate.md, Marks: match events) */
-  --color-row-lit: rgb(255 255 255 / 0.05); /* your own men lit on everyone's list (plate.md, Marks), and a Guide section's row over its entries */
+  --color-row-lit: rgb(255 255 255 / 0.05); /* a row lit on a list: your own men, the next game, a group's head, a Guide section's (plate.md, Marks) */
   --color-group-rule: #4a4d55; /* the heavier line between a table's groups, no band row (approved/club) */
   --color-points-column: rgb(255 255 255 / 0.04); /* a Pts column down its table (approved/premier-league) */
 
@@ -96,6 +96,9 @@
      wrap under the table */
   --flex-basis-squad-table: 640px;
   --flex-basis-widgets: 300px;
+  /* The Signings tab's right-hand column: the bid picked, the bid order and when bids settle, as
+     its approved picture draws it */
+  --flex-basis-signing-widgets: 396px;
   /* The draft room's right-hand column beside the players list, as its approved picture draws it:
      there whether or not a player is picked, so the list keeps its width */
   --flex-basis-draft-widgets: 400px;
@@ -180,6 +183,7 @@
   /* The table beside its fixtures, as the approved table picture splits them (about 5 to 2) */
   --grid-template-columns-table: minmax(0, 5fr) minmax(0, 2fr);
   --grid-template-columns-setting-row: 12.75rem minmax(0, 1fr); /* League settings' label, then its control (approved/settings) */
+  --grid-template-columns-setting-row-tight: 8.5rem minmax(0, 1fr); /* My team's (approved/team/1440-settings.png) */
   /* Mail: the letters and the open one; a letter's row: kind, sender over subject, time (approved/mail) */
   --grid-template-columns-mail: minmax(0, 2fr) minmax(0, 3fr);
   --grid-template-columns-letter-row: 6rem minmax(0, 1fr) auto;
@@ -192,6 +196,8 @@
   /* My team's Fixtures tab: fixtures to come, results, and the next game and season
      (approved/team-fixtures/1440.png); the fixtures scroll in their panel past 21 rows, as drawn */
   --grid-template-columns-team-fixtures: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 4fr);
+  /* My team's Settings tab: the settings, and their Preview (approved/team/1440-settings.png) */
+  --grid-template-columns-team-settings: minmax(0, 1fr) 25rem;
   --spacing-fixtures-list: calc(var(--spacing-row) * 21);
   --grid-template-columns-facts: auto 1fr;
   /* Football's fixtures beside the table (approved/premier-league) */

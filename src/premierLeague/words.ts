@@ -278,8 +278,6 @@ export const loadingSquadWords = "Loading the squad…";
 export const noSquadWords = "No players at this club.";
 /** In the Owner column, the viewer's own team. */
 export { teamAndYouWords } from "../shared/words";
-/** In the Owner column, a player on the league's waivers. */
-export const waiversWords = "Released";
 /** Why his season points are "—", as Scouting says it. */
 export { noSeasonPointsWords } from "../shared/words";
 /** Why a gameweek's cell is "—". */

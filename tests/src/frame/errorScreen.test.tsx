@@ -54,7 +54,7 @@ import { invitesPath } from "../../../src/joining/paths";
 import { settingsPath } from "../../../src/leagueSettings/paths";
 import { LEAGUES_PATH, NEW_LEAGUE_PATH } from "../../../src/leagues/paths";
 import { backToLeaguesWords } from "../../../src/leagues/words";
-import { otherTeamPath } from "../../../src/myTeam/paths";
+import { otherTeamPath, otherTeamSettingsPath } from "../../../src/myTeam/paths";
 import { PATCH_NOTES_PATH } from "../../../src/patches/paths";
 import { playerCardPath } from "../../../src/playerCard/paths";
 import { clubPath, matchPath } from "../../../src/premierLeague/paths";
@@ -69,7 +69,7 @@ import { EMPTY_QUEUE } from "../../support/src/admin.harness";
 import { silenceConsoleError } from "../../support/console.setup";
 import type { JoiningData } from "../../support/src/joining.harness";
 import { routerPaths, routesNotReached } from "../../support/src/routerPaths";
-import { admin, commissioned, league, manager, managerIn, newcomer, openApp, type AppSetUp, yourLeaguesHeading } from "../../support/src/shell.harness";
+import { admin, adminSeeing, commissioned, league, manager, managerIn, newcomer, openApp, type AppSetUp, yourLeaguesHeading } from "../../support/src/shell.harness";
 
 type App = ReturnType<typeof openApp>;
 
@@ -243,6 +243,7 @@ const screensThatRead: [string, string, Session, Failing][] = [
   ["My team's Transactions", MY_TEAM_TRANSACTIONS_PATH, manager, { fail: (app, error) => app.myTeam.useTeamTransactions.mockImplementation(failing(error)) }],
   ["My team's Settings", MY_TEAM_SETTINGS_PATH, manager, { fail: (app, error) => app.myTeam.useTeamSettings.mockImplementation(failing(error)) }],
   ["another team's squad", otherTeamPath(leagueId, "team-2"), manager, { fail: (app, error) => app.myTeam.useOtherSquad.mockImplementation(failing(error)) }],
+  ["another team's settings", otherTeamSettingsPath(leagueId, "team-2"), adminSeeing(league), { fail: (app, error) => app.myTeam.useOtherTeamSettings.mockImplementation(failing(error)) }],
   ["the matchup", MATCHUP_PATH, manager, { fail: (app, error) => app.matchup.useMatchup.mockImplementation(failing(error)) }],
   ["the Premier League", PREMIER_LEAGUE_PATH, manager, { fail: (app, error) => app.premierLeague.useStandings.mockImplementation(failing(error)) }],
   ["a match", matchPath(1), manager, { fail: (app, error) => app.premierLeague.useMatch.mockImplementation(failing(error)) }],

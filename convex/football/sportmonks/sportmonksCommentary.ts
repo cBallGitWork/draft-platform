@@ -6,6 +6,7 @@
 // neither waits on the commentary. Pure: one read of a match in, the lines and the delay
 // `matchCommentary.ts` stores out; the live tick and late stats call it (sportmonksLive.ts).
 
+import { FULL_MINUTES, HALF_MINUTES } from "../../shared/time";
 import type { ScoreRead } from "../scoreReads";
 import { byEventMinute, type SportmonksEvent } from "./sportmonksMatch";
 import { FEED_TYPE, fullTimeWords, kickOffWords, minuteOf, UNLISTED_NAME, type WrittenLine } from "../commentary";
@@ -120,8 +121,6 @@ export const FULL_TIME_LINE_ID = Number.MAX_SAFE_INTEGER;
 /** The parts of a match its lines fall in, in order: the first half's added time and the second
  *  half's first minutes count alike, so a minute alone can't place a line. */
 const PART = { before: 0, firstHalf: 1, break: 2, secondHalf: 3 } as const;
-const HALF_MINUTES = 45;
-const FULL_MINUTES = 90;
 
 interface Placed { line: WrittenLine; part: number; clock: number }
 

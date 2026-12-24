@@ -17,7 +17,7 @@ import { ROLE_FIT_SUBJECT } from "../tactics/words";
 import { tacticsLink } from "../tactics/paths";
 import type { Tactics } from "../tactics/seam";
 import { SquadNumberBox } from "./SquadNumberBox";
-import { PositionCodes } from "../../ui/PositionCodes";
+import { PositionChipRow } from "../../ui/PositionChip";
 import { Figure, NextMatches, StatusLine } from "../SquadCells";
 import type { Row } from "./SquadTable";
 import {
@@ -100,7 +100,7 @@ export function SquadPlayerPanel({
           <Figure points={player.rolePoints} words={signedWords} />
         </Fact>
         <Fact term={panelRows.plays}>
-          <PositionCodes positions={player.positions} spaced />
+          <PositionChipRow positions={player.positions} />
         </Fact>
         <Fact term={panelRows.bestRole}>
           <BestRole tactics={tactics} code={player.code} />

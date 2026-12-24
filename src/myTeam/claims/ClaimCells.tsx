@@ -1,4 +1,4 @@
-import { ClubShort } from "../../ui/ClubName";
+import { ClubTag } from "../../ui/ClubName";
 import { cellClassOf } from "../../ui/ColumnHeads";
 import { PositionChip } from "../../ui/PositionChip";
 import type { PendingClaim } from "./seam";
@@ -9,20 +9,22 @@ import { failsIfWords, freePlaceWords } from "./words";
 type Player = PendingClaim["claim"];
 
 const LEFT: readonly string[] = ["handle", "rank", "positions", "claim", "run", "drop", "in", "out"];
-/** Columns the phone leaves out, so a row fits its width; the player card holds both. */
+/** Columns the phone leaves out, and the drop's chip with them, so a row fits its width; the player card holds both. */
 const DESK_ONLY: readonly string[] = ["positions", "points"];
 /** A claims table's cell classes, a head lining up with the cells under it. */
 export const claimCellClass = (column: string) => cellClassOf(LEFT.includes(column), DESK_ONLY.includes(column));
 /** A group's row: a run's, or a team's under Every team. */
-export const GROUP_ROW = "border-t border-panel-rule bg-name-plate";
+export const GROUP_ROW = "h-row border-t border-panel-rule bg-row-lit";
+/** A bid's row: the picture's 28px on the desk, a player's one line. */
+export const CLAIM_ROW = "border-t border-panel-rule lg:h-row";
 
-/** A player as a row names him: his name and his club. */
+/** A player as a row names him: his name, his club's mark and its letters. */
 export function PlayerName({ player }: { player: Player }) {
   return (
     <span className="inline-flex items-center gap-2 whitespace-nowrap">
       <span className="font-semibold text-lead">{player.playerName}</span>
       {/* A space between his name and club for whatever reads the words, as the gap draws one. */}{" "}
-      <ClubShort club={player.club} className="text-soft" />
+      <ClubTag club={player.club} className="font-normal text-soft" />
     </span>
   );
 }
@@ -38,15 +40,17 @@ export function Chip({ player }: { player: Player }) {
 export function DropCell({ drop, clash }: { drop: Player | null; clash: number | null }) {
   if (drop === null) return <span className="text-soft">{freePlaceWords}</span>;
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <Chip player={drop} />
+    <span className="inline-flex flex-wrap items-center gap-2 lg:flex-nowrap">
+      <span className="hidden sm:inline">
+        <Chip player={drop} />
+      </span>
       <PlayerName player={drop} />
       {clash !== null && <FailsChip clash={clash} />}
     </span>
   );
 }
 
-/** "Fails if claim 1 wins": an earlier claim in the run drops the same player. */
+/** "Fails if bid 1 goes through": an earlier claim in the run drops the same player. */
 export function FailsChip({ clash }: { clash: number }) {
-  return <span className="bg-event px-1 text-ground">{failsIfWords(clash)}</span>;
+  return <span className="bg-event px-1 whitespace-nowrap text-ground">{failsIfWords(clash)}</span>;
 }

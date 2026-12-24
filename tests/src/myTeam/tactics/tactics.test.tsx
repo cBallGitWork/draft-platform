@@ -26,7 +26,7 @@ import {
 } from "../../../../src/myTeam/tactics/words";
 import { deadlineHead, noDeadlineWords } from "../../../../src/myTeam/header/words";
 import { whenWords } from "../../../../src/shared/when/words";
-import { noTeamWords } from "../../../../src/myTeam/words";
+import { noTeamWords } from "../../../../src/shared/words";
 import { unheldNoticeWords, unheldPlayerWords } from "../../../../src/shared/words";
 import { commissioner, league, manager, openApp } from "../../../support/src/shell.harness";
 import { TACTICS_GAMEWEEK, openTactics } from "../../../support/src/tactics.harness";

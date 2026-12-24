@@ -12,7 +12,7 @@ import { clubRecord, scoreRead } from "../schema";
 import { byKickoff, gameweekFixtures } from "../shared/fixtures";
 import { clubsByCode, playerByCode } from "../shared/players";
 import { heldOrNot, squadOf } from "../squads/squadPlace";
-import { claimsOf } from "../waivers/waiverClaims";
+import { claimsOf } from "../waivers/claimRows";
 import { homeRunTimesOf, runState, runTimes } from "../waivers/waiverClock";
 
 // League home's panels on the reader's own team (#1976; Craig, 13 Nov 2026, on #1976): the deadline

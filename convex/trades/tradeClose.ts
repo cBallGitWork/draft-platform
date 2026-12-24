@@ -135,7 +135,7 @@ export async function heldInReview(ctx: QueryCtx, leagueId: Id<"leagues">): Prom
 }
 
 /** Why an open offer should be closed at `now`, if it should: the deadline has passed since it was
- *  made, the trade deadline has passed, a break has started, or a team in it is on the auto team. */
+ *  made, the trade deadline has passed, or a team in it is on the auto team. */
 async function closingReason(
   ctx: QueryCtx,
   offer: Doc<"tradeOffers">,
@@ -143,7 +143,7 @@ async function closingReason(
   deadlines: LeagueDeadlines,
   now: number,
 ): Promise<OfferClosed | null> {
-  if (shut === "tradeDeadline" || shut === "unusedGameweek") return { why: shut };
+  if (shut === "tradeDeadline") return { why: shut };
   if (deadlinePassed(offer, deadlines, now)) return { why: "deadline" };
   for (const teamId of [offer.fromTeamId, offer.toTeamId]) {
     const team = await ctx.db.get("teams", teamId);

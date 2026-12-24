@@ -38,11 +38,12 @@ export const provisionalWords = "Not final";
 export const halfTime = { short: "HT", long: "Half-time" } as const;
 export const fullTime = { short: "FT", long: "Full-time" } as const;
 /** A match's one clock while it is played, on the matchup and the Premier League's pages alike:
- *  "HT" at half-time; otherwise the newest read's whole minutes ("46'"); "Live" before it has any
- *  (spec/10, The matchup, as a live match; #563, #781). */
-export const clockWords = (state: PlayingState, minutes: number | null) => {
+ *  "HT" at half-time; otherwise the newest read's whole minutes ("46'"), a half's `stoppage` time
+ *  apart ("45+2'"); "Live" before it has any (spec/10 S10.21; #563, #781). */
+export const clockWords = (state: PlayingState, minutes: number | null, stoppage = 0) => {
   if (state === "halfTime") return halfTime.short;
-  return minutes === null ? liveWords : `${minutes}'`;
+  if (minutes === null) return liveWords;
+  return stoppage > 0 ? `${minutes - stoppage}+${stoppage}'` : `${minutes}'`;
 };
 
 /** A result as form shows it, and as a screen reader says it: league home's table and My team's
@@ -109,7 +110,7 @@ export const breakdownMatchParts = ({ home, away, kickoff, score }: NamedMatch):
   if (home === null || away === null) return [plain(kickoff === null ? "His match" : weekdayTimeWords(kickoff))];
   if (score === null || score.state === "upcoming") return [plain(home), plain(versusWords), plain(away), ...(kickoff === null ? [] : [plain(weekdayTimeWords(kickoff))])];
   const goals = score.homeGoals !== null && score.awayGoals !== null ? { kind: "score" as const, words: scoreWords(score.homeGoals, score.awayGoals) } : plain(versusWords);
-  const when = score.state === "fullTime" ? plain(fullTime.short) : { kind: "clock" as const, words: clockWords(score.state, score.minutes) };
+  const when = score.state === "fullTime" ? plain(fullTime.short) : { kind: "clock" as const, words: clockWords(score.state, score.minutes, score.stoppage) };
   return [plain(home), goals, plain(away), when];
 };
 /** Under best match, the lower of his double gameweek's two (spec/03; Craig, 6 Nov 2026). */

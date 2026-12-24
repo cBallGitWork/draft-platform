@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
-import { annsScoredGame, GAMEWEEK, HULL_SCORER, lineupOf, readTable, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
+import { ANNS_TEAM, annsScoredGame, GAMEWEEK, HULL_KEEPER, HULL_SCORER, lineupOf, readTable, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { MIDFIELD_GOAL } from "../../support/convex/gameweekScoresFixes.harness";
 import { ADMIN, actingAs, ANN } from "../../support/convex/leagues.harness";
 import { holdLines, manOf, matchAs, notYetBegun, pointsOnCard, scorerFreeLeague, storedLine } from "../../support/convex/matchPage.harness";
@@ -30,6 +30,18 @@ test("a free agent shows no team and the points his card opens on, counted for n
   expect(manOf(page.men, HULL_SCORER)).toMatchObject({ ownerTeamName: null, points: card.total, counts: false });
   // Display only: no lineup holds him, so no team's points include his.
   expect(await lineupMen(league)).not.toContain(HULL_SCORER);
+});
+
+test("S10.22 a man up for bids says so in place of a team, and one a lineup held at the deadline keeps its team", async () => {
+  const league = await scorerFreeLeague();
+  const scorer = async () => manOf((await matchAs(league, ANN))!.men, HULL_SCORER);
+  expect(await scorer()).toMatchObject({ ownerTeamName: null, onWaivers: false });
+
+  const release = (playerCode: number) => league.t.run((ctx) => ctx.db.insert("waiverPlayers", { leagueId: league.leagueId, playerCode, claimableFrom: Date.now() }));
+  await release(HULL_SCORER);
+  await release(HULL_KEEPER);
+  expect(await scorer()).toMatchObject({ ownerTeamName: null, onWaivers: true, counts: false });
+  expect(manOf((await matchAs(league, ANN))!.men, HULL_KEEPER)).toMatchObject({ ownerTeamName: ANNS_TEAM, onWaivers: false });
 });
 
 test("a man picked up after the deadline shows no team and the points his card opens on, and every team's points stay as they were", async () => {

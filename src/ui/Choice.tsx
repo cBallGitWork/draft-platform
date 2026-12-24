@@ -9,6 +9,7 @@ export function Choice<Option extends string>({
   onChoose,
   labelShown = true,
   disabled = false,
+  onPlate = false,
 }: {
   label: string;
   name: string;
@@ -23,6 +24,9 @@ export function Choice<Option extends string>({
   /** True where it can't change now, such as while a change is on its way, or a team with no
    *  manager, locked on the auto team. */
   disabled?: boolean;
+  /** True where the keys sit on a panel's title plate (the approved Squad and History pictures): on
+   *  the desk they are the plate's height, so it stays as tall as the panel's beside it. */
+  onPlate?: boolean;
 }) {
   const labelId = `${name}-label`;
   return (
@@ -32,7 +36,7 @@ export function Choice<Option extends string>({
       </span>
       <span className="flex flex-wrap">
         {options.map((option) => (
-          <label key={option} className="key">
+          <label key={option} className={onPlate ? "key lg:min-h-row" : "key"}>
             <input type="radio" name={name} className="sr-only" checked={chosen === option} disabled={disabled} onChange={() => onChoose(option)} />
             {typeof words === "function" ? words(option) : words[option]}
           </label>

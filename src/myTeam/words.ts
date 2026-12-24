@@ -12,7 +12,7 @@ import type { TeamTransactions } from "./seam";
 import { TEAM_NAME_MAX } from "../../convex/leagues/leagueLimits";
 import type { TeamColour } from "../../convex/shared/teamColours";
 
-export { figureOrNone, figureWords, flagWords, noFigureWords, noTeamWords, placeWords, tradedPickWords } from "../shared/words";
+export { figureOrNone, figureWords, flagWords, noFigureWords, placeWords, tradedPickWords } from "../shared/words";
 export { shortThenLongName } from "../shared/controls/words";
 export { liveWords, versusWords } from "../shared/match/words";
 export { dateWords, whenWords } from "../shared/when/words";
@@ -146,7 +146,11 @@ export const transactionsCutWords = "Showing the most recent moves.";
 // The Settings tab (S12.32, S12.33; docs/design/approved/team/, README "Settings").
 
 export const TEAM_SETTINGS_TITLE = "Team settings";
-export const teamSettingsLoadingWords = "Loading your team's settings…";
+export const teamSettingsLoadingWords = "Loading the team's settings…";
+/** The panel beside them: how the team will look. */
+export const PREVIEW_TITLE = "Preview";
+/** Over another team's settings, for the admin (the approved 1440-settings-admin.png). */
+export const adminEditingWords = "Editing as the admin";
 export const teamNameLabel = "Team name";
 export const teamNameLimitWords = `Up to ${TEAM_NAME_MAX} characters`;
 /** On the name's edge when another team in the league has it (spec/13, Teams). */
