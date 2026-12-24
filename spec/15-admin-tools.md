@@ -103,7 +103,7 @@ How invites, the invite link and join requests work in detail is in
 ## Assigning players
 
 - The commissioner and the admin can both put any player on any team, one at a time (search, pick
-  a team), move a player between teams, and release one.
+  a team), move a player between teams, and release one. `S15.20`
 - A player the commissioner releases goes on waivers for 24 hours, the same as a manager's drop,
   never straight to free agency: "Waivers for 24 hours" (Craig, 24 Dec 2026, on #3705). `S15.19`
 - The league's squad limits warn but don't block. `S15.8`
