@@ -153,15 +153,10 @@ function headOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchCommentar
     .unique();
 }
 
-/** The match's lines from its `chunks`, or from its row as stored before #2004 while it has none. */
-function linesHeld(head: Doc<"matchCommentary"> | null, chunks: readonly Doc<"commentaryChunks">[]): CommentaryLineRow[] {
-  return chunks.length === 0 ? (head?.lines ?? []) : linesOf(chunks);
-}
-
 /** A match's stored commentary; null before its first read. */
 export async function heldOf(ctx: QueryCtx, fixtureCode: number): Promise<StoredCommentary | null> {
   const [head, chunks] = await Promise.all([headOf(ctx, fixtureCode), heldChunks(ctx, fixtureCode)]);
-  return head === null ? null : { lines: linesHeld(head, chunks), delayed: head.delayed };
+  return head === null ? null : { lines: linesOf(chunks), delayed: head.delayed };
 }
 
 /** The lines held for a match, newest first; none before its first read. */
@@ -178,23 +173,21 @@ export const EMPTY_STREAM = "the stream sent no lines";
 /** One read stored over the match's. Lines replace the held ones whole, but an empty stream
  *  never wipes held lines. A delay keeps the time it began. Only what changes is written (#2004):
  *  the chunks whose lines change (commentaryChunks.ts), and the row only when its delay's reason
- *  does or it still holds its lines as stored before chunks, so a read that changes nothing wakes
+ *  does, so a read that changes nothing wakes
  *  no screen and a new line rewrites one chunk, not every line the match has had. */
 export const store = internalMutation({
   args: { fixtureCode: v.number(), readAt: v.number(), lines: v.union(v.array(commentaryLine), v.null()), delayed: v.union(v.string(), v.null()) },
   returns: v.null(),
   handler: async (ctx, { fixtureCode, readAt, lines, delayed }) => {
     const [head, chunks] = await Promise.all([headOf(ctx, fixtureCode), heldChunks(ctx, fixtureCode)]);
-    const heldLines = linesHeld(head, chunks);
+    const heldLines = linesOf(chunks);
     const wipes = lines !== null && lines.length === 0 && heldLines.length > 0;
     const reason = joinedReasons([wipes ? EMPTY_STREAM : null, delayed]);
     if (wipes) logDelay(fixtureCode, EMPTY_STREAM);
     const nextDelayed = reason === null ? null : { reason, since: head?.delayed?.since ?? readAt };
     await writeChunks(ctx, fixtureCode, chunks, lines === null || wipes ? heldLines : lines);
     if (head === null) await ctx.db.insert("matchCommentary", { fixtureCode, delayed: nextDelayed });
-    else if (head.lines !== undefined || nextDelayed?.reason !== head.delayed?.reason) {
-      await ctx.db.patch("matchCommentary", head._id, { lines: undefined, delayed: nextDelayed });
-    }
+    else if (nextDelayed?.reason !== head.delayed?.reason) await ctx.db.patch("matchCommentary", head._id, { delayed: nextDelayed });
     return null;
   },
 });

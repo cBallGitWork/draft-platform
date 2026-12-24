@@ -78,7 +78,6 @@ import type * as football_clubs_clubFixtures from "../football/clubs/clubFixture
 import type * as football_clubs_clubKits from "../football/clubs/clubKits.js";
 import type * as football_clubs_clubPage from "../football/clubs/clubPage.js";
 import type * as football_clubs_players from "../football/clubs/players.js";
-import type * as football_commentaryChunksMove from "../football/commentaryChunksMove.js";
 import type * as football_competitionTable_clubPointsOverrides from "../football/competitionTable/clubPointsOverrides.js";
 import type * as football_competitionTable_rounds from "../football/competitionTable/rounds.js";
 import type * as football_competitionTable_standings from "../football/competitionTable/standings.js";
@@ -116,7 +115,6 @@ import type * as football_matchScores from "../football/matchScores.js";
 import type * as football_matches_afterFootballSync from "../football/matches/afterFootballSync.js";
 import type * as football_matches_commentary from "../football/matches/commentary.js";
 import type * as football_matches_commentaryChunks from "../football/matches/commentaryChunks.js";
-import type * as football_matches_commentaryChunksMove from "../football/matches/commentaryChunksMove.js";
 import type * as football_matches_fixtures from "../football/matches/fixtures.js";
 import type * as football_matches_football from "../football/matches/football.js";
 import type * as football_matches_footballRows from "../football/matches/footballRows.js";
@@ -637,7 +635,6 @@ declare const fullApi: ApiFromModules<{
   "football/clubs/clubKits": typeof football_clubs_clubKits;
   "football/clubs/clubPage": typeof football_clubs_clubPage;
   "football/clubs/players": typeof football_clubs_players;
-  "football/commentaryChunksMove": typeof football_commentaryChunksMove;
   "football/competitionTable/clubPointsOverrides": typeof football_competitionTable_clubPointsOverrides;
   "football/competitionTable/rounds": typeof football_competitionTable_rounds;
   "football/competitionTable/standings": typeof football_competitionTable_standings;
@@ -675,7 +672,6 @@ declare const fullApi: ApiFromModules<{
   "football/matches/afterFootballSync": typeof football_matches_afterFootballSync;
   "football/matches/commentary": typeof football_matches_commentary;
   "football/matches/commentaryChunks": typeof football_matches_commentaryChunks;
-  "football/matches/commentaryChunksMove": typeof football_matches_commentaryChunksMove;
   "football/matches/fixtures": typeof football_matches_fixtures;
   "football/matches/football": typeof football_matches_football;
   "football/matches/footballRows": typeof football_matches_footballRows;
