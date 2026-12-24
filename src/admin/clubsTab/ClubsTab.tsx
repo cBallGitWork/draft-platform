@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { isColour, SHIRT_PATTERNS, UNSET_COLOURS, type Pattern } from "../../../convex/football/clubColours";
-import { ClubColoursProvider } from "../../shared/clubColours";
+import { ClubColoursProvider } from "../../ui/clubColours";
 import { useChange } from "../../shared/useChange";
 import { Choice } from "../../ui/Choice";
 import { ColumnHeads } from "../../ui/ColumnHeads";

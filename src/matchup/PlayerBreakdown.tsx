@@ -4,7 +4,7 @@ import type { MatchBreakdown } from "../../convex/matchup/matchupShape";
 import type { RoleLine } from "../../convex/scoring/breakdownShape";
 import { matchPath } from "../premierLeague/paths";
 import { playerCardPath } from "../playerCard/paths";
-import { isShownLine } from "../shared/match/Breakdown";
+import { isShownLine } from "../ui/match/Breakdown";
 import { ClubMark } from "../ui/ClubName";
 import { MoreLink } from "../ui/MoreLink";
 import { CloseButton, Panel, PanelNote } from "../ui/Panel";

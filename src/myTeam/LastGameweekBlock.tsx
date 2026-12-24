@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import type { MatchBreakdown } from "../../convex/matchup/matchupShape";
 import type { RoleLine } from "../../convex/scoring/breakdownShape";
 import { matchPath } from "../premierLeague/paths";
-import { isShownLine } from "../shared/match/Breakdown";
+import { isShownLine } from "../ui/match/Breakdown";
 import {
   adjustmentWords,
   breakdownMatchWords,

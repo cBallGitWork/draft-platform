@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { kitOf, type Ink } from "../../../convex/football/clubColours";
-import { useClubColours } from "../../shared/clubColours";
+import { useClubColours } from "../clubColours";
 
 /** A shirt's number and outline, in the ink that reads on its colour: either ink stands out on both
  *  stripes of the grass too, so a white or a dark kit keeps its edge. */

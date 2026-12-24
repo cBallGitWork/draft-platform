@@ -4,7 +4,7 @@ import { GOALS } from "../../convex/stats/matchRecords";
 import { Panel } from "../ui/Panel";
 import { GuideTerm } from "../ui/GuideTerm";
 import { TERM_ENTRIES } from "../guide/paths";
-import { CategoryLines, RoleWords, TotalLine } from "../shared/match/Breakdown";
+import { CategoryLines, RoleWords, TotalLine } from "../ui/match/Breakdown";
 import { opponentWords, pointsOf, scoreOf } from "./gameLog";
 import type { PlayedMatch, PlayerCardSeam } from "./seam";
 import { MatchName } from "./MatchName";

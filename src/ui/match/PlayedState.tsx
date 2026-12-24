@@ -1,5 +1,5 @@
 import type { PlayingState } from "../../../convex/football/matchScores";
-import { clockWords, fullTime, halfTime } from "./words";
+import { clockWords, fullTime, halfTime } from "../../shared/match/words";
 
 type Played = { state: PlayingState | "fullTime"; minutes: number | null; stoppage?: number };
 

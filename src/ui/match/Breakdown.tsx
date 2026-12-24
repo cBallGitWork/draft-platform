@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import type { NamedCategories, RoleLine } from "../../../convex/scoring/breakdownShape";
-import { figureWords, TOTAL_WORDS as totalWords } from "../words";
+import { figureWords, TOTAL_WORDS as totalWords } from "../../shared/words";
 import {
   adjustmentWords,
   nothingEarnedWords,
   roleMadeOfWords,
   scoredUnderWords,
   whyWords,
-} from "./words";
+} from "../../shared/match/words";
 
 // A match's points by category, each line saying why, and his role's line (spec/14, On screen;
 // spec/05 Roles): the player card's (#797) and My team's Last GW block's (S12.44). The matchup draws

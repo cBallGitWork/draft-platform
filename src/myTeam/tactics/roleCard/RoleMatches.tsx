@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { RoleCard } from "../../../../convex/lineup/roleCardShape";
 import { TERM_ENTRIES } from "../../../guide/paths";
-import { RoleWords } from "../../../shared/match/Breakdown";
+import { RoleWords } from "../../../ui/match/Breakdown";
 import { ClubMark } from "../../../ui/ClubName";
 import { GuideTerm } from "../../../ui/GuideTerm";
 import { baseOf, sumsOf } from "./cardSums";
