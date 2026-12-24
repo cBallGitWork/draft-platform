@@ -8,6 +8,7 @@ import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
 import { HandOnPanel } from "./HandOnPanel";
 import { emailOf, pickOf, PersonPicker, type PersonPick } from "./PersonPicker";
 import type { LeagueSettingsSeam, Runners } from "./seam";
+import { StepDownPanel } from "./StepDownPanel";
 import {
   coCommissionerEmailLabel,
   coCommissionerHint,
@@ -28,8 +29,9 @@ const LEFT_COLUMN = `${PAGE_STACK} rule-controls min-w-0`;
 const RIGHT_COLUMN = `${PAGE_STACK} rule-controls`;
 
 /** The League tab (#1975; docs/design/approved/settings/1440-league.png), for whoever runs the
- *  league: the League panel on the left, and Hand the league on (HandOnPanel.tsx) with `foot`
- *  (Delete league) on the right, Hand it on waiting while the panel has a change not saved. */
+ *  league: the League panel on the left, and Hand the league on (HandOnPanel.tsx), or the
+ *  co-commissioner's Step down (StepDownPanel.tsx), with `foot` (Delete league) on the right,
+ *  Hand it on waiting while the panel has a change not saved. */
 export function LeagueTab({ league, seam, foot }: { league: LeagueSummary; seam: LeagueSettingsSeam; foot: ReactNode }) {
   const runners = seam.useRunners(league.leagueId);
   return (
@@ -55,6 +57,7 @@ function LeagueColumns({ league, seam, runners, foot }: { league: LeagueSummary;
       </div>
       <div className={RIGHT_COLUMN}>
         <HandOnPanel league={league} seam={seam} runners={runners} unsaved={!edits.bar.unchanged} />
+        <StepDownPanel league={league} seam={seam} />
         {foot}
       </div>
     </>
