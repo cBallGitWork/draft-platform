@@ -145,6 +145,7 @@ or in the test's name. `scripts/spec-ids.mjs`, run by `npm run verify`, fails on
 a citation to an ID no answer has, a new or reworded answer with no ID, and an ID origin/main has
 that the branch drops (mark it withdrawn instead). It lists, never fails on, the answers no test
 cites, the tests citing an answer the branch changes, for a second look, and new test files citing
-no answer. Where an answer has an
+no answer. On a pull request, `scripts/spec-ids-open.mjs` also fails when another open one gives the
+same ID to a different answer, and says the next free ID. Where an answer has an
 example table, `tests/support/specExamples.ts` reads its rows for a test to run
 (`tests/convex/stats/matchStats.examples.test.ts`).
