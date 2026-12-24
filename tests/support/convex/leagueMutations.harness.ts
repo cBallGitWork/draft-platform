@@ -45,16 +45,14 @@ export async function rowsToChange(t: TestConvex, leagueId: Id<"leagues">) {
   const offerId = await t.run((ctx) =>
     ctx.db.insert("tradeOffers", { leagueId, fromTeamId: annsTeam._id, toTeamId: teams[1]._id, gives: [1], gets: [], by: ANN, madeAt: Date.now() }),
   );
-  /** ANN's ask to be commissioner, written straight in: the league has one, so she couldn't ask. */
-  const askId = await t.run((ctx) => ctx.db.insert("commissionerAsks", { leagueId, email: ANN }));
-  return { leagueId, annsTeam, otherTeam: teams[1], inviteId, requestId, revision, reversedTeamIds, claimId, offerId, askId };
+  return { leagueId, annsTeam, otherTeam: teams[1], inviteId, requestId, revision, reversedTeamIds, claimId, offerId };
 }
 
 /** A call of each public mutation given a league that would change it, by whoever might be let
  *  in to make it, keyed by its name in `mutationsGivenALeague`. */
 export function changesTo(
   { admin, ann, commissioner }: Callers,
-  { leagueId, annsTeam, otherTeam, inviteId, requestId, revision, reversedTeamIds, claimId, offerId, askId }: RowsToChange,
+  { leagueId, annsTeam, otherTeam, inviteId, requestId, revision, reversedTeamIds, claimId, offerId }: RowsToChange,
 ): Record<string, () => Promise<unknown>> {
   return {
     "leagues/leagues:setMaxTeams": () => admin.mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 6 }),
@@ -69,8 +67,6 @@ export function changesTo(
     "leagues/teams:setColours": () => ann.mutation(api.leagues.teams.setColours, { teamId: annsTeam._id, colours: ["red"] }),
     "leagues/teams:leave": () => ann.mutation(api.leagues.teams.leave, { leagueId }),
     "leagues/commissionerAsks:ask": () => ann.mutation(api.leagues.commissionerAsks.ask, { leagueId }),
-    "leagues/commissionerAsks:approve": () => admin.mutation(api.leagues.commissionerAsks.approve, { askId }),
-    "leagues/commissionerAsks:refuseAsk": () => admin.mutation(api.leagues.commissionerAsks.refuseAsk, { askId }),
     "leagues/commissionerAsks:vote": () => ann.mutation(api.leagues.commissionerAsks.vote, { leagueId, choice: "for" }),
     "leagues/leagueDeletion:deleteLeague":() => admin.mutation(api.leagues.leagueDeletion.deleteLeague, { leagueId }),
     "admin/testLeague:signInAs": () => admin.mutation(api.admin.testLeague.signInAs, { teamId: otherTeam._id }),
