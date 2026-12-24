@@ -21,6 +21,8 @@ export const gameweekColumns = {
 /** In the Plays column, in place of the tick once the gameweek has begun. The picture's "Begun" is
  *  the Glossary's Avoid word for "under way" (Craig, 18 Nov 2026). */
 export const begunWords = "Under way";
+/** The same place once it is over, the Glossary's word for a final gameweek. */
+export const playedWords = "Played";
 export const noDeadlineWords = "Not known yet";
 /** Beside a gameweek's tick: the league's scoring start, and a gameweek not ticked. */
 export { notUsedWords, scoringStartsWords };

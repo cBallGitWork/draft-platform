@@ -21,6 +21,7 @@ import {
   loadingWords,
   noDeadlineWords,
   notUsedWords,
+  playedWords,
   scoringStartsWords,
   seasonWidgetTitle,
   seasonWords,
@@ -47,6 +48,7 @@ export function GameweeksPage({ view, settingsPath, inSection = false }: { view:
   const { problem, run } = useChange();
   // A gameweek that begins while the page is open stops taking ticks.
   const now = useNowEachMinute();
+  const underWay = gameweeks === undefined ? null : underWayIn(gameweeks, view.waivers, now);
 
   async function tick({ gameweek, used }: LeagueGameweek) {
     setSending(gameweek);
@@ -62,7 +64,7 @@ export function GameweeksPage({ view, settingsPath, inSection = false }: { view:
           {gameweeks ? (
             <div className="grid gap-2 lg:grid-cols-2">
               {halves(gameweeks).map((rows, index) => (
-                <GameweekTable key={index} rows={rows} start={scoringStart ?? null} now={now} sending={sending} onTick={tick} />
+                <GameweekTable key={index} rows={rows} start={scoringStart ?? null} now={now} underWay={underWay} sending={sending} onTick={tick} />
               ))}
             </div>
           ) : (
@@ -80,6 +82,12 @@ export function GameweeksPage({ view, settingsPath, inSection = false }: { view:
   );
 }
 
+/** The gameweek under way: the last one begun, until the league's waivers say its matches are over. */
+function underWayIn(gameweeks: readonly LeagueGameweek[], waivers: LeagueGameweeksView["waivers"], now: number): number | null {
+  if (waivers !== undefined) return waivers.underWay;
+  return gameweeks.findLast(({ deadline }) => isLocked(deadline, now))?.gameweek ?? null;
+}
+
 /** A season in two halves, side by side on the desk. */
 function halves<T>(rows: readonly T[]): T[][] {
   const half = Math.ceil(rows.length / 2);
@@ -90,12 +98,14 @@ function GameweekTable({
   rows,
   start,
   now,
+  underWay,
   sending,
   onTick,
 }: {
   rows: readonly LeagueGameweek[];
   start: number | null;
   now: number;
+  underWay: number | null;
   sending: number | null;
   onTick: (gameweek: LeagueGameweek) => void;
 }) {
@@ -115,7 +125,7 @@ function GameweekTable({
               <td className={CELLS.plays}>
                 <span className="flex items-center gap-2">
                   {begun ? (
-                    <span className="text-muted">{begunWords}</span>
+                    <span className="text-muted">{row.gameweek === underWay ? begunWords : playedWords}</span>
                   ) : (
                     <TickBox checked={row.used} disabled={sending === row.gameweek} onChange={() => onTick(row)} labelHidden inTableRow>
                       {gameweekWords(row.gameweek)}
