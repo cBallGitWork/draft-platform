@@ -19,8 +19,8 @@ import {
   tableLineWords,
 } from "../../../src/competition/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";
-import { ARSENAL, CHELSEA, FOREST, SPURS, standingsRow } from "../../support/src/premierLeague.harness";
-import { openSection } from "../../support/src/premierLeagueScreen.harness";
+import { ARSENAL, CHELSEA, FOREST, SPURS, standingsRow } from "../../support/src/competition.harness";
+import { openSection } from "../../support/src/competitionScreen.harness";
 import { panel } from "../../support/src/shell.harness";
 const tablePanel = () => panel(TABLE_TITLE);
 
@@ -97,7 +97,7 @@ describe("the Premier League table", () => {
     const app = openSection({ standings: { ...standings, provisional: true } });
     expect(within(await tablePanel()).getByText(provisionalWords)).toBeTruthy();
 
-    app.premierLeague.sendStandings(standings);
+    app.competition.sendStandings(standings);
     expect(within(await tablePanel()).queryByText(provisionalWords)).toBeNull();
   });
 
@@ -115,7 +115,7 @@ describe("the Premier League table", () => {
     expect(movedLabel(2, 11)).toBe("Up 2 since GW11 began");
     expectColumnHeads(await tablePanel(), [tableColumns.position, movedColumn, ...Object.values(tableColumns).slice(1)]);
 
-    app.premierLeague.sendStandings(standings);
+    app.competition.sendStandings(standings);
     expect(within(await tablePanel()).getAllByRole("columnheader")).toHaveLength(Object.keys(tableColumns).length);
   });
 

@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { competition } from "./football";
+import { competition } from "./footballData";
 
 /** How test mode took a gameweek to its end: played from a recording, or ended by Full time. */
 export const testGameweekHow = v.union(v.literal("recording"), v.literal("fullTime"));

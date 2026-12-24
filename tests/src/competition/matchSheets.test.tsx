@@ -30,7 +30,7 @@ import {
 import { freeAgentWords, waiversWords } from "../../../src/shared/words";
 import { expectColumnHeads, expectUnseenHead } from "../../support/src/columnHeads";
 import { man, matchOf, MEN, openMatch } from "../../support/src/matchPage.harness";
-import { ARSENAL, CHELSEA } from "../../support/src/premierLeague.harness";
+import { ARSENAL, CHELSEA } from "../../support/src/competition.harness";
 import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "../../support/src/teams.harness";
 
 /** The rows of a club's team sheet, each as its cells' text. */

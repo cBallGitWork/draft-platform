@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { competition, failure, matchFailure, scoreWrites, syncTrigger } from "./football";
+import { competition, failure, matchFailure, scoreWrites, syncTrigger } from "./footballData";
 import { formationPlace } from "./live";
 
 // Match stats (#27, spec/07 "Match stats"): one record per player per match,

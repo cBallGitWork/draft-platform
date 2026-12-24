@@ -150,14 +150,14 @@ const recapRoute = createRoute({
 });
 
 // The Premier League section (#49), for anyone in a league: the real competition, the same for all.
-const premierLeagueRoute = createRoute({
+const competitionRoute = createRoute({
   getParentRoute: () => frameRoute,
   path: PREMIER_LEAGUE_PATH,
   head: titled(PREMIER_LEAGUE_TITLE),
   validateSearch: footballSearchOf,
-  component: function PremierLeague() {
-    const { gameweek } = premierLeagueRoute.useSearch();
-    return <CompetitionPage seam={premierLeagueRoute.useRouteContext({ select: (context) => context.premierLeague })} asked={gameweek} />;
+  component: function Competition() {
+    const { gameweek } = competitionRoute.useSearch();
+    return <CompetitionPage seam={competitionRoute.useRouteContext({ select: (context) => context.competition })} asked={gameweek} />;
   },
 });
 
@@ -172,14 +172,14 @@ const matchRoute = createRoute({
     if (!CODE_DIGITS.test(params.fixtureCode)) throw redirect({ to: PREMIER_LEAGUE_PATH });
   },
   component: function Match() {
-    const { session, premierLeague } = matchRoute.useRouteContext();
+    const { session, competition } = matchRoute.useRouteContext();
     const { fixtureCode } = matchRoute.useParams();
     const { player } = matchRoute.useSearch();
     const code = Number(fixtureCode);
     return (
       <CurrentLeague
         session={session}
-        page={(league) => <MatchPage league={league} seam={premierLeague} fixtureCode={code} picked={player} isAdmin={session.signedIn && session.isAdmin} />}
+        page={(league) => <MatchPage league={league} seam={competition} fixtureCode={code} picked={player} isAdmin={session.signedIn && session.isAdmin} />}
         // Keyed by the match as well as the league, so going to another match starts afresh too.
         keyOf={(league) => `${league.leagueId}/${code}`}
       />
@@ -230,7 +230,7 @@ export const frameChildren = [
   myTeamTransactionsRoute,
   myTeamSettingsRoute,
   matchupRoute,
-  premierLeagueRoute,
+  competitionRoute,
   matchRoute,
   tradesRoute,
   newOfferRoute,

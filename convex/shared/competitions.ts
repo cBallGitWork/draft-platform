@@ -5,7 +5,7 @@ import type { FilterBuilder, GenericTableInfo } from "convex/server";
 export const PREMIER_LEAGUE = 8;
 
 /** Whether a club, player or match is the Premier League's, the one competition every league plays
- *  for now (S20.39): a row held from before rows carried one is too (schema/football.ts). */
+ *  for now (S20.39): a row held from before rows carried one is too (schema/footballData.ts). */
 export const inPremierLeague = ({ competition }: { competition?: number }) => competition === undefined || competition === PREMIER_LEAGUE;
 
 /** `inPremierLeague` as a query's filter, before its cap counts: every shared read of clubs, players

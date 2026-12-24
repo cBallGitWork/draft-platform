@@ -20,7 +20,7 @@ import {
   wentOffWords,
 } from "../../../src/competition/words";
 import { man, matchOf, openMatch } from "../../support/src/matchPage.harness";
-import { ARSENAL, CHELSEA } from "../../support/src/premierLeague.harness";
+import { ARSENAL, CHELSEA } from "../../support/src/competition.harness";
 import { MY_TEAM_NAME } from "../../support/src/teams.harness";
 
 const placedAt = (line: number, place: number) => ({ formationPlace: { formation: "4-3-3", line, place } });

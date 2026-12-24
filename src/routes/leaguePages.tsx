@@ -230,11 +230,11 @@ const clubRoute = createRoute({
     if (!clubLeagueOf(context.session, search.league)) throw redirect({ to: LEAGUES_PATH });
   },
   component: function Club() {
-    const { session, premierLeague } = clubRoute.useRouteContext();
+    const { session, competition } = clubRoute.useRouteContext();
     const code = Number(clubRoute.useParams().clubCode);
     const league = clubLeagueOf(session, clubRoute.useSearch().league);
     // Keyed by the club and the league, so going to another club or switching league starts afresh.
-    return league ? <ClubPage key={`${league.leagueId}/${code}`} league={league} seam={premierLeague} clubCode={code} /> : null;
+    return league ? <ClubPage key={`${league.leagueId}/${code}`} league={league} seam={competition} clubCode={code} /> : null;
   },
 });
 

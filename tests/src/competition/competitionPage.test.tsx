@@ -29,8 +29,8 @@ import { fullTime, halfTime } from "../../../src/shared/match/words";
 import { menuWords } from "../../../src/shared/words";
 import { nextGameweekLabel, previousGameweekLabel } from "../../../src/shared/controls/words";
 import { gameweekShort } from "../../../src/shared/when/words";
-import { ARSENAL, CHELSEA, FOREST, plMatch, SPURS } from "../../support/src/premierLeague.harness";
-import { openSection } from "../../support/src/premierLeagueScreen.harness";
+import { ARSENAL, CHELSEA, FOREST, plMatch, SPURS } from "../../support/src/competition.harness";
+import { openSection } from "../../support/src/competitionScreen.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
 
 /** Gameweeks 8 and 9 kicked off (9 an hour ago); 10 kicks off in a week. */
@@ -55,7 +55,7 @@ async function matchLines(gameweek: number) {
 
 describe("reaching it", () => {
   it("is the menu's Football section, opened by anyone in a league, its plate a tab for each competition the league plays", async () => {
-    const app = openApp(MY_TEAM_PATH, manager, { premierLeague: { firstKickoffs: kickoffsTo10 } });
+    const app = openApp(MY_TEAM_PATH, manager, { competition: { firstKickoffs: kickoffsTo10 } });
     await userEvent.click(await screen.findByRole("link", { name: menuWords.football }));
 
     expect(await screen.findByRole("heading", { level: 1, name: FOOTBALL_TITLE })).toBeTruthy();
@@ -72,7 +72,7 @@ describe("reaching it", () => {
 
   it("says so while a gameweek's matches load", async () => {
     const app = openSection({ firstKickoffs: kickoffsTo10 });
-    app.premierLeague.send(9, undefined);
+    app.competition.send(9, undefined);
     expect(within(await screen.findByRole("region", { name: FIXTURES_TITLE })).getByRole("status").textContent).toBe(loadingGameweekWords(9));
   });
 });
@@ -81,7 +81,7 @@ describe("which gameweek it opens on", () => {
   it("opens on the current gameweek: the latest kicked off", async () => {
     const app = openSection({ firstKickoffs: kickoffsTo10 });
     expect((await stepperHeading()).textContent).toBe(gameweekShort(9));
-    expect(app.premierLeague.useGameweekMatches).toHaveBeenLastCalledWith(9);
+    expect(app.competition.useGameweekMatches).toHaveBeenLastCalledWith(9);
   });
 
   it("before any gameweek has kicked off, opens on the first to come", async () => {
@@ -235,7 +235,7 @@ describe("live scores", () => {
     ];
     const app = openSection({ firstKickoffs: kickoffsTo10 });
     for (const { score, line } of replay) {
-      app.premierLeague.send(9, [plMatch(1, ARSENAL, CHELSEA, begun, score)]);
+      app.competition.send(9, [plMatch(1, ARSENAL, CHELSEA, begun, score)]);
       expect(await matchLines(9)).toEqual([line]);
     }
   });
@@ -245,7 +245,7 @@ describe("live scores", () => {
     await matchLines(9);
     expect(screen.getByRole("heading", { level: 2, name: `${FIXTURES_TITLE}${liveWords}` })).toBeTruthy();
 
-    app.premierLeague.send(9, [plMatch(1, ARSENAL, CHELSEA, begun, { state: "fullTime", homeGoals: 1, awayGoals: 0, minutes: 90 })]);
+    app.competition.send(9, [plMatch(1, ARSENAL, CHELSEA, begun, { state: "fullTime", homeGoals: 1, awayGoals: 0, minutes: 90 })]);
     expect(await screen.findByRole("heading", { level: 2, name: FIXTURES_TITLE })).toBeTruthy();
   });
 });
