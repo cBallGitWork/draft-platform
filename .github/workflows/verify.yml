@@ -39,7 +39,7 @@ env:
   # code = any changed file outside docs/, spec/, .claude/, markdown and the agents' prompt workflows, which no
   # test, build or smoke run exercises (Craig, 4 Nov 2026: stop running CI all the time)
   NOT_CODE: '^(docs/|spec/|\.claude/)|\.md$|^\.github/workflows/(claude-build|lead|review|review-gate|drift-pass)\.yml$'
-  UNIT_SHARDS: 3  # keep in step with the `shard` matrix below
+  UNIT_SHARDS: 4  # keep in step with the `shard` matrix below
   # actionlint checks every workflow, and the shell in its `run:` blocks through shellcheck, at warning and above (an
   # info note like SC2016 is often meant). On 9 Nov 2026 #1371 merged an apostrophe that ended a single-quoted jq
   # program, and every lead pass died until #1372. Pinned, and its download checked against the release's checksum.
@@ -129,7 +129,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0

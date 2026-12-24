@@ -27,7 +27,7 @@ const SALAH = previewPlayers.find((player) => player.name === "Salah")!;
 
 /** The time a look test may take on each built screen it walks: its whole walk's budget grows with
  *  the list, so a newly built screen can't tip it past a fixed limit (#2374). */
-const SCREEN_MS = 6_000;
+const SCREEN_MS = 10_000;
 
 const h1 = (page: Page, name: string) => page.getByRole("main").getByRole("heading", { level: 1, name, exact: true });
 

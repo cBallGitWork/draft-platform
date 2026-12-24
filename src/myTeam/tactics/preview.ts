@@ -116,6 +116,8 @@ const squad = PLAYERS.map(([playerCode, name, clubShortName, positions], index) 
   number: playerCode === PREVIEW_UNPLAYED ? null : index + 1,
   stars: previewStars(playerCode, positions),
   ...previewFlagOf(playerCode),
+  // Watkins has played nothing yet, so he carries the no-minutes tag (spec/05 `S05.83`).
+  notPlaying: playerCode === PREVIEW_UNPLAYED,
 }));
 /** The squad, for the Squad tab's preview (../preview.ts), so both tabs show the same players. */
 export const previewSquad = squad;
@@ -123,7 +125,7 @@ const positionsOf = new Map(squad.map(({ playerCode, positions }) => [playerCode
 const nameOf = (playerCode: number) => squad.find((member) => member.playerCode === playerCode)!.name;
 
 const instructions = [...instructionsOf(FIRST_RULES)];
-/** The first instructions' points, as the site's scoring holds them once they go in (spec/05 `S05.80`). */
+/** The first instructions' points, as the site's scoring holds them once they go in (spec/05 `S05.84`). */
 const instructionPoints = instructionPointsOf({ ...FIRST_SCORING_WITH_ROLES, instructions: [...FIRST_INSTRUCTION_SCORING] });
 
 const tacticsWith = ({ starters, bench, classicFormation, instructions: picked }: EditedLineup): Tactics => ({
