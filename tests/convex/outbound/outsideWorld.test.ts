@@ -6,8 +6,8 @@ import { ANTHROPIC_MESSAGES_URL, writeWithClaude } from "../../../convex/outboun
 import { ANTHROPIC_KEY_SETTING, OUTSIDE_WORLD_ALLOWS_SETTING, OUTSIDE_WORLD_SETTING, RESEND_KEY_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { RESEND_EMAILS_URL, sendEmail } from "../../../convex/outbound/email";
 import { SPORTMONKS_HOST, outsideUrl } from "../../../convex/outbound/outsideWorld";
-import { getData } from "../../../convex/football/sportmonks/sportmonks";
-import { leagueUrl, seasonTeamsUrl } from "../../../convex/football/sportmonks/sportmonksUrls";
+import { getData } from "../../../convex/football/feed/sportmonks";
+import { leagueUrl, seasonTeamsUrl } from "../../../convex/football/feed/sportmonksUrls";
 import { fakeFetch } from "../../support/convex/test.harness";
 
 const FAKE_WORLD = "http://127.0.0.1:3999";

@@ -1,4 +1,4 @@
-import { HELD_STATS } from "../../convex/football/sportmonks/sportmonksPlayerStats";
+import { HELD_STATS } from "../../convex/football/feed/sportmonksPlayerStats";
 import { STAT_CATALOGUE, type CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { ownStatsGroupWords, scoredGroupWords } from "../shared/words";
 import { menuGlyph } from "../shared/controls/words";

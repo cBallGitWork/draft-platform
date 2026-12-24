@@ -1,6 +1,6 @@
 // Our own commentary's words (spec/10, The commentary; #43): short CM-terse lines ("62' GOAL Saka,
 // assist Ødegaard") with a kick-off and a full-time line. Pure: Sportmonks' match gives the lines
-// (sportmonks/sportmonksCommentary.ts, sportmonks/sportmonksCommentLines.ts) and matchCommentary.ts
+// (feed/sportmonksCommentary.ts, feed/sportmonksCommentLines.ts) and matchCommentary.ts
 // stores them.
 // Championship Manager's and Football Manager's commentary is a style reference only; none of it
 // is copied.

@@ -4,7 +4,7 @@
 // in a 4-3-3 and Rangers in a 4-2-3-1, each side's eleven and one man on the bench. Once
 // SPORTMONKS_API_TOKEN reads one on the dev deployment, swap it for the read.
 
-import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture } from "../../../convex/football/feed/sportmonksRaw";
 import lineupsRead from "./sportmonks-lineups.json";
 
 /** The ids the tests name. */

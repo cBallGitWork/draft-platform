@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { emailLeagueJobFailed } from "../../../convex/shared/leagueJobFailures";
 import { FAILURE_EMAIL_GAP_MS } from "../../../convex/admin/feedFailureEmails";
-import type { LeagueJob } from "../../../convex/shared/feedSchedule";
+import type { LeagueJob } from "../../../convex/football/feed/feedSchedule";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
 import { adminCreatesLeague, freshLeague, LEAGUE_NAME } from "../../support/convex/leagues.harness";
 import { ADMIN, sentToday, setSentToday, spendTodaysEmails, type SentEmail } from "../../support/convex/signIn.harness";

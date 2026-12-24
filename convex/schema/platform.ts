@@ -1,7 +1,7 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { approveMode } from "./positions";
-import { FEEDS, lateAfterSetting } from "../shared/feedSchedule";
+import { FEEDS, lateAfterSetting } from "../football/feed/feedSchedule";
 
 // The platform's own settings, the admin's to change (spec/15; admin/platformSettings.ts): every
 // platform-wide setting lives here, one row per setting (#200), so none gets a table of its own. A

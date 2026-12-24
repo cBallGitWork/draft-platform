@@ -4,7 +4,7 @@ import type { QueryCtx } from "../../../convex/_generated/server";
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { inTestGameweek, isTestGameweek, leavingTestGameweeks, refuseTestGameweeks, testGameweekRefusal, testGameweeksHeld } from "../../../convex/shared/testGameweeks";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { LIVE_WINDOW_MS } from "../../../convex/shared/dueMatches";
+import { LIVE_WINDOW_MS } from "../../../convex/football/feed/dueMatches";
 import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { GOALS } from "../../../convex/scoring/statKeys";
 import { ARSENAL, CHELSEA, COVENTRY, insertClubs, insertPlayerRows, insertSeasonGameweeks, SAKA, TESTS_SEASON } from "../../support/convex/footballRows.harness";

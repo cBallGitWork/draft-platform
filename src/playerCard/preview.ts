@@ -5,7 +5,7 @@
 // season (#2455), and the matchup scores its men by it (#2478). Saka is doubtful, and has an override on one match.
 
 import type { Id } from "../../convex/_generated/dataModel";
-import { ASSIST_REASON } from "../../convex/football/sportmonks/sportmonksAssistRule";
+import { ASSIST_REASON } from "../../convex/football/feed/sportmonksAssistRule";
 import { areasOf, type Area, type SlotPosition } from "../../convex/lineup/pitch";
 import { basePoints, cardPositions, logCategories, rankOfPlayer } from "../../convex/playerCard/cardPoints";
 import { NEXT_FIXTURES_SHOWN } from "../../convex/playerCard/cardLimits";

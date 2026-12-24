@@ -3,7 +3,7 @@ import { internal } from "../_generated/api";
 import { internalAction, internalMutation } from "../_generated/server";
 import { FAILURE_EMAIL_GAP_MS } from "./feedFailureEmails";
 import { sendEmail } from "../outbound/email";
-import { LEAGUE_JOB_FAILED, leagueJobValidator, type LeagueJob } from "../shared/feedSchedule";
+import { LEAGUE_JOB_FAILED, leagueJobValidator, type LeagueJob } from "../football/feed/feedSchedule";
 import type { LeagueJobFailure } from "../shared/leagueJobFailures";
 import { capitalised, momentIn } from "../shared/moments";
 import { PRODUCT_NAME } from "../shared/product";

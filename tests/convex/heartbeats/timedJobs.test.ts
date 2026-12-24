@@ -39,9 +39,9 @@ test("off: the six-hourly read, late stats and the live tick fetch nothing and w
   const t = freshConvex();
   await premierLeagueAlone(t);
   jobsOff();
-  await t.action(internal.football.sportmonks.sportmonksSync.run, { trigger: CRON_TRIGGER });
-  await t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger: CRON_TRIGGER });
-  await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
+  await t.action(internal.football.feed.sportmonksSync.run, { trigger: CRON_TRIGGER });
+  await t.action(internal.football.feed.sportmonksLateStats.run, { trigger: CRON_TRIGGER });
+  await t.action(internal.football.feed.sportmonksLive.tick, {});
   expect(fetched()).toEqual([]);
   expect(await runRows(t)).toEqual([]);
 });
@@ -55,9 +55,9 @@ test("on, as on the live site: the same crons read and write their run rows and 
   await premierLeagueAlone(t);
   // The six-hourly read of an empty faked feed fails, and is logged.
   silenceConsoleError();
-  await t.action(internal.football.sportmonks.sportmonksSync.run, { trigger: CRON_TRIGGER });
-  await t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger: CRON_TRIGGER });
-  await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
+  await t.action(internal.football.feed.sportmonksSync.run, { trigger: CRON_TRIGGER });
+  await t.action(internal.football.feed.sportmonksLateStats.run, { trigger: CRON_TRIGGER });
+  await t.action(internal.football.feed.sportmonksLive.tick, {});
   expect(fetched().length).toBeGreaterThan(3);
   // The six-hourly read's row; late stats with nothing due write none (#2002), nor does a tick with no match live.
   expect((await runRows(t)).length).toBe(1);
@@ -69,7 +69,7 @@ test("off: a sync run by hand still runs", async () => {
   const t = freshConvex();
   await premierLeagueAlone(t);
   silenceConsoleError();
-  await t.action(internal.football.sportmonks.sportmonksSync.run, { trigger: "manual" });
+  await t.action(internal.football.feed.sportmonksSync.run, { trigger: "manual" });
   expect(await runRows(t)).toHaveLength(1);
 });
 
@@ -78,13 +78,13 @@ test("off: the daily positions cron starts no run; on, it starts one", async () 
   vi.setSystemTime(Date.parse(DAILY_RUN_AT));
   const off = freshConvex();
   jobsOff();
-  await off.mutation(internal.football.sportmonks.sportmonksPositionsSync.daily, {});
+  await off.mutation(internal.football.feed.sportmonksPositionsSync.daily, {});
   expect(await pendingJobs(off)).toEqual([]);
 
   vi.unstubAllEnvs();
   const on = freshConvex();
-  await on.mutation(internal.football.sportmonks.sportmonksPositionsSync.daily, {});
-  expect(await pendingJobs(on, internal.football.sportmonks.sportmonksPositionsSync.run)).toHaveLength(1);
+  await on.mutation(internal.football.feed.sportmonksPositionsSync.daily, {});
+  expect(await pendingJobs(on, internal.football.feed.sportmonksPositionsSync.run)).toHaveLength(1);
 });
 
 test("off: the waiver and trade checks ask no league for anything and ping nothing; on, they do", async () => {

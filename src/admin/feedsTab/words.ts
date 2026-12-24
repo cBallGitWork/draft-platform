@@ -2,7 +2,7 @@
 
 import type { FeedState } from "../../../convex/admin/feedState";
 import { categoryName } from "../../../convex/scoring/categories";
-import { feedNameOf } from "../../../convex/shared/feedSchedule";
+import { feedNameOf } from "../../../convex/football/feed/feedSchedule";
 import { capitalised, LOCALE } from "../../../convex/shared/moments";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { versusWords } from "../../shared/match/words";

@@ -5,7 +5,7 @@ import { tellUpNext } from "../../../convex/draft/draftLetters";
 import { draftOf } from "../../../convex/draft/draftRow";
 import { startAfterDraft } from "../../../convex/gameweeks/scoringStart";
 import { DRAFT_OVER_SUBJECT, draftStoppedLetter, UP_NEXT_SUBJECT } from "../../../convex/mail/draftLetterWords";
-import { LEAGUE_JOB_FAILED, type LeagueJob } from "../../../convex/shared/feedSchedule";
+import { LEAGUE_JOB_FAILED, type LeagueJob } from "../../../convex/football/feed/feedSchedule";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";

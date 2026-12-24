@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation } from "../_generated/server";
-import { HELD_STATS } from "../football/sportmonks/sportmonksPlayerStats";
+import { HELD_STATS } from "../football/feed/sportmonksPlayerStats";
 import type { FirstInstructionKey } from "../lineup/instructions";
 import { sameValue } from "../scouting/scoutingPlayers";
 import { FIRST_INSTRUCTION_SCORING } from "../scoring/draftedInstructionScoring";

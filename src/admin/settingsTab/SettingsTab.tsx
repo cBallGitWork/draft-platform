@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { settingRefusals, type SettingName } from "../../../convex/admin/platformSettingDefaults";
 import type { ApproveMode } from "../../../convex/positions/positions";
-import { FEED_NAMES, FEEDS, lateAfterSetting } from "../../../convex/shared/feedSchedule";
+import { FEED_NAMES, FEEDS, lateAfterSetting } from "../../../convex/football/feed/feedSchedule";
 import { cancelWords } from "../../shared/controls/words";
 import { useChange } from "../../shared/useChange";
 import type { Change } from "../../shared/refusal";

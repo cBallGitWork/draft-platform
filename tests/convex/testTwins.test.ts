@@ -50,7 +50,7 @@ const STILL_TWINNED: string[] = [
   "tests/convex/football/matchScores.test.ts defines COVENTRY, SPURS",
   "tests/convex/football/competitionTable/standings.test.ts defines COVENTRY, table",
   "tests/convex/football/competitionTable/competitionTable.test.ts defines rowOf",
-  "tests/convex/football/sportmonks/sportmonksPositionsSync.test.ts defines KICKOFF, LAST_SEASON, TOKEN, fakeSportmonks, rowOf",
+  "tests/convex/football/feed/sportmonksPositionsSync.test.ts defines KICKOFF, LAST_SEASON, TOKEN, fakeSportmonks, rowOf",
   "tests/convex/gameweeks/deadline.test.ts defines season",
   "tests/convex/gameweeks/gameweekStarts.test.ts defines MATCHES, record, rows",
   "tests/convex/gameweeks/leagueGameweeks.test.ts defines NEXT, holdGameweeks, kickoffOf",

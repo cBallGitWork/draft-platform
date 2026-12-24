@@ -3,7 +3,7 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, query, type ActionCtx, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { clubRecord, scoreReader, scoreRead, type matchState, type scoreWrites } from "../schema";
-import { LIVE_WINDOW_MS } from "../shared/dueMatches";
+import { LIVE_WINDOW_MS } from "../football/feed/dueMatches";
 import { byKickoff, gameweekFixtures } from "../shared/fixtures";
 import { callerEmail } from "../shared/leagueAccess";
 import { clubByCode, clubOf } from "../shared/players";
@@ -13,7 +13,7 @@ import type { ScoreRead, ScoreReads } from "./scoreReads";
 
 // Each match's score and clock, stored (#49, #50; spec/18), for every competition read, each row
 // naming its own (S20.39). Sportmonks' six-hourly read writes every match of a season and its live
-// tick each match being played (football/sportmonks/). The newest read wins, with one exception: one of
+// tick each match being played (football/feed/). The newest read wins, with one exception: one of
 // the two never moves a match back a state (full time to live, say) that the other moved it on to, since one
 // lagging a minute behind would otherwise flicker it. Each may move its own back: a match
 // abandoned and reset.

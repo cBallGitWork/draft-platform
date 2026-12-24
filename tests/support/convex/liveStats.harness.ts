@@ -7,13 +7,13 @@
 import type { Infer } from "convex/values";
 import { vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonksUrls";
-import { commentLines } from "../../../convex/football/sportmonks/sportmonksCommentLines";
-import { sportmonksCommentaryRead } from "../../../convex/football/sportmonks/sportmonksCommentary";
-import { LINEUP_STARTER, SM_EVENT_TYPE, SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
-import { mapSportmonksMatch } from "../../../convex/football/sportmonks/sportmonksMatch";
-import type { RawEvent, RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
-import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmonksStats";
+import { SPORTMONKS_TOKEN_ENV } from "../../../convex/football/feed/sportmonksUrls";
+import { commentLines } from "../../../convex/football/feed/sportmonksCommentLines";
+import { sportmonksCommentaryRead } from "../../../convex/football/feed/sportmonksCommentary";
+import { LINEUP_STARTER, SM_EVENT_TYPE, SM_STATE } from "../../../convex/football/feed/sportmonksIds";
+import { mapSportmonksMatch } from "../../../convex/football/feed/sportmonksMatch";
+import type { RawEvent, RawFixture } from "../../../convex/football/feed/sportmonksRaw";
+import { SPORTMONKS_STAT_IDS } from "../../../convex/football/feed/sportmonksStats";
 import type { matchStatsState } from "../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { MINUTE_MS, seasonStartYear } from "../../../convex/shared/time";
@@ -80,7 +80,7 @@ export async function tickAt(t: TestConvex, time: number, payloads: Gw6Payloads,
   vi.stubEnv(SPORTMONKS_TOKEN_ENV, TOKEN);
   const fetch = fakeFeeds(payloads, refuse);
   vi.stubGlobal("fetch", fetch);
-  await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
+  await t.action(internal.football.feed.sportmonksLive.tick, {});
   return { fetch, latest: await newestTick(t) };
 }
 

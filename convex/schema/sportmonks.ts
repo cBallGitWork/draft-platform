@@ -2,12 +2,12 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { competition, failure, scoreWrites, syncTrigger, tableWrites } from "./football";
 import { sideRunFields } from "./live";
-import { ASSIST_RULE } from "../football/sportmonks/sportmonksAssistRule";
+import { ASSIST_RULE } from "../football/feed/sportmonksAssistRule";
 
 // Sportmonks' reads (#1391) of each competition on the list that is on (#1414), beside its clubs,
 // players, fixtures, rounds and scores, which go into the site's own tables (schema/football.ts,
 // #3467). Each row is keyed on Sportmonks' own ids.
-// football/sportmonks/sportmonksSync.ts writes them.
+// football/feed/sportmonksSync.ts writes them.
 
 /** One man in a match's lineups, by Sportmonks' player id, with his stats so far. */
 export const sportmonksLineupMan = v.object({

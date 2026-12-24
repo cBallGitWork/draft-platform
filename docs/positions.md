@@ -122,8 +122,8 @@ otherwise) in `convex/positions/positionSettings.ts`. The dashboard's screen is 
 
 ## The sync
 
-`npx convex run football/sportmonks/sportmonksPositionsSync:run '{"trigger":"manual"}'`, then
-`football/sportmonks/sportmonksPositionsSync:latest`. For each competition that is on and marked
+`npx convex run football/feed/sportmonksPositionsSync:run '{"trigger":"manual"}'`, then
+`football/feed/sportmonksPositionsSync:latest`. For each competition that is on and marked
 `positionsRead` in `sportmonksCompetitions`, it reads the league's last season and this one's
 fixtures, the lineups of up to 250 played matches not yet read, oldest first, 50 a call, and this
 season's squads for the labels. A run with matches left carries on at once, by hand or by the cron,

@@ -4,14 +4,14 @@
 import type { Infer } from "convex/values";
 import { vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { sides } from "../../../convex/football/sportmonks/sportmonks";
-import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV, teamSheetsUrl } from "../../../convex/football/sportmonks/sportmonksUrls";
-import { blankGoalAssists } from "../../../convex/football/sportmonks/sportmonksAssists";
-import { mapSportmonksMatch } from "../../../convex/football/sportmonks/sportmonksMatch";
-import { halfTimeReached, sportmonksPlayerStats } from "../../../convex/football/sportmonks/sportmonksPlayerStats";
-import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
-import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
-import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmonksStats";
+import { sides } from "../../../convex/football/feed/sportmonks";
+import { liveFixturesUrl, SPORTMONKS_TOKEN_ENV, teamSheetsUrl } from "../../../convex/football/feed/sportmonksUrls";
+import { blankGoalAssists } from "../../../convex/football/feed/sportmonksAssists";
+import { mapSportmonksMatch } from "../../../convex/football/feed/sportmonksMatch";
+import { halfTimeReached, sportmonksPlayerStats } from "../../../convex/football/feed/sportmonksPlayerStats";
+import type { RawFixture } from "../../../convex/football/feed/sportmonksRaw";
+import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
+import { SPORTMONKS_STAT_IDS } from "../../../convex/football/feed/sportmonksStats";
 import type { syncTrigger } from "../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { HOUR_MS } from "../../../convex/shared/time";
@@ -37,7 +37,7 @@ export const FULL_TIME_READ = KICKOFF + 2 * HOUR_MS;
 /** Both sides' starters, eleven a side, as Hull v Everton's sheets name them. */
 export const BOTH_ELEVENS = 22;
 
-/** Hull v Everton's five team stats at full time, as football/sportmonks/sportmonksTeamStats.ts maps the
+/** Hull v Everton's five team stats at full time, as football/feed/sportmonksTeamStats.ts maps the
  *  recording, were its noughts sent. */
 export const HULL_EVERTON_TEAM_STATS = {
   home: { shots: 9, shotsOnTarget: 5, possession: 34.8, corners: 7, yellowCards: 2, redCards: 0 },
@@ -80,7 +80,7 @@ export async function syncAt(t: TestConvex, time: number, payloads: Gw6Payloads,
   vi.setSystemTime(time);
   vi.stubEnv(SPORTMONKS_TOKEN_ENV, TOKEN);
   vi.stubGlobal("fetch", fakeFeeds(payloads, refuse));
-  await t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger });
+  await t.action(internal.football.feed.sportmonksLateStats.run, { trigger });
   const [latest] = await t.query(internal.stats.matchStats.latest, {});
   return latest;
 }

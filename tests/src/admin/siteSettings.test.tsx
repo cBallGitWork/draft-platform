@@ -5,7 +5,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { FIRST_PLATFORM_SETTINGS, settingRefusals } from "../../../convex/admin/platformSettingDefaults";
-import { FEED_SCHEDULES, FEEDS, lateAfterMs, lateAfterSetting, type Feed } from "../../../convex/shared/feedSchedule";
+import { FEED_SCHEDULES, FEEDS, lateAfterMs, lateAfterSetting, type Feed } from "../../../convex/football/feed/feedSchedule";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { ADMIN_SETTINGS_PATH } from "../../../src/admin/paths";
 import { lateAfterLabel, lateFeedsTitle, lengthWords, saveWords, settingsSavedWords, showPlayerPhotosLabel, siteSettingLabels, siteSettingsTitle } from "../../../src/admin/settingsTab/words";

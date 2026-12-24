@@ -2,7 +2,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { orTell } from "../shared/errors";
-import { LEAGUE_JOB_FAILED, type LeagueJob } from "../shared/feedSchedule";
+import { LEAGUE_JOB_FAILED, type LeagueJob } from "../football/feed/feedSchedule";
 import { MINUTE_MS, SECOND_MS } from "../shared/time";
 import { pickSecondsNow } from "./draftPickTime";
 import { draftOf, turnAfter, turnNow, type Clock } from "./draftRow";

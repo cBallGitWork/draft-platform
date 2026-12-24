@@ -10,7 +10,7 @@
 //
 // sportmonks-season.json and sportmonks-fixture.json (SM_REAL, sportmonksRealSeason,
 // sportmonksRealLiveRead) are real reads on the dev deployment on 10 Nov 2026 by
-// football/sportmonks/sportmonksRecording:read, during the international break, so no match was
+// football/feed/sportmonksRecording:read, during the international break, so no match was
 // live, and before the venue, coaches and sidelined includes were asked for. The season is cut to
 // three clubs (Celtic, Kilmarnock, St. Mirren), a few men of each squad, and rounds 13 to 15's
 // matches between them; the fixture is one whole `fixtures/multi` read with its includes, of
@@ -18,7 +18,7 @@
 //
 // Each set's season holds the three six-hourly reads' `data`; its fixture one whole live read.
 
-import type { RawFixture, SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture, SportmonksPayloads } from "../../../convex/football/feed/sportmonksRaw";
 import liveRead from "./sportmonks-docs-fixture.json";
 import season from "./sportmonks-docs-season.json";
 import realLiveRead from "./sportmonks-fixture.json";

@@ -51,7 +51,7 @@ test("a league whose deadlines can't be worked out is skipped, logged and emaile
   expect(await sentToday(t)).toBe(1);
 
   // The skip has its own once-a-day slot, so a real football failure later that day still emails (#980).
-  await t.mutation(internal.football.sportmonks.sportmonksSync.record, { competition: PREMIER_LEAGUE, trigger: "cron", ranAt: Date.now(), outcome: { ok: false, error: FEED_ERROR } });
+  await t.mutation(internal.football.feed.sportmonksSync.record, { competition: PREMIER_LEAGUE, trigger: "cron", ranAt: Date.now(), outcome: { ok: false, error: FEED_ERROR } });
   const both = await pendingJobs(t, internal.admin.feedFailureEmails.send);
   expect(both.map((job) => job.args[0])).toEqual([
     expect.objectContaining({ feed: "skippedLeague" }),

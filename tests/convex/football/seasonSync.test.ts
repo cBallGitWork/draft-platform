@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { SPORTMONKS_SYNC_FAILED_LOG } from "../../../convex/football/sportmonks/sportmonksSync";
-import { SM_STATE } from "../../../convex/football/sportmonks/sportmonksIds";
+import { SPORTMONKS_SYNC_FAILED_LOG } from "../../../convex/football/feed/sportmonksSync";
+import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { crowdedSeason, held, heldCounts, losesItsHomeClub, NOTHING_CHANGED, sideOf, syncRun, syncWith, TEAMS_READ } from "../../support/convex/seasonSync.harness";
 import { clubIn, CLUB_CODE, FIXTURE_CODE, matchesOf, matchIn, PLAYER_CODE, recordedOpening, RECORDED_COUNT, seasonRounds } from "../../support/recorded/season.payloads";

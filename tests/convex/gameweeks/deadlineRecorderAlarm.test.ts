@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { gameweekRefusals } from "../../../convex/gameweeks/leagueGameweeks";
-import { kickoffOf } from "../../../convex/football/sportmonks/sportmonks";
+import { kickoffOf } from "../../../convex/football/feed/sportmonks";
 import { HOUR_MS, SECOND_MS } from "../../../convex/shared/time";
 import { syncWith } from "../../support/convex/seasonSync.harness";
 import { clockRunsTo, expectRefused, pendingJobs } from "../../support/convex/test.harness";

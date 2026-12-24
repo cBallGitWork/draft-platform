@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import { LETTERS_SHOWN } from "../../../convex/mail/mailLimits";
-import { LEAGUE_JOB_FAILED } from "../../../convex/shared/feedSchedule";
+import { LEAGUE_JOB_FAILED } from "../../../convex/football/feed/feedSchedule";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { draftStarted, LIVE_DRAFT_ROUNDS } from "../../support/convex/draft.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";

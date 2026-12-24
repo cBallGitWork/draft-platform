@@ -125,7 +125,7 @@ export const thresholdStepTables = {
 /** A team stat; null while it hasn't been sent, which is never a nought. */
 const teamStat = v.union(v.number(), v.null());
 
-/** One side's five, as `football/sportmonks/sportmonksTeamStats.ts` maps them (#1426). */
+/** One side's five, as `football/feed/sportmonksTeamStats.ts` maps them (#1426). */
 export const sideTeamStats = v.object({
   shots: teamStat,
   shotsOnTarget: teamStat,
@@ -150,7 +150,7 @@ export const teamStatsTables = {
 // what the page shows (football/matchTeamSheets.ts).
 
 /** A starter's place in his side's formation, as Sportmonks draws it
- *  (football/sportmonks/sportmonksTeamSheets.ts): the formation's label, his line (0 the keeper, counting up the pitch) and his place
+ *  (football/feed/sportmonksTeamSheets.ts): the formation's label, his line (0 the keeper, counting up the pitch) and his place
  *  along it from the side's right. The match page's pitch stands him there (spec/10 S10.9). */
 export const formationPlace = v.object({ formation: v.string(), line: v.number(), place: v.number() });
 

@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { anyApi } from "convex/server";
 import { api } from "../../../convex/_generated/api";
-import type { Feed } from "../../../convex/shared/feedSchedule";
+import type { Feed } from "../../../convex/football/feed/feedSchedule";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { feedAt, recordRun, asAdmin } from "../../support/convex/feeds.harness";

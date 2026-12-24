@@ -6,9 +6,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id, TableNames } from "../../../convex/_generated/dataModel";
-import { SPORTMONKS_STAT_IDS } from "../../../convex/football/sportmonks/sportmonksStats";
-import { SPORTMONKS_TOKEN_ENV } from "../../../convex/football/sportmonks/sportmonksUrls";
-import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
+import { SPORTMONKS_STAT_IDS } from "../../../convex/football/feed/sportmonksStats";
+import { SPORTMONKS_TOKEN_ENV } from "../../../convex/football/feed/sportmonksUrls";
+import type { RawFixture } from "../../../convex/football/feed/sportmonksRaw";
 import { dubiousGoalRefusals } from "../../../convex/stats/dubiousGoalWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
