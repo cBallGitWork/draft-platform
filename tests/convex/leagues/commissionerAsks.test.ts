@@ -12,7 +12,7 @@ import { ADMIN, actingAs, addManager, LEAGUE_NAME, leagueRow, lettersTo, MANAGER
 import { elapse, expectRefused, pendingJobs } from "../../support/convex/test.harness";
 import { leagueHomeOf } from "../../support/convex/screenReads.harness";
 
-// Asking to be commissioner of a league with none (spec/01 S01.3, S01.6-S01.9, S01.2's button;
+// Asking to be commissioner of a league with none (spec/01 S01.3, S01.6-S01.9, S01.14, S01.2's button;
 // #2661, #3174): any manager asks, the other managers still playing vote for 24 hours, and the
 // asker is commissioner the moment most of them vote for. Asks made before the vote wait for the
 // admin, who approves or refuses them.
@@ -69,6 +69,17 @@ describe("an ask to be commissioner goes to a league vote", () => {
       const team = (await ctx.db.query("teams").collect()).find((each) => each.managerEmail === OTHER)!;
       await ctx.db.delete("teams", team._id);
     });
+    await askToRun(ASKER);
+    expect(await commissionerNow()).toBe(ASKER);
+    expect(await pendingJobs(t, internal.leagues.commissionerAsks.finishVote)).toEqual([]);
+  });
+
+  test("S01.14 in a bigger league with only one other manager able to vote, the ask passes at once", async () => {
+    await t.run(async (ctx) => {
+      const team = (await ctx.db.query("teams").collect()).find((each) => each.managerEmail === OTHER)!;
+      await ctx.db.patch("teams", team._id, { managerEmail: undefined });
+    });
+    expect(await t.run((ctx) => ctx.db.query("teams").collect())).toHaveLength(3);
     await askToRun(ASKER);
     expect(await commissionerNow()).toBe(ASKER);
     expect(await pendingJobs(t, internal.leagues.commissionerAsks.finishVote)).toEqual([]);

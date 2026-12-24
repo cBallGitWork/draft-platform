@@ -41,6 +41,8 @@ From the grill on #2634 (Craig, 18 Nov 2026).
   league), and the asker is commissioner the moment the 5th votes for. Short of it when the 24
   hours end, the ask fails. In a two-team league it passes at once (Craig, 10 Dec 2026, on
   #2735). `S01.6`
+- With only one other manager able to vote, the ask passes at once in a league of any size, as in
+  a two-team league (Craig, 24 Dec 2026, on #3284: "Straight away"). `S01.14`
 - One vote at a time: while one runs, another manager's letter shows "A vote is running" with no
   button; he can ask once it ends (Craig, 10 Dec 2026, on #2735). `S01.7`
 - Each other manager gets a Mail letter, "Ann asks to be commissioner", with For and Against. Like
