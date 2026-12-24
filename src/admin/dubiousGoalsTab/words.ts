@@ -19,7 +19,7 @@ export const waitingColumns = {
   club: { short: "For", long: "The club it counts for" },
   match: { short: "Match", long: "Match" },
   pick: { short: "Rules' pick", long: "Who the rules give the assist to" },
-  locks: { short: "Locks", long: "When the rules' pick becomes final" },
+  locks: { short: "Locks", long: "When the rules' pick stands" },
 } as const;
 
 type Timed = { minute: number | null; extraMinute: number | null };

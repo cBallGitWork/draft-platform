@@ -56,6 +56,8 @@ export type AdminData = {
   testLeagues?: TestLeagues;
   /** The leagues with bots in (S20.28): none unless a test says. */
   botLeagues?: BotLeagues;
+  /** Keeps the bots still on their way (undefined). */
+  botsLoading?: boolean;
   /** The gameweek test mode last played or ended (S20.50): none unless a test says. */
   testGameweek?: TestGameweek;
   /** The goals waiting for the admin (spec/24 S24.19), read afresh each draw, so a test can change them
@@ -96,6 +98,7 @@ export function fakeAdmin({
   testMode = false,
   testLeagues = { leagues: [], more: false },
   botLeagues = { leagues: [], more: false },
+  botsLoading = false,
   testGameweek,
   useDubiousGoals = () => [],
   moreDubiousGoals = false,
@@ -140,7 +143,7 @@ export function fakeAdmin({
     },
     testLeague: {
       seed: vi.fn<TestLeagueSeam["seed"]>(async () => SEEDED_LEAGUE),
-      useBots: vi.fn<TestLeagueSeam["useBots"]>(() => botLeagues),
+      useBots: vi.fn<TestLeagueSeam["useBots"]>(() => (botsLoading ? undefined : botLeagues)),
       signInAs: vi.fn<TestLeagueSeam["signInAs"]>(async () => ({ token: TEST_TOKEN })),
     },
     testGameweek: {
