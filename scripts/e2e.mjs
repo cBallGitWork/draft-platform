@@ -86,9 +86,10 @@ async function loadFootball(fake) {
   if (misses.length > 0) throw new Error(`loading the football asked the fake outside world for what it has no recording of:\n${misses.join("\n")}`);
 }
 
-/** Makes the league of bots and waits for its draft to end, so every bot has a squad and a lineup;
- *  says who they are. */
-async function draftedLeague() {
+/** Makes a league of bots and waits for its draft to end, so every bot has a squad and a lineup;
+ *  says who they are. The run makes one before Playwright; a test whose deadline would lock the
+ *  run's makes its own (tests/e2e/lineupWeek.e2e.spec.ts). */
+export async function draftedLeague() {
   const drafted = JSON.parse(await convex(["run", "e2e/draftedLeague:seedDrafted"]));
   const until = Date.now() + DRAFT_WAIT_MS;
   while ((await convex(["run", "e2e/draftedLeague:isDrafted", JSON.stringify({ leagueId: drafted.leagueId })])) !== "true") {
