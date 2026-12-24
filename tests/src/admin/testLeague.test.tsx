@@ -18,7 +18,8 @@ import {
   signInAsLabel,
   signInAsTitle,
 } from "../../../src/admin/testLeague/words";
-import { leaguesTitle, moreTestLeaguesWords, nextWaiverRunWords, noTestLeaguesWords, resetLeagueWords, testModeOffWords } from "../../../src/admin/testTab/words";
+import { loadingWords } from "../../../src/admin/words";
+import { leaguesTitle, moreBotsWords, moreTestLeaguesWords, nextWaiverRunWords, noTestLeaguesWords, resetLeagueWords, testModeOffWords } from "../../../src/admin/testTab/words";
 import { testSignInAddress } from "../../../src/signIn/paths";
 import { SEEDED_LEAGUE, TEST_TOKEN } from "../../support/src/admin.harness";
 import { admin, openApp, panel } from "../../support/src/shell.harness";
@@ -130,6 +131,21 @@ describe("test mode's Test league panel", () => {
     const shown = await shownFor(REAL.name);
     for (const name of [nextWaiverRunWords, resetLeagueWords]) expect(shown.getByRole("button", { name })).toBeTruthy();
     expect(screen.queryByText(signInAsTitle)).toBeNull();
+  });
+
+  it("S20.28 shows the bots cell loading until the bots land, never as no bots", async () => {
+    const testLeagues = { leagues: LEAGUES.map(({ leagueId, leagueName }) => ({ leagueId, name: leagueName })), more: false };
+    openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true, testLeagues, botsLoading: true } });
+    const rows = (await shownIn()).getAllByRole("row").slice(1);
+    expect(rows.map((row) => within(row).getByRole("cell").textContent)).toEqual([loadingWords, loadingWords]);
+  });
+
+  it("S20.28 says when the bots were read for only some leagues, and only then", async () => {
+    open(LEAGUES, true);
+    expect((await shownIn()).getByText(moreBotsWords)).toBeTruthy();
+    cleanup();
+    open(LEAGUES);
+    expect((await shownIn()).queryByText(moreBotsWords)).toBeNull();
   });
 
   it("S20.27 opens the league just made", async () => {

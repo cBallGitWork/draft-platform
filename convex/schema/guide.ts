@@ -12,6 +12,10 @@ export const guideTables = {
     order: v.number(),
     /** Set on Tactics alone: the section the formation entries are listed in (S23.7). */
     holdsFormations: v.optional(v.literal(true)),
+    /** Tactics alone, once the admin has moved them: where its Formations and Classic sides rows
+     *  stand among its own entries, in order, each under its first `entriesAbove` entries. Unset,
+     *  both sit at its foot (#3395). */
+    formationBlocks: v.optional(v.array(v.object({ kind: formationKind, entriesAbove: v.number() }))),
   }).index("by_order", ["order"]),
   guideEntries: defineTable({
     sectionId: v.id("guideSections"),

@@ -3,7 +3,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { NoTeam } from "../ui/NoTeam";
 import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
-import { ClosedOffers } from "./ClosedOffers";
+import { ClosedOffers, FinishedTrades } from "./ClosedOffers";
 import { OfferPanel } from "./OfferPanel";
 import { OFFER_GROUPS, sidesOf } from "./offerSides";
 import { myTeamOf } from "./offerStart";
@@ -145,7 +145,10 @@ function OffersBody({
             )}
           </Panel>
           {view !== null && (
-            <ClosedOffers closed={view.closed} myTeamId={view.myTeamId} />
+            <>
+              <ClosedOffers closed={view.closed} myTeamId={view.myTeamId} />
+              <FinishedTrades finished={view.finished} myTeamId={view.myTeamId} />
+            </>
           )}
         </div>
         {review !== undefined && (

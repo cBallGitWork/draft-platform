@@ -6,10 +6,12 @@ import { isAdmin, teamsOf } from "../shared/leagueAccess";
 import { adminByline, displayNameOf, eventLetter } from "./letterWords";
 import { marking, peopleMarked, type TellMoment } from "./letterMoments";
 import type { LeagueEvent } from "../schema";
-import type { LetterKind, LetterLink, LetterSender } from "./letterShape";
+import type { DailyNews, LetterKind, LetterLink, LetterSender } from "./letterShape";
+import { dailyLetter, withNews } from "./dailyLetterWords";
 import { eventLink, kindLink } from "./letterLinks";
 import { isSquadMove } from "../squads/squadPlace";
 import { rescoreLive } from "../shared/liveRescore";
+import { ukDayOf } from "../shared/ukDays";
 
 // Filing Mail's letters (#26, spec/16): the one way any feature puts a letter in someone's Mail.
 
@@ -62,6 +64,8 @@ type LetterExtras = {
   askVote?: Id<"commissionerAsks">;
   /** The lineup's deadline it tells (S16.5). */
   deadline?: Doc<"letters">["deadline"];
+  /** The day's letter it starts (S16.18). */
+  daily?: Doc<"letters">["daily"];
   /** Filed though the league is being deleted: the letter saying so alone. */
   whileDeleted?: boolean;
 };
@@ -75,7 +79,7 @@ export async function fileLetter(
   kind: LetterKind,
   to: readonly string[],
   letter: Written,
-  { readBy, link, sender, askToRun = false, askVote, deadline, whileDeleted = false }: LetterExtras = {},
+  { readBy, link, sender, askToRun = false, askVote, deadline, daily, whileDeleted = false }: LetterExtras = {},
 ): Promise<void> {
   if (!leagueOpens(league) && !whileDeleted) return;
   const at = Date.now();
@@ -94,8 +98,60 @@ export async function fileLetter(
       ...(askToRun ? { askToRun: true as const } : {}),
       ...(askVote === undefined ? {} : { askVote }),
       ...(deadline === undefined ? {} : { deadline }),
+      ...(daily === undefined ? {} : { daily }),
       readAt: email === readBy ? at : undefined,
     });
+  }
+}
+
+/** Tells each of `to` that `news` happened, in one letter a UK day (S16.18; Craig, 24 Dec 2026): the
+ *  day's first files `letter`, and each later one joins that person's copy, which goes back to the
+ *  top, unread to all but `readBy`. */
+export async function fileDaily(ctx: MutationCtx, league: Doc<"leagues">, kind: LetterKind, to: readonly string[], letter: Written, news: DailyNews, extras: LetterExtras = {}): Promise<void> {
+  if (!leagueOpens(league)) return;
+  const at = Date.now();
+  const day = ukDayOf(at);
+  for (const email of new Set(to)) {
+    const held = await ctx.db
+      .query("letters")
+      .withIndex("by_to_and_leagueId_and_day", (q) => q.eq("to", email).eq("leagueId", league._id).eq("daily.day", day))
+      .first();
+    const told = withNews(held?.daily?.news ?? [], news);
+    const daily = { day, news: told };
+    if (held === null) {
+      await fileLetter(ctx, league, kind, [email], letter, { ...extras, daily });
+      continue;
+    }
+    // One piece of news left, a switch undone the same day, reads as its own letter.
+    const alone = told.length === 1;
+    await ctx.db.patch("letters", held._id, {
+      at,
+      daily,
+      moments: undefined,
+      ...filed(alone ? letter : dailyLetter(told)),
+      kind: alone ? kind : "league",
+      link: (alone ? extras.link : undefined) ?? kindLink(alone ? kind : "league"),
+      // More than one team's or runner's doing is the league's to tell (S16.13).
+      sender: alone ? extras.sender : undefined,
+      readAt: email === extras.readBy ? held.readAt : undefined,
+    });
+  }
+}
+
+/** What `event` adds to the day's letter (S16.18), or null for one with a letter of its own. */
+async function dailyNewsOf(ctx: QueryCtx, event: LeagueEvent): Promise<DailyNews | null> {
+  switch (event.kind) {
+    case "managerAdded":
+    case "joinedByInvite":
+    case "joinRequestApproved":
+      return { what: "joined", teamId: event.teamId, teamName: event.teamName, email: event.email };
+    case "autoTeamSwitched": {
+      const { teamId, teamName, on, endsAfter } = event;
+      const email = (await ctx.db.get("teams", teamId))?.managerEmail ?? null;
+      return on ? { what: "away", teamId, teamName, email, endsAfter } : { what: "back", teamId, teamName, email };
+    }
+    default:
+      return null;
   }
 }
 
@@ -273,12 +329,11 @@ async function fileEventLetter(
   const to = only ?? [...(await wholeLeague(ctx, league)), ...takenOut(event)];
   const who = bylineOf(by);
   const sender = await eventSender(ctx, league, by, event);
-  await fileLetter(ctx, league, kindOf(event), to, (tell) => eventLetter(event, who, tell), {
-    readBy: unread ? undefined : by,
-    link: eventLink(event, league),
-    sender,
-    whileDeleted: event.kind === "deletionStarted",
-  });
+  const letter = (tell: TellMoment) => eventLetter(event, who, tell);
+  const extras = { readBy: unread ? undefined : by, link: eventLink(event, league), sender };
+  const news = await dailyNewsOf(ctx, event);
+  if (news !== null) await fileDaily(ctx, league, kindOf(event), to, letter, news, extras);
+  else await fileLetter(ctx, league, kindOf(event), to, letter, { ...extras, whileDeleted: event.kind === "deletionStarted" });
 }
 
 /** Files what happened, with no Mail letter: a draft pick, which Mail doesn't report (Craig, 4 Nov

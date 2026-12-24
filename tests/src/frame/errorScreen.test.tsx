@@ -49,10 +49,9 @@ import {
 } from "../../../src/frame/menu";
 import { READ_FAILED_LOG } from "../../../src/frame/ReadFailed";
 import { ERROR_PAGE_TITLE, readFailedWords, retryWords, sectionTabsLabel } from "../../../src/frame/words";
-import { gameweeksPath } from "../../../src/gameweeks/paths";
 import { RECAP_PATH } from "../../../src/home/paths";
 import { invitesPath } from "../../../src/joining/paths";
-import { settingsPath } from "../../../src/leagueSettings/paths";
+import { rulesPath } from "../../../src/leagueSettings/paths";
 import { LEAGUES_PATH, NEW_LEAGUE_PATH } from "../../../src/leagues/paths";
 import { backToLeaguesWords } from "../../../src/leagues/words";
 import { otherTeamPath, otherTeamSettingsPath } from "../../../src/myTeam/paths";
@@ -63,7 +62,6 @@ import { createShellRouter, type ShellContext } from "../../../src/routes/router
 import { frameRoute, LANDING_PATH, leaguePagesRoute } from "../../../src/routes/root";
 import { scoringPath } from "../../../src/scoring/paths";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
-import { squadsPath } from "../../../src/squads/paths";
 import { findAnyWords } from "../../../src/admin/positionsTab/words";
 import { freeAgentWords, menuWords } from "../../../src/shared/words";
 import { EMPTY_QUEUE } from "../../support/src/admin.harness";
@@ -214,12 +212,10 @@ const screensThatRead: [string, string, Session, Failing][] = [
   ["the Table", TABLE_PATH, manager, { fail: (app, error) => app.table.useLeagueTable.mockImplementation(failing(error)) }],
   ["Invites", invitesPath(leagueId), runner, joiningFails],
   ["an invite link", `${JOIN_PATH}/the-token`, manager, joiningFails],
-  ["Gameweeks", gameweeksPath(leagueId), runner, { fail: (app, error) => app.gameweeks.useLeagueGameweeks.mockImplementation(failing(error)) }],
-  ["Squads", squadsPath(leagueId), runner, { fail: (app, error) => app.squads.useSquads.mockImplementation(failing(error)) }],
-  ["Squads' search for a free agent", squadsPath(leagueId), runner, { setUp: ONE_SQUAD, fail: (app, error) => app.squads.useFoundPlayers.mockImplementation((_leagueId, text) => (text.trim() ? failing(error)() : [])), ask: searchIn(freeAgentWords) }],
-  ["the squad picked on Squads", squadsPath(leagueId), runner, { setUp: ONE_SQUAD, fail: (app, error) => app.squads.useTeamPlayers.mockImplementation(failing(error)) }],
+  ["Squads' search for a free agent", COMMISSIONER_SQUADS_PATH, runner, { setUp: ONE_SQUAD, fail: (app, error) => app.squads.useFoundPlayers.mockImplementation((_leagueId, text) => (text.trim() ? failing(error)() : [])), ask: searchIn(freeAgentWords) }],
+  ["the squad picked on Squads", COMMISSIONER_SQUADS_PATH, runner, { setUp: ONE_SQUAD, fail: (app, error) => app.squads.useTeamPlayers.mockImplementation(failing(error)) }],
   ["Player scoring", scoringPath(leagueId), runner, { fail: (app, error) => app.scoring.useScoring.mockImplementation(failing(error)) }],
-  ["League settings", settingsPath(leagueId), runner, { fail: (app, error) => app.leagueSettings.useSettings.mockImplementation(failing(error)) }],
+  ["Rules", rulesPath(leagueId), manager, { fail: (app, error) => app.leagueSettings.useSettings.mockImplementation(failing(error)) }],
   ["Commissioner's Gameweeks (S12.18)", COMMISSIONER_PATH, runner, { fail: (app, error) => app.gameweeks.useLeagueGameweeks.mockImplementation(failing(error)) }],
   ["Commissioner's Invites (S12.18)", COMMISSIONER_INVITES_PATH, runner, joiningFails],
   ["Commissioner's Squads (S12.18)", COMMISSIONER_SQUADS_PATH, runner, { fail: (app, error) => app.squads.useSquads.mockImplementation(failing(error)) }],

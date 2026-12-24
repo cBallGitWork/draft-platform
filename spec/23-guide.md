@@ -59,3 +59,6 @@ Feature 23 of [SPEC.md](../SPEC.md). Only Craig's answers: `/grill guide`, four 
   Tactics, which holds the formations, "Holds the formations, so it stays" (Craig, 2 Dec 2026, on
   #2786, under his 5 Nov 2026 standing answer: "always give an admin the option to do whatever").
   `S23.17`
+- Up and Down on Tactics' Formations and Classic sides rows move the whole block, all its entries
+  together, among Tactics' entries, in the Guide managers read too; each formation still moves up
+  and down inside its own row: "Moves them all together" (Craig, 24 Dec 2026, on #3395). `S23.21`

@@ -80,9 +80,34 @@ describe("the Guide tab", () => {
     const app = openGuideTab();
     await userEvent.click(await fold("Tactics"));
     expect((screen.getByRole("button", { name: guideEditWords.moveUpLabel("Roles") }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole("button", { name: guideEditWords.moveDownLabel("Runs") }) as HTMLButtonElement).disabled).toBe(true);
+    // Tactics' last row is the Classic sides block (S23.21).
+    expect((screen.getByRole("button", { name: guideEditWords.moveDownLabel(guideEditWords.classics) }) as HTMLButtonElement).disabled).toBe(true);
     await userEvent.click(screen.getByRole("button", { name: guideEditWords.moveDownLabel("Roles") }));
     expect(app.guide.edits.moveEntry).toHaveBeenCalledWith(entryId("Roles"), "section-Tactics", 1);
+  });
+
+  it("S23.21: Up on the Formations row moves the whole block above the entry over it", async () => {
+    const app = openGuideTab();
+    await userEvent.click(await fold("Tactics"));
+    await userEvent.click(screen.getByRole("button", { name: guideEditWords.moveUpLabel(guideEditWords.presets) }));
+    // Tactics' rows: Roles, Runs, Formations, Classic sides.
+    expect(app.guide.edits.moveFormationBlock).toHaveBeenCalledWith("preset", 1);
+    expect(app.guide.edits.moveEntry).not.toHaveBeenCalled();
+  });
+
+  it("S23.21: Down on the entry over the Formations row moves the block up past it instead", async () => {
+    const app = openGuideTab();
+    await userEvent.click(await fold("Tactics"));
+    await userEvent.click(screen.getByRole("button", { name: guideEditWords.moveDownLabel("Runs") }));
+    expect(app.guide.edits.moveFormationBlock).toHaveBeenCalledWith("preset", 1);
+    expect(app.guide.edits.moveEntry).not.toHaveBeenCalled();
+  });
+
+  it("S23.21: Down on the Formations row moves it under the Classic sides row", async () => {
+    const app = openGuideTab();
+    await userEvent.click(await fold("Tactics"));
+    await userEvent.click(screen.getByRole("button", { name: guideEditWords.moveDownLabel(guideEditWords.presets) }));
+    expect(app.guide.edits.moveFormationBlock).toHaveBeenCalledWith("preset", 3);
   });
 
   it("S23.16: a formation's entry moves only among Tactics' formation entries", async () => {

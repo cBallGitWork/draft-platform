@@ -10,7 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { ListedPlayer } from "../../../convex/scouting/playersList";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
-import { SCOUTING_PATH, TRADES_NEW_PATH } from "../../../src/frame/menu";
+import { COMMISSIONER_SQUADS_PATH, SCOUTING_PATH, TRADES_NEW_PATH } from "../../../src/frame/menu";
 import { mainMenuLabel } from "../../../src/frame/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { playerCardPath } from "../../../src/playerCard/paths";
@@ -42,7 +42,6 @@ import {
 } from "../../../src/playerCard/words";
 import { freeScoutsWords, sendScoutWords } from "../../../src/scouting/scouts/words";
 import { addToShortlistWords } from "../../../src/scouting/shortlist/words";
-import { squadsPath } from "../../../src/squads/paths";
 import { CLUB_COLOURS } from "../../../convex/football/clubColours";
 import { styledColour } from "../../support/src/styledColour";
 import { clubPath } from "../../../src/premierLeague/paths";
@@ -75,7 +74,7 @@ describe("reaching it", () => {
   });
 
   it("a player's name on the squads page opens his card, and Back returns there", async () => {
-    const squads = squadsPath(league.leagueId);
+    const squads = COMMISSIONER_SQUADS_PATH;
     const app = openApp(squads, managerIn(commissioned), {
       squads: { squads: [squadWithWarnings("team-1", "Team 1", [{ code: SAKA.code, name: "Saka", clubShortName: "ARS", gone: false }])] },
       playerCard: HELD,

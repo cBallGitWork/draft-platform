@@ -9,7 +9,10 @@ import { closesOf, type OfferSides } from "./offerSides";
 import { counterLink } from "./paths";
 import type { ScreenOffer, TradeChanges } from "./seam";
 import {
+  acceptNoWords,
+  acceptQuestion,
   acceptWords,
+  acceptYesWords,
   afterItWords,
   closesWords,
   counterWords,
@@ -40,9 +43,13 @@ const TITLES = {
   inReview: tradeWithTitle,
 } as const;
 
+/** One side's names for Accept's question (`S08.42`): its players, or its pick. */
+const sideNames = (players: OfferSides["youGet"], pick: string | null) =>
+  pick === null ? players.map(({ name }) => name) : [pick];
+
 /** The selected offer's panel (docs/design/approved/trades): both sides, the note, the manager's
- *  squad after it, how it is reviewed and when it closes, with what he can do: Accept, Counter and
- *  Reject an offer to him, Withdraw his own until it is accepted, nothing once it is in review. */
+ *  squad after it, how it is reviewed and when it closes, with what he can do: Accept and Reject
+ *  an offer to him, each behind a confirm (`S08.42`), and Counter it, Withdraw his own until it is accepted, nothing once it is in review. */
 export function OfferPanel({
   leagueId,
   offer,
@@ -62,7 +69,7 @@ export function OfferPanel({
   changes: TradeChanges;
 }) {
   const { busy, problem, run } = useChange();
-  const [rejecting, setRejecting] = useState(false);
+  const [asking, ask] = useState<"accept" | "reject" | null>(null);
   const after = squadCount - sides.youGive.length + sides.youGet.length;
   const closes = closesOf(offer);
   return (
@@ -117,15 +124,13 @@ export function OfferPanel({
       ))}
       <div className={PANEL_BODY}>
         <Problem problem={problem} />
-        {sides.group === "toYou" && !rejecting && (
+        {sides.group === "toYou" && asking === null && (
           <span className="flex flex-wrap gap-2">
             {open && (
               <button
                 type="button"
                 disabled={busy}
-                onClick={() =>
-                  void run(() => changes.accept(leagueId, offer.offerId))
-                }
+                onClick={() => ask("accept")}
                 className="action"
               >
                 {acceptWords}
@@ -142,14 +147,31 @@ export function OfferPanel({
             <button
               type="button"
               disabled={busy}
-              onClick={() => setRejecting(true)}
+              onClick={() => ask("reject")}
               className="danger-action"
             >
               {rejectWords}
             </button>
           </span>
         )}
-        {rejecting && (
+        {asking === "accept" && (
+          <Confirm
+            question={acceptQuestion(
+              sides.otherTeamName,
+              sideNames(sides.youGet, sides.pickYouGet),
+              sideNames(sides.youGive, sides.pickYouGive),
+            )}
+            yes={acceptYesWords}
+            no={acceptNoWords}
+            busy={busy}
+            plain
+            onYes={() =>
+              void run(() => changes.accept(leagueId, offer.offerId))
+            }
+            onNo={() => ask(null)}
+          />
+        )}
+        {asking === "reject" && (
           <Confirm
             question={rejectQuestion(sides.otherTeamName)}
             yes={rejectYesWords}
@@ -158,7 +180,7 @@ export function OfferPanel({
             onYes={() =>
               void run(() => changes.reject(leagueId, offer.offerId))
             }
-            onNo={() => setRejecting(false)}
+            onNo={() => ask(null)}
           />
         )}
         {sides.group === "fromYou" && (

@@ -138,6 +138,12 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
 - After Best XI, a line under the toolbar lists who came in and who dropped out until the next move,
   "In: Saka, Rice. Out: Bogle, Palmer.", or says nobody did (Craig, 24 Dec 2026: "Yes, build and
   ship"). `S05.77`
+- After a change of formation, the same line says who came in and who dropped out, in Best XI's
+  words, beside anything it says about instructions: a 4-2-3-1 that benches Gross says "Out:
+  Gross." (Craig, 24 Dec 2026, on #3799: "file them"). `S05.80`
+- The eleven a formation leaves is the one its preview showed. Where the squad can't fill the
+  shape, the preview marks each slot left empty and says how many men short before it is picked
+  (Craig, 24 Dec 2026, on #3799: "file them"). `S05.81`
 
 ## What the pitch shows
 
@@ -505,6 +511,11 @@ From Craig, 1 Nov 2026.
   the bench and the first sub comes in; if no sub fits, the slot stays empty. A saved line-up never
   names a player the team no longer holds, and a gameweek already begun keeps the eleven it locked
   (Craig, 24 Dec 2026, on #3518: "The same as signings", "Yes, build them"). `S05.78`
+- A starter dropped with nobody signed for him hands his slot to the first sub at once, picked as
+  auto-subs pick; if no sub can come in legally, the slot stays empty. Drop Gordon from your eleven
+  and your first sub who fits is in it before you leave the page. Dropping a man on the bench
+  changes nothing in the eleven, and a gameweek already begun keeps the eleven it locked (Craig,
+  24 Dec 2026, on #3784: "just get a sub to take his spot"). `S05.79`
 
 ## Auto-subs
 

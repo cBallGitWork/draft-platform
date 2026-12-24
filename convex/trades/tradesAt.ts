@@ -1,4 +1,4 @@
-import { latestBegun, type LeagueDeadlines } from "../gameweeks/deadline";
+import { deadlinePassedSince, latestBegun, type LeagueDeadlines } from "../gameweeks/deadline";
 import { deadlineMapOf } from "../gameweeks/nextGameweek";
 import { lockCandidates } from "../waivers/runsAhead";
 import type { HeldTrades, TradesView } from "./tradeScreen";
@@ -20,8 +20,19 @@ export function begunInHour(deadlines: LeagueDeadlines, hour: number): (number |
  *  nothing for the gameweek latest begun at `now`, as an earlier hour's answer, held while `now`'s
  *  loads, does once a deadline falls past its hour's end. */
 export function tradesAt({ gameweeks, phases, offers, ...held }: HeldTrades, now: number): TradesView | undefined {
-  const phase = phases.find((one) => one.begun === latestBegun(deadlineMapOf(gameweeks), now));
-  return phase && { ...held, shut: phase.shut, offers: offers.map((offer, index) => ({ ...offer, ...phase.offers[index] })) };
+  const deadlines = deadlineMapOf(gameweeks);
+  const phase = phases.find((one) => one.begun === latestBegun(deadlines, now));
+  return (
+    phase && {
+      ...held,
+      shut: phase.shut,
+      offers: offers
+        .map((offer, index) => ({ ...offer, ...phase.offers[index] }))
+        // One unanswered past a deadline is closed, as the server counts it (tradeClose.ts's
+        // `deadlinePassed`), before the timed job clears it (`S08.44`).
+        .filter((offer) => offer.reviewEndsAt !== null || !deadlinePassedSince(deadlines, offer.madeAt, now)),
+    }
+  );
 }
 
 /** `tradesAt` for the answer sent for `now`'s own hour, which holds every gameweek a minute of it

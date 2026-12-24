@@ -7303,6 +7303,14 @@
           ]
         },
         {
+          "indexDescriptor": "by_to_and_leagueId_and_day",
+          "fields": [
+            "to",
+            "leagueId",
+            "daily.day"
+          ]
+        },
+        {
           "indexDescriptor": "by_leagueId",
           "fields": [
             "leagueId"
@@ -7702,6 +7710,162 @@
             },
             "optional": true
           },
+          "daily": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "day": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                },
+                "news": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "object",
+                          "value": {
+                            "what": {
+                              "fieldType": {
+                                "type": "literal",
+                                "value": "joined"
+                              },
+                              "optional": false
+                            },
+                            "teamId": {
+                              "fieldType": {
+                                "type": "id",
+                                "tableName": "teams"
+                              },
+                              "optional": false
+                            },
+                            "teamName": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "email": {
+                              "fieldType": {
+                                "type": "union",
+                                "value": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "optional": false
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "value": {
+                            "what": {
+                              "fieldType": {
+                                "type": "literal",
+                                "value": "away"
+                              },
+                              "optional": false
+                            },
+                            "teamId": {
+                              "fieldType": {
+                                "type": "id",
+                                "tableName": "teams"
+                              },
+                              "optional": false
+                            },
+                            "teamName": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "email": {
+                              "fieldType": {
+                                "type": "union",
+                                "value": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "optional": false
+                            },
+                            "endsAfter": {
+                              "fieldType": {
+                                "type": "union",
+                                "value": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "optional": false
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "value": {
+                            "what": {
+                              "fieldType": {
+                                "type": "literal",
+                                "value": "back"
+                              },
+                              "optional": false
+                            },
+                            "teamId": {
+                              "fieldType": {
+                                "type": "id",
+                                "tableName": "teams"
+                              },
+                              "optional": false
+                            },
+                            "teamName": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "email": {
+                              "fieldType": {
+                                "type": "union",
+                                "value": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "optional": false
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "optional": false
+                }
+              }
+            },
+            "optional": true
+          },
           "readAt": {
             "fieldType": {
               "type": "number"
@@ -7816,6 +7980,39 @@
             "fieldType": {
               "type": "literal",
               "value": true
+            },
+            "optional": true
+          },
+          "formationBlocks": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "literal",
+                          "value": "preset"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "classic"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  },
+                  "entriesAbove": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": false
+                  }
+                }
+              }
             },
             "optional": true
           }

@@ -131,6 +131,7 @@ export const gates: Record<string, Gate> = {
   "guide/guide:editFormationEntry": "admin",
   "guide/guide:formationDescriptions": "signedIn",
   "guide/guide:moveFormationEntry": "admin",
+  "guide/guide:moveFormationBlock": "admin",
   "guide/guide:list": "signedIn",
   "guide/guideSearch:search": "signedIn",
   "guide/guide:moveEntry": "admin",

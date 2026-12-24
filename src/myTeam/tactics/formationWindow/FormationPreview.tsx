@@ -14,11 +14,13 @@ import {
   boxToComeWords,
   costsHead,
   costsPlaceholder,
+  emptyInPreviewWords,
   gainsHead,
   gainsPlaceholder,
   losesHead,
   losesPlaceholder,
   previewLabel,
+  shortInPreviewWords,
   unlocksHead,
 } from "./words";
 
@@ -55,6 +57,8 @@ export function FormationPreview({
   instructions: readonly string[];
 }) {
   const rows = rowLayoutOf(shape.cells);
+  // The slots nobody in the squad can fill once it is used (`S05.81`).
+  const short = shape.cells.filter((cell) => standingIn(after, cell) === undefined).length;
   const toCome = (label: string) => <Placeholder label={label} written={boxToComeWords} className="" />;
   const lines: [string, ReactNode][] = [
     [appliesHead, applies],
@@ -80,7 +84,11 @@ export function FormationPreview({
                 {inShape && (
                   <>
                     <PositionChip label={positionOfSlot(cell)} />
-                    <span className="bg-name-plate text-small">{roleIn(cell, standing?.role).name}</span>
+                    {standing === undefined ? (
+                      <span className="bg-name-plate text-small text-event">{emptyInPreviewWords}</span>
+                    ) : (
+                      <span className="bg-name-plate text-small">{roleIn(cell, standing.role).name}</span>
+                    )}
                   </>
                 )}
               </span>
@@ -90,6 +98,7 @@ export function FormationPreview({
         {/* Never narrower than its lines: where the pitch leaves too little room (the phone), they
             wrap under it rather than spill past the window (#3321). */}
         <dl className="grid min-w-min flex-1 grid-cols-facts content-start gap-x-3 gap-y-2">
+          {short > 0 && <p className="col-span-full text-event">{shortInPreviewWords(short)}</p>}
           {description !== undefined && <p className="col-span-full text-lead">{description}</p>}
           {lines.map(([head, line]) => (
             <div key={head} className="contents">
