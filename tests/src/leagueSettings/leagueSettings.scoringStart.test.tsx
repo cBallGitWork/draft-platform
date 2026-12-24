@@ -36,7 +36,7 @@ describe("the scoring start (#1190)", () => {
   it("saves the gameweek picked at once, apart from the settings' Save", async () => {
     const app = await openedSettings({ scoringStart: season(6) });
     expect(picker().value).toBe("6");
-    expect(descriptionOf(picker())).toMatch(/^Earlier gameweeks score nothing and have no head-to-heads\. A change saves at once\. Fixed after /);
+    expect(descriptionOf(picker())).toMatch(/^Earlier gameweeks score nothing and have no head-to-heads\. Fixed after /);
 
     await userEvent.selectOptions(picker(), "GW8");
 

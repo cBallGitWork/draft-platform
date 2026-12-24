@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { UNDRAFTED_GO_TO } from "../../convex/draft/draftRules";
 import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
 import { blankOrOff } from "../rules/blank";
@@ -37,17 +37,17 @@ type Draft = LeagueSettings["draft"];
 /** How the draft runs (spec/04; #1087), one rule to a row (docs/design/approved/settings/
  *  1440-draft.png): its start date (#1476), the pick clock, the timeouts before
  *  auto-pick, or never, and where the players nobody drafts go. The draft order is TeamOrderPanel's.
- *  The draft room's "Change the start" opens the page here (SETTINGS_DRAFT_HASH). */
-export function DraftPanel({ draft, edit, start }: { draft: Draft; edit: (draft: Draft) => void; start: DraftStartEdit }) {
+ *  The draft room's "Change the start" opens the page here (SETTINGS_DRAFT_HASH). The Save `bar` is its last row. */
+export function DraftPanel({ draft, edit, start, bar }: { draft: Draft; edit: (draft: Draft) => void; start: DraftStartEdit; bar: ReactNode }) {
   return (
     <div id={SETTINGS_DRAFT_HASH}>
       <Panel title={draftTitle}>
         <div className={SETTING_ROWS}>
           <DraftStartRow start={start} />
-          <SettingRow label={pickClockLabel}>
+          <SettingRow label={pickClockLabel} hint={<p id={PICK_CLOCK_HINT_ID}>{pickClockHint}</p>}>
             <PickClock seconds={draft.pickSeconds} onChange={(pickSeconds) => edit({ ...draft, pickSeconds })} />
           </SettingRow>
-          <SettingRow label={autoPickLabel}>
+          <SettingRow label={autoPickLabel} hint={draft.timeoutsBeforeAutoPick === null ? neverAutoPickWords : <p id={TIMEOUTS_HINT_ID}>{timeoutsHint}</p>}>
             <div className={SETTING_LINE}>
               <TickBox checked={draft.timeoutsBeforeAutoPick !== null} onChange={(on) => edit({ ...draft, timeoutsBeforeAutoPick: blankOrOff(on) })}>
                 <ShownAs shown={autoPickAfterWords}>{autoPickWords}</ShownAs>
@@ -66,13 +66,6 @@ export function DraftPanel({ draft, edit, start }: { draft: Draft; edit: (draft:
                 </>
               )}
             </div>
-            {draft.timeoutsBeforeAutoPick === null ? (
-              <p className="text-muted">{neverAutoPickWords}</p>
-            ) : (
-              <p id={TIMEOUTS_HINT_ID} className="text-muted">
-                {timeoutsHint}
-              </p>
-            )}
           </SettingRow>
           <SettingRow label={undraftedLabel}>
             <Choice
@@ -86,6 +79,7 @@ export function DraftPanel({ draft, edit, start }: { draft: Draft; edit: (draft:
             />
           </SettingRow>
         </div>
+        {bar}
       </Panel>
     </div>
   );
@@ -109,22 +103,17 @@ function PickClock({ seconds, onChange }: { seconds: number; onChange: (seconds:
   }
   const amount = inUnit(seconds, unit);
   return (
-    <>
-      <div className={SETTING_LINE}>
-        <NumberBox label={pickClockLabel} hintId={PICK_CLOCK_HINT_ID} value={amount} onChange={(next) => hand(next, unit)} />
-        <Choice
-          label={pickClockUnitLabel}
-          labelShown={false}
-          name={PICK_CLOCK_UNIT_CHOICE}
-          options={PICK_CLOCK_UNITS}
-          words={pickClockUnitWords}
-          chosen={unit}
-          onChoose={(next) => hand(amount, next)}
-        />
-      </div>
-      <p id={PICK_CLOCK_HINT_ID} className="text-muted">
-        {pickClockHint}
-      </p>
-    </>
+    <div className={SETTING_LINE}>
+      <NumberBox label={pickClockLabel} hintId={PICK_CLOCK_HINT_ID} value={amount} onChange={(next) => hand(next, unit)} />
+      <Choice
+        label={pickClockUnitLabel}
+        labelShown={false}
+        name={PICK_CLOCK_UNIT_CHOICE}
+        options={PICK_CLOCK_UNITS}
+        words={pickClockUnitWords}
+        chosen={unit}
+        onChoose={(next) => hand(amount, next)}
+      />
+    </div>
   );
 }

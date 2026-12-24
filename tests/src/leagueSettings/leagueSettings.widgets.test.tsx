@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { DRAFT_PATH, TRADES_PATH } from "../../../src/frame/menu";
+import { COMMISSIONER_PATH, COMMISSIONER_SETTINGS_PATH, DRAFT_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import { gameweeksPath } from "../../../src/gameweeks/paths";
 import { weeklySeason } from "../../../src/gameweeks/weeklySeason";
 import { GAMEWEEKS_SHOWN } from "../../../src/leagueSettings/SettingsWidgets";
@@ -32,7 +32,7 @@ import {
 import { TEAMS_IN_ORDER } from "../../support/src/leagueSettings.harness";
 import { notSetWords } from "../../../src/shared/words";
 import { openedOn, openedSettings, openTab, SETTINGS_PAGE } from "../../support/src/leagueSettingsScreen.harness";
-import { adminSeeing, league, openApp } from "../../support/src/shell.harness";
+import { adminSeeing, commissioned, league, managerIn, openApp } from "../../support/src/shell.harness";
 import { TWELVE_HOUR } from "../../support/src/twelveHour";
 
 const widget = (title: string) => screen.getByRole("region", { name: title });
@@ -56,6 +56,11 @@ describe("the Gameweeks widget (#2503)", () => {
       expect.stringMatching(/^GW16/),
     ]);
     expect(within(widget(gameweeksWidgetTitle)).getByRole("link", { name: editGameweeksWords }).getAttribute("href")).toBe(gameweeksPath(league.leagueId));
+  });
+
+  it("S12.18: in the Commissioner section, Edit opens the section's own Gameweeks", async () => {
+    openApp(COMMISSIONER_SETTINGS_PATH, managerIn(commissioned));
+    expect(within(await screen.findByRole("region", { name: gameweeksWidgetTitle })).getByRole("link", { name: editGameweeksWords }).getAttribute("href")).toBe(COMMISSIONER_PATH);
   });
 
   it("passes over a gameweek with no deadline behind begun ones, as every other screen does (#413)", async () => {

@@ -2,15 +2,15 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { isLocked } from "../../convex/gameweeks/deadline";
 import type { LeagueGameweek } from "../../convex/gameweeks/leagueGameweeks";
-import { BackToLeagues, LEAGUE_DESK, LEAGUE_DESK_MAIN } from "../leagues/LeagueLinks";
-import { ColumnHeads } from "../ui/ColumnHeads";
-import { Loading, Panel, Problem } from "../ui/Panel";
+import { BackToLeagues } from "../leagues/LeagueLinks";
+import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
+import { Loading, PAGE_STACK, Panel, Problem } from "../ui/Panel";
+import { PanelFacts } from "../ui/PanelFacts";
 import { TickBox } from "../ui/TickBox";
 import { useChange } from "../shared/useChange";
 import { useNowEachMinute } from "../shared/useMinute";
 import { notSetWords } from "../shared/words";
 import { countdownWords, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
-import { Facts } from "./Facts";
 import type { LeagueGameweeksView } from "./seam";
 import { WaiversPanel } from "./WaiversPanel";
 import {
@@ -26,7 +26,13 @@ import {
   seasonWords,
 } from "./words";
 
-const cellClasses = "px-2 text-left align-middle";
+/** Each column's cells, the week and its deadline as wide as the picture draws them on the desk, and in line down
+ *  the two halves on a phone. */
+const CELLS: Record<keyof typeof gameweekColumns, string> = {
+  gameweek: `${cellClassOf(true)} w-16 lg:w-20`,
+  deadline: `${cellClassOf(true)} w-32 lg:w-40`,
+  plays: cellClassOf(true),
+};
 
 /** The commissioner's gameweeks (spec/13, Gameweeks), built to docs/design/approved/commissioner-gameweeks:
  *  the season in two halves, a tick for each gameweek the league plays, all of its season's by
@@ -49,8 +55,8 @@ export function GameweeksPage({ view, settingsPath, inSection = false }: { view:
   }
 
   return (
-    <div className={LEAGUE_DESK}>
-      <Panel title={GAMEWEEKS_TITLE} pageTitle={!inSection} className={LEAGUE_DESK_MAIN}>
+    <div className="grid items-start gap-2 lg:grid-cols-table">
+      <Panel title={GAMEWEEKS_TITLE} pageTitle={!inSection}>
         <div className="flex flex-col gap-2 px-2 py-2">
           <Problem problem={problem} />
           {gameweeks ? (
@@ -66,7 +72,7 @@ export function GameweeksPage({ view, settingsPath, inSection = false }: { view:
           {!inSection && <BackToLeagues className="self-start lg:min-h-0" />}
         </div>
       </Panel>
-      <div className="flex flex-col gap-2">
+      <div className={PAGE_STACK}>
         {gameweeks && scoringStart !== undefined && <SeasonWidget gameweeks={gameweeks} start={scoringStart} now={now} settingsPath={settingsPath} />}
         {view.waivers && <WaiversPanel waivers={view.waivers} runWaiversNow={view.runWaiversNow} />}
       </div>
@@ -95,28 +101,29 @@ function GameweekTable({
 }) {
   return (
     <table className="w-full self-start border-collapse">
-      <ColumnHeads columns={gameweekColumns} classOf={() => cellClasses} />
+      <ColumnHeads columns={gameweekColumns} classOf={(column) => CELLS[column]} />
       <tbody>
         {rows.map((row) => {
           const begun = isLocked(row.deadline, now);
           const starts = row.used && row.gameweek === start;
-          const marks = begun || !row.used ? "text-muted" : starts ? "bg-row-lit shadow-current-edge" : "";
+          // The scoring start stays lit and white once it has begun, as the picture draws it.
+          const marks = starts ? "bg-row-lit shadow-current-edge" : begun || !row.used ? "text-muted" : "";
           return (
-            <tr key={row.gameweek} className={`border-t border-panel-rule ${marks}`}>
-              <th scope="row" className={`${cellClasses} font-semibold`}>{gameweekShort(row.gameweek)}</th>
-              <td className={cellClasses}>{row.deadline === null ? noDeadlineWords : whenWords(row.deadline)}</td>
-              <td className={cellClasses}>
-                {begun ? (
-                  begunWords
-                ) : (
-                  <span className="flex items-center gap-2">
+            <tr key={row.gameweek} className={`h-row border-b border-panel-rule ${marks}`}>
+              <th scope="row" className={`${CELLS.gameweek} font-semibold`}>{gameweekShort(row.gameweek)}</th>
+              <td className={CELLS.deadline}>{row.deadline === null ? <span className="text-muted">{noDeadlineWords}</span> : whenWords(row.deadline)}</td>
+              <td className={CELLS.plays}>
+                <span className="flex items-center gap-2">
+                  {begun ? (
+                    <span className="text-muted">{begunWords}</span>
+                  ) : (
                     <TickBox checked={row.used} disabled={sending === row.gameweek} onChange={() => onTick(row)} labelHidden inTableRow>
                       {gameweekWords(row.gameweek)}
                     </TickBox>
-                    {starts && <span className="font-semibold text-derived">{scoringStartsWords}</span>}
-                    {!row.used && <span>{notUsedWords}</span>}
-                  </span>
-                )}
+                  )}
+                  {starts && <span className="font-semibold text-derived">{scoringStartsWords}</span>}
+                  {!begun && !row.used && <span>{notUsedWords}</span>}
+                </span>
               </td>
             </tr>
           );
@@ -165,7 +172,7 @@ function SeasonWidget({
   ] as const;
   return (
     <Panel title={seasonWidgetTitle}>
-      <Facts facts={facts} />
+      <PanelFacts facts={facts} />
     </Panel>
   );
 }
