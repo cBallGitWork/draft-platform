@@ -33,7 +33,7 @@ const SERVER = "convex-local-backend";
 /** Kept between runs, and out of git. */
 const DOWNLOADS = join(CHECKOUT, "node_modules", ".cache", "throwaway-convex");
 /** The Convex CLI's own file, run with node, so it needs no shell. */
-const CONVEX_CLI = join(CHECKOUT, "node_modules", "convex", "bin", "main.js");
+export const CONVEX_CLI = join(CHECKOUT, "node_modules", "convex", "bin", "main.js");
 const NAME = "throwaway";
 const HOST = "127.0.0.1";
 /** Convex's own settings for how long its index workers wait after two of them clash, a second at most: at its usual 30,

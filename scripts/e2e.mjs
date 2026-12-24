@@ -16,13 +16,12 @@ import { signInKeys } from "./live-setup/secrets.mjs";
 import { captured } from "./live-setup/tools.mjs";
 import { localUrl } from "./port.mjs";
 import { CHECKOUT, ranDirectly } from "./thisScript.mjs";
-import { freePorts } from "./throwaway-convex.mjs";
+import { CONVEX_CLI, freePorts } from "./throwaway-convex.mjs";
 
 /** The throwaway server's admin: nobody's mailbox. */
-export const E2E_ADMIN = "e2e-admin@example.com";
+const E2E_ADMIN = "e2e-admin@example.com";
 /** Resend's key on the throwaway server: email goes to the fake world, which takes any key. */
 const FAKE_RESEND_KEY = "re_e2e_fake";
-const CONVEX_CLI = join(CHECKOUT, "node_modules", "convex", "bin", "main.js");
 const PLAYWRIGHT_CLI = join(CHECKOUT, "node_modules", "@playwright", "test", "cli.js");
 
 /** The settings Playwright and its tests read from the run. */
