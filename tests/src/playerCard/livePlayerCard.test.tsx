@@ -16,11 +16,12 @@ import { liveShortlist } from "../../../src/scouting/shortlist/liveShortlist";
 import { A_LEAGUE_ID, failsPlainly, refusesInItsOwnWords } from "../../support/src/convexReact.harness";
 import { GAMEWEEK_12_CLOCK, THURSDAYS_RUN, WEDNESDAY_NOON } from "../../support/src/waiverClock.harness";
 
-const convex = vi.hoisted(() => ({ card: vi.fn(), rank: vi.fn(), override: vi.fn(), removeOverride: vi.fn(), action: vi.fn(), clock: vi.fn(), drop: vi.fn(), putIn: vi.fn(), withdraw: vi.fn(), pickUp: vi.fn(), state: vi.fn() }));
+const convex = vi.hoisted(() => ({ card: vi.fn(), ruledGoals: vi.fn(), rank: vi.fn(), override: vi.fn(), removeOverride: vi.fn(), action: vi.fn(), clock: vi.fn(), drop: vi.fn(), putIn: vi.fn(), withdraw: vi.fn(), pickUp: vi.fn(), state: vi.fn() }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
     queries: {
       "playerCard/playerCard:card": convex.card,
+      "stats/dubiousGoals:ruledGoalsOf": convex.ruledGoals,
       "playerCard/positionRank:atPosition": convex.rank,
       "waivers/waivers:cardActionOn": convex.action,
       "waivers/waivers:stateOf": convex.state,
@@ -47,6 +48,12 @@ test("the card is read from playerCard/playerCard:card with the league, the play
   convex.card.mockReturnValue(card);
   expect(renderHook(() => livePlayerCard.usePlayerCard(A_LEAGUE_ID, PLAYER_CODE, NOW)).result.current).toBe(card);
   expect(convex.card).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerCode: PLAYER_CODE, now: NOW });
+});
+
+test("S24.18: his goals the site ruled the assist of are read for the league, the player and the match, with no minute", () => {
+  convex.ruledGoals.mockReturnValue([]);
+  expect(renderHook(() => livePlayerCard.useRuledGoals(A_LEAGUE_ID, PLAYER_CODE, 101)).result.current).toEqual([]);
+  expect(convex.ruledGoals).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerCode: PLAYER_CODE, fixtureCode: 101 });
 });
 
 test("overriding asks table/pointsOverrides:override with the league spread into the change, and resolves with no problem", async () => {

@@ -240,7 +240,7 @@ const LINES: [number, string, string?][] = [
   [2878186, "45' Foul Diop"],
   [2878174, "42' Foul Emersonn"],
   [2878173, "42' Free kick McAtee"],
-  [2878165, "41' GOAL Enciso", "+5"],
+  [2878165, "41' GOAL Enciso, assist under review", "+5"],
   [2878151, "39' Foul Milenković"],
   [2878145, "39' Free kick Emersonn"],
   [2878120, "33' SHOT Ndoye, off target"],
@@ -259,7 +259,7 @@ const LINES: [number, string, string?][] = [
   [2878037, "19' SHOT Enciso, off target"],
   [2878027, "18' Foul McAtee"],
   [2878026, "18' Free kick Enciso"],
-  [2878012, "13' GOAL N.Williams, assist Muñoz", "N.Williams +6, Muñoz +3"],
+  [2878012, "13' GOAL N.Williams, assist Muñoz (last pass)", "N.Williams +6, Muñoz +3"],
   [2877993, "9' SHOT Fatawu, off target"],
   [2877987, "8' SHOT Delap, off target"],
   [2877979, "7' SHOT Jair Cunha, saved"],
@@ -278,8 +278,12 @@ export const previewMatch: MatchPageData = {
   away: previewClub("NFO"),
   score: { state: "fullTime", homeGoals: 1, awayGoals: 1, minutes: 90 },
   men: MEN,
-  // The recording's two goals, as match/matchScorers.ts reads them from its lines.
-  scorers: { home: [{ name: "Enciso", minute: "41'", ownGoal: false }], away: [{ name: "N.Williams", minute: "13'", ownGoal: false }] },
+  // The recording's two goals, as match/matchScorers.ts reads them from its lines; how each assist
+  // stands is made up, one under review and one settled (spec/24 S24.18).
+  scorers: {
+    home: [{ name: "Enciso", minute: "41'", ownGoal: false, assist: { underReview: true, assister: null, reason: null } }],
+    away: [{ name: "N.Williams", minute: "13'", ownGoal: false, assist: { underReview: false, assister: "Muñoz", reason: "last pass" } }],
+  },
   pointsProblem: null,
   abandoned: false,
   pointsDelayed: false,

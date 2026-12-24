@@ -5,6 +5,7 @@ import { joinPath } from "../../../convex/joining/joiningShared";
 import {
   ADMIN_AVAILABILITY_PATH,
   ADMIN_CLUBS_PATH,
+  ADMIN_DUBIOUS_GOALS_PATH,
   ADMIN_FEEDBACK_PATH,
   ADMIN_FEEDS_PATH,
   ADMIN_GUIDE_PATH,
@@ -152,6 +153,7 @@ export const BUILT_SCREENS: readonly BuiltScreen[] = [
   ["admin", ADMIN_GUIDE_PATH, ADMIN_TITLE],
   ["admin", ADMIN_CLUBS_PATH, ADMIN_TITLE],
   ["admin", ADMIN_MATCHES_PATH, ADMIN_TITLE],
+  ["admin", ADMIN_DUBIOUS_GOALS_PATH, ADMIN_TITLE],
   ["admin", ADMIN_SETTINGS_PATH, ADMIN_TITLE],
   ["admin", ADMIN_TEST_PATH, ADMIN_TITLE],
 ];

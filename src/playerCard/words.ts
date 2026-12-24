@@ -1,5 +1,6 @@
 // What the player card says, in one place for Craig to change in the pull request.
 
+import { assistWords } from "../../convex/football/commentary";
 import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import { shownPosition } from "../../convex/positions/positionTables";
 import type { FirstRun } from "../myTeam/claims/words";
@@ -86,6 +87,9 @@ export const overriddenWasWords = (was: number | null) => (was === null ? "Overr
 /** The selected match's breakdown, at the top of the right column: "GW8, LIV (A) 2–1". */
 export const matchTitle = (gameweek: number | null, opponent: string, score: string | null) =>
   `${gameweek === null ? "" : `${gameweekShort(gameweek)}, `}${opponent}${score === null ? "" : ` ${score}`}`;
+/** His goals in a match the site ruled the assist of (spec/24 S24.18): "Goal 13': assist under review". */
+export const RULED_GOALS_LABEL = "Assists for his goals";
+export const ruledGoalWords = (minute: string, assist: Parameters<typeof assistWords>[0]) => `Goal ${minute}: ${assistWords(assist)}`;
 /** The lines in a match's breakdown: each category he earned or lost points in, as "Goals scored
  *  5", and why. */
 export const breakdownLabel = (gameweek: number | null) => (gameweek === null ? "Points by category" : `${gameweekWords(gameweek)} points by category`);

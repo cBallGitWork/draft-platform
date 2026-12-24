@@ -10,7 +10,7 @@ import type { PlayerCode } from "../shared/players";
 
 /** How the assist of a goal sent with no assister stands (spec/24 `S24.18`): under review, or the
  *  man given it, null for no assist, and why. */
-const goalAssist = v.object({ underReview: v.boolean(), assister: v.union(v.string(), v.null()), reason: v.union(v.string(), v.null()) });
+export const goalAssist = v.object({ underReview: v.boolean(), assister: v.union(v.string(), v.null()), reason: v.union(v.string(), v.null()) });
 
 /** One goal: who scored it and when ("23'", "45+2'"), and its assist where the site ruled it. */
 export const matchGoal = v.object({ name: v.string(), minute: v.string(), ownGoal: v.boolean(), assist: v.optional(goalAssist) });

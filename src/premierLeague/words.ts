@@ -1,11 +1,12 @@
 // What the Premier League section says, in one place for Craig to change in the pull request.
 
+import { assistWords } from "../../convex/football/commentary";
 import { DAY_MS, seasonName, seasonStartYear } from "../../convex/shared/time";
 import type { TableLine } from "../../convex/football/tableLines";
 import type { OtherPoints } from "../../convex/match/otherPoints";
 import { lastSeasonPointsColumn, listSeparator, menuWords, noFigureWords, notHeldLabel, roleLineLabel, signedWords, STAT_WORD, statColumns, statNames } from "../shared/words";
 import { ascendingGlyph, backWords, descendingGlyph } from "../shared/controls/words";
-import { awayWords, homeWords, overrideWords, versusWords } from "../shared/match/words";
+import { awayWords, homeWords, overrideWords, ownGoalWords, versusWords } from "../shared/match/words";
 import { dateWords, gameweekColumn, gameweekShort, gameweekWords, seasonShortWords, timeOfDayWords } from "../shared/when/words";
 
 export { goalsWords, liveWords, scoreWords, versusWords } from "../shared/match/words";
@@ -97,7 +98,6 @@ export const matchWhereWords = (gameweek: number | null) => (gameweek === null ?
 export const provWords = "not final";
 /** Under the scoreboard, a side's scorers in the order they scored, a man's goals after his name
  *  once: "Saka 23', 58', Gyökeres 67'"; an own goal counts for the other side and says so (S10.7). */
-export const ownGoalWords = "(og)";
 export const scorersWords = (goals: readonly { name: string; minute: string; ownGoal: boolean }[]) => {
   const minutesByName = new Map<string, string[]>();
   for (const { name, minute, ownGoal } of goals) {
@@ -107,6 +107,9 @@ export const scorersWords = (goals: readonly { name: string; minute: string; own
   }
   return [...minutesByName].map(([name, minutes]) => `${name} ${minutes.join(listSeparator)}`).join(listSeparator);
 };
+/** Under them, a goal whose assist the site ruled: "58' assist under review" (spec/24 S24.18). */
+export const ruledAssistsLabel = (club: string) => `Assists for ${club}'s goals`;
+export const ruledAssistLine = (minute: string, assist: Parameters<typeof assistWords>[0]) => `${minute} ${assistWords(assist)}`;
 export const scorersLabel = (club: string) => `${club}'s scorers`;
 export const loadingMatchWords = "Loading the match…";
 export const noMatchWords = "Match not found.";

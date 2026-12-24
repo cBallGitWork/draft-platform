@@ -32,6 +32,11 @@ export interface WrittenLine {
   ruled?: Infer<typeof ruledLine>;
 }
 
+/** How a goal's assist the site ruled reads, on its line, the match page's scorers and his card alike
+ *  (spec/24 `S24.18`): the man and why, or no assist and why, once settled. */
+export const assistWords = ({ underReview, assister, reason }: { underReview: boolean; assister: string | null; reason: string | null }) =>
+  underReview ? "assist under review" : `${assister === null ? "no assist" : `assist ${assister}`} (${reason})`;
+
 /** For a man the feed names but the site does not hold. */
 export const UNLISTED_NAME = "unknown";
 

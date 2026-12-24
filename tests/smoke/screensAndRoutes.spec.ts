@@ -5,12 +5,13 @@
 // The Integration-level cases are in tests/src/routes/screensAndRoutes.test.tsx.
 
 import { expect, type Page } from "@playwright/test";
-import { ADMIN_AVAILABILITY_PATH, ADMIN_CLUBS_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_MATCHES_PATH, ADMIN_PATH, ADMIN_SCORING_PATH, ADMIN_SETTINGS_PATH, ADMIN_TEST_PATH } from "../../src/admin/paths";
+import { ADMIN_AVAILABILITY_PATH, ADMIN_CLUBS_PATH, ADMIN_DUBIOUS_GOALS_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_MATCHES_PATH, ADMIN_PATH, ADMIN_SCORING_PATH, ADMIN_SETTINGS_PATH, ADMIN_TEST_PATH } from "../../src/admin/paths";
 import {
   ADMIN_TITLE,
   adminTabsLabel,
   availabilityTabWords,
   clubsTabWords,
+  dubiousGoalsTabWords,
   feedbackTabWords,
   feedsTabWords,
   matchesTabWords,
@@ -70,6 +71,7 @@ test.describe("screens and routes, on the dev server's preview", { tag: "@dev" }
       [availabilityTabWords, ADMIN_AVAILABILITY_PATH],
       [clubsTabWords, ADMIN_CLUBS_PATH],
       [matchesTabWords, ADMIN_MATCHES_PATH],
+      [dubiousGoalsTabWords, ADMIN_DUBIOUS_GOALS_PATH],
       [settingsTabWords, ADMIN_SETTINGS_PATH],
       [testTabWords, ADMIN_TEST_PATH],
       [positionsTabWords, ADMIN_PATH],

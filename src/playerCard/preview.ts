@@ -5,6 +5,7 @@
 // season (#2455), and the matchup scores its men by it (#2478). Saka is doubtful, and has an override on one match.
 
 import type { Id } from "../../convex/_generated/dataModel";
+import { ASSIST_REASON } from "../../convex/football/sportmonks/sportmonksAssistRule";
 import { areasOf, type Area, type SlotPosition } from "../../convex/lineup/pitch";
 import { basePoints, cardPositions, logCategories, rankOfPlayer } from "../../convex/playerCard/cardPoints";
 import { NEXT_FIXTURES_SHOWN } from "../../convex/playerCard/cardLimits";
@@ -21,7 +22,7 @@ import { PREVIEW_UNPLAYED, previewFlagOf } from "../myTeam/tactics/preview";
 import { previewClubMatch, previewClubPostponed, previewClubUpcoming, previewFullTimeGoals } from "../premierLeague/preview";
 import type { GameweekMatch } from "../premierLeague/seam";
 import { pointsOf, seasonFigures } from "./gameLog";
-import type { CardAction, PlayedMatch, PlayerCard, PlayerCardSeam, PositionRank, WaiverChanges } from "./seam";
+import type { CardAction, PlayedMatch, PlayerCard, PlayerCardSeam, PositionRank, RuledGoal, WaiverChanges } from "./seam";
 
 type PreviewPlayer = (typeof previewPlayers)[number];
 /** The season's gameweeks so far, the current one in. */
@@ -262,10 +263,21 @@ function cardActionOf(playerCode: number): CardAction {
   return player.onWaivers === null ? { kind: "pickUp", squad: PREVIEW_SQUAD, full: false } : { kind: "claim", firstRun: player.onWaivers.firstRun, squad: PREVIEW_SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [{ claimId: "preview-card-claim" as Id<"waiverClaims">, dropName: null }] };
 }
 
+/** A made-up goal whose assist the site ruled in each match he scored in (spec/24 S24.18): under
+ *  review in his newest, and none in the rest. */
+function ruledGoalsOf(playerCode: number, fixtureCode: number): RuledGoal[] {
+  const scoredIn = cards.get(playerCode)?.matches.filter((match) => (match.stats?.[GOALS] ?? 0) > 0) ?? [];
+  const at = scoredIn.findIndex((match) => match.fixtureCode === fixtureCode);
+  if (at === -1) return [];
+  const underReview = at === 0;
+  return [{ minute: "41'", assist: { underReview, assister: null, reason: underReview ? null : ASSIST_REASON.none } }];
+}
+
 export const previewPlayerCard: PlayerCardSeam = {
   ...previewShortlist,
   ...previewScouts,
   usePlayerCard: (_leagueId, playerCode) => cards.get(playerCode) ?? null,
+  useRuledGoals: (_leagueId, playerCode, fixtureCode) => ruledGoalsOf(playerCode, fixtureCode),
   useCardAction: (_leagueId, playerCode) => cardActionOf(playerCode),
   useReleased: (_leagueId, playerCode) => {
     const onWaivers = playerOf(playerCode)?.onWaivers ?? null;

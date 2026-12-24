@@ -12,6 +12,7 @@ import type { Session } from "../../../src/signIn/seam";
 import {
   ADMIN_AVAILABILITY_PATH,
   ADMIN_CLUBS_PATH,
+  ADMIN_DUBIOUS_GOALS_PATH,
   ADMIN_FEEDBACK_PATH,
   ADMIN_FEEDS_PATH,
   ADMIN_GUIDE_PATH,
@@ -233,6 +234,7 @@ const screensThatRead: [string, string, Session, Failing][] = [
   ["the admin's Guide", ADMIN_GUIDE_PATH, admin, { fail: (app, error) => app.guide.useSections.mockImplementation(failing(error)) }],
   ["the admin's Clubs", ADMIN_CLUBS_PATH, admin, { fail: (app, error) => app.admin.useQueue.mockImplementation(failing(error)) }],
   ["the admin's Matches", ADMIN_MATCHES_PATH, admin, { fail: (app, error) => app.admin.useGameweeks.mockImplementation(failing(error)) }],
+  ["the admin's Dubious goals", ADMIN_DUBIOUS_GOALS_PATH, admin, { fail: (app, error) => app.admin.dubiousGoals.useWaiting.mockImplementation(failing(error)) }],
   ["the admin's Settings", ADMIN_SETTINGS_PATH, admin, { fail: (app, error) => app.admin.usePlatformSettings.mockImplementation(failing(error)) }],
   ["the admin's Test", ADMIN_TEST_PATH, admin, { fail: (app, error) => app.admin.useTestModeOn.mockImplementation(failing(error)) }],
   ["League home", HOME_PATH, manager, { fail: (app, error) => app.home.useLeagueHome.mockImplementation(failing(error)) }],
