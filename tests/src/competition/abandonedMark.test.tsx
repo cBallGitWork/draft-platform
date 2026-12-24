@@ -11,7 +11,7 @@ import { FIXTURE, matchOf, openMatch } from "../../support/src/matchPage.harness
 import { manager, openApp } from "../../support/src/shell.harness";
 
 const openAsAdmin = (abandoned = false, markRefusal: string | null = null) =>
-  openApp(matchPath(FIXTURE), { ...manager, isAdmin: true }, { premierLeague: { match: matchOf({ abandoned }), markRefusal } });
+  openApp(matchPath(FIXTURE), { ...manager, isAdmin: true }, { competition: { match: matchOf({ abandoned }), markRefusal } });
 
 it("is not there for a manager", async () => {
   openMatch({ match: matchOf() });
@@ -25,11 +25,11 @@ it("marks the match abandoned once the admin confirms, and not when he cancels",
   await user.click(await screen.findByRole("button", { name: markAbandonedWords }));
   expect(screen.getByText(markAbandonedQuestion)).toBeTruthy();
   await user.click(screen.getByRole("button", { name: cancelWords }));
-  expect(app.premierLeague.markAbandoned).not.toHaveBeenCalled();
+  expect(app.competition.markAbandoned).not.toHaveBeenCalled();
 
   await user.click(screen.getByRole("button", { name: markAbandonedWords }));
   await user.click(screen.getByRole("button", { name: markAbandonedWords }));
-  expect(app.premierLeague.markAbandoned).toHaveBeenCalledWith(FIXTURE, true);
+  expect(app.competition.markAbandoned).toHaveBeenCalledWith(FIXTURE, true);
 });
 
 it("says a marked match is abandoned and takes the mark back", async () => {
@@ -37,7 +37,7 @@ it("says a marked match is abandoned and takes the mark back", async () => {
   const app = openAsAdmin(true);
   expect(await screen.findByText(abandonedWords)).toBeTruthy();
   await user.click(screen.getByRole("button", { name: unmarkAbandonedWords }));
-  expect(app.premierLeague.markAbandoned).toHaveBeenCalledWith(FIXTURE, false);
+  expect(app.competition.markAbandoned).toHaveBeenCalledWith(FIXTURE, false);
 });
 
 it("shows the server's refusal", async () => {
