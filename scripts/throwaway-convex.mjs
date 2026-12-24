@@ -99,7 +99,7 @@ async function serverFile() {
 }
 
 /** Two ports nothing is using. */
-async function freePorts() {
+export async function freePorts() {
   const servers = [createServer(), createServer()];
   await Promise.all(servers.map((server) => new Promise((resolve, reject) => server.once("error", reject).listen(0, HOST, resolve))));
   const ports = servers.map((server) => server.address().port);

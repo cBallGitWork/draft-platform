@@ -19,6 +19,7 @@
     "lint": "eslint --max-warnings 0 . && node scripts/named-literals.mjs",
     "smoke": "playwright test",
     "clicker": "playwright test -c playwright.clicker.config.ts",
+    "e2e": "node scripts/throwaway-convex.mjs node scripts/e2e.mjs",
     "test-account": "node --env-file-if-exists=.env.local node_modules/@playwright/test/cli.js test -c playwright.testAccount.config.ts",
     "nightly": "node scripts/nightly.mjs",
     "coverage": "node scripts/with-deadline.mjs 600 vitest run --coverage --testTimeout=30000",

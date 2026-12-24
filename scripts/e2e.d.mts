@@ -1,0 +1,4 @@
+// Types for e2e.mjs, so playwright.e2e.config.ts and tests/e2e/ typecheck their import.
+export const E2E_ADMIN: string;
+export const E2E_ENV: { appPort: string; fakeWorld: string; seed: string };
+export function serverSettings(options: { fakeUrl: string; siteUrl: string; keys: Record<string, string> }): Record<string, string>;
