@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { undraftedDueIn } from "../draft/draftRow";
-import { pickFirstLineupAgain } from "../lineup/lineups";
+import { lineupAfterSigning } from "../lineup/signedIn";
 import { positionedIn } from "../positions/playerLines";
 import { recordEvent } from "../mail/letters";
 import { rulesInForceNow } from "../rules/rulesHistory";
@@ -21,9 +21,10 @@ import { placeToDrop } from "./waivers";
 // A manager's free agent pickup (#1199, spec/08 Waivers and free agency): first come first served,
 // in the window, from the first waiver run made after a gameweek until the next deadline. With a
 // full squad he names who goes, and both happen at once, "like a trade with the waiver bin": the
-// player he drops goes on waivers, or straight back to the free agents under the churn rule. A
-// pickup that would break the squad's limits is refused, as a claim is at the run. The league gets
-// a Mail letter for each. One with no position yet can't be picked up (`S08.36`), nor anyone
+// player he drops goes on waivers, or straight back to the free agents under the churn rule, and a
+// man signed for a starter takes his slot if he can play it (`S05.76`). A pickup that would break
+// the squad's limits is refused, as a claim is at the run. The league gets a Mail letter for each.
+// One with no position yet can't be picked up (`S08.36`), nor anyone
 // while the draft's undrafted are still to go on waivers (`S08.38`).
 
 export const pickUpRefusals = {
@@ -64,7 +65,7 @@ export const pickUp = mutation({
     }
     await joinSquad(ctx, { leagueId, teamId: team._id, playerCode, pickedUpAt: now });
     await recordEvent(ctx, leagueId, email, { kind: "playerPickedUp", playerCode, playerName: player.name, ...onTeam, dropped });
-    await pickFirstLineupAgain(ctx, leagueId, team._id);
+    await lineupAfterSigning(ctx, leagueId, team._id, dropCode === null ? [] : [{ signed: playerCode, dropped: dropCode }]);
     return null;
   },
 });

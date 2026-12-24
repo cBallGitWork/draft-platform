@@ -482,6 +482,11 @@ From Craig, 1 Nov 2026.
   them" (22 Oct 2026).
 - A player who joins the squad goes to the end of the bench, in the order he joined, until the
   manager moves him (Craig, 28 Oct 2026).
+- The exception is a man signed for a starter. Sign a man and drop a starter for him, as a free
+  agent or by a bid, and he goes straight into that starter's slot if he can play it, on his
+  best-star role there. If he can't, he goes to the end of the bench. Sign Alysson for Bogle and
+  Alysson starts: nobody is left a man short (Craig, 24 Dec 2026: "Yes, build it"). In a classic
+  league, fitting means being locked to the same line (Claude's reading of it). `S05.76`
 
 ## Auto-subs
 
