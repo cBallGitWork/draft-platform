@@ -1,46 +1,12 @@
-import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
+import { runLeadStep, workflowEnv } from "../support/scripts/lead.harness.mjs";
 import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
-import { scratchDir } from "../support/scripts/scratchDir.mjs";
 
 // The lead's alarms (#3060, #1995): for five days in December nothing merged, and for two in November
 // nobody could sign in to the live site, and the board said nothing of either. These run the lead's own
 // step, its shell and jq as they stand, against a `gh` that answers with GitHub's shapes.
-
-const LEAD = ".github/workflows/lead.yml";
-const lead = readFileSync(join(REPO_ROOT, LEAD), "utf8");
-
-/** A step's `run: |` block, its indent taken off. */
-function stepScript(name) {
-  const from = lead.indexOf(`      - name: ${name}\n`);
-  const block = lead.slice(from).match(/^ {8}run: \|\n((?: {10}.*\n|\n)+)/m);
-  if (from < 0 || !block) throw new Error(`${LEAD} has no step "${name}" with a script`);
-  return block[1].replace(/^ {10}/gm, "");
-}
-
-/** The workflow's own env, for every plain value the step reads. */
-const workflowEnv = Object.fromEntries(
-  [...lead.slice(lead.indexOf("\nenv:\n"), lead.indexOf("\njobs:\n")).matchAll(/^ {2}(\w+): (?:"([^"]*)"|'([^']*)'|([^\s"'$#]+))/gm)].map(
-    ([, key, double, single, plain]) => [key, double ?? single ?? plain],
-  ),
-);
-
-// The stand-in for `gh`: answers a read from ANSWERS by the first of its keys the call contains, through
-// the call's own --jq, fails one whose answer is null, and writes each change it is asked for to SAID.
-const FAKE_GH = `#!/usr/bin/env node
-const { spawnSync } = require("node:child_process");
-const { appendFileSync, readFileSync } = require("node:fs");
-const args = process.argv.slice(2);
-const call = args.join(" ");
-if (/^issue (create|close)/.test(call)) { appendFileSync(process.env.SAID, JSON.stringify(args) + "\\n"); process.exit(0); }
-const found = Object.entries(JSON.parse(readFileSync(process.env.ANSWERS, "utf8"))).find(([key]) => call.includes(key));
-if (!found) { console.error("no answer for: " + call); process.exit(9); }
-if (found[1] === null) process.exit(1);
-const { status, stdout, stderr } = spawnSync("jq", ["-r", args[args.indexOf("--jq") + 1]], { input: JSON.stringify(found[1]), encoding: "utf8" });
-process.stderr.write(stderr); process.stdout.write(stdout); process.exit(status);
-`;
 
 const run = (id, title, at) => ({ id, display_title: title, created_at: at, html_url: `https://runs/${id}` });
 const RELEASE = "release-check";
@@ -58,24 +24,17 @@ const CLEAR = {
 };
 
 /** Runs the step with these answers over the clear day's; returns the board's lines and what it changed. */
-function pass(answers, env = {}) {
-  const dir = scratchDir("lead-alarms-");
-  writeFileSync(join(dir, "gh"), FAKE_GH);
-  chmodSync(join(dir, "gh"), 0o755);
-  writeFileSync(join(dir, "answers.json"), JSON.stringify({ ...answers, ...Object.fromEntries(Object.entries(CLEAR).filter(([key]) => !(key in answers))) }));
-  const result = spawnSync("bash", ["-e", "-c", stepScript("Look for alarms")], {
-    encoding: "utf8",
-    env: { ...workflowEnv, PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, ANSWERS: join(dir, "answers.json"), SAID: join(dir, "said"), GH_REPO: "o/r", MAIN: "main", OWNER: "craig", DRY_RUN: "false", ...env },
-  });
-  expect(result.stderr).toBe("");
-  expect(result.status).toBe(0);
-  const said = existsSync(join(dir, "said")) ? readFileSync(join(dir, "said"), "utf8").trim().split("\n").map((line) => JSON.parse(line)) : [];
+function pass(answers, env) {
+  const clear = Object.fromEntries(Object.entries(CLEAR).filter(([key]) => !(key in answers)));
+  const { status, stdout, stderr, alarms, changes } = runLeadStep("Look for alarms", { ...answers, ...clear }, env);
+  expect(stderr).toBe("");
+  expect(status).toBe(0);
   const flag = (args, name) => args[args.indexOf(name) + 1];
   return {
-    board: readFileSync(join(dir, "alarms.md"), "utf8"),
-    opened: said.filter(([, verb]) => verb === "create").map((args) => ({ title: flag(args, "--title"), body: flag(args, "--body") })),
-    closed: said.filter(([, verb]) => verb === "close").map(([, , number]) => number),
-    log: result.stdout,
+    board: alarms,
+    opened: changes.filter(([, verb]) => verb === "create").map((args) => ({ title: flag(args, "--title"), body: flag(args, "--body") })),
+    closed: changes.filter(([, verb]) => verb === "close").map(([, , number]) => number),
+    log: stdout,
   };
 }
 
