@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, test } from "vitest";
-import { PIN_PATH, hashOf, isSafePath, kitProblems, readPin } from "../../scripts/studio-kit.mjs";
+import { DENY_PATH, PIN_PATH, SETTINGS_PATH, denyProblems, hashOf, isSafePath, kitProblems, readPin } from "../../scripts/studio-kit.mjs";
 import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
 import { scratchDir } from "../support/scripts/scratchDir.mjs";
 
@@ -49,6 +49,18 @@ test("a CRLF checkout (Windows) still matches the pin", () => {
 
 test("a checkout with no pin says how to get one", () => {
   expect(kitProblems(scratchDir("studio-kit-"))).toEqual([`${PIN_PATH} is missing: copy the kit in with Forge's bin/copy-kit.mjs`]);
+});
+
+test("settings that are missing, unreadable or short of a kit deny rule are each named (#2630)", () => {
+  const root = pinnedCheckout({ [DENY_PATH]: JSON.stringify({ deny: ["Read(./.env)", "Bash(git push -f*)"] }) });
+  expect(denyProblems(root)).toEqual([`${SETTINGS_PATH} is missing: it must deny everything ${DENY_PATH} lists`]);
+  mkdirSync(dirname(join(root, SETTINGS_PATH)), { recursive: true });
+  writeFileSync(join(root, SETTINGS_PATH), "{ not json");
+  expect(denyProblems(root)[0]).toMatch(/is not valid JSON/);
+  writeFileSync(join(root, SETTINGS_PATH), JSON.stringify({ permissions: { deny: ["Read(./.env)"] } }));
+  expect(kitProblems(root)).toEqual([`${SETTINGS_PATH} doesn't deny Bash(git push -f*): add it to permissions.deny (${DENY_PATH})`]);
+  writeFileSync(join(root, SETTINGS_PATH), JSON.stringify({ permissions: { deny: ["Read(./.env)", "Bash(git push -f*)"] } }));
+  expect(kitProblems(root)).toEqual([]);
 });
 
 test("this repository's kit copies match their pin", () => {

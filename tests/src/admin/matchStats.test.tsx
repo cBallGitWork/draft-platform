@@ -6,7 +6,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { tabWaitingLabel, matchesTabWords } from "../../../src/admin/words";
-import { clubTabsLabel, fixturesTitle, notPlayedWords, matchStatsStateWords, pickMatchLabel, scorerWords } from "../../../src/admin/matchesTab/words";
+import { clubTabsLabel, fixturesTitle, notPlayedWords, matchStateWords, pickMatchLabel, scorerWords } from "../../../src/admin/matchesTab/words";
 import { ADMIN_MATCHES_PATH } from "../../../src/admin/paths";
 import type { GameweekMatch, PlayedMatch } from "../../../src/admin/seam";
 import type { AdminData } from "../../support/src/admin.harness";
@@ -16,10 +16,14 @@ const FULHAM_BURNLEY: GameweekMatch = { fixtureCode: 141, match: "Fulham v Burnl
 const MAN_CITY_EVERTON: GameweekMatch = { fixtureCode: 142, match: "Man City v Everton", kickoff: Date.parse("2026-12-06T17:30:00Z"), move: null };
 
 /** A man who played all 90, with no goal, no assist and no mark. */
-const FULL_MATCH = { started: true, minutes: 90, goals: 0, assists: 0, noStats: false, newer: false };
-/** Fulham 1–1 Burnley: Sportmonks sent nothing for Foster, and Walker's minutes differ from the admin's. */
+const FULL_MATCH = { position: "CM" as const, started: true, minutes: 90, goals: 0, assists: 0, noStats: false, newer: false };
+/** When Fulham 1–1 Burnley locks: 3 hours after full time, Foster's stats worked out (S07.16). */
+const LOCKS_AT = Date.parse("2026-12-06T19:56:00Z");
+/** Fulham 1–1 Burnley: Sportmonks sent nothing for Foster, and Walker's minutes differ from the admin's.
+ *  No feed has named Foster's position. */
 const PLAYED: PlayedMatch = {
-  locked: false,
+  state: "provisional",
+  locksAt: LOCKS_AT,
   goals: [
     { eventId: 1, minute: "41'", clubCode: 2, scorer: { playerCode: 21, name: "Lyle Foster" }, ownGoal: false },
     { eventId: 2, minute: "63'", clubCode: 1, scorer: { playerCode: 22, name: "Kyle Walker" }, ownGoal: true },
@@ -31,8 +35,8 @@ const PLAYED: PlayedMatch = {
       name: "Burnley",
       marks: { noStats: 1, newer: 1 },
       men: [
-        { ...FULL_MATCH,playerCode: 21, name: "Lyle Foster", minutes: 78, goals: 1, assists: null, noStats: true },
-        { ...FULL_MATCH,playerCode: 22, name: "Kyle Walker", minutes: 71, newer: true },
+        { ...FULL_MATCH,playerCode: 21, name: "Lyle Foster", position: null, minutes: 78, goals: 1, assists: null, noStats: true },
+        { ...FULL_MATCH,playerCode: 22, name: "Kyle Walker", position: "FB", minutes: 71, newer: true },
       ],
     },
   ],
@@ -54,21 +58,29 @@ describe("a played match on the Matches tab", () => {
   it("S07.13: opens the picked fixture's goals beside it, an own goal counting for the other side", async () => {
     openMatches();
     const panel = await matchPanel();
-    expect(panel.getByText(matchStatsStateWords.provisional)).toBeTruthy();
     const [first, second] = panel.getByRole("table", { name: "Fulham 1–1 Burnley" }).querySelectorAll("tbody tr");
     expect(first.textContent).toBe("41'Lyle FosterBurnley");
     expect(second.textContent).toBe(`63'${scorerWords(PLAYED.goals[1])}Fulham`);
+  });
+
+  it("S07.16: the match says it is provisional and when it locks, and only when it locks once every man's stats are in", async () => {
+    openMatches();
+    expect((await matchPanel()).getByText(matchStateWords("provisional", LOCKS_AT))).toBeTruthy();
+    expect(matchStateWords("provisional", LOCKS_AT)).toMatch(/^Provisional, locks \S+$/);
+    expect(matchStateWords("complete", LOCKS_AT)).toMatch(/^Locks \S+$/);
+    expect(matchStateWords("provisional", null)).toBe("Provisional");
+    expect(matchStateWords("locked", null)).toBe("Locked");
   });
 
   it("S07.13: a club's name shows its men who played, with minutes, goals and assists, and no figure where Sportmonks sent none", async () => {
     openMatches();
     const panel = await matchPanel();
     await userEvent.click(within(panel.getByRole("group", { name: clubTabsLabel })).getByRole("button", { name: /Fulham/ }));
-    expect(panel.getByRole("table", { name: "Fulham" }).textContent).toContain("Raúl Jiménez9000");
+    expect(panel.getByRole("table", { name: "Fulham" }).textContent).toContain("CMRaúl Jiménez9000");
     await userEvent.click(within(panel.getByRole("group", { name: clubTabsLabel })).getByRole("button", { name: /Burnley/ }));
     const rows = panel.getByRole("table", { name: "Burnley" }).querySelectorAll("tbody tr");
-    expect(rows[0].textContent).toBe("Lyle FosterNo stats781—");
-    expect(rows[1].textContent).toBe("Kyle WalkerTo check7100");
+    expect(rows[0].textContent).toBe("—Lyle FosterNo stats781—");
+    expect(rows[1].textContent).toBe("FBKyle WalkerTo check7100");
   });
 
   it("S07.13 S07.17: marks the tab, the fixture and the club with the men to look at", async () => {

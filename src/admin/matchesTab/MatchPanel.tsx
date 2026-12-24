@@ -2,6 +2,7 @@ import { useState } from "react";
 import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
 import { Loading, Panel, PanelNote } from "../../ui/Panel";
 import { PickButton, PickRow } from "../../ui/PickRow";
+import { PositionChip } from "../../ui/PositionChip";
 import { CountBadge, subTabClasses } from "../../ui/SectionTabs";
 import { PlayerStatsPanel } from "./PlayerStatsPanel";
 import type { AdminSeam, PlayedMatch } from "../seam";
@@ -12,7 +13,7 @@ import {
   goalColumns,
   manColumns,
   manMarkWords,
-  matchStatsStateWords,
+  matchStateWords,
   noFigureWords,
   notPlayedWords,
   playedMatchTitle,
@@ -28,7 +29,7 @@ import {
 type Side = PlayedMatch["sides"][number];
 
 const classOfGoal = (column: keyof typeof goalColumns) => cellClassOf(true, column === "club");
-const classOfMan = (column: keyof typeof manColumns) => cellClassOf(column === "player");
+const classOfMan = (column: keyof typeof manColumns) => cellClassOf(column === "position" || column === "player");
 
 export function MatchPanel({ seam, fixtureCode }: { seam: AdminSeam; fixtureCode: number }) {
   const match = seam.useMatch(fixtureCode);
@@ -48,7 +49,7 @@ export function MatchPanel({ seam, fixtureCode }: { seam: AdminSeam; fixtureCode
   const title = playedMatchTitle(home.name, goalsFor(home), goalsFor(away), away.name);
   return (
     <>
-      <Panel title={title} aside={<span className="text-soft">{matchStatsStateWords[match.locked ? "locked" : "provisional"]}</span>}>
+      <Panel title={title} aside={<span className="text-soft">{matchStateWords(match.state, match.locksAt)}</span>}>
         {match.goals.length > 0 && <Goals match={match} title={title} />}
         <Sides sides={match.sides} picked={shown?.man.playerCode ?? null} pick={pick} />
       </Panel>
@@ -106,6 +107,7 @@ function Sides({ sides, picked, pick }: { sides: readonly Side[]; picked: number
         <tbody>
           {side.men.map((man) => (
             <PickRow key={man.playerCode} picked={man.playerCode === picked}>
+              <td className={`${classOfMan("position")} w-14`}>{man.position === null ? noFigureWords : <PositionChip label={man.position} />}</td>
               <th scope="row" className={`${classOfMan("player")} font-semibold`}>
                 <PickButton picked={man.playerCode === picked} onPick={() => pick(man.playerCode)}>
                   {man.name}

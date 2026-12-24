@@ -7,7 +7,7 @@
 // and the goals let in while he was on, as FPL gives it (#2545), and the half-time clean sheet and
 // goals conceded from the goal events' minutes. An assist the site's own rules give (spec/24) is
 // added to the count Sportmonks sends (`S24.15`). A man with none of his own sent at full time has
-// what the events show (sportmonksEventStats.ts, `S07.16`). Pure; sportmonksLive.ts stores what it gives.
+// what the events show (sportmonksEventStats.ts, `S07.16`). Pure; sportmonksStoreMatch.ts stores what it gives.
 
 import type { ScoreRead } from "../matches/scoreReads";
 import { CLEAN_SHEET_MINUTES, HALF_TIME_STATS } from "../../scoring/statKeys";

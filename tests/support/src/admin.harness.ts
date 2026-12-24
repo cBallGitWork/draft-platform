@@ -88,7 +88,7 @@ export const EMPTY_QUEUE: PositionsQueue = {
 
 /** A match not played yet: no goals, no men. */
 const NO_MEN = { marks: { noStats: 0, newer: 0 }, men: [] };
-const NOT_PLAYED: PlayedMatch = { locked: false, goals: [], sides: [{ clubCode: 1, name: "Home", ...NO_MEN }, { clubCode: 2, name: "Away", ...NO_MEN }] };
+const NOT_PLAYED: PlayedMatch = { state: "provisional", locksAt: null, goals: [], sides: [{ clubCode: 1, name: "Home", ...NO_MEN }, { clubCode: 2, name: "Away", ...NO_MEN }] };
 
 /** A player no feed has named, as his panel holds him. */
 const NO_FEED: PlayerForAdmin = { positions: [], proposals: [], removed: [], unknownFormations: [], unknownLabel: null, label: null, unplacedArea: null, starts: [] };

@@ -57,6 +57,7 @@ import type * as draft_pickWindow from "../draft/pickWindow.js";
 import type * as draft_rankingFile from "../draft/rankingFile.js";
 import type * as draft_snakeOrder from "../draft/snakeOrder.js";
 import type * as draft_undrafted from "../draft/undrafted.js";
+import type * as e2e_clockChange from "../e2e/clockChange.js";
 import type * as e2e_draftedLeague from "../e2e/draftedLeague.js";
 import type * as e2e_expireSignInLinks from "../e2e/expireSignInLinks.js";
 import type * as e2e_gameweekRun from "../e2e/gameweekRun.js";
@@ -108,6 +109,7 @@ import type * as football_feed_sportmonksReload from "../football/feed/sportmonk
 import type * as football_feed_sportmonksReloadCheck from "../football/feed/sportmonksReloadCheck.js";
 import type * as football_feed_sportmonksStandings from "../football/feed/sportmonksStandings.js";
 import type * as football_feed_sportmonksStats from "../football/feed/sportmonksStats.js";
+import type * as football_feed_sportmonksStoreMatch from "../football/feed/sportmonksStoreMatch.js";
 import type * as football_feed_sportmonksSync from "../football/feed/sportmonksSync.js";
 import type * as football_feed_sportmonksTeamSheets from "../football/feed/sportmonksTeamSheets.js";
 import type * as football_feed_sportmonksTeamStats from "../football/feed/sportmonksTeamStats.js";
@@ -614,6 +616,7 @@ declare const fullApi: ApiFromModules<{
   "draft/rankingFile": typeof draft_rankingFile;
   "draft/snakeOrder": typeof draft_snakeOrder;
   "draft/undrafted": typeof draft_undrafted;
+  "e2e/clockChange": typeof e2e_clockChange;
   "e2e/draftedLeague": typeof e2e_draftedLeague;
   "e2e/expireSignInLinks": typeof e2e_expireSignInLinks;
   "e2e/gameweekRun": typeof e2e_gameweekRun;
@@ -665,6 +668,7 @@ declare const fullApi: ApiFromModules<{
   "football/feed/sportmonksReloadCheck": typeof football_feed_sportmonksReloadCheck;
   "football/feed/sportmonksStandings": typeof football_feed_sportmonksStandings;
   "football/feed/sportmonksStats": typeof football_feed_sportmonksStats;
+  "football/feed/sportmonksStoreMatch": typeof football_feed_sportmonksStoreMatch;
   "football/feed/sportmonksSync": typeof football_feed_sportmonksSync;
   "football/feed/sportmonksTeamSheets": typeof football_feed_sportmonksTeamSheets;
   "football/feed/sportmonksTeamStats": typeof football_feed_sportmonksTeamStats;

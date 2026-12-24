@@ -64,11 +64,11 @@ const feeds: FeedsReport = {
 };
 
 const setByHand: AvailabilityRow[] = [
-  { code: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", set: "available" },
-  { code: 6, name: "Tonali", clubShortName: "NEW", positions: ["CM"], feed: "available", set: "out" },
-  { code: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", set: "doubtful" },
+  { code: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", set: "available", setKind: null },
+  { code: 6, name: "Tonali", clubShortName: "NEW", positions: ["CM"], feed: "available", set: "out", setKind: "suspension" },
+  { code: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", set: "doubtful", setKind: null },
 ];
-const woltemade: AvailabilityRow = { code: 3, name: "Woltemade", clubShortName: "NEW", positions: ["ST", "CAM", "SS"], feed: "available", set: null };
+const woltemade: AvailabilityRow = { code: 3, name: "Woltemade", clubShortName: "NEW", positions: ["ST", "CAM", "SS"], feed: "available", set: null, setKind: null };
 
 const positionsOfWoltemade: PlayerForAdmin["positions"] = [
   { position: "ST", source: "starts", confirmed: true, flaggedElsewhere: 4 },
@@ -83,9 +83,10 @@ const gameweekMatches: GameweekMatch[] = [
   { fixtureCode: 103, match: "Brentford v Fulham", kickoff: null, move: null },
 ];
 /** Arsenal 1–1 Spurs, played: Sportmonks sent nothing for Solanke, and Saka's minutes differ from the admin's. */
-const man = { started: true, minutes: 90, goals: 0, assists: 0, noStats: false, newer: false };
+const man = { position: "CB" as const, started: true, minutes: 90, goals: 0, assists: 0, noStats: false, newer: false };
 const arsenalSpurs: PlayedMatch = {
-  locked: false,
+  state: "provisional",
+  locksAt: now + 2 * HOUR_MS,
   goals: [
     { eventId: 1, minute: "41'", clubCode: 1, scorer: { playerCode: 21, name: "Saka" }, ownGoal: false },
     { eventId: 2, minute: "63'", clubCode: 6, scorer: { playerCode: 31, name: "Solanke" }, ownGoal: false },
@@ -96,9 +97,9 @@ const arsenalSpurs: PlayedMatch = {
       name: "Arsenal",
       marks: { noStats: 0, newer: 1 },
       men: [
-        { ...man, playerCode: 20, name: "Raya" },
-        { ...man, playerCode: 21, name: "Saka", minutes: 78, goals: 1, newer: true },
-        { ...man, playerCode: 22, name: "Madueke", started: false, minutes: 12 },
+        { ...man, playerCode: 20, name: "Raya", position: "GK" },
+        { ...man, playerCode: 21, name: "Saka", position: "W", minutes: 78, goals: 1, newer: true },
+        { ...man, playerCode: 22, name: "Madueke", position: "W", started: false, minutes: 12 },
       ],
     },
     {
@@ -106,14 +107,15 @@ const arsenalSpurs: PlayedMatch = {
       name: "Spurs",
       marks: { noStats: 1, newer: 0 },
       men: [
-        { ...man, playerCode: 30, name: "Kinsky" },
-        { ...man, playerCode: 31, name: "Solanke", minutes: 88, goals: 1, assists: null, noStats: true },
+        { ...man, playerCode: 30, name: "Kinsky", position: "GK" },
+        { ...man, playerCode: 31, name: "Solanke", position: "ST", minutes: 88, goals: 1, assists: null, noStats: true },
       ],
     },
   ],
 };
 const notPlayed = (home: string, away: string): PlayedMatch => ({
-  locked: false,
+  state: "provisional",
+  locksAt: null,
   goals: [],
   sides: [home, away].map((name, clubCode) => ({ clubCode, name, marks: { noStats: 0, newer: 0 }, men: [] })),
 });

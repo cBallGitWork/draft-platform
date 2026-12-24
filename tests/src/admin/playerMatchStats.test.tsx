@@ -17,7 +17,8 @@ const YELLOWS = sharedStatColumns.yellowCards.long;
 const REDS = sharedStatColumns.redCards.long;
 /** Fulham v Burnley, Foster the one man shown: Sportmonks sent nothing for him. */
 const fulhamBurnley = (locked: boolean): PlayedMatch => ({
-  locked,
+  state: locked ? "locked" : "provisional",
+  locksAt: null,
   goals: [],
   sides: [
     { clubCode: 1, name: "Fulham", marks: { noStats: 0, newer: 0 }, men: [] },
@@ -25,7 +26,7 @@ const fulhamBurnley = (locked: boolean): PlayedMatch => ({
       clubCode: 2,
       name: "Burnley",
       marks: { noStats: 1, newer: 0 },
-      men: [{ playerCode: FOSTER, name: "Lyle Foster", started: true, minutes: 78, goals: 1, assists: null, noStats: true, newer: false }],
+      men: [{ playerCode: FOSTER, name: "Lyle Foster", position: "ST", started: true, minutes: 78, goals: 1, assists: null, noStats: true, newer: false }],
     },
   ],
 });

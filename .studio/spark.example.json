@@ -1,0 +1,7 @@
+{
+  "accounts": { "make": "e2e/spark:makeAccounts", "clear": "e2e/spark:clearAccounts" },
+  "identity": { "subject": "{userId}|spark", "email": "{email}" },
+  "huntUrl": "https://your-dev-deployment.convex.cloud",
+  "maxAccounts": 7,
+  "maxWrites": 50
+}

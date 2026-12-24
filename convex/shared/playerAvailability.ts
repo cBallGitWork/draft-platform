@@ -22,6 +22,9 @@ interface PlayerAvailability {
   feed: Availability;
   /** The admin's, or null while he has set none. */
   set: Availability | null;
+  /** What keeps him out by the admin's pick (S06.16), injury for an out saved before he could pick;
+   *  null unless the admin has him out. */
+  setKind: SidelineKind | null;
 }
 
 /** His availability now, or null for a player the football sync doesn't hold: data gone wrong, which
@@ -32,31 +35,43 @@ export async function availabilityOf(ctx: QueryCtx, code: number): Promise<Playe
 }
 
 /** His availability from his row and the admin's setting for him, null for none. */
-export function availabilityFrom(player: Pick<Doc<"players">, "availability">, setting: Pick<Doc<"availabilitySettings">, "availability"> | null): PlayerAvailability {
+export function availabilityFrom(
+  player: Pick<Doc<"players">, "availability">,
+  setting: Pick<Doc<"availabilitySettings">, "availability" | "sidelineKind"> | null,
+): PlayerAvailability {
   const feed = player.availability ?? UNFLAGGED;
   const set = setting?.availability ?? null;
-  return { availability: set ?? feed, feed, set };
+  return { availability: set ?? feed, feed, set, setKind: set === "out" ? (setting?.sidelineKind ?? "injury") : null };
 }
+
+/** The availability that counts, as availabilityFrom gives it. */
+type Counting = Pick<PlayerAvailability, "availability" | "setKind">;
+
+/** What the feed has keeping him out, injury where it doesn't say. */
+const feedKindOf = (player: Pick<Doc<"players">, "sidelineKind">): SidelineKind => player.sidelineKind ?? "injury";
 
 /** Whether a man can play, and why not, as every screen shows him (S12.8, S12.9, S16.7). */
 export const playerFlagShape = v.object({
   availability,
-  /** The feed's reason, "Hamstring Injury - Expected back 22 Nov"; null with none, and for a man
-   *  who is available, by the feed or by the admin over it. */
+  /** The feed's reason, "Hamstring Injury - Expected back 22 Nov"; null with none, for a man who is
+   *  available, by the feed or by the admin over it, and for one the admin has out for the other
+   *  thing (S06.16). */
   availabilityReason: v.union(v.string(), v.null()),
 });
 export type PlayerFlag = Infer<typeof playerFlagShape>;
 
 /** His flag now: the admin's setting over the feed's, with the feed's reason where he may miss out. */
-export async function flagOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" | "availability" | "availabilityReason">): Promise<PlayerFlag> {
-  return flagFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)).availability);
+export async function flagOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" | "availability" | "availabilityReason" | "sidelineKind">): Promise<PlayerFlag> {
+  return flagFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)));
 }
 
-/** His flag from his row and the availability that counts, for a read that holds both already. */
-export const flagFrom = (player: Pick<Doc<"players">, "availabilityReason">, availability: Availability): PlayerFlag => ({
-  availability,
-  availabilityReason: availability === UNFLAGGED ? null : player.availabilityReason || null,
-});
+/** His flag from his row and the availability that counts, for a read that holds both already. The
+ *  feed's reason goes only with what it is for: one the admin has suspended never reads "Hamstring
+ *  Injury" (S06.16). */
+export function flagFrom(player: Pick<Doc<"players">, "availabilityReason" | "sidelineKind">, { availability, setKind }: Counting): PlayerFlag {
+  const forOther = setKind !== null && setKind !== feedKindOf(player);
+  return { availability, availabilityReason: availability === UNFLAGGED || forOther ? null : player.availabilityReason || null };
+}
 
 /** The one mark he carries (S05.57, S05.59), null for none, with the feed's reason where he is out
  *  or doubtful. */
@@ -66,24 +81,25 @@ export const playerMarkShape = v.object({
 });
 export type PlayerMark = Infer<typeof playerMarkShape>;
 
-/** His mark from his row, the availability that counts (the admin's over the feed's) and the clubs
- *  with a match in the gameweek (`clubsPlayingIn`). Out or doubtful beats no game when both apply
- *  (Craig, 24 Dec 2026, on #2669: "The injury"). One out by the admin's say alone, with no ban from
- *  the feed, is injured. Pure. */
+/** His mark from his row, the availability that counts (the admin's over the feed's, from
+ *  availabilityFrom) and the clubs with a match in the gameweek (`clubsPlayingIn`). Out or doubtful
+ *  beats no game when both apply (Craig, 24 Dec 2026, on #2669: "The injury"). One the admin has out
+ *  is injured or suspended as he picked, whatever the feed says (S06.16). Pure. */
 export function markFrom(
   player: Pick<Doc<"players">, "clubCode" | "availabilityReason" | "sidelineKind">,
-  availability: Availability,
+  counting: Counting,
   clubsPlaying: ReadonlySet<number>,
 ): PlayerMark {
-  const { availabilityReason: reason } = flagFrom(player, availability);
-  if (availability === "out") return { mark: player.sidelineKind === "suspension" ? "suspended" : "injured", reason };
+  const { availability, setKind } = counting;
+  const { availabilityReason: reason } = flagFrom(player, counting);
+  if (availability === "out") return { mark: (setKind ?? feedKindOf(player)) === "suspension" ? "suspended" : "injured", reason };
   if (availability === "doubtful") return { mark: "doubtful", reason };
   return { mark: clubsPlaying.has(player.clubCode) ? null : "noGame", reason: null };
 }
 
 /** His mark now, reading the admin's setting for him. */
 export async function markOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" | "clubCode" | "availability" | "availabilityReason" | "sidelineKind">, clubsPlaying: ReadonlySet<number>): Promise<PlayerMark> {
-  return markFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)).availability, clubsPlaying);
+  return markFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)), clubsPlaying);
 }
 
 /** The admin's setting for him, null for none. */

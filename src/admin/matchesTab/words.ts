@@ -1,5 +1,5 @@
 import { ownGoalWords, scoreWords, versusWords } from "../../shared/match/words";
-import { gameweekShort } from "../../shared/when/words";
+import { gameweekShort, timeOfDayWords } from "../../shared/when/words";
 import { figureOrNone, noFigureWords, STAT_WORD } from "../../shared/words";
 
 // The Matches tab's words (#1417; spec/07 S07.9; docs/design/approved/admin/1440-matches.png), and its
@@ -44,8 +44,15 @@ export const manMarkWords = ({ noStats, newer }: { noStats: boolean; newer: bool
 export const unplayedMatchTitle = (home: string, away: string) => `${home} ${versusWords} ${away}`;
 export const playedMatchTitle = (home: string, homeGoals: number, awayGoals: number, away: string) => `${home} ${scoreWords(homeGoals, awayGoals)} ${away}`;
 export const notPlayedWords = "Not played yet.";
-/** The match's stats, the picture's words: the admin's own state word, not the managers' "Not final". */
-export const matchStatsStateWords = { provisional: "Provisional", locked: "Locked" } as const;
+/** The match's stats, the picture's words: the admin's own state word, not the managers' "Not final",
+ *  and when it locks once that is set (S07.16): "Provisional, locks 7.56pm", or "Locks 7.06pm" once
+ *  every man's stats are in. */
+export function matchStateWords(state: "provisional" | "complete" | "locked", locksAt: number | null): string {
+  if (state === "locked") return "Locked";
+  if (locksAt === null) return state === "provisional" ? "Provisional" : "";
+  const at = timeOfDayWords(locksAt);
+  return state === "provisional" ? `Provisional, locks ${at}` : `Locks ${at}`;
+}
 export const goalColumns = {
   minute: { short: "Goal", long: "Minute" },
   scorer: { short: "Scorer", long: "Scorer" },
@@ -56,6 +63,7 @@ export const scorerWords = ({ scorer, ownGoal }: { scorer: { name: string } | nu
   scorer === null ? noFigureWords : ownGoal ? `${scorer.name} ${ownGoalWords}` : scorer.name;
 export const clubTabsLabel = "Club";
 export const manColumns = {
+  position: { short: "Pos", long: "Position" },
   player: { short: "Player", long: "Player" },
   minutes: { short: "Mins", long: "Minutes" },
   goals: { short: "Goals", long: "Goals" },

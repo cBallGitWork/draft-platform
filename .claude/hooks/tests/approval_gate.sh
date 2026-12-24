@@ -74,6 +74,19 @@ check allow guard_bash.py "$(bash_in "$repo" "$(create pr-unchanged.md)")"  # sh
 check allow guard_bash.py "$(bash_in "$repo" "$(create pr-differs.md)")"  # opens; the merge waits
 check allow guard_bash.py "$(bash_in "$repo" "$(create pr-pasted.md)")"
 check allow guard_bash.py "$(bash_in "$repo" 'gh pr edit 3 --body-file pr.md')"  # create only
+# a pull request on another repository isn't judged by this one's pictures, by -R or by the folder's origin; one on
+# this repository still is, however it is named (#2614)
+own=$(git -C "$hooks" remote get-url origin | sed -E 's#^.*[/:]([^/]+/[^/]+)$#\1#; s#\.git$##')
+for named in "-R o/other" "--repo=https://github.com/o/other"; do
+  check allow guard_bash.py "$(bash_in "$repo" "$(create pr.md) $named")"
+done
+check deny guard_bash.py "$(bash_in "$repo" "$(create pr.md) -R $own")"
+git -C "$repo" remote add origin https://github.com/o/other.git
+check allow guard_bash.py "$(bash_in "$repo" "$(create pr.md)")"
+check deny guard_bash.py "$(bash_in "$repo" "$(create pr.md) -R $own")"
+git -C "$repo" remote set-url origin "git@github.com:$own.git"
+check deny guard_bash.py "$(bash_in "$repo" "$(create pr.md)")"
+git -C "$repo" config --remove-section remote.origin  # not "remote remove", which takes origin/main too
 # the global stylesheets draw every screen
 on_branch css src/ui/controls.css
 check deny guard_bash.py "$(bash_in "$repo" "$(create pr.md)")"
@@ -179,7 +192,7 @@ for row in '/team|src/myTeam/tactics/TacticsPage.tsx' '/team/squad|src/myTeam/Sq
   route=${row%%|*} page=${row#*|}
   found=$(traced "$route")
   for file in "$page" src/styles.css src/ui/controls.css; do
-    printf '%s\n' "$found" | grep -qx "$file" || fail "screen_routes.py: $route doesn't trace to $file"
+    grep -qx "$file" <<<"$found" || fail "screen_routes.py: $route doesn't trace to $file"
   done
 done
 if traced /team | grep -qx src/myTeam/SquadPage.tsx; then fail "screen_routes.py: /team traces to the Squad tab's page"; fi
