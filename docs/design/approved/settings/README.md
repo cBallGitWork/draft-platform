@@ -1,5 +1,8 @@
 # League settings
 
+**Contents:** [The pictures](#the-pictures) · [Approved](#approved) · [The Football Manager idea](#the-football-manager-idea) ·
+[Interaction notes](#interaction-notes) · [Placeholders](#placeholders) · [Canvas](#canvas)
+
 Route: `/leagues/$leagueId/settings`, checked on
 `/leagues/preview-pro-league/settings?preview=commissioner`. For #1034 (UI 10, League settings
 drawn whole) and #1190 (the scoring start). The Waivers tab's picture is in
@@ -19,7 +22,15 @@ drawn whole) and #1190 (the scoring start). The Waivers tab's picture is in
 - `1440-commissioner.png`: the same Fixtures tab where it now lives, inside the Commissioner section
   (`spec/12` S12.18, `spec/01` S01.10): the Commissioner tabs on the plate with Settings open, League
   settings' tabs in a row under them, and Delete league down the right; no bye row (source
-  `Commissioner-Settings.dc.html`). The other tabs move the same way, under the same row.
+  `Commissioner-Settings.dc.html`). The other tabs move the same way, under the same row. Its Delete
+  league panel now sits on the League tab only (24 Dec 2026, below).
+- `1440-league.png`: the League tab (#1975), last in the row, inside the Commissioner section: most
+  teams, who runs the league, Hand the league on and Delete league.
+- `1440-league-confirm.png`: Hand it on pressed, its confirm in place of the button.
+- `1440-league-unsaved.png`: a co-commissioner typed by email and not saved, Hand it on greyed.
+- `1440-league-no-commissioner.png`: a league made with no commissioner, before its draft, handed to
+  someone by email (`spec/01` S01.11).
+- `1440-league-co-commissioner.png`: what the co-commissioner sees.
 
 ## Approved
 
@@ -32,6 +43,12 @@ drawn whole) and #1190 (the scoring start). The Waivers tab's picture is in
 10 Dec 2026: Craig, "Approve", of League settings inside the Commissioner section, with Delete
 league, the commissioner's alone, as a panel down the right: it hides the league from every manager
 at once, and he can undo it from Your leagues for 24 hours (#2514).
+
+24 Dec 2026: Craig, "Approve", of the League tab's five pictures, and "League tab only" for Delete
+league, which leaves every other tab. The review panel (FM player, fantasy manager, UX, PM) asked
+for Hand it on greyed while a change isn't saved, "Run by" in place of "Commissioner: None", the
+email box drawn in the narrow panel, and the co-commissioner's view with a way to step down; all
+are in.
 
 ## The Football Manager idea
 
@@ -61,6 +78,26 @@ organisation, never its colours.
 - **In review widget:** each trade in review, opening it, and Trades ›.
 - **Round 2 widget:** the snake's reversed order.
 - **Formation presets widget:** the league's presets by name, read-only.
+- **League tab:** for whoever runs the league, not on the managers' read-only page, which shows the
+  rules alone (`spec/03` S03.12).
+- **Most teams:** a number box, with the teams in the league now beside it. A refusal shows by it.
+- **Co-commissioner:** Nobody, each manager with his team, then "Someone else, by email", which opens
+  the email box. Only the commissioner and the admin can change it; it saves with Most teams, at
+  once, not from the next gameweek.
+- **Hand the league on, To:** the co-commissioner first, then managers in the order they joined, then
+  "Someone else, by email". Nobody is picked to start with, and Hand it on stays greyed until
+  someone is. This is also how a commissioner steps down (`spec/01` S01.5), so Account's refusal
+  tells him to hand the league on first. The co-commissioner stays unless he is the one it goes to
+  (`spec/13` S13.17).
+- **Hand it on:** opens the confirm in place; its yes is the danger action. Greyed with "Save or
+  discard first" while the tab has unsaved changes.
+- **"You keep your team."** shows only to someone who has one. The admin, handing on a league he
+  doesn't run, sees neither that nor "You stop running it".
+- **Run by:** in a league with no commissioner, in place of the Commissioner and Co-commissioner
+  rows. Whoever runs it has no Delete league panel.
+- **Step down** (the co-commissioner's): with a confirm; the league then has no co-commissioner
+  (`spec/25` S25.10). The confirm is not drawn.
+- **Delete league:** on this tab only, for the commissioner and the admin.
 
 ## Placeholders
 
@@ -71,4 +108,5 @@ organisation, never its colours.
 ## Canvas
 
 <https://claude.ai/artifact/HjawmrL2GPJ3bJzT1m3Cap>, boards `SettingsFixtures`, `SettingsSquad`,
-`SettingsDraft`, `SettingsTrades` and `SettingsDraftOrder`.
+`SettingsDraft`, `SettingsTrades` and `SettingsDraftOrder`, and `Commissioner-League` with its
+`-Confirm`, `-Unsaved`, `-NoCommissioner` and `-CoCommissioner`.

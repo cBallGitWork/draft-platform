@@ -40,6 +40,8 @@ comes to exist, fills, changes and ends.
 - A league may have one **co-commissioner**, named by the commissioner or the admin, with every
   commissioner power except naming or removing a commissioner or co-commissioner, and deleting
   the league.
+- When a commissioner hands the league to someone else, the co-commissioner stays on, and the new
+  commissioner can change that later (Craig, 24 Dec 2026, on #1975: "Priya stays on"). `S13.17`
 
 ## Joining
 

@@ -77,7 +77,8 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
 - [`auto-team`](auto-team/README.md): the auto team's switch on My team and Squads, the commissioner's
   fixture swap, and the admin's Availability tab (9 Nov 2026).
 - [`settings`](settings/README.md): League settings' Fixtures (with the scoring start), Squad, Draft,
-  Trades and Draft order tabs; its Waivers tab is in `waivers` (9 Nov 2026).
+  Trades and Draft order tabs; its Waivers tab is in `waivers` (9 Nov 2026). Its League tab: most
+  teams, the co-commissioner and handing the league on (24 Dec 2026).
 - [`mail`](mail/README.md): Mail, a trade offer open (9 Nov 2026).
 - [`commissioner-gameweeks`](commissioner-gameweeks/README.md): Commissioner › Gameweeks, mid-season
   (17 Nov 2026), with its Waivers panel and Run waivers now, open, confirm and locked (10 Dec 2026).
