@@ -6,6 +6,7 @@ import { SIGN_IN_SUBJECT_START } from "../../convex/signIn/signInEmail";
 import { E2E_ENV } from "../../scripts/e2e.mjs";
 import { FAKE_PATH, type CaughtEmail } from "../../scripts/fake-world.mjs";
 import { linkIn, newestMatch } from "../../scripts/sign-in-inbox.mjs";
+import { signOutWords } from "../../src/frame/words";
 import { signInWords } from "../../src/signIn/words";
 
 /** Who `convex/e2e/seed.ts` made for this run. */
@@ -39,4 +40,12 @@ export async function caughtLink(request: APIRequestContext, email: string, sinc
     expect(link).not.toBeNull();
   }).toPass({ timeout: WAIT_MS });
   return link!;
+}
+
+/** Signs `email` in through the sign-in page and the fake world's caught email. */
+export async function signInByCaughtEmail(page: Page, request: APIRequestContext, siteUrl: string, email: string): Promise<void> {
+  await page.goto("/");
+  const since = await askForLink(page, email);
+  await page.goto(await caughtLink(request, email, since, siteUrl));
+  await expect(page.getByRole("button", { name: signOutWords })).toBeVisible({ timeout: WAIT_MS });
 }
