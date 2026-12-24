@@ -256,8 +256,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   longer than its expected gap without data: the admin's, a platform setting per feed of a minute
   or more, else its schedule and grace (`admin/platformSettingDefaults.ts`, S15.10, #2871); the
   `late feeds` cron emails him, in the failure email's once-a-day slot. Each feed's interval is in
-  `convex/football/feed/feedSchedule.ts`, which `crons.ts` runs from. `admin/feeds:owed` takes the time, a new minute each minute, since a
-  query mustn't read the clock.
+  `convex/football/feed/feedSchedule.ts`, which `crons.ts` runs from. `admin/feeds:owed` takes the
+  time, a new minute each minute, since a query mustn't read the clock.
 - Positions (#22): each player's in `playerPositions`, keyed on FPL's `code`, apart from
   `players` so no feed read touches the admin's say; `sportmonksPositionsSync` files each match's
   starts once and runs daily at 06:00 UK time by a cron, where timed jobs are on (#1194, spec/20;
