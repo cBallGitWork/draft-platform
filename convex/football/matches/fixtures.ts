@@ -90,6 +90,22 @@ export function gameweekFixtures(ctx: QueryCtx, gameweek: number, why: string): 
   );
 }
 
+/** Each club's soonest match among `matches` by its kickoff, a postponed one left out. Pure. */
+export function clubsKickoffs(matches: readonly Pick<Doc<"fixtures">, "homeClubCode" | "awayClubCode" | "kickoff">[]): Map<number, number> {
+  const soonest = new Map<number, number>();
+  for (const { homeClubCode, awayClubCode, kickoff } of byKickoff(matches)) {
+    if (kickoff === null) continue;
+    for (const club of [homeClubCode, awayClubCode]) if (!soonest.has(club)) soonest.set(club, kickoff);
+  }
+  return soonest;
+}
+
+/** The clubs with a match in the gameweek as the fixture list stands now, one called off left out,
+ *  so a match postponed after the deadline leaves its clubs out at once (S05.57). */
+export async function clubsPlayingIn(ctx: QueryCtx, gameweek: number): Promise<ReadonlySet<number>> {
+  return new Set(clubsKickoffs(await gameweekFixtures(ctx, gameweek, "a club with a match might be marked no game")).keys());
+}
+
 /** `competition`'s matches with a kickoff in `season`, by the year it starts, dropped ones too, as a
  *  past season's all are, in kickoff order. `why` ends the message of one past the cap. */
 export function seasonFixtures(ctx: QueryCtx, season: number, why: string, competition = PREMIER_LEAGUE): Promise<Doc<"fixtures">[]> {
