@@ -111,6 +111,8 @@
   --spacing-bar-control: 26px;
   /* New offer's team picker in Their squad's title bar, as the approved trades picture draws it */
   --spacing-partner-picker: 170px;
+  /* a person picked in a setting's row, and the email box beside it (approved/settings/1440-league-unsaved.png) */
+  --spacing-person-picker: 282px;
   /* A tick box's well (plate.md, Controls) */
   --spacing-tick: 22px;
   --spacing-vidiprinter: 480px; /* the matchup's commentary, scrolled past it */
