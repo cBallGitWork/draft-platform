@@ -14,7 +14,8 @@ import { liveStandingsUrl, standingsUrl } from "./sportmonksUrls";
 // Each competition's real table (spec/18 `S18.2`: "P W D L GF GA GD Pts, from Sportmonks' standings
 // for each competition, not worked out by us"), read by the six-hourly read (sportmonksSync.ts) for
 // the competition's current season and held a row a club in `clubStandings`, and by the live tick
-// (sportmonksLive.ts) while one of its matches is being played (`S18.4`). Nothing reads it yet.
+// (sportmonksLive.ts) while one of its matches is being played (`S18.4`). The table shows it
+// (competitionTable/standings.ts).
 
 type Standing = Infer<typeof standingRecord>;
 

@@ -2,18 +2,20 @@ import { v, type Infer } from "convex/values";
 import type { Doc } from "../../_generated/dataModel";
 import { query, type QueryCtx } from "../../_generated/server";
 import { clubRecord } from "../../schema";
-import { currentFixtures, heldFixturesSeason } from "../matches/fixtures";
+import { takeAllOrThrow } from "../../shared/cappedRead";
+import { PREMIER_LEAGUE } from "../../shared/competitions";
+import { currentFixtures } from "../matches/fixtures";
 import { callerEmail } from "../../shared/leagueAccess";
-import { clubOf, currentClubs, type Club } from "../clubs/players";
+import { clubsByCode, CURRENT_CLUBS_MOST } from "../clubs/players";
 import { isPlaying, scoreOf } from "../matches/matchScores";
-import { competitionTable, placesMoved, type TableMatch, type TableResult } from "./competitionTable";
 import { seasonPointsOverrides } from "./clubPointsOverrides";
-import { COMPETITION_TIE_BREAKS } from "./tieBreaks";
 
-// The Premier League table for the section (#50; spec/18, The table: "P W D L GF GA GD Pts, worked
-// out from the results. Live during matches, provisional until they are final"). The results are
-// the held scores (matchScores.ts) of the matches the feed still sends: those at full time, and
-// those being played, as they stand.
+// A competition's table for the section (spec/18 `S18.2`: "P W D L GF GA GD Pts, from Sportmonks'
+// standings for each competition, not worked out by us"): the standings the six-hourly read and the
+// live tick hold (sportmonksStandings.ts), provisional while a match in them is being played, and
+// each club's places moved since the live gameweek began (`S18.4`). A Premier League club's total
+// the admin set (#898) stands over the feed's, and the table re-sorts by points, clubs level on them
+// in the feed's order (Craig, 12 Nov 2026, on #1428: "Re-sort by points").
 
 const tableRow = v.object({
   club: clubRecord,
@@ -36,97 +38,76 @@ const tableRow = v.object({
 const standings = v.object({ rows: v.array(tableRow), provisional: v.boolean(), liveGameweek: v.union(v.number(), v.null()) });
 type Standings = Infer<typeof standings>;
 
-/** The table, every current club in it, whether a match in it is still being played, and the
- *  places each club has moved since the live gameweek began. */
+/** The Premier League's table, whether a match in it is still being played, and the places each
+ *  club has moved since the live gameweek began. */
 export const ofSeason = query({
   args: {},
   returns: standings,
   handler: async (ctx) => {
     await callerEmail(ctx);
-    return standingsOf(ctx, await scoredFixtures(ctx));
+    return standingsOf(ctx, PREMIER_LEAGUE, liveGameweekOf(await scoredFixtures(ctx)));
   },
 });
 
 /** A current match and its newest score, null until a feed has read one. */
 export type ScoredFixture = { fixture: Doc<"fixtures">; score: Doc<"matchScores"> | null };
 
-/** The matches the feed still sends, each with its newest score: what the table counts, and what a
- *  club's page reads its matches from (clubPage.ts). */
+/** The matches the feed still sends, each with its newest score: what the live gameweek is read
+ *  from, and what a club's page reads its matches from (clubPage.ts). */
 export async function scoredFixtures(ctx: QueryCtx): Promise<ScoredFixture[]> {
   const fixtures = await currentFixtures(ctx);
   const scores = await Promise.all(fixtures.map(({ code }) => scoreOf(ctx, code)));
   return fixtures.map((fixture, index) => ({ fixture, score: scores[index] }));
 }
 
-/** A match that counts in the table: being played, or at full time. */
-const counts = (score: Doc<"matchScores"> | null) => score !== null && (isPlaying(score.state) || score.state === "fullTime");
+/** A match begun: being played, or at full time. */
+const begun = (score: Doc<"matchScores"> | null) => score !== null && (isPlaying(score.state) || score.state === "fullTime");
 
-/** The gameweek that is live: the latest with a match that counts, while any of its matches isn't
- *  at full time; null between gameweeks. */
+/** The gameweek that is live: the latest with a match begun, while any of its matches isn't at full
+ *  time; null between gameweeks. */
 export function liveGameweekOf(scored: readonly ScoredFixture[]): number | null {
-  const begun = scored.flatMap(({ fixture: { gameweek }, score }) => (gameweek !== null && counts(score) ? [gameweek] : []));
-  if (begun.length === 0) return null;
-  const latest = Math.max(...begun);
+  const started = scored.flatMap(({ fixture: { gameweek }, score }) => (gameweek !== null && begun(score) ? [gameweek] : []));
+  if (started.length === 0) return null;
+  const latest = Math.max(...started);
   return scored.some(({ fixture: { gameweek }, score }) => gameweek === latest && score?.state !== "fullTime") ? latest : null;
 }
 
-/** The table over `scored`, every current club in it, whether a match in it is still being
- *  played, and, while a gameweek is live, each club's places moved since it began: the table
- *  again without that gameweek's matches. */
-export async function standingsOf(ctx: QueryCtx, scored: readonly ScoredFixture[]): Promise<Standings> {
-  const tableOf = await tableMaker(ctx);
-  const { rows, provisional } = tableOf(scored);
-  const liveGameweek = liveGameweekOf(scored);
-  if (liveGameweek === null) return { rows: rows.map((row) => ({ ...row, moved: null })), provisional, liveGameweek };
-  const before = tableOf(scored.map((each) => (each.fixture.gameweek === liveGameweek ? { ...each, score: null } : each)));
-  const moved = placesMoved(before.rows, rows);
-  return { rows: rows.map((row) => ({ ...row, moved: moved.get(row.club) ?? 0 })), provisional, liveGameweek };
-}
-
-/** What works out a table over some held scores: the current clubs and the admin's totals, read
- *  once. */
-async function tableMaker(ctx: QueryCtx) {
-  // Clubs level on everything share a position in the order given: the Premier League's own
-  // practice is alphabetical (competitionTable.ts).
-  const clubs = (await currentClubs(ctx))
-    .map(clubOf)
-    .toSorted((one, other) => one.name.localeCompare(other.name));
-  const byCode = new Map(clubs.map((club) => [club.code, club]));
-  const currentClubOf = (code: number, fixtureCode: number) => {
-    const club = byCode.get(code);
-    if (club === undefined) throw new Error(`Match ${fixtureCode} names club ${code}, which isn't a current club`);
-    return club;
-  };
-  // A club's total the admin set, for a points deduction (#898).
-  const season = await heldFixturesSeason(ctx);
-  const overrides = new Map<Club, number>();
-  for (const [clubCode, points] of season === null ? [] : await seasonPointsOverrides(ctx, season)) {
-    const club = byCode.get(clubCode);
-    if (club === undefined) throw new Error(`Club ${clubCode} has a total set, but isn't a current club`);
-    overrides.set(club, points);
-  }
-  return (scored: readonly ScoredFixture[]) => {
-    const results: TableResult<Club>[] = [];
-    const unplayed: TableMatch<Club>[] = [];
-    let provisional = false;
-    // The season is over once its last gameweek's matches are all at full time: a match never
-    // played then is one of `unplayed`, holding back head-to-head only for its two clubs (C.17).
-    const lastGameweek = Math.max(...scored.flatMap(({ fixture: { gameweek } }) => (gameweek === null ? [] : [gameweek])));
-    const seasonOver = scored.every(({ fixture: { gameweek }, score }) => gameweek !== lastGameweek || score?.state === "fullTime");
-    for (const { fixture, score } of scored) {
-      const { code, homeClubCode, awayClubCode } = fixture;
-      const match = { home: currentClubOf(homeClubCode, code), away: currentClubOf(awayClubCode, code) };
-      if (score === null || !counts(score)) {
-        unplayed.push(match);
-        continue;
-      }
-      // The score reads refuse a kicked-off match without both scores (scoreReads.ts), so one held
-      // here is a bug, never a match to leave out.
-      if (score.homeGoals === null || score.awayGoals === null) throw new Error(`Match ${code} is held at ${score.state} with no score`);
-      if (isPlaying(score.state)) provisional = true;
-      results.push({ ...match, homeGoals: score.homeGoals, awayGoals: score.awayGoals });
-    }
-    const rows = competitionTable(clubs, results, { competition: COMPETITION_TIE_BREAKS.premierLeague, seasonOver: seasonOver && results.length > 0, unplayed }, overrides);
-    return { rows, provisional };
+/** `competition`'s table as last held, for the latest season held: empty before its first read.
+ *  While `liveGameweek` is live, each club's places moved since it began, the feed's places then
+ *  and now. A held club missing from `clubs`, or more clubs than any competition has, throws. */
+export async function standingsOf(ctx: QueryCtx, competition: number, liveGameweek: number | null): Promise<Standings> {
+  const latest = await ctx.db
+    .query("clubStandings")
+    .withIndex("by_competition_and_season_and_clubId", (q) => q.eq("competition", competition))
+    .order("desc")
+    .first();
+  if (latest === null) return { rows: [], provisional: false, liveGameweek };
+  const held = await takeAllOrThrow(
+    ctx.db.query("clubStandings").withIndex("by_competition_and_season_and_clubId", (q) => q.eq("competition", competition).eq("season", latest.season)),
+    CURRENT_CLUBS_MOST,
+    `More than ${CURRENT_CLUBS_MOST} clubs are held in competition ${competition}'s ${latest.season} table, so some would be left out`,
+  );
+  const overrides = competition === PREMIER_LEAGUE ? await seasonPointsOverrides(ctx, latest.season) : new Map<number, number>();
+  const clubOf = clubsByCode(ctx);
+  // A club with no start for the live gameweek has moved 0: its start is stamped from its held
+  // place by the gameweek's first live rewrite (sportmonksStandings.ts), so until that rewrite the
+  // held place still is the place the gameweek began with.
+  const rows = await Promise.all(
+    held.map(async ({ clubId, position, played, won, drawn, lost, goalsFor, goalsAgainst, goalDifference, points, gameweekStart }) => ({
+      club: await clubOf(clubId),
+      feedPosition: position,
+      row: { played, won, drawn, lost, goalsFor, goalsAgainst, goalDifference, points: overrides.get(clubId) ?? points },
+      moved: liveGameweek === null ? null : gameweekStart?.gameweek === liveGameweek ? gameweekStart.position - position : 0,
+    })),
+  );
+  // The feed's order and places, unless a club's total is set: then by points, the feed's order
+  // between clubs level on them.
+  const inFeedOrder = rows.toSorted((one, other) => one.feedPosition - other.feedPosition);
+  const resorted = held.some(({ clubId }) => overrides.has(clubId));
+  const sorted = resorted ? inFeedOrder.toSorted((one, other) => other.row.points - one.row.points) : inFeedOrder;
+  return {
+    rows: sorted.map(({ club, feedPosition, row, moved }, index) => ({ club, position: resorted ? index + 1 : feedPosition, ...row, moved })),
+    provisional: held.some(({ provisional }) => provisional === true),
+    liveGameweek,
   };
 }
