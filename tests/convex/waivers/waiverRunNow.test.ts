@@ -44,7 +44,7 @@ test("S08.31 a run made now decides the claims whose 24 hours are up, opens free
 
 const lettersAbout = (subject: string) => w.t.run(async (ctx) => (await ctx.db.query("letters").collect()).filter((letter) => letter.subject === subject));
 
-test("S08.40 a run now with no claims in tells the whole league, from whoever pressed it, read by them", async () => {
+test("S08.40 S16.17 a run now with no claims in tells the whole league, from whoever pressed it, read by them", async () => {
   await w.onWaivers([SAKA]);
 
   await runNow();

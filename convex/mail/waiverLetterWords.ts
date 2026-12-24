@@ -49,7 +49,7 @@ function withDropped(joined: string, dropped: Extract<LeagueEvent, { kind: "play
 /** To the whole league when `who`, who runs it, presses Run waivers now with no claims in: the
  *  claims' own letters tell the rest (S08.40). */
 export function ranEarlyLetter(who: string): Words {
-  return { subject: "Waivers ran early", body: `${who} ran waivers early, so free agency is open.` };
+  return { subject: "Bids settled early", body: `${who} settled bids early, with none in. Free agency is open.` };
 }
 
 /** Why a waiver claim failed (spec/08): another team was ahead, the player claimed has left the
