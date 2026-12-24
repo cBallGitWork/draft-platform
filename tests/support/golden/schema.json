@@ -6470,6 +6470,58 @@
                     "kind": {
                       "fieldType": {
                         "type": "literal",
+                        "value": "matchMoved"
+                      },
+                      "optional": false
+                    },
+                    "fixtureCode": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "matchName": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "from": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "optional": false
+                    },
+                    "to": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "kind": {
+                      "fieldType": {
+                        "type": "literal",
                         "value": "fixturesSwapped"
                       },
                       "optional": false
@@ -6682,6 +6734,15 @@
           "deadlineLetterFiled": {
             "fieldType": {
               "type": "number"
+            },
+            "optional": true
+          },
+          "scoresDropped": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "number"
+              }
             },
             "optional": true
           }
@@ -7254,6 +7315,14 @@
                 },
                 {
                   "type": "literal",
+                  "value": "result"
+                },
+                {
+                  "type": "literal",
+                  "value": "colours"
+                },
+                {
+                  "type": "literal",
                   "value": "patch"
                 }
               ]
@@ -7404,6 +7473,10 @@
                           },
                           {
                             "type": "literal",
+                            "value": "teamSettings"
+                          },
+                          {
+                            "type": "literal",
                             "value": "patchNotes"
                           }
                         ]
@@ -7419,6 +7492,31 @@
                       "fieldType": {
                         "type": "literal",
                         "value": "recap"
+                      },
+                      "optional": false
+                    },
+                    "gameweek": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "to": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": "matchup"
+                      },
+                      "optional": false
+                    },
+                    "teamId": {
+                      "fieldType": {
+                        "type": "id",
+                        "tableName": "teams"
                       },
                       "optional": false
                     },

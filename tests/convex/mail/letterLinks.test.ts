@@ -16,3 +16,8 @@ test("S16.12: a fixture swap links to the table", () => {
   const league = { _id: "league-1" } as Doc<"leagues">;
   expect(eventLink({ kind: "fixturesSwapped", gameweek: 9, swapped: [], games: [] }, league)).toEqual({ to: "table" });
 });
+
+test("S12.33: a letter asking for a team's colours links to Team settings, and a result to the table when it names no matchup", () => {
+  expect(kindLink("colours")).toEqual({ to: "teamSettings" });
+  expect(kindLink("result")).toEqual({ to: "table" });
+});
