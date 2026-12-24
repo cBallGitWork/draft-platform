@@ -14,7 +14,7 @@ import { lineupOf, sideTotal } from "./gameweekScores.harness";
 import { insertClubs, insertPlayers, insertSeasonGameweeks, TESTS_SEASON, type Club } from "./footballRows.harness";
 import { actingAs, addManagers, adminCreatesLeague, ANN, BOB, CAT, COMMISSIONER, DAN, LEAGUE_NAME, TEST_LEAGUE_TEAMS } from "./leagues.harness";
 import { asAdmin } from "./positionsSync.harness";
-import { LEAGUES_MADE_AT, matchRecords, SEASON_CLUBS, SEASON_PLAYERS, SEASON_START, SQUAD_SHAPE, squadLineOf, type SeasonFixture, type SquadLine } from "./seasonSimulation.harness";
+import { LEAGUES_MADE_AT, matchRecords, SEASON_CLUBS, SEASON_PLAYERS, SEASON_START, SQUAD_SHAPE, squadLineOf, type Random, type SeasonFixture, type SquadLine } from "./seasonSimulation.harness";
 import { matchupOf } from "./screenReads.harness";
 import { fakeResend, signInDeployment } from "./signIn.harness";
 import { clockRunsTo, everyRow, type TestConvex } from "./test.harness";
@@ -24,54 +24,75 @@ export const HELD_GAMEWEEKS = 4;
 export const RECORDED_SEASON = TESTS_SEASON - 1;
 /** Few enough clubs to play a gameweek in a second or two. */
 export const WORLD_CLUBS = SEASON_CLUBS.slice(0, 6);
-export const WORLD_PLAYERS = SEASON_PLAYERS.filter(({ clubCode }) => WORLD_CLUBS.some(({ code }) => code === clubCode));
+const playersAt = (clubs: readonly Club[]) => SEASON_PLAYERS.filter(({ clubCode }) => clubs.some(({ code }) => code === clubCode));
+export const WORLD_PLAYERS = playersAt(WORLD_CLUBS);
+/** The clubs a world plays, whose men are its players, and how many gameweeks it holds. */
+export interface HeldWorld {
+  clubs: Club[];
+  gameweeks: number;
+}
+const SMALL_WORLD: HeldWorld = { clubs: WORLD_CLUBS, gameweeks: HELD_GAMEWEEKS };
 const CODES = { seasonNow: 1_000, seasonBefore: 2_000 };
-/** Each gameweek's kickoffs, a day apart. */
-const kickoffIn = (gameweek: number, match: number) => SEASON_START + (gameweek - 1) * WEEK_MS + match * DAY_MS;
+/** The days a gameweek's matches fall on, one after another. */
+const MATCH_DAYS = 3;
+const kickoffIn = (gameweek: number, match: number) => SEASON_START + (gameweek - 1) * WEEK_MS + (match % MATCH_DAYS) * DAY_MS;
 /** Last season's kickoffs fell a year of weeks before. */
 const YEAR_OF_WEEKS = 52 * WEEK_MS;
 const SEED = 3075;
 
-/** The circle method's `round` of WORLD_CLUBS, each club once. */
-function pairs(round: number): [Club, Club][] {
-  const [first, ...others] = WORLD_CLUBS;
+/** The circle method's `round` of `clubs`, each club once. */
+function pairs(clubs: Club[], round: number): [Club, Club][] {
+  const [first, ...others] = clubs;
   const turned = [first, ...others.map((_, index) => others[(index + round) % others.length])];
-  return turned.slice(0, WORLD_CLUBS.length / 2).map((club, index) => [club, turned[turned.length - 1 - index]]);
+  return turned.slice(0, clubs.length / 2).map((club, index) => [club, turned[turned.length - 1 - index]]);
 }
 /** A season's matches, its gameweek 1 the circle's round `from`, its kickoffs `back` earlier. */
-const season = (codes: number, from: number, back: number): SeasonFixture[] =>
-  Array.from({ length: HELD_GAMEWEEKS }, (_, index) => index + 1).flatMap((gameweek) =>
-    pairs(gameweek - 1 + from).map(([home, away], match) => ({
+const season = ({ clubs, gameweeks }: HeldWorld, codes: number, from: number, back: number): SeasonFixture[] =>
+  Array.from({ length: gameweeks }, (_, index) => index + 1).flatMap((gameweek) =>
+    pairs(clubs, gameweek - 1 + from).map(([home, away], match) => ({
       code: codes + gameweek * 10 + match, gameweek, homeClubCode: home.code, awayClubCode: away.code, kickoff: kickoffIn(gameweek, match) - back,
     })),
   );
-export const seasonNow = season(CODES.seasonNow, 0, 0);
-/** A round on from this season's, so no club meets who it met in the same gameweek last season. */
-export const seasonBefore = season(CODES.seasonBefore, 1, YEAR_OF_WEEKS);
+/** A world's matches this season, and last season's: a round on from this season's, so no club meets
+ *  who it met in the same gameweek last season. */
+const seasonsOf = (world: HeldWorld) => ({ now: season(world, CODES.seasonNow, 0, 0), before: season(world, CODES.seasonBefore, 1, YEAR_OF_WEEKS) });
+export const { now: seasonNow, before: seasonBefore } = seasonsOf(SMALL_WORLD);
 export const matchesOf = (gameweek: number, of = seasonNow) => of.filter((match) => match.gameweek === gameweek);
 
-/** Both seasons held as the football sync and a past season's load hold them, in test mode. */
-export async function twoSeasons(atConvexLimits = false): Promise<TestConvex> {
+/** The world with both seasons' matches held as the football sync and a past season's load hold
+ *  them, in test mode, but no man's stats of last season's: recordingHeld holds those. */
+export async function worldHeld(world: HeldWorld, atConvexLimits = false): Promise<{ t: TestConvex; before: SeasonFixture[] }> {
+  const { now, before } = seasonsOf(world);
   const t = await signInDeployment(LEAGUES_MADE_AT, atConvexLimits);
   fakeResend();
   vi.stubEnv(E2E_FUNCTIONS_SETTING, "on");
-  const random = seededRandom(SEED);
   await t.run(async (ctx) => {
-    await insertClubs(ctx, WORLD_CLUBS);
-    await insertPlayers(ctx, WORLD_PLAYERS);
-    await insertSeasonGameweeks(ctx, HELD_GAMEWEEKS);
-    for (const match of seasonNow) await ctx.db.insert("fixtures", { ...match, competition: PREMIER_LEAGUE });
+    await insertClubs(ctx, world.clubs);
+    await insertPlayers(ctx, playersAt(world.clubs));
+    await insertSeasonGameweeks(ctx, world.gameweeks);
+    for (const match of now) await ctx.db.insert("fixtures", { ...match, competition: PREMIER_LEAGUE });
+    for (const match of before) await ctx.db.insert("fixtures", { ...match, competition: PREMIER_LEAGUE, droppedAt: LEAGUES_MADE_AT });
   });
-  for (const match of seasonBefore) {
+  return { t, before };
+}
+
+/** What every man did in last season's `matches`, locked, as a past season's load holds it. */
+export async function recordingHeld(t: TestConvex, random: Random, matches: SeasonFixture[]): Promise<void> {
+  for (const match of matches) {
     const at = match.kickoff + 3 * HOUR_MS;
     await t.run(async (ctx) => {
-      await ctx.db.insert("fixtures", { ...match, competition: PREMIER_LEAGUE, droppedAt: LEAGUES_MADE_AT });
       await ctx.db.insert("matchStatsStatus", { fixtureCode: match.code, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: at, completeAt: at, lockedAt: at, lastReadAt: at });
       for (const record of matchRecords(random, match)) {
         await ctx.db.insert("playerMatchStats", { ...record, state: "locked", competition: PREMIER_LEAGUE, season: RECORDED_SEASON, clubCode: clubOfPlayer(record.playerCode) });
       }
     });
   }
+}
+
+/** The small world with last season's stats held whole. */
+export async function twoSeasons(atConvexLimits = false): Promise<TestConvex> {
+  const { t, before } = await worldHeld(SMALL_WORLD, atConvexLimits);
+  await recordingHeld(t, seededRandom(SEED), before);
   return t;
 }
 export const clubOfPlayer = (playerCode: number) => SEASON_PLAYERS.find(({ code }) => code === playerCode)!.clubCode;
