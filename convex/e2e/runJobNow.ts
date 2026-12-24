@@ -1,7 +1,6 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalMutation } from "../_generated/server";
-import { recordPassedDeadlines } from "../gameweeks/deadlineRecorder";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { refuseUnlessE2E } from "../shared/e2eGate";
 
@@ -43,7 +42,7 @@ export const passNextDeadline = internalMutation({
     if (next.kind !== "open") throw new Error(`League ${leagueId}'s season is over: it has no deadline to come`);
     await ctx.db.insert("passedDeadlines", { leagueId, gameweek: next.gameweek, deadline: now, recordedAt: now });
     await ctx.scheduler.runAfter(0, internal.lineup.autoTeam.atDeadline, { leagueId, gameweek: next.gameweek });
-    await recordPassedDeadlines(ctx, now);
+    await ctx.runMutation(internal.gameweeks.deadlineRecorder.recordDueDeadlines, { now });
     return next.gameweek;
   },
 });
