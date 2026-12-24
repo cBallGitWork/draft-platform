@@ -58,7 +58,7 @@ const squadMember = v.object({
   availability: v.union(playerFlagShape.fields.availability, v.null()),
   availabilityReason: playerFlagShape.fields.availabilityReason,
   /** No minutes in his club's last few finished gameweeks (notPlaying.ts `notPlayingOf`): tagged, and
-   *  Quick Pick picks him only where nobody else fits (spec/05 `S05.79`, `S05.80`). */
+   *  Quick Pick picks him only where nobody else fits (spec/05 `S05.83`, `S05.82`). */
   notPlaying: v.boolean(),
 });
 

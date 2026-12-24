@@ -59,7 +59,7 @@ describe("the Selection table", () => {
     expect(screen.getByText("Doubtful")).toBeTruthy();
   });
 
-  it("S05.79: tags a starter or bench man with no recent minutes by his name, and nobody else", async () => {
+  it("S05.83: tags a starter or bench man with no recent minutes by his name, and nobody else", async () => {
     const squad = SQUAD.map((each): Member => (each === HAVERTZ || each === WHITE ? { ...each, notPlaying: true } : each));
     await openedPitch({ tactics: openTactics({ ...SAVED, squad }), squad: TEAM_SQUAD });
     for (const tagged of [HAVERTZ, WHITE]) {

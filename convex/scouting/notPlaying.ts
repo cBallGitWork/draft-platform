@@ -6,8 +6,8 @@ import { MINUTES_STAT, statValue } from "../stats/matchRecords";
 import { finishedGameweeks, recordsOf, type FinishedGameweek } from "./period";
 import { NOT_PLAYING_GAMEWEEKS } from "./periods";
 
-// Who isn't playing (spec/05 `S05.79`; Craig, 24 Dec 2026, on #3794): the one answer My team's tag
-// and Best XI (`S05.80`) both read, over finished gameweeks as Scouting's periods count them
+// Who isn't playing (spec/05 `S05.83`; Craig, 24 Dec 2026, on #3794): the one answer My team's tag
+// and Best XI (`S05.82`) both read, over finished gameweeks as Scouting's periods count them
 // (period.ts).
 
 /** Which of these players aren't playing: no minutes in any of his club's last

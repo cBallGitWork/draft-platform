@@ -1,5 +1,5 @@
 // My team's Squad tab's Schedule and Rules views (#1006; spec/12, My team's tabs; Craig's answers on
-// #1006, 6 Nov 2026), and the no-minutes tag both views draw (spec/05 `S05.79`). The view picker
+// #1006, 6 Nov 2026), and the no-minutes tag both views draw (spec/05 `S05.83`). The view picker
 // itself: squadWidgets.test.tsx.
 
 import { screen, within } from "@testing-library/react";
@@ -29,7 +29,7 @@ const showView = async (squad: TeamSquad, view: "schedule" | "rules") => {
 const bodyRows = (name: string) => within(screen.getByRole("table", { name })).getAllByRole<HTMLTableRowElement>("row").slice(1);
 
 describe("the Schedule view", () => {
-  it("S05.79: tags a player with no recent minutes by his name, as the Stats view does, and nobody else", async () => {
+  it("S05.83: tags a player with no recent minutes by his name, as the Stats view does, and nobody else", async () => {
     openSquad({ squad: squadOf([SAKA, { ...PALMER, notPlaying: true }]) });
     await screen.findByRole("table", { name: squadTableLabel("Team 1") });
     const [palmer, saka] = bodyRows(squadTableLabel("Team 1"));

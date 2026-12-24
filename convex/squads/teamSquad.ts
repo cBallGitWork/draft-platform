@@ -107,7 +107,7 @@ const squadRow = v.object({
   /** Whether he can play, and why not (spec/06, Availability). */
   ...playerFlagShape.fields,
   /** No minutes in his club's last few finished gameweeks (notPlaying.ts `notPlayingOf`), so tagged
-   *  (spec/05 `S05.79`). */
+   *  (spec/05 `S05.83`). */
   notPlaying: v.boolean(),
 });
 export type SquadRow = Infer<typeof squadRow>;

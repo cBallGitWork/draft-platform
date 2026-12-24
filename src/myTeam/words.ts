@@ -190,6 +190,6 @@ export const teamColourNames: Record<TeamColour, string> = {
 export const seasonOverWords = lineupRefusals.seasonOver;
 
 /** The tag after the name of a man with no minutes in his club's last few finished gameweeks
- *  (spec/05 `S05.79`), and its hover. */
+ *  (spec/05 `S05.83`), and its hover. */
 export const notPlayingWords = `No minutes in ${NOT_PLAYING_GAMEWEEKS}`;
 export const notPlayingLabel = `No minutes in his club's last ${NOT_PLAYING_GAMEWEEKS} gameweeks`;

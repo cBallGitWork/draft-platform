@@ -85,7 +85,7 @@ describe("Quick Pick", () => {
     expect(standing(quickPick(draft, [GOAL, BACK], [KEEPER, unheld, fit]))[cellKey(BACK)]).toBe(3);
   });
 
-  it("S05.80: leaves out a man with no recent minutes while another can stand there, and picks him where nobody else can", () => {
+  it("S05.82: leaves out a man with no recent minutes while another can stand there, and picks him where nobody else can", () => {
     // Isak has the stars, but no minutes lately; Thiago has fewer and just played.
     const isak = { ...player(2, ["ST"], { ST: 5 }), notPlaying: true };
     const thiago = player(3, ["ST"], { ST: 3 });

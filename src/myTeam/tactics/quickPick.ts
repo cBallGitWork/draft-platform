@@ -15,7 +15,7 @@ import { matchedCells } from "./matching";
 export type PickedFrom = Pick<SquadMember, "playerCode" | "positions" | "stars" | "availability" | "unheld" | "notPlaying">;
 
 /** Out, so picked only where no fit player can stand: one the football sync doesn't hold is too,
- *  as nothing says he can play, and one with no recent minutes (spec/05 `S05.80`). */
+ *  as nothing says he can play, and one with no recent minutes (spec/05 `S05.82`). */
 const isOut = ({ availability, unheld, notPlaying }: PickedFrom) => unheld || notPlaying || availability === "out";
 
 /** His stars in the cell, on the role he has the most for there; "?" and "—" below any star. */

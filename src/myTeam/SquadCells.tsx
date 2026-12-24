@@ -34,7 +34,7 @@ export function StatusLine({ player }: { player: HisFlag }) {
   );
 }
 
-/** The tag after the name of a man with no recent minutes (spec/05 `S05.79`): a square solid chip
+/** The tag after the name of a man with no recent minutes (spec/05 `S05.83`): a square solid chip
  *  in the no-game grey, its long words on hover and for screen readers; none for one playing. */
 export function NotPlayingTag({ player }: { player: { notPlaying: boolean } }) {
   if (!player.notPlaying) return null;

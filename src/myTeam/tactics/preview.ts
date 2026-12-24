@@ -114,7 +114,7 @@ const squad = PLAYERS.map(([playerCode, name, clubShortName, positions], index) 
   number: playerCode === PREVIEW_UNPLAYED ? null : index + 1,
   stars: previewStars(playerCode, positions),
   ...previewFlagOf(playerCode),
-  // Watkins has played nothing yet, so he carries the no-minutes tag (spec/05 `S05.79`).
+  // Watkins has played nothing yet, so he carries the no-minutes tag (spec/05 `S05.83`).
   notPlaying: playerCode === PREVIEW_UNPLAYED,
 }));
 /** The squad, for the Squad tab's preview (../preview.ts), so both tabs show the same players. */
