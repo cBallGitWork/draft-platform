@@ -85,7 +85,7 @@ describe("its tabs (#1034, the approved pictures)", () => {
   const tabs = () => within(screen.getByRole("group", { name: settingsTabsLabel })).getAllByRole("button");
   const region = (name: string) => screen.queryByRole("region", { name });
 
-  it("shows Fixtures, Squad, Draft, Waivers, Trades and Draft order on the title plate, opening on Fixtures, with the league's name", async () => {
+  it("shows Matchups, Squad, Draft, Waivers, Trades and Draft order on the title plate, opening on Matchups, with the league's name", async () => {
     await openedSettings();
 
     expect(tabs().map((tab) => tab.textContent)).toEqual(RULES_TABS.map((tab) => settingsTabWords[tab]));
