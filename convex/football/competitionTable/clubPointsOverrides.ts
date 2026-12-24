@@ -1,9 +1,9 @@
 import { v } from "convex/values";
 import { mutation, type QueryCtx } from "../../_generated/server";
 import { takeAllOrThrow } from "../../shared/cappedRead";
-import { heldFixturesSeason } from "../../shared/fixtures";
+import { heldFixturesSeason } from "../matches/fixtures";
 import { adminOf, refuse } from "../../shared/leagueAccess";
-import { CURRENT_CLUBS_MOST, findClubByCode, isCurrent } from "../../shared/players";
+import { CURRENT_CLUBS_MOST, findClubByCode, isCurrent } from "../clubs/players";
 
 // A club's points deduction: the admin sets its total points in the Premier League table, in place
 // of what its results earn (spec/18, The table: "you hard override the total points", Craig, 1 Nov

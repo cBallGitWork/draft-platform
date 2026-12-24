@@ -50,7 +50,7 @@ export const sideRunTables = {
 
 // Each match's commentary as written from Sportmonks' read (#43, #1426, spec/10): one row a
 // match for its delay and its lines in chunks, each read writing only the chunks it changes, and
-// kept after the gameweek as written (football/matchCommentary.ts, football/commentaryChunks.ts).
+// kept after the gameweek as written (football/matches/matchCommentary.ts, football/matches/commentaryChunks.ts).
 
 /** How a ruled assist stands on its goal's line: under review, or settled for the reason given. */
 export const ruledLine = v.object({ underReview: v.boolean(), reason: v.union(v.string(), v.null()) });
@@ -78,7 +78,7 @@ export const commentaryTables = {
     fixtureCode: v.number(),
     /** The lines as stored before #2004, newest first, held whole on this row: read as the match's
      *  lines while it has no chunks, and moved to them by its next store or
-     *  football/commentaryChunksMove.ts. Absent on every row stored since. */
+     *  football/matches/commentaryChunksMove.ts. Absent on every row stored since. */
     lines: v.optional(v.array(commentaryLine)),
     /** Null while the stream keeps up. */
     delayed: v.union(commentaryDelay, v.null()),
@@ -120,7 +120,7 @@ export const thresholdStepTables = {
 };
 
 // Each match's five team stats (#45, spec/10, The match page): one row a match, replaced by each
-// read that changes them, and kept after full time as last read (football/matchTeamStats.ts).
+// read that changes them, and kept after full time as last read (football/matches/matchTeamStats.ts).
 
 /** A team stat; null while it hasn't been sent, which is never a nought. */
 const teamStat = v.union(v.number(), v.null());
@@ -147,7 +147,7 @@ export const teamStatsTables = {
 // Each match's team sheets before kickoff (#45, spec/10, The match page: "From the lineups, about
 // an hour before kickoff"): one row a match, replaced by each read that changes them, so a change
 // made in the warm-up shows. From kickoff the match's records, written from the same sheets, are
-// what the page shows (football/matchTeamSheets.ts).
+// what the page shows (football/matches/matchTeamSheets.ts).
 
 /** A starter's place in his side's formation, as Sportmonks draws it
  *  (football/feed/sportmonksTeamSheets.ts): the formation's label, his line (0 the keeper, counting up the pitch) and his place

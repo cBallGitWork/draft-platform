@@ -29,7 +29,7 @@ test("each man carries his goals, assists and cards from his record, and whether
 test("before kickoff, from the sheets, no man has a mark", async () => {
   const league = await matchLeague();
   const sheets = mergedHullEverton().map(({ playerCode, started }) => ({ playerCode, started }));
-  await league.t.mutation(internal.football.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: sheets });
+  await league.t.mutation(internal.football.matches.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: sheets });
   const page = (await matchAs(league, ANN))!;
   expect(page.men.length).toBeGreaterThan(0);
   expect(page.men.every(({ marks }) => Object.values(marks).every((count) => count === 0))).toBe(true);

@@ -9,7 +9,7 @@ import { currentScoutingPlayersOf } from "../scouting/playersList";
 import { checkScoutingPlayersHeld } from "../scouting/scoutingPlayers";
 import { shownSeasonPoints } from "../scouting/shownSeasonPoints";
 import { memberOf } from "../shared/leagueAccess";
-import { currentClubs } from "../shared/players";
+import { currentClubs } from "../football/clubs/players";
 
 // His rank at the position the card's switch is on (spec/12 S12.1; Craig, 9 Nov 2026, on #1027:
 // "ranked by base points this season against every player holding that position (owned or free),

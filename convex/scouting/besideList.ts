@@ -5,7 +5,7 @@ import { heldGameweeksSeason } from "../gameweeks/seasonGameweeks";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { memberOf } from "../shared/leagueAccess";
 import { availabilityFrom, flagFrom, playerFlagShape, UNFLAGGED } from "../shared/playerAvailability";
-import { clubsByCode, currentClubs, isCurrent, playerByCode } from "../shared/players";
+import { clubsByCode, currentClubs, isCurrent, playerByCode } from "../football/clubs/players";
 import { nextFixture, nextFixturesOf } from "../squads/teamSquad";
 import { LISTED_PLAYERS_MOST } from "./playersList";
 

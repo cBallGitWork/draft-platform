@@ -2,7 +2,7 @@ import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { mostStartedPosition, type Start } from "../positions/positions";
 import type { Position } from "../positions/positionTables";
-import { heldFixturesSeason } from "../shared/fixtures";
+import { heldFixturesSeason } from "../football/matches/fixtures";
 import { lastPricedSeason, pricedAtOf, seasonPointsIn, seasonPriced, sumAt, sumsIn, type SeasonPointsOf } from "../stats/seasonPoints";
 
 // The season points Scouting shows (spec/19, The players list), on the list and in compare alike.

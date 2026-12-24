@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { PositionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
-import { playerByCode, type Clubs } from "../shared/players";
+import { playerByCode, type Clubs } from "../football/clubs/players";
 import { pickName, unheldTradedWords } from "./tradeWords";
 
 // A player in a trade as the Trades screen shows him (#383; docs/design/approved/trades): name,

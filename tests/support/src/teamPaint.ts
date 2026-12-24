@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import stylesCss from "../../../src/styles.css?raw";
-import { INKS } from "../../../convex/football/clubColours";
+import { INKS } from "../../../convex/football/clubs/clubColours";
 import { TEAM_COLOUR_VALUES, type TeamColour } from "../../../convex/shared/teamColours";
 import { colorToken, colorTokenNames } from "./colorTokens";
 import { styledColour } from "./styledColour";

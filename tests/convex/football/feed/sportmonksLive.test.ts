@@ -11,7 +11,7 @@ import { sides } from "../../../../convex/football/feed/sportmonks";
 import { PLAYER_STATS_FAILED, writeMatch } from "../../../../convex/football/feed/sportmonksLive";
 import { upsertLive } from "../../../../convex/stats/liveStats";
 import { LIVE_WINDOW_MS } from "../../../../convex/football/feed/dueMatches";
-import { scoreOf, upsertScore } from "../../../../convex/football/matchScores";
+import { scoreOf, upsertScore } from "../../../../convex/football/matches/matchScores";
 import { blankGoalAssists } from "../../../../convex/football/feed/sportmonksAssists";
 import { ASSIST_RULE } from "../../../../convex/football/feed/sportmonksAssistRule";
 import { SPORTMONKS_STAT_IDS } from "../../../../convex/football/feed/sportmonksStats";

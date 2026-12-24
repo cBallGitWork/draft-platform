@@ -8,9 +8,9 @@ import { lineupsInGameweek } from "../lineup/lineups";
 import { recordEvent } from "../mail/letters";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague, takeShown } from "../shared/cappedRead";
-import { byKickoff, fixtureByCode, gameweekFixtures, matchName } from "../shared/fixtures";
+import { byKickoff, fixtureByCode, gameweekFixtures, matchName } from "../football/matches/fixtures";
 import { adminOf, refuse, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode } from "../shared/players";
+import { clubsByCode } from "../football/clubs/players";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { askToStoreFinalGameweeks } from "../stats/gameweekFinals";
 import { matchRecordsOf } from "../stats/matchRecordReads";
@@ -186,7 +186,7 @@ export const log = query({
     const { rows, more } = await takeShown(ctx.db.query("matchMoveLog").withIndex("by_at").order("desc"), MATCH_MOVE_LOG_SHOWN);
     const named = await Promise.all(
       rows.map(async ({ fixtureCode, from, to, at }) => {
-        // A logged match was held when he moved it, and a match is never deleted (shared/fixtures.ts).
+        // A logged match was held when he moved it, and a match is never deleted (football/matches/fixtures.ts).
         const fixture = await fixtureByCode(ctx, fixtureCode);
         if (fixture === null) throw new Error(`Logged match ${fixtureCode} is no longer held`);
         return { fixtureCode, match: await matchName(clubs, fixture), from, to, at };

@@ -6,7 +6,7 @@ import { hasBegun } from "../gameweekScorer/gameweekScores";
 import { openLeagues } from "../gameweeks/beginNow";
 import { testGameweekHow } from "../schema";
 import { refuseUnlessE2E } from "../shared/e2eGate";
-import { datedCodes, gameweekFixtures } from "../shared/fixtures";
+import { datedCodes, gameweekFixtures } from "../football/matches/fixtures";
 import { logFailure } from "../shared/errors";
 import { teamsOf } from "../shared/leagueAccess";
 import { castMatch } from "./matchSteps";

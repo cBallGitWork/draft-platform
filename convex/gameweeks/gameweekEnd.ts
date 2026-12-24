@@ -1,7 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { scoreOf } from "../football/matchScores";
-import { gameweekFixtures, isPostponedFixture } from "../shared/fixtures";
+import { scoreOf } from "../football/matches/matchScores";
+import { gameweekFixtures, isPostponedFixture } from "../football/matches/fixtures";
 import { abandonedOf } from "../stats/matchRecordReads";
 import { latestOf } from "./deadline";
 
@@ -19,7 +19,7 @@ export async function gameweekUnderWay(ctx: QueryCtx, gameweek: number): Promise
 
 /** Whether the gameweek is under way, and once it isn't, when its last match was first read at
  *  full time, or marked abandoned: null when one was at full time before that moment was kept
- *  (../football/matchScores.ts). */
+ *  (../football/matches/matchScores.ts). */
 export async function gameweekEnd(ctx: QueryCtx, gameweek: number): Promise<{ underWay: true } | { underWay: false; endedAt: number | null }> {
   const matches = (await gameweekFixtures(ctx, gameweek, "whether its last match is over can't be told")).filter((match) => !isPostponedFixture(match));
   const over = (await Promise.all(matches.map((match) => matchOver(ctx, match)))).filter((end) => end !== null);

@@ -2,7 +2,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../shared/competitions";
-import { fixtureByCode } from "../shared/fixtures";
+import { fixtureByCode } from "../football/matches/fixtures";
 import { PLAYER_RECORDS_MOST } from "./matchRecords";
 
 // A player's match records this season, each with its match: the matches his card lists
@@ -35,7 +35,7 @@ export function playerRecords(ctx: QueryCtx, playerCode: number, season: number,
 export const isPlayedThisSeason = (fixture: Doc<"fixtures">): fixture is Doc<"fixtures"> & { gameweek: number } =>
   fixture.droppedAt === undefined && fixture.gameweek !== null;
 
-/** His records in `season`, the one the matches held are for (shared/fixtures.ts's
+/** His records in `season`, the one the matches held are for (football/matches/fixtures.ts's
  *  `heldFixturesSeason`), for whichever club, each with its match: only a match the feed still sends
  *  counts (isPlayedThisSeason). An unused substitute's match is left out, as one he
  *  wasn't named for is. */

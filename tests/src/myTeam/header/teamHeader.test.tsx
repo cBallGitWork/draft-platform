@@ -15,7 +15,7 @@ import { idOf, leagueTableOf } from "../../../../src/table/drawnTable";
 import { withByes } from "../../../support/src/table.harness";
 import { league, managerIn } from "../../../support/src/shell.harness";
 import { drawn, marksInk, teamPaintShown, wordsInk } from "../../../support/src/teamPaint";
-import { contrast, INKS, inkOn } from "../../../../convex/football/clubColours";
+import { contrast, INKS, inkOn } from "../../../../convex/football/clubs/clubColours";
 import { TEAM_COLOURS, TEAM_COLOUR_VALUES, teamPaintOf, type TeamColour } from "../../../../convex/shared/teamColours";
 import { colorToken } from "../../../support/src/colorTokens";
 import type { LeagueSummary } from "../../../../convex/leagues/myLeagues";

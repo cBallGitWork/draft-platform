@@ -104,7 +104,7 @@ describe("a player who moves starts afresh (Craig, 26 Oct 2026)", () => {
 describe("his shirt wears his club's number until his manager gives one (Craig, 5 Nov 2026)", () => {
   /** The six-hourly read's players as it stores them, each with his club's number, null for none sent. */
   const clubLists = (men: { code: number; number: number | null; clubCode?: number }[]) =>
-    t.mutation(internal.football.footballRows.upsertPlayers, {
+    t.mutation(internal.football.matches.footballRows.upsertPlayers, {
       competition: PREMIER_LEAGUE,
       rows: men.map(({ code, number, clubCode = ARSENAL.code }) => ({ code, name: `${code}`, fullName: `${code}`, clubCode, ...(number !== null && { clubNumber: number }) })),
     });

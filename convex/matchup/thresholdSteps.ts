@@ -10,9 +10,9 @@ import { checkedOnce, type ScoringRule, type ScoringSet } from "../scoring/scori
 import { siteScoringInGameweek } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { logFailure } from "../shared/errors";
-import { fixtureByCode } from "../shared/fixtures";
+import { fixtureByCode } from "../football/matches/fixtures";
 import { groupedBy } from "../shared/groupedBy";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerCode } from "../football/clubs/players";
 import { EVENT_STATS, isWhole, MINUTES_STAT, type PlayerMatchRecord } from "../stats/matchRecords";
 
 // The threshold lines' moments (spec/10, The commentary; #44, #835): "~58' Rice: 3 key passes,

@@ -13,7 +13,7 @@ test("S10.9: each starter stands where the held sheets place him, before kickoff
   const league = await matchLeague();
   const starter = HULL_STARTERS[1].playerCode;
   const place = { formation: "4-4-2", line: 1, place: 2 };
-  await league.t.mutation(internal.football.matchTeamSheets.store, {
+  await league.t.mutation(internal.football.matches.matchTeamSheets.store, {
     fixtureCode: HULL_EVERTON,
     men: [
       { playerCode: starter, started: true, formationPlace: place },

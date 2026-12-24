@@ -4,7 +4,7 @@ import { cardLinesIn } from "../positions/playerLines";
 import { findRow, positionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
-import { clubByCode, clubOf, heldPlayerByCode } from "../shared/players";
+import { clubByCode, clubOf, heldPlayerByCode } from "../football/clubs/players";
 import { ownerOf } from "../squads/squadPlace";
 import { MINUTES_STAT } from "../stats/matchRecords";
 import { onWaiversShape, unownedOnWaivers, type WithFirstRun } from "../waivers/onWaivers";

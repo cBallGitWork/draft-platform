@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { COMMENTARY_BEHIND_MINUTES } from "../../../convex/football/matchCommentary";
+import { COMMENTARY_BEHIND_MINUTES } from "../../../convex/football/matches/matchCommentary";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { setLines } from "../../support/convex/footballRows.harness";

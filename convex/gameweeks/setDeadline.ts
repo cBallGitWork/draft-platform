@@ -3,7 +3,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { checkEveryLeagueSoon } from "../leagues/leagueChecks";
 import { followKickoffs } from "../scoring/patchKickoffs";
 import { everyLeague } from "../shared/cappedRead";
-import { gameweekFixtures } from "../shared/fixtures";
+import { gameweekFixtures } from "../football/matches/fixtures";
 import { refuse } from "../shared/leagueAccess";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { MINUTE_MS } from "../shared/time";

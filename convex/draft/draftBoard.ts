@@ -5,7 +5,7 @@ import { draftRulesOf } from "../rules/firstRules";
 import { latestRules } from "../rules/rulesHistory";
 import { position, tradedPick } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
-import { clubsByCode, playerByCode } from "../shared/players";
+import { clubsByCode, playerByCode } from "../football/clubs/players";
 import { pickSecondsOf } from "./draftPickTime";
 import { draftIsOver, draftOf } from "./draftRow";
 import { isOnAutoPick, timeoutCountOf } from "./draftTimeouts";

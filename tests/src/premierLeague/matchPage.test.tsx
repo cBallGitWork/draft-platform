@@ -12,7 +12,7 @@ import { MATCHUP_PATH, PREMIER_LEAGUE_PATH } from "../../../src/frame/menu";
 import { noMatchBreakdownWords, statusLabels } from "../../../src/matchup/words";
 import { breakdownMatchWords, commentaryDelayedWords } from "../../../src/shared/match/words";
 import { tileOf } from "../../support/src/matchupScreen.harness";
-import { CLUB_COLOURS, contrast, INKS } from "../../../convex/football/clubColours";
+import { CLUB_COLOURS, contrast, INKS } from "../../../convex/football/clubs/clubColours";
 import { matchPath } from "../../../src/premierLeague/paths";
 import {
   COMMENTARY_TITLE,

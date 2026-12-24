@@ -5,7 +5,7 @@ import type { QueryCtx } from "../_generated/server";
 import { adminEmail, isEmailAddress, normaliseEmail } from "../signIn/allowedEmails";
 import { FEWEST_TEAMS, LEAGUE_NAME_MAX, MOST_TEAMS, TEAM_COLOURS_MOST, TEAM_NAME_MAX } from "../leagues/leagueLimits";
 import { leagueOpens } from "../leagues/leagueOpens";
-import { playerByCode } from "./players";
+import { playerByCode } from "../football/clubs/players";
 import { refuse } from "./refuse";
 
 // Who may do what in a league (spec/13, Who runs it), checked on the server for every change.

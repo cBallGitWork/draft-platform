@@ -20,12 +20,12 @@ import { blankGoalAssists, type RuledAssist } from "./sportmonksAssists";
 import { saidAroundGoals, saidOfGoal } from "./sportmonksDubiousGoals";
 import { cardsInEvents, goalsOf, halfTimeReached, secondHalfStarted, sportmonksPlayerStats } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
-import { delayCommentary, syncCommentary } from "../matchCommentary";
-import type { ScoreRead } from "../scoreReads";
+import { delayCommentary, syncCommentary } from "../matches/matchCommentary";
+import type { ScoreRead } from "../matches/scoreReads";
 import { commentLines, heldCommentLines } from "./sportmonksCommentLines";
 import { sportmonksCommentaryRead } from "./sportmonksCommentary";
 import { syncTeamStats } from "./sportmonksTeamStats";
-import { stillPlaying, upsertScore } from "../matchScores";
+import { stillPlaying, upsertScore } from "../matches/matchScores";
 import { competitionNamed, competitionsHeld } from "./sportmonksSync";
 import { sameValue } from "../../scouting/scoutingPlayers";
 import { dueSheetsAt, syncTeamSheets } from "./sportmonksTeamSheets";
@@ -292,7 +292,7 @@ async function writeCommentary(
     const said = commentLines(comments, nameById);
     if (said.unread.length > 0) console.warn(`match ${fixtureCode}'s commentary leaves out ${said.unread.length} lines worded a new way: ${said.unread.join(" | ")}`);
     // A read sent with no text commentary takes away none that is held (spec/10 `S10.12`).
-    const lines = comments.length > 0 ? said.lines : heldCommentLines(await ctx.runQuery(internal.football.matchCommentary.linesHeldFor, { fixtureCode }));
+    const lines = comments.length > 0 ? said.lines : heldCommentLines(await ctx.runQuery(internal.football.matches.matchCommentary.linesHeldFor, { fixtureCode }));
     return sportmonksCommentaryRead({ events, comments: lines, score, clubs, nameById, ruledAssists });
   });
 }

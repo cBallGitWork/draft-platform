@@ -5,7 +5,7 @@ import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { pickFirstLineupAgain } from "../../../convex/lineup/lineups";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { unheldPlayerWords } from "../../../convex/shared/players";
+import { unheldPlayerWords } from "../../../convex/football/clubs/players";
 import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { answerAt } from "../../../convex/gameweeks/hourAnswers";
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";

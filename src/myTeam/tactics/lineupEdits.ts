@@ -11,7 +11,7 @@ import { reconciled, slotsSetIn, type LineupRules } from "../../../convex/lineup
 import type { Position } from "../../../convex/positions/positionTables";
 import type { OpenTactics } from "../../../convex/lineup/tactics";
 import type { Preset } from "../../../convex/lineup/presets";
-import { everyRoleOf, roleIn, takesRole, type Formation, type Role } from "../../../convex/lineup/roles";
+import { everyRoleOf, offersRole, roleIn, takesRole, type Formation, type Role } from "../../../convex/lineup/roles";
 import { bestRoleIn, droppedStarter, starsIn } from "../../../convex/stars/bestRole";
 import type { InstructionPair, Side } from "../../../convex/lineup/instructions";
 import type { RoleStars, Stars } from "../../../convex/stars/starsShape";
@@ -52,6 +52,15 @@ export const positionsIn =
  *  the role he has the most stars for there among those he may take (spec/05 Roles). */
 export const droppedInto = (playerCode: number, cell: Cell, formation: Formation, ratingsOf: RatingsOf, positionsOf: PositionsOf): Starter =>
   droppedStarter(playerCode, cell, formation, ratingsOf(playerCode), positionsOf(playerCode));
+
+/** The starters, each on a role the cells they stand in offer: a shape the squad can't fill stands
+ *  on fewer cells than its preset, and the save's check counts only those (lineup.ts `noBackThree`:
+ *  sweeper and libero with three centre-backs standing, spec/05), so one given a role the full shape
+ *  offered starts on his best-star role where they don't. */
+export const onStandingCells = (starters: readonly Starter[], ratingsOf: RatingsOf, positionsOf: PositionsOf): Starter[] =>
+  starters.map((starter) =>
+    offersRole(starter, roleIn(starter, starter.role).key, starters) ? starter : droppedInto(starter.playerCode, starter, starters, ratingsOf, positionsOf),
+  );
 
 /** A starter put on the role a classic formation or a saved plan sets for his slot of `formation`, where he
  *  may take it (spec/05 `S05.29`), else dropped into the slot on his best-star role, as one with no

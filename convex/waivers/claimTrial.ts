@@ -5,7 +5,7 @@ import { fileLetter, recordEvent } from "../mail/letters";
 import { claimFailedLetter, type ClaimFailure, type DropWent } from "../mail/waiverLetterWords";
 import type { PositionedNow } from "../positions/playerLines";
 import { teamIn } from "../shared/leagueAccess";
-import { hasLeft } from "../shared/players";
+import { hasLeft } from "../football/clubs/players";
 import { joinSquad } from "../squads/joinSquad";
 import { placeOf, squadCodes } from "../squads/squadPlace";
 import type { LimitsBroken } from "../squads/squads";

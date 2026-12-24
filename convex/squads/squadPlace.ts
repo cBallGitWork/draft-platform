@@ -5,7 +5,7 @@ import type { LeagueEvent } from "../schema";
 import { MOST_IN_SQUAD, MOST_TEAMS } from "../leagues/leagueLimits";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
-import { playerByCode } from "../shared/players";
+import { playerByCode } from "../football/clubs/players";
 
 // A player's place in a league's squads: one home for the read squads, squad numbers, the player
 // card and the shortlist each make. It also holds a team's squad now (`squadOf`) and as it stood

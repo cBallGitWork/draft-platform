@@ -68,7 +68,7 @@ export async function playedAndLocked(t: TestConvex, code: number, kickoff: numb
   const records = mergedHullEverton().map((record) => ({ ...record, fixtureCode: code }));
   await t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: code, competition: PREMIER_LEAGUE, readAt: fullTime, records });
   const score = { fixtureCode: code, state: "fullTime" as const, homeGoals: 2, awayGoals: 2, minutes: 90 };
-  await t.mutation(internal.football.matchScores.upsertScores, { readBy: "live", competition: PREMIER_LEAGUE, readAt: fullTime, reads: [score] });
+  await t.mutation(internal.football.matches.matchScores.upsertScores, { readBy: "live", competition: PREMIER_LEAGUE, readAt: fullTime, reads: [score] });
   await clockRunsTo(t, fullTime + HOUR_MS + MINUTE_MS);
   return records;
 }

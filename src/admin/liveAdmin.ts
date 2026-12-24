@@ -57,7 +57,7 @@ export function useLiveAdmin(): AdminSeam {
   const setUnplacedArea = useMutation(api.positions.unplacedAreas.setUnplacedArea);
   const setApproveMode = useMutation(api.positions.positionSettings.setApproveMode);
   const setChangeThresholds = useMutation(api.positions.positionSettings.setChangeThresholds);
-  const setClubColours = useMutation(api.football.clubKits.set);
+  const setClubColours = useMutation(api.football.clubs.clubKits.set);
   const setAvailability = useMutation(api.availability.availability.set);
   const savePlatformSettings = useMutation(api.admin.platformSettings.save);
   const moveMatch = useMutation(api.gameweeks.matchMoves.move);

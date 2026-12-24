@@ -5,8 +5,8 @@ import { outcomeOf } from "../../shared/errors";
 import { CRON_TRIGGER, cronRunOff, withHeartbeat } from "../../heartbeats/heartbeat";
 import { afterRunLogged } from "../../admin/feedStatuses";
 import { sportmonksSyncFields, syncTrigger } from "../../schema";
-import { writeScores } from "../matchScores";
-import { NO_WRITES, syncFixtures, syncTable } from "../footballRows";
+import { writeScores } from "../matches/matchScores";
+import { NO_WRITES, syncFixtures, syncTable } from "../matches/footballRows";
 import { mapSportmonks, readSportmonksPayloads, SEEDED_COMPETITIONS, seasonStart, sportmonksToken, type SportmonksCompetition } from "./sportmonks";
 import { calledNeverPlayed } from "./sportmonksMatch";
 import type { RawLeague, RawStage } from "./sportmonksRaw";
@@ -54,7 +54,7 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
   const outcome: SyncOutcome = await outcomeOf(SPORTMONKS_SYNC_FAILED_LOG, async () => {
     const payloads = await readSportmonksPayloads(token, competition);
     const football = mapSportmonks(payloads, ranAt);
-    const { upsertClubs, upsertPlayers, upsertRounds } = internal.football.footballRows;
+    const { upsertClubs, upsertPlayers, upsertRounds } = internal.football.matches.footballRows;
     const run = { competition, ranAt };
     const manned = new Set(football.players.map(({ clubCode }) => clubCode));
     await ctx.runQuery(internal.football.feed.sportmonksSync.refuseEmptiedSquads, { clubs: football.clubs.filter(({ code }) => !manned.has(code)).map(({ code, name }) => ({ code, name })) });
@@ -69,7 +69,7 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
     const scores = await writeScores(ctx, { readBy: "sixHourly", competition, readAt: ranAt }, football.scores);
     if (competition === PREMIER_LEAGUE) {
       await markNeverPlayed(ctx, payloads.schedule);
-      await ctx.runMutation(internal.football.afterFootballSync.afterPlayersSynced, {});
+      await ctx.runMutation(internal.football.matches.afterFootballSync.afterPlayersSynced, {});
     }
     // The real table last (S18.2), so one refused or changed fails the run with the rest held.
     const standings = football.betweenSeasons ? undefined : await syncStandings(ctx, token, competition, payloads.league);

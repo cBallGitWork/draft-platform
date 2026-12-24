@@ -41,7 +41,7 @@ beforeEach(() => {
   t = freshConvex();
 });
 
-const sync = (rows: Fixture[]) => t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows });
+const sync = (rows: Fixture[]) => t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows });
 /** Each held match's gameweek, by its code. */
 const heldGameweeks = async () => new Map((await t.run((ctx) => ctx.db.query("fixtures").collect())).map((row) => [row.code, row.gameweek]));
 /** The gameweeks a club plays in, a double named twice. */

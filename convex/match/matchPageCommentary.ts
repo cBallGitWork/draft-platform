@@ -1,12 +1,12 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { delayedFrom, heldOf, type StoredCommentary } from "../football/matchCommentary";
+import { delayedFrom, heldOf, type StoredCommentary } from "../football/matches/matchCommentary";
 import type { HeldCommentary } from "../matchup/matchupShape";
 import { thresholdStepsOf } from "../matchup/thresholdSteps";
 import { shownLine, storedLineKey, vidiprinter, type VidiprinterPlayer } from "../matchup/vidiprinter";
 import type { ScoringSet } from "../scoring/scoringSet";
 import { logFailure } from "../shared/errors";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerCode } from "../football/clubs/players";
 
 // The match page's commentary (spec/10, The commentary), read for matchPage.ts.
 

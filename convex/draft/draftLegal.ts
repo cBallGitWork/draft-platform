@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { MinimumAreasNow } from "../positions/playerPositions";
 import type { Position } from "../positions/positionTables";
-import { heldPlayerByCode } from "../shared/players";
+import { heldPlayerByCode } from "../football/clubs/players";
 import { squadOf } from "../squads/squadPlace";
 import { draftedPositionsIn, picksLeftOf, type StartedDraft, type Turn } from "./draftRow";
 import { whyNotLegal, type DraftPlayer, type NotLegal } from "./legalPlayers";

@@ -9,7 +9,7 @@ import { premierLeagueAlone } from "../../support/convex/seasonSync.harness";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
 import { SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
-import { CURRENT_FIXTURES_MOST } from "../../../convex/shared/fixtures";
+import { CURRENT_FIXTURES_MOST } from "../../../convex/football/matches/fixtures";
 
 // #199: matchStatsDue.due reads only what can still be due, so its reads stay flat across a season.
 

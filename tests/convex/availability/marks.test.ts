@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
-import { clubsPlayingIn, fixtureByCode } from "../../../convex/shared/fixtures";
+import { heldPlayerByCode } from "../../../convex/football/clubs/players";
+import { clubsPlayingIn, fixtureByCode } from "../../../convex/football/matches/fixtures";
 import { markOf } from "../../../convex/shared/playerAvailability";
-import { heldPlayerByCode } from "../../../convex/shared/players";
 import { syncWith } from "../../support/convex/seasonSync.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";

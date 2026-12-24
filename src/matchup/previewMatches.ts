@@ -2,7 +2,7 @@
 // each match's clock, score and lines as the matchup reads them now or in its replay (#2455). Each
 // match comes with its goals at full time, home first, which preview.ts reads from Football's.
 
-import { fullTimeWords, kickOffWords, withFullTimePoints, withKickOffMen } from "../../convex/football/commentary";
+import { fullTimeWords, kickOffWords, withFullTimePoints, withKickOffMen } from "../../convex/football/matches/commentary";
 import type { MatchBreakdown } from "../../convex/matchup/matchupShape";
 import type { MatchStats } from "../../convex/scoring/values";
 import { CLEAN_SHEETS, GOALS, MINUTES_STAT } from "../../convex/stats/matchRecords";

@@ -366,7 +366,7 @@ test("S20.47: a real sync after it leaves the gameweek as it was played", async 
     return { fixtures, matchScores, playerMatchStats, finalScores };
   };
   const before = await now();
-  await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: matchesOf(1) });
+  await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: matchesOf(1) });
   await runsOut(t);
   expect(await now()).toEqual(before);
   expect(await play()).toEqual({ gameweek: 2 });

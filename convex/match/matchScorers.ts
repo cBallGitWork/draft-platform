@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
-import { FEED_TYPE, minuteOf, UNLISTED_NAME } from "../football/commentary";
-import type { StoredCommentary } from "../football/matchCommentary";
-import type { PlayerCode } from "../shared/players";
+import { FEED_TYPE, minuteOf, UNLISTED_NAME } from "../football/matches/commentary";
+import type { StoredCommentary } from "../football/matches/matchCommentary";
+import type { PlayerCode } from "../football/clubs/players";
 
 // The scorers' line under the match page's scoreboard (#1032; spec/10 S10.7: "Under the
 // scoreboard, each side's scorers"): each goal the match's commentary holds, under the side it

@@ -1,6 +1,6 @@
 import { v, type GenericValidator, type Infer, type Validator } from "convex/values";
 import { gameModeShape } from "../rules/gameMode";
-import { playingState } from "../football/matchScores";
+import { playingState } from "../football/matches/matchScores";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
 import { areaShape, laneShape, slotLabel } from "../lineup/pitchShape";
 import { scoreRead } from "../schema";

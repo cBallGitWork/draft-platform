@@ -60,7 +60,7 @@ const statsHeldIn = (fixtureCode: number) =>
 async function firstMatchLive(gameweek = 1) {
   const [{ code, homeClubCode }] = matchesOf(gameweek);
   const [scorer, awaited] = WORLD_PLAYERS.filter(({ clubCode }) => clubCode === homeClubCode).map((player) => player.code);
-  await t.mutation(internal.football.matchScores.upsertScores, {
+  await t.mutation(internal.football.matches.matchScores.upsertScores, {
     readBy: "live", competition: PREMIER_LEAGUE, readAt: Date.now(), reads: [{ fixtureCode: code, state: "live", homeGoals: 2, awayGoals: 1, minutes: 60 }],
   });
   const { state: _state, competition: _competition, season: _season, ...record } = completeRecord(scorer, code, { [GOALS]: 2, minutes: 60 });
@@ -97,7 +97,7 @@ describe("S20.48: Full time", () => {
 
   test("still finds the gameweek once a sync has put its kick-offs back", async () => {
     await nextDeadline();
-    await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: matchesOf(1) });
+    await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: matchesOf(1) });
     expect(await fullTime()).toEqual({ gameweek: 1 });
     expect(await latestRun(t)).toEqual({ gameweek: 1, ...done });
     const kickoffs = await t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).filter(({ code }) => matchesOf(1).some((match) => match.code === code)).map(({ kickoff }) => kickoff));

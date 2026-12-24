@@ -5,7 +5,7 @@ import { mutation, query, type QueryCtx } from "../_generated/server";
 import { memberOf, playerOrRefuse, powersIn, refuse, refusals, runnerOf, teamIn, teamsOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
 import { tellShortlisters } from "../scouting/shortlist";
-import { clubByCode, hasLeft, playerByCode, playersNamed } from "../shared/players";
+import { clubByCode, hasLeft, playerByCode, playersNamed } from "../football/clubs/players";
 import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";

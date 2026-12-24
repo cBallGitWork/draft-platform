@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { gameModeOf } from "../rules/gameMode";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerCode } from "../football/clubs/players";
 import { squadCodes } from "../squads/squadPlace";
 import { droppedStarter } from "../stars/bestRole";
 import { starsLookupIn } from "../stars/playerStars";

@@ -18,7 +18,7 @@ import { MIDFIELD_GOAL } from "../../support/convex/gameweekScoresFixes.harness"
 import { holdLines, notYetBegun, storedLine } from "../../support/convex/matchPage.harness";
 import { EVERTON, HULL, HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { MADE_UP_CODES } from "../../support/convex/test.harness";
-import { GAMEWEEK_MATCHES_MOST } from "../../../convex/shared/fixtures";
+import { GAMEWEEK_MATCHES_MOST } from "../../../convex/football/matches/fixtures";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
 // League home's matchday mode (#387; spec/12, League home): the head-to-heads scored once the

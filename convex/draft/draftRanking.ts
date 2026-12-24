@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { rankedPlayer } from "../schema";
 import { adminOf, refuse } from "../shared/leagueAccess";
-import { hasLeft, playerByCode } from "../shared/players";
+import { hasLeft, playerByCode } from "../football/clubs/players";
 import { rankingProblems, readRankingFile, type RankingProblem } from "./rankingFile";
 
 // The admin's ranking (spec/04, The queue and the ranking; #1093): a file he uploads from his own

@@ -3,7 +3,7 @@ import { mutation, query } from "../_generated/server";
 import { startFullTime, startPlay } from "../e2e/startGameweek";
 import { testGameweekHow, testGameweekState } from "../schema";
 import { refuseUnlessE2E } from "../shared/e2eGate";
-import { datedCodes, gameweekFixtures } from "../shared/fixtures";
+import { datedCodes, gameweekFixtures } from "../football/matches/fixtures";
 import { adminOf } from "../shared/leagueAccess";
 import { testGameweeksHeld } from "../shared/testGameweeks";
 

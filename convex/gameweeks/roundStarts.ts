@@ -2,7 +2,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { byKickoff } from "../shared/fixtures";
+import { byKickoff } from "../football/matches/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import { DAY_MS, seasonStartYear } from "../shared/time";
 import { ukDayOf, ukMoment } from "../shared/ukDays";

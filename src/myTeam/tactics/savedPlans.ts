@@ -9,7 +9,7 @@ import { SIDES, type InstructionPair } from "../../../convex/lineup/instructions
 import { slotsSetIn } from "../../../convex/lineup/lineup";
 import { sameCell, type Cell } from "../../../convex/lineup/pitch";
 import { offersRole, roleIn } from "../../../convex/lineup/roles";
-import { onSetRole, presetOfCells, type EditedLineup, type MoveRules, type PresetShape as Preset, type RatingsOf } from "./lineupEdits";
+import { onSetRole, onStandingCells, presetOfCells, type EditedLineup, type MoveRules, type PresetShape as Preset, type RatingsOf } from "./lineupEdits";
 import { reshaped } from "./reshape";
 
 /** A saved plan: a formation, each slot's role and both team instructions (#990), by name, never
@@ -51,11 +51,12 @@ export function loadedPlan(
   const formation = preset.cells;
   const keeps = (slot: Plan["slots"][number]) => offersRole(slot, slot.role, formation);
   const shaped = reshaped(draft, formation, rules, ratingsOf);
-  const starters = shaped.starters.map((starter) => {
+  const onPlan = shaped.starters.map((starter) => {
     const slot = plan.slots.find((each) => sameCell(each, starter))!;
     // A slot's role he can't take (spec/05 `S05.29`) goes as one the formation no longer offers does.
     return onSetRole(starter, keeps(slot) ? slot.role : undefined, formation, ratingsOf, rules.positionsOf);
   });
+  const starters = onStandingCells(onPlan, ratingsOf, rules.positionsOf);
   const { instructions } = plan;
   return { preset, lineup: { starters, bench: shaped.bench, ...(instructions !== undefined && { instructions }) }, rolesLost: plan.slots.filter((slot) => !keeps(slot)).length };
 }

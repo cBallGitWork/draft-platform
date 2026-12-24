@@ -135,7 +135,7 @@ describe("a match outside the Premier League (S20.39)", () => {
     for (const code of [SM.oldFirm, SM.rangersHearts]) {
       await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode: code, competition: SCOTTISH, state: "complete", fullTimeAt: GW1.kickoff + HOUR_MS, lastReadAt: GW1.kickoff + HOUR_MS }));
     }
-    await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [] });
+    await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [] });
     expect(await pendingJobs(t, internal.stats.seasonStats.rebuild)).toHaveLength(1);
   });
 });

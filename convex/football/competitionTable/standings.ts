@@ -4,10 +4,10 @@ import { query, type QueryCtx } from "../../_generated/server";
 import { clubRecord } from "../../schema";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
-import { currentFixtures } from "../../shared/fixtures";
+import { currentFixtures } from "../matches/fixtures";
 import { callerEmail } from "../../shared/leagueAccess";
-import { clubsByCode, CURRENT_CLUBS_MOST } from "../../shared/players";
-import { isPlaying, scoreOf } from "../matchScores";
+import { clubsByCode, CURRENT_CLUBS_MOST } from "../clubs/players";
+import { isPlaying, scoreOf } from "../matches/matchScores";
 import { seasonPointsOverrides } from "./clubPointsOverrides";
 
 // A competition's table for the section (spec/18 `S18.2`: "P W D L GF GA GD Pts, from Sportmonks'

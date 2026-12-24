@@ -129,6 +129,20 @@ export const matchStatsTables = {
     seenAt: v.number(),
     changes: v.array(lateStatChange),
   }).index("by_fixtureCode_and_playerCode", ["fixtureCode", "playerCode"]),
+  /** A figure the admin set by hand for one man's stat in one match (`S07.13`, `S07.17`): it counts in
+   *  every league and is laid over every read and every worked-out figure (stats/handSetStats.ts), so
+   *  none replaces it, until he clears it. `feed` is the newest figure a read or full time's work-out
+   *  gave, absent where it gave none, which clearing gives back and his screen shows beside his. `by`
+   *  is his email. Written only by admin/matchStatEdits.ts and the reads' write. */
+  matchStatEdits: defineTable({
+    fixtureCode: v.number(),
+    playerCode: v.number(),
+    stat: v.string(),
+    value: v.number(),
+    feed: v.optional(v.number()),
+    by: v.string(),
+    at: v.number(),
+  }).index("by_fixtureCode_and_playerCode_and_stat", ["fixtureCode", "playerCode", "stat"]),
   matchStatsSyncs: defineTable(matchStatsSyncFields).index("by_competition", ["competition"]),
   /** Each player's records added up for a season (#373, seasonStats.ts), so Scouting sorts every
    *  player by any stat without reading a season of records: one row a player, competition and

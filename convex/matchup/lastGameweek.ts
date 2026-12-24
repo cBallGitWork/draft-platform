@@ -1,13 +1,13 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
-import { scoreOf } from "../football/matchScores";
+import { scoreOf } from "../football/matches/matchScores";
 import { begunGameweeks, tableGameweek } from "../gameweekScorer/gameweekScores";
 import { leagueReads } from "../gameweekScorer/teamGameweek";
 import { seasonRules } from "../rules/rulesHistory";
 import { siteVersionByGameweek } from "../scoring/siteVersions";
 import { leagueLabel, logFailure } from "../shared/errors";
 import { managerOf } from "../shared/leagueAccess";
-import { findClubByCode } from "../shared/players";
+import { findClubByCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { matchBreakdown } from "./matchupShape";
 import { breakdownOf } from "./slotParts";

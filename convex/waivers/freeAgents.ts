@@ -7,7 +7,7 @@ import { recordEvent } from "../mail/letters";
 import { AREA_IN_WORDS } from "../lineup/pitchWords";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { managerOf, playerOrRefuse, refuse } from "../shared/leagueAccess";
-import { hasLeft } from "../shared/players";
+import { hasLeft } from "../football/clubs/players";
 import { joinSquad } from "../squads/joinSquad";
 import type { JoinLimit } from "../squads/limitsCompare";
 import { placeOf } from "../squads/squadPlace";

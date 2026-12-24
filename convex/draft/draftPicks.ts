@@ -9,7 +9,7 @@ import { cardLinesIn, positionedIn } from "../positions/playerLines";
 import { playerPositionsNow, positionsNow } from "../positions/playerPositions";
 import { knownOnJoining } from "../positions/positionWarnings";
 import { managerOf, playerOrRefuse, refuse, runnerOf, teamIn } from "../shared/leagueAccess";
-import { hasLeft } from "../shared/players";
+import { hasLeft } from "../football/clubs/players";
 import { isTestManager } from "../shared/testManagers";
 import { SECOND_MS } from "../shared/time";
 import { placeOf } from "../squads/squadPlace";

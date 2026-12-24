@@ -9,7 +9,7 @@
 // added to the count Sportmonks sends (`S24.15`). A man with none of his own sent at full time has
 // what the events show (sportmonksEventStats.ts, `S07.16`). Pure; sportmonksLive.ts stores what it gives.
 
-import type { ScoreRead } from "../scoreReads";
+import type { ScoreRead } from "../matches/scoreReads";
 import { CLEAN_SHEET_MINUTES, HALF_TIME_STATS } from "../../scoring/statKeys";
 import { groupedBy } from "../../shared/groupedBy";
 import { seasonStartYear } from "../../shared/time";

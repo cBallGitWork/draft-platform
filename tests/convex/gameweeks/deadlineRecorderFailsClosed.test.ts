@@ -35,7 +35,7 @@ test("it fails closed: a throw while recording a gameweek's start fails the fixt
   const opener = await heldOpener();
 
   startsThrowOnce();
-  await expect(t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...opener, gameweek: null, kickoff: null }] })).rejects.toThrow(STARTS_FAILED);
+  await expect(t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...opener, gameweek: null, kickoff: null }] })).rejects.toThrow(STARTS_FAILED);
   startsThrowOnce();
   await expect(markOpenerDropped()).rejects.toThrow(STARTS_FAILED);
   startsThrowOnce();
