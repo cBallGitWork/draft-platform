@@ -5,7 +5,7 @@ import type { FlaggedStarter } from "../../convex/home/yourGameweek";
 import { YOUR_LINEUP } from "../../convex/lineup/instructionsWords";
 import { andListWords, LOCALE } from "../../convex/shared/moments";
 import { wonBidWords } from "../../convex/mail/waiverLetterWords";
-import { BIDS_SETTLE_TITLE, DRAFT_TITLE, fewestTeamsWords, noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
+import { BIDS_SETTLE_TITLE, DRAFT_TITLE, fewestTeamsWords, lostKindWords, noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
 import { dateWords, gameweekShort, lastSeenWords, weekdayTimeWords, whenWords } from "../shared/when/words";
 import { columns as tableColumns } from "../table/words";
 import type { LeagueHome, NewsMove, RunLeagueJobs } from "./seam";
@@ -156,7 +156,7 @@ export const newsKindWords = {
   playerDropped: "Drop",
   playerClaimed: "Bid",
   playerPickedUp: "Signed",
-  playerLostFromData: "Out of the data",
+  playerLostFromData: lostKindWords,
   tradeMade: "Trade",
 } as const satisfies Record<NewsMove["kind"], string>;
 /** When a move on Overview's News was made, after the gameweek it was for: "GW9, Sun 6.40pm". */

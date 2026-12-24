@@ -21,6 +21,8 @@ export { unheldPlayerWords } from "../../convex/shared/players";
 export const unheldNoticeWords = "Some football data is missing, and the rows it affects say so. Tell the admin.";
 /** News's and Transactions' note on the line for such a player (S15.20): he stays on his team. */
 export const stillOnTeamWords = "Still on the team";
+/** That line's kind, in News's and Transactions' Move column. */
+export const lostKindWords = "Out of the data";
 
 /** The pitch's areas, as the rules screens name them: the server's refusals name them too. */
 export { AREA_PLAYER_WORDS, AREA_WORDS };

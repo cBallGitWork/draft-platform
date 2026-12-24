@@ -5,7 +5,7 @@ import { countInWords } from "../../convex/shared/numberWords";
 import { monthStart, monthWords } from "../../convex/table/awardWords";
 import { NEXT_MATCHES_SHOWN } from "../../convex/squads/squadLimits";
 import { lineupRefusals } from "../../convex/lineup/lineupWords";
-import { fewestTeamsWords, menuWords, stillOnTeamWords, withTeamWords } from "../shared/words";
+import { fewestTeamsWords, lostKindWords, menuWords, stillOnTeamWords, withTeamWords } from "../shared/words";
 import { versusWords } from "../shared/match/words";
 import { gameweekColumn, gameweekShort } from "../shared/when/words";
 import type { TeamTransactions } from "./seam";
@@ -128,7 +128,7 @@ export const transactionKindWords: Record<ListedAs, string> = {
   drops: "Drop",
   trades: "Trade",
   assigned: "By commissioner",
-  lostFromData: "Out of the data",
+  lostFromData: lostKindWords,
 };
 /** Who made a transaction, as By says it: "You", or whoever did, with where a commissioner's move
  *  took him ("commish@example.com, to Hull Hearts"). A trade's By names the other team. */
