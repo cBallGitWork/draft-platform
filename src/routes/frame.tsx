@@ -37,7 +37,8 @@ import { menuWords } from "../shared/words";
 import { CODE_DIGITS, LANDING_PATH, frameRoute, titled, type ShellContext } from "./root";
 
 // The pages under root.tsx's frameRoute, for anyone in a league, in its frame: every menu page but
-// Mail, whose route is with the league pages (leaguePages.tsx). Each league page is the current
+// Mail, whose route is with the league pages (leaguePages.tsx), and the Commissioner section's tabs
+// (commissionerPages.tsx), added with them. Each league page is the current
 // league's (CurrentLeague.tsx), so a switch to another league starts it afresh.
 
 // A signed-in manager lands on My team (spec/12).
