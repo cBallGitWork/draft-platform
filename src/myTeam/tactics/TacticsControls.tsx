@@ -144,8 +144,9 @@ export function TacticsToolbar({
 }
 
 /** One side's team instruction: only what the formation offers (spec/05, Team instructions; Craig,
- *  6 Nov 2026, on #990), each with its points in numbers (`S05.80`). The box is held narrow, so
- *  the picked one's points run under its edge and the open list shows them whole. */
+ *  6 Nov 2026, on #990), each with its points in numbers (`S05.80`). The box is held to about a
+ *  name's width, so the toolbar stays one row: the picked one's points run under its edge, the
+ *  open list shows them whole, and the Instructions panel the picked one's. */
 function InstructionPicker({
   side,
   offered,
@@ -162,7 +163,7 @@ function InstructionPicker({
   return (
     <label className="flex max-w-full items-center gap-3">
       <span className="text-soft">{SIDE_WORDS[side]}</span>
-      <select aria-label={instructionLabel(side)} value={picked} onChange={(event) => onPick(side, event.target.value)} className="text-box max-w-xs lg:text-data">
+      <select aria-label={instructionLabel(side)} value={picked} onChange={(event) => onPick(side, event.target.value)} className="text-box max-w-52 lg:text-data">
         {offered.map(({ key, name }) => (
           <option key={key} value={key}>
             {instructionOption(

@@ -86,7 +86,7 @@ function pointsLineWords({ positions, stats, every, points, most, minMinutes }: 
   return [
     `${partsWords(stats, set)}${positions === undefined ? "" : ` by ${shownPositions(positions)}`} ${signedWords(points)} ${every === 1 ? "each" : `per ${figureWords(every)}`}`,
     ...(most === undefined ? [] : [`up to ${figureWords(most)}`]),
-    ...(minMinutes === undefined ? [] : [`after ${minutesWords(minMinutes)}`]),
+    ...(minMinutes === undefined ? [] : [`if he plays ${minutesWords(minMinutes)}`]),
   ].join(", ");
 }
 

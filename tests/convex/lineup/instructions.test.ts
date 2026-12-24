@@ -131,7 +131,7 @@ describe("each instruction's points in numbers", () => {
   });
 
   it("S05.80 names the positions a line scores, and a clean sheet's minutes", () => {
-    expect(pointsOf("parkTheBus")?.gains).toEqual([expect.stringMatching(/ by GK, FB, CB, WB \+1 each, after 60 minutes$/)]);
+    expect(pointsOf("parkTheBus")?.gains).toEqual([expect.stringMatching(/ by GK, FB, CB, WB \+1 each, if he plays 60 minutes$/)]);
   });
 
   it("S05.80 follows the scoring set, so a patch's new value shows with no words changed", () => {
