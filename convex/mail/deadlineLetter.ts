@@ -35,14 +35,15 @@ import { fileLetter } from "./letters";
  *  most this late. */
 export const DEADLINE_LETTER_CHECK_EVERY = { minutes: 15 } as const;
 
-/** How the team's lineup in `gameweek` stands (S16.4): its eleven's empty slots, and its starters
- *  doubtful and out (S12.9), a man the football sync no longer holds unflagged. Null for a team with
- *  no squad, before its draft, which has no lineup to set. */
+/** How the team's lineup in `gameweek` stands (S16.4): its eleven's empty slots, a man the football
+ *  sync no longer holds counted as one (S16.9, #3380), and its starters doubtful and out (S12.9).
+ *  Null for a team with no squad, before its draft, which has no lineup to set. */
 async function lineupStandingOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, gameweek: number): Promise<LineupStanding | null> {
   const { starters, bench } = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
   if (starters.length === 0 && bench.length === 0) return null;
   const flags = await Promise.all(starters.map(async ({ playerCode }) => (await availabilityOf(ctx, playerCode))?.availability));
-  return { empty: Math.max(0, STARTER_COUNT - starters.length), doubts: flags.filter((flag) => flag === "doubtful").length, out: flags.filter((flag) => flag === "out").length };
+  const gone = flags.filter((flag) => flag === undefined).length;
+  return { empty: Math.max(0, STARTER_COUNT - starters.length) + gone, doubts: flags.filter((flag) => flag === "doubtful").length, out: flags.filter((flag) => flag === "out").length };
 }
 
 /** Whether the lineup needs something: an empty slot, or a doubt or a man out in the eleven

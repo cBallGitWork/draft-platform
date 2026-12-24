@@ -52,6 +52,18 @@ test("S16.4 S16.9: with nobody in his eleven, the letter says so and needs him (
   expect(letter.needsYou).toBe(true);
 });
 
+test("S16.9: a starter gone from the football data counts as an empty slot, and the letter needs him (#3380)", async () => {
+  await w.deadlineLettersDue();
+  await w.t.run(async (ctx) => {
+    const gone = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", STARTERS[0])).unique())!;
+    await ctx.db.delete("players", gone._id);
+  });
+
+  const [letter] = await deadlineLettersOf(ANN);
+  expect(letter.body).toBe("Lineup set, 1 empty slot in your eleven."); // one-home-ok: the test pins what the letter says
+  expect(letter.needsYou).toBe(true);
+});
+
 test("S16.8: a manager who leaves before the deadline is no longer needed: his letter stays in All, with no countdown", async () => {
   await w.deadlineLettersDue();
   expect((await deadlineLettersOf(BOB))[0]).toMatchObject({ needsYou: true, locks: expect.any(Number) });
