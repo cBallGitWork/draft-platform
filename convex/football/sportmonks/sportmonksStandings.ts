@@ -24,7 +24,7 @@ export async function readStandings(token: string, seasonId: number): Promise<Ra
 }
 
 /** A league's table as it stands with its matches being played. Throws on a failed read. */
-export async function readLiveStandings(token: string, competition: number): Promise<RawStanding[]> {
+async function readLiveStandings(token: string, competition: number): Promise<RawStanding[]> {
   return (await getData<RawStanding[]>(liveStandingsUrl(competition), token)).data;
 }
 
