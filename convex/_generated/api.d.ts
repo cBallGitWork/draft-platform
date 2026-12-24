@@ -440,6 +440,7 @@ import type * as signIn_timeZone from "../signIn/timeZone.js";
 import type * as squads_areaMinimums from "../squads/areaMinimums.js";
 import type * as squads_joinSquad from "../squads/joinSquad.js";
 import type * as squads_limitsCompare from "../squads/limitsCompare.js";
+import type * as squads_lostPlayers from "../squads/lostPlayers.js";
 import type * as squads_otherSquad from "../squads/otherSquad.js";
 import type * as squads_squadLimits from "../squads/squadLimits.js";
 import type * as squads_squadNumberRange from "../squads/squadNumberRange.js";
@@ -983,6 +984,7 @@ declare const fullApi: ApiFromModules<{
   "squads/areaMinimums": typeof squads_areaMinimums;
   "squads/joinSquad": typeof squads_joinSquad;
   "squads/limitsCompare": typeof squads_limitsCompare;
+  "squads/lostPlayers": typeof squads_lostPlayers;
   "squads/otherSquad": typeof squads_otherSquad;
   "squads/squadLimits": typeof squads_squadLimits;
   "squads/squadNumberRange": typeof squads_squadNumberRange;

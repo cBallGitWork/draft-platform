@@ -48,6 +48,10 @@ export const squadEvents = [
   /** His manager picked him up as a free agent (spec/08, #1199), and who went for him, if anyone:
    *  that drop is filed as its own `playerDropped` too, with no letter of its own. */
   v.object({ kind: v.literal("playerPickedUp"), ...playerOnTeam, dropped: droppedFor }),
+  /** The football data no longer holds him at all, while he is on the team (S15.22): filed once
+   *  per team and player by the sync's check (../squads/lostPlayers.ts), with no letter. He stays
+   *  on the team, so it changes no squad. `playerName` is the last a squad move named him by. */
+  v.object({ kind: v.literal("playerLostFromData"), ...playerOnTeam }),
   /** A trade that went through moved him (spec/08 Trades): one for each player, which the squads'
    *  history reads, with no letter or listed row of its own. The trade's own `tradeMade` is the row
    *  (#1491). Trades made before it filed `playerMoved` instead. */

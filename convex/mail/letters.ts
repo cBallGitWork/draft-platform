@@ -209,6 +209,7 @@ function takenOut(event: LeagueEvent): string[] {
     case "playerClaimed":
     case "playerPickedUp":
     case "playerTraded":
+    case "playerLostFromData":
     case "tradeMade":
     case "pointsOverridden":
     case "pointsOverrideRemoved":
@@ -238,6 +239,8 @@ function kindOf(event: LeagueEvent): LetterKind {
       return "trade";
     case "playerDrafted":
       return "draft";
+    case "playerLostFromData":
+      return "assigned";
     case "autoTeamSwitched":
       return "lineup";
     case "managerLeft":
