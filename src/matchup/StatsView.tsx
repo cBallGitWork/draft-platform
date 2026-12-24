@@ -205,7 +205,8 @@ function ManRow({ man, stats, picking }: { man: TileMan; stats: readonly StatCol
           <td className={`${cellClassOf(false)} ${figure}`}>{blankAtNothing(role, signedWords)}</td>
         </>
       ) : (
-        <td className={cellClassOf(true)}>
+        // A long line runs on to a second, so it never slides under his points.
+        <td className={`${cellClassOf(true)} whitespace-normal`}>
           {how.lead}
           {how.role !== null && <span className={figure}>{how.role}</span>}
         </td>

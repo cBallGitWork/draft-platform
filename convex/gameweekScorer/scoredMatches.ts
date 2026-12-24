@@ -45,6 +45,10 @@ interface ScoredMatch extends SeasonRecord {
   points: CardPoints;
   /** Whether his team got these points: his slot's, and counted there. */
   counted: boolean;
+  /** What the match adds to his own gameweek's points, benched or not (spec/12 `S12.49`): his
+   *  slot's, as the matchup shows him there, or `points` where no lineup of this team names him;
+   *  0 for the match a best-match league leaves out; null while it can't be priced. */
+  inGameweek: number | null;
   /** Whether he stood in his team's scoring eleven that gameweek: a starter not subbed off, or a
    *  sub who came on (spec/12, Squad's Started; Craig, 6 Nov 2026, #1005). Under best match, his
    *  other match there too, though its points aren't counted. */
@@ -78,11 +82,11 @@ export async function scoredMatches(ctx: QueryCtx, league: Doc<"leagues">, teamI
         const override = overrides.get(held.fixture.code) ?? null;
         const team = teamGameweekOf === null ? null : await teamGameweekOf(held.gameweek);
         const fromTeam = team === null ? null : asScored(team, code, held.fixture.code);
-        if (fromTeam?.counts) return { ...held, points: fromTeam.points, counted: fromTeam.counted, inEleven: true, override, provisional: fromTeam.provisional };
+        if (fromTeam?.counts) return { ...held, points: fromTeam.points, counted: fromTeam.counted, inGameweek: fromTeam.inGameweek, inEleven: true, override, provisional: fromTeam.provisional };
         const best = cardPoints(statsIfWhole(held.record), setIn(held.gameweek), positions, line);
         const points = { ...best, total: override?.points ?? best.total, ...(fromTeam === null ? {} : { scoredAs: "notCounted" as const }) };
         const provisional = fromTeam?.provisional ?? (!isWhole(held.record) || !isMatchFinal({ status: await statusOf(ctx, held.fixture.code) }));
-        return { ...held, points, counted: false, inEleven: false, override, provisional };
+        return { ...held, points, counted: false, inGameweek: fromTeam === null ? points.total : fromTeam.inGameweek, inEleven: false, override, provisional };
       }),
     );
   };
@@ -135,7 +139,7 @@ function asScored(scored: TeamInGameweek, playerCode: number, fixtureCode: numbe
   const points: CardPoints = { scoredAs: inMatch.counted ? "slot" : "notCounted", position: positionOfSlot(slot.cell), ...inMatch.points };
   // A man's points are final once his matches lock (teamPoints.ts), but who counts only once every man's are.
   const { team } = scored;
-  return { counts: slot.counts, counted: inMatch.counted, points, provisional: [...team.starters, ...team.bench].some((each) => each.provisional) };
+  return { counts: slot.counts, counted: inMatch.counted, inGameweek: inMatch.counted || points.total === null ? points.total : 0, points, provisional: [...team.starters, ...team.bench].some((each) => each.provisional) };
 }
 
 /** The league's overrides of his points, by match. */

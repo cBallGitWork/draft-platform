@@ -27,10 +27,9 @@ import { HOUR_MS } from "../shared/time";
 // My team's Squad tab (#364; spec/12, My team's tabs: "every player in the squad in one table,
 // with his position, club, next fixture, season points and last gameweek's points"). His season
 // points are his total, the figure his card and Scouting show (seasonPoints.ts; Craig, 13 Nov 2026,
-// #628: "Just his total season points"). His gameweeks' points are what his team got from him: the
-// matches his card shows at his slot, from the one place both read them (scoredMatches.ts), a
-// match labelled not counted, or priced at his best position because no lineup of this team scored
-// it, adding nothing (#595). Beside them, his season's stats from the totals
+// #628: "Just his total season points"). His gameweeks' points are what he scored, started or
+// benched, as the matchup shows him (spec/12 `S12.49`), from the one place his card reads them too
+// (scoredMatches.ts); at his best position where no lineup of this team names him. Beside them, his season's stats from the totals
 // Scouting reads (seasonStats.ts), for the same season Scouting shows (#647), his club's next three
 // matches, his points in the league's last five gameweeks, and whether he can play (Squad's approved
 // picture, docs/design/approved/team-squad).
