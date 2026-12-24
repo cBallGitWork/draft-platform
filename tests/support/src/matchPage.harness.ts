@@ -13,8 +13,8 @@ export const FIXTURE = 2645271;
 
 /** A man, by default owned by no team, so his points count for none, with no goal, assist or card,
  *  as the server sends him; the viewer's own while MY_TEAM_NAME owns him. */
-export const man = (playerCode: number, name: string, side: MatchMan["side"], more: Partial<MatchMan> = {}): MatchMan => ({
-  playerCode,
+export const man = (playerId: number, name: string, side: MatchMan["side"], more: Partial<MatchMan> = {}): MatchMan => ({
+  playerId,
   name,
   clubNumber: null,
   position: "CM",
@@ -45,7 +45,7 @@ export const MEN: MatchMan[] = [
 ];
 
 export const matchOf = (more: Partial<MatchPageData> = {}): MatchPageData => ({
-  fixtureCode: FIXTURE,
+  fixtureId: FIXTURE,
   gameweek: 9,
   kickoff: Date.now() - HOUR_MS,
   home: ARSENAL,

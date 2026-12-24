@@ -51,8 +51,8 @@ export function randomLeague(seed, size = 10) {
   const limits = pick(TIGHT_OR_OPEN);
   const doubleGameweek = random() < 0.7 ? "bothMatches" : "bestMatch";
 
-  function match(fixtureCode, chance) {
-    if (random() > chance) return { fixtureCode, played: false, started: false, stats: {} };
+  function match(fixtureId, chance) {
+    if (random() > chance) return { fixtureId, played: false, started: false, stats: {} };
     const started = random() < 0.8;
     const stats = { minutes: 1 + upTo(89) };
     for (const stat of [...STATS, ...ONCE]) {
@@ -61,7 +61,7 @@ export function randomLeague(seed, size = 10) {
     }
     // A share is never more than its total.
     for (const { parts: [total, share] } of FULL_SET.ownStats) stats[total.stat] = Math.max(stats[total.stat] ?? 0, stats[share.stat] ?? 0);
-    return { fixtureCode, played: true, started, stats };
+    return { fixtureId, played: true, started, stats };
   }
 
   function team(_, number) {
@@ -86,9 +86,9 @@ export function randomLeague(seed, size = 10) {
     const slots = cells.map((cell) => {
       const position = positionOfSlot(cell);
       const role = pick(DEFAULT_ROLES[position].filter(({ key }) => !BACK_THREE_ROLES.includes(key))).key;
-      const playerCode = signed([position], 0.75);
-      if (random() < 0.03) men.delete(playerCode);
-      return { ...cell, playerCode, ...(random() < 0.5 && { role }) };
+      const playerId = signed([position], 0.75);
+      if (random() < 0.03) men.delete(playerId);
+      return { ...cell, playerId, ...(random() < 0.5 && { role }) };
     });
     const bench = Array.from({ length: 4 + upTo(5) }, () => {
       if (random() < 0.05) return signed([], 0.8);
@@ -134,12 +134,12 @@ export function rowsOf(teams, score = (each) => bySite(each).total) {
       gameweek: GAMEWEEK,
       deadlineStars: teams.map(({ team }, number) => ({
         teamId: idOf(number),
-        players: [...team.men].map(([playerCode, man]) => ({ playerCode, ...man })),
-        bench: team.bench.map((playerCode) => ({ playerCode, stars: team.stars.get(playerCode) })),
+        players: [...team.men].map(([playerId, man]) => ({ playerId, ...man })),
+        bench: team.bench.map((playerId) => ({ playerId, stars: team.stars.get(playerId) })),
       })),
       matches: FIXTURES.map((code) => ({ code })),
-      records: teams.flatMap(({ records }) => [...records].flatMap(([playerCode, matches]) => matches.map((match) => ({ playerCode, ...match })))),
-      finalScores: teams.map((each, number) => ({ teamId: idOf(number), points: score(each), fixtureCodes: FIXTURES })),
+      records: teams.flatMap(({ records }) => [...records].flatMap(([playerId, matches]) => matches.map((match) => ({ playerId, ...match })))),
+      finalScores: teams.map((each, number) => ({ teamId: idOf(number), points: score(each), fixtureIds: FIXTURES })),
       start: { firstKickoff: Date.UTC(2026, 11, 26, 15), finalAt: Date.UTC(2026, 11, 28) },
     },
   };
@@ -147,10 +147,10 @@ export function rowsOf(teams, score = (each) => bySite(each).total) {
 
 /** What the site's own auto-subs and scorer give a team: its total, and each man who counts. */
 export function bySite({ team, formation = "", records, set, doubleGameweek }) {
-  const starters = team.slots.filter(({ playerCode }) => team.men.has(playerCode));
-  const vacated = team.slots.filter(({ playerCode }) => !team.men.has(playerCode));
+  const starters = team.slots.filter(({ playerId }) => team.men.has(playerId));
+  const vacated = team.slots.filter(({ playerId }) => !team.men.has(playerId));
   const lineup = { starters, bench: team.bench };
-  const codes = [...starters.map(({ playerCode }) => playerCode), ...team.bench];
+  const codes = [...starters.map(({ playerId }) => playerId), ...team.bench];
   const recordsOf = (code) => records.get(code) ?? [];
   const plays = new Map(codes.map((code) => [code, gameweekPlay(recordsOf(code).map(({ stats }) => ({ finished: true, minutes: stats.minutes ?? 0, postponed: false })))]));
   const positions = new Map(codes.map((code) => [code, team.men.get(code).positions]));
@@ -164,7 +164,7 @@ export function bySite({ team, formation = "", records, set, doubleGameweek }) {
       off: team.men.has(off) ? off : null,
       on,
       cell: { area, lane },
-      role: subs.lineup.starters.find(({ playerCode }) => playerCode === on)?.role,
+      role: subs.lineup.starters.find(({ playerId }) => playerId === on)?.role,
     })),
     benchCells: new Map(team.bench.map((code) => [code, ALL_CELLS[0]])),
     team: { instructions: team.instructions, backLine: team.backLine && { formation, scoring: team.backLine } },

@@ -61,16 +61,16 @@ describe("a band rule", () => {
     rules: [{ shape: "bands", stat: "minutes", stack, values: { all: bands } }],
     wholePointsOnly: false,
   });
-  const minutesPoints = (set: ScoringSet, playerCode: number) =>
-    scoreMatch(recordedLineOf(playerCode), set, centreOf("midfield")).total;
+  const minutesPoints = (set: ScoringSet, playerId: number) =>
+    scoreMatch(recordedLineOf(playerId), set, centreOf("midfield")).total;
 
   test.each([
     ["90 minutes", 3, 2, DEWSBURY_HALL],
     ["26 minutes off the bench", 1, 1, FULL_STATS.belloumi.code],
     ["an unused substitute's 0", 0, 0, FULL_STATS.phillips.code],
-  ])("for %s earns %i when it stacks, %i when it scores only the highest band", (_what, stacked, highest, playerCode) => {
-    expect(minutesPoints(minutesBands(true, MINUTES_BANDS), playerCode)).toBe(stacked);
-    expect(minutesPoints(minutesBands(false, MINUTES_BANDS), playerCode)).toBe(highest);
+  ])("for %s earns %i when it stacks, %i when it scores only the highest band", (_what, stacked, highest, playerId) => {
+    expect(minutesPoints(minutesBands(true, MINUTES_BANDS), playerId)).toBe(stacked);
+    expect(minutesPoints(minutesBands(false, MINUTES_BANDS), playerId)).toBe(highest);
   });
 
   test("paying only the highest means the highest threshold reached, in whatever order the bands are listed", () => {
@@ -202,12 +202,12 @@ describe("bad data throws rather than score", () => {
 // rules. The named-man tests above say why a number is what it is; this says no number moved.
 test("every recorded line of Hull v Everton, in every area, scores as the golden file", async () => {
   const rows = [...recordedLines]
-    .sort((a, b) => a.playerCode - b.playerCode)
-    .flatMap(({ playerCode, stats }) =>
+    .sort((a, b) => a.playerId - b.playerId)
+    .flatMap(({ playerId, stats }) =>
       AREAS.map((area) => {
         const { total, categories } = scoreMatch(stats, EXAMPLE_SET, centreOf(area));
         // The golden holds each category's points; categoryWhy.test.ts checks their why reproduces them.
-        return { playerCode, area, total, categories: categories.map(({ stat, points }) => ({ stat, points })) };
+        return { playerId, area, total, categories: categories.map(({ stat, points }) => ({ stat, points })) };
       }),
     );
 

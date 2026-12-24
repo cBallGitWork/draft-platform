@@ -67,9 +67,9 @@ export async function synced(): Promise<TestConvex> {
     for (const club of SYNCED_CLUBS) await ctx.db.insert("clubs", club);
     for (const { player_id, player } of newcastleMen()) {
       const name = player!.display_name!;
-      await ctx.db.insert("players", { code: player_id, name, fullName: name, clubCode: NEWCASTLE.code });
+      await ctx.db.insert("players", { code: player_id, name, fullName: name, clubId: NEWCASTLE.code });
     }
-    await ctx.db.insert("players", { code: PLAYER.kelleher, name: "Kelleher", fullName: "Caoimhín Kelleher", clubCode: BRENTFORD_CODE });
+    await ctx.db.insert("players", { code: PLAYER.kelleher, name: "Kelleher", fullName: "Caoimhín Kelleher", clubId: BRENTFORD_CODE });
   });
   return t;
 }

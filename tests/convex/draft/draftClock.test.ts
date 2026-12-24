@@ -31,7 +31,7 @@ const setSquadRules = (squad: Partial<LeagueRules["squad"]>) =>
   changeEveryRules(t, leagueId, (rules) => ({ ...rules, squad: { size: { minimum: 1, maximum: 2 }, minimumByArea: null, maxPerClub: null, ...squad } }));
 
 const { as, read, start, pause, resume, pick, pass, setPickSeconds } = draftSteps(() => ({ t, leagueId }));
-const picks = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ pick, teamId, playerCode, at }) => ({ pick, teamId, playerCode, at })));
+const picks = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ pick, teamId, playerId, at }) => ({ pick, teamId, playerId, at })));
 const letterCount = () => lettersCount(t);
 const newLetterSubjects = (after: number) => t.run(async (ctx) => (await ctx.db.query("letters").collect()).slice(after).map(({ subject }) => subject));
 
@@ -60,9 +60,9 @@ describe("the clock", () => {
 
     await pass(1);
     const at = Date.now();
-    expect(await picks()).toEqual([{ pick: 1, teamId: teams[0], playerCode: A1, at }]);
+    expect(await picks()).toEqual([{ pick: 1, teamId: teams[0], playerId: A1, at }]);
     expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerDrafted")).toEqual([
-      { by: ANN, kind: "playerDrafted", playerCode: A1, playerName: "Player 101", teamId: teams[0], teamName: teamNumbered(1) },
+      { by: ANN, kind: "playerDrafted", playerId: A1, playerName: "Player 101", teamId: teams[0], teamName: teamNumbered(1) },
     ]);
     expect(await read()).toMatchObject({ onTheClock: { pick: 2, teamId: teams[1] }, clock: { startsAt: at + PICK_GAP_MS, endsAt: at + PICK_GAP_MS + FIRST_PICK_MS } });
   });
@@ -117,7 +117,7 @@ describe("the draft's pick", () => {
     await pick(BOB, A2);
     await pass(PICK_GAP_MS + FIRST_PICK_MS);
 
-    expect((await picks()).map(({ playerCode }) => playerCode)).toEqual([A1, A2, C1]);
+    expect((await picks()).map(({ playerId }) => playerId)).toEqual([A1, A2, C1]);
   });
 
   test("is made at once for a team with no manager, filed as the commissioner's, and the next clock waits 10 seconds", async () => {
@@ -126,7 +126,7 @@ describe("the draft's pick", () => {
     await start();
     await pass(0);
 
-    expect(await picks()).toEqual([{ pick: 1, teamId: teams[0], playerCode: A1, at: now }]);
+    expect(await picks()).toEqual([{ pick: 1, teamId: teams[0], playerId: A1, at: now }]);
     expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerDrafted")).toMatchObject([{ by: COMMISSIONER, teamId: teams[0] }]);
     expect(await read()).toMatchObject({ onTheClock: { pick: 2, teamId: teams[1] }, clock: { startsAt: now + PICK_GAP_MS } });
   });
@@ -139,9 +139,9 @@ describe("the draft's pick", () => {
     expect(await picks()).toHaveLength(1);
 
     await pass(1);
-    expect((await picks()).map(({ teamId, playerCode }) => ({ teamId, playerCode }))).toEqual([
-      { teamId: teams[0], playerCode: A2 },
-      { teamId: teams[1], playerCode: A1 },
+    expect((await picks()).map(({ teamId, playerId }) => ({ teamId, playerId }))).toEqual([
+      { teamId: teams[0], playerId: A2 },
+      { teamId: teams[1], playerId: A1 },
     ]);
   });
 });
@@ -153,7 +153,7 @@ describe("Mail", () => {
     await pick(ANN, A1);
     await pass(PICK_GAP_MS + FIRST_PICK_MS);
 
-    expect((await picks()).map(({ playerCode }) => playerCode)).toEqual([A1, A2]);
+    expect((await picks()).map(({ playerId }) => playerId)).toEqual([A1, A2]);
     expect(await newLetterSubjects(before)).toEqual([UP_NEXT_SUBJECT, UP_NEXT_SUBJECT]);
   });
 });
@@ -182,7 +182,7 @@ describe("after the site was down", () => {
     siteDown(45 * SECOND_MS);
     await pass(FIRST_PICK_MS);
 
-    expect((await picks()).map(({ playerCode }) => playerCode)).toEqual([A1]);
+    expect((await picks()).map(({ playerId }) => playerId)).toEqual([A1]);
     expect(await timeouts()).toMatchObject([{ teamId: teams[0], count: 1 }]);
   });
 
@@ -221,7 +221,7 @@ describe("after the site was down", () => {
     expect(upNext?.moments).toEqual([endsAt]);
 
     await pass(FIRST_PICK_MS);
-    expect((await picks()).map(({ playerCode }) => playerCode)).toEqual([A1, A2]);
+    expect((await picks()).map(({ playerId }) => playerId)).toEqual([A1, A2]);
   });
 
   test("S04.22 the restarted clock runs out as any other: the pick is made, a timeout counted, and the next clock is no longer after a break", async () => {
@@ -230,7 +230,7 @@ describe("after the site was down", () => {
     await pass(FIRST_PICK_MS);
     await pass(FIRST_PICK_MS);
 
-    expect((await picks()).map(({ playerCode }) => playerCode)).toEqual([A1]);
+    expect((await picks()).map(({ playerId }) => playerId)).toEqual([A1]);
     expect(await timeouts()).toMatchObject([{ teamId: teams[0], count: 1 }]);
     expect(await read()).toMatchObject({ onTheClock: { pick: 2 }, clock: expect.not.objectContaining({ afterBreak: true }) });
   });
@@ -242,9 +242,9 @@ describe("after the site was down", () => {
     siteDown(OUTAGE_MS);
     await pass(PICK_GAP_MS);
 
-    expect((await picks()).map(({ teamId, playerCode }) => ({ teamId, playerCode }))).toEqual([
-      { teamId: teams[0], playerCode: A2 },
-      { teamId: teams[1], playerCode: A1 },
+    expect((await picks()).map(({ teamId, playerId }) => ({ teamId, playerId }))).toEqual([
+      { teamId: teams[0], playerId: A2 },
+      { teamId: teams[1], playerId: A1 },
     ]);
   });
 });
@@ -253,7 +253,7 @@ describe("after the site was down", () => {
 // a team whose manager has gone, so the draft does, without waiting for the clock.
 describe("a manager who goes while his pick is on the clock", () => {
   const leave = async (email: string) => (await as(email)).mutation(api.leagues.teams.leave, { leagueId });
-  const pickedCodes = async () => (await picks()).map(({ playerCode }) => playerCode);
+  const pickedCodes = async () => (await picks()).map(({ playerId }) => playerId);
 
   test("leaves: the draft picks for his team at once", async () => {
     await start();

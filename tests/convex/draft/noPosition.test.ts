@@ -55,7 +55,7 @@ describe("a player with no position (S04.34)", () => {
     await t.run((ctx) => ctx.db.insert("draftLists", { leagueId, teamId: teams[0], queue: [NEW, M2], doNotDraft: [] }));
     await start();
     await pass(FIRST_PICK_MS);
-    expect(await t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerCode }) => playerCode))).toEqual([M2]);
+    expect(await t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerId }) => playerId))).toEqual([M2]);
   });
 
   test("S04.34: the legal finish doesn't count him, the admin's area for him included", async () => {
@@ -79,7 +79,7 @@ describe("a player with no position (S04.34)", () => {
     const mine = await (await as(ANN)).query(api.draft.draftLists.mine, { leagueId });
     expect(mine?.queue.map(({ code }) => code)).toEqual([M1]);
     expect(mine?.doNotDraft).toEqual([]);
-    await expectRefused((await as(BOB)).mutation(api.draft.draftLists.add, { leagueId, playerCode: NEW, list: "queue" }), draftListRefusals.noPosition(`Player ${NEW}`));
+    await expectRefused((await as(BOB)).mutation(api.draft.draftLists.add, { leagueId, playerId: NEW, list: "queue" }), draftListRefusals.noPosition(`Player ${NEW}`));
   });
 
   test("S04.34: in a classic league, one with positions but no line is hidden and can't be picked", async () => {

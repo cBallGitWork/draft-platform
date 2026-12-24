@@ -40,13 +40,13 @@ const yours = v.union(
 );
 export type YourPlayer = Infer<typeof yours>;
 
-/** The caller's player at the main position of the player with `playerCode`, from the lineup for
+/** The caller's player at the main position of the player with `playerId`, from the lineup for
  *  the next gameweek not begun at `now` (the screen's: a query may not read the clock), and
  *  whether his squad is full. Null for anyone who runs no team in the league. */
 export const at = query({
-  args: { leagueId: v.id("leagues"), playerCode: v.number(), now: v.number() },
+  args: { leagueId: v.id("leagues"), playerId: v.number(), now: v.number() },
   returns: yours,
-  handler: async (ctx, { leagueId, playerCode, now }): Promise<YourPlayer> => {
+  handler: async (ctx, { leagueId, playerId, now }): Promise<YourPlayer> => {
     const { team } = await memberOf(ctx, leagueId);
     if (team === undefined) return null;
     const squad = await squadOf(ctx, team._id);
@@ -54,7 +54,7 @@ export const at = query({
     // Every row counts, a player the football sync no longer holds too, as the Squad page does (#1737).
     const squadFull = squadIsFull(squad.length, squadMaximumOf(await rulesInForceNow(ctx, leagueId)));
     const positionsOf = await positionsNow(ctx, leagueId);
-    const main = cardOpensAt(await positionsOf(playerCode));
+    const main = cardOpensAt(await positionsOf(playerId));
     if (main === null) return { player: null, squadFull };
     const nameOf = new Map(held.map(({ player }) => [player.code, player.name]));
     const named = (code: number) => ({ position: main, code, name: nameOf.get(code)! });
@@ -63,16 +63,16 @@ export const at = query({
     if (next.kind === "open") {
       const { starters } = await lineupInGameweek(ctx, leagueId, team._id, next.gameweek);
       const starter = starters.find(
-        (each) => each.playerCode !== playerCode && nameOf.has(each.playerCode) && positionOfSlot(heldCell(each)) === main,
+        (each) => each.playerId !== playerId && nameOf.has(each.playerId) && positionOfSlot(heldCell(each)) === main,
       );
-      if (starter !== undefined) return { player: named(starter.playerCode), squadFull };
+      if (starter !== undefined) return { player: named(starter.playerId), squadFull };
     }
 
     const { pointsOf } = await shownSeasonPoints(ctx, leagueId, [...nameOf.keys()]);
     const lineOf = await cardLinesIn(ctx, leagueId);
     let best: { code: number; points: number } | null = null;
     for (const code of nameOf.keys()) {
-      if (code === playerCode) continue;
+      if (code === playerId) continue;
       const positions = await positionsOf(code);
       if (cardOpensAt(positions) !== main) continue;
       const points = pointsOf(code, positions, await lineOf(code)) ?? 0;

@@ -32,7 +32,7 @@ export function fixtureByCode(ctx: QueryCtx, code: number, competition = PREMIER
 
 /** The match as letters and the admin's lists name it, "Home v Away", by the clubs' names. */
 export async function matchName(clubs: Clubs, fixture: Doc<"fixtures">): Promise<string> {
-  const [home, away] = await Promise.all([clubs(fixture.homeClubCode), clubs(fixture.awayClubCode)]);
+  const [home, away] = await Promise.all([clubs(fixture.homeClubId), clubs(fixture.awayClubId)]);
   return matchWords(home.name, away.name);
 }
 

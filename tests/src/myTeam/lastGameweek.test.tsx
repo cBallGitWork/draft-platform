@@ -26,7 +26,7 @@ const lineup = tacticsWith(players, [
 const GOAL = { stat: "goals_scored", name: "Goals scored", points: 5, why: { actions: 1, value: { shape: "perAction", points: 5 }, pricedBy: { by: "all" }, cut: null } } as const;
 /** His one match last gameweek: a goal at 5, and his role's point. */
 const SAKAS_MATCH: MatchBreakdown = {
-  fixtureCode: 801,
+  fixtureId: 801,
   kickoff: Date.UTC(2026, 9, 24, 14),
   home: "ARS",
   away: "NEW",

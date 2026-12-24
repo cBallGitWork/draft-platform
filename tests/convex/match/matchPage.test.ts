@@ -40,7 +40,7 @@ const shownGoal = (points: string | null) => ({ key: `${HULL_EVERTON}:1`, text: 
 test("before any record, the match shows its clubs and kickoff, no men and no lines", async () => {
   const league = await matchLeague();
   const page = await matchAs(league, ANN);
-  expect(page).toMatchObject({ fixtureCode: HULL_EVERTON, kickoff: LEAGUE_KICKOFF, score: null, men: [], pointsProblem: null, teamStats: null });
+  expect(page).toMatchObject({ fixtureId: HULL_EVERTON, kickoff: LEAGUE_KICKOFF, score: null, men: [], pointsProblem: null, teamStats: null });
   expect(page!.commentary).toEqual({ kind: "read", lines: [], delayed: false });
   expect([page!.home.shortName, page!.away.shortName]).toEqual(["HUL", "EVE"]);
 });
@@ -53,10 +53,10 @@ test("at full time each club's men show, starters first, each owned man with his
   expect(page.score).toEqual({ state: "fullTime", homeGoals: 1, awayGoals: 2, minutes: 90 });
 
   const home = page.men.filter((man) => man.side === "home");
-  const hullMen = new Set([...HULL_STARTERS.map((each) => each.playerCode), ...HULL_BENCH]);
-  const hullStarters = mergedHullEverton().filter((record) => record.started && hullMen.has(record.playerCode));
+  const hullMen = new Set([...HULL_STARTERS.map((each) => each.playerId), ...HULL_BENCH]);
+  const hullStarters = mergedHullEverton().filter((record) => record.started && hullMen.has(record.playerId));
   // Home's starters as the sheet named them, then its substitutes; then away's.
-  expect(home.filter((man) => man.started).map((man) => man.playerCode).toSorted()).toEqual(hullStarters.map((record) => record.playerCode).toSorted());
+  expect(home.filter((man) => man.started).map((man) => man.playerId).toSorted()).toEqual(hullStarters.map((record) => record.playerId).toSorted());
   expect(home.findIndex((man) => !man.started)).toBe(hullStarters.length);
   expect(page.men.findIndex((man) => man.side === "away")).toBe(hullMen.size);
   // Starters by position, the keeper first, in the match page's one order (the preview's too).
@@ -66,14 +66,14 @@ test("at full time each club's men show, starters first, each owned man with his
   const matchup = await annsScoredGame(league);
   const slots = [...matchup.team.kind === "team" ? matchup.team.lineup!.starters : [], ...matchup.team.kind === "team" ? matchup.team.lineup!.bench : []];
   for (const slot of slots) {
-    expect(manOf(page.men, slot.playerCode)).toMatchObject({ ownerTeamName: ANNS_TEAM, points: slot.points, counts: slot.counts });
+    expect(manOf(page.men, slot.playerId)).toMatchObject({ ownerTeamName: ANNS_TEAM, points: slot.points, counts: slot.counts });
   }
   expect(manOf(page.men, HULL_SCORER).points).not.toBeNull();
   // Phillips, in goal in Ann's lineup, was Hull's unused substitute, so the auto-subs took him off:
   // greyed. Hull's keeper came on for him.
   expect(manOf(page.men, PHILLIPS)).toMatchObject({ started: false, played: false, counts: false });
   expect(manOf(page.men, HULL_KEEPER)).toMatchObject({ started: true, played: true, counts: true });
-  expect(manOf(page.men, EVERTON_STARTERS[0].playerCode)).toMatchObject({ side: "away", ownerTeamName: BOBS_TEAM });
+  expect(manOf(page.men, EVERTON_STARTERS[0].playerId)).toMatchObject({ side: "away", ownerTeamName: BOBS_TEAM });
 });
 
 test("S10.9: each man has the shirt number his player row holds, null where the feed hasn't sent one", async () => {
@@ -94,10 +94,10 @@ test("a man moved to another team after the deadline names his old team beside t
   await fullTimeRecords(league);
   await holdScorersGoal(league);
   const before = (await matchAs(league, ANN))!;
-  await (await actingAs(league.t, ADMIN)).mutation(api.squads.squads.move, { leagueId: league.leagueId, playerCode: HULL_SCORER, teamId: league.bobsTeam });
+  await (await actingAs(league.t, ADMIN)).mutation(api.squads.squads.move, { leagueId: league.leagueId, playerId: HULL_SCORER, teamId: league.bobsTeam });
   const page = (await matchAs(league, ANN))!;
   const matchup = await annsScoredGame(league);
-  const slot = matchup.team.kind === "team" ? matchup.team.lineup!.starters.find((starter) => starter.playerCode === HULL_SCORER) : undefined;
+  const slot = matchup.team.kind === "team" ? matchup.team.lineup!.starters.find((starter) => starter.playerId === HULL_SCORER) : undefined;
   expect(slot?.points).toEqual(expect.any(Number));
   // He scores for Ann's lineup, locked at the deadline, so Ann's team is named, though Bob owns him now.
   expect(manOf(page.men, HULL_SCORER)).toMatchObject({ ownerTeamName: ANNS_TEAM, points: slot!.points, counts: slot!.counts });
@@ -112,7 +112,7 @@ test("a man released after the deadline names the team that had him at the deadl
   await fullTimeRecords(league);
   await holdScorersGoal(league);
   const before = (await matchAs(league, ANN))!;
-  await (await actingAs(league.t, ADMIN)).mutation(api.squads.squads.release, { leagueId: league.leagueId, playerCode: HULL_SCORER });
+  await (await actingAs(league.t, ADMIN)).mutation(api.squads.squads.release, { leagueId: league.leagueId, playerId: HULL_SCORER });
   expect(manOf(before.men, HULL_SCORER).points).toEqual(expect.any(Number));
   expect(before.commentary).toEqual({ kind: "read", lines: [shownGoal(expect.stringMatching(/^\+/))], delayed: false });
   const page = (await matchAs(league, ANN))!;
@@ -125,47 +125,47 @@ test("before the league's gameweek begins, a man moved shows the team that owns 
   const league = await matchLeague();
   await fullTimeRecords(league);
   await notYetBegun(league);
-  await (await actingAs(league.t, ADMIN)).mutation(api.squads.squads.move, { leagueId: league.leagueId, playerCode: HULL_SCORER, teamId: league.bobsTeam });
+  await (await actingAs(league.t, ADMIN)).mutation(api.squads.squads.move, { leagueId: league.leagueId, playerId: HULL_SCORER, teamId: league.bobsTeam });
   expect(manOf((await matchAs(league, ANN))!.men, HULL_SCORER)).toMatchObject({ ownerTeamName: BOBS_TEAM, points: expect.any(Number) });
 });
 
 test("before kickoff, the men the team sheets name show as the sheets have them, each owned man with his team, none yet played", async () => {
   const league = await matchLeague();
-  const sheets = mergedHullEverton().map(({ playerCode, started }) => ({ playerCode, started }));
-  await league.t.mutation(internal.football.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: sheets });
+  const sheets = mergedHullEverton().map(({ playerId, started }) => ({ playerId, started }));
+  await league.t.mutation(internal.football.matchTeamSheets.store, { fixtureId: HULL_EVERTON, men: sheets });
   const page = (await matchAs(league, ANN))!;
 
-  const byCode = (one: { playerCode: number }, other: { playerCode: number }) => one.playerCode - other.playerCode;
-  expect(page.men.map(({ playerCode, started }) => ({ playerCode, started })).toSorted(byCode)).toEqual(sheets.toSorted(byCode));
+  const byCode = (one: { playerId: number }, other: { playerId: number }) => one.playerId - other.playerId;
+  expect(page.men.map(({ playerId, started }) => ({ playerId, started })).toSorted(byCode)).toEqual(sheets.toSorted(byCode));
   expect(page.men.every((man) => man.played === null)).toBe(true);
   expect(page.men[0]).toMatchObject({ side: "home", started: true, position: "GK" });
   expect(manOf(page.men, PHILLIPS)).toMatchObject({ side: "home", started: false, ownerTeamName: ANNS_TEAM });
-  expect(manOf(page.men, EVERTON_STARTERS[0].playerCode)).toMatchObject({ side: "away", started: true, ownerTeamName: BOBS_TEAM });
+  expect(manOf(page.men, EVERTON_STARTERS[0].playerId)).toMatchObject({ side: "away", started: true, ownerTeamName: BOBS_TEAM });
 });
 
 test("once the match has records, they are its men, not the sheets", async () => {
   const league = await matchLeague();
-  await league.t.mutation(internal.football.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: [{ playerCode: PHILLIPS, started: true }] });
+  await league.t.mutation(internal.football.matchTeamSheets.store, { fixtureId: HULL_EVERTON, men: [{ playerId: PHILLIPS, started: true }] });
   await fullTimeRecords(league);
   const page = (await matchAs(league, ANN))!;
   expect(page.men).toHaveLength(mergedHullEverton().length);
   expect(manOf(page.men, PHILLIPS).started).toBe(false);
 });
 
-/** `playerCode` moved to the club `clubCode`, as the football sync would after a transfer. */
-async function moveTo({ t }: ScoresLeague, playerCode: number, clubCode: number) {
+/** `playerId` moved to the club `clubId`, as the football sync would after a transfer. */
+async function moveTo({ t }: ScoresLeague, playerId: number, clubId: number) {
   await t.run(async (ctx) => {
-    const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", playerCode)).unique())!;
-    await ctx.db.patch("players", player._id, { clubCode });
+    const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", playerId)).unique())!;
+    await ctx.db.patch("players", player._id, { clubId });
   });
 }
 
-/** `playerCode`'s held record of the match. */
-const heldRecordOf = ({ t }: ScoresLeague, playerCode: number) =>
+/** `playerId`'s held record of the match. */
+const heldRecordOf = ({ t }: ScoresLeague, playerId: number) =>
   t.run(async (ctx) =>
     (await ctx.db
       .query("playerMatchStats")
-      .withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", HULL_EVERTON).eq("playerCode", playerCode))
+      .withIndex("by_fixtureId_and_playerId", (q) => q.eq("fixtureId", HULL_EVERTON).eq("playerId", playerId))
       .unique())!,
   );
 
@@ -179,7 +179,7 @@ test("a man who moved from the home club to the away club after the match shows 
   await moveTo(league, moved, everton);
   const page = (await matchAs(league, ANN))!;
   expect(manOf(page.men, moved).side).toBe("home");
-  expect(page.men.map((man) => man.playerCode)).toEqual(before.men.map((man) => man.playerCode));
+  expect(page.men.map((man) => man.playerId)).toEqual(before.men.map((man) => man.playerId));
 });
 
 test("a record keeps the club it was first written with when a later read rewrites it", async () => {
@@ -189,8 +189,8 @@ test("a record keeps the club it was first written with when a later read rewrit
   const hull = (await matchAs(league, ANN))!.home.code;
   await moveTo(league, moved, 999);
   // A correction to his record, read after he moved.
-  await fullTimeRecords(league, mergedHullEverton().map((record) => (record.playerCode === moved ? { ...record, stats: { ...record.stats, fouls: 9 } } : record)));
-  expect((await heldRecordOf(league, moved)).clubCode).toBe(hull);
+  await fullTimeRecords(league, mergedHullEverton().map((record) => (record.playerId === moved ? { ...record, stats: { ...record.stats, fouls: 9 } } : record)));
+  expect((await heldRecordOf(league, moved)).clubId).toBe(hull);
   expect(manOf((await matchAs(league, ANN))!.men, moved).side).toBe("home");
 });
 
@@ -199,12 +199,12 @@ test("a man who has left both clubs has no side", async () => {
   const league = await matchLeague();
   await fullTimeRecords(league);
   const moved = HULL_BENCH[2];
-  const { _id, _creationTime, clubCode, ...unclubbed } = await heldRecordOf(league, moved);
+  const { _id, _creationTime, clubId, ...unclubbed } = await heldRecordOf(league, moved);
   await league.t.run((ctx) => ctx.db.replace("playerMatchStats", _id, unclubbed));
   await moveTo(league, moved, 999);
   const page = (await matchAs(league, ANN))!;
   expect(manOf(page.men, moved).side).toBeNull();
-  expect(page.men.at(-1)!.playerCode).toBe(moved);
+  expect(page.men.at(-1)!.playerId).toBe(moved);
 });
 
 test("the commentary is the match's lines newest first, the goal priced for its owner's slot, and says when delayed", async () => {
@@ -252,7 +252,7 @@ test("a goal's points include his role's adjustment, on the match page and the m
 
 test("the five team stats show each side's, home and away, as the live poller last stored them", async () => {
   const league = await matchLeague();
-  await league.t.mutation(internal.football.matchTeamStats.store, { fixtureCode: HULL_EVERTON, ...HULL_EVERTON_TEAM_STATS });
+  await league.t.mutation(internal.football.matchTeamStats.store, { fixtureId: HULL_EVERTON, ...HULL_EVERTON_TEAM_STATS });
   expect((await matchAs(league, BOB))!.teamStats).toEqual(HULL_EVERTON_TEAM_STATS);
 });
 

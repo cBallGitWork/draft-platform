@@ -141,10 +141,10 @@ function Behind({ report: { behind, moreBehind } }: { report: FeedsReport }) {
         <table aria-label={behindTitle} className="w-full border-collapse">
           <ColumnHeads columns={behindColumns} classOf={behindCell} />
           <tbody>
-            {behind.map(({ fixtureCode, match, fullTimeAt }) => (
-              <tr key={fixtureCode} className="h-row border-t border-panel-rule">
+            {behind.map(({ fixtureId, match, fullTimeAt }) => (
+              <tr key={fixtureId} className="h-row border-t border-panel-rule">
                 <th scope="row" className={`${behindCell("match")} font-semibold`}>
-                  {matchWords(match, fixtureCode)}
+                  {matchWords(match, fixtureId)}
                 </th>
                 <td className={behindCell("missing")}>
                   <Placeholder label={missingToComeLabel} className="h-4 w-16 align-middle" />
@@ -172,13 +172,13 @@ function Corrections({ report: { corrections, moreCorrections } }: { report: Fee
         <table aria-label={correctionsTitle} className="w-full border-collapse">
           <ColumnHeads columns={correctionColumns} classOf={correctionCell} />
           <tbody>
-            {corrections.flatMap(({ fixtureCode, match, playerCode, player, seenAt, changes }) =>
+            {corrections.flatMap(({ fixtureId, match, playerId, player, seenAt, changes }) =>
               changes.map((change) => (
-                <tr key={`${fixtureCode}-${playerCode}-${seenAt}-${change.stat}`} className="h-row border-t border-panel-rule">
+                <tr key={`${fixtureId}-${playerId}-${seenAt}-${change.stat}`} className="h-row border-t border-panel-rule">
                   <th scope="row" className={`${correctionCell("player")} font-semibold`}>
-                    {correctedPlayerWords(player, playerCode)}
+                    {correctedPlayerWords(player, playerId)}
                   </th>
-                  <td className={`${correctionCell("match")} text-soft`}>{matchWords(match, fixtureCode)}</td>
+                  <td className={`${correctionCell("match")} text-soft`}>{matchWords(match, fixtureId)}</td>
                   <td className={correctionCell("stat")}>{correctedStatWords(change.stat)}</td>
                   <td className={correctionCell("change")}>{changeWords(change)}</td>
                   <td className={`${correctionCell("seen")} text-soft`}>{whenWords(seenAt)}</td>

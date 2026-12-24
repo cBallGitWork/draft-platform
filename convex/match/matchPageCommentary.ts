@@ -6,7 +6,7 @@ import { thresholdStepsOf } from "../matchup/thresholdSteps";
 import { shownLine, storedLineKey, vidiprinter, type VidiprinterPlayer } from "../matchup/vidiprinter";
 import type { ScoringSet } from "../scoring/scoringSet";
 import { logFailure } from "../shared/errors";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerId } from "../shared/players";
 
 // The match page's commentary (spec/10, The commentary), read for matchPage.ts.
 
@@ -18,7 +18,7 @@ export async function commentaryOf(
   ctx: QueryCtx,
   fixture: Doc<"fixtures">,
   set: ScoringSet | null,
-  players: ReadonlyMap<PlayerCode, VidiprinterPlayer>,
+  players: ReadonlyMap<PlayerId, VidiprinterPlayer>,
   score: Doc<"matchScores"> | null,
 ): Promise<{ commentary: HeldCommentary; lines: StoredCommentary["lines"] }> {
   try {
@@ -27,7 +27,7 @@ export async function commentaryOf(
     const lines =
       set === null
         ? row.lines.map((line) => ({ key: storedLineKey(fixture.code, line.sourceId), text: line.text, points: null }))
-        : vidiprinter([{ fixtureCode: fixture.code, kickoff: fixture.kickoff, lines: row.lines, steps: await thresholdStepsOf(ctx, fixture.code) }], players, set).map(shownLine);
+        : vidiprinter([{ fixtureId: fixture.code, kickoff: fixture.kickoff, lines: row.lines, steps: await thresholdStepsOf(ctx, fixture.code) }], players, set).map(shownLine);
     return { commentary: { kind: "read", lines, delayedFrom: delayedFrom(row, score) }, lines: row.lines };
   } catch (error) {
     return { commentary: { kind: "unread", reason: logFailure(`Match ${fixture.code}'s commentary can't be read`, error) }, lines: [] };

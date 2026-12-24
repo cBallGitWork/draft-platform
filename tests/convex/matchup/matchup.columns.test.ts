@@ -77,6 +77,6 @@ test("a breakdown's clubs the football sync doesn't hold are null and logged, an
 
   const [match] = slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_SCORER).breakdown;
   expect(match).toMatchObject({ home: null, away: null, score: null });
-  expect(warn).toHaveBeenCalledWith(missingClubLog(match.fixtureCode, HULL_CITY.code));
-  expect(warn).toHaveBeenCalledWith(missingClubLog(match.fixtureCode, EVERTON_CLUB.code));
+  expect(warn).toHaveBeenCalledWith(missingClubLog(match.fixtureId, HULL_CITY.code));
+  expect(warn).toHaveBeenCalledWith(missingClubLog(match.fixtureId, EVERTON_CLUB.code));
 });

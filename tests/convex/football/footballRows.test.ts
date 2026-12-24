@@ -27,13 +27,13 @@ const THREE = ["clubs", "players", "fixtures"] as const;
 const scouted = () => t.run(async (ctx) => (await ctx.db.query("scoutingPlayers").collect()).filter(({ droppedAt }) => droppedAt === undefined).map(({ code }) => code));
 const manHeld = (code: number) => t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique());
 /** A competition's whole read of its players: these sent, and any other it holds marked. */
-async function playersRead(competition: number, ...men: Pick<Doc<"players">, "code" | "name" | "fullName" | "clubCode">[]) {
+async function playersRead(competition: number, ...men: Pick<Doc<"players">, "code" | "name" | "fullName" | "clubId">[]) {
   await t.mutation(upsertPlayers, { competition, rows: men });
   const paginationOpts = { cursor: null, numItems: BATCH_SIZE };
   return t.mutation(markDropped, { table: "players", competition, sentKeys: men.map(({ code }) => code), droppedAt: Date.now(), paginationOpts });
 }
 /** A man no league has met: every test league holds Saka by his own code. */
-const MAN = { code: SAKA.code + 6000, name: SAKA.name, fullName: SAKA.fullName, clubCode: ARSENAL.code };
+const MAN = { code: SAKA.code + 6000, name: SAKA.name, fullName: SAKA.fullName, clubId: ARSENAL.code };
 const SCOTSMAN = { ...MAN, code: MAN.code + 1, name: "Scotsman", fullName: "A Scotsman" };
 
 test("S20.39: a Sportmonks read writes the site's clubs, players and fixtures, each naming its competition, and no table of its own is left for them", async () => {
@@ -54,7 +54,7 @@ test("S20.39: a Scottish read marks none of the Premier League's rows dropped, t
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);
     await insertPlayers(ctx, [SAKA, { ...SAKA, code: SCOTSMAN.code, competition: PREMIER_LEAGUE }]);
-    await ctx.db.insert("fixtures", { code: 1, gameweek: 1, homeClubCode: ARSENAL.code, awayClubCode: ARSENAL.code, kickoff: null });
+    await ctx.db.insert("fixtures", { code: 1, gameweek: 1, homeClubId: ARSENAL.code, awayClubId: ARSENAL.code, kickoff: null });
   });
   const before = await held(t);
   await sync(t);
@@ -82,9 +82,9 @@ test("S20.39: a man in both leagues' squads stays the Premier League's, and move
 
 test("S20.39: only the Premier League's players join Scouting and waivers, and only one of them leaving ends claims for him", async () => {
   ({ t } = await waiverLeague());
-  const onWaivers = () => t.run(async (ctx) => (await ctx.db.query("waiverPlayers").collect()).map(({ playerCode }) => playerCode));
+  const onWaivers = () => t.run(async (ctx) => (await ctx.db.query("waiverPlayers").collect()).map(({ playerId }) => playerId));
   /** Everyone whose claims a queued job ends: the league's own squads among them, which these short reads leave out. */
-  const leavers = async () => (await pendingJobs(t, internal.football.afterFootballSync.playersLeftIn)).flatMap(({ args }) => (args[0] as { playerCodes: number[] }).playerCodes);
+  const leavers = async () => (await pendingJobs(t, internal.football.afterFootballSync.playersLeftIn)).flatMap(({ args }) => (args[0] as { playerIds: number[] }).playerIds);
   await playersRead(PREMIER_LEAGUE, MAN);
   await playersRead(SCOTTISH, SCOTSMAN);
   expect(await scouted()).toContain(MAN.code);
@@ -102,7 +102,7 @@ test("S20.39: only the Premier League's players join Scouting and waivers, and o
 });
 
 test("S20.39: another competition's match keeps its own round and starts no Premier League round", async () => {
-  const match = { code: SM.oldFirm, gameweek: 12, homeClubCode: SM.celtic, awayClubCode: SM.rangers, kickoff: Date.now() };
+  const match = { code: SM.oldFirm, gameweek: 12, homeClubId: SM.celtic, awayClubId: SM.rangers, kickoff: Date.now() };
   const roundsStarted = () => t.run(async (ctx) => (await ctx.db.query("roundStarts").collect()).map(({ round }) => round));
   await t.mutation(upsertFixtures, { competition: SCOTTISH, rows: [match] });
   expect((await held(t)).fixtures).toMatchObject([{ ...match, competition: SCOTTISH }]);

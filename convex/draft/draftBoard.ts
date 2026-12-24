@@ -68,11 +68,11 @@ export const ofLeague = query({
       .collect();
     const clubs = clubsByCode(ctx);
     const picks = await Promise.all(
-      rows.map(async ({ pick, teamId, playerCode, auto, positions }) => {
+      rows.map(async ({ pick, teamId, playerId, auto, positions }) => {
         const made = { pick, teamId, auto: auto === true };
-        const player = await playerByCode(ctx, playerCode);
+        const player = await playerByCode(ctx, playerId);
         if (player === null) return { ...made, player: null };
-        const club = await clubs(player.clubCode);
+        const club = await clubs(player.clubId);
         return { ...made, player: { code: player.code, name: player.name, clubShortName: club.shortName, position: cardOpensAt(positions) } };
       }),
     );

@@ -16,7 +16,7 @@ const ARSENAL = 3;
 const CHELSEA = 8;
 const LIVERPOOL = 14;
 
-const player = (clubCode: number, ...positions: Position[]): DraftPlayer => ({ clubCode, areas: areasOf(positions) });
+const player = (clubId: number, ...positions: Position[]): DraftPlayer => ({ clubId, areas: areasOf(positions) });
 const KEEPER = player(ARSENAL, "GK");
 const CENTRE_BACK = player(ARSENAL, "CB");
 const CENTRE_MID = player(ARSENAL, "CM");

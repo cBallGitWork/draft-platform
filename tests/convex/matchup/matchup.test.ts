@@ -52,18 +52,18 @@ test("a replayed gameweek plays out on the matchup: yet to play, live with the m
 
   // Past the deadline, before kickoff: both lineups show, every man yet to play, nobody on points.
   const before = await annsScoredGame(league, GAMEWEEK);
-  expect(lineupOf(before.team).starters.map((slot) => slot.playerCode)).toEqual(HULL_STARTERS.map((starter) => starter.playerCode));
-  expect(lineupOf(before.opponent).starters.map((slot) => slot.playerCode)).toEqual(EVERTON_STARTERS.map((starter) => starter.playerCode));
-  expect(slotOf(before.team, HULL_SCORER)).toMatchObject({ status: { kind: "yetToPlay", fixtureCode: HULL_EVERTON, kickoff: LEAGUE_KICKOFF }, points: null, counts: true });
+  expect(lineupOf(before.team).starters.map((slot) => slot.playerId)).toEqual(HULL_STARTERS.map((starter) => starter.playerId));
+  expect(lineupOf(before.opponent).starters.map((slot) => slot.playerId)).toEqual(EVERTON_STARTERS.map((starter) => starter.playerId));
+  expect(slotOf(before.team, HULL_SCORER)).toMatchObject({ status: { kind: "yetToPlay", fixtureId: HULL_EVERTON, kickoff: LEAGUE_KICKOFF }, points: null, counts: true });
   expect(before.team).toMatchObject({ points: 0, provisional: true });
 
   // An hour in, Hull's goal not yet scored: every man on with the clock's minute, the bench greyed,
   // and no auto-sub while the match is on.
-  const beforeTheGoal = RECORDS.map((record) => (record.playerCode === HULL_SCORER ? { ...record, stats: { ...record.stats, goals_scored: 0 } } : record));
+  const beforeTheGoal = RECORDS.map((record) => (record.playerId === HULL_SCORER ? { ...record, stats: { ...record.stats, goals_scored: 0 } } : record));
   await liveRecords(league, beforeTheGoal);
   await scoreRead(league, "live", LIVE_MINUTE);
   const live = await annsScoredGame(league, GAMEWEEK);
-  expect(slotOf(live.team, HULL_SCORER).status).toEqual({ kind: "playing", fixtureCode: HULL_EVERTON, state: "live", minute: LIVE_MINUTE });
+  expect(slotOf(live.team, HULL_SCORER).status).toEqual({ kind: "playing", fixtureId: HULL_EVERTON, state: "live", minute: LIVE_MINUTE });
   expect(live.team).toMatchObject({ points: sideTotal(beforeTheGoal, HULL_STARTERS), provisional: true });
   expect(lineupOf(live.team).bench.every((slot) => !slot.counts)).toBe(true);
   expect(slotOf(live.team, PHILLIPS)).toMatchObject({ counts: true, autoSub: null });
@@ -72,9 +72,9 @@ test("a replayed gameweek plays out on the matchup: yet to play, live with the m
   await fullTimeRecords(league);
   await scoreRead(league, "fullTime", 90);
   const fullTime = await annsScoredGame(league, GAMEWEEK);
-  expect(slotOf(fullTime.team, HULL_SCORER).status).toEqual({ kind: "finished", fixtureCode: HULL_EVERTON });
-  expect(slotOf(fullTime.team, PHILLIPS)).toMatchObject({ counts: false, autoSub: { kind: "off", playerCode: HULL_KEEPER, playerName: await nameOf(league, HULL_KEEPER) } });
-  expect(slotOf(fullTime.team, HULL_KEEPER)).toMatchObject({ counts: true, area: "goalkeeper", autoSub: { kind: "on", playerCode: PHILLIPS, playerName: await nameOf(league, PHILLIPS) } });
+  expect(slotOf(fullTime.team, HULL_SCORER).status).toEqual({ kind: "finished", fixtureId: HULL_EVERTON });
+  expect(slotOf(fullTime.team, PHILLIPS)).toMatchObject({ counts: false, autoSub: { kind: "off", playerId: HULL_KEEPER, playerName: await nameOf(league, HULL_KEEPER) } });
+  expect(slotOf(fullTime.team, HULL_KEEPER)).toMatchObject({ counts: true, area: "goalkeeper", autoSub: { kind: "on", playerId: PHILLIPS, playerName: await nameOf(league, PHILLIPS) } });
   expect(fullTime.team).toMatchObject({ points: HULL_POINTS, provisional: true });
 
   // Locked: the result is final, Everton's side the winner.
@@ -111,7 +111,7 @@ test("a final gameweek whose matches have changed since it was stored is worked 
   await storeLeague(league);
   await league.t.run(async (ctx) => {
     for (const row of await ctx.db.query("finalScores").collect()) await ctx.db.patch("finalScores", row._id, { points: WRITTEN_OVER });
-    await ctx.db.insert("fixtures", { code: HULL_EVERTON + 1, gameweek: GAMEWEEK, homeClubCode: ARSENAL, awayClubCode: ARSENAL + 1, kickoff: LEAGUE_KICKOFF });
+    await ctx.db.insert("fixtures", { code: HULL_EVERTON + 1, gameweek: GAMEWEEK, homeClubId: ARSENAL, awayClubId: ARSENAL + 1, kickoff: LEAGUE_KICKOFF });
   });
   const game = await annsScoredGame(league, GAMEWEEK);
   expect([game.team.points, game.opponent.points]).toEqual([HULL_POINTS, EVERTON_POINTS]);
@@ -121,28 +121,28 @@ test("in a double gameweek a man is yet to play while his second match is to com
   const league = await scoresLeague();
   const secondKickoff = LEAGUE_KICKOFF + 3 * DAY_MS;
   await league.t.run((ctx) =>
-    ctx.db.insert("fixtures", { code: HULL_EVERTON + 1, gameweek: GAMEWEEK, homeClubCode: HULL, awayClubCode: ARSENAL, kickoff: secondKickoff }),
+    ctx.db.insert("fixtures", { code: HULL_EVERTON + 1, gameweek: GAMEWEEK, homeClubId: HULL, awayClubId: ARSENAL, kickoff: secondKickoff }),
   );
   await fullTimeRecords(league);
   await scoreRead(league, "fullTime", 90);
   const game = await annsScoredGame(league, GAMEWEEK);
-  expect(slotOf(game.team, HULL_SCORER).status).toEqual({ kind: "yetToPlay", fixtureCode: HULL_EVERTON + 1, kickoff: secondKickoff });
+  expect(slotOf(game.team, HULL_SCORER).status).toEqual({ kind: "yetToPlay", fixtureId: HULL_EVERTON + 1, kickoff: secondKickoff });
   expect(slotOf(game.team, PHILLIPS)).toMatchObject({ counts: true, autoSub: null });
   // Everton play once, and are done.
-  expect(slotOf(game.opponent, EVERTON_STARTERS[0].playerCode).status).toEqual({ kind: "finished", fixtureCode: HULL_EVERTON });
+  expect(slotOf(game.opponent, EVERTON_STARTERS[0].playerId).status).toEqual({ kind: "finished", fixtureId: HULL_EVERTON });
 });
 
 test("in a double gameweek, once both his matches are over, his status opens the later one", async () => {
   const league = await scoresLeague();
   const secondKickoff = LEAGUE_KICKOFF + 3 * DAY_MS;
   await league.t.run((ctx) =>
-    ctx.db.insert("fixtures", { code: HULL_EVERTON + 1, gameweek: GAMEWEEK, homeClubCode: HULL, awayClubCode: ARSENAL, kickoff: secondKickoff }),
+    ctx.db.insert("fixtures", { code: HULL_EVERTON + 1, gameweek: GAMEWEEK, homeClubId: HULL, awayClubId: ARSENAL, kickoff: secondKickoff }),
   );
   await fullTimeRecords(league);
   await scoreRead(league, "fullTime", 90);
   await scoreRead(league, "fullTime", 90, HULL_EVERTON + 1);
   const game = await annsScoredGame(league, GAMEWEEK);
-  expect(slotOf(game.team, HULL_SCORER).status).toEqual({ kind: "finished", fixtureCode: HULL_EVERTON + 1 });
+  expect(slotOf(game.team, HULL_SCORER).status).toEqual({ kind: "finished", fixtureId: HULL_EVERTON + 1 });
 });
 
 test("each side's total is the same as the table's for the gameweek", async () => {
@@ -193,8 +193,8 @@ test("a side on the lineup it got after the draft shows it and scores from it (#
   expect(bob).toMatchObject({ kind: "team", teamId: league.bobsTeam, teamName: BOBS_TEAM, points: BOBS_FIRST_POINTS, provisional: false });
   // The 4-3-3 his squad fills where the 4-4-2 leaves a slot empty, its bench centre back still there.
   expect(lineupOf(bob).starters).toHaveLength(EVERTON_STARTERS.length);
-  expect(lineupOf(bob).starters.map(({ playerCode }) => playerCode)).toContain(GREALISH);
-  expect(lineupOf(bob).bench.find(({ playerCode }) => playerCode === EVERTON_BENCH_CENTRE_BACK)).toMatchObject({ counts: false });
+  expect(lineupOf(bob).starters.map(({ playerId }) => playerId)).toContain(GREALISH);
+  expect(lineupOf(bob).bench.find(({ playerId }) => playerId === EVERTON_BENCH_CENTRE_BACK)).toMatchObject({ counts: false });
 });
 
 test("the team left over meets the league's average, every team counted once in it", async () => {

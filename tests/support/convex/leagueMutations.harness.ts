@@ -40,7 +40,7 @@ export async function rowsToChange(t: TestConvex, leagueId: Id<"leagues">) {
   /** Its teams in reverse: a draft order its commissioner could set. */
   const reversedTeamIds = teams.map((team) => team._id).reverse();
   /** A pending waiver claim of ANN's, written straight in. */
-  const claimId = await t.run((ctx) => ctx.db.insert("waiverClaims", { leagueId, teamId: annsTeam._id, playerCode: 1, dropCode: null, rank: 0, by: ANN }));
+  const claimId = await t.run((ctx) => ctx.db.insert("waiverClaims", { leagueId, teamId: annsTeam._id, playerId: 1, dropCode: null, rank: 0, by: ANN }));
   /** An open trade offer from ANN's team to the next, written straight in. */
   const offerId = await t.run((ctx) =>
     ctx.db.insert("tradeOffers", { leagueId, fromTeamId: annsTeam._id, toTeamId: teams[1]._id, gives: [1], gets: [], by: ANN, madeAt: Date.now() }),
@@ -92,10 +92,10 @@ export function changesTo(
     "draft/draftStart:start": () => admin.mutation(api.draft.draftStart.start, { leagueId }),
     "draft/draftPause:pause": () => admin.mutation(api.draft.draftPause.pause, { leagueId }),
     "draft/draftPause:resume": () => admin.mutation(api.draft.draftPause.resume, { leagueId }),
-    "draft/draftPicks:makePick": () => ann.mutation(api.draft.draftPicks.makePick, { leagueId, pick: 1, playerCode: 1 }),
+    "draft/draftPicks:makePick": () => ann.mutation(api.draft.draftPicks.makePick, { leagueId, pick: 1, playerId: 1 }),
     "draft/autoPickSwitch:takeControlBack": () => ann.mutation(api.draft.autoPickSwitch.takeControlBack, { leagueId }),
     "draft/autoPickSwitch:turnOn": () => ann.mutation(api.draft.autoPickSwitch.turnOn, { leagueId }),
-    "draft/draftPicks:pickFor": () => admin.mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: annsTeam._id, pick: 1, playerCode: 1 }),
+    "draft/draftPicks:pickFor": () => admin.mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: annsTeam._id, pick: 1, playerId: 1 }),
     "draft/pickWindow:undoMyPick": () => ann.mutation(api.draft.pickWindow.undoMyPick, { leagueId }),
     "draft/draftCommissioner:undoPick": () => admin.mutation(api.draft.draftCommissioner.undoPick, { leagueId, pick: 1 }),
     "draft/draftCommissioner:setPickTime": () => admin.mutation(api.draft.draftCommissioner.setPickTime, { leagueId, pickSeconds: 60 }),
@@ -109,12 +109,12 @@ export function changesTo(
     "lineup/lineupDue:openedTactics":() => ann.mutation(api.lineup.lineupDue.openedTactics, { leagueId, gameweek: 1 }),
     "leagues/lastLeague:switchTo": () => commissioner.mutation(api.leagues.lastLeague.switchTo, { leagueId }),
     "mail/mail:writeToLeague": () => admin.mutation(api.mail.mail.writeToLeague, { leagueId, subject: "Still here?", body: "It's being deleted." }),
-    "squads/squads:assign": () => admin.mutation(api.squads.squads.assign, { leagueId, playerCode: 1, teamId: annsTeam._id }),
-    "squads/squads:move": () => admin.mutation(api.squads.squads.move, { leagueId, playerCode: 1, teamId: annsTeam._id }),
-    "squads/squads:release": () => admin.mutation(api.squads.squads.release, { leagueId, playerCode: 1 }),
-    "waivers/waivers:drop": () => ann.mutation(api.waivers.waivers.drop, { leagueId, playerCode: 1 }),
-    "waivers/freeAgents:pickUp": () => ann.mutation(api.waivers.freeAgents.pickUp, { leagueId, playerCode: 1, dropCode: null }),
-    "waivers/waiverClaims:putIn": () => ann.mutation(api.waivers.waiverClaims.putIn, { leagueId, playerCode: 1, dropCode: null }),
+    "squads/squads:assign": () => admin.mutation(api.squads.squads.assign, { leagueId, playerId: 1, teamId: annsTeam._id }),
+    "squads/squads:move": () => admin.mutation(api.squads.squads.move, { leagueId, playerId: 1, teamId: annsTeam._id }),
+    "squads/squads:release": () => admin.mutation(api.squads.squads.release, { leagueId, playerId: 1 }),
+    "waivers/waivers:drop": () => ann.mutation(api.waivers.waivers.drop, { leagueId, playerId: 1 }),
+    "waivers/freeAgents:pickUp": () => ann.mutation(api.waivers.freeAgents.pickUp, { leagueId, playerId: 1, dropCode: null }),
+    "waivers/waiverClaims:putIn": () => ann.mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: 1, dropCode: null }),
     "waivers/waiverClaims:withdraw": () => ann.mutation(api.waivers.waiverClaims.withdraw, { leagueId, claimId }),
     "waivers/waiverClaims:rank": () => ann.mutation(api.waivers.waiverClaims.rank, { leagueId, claimIds: [claimId] }),
     "waivers/waiverClaims:changeDrop": () => ann.mutation(api.waivers.waiverClaims.changeDrop, { leagueId, claimId, dropCode: null }),
@@ -128,7 +128,7 @@ export function changesTo(
     "trades/tradeReview:block": () => commissioner.mutation(api.trades.tradeReview.block, { leagueId, offerId }),
     "trades/tradeReview:against": () => ann.mutation(api.trades.tradeReview.against, { leagueId, offerId }),
     "trades/tradeReview:takeBack": () => ann.mutation(api.trades.tradeReview.takeBack, { leagueId, offerId }),
-    "squads/squadNumbers:set":() => ann.mutation(api.squads.squadNumbers.set, { leagueId, playerCode: 1, number: 7 }),
+    "squads/squadNumbers:set":() => ann.mutation(api.squads.squadNumbers.set, { leagueId, playerId: 1, number: 7 }),
     "table/fixtureEdits:swap": () =>
       admin.mutation(api.table.fixtureEdits.swap, {
         leagueId,
@@ -137,18 +137,18 @@ export function changesTo(
         other: { moves: "leagueAverage", against: annsTeam._id },
       }),
     "table/pointsOverrides:override": () =>
-      admin.mutation(api.table.pointsOverrides.override, { leagueId, fixtureCode: 1, playerCode: 1, points: 10, reason: "A goal the feed gave someone else" }),
-    "table/pointsOverrides:removeOverride": () => admin.mutation(api.table.pointsOverrides.removeOverride, { leagueId, fixtureCode: 1, playerCode: 1 }),
+      admin.mutation(api.table.pointsOverrides.override, { leagueId, fixtureId: 1, playerId: 1, points: 10, reason: "A goal the feed gave someone else" }),
+    "table/pointsOverrides:removeOverride": () => admin.mutation(api.table.pointsOverrides.removeOverride, { leagueId, fixtureId: 1, playerId: 1 }),
     "table/teamOverrides:overrideTeam": () =>
       admin.mutation(api.table.teamOverrides.overrideTeam, { leagueId, gameweek: 1, teamId: annsTeam._id, points: 50, reason: "Two subs the auto-subs missed" }),
     "table/teamOverrides:removeTeamOverride": () => admin.mutation(api.table.teamOverrides.removeTeamOverride, { leagueId, gameweek: 1, teamId: annsTeam._id }),
-    "scouting/scouts:send": () => ann.mutation(api.scouting.scouts.send, { leagueId, playerCode: 1 }),
-    "scouting/shortlist:add": () => ann.mutation(api.scouting.shortlist.add, { leagueId, playerCode: 1 }),
-    "scouting/shortlist:remove": () => ann.mutation(api.scouting.shortlist.remove, { leagueId, playerCode: 1 }),
-    "draft/draftLists:add": () => ann.mutation(api.draft.draftLists.add, { leagueId, playerCode: 1, list: "queue" }),
-    "draft/draftLists:remove": () => ann.mutation(api.draft.draftLists.remove, { leagueId, playerCode: 1, list: "queue" }),
-    "draft/draftLists:move": () => ann.mutation(api.draft.draftLists.move, { leagueId, playerCode: 1, place: 1 }),
-    "draft/draftLists:addFromShortlist": () => ann.mutation(api.draft.draftLists.addFromShortlist, { leagueId, playerCode: 1 }),
+    "scouting/scouts:send": () => ann.mutation(api.scouting.scouts.send, { leagueId, playerId: 1 }),
+    "scouting/shortlist:add": () => ann.mutation(api.scouting.shortlist.add, { leagueId, playerId: 1 }),
+    "scouting/shortlist:remove": () => ann.mutation(api.scouting.shortlist.remove, { leagueId, playerId: 1 }),
+    "draft/draftLists:add": () => ann.mutation(api.draft.draftLists.add, { leagueId, playerId: 1, list: "queue" }),
+    "draft/draftLists:remove": () => ann.mutation(api.draft.draftLists.remove, { leagueId, playerId: 1, list: "queue" }),
+    "draft/draftLists:move": () => ann.mutation(api.draft.draftLists.move, { leagueId, playerId: 1, place: 1 }),
+    "draft/draftLists:addFromShortlist": () => ann.mutation(api.draft.draftLists.addFromShortlist, { leagueId, playerId: 1 }),
     "draft/draftLists:addShortlist": () => ann.mutation(api.draft.draftLists.addShortlist, { leagueId }),
   };
 }

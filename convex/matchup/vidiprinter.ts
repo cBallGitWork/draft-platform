@@ -33,7 +33,7 @@ import { RED_CARDS, SECOND_YELLOWS, YELLOW_CARDS } from "../scoring/statKeys";
 import { stepPoints } from "./thresholdSteps";
 import { signedWords } from "../shared/numberWords";
 import type { Line } from "../shared/lineNames";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerId } from "../shared/players";
 import { HALF_MINUTES, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../shared/time";
 import type { commentaryLine } from "../schema";
 
@@ -42,7 +42,7 @@ type StoredLine = Infer<typeof commentaryLine>;
 export type StoredStep = Doc<"thresholdStepReads">["steps"][number] & Pick<Doc<"thresholdStepReads">, "minute">;
 
 export interface VidiprinterMatch {
-  fixtureCode: number;
+  fixtureId: number;
   kickoff: number | null;
   /** Newest first, as stored. */
   lines: readonly StoredLine[];
@@ -87,7 +87,7 @@ export interface VidiprinterLine {
 
 /** What a line moves one man's points by, in tenths' arithmetic (inTenths). */
 export interface LineMove {
-  playerCode: PlayerCode;
+  playerId: PlayerId;
   points: number;
 }
 
@@ -96,10 +96,10 @@ export interface LineMove {
  *  is: `shownLine` keeps what a screen shows. */
 export interface PricedLine extends VidiprinterLine {
   priced: {
-    fixtureCode: number;
+    fixtureId: number;
     /** The men it is priced for that it names, or lists at full time: the tapped man's lines on
      *  the matchup (the approved picture's cyan bar). */
-    about: PlayerCode[];
+    about: PlayerId[];
     /** What it moves each of them by; none where it moves no one's points. */
     moves: LineMove[];
   };
@@ -134,7 +134,7 @@ interface Placed {
 /** Every line of the `matches`, newest first, each with its worth to the `players`. */
 export function vidiprinter(
   matches: readonly VidiprinterMatch[],
-  players: ReadonlyMap<PlayerCode, VidiprinterPlayer>,
+  players: ReadonlyMap<PlayerId, VidiprinterPlayer>,
   set: ScoringSet,
 ): PricedLine[] {
   const placed = matches.flatMap((match) => placedOf(match, players, set));
@@ -142,9 +142,9 @@ export function vidiprinter(
 }
 
 /** A stored commentary line's key, the one the screens key its row on, priced or not. */
-export const storedLineKey = (fixtureCode: number, sourceId: number) => `${fixtureCode}:${sourceId}`;
+export const storedLineKey = (fixtureId: number, sourceId: number) => `${fixtureId}:${sourceId}`;
 
-function placedOf(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode, VidiprinterPlayer>, set: ScoringSet): Placed[] {
+function placedOf(match: VidiprinterMatch, players: ReadonlyMap<PlayerId, VidiprinterPlayer>, set: ScoringSet): Placed[] {
   const kickoff = match.kickoff ?? 0;
   const placed: Placed[] = [];
   // Oldest first, so each goal or card is counted in turn, and each line sorts no earlier than the
@@ -154,9 +154,9 @@ function placedOf(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode, Vidi
   let at = kickoff - LINEUPS_OUT_BEFORE_KICKOFF_MS;
   match.lines.toReversed().forEach((stored, index) => {
     at = Math.max(at, atMinute(kickoff, stored.minute ?? null, stored.addedMinute ?? null));
-    const key = storedLineKey(match.fixtureCode, stored.sourceId);
+    const key = storedLineKey(match.fixtureId, stored.sourceId);
     const instructed: PricedLine[] = [];
-    const line = { key, ...priced(stored, match.fixtureCode, players, set, counted, instructed) };
+    const line = { key, ...priced(stored, match.fixtureId, players, set, counted, instructed) };
     const order = match.lines.length - index;
     // Each instruction it moved has its own line just above it: what it led to.
     for (const each of instructed) placed.push({ line: { ...each, key: `${key}${each.key}` }, at, kickoff, order: order - 0.5 });
@@ -175,22 +175,22 @@ function placedOf(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode, Vidi
  *  apart, each put in `instructed` with a key to follow the line's. */
 function priced(
   stored: StoredLine,
-  fixtureCode: number,
-  players: ReadonlyMap<PlayerCode, VidiprinterPlayer>,
+  fixtureId: number,
+  players: ReadonlyMap<PlayerId, VidiprinterPlayer>,
   set: ScoringSet,
   counted: Map<string, number>,
   instructed: PricedLine[],
 ): Omit<PricedLine, "key"> {
   if (stored.type === FEED_TYPE.matchEnds) {
-    const played = fullTimePoints(fixtureCode, players);
-    return { text: withFullTimePoints(stored.text, played), points: null, priced: { fixtureCode, about: played.map(({ playerCode }) => playerCode), moves: [] } };
+    const played = fullTimePoints(fixtureId, players);
+    return { text: withFullTimePoints(stored.text, played), points: null, priced: { fixtureId, about: played.map(({ playerId }) => playerId), moves: [] } };
   }
   if (isKickOff(stored)) {
-    const men = [...players].filter(([, { inLineup, inMatch }]) => inLineup && inMatch.has(fixtureCode));
-    return { text: withKickOffMen(stored.text, men.map(([, { name }]) => name)), points: null, priced: { fixtureCode, about: men.map(([playerCode]) => playerCode), moves: [] } };
+    const men = [...players].filter(([, { inLineup, inMatch }]) => inLineup && inMatch.has(fixtureId));
+    return { text: withKickOffMen(stored.text, men.map(([, { name }]) => name)), points: null, priced: { fixtureId, about: men.map(([playerId]) => playerId), moves: [] } };
   }
-  const codes = stored.playerCodes ?? [];
-  const about = [...new Set(codes.filter((code): code is PlayerCode => code !== null && code !== undefined && players.has(code)))];
+  const codes = stored.playerIds ?? [];
+  const about = [...new Set(codes.filter((code): code is PlayerId => code !== null && code !== undefined && players.has(code)))];
   const moves = (STATS_MOVED[stored.type ?? ""] ?? []).flatMap((stat, index) => {
     const code = codes[index];
     if (code === undefined || code === null) return [];
@@ -198,21 +198,21 @@ function priced(
     counted.set(tallyKey(code, stat), nth);
     if (stored.type === FEED_TYPE.secondYellow) counted.set(tallyKey(code, SECOND_YELLOWS), (counted.get(tallyKey(code, SECOND_YELLOWS)) ?? 0) + 1);
     const player = players.get(code);
-    const stats = player?.inMatch.get(fixtureCode)?.stats ?? null;
+    const stats = player?.inMatch.get(fixtureId)?.stats ?? null;
     // Not a man it is priced for, or his record not yet whole: nothing to price him by yet. The
     // line shows unpriced until a read brings it, as his slot shows "—".
     if (player === undefined || stats === null) return [];
     const when = stored.minute == null ? "" : `${stored.minute}${stored.addedMinute ? `+${stored.addedMinute}` : ""}' `;
     const moved = CARD_STATS.includes(stat) ? cardMove(stats, code, stat, stored.type === FEED_TYPE.secondYellow, counted) : { before: { ...stats, [stat]: nth - 1 }, after: { ...stats, [stat]: nth } };
-    instructed.push(...instructionLines(moved, { key: `:${stat}:${nth}`, when, fixtureCode, playerCode: code }, player, set));
+    instructed.push(...instructionLines(moved, { key: `:${stat}:${nth}`, when, fixtureId, playerId: code }, player, set));
     const points = inTenths(totalOf(moved.after, player, set) - totalOf(moved.before, player, set));
-    return points === 0 ? [] : [{ playerCode: code, name: player.name, points }];
+    return points === 0 ? [] : [{ playerId: code, name: player.name, points }];
   });
-  return { text: stored.text, points: worth(moves, codes.length), priced: { fixtureCode, about, moves } };
+  return { text: stored.text, points: worth(moves, codes.length), priced: { fixtureId, about, moves } };
 }
 
 /** One man's count of one stat, as a match's lines and steps tally them. */
-const tallyKey = (playerCode: PlayerCode, stat: string) => `${playerCode}/${stat}`;
+const tallyKey = (playerId: PlayerId, stat: string) => `${playerId}/${stat}`;
 
 /** The stats a card line moves, the sending-off for a second yellow among them. */
 const CARD_STATS: readonly string[] = [YELLOW_CARDS, RED_CARDS, SECOND_YELLOWS];
@@ -220,7 +220,7 @@ const CARD_STATS: readonly string[] = [YELLOW_CARDS, RED_CARDS, SECOND_YELLOWS];
 /** A card line's man's record before and after it, his cards as the lines so far have shown them,
  *  never his whole match's: a second yellow's line then costs the red less the first yellow's
  *  line, −1 then −2 under the first set, −3 in all (spec/14 `S14.27`). */
-function cardMove(stats: MatchStats, code: PlayerCode, stat: string, sentOff: boolean, counted: ReadonlyMap<string, number>) {
+function cardMove(stats: MatchStats, code: PlayerId, stat: string, sentOff: boolean, counted: ReadonlyMap<string, number>) {
   const after = { ...stats, ...Object.fromEntries(CARD_STATS.map((card) => [card, counted.get(tallyKey(code, card)) ?? 0])) };
   return { before: { ...after, [stat]: after[stat] - 1, ...(sentOff && { [SECOND_YELLOWS]: after[SECOND_YELLOWS] - 1 }) }, after };
 }
@@ -235,11 +235,11 @@ function totalOf(stats: MatchStats, player: VidiprinterPlayer, set: ScoringSet):
 }
 
 /** The lineups' men who played in the match, most points first. */
-function fullTimePoints(fixtureCode: number, players: ReadonlyMap<PlayerCode, VidiprinterPlayer>) {
+function fullTimePoints(fixtureId: number, players: ReadonlyMap<PlayerId, VidiprinterPlayer>) {
   return [...players]
-    .flatMap(([playerCode, { name, inLineup, inMatch }]) => {
-      const his = inMatch.get(fixtureCode);
-      return inLineup && his?.played && his.points !== null ? [{ playerCode, name, points: his.points }] : [];
+    .flatMap(([playerId, { name, inLineup, inMatch }]) => {
+      const his = inMatch.get(fixtureId);
+      return inLineup && his?.played && his.points !== null ? [{ playerId, name, points: his.points }] : [];
     })
     .sort((one, other) => other.points - one.points || one.name.localeCompare(other.name));
 }
@@ -248,17 +248,17 @@ function fullTimePoints(fixtureCode: number, players: ReadonlyMap<PlayerCode, Vi
  *  back line and in his role: a line where it moves his points, up or down. A step the same as the
  *  last shown for him and its stat (a feed's count put back and sent again, stored before falling
  *  steps were) is not shown twice. */
-function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode, VidiprinterPlayer>, set: ScoringSet) {
+function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerId, VidiprinterPlayer>, set: ScoringSet) {
   const lastShown = new Map<string, StoredStep>();
   return match.steps.flatMap((step, index) => {
-    const player = players.get(step.playerCode);
-    const key = tallyKey(step.playerCode, step.stat);
+    const player = players.get(step.playerId);
+    const key = tallyKey(step.playerId, step.stat);
     const last = lastShown.get(key);
     if (player === undefined || (last !== undefined && last.from === step.from && last.to === step.to)) return [];
-    const points = inTenths(stepPoints(step, set, pricedCell(pricedAt(player)), player.team?.scoring) + roleStep(step, match.fixtureCode, player, set));
+    const points = inTenths(stepPoints(step, set, pricedCell(pricedAt(player)), player.team?.scoring) + roleStep(step, match.fixtureId, player, set));
     const when = step.minute === null ? "" : `~${step.minute}' `;
-    const lineKey = `${match.fixtureCode}:step:${index}`;
-    const instructed = instructionStep(step, { key: lineKey, when, fixtureCode: match.fixtureCode, playerCode: step.playerCode }, player, set);
+    const lineKey = `${match.fixtureId}:step:${index}`;
+    const instructed = instructionStep(step, { key: lineKey, when, fixtureId: match.fixtureId, playerId: step.playerId }, player, set);
     if (points === 0 && instructed.length === 0) return [];
     lastShown.set(key, step);
     const text = `${when}${player.name}: ${step.to} ${statWords(step.stat, set)}`;
@@ -266,7 +266,7 @@ function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode
       key: lineKey,
       text,
       points: worth([{ name: player.name, points }], 1),
-      priced: { fixtureCode: match.fixtureCode, about: [step.playerCode], moves: [{ playerCode: step.playerCode, points }] },
+      priced: { fixtureId: match.fixtureId, about: [step.playerId], moves: [{ playerId: step.playerId, points }] },
     };
     // The step's own line only where it moved his points by its rules or role; each instruction it
     // moved just above it, as a goal's or a card's are.
@@ -277,8 +277,8 @@ function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode
 /** What a step moves his role's points by (spec/05 Roles: whole points by bars): his role's points
  *  with the step's stat at its after, less at its before, the rest of his record as it stands, as
  *  a goal's line is priced. Nothing while his record isn't whole. */
-function roleStep(step: StoredStep, fixtureCode: number, player: VidiprinterPlayer, set: ScoringSet): number {
-  const stats = player.inMatch.get(fixtureCode)?.stats ?? null;
+function roleStep(step: StoredStep, fixtureId: number, player: VidiprinterPlayer, set: ScoringSet): number {
+  const stats = player.inMatch.get(fixtureId)?.stats ?? null;
   if (stats === null) return 0;
   return roleTotal({ ...stats, [step.stat]: step.to }, set, player.role) - roleTotal({ ...stats, [step.stat]: step.from }, set, player.role);
 }

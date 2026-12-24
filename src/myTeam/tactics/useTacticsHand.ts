@@ -45,9 +45,9 @@ export function useTacticsHand(opened: number | null) {
 
   const putDown = () => setPickedCode(null);
   /** A player's panel opened, or with null closed, with nobody left in hand. */
-  const showPanel = (playerCode: number | null) => {
+  const showPanel = (playerId: number | null) => {
     putDown();
-    setSelectedCode(playerCode);
+    setSelectedCode(playerId);
   };
   return {
     /** On the element holding every control the focus can go to. */
@@ -55,20 +55,20 @@ export function useTacticsHand(opened: number | null) {
     pickedCode,
     selectedCode,
     windowOpen,
-    pickUp: (playerCode: number) => setPickedCode(playerCode),
+    pickUp: (playerId: number) => setPickedCode(playerId),
     putDown,
     /** A tap opens his panel and picks him up at once (spec/05, Moving players; S12.44); a tap on
      *  the player in hand puts him down and closes it. */
-    tap: (playerCode: number) => {
-      if (pickedCode === playerCode && selectedCode === playerCode) return showPanel(null);
-      setPickedCode(playerCode);
-      setSelectedCode(playerCode);
+    tap: (playerId: number) => {
+      if (pickedCode === playerId && selectedCode === playerId) return showPanel(null);
+      setPickedCode(playerId);
+      setSelectedCode(playerId);
     },
     showPanel,
     openWindow: (which: "formations" | "saving") => setWindowOpen(which),
-    openRoleCard: (playerCode: number) => {
+    openRoleCard: (playerId: number) => {
       putDown();
-      setWindowOpen({ roleCard: playerCode });
+      setWindowOpen({ roleCard: playerId });
     },
     closeWindow: () => setWindowOpen(null),
     /** The focus to the first of these selectors whose control can take it. */

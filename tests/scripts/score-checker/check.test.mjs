@@ -29,12 +29,12 @@ const TEAM = [
   { positions: ["W"], stats: null },
   { positions: ["CB"], stats: played(90, { goals_scored: 3 }) }, // can't play wide in midfield
   { positions: ["W"], stats: played(30, { assists: 1 }) }, // 1 + 3 = 4
-].map((man, at) => ({ ...man, playerCode: at + 1 }));
+].map((man, at) => ({ ...man, playerId: at + 1 }));
 const BY_HAND = 7 + 4 + 12 + 1 + 1 + 7 - 1 + 3 + 4 + 10 + 6;
 const STRIKER = 10;
 
-const recordOf = (fixtureCode, playerCode, stats) => ({ fixtureCode, playerCode, played: stats !== null, started: stats !== null, stats: stats ?? {} });
-const slotOf = ({ slot, playerCode }) => ({ area: slot.split("/")[0], lane: slot.split("/")[1], playerCode });
+const recordOf = (fixtureId, playerId, stats) => ({ fixtureId, playerId, played: stats !== null, started: stats !== null, stats: stats ?? {} });
+const slotOf = ({ slot, playerId }) => ({ area: slot.split("/")[0], lane: slot.split("/")[1], playerId });
 const limits = Object.fromEntries(["goalkeeper", "defence", "defensiveMidfield", "midfield", "attackingMidfield", "attack"].map((area) => [area, { minimum: 0, maximum: 5 }]));
 
 function world({ saved = BY_HAND, league = {}, week = {} } = {}) {
@@ -43,7 +43,7 @@ function world({ saved = BY_HAND, league = {}, week = {} } = {}) {
       teams: [{ _id: "a", name: "Team A" }],
       leagueRules: [{ _creationTime: 1, fromGameweek: 1, rules: { presets: [], areaLimits: limits, doubleGameweek: "bothMatches", format: "headToHead", tieBreaks: ["pointsFor"] } }],
       siteScoring: [],
-      lineups: [{ teamId: "a", fromGameweek: 16, starters: TEAM.filter(({ slot }) => slot).map(slotOf), bench: TEAM.filter(({ slot }) => !slot).map(({ playerCode }) => playerCode) }],
+      lineups: [{ teamId: "a", fromGameweek: 16, starters: TEAM.filter(({ slot }) => slot).map(slotOf), bench: TEAM.filter(({ slot }) => !slot).map(({ playerId }) => playerId) }],
       abandonedMatches: [],
       pointsOverrides: [],
       teamOverrides: [],
@@ -51,10 +51,10 @@ function world({ saved = BY_HAND, league = {}, week = {} } = {}) {
     },
     {
       gameweek: 17,
-      deadlineStars: [{ teamId: "a", players: TEAM.map(({ playerCode, positions }) => ({ playerCode, positions })), bench: [] }],
+      deadlineStars: [{ teamId: "a", players: TEAM.map(({ playerId, positions }) => ({ playerId, positions })), bench: [] }],
       matches: [{ code: MATCH }, { code: SECOND_MATCH }],
-      records: TEAM.flatMap(({ playerCode, stats, second }) => [recordOf(MATCH, playerCode, stats), ...(second ? [recordOf(SECOND_MATCH, playerCode, second)] : [])]),
-      finalScores: [{ teamId: "a", points: saved, fixtureCodes: [MATCH, SECOND_MATCH] }],
+      records: TEAM.flatMap(({ playerId, stats, second }) => [recordOf(MATCH, playerId, stats), ...(second ? [recordOf(SECOND_MATCH, playerId, second)] : [])]),
+      finalScores: [{ teamId: "a", points: saved, fixtureIds: [MATCH, SECOND_MATCH] }],
       start: { firstKickoff: FIRST_KICKOFF, finalAt: FINAL_AT },
       ...week,
     },
@@ -67,11 +67,11 @@ test("a gameweek worked out by hand is right, and a point out is wrong, with eac
   const { wrong: [team] } = checkGameweek(...world({ saved: BY_HAND + 1 }));
   expect(team).toMatchObject({ name: "Team A", saved: 55, total: 54 });
   expect(team.men.map(({ points }) => points)).toEqual([7, 4, 12, 1, 1, 7, -1, 3, 4, 10, 6]);
-  expect(team.men.filter(({ cameOn }) => cameOn).map(({ playerCode }) => playerCode)).toEqual([14]);
+  expect(team.men.filter(({ cameOn }) => cameOn).map(({ playerId }) => playerId)).toEqual([14]);
 });
 
 test("S05.7 an abandoned match never happened, so its men are subbed and score nothing", () => {
-  const [league, week] = world({ league: { abandonedMatches: [{ fixtureCode: MATCH }] } });
+  const [league, week] = world({ league: { abandonedMatches: [{ fixtureId: MATCH }] } });
   const { worked: [team] } = checkGameweek(league, week);
   expect(team.total).toBe(6);
 });
@@ -80,14 +80,14 @@ test("S22.13 S22.19 a classic league scores each man by his line, from classic's
   const lineOf = { GK: "GK", FB: "DEF", CB: "DEF", CM: "CM", W: "AM", WM: "AM", ST: "FWD" };
   const [league, week] = world();
   league.leagueRules[0].rules.classic = true;
-  week.deadlineStars[0].players = TEAM.map(({ playerCode, positions }) => ({ playerCode, positions, line: lineOf[positions[0]] }));
+  week.deadlineStars[0].players = TEAM.map(({ playerId, positions }) => ({ playerId, positions, line: lineOf[positions[0]] }));
   // The keeper's 4 saves are 2, a defender's goal 5, a midfielder's clean sheet 2, and the centre-back
   // with a hat-trick (2 + 15) is now the first sub who can come on.
   expect(checkGameweek(league, week).worked[0].men.map(({ points }) => points)).toEqual([8, 4, 11, 1, 1, 7, -1, 4, 17, 10, 6]);
 });
 
 test("the commissioner's points for a man's match, and for a team, are what count", () => {
-  const forMan = world({ league: { pointsOverrides: [{ fixtureCode: MATCH, playerCode: STRIKER, points: 1 }] } });
+  const forMan = world({ league: { pointsOverrides: [{ fixtureId: MATCH, playerId: STRIKER, points: 1 }] } });
   expect(checkGameweek(...forMan).worked[0].total).toBe(BY_HAND - 9);
   const forTeam = world({ saved: 20, league: { teamOverrides: [{ gameweek: 17, teamId: "a", points: 20 }] } });
   expect(checkGameweek(...forTeam).wrong).toEqual([]);

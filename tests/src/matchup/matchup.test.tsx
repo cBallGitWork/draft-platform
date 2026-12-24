@@ -53,7 +53,7 @@ const KICKOFF = Date.parse("2026-10-27T15:00:00Z");
 const stages = {
   beforeKickoff: headToHead({
     kind: "scored",
-    team: teamSide("Team 1", [slot("Phillips", { area: "goalkeeper", status: { kind: "yetToPlay", fixtureCode: SLOT_MATCH, kickoff: KICKOFF } }), slot("Coyle", { status: { kind: "yetToPlay", fixtureCode: SLOT_MATCH, kickoff: KICKOFF } })], [slot("Pandur", { area: "goalkeeper", counts: false })]),
+    team: teamSide("Team 1", [slot("Phillips", { area: "goalkeeper", status: { kind: "yetToPlay", fixtureId: SLOT_MATCH, kickoff: KICKOFF } }), slot("Coyle", { status: { kind: "yetToPlay", fixtureId: SLOT_MATCH, kickoff: KICKOFF } })], [slot("Pandur", { area: "goalkeeper", counts: false })]),
     opponent: teamSide("Team 2", [slot("Pickford", { area: "goalkeeper" })], []),
   }),
   live: headToHead({
@@ -65,11 +65,11 @@ const stages = {
     kind: "scored",
     team: teamSide(
       "Team 1",
-      [slot("Phillips", { area: "goalkeeper", points: 0, counts: false, status: { kind: "finished", fixtureCode: SLOT_MATCH }, autoSub: subbed("off", "Pandur") }), slot("Coyle", { points: 6, status: { kind: "finished", fixtureCode: SLOT_MATCH } })],
-      [slot("Pandur", { area: "goalkeeper", points: 3, status: { kind: "finished", fixtureCode: SLOT_MATCH }, autoSub: subbed("on", "Phillips") })],
+      [slot("Phillips", { area: "goalkeeper", points: 0, counts: false, status: { kind: "finished", fixtureId: SLOT_MATCH }, autoSub: subbed("off", "Pandur") }), slot("Coyle", { points: 6, status: { kind: "finished", fixtureId: SLOT_MATCH } })],
+      [slot("Pandur", { area: "goalkeeper", points: 3, status: { kind: "finished", fixtureId: SLOT_MATCH }, autoSub: subbed("on", "Phillips") })],
       9,
     ),
-    opponent: teamSide("Team 2", [slot("Pickford", { area: "goalkeeper", points: 7, status: { kind: "finished", fixtureCode: SLOT_MATCH } })], [], 7),
+    opponent: teamSide("Team 2", [slot("Pickford", { area: "goalkeeper", points: 7, status: { kind: "finished", fixtureId: SLOT_MATCH } })], [], 7),
   }),
 };
 const final: Matchup = (() => {
@@ -219,7 +219,7 @@ describe("each side", () => {
   });
 
   it("a starter whom no one could replace says so", async () => {
-    openMatchup({ matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [slot("Raya", { counts: true, status: { kind: "finished", fixtureCode: SLOT_MATCH }, autoSub: { kind: "unreplaced" } })], []), opponent: teamSide("Team 2", [], []) }) });
+    openMatchup({ matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [slot("Raya", { counts: true, status: { kind: "finished", fixtureId: SLOT_MATCH }, autoSub: { kind: "unreplaced" } })], []), opponent: teamSide("Team 2", [], []) }) });
     await screen.findByRole("list", { name: sidePitchLabel("Team 1") });
     expect(lineupRows("Team 1")[0]).toContain(autoSubWords.unreplaced);
   });

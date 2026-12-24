@@ -18,11 +18,11 @@ import {
   strikerReplacedBy,
 } from "../../support/convex/autoSubs.harness";
 
-/** The lineup as it is read once `playerCode` has left the squad: without him, his slot vacated. */
-function leftSquad(lineup: Lineup, playerCode: number): { held: Lineup; vacated: Placement[] } {
+/** The lineup as it is read once `playerId` has left the squad: without him, his slot vacated. */
+function leftSquad(lineup: Lineup, playerId: number): { held: Lineup; vacated: Placement[] } {
   return {
-    held: { ...lineup, starters: lineup.starters.filter((starter) => starter.playerCode !== playerCode) },
-    vacated: lineup.starters.filter((starter) => starter.playerCode === playerCode),
+    held: { ...lineup, starters: lineup.starters.filter((starter) => starter.playerId !== playerId) },
+    vacated: lineup.starters.filter((starter) => starter.playerId === playerId),
   };
 }
 
@@ -34,7 +34,7 @@ describe("a slot left empty by a starter who left the squad", () => {
 
     expect(result.substitutions).toEqual([strikerReplacedBy(SECOND)]);
     expect(result.unfilled).toEqual([]);
-    expect(result.lineup.starters).toContainEqual({ playerCode: SECOND, ...STRIKERS_CELL });
+    expect(result.lineup.starters).toContainEqual({ playerId: SECOND, ...STRIKERS_CELL });
     expect(result.lineup.starters).toHaveLength(STARTER_COUNT);
     // He is no one's to bench: he left.
     expect(result.lineup.bench).toEqual([FIRST]);
@@ -102,6 +102,6 @@ describe("a slot left empty by a starter who left the squad", () => {
     const { held, vacated } = leftSquad(lineup, STRIKER);
     // Vacated, yet the striker still stands in it; vacated by a man still on the bench.
     expect(() => autoSubs(lineup, positions, plays(lineup, []), openLimits(), vacated)).toThrow(/cellShared/);
-    expect(() => autoSubs(held, positions, plays(held, []), openLimits(), [{ ...vacated[0], playerCode: FIRST }])).toThrow(/playerTwice/);
+    expect(() => autoSubs(held, positions, plays(held, []), openLimits(), [{ ...vacated[0], playerId: FIRST }])).toThrow(/playerTwice/);
   });
 });

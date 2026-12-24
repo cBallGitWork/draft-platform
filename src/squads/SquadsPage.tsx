@@ -43,7 +43,7 @@ export function SquadsPage({ league, seam, inSection = false }: { league: League
 
 function Squads({ leagueId, seam, squads, invitesAt }: { leagueId: Id<"leagues">; seam: SquadsSeam; squads: readonly SquadWithWarnings[]; invitesAt: string }) {
   const [teamId, pickTeam] = useChoiceAmong(squads.map((squad) => squad.teamId));
-  const [playerCode, pickPlayer] = useState<number | null>(null);
+  const [playerId, pickPlayer] = useState<number | null>(null);
   const squad = squads.find((each) => each.teamId === teamId);
   function open(team: Id<"teams">, code: number | null) {
     pickTeam(team);
@@ -53,7 +53,7 @@ function Squads({ leagueId, seam, squads, invitesAt }: { leagueId: Id<"leagues">
     <div className="grid items-start gap-2 lg:grid-cols-commissioner-squads">
       <TeamsPanel squads={squads} picked={teamId} onPick={(team) => open(team, null)} />
       {squad !== undefined && (
-        <PickedTeam leagueId={leagueId} seam={seam} squads={squads} squad={squad} playerCode={playerCode} pickPlayer={pickPlayer} open={open} invitesAt={invitesAt} />
+        <PickedTeam leagueId={leagueId} seam={seam} squads={squads} squad={squad} playerId={playerId} pickPlayer={pickPlayer} open={open} invitesAt={invitesAt} />
       )}
     </div>
   );
@@ -66,7 +66,7 @@ function PickedTeam({
   seam,
   squads,
   squad,
-  playerCode,
+  playerId,
   pickPlayer,
   open,
   invitesAt,
@@ -75,14 +75,14 @@ function PickedTeam({
   seam: SquadsSeam;
   squads: readonly SquadWithWarnings[];
   squad: SquadWithWarnings;
-  playerCode: number | null;
+  playerId: number | null;
   pickPlayer: (code: number | null) => void;
   /** Opens a player on another team. */
   open: (team: Id<"teams">, code: number) => void;
   invitesAt: string;
 }) {
   const players = seam.useTeamPlayers(leagueId, squad.teamId);
-  const player = players?.find(({ code }) => code === playerCode);
+  const player = players?.find(({ code }) => code === playerId);
   const table = useRef<HTMLDivElement>(null);
   /** A player moved or released takes his panel with him, so the focus goes back to the squad. */
   function gone() {
@@ -103,7 +103,7 @@ function PickedTeam({
               <Loading className="px-3 py-2">{loadingTeamWords}</Loading>
             </Panel>
           ) : (
-            <TeamSquad squad={squad} players={players} picked={playerCode} onPick={pickPlayer} />
+            <TeamSquad squad={squad} players={players} picked={playerId} onPick={pickPlayer} />
           )}
         </div>
         {/* Keyed on the team, so a refusal or a player picked for one is never read as another's. */}

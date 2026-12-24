@@ -62,7 +62,7 @@ async function nearMatches(ctx: QueryCtx, hour: number, margins: HeldClock["marg
       fixture.droppedAt === undefined && fixture.gameweek !== null && fixture.kickoff !== null,
   );
   return Promise.all(
-    inPlay.map(async ({ code, gameweek, kickoff }) => ({ gameweek, fixtureCode: code, kickoff, fullTimeAt: (await statusOf(ctx, code))?.fullTimeAt ?? null })),
+    inPlay.map(async ({ code, gameweek, kickoff }) => ({ gameweek, fixtureId: code, kickoff, fullTimeAt: (await statusOf(ctx, code))?.fullTimeAt ?? null })),
   );
 }
 

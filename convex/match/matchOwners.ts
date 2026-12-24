@@ -9,7 +9,7 @@ import type { QueryCtx } from "../_generated/server";
 import { namedCodes } from "../lineup/lineup";
 import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
 import { teamsOf } from "../shared/leagueAccess";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerId } from "../shared/players";
 import { ownerOf } from "../squads/squadPlace";
 
 
@@ -27,33 +27,33 @@ export async function deadlineLineupsOf(ctx: QueryCtx, leagueId: Id<"leagues">, 
   return { gameweek, teams, lineups: await lineupsInGameweek(ctx, leagueId, teams.map((team) => team._id), gameweek) };
 }
 
-/** Each of `playerCodes` some team holds, by that team: in its lineup in the begun gameweek
+/** Each of `playerIds` some team holds, by that team: in its lineup in the begun gameweek
  *  `deadlineLineups` holds, or now while it is null. */
 export async function matchOwnersOf(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   deadlineLineups: DeadlineLineups | null,
-  playerCodes: readonly PlayerCode[],
-): Promise<Map<PlayerCode, Doc<"teams">>> {
-  return deadlineLineups === null ? ownersNowOf(ctx, leagueId, playerCodes) : deadlineOwnersOf(deadlineLineups, playerCodes);
+  playerIds: readonly PlayerId[],
+): Promise<Map<PlayerId, Doc<"teams">>> {
+  return deadlineLineups === null ? ownersNowOf(ctx, leagueId, playerIds) : deadlineOwnersOf(deadlineLineups, playerIds);
 }
 
-async function ownersNowOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerCodes: readonly PlayerCode[]): Promise<Map<PlayerCode, Doc<"teams">>> {
+async function ownersNowOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerIds: readonly PlayerId[]): Promise<Map<PlayerId, Doc<"teams">>> {
   const owner = await ownerOf(ctx, leagueId);
-  const owners = new Map<PlayerCode, Doc<"teams">>();
-  for (const playerCode of playerCodes) {
-    const team = await owner(playerCode);
-    if (team !== null) owners.set(playerCode, team);
+  const owners = new Map<PlayerId, Doc<"teams">>();
+  for (const playerId of playerIds) {
+    const team = await owner(playerId);
+    if (team !== null) owners.set(playerId, team);
   }
   return owners;
 }
 
-function deadlineOwnersOf({ teams, lineups }: DeadlineLineups, playerCodes: readonly PlayerCode[]): Map<PlayerCode, Doc<"teams">> {
-  const inThisMatch = new Set(playerCodes);
-  const owners = new Map<PlayerCode, Doc<"teams">>();
+function deadlineOwnersOf({ teams, lineups }: DeadlineLineups, playerIds: readonly PlayerId[]): Map<PlayerId, Doc<"teams">> {
+  const inThisMatch = new Set(playerIds);
+  const owners = new Map<PlayerId, Doc<"teams">>();
   for (const team of teams) {
-    for (const playerCode of namedCodes(lineups.get(team._id)!)) {
-      if (inThisMatch.has(playerCode)) owners.set(playerCode, team);
+    for (const playerId of namedCodes(lineups.get(team._id)!)) {
+      if (inThisMatch.has(playerId)) owners.set(playerId, team);
     }
   }
   return owners;

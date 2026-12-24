@@ -31,10 +31,10 @@ test.each([{ classic: true }, { classic: false }])("a lineup's players are each 
 // Why the live check may read a lineup's players off the squad (leagues/liveCheckLeague.ts).
 test("a lineup held names the squad and no one else, once a starter and a bench player have left and another has joined", () => {
   const [starterGone, ...starters] = STARTERS;
-  const [benchGone, ...bench] = SQUAD.filter((playerCode) => !STARTERS.includes(playerCode));
+  const [benchGone, ...bench] = SQUAD.filter((playerId) => !STARTERS.includes(playerId));
   const joined = Math.max(...SQUAD) + 1;
   const squad = [...starters, ...bench, joined];
-  const saved = { starters: [starterGone!, ...starters].map((playerCode) => ({ playerCode })), bench: [benchGone!, ...bench] };
+  const saved = { starters: [starterGone!, ...starters].map((playerId) => ({ playerId })), bench: [benchGone!, ...bench] };
 
   expect([...namedCodes(reconciled(saved, squad).lineup)].sort()).toEqual([...squad].sort());
 });

@@ -13,7 +13,7 @@ import { ARRIZABALAGA, RAYA, SQUAD, STARTERS, WHITE, at, openedPitch, undo } fro
 const STAR_KEEPER = { ...ARRIZABALAGA, stars: [{ area: "goalkeeper" as const, role: "sweeperKeeper", stars: 5 }] };
 const RATED = openTactics({
   squad: SQUAD.map((member) => (member === ARRIZABALAGA ? STAR_KEEPER : member)),
-  lineup: { fromGameweek: TACTICS_GAMEWEEK, starters: STARTERS, bench: [ARRIZABALAGA.playerCode, WHITE.playerCode], leftSquad: [], joinedBench: [], vacated: [] },
+  lineup: { fromGameweek: TACTICS_GAMEWEEK, starters: STARTERS, bench: [ARRIZABALAGA.playerId, WHITE.playerId], leftSquad: [], joinedBench: [], vacated: [] },
 });
 
 it("puts the best-starred player in each slot of the formation, on his best role, and saves it; Undo takes it back", async () => {
@@ -23,11 +23,11 @@ it("puts the best-starred player in each slot of the formation, on his best role
   expect(app.myTeam.lineupChanges.save).toHaveBeenLastCalledWith(league.leagueId, {
     // Arrizabalaga's five stars beat Raya's none; Saliba, Rice and Havertz have nobody better.
     starters: expect.arrayContaining([{ ...at(ARRIZABALAGA, { area: "goalkeeper", lane: "centre" }), role: "sweeperKeeper" }, ...STARTERS.slice(1)]),
-    bench: [RAYA.playerCode, WHITE.playerCode],
+    bench: [RAYA.playerId, WHITE.playerId],
     instructions: OPEN_PICKED,
   });
   expect(app.myTeam.lineupChanges.save.mock.lastCall?.[1].starters).toHaveLength(STARTERS.length);
 
   await userEvent.click(undo());
-  expect(app.myTeam.lineupChanges.save).toHaveBeenLastCalledWith(league.leagueId, { starters: STARTERS, bench: [ARRIZABALAGA.playerCode, WHITE.playerCode], instructions: OPEN_PICKED });
+  expect(app.myTeam.lineupChanges.save).toHaveBeenLastCalledWith(league.leagueId, { starters: STARTERS, bench: [ARRIZABALAGA.playerId, WHITE.playerId], instructions: OPEN_PICKED });
 });

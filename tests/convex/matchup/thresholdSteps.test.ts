@@ -199,7 +199,7 @@ const CONVEX_BYTES_READ = 16 * 1024 * 1024;
 /** A stored step's size at worst, written out with its field names and the catalogue's longest stat
  *  name. */
 const STEP_BYTES =
-  JSON.stringify({ playerCode: 999_999, stat: STAT_CATALOGUE.reduce((longest, { stat }) => (stat.length > longest.length ? stat : longest), ""), from: 999, to: 999, minutes: 120 }).length;
+  JSON.stringify({ playerId: 999_999, stat: STAT_CATALOGUE.reduce((longest, { stat }) => (stat.length > longest.length ? stat : longest), ""), from: 999, to: 999, minutes: 120 }).length;
 
 test("every live read of a match fits its rows with room, and a double gameweek's rows stay under Convex's documents read", () => {
   expect(THRESHOLD_STEP_READS_MOST).toBeGreaterThanOrEqual(LIVE_READS + Math.ceil(busiest(WITH_FIRST_ROLES) / THRESHOLD_STEPS_A_ROW));
@@ -218,7 +218,7 @@ test("under the roles' first values, a double gameweek's busy matches stay far u
 
 /** Hull v Everton's merged records, Hull's scorer having played `minutes`. */
 const at = (minutes: number) =>
-  mergedHullEverton().map((record) => (record.playerCode === HULL_SCORER ? { ...record, stats: { ...record.stats, minutes } } : record));
+  mergedHullEverton().map((record) => (record.playerId === HULL_SCORER ? { ...record, stats: { ...record.stats, minutes } } : record));
 
 test("each live read stores the steps its records show over the last, with the clock then", async () => {
   const league = await scoresLeague();
@@ -228,7 +228,7 @@ test("each live read stores the steps its records show over the last, with the c
   await liveRecords(league, at(61), 61);
 
   const steps = await league.t.run((ctx) => thresholdStepsOf(ctx, HULL_EVERTON));
-  const his = steps.filter((step) => step.playerCode === HULL_SCORER && step.stat === "minutes");
+  const his = steps.filter((step) => step.playerId === HULL_SCORER && step.stat === "minutes");
   // Past 1 minute is none: his kick-off line already says he played.
   expect(his.map(({ from, to, minutes, minute }) => ({ from, to, minutes, minute }))).toEqual([{ from: 30, to: 61, minutes: 61, minute: 61 }]);
 });
@@ -244,7 +244,7 @@ test("a read's steps are stored in one row, and a read that showed none stores n
   const rows = await league.t.run((ctx) => ctx.db.query("thresholdStepReads").collect());
   // The minute-31 read moved nothing, so only the minute-61 read added a row.
   expect(rows.map(({ minute }) => minute)).toEqual([...first.map(({ minute }) => minute), 61]);
-  expect(rows.at(-1)?.steps).toContainEqual({ playerCode: HULL_SCORER, stat: "minutes", from: 30, to: 61, minutes: 61 });
+  expect(rows.at(-1)?.steps).toContainEqual({ playerId: HULL_SCORER, stat: "minutes", from: 30, to: 61, minutes: 61 });
 });
 
 test("a site set that can't be read stores no steps, logs why, and the records are still written", async () => {
@@ -254,7 +254,7 @@ test("a site set that can't be read stores no steps, logs why, and the records a
   const { thresholdSteps } = await liveRecords(league, mergedHullEverton(), 30);
   expect(logged).toHaveBeenCalledWith(expect.stringContaining(`match ${HULL_EVERTON}'s threshold steps weren't stored`));
   // Handed back for the threshold lines feed's row (#522), so the feeds page and the admin hear.
-  expect(thresholdSteps).toMatchObject({ fixtureCode: HULL_EVERTON, ok: false, error: expect.any(String) });
+  expect(thresholdSteps).toMatchObject({ fixtureId: HULL_EVERTON, ok: false, error: expect.any(String) });
   expect(await league.t.run((ctx) => ctx.db.query("thresholdStepReads").collect())).toEqual([]);
   expect(await league.t.run((ctx) => ctx.db.query("playerMatchStats").collect())).toHaveLength(mergedHullEverton().length);
 });

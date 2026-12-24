@@ -42,11 +42,11 @@ function readOf(raw: RawFixture, stateId: number = SM_STATE.fullTime): Sportmonk
 
 /** A man's whole record; his stats alone come from `recordOf`. */
 const sportmonksRecordOf = (records: ReturnType<typeof sportmonksPlayerStats>, player: number) =>
-  records.find((record) => record.playerCode === player)!;
+  records.find((record) => record.playerId === player)!;
 
 test("the recorded Scottish match maps to one record per named man, keyed on Sportmonks' ids", () => {
   const records = sportmonksPlayerStats(oldFirm());
-  expect(records.map(({ playerCode, fixtureCode, clubCode, started, played }) => [playerCode, fixtureCode, clubCode, started, played])).toEqual([
+  expect(records.map(({ playerId, fixtureId, clubId, started, played }) => [playerId, fixtureId, clubId, started, played])).toEqual([
     [SM.schmeichel, SM.oldFirm, SM.celtic, true, true],
     [SM.kyogo, SM.oldFirm, SM.celtic, true, true],
     [SM.mcCowan, SM.oldFirm, SM.celtic, false, true],
@@ -118,7 +118,7 @@ test("in a 3-1 that went 1-0, 2-0, 2-1, 3-1, the winning goal is the 1-0", () =>
     ]),
   );
   const winner = sportmonksPlayerStats(read).filter((record) => record.stats[WORKED_OUT.winningGoal] === 1);
-  expect(winner.map((record) => record.playerCode)).toEqual([SM.schmeichel]);
+  expect(winner.map((record) => record.playerId)).toEqual([SM.schmeichel]);
 });
 
 test("nobody has the winning goal when it was an own goal, or in a draw, where everyone who played draws", () => {
@@ -191,7 +191,7 @@ test("a man sent twice in one match is one man, the later row winning (S07.13)",
     raw.lineups!.push({ ...kyogo, details: [{ type_id: 119, data: { value: 70 } }] });
   });
   const records = sportmonksPlayerStats(twice);
-  expect(records.map((record) => record.playerCode)).toEqual([SM.schmeichel, SM.kyogo, SM.mcCowan, SM.tavernier]);
+  expect(records.map((record) => record.playerId)).toEqual([SM.schmeichel, SM.kyogo, SM.mcCowan, SM.tavernier]);
   expect(recordOf(records, SM.kyogo).minutes).toBe(70);
 });
 
@@ -210,7 +210,7 @@ test("the live tick stores each man's stats, and a match whose stats can't be wo
   vi.stubGlobal("fetch", vi.fn(async () => Response.json(read)));
   await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
   const held = await t.run((ctx) => ctx.db.query("playerMatchStats").collect());
-  expect(held.map(({ playerCode, played, state }) => [playerCode, played, state])).toEqual([
+  expect(held.map(({ playerId, played, state }) => [playerId, played, state])).toEqual([
     [SM.schmeichel, true, "provisional"],
     [SM.kyogo, true, "provisional"],
     [SM.mcCowan, true, "provisional"],
@@ -224,7 +224,7 @@ test("the live tick stores each man's stats, and a match whose stats can't be wo
   const [, row] = await ticks(t);
   expect(row.outcome).toEqual({
     ok: true,
-    matches: [{ fixtureCode: SM.oldFirm, ok: false, error: `players' stats: Sportmonks sent goal 504 in match ${SM.oldFirm} with result null` }],
+    matches: [{ fixtureId: SM.oldFirm, ok: false, error: `players' stats: Sportmonks sent goal 504 in match ${SM.oldFirm} with result null` }],
   });
 });
 
@@ -235,7 +235,7 @@ test("S14.8 each starter's record keeps where he lined up, in the formation his 
   const placeOf = ({ code }: { code: number }) => sportmonksRecordOf(records, code).formationPlace;
   // The recording sends the formations too: 5-4-1 for Hull, 4-2-3-1 for Everton.
   const drawn = new Map(raw.formations!.map(({ participant_id, formation }) => [participant_id, formation]));
-  for (const { started, clubCode, formationPlace } of records) expect(formationPlace?.formation).toBe(started ? drawn.get(clubCode!) : undefined);
+  for (const { started, clubId, formationPlace } of records) expect(formationPlace?.formation).toBe(started ? drawn.get(clubId!) : undefined);
   expect([placeOf(coyle)!.line, placeOf(mcBurnie)]).toEqual([1, { formation: "5-4-1", line: 3, place: 0 }]);
   expect(placeOf(johnson)).toMatchObject({ formation: "4-2-3-1", line: 3 });
   expect(sportmonksRecordOf(records, belloumi.code)).not.toHaveProperty("formationPlace");
@@ -246,7 +246,7 @@ test.each([["unsent", null], ["in another form", "left"]])("a side with one star
   const whole = sportmonksPlayerStats(readOf(raw));
   raw.lineups!.find(({ player_id }) => player_id === FULL_STATS.mcBurnie.code)!.formation_field = field;
   const records = sportmonksPlayerStats(readOf(raw));
-  const hull = sportmonksRecordOf(records, FULL_STATS.mcBurnie.code).clubCode;
-  expect(records.filter(({ formationPlace }) => formationPlace !== undefined).map(({ clubCode }) => clubCode)).toEqual(Array(11).fill(records.find(({ clubCode }) => clubCode !== hull)!.clubCode));
+  const hull = sportmonksRecordOf(records, FULL_STATS.mcBurnie.code).clubId;
+  expect(records.filter(({ formationPlace }) => formationPlace !== undefined).map(({ clubId }) => clubId)).toEqual(Array(11).fill(records.find(({ clubId }) => clubId !== hull)!.clubId));
   expect(records.map(({ stats }) => stats)).toEqual(whole.map(({ stats }) => stats));
 });

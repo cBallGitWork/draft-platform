@@ -53,35 +53,35 @@ export const HULL_STRIKER = 169432;
 export const HULL_BENCH_STRIKER = 631000;
 const cell = (area: Cell["area"], lane: Cell["lane"]): Cell => ({ area, lane });
 /** A starter and the cell he stands in, as a stored lineup holds him. */
-type Starter = Cell & { playerCode: number };
+type Starter = Cell & { playerId: number };
 export const HULL_STARTERS: Starter[] = [
-  { playerCode: PHILLIPS, ...cell("goalkeeper", "centre") },
-  { playerCode: 606930, ...cell("defence", "left") },
-  { playerCode: 193278, ...cell("defence", "leftCentre") },
-  { playerCode: 108416, ...cell("defence", "centre") },
-  { playerCode: 232351, ...cell("defence", "rightCentre") },
-  { playerCode: 146426, ...cell("defence", "right") },
-  { playerCode: 243951, ...cell("midfield", "left") },
-  { playerCode: 243413, ...cell("midfield", "leftCentre") },
-  { playerCode: HULL_SCORER, ...cell("midfield", "rightCentre") },
-  { playerCode: 101282, ...cell("midfield", "right") },
-  { playerCode: HULL_STRIKER, ...cell("attack", "centre") },
+  { playerId: PHILLIPS, ...cell("goalkeeper", "centre") },
+  { playerId: 606930, ...cell("defence", "left") },
+  { playerId: 193278, ...cell("defence", "leftCentre") },
+  { playerId: 108416, ...cell("defence", "centre") },
+  { playerId: 232351, ...cell("defence", "rightCentre") },
+  { playerId: 146426, ...cell("defence", "right") },
+  { playerId: 243951, ...cell("midfield", "left") },
+  { playerId: 243413, ...cell("midfield", "leftCentre") },
+  { playerId: HULL_SCORER, ...cell("midfield", "rightCentre") },
+  { playerId: 101282, ...cell("midfield", "right") },
+  { playerId: HULL_STRIKER, ...cell("attack", "centre") },
 ];
 /** Their keeper first, then Belloumi (on at 64, a goal), then the rest of Hull's bench. */
 export const HULL_BENCH = [HULL_KEEPER, BELLOUMI, 496181, 608227, 445028, 160817, HULL_BENCH_STRIKER, 597462, 490094];
 
 export const EVERTON_STARTERS: Starter[] = [
-  { playerCode: 111234, ...cell("goalkeeper", "centre") },
-  { playerCode: 17761, ...cell("defence", "left") },
-  { playerCode: 480455, ...cell("defence", "leftCentre") },
-  { playerCode: 106611, ...cell("defence", "rightCentre") },
-  { playerCode: 154043, ...cell("defence", "right") },
-  { playerCode: 609873, ...cell("midfield", "left") },
-  { playerCode: 232928, ...cell("midfield", "leftCentre") },
-  { playerCode: 242898, ...cell("midfield", "centre") },
-  { playerCode: DEWSBURY_HALL, ...cell("midfield", "rightCentre") },
-  { playerCode: 114283, ...cell("midfield", "right") },
-  { playerCode: 586309, ...cell("attack", "centre") },
+  { playerId: 111234, ...cell("goalkeeper", "centre") },
+  { playerId: 17761, ...cell("defence", "left") },
+  { playerId: 480455, ...cell("defence", "leftCentre") },
+  { playerId: 106611, ...cell("defence", "rightCentre") },
+  { playerId: 154043, ...cell("defence", "right") },
+  { playerId: 609873, ...cell("midfield", "left") },
+  { playerId: 232928, ...cell("midfield", "leftCentre") },
+  { playerId: 242898, ...cell("midfield", "centre") },
+  { playerId: DEWSBURY_HALL, ...cell("midfield", "rightCentre") },
+  { playerId: 114283, ...cell("midfield", "right") },
+  { playerId: 586309, ...cell("attack", "centre") },
 ];
 export const EVERTON_BENCH = [502697, 496661, 244860, 629068, 229600, 550615, 513466, 512462, 128295];
 
@@ -116,20 +116,20 @@ export async function scoresLeague({ bobSaves = true, catToo = false, atConvexLi
   const names = new Map(recordedGw6().season.teams.flatMap(({ players = [] }) => players.map(({ player_id, player }) => [player_id, player!.display_name!])));
   await t.run(async (ctx) => {
     await insertSeasonGameweeks(ctx);
-    await ctx.db.insert("fixtures", { code: HULL_EVERTON, gameweek: GAMEWEEK, homeClubCode: HULL, awayClubCode: EVERTON, kickoff: LEAGUE_KICKOFF });
+    await ctx.db.insert("fixtures", { code: HULL_EVERTON, gameweek: GAMEWEEK, homeClubId: HULL, awayClubId: EVERTON, kickoff: LEAGUE_KICKOFF });
     const squads: [Id<"teams">, number, Starter[], number[]][] = [
       [annsTeam, HULL, HULL_STARTERS, HULL_BENCH],
       [bobsTeam, EVERTON, EVERTON_STARTERS, EVERTON_BENCH],
     ];
-    for (const [teamId, clubCode, starters, bench] of squads) {
+    for (const [teamId, clubId, starters, bench] of squads) {
       const positionOf = new Map<number, Position>([
-        ...starters.map(({ playerCode, area, lane }) => [playerCode, positionOfSlot({ area, lane })] as const),
+        ...starters.map(({ playerId, area, lane }) => [playerId, positionOfSlot({ area, lane })] as const),
         ...bench.map((code) => [code, BENCH_POSITION.get(code)!] as const),
       ]);
       for (const [code, position] of positionOf) {
         const name = names.get(code)!;
-        await insertPlayers(ctx, [{ code, name, fullName: name, clubCode, positions: [position] }]);
-        await ctx.db.insert("squadPlayers", { leagueId, teamId, playerCode: code });
+        await insertPlayers(ctx, [{ code, name, fullName: name, clubId, positions: [position] }]);
+        await ctx.db.insert("squadPlayers", { leagueId, teamId, playerId: code });
       }
       const saves = teamId === annsTeam || bobSaves;
       const first = () => firstLineup([...positionOf.keys()], new Map([...positionOf].map(([code, position]) => [code, [position]])), { ...FIRST_RULES, mode: NOT_CLASSIC });
@@ -197,14 +197,14 @@ export const lineupOf = (side: MatchupSide) => {
   return side.lineup;
 };
 /** One man's slot in a side's lineup, starter or bench. */
-export const slotOf = (side: MatchupSide, playerCode: number): MatchupSlot =>
-  [...lineupOf(side).starters, ...lineupOf(side).bench].find((slot) => slot.playerCode === playerCode)!;
+export const slotOf = (side: MatchupSide, playerId: number): MatchupSlot =>
+  [...lineupOf(side).starters, ...lineupOf(side).bench].find((slot) => slot.playerId === playerId)!;
 
 /** A side's points worked out here, player by player, from the records: those who count, each at
  *  the cell he counts in. */
 export function sideTotal(records: readonly PlayerMatchRecord[], counting: readonly Starter[]): number {
-  const byCode = new Map(records.map((record) => [record.playerCode, record]));
-  const points = counting.map(({ playerCode, area, lane }) => scoreMatch(byCode.get(playerCode)!.stats, FIRST_SCORING, { area, lane }).total!);
+  const byCode = new Map(records.map((record) => [record.playerId, record]));
+  const points = counting.map(({ playerId, area, lane }) => scoreMatch(byCode.get(playerId)!.stats, FIRST_SCORING, { area, lane }).total!);
   return inTenths(points.reduce((sum, each) => sum + each, 0));
 }
 
@@ -226,23 +226,23 @@ export const BOBS_FIRST_POINTS = EVERTON_POINTS;
 
 /** Hull's side once the match is over: their keeper in goal for Phillips. */
 export const HULL_AFTER_SUB: Starter[] = HULL_STARTERS.map((starter) =>
-  starter.playerCode === PHILLIPS ? { ...starter, playerCode: HULL_KEEPER } : starter,
+  starter.playerId === PHILLIPS ? { ...starter, playerId: HULL_KEEPER } : starter,
 );
 
-/** Ann's saved lineup gives her starter `playerCode` the role `role`, as Tactics saves it. */
-export const giveAnnsStarterRole = ({ t, annsTeam }: ScoresLeague, playerCode: number, role: string) =>
+/** Ann's saved lineup gives her starter `playerId` the role `role`, as Tactics saves it. */
+export const giveAnnsStarterRole = ({ t, annsTeam }: ScoresLeague, playerId: number, role: string) =>
   t.run(async (ctx) => {
     const lineup = (await ctx.db.query("lineups").collect()).find((each) => each.teamId === annsTeam)!;
-    const starters = lineup.starters.map((starter) => (starter.playerCode === playerCode ? { ...starter, role } : starter));
+    const starters = lineup.starters.map((starter) => (starter.playerId === playerId ? { ...starter, role } : starter));
     await ctx.db.patch("lineups", lineup._id, { starters });
   });
 
-/** `playerCode` leaves Ann's squad after her lineup was saved, which still names him (#597). */
-export const leavesAnnsSquad = ({ t, leagueId }: ScoresLeague, playerCode: number) =>
+/** `playerId` leaves Ann's squad after her lineup was saved, which still names him (#597). */
+export const leavesAnnsSquad = ({ t, leagueId }: ScoresLeague, playerId: number) =>
   t.run(async (ctx) => {
     const owned = (await ctx.db
       .query("squadPlayers")
-      .withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode))
+      .withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId).eq("playerId", playerId))
       .unique())!;
     await ctx.db.delete("squadPlayers", owned._id);
   });
@@ -254,13 +254,13 @@ export function annsSquadAndEvery({ t, leagueId, annsTeam }: ScoresLeague, gamew
   return t.run(async (ctx) => {
     const held = (await ctx.db.get("leagues", leagueId))!;
     const reads = await leagueReads(ctx, held, (await seasonRules(ctx, leagueId))!);
-    const rowsOf = async (playerCode: number): Promise<PlayerRows> => {
-      const records = await ctx.db.query("playerMatchStats").withIndex("by_playerCode_and_competition_and_season", (q) => q.eq("playerCode", playerCode)).collect();
+    const rowsOf = async (playerId: number): Promise<PlayerRows> => {
+      const records = await ctx.db.query("playerMatchStats").withIndex("by_playerId_and_competition_and_season", (q) => q.eq("playerId", playerId)).collect();
       const overrides = await ctx.db
         .query("pointsOverrides")
-        .withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode))
+        .withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId).eq("playerId", playerId))
         .collect();
-      return { records: new Map(records.map((row) => [row.fixtureCode, row])), overrides: new Map(overrides.map((row) => [row.fixtureCode, row.points])) };
+      return { records: new Map(records.map((row) => [row.fixtureId, row])), overrides: new Map(overrides.map((row) => [row.fixtureId, row.points])) };
     };
     const ofSquad = await squadGameweek(ctx, reads, gameweek, annsTeam, rowsOf);
     const ofEvery = await workedOutGameweek(ctx, reads, gameweek, [annsTeam]);

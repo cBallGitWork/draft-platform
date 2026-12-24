@@ -66,10 +66,10 @@ export const makeUndraftedClaimable = internalMutation({
   returns: v.null(),
   handler: async (ctx, { leagueId, claimableFrom }) => {
     if ((await ctx.db.get("leagues", leagueId)) === null) return null;
-    const onWaivers = new Map((await waiverRowsIn(ctx, leagueId)).map((row) => [row.playerCode, row]));
+    const onWaivers = new Map((await waiverRowsIn(ctx, leagueId)).map((row) => [row.playerId, row]));
     for (const { code } of await undraftedIn(ctx, leagueId)) {
       const held = onWaivers.get(code);
-      if (held === undefined) await ctx.db.insert("waiverPlayers", { leagueId, playerCode: code, claimableFrom });
+      if (held === undefined) await ctx.db.insert("waiverPlayers", { leagueId, playerId: code, claimableFrom });
       else if (held.claimableFrom < claimableFrom) await ctx.db.patch("waiverPlayers", held._id, { claimableFrom });
     }
     await undraftedDone(ctx, leagueId);

@@ -65,23 +65,23 @@ async function roomOn(ctx: QueryCtx, team: Doc<"teams">): Promise<void> {
   if ((await squadOf(ctx, team._id)).length >= MOST_IN_SQUAD) refuse(squadRefusals.squadFull);
 }
 
-const placement = { leagueId: v.id("leagues"), playerCode: v.number(), teamId: v.id("teams") };
+const placement = { leagueId: v.id("leagues"), playerId: v.number(), teamId: v.id("teams") };
 
 /** Puts a free agent on a team. A player who has left the Premier League can't join one. */
 export const assign = mutation({
   args: placement,
   returns: v.null(),
-  handler: async (ctx, { leagueId, playerCode, teamId }) => {
+  handler: async (ctx, { leagueId, playerId, teamId }) => {
     const { email: by } = await squadChangerOf(ctx, leagueId);
-    const player = await playerOrRefuse(ctx, playerCode);
+    const player = await playerOrRefuse(ctx, playerId);
     if (hasLeft(player)) refuse(squadRefusals.playerGone(player.name));
     const team = await teamIn(ctx, leagueId, teamId);
-    const place = await placeOf(ctx, leagueId, playerCode);
+    const place = await placeOf(ctx, leagueId, playerId);
     if (place !== null) refuse(squadRefusals.alreadyOwned(player.name, (await teamIn(ctx, leagueId, place.teamId)).name));
     await roomOn(ctx, team);
-    await joinSquad(ctx, { leagueId, teamId, playerCode });
-    await offWaivers(ctx, leagueId, playerCode);
-    await recordEvent(ctx, leagueId, by, { kind: "playerAssigned", playerCode, playerName: player.name, teamId, teamName: team.name });
+    await joinSquad(ctx, { leagueId, teamId, playerId });
+    await offWaivers(ctx, leagueId, playerId);
+    await recordEvent(ctx, leagueId, by, { kind: "playerAssigned", playerId, playerName: player.name, teamId, teamName: team.name });
     await pickFirstLineupAgain(ctx, leagueId, teamId);
     return null;
   },
@@ -91,18 +91,18 @@ export const assign = mutation({
 export const move = mutation({
   args: placement,
   returns: v.null(),
-  handler: async (ctx, { leagueId, playerCode, teamId }) => {
+  handler: async (ctx, { leagueId, playerId, teamId }) => {
     const { email: by } = await squadChangerOf(ctx, leagueId);
-    const player = await playerOrRefuse(ctx, playerCode);
+    const player = await playerOrRefuse(ctx, playerId);
     const team = await teamIn(ctx, leagueId, teamId);
-    const place = (await placeOf(ctx, leagueId, playerCode)) ?? refuse(squadRefusals.freeAgent(player.name));
+    const place = (await placeOf(ctx, leagueId, playerId)) ?? refuse(squadRefusals.freeAgent(player.name));
     if (place.teamId === teamId) refuse(squadRefusals.alreadyThere(player.name, team.name));
     await roomOn(ctx, team);
     const from = await teamIn(ctx, leagueId, place.teamId);
     await joinAnother(ctx, place, teamId);
     await recordEvent(ctx, leagueId, by, {
       kind: "playerMoved",
-      playerCode,
+      playerId,
       playerName: player.name,
       teamId,
       teamName: team.name,
@@ -111,26 +111,26 @@ export const move = mutation({
     });
     await pickFirstLineupAgain(ctx, leagueId, teamId);
     await pickFirstLineupAgain(ctx, leagueId, from._id);
-    await closeOffersHolding(ctx, leagueId, from._id, [playerCode]);
+    await closeOffersHolding(ctx, leagueId, from._id, [playerId]);
     return null;
   },
 });
 
 /** Releases a player from his team to free agency. */
 export const release = mutation({
-  args: { leagueId: v.id("leagues"), playerCode: v.number() },
+  args: { leagueId: v.id("leagues"), playerId: v.number() },
   returns: v.null(),
-  handler: async (ctx, { leagueId, playerCode }) => {
+  handler: async (ctx, { leagueId, playerId }) => {
     const { email: by, league } = await squadChangerOf(ctx, leagueId);
-    const player = await playerOrRefuse(ctx, playerCode);
-    const place = (await placeOf(ctx, leagueId, playerCode)) ?? refuse(squadRefusals.freeAgent(player.name));
+    const player = await playerOrRefuse(ctx, playerId);
+    const place = (await placeOf(ctx, leagueId, playerId)) ?? refuse(squadRefusals.freeAgent(player.name));
     const team = await teamIn(ctx, leagueId, place.teamId);
     await ctx.db.delete("squadPlayers", place._id);
     const went = hasLeft(player) ? ({ gone: true } as const) : {};
-    await recordEvent(ctx, leagueId, by, { kind: "playerReleased", playerCode, playerName: player.name, teamId: team._id, teamName: team.name, ...went });
+    await recordEvent(ctx, leagueId, by, { kind: "playerReleased", playerId, playerName: player.name, teamId: team._id, teamName: team.name, ...went });
     await tellShortlisters(ctx, league, player, team, by, { released: true, ...went });
     await pickFirstLineupAgain(ctx, leagueId, team._id);
-    await closeOffersHolding(ctx, leagueId, team._id, [playerCode]);
+    await closeOffersHolding(ctx, leagueId, team._id, [playerId]);
     return null;
   },
 });
@@ -175,7 +175,7 @@ export const squads = query({
     const seesEmails = powersIn(league, email).runs;
     const rules = await rulesInForceNow(ctx, leagueId);
     const { minimumAreasOf } = await playerPositionsNow(ctx, leagueId);
-    const shortNameOf = readOnce(async (clubCode: number) => (await clubByCode(ctx, clubCode)).shortName);
+    const shortNameOf = readOnce(async (clubId: number) => (await clubByCode(ctx, clubId)).shortName);
     const squadMaximum = squadMaximumOf(rules);
     const teams = await teamsOf(ctx, leagueId);
     const managerNames = await managerNamesOf(ctx, teams);
@@ -187,13 +187,13 @@ export const squads = query({
           held.map(async ({ player }) => ({
             code: player.code,
             name: player.name,
-            clubShortName: await shortNameOf(player.clubCode),
+            clubShortName: await shortNameOf(player.clubId),
             gone: hasLeft(player),
           })),
         );
         // Positions are read only for a league with area minimums, the one limit that needs them.
         const playersAreas = rules?.squad.minimumByArea
-          ? await Promise.all(squad.map(({ playerCode }) => minimumAreasOf(playerCode)))
+          ? await Promise.all(squad.map(({ playerId }) => minimumAreasOf(playerId)))
           : [];
         players.sort((one, other) => one.name.localeCompare(other.name));
         const warnings = squadWarnings(squad.length, players, playersAreas, rules?.squad ?? null);
@@ -209,7 +209,7 @@ export const squads = query({
 
 /** The league's squad limits a squad of these players would break (spec/03, Squad make-up), as
  *  `squads` reads them: what a waiver claim is checked against (#1198). */
-export type LimitsBroken = (playerCodes: readonly number[]) => Promise<SquadWarning[]>;
+export type LimitsBroken = (playerIds: readonly number[]) => Promise<SquadWarning[]>;
 
 /** Reads the limits broken for many squads: each player's club and positions read once, however many
  *  squads ask after him (#1538), so a waiver run trying every claim stays clear of Convex's read
@@ -217,17 +217,17 @@ export type LimitsBroken = (playerCodes: readonly number[]) => Promise<SquadWarn
 export async function limitsReader(ctx: QueryCtx, leagueId: Id<"leagues">, squad: LeagueRules["squad"] | null): Promise<LimitsBroken> {
   if (squad === null) return async () => [];
   const { minimumAreasOf } = await playerPositionsNow(ctx, leagueId);
-  const shortNameOf = readOnce(async (clubCode: number) => (await clubByCode(ctx, clubCode)).shortName);
+  const shortNameOf = readOnce(async (clubId: number) => (await clubByCode(ctx, clubId)).shortName);
   // A player the football sync doesn't hold has no club.
   const clubOf = readOnce(async (code: number) => {
     const player = await playerByCode(ctx, code);
-    return player === null ? null : { clubShortName: await shortNameOf(player.clubCode) };
+    return player === null ? null : { clubShortName: await shortNameOf(player.clubId) };
   });
-  return async (playerCodes) => {
+  return async (playerIds) => {
     // Clubs are read only for a league with a club maximum, and positions for one with area minimums.
-    const clubs = squad.maxPerClub === null ? [] : (await Promise.all(playerCodes.map(clubOf))).filter((club) => club !== null);
-    const playersAreas = squad.minimumByArea ? await Promise.all(playerCodes.map((code) => minimumAreasOf(code))) : [];
-    return squadWarnings(playerCodes.length, clubs, playersAreas, squad);
+    const clubs = squad.maxPerClub === null ? [] : (await Promise.all(playerIds.map(clubOf))).filter((club) => club !== null);
+    const playersAreas = squad.minimumByArea ? await Promise.all(playerIds.map((code) => minimumAreasOf(code))) : [];
+    return squadWarnings(playerIds.length, clubs, playersAreas, squad);
   };
 }
 

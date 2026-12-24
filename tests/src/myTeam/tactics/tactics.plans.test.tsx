@@ -102,8 +102,8 @@ describe("loading a plan", () => {
     await userEvent.click(window.getByRole("button", { name: applyWords }));
     const [, saved] = app.myTeam.lineupChanges.save.mock.calls.at(-1)!;
     // Every player stays, starting in a slot of the 4-3-3 or on the bench, each slot on the plan's role.
-    expect([...saved.starters.map(({ playerCode }) => playerCode), ...saved.bench].toSorted((one, other) => one - other)).toEqual(
-      startersOf().map(({ playerCode }) => playerCode),
+    expect([...saved.starters.map(({ playerId }) => playerId), ...saved.bench].toSorted((one, other) => one - other)).toEqual(
+      startersOf().map(({ playerId }) => playerId),
     );
     expect(saved.starters.length).toBeGreaterThan(0);
     for (const starter of saved.starters) expect(starter.role).toBe(PRESS.slots.find((slot) => sameCell(slot, starter))!.role);

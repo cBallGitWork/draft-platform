@@ -15,9 +15,9 @@ useSiteScoringDeployment();
 
 const GAMEWEEK = 9;
 /** holdGameweeks codes each gameweek's one match with its number. */
-const OPENER = { code: GAMEWEEK, gameweek: GAMEWEEK, homeClubCode: 1, awayClubCode: 2, kickoff: kickoffOf(GAMEWEEK) };
+const OPENER = { code: GAMEWEEK, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: kickoffOf(GAMEWEEK) };
 /** Gameweek 9's second match, two hours after the opener. */
-const SECOND = { code: 100, gameweek: GAMEWEEK, homeClubCode: 3, awayClubCode: 4, kickoff: OPENER.kickoff + 2 * HOUR_MS };
+const SECOND = { code: 100, gameweek: GAMEWEEK, homeClubId: 3, awayClubId: 4, kickoff: OPENER.kickoff + 2 * HOUR_MS };
 /** Half an hour after the opener's kickoff time. */
 const AFTER_OPENER_KICKOFF = OPENER.kickoff + 30 * MINUTE_MS;
 /** The opener postponed, as the feed sends one: no gameweek, no kickoff. */

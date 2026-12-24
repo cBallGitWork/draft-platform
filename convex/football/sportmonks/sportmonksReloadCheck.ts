@@ -55,7 +55,7 @@ export const football = internalQuery({
   args: { competition: v.number(), now: v.number() },
   returns: v.object({
     clubs: v.array(v.object({ code: v.number(), current: v.boolean() })),
-    players: v.array(v.object({ code: v.number(), clubCode: v.number(), current: v.boolean() })),
+    players: v.array(v.object({ code: v.number(), clubId: v.number(), current: v.boolean() })),
     matches: v.array(heldMatch),
     /** Matches with a stats row and no match. */
     strayStatuses: v.array(v.number()),
@@ -68,8 +68,8 @@ export const football = internalQuery({
     const players = await takeAllOrThrow(ctx.db.query("players").withIndex("by_competition", (q) => q.eq("competition", competition)), PLAYERS_MOST, tooMany("players"));
     const fixtures = await takeAllOrThrow(ctx.db.query("fixtures").withIndex("by_competition", (q) => q.eq("competition", competition)), MATCHES_MOST, tooMany("matches"));
     const statuses = (await takeAllOrThrow(ctx.db.query("matchStatsStatus"), MATCHES_MOST, tooMany("match stats rows"))).filter((row) => row.competition === competition);
-    const called = new Set((await takeAllOrThrow(ctx.db.query("abandonedMatches"), MATCHES_MOST, tooMany("abandoned matches"))).map(({ fixtureCode }) => fixtureCode));
-    const stateOf = new Map(statuses.map(({ fixtureCode, state }) => [fixtureCode, state]));
+    const called = new Set((await takeAllOrThrow(ctx.db.query("abandonedMatches"), MATCHES_MOST, tooMany("abandoned matches"))).map(({ fixtureId }) => fixtureId));
+    const stateOf = new Map(statuses.map(({ fixtureId, state }) => [fixtureId, state]));
     const codes = new Set(fixtures.map(({ code }) => code));
     const seasons = fixtures.flatMap(({ kickoff }) => (kickoff === null ? [] : [seasonStartYear(kickoff)]));
     const newest = seasons.length === 0 ? seasonStartYear(now) : Math.max(...seasons);
@@ -79,16 +79,16 @@ export const football = internalQuery({
     }
     return {
       clubs: clubs.map(({ code, droppedAt }) => ({ code, current: droppedAt === undefined })),
-      players: players.map(({ code, clubCode, droppedAt }) => ({ code, clubCode, current: droppedAt === undefined })),
-      matches: fixtures.map(({ code, kickoff, gameweek, homeClubCode, awayClubCode }) => ({
+      players: players.map(({ code, clubId, droppedAt }) => ({ code, clubId, current: droppedAt === undefined })),
+      matches: fixtures.map(({ code, kickoff, gameweek, homeClubId, awayClubId }) => ({
         code,
         season: kickoff === null ? newest : seasonStartYear(kickoff),
         round: gameweek,
-        clubs: [homeClubCode, awayClubCode],
+        clubs: [homeClubId, awayClubId],
         played: kickoff !== null && kickoff <= now - LIVE_WINDOW_MS && !called.has(code),
         whole: stateOf.has(code) && stateOf.get(code) !== "provisional",
       })),
-      strayStatuses: statuses.map(({ fixtureCode }) => fixtureCode).filter((code) => !codes.has(code)),
+      strayStatuses: statuses.map(({ fixtureId }) => fixtureId).filter((code) => !codes.has(code)),
       unnamed,
     };
   },
@@ -102,7 +102,7 @@ export const records = internalQuery({
       .query("playerMatchStats")
       .withIndex("by_competition_and_started_and_season", (q) => q.eq("competition", competition).eq("started", started).eq("season", season))
       .paginate(paginationOpts);
-    return { rows: page.map(({ fixtureCode, playerCode, played }) => ({ fixtureCode, playerCode, played: played === true })), isDone, continueCursor };
+    return { rows: page.map(({ fixtureId, playerId, played }) => ({ fixtureId, playerId, played: played === true })), isDone, continueCursor };
   },
 });
 
@@ -122,9 +122,9 @@ export const seasonRows = internalQuery({
   returns: v.object({ totals: v.array(v.number()), points: v.array(v.number()) }),
   handler: async (ctx, { competition, season }) => {
     const menIn = async (table: "playerSeasonStats" | "playerSeasonPoints") => {
-      const inSeason = ctx.db.query(table).withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", competition).eq("season", season));
+      const inSeason = ctx.db.query(table).withIndex("by_competition_and_season_and_playerId", (q) => q.eq("competition", competition).eq("season", season));
       const rows = await takeAllOrThrow(inSeason, SEASON_PLAYERS_MOST, `More than ${SEASON_PLAYERS_MOST} players have ${table} rows for ${seasonName(season)}`);
-      return rows.map(({ playerCode }) => playerCode);
+      return rows.map(({ playerId }) => playerId);
     };
     return { totals: await menIn("playerSeasonStats"), points: await menIn("playerSeasonPoints") };
   },
@@ -153,7 +153,7 @@ export const failedReads = internalQuery({
     const sync = await ctx.db.query("sportmonksSyncs").withIndex("by_competition", (q) => q.eq("competition", competition)).order("desc").first();
     if (sync === null) wrong.push("clubs, players and matches have never been read");
     else if (!sync.outcome.ok) wrong.push(`the last read of clubs, players and matches failed: ${sync.outcome.error}`);
-    else if (sync.outcome.scores.problems.length > 0) wrong.push(`the last read couldn't take the scores of matches ${named(sync.outcome.scores.problems.map(({ fixtureCode }) => fixtureCode))}`);
+    else if (sync.outcome.scores.problems.length > 0) wrong.push(`the last read couldn't take the scores of matches ${named(sync.outcome.scores.problems.map(({ fixtureId }) => fixtureId))}`);
     const placed = await ctx.db.query("sportmonksPositionsSyncs").withIndex("by_competition", (q) => q.eq("competition", competition)).order("desc").first();
     if (placed === null) wrong.push("positions have never been read");
     else if (!placed.outcome.ok) wrong.push(`the last read of positions failed: ${placed.outcome.error}`);
@@ -253,11 +253,11 @@ async function checkSeason(
     await everyPage(
       RECORDS_PAGE,
       (paginationOpts) => ctx.runQuery(records, { competition, season, started, paginationOpts }),
-      ({ fixtureCode, playerCode, played }) => {
-        men.add(playerCode);
-        if (played) whoPlayed.add(playerCode);
-        if (started) starters.set(fixtureCode, (starters.get(fixtureCode) ?? 0) + 1);
-        if (!codes.has(fixtureCode)) strays.add(fixtureCode);
+      ({ fixtureId, playerId, played }) => {
+        men.add(playerId);
+        if (played) whoPlayed.add(playerId);
+        if (started) starters.set(fixtureId, (starters.get(fixtureId) ?? 0) + 1);
+        if (!codes.has(fixtureId)) strays.add(fixtureId);
       },
     );
   }
@@ -310,10 +310,10 @@ async function checkSeason(
  *  competition now still has his. */
 async function missingRows(
   ctx: ActionCtx,
-  held: { clubs: { code: number }[]; players: { code: number; clubCode: number }[]; matches: HeldMatch[] },
+  held: { clubs: { code: number }[]; players: { code: number; clubId: number }[]; matches: HeldMatch[] },
   menNamed: ReadonlySet<number>,
 ): Promise<{ clubs: number[]; players: number[] }> {
-  const clubsNamed = new Set([...held.matches.flatMap(({ clubs }) => clubs), ...held.players.map(({ clubCode }) => clubCode)]);
+  const clubsNamed = new Set([...held.matches.flatMap(({ clubs }) => clubs), ...held.players.map(({ clubId }) => clubId)]);
   const clubs = missingFrom(clubsNamed, held.clubs.map(({ code }) => code));
   const players = missingFrom(menNamed, held.players.map(({ code }) => code));
   // Past the most one read looks up, the rest wait for the first ones to be put right.

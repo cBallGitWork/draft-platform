@@ -7,8 +7,8 @@ import { actingAs, ANN } from "../../support/convex/leagues.harness";
 // A player's Last GW block on My team (spec/12 `S12.44`): his last gameweek's lines as the
 // matchup's breakdown has them, from the same scorer.
 
-const lastGameweekOf = async ({ t, leagueId }: ScoresLeague, playerCode: number) =>
-  (await actingAs(t, ANN)).query(api.matchup.lastGameweek.ofPlayer, { leagueId, playerCode });
+const lastGameweekOf = async ({ t, leagueId }: ScoresLeague, playerId: number) =>
+  (await actingAs(t, ANN)).query(api.matchup.lastGameweek.ofPlayer, { leagueId, playerId });
 
 test("S12.44: his Last GW block is his last gameweek's breakdown, line for line the matchup's", async () => {
   const league = await scoresLeague();

@@ -64,7 +64,7 @@ const besidesPlayers = (row: Partial<Doc<"lineups">> | undefined) => {
 /** The fields naming the row: Ann's, from the next gameweek. */
 const rowKeys = () => ({ leagueId, teamId: annsTeam, fromGameweek: NEXT });
 /** Every player in the row, sorted: the whole squad, starting or benched. */
-const playersOf = (row: Partial<Doc<"lineups">> | undefined) => [...(row?.starters ?? []).map(({ playerCode }) => playerCode), ...(row?.bench ?? [])].toSorted();
+const playersOf = (row: Partial<Doc<"lineups">> | undefined) => [...(row?.starters ?? []).map(({ playerId }) => playerId), ...(row?.bench ?? [])].toSorted();
 
 describe("a manager's save", () => {
   const save = async () =>

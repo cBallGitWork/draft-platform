@@ -90,7 +90,7 @@ vi.mock("convex/react", async () =>
 const seam = () => renderHook(() => useLiveAdmin()).result.current;
 
 test("a search asks positions/playerPositions:find, and blank text asks nothing and finds no one", () => {
-  const found = [{ code: 3, name: "Woltemade", fullName: "Nick Woltemade", clubCode: 4, positions: [] }];
+  const found = [{ code: 3, name: "Woltemade", fullName: "Nick Woltemade", clubId: 4, positions: [] }];
   convex.find.mockReturnValue(found);
   expect(renderHook(() => useLiveAdmin().useFoundPlayers("Woltemade")).result.current).toBe(found);
   expect(convex.find).toHaveBeenLastCalledWith({ text: "Woltemade" });
@@ -206,7 +206,7 @@ test("#1417: a gameweek's matches are asked of gameweeks/matchMoves:gameweekMatc
 
   convex.moveMatch.mockResolvedValue({ warnings: ["late"] });
   expect(await seam().moveMatch(142, 15)).toEqual({ warnings: ["late"] });
-  expect(convex.moveMatch).toHaveBeenLastCalledWith({ fixtureCode: 142, gameweek: 15 });
+  expect(convex.moveMatch).toHaveBeenLastCalledWith({ fixtureId: 142, gameweek: 15 });
   await refusesInItsOwnWords({ fake: convex.moveMatch, change: () => seam().moveMatch(142, null), words: refusals.notAdmin });
 });
 
@@ -265,12 +265,12 @@ test("S24.19, S24.21: the dubious goals tab reads the goals waiting and their co
   expect(renderHook(() => dubiousGoals.useWaitingCount()).result.current).toBe(3);
 
   convex.settleDubiousGoal.mockResolvedValue(null);
-  const answer = { fixtureCode: 1, eventId: 2, assisterId: null };
+  const answer = { fixtureId: 1, eventId: 2, assisterId: null };
   expect(await dubiousGoals.settle(answer)).toBeNull();
   expect(convex.settleDubiousGoal).toHaveBeenCalledWith(answer);
 });
 
 test("S24.21: a dubious goal the server won't settle resolves with its reason", async () => {
-  const change = () => seam().dubiousGoals.settle({ fixtureCode: 1, eventId: 2, assisterId: 3 });
+  const change = () => seam().dubiousGoals.settle({ fixtureId: 1, eventId: 2, assisterId: 3 });
   await refusesInItsOwnWords({ fake: convex.settleDubiousGoal, change, words: dubiousGoalRefusals.closed });
 });

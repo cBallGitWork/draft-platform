@@ -95,7 +95,7 @@ describe("reaching it", () => {
   });
 
   it("opens with the player the address names selected, his panel open (#1008)", async () => {
-    openApp(`${MY_TEAM_PATH}?player=${WHITE.playerCode}`, manager, { myTeam: { tactics: SAVED } });
+    openApp(`${MY_TEAM_PATH}?player=${WHITE.playerId}`, manager, { myTeam: { tactics: SAVED } });
     expect(await screen.findByRole("button", { name: closeSelectedLabel(WHITE.name) })).toBeTruthy();
   });
 
@@ -172,13 +172,13 @@ describe("the lineup held", () => {
   it("stands on the pitch, each starter in his cell with his positions", async () => {
     openTacticsTab();
     await screen.findByRole("group", { name: pitchLabel });
-    for (const { playerCode, area, lane } of STARTERS) expect(blockOf(SQUAD.find((each) => each.playerCode === playerCode)!, { area, lane })).toBeTruthy();
+    for (const { playerId, area, lane } of STARTERS) expect(blockOf(SQUAD.find((each) => each.playerId === playerId)!, { area, lane })).toBeTruthy();
     expect(screen.getByText(startingWords(STARTERS.length))).toBeTruthy();
   });
 
   it("each starter wears the squad number his manager gave him, and a blank shirt until then (#13)", async () => {
     const numbered = { ...RAYA, number: 22 };
-    const squad = SQUAD.map((each) => (each.playerCode === RAYA.playerCode ? numbered : each));
+    const squad = SQUAD.map((each) => (each.playerId === RAYA.playerId ? numbered : each));
     await openedPitch({ tactics: { ...SAVED, squad } });
     const shirtNumber = (player: Member, cell: Cell) => blockOf(player, cell).querySelector("svg text")?.textContent ?? null;
     expect(shirtNumber(numbered, { area: "goalkeeper", lane: "centre" })).toBe("22");
@@ -200,13 +200,13 @@ describe("the lineup held", () => {
   });
 
   it("says who joined the squad since and sits at the end of the bench", async () => {
-    const lineup = { fromGameweek: TACTICS_GAMEWEEK, starters: STARTERS, bench: [ARRIZABALAGA.playerCode, WHITE.playerCode], leftSquad: [], joinedBench: [WHITE.playerCode], vacated: [] };
+    const lineup = { fromGameweek: TACTICS_GAMEWEEK, starters: STARTERS, bench: [ARRIZABALAGA.playerId, WHITE.playerId], leftSquad: [], joinedBench: [WHITE.playerId], vacated: [] };
     openTacticsTab({ tactics: openTactics({ squad: SQUAD, lineup }) });
     expect(await screen.findByText(joinedBenchWords([WHITE.name]))).toBeTruthy();
   });
 
   it("keeps a bench player the football sync doesn't hold, under a notice: the server words his row (#323)", async () => {
-    const unheld: Member = { ...WHITE, name: unheldPlayerWords(WHITE.playerCode), clubShortName: null, unheld: true };
+    const unheld: Member = { ...WHITE, name: unheldPlayerWords(WHITE.playerId), clubShortName: null, unheld: true };
     openTacticsTab({ tactics: { ...SAVED, squad: SQUAD.map((each) => (each === WHITE ? unheld : each)) } });
     expect(await screen.findByText(unheldNoticeWords)).toBeTruthy();
     expect(squadRows().at(-1)).toContain(unheld.name);

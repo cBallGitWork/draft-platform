@@ -12,8 +12,8 @@ const PALMER = 4;
 const SALAH = 6;
 const WOOD = 67;
 const now = Date.now();
-const reportOn = (playerCode: number, sentAt: number, text: string): ScoutTrip => ({
-  playerCode,
+const reportOn = (playerId: number, sentAt: number, text: string): ScoutTrip => ({
+  playerId,
   sentAt,
   dueAt: sentAt + DAY_MS,
   state: "reported",
@@ -21,7 +21,7 @@ const reportOn = (playerCode: number, sentAt: number, text: string): ScoutTrip =
 });
 
 const TRIPS: readonly ScoutTrip[] = [
-  { playerCode: SALAH, sentAt: now - 6 * HOUR_MS, dueAt: now + 18 * HOUR_MS, state: "out", report: null },
+  { playerId: SALAH, sentAt: now - 6 * HOUR_MS, dueAt: now + 18 * HOUR_MS, state: "out", report: null },
   reportOn(
     WOOD,
     now - 4 * DAY_MS,
@@ -47,8 +47,8 @@ const TRIPS: readonly ScoutTrip[] = [
 
 const MINE: MyScouts = {
   scouts: 3,
-  out: TRIPS.filter((trip) => trip.state === "out").map(({ playerCode, sentAt, dueAt }) => ({ playerCode, name: "Salah", sentAt, dueAt })),
-  reports: TRIPS.flatMap(({ playerCode, sentAt, report }) => (report === null ? [] : [{ playerCode, name: playerCode === WOOD ? "Wood" : "Palmer", sentAt, ...report }])),
+  out: TRIPS.filter((trip) => trip.state === "out").map(({ playerId, sentAt, dueAt }) => ({ playerId, name: "Salah", sentAt, dueAt })),
+  reports: TRIPS.flatMap(({ playerId, sentAt, report }) => (report === null ? [] : [{ playerId, name: playerId === WOOD ? "Wood" : "Palmer", sentAt, ...report }])),
   left: [],
 };
 
@@ -59,12 +59,12 @@ const starsOf = ({ code, positions }: ListedPlayer) => ratedRoles(positions).map
 
 /** A scouts seam over `players`. */
 export function previewScoutsOf(players: readonly ListedPlayer[]): ScoutsSeam {
-  const scouted = new Set(TRIPS.filter((trip) => trip.report !== null).map(({ playerCode }) => playerCode));
+  const scouted = new Set(TRIPS.filter((trip) => trip.report !== null).map(({ playerId }) => playerId));
   const stars = new Map(players.filter(({ code, ownerTeamName }) => ownerTeamName === proLeague.teamName || scouted.has(code)).map((player) => [player.code, starsOf(player)]));
   return {
     useMyScouts: () => MINE,
-    useScoutsOn: (_leagueId, playerCode) => TRIPS.filter((trip) => trip.playerCode === playerCode),
-    useStarsOf: (_leagueId, playerCode) => stars.get(playerCode) ?? null,
+    useScoutsOn: (_leagueId, playerId) => TRIPS.filter((trip) => trip.playerId === playerId),
+    useStarsOf: (_leagueId, playerId) => stars.get(playerId) ?? null,
     useSendScout: () => send,
   };
 }

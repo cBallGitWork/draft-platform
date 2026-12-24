@@ -12,38 +12,38 @@ import { takeAllOrThrow } from "../shared/cappedRead";
 export const MATCH_RECORDS_MOST = 80;
 
 /** The abandoned mark on the match, the admin's or the feed's, or null with none (#904; match/abandonedMatches.ts). */
-export function abandonedOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"abandonedMatches"> | null> {
+export function abandonedOf(ctx: QueryCtx, fixtureId: number): Promise<Doc<"abandonedMatches"> | null> {
   return ctx.db
     .query("abandonedMatches")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
     .unique();
 }
 
 /** Whether the match is marked abandoned: it counts as never played (spec/05 S05.6). */
-export const isAbandoned = async (ctx: QueryCtx, fixtureCode: number) => (await abandonedOf(ctx, fixtureCode)) !== null;
+export const isAbandoned = async (ctx: QueryCtx, fixtureId: number) => (await abandonedOf(ctx, fixtureId)) !== null;
 
 /** The match's row in the stats window, provisional to locked, or null with none held. */
-export function statusOf(ctx: QueryCtx, fixtureCode: number) {
+export function statusOf(ctx: QueryCtx, fixtureId: number) {
   return ctx.db
     .query("matchStatsStatus")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
     .unique();
 }
 
 /** The match's records, every one: more than MATCH_RECORDS_MOST throws, saying what of the match's
  *  (`why`) would be cut short. */
-export function matchRecordsOf(ctx: QueryCtx, fixtureCode: number, why: string): Promise<Doc<"playerMatchStats">[]> {
+export function matchRecordsOf(ctx: QueryCtx, fixtureId: number, why: string): Promise<Doc<"playerMatchStats">[]> {
   return takeAllOrThrow(
-    ctx.db.query("playerMatchStats").withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", fixtureCode)),
+    ctx.db.query("playerMatchStats").withIndex("by_fixtureId_and_playerId", (q) => q.eq("fixtureId", fixtureId)),
     MATCH_RECORDS_MOST,
-    `Match ${fixtureCode} holds more than ${MATCH_RECORDS_MOST} records, so ${why} would be cut short`,
+    `Match ${fixtureId} holds more than ${MATCH_RECORDS_MOST} records, so ${why} would be cut short`,
   );
 }
 
 /** One man's record in the match, or null with none held. */
-export function matchRecordOf(ctx: QueryCtx, fixtureCode: number, playerCode: number): Promise<Doc<"playerMatchStats"> | null> {
+export function matchRecordOf(ctx: QueryCtx, fixtureId: number, playerId: number): Promise<Doc<"playerMatchStats"> | null> {
   return ctx.db
     .query("playerMatchStats")
-    .withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", fixtureCode).eq("playerCode", playerCode))
+    .withIndex("by_fixtureId_and_playerId", (q) => q.eq("fixtureId", fixtureId).eq("playerId", playerId))
     .unique();
 }

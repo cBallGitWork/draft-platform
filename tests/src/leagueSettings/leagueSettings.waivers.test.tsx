@@ -158,8 +158,8 @@ describe("the waiver settings (#1200)", () => {
 // A commissioner with no team has no Transactions tab, so League settings shows him every team's
 // pending claims, read-only, with the waiver order and the runs (Craig, 11 Nov 2026, on #1487).
 describe("every team's pending claims, for a commissioner with no team (#1487)", () => {
-  const player = (playerCode: number, playerName: string) => ({
-    playerCode,
+  const player = (playerId: number, playerName: string) => ({
+    playerId,
     playerName,
     positions: ["W" as const],
     club: ARSENAL,

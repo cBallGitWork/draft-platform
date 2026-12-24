@@ -55,7 +55,7 @@ test("a starter the football data has lost scores 0, the first on the bench who 
 
   // Worked out here: the keeper on for Phillips, and Belloumi in the scorer's slot.
   const counting = HULL_STARTERS.flatMap((starter) =>
-    starter.playerCode === PHILLIPS ? [{ ...starter, playerCode: HULL_KEEPER }] : starter.playerCode === HULL_SCORER ? [{ ...starter, playerCode: BELLOUMI }] : [starter],
+    starter.playerId === PHILLIPS ? [{ ...starter, playerId: HULL_KEEPER }] : starter.playerId === HULL_SCORER ? [{ ...starter, playerId: BELLOUMI }] : [starter],
   );
   const expected = sideTotal(mergedHullEverton(), counting);
   expect(game.team.points).toBe(expected);
@@ -68,8 +68,8 @@ test("a teammate's card, which reads his team's scoring as the Squad tab does (s
   await losePlayer(league, HULL_SCORER);
   await fullTimeRecords(league);
 
-  const card = await (await actingAs(league.t, ANN)).query(api.playerCard.playerCard.card, { leagueId: league.leagueId, playerCode: BELLOUMI, now: Date.now() });
-  expect(card!.matches.map(({ fixtureCode }) => fixtureCode)).toEqual([HULL_EVERTON]);
+  const card = await (await actingAs(league.t, ANN)).query(api.playerCard.playerCard.card, { leagueId: league.leagueId, playerId: BELLOUMI, now: Date.now() });
+  expect(card!.matches.map(({ fixtureId }) => fixtureId)).toEqual([HULL_EVERTON]);
 });
 
 test("a bench player the football data has lost never comes on: Phillips, who didn't play, is left unreplaced, as Hull's bench holds no other keeper", async () => {
@@ -84,7 +84,7 @@ test("a bench player the football data has lost never comes on: Phillips, who di
 
   const expected = sideTotal(
     mergedHullEverton(),
-    HULL_STARTERS.filter((starter) => starter.playerCode !== PHILLIPS),
+    HULL_STARTERS.filter((starter) => starter.playerId !== PHILLIPS),
   );
   expect(game.team.points).toBe(expected);
   expect(await annsTablePoints(league)).toBe(expected);

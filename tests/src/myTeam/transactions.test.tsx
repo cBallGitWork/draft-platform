@@ -46,7 +46,7 @@ type PlayerTransaction = Exclude<Transaction, { kind: "traded" }>;
 const transaction = (kind: PlayerTransaction["kind"], otherTeamName: string | null = null): PlayerTransaction => ({
   at: AT,
   kind,
-  playerCode: SAKA,
+  playerId: SAKA,
   playerName: "Saka",
   otherTeamName,
   dropped: null,
@@ -80,7 +80,7 @@ describe("reaching it", () => {
 
 describe("the transactions", () => {
   it("lists each kind in the server's order: the date, its kind, who came in, who went out, and who made it (#1031)", async () => {
-    const claimed: Transaction = { ...transaction("claimed"), dropped: { playerCode: 1002, playerName: "Rice" }, yours: true };
+    const claimed: Transaction = { ...transaction("claimed"), dropped: { playerId: 1002, playerName: "Rice" }, yours: true };
     const kinds = [transaction("released"), transaction("movedIn", "Team 2"), transaction("movedOut", "Team 3"), transaction("assigned"), claimed, transaction("pickedUp"), transaction("dropped")];
     openTransactions({ transactions: { transactions: kinds, players: [], cut: false } });
     await screen.findByRole("table");
@@ -100,8 +100,8 @@ describe("the transactions", () => {
     const trade: Transaction = {
       at: AT,
       kind: "traded",
-      in: { players: [{ playerCode: SAKA, playerName: "Saka" }], picks: [] },
-      out: { players: [{ playerCode: 1002, playerName: "Rice" }], picks: [{ round: 4, teamId: "team-1" as Id<"teams">, teamName: "Pickford Pirates" }] },
+      in: { players: [{ playerId: SAKA, playerName: "Saka" }], picks: [] },
+      out: { players: [{ playerId: 1002, playerName: "Rice" }], picks: [{ round: 4, teamId: "team-1" as Id<"teams">, teamName: "Pickford Pirates" }] },
       otherTeamName: "Hull Hearts",
       by: "bob@example.com",
       yours: false,
@@ -121,8 +121,8 @@ describe("the transactions", () => {
     const trade: Transaction = {
       at: AT,
       kind: "traded",
-      in: { players: [{ playerCode: SAKA, playerName: "Saka" }], picks: [{ round: 4, teamId: "team-1" as Id<"teams">, teamName: "Pickford Pirates" }] },
-      out: { players: [{ playerCode: 1002, playerName: "Rice" }], picks: [] },
+      in: { players: [{ playerId: SAKA, playerName: "Saka" }], picks: [{ round: 4, teamId: "team-1" as Id<"teams">, teamName: "Pickford Pirates" }] },
+      out: { players: [{ playerId: 1002, playerName: "Rice" }], picks: [] },
       otherTeamName: "Hull Hearts",
       by: "bob@example.com",
       yours: false,

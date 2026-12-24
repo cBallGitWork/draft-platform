@@ -15,7 +15,7 @@ import { documentsReadBy, expectRefused } from "../../support/convex/test.harnes
 // area's stats per 90 over the season, with his percentile among his area's players of 270+
 // minutes, a winger and an attacking midfielder alike.
 
-const RAYA = { code: 1006, name: "Raya", fullName: "David Raya", clubCode: ARSENAL.code, positions: ["GK" as const] };
+const RAYA = { code: 1006, name: "Raya", fullName: "David Raya", clubId: ARSENAL.code, positions: ["GK" as const] };
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -32,10 +32,10 @@ beforeEach(async () => {
   });
 });
 
-const figuresOf = async (playerCode: number, stat: string | null = null) =>
-  (await actingAs(t, ANN)).query(api.scouting.per90.figures, { leagueId, playerCode, stat });
-const figureOf = async (playerCode: number, stat: string, picked: string | null = null) =>
-  (await figuresOf(playerCode, picked)).figures.find((each) => each.stat === stat);
+const figuresOf = async (playerId: number, stat: string | null = null) =>
+  (await actingAs(t, ANN)).query(api.scouting.per90.figures, { leagueId, playerId, stat });
+const figureOf = async (playerId: number, stat: string, picked: string | null = null) =>
+  (await figuresOf(playerId, picked)).figures.find((each) => each.stat === stat);
 
 test("an attacking midfielder's six per 90, ranked among his area's players of 270+ minutes, wingers included", async () => {
   const palmer = await figuresOf(PALMER.code);
@@ -60,11 +60,11 @@ test("a goalkeeper gets the goalkeeper's set; the list's stat joins as a seventh
 });
 
 test("goals conceded ranks the keeper who lets in fewest highest, as every fewer-is-better stat does (#1787, S19.3)", async () => {
-  const sanchez = { code: 1007, name: "Sánchez", fullName: "Robert Sánchez", clubCode: CHELSEA.code, positions: ["GK" as const] };
+  const sanchez = { code: 1007, name: "Sánchez", fullName: "Robert Sánchez", clubId: CHELSEA.code, positions: ["GK" as const] };
   await t.run(async (ctx) => {
     await insertPlayers(ctx, [sanchez]);
     await holdSeasonTotals(ctx, sanchez.code, { minutes: 900, goals_conceded: 21, saves: 40 });
-    const raya = (await ctx.db.query("playerSeasonStats").collect()).find((row) => row.playerCode === RAYA.code)!;
+    const raya = (await ctx.db.query("playerSeasonStats").collect()).find((row) => row.playerId === RAYA.code)!;
     await ctx.db.patch("playerSeasonStats", raya._id, { stats: { ...raya.stats, goals_conceded: 7 } });
   });
   // Raya concedes 0.7 a match, Sánchez 2.1: Raya is 100, Sánchez 50; saves still rank most highest.
@@ -91,7 +91,7 @@ test("Compare weighs both players by the first's area, so a goalkeeper set besid
 
 test("a stat neither the catalogue nor the site's set holds is refused, as is someone not in the league", async () => {
   await expect(figuresOf(PALMER.code, "not_a_stat")).rejects.toThrow("No stat not_a_stat");
-  await expectRefused((await actingAs(t, MANAGERS[3])).query(api.scouting.per90.figures, { leagueId, playerCode: PALMER.code, stat: null }), refusals.notInLeague);
+  await expectRefused((await actingAs(t, MANAGERS[3])).query(api.scouting.per90.figures, { leagueId, playerId: PALMER.code, stat: null }), refusals.notInLeague);
 });
 
 /** One of the site's own stats, for the list to show: goals and assists together. */
@@ -104,17 +104,17 @@ const GOALS_AND_ASSISTS = {
 
 describe("everyone read once, for each panel to be worked out in the browser", () => {
   /** The player's panel as the browser works it out (liveScouting.ts). */
-  const workedOut = async (playerCode: number, stat: string | null) => {
+  const workedOut = async (playerId: number, stat: string | null) => {
     const ann = await actingAs(t, ANN);
     const everyone = await ann.query(api.scouting.per90.everyone, { leagueId, stat, period: "season" });
-    const his = everyone.find(({ code }) => code === playerCode);
-    const area = his?.area ?? (await ann.query(api.scouting.per90.areaOf, { leagueId, playerCode }));
+    const his = everyone.find(({ code }) => code === playerId);
+    const area = his?.area ?? (await ann.query(api.scouting.per90.areaOf, { leagueId, playerId }));
     return per90PanelOf({ area, totals: his?.totals ?? {} }, everyone, stat);
   };
 
   test("gives each player the panel the server gives him alone: ranked, too few minutes, no totals, no position, with a stat of his area's, another's or the site's own", async () => {
-    const newcomer = { code: 1008, name: "Newcomer", fullName: "A Newcomer", clubCode: CHELSEA.code, positions: ["CB" as const] };
-    const unplaced = { code: 1009, name: "Unplaced", fullName: "Un Placed", clubCode: CHELSEA.code, positions: [] };
+    const newcomer = { code: 1008, name: "Newcomer", fullName: "A Newcomer", clubId: CHELSEA.code, positions: ["CB" as const] };
+    const unplaced = { code: 1009, name: "Unplaced", fullName: "Un Placed", clubId: CHELSEA.code, positions: [] };
     await t.run(async (ctx) => {
       await insertPlayers(ctx, [newcomer, unplaced]);
       await holdSeasonTotals(ctx, unplaced.code, { minutes: 900, goals_scored: 3 });
@@ -137,11 +137,11 @@ describe("everyone read once, for each panel to be worked out in the browser", (
   });
 
   test("a player they give no area costs his own positions alone, however many others are held", async () => {
-    const reads = async () => documentsReadBy(await actingAs(t, ANN), (ctx) => ctx.runQuery(api.scouting.per90.areaOf, { leagueId, playerCode: ODEGAARD.code }));
+    const reads = async () => documentsReadBy(await actingAs(t, ANN), (ctx) => ctx.runQuery(api.scouting.per90.areaOf, { leagueId, playerId: ODEGAARD.code }));
     const before = await reads();
     expect(before.output).toBe("attackingMidfield");
     await t.run(async (ctx) => {
-      await insertPlayers(ctx, [{ code: 1011, name: "Another", fullName: "An Other", clubCode: CHELSEA.code, positions: ["CAM"] }]);
+      await insertPlayers(ctx, [{ code: 1011, name: "Another", fullName: "An Other", clubId: CHELSEA.code, positions: ["CAM"] }]);
       await holdSeasonTotals(ctx, 1011, { minutes: 900 });
     });
     expect(await reads()).toEqual(before);
@@ -151,7 +151,7 @@ describe("everyone read once, for each panel to be worked out in the browser", (
     await expect((await actingAs(t, ANN)).query(api.scouting.per90.everyone, { leagueId, stat: "not_a_stat", period: "season" })).rejects.toThrow("No stat not_a_stat");
     const outsider = await actingAs(t, MANAGERS[3]);
     await expectRefused(outsider.query(api.scouting.per90.everyone, { leagueId, stat: null, period: "season" }), refusals.notInLeague);
-    await expectRefused(outsider.query(api.scouting.per90.areaOf, { leagueId, playerCode: PALMER.code }), refusals.notInLeague);
+    await expectRefused(outsider.query(api.scouting.per90.areaOf, { leagueId, playerId: PALMER.code }), refusals.notInLeague);
   });
 });
 

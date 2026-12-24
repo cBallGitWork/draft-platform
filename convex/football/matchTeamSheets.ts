@@ -12,10 +12,10 @@ import { playerByCode } from "../shared/players";
 type TeamSheetMan = Infer<typeof teamSheetMan>;
 
 /** A match's held sheets; null before a read has named anyone. */
-export function heldTeamSheetsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchTeamSheets"> | null> {
+export function heldTeamSheetsOf(ctx: QueryCtx, fixtureId: number): Promise<Doc<"matchTeamSheets"> | null> {
   return ctx.db
     .query("matchTeamSheets")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
     .unique();
 }
 
@@ -24,17 +24,17 @@ export function heldTeamSheetsOf(ctx: QueryCtx, fixtureCode: number): Promise<Do
  *  only held men. A read that changes nothing is not written, so a screen reading the row is not
  *  woken each minute. */
 export const store = internalMutation({
-  args: { fixtureCode: v.number(), men: v.array(teamSheetMan) },
+  args: { fixtureId: v.number(), men: v.array(teamSheetMan) },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode, men: named }) => {
+  handler: async (ctx, { fixtureId, men: named }) => {
     const men: TeamSheetMan[] = [];
     for (const man of named) {
-      if ((await playerByCode(ctx, man.playerCode)) !== null) men.push(man);
-      else logFailure(`match ${fixtureCode}'s team sheets`, `player ${man.playerCode} isn't held by the football sync yet`);
+      if ((await playerByCode(ctx, man.playerId)) !== null) men.push(man);
+      else logFailure(`match ${fixtureId}'s team sheets`, `player ${man.playerId} isn't held by the football sync yet`);
     }
     if (men.length === 0) return null;
-    const held = await heldTeamSheetsOf(ctx, fixtureCode);
-    if (held === null) await ctx.db.insert("matchTeamSheets", { fixtureCode, men });
+    const held = await heldTeamSheetsOf(ctx, fixtureId);
+    if (held === null) await ctx.db.insert("matchTeamSheets", { fixtureId, men });
     else if (!sameMen(held.men, men)) await ctx.db.patch("matchTeamSheets", held._id, { men });
     return null;
   },
@@ -44,5 +44,5 @@ export const store = internalMutation({
 function sameMen(held: TeamSheetMan[], next: TeamSheetMan[]): boolean {
   const samePlace = (a: TeamSheetMan, b: TeamSheetMan) =>
     a.formationPlace?.formation === b.formationPlace?.formation && a.formationPlace?.line === b.formationPlace?.line && a.formationPlace?.place === b.formationPlace?.place;
-  return held.length === next.length && held.every((man, index) => man.playerCode === next[index].playerCode && man.started === next[index].started && samePlace(man, next[index]));
+  return held.length === next.length && held.every((man, index) => man.playerId === next[index].playerId && man.started === next[index].started && samePlace(man, next[index]));
 }

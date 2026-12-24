@@ -96,7 +96,7 @@ export async function heldRecords(t: TestConvex) {
 /** Hull v Everton's records as the mapper gives them from `payloads`, held in `state`, each the
  *  Premier League's (S20.39). */
 export function recordsIn(payloads: Gw6Payloads, state: Infer<typeof matchStatsState>) {
-  return new Map(mergedHullEverton(payloads).map((record) => [record.playerCode, { ...record, state, competition: PREMIER_LEAGUE, season: seasonStartYear(KICKOFF) }]));
+  return new Map(mergedHullEverton(payloads).map((record) => [record.playerId, { ...record, state, competition: PREMIER_LEAGUE, season: seasonStartYear(KICKOFF) }]));
 }
 
 /** Hull v Everton's commentary as the tick writes it from `match`, by default the full-time read. */

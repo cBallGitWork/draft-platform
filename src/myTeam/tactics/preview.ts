@@ -32,7 +32,7 @@ export const PREVIEW_GAMEWEEK = nextByDeadlines(previewSeason.gameweeks, preview
 const PREVIEW_DEADLINE = previewSeason.deadlineOf(PREVIEW_GAMEWEEK);
 
 /** A club's FPL code by its short name, for its shirt's colours. */
-const clubCodeOf = (shortName: string) => Number(Object.entries(CLUB_COLOURS).find(([, club]) => club.shortName === shortName)![0]);
+const clubIdOf = (shortName: string) => Number(Object.entries(CLUB_COLOURS).find(([, club]) => club.shortName === shortName)![0]);
 
 type PreviewPlayer = readonly [number, string, string, Position[], Cell | null];
 
@@ -81,12 +81,12 @@ const PLAYERS: readonly PreviewPlayer[] = [
 /** Made-up stars, as the preview's points are: a half-star step from his code and the role's place,
  *  for every role in every area he plays (as convex/stars/stars.ts's ratedRoles). Murillo has no
  *  match yet ("—") and Watkins too few to be sure ("?"). */
-function previewStars(playerCode: number, positions: readonly Position[]): RoleStars[] {
+function previewStars(playerId: number, positions: readonly Position[]): RoleStars[] {
   const roles = areasOf(positions).flatMap((area) => [...new Set(cellsOf(area, LANES).flatMap((cell) => everyRoleOf(cell).map(({ key }) => key)))].map((role) => ({ area, role })));
   return roles.map(({ area, role }, index) => ({
     area,
     role,
-    stars: playerCode === PREVIEW_UNRATED ? NO_DATA : playerCode === PREVIEW_UNPLAYED ? UNSURE : 0.5 + ((playerCode * 7 + index * 3) % 10) / 2,
+    stars: playerId === PREVIEW_UNRATED ? NO_DATA : playerId === PREVIEW_UNPLAYED ? UNSURE : 0.5 + ((playerId * 7 + index * 3) % 10) / 2,
   }));
 }
 
@@ -98,27 +98,27 @@ const FLAGS = new Map<number, PlayerFlag>([
   [PREVIEW_UNPLAYED, { availability: "out", availabilityReason: "Knee Injury - Expected back 22 Nov" }],
 ]);
 /** The first lineup's starters, in the pitch's order, for League home's preview. */
-export const previewStarterCodes = PLAYERS.flatMap(([playerCode, , , , cell]) => (cell === null ? [] : [playerCode]));
+export const previewStarterCodes = PLAYERS.flatMap(([playerId, , , , cell]) => (cell === null ? [] : [playerId]));
 /** Whether a preview player can play, and why not, the same on every screen. */
-export const previewFlagOf = (playerCode: number): PlayerFlag => FLAGS.get(playerCode) ?? AVAILABLE;
+export const previewFlagOf = (playerId: number): PlayerFlag => FLAGS.get(playerId) ?? AVAILABLE;
 
 // Squad numbers are made up too: each player wears his place in the list, Watkins none yet (#13).
-const squad = PLAYERS.map(([playerCode, name, clubShortName, positions], index) => ({
-  playerCode,
+const squad = PLAYERS.map(([playerId, name, clubShortName, positions], index) => ({
+  playerId,
   name,
   clubShortName,
-  clubCode: clubCodeOf(clubShortName),
+  clubId: clubIdOf(clubShortName),
   unheld: false,
   positions,
   flagged: [],
-  number: playerCode === PREVIEW_UNPLAYED ? null : index + 1,
-  stars: previewStars(playerCode, positions),
-  ...previewFlagOf(playerCode),
+  number: playerId === PREVIEW_UNPLAYED ? null : index + 1,
+  stars: previewStars(playerId, positions),
+  ...previewFlagOf(playerId),
 }));
 /** The squad, for the Squad tab's preview (../preview.ts), so both tabs show the same players. */
 export const previewSquad = squad;
-const positionsOf = new Map(squad.map(({ playerCode, positions }) => [playerCode, positions]));
-const nameOf = (playerCode: number) => squad.find((member) => member.playerCode === playerCode)!.name;
+const positionsOf = new Map(squad.map(({ playerId, positions }) => [playerId, positions]));
+const nameOf = (playerId: number) => squad.find((member) => member.playerId === playerId)!.name;
 
 const instructions = [...instructionsOf(FIRST_RULES)];
 
@@ -148,8 +148,8 @@ const tacticsWith = ({ starters, bench, classicFormation, instructions: picked }
 
 /** The first lineup, each starter in his cell, then the bench: the matchup's preview plays it. */
 export const previewFirstLineup = {
-  starters: PLAYERS.flatMap(([playerCode, , , , cell]) => (cell === null ? [] : [{ playerCode, ...cell }])),
-  bench: PLAYERS.flatMap(([playerCode, , , , cell]) => (cell === null ? [playerCode] : [])),
+  starters: PLAYERS.flatMap(([playerId, , , , cell]) => (cell === null ? [] : [{ playerId, ...cell }])),
+  bench: PLAYERS.flatMap(([playerId, , , , cell]) => (cell === null ? [playerId] : [])),
 };
 
 // A new object only when it changes, as useSyncExternalStore needs.
@@ -195,26 +195,26 @@ const OPPONENTS = ["BOU", "SUN", "BHA", "FUL", "BRE"];
 
 /** Made-up last 5 matches for each player, from his code, as the preview's stars are; Watkins has
  *  none yet, so his card says so. */
-function previewMatches(playerCode: number) {
-  if (playerCode === PREVIEW_UNPLAYED) return [];
+function previewMatches(playerId: number) {
+  if (playerId === PREVIEW_UNPLAYED) return [];
   return OPPONENTS.map((shortName, index) => {
-    const step = (playerCode * 5 + index * 3) % 7;
+    const step = (playerId * 5 + index * 3) % 7;
     const stats = { minutes: index === 4 ? 23 : 90, goals_scored: step === 6 ? 1 : 0, assists: step === 5 ? 1 : 0, accurate_pass: 20 + step * 6, fwd_pass: 8 + step * 2, ball_recovery: step, interception: step % 3, aerial_won: step % 4, won_tackle: step % 3 };
-    const club = { code: clubCodeOf(shortName), name: shortName, shortName };
+    const club = { code: clubIdOf(shortName), name: shortName, shortName };
     return { stats, set: ROLE_SET, gameweek: previewGameweek - 1 - index - (index >= 2 ? 1 : 0), pastSeason: null, opponent: { club, home: index % 2 === 0 } };
   });
 }
 
 export const previewTactics: TacticsSeam = {
   useTactics: () => useSyncExternalStore(subscribe, () => tactics),
-  useRoleCard: (_leagueId, playerCode, cell, formation) =>
+  useRoleCard: (_leagueId, playerId, cell, formation) =>
     useMemo(() => {
-      const positions = squad.find((member) => member.playerCode === playerCode)?.positions ?? [];
+      const positions = squad.find((member) => member.playerId === playerId)?.positions ?? [];
       const roles = cardRolesOf(cell, formation, positions, ROLE_SET);
-      return { roles, matches: previewMatches(playerCode).map((match) => pricedMatch(match, cell, roles.map(({ key }) => key))) };
+      return { roles, matches: previewMatches(playerId).map((match) => pricedMatch(match, cell, roles.map(({ key }) => key))) };
       // A cell and a formation are new objects each render: their contents say whether the card changes.
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [playerCode, JSON.stringify(cell), JSON.stringify(formation)]),
+    }, [playerId, JSON.stringify(cell), JSON.stringify(formation)]),
   useLineupChanges: () => changes,
   usePlans: () => useSyncExternalStore(subscribe, () => plans),
   usePlanChanges: () => planChanges,

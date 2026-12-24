@@ -128,20 +128,20 @@ export const sportmonksTables = {
   /** Each match's lineups and events as the newest live read gave them, replaced whole by each
    *  that changes them, `readAt` that read's (#2000). */
   sportmonksMatches: defineTable({
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     men: v.array(sportmonksLineupMan),
     /** By minute, then extra minute, as Sportmonks orders them. */
     events: v.array(sportmonksEvent),
     /** Its goals sent with no assister, each ruled (spec/24); absent on a row read before the rules ran. */
     ruledAssists: v.optional(v.array(ruledAssist)),
     readAt: v.number(),
-  }).index("by_fixtureCode", ["fixtureCode"]),
+  }).index("by_fixtureId", ["fixtureId"]),
   /** Each dubious goal waiting for the admin (spec/24 `S24.14`), and each he has settled, once for
    *  every league (`S24.16`): his answer is kept apart from the match row, so every later read lays it
    *  over the rules' pick. A waiting one goes once it is settled some other way: named by Sportmonks,
    *  struck off, or its match locked. Written by stats/dubiousGoalRows.ts and stats/dubiousGoals.ts. */
   dubiousGoals: defineTable({
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     competition: v.number(),
     /** The goal's Sportmonks event id. */
     eventId: v.number(),
@@ -154,11 +154,11 @@ export const sportmonksTables = {
      *  kind the feed then changes is another goal, and waits again. */
     settled: v.optional(v.object({ assisterId: v.union(v.number(), v.null()), at: v.number(), goal: goalAnswered })),
   })
-    .index("by_fixtureCode", ["fixtureCode"])
+    .index("by_fixtureId", ["fixtureId"])
     .index("by_waiting", ["waiting"]),
   sportmonksSyncs: defineTable(sportmonksSyncFields).index("by_competition", ["competition"]),
   /** Each played match whose lineups the positions read has filed, so none is filed twice. */
-  sportmonksLineupsRead: defineTable({ fixtureCode: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
+  sportmonksLineupsRead: defineTable({ fixtureId: v.number() }).index("by_fixtureId", ["fixtureId"]),
   sportmonksPositionsSyncs: defineTable(sportmonksPositionsSyncFields).index("by_competition", ["competition"]),
   /** One row a live tick for each competition it found a match on in, each match read or why not. */
   sportmonksLiveTicks: defineTable(sportmonksTickFields).index("by_competition", ["competition"]),

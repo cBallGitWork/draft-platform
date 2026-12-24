@@ -95,10 +95,10 @@ export function windowGameweek(kickoff: number | null, openings: ReadonlyMap<num
 
 /** The admin's move of the match to another gameweek (matchMoves.ts, #1417), or null while he
  *  hasn't moved it. */
-export function moveOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchMoves"> | null> {
+export function moveOf(ctx: QueryCtx, fixtureId: number): Promise<Doc<"matchMoves"> | null> {
   return ctx.db
     .query("matchMoves")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
     .unique();
 }
 
@@ -124,7 +124,7 @@ export async function placeInWindows<Match extends ScheduledMatch & { code: numb
     MATCH_MOVES_READ_MOST,
     `More than ${MATCH_MOVES_READ_MOST} matches are moved, so a sync would leave some of the admin's moves unread`,
   );
-  const moves = new Map(held.map((move) => [move.fixtureCode, move]));
+  const moves = new Map(held.map((move) => [move.fixtureId, move]));
   const placed: Match[] = [];
   for (const match of matches) {
     const unmoved = match.kickoff === null || match.gameweek === null ? null : windowGameweek(match.kickoff, openings.get(seasonStartYear(match.kickoff))!);

@@ -39,7 +39,7 @@ const everySlot = (role?: string, given = MIDDLE_CB) => ({
     squad: SLOTS.map(({ player }) => player),
     lineup: {
       ...SAVED.lineup,
-      starters: SLOTS.map(({ player, cell }) => ({ playerCode: player.playerCode, ...cell, ...(player === given.player && role !== undefined ? { role } : {}) })),
+      starters: SLOTS.map(({ player, cell }) => ({ playerId: player.playerId, ...cell, ...(player === given.player && role !== undefined ? { role } : {}) })),
       bench: [],
     },
   },

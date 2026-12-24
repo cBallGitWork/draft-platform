@@ -59,8 +59,8 @@ export const latest = query({
     refuseUnlessE2E();
     const last = [...(await testGameweeksHeld(ctx)).values()].sort((one, other) => one.startedAt - other.startedAt).at(-1);
     if (last === undefined) return null;
-    const { gameweek, how, state, recordedSeason = null, problem = null, leaguesLeft = [], fixtureCodes } = last;
+    const { gameweek, how, state, recordedSeason = null, problem = null, leaguesLeft = [], fixtureIds } = last;
     const matches = datedCodes(await gameweekFixtures(ctx, gameweek, "how many are left can't be told")).length;
-    return { gameweek, how, state, recordedSeason, problem, leaguesLeft, matchesEnded: fixtureCodes.length, matches };
+    return { gameweek, how, state, recordedSeason, problem, leaguesLeft, matchesEnded: fixtureIds.length, matches };
   },
 });

@@ -33,7 +33,7 @@ export function lineAndPlace(field: string, fixtureId: number): { line: number; 
 
 /** A played match's starts, each under the starter's Sportmonks id: a substitute's appearance is
  *  never a start. A side Sportmonks sent no formation for has its men's starts with none. */
-export function matchStarts(match: RawFixture): { playerCode: number; start: Start }[] {
+export function matchStarts(match: RawFixture): { playerId: number; start: Start }[] {
   const kickoff = kickoffOf(match);
   if (kickoff === null) throw new Error(`${SPORTMONKS} sent played match ${match.id} with no kickoff`);
   const formations = new Map((match.formations ?? []).map((side) => [side.participant_id, side.formation]));
@@ -43,7 +43,7 @@ export function matchStarts(match: RawFixture): { playerCode: number; start: Sta
       const formation = formations.get(man.team_id) ?? null;
       const drawn = man.formation_field === null ? { line: null, place: null } : lineAndPlace(man.formation_field, match.id);
       const detailedPosition = man.detailedposition?.name ?? null;
-      return { playerCode: man.player_id, start: { fixtureCode: match.id, kickoff, formation, ...drawn, detailedPosition } };
+      return { playerId: man.player_id, start: { fixtureId: match.id, kickoff, formation, ...drawn, detailedPosition } };
     });
 }
 

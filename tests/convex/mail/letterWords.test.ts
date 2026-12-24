@@ -38,7 +38,7 @@ const LETTERS: [LeagueEvent, string, string][] = [
   [{ kind: "inviteLinkMade", replacedOne: true }, "The league has a new invite link", "the old one no longer works"],
   [{ kind: "inviteLinkSwitchedOff" }, "The invite link is off", "switched"],
   [
-    { kind: "pointsOverrideRemoved", playerCode: 1, playerName: "Saka", fixtureCode: 1, matchName: "Arsenal v Chelsea", gameweek: 6, from: 8, to: null, teams: [] },
+    { kind: "pointsOverrideRemoved", playerId: 1, playerName: "Saka", fixtureId: 1, matchName: "Arsenal v Chelsea", gameweek: 6, from: 8, to: null, teams: [] },
     "Saka's override in Arsenal v Chelsea was removed",
     "gameweek 6. The override to 8 no longer stands.\n\nNo team's total changed, as no line-up counted him.", // one-home-ok: pins the exact words a manager reads
   ],
@@ -112,9 +112,9 @@ test("an override letter writes points below 0 with the true minus, never a hyph
   const letter = eventLetter(
     {
       kind: "pointsOverridden",
-      playerCode: 223094,
+      playerId: 223094,
       playerName: "Saka",
-      fixtureCode: 1,
+      fixtureId: 1,
       matchName: "Arsenal v Chelsea",
       gameweek: 6,
       from: 2,

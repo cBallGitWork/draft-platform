@@ -67,7 +67,7 @@ describe("the list", () => {
   it("opens on free agents, most points first, and says how many", async () => {
     const app = openScouting();
     await screen.findByRole("table");
-    expect(lastAsk(app).slice(1)).toEqual([{ availability: "freeAgents", position: null, clubCode: null }, { by: "points", descending: true }, null, "season", undefined]);
+    expect(lastAsk(app).slice(1)).toEqual([{ availability: "freeAgents", position: null, clubId: null }, { by: "points", descending: true }, null, "season", undefined]);
     expect((screen.getByRole("radio", { name: availabilityWords.freeAgents }) as HTMLInputElement).checked).toBe(true);
     expect(namesShown()).toEqual(["Rice"]);
     expect(screen.getByText(countWords(1))).toBeTruthy();
@@ -283,7 +283,7 @@ describe("the filters ask the server", () => {
   it("by club, from the clubs the server holds", async () => {
     const app = await openOnAll();
     await userEvent.selectOptions(await screen.findByRole("combobox", { name: clubLabel }), "Arsenal");
-    expect(lastAsk(app)[1].clubCode).toBe(ARSENAL.code);
+    expect(lastAsk(app)[1].clubId).toBe(ARSENAL.code);
     expect(namesShown()).toEqual(["Rice", "Saka"]);
   });
 
@@ -291,7 +291,7 @@ describe("the filters ask the server", () => {
     const app = await openOnAll();
     const held = app.scouting.usePlayersList.getMockImplementation()!;
     app.scouting.usePlayersList.mockImplementation((leagueId, filters, sort, stat) =>
-      filters.clubCode === null ? held(leagueId, filters, sort, stat) : undefined,
+      filters.clubId === null ? held(leagueId, filters, sort, stat) : undefined,
     );
     const club = await screen.findByRole("combobox", { name: clubLabel });
     await userEvent.selectOptions(club, "Arsenal");

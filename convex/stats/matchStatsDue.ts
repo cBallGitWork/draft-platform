@@ -61,10 +61,10 @@ export const due = internalQuery({
   handler: async (ctx, { now, competition }) => {
     const fullTimeBy = now - EARLIEST_FULL_TIME_MS;
     const candidates = new Map<number, Doc<"fixtures">>();
-    for (const fixtureCode of [...(await statusesDue(ctx, now, competition)).map((status) => status.fixtureCode), ...(await abandonedPlaying(ctx))]) {
+    for (const fixtureId of [...(await statusesDue(ctx, now, competition)).map((status) => status.fixtureId), ...(await abandonedPlaying(ctx))]) {
       // Only the current season's (#214): a dropped match is passed over.
-      const fixture = await fixtureByCode(ctx, fixtureCode, competition);
-      if (fixture !== null && fixture.droppedAt === undefined) candidates.set(fixtureCode, fixture);
+      const fixture = await fixtureByCode(ctx, fixtureId, competition);
+      if (fixture !== null && fixture.droppedAt === undefined) candidates.set(fixtureId, fixture);
     }
     // The next run reads from the oldest kickoff here with no status row, or a lookback ago.
     let unseenFrom = now - UNSEEN_LOOKBACK_MS;
@@ -82,12 +82,12 @@ export const due = internalQuery({
       // A match marked abandoned counts as never played: nothing is read for it once its score ends (#904).
       if ((await isAbandoned(ctx, code)) && !(await stillPlaying(ctx, code))) continue;
       const triedAt = (await triedOf(ctx, code))?.triedAt ?? Number.NEGATIVE_INFINITY;
-      found.push({ fixtureCode: code, gameweek, kickoff, triedAt });
+      found.push({ fixtureId: code, gameweek, kickoff, triedAt });
     }
     const matches = found
       .sort((a, b) => a.triedAt - b.triedAt || a.kickoff - b.kickoff)
       .slice(0, MATCHES_PER_RUN)
-      .map(({ fixtureCode, gameweek }) => ({ fixtureCode, gameweek }));
+      .map(({ fixtureId, gameweek }) => ({ fixtureId, gameweek }));
     return { matches, unseenFrom, unseenMoved: stored === undefined || unseenFrom - stored >= UNSEEN_MOVE_STEP_MS };
   },
 });
@@ -96,7 +96,7 @@ export const due = internalQuery({
  *  Uncapped: a few marks a season. */
 async function abandonedPlaying(ctx: QueryCtx): Promise<number[]> {
   const playing: number[] = [];
-  for await (const { fixtureCode } of ctx.db.query("abandonedMatches")) if (await stillPlaying(ctx, fixtureCode)) playing.push(fixtureCode);
+  for await (const { fixtureId } of ctx.db.query("abandonedMatches")) if (await stillPlaying(ctx, fixtureId)) playing.push(fixtureId);
   return playing;
 }
 
@@ -134,8 +134,8 @@ async function storedUnseenFrom(ctx: QueryCtx, competition: number): Promise<num
 
 /** A match whose abandoned mark is taken back (match/abandonedMatches.ts, #904): provisional and
  *  never read, so the next run reads it whatever its last read was, and the live scores move with it. */
-export async function reopenForRead(ctx: MutationCtx, fixtureCode: number): Promise<void> {
-  const status = await statusOf(ctx, fixtureCode);
+export async function reopenForRead(ctx: MutationCtx, fixtureId: number): Promise<void> {
+  const status = await statusOf(ctx, fixtureId);
   if (status !== null) await ctx.db.patch("matchStatsStatus", status._id, { state: "provisional", completeAt: undefined, lockedAt: undefined, lastReadAt: 0 });
   await rescoreEveryLive(ctx);
 }

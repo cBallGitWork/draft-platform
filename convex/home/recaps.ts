@@ -84,7 +84,7 @@ export const brief = internalQuery({
       teams.push({ team: named(teamId), points: scored.get(teamId)!.points, benchPoints: benchPointsOf(team.bench) });
       for (const slot of team.starters) {
         if (!slot.counts || slot.points === null) continue;
-        starters.push({ player: await playerNameOf(ctx, slot.playerCode), team: named(teamId), points: slot.points });
+        starters.push({ player: await playerNameOf(ctx, slot.playerId), team: named(teamId), points: slot.points });
       }
     }
     const { topPerformers, letdowns } = performersOf(starters);

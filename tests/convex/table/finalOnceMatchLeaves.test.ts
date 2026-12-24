@@ -24,7 +24,7 @@ beforeEach(async () => {
 
 const storedNow = () =>
   league.t.run(async (ctx) => ({
-    scores: (await ctx.db.query("finalScores").collect()).map(({ fixtureCodes }) => fixtureCodes),
+    scores: (await ctx.db.query("finalScores").collect()).map(({ fixtureIds }) => fixtureIds),
     shares: (await ctx.db.query("teamGameweekStats").collect()).length,
     recaps: (await ctx.db.query("recaps").collect()).map(({ gameweek }) => gameweek),
     recordedFinal: (await ctx.db.query("gameweekStarts").collect()).some((row) => row.gameweek === GAMEWEEK && row.finalAt !== undefined),
@@ -32,7 +32,7 @@ const storedNow = () =>
 const NOTHING_STORED = { scores: [], shares: 0, recaps: [], recordedFinal: false };
 const STORED = { scores: [[HULL_EVERTON], [HULL_EVERTON]], shares: 2, recaps: [GAMEWEEK], recordedFinal: true };
 
-const movedInRow = { code: MOVED_IN, gameweek: GAMEWEEK, homeClubCode: 901, awayClubCode: 902 };
+const movedInRow = { code: MOVED_IN, gameweek: GAMEWEEK, homeClubId: 901, awayClubId: 902 };
 const leaves = {
   "the feed postpones": () => league.t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...movedInRow, gameweek: null, kickoff: null }] }),
   "the feed drops": () =>
@@ -43,7 +43,7 @@ const leaves = {
       droppedAt: Date.now(),
       paginationOpts: { cursor: null, numItems: 100 },
     }),
-  "the admin moves": async () => (await asAdmin(league.t)).mutation(api.gameweeks.matchMoves.move, { fixtureCode: MOVED_IN, gameweek: GAMEWEEK + 1 }),
+  "the admin moves": async () => (await asAdmin(league.t)).mutation(api.gameweeks.matchMoves.move, { fixtureId: MOVED_IN, gameweek: GAMEWEEK + 1 }),
 };
 
 test.each(Object.entries(leaves))("S05.54: the last unlocked match %s out of the gameweek makes it final: stored, its recap written, its moment recorded", async (_how, leave) => {

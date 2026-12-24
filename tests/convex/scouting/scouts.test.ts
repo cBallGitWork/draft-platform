@@ -43,9 +43,9 @@ beforeEach(async () => {
 const as = async (email: string) => {
   const person = await actingAs(t, email);
   return {
-    send: (playerCode: number) => person.mutation(api.scouting.scouts.send, { leagueId, playerCode }),
+    send: (playerId: number) => person.mutation(api.scouting.scouts.send, { leagueId, playerId }),
     mine: () => person.query(api.scouting.scouts.mine, { leagueId }),
-    onPlayer: (playerCode: number) => person.query(api.scouting.scouts.onPlayer, { leagueId, playerCode }),
+    onPlayer: (playerId: number) => person.query(api.scouting.scouts.onPlayer, { leagueId, playerId }),
     letters: () => person.query(api.mail.mail.letters, {}),
   };
 };
@@ -59,7 +59,7 @@ describe("sending a scout", () => {
     const ann = await as(ANN);
     const sentAt = Date.now();
     await ann.send(SCORER.code);
-    expect(await ann.mine()).toEqual({ scouts: 3, out: [{ playerCode: SCORER.code, name: "Scorer", sentAt, dueAt: sentAt + SCOUT_TRIP_MS }], reports: [], left: [] });
+    expect(await ann.mine()).toEqual({ scouts: 3, out: [{ playerId: SCORER.code, name: "Scorer", sentAt, dueAt: sentAt + SCOUT_TRIP_MS }], reports: [], left: [] });
   });
 
   test("a fourth scout is refused while three are out", async () => {
@@ -89,7 +89,7 @@ describe("sending a scout", () => {
   });
 
   test("another team's player can be scouted", async () => {
-    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: bobsTeam!, playerCode: SCORER.code }));
+    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: bobsTeam!, playerId: SCORER.code }));
     await (await as(ANN)).send(SCORER.code);
     expect((await (await as(ANN)).mine())?.out.map((scout) => scout.name)).toEqual(["Scorer"]);
   });
@@ -125,7 +125,7 @@ describe("the report", () => {
     expect(await ann.mine()).toEqual({
       scouts: 3,
       out: [],
-      reports: [{ playerCode: SCORER.code, name: "Scorer", sentAt, writtenAt: sentAt + SCOUT_TRIP_MS, text: fakeReport(prompt) }],
+      reports: [{ playerId: SCORER.code, name: "Scorer", sentAt, writtenAt: sentAt + SCOUT_TRIP_MS, text: fakeReport(prompt) }],
       left: [],
     });
     for (const player of [SCORER, STEADY, BLANK]) await ann.send(player.code);
@@ -173,7 +173,7 @@ describe("the report", () => {
       await ctx.db.patch("players", scorer._id, { droppedAt: Date.now() });
     });
     await dayPasses();
-    expect((await ann.mine())?.left).toEqual([{ playerCode: SCORER.code, name: "Scorer", sentAt }]);
+    expect((await ann.mine())?.left).toEqual([{ playerId: SCORER.code, name: "Scorer", sentAt }]);
   });
 
   test("a failed write is tried again later, the scout out meanwhile", async () => {
@@ -209,7 +209,7 @@ describe("the report", () => {
     // His club's row gone: the brief throws reading it.
     const club = await t.run(async (ctx) => {
       const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SCORER.code)).unique())!;
-      const held = (await ctx.db.query("clubs").withIndex("by_code", (q) => q.eq("code", player.clubCode)).unique())!;
+      const held = (await ctx.db.query("clubs").withIndex("by_code", (q) => q.eq("code", player.clubId)).unique())!;
       await ctx.db.delete("clubs", held._id);
       const { _id, _creationTime, ...row } = held;
       return row;

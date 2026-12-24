@@ -162,15 +162,15 @@ async function warnLeague(ctx: MutationCtx, league: Doc<"leagues">): Promise<voi
   for (const team of await teamsOf(ctx, league._id)) {
     const told = await toldTo(ctx, team._id);
     const standing = new Set<string>();
-    for (const { playerCode } of await squadOf(ctx, team._id)) {
-      for (const change of await changesOf(ctx, playerCode, how, classic)) {
+    for (const { playerId } of await squadOf(ctx, team._id)) {
+      for (const change of await changesOf(ctx, playerId, how, classic)) {
         const { position, step } = change;
-        standing.add(key(playerCode, position, step));
-        if (isTold(told, playerCode, position, step)) continue;
+        standing.add(key(playerId, position, step));
+        if (isTold(told, playerId, position, step)) continue;
         // Kept only once a letter goes out, so a manager who arrives later is still told.
         if (team.managerEmail === undefined) continue;
-        await ctx.db.insert("positionWarnings", { teamId: team._id, playerCode, position, step });
-        const news = { playerName: await playerNameOf(ctx, playerCode), fromGameweek: next.gameweek, removeAfter: how.thresholds.removeAfter };
+        await ctx.db.insert("positionWarnings", { teamId: team._id, playerId, position, step });
+        const news = { playerName: await playerNameOf(ctx, playerId), fromGameweek: next.gameweek, removeAfter: how.thresholds.removeAfter };
         const letter =
           change.step === "lineFlagged" || change.step === "lineMoved"
             ? lineLetter({ ...news, ...change, line: change.position })
@@ -179,23 +179,23 @@ async function warnLeague(ctx: MutationCtx, league: Doc<"leagues">): Promise<voi
       }
     }
     for (const each of told) {
-      if (!standing.has(key(each.playerCode, each.position, each.step))) await ctx.db.delete("positionWarnings", each._id);
+      if (!standing.has(key(each.playerId, each.position, each.step))) await ctx.db.delete("positionWarnings", each._id);
     }
   }
 }
 
 /** The steps a run of starts elsewhere has taken his positions to, as `how` judges them; in a
  *  `classic` league his line alone, which is his position there (spec/22, `S22.6`, `S22.22`). */
-async function changesOf(ctx: QueryCtx, playerCode: number, how: HowPositionsCount, classic: boolean): Promise<PositionChange[]> {
+async function changesOf(ctx: QueryCtx, playerId: number, how: HowPositionsCount, classic: boolean): Promise<PositionChange[]> {
   if (classic) {
-    const { line, movedFrom, flagged } = await lineNow(ctx, playerCode, how);
+    const { line, movedFrom, flagged } = await lineNow(ctx, playerId, how);
     if (line === null) return [];
     return [
       ...(flagged === null ? [] : [{ position: flagged.line, from: line, step: "lineFlagged" as const, startsThere: flagged.startsThere }]),
       ...(movedFrom === null ? [] : [{ position: line, from: movedFrom, step: "lineMoved" as const }]),
     ];
   }
-  const worked = await workedOutNow(ctx, playerCode, how);
+  const worked = await workedOutNow(ctx, playerId, how);
   return [
     ...worked.positions.flatMap(({ position, flaggedElsewhere }) =>
       flaggedElsewhere === null ? [] : [{ position, step: "flagged" as const, startsElsewhere: flaggedElsewhere }],
@@ -213,11 +213,11 @@ async function playsClassic(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boo
  *  his positions already stand at are kept as told to it, with no letter (Craig, 11 Nov 2026, on
  *  #1615: a position flagged or lost before he joined is known, and his card still shows it). A
  *  step that comes after is told as ever. */
-export async function knownOnJoining(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, playerCode: number): Promise<void> {
+export async function knownOnJoining(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, playerId: number): Promise<void> {
   const told = await toldTo(ctx, teamId);
   const how = await howPositionsCount(ctx, leagueId);
-  for (const { position, step } of await changesOf(ctx, playerCode, how, await playsClassic(ctx, leagueId))) {
-    if (!isTold(told, playerCode, position, step)) await ctx.db.insert("positionWarnings", { teamId, playerCode, position, step });
+  for (const { position, step } of await changesOf(ctx, playerId, how, await playsClassic(ctx, leagueId))) {
+    if (!isTold(told, playerId, position, step)) await ctx.db.insert("positionWarnings", { teamId, playerId, position, step });
   }
 }
 
@@ -225,20 +225,20 @@ export async function knownOnJoining(ctx: MutationCtx, leagueId: Id<"leagues">, 
  *  on #23: the same letter, and he keeps his slot that gameweek): only where he held it, as the
  *  league's own deadlines judge it, and never in a classic league, where only his line counts
  *  (`S22.22`). Call before the removal is saved. */
-async function warnOfAdminRemoval(ctx: MutationCtx, playerCode: number, position: Position): Promise<void> {
+async function warnOfAdminRemoval(ctx: MutationCtx, playerId: number, position: Position): Promise<void> {
   // Read once, and only once a league has him: most leagues don't.
   let matches: ScheduledMatch[] | undefined;
   for (const league of await everyLeague(ctx, UNWARNED)) {
-    const place = await placeOf(ctx, league._id, playerCode);
+    const place = await placeOf(ctx, league._id, playerId);
     if (place === null) continue;
     const team = await ctx.db.get("teams", place.teamId);
     if (team?.managerEmail === undefined || (await playsClassic(ctx, league._id))) continue;
     matches ??= await scheduledMatches(ctx);
-    const held = (await workedOutNow(ctx, playerCode, await howPositionsCount(ctx, league._id, matches))).positions;
+    const held = (await workedOutNow(ctx, playerId, await howPositionsCount(ctx, league._id, matches))).positions;
     if (!held.some((each) => each.position === position)) continue;
     const next = await saveGameweekOf(ctx, league._id, Date.now(), matches);
     if (next.kind !== "open") continue;
-    const letter = positionLetter({ step: "takenByAdmin", playerName: await playerNameOf(ctx, playerCode), position, fromGameweek: next.gameweek });
+    const letter = positionLetter({ step: "takenByAdmin", playerName: await playerNameOf(ctx, playerId), position, fromGameweek: next.gameweek });
     await fileLetter(ctx, league, "positions", [team.managerEmail], letter);
   }
 }
@@ -252,7 +252,7 @@ const LINE_STEPS_TOLD: readonly Step[] = ["lineFlagged", "lineMoved"];
  *  more, as each pass forgets what no longer stands. */
 export const MOST_WARNINGS_A_TEAM = MOST_IN_SQUAD * (POSITIONS.length * STEPS_TOLD.length + LINE_STEPS_TOLD.length);
 
-const key = (playerCode: number, position: Position | Line, step: Step) => `${playerCode} ${position} ${step}`;
+const key = (playerId: number, position: Position | Line, step: Step) => `${playerId} ${position} ${step}`;
 
 /** The steps the team has been told of. Past MOST_WARNINGS_A_TEAM it throws: a step left unread
  *  would count as untold, and its manager be sent the same letter again (#1761). */
@@ -264,5 +264,5 @@ function toldTo(ctx: QueryCtx, teamId: Id<"teams">): Promise<Doc<"positionWarnin
   );
 }
 
-const isTold = (told: Doc<"positionWarnings">[], playerCode: number, position: Position | Line, step: Step) =>
-  told.some((each) => key(each.playerCode, each.position, each.step) === key(playerCode, position, step));
+const isTold = (told: Doc<"positionWarnings">[], playerId: number, position: Position | Line, step: Step) =>
+  told.some((each) => key(each.playerId, each.position, each.step) === key(playerId, position, step));

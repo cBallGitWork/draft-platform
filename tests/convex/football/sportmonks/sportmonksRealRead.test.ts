@@ -15,12 +15,12 @@ test("a real season read maps to the seam: clubs, each squad's men by Sportmonks
     { code: SM_REAL.celtic, name: "Celtic", shortName: "CEL" },
     { code: SM_REAL.stMirren, name: "St. Mirren", shortName: "STM" },
   ]);
-  expect(football.players.map(({ code, name, fullName, clubCode }) => ({ code, name, fullName, clubCode }))).toEqual([
-    { code: SM_REAL.owen, name: "Ieuan Owen", fullName: "Ieuan Gwyn Owen", clubCode: SM_REAL.kilmarnock },
-    { code: SM_REAL.trusty, name: "Auston Trusty", fullName: "Auston Trusty", clubCode: SM_REAL.celtic },
-    { code: SM_REAL.donovan, name: "Colby Donovan", fullName: "Colby Donovan", clubCode: SM_REAL.celtic },
+  expect(football.players.map(({ code, name, fullName, clubId }) => ({ code, name, fullName, clubId }))).toEqual([
+    { code: SM_REAL.owen, name: "Ieuan Owen", fullName: "Ieuan Gwyn Owen", clubId: SM_REAL.kilmarnock },
+    { code: SM_REAL.trusty, name: "Auston Trusty", fullName: "Auston Trusty", clubId: SM_REAL.celtic },
+    { code: SM_REAL.donovan, name: "Colby Donovan", fullName: "Colby Donovan", clubId: SM_REAL.celtic },
     // Sportmonks spells his display name and full name differently: the display name shows.
-    { code: SM_REAL.ramsey, name: "Calvin Ramsay", fullName: "Calvin Ramsey", clubCode: SM_REAL.stMirren },
+    { code: SM_REAL.ramsey, name: "Calvin Ramsay", fullName: "Calvin Ramsey", clubId: SM_REAL.stMirren },
   ]);
   expect(football.gameweeks).toEqual([
     { season: 2026, number: 13, deadline: Date.parse("2026-11-08T16:00:00Z") },
@@ -28,16 +28,16 @@ test("a real season read maps to the seam: clubs, each squad's men by Sportmonks
     { season: 2026, number: 15, deadline: Date.parse("2026-11-28T15:00:00Z") },
   ]);
   expect(football.fixtures).toEqual([
-    { code: SM_REAL.celticKilmarnock, gameweek: 13, homeClubCode: SM_REAL.celtic, awayClubCode: SM_REAL.kilmarnock, kickoff: Date.parse("2026-11-08T16:00:00Z") },
-    { code: SM_REAL.celticStMirren, gameweek: 14, homeClubCode: SM_REAL.celtic, awayClubCode: SM_REAL.stMirren, kickoff: Date.parse("2026-11-21T15:00:00Z") },
-    { code: SM_REAL.stMirrenKilmarnock, gameweek: 15, homeClubCode: SM_REAL.stMirren, awayClubCode: SM_REAL.kilmarnock, kickoff: Date.parse("2026-11-28T15:00:00Z") },
+    { code: SM_REAL.celticKilmarnock, gameweek: 13, homeClubId: SM_REAL.celtic, awayClubId: SM_REAL.kilmarnock, kickoff: Date.parse("2026-11-08T16:00:00Z") },
+    { code: SM_REAL.celticStMirren, gameweek: 14, homeClubId: SM_REAL.celtic, awayClubId: SM_REAL.stMirren, kickoff: Date.parse("2026-11-21T15:00:00Z") },
+    { code: SM_REAL.stMirrenKilmarnock, gameweek: 15, homeClubId: SM_REAL.stMirren, awayClubId: SM_REAL.kilmarnock, kickoff: Date.parse("2026-11-28T15:00:00Z") },
   ]);
   expect(football.betweenSeasons).toBe(false);
   expect(football.scores).toEqual({
     reads: [
-      { fixtureCode: SM_REAL.celticKilmarnock, state: "fullTime", homeGoals: 1, awayGoals: 0, minutes: null },
-      { fixtureCode: SM_REAL.celticStMirren, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null },
-      { fixtureCode: SM_REAL.stMirrenKilmarnock, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null },
+      { fixtureId: SM_REAL.celticKilmarnock, state: "fullTime", homeGoals: 1, awayGoals: 0, minutes: null },
+      { fixtureId: SM_REAL.celticStMirren, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null },
+      { fixtureId: SM_REAL.stMirrenKilmarnock, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null },
     ],
     problems: [],
   });
@@ -70,7 +70,7 @@ test("a real read of a finished match maps its lineups, each man's totals and it
   const { score, men, events } = mapSportmonksMatch(sportmonksRealLiveRead().data[0]);
 
   // Read after full time: no period ticks, so no minute.
-  expect(score).toEqual({ fixtureCode: SM_REAL.celticKilmarnock, state: "fullTime", homeGoals: 1, awayGoals: 0, minutes: null });
+  expect(score).toEqual({ fixtureId: SM_REAL.celticKilmarnock, state: "fullTime", homeGoals: 1, awayGoals: 0, minutes: null });
   expect(men).toHaveLength(40);
   expect(men.filter(({ started }) => started)).toHaveLength(22);
   expect(men.slice(0, 4).map(({ playerId, teamId, started, formationField, formationPosition }) => [playerId, teamId, started, formationField, formationPosition])).toEqual([

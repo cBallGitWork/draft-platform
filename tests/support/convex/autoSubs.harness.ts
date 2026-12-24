@@ -30,10 +30,10 @@ export function withBench(...benchPositions: Position[][]): { lineup: Lineup; po
 
 /** Everyone in the lineup played, but `absent` didn't and `overrides` say otherwise. */
 export function plays(lineup: Lineup, absent: number[], overrides: [number, GameweekPlay][] = []) {
-  const everyone = [...lineup.starters.map((starter) => starter.playerCode), ...lineup.bench];
-  const played = new Map<number, GameweekPlay>(everyone.map((playerCode) => [playerCode, "played"]));
-  for (const playerCode of absent) played.set(playerCode, "didNotPlay");
-  for (const [playerCode, play] of overrides) played.set(playerCode, play);
+  const everyone = [...lineup.starters.map((starter) => starter.playerId), ...lineup.bench];
+  const played = new Map<number, GameweekPlay>(everyone.map((playerId) => [playerId, "played"]));
+  for (const playerId of absent) played.set(playerId, "didNotPlay");
+  for (const [playerId, play] of overrides) played.set(playerId, play);
   return played;
 }
 

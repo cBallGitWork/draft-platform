@@ -219,7 +219,7 @@ describe("a pending claim on him", () => {
     teamId: id as unknown as Id<"teams">,
     teamName: yours ? "Kroos Control" : "Saka Potatoes",
     yours,
-    claim: { playerCode: code, playerName: name, positions, club, recentPoints: null },
+    claim: { playerId: code, playerName: name, positions, club, recentPoints: null },
     drop: null,
     run: { at, skippedIf: null },
   });

@@ -98,7 +98,7 @@ export function StatsView({ sides, stats, picking, heading }: { sides: readonly 
     : ["position", "player", "minutes", "howHeScored", "points"];
   const toFinish = anyToFinish(sides);
   const ordered = (each: readonly TileMan[]) => (toFinish ? each : byPoints(each));
-  const row = (man: TileMan) => <ManRow key={man.playerCode} man={man} stats={everyStat ? scored : null} instructed={instructed} picking={picking} />;
+  const row = (man: TileMan) => <ManRow key={man.playerId} man={man} stats={everyStat ? scored : null} instructed={instructed} picking={picking} />;
   return (
     <Panel
       level
@@ -175,8 +175,8 @@ const blankAtNothing = (value: number, words: (value: number) => string) => (val
 /** A man's row: the full table's stat columns, the instructions' only where any man has points from
  *  them (`instructed`), or with `stats` null the lean view's How he scored. */
 function ManRow({ man, stats, instructed, picking }: { man: TileMan; stats: readonly StatColumn[] | null; instructed: boolean; picking: Picking }) {
-  const { playerCode, name, club, area, place, points, counts, status } = man;
-  const picked = picking.picked === playerCode;
+  const { playerId, name, club, area, place, points, counts, status } = man;
+  const picked = picking.picked === playerId;
   const minutes = minutesOf(man);
   const role = roleOf(man);
   const instructions = instructionsOf(man);
@@ -190,7 +190,7 @@ function ManRow({ man, stats, instructed, picking }: { man: TileMan; stats: read
         <PositionChip label={place?.label ?? positionOfSlot({ area, lane: "centre" })} dimmed={!counts} />
       </td>
       <th scope="row" className={`${cellClassOf(true)} font-normal`}>
-        <button type="button" aria-label={openBreakdownLabel(name)} aria-expanded={picked} onClick={() => picking.pick(playerCode)} className="min-h-tap min-w-tap text-left font-semibold lg:min-h-0 lg:min-w-0">
+        <button type="button" aria-label={openBreakdownLabel(name)} aria-expanded={picked} onClick={() => picking.pick(playerId)} className="min-h-tap min-w-tap text-left font-semibold lg:min-h-0 lg:min-w-0">
           {name}
         </button>
         {club !== null && (

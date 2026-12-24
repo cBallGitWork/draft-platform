@@ -63,10 +63,10 @@ export const NO_STARTERS_GIVEN_UP_LOG = `Sportmonks positions: played matches wi
 
 type Synced = Omit<Extract<Infer<typeof sportmonksPositionsSyncFields.outcome>, { ok: true }>, "ok">;
 const filedMatch = v.object({
-  fixtureCode: v.number(),
+  fixtureId: v.number(),
   /** The year its season starts. */
   season: v.number(),
-  starts: v.array(v.object({ playerCode: v.number(), start: startRecord })),
+  starts: v.array(v.object({ playerId: v.number(), start: startRecord })),
 });
 
 /** The cron's: starts a run when it is `DAILY_RUN_UK_HOUR` in the UK, and does nothing the hour the
@@ -139,13 +139,13 @@ export const competitionsRead = internalQuery({
 
 /** Of these matches, those whose lineups are not yet filed. */
 export const unreadMatches = internalQuery({
-  args: { fixtureCodes: v.array(v.number()) },
+  args: { fixtureIds: v.array(v.number()) },
   returns: v.array(v.number()),
-  handler: async (ctx, { fixtureCodes }): Promise<number[]> => {
+  handler: async (ctx, { fixtureIds }): Promise<number[]> => {
     const read = await Promise.all(
-      fixtureCodes.map((fixtureCode) => ctx.db.query("sportmonksLineupsRead").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode)).unique()),
+      fixtureIds.map((fixtureId) => ctx.db.query("sportmonksLineupsRead").withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId)).unique()),
     );
-    return fixtureCodes.filter((_, index) => read[index] === null);
+    return fixtureIds.filter((_, index) => read[index] === null);
   },
 });
 
@@ -156,14 +156,14 @@ export const recordStarts = internalMutation({
   returns: v.number(),
   handler: async (ctx, { matches }): Promise<number> => {
     let added = 0;
-    for (const { fixtureCode, season, starts } of matches) {
-      const read = await ctx.db.query("sportmonksLineupsRead").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode)).unique();
+    for (const { fixtureId, season, starts } of matches) {
+      const read = await ctx.db.query("sportmonksLineupsRead").withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId)).unique();
       if (read !== null) continue;
-      for (const { playerCode, start } of starts) {
-        const row = await heldRow(ctx, playerCode);
+      for (const { playerId, start } of starts) {
+        const row = await heldRow(ctx, playerId);
         await patchRow(ctx, row, { starts: withStart(row.starts, start), startsBySeason: withSeasonStart(row.startsBySeason, season) });
       }
-      await ctx.db.insert("sportmonksLineupsRead", { fixtureCode });
+      await ctx.db.insert("sportmonksLineupsRead", { fixtureId });
       added += starts.length;
     }
     return added;
@@ -172,12 +172,12 @@ export const recordStarts = internalMutation({
 
 /** Each man's label as this season's squads give it. Returns how many changed. */
 export const recordLabels = internalMutation({
-  args: { labels: v.array(v.object({ playerCode: v.number(), label: v.string() })) },
+  args: { labels: v.array(v.object({ playerId: v.number(), label: v.string() })) },
   returns: v.number(),
   handler: async (ctx, { labels }): Promise<number> => {
     let changed = 0;
-    for (const { playerCode, label } of labels) {
-      const row = await heldRow(ctx, playerCode);
+    for (const { playerId, label } of labels) {
+      const row = await heldRow(ctx, playerId);
       if (row.plLabel === label) continue;
       await patchRow(ctx, row, { plLabel: label });
       changed += 1;
@@ -211,7 +211,7 @@ export const latest = latestRuns("sportmonksPositionsSyncs", sportmonksPositions
 export const regulars = internalQuery({
   args: { season: v.number() },
   returns: v.array(
-    v.object({ playerCode: v.number(), name: v.string(), club: v.string(), starts: v.number(), positions: v.array(position), label: v.union(v.string(), v.null()) }),
+    v.object({ playerId: v.number(), name: v.string(), club: v.string(), starts: v.number(), positions: v.array(position), label: v.union(v.string(), v.null()) }),
   ),
   handler: async (ctx, { season }) => {
     const rows = await ctx.db.query("playerPositions").collect();
@@ -220,10 +220,10 @@ export const regulars = internalQuery({
       const starts = row.startsBySeason?.find((each) => each.season === season)?.starts ?? 0;
       if (starts < REGULAR_STARTS) continue;
       const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", row.code)).unique();
-      const club = player === null ? null : await ctx.db.query("clubs").withIndex("by_code", (q) => q.eq("code", player.clubCode)).unique();
+      const club = player === null ? null : await ctx.db.query("clubs").withIndex("by_code", (q) => q.eq("code", player.clubId)).unique();
       const { positions } = sportmonksPositionsOf(row.starts, row.plLabel ?? null);
       found.push({
-        playerCode: row.code,
+        playerId: row.code,
         name: player?.name ?? `${SPORTMONKS} player ${row.code}`,
         club: club?.name ?? "no club held",
         starts,
@@ -266,7 +266,7 @@ async function readPositions(ctx: ActionCtx, token: string, competition: number)
       played.push({ id: match.id, kickoff: kickoffOf(match) ?? 0 });
     }
   }
-  const unread = new Set(await ctx.runQuery(internal.football.sportmonks.sportmonksPositionsSync.unreadMatches, { fixtureCodes: played.map((match) => match.id) }));
+  const unread = new Set(await ctx.runQuery(internal.football.sportmonks.sportmonksPositionsSync.unreadMatches, { fixtureIds: played.map((match) => match.id) }));
   const toRead = played.filter((match) => unread.has(match.id)).sort((a, b) => a.kickoff - b.kickoff);
   const reading = toRead.slice(0, MATCHES_PER_RUN).map((match) => match.id);
   const kickoffs = new Map(played.map((match) => [match.id, match.kickoff]));
@@ -279,7 +279,7 @@ async function readPositions(ctx: ActionCtx, token: string, competition: number)
     // One whose lineups can't be read as sent is refused alone, so it never holds up the rest.
     const read = matches.flatMap((match) => {
       try {
-        return [{ fixtureCode: match.id, season: seasonOf.get(match.id)!, starts: matchStarts(match) }];
+        return [{ fixtureId: match.id, season: seasonOf.get(match.id)!, starts: matchStarts(match) }];
       } catch (error: unknown) {
         matchesRefused.push(errorMessage(error));
         return [];
@@ -288,12 +288,12 @@ async function readPositions(ctx: ActionCtx, token: string, competition: number)
     // A played match with no starters is Sportmonks not yet filing its lineups: left unread, so a
     // later run reads it again, and logged. Past `LINEUPS_WAIT_DAYS` it never will (an awarded
     // match, or one Sportmonks holds none for): marked read with no starts, and logged that once.
-    const empty = read.filter(({ starts }) => starts.length === 0).map(({ fixtureCode }) => fixtureCode);
-    const givenUp = new Set(empty.filter((fixtureCode) => (kickoffs.get(fixtureCode) ?? 0) < waitedUntil));
-    const waiting = empty.filter((fixtureCode) => !givenUp.has(fixtureCode));
+    const empty = read.filter(({ starts }) => starts.length === 0).map(({ fixtureId }) => fixtureId);
+    const givenUp = new Set(empty.filter((fixtureId) => (kickoffs.get(fixtureId) ?? 0) < waitedUntil));
+    const waiting = empty.filter((fixtureId) => !givenUp.has(fixtureId));
     if (waiting.length > 0) console.error(`${NO_STARTERS_LOG}: ${waiting.join(", ")}`);
     if (givenUp.size > 0) console.error(`${NO_STARTERS_GIVEN_UP_LOG}: ${[...givenUp].join(", ")}`);
-    const filed = read.filter(({ fixtureCode, starts }) => starts.length > 0 || givenUp.has(fixtureCode));
+    const filed = read.filter(({ fixtureId, starts }) => starts.length > 0 || givenUp.has(fixtureId));
     for (const { starts } of filed) positionsFromStarts(starts.map((each) => each.start)).unknownFormations.forEach((formation) => unknownFormations.add(formation));
     for (let from = 0; from < filed.length; from += MATCHES_A_WRITE) {
       startsAdded += await ctx.runMutation(internal.football.sportmonks.sportmonksPositionsSync.recordStarts, { matches: filed.slice(from, from + MATCHES_A_WRITE) });
@@ -306,7 +306,7 @@ async function readPositions(ctx: ActionCtx, token: string, competition: number)
       if (label !== null) labels.set(man.player_id, label);
     }
   }
-  const rows = [...labels].map(([playerCode, label]) => ({ playerCode, label }));
+  const rows = [...labels].map(([playerId, label]) => ({ playerId, label }));
   let labelsChanged = 0;
   for (const batch of inBatches(rows)) {
     labelsChanged += await ctx.runMutation(internal.football.sportmonks.sportmonksPositionsSync.recordLabels, { labels: batch });

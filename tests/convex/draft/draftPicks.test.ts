@@ -28,7 +28,7 @@ const player = (code: number, club = ARSENAL, position: HeldPlayer["positions"][
   code,
   name: `Player ${code}`,
   fullName: `Player ${code}`,
-  clubCode: club.code,
+  clubId: club.code,
   positions: [position],
 });
 const ARSENAL_MIDS = [101, 102, 103, 104, 105, 106].map((code) => player(code));
@@ -94,9 +94,9 @@ describe("a full draft", () => {
     const saved = await lineupRows();
     expect(saved.map(({ teamId, firstLineup }) => ({ teamId, firstLineup }))).toEqual(teams.map((teamId) => ({ teamId, firstLineup: undefined })));
     const anns = saved.find((row) => row.teamId === teams[0])!;
-    expect([...anns.starters.map(({ playerCode }) => playerCode), ...anns.bench].sort()).toEqual([A1, A6]);
+    expect([...anns.starters.map(({ playerId }) => playerId), ...anns.bench].sort()).toEqual([A1, A6]);
     // A player assigned since joins the end of the bench: the saved lineup isn't picked again.
-    await (await as(COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerCode: CHELSEA_MID.code, teamId: teams[0] });
+    await (await as(COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerId: CHELSEA_MID.code, teamId: teams[0] });
     expect((await lineupRows()).find((row) => row.teamId === teams[0])).toEqual(anns);
   });
 
@@ -105,7 +105,7 @@ describe("a full draft", () => {
     await pick(ANN, A1);
 
     expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerDrafted")).toEqual([
-      { by: ANN, kind: "playerDrafted", playerCode: A1, playerName: "Player 101", teamId: teams[0], teamName: teamNumbered(1) },
+      { by: ANN, kind: "playerDrafted", playerId: A1, playerName: "Player 101", teamId: teams[0], teamName: teamNumbered(1) },
     ]);
   });
 
@@ -115,17 +115,17 @@ describe("a full draft", () => {
     await pickFor(teams[1], A2);
     await pass(PICK_GAP_MS);
     for (const [email, code] of [[CAT, A3], [CAT, A4], [BOB, A5], [ANN, A6]] as const) await pick(email, code);
-    await (await as(COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerCode: CHELSEA_MID.code, teamId: teams[1] });
+    await (await as(COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerId: CHELSEA_MID.code, teamId: teams[1] });
 
     const bob = await as(BOB);
     const newsOf = async (kind: "playerDrafted" | "playerAssigned") =>
-      (await bob.query(api.home.leagueNews.ofLeague, { leagueId, before: null, teamId: null, kind })).moves.map((move) => move.kind !== "tradeMade" && move.joined?.playerCode);
+      (await bob.query(api.home.leagueNews.ofLeague, { leagueId, before: null, teamId: null, kind })).moves.map((move) => move.kind !== "tradeMade" && move.joined?.playerId);
     expect(await newsOf("playerDrafted")).toEqual([A6, A5, A4, A3, A2, A1]);
     expect(await newsOf("playerAssigned")).toEqual([CHELSEA_MID.code]);
     const { squadMoves } = (await bob.query(api.home.leagueHome.ofLeague, { leagueId, gameweek: null }))!;
     expect(squadMoves.slice(0, 2).map(({ kind }) => kind)).toEqual(["playerAssigned", "playerDrafted"]);
     const { transactions } = await bob.query(api.squads.teamTransactions.ofMyTeam, { leagueId });
-    expect(transactions.map((move) => move.kind !== "traded" && [move.kind, move.playerCode])).toEqual([
+    expect(transactions.map((move) => move.kind !== "traded" && [move.kind, move.playerId])).toEqual([
       ["assigned", CHELSEA_MID.code],
       ["drafted", A5],
       ["drafted", A2],
@@ -289,16 +289,16 @@ describe("a drafted player who loses a position mid-draft (#1484)", () => {
     await pick(ANN, DEFENDER.code);
     await removeCentreBack();
 
-    const held = await t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerCode, positions }) => ({ playerCode, positions })));
-    expect(held).toEqual([{ playerCode: DEFENDER.code, positions: ["CB", "CM"] }]);
+    const held = await t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerId, positions }) => ({ playerId, positions })));
+    expect(held).toEqual([{ playerId: DEFENDER.code, positions: ["CB", "CM"] }]);
   });
 });
 
 describe("the commissioner's assign, move and release", () => {
   const commissioner = () => as(COMMISSIONER);
-  const assign = async (playerCode: number, teamId: Id<"teams">) => (await commissioner()).mutation(api.squads.squads.assign, { leagueId, playerCode, teamId });
-  const move = async (playerCode: number, teamId: Id<"teams">) => (await commissioner()).mutation(api.squads.squads.move, { leagueId, playerCode, teamId });
-  const release = async (playerCode: number) => (await commissioner()).mutation(api.squads.squads.release, { leagueId, playerCode });
+  const assign = async (playerId: number, teamId: Id<"teams">) => (await commissioner()).mutation(api.squads.squads.assign, { leagueId, playerId, teamId });
+  const move = async (playerId: number, teamId: Id<"teams">) => (await commissioner()).mutation(api.squads.squads.move, { leagueId, playerId, teamId });
+  const release = async (playerId: number) => (await commissioner()).mutation(api.squads.squads.release, { leagueId, playerId });
 
   test("are refused while the draft is live, and nothing is written", async () => {
     await start();

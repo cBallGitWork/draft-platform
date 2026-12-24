@@ -32,13 +32,13 @@ test("a finished match lands complete: a record for every named man", async () =
     ok: true,
     matches: [
       {
-        fixtureCode: HULL_EVERTON,
+        fixtureId: HULL_EVERTON,
         ok: true,
         state: "complete",
         players: 40,
         inserted: 40,
         updated: 0,
-        changed: mergedHullEverton().map((record) => record.playerCode),
+        changed: mergedHullEverton().map((record) => record.playerId),
         lateCorrections: 0,
       },
     ],
@@ -121,8 +121,8 @@ test("a correction after the lock changes nothing, and is recorded once for the 
   expect(after.records).toEqual(locked.records);
   expect(after.lateCorrections).toEqual([
     expect.objectContaining({
-      fixtureCode: HULL_EVERTON,
-      playerCode: FULL_STATS.belloumi.code,
+      fixtureId: HULL_EVERTON,
+      playerId: FULL_STATS.belloumi.code,
       seenAt: late,
       changes: [
         { stat: "goals_scored", locked: 1, sent: 0 },
@@ -135,11 +135,11 @@ test("S20.50: a match locks before its correction window has passed only when to
   const t = await withHullEverton();
   await syncAt(t, FULL_TIME_READ, recordedGw6());
 
-  await t.mutation(internal.stats.matchStats.lock, { fixtureCode: HULL_EVERTON });
+  await t.mutation(internal.stats.matchStats.lock, { fixtureId: HULL_EVERTON });
   expect((await heldMatch(t)).status).toMatchObject({ state: "complete" });
 
   const window = FIRST_PLATFORM_SETTINGS.statCorrectionWindowMinutes * MINUTE_MS;
-  await t.mutation(internal.stats.matchStats.lock, { fixtureCode: HULL_EVERTON, now: FULL_TIME_READ + window });
+  await t.mutation(internal.stats.matchStats.lock, { fixtureId: HULL_EVERTON, now: FULL_TIME_READ + window });
   // It says when it really locked, never the time it was told.
   expect((await heldMatch(t)).status).toMatchObject({ state: "locked", lockedAt: Date.now() });
   expect(Date.now()).toBeLessThan(FULL_TIME_READ + window);
@@ -174,7 +174,7 @@ test.each([
 
   const run = await syncAt(t, FULL_TIME_READ, payloads);
 
-  expect(run.outcome).toEqual({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: false, error }], waiting: [] });
+  expect(run.outcome).toEqual({ ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: false, error }], waiting: [] });
   expect((await heldMatch(t)).records.size).toBe(0);
 });
 

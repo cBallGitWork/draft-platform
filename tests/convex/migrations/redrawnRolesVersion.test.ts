@@ -39,8 +39,8 @@ async function holdLeague() {
       await ctx.db.query("lineups").collect().then((rows) => Promise.all(rows.filter((row) => row.teamId === teamId).map((row) => ctx.db.delete("lineups", row._id))));
       await ctx.db.insert("lineups", { leagueId, teamId, fromGameweek, starters, bench: [] });
     });
-  await lineup(annsTeam, 5, [{ playerCode: 1, ...CENTRE_MIDFIELD, role: "lateRunner" }, { playerCode: 2, ...LEFT_BACK, role: "invertedFullBack" }]);
-  await lineup(bobsTeam, 10, [{ playerCode: 3, ...ATTACK, role: "shadowStriker" }]);
+  await lineup(annsTeam, 5, [{ playerId: 1, ...CENTRE_MIDFIELD, role: "lateRunner" }, { playerId: 2, ...LEFT_BACK, role: "invertedFullBack" }]);
+  await lineup(bobsTeam, 10, [{ playerId: 3, ...ATTACK, role: "shadowStriker" }]);
   return { annsTeam, bobsTeam };
 }
 
@@ -62,10 +62,10 @@ test("a starter on a cut role moves to the role he'd be dropped on from that gam
 
   // With no stars, the slot's first: saved as no role. Anyone else keeps his.
   expect(await rowsOf(annsTeam)).toEqual([
-    { fromGameweek: 5, starters: [{ playerCode: 1, ...CENTRE_MIDFIELD, role: "lateRunner" }, { playerCode: 2, ...LEFT_BACK, role: "invertedFullBack" }] },
-    { fromGameweek: NEXT, starters: [{ playerCode: 1, ...CENTRE_MIDFIELD }, { playerCode: 2, ...LEFT_BACK, role: "invertedFullBack" }] },
+    { fromGameweek: 5, starters: [{ playerId: 1, ...CENTRE_MIDFIELD, role: "lateRunner" }, { playerId: 2, ...LEFT_BACK, role: "invertedFullBack" }] },
+    { fromGameweek: NEXT, starters: [{ playerId: 1, ...CENTRE_MIDFIELD }, { playerId: 2, ...LEFT_BACK, role: "invertedFullBack" }] },
   ]);
-  expect(await rowsOf(bobsTeam)).toEqual([{ fromGameweek: 10, starters: [{ playerCode: 3, ...ATTACK }] }]);
+  expect(await rowsOf(bobsTeam)).toEqual([{ fromGameweek: 10, starters: [{ playerId: 3, ...ATTACK }] }]);
 });
 
 test("S05.53 each manager whose starters moved off a cut role gets a Mail naming each, from what to what", async () => {

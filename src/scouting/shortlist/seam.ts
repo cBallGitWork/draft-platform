@@ -10,15 +10,15 @@ export type { ShortlistedPlayer };
 
 /** Putting a player on the manager's own shortlist in a league, and taking him off. */
 export type ShortlistChanges = {
-  add(leagueId: Id<"leagues">, playerCode: number): Change;
-  remove(leagueId: Id<"leagues">, playerCode: number): Change;
+  add(leagueId: Id<"leagues">, playerId: number): Change;
+  remove(leagueId: Id<"leagues">, playerId: number): Change;
 };
 
 /** Scouting's shortlist feeding the draft queue (spec/04; Craig, 5 Nov 2026, on #1100): "Add to
  *  queue" on a row puts him at the bottom of the manager's queue. */
 export type QueueFromShortlist = {
   /** The change (a hook). */
-  useAddToQueue(): (leagueId: Id<"leagues">, playerCode: number) => Change;
+  useAddToQueue(): (leagueId: Id<"leagues">, playerId: number) => Change;
   /** Whether the league's draft is to come or live, the only time "Add to queue" shows (S04.32;
    *  Craig, 18 Nov 2026, on #2651), live (a hook): undefined while it loads. */
   useDraftNotOver(leagueId: Id<"leagues">): boolean | undefined;

@@ -96,10 +96,10 @@ test.each([
 test("every starter on the recorded sheets is placed, and the 4-5-1's two wide men are W", () => {
   const placed = recordedPositions()
     .matches.flatMap(matchStarts)
-    .map(({ playerCode, start }) => ({ playerCode, ...start, position: formationPosition(start) }));
+    .map(({ playerId, start }) => ({ playerId, ...start, position: formationPosition(start) }));
 
   expect(placed.filter((slot) => slot.position === null)).toEqual([]);
-  const fourFiveOne = placed.find((slot) => slot.playerCode === PLAYER.barnes && slot.formation === "4-5-1");
+  const fourFiveOne = placed.find((slot) => slot.playerId === PLAYER.barnes && slot.formation === "4-5-1");
   expect(fourFiveOne).toMatchObject({ line: 2, place: 4, position: "W" });
 });
 

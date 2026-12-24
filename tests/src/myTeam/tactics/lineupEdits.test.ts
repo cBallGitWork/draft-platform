@@ -18,8 +18,8 @@ import { reshaped } from "../../../../src/myTeam/tactics/reshape";
 import type { RoleStars } from "../../../../convex/stars/starsShape";
 import { KEEPER_CELL } from "../../../support/convex/lineup.harness";
 
-const KEEPER = { playerCode: 1, ...KEEPER_CELL } as const;
-const BACK = { playerCode: 2, area: "defence", lane: "left" } as const;
+const KEEPER = { playerId: 1, ...KEEPER_CELL } as const;
+const BACK = { playerId: 2, area: "defence", lane: "left" } as const;
 const DRAFT = { starters: [KEEPER, BACK], bench: [3, 4] };
 /** No stars: everyone dropped starts on the slot's first role. */
 const NO_STARS: RatingsOf = () => [];
@@ -88,60 +88,60 @@ describe("the lineup shown", () => {
 const PRESET_POSITIONS: Record<number, Position[]> = {
   1: ["GK"], 2: ["CB"], 5: ["ST"], 6: ["WM"], 7: ["FB"], 8: ["CDM"], 9: ["FB", "CDM"], 10: ["CDM", "CAM"],
 };
-const PLAYS = { positionsOf: (playerCode: number) => PRESET_POSITIONS[playerCode] ?? [] };
+const PLAYS = { positionsOf: (playerId: number) => PRESET_POSITIONS[playerId] ?? [] };
 
 describe("a preset picked (spec/05; Craig, 26 Oct 2026)", () => {
   const cell = (area: Cell["area"], lane: Cell["lane"]) => ({ area, lane });
   const FOUR_BACK = [cell("goalkeeper", "centre"), cell("defence", "left"), cell("defence", "leftCentre"), cell("defence", "rightCentre"), cell("defence", "right")];
 
   it("moves each starter to a free cell of the shape in his own area, the nearest lane first", () => {
-    const draft = { starters: [KEEPER, { playerCode: 2, area: "defence", lane: "centre" } as const], bench: [3] };
+    const draft = { starters: [KEEPER, { playerId: 2, area: "defence", lane: "centre" } as const], bench: [3] };
     expect(reshaped(draft, FOUR_BACK, PLAYS, NO_STARS)).toEqual({
-      starters: [KEEPER, { playerCode: 2, area: "defence", lane: "leftCentre" }],
+      starters: [KEEPER, { playerId: 2, area: "defence", lane: "leftCentre" }],
       bench: [3],
     });
   });
 
   it("puts anyone the shape has no room for at the front of the bench, back to front", () => {
     const draft = {
-      starters: [KEEPER, { playerCode: 5, area: "attack", lane: "centre" } as const, { playerCode: 6, area: "midfield", lane: "left" } as const],
+      starters: [KEEPER, { playerId: 5, area: "attack", lane: "centre" } as const, { playerId: 6, area: "midfield", lane: "left" } as const],
       bench: [3],
     };
     expect(reshaped(draft, FOUR_BACK, PLAYS, NO_STARS)).toEqual({ starters: [KEEPER], bench: [6, 5, 3] });
   });
 
   it("two starters in an area take its cells in turn, never the same one", () => {
-    const draft = { starters: [{ playerCode: 2, area: "defence", lane: "left" } as const, { playerCode: 7, area: "defence", lane: "leftCentre" } as const], bench: [] };
+    const draft = { starters: [{ playerId: 2, area: "defence", lane: "left" } as const, { playerId: 7, area: "defence", lane: "leftCentre" } as const], bench: [] };
     const result = reshaped(draft, [cell("defence", "left"), cell("defence", "right")], PLAYS, NO_STARS);
-    expect(result.starters).toEqual([{ playerCode: 2, area: "defence", lane: "left" }, { playerCode: 7, area: "defence", lane: "right" }]);
+    expect(result.starters).toEqual([{ playerId: 2, area: "defence", lane: "left" }, { playerId: 7, area: "defence", lane: "right" }]);
   });
 
   it("moves a starter with no room in his area to the nearest one he plays: 4-4-2's midfield into 4-2-3-1's holding pair (Craig, 1 Nov 2026)", () => {
-    const draft = { starters: [KEEPER, { playerCode: 8, area: "midfield", lane: "leftCentre" } as const], bench: [3] };
+    const draft = { starters: [KEEPER, { playerId: 8, area: "midfield", lane: "leftCentre" } as const], bench: [3] };
     expect(reshaped(draft, [KEEPER, cell("defensiveMidfield", "leftCentre"), cell("defensiveMidfield", "rightCentre")], PLAYS, NO_STARS)).toEqual({
-      starters: [KEEPER, { playerCode: 8, area: "defensiveMidfield", lane: "leftCentre" }],
+      starters: [KEEPER, { playerId: 8, area: "defensiveMidfield", lane: "leftCentre" }],
       bench: [3],
     });
   });
 
   it("takes the deeper of two areas as near as each other", () => {
-    const draft = { starters: [{ playerCode: 10, area: "midfield", lane: "centre" } as const], bench: [] };
+    const draft = { starters: [{ playerId: 10, area: "midfield", lane: "centre" } as const], bench: [] };
     expect(reshaped(draft, [cell("defensiveMidfield", "centre"), cell("attackingMidfield", "centre")], PLAYS, NO_STARS).starters).toEqual([
-      { playerCode: 10, area: "defensiveMidfield", lane: "centre" },
+      { playerId: 10, area: "defensiveMidfield", lane: "centre" },
     ]);
   });
 
   it("fills everyone's own area first, so a player moved across never takes the cell its own player needed", () => {
-    const draft = { starters: [{ playerCode: 9, area: "defence", lane: "left" } as const, { playerCode: 8, area: "defensiveMidfield", lane: "centre" } as const], bench: [] };
+    const draft = { starters: [{ playerId: 9, area: "defence", lane: "left" } as const, { playerId: 8, area: "defensiveMidfield", lane: "centre" } as const], bench: [] };
     expect(reshaped(draft, [cell("defensiveMidfield", "centre")], PLAYS, NO_STARS)).toEqual({
-      starters: [{ playerCode: 8, area: "defensiveMidfield", lane: "centre" }],
+      starters: [{ playerId: 8, area: "defensiveMidfield", lane: "centre" }],
       bench: [9],
     });
   });
 
   it("never puts a starter in a cell of his own area he doesn't play", () => {
     const wingBack = { positionsOf: () => ["WB"] as Position[] };
-    const draft = { starters: [{ playerCode: 4, area: "midfield", lane: "left" } as const], bench: [] };
+    const draft = { starters: [{ playerId: 4, area: "midfield", lane: "left" } as const], bench: [] };
     expect(reshaped(draft, [cell("midfield", "centre")], wingBack, NO_STARS)).toEqual({ starters: [], bench: [4] });
   });
 });
@@ -153,15 +153,15 @@ describe("a preset picked fills its empty slots from the bench (Craig, 1 Nov 202
     const draft = { starters: [KEEPER], bench: [3, 5, 2, 7] };
     const shape = [KEEPER, cell("defence", "left"), cell("attack", "centre")];
     expect(reshaped(draft, shape, PLAYS, NO_STARS)).toEqual({
-      starters: [KEEPER, { playerCode: 5, area: "attack", lane: "centre" }, { playerCode: 2, area: "defence", lane: "left" }],
+      starters: [KEEPER, { playerId: 5, area: "attack", lane: "centre" }, { playerId: 2, area: "defence", lane: "left" }],
       bench: [3, 7],
     });
   });
 
   it("puts a winger benched by a 4-4-2 back in its wide midfield", () => {
     const winger = { positionsOf: () => ["W"] as Position[] };
-    const draft = { starters: [{ playerCode: 11, area: "attackingMidfield", lane: "left" } as const], bench: [] };
-    expect(reshaped(draft, [cell("midfield", "left")], winger, NO_STARS).starters).toEqual([{ playerCode: 11, area: "midfield", lane: "left" }]);
+    const draft = { starters: [{ playerId: 11, area: "attackingMidfield", lane: "left" } as const], bench: [] };
+    expect(reshaped(draft, [cell("midfield", "left")], winger, NO_STARS).starters).toEqual([{ playerId: 11, area: "midfield", lane: "left" }]);
   });
 });
 
@@ -170,25 +170,25 @@ describe("a preset picked falls back to best fit when own area first leaves a st
   const SHAPE = [cell("defence", "leftCentre"), cell("defensiveMidfield", "centre")];
 
   it("moves a starter across so one who plays only his own area keeps a place", () => {
-    const draft = { starters: [{ playerCode: 2, area: "defence", lane: "centre" } as const, { playerCode: 9, area: "defence", lane: "left" } as const], bench: [] };
+    const draft = { starters: [{ playerId: 2, area: "defence", lane: "centre" } as const, { playerId: 9, area: "defence", lane: "left" } as const], bench: [] };
     expect(reshaped(draft, SHAPE, PLAYS, NO_STARS)).toEqual({
-      starters: [{ playerCode: 9, area: "defensiveMidfield", lane: "centre" }, { playerCode: 2, area: "defence", lane: "leftCentre" }],
+      starters: [{ playerId: 9, area: "defensiveMidfield", lane: "centre" }, { playerId: 2, area: "defence", lane: "leftCentre" }],
       bench: [],
     });
   });
 
   it("moves a starter across so a bench player fills the slot left empty", () => {
-    const draft = { starters: [{ playerCode: 9, area: "defence", lane: "left" } as const], bench: [3, 2] };
+    const draft = { starters: [{ playerId: 9, area: "defence", lane: "left" } as const], bench: [3, 2] };
     expect(reshaped(draft, SHAPE, PLAYS, NO_STARS)).toEqual({
-      starters: [{ playerCode: 9, area: "defensiveMidfield", lane: "centre" }, { playerCode: 2, area: "defence", lane: "leftCentre" }],
+      starters: [{ playerId: 9, area: "defensiveMidfield", lane: "centre" }, { playerId: 2, area: "defence", lane: "leftCentre" }],
       bench: [3],
     });
   });
 
   it("keeps own area first where best fit starts no more and fills no more", () => {
-    const draft = { starters: [{ playerCode: 9, area: "defence", lane: "left" } as const, { playerCode: 8, area: "defensiveMidfield", lane: "centre" } as const], bench: [5] };
+    const draft = { starters: [{ playerId: 9, area: "defence", lane: "left" } as const, { playerId: 8, area: "defensiveMidfield", lane: "centre" } as const], bench: [5] };
     expect(reshaped(draft, [cell("defensiveMidfield", "centre"), cell("attack", "centre")], PLAYS, NO_STARS)).toEqual({
-      starters: [{ playerCode: 8, area: "defensiveMidfield", lane: "centre" }, { playerCode: 5, area: "attack", lane: "centre" }],
+      starters: [{ playerId: 8, area: "defensiveMidfield", lane: "centre" }, { playerId: 5, area: "attack", lane: "centre" }],
       bench: [9],
     });
   });
@@ -199,14 +199,14 @@ describe("a role (spec/05 Roles)", () => {
     const given = withRole(DRAFT, 2, "defensiveFullBack");
     expect(given.starters[1]).toEqual({ ...BACK, role: "defensiveFullBack" });
     expect(sameLineup(given, DRAFT)).toBe(false);
-    const other = { playerCode: 7, area: "defence", lane: "centre" } as const;
-    expect(swapped({ ...given, starters: [...given.starters, other] }, 2, 7, NO_STARS, ANY_ROLE).starters.at(-1)).toEqual({ playerCode: 2, area: "defence", lane: "centre" });
+    const other = { playerId: 7, area: "defence", lane: "centre" } as const;
+    expect(swapped({ ...given, starters: [...given.starters, other] }, 2, 7, NO_STARS, ANY_ROLE).starters.at(-1)).toEqual({ playerId: 2, area: "defence", lane: "centre" });
   });
 
   it("kept by a preset that puts him in a slot offering it, dropped where it isn't offered", () => {
     const given = withRole(DRAFT, 2, "defensiveFullBack");
     expect(reshaped(given, [KEEPER, { area: "defence", lane: "left" }], PLAYS, NO_STARS).starters[1]).toEqual({ ...BACK, role: "defensiveFullBack" });
-    expect(reshaped(given, [KEEPER, { area: "defence", lane: "centre" }], PLAYS, NO_STARS).starters[1]).toEqual({ playerCode: 2, area: "defence", lane: "centre" });
+    expect(reshaped(given, [KEEPER, { area: "defence", lane: "centre" }], PLAYS, NO_STARS).starters[1]).toEqual({ playerId: 2, area: "defence", lane: "centre" });
   });
 });
 
@@ -216,14 +216,14 @@ describe("the role a player dropped into a slot starts on: his most stars there 
     { area: "defence", role: "defensiveFullBack", stars: 4 },
     { area: "defence", role: "ballPlayingDefender", stars: 3.5 },
   ];
-  const ratingsOf: RatingsOf = (playerCode) => (playerCode === 3 || playerCode === 2 ? DEFENCE_STARS : []);
+  const ratingsOf: RatingsOf = (playerId) => (playerId === 3 || playerId === 2 ? DEFENCE_STARS : []);
   const RIGHT_BACK = { area: "defence", lane: "right" } as const;
   const CENTRE_BACK = { area: "defence", lane: "centre" } as const;
 
   it("swapped off the bench, at full back or in the centre", () => {
-    const centre = { starters: [KEEPER, { playerCode: 2, ...CENTRE_BACK }], bench: [3, 4] };
-    expect(swapped(DRAFT, 3, 2, ratingsOf, ANY_ROLE).starters[1]).toEqual({ ...BACK, playerCode: 3, role: "defensiveFullBack" });
-    expect(swapped(centre, 3, 2, ratingsOf, ANY_ROLE).starters[1]).toEqual({ playerCode: 3, ...CENTRE_BACK, role: "ballPlayingDefender" });
+    const centre = { starters: [KEEPER, { playerId: 2, ...CENTRE_BACK }], bench: [3, 4] };
+    expect(swapped(DRAFT, 3, 2, ratingsOf, ANY_ROLE).starters[1]).toEqual({ ...BACK, playerId: 3, role: "defensiveFullBack" });
+    expect(swapped(centre, 3, 2, ratingsOf, ANY_ROLE).starters[1]).toEqual({ playerId: 3, ...CENTRE_BACK, role: "ballPlayingDefender" });
   });
 
   it("the slot's first, saved as none, on a tie or with no stars", () => {
@@ -231,33 +231,33 @@ describe("the role a player dropped into a slot starts on: his most stars there 
       { area: "defence", role: "overlappingFullBack", stars: 3 },
       { area: "defence", role: "defensiveFullBack", stars: 3 },
     ];
-    expect(swapped(DRAFT, 3, 2, level, ANY_ROLE).starters[1]).toEqual({ ...BACK, playerCode: 3 });
-    expect(swapped(DRAFT, 4, 2, ratingsOf, ANY_ROLE).starters[1]).toEqual({ ...BACK, playerCode: 4 });
+    expect(swapped(DRAFT, 3, 2, level, ANY_ROLE).starters[1]).toEqual({ ...BACK, playerId: 3 });
+    expect(swapped(DRAFT, 4, 2, ratingsOf, ANY_ROLE).starters[1]).toEqual({ ...BACK, playerId: 4 });
   });
 
   it("swapped: each on his best role in the other's slot", () => {
-    expect(swapped(DRAFT, 3, 2, ratingsOf, ANY_ROLE).starters[1]).toEqual({ ...BACK, playerCode: 3, role: "defensiveFullBack" });
+    expect(swapped(DRAFT, 3, 2, ratingsOf, ANY_ROLE).starters[1]).toEqual({ ...BACK, playerId: 3, role: "defensiveFullBack" });
   });
 
   it("moved by a preset: his role kept where offered, his old slot's first included; his best role where it isn't", () => {
-    expect(reshaped(DRAFT, [KEEPER, RIGHT_BACK], PLAYS, ratingsOf).starters[1]).toEqual({ playerCode: 2, ...RIGHT_BACK });
-    expect(reshaped(DRAFT, [KEEPER, CENTRE_BACK], PLAYS, ratingsOf).starters[1]).toEqual({ playerCode: 2, ...CENTRE_BACK, role: "ballPlayingDefender" });
+    expect(reshaped(DRAFT, [KEEPER, RIGHT_BACK], PLAYS, ratingsOf).starters[1]).toEqual({ playerId: 2, ...RIGHT_BACK });
+    expect(reshaped(DRAFT, [KEEPER, CENTRE_BACK], PLAYS, ratingsOf).starters[1]).toEqual({ playerId: 2, ...CENTRE_BACK, role: "ballPlayingDefender" });
   });
 });
 
 describe("a swap (spec/05, Moving players; #851)", () => {
-  const MIDFIELDER = { playerCode: 5, area: "midfield", lane: "centre" } as const;
+  const MIDFIELDER = { playerId: 5, area: "midfield", lane: "centre" } as const;
   const WITH_ROLES = { starters: [{ ...BACK, role: "defensiveFullBack" }, { ...MIDFIELDER, role: "boxToBox" }], bench: [3, 4] };
 
   it("of two starters puts each in the other's cell, on its first role", () => {
     expect(swapped(WITH_ROLES, 2, 5, NO_STARS, ANY_ROLE)).toEqual({
-      starters: [{ playerCode: 5, area: "defence", lane: "left" }, { playerCode: 2, area: "midfield", lane: "centre" }],
+      starters: [{ playerId: 5, area: "defence", lane: "left" }, { playerId: 2, area: "midfield", lane: "centre" }],
       bench: [3, 4],
     });
   });
 
   it("of a bench player and a starter puts the starter in the bench player's place in the order", () => {
-    expect(swapped(DRAFT, 4, 2, NO_STARS, ANY_ROLE)).toEqual({ starters: [KEEPER, { playerCode: 4, area: "defence", lane: "left" }], bench: [3, 2] });
+    expect(swapped(DRAFT, 4, 2, NO_STARS, ANY_ROLE)).toEqual({ starters: [KEEPER, { playerId: 4, area: "defence", lane: "left" }], bench: [3, 2] });
   });
 
   it("of two bench players throws: the bench is put in order, not swapped", () => {

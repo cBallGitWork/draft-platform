@@ -15,7 +15,7 @@ test("S10.8 each man carries his stats for the match from his record, 0 where it
   const league = await matchLeague();
   await fullTimeRecords(league);
   const page = (await matchAs(league, ANN))!;
-  const { stats } = mergedHullEverton().find((each) => each.playerCode === HULL_SCORER)!;
+  const { stats } = mergedHullEverton().find((each) => each.playerId === HULL_SCORER)!;
   const expected = Object.fromEntries(Object.entries(MATCH_STAT_KEYS).map(([column, stat]) => [column, stats[stat] ?? 0]));
   expect(expected.goals).toBeGreaterThan(0);
   expect(manOf(page.men, HULL_SCORER).statLine).toEqual(expected);
@@ -41,8 +41,8 @@ test("S10.8 with Points, a scored shot count shows what it earned him", () => {
 
 test("S10.8 before kickoff, from the sheets, no man has a stat line", async () => {
   const league = await matchLeague();
-  const sheets = mergedHullEverton().map(({ playerCode, started }) => ({ playerCode, started }));
-  await league.t.mutation(internal.football.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: sheets });
+  const sheets = mergedHullEverton().map(({ playerId, started }) => ({ playerId, started }));
+  await league.t.mutation(internal.football.matchTeamSheets.store, { fixtureId: HULL_EVERTON, men: sheets });
   const page = (await matchAs(league, ANN))!;
   expect(page.men.length).toBeGreaterThan(0);
   expect(page.men.every(({ statLine, statPoints }) => statLine === null && statPoints === null)).toBe(true);

@@ -21,9 +21,9 @@ beforeEach(async () => {
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);
     for (const [code, name] of [[SAKA, "Saka"], [PALMER, "Palmer"]] as const) {
-      await ctx.db.insert("players", { code, name, fullName: name, clubCode: ARSENAL.code });
+      await ctx.db.insert("players", { code, name, fullName: name, clubId: ARSENAL.code });
     }
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerCode: UNHELD });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: UNHELD });
   });
   const commissioner = await squadMoves(t, leagueId, COMMISSIONER);
   await commissioner.assign(SAKA, teams[0]);

@@ -60,7 +60,7 @@ export function ClaimPanel({
   const dropId = useId();
   // The drop he names is offered even if he has left the squad since, so the picker shows it.
   const { drop } = claim;
-  const offered = drop === null || squad.some(({ code }) => code === drop.playerCode) ? squad : [...squad, { ...drop, code: drop.playerCode, name: drop.playerName }];
+  const offered = drop === null || squad.some(({ code }) => code === drop.playerId) ? squad : [...squad, { ...drop, code: drop.playerId, name: drop.playerName }];
   const nobodyWords = full ? chooseDropWords : dropNobodyWords;
   return (
     <Panel title={claimPanelTitle(rank)} aside={<span className="text-soft">{runGroupWords(claim.run)}</span>}>
@@ -71,7 +71,7 @@ export function ClaimPanel({
             <Chip player={claim.claim} />
             <PlayerName player={claim.claim} />
           </span>
-          <MoreLink to={playerCardPath(leagueId, claim.claim.playerCode)} className="lg:min-h-0">{playerCardWords}</MoreLink>
+          <MoreLink to={playerCardPath(leagueId, claim.claim.playerId)} className="lg:min-h-0">{playerCardWords}</MoreLink>
         </p>
         <p className="flex items-center gap-3">
           <label htmlFor={dropId} className="w-12 text-soft">
@@ -94,7 +94,7 @@ export function ClaimPanel({
               id={dropId}
               className="absolute inset-x-0 -inset-y-px w-full cursor-pointer bg-panel-solid text-fact opacity-0"
               disabled={!open || busy}
-              value={drop?.playerCode ?? ""}
+              value={drop?.playerId ?? ""}
               onChange={(event) => onChangeDrop(event.target.value === "" ? null : Number(event.target.value))}
             >
               <option value="" disabled={full}>

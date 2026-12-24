@@ -190,16 +190,16 @@ const playerCardRoute = createRoute({
   validateSearch: playerCardSearchOf,
   beforeLoad: ({ context, params }) => {
     membersOnly({ context, params });
-    if (!CODE_DIGITS.test(params.playerCode)) throw redirect({ to: SCOUTING_PATH });
+    if (!CODE_DIGITS.test(params.playerId)) throw redirect({ to: SCOUTING_PATH });
   },
   component: function PlayerCard() {
     const context = playerCardRoute.useRouteContext();
-    const { leagueId, playerCode } = playerCardRoute.useParams();
+    const { leagueId, playerId } = playerCardRoute.useParams();
     const { match } = playerCardRoute.useSearch();
     const league = leagueIn(context.session, leagueId);
     if (!league) return null;
     // Keyed by the league and the player, so switching league or going to another card starts afresh; on the match the address names (S12.37).
-    return <PlayerCardPage key={`${leagueId}/${playerCode}`} league={league} runs={runs(league)} playerCode={Number(playerCode)} match={match} seam={context.playerCard} />;
+    return <PlayerCardPage key={`${leagueId}/${playerId}`} league={league} runs={runs(league)} playerId={Number(playerId)} match={match} seam={context.playerCard} />;
   },
 });
 
@@ -252,15 +252,15 @@ const clubRoute = createRoute({
   head: titled(CLUB_TITLE),
   validateSearch: clubSearchOf,
   beforeLoad: ({ context, params, search }) => {
-    if (!CODE_DIGITS.test(params.clubCode)) throw redirect({ to: PREMIER_LEAGUE_PATH });
+    if (!CODE_DIGITS.test(params.clubId)) throw redirect({ to: PREMIER_LEAGUE_PATH });
     if (!clubLeagueOf(context.session, search.league)) throw redirect({ to: LEAGUES_PATH });
   },
   component: function Club() {
     const { session, premierLeague } = clubRoute.useRouteContext();
-    const code = Number(clubRoute.useParams().clubCode);
+    const code = Number(clubRoute.useParams().clubId);
     const league = clubLeagueOf(session, clubRoute.useSearch().league);
     // Keyed by the club and the league, so going to another club or switching league starts afresh.
-    return league ? <ClubPage key={`${league.leagueId}/${code}`} league={league} seam={premierLeague} clubCode={code} /> : null;
+    return league ? <ClubPage key={`${league.leagueId}/${code}`} league={league} seam={premierLeague} clubId={code} /> : null;
   },
 });
 

@@ -35,7 +35,7 @@ async function adminRowOf(
 ): Promise<AvailabilityRow> {
   const player = await heldPlayerByCode(ctx, code, `No player with code ${code} is held, so his availability can't be shown`);
   const { feed, set } = availabilityFrom(player, setting);
-  return { code, name: player.name, clubShortName: (await clubByCode(ctx, player.clubCode)).shortName, positions: await positionsOf(code), feed, set };
+  return { code, name: player.name, clubShortName: (await clubByCode(ctx, player.clubId)).shortName, positions: await positionsOf(code), feed, set };
 }
 
 /** Every player the admin has set by hand over the feed, by name, for the Availability tab. */

@@ -42,7 +42,7 @@ export type AdminSeam = {
    *  loads, and for no player (null). */
   useAvailabilityOf(code: number | null): AvailabilityRow | undefined;
   approvePlayer(code: number): Change;
-  approveClub(clubCode: number): Change;
+  approveClub(clubId: number): Change;
   setPosition(code: number, position: Position): Change;
   removePosition(code: number, position: Position): Change;
   /** Sets the area a player with no positions counts towards the squad minimum of until a feed
@@ -68,7 +68,7 @@ export type AdminSeam = {
   useMatchMoveLog(): { rows: readonly MatchMoveLogRow[]; more: boolean } | undefined;
   /** Moves the match to `gameweek`, or with null clears his move (spec/07 `S07.9`): resolves with
    *  the warnings about the deadline it moved, or with the words saying why it was refused. */
-  moveMatch(fixtureCode: number, gameweek: number | null): Promise<{ warnings: string[] } | string>;
+  moveMatch(fixtureId: number, gameweek: number | null): Promise<{ warnings: string[] } | string>;
   /** Managers' asks to be commissioner of a league with none, oldest first, live (a hook):
    *  undefined while they load (spec/01 S01.3). */
   useCommissionerAsks(): { asks: readonly WaitingAsk[]; more: boolean } | undefined;

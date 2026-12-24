@@ -13,13 +13,13 @@ import { previewDubiousGoals } from "./dubiousGoalsTab/preview";
 import { previewTestLeague } from "./testLeague/preview";
 import { previewTestGameweek } from "./testGameweek/preview";
 
-const okafor = { code: 9, name: "Okafor", fullName: "Chidi Okafor", clubCode: 4 };
+const okafor = { code: 9, name: "Okafor", fullName: "Chidi Okafor", clubId: 4 };
 const queue: PositionsQueue = {
-  newSignings: [{ code: 1, name: "Steur", fullName: "Jacob Steur", clubCode: 4, positions: ["CM"], label: "Central Midfield" }],
+  newSignings: [{ code: 1, name: "Steur", fullName: "Jacob Steur", clubId: 4, positions: ["CM"], label: "Central Midfield" }],
   unplaced: [{ ...okafor, positions: [] }],
-  waiting: [{ code: 2, name: "Barnes", fullName: "Harvey Barnes", clubCode: 4, positions: ["W"], proposals: [{ position: "ST", starts: 4 }] }],
-  flagged: [{ code: 3, name: "Woltemade", fullName: "Nick Woltemade", clubCode: 4, positions: ["CAM", "SS", "ST"], position: "ST", startsElsewhere: 4 }],
-  removed: [{ code: 4, name: "Joelinton", fullName: "Joelinton Cássio Apolinário de Lira", clubCode: 4, positions: ["CM"], position: "ST" }],
+  waiting: [{ code: 2, name: "Barnes", fullName: "Harvey Barnes", clubId: 4, positions: ["W"], proposals: [{ position: "ST", starts: 4 }] }],
+  flagged: [{ code: 3, name: "Woltemade", fullName: "Nick Woltemade", clubId: 4, positions: ["CAM", "SS", "ST"], position: "ST", startsElsewhere: 4 }],
+  removed: [{ code: 4, name: "Joelinton", fullName: "Joelinton Cássio Apolinário de Lira", clubId: 4, positions: ["CM"], position: "ST" }],
   clubs: [
     { code: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" } },
     { code: 8, name: "Chelsea", colours: { primary: "#034694", secondary: "#FFFFFF", pattern: "plain" } },
@@ -31,7 +31,7 @@ const queue: PositionsQueue = {
 };
 
 const now = Date.now();
-const hullEverton = { fixtureCode: 2561902, match: { home: "Hull City", away: "Everton" } };
+const hullEverton = { fixtureId: 2561902, match: { home: "Hull City", away: "Everton" } };
 const feeds: FeedsReport = {
   now,
   feeds: [
@@ -54,7 +54,7 @@ const feeds: FeedsReport = {
   corrections: [
     {
       ...hullEverton,
-      playerCode: 7,
+      playerId: 7,
       player: "Ndiaye",
       seenAt: now - 2 * HOUR_MS,
       changes: [{ stat: "assists", locked: 1, sent: 0 }],
@@ -77,11 +77,11 @@ const positionsOfWoltemade: PlayerForAdmin["positions"] = [
 
 /** Any gameweek shows these: Arsenal v Spurs moved in from the gameweek before. */
 const gameweekMatches: GameweekMatch[] = [
-  { fixtureCode: 101, match: "Arsenal v Spurs", kickoff: now - DAY_MS, move: { unmoved: 13 } },
-  { fixtureCode: 102, match: "Chelsea v Newcastle", kickoff: now + 2 * DAY_MS, move: null },
-  { fixtureCode: 103, match: "Brentford v Fulham", kickoff: null, move: null },
+  { fixtureId: 101, match: "Arsenal v Spurs", kickoff: now - DAY_MS, move: { unmoved: 13 } },
+  { fixtureId: 102, match: "Chelsea v Newcastle", kickoff: now + 2 * DAY_MS, move: null },
+  { fixtureId: 103, match: "Brentford v Fulham", kickoff: null, move: null },
 ];
-const moveLog: MatchMoveLogRow[] = [{ fixtureCode: 101, match: "Arsenal v Spurs", from: 13, to: 14, at: now - 3 * HOUR_MS }];
+const moveLog: MatchMoveLogRow[] = [{ fixtureId: 101, match: "Arsenal v Spurs", from: 13, to: 14, at: now - 3 * HOUR_MS }];
 
 const NO_FEED: PlayerForAdmin = { positions: [], proposals: [], removed: [], unknownFormations: [], unknownLabel: null, label: null, unplacedArea: null, starts: [] };
 const last = (gameweek: number) => ({ kickoff: now - DAY_MS, gameweek });
@@ -113,7 +113,7 @@ export const previewAdmin: AdminSeam = {
             code: 3,
             name: "Woltemade",
             fullName: "Nick Woltemade",
-            clubCode: 4,
+            clubId: 4,
             positions: positionsOfWoltemade,
             unplacedArea: null,
           },

@@ -43,10 +43,10 @@ export type HeldPlayer = WithoutSystemFields<Doc<"players">> & { positions: Posi
 
 // The named players the tests hold, one row and one code each. A test that needs him in another
 // position spreads his row, `{ ...RICE, positions: ["CM", "CB"] }`, and keeps his code.
-export const SAKA: HeldPlayer = { code: 1001, name: "Saka", fullName: "Bukayo Saka", clubCode: ARSENAL.code, positions: ["W"] };
-export const RICE: HeldPlayer = { code: 1002, name: "Rice", fullName: "Declan Rice", clubCode: ARSENAL.code, positions: ["CDM"] };
-export const ODEGAARD: HeldPlayer = { code: 1003, name: "Ødegaard", fullName: "Martin Ødegaard", clubCode: ARSENAL.code, positions: ["CAM"] };
-export const PALMER: HeldPlayer = { code: 1004, name: "Palmer", fullName: "Cole Palmer", clubCode: CHELSEA.code, positions: ["CAM"] };
+export const SAKA: HeldPlayer = { code: 1001, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL.code, positions: ["W"] };
+export const RICE: HeldPlayer = { code: 1002, name: "Rice", fullName: "Declan Rice", clubId: ARSENAL.code, positions: ["CDM"] };
+export const ODEGAARD: HeldPlayer = { code: 1003, name: "Ødegaard", fullName: "Martin Ødegaard", clubId: ARSENAL.code, positions: ["CAM"] };
+export const PALMER: HeldPlayer = { code: 1004, name: "Palmer", fullName: "Cole Palmer", clubId: CHELSEA.code, positions: ["CAM"] };
 
 export const insertClubs = async (ctx: MutationCtx, clubs: readonly Club[]) => {
   for (const club of clubs) await ctx.db.insert("clubs", club);
@@ -85,8 +85,8 @@ export type PlayerRow = Omit<WithoutSystemFields<Doc<"players">>, "droppedAt">;
 export const UNHELD = 9999;
 
 /** A match the match-stats sync read at full time and locked, all at `at`. */
-export const insertLockedStatus = (ctx: MutationCtx, fixtureCode: number, at: number) =>
-  ctx.db.insert("matchStatsStatus", { fixtureCode, state: "locked", fullTimeAt: at, lockedAt: at, lastReadAt: at });
+export const insertLockedStatus = (ctx: MutationCtx, fixtureId: number, at: number) =>
+  ctx.db.insert("matchStatsStatus", { fixtureId, state: "locked", fullTimeAt: at, lockedAt: at, lastReadAt: at });
 
 /** Every gameweek the held matches kick off by `now` is recorded as begun, as the football sync does. */
 export const insertGameweekStarts = async (ctx: MutationCtx, now: number) => {
@@ -94,7 +94,7 @@ export const insertGameweekStarts = async (ctx: MutationCtx, now: number) => {
 };
 
 /** A player who has left the Premier League: a players row only, no positions. */
-export const GONE: PlayerRow = { code: 2001, name: "Gone", fullName: "Long Gone", clubCode: ARSENAL.code };
+export const GONE: PlayerRow = { code: 2001, name: "Gone", fullName: "Long Gone", clubId: ARSENAL.code };
 
 /** `player`'s row, dropped at `droppedAt`, with no playerPositions row: positions are only set for
  *  someone still in the league. */
@@ -108,13 +108,13 @@ export const TESTS_SEASON = 2026;
 /** A Premier League match record that has arrived, of a player who started and played, in
  *  TESTS_SEASON, unless `parts` says. */
 export const completeRecord = (
-  playerCode: number,
-  fixtureCode: number,
+  playerId: number,
+  fixtureId: number,
   stats: Record<string, number>,
   parts: { started?: boolean; played?: boolean | null; arrived?: boolean; season?: number } = {},
 ) => ({
-  playerCode,
-  fixtureCode,
+  playerId,
+  fixtureId,
   started: parts.started ?? true,
   played: parts.played === undefined ? true : parts.played,
   arrived: parts.arrived ?? true,
@@ -125,5 +125,5 @@ export const completeRecord = (
 });
 
 /** A player's Premier League points in a season, summed at each position and, given, each line. */
-export const insertSeasonPoints = (ctx: MutationCtx, season: number, playerCode: number, points: Record<string, number>, lines?: Record<string, number>) =>
-  ctx.db.insert("playerSeasonPoints", { competition: PREMIER_LEAGUE, season, playerCode, points, ...(lines && { lines }) });
+export const insertSeasonPoints = (ctx: MutationCtx, season: number, playerId: number, points: Record<string, number>, lines?: Record<string, number>) =>
+  ctx.db.insert("playerSeasonPoints", { competition: PREMIER_LEAGUE, season, playerId, points, ...(lines && { lines }) });

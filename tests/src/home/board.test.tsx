@@ -102,8 +102,8 @@ describe("News", () => {
           kind: "tradeMade",
           fromTeamName: "Ann's",
           toTeamName: "Bob's",
-          gives: { players: [{ playerCode: 1, playerName: "Saka" }], picks: [] },
-          gets: { players: [{ playerCode: 2, playerName: "Palmer" }, { playerCode: 3, playerName: "Rice" }], picks: [] },
+          gives: { players: [{ playerId: 1, playerName: "Saka" }], picks: [] },
+          gets: { players: [{ playerId: 2, playerName: "Palmer" }, { playerId: 3, playerName: "Rice" }], picks: [] },
         },
         {
           at: Date.now() - 1,
@@ -150,8 +150,8 @@ describe("Your matchup", () => {
 
   it("before it begins, says when the first match with a player of either side starts", async () => {
     const kickoff = Date.now() + DAY_MS;
-    const match = { fixtureCode: 501, kickoff: null, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [], score: null };
-    withHome({ table, thisGameweek: { gameweek: 4, fixtures: [homeFixture("Ann's", "Bob's")], byes: [] }, yours: { ...quietYours, premierLeague: [match, { ...match, fixtureCode: 502, kickoff }] } });
+    const match = { fixtureId: 501, kickoff: null, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [], score: null };
+    withHome({ table, thisGameweek: { gameweek: 4, fixtures: [homeFixture("Ann's", "Bob's")], byes: [] }, yours: { ...quietYours, premierLeague: [match, { ...match, fixtureId: 502, kickoff }] } });
     expect(within(await yourMatchup()).getByText(startsWords(kickoff))).toBeTruthy();
   });
 
@@ -185,7 +185,7 @@ describe("Your matchup", () => {
 
 describe("the right-hand column", () => {
   it("S12.12: in total points, which draws no head-to-head, the Premier League lists the matches with your players", async () => {
-    const match = { fixtureCode: 501, kickoff: null, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [], score: null };
+    const match = { fixtureId: 501, kickoff: null, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [], score: null };
     withHome({ format: "totalPoints", stage: { kind: "season", gameweek: 9 }, thisGameweek: null, yours: { ...quietYours, premierLeague: [match] } });
     const rows = within(await panel(premierLeagueTitle(9))).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual([`ARS v FUL${youWords} Saka`]);
@@ -209,8 +209,8 @@ describe("the right-hand column", () => {
 
   it("lists this gameweek's matches with the reader's players or his opponent's, each opening its page, and All fixtures the Premier League (#1976)", async () => {
     const kickoff = Date.now() + DAY_MS;
-    const match = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka"), man(12, "Rice")], them: [man(1, "Raya")], score: null };
-    const app = withHome({ yours: { ...quietYours, premierLeague: [match, { ...match, fixtureCode: 502, home: club(43, "MCI"), away: club(8, "CHE"), you: [], them: [man(30, "Dias")] }] } });
+    const match = { fixtureId: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka"), man(12, "Rice")], them: [man(1, "Raya")], score: null };
+    const app = withHome({ yours: { ...quietYours, premierLeague: [match, { ...match, fixtureId: 502, home: club(43, "MCI"), away: club(8, "CHE"), you: [], them: [man(30, "Dias")] }] } });
     const premierLeague = await panel(premierLeagueTitle(1));
     expect(within(premierLeague).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       `ARS v FUL${weekdayTimeWords(kickoff)}${youWords} Saka, Rice${themWords} Raya`,
@@ -224,8 +224,8 @@ describe("the right-hand column", () => {
   it("S12.23: shows a match's live score and clock once it kicks off, and its full-time score after, each still opening its page", async () => {
     const kickoff = Date.now() - DAY_MS;
     const score = { homeGoals: 2, awayGoals: 1, minutes: 67 };
-    const live = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [], score: { ...score, state: "live" as const } };
-    const fullTimeMatch = { ...live, fixtureCode: 502, home: club(43, "MCI"), away: club(8, "CHE"), score: { ...score, minutes: 90, state: "fullTime" as const } };
+    const live = { fixtureId: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [], score: { ...score, state: "live" as const } };
+    const fullTimeMatch = { ...live, fixtureId: 502, home: club(43, "MCI"), away: club(8, "CHE"), score: { ...score, minutes: 90, state: "fullTime" as const } };
     const app = withHome({ yours: { ...quietYours, premierLeague: [live, fullTimeMatch] } });
     const premierLeague = await panel(premierLeagueTitle(1));
     expect(within(premierLeague).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
@@ -237,8 +237,8 @@ describe("the right-hand column", () => {
   });
 
   it("S12.37: each name under a match, yours or your opponent's, opens his player card on that match", async () => {
-    const match = { fixtureCode: 501, kickoff: Date.now(), home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [man(1, "Raya")], score: null };
-    const app = withHome({ yours: { ...quietYours, premierLeague: [match, { ...match, fixtureCode: 502, you: [], them: [man(30, "Dias")] }] } });
+    const match = { fixtureId: 501, kickoff: Date.now(), home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [man(1, "Raya")], score: null };
+    const app = withHome({ yours: { ...quietYours, premierLeague: [match, { ...match, fixtureId: 502, you: [], them: [man(30, "Dias")] }] } });
     const premierLeague = await panel(premierLeagueTitle(1));
     await userEvent.click(within(premierLeague).getByRole("link", { name: "Dias" }));
     expect(app.path()).toBe(playerCardPath(league.leagueId, 30));
@@ -247,8 +247,8 @@ describe("the right-hand column", () => {
 
   it("S12.8: lists Your squad news, who is out or doubtful and the feed's reason, each name opening his card (#1976)", async () => {
     withHome({ yours: { ...quietYours, squadNews: [
-          { playerCode: 10, name: "Saka", availability: "out", availabilityReason: "Red Card Suspension" },
-          { playerCode: 11, name: "Rice", availability: "doubtful", availabilityReason: null },
+          { playerId: 10, name: "Saka", availability: "out", availabilityReason: "Red Card Suspension" },
+          { playerId: 11, name: "Rice", availability: "doubtful", availabilityReason: null },
         ] } });
     const news = await panel(SQUAD_NEWS_TITLE);
     expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["SakaOut: Red Card Suspension", `${doubtKindWords}RiceDoubtful`]);

@@ -9,24 +9,24 @@ import type { ScoreRead } from "./scoreReads";
 // preview read them alike.
 
 /** A match's newest score as held, without its match's code (matchScores.ts, `scoreOnly`). */
-type Score = Omit<ScoreRead, "fixtureCode">;
+type Score = Omit<ScoreRead, "fixtureId">;
 
 /** A match as the Football page holds it, with its gameweek: null while a postponed one waits.
  *  `abandoned` where it is marked so and it has no new date since: its feed may read it as
  *  not kicked off again, but it is never a club's next match. */
-export type HeldMatch = { fixtureCode: number; gameweek: number | null; kickoff: number | null; home: Club; away: Club; score: Score | null; abandoned?: boolean };
+export type HeldMatch = { fixtureId: number; gameweek: number | null; kickoff: number | null; home: Club; away: Club; score: Score | null; abandoned?: boolean };
 
 /** One of a club's matches from its side: whether it is at home, who it meets, and the match's
  *  newest score as held (home's goals first). */
-export type ClubFixture = { fixtureCode: number; gameweek: number | null; kickoff: number | null; atHome: boolean; opponent: Club; score: Score | null };
+export type ClubFixture = { fixtureId: number; gameweek: number | null; kickoff: number | null; atHome: boolean; opponent: Club; score: Score | null };
 
-/** Every match `clubCode` plays among `matches`, in kickoff order, any with no time yet last. */
-export function fixturesOf(matches: readonly HeldMatch[], clubCode: number): ClubFixture[] {
+/** Every match `clubId` plays among `matches`, in kickoff order, any with no time yet last. */
+export function fixturesOf(matches: readonly HeldMatch[], clubId: number): ClubFixture[] {
   return byKickoff(
-    matches.flatMap(({ fixtureCode, gameweek, kickoff, home, away, score }) => {
-      if (home.code !== clubCode && away.code !== clubCode) return [];
-      const atHome = home.code === clubCode;
-      return [{ fixtureCode, gameweek, kickoff, atHome, opponent: atHome ? away : home, score }];
+    matches.flatMap(({ fixtureId, gameweek, kickoff, home, away, score }) => {
+      if (home.code !== clubId && away.code !== clubId) return [];
+      const atHome = home.code === clubId;
+      return [{ fixtureId, gameweek, kickoff, atHome, opponent: atHome ? away : home, score }];
     }),
   );
 }

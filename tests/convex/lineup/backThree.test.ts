@@ -19,17 +19,17 @@ describe("a sweeper in a back three", () => {
   test("keeps his role when an auto-sub off the back three comes on in midfield, leaving two centre-backs", () => {
     const { lineup, positions } = backThreeWithSweeper();
     const absent = lineup.starters.find((starter) => starter.area === "defence" && starter.lane === "leftCentre")!;
-    const result = autoSubs(lineup, positions, plays(lineup, [absent.playerCode]), openLimits(), []);
-    expect(result.substitutions).toMatchObject([{ off: absent.playerCode, on: FIRST_SUB, area: "defensiveMidfield", into: "hisOwnArea" }]);
+    const result = autoSubs(lineup, positions, plays(lineup, [absent.playerId]), openLimits(), []);
+    expect(result.substitutions).toMatchObject([{ off: absent.playerId, on: FIRST_SUB, area: "defensiveMidfield", into: "hisOwnArea" }]);
     expect(result.lineup.starters.filter((starter) => starter.area === "defence")).toHaveLength(2);
     expect(result.lineup.starters.find((starter) => starter.lane === "centre" && starter.area === "defence")?.role).toBe("sweeper");
   });
 
   test("picked again into a back four, the first lineup's sweeper starts on his best centre-back role instead", () => {
-    const held = [{ playerCode: 3, area: "defence", lane: "centre", role: "sweeper" }] as const;
-    const picked = { starters: [{ playerCode: 3, area: "defence", lane: "centre" } as const, { playerCode: 4, area: "defence", lane: "leftCentre" } as const], bench: [] };
-    expect(withDroppedRoles(picked, () => [], new Map(), [...held]).starters[0]).toEqual({ playerCode: 3, area: "defence", lane: "centre" });
-    const three = { ...picked, starters: [...picked.starters, { playerCode: 5, area: "defence", lane: "rightCentre" } as const] };
+    const held = [{ playerId: 3, area: "defence", lane: "centre", role: "sweeper" }] as const;
+    const picked = { starters: [{ playerId: 3, area: "defence", lane: "centre" } as const, { playerId: 4, area: "defence", lane: "leftCentre" } as const], bench: [] };
+    expect(withDroppedRoles(picked, () => [], new Map(), [...held]).starters[0]).toEqual({ playerId: 3, area: "defence", lane: "centre" });
+    const three = { ...picked, starters: [...picked.starters, { playerId: 5, area: "defence", lane: "rightCentre" } as const] };
     expect(withDroppedRoles(three, () => [], new Map(), [...held]).starters[0]).toEqual(held[0]);
   });
 });

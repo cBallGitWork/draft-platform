@@ -41,11 +41,11 @@ export function PremierLeaguePanel({ leagueId, gameweek, matches }: { leagueId: 
       ) : (
         <ul aria-label={matchListLabel(gameweek)}>
           {matches.map((match) => (
-            <li key={match.fixtureCode} className="flex flex-col border-b border-panel-rule px-3 py-2">
+            <li key={match.fixtureId} className="flex flex-col border-b border-panel-rule px-3 py-2">
               <MatchLine match={match} />
 
-              <Side leagueId={leagueId} fixtureCode={match.fixtureCode} label={youWords} men={match.you} />
-              <Side leagueId={leagueId} fixtureCode={match.fixtureCode} label={themWords} men={match.them} />
+              <Side leagueId={leagueId} fixtureId={match.fixtureId} label={youWords} men={match.you} />
+              <Side leagueId={leagueId} fixtureId={match.fixtureId} label={themWords} men={match.them} />
             </li>
           ))}
         </ul>
@@ -57,11 +57,11 @@ export function PremierLeaguePanel({ leagueId, gameweek, matches }: { leagueId: 
 
 /** The match's clubs and, once it kicks off, its score and where it stands: the clock, half-time
  *  or full time (S12.23); before then "v" and its kickoff's day and time. */
-function MatchLine({ match: { fixtureCode, kickoff, home, away, score } }: { match: Yours["premierLeague"][number] }) {
+function MatchLine({ match: { fixtureId, kickoff, home, away, score } }: { match: Yours["premierLeague"][number] }) {
   const goals = goalsWords(score);
   return (
     <span className="flex justify-between gap-3">
-      <Link to={matchPath(fixtureCode)} className="inline-flex min-h-tap items-center gap-1 font-semibold lg:min-h-0">
+      <Link to={matchPath(fixtureId)} className="inline-flex min-h-tap items-center gap-1 font-semibold lg:min-h-0">
         {home.shortName} {goals === null ? versusWords : <span className="font-bold text-figure">{goals}</span>} {away.shortName}
       </Link>
       {hasKickedOff(score) ? (
@@ -74,15 +74,15 @@ function MatchLine({ match: { fixtureCode, kickoff, home, away, score } }: { mat
 }
 
 /** One side's men in the match, each name opening his player card on it (S12.37). */
-function Side({ leagueId, fixtureCode, label, men }: { leagueId: Id<"leagues">; fixtureCode: number; label: string; men: readonly NamedMan[] }) {
+function Side({ leagueId, fixtureId, label, men }: { leagueId: Id<"leagues">; fixtureId: number; label: string; men: readonly NamedMan[] }) {
   if (men.length === 0) return null;
   return (
     <span>
       <span className="text-soft">{label}</span>{" "}
       {men.map((man, index) => (
-        <Fragment key={man.playerCode}>
+        <Fragment key={man.playerId}>
           {index > 0 && listSeparator}
-          <Link {...playerCardOnMatch(leagueId, man.playerCode, fixtureCode)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
+          <Link {...playerCardOnMatch(leagueId, man.playerId, fixtureId)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
             {man.name}
           </Link>
         </Fragment>
@@ -101,11 +101,11 @@ export function SquadNewsPanel({ leagueId, news }: { leagueId: Id<"leagues">; ne
       ) : (
         <ul>
           {news.map((player) => (
-            <li key={player.playerCode} className="flex gap-3 border-b border-panel-rule px-3 py-2">
+            <li key={player.playerId} className="flex gap-3 border-b border-panel-rule px-3 py-2">
               <span aria-hidden="true" className="flex shrink-0 items-center">
                 <StatusMark flag={player} className="size-3" />
               </span>
-              <Link to={playerCardPath(leagueId, player.playerCode)} className="inline-flex min-h-tap w-24 shrink-0 items-center font-semibold lg:min-h-0">
+              <Link to={playerCardPath(leagueId, player.playerId)} className="inline-flex min-h-tap w-24 shrink-0 items-center font-semibold lg:min-h-0">
                 {player.name}
               </Link>
               <span>{flagWords(player)}</span>

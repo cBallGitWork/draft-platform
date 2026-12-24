@@ -16,18 +16,18 @@ import { BYE } from "../table/teamGames";
 // match's page (spec/10, The match page).
 const slotStatus = v.union(
   /** His match is still to come: its kickoff, null while it has no time. */
-  v.object({ kind: v.literal("yetToPlay"), fixtureCode: v.number(), kickoff: v.union(v.number(), v.null()) }),
+  v.object({ kind: v.literal("yetToPlay"), fixtureId: v.number(), kickoff: v.union(v.number(), v.null()) }),
   /** His match is on, live or at half-time, with its clock as the newest read gives it: the match
    *  page's (#563). */
   v.object({
     kind: v.literal("playing"),
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     state: playingState,
     minute: scoreRead.fields.minutes,
     stoppage: scoreRead.fields.stoppage,
   }),
   /** All his matches are over: the last of them. */
-  v.object({ kind: v.literal("finished"), fixtureCode: v.number() }),
+  v.object({ kind: v.literal("finished"), fixtureId: v.number() }),
   /** His club has no match in the gameweek: a blank one. */
   v.object({ kind: v.literal("noMatch") }),
 );
@@ -38,9 +38,9 @@ const autoSub = v.union(
   v.null(),
   /** A starter who didn't play, and who came on for him: that man's code, which finds him (two men
    *  can share a name; #1778), and his name, which the words say. */
-  v.object({ kind: v.literal("off"), playerCode: v.number(), playerName: v.string() }),
+  v.object({ kind: v.literal("off"), playerId: v.number(), playerName: v.string() }),
   /** A bench player who came on, and for whom, the same way. */
-  v.object({ kind: v.literal("on"), playerCode: v.number(), playerName: v.string() }),
+  v.object({ kind: v.literal("on"), playerId: v.number(), playerName: v.string() }),
   /** A starter who didn't play whom no one on the bench could replace: his slot scores nothing. */
   v.object({ kind: v.literal("unreplaced") }),
 );
@@ -50,7 +50,7 @@ const autoSub = v.union(
  *  his role's line, which add up to his points there, or the league's override in their place. */
 export const matchBreakdown = v.object({
   /** The match, which its page opens by, and its kickoff, null while it has no time. */
-  fixtureCode: v.number(),
+  fixtureId: v.number(),
   kickoff: v.union(v.number(), v.null()),
   /** Its clubs' short names, home first, each null for one the football sync doesn't hold, and its
    *  score and clock as the newest read gives them, null before any: the breakdown names it
@@ -86,12 +86,12 @@ export const matchBreakdown = v.object({
 export type MatchBreakdown = Infer<typeof matchBreakdown>;
 
 const slot = v.object({
-  playerCode: v.number(),
+  playerId: v.number(),
   name: v.string(),
   /** The area he is priced in: his slot, the one he came on in, or his bench cell's. */
   area: areaShape,
   /** His club, whose colours his shirt wears; null for one the football sync doesn't hold. */
-  clubCode: v.union(v.number(), v.null()),
+  clubId: v.union(v.number(), v.null()),
   /** His club's name and three letters, written after his name in the Stats view (spec/10
    *  `S10.14`); null for one the football sync doesn't hold. */
   club: v.union(v.object({ name: v.string(), shortName: v.string() }), v.null()),
@@ -196,12 +196,12 @@ export const heldCommentary = heldCommentaryOf(commentaryLine);
 export type HeldCommentary = Infer<typeof heldCommentary>;
 
 /** One of the lineups' men a line names, by FPL's code and as the line names him ("Saka"). */
-export const namedMan = v.object({ playerCode: v.number(), name: v.string() });
+export const namedMan = v.object({ playerId: v.number(), name: v.string() });
 export type NamedMan = Infer<typeof namedMan>;
 
 /** League home's commentary (spec/12): each line with its match and the lineups' men it names, so
  *  each name opens his player card on that match (`S12.37`). */
-const homeLine = commentaryLine.extend({ fixtureCode: v.number(), men: v.array(namedMan) });
+const homeLine = commentaryLine.extend({ fixtureId: v.number(), men: v.array(namedMan) });
 export const homeCommentary = commentaryOf(homeLine);
 export type HomeCommentary = Infer<typeof homeCommentary>;
 export const heldHomeCommentary = heldCommentaryOf(homeLine);

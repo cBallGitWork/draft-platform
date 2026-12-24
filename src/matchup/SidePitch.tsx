@@ -32,13 +32,13 @@ export function onPitch({ lineup: { starters, bench } }: TeamSide): OnPitch[] {
 export function offPitch({ lineup: { starters, bench } }: TeamSide): TileMan[] {
   return bench.flatMap((slot) => {
     if (slot.autoSub?.kind !== "on") return [slot];
-    const { playerCode } = slot.autoSub;
-    return starters.filter((starter) => starter.playerCode === playerCode && starter.autoSub?.kind === "off");
+    const { playerId } = slot.autoSub;
+    return starters.filter((starter) => starter.playerId === playerId && starter.autoSub?.kind === "off");
   });
 }
 
 /** A man as the runs read him: his cell and his role. */
-const asStarter = ({ playerCode, area, place, role }: OnPitch): Starter => ({ playerCode, area, lane: place.lane, role: role.key });
+const asStarter = ({ playerId, area, place, role }: OnPitch): Starter => ({ playerId, area, lane: place.lane, role: role.key });
 
 /** `picking` is whose breakdown is open, marked here, his run the phone's; `runsShown` is the
  *  side's switch. */
@@ -71,7 +71,7 @@ export function SidePitch({ side, picking, runsShown }: { side: TeamSide; pickin
         <h3 className="shrink-0 py-2 pr-1 font-semibold text-soft">{BENCH_TITLE}</h3>
         <ul aria-label={benchLabel(side.teamName)} className="flex min-w-0 grow flex-wrap gap-1">
           {bench.map((man, index) => (
-            <PlayerTile key={man.playerCode} man={man} plateName={names[players.length + index]!} picking={picking} strip={false} className="max-w-tile min-w-14 flex-1" />
+            <PlayerTile key={man.playerId} man={man} plateName={names[players.length + index]!} picking={picking} strip={false} className="max-w-tile min-w-14 flex-1" />
           ))}
         </ul>
       </div>

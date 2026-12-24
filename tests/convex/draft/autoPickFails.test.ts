@@ -29,8 +29,8 @@ let teams: Id<"teams">[];
 let sent: SentEmail[];
 const { start, read, pass, pick, pickFor, resume, setSquadSize } = draftSteps(() => ({ t, leagueId }));
 
-const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ pick: number, playerCode }) => [number, playerCode]));
-const inSquads = () => t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).map(({ playerCode }) => playerCode));
+const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ pick: number, playerId }) => [number, playerId]));
+const inSquads = () => t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).map(({ playerId }) => playerId));
 const failureLetters = async (email: string) => {
   const { subject } = autoPickFailedLetter(1, "");
   return (await lettersTo(t, email)).filter((letter) => letter.subject === subject);

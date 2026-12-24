@@ -261,7 +261,7 @@ function DetailSide({ label, leagueId, players, picks = [], note }: { label: str
     <div className={PANEL_LIST_ROW}>
       <span className="text-soft">{label}</span>
       {players.map((player) => (
-        <span key={player.playerCode} className="flex min-h-row flex-wrap items-center gap-x-3">
+        <span key={player.playerId} className="flex min-h-row flex-wrap items-center gap-x-3">
           <NewsPlayer player={player} cardIn={leagueId} /> {note !== undefined && <span className="text-soft">{note}</span>}
         </span>
       ))}

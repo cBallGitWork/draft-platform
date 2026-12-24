@@ -56,13 +56,13 @@ const yours = v.boolean();
 const playerTransaction = v.object({
   at: v.number(),
   kind: transactionKind,
-  playerCode: v.number(),
+  playerId: v.number(),
   playerName: v.string(),
   /** The team a move came from or went to, as it was named then; null for any other kind. */
   otherTeamName: v.union(v.string(), v.null()),
   /** Who went for him, for a claim or a free agent pickup: that drop has no row of its own, as on
    *  the News tab (the team-transactions picture: a Claim row with In and Out). */
-  dropped: v.union(v.object({ playerCode: v.number(), playerName: v.string() }), v.null()),
+  dropped: v.union(v.object({ playerId: v.number(), playerName: v.string() }), v.null()),
   by,
   yours,
 });
@@ -101,7 +101,7 @@ function transactionOf({ at, by, event }: Doc<"leagueEvents">, teamId: Id<"teams
     if (event.toTeamId === teamId) return { ...done, kind: "traded", in: event.gives, out: event.gets, otherTeamName: event.fromTeamName };
     return null;
   }
-  const player = { ...done, playerCode: event.playerCode, playerName: event.playerName, dropped: null };
+  const player = { ...done, playerId: event.playerId, playerName: event.playerName, dropped: null };
   if (event.kind === "playerMoved") {
     if (event.teamId === teamId) return { ...player, kind: "movedIn", otherTeamName: event.fromTeamName };
     if (event.fromTeamId === teamId) return { ...player, kind: "movedOut", otherTeamName: event.teamName };
@@ -110,7 +110,7 @@ function transactionOf({ at, by, event }: Doc<"leagueEvents">, teamId: Id<"teams
   if (event.teamId !== teamId) return null;
   if (event.kind === "playerClaimed" || event.kind === "playerPickedUp") {
     const { dropped } = event;
-    return { ...player, kind: kindOf[event.kind], otherTeamName: null, dropped: dropped && { playerCode: dropped.playerCode, playerName: dropped.playerName } };
+    return { ...player, kind: kindOf[event.kind], otherTeamName: null, dropped: dropped && { playerId: dropped.playerId, playerName: dropped.playerName } };
   }
   return { ...player, kind: kindOf[event.kind], otherTeamName: null };
 }
@@ -121,12 +121,12 @@ function transactionOf({ at, by, event }: Doc<"leagueEvents">, teamId: Id<"teams
  *  mutation, so both share one `at`; a later drop of the same player is a later mutation, so it
  *  keeps its row. */
 const madeFor = (drop: Transaction, all: readonly Transaction[]) =>
-  drop.kind === "dropped" && all.some((other) => other.kind !== "traded" && other.at === drop.at && other.dropped?.playerCode === drop.playerCode);
+  drop.kind === "dropped" && all.some((other) => other.kind !== "traded" && other.at === drop.at && other.dropped?.playerId === drop.playerId);
 
 /** Every player a transaction names. */
 function codesIn(transaction: Transaction): number[] {
-  if (transaction.kind === "traded") return [...transaction.in.players, ...transaction.out.players].map(({ playerCode }) => playerCode);
-  return transaction.dropped === null ? [transaction.playerCode] : [transaction.playerCode, transaction.dropped.playerCode];
+  if (transaction.kind === "traded") return [...transaction.in.players, ...transaction.out.players].map(({ playerId }) => playerId);
+  return transaction.dropped === null ? [transaction.playerId] : [transaction.playerId, transaction.dropped.playerId];
 }
 
 /** The caller's team's transactions in the league, newest first, and the players they name: each

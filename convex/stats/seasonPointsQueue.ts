@@ -22,17 +22,17 @@ export function changesSeasonPoints(held: PlayerMatchRecord | Doc<"playerMatchSt
 export function repriceChanged(ctx: MutationCtx, records: readonly PlayerMatchRecord[], held: ReadonlyMap<number, Doc<"playerMatchStats">>) {
   return queueRefresh(
     ctx,
-    records.filter((record) => changesSeasonPoints(held.get(record.playerCode), record)).map(({ playerCode }) => playerCode),
+    records.filter((record) => changesSeasonPoints(held.get(record.playerId), record)).map(({ playerId }) => playerId),
   );
 }
 
 /** Queues these players' re-pricing, PLAYERS_PAGE a job so each stays well inside a mutation's
  *  reads; or, while no row is kept though records are, the whole rebuild instead
  *  (seasonRebuilds.ts). */
-export async function queueRefresh(ctx: MutationCtx, playerCodes: Iterable<number>): Promise<void> {
-  const codes = [...new Set(playerCodes)];
+export async function queueRefresh(ctx: MutationCtx, playerIds: Iterable<number>): Promise<void> {
+  const codes = [...new Set(playerIds)];
   if (codes.length === 0 || (await rebuildPointsIfNoneKept(ctx))) return;
   for (let start = 0; start < codes.length; start += PLAYERS_PAGE) {
-    await ctx.scheduler.runAfter(0, internal.stats.seasonPoints.refresh, { playerCodes: codes.slice(start, start + PLAYERS_PAGE) });
+    await ctx.scheduler.runAfter(0, internal.stats.seasonPoints.refresh, { playerIds: codes.slice(start, start + PLAYERS_PAGE) });
   }
 }

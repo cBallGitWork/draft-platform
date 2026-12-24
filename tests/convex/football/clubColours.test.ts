@@ -8,7 +8,7 @@ import bootstrap from "../../support/recorded/fpl-bootstrap-static.json";
 /** WCAG 2.2 AA: a squad number is small text. */
 const TEXT_CONTRAST = 4.5;
 
-const CLUB_CODES = Object.keys(CLUB_COLOURS).map(Number);
+const CLUB_IDS = Object.keys(CLUB_COLOURS).map(Number);
 const UNKNOWN_CODE = 999;
 const NEWCASTLE_CODE = 4;
 const ARSENAL_CODE = 3;
@@ -23,13 +23,13 @@ describe("club colours", () => {
     expect(rows).toEqual(Object.fromEntries(bootstrap.teams.map((team) => [team.code, team.short_name])));
   });
 
-  it.each(CLUB_CODES.flatMap((code) => [[code, false], [code, true]] as const))("club %i's number reads on its shirt (keeper: %s)", (code, goalkeeper) => {
+  it.each(CLUB_IDS.flatMap((code) => [[code, false], [code, true]] as const))("club %i's number reads on its shirt (keeper: %s)", (code, goalkeeper) => {
     const kit = kitAt(code, goalkeeper);
     expect(contrast(kit.shirt, INKS[kit.ink])).toBeGreaterThanOrEqual(TEXT_CONTRAST);
   });
 
   it("dresses a keeper in his club's second colour, apart from his outfield players", () => {
-    for (const code of CLUB_CODES) expect(kitAt(code, true).shirt).not.toBe(kitAt(code, false).shirt);
+    for (const code of CLUB_IDS) expect(kitAt(code, true).shirt).not.toBe(kitAt(code, false).shirt);
   });
 
   it("starts Newcastle, Brentford, Palace, Brighton and Sunderland striped, and the rest plain (spec/12, Club colours)", () => {

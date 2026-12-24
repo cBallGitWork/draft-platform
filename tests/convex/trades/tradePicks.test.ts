@@ -26,7 +26,7 @@ const PLAYERS: HeldPlayer[] = [101, 102, 103, 104, 105, 106].map((code) => ({
   code,
   name: `Player ${code}`,
   fullName: `Player ${code}`,
-  clubCode: ARSENAL.code,
+  clubId: ARSENAL.code,
   positions: ["CM"],
 }));
 
@@ -187,7 +187,7 @@ describe("a pick offer is refused", () => {
   });
 
   test("with a player in it too: one pick for one pick, and nothing else", async () => {
-    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: ann, playerCode: 101 }));
+    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: ann, playerId: 101 }));
     await expectRefused(offerPicks(ANN, bob, pickOf(ann, 1), pickOf(bob, 1), [101]), pickTradeRefusals.pickAndMore);
   });
 

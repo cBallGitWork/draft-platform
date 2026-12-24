@@ -59,35 +59,35 @@ export const SLOT_MATCH = 101;
 
 /** A man's match being played: its whole minutes, as the newest read
  *  gives them, live unless `state` says half-time. */
-export const playing = (minute: number | null, fixtureCode = SLOT_MATCH, state: PlayingState = "live"): Slot["status"] => ({
+export const playing = (minute: number | null, fixtureId = SLOT_MATCH, state: PlayingState = "live"): Slot["status"] => ({
   kind: "playing",
-  fixtureCode,
+  fixtureId,
   state,
   minute,
 });
 /** A man's match over. */
-export const finished = { kind: "finished", fixtureCode: SLOT_MATCH } as const;
+export const finished = { kind: "finished", fixtureId: SLOT_MATCH } as const;
 
 /** A made-up man's code, from his name. */
 const codeOf = (name: string) => [...name].reduce((code, letter) => code * 31 + letter.charCodeAt(0), 7);
 
 /** A made-up man's auto-sub: off for, or on for, the man named `name`, or the man `code` when two
  *  share that name. */
-export const subbed = <Kind extends "off" | "on">(kind: Kind, name: string, code = codeOf(name)) => ({ kind, playerCode: code, playerName: name });
+export const subbed = <Kind extends "off" | "on">(kind: Kind, name: string, code = codeOf(name)) => ({ kind, playerId: code, playerName: name });
 
 /** A man in a lineup, yet to play and counting unless `rest` says. */
 export const slot = (name: string, rest: Partial<Slot> = {}): Slot => ({
-  playerCode: codeOf(name),
+  playerId: codeOf(name),
   name,
   area: "midfield",
-  clubCode: null,
+  clubId: null,
   club: null,
   number: null,
   points: null,
   counts: true,
   provisional: true,
   overridden: false,
-  status: { kind: "yetToPlay", fixtureCode: SLOT_MATCH, kickoff: null },
+  status: { kind: "yetToPlay", fixtureId: SLOT_MATCH, kickoff: null },
   autoSub: null,
   breakdown: [],
   ...rest,

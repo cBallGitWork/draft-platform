@@ -119,7 +119,7 @@ export async function holdGameweeks(
       const kickoff = kickoffOf(number);
       const deadline = kickoff - FPL_DEADLINE_MINUTES * MINUTE_MS;
       await insertRound(ctx, { season, number, deadline });
-      await ctx.db.insert("fixtures", { code: number, gameweek: number, homeClubCode: 1, awayClubCode: 2, kickoff });
+      await ctx.db.insert("fixtures", { code: number, gameweek: number, homeClubId: 1, awayClubId: 2, kickoff });
       if (number < next && kickoff <= now) {
         await ctx.db.insert("gameweekStarts", { season, gameweek: number, firstKickoff: kickoff, recordedAt: now, finalAt: Math.min(kickoff + FINAL_AFTER, now) });
       }
@@ -140,9 +140,9 @@ export const playUpTo = (firstKickoff: number, gameweek: number) => vi.setSystem
  *  score held for it. */
 export const holdMatchState = (t: TestConvex, gameweek: number, state: "live" | "fullTime") =>
   t.run(async (ctx) => {
-    const held = await ctx.db.query("matchScores").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", gameweek)).unique();
+    const held = await ctx.db.query("matchScores").withIndex("by_fixtureId", (q) => q.eq("fixtureId", gameweek)).unique();
     if (held !== null) await ctx.db.delete("matchScores", held._id);
-    await ctx.db.insert("matchScores", { fixtureCode: gameweek, state, homeGoals: 1, awayGoals: 0, minutes: 90, readBy: "sixHourly", readAt: Date.now() });
+    await ctx.db.insert("matchScores", { fixtureId: gameweek, state, homeGoals: 1, awayGoals: 0, minutes: 90, readBy: "sixHourly", readAt: Date.now() });
   });
 
 /** Holds `extra` current gameweek rows past the tests' season of PL_GAMEWEEKS, with no matches:

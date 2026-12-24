@@ -62,8 +62,8 @@ type Shown = { player: SquadMember; starter: Starter; runs: readonly RoleRun[]; 
 /** The card for a starter standing in `formation` (the eleven's cells), read from the seam at
  *  `now` (the screen's minute). */
 export function RoleCardWindow({ seam, leagueId, now, formation, ...shown }: Shown & { seam: Pick<TacticsSeam, "useRoleCard">; leagueId: Id<"leagues">; now: number; formation: Formation }) {
-  const { area, lane, playerCode } = shown.starter;
-  const card = seam.useRoleCard(leagueId, playerCode, { area, lane }, formation, now);
+  const { area, lane, playerId } = shown.starter;
+  const card = seam.useRoleCard(leagueId, playerId, { area, lane }, formation, now);
   return <RoleCard card={card} {...shown} />;
 }
 
@@ -256,7 +256,7 @@ function MiniPitch({ starter, runs }: { starter: Starter; runs: readonly RoleRun
     <figure className="flex flex-col gap-1">
       <div style={{ aspectRatio: `${PITCH_SIZE.width} / ${PITCH_SIZE.length}` }} className="relative h-mini-pitch">
         <PitchLines />
-        <RoleRuns starters={[starter]} runs={runs} rows={EVEN_ROWS} tapped={starter.playerCode} switchedOn />
+        <RoleRuns starters={[starter]} runs={runs} rows={EVEN_ROWS} tapped={starter.playerId} switchedOn />
         <span
           aria-hidden="true"
           style={{ left: percentOf(x, PITCH_SIZE.width), top: percentOf(y, PITCH_SIZE.length) }}

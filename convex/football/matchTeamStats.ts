@@ -12,10 +12,10 @@ import { sideTeamStats } from "../schema";
 export type SideTeamStats = Infer<typeof sideTeamStats>;
 
 /** A match's held five; null before its first read with any. */
-export function heldTeamStatsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchTeamStats"> | null> {
+export function heldTeamStatsOf(ctx: QueryCtx, fixtureId: number): Promise<Doc<"matchTeamStats"> | null> {
   return ctx.db
     .query("matchTeamStats")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
     .unique();
 }
 
@@ -23,10 +23,10 @@ export function heldTeamStatsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc
  *  off takes nothing away (spec/10 `S10.12`). A read that changes nothing is not written, so a screen
  *  reading the row is not woken each minute. */
 export const store = internalMutation({
-  args: { fixtureCode: v.number(), home: sideTeamStats, away: sideTeamStats },
+  args: { fixtureId: v.number(), home: sideTeamStats, away: sideTeamStats },
   returns: v.null(),
   handler: async (ctx, next) => {
-    const held = await heldTeamStatsOf(ctx, next.fixtureCode);
+    const held = await heldTeamStatsOf(ctx, next.fixtureId);
     if (held === null) {
       await ctx.db.insert("matchTeamStats", next);
       return null;

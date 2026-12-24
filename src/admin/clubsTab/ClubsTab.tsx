@@ -52,7 +52,7 @@ export function ClubsTab({ seam }: { seam: AdminSeam }) {
                     <th scope="row" className="px-3 text-left font-normal">
                       <PickButton picked={club === open} label={pickClubLabel(club.name)} onPick={() => pick(club.code)}>
                         <span className="flex items-center gap-3 font-semibold">
-                          <Shirt number={null} clubCode={club.code} goalkeeper={false} size="size-5" />
+                          <Shirt number={null} clubId={club.code} goalkeeper={false} size="size-5" />
                           {club.name}
                         </span>
                       </PickButton>
@@ -106,7 +106,7 @@ function ClubPanel({ club, seam }: { club: Club; seam: AdminSeam }) {
         </FieldRow>
         <span className="flex items-center justify-between">
           <ClubColoursProvider held={drawn}>
-            <Shirt number={null} clubCode={club.code} goalkeeper={false} size="size-16" />
+            <Shirt number={null} clubId={club.code} goalkeeper={false} size="size-16" />
           </ClubColoursProvider>
           <button type="submit" disabled={change.busy || !isColour(primary) || !isColour(secondary)} className="action">
             {saveWords}

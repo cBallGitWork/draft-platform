@@ -176,8 +176,8 @@ function Letters({
     <>
       {starters.length > 0 && (
         <ol>
-          {starters.map(({ playerCode, words }) => (
-            <li key={playerCode} className="border-b border-panel-rule">
+          {starters.map(({ playerId, words }) => (
+            <li key={playerId} className="border-b border-panel-rule">
               <Link to={MY_TEAM_PATH} className="grid min-h-tap grid-cols-letter-row items-center gap-3 px-3 py-1 font-semibold text-fact shadow-event-edge hover:bg-stepper">
                 <span>
                   <KindChip>{doubtKindWords}</KindChip>

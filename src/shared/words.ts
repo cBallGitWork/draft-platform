@@ -288,7 +288,7 @@ export const starterNeedsYouWords = (name: string, availability: FlaggedStarter[
 export const starterOnContinueWords = ({ name, availability }: FlaggedStarter) => `${name} ${availability}`;
 /** The flagged starters Home's Mail panel and Mail list under Needs you (S16.7), each in its words. */
 export const startersNeedingYou = (flagged: readonly FlaggedStarter[]) =>
-  flagged.map(({ playerCode, name, availability }) => ({ playerCode, words: starterNeedsYouWords(name, availability) }));
+  flagged.map(({ playerId, name, availability }) => ({ playerId, words: starterNeedsYouWords(name, availability) }));
 export type StarterNeedingYou = ReturnType<typeof startersNeedingYou>[number];
 
 /** The league's table, on the table screen, league home, My team and the matchup alike: said

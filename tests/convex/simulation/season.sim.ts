@@ -111,9 +111,9 @@ async function makeLeague(t: TestConvex, random: Random, index: number): Promise
   const commissioner = await actingAs(t, COMMISSIONER);
   const ownerOf = new Map<number, Id<"teams">>();
   for (const [team, squad] of dealSquads(random, size).entries()) {
-    for (const playerCode of squad) {
-      await commissioner.mutation(api.squads.squads.assign, { leagueId, playerCode, teamId: teams[team] });
-      ownerOf.set(playerCode, teams[team]);
+    for (const playerId of squad) {
+      await commissioner.mutation(api.squads.squads.assign, { leagueId, playerId, teamId: teams[team] });
+      ownerOf.set(playerId, teams[team]);
     }
   }
   // Two different gameweeks: the second 1 to 38 on from the first, round the season.
@@ -124,7 +124,7 @@ async function makeLeague(t: TestConvex, random: Random, index: number): Promise
 
 /** The full-time read of a match, as the match-stats sync writes it. */
 const fullTimeRead = (t: TestConvex, fixture: SeasonFixture, readAt: number, records: MatchRecord[]) =>
-  t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: fixture.code, competition: PREMIER_LEAGUE, readAt, records });
+  t.mutation(internal.stats.matchStats.upsertMatch, { fixtureId: fixture.code, competition: PREMIER_LEAGUE, readAt, records });
 
 /** Each team's stored points in the gameweek, by team. */
 async function storedIn(t: TestConvex, leagueId: Id<"leagues">, gameweek: number) {
@@ -133,18 +133,18 @@ async function storedIn(t: TestConvex, leagueId: Id<"leagues">, gameweek: number
 }
 
 /** The override the player's card shows for the match, in the league, or null. */
-async function cardOverride(t: TestConvex, league: League, playerCode: number, fixtureCode: number) {
-  const card = await (await actingAs(t, league.manager)).query(api.playerCard.playerCard.card, { leagueId: league.leagueId, playerCode, now: Date.now() });
-  return card!.matches.find((match) => match.fixtureCode === fixtureCode)?.override?.points ?? null;
+async function cardOverride(t: TestConvex, league: League, playerId: number, fixtureId: number) {
+  const card = await (await actingAs(t, league.manager)).query(api.playerCard.playerCard.card, { leagueId: league.leagueId, playerId, now: Date.now() });
+  return card!.matches.find((match) => match.fixtureId === fixtureId)?.override?.points ?? null;
 }
 
 /** A held player who played in the match of `records`, and his team, for an override; null when
  *  the league holds none. */
 function heldIn(random: Random, league: League, records: MatchRecord[]) {
-  const held = records.filter((record) => record.played && league.ownerOf.has(record.playerCode));
+  const held = records.filter((record) => record.played && league.ownerOf.has(record.playerId));
   if (held.length === 0) return null;
-  const { playerCode } = random.oneOf(held);
-  return { playerCode, teamId: league.ownerOf.get(playerCode)! };
+  const { playerId } = random.oneOf(held);
+  return { playerId, teamId: league.ownerOf.get(playerId)! };
 }
 
 /** Points an override sets: whole, so every scoring set takes them. */
@@ -181,7 +181,7 @@ test("a whole season: six leagues, 80 teams, 39 gameweeks, within Convex's limit
     // overridden, then his stats are corrected and the match read again unchanged.
     const last = fixtures.at(-1)!;
     const lastRecords = played.get(last.code)!;
-    const open = new Map<League, { teamId: Id<"teams">; teamPoints: number; playerCode: number; playerPoints: number }>();
+    const open = new Map<League, { teamId: Id<"teams">; teamPoints: number; playerId: number; playerPoints: number }>();
     for (const league of leagues.filter((each) => each.openOverride === gameweek)) {
       const held = heldIn(random, league, lastRecords);
       if (held === null) {
@@ -194,8 +194,8 @@ test("a whole season: six leagues, 80 teams, 39 gameweeks, within Convex's limit
       await commissioner.mutation(api.table.teamOverrides.overrideTeam, { leagueId: league.leagueId, gameweek, teamId: held.teamId, points: teamPoints, reason: REASON });
       await commissioner.mutation(api.table.pointsOverrides.override, {
         leagueId: league.leagueId,
-        fixtureCode: last.code,
-        playerCode: held.playerCode,
+        fixtureId: last.code,
+        playerId: held.playerId,
         points: playerPoints,
         reason: REASON,
       });
@@ -203,7 +203,7 @@ test("a whole season: six leagues, 80 teams, 39 gameweeks, within Convex's limit
     }
     if (open.size > 0) {
       const corrected = lastRecords.map((record) =>
-        [...open.values()].some((each) => each.playerCode === record.playerCode) ? { ...record, stats: { ...record.stats, [GOALS]: (record.stats[GOALS] ?? 0) + 1 } } : record,
+        [...open.values()].some((each) => each.playerId === record.playerId) ? { ...record, stats: { ...record.stats, [GOALS]: (record.stats[GOALS] ?? 0) + 1 } } : record,
       );
       vi.setSystemTime(Date.now() + MINUTE_MS);
       await fullTimeRead(t, last, Date.now(), corrected);
@@ -221,7 +221,7 @@ test("a whole season: six leagues, 80 teams, 39 gameweeks, within Convex's limit
         // The team's total stands over the correction and its player's override (S14.3, S14.4).
         expect(stored.get(overridden.teamId), "S14.3, S14.4").toBe(overridden.teamPoints);
         // So does the player's points over his correction (S14.4).
-        expect(await cardOverride(t, league, overridden.playerCode, last.code), "S14.4").toBe(overridden.playerPoints);
+        expect(await cardOverride(t, league, overridden.playerId, last.code), "S14.4").toBe(overridden.playerPoints);
       }
       if (league.finalOverride === gameweek) await overrideAndRemove(t, random, league, gameweek, fixtures, played);
       // The screens' reads of the league, within Convex's limits.
@@ -271,10 +271,10 @@ async function overrideAndRemove(
   expect((await storedIn(t, leagueId, gameweek)).get(held.teamId), "S14.5").toBe(scored);
 
   const playerPoints = overridePoints(random);
-  const { playerCode } = held;
-  await commissioner.mutation(api.table.pointsOverrides.override, { leagueId, fixtureCode: fixture.code, playerCode, points: playerPoints, reason: REASON });
-  expect(await cardOverride(t, league, playerCode, fixture.code), "S14.2").toBe(playerPoints);
-  await commissioner.mutation(api.table.pointsOverrides.removeOverride, { leagueId, fixtureCode: fixture.code, playerCode });
-  expect(await cardOverride(t, league, playerCode, fixture.code), "S14.5").toBeNull();
+  const { playerId } = held;
+  await commissioner.mutation(api.table.pointsOverrides.override, { leagueId, fixtureId: fixture.code, playerId, points: playerPoints, reason: REASON });
+  expect(await cardOverride(t, league, playerId, fixture.code), "S14.2").toBe(playerPoints);
+  await commissioner.mutation(api.table.pointsOverrides.removeOverride, { leagueId, fixtureId: fixture.code, playerId });
+  expect(await cardOverride(t, league, playerId, fixture.code), "S14.5").toBeNull();
   expect((await storedIn(t, leagueId, gameweek)).get(held.teamId), "S14.5").toBe(scored);
 }

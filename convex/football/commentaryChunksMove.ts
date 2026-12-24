@@ -25,7 +25,7 @@ export const moveToChunks = internalMutation({
     for (const row of page.page) {
       if (row.lines === undefined) continue;
       // Chunks already held are newer than the row's lines (matchCommentary.ts reads them first).
-      if ((await heldChunks(ctx, row.fixtureCode)).length === 0) await writeChunks(ctx, row.fixtureCode, [], row.lines);
+      if ((await heldChunks(ctx, row.fixtureId)).length === 0) await writeChunks(ctx, row.fixtureId, [], row.lines);
       await ctx.db.patch("matchCommentary", row._id, { lines: undefined });
       moved += 1;
     }

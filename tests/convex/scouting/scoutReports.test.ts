@@ -31,7 +31,7 @@ beforeEach(async () => {
   await holdPlayers(t, [SCOUTED]);
   scoutId = await t.run(async (ctx) => {
     for (const club of [SQUAD_CLUB, OPPONENT]) await ctx.db.insert("clubs", club);
-    return ctx.db.insert("scouts", { leagueId, teamId, playerCode: SCOUTED, sentAt: Date.now(), dueAt: Date.now(), state: "out" });
+    return ctx.db.insert("scouts", { leagueId, teamId, playerId: SCOUTED, sentAt: Date.now(), dueAt: Date.now(), state: "out" });
   });
 });
 
@@ -56,7 +56,7 @@ test("a starter who has left the squad still has his slot and role in the format
   const [dropped] = STARTERS;
   await t.run(async (ctx) => {
     const held = await ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", teamId)).collect();
-    await ctx.db.delete("squadPlayers", held.find(({ playerCode }) => playerCode === dropped)!._id);
+    await ctx.db.delete("squadPlayers", held.find(({ playerId }) => playerId === dropped)!._id);
   });
   // His slot is listed after those still filled, as lineups.ts gives it in `vacated`.
   expect(slotsOf(await formationLine())).toEqual(slotsOf(expected));

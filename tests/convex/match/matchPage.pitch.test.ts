@@ -11,13 +11,13 @@ import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 
 test("S10.9: each starter stands where the held sheets place him, before kickoff and once records come; a substitute, and a man no sheet places, stands nowhere", async () => {
   const league = await matchLeague();
-  const starter = HULL_STARTERS[1].playerCode;
+  const starter = HULL_STARTERS[1].playerId;
   const place = { formation: "4-4-2", line: 1, place: 2 };
   await league.t.mutation(internal.football.matchTeamSheets.store, {
-    fixtureCode: HULL_EVERTON,
+    fixtureId: HULL_EVERTON,
     men: [
-      { playerCode: starter, started: true, formationPlace: place },
-      { playerCode: PHILLIPS, started: false },
+      { playerId: starter, started: true, formationPlace: place },
+      { playerId: PHILLIPS, started: false },
     ],
   });
   const before = (await matchAs(league, ANN))!;
@@ -27,5 +27,5 @@ test("S10.9: each starter stands where the held sheets place him, before kickoff
   await fullTimeRecords(league);
   const after = (await matchAs(league, ANN))!;
   expect(manOf(after.men, starter)).toMatchObject({ started: true, formationPlace: place });
-  expect(manOf(after.men, EVERTON_STARTERS[0].playerCode)).toMatchObject({ started: true, formationPlace: null });
+  expect(manOf(after.men, EVERTON_STARTERS[0].playerId)).toMatchObject({ started: true, formationPlace: null });
 });

@@ -21,12 +21,12 @@ import { expectRefused } from "../../support/convex/test.harness";
 // point the reference at it, drop `.fails`, and each test checks the case as the catalogue wrote it.
 
 /** The admin's hand-set of one man's stat in one match, as the builds of #2194 and S07.11 add it. */
-const setStat = makeFunctionReference<"mutation", { fixtureCode: number; playerCode: number; stat: string; value: number }>(
+const setStat = makeFunctionReference<"mutation", { fixtureId: number; playerId: number; stat: string; value: number }>(
   "admin/matchStatEdits:setStat",
 );
 
 /** An Arsenal striker who played beside Saka in gameweek 1. */
-const HAVERTZ_PLAYER: HeldPlayer = { code: 1010, name: "Havertz", fullName: "Kai Havertz", clubCode: ARSENAL.code, positions: ["ST"] };
+const HAVERTZ_PLAYER: HeldPlayer = { code: 1010, name: "Havertz", fullName: "Kai Havertz", clubId: ARSENAL.code, positions: ["ST"] };
 /** The site's set with a winning goal worth 3 everywhere, so moving it moves points. */
 const WINNING_GOAL_POINTS = 3;
 const WITH_WINNING_GOAL = {
@@ -52,9 +52,9 @@ beforeEach(async () => {
 });
 
 /** His gameweek 1 on his card, as Ann sees it: the stats it holds and his points there. */
-async function gameweek1Of(playerCode: number) {
-  const card = await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerCode, now: NOW });
-  const match = card!.matches.find((each) => each.fixtureCode === GW1.code)!;
+async function gameweek1Of(playerId: number) {
+  const card = await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerId, now: NOW });
+  const match = card!.matches.find((each) => each.fixtureId === GW1.code)!;
   return { stats: match.stats, points: match.points[0].total };
 }
 
@@ -70,8 +70,8 @@ test.fails("SC-087 S07.11: the admin moves the winning goal from Saka to Havertz
   const havertzBefore = await gameweek1Of(HAVERTZ_PLAYER.code);
 
   const admin = await actingAs(t, ADMIN);
-  await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "winning_goal", value: 0 });
-  await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, stat: "winning_goal", value: 1 });
+  await admin.mutation(setStat, { fixtureId: GW1.code, playerId: SAKA.code, stat: "winning_goal", value: 0 });
+  await admin.mutation(setStat, { fixtureId: GW1.code, playerId: HAVERTZ_PLAYER.code, stat: "winning_goal", value: 1 });
 
   const saka = await gameweek1Of(SAKA.code);
   const havertz = await gameweek1Of(HAVERTZ_PLAYER.code);
@@ -85,13 +85,13 @@ test.fails("SC-094 S07.13: the stats the admin sets by hand for a man missing at
   await t.run(async (ctx) => {
     const havertz = await ctx.db
       .query("playerMatchStats")
-      .withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", GW1.code).eq("playerCode", HAVERTZ_PLAYER.code))
+      .withIndex("by_fixtureId_and_playerId", (q) => q.eq("fixtureId", GW1.code).eq("playerId", HAVERTZ_PLAYER.code))
       .unique();
     // He played, but the feed never sent his line.
     await ctx.db.patch("playerMatchStats", havertz!._id, { stats: {} });
   });
 
-  await (await actingAs(t, ADMIN)).mutation(setStat, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, stat: "minutes", value: 90 });
+  await (await actingAs(t, ADMIN)).mutation(setStat, { fixtureId: GW1.code, playerId: HAVERTZ_PLAYER.code, stat: "minutes", value: 90 });
 
   // As a striker in attack, 90 minutes is EXAMPLE_SET's 2.
   expect(await gameweek1Of(HAVERTZ_PLAYER.code)).toMatchObject({ stats: { minutes: 90 }, points: 2 });
@@ -101,7 +101,7 @@ test.fails("SC-095 S07.13: a commissioner trying to set a man's stats is refused
   const before = await gameweek1Of(SAKA.code);
 
   await expectRefused(
-    (await actingAs(t, COMMISSIONER)).mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "winning_goal", value: 0 }),
+    (await actingAs(t, COMMISSIONER)).mutation(setStat, { fixtureId: GW1.code, playerId: SAKA.code, stat: "winning_goal", value: 0 }),
     refusals.notAdmin,
   );
 

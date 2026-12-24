@@ -16,7 +16,7 @@ useSiteScoringDeployment();
 
 const GAMEWEEK = 10;
 /** holdGameweeks codes each gameweek's one match with its number. */
-const opener = (gameweek: number, kickoff: number | null) => ({ code: gameweek, gameweek, homeClubCode: 1, awayClubCode: 2, kickoff });
+const opener = (gameweek: number, kickoff: number | null) => ({ code: gameweek, gameweek, homeClubId: 1, awayClubId: 2, kickoff });
 const moveOpener = (gameweek: number, kickoff: number | null) =>
   t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [opener(gameweek, kickoff)] });
 const takesEffectAt = async () => (await viewAs(ADMIN)).versions.map((version) => version.takesEffectAt);

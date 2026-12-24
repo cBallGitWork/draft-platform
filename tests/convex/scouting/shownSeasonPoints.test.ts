@@ -58,8 +58,8 @@ test("a league's override doesn't count in last season's points: every league se
     await ctx.db.insert("pointsOverrides", {
       leagueId: league.leagueId,
       gameweek: GW1.gameweek!,
-      fixtureCode: GW1.code,
-      playerCode: RICE.code,
+      fixtureId: GW1.code,
+      playerId: RICE.code,
       points: 20,
       reason: "The feed was wrong",
       by: COMMISSIONER,

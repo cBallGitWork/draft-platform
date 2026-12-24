@@ -46,7 +46,7 @@ test("at full time the sub who came on has the start, never the starter he repla
   expect(rowOf(PHILLIPS).started).toBe(0);
   expect(rowOf(LEFT_ON_THE_BENCH).started).toBe(0);
   // Every other starter played the match.
-  for (const { playerCode } of HULL_STARTERS.filter(({ playerCode }) => playerCode !== PHILLIPS)) expect(rowOf(playerCode).started, `player ${playerCode}`).toBe(1);
+  for (const { playerId } of HULL_STARTERS.filter(({ playerId }) => playerId !== PHILLIPS)) expect(rowOf(playerId).started, `player ${playerId}`).toBe(1);
 
   expect(rowOf(HULL_SCORER).rolePoints).toBe(ROLE_GOAL);
   // A bench man who stayed there got his team nothing: no Role points.

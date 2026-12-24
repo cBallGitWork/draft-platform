@@ -94,7 +94,7 @@ describe("an instruction's line", () => {
     const { score, men, events } = mapSportmonksMatch(raw);
     const { home, away } = sides(raw);
     const records = sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: true, men, events, ruledAssists: [] });
-    const { stats } = records.find(({ playerCode }) => playerCode === SM_REAL.scales)!;
+    const { stats } = records.find(({ playerId }) => playerId === SM_REAL.scales)!;
     expect(scoreMatch(stats, SET, LEFT_CENTRE_BACK, undefined, picks("clearIt")).instructions?.[0].lines).toEqual([
       { points: 2, stats: [{ stat: "total_clearance", actions: 4 }, { stat: "outfielder_block", actions: 2 }] },
       { points: -2, stats: [{ stat: "poss_lost_all", actions: 13 }] },
@@ -148,7 +148,7 @@ describe("a team's instructions", () => {
 
   test("score every starter, each on his own club's match: a goal is +1 under Gung-ho", () => {
     const [, , striker] = scored().starters;
-    expect(striker.playerCode).toBe(GELHARDT);
+    expect(striker.playerId).toBe(GELHARDT);
     expect(gungHo(striker)).toEqual([{ instruction: "gungHo", points: 1, lines: [{ points: 1, stats: [{ stat: "goals_scored", actions: 1 }] }] }]);
     expect(scored().total).toBe(team().total + scored().starters.reduce((total, slot) => total + slot.matches[0].instructions![0].points, 0));
   });

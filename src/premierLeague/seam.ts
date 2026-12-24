@@ -30,16 +30,16 @@ export type PremierLeagueSeam = {
   useGameweekMatches(gameweek: number): GameweekMatch[] | undefined;
   /** One match as the league sees it (match/matchPage:ofMatch), its commentary at `now`, the screen's minute, live
    *  (a hook): undefined while it loads, null while no match with its code is held. */
-  useMatch(leagueId: Id<"leagues">, now: number, fixtureCode: number): MatchPageData | null | undefined;
+  useMatch(leagueId: Id<"leagues">, now: number, fixtureId: number): MatchPageData | null | undefined;
   /** The table, live (a hook): undefined while it loads. */
   useStandings(): PlStandings | undefined;
   /** One club's page as the league sees it, live (a hook): undefined while it loads, null while no
    *  club with its code is held. */
-  useClub(leagueId: Id<"leagues">, clubCode: number): ClubPageData | null | undefined;
+  useClub(leagueId: Id<"leagues">, clubId: number): ClubPageData | null | undefined;
   /** One club's Squad tab and top scorers in the league's numbers (scouting/clubSquad:ofClub), live
    *  (a hook): undefined while it loads, null while no club with its code is held. */
-  useClubSquad(leagueId: Id<"leagues">, clubCode: number): ClubSquad | null | undefined;
+  useClubSquad(leagueId: Id<"leagues">, clubId: number): ClubSquad | null | undefined;
   /** The admin's mark on a match (match/abandonedMatches:mark and unmark, #904; a hook): marking it
    *  abandoned with `abandoned`, else taking the mark back. */
-  useAbandonedMark(): (fixtureCode: number, abandoned: boolean) => Change;
+  useAbandonedMark(): (fixtureId: number, abandoned: boolean) => Change;
 };

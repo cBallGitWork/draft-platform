@@ -47,7 +47,7 @@ const { state: _state, competition: _competition, season: _season, ...sakaGw3 } 
 /** A full-time read of GW3, and the re-pricing it queues: a live read re-prices nobody (#2006).
  *  Only the jobs due now run, so a complete match's lock waits and the next read still writes. */
 const writeAtFullTime = async (records: (typeof sakaGw3)[]) => {
-  await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: GW3.code, competition: PREMIER_LEAGUE, readAt: Date.now(), records });
+  await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureId: GW3.code, competition: PREMIER_LEAGUE, readAt: Date.now(), records });
   await clockRunsTo(league.t, Date.now());
 };
 
@@ -177,7 +177,7 @@ test("a live-only deployment, its records all waiting on a feed, starts no rebui
 
   for (const goals of [1, 2, 3]) {
     await t.mutation(internal.stats.liveStats.upsertLive, {
-      fixtureCode: GW3.code,
+      fixtureId: GW3.code,
       competition: PREMIER_LEAGUE,
       readAt: Date.now(),
       minute: null,
@@ -198,7 +198,7 @@ test("a re-pricing of more players than a job takes is queued as several jobs", 
   await t.run((ctx) => queueRefresh(ctx, codes));
 
   const jobs = await pendingJobs(t, internal.stats.seasonPoints.refresh);
-  expect(jobs.map((job) => (job.args[0] as { playerCodes: number[] }).playerCodes)).toEqual([codes.slice(0, PLAYERS_PAGE), codes.slice(PLAYERS_PAGE)]);
+  expect(jobs.map((job) => (job.args[0] as { playerIds: number[] }).playerIds)).toEqual([codes.slice(0, PLAYERS_PAGE), codes.slice(PLAYERS_PAGE)]);
 });
 
 describe("a match move never stops the sync", () => {

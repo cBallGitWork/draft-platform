@@ -16,7 +16,7 @@ export const scoutTables = {
   scouts: defineTable({
     leagueId: v.id("leagues"),
     teamId: v.id("teams"),
-    playerCode: v.number(),
+    playerId: v.number(),
     sentAt: v.number(),
     /** When his report is ready: 24 hours after he was sent (spec/19). */
     dueAt: v.number(),
@@ -32,7 +32,7 @@ export const scoutTables = {
     .index("by_leagueId", ["leagueId"])
     .index("by_teamId_and_state", ["teamId", "state"])
     .index("by_teamId_and_sentAt", ["teamId", "sentAt"])
-    .index("by_teamId_and_playerCode_and_sentAt", ["teamId", "playerCode", "sentAt"]),
+    .index("by_teamId_and_playerId_and_sentAt", ["teamId", "playerId", "sentAt"]),
   /** Each player as Scouting's list reads him (#1559, scouting/scoutingPlayers.ts): his row of
    *  `players`, what his positions are worked out from (his `playerPositions` row) and his newest
    *  season's totals (`playerSeasonStats`), copied onto one row, so the list reads one row a
@@ -41,12 +41,12 @@ export const scoutTables = {
     code: v.number(),
     name: v.string(),
     fullName: v.string(),
-    clubCode: v.number(),
+    clubId: v.number(),
     droppedAt,
     positions: positionInputs,
     /** His newest season's totals and that season, by the year it starts; absent while he has none. */
     totals: v.optional(v.object({ season: v.number(), stats: v.record(v.string(), v.number()) })),
   })
     .index("by_code", ["code"])
-    .index("by_clubCode_and_droppedAt", ["clubCode", "droppedAt"]),
+    .index("by_clubId_and_droppedAt", ["clubId", "droppedAt"]),
 };

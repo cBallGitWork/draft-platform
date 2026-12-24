@@ -38,13 +38,13 @@ test("it asks football/matchScores:ofGameweek with the gameweek, and hands on wh
 // The page is asked without the minute, so it isn't read again every minute (#1550): its
 // commentary's delay is judged here, at the screen's minute.
 test("it asks match/matchPage:ofMatch with the league and the fixture code, and hands on the page, its commentary delayed once the screen's minute reaches the moment", () => {
-  const page = { fixtureCode: 7, commentary: { kind: "read", lines: [], delayedFrom: NOW + 1 } };
+  const page = { fixtureId: 7, commentary: { kind: "read", lines: [], delayedFrom: NOW + 1 } };
   convex.ofMatch.mockReturnValue(page);
   const { result, rerender } = renderHook(({ minute }) => livePremierLeague.useMatch(A_LEAGUE_ID, minute, 7), { initialProps: { minute: NOW } });
-  expect(result.current).toEqual({ fixtureCode: 7, commentary: { kind: "read", lines: [], delayed: false } });
+  expect(result.current).toEqual({ fixtureId: 7, commentary: { kind: "read", lines: [], delayed: false } });
   rerender({ minute: NOW + 1 });
-  expect(result.current).toEqual({ fixtureCode: 7, commentary: { kind: "read", lines: [], delayed: true } });
-  expect(convex.ofMatch).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, fixtureCode: 7 });
+  expect(result.current).toEqual({ fixtureId: 7, commentary: { kind: "read", lines: [], delayed: true } });
+  expect(convex.ofMatch).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, fixtureId: 7 });
 });
 
 test("the match page is null while no match with its code is held", () => {

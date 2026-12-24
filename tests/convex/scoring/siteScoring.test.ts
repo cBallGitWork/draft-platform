@@ -139,7 +139,7 @@ describe("a fix", () => {
     const leagueIds = [await adminCreatesLeague(t), await adminCreatesLeague(t)];
     await t.run(async (ctx) => {
       for (const leagueId of leagueIds) {
-        await ctx.db.insert("liveScores", { leagueId, gameweek: 9, teamIds: [], fixtureCodes: [], teams: { kind: "scored", scores: [] }, vidiprinter: { kind: "read", lines: [], delays: [] } });
+        await ctx.db.insert("liveScores", { leagueId, gameweek: 9, teamIds: [], fixtureIds: [], teams: { kind: "scored", scores: [] }, vidiprinter: { kind: "read", lines: [], delays: [] } });
       }
     });
 

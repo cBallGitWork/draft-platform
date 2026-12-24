@@ -57,7 +57,7 @@ test("a squad number is set through squads/squadNumbers:set, and a refusal comes
   const { set } = renderHook(() => liveMyTeam.useSquadNumbers()).result.current;
   convex.setNumber.mockResolvedValue(null);
   expect(await set(A_LEAGUE_ID, 1001, 7)).toBeNull();
-  expect(convex.setNumber).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerCode: 1001, number: 7 });
+  expect(convex.setNumber).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerId: 1001, number: 7 });
   convex.setNumber.mockRejectedValue(new ConvexError(squadNumberRefusals.notInSquad));
   expect(await set(A_LEAGUE_ID, 1001, null)).toBe(squadNumberRefusals.notInSquad);
 });

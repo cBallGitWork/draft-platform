@@ -22,8 +22,8 @@ const [ANY_KEEPER, OTHER_KEEPER, SUB, SWEEPER, UNPLACED, UNSENT] = [1, 2, 3, 4, 
 const holdPastSeason = () =>
   t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
-    await insertPlayers(ctx, [{ code: SWEEPER, name: "Sweeper", fullName: "Sam Sweeper", clubCode: CHELSEA.code, positions: ["CB"] }]);
-    await insertDroppedPlayer(ctx, { code: UNPLACED, name: "Morris", fullName: "Carlton Morris", clubCode: CHELSEA.code }, 1);
+    await insertPlayers(ctx, [{ code: SWEEPER, name: "Sweeper", fullName: "Sam Sweeper", clubId: CHELSEA.code, positions: ["CB"] }]);
+    await insertDroppedPlayer(ctx, { code: UNPLACED, name: "Morris", fullName: "Carlton Morris", clubId: CHELSEA.code }, 1);
     await holdPastMatch(ctx, 1, [
       { player: ANY_KEEPER, club: ARSENAL.code, at: KEEPER, stats: { saves: 2, goals_conceded: 0 } },
       { player: OTHER_KEEPER, club: CHELSEA.code, at: KEEPER, stats: { saves: 6, goals_conceded: 1 } },
@@ -90,10 +90,10 @@ test("S20.40 this season's starts, and another competition's, are never tested o
   await holdPastSeason();
   await t.run(async (ctx) => {
     const kickoff = Date.UTC(TESTS_SEASON, 8, 1);
-    await ctx.db.insert("fixtures", { code: 3, gameweek: 1, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff });
-    const start = { ...completeRecord(ANY_KEEPER, 3, { saves: 9 }), clubCode: ARSENAL.code, formationPlace: KEEPER };
+    await ctx.db.insert("fixtures", { code: 3, gameweek: 1, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff });
+    const start = { ...completeRecord(ANY_KEEPER, 3, { saves: 9 }), clubId: ARSENAL.code, formationPlace: KEEPER };
     await ctx.db.insert("playerMatchStats", start);
-    await ctx.db.insert("playerMatchStats", { ...start, fixtureCode: 4, competition: PREMIER_LEAGUE + 1, season: PAST_SEASON });
+    await ctx.db.insert("playerMatchStats", { ...start, fixtureId: 4, competition: PREMIER_LEAGUE + 1, season: PAST_SEASON });
   });
   await saveDraftAs(ADMIN, withShotStopper([2, 4, 6]));
   expect(await runAs(ADMIN, (await draftSavedAt())!)).toMatchObject({ seasons: [PAST_SEASON], starts: 2 });

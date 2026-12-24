@@ -33,7 +33,7 @@ test("the same seed plays the same season", () => {
 
 test("each gameweek every club plays once, and twice in the double gameweek", () => {
   for (let gameweek = 1; gameweek <= SEASON_GAMEWEEKS; gameweek += 1) {
-    const clubs = FIXTURES.filter((fixture) => fixture.gameweek === gameweek).flatMap((fixture) => [fixture.homeClubCode, fixture.awayClubCode]);
+    const clubs = FIXTURES.filter((fixture) => fixture.gameweek === gameweek).flatMap((fixture) => [fixture.homeClubId, fixture.awayClubId]);
     expect(new Set(clubs).size, `gameweek ${gameweek}`).toBe(SEASON_CLUBS.length);
     expect(clubs.length, `gameweek ${gameweek}`).toBe(SEASON_CLUBS.length + (gameweek === DOUBLE_GAMEWEEK ? 2 : 0));
   }
@@ -52,7 +52,7 @@ test("each team of the biggest league gets its squad's shape, no player twice", 
 test("a match's records are whole: every player of both clubs, eleven starting on each side", () => {
   const [fixture] = FIXTURES;
   const records = matchRecords(seededRandom(1), fixture);
-  expect(records).toHaveLength(SEASON_PLAYERS.filter((player) => player.clubCode === fixture.homeClubCode || player.clubCode === fixture.awayClubCode).length);
+  expect(records).toHaveLength(SEASON_PLAYERS.filter((player) => player.clubId === fixture.homeClubId || player.clubId === fixture.awayClubId).length);
   expect(records.filter((record) => record.started)).toHaveLength(22);
   expect(records.every((record) => record.arrived)).toBe(true);
 });

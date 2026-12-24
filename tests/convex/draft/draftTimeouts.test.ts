@@ -35,7 +35,7 @@ const timeouts = () => t.run(async (ctx) => (await ctx.db.query("drafts").unique
 async function bobPicks() {
   const startsAt = (await t.run((ctx) => ctx.db.query("drafts").unique()))?.clock?.startsAt ?? 0;
   if (startsAt > Date.now()) await clockRunsTo(t, startsAt);
-  const taken = new Set(await t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerCode }) => playerCode)));
+  const taken = new Set(await t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerId }) => playerId)));
   const code = PLAYERS.find(({ code }) => !taken.has(code))!.code;
   await pick(BOB, code);
 }

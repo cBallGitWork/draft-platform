@@ -29,12 +29,12 @@ import { draftOf, lastPickIn, undoWindowOpen } from "./draftRow";
  *  caller puts the pick back on the clock. */
 export async function takeBackPick(ctx: MutationCtx, leagueId: Id<"leagues">, last: Doc<"draftPicks">, by: string): Promise<{ team: Doc<"teams">; player: Doc<"players"> }> {
   const team = await teamIn(ctx, leagueId, last.teamId);
-  const player = await heldPlayerByCode(ctx, last.playerCode, `Player ${last.playerCode}, drafted at pick ${last.pick}, isn't in the football data`);
-  const place = await placeOf(ctx, leagueId, last.playerCode);
-  if (place?.teamId !== last.teamId) throw new Error(`League ${leagueId}'s pick ${last.pick} put player ${last.playerCode} on team ${last.teamId}, but he isn't in its squad`);
+  const player = await heldPlayerByCode(ctx, last.playerId, `Player ${last.playerId}, drafted at pick ${last.pick}, isn't in the football data`);
+  const place = await placeOf(ctx, leagueId, last.playerId);
+  if (place?.teamId !== last.teamId) throw new Error(`League ${leagueId}'s pick ${last.pick} put player ${last.playerId} on team ${last.teamId}, but he isn't in its squad`);
   await ctx.db.delete("squadPlayers", place._id);
   await ctx.db.delete("draftPicks", last._id);
-  await fileEvent(ctx, leagueId, by, { kind: "playerReleased", playerCode: player.code, playerName: player.name, teamId: team._id, teamName: team.name });
+  await fileEvent(ctx, leagueId, by, { kind: "playerReleased", playerId: player.code, playerName: player.name, teamId: team._id, teamName: team.name });
   await pickFirstLineupAgain(ctx, leagueId, team._id);
   return { team, player };
 }

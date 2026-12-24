@@ -74,10 +74,10 @@ export const squadOf = (players: Row[], lastGameweek: number | null = 9, unheld:
 
 /** A squad member as the Tactics tab's read holds him. */
 const memberOf = ({ code, name, club, positions, number }: Row): SquadMember => ({
-  playerCode: code,
+  playerId: code,
   name,
   clubShortName: club.shortName,
-  clubCode: club.code,
+  clubId: club.code,
   unheld: false,
   positions,
   flagged: [],
@@ -90,7 +90,7 @@ const memberOf = ({ code, name, club, positions, number }: Row): SquadMember => 
 /** The Tactics read with these players starting in these cells, and the rest of `players` on the
  *  bench in their order. */
 export function tacticsWith(players: readonly Row[], starting: readonly [Row, Cell][]) {
-  const starters = starting.map(([player, cell]) => ({ playerCode: player.code, ...cell }));
+  const starters = starting.map(([player, cell]) => ({ playerId: player.code, ...cell }));
   const bench = players.filter((player) => !starting.some(([starter]) => starter.code === player.code)).map(({ code }) => code);
   const base = openTactics();
   return openTactics({ squad: players.map(memberOf), lineup: { ...base.lineup, starters, bench } });

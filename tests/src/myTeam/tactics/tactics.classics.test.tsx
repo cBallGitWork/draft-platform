@@ -84,6 +84,6 @@ describe("a classic (spec/05; #991)", () => {
     const sent = app.myTeam.lineupChanges.save.mock.lastCall![1];
     expect(sent.classicFormation).toBeUndefined();
     // Player 3, at left-centre of the back four, stays Keegan's attacking centre-back.
-    expect(sent.starters.find(({ playerCode }) => playerCode === 3)?.role).toBe("attackingCentreBack");
+    expect(sent.starters.find(({ playerId }) => playerId === 3)?.role).toBe("attackingCentreBack");
   });
 });

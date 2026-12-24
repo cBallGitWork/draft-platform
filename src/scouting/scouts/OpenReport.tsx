@@ -35,7 +35,7 @@ export function OpenReport({
   seam: ScoutsSeam & ShortlistSeam;
   close: () => void;
 }) {
-  const stars = seam.useStarsOf(leagueId, report.playerCode);
+  const stars = seam.useStarsOf(leagueId, report.playerId);
   const minute = useMinute();
   useEscapeCloses(close);
   const title = reportTitle(report.name);
@@ -61,9 +61,9 @@ export function OpenReport({
       </div>
       <ReportParts text={report.text} />
       <div className={`${PANEL_ACTIONS} border-t border-panel-rule`}>
-        <ScoutAction leagueId={leagueId} playerCode={report.playerCode} gone={false} seam={seam} label={scoutAgainWords} />
-        <ShortlistAction leagueId={leagueId} playerCode={report.playerCode} gone={false} seam={seam} />
-        <Link to={playerCardPath(leagueId, report.playerCode)} className="ml-auto inline-flex min-h-tap items-center lg:min-h-row">
+        <ScoutAction leagueId={leagueId} playerId={report.playerId} gone={false} seam={seam} label={scoutAgainWords} />
+        <ShortlistAction leagueId={leagueId} playerId={report.playerId} gone={false} seam={seam} />
+        <Link to={playerCardPath(leagueId, report.playerId)} className="ml-auto inline-flex min-h-tap items-center lg:min-h-row">
           {playerCardLinkWords}
         </Link>
       </div>

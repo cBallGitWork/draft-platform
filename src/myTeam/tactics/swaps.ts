@@ -31,7 +31,7 @@ export type MoveRefusal =
   | { kind: "emptyCell" }
   | { kind: "offThePitch" }
   | { kind: "goal" }
-  | { kind: "doesNotPlay"; playerCode: number; cell: Cell }
+  | { kind: "doesNotPlay"; playerId: number; cell: Cell }
   | { kind: "areaLimits" };
 
 const isKeeper = (positions: readonly Position[]) => positions.includes(KEEPER_POSITION);
@@ -40,11 +40,11 @@ const isKeeper = (positions: readonly Position[]) => positions.includes(KEEPER_P
  *  hold. Two on the bench, or a player and himself, are no swap: the screen never asks. */
 function swapRefusal(draft: EditedLineup, one: number, other: number, rules: MoveRules): MoveRefusal | null {
   const after = swapped(draft, one, other, NO_STARS, rules.positionsOf);
-  for (const starter of after.starters.filter(({ playerCode }) => playerCode === one || playerCode === other)) {
-    const positions = rules.positionsOf(starter.playerCode);
+  for (const starter of after.starters.filter(({ playerId }) => playerId === one || playerId === other)) {
+    const positions = rules.positionsOf(starter.playerId);
     if (playsCell(positions, starter)) continue;
     if (starter.area === GOALKEEPER_AREA || isKeeper(positions)) return { kind: "goal" };
-    return { kind: "doesNotPlay", playerCode: starter.playerCode, cell: { area: starter.area, lane: starter.lane } };
+    return { kind: "doesNotPlay", playerId: starter.playerId, cell: { area: starter.area, lane: starter.lane } };
   }
   return keepsLimits(draft, after, rules) ? null : { kind: "areaLimits" };
 }
@@ -56,17 +56,17 @@ export function canSwap(draft: EditedLineup, one: number, other: number, rules: 
 }
 
 /** Where a dragged player lands: a cell of the pitch, a player's row, or the bench's plate. */
-export type DropTarget = { cell: Cell } | { playerCode: number } | "bench";
+export type DropTarget = { cell: Cell } | { playerId: number } | "bench";
 
 /** Who a drop swaps the player picked up with, or why it is refused (spec/05; Craig, 1 and 4 Nov
  *  2026): an empty cell takes nobody, and a starter leaves the pitch only by a swap, so the bench's
  *  plate takes nobody either. A bench player dropped along the bench is put in order (benchedAt),
  *  never asked here. */
-export function dropOutcome(draft: EditedLineup, playerCode: number, target: DropTarget, rules: MoveRules): { swapWith: number } | { refusal: MoveRefusal } {
+export function dropOutcome(draft: EditedLineup, playerId: number, target: DropTarget, rules: MoveRules): { swapWith: number } | { refusal: MoveRefusal } {
   if (target === "bench") return { refusal: { kind: "offThePitch" } };
-  const other = "cell" in target ? standingIn(draft, target.cell)?.playerCode : target.playerCode;
+  const other = "cell" in target ? standingIn(draft, target.cell)?.playerId : target.playerId;
   if (other === undefined) return { refusal: { kind: "emptyCell" } };
-  const refusal = swapRefusal(draft, playerCode, other, rules);
+  const refusal = swapRefusal(draft, playerId, other, rules);
   return refusal === null ? { swapWith: other } : { refusal };
 }
 
@@ -76,7 +76,7 @@ export interface Reach {
   players: number[];
 }
 
-export function reachOf(draft: EditedLineup, playerCode: number, rules: MoveRules): Reach {
-  return { players: namedCodes(draft).filter((other) => canSwap(draft, playerCode, other, rules)) };
+export function reachOf(draft: EditedLineup, playerId: number, rules: MoveRules): Reach {
+  return { players: namedCodes(draft).filter((other) => canSwap(draft, playerId, other, rules)) };
 }
 

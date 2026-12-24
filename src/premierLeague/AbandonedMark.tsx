@@ -9,12 +9,12 @@ import { abandonedWords, markAbandonedQuestion, markAbandonedWords, unmarkAbando
 /** The admin's mark on a match (#904; spec/05 S05.46), at the scoreboard's foot and only for him:
  *  "Mark abandoned", confirmed first as it deletes the match's stats and overrides, or, once marked,
  *  "Abandoned" and the button taking the mark back. */
-export function AbandonedMark({ seam, fixtureCode, abandoned }: { seam: PremierLeagueSeam; fixtureCode: number; abandoned: boolean }) {
+export function AbandonedMark({ seam, fixtureId, abandoned }: { seam: PremierLeagueSeam; fixtureId: number; abandoned: boolean }) {
   const setMark = seam.useAbandonedMark();
   const [asking, setAsking] = useState(false);
   const { busy, problem, run } = useChange();
   const change = async (mark: boolean) => {
-    await run(() => setMark(fixtureCode, mark));
+    await run(() => setMark(fixtureId, mark));
     setAsking(false);
   };
   return (

@@ -12,8 +12,8 @@ import { formationPlace } from "./live";
 export const matchStatsState = v.union(v.literal("provisional"), v.literal("complete"), v.literal("locked"));
 
 export const playerMatchRecord = v.object({
-  playerCode: v.number(),
-  fixtureCode: v.number(),
+  playerId: v.number(),
+  fixtureId: v.number(),
   started: v.boolean(),
   /** False for an unused substitute; null while a substitute's part in it isn't known. */
   played: v.union(v.boolean(), v.null()),
@@ -24,7 +24,7 @@ export const playerMatchRecord = v.object({
    *  was first written where it doesn't, kept through every later write, so a man who moves on
    *  still shows under it on the match's page. Absent on a record written before #502, or for a
    *  man the football sync didn't hold then. */
-  clubCode: v.optional(v.number()),
+  clubId: v.optional(v.number()),
   /** Where a starter lined up: his side's formation as its starters' places draw it, his line (0 the
    *  keeper) and his place along it, from either flank (sportmonksPlayerStats.ts). Kept so the
    *  balance lab counts a past start in the slot he played (spec/14 `S14.8`), as a match read after it was
@@ -44,7 +44,7 @@ export const seasonSums = { points: v.record(v.string(), v.number()), lines: v.o
 /** One match's place in the window. `fullTimeAt` is when a read first found it at full time;
  *  `completeAt` when every record it needs had arrived (absent while provisional). */
 const matchStatsStatusFields = {
-  fixtureCode: v.number(),
+  fixtureId: v.number(),
   /** So what counts only the Premier League's matches never meets another's (S20.39). */
   competition,
   state: matchStatsState,
@@ -60,7 +60,7 @@ export const lateStatChange = v.object({ stat: v.string(), locked: v.number(), s
 /** What one sync did with one match. */
 export const matchSyncOutcome = v.union(
   v.object({
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     ok: v.literal(true),
     state: matchStatsState,
     players: v.number(),
@@ -104,52 +104,52 @@ export const matchStatsTables = {
       season: v.number(),
     }),
   )
-    .index("by_fixtureCode_and_playerCode", ["fixtureCode", "playerCode"])
+    .index("by_fixtureId_and_playerId", ["fixtureId", "playerId"])
     // One season's matches of a player in one competition, for his card (#381), totals, points and
     // stars, whichever clubs he played them for: his other seasons are never read (S20.42).
-    .index("by_playerCode_and_competition_and_season", ["playerCode", "competition", "season"])
+    .index("by_playerId_and_competition_and_season", ["playerId", "competition", "season"])
     // The past seasons' starts, which the rule balance lab tests a patch on (balanceLabRun.ts).
     .index("by_competition_and_started_and_season", ["competition", "started", "season"]),
   matchStatsStatus: defineTable(matchStatsStatusFields)
-    .index("by_fixtureCode", ["fixtureCode"])
+    .index("by_fixtureId", ["fixtureId"])
     // The feeds page's matches still provisional past their window (spec/15).
     .index("by_state_and_fullTimeAt", ["state", "fullTimeAt"])
     // The locked matches still watched for a late correction (matchStatsDue.due, #199).
     .index("by_state_and_lockedAt", ["state", "lockedAt"]),
   lateStatCorrections: defineTable({
-    fixtureCode: v.number(),
-    playerCode: v.number(),
+    fixtureId: v.number(),
+    playerId: v.number(),
     seenAt: v.number(),
     changes: v.array(lateStatChange),
-  }).index("by_fixtureCode_and_playerCode", ["fixtureCode", "playerCode"]),
+  }).index("by_fixtureId_and_playerId", ["fixtureId", "playerId"]),
   matchStatsSyncs: defineTable(matchStatsSyncFields).index("by_competition", ["competition"]),
   /** Each player's records added up for a season (#373, seasonStats.ts), so Scouting sorts every
    *  player by any stat without reading a season of records: one row a player, competition and
    *  season (S20.42), kept in step as each record is written. `season` is the year it starts (shared/time.ts's
    *  `seasonStartYear` of the match's kickoff). */
-  playerSeasonStats: defineTable({ competition: v.number(), season: v.number(), playerCode: v.number(), stats: v.record(v.string(), v.number()) })
-    .index("by_competition_and_season_and_playerCode", ["competition", "season", "playerCode"])
+  playerSeasonStats: defineTable({ competition: v.number(), season: v.number(), playerId: v.number(), stats: v.record(v.string(), v.number()) })
+    .index("by_competition_and_season_and_playerId", ["competition", "season", "playerId"])
     // His newest season's, for his Scouting row (scouting/scoutingPlayers.ts, #1559).
-    .index("by_playerCode_and_competition_and_season", ["playerCode", "competition", "season"]),
+    .index("by_playerId_and_competition_and_season", ["playerId", "competition", "season"]),
   /** Each player's base points in a season (#525, seasonPoints.ts), so Scouting lists every
    *  player's season points without pricing a season of records: one row a player, competition and
    *  season (S20.42), set afresh from his records whenever one is written. `points` holds the season's sum at each
    *  position (positionTables.ts's POSITIONS), as basePoints prices him there, so a change to his
    *  positions needs no re-pricing. `season` as playerSeasonStats'. */
-  playerSeasonPoints: defineTable({ competition: v.number(), season: v.number(), playerCode: v.number(), ...seasonSums }).index(
-    "by_competition_and_season_and_playerCode",
-    ["competition", "season", "playerCode"],
+  playerSeasonPoints: defineTable({ competition: v.number(), season: v.number(), playerId: v.number(), ...seasonSums }).index(
+    "by_competition_and_season_and_playerId",
+    ["competition", "season", "playerId"],
   ),
   /** What each team's counted players did in a final gameweek, added up (#800, spec/19 The stat
    *  race; teamSeasonStats.ts): its starters and the bench players who came on, as the gameweek
    *  scorer counted them. One row a league, gameweek and team, kept so a gameweek reopened or
-   *  scored again takes away exactly what it added. `fixtureCodes` are the matches it was added
+   *  scored again takes away exactly what it added. `fixtureIds` are the matches it was added
    *  up from: a match moved in or out since makes it stale. */
   teamGameweekStats: defineTable({
     leagueId: v.id("leagues"),
     gameweek: v.number(),
     teamId: v.id("teams"),
-    fixtureCodes: v.array(v.number()),
+    fixtureIds: v.array(v.number()),
     stats: v.record(v.string(), v.number()),
   }).index("by_leagueId_and_gameweek_and_teamId", ["leagueId", "gameweek", "teamId"]),
   /** Each team's season totals, its teamGameweekStats rows added up, so Scouting ranks the
@@ -159,7 +159,7 @@ export const matchStatsTables = {
     ["leagueId", "teamId"],
   ),
   /** When a run last tried each match, read or not: one that never reads steps behind the rest. */
-  matchStatsTries: defineTable({ fixtureCode: v.number(), triedAt: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
+  matchStatsTries: defineTable({ fixtureId: v.number(), triedAt: v.number() }).index("by_fixtureId", ["fixtureId"]),
   /** One row a competition: the kickoff from which matchStatsDue.due reads its fixtures for matches
    *  past full time with no status row yet (#199). Every current match of its kicked off before it
    *  has one; absent, its whole season is read. */
@@ -170,12 +170,12 @@ export const matchStatsTables = {
    *  email, absent on the feed's. `teamSheet` is the codes of the men whose
    *  records the mark deleted, so taking it back writes to the leagues the mark wrote to (S05.56);
    *  absent on a row marked before it was kept. Written only by convex/match/abandonedMatches.ts. */
-  abandonedMatches: defineTable({ fixtureCode: v.number(), by: v.optional(v.string()), at: v.number(), teamSheet: v.optional(v.array(v.number())) }).index(
-    "by_fixtureCode",
-    ["fixtureCode"],
+  abandonedMatches: defineTable({ fixtureId: v.number(), by: v.optional(v.string()), at: v.number(), teamSheet: v.optional(v.array(v.number())) }).index(
+    "by_fixtureId",
+    ["fixtureId"],
   ),
   /** When the admin last took a match's abandoned mark back (S05.46), so the feed, still calling it
    *  abandoned or awarded, doesn't mark it again and its stats are read as a match played; gone once
    *  it is marked again, or has a new date, when only its replay counts (S05.7). */
-  abandonedMarksTakenBack: defineTable({ fixtureCode: v.number(), at: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
+  abandonedMarksTakenBack: defineTable({ fixtureId: v.number(), at: v.number() }).index("by_fixtureId", ["fixtureId"]),
 };

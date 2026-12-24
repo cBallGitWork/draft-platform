@@ -35,7 +35,7 @@ export async function keepScoutingPlayer(ctx: MutationCtx, code: number): Promis
     ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique(),
     ctx.db
       .query("playerSeasonStats")
-      .withIndex("by_playerCode_and_competition_and_season", (q) => q.eq("playerCode", code).eq("competition", PREMIER_LEAGUE))
+      .withIndex("by_playerId_and_competition_and_season", (q) => q.eq("playerId", code).eq("competition", PREMIER_LEAGUE))
       .order("desc")
       .first(),
     scoutingPlayerByCode(ctx, code),
@@ -55,7 +55,7 @@ export async function keepScoutingPlayers(ctx: MutationCtx, codes: Iterable<numb
 }
 
 function scoutingFields(
-  { code, name, fullName, clubCode, droppedAt }: Doc<"players">,
+  { code, name, fullName, clubId, droppedAt }: Doc<"players">,
   positions: Doc<"playerPositions"> | null,
   totals: Doc<"playerSeasonStats"> | null,
 ): ScoutingFields {
@@ -63,7 +63,7 @@ function scoutingFields(
     code,
     name,
     fullName,
-    clubCode,
+    clubId,
     ...(droppedAt !== undefined && { droppedAt }),
     positions: positions === null ? NO_POSITION_INPUTS : positionInputsOf(positions),
     ...(totals !== null && { totals: { season: totals.season, stats: totals.stats } }),
@@ -101,11 +101,11 @@ export function scoutingPlayerByCode(ctx: QueryCtx, code: number): Promise<Scout
 }
 
 /** The Scouting rows of the players at the club now, the dropped left out. */
-export function currentScoutingPlayersAt(ctx: QueryCtx, clubCode: number): Promise<ScoutingPlayer[]> {
+export function currentScoutingPlayersAt(ctx: QueryCtx, clubId: number): Promise<ScoutingPlayer[]> {
   return takeAllOrThrow(
-    ctx.db.query("scoutingPlayers").withIndex("by_clubCode_and_droppedAt", (q) => q.eq("clubCode", clubCode).eq("droppedAt", undefined)),
+    ctx.db.query("scoutingPlayers").withIndex("by_clubId_and_droppedAt", (q) => q.eq("clubId", clubId).eq("droppedAt", undefined)),
     CLUB_PLAYERS_MOST,
-    `More than ${CLUB_PLAYERS_MOST} players are held at club ${clubCode}, so they would be cut short`,
+    `More than ${CLUB_PLAYERS_MOST} players are held at club ${clubId}, so they would be cut short`,
   );
 }
 

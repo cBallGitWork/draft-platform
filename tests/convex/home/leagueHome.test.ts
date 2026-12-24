@@ -153,13 +153,13 @@ describe("the latest claims, drops and trades", () => {
   });
 
   test("lists a trade that went through as one line with both its sides, never its players' moves (#1491)", async () => {
-    const gives = { players: [{ playerCode: SAKA.code, playerName: "Saka" }], picks: [] };
-    const gets = { players: [{ playerCode: RICE.code, playerName: "Rice" }], picks: [] };
+    const gives = { players: [{ playerId: SAKA.code, playerName: "Saka" }], picks: [] };
+    const gets = { players: [{ playerId: RICE.code, playerName: "Rice" }], picks: [] };
     await t.run(async (ctx) => {
       const filed = (event: Doc<"leagueEvents">["event"]) => ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: BOB, event });
       await filed({ kind: "tradeMade", fromTeamId: teams[0], fromTeamName: teamNumbered(1), toTeamId: teams[1], toTeamName: teamNumbered(2), gives, gets });
-      await filed({ kind: "playerTraded", playerCode: SAKA.code, playerName: "Saka", teamId: teams[1], teamName: teamNumbered(2), fromTeamId: teams[0], fromTeamName: teamNumbered(1) });
-      await filed({ kind: "playerTraded", playerCode: RICE.code, playerName: "Rice", teamId: teams[0], teamName: teamNumbered(1), fromTeamId: teams[1], fromTeamName: teamNumbered(2) });
+      await filed({ kind: "playerTraded", playerId: SAKA.code, playerName: "Saka", teamId: teams[1], teamName: teamNumbered(2), fromTeamId: teams[0], fromTeamName: teamNumbered(1) });
+      await filed({ kind: "playerTraded", playerId: RICE.code, playerName: "Rice", teamId: teams[0], teamName: teamNumbered(1), fromTeamId: teams[1], fromTeamName: teamNumbered(2) });
     });
 
     expect((await read())!.squadMoves).toEqual([{ at: Date.now(), gameweek: null, kind: "tradeMade", fromTeamName: teamNumbered(1), toTeamName: teamNumbered(2), gives, gets }]);

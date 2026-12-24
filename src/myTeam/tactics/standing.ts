@@ -7,7 +7,7 @@ import { areaLimitLineWords, standingLineWords } from "./words";
 type Limits = LineupRules["areaLimits"];
 
 const problemsIn = (draft: EditedLineup, squad: ReadonlyMap<number, SquadMember>, areaLimits: Limits): LineupProblem[] =>
-  lineupProblems(draft, new Map([...squad].map(([playerCode, member]) => [playerCode, member.positions])), { areaLimits, mode: NOT_CLASSIC });
+  lineupProblems(draft, new Map([...squad].map(([playerId, member]) => [playerId, member.positions])), { areaLimits, mode: NOT_CLASSIC });
 
 /** What stops the eleven on the pitch standing before the deadline, in words, from the check the
  *  save makes (convex/lineup/lineup.ts): short of men or a keeper, and each area a changed league

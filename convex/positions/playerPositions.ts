@@ -62,7 +62,7 @@ export const ofPlayer = query({
     await adminOf(ctx);
     const row = (await findRow(ctx, code)) ?? EMPTY_ROW;
     const starts = startsByPosition(row.starts).map(async ({ position: startedAt, starts: count, newest }) => {
-      const fixture = await fixtureByCode(ctx, newest.fixtureCode);
+      const fixture = await fixtureByCode(ctx, newest.fixtureId);
       return { position: startedAt, starts: count, last: { kickoff: newest.kickoff, gameweek: fixture?.gameweek ?? null } };
     });
     return {
@@ -97,7 +97,7 @@ export const approvePlayer = mutation({
     await adminOf(ctx);
     await approve(ctx, await heldRow(ctx, code));
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
-    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerCodes: [code] });
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerIds: [code] });
     return null;
   },
 });
@@ -105,11 +105,11 @@ export const approvePlayer = mutation({
 /** Approves every player at the club now, as `approvePlayer` does, and says how many. One who
  *  has left the Premier League is not approved, nor given a row. */
 export const approveClub = mutation({
-  args: { clubCode: v.number() },
+  args: { clubId: v.number() },
   returns: v.number(),
-  handler: async (ctx, { clubCode }): Promise<number> => {
+  handler: async (ctx, { clubId }): Promise<number> => {
     await adminOf(ctx);
-    const players = await currentPlayersAt(ctx, clubCode);
+    const players = await currentPlayersAt(ctx, clubId);
     for (const player of players) await approve(ctx, await heldRow(ctx, player.code));
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
     await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMoved, { cursor: null });
@@ -125,7 +125,7 @@ export const setPosition = mutation({
     await adminOf(ctx);
     const row = await heldRow(ctx, code);
     await patchRow(ctx, row, { set: withOne(row.set, given), removed: withoutOne(row.removed, given) });
-    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerCodes: [code] });
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerIds: [code] });
     return null;
   },
 });
@@ -140,13 +140,13 @@ export const removePosition = mutation({
     await ctx.runMutation(internal.positions.positionWarnings.warnOfAdminRemovalNow, { code, position: taken });
     await patchRow(ctx, row, { set: withoutOne(row.set, taken), removed: withOne(row.removed, taken) });
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
-    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerCodes: [code] });
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerIds: [code] });
     return null;
   },
 });
 
 /** A player as the dashboard names him (spec/06): his full name for the links it gives. */
-const queuedPlayer = { code: v.number(), name: v.string(), fullName: v.string(), clubCode: v.number() };
+const queuedPlayer = { code: v.number(), name: v.string(), fullName: v.string(), clubId: v.number() };
 
 /** A player in the queue, with the positions he has now. */
 const waitingPlayer = { ...queuedPlayer, positions: v.array(position) };
@@ -194,7 +194,7 @@ export const queue = query({
         code: player.code,
         name: player.name,
         fullName: player.fullName,
-        clubCode: player.clubCode,
+        clubId: player.clubId,
         positions: positionsNow.positions.map((each) => each.position),
       };
       if ([who.positions, positionsNow.proposals, positionsNow.removed].every((none) => none.length === 0) && row.unplacedArea === undefined) {
@@ -258,7 +258,7 @@ export const find = query({
           code: player.code,
           name: player.name,
           fullName: player.fullName,
-          clubCode: player.clubCode,
+          clubId: player.clubId,
           positions: positionsFrom(row, how).positions,
           unplacedArea: row.unplacedArea ?? null,
         };

@@ -40,11 +40,11 @@ const PLAYERS = new Map<number, VidiprinterPlayer>([
 /** Gelhardt's running totals as the live reads showed them: past 60 minutes, and to two big
  *  chances made. */
 const STEPS: StoredStep[] = [
-  { playerCode: CODE.gelhardt, stat: "minutes", from: 59, to: 60, minutes: 60, minute: 60 },
-  { playerCode: CODE.gelhardt, stat: "big_chance_created", from: 1, to: 2, minutes: 58, minute: 58 },
+  { playerId: CODE.gelhardt, stat: "minutes", from: 59, to: 60, minutes: 60, minute: 60 },
+  { playerId: CODE.gelhardt, stat: "big_chance_created", from: 1, to: 2, minutes: 58, minute: 58 },
 ];
 
-const MATCH: VidiprinterMatch = { fixtureCode: HULL_EVERTON, kickoff: KICKOFF, lines: STORED, steps: STEPS };
+const MATCH: VidiprinterMatch = { fixtureId: HULL_EVERTON, kickoff: KICKOFF, lines: STORED, steps: STEPS };
 
 /** The first set, but a goal worth 7 anywhere, an assist 1, a yellow -2, and a point for every two
  *  big chances made. */
@@ -103,7 +103,7 @@ test("a goal shows his role's adjustment as his slot's points do: a poacher's go
 });
 
 test("a goal names its one man's points alone, and each further goal is priced at its own count", () => {
-  const goal = (sourceId: number, minute: number) => ({ sourceId, text: `${minute}' GOAL Joe Gelhardt`, minute, addedMinute: 0, type: "goal", playerCodes: [CODE.gelhardt] });
+  const goal = (sourceId: number, minute: number) => ({ sourceId, text: `${minute}' GOAL Joe Gelhardt`, minute, addedMinute: 0, type: "goal", playerIds: [CODE.gelhardt] });
   const bands: ScoringSet = { ...OTHER_SET, rules: [{ shape: "bands", stat: "goals_scored", stack: false, values: { all: [{ atLeast: 1, points: 5 }, { atLeast: 2, points: 8 }] } }] };
   const twice = { ...PLAYERS.get(CODE.gelhardt)!, inMatch: new Map([[HULL_EVERTON, played({ goals_scored: 2 }, 8)]]) };
   const lines = vidiprinter([{ ...MATCH, lines: [goal(2, 70), goal(1, 20)], steps: [] }], new Map([[CODE.gelhardt, twice]]), bands);
@@ -115,12 +115,12 @@ test("a goal names its one man's points alone, and each further goal is priced a
 
 test("the matches' lines run newest first among each other, a later kickoff's after the earlier's, each match's own order kept", () => {
   const later: VidiprinterMatch = {
-    fixtureCode: 2,
+    fixtureId: 2,
     kickoff: KICKOFF + 30 * MINUTE_MS,
     lines: [
-      { sourceId: 9, text: "FT", minute: 1, addedMinute: 0, type: "end 14", playerCodes: [] },
-      { sourceId: 8, text: "42' Corner", minute: 42, addedMinute: 0, type: "corner", playerCodes: [] },
-      { sourceId: 7, text: "Line-ups out", minute: null, addedMinute: null, type: "lineup", playerCodes: [] },
+      { sourceId: 9, text: "FT", minute: 1, addedMinute: 0, type: "end 14", playerIds: [] },
+      { sourceId: 8, text: "42' Corner", minute: 42, addedMinute: 0, type: "corner", playerIds: [] },
+      { sourceId: 7, text: "Line-ups out", minute: null, addedMinute: null, type: "lineup", playerIds: [] },
     ],
     steps: [],
   };
@@ -139,7 +139,7 @@ test("the matches' lines run newest first among each other, a later kickoff's af
 });
 
 test("a step to a total already shown is not shown again, nor is one for a man in neither lineup", () => {
-  const steps: StoredStep[] = [...STEPS, { ...STEPS[1], from: 1, to: 2 }, { ...STEPS[1], playerCode: CODE.barry }];
+  const steps: StoredStep[] = [...STEPS, { ...STEPS[1], from: 1, to: 2 }, { ...STEPS[1], playerId: CODE.barry }];
   const lines = vidiprinter([{ ...MATCH, steps }], PLAYERS, OTHER_SET).filter((line) => line.text.includes("big chance"));
   expect(lines.map((line) => line.text)).toEqual(["~58' Joe Gelhardt: 2 big chance created"]);
 });
@@ -162,11 +162,11 @@ test("a step the clock gave no minute for sorts at its match's kickoff, after th
 // 2026). Oliver McBurnie, put at the back, is the defender.
 
 /** A step of Oliver McBurnie's, his minutes then the clock's minute. */
-const mcBurnie = (stat: string, from: number, to: number, minute: number): StoredStep => ({ playerCode: CODE.mcBurnie, stat, from, to, minutes: minute, minute });
+const mcBurnie = (stat: string, from: number, to: number, minute: number): StoredStep => ({ playerId: CODE.mcBurnie, stat, from, to, minutes: minute, minute });
 const mcBurniesLines = (steps: StoredStep[], set = FIRST_SCORING as ScoringSet) => shown(set, [{ ...MATCH, steps }]).filter((line) => line.includes("Oliver McBurnie:"));
 
 test("an own goal is priced like a card: the set's own-goal points", () => {
-  const ownGoal = { sourceId: 900, text: "77' OWN GOAL Oliver McBurnie", minute: 77, addedMinute: 0, type: "own goal", playerCodes: [CODE.mcBurnie] }; // one-home-ok: the feed's event type, not words on screen
+  const ownGoal = { sourceId: 900, text: "77' OWN GOAL Oliver McBurnie", minute: 77, addedMinute: 0, type: "own goal", playerIds: [CODE.mcBurnie] }; // one-home-ok: the feed's event type, not words on screen
   const players = new Map(PLAYERS);
   players.set(CODE.mcBurnie, { ...PLAYERS.get(CODE.mcBurnie)!, inMatch: new Map([[HULL_EVERTON, played({ own_goals: 1 }, -1)]]) });
   const line = vidiprinter([{ ...MATCH, lines: [ownGoal, ...STORED] }], players, FIRST_SCORING as ScoringSet).find((each) => each.text === ownGoal.text);
@@ -174,13 +174,13 @@ test("an own goal is priced like a card: the set's own-goal points", () => {
 });
 
 test.each([[FEED_TYPE.penaltyGoal, "S24.5"], [FEED_TYPE.ownGoal, "S24.11"]])("a %s the assist rules gave an assister shows his points too (%s)", (type, _) => {
-  const goal = { sourceId: 902, text: "77' GOAL", minute: 77, addedMinute: 0, type, playerCodes: [CODE.barry, CODE.thomas] };
+  const goal = { sourceId: 902, text: "77' GOAL", minute: 77, addedMinute: 0, type, playerIds: [CODE.barry, CODE.thomas] };
   const line = vidiprinter([{ ...MATCH, lines: [goal] }], PLAYERS, FIRST_SCORING as ScoringSet).find((each) => each.text === goal.text);
   expect(line?.points).toBe("Sorba Thomas +3");
 });
 
 test("S14.27 a second yellow's line costs the red less the first yellow's: −1 then −2, −3 in all", () => {
-  const secondYellow = { sourceId: 901, text: "80' RED Oliver McBurnie, second yellow", minute: 80, addedMinute: 0, type: "secondyellow card", playerCodes: [CODE.mcBurnie] };
+  const secondYellow = { sourceId: 901, text: "80' RED Oliver McBurnie, second yellow", minute: 80, addedMinute: 0, type: "secondyellow card", playerIds: [CODE.mcBurnie] };
   const players = new Map(PLAYERS);
   players.set(CODE.mcBurnie, { ...PLAYERS.get(CODE.mcBurnie)!, inMatch: new Map([[HULL_EVERTON, played({ yellow_cards: 1, red_cards: 1, second_yellow: 1 }, -2)]]) });
   const lines = vidiprinter([{ ...MATCH, lines: [secondYellow, ...STORED] }], players, FIRST_SCORING as ScoringSet).filter((line) => line.text.includes("Oliver McBurnie"));
@@ -259,7 +259,7 @@ test("the full-time line names only the lineups' men, though a man in none has h
 });
 
 test("the kick-off line names only the lineups' men in the match, is about each of them, and stays plain with none; the second half's restart names nobody", () => {
-  const restart = { sourceId: 903, text: "46' Second half", minute: 46, addedMinute: 0, type: FEED_TYPE.start, playerCodes: [] };
+  const restart = { sourceId: 903, text: "46' Second half", minute: 46, addedMinute: 0, type: FEED_TYPE.start, playerIds: [] };
   const players = new Map(PLAYERS);
   players.set(CODE.barry, { ...PLAYERS.get(CODE.gelhardt)!, name: "Thierno Barry", inLineup: false });
   players.set(CODE.thomas, { ...PLAYERS.get(CODE.thomas)!, inMatch: new Map() });

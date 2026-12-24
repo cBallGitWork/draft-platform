@@ -115,7 +115,7 @@ describe("the waiver order", () => {
     await w.t.run(async (ctx) => {
       for (const teamId of w.teams) {
         const points = teamId === w.catsTeam ? 10 : 50;
-        await ctx.db.insert("finalScores", { leagueId: w.leagueId, gameweek: NEXT, teamId, points, fixtureCodes: [NEXT], storedAt: Date.now() });
+        await ctx.db.insert("finalScores", { leagueId: w.leagueId, gameweek: NEXT, teamId, points, fixtureIds: [NEXT], storedAt: Date.now() });
       }
     });
     const view = await waiversOf(await actingAs(w.t, BOB), w.leagueId);

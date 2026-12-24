@@ -35,7 +35,7 @@ function bestStarRole(roles, stars) {
 /**
  * Who plays: each slot with the man in it at the end, `null` where nobody could come on.
  *
- * `slots` are the lineup's, in its order, `{ area, lane, playerCode, role? }`; `bench` the bench in the
+ * `slots` are the lineup's, in its order, `{ area, lane, playerId, role? }`; `bench` the bench in the
  * manager's order; `men` each squad player's `{ positions, line? }` at the deadline, so a man missing
  * from it has left; `played` whether a man got on the pitch; `stars` each bench man's stars by role at the
  * deadline; `limits` the league's by area, or by line with `classic`.
@@ -48,36 +48,36 @@ export function afterAutoSubs({ slots, bench, men, played, stars, limits, classi
   const eleven = slots.map((slot) => ({
     slot: { area: slot.area, lane: slot.lane },
     role: slot.role ?? firstRoleAt(slot),
-    playerCode: canCount(slot.playerCode) ? slot.playerCode : null,
-    line: men.get(slot.playerCode)?.line ?? LINE_OF_AREA[slot.area],
+    playerId: canCount(slot.playerId) ? slot.playerId : null,
+    line: men.get(slot.playerId)?.line ?? LINE_OF_AREA[slot.area],
     cameOn: false,
   }));
   const waiting = bench.filter(canCount);
   // One at a time in the lineup's order, the keeper's first (S05.52).
-  const empty = eleven.filter(({ playerCode }) => playerCode === null).sort((one, other) => byLineupOrder(one.slot, other.slot));
+  const empty = eleven.filter(({ playerId }) => playerId === null).sort((one, other) => byLineupOrder(one.slot, other.slot));
 
   for (const place of empty) {
     const others = eleven.filter((each) => each !== place);
     const on = classic ? classicSub(place, others) : (sameSlotSub(place, others) ?? ownAreaSub(place, others));
     if (!on) continue;
-    waiting.splice(waiting.indexOf(on.playerCode), 1);
+    waiting.splice(waiting.indexOf(on.playerId), 1);
     Object.assign(place, on, { cameOn: true });
   }
   return eleven;
 
   function classicSub(place, others) {
     const rest = others.map(({ line }) => line);
-    const playerCode = waiting.find((code) => allowed([...rest, place.line], [...rest, men.get(code).line], limits));
-    return playerCode === undefined ? null : { playerCode, line: men.get(playerCode).line };
+    const playerId = waiting.find((code) => allowed([...rest, place.line], [...rest, men.get(code).line], limits));
+    return playerId === undefined ? null : { playerId, line: men.get(playerId).line };
   }
 
   /** Into the empty slot, on its role, or on his best there when it's one he can't play (S05.29). */
   function sameSlotSub({ slot, role }, others) {
-    const playerCode = waiting.find((code) => canPlay(men.get(code).positions, slot));
-    if (playerCode === undefined) return null;
-    const { positions } = men.get(playerCode);
-    if (takesRole(positions, role)) return { playerCode };
-    return { playerCode, role: bestStarRole(rolesIn(slot, positions, others), stars.get(playerCode)).role };
+    const playerId = waiting.find((code) => canPlay(men.get(code).positions, slot));
+    if (playerId === undefined) return null;
+    const { positions } = men.get(playerId);
+    if (takesRole(positions, role)) return { playerId };
+    return { playerId, role: bestStarRole(rolesIn(slot, positions, others), stars.get(playerId)).role };
   }
 
   /** In his own area, on the role he has most stars for there, the formation changing with him. A
@@ -88,10 +88,10 @@ export function afterAutoSubs({ slots, bench, men, played, stars, limits, classi
     const taken = others.map((each) => each.slot);
     const rest = taken.map(({ area }) => area);
     const free = freeSlotsNear(slot, taken).filter(({ area }) => allowed([...rest, slot.area], [...rest, area], limits));
-    for (const playerCode of waiting) {
-      const { positions } = men.get(playerCode);
+    for (const playerId of waiting) {
+      const { positions } = men.get(playerId);
       const nearest = free.find((each) => canPlay(positions, each));
-      if (nearest) return { playerCode, ...bestStarRole(rolesIn(nearest, positions, others), stars.get(playerCode)) };
+      if (nearest) return { playerId, ...bestStarRole(rolesIn(nearest, positions, others), stars.get(playerId)) };
     }
     return null;
   }
@@ -109,19 +109,19 @@ const gameweekPoints = (matches, rule) =>
  * The team's gameweek: its total, and each man's points on the way to it.
  *
  * `team` is what `afterAutoSubs` takes, less `played`, with `instructions` (the two keys it picked)
- * and `backLine`; `records` each man's matches that weren't called off, `{ fixtureCode, played, started, stats }`;
- * `overrides` the commissioner's points for a man's match, by `fixtureCode/playerCode`; `teamOverride` his
+ * and `backLine`; `records` each man's matches that weren't called off, `{ fixtureId, played, started, stats }`;
+ * `overrides` the commissioner's points for a man's match, by `fixtureId/playerId`; `teamOverride` his
  * total for the team.
  */
 export function teamGameweek({ team, records, set, doubleGameweek, overrides = new Map(), teamOverride }) {
   const recordsOf = (code) => records.get(code) ?? [];
   const played = (code) => recordsOf(code).some((record) => record.played === true && record.stats[STAT.minutes] > 0);
   const men = afterAutoSubs({ ...team, played }).map((place) => {
-    if (place.playerCode === null) return { ...place, points: 0 };
+    if (place.playerId === null) return { ...place, points: 0 };
     const slot = team.classic ? { area: AREA_OF_LINE[place.line], lane: "centre" } : place.slot;
     const how = team.classic ? { slot } : { slot, role: place.role, instructions: team.instructions, backLine: team.backLine };
-    const matches = recordsOf(place.playerCode).map((record) => {
-      const override = overrides.get(`${record.fixtureCode}/${place.playerCode}`);
+    const matches = recordsOf(place.playerId).map((record) => {
+      const override = overrides.get(`${record.fixtureId}/${place.playerId}`);
       if (override !== undefined) return override;
       return record.played === true ? matchPoints(record, set, how) : 0;
     });

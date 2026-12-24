@@ -27,9 +27,9 @@ test("a run fills the Scottish clubs, players, fixtures and rounds by Sportmonks
   });
   const held = await t.run(async (ctx) => ({
     clubs: (await ctx.db.query("clubs").collect()).map(({ code, stadium, capacity, manager }) => [code, stadium ?? null, capacity ?? null, manager ?? null]),
-    players: (await ctx.db.query("players").collect()).map(({ code, clubCode }) => [code, clubCode]),
+    players: (await ctx.db.query("players").collect()).map(({ code, clubId }) => [code, clubId]),
     fixtures: (await ctx.db.query("fixtures").collect()).map(({ code, gameweek }) => [code, gameweek]),
-    scores: (await ctx.db.query("matchScores").withIndex("by_fixtureCode").collect()).map(({ fixtureCode, state }) => [fixtureCode, state]),
+    scores: (await ctx.db.query("matchScores").withIndex("by_fixtureId").collect()).map(({ fixtureId, state }) => [fixtureId, state]),
   }));
   expect(held).toEqual({
     // Each club's ground, capacity and manager where sent (#1938).
@@ -134,9 +134,9 @@ test("during a Scottish match the tick reads it in one call and writes its lineu
 
   expect(fetch).toHaveBeenCalledTimes(1);
   expect((await ticks(t)).map(({ ranAt, outcome }) => ({ ranAt, outcome }))).toEqual([
-    { ranAt: LIVE_NOW, outcome: { ok: true, matches: [{ fixtureCode: SM.oldFirm, ok: true }] } },
+    { ranAt: LIVE_NOW, outcome: { ok: true, matches: [{ fixtureId: SM.oldFirm, ok: true }] } },
   ]);
-  const match = await t.run((ctx) => ctx.db.query("sportmonksMatches").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", SM.oldFirm)).unique());
+  const match = await t.run((ctx) => ctx.db.query("sportmonksMatches").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM.oldFirm)).unique());
   expect(match?.men.map(({ playerId, started }) => [playerId, started])).toEqual([
     [SM.schmeichel, true],
     [SM.kyogo, true],
@@ -144,7 +144,7 @@ test("during a Scottish match the tick reads it in one call and writes its lineu
     [SM.tavernier, true],
   ]);
   expect(match?.events).toHaveLength(6);
-  const score = await t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", SM.oldFirm)).unique());
+  const score = await t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM.oldFirm)).unique());
   expect(score).toMatchObject({ state: "live", homeGoals: 2, awayGoals: 1, minutes: 67, readAt: LIVE_NOW });
 });
 
@@ -171,16 +171,16 @@ test("a match the live read leaves out fails on its own in the tick's row", asyn
   await clockRunsTo(t, Date.now());
 
   const [row] = await ticks(t);
-  expect(row.outcome).toEqual({ ok: true, matches: [{ fixtureCode: SM.oldFirm, ok: false, error: `Sportmonks sent no match ${SM.oldFirm}` }] });
+  expect(row.outcome).toEqual({ ok: true, matches: [{ fixtureId: SM.oldFirm, ok: false, error: `Sportmonks sent no match ${SM.oldFirm}` }] });
 });
 
 // Two readers write a match's score (#1546), by matchScores.ts's rule, and the six-hourly read,
 // which sends a live match with no minute, never blanks the minute the tick wrote.
 type Convex = ReturnType<typeof freshConvex>;
-const oldFirmLive: ScoreRead = { fixtureCode: SM.oldFirm, state: "live", homeGoals: 2, awayGoals: 1, minutes: null };
+const oldFirmLive: ScoreRead = { fixtureId: SM.oldFirm, state: "live", homeGoals: 2, awayGoals: 1, minutes: null };
 const writeAs = (t: Convex, readBy: Infer<typeof scoreReader>, read: ScoreRead, readAt: number) => t.run((ctx) => upsertScore(ctx, { ...read, readBy, competition: SCOTTISH, readAt }));
 const oldFirmScore = (t: Convex) =>
-  t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", SM.oldFirm)).unique());
+  t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM.oldFirm)).unique());
 
 test("the six-hourly read during a match keeps the minute the tick wrote", async () => {
   const t = freshConvex();

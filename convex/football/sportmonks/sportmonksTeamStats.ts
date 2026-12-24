@@ -52,12 +52,12 @@ function redsOf({ events }: RawFixture, teamId: number): number | null {
 /** One match's team stats stored from a read of it, and how it went, for the team stats feed's row
  *  (#522). Never throws, so it never stops the match's points. */
 export async function syncTeamStats(ctx: ActionCtx, match: RawFixture): Promise<SideMatchOutcome> {
-  const fixtureCode = match.id;
+  const fixtureId = match.id;
   try {
     const stats = sportmonksTeamStats(match);
-    if (stats !== null) await ctx.runMutation(internal.football.matchTeamStats.store, { fixtureCode, ...stats });
-    return { fixtureCode, ok: true };
+    if (stats !== null) await ctx.runMutation(internal.football.matchTeamStats.store, { fixtureId, ...stats });
+    return { fixtureId, ok: true };
   } catch (error: unknown) {
-    return { fixtureCode, ok: false, error: logFailure(`match ${fixtureCode}'s team stats failed`, error) };
+    return { fixtureId, ok: false, error: logFailure(`match ${fixtureId}'s team stats failed`, error) };
   }
 }

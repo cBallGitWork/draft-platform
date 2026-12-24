@@ -52,7 +52,7 @@ describe("bad input throws rather than score", () => {
 
   test("a starter's cell that isn't on the pitch, as scoreMatch refuses it", () => {
     const offPitch: Lineup = {
-      starters: [{ playerCode: TZOLAKIS, area: "wing", lane: "centre" }],
+      starters: [{ playerId: TZOLAKIS, area: "wing", lane: "centre" }],
       bench: [],
     };
     expect(() => team({ lineup: offPitch, benchCells: new Map() })).toThrow('"wing" is not one of the pitch\'s six areas');

@@ -25,16 +25,16 @@ export async function whyNotLegalFor(
   undrafted: readonly Doc<"players">[],
   minimumAreasOf: MinimumAreasNow,
 ): Promise<(player: Doc<"players">) => Promise<NotLegal | null>> {
-  const asDraftPlayer = async ({ clubCode, code }: Doc<"players">, positions?: Position[]): Promise<DraftPlayer> => ({
-    clubCode,
+  const asDraftPlayer = async ({ clubId, code }: Doc<"players">, positions?: Position[]): Promise<DraftPlayer> => ({
+    clubId,
     areas: await minimumAreasOf(code, positions),
   });
   // His squad counts each player it drafted at the positions he had then (#1484).
   const drafted = await draftedPositionsIn(ctx, leagueId);
   const squadNow = async (of: Id<"teams">) =>
     Promise.all(
-      (await squadOf(ctx, of)).map(async ({ playerCode }) =>
-        asDraftPlayer(await heldPlayerByCode(ctx, playerCode, `Player ${playerCode}, drafted by team ${of}, isn't in the football data`), drafted.get(playerCode)),
+      (await squadOf(ctx, of)).map(async ({ playerId }) =>
+        asDraftPlayer(await heldPlayerByCode(ctx, playerId, `Player ${playerId}, drafted by team ${of}, isn't in the football data`), drafted.get(playerId)),
       ),
     );
   // With no area minimums the other teams need no one, so their squads aren't read.

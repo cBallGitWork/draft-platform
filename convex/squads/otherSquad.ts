@@ -53,8 +53,8 @@ export const ofTeam = query({
     const { held } = await heldOrNot(ctx, await squadOf(ctx, team._id));
     const seasonPointsOf = await seasonPointsIn(ctx, leagueId, held.map(({ player }) => player.code));
     const lineOf = await cardLinesIn(ctx, leagueId);
-    const clubCodes = new Set(held.filter(({ player }) => !hasLeft(player)).map(({ player }) => player.clubCode));
-    const next = hour === undefined ? null : await nextFixturesOf(ctx, clubCodes, hour, clubs, NEXT_SHOWN);
+    const clubIds = new Set(held.filter(({ player }) => !hasLeft(player)).map(({ player }) => player.clubId));
+    const next = hour === undefined ? null : await nextFixturesOf(ctx, clubIds, hour, clubs, NEXT_SHOWN);
     const players = await Promise.all(
       held.map(async ({ player }) => {
         const positions = await positionsOfNow(player.code);
@@ -63,10 +63,10 @@ export const ofTeam = query({
           name: player.name,
           fullName: player.fullName,
           positions,
-          club: await clubs(player.clubCode),
+          club: await clubs(player.clubId),
           gone: hasLeft(player),
           seasonPoints: seasonPointsOf(player.code, positions, await lineOf(player.code)),
-          ...(next === null ? {} : { nextFixtures: hasLeft(player) ? [] : (next.get(player.clubCode) ?? []) }),
+          ...(next === null ? {} : { nextFixtures: hasLeft(player) ? [] : (next.get(player.clubId) ?? []) }),
         };
       }),
     );

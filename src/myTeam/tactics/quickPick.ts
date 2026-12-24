@@ -11,7 +11,7 @@ import { standingIn, startersInOrder, type EditedLineup, type SquadMember, type 
 import { matchedCells } from "./matching";
 
 /** What Quick Pick reads of each squad player. */
-export type PickedFrom = Pick<SquadMember, "playerCode" | "positions" | "stars" | "availability" | "unheld">;
+export type PickedFrom = Pick<SquadMember, "playerId" | "positions" | "stars" | "availability" | "unheld">;
 
 /** Out, so picked only where no fit player can stand: one the football sync doesn't hold is too,
  *  as nothing says he can play. */
@@ -33,12 +33,12 @@ const mostFilled = (cells: readonly Cell[], players: readonly PickedFrom[]): num
  *  front of the bench, back to front, then the bench as it was; a cell nobody can fill stays empty.
  *  The classic formation and instructions stay, as the shape does. */
 export function quickPick(draft: EditedLineup, shape: readonly Cell[], squad: readonly PickedFrom[]): EditedLineup {
-  const benchIndex = (playerCode: number) => draft.bench.indexOf(playerCode);
-  const starting = new Set(draft.starters.map(({ playerCode }) => playerCode));
+  const benchIndex = (playerId: number) => draft.bench.indexOf(playerId);
+  const starting = new Set(draft.starters.map(({ playerId }) => playerId));
   // A tie keeps whoever is already starting, his own cell first, then goes by bench order.
   const keeps = (member: PickedFrom, cell: Cell) =>
-    standingIn(draft, cell)?.playerCode === member.playerCode ? -1 : starting.has(member.playerCode) ? 0 : 1 + benchIndex(member.playerCode);
-  const named = squad.filter(({ playerCode }) => starting.has(playerCode) || benchIndex(playerCode) !== -1);
+    standingIn(draft, cell)?.playerId === member.playerId ? -1 : starting.has(member.playerId) ? 0 : 1 + benchIndex(member.playerId);
+  const named = squad.filter(({ playerId }) => starting.has(playerId) || benchIndex(playerId) !== -1);
 
   let cells = shape.toSorted(byPitchOrder);
   let players = named;
@@ -58,12 +58,12 @@ export function quickPick(draft: EditedLineup, shape: readonly Cell[], squad: re
       mostFilled(cells.filter((each) => each !== cell), players.filter((each) => each !== member)) === toFill - 1,
     )!;
     const held = standingIn(draft, cell);
-    picked.push(held?.playerCode === member.playerCode ? held : droppedStarter(member.playerCode, cell, shape, member.stars, member.positions));
+    picked.push(held?.playerId === member.playerId ? held : droppedStarter(member.playerId, cell, shape, member.stars, member.positions));
     cells = cells.filter((each) => each !== cell);
     players = players.filter((each) => each !== member);
     toFill -= 1;
   }
-  const inEleven = new Set(picked.map(({ playerCode }) => playerCode));
-  const leftOut = startersInOrder(draft).map(({ playerCode }) => playerCode).filter((code) => !inEleven.has(code));
+  const inEleven = new Set(picked.map(({ playerId }) => playerId));
+  const leftOut = startersInOrder(draft).map(({ playerId }) => playerId).filter((code) => !inEleven.has(code));
   return { ...draft, starters: picked, vacated: cells.length > 0 ? cells : undefined, bench: [...leftOut, ...draft.bench.filter((code) => !inEleven.has(code))] };
 }

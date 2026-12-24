@@ -33,13 +33,13 @@ const NEXT_WEEK = 103;
 const POSTPONED = 104;
 /** Another competition's club, man and first match, by ids the Premier League holds none of. */
 const CELTIC = { code: MADE_UP_CODES, name: "Celtic", shortName: "CEL" };
-const CELTIC_SAKA = { code: MADE_UP_CODES, name: "Saka", fullName: "Bukayo Saka", clubCode: CELTIC.code };
+const CELTIC_SAKA = { code: MADE_UP_CODES, name: "Saka", fullName: "Bukayo Saka", clubId: CELTIC.code };
 const THEIR_MATCH = MADE_UP_CODES;
 /** Their match being played, in the Premier League's gameweek number. */
 const THEIR_MATCH_ON = THEIR_MATCH + 1;
 
 const addMatchOf = (ctx: MutationCtx, match: Pick<Doc<"fixtures">, "code" | "gameweek" | "kickoff">, competition: number | undefined, clubs = [ARSENAL.code, CHELSEA.code]) =>
-  ctx.db.insert("fixtures", { ...match, homeClubCode: clubs[0], awayClubCode: clubs[1], competition });
+  ctx.db.insert("fixtures", { ...match, homeClubId: clubs[0], awayClubId: clubs[1], competition });
 
 /** A league with the Premier League's rows held: some naming it, some from before rows named one. */
 async function premierLeagueHeld() {
@@ -56,7 +56,7 @@ async function premierLeagueHeld() {
     await addMatchOf(ctx, { code: NEXT_WEEK, gameweek: THIS_GAMEWEEK + 1, kickoff: NOW + WEEK_MS }, undefined);
     await addMatchOf(ctx, { code: POSTPONED, gameweek: null, kickoff: null }, PREMIER_LEAGUE);
     await insertGameweekStarts(ctx, NOW);
-    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: SAKA.code, stats: { minutes: 90 } });
+    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerId: SAKA.code, stats: { minutes: 90 } });
     await ctx.db.insert("recaps", { leagueId, gameweek: THIS_GAMEWEEK, state: "written", text: "A recap.", writtenAt: NOW, teamPoints: [] });
   });
   return { t, leagueId };
@@ -91,7 +91,7 @@ const READS: [string, Reads, unknown][] = [
   ["the current matches", async (ctx) => codes(await currentFixtures(ctx)), [PLAYED, PLAYING, UP_NEXT, NEXT_WEEK, POSTPONED]],
   ["the season the matches are for", (ctx) => heldFixturesSeason(ctx), 2026],
   ["how many gameweeks the season has", (ctx) => seasonGameweekCount(ctx), THIS_GAMEWEEK + 1],
-  ["the matches whose team sheets are due", async (ctx) => (await dueSheetsAt(ctx, NOW)).map(({ fixtureCode }) => fixtureCode), [UP_NEXT]],
+  ["the matches whose team sheets are due", async (ctx) => (await dueSheetsAt(ctx, NOW)).map(({ fixtureId }) => fixtureId), [UP_NEXT]],
   ["Scouting's last gameweeks", async (ctx) => (await lastGameweeksTotals(ctx, 1)).matches.map(({ fixture }) => fixture.code), [PLAYED]],
   ["when the recap goes for the next matchday", async (ctx, leagueId) => (await homeRecap(ctx, leagueId, new Map()))!.until! > NOW + 5 * DAY_MS, true],
 ];
@@ -108,11 +108,11 @@ test("S20.39: league home's clock, a player card and My team's squad read the sa
   const ann = await actingAs(t, ANN);
   const screens = async () => ({
     clock: await ann.query(api.home.homeClock.clockOf, { leagueId, hour: clockHourOf(NOW) }),
-    card: await ann.query(api.playerCard.playerCard.card, { leagueId, playerCode: SAKA.code, now: NOW }),
+    card: await ann.query(api.playerCard.playerCard.card, { leagueId, playerId: SAKA.code, now: NOW }),
     squad: await ann.query(api.squads.teamSquad.ofMyTeam, { leagueId, hour: clockHourOf(NOW) }),
   });
   const before = await screens();
-  expect(before.clock.matches.map(({ fixtureCode }) => fixtureCode)).toEqual([PLAYING, UP_NEXT]);
+  expect(before.clock.matches.map(({ fixtureId }) => fixtureId)).toEqual([PLAYING, UP_NEXT]);
   await anotherCompetitionHeld(t);
   expect(await screens()).toEqual(before);
 });
@@ -123,14 +123,14 @@ test("S20.39: another competition's match, club and players at it are not found 
   const ann = await actingAs(t, ANN);
   expect(await t.run((ctx) => fixtureByCode(ctx, THEIR_MATCH))).toBeNull();
   expect(await t.run((ctx) => currentPlayersAt(ctx, CELTIC.code))).toEqual([]);
-  expect(await ann.query(api.football.clubPage.ofClub, { leagueId, clubCode: CELTIC.code })).toBeNull();
-  expect(await ann.query(api.scouting.clubSquad.ofClub, { leagueId, clubCode: CELTIC.code })).toBeNull();
+  expect(await ann.query(api.football.clubPage.ofClub, { leagueId, clubId: CELTIC.code })).toBeNull();
+  expect(await ann.query(api.scouting.clubSquad.ofClub, { leagueId, clubId: CELTIC.code })).toBeNull();
 });
 
 test("S20.39: another competition's score never reaches a Premier League screen: the table, a gameweek's matches and the match page read the same with it held", async () => {
   const { t, leagueId } = await premierLeagueHeld();
   await anotherCompetitionHeld(t);
-  const score = (fixtureCode: number, homeGoals: number) => ({ fixtureCode, state: "live" as const, homeGoals, awayGoals: 0, minutes: 60 });
+  const score = (fixtureId: number, homeGoals: number) => ({ fixtureId, state: "live" as const, homeGoals, awayGoals: 0, minutes: 60 });
   const write = (competition: number, reads: ReturnType<typeof score>[]) =>
     t.mutation(internal.football.matchScores.upsertScores, { readBy: "live", competition, readAt: NOW, reads });
   await write(PREMIER_LEAGUE, [score(PLAYING, 1)]);
@@ -138,12 +138,12 @@ test("S20.39: another competition's score never reaches a Premier League screen:
   const screens = async () => ({
     table: await ann.query(api.football.plStandings.ofSeason, {}),
     matches: await ann.query(api.football.matchScores.ofGameweek, { gameweek: THIS_GAMEWEEK }),
-    page: await ann.query(api.match.matchPage.ofMatch, { leagueId, fixtureCode: PLAYING }),
-    theirPage: await ann.query(api.match.matchPage.ofMatch, { leagueId, fixtureCode: THEIR_MATCH_ON }),
+    page: await ann.query(api.match.matchPage.ofMatch, { leagueId, fixtureId: PLAYING }),
+    theirPage: await ann.query(api.match.matchPage.ofMatch, { leagueId, fixtureId: THEIR_MATCH_ON }),
   });
   const before = await screens();
   // The Premier League's own score shows, as the screen's own fields and no more.
-  expect(before.matches.map(({ fixtureCode, score: shown }) => [fixtureCode, shown?.homeGoals ?? null])).toEqual([[PLAYING, 1], [UP_NEXT, null]]);
+  expect(before.matches.map(({ fixtureId, score: shown }) => [fixtureId, shown?.homeGoals ?? null])).toEqual([[PLAYING, 1], [UP_NEXT, null]]);
   expect(before.page?.score).toEqual({ state: "live", homeGoals: 1, awayGoals: 0, minutes: 60 });
   expect(before.theirPage).toBeNull();
 
@@ -154,15 +154,15 @@ test("S20.39: another competition's score never reaches a Premier League screen:
 test("S20.39: a man another competition holds has left the Premier League: still named, never picked up, queued or listed in Scouting", async () => {
   const { t, leagueId } = await premierLeagueHeld();
   await anotherCompetitionHeld(t);
-  const { code: playerCode, name } = CELTIC_SAKA;
-  const man = (await t.run((ctx) => playerByCode(ctx, playerCode)))!;
+  const { code: playerId, name } = CELTIC_SAKA;
+  const man = (await t.run((ctx) => playerByCode(ctx, playerId)))!;
   expect({ name: man.name, inPremierLeague: inPremierLeague(man), hasLeft: hasLeft(man) }).toEqual({ name, inPremierLeague: false, hasLeft: true });
 
   const ann = await actingAs(t, ANN);
-  expect(await ann.query(api.waivers.waivers.cardActionOn, { leagueId, playerCode })).toEqual({ kind: "none" });
-  await expectRefused(ann.mutation(api.draft.draftLists.add, { leagueId, playerCode, list: "doNotDraft" }), draftListRefusals.playerGone(name));
-  await t.run((ctx) => keepScoutingPlayer(ctx, playerCode));
-  expect(await t.run((ctx) => scoutingPlayerByCode(ctx, playerCode))).toBeNull();
+  expect(await ann.query(api.waivers.waivers.cardActionOn, { leagueId, playerId })).toEqual({ kind: "none" });
+  await expectRefused(ann.mutation(api.draft.draftLists.add, { leagueId, playerId, list: "doNotDraft" }), draftListRefusals.playerGone(name));
+  await t.run((ctx) => keepScoutingPlayer(ctx, playerId));
+  expect(await t.run((ctx) => scoutingPlayerByCode(ctx, playerId))).toBeNull();
 });
 
 test("S20.39: holding only another competition's players asks for no Scouting rebuild", async () => {

@@ -12,13 +12,13 @@ import { statusOf } from "./matchRecordReads";
  *  lock the leagues are asked to store only when it was its gameweek's last match to lock, since
  *  nothing is stored before every match in it is (#1547): a Saturday's other locks would only have
  *  every league walk its season for nothing, colliding with one another. A gap filling asks always. */
-export async function askToStoreFinal(ctx: MutationCtx, fixtureCode: number, { onlyIfGameweekFinal }: { onlyIfGameweekFinal: boolean }) {
-  const gameweek = (await fixtureByCode(ctx, fixtureCode))?.gameweek ?? null;
+export async function askToStoreFinal(ctx: MutationCtx, fixtureId: number, { onlyIfGameweekFinal }: { onlyIfGameweekFinal: boolean }) {
+  const gameweek = (await fixtureByCode(ctx, fixtureId))?.gameweek ?? null;
   // A match held with no gameweek reads as final.
   const asked = await askToStoreFinalGameweeks(ctx, [gameweek]);
   if (!asked && (gameweek === null || !onlyIfGameweekFinal)) await askEveryLeagueToStore(ctx);
   // Its players' stars, now it counts (stars/starsRefresh.ts, #11).
-  await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMatch, { fixtureCode });
+  await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMatch, { fixtureId });
   // A lock or a filled gap between live ticks moves the live scores (table/liveScores.ts).
   await rescoreEveryLive(ctx);
 }
@@ -52,9 +52,9 @@ export async function isGameweekFinal(ctx: QueryCtx, gameweek: number, why: stri
 
 /** Whether the matches hold one and every one is locked: a gameweek with none dated (each postponed,
  *  say) is never final, as the table has it (gameweekScores.ts). */
-export async function allLocked(ctx: QueryCtx, fixtureCodes: readonly number[]): Promise<boolean> {
-  if (fixtureCodes.length === 0) return false;
-  for (const code of fixtureCodes) if ((await statusOf(ctx, code))?.state !== "locked") return false;
+export async function allLocked(ctx: QueryCtx, fixtureIds: readonly number[]): Promise<boolean> {
+  if (fixtureIds.length === 0) return false;
+  for (const code of fixtureIds) if ((await statusOf(ctx, code))?.state !== "locked") return false;
   return true;
 }
 

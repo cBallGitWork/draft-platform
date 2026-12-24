@@ -174,7 +174,7 @@ describe("comparing two players", () => {
 describe("compare with your player (Craig, 9 Nov 2026, on #1028, answers 1 and 4)", () => {
   /** The manager holds Saka; Rice, a free agent, is compared with him. */
   const YOURS: ScoutingData["yours"] = { player: { position: "CM", code: SAKA.code, name: "Saka" }, squadFull: false };
-  const SQUAD = [{ playerCode: SAKA.code, playerName: "Saka" }];
+  const SQUAD = [{ playerId: SAKA.code, playerName: "Saka" }];
   const open = (data: Partial<ScoutingData> = {}) =>
     openOnAll({ ...HELD, yours: YOURS, actions: new Map([[RICE.code, { kind: "pickUp", squad: SQUAD, full: false }]]), ...data });
   const compareWithYours = async () => {

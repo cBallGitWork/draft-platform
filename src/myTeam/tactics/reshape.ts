@@ -19,7 +19,7 @@ import { matchedCells } from "./matching";
  *  1 Nov 2026). */
 export function reshaped(draft: EditedLineup, cells: readonly Cell[], rules: Pick<MoveRules, "positionsOf">, ratingsOf: RatingsOf): EditedLineup {
   const first = ownAreaFirst(draft, cells, rules, ratingsOf);
-  const kept = (shaped: EditedLineup) => draft.starters.filter(({ playerCode }) => starts(shaped, playerCode)).length;
+  const kept = (shaped: EditedLineup) => draft.starters.filter(({ playerId }) => starts(shaped, playerId)).length;
   if (first.starters.length === cells.length && kept(first) === draft.starters.length) return first;
   const fit = bestFit(draft, cells, rules, ratingsOf);
   return fit.starters.length > first.starters.length || kept(fit) > kept(first) ? fit : first;
@@ -38,9 +38,9 @@ const byNearness = (starter: Cell) => (one: Cell, other: Cell) => {
  *  there among those he may take where not. */
 function movedInto(starter: Starter, cell: Cell, cells: readonly Cell[], ratingsOf: RatingsOf, positionsOf: PositionsOf): Starter {
   const playing = roleIn(starter, starter.role).key;
-  if (!offersRole(cell, playing, cells) || !takesRole(positionsOf(starter.playerCode), playing)) return droppedInto(starter.playerCode, cell, cells, ratingsOf, positionsOf);
+  if (!offersRole(cell, playing, cells) || !takesRole(positionsOf(starter.playerId), playing)) return droppedInto(starter.playerId, cell, cells, ratingsOf, positionsOf);
   const role = starter.role ?? (playing === rolesOfSlot(cell, cells)[0].key ? undefined : playing);
-  return { playerCode: starter.playerCode, area: cell.area, lane: cell.lane, ...(role !== undefined && { role }) };
+  return { playerId: starter.playerId, area: cell.area, lane: cell.lane, ...(role !== undefined && { role }) };
 }
 
 /** The lineup on a preset's cells by best fit (Craig, 10 Nov 2026; #1025): the most cells filled,
@@ -48,18 +48,18 @@ function movedInto(starter: Starter, cell: Cell, cells: readonly Cell[], ratings
  *  then the bench in bench order, each the first free cell he plays, back to front. Anyone left
  *  over goes to the bench, starters first, back to front, then the bench as it was. */
 function bestFit(draft: EditedLineup, cells: readonly Cell[], { positionsOf }: Pick<MoveRules, "positionsOf">, ratingsOf: RatingsOf): EditedLineup {
-  const plays = (playerCode: number) => cells.filter((cell) => playsCell(positionsOf(playerCode), cell));
-  const players: { playerCode: number; starter?: Starter }[] = [
-    ...startersInOrder(draft).map((starter) => ({ playerCode: starter.playerCode, starter })),
-    ...draft.bench.map((playerCode) => ({ playerCode })),
+  const plays = (playerId: number) => cells.filter((cell) => playsCell(positionsOf(playerId), cell));
+  const players: { playerId: number; starter?: Starter }[] = [
+    ...startersInOrder(draft).map((starter) => ({ playerId: starter.playerId, starter })),
+    ...draft.bench.map((playerId) => ({ playerId })),
   ];
-  const cellOf = matchedCells(players, ({ playerCode, starter }) => plays(playerCode).toSorted(starter === undefined ? byPitchOrder : byNearness(starter)));
+  const cellOf = matchedCells(players, ({ playerId, starter }) => plays(playerId).toSorted(starter === undefined ? byPitchOrder : byNearness(starter)));
   const starters = players.flatMap((player) => {
     const cell = cellOf.get(player);
     if (cell === undefined) return [];
-    return [player.starter === undefined ? droppedInto(player.playerCode, cell, cells, ratingsOf, positionsOf) : movedInto(player.starter, cell, cells, ratingsOf, positionsOf)];
+    return [player.starter === undefined ? droppedInto(player.playerId, cell, cells, ratingsOf, positionsOf) : movedInto(player.starter, cell, cells, ratingsOf, positionsOf)];
   });
-  return { starters, bench: players.filter((player) => !cellOf.has(player)).map(({ playerCode }) => playerCode) };
+  return { starters, bench: players.filter((player) => !cellOf.has(player)).map(({ playerId }) => playerId) };
 }
 
 /** Each starter in his own area first, then the nearest he plays, then the bench into what's free. */
@@ -68,7 +68,7 @@ function ownAreaFirst(draft: EditedLineup, cells: readonly Cell[], { positionsOf
   const starters: Starter[] = [];
   const nearestFree = (starter: Starter, inHisArea: boolean) =>
     free
-      .filter((cell) => (!inHisArea || cell.area === starter.area) && playsCell(positionsOf(starter.playerCode), cell))
+      .filter((cell) => (!inHisArea || cell.area === starter.area) && playsCell(positionsOf(starter.playerId), cell))
       .toSorted(byNearness(starter))[0];
   const moveInto = (starter: Starter, cell: Cell) => {
     free.splice(free.indexOf(cell), 1);
@@ -84,16 +84,16 @@ function ownAreaFirst(draft: EditedLineup, cells: readonly Cell[], { positionsOf
   const leftOver: number[] = [];
   for (const starter of unplaced) {
     const cell = nearestFree(starter, false);
-    if (cell === undefined) leftOver.push(starter.playerCode);
+    if (cell === undefined) leftOver.push(starter.playerId);
     else moveInto(starter, cell);
   }
   const bench: number[] = [];
-  for (const playerCode of [...leftOver, ...draft.bench]) {
-    const cell = free.toSorted(byPitchOrder).find((each) => playsCell(positionsOf(playerCode), each));
-    if (cell === undefined) bench.push(playerCode);
+  for (const playerId of [...leftOver, ...draft.bench]) {
+    const cell = free.toSorted(byPitchOrder).find((each) => playsCell(positionsOf(playerId), each));
+    if (cell === undefined) bench.push(playerId);
     else {
       free.splice(free.indexOf(cell), 1);
-      starters.push(droppedInto(playerCode, cell, cells, ratingsOf, positionsOf));
+      starters.push(droppedInto(playerId, cell, cells, ratingsOf, positionsOf));
     }
   }
   return { starters, bench };

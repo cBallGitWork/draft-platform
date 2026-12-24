@@ -34,8 +34,8 @@ test("S22.8 any eleven whose lines sit inside the limits stand: a defender and a
   const swapped: Lineup = {
     ...FOUR_FOUR_TWO,
     starters: FOUR_FOUR_TWO.starters.map((starter) => {
-      if (starter === striker) return { ...striker, playerCode: defender.playerCode };
-      if (starter === defender) return { ...defender, playerCode: striker.playerCode };
+      if (starter === striker) return { ...striker, playerId: defender.playerId };
+      if (starter === defender) return { ...defender, playerId: striker.playerId };
       return starter;
     }),
   };
@@ -44,7 +44,7 @@ test("S22.8 any eleven whose lines sit inside the limits stand: a defender and a
 });
 
 test("S22.9 a lineup starting more of a line than its limit is refused: two midfielders moved to FWD make four up front, past the first limit of three", async () => {
-  await t.run((ctx) => setLines(ctx, new Map([[oneMidfielder.playerCode, "FWD"], [otherMidfielder.playerCode, "FWD"]])));
+  await t.run((ctx) => setLines(ctx, new Map([[oneMidfielder.playerId, "FWD"], [otherMidfielder.playerId, "FWD"]])));
   const reason = problemWords({ kind: "lineAboveMaximum", line: "FWD", starterCount: 4, maximum: 3 }, nameOf);
   await expectRefused(annSaves(FOUR_FOUR_TWO), reason);
 });

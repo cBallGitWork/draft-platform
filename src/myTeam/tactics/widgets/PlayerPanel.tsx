@@ -78,7 +78,7 @@ export function TacticsPlayerPanel({
   gameweek: number;
   lastGameweek: LastGameweek | undefined;
   onClose(): void;
-  onBenchAt(playerCode: number, index: number, pressed: "up" | "down"): void;
+  onBenchAt(playerId: number, index: number, pressed: "up" | "down"): void;
 }) {
   const titleId = useId();
   const starter = "starter" in place ? place.starter : null;
@@ -88,7 +88,7 @@ export function TacticsPlayerPanel({
   const roles =
     slot === null ? [] : "starter" in place ? rolesFor(slot, place.formation, player.positions) : everyRoleOf(slot).filter(({ key }) => takesRole(player.positions, key));
   const playing = starter === null ? null : roleIn(starter, starter.role).key;
-  const row = season?.get(player.playerCode);
+  const row = season?.get(player.playerId);
   const where = "starter" in place ? player.clubShortName : benchWhereWords(player.clubShortName, place.benchIndex);
   const schedule = row?.schedule ?? [];
   const ahead = [...new Set(schedule.map((match) => match.gameweek))].filter((each) => each > gameweek).slice(0, GAMEWEEKS_AHEAD);
@@ -166,9 +166,9 @@ export function TacticsPlayerPanel({
             <button
               type="button"
               aria-label={upLabel(player.name)}
-              {...markOf("bench-up", player.playerCode)}
+              {...markOf("bench-up", player.playerId)}
               disabled={place.benchIndex === 0}
-              onClick={() => onBenchAt(player.playerCode, place.benchIndex - 1, "up")}
+              onClick={() => onBenchAt(player.playerId, place.benchIndex - 1, "up")}
               className={BENCH_ORDER_ACTION}
             >
               {upWords}
@@ -176,9 +176,9 @@ export function TacticsPlayerPanel({
             <button
               type="button"
               aria-label={downLabel(player.name)}
-              {...markOf("bench-down", player.playerCode)}
+              {...markOf("bench-down", player.playerId)}
               disabled={place.benchIndex === place.benchLast}
-              onClick={() => onBenchAt(player.playerCode, place.benchIndex + 1, "down")}
+              onClick={() => onBenchAt(player.playerId, place.benchIndex + 1, "down")}
               className={BENCH_ORDER_ACTION}
             >
               {downWords}
@@ -187,7 +187,7 @@ export function TacticsPlayerPanel({
         )}
         {/* One the football sync doesn't hold has no card to open (#323). */}
         {!player.unheld && (
-          <MoreLink to={playerCardPath(leagueId, player.playerCode)} aria-label={playerCardLabel(player.name)} className="ml-auto lg:min-h-0">
+          <MoreLink to={playerCardPath(leagueId, player.playerId)} aria-label={playerCardLabel(player.name)} className="ml-auto lg:min-h-0">
             {playerCardWords}
           </MoreLink>
         )}

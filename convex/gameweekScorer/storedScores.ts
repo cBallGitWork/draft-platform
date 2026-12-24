@@ -18,7 +18,7 @@ export const FINAL_SCORES_MOST = GAMEWEEKS_MOST * MOST_TEAMS;
 
 /** A gameweek's stored final scores, and the matches they were scored from. */
 interface StoredGameweek {
-  fixtureCodes: number[];
+  fixtureIds: number[];
   scores: TeamScores;
 }
 
@@ -36,11 +36,11 @@ export async function storedFinalScores(ctx: QueryCtx, leagueId: Id<"leagues">):
 
 /** One gameweek's stored rows, which are never none: scores for none when they disagree on its matches. */
 function storedGameweekOf([first, ...rest]: Doc<"finalScores">[]): StoredGameweek {
-  const agree = rest.every((row) => sameCodes(row.fixtureCodes, first.fixtureCodes));
+  const agree = rest.every((row) => sameCodes(row.fixtureIds, first.fixtureIds));
   const scores = new Map<TeamId, TeamGameweekTotal>(
     agree ? [first, ...rest].map(({ teamId, points }) => [teamId, { points, provisional: false }]) : [],
   );
-  return { fixtureCodes: first.fixtureCodes, scores };
+  return { fixtureIds: first.fixtureIds, scores };
 }
 
 /** The gameweek's stored final scores while it holds the same `fixtures` it was stored from, as
@@ -58,5 +58,5 @@ export async function storedScoresIn(
   );
   if (rows.length === 0) return new Map();
   const held = storedGameweekOf(rows);
-  return sameCodes(held.fixtureCodes, datedCodes(fixtures)) ? held.scores : new Map();
+  return sameCodes(held.fixtureIds, datedCodes(fixtures)) ? held.scores : new Map();
 }

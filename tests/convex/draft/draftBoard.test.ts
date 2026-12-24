@@ -16,10 +16,10 @@ let t: TestConvex;
 let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
-const SAKA: HeldPlayer = { code: 101, name: "Saka", fullName: "Bukayo Saka", clubCode: ARSENAL.code, positions: ["W"] };
-const PALMER: HeldPlayer = { code: 201, name: "Palmer", fullName: "Cole Palmer", clubCode: CHELSEA.code, positions: ["CAM"] };
+const SAKA: HeldPlayer = { code: 101, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL.code, positions: ["W"] };
+const PALMER: HeldPlayer = { code: 201, name: "Palmer", fullName: "Cole Palmer", clubId: CHELSEA.code, positions: ["CAM"] };
 /** A striker the admin has also given support striker, SS first (#1790). */
-const JACKSON: HeldPlayer = { code: 202, name: "Jackson", fullName: "Nicolas Jackson", clubCode: CHELSEA.code, positions: ["SS", "ST"] };
+const JACKSON: HeldPlayer = { code: 202, name: "Jackson", fullName: "Nicolas Jackson", clubId: CHELSEA.code, positions: ["SS", "ST"] };
 
 const { as, pickAndWait: pick } = draftSteps(() => ({ t, leagueId }));
 const board = async (email: string) => (await as(email)).query(api.draft.draftBoard.ofLeague, { leagueId });

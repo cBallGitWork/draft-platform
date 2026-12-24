@@ -73,13 +73,13 @@ import {
  *  team sheet with every man's points and the team they're for, "Free agent" or "Released", the five team
  *  stats, and the match's commentary, newest first. Opened from the Premier League's fixtures (spec/18) and from a
  *  player's status on the matchup. `picked`, from the address, is the man whose panel is open (S10.9). */
-export function MatchPage({ league, seam, fixtureCode, picked, isAdmin }: { league: LeagueSummary; seam: PremierLeagueSeam; fixtureCode: number; picked?: number; isAdmin: boolean }) {
-  const match = seam.useMatch(league.leagueId, useMinute(), fixtureCode);
+export function MatchPage({ league, seam, fixtureId, picked, isAdmin }: { league: LeagueSummary; seam: PremierLeagueSeam; fixtureId: number; picked?: number; isAdmin: boolean }) {
+  const match = seam.useMatch(league.leagueId, useMinute(), fixtureId);
   const navigate = useNavigate();
   // Into the address, replacing it, so Back from his card and a reload keep him; his name again, or
   // the panel's X, clears him (Craig, 19 Nov 2026, on #2607: "Yes, name again or an X closes it").
-  const show = (player: number | undefined) => void navigate({ to: matchPath(fixtureCode), search: { player }, replace: true });
-  const picking: Picking = { leagueId: league.leagueId, picked, pick: (playerCode) => show(playerCode === picked ? undefined : playerCode), close: () => show(undefined) };
+  const show = (player: number | undefined) => void navigate({ to: matchPath(fixtureId), search: { player }, replace: true });
+  const picking: Picking = { leagueId: league.leagueId, picked, pick: (playerId) => show(playerId === picked ? undefined : playerId), close: () => show(undefined) };
   return (
     <PageSection title={MATCH_TITLE} plate={false} className={PAGE_STACK}>
       {match === undefined ? (
@@ -87,7 +87,7 @@ export function MatchPage({ league, seam, fixtureCode, picked, isAdmin }: { leag
       ) : match === null ? (
         <p className="text-muted">{noMatchWords}</p>
       ) : (
-        <HeldMatch match={match} picking={picking} mark={isAdmin ? <AbandonedMark seam={seam} fixtureCode={fixtureCode} abandoned={match.abandoned} /> : null} />
+        <HeldMatch match={match} picking={picking} mark={isAdmin ? <AbandonedMark seam={seam} fixtureId={fixtureId} abandoned={match.abandoned} /> : null} />
       )}
     </PageSection>
   );
@@ -95,7 +95,7 @@ export function MatchPage({ league, seam, fixtureCode, picked, isAdmin }: { leag
 
 /** The man whose panel is open on Overview (S10.9): his name opens it, or closes it when his panel
  *  is the one open, and `close` is the panel's X. */
-type Picking = { leagueId: string; picked: number | undefined; pick(playerCode: number): void; close(): void };
+type Picking = { leagueId: string; picked: number | undefined; pick(playerId: number): void; close(): void };
 
 /** `mark` is the admin's abandoned mark, at the scoreboard's foot; null for anyone else. */
 function HeldMatch({ match, picking, mark }: { match: MatchPageData; picking: Picking; mark: ReactNode }) {
@@ -127,7 +127,7 @@ function HeldMatch({ match, picking, mark }: { match: MatchPageData; picking: Pi
  *  elevens on one pitch as they stand now, each side's substitutes and men who went off on its sheet
  *  beside it (S10.9). The picked man's panel tops the right column. */
 function Overview({ match: { home, away, men, teamStats, commentary }, prov, view, picking }: { match: MatchPageData; prov: ReactNode; view: LineupView; picking: Picking }) {
-  const pickedMan = men.find((man) => man.playerCode === picking.picked);
+  const pickedMan = men.find((man) => man.playerId === picking.picked);
   const moved = men.filter((man) => man.side === null);
   const sideMen = { home: men.filter((man) => man.side === "home"), away: men.filter((man) => man.side === "away") };
   const sheets = ([home, away] as const).map((club, index) => {
@@ -147,7 +147,7 @@ function Overview({ match: { home, away, men, teamStats, commentary }, prov, vie
       {/* Side by side under the lineups on the desk, stacked in the third column on a wide one. */}
       <div className="grid items-start gap-2 lg:col-span-2 lg:grid-cols-2 xl:col-span-1 xl:grid-cols-1">
         {pickedMan !== undefined && (
-          <MatchManPanel man={pickedMan} clubCode={pickedMan.side === null ? null : { home, away }[pickedMan.side].code} leagueId={picking.leagueId} prov={prov} close={picking.close} />
+          <MatchManPanel man={pickedMan} clubId={pickedMan.side === null ? null : { home, away }[pickedMan.side].code} leagueId={picking.leagueId} prov={prov} close={picking.close} />
         )}
         <TeamStats home={home} away={away} stats={teamStats} />
         <Vidiprinter commentary={commentary} title={COMMENTARY_TITLE} noLinesWords={noLinesWords} minutes className={TALL_PLATE} />
@@ -260,7 +260,7 @@ function TeamSheet({ club, men, beside = false, aside, picking }: { club: Club |
           <ColumnHeads columns={beside ? offPitchColumns : matchColumns} classOf={(column) => `py-0.5 ${SHEET_CELLS[column]} ${isLeft(column) ? "text-left" : "text-right"}`} />
           <tbody>
             {starters.map((man) => (
-              <ManRow key={man.playerCode} man={man} picking={picking} />
+              <ManRow key={man.playerId} man={man} picking={picking} />
             ))}
             {substitutes.length > 0 && (
               <tr>
@@ -270,7 +270,7 @@ function TeamSheet({ club, men, beside = false, aside, picking }: { club: Club |
               </tr>
             )}
             {substitutes.map((man) => (
-              <ManRow key={man.playerCode} man={man} picking={picking} />
+              <ManRow key={man.playerId} man={man} picking={picking} />
             ))}
           </tbody>
         </table>
@@ -286,9 +286,9 @@ function TeamSheet({ club, men, beside = false, aside, picking }: { club: Club |
  *  think grey means no teams" (Craig, 31 Oct 2026). His name opens his panel, and the picked man's
  *  row has the cyan bar (S10.9). */
 function ManRow({ man, picking }: { man: MatchMan; picking: Picking }) {
-  const { playerCode, name, position, started, played, sub, ownerTeamName, onWaivers, mine, marks } = man;
+  const { playerId, name, position, started, played, sub, ownerTeamName, onWaivers, mine, marks } = man;
   const unused = isUnused(man);
-  const isPicked = picking.picked === playerCode;
+  const isPicked = picking.picked === playerId;
   return (
     <tr
       aria-current={isPicked || undefined}
@@ -296,7 +296,7 @@ function ManRow({ man, picking }: { man: MatchMan; picking: Picking }) {
     >
       <td className={SHEET_CELLS.position}>{position === null ? noFigureWords : <PositionChip label={position} />}</td>
       <th scope="row" className={`${SHEET_CELLS.player} text-left text-lead font-semibold`}>
-        <button type="button" aria-expanded={isPicked} onClick={() => picking.pick(playerCode)} className="min-h-tap min-w-tap text-left font-semibold lg:min-h-0 lg:min-w-0">
+        <button type="button" aria-expanded={isPicked} onClick={() => picking.pick(playerId)} className="min-h-tap min-w-tap text-left font-semibold lg:min-h-0 lg:min-w-0">
           {name}
         </button>
         <MatchMarks marks={marks} />

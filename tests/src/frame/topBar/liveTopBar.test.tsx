@@ -39,7 +39,7 @@ beforeEach(() => {
 
 /** A manager of a team whose lineup isn't due: its one deadline is days off. */
 const notDue = () => ({ deadlines: [{ gameweek: 1, deadline: Date.now() + 3 * DAY_MS }], lastGameweek: 1, openedIn: null });
-const doubt = (playerCode: number, name: string) => ({ playerCode, name, availability: "doubtful" as const, kickoff: null });
+const doubt = (playerId: number, name: string) => ({ playerId, name, availability: "doubtful" as const, kickoff: null });
 
 /** The times `isDue` sends for a lineup due now: the one gameweek's deadline an hour away, not
  *  opened in Tactics. */

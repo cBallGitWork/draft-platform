@@ -19,7 +19,7 @@ import { manager, panel } from "../../support/src/shell.harness";
 describe("Mail", () => {
   const letter: LetterSummary = { ...mailLetter(1, false), subject: "Draft night", body: "Friday at eight." };
   const offer: LetterSummary = { ...mailLetter(2, false, null, "trade"), subject: "Trade offer: Rice for Palmer", needsYou: true };
-  const flagged = (playerCode: number, name: string, availability: FlaggedStarter["availability"]) => ({ playerCode, name, availability, kickoff: null });
+  const flagged = (playerId: number, name: string, availability: FlaggedStarter["availability"]) => ({ playerId, name, availability, kickoff: null });
   const lineup = { set: true, flagged: [flagged(1, "Saka", "doubtful"), flagged(2, "Watkins", "out")] };
   /** A starter's row: who says it and its kind, then the words. */
   const starterRow = (name: string, availability: FlaggedStarter["availability"]) => expect.stringMatching(new RegExp(`^${leagueSenderWords}.*${letterKindWords.lineup}.*${starterNeedsYouWords(name, availability)}`));

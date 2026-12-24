@@ -30,7 +30,7 @@ beforeEach(async () => {
 async function holdSeason(next: number) {
   await holdGameweeks(t, { next });
   const kickoffOf = (gameweek: number, days = 0) => Date.now() + KICKS_OFF_IN + (gameweek - next) * WEEK_MS + days * DAY_MS;
-  const match = (code: number, gameweek: number, homeClubCode: number, awayClubCode: number, days = 0) => ({ code, gameweek, homeClubCode, awayClubCode, kickoff: kickoffOf(gameweek, days) });
+  const match = (code: number, gameweek: number, homeClubId: number, awayClubId: number, days = 0) => ({ code, gameweek, homeClubId, awayClubId, kickoff: kickoffOf(gameweek, days) });
   await t.run(async (ctx) => {
     for (const each of [match(101, next, ARSENAL.code, CHELSEA.code), match(102, next + 2, CHELSEA.code, ARSENAL.code, 3), match(103, next + 2, ARSENAL.code, CHELSEA.code)]) {
       if (each.gameweek <= 38) await ctx.db.insert("fixtures", each);
@@ -93,8 +93,8 @@ describe("through an hour holding the deadline", () => {
     const deadline = Date.now() + KICKS_OFF_IN - DEFAULT_DEADLINE_RULE.minutesBeforeFirstKickoff * MINUTE_MS;
     await holdSeason(10);
     await t.run(async (ctx) => {
-      await insertPlayers(ctx, [{ code: 1001, name: "Saka", fullName: "Saka in full", clubCode: ARSENAL.code, positions: ["W"] }]);
-      await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: 1001 });
+      await insertPlayers(ctx, [{ code: 1001, name: "Saka", fullName: "Saka in full", clubId: ARSENAL.code, positions: ["W"] }]);
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: 1001 });
     });
     const hour = clockHourOf(deadline);
     const held = await (await actingAs(t, ANN)).query(api.squads.teamSquad.ofMyTeam, { leagueId, hour });
@@ -117,9 +117,9 @@ describe("through an hour holding the deadline", () => {
     const hour = clockHourOf(Date.now() + KICKS_OFF_IN) + HOUR_MS;
     const kickoff = hour + 30 * MINUTE_MS;
     await t.run(async (ctx) => {
-      await ctx.db.insert("fixtures", { code: 104, gameweek: 10, homeClubCode: CHELSEA.code, awayClubCode: ARSENAL.code, kickoff });
-      await insertPlayers(ctx, [{ code: 1001, name: "Saka", fullName: "Saka in full", clubCode: ARSENAL.code, positions: ["W"] }]);
-      await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: 1001 });
+      await ctx.db.insert("fixtures", { code: 104, gameweek: 10, homeClubId: CHELSEA.code, awayClubId: ARSENAL.code, kickoff });
+      await insertPlayers(ctx, [{ code: 1001, name: "Saka", fullName: "Saka in full", clubId: ARSENAL.code, positions: ["W"] }]);
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: 1001 });
     });
     const held = await (await actingAs(t, ANN)).query(api.squads.teamSquad.ofMyTeam, { leagueId, hour });
     /** Saka's next fixtures at the minute, by kickoff, the opponent and whether at home. */

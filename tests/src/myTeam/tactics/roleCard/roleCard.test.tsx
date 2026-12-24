@@ -56,7 +56,7 @@ describe("the role card (#848)", () => {
   // S05.29
   it("offers only the roles he may take: a CAM up front, the false 9 alone", async () => {
     const cam = { ...HAVERTZ, positions: ["CAM" as const] };
-    await openedPitch({ tactics: { ...SAVED, squad: SAVED.squad.map((each) => (each.playerCode === HAVERTZ.playerCode ? cam : each)) } });
+    await openedPitch({ tactics: { ...SAVED, squad: SAVED.squad.map((each) => (each.playerId === HAVERTZ.playerId ? cam : each)) } });
     await userEvent.click(roleButton(HAVERTZ.name));
     expect(rolesOnCard(HAVERTZ.name)).toEqual(["False 9"]);
   });
@@ -146,6 +146,6 @@ describe("the role card (#848)", () => {
     expect(roleShown(SALIBA.name)).toBe("Ball-playing centre-back");
     expect(screen.queryByRole("region", { name: /his role$/ })).toBeNull();
     const [, sent] = app.myTeam.lineupChanges.save.mock.lastCall!;
-    expect(sent.starters.find(({ playerCode }) => playerCode === SALIBA.playerCode)?.role).toBe("ballPlayingDefender");
+    expect(sent.starters.find(({ playerId }) => playerId === SALIBA.playerId)?.role).toBe("ballPlayingDefender");
   });
 });

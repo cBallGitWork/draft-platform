@@ -10,16 +10,16 @@ import { ACTION_LINE, Problem } from "../../ui/Panel";
  *  recall and only one scout on a player at a time (Craig, 6 Nov 2026, on #375). It sits in a
  *  wrapping row of actions, what a scout gets you on a line under them all (#2655); a `label` of its
  *  own ("Scout him again", "Scout Eze") is where that has been said, so the button stands alone. */
-export function ScoutAction({ leagueId, playerCode, gone, seam, label }: { leagueId: Id<"leagues">; playerCode: number; gone: boolean; seam: ScoutsSeam; label?: string }) {
+export function ScoutAction({ leagueId, playerId, gone, seam, label }: { leagueId: Id<"leagues">; playerId: number; gone: boolean; seam: ScoutsSeam; label?: string }) {
   const mine = seam.useMyScouts(leagueId);
   const send = seam.useSendScout();
   const change = useChange();
   if (mine === null || mine === undefined || gone) return null;
   const free = Math.max(0, mine.scouts - mine.out.length);
-  const onHim = mine.out.some((scout) => scout.playerCode === playerCode);
+  const onHim = mine.out.some((scout) => scout.playerId === playerId);
   return (
     <>
-      <button type="button" disabled={change.busy || free === 0 || onHim} onClick={() => void change.run(() => send(leagueId, playerCode))} className="secondary-action gap-2">
+      <button type="button" disabled={change.busy || free === 0 || onHim} onClick={() => void change.run(() => send(leagueId, playerId))} className="secondary-action gap-2">
         {label ?? sendScoutWords}{" "}
         {label === undefined && <span className="font-normal text-soft">{freeScoutsWords(free, mine.scouts)}</span>}
       </button>

@@ -33,17 +33,17 @@ const transactions: TeamTransactions = {
     {
       at: Date.now() - 2 * HOUR_MS,
       kind: "traded",
-      in: { players: [{ playerCode: 4, playerName: "Palmer" }], picks: [] },
-      out: { players: [{ playerCode: 48, playerName: "Kerkez" }, { playerCode: 49, playerName: "Martínez" }], picks: [] },
+      in: { players: [{ playerId: 4, playerName: "Palmer" }], picks: [] },
+      out: { players: [{ playerId: 48, playerName: "Kerkez" }, { playerId: 49, playerName: "Martínez" }], picks: [] },
       otherTeamName: otherTeam,
       by: commissioner,
       yours: false,
     },
-    { at: Date.now() - 26 * HOUR_MS, kind: "movedOut", playerCode: 47, playerName: "Wan-Bissaka", otherTeamName: otherTeam, dropped: null, by: commissioner, yours: false },
-    { at: Date.now() - 50 * HOUR_MS, kind: "claimed", playerCode: 17, playerName: "Mbeumo", otherTeamName: null, dropped: { playerCode: 9, playerName: "Livramento" }, by: commissioner, yours: true },
-    { at: Date.now() - 4 * DAY_MS, kind: "dropped", playerCode: 10, playerName: "Konsa", otherTeamName: null, dropped: null, by: commissioner, yours: true },
-    { at: Date.now() - 6 * DAY_MS, kind: "pickedUp", playerCode: 50, playerName: "Calvert-Lewin", otherTeamName: null, dropped: { playerCode: 11, playerName: "Kamara" }, by: commissioner, yours: true },
-    { at: Date.now() - 8 * DAY_MS, kind: "assigned", playerCode: 3, playerName: "Martinelli", otherTeamName: null, dropped: null, by: adminByline, yours: false },
+    { at: Date.now() - 26 * HOUR_MS, kind: "movedOut", playerId: 47, playerName: "Wan-Bissaka", otherTeamName: otherTeam, dropped: null, by: commissioner, yours: false },
+    { at: Date.now() - 50 * HOUR_MS, kind: "claimed", playerId: 17, playerName: "Mbeumo", otherTeamName: null, dropped: { playerId: 9, playerName: "Livramento" }, by: commissioner, yours: true },
+    { at: Date.now() - 4 * DAY_MS, kind: "dropped", playerId: 10, playerName: "Konsa", otherTeamName: null, dropped: null, by: commissioner, yours: true },
+    { at: Date.now() - 6 * DAY_MS, kind: "pickedUp", playerId: 50, playerName: "Calvert-Lewin", otherTeamName: null, dropped: { playerId: 11, playerName: "Kamara" }, by: commissioner, yours: true },
+    { at: Date.now() - 8 * DAY_MS, kind: "assigned", playerId: 3, playerName: "Martinelli", otherTeamName: null, dropped: null, by: adminByline, yours: false },
     {
       at: Date.now() - 10 * DAY_MS,
       kind: "traded",
@@ -71,22 +71,22 @@ const transactions: TeamTransactions = {
 
 /** A match of his club's in Football's preview as a squad row reads it: its opponent and whether
  *  at home. */
-const fromHisSide = (clubCode: number, { gameweek, kickoff, home, away }: Pick<GameweekMatch, "kickoff" | "home" | "away"> & { gameweek: number }) => ({
+const fromHisSide = (clubId: number, { gameweek, kickoff, home, away }: Pick<GameweekMatch, "kickoff" | "home" | "away"> & { gameweek: number }) => ({
   gameweek,
   kickoff: kickoff ?? 0,
-  opponent: home.code === clubCode ? away : home,
-  home: home.code === clubCode,
+  opponent: home.code === clubId ? away : home,
+  home: home.code === clubId,
 });
 /** His club's next three matches in Football's preview, as his card has them (#2455). */
-const nextMatches = (clubCode: number) => previewClubUpcoming(clubCode).slice(0, NEXT_MATCHES_SHOWN).map((match) => fromHisSide(clubCode, match));
+const nextMatches = (clubId: number) => previewClubUpcoming(clubId).slice(0, NEXT_MATCHES_SHOWN).map((match) => fromHisSide(clubId, match));
 
 /** The Schedule view's gameweeks, from the one being set (squadSchedule.ts's six). */
 const scheduleGameweeks = Array.from({ length: SCHEDULE_GAMEWEEKS }, (_, week) => PREVIEW_GAMEWEEK + week);
 /** His club's matches in those gameweeks, Football's preview's: one in each. */
-const scheduleOf = (clubCode: number) =>
+const scheduleOf = (clubId: number) =>
   scheduleGameweeks.flatMap((gameweek) => {
-    const match = previewClubMatch(gameweek, clubCode);
-    return match === undefined ? [] : [fromHisSide(clubCode, { ...match, gameweek })];
+    const match = previewClubMatch(gameweek, clubId);
+    return match === undefined ? [] : [fromHisSide(clubId, { ...match, gameweek })];
   });
 
 /** His season's totals from his card's matches. */
@@ -104,18 +104,18 @@ const PREVIEW_SQUAD_RULES = {
  *  the card and this tab tell the same minutes, points and next matches (#2455); the last one has
  *  played nothing yet, and two are flagged. */
 const LAST_GAMEWEEK = previewGameweek - 1;
-const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name, clubCode, clubShortName, positions, number }) => {
+const players: TeamSquad["players"] = previewSquad.map(({ playerId: code, name, clubId, clubShortName, positions, number }) => {
   const { matches, seasonPoints, pointsIn } = previewSeasonOf(code);
   return {
     code,
     name,
     fullName: name,
     positions,
-    club: { code: clubCode, name: clubShortName, shortName: clubShortName },
+    club: { code: clubId, name: clubShortName, shortName: clubShortName },
     gone: false,
     number,
-    nextFixtures: nextMatches(clubCode),
-    schedule: scheduleOf(clubCode),
+    nextFixtures: nextMatches(clubId),
+    schedule: scheduleOf(clubId),
     seasonPoints,
     lastGameweekPoints: pointsIn(LAST_GAMEWEEK),
     form: Array.from({ length: FORM_GAMEWEEKS }, (_, week) => pointsIn(LAST_GAMEWEEK - FORM_GAMEWEEKS + 1 + week)),
@@ -184,7 +184,7 @@ export const previewMyTeam: MyTeamSeam = {
     players: players.map(({ code, name, fullName, positions, club, gone, seasonPoints }) => ({ code, name, fullName, positions, club, gone, seasonPoints })),
     awards: [],
   }),
-  useLastGameweek: (_leagueId, playerCode) => (playerCode === null ? undefined : previewLastGameweek(playerCode)),
+  useLastGameweek: (_leagueId, playerId) => (playerId === null ? undefined : previewLastGameweek(playerId)),
   useSquadNumbers: () => previewNumbers,
   useLatestMail: () => previewLatestMail,
   // Off, as the approved picture draws it; the preview holds no server, so a switch goes nowhere.

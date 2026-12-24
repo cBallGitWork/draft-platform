@@ -80,8 +80,8 @@ export function ComparePanel({
 const CELL = "whitespace-nowrap px-2 text-right";
 
 /** His stars in the role he suits best, or "—" until they show (spec/19, Role stars). */
-function HisStars({ leagueId, playerCode, seam }: { leagueId: Id<"leagues">; playerCode: number; seam: ScoutingSeam }) {
-  return <BestRole stars={seam.useStarsOf(leagueId, playerCode)} short />;
+function HisStars({ leagueId, playerId, seam }: { leagueId: Id<"leagues">; playerId: number; seam: ScoutingSeam }) {
+  return <BestRole stars={seam.useStarsOf(leagueId, playerId)} short />;
 }
 
 function SideBySide({
@@ -149,7 +149,7 @@ function SideBySide({
             </tr>
           </thead>
           <tbody>
-            {row(columns.roleFit.long, undefined, (player, at) => totalOnly(<HisStars leagueId={leagueId} playerCode={player.code} seam={seam} />, at))}
+            {row(columns.roleFit.long, undefined, (player, at) => totalOnly(<HisStars leagueId={leagueId} playerId={player.code} seam={seam} />, at))}
             {row(pointsHead.short, pointsHead.long, (player, at) => totalOnly(<PointsFigure points={player.seasonPoints} why={noSeasonPointsWords(pointsSeason)} />, at))}
             {row(panelMinutesWords(period, pointsSeason), undefined, (player, at) => totalOnly(<span className="font-bold text-figure">{figureWords(player.minutes)}</span>, at))}
             {area !== null &&
@@ -194,7 +194,7 @@ function TakeFirst({ leagueId, first, second, seam }: { leagueId: Id<"leagues">;
       card={first}
       seam={seam}
       fixed={{ drops: squadFull ? second : null, label: (kind, dropName) => compareTakeWords(kind, first.name, dropName) }}
-      beside={unscouted ? <ScoutAction leagueId={leagueId} playerCode={first.code} gone={false} seam={seam} label={scoutNamedWords(first.name)} /> : undefined}
+      beside={unscouted ? <ScoutAction leagueId={leagueId} playerId={first.code} gone={false} seam={seam} label={scoutNamedWords(first.name)} /> : undefined}
       className="border-t border-panel-rule px-3 py-2 desk-controls-row"
     />
   );

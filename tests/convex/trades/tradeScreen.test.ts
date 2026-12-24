@@ -27,7 +27,7 @@ beforeEach(async () => {
   await w.t.run(async (ctx) => {
     const held = new Set((await ctx.db.query("clubs").collect()).map(({ code }) => code));
     const codes = new Set(
-      (await ctx.db.query("players").collect()).map(({ clubCode }) => clubCode).filter((code) => !held.has(code)),
+      (await ctx.db.query("players").collect()).map(({ clubId }) => clubId).filter((code) => !held.has(code)),
     );
     for (const code of codes)
       await ctx.db.insert("clubs", {

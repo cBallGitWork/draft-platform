@@ -37,7 +37,7 @@ beforeEach(async () => {
   await t.run(async (ctx) => {
     for (const club of CLUBS) await ctx.db.insert("clubs", { ...club, competition: COMPETITION });
     for (const club of CLUBS) for (const code of elevenOf(club)) {
-      await ctx.db.insert("players", { code, name: `Man ${code}`, fullName: `Man ${code}`, clubCode: club.code, competition: COMPETITION });
+      await ctx.db.insert("players", { code, name: `Man ${code}`, fullName: `Man ${code}`, clubId: club.code, competition: COMPETITION });
       await insertSetPositions(ctx, code, ["CB"]);
     }
     for (const season of [THIS_SEASON, SEASON_LOADED]) await insertSeason(ctx, season);
@@ -46,7 +46,7 @@ beforeEach(async () => {
   });
 });
 
-const syncedWith = (problems: { fixtureCode: number; problem: string }[]) =>
+const syncedWith = (problems: { fixtureId: number; problem: string }[]) =>
   ({ ok: true as const, clubs: WRITES(2), players: WRITES(22), fixtures: WRITES(2), rounds: WRITES(2), scores: { received: 2, written: 2, problems } });
 const placedWith = (parts: { matchesLeft?: number; unknownLabels?: string[] }) =>
   ({ ok: true as const, matchesRead: 4, matchesLeft: 0, startsAdded: 88, labelsReceived: 22, labelsChanged: 22, unknownFormations: [], unknownLabels: [], ...parts });
@@ -54,22 +54,22 @@ const placedWith = (parts: { matchesLeft?: number; unknownLabels?: string[] }) =
 async function insertSeason(ctx: MutationCtx, season: number) {
   const dropped = season === THIS_SEASON ? {} : { droppedAt: NOW };
   for (const { code, gameweek, home, away, kickoff } of meetingsIn(season)) {
-    await ctx.db.insert("fixtures", { code, gameweek, homeClubCode: home, awayClubCode: away, kickoff, competition: COMPETITION, ...dropped });
-    await ctx.db.insert("matchStatsStatus", { fixtureCode: code, competition: COMPETITION, state: "locked", fullTimeAt: kickoff, completeAt: kickoff, lockedAt: kickoff, lastReadAt: kickoff });
+    await ctx.db.insert("fixtures", { code, gameweek, homeClubId: home, awayClubId: away, kickoff, competition: COMPETITION, ...dropped });
+    await ctx.db.insert("matchStatsStatus", { fixtureId: code, competition: COMPETITION, state: "locked", fullTimeAt: kickoff, completeAt: kickoff, lockedAt: kickoff, lastReadAt: kickoff });
     for (const man of ALL_STARTING) await ctx.db.insert("playerMatchStats", { ...completeRecord(man, code, { minutes: 90 }, { season }), state: "locked" });
   }
   for (const man of ALL_STARTING) {
-    await ctx.db.insert("playerSeasonStats", { competition: COMPETITION, season, playerCode: man, stats: { minutes: 180 } });
+    await ctx.db.insert("playerSeasonStats", { competition: COMPETITION, season, playerId: man, stats: { minutes: 180 } });
     await insertSeasonPoints(ctx, season, man, { CB: 4 });
   }
 }
 
 const check = (competition = COMPETITION) => t.action(internal.football.sportmonks.sportmonksReloadCheck.run, { competition });
-const statusId = async (ctx: MutationCtx, code: number) => (await ctx.db.query("matchStatsStatus").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", code)).unique())!._id;
+const statusId = async (ctx: MutationCtx, code: number) => (await ctx.db.query("matchStatsStatus").withIndex("by_fixtureId", (q) => q.eq("fixtureId", code)).unique())!._id;
 const matchId = async (ctx: MutationCtx, code: number) => (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", code)).unique())!._id;
 const playerId = async (ctx: MutationCtx, code: number) => (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!._id;
 const recordId = async (ctx: MutationCtx, code: number, man: number) =>
-  (await ctx.db.query("playerMatchStats").withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", code).eq("playerCode", man)).unique())!._id;
+  (await ctx.db.query("playerMatchStats").withIndex("by_fixtureId_and_playerId", (q) => q.eq("fixtureId", code).eq("playerId", man)).unique())!._id;
 
 test("S20.39 S20.40: everything held is a go, counted by season, newest first", async () => {
   const counts = { clubs: 2, rounds: 2, matches: 2, played: 2, withStats: 2, locked: 2, players: MEN_STARTING, totals: MEN_STARTING, points: MEN_STARTING };
@@ -96,23 +96,23 @@ const faults: [string, (ctx: MutationCtx) => Promise<unknown>, string[]][] = [
   ["a match not locked", async (ctx) => ctx.db.patch("matchStatsStatus", await statusId(ctx, PAST), { state: "complete" }), [`2025/26: matches with full stats and not locked: ${PAST}`]],
   ["a starter missing", async (ctx) => ctx.db.delete("playerMatchStats", await recordId(ctx, SECOND, KEEPER)), [`2026/27: matches without ${MEN_STARTING} starters: ${SECOND}`]],
   ["a man no row is held for", async (ctx) => ctx.db.delete("players", await playerId(ctx, KEEPER)), [`players named by a match or a position, and not held: ${KEEPER}`]],
-  ["a man at a club no row is held for", async (ctx) => ctx.db.patch("players", await playerId(ctx, KEEPER), { clubCode: NOBODY }), [`clubs named by a match or a player, and not held: ${NOBODY}`]],
+  ["a man at a club no row is held for", async (ctx) => ctx.db.patch("players", await playerId(ctx, KEEPER), { clubId: NOBODY }), [`clubs named by a match or a player, and not held: ${NOBODY}`]],
   ["a man who has started, with no position", async (ctx) => {
     const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", KEEPER)).unique())!;
-    await ctx.db.patch("playerPositions", row._id, { set: [], starts: [{ fixtureCode: FIRST, kickoff: NOW, formation: null, line: null, place: null }] });
+    await ctx.db.patch("playerPositions", row._id, { set: [], starts: [{ fixtureId: FIRST, kickoff: NOW, formation: null, line: null, place: null }] });
   }, [`players who have started a match and have no position: ${KEEPER}`]],
   ["a man with no totals", async (ctx) => {
-    const row = (await ctx.db.query("playerSeasonStats").withIndex("by_playerCode_and_competition_and_season", (q) => q.eq("playerCode", KEEPER).eq("competition", COMPETITION).eq("season", SEASON_LOADED)).unique())!;
+    const row = (await ctx.db.query("playerSeasonStats").withIndex("by_playerId_and_competition_and_season", (q) => q.eq("playerId", KEEPER).eq("competition", COMPETITION).eq("season", SEASON_LOADED)).unique())!;
     await ctx.db.delete("playerSeasonStats", row._id);
   }, [`2025/26: players who played and have no season totals: ${KEEPER}`]],
   ["a man with no points", async (ctx) => {
-    const row = (await ctx.db.query("playerSeasonPoints").withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", COMPETITION).eq("season", SEASON_LOADED).eq("playerCode", KEEPER)).unique())!;
+    const row = (await ctx.db.query("playerSeasonPoints").withIndex("by_competition_and_season_and_playerId", (q) => q.eq("competition", COMPETITION).eq("season", SEASON_LOADED).eq("playerId", KEEPER)).unique())!;
     await ctx.db.delete("playerSeasonPoints", row._id);
   }, [`2025/26: players with season totals and no season points: ${KEEPER}`]],
   ["a club with no match", (ctx) => ctx.db.insert("clubs", { code: NOBODY, name: "Nobody", shortName: "NOB", competition: COMPETITION }), [`clubs held as this season's with no match in it: ${NOBODY}`]],
   ["a row naming no competition", (ctx) => ctx.db.insert("clubs", { code: NOBODY, name: "Nobody", shortName: "NOB" }), ["clubs holds a row that names no competition"]],
   ["a failed read", (ctx) => ctx.db.insert("sportmonksSyncs", { competition: COMPETITION, trigger: "cron", ranAt: NOW, outcome: { ok: false, error: "answered 503" } }), ["the last read of clubs, players and matches failed: answered 503"]],
-  ["a score that couldn't be taken", (ctx) => ctx.db.insert("sportmonksSyncs", { competition: COMPETITION, trigger: "cron", ranAt: NOW, outcome: syncedWith([{ fixtureCode: FIRST, problem: "no score" }]) }), [`the last read couldn't take the scores of matches ${FIRST}`]],
+  ["a score that couldn't be taken", (ctx) => ctx.db.insert("sportmonksSyncs", { competition: COMPETITION, trigger: "cron", ranAt: NOW, outcome: syncedWith([{ fixtureId: FIRST, problem: "no score" }]) }), [`the last read couldn't take the scores of matches ${FIRST}`]],
   ["positions not all read", (ctx) => ctx.db.insert("sportmonksPositionsSyncs", { competition: COMPETITION, trigger: "cron", ranAt: NOW, outcome: placedWith({ matchesLeft: 3, unknownLabels: ["Libero"] }) }), ["positions: 3 matches still to read", "positions: labels the site doesn't know: Libero"]],
 ];
 
@@ -124,7 +124,7 @@ test.each(faults)("%s is a no-go, and named", async (_fault, make, problems) => 
 test("a match still to play, one abandoned and one waiting for a date are no problem", async () => {
   await t.run(async (ctx) => {
     for (const code of [FIRST, SECOND]) await ctx.db.delete("matchStatsStatus", await statusId(ctx, code));
-    await ctx.db.insert("abandonedMatches", { fixtureCode: FIRST, at: NOW });
+    await ctx.db.insert("abandonedMatches", { fixtureId: FIRST, at: NOW });
     await ctx.db.patch("fixtures", await matchId(ctx, SECOND), { kickoff: NOW + DAY_MS });
   });
   const later = await check();
@@ -138,14 +138,14 @@ test("a match still to play, one abandoned and one waiting for a date are no pro
 test("a man now in another competition's club is held, so he is no problem", async () => {
   await t.run(async (ctx) => {
     await ctx.db.insert("clubs", { code: NOBODY, name: "Celtic", shortName: "CEL", competition: SCOTTISH });
-    await ctx.db.patch("players", await playerId(ctx, KEEPER), { competition: SCOTTISH, clubCode: NOBODY });
+    await ctx.db.patch("players", await playerId(ctx, KEEPER), { competition: SCOTTISH, clubId: NOBODY });
   });
   expect(await check()).toMatchObject({ ok: true, now: { players: MEN_STARTING - 1 } });
 });
 
 test("a long list is cut at twenty, saying how many more", async () => {
   await t.run(async (ctx) => {
-    for (const row of await ctx.db.query("playerSeasonPoints").withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", COMPETITION).eq("season", THIS_SEASON)).collect()) await ctx.db.delete("playerSeasonPoints", row._id);
+    for (const row of await ctx.db.query("playerSeasonPoints").withIndex("by_competition_and_season_and_playerId", (q) => q.eq("competition", COMPETITION).eq("season", THIS_SEASON)).collect()) await ctx.db.delete("playerSeasonPoints", row._id);
   });
   expect((await check()).problems).toEqual([expect.stringMatching(/^2026\/27: players with season totals and no season points: (\d+, ){19}\d+ and 2 more$/)]);
 });

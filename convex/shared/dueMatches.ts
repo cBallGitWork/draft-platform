@@ -12,5 +12,5 @@ import { HOUR_MS } from "./time";
 export const LIVE_WINDOW_MS = 4 * HOUR_MS;
 
 /** A match to read, and the gameweek its live stats come under. */
-export const dueMatch = v.object({ fixtureCode: v.number(), gameweek: v.number() });
+export const dueMatch = v.object({ fixtureId: v.number(), gameweek: v.number() });
 export type DueMatch = Infer<typeof dueMatch>;

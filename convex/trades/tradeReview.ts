@@ -80,10 +80,10 @@ export async function startReview(ctx: MutationCtx, offer: Doc<"tradeOffers">, d
 /** The player in the trade no longer on his side's team, if one is. */
 async function playerGone(ctx: QueryCtx, offer: Doc<"tradeOffers">) {
   const sides = [
-    ...offer.gives.map((playerCode) => ({ playerCode, teamId: offer.fromTeamId })),
-    ...offer.gets.map((playerCode) => ({ playerCode, teamId: offer.toTeamId })),
+    ...offer.gives.map((playerId) => ({ playerId, teamId: offer.fromTeamId })),
+    ...offer.gets.map((playerId) => ({ playerId, teamId: offer.toTeamId })),
   ];
-  for (const side of sides) if ((await placeOf(ctx, offer.leagueId, side.playerCode))?.teamId !== side.teamId) return side;
+  for (const side of sides) if ((await placeOf(ctx, offer.leagueId, side.playerId))?.teamId !== side.teamId) return side;
   return null;
 }
 
@@ -94,7 +94,7 @@ async function cantMake(ctx: QueryCtx, offer: Doc<"tradeOffers">, watched: boole
   const gone = await playerGone(ctx, offer);
   if (gone !== null) {
     const team = await teamIn(ctx, offer.leagueId, gone.teamId);
-    return { why: "playerGone", playerName: await tradedName(ctx, gone.playerCode), teamName: team.name };
+    return { why: "playerGone", playerName: await tradedName(ctx, gone.playerId), teamName: team.name };
   }
   if (watched || offer.picks !== undefined) return null;
   for (const { teamId, codes } of await squadsAfter(ctx, offer)) {
@@ -140,17 +140,17 @@ async function goThrough(ctx: MutationCtx, offer: Doc<"tradeOffers">, by: string
   }
   const warnings = await tradeWarnings(ctx, league._id, offer);
   const moves = [
-    ...offer.gives.map((playerCode) => ({ playerCode, out: from, into: to })),
-    ...offer.gets.map((playerCode) => ({ playerCode, out: to, into: from })),
+    ...offer.gives.map((playerId) => ({ playerId, out: from, into: to })),
+    ...offer.gets.map((playerId) => ({ playerId, out: to, into: from })),
   ];
-  for (const { playerCode, out, into } of moves) {
-    const place = await placeOf(ctx, league._id, playerCode);
-    if (place === null) throw new Error(`Player ${playerCode} left his squad while his trade was made`);
+  for (const { playerId, out, into } of moves) {
+    const place = await placeOf(ctx, league._id, playerId);
+    if (place === null) throw new Error(`Player ${playerId} left his squad while his trade was made`);
     await joinAnother(ctx, place, into._id);
     await fileEvent(ctx, league._id, by, {
       kind: "playerTraded",
-      playerCode,
-      playerName: await tradedName(ctx, playerCode),
+      playerId,
+      playerName: await tradedName(ctx, playerId),
       teamId: into._id,
       teamName: into.name,
       fromTeamId: out._id,

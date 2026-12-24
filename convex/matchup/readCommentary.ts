@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { delayedFrom, earliestDelay, heldOf } from "../football/matchCommentary";
 import { scoreOf } from "../football/matchScores";
-import { playerByCode, unheldPlayerWords, type PlayerCode } from "../shared/players";
+import { playerByCode, unheldPlayerWords, type PlayerId } from "../shared/players";
 import { readOnce } from "../shared/readOnce";
 import type { GameweekTeams } from "../gameweekScorer/gameweekScores";
 import type { HeldMatch } from "../gameweekScorer/heldMatches";
@@ -23,19 +23,19 @@ type TeamId = Id<"teams">;
 
 export interface CommentaryReads {
   /** His row, or null for one the football sync doesn't hold. */
-  player(playerCode: PlayerCode): Promise<Doc<"players"> | null>;
+  player(playerId: PlayerId): Promise<Doc<"players"> | null>;
   /** His name, or the words for one the football sync doesn't hold. */
-  name(playerCode: PlayerCode): Promise<string>;
-  score(fixtureCode: number): Promise<Doc<"matchScores"> | null>;
+  name(playerId: PlayerId): Promise<string>;
+  score(fixtureId: number): Promise<Doc<"matchScores"> | null>;
 }
 
 /** Each man and each match's score, each read once however many lines ask. */
 export function commentaryReads(ctx: QueryCtx): CommentaryReads {
-  const player = readOnce((playerCode: PlayerCode) => playerByCode(ctx, playerCode));
+  const player = readOnce((playerId: PlayerId) => playerByCode(ctx, playerId));
   return {
     player,
-    name: (playerCode) => player(playerCode).then((held) => held?.name ?? unheldPlayerWords(playerCode)),
-    score: readOnce((fixtureCode: number) => scoreOf(ctx, fixtureCode)),
+    name: (playerId) => player(playerId).then((held) => held?.name ?? unheldPlayerWords(playerId)),
+    score: readOnce((fixtureId: number) => scoreOf(ctx, fixtureId)),
   };
 }
 
@@ -48,7 +48,7 @@ export interface CommentaryOf {
 /** A line with whom it is about and, for each of the teams in the order asked, what it is worth to
  *  that team's men, bench included: "+4", or null where it names none of them (`columnOf`). */
 export interface TeamsLine extends VidiprinterLine {
-  about: PlayerCode[];
+  about: PlayerId[];
   columns: (string | null)[];
 }
 
@@ -62,12 +62,12 @@ export async function readCommentary(
   of: CommentaryOf,
 ): Promise<{ lines: TeamsLine[]; delayedFrom: number | null }> {
   const { lines, delays } = await commentaryByMatch(ctx, inGameweek, teamIds, reads, of);
-  return { lines: lines.map(({ fixtureCode: _match, men: _named, ...line }) => line), delayedFrom: earliestDelay(delays.map(({ delayedFrom }) => delayedFrom)) };
+  return { lines: lines.map(({ fixtureId: _match, men: _named, ...line }) => line), delayedFrom: earliestDelay(delays.map(({ delayedFrom }) => delayedFrom)) };
 }
 
 /** A line of `commentaryByMatch`'s, with its match and the men it is about by name, for league
  *  home's links (`S12.37`). */
-type MatchLine = TeamsLine & { fixtureCode: number; men: NamedMan[] };
+type MatchLine = TeamsLine & { fixtureId: number; men: NamedMan[] };
 
 /** `readCommentary`'s lines, each with its match, and each match's own delay, for a reader that
  *  keeps only some matches' lines (table/liveScores.ts): each match's lines are placed apart and
@@ -79,8 +79,8 @@ export async function commentaryByMatch(
   teamIds: readonly TeamId[],
   reads: CommentaryReads,
   { countingOnly }: CommentaryOf,
-): Promise<{ lines: MatchLine[]; delays: { fixtureCode: number; delayedFrom: number | null }[] }> {
-  const players = new Map<PlayerCode, VidiprinterPlayer>();
+): Promise<{ lines: MatchLine[]; delays: { fixtureId: number; delayedFrom: number | null }[] }> {
+  const players = new Map<PlayerId, VidiprinterPlayer>();
   const matches = new Map<number, HeldMatch>();
   const counting: Counting[] = [];
   for (const teamId of teamIds) {
@@ -89,11 +89,11 @@ export async function commentaryByMatch(
     counting.push(counts);
     for (const slot of [...scored.team.starters, ...scored.team.bench]) {
       if (countingOnly && !slot.counts) continue;
-      const his = scored.matchesOf.get(slot.playerCode) ?? [];
+      const his = scored.matchesOf.get(slot.playerId) ?? [];
       for (const match of his) matches.set(match.fixture.code, match);
-      players.set(slot.playerCode, lineupMan(await reads.name(slot.playerCode), slot, his, scored));
+      players.set(slot.playerId, lineupMan(await reads.name(slot.playerId), slot, his, scored));
       const shown = slot.counts ? scoredByMatch(slot, his).flatMap(({ match, counted }) => (counted ? [match] : [])) : his;
-      counts.set(slot.playerCode, new Set(shown.map((match) => match.fixture.code)));
+      counts.set(slot.playerId, new Set(shown.map((match) => match.fixture.code)));
     }
   }
   const held = await Promise.all(
@@ -105,19 +105,19 @@ export async function commentaryByMatch(
     })),
   );
   const read: VidiprinterMatch[] = held.flatMap(({ fixture, row, steps }) =>
-    row === null ? [] : [{ fixtureCode: fixture.code, kickoff: fixture.kickoff, lines: row.lines, steps }],
+    row === null ? [] : [{ fixtureId: fixture.code, kickoff: fixture.kickoff, lines: row.lines, steps }],
   );
   const lines = vidiprinter(read, players, inGameweek.set).map((line) => ({
     ...shownLine(line),
-    fixtureCode: line.priced.fixtureCode,
+    fixtureId: line.priced.fixtureId,
     about: line.priced.about,
-    men: line.priced.about.flatMap((playerCode) => {
-      const name = players.get(playerCode)?.name;
-      return name === undefined ? [] : [{ playerCode, name }];
+    men: line.priced.about.flatMap((playerId) => {
+      const name = players.get(playerId)?.name;
+      return name === undefined ? [] : [{ playerId, name }];
     }),
     columns: counting.map((counts) => columnOf(line, counts)),
   }));
-  return { lines, delays: held.map(({ fixture, row, score }) => ({ fixtureCode: fixture.code, delayedFrom: row === null ? null : delayedFrom(row, score) })) };
+  return { lines, delays: held.map(({ fixture, row, score }) => ({ fixtureId: fixture.code, delayedFrom: row === null ? null : delayedFrom(row, score) })) };
 }
 
 /** A lineup's man as his lines are priced, on the matchup and the match page (match/matchPage.ts),
@@ -129,13 +129,13 @@ export function lineupMan(name: string, slot: SlotPoints, matches: readonly Held
 /** Each man on a team's lineup and the matches whose lines show in its column: for one whose points
  *  count, a starter not subbed off or a sub who came on, the matches his points there count from
  *  (all but the lower under best match); for a bench man, every match he plays in. */
-type Counting = Map<PlayerCode, ReadonlySet<number>>;
+type Counting = Map<PlayerId, ReadonlySet<number>>;
 
 /** What a line's men on a team's lineup earn, in that team's column: a bench man's points show too,
  *  though the team's score counts only the men whose points count (spec/10, The commentary: "for
  *  every player, owned or not, bench included"; Craig, 1 Dec 2026, on #2856: "show his points"). */
-function columnOf({ priced: { fixtureCode, moves } }: PricedLine, counts: Counting): string | null {
-  const counted = moves.filter(({ playerCode }) => counts.get(playerCode)?.has(fixtureCode) === true);
+function columnOf({ priced: { fixtureId, moves } }: PricedLine, counts: Counting): string | null {
+  const counted = moves.filter(({ playerId }) => counts.get(playerId)?.has(fixtureId) === true);
   if (counted.length === 0) return null;
   return signedWords(inTenths(counted.reduce((total, { points }) => total + points, 0)));
 }

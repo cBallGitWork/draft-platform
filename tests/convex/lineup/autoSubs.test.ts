@@ -28,7 +28,7 @@ describe("a starter who didn't play is replaced", () => {
 
     expect(result.substitutions).toEqual([strikerReplacedBy(FIRST)]);
     expect(result.unfilled).toEqual([]);
-    expect(result.lineup.starters).toContainEqual({ playerCode: FIRST, ...STRIKERS_CELL });
+    expect(result.lineup.starters).toContainEqual({ playerId: FIRST, ...STRIKERS_CELL });
     expect(result.lineup.bench).toEqual([STRIKER]);
   });
 
@@ -152,7 +152,7 @@ describe("when no one on the bench can play the slot", () => {
     const strikerInTheHole = {
       ...lineup,
       starters: lineup.starters.map((starter) =>
-        starter.playerCode === OTHER_STRIKER ? { ...starter, area: "attackingMidfield", lane: "leftCentre" } : starter,
+        starter.playerId === OTHER_STRIKER ? { ...starter, area: "attackingMidfield", lane: "leftCentre" } : starter,
       ),
     };
     const result = subbed(strikerInTheHole, supportStriker, plays(strikerInTheHole, [STRIKER]));

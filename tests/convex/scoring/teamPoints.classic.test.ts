@@ -17,7 +17,7 @@ const LINES = new Map([
 const classic = (changes: Parameters<typeof team>[0] = {}) => team({ set: CLASSIC_SCORING, lines: LINES, ...changes });
 
 test("S22.19 a man standing in midfield is priced by his line's row, DEF, and his slot says so", () => {
-  const midfielder = classic().starters.find((slot) => slot.playerCode === DEWSBURY_HALL)!;
+  const midfielder = classic().starters.find((slot) => slot.playerId === DEWSBURY_HALL)!;
   expect(midfielder.cell).toEqual(MIDFIELD);
   expect(midfielder.line).toBe("DEF");
   expect(midfielder.matches).toEqual([scoreMatch(recordedLineOf(DEWSBURY_HALL), CLASSIC_SCORING, "DEF")]);
@@ -26,14 +26,14 @@ test("S22.19 a man standing in midfield is priced by his line's row, DEF, and hi
 
 test("S22.19 a sub who comes on is priced by his own line, AM, not the cell he comes on in", () => {
   const scored = classic({ substitutions: [{ off: GELHARDT, on: BELLOUMI, cell: ATTACK }] });
-  const sub = scored.bench.find((slot) => slot.playerCode === BELLOUMI)!;
+  const sub = scored.bench.find((slot) => slot.playerId === BELLOUMI)!;
   expect(sub).toMatchObject({ counts: true, cell: ATTACK, line: "AM" });
   expect(sub.matches).toEqual([scoreMatch(recordedLineOf(BELLOUMI), CLASSIC_SCORING, "AM")]);
 });
 
 test("S22.8 no role, instruction or back line scores in a classic league, even when the lineup names them", () => {
   const scored = classic({
-    lineup: { starters: [{ playerCode: GELHARDT, ...ATTACK, role: "poacher" }], bench: [] },
+    lineup: { starters: [{ playerId: GELHARDT, ...ATTACK, role: "poacher" }], bench: [] },
     team: { instructions: ["shootOnSight"], backLine: null },
   });
   const [striker] = scored.starters;
@@ -43,7 +43,7 @@ test("S22.8 no role, instruction or back line scores in a classic league, even w
 
 test("S22.23 a bench man the deadline kept no line for is greyed at his bench cell, never counted", () => {
   const scored = classic({ lines: new Map([...LINES, [PHILLIPS, null]]) });
-  const keeper = scored.bench.find((slot) => slot.playerCode === PHILLIPS)!;
+  const keeper = scored.bench.find((slot) => slot.playerId === PHILLIPS)!;
   expect(keeper.counts).toBe(false);
   expect(keeper.line).toBeUndefined();
 });

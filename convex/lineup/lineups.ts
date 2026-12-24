@@ -41,7 +41,7 @@ import { basedOnShape, changedSince, rowInForce, writeRowFor } from "./lineupRow
 
 /** A lineup as a manager's browser sends it: lineup.ts's Lineup, its cells still unchecked. */
 const sentLineup = v.object({
-  starters: v.array(v.object({ playerCode: v.number(), area: v.string(), lane: v.string(), role: v.optional(v.string()) })),
+  starters: v.array(v.object({ playerId: v.number(), area: v.string(), lane: v.string(), role: v.optional(v.string()) })),
   bench: v.array(v.number()),
   /** The classic formation picked, by name, if its shape is the one the starters stand in (#991):
    *  `classic`, as rows are saved with it (schema/lineup.ts). */
@@ -118,16 +118,16 @@ export async function lineupInGameweek(ctx: QueryCtx, leagueId: Id<"leagues">, t
 }
 
 /** Players' names by code, for the refusals. */
-async function namesOf(ctx: QueryCtx, playerCodes: Iterable<number>): Promise<Map<number, string>> {
+async function namesOf(ctx: QueryCtx, playerIds: Iterable<number>): Promise<Map<number, string>> {
   const names = new Map<number, string>();
-  for (const playerCode of playerCodes) {
-    names.set(playerCode, await playerNameOf(ctx, playerCode));
+  for (const playerId of playerIds) {
+    names.set(playerId, await playerNameOf(ctx, playerId));
   }
   return names;
 }
 
 type SentLineup = Infer<typeof sentLineup>;
-type NameOf = (playerCode: number) => string;
+type NameOf = (playerId: number) => string;
 
 /** The gameweek a save now goes to, with the league's rules in force in it. Refused once the
  *  season is over, and at no other time: a gameweek the league skips changes nothing (S13.16). */
@@ -143,10 +143,10 @@ async function checkedSquad(ctx: QueryCtx, teamId: Id<"teams">, lineup: SentLine
   const squad = await squadCodes(ctx, teamId);
   const named = namedCodes(lineup);
   const names = await namesOf(ctx, new Set([...squad, ...named]));
-  const nameOf = (playerCode: number) => names.get(playerCode) ?? lostPlayerName(playerCode);
-  const outsiders = [...new Set(named.filter((playerCode) => !squad.includes(playerCode)))];
+  const nameOf = (playerId: number) => names.get(playerId) ?? lostPlayerName(playerId);
+  const outsiders = [...new Set(named.filter((playerId) => !squad.includes(playerId)))];
   if (outsiders.length > 0) refuse(lineupRefusals.notInSquad(outsiders.map(nameOf)));
-  const leftOut = squad.filter((playerCode) => !named.includes(playerCode));
+  const leftOut = squad.filter((playerId) => !named.includes(playerId));
   if (leftOut.length > 0) refuse(lineupRefusals.leftOut(leftOut.map(nameOf)));
   return nameOf;
 }
@@ -184,8 +184,8 @@ function checkInstructions(lineup: SentLineup, rules: LeagueRules): void {
  *  removed from the set is saved on the role he'd get dropped into his slot on, his best-star one
  *  (spec/05 `S05.53`; #841, #2299). */
 async function withRolesFixed(ctx: QueryCtx, starters: SentLineup["starters"], positions: PlayerPositions, rules: LeagueRules) {
-  const placed = starters.map(({ playerCode, role, ...cell }) => ({ playerCode, ...heldCell(cell), ...(role !== undefined && { role }) }));
-  const onCut = placed.filter(onCutRole).map(({ playerCode }) => playerCode);
+  const placed = starters.map(({ playerId, role, ...cell }) => ({ playerId, ...heldCell(cell), ...(role !== undefined && { role }) }));
+  const onCut = placed.filter(onCutRole).map(({ playerId }) => playerId);
   return withCutRolesDropped(placed, positions, await starsLookupIn(ctx, onCut, gameModeOf(rules)));
 }
 

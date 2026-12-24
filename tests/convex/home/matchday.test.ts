@@ -10,8 +10,8 @@ import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 const MARGINS = { beforeMs: 3 * HOUR_MS, afterMs: 2 * HOUR_MS };
 const FULL_TIME_AFTER = 115 * MINUTE_MS;
 const at = (iso: string) => Date.parse(iso);
-const match = (fixtureCode: number, kickoff: string, played = true): MatchdayMatch => ({
-  fixtureCode,
+const match = (fixtureId: number, kickoff: string, played = true): MatchdayMatch => ({
+  fixtureId,
   kickoff: at(kickoff),
   fullTimeAt: played ? at(kickoff) + FULL_TIME_AFTER : null,
 });
@@ -25,9 +25,9 @@ const MONDAY = match(4, "2026-11-09T20:00:00Z");
 describe("the matchdays", () => {
   test("a Saturday to Monday gameweek has three, each from 3 hours before its first kickoff to 2 after its last final whistle", () => {
     expect(matchdays([MONDAY, SATURDAY_LATE, SUNDAY, SATURDAY_EARLY], MARGINS)).toEqual([
-      { start: at("2026-11-07T09:30:00Z"), end: at("2026-11-07T17:30:00Z") + FULL_TIME_AFTER + 2 * HOUR_MS, fixtureCodes: [2, 1] },
-      { start: at("2026-11-08T11:00:00Z"), end: at("2026-11-08T14:00:00Z") + FULL_TIME_AFTER + 2 * HOUR_MS, fixtureCodes: [3] },
-      { start: at("2026-11-09T17:00:00Z"), end: at("2026-11-09T20:00:00Z") + FULL_TIME_AFTER + 2 * HOUR_MS, fixtureCodes: [4] },
+      { start: at("2026-11-07T09:30:00Z"), end: at("2026-11-07T17:30:00Z") + FULL_TIME_AFTER + 2 * HOUR_MS, fixtureIds: [2, 1] },
+      { start: at("2026-11-08T11:00:00Z"), end: at("2026-11-08T14:00:00Z") + FULL_TIME_AFTER + 2 * HOUR_MS, fixtureIds: [3] },
+      { start: at("2026-11-09T17:00:00Z"), end: at("2026-11-09T20:00:00Z") + FULL_TIME_AFTER + 2 * HOUR_MS, fixtureIds: [4] },
     ]);
   });
 
@@ -35,18 +35,18 @@ describe("the matchdays", () => {
     const late = match(5, "2026-11-07T20:00:00Z");
     const early = match(6, "2026-11-08T01:30:00Z");
     expect(matchdays([late, early], MARGINS)).toEqual([
-      { start: at("2026-11-07T17:00:00Z"), end: at("2026-11-08T01:30:00Z") + FULL_TIME_AFTER + 2 * HOUR_MS, fixtureCodes: [5, 6] },
+      { start: at("2026-11-07T17:00:00Z"), end: at("2026-11-08T01:30:00Z") + FULL_TIME_AFTER + 2 * HOUR_MS, fixtureIds: [5, 6] },
     ]);
   });
 
   test("the day is the UK's: 23:30 UK time in summer is the next day in UTC terms, but the same day here", () => {
     const evening = match(7, "2026-08-22T17:00:00Z");
     const lateBst = match(8, "2026-08-22T22:30:00Z"); // 23:30 BST, Saturday
-    expect(matchdays([evening, lateBst], { beforeMs: 0, afterMs: 0 }).map((day) => day.fixtureCodes)).toEqual([[7, 8]]);
+    expect(matchdays([evening, lateBst], { beforeMs: 0, afterMs: 0 }).map((day) => day.fixtureIds)).toEqual([[7, 8]]);
   });
 
   test("a match with no time is on no matchday", () => {
-    expect(matchdays([{ fixtureCode: 9, kickoff: null, fullTimeAt: null }], MARGINS)).toEqual([]);
+    expect(matchdays([{ fixtureId: 9, kickoff: null, fullTimeAt: null }], MARGINS)).toEqual([]);
   });
 
   test("a match not yet at full time holds its day open to the live tick's horizon, no further", () => {
@@ -60,13 +60,13 @@ describe("the matchday open now", () => {
 
   test("opens 3 hours before the first kickoff, not a minute sooner", () => {
     expect(matchdayAt(gameweek, MARGINS, at("2026-11-07T09:29:00Z"))).toBeNull();
-    expect(matchdayAt(gameweek, MARGINS, at("2026-11-07T09:30:00Z"))?.fixtureCodes).toEqual([1, 2]);
+    expect(matchdayAt(gameweek, MARGINS, at("2026-11-07T09:30:00Z"))?.fixtureIds).toEqual([1, 2]);
   });
 
   test("closes 2 hours after the last final whistle, and the home is quiet until the next", () => {
     const close = at("2026-11-07T17:30:00Z") + FULL_TIME_AFTER + 2 * HOUR_MS;
     expect(matchdayAt(gameweek, MARGINS, close - 1)).not.toBeNull();
     expect(matchdayAt(gameweek, MARGINS, close)).toBeNull();
-    expect(matchdayAt(gameweek, MARGINS, at("2026-11-08T12:00:00Z"))?.fixtureCodes).toEqual([3]);
+    expect(matchdayAt(gameweek, MARGINS, at("2026-11-08T12:00:00Z"))?.fixtureIds).toEqual([3]);
   });
 });

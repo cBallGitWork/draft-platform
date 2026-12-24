@@ -22,8 +22,8 @@ const deadline = previewSeason.deadlineOf(PREVIEW_GAMEWEEK);
 const firstRun = clockHourOf(deadline - 18 * HOUR_MS);
 const secondRun = clockHourOf(deadline - 6 * HOUR_MS);
 
-const player = (playerCode: number, playerName: string, position: Position, clubShort: Parameters<typeof previewClub>[0], recentPoints: number | null) => ({
-  playerCode,
+const player = (playerId: number, playerName: string, position: Position, clubShort: Parameters<typeof previewClub>[0], recentPoints: number | null) => ({
+  playerId,
   playerName,
   positions: [position],
   club: previewClub(clubShort),

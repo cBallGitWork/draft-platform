@@ -70,9 +70,9 @@ export const storeLeague = internalMutation({
       return async (held) => ({
         bench: keptBench(held.bench, mode.showsStars ? await starsOfPlayers(ctx, held.bench) : new Map(), mode),
         players: await Promise.all(
-          namedCodes(held).map(async (playerCode) => {
-            const { line, ...then } = await playerNow(playerCode);
-            return { playerCode, ...then, ...(mode.classic && line !== null && { line }) };
+          namedCodes(held).map(async (playerId) => {
+            const { line, ...then } = await playerNow(playerId);
+            return { playerId, ...then, ...(mode.classic && line !== null && { line }) };
           }),
         ),
       });
@@ -124,9 +124,9 @@ export function keptBench(
   stars: ReadonlyMap<number, RoleStars[]>,
   mode: Pick<GameMode, "showsStars">,
 ): Doc<"deadlineStars">["bench"] {
-  return bench.map((playerCode) => ({
-    playerCode,
-    stars: mode.showsStars ? stars.get(playerCode)!.filter((rating) => typeof rating.stars === "number") : [],
+  return bench.map((playerId) => ({
+    playerId,
+    stars: mode.showsStars ? stars.get(playerId)!.filter((rating) => typeof rating.stars === "number") : [],
   }));
 }
 
@@ -156,7 +156,7 @@ export const keepMissing = internalMutation({
 });
 
 const pricedPlayerShape = v.object({
-  playerCode: v.number(),
+  playerId: v.number(),
   matches: v.number(),
   ratings: v.array(v.object({ area: areaShape, role: v.string(), perMatch: v.number() })),
 });
@@ -177,21 +177,21 @@ export const rebuildLeague = internalMutation({
       if (season === null) throw new Error("No match held has a kickoff, so there is no season to rate");
       const kickoffOf = kickoffReader(ctx);
       const heldThen = lockedBy(ctx, deadline);
-      const page = await ctx.db.query("playerRoleStars").withIndex("by_playerCode").paginate({ numItems: PLAYERS_PAGE, cursor });
+      const page = await ctx.db.query("playerRoleStars").withIndex("by_playerId").paginate({ numItems: PLAYERS_PAGE, cursor });
       const all = [...priced];
-      for (const { playerCode } of page.page) {
-        const his = await pricedRow(ctx, playerCode, season, set, await positionsOf(playerCode), kickoffOf, heldThen);
-        if (his !== null) all.push({ playerCode, matches: his.matches, ratings: [...his.ratings] });
+      for (const { playerId } of page.page) {
+        const his = await pricedRow(ctx, playerId, season, set, await positionsOf(playerId), kickoffOf, heldThen);
+        if (his !== null) all.push({ playerId, matches: his.matches, ratings: [...his.ratings] });
       }
       if (!page.isDone) {
         await ctx.scheduler.runAfter(0, internal.stars.deadlineStars.rebuildLeague, { leagueId, gameweek, cursor: page.continueCursor, priced: all });
         return null;
       }
       const ranked = rankedRatings(all);
-      const starsOf = new Map(all.map(({ playerCode }, index) => [playerCode, ranked[index].map(({ area, role, stars }) => ({ area, role, stars }))]));
+      const starsOf = new Map(all.map(({ playerId }, index) => [playerId, ranked[index].map(({ area, role, stars }) => ({ area, role, stars }))]));
       const mode = gameModeOf((await seasonRules(ctx, leagueId)).inGameweek(gameweek));
       // A bench man with no rated matches by the deadline had no stars then either, so none are kept.
-      return async ({ bench }) => ({ bench: keptBench(bench, new Map(bench.map((playerCode) => [playerCode, starsOf.get(playerCode) ?? []])), mode) });
+      return async ({ bench }) => ({ bench: keptBench(bench, new Map(bench.map((playerId) => [playerId, starsOf.get(playerId) ?? []])), mode) });
     });
     return null;
   },
@@ -199,9 +199,9 @@ export const rebuildLeague = internalMutation({
 
 /** Whether a match's records were final at `deadline`: it locked by then, or, with no lock time
  *  held, kicked off before it. */
-function lockedBy(ctx: QueryCtx, deadline: number): (fixtureCode: number, kickoff: number) => Promise<boolean> {
-  const lockedAt = readOnce(async (fixtureCode: number) => (await statusOf(ctx, fixtureCode))?.lockedAt);
-  return async (fixtureCode, kickoff) => ((await lockedAt(fixtureCode)) ?? kickoff) <= deadline;
+function lockedBy(ctx: QueryCtx, deadline: number): (fixtureId: number, kickoff: number) => Promise<boolean> {
+  const lockedAt = readOnce(async (fixtureId: number) => (await statusOf(ctx, fixtureId))?.lockedAt);
+  return async (fixtureId, kickoff) => ((await lockedAt(fixtureId)) ?? kickoff) <= deadline;
 }
 
 /** Whether any of the gameweek's matches has locked, after which stars may have moved. */
@@ -225,7 +225,7 @@ function keptRows(ctx: QueryCtx, leagueId: Id<"leagues">, gameweek: number, team
 /** A man a lineup names, as scoring reads him: his club, null for one the football sync doesn't
  *  hold, his positions, and his line in a classic league (spec/22), null while he has none. */
 export interface LineupPlayer {
-  clubCode: number | null;
+  clubId: number | null;
   positions: Position[];
   line: Line | null;
 }
@@ -234,7 +234,7 @@ export interface LineupPlayer {
 export function playerReader(ctx: QueryCtx, now: { positionsOf: PositionsNow; lineOf: LineNow }): (code: number) => Promise<LineupPlayer> {
   return readOnce(async (code: number): Promise<LineupPlayer> => {
     const held = await playerByCode(ctx, code);
-    return { clubCode: held?.clubCode ?? null, positions: await now.positionsOf(code), line: await now.lineOf(code) };
+    return { clubId: held?.clubId ?? null, positions: await now.positionsOf(code), line: await now.lineOf(code) };
   });
 }
 
@@ -284,8 +284,8 @@ export async function keptAtDeadline(
     rows.map((row) => [
       row.teamId,
       {
-        stars: new Map(row.bench.map(({ playerCode, stars }) => [playerCode, stars])),
-        players: new Map((row.players ?? []).map(({ playerCode, ...then }) => [playerCode, then])),
+        stars: new Map(row.bench.map(({ playerId, stars }) => [playerId, stars])),
+        players: new Map((row.players ?? []).map(({ playerId, ...then }) => [playerId, then])),
       },
     ]),
   );

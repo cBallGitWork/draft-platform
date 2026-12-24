@@ -12,12 +12,12 @@ import type { TradePick } from "./tradePicks";
 // from tradeClose.ts, which closes offers.
 
 /** The log line for an offer naming a player the football sync doesn't hold. */
-export const unheldTradedWords = (playerCode: number) => `A trade offer names player ${playerCode}, whom the football sync doesn't hold`;
+export const unheldTradedWords = (playerId: number) => `A trade offer names player ${playerId}, whom the football sync doesn't hold`;
 
 /** A player's name, as a trade's letters name him: an offer names only players the football sync
  *  holds, and it never deletes one. */
-export async function tradedName(ctx: QueryCtx, playerCode: number): Promise<string> {
-  return (await heldPlayerByCode(ctx, playerCode, unheldTradedWords(playerCode))).name;
+export async function tradedName(ctx: QueryCtx, playerId: number): Promise<string> {
+  return (await heldPlayerByCode(ctx, playerId, unheldTradedWords(playerId))).name;
 }
 
 /** A trade as its letters read it: an offer, or a pick trade that went through (tradePicks.ts). */
@@ -74,9 +74,9 @@ async function namedPick(ctx: QueryCtx, pick: TradePick) {
 }
 
 /** One side of a trade as its `tradeMade` event names it (#1491): its players, and its pick, if any. */
-export async function tradedSideOf(ctx: QueryCtx, playerCodes: readonly number[], pick: TradePick | undefined): Promise<TradedSide> {
+export async function tradedSideOf(ctx: QueryCtx, playerIds: readonly number[], pick: TradePick | undefined): Promise<TradedSide> {
   return {
-    players: await Promise.all(playerCodes.map(async (playerCode) => ({ playerCode, playerName: await tradedName(ctx, playerCode) }))),
+    players: await Promise.all(playerIds.map(async (playerId) => ({ playerId, playerName: await tradedName(ctx, playerId) }))),
     picks: pick === undefined ? [] : [await namedPick(ctx, pick)],
   };
 }

@@ -22,7 +22,7 @@ export function readEach<Match>(matches: Match[], codeOf: (match: Match) => numb
       scores.reads.push(read(match));
     } catch (error: unknown) {
       if (!(error instanceof Error)) throw error;
-      scores.problems.push({ fixtureCode: codeOf(match), problem: error.message });
+      scores.problems.push({ fixtureId: codeOf(match), problem: error.message });
     }
   }
   return scores;

@@ -28,7 +28,7 @@ const BRENTFORD = { code: 94, name: "Brentford", shortName: "BRE" };
 
 /** A second position, so a CM filter finds him. */
 const RICE: HeldPlayer = { ...CDM_RICE, positions: ["CDM", "CM"] };
-const MBEUMO: HeldPlayer = { code: 1003, name: "Mbeumo", fullName: "Bryan Mbeumo", clubCode: BRENTFORD.code, positions: ["W", "ST"] };
+const MBEUMO: HeldPlayer = { code: 1003, name: "Mbeumo", fullName: "Bryan Mbeumo", clubId: BRENTFORD.code, positions: ["W", "ST"] };
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -40,8 +40,8 @@ beforeEach(async () => {
     await insertPlayers(ctx, [SAKA, RICE, MBEUMO, PALMER]);
     await insertDroppedPlayer(ctx, GONE, Date.now());
     // Saka is Ann's and Palmer Bob's.
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerCode: SAKA.code });
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerCode: PALMER.code });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: SAKA.code });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: PALMER.code });
   });
 });
 
@@ -90,7 +90,7 @@ describe("the filters", () => {
 
   test("on waivers: a player on them is listed there, with the run that can first take him, and is no free agent (#1200)", async () => {
     // Wednesday 13 January 2027 at 19:00, winter: the league's first runs are Wednesday and Thursday at 18:00.
-    await t.run((ctx) => ctx.db.insert("waiverPlayers", { leagueId, playerCode: MBEUMO.code, claimableFrom: Date.UTC(2027, 0, 13, 19, 0) }));
+    await t.run((ctx) => ctx.db.insert("waiverPlayers", { leagueId, playerId: MBEUMO.code, claimableFrom: Date.UTC(2027, 0, 13, 19, 0) }));
     expect(await namesListed({ availability: "onWaivers" })).toEqual(["Mbeumo"]);
     expect(await namesListed({ availability: "freeAgents" })).toEqual(["Rice"]);
     const mbeumo = (await listAs(ANN)).players.find((player) => player.code === MBEUMO.code);
@@ -98,11 +98,11 @@ describe("the filters", () => {
   });
 
   test("the run that can first take him is worked out at the minute from the hour's waiver clock, so the list never reads it (#1467, #2008)", async () => {
-    await t.run((ctx) => ctx.db.insert("waiverPlayers", { leagueId, playerCode: MBEUMO.code, claimableFrom: Date.UTC(2027, 0, 13, 19, 0) }));
+    await t.run((ctx) => ctx.db.insert("waiverPlayers", { leagueId, playerId: MBEUMO.code, claimableFrom: Date.UTC(2027, 0, 13, 19, 0) }));
     const firstRunOf = await firstRunsOf(await actingAs(t, ANN), leagueId, Date.UTC(2027, 0, 15, 12, 0));
     // By Friday noon, Thursday's run has gone without taking him, so the next is Wednesday's.
     expect(firstRunOf(Date.UTC(2027, 0, 13, 19, 0))).toEqual({ at: Date.UTC(2027, 0, 20, 18, 0), skippedIf: null });
-    expect((await serverList(await actingAs(t, ANN), { leagueId, clubCode: null, stat: null })).players.find(({ code }) => code === MBEUMO.code)?.onWaivers).toEqual({ claimableFrom: Date.UTC(2027, 0, 13, 19, 0) });
+    expect((await serverList(await actingAs(t, ANN), { leagueId, clubId: null, stat: null })).players.find(({ code }) => code === MBEUMO.code)?.onWaivers).toEqual({ claimableFrom: Date.UTC(2027, 0, 13, 19, 0) });
   });
 
   test("by position: a player with it among his positions", async () => {
@@ -112,18 +112,18 @@ describe("the filters", () => {
   });
 
   test("by club", async () => {
-    expect(await namesListed({ clubCode: ARSENAL.code })).toEqual(["Rice", "Saka"]);
+    expect(await namesListed({ clubId: ARSENAL.code })).toEqual(["Rice", "Saka"]);
   });
 
   test("together: Arsenal's free agents who play CDM", async () => {
-    expect(await namesListed({ availability: "freeAgents", clubCode: ARSENAL.code, position: "CDM" })).toEqual(["Rice"]);
-    expect(await namesListed({ availability: "owned", clubCode: BRENTFORD.code })).toEqual([]);
+    expect(await namesListed({ availability: "freeAgents", clubId: ARSENAL.code, position: "CDM" })).toEqual(["Rice"]);
+    expect(await namesListed({ availability: "owned", clubId: BRENTFORD.code })).toEqual([]);
   });
 
   test("a player owned in another league is a free agent in this one", async () => {
     const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Another league");
     const [otherTeam] = await addManagers(t, otherLeague, [MANAGERS[2]]);
-    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId: otherLeague, teamId: otherTeam, playerCode: RICE.code }));
+    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId: otherLeague, teamId: otherTeam, playerId: RICE.code }));
     expect(await namesListed({ availability: "freeAgents" })).toEqual(["Mbeumo", "Rice"]);
   });
 });
@@ -176,10 +176,10 @@ describe("any stat, as a season total (spec/19, sortable by any stat)", () => {
   // Saka and Mbeumo have goals this season, Palmer more last season, and Rice no totals at all.
   beforeEach(() =>
     t.run(async (ctx) => {
-      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON, playerCode: SAKA.code, stats: { goals_scored: 3, expected_goals: 2.5 } });
-      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON, playerCode: MBEUMO.code, stats: { goals_scored: 5, expected_goals: 1.25 } });
-      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON, playerCode: PALMER.code, stats: { expected_goals: 0.5 } });
-      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON - 1, playerCode: PALMER.code, stats: { goals_scored: 22 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON, playerId: SAKA.code, stats: { goals_scored: 3, expected_goals: 2.5 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON, playerId: MBEUMO.code, stats: { goals_scored: 5, expected_goals: 1.25 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON, playerId: PALMER.code, stats: { expected_goals: 0.5 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON - 1, playerId: PALMER.code, stats: { goals_scored: 22 } });
     }),
   );
   const totalsListed = async (stat: string, sort: PlayersSort = { by: "stat", descending: true }, filters: Partial<PlayersFilters> = {}) =>
@@ -204,7 +204,7 @@ describe("any stat, as a season total (spec/19, sortable by any stat)", () => {
   });
 
   test("shown while another column sorts, and with the filters", async () => {
-    expect(await totalsListed("goals_scored", BY_NAME, { clubCode: ARSENAL.code })).toEqual([
+    expect(await totalsListed("goals_scored", BY_NAME, { clubId: ARSENAL.code })).toEqual([
       ["Rice", 0],
       ["Saka", 3],
     ]);
@@ -244,7 +244,7 @@ describe("any stat, as a season total (spec/19, sortable by any stat)", () => {
   const holdTotalsPastTheCap = () =>
     t.run(async (ctx) => {
       for (let code = 0; code < SEASON_PLAYERS_MOST; code += 1) {
-        await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON, playerCode: 50_000 + code, stats: {} });
+        await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: THIS_SEASON, playerId: 50_000 + code, stats: {} });
       }
     });
 
@@ -255,7 +255,7 @@ describe("any stat, as a season total (spec/19, sortable by any stat)", () => {
 
   test("the list reads each player's totals from his own row, never the season's every total (#1559)", async () => {
     await holdTotalsPastTheCap();
-    expect(await totalsListed("goals_scored", BY_NAME, { clubCode: ARSENAL.code })).toEqual([
+    expect(await totalsListed("goals_scored", BY_NAME, { clubId: ARSENAL.code })).toEqual([
       ["Rice", 0],
       ["Saka", 3],
     ]);
@@ -277,11 +277,11 @@ test(`more than ${LISTED_PLAYERS_MOST} current players throws, never a silent cu
   await t.run(async (ctx) => {
     let code = 10_000;
     for (let club = 0; club < clubsNeeded; club += 1) {
-      const clubCode = 500 + club;
-      await ctx.db.insert("clubs", { code: clubCode, name: `Club ${club}`, shortName: `C${club}` });
+      const clubId = 500 + club;
+      await ctx.db.insert("clubs", { code: clubId, name: `Club ${club}`, shortName: `C${club}` });
       for (let each = 0; each < CLUB_PLAYERS_MOST; each += 1) {
         code += 1;
-        await ctx.db.insert("players", { code, name: `P${code}`, fullName: `Player ${code}`, clubCode });
+        await ctx.db.insert("players", { code, name: `P${code}`, fullName: `Player ${code}`, clubId });
       }
     }
   });

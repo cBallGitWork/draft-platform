@@ -41,7 +41,7 @@ export const tableTables = {
     teamId: v.id("teams"),
     points: v.number(),
     /** The gameweek's matches it was scored from: a match moved in or out since reopens it. */
-    fixtureCodes: v.array(v.number()),
+    fixtureIds: v.array(v.number()),
     storedAt: v.number(),
   }).index("by_leagueId_and_gameweek", ["leagueId", "gameweek"]),
   /** A league's awards (spec/09, Awards), each awarded once and never again, so Mail tells it once,
@@ -63,7 +63,7 @@ export const tableTables = {
         leagueId: v.id("leagues"),
         /** The year the season starts, as shared/time.ts's `seasonStartYear`. */
         season: v.number(),
-        playerCode: v.number(),
+        playerId: v.number(),
         points: v.number(),
         games: v.number(),
         awardedAt: v.number(),
@@ -83,7 +83,7 @@ export const tableTables = {
     /** The league's teams it was scored for: a team added or removed since sets it aside. */
     teamIds: v.array(v.id("teams")),
     /** The gameweek's matches it was scored from: a match moved in or out since sets it aside. */
-    fixtureCodes: v.array(v.number()),
+    fixtureIds: v.array(v.number()),
     /** Each team's points, or why the gameweek can't be scored (gameweekScores.ts's unscored). */
     teams: v.union(
       v.object({ kind: v.literal("scored"), scores: v.array(v.object({ teamId: v.id("teams"), points: v.number(), provisional: v.boolean() })) }),
@@ -98,14 +98,14 @@ export const tableTables = {
         kind: v.literal("read"),
         lines: v.array(
           v.object({
-            fixtureCode: v.number(),
+            fixtureId: v.number(),
             key: v.string(),
             text: v.string(),
             points: v.union(v.string(), v.null()),
-            men: v.optional(v.array(v.object({ playerCode: v.number(), name: v.string() }))),
+            men: v.optional(v.array(v.object({ playerId: v.number(), name: v.string() }))),
           }),
         ),
-        delays: v.array(v.object({ fixtureCode: v.number(), delayedFrom: v.union(v.number(), v.null()) })),
+        delays: v.array(v.object({ fixtureId: v.number(), delayedFrom: v.union(v.number(), v.null()) })),
       }),
       v.object({ kind: v.literal("unread"), reason: v.string() }),
     ),
@@ -117,16 +117,16 @@ export const tableTables = {
   pointsOverrides: defineTable({
     leagueId: v.id("leagues"),
     gameweek: v.number(),
-    fixtureCode: v.number(),
-    playerCode: v.number(),
+    fixtureId: v.number(),
+    playerId: v.number(),
     points: v.number(),
     reason: v.string(),
     /** Who set it, by email, and when. */
     by: v.string(),
     at: v.number(),
   })
-    .index("by_leagueId_and_fixtureCode_and_playerCode", ["leagueId", "fixtureCode", "playerCode"])
-    .index("by_leagueId_and_playerCode", ["leagueId", "playerCode"]),
+    .index("by_leagueId_and_fixtureId_and_playerId", ["leagueId", "fixtureId", "playerId"])
+    .index("by_leagueId_and_playerId", ["leagueId", "playerId"]),
   /** A commissioner's override of one team's total in one gameweek (#903, spec/14 S14.3): its
    *  total there, the head-to-head and the table following it, standing over the gameweek's
    *  player overrides and any later correction until changed or removed. One row a league,

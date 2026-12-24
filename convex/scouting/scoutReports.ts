@@ -40,18 +40,18 @@ export const brief = internalQuery({
   handler: async (ctx, { scoutId, now }) => {
     const scout = await ctx.db.get("scouts", scoutId);
     if (scout === null || scout.state !== "out") return null;
-    const player = await playerByCode(ctx, scout.playerCode);
+    const player = await playerByCode(ctx, scout.playerId);
     if (player === null || hasLeft(player)) return { kind: "gone" as const };
     const league = await ctx.db.get("leagues", scout.leagueId);
     if (league === null) throw new Error(`Scout ${scoutId}'s league ${scout.leagueId} doesn't exist`);
     const positions = await (await positionsNow(ctx, league._id))(player.code);
     const clubs = clubsByCode(ctx);
-    const club = await clubs(player.clubCode);
+    const club = await clubs(player.clubId);
     const mode = gameModeOf((await seasonRules(ctx, league._id)).latest);
     const stars = (await starsLookupIn(ctx, [player.code], mode))(player.code);
     const lineup = await lineupInGameweek(ctx, league._id, scout.teamId, await shapeGameweek(ctx, league, now));
     const opponentOf = (match: { home: { code: number; name: string }; away: { code: number; name: string } }) => {
-      const home = match.home.code === player.clubCode;
+      const home = match.home.code === player.clubId;
       return { opponent: (home ? match.away : match.home).name, home };
     };
     const facts: ScoutBrief = {
@@ -70,7 +70,7 @@ export const brief = internalQuery({
         minutes: match.minutes,
         points: match.points.map(({ position, total }) => ({ position, total })),
       })),
-      fixtures: (await nextFixtures(ctx, player.clubCode, now, clubs)).map((fixture) => ({ ...opponentOf(fixture), gameweek: fixture.gameweek })),
+      fixtures: (await nextFixtures(ctx, player.clubId, now, clubs)).map((fixture) => ({ ...opponentOf(fixture), gameweek: fixture.gameweek })),
     };
     return { kind: "brief" as const, prompt: reportPrompt(facts, mode) };
   },
@@ -171,7 +171,7 @@ async function backWithNoReport(ctx: MutationCtx, scout: Doc<"scouts">): Promise
 
 /** The scouted player's name for a letter, or his code once the football data no longer holds him. */
 async function scoutedName(ctx: QueryCtx, scout: Doc<"scouts">): Promise<string> {
-  return (await playerByCode(ctx, scout.playerCode))?.name ?? `player ${scout.playerCode}`;
+  return (await playerByCode(ctx, scout.playerId))?.name ?? `player ${scout.playerId}`;
 }
 
 /** Files the letter to the team's manager alone: no other team can tell whom it scouts. A team

@@ -54,7 +54,7 @@ import {
 
 /** The list asks Scouting for every player nobody has drafted, by name; the tab, Find and the
  *  column heads work on them here, as the figures they sort by are the draft room's own. */
-const UNDRAFTED: PlayersFilters = { availability: "freeAgents", position: null, clubCode: null };
+const UNDRAFTED: PlayersFilters = { availability: "freeAgents", position: null, clubId: null };
 const BY_NAME: PlayersSort = { by: "name", descending: false };
 
 type Column = "positions" | RoomSortColumn;

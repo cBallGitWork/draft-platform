@@ -62,11 +62,11 @@ export const everyone = query({
 /** The area of the player's main position now, or null with none: for a player `everyone` gives no
  *  area. Anyone not in the league is refused. */
 export const areaOf = query({
-  args: { leagueId: v.id("leagues"), playerCode: v.number() },
+  args: { leagueId: v.id("leagues"), playerId: v.number() },
   returns: v.union(areaShape, v.null()),
-  handler: async (ctx, { leagueId, playerCode }) => {
+  handler: async (ctx, { leagueId, playerId }) => {
     await memberOf(ctx, leagueId);
-    return mainArea(await (await positionsNow(ctx, leagueId))(playerCode));
+    return mainArea(await (await positionsNow(ctx, leagueId))(playerId));
   },
 });
 
@@ -76,12 +76,12 @@ export const areaOf = query({
  *  holds. The site asks `everyone` and `areaOf` instead; this stays for a page still open from
  *  before them, and can go in a later change. */
 export const figures = query({
-  args: { leagueId: v.id("leagues"), playerCode: v.number(), stat: v.union(v.string(), v.null()), period: v.optional(period) },
+  args: { leagueId: v.id("leagues"), playerId: v.number(), stat: v.union(v.string(), v.null()), period: v.optional(period) },
   returns: per90Panel,
-  handler: async (ctx, { leagueId, playerCode, stat, period = DEFAULT_PERIOD }): Promise<Per90Panel> => {
+  handler: async (ctx, { leagueId, playerId, stat, period = DEFAULT_PERIOD }): Promise<Per90Panel> => {
     await memberOf(ctx, leagueId);
     const { weighed, ranked } = await weigher(ctx, leagueId, stat, period);
-    return per90PanelOf(await weighed(playerCode), ranked, stat);
+    return per90PanelOf(await weighed(playerId), ranked, stat);
   },
 });
 

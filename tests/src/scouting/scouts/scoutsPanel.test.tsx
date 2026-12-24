@@ -35,11 +35,11 @@ const WOOD = 7;
 const SAKA = 9;
 // The start of a minute, so the panel's minute clock (useMinute) reads it exactly.
 const now = Date.UTC(2026, 10, 11, 9, 30);
-const WOOD_REPORT = { playerCode: WOOD, name: "Wood", sentAt: now - 2 * DAY_MS, writtenAt: now - DAY_MS, text: "A natural target man." };
-const SAKA_REPORT = { playerCode: SAKA, name: "Saka", sentAt: now - 9 * DAY_MS, writtenAt: now - 8 * DAY_MS, text: "Starts every week." };
+const WOOD_REPORT = { playerId: WOOD, name: "Wood", sentAt: now - 2 * DAY_MS, writtenAt: now - DAY_MS, text: "A natural target man." };
+const SAKA_REPORT = { playerId: SAKA, name: "Saka", sentAt: now - 9 * DAY_MS, writtenAt: now - 8 * DAY_MS, text: "Starts every week." };
 const MINE: MyScouts = {
   scouts: 3,
-  out: [{ playerCode: PALMER, name: "Palmer", sentAt: now - 10 * HOUR_MS, dueAt: now + 14 * HOUR_MS + 30 * MINUTE_MS }],
+  out: [{ playerId: PALMER, name: "Palmer", sentAt: now - 10 * HOUR_MS, dueAt: now + 14 * HOUR_MS + 30 * MINUTE_MS }],
   reports: [WOOD_REPORT, SAKA_REPORT],
   left: [],
 };
@@ -80,7 +80,7 @@ describe("the Scouts panel", () => {
   });
 
   it("BG-220 (spec/19 Scouts): a scout back from a player who left the Premier League says so on his row, newest back first", async () => {
-    const left = { playerCode: PALMER, name: "Palmer", sentAt: now - 3 * DAY_MS };
+    const left = { playerId: PALMER, name: "Palmer", sentAt: now - 3 * DAY_MS };
     openScouting({ mine: { scouts: 3, out: [], reports: [WOOD_REPORT, SAKA_REPORT], left: [left] } });
     const rows = within(within(await scoutsPanel()).getByRole("list", { name: SCOUTS_TITLE })).getAllByRole("listitem");
     expect(rows[0].textContent).toContain(reportInOnWords("Wood"));
@@ -133,7 +133,7 @@ describe("the Scouts panel", () => {
   });
 
   it("can't send a scout again to a player one is already out on", async () => {
-    openScouting({ mine: { ...MINE, out: [{ playerCode: WOOD, name: "Wood", sentAt: now, dueAt: now + DAY_MS }] } });
+    openScouting({ mine: { ...MINE, out: [{ playerId: WOOD, name: "Wood", sentAt: now, dueAt: now + DAY_MS }] } });
     await userEvent.click(within(await scoutsPanel()).getByRole("button", { name: readNamedLabel("Wood", WOOD_REPORT.writtenAt) }));
     expect(within(screen.getByRole("region", { name: reportTitle("Wood") })).getByRole("button", { name: scoutAgainWords }).hasAttribute("disabled")).toBe(true);
   });

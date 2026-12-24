@@ -42,11 +42,11 @@ beforeEach(async () => {
   league = await seasonPointsLeague();
 });
 
-const cardTotal = (playerCode: number) => cardTotalOf(league, playerCode);
+const cardTotal = (playerId: number) => cardTotalOf(league, playerId);
 
-const overrides = (playerCode: number, { code: fixtureCode, gameweek }: { code: number; gameweek: number | null }, points: number, leagueId = league.leagueId) =>
+const overrides = (playerId: number, { code: fixtureId, gameweek }: { code: number; gameweek: number | null }, points: number, leagueId = league.leagueId) =>
   league.t.run(async (ctx) => {
-    await ctx.db.insert("pointsOverrides", { leagueId, gameweek: gameweek!, fixtureCode, playerCode, points, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF });
+    await ctx.db.insert("pointsOverrides", { leagueId, gameweek: gameweek!, fixtureId, playerId, points, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF });
   });
 
 const sakaPoints = async () => (await pointsListed(league)).get(SAKA.code);
@@ -126,7 +126,7 @@ test("rebuild sets every player's row afresh, however wrong, paging through, and
   await t.run(async (ctx) => {
     // More than a page of players with nothing priced, so the rebuild runs on to the next page.
     for (let count = 0; count < PLAYERS_PAGE; count += 1) {
-      await ctx.db.insert("players", { code: 60_000 + count, name: `P${count}`, fullName: `Player ${count}`, clubCode: CHELSEA.code });
+      await ctx.db.insert("players", { code: 60_000 + count, name: `P${count}`, fullName: `Player ${count}`, clubId: CHELSEA.code });
     }
   });
   await refresh(league);

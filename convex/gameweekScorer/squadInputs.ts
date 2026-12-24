@@ -35,8 +35,8 @@ export async function squadInputs(
   const lineup = lineups.get(teamId)!;
   const codes = namedCodes(lineup);
   const rows = await Promise.all(codes.map(async (code) => [code, await rowsOf(code)] as const));
-  const inMatch = <Row>(fixtureCode: number, held: (row: PlayerRows) => ReadonlyMap<number, Row>) =>
-    new Map(rows.flatMap(([code, row]) => (held(row).has(fixtureCode) ? [[code, held(row).get(fixtureCode)!] as const] : [])));
+  const inMatch = <Row>(fixtureId: number, held: (row: PlayerRows) => ReadonlyMap<number, Row>) =>
+    new Map(rows.flatMap(([code, row]) => (held(row).has(fixtureId) ? [[code, held(row).get(fixtureId)!] as const] : [])));
   const matches = await Promise.all(
     fixtures.map(async (fixture) => ({
       fixture,

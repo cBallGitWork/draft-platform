@@ -58,11 +58,11 @@ describe("from the recorded 2026/27 season", () => {
     const doubled = season.fixtures.map((fixture) =>
       fixture === rearranged ? { ...fixture, gameweek: DOUBLE_GAMEWEEK, kickoff: midweek } : fixture,
     );
-    const plays = (clubCode: number, fixture: (typeof doubled)[number]) =>
-      fixture.homeClubCode === clubCode || fixture.awayClubCode === clubCode;
-    const matchCount = (clubCode: number) =>
-      doubled.filter((fixture) => fixture.gameweek === DOUBLE_GAMEWEEK && plays(clubCode, fixture)).length;
-    expect([rearranged.homeClubCode, rearranged.awayClubCode].map(matchCount)).toEqual([2, 2]);
+    const plays = (clubId: number, fixture: (typeof doubled)[number]) =>
+      fixture.homeClubId === clubId || fixture.awayClubId === clubId;
+    const matchCount = (clubId: number) =>
+      doubled.filter((fixture) => fixture.gameweek === DOUBLE_GAMEWEEK && plays(clubId, fixture)).length;
+    expect([rearranged.homeClubId, rearranged.awayClubId].map(matchCount)).toEqual([2, 2]);
 
     expect(leagueDeadline(DOUBLE_GAMEWEEK, doubled, TIMING, NOTHING_RECORDED)).toBe(
       firstKickoff(DOUBLE_GAMEWEEK) - TIMING.minutesBeforeFirstKickoff * MINUTE_MS,

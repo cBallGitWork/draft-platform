@@ -12,19 +12,19 @@ import type { PremierLeagueSeam } from "./seam";
 export const livePremierLeague: PremierLeagueSeam = {
   useGameweeks: () => useQuery(api.football.plGameweeks.firstKickoffs, {}),
   useGameweekMatches: (gameweek) => useQuery(api.football.matchScores.ofGameweek, { gameweek }),
-  useMatch: (leagueId, now, fixtureCode) => {
-    const held = useQuery(api.match.matchPage.ofMatch, { leagueId, fixtureCode });
+  useMatch: (leagueId, now, fixtureId) => {
+    const held = useQuery(api.match.matchPage.ofMatch, { leagueId, fixtureId });
     return useMemo(() => (held === undefined || held === null ? held : matchPageAt(held, now)), [held, now]);
   },
   useStandings: () => useQuery(api.football.plStandings.ofSeason, {}),
-  useClub: (leagueId, clubCode) => useQuery(api.football.clubPage.ofClub, { leagueId, clubCode }),
-  useClubSquad: (leagueId, clubCode) => useQuery(api.scouting.clubSquad.ofClub, { leagueId, clubCode }),
+  useClub: (leagueId, clubId) => useQuery(api.football.clubPage.ofClub, { leagueId, clubId }),
+  useClubSquad: (leagueId, clubId) => useQuery(api.scouting.clubSquad.ofClub, { leagueId, clubId }),
   useAbandonedMark: () => {
     const mark = useMutation(api.match.abandonedMatches.mark);
     const unmark = useMutation(api.match.abandonedMatches.unmark);
     return useCallback(
-      (fixtureCode: number, abandoned: boolean) =>
-        refusalOf(() => (abandoned ? mark : unmark)({ fixtureCode }), "Marking a match abandoned", changeFailedWords),
+      (fixtureId: number, abandoned: boolean) =>
+        refusalOf(() => (abandoned ? mark : unmark)({ fixtureId }), "Marking a match abandoned", changeFailedWords),
       [mark, unmark],
     );
   },

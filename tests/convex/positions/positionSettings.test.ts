@@ -16,16 +16,16 @@ import { asAdmin, positionsSyncRanOnDay } from "../../support/convex/positionsSy
 import { CENTRE_BACK, movedToFullBack, played, RIGHT_BACK, startsFrom, times } from "../../support/convex/positionStarts.harness";
 import { expectRefused, freshConvex, type TestConvex } from "../../support/convex/test.harness";
 
-const BARNES = { code: 1, name: "Barnes", fullName: "Harvey Barnes", clubCode: 4 };
-const ALLEN = { code: 2, name: "Allen", fullName: "Rob Allen", clubCode: 4 };
-const AARONS = { code: 3, name: "Aarons", fullName: "Max Aarons", clubCode: 4 };
-const BURN = { code: 4, name: "Burn", fullName: "Dan Burn", clubCode: 4 };
+const BARNES = { code: 1, name: "Barnes", fullName: "Harvey Barnes", clubId: 4 };
+const ALLEN = { code: 2, name: "Allen", fullName: "Rob Allen", clubId: 4 };
+const AARONS = { code: 3, name: "Aarons", fullName: "Max Aarons", clubId: 4 };
+const BURN = { code: 4, name: "Burn", fullName: "Dan Burn", clubId: 4 };
 
 /** A Premier League player whose starts are `starts`, CB and FB approved unless `set` says more. */
 async function holdPlayer(t: TestConvex, player: typeof BARNES, starts: Start[], set: Position[] = []) {
   await t.run(async (ctx) => {
-    const clubHeld = await ctx.db.query("clubs").withIndex("by_code", (q) => q.eq("code", player.clubCode)).unique();
-    if (clubHeld === null) await ctx.db.insert("clubs", { code: player.clubCode, name: "Newcastle", shortName: "NEW" });
+    const clubHeld = await ctx.db.query("clubs").withIndex("by_code", (q) => q.eq("code", player.clubId)).unique();
+    if (clubHeld === null) await ctx.db.insert("clubs", { code: player.clubId, name: "Newcastle", shortName: "NEW" });
     await ctx.db.insert("players", player);
     await ctx.db.insert("playerPositions", { code: player.code, starts, approved: ["CB", "FB"], set, removed: [] });
   });

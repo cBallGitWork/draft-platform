@@ -37,12 +37,12 @@ const holdSeason = (season: number) =>
 
 const inAnnsSquad = (...codes: number[]) =>
   t.run(async (ctx) => {
-    for (const playerCode of codes) await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode });
+    for (const playerId of codes) await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId });
   });
-const ofPlayer = async (playerCode: number, email = ANN) =>
-  (await actingAs(t, email)).query(api.stars.playerStars.ofPlayer, { leagueId, playerCode });
-const ofPlayers = async (playerCodes: number[]) =>
-  (await actingAs(t, ANN)).query(api.stars.playerStars.ofPlayers, { leagueId, playerCodes });
+const ofPlayer = async (playerId: number, email = ANN) =>
+  (await actingAs(t, email)).query(api.stars.playerStars.ofPlayer, { leagueId, playerId });
+const ofPlayers = async (playerIds: number[]) =>
+  (await actingAs(t, ANN)).query(api.stars.playerStars.ofPlayers, { leagueId, playerIds });
 
 // Each shown test's players are in Ann's squad, so shown to her.
 
@@ -60,8 +60,8 @@ test("one with no counted match shows “—” for every role his positions pla
 test("many players at once, in the order asked", async () => {
   await inAnnsSquad(STEADY.code, SCORER.code);
   expect(await ofPlayers([STEADY.code, SCORER.code])).toEqual([
-    { playerCode: STEADY.code, stars: everyStrikerRole(3.5) },
-    { playerCode: SCORER.code, stars: everyStrikerRole(5) },
+    { playerId: STEADY.code, stars: everyStrikerRole(3.5) },
+    { playerId: SCORER.code, stars: everyStrikerRole(5) },
   ]);
 });
 
@@ -90,13 +90,13 @@ describe("who is shown whose stars (spec/19, Role stars)", () => {
     await inAnnsSquad(STEADY.code);
     expect(await ofPlayer(SCORER.code)).toBeNull();
     expect(await ofPlayers([SCORER.code, STEADY.code])).toEqual([
-      { playerCode: SCORER.code, stars: null },
-      { playerCode: STEADY.code, stars: everyStrikerRole(3.5) },
+      { playerId: SCORER.code, stars: null },
+      { playerId: STEADY.code, stars: everyStrikerRole(3.5) },
     ]);
   });
 
   test("hidden, then shown once his scout's report is in, for him alone", async () => {
-    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerCode: SCORER.code });
+    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerId: SCORER.code });
     expect(await ofPlayer(SCORER.code)).toBeNull();
     await elapse(t, SCOUT_TRIP_MS);
     expect(await ofPlayer(SCORER.code)).toEqual(everyStrikerRole(5));
@@ -105,20 +105,20 @@ describe("who is shown whose stars (spec/19, Role stars)", () => {
 
   test("a player his team let go this season stays shown", async () => {
     const commissioner = await actingAs(t, COMMISSIONER);
-    await commissioner.mutation(api.squads.squads.assign, { leagueId, playerCode: BLANK.code, teamId: annsTeam });
-    await commissioner.mutation(api.squads.squads.release, { leagueId, playerCode: BLANK.code });
+    await commissioner.mutation(api.squads.squads.assign, { leagueId, playerId: BLANK.code, teamId: annsTeam });
+    await commissioner.mutation(api.squads.squads.release, { leagueId, playerId: BLANK.code });
     expect(await ofPlayer(BLANK.code)).toEqual(everyStrikerRole(2.5));
   });
 
   test("a scouted player is hidden again once a new season starts", async () => {
-    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerCode: SCORER.code });
+    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerId: SCORER.code });
     await elapse(t, SCOUT_TRIP_MS);
     await holdSeason(seasonStartYear(Date.now()) + 1);
     expect(await ofPlayer(SCORER.code)).toBeNull();
   });
 
   test("the season is the one the server holds, so a clock already in the next one changes nothing (#2046)", async () => {
-    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerCode: SCORER.code });
+    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerId: SCORER.code });
     await elapse(t, SCOUT_TRIP_MS);
     vi.setSystemTime(Date.UTC(seasonStartYear(Date.now()) + 1, JULY, 1));
     expect(await ofPlayer(SCORER.code)).toEqual(everyStrikerRole(5));
@@ -129,11 +129,11 @@ describe("who is shown whose stars (spec/19, Role stars)", () => {
       for (const { _id } of await ctx.db.query("rounds").collect()) await ctx.db.delete("rounds", _id);
     });
     await inAnnsSquad(STEADY.code);
-    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerCode: SCORER.code });
+    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerId: SCORER.code });
     await elapse(t, SCOUT_TRIP_MS);
     expect(await ofPlayers([SCORER.code, STEADY.code])).toEqual([
-      { playerCode: SCORER.code, stars: null },
-      { playerCode: STEADY.code, stars: everyStrikerRole(3.5) },
+      { playerId: SCORER.code, stars: null },
+      { playerId: STEADY.code, stars: everyStrikerRole(3.5) },
     ]);
   });
 

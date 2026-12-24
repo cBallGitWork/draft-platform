@@ -29,7 +29,7 @@ export type AutoTeamChanges = {
 
 export type SquadNumberChanges = {
   /** Gives one of the manager's own players `number`, or null to take it away (#13). */
-  set(leagueId: Id<"leagues">, playerCode: number, number: number | null): Change;
+  set(leagueId: Id<"leagues">, playerId: number, number: number | null): Change;
 };
 
 /** The league's table and fixtures (the table's own seam) give the header band its readings; the
@@ -46,7 +46,7 @@ export type MyTeamSeam = TacticsSeam & TableSeam & SquadSeam & ClaimsSeam & {
   useOtherSquad(leagueId: Id<"leagues">, teamId: Id<"teams">): OtherSquad | undefined;
   /** One of its players' last gameweek, for his panel's Last GW block (spec/12 S12.44), live (a
    *  hook): undefined while it loads, or with no player picked (null). */
-  useLastGameweek(leagueId: Id<"leagues">, playerCode: number | null): LastGameweek | undefined;
+  useLastGameweek(leagueId: Id<"leagues">, playerId: number | null): LastGameweek | undefined;
   /** The changes to its squad numbers (a hook). */
   useSquadNumbers(): SquadNumberChanges;
   /** The months it was Manager of the Month in, as "2026-10", oldest first, for the header band

@@ -23,7 +23,7 @@ const fillAnnsSquadTo = async (short: number) => {
   const extra = Array.from({ length: MOST_IN_SQUAD - short - have }, (_, i) => 9500 + i);
   await holdPlayers(w.t, extra);
   await w.t.run(async (ctx) => {
-    for (const playerCode of extra) await ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId: w.annsTeam, playerCode });
+    for (const playerId of extra) await ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId: w.annsTeam, playerId });
   });
 };
 
@@ -46,7 +46,7 @@ describe("a review's end (#1325)", () => {
     };
     expect(await w.lettersTo(CAT)).toContainEqual(letter);
     expect(await w.lettersTo(ANN)).toContainEqual(letter);
-    await (await actingAs(w.t, CAT)).mutation(api.waivers.waivers.drop, { leagueId: w.leagueId, playerCode: RICE });
+    await (await actingAs(w.t, CAT)).mutation(api.waivers.waivers.drop, { leagueId: w.leagueId, playerId: RICE });
     expect(await squadOf(w.catsTeam)).not.toContain(RICE);
   });
 

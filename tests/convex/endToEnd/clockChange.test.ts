@@ -39,8 +39,8 @@ test("the season chain across the clocks going back on 25 Oct 2026: waivers run 
     await t.mutation(internal.waivers.waiverRun.runDue, {});
     await clockRunsTo(t, time);
   };
-  const claim = async (email: string, playerCode: number, dropCode: number) =>
-    (await actingAs(t, email)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerCode, dropCode });
+  const claim = async (email: string, playerId: number, dropCode: number) =>
+    (await actingAs(t, email)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId, dropCode });
 
   // Gameweek 8 is held, kicking off on the Sunday the clocks go back. The cron's first look after
   // gameweek 7 makes Thursday 15 Oct's run, which the chain went past.
@@ -52,14 +52,14 @@ test("the season chain across the clocks going back on 25 Oct 2026: waivers run 
   // Summer time: on Monday Bob claims the man Ann dropped, naming his own midfielder to go. At
   // 17:55 UK on Wednesday nothing runs; at 18:00 UK, 17:00 UTC, the run gives him his man.
   vi.setSystemTime(Date.parse("2026-10-19T09:00:00Z"));
-  await claim(BOB, annsDrop.playerCode, bobsDrop.playerCode);
+  await claim(BOB, annsDrop.playerId, bobsDrop.playerId);
   await waiverCronAt(SUMMER_WEDNESDAY - 5 * MINUTE_MS);
   expect(await ranAt()).toBe(caughtUp);
-  expect(await heldSquad(t, bobsTeam)).not.toContain(annsDrop.playerCode);
+  expect(await heldSquad(t, bobsTeam)).not.toContain(annsDrop.playerId);
   await waiverCronAt(SUMMER_WEDNESDAY);
   expect(await ranAt()).toBe(SUMMER_WEDNESDAY);
-  expect(await heldSquad(t, bobsTeam)).toContain(annsDrop.playerCode);
-  expect(await heldSquad(t, bobsTeam)).not.toContain(bobsDrop.playerCode);
+  expect(await heldSquad(t, bobsTeam)).toContain(annsDrop.playerId);
+  expect(await heldSquad(t, bobsTeam)).not.toContain(bobsDrop.playerId);
   await waiverCronAt(SUMMER_THURSDAY);
   expect(await ranAt()).toBe(SUMMER_THURSDAY);
 
@@ -86,18 +86,18 @@ test("the season chain across the clocks going back on 25 Oct 2026: waivers run 
   const deadline = await t.run(async (ctx) => (await leagueDeadlines(ctx, leagueId)).get(CLOCK_CHANGE_GAMEWEEK));
   expect(deadline).toBe(firstRulesDeadline(CLOCK_CHANGE_KICKOFF));
   await playedAndLocked(t, CLOCK_CHANGE_MATCH, CLOCK_CHANGE_KICKOFF);
-  expect(await waiverStateOf(t, leagueId, bobsDrop.playerCode)).toMatchObject({ kind: "onWaivers" });
-  const annsMidfielder = ELEVENS[ANN].find(({ area, playerCode }) => area === "midfield" && playerCode !== annsDrop.playerCode)!;
+  expect(await waiverStateOf(t, leagueId, bobsDrop.playerId)).toMatchObject({ kind: "onWaivers" });
+  const annsMidfielder = ELEVENS[ANN].find(({ area, playerId }) => area === "midfield" && playerId !== annsDrop.playerId)!;
   vi.setSystemTime(Date.parse("2026-10-26T09:00:00Z"));
-  await claim(ANN, bobsDrop.playerCode, annsMidfielder.playerCode);
+  await claim(ANN, bobsDrop.playerId, annsMidfielder.playerId);
 
   // Winter time: at 17:00 UTC on Wednesday, summer's run time, it is 17:00 in the UK and nothing
   // runs; at 18:00 UTC, 18:00 UK, the run gives Ann her man.
   await waiverCronAt(WINTER_WEDNESDAY - HOUR_MS);
   expect(await ranAt()).toBe(SUMMER_THURSDAY);
-  expect(await heldSquad(t, annsTeam)).not.toContain(bobsDrop.playerCode);
+  expect(await heldSquad(t, annsTeam)).not.toContain(bobsDrop.playerId);
   await waiverCronAt(WINTER_WEDNESDAY);
   expect(await ranAt()).toBe(WINTER_WEDNESDAY);
-  expect(await heldSquad(t, annsTeam)).toContain(bobsDrop.playerCode);
-  expect(await heldSquad(t, annsTeam)).not.toContain(annsMidfielder.playerCode);
+  expect(await heldSquad(t, annsTeam)).toContain(bobsDrop.playerId);
+  expect(await heldSquad(t, annsTeam)).not.toContain(annsMidfielder.playerId);
 });

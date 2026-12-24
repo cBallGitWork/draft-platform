@@ -14,7 +14,7 @@ import { LISTED_PLAYERS_MOST } from "./playersList";
 // figures go. Each is asked for once, never with a page, a filter or a sort, and apart from the
 // list itself, so a kickoff passing or a man's injury never sends the whole list again.
 
-const clubAhead = v.object({ clubCode: v.number(), nextFixtures: v.array(nextFixture) });
+const clubAhead = v.object({ clubId: v.number(), nextFixtures: v.array(nextFixture) });
 const clubsAhead = v.object({
   /** The season held, and the newest gameweek to have kicked off in it, live until it is final;
    *  null before either. */
@@ -44,12 +44,12 @@ export const clubs = query({
             .first();
     return {
       season: startYear === undefined ? null : { startYear, latest: newest === null ? null : { gameweek: newest.gameweek, live: newest.finalAt === undefined } },
-      clubs: [...codes].map((clubCode) => ({ clubCode, nextFixtures: next.get(clubCode) ?? [] })),
+      clubs: [...codes].map((clubId) => ({ clubId, nextFixtures: next.get(clubId) ?? [] })),
     };
   },
 });
 
-const flaggedPlayer = playerFlagShape.extend({ playerCode: v.number() });
+const flaggedPlayer = playerFlagShape.extend({ playerId: v.number() });
 const FLAGS = AVAILABILITIES.filter((each) => each !== UNFLAGGED);
 
 /** Every current player who is out or doubtful, by the admin's setting over the feed's: only they
@@ -79,7 +79,7 @@ export const flagged = query({
     const byAdmin = await Promise.all([...settings.keys()].filter((code) => !read.has(code)).map((code) => playerByCode(ctx, code)));
     return [...byFeed, ...byAdmin.filter((player) => player !== null)]
       .filter(isCurrent)
-      .map((player) => ({ playerCode: player.code, ...flagFrom(player, availabilityFrom(player, settings.get(player.code) ?? null).availability) }))
+      .map((player) => ({ playerId: player.code, ...flagFrom(player, availabilityFrom(player, settings.get(player.code) ?? null).availability) }))
       .filter((flag) => flag.availability !== UNFLAGGED);
   },
 });

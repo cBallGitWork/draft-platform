@@ -113,7 +113,7 @@ export const BUILT_SCREENS: readonly BuiltScreen[] = [
   ["manager", TRADES_PATH, TRADES_TITLE],
   ["manager", TRADES_NEW_PATH, TRADES_TITLE],
   ["manager", PREMIER_LEAGUE_PATH, FOOTBALL_TITLE],
-  ["manager", matchPath(previewMatch.fixtureCode), MATCH_TITLE],
+  ["manager", matchPath(previewMatch.fixtureId), MATCH_TITLE],
   // A club's page is titled with its name: the preview's Arsenal (src/premierLeague/preview.ts).
   ["manager", clubPath(3), "Arsenal"],
   ["manager", MAIL_PATH, MAIL_TITLE],

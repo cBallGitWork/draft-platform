@@ -110,20 +110,20 @@ async function matchesToLoad(ctx: QueryCtx, { competition, season: past }: LoadO
  *  the rest go on. A call Sportmonks refuses throws, which stops the load where it is. */
 async function loadMatches(ctx: ActionCtx, token: string, { competition, season: past }: LoadOf, codes: number[], readAt: number): Promise<void> {
   const { data } = await getData<RawFixture[]>(loadFixturesUrl(codes), token);
-  for (const fixtureCode of codes) {
+  for (const fixtureId of codes) {
     try {
-      const raw = data.find(({ id }) => id === fixtureCode);
+      const raw = data.find(({ id }) => id === fixtureId);
       const called = raw === undefined || !inPremierLeague({ competition }) ? null : calledNeverPlayed(raw.state_id);
       if (called !== null) throw new Error(`${SPORTMONKS} calls it ${called}${past === undefined ? ", so it is left to late stats" : ""}`);
       if (raw !== undefined) await holdMen(ctx, competition, raw, readAt);
-      const { score, records } = await storeMatch(ctx, competition, fixtureCode, data, readAt);
+      const { score, records } = await storeMatch(ctx, competition, fixtureId, data, readAt);
       if (records === null || score.state !== "fullTime") throw new Error(`${SPORTMONKS} has it as ${score.state}`);
       const { state } = await onPlayerStats(() =>
-        ctx.runMutation(internal.stats.matchStats.upsertMatch, { fixtureCode, competition, readAt, records: records(), loading: true }),
+        ctx.runMutation(internal.stats.matchStats.upsertMatch, { fixtureId, competition, readAt, records: records(), loading: true }),
       );
       if (state !== "locked") throw new Error(`a man who played has no stats yet${past === undefined ? ", so late stats read it on" : ": run the load again to ask once more"}`);
     } catch (error: unknown) {
-      logFailure(`match ${fixtureCode} wasn't loaded and locked`, error);
+      logFailure(`match ${fixtureId} wasn't loaded and locked`, error);
     }
   }
 }

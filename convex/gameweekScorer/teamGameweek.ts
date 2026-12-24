@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerId } from "../shared/players";
 import { autoSubs, gameweekPlay, type AutoSubs, type GameweekPlay } from "../lineup/autoSubs";
 import { lineupModeOf, namedCodes, slotsSetIn } from "../lineup/lineup";
 import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
@@ -37,7 +37,7 @@ export interface LeagueReads {
   leagueId: Id<"leagues">;
   season: SeasonRules;
   setIn: (gameweek: number) => StoredScoringSet;
-  player: (code: PlayerCode) => Promise<LineupPlayer>;
+  player: (code: PlayerId) => Promise<LineupPlayer>;
 }
 
 /** What scoring any of the league's gameweeks reads, read once. A caller that has read the site's
@@ -107,7 +107,7 @@ export interface TeamInGameweek {
   team: TeamPoints;
   autoSubs: AutoSubs;
   /** Each player's matches in the gameweek: his club's, and any other he has a record in. */
-  matchesOf: Map<PlayerCode, HeldMatch[]>;
+  matchesOf: Map<PlayerId, HeldMatch[]>;
   /** The preset its lineup stands in, named as the league's presets in force in the gameweek name
    *  it; null once its manager has edited the shape off every preset (presets.ts `presetNameOf`).
    *  Read from the lineup as it locked, a slot left empty by a man gone from the squad included:
@@ -129,10 +129,10 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
   if (held === undefined) throw new Error(`team ${teamId} isn't one of the teams this gameweek's lineups were read for`);
   const lineup = { starters: held.starters, bench: held.bench };
   const codes = namedCodes(lineup);
-  const positions = new Map<PlayerCode, Position[]>();
-  const playerMatches = new Map<PlayerCode, PlayerMatch[]>();
-  const plays = new Map<PlayerCode, GameweekPlay>();
-  const matchesOf = new Map<PlayerCode, HeldMatch[]>();
+  const positions = new Map<PlayerId, Position[]>();
+  const playerMatches = new Map<PlayerId, PlayerMatch[]>();
+  const plays = new Map<PlayerId, GameweekPlay>();
+  const matchesOf = new Map<PlayerId, HeldMatch[]>();
   const kept = inputs.kept.get(teamId);
   for (const code of codes) {
     // He is read as he stood at the deadline (spec/06, When positions change; #1540), so a position
@@ -140,24 +140,24 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
     // nothing was kept of him (deadlineStars.ts says when). There his club is still the one a record
     // of his in the gameweek names, which keeps the club he played for (#502), so a man who has
     // since moved never gains his new club's match in it (#2039).
-    const { clubCode, positions: hisPositions } = kept?.players.get(code) ?? asPlayedIn(await reads.player(code), matches, code);
+    const { clubId, positions: hisPositions } = kept?.players.get(code) ?? asPlayedIn(await reads.player(code), matches, code);
     // One the football sync doesn't hold is data gone wrong: he scores as if he didn't play, with no
     // match, so a starter is subbed and a bench player never comes on (Craig, 31 Oct 2026, #810;
     // spec/05 Auto-subs), but for a match the league has overridden his points in: "we can always
     // admin update later" (#810; spec/14 S14.5). There his saved record says whether he played.
     // Once the sync holds him again, he scores as any other man.
     const hisMatches = matches.filter((match) =>
-      clubCode === null ? match.overrides.has(code) : match.records.has(code) || playsIn(match.fixture, clubCode),
+      clubId === null ? match.overrides.has(code) : match.records.has(code) || playsIn(match.fixture, clubId),
     );
     positions.set(code, hisPositions);
     matchesOf.set(code, hisMatches);
     playerMatches.set(code, hisMatches.map((match) => forPoints(match, code)));
     plays.set(code, gameweekPlay(hisMatches.map((match) => forPlay(match, code))));
   }
-  const lines = await linesAtDeadline(rules, kept, reads.player, [...codes, ...held.vacated.map(({ playerCode }) => playerCode)]);
+  const lines = await linesAtDeadline(rules, kept, reads.player, [...codes, ...held.vacated.map(({ playerId }) => playerId)]);
   const mode = lineupModeOf(rules, lines);
   const subs = autoSubs(lineup, positions, plays, { areaLimits: rules.areaLimits, mode }, held.vacated, (code) => kept?.stars.get(code) ?? []);
-  const departed = new Set(held.vacated.map(({ playerCode }) => playerCode));
+  const departed = new Set(held.vacated.map(({ playerId }) => playerId));
   const formation = presetNameOf(slotsSetIn(held), rules.presets);
   // A classic league plays no roles or team instructions (spec/22 `S22.8`): each man scores by his
   // line's row as the deadline kept it (`S22.6`, `S22.19`).
@@ -173,7 +173,7 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
       off: departed.has(off) ? null : off,
       on,
       cell: { area, lane },
-      role: subs.lineup.starters.find((starter) => starter.playerCode === on)?.role,
+      role: subs.lineup.starters.find((starter) => starter.playerId === on)?.role,
     })),
     benchCells: new Map(lineup.bench.map((code) => [code, benchCell(positions.get(code)!)])),
     team: scoring,
@@ -184,10 +184,10 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
 
 /** Him as he is now, with the club a record of his in the gameweek's matches says he played for,
  *  where one names it. One the football sync doesn't hold stays so (#810). */
-function asPlayedIn(now: LineupPlayer, matches: readonly HeldMatch[], code: PlayerCode): LineupPlayer {
-  if (now.clubCode === null) return now;
-  const recorded = matches.map((match) => match.records.get(code)?.clubCode).find((club) => club !== undefined);
-  return { ...now, clubCode: recorded ?? now.clubCode };
+function asPlayedIn(now: LineupPlayer, matches: readonly HeldMatch[], code: PlayerId): LineupPlayer {
+  if (now.clubId === null) return now;
+  const recorded = matches.map((match) => match.records.get(code)?.clubId).find((club) => club !== undefined);
+  return { ...now, clubId: recorded ?? now.clubId };
 }
 
 /** What the team adds to its men's points (spec/05, Team instructions; #990), from its lineup as it
@@ -227,18 +227,18 @@ export function pointsByMatch(slot: SlotPoints, matches: readonly HeldMatch[]): 
 
 /** A man's slot in the team, and one match as it scored him: null when the lineup doesn't hold
  *  him, and `inMatch` null when the match isn't one of his. */
-export function slotInMatch(scored: TeamInGameweek, playerCode: PlayerCode, fixtureCode: number): { slot: SlotPoints; inMatch: ScoredInMatch | null } | null {
-  const slot = [...scored.team.starters, ...scored.team.bench].find((each) => each.playerCode === playerCode);
+export function slotInMatch(scored: TeamInGameweek, playerId: PlayerId, fixtureId: number): { slot: SlotPoints; inMatch: ScoredInMatch | null } | null {
+  const slot = [...scored.team.starters, ...scored.team.bench].find((each) => each.playerId === playerId);
   if (slot === undefined) return null;
-  const his = scored.matchesOf.get(playerCode);
-  if (his === undefined) throw new Error(`player ${playerCode} has a slot but no matches in the gameweek`);
-  return { slot, inMatch: scoredByMatch(slot, his).find(({ match }) => match.fixture.code === fixtureCode) ?? null };
+  const his = scored.matchesOf.get(playerId);
+  if (his === undefined) throw new Error(`player ${playerId} has a slot but no matches in the gameweek`);
+  return { slot, inMatch: scoredByMatch(slot, his).find(({ match }) => match.fixture.code === fixtureId) ?? null };
 }
 
 /** A man's slot in the team and his points in one match, with each category's: null when the
  *  lineup doesn't hold him, or the match isn't one of his. */
-export function pointsInMatch(scored: TeamInGameweek, playerCode: PlayerCode, fixtureCode: number): { slot: SlotPoints; points: number | null; categories: MatchPoints["categories"] } | null {
-  const found = slotInMatch(scored, playerCode, fixtureCode);
+export function pointsInMatch(scored: TeamInGameweek, playerId: PlayerId, fixtureId: number): { slot: SlotPoints; points: number | null; categories: MatchPoints["categories"] } | null {
+  const found = slotInMatch(scored, playerId, fixtureId);
   if (found === null || found.inMatch === null) return null;
   return { slot: found.slot, points: found.inMatch.points.total, categories: found.inMatch.points.categories };
 }
@@ -253,7 +253,7 @@ export type InMatch = ReadonlyMap<number, { stats: MatchStats | null; played: bo
 export function inMatchOf(slot: SlotPoints, matches: readonly HeldMatch[]): InMatch {
   return new Map(
     pointsByMatch(slot, matches).flatMap(({ match, points }) => {
-      const record = match.records.get(slot.playerCode);
+      const record = match.records.get(slot.playerId);
       if (record === undefined) return [];
       return [[match.fixture.code, { stats: statsIfWhole(record), played: record.played === true, points }] as const];
     }),
@@ -266,7 +266,7 @@ const NOT_NAMED: Readonly<Record<string, number>> = {};
 /** His match for scoreTeam: his record once whole, null ("—") until then, and nothing if the match
  *  is over and no sheet named him; with the league's override of his points there, if it holds
  *  one. Final once the match is locked, its corrections window shut. */
-function forPoints(match: HeldMatch, code: PlayerCode): PlayerMatch {
+function forPoints(match: HeldMatch, code: PlayerId): PlayerMatch {
   const record = match.records.get(code);
   const stats = record === undefined ? (isFinished(match) ? NOT_NAMED : null) : statsIfWhole(record);
   return { record: stats, final: isMatchFinal(match), override: match.overrides.get(code) };
@@ -278,7 +278,7 @@ const PLAYED_MINUTES_UNKNOWN = 1;
 
 /** His match for auto-subs: whether it is over, and his minutes. The sheets saying he came on
  *  count before the feed has sent his minutes, so he is never subbed off for a feed's delay. */
-function forPlay(match: HeldMatch, code: PlayerCode) {
+function forPlay(match: HeldMatch, code: PlayerId) {
   const record = match.records.get(code);
   const minutes = record?.stats[MINUTES_STAT] ?? 0;
   return {

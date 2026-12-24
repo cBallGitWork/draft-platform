@@ -15,7 +15,7 @@ import { elapse, pendingJobs, silenceConsoleError } from "../../support/convex/t
 // counts as out, as scoring counts him (spec/05, #810). One team whose step fails never stops the
 // others', and the admin is emailed (S15.15), as he is when none could be set.
 
-const [MIDFIELDER, OTHER_MIDFIELDER] = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "midfield").map(({ playerCode }) => playerCode);
+const [MIDFIELDER, OTHER_MIDFIELDER] = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "midfield").map(({ playerId }) => playerId);
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -45,7 +45,7 @@ const jobsRun = async () => {
   await elapse(t, 0);
   await elapse(t, 0);
 };
-const annsStarters = async () => (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT))).starters.map(({ playerCode }) => playerCode);
+const annsStarters = async () => (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT))).starters.map(({ playerId }) => playerId);
 const failureEmails = () => sent.filter(({ to, subject }) => to === ADMIN && subject.includes(LEAGUE_JOB_FAILED.autoTeam));
 
 test("a bench player the football data has lost doesn't stop a starter who is out being swapped (#810)", async () => {
@@ -54,7 +54,7 @@ test("a bench player the football data has lost doesn't stop a starter who is ou
   await passNextDeadline(t);
   await jobsRun();
 
-  expect(await annsStarters()).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode }) => (playerCode === MIDFIELDER ? FIRST_SUB : playerCode)));
+  expect(await annsStarters()).toEqual(FOUR_FOUR_TWO.starters.map(({ playerId }) => (playerId === MIDFIELDER ? FIRST_SUB : playerId)));
   expect(logged).not.toHaveBeenCalled();
   expect(failureEmails()).toEqual([]);
 });
@@ -66,7 +66,7 @@ test("a starter the football data has lost is swapped as one who is out, and a l
   await passNextDeadline(t);
   await jobsRun();
 
-  expect(await annsStarters()).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode }) => (playerCode === OTHER_MIDFIELDER ? nextSub : playerCode)));
+  expect(await annsStarters()).toEqual(FOUR_FOUR_TWO.starters.map(({ playerId }) => (playerId === OTHER_MIDFIELDER ? nextSub : playerId)));
   expect(logged).not.toHaveBeenCalled();
 });
 
@@ -80,7 +80,7 @@ test("a team whose squad history is broken doesn't stop the next team's, and the
       leagueId,
       at: Date.now(),
       by: COMMISSIONER,
-      event: { kind: "playerAssigned", playerCode: FREE_AGENT, playerName: "Player", teamId: bobsTeam, teamName: bobsName },
+      event: { kind: "playerAssigned", playerId: FREE_AGENT, playerName: "Player", teamId: bobsTeam, teamName: bobsName },
     }),
   );
   await jobsRun();

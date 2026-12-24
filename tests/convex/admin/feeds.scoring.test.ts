@@ -20,7 +20,7 @@ test("a match still provisional when its window closes is behind, and not before
 
   expect((await feedsAt(t, T0 + WINDOW)).behind).toEqual([]);
   expect(await feedsAt(t, T0 + WINDOW + 1)).toMatchObject({
-    behind: [{ fixtureCode: 1, match: { home: "Hull City", away: "Everton" }, fullTimeAt: T0 }],
+    behind: [{ fixtureId: 1, match: { home: "Hull City", away: "Everton" }, fullTimeAt: T0 }],
     moreBehind: false,
   });
 });
@@ -39,15 +39,15 @@ test("a complete match is not behind, and one the football sync doesn't hold is 
   await holdStatus(t, 1, T0, "complete");
   await holdStatus(t, 2, T0);
 
-  expect((await feedsAt(t, T0 + 2 * HOUR_MS)).behind).toEqual([{ fixtureCode: 2, match: null, fullTimeAt: T0 }]);
+  expect((await feedsAt(t, T0 + 2 * HOUR_MS)).behind).toEqual([{ fixtureId: 2, match: null, fullTimeAt: T0 }]);
 });
 
 test("S20.39: another competition's match past its window is not behind, as no league scores it", async () => {
   const t = freshConvex();
-  await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode: 1, competition: SCOTTISH, state: "provisional", fullTimeAt: T0, lastReadAt: T0 }));
+  await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureId: 1, competition: SCOTTISH, state: "provisional", fullTimeAt: T0, lastReadAt: T0 }));
   await holdStatus(t, 2, T0);
 
-  expect((await feedsAt(t, T0 + WINDOW + 1)).behind.map((match) => match.fixtureCode)).toEqual([2]);
+  expect((await feedsAt(t, T0 + WINDOW + 1)).behind.map((match) => match.fixtureId)).toEqual([2]);
 });
 
 test("S20.40: a past season's match left short of a man's stats is not behind, as no late stats read it", async () => {
@@ -55,7 +55,7 @@ test("S20.40: a past season's match left short of a man's stats is not behind, a
   await holdStatus(t, 1, seasonStartAt(T0) - 1);
   await holdStatus(t, 2, T0);
 
-  expect((await feedsAt(t, T0 + WINDOW + 1)).behind.map((match) => match.fixtureCode)).toEqual([2]);
+  expect((await feedsAt(t, T0 + WINDOW + 1)).behind.map((match) => match.fixtureId)).toEqual([2]);
 });
 
 test("past the most the page lists, it lists the longest behind and says more are", async () => {
@@ -63,27 +63,27 @@ test("past the most the page lists, it lists the longest behind and says more ar
   for (let code = 1; code <= BEHIND_SHOWN + 1; code += 1) await holdStatus(t, code, T0 + code * MINUTE_MS);
 
   const { behind, moreBehind } = await feedsAt(t, T0 + 3 * HOUR_MS);
-  expect(behind.map((match) => match.fixtureCode)).toEqual(Array.from({ length: BEHIND_SHOWN }, (_, index) => index + 1));
+  expect(behind.map((match) => match.fixtureId)).toEqual(Array.from({ length: BEHIND_SHOWN }, (_, index) => index + 1));
   expect(moreBehind).toBe(true);
 });
 
-function recordCorrection(t: TestConvex, fixtureCode: number, playerCode: number, seenAt: number) {
+function recordCorrection(t: TestConvex, fixtureId: number, playerId: number, seenAt: number) {
   return t.run((ctx) =>
-    ctx.db.insert("lateStatCorrections", { fixtureCode, playerCode, seenAt, changes: [{ stat: "assists", locked: 1, sent: 0 }] }),
+    ctx.db.insert("lateStatCorrections", { fixtureId, playerId, seenAt, changes: [{ stat: "assists", locked: 1, sent: 0 }] }),
   );
 }
 
 test("a correction after the lock shows the player, the match, and the stat as locked and as sent", async () => {
   const t = freshConvex();
   await holdMatch(t, 1, T0 - 4 * HOUR_MS, PREMIER_LEAGUE);
-  await t.run((ctx) => ctx.db.insert("players", { code: 7, name: "Ndiaye", fullName: "Iliman Ndiaye", clubCode: 11 }));
+  await t.run((ctx) => ctx.db.insert("players", { code: 7, name: "Ndiaye", fullName: "Iliman Ndiaye", clubId: 11 }));
   await recordCorrection(t, 1, 7, T0);
 
   expect((await feedsAt(t, T0)).corrections).toEqual([
     {
-      fixtureCode: 1,
+      fixtureId: 1,
       match: { home: "Hull City", away: "Everton" },
-      playerCode: 7,
+      playerId: 7,
       player: "Ndiaye",
       seenAt: T0,
       changes: [{ stat: "assists", locked: 1, sent: 0 }],
@@ -97,7 +97,7 @@ test("the newest corrections show first, as many as the page lists", async () =>
 
   const { corrections, moreCorrections } = await feedsAt(t, T0 + HOUR_MS);
   expect(corrections).toHaveLength(CORRECTIONS_SHOWN);
-  expect(corrections[0]).toMatchObject({ playerCode: CORRECTIONS_SHOWN, player: null, match: null });
+  expect(corrections[0]).toMatchObject({ playerId: CORRECTIONS_SHOWN, player: null, match: null });
   expect(moreCorrections).toBe(true);
 });
 
@@ -111,7 +111,7 @@ test("S15.11: a correction is listed for 7 days, then gone", async () => {
   const t = freshConvex();
   await recordCorrection(t, 1, 7, T0);
   await recordCorrection(t, 1, 8, T0 + HOUR_MS);
-  const listedAt = async (now: number) => (await feedsAt(t, now)).corrections.map(({ playerCode }) => playerCode);
+  const listedAt = async (now: number) => (await feedsAt(t, now)).corrections.map(({ playerId }) => playerId);
 
   expect(await listedAt(T0 + WEEK_MS - 1)).toEqual([8, 7]);
   expect(await listedAt(T0 + WEEK_MS)).toEqual([8]);

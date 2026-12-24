@@ -52,8 +52,8 @@ describe("with no review", () => {
     expect((await squadOf(w.bobsTeam)).at(-1)).toBe(ANNS_FIRST_DROP);
     expect(await w.offers()).toEqual([]);
     expect((await eventsIn(w.t, w.leagueId)).filter((event) => event.kind === "playerTraded")).toEqual([
-      expect.objectContaining({ playerCode: ANNS_FIRST_DROP, teamId: w.bobsTeam, fromTeamId: w.annsTeam, by: BOB }),
-      expect.objectContaining({ playerCode: SAKA, teamId: w.annsTeam, fromTeamId: w.bobsTeam, by: BOB }),
+      expect.objectContaining({ playerId: ANNS_FIRST_DROP, teamId: w.bobsTeam, fromTeamId: w.annsTeam, by: BOB }),
+      expect.objectContaining({ playerId: SAKA, teamId: w.annsTeam, fromTeamId: w.bobsTeam, by: BOB }),
     ]);
     const letter = { subject: `${TEAM_1} and ${TEAM_2} traded`, body: `${nameOf(ANNS_FIRST_DROP)} to ${TEAM_2}; ${nameOf(SAKA)} to ${TEAM_1}.` };
     expect(await w.lettersTo(CAT)).toContainEqual(letter);
@@ -238,7 +238,7 @@ describe("under a league vote", () => {
 describe("S08.29: players held in review (Craig, 6 Nov 2026)", () => {
   test("can't be dropped, nor taken by another accepted trade", async () => {
     await annTradesForSaka();
-    await expectRefused((await actingAs(w.t, BOB)).mutation(api.waivers.waivers.drop, { leagueId: w.leagueId, playerCode: SAKA }), dropRefusals.held(nameOf(SAKA)));
+    await expectRefused((await actingAs(w.t, BOB)).mutation(api.waivers.waivers.drop, { leagueId: w.leagueId, playerId: SAKA }), dropRefusals.held(nameOf(SAKA)));
 
     const second = await w.offer(CAT, w.bobsTeam, [RICE], [SAKA]);
     await expectRefused(w.accept(BOB, second.offerId), offerRefusals.held(nameOf(SAKA)));
@@ -257,7 +257,7 @@ describe("S08.29: players held in review (Craig, 6 Nov 2026)", () => {
 
   test("a trade in review whose player the commissioner moved meanwhile doesn't go through, and both managers are told", async () => {
     const offerId = await annTradesForSaka();
-    await (await actingAs(w.t, COMMISSIONER)).mutation(api.squads.squads.move, { leagueId: w.leagueId, playerCode: SAKA, teamId: w.catsTeam });
+    await (await actingAs(w.t, COMMISSIONER)).mutation(api.squads.squads.move, { leagueId: w.leagueId, playerId: SAKA, teamId: w.catsTeam });
     await w.reviewEnds(offerId);
 
     expect(await squadOf(w.catsTeam)).toContain(SAKA);
@@ -269,7 +269,7 @@ describe("S08.29: players held in review (Craig, 6 Nov 2026)", () => {
 describe("open offers close", () => {
   test("the moment one of its players leaves his squad, with a letter to both managers", async () => {
     await w.offer(CAT, w.bobsTeam, [RICE], [SAKA]);
-    await (await actingAs(w.t, BOB)).mutation(api.waivers.waivers.drop, { leagueId: w.leagueId, playerCode: SAKA });
+    await (await actingAs(w.t, BOB)).mutation(api.waivers.waivers.drop, { leagueId: w.leagueId, playerId: SAKA });
 
     expect(await w.offers()).toEqual([]);
     expect(await w.lettersTo(CAT)).toContainEqual(expect.objectContaining({ body: expect.stringMatching(new RegExp(`^${nameOf(SAKA)} left ${TEAM_2}'s squad\\.`)) }));

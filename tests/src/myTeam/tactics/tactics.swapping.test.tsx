@@ -39,7 +39,7 @@ import {
 } from "../../../support/src/tacticsScreen.harness";
 
 const KEEPERS_CELL = { area: "goalkeeper", lane: "centre" } as const;
-const nameOf = (playerCode: number) => SQUAD.find((each) => each.playerCode === playerCode)!.name;
+const nameOf = (playerId: number) => SQUAD.find((each) => each.playerId === playerId)!.name;
 /** The line under the toolbar a refused drop is said in. */
 const said = () => screen.getByRole("alert").textContent;
 
@@ -97,7 +97,7 @@ describe("a back five's centre-backs (Craig, 1 Nov 2026: \"make sure we allow th
     lineup: {
       ...SAVED.lineup,
       starters: [STARTERS[0], at(CALAFIORI, back("left")), at(SALIBA, back("leftCentre")), at(GABRIEL, back("centre")), at(KIWIOR, back("rightCentre")), at(TIMBER, back("right")), ...STARTERS.slice(2)],
-      bench: [ARRIZABALAGA.playerCode, WHITE.playerCode, MOSQUERA.playerCode],
+      bench: [ARRIZABALAGA.playerId, WHITE.playerId, MOSQUERA.playerId],
     },
   });
   const CENTRE_BACKS: [Member, Cell][] = [[SALIBA, back("leftCentre")], [GABRIEL, back("centre")], [KIWIOR, back("rightCentre")]];

@@ -15,9 +15,9 @@ export async function lastSeasonPoints(ctx: QueryCtx, positionsOf: PositionsNow)
   const season = await lastPricedSeason(ctx);
   if (season === null) return new Map();
   const points = new Map<number, number>();
-  for (const [playerCode, row] of await sumsIn(ctx, season)) {
-    const position = cardOpensAt(await positionsOf(playerCode));
-    points.set(playerCode, position === null ? 0 : sumAt(row, { position })!);
+  for (const [playerId, row] of await sumsIn(ctx, season)) {
+    const position = cardOpensAt(await positionsOf(playerId));
+    points.set(playerId, position === null ? 0 : sumAt(row, { position })!);
   }
   return points;
 }

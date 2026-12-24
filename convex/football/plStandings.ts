@@ -92,17 +92,17 @@ async function tableMaker(ctx: QueryCtx) {
     .map(clubOf)
     .toSorted((one, other) => one.name.localeCompare(other.name));
   const byCode = new Map(clubs.map((club) => [club.code, club]));
-  const currentClubOf = (code: number, fixtureCode: number) => {
+  const currentClubOf = (code: number, fixtureId: number) => {
     const club = byCode.get(code);
-    if (club === undefined) throw new Error(`Match ${fixtureCode} names club ${code}, which isn't a current club`);
+    if (club === undefined) throw new Error(`Match ${fixtureId} names club ${code}, which isn't a current club`);
     return club;
   };
   // A club's total the admin set, for a points deduction (#898).
   const season = await heldFixturesSeason(ctx);
   const overrides = new Map<Club, number>();
-  for (const [clubCode, points] of season === null ? [] : await seasonPointsOverrides(ctx, season)) {
-    const club = byCode.get(clubCode);
-    if (club === undefined) throw new Error(`Club ${clubCode} has a total set, but isn't a current club`);
+  for (const [clubId, points] of season === null ? [] : await seasonPointsOverrides(ctx, season)) {
+    const club = byCode.get(clubId);
+    if (club === undefined) throw new Error(`Club ${clubId} has a total set, but isn't a current club`);
     overrides.set(club, points);
   }
   return (scored: readonly ScoredFixture[]) => {
@@ -114,8 +114,8 @@ async function tableMaker(ctx: QueryCtx) {
     const lastGameweek = Math.max(...scored.flatMap(({ fixture: { gameweek } }) => (gameweek === null ? [] : [gameweek])));
     const seasonOver = scored.every(({ fixture: { gameweek }, score }) => gameweek !== lastGameweek || score?.state === "fullTime");
     for (const { fixture, score } of scored) {
-      const { code, homeClubCode, awayClubCode } = fixture;
-      const match = { home: currentClubOf(homeClubCode, code), away: currentClubOf(awayClubCode, code) };
+      const { code, homeClubId, awayClubId } = fixture;
+      const match = { home: currentClubOf(homeClubId, code), away: currentClubOf(awayClubId, code) };
       if (score === null || !counts(score)) {
         unplayed.push(match);
         continue;

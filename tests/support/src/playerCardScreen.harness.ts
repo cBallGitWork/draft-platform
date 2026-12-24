@@ -43,7 +43,7 @@ export async function selectMatch(opponent = PRICED_OPPONENT, index = 0) {
   await userEvent.click((await screen.findAllByRole("button", { name: opponent }))[index]);
 }
 export const PRICED: PlayedMatch = {
-  fixtureCode: 1,
+  fixtureId: 1,
   gameweek: 2,
   kickoff: Date.parse("2026-08-29T14:00:00Z"),
   home: ARSENAL,
@@ -62,7 +62,7 @@ export const PRICED: PlayedMatch = {
 };
 export const NOT_ARRIVED: PlayedMatch = {
   ...PRICED,
-  fixtureCode: 2,
+  fixtureId: 2,
   gameweek: 3,
   minutes: null,
   score: null,
@@ -97,7 +97,7 @@ export const SAKA: PlayerCard = {
   categories: LOG_CATEGORIES,
   // At CAM, then at W, as each match's points.
   lastSeason: { season: 2025, played: { appearances: 34, minutes: 2810, points: [212, 198] } },
-  nextFixtures: [{ fixtureCode: 9, gameweek: 10, kickoff: Date.parse("2026-11-07T15:00:00Z"), home: COVENTRY, away: ARSENAL }],
+  nextFixtures: [{ fixtureId: 9, gameweek: 10, kickoff: Date.parse("2026-11-07T15:00:00Z"), home: COVENTRY, away: ARSENAL }],
   mode: previewGameMode,
 };
 /** Saka priced at one position, so with no switch. */

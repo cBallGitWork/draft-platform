@@ -20,7 +20,7 @@ const opened = () => screen.findByRole("table", { name: selectionTableLabel });
 const SHORT = "A man short, no keeper";
 /** The save's own refusal of these starters, as the server words it (convex/lineup/lineups.ts). */
 const refusedAs = (starters: typeof lineup.starters) =>
-  lineupProblems({ ...lineup, starters }, new Map(squad.map(({ playerCode, positions }) => [playerCode, positions])), { areaLimits: FIRST_RULES.areaLimits, mode: NOT_CLASSIC })
+  lineupProblems({ ...lineup, starters }, new Map(squad.map(({ playerId, positions }) => [playerId, positions])), { areaLimits: FIRST_RULES.areaLimits, mode: NOT_CLASSIC })
     .map((problem) => problemWords(problem, String))
     .join(" ");
 /** What the toolbar's alert says: it is read out as it changes. */
@@ -56,7 +56,7 @@ describe("the toolbar's alert, under the gameweek's fewest and most starting", (
   it("says a short line-up once, though the save refuses it for the same", async () => {
     const app = openTacticsTab({ ...starting(outfielders), saveAnswer: refusedAs(outfielders) });
     await opened();
-    const [one, other] = outfielders.filter(({ area }) => area === "midfield").map(({ playerCode }) => squad.find((each) => each.playerCode === playerCode)!);
+    const [one, other] = outfielders.filter(({ area }) => area === "midfield").map(({ playerId }) => squad.find((each) => each.playerId === playerId)!);
     await swap(one, other);
 
     expect(app.myTeam.lineupChanges.save).toHaveBeenCalledOnce();
@@ -66,7 +66,7 @@ describe("the toolbar's alert, under the gameweek's fewest and most starting", (
 });
 
 describe("what stops an eleven standing", () => {
-  const members = new Map(squad.map((member) => [member.playerCode, member]));
+  const members = new Map(squad.map((member) => [member.playerId, member]));
   const issueOf = (starters: typeof lineup.starters) => standingIssue({ ...lineup, starters }, members, FIRST_RULES.areaLimits);
 
   it("is nothing for eleven inside the league's limits", () => {

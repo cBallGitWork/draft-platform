@@ -30,15 +30,15 @@ const BACK_THREE: Cell[] = [ATTACK, { area: "defence", lane: "leftCentre" }, CEN
 const SET = { ...structuredClone(EXAMPLE_SET), roles: [pricedRole("poacher", "goals_scored", 1), pricedRole("falseNine", "assists", 2)] } as StoredScoringSet;
 
 /** An Arsenal striker who joined from Chelsea: his first match was Chelsea's. */
-const FORWARD = { code: 1003, name: "Forward", fullName: "Forward", clubCode: ARSENAL.code, positions: ["ST" as const] };
+const FORWARD = { code: 1003, name: "Forward", fullName: "Forward", clubId: ARSENAL.code, positions: ["ST" as const] };
 
 /** Seven matches a week apart, gameweeks 1 to 7, the newest last: Arsenal at home to Coventry but
  *  the first, Chelsea at home to Coventry. */
 const MATCHES = Array.from({ length: 7 }, (_, index) => ({
   code: 100 + index,
   gameweek: index + 1,
-  homeClubCode: index === 0 ? CHELSEA.code : ARSENAL.code,
-  awayClubCode: COVENTRY.code,
+  homeClubId: index === 0 ? CHELSEA.code : ARSENAL.code,
+  awayClubId: COVENTRY.code,
   kickoff: NOW - (7 - index) * 7 * DAY_MS,
 }));
 
@@ -61,7 +61,7 @@ const hold = (...records: (Omit<ReturnType<typeof completeRecord>, "state"> & { 
 
 /** The hour's cards: one from its start, then one from each scoring version taking effect in it. */
 const hourAs = async (email: string, cell = ATTACK, formation = BACK_FOUR) =>
-  (await actingAs(t, email)).query(api.lineup.roleCard.forSlot, { leagueId, playerCode: FORWARD.code, cell, formation, hour: NOW });
+  (await actingAs(t, email)).query(api.lineup.roleCard.forSlot, { leagueId, playerId: FORWARD.code, cell, formation, hour: NOW });
 
 /** The card from the hour's start. */
 const cardAs = async (email: string, cell = ATTACK, formation = BACK_FOUR) => (await hourAs(email, cell, formation))[0].card;
@@ -116,8 +116,8 @@ test("only his last 5 matches played count, cameos included, newest first, at wh
     completeRecord(FORWARD.code, MATCHES[6].code, { minutes: 90 }),
   );
   await t.run(async (ctx) => {
-    const first = await ctx.db.query("playerMatchStats").withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", MATCHES[0].code)).unique();
-    await ctx.db.patch("playerMatchStats", first!._id, { clubCode: CHELSEA.code });
+    const first = await ctx.db.query("playerMatchStats").withIndex("by_fixtureId_and_playerId", (q) => q.eq("fixtureId", MATCHES[0].code)).unique();
+    await ctx.db.patch("playerMatchStats", first!._id, { clubId: CHELSEA.code });
   });
   const { matches } = await cardAs(ANN);
 
@@ -133,7 +133,7 @@ test("last season's matches played fill in behind this season's", async () => {
   await t.run(async (ctx) => {
     const past = async (code: number, stats: Record<string, number>, parts = {}) => {
       const kickoff = Date.UTC(2025, 8, code - 800);
-      await ctx.db.insert("fixtures", { code, gameweek: 1, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff, droppedAt: kickoff });
+      await ctx.db.insert("fixtures", { code, gameweek: 1, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff, droppedAt: kickoff });
       await ctx.db.insert("playerMatchStats", { ...completeRecord(FORWARD.code, code, stats, { season: 2025, ...parts }), state: "locked" });
     };
     // Held newest first, as a past season's load writes them.

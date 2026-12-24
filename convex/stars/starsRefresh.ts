@@ -65,23 +65,23 @@ export const REFRESH_COMMAND = `npx convex run stars/starsRefresh:refreshAll '{"
 /** After a match locks: its players' rows worked out again, then everyone ranked again. With no row
  *  held yet, every player's instead. */
 export const refreshMatch = internalMutation({
-  args: { fixtureCode: v.number() },
+  args: { fixtureId: v.number() },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode }) => {
+  handler: async (ctx, { fixtureId }) => {
     if ((await ctx.db.query("playerRoleStars").first()) === null) {
       await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshAll, { cursor: null });
       return null;
     }
     let records: Doc<"playerMatchStats">[];
     try {
-      records = await matchRecordsOf(ctx, fixtureCode, "its players' stars");
+      records = await matchRecordsOf(ctx, fixtureId, "its players' stars");
     } catch (error) {
-      logFailure(`match ${fixtureCode}'s players' stars weren't worked out again; run ${REFRESH_COMMAND}`, error);
+      logFailure(`match ${fixtureId}'s players' stars weren't worked out again; run ${REFRESH_COMMAND}`, error);
       return null;
     }
     await refreshPlayers(
       ctx,
-      records.map((record) => record.playerCode),
+      records.map((record) => record.playerId),
     );
     await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.rank, {});
     return null;
@@ -92,11 +92,11 @@ export const refreshMatch = internalMutation({
  *  positions, or marks a match they were in abandoned. With no row held yet it writes none, so the
  *  first lock still does every player. */
 export const refreshThese = internalMutation({
-  args: { playerCodes: v.array(v.number()) },
+  args: { playerIds: v.array(v.number()) },
   returns: v.null(),
-  handler: async (ctx, { playerCodes }) => {
+  handler: async (ctx, { playerIds }) => {
     if ((await ctx.db.query("playerRoleStars").first()) === null) return null;
-    await refreshPlayers(ctx, playerCodes);
+    await refreshPlayers(ctx, playerIds);
     await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.rank, {});
     return null;
   },
@@ -160,9 +160,9 @@ export const refreshGone = internalMutation({
   args: { cursor: v.union(v.string(), v.null()) },
   returns: v.null(),
   handler: async (ctx, { cursor }) => {
-    const page = await ctx.db.query("playerRoleStars").withIndex("by_playerCode").paginate({ numItems: PLAYERS_PAGE, cursor });
+    const page = await ctx.db.query("playerRoleStars").withIndex("by_playerId").paginate({ numItems: PLAYERS_PAGE, cursor });
     const gone: number[] = [];
-    for (const row of page.page) if (await isGone(ctx, row.playerCode)) gone.push(row.playerCode);
+    for (const row of page.page) if (await isGone(ctx, row.playerId)) gone.push(row.playerId);
     await refreshPlayers(ctx, gone);
     if (page.isDone) await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.rank, {});
     else await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshGone, { cursor: page.continueCursor });
@@ -217,26 +217,26 @@ function starsRows(ctx: QueryCtx): Promise<Doc<"playerRoleStars">[]> {
 }
 
 /** Whether the football sync has dropped him, or holds no such player. */
-async function isGone(ctx: QueryCtx, playerCode: number): Promise<boolean> {
-  const player = await playerByCode(ctx, playerCode);
+async function isGone(ctx: QueryCtx, playerId: number): Promise<boolean> {
+  const player = await playerByCode(ctx, playerId);
   return player === null || !isCurrent(player);
 }
 
 /** Whether a squad in any of `leagues` holds him. */
-async function isOnASquad(ctx: QueryCtx, leagues: readonly Doc<"leagues">[], playerCode: number): Promise<boolean> {
-  for (const league of leagues) if ((await placeOf(ctx, league._id, playerCode)) !== null) return true;
+async function isOnASquad(ctx: QueryCtx, leagues: readonly Doc<"leagues">[], playerId: number): Promise<boolean> {
+  for (const league of leagues) if ((await placeOf(ctx, league._id, playerId)) !== null) return true;
   return false;
 }
 
 /** Whether he keeps stars: anyone the football sync holds as current, and anyone gone from the
  *  Premier League whom a squad still holds, so his manager still sees them. The leagues are read
  *  once, and only if a gone player is asked about. */
-function starsKeeper(ctx: QueryCtx): (playerCode: number) => Promise<boolean> {
+function starsKeeper(ctx: QueryCtx): (playerId: number) => Promise<boolean> {
   let leagues: Promise<Doc<"leagues">[]> | undefined;
-  return async (playerCode) => {
-    if (!(await isGone(ctx, playerCode))) return true;
+  return async (playerId) => {
+    if (!(await isGone(ctx, playerId))) return true;
     leagues ??= everyLeague(ctx, "so a squad holding a player could be missed");
-    return isOnASquad(ctx, await leagues, playerCode);
+    return isOnASquad(ctx, await leagues, playerId);
   };
 }
 
@@ -245,39 +245,39 @@ function starsKeeper(ctx: QueryCtx): (playerCode: number) => Promise<boolean> {
  *  One with no counted match, no position, or gone from the Premier League with no squad holding
  *  him, holds no row. While no match held has a kickoff there is no season to rate, so every row
  *  stays as it is. */
-async function refreshPlayers(ctx: MutationCtx, playerCodes: readonly number[]): Promise<void> {
+async function refreshPlayers(ctx: MutationCtx, playerIds: readonly number[]): Promise<void> {
   const season = await heldFixturesSeason(ctx);
   if (season === null) return;
   const set = await siteScoringAt(ctx, Date.now());
   const positionsOf = await positionsNow(ctx, EVERY_LEAGUE);
   const keepsStars = starsKeeper(ctx);
   const kickoffOf = kickoffReader(ctx);
-  for (const playerCode of new Set(playerCodes)) {
-    const row = await starsRow(ctx, playerCode);
+  for (const playerId of new Set(playerIds)) {
+    const row = await starsRow(ctx, playerId);
     let fields: Omit<Doc<"playerRoleStars">, "_id" | "_creationTime"> | null;
     try {
-      const priced = await pricedRow(ctx, playerCode, season, set, (await keepsStars(playerCode)) ? await positionsOf(playerCode) : [], kickoffOf);
+      const priced = await pricedRow(ctx, playerId, season, set, (await keepsStars(playerId)) ? await positionsOf(playerId) : [], kickoffOf);
       const heldStars = (area: string, role: string) => row?.ratings.find((each) => each.area === area && each.role === role)?.stars ?? UNSURE;
       fields =
         priced === null
           ? null
-          : { playerCode, matches: priced.matches, ratings: priced.ratings.map((rating) => ({ ...rating, stars: heldStars(rating.area, rating.role) })) };
+          : { playerId, matches: priced.matches, ratings: priced.ratings.map((rating) => ({ ...rating, stars: heldStars(rating.area, rating.role) })) };
     } catch (error: unknown) {
-      logFailure(`Player ${playerCode}'s stars weren't worked out again, so he keeps those he had`, error);
+      logFailure(`Player ${playerId}'s stars weren't worked out again, so he keeps those he had`, error);
       continue;
     }
     if (fields === null) {
       if (row !== null) await ctx.db.delete("playerRoleStars", row._id);
     } else if (row === null) await ctx.db.insert("playerRoleStars", fields);
-    else if (sortedJson({ playerCode: row.playerCode, matches: row.matches, ratings: row.ratings }) !== sortedJson(fields)) await ctx.db.replace("playerRoleStars", row._id, fields);
+    else if (sortedJson({ playerId: row.playerId, matches: row.matches, ratings: row.ratings }) !== sortedJson(fields)) await ctx.db.replace("playerRoleStars", row._id, fields);
   }
 }
 
 /** Each match's kickoff, read once: null, logged, for one with none held, which stars leave out. */
-export function kickoffReader(ctx: QueryCtx): (fixtureCode: number) => Promise<number | null> {
-  return readOnce(async (fixtureCode: number) => {
-    const kickoff = (await fixtureByCode(ctx, fixtureCode))?.kickoff ?? null;
-    if (kickoff === null) logFailure(`Stars leave out match ${fixtureCode}`, "it has records but no kickoff held");
+export function kickoffReader(ctx: QueryCtx): (fixtureId: number) => Promise<number | null> {
+  return readOnce(async (fixtureId: number) => {
+    const kickoff = (await fixtureByCode(ctx, fixtureId))?.kickoff ?? null;
+    if (kickoff === null) logFailure(`Stars leave out match ${fixtureId}`, "it has records but no kickoff held");
     return kickoff;
   });
 }
@@ -288,18 +288,18 @@ export function kickoffReader(ctx: QueryCtx): (fixtureCode: number) => Promise<n
  *  season's are never read. Only matches `counts` (all, unless given) are counted. */
 export async function pricedRow(
   ctx: QueryCtx,
-  playerCode: number,
+  playerId: number,
   season: number,
   set: ScoringSet,
   positions: readonly Position[],
-  kickoffOf: (fixtureCode: number) => Promise<number | null>,
-  counts: (fixtureCode: number, kickoff: number) => Promise<boolean> = async () => true,
+  kickoffOf: (fixtureId: number) => Promise<number | null>,
+  counts: (fixtureId: number, kickoff: number) => Promise<boolean> = async () => true,
 ): Promise<PricedRow | null> {
   const datedIn = async (year: number) => {
     const dated: RatedRecord[] = [];
-    for (const record of await playerRecords(ctx, playerCode, year, "stars")) {
-      const kickoff = await kickoffOf(record.fixtureCode);
-      if (kickoff !== null && (await counts(record.fixtureCode, kickoff))) dated.push({ ...record, kickoff });
+    for (const record of await playerRecords(ctx, playerId, year, "stars")) {
+      const kickoff = await kickoffOf(record.fixtureId);
+      if (kickoff !== null && (await counts(record.fixtureId, kickoff))) dated.push({ ...record, kickoff });
     }
     return dated;
   };

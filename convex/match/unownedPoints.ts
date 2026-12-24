@@ -21,14 +21,14 @@ import { cardLinesIn } from "../positions/playerLines";
 import { isClassic } from "../rules/gameMode";
 import { latestRules } from "../rules/rulesHistory";
 import type { Line } from "../shared/lineNames";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerId } from "../shared/players";
 import { statsIfWhole } from "../stats/matchRecords";
 import { otherPointsOf, type OtherPoints } from "./otherPoints";
 
 /** A man's points in the match from his positions, null while they can't be priced; and where his
  *  commentary lines are priced, null while no position of his has a price and his record hasn't
  *  arrived. */
-export type UnownedPricer = (playerCode: PlayerCode, positions: readonly Position[]) => Promise<{ points: number | null; categories: CategoryPoints[]; other: OtherPoints; lines: UnownedLines | null }>;
+export type UnownedPricer = (playerId: PlayerId, positions: readonly Position[]) => Promise<{ points: number | null; categories: CategoryPoints[]; other: OtherPoints; lines: UnownedLines | null }>;
 
 /** The cell his lines are priced at, or his line in a classic league, and his part in the match, as
  *  the commentary reads it. */
@@ -53,24 +53,24 @@ export async function cardSetInGameweek(ctx: QueryCtx, leagueId: Id<"leagues">, 
 export async function unownedPointsOf(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
-  fixtureCode: number,
+  fixtureId: number,
   records: readonly Doc<"playerMatchStats">[],
-  owners: ReadonlyMap<PlayerCode, unknown>,
+  owners: ReadonlyMap<PlayerId, unknown>,
   set: ScoringSet | null,
 ): Promise<UnownedPricer> {
-  if (set === null || records.every(({ playerCode }) => owners.has(playerCode))) return async () => UNPRICED;
-  const overrides = await overridesIn(ctx, leagueId, fixtureCode);
+  if (set === null || records.every(({ playerId }) => owners.has(playerId))) return async () => UNPRICED;
+  const overrides = await overridesIn(ctx, leagueId, fixtureId);
   const lineOf = await cardLinesIn(ctx, leagueId);
-  const recordOf = new Map(records.map((record) => [record.playerCode, record]));
-  return async (playerCode, positions) => {
-    const record = recordOf.get(playerCode);
+  const recordOf = new Map(records.map((record) => [record.playerId, record]));
+  return async (playerId, positions) => {
+    const record = recordOf.get(playerId);
     const stats = record === undefined ? null : statsIfWhole(record);
-    const line = await lineOf(playerCode);
+    const line = await lineOf(playerId);
     const { total, position, categories } = basePoints(stats, set, positions, line)[0];
-    const points = overrides.get(playerCode) ?? total;
-    const other = otherPointsOf({ total: points, categories }, { overridden: overrides.has(playerCode), instructions: [], ownStats: set.ownStats });
+    const points = overrides.get(playerId) ?? total;
+    const other = otherPointsOf({ total: points, categories }, { overridden: overrides.has(playerId), instructions: [], ownStats: set.ownStats });
     const cell = cardCellOf(position, line);
     if (record === undefined || cell === null) return { points, categories, other, lines: null };
-    return { points, categories, other, lines: { cell, line: line ?? undefined, inMatch: new Map([[fixtureCode, { stats, played: record.played === true, points }]]) } };
+    return { points, categories, other, lines: { cell, line: line ?? undefined, inMatch: new Map([[fixtureId, { stats, played: record.played === true, points }]]) } };
   };
 }

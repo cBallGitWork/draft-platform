@@ -24,13 +24,13 @@ const PAGE_MEN = new Map<number, ScorerMan>([
 const LOGGED_AS = "Match 7";
 
 let sourceId = 0;
-const line = (type: string, minute: number | null, playerCodes: (number | null)[], addedMinute: number | null = null) => ({
+const line = (type: string, minute: number | null, playerIds: (number | null)[], addedMinute: number | null = null) => ({
   sourceId: ++sourceId,
   text: type,
   minute,
   addedMinute,
   type,
-  playerCodes,
+  playerIds,
 });
 
 test("S10.7: each side's goals under it, oldest first, an added-time goal with its added minutes", () => {

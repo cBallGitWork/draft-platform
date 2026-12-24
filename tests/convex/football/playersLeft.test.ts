@@ -24,7 +24,7 @@ describe("a pending claim for him", () => {
 
     await playerSoldAbroad(w.t, SAKA);
 
-    expect((await w.pending(BOB)).map(({ claim }) => claim.playerCode)).toEqual([PALMER]);
+    expect((await w.pending(BOB)).map(({ claim }) => claim.playerId)).toEqual([PALMER]);
     expect(await w.pending(CAT)).toEqual([]);
     for (const email of [BOB, CAT]) expect(await w.lettersTo(email)).toContainEqual(claimWithdrawnLetter(nameOf(SAKA)));
     expect(claimWithdrawnLetter(nameOf(SAKA)).body).toContain(`${nameOf(SAKA)} has left the Premier League`);

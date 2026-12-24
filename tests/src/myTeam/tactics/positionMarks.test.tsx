@@ -70,7 +70,7 @@ describe("on the Squad tab", () => {
     const tactics = tacticsWith(players, [[SAKA, { area: "attackingMidfield", lane: "right" }]]);
     // Saka no longer plays the wing he stands on; Palmer, on the bench, is flagged at CAM.
     const squad = tactics.squad.map((member) =>
-      member.playerCode === SAKA.code ? { ...member, positions: ["ST" as const] } : { ...member, flagged: [{ position: "CAM" as const, startsElsewhere: 3 }] },
+      member.playerId === SAKA.code ? { ...member, positions: ["ST" as const] } : { ...member, flagged: [{ position: "CAM" as const, startsElsewhere: 3 }] },
     );
     openSquad({ squad: squadOf(players), tactics: { ...tactics, squad } });
     const rowOfName = async (name: string) => (await screen.findByRole("button", { name: openPanelLabel(name) })).closest("tr")!;

@@ -36,7 +36,7 @@ vi.mock("convex/react", async () =>
 );
 
 const teamId = "team-2" as Id<"teams">;
-const playerCode = 1001;
+const playerId = 1001;
 const seam = () => renderHook(() => useLiveSquads()).result.current;
 const changeNames = ["assign", "move", "release"] as const;
 
@@ -70,9 +70,9 @@ test("a search asks squads/squads:findPlayers, and blank text asks nothing and f
 });
 
 test.each([
-  ["assigning", "assign", () => seam().assign(A_LEAGUE_ID, playerCode, teamId), { leagueId: A_LEAGUE_ID, playerCode, teamId }],
-  ["moving", "move", () => seam().move(A_LEAGUE_ID, playerCode, teamId), { leagueId: A_LEAGUE_ID, playerCode, teamId }],
-  ["releasing", "release", () => seam().release(A_LEAGUE_ID, playerCode), { leagueId: A_LEAGUE_ID, playerCode }],
+  ["assigning", "assign", () => seam().assign(A_LEAGUE_ID, playerId, teamId), { leagueId: A_LEAGUE_ID, playerId, teamId }],
+  ["moving", "move", () => seam().move(A_LEAGUE_ID, playerId, teamId), { leagueId: A_LEAGUE_ID, playerId, teamId }],
+  ["releasing", "release", () => seam().release(A_LEAGUE_ID, playerId), { leagueId: A_LEAGUE_ID, playerId }],
 ] as const)("%s a player calls squads:%s alone, and resolves with no problem", async (_, name, change, args) => {
   convex[name].mockResolvedValue(null);
   expect(await change()).toBeNull();
@@ -96,9 +96,9 @@ test("removing a manager asks leagues/teams:removeManager for the league and tea
 
 test("a change the server refuses resolves with the server's own words", async () => {
   const refusal = "Saka is already on Team 1. Move him instead.";
-  await refusesInItsOwnWords({ fake: convex.assign, change: () => seam().assign(A_LEAGUE_ID, playerCode, teamId), words: refusal });
+  await refusesInItsOwnWords({ fake: convex.assign, change: () => seam().assign(A_LEAGUE_ID, playerId, teamId), words: refusal });
 });
 
 test("any other failure is logged and said plainly", async () => {
-  await failsPlainly({ fake: convex.release, change: () => seam().release(A_LEAGUE_ID, playerCode), doing: "Releasing a player", words: squadChangeFailedWords });
+  await failsPlainly({ fake: convex.release, change: () => seam().release(A_LEAGUE_ID, playerId), doing: "Releasing a player", words: squadChangeFailedWords });
 });

@@ -93,7 +93,7 @@ export function fakeMyTeam({
     useTeamFixtures: vi.fn<MyTeamSeam["useTeamFixtures"]>(() => (loading ? undefined : fixtures)),
     useTeamTransactions: vi.fn<MyTeamSeam["useTeamTransactions"]>(() => (loading ? undefined : transactions)),
     useOtherSquad: vi.fn<MyTeamSeam["useOtherSquad"]>(() => (loading ? undefined : otherSquad)),
-    useLastGameweek: vi.fn<MyTeamSeam["useLastGameweek"]>((_leagueId, playerCode) => (loading || playerCode === null ? undefined : lastGameweek)),
+    useLastGameweek: vi.fn<MyTeamSeam["useLastGameweek"]>((_leagueId, playerId) => (loading || playerId === null ? undefined : lastGameweek)),
     useTeamSquad: vi.fn<MyTeamSeam["useTeamSquad"]>(() => heldSquad.use((held) => (loading ? undefined : held))),
     /** The squad the server holds from now on. */
     serverHoldsSquad: heldSquad.set,

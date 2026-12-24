@@ -17,11 +17,11 @@ import { elapse } from "../../support/convex/test.harness";
 const PLAYED = matchWords(HULL_CITY.name, EVERTON_CLUB.name);
 const MOVED_TO = GAMEWEEK + 1;
 
-const move = async (league: ScoresLeague, fixtureCode: number, gameweek: number | null) => {
+const move = async (league: ScoresLeague, fixtureId: number, gameweek: number | null) => {
   const admin = await asAdmin(league.t);
   // A gameweek stored final asks Claude for its recap.
   fakeClaude();
-  await admin.mutation(api.gameweeks.matchMoves.move, { fixtureCode, gameweek });
+  await admin.mutation(api.gameweeks.matchMoves.move, { fixtureId, gameweek });
   await elapse(league.t, 0);
 };
 const movesTold = async ({ t }: ScoresLeague, email: string) => (await lettersTo(t, email)).filter(({ subject }) => subject.startsWith(PLAYED));
@@ -61,7 +61,7 @@ test("S07.9: a match not yet played, or with nobody from it in a lineup, moves n
 test("S07.9: a played match left in no gameweek says its points don't count until it has one", async () => {
   const league = await storedLeague();
   // The feed has it in no round now, so clearing his move leaves it nowhere.
-  await league.t.run((ctx) => ctx.db.insert("matchMoves", { competition: PREMIER_LEAGUE, fixtureCode: HULL_EVERTON, gameweek: GAMEWEEK, unmoved: null, movedAt: Date.now() }));
+  await league.t.run((ctx) => ctx.db.insert("matchMoves", { competition: PREMIER_LEAGUE, fixtureId: HULL_EVERTON, gameweek: GAMEWEEK, unmoved: null, movedAt: Date.now() }));
   await move(league, HULL_EVERTON, null);
   expect(await movesTold(league, ANN)).toEqual([
     {

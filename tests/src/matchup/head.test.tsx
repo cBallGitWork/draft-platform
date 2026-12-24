@@ -13,7 +13,7 @@ import { manager, openApp } from "../../support/src/shell.harness";
 
 describe("the matchup's heads", () => {
   it("says under each team's name how many of its men have played, are live and are still to play", async () => {
-    const team = teamSide("Team 1", [slot("Raya", { area: "goalkeeper", status: { kind: "finished", fixtureCode: SLOT_MATCH } }), slot("Coyle", { status: playing(60) }), slot("Delap", { area: "attack" })], []);
+    const team = teamSide("Team 1", [slot("Raya", { area: "goalkeeper", status: { kind: "finished", fixtureId: SLOT_MATCH } }), slot("Coyle", { status: playing(60) }), slot("Delap", { area: "attack" })], []);
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent: teamSide("Team 2", [], []) }) } });
     const head = await screen.findByRole("region", { name: SCORE_LABEL });
     expect(head.textContent).toContain(`${standingWords.played(1)}, ${standingWords.live(1)}, ${standingWords.toPlay(1)}`);

@@ -28,8 +28,8 @@ async function withClubs(): Promise<TestConvex> {
   const t = freshConvex();
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
-    await ctx.db.insert("fixtures", { code: 1, gameweek: 8, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff: KICKOFF });
-    await ctx.db.insert("fixtures", { code: 2, gameweek: 4, homeClubCode: CHELSEA.code, awayClubCode: ARSENAL.code, kickoff: NEXT_SEASON_KICKOFF });
+    await ctx.db.insert("fixtures", { code: 1, gameweek: 8, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff: KICKOFF });
+    await ctx.db.insert("fixtures", { code: 2, gameweek: 4, homeClubId: CHELSEA.code, awayClubId: ARSENAL.code, kickoff: NEXT_SEASON_KICKOFF });
   });
   return t;
 }
@@ -50,8 +50,8 @@ test("a player the football sync sends gets his row: his name and club, no posit
 test("a move to another club the sync sends moves his row with him", async () => {
   const t = await withClubs();
   await sent(t, SAKA_ROW);
-  await sent(t, { ...SAKA_ROW, clubCode: CHELSEA.code });
-  expect((await rowOf(t))?.clubCode).toBe(CHELSEA.code);
+  await sent(t, { ...SAKA_ROW, clubId: CHELSEA.code });
+  expect((await rowOf(t))?.clubId).toBe(CHELSEA.code);
 });
 
 test("one the sync stops sending is marked dropped on his row too, and unmarked when sent again", async () => {
@@ -67,15 +67,15 @@ test("one the sync stops sending is marked dropped on his row too, and unmarked 
 test("his label from the positions read is copied onto his row", async () => {
   const t = await withClubs();
   await sent(t, SAKA_ROW);
-  await t.mutation(internal.football.sportmonks.sportmonksPositionsSync.recordLabels, { labels: [{ playerCode: SAKA.code, label: "Midfielder" }] });
+  await t.mutation(internal.football.sportmonks.sportmonksPositionsSync.recordLabels, { labels: [{ playerId: SAKA.code, label: "Midfielder" }] });
   expect((await rowOf(t))?.positions.plLabel).toBe("Midfielder");
 });
 
 test("his season totals as his records move them are copied: the newest season's", async () => {
   const t = await withClubs();
   await sent(t, SAKA_ROW);
-  const move = (fixtureCode: number, goals: number) =>
-    t.run((ctx) => moveSeasonTotals(ctx, [{ playerCode: SAKA.code, fixtureCode, before: undefined, after: { goals_scored: goals } }]));
+  const move = (fixtureId: number, goals: number) =>
+    t.run((ctx) => moveSeasonTotals(ctx, [{ playerId: SAKA.code, fixtureId, before: undefined, after: { goals_scored: goals } }]));
 
   await move(1, 2);
   expect((await rowOf(t))?.totals).toEqual({ season: seasonStartYear(KICKOFF), stats: { goals_scored: 2 } });
@@ -120,8 +120,8 @@ test("a sync sending players unchanged leaves their Scouting rows alone; one cha
   expect((await rowOf(t))?.name).toBe(STALE_NAME);
   expect((await rowOf(t, PALMER.code))?.name).toBe(STALE_NAME);
 
-  await sent(t, { ...SAKA_ROW, clubCode: CHELSEA.code }, PALMER_ROW);
-  expect(await rowOf(t)).toMatchObject({ name: SAKA.name, clubCode: CHELSEA.code });
+  await sent(t, { ...SAKA_ROW, clubId: CHELSEA.code }, PALMER_ROW);
+  expect(await rowOf(t)).toMatchObject({ name: SAKA.name, clubId: CHELSEA.code });
   expect((await rowOf(t, PALMER.code))?.name).toBe(STALE_NAME);
 });
 
@@ -154,10 +154,10 @@ test("a keep with nothing changed writes nothing; a changed value writes just th
 
   await t.run(async (ctx) => {
     const saka = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SAKA.code)).unique();
-    await ctx.db.patch("players", saka!._id, { clubCode: CHELSEA.code });
+    await ctx.db.patch("players", saka!._id, { clubId: CHELSEA.code });
   });
   expect(await keptWritesOf(t, [SAKA.code, PALMER.code])).toEqual(["scoutingPlayers"]);
-  expect((await rowOf(t))?.clubCode).toBe(CHELSEA.code);
+  expect((await rowOf(t))?.clubId).toBe(CHELSEA.code);
 });
 
 test("two rows are the same whatever their fields' order, an absent field and an undefined one alike", () => {

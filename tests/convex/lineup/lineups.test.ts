@@ -48,7 +48,7 @@ describe("a saved lineup", () => {
     await ann.save(sweeper);
     expect(await ann.mine(NEXT)).toEqual(saved(sweeper, NEXT));
     const misplaced: Lineup = { ...FOUR_FOUR_TWO, starters: [{ ...keeper, role: "poacher" }, ...rest] };
-    await expectRefused(ann.save(misplaced), `Poacher isn't a role for centre in goal, so ${nameOf(keeper.playerCode)} can't play it.`); // one-home-ok: pins the exact words a manager reads
+    await expectRefused(ann.save(misplaced), `Poacher isn't a role for centre in goal, so ${nameOf(keeper.playerId)} can't play it.`); // one-home-ok: pins the exact words a manager reads
   });
 
   test("saves a role removed from the set as the slot's first, never refused for it (#841)", async () => {
@@ -68,7 +68,7 @@ describe("a saved lineup", () => {
       { area: "goalkeeper" as const, role: "shotStopper", perMatch: 2, stars: 2 },
       { area: "goalkeeper" as const, role: "distributor", perMatch: 3, stars: 4.5 },
     ];
-    await t.run((ctx) => ctx.db.insert("playerRoleStars", { playerCode: keeper.playerCode, matches: 3, ratings }));
+    await t.run((ctx) => ctx.db.insert("playerRoleStars", { playerId: keeper.playerId, matches: 3, ratings }));
     await ann.save({ ...FOUR_FOUR_TWO, starters: [{ ...keeper, role: REMOVED_ROLE }, ...rest] });
     expect(await ann.mine(NEXT)).toEqual(saved({ ...FOUR_FOUR_TWO, starters: [{ ...keeper, role: "distributor" }, ...rest] }, NEXT));
   });
@@ -135,7 +135,7 @@ describe("a saved lineup", () => {
 test("a team holds the lineup it got with its squad, its first, picked from its squad (spec/05, #637, #1040)", async () => {
   expect(await (await as(ANN)).mine(NEXT)).toEqual(saved(FOUR_FOUR_TWO, NEXT));
   // Bob's one player, a centre midfielder, stands in the 4-4-2's first midfield slot.
-  expect(await (await as(BOB)).mine(NEXT)).toEqual(saved({ starters: [{ playerCode: BOBS, area: "midfield", lane: "left" }], bench: [] }, NEXT));
+  expect(await (await as(BOB)).mine(NEXT)).toEqual(saved({ starters: [{ playerId: BOBS, area: "midfield", lane: "left" }], bench: [] }, NEXT));
 });
 
 describe("read against the squad as it is now", () => {
@@ -146,18 +146,18 @@ describe("read against the squad as it is now", () => {
     const newcomer = FREE_AGENT;
     await t.run(async (ctx) => {
       for (const row of await ctx.db.query("squadPlayers").collect()) {
-        if (row.playerCode === goneStarter || row.playerCode === goneSub) await ctx.db.delete("squadPlayers", row._id);
+        if (row.playerId === goneStarter || row.playerId === goneSub) await ctx.db.delete("squadPlayers", row._id);
       }
-      await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: newcomer });
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: newcomer });
     });
 
     expect(await (await as(ANN)).mine(NEXT)).toEqual({
       fromGameweek: NEXT,
-      starters: FOUR_FOUR_TWO.starters.filter(({ playerCode }) => playerCode !== goneStarter),
-      bench: [...FOUR_FOUR_TWO.bench.filter((playerCode) => playerCode !== goneSub), newcomer],
+      starters: FOUR_FOUR_TWO.starters.filter(({ playerId }) => playerId !== goneStarter),
+      bench: [...FOUR_FOUR_TWO.bench.filter((playerId) => playerId !== goneSub), newcomer],
       leftSquad: [goneStarter, goneSub],
       joinedBench: [newcomer],
-      vacated: FOUR_FOUR_TWO.starters.filter(({ playerCode }) => playerCode === goneStarter),
+      vacated: FOUR_FOUR_TWO.starters.filter(({ playerId }) => playerId === goneStarter),
     });
   });
 
@@ -169,11 +169,11 @@ describe("read against the squad as it is now", () => {
     const [goneStarter] = STARTERS;
     await t.run(async (ctx) => {
       for (const row of await ctx.db.query("squadPlayers").collect()) {
-        if (row.playerCode === goneStarter) await ctx.db.delete("squadPlayers", row._id);
+        if (row.playerId === goneStarter) await ctx.db.delete("squadPlayers", row._id);
       }
-      await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: FREE_AGENT });
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: FREE_AGENT });
     });
-    const squadNow = [...SQUAD.filter((playerCode) => playerCode !== goneStarter), FREE_AGENT];
+    const squadNow = [...SQUAD.filter((playerId) => playerId !== goneStarter), FREE_AGENT];
 
     const held = await ann.mine(NEXT);
     expect(shownLineup(opened, opened, squadNow)).toEqual({ starters: held.starters, bench: held.bench, vacated: held.vacated });
@@ -218,8 +218,8 @@ describe("a lineup refused, with the reason", () => {
     const lineup = { ...FOUR_FOUR_TWO, starters: [{ ...keeper, area: "attack", lane: "left" }, { ...firstBack, lane: "leftCentre" }, ...rest] };
     await expectRefused(
       (await as(ANN)).save(lineup),
-      `${nameOf(keeper.playerCode)} plays GK, so he can't play left in attack. ` +
-        `${nameOf(firstBack.playerCode)} and ${nameOf(rest[0].playerCode)} are in the same spot, left-centre in defence. Only one player fits there. ` + // one-home-ok: pins the exact words a manager reads
+      `${nameOf(keeper.playerId)} plays GK, so he can't play left in attack. ` +
+        `${nameOf(firstBack.playerId)} and ${nameOf(rest[0].playerId)} are in the same spot, left-centre in defence. Only one player fits there. ` + // one-home-ok: pins the exact words a manager reads
         "The league needs at least 1 in goal. You have 0.", // one-home-ok: pins the exact words a manager reads
     );
     expect(await lineupRows()).toEqual(before);

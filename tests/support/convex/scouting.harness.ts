@@ -22,5 +22,5 @@ export async function scoutingLeague(
 }
 
 /** The player's season totals as the football sync holds them, this season unless `season` says. */
-export const holdSeasonTotals = (ctx: MutationCtx, playerCode: number, stats: Record<string, number>, season = RECORDED_SEASON) =>
-  ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season, playerCode, stats });
+export const holdSeasonTotals = (ctx: MutationCtx, playerId: number, stats: Record<string, number>, season = RECORDED_SEASON) =>
+  ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season, playerId, stats });

@@ -17,8 +17,8 @@ export const recordingRefusals = {
 } as const;
 
 /** A match to play: its score, and what each man in it did. */
-export type CastMatch = { fixtureCode: number; homeGoals: number; awayGoals: number; records: PlayerMatchRecord[] };
-type TargetMatch = Pick<Doc<"fixtures">, "code" | "homeClubCode" | "awayClubCode" | "kickoff">;
+export type CastMatch = { fixtureId: number; homeGoals: number; awayGoals: number; records: PlayerMatchRecord[] };
+type TargetMatch = Pick<Doc<"fixtures">, "code" | "homeClubId" | "awayClubId" | "kickoff">;
 
 /** `recorded`, each recorded match's records in kickoff order, played out in the gameweek's
  *  `matches`. `clubNow` is each player's club today, none for one who has left. A man in two recorded
@@ -28,22 +28,22 @@ type TargetMatch = Pick<Doc<"fixtures">, "code" | "homeClubCode" | "awayClubCode
 export function castRecording(recorded: readonly (readonly PlayerMatchRecord[])[], clubNow: ReadonlyMap<number, number>, matches: readonly TargetMatch[]): CastMatch[] {
   const did = new Map<number, PlayerMatchRecord>();
   for (const record of recorded.flat()) {
-    const held = did.get(record.playerCode);
-    if (isWhole(record) && (held === undefined || (held.played !== true && record.played === true))) did.set(record.playerCode, record);
+    const held = did.get(record.playerId);
+    if (isWhole(record) && (held === undefined || (held.played !== true && record.played === true))) did.set(record.playerId, record);
   }
   const inOrder = byKickoff(matches);
   const cast = new Map<number, PlayerMatchRecord[]>(inOrder.map(({ code }) => [code, []]));
-  for (const [playerCode, { started, played, arrived, stats }] of did) {
-    const clubCode = clubNow.get(playerCode);
-    const match = inOrder.find(({ homeClubCode, awayClubCode }) => clubCode === homeClubCode || clubCode === awayClubCode);
-    if (match !== undefined) cast.get(match.code)!.push({ playerCode, fixtureCode: match.code, clubCode, started, played, arrived, stats });
+  for (const [playerId, { started, played, arrived, stats }] of did) {
+    const clubId = clubNow.get(playerId);
+    const match = inOrder.find(({ homeClubId, awayClubId }) => clubId === homeClubId || clubId === awayClubId);
+    if (match !== undefined) cast.get(match.code)!.push({ playerId, fixtureId: match.code, clubId, started, played, arrived, stats });
   }
-  return inOrder.map(({ code, homeClubCode, awayClubCode }) => {
+  return inOrder.map(({ code, homeClubId, awayClubId }) => {
     const records = cast.get(code)!;
     if (records.length > MATCH_RECORDS_MOST) throw new Error(`Match ${code} would hold ${records.length} records, more than ${MATCH_RECORDS_MOST}`);
-    const summed = (stat: string, side: number) => records.filter(({ clubCode }) => clubCode === side).reduce((sum, { stats }) => sum + (stats[stat] ?? 0), 0);
+    const summed = (stat: string, side: number) => records.filter(({ clubId }) => clubId === side).reduce((sum, { stats }) => sum + (stats[stat] ?? 0), 0);
     const goals = (side: number, other: number) => summed(GOALS, side) + summed(OWN_GOALS, other);
-    return { fixtureCode: code, homeGoals: goals(homeClubCode, awayClubCode), awayGoals: goals(awayClubCode, homeClubCode), records };
+    return { fixtureId: code, homeGoals: goals(homeClubId, awayClubId), awayGoals: goals(awayClubId, homeClubId), records };
   });
 }
 
@@ -67,9 +67,9 @@ export async function recordingFor(ctx: QueryCtx, gameweek: number): Promise<{ r
   if (recorded.length === 0) refuse(recordingRefusals.none(gameweek));
   if (missing > 0) refuse(recordingRefusals.notWhole(gameweek));
   const clubNow = new Map<number, number>();
-  for (const { playerCode } of recorded.flat()) {
-    const player = clubNow.has(playerCode) ? null : await playerByCode(ctx, playerCode);
-    if (player !== null && isCurrent(player)) clubNow.set(playerCode, player.clubCode);
+  for (const { playerId } of recorded.flat()) {
+    const player = clubNow.has(playerId) ? null : await playerByCode(ctx, playerId);
+    if (player !== null && isCurrent(player)) clubNow.set(playerId, player.clubId);
   }
   const matches = (await gameweekFixtures(ctx, gameweek, "some wouldn't be played")).filter((match) => !isPostponedFixture(match));
   return { recordedSeason, matches: castRecording(recorded, clubNow, matches) };

@@ -45,7 +45,7 @@ export const homeFixture = (
 export const quietYours: NonNullable<LeagueHome["yours"]> = { squadNews: [], lineup: { set: false, flagged: [] }, waiverRuns: [], laterWaiverRuns: [], deadlines: [], runState: { underWay: [], lastEnded: null, ranAt: null, earlierRuns: [], timed: true }, claims: 0, premierLeague: [] };
 
 /** One man named under a Premier League match or in a Vidiprinter line, by his code. */
-export const man = (playerCode: number, name: string) => ({ playerCode, name });
+export const man = (playerId: number, name: string) => ({ playerId, name });
 
 /** Two teams in gameweek 1, nothing scored, moved or written, no matchday open, no deadline yet:
  *  what league home holds by default. */
@@ -70,7 +70,7 @@ export const gameweekOneRecap: Recap = { gameweek: 1, text: `${MY_TEAM_NAME} bea
 
 /** A man in a move on the News tab, whose position and club the football data has lost unless `rest`
  *  says. */
-export const newsPlayer = (playerCode: number, playerName: string, rest: Partial<NewsPlayer> = {}): NewsPlayer => ({ playerCode, playerName, position: null, club: null, ...rest });
+export const newsPlayer = (playerId: number, playerName: string, rest: Partial<NewsPlayer> = {}): NewsPlayer => ({ playerId, playerName, position: null, club: null, ...rest });
 
 /** A move on the News tab, at `at`, of `team`: Saka joining it unless `rest` says otherwise. */
 export const newsMove = (at: number, teamName: string, rest: Partial<Exclude<NewsMove, { kind: "tradeMade" }>> = {}): NewsMove => ({

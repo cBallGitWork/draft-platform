@@ -44,8 +44,8 @@ export async function tradeLeague() {
   const { t, leagueId } = w;
   // waiverLeague holds the three players already, so only their places are written.
   await t.run(async (ctx) => {
-    for (const playerCode of [SAKA, PALMER]) await ctx.db.insert("squadPlayers", { leagueId, teamId: w.bobsTeam, playerCode });
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: w.catsTeam, playerCode: RICE });
+    for (const playerId of [SAKA, PALMER]) await ctx.db.insert("squadPlayers", { leagueId, teamId: w.bobsTeam, playerId });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: w.catsTeam, playerId: RICE });
   });
 
   const offers = () => t.run((ctx) => ctx.db.query("tradeOffers").collect());

@@ -6,14 +6,14 @@ import { syncWith } from "../../support/convex/seasonSync.harness";
 import { actingAs } from "../../support/convex/leagues.harness";
 import { heldPlayerByCode } from "../../../convex/shared/players";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
-import { clubIn, CLUB_CODE, PLAYER_CODE, recordedOpening } from "../../support/recorded/season.payloads";
+import { clubIn, CLUB_ID, PLAYER_ID, recordedOpening } from "../../support/recorded/season.payloads";
 import { expectRefused, freshConvex, type TestConvex } from "../../support/convex/test.harness";
 
 // A player's availability (spec/06, Availability): the feed's, read through the six-hourly sync
 // from the recorded season, and the admin's over it (spec/15). Sportmonks sends no doubts: a man is out
 // injured or suspended, or available (#1420).
 
-const { saka: SAKA, haaland: HAALAND, saliba: SALIBA, sessegnon: SESSEGNON } = PLAYER_CODE;
+const { saka: SAKA, haaland: HAALAND, saliba: SALIBA, sessegnon: SESSEGNON } = PLAYER_ID;
 
 async function synced(): Promise<TestConvex> {
   const t = freshConvex();
@@ -81,7 +81,7 @@ test("the feed's availability moves under the admin's setting, which still wins"
   await (await asAdmin(t)).mutation(api.availability.availability.set, { code: SAKA, availability: "doubtful" });
 
   const injured = recordedOpening();
-  clubIn(injured, CLUB_CODE.arsenal).sidelined!.push({ id: 1, player_id: SAKA, category: "injury", completed: false });
+  clubIn(injured, CLUB_ID.arsenal).sidelined!.push({ id: 1, player_id: SAKA, category: "injury", completed: false });
   await syncWith(t, injured);
 
   expect(await heldAvailability(t, SAKA)).toEqual({ availability: "doubtful", feed: "out", set: "doubtful" });

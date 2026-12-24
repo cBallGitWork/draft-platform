@@ -23,7 +23,7 @@ import { homeRunTimesOf, runState, runTimes } from "../waivers/waiverClock";
 
 /** A player who is out or doubtful. */
 const flaggedPlayer = v.object({
-  playerCode: v.number(),
+  playerId: v.number(),
   name: v.string(),
   availability: v.union(v.literal("out"), v.literal("doubtful")),
   availabilityReason: playerFlagShape.fields.availabilityReason,
@@ -39,7 +39,7 @@ export const flaggedStarter = flaggedPlayer.omit("availabilityReason").extend({
 export type FlaggedStarter = Infer<typeof flaggedStarter>;
 
 const premierLeagueMatch = v.object({
-  fixtureCode: v.number(),
+  fixtureId: v.number(),
   kickoff: v.union(v.number(), v.null()),
   home: clubRecord,
   away: clubRecord,
@@ -48,7 +48,7 @@ const premierLeagueMatch = v.object({
   you: v.array(namedMan),
   them: v.array(namedMan),
   /** Its newest score, with the clock or full time (S12.23); null until a feed has read one. */
-  score: v.union(scoreRead.omit("fixtureCode"), v.null()),
+  score: v.union(scoreRead.omit("fixtureId"), v.null()),
 });
 
 export const yourGameweek = v.object({
@@ -79,7 +79,7 @@ type SquadMan = { player: HeldPlayer; flag: PlayerFlag };
 export type ThisGameweek = { gameweek: number; opponents: readonly Id<"teams">[] };
 /** The man as a list of the flagged holds him: none for one who is available. */
 const flaggedOf = ({ player, flag: { availability, availabilityReason } }: SquadMan): FlaggedPlayer[] =>
-  availability === "available" ? [] : [{ playerCode: player.code, name: player.name, availability, availabilityReason }];
+  availability === "available" ? [] : [{ playerId: player.code, name: player.name, availability, availabilityReason }];
 const withFlag = async (ctx: QueryCtx, player: HeldPlayer): Promise<SquadMan> => ({ player, flag: await flagOf(ctx, player) });
 
 async function heldSquad(ctx: QueryCtx, teamId: Id<"teams">): Promise<HeldPlayer[]> {
@@ -113,9 +113,9 @@ export async function yourGameweekOf(
 /** Each club's soonest match among `matches` by its kickoff, a postponed one left out. */
 function clubsKickoffs(matches: readonly Doc<"fixtures">[]): Map<number, number> {
   const soonest = new Map<number, number>();
-  for (const { homeClubCode, awayClubCode, kickoff } of byKickoff(matches)) {
+  for (const { homeClubId, awayClubId, kickoff } of byKickoff(matches)) {
     if (kickoff === null) continue;
-    for (const club of [homeClubCode, awayClubCode]) if (!soonest.has(club)) soonest.set(club, kickoff);
+    for (const club of [homeClubId, awayClubId]) if (!soonest.has(club)) soonest.set(club, kickoff);
   }
   return soonest;
 }
@@ -130,17 +130,17 @@ export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: I
   // A begun gameweek's lineup is its squad at the deadline, so a starter who has left since still
   // starts and is read on his own; one the football sync doesn't hold has no availability to flag.
   const men = await Promise.all(
-    starters.map(async ({ playerCode }) => {
-      const inSquad = byCode.get(playerCode);
+    starters.map(async ({ playerId }) => {
+      const inSquad = byCode.get(playerId);
       if (inSquad !== undefined) return [inSquad];
-      const gone = await playerByCode(ctx, playerCode);
+      const gone = await playerByCode(ctx, playerId);
       return gone === null ? [] : [await withFlag(ctx, gone)];
     }),
   );
   const kickoffs = clubsKickoffs(await gameweekFixtures(ctx, gameweek, "league home's Your lineup would be cut short"));
   const flagged = men
     .flat()
-    .flatMap((man) => flaggedOf(man).map(({ playerCode, name, availability }): FlaggedStarter => ({ playerCode, name, availability, kickoff: kickoffs.get(man.player.clubCode) ?? null })));
+    .flatMap((man) => flaggedOf(man).map(({ playerId, name, availability }): FlaggedStarter => ({ playerId, name, availability, kickoff: kickoffs.get(man.player.clubId) ?? null })));
   return { set: true, flagged };
 }
 
@@ -148,17 +148,17 @@ async function premierLeagueOf(ctx: QueryCtx, current: ThisGameweek, squad: read
   const theirs = (await Promise.all(current.opponents.map((opponent) => heldSquad(ctx, opponent)))).flat();
   const clubs = clubsByCode(ctx);
   const playing = (players: readonly HeldPlayer[], fixture: Doc<"fixtures">) =>
-    players.filter(({ clubCode }) => clubCode === fixture.homeClubCode || clubCode === fixture.awayClubCode).map(({ code, name }) => ({ playerCode: code, name }));
+    players.filter(({ clubId }) => clubId === fixture.homeClubId || clubId === fixture.awayClubId).map(({ code, name }) => ({ playerId: code, name }));
   const matches = byKickoff(await gameweekFixtures(ctx, current.gameweek, "league home's Premier League panel would be cut short"));
   const shown = matches.map((fixture) => ({ fixture, you: playing(squad, fixture), them: playing(theirs, fixture) })).filter(({ you, them }) => you.length > 0 || them.length > 0);
   return Promise.all(
     shown.map(async ({ fixture, you, them }) => {
       const held = await scoreOf(ctx, fixture.code);
       return {
-        fixtureCode: fixture.code,
+        fixtureId: fixture.code,
         kickoff: fixture.kickoff,
-        home: await clubs(fixture.homeClubCode),
-        away: await clubs(fixture.awayClubCode),
+        home: await clubs(fixture.homeClubId),
+        away: await clubs(fixture.awayClubId),
         you,
         them,
         score: held === null ? null : scoreOnly(held),

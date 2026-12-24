@@ -187,7 +187,7 @@ describe("All, Needs you and Unread", () => {
 
   it("S16.7: Needs you and its count list each doubtful or out starter first, as Home's Mail does, each opening Tactics", async () => {
     const offer: LetterSummary = { ...mailLetter(2, false, null, "trade"), needsYou: true };
-    const flagged = (playerCode: number, name: string, availability: FlaggedStarter["availability"]) => ({ playerCode, name, availability, kickoff: null });
+    const flagged = (playerId: number, name: string, availability: FlaggedStarter["availability"]) => ({ playerId, name, availability, kickoff: null });
     const lineup = { set: true, flagged: [flagged(1, "Saka", "doubtful"), flagged(2, "Watkins", "out")] };
     const app = openApp(MAIL_PATH, manager, { letters: [mailLetter(3, false), offer], home: { leagueHome: { ...quietHome, yours: { ...quietYours, lineup } } } });
     await lettersPanel();

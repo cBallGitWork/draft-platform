@@ -36,18 +36,18 @@ describe("what auto-subs refuse", () => {
   const STARTER_CELL_GONE_WRONG: [string, (starter: Placement) => Placement][] = [
     ["noSuchCell", (starter) => ({ ...starter, area: "sideline" })],
     ["cellShared", (starter) => ({ ...starter, lane: "rightCentre" })],
-    ["positionsUnknown", (starter) => ({ ...starter, playerCode: 999 })],
+    ["positionsUnknown", (starter) => ({ ...starter, playerId: 999 })],
   ];
   test.each(STARTER_CELL_GONE_WRONG)("a lineup whose data has gone wrong: %s", (kind, spoil) => {
     const { lineup, positions } = withBench(["ST"]);
-    const spoilt = { ...lineup, starters: lineup.starters.map((starter) => (starter.playerCode === STRIKER ? spoil(starter) : starter)) };
+    const spoilt = { ...lineup, starters: lineup.starters.map((starter) => (starter.playerId === STRIKER ? spoil(starter) : starter)) };
 
     expect(() => autoSubs(spoilt, positions, plays(spoilt, []), openLimits(), [])).toThrow(kind);
   });
 
   test("a lineup whose data has gone wrong: twelve starters, or one player twice", () => {
     const { lineup, positions } = withBench(["ST"]);
-    const twelveMen = { ...lineup, starters: [...lineup.starters, { playerCode: FIRST, area: "attack", lane: "centre" }] };
+    const twelveMen = { ...lineup, starters: [...lineup.starters, { playerId: FIRST, area: "attack", lane: "centre" }] };
     const twiceOver = { ...lineup, bench: [STRIKER] };
 
     expect(() => autoSubs(twelveMen, positions, plays(twelveMen, []), openLimits(), [])).toThrow(/wrongStarterCount/);
@@ -67,7 +67,7 @@ describe("a saved lineup that can't quite stand", () => {
   test("with a cell left empty and no slot vacated, the others are still subbed and no one is added", () => {
     // The centre back first on the bench doesn't fill the empty cell at the back.
     const { lineup, positions } = withBench(["CB"], ["ST"]);
-    const tenMen = { ...lineup, starters: lineup.starters.filter((starter) => starter.playerCode !== LEFT_BACK) };
+    const tenMen = { ...lineup, starters: lineup.starters.filter((starter) => starter.playerId !== LEFT_BACK) };
     const result = autoSubs(tenMen, positions, plays(tenMen, [STRIKER]), openLimits(), []);
 
     expect(result.substitutions).toEqual([strikerReplacedBy(SECOND)]);

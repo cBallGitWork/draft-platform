@@ -22,7 +22,7 @@ export const CLUB_PLAYERS_MOST = 100;
 const FOUND_MOST = 20;
 
 /** A player's code: the key every table holds him by, as `players.code`. */
-export type PlayerCode = number;
+export type PlayerId = number;
 
 /** Whether a club or player is in the Premier League now: the feed still sends the row, and as the
  *  Premier League's. One who moved to another competition's club keeps his row, under that one. */
@@ -92,7 +92,7 @@ export const unheldPlayerWords = (code: number) => `Error: player ${code} isn't 
 export const lostPlayerName = (code: number) => `Player ${code}`;
 
 /** His name for a letter, a recap or a refusal, or `lostPlayerName` where the football data has lost him. */
-export async function playerNameOf(ctx: QueryCtx, code: PlayerCode): Promise<string> {
+export async function playerNameOf(ctx: QueryCtx, code: PlayerId): Promise<string> {
   return (await playerByCode(ctx, code))?.name ?? lostPlayerName(code);
 }
 
@@ -107,11 +107,11 @@ export async function heldPlayerByCode(ctx: QueryCtx, code: number, missing: str
 }
 
 /** The players at the club now, the ones the feed has dropped left out. */
-export function currentPlayersAt(ctx: QueryCtx, clubCode: number): Promise<Doc<"players">[]> {
+export function currentPlayersAt(ctx: QueryCtx, clubId: number): Promise<Doc<"players">[]> {
   return takeAllOrThrow(
-    ctx.db.query("players").withIndex("by_clubCode_and_droppedAt", (q) => q.eq("clubCode", clubCode).eq("droppedAt", undefined)).filter(premierLeagueOnly),
+    ctx.db.query("players").withIndex("by_clubId_and_droppedAt", (q) => q.eq("clubId", clubId).eq("droppedAt", undefined)).filter(premierLeagueOnly),
     CLUB_PLAYERS_MOST,
-    `More than ${CLUB_PLAYERS_MOST} players are held at club ${clubCode}, so they would be cut short`,
+    `More than ${CLUB_PLAYERS_MOST} players are held at club ${clubId}, so they would be cut short`,
   );
 }
 

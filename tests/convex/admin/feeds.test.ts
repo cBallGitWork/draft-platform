@@ -111,7 +111,7 @@ test("a run whose every match failed is a failure, though the run itself finishe
 test("a run with matches' score problems is failing, every problem in its last error, as a failed match is (S15.1, S15.5, #904)", async () => {
   const t = freshConvex();
   const problems = ["Sportmonks sent no home score for match 1 at fullTime", "Sportmonks sent state 99 for match 2"];
-  const scores = { received: 2, written: 0, problems: problems.map((problem, fixtureCode) => ({ fixtureCode, problem })) };
+  const scores = { received: 2, written: 0, problems: problems.map((problem, fixtureId) => ({ fixtureId, problem })) };
   const none = { received: 0, inserted: 0, updated: 0 };
   const writes = { clubs: none, players: none, fixtures: none, rounds: none };
   await t.run((ctx) => ctx.db.insert("sportmonksSyncs", { competition: SCOTTISH, trigger: "cron", ranAt: T0, outcome: { ok: true, ...writes, scores } }));

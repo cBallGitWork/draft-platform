@@ -33,14 +33,14 @@ import { siteScoringInGameweek } from "../scoring/siteVersions";
 
 /** One player in the squad, as the pitch shows him and judges where he may stand. */
 const squadMember = v.object({
-  playerCode: v.number(),
+  playerId: v.number(),
   /** His name; for one the football sync doesn't hold, words saying so (#323). */
   name: v.string(),
   /** Null for one the football sync doesn't hold. */
   clubShortName: v.union(v.string(), v.null()),
   /** His club's code, which his shirt's colours are found by (clubColours.ts); null
    *  for one the football sync doesn't hold, who wears the shirt of a club with no colours. */
-  clubCode: v.union(v.number(), v.null()),
+  clubId: v.union(v.number(), v.null()),
   /** The football sync doesn't hold him: data gone wrong, kept so it shows (#323). */
   unheld: v.boolean(),
   positions: v.array(position),
@@ -124,24 +124,24 @@ async function openTactics(
   const members = await squadOf(ctx, teamId);
   const starsOf = await starsLookup(
     ctx,
-    members.map(({ playerCode }) => playerCode),
+    members.map(({ playerId }) => playerId),
   );
   const squad = await Promise.all(
     members.map(async (member) => {
-      const { playerCode } = member;
-      const player = await playerByCode(ctx, playerCode);
+      const { playerId } = member;
+      const player = await playerByCode(ctx, playerId);
       // His positions are read as for any other player: the lineup's check says where he may stand.
-      const { positions } = await workedOutNow(ctx, playerCode, how);
+      const { positions } = await workedOutNow(ctx, playerId, how);
       return {
-        playerCode,
-        name: player === null ? unheldPlayerWords(playerCode) : player.name,
-        clubShortName: player === null ? null : (await clubByCode(ctx, player.clubCode)).shortName,
-        clubCode: player?.clubCode ?? null,
+        playerId,
+        name: player === null ? unheldPlayerWords(playerId) : player.name,
+        clubShortName: player === null ? null : (await clubByCode(ctx, player.clubId)).shortName,
+        clubId: player?.clubId ?? null,
         unheld: player === null,
         positions: positions.map(({ position }) => position),
         flagged: positions.flatMap(({ position, flaggedElsewhere }) => (flaggedElsewhere === null ? [] : [{ position, startsElsewhere: flaggedElsewhere }])),
         number: shirtNumber(member.number, player),
-        stars: starsOf(playerCode),
+        stars: starsOf(playerId),
         ...(player === null ? { availability: null, availabilityReason: null } : await flagOf(ctx, player)),
       };
     }),

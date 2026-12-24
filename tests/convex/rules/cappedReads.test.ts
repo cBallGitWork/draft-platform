@@ -64,7 +64,7 @@ describe("the held schedule", () => {
   const holdMoreFixtures = (count: number, firstCode: number, droppedAt?: number) =>
     t.run(async (ctx) => {
       for (let index = 0; index < count; index += 1) {
-        await ctx.db.insert("fixtures", { code: firstCode + index, gameweek: FIRST_GAMEWEEK, homeClubCode: 1, awayClubCode: 2, kickoff: 0, droppedAt });
+        await ctx.db.insert("fixtures", { code: firstCode + index, gameweek: FIRST_GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: 0, droppedAt });
       }
     });
   const matchesRead = () => t.run((ctx) => scheduledMatches(ctx));

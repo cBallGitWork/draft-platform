@@ -9,10 +9,10 @@ import { sendScoutFailedWords } from "./words";
  *  (convex/scouting/scoutWords.ts); any other failure is logged and said plainly. */
 export const liveScouts: ScoutsSeam = {
   useMyScouts: (leagueId) => useQuery(api.scouting.scouts.mine, { leagueId }),
-  useScoutsOn: (leagueId, playerCode) => useQuery(api.scouting.scouts.onPlayer, { leagueId, playerCode }),
-  useStarsOf: (leagueId, playerCode) => useQuery(api.stars.playerStars.ofPlayer, { leagueId, playerCode }),
+  useScoutsOn: (leagueId, playerId) => useQuery(api.scouting.scouts.onPlayer, { leagueId, playerId }),
+  useStarsOf: (leagueId, playerId) => useQuery(api.stars.playerStars.ofPlayer, { leagueId, playerId }),
   useSendScout: () => {
     const send = useMutation(api.scouting.scouts.send);
-    return useCallback((leagueId, playerCode) => refusalOf(() => send({ leagueId, playerCode }), "Sending a scout", sendScoutFailedWords), [send]);
+    return useCallback((leagueId, playerId) => refusalOf(() => send({ leagueId, playerId }), "Sending a scout", sendScoutFailedWords), [send]);
   },
 };

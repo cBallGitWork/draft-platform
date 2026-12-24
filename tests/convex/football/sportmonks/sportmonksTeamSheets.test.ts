@@ -53,7 +53,7 @@ function beforeKickoff({ confirmed = true, change = () => {} }: { confirmed?: bo
 }
 
 const hold = (t: TestConvex, code: number, kickoff: number | null, competition: number | undefined) =>
-  t.run((ctx) => ctx.db.insert("fixtures", { code, gameweek: 13, homeClubCode: SM_REAL.celtic, awayClubCode: SM_REAL.kilmarnock, kickoff, competition }));
+  t.run((ctx) => ctx.db.insert("fixtures", { code, gameweek: 13, homeClubId: SM_REAL.celtic, awayClubId: SM_REAL.kilmarnock, kickoff, competition }));
 
 let t: TestConvex;
 let leagueId: Awaited<ReturnType<typeof freshLeague>>["leagueId"];
@@ -68,7 +68,7 @@ beforeEach(async () => {
       { code: SM_REAL.kilmarnock, name: "Kilmarnock", shortName: "KIL" },
     ].map((club) => ({ ...club, competition: PREMIER_LEAGUE })));
     for (const { player_id, team_id, player_name } of sportmonksRealLiveRead().data[0].lineups!) {
-      await ctx.db.insert("players", { code: player_id!, name: player_name!, fullName: player_name!, clubCode: team_id, competition: PREMIER_LEAGUE });
+      await ctx.db.insert("players", { code: player_id!, name: player_name!, fullName: player_name!, clubId: team_id, competition: PREMIER_LEAGUE });
     }
   });
 });
@@ -85,9 +85,9 @@ async function smTickAt(time: number, bodies: Record<string, RawFixture[]>) {
   return fetch.mock.calls.map(([url]) => url);
 }
 const sheetsTick = (time: number, raw: RawFixture) => smTickAt(time, { [teamSheetsUrl([SM_MATCH])]: [raw] });
-const sheetsHeld = () => t.run((ctx) => ctx.db.query("matchTeamSheets").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", SM_MATCH)).unique());
-const heldMan = async (playerCode: number) => (await sheetsHeld())!.men.find((man) => man.playerCode === playerCode);
-const dueAt = (now: number) => t.run(async (ctx) => (await dueSheetsAt(ctx, now)).map(({ fixtureCode }) => fixtureCode));
+const sheetsHeld = () => t.run((ctx) => ctx.db.query("matchTeamSheets").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM_MATCH)).unique());
+const heldMan = async (playerId: number) => (await sheetsHeld())!.men.find((man) => man.playerId === playerId);
+const dueAt = (now: number) => t.run(async (ctx) => (await dueSheetsAt(ctx, now)).map(({ fixtureId }) => fixtureId));
 
 test("a Premier League match's sheets are due from an hour before its kickoff until it kicks off, and not a minute either side", async () => {
   expect(await dueAt(SHEETS_OPEN - MINUTE_MS)).toEqual([]);
@@ -120,7 +120,7 @@ test("no sheets are due for a dropped match, one with no date, one on FPL's code
 test.each([["marked unconfirmed", false], ["not marked at all", null]])("#2807: line-ups %s keep nothing and are no failure, and the same ones are kept once confirmed", async (_name, confirmed) => {
   await sheetsTick(SHEETS_OPEN, beforeKickoff({ confirmed }));
   expect(await sheetsHeld()).toBeNull();
-  const ok = { ok: true, matches: [{ fixtureCode: SM_MATCH, ok: true }] };
+  const ok = { ok: true, matches: [{ fixtureId: SM_MATCH, ok: true }] };
   expect(await outcomesOf(t, "teamSheets")).toEqual([ok]);
 
   await sheetsTick(SHEETS_OPEN + MINUTE_MS, beforeKickoff());
@@ -152,8 +152,8 @@ test("a late change replaces the held men; a later read naming nobody, or no lon
     },
   }));
   const place = { formation: FORMATION, line: 1, place: 0 };
-  expect(await heldMan(cameIn)).toEqual({ playerCode: cameIn, started: true, formationPlace: place });
-  expect(await heldMan(DONOVAN)).toEqual({ playerCode: DONOVAN, started: false });
+  expect(await heldMan(cameIn)).toEqual({ playerId: cameIn, started: true, formationPlace: place });
+  expect(await heldMan(DONOVAN)).toEqual({ playerId: DONOVAN, started: false });
 
   const changed = await sheetsHeld();
   await sheetsTick(SHEETS_OPEN + 2 * MINUTE_MS, beforeKickoff({ change: (raw) => void (raw.lineups = []) }));
@@ -163,9 +163,9 @@ test("a late change replaces the held men; a later read naming nobody, or no lon
 
 test("S10.9: each starter stands on the match page's pitch in his place from his own side's right, whichever way Sportmonks counts that side's columns", async () => {
   await sheetsTick(SHEETS_OPEN, beforeKickoff());
-  const page = (await (await actingAs(t, ANN)).query(api.match.matchPage.ofMatch, { leagueId, fixtureCode: SM_MATCH }))!;
+  const page = (await (await actingAs(t, ANN)).query(api.match.matchPage.ofMatch, { leagueId, fixtureId: SM_MATCH }))!;
   const backs = [DONOVAN, TIERNEY, BRANDON, SCHJONNING_LARSEN].map((code) => {
-    const { side, formationPlace } = page.men.find((man) => man.playerCode === code)!;
+    const { side, formationPlace } = page.men.find((man) => man.playerId === code)!;
     return { side, formationPlace };
   });
   const at = (place: number) => ({ formation: FORMATION, line: 1, place });
@@ -185,7 +185,7 @@ test("S10.9: each starter stands on the match page's pitch in his place from his
 test("S10.13: a side sent with no formation keeps its men, off the pitch", async () => {
   await sheetsTick(SHEETS_OPEN, beforeKickoff({ change: (raw) => void (raw.metadata![0].values = { home: FORMATION, away: null }) }));
   expect(await heldMan(DONOVAN)).toMatchObject({ started: true, formationPlace: { formation: FORMATION } });
-  expect(await heldMan(BRANDON)).toEqual({ playerCode: BRANDON, started: true });
+  expect(await heldMan(BRANDON)).toEqual({ playerId: BRANDON, started: true });
 });
 
 test("a man the site holds no player for is logged and left out, and the rest kept", async () => {
@@ -208,8 +208,8 @@ test("a match Sportmonks leaves out, or whose line-ups can't be read, fails alon
   expect((await outcomesOf(t, "teamSheets")).at(-1)).toEqual({
     ok: true,
     matches: [
-      { fixtureCode: SM_MATCH, ok: false, error: `Sportmonks sent formation field "right" in match ${SM_MATCH}` },
-      { fixtureCode: OTHER, ok: false, error: `Sportmonks sent no match ${OTHER}` },
+      { fixtureId: SM_MATCH, ok: false, error: `Sportmonks sent formation field "right" in match ${SM_MATCH}` },
+      { fixtureId: OTHER, ok: false, error: `Sportmonks sent no match ${OTHER}` },
     ],
   });
   expect(await sheetsHeld()).toEqual(men);
@@ -220,12 +220,12 @@ test("a sheets read Sportmonks refuses is on the sheets' own row, and another ma
   await hold(t, SM.oldFirm, SHEETS_OPEN - LINEUPS_OUT_BEFORE_KICKOFF_MS, SCOTTISH);
   await t.run(async (ctx) => {
     const oldFirm = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique())!;
-    await ctx.db.patch("fixtures", oldFirm._id, { awayClubCode: SM.rangers });
+    await ctx.db.patch("fixtures", oldFirm._id, { awayClubId: SM.rangers });
   });
 
   await smTickAt(SHEETS_OPEN, { [liveFixturesUrl([SM.oldFirm])]: sportmonksLiveRead().data });
   expect(await outcomesOf(t, "teamSheets")).toEqual([{ ok: false, error: `${teamSheetsUrl([SM_MATCH])} answered 403: ${REFUSED}` }]);
-  expect((await ticks(t)).map(({ outcome }) => outcome)).toEqual([{ ok: true, matches: [{ fixtureCode: SM.oldFirm, ok: true }] }]);
+  expect((await ticks(t)).map(({ outcome }) => outcome)).toEqual([{ ok: true, matches: [{ fixtureId: SM.oldFirm, ok: true }] }]);
   expect(await t.run((ctx) => ctx.db.query("playerMatchStats").collect())).not.toEqual([]);
 });
 

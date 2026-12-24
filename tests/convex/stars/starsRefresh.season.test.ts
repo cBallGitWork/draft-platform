@@ -30,20 +30,20 @@ test(
       await insertClubs(ctx, [ARSENAL, CHELSEA]);
       await insertPlayers(
         ctx,
-        codes.map((code) => ({ code, name: `P${code}`, fullName: `P${code}`, clubCode: ARSENAL.code, positions: EVERY_OUTFIELD_AREA })),
+        codes.map((code) => ({ code, name: `P${code}`, fullName: `P${code}`, clubId: ARSENAL.code, positions: EVERY_OUTFIELD_AREA })),
       );
       for (let index = 0; index < STARS_WINDOW; index += 1) {
-        const fixtureCode = 600 + index;
-        await insertMatch(ctx, fixtureCode, index);
+        const fixtureId = 600 + index;
+        await insertMatch(ctx, fixtureId, index);
         for (const [rank, code] of codes.entries()) {
-          await ctx.db.insert("playerMatchStats", lockedRecord(code, fixtureCode, { minutes: 90, goals_scored: rank % 3, assists: index % 2, won_tackle: rank % 5 }));
+          await ctx.db.insert("playerMatchStats", lockedRecord(code, fixtureId, { minutes: 90, goals_scored: rank % 3, assists: index % 2, won_tackle: rank % 5 }));
         }
       }
     });
 
     await t.mutation(internal.stars.starsRefresh.refreshAll, { cursor: null });
     await everyJobRuns(t);
-    await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureCode: 600 });
+    await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureId: 600 });
     await everyJobRuns(t);
 
     const rows = await starsRows(t);
@@ -64,7 +64,7 @@ describe("S05.67, S20.42: which seasons' matches he is rated on", () => {
       for (let index = 0; index < count; index += 1) {
         const code = 600 + ago * 100 + index;
         const dropped = ago > 0 && { droppedAt: seasonStartOf(TESTS_SEASON) };
-        await ctx.db.insert("fixtures", { code, gameweek: index + 1, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff: seasonStartOf(season) + (index + 6) * WEEK_MS, ...dropped });
+        await ctx.db.insert("fixtures", { code, gameweek: index + 1, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff: seasonStartOf(season) + (index + 6) * WEEK_MS, ...dropped });
         await ctx.db.insert("playerMatchStats", lockedRecord(SCORER.code, code, { minutes: 90, goals_scored: ago }, { season }));
       }
     });

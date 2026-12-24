@@ -17,7 +17,7 @@ import { expectRefused } from "../../support/convex/test.harness";
 // whether he is out or doubtful, and how far the season has gone.
 
 const HOUR = Date.parse("2026-09-01T12:00:00Z");
-const arsenalHostChelsea = (code: number, kickoff: number) => ({ code, gameweek: code, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff });
+const arsenalHostChelsea = (code: number, kickoff: number) => ({ code, gameweek: code, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff });
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -63,7 +63,7 @@ describe("who is out or doubtful", () => {
   test("only they are sent, with why", async () => {
     expect(await flagged()).toEqual([]);
     await availabilityIs(t, SAKA.code, "out", "Hamstring");
-    expect(await flagged()).toEqual([{ playerCode: SAKA.code, availability: "out", availabilityReason: "Hamstring" }]);
+    expect(await flagged()).toEqual([{ playerId: SAKA.code, availability: "out", availabilityReason: "Hamstring" }]);
   });
 
   test("the admin's setting beats the feed's, either way", async () => {
@@ -71,6 +71,6 @@ describe("who is out or doubtful", () => {
     await availabilityIs(t, SAKA.code, "out", "Hamstring");
     await setByAdmin(SAKA.code, "available");
     await setByAdmin(PALMER.code, "doubtful");
-    expect((await flagged()).map(({ playerCode, availability }) => [playerCode, availability])).toEqual([[PALMER.code, "doubtful"]]);
+    expect((await flagged()).map(({ playerId, availability }) => [playerId, availability])).toEqual([[PALMER.code, "doubtful"]]);
   });
 });

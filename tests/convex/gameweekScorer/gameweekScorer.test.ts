@@ -62,7 +62,7 @@ test("once final, every team worked out is to be stored, with the matches it was
   const { scores, toStore } = await scored(league, [league.annsTeam, league.bobsTeam]);
   expect(scores.get(league.annsTeam)).toEqual({ points: HULL_POINTS, provisional: false });
   expect(scores.get(league.bobsTeam)).toEqual({ points: EVERTON_POINTS, provisional: false });
-  expect(toStore).toEqual({ teamIds: [league.annsTeam, league.bobsTeam], fixtureCodes: [HULL_EVERTON], replace: true });
+  expect(toStore).toEqual({ teamIds: [league.annsTeam, league.bobsTeam], fixtureIds: [HULL_EVERTON], replace: true });
 });
 
 test("a final gameweek gives its saved total, even where working it out again would differ", async () => {
@@ -86,7 +86,7 @@ test("a team added since the gameweek was stored is worked out alone, on 0 with 
 
   const { scores, toStore } = await scored(league, [league.annsTeam, league.bobsTeam, catsTeam]);
   expect(scores.get(catsTeam)).toEqual({ points: 0, provisional: false });
-  expect(toStore).toEqual({ teamIds: [catsTeam], fixtureCodes: [HULL_EVERTON], replace: false });
+  expect(toStore).toEqual({ teamIds: [catsTeam], fixtureIds: [HULL_EVERTON], replace: false });
 });
 
 test("the league's average counts a team with no lineup as its 0, provisional while any team's points are", async () => {
@@ -161,13 +161,13 @@ test("one team from its squad's rows scores slot by slot as from every match's, 
   const league = await scoresLeague();
   await fullTimeRecords(league);
   await league.t.run((ctx) =>
-    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, points: SCORER_OVERRIDDEN, reason: "A goal the feed gave someone else", by: CAT, at: 0 }),
+    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureId: HULL_EVERTON, playerId: HULL_SCORER, points: SCORER_OVERRIDDEN, reason: "A goal the feed gave someone else", by: CAT, at: 0 }),
   );
 
   const { squad, every } = await annsSquadAndEvery(league);
 
   expect(squad).toEqual(every);
-  expect(squad.starters.find((slot) => slot.playerCode === HULL_SCORER)?.points).toBe(SCORER_OVERRIDDEN);
+  expect(squad.starters.find((slot) => slot.playerId === HULL_SCORER)?.points).toBe(SCORER_OVERRIDDEN);
 });
 
 test("worked out now from lineups handed in, a team scores from those, not a second read of its own (#770)", async () => {

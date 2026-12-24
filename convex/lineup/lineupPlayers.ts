@@ -2,7 +2,7 @@ import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { playerPositionsNow } from "../positions/playerPositions";
 import type { LeagueRules } from "../rules/leagueRulesShape";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerId } from "../shared/players";
 import { lineupModeOf, type LineupMode, type PlayerPositions } from "./lineup";
 
 // What checking a lineup reads of its players now: saving it, the first lineup, the auto team and
@@ -11,9 +11,9 @@ import { lineupModeOf, type LineupMode, type PlayerPositions } from "./lineup";
 // Scoring reads them as the deadline kept them instead (stars/deadlineStars.ts).
 
 /** Each player's positions now in the league (spec/06), where no lineup is judged. */
-export async function heldPositionsOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerCodes: readonly number[]): Promise<PlayerPositions> {
+export async function heldPositionsOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerIds: readonly number[]): Promise<PlayerPositions> {
   const { positionsOf } = await playerPositionsNow(ctx, leagueId);
-  return ofEach(playerCodes, positionsOf);
+  return ofEach(playerIds, positionsOf);
 }
 
 /** The positions of everyone a lineup names, and the mode it is judged in under `rules`, each one's
@@ -22,13 +22,13 @@ export async function lineupPlayersIn(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   rules: LeagueRules,
-  codes: readonly PlayerCode[],
+  codes: readonly PlayerId[],
 ): Promise<{ positions: PlayerPositions; mode: LineupMode }> {
   const { positionsOf, lineOf } = await playerPositionsNow(ctx, leagueId);
   return { positions: await ofEach(codes, positionsOf), mode: lineupModeOf(rules, await ofEach(codes, lineOf)) };
 }
 
 /** What `read` gives of each player, by his code. */
-async function ofEach<Held>(codes: readonly PlayerCode[], read: (code: PlayerCode) => Promise<Held>): Promise<Map<PlayerCode, Held>> {
+async function ofEach<Held>(codes: readonly PlayerId[], read: (code: PlayerId) => Promise<Held>): Promise<Map<PlayerId, Held>> {
   return new Map(await Promise.all(codes.map(async (code) => [code, await read(code)] as const)));
 }

@@ -29,7 +29,7 @@ test("each tick writes the match's state, score and clock, to full time", async 
   const t = await withHullEverton();
   const seen = async (minute: number, payloads: Gw6Payloads) => {
     await tickAt(t, stageTime(minute), payloads);
-    expect(await heldScore(t)).toMatchObject({ fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readBy: "live", readAt: stageTime(minute) });
+    expect(await heldScore(t)).toMatchObject({ fixtureId: HULL_EVERTON, competition: PREMIER_LEAGUE, readBy: "live", readAt: stageTime(minute) });
     const { state, homeGoals, awayGoals, minutes } = (await heldScore(t))!;
     return { state, score: [homeGoals, awayGoals], minutes };
   };
@@ -54,7 +54,7 @@ test("a live match sent with no score fails on the tick's row, its held score an
   const { latest } = await tickAt(t, stageTime(61), payloads);
 
   const error = `Sportmonks sent no home score for match ${HULL_EVERTON} at live`;
-  expect(latest!.outcome).toEqual({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: false, error }] });
+  expect(latest!.outcome).toEqual({ ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: false, error }] });
   expect(await heldScore(t)).toEqual(score);
   expect(await heldRecords(t)).toEqual(records);
 });

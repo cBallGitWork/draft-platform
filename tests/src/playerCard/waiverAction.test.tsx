@@ -30,12 +30,12 @@ import { league, manager } from "../../support/src/shell.harness";
 
 const FIRST_RUN = { at: Date.parse("2026-11-12T18:00:00Z"), skippedIf: null };
 const SQUAD = [
-  { playerCode: 2001, playerName: "Mbeumo" },
-  { playerCode: 2002, playerName: "Wissa" },
+  { playerId: 2001, playerName: "Mbeumo" },
+  { playerId: 2002, playerName: "Wissa" },
 ];
 /** Reverse table order, the caller's team with no win holding it at the back. */
 const REVERSE = { closed: false, order: "reverseStandings", wonBid: false, bids: [] } satisfies Partial<CardAction>;
-const withAction = (playerCode: number, action: CardAction, waiverRefusal: string | null = null) => ({ ...HELD, actions: new Map([[playerCode, action]]), waiverRefusal });
+const withAction = (playerId: number, action: CardAction, waiverRefusal: string | null = null) => ({ ...HELD, actions: new Map([[playerId, action]]), waiverRefusal });
 
 describe("a player in the manager's squad", () => {
   it("drops him once asked again, and keeps him on Keep him", async () => {
@@ -199,7 +199,7 @@ describe("S08.19: a full squad names who goes", () => {
 
     await userEvent.selectOptions(whoGoes, "Wissa");
     await userEvent.click(button);
-    expect(app.playerCard.waiverChanges[kind]).toHaveBeenCalledExactlyOnceWith(league.leagueId, RICE.code, SQUAD.find(({ playerName }) => playerName === "Wissa")!.playerCode);
+    expect(app.playerCard.waiverChanges[kind]).toHaveBeenCalledExactlyOnceWith(league.leagueId, RICE.code, SQUAD.find(({ playerName }) => playerName === "Wissa")!.playerId);
   });
 });
 

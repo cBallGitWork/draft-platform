@@ -19,20 +19,20 @@ type OnWaivers = Infer<typeof onWaiversShape>;
 export type WithFirstRun<Row extends { onWaivers: OnWaivers }> = Omit<Row, "onWaivers"> & { onWaivers: { firstRun: RunAhead | null } | null };
 
 /** The player's waiver row in the league, or null while he isn't on waivers. */
-export function waiverRowOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number): Promise<Doc<"waiverPlayers"> | null> {
+export function waiverRowOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerId: number): Promise<Doc<"waiverPlayers"> | null> {
   return ctx.db
     .query("waiverPlayers")
-    .withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode))
+    .withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId).eq("playerId", playerId))
     .unique();
 }
 
 /** For players no team holds: from when a run may take each, or null for a free agent. One nobody
  *  drafted reads as on waivers from the draft's end, before the job that puts him there has run
  *  (S08.38); the draft is read once at most, and only for a player with no row. */
-export function unownedOnWaivers(ctx: QueryCtx, leagueId: Id<"leagues">): (playerCode: number) => Promise<OnWaivers> {
+export function unownedOnWaivers(ctx: QueryCtx, leagueId: Id<"leagues">): (playerId: number) => Promise<OnWaivers> {
   let undraftedDue: Promise<number | null> | undefined;
-  return async (playerCode) => {
-    const claimableFrom = (await waiverRowOf(ctx, leagueId, playerCode))?.claimableFrom ?? (await (undraftedDue ??= undraftedDueIn(ctx, leagueId)));
+  return async (playerId) => {
+    const claimableFrom = (await waiverRowOf(ctx, leagueId, playerId))?.claimableFrom ?? (await (undraftedDue ??= undraftedDueIn(ctx, leagueId)));
     return claimableFrom === null ? null : { claimableFrom };
   };
 }

@@ -21,13 +21,13 @@ const heldRows = (lines: ReturnType<typeof linesUpTo>): Doc<"commentaryChunks">[
   chunksOf(lines).map((chunkLines, chunk) => ({
     _id: `chunk${chunk}` as Id<"commentaryChunks">,
     _creationTime: 0,
-    fixtureCode: CHUNKED_MATCH,
+    fixtureId: CHUNKED_MATCH,
     chunk,
     lines: chunkLines,
   }));
 
 const store = (t: ReturnType<typeof freshConvex>, lines: ReturnType<typeof linesUpTo> | null, delayed: string | null = null) =>
-  t.mutation(internal.football.matchCommentary.store, { fixtureCode: CHUNKED_MATCH, readAt: 0, lines, delayed });
+  t.mutation(internal.football.matchCommentary.store, { fixtureId: CHUNKED_MATCH, readAt: 0, lines, delayed });
 
 test("chunks count from the oldest line, so reading them back gives the lines newest first", () => {
   const lines = linesUpTo(2 * COMMENTARY_LINES_A_CHUNK + 5);
@@ -78,7 +78,7 @@ test("the store keeps the match's lines in chunks and its delay on its row, and 
 test("a match stored whole before chunks reads the same, and moves to chunks on its next store", async () => {
   const t = freshConvex();
   const lines = linesUpTo(COMMENTARY_LINES_A_CHUNK + 1);
-  await t.run((ctx) => ctx.db.insert("matchCommentary", { fixtureCode: CHUNKED_MATCH, lines, delayed: null }));
+  await t.run((ctx) => ctx.db.insert("matchCommentary", { fixtureId: CHUNKED_MATCH, lines, delayed: null }));
 
   expect(await t.run((ctx) => heldOf(ctx, CHUNKED_MATCH))).toEqual({ lines, delayed: null });
 
@@ -92,7 +92,7 @@ test("a match stored whole before chunks reads the same, and moves to chunks on 
 test("the one-off move puts every finished match's lines in chunks, and running it again does nothing", async () => {
   const t = freshConvex();
   const lines = linesUpTo(COMMENTARY_LINES_A_CHUNK + 1);
-  await t.run((ctx) => ctx.db.insert("matchCommentary", { fixtureCode: CHUNKED_MATCH, lines, delayed: null }));
+  await t.run((ctx) => ctx.db.insert("matchCommentary", { fixtureId: CHUNKED_MATCH, lines, delayed: null }));
 
   expect(await t.mutation(internal.football.commentaryChunksMove.moveToChunks, {})).toBe(1);
   expect(await t.mutation(internal.football.commentaryChunksMove.moveToChunks, {})).toBe(0);

@@ -8,17 +8,17 @@ import { v } from "convex/values";
 export const waiverTables = {
   waiverPlayers: defineTable({
     leagueId: v.id("leagues"),
-    playerCode: v.number(),
+    playerId: v.number(),
     /** The first moment a run may take him: 24 hours after his drop, or when he went on waivers for
      *  the next run, as a new Premier League player or one nobody drafted. */
     claimableFrom: v.number(),
-  }).index("by_leagueId_and_playerCode", ["leagueId", "playerCode"]),
+  }).index("by_leagueId_and_playerId", ["leagueId", "playerId"]),
   /** A manager's pending claim (#1198): the player on waivers he wants and, with a full squad, who
    *  he drops if it succeeds. A run takes it away, won or failed. */
   waiverClaims: defineTable({
     leagueId: v.id("leagues"),
     teamId: v.id("teams"),
-    playerCode: v.number(),
+    playerId: v.number(),
     /** Who goes if the claim succeeds, or null for nobody. */
     dropCode: v.union(v.number(), v.null()),
     /** Its place among the team's claims, lowest first: the first is tried first. */

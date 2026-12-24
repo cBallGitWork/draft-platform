@@ -63,7 +63,7 @@ function drawnSquad(draw: Draw): PickedFrom[] {
   return Array.from({ length: size }, (_, index) => {
     const own = slots[index] === undefined ? [] : [positionOfSlot(slots[index])];
     const positions = [...new Set([...own, ...drawnFrom(draw, DRAWN_POSITIONS)])];
-    return { playerCode: index + 1, positions, stars: drawnStars(draw, positions), availability: drawnFrom(draw, [...AVAILABILITIES, null]), unheld: draw(10) === 0 };
+    return { playerId: index + 1, positions, stars: drawnStars(draw, positions), availability: drawnFrom(draw, [...AVAILABILITIES, null]), unheld: draw(10) === 0 };
   });
 }
 
@@ -89,11 +89,11 @@ function drawnCase(seed: number) {
   const draw = drawn(seed);
   const rules = drawnRules(draw);
   const squad = drawnSquad(draw);
-  const byCode = new Map(squad.map((member) => [member.playerCode, member]));
-  const positionsOf = (playerCode: number) => byCode.get(playerCode)?.positions ?? [];
-  const ratingsOf = (playerCode: number) => byCode.get(playerCode)?.stars ?? [];
-  const positions = new Map(squad.map(({ playerCode, positions }) => [playerCode, positions]));
-  const opening = reshaped({ starters: [], bench: squad.map(({ playerCode }) => playerCode) }, drawnFrom(draw, rules.presets).cells, { positionsOf }, ratingsOf);
+  const byCode = new Map(squad.map((member) => [member.playerId, member]));
+  const positionsOf = (playerId: number) => byCode.get(playerId)?.positions ?? [];
+  const ratingsOf = (playerId: number) => byCode.get(playerId)?.stars ?? [];
+  const positions = new Map(squad.map(({ playerId, positions }) => [playerId, positions]));
+  const opening = reshaped({ starters: [], bench: squad.map(({ playerId }) => playerId) }, drawnFrom(draw, rules.presets).cells, { positionsOf }, ratingsOf);
   return { draw, rules, squad, positions, positionsOf, ratingsOf, opening };
 }
 
@@ -106,7 +106,7 @@ const SHORT_KINDS: readonly LineupProblem["kind"][] = ["wrongStarterCount", "bel
  *  where it can't, it is short only of the slots nobody plays, and every problem has words. Either
  *  way every squad player is named once. */
 function expectStands(after: EditedLineup, cells: readonly Cell[], { rules, squad, positions }: Drawn, label: string) {
-  expect(namedCodes(after).toSorted((one, other) => one - other), label).toEqual(squad.map(({ playerCode }) => playerCode));
+  expect(namedCodes(after).toSorted((one, other) => one - other), label).toEqual(squad.map(({ playerId }) => playerId));
   const problems = lineupProblems(after, positions, rules);
   if (canFill(cells, squad)) {
     expect(problems, label).toEqual([]);
@@ -114,7 +114,7 @@ function expectStands(after: EditedLineup, cells: readonly Cell[], { rules, squa
   }
   expect(after.starters.length, label).toBeLessThan(STARTER_COUNT);
   expect(problems.filter(({ kind }) => !SHORT_KINDS.includes(kind)), label).toEqual([]);
-  for (const problem of problems) expect(problemWords(problem, (playerCode) => `Player ${playerCode}`), label).not.toBe("");
+  for (const problem of problems) expect(problemWords(problem, (playerId) => `Player ${playerId}`), label).not.toBe("");
 }
 
 const eachSeed = (run: (drawnOne: Drawn, seed: number) => void) => {
@@ -176,10 +176,10 @@ describe("every reshaper's lineup stands under the league's rules, or its refusa
         const label = `seed ${seed}, drop ${drop}`;
         const picked = drawnFrom(draw, namedCodes(draft));
         const other = drawnFrom(draw, namedCodes(draft));
-        if (!startersInOrder(draft).some(({ playerCode }) => playerCode === picked) && draw(2) === 0) {
+        if (!startersInOrder(draft).some(({ playerId }) => playerId === picked) && draw(2) === 0) {
           draft = benchedAt(draft, picked, draw(draft.bench.length));
         } else {
-          const outcome = dropOutcome(draft, picked, { playerCode: other }, { ...rules, positionsOf });
+          const outcome = dropOutcome(draft, picked, { playerId: other }, { ...rules, positionsOf });
           if ("swapWith" in outcome) draft = swapped(draft, picked, outcome.swapWith, ratingsOf, positionsOf);
         }
         // A move never adds a kind of problem: a lineup that stood still stands, and one short stays

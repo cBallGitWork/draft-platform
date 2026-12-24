@@ -76,8 +76,8 @@ describe.each(kinds)("a squad pushed past its %s", (kind) => {
     const w = await waiverLeague();
     await limitsAre(w, squad);
     const commissioner = await actingAs(w.t, COMMISSIONER);
-    for (const playerCode of goes) await commissioner.mutation(api.squads.squads.release, { leagueId: w.leagueId, playerCode });
-    await commissioner.mutation(api.squads.squads.assign, { leagueId: w.leagueId, playerCode: SAKA, teamId: w.annsTeam });
+    for (const playerId of goes) await commissioner.mutation(api.squads.squads.release, { leagueId: w.leagueId, playerId });
+    await commissioner.mutation(api.squads.squads.assign, { leagueId: w.leagueId, playerId: SAKA, teamId: w.annsTeam });
 
     expect((await w.squadCodes(w.annsTeam)).sort()).toEqual(withSaka(goes));
     expect(await annsWarnings(w)).toContainEqual(expect.objectContaining({ kind }));

@@ -18,7 +18,7 @@ import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
 
 test("a starter with a role, scored in a recorded gameweek, gets breakdown lines adding up to his matchup points, role line included", async () => {
   const league = await scoresLeague();
-  const scorersSlot = HULL_STARTERS.find((starter) => starter.playerCode === HULL_SCORER)!;
+  const scorersSlot = HULL_STARTERS.find((starter) => starter.playerId === HULL_SCORER)!;
   const [role] = everyRoleOf(scorersSlot);
   // His role earns a point a goal, so its line is in his points.
   await league.t.run((ctx) =>
@@ -56,7 +56,7 @@ test("S14.31 a man the league overrode is marked overridden on the matchup, his 
   const league = await scoresLeague();
   await fullTimeRecords(league);
   await league.t.run((ctx) =>
-    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, points: 20, reason: "A goal the feed gave someone else", by: CAT, at: 0 }),
+    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureId: HULL_EVERTON, playerId: HULL_SCORER, points: 20, reason: "A goal the feed gave someone else", by: CAT, at: 0 }),
   );
 
   const { team } = await annsScoredGame(league, GAMEWEEK);
@@ -157,5 +157,5 @@ const standsAnnInTwoThreeFive = ({ t, annsTeam }: Awaited<ReturnType<typeof scor
       { area: "attack", lane: "right" },
     ];
     const order = [PHILLIPS, HULL_CENTRE_BACK, 232351, 243413, HULL_SCORER, 243951, 606930, 108416, HULL_STRIKER, 146426, 101282];
-    await ctx.db.patch("lineups", lineup._id, { starters: order.map((playerCode, index) => ({ playerCode, ...shape[index] })) });
+    await ctx.db.patch("lineups", lineup._id, { starters: order.map((playerId, index) => ({ playerId, ...shape[index] })) });
   });

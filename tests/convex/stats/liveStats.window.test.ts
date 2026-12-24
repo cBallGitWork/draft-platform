@@ -23,7 +23,7 @@ import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 beforeEach(() => vi.useFakeTimers());
 
 const liveAt = async (t: TestConvex, now: number) => (await t.query(internal.football.sportmonks.sportmonksLive.live, { now })).matches;
-const HULL_EVERTON_LIVE = [{ fixtureCode: HULL_EVERTON, gameweek: GAMEWEEK, kickoff: KICKOFF, competition: PREMIER_LEAGUE }];
+const HULL_EVERTON_LIVE = [{ fixtureId: HULL_EVERTON, gameweek: GAMEWEEK, kickoff: KICKOFF, competition: PREMIER_LEAGUE }];
 /** The threshold lines' rows, the live tick's side feed (#522); one row a tick. */
 const thresholdOutcomes = (t: TestConvex) => outcomesOf(t, "thresholdSteps");
 
@@ -99,7 +99,7 @@ test("a live write racing the sync's full-time read changes nothing", async () =
   const before = await heldMatch(t);
 
   const written = await t.mutation(internal.stats.liveStats.upsertLive, {
-    fixtureCode: HULL_EVERTON,
+    fixtureId: HULL_EVERTON,
     competition: PREMIER_LEAGUE,
     readAt: FULL_TIME_READ,
     minute: null,

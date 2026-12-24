@@ -11,7 +11,7 @@ import { sideOf, syncRun } from "../../support/convex/seasonSync.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { expectRefused, freshConvex, SLOW_TEST, type TestConvex } from "../../support/convex/test.harness";
 import { recordedSeason, seasonRounds } from "../../support/recorded/season.payloads";
-import { clubCodeOfPlTeam, recordedStandings } from "../../support/recorded/standings.payloads";
+import { clubIdOfPlTeam, recordedStandings } from "../../support/recorded/standings.payloads";
 
 // The Premier League table on the section (#50; spec/18, The table): worked out from the held
 // results, live during matches and provisional until they are final.
@@ -45,7 +45,7 @@ test("this season's results give the table the Premier League showed for them, g
 
   const premierLeagues: Line[] = recordedStandings.map(({ team, position, overall }) => [
     position,
-    clubCodeOfPlTeam.get(team.id)!,
+    clubIdOfPlTeam.get(team.id)!,
     overall.played,
     overall.won,
     overall.drawn,
@@ -72,8 +72,8 @@ function coventrySunderland() {
   return { payloads, code };
 }
 
-function read(t: TestConvex, readAt: number, score: Omit<ScoreRead, "fixtureCode">, fixtureCode: number) {
-  return t.mutation(internal.football.matchScores.upsertScores, { readBy: "live", competition: PREMIER_LEAGUE, readAt, reads: [{ fixtureCode, ...score }] });
+function read(t: TestConvex, readAt: number, score: Omit<ScoreRead, "fixtureId">, fixtureId: number) {
+  return t.mutation(internal.football.matchScores.upsertScores, { readBy: "live", competition: PREMIER_LEAGUE, readAt, reads: [{ fixtureId, ...score }] });
 }
 
 // 1.4s alone and up to 3.9s on a busy core (27 Oct 2026), too near vitest's 5s; none of it is spare (#473).
@@ -123,7 +123,7 @@ async function holdSeason(t: TestConvex, matches: Held[]) {
   await t.run(async (ctx) => {
     for (const club of CLUBS) await ctx.db.insert("clubs", club);
     for (const { code, home, away } of matches) {
-      await ctx.db.insert("fixtures", { code, gameweek: code, homeClubCode: home, awayClubCode: away, kickoff: code * HOUR_MS });
+      await ctx.db.insert("fixtures", { code, gameweek: code, homeClubId: home, awayClubId: away, kickoff: code * HOUR_MS });
     }
   });
   for (const { code, score } of matches) {
@@ -203,7 +203,7 @@ test("while a gameweek is live, each club shows its places moved since it began;
     { code: 3, home: 1, away: 2, score: null },
   ]);
   await t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code: 4, gameweek: 3, homeClubCode: 3, awayClubCode: 1, kickoff: 4 * HOUR_MS });
+    await ctx.db.insert("fixtures", { code: 4, gameweek: 3, homeClubId: 3, awayClubId: 1, kickoff: 4 * HOUR_MS });
   });
   const before = await table(t);
   expect(before.liveGameweek).toBeNull();
@@ -233,7 +233,7 @@ test("a match held as played with no score throws, never left out of the table",
   const t = freshConvex();
   await holdSeason(t, [{ code: 1, home: 3, away: 1, score: null }]);
   await t.run(async (ctx) => {
-    await ctx.db.insert("matchScores", { fixtureCode: 1, state: "live", homeGoals: null, awayGoals: null, minutes: 10, readBy: "live", readAt: 0 });
+    await ctx.db.insert("matchScores", { fixtureId: 1, state: "live", homeGoals: null, awayGoals: null, minutes: 10, readBy: "live", readAt: 0 });
   });
 
   await expect(table(t)).rejects.toThrow("Match 1 is held at live with no score");
@@ -242,8 +242,8 @@ test("a match held as played with no score throws, never left out of the table",
 // A club's points deduction: the admin sets its total (spec/18, The table: "you hard override the
 // total points"; #898).
 
-const setTotal = async (t: TestConvex, clubCode: number, points: number | null) =>
-  (await asAdmin(t)).mutation(api.football.plPointsOverrides.set, { clubCode, points });
+const setTotal = async (t: TestConvex, clubId: number, points: number | null) =>
+  (await asAdmin(t)).mutation(api.football.plPointsOverrides.set, { clubId, points });
 
 /** Each row as [position, club code, played, points]. */
 const totals = async (t: TestConvex) => (await lines(t)).map(([position, club, played, , , , , , , points]) => [position, club, played, points]);
@@ -279,7 +279,7 @@ test("a total is refused for a club not in the league now, or one that isn't who
 
   await expectRefused(setTotal(t, 99, 4), pointsOverrideRefusals.notCurrent);
   await expectRefused(setTotal(t, 2, 4.5), pointsOverrideRefusals.notWhole);
-  await expectRefused((await actingAs(t, MANAGER)).mutation(api.football.plPointsOverrides.set, { clubCode: 2, points: 4 }), refusals.notAdmin);
+  await expectRefused((await actingAs(t, MANAGER)).mutation(api.football.plPointsOverrides.set, { clubId: 2, points: 4 }), refusals.notAdmin);
 });
 
 test("with no season's matches held, a total is refused", async () => {

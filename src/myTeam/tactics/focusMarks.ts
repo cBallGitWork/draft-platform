@@ -6,7 +6,7 @@
 type FocusMark = "player" | "role" | "bench-up" | "bench-down";
 
 /** The attribute that marks a control as `mark` for this player, to spread onto it. */
-export const markOf = (mark: FocusMark, playerCode: number) => ({ [`data-${mark}`]: playerCode });
+export const markOf = (mark: FocusMark, playerId: number) => ({ [`data-${mark}`]: playerId });
 
 /** The selector that finds the control marked `mark` for this player. */
-export const markedBy = (mark: FocusMark, playerCode: number) => `[data-${mark}="${playerCode}"]`;
+export const markedBy = (mark: FocusMark, playerId: number) => `[data-${mark}="${playerId}"]`;

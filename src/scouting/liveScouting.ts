@@ -21,7 +21,7 @@ import type { BesideList, ScoutingSeam } from "./seam";
  *  room's mark them. */
 export function useFlags(leagueId: Id<"leagues">): BesideList["flags"] {
   const flagged = useQuery(api.scouting.besideList.flagged, { leagueId });
-  return useMemo(() => new Map((flagged ?? []).map(({ playerCode, ...flag }) => [playerCode, flag])), [flagged]);
+  return useMemo(() => new Map((flagged ?? []).map(({ playerId, ...flag }) => [playerId, flag])), [flagged]);
 }
 
 /** The Scouting seam filled in by Convex. */
@@ -35,7 +35,7 @@ export const liveScouting: ScoutingSeam = {
   useAddToQueue: () => {
     const add = useMutation(api.draft.draftLists.addFromShortlist);
     return useCallback(
-      (leagueId, playerCode) => refusalOf(() => add({ leagueId, playerCode }), "Adding a shortlisted player to the draft queue", listChangeFailedWords),
+      (leagueId, playerId) => refusalOf(() => add({ leagueId, playerId }), "Adding a shortlisted player to the draft queue", listChangeFailedWords),
       [add],
     );
   },
@@ -49,18 +49,18 @@ export const liveScouting: ScoutingSeam = {
     return useMemo(() => compared && withFirstRuns(compared, runs), [compared, runs]);
   },
   // Held across the minute's turn, so Compare doesn't vanish while the next answer loads (#1747).
-  useYourPlayer: (leagueId, playerCode, now) =>
-    useLastLoaded(useQuery(api.scouting.yourPlayer.at, { leagueId, playerCode, now }), `${leagueId}/${playerCode}`),
+  useYourPlayer: (leagueId, playerId, now) =>
+    useLastLoaded(useQuery(api.scouting.yourPlayer.at, { leagueId, playerId, now }), `${leagueId}/${playerId}`),
   // The players he is ranked among are asked of the server without naming him, and his panel is
   // worked out here. Each player's panel is mounted afresh, which alone would drop them and be sent
   // them again: useKeepPer90, held by the page, is what keeps them from one player to the next. Only
   // the area of one they don't place is asked for by his code, and alongside them while they load,
   // so his panel never waits for one answer to ask for the other.
-  usePer90: (leagueId, playerCode, stat, period) => {
+  usePer90: (leagueId, playerId, stat, period) => {
     const everyone = useQuery(api.scouting.per90.everyone, { leagueId, stat, period });
-    const his = useMemo(() => everyone?.find(({ code }) => code === playerCode), [everyone, playerCode]);
+    const his = useMemo(() => everyone?.find(({ code }) => code === playerId), [everyone, playerId]);
     const placed = his?.area ?? null;
-    const asked = useQuery(api.scouting.per90.areaOf, placed !== null ? "skip" : { leagueId, playerCode });
+    const asked = useQuery(api.scouting.per90.areaOf, placed !== null ? "skip" : { leagueId, playerId });
     const area = placed ?? asked;
     return useMemo(
       () => (everyone === undefined || area === undefined ? undefined : per90PanelOf({ area, totals: his?.totals ?? {} }, everyone, stat)),
@@ -78,7 +78,7 @@ export const liveScouting: ScoutingSeam = {
   // here at the minute from the hour's run times (useFirstRuns.ts, #1467, #2008), and the list is
   // never read again for it.
   usePlayersList: (leagueId, filters, sort, stat, period, keep) => {
-    const loaded = useQuery(api.scouting.playersList.list, { leagueId, clubCode: filters.clubCode, stat, period, keep: filters.clubCode === null ? undefined : keep });
+    const loaded = useQuery(api.scouting.playersList.list, { leagueId, clubId: filters.clubId, stat, period, keep: filters.clubId === null ? undefined : keep });
     const runs = useFirstRuns(leagueId);
     return useMemo(() => {
       if (loaded === undefined) return undefined;

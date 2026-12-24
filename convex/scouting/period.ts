@@ -55,29 +55,29 @@ export async function lastGameweeksTotals(ctx: QueryCtx, count: number, only?: r
   if (season === null) return { season, gameweeks: [], totals: new Map(), matches: [] };
   const byGameweek = await finishedGameweeks(ctx, season, count);
   const theirs = only && (await recordsOf(ctx, season, byGameweek.flatMap(([, fixtures]) => fixtures), only));
-  const recordsIn = async (fixtureCode: number) => (theirs ? (theirs.get(fixtureCode) ?? []) : matchRecordsOf(ctx, fixtureCode, "the period's totals"));
+  const recordsIn = async (fixtureId: number) => (theirs ? (theirs.get(fixtureId) ?? []) : matchRecordsOf(ctx, fixtureId, "the period's totals"));
   const matches = await Promise.all(
     byGameweek.flatMap(([gameweek, fixtures]) => fixtures.map(async (fixture) => ({ fixture, gameweek, records: await recordsIn(fixture.code) }))),
   );
   const totals = new Map<number, Stats>();
   for (const { records } of matches) {
-    for (const record of records) totals.set(record.playerCode, addStats(totals.get(record.playerCode) ?? {}, countedStats(record)));
+    for (const record of records) totals.set(record.playerId, addStats(totals.get(record.playerId) ?? {}, countedStats(record)));
   }
   return { season, gameweeks: byGameweek.map(([gameweek]) => gameweek).toSorted((one, other) => one - other), totals, matches };
 }
 
 /** These players' records in the matches, by match. A man's own club's are looked up one by one;
  *  one missing from any of them may have played it for another club, so his season's are read. */
-async function recordsOf(ctx: QueryCtx, season: number, fixtures: readonly Doc<"fixtures">[], playerCodes: readonly number[]): Promise<Map<number, Doc<"playerMatchStats">[]>> {
+async function recordsOf(ctx: QueryCtx, season: number, fixtures: readonly Doc<"fixtures">[], playerIds: readonly number[]): Promise<Map<number, Doc<"playerMatchStats">[]>> {
   const theirs = await Promise.all(
-    playerCodes.map(async (playerCode) => {
-      const clubCode = (await playerByCode(ctx, playerCode))?.clubCode ?? null;
-      const clubs = fixtures.filter((fixture) => fixture.homeClubCode === clubCode || fixture.awayClubCode === clubCode);
-      const held = (await Promise.all(clubs.map(({ code }) => matchRecordOf(ctx, code, playerCode)))).filter((record) => record !== null);
-      return held.length === clubs.length && held.length > 0 ? held : playerRecords(ctx, playerCode, season, "points over the period");
+    playerIds.map(async (playerId) => {
+      const clubId = (await playerByCode(ctx, playerId))?.clubId ?? null;
+      const clubs = fixtures.filter((fixture) => fixture.homeClubId === clubId || fixture.awayClubId === clubId);
+      const held = (await Promise.all(clubs.map(({ code }) => matchRecordOf(ctx, code, playerId)))).filter((record) => record !== null);
+      return held.length === clubs.length && held.length > 0 ? held : playerRecords(ctx, playerId, season, "points over the period");
     }),
   );
-  return groupedBy(theirs.flat(), (record) => record.fixtureCode);
+  return groupedBy(theirs.flat(), (record) => record.fixtureId);
 }
 
 /** The last `count` finished gameweeks of `season`, newest first, each with its matches. */
@@ -148,14 +148,14 @@ export async function periodPointsIn(
       const overrides = overridden ? await overridesIn(ctx, leagueId, fixture.code) : new Map<number, number>();
       return records
         .filter((record) => record.played !== false)
-        .map((record) => ({ record, set: setIn(gameweek), override: overrides.get(record.playerCode) ?? null }));
+        .map((record) => ({ record, set: setIn(gameweek), override: overrides.get(record.playerId) ?? null }));
     }),
   );
-  const byPlayer = groupedBy(played.flat(), ({ record }) => record.playerCode);
-  return (playerCode, positions, line) => {
+  const byPlayer = groupedBy(played.flat(), ({ record }) => record.playerId);
+  return (playerId, positions, line) => {
     const at = pricedAtOf(positions, line);
     if (at === null) return null;
-    const priced = (byPlayer.get(playerCode) ?? []).flatMap(({ record, set, override }) => {
+    const priced = (byPlayer.get(playerId) ?? []).flatMap(({ record, set, override }) => {
       const points = override ?? matchPointsAt(record, set, at);
       return points === null ? [] : [points];
     });

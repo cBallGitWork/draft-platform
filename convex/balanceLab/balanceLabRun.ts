@@ -48,11 +48,11 @@ export const startsPage = internalQuery({
       .paginate({ numItems: PAST_STARTS_PAGE, cursor });
     const fixtureOf = readOnce((code: number) => fixtureByCode(ctx, code));
     const starts = await Promise.all(
-      page.page.filter(isWhole).map(async ({ season, playerCode, fixtureCode, clubCode, formationPlace: at, stats }) => {
-        const kickoff = (await fixtureOf(fixtureCode))?.kickoff;
-        if (kickoff == null || clubCode === undefined) throw new Error(`Player ${playerCode}'s past start in match ${fixtureCode} has no kickoff or no club`);
+      page.page.filter(isWhole).map(async ({ season, playerId, fixtureId, clubId, formationPlace: at, stats }) => {
+        const kickoff = (await fixtureOf(fixtureId))?.kickoff;
+        if (kickoff == null || clubId === undefined) throw new Error(`Player ${playerId}'s past start in match ${fixtureId} has no kickoff or no club`);
         const sent = Object.fromEntries(read.flatMap((stat) => (stat in stats ? [[stat, stats[stat]]] : [])));
-        return { season, player: playerCode, fixture: fixtureCode, kickoff, club: clubCode, ...(at && { at }), stats: sent };
+        return { season, player: playerId, fixture: fixtureId, kickoff, club: clubId, ...(at && { at }), stats: sent };
       }),
     );
     return { starts, cursor: page.continueCursor, isDone: page.isDone };

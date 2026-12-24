@@ -58,17 +58,17 @@ export const MATCH_MOVE_LOG_SHOWN = 100;
  *  Refused into or out of a gameweek test mode has finished (spec/20 S20.47).
  *  Returns any warnings about the deadline the match is now the first kickoff of. */
 export const move = mutation({
-  args: { fixtureCode: v.number(), gameweek: v.union(v.number(), v.null()) },
+  args: { fixtureId: v.number(), gameweek: v.union(v.number(), v.null()) },
   returns: v.object({ warnings: v.array(v.string()) }),
-  handler: async (ctx, { fixtureCode, gameweek }) => {
+  handler: async (ctx, { fixtureId, gameweek }) => {
     const by = await adminOf(ctx);
-    const match = (await fixtureByCode(ctx, fixtureCode)) ?? refuse(matchMoveRefusals.noMatch);
+    const match = (await fixtureByCode(ctx, fixtureId)) ?? refuse(matchMoveRefusals.noMatch);
     if (match.droppedAt !== undefined) refuse(matchMoveRefusals.dropped);
     if (gameweek !== null) {
       const count = await seasonGameweekCount(ctx);
       if (!isGameweek(gameweek, count)) refuse(noSuchGameweek(gameweek, count));
     }
-    const held = await moveOf(ctx, fixtureCode);
+    const held = await moveOf(ctx, fixtureId);
     // Unmoved, the match sits where the last sync's window rule put it; moved, his move keeps that.
     const unmoved = held === null ? match.gameweek : held.unmoved;
     const to = gameweek ?? unmoved;
@@ -78,8 +78,8 @@ export const move = mutation({
     const now = Date.now();
     const before = await scheduledMatches(ctx);
     if (held !== null) await ctx.db.delete("matchMoves", held._id);
-    if (gameweek !== null) await ctx.db.insert("matchMoves", { competition: PREMIER_LEAGUE, fixtureCode, gameweek, unmoved, movedAt: now });
-    await ctx.db.insert("matchMoveLog", { fixtureCode, from: match.gameweek, to: gameweek, at: now });
+    if (gameweek !== null) await ctx.db.insert("matchMoves", { competition: PREMIER_LEAGUE, fixtureId, gameweek, unmoved, movedAt: now });
+    await ctx.db.insert("matchMoveLog", { fixtureId, from: match.gameweek, to: gameweek, at: now });
     if (to === match.gameweek) return { warnings: [] };
     await ctx.db.patch("fixtures", match._id, { gameweek: to });
     await keepGameweekKickoffs(ctx, [match.gameweek, to]);
@@ -104,9 +104,9 @@ const gameweekOrNone = v.union(v.number(), v.null());
 /** Asks each league to file its letter on a played match's move from its gameweek to `to`, each in
  *  its own transaction (#1558). One with no records has no points to move. */
 async function tellLeagues(ctx: MutationCtx, match: Doc<"fixtures">, to: number | null, by: string): Promise<void> {
-  const playerCodes = (await matchRecordsOf(ctx, match.code, "whose points its move changes")).map(({ playerCode }) => playerCode);
-  if (playerCodes.length === 0) return;
-  const args = { fixtureCode: match.code, matchName: await matchName(clubsByCode(ctx), match), from: match.gameweek, to, by, playerCodes };
+  const playerIds = (await matchRecordsOf(ctx, match.code, "whose points its move changes")).map(({ playerId }) => playerId);
+  if (playerIds.length === 0) return;
+  const args = { fixtureId: match.code, matchName: await matchName(clubsByCode(ctx), match), from: match.gameweek, to, by, playerIds };
   for (const league of await everyLeague(ctx, "so some wouldn't hear that a match's points moved")) {
     await ctx.scheduler.runAfter(0, internal.gameweeks.matchMoves.tellLeague, { leagueId: league._id, ...args });
   }
@@ -117,25 +117,25 @@ async function tellLeagues(ctx: MutationCtx, match: Doc<"fixtures">, to: number 
 export const tellLeague = internalMutation({
   args: {
     leagueId: v.id("leagues"),
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     matchName: v.string(),
     from: gameweekOrNone,
     to: gameweekOrNone,
     /** The admin, by email. */
     by: v.string(),
-    playerCodes: v.array(v.number()),
+    playerIds: v.array(v.number()),
   },
   returns: v.null(),
-  handler: async (ctx, { leagueId, fixtureCode, matchName, from, to, by, playerCodes }) => {
+  handler: async (ctx, { leagueId, fixtureId, matchName, from, to, by, playerIds }) => {
     const league = await ctx.db.get("leagues", leagueId);
     if (league === null) return null;
-    const played = new Set(playerCodes);
+    const played = new Set(playerIds);
     const teamIds = (await teamsOf(ctx, leagueId)).map(({ _id }) => _id);
     for (const gameweek of [from, to]) {
       if (gameweek === null || !(await hasBegun(ctx, league, gameweek))) continue;
       const lineups = [...(await lineupsInGameweek(ctx, leagueId, teamIds, gameweek)).values()];
-      if (!lineups.some(({ starters, bench }) => bench.some((code) => played.has(code)) || starters.some(({ playerCode }) => played.has(playerCode)))) continue;
-      await recordEvent(ctx, leagueId, by, { kind: "matchMoved", fixtureCode, matchName, from, to });
+      if (!lineups.some(({ starters, bench }) => bench.some((code) => played.has(code)) || starters.some(({ playerId }) => played.has(playerId)))) continue;
+      await recordEvent(ctx, leagueId, by, { kind: "matchMoved", fixtureId, matchName, from, to });
       break;
     }
     return null;
@@ -143,7 +143,7 @@ export const tellLeague = internalMutation({
 });
 
 const gameweekMatch = v.object({
-  fixtureCode: v.number(),
+  fixtureId: v.number(),
   /** "Home v Away". */
   match: v.string(),
   kickoff: v.union(v.number(), v.null()),
@@ -166,13 +166,13 @@ export const gameweekMatches = query({
     return Promise.all(
       matches.map(async (fixture) => {
         const held = await moveOf(ctx, fixture.code);
-        return { fixtureCode: fixture.code, match: await matchName(clubs, fixture), kickoff: fixture.kickoff, move: held === null ? null : { unmoved: held.unmoved } };
+        return { fixtureId: fixture.code, match: await matchName(clubs, fixture), kickoff: fixture.kickoff, move: held === null ? null : { unmoved: held.unmoved } };
       }),
     );
   },
 });
 
-const logRow = v.object({ fixtureCode: v.number(), match: v.string(), from: gameweekOrNone, to: gameweekOrNone, at: v.number() });
+const logRow = v.object({ fixtureId: v.number(), match: v.string(), from: gameweekOrNone, to: gameweekOrNone, at: v.number() });
 
 export type MatchMoveLogRow = Infer<typeof logRow>;
 
@@ -185,11 +185,11 @@ export const log = query({
     const clubs = clubsByCode(ctx);
     const { rows, more } = await takeShown(ctx.db.query("matchMoveLog").withIndex("by_at").order("desc"), MATCH_MOVE_LOG_SHOWN);
     const named = await Promise.all(
-      rows.map(async ({ fixtureCode, from, to, at }) => {
+      rows.map(async ({ fixtureId, from, to, at }) => {
         // A logged match was held when he moved it, and a match is never deleted (shared/fixtures.ts).
-        const fixture = await fixtureByCode(ctx, fixtureCode);
-        if (fixture === null) throw new Error(`Logged match ${fixtureCode} is no longer held`);
-        return { fixtureCode, match: await matchName(clubs, fixture), from, to, at };
+        const fixture = await fixtureByCode(ctx, fixtureId);
+        if (fixture === null) throw new Error(`Logged match ${fixtureId} is no longer held`);
+        return { fixtureId, match: await matchName(clubs, fixture), from, to, at };
       }),
     );
     return { rows: named, more };

@@ -135,7 +135,7 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
  *  Tactics bench's Best role (spec/05 Roles). His stars come with the lineup being set, so with
  *  none open to set (the season over) it stays the placeholder. */
 function BestRole({ tactics, code }: { tactics: Tactics | undefined; code: number }) {
-  const member = tactics?.kind === "open" ? tactics.squad.find((each) => each.playerCode === code) : undefined;
+  const member = tactics?.kind === "open" ? tactics.squad.find((each) => each.playerId === code) : undefined;
   const best = member === undefined ? undefined : benchBestRole(member);
   if (member === undefined || best === undefined) return <Placeholder label={bestRoleNotRatedLabel} className={ROW_PLACEHOLDER} />;
   return (

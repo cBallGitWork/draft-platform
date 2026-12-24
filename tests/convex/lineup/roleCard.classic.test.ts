@@ -14,8 +14,8 @@ import { ATTACK } from "../../support/convex/teamPoints.harness";
 // classic's own set by his line's row, whatever slot he stands in.
 
 const NOW = Date.parse("2026-10-01T12:00:00Z");
-const FORWARD = { code: 1003, name: "Forward", fullName: "Forward", clubCode: ARSENAL.code, positions: ["ST" as const] };
-const LAST_WEEK = { code: 100, gameweek: 1, homeClubCode: ARSENAL.code, awayClubCode: COVENTRY.code, kickoff: NOW - 7 * DAY_MS };
+const FORWARD = { code: 1003, name: "Forward", fullName: "Forward", clubId: ARSENAL.code, positions: ["ST" as const] };
+const LAST_WEEK = { code: 100, gameweek: 1, homeClubId: ARSENAL.code, awayClubId: COVENTRY.code, kickoff: NOW - 7 * DAY_MS };
 
 test("S22.8 S22.19 a classic league's card offers no roles, and prices his match by his line's row of classic's set", async () => {
   const { t, leagueId } = await freshLeague({ managers: [ANN], classic: true });
@@ -29,7 +29,7 @@ test("S22.8 S22.19 a classic league's card offers no roles, and prices his match
     await setLines(ctx, new Map([[FORWARD.code, "AM"]]));
   });
 
-  const [{ card }] = await (await actingAs(t, ANN)).query(api.lineup.roleCard.forSlot, { leagueId, playerCode: FORWARD.code, cell: ATTACK, formation: [ATTACK], hour: NOW });
+  const [{ card }] = await (await actingAs(t, ANN)).query(api.lineup.roleCard.forSlot, { leagueId, playerId: FORWARD.code, cell: ATTACK, formation: [ATTACK], hour: NOW });
 
   expect(card.roles).toEqual([]);
   expect(card.matches).toEqual([expect.objectContaining({ base: scoreMatch(GOAL_AND_ASSIST, CLASSIC_SCORING, "AM").total, roles: [] })]);

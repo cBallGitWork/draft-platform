@@ -16,7 +16,7 @@ const FIRST_CELLS = FIRST_PRESETS.find((preset) => preset.name === FIRST_FORMATI
 
 /** A starter as a stored row holds him: his cell, and the role he was given, none meaning the
  *  slot's first. */
-type FirstStarter = Cell & { playerCode: number; role?: string };
+type FirstStarter = Cell & { playerId: number; role?: string };
 
 /** A lineup.ts Lineup whose every cell is on the pitch, as a stored row holds it. */
 export interface FirstLineup {
@@ -46,7 +46,7 @@ export function firstLineup(
   keptOnBench: ReadonlySet<number> = new Set(),
 ): FirstLineup {
   const mode = rules?.mode;
-  const benched = mode?.classic ? new Set([...keptOnBench, ...pickOrder.filter((playerCode) => !mode.lines.has(playerCode))]) : keptOnBench;
+  const benched = mode?.classic ? new Set([...keptOnBench, ...pickOrder.filter((playerId) => !mode.lines.has(playerId))]) : keptOnBench;
   const fourFourTwo = placedInPickOrder(FIRST_CELLS, pickOrder, positions, benched, () => true);
   if (rules === null) return fourFourTwo;
   // A slot empty is a problem too, short of eleven. A role isn't: each is given after, one he may
@@ -66,15 +66,15 @@ export function firstLineup(
  *  left), starts on his best-star role (stars/bestRole.ts). */
 export function withDroppedRoles(
   picked: FirstLineup,
-  ratingsOf: (playerCode: number) => readonly RoleStars[],
+  ratingsOf: (playerId: number) => readonly RoleStars[],
   positions: PlayerPositions,
   held: readonly FirstStarter[] = [],
 ): FirstLineup {
   const formation = picked.starters;
   const starters = picked.starters.map((starter) => {
-    const before = held.find((each) => each.playerCode === starter.playerCode && sameCell(each, starter));
+    const before = held.find((each) => each.playerId === starter.playerId && sameCell(each, starter));
     if (before !== undefined && (before.role === undefined || offersRole(before, before.role, formation) || !isRole(before.role))) return before;
-    return droppedStarter(starter.playerCode, starter, formation, ratingsOf(starter.playerCode), positions.get(starter.playerCode) ?? []);
+    return droppedStarter(starter.playerId, starter, formation, ratingsOf(starter.playerId), positions.get(starter.playerId) ?? []);
   });
   return { starters, bench: picked.bench };
 }
@@ -86,16 +86,16 @@ export function withDroppedRoles(
  *  picked first can't be told, so a benched player may step into it. */
 export function keptOnBenchOf(held: FirstLineup, pickOrder: readonly number[], positions: PlayerPositions): Set<number> {
   const shapeCells = held.starters.length < FIRST_CELLS.length ? FIRST_CELLS : held.starters;
-  const holderOf = new Map(held.starters.map((starter) => [cellKey(starter), starter.playerCode]));
-  const pickedAt = (playerCode: number) => pickOrder.indexOf(playerCode);
+  const holderOf = new Map(held.starters.map((starter) => [cellKey(starter), starter.playerId]));
+  const pickedAt = (playerId: number) => pickOrder.indexOf(playerId);
   return new Set(
-    held.bench.filter((playerCode) => {
-      if (pickedAt(playerCode) === -1) return false;
-      const playerPositions = positions.get(playerCode) ?? [];
+    held.bench.filter((playerId) => {
+      if (pickedAt(playerId) === -1) return false;
+      const playerPositions = positions.get(playerId) ?? [];
       return shapeCells.some((cell) => {
         if (!playsCell(playerPositions, cell)) return false;
         const holder = holderOf.get(cellKey(cell));
-        return holder === undefined || pickedAt(holder) > pickedAt(playerCode);
+        return holder === undefined || pickedAt(holder) > pickedAt(playerId);
       });
     }),
   );
@@ -109,10 +109,10 @@ function filledInPickOrder(
   positions: PlayerPositions,
   keptOnBench: ReadonlySet<number>,
 ): FirstLineup | null {
-  const playable = pickOrder.filter((playerCode) => !keptOnBench.has(playerCode));
+  const playable = pickOrder.filter((playerId) => !keptOnBench.has(playerId));
   if (!canFill(cells, playable, positions)) return null;
   const stillFillable = (open: readonly Cell[], laterPicks: readonly number[]) =>
-    canFill(open, laterPicks.filter((playerCode) => playable.includes(playerCode)), positions);
+    canFill(open, laterPicks.filter((playerId) => playable.includes(playerId)), positions);
   return placedInPickOrder(cells, pickOrder, positions, keptOnBench, stillFillable);
 }
 
@@ -129,16 +129,16 @@ function placedInPickOrder(
   let open = cells.toSorted(byPitchOrder);
   const starters: FirstLineup["starters"] = [];
   const bench: number[] = [];
-  pickOrder.forEach((playerCode, index) => {
-    const playerPositions = keptOnBench.has(playerCode) ? [] : (positions.get(playerCode) ?? []);
+  pickOrder.forEach((playerId, index) => {
+    const playerPositions = keptOnBench.has(playerId) ? [] : (positions.get(playerId) ?? []);
     const laterPicks = pickOrder.slice(index + 1);
     const cell = open.find((candidate) => playsCell(playerPositions, candidate) && allows(open.filter((other) => other !== candidate), laterPicks));
     if (cell === undefined) {
-      bench.push(playerCode);
+      bench.push(playerId);
       return;
     }
     open = open.filter((other) => other !== cell);
-    starters.push({ playerCode, area: cell.area, lane: cell.lane });
+    starters.push({ playerId, area: cell.area, lane: cell.lane });
   });
   return { starters: starters.toSorted(byPitchOrder), bench };
 }
@@ -147,6 +147,6 @@ function placedInPickOrder(
  *  plays (shared/matching.ts). */
 function canFill(cells: readonly Cell[], players: readonly number[], positions: PlayerPositions): boolean {
   if (cells.length > players.length) return false;
-  const playersFor = (cellIndex: number) => players.filter((playerCode) => playsCell(positions.get(playerCode) ?? [], cells[cellIndex]));
-  return matched(cells.map((_, cellIndex) => cellIndex), playersFor, (playerCode) => playerCode).size === cells.length;
+  const playersFor = (cellIndex: number) => players.filter((playerId) => playsCell(positions.get(playerId) ?? [], cells[cellIndex]));
+  return matched(cells.map((_, cellIndex) => cellIndex), playersFor, (playerId) => playerId).size === cells.length;
 }

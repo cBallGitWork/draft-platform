@@ -59,9 +59,9 @@ const feedsRead = v.object({
   moreCorrections: v.boolean(),
   corrections: v.array(
     v.object({
-      fixtureCode: v.number(),
+      fixtureId: v.number(),
       match: matchNamed,
-      playerCode: v.number(),
+      playerId: v.number(),
       player: v.union(v.string(), v.null()),
       seenAt: v.number(),
       changes: v.array(lateStatChange),
@@ -85,7 +85,7 @@ const feedsOwed = v.object({
   unlockedFrom: v.array(v.object({ competition: v.number(), fullTimeAt: v.number() })),
   /** Matches at full time still provisional when their correction window closed (spec/07):
    *  a feed's record is missing, so their points can't lock. Longest behind first. */
-  behind: v.array(v.object({ fixtureCode: v.number(), match: matchNamed, fullTimeAt: v.number() })),
+  behind: v.array(v.object({ fixtureId: v.number(), match: matchNamed, fullTimeAt: v.number() })),
   /** Whether more are behind than `behind` lists. */
   moreBehind: v.boolean(),
 });
@@ -113,9 +113,9 @@ export const feeds = query({
     const feeds = await feedRows(ctx);
     const corrections = [];
     const latestCorrections = await takeShown(ctx.db.query("lateStatCorrections").order("desc"), CORRECTIONS_SHOWN);
-    for (const { fixtureCode, playerCode, seenAt, changes } of latestCorrections.rows) {
-      const player = await playerByCode(ctx, playerCode);
-      corrections.push({ fixtureCode, match: await matchName(ctx, fixtureCode), playerCode, player: player?.name ?? null, seenAt, changes });
+    for (const { fixtureId, playerId, seenAt, changes } of latestCorrections.rows) {
+      const player = await playerByCode(ctx, playerId);
+      corrections.push({ fixtureId, match: await matchName(ctx, fixtureId), playerId, player: player?.name ?? null, seenAt, changes });
     }
     return { feeds, moreCorrections: latestCorrections.more, corrections };
   },
@@ -186,8 +186,8 @@ async function owedAt(ctx: QueryCtx, now: number): Promise<FeedsOwed> {
     BEHIND_SHOWN,
   );
   const behind = [];
-  for (const { fixtureCode, fullTimeAt } of provisional.rows) {
-    behind.push({ fixtureCode, match: await matchName(ctx, fixtureCode), fullTimeAt });
+  for (const { fixtureId, fullTimeAt } of provisional.rows) {
+    behind.push({ fixtureId, match: await matchName(ctx, fixtureId), fullTimeAt });
   }
   return {
     now,
@@ -225,10 +225,10 @@ async function unlockedFromAt(ctx: QueryCtx, now: number): Promise<FeedsOwed["un
   return found;
 }
 
-async function matchName(ctx: QueryCtx, fixtureCode: number): Promise<Infer<typeof matchNamed>> {
-  const fixture = await fixtureByCode(ctx, fixtureCode);
+async function matchName(ctx: QueryCtx, fixtureId: number): Promise<Infer<typeof matchNamed>> {
+  const fixture = await fixtureByCode(ctx, fixtureId);
   if (fixture === null) return null;
-  const [home, away] = await Promise.all([clubName(ctx, fixture.homeClubCode), clubName(ctx, fixture.awayClubCode)]);
+  const [home, away] = await Promise.all([clubName(ctx, fixture.homeClubId), clubName(ctx, fixture.awayClubId)]);
   return home === null || away === null ? null : { home, away };
 }
 

@@ -41,7 +41,7 @@ export const DEADLINE_LETTER_CHECK_EVERY = { minutes: 15 } as const;
 async function lineupStandingOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, gameweek: number): Promise<LineupStanding | null> {
   const { starters, bench } = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
   if (starters.length === 0 && bench.length === 0) return null;
-  const flags = await Promise.all(starters.map(async ({ playerCode }) => (await availabilityOf(ctx, playerCode))?.availability));
+  const flags = await Promise.all(starters.map(async ({ playerId }) => (await availabilityOf(ctx, playerId))?.availability));
   return { empty: Math.max(0, STARTER_COUNT - starters.length), doubts: flags.filter((flag) => flag === "doubtful").length, out: flags.filter((flag) => flag === "out").length };
 }
 

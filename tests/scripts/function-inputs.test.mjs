@@ -67,7 +67,7 @@ describe("this checkout", () => {
 const MAKE_PICK = "draft/draftPicks:makePick";
 const AUTO_PICK = "draft/draftPicks:autoPick";
 const MAIN = {
-  [MAKE_PICK]: v.object({ leagueId: v.id("leagues"), playerCode: v.number() }),
+  [MAKE_PICK]: v.object({ leagueId: v.id("leagues"), playerId: v.number() }),
   [AUTO_PICK]: v.object({ leagueId: v.id("leagues"), status: v.union(v.literal("due"), v.literal("late")) }),
 };
 
@@ -108,8 +108,8 @@ describe("against an origin/main holding a record", () => {
 
   test.each([
     ["a new function", { "draft/draftPicks:undo": v.object({ leagueId: v.id("leagues") }) }],
-    ["a new optional argument", { [MAKE_PICK]: v.object({ leagueId: v.id("leagues"), playerCode: v.number(), note: v.optional(v.string()) }) }],
-    ["a widened type", { [MAKE_PICK]: v.object({ leagueId: v.id("leagues"), playerCode: v.union(v.number(), v.null()) }) }],
+    ["a new optional argument", { [MAKE_PICK]: v.object({ leagueId: v.id("leagues"), playerId: v.number(), note: v.optional(v.string()) }) }],
+    ["a widened type", { [MAKE_PICK]: v.object({ leagueId: v.id("leagues"), playerId: v.union(v.number(), v.null()) }) }],
     ["a union given a branch", { [AUTO_PICK]: v.object({ leagueId: v.id("leagues"), status: v.union(v.literal("due"), v.literal("late"), v.literal("held")) }) }],
   ])("%s passes", (_, changes) => {
     branchRecord(changes);
@@ -118,10 +118,10 @@ describe("against an origin/main holding a record", () => {
 
   test.each([
     ["a lost function", { [MAKE_PICK]: undefined }, "is gone"],
-    ["a new required argument", { [MAKE_PICK]: v.object({ leagueId: v.id("leagues"), playerCode: v.number(), teamId: v.id("teams") }) }, `${MAY_NOT_FIT}, at teamId`],
-    ["a dropped argument", { [MAKE_PICK]: v.object({ leagueId: v.id("leagues") }) }, `${MAY_NOT_FIT}, at playerCode`],
+    ["a new required argument", { [MAKE_PICK]: v.object({ leagueId: v.id("leagues"), playerId: v.number(), teamId: v.id("teams") }) }, `${MAY_NOT_FIT}, at teamId`],
+    ["a dropped argument", { [MAKE_PICK]: v.object({ leagueId: v.id("leagues") }) }, `${MAY_NOT_FIT}, at playerId`],
     ["a narrowed type", { [AUTO_PICK]: v.object({ leagueId: v.id("leagues"), status: v.literal("due") }) }, `${MAY_NOT_FIT}, at status`],
-    ["an id of another table", { [MAKE_PICK]: v.object({ leagueId: v.id("teams"), playerCode: v.number() }) }, `${MAY_NOT_FIT}, at leagueId`],
+    ["an id of another table", { [MAKE_PICK]: v.object({ leagueId: v.id("teams"), playerId: v.number() }) }, `${MAY_NOT_FIT}, at leagueId`],
   ])("%s fails, saying where", (_, changes, why) => {
     branchRecord(changes);
     refuses(Object.keys(changes)[0], why);

@@ -21,9 +21,9 @@ describe("as seasons pile up, nothing is cut short silently", () => {
   test("approving a club leaves out a player who has left it, and gives him no row", async () => {
     const t = await synced();
     const LEFT = 777;
-    await t.run((ctx) => ctx.db.insert("players", { code: LEFT, name: "Left", fullName: "Long Left", clubCode: NEWCASTLE.code, droppedAt: Date.now() }));
+    await t.run((ctx) => ctx.db.insert("players", { code: LEFT, name: "Left", fullName: "Long Left", clubId: NEWCASTLE.code, droppedAt: Date.now() }));
 
-    const approved = await (await asAdmin(t)).mutation(api.positions.playerPositions.approveClub, { clubCode: NEWCASTLE.code });
+    const approved = await (await asAdmin(t)).mutation(api.positions.playerPositions.approveClub, { clubId: NEWCASTLE.code });
 
     expect(approved).toBe(newcastleMen().length);
     expect(await t.run((ctx) => ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", LEFT)).unique())).toBeNull();
@@ -34,10 +34,10 @@ describe("as seasons pile up, nothing is cut short silently", () => {
     const CROWDED = 55;
     await t.run(async (ctx) => {
       for (let index = 0; index <= CLUB_PLAYERS_MOST; index += 1) {
-        await ctx.db.insert("players", { code: 50_000 + index, name: `P${index}`, fullName: `P${index}`, clubCode: CROWDED });
+        await ctx.db.insert("players", { code: 50_000 + index, name: `P${index}`, fullName: `P${index}`, clubId: CROWDED });
       }
     });
-    await expect((await asAdmin(t)).mutation(api.positions.playerPositions.approveClub, { clubCode: CROWDED })).rejects.toThrow(
+    await expect((await asAdmin(t)).mutation(api.positions.playerPositions.approveClub, { clubId: CROWDED })).rejects.toThrow(
       `More than ${CLUB_PLAYERS_MOST} players are held at club ${CROWDED}`,
     );
   });
@@ -57,7 +57,7 @@ describe("as seasons pile up, nothing is cut short silently", () => {
     const STAYED = 778;
     await t.run(async (ctx) => {
       await ctx.db.insert("clubs", { code: RELEGATED, name: "Relegated", shortName: "REL", droppedAt: Date.now() });
-      await ctx.db.insert("players", { code: STAYED, name: "Stayed", fullName: "Stayed Behind", clubCode: RELEGATED });
+      await ctx.db.insert("players", { code: STAYED, name: "Stayed", fullName: "Stayed Behind", clubId: RELEGATED });
       await ctx.db.insert("playerPositions", { code: STAYED, plLabel: "Defender", starts: [], approved: [], set: [], removed: [] });
     });
 

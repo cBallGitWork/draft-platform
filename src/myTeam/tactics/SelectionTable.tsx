@@ -83,11 +83,11 @@ export function SelectionTable({
   /** Null before any has begun; undefined while it loads. */
   lastGameweek: number | null | undefined;
   moving: Moving;
-  onBenchAt(playerCode: number, index: number): void;
+  onBenchAt(playerId: number, index: number): void;
   ratingsOf: RatingsOf;
 }) {
   const { picked } = moving;
-  const pickedStarts = picked !== null && starts(draft, picked.playerCode);
+  const pickedStarts = picked !== null && starts(draft, picked.playerId);
   const allowDrop = (event: DragEvent) => {
     if (pickedStarts) event.preventDefault();
   };
@@ -96,25 +96,25 @@ export function SelectionTable({
     if (pickedStarts) moving.onDrop("bench");
   };
   /** A bench player's swap for the starter picked up, where he is lit; null otherwise. */
-  const landingOn = (playerCode: number) =>
-    pickedStarts && moving.reach?.players.includes(playerCode) ? landingOf(draft, picked.playerCode, playerCode, ratingsOf, positionsIn(squad)) : null;
-  const row = (playerCode: number, place: StarterPlace | { benchIndex: number }) => (
+  const landingOn = (playerId: number) =>
+    pickedStarts && moving.reach?.players.includes(playerId) ? landingOf(draft, picked.playerId, playerId, ratingsOf, positionsIn(squad)) : null;
+  const row = (playerId: number, place: StarterPlace | { benchIndex: number }) => (
     <SelectionRow
-      key={playerCode}
-      player={squad.get(playerCode)!}
-      season={season?.get(playerCode) ?? (season === undefined ? undefined : null)}
+      key={playerId}
+      player={squad.get(playerId)!}
+      season={season?.get(playerId) ?? (season === undefined ? undefined : null)}
       gameweek={gameweek}
       place={place}
       onBenchAt={onBenchAt}
       moving={moving}
       pickedOnBench={picked !== null && !pickedStarts}
-      landing={"benchIndex" in place ? landingOn(playerCode) : null}
+      landing={"benchIndex" in place ? landingOn(playerId) : null}
     />
   );
   return (
     <table aria-label={selectionTableLabel} className="w-full border-collapse">
       <ColumnHeads columns={{ ...selectionColumns, gameweek: lastGameweek == null ? selectionColumns.gameweek : gameweekPointsColumn(lastGameweek) }} shown={COLUMNS} classOf={cellClasses} />
-      <tbody>{startersInOrder(draft).map((starter) => row(starter.playerCode, { starter, formation: slotsSetIn(draft) }))}</tbody>
+      <tbody>{startersInOrder(draft).map((starter) => row(starter.playerId, { starter, formation: slotsSetIn(draft) }))}</tbody>
       <tbody onDragOver={allowDrop} onDrop={drop}>
         <tr className="bg-plate shadow-bevel-plate">
           <th scope="rowgroup" colSpan={ON_A_PHONE - 1} className="px-2 text-left font-bold">
@@ -136,7 +136,7 @@ export function SelectionTable({
             </td>
           </tr>
         ) : (
-          draft.bench.map((playerCode, benchIndex) => row(playerCode, { benchIndex }))
+          draft.bench.map((playerId, benchIndex) => row(playerId, { benchIndex }))
         )}
       </tbody>
     </table>
@@ -159,7 +159,7 @@ function SelectionRow({
   season: SquadRow | null | undefined;
   gameweek: number;
   place: StarterPlace | { benchIndex: number };
-  onBenchAt(playerCode: number, index: number): void;
+  onBenchAt(playerId: number, index: number): void;
   moving: Moving;
   /** Whether the player picked up is on the bench. */
   pickedOnBench: boolean;
@@ -167,13 +167,13 @@ function SelectionRow({
   landing: Landing | null;
 }) {
   const { picked } = moving;
-  const shown = moving.selected === player.playerCode || picked?.playerCode === player.playerCode;
+  const shown = moving.selected === player.playerId || picked?.playerId === player.playerId;
   const benchIndex = "benchIndex" in place ? place.benchIndex : null;
-  const lit = moving.reach?.players.includes(player.playerCode) ?? false;
+  const lit = moving.reach?.players.includes(player.playerId) ?? false;
   const swapsWith = lit && picked !== null;
   // A bench player dragged onto another bench row takes its place; any other drop on another row
   // swaps the two where they may, or is refused, saying why (#1022).
-  const takesDrop = picked !== null && picked.playerCode !== player.playerCode;
+  const takesDrop = picked !== null && picked.playerId !== player.playerId;
   const allowDrop = (event: DragEvent) => {
     if (takesDrop) event.preventDefault();
   };
@@ -181,13 +181,13 @@ function SelectionRow({
     if (!takesDrop) return;
     event.preventDefault();
     event.stopPropagation();
-    if (pickedOnBench && benchIndex !== null) onBenchAt(picked.playerCode, benchIndex);
-    else moving.onDrop({ playerCode: player.playerCode });
+    if (pickedOnBench && benchIndex !== null) onBenchAt(picked.playerId, benchIndex);
+    else moving.onDrop({ playerId: player.playerId });
   };
   return (
     <tr
       draggable
-      onDragStart={(event) => startDrag(event, player.playerCode, moving)}
+      onDragStart={(event) => startDrag(event, player.playerId, moving)}
       onDragEnd={moving.onDragEnd}
       onDragOver={allowDrop}
       onDrop={drop}
@@ -200,10 +200,10 @@ function SelectionRow({
       <th scope="row" className={`${cellClasses("player")} font-normal whitespace-nowrap`}>
         <button
           type="button"
-          {...(benchIndex !== null ? markOf("player", player.playerCode) : {})}
-          aria-pressed={swapsWith ? undefined : moving.selected === player.playerCode}
+          {...(benchIndex !== null ? markOf("player", player.playerId) : {})}
+          aria-pressed={swapsWith ? undefined : moving.selected === player.playerId}
           aria-label={swapsWith ? swapInTableLabel(picked.name, player.name) : undefined}
-          onClick={() => (swapsWith ? moving.onSwap(player.playerCode) : moving.onSelect(player.playerCode))}
+          onClick={() => (swapsWith ? moving.onSwap(player.playerId) : moving.onSelect(player.playerId))}
           className={`inline-flex min-h-tap min-w-tap items-center text-lead font-semibold lg:min-h-0 lg:min-w-0 ${player.unheld ? "max-w-error-name text-event lg:max-w-none" : benchIndex !== null ? "text-muted" : ""}`}
         >
           {player.name}
@@ -272,14 +272,14 @@ function PositionCell({ player, place }: { player: SquadMember; place: { starter
 
 /** A starter's Role ▾: his role, which opens his role card, where another his slot offers is picked
  *  (spec/05 Roles; #848). */
-function RoleButton({ player, starter, onRoleCard }: { player: SquadMember; starter: Starter; onRoleCard(playerCode: number): void }) {
+function RoleButton({ player, starter, onRoleCard }: { player: SquadMember; starter: Starter; onRoleCard(playerId: number): void }) {
   const role = roleIn(starter, starter.role).name;
   return (
     <button
       type="button"
       aria-label={roleLabel(player.name, role)}
-      {...markOf("role", player.playerCode)}
-      onClick={() => onRoleCard(player.playerCode)}
+      {...markOf("role", player.playerId)}
+      onClick={() => onRoleCard(player.playerId)}
       className="flex min-h-tap max-w-full items-center gap-1.5 text-left text-lead lg:min-h-0"
     >
       {role}

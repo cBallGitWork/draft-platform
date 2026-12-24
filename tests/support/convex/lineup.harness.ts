@@ -47,15 +47,15 @@ export const presetCells = (name: string) => presetNamed(name).cells;
 /** A lineup standing in the preset's cells, starter n with code n from 1 and each playing his
  *  cell's usual position, and a bench; and the starters' positions. */
 export function filledLineup(preset: Preset): { lineup: Lineup; positions: PlayerPositions } {
-  const starters = preset.cells.map((cell, index) => ({ playerCode: index + 1, ...cell }));
+  const starters = preset.cells.map((cell, index) => ({ playerId: index + 1, ...cell }));
   const bench = Array.from({ length: BENCH_SIZE }, (_, index) => FIRST_SUB + index);
   const positions = new Map<number, Position[]>(
-    starters.map(({ playerCode, area }) => [playerCode, [USUAL_POSITION[area]]]),
+    starters.map(({ playerId, area }) => [playerId, [USUAL_POSITION[area]]]),
   );
   return { lineup: { starters, bench }, positions };
 }
 
 /** The positions with one player's swapped for `labels`. */
-export function withPositions(positions: PlayerPositions, playerCode: number, labels: Position[]) {
-  return new Map(positions).set(playerCode, labels);
+export function withPositions(positions: PlayerPositions, playerId: number, labels: Position[]) {
+  return new Map(positions).set(playerId, labels);
 }

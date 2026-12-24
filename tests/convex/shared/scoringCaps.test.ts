@@ -42,7 +42,7 @@ async function readsToTheCapThenThrows(cap: number, holdTo: (count: number) => P
 }
 
 /** Scouting's players list, every club's players. */
-const everyClub = { clubCode: null, stat: null };
+const everyClub = { clubId: null, stat: null };
 
 /** A gameweek scoresLeague holds no matches in, for counting from none. */
 const EMPTY_GAMEWEEK = GAMEWEEK + 1;
@@ -60,12 +60,12 @@ const gameweekFixtures = (ctx: QueryCtx, gameweek: number) =>
 /** EMPTY_GAMEWEEK's matches up to `count`, Hull at home to Everton in each. */
 const holdGameweekMatches = holdRows(
   async (ctx) => (await gameweekFixtures(ctx, EMPTY_GAMEWEEK)).length,
-  (ctx, index) => ctx.db.insert("fixtures", { code: MADE_UP_CODES + index, gameweek: EMPTY_GAMEWEEK, homeClubCode: HULL, awayClubCode: EVERTON, kickoff: 0 }),
+  (ctx, index) => ctx.db.insert("fixtures", { code: MADE_UP_CODES + index, gameweek: EMPTY_GAMEWEEK, homeClubId: HULL, awayClubId: EVERTON, kickoff: 0 }),
 );
 
 /** A whole record with no stats, of a man who played or an unused substitute. */
-const recordOf = (playerCode: number, fixtureCode: number, played: boolean) =>
-  ({ playerCode, fixtureCode, started: false, played, arrived: true, stats: {}, state: "provisional" as const, competition: PREMIER_LEAGUE, season: TESTS_SEASON });
+const recordOf = (playerId: number, fixtureId: number, played: boolean) =>
+  ({ playerId, fixtureId, started: false, played, arrived: true, stats: {}, state: "provisional" as const, competition: PREMIER_LEAGUE, season: TESTS_SEASON });
 
 /** The league, its rules and a read of each, as the table reads them. */
 async function leagueAndRules(ctx: QueryCtx) {
@@ -108,7 +108,7 @@ test(`a match's records for its points: ${MATCH_RECORDS_MOST} are read, one more
   await readsToTheCapThenThrows(
     MATCH_RECORDS_MOST,
     holdRows(
-      async (ctx) => (await ctx.db.query("playerMatchStats").withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", HULL_EVERTON)).collect()).length,
+      async (ctx) => (await ctx.db.query("playerMatchStats").withIndex("by_fixtureId_and_playerId", (q) => q.eq("fixtureId", HULL_EVERTON)).collect()).length,
       (ctx, index) => ctx.db.insert("playerMatchStats", recordOf(MADE_UP_CODES + index, HULL_EVERTON, false)),
     ),
     gameweekSixInputs,
@@ -123,7 +123,7 @@ test(`a league's overrides in one match: ${MATCH_OVERRIDES_MOST} are read, one m
     holdRows(
       async (ctx) => (await ctx.db.query("pointsOverrides").collect()).length,
       (ctx, index) =>
-        ctx.db.insert("pointsOverrides", { leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: MADE_UP_CODES + index, points: 0, reason: "", by: ANN, at: 0 }),
+        ctx.db.insert("pointsOverrides", { leagueId, gameweek: GAMEWEEK, fixtureId: HULL_EVERTON, playerId: MADE_UP_CODES + index, points: 0, reason: "", by: ANN, at: 0 }),
     ),
     gameweekSixInputs,
     `League ${leagueId} holds more than ${MATCH_OVERRIDES_MOST} overrides in match ${HULL_EVERTON}, so its points would be cut short`,
@@ -137,7 +137,7 @@ test(`a league's stored final scores: ${FINAL_SCORES_MOST} are read, one more th
     holdRows(
       async (ctx) => (await ctx.db.query("finalScores").collect()).length,
       // A gameweek the league hasn't begun, so gameweek 6 is still worked out from its records.
-      (ctx) => ctx.db.insert("finalScores", { leagueId, gameweek: FIRST_GAMEWEEK, teamId: annsTeam, points: 0, fixtureCodes: [], storedAt: 0 }),
+      (ctx) => ctx.db.insert("finalScores", { leagueId, gameweek: FIRST_GAMEWEEK, teamId: annsTeam, points: 0, fixtureIds: [], storedAt: 0 }),
     ),
     () =>
       league.t.run(async (ctx) => {
@@ -163,7 +163,7 @@ test(`the leagues a lock asks to store their scores: ${LEAGUES_READ_MOST} are as
  *  their number, not one a match. PHILLIPS is the first player scoresLeague holds, so in the
  *  rebuild's first page. */
 const holdPhillipsRecords = holdRows(
-  async (ctx) => (await ctx.db.query("playerMatchStats").withIndex("by_playerCode_and_competition_and_season", (q) => q.eq("playerCode", PHILLIPS)).collect()).length,
+  async (ctx) => (await ctx.db.query("playerMatchStats").withIndex("by_playerId_and_competition_and_season", (q) => q.eq("playerId", PHILLIPS)).collect()).length,
   (ctx) => ctx.db.insert("playerMatchStats", recordOf(PHILLIPS, HULL_EVERTON, true)),
 );
 
@@ -189,7 +189,7 @@ test(`a player's records for his season points: ${PLAYER_RECORDS_MOST} are price
   await readsToTheCapThenThrows(
     PLAYER_RECORDS_MOST,
     holdPhillipsRecords,
-    () => league.t.mutation(internal.stats.seasonPoints.refresh, { playerCodes: [PHILLIPS] }),
+    () => league.t.mutation(internal.stats.seasonPoints.refresh, { playerIds: [PHILLIPS] }),
     `More than ${PLAYER_RECORDS_MOST} match records are held for player ${PHILLIPS} in the ${TESTS_SEASON} season, so his season would be cut short`,
   );
 });
@@ -202,7 +202,7 @@ test(`a league's overrides for Scouting's season points: ${LEAGUE_OVERRIDES_MOST
     holdRows(
       async (ctx) => (await ctx.db.query("pointsOverrides").collect()).length,
       (ctx, index) =>
-        ctx.db.insert("pointsOverrides", { leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: MADE_UP_CODES + index, points: 0, reason: "", by: ANN, at: 0 }),
+        ctx.db.insert("pointsOverrides", { leagueId, gameweek: GAMEWEEK, fixtureId: HULL_EVERTON, playerId: MADE_UP_CODES + index, points: 0, reason: "", by: ANN, at: 0 }),
     ),
     () => serverList(ann, { leagueId, ...everyClub }),
     `League ${leagueId} holds more than ${LEAGUE_OVERRIDES_MOST} overrides, so season points would be cut short`,
@@ -218,9 +218,9 @@ test(`a league's overrides of one player for his card: ${PLAYER_RECORDS_MOST} ar
     holdRows(
       async (ctx) => (await ctx.db.query("pointsOverrides").collect()).length,
       (ctx, index) =>
-        ctx.db.insert("pointsOverrides", { leagueId, gameweek: GAMEWEEK, fixtureCode: MADE_UP_CODES + index, playerCode: PHILLIPS, points: 0, reason: "", by: ANN, at: 0 }),
+        ctx.db.insert("pointsOverrides", { leagueId, gameweek: GAMEWEEK, fixtureId: MADE_UP_CODES + index, playerId: PHILLIPS, points: 0, reason: "", by: ANN, at: 0 }),
     ),
-    () => ann.query(api.playerCard.playerCard.card, { leagueId, playerCode: PHILLIPS, now: 0 }),
+    () => ann.query(api.playerCard.playerCard.card, { leagueId, playerId: PHILLIPS, now: 0 }),
     `League ${leagueId} holds more than ${PLAYER_RECORDS_MOST} overrides for player ${PHILLIPS}, so his season would be cut short`,
   );
 });
@@ -230,7 +230,7 @@ test(`a match's reads of threshold steps: ${THRESHOLD_STEP_READS_MOST} are read,
     THRESHOLD_STEP_READS_MOST,
     holdRows(
       async (ctx) => (await ctx.db.query("thresholdStepReads").collect()).length,
-      (ctx) => ctx.db.insert("thresholdStepReads", { fixtureCode: HULL_EVERTON, minute: null, steps: [{ playerCode: PHILLIPS, stat: "minutes", from: 0, to: 1, minutes: 1 }] }),
+      (ctx) => ctx.db.insert("thresholdStepReads", { fixtureId: HULL_EVERTON, minute: null, steps: [{ playerId: PHILLIPS, stat: "minutes", from: 0, to: 1, minutes: 1 }] }),
     ),
     () => league.t.run((ctx) => thresholdStepsOf(ctx, HULL_EVERTON)),
     `Match ${HULL_EVERTON} holds more than ${THRESHOLD_STEP_READS_MOST} reads' threshold steps, so some would be left out`,
@@ -244,7 +244,7 @@ test(`the players owned in a league for the players list: ${LEAGUE_SQUAD_ROWS_MO
     LEAGUE_SQUAD_ROWS_MOST,
     holdRows(
       async (ctx) => (await ctx.db.query("squadPlayers").collect()).length,
-      (ctx, index) => ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: MADE_UP_CODES + index }),
+      (ctx, index) => ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: MADE_UP_CODES + index }),
     ),
     () => serverList(ann, { leagueId, ...everyClub }),
     `League ${leagueId} holds more than ${LEAGUE_SQUAD_ROWS_MOST} squad rows, so who is held can't be read`,

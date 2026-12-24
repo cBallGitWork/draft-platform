@@ -57,45 +57,45 @@ export async function aRowInEveryTable(t: TestConvex, leagueId: Id<"leagues">): 
   const [{ _id: teamId }] = await teamsIn(t, leagueId);
   await t.run(async (ctx) => {
     const gameweek = A_GAMEWEEK;
-    const playerCode = A_PLAYER;
+    const playerId = A_PLAYER;
     await ctx.db.insert("commissionerAsks", { leagueId, email: DAN });
     await ctx.db.insert("passedDeadlines", { leagueId, gameweek, deadline: 0, recordedAt: 0 });
     await ctx.db.insert("keptDeadlines", { leagueId, gameweek, deadline: 0, keptAt: 0 });
     await ctx.db.insert("playedFixtures", { leagueId, gameweek, fixtures: [], byes: [teamId], storedAt: 0 });
-    await ctx.db.insert("finalScores", { leagueId, gameweek, teamId, points: 0, fixtureCodes: [], storedAt: 0 });
+    await ctx.db.insert("finalScores", { leagueId, gameweek, teamId, points: 0, fixtureIds: [], storedAt: 0 });
     await ctx.db.insert("awards", { leagueId, month: "2026-10", teamId, points: 0, awardedAt: 0 });
     await ctx.db.insert("liveScores", {
       leagueId,
       gameweek,
       teamIds: [teamId],
-      fixtureCodes: [],
+      fixtureIds: [],
       teams: { kind: "scored", scores: [] },
       vidiprinter: { kind: "read", lines: [], delays: [] },
     });
     await ctx.db.insert("leagueJobFailureEmails", { leagueId, job: "waiverRun", emailedAt: 0 });
     await ctx.db.insert("fixtureEdits", { leagueId, gameweek, fixtures: [], byes: [teamId], drawn: { fixtures: [], byes: [teamId] }, editedAt: 0 });
-    await ctx.db.insert("pointsOverrides", { leagueId, gameweek, fixtureCode: A_FIXTURE, playerCode, points: 0, reason: WORDS, by: ADMIN, at: 0 });
+    await ctx.db.insert("pointsOverrides", { leagueId, gameweek, fixtureId: A_FIXTURE, playerId, points: 0, reason: WORDS, by: ADMIN, at: 0 });
     await ctx.db.insert("teamOverrides", { leagueId, gameweek, teamId, points: 0, reason: WORDS, by: ADMIN, at: 0 });
     await ctx.db.insert("lastLeagues", { email: ANN, leagueId });
-    await ctx.db.insert("squadPlayers", { leagueId, teamId, playerCode });
-    await ctx.db.insert("shortlistPlayers", { leagueId, teamId, playerCode });
-    await ctx.db.insert("scouts", { leagueId, teamId, playerCode, sentAt: 0, dueAt: 0, state: "reported", report: { text: WORDS, writtenAt: 0 } });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId, playerId });
+    await ctx.db.insert("shortlistPlayers", { leagueId, teamId, playerId });
+    await ctx.db.insert("scouts", { leagueId, teamId, playerId, sentAt: 0, dueAt: 0, state: "reported", report: { text: WORDS, writtenAt: 0 } });
     await ctx.db.insert("recaps", { leagueId, gameweek, state: "written", text: WORDS, writtenAt: 0, teamPoints: [{ teamId, points: 0 }] });
-    await ctx.db.insert("waiverPlayers", { leagueId, playerCode: playerCode + 1, claimableFrom: 0 });
-    await ctx.db.insert("waiverClaims", { leagueId, teamId, playerCode: playerCode + 1, dropCode: playerCode, rank: 0, by: ANN });
-    await ctx.db.insert("tradeOffers", { leagueId, fromTeamId: teamId, toTeamId: teamId, gives: [playerCode], gets: [], by: ANN, madeAt: 0 });
-    await ctx.db.insert("closedTradeOffers", { leagueId, fromTeamId: teamId, toTeamId: teamId, gives: [playerCode], gets: [], by: ANN, madeAt: 0, closedAt: 0, why: "withdrawn" });
+    await ctx.db.insert("waiverPlayers", { leagueId, playerId: playerId + 1, claimableFrom: 0 });
+    await ctx.db.insert("waiverClaims", { leagueId, teamId, playerId: playerId + 1, dropCode: playerId, rank: 0, by: ANN });
+    await ctx.db.insert("tradeOffers", { leagueId, fromTeamId: teamId, toTeamId: teamId, gives: [playerId], gets: [], by: ANN, madeAt: 0 });
+    await ctx.db.insert("closedTradeOffers", { leagueId, fromTeamId: teamId, toTeamId: teamId, gives: [playerId], gets: [], by: ANN, madeAt: 0, closedAt: 0, why: "withdrawn" });
     await ctx.db.insert("waiverOrders",{ leagueId, winners: [teamId], gameweek: null, ranAt: 0 });
     await ctx.db.insert("waiverStarts", { leagueId, teams: [teamId], gameweek: null });
     await ctx.db.insert("lineups", { leagueId, teamId, fromGameweek: gameweek, starters: [], bench: [] });
     await ctx.db.insert("savedPlans", { leagueId, teamId, name: "Press", slots: [] });
-    await ctx.db.insert("teamGameweekStats", { leagueId, gameweek, teamId, fixtureCodes: [A_FIXTURE], stats: { goals_scored: 1 } });
+    await ctx.db.insert("teamGameweekStats", { leagueId, gameweek, teamId, fixtureIds: [A_FIXTURE], stats: { goals_scored: 1 } });
     await ctx.db.insert("teamSeasonStats", { leagueId, teamId, stats: { goals_scored: 1 } });
-    await ctx.db.insert("deadlineStars", { leagueId, gameweek, teamId, bench: [{ playerCode, stars: [] }] });
+    await ctx.db.insert("deadlineStars", { leagueId, gameweek, teamId, bench: [{ playerId, stars: [] }] });
     await ctx.db.insert("letters", { to: ANN, leagueId, at: 0, subject: WORDS, body: WORDS });
     await ctx.db.insert("drafts", { leagueId, started: { at: 0, teamIds: [teamId], rounds: 1, squad: HELD_FIRST_RULES.squad } });
-    await ctx.db.insert("draftLists", { leagueId, teamId, queue: [playerCode], doNotDraft: [] });
-    await ctx.db.insert("draftPicks", { leagueId, pick: 1, teamId, playerCode, at: 0, positions: ["CM"] });
+    await ctx.db.insert("draftLists", { leagueId, teamId, queue: [playerId], doNotDraft: [] });
+    await ctx.db.insert("draftPicks", { leagueId, pick: 1, teamId, playerId, at: 0, positions: ["CM"] });
   });
 }
 

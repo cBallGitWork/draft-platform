@@ -15,13 +15,13 @@ type Score = NonNullable<GameweekMatch["score"]>;
 
 /** A match between `home` and `away` at `kickoff`, with no score read yet unless `score` says. */
 export const plMatch = (
-  fixtureCode: number,
+  fixtureId: number,
   home: GameweekMatch["home"],
   away: GameweekMatch["away"],
   kickoff: number | null,
   score: Partial<Score> | null = null,
 ): GameweekMatch => ({
-  fixtureCode,
+  fixtureId,
   kickoff,
   home,
   away,

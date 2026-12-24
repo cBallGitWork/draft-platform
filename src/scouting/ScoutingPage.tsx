@@ -24,7 +24,7 @@ import { loadingWords, noneMatchWords, PLAYERS_TITLE, SCOUTING_TABS, SCOUTING_TI
 
 /** The list opens on free agents (the approved picture's README: "The list opens on free agents"), or
  *  on released players when there are none, as after a draft that puts the undrafted up for bids. */
-const OPENING_FILTERS: PlayersFilters = { availability: "freeAgents", position: null, clubCode: null };
+const OPENING_FILTERS: PlayersFilters = { availability: "freeAgents", position: null, clubId: null };
 /** The list opens on most points first. A head pressed first sorts names A to Z and figures most first. */
 const OPENING_SORT: ListSort = { by: "points", descending: true };
 const FIRST_DESCENDING: Record<ListSortColumn, boolean> = {
@@ -113,7 +113,7 @@ function PlayersTab({
   // The player clicked, as his row read then; his panel draws him live (`shownSelected`).
   const [selected, setSelected] = useState<ListedPlayer | null>(null);
   // The player at the top of the right column, whom the list sends whatever its filters keep.
-  const kept = reading?.playerCode ?? selected?.code;
+  const kept = reading?.playerId ?? selected?.code;
   const list = useLastLoaded(seam.usePlayersList(league.leagueId, filters, sort, stat?.stat ?? null, period, kept));
   // Once, when the first list lands and he hasn't filtered it himself.
   const [opened, setOpened] = useState(false);
@@ -142,7 +142,7 @@ function PlayersTab({
     if (listTop.current !== null && listTop.current.getBoundingClientRect().top < 0) listTop.current.scrollIntoView();
   };
 
-  const reported = reading === null ? undefined : [...(list?.kept ? [list.kept] : []), ...(list?.players ?? [])].find(({ code }) => code === reading.playerCode);
+  const reported = reading === null ? undefined : [...(list?.kept ? [list.kept] : []), ...(list?.players ?? [])].find(({ code }) => code === reading.playerId);
 
   const select = (player: ListedPlayer) => {
     read(null);
@@ -195,7 +195,7 @@ function PlayersTab({
               shortlisted={shortlisted}
               sort={sort}
               sortBy={sortBy}
-              selected={reading?.playerCode ?? shownSelected?.code ?? null}
+              selected={reading?.playerId ?? shownSelected?.code ?? null}
               select={select}
             />
             <Pager pages={pages} turned={backToTop} />
@@ -205,7 +205,7 @@ function PlayersTab({
       <div className="flex min-w-0 flex-col gap-2">
         {/* Compare takes his panel's place at the top of the column (the approved picture); closing it brings the panel back. */}
         {reading !== null && (
-          <OpenReport key={`${reading.playerCode}-${reading.writtenAt}`} leagueId={league.leagueId} report={reading} player={reported ?? null} shortlisted={shortlisted.has(reading.playerCode)} seam={seam} close={() => read(null)} />
+          <OpenReport key={`${reading.playerId}-${reading.writtenAt}`} leagueId={league.leagueId} report={reading} player={reported ?? null} shortlisted={shortlisted.has(reading.playerId)} seam={seam} close={() => read(null)} />
         )}
         {reading === null && shownSelected !== null && compare.kind !== "two" && (
           <SelectedPlayer

@@ -31,7 +31,7 @@ function readAt(minute: number, change: (match: RawFixture) => void = () => {}):
 const clockOn = (minutes: number) => (match: RawFixture) => void (match.periods!.find(({ ticking }) => ticking)!.minutes! += minutes);
 
 async function store(t: TestConvex, at: number, read: CommentaryRead) {
-  await t.mutation(internal.football.matchCommentary.store, { fixtureCode: HULL_EVERTON, readAt: at, ...read });
+  await t.mutation(internal.football.matchCommentary.store, { fixtureId: HULL_EVERTON, readAt: at, ...read });
 }
 
 /** The match's commentary as the matchup and the match page read it: its lines, and whether it is delayed. */

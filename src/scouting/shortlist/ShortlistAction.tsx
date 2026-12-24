@@ -8,19 +8,19 @@ import { useChange } from "../../shared/useChange";
  *  add him to the manager's own shortlist, or, ticked once he is on it, take him off. Nothing for
  *  someone who runs no team, who has no shortlist, nor while it loads; and no adding a player who
  *  has left the Premier League, which the server refuses. It sits in a wrapping row of actions. */
-export function ShortlistAction({ leagueId, playerCode, gone, seam }: { leagueId: Id<"leagues">; playerCode: number; gone: boolean; seam: ShortlistSeam }) {
+export function ShortlistAction({ leagueId, playerId, gone, seam }: { leagueId: Id<"leagues">; playerId: number; gone: boolean; seam: ShortlistSeam }) {
   const players = seam.useShortlist(leagueId);
   const changes = seam.useShortlistChanges();
   const change = useChange();
   if (players === null || players === undefined) return null;
-  const onIt = players.some((player) => player.code === playerCode);
+  const onIt = players.some((player) => player.code === playerId);
   if (!onIt && gone) return null;
   return (
     <>
       <button
         type="button"
         disabled={change.busy}
-        onClick={() => void change.run(() => (onIt ? changes.remove(leagueId, playerCode) : changes.add(leagueId, playerCode)))}
+        onClick={() => void change.run(() => (onIt ? changes.remove(leagueId, playerId) : changes.add(leagueId, playerId)))}
         aria-label={onIt ? removeFromShortlistWords : undefined}
         title={onIt ? removeFromShortlistWords : undefined}
         className="secondary-action gap-1"

@@ -35,21 +35,21 @@ test.each([
 
 test("once the deadline has passed each starter on both sides carries his role: the one he was given, else his slot's first", async () => {
   const league = await scoresLeague();
-  const scorer = HULL_STARTERS.find((starter) => starter.playerCode === HULL_SCORER)!;
+  const scorer = HULL_STARTERS.find((starter) => starter.playerId === HULL_SCORER)!;
   const [first, given] = everyRoleOf(scorer);
   await giveAnnsStarterRole(league, HULL_SCORER, given.key);
 
   const game = await annsScoredGame(league, GAMEWEEK);
-  expect(lineupOf(game.team).starters.map((slot) => slot.playerCode)).toEqual(HULL_STARTERS.map((starter) => starter.playerCode));
-  const hull = new Map(lineupOf(game.team).starters.map((slot) => [slot.playerCode, slot.role]));
+  expect(lineupOf(game.team).starters.map((slot) => slot.playerId)).toEqual(HULL_STARTERS.map((starter) => starter.playerId));
+  const hull = new Map(lineupOf(game.team).starters.map((slot) => [slot.playerId, slot.role]));
   expect(hull.get(HULL_SCORER)).toEqual(namedRole(given));
   expect(given.key).not.toBe(first.key);
   // The rest of Hull's, and every one of Everton's, plays his slot's first.
-  for (const starter of HULL_STARTERS.filter(({ playerCode }) => playerCode !== HULL_SCORER)) {
-    expect(hull.get(starter.playerCode)).toEqual(namedRole(roleIn(starter, undefined)));
+  for (const starter of HULL_STARTERS.filter(({ playerId }) => playerId !== HULL_SCORER)) {
+    expect(hull.get(starter.playerId)).toEqual(namedRole(roleIn(starter, undefined)));
   }
-  const everton = new Map(lineupOf(game.opponent).starters.map((slot) => [slot.playerCode, slot.role]));
-  for (const starter of EVERTON_STARTERS) expect(everton.get(starter.playerCode)).toEqual(namedRole(roleIn(starter, undefined)));
+  const everton = new Map(lineupOf(game.opponent).starters.map((slot) => [slot.playerId, slot.role]));
+  for (const starter of EVERTON_STARTERS) expect(everton.get(starter.playerId)).toEqual(namedRole(roleIn(starter, undefined)));
   // Nobody has come on, so the bench plays none.
   expect(lineupOf(game.team).bench.map((slot) => slot.role)).toEqual(lineupOf(game.team).bench.map(() => null));
 });
@@ -62,8 +62,8 @@ test("once the deadline has passed each starter on both sides carries his slot's
   const game = await annsScoredGame(league, GAMEWEEK);
   for (const [side, starters] of [[game.team, HULL_STARTERS], [game.opponent, EVERTON_STARTERS]] as const) {
     const sent = lineupOf(side).starters;
-    expect(sent.map(({ playerCode, area, place }) => ({ playerCode, area, lane: place.lane, label: place.label }))).toEqual(
-      starters.map(({ playerCode, area, lane }) => ({ playerCode, area, lane, label: positionOfSlot({ area, lane }) })),
+    expect(sent.map(({ playerId, area, place }) => ({ playerId, area, lane: place.lane, label: place.label }))).toEqual(
+      starters.map(({ playerId, area, lane }) => ({ playerId, area, lane, label: positionOfSlot({ area, lane }) })),
     );
     // Each starter's run is his role's at his cell: the one the Tactics pitch draws.
     for (const { area, place, role } of sent) expect(roleIn({ area, lane: place.lane }, role.key).key).toBe(role.key);

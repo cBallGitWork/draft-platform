@@ -15,10 +15,10 @@ const SHAPE = [GOAL, BACK, UP_FRONT];
 
 /** A squad player rated on one role per position he plays: a keeper as a shot stopper, a centre-back
  *  as a stopper, a striker as a poacher. */
-function player(playerCode: number, positions: Position[], stars: Partial<Record<Position, Stars>>, availability: PickedFrom["availability"] = "available"): PickedFrom {
+function player(playerId: number, positions: Position[], stars: Partial<Record<Position, Stars>>, availability: PickedFrom["availability"] = "available"): PickedFrom {
   const rated = { GK: ["goalkeeper", "shotStopper"], CB: ["defence", "stopper"], ST: ["attack", "poacher"] } as const;
   return {
-    playerCode,
+    playerId,
     positions,
     availability,
     unheld: false,
@@ -31,11 +31,11 @@ function player(playerCode: number, positions: Position[], stars: Partial<Record
 
 const KEEPER = player(1, ["GK"], { GK: 3 });
 const lineupOf = (starting: readonly [PickedFrom, Cell][], bench: readonly PickedFrom[]): EditedLineup => ({
-  starters: starting.map(([{ playerCode }, cell]) => ({ playerCode, ...cell })),
-  bench: bench.map(({ playerCode }) => playerCode),
+  starters: starting.map(([{ playerId }, cell]) => ({ playerId, ...cell })),
+  bench: bench.map(({ playerId }) => playerId),
 });
 /** Who stands in each cell, by its key. */
-const standing = (lineup: EditedLineup) => Object.fromEntries(lineup.starters.map(({ playerCode, area, lane }) => [cellKey({ area, lane }), playerCode]));
+const standing = (lineup: EditedLineup) => Object.fromEntries(lineup.starters.map(({ playerId, area, lane }) => [cellKey({ area, lane }), playerId]));
 
 describe("Quick Pick", () => {
   it("fills each slot with the highest-starred player who can stand there, the shape's cells kept", () => {
@@ -106,14 +106,14 @@ describe("Quick Pick", () => {
     const keeper = { ...player(1, ["GK"], { GK: 2 }), stars: [{ area: "goalkeeper" as const, role: "sweeperKeeper", stars: 5 }] };
     const starter = player(2, ["CB"], { CB: 2 });
     const better = player(3, ["CB"], { CB: 4 });
-    const draft: EditedLineup = { starters: [{ playerCode: 9, ...GOAL }, { playerCode: 2, ...BACK, role: "stopper" }], bench: [7, 3, 1], classicFormation: "Keegan's Newcastle" };
+    const draft: EditedLineup = { starters: [{ playerId: 9, ...GOAL }, { playerId: 2, ...BACK, role: "stopper" }], bench: [7, 3, 1], classicFormation: "Keegan's Newcastle" };
     const benchedKeeper = player(9, ["GK"], { GK: 1 });
     const picked = quickPick(draft, [GOAL, BACK], [benchedKeeper, starter, better, keeper, player(7, ["ST"], {})]);
-    expect(picked.starters).toContainEqual({ playerCode: 1, ...GOAL, role: "sweeperKeeper" });
+    expect(picked.starters).toContainEqual({ playerId: 1, ...GOAL, role: "sweeperKeeper" });
     expect(picked.bench).toEqual([9, 2, 7]);
     expect(picked.classicFormation).toBe("Keegan's Newcastle");
     // A starter who stays where he is keeps the role he was given.
-    const kept = quickPick({ starters: [{ playerCode: 1, ...GOAL, role: "shotStopper" }], bench: [] }, [GOAL], [keeper]);
-    expect(kept.starters).toEqual([{ playerCode: 1, ...GOAL, role: "shotStopper" }]);
+    const kept = quickPick({ starters: [{ playerId: 1, ...GOAL, role: "shotStopper" }], bench: [] }, [GOAL], [keeper]);
+    expect(kept.starters).toEqual([{ playerId: 1, ...GOAL, role: "shotStopper" }]);
   });
 });

@@ -63,8 +63,8 @@ test("a half-typed override stays on the player card", async () => {
 
 test("another player's card loads afresh, never showing the last one's answer", () => {
   const NO_ONE = 999;
-  convex.card.mockImplementation(({ playerCode }) => (playerCode === NO_ONE ? null : undefined));
-  const page = (playerCode: number) => <PlayerCardPage league={league} runs={false} playerCode={playerCode} seam={livePlayerCard} />;
+  convex.card.mockImplementation(({ playerId }) => (playerId === NO_ONE ? null : undefined));
+  const page = (playerId: number) => <PlayerCardPage league={league} runs={false} playerId={playerId} seam={livePlayerCard} />;
   const { rerender } = render(page(NO_ONE));
   expect(screen.queryByText(noSuchPlayerWords)).toBeTruthy();
 

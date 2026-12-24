@@ -65,8 +65,8 @@ export async function withHullEverton() {
       code: HULL_EVERTON,
       competition: PREMIER_LEAGUE,
       gameweek: GAMEWEEK,
-      homeClubCode: HULL,
-      awayClubCode: EVERTON,
+      homeClubId: HULL,
+      awayClubId: EVERTON,
       kickoff: KICKOFF,
     });
     await insertClubs(ctx, [HULL_CITY, EVERTON_CLUB]);
@@ -92,7 +92,7 @@ export async function heldMatch(t: TestConvex) {
     status: await ctx.db.query("matchStatsStatus").unique(),
     lateCorrections: await ctx.db.query("lateStatCorrections").collect(),
   }));
-  return { ...held, records: new Map(held.records.map((row) => [row.playerCode, row] as const)) };
+  return { ...held, records: new Map(held.records.map((row) => [row.playerId, row] as const)) };
 }
 
 /** Hull v Everton's records as the pure mapper gives them from `payloads`. */

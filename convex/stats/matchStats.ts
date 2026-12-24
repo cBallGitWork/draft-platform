@@ -55,28 +55,28 @@ export const matchWrites = v.object({
  *  nothing follows from it, no total of a man held moved, no league, star or live score asked for: the
  *  load's end puts the season right in one go. */
 export const upsertMatch = internalMutation({
-  args: { fixtureCode: v.number(), competition: v.number(), readAt: v.number(), records: v.array(playerMatchRecord), loading: v.optional(v.boolean()), inTestMode: v.optional(v.boolean()) },
+  args: { fixtureId: v.number(), competition: v.number(), readAt: v.number(), records: v.array(playerMatchRecord), loading: v.optional(v.boolean()), inTestMode: v.optional(v.boolean()) },
   returns: matchWrites,
-  handler: async (ctx, { fixtureCode, competition, readAt, records: sent, loading = false, inTestMode = false }) => {
-    const status = await statusOf(ctx, fixtureCode);
-    const prints = await livePrintsOf(ctx, fixtureCode);
+  handler: async (ctx, { fixtureId, competition, readAt, records: sent, loading = false, inTestMode = false }) => {
+    const status = await statusOf(ctx, fixtureId);
+    const prints = await livePrintsOf(ctx, fixtureId);
     const older = status === null ? prints?.readAt !== undefined && readAt < prints.readAt : readAt < status.lastReadAt;
-    const unwritten = older || (status !== null && (await isAbandoned(ctx, fixtureCode))) || (!inTestMode && (await inTestGameweek(ctx, fixtureCode)));
+    const unwritten = older || (status !== null && (await isAbandoned(ctx, fixtureId))) || (!inTestMode && (await inTestGameweek(ctx, fixtureId)));
     if (unwritten) return { state: status?.state ?? "provisional", inserted: 0, updated: 0, changed: [], lateCorrections: 0 };
-    const held = new Map((await matchRecordsOf(ctx, fixtureCode, "its records' write")).map((row) => [row.playerCode, row]));
+    const held = new Map((await matchRecordsOf(ctx, fixtureId, "its records' write")).map((row) => [row.playerId, row]));
     if (status?.state === "locked") {
       await ctx.db.patch("matchStatsStatus", status._id, { lastReadAt: readAt });
       // A man held not whole after the lock whose whole record arrives now fills the feed's gap:
       // written, and his gameweek asked to store (#805). A guard: a match locks only with every man sent.
       const fillsGap = (record: PlayerMatchRecord) => {
-        const row = held.get(record.playerCode);
+        const row = held.get(record.playerId);
         return row !== undefined && !isWhole(row) && isWhole(record);
       };
       const filled = sent.filter(fillsGap);
       const lateCorrections = await recordLateCorrections(ctx, sent.filter((record) => !fillsGap(record)), held, readAt);
       if (filled.length === 0) return { state: status.state, inserted: 0, updated: 0, changed: [], lateCorrections };
       const writes = await writeRecords(ctx, { competition, records: filled, held, state: status.state });
-      if (inPremierLeague({ competition })) await askToStoreFinal(ctx, fixtureCode, { onlyIfGameweekFinal: false });
+      if (inPremierLeague({ competition })) await askToStoreFinal(ctx, fixtureId, { onlyIfGameweekFinal: false });
       return { state: status.state, ...writes, lateCorrections };
     }
     // A match read live until now is counted nowhere yet (#2006): its compact row goes, so a
@@ -84,29 +84,29 @@ export const upsertMatch = internalMutation({
     if (prints !== null) await ctx.db.delete("liveMatchPrints", prints._id);
     const counted = prints === null ? held : new Map<number, Doc<"playerMatchStats">>();
     const read = withCutOffHeld(sent, held);
-    const named = new Set(sent.map(({ playerCode }) => playerCode));
-    const leftOut = [...held.values()].filter(({ playerCode }) => !named.has(playerCode));
+    const named = new Set(sent.map(({ playerId }) => playerId));
+    const leftOut = [...held.values()].filter(({ playerId }) => !named.has(playerId));
     const missing = leftOut.filter((row) => row.played === true);
     const records = [...read.records, ...missing.map(asHeld)];
     const cutOff = read.cutOff || missing.length > 0;
-    if (cutOff) await delayPoints(ctx, fixtureCode, readAt);
-    else await undelayPoints(ctx, fixtureCode);
+    if (cutOff) await delayPoints(ctx, fixtureId, readAt);
+    else await undelayPoints(ctx, fixtureId);
     const complete = !cutOff && isMatchComplete(records);
-    const firstFound = status === null || loading ? ((await longOverBy(ctx, fixtureCode, readAt)) ?? readAt) : readAt;
+    const firstFound = status === null || loading ? ((await longOverBy(ctx, fixtureId, readAt)) ?? readAt) : readAt;
     const fullTimeAt = status?.fullTimeAt ?? firstFound;
     const completeAt = complete ? (status?.completeAt ?? firstFound) : undefined;
     const windowEnds = completeAt === undefined ? undefined : await windowEndsAt(ctx, { fullTimeAt, completeAt });
     const locksNow = loading && windowEnds !== undefined && windowEnds <= readAt;
     const state: State = locksNow ? "locked" : complete ? "complete" : "provisional";
-    const fields = { fixtureCode, competition, state, fullTimeAt, completeAt, lastReadAt: readAt, ...(locksNow && { lockedAt: windowEnds }) };
+    const fields = { fixtureId, competition, state, fullTimeAt, completeAt, lastReadAt: readAt, ...(locksNow && { lockedAt: windowEnds }) };
     if (status === null) await ctx.db.insert("matchStatsStatus", fields);
     else await ctx.db.patch("matchStatsStatus", status._id, fields);
-    if (locksNow) await closeWaiting(ctx, fixtureCode);
+    if (locksNow) await closeWaiting(ctx, fixtureId);
     // The lock puts itself off while a dubious goal waits. One complete already has it scheduled, unless
     // the job was lost or its last such goal has just gone: past its time, it is asked for again (S24.22).
     if (completeAt !== undefined && windowEnds !== undefined && !locksNow) {
-      const overdue = status?.state === "complete" && (await lockAtOf(ctx, { fixtureCode, fullTimeAt, completeAt })) <= readAt;
-      if (status?.state !== "complete" || overdue) await ctx.scheduler.runAt(windowEnds, internal.stats.matchStats.lock, { fixtureCode });
+      const overdue = status?.state === "complete" && (await lockAtOf(ctx, { fixtureId, fullTimeAt, completeAt })) <= readAt;
+      if (status?.state !== "complete" || overdue) await ctx.scheduler.runAt(windowEnds, internal.stats.matchStats.lock, { fixtureId });
     }
     const gone = leftOut.filter((row) => row.played !== true);
     const writes = await writeRecords(ctx, { competition, records, held, state, counted, gone, loading });
@@ -123,11 +123,11 @@ export const upsertMatch = internalMutation({
  *  is next complete, and one already locked stays as it is. */
 export const lock = internalMutation({
   // `now` is passed only by test mode, to lock as if the window had passed (../e2e/matchSteps.ts).
-  args: { fixtureCode: v.number(), now: v.optional(v.number()) },
+  args: { fixtureId: v.number(), now: v.optional(v.number()) },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode, now = Date.now() }) => {
-    const lockAt = await lockIfDue(ctx, fixtureCode, now);
-    if (lockAt !== null) await ctx.scheduler.runAt(lockAt, internal.stats.matchStats.lock, { fixtureCode });
+  handler: async (ctx, { fixtureId, now = Date.now() }) => {
+    const lockAt = await lockIfDue(ctx, fixtureId, now);
+    if (lockAt !== null) await ctx.scheduler.runAt(lockAt, internal.stats.matchStats.lock, { fixtureId });
     return null;
   },
 });
@@ -135,19 +135,19 @@ export const lock = internalMutation({
 /** Locks the match if it is complete and its time has come by `now`, each dubious goal still waiting
  *  left as the rules picked it (`S24.22`); returns when it locks where that is still to come. One not
  *  complete, or locked already, is left as it is, so a lock asked for twice happens once. */
-export async function lockIfDue(ctx: MutationCtx, fixtureCode: number, now: number): Promise<number | null> {
-  const status = await statusOf(ctx, fixtureCode);
+export async function lockIfDue(ctx: MutationCtx, fixtureId: number, now: number): Promise<number | null> {
+  const status = await statusOf(ctx, fixtureId);
   if (status?.state !== "complete") return null;
   const { fullTimeAt, completeAt } = status;
-  if (completeAt === undefined) throw new Error(`match ${fixtureCode} is complete with no completeAt`);
-  const lockAt = await lockAtOf(ctx, { fixtureCode, fullTimeAt, completeAt });
+  if (completeAt === undefined) throw new Error(`match ${fixtureId} is complete with no completeAt`);
+  const lockAt = await lockAtOf(ctx, { fixtureId, fullTimeAt, completeAt });
   if (now < lockAt) return lockAt;
-  await closeWaiting(ctx, fixtureCode);
+  await closeWaiting(ctx, fixtureId);
   await ctx.db.patch("matchStatsStatus", status._id, { state: "locked", lockedAt: Date.now() });
-  for (const row of await matchRecordsOf(ctx, fixtureCode, "its lock")) {
+  for (const row of await matchRecordsOf(ctx, fixtureId, "its lock")) {
     await ctx.db.patch("playerMatchStats", row._id, { state: "locked" });
   }
-  if (inPremierLeague(status)) await askToStoreFinal(ctx, fixtureCode, { onlyIfGameweekFinal: true });
+  if (inPremierLeague(status)) await askToStoreFinal(ctx, fixtureId, { onlyIfGameweekFinal: true });
   return null;
 }
 
@@ -167,9 +167,9 @@ export async function recordLateRun(
   if (unseenFrom !== undefined) await storeUnseenFrom(ctx, row.competition ?? PREMIER_LEAGUE, unseenFrom);
   await afterRunLogged(ctx, "matchStats", row, of);
   if (!row.outcome.ok) return;
-  for (const fixtureCode of [...row.outcome.matches.map((match) => match.fixtureCode), ...row.outcome.waiting]) {
-    const tried = await triedOf(ctx, fixtureCode);
-    if (tried === null) await ctx.db.insert("matchStatsTries", { fixtureCode, triedAt: row.ranAt });
+  for (const fixtureId of [...row.outcome.matches.map((match) => match.fixtureId), ...row.outcome.waiting]) {
+    const tried = await triedOf(ctx, fixtureId);
+    if (tried === null) await ctx.db.insert("matchStatsTries", { fixtureId, triedAt: row.ranAt });
     else await ctx.db.patch("matchStatsTries", tried._id, { triedAt: row.ranAt });
   }
 }
@@ -202,10 +202,10 @@ export function unseenFromOf(ctx: QueryCtx, competition: number) {
     .unique();
 }
 
-export function triedOf(ctx: QueryCtx, fixtureCode: number) {
+export function triedOf(ctx: QueryCtx, fixtureId: number) {
   return ctx.db
     .query("matchStatsTries")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
     .unique();
 }
 
@@ -228,24 +228,24 @@ export async function writeRecords(
   const written = await writeRows(ctx, write);
   for (const row of gone) await ctx.db.delete("playerMatchStats", row._id);
   if (!inPremierLeague({ competition })) return written;
-  const sent = new Set([...records, ...gone].map(({ playerCode }) => playerCode));
-  const leftOut = [...held.values()].filter(({ playerCode }) => !sent.has(playerCode) && !counted.has(playerCode));
+  const sent = new Set([...records, ...gone].map(({ playerId }) => playerId));
+  const leftOut = [...held.values()].filter(({ playerId }) => !sent.has(playerId) && !counted.has(playerId));
   const moved: RecordChange[] = [...records, ...leftOut].flatMap((record) => {
-    const row = counted.get(record.playerCode);
+    const row = counted.get(record.playerId);
     if (row !== undefined && sameRecord(row, record)) return [];
-    return [{ playerCode: record.playerCode, fixtureCode: record.fixtureCode, before: row && countedStats(row), after: countedStats(record) }];
+    return [{ playerId: record.playerId, fixtureId: record.fixtureId, before: row && countedStats(row), after: countedStats(record) }];
   });
   // One gone never played, so only what he did unused (a booking, say) comes off, and no points.
-  for (const row of gone) if (counted.has(row.playerCode)) moved.push({ playerCode: row.playerCode, fixtureCode: row.fixtureCode, before: countedStats(row), after: {} });
+  for (const row of gone) if (counted.has(row.playerId)) moved.push({ playerId: row.playerId, fixtureId: row.fixtureId, before: countedStats(row), after: {} });
   if (loading) {
     const unheld: RecordChange[] = [];
-    for (const change of moved) if ((await playerByCode(ctx, change.playerCode)) === null) unheld.push(change);
+    for (const change of moved) if ((await playerByCode(ctx, change.playerId)) === null) unheld.push(change);
     await moveSeasonTotals(ctx, unheld);
     return written;
   }
   // Before any totals move, as their rows would hide a deployment whose older records have none.
   // Its rebuild sets every total afresh and then re-prices every season, so nobody is re-priced here.
-  const rebuilding = records.length > 0 && (await rebuildTotalsIfNoneKept(ctx, records[0].fixtureCode));
+  const rebuilding = records.length > 0 && (await rebuildTotalsIfNoneKept(ctx, records[0].fixtureId));
   await moveSeasonTotals(ctx, moved);
   if (!rebuilding) await repriceChanged(ctx, [...records, ...leftOut], counted);
   return written;
@@ -259,35 +259,35 @@ export async function writeRows(
 ): Promise<{ inserted: number; updated: number; changed: number[] }> {
   let inserted = 0;
   const changed: number[] = [];
-  const seasonOf = readOnce((fixtureCode: number) => seasonOfMatch(ctx, fixtureCode, competition));
+  const seasonOf = readOnce((fixtureId: number) => seasonOfMatch(ctx, fixtureId, competition));
   for (const record of records) {
-    const row = held.get(record.playerCode);
+    const row = held.get(record.playerId);
     if (row === undefined) {
       await ctx.db.insert("playerMatchStats", {
         ...record,
         state,
         competition,
-        season: await seasonOf(record.fixtureCode),
-        clubCode: record.clubCode ?? (await clubThatDay(ctx, record.playerCode)),
+        season: await seasonOf(record.fixtureId),
+        clubId: record.clubId ?? (await clubThatDay(ctx, record.playerId)),
       });
       inserted += 1;
-      changed.push(record.playerCode);
+      changed.push(record.playerId);
       continue;
     }
     const differs = !sameRecord(row, record);
-    if (differs) changed.push(record.playerCode);
+    if (differs) changed.push(record.playerId);
     if (!differs && row.state === state) continue;
     // A starter sent with no place keeps the one held, as a man sent with no club does.
     const formationPlace = record.formationPlace ?? (record.started ? row.formationPlace : undefined);
-    await ctx.db.replace("playerMatchStats", row._id, { ...record, state, competition, season: row.season, clubCode: record.clubCode ?? row.clubCode, formationPlace });
+    await ctx.db.replace("playerMatchStats", row._id, { ...record, state, competition, season: row.season, clubId: record.clubId ?? row.clubId, formationPlace });
   }
   return { inserted, updated: changed.length - inserted, changed };
 }
 
 /** His club now, as his record is first written while the match is played or just after: the club
  *  he played it for (#502), where the feed sends none. None for a man the football sync doesn't hold. */
-async function clubThatDay(ctx: QueryCtx, playerCode: number): Promise<number | undefined> {
-  return (await playerByCode(ctx, playerCode))?.clubCode;
+async function clubThatDay(ctx: QueryCtx, playerId: number): Promise<number | undefined> {
+  return (await playerByCode(ctx, playerId))?.clubId;
 }
 
 /** A row for each whole record that differs from the locked one, unless the last row for him
@@ -301,16 +301,16 @@ async function recordLateCorrections(
   let recorded = 0;
   for (const record of records) {
     if (!isWhole(record)) continue;
-    const changes = statChanges(held.get(record.playerCode)?.stats ?? {}, record.stats);
+    const changes = statChanges(held.get(record.playerId)?.stats ?? {}, record.stats);
     if (changes.length === 0) continue;
-    const { fixtureCode, playerCode } = record;
+    const { fixtureId, playerId } = record;
     const last = await ctx.db
       .query("lateStatCorrections")
-      .withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", fixtureCode).eq("playerCode", playerCode))
+      .withIndex("by_fixtureId_and_playerId", (q) => q.eq("fixtureId", fixtureId).eq("playerId", playerId))
       .order("desc")
       .first();
     if (last !== null && sameChanges(last.changes, changes)) continue;
-    await ctx.db.insert("lateStatCorrections", { fixtureCode, playerCode, seenAt, changes });
+    await ctx.db.insert("lateStatCorrections", { fixtureId, playerId, seenAt, changes });
     recorded += 1;
   }
   return recorded;

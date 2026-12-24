@@ -83,7 +83,7 @@ describe("a starter's role", () => {
 
   test("counts in a team's total, a starter with no role given playing the slot's first", () => {
     const full: ScoringSet = { ...FIRST_SCORING, roles: [{ ...POACHER, role: "overlappingFullBack" }] };
-    const lineup = { starters: [{ playerCode: 1, ...LEFT_BACK }], bench: [] };
+    const lineup = { starters: [{ playerId: 1, ...LEFT_BACK }], bench: [] };
     const matches = new Map([[1, [{ record: RECORD, final: true }]]]);
     const team = scoreTeam({ lineup, matches, set: full, doubleGameweekRule: "bothMatches", substitutions: [], benchCells: new Map() });
     expect(team.total).toBe(scoreMatch(RECORD, FIRST_SCORING, LEFT_BACK).total! + 1);
@@ -154,7 +154,7 @@ test("two roles of one name are told apart in patch notes by their position", ()
 describe("a role, at the edges of a team", () => {
   const BACK: ScoringSet = { ...FIRST_SCORING, roles: [{ ...TARGET_MAN, role: "defensiveFullBack" }] };
   const AERIAL = { minutes: 90, aerial_won: 5 };
-  const lineup = { starters: [{ playerCode: 1, ...LEFT_BACK, role: "defensiveFullBack" }], bench: [2] };
+  const lineup = { starters: [{ playerId: 1, ...LEFT_BACK, role: "defensiveFullBack" }], bench: [2] };
   const team = (override?: number, substitutions: { off: number; on: number; cell: typeof LEFT_BACK; role?: string }[] = []) =>
     scoreTeam({
       lineup,
@@ -196,7 +196,7 @@ describe("a sweeper is priced as CB (spec/14; #844)", () => {
   test("a team's total with a sweeper in the middle is its total with a stopper there", () => {
     const total = (role: string) =>
       scoreTeam({
-        lineup: { starters: [{ playerCode: 1, ...SWEEPER_SLOT, role }], bench: [] },
+        lineup: { starters: [{ playerId: 1, ...SWEEPER_SLOT, role }], bench: [] },
         matches: new Map([[1, [{ record: DEFENDER, final: true }]]]),
         set: FIRST_SCORING,
         doubleGameweekRule: "bothMatches",

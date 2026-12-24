@@ -39,7 +39,7 @@ const holdMatchesBeforeRows = () =>
     for (let number = 1; number <= 13; number += 1) {
       const kickoff = Date.now() - DAY_MS + (number - 12) * WEEK_MS;
       if (number <= 11) await insertRound(ctx, { number, deadline: kickoff });
-      await ctx.db.insert("fixtures", { code: number, gameweek: number, homeClubCode: 1, awayClubCode: 2, kickoff });
+      await ctx.db.insert("fixtures", { code: number, gameweek: number, homeClubId: 1, awayClubId: 2, kickoff });
     }
   });
 

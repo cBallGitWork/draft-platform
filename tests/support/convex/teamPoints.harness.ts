@@ -14,22 +14,22 @@ export const DEWSBURY_HALL = 215413; // Everton: 90 minutes, a goal, an assist, 
 /** Every man's recorded line of Hull v Everton, as the mapper gives it: a stat at nought is left out.
  *  Dewsbury-Hall's 10 defensive actions are put back on his: Sportmonks sends no such stat, and the
  *  example set's stacking bands need one. */
-export const recordedLines: RecordedLine[] = mergedHullEverton().map(({ playerCode, stats }) => ({
-  playerCode,
-  stats: playerCode === DEWSBURY_HALL ? { ...stats, defensive_contribution: 10 } : stats,
+export const recordedLines: RecordedLine[] = mergedHullEverton().map(({ playerId, stats }) => ({
+  playerId,
+  stats: playerId === DEWSBURY_HALL ? { ...stats, defensive_contribution: 10 } : stats,
 }));
 
 /** A man's line as the mapper gives it. */
-export type RecordedLine = { playerCode: number; stats: MatchStats };
+export type RecordedLine = { playerId: number; stats: MatchStats };
 
-export function recordOf(lines: readonly RecordedLine[], playerCode: number): MatchStats {
-  const line = lines.find((each) => each.playerCode === playerCode);
-  if (line === undefined) throw new Error(`no recorded line for player ${playerCode}`);
+export function recordOf(lines: readonly RecordedLine[], playerId: number): MatchStats {
+  const line = lines.find((each) => each.playerId === playerId);
+  if (line === undefined) throw new Error(`no recorded line for player ${playerId}`);
   return line.stats;
 }
 
 /** His recorded line. */
-export const recordedLineOf = (playerCode: number): MatchStats => recordOf(recordedLines, playerCode);
+export const recordedLineOf = (playerId: number): MatchStats => recordOf(recordedLines, playerId);
 
 export const TZOLAKIS = 473284; // Hull's keeper: 4 saves, 2 conceded, 90 minutes
 export const GELHARDT = 462635; // Hull: 64 minutes, a goal
@@ -45,17 +45,17 @@ export const LEFT_BACK: Cell = { area: "defence", lane: "left" };
 export const LEFT_CENTRE_BACK: Cell = { area: "defence", lane: "leftCentre" };
 
 /** A final match with his recorded line. */
-export const finalMatch = (playerCode: number): PlayerMatch => ({
-  record: recordedLineOf(playerCode),
+export const finalMatch = (playerId: number): PlayerMatch => ({
+  record: recordedLineOf(playerId),
   final: true,
 });
 export const NOT_ARRIVED: PlayerMatch = { record: null, final: false };
 
 export const LINEUP: Lineup = {
   starters: [
-    { playerCode: TZOLAKIS, ...KEEPER },
-    { playerCode: DEWSBURY_HALL, ...MIDFIELD },
-    { playerCode: GELHARDT, ...ATTACK },
+    { playerId: TZOLAKIS, ...KEEPER },
+    { playerId: DEWSBURY_HALL, ...MIDFIELD },
+    { playerId: GELHARDT, ...ATTACK },
   ],
   bench: [BELLOUMI, PHILLIPS],
 };
@@ -74,8 +74,8 @@ export const ALL_FINAL: GameweekMatches = new Map([
 ]);
 
 /** Every match final but this player's, which are these. */
-export const withMatches = (playerCode: number, matches: PlayerMatch[]): GameweekMatches =>
-  new Map([...ALL_FINAL, [playerCode, matches]]);
+export const withMatches = (playerId: number, matches: PlayerMatch[]): GameweekMatches =>
+  new Map([...ALL_FINAL, [playerId, matches]]);
 
 /** The team scored with every match final, both matches counting and no substitutions, but for
  *  what `changes` says. */

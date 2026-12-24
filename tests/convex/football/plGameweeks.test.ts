@@ -14,7 +14,7 @@ const SATURDAY = Date.parse("2026-10-17T11:30:00Z");
 
 function holdFixtures(t: TestConvex, fixtures: { code: number; gameweek: number | null; kickoff: number | null; droppedAt?: number }[]) {
   return t.run(async (ctx) => {
-    for (const fixture of fixtures) await ctx.db.insert("fixtures", { homeClubCode: 1, awayClubCode: 2, ...fixture });
+    for (const fixture of fixtures) await ctx.db.insert("fixtures", { homeClubId: 1, awayClubId: 2, ...fixture });
   });
 }
 

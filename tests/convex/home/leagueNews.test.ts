@@ -14,8 +14,8 @@ import { teamNumbered } from "../../../convex/leagues/teams";
 // League home's News tab (#1356; docs/design/approved/home/, The News tab): every team's completed
 // moves, newest first, paged, with Team and Kind filters, from the league's squad events.
 
-const SAKA = { playerCode: 1001, playerName: "Saka" };
-const RICE = { playerCode: 1002, playerName: "Rice" };
+const SAKA = { playerId: 1001, playerName: "Saka" };
+const RICE = { playerId: 1002, playerName: "Rice" };
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;

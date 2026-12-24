@@ -24,14 +24,14 @@ export async function listsLeague(): Promise<{ t: TestConvex; leagueId: Id<"leag
 export async function listsAs(t: TestConvex, leagueId: Id<"leagues">, email: string) {
   const person = await actingAs(t, email);
   return {
-    queue: (playerCode: number) => person.mutation(api.draft.draftLists.add, { leagueId, playerCode, list: "queue" }),
-    rule: (playerCode: number) => person.mutation(api.draft.draftLists.add, { leagueId, playerCode, list: "doNotDraft" }),
-    unqueue: (playerCode: number) => person.mutation(api.draft.draftLists.remove, { leagueId, playerCode, list: "queue" }),
-    unrule: (playerCode: number) => person.mutation(api.draft.draftLists.remove, { leagueId, playerCode, list: "doNotDraft" }),
-    move: (playerCode: number, place: number) => person.mutation(api.draft.draftLists.move, { leagueId, playerCode, place }),
+    queue: (playerId: number) => person.mutation(api.draft.draftLists.add, { leagueId, playerId, list: "queue" }),
+    rule: (playerId: number) => person.mutation(api.draft.draftLists.add, { leagueId, playerId, list: "doNotDraft" }),
+    unqueue: (playerId: number) => person.mutation(api.draft.draftLists.remove, { leagueId, playerId, list: "queue" }),
+    unrule: (playerId: number) => person.mutation(api.draft.draftLists.remove, { leagueId, playerId, list: "doNotDraft" }),
+    move: (playerId: number, place: number) => person.mutation(api.draft.draftLists.move, { leagueId, playerId, place }),
     mine: () => person.query(api.draft.draftLists.mine, { leagueId }),
-    shortlist: (playerCode: number) => person.mutation(api.scouting.shortlist.add, { leagueId, playerCode }),
-    queueFromShortlist: (playerCode: number) => person.mutation(api.draft.draftLists.addFromShortlist, { leagueId, playerCode }),
+    shortlist: (playerId: number) => person.mutation(api.scouting.shortlist.add, { leagueId, playerId }),
+    queueFromShortlist: (playerId: number) => person.mutation(api.draft.draftLists.addFromShortlist, { leagueId, playerId }),
     queueShortlist: () => person.mutation(api.draft.draftLists.addShortlist, { leagueId }),
   };
 }
@@ -59,7 +59,7 @@ export async function playerSoldAbroad(t: TestConvex, code: number): Promise<voi
   await playerLeaves(t, code);
   await t.run((ctx) => afterPlayersDropped(ctx, [code]));
   for (const job of await pendingJobs(t, internal.football.afterFootballSync.playersLeftIn)) {
-    await t.mutation(internal.football.afterFootballSync.playersLeftIn, job.args[0] as { leagueId: Id<"leagues">; playerCodes: number[] });
+    await t.mutation(internal.football.afterFootballSync.playersLeftIn, job.args[0] as { leagueId: Id<"leagues">; playerIds: number[] });
   }
 }
 
@@ -68,7 +68,7 @@ export async function manyPlayers(t: TestConvex, count: number): Promise<number[
   const codes = Array.from({ length: count }, (_, index) => index + 1);
   await t.run(async (ctx) => {
     for (const code of codes) {
-      await ctx.db.insert("players", { code, name: `Player ${code}`, fullName: `Player ${code}`, clubCode: ARSENAL.code });
+      await ctx.db.insert("players", { code, name: `Player ${code}`, fullName: `Player ${code}`, clubId: ARSENAL.code });
       await insertSetPositions(ctx, code, ["CM"]);
     }
   });
