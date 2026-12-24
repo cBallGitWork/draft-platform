@@ -6,7 +6,14 @@ import { answerOf, refusalOf } from "../shared/refusal";
 import { useMinute } from "../shared/useMinute";
 import type { LeagueSettingsSeam } from "./seam";
 import { liveClaims } from "../myTeam/claims/liveClaims";
-import { draftStartFailedWords, saveFailedWords, scoringStartFailedWords, teamOrderFailedWords } from "./words";
+import {
+  coCommissionerFailedWords,
+  draftStartFailedWords,
+  maxTeamsFailedWords,
+  saveFailedWords,
+  scoringStartFailedWords,
+  teamOrderFailedWords,
+} from "./words";
 
 /** The settings, read with no minute, so they are asked again only when they change; the gameweek a
  *  change takes effect from is judged here at the minute, so it moves on at a deadline (#2008). */
@@ -23,6 +30,8 @@ const useScoringStart: LeagueSettingsSeam["useScoringStart"] = (leagueId) => use
 const useGameweeks: LeagueSettingsSeam["useGameweeks"] = (leagueId) => useQuery(api.gameweeks.leagueGameweeks.ofLeague, { leagueId });
 
 const useTradesInReview: LeagueSettingsSeam["useTradesInReview"] = (leagueId) => useQuery(api.trades.reviewScreen.inLeague, { leagueId });
+
+const useRunners: LeagueSettingsSeam["useRunners"] = (leagueId) => useQuery(api.leagues.leagueRunners.runners, { leagueId });
 
 /** The draft's date while it waits; one under way or over has started. Its rounds and teams either way. */
 const useDraftStart: LeagueSettingsSeam["useDraftStart"] = (leagueId) => {
@@ -41,6 +50,8 @@ export function useLiveLeagueSettings(): LeagueSettingsSeam {
   const mark = useMutation(api.draft.draftCommissioner.markForCommissioner);
   const setScoringStart = useMutation(api.gameweeks.scoringStart.setScoringStart);
   const setStart = useMutation(api.draft.draftStart.setStart);
+  const setMaxTeams = useMutation(api.leagues.leagues.setMaxTeams);
+  const nameCoCommissioner = useMutation(api.leagues.leagues.nameCoCommissioner);
   return useMemo(
     () => ({
       useSettings,
@@ -59,7 +70,11 @@ export function useLiveLeagueSettings(): LeagueSettingsSeam {
       useWaivers: liveClaims.useWaivers,
       usePendingClaims: liveClaims.usePendingClaims,
       useTradesInReview,
+      useRunners,
+      setMaxTeams: (leagueId, maxTeams) => refusalOf(() => setMaxTeams({ leagueId, maxTeams }), "Setting the most teams", maxTeamsFailedWords),
+      nameCoCommissioner: (leagueId, email) =>
+        refusalOf(() => nameCoCommissioner({ leagueId, email }), "Naming the co-commissioner", coCommissionerFailedWords),
     }),
-    [changeSettings, setTeamOrder, drawTeamOrder, mark, setScoringStart, setStart],
+    [changeSettings, setTeamOrder, drawTeamOrder, mark, setScoringStart, setStart, setMaxTeams, nameCoCommissioner],
   );
 }

@@ -6,7 +6,7 @@ import type { LeagueGameweek } from "../../../convex/gameweeks/leagueGameweeks";
 import type { ScoringStartView } from "../../../convex/gameweeks/scoringStart";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { leagueSettingsOf } from "../../../convex/rules/leagueSettingsPart";
-import type { DraftStart, LeagueSettingsSeam, SettingsView, TeamInOrder } from "../../../src/leagueSettings/seam";
+import type { DraftStart, LeagueSettingsSeam, Runners, SettingsView, TeamInOrder } from "../../../src/leagueSettings/seam";
 import type { Revision } from "../../../src/rules/rulesEdits";
 import { CHANGES_FROM } from "./scoring.harness";
 import type { PendingClaim, WaiversView } from "../../../src/myTeam/claims/seam";
@@ -49,7 +49,17 @@ export type LeagueSettingsData = {
   draftStart?: Partial<DraftStart>;
   /** The league's gameweeks, for the Gameweeks widget: none unless a test says. */
   gameweeks?: LeagueGameweek[];
+  /** Who runs the league, for the League tab: RUNNERS unless a test says. */
+  runners?: Runners;
 };
+
+/** TEAMS_IN_ORDER's two managed teams' managers, in the order they joined. */
+export const MANAGERS: Runners["managers"] = [
+  { email: "dan@example.com", name: "Dan Whyte", teamId: TEAMS_IN_ORDER[0].teamId, teamName: TEAMS_IN_ORDER[0].name },
+  { email: "priya@example.com", name: "Priya Nair", teamId: TEAMS_IN_ORDER[1].teamId, teamName: TEAMS_IN_ORDER[1].name },
+];
+/** The first manager the commissioner, the second the co-commissioner. */
+export const RUNNERS: Runners = { commissioner: MANAGERS[0], coCommissioner: MANAGERS[1], setUpBy: null, managers: MANAGERS };
 
 /** Saving succeeds from CHANGES_FROM, and a draft order at once, unless a test says otherwise. */
 export function fakeLeagueSettings({
@@ -65,6 +75,7 @@ export function fakeLeagueSettings({
   gameweeks = [],
   presetNames = FIRST_RULES.presets.map(({ name }) => name),
   tradesInReview = [],
+  runners = RUNNERS,
 }: LeagueSettingsData = {}) {
   const draft = serverStore<DraftStart>({ startsAt: null, started: false, rounds: null, teams: TEAMS_IN_ORDER.length, ...draftStart });
   return {
@@ -84,5 +95,8 @@ export function fakeLeagueSettings({
     useWaivers: vi.fn<LeagueSettingsSeam["useWaivers"]>(() => waivers),
     usePendingClaims: vi.fn<LeagueSettingsSeam["usePendingClaims"]>(() => (claimsLoading ? undefined : claims)),
     useTradesInReview: vi.fn<LeagueSettingsSeam["useTradesInReview"]>(() => tradesInReview),
+    useRunners: vi.fn<LeagueSettingsSeam["useRunners"]>(() => runners),
+    setMaxTeams: vi.fn<LeagueSettingsSeam["setMaxTeams"]>(async () => null),
+    nameCoCommissioner: vi.fn<LeagueSettingsSeam["nameCoCommissioner"]>(async () => null),
   };
 }

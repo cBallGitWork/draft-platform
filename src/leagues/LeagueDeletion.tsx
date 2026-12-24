@@ -12,8 +12,8 @@ import { beingDeleted, confirmDelete, confirmDeleteWords, deleteLeagueHint, dele
 /** Moves the keyboard to what has just replaced the button that was pressed. */
 const focusOn = (shown: HTMLElement | null) => shown?.focus();
 
-/** Delete league at the foot of Commissioner > Settings (S12.18, spec/13, Deleting;
- *  docs/design/approved/settings/1440-commissioner.png), for its commissioner and the admin; the
+/** Delete league on Commissioner > Settings' League tab alone (S12.18, spec/13, Deleting;
+ *  docs/design/approved/settings/1440-league.png), for its commissioner and the admin; the
  *  co-commissioner has no panel. A plain confirm first; once deleted, Your leagues opens, where
  *  Undo is. */
 export function DeleteLeaguePanel({ league, deleteLeague }: { league: LeagueSummary } & Pick<LeaguesSeam, "deleteLeague">) {

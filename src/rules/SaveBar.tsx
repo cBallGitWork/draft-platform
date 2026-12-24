@@ -4,6 +4,10 @@ import { Notice, PanelNote, Problem, Status } from "../ui/Panel";
 import type { RulesEdits } from "./rulesEdits";
 import { appliesFromWords, discardWords, gameweekWords, loadLatestWords, notSavedWords, overtakenWords, saveWords, unchangedWords } from "./words";
 
+/** What the bar reads of a screen's edits: a rules screen's (rulesEdits.ts), or a draft of its own
+ *  that saves at once, such as the League tab's. */
+export type SaveBarEdits = Pick<RulesEdits<unknown>, "unchanged" | "overtaken" | "savedFrom" | "changesFrom" | "busy" | "problem" | "drop" | "saveDraft">;
+
 /** The bar under a rules screen: the gameweek a change applies from, any of the screen's own
  *  controls (`children`), Discard and Save, then what came of the last save. Once someone else has
  *  saved the rules over the draft, it says its save will be refused, unless a refusal already says
@@ -17,7 +21,7 @@ import { appliesFromWords, discardWords, gameweekWords, loadLatestWords, notSave
  *  applies from.
  *  `asked`, when set, is asked before the save is made (the live scoring, which every league takes
  *  at once). */
-export function SaveBar<Part>({
+export function SaveBar({
   draft,
   savedWords,
   saveLabel = saveWords,
@@ -27,7 +31,7 @@ export function SaveBar<Part>({
   asked,
   children,
 }: {
-  draft: RulesEdits<Part>;
+  draft: SaveBarEdits;
   savedWords: (gameweek: number) => string | null;
   saveLabel?: string;
   appliesFrom?: boolean;
