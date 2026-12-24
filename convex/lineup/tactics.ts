@@ -21,7 +21,8 @@ import type { SeasonRules } from "../rules/rulesHistory";
 import { starsLookup } from "../stars/playerStars";
 import { keptOrSwitched } from "./instructions";
 import { slotsSetIn } from "./lineup";
-import { instructionPairShape, instructionShape } from "./instructionsShape";
+import { instructionPairShape, instructionPointsShape, instructionShape } from "./instructionsShape";
+import { instructionPointsOf } from "./instructionsWords";
 import { roleStarsShape } from "../stars/starsShape";
 import { roleRunShape } from "../scoring/scoringSetShape";
 import { siteScoringInGameweek } from "../scoring/siteVersions";
@@ -75,6 +76,9 @@ const tacticsShape = v.union(
     /** The lineup's two picks in force: its own where its shape still offers them, else the
      *  formation's defaults (instructions.ts). */
     picked: instructionPairShape,
+    /** Each instruction's points in numbers, as the site's scoring set in the gameweek holds them
+     *  (spec/05 `S05.80`): what it can gain and cost; one it doesn't score is absent. */
+    instructionPoints: v.array(instructionPointsShape),
     /** In the order its players joined it. */
     squad: v.array(squadMember),
     lineup: heldLineupShape,
@@ -151,6 +155,7 @@ async function openTactics(
   const instructions = [...instructionsOf(rules)];
   const lineup = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
   const lineupEdit = (await rowInForce(ctx, leagueId, teamId, gameweek))?.edit;
+  const scoring = await siteScoringInGameweek(ctx, gameweek);
   return {
     kind: "open" as const,
     gameweek,
@@ -164,6 +169,7 @@ async function openTactics(
     lineup,
     ...(lineupEdit !== undefined && { lineupEdit }),
     mode: gameModeOf(rules),
-    runs: [...((await siteScoringInGameweek(ctx, gameweek)).runs ?? [])],
+    runs: [...(scoring.runs ?? [])],
+    instructionPoints: instructionPointsOf(scoring),
   };
 }
