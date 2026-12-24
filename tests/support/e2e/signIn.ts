@@ -11,14 +11,14 @@ import { signOutWords } from "../../../src/frame/words";
 import { signInWords } from "../../../src/signIn/words";
 
 /** Who the seed made (convex/e2e/seed.ts). */
-export const seed: { leagueName: string; commissioner: string; managers: string[] } = JSON.parse(process.env[E2E_ENV.seed] ?? "{}");
+export const e2eSeed: { leagueName: string; commissioner: string; managers: string[] } = JSON.parse(process.env[E2E_ENV.seed] ?? "{}");
 const fakeWorld = process.env[E2E_ENV.fakeWorld];
 
 /** How long the caught email and the signed-in app may take: an action sends it, then Convex redeems the code. */
 export const WAIT_MS = 30_000;
 
 /** Signs `email` in through the sign-in page and the fake world's caught email. */
-export async function signIn(page: Page, request: APIRequestContext, baseURL: string, email: string): Promise<void> {
+export async function signInByCaughtEmail(page: Page, request: APIRequestContext, baseURL: string, email: string): Promise<void> {
   await page.goto("/");
   await page.getByLabel(signInWords.emailLabel).fill(email);
   const since = Date.now();

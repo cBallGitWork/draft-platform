@@ -2,8 +2,8 @@
 // sign-in link, the fake world catches its email instead of sending it, and the link signs him in.
 
 import { test } from "@playwright/test";
-import { seed, signIn } from "../support/e2e/signIn";
+import { e2eSeed, signInByCaughtEmail } from "../support/e2e/signIn";
 
 test("S20.17: a seeded manager signs in through the fake world's caught email", async ({ page, request, baseURL }) => {
-  await signIn(page, request, baseURL!, seed.managers[0]);
+  await signInByCaughtEmail(page, request, baseURL!, e2eSeed.managers[0]);
 });

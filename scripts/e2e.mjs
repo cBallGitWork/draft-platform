@@ -8,7 +8,8 @@
 // at it, give Sportmonks a token the fake takes, turn the test-only functions on and give sign-in its
 // keys, timed jobs left off; the six-hourly read and the positions read run once, loading the recorded
 // Premier League, every man with a position; the seed (convex/e2e/seed.ts) makes a league; then
-// Playwright (playwright.e2e.config.ts) runs, the app on a port of its own. A test reads who the seed made, and where the fake is, from E2E_ENV's settings.
+// Playwright (playwright.e2e.config.ts) runs, the app on a port of its own. A test reads who the seed
+// made, and where the fake is, from E2E_ENV's settings.
 
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -38,8 +39,8 @@ const PLAYWRIGHT_CLI = join(CHECKOUT, "node_modules", "@playwright", "test", "cl
 export const E2E_ENV = { appPort: "E2E_APP_PORT", fakeWorld: "E2E_FAKE_WORLD_URL", seed: "E2E_SEED" };
 
 /** The throwaway server's settings: every outside service at the fake world at `fakeUrl`, Sportmonks'
- *  token one it takes, the test-only functions on, sign-in's links to `siteUrl` signed with `keys`. Timed jobs stay off: TIMED_JOBS_ON is
- *  never among them. */
+ *  token one it takes, the test-only functions on, sign-in's links to `siteUrl` signed with `keys`.
+ *  Timed jobs stay off: TIMED_JOBS_ON is never among them. */
 export function serverSettings({ fakeUrl, siteUrl, keys }) {
   return {
     [OUTSIDE_WORLD_SETTING]: fakeUrl,
