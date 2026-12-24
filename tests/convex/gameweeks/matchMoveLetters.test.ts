@@ -58,21 +58,29 @@ test("S07.9: a match not yet played, or with nobody from it in a lineup, moves n
   expect(await movesTold(league, ANN)).toEqual([]);
 });
 
-test("S07.9: a played match left in no gameweek says its points don't count until it has one, and moved back, that they count again", async () => {
+/** The league with Hull v Everton left in no gameweek: the feed has it in no round now, so clearing
+ *  his move leaves it nowhere. */
+const leftInNoGameweek = async () => {
   const league = await storedLeague();
-  // The feed has it in no round now, so clearing his move leaves it nowhere.
   await league.t.run((ctx) => ctx.db.insert("matchMoves", { competition: PREMIER_LEAGUE, fixtureCode: HULL_EVERTON, gameweek: GAMEWEEK, unmoved: null, movedAt: Date.now() }));
   await move(league, HULL_EVERTON, null);
-  const takenOut = {
-    subject: `${PLAYED} no longer counts in gameweek ${GAMEWEEK}`, // one-home-ok: pins the exact words a manager reads
-    body: `${adminByline} took it out of gameweek ${GAMEWEEK}. Its players' points don't count until it has a new gameweek.`, // one-home-ok: pins the exact words a manager reads
-  };
-  expect(await movesTold(league, ANN)).toEqual([takenOut]);
+  return league;
+};
 
-  // From no gameweek there is none to name it moved from (#3703).
-  await move(league, HULL_EVERTON, GAMEWEEK);
+test("S07.9: a played match left in no gameweek says its points don't count until it has one", async () => {
+  const league = await leftInNoGameweek();
   expect(await movesTold(league, ANN)).toEqual([
-    takenOut,
+    {
+      subject: `${PLAYED} no longer counts in gameweek ${GAMEWEEK}`, // one-home-ok: pins the exact words a manager reads
+      body: `${adminByline} took it out of gameweek ${GAMEWEEK}. Its players' points don't count until it has a new gameweek.`, // one-home-ok: pins the exact words a manager reads
+    },
+  ]);
+});
+
+test("S07.9: a played match moved out of no gameweek says its points now count there (#3703)", async () => {
+  const league = await leftInNoGameweek();
+  await move(league, HULL_EVERTON, GAMEWEEK);
+  expect((await movesTold(league, ANN)).slice(1)).toEqual([
     {
       subject: `${PLAYED} now counts in gameweek ${GAMEWEEK}`, // one-home-ok: pins the exact words a manager reads
       body: `${adminByline} moved it there, so its players' points now count.`, // one-home-ok: pins the exact words a manager reads

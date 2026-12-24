@@ -1,12 +1,12 @@
 import { expect, test } from "vitest";
 import type { Doc } from "../../../convex/_generated/dataModel";
 import { eachTeam } from "../../../convex/shared/leagueJobFailures";
+import { GAMEWEEK } from "../../support/convex/deadlineRecorder.harness";
 import { silenceConsoleError } from "../../support/convex/test.harness";
 
 // A league job's step for each team: one team that throws is logged and named for the admin's
 // email, and never stops the others (S15.15). The email itself: admin/leagueJobEmails.test.ts.
 
-const GAMEWEEK = 7;
 const teams = ["Ann's XI", "Bob's XI", "Cat's XI"].map((name, i) => ({ _id: `team${i}`, name }) as unknown as Doc<"teams">);
 
 test("S15.15: a team whose step throws is logged and named for the admin, and the teams after it still run", async () => {
