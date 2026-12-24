@@ -26,7 +26,7 @@ async function runAndSend(status = 200) {
   return sent.map(({ to, subject, text }) => ({ to, subject, text }));
 }
 
-const aheadFor = (code: number) => `You missed out on ${nameOf(code)}. Another team was ahead of you in the bid order for ${nameOf(code)}.`;
+const aheadFor = (code: number) => `You missed out on ${nameOf(code)}. Another team was ahead of you in the bid order for ${nameOf(code)}.`; // one-home-ok: pins the exact words a manager reads
 
 test("S11.1: each manager who had a bid gets one email, saying what he won and lost; nobody else gets any", async () => {
   await w.claim(BOB, SAKA);

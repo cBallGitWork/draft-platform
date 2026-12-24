@@ -19,7 +19,7 @@ const colourLetters = async (email: string) =>
     .filter(({ kind }) => kind === "colours")
     .map(({ subject, body, link, needsYou, read }) => ({ subject, body, link, needsYou, read }));
 const coloursOf = (teamId: Id<"teams">) => t.run(async (ctx) => (await ctx.db.get("teams", teamId))!.colours!);
-const save = async (email: string, teamId: Id<"teams">) =>
+const savesColours = async (email: string, teamId: Id<"teams">) =>
   (await actingAs(t, email)).mutation(api.leagues.teams.setColours, { teamId, colours: await coloursOf(teamId) });
 const letter = (handedOn: boolean) => ({ ...pickColoursLetter(TEAM_1, handedOn), link: { to: "teamSettings" }, read: false });
 
@@ -27,10 +27,10 @@ test("S12.33: a new team's manager gets it alone, and it leaves Needs you once h
   expect(await colourLetters(ANN)).toEqual([{ ...letter(false), needsYou: true }]);
   expect(await colourLetters(COMMISSIONER)).toEqual([]);
 
-  await save(ANN, annsTeam);
+  await savesColours(ANN, annsTeam);
   expect(await colourLetters(ANN)).toEqual([{ ...letter(false), needsYou: false }]);
   // Changing them again asks for nothing.
-  await save(ANN, annsTeam);
+  await savesColours(ANN, annsTeam);
   expect(await colourLetters(ANN)).toHaveLength(1);
 });
 
@@ -44,7 +44,7 @@ test("S12.33: opening it doesn't clear it, and League home's Needs you holds it 
 });
 
 test("S12.33: a team handed on asks its new manager, and not the one who left", async () => {
-  await save(ANN, annsTeam);
+  await savesColours(ANN, annsTeam);
   await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
   await addManager(t, leagueId, BOB, annsTeam);
 

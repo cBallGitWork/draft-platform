@@ -14,8 +14,8 @@ import { elapse } from "../../support/convex/test.harness";
 // (spec/15: his actions file a letter in a league when they change a score). Hull v Everton, played
 // in gameweek 6: Ann fields Hull's men and Bob Everton's.
 
-const MATCH = matchWords(HULL_CITY.name, EVERTON_CLUB.name);
-const NEXT = GAMEWEEK + 1;
+const PLAYED = matchWords(HULL_CITY.name, EVERTON_CLUB.name);
+const MOVED_TO = GAMEWEEK + 1;
 
 const move = async (league: ScoresLeague, fixtureCode: number, gameweek: number | null) => {
   const admin = await asAdmin(league.t);
@@ -24,29 +24,29 @@ const move = async (league: ScoresLeague, fixtureCode: number, gameweek: number 
   await admin.mutation(api.gameweeks.matchMoves.move, { fixtureCode, gameweek });
   await elapse(league.t, 0);
 };
-const movesTold = async ({ t }: ScoresLeague, email: string) => (await lettersTo(t, email)).filter(({ subject }) => subject.startsWith(MATCH));
+const movesTold = async ({ t }: ScoresLeague, email: string) => (await lettersTo(t, email)).filter(({ subject }) => subject.startsWith(PLAYED));
 
 test("S07.9: a played match moved tells the whole league where its points now count, once", async () => {
   const league = await storedLeague();
-  await move(league, HULL_EVERTON, NEXT);
+  await move(league, HULL_EVERTON, MOVED_TO);
   // Moved there again, nothing changes.
-  await move(league, HULL_EVERTON, NEXT);
+  await move(league, HULL_EVERTON, MOVED_TO);
 
   const letter = {
-    subject: `${MATCH} now counts in gameweek ${NEXT}`,
-    body: `${adminByline} moved it from gameweek ${GAMEWEEK}, and its players' points moved with it.`,
+    subject: `${PLAYED} now counts in gameweek ${MOVED_TO}`, // one-home-ok: pins the exact words a manager reads
+    body: `${adminByline} moved it from gameweek ${GAMEWEEK}, and its players' points moved with it.`, // one-home-ok: pins the exact words a manager reads
   };
   for (const email of [ANN, BOB, COMMISSIONER]) expect(await movesTold(league, email)).toEqual([letter]);
 
   // His move cleared, the points go back, and that is told too.
   await move(league, HULL_EVERTON, null);
-  expect((await movesTold(league, ANN)).map(({ subject }) => subject)).toEqual([letter.subject, `${MATCH} now counts in gameweek ${GAMEWEEK}`]);
+  expect((await movesTold(league, ANN)).map(({ subject }) => subject)).toEqual([letter.subject, `${PLAYED} now counts in gameweek ${GAMEWEEK}`]); // one-home-ok: pins the exact words a manager reads
 });
 
 test("S07.9: a match not yet played, or with nobody from it in a lineup, moves no points and tells no one", async () => {
   const unplayed = await scoresLeague();
   await holdHullAndEverton(unplayed);
-  await move(unplayed, HULL_EVERTON, NEXT);
+  await move(unplayed, HULL_EVERTON, MOVED_TO);
   expect(await movesTold(unplayed, ANN)).toEqual([]);
 
   const league = await storedLeague();
@@ -54,7 +54,7 @@ test("S07.9: a match not yet played, or with nobody from it in a lineup, moves n
     for (const row of await ctx.db.query("squadPlayers").collect()) await ctx.db.delete("squadPlayers", row._id);
     for (const row of await ctx.db.query("lineups").collect()) await ctx.db.patch("lineups", row._id, { starters: [], bench: [] });
   });
-  await move(league, HULL_EVERTON, NEXT);
+  await move(league, HULL_EVERTON, MOVED_TO);
   expect(await movesTold(league, ANN)).toEqual([]);
 });
 
@@ -64,6 +64,9 @@ test("S07.9: a played match left in no gameweek says its points don't count unti
   await league.t.run((ctx) => ctx.db.insert("matchMoves", { competition: PREMIER_LEAGUE, fixtureCode: HULL_EVERTON, gameweek: GAMEWEEK, unmoved: null, movedAt: Date.now() }));
   await move(league, HULL_EVERTON, null);
   expect(await movesTold(league, ANN)).toEqual([
-    { subject: `${MATCH} no longer counts in gameweek ${GAMEWEEK}`, body: `${adminByline} took it out of gameweek ${GAMEWEEK}. Its players' points don't count until it has a new gameweek.` },
+    {
+      subject: `${PLAYED} no longer counts in gameweek ${GAMEWEEK}`, // one-home-ok: pins the exact words a manager reads
+      body: `${adminByline} took it out of gameweek ${GAMEWEEK}. Its players' points don't count until it has a new gameweek.`, // one-home-ok: pins the exact words a manager reads
+    },
   ]);
 });

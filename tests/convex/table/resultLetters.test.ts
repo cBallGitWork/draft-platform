@@ -39,7 +39,7 @@ test("S16.5: once the gameweek is final each manager gets his result, linking to
   ]);
 });
 
-test("S16.5: the team left over hears how it did against the league's average", async () => {
+test("S16.5: the team left over hears how it did against the league's average", async () => { // one-home-ok: pins the exact words a manager reads
   const league = await finalLeague({ catToo: true });
   await storeLeague(league);
   const [{ subject }] = await resultsTo(league, CAT);
@@ -59,7 +59,7 @@ test("S16.5: two games in a gameweek are one letter, a line for each", async () 
   expect(letters).toHaveLength(1);
   expect(letters[0]).toMatchObject({
     subject: `You won 2 in gameweek ${GAMEWEEK}`,
-    body: `You beat ${TEAM_1} ${EVERTON_POINTS}–${HULL_POINTS}.\nYou beat the league's average ${EVERTON_POINTS}–${average}.`,
+    body: `You beat ${TEAM_1} ${EVERTON_POINTS}–${HULL_POINTS}.\nYou beat the league's average ${EVERTON_POINTS}–${average}.`, // one-home-ok: pins the exact words a manager reads
   });
 });
 
@@ -69,10 +69,10 @@ test("S16.5: a total points league's managers hear their points and who had the 
   await storeLeague(league);
 
   expect(await resultsTo(league, ANN)).toEqual([
-    { subject: `You scored ${HULL_POINTS} in gameweek ${GAMEWEEK}`, body: `${TEAM_2} had the best score, ${EVERTON_POINTS}.`, link: { to: "table" } },
+    { subject: `You scored ${HULL_POINTS} in gameweek ${GAMEWEEK}`, body: `${TEAM_2} had the best score, ${EVERTON_POINTS}.`, link: { to: "table" } }, // one-home-ok: pins the exact words a manager reads
   ]);
   expect(await resultsTo(league, BOB)).toEqual([
-    { subject: `You scored ${EVERTON_POINTS} in gameweek ${GAMEWEEK}`, body: "Nobody in the league did better.", link: { to: "table" } },
+    { subject: `You scored ${EVERTON_POINTS} in gameweek ${GAMEWEEK}`, body: "Nobody in the league did better.", link: { to: "table" } }, // one-home-ok: pins the exact words a manager reads
   ]);
 });
 

@@ -17,8 +17,9 @@ export const LETTER_PLACES = ["trades", "transactions", "tactics", "squad", "sco
 export type LetterPlace = (typeof LETTER_PLACES)[number];
 
 /** Where a letter's one link goes (S16.2; approved/mail, The one link): the trade offer it is
- *  about, opened on Trades; a screen; a gameweek's recap; a team's matchup in a gameweek; or a league's settings, which only
- *  whoever runs the league opens (S16.10: a rule change links to League rules). */
+ *  about, opened on Trades; a screen; a gameweek's recap; a team's matchup in a gameweek; or a
+ *  league's settings, which only whoever runs the league opens (S16.10: a rule change links to
+ *  League rules). */
 export const letterLink = v.union(
   v.object({ offer: v.id("tradeOffers") }),
   v.object({ to: v.union(...LETTER_PLACES.map((place) => v.literal(place))) }),
