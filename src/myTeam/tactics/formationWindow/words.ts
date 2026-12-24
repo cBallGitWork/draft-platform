@@ -3,6 +3,7 @@
 
 import { capitalised } from "../../../../convex/shared/moments";
 import { countInWords } from "../../../../convex/shared/numberWords";
+import { standingLineWords } from "../words";
 
 export { cancelWords } from "../../../shared/controls/words";
 export { inUseWords, savePresetWords } from "../words";
@@ -43,7 +44,7 @@ export const previewLabel = (name: string) => `${name}, each position and its ro
 /** A slot of the preview nobody in the squad can fill, and the line saying so (`S05.81`). */
 export const emptyInPreviewWords = "Empty";
 export const shortInPreviewWords = (short: number) =>
-  `${short === 1 ? "A man" : `${capitalised(countInWords(short))} men`} short. Nobody in your squad can play ${short === 1 ? "one of these positions" : `${countInWords(short)} of these positions`}.`;
+  `${standingLineWords({ short, noKeeper: false, areas: [] })}. Nobody in your squad can play ${short === 1 ? "one" : countInWords(short)} of these positions.`;
 
 /** A saved plan (spec/05, Saved plans; Craig, 6 Nov 2026, #992): its preview's line, what loading
  *  it applies (one saved before #990 holds no team instructions), one whose formation the league no
