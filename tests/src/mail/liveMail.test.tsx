@@ -19,7 +19,7 @@ const convex = vi.hoisted(() => ({
   signedIn: true,
   unread: 0 as number | undefined,
   /** The letters' pages, by the letter each is read under, the newest page under "newest". */
-  pages: {} as Record<string, unknown[]>,
+  pages: {} as Record<string, unknown[] | Error>,
   /** Each query asked for, by name, and "skip" when it was skipped. */
   queried: [] as string[],
   open: vi.fn(),
@@ -110,6 +110,12 @@ test("S16.1: a new letter pushing the newest page down reads the page under its 
   convex.pages[`letter-${LETTERS_SHOWN - 1}`] = lettersNamed(`letter-${LETTERS_SHOWN}`, "oldest");
   rerender();
   expect(result.current!.letters).toEqual([...fullPage(0), ...lettersNamed(`letter-${LETTERS_SHOWN}`, "oldest")]);
+});
+
+test("S16.1: the newest page failing fails Mail, so its error screen offers Retry", () => {
+  convex.pages.newest = new Error("offline");
+  silenceConsoleError();
+  expect(() => lettersOnMail()).toThrow("offline");
 });
 
 test("a letter the server sends resolves with no problem", async () => {

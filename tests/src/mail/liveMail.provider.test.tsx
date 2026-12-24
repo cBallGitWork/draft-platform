@@ -11,6 +11,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { LETTERS_SHOWN } from "../../../convex/mail/mailLimits";
 import { useLiveMail } from "../../../src/mail/liveMail";
+import { silenceConsoleError } from "../../support/console.setup";
 import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
 
 const LETTERS_QUERY = getFunctionName(api.mail.mail.letters);
@@ -18,6 +19,8 @@ const ANOTHER_LEAGUE_ID = "league-2" as Id<"leagues">;
 
 type LettersArgs = { leagueId?: string; before?: string };
 type Letters = { letterId: string }[];
+/** A page as the server answers it: its letters, or the error its read failed with. */
+type Page = Letters | Error;
 
 /** Letters by id, as the server sends them. */
 const lettersNamed = (...ids: string[]): Letters => ids.map((letterId) => ({ letterId }));
@@ -25,22 +28,30 @@ const lettersNamed = (...ids: string[]): Letters => ids.map((letterId) => ({ let
 const fullPage = (first: number) => lettersNamed(...Array.from({ length: LETTERS_SHOWN }, (_, at) => `letter-${first + at}`));
 
 /** A Convex client whose letters are `pages`, by the letter each is read under, the newest page
- *  under "newest". `send` changes them as the server would, and `watched` is the args of each
- *  letters query being watched now. */
-function fakeClient(pages: Record<string, Letters>) {
+ *  under "newest". `send` changes them as the server would, `watched` is the args of each
+ *  letters query being watched now, and `log` each page watched and let go, in turn. */
+function fakeClient(pages: Record<string, Page>) {
   const watched = new Map<() => void, LettersArgs>();
+  const log: string[] = [];
   const client = {
     setAuth: (_fetchToken: unknown, onChange: (isAuthenticated: boolean) => void) => onChange(true),
     clearAuth: () => {},
     watchQuery: (query: FunctionReference<"query">, args: LettersArgs) => {
       const isLetters = getFunctionName(query) === LETTERS_QUERY;
       return {
-        localQueryResult: () => (isLetters ? pages[args.before ?? "newest"] : undefined),
+        localQueryResult: () => {
+          const page = isLetters ? pages[args.before ?? "newest"] : undefined;
+          if (page instanceof Error) throw page;
+          return page;
+        },
         journal: () => undefined,
         onUpdate: (changed: () => void) => {
           const listener = () => changed();
           if (isLetters) watched.set(listener, args);
-          return () => watched.delete(listener);
+          if (isLetters) log.push(`watch ${args.before ?? "newest"}`);
+          return () => {
+            if (watched.delete(listener)) log.push(`let go ${args.before ?? "newest"}`);
+          };
         },
       };
     },
@@ -49,7 +60,8 @@ function fakeClient(pages: Record<string, Letters>) {
   return {
     client: client as unknown as ConvexReactClient,
     watched: () => [...watched.values()],
-    send: (changes: Record<string, Letters>) =>
+    log,
+    send: (changes: Record<string, Page>) =>
       act(() => {
         Object.assign(pages, changes);
         for (const changed of [...watched.keys()]) changed();
@@ -58,7 +70,7 @@ function fakeClient(pages: Record<string, Letters>) {
 }
 
 /** Mail's letters read through the seam under the real provider, signed in or out. */
-function mailOf(pages: Record<string, Letters>, { signedIn = true, leagueId = A_LEAGUE_ID as Id<"leagues"> | null } = {}) {
+function mailOf(pages: Record<string, Page>, { signedIn = true, leagueId = A_LEAGUE_ID as Id<"leagues"> | null } = {}) {
   const { client, ...server } = fakeClient(pages);
   const auth = { isLoading: false, isAuthenticated: signedIn, fetchAccessToken: () => Promise.resolve(null) };
   const useAuth = () => auth;
@@ -120,4 +132,22 @@ test("another league picked after Older settles on that league's newest page alo
   rerender(ANOTHER_LEAGUE_ID);
   expect(result.current!.letters).toEqual(fullPage(0));
   expect(watched()).toEqual([{ leagueId: ANOTHER_LEAGUE_ID }]);
+});
+
+test("S16.1: an older page that fails keeps the letters above it, and Try again lets its read go and asks for it afresh", () => {
+  const under = `letter-${LETTERS_SHOWN - 1}`;
+  const pages: Record<string, Page> = { newest: fullPage(0), [under]: new Error("offline") };
+  const { result, log } = mailOf(pages);
+  const logged = silenceConsoleError();
+  act(() => result.current!.older!());
+  expect(result.current!.letters).toEqual(fullPage(0));
+  expect(result.current!.older).toBeNull();
+  expect(logged).toHaveBeenCalledWith("Reading older letters failed:", expect.any(Error));
+
+  // The server would answer the page again only to a read asked afresh.
+  pages[under] = lettersNamed("oldest");
+  log.length = 0;
+  act(() => result.current!.tryAgain!());
+  expect(log).toEqual([`let go ${under}`, `watch ${under}`]);
+  expect(result.current).toEqual({ letters: [...fullPage(0), ...lettersNamed("oldest")], older: null });
 });

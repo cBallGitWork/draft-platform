@@ -1,10 +1,11 @@
 // The Mail screen (#26, spec/16; docs/design/approved/mail/): the top bar's league's letters under
 // their days, newest first, the one selected open beside them, which marks it read; and All, Needs
-// you and Unread on the plate. Write to the league is writeToLeague.test.tsx.
+// you and Unread on the plate. Write to the league is writeToLeague.test.tsx; Older at the
+// letters' foot is olderLetters.test.tsx.
 
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
 import type { LetterSummary } from "../../../convex/mail/mail";
@@ -16,7 +17,7 @@ import { mainMenuLabel } from "../../../src/frame/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { LEAGUES_TITLE } from "../../../src/leagues/words";
 import { commissioner, league, manager, newcomer, openApp, yourLeaguesHeading } from "../../support/src/shell.harness";
-import { MAIL_TITLE, doubtKindWords, fromWords, kindPlaceholderLabel, leagueSenderWords, letterKindWords, letterLinkWords, letterTime, loadingWords, mailTabWords, mailTabsLabel, noLetterOpenWords, unreadFigure, noLettersWords, olderLettersWords } from "../../../src/mail/words";
+import { MAIL_TITLE, doubtKindWords, fromWords, kindPlaceholderLabel, leagueSenderWords, letterKindWords, letterLinkWords, letterTime, loadingWords, mailTabWords, mailTabsLabel, noLetterOpenWords, unreadFigure, noLettersWords } from "../../../src/mail/words";
 import { nothingNeedsYouWords, noUnreadWords, starterNeedsYouWords } from "../../../src/shared/words";
 import { foldedGlyph } from "../../../src/shared/controls/words";
 import { letterLink } from "../../../src/mail/paths";
@@ -159,16 +160,6 @@ describe("the letters", () => {
   it("while they load, says that", async () => {
     openApp(MAIL_PATH, manager, { mailLoading: true });
     expect((await screen.findByRole("status")).textContent).toBe(loadingWords);
-  });
-
-  it("S16.1: Older, at the letters' foot while a page lies under them, opens it; with none, it isn't there", async () => {
-    const older = vi.fn();
-    openApp(MAIL_PATH, manager, { letters: mailLetters, olderLetters: older });
-    await userEvent.click(within(await lettersPanel()).getByRole("button", { name: olderLettersWords }));
-    expect(older).toHaveBeenCalledOnce();
-    cleanup();
-    openApp(MAIL_PATH, manager, { letters: mailLetters });
-    expect(within(await lettersPanel()).queryByRole("button", { name: olderLettersWords })).toBeNull();
   });
 });
 
