@@ -1,26 +1,23 @@
-import type { ComponentProps, ComponentType } from "react";
-import { createRoute, redirect, useNavigate, useParams } from "@tanstack/react-router";
+import type { ComponentProps } from "react";
+import { createRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { EMAIL_CHANGE_PARAM } from "../../convex/signIn/nextPath";
 import type { Id } from "../../convex/_generated/dataModel";
-import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { AccountPage } from "../account/AccountPage";
 import { whyCannotDelete } from "../account/cannotDelete";
 import { ACCOUNT_PATH, accountSearchOf } from "../account/paths";
 import { ACCOUNT_TITLE } from "../account/words";
 import { MAIL_PATH, PREMIER_LEAGUE_PATH, SCOUTING_PATH } from "../frame/menu";
-import { GameweeksRoute } from "../gameweeks/GameweeksRoute";
 import type { HomeSeam } from "../home/seam";
 import { useMinute } from "../shared/useMinute";
 import { startersNeedingYou } from "../shared/words";
-import { GAMEWEEKS_ROUTE } from "../gameweeks/paths";
 import { InvitesPage } from "../joining/InvitesPage";
 import { JoinPage } from "../joining/JoinPage";
 import { INVITES_ROUTE, invitesSearchOf, JOIN_ROUTE } from "../joining/paths";
 import { LeaguesPage } from "../leagues/LeaguesPage";
 import { NewLeaguePage } from "../leagues/NewLeaguePage";
 import { LEAGUES_PATH, NEW_LEAGUE_PATH } from "../leagues/paths";
-import { currentLeagueOf, leagueIn, leagueRunBy, runs } from "../leagues/access";
-import { SETTINGS_ROUTE, settingsPath } from "../leagueSettings/paths";
+import { currentLeagueOf, leagueIn, runs } from "../leagues/access";
+import { RULES_ROUTE } from "../leagueSettings/paths";
 import { SettingsPage } from "../leagueSettings/SettingsPage";
 import { MailPage, leaguesToWriteFrom } from "../mail/MailPage";
 import { mailSearchOf } from "../mail/paths";
@@ -35,21 +32,17 @@ import type { Session } from "../signIn/seam";
 import { PlayerCardPage } from "../playerCard/PlayerCardPage";
 import { SCORING_ROUTE } from "../scoring/paths";
 import { ScoringPage } from "../scoring/ScoringPage";
-import { SQUADS_ROUTE } from "../squads/paths";
-import { SquadsPage } from "../squads/SquadsPage";
 import { CLUB_TITLE } from "../premierLeague/words";
-import { GAMEWEEKS_TITLE } from "../gameweeks/words";
 import { INVITES_TITLE, joinPageWords } from "../joining/words";
 import { LEAGUES_TITLE, NEW_LEAGUE_TITLE } from "../leagues/words";
-import { SETTINGS_TITLE } from "../leagueSettings/words";
+import { RULES_TITLE } from "../leagueSettings/words";
 import { SQUAD_TITLE } from "../myTeam/squad/words";
 import { PLAYER_TITLE } from "../playerCard/words";
 import { SCORING_TITLE } from "../scoring/words";
 import { MAIL_TITLE } from "../shared/words";
-import { SQUADS_TITLE } from "../squads/words";
 import { adminPagesChildren } from "./adminPages";
 import { sitePagesChildren } from "./sitePages";
-import { adminOnly, CODE_DIGITS, leaguePagesRoute, membersOnly, runnersOnly, titled, type ShellContext } from "./root";
+import { adminOnly, CODE_DIGITS, leaguePagesRoute, membersOnly, runnersOnly, titled } from "./root";
 
 // The pages under root.tsx's leaguePagesRoute, for anyone signed in, in a league or not.
 
@@ -121,42 +114,23 @@ function LeagueMail({
   return <MailPage {...page} leagueId={leagueId} starters={startersNeedingYou(flagged)} />;
 }
 
-/** The seams of the pages a league's runners open from its row on Your leagues. */
-type RunnerSeams = Pick<ShellContext, "gameweeks" | "squads" | "leagueSettings">;
-
-/** A page of one league's at `path`, titled `title`, given the league and its seam: for whoever runs it, or with `members`
- *  anyone in it (S03.12). Should they stop while here, it shows nothing until the guard sends them on. */
-function runnersPage<Seam extends keyof RunnerSeams, Path extends `${string}/$leagueId/${string}`>(
-  path: Path,
-  title: string,
-  seam: Seam,
-  Page: ComponentType<{ league: LeagueSummary; seam: RunnerSeams[Seam]; inCurrentLeague: boolean }>,
-  members = false,
-) {
-  const route = createRoute({
-    getParentRoute: () => leaguePagesRoute,
-    path,
-    head: titled(title),
-    beforeLoad: members ? membersOnly : runnersOnly,
-    component: function RunnersPage() {
-      const context = route.useRouteContext();
-      // Read loosely: the registered router can't look up a generic Path, and every Path has $leagueId.
-      const { leagueId } = useParams({ strict: false });
-      const league = leagueId === undefined ? undefined : (members ? leagueIn : leagueRunBy)(context.session, leagueId);
-      // Whether it's the league the app is in, whose frame pages (the draft room) a page may link to.
-      const inCurrentLeague = currentLeagueOf(context.session)?.leagueId === leagueId;
-      // Keyed by the league, so a switch in the top bar starts the page afresh, as CurrentLeague does.
-      return league ? <Page key={leagueId} league={league} seam={context[seam]} inCurrentLeague={inCurrentLeague} /> : null;
-    },
-  });
-  return route;
-}
-
-const gameweeksRoute = runnersPage(GAMEWEEKS_ROUTE, GAMEWEEKS_TITLE, "gameweeks", ({ league, seam, inCurrentLeague }) => (
-  <GameweeksRoute league={league} seam={seam} settingsPath={settingsPath(league.leagueId)} claimsLink={inCurrentLeague} />
-)); // #74
-const squadsRoute = runnersPage(SQUADS_ROUTE, SQUADS_TITLE, "squads", SquadsPage); // #31
-const settingsRoute = runnersPage(SETTINGS_ROUTE, SETTINGS_TITLE, "leagueSettings", SettingsPage, true); // League settings, read by every manager (S03.12)
+// The league's Rules (S03.12), read-only, for anyone in it: the commissioner edits them on
+// Commissioner > Settings. The old Gameweeks, Squads and Settings pages here went once the
+// Commissioner section held them (Craig, 24 Dec 2026, on #3209: "Remove them"). Should they leave
+// while here, it shows nothing until the guard sends them on.
+const rulesRoute = createRoute({
+  getParentRoute: () => leaguePagesRoute,
+  path: RULES_ROUTE,
+  head: titled(RULES_TITLE),
+  beforeLoad: membersOnly,
+  component: function Rules() {
+    const context = rulesRoute.useRouteContext();
+    const { leagueId } = rulesRoute.useParams();
+    const league = leagueIn(context.session, leagueId);
+    // Keyed by the league, so a switch in the top bar starts the page afresh, as CurrentLeague does.
+    return league ? <SettingsPage key={leagueId} league={league} seam={context.leagueSettings} inCurrentLeague={currentLeagueOf(context.session)?.leagueId === leagueId} /> : null;
+  },
+});
 
 // A manager's own account (spec/25), from the top bar's link beside Sign out on either frame.
 const accountRoute = createRoute({
@@ -305,4 +279,4 @@ const joinRoute = createRoute({
   },
 });
 
-export const leaguePagesChildren = [leaguesRoute, newLeagueRoute, mailRoute, invitesRoute, joinRoute, gameweeksRoute, squadsRoute, scoringRoute, playerCardRoute, clubRoute, otherTeamRoute, otherTeamSettingsRoute, settingsRoute, ...adminPagesChildren, accountRoute, ...sitePagesChildren];
+export const leaguePagesChildren = [leaguesRoute, newLeagueRoute, mailRoute, invitesRoute, joinRoute, scoringRoute, playerCardRoute, clubRoute, otherTeamRoute, otherTeamSettingsRoute, rulesRoute, ...adminPagesChildren, accountRoute, ...sitePagesChildren];
