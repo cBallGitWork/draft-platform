@@ -8,9 +8,11 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { TRADES_NEW_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import {
+  formLabel,
   groupWords,
   inReviewGroupWords,
   noPartnerWords,
+  noPointsWords,
   noteLabel,
   onePickEachWords,
   partnerLabel,
@@ -56,6 +58,31 @@ describe("a new offer", () => {
     expect(head.getAttribute("aria-label")).toBe("In the offer"); // one-home-ok: pins the exact words a manager reads
     expect(head.querySelector(":scope > :not(.sr-only)")).toBeNull();
     expect(table.textContent).not.toContain("Tick");
+  });
+
+  it("shows each man's season points and form beside him, in both squads (S08.41)", async () => {
+    openNewOffer({
+      figures: [
+        { code: SAKA.code, seasonPoints: 88, form: [2, 11, null] },
+        { code: PALMER.code, seasonPoints: null, form: [6] },
+      ],
+    });
+    const rowOf = async (team: string, name: string) =>
+      within(await screen.findByRole("table", { name: squadTableLabel(team) })).getByRole("row", { name: new RegExp(name) });
+    const saka = await rowOf("Team 1", SAKA.name);
+    expect(within(saka).getByText("88")).toBeTruthy();
+    expect(within(within(saka).getByRole("list", { name: formLabel(SAKA.name) })).getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(["2", "11", "—"]);
+    const palmer = await rowOf("Team 2", PALMER.name);
+    expect(within(palmer).getByTitle(noPointsWords).textContent).toBe("—");
+    expect(within(palmer).getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(["6"]);
+  });
+
+  it("still ticks and sends while the points load", async () => {
+    openNewOffer();
+    const table = await screen.findByRole("table", { name: squadTableLabel("Team 1") });
+    expect(within(table).queryByRole("listitem")).toBeNull();
+    await tick("Team 1", SAKA.name);
+    expect(within(table).getByRole<HTMLInputElement>("checkbox", { name: tickLabel(SAKA.name) }).checked).toBe(true);
   });
 
   it("ticks players on either side, carries a note, and is sent, back to Offers", async () => {

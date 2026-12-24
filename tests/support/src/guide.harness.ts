@@ -37,7 +37,7 @@ export function fakeGuide({ sections = [], texts = {}, textHits = () => ({ entri
     edits,
     useEdits: vi.fn<GuideSeam["useEdits"]>(() => edits),
     useSections: vi.fn<GuideSeam["useSections"]>(() => (loading ? undefined : sections)),
-    useEntryText: vi.fn<GuideSeam["useEntryText"]>((entry) => texts[titleOf(sections, entry) ?? ""] ?? null),
+    useEntryText: vi.fn<GuideSeam["useEntryText"]>((entry) => (entry === null ? null : (texts[titleOf(sections, entry) ?? ""] ?? null))),
     useTextHits: vi.fn<GuideSeam["useTextHits"]>(textHits),
   };
 }

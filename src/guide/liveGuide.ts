@@ -11,7 +11,10 @@ const NO_HITS = { entries: [], more: false };
  *  the server's own words; any other failure is logged and said plainly. */
 export const liveGuide: GuideSeam = {
   useSections: () => useQuery(api.guide.guide.list, {}),
-  useEntryText: (entry) => useQuery(api.guide.entryTexts.entryText, { entry }),
+  useEntryText: (entry) => {
+    const text = useQuery(api.guide.entryTexts.entryText, entry === null ? "skip" : { entry });
+    return entry === null ? null : text;
+  },
   useTextHits: (term) => {
     const blank = term.trim() === "";
     const hits = useQuery(api.guide.guideSearch.search, blank ? "skip" : { term });

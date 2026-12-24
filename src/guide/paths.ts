@@ -3,6 +3,7 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type { EntryKey } from "../../convex/guide/entryTexts";
 import type { GuideSection } from "../../convex/guide/guide";
+import type { GuideTerm } from "../../convex/guide/terms";
 import { settingsPath } from "../leagueSettings/paths";
 import { idOf, textOf } from "../shared/search";
 
@@ -40,19 +41,27 @@ export function rowsOf(entries: readonly Entry[]): Row[] {
   return rows;
 }
 
-/** The Guide entries our own terms' hover help opens, by title (S23.11). Never one of the basics
- *  (S23.6). */
+/** Our own terms whose hover help is a Guide entry, each found by the term its entry is tied to,
+ *  never by its title, so the admin retitling it keeps the help (S23.11; #3204). Never one of the
+ *  basics (S23.6). */
 export const TERM_ENTRIES = {
-  awayMode: "Away mode",
-  notFinal: "Not final",
-  bestRole: "Suits and Best role",
-  liveFeed: "Live feed",
-  rolePoints: "Role points",
-  statPoints: "Stat points",
-  tradeReview: "Trades and trade review",
-  bids: "Released players and bids",
-} as const;
-export type TermEntry = (typeof TERM_ENTRIES)[keyof typeof TERM_ENTRIES];
+  awayMode: "awayMode",
+  notFinal: "notFinal",
+  bestRole: "bestRole",
+  liveFeed: "liveFeed",
+  rolePoints: "rolePoints",
+  statPoints: "statPoints",
+  tradeReview: "tradeReview",
+  bids: "bids",
+  bestXi: "bestXi",
+  movement: "movement",
+  roles: "roles",
+} as const satisfies Record<GuideTerm, GuideTerm>;
+export type TermEntry = GuideTerm;
+
+/** The Guide entry tied to `term`, among the listed sections. */
+export const termEntryIn = (sections: readonly GuideSection[], term: TermEntry) =>
+  sections.flatMap((section) => section.entries).find((entry) => "term" in entry && entry.term === term);
 
 /** The league pages an entry links by name in square brackets ("Whether your league plays roles is
  *  in its [Rules]."), each opening the reader's current league's (S23.8, S23.18). Rules is League

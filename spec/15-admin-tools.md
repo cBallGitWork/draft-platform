@@ -43,6 +43,8 @@ each league's **commissioner**.
   on #2880). `S15.17`
 - The issue names who sent it by their team and league names only, never an email: personal
   details stay out of the repository (Craig, 10 Dec 2026, on #2880). `S15.18`
+- The Feedback page says what is sent is public: "The admin reads it, and it goes on our public
+  bug list under your team's name." (Craig, 24 Dec 2026, on #3200: "Say it's public"). `S15.19`
 - A feeds page: when Sportmonks' data last arrived, and whether scoring is behind. Sportmonks
   replaces FPL's and the Premier League's feeds (Craig, 9 Nov 2026, on #1196: "stop with fpl and
   prem, thats not scalable"). A feed that stops silently is the failure to catch. A feed or sync

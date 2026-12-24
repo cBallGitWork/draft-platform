@@ -1,7 +1,6 @@
 import { v, type Infer } from "convex/values";
-import { mutation, query } from "../_generated/server";
+import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { adminOf, callerEmail, refuse } from "../shared/leagueAccess";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { typedName, typedText } from "../shared/typedText";
@@ -9,6 +8,7 @@ import { dropText, formationEditOf, holdText } from "./entryTexts";
 import { arriving, blocksFollow, blocksIn, leaving, tacticsRows, withBlocks } from "./formationBlocks";
 import { formationKey as formation, formationKind, heldDescription, LISTED_FORMATIONS, type FormationKind } from "./formationEntries";
 import { GUIDE_ENTRIES_MOST, GUIDE_FORMATIONS_MOST, GUIDE_SECTIONS_MOST, GUIDE_TEXT_MAX, GUIDE_TITLE_MAX } from "./guideLimits";
+import { guideTerm } from "./terms";
 
 // The Guide (spec/23): sections down the left, each with its entries in order. Every signed-in
 // manager reads it (S23.4); the admin alone changes it, an entry's text and adding, removing and
@@ -36,7 +36,8 @@ export const guideRefusals = {
 // The list carries titles alone, and an entry's text loads when it is opened (entryTexts.ts), so
 // the Guide at its caps stays under Convex's read limit (#2779).
 const guideEntry = v.union(
-  v.object({ entryId: v.id("guideEntries"), title: v.string() }),
+  // The term whose hover help it is, if any (terms.ts).
+  v.object({ entryId: v.id("guideEntries"), title: v.string(), term: v.optional(guideTerm) }),
   // A formation's entry's title is its name.
   v.object({ formation, title: v.string() }),
 );
@@ -82,7 +83,7 @@ export const list = query({
     await callerEmail(ctx);
     return Promise.all(
       (await sectionsOf(ctx)).map(async (section) => {
-        const own: GuideSection["entries"] = (await entriesOf(ctx, section._id)).map((entry) => ({ entryId: entry._id, title: entry.title }));
+        const own: GuideSection["entries"] = (await entriesOf(ctx, section._id)).map((entry) => ({ entryId: entry._id, title: entry.title, term: entry.term }));
         const formations = section.holdsFormations ? await formationEntriesOf(ctx) : [];
         const entries = section.holdsFormations ? withBlocks(own, section, (kind) => formations.filter((entry) => entry.formation.kind === kind)) : own;
         return { sectionId: section._id, title: section.title, entries };
@@ -239,8 +240,7 @@ export const moveEntry = mutation({
       await blocksFollow(ctx, sectionId, arriving(place));
     }
     await renumber(ctx, placed(others, entry, place));
-    // The section it left closes up.
-    if (entry.sectionId !== sectionId) await renumber(ctx, await entriesOf(ctx, entry.sectionId));
+    if (entry.sectionId !== sectionId) await renumber(ctx, await entriesOf(ctx, entry.sectionId)); // the section it left closes up
     return null;
   },
 });
