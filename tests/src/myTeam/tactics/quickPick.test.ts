@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { cellKey, type Cell } from "../../../../convex/lineup/pitch";
 import type { Position } from "../../../../convex/positions/positionTables";
 import { NO_DATA, UNSURE, type Stars } from "../../../../convex/stars/starsShape";
-import { quickPick, type PickedFrom } from "../../../../src/myTeam/tactics/quickPick";
+import { changesIn, quickPick, type PickedFrom } from "../../../../src/myTeam/tactics/quickPick";
 import type { EditedLineup } from "../../../../src/myTeam/tactics/lineupEdits";
 
 const GOAL: Cell = { area: "goalkeeper", lane: "centre" };
@@ -115,5 +115,21 @@ describe("Quick Pick", () => {
     // A starter who stays where he is keeps the role he was given.
     const kept = quickPick({ starters: [{ playerCode: 1, ...GOAL, role: "shotStopper" }], bench: [] }, [GOAL], [keeper]);
     expect(kept.starters).toEqual([{ playerCode: 1, ...GOAL, role: "shotStopper" }]);
+  });
+});
+
+describe("S05.77 what Best XI changed", () => {
+  const back = player(2, ["CB"], {});
+  const striker = player(3, ["ST"], {});
+  const before = lineupOf([[KEEPER, GOAL], [back, BACK]], [striker]);
+
+  it("names who came in, into an empty slot too, and who dropped out", () => {
+    expect(changesIn(before, lineupOf([[KEEPER, GOAL], [back, BACK], [striker, UP_FRONT]], []))).toEqual({ cameIn: [3], droppedOut: [], moved: false });
+    expect(changesIn(before, lineupOf([[KEEPER, GOAL], [striker, UP_FRONT]], [back]))).toEqual({ cameIn: [3], droppedOut: [2], moved: false });
+  });
+
+  it("tells the same men in other slots from no change at all", () => {
+    expect(changesIn(before, before)).toEqual({ cameIn: [], droppedOut: [], moved: false });
+    expect(changesIn(before, lineupOf([[KEEPER, GOAL], [back, UP_FRONT]], [striker]))).toEqual({ cameIn: [], droppedOut: [], moved: true });
   });
 });

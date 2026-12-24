@@ -62,7 +62,7 @@ export function TacticsToolbar({
   canUndo,
   onUndo,
   onQuickPick,
-  switchedNote,
+  note,
   problem,
   standing,
   cells,
@@ -78,8 +78,8 @@ export function TacticsToolbar({
   instructions: readonly Instruction[];
   picked: InstructionPair;
   onInstruction: (side: Side, key: string) => void;
-  /** Which instruction the last formation change switched, in words. */
-  switchedNote: string | null;
+  /** What the last move did that the manager didn't pick himself, in words (./useLineupEdits.ts). */
+  note: string | null;
   windowOpen: boolean;
   onAllFormations: () => void;
   /** The manager's saved plans he can load now, by name. */
@@ -129,7 +129,7 @@ export function TacticsToolbar({
           </button>
         </span>
       </div>
-      <Status words={switchedNote} className="px-3 pb-2" />
+      <Status words={note} className="px-3 pb-2" />
     </div>
   );
 }

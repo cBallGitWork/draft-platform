@@ -52,10 +52,10 @@ export function useLineupEdits({
   // Why the last drop was refused, said where a save's line is (spec/05; Craig, 4 Nov 2026), until
   // the next move.
   const [refused, setRefused] = useState<string | null>(null);
-  // Which instruction the last preset picked switched, said under the toolbar (spec/05, Team
-  // instructions: "Park the bus needs 5 at the back: switched to Keep it tight early"), until the
-  // next move.
-  const [switchedNote, setSwitchedNote] = useState<string | null>(null);
+  // What the last move did that the manager didn't pick himself, said under the toolbar until the
+  // next move: the instruction a preset switched (spec/05, Team instructions: "Park the bus needs 5
+  // at the back: switched to Keep it tight early"), or who Best XI moved (`S05.77`).
+  const [note, setNote] = useState<string | null>(null);
   /** Another tab saved (spec/05 `S05.55`): the live lineup shows, with no move of this tab's left
    *  to undo back over it, and `words` say so where a save's line is. */
   const reload = (words: string) => {
@@ -65,7 +65,7 @@ export function useLineupEdits({
     setShape("");
     onShown();
     setSaved(null);
-    setSwitchedNote(null);
+    setNote(null);
     clear();
     setRefused(words);
   };
@@ -106,7 +106,7 @@ export function useLineupEdits({
     onShown();
     setSaved(null);
     setRefused(null);
-    setSwitchedNote(null);
+    setNote(null);
     clear();
     void save(shown);
   };
@@ -136,8 +136,8 @@ export function useLineupEdits({
   const reshape = (name: string, next: EditedLineup, switched: string | null, said: string | null = null) => {
     setShape(name);
     edit(next);
-    setSwitchedNote(switched);
+    setNote(switched);
     setRefused(said);
   };
-  return { draft, edit, undo, reshape, refuse, canUndo: undoable.length > 0, saved, switchedNote, problem: refused ?? problem, shape };
+  return { draft, edit, undo, reshape, refuse, canUndo: undoable.length > 0, saved, note, say: setNote, problem: refused ?? problem, shape };
 }
