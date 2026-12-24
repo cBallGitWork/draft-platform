@@ -16,7 +16,9 @@ import {
 import { fullTimeRecords } from "../../support/convex/gameweekScoresMatch.harness";
 import { MIDFIELD_GOAL } from "../../support/convex/gameweekScoresFixes.harness";
 import { holdLines, notYetBegun, storedLine } from "../../support/convex/matchPage.harness";
-import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
+import { EVERTON, HULL, HULL_EVERTON } from "../../support/convex/matchStats.harness";
+import { MADE_UP_CODES } from "../../support/convex/test.harness";
+import { GAMEWEEK_MATCHES_MOST } from "../../../convex/shared/fixtures";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
 // League home's matchday mode (#387; spec/12, League home): the head-to-heads scored once the
@@ -93,4 +95,14 @@ test("open before the deadline, the matchday's Vidiprinter is empty: no lineup i
   const { league } = await leagueWithLines();
   await notYetBegun(league);
   expect((await homeAt(league, LEAGUE_KICKOFF - 2 * HOUR_MS))!.matchday).toEqual({ gameweek: GAMEWEEK, commentary: { kind: "read", lines: [], delayed: false } });
+});
+
+test("S20.26: gameweeks played one after another in a day, as test mode plays them, never stop League home opening", async () => {
+  const { league } = await leagueWithLines();
+  const [earlier, played] = [GAMEWEEK - 1, GAMEWEEK_MATCHES_MOST + 10];
+  await league.t.run(async (ctx) => {
+    for (let index = 0; index < played; index += 1)
+      await ctx.db.insert("fixtures", { code: MADE_UP_CODES + index, gameweek: earlier - (index % earlier), homeClubCode: HULL, awayClubCode: EVERTON, kickoff: LEAGUE_KICKOFF - HOUR_MS });
+  });
+  expect((await homeAt(league, LEAGUE_FULL_TIME_READ))?.thisGameweek?.gameweek).toBe(GAMEWEEK);
 });
