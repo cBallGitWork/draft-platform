@@ -36,7 +36,9 @@ export function HandOnPanel({ league, seam, runners, unsaved }: { league: League
   // The admin, handing on a league he doesn't run, neither stops running it nor keeps a team by it.
   const runsIt = setUp || league.roles.includes("commissioner");
   const keepTeam = runsIt && league.teamName !== null && <p>{keepTeamWords}</p>;
-  const nameOf = (email: string) => people.find((person) => person.email === email)?.name ?? email;
+  // Greyed as Save is with nothing to save (the approved pictures).
+  const greyed = !email || unsaved || busy;
+  const nameOf =(email: string) => people.find((person) => person.email === email)?.name ?? email;
 
   function pick(value: PersonPick) {
     setTo(value);
@@ -67,7 +69,7 @@ export function HandOnPanel({ league, seam, runners, unsaved }: { league: League
           <>
             {keepTeam}
             <span className="flex flex-wrap items-center gap-4">
-              <button type="button" disabled={!email || unsaved || busy} onClick={() => setConfirming(true)} className="secondary-action">
+              <button type="button" disabled={greyed} onClick={() => setConfirming(true)} className={greyed ? "action-idle" : "secondary-action"}>
                 {handItOnWords}
               </button>
               {unsaved && <span className="text-event">{saveFirstWords}</span>}

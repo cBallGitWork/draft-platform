@@ -36,9 +36,9 @@ const NO_COMMISSIONER = { ...RUNNERS, commissioner: null, coCommissioner: null, 
 /** The admin in `summary`'s league, with no part in it. */
 const adminIn = (summary: typeof league): Session => ({ ...adminSeeing(withNoPart(summary)), inLeague: true, currentLeagueId: summary.leagueId });
 
-const panel = () => within(screen.getByRole("region", { name: handOnTitle }));
-const to = () => panel().getByRole("combobox", { name: handOnToLabel }) as HTMLSelectElement;
-const handItOn = () => panel().getByRole("button", { name: handItOnWords });
+const handOn = () => within(screen.getByRole("region", { name: handOnTitle }));
+const to = () => handOn().getByRole("combobox", { name: handOnToLabel }) as HTMLSelectElement;
+const handItOn = () => handOn().getByRole("button", { name: handItOnWords });
 
 /** Commissioner › Settings opened on the League tab by `session`, the commissioner with a team unless a test says. */
 async function openedOnLeague(data: LeagueSettingsData = { runners: THREE_MANAGERS }, session: Session = managerIn(commissioned)) {
@@ -47,7 +47,7 @@ async function openedOnLeague(data: LeagueSettingsData = { runners: THREE_MANAGE
   return app;
 }
 
-describe("Hand the league on (#1975)", () => {
+describe("handing the league on (#1975)", () => {
   it("S01.5: To lists the co-commissioner first, then the managers in the order they joined, then anyone by email, nobody picked to start", async () => {
     await openedOnLeague();
     expect([...to().options].map((option) => option.textContent)).toEqual([
@@ -60,13 +60,13 @@ describe("Hand the league on (#1975)", () => {
     expect(handItOn().matches(":disabled")).toBe(true);
   });
 
-  it("S01.5: Hand it on asks first, and its yes hands the league to whoever is picked", async () => {
+  it("S01.5: the button asks first, and its yes hands the league to whoever is picked", async () => {
     const app = await openedOnLeague();
     await userEvent.selectOptions(to(), managerChoiceWords(JAMIE.name, JAMIE.teamName));
     await userEvent.click(handItOn());
 
-    expect(panel().getByText(confirmHandOn(league.name, JAMIE.name, true))).toBeTruthy();
-    expect(panel().getByText(keepTeamWords)).toBeTruthy();
+    expect(handOn().getByText(confirmHandOn(league.name, JAMIE.name, true))).toBeTruthy();
+    expect(handOn().getByText(keepTeamWords)).toBeTruthy();
     expect(app.leagueSettings.nameCommissioner).not.toHaveBeenCalled();
 
     await userEvent.click(handItOn());
@@ -78,9 +78,9 @@ describe("Hand the league on (#1975)", () => {
     const app = await openedOnLeague();
     await userEvent.selectOptions(to(), managerChoiceWords(JAMIE.name, JAMIE.teamName));
     await userEvent.click(handItOn());
-    await userEvent.click(panel().getByRole("button", { name: cancelWords }));
+    await userEvent.click(handOn().getByRole("button", { name: cancelWords }));
 
-    expect(panel().queryByText(confirmHandOn(league.name, JAMIE.name, true))).toBeNull();
+    expect(handOn().queryByText(confirmHandOn(league.name, JAMIE.name, true))).toBeNull();
     expect(app.leagueSettings.nameCommissioner).not.toHaveBeenCalled();
   });
 
@@ -92,25 +92,25 @@ describe("Hand the league on (#1975)", () => {
     expect(app.leagueSettings.nameCommissioner).toHaveBeenCalledExactlyOnceWith(league.leagueId, MANAGERS[1].email);
   });
 
-  it("S01.5: someone else by email opens the email box, and Hand it on waits for an address", async () => {
+  it("S01.5: someone else by email opens the email box, and the button waits for an address", async () => {
     const app = await openedOnLeague();
     await userEvent.selectOptions(to(), byEmailWords);
     expect(handItOn().matches(":disabled")).toBe(true);
-    await userEvent.type(panel().getByRole("textbox", { name: handOnEmailLabel }), " lou.b@example.com ");
+    await userEvent.type(handOn().getByRole("textbox", { name: handOnEmailLabel }), " lou.b@example.com ");
     await userEvent.click(handItOn());
 
-    expect(panel().getByText(confirmHandOn(league.name, "lou.b@example.com", true))).toBeTruthy();
+    expect(handOn().getByText(confirmHandOn(league.name, "lou.b@example.com", true))).toBeTruthy();
     await userEvent.click(handItOn());
     expect(app.leagueSettings.nameCommissioner).toHaveBeenCalledExactlyOnceWith(league.leagueId, "lou.b@example.com");
   });
 
-  it("S01.5: Hand it on is greyed while a change on the tab isn't saved", async () => {
+  it("S01.5: the button is greyed while a change on the tab isn't saved", async () => {
     await openedOnLeague();
     await userEvent.selectOptions(to(), managerChoiceWords(JAMIE.name, JAMIE.teamName));
     await fill(maxTeamsLabel, "6");
 
     expect(handItOn().matches(":disabled")).toBe(true);
-    expect(panel().getByText(saveFirstWords)).toBeTruthy();
+    expect(handOn().getByText(saveFirstWords)).toBeTruthy();
     expect(box(maxTeamsLabel).value).toBe("6");
   });
 
@@ -121,15 +121,15 @@ describe("Hand the league on (#1975)", () => {
     await userEvent.click(handItOn());
     await userEvent.click(handItOn());
 
-    expect((await panel().findByRole("alert")).textContent).toBe(refusals.alreadyCommissioner(JAMIE.email));
+    expect((await handOn().findByRole("alert")).textContent).toBe(refusals.alreadyCommissioner(JAMIE.email));
   });
 
   it("S01.5: a commissioner with no team isn't told he keeps one", async () => {
     await openedOnLeague(undefined, commissioner);
     await userEvent.selectOptions(to(), managerChoiceWords(JAMIE.name, JAMIE.teamName));
     await userEvent.click(handItOn());
-    expect(panel().getByText(confirmHandOn(league.name, JAMIE.name, true))).toBeTruthy();
-    expect(panel().queryByText(keepTeamWords)).toBeNull();
+    expect(handOn().getByText(confirmHandOn(league.name, JAMIE.name, true))).toBeTruthy();
+    expect(handOn().queryByText(keepTeamWords)).toBeNull();
   });
 
   it("S01.5: the admin, handing on a league he doesn't run, is told neither that he stops running it nor keeps a team", async () => {
@@ -137,13 +137,13 @@ describe("Hand the league on (#1975)", () => {
     await userEvent.selectOptions(to(), managerChoiceWords(JAMIE.name, JAMIE.teamName));
     await userEvent.click(handItOn());
 
-    expect(panel().getByText(confirmHandOn(league.name, JAMIE.name, false))).toBeTruthy();
-    expect(panel().queryByText(keepTeamWords)).toBeNull();
+    expect(handOn().getByText(confirmHandOn(league.name, JAMIE.name, false))).toBeTruthy();
+    expect(handOn().queryByText(keepTeamWords)).toBeNull();
     await userEvent.click(handItOn());
     expect(app.leagueSettings.nameCommissioner).toHaveBeenCalledExactlyOnceWith(league.leagueId, JAMIE.email);
   });
 
-  it("S01.5: the co-commissioner has no Hand the league on", async () => {
+  it("S01.5: the co-commissioner can't hand the league on", async () => {
     await openedOnLeague(undefined, managerIn(coCommissioned));
     expect(screen.queryByRole("region", { name: handOnTitle })).toBeNull();
   });
@@ -157,10 +157,10 @@ describe("Hand the league on (#1975)", () => {
       byEmailWords,
     ]);
     await userEvent.selectOptions(to(), byEmailWords);
-    await userEvent.type(panel().getByRole("textbox", { name: handOnEmailLabel }), "lou.b@example.com");
+    await userEvent.type(handOn().getByRole("textbox", { name: handOnEmailLabel }), "lou.b@example.com");
     await userEvent.click(handItOn());
-    expect(panel().getByText(confirmHandOn(league.name, "lou.b@example.com", true))).toBeTruthy();
-    expect(panel().getByText(keepTeamWords)).toBeTruthy();
+    expect(handOn().getByText(confirmHandOn(league.name, "lou.b@example.com", true))).toBeTruthy();
+    expect(handOn().getByText(keepTeamWords)).toBeTruthy();
 
     await userEvent.click(handItOn());
     expect(app.leagueSettings.handOnSetUp).toHaveBeenCalledExactlyOnceWith(league.leagueId, "lou.b@example.com");
@@ -172,7 +172,7 @@ describe("Hand the league on (#1975)", () => {
     expect([...to().options].map((option) => option.textContent)).toContain(managerChoiceWords(MANAGERS[0].name, MANAGERS[0].teamName));
     await userEvent.selectOptions(to(), managerChoiceWords(MANAGERS[0].name, MANAGERS[0].teamName));
     await userEvent.click(handItOn());
-    expect(panel().getByText(confirmHandOn(league.name, MANAGERS[0].name, false))).toBeTruthy();
+    expect(handOn().getByText(confirmHandOn(league.name, MANAGERS[0].name, false))).toBeTruthy();
 
     await userEvent.click(handItOn());
     expect(app.leagueSettings.nameCommissioner).toHaveBeenCalledExactlyOnceWith(league.leagueId, MANAGERS[0].email);
