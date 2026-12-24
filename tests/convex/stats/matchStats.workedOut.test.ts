@@ -8,12 +8,13 @@ import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDe
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { statsIfWhole } from "../../../convex/stats/matchRecords";
 import { FULL_TIME_READ, heldMatch, syncAt, withHullEverton, withNoStatsOf } from "../../support/convex/matchStats.harness";
+import { GELHARDT } from "../../support/convex/teamPoints.harness";
 import { clockRunsTo, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 import { recordedGw6 } from "../../support/recorded/gw6.payloads";
 
 beforeEach(() => vi.useFakeTimers());
 
-const GELHARDT = 462635; // Hull, started, scored at 48', off at 64'
+// Gelhardt started for Hull and scored at 48', off at 64'.
 const GOALS_CLOSE = FULL_TIME_READ + FIRST_PLATFORM_SETTINGS.dubiousGoalsLockHours * HOUR_MS;
 const unsent = () => withNoStatsOf(recordedGw6(), GELHARDT);
 const gelhardt = async (t: TestConvex) => (await heldMatch(t)).records.get(GELHARDT)!;

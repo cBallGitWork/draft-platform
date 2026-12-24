@@ -6,14 +6,13 @@ import { expect, test } from "vitest";
 import { SM_EVENT_TYPE } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { isWhole, statValue } from "../../../../convex/stats/matchRecords";
 import { mergedHullEverton, withHullEvertonLive, withNoStatsOf } from "../../../support/convex/matchStats.harness";
+import { BELLOUMI, DEWSBURY_HALL, GELHARDT, TZOLAKIS } from "../../../support/convex/teamPoints.harness";
 import { recordedGw6, type Gw6Payloads } from "../../../support/recorded/gw6.payloads";
 
-const GELHARDT = 462635; // Hull, started, scored at 48', off at 64'
+// Gelhardt started and scored at 48', off at 64'; Belloumi came on for him and scored at 74';
+// Dewsbury-Hall scored at 55' and set up Barry's goal at 68'.
 const CROOKS = 101282; // Hull, started, booked at 13', off at 65'
-const BELLOUMI = 540324; // Hull, on at 64', scored at 74'
 const STROUD = 608227; // Hull, on at 64', set up Belloumi's goal
-const TZOLAKIS = 473284; // Hull's keeper, all 90 minutes
-const DEWSBURY_HALL = 215413; // Everton, started, scored at 55', set up Barry's goal at 68'
 
 /** `players` with none of their stats sent, mapped as the match stands at full time. */
 function workedOutOf(players: readonly number[], payloads: Gw6Payloads = recordedGw6()) {

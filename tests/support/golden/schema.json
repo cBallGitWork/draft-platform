@@ -2092,6 +2092,15 @@
             },
             "optional": true
           },
+          "workedOut": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
+          },
           "state": {
             "fieldType": {
               "type": "union",
@@ -2200,6 +2209,13 @@
           "completeAt": {
             "fieldType": {
               "type": "number"
+            },
+            "optional": true
+          },
+          "workedOut": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
             },
             "optional": true
           },
