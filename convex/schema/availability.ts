@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { availability } from "./football";
+import { availability, sidelineKind } from "./football";
 
 // The admin's availability over the feed's (spec/06, Availability; spec/15). Kept apart from
 // `players`, which the football sync rewrites every six hours, so no feed read touches his say.
@@ -10,5 +10,8 @@ export const availabilityTables = {
   availabilitySettings: defineTable({
     code: v.number(),
     availability,
+    /** What keeps him out, the admin's pick with his out alone (S06.16); none on a row saved before
+     *  he could pick, which reads as injured. */
+    sidelineKind: v.optional(sidelineKind),
   }).index("by_code", ["code"]),
 };

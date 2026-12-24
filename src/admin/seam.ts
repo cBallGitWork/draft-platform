@@ -5,7 +5,7 @@
 import type { FeedsReport } from "../../convex/admin/feeds";
 import type { PlatformSettings } from "../../convex/admin/platformSettings";
 import type { AvailabilityRow } from "../../convex/availability/availability";
-import type { Availability } from "../../convex/shared/playerAvailability";
+import type { Availability, SidelineKind } from "../../convex/shared/playerAvailability";
 import type { Colours } from "../../convex/football/clubs/clubColours";
 import type { GameweekMatch, MatchMoveLogRow } from "../../convex/gameweeks/matchMoves";
 import type { Area } from "../../convex/lineup/pitch";
@@ -52,8 +52,8 @@ export type AdminSeam = {
   /** Sets a club's two colours and its shirt's pattern (spec/15, #838). */
   setClubColours(code: number, colours: Colours): Change;
   /** Sets a player's availability by hand over the feed's, or null to go back to the feed's
-   *  (spec/06 Availability, #1209). */
-  setAvailability(code: number, availability: Availability | null): Change;
+   *  (spec/06 Availability, #1209); out with what keeps him out, injured or suspended (S06.16). */
+  setAvailability(code: number, availability: Availability | null, sidelineKind?: SidelineKind): Change;
   /** The site's own settings, live (a hook): undefined while they load (spec/15, #1555). */
   usePlatformSettings(): PlatformSettings | undefined;
   /** Saves every one of the site's settings together; one refused saves none. */

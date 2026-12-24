@@ -30315,6 +30315,22 @@
               ]
             },
             "optional": false
+          },
+          "sidelineKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "injury"
+                },
+                {
+                  "type": "literal",
+                  "value": "suspension"
+                }
+              ]
+            },
+            "optional": true
           }
         }
       }

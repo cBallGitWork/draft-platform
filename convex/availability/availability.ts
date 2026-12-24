@@ -6,7 +6,7 @@ import { availabilityFrom, settingOf } from "../shared/playerAvailability";
 import { clubByCode, heldPlayerByCode } from "../football/clubs/players";
 import { positionsNow, type PositionsNow } from "../positions/playerPositions";
 import { EVERY_LEAGUE } from "../positions/positionSettings";
-import { availability, position } from "../schema";
+import { availability, position, sidelineKind } from "../schema";
 
 // A player's availability (spec/06, Availability): out, doubtful or available, our own, so it
 // scales past the Premier League. The feed fills it through the football layer (Sportmonks' open
@@ -23,6 +23,8 @@ const adminRow = v.object({
   positions: v.array(position),
   feed: availability,
   set: v.union(availability, v.null()),
+  /** What keeps him out by the admin's pick, null unless he set him out (S06.16). */
+  setKind: v.union(sidelineKind, v.null()),
 });
 export type AvailabilityRow = Infer<typeof adminRow>;
 
@@ -34,8 +36,8 @@ async function adminRowOf(
   positionsOf: PositionsNow,
 ): Promise<AvailabilityRow> {
   const player = await heldPlayerByCode(ctx, code, `No player with code ${code} is held, so his availability can't be shown`);
-  const { feed, set } = availabilityFrom(player, setting);
-  return { code, name: player.name, clubShortName: (await clubByCode(ctx, player.clubCode)).shortName, positions: await positionsOf(code), feed, set };
+  const { feed, set, setKind } = availabilityFrom(player, setting);
+  return { code, name: player.name, clubShortName: (await clubByCode(ctx, player.clubCode)).shortName, positions: await positionsOf(code), feed, set, setKind };
 }
 
 /** Every player the admin has set by hand over the feed, by name, for the Availability tab. */
@@ -62,20 +64,24 @@ export const forAdmin = query({
 });
 
 /** Sets his availability by hand over the feed's, until cleared with null, which brings the
- *  feed's back. */
+ *  feed's back. Out takes what keeps him out, injured or suspended, injured where none is given
+ *  (S06.16); any other availability takes none. */
 export const set = mutation({
-  args: { code: v.number(), availability: v.union(availability, v.null()) },
+  args: { code: v.number(), availability: v.union(availability, v.null()), sidelineKind: v.optional(sidelineKind) },
   returns: v.null(),
-  handler: async (ctx, { code, availability: given }) => {
+  handler: async (ctx, { code, availability: given, sidelineKind: kind }) => {
     await adminOf(ctx);
+    if (kind !== undefined && given !== "out") throw new Error(`Only a player set out has an injury or suspension, never one set ${given ?? "back to the feed's"}`);
     await heldPlayerByCode(ctx, code, `No player with code ${code} is held, so his availability can't be set`);
     const row = await settingOf(ctx, code);
+    const sidelineKind = given === "out" ? (kind ?? "injury") : undefined;
     if (given === null) {
       if (row !== null) await ctx.db.delete("availabilitySettings", row._id);
     } else if (row === null) {
-      await ctx.db.insert("availabilitySettings", { code, availability: given });
+      await ctx.db.insert("availabilitySettings", { code, availability: given, sidelineKind });
     } else {
-      await ctx.db.patch("availabilitySettings", row._id, { availability: given });
+      // Undefined takes off a kind he had while out.
+      await ctx.db.patch("availabilitySettings", row._id, { availability: given, sidelineKind });
     }
     return null;
   },

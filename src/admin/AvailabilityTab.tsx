@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
-import type { Availability } from "../../convex/shared/playerAvailability";
-import { AVAILABILITIES } from "../../convex/availability/availabilities";
+import type { Availability, SidelineKind } from "../../convex/shared/playerAvailability";
+import { AVAILABILITIES, SIDELINE_KINDS } from "../../convex/availability/availabilities";
 import { Choice } from "../ui/Choice";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { FindPlayerPanel } from "../ui/FindPlayerPanel";
@@ -22,9 +22,15 @@ import {
   pickPlayerLabel,
   searchingWords,
   setByHandTitle,
+  setToWords,
+  type AvailabilityChoice,
 } from "./words";
 
-const CHOICES = [FEED_CHOICE, ...AVAILABILITIES] as const;
+/** Out is two choices, what keeps him out (S06.16). */
+const CHOICES: readonly AvailabilityChoice[] = [FEED_CHOICE, ...SIDELINE_KINDS, ...AVAILABILITIES.filter((each) => each !== "out")];
+const isSidelineKind = (choice: AvailabilityChoice): choice is SidelineKind => (SIDELINE_KINDS as readonly string[]).includes(choice);
+/** What the admin set him to as a choice: his kind where he is out. */
+const chosenOf = ({ set, setKind }: AvailabilityRow): AvailabilityChoice => setKind ?? (set === "out" ? "injury" : (set ?? FEED_CHOICE));
 /** Every column is words, so every head sits on the left. */
 const LEFT = () => "px-2 text-left";
 
@@ -97,7 +103,7 @@ function SetByHand({ rows, picked, pick }: { rows: readonly AvailabilityRow[]; p
                     </button>
                   </th>
                   <td className={`px-2 ${availabilityClass(row.feed)}`}>{AVAILABILITY_WORDS[row.feed]}</td>
-                  <td className={`px-2 font-semibold ${row.set === null ? "" : availabilityClass(row.set)}`}>{row.set === null ? null : AVAILABILITY_WORDS[row.set]}</td>
+                  <td className={`px-2 font-semibold ${row.set === null ? "" : availabilityClass(row.set)}`}>{row.set === null ? null : setToWords({ set: row.set, setKind: row.setKind })}</td>
                 </tr>
               );
             })}
@@ -133,12 +139,14 @@ function PlayerAvailability({ code, seam, pick }: { code: number; seam: AdminSea
           name={name}
           options={CHOICES}
           words={availabilityChoiceWords}
-          chosen={row.set ?? FEED_CHOICE}
+          chosen={chosenOf(row)}
           disabled={change.busy}
           onChoose={(choice) => {
             // Picked, so his panel stays up once he is off the list of those set by hand.
             pick(code);
-            void change.run(() => seam.setAvailability(code, choice === FEED_CHOICE ? null : choice));
+            void change.run(() =>
+              choice === FEED_CHOICE ? seam.setAvailability(code, null) : isSidelineKind(choice) ? seam.setAvailability(code, "out", choice) : seam.setAvailability(code, choice),
+            );
           }}
         />
         <Problem problem={change.problem} />
