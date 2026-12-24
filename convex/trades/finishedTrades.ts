@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { pickWords } from "../mail/tradeLetterWords";
-import type { TradedSide } from "../schema/squads";
+import type { tradedSide } from "../schema";
 import { takeShown } from "../shared/cappedRead";
 import { seasonStartAt } from "../shared/time";
 import { namedPicks, tradedPlayer, type TradedPlayer } from "./tradedPlayers";
@@ -28,7 +28,7 @@ export const finishedTrade = v.object({
 export type FinishedTrade = Infer<typeof finishedTrade>;
 
 /** A side's pick as Closed offers names one; a trade holding a pick holds one each way. */
-const pickOf = ({ picks: [pick] }: TradedSide) => (pick === undefined ? null : pickWords(pick.round, pick.teamName));
+const pickOf = ({ picks: [pick] }: Infer<typeof tradedSide>) => (pick === undefined ? null : pickWords(pick.round, pick.teamName));
 
 /** The team's trades that went through since the season `now` falls in began, newest first, each
  *  team named as it was then. `shown` shows a player as the screen does. */
