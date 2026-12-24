@@ -10,6 +10,7 @@ import { flagOf, playerFlagShape } from "../shared/playerAvailability";
 import { clubsByCode, hasLeft, type Clubs } from "../shared/players";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
 import { CLEAN_SHEETS, EVENT_STATS, MINUTES_STAT, SAVES } from "../stats/matchRecords";
+import { notPlayingOf } from "../scouting/notPlaying";
 import { seasonPointsIn } from "../stats/seasonPoints";
 import { newestSeasonWithTotals, playerSeasonTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
@@ -105,6 +106,9 @@ const squadRow = v.object({
   stats: v.union(seasonStats, v.null()),
   /** Whether he can play, and why not (spec/06, Availability). */
   ...playerFlagShape.fields,
+  /** No minutes in his club's last few finished gameweeks (notPlaying.ts `notPlayingOf`), so tagged
+   *  (spec/05 `S05.83`). */
+  notPlaying: v.boolean(),
 });
 export type SquadRow = Infer<typeof squadRow>;
 
@@ -158,6 +162,10 @@ export const ofMyTeam = query({
     const { held, unheld } = await heldOrNot(ctx, await squadOf(ctx, team._id));
     const seasonPointsOf = await seasonPointsIn(ctx, leagueId, held.map(({ player }) => player.code));
     const lineOf = await cardLinesIn(ctx, leagueId);
+    const notPlaying = await notPlayingOf(
+      ctx,
+      held.map(({ player }) => player.code),
+    );
     const players = await Promise.all(
       held.map(async ({ row, player }) => {
         const positions = await positionsOfNow(player.code);
@@ -186,6 +194,7 @@ export const ofMyTeam = query({
       ...squadEleven(matches),
       stats,
       ...flag,
+      notPlaying: notPlaying.has(player.code),
     }));
     rows.sort(bySquadOrder);
     const rules = await rulesInForceNow(ctx, leagueId);
