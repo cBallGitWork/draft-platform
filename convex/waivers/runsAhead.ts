@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { begunBy, earliestOf, isLocked, latestBegun, latestOf, nextDeadline, type LeagueDeadlines } from "../gameweeks/deadline";
-import { gameweekDeadline } from "../gameweeks/nextGameweek";
+import { turnsInHour } from "../gameweeks/hourAnswers";
+import { deadlineMapOf, gameweekDeadline } from "../gameweeks/nextGameweek";
 import { WAIVER_ORDERS, waiverRulesShape, type LeagueRules, type WaiverOrderType } from "../rules/leagueRulesShape";
 import { HOUR_MS, startOfMinute } from "../shared/time";
 import type { HeldPendingClaim, PendingClaim } from "./waiverClaims";
@@ -86,9 +87,6 @@ export function lockCandidates(deadlines: LeagueDeadlines, hour: number): number
 /** The run that can first take a player a run may take from `claimableFrom` on. */
 export type FirstRunOf = (claimableFrom: number) => RunAhead | null;
 
-/** The deadlines as a clock sent them. */
-export const deadlinesOf = (gameweeks: HeldWaiverClock["gameweeks"]): LeagueDeadlines => new Map(gameweeks.map(({ gameweek, deadline }) => [gameweek, deadline]));
-
 /** The gameweek under way at `now`, in the lock, or null outside it, given which gameweeks are
  *  under way: waiverLock.ts's `underWayIn`. Pure. */
 export function underWayAt(deadlines: LeagueDeadlines, underWay: readonly number[], now: number): number | null {
@@ -129,7 +127,7 @@ export function unmadeRunAt(times: UnmadeRunTimes, now: number): number | null {
  *  waiverLock.ts's `runInWaiverLock` has it. Pure. */
 function dueRunAt(clock: LockedRunTimes, now: number): number | null {
   const at = clock.timed ? unmadeRunAt(clock, now) : null;
-  const deadlines = deadlinesOf(clock.gameweeks);
+  const deadlines = deadlineMapOf(clock.gameweeks);
   if (at === null || underWayAt(deadlines, clock.underWay, now) !== null) return null;
   const begun = latestBegun(deadlines, now);
   const inTheLock = begun !== null && clock.lastEnded !== null && at >= (deadlines.get(begun) ?? Infinity) && at < clock.lastEnded;
@@ -139,7 +137,7 @@ function dueRunAt(clock: LockedRunTimes, now: number): number | null {
 /** `firstRunTaking` at `now`, from `clockOf`'s times or League home's: the run due (`dueRunAt`) for
  *  a player it takes, else the first that comes while its times are in force. */
 export function firstRunsAt(clock: LockedRunTimes, now: number): FirstRunOf {
-  const deadlines = deadlinesOf(clock.gameweeks);
+  const deadlines = deadlineMapOf(clock.gameweeks);
   const underWayNow = underWayAt(deadlines, clock.underWay, now);
   const stretches = runStretches(clock);
   const soonest = afterLastRun(clock, now);
@@ -179,7 +177,7 @@ export const nextRunAt = (times: RunTimes, now: number): number | null => nextRu
  *  so a changed one shows as soon as the run shown falls after the deadline it waits for (S03.11,
  *  S08.32). The player card's; Claims names the order in force, as its list is (waiverOrder.ts). */
 export function orderAt({ gameweeks, orders }: HeldWaiverClock, at: number): WaiverOrderType {
-  const begun = latestBegun(deadlinesOf(gameweeks), at);
+  const begun = latestBegun(deadlineMapOf(gameweeks), at);
   const inForce = orders.findLast(({ since }) => since === null || (begun !== null && since <= begun));
   if (inForce === undefined) throw new Error(`The waiver clock sent no bid order for ${new Date(at).toISOString()}`);
   return inForce.order;
@@ -199,8 +197,7 @@ export function endedAt(deadlines: LeagueDeadlines, underWay: readonly number[],
  *  see, with `underWay` as `clockOf` sends it: the one at the hour's start, and the one from each
  *  deadline passed in the hour. Pure. */
 export function endedInHour(deadlines: LeagueDeadlines, underWay: readonly number[], hour: number): (number | null)[] {
-  const turns = [...deadlines.values()].filter((at): at is number => at !== null && at > hour && at < hour + HOUR_MS);
-  return [...new Set([hour, ...turns].map((now) => endedAt(deadlines, underWay, now)))];
+  return [...new Set(turnsInHour(deadlines.values(), hour).map((now) => endedAt(deadlines, underWay, now)))];
 }
 
 /** Whether the free agent window is open at `now`, the lock aside: no gameweek begun yet, or a
@@ -217,7 +214,7 @@ export function windowOpenAt(deadlines: LeagueDeadlines, madeAt: number | null, 
  *  `ofLeague` sent for `now`'s hour: the order as the latest gameweek ended at `now` left it, the
  *  next runs and the free agent window. */
 export function waiversAt({ orders, madeAt, clock, ...held }: HeldWaivers, now: number): WaiversView {
-  const deadlines = deadlinesOf(clock.gameweeks);
+  const deadlines = deadlineMapOf(clock.gameweeks);
   const ended = endedAt(deadlines, clock.underWay, now);
   const teams = orders.find((order) => order.ended === ended)?.teams;
   if (teams === undefined) throw new Error(`The waiver order sent holds none with gameweek ${ended} the latest ended, at ${new Date(now).toISOString()}`);
@@ -264,6 +261,6 @@ export function cardActionAt(held: HeldCardAction, clock: HeldWaiverClock, now: 
   const { claimableFrom, won, ...claim } = held;
   const firstRun = firstRunsAt(clock, now)(claimableFrom);
   const order = orderAt(clock, firstRun?.at ?? now);
-  const wonBid = won !== null && (order === "rotating" || won.gameweek === endedAt(deadlinesOf(clock.gameweeks), clock.underWay, now));
+  const wonBid = won !== null && (order === "rotating" || won.gameweek === endedAt(deadlineMapOf(clock.gameweeks), clock.underWay, now));
   return { ...claim, firstRun, closed: bidsClosedAt(firstRun, now), order, wonBid };
 }
