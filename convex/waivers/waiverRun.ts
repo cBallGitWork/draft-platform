@@ -25,6 +25,7 @@ import { claimedName, leagueClaims } from "./claimRows";
 import { unmadeTimesOf } from "./waiverClock";
 import { latestEnded, runInWaiverLock } from "./waiverLock";
 import { orderNow, orderStateKept, windowShutSince, winnersNow, withWinnersLast, wonBy } from "./waiverOrder";
+import { bidLine } from "./waiverEmailWords";
 import { waiverRowsIn } from "./waiverPlayers";
 import { CHECK_MS, nextWaiverCheck, WAIVER_CHECK_EVERY } from "./waiverTimes";
 
@@ -54,8 +55,12 @@ async function claimQueues(ctx: QueryCtx, run: Run, onWaivers: readonly Doc<"wai
   return groupedBy(claims, ({ teamId }) => teamId);
 }
 
+/** How one bid went, as the results email says it to the manager who put it in. */
+type BidTold = { to: string; line: string };
+
 /** Tries the claims in the waiver order, a team that wins one going to the bottom, until none is
- *  left: the winners that now count, the latest last, and the teams that won at this run. It
+ *  left: the winners that now count, the latest last, the teams that won at this run, and how
+ *  each bid went, for whom (one that failed quietly left out). It
  *  empties `queues`, but for a team no longer in the league, whose claims are never tried. */
 async function playClaims(
   ctx: MutationCtx,
@@ -63,10 +68,11 @@ async function playClaims(
   queues: Queues,
   startOrder: Id<"teams">[],
   startWinners: Id<"teams">[],
-): Promise<{ winners: Id<"teams">[]; wonNow: Set<Id<"teams">> }> {
+): Promise<{ winners: Id<"teams">[]; wonNow: Set<Id<"teams">>; bids: BidTold[] }> {
   let order = startOrder;
   let winners = startWinners;
   const wonNow = new Set<Id<"teams">>();
+  const bids: BidTold[] = [];
   for (;;) {
     const team = order.find((teamId) => (queues.get(teamId)?.length ?? 0) > 0);
     if (team === undefined) break;
@@ -74,7 +80,8 @@ async function playClaims(
     for (let claim = queue.shift(); claim !== undefined; claim = queue.shift()) {
       const tried = await tryClaim(ctx, run, claim);
       await ctx.db.delete("waiverClaims", claim._id);
-      await report(ctx, run, claim, tried);
+      const result = await report(ctx, run, claim, tried);
+      if (result !== null) bids.push({ to: claim.by, line: bidLine(result) });
       if (tried.won) {
         winners = wonBy(winners, team);
         order = withWinnersLast(order, [team]);
@@ -83,7 +90,7 @@ async function playClaims(
       }
     }
   }
-  return { winners, wonNow };
+  return { winners, wonNow, bids };
 }
 
 /** Clears what the run leaves: the claims never tried, and the players nobody won, free agents now,
@@ -148,13 +155,17 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
   };
   const queues = await claimQueues(ctx, run, onWaivers);
   const order = await orderNow(ctx, league, season, state, gameweek);
-  const { winners, wonNow } = await playClaims(ctx, run, queues, order, startWinners);
+  const { winners, wonNow, bids } = await playClaims(ctx, run, queues, order, startWinners);
   // Each team that won picks its first lineup again once, from its squad after all its claims: the
   // run is one transaction, so nobody sees a lineup between them, and once per claim won read
   // too much for a busy run (#1538).
   for (const teamId of wonNow) await pickFirstLineupAgain(ctx, leagueId, teamId);
   await tidyUp(ctx, run, queues, order);
   await save(winners, at);
+  // One email to each manager who had a bid (spec/11 S11.1; waiverEmails.ts).
+  if (bids.length === 0) return;
+  const managers = [...groupedBy(bids, ({ to }) => to)].map(([to, his]) => ({ to, lines: his.map(({ line }) => line) }));
+  await ctx.scheduler.runAfter(0, internal.waivers.waiverEmails.emailResults, { leagueName: league.name, managers });
 }
 
 /** Runs the league's waivers for its run time `at`, unless already run for it: every claim or none (waiverRunRetries.ts). */

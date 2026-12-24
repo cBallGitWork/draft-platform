@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
+import { pickColoursLetter } from "../../../convex/mail/letterWords";
 import { LATEST_LETTERS } from "../../../convex/mail/mailLimits";
 import { MINUTE_MS } from "../../../convex/shared/time";
-import { actingAs, addManagers, adminCreatesLeague, ANN, BOB, CAT, COMMISSIONER, TEST_LEAGUE_TEAMS } from "../../support/convex/leagues.harness";
+import { actingAs, addManagers, adminCreatesLeague, ANN, BOB, CAT, COMMISSIONER, LEAGUE_NAME, TEAM_1, TEST_LEAGUE_TEAMS } from "../../support/convex/leagues.harness";
 import { holdPlayers, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 
@@ -28,6 +29,8 @@ const mailOf = async (email: string) => (await actingAs(w.t, email)).query(api.m
 /** The subjects of `email`'s letters in Needs you, and in Unread. */
 const needsYouOf = async (email: string) => (await mailOf(email)).filter((letter) => letter.needsYou).map(({ subject }) => subject);
 const unreadOf = async (email: string) => (await mailOf(email)).filter((letter) => !letter.read).map(({ subject }) => subject);
+/** Asked of every manager here, as none has saved his team's colours (S12.33; coloursLetter tests). */
+const PICK_COLOURS = pickColoursLetter(TEAM_1, false).subject;
 /** `email`'s one letter whose subject matches `subject`. */
 const letterAbout = async (email: string, subject: RegExp) => {
   const found = (await mailOf(email)).filter((letter) => subject.test(letter.subject));
@@ -66,7 +69,7 @@ describe("each letter ends with one link (S16.2)", () => {
 });
 
 describe("Needs you and Unread (S16.3)", () => {
-  test("BG-207 S16.3: Needs you holds the offer and the lineup letter only; Unread holds every unread letter", async () => {
+  test("BG-207 S16.3: Needs you holds the offer, the lineup letter and the colours to pick only; Unread holds every unread letter", async () => {
     await w.deadlineLettersDue();
     await annOffersForSaka();
     await holdPlayers(w.t, [9100]);
@@ -75,7 +78,8 @@ describe("Needs you and Unread (S16.3)", () => {
     await w.runWaivers();
 
     const needs = await needsYouOf(BOB);
-    expect(needs).toHaveLength(2);
+    expect(needs).toHaveLength(3);
+    expect(needs).toContain(PICK_COLOURS);
     expect(needs).toContain((await letterAbout(BOB, /offered .* a trade$/)).subject);
     expect(needs).toContain((await deadlineLetterOf(BOB)).subject);
     expect(await unreadOf(BOB)).toContain((await letterAbout(BOB, /won the bid for Player 9100$/)).subject);
@@ -102,7 +106,7 @@ describe("Needs you and Unread (S16.3)", () => {
 
     const latest = (await (await actingAs(w.t, BOB)).query(api.mail.mail.latest, { leagueId: w.leagueId }))!;
     expect(latest.letters.map(({ letterId }) => letterId)).not.toContain(offer.letterId);
-    expect(latest.needsYou).toEqual([offer]);
+    expect(latest.needsYou).toEqual([offer, await letterAbout(BOB, /^Pick your team/)]);
   });
 
   test("S16.1 S16.3: a Mail widget in another league holds none of this league's letters, Needs you's included (#2575)", async () => {
@@ -113,9 +117,9 @@ describe("Needs you and Unread (S16.3)", () => {
     const bob = await actingAs(w.t, BOB);
     const here = (await bob.query(api.mail.mail.latest, { leagueId: w.leagueId }))!;
     const there = (await bob.query(api.mail.mail.latest, { leagueId: otherLeague }))!;
-    expect(here.needsYou).toHaveLength(1);
-    expect(there.needsYou).toEqual([]);
-    expect(there.letters.map(({ leagueName }) => leagueName)).toEqual(["Other"]);
+    expect(here.needsYou.map(({ leagueName }) => leagueName)).toEqual([LEAGUE_NAME, LEAGUE_NAME]);
+    expect(there.needsYou.map(({ subject, leagueName }) => ({ subject, leagueName }))).toEqual([{ subject: PICK_COLOURS, leagueName: "Other" }]);
+    expect(there.letters.map(({ leagueName }) => leagueName)).toEqual(["Other", "Other"]);
   });
 
   test("BG-210 S16.3: under a veto the trade to review is in the commissioner's Needs you, never the manager's", async () => {

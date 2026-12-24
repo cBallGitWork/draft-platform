@@ -1,5 +1,6 @@
 import { v, type Infer } from "convex/values";
-import { mutation, type QueryCtx } from "../_generated/server";
+import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { takeTodaysEmail } from "../outbound/emailLimit";
 import { SWITCHABLE_EMAILS, switchableEmail } from "../schema";
 import { callerEmail } from "../shared/leagueAccess";
 
@@ -17,6 +18,16 @@ const offRowOf = (ctx: QueryCtx, email: string, kind: SwitchableEmail) =>
 /** Whether `email` gets the `kind` email: yes, until he switches it off (S25.4). */
 export const emailOn = async (ctx: QueryCtx, email: string, kind: SwitchableEmail): Promise<boolean> =>
   (await offRowOf(ctx, email, kind)) === null;
+
+/** Counts one of today's emails for the `kind` email to `to`: false, so it isn't to be sent, where he
+ *  has switched it off, or where the day's are all gone, which is logged as `news` he wasn't emailed
+ *  (../outbound/emailLimit.ts). */
+export async function takeSwitchedEmail(ctx: MutationCtx, to: string, kind: SwitchableEmail, news: string): Promise<boolean> {
+  if (!(await emailOn(ctx, to, kind))) return false;
+  if (await takeTodaysEmail(ctx)) return true;
+  console.warn(`${to} wasn't emailed ${news}: the day's emails are all gone`);
+  return false;
+}
 
 /** The emails `email` has switched off. */
 export async function emailsOffOf(ctx: QueryCtx, email: string): Promise<SwitchableEmail[]> {

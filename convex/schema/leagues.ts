@@ -199,6 +199,15 @@ export const leagueEvent = v.union(
     called: v.optional(feedCalled),
     overridesRemoved: v.array(v.string()),
   }),
+  /** The admin moved a played match to another gameweek, or cleared his move (spec/07 S07.9), which
+   *  changes points in this league: null for no gameweek. */
+  v.object({
+    kind: v.literal("matchMoved"),
+    fixtureCode: v.number(),
+    matchName: v.string(),
+    from: v.union(v.number(), v.null()),
+    to: v.union(v.number(), v.null()),
+  }),
   /** A commissioner's fixture edit (spec/09, Fixture edits; #1208): `swapped` the two sides moved
    *  between two games in the gameweek, and `games` those two games after, each side by name and
    *  the league's average as null. */
@@ -260,6 +269,9 @@ export const leagueTables = {
     /** The latest gameweek whose deadline letter Mail has filed (../mail/deadlineLetter.ts), so
      *  each is filed once; absent before the first. */
     deadlineLetterFiled: v.optional(v.number()),
+    /** Each gameweek whose final scores were stored and have since been dropped, to be stored again
+     *  (../table/finalScores.ts), so its result letters aren't filed twice (S16.5); absent with none. */
+    scoresDropped: v.optional(v.array(v.number())),
   })
     .index("by_leagueId", ["leagueId"])
     .index("by_waiversAt", ["waiversAt"])

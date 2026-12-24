@@ -90,7 +90,8 @@ test("a crashed run is tried again at once and makes every claim; a second run f
   await runWithRetries();
   expect(await w.stateOf(LATE)).toMatchObject({ kind: "onWaivers" });
   await everyJobRuns(w.t);
-  expect(sent).toEqual([]);
+  // Only the results of the run that was made, once each (S11.1): the admin hears nothing.
+  expect(sent.map(({ to }) => to).toSorted()).toEqual([BOB, CAT].toSorted());
 });
 
 test(`still failing after ${RUN_TRIES} tries, the admin is emailed once and managers see "Waivers delayed" until it runs (S08.23)`, async () => {
@@ -147,5 +148,5 @@ test("a league whose waivers can't be checked for a run due emails the admin why
   vi.setSystemTime(Date.now() + 5 * MINUTE_MS);
   await cronLooks();
   expect(await claimedBy()).toHaveLength(CLAIMS.length);
-  expect(sent).toHaveLength(1);
+  expect(sent.filter(({ to }) => to === ADMIN)).toHaveLength(1);
 });

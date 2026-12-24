@@ -10,6 +10,7 @@ import { joinSquad } from "../squads/joinSquad";
 import { placeOf, squadCodes } from "../squads/squadPlace";
 import type { LimitsBroken } from "../squads/squads";
 import { joinBreaks } from "./joiningLimits";
+import type { BidResult } from "./waiverEmailWords";
 import { dropAndTell } from "./waiverPlayers";
 
 // One claim tried at a waiver run (waiverRun.ts), and what it did told (spec/08 Waivers and free
@@ -97,17 +98,21 @@ export async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverCla
 }
 
 /** Files what a tried claim did, its drop told already (`tryClaim`): the claim as a squad move, the
- *  league's letter for one that won, and its manager's alone for one that failed, unless it failed quietly. */
-export async function report(ctx: MutationCtx, { league, nameOf }: Run, claim: Doc<"waiverClaims">, tried: Tried): Promise<void> {
+ *  league's letter for one that won, and its manager's alone for one that failed, unless it failed quietly.
+ *  Returns how it went, for his waiver results email (waiverEmails.ts): null where it failed quietly. */
+export async function report(ctx: MutationCtx, { league, nameOf }: Run, claim: Doc<"waiverClaims">, tried: Tried): Promise<BidResult | null> {
   const playerName = await nameOf(claim.playerCode);
   const dropName = claim.dropCode === null ? null : await nameOf(claim.dropCode);
   if (!tried.won) {
-    if (tried.why !== null) await fileLetter(ctx, league, "waivers", [claim.by], claimFailedLetter({ playerName, dropName, why: tried.why }));
-    return;
+    if (tried.why === null) return null;
+    const failed = { playerName, dropName, why: tried.why };
+    await fileLetter(ctx, league, "waivers", [claim.by], claimFailedLetter(failed));
+    return failed;
   }
   const team = await teamIn(ctx, league._id, claim.teamId);
   const onTeam = { teamId: team._id, teamName: team.name };
   const dropped =
     claim.dropCode === null || dropName === null || tried.went === null ? null : { playerCode: claim.dropCode, playerName: dropName, ...tried.went };
   await recordEvent(ctx, league._id, claim.by, { kind: "playerClaimed", playerCode: claim.playerCode, playerName, ...onTeam, dropped }, { unread: true });
+  return { playerName, dropName, why: null };
 }
