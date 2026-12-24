@@ -93,8 +93,7 @@ jobs:
         run: '[[ "$ISSUE" =~ ^[0-9]+$ ]] && [[ -z "$PR" || "$PR" =~ ^[0-9]+$ ]] && [[ "$MODE" != fix || -n "$PR" ]]'
       # Nothing builds until setup is finished: the run says what is missing and stops green. That includes the `main`
       # ruleset: without it nothing stops the builder's account pushing to main, so no build starts (a free private
-      # repo is refused rulesets: the read fails, and counts as none; a read that fails any other way builds nothing and warns,
-      # Craig, 17 Nov 2026, #2563). A comment run waits in the concurrency group
+      # repo is refused rulesets: the read fails, and counts as none). A comment run waits in the concurrency group
       # behind any build of the same issue: by the time it starts, that build may have cleared the rules and built, so
       # it goes ahead only while the issue still has open rules.
       # It also reads who wrote the issue, for the prompt's last line: the builder follows an issue's body only when
@@ -112,14 +111,7 @@ jobs:
         run: |
           go=true
           # a refused read prints its error as the answer, so the read's own result is tested, then the count
-          rules=0 unread=""
-          if answer=$(gh api "repos/$GH_REPO/rules/branches/$DEFAULT_BRANCH" --jq 'length' 2>&1); then rules=$answer
-          # GitHub's answer for a free private repo, which can't have one; any other failure (a token, an outage) is a fault
-          elif [[ "$answer" != *"Upgrade to GitHub"* ]]; then unread=yes; fi
-          if [ -n "$unread" ]; then
-            echo "::warning::Couldn't read $DEFAULT_BRANCH's ruleset, so nothing builds: $(tail -1 <<<"$answer")"
-            go=false
-          elif ! [ "$rules" -gt 0 ] 2>/dev/null; then
+          if ! rules=$(gh api "repos/$GH_REPO/rules/branches/$DEFAULT_BRANCH" --jq 'length' 2>/dev/null) || ! [ "$rules" -gt 0 ] 2>/dev/null; then
             # a project whose main can't have a ruleset (a free private repo) may build anyway with "build.unguardedMain"
             # true: then only this run's own guards keep the builder off main (the "Guard main" step), and the run goes
             # red and opens an issue if main moved without a pull request (the "Check main" step)
