@@ -10,6 +10,10 @@ export const HOUR_MS = MINUTES_PER_HOUR * MINUTE_MS;
 export const DAY_MS = 24 * HOUR_MS;
 export const WEEK_MS = 7 * DAY_MS;
 
+/** A match's first half ends at 45 minutes and its second at 90, each before its stoppage time. */
+export const HALF_MINUTES = 45;
+export const FULL_MINUTES = 90;
+
 /** The start of the minute `at` falls in: what a screen judges the clock by (src/shared/useMinute.ts). */
 export const startOfMinute = (at: number): number => at - (at % MINUTE_MS);
 

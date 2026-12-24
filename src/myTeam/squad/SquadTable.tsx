@@ -5,7 +5,7 @@ import { ClubTag } from "../../ui/ClubName";
 import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
 import { Placeholder } from "../../ui/Placeholder";
 import { PointsFigure } from "../../ui/PointsFigure";
-import { PositionCodes } from "../../ui/PositionCodes";
+import { PositionChipRow } from "../../ui/PositionChip";
 import { flagWords, unheldPlayerWords } from "../../shared/words";
 import type { TeamSquad } from "../seam";
 import { StatusMark } from "../../ui/StatusMark";
@@ -23,9 +23,9 @@ const COLUMNS: readonly Column[] = ["number", "positions", "player", "season", "
 /** Words on the left; every other column on the right, Next 3 too, as the picture has it. */
 const WORDS: readonly Column[] = ["positions", "player"];
 
-/** The squad's cells: the data's 20px line with 4px above and below, a 28px row on the desk
- *  (plate.md, Decided). */
-export const squadCellClass = (words: boolean) => `${cellClassOf(words)} py-1`;
+/** The squad's cells, a head and the cells under it: a 28px row on the desk (plate.md, Decided). */
+export const squadCellClass = (words: boolean) => `${cellClassOf(words)} py-1 lg:py-0.5`;
+export const SQUAD_ROW = "border-t border-panel-rule lg:h-row";
 const cellClasses = (column: Column) => squadCellClass(WORDS.includes(column));
 
 /** The Stats view (the approved picture): each player's season in one row, the bench's names
@@ -95,7 +95,7 @@ function SquadCell({ column, player, starts, marks, isSelected, onSelect }: { co
     case "positions":
       return (
         <td className={`${className} whitespace-nowrap`}>
-          <PositionCodes positions={player.positions} spaced />
+          <PositionChipRow positions={player.positions} />
         </td>
       );
     case "player":
@@ -121,7 +121,7 @@ export function PlayerRow({ code, isSelected, onSelect, children }: { code: numb
     <tr
       onClick={() => onSelect(code)}
       aria-current={isSelected || undefined}
-      className="cursor-pointer border-t border-panel-rule aria-current:bg-name-plate aria-current:shadow-current-edge"
+      className={`${SQUAD_ROW} cursor-pointer aria-current:bg-name-plate aria-current:shadow-current-edge`}
     >
       {children}
     </tr>
@@ -147,7 +147,7 @@ export function PlayerCell({ className, player, starts, marks, isSelected, onSel
         {player.name}
         {!starts && <span className="sr-only">, {benchWords}</span>}
       </button>{" "}
-      <ClubTag club={player.club} className="text-muted" />
+      <ClubTag club={player.club} className="font-normal text-muted" />
       {flagWords(player) !== null && " "}
       <StatusMark flag={player} className="size-3 align-middle" />
       <PositionMarks marks={marks} />

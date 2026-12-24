@@ -8,7 +8,7 @@ import { pickName, unheldTradedWords } from "./tradeWords";
 
 // A player in a trade as the Trades screen shows him (#383; docs/design/approved/trades): name,
 // main position and club only. Split from tradeScreen.ts, so its open offers and closedOffers.ts's
-// closed ones show him alike.
+// closed ones show him alike; My team's History shows its players so too (squads/teamTransactions.ts).
 
 export const tradedPlayer = v.object({
   code: v.number(),

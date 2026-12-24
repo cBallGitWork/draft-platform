@@ -311,14 +311,12 @@ describe("open offers close", () => {
     expect(await w.offers()).toHaveLength(1);
   });
 
-  test("through a gameweek the league doesn't play, from its deadline until its last match is over (spec/13)", async () => {
+  test("a gameweek the league skips shuts nothing: an offer is made while its matches are on, and stays open (S13.16)", async () => {
     await (await actingAs(w.t, COMMISSIONER)).mutation(api.gameweeks.leagueGameweeks.setUsed, { leagueId: w.leagueId, gameweek: 5, used: false });
     await w.gameweekEnds(5);
     await w.matchIs(5, "live");
-    await expectRefused(w.offer(CAT, w.bobsTeam, [RICE], [PALMER]), offerRefusals.unusedGameweek);
-
-    await w.matchIs(5, "fullTime");
     await w.offer(CAT, w.bobsTeam, [RICE], [PALMER]);
+    await w.closeDue();
     expect(await w.offers()).toHaveLength(1);
   });
 });

@@ -1,6 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { PREMIER_LEAGUE, premierLeagueOnly } from "../shared/competitions";
+import { startRowsOf } from "./gameweekStarts";
 
 // A league's gameweeks are the Premier League's rounds, the competition every league plays for now
 // (S20.39): each season's their own rows of `rounds`, keyed on competition, season and number, so
@@ -35,6 +36,11 @@ function newestGameweek(ctx: QueryCtx) {
 export async function seasonGameweekCount(ctx: QueryCtx): Promise<number> {
   const latestMatch = await ctx.db.query("fixtures").withIndex("by_gameweek_and_droppedAt").order("desc").filter((q) => q.and(q.eq(q.field("droppedAt"), undefined), premierLeagueOnly(q))).first();
   return Math.max((await newestGameweek(ctx))?.number ?? 0, latestMatch?.gameweek ?? 0);
+}
+
+/** The gameweeks of `season` that have begun, as recorded, in gameweek order. */
+export async function startedGameweeks(ctx: QueryCtx, season: number): Promise<number[]> {
+  return (await startRowsOf(ctx, season)).map(({ gameweek }) => gameweek);
 }
 
 /** The held row of a round a feed sent, or null: its own competition's and season's, never

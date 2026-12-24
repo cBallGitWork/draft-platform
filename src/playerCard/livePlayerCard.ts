@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useCallback, useMemo } from "react";
 import { api } from "../../convex/_generated/api";
 import { cardActionAt } from "../../convex/waivers/runsAhead";
-import { answerOf, refusalOf } from "../shared/refusal";
+import { refusalOf } from "../shared/refusal";
 import { useFirstRuns, useWaiverClock } from "../shared/useFirstRuns";
 import { liveScouts } from "../scouting/scouts/liveScouts";
 import { liveShortlist } from "../scouting/shortlist/liveShortlist";
@@ -46,8 +46,7 @@ export const livePlayerCard: PlayerCardSeam = {
     return useMemo<WaiverChanges>(
       () => ({
         drop: (leagueId, playerCode) => refusalOf(() => drop({ leagueId, playerCode }), "Dropping a player", waiverFailedWords),
-        claim: (leagueId, playerCode, dropCode) =>
-          answerOf(async () => ({ claimId: await putIn({ leagueId, playerCode, dropCode }) }), "Claiming a player", waiverFailedWords),
+        claim: (leagueId, playerCode, dropCode) => refusalOf(() => putIn({ leagueId, playerCode, dropCode }), "Claiming a player", waiverFailedWords),
         withdraw: (leagueId, claimId) => refusalOf(() => withdraw({ leagueId, claimId }), "Withdrawing a claim", waiverFailedWords),
         pickUp: (leagueId, playerCode, dropCode) => refusalOf(() => pickUp({ leagueId, playerCode, dropCode }), "Picking up a free agent", waiverFailedWords),
       }),
