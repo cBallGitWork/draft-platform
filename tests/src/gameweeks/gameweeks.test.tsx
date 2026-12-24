@@ -147,6 +147,17 @@ describe("the gameweeks page", () => {
     expect(within(rowOf(SCORING_START)).getByText(scoringStartsWords)).toBeTruthy();
   });
 
+  it("the scoring start still says so once it has begun, and only it", async () => {
+    const app = openApp(COMMISSIONER_PATH, commissioner);
+    app.gameweeks.useLeagueGameweeks.mockReturnValue({ ...app.gameweeks.view, scoringStart: BEGUN });
+    app.becomes(commissioner);
+    await tickBox(PL_GAMEWEEKS);
+
+    expect(within(rowOf(BEGUN)).getByText(begunWords)).toBeTruthy();
+    expect(within(rowOf(BEGUN)).getByText(scoringStartsWords)).toBeTruthy();
+    expect(within(rowOf(BEGUN - 1)).queryByText(scoringStartsWords)).toBeNull();
+  });
+
   it("unticking a gameweek asks for it to be left out", async () => {
     const app = openApp(COMMISSIONER_PATH, commissioner);
     await userEvent.click(await tickBox(17));
