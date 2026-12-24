@@ -135,6 +135,12 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
 - After Best XI, a line under the toolbar lists who came in and who dropped out until the next move,
   "In: Saka, Rice. Out: Bogle, Palmer.", or says nobody did (Craig, 24 Dec 2026: "Yes, build and
   ship"). `S05.77`
+- After a change of formation, the same line says who came in and who dropped out, in Best XI's
+  words, beside anything it says about instructions: a 4-2-3-1 that benches Gross says "Out:
+  Gross." (Craig, 24 Dec 2026, on #3799: "file them"). `S05.80`
+- The eleven a formation leaves is the one its preview showed. Where the squad can't fill the
+  shape, the preview marks each slot left empty and says how many men short before it is picked
+  (Craig, 24 Dec 2026, on #3799: "file them"). `S05.81`
 
 ## What the pitch shows
 

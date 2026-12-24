@@ -38,7 +38,8 @@ describe("team instructions", () => {
     const app = await openedPitch();
     await userEvent.selectOptions(picker("attacking"), "Boot it to the big man");
     await pickFormation("4-4-2");
-    expect(await screen.findByText("Boot it to the big man needs one up top and no wingers: switched to Play out from the back")).toBeTruthy();
+    // After who came in and who dropped out (S05.80).
+    expect(await screen.findByText(/Boot it to the big man needs one up top and no wingers: switched to Play out from the back$/)).toBeTruthy();
     expect(picker("attacking").value).toBe("playOutFromTheBack");
     expect(app.myTeam.lineupChanges.save.mock.lastCall![1].instructions).toEqual({ attacking: "playOutFromTheBack", defensive: OPEN_PICKED.defensive });
   });
@@ -48,7 +49,7 @@ describe("team instructions", () => {
     await userEvent.selectOptions(picker("attacking"), "Boot it to the big man");
     // Not among the Formation keys: picked in the window. Its front three has wingers.
     await pickFormation("3-4-3");
-    expect(await screen.findByText("Boot it to the big man needs one up top and no wingers: switched to Play out from the back")).toBeTruthy();
+    expect(await screen.findByText(/Boot it to the big man needs one up top and no wingers: switched to Play out from the back$/)).toBeTruthy();
   });
 
   it("keeps a pick the new formation allows, with no line", async () => {
