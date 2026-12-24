@@ -4,7 +4,22 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { mapSportmonksMatch } from "../../convex/football/sportmonks/sportmonksMatch.ts";
 import { SM_STATE } from "../../convex/football/sportmonks/sportmonksIds.ts";
-import { leagueUrl, liveFixturesUrl, POSITIONS_SQUAD_INCLUDES, scheduleUrl, seasonTeamsUrl, teamSheetsUrl } from "../../convex/football/sportmonks/sportmonksUrls.ts";
+import { labelOf } from "../../convex/football/sportmonks/sportmonksPositions.ts";
+import {
+  leagueSeasonsUrl,
+  leagueUrl,
+  lineupsUrl,
+  liveFixturesUrl,
+  POSITIONS_SQUAD_INCLUDES,
+  scheduleUrl,
+  seasonTeamsUrl,
+  teamSheetsUrl,
+} from "../../convex/football/sportmonks/sportmonksUrls.ts";
+import { SEEDED_MANAGERS } from "../../convex/e2e/seed.ts";
+import { areasOf } from "../../convex/lineup/pitch.ts";
+import { labelPositions } from "../../convex/positions/positionTables.ts";
+import { areaMinimumsOf, FIRST_RULES } from "../../convex/rules/firstRules.ts";
+import { squadMaximumFor, STARTING_SQUAD_MAXIMUMS } from "../../convex/rules/squadMaximums.ts";
 import { DEFAULT_DEADLINE_RULE } from "../../convex/gameweeks/deadline.ts";
 import { OUTSIDE_WORLD_SETTING } from "../../convex/outbound/deploymentSettings.ts";
 import { RESEND_API_URL } from "../../convex/outbound/resend.ts";
@@ -13,7 +28,8 @@ import { PREMIER_LEAGUE } from "../../convex/shared/competitions.ts";
 import { HOUR_MS, MINUTE_MS } from "../../convex/shared/time.ts";
 import { DEADLINE_BEFORE_KICKOFF_MS, FAKE_PATH, RECORDED_GAMEWEEK, shiftTimes, startFakeWorld } from "../../scripts/fake-world.mjs";
 import { MATCH, recordedMatch } from "../support/recorded/gw6.payloads.ts";
-import { recordedSeason } from "../support/recorded/season.payloads.ts";
+import { SHEET } from "../support/recorded/positions.payloads.ts";
+import { FIXTURE_CODE, recordedSeason } from "../support/recorded/season.payloads.ts";
 import { linkIn, newestMatch } from "../../scripts/sign-in-inbox.mjs";
 
 // Arsenal v Leeds, gameweek 6's first kickoff in the recording.
@@ -68,6 +84,39 @@ test("S20.17: every gameweek after the one the run plays is still to come", asyn
   expect(statesOf(RECORDED_GAMEWEEK + 1)).toEqual(new Set([SM_STATE.notStarted]));
 });
 
+test("S20.17, S04.34: the positions read gives every man in the squads a position", async () => {
+  await started();
+  const squads = (await read(seasonTeamsUrl(THIS_SEASON, 1))).body.data;
+  const placed = (await read(seasonTeamsUrl(THIS_SEASON, 1, POSITIONS_SQUAD_INCLUDES))).body.data;
+  const men = (teams) => teams.flatMap((team) => team.players.map(({ player_id }) => player_id)).sort();
+  expect(men(placed)).toEqual(men(squads));
+  const unplaced = placed.flatMap((team) => team.players).filter(({ player }) => labelPositions(labelOf(player) ?? "") === null);
+  expect(unplaced).toEqual([]);
+  expect((await read(leagueSeasonsUrl(PREMIER_LEAGUE))).body.data.seasons.length).toBeGreaterThan(1);
+  expect(fake.misses()).toEqual([]);
+});
+
+test("S20.17, S03.13: the squads hold enough men in each area for a seeded league of four to fill its squads", async () => {
+  await started();
+  const placed = (await read(seasonTeamsUrl(THIS_SEASON, 1, POSITIONS_SQUAD_INCLUDES))).body.data;
+  const men = placed.flatMap((team) => team.players).map(({ player }) => areasOf(labelPositions(labelOf(player)) ?? []));
+  const maximum = squadMaximumFor(STARTING_SQUAD_MAXIMUMS, SEEDED_MANAGERS);
+  expect(men.length).toBeGreaterThanOrEqual(SEEDED_MANAGERS * maximum);
+  for (const [area, minimum] of Object.entries(areaMinimumsOf(FIRST_RULES))) {
+    expect(men.filter((areas) => areas.includes(area)).length, area).toBeGreaterThanOrEqual(SEEDED_MANAGERS * minimum);
+  }
+});
+
+test("S20.17: a line-ups read answers with the matches asked for that are recorded whole, and misses nothing", async () => {
+  await started();
+  const unrecorded = FIXTURE_CODE.arsenalVCoventry;
+  const { status, body } = await read(lineupsUrl([unrecorded, HULL_EVERTON, SHEET.newcastleOct]));
+  expect(status).toBe(200);
+  expect(body.data.map(({ id }) => id)).toEqual([HULL_EVERTON, SHEET.newcastleOct]);
+  expect(body.data[0].lineups).toEqual(recordedMatch().lineups);
+  expect(fake.misses()).toEqual([]);
+});
+
 test("the fake's deadline is every new league's own", () => {
   expect(DEADLINE_BEFORE_KICKOFF_MS).toBe(DEFAULT_DEADLINE_RULE.minutesBeforeFirstKickoff * MINUTE_MS);
 });
@@ -98,15 +147,11 @@ test("S20.17: an address with no recording answers 404 naming it, and is listed 
   const missed = await read(leagueUrl(SCOTLAND));
   expect(missed.status).toBe(404);
   expect(missed.body.error).toContain(leagueUrl(SCOTLAND));
-  // Known in part is not recorded: the squads were not recorded with positions.
-  expect((await read(seasonTeamsUrl(THIS_SEASON, 1, POSITIONS_SQUAD_INCLUDES))).status).toBe(404);
+  // Known in part is not recorded: a second page of squads.
+  expect((await read(seasonTeamsUrl(THIS_SEASON, 2))).status).toBe(404);
   const anthropic = await fetch(outsideUrl("https://api.anthropic.com/v1/messages"), { method: "POST", body: "{}" });
   expect(anthropic.status).toBe(404);
-  expect(fake.misses()).toEqual([
-    `GET ${leagueUrl(SCOTLAND)}`,
-    `GET ${seasonTeamsUrl(THIS_SEASON, 1, POSITIONS_SQUAD_INCLUDES)}`,
-    "POST https://api.anthropic.com/v1/messages",
-  ]);
+  expect(fake.misses()).toEqual([`GET ${leagueUrl(SCOTLAND)}`, `GET ${seasonTeamsUrl(THIS_SEASON, 2)}`, "POST https://api.anthropic.com/v1/messages"]);
   expect(await (await fetch(`${fake.url}${FAKE_PATH}/misses`)).json()).toEqual(fake.misses());
 });
 
