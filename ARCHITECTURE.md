@@ -97,7 +97,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   each key keeps FPL's name for it (`code`, `playerCode`, `clubCode`, `fixtureCode`).
 - Every football row (`clubs`, `players`, `fixtures`, `rounds`, `matchScores`), league, round
   table (`gameweekStarts`, `gameweekKickoffs`, `roundStarts`, `matchMoves`), match record
-  (`playerMatchStats`) and match's place in the stats window (`matchStatsStatus`) carries its `competition`, Sportmonks' league id (`competition` in `convex/schema/football.ts`;
+  (`playerMatchStats`) and match's place in the stats window (`matchStatsStatus`) carries its `competition`, Sportmonks' league id (`competition` in `convex/schema/footballData.ts`;
   S20.39, #3464): the Premier League's, `PREMIER_LEAGUE` in `convex/shared/competitions.ts`, for
   every one but what Sportmonks reads of another competition. Every read of `clubs`, `players` and `fixtures` but the three below is of the Premier League's
   alone (`premierLeagueOnly` there), as those tables can hold another competition's rows, and so is
@@ -513,6 +513,7 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   utilities sit beside it and `styles.css` imports them (the pitch's, `src/ui/pitch/pitch.css`, 31 Oct 2026),
   as it does the controls' shared styles (`src/ui/controls.css`: the action, keys, boxes, the tick well, the radio well).
 - `convex/schema/`: the schema's tables, one file per feature, imported only by `convex/schema.ts`.
+  The football data, the site's own tables and Sportmonks' reads beside them, is `footballData.ts`.
   `convex/stars/`: stars, which role suits a player (#11): the rating, its stored rows and their
   refresh, the reads, the role a player dropped into a slot starts on, and each
   deadline's kept copy that picks an auto-sub's role.

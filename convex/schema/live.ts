@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { failure, matchFailure } from "./football";
+import { competition, failure, matchFailure } from "./footballData";
 
 /** The live tick that runs itself near matches (#1999, stats/liveTicks.ts). */
 export const liveTickFeed = v.literal("sportmonksLive");
@@ -42,10 +42,18 @@ export const sideRunFields = {
   ),
 };
 
+/** One live tick's run for one competition with a match on. */
+export const sportmonksTickFields = { competition, ...sideRunFields };
+
 export const sideRunTables = {
   teamSheetsRuns: defineTable(sideRunFields),
   teamStatsRuns: defineTable(sideRunFields),
   thresholdStepsRuns: defineTable(sideRunFields),
+};
+
+export const liveTickTables = {
+  /** One row a live tick for each competition it found a match on in, each match read or why not. */
+  sportmonksLiveTicks: defineTable(sportmonksTickFields).index("by_competition", ["competition"]),
 };
 
 // Each match's commentary as written from Sportmonks' read (#43, #1426, spec/10): one row a
