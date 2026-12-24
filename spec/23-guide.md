@@ -39,7 +39,9 @@ Feature 23 of [SPEC.md](../SPEC.md). Only Craig's answers: `/grill guide`, four 
 ## Hover help
 
 - Each hover help on our own terms (Craig, 18 Nov 2026, on #2448) and its Guide entry show the
-  same held text, and the hover opens that entry. `S23.11`
+  same held text, and the hover opens that entry. A term that is already a button or a switch
+  shows its Guide text on hover and opens nothing (Craig, 24 Dec 2026, on #3196: "Hover text
+  only"). `S23.11`
 
 ## Writing it
 

@@ -69,7 +69,7 @@ organisation, never its colours.
   boxes; the club limit has a tick to turn it off.
 - **Double gameweeks, Review, Undrafted players go to, pick time's unit:** keys.
 - **Tie-breaks:** Up and Down move each one; the first can't go up, the last can't go down.
-- **Auto-pick:** a tick for "never", and the timeouts before it.
+- **Auto-pick:** a tick for "never", and the missed picks before it.
 - **Trade deadline:** a tick to turn it off, and the last gameweek with trades.
 - **Draft order:** Up and Down per team, Draw at random, and an "I'll pick" tick per team.
 - **Gameweeks widget:** read-only, the scoring start marked in cyan and an unused gameweek muted;
