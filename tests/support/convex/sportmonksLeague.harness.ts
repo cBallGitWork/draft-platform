@@ -40,6 +40,10 @@ export function liveRead(change: (raw: RawFixture) => void = () => {}): { data: 
   return read;
 }
 
+/** Hull's scorer given `goals` where the recording has two. */
+export const scorerWith = (goals: number) => (raw: RawFixture) =>
+  void (raw.lineups!.find((man) => man.player_id === SM.kyogo)!.details!.find((detail) => detail.type_id === 52)!.data!.value = goals);
+
 /** The scores league, both clubs held, its match one Sportmonks reads. */
 export async function readLeague(): Promise<ScoresLeague> {
   const league = await scoresLeague();
