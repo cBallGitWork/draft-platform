@@ -12,7 +12,7 @@ import { TEST_SIGN_IN_LIFETIME_MS } from "./testManager";
 // deployment's own access can run this, and without the test-only setting, as on live, it refuses.
 
 /** The provider an emailed link comes from (convex/auth.ts), by Convex Auth's own name for it. */
-const EMAIL_PROVIDER = "resend";
+export const EMAIL_PROVIDER = "resend";
 
 /** A link that signs a browser in as the admin, once and within a minute. */
 export const make = internalMutation({

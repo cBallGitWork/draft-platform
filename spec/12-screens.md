@@ -23,7 +23,7 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
 - Every screen meets the whole of WCAG 2.1 AA, not only the plate's contrast and link rules
   (Craig, 15 Nov 2026, #2176: "Full WCAG 2.1 AA"). `S12.14`
 - A Feedback link in the top bar sends the admin a message (`spec/15`, 25 Oct 2026).
-- A signed-in manager lands on **My team**. Mail shows an unread count in the menu.
+- A signed-in manager lands on **My team**. Mail shows an unread count in the menu. `S12.53`
 - **Continue**, the top bar's button, takes the manager to the next thing that needs him: an
   unread letter, a lineup before the deadline, a trade offer, or "nothing to do". "Well the line
   up is so you can adjust it": from 24 hours before each gameweek's deadline until the deadline,
