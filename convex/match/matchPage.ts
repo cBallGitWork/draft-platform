@@ -20,9 +20,11 @@ import { hasBegun, workedOutGameweek } from "../gameweekScorer/gameweekScores";
 import { isAbandoned, matchRecordsOf } from "../stats/matchRecordReads";
 import { livePointsDelayOf } from "../stats/livePrints";
 import { isGameweekFinal } from "../stats/gameweekFinals";
-import { leagueReads, pointsInMatch } from "../gameweekScorer/teamGameweek";
+import { leagueReads, slotInMatch } from "../gameweekScorer/teamGameweek";
+import { unownedOnWaivers } from "../waivers/onWaivers";
 import { deadlineLineupsOf, matchOwnersOf, type DeadlineLineups } from "./matchOwners";
 import { marksOf, matchMarks } from "./matchMarks";
+import { otherPoints, otherPointsOf, type OtherPoints } from "./otherPoints";
 import { matchStatLine, statLineOf, statPointsOf } from "./matchStatLine";
 import { commentaryOf } from "./matchPageCommentary";
 import { matchScorers, scorersOf } from "./matchScorers";
@@ -52,6 +54,8 @@ const side = v.union(v.literal("home"), v.literal("away"));
 const matchMan = v.object({
   playerCode: v.number(),
   name: v.string(),
+  /** The number he wears for his club, on his shirt on Overview's pitch; null while none is held. */
+  clubNumber: v.union(v.number(), v.null()),
   /** His main position, null while he has none. */
   position: v.union(position, v.null()),
   /** The club he played the match for, by the match's sides (#502); null when it is neither. */
@@ -67,6 +71,8 @@ const matchMan = v.object({
   sub: matchSub,
   /** The league's team his points are for (matchOwners.ts); null for a man no team holds. */
   ownerTeamName: v.union(v.string(), v.null()),
+  /** With no such team, whether he is up for bids now rather than a free agent (S10.22). */
+  onWaivers: v.boolean(),
   /** Whether that team is the viewer's own, whose men the sheets light (spec/10 S10.9). */
   mine: v.boolean(),
   /** His goals, assists and cards in this match so far, by his record; all 0 before it. */
@@ -76,6 +82,8 @@ const matchMan = v.object({
   /** What each of those stats earned him, the Stats | Points switch's Points (S10.8); null while his
    *  points can't be told by stat. */
   statPoints: v.union(matchStatLine, v.null()),
+  /** The rest of his points, a line each, so his panel's rows make his total (S10.9). */
+  otherPoints,
   /** His points in this match from his slot in the lineup that holds him, which once the gameweek
    *  has begun is his team's at the deadline, not always his owner's now; for a man in no lineup,
    *  and for every man before the league's gameweek begins, as his card opens on him (basePoints).
@@ -173,7 +181,7 @@ async function begunGameweekOf(ctx: QueryCtx, league: Doc<"leagues">, { gameweek
  *  set is the site's that gameweek, which every man's card prices him under; no set for a match no
  *  gameweek holds. */
 interface Priced {
-  slots: Map<PlayerCode, { points: number | null; categories: CategoryPoints[]; counts: boolean }>;
+  slots: Map<PlayerCode, { points: number | null; categories: CategoryPoints[]; other: OtherPoints; counts: boolean }>;
   players: Map<PlayerCode, VidiprinterPlayer>;
   set: ScoringSet | null;
   problem: string | null;
@@ -227,9 +235,11 @@ async function priced(ctx: QueryCtx, league: Doc<"leagues">, fixture: Doc<"fixtu
     for (const slot of [...scored.team.starters, ...scored.team.bench]) {
       // Only the men the match names. One team owned a man at the deadline, so one lineup holds him.
       if (!inThisMatch.has(slot.playerCode)) continue;
-      const inMatch = pointsInMatch(scored, slot.playerCode, fixture.code);
+      const inMatch = slotInMatch(scored, slot.playerCode, fixture.code)?.inMatch ?? null;
       if (inMatch === null) continue;
-      result.slots.set(slot.playerCode, { points: inMatch.points, categories: inMatch.categories, counts: slot.counts });
+      const { match, points } = inMatch;
+      const other = otherPointsOf(points, { overridden: match.overrides.has(slot.playerCode), instructions: scored.instructions, ownStats: set.ownStats });
+      result.slots.set(slot.playerCode, { points: points.total, categories: points.categories, other, counts: slot.counts });
       const name = nameOf(await playerByCode(ctx, slot.playerCode), slot.playerCode);
       result.players.set(slot.playerCode, lineupMan(name, slot, scored.matchesOf.get(slot.playerCode) ?? [], scored));
     }
@@ -257,6 +267,7 @@ async function menOf(
   unownedPoints: UnownedPricer,
 ): Promise<{ men: Omit<MatchMan, "sub">[]; unowned: Map<PlayerCode, VidiprinterPlayer> }> {
   const positionsOfNow = await positionsNow(ctx, leagueId);
+  const onWaiversOf = unownedOnWaivers(ctx, leagueId);
   const unowned = new Map<PlayerCode, VidiprinterPlayer>();
   const men = await Promise.all(
     named.map(async ({ playerCode, started, played, clubCode, stats }) => {
@@ -266,22 +277,25 @@ async function menOf(
       const inLineup = lineupOwners.has(playerCode);
       const unownedMan = inLineup ? null : await unownedPoints(playerCode, positions);
       if (unownedMan?.lines) unowned.set(playerCode, { name, role: undefined, inLineup: false, team: undefined, ...unownedMan.lines });
-      const slot = unownedMan === null ? slots.get(playerCode) : { points: unownedMan.points, categories: unownedMan.categories, counts: false };
+      const slot = unownedMan === null ? slots.get(playerCode) : { points: unownedMan.points, categories: unownedMan.categories, other: unownedMan.other, counts: false };
       const playedFor = clubCode ?? player?.clubCode;
       const owner = owners.get(playerCode);
       return {
         playerCode,
         name,
+        clubNumber: player?.clubNumber ?? null,
         position: positions[0] ?? null,
         side: playedFor === undefined ? null : sideOf(fixture, playedFor),
         started,
         formationPlace: started ? (places.get(playerCode) ?? null) : null,
         played,
         ownerTeamName: owner?.name ?? null,
+        onWaivers: owner === undefined && (await onWaiversOf(playerCode)) !== null,
         mine: owner !== undefined && owner._id === viewerTeam,
         marks: marksOf(stats),
         statLine: statLineOf(stats),
         statPoints: statPointsOf(slot?.categories ?? []),
+        otherPoints: slot?.other ?? [],
         points: slot?.points ?? null,
         counts: slot?.counts ?? true,
       };

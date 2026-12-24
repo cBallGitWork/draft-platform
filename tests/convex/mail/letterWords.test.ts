@@ -79,6 +79,7 @@ test.each(LETTERS)("the %o letter names it and who did it", (event, subject, inB
 const PEOPLE_LETTERS: LeagueEvent[] = [
   { kind: "commissionerNamed", email: ANN, replaced: WHO },
   { kind: "commissionerSteppedDown", email: ANN, replaced: WHO },
+  { kind: "setUpRolePassed", email: ANN, replaced: WHO },
   { kind: "coCommissionerNamed", email: ANN, replaced: WHO },
   { kind: "coCommissionerRemoved", email: ANN },
   { kind: "managerAdded", email: ANN, teamId: TEAM, teamName: "Saka Potatoes" },

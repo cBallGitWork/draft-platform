@@ -6,7 +6,9 @@ import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { BesideLabel } from "../ui/BesideLabel";
 import { ClubShort } from "../ui/ClubName";
 import { StatBox } from "../ui/StatBox";
+import { StatusMark } from "../ui/StatusMark";
 import { statFigure } from "../shared/figures";
+import type { HisFlag } from "../shared/words";
 import type { ListedPlayer, PlayersFilters, PlayersSort } from "../scouting/seam";
 import { columns, figureWords, noFigureWords, noneMatchWords, statLabel } from "../scouting/words";
 import { useLastLoaded } from "../shared/useLastLoaded";
@@ -31,7 +33,7 @@ import {
   findLabel,
   findPlaceholder,
   lastSeasonPointsColumn,
-  leftWords,
+  listedCountWords,
   loadingPlayersWords,
   notLegalWords,
   overviewWords,
@@ -56,7 +58,19 @@ const UNDRAFTED: PlayersFilters = { availability: "freeAgents", position: null, 
 const BY_NAME: PlayersSort = { by: "name", descending: false };
 
 type Column = "positions" | RoomSortColumn;
-const cellClasses = (column: Column) => cellClassOf(column === "positions" || column === "name");
+/** The desk's column widths, as the picture sets them, leaving the rest to the names. */
+const DESK_WIDTHS: Record<Column, string> = {
+  positions: "lg:w-15",
+  name: "",
+  rank: "lg:w-16",
+  lastSeasonPoints: "lg:w-19",
+  appearances: "lg:w-13",
+  goals: "lg:w-13",
+  assists: "lg:w-13",
+  cleanSheets: "lg:w-13",
+  stat: "lg:w-19",
+};
+const cellClasses = (column: Column) => `${cellClassOf(column === "positions" || column === "name")} ${DESK_WIDTHS[column]}`;
 
 const FIND_ID = "draft-players-find";
 const STATS_ID = "draft-players-stats";
@@ -68,6 +82,8 @@ export function DraftPlayers({
   leagueId,
   usePlayersList,
   figures,
+  flags,
+  started,
   whyNot,
   queue,
   selected,
@@ -76,6 +92,10 @@ export function DraftPlayers({
   leagueId: Id<"leagues">;
   usePlayersList: DraftSeam["usePlayersList"];
   figures: RoomFigures | undefined;
+  /** Every man out or doubtful, by his code. */
+  flags: ReadonlyMap<number, HisFlag>;
+  /** Whether the draft has started, so the count is of those left. */
+  started: boolean;
   whyNot: WhyNot;
   /** The reader's queue, by code, first choice first. */
   queue: readonly number[];
@@ -90,7 +110,8 @@ export function DraftPlayers({
   const shown: readonly Column[] = ["positions", "name", "rank", "lastSeasonPoints", ...(stat === null ? OVERVIEW_COLUMNS : (["stat"] as const))];
   const sortable = shown.filter((column): column is RoomSortColumn => column !== "positions");
   const queuePlace = new Map(queue.map((code, index) => [code, index + 1]));
-  const players = list && figures && sortedPlayers(keptPlayers(withFigures(list.players, figures.players), position, find), sort);
+  const listed = list && figures && withFigures(list.players, figures.players);
+  const players = listed && sortedPlayers(keptPlayers(listed, position, find), sort);
   const titleBar = (
     <span className="ml-3 flex grow flex-wrap items-center gap-x-3 lg:flex-nowrap">
       <PositionTabs chosen={position} choose={setPosition} />
@@ -98,7 +119,7 @@ export function DraftPlayers({
         <input id={FIND_ID} type="search" value={find} placeholder={findPlaceholder} onChange={(event) => setFind(event.target.value)} className="text-box w-full lg:min-h-bar-control lg:w-40" />
       </BesideLabel>
       <span className="ml-auto flex items-center gap-3">
-        {list && <span className="text-soft">{leftWords(list.players.length)}</span>}
+        {listed && <span className="text-soft">{listedCountWords(listed.length, started)}</span>}
         <StatBox id={STATS_ID} label={statsLabel} noneWords={overviewWords} stat={stat} show={show} look="button" />
       </span>
     </span>
@@ -124,6 +145,7 @@ export function DraftPlayers({
                 <PlayerRow
                   key={player.code}
                   player={player}
+                  flag={flags.get(player.code)}
                   shown={shown}
                   whyNot={whyNot.get(player.code)}
                   queuePlace={queuePlace.get(player.code)}
@@ -157,10 +179,11 @@ export const whyNotWords = (player: ListedPlayer, whyNot: GreyedPlayer["reason"]
 /** A figure's cell words: the figure, or "—" where there is none. */
 const figureCell = (figure: number | null) => (figure === null ? noFigureWords : figureWords(figure));
 
-/** A player's row: greyed out, chip and all, with why, when the reader's team can't take him; his
- *  place in the reader's queue after his club. */
+/** A player's row: greyed out, chip and all, with why, when the reader's team can't take him; after
+ *  his club, his mark when he is out or doubtful, then his place in the reader's queue. */
 function PlayerRow({
   player,
+  flag,
   shown,
   whyNot,
   queuePlace,
@@ -168,6 +191,7 @@ function PlayerRow({
   select,
 }: {
   player: RoomPlayer;
+  flag: HisFlag | undefined;
   shown: readonly Column[];
   whyNot: GreyedPlayer["reason"] | undefined;
   queuePlace: number | undefined;
@@ -198,6 +222,7 @@ function PlayerRow({
                   {player.name}
                 </button>
                 <ClubShort club={player.club} className="ml-1 text-muted" />
+                <StatusMark flag={flag} className="ml-1.5 size-3 align-middle" />
                 {note !== null ? (
                   <span className="ml-2 text-muted">{note}</span>
                 ) : (

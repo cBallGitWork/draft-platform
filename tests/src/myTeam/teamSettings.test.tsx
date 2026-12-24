@@ -1,25 +1,33 @@
 // My team's Settings tab (spec/12 S12.32, S12.33; spec/13, Teams; docs/design/approved/team/,
 // README "Settings"): the team's name and its three colours, saved together by one Save.
 
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { MY_TEAM_PATH, MY_TEAM_SETTINGS_PATH } from "../../../src/frame/menu";
 import { sectionTabsLabel } from "../../../src/frame/words";
+import { countdownWords, placeWords, pointsShort } from "../../../src/myTeam/header/words";
+import { otherTeamPath, otherTeamSettingsPath } from "../../../src/myTeam/paths";
+import { LEAGUES_PATH } from "../../../src/leagues/paths";
+import { idOf, leagueTableOf } from "../../../src/table/drawnTable";
 import {
+  adminEditingWords,
   colourSlotLabels,
   discardSettingsWords,
   nameTakenWords,
   noColourWords,
+  PREVIEW_TITLE,
   randomColoursWords,
   saveSettingsWords,
   secondFirstWords,
   teamColourNames,
   teamNameLabel,
+  TEAM_SETTINGS_TITLE,
 } from "../../../src/myTeam/words";
-import { menuWords } from "../../../src/shared/words";
+import { leagueAverageWords, menuWords } from "../../../src/shared/words";
 import { MY_TEAM_ID, type MyTeamData } from "../../support/src/myTeam.harness";
-import { manager, openApp } from "../../support/src/shell.harness";
+import { adminSeeing, commissioned, league, manager, managerIn, openApp, withNoPart } from "../../support/src/shell.harness";
+import { drawn } from "../../support/src/teamPaint";
 import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "../../support/src/teams.harness";
 
 const openTeamSettings = (myTeam: MyTeamData = {}) => openApp(MY_TEAM_SETTINGS_PATH, manager, { myTeam });
@@ -103,7 +111,7 @@ describe("its name", () => {
     const app = openTeamSettings();
     const { rename, setColours } = app.myTeam.settingsChanges;
     rename.mockImplementation(async (_teamId, name) => {
-      app.myTeam.serverHoldsSettings({ teamId: MY_TEAM_ID, name, colours: ["red", "white"], coloursChosen: false, otherNames: [THEIR_TEAM_NAME] });
+      app.myTeam.serverHoldsSettings({ teamId: MY_TEAM_ID, name, colours: ["red", "white"], coloursChosen: false, others: [{ name: THEIR_TEAM_NAME, colours: [] }] });
       return null;
     });
     setColours.mockResolvedValue("Colours refused.");
@@ -122,7 +130,7 @@ describe("its name", () => {
     const app = openTeamSettings();
     await typeName("Saka Potatoes");
     await userEvent.click(swatch(MAIN, teamColourNames.navy));
-    act(() => app.myTeam.serverHoldsSettings({ teamId: MY_TEAM_ID, name: MY_TEAM_NAME, colours: ["red", "white"], coloursChosen: false, otherNames: ["Kroos Control"] }));
+    act(() => app.myTeam.serverHoldsSettings({ teamId: MY_TEAM_ID, name: MY_TEAM_NAME, colours: ["red", "white"], coloursChosen: false, others: [{ name: "Kroos Control", colours: [] }] }));
     expect(nameBox().value).toBe("Saka Potatoes");
     expect(pressed(swatch(MAIN, teamColourNames.navy))).toBe(true);
   });
@@ -140,5 +148,116 @@ describe("its name", () => {
     openTeamSettings();
     await typeName("x".repeat(35));
     expect(nameBox().value).toBe("x".repeat(30));
+  });
+});
+
+const HOUR_MS = 60 * 60 * 1000;
+const nextIn = (teams: readonly string[]) => {
+  const table = leagueTableOf(teams);
+  return { ...table, gameweeks: table.gameweeks.map((gameweek) => ({ ...gameweek, deadline: Date.now() + gameweek.gameweek * 24 * HOUR_MS + HOUR_MS / 2 })) };
+};
+const preview = async () => within(await screen.findByRole("region", { name: PREVIEW_TITLE }));
+/** The words on the element drawn in a palette colour, or null with none in it. */
+const wordsOn = (within: HTMLElement, colour: Parameters<typeof drawn>[0]) =>
+  [...within.querySelectorAll<HTMLElement>("[style]")].filter((each) => each.style.backgroundColor === drawn(colour)).map((each) => each.textContent);
+
+describe("its Preview", () => {
+  const table = nextIn([MY_TEAM_NAME, THEIR_TEAM_NAME]);
+
+  it("S12.32: shows the team's header, place and countdown, over its next matchup", async () => {
+    openTeamSettings({ leagueTable: table });
+    const shown = await preview();
+    expect(shown.getAllByText(MY_TEAM_NAME)).toHaveLength(2);
+    expect(shown.getByText(pointsShort(0)).parentElement!.textContent).toBe(`${placeWords(1)}, ${pointsShort(0)}`);
+    expect(shown.getByText(countdownWords(table.gameweeks[0].deadline - Date.now()))).toBeTruthy();
+    expect(wordsOn(screen.getByRole("region", { name: PREVIEW_TITLE }), "navy")).toEqual([THEIR_TEAM_NAME]);
+  });
+
+  it("S12.32: follows the colours and the name as they are picked, before Save, the opponent changing kit on a clash (S12.27)", async () => {
+    const app = openTeamSettings({ leagueTable: table });
+    await preview();
+    await userEvent.click(swatch(MAIN, teamColourNames.royalBlue));
+    await typeName("Saka Potatoes");
+    const panel = screen.getByRole("region", { name: PREVIEW_TITLE });
+    expect(within(panel).getAllByText("Saka Potatoes")).toHaveLength(2);
+    expect(wordsOn(panel, "royalBlue")).toContain("Saka Potatoes");
+    expect(wordsOn(panel, "white")).toContain(THEIR_TEAM_NAME);
+    expect(app.myTeam.settingsChanges.setColours).not.toHaveBeenCalled();
+  });
+
+  it("S13.2: keeps the saved name while the typed one is taken or blank", async () => {
+    openTeamSettings({ leagueTable: table });
+    await typeName(THEIR_TEAM_NAME);
+    await userEvent.click(teamSave());
+    expect((await preview()).getAllByText(MY_TEAM_NAME)).toHaveLength(2);
+    await userEvent.clear(nameBox());
+    expect((await preview()).getAllByText(MY_TEAM_NAME)).toHaveLength(2);
+  });
+
+  it("S03.4: names no team when it plays the average", async () => {
+    openTeamSettings({ leagueTable: averageNext() });
+    expect((await preview()).getByText(leagueAverageWords)).toBeTruthy();
+  });
+
+  it("shows the header alone with no game to come, as in total points", async () => {
+    openTeamSettings({ leagueTable: leagueTableOf([MY_TEAM_NAME, THEIR_TEAM_NAME], { format: "totalPoints" }) });
+    const shown = await preview();
+    expect(shown.getAllByText(MY_TEAM_NAME)).toHaveLength(1);
+    expect(shown.queryByText(THEIR_TEAM_NAME)).toBeNull();
+  });
+});
+
+/** Three teams, in whose first gameweek the manager's team plays the league's average. */
+function averageNext() {
+  const table = nextIn([MY_TEAM_NAME, THEIR_TEAM_NAME, "Kroos Control"]);
+  const from = table.gameweeks.findIndex(({ fixtures }) => fixtures.some(({ team, opponent }) => team === MY_TEAM_NAME && opponent === null));
+  return { ...table, gameweeks: table.gameweeks.slice(from) };
+}
+
+describe("the admin on a team he doesn't manage (spec/15, The admin)", () => {
+  const THEIRS = idOf(THEIR_TEAM_NAME);
+  const path = otherTeamSettingsPath(league.leagueId, THEIRS);
+  const theirs: MyTeamData = {
+    otherSquad: { teamName: THEIR_TEAM_NAME, colours: ["navy"], players: [], awards: [] },
+    teamSettings: { teamId: THEIRS, name: THEIR_TEAM_NAME, colours: ["navy"], coloursChosen: true, others: [{ name: MY_TEAM_NAME, colours: ["red"] }] },
+  };
+
+  it("S12.32: opens its settings from its page, says he edits as the admin, and saves that team's", async () => {
+    const app = openApp(otherTeamPath(league.leagueId, THEIRS), adminSeeing(withNoPart(league)), { myTeam: theirs });
+    await userEvent.click(await screen.findByRole("link", { name: TEAM_SETTINGS_TITLE }));
+    await screen.findByText(adminEditingWords);
+    expect(decodeURIComponent(app.path())).toBe(path);
+    expect(app.myTeam.useOtherTeamSettings).toHaveBeenCalledWith(league.leagueId, THEIRS);
+    expect(screen.getByRole("heading", { level: 1, name: THEIR_TEAM_NAME })).toBeTruthy();
+    await userEvent.click(swatch(SECOND, teamColourNames.white));
+    await userEvent.click(teamSave());
+    expect(app.myTeam.settingsChanges.setColours).toHaveBeenCalledWith(THEIRS, ["navy", "white"]);
+  });
+
+  it("S12.33: has nothing to save until something changes, though its manager hasn't picked his colours yet", async () => {
+    const app = openApp(path, adminSeeing(withNoPart(league)), { myTeam: { teamSettings: { ...theirs.teamSettings, coloursChosen: false } } });
+    await screen.findByText(adminEditingWords);
+    expect(screen.queryByText(randomColoursWords)).toBeNull();
+    expect(teamSave().disabled).toBe(true);
+    await typeName("Saka Potatoes");
+    await userEvent.click(teamSave());
+    expect(app.myTeam.settingsChanges.rename).toHaveBeenCalledWith(THEIRS, "Saka Potatoes");
+    expect(app.myTeam.settingsChanges.setColours).not.toHaveBeenCalled();
+  });
+
+  it("offers it to nobody else, his own team's manager included, and sends them away from its address", async () => {
+    openTeamSettings();
+    await screen.findByText(randomColoursWords);
+    expect(screen.queryByText(adminEditingWords)).toBeNull();
+    for (const session of [manager, managerIn(commissioned)]) {
+      const app = openApp(path, session, { myTeam: theirs });
+      await waitFor(() => expect(app.path()).toBe(LEAGUES_PATH));
+    }
+  });
+
+  it("isn't offered on his own team's page, which My team's Settings tab edits", async () => {
+    openApp(otherTeamPath(league.leagueId, MY_TEAM_ID), adminSeeing(league), { myTeam: { otherSquad: { teamName: league.teamName!, colours: [], players: [], awards: [] } } });
+    await screen.findByRole("heading", { level: 1, name: league.teamName! });
+    expect(screen.queryByRole("link", { name: TEAM_SETTINGS_TITLE })).toBeNull();
   });
 });

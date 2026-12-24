@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { draftIsLive } from "../draft/draftRow";
 import { latestBegun, nextDeadline, type LeagueDeadlines } from "../gameweeks/deadline";
-import { gameweekUnderWay, unplayedUnderWay } from "../gameweeks/gameweekEnd";
+import { gameweekUnderWay } from "../gameweeks/gameweekEnd";
 import { tradeRulesOf } from "../rules/firstRules";
 import type { TradeRules } from "../rules/leagueRulesShape";
 import { rulesSinceBegun } from "../rules/rulesHistory";
@@ -11,9 +11,7 @@ import type { TradesShut } from "./tradeShutWords";
 // When no trade is offered or accepted (spec/08 Trades; #383): while the league's draft is live,
 // when only its picks change squads (S08.7, Craig, 11 Nov 2026, #1482); once its trade deadline,
 // a league setting off by default, has passed, which is when that gameweek's last match is over
-// (Craig, 6 Nov 2026); and through a
-// gameweek the league doesn't play, from its deadline until its last match is over (spec/13:
-// "when its international break, we lock everything"). And no offer goes to or from a team on
+// (Craig, 6 Nov 2026). A gameweek the league skips shuts nothing (S13.16). And no offer goes to or from a team on
 // the auto team (spec/09). The deadline is the one in force in the gameweek begun, never a change
 // still waiting for the next (#1473). Each read turns on the clock only through the latest
 // gameweek begun, so the Trades screen reads each one an hour can see (tradeScreen.ts, #2008).
@@ -32,7 +30,6 @@ export async function tradesShutOnceBegun(ctx: QueryCtx, league: Doc<"leagues">,
   if (tradeDeadline !== null && begun >= tradeDeadline) {
     if (begun > tradeDeadline || !(await gameweekUnderWay(ctx, begun))) return "tradeDeadline";
   }
-  if (await unplayedUnderWay(ctx, league, begun)) return "unusedGameweek";
   return null;
 }
 

@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { type Position, shownPosition } from "../../convex/positions/positionTables";
 import { POSITION_NAMES } from "../shared/words";
 
@@ -55,4 +56,19 @@ export function PositionChip({ label, dimmed = false }: { label: Position; dimme
 /** A chip for each position a player holds, in his order; the caller lays them out. */
 export function PositionChips({ positions }: { positions: readonly Position[] }) {
   return positions.map((position) => <PositionChip key={position} label={position} />);
+}
+
+/** The same side by side in a table's cell or a panel's line, a sliver between them as the approved
+ *  Squad picture draws them, and a space for whatever reads the words. */
+export function PositionChipRow({ positions }: { positions: readonly Position[] }) {
+  return (
+    <span className="flex gap-0.5">
+      {positions.map((position, index) => (
+        <Fragment key={position}>
+          {index > 0 && " "}
+          <PositionChip label={position} />
+        </Fragment>
+      ))}
+    </span>
+  );
 }

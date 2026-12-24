@@ -23,6 +23,8 @@ export const difficultyNotRatedWords = `difficulty ${notYetWords}`;
 /** A match's or a fixture's score, the first side's then the other's: "2–1", or a matchup's
  *  points, which can fall below 0: "−2–5". */
 export const scoreWords = (first: number, second: number) => `${figureWords(first)}–${figureWords(second)}`;
+/** After an own goal, which counts for the other side (S10.7). */
+export const ownGoalWords = "(og)";
 /** A match's score as the Premier League pages and Home show it, "2–1", once it has kicked off and
  *  both goals are read; null before kickoff or while a goal is unread, where they show "v". */
 export const goalsWords = (score: { state: string; homeGoals: number | null; awayGoals: number | null } | null) =>
@@ -38,11 +40,12 @@ export const provisionalWords = "Not final";
 export const halfTime = { short: "HT", long: "Half-time" } as const;
 export const fullTime = { short: "FT", long: "Full-time" } as const;
 /** A match's one clock while it is played, on the matchup and the Premier League's pages alike:
- *  "HT" at half-time; otherwise the newest read's whole minutes ("46'"); "Live" before it has any
- *  (spec/10, The matchup, as a live match; #563, #781). */
-export const clockWords = (state: PlayingState, minutes: number | null) => {
+ *  "HT" at half-time; otherwise the newest read's whole minutes ("46'"), a half's `stoppage` time
+ *  apart ("45+2'"); "Live" before it has any (spec/10 S10.21; #563, #781). */
+export const clockWords = (state: PlayingState, minutes: number | null, stoppage = 0) => {
   if (state === "halfTime") return halfTime.short;
-  return minutes === null ? liveWords : `${minutes}'`;
+  if (minutes === null) return liveWords;
+  return stoppage > 0 ? `${minutes - stoppage}+${stoppage}'` : `${minutes}'`;
 };
 
 /** A result as form shows it, and as a screen reader says it: league home's table and My team's
@@ -101,12 +104,16 @@ export const bestRoleExplained = `The role he has the most stars for. ${starsExp
  *  block's (S12.44). One of his matches, opening its page, named by its clubs and score with its
  *  clock (the approved picture's "NFO 1–0 BRE 67'", "NFO 1–0 BRE FT"); before kickoff, "NFO v BRE
  *  Sat 3pm". With a club the football sync doesn't hold, by its kickoff alone ("Sat 3pm"). */
-export const breakdownMatchWords = ({ home, away, kickoff, score }: Pick<MatchBreakdown, "home" | "away" | "kickoff" | "score">) => {
-  if (home === null || away === null) return kickoff === null ? "His match" : weekdayTimeWords(kickoff);
-  if (score === null || score.state === "upcoming") return [home, versusWords, away, ...(kickoff === null ? [] : [weekdayTimeWords(kickoff)])].join(" ");
-  const goals = score.homeGoals !== null && score.awayGoals !== null ? scoreWords(score.homeGoals, score.awayGoals) : versusWords;
-  const when = score.state === "fullTime" ? fullTime.short : clockWords(score.state, score.minutes);
-  return `${home} ${goals} ${away} ${when}`;
+export const breakdownMatchWords = (match: NamedMatch) => breakdownMatchParts(match).map(({ words }) => words).join(" ");
+type NamedMatch = Pick<MatchBreakdown, "home" | "away" | "kickoff" | "score">;
+/** The same a part at a time, for the matchup, whose picture colours its score and a live clock. */
+export const breakdownMatchParts = ({ home, away, kickoff, score }: NamedMatch): { kind: "words" | "score" | "clock"; words: string }[] => {
+  const plain = (words: string) => ({ kind: "words" as const, words });
+  if (home === null || away === null) return [plain(kickoff === null ? "His match" : weekdayTimeWords(kickoff))];
+  if (score === null || score.state === "upcoming") return [plain(home), plain(versusWords), plain(away), ...(kickoff === null ? [] : [plain(weekdayTimeWords(kickoff))])];
+  const goals = score.homeGoals !== null && score.awayGoals !== null ? { kind: "score" as const, words: scoreWords(score.homeGoals, score.awayGoals) } : plain(versusWords);
+  const when = score.state === "fullTime" ? plain(fullTime.short) : { kind: "clock" as const, words: clockWords(score.state, score.minutes, score.stoppage) };
+  return [plain(home), goals, plain(away), when];
 };
 /** Under best match, the lower of his double gameweek's two (spec/03; Craig, 6 Nov 2026). */
 export const notCountedWords = "Not counted: best match";

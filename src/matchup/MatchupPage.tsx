@@ -129,29 +129,38 @@ function ScoredMatchup({
   // The view opening first follows the gameweek until the manager picks one (S10.15).
   const [view, setView] = useState<CentreView | null>(null);
   const shown = view ?? openingView([team, opponent]);
-  const tabs = <PlateTabs label={centreViewsLabel} tabs={CENTRE_VIEWS} words={centreViewWords} chosen={shown} choose={setView} alone />;
+  const tabs = (
+    // Closer to the plate's edge than its title would be, the tabs having room of their own.
+    <span className="-ml-3 flex self-stretch">
+      <PlateTabs label={centreViewsLabel} tabs={CENTRE_VIEWS} words={centreViewWords} chosen={shown} choose={setView} alone />
+    </span>
+  );
   return (
     <>
       <ScoredHead stepper={stepper} team={team} opponent={opponent} gameSwitch={gameSwitch} overrides={overrides} pointsDelayed={pointsDelayed} />
-      <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-matchup">
         <SidePanel side={team} picking={picking} />
-        <div className="flex min-w-0 flex-col gap-2">
-          {open !== undefined && <PlayerBreakdown leagueId={leagueId} slot={open.slot} teamName={open.teamName} version={version} close={() => setPicked(null)} />}
-          {shown === "stats" ? (
-            <StatsView sides={[team, opponent]} stats={stats} picking={picking} heading={tabs} />
-          ) : (
-            <Vidiprinter
-              commentary={commentary}
-              title={VIDIPRINTER_TITLE}
-              heading={tabs}
-              noLinesWords={noCommentaryWords}
-              // A column for each team, the league's average having none (readCommentary.ts).
-              teams={{
-                names: [team, opponent].flatMap((side) => (side.kind === "team" ? [side.teamName] : [])),
-                marked: open === undefined ? null : { playerCode: open.slot.playerCode, name: open.slot.name },
-              }}
-            />
-          )}
+        {/* On the desk it runs to the foot of the pitches beside it, whatever it holds, its lines
+            scrolling within it (the approved picture). */}
+        <div className="relative min-w-0">
+          <div className="flex flex-col gap-2 lg:absolute lg:inset-0 lg:overflow-y-auto">
+            {open !== undefined && <PlayerBreakdown leagueId={leagueId} slot={open.slot} teamName={open.teamName} version={version} close={() => setPicked(null)} />}
+            {shown === "stats" ? (
+              <StatsView sides={[team, opponent]} stats={stats} picking={picking} heading={tabs} />
+            ) : (
+              <Vidiprinter
+                commentary={commentary}
+                title={VIDIPRINTER_TITLE}
+                heading={tabs}
+                noLinesWords={noCommentaryWords}
+                // A column for each team, the league's average having none (readCommentary.ts).
+                teams={{
+                  names: [team, opponent].flatMap((side) => (side.kind === "team" ? [side.teamName] : [])),
+                  marked: open === undefined ? null : { playerCode: open.slot.playerCode, name: open.slot.name },
+                }}
+              />
+            )}
+          </div>
         </div>
         <SidePanel side={opponent} picking={picking} />
       </div>

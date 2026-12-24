@@ -11,7 +11,6 @@ import {
   noScoringStartChoicesWords,
   noScoringStartHint,
   noScoringStartWords,
-  savesAtOnceWords,
   scoringStartFixedAfter,
   scoringStartFixedWords,
   scoringStartHint,
@@ -44,7 +43,7 @@ export function ScoringStartRow({ leagueId, seam }: { leagueId: Id<"leagues">; s
   const fixed = view.start !== null && isLocked(startDeadline, now);
   const choices = choicesOf(view, now);
   return (
-    <SettingRow label={scoringStartLabel}>
+    <SettingRow label={scoringStartLabel} hint={<p id={HINT_ID}>{fixedAtNone ? seasonBegunStartHint : hintOf(view.start, startDeadline, fixed)}</p>}>
       <div className={SETTING_LINE}>
         {fixed ? (
           <span className="font-semibold">{gameweekShort(view.start!)}</span>
@@ -74,9 +73,6 @@ export function ScoringStartRow({ leagueId, seam }: { leagueId: Id<"leagues">; s
           </select>
         )}
       </div>
-      <p id={HINT_ID} className="text-muted">
-        {fixedAtNone ? seasonBegunStartHint : hintOf(view.start, startDeadline, fixed)}
-      </p>
       <Problem problem={saving.problem} />
     </SettingRow>
   );
@@ -89,9 +85,9 @@ function choicesOf({ start, ticked }: ScoringStartView, now: number): number[] {
   return start === null || open.includes(start) ? open : [start, ...open].sort((a, b) => a - b);
 }
 
-/** What the start does, then whether a change saves at once and until when, or that it's fixed. */
+/** What the start does, then until when it can change, or that it's fixed. */
 function hintOf(start: number | null, deadline: number | null, fixed: boolean): string {
   if (fixed) return `${scoringStartHint} ${scoringStartFixedWords(whenWords(deadline!))}`;
   const until = start === null ? noScoringStartHint : deadline === null ? null : scoringStartFixedAfter(whenWords(deadline));
-  return [scoringStartHint, savesAtOnceWords, until].filter((words) => words !== null).join(" ");
+  return [scoringStartHint, until].filter((words) => words !== null).join(" ");
 }

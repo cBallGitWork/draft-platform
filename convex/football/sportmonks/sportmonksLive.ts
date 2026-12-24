@@ -9,13 +9,15 @@ import { LIVE_WINDOW_MS } from "../../shared/dueMatches";
 import { inPremierLeague } from "../../shared/competitions";
 import { anyLiveScores } from "../../shared/liveScoreRows";
 import { recordSideMatches, type SideMatches, type SideMatchOutcome } from "../../admin/sideRuns";
+import { ruleGoals } from "../../stats/dubiousGoalRows";
 import { statusOf } from "../../stats/matchRecordReads";
 import type { PlayerMatchRecord } from "../../stats/matchRecords";
 import { ruledAssist, scoreRead, sideRunFields, sportmonksEvent, sportmonksLineupMan, sportmonksTickFields, sideMatchOutcome } from "../../schema";
 import { getData, kickoffOf, sides, sportmonksToken } from "./sportmonks";
 import { liveFixturesUrl, MULTI_FIXTURES_MAX } from "./sportmonksUrls";
 import { calledNeverPlayed, mapSportmonksMatch, unknownMen, type SportmonksMatch } from "./sportmonksMatch";
-import { blankGoalAssists, settledByStats, type RuledAssist } from "./sportmonksAssists";
+import { blankGoalAssists, type RuledAssist } from "./sportmonksAssists";
+import { saidAroundGoals, saidOfGoal } from "./sportmonksDubiousGoals";
 import { cardsInEvents, goalsOf, halfTimeReached, secondHalfStarted, sportmonksPlayerStats } from "./sportmonksPlayerStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
 import { delayCommentary, syncCommentary } from "../matchCommentary";
@@ -244,6 +246,7 @@ export async function storeMatch(
     events,
     ruledAssists: blankGoalAssists(match),
     commentary: match.comments.length > 0,
+    said: saidAroundGoals(match),
     readAt,
   });
   // The match page shows no other competition's (S20.39), so theirs aren't kept.
@@ -331,9 +334,9 @@ async function writePlayerStats(
 
 /** One match's live read: its score, and its lineups, events and blank goals' ruled assists
  *  (spec/24) replaced whole. What a read leaves as it was isn't written again only to move
- *  `readAt` on, which nothing reads (#2000). Returns the ruled assists as stored: `commentary` says whether the read had any, and one
- *  without it, which the rules can't go by, keeps each goal's last answer (spec/10 `S10.12`). A goal
- *  the men's own stats settle needs no commentary, and one they settled before stays so. */
+ *  `readAt` on, which nothing reads (#2000). Returns the ruled assists as stored, once the admin's
+ *  answers and the lock have had their say (`ruleGoals`); `commentary` says whether the
+ *  read had any, and `said` what it says around each goal sent with no assister. */
 export const writeMatch = internalMutation({
   args: {
     competition: v.number(),
@@ -342,18 +345,18 @@ export const writeMatch = internalMutation({
     events: v.array(sportmonksEvent),
     ruledAssists: v.array(ruledAssist),
     commentary: v.boolean(),
+    said: v.optional(v.array(saidOfGoal)),
     readAt: v.number(),
   },
   returns: v.array(ruledAssist),
-  handler: async (ctx, { competition, score, men, events, ruledAssists: ruledNow, commentary, readAt }) => {
+  handler: async (ctx, { competition, score, men, events, ruledAssists: ruledNow, commentary, said = [], readAt }) => {
     await upsertScore(ctx, { ...score, readBy: "live", competition, readAt });
     const { fixtureCode } = score;
     const held = await ctx.db
       .query("sportmonksMatches")
       .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
       .unique();
-    const heldAssists = held?.ruledAssists ?? [];
-    const ruledAssists = settledByStats({ events, men }, commentary ? ruledNow : ruledNow.map((now) => lastRuling(heldAssists, now)), heldAssists);
+    const ruledAssists = await ruleGoals(ctx, { fixtureCode, competition, men, events, ruledNow, commentary, said, readAt }, held?.ruledAssists ?? []);
     const row = { fixtureCode, men, events, ruledAssists, readAt };
     if (held === null) await ctx.db.insert("sportmonksMatches", row);
     else if (!sameValue({ men: held.men, events: held.events, ruledAssists: held.ruledAssists }, { men, events, ruledAssists })) {
@@ -362,11 +365,6 @@ export const writeMatch = internalMutation({
     return ruledAssists;
   },
 });
-
-/** A goal's ruling from a read with no commentary: the one last held for it, where there is one. */
-function lastRuling(held: readonly RuledAssist[], now: RuledAssist): RuledAssist {
-  return held.find((one) => one.eventId === now.eventId) ?? now;
-}
 
 export const recordTick = internalMutation({
   args: sportmonksTickFields,

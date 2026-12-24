@@ -2,6 +2,9 @@
 // plays Bob (Everton) in gameweek 6, the recorded Old Firm sent as Hull v Everton. For what the live
 // tick and late stats do for the leagues.
 
+import { vi } from "vitest";
+import { internal } from "../../../convex/_generated/api";
+import { CRON_TRIGGER } from "../../../convex/heartbeats/heartbeat";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import type { RawFixture } from "../../../convex/football/sportmonks/sportmonksRaw";
 import { MINUTE_MS } from "../../../convex/shared/time";
@@ -10,7 +13,7 @@ import { holdHullAndEverton, HULL_SCORER, LEAGUE_KICKOFF, scoresLeague, type Sco
 import { EVERTON, HULL, HULL_EVERTON } from "./matchStats.harness";
 import { mcCowanSent, premierLeagueOn } from "./sportmonks.harness";
 import { BELLOUMI, DEWSBURY_HALL, TZOLAKIS } from "./teamPoints.harness";
-import type { TestConvex } from "./test.harness";
+import { elapse, type TestConvex } from "./test.harness";
 
 /** The recorded read's clock: 67 minutes played. */
 export const LEAGUE_LIVE_READ = LEAGUE_KICKOFF + 82 * MINUTE_MS;
@@ -49,3 +52,26 @@ export const matchIs = (t: TestConvex, fields: { competition: number }) => t.run
 
 export const statusOfMatch = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("matchStatsStatus").unique())?.state ?? null);
 export const matchDelayedFrom = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("livePointsDelays").unique())?.delayedFrom ?? null);
+
+type Read = { data: RawFixture[] } | null;
+/** Sportmonks answering `read` as Hull v Everton, refusing with none. */
+function sending(read: Read) {
+  const fetch = vi.fn(async (_url: string) => (read === null ? new Response(null, { status: 503 }) : Response.json(asHullEverton(read))));
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+}
+/** One live tick at `at`, and what it asks for at once. */
+export async function tickReads(t: TestConvex, at: number, read: Read) {
+  vi.setSystemTime(at);
+  sending(read);
+  await t.action(internal.football.sportmonks.sportmonksLive.tick, {});
+  await elapse(t, 0);
+}
+/** One late-stats run at `at`, by the cron, and what it asks for at once. */
+export async function lateRunReads(t: TestConvex, at: number, read: Read, trigger: "cron" | "manual" = CRON_TRIGGER) {
+  vi.setSystemTime(at);
+  const fetch = sending(read);
+  await t.action(internal.football.sportmonks.sportmonksLateStats.run, { trigger });
+  await elapse(t, 0);
+  return fetch;
+}

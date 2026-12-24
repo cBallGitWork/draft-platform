@@ -1,5 +1,5 @@
 // Player scoring and the rules editor (#30, #354; spec/14, Who owns it, and The rules editor):
-// reached from "Your leagues" by anyone in the league, and edited by the admin alone; each category
+// opened at its own address by anyone in the league, and edited by the admin alone; each category
 // in full names with one value, everything else behind a tick box; and the whole set saved from the
 // gameweek the server gives, or the reason it wasn't.
 
@@ -8,7 +8,6 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import type { Scoring } from "../../../src/scoring/editing";
-import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { gameweekWords } from "../../../src/shared/when/words";
 import {
   addWords,
@@ -45,10 +44,8 @@ describe("reaching Player scoring", () => {
     ["the co-commissioner", managerIn(coCommissioned)],
     ["a manager", managerIn(league)],
     ["the admin, with no part in the league", adminSeeing(withNoPart(league))],
-  ])("%s opens it from the league's row on Your leagues", async (_, session) => {
-    const app = openApp(LEAGUES_PATH, session);
-    await userEvent.click(await screen.findByRole("link", { name: SCORING_TITLE }));
-
+  ])("%s opens it at its own address, as someone may have saved it", async (_, session) => {
+    const app = openApp(PAGE, session);
     expect(await screen.findByRole("heading", { level: 1, name: SCORING_TITLE })).toBeTruthy();
     expect(app.path()).toBe(PAGE);
     expect(app.scoring.useScoring).toHaveBeenCalled();

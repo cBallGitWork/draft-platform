@@ -60,11 +60,11 @@ async function annsMatchup(league: ScoresLeague) {
 }
 const lettersOf = ({ t }: ScoresLeague) => t.run((ctx) => ctx.db.query("letters").collect());
 
-/** Every row of every table but those an override writes, without the stored scores' own ids and
- *  times, which a re-score writes afresh. */
+/** Every row of every table but those an override writes: the stored scores a re-score writes afresh,
+ *  and leagueChecks, which keeps that they were. */
 const everythingElse = ({ t }: ScoresLeague) =>
   t.run(async (ctx) => {
-    const writes: TableNames[] = ["pointsOverrides", "letters", "leagueEvents", "finalScores"];
+    const writes: TableNames[] = ["pointsOverrides", "letters", "leagueEvents", "finalScores", "leagueChecks"];
     const rows: Record<string, unknown[]> = {};
     for (const table of Object.keys(schema.tables) as TableNames[]) if (!writes.includes(table)) rows[table] = await ctx.db.query(table).collect();
     return rows;

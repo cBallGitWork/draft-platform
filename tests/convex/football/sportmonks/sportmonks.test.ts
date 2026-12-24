@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import { mapSportmonks, shortNameOf } from "../../../../convex/football/sportmonks/sportmonks";
 import { CLUB_COLOURS } from "../../../../convex/football/clubColours";
 import { mapSportmonksMatch, smScoreRead } from "../../../../convex/football/sportmonks/sportmonksMatch";
-import { SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
+import { FIRST_HALF, SECOND_HALF, SM_STATE } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { MISSING, NOT_IN_SPORTMONKS, SPORTMONKS_STAT_IDS, SPORTMONKS_STAT_TYPES } from "../../../../convex/football/sportmonks/sportmonksStats";
 import { STAT_CATALOGUE } from "../../../../convex/scoring/statCatalogueList";
 import { AUGUST, JUNE } from "../../../../convex/shared/time";
@@ -229,6 +229,8 @@ test("a live read maps to its score and clock, the lineups with each man's runni
     {
       playerId: SM.schmeichel,
       teamId: SM.celtic,
+      name: "Kasper Schmeichel",
+      number: 1,
       started: true,
       formationField: "1:1",
       formationPosition: 1,
@@ -237,15 +239,19 @@ test("a live read maps to its score and clock, the lineups with each man's runni
     {
       playerId: SM.kyogo,
       teamId: SM.celtic,
+      name: "Kyogo Furuhashi",
+      number: 8,
       started: true,
       formationField: "4:1",
       formationPosition: 9,
       stats: [{ typeId: 119, value: 67 }, { typeId: 52, value: 2 }, { typeId: 86, value: 3 }, { typeId: 118, value: 8.4 }],
     },
-    { playerId: SM.mcCowan, teamId: SM.celtic, started: false, formationField: null, formationPosition: null, stats: [] },
+    { playerId: SM.mcCowan, teamId: SM.celtic, name: "Luke McCowan", number: 14, started: false, formationField: null, formationPosition: null, stats: [] },
     {
       playerId: SM.tavernier,
       teamId: SM.rangers,
+      name: "James Tavernier",
+      number: 2,
       started: true,
       formationField: "3:2",
       formationPosition: 7,
@@ -325,4 +331,28 @@ test("Coventry, sent as CVC, are COV, the name their first colours are held unde
   const shown = shortNameOf({ id: 1, name: "Coventry City", short_code: "CVC" });
   expect(shown).toBe("COV");
   expect(Object.values(CLUB_COLOURS).map(({ shortName }) => shortName)).toContain(shown);
+});
+
+/** The recorded Old Firm match, live, with one of its halves ticking at `minutes`, as Sportmonks
+ *  names its periods. No recording holds a match read in stoppage time itself. */
+function ticking(description: string, minutes: number) {
+  const [match] = sportmonksLiveRead().data;
+  return smScoreRead({ ...match, periods: [{ description, ticking: true, minutes }] });
+}
+
+test.each([
+  ["1st-half", 45, undefined],
+  ["1st-half", 47, 2],
+  ["2nd-half", 47, undefined],
+  ["2nd-half", 90, undefined],
+  ["2nd-half", 93, 3],
+  ["extra-time", 93, undefined],
+])("S10.21 the %s at %i minutes has %s of stoppage time", (half, minutes, stoppage) => {
+  expect(ticking(half, minutes)).toMatchObject({ minutes });
+  expect(ticking(half, minutes).stoppage).toBe(stoppage);
+});
+
+test("S10.21 the recorded match names its halves as the site reads them", () => {
+  const [match] = sportmonksLiveRead().data;
+  expect([FIRST_HALF, SECOND_HALF]).toEqual(expect.arrayContaining(match.periods!.map(({ description }) => description)));
 });

@@ -97,7 +97,7 @@ export const STAT_POINTS_WORDS = "Stat points";
 export const ROLE_POINTS_WORDS = "Role points";
 export const TOTAL_WORDS = "Total";
 export const SEASON_POINTS_WORDS = "Season points";
-/** A player's season points as a column, on My team's squad table and the bids alike. */
+/** A player's season points as a column, on My team's squad table. */
 export const seasonPointsHead = { short: "Pts", long: "Points this season" };
 /** A breakdown's role line, on the player card and the matchup: "Role points, Attacking full-back". */
 export const roleLineLabel = (name: string) => `${ROLE_POINTS_WORDS}, ${name}`;
@@ -139,6 +139,8 @@ export const notHeldLabel = (what: string) => `${what}: ${notYetWords}`;
 export const notHeldShown = (what: string) => `${what} ${noFigureWords}`;
 /** A player no team in the league owns. */
 export const freeAgentWords = "Free agent";
+/** One up for bids, where only his state shows, not when the bids settle. */
+export const waiversWords = "Released";
 /** Where his Suits stars would be, on Scouting and his card, until he is yours or your scout has
  *  reported on him (spec/19, Role stars). */
 export const suitsHiddenWords = "Shows once you scout him";
@@ -197,13 +199,13 @@ export const autoTeamWords = "Away";
 /** What Away mode does, in one line: the hover on its chip and on My team's switch (Craig, 18 Nov 2026). */
 export const awayModeHoverWords = "Keeps your last line-up while you're away.";
 /** What Away mode does (spec/09), in full, in My team's Away mode panel. */
-export const autoTeamWhatWords = "Keeps your last line-up, swapping anyone in your XI who is out for the first bench player who fits. No bids, drops or trades.";
+export const autoTeamWhatWords = "Keeps your last line-up. If anyone in your XI is out, the first bench player who fits comes in. It never signs or drops anyone, and you can't trade while it's on.";
 
 /** A traded draft pick, named by the team whose pick it is: "Pickford Pirates' round 4 pick"
  *  (docs/design/approved/team-transactions/). */
 export const tradedPickWords = (round: number, teamName: string) => `${possessive(teamName)} round ${round} pick`;
 /** A team's name owning something: "Hull Hearts'", "Lions'", "Bob's" as it is, "Ann's XI's". */
-const possessive = (name: string) => (name.endsWith("'s") ? name : name.endsWith("s") ? `${name}'` : `${name}'s`);
+export const possessive = (name: string) => (name.endsWith("'s") ? name : name.endsWith("s") ? `${name}'` : `${name}'s`);
 /** One side of a trade that went through, each of its players and picks by name (#1491). */
 export const tradedNames = ({ players, picks }: TradedSide): string[] => [
   ...players.map(({ playerName }) => playerName),
@@ -262,6 +264,10 @@ export const mailTabWords = (unread: number, needsYou: number): Record<MailTab, 
 });
 export const noUnreadWords = "No unread letters.";
 export const nothingNeedsYouWords = "Nothing needs you.";
+/** Over the draft's order, and the line that says it isn't set. */
+export const draftOrderWords = "Draft order";
+/** Over the join requests a league's runners answer, and the count of them. */
+export const joinRequestsWords = "Join requests";
 /** What a man's availability says of him (spec/06, Availability). */
 export const AVAILABILITY_WORDS: Record<Availability, string> = { out: "Out", doubtful: "Doubtful", available: "Available" };
 /** What a row says of whether he can play: null for one the football sync doesn't hold. */
@@ -271,10 +277,15 @@ export type HisFlag = { availability: Availability | null; availabilityReason: s
  *  doesn't hold. */
 export const flagWords = ({ availability, availabilityReason }: HisFlag) =>
   availability === null || availability === "available" ? null : withReasonWords(AVAILABILITY_WORDS[availability], availabilityReason);
+/** A man out or doubtful in one word: a doubt's status chip where it has room, and the chip on Mail's
+ *  letter about a flagged starter (S16.7), as their approved pictures say it. */
+export const doubtKindWords = "Doubt";
 /** What he is, with why where there is a reason. */
 const withReasonWords = (what: string, reason: string | null) => (reason === null ? what : `${what}: ${reason}`);
 /** A doubtful or out starter, a Needs you item opening Tactics (S16.7). */
 export const starterNeedsYouWords = (name: string, availability: FlaggedStarter["availability"]) => `${name} is ${availability} and starts`;
+/** The same on the top bar's Continue, which has room for a couple of words: "Saka doubtful". */
+export const starterOnContinueWords = ({ name, availability }: FlaggedStarter) => `${name} ${availability}`;
 /** The flagged starters Home's Mail panel and Mail list under Needs you (S16.7), each in its words. */
 export const startersNeedingYou = (flagged: readonly FlaggedStarter[]) =>
   flagged.map(({ playerCode, name, availability }) => ({ playerCode, words: starterNeedsYouWords(name, availability) }));
@@ -284,6 +295,8 @@ export type StarterNeedingYou = ReturnType<typeof startersNeedingYou>[number];
  *  while every team has played nothing, the row of the viewer's team, and the league average. */
 export const noResultsWords = "No results yet.";
 export const yourTeamWords = "Your team";
+/** The reader's own team among others: "Saka Potatoes (you)". */
+export const teamAndYouWords = (name: string) => `${name} (you)`;
 /** Two of the table's columns, which League settings' tie-breaks name too (spec/03, S03.2). */
 export const pointsForWords = "Points for";
 export const pointsAgainstWords = "Points against";
@@ -329,3 +342,6 @@ export const setLineupLink = "Set line-up";
  *  what they say before the first change. */
 export const patchNotesLinkWords = "Scoring changes";
 export const noVersionsWords = "No scoring changes yet.";
+
+/** After a figure, the most there can be: "14 of 15" (Squads' players, the invites page's teams). */
+export const ofMostWords = (most: number) => ` of ${most}`;

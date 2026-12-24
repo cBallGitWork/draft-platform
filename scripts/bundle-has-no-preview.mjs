@@ -24,6 +24,7 @@ const NEEDLES = {
   "src/app/preview.ts": "preview-sunday-league",
   "src/app/previewScoutingBeside.ts": null,
   "src/admin/preview.ts": "Nick Woltemade",
+  "src/admin/dubiousGoalsTab/preview.ts": "no goal was settled",
   "src/admin/testLeague/preview.ts": "preview-bot-",
   "src/admin/testGameweek/preview.ts": "no gameweek was played",
   "src/draft/preview.ts": "preview-draft-team-",

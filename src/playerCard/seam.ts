@@ -5,23 +5,23 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { SlotPosition } from "../../convex/lineup/pitch";
 import type { PlayedMatch, PlayerCard } from "../../convex/playerCard/playerCard";
 import type { PositionRank } from "../../convex/playerCard/positionRank";
+import type { RuledGoal } from "../../convex/stats/dubiousGoals";
 import type { RunAhead } from "../../convex/waivers/runsAhead";
 import type { CardAction } from "../../convex/waivers/waivers";
 import type { Change } from "../shared/refusal";
 import type { ScoutsSeam } from "../scouting/scouts/seam";
 import type { ShortlistSeam } from "../scouting/shortlist/seam";
 
-export type { CardAction, PlayedMatch, PlayerCard, PositionRank };
+export type { CardAction, PlayedMatch, PlayerCard, PositionRank, RuledGoal };
 
 /** One player's points in one match, set by whoever runs the league (#32). */
 export type PointsOverride = { fixtureCode: number; playerCode: number; points: number; reason: string };
 
 /** The card's waiver changes (#1200, spec/08): `dropCode` is who goes with a claim or a pickup, or
- *  null for nobody. A claim resolves with its id once put in, so the card can withdraw it (#2648),
- *  or the words why not. */
+ *  null for nobody. */
 export type WaiverChanges = {
   drop(leagueId: Id<"leagues">, playerCode: number): Change;
-  claim(leagueId: Id<"leagues">, playerCode: number, dropCode: number | null): Promise<{ claimId: Id<"waiverClaims"> } | string>;
+  claim(leagueId: Id<"leagues">, playerCode: number, dropCode: number | null): Change;
   withdraw(leagueId: Id<"leagues">, claimId: Id<"waiverClaims">): Change;
   pickUp(leagueId: Id<"leagues">, playerCode: number, dropCode: number | null): Change;
 };
@@ -38,6 +38,9 @@ export type PlayerCardSeam = ShortlistSeam & ScoutsSeam & {
   useWaiverChanges(): WaiverChanges;
   /** His card at `now`, live (a hook): undefined while it loads, null for a code no feed holds. */
   usePlayerCard(leagueId: Id<"leagues">, playerCode: number, now: number): PlayerCard | null | undefined;
+  /** His goals in a match whose assist the site ruled, and how each stands (spec/24 S24.18), live (a
+   *  hook): undefined while they load. */
+  useRuledGoals(leagueId: Id<"leagues">, playerCode: number, fixtureCode: number): readonly RuledGoal[] | undefined;
   /** His rank at `position`, the one the card's switch is on, live (a hook): undefined while it
    *  loads, or with no position to rank him at (#1027). */
   usePositionRank(leagueId: Id<"leagues">, playerCode: number, position: SlotPosition | null): PositionRank | undefined;

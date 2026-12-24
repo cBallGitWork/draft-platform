@@ -6,7 +6,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { ADMIN_PATH, ADMIN_SCORING_PATH } from "../../../src/admin/paths";
-import { ADMIN_TITLE, adminTabsLabel, feedsTabWords, matchesTabWords, scoringTabWords } from "../../../src/admin/words";
+import { ADMIN_TITLE, adminTabsLabel, feedsTabWords, dubiousGoalsTabWords, matchesTabWords, scoringTabWords } from "../../../src/admin/words";
 import { draftTabWords, liveTabWords, readOnlyWords, saveFixWords } from "../../../src/scoring/words";
 import { categories, openScoring, SCORING_PAGE } from "../../support/src/scoringScreen.harness";
 import { admin, commissioner, expectSentToLeagues, league, openApp, withNoPart, adminSeeing } from "../../support/src/shell.harness";
@@ -15,7 +15,7 @@ describe("S14.35 the rules editor is the admin dashboard's Scoring tab", () => {
   it("the admin opens it from the dashboard's tabs, between Matches and Feeds", async () => {
     const app = openApp(ADMIN_PATH, admin);
     const tabs = within(await screen.findByRole("navigation", { name: adminTabsLabel })).getAllByRole("link").map((link) => link.textContent);
-    expect(tabs.slice(2, 5)).toEqual([matchesTabWords, scoringTabWords, feedsTabWords]);
+    expect(tabs.slice(2, 6)).toEqual([matchesTabWords, dubiousGoalsTabWords, scoringTabWords, feedsTabWords]);
 
     await userEvent.click(screen.getByRole("link", { name: scoringTabWords }));
     expect(app.path()).toBe(ADMIN_SCORING_PATH);

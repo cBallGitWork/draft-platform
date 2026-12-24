@@ -2,9 +2,11 @@
 // one place for Craig to change in the pull request. League settings' Waivers tab says the order's
 // and the runs' the same way.
 
+import { type Position, shownPosition } from "../../../convex/positions/positionTables";
 import type { WaiverOrderType } from "../../../convex/rules/leagueRulesShape";
+import { PERIOD_GAMEWEEKS } from "../../../convex/scouting/periods";
 import { placeWords, pointsShort } from "../header/words";
-import { BID_ORDER_TITLE, BIDS_SETTLE_TITLE, bidsWord, bottomBidsFirstWords, everyTeamWords, seasonPointsHead } from "../../shared/words";
+import { BID_ORDER_TITLE, BIDS_SETTLE_TITLE, bidsWord, bottomBidsFirstWords, everyTeamWords } from "../../shared/words";
 import { afterLastMatchWords, type FirstRun, gameweekShort, noRunWords, weekdayTimeWords, weekdayWords, whenWords } from "../../shared/when/words";
 
 export { pointsShort };
@@ -28,7 +30,7 @@ export const claimColumns = {
   rank: { short: "Priority", long: "Your order for bids that settle together" },
   positions: { short: "Pos", long: "Positions" },
   claim: { short: "Bid", long: "Bid" },
-  points: seasonPointsHead,
+  points: { short: "Pts", long: `Points, last ${PERIOD_GAMEWEEKS.last6} gameweeks` },
   run: { short: "Settles", long: "When bids on him first settle" },
   drop: { short: "Drop", long: "Drop" },
   /** The manager's own claims say Claim and Drop as In and Out (the team-transactions picture,
@@ -55,17 +57,20 @@ export const claimsInWords = (claims: number) => `${claims} ${bidsWord(claims)}`
 /** Who goes when a claim names nobody. */
 export const freePlaceWords = "No drop";
 /** A claim whose drop an earlier claim in its run names too. */
-export const failsIfWords = (rank: number) => `Fails if bid ${rank} goes through. Both drop the same player.`;
+export const failsIfWords = (rank: number) => `Fails if bid ${rank} goes through`;
 /** The selected claim's panel title, "Claim 2", its run on the plate (the team-transactions
  *  picture, #1031). */
 export const claimPanelTitle = (rank: number) => `Bid ${rank}`;
 export const claimInLabel = "In";
 export const dropLabel = "Out";
 export { chooseDropWords, dropNobodyWords } from "../../shared/words";
+/** A player the Out list offers, in one line as a browser's list takes: "ST Calvert-Lewin, LEE". */
+export const dropOptionWords = ({ name, positions: [main], club }: { name: string; positions: readonly Position[]; club: { shortName: string } }) =>
+  `${main === undefined ? "" : `${shownPosition(main)} `}${name}, ${club.shortName}`;
 export const moveUpWords = "Move up";
 export const moveDownWords = "Move down";
 export { withdrawWords } from "../../shared/controls/words";
-export const playerCardWords = "Player card ›";
+export { playerCardWords } from "../../shared/words";
 export const dragHandleLabel = (playerName: string) => `Drag the bid for ${playerName} to reorder it`;
 export const dragGlyph = "⋮⋮";
 /** A claim's player button: his name and club as it shows them first (WCAG 2.5.3; S12.14). */

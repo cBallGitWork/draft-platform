@@ -44,9 +44,8 @@ export const leagueColumns = {
   team: { short: "Your team", long: "The team you run" },
   teams: { short: "Teams", long: "Teams in the league, and the most it can have" },
 } as const;
-/** A league with no commissioner (spec/01 S01.1), on "Your leagues" and the join page. */
+/** A league with no commissioner (spec/01 S01.1), on the join page. */
 export const noCommissionerWords = "No commissioner";
-export const commissionerLine = (email: string | null) => (email === null ? noCommissionerWords : `Commissioner: ${email}`);
 export const noTeamCellWords = "None";
 /** Between a league's teams and its most, each its own figure: "6 of 8". */
 export const teamsOfMostWords = " of ";
@@ -89,6 +88,7 @@ export const leaveFailedWords = failedWords("you haven't left the league");
 // Deleting a league (#75, spec/13, Deleting).
 
 export const deleteLeagueWords = "Delete league";
+export const deleteLeagueHint = `Hides it from every manager at once. You can undo it from ${LEAGUES_TITLE} for ${DELETION_UNDO_HOURS} hours, then it's gone for good.`;
 export { confirmDeleteWords } from "../shared/controls/words";
 export const confirmDelete = (leagueName: string) =>
   `Delete ${leagueName}? It's frozen at once and hidden from everyone but its commissioner and the admin. ` +

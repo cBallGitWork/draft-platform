@@ -5,7 +5,7 @@ import { v, type Infer } from "convex/values";
 // (ARCHITECTURE.md, Where code lives, rule 2).
 
 /** Why no trade can be offered or accepted now, or null while trades are open. */
-export const tradesShutReason = v.union(v.literal("draftLive"), v.literal("tradeDeadline"), v.literal("unusedGameweek"), v.null());
+export const tradesShutReason = v.union(v.literal("draftLive"), v.literal("tradeDeadline"), v.null());
 
 /** Why trades are shut, or null while they are open. */
 export type TradesShut = Infer<typeof tradesShutReason>;
@@ -14,5 +14,4 @@ export type TradesShut = Infer<typeof tradesShutReason>;
 export const shutWords: Record<NonNullable<TradesShut>, string> = {
   draftLive: "Trades are shut while the draft is live.",
   tradeDeadline: "The league's trade deadline has passed.",
-  unusedGameweek: "No league games this gameweek, so trades are shut.",
 };

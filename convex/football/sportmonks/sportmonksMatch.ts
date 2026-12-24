@@ -7,8 +7,9 @@
 import type { Infer } from "convex/values";
 import type { ScoreRead } from "../scoreReads";
 import type { FeedCalled, sportmonksEvent, sportmonksLineupMan } from "../../schema";
-import { SPORTMONKS, type RawComment, type RawEvent, type RawFixture, type RawLineup } from "./sportmonksRaw";
-import { AWAY, CURRENT_SCORE, HOME, LINEUP_BENCH, LINEUP_STARTER, SM_STATE, UNREAD_OBJECT_STATS } from "./sportmonksIds";
+import { SPORTMONKS, type RawComment, type RawEvent, type RawFixture, type RawLineup, type RawPeriod } from "./sportmonksRaw";
+import { FULL_MINUTES, HALF_MINUTES } from "../../shared/time";
+import { AWAY, CURRENT_SCORE, FIRST_HALF, HOME, LINEUP_BENCH, LINEUP_STARTER, SECOND_HALF, SM_STATE, UNREAD_OBJECT_STATS } from "./sportmonksIds";
 
 export type SportmonksMan = Infer<typeof sportmonksLineupMan>;
 export type SportmonksEvent = Infer<typeof sportmonksEvent>;
@@ -75,7 +76,8 @@ export function isFullTime(stateId: number): boolean {
 }
 
 /** One match's score and clock. Before kickoff there is none; from it, the running score must be
- *  there for both sides. The minute is the ticking period's, when the read asked for periods. */
+ *  there for both sides. The minute is the ticking period's, when the read asked for periods, and
+ *  `stoppage` how much of it is stoppage time. */
 export function smScoreRead(match: RawFixture): ScoreRead {
   const state = STATES[match.state_id];
   if (state === undefined) throw new Error(`${SPORTMONKS} sent state ${match.state_id} for match ${match.id}`);
@@ -89,7 +91,22 @@ export function smScoreRead(match: RawFixture): ScoreRead {
     return score.score.goals;
   };
   const ticking = match.periods?.find((period) => period.ticking === true);
-  return { ...base, homeGoals: goals(HOME), awayGoals: goals(AWAY), minutes: ticking?.minutes ?? null };
+  return { ...base, homeGoals: goals(HOME), awayGoals: goals(AWAY), minutes: ticking?.minutes ?? null, stoppage: stoppageOf(ticking) };
+}
+
+/** The minute each half's stoppage time runs on from. Extra time's aren't here: no match in it has
+ *  been recorded, so its minute is shown as sent. */
+const HALF_ENDS = new Map([
+  [FIRST_HALF, HALF_MINUTES],
+  [SECOND_HALF, FULL_MINUTES],
+]);
+
+/** How many of the ticking period's minutes are stoppage time: 47 in the first half is 2, 47 in the
+ *  second none. Undefined with none. */
+function stoppageOf(ticking: RawPeriod | undefined): number | undefined {
+  const ends = HALF_ENDS.get(ticking?.description ?? "");
+  const minutes = ticking?.minutes ?? null;
+  return ends === undefined || minutes === null || minutes <= ends ? undefined : minutes - ends;
 }
 
 /** A lineup row whose man Sportmonks has a player for. */
@@ -121,6 +138,8 @@ export function lineupMen(match: RawFixture): SportmonksMan[] {
     return {
       playerId: man.player_id,
       teamId: man.team_id,
+      ...(man.player_name && { name: man.player_name }),
+      ...(man.jersey_number && { number: man.jersey_number }),
       started: man.type_id === LINEUP_STARTER,
       formationField: man.formation_field,
       formationPosition: man.formation_position,

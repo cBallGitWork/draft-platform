@@ -6,6 +6,9 @@ import type { LeagueEvent } from "../../../convex/schema";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { expectRefused } from "../../support/convex/test.harness";
 import { actingAs, addManagers, COMMISSIONER, OUTSIDER, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
+import { ARSENAL, insertClubs, insertPlayers, SAKA as SAKA_ROW } from "../../support/convex/footballRows.harness";
+import { holdGameweeks } from "../../support/convex/leagueRules.harness";
+import { WEEK_MS } from "../../../convex/shared/time";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
 // League home's News tab (#1356; docs/design/approved/home/, The News tab): every team's completed
@@ -100,11 +103,36 @@ describe("the moves", () => {
     await file(4, { kind: "playerTraded", ...onTeam(1), fromTeamId: teams[0].teamId, fromTeamName: teams[0].teamName });
     await file(4, { kind: "playerTraded", ...onTeam(0, RICE), fromTeamId: teams[1].teamId, fromTeamName: teams[1].teamName });
 
-    const row = { kind: "tradeMade", teamName: teamNumbered(1), gets, gives, otherTeamName: teamNumbered(2) };
+    // No football data is held, so neither man has a position or a club to show.
+    const shown = <Side extends { players: (typeof SAKA)[] }>(side: Side) => ({ ...side, players: side.players.map((player) => ({ ...player, position: null, club: null })) });
+    const row = { kind: "tradeMade", teamName: teamNumbered(1), gets: shown(gets), gives: shown(gives), otherTeamName: teamNumbered(2) };
     expect(summary(await read())).toEqual([row]);
     expect(summary(await read({ teamId: teams[1].teamId }))).toEqual([row]);
     expect(summary(await read({ kind: "tradeMade" }))).toEqual([row]);
     expect((await read({ teamId: teams[2].teamId })).moves).toEqual([]);
+  });
+});
+
+describe("what each move carries", () => {
+  test("its players' positions and clubs", async () => {
+    await t.run(async (ctx) => {
+      await insertClubs(ctx, [ARSENAL]);
+      await insertPlayers(ctx, [SAKA_ROW]);
+    });
+    await file(1, { kind: "playerClaimed", ...onTeam(0), dropped: { ...RICE, toWaivers: false } });
+    expect((await read()).moves[0]).toMatchObject({
+      joined: { ...SAKA, position: "W", club: { code: ARSENAL.code, shortName: ARSENAL.shortName } },
+      left: { ...RICE, position: null, club: null },
+    });
+  });
+
+  test("the gameweek whose deadline was next when it was made, none with no gameweeks held", async () => {
+    const now = Date.now();
+    await file(now, { kind: "playerAssigned", ...onTeam(0) });
+    expect((await read()).moves[0].gameweek).toBeNull();
+    await holdGameweeks(t, { next: 9 });
+    await file(now - WEEK_MS, { kind: "playerReleased", ...onTeam(0) });
+    expect((await read()).moves.map(({ gameweek }) => gameweek)).toEqual([9, 8]);
   });
 });
 

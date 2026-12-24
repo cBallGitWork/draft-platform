@@ -123,13 +123,11 @@ describe("a saved lineup", () => {
     await expectRefused((await as(ANN)).save(FOUR_FOUR_TWO), lineupRefusals.seasonOver);
   });
 
-  test("is refused through a gameweek the league doesn't play, from its deadline until its last match is over (spec/13)", async () => {
+  test("a gameweek the league skips locks nothing: a line-up saves while its matches are on (S13.16)", async () => {
     await setUsed(t, leagueId, NEXT, false);
     expect(await (await as(ANN)).save(FOUR_FOUR_TWO)).toBe(NEXT);
     vi.advanceTimersByTime(KICKS_OFF_IN - DEFAULT_DEADLINE_RULE.minutesBeforeFirstKickoff * MINUTE_MS);
-    await expectRefused((await as(ANN)).save(REVERSED_BENCH), lineupRefusals.unplayedGameweek);
-
-    await holdMatchState(t, NEXT, "fullTime");
+    await holdMatchState(t, NEXT, "live");
     expect(await (await as(ANN)).save(REVERSED_BENCH)).toBe(NEXT + 1);
   });
 });

@@ -28,6 +28,8 @@ const feedbackEntry = v.object({
   from: v.string(),
   at: v.number(),
   message: v.string(),
+  /** The page it was sent from (S15.16); null for one kept from before pages were. */
+  page: v.union(v.string(), v.null()),
   /** Whether the admin marked it read. */
   read: v.boolean(),
 });
@@ -121,7 +123,7 @@ export const list = query({
     await adminOf(ctx);
     const { rows, more } = await takeShown(ctx.db.query("feedback").withIndex("by_at").order("desc"), FEEDBACK_SHOWN);
     return {
-      entries: rows.map((row) => ({ feedbackId: row._id, from: row.from, at: row.at, message: row.message, read: row.readAt !== undefined })),
+      entries: rows.map((row) => ({ feedbackId: row._id, from: row.from, at: row.at, message: row.message, page: row.page ?? null, read: row.readAt !== undefined })),
       more,
     };
   },

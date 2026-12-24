@@ -6,12 +6,12 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { HOME_PATH, MY_TEAM_PATH } from "../../../src/frame/menu";
-import { mainMenuLabel, signOutWords } from "../../../src/frame/words";
+import { COMMISSIONER_PATH, HOME_PATH, MY_TEAM_PATH } from "../../../src/frame/menu";
+import { commissionerMenuWords, mainMenuLabel, signOutWords } from "../../../src/frame/words";
 import { joinFailedWords, joiningALeagueWords, yourJoinRequestWords } from "../../../src/joining/words";
 import { MAIL_TITLE } from "../../../src/mail/words";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
-import { admin, adminSeeing, beingDeleted, commissioned, league, manager, managerIn, miniBeta, newcomer, openApp, visitor, withNoPart, yourLeaguesHeading } from "../../support/src/shell.harness";
+import { admin, adminSeeing, beingDeleted, coCommissioned, commissioned, league, manager, managerIn, miniBeta, newcomer, openApp, visitor, withNoPart, yourLeaguesHeading } from "../../support/src/shell.harness";
 import { gameweeksPath } from "../../../src/gameweeks/paths";
 import { GAMEWEEKS_TITLE } from "../../../src/gameweeks/words";
 import { scoringPath } from "../../../src/scoring/paths";
@@ -19,7 +19,6 @@ import { SCORING_TITLE } from "../../../src/scoring/words";
 import { LEAGUES_PATH, NEW_LEAGUE_PATH } from "../../../src/leagues/paths";
 import {
   adminWords,
-  commissionerLine,
   LEAGUES_TITLE,
   leagueColumns,
   leaguesCutWords,
@@ -32,6 +31,8 @@ import {
   unsentLink,
   unsentLinkWords,
 } from "../../../src/leagues/words";
+import { menuWords } from "../../../src/shared/words";
+import { tableTabWords } from "../../../src/table/words";
 import { signInWords } from "../../../src/signIn/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";
 
@@ -155,13 +156,16 @@ describe("the admin, with no part in a league", () => {
     expect(screen.queryByText(leaguesCutWords)).toBeNull();
   });
 
-  // Not by switching into it (#562): his row's links open it from wherever he is.
-  it("opens a league he has no part in from its row, by its runner's links", async () => {
-    const app = openApp(LEAGUES_PATH, adminSeeing(withNoPart(league)));
-    const row = await rowOf(league.name);
-    expect(within(row).getByRole("link", { name: GAMEWEEKS_TITLE })).toBeTruthy();
-    await userEvent.click(within(row).getByRole("link", { name: SCORING_TITLE }));
-    expect(app.path()).toBe(scoringPath(league.leagueId));
+  it("S01.2: once in a league he has no part in, by its name, has its Commissioner section and its Table's scoring", async () => {
+    const seeing = adminSeeing(withNoPart(league));
+    const app = openApp(LEAGUES_PATH, seeing);
+    await userEvent.click(await screen.findByRole("link", { name: league.name }));
+    app.becomes({ ...seeing, inLeague: true, currentLeagueId: league.leagueId });
+
+    await userEvent.click(await screen.findByRole("link", { name: commissionerMenuWords.commissioner }));
+    await waitFor(() => expect(app.path()).toBe(COMMISSIONER_PATH));
+    await userEvent.click(screen.getByRole("link", { name: menuWords.table }));
+    expect(await screen.findByRole("button", { name: tableTabWords.scoring })).toBeTruthy();
   });
 
   it("is offered no way into a league being deleted, and its pages send him back to his leagues", async () => {
@@ -212,11 +216,23 @@ describe("a manager in a league", () => {
 
     const managed = await rowOf(league.name);
     expect(cellsOf(managed)).toEqual([rolesWords(["manager"]), "Team 1", teamsOfMost(3, 4)]);
-    expect(within(managed).getByText(commissionerLine(league.commissionerEmail))).toBeTruthy();
     expect(cellsOf(await rowOf("Mini beta"))).toEqual([rolesWords(["commissioner", "manager"]), "Team 1", teamsOfMost(1, 4)]);
     expect(screen.getByRole("navigation", { name: mainMenuLabel })).toBeTruthy();
     expect(screen.queryByRole("link", { name: NEW_LEAGUE_TITLE })).toBeNull();
     expect(app.path()).toBe(LEAGUES_PATH);
+  });
+
+  it.each([
+    ["a manager", manager],
+    ["the commissioner", managerIn(commissioned)],
+    ["the co-commissioner", managerIn(coCommissioned)],
+  ])("%s's row is one line whose only link is the league's name", async (_, session) => {
+    openApp(LEAGUES_PATH, session);
+    const row = await rowOf(league.name);
+    expect(within(row).getAllByRole("link").map((link) => link.textContent)).toEqual([league.name]);
+    expect(within(row).queryByRole("button")).toBeNull();
+    expect(within(row).getByRole("rowheader").textContent).toBe(league.name);
+    expect(row.closest("table")!.querySelectorAll("tbody tr")).toHaveLength(1);
   });
 
   it("reads their parts in a league as a phrase, as the picture words it", () => {

@@ -1,10 +1,12 @@
 // What the Premier League section says, in one place for Craig to change in the pull request.
 
-import { DAY_MS } from "../../convex/shared/time";
+import { assistWords } from "../../convex/football/commentary";
+import { DAY_MS, seasonName, seasonStartYear } from "../../convex/shared/time";
 import type { TableLine } from "../../convex/football/tableLines";
-import { lastSeasonPointsColumn, listSeparator, menuWords, noFigureWords, notHeldLabel, signedWords, STAT_WORD, statColumns, statNames } from "../shared/words";
+import type { OtherPoints } from "../../convex/match/otherPoints";
+import { lastSeasonPointsColumn, listSeparator, menuWords, noFigureWords, notHeldLabel, possessive, roleLineLabel, signedWords, STAT_WORD, statColumns, statNames } from "../shared/words";
 import { ascendingGlyph, backWords, descendingGlyph } from "../shared/controls/words";
-import { awayWords, homeWords, versusWords } from "../shared/match/words";
+import { awayWords, homeWords, overrideWords, ownGoalWords, versusWords } from "../shared/match/words";
 import { dateWords, gameweekColumn, gameweekShort, gameweekWords, seasonShortWords, timeOfDayWords } from "../shared/when/words";
 
 export { goalsWords, liveWords, scoreWords, versusWords } from "../shared/match/words";
@@ -96,7 +98,6 @@ export const matchWhereWords = (gameweek: number | null) => (gameweek === null ?
 export const provWords = "not final";
 /** Under the scoreboard, a side's scorers in the order they scored, a man's goals after his name
  *  once: "Saka 23', 58', Gyökeres 67'"; an own goal counts for the other side and says so (S10.7). */
-export const ownGoalWords = "(og)";
 export const scorersWords = (goals: readonly { name: string; minute: string; ownGoal: boolean }[]) => {
   const minutesByName = new Map<string, string[]>();
   for (const { name, minute, ownGoal } of goals) {
@@ -106,12 +107,13 @@ export const scorersWords = (goals: readonly { name: string; minute: string; own
   }
   return [...minutesByName].map(([name, minutes]) => `${name} ${minutes.join(listSeparator)}`).join(listSeparator);
 };
-export const scorersLabel = (club: string) => `${club}'s scorers`;
+/** Under them, a goal whose assist the site ruled: "58' assist under review" (spec/24 S24.18). */
+export const ruledAssistsLabel = (club: string) => `Assists for ${possessive(club)} goals`;
+export const ruledAssistLine = (minute: string, assist: Parameters<typeof assistWords>[0]) => `${minute} ${assistWords(assist)}`;
+export const scorersLabel = (club: string) => `${possessive(club)} scorers`;
 export const loadingMatchWords = "Loading the match…";
 export const noMatchWords = "Match not found.";
-/** After where the match stands, the gameweek it is in. */
-export const inGameweekWords = (gameweek: number) => ` (${gameweekWords(gameweek)})`;
-/** Before kickoff, the day and time it kicks off, in the viewer's own zone. */
+/** Under the score, the day and time it kicks off, in the viewer's own zone. */
 export const kickoffDayWords = (at: number) => `${dayWords(at)}, ${kickoffWords(at)}`;
 /** The admin's mark on a match (#904; spec/05 S05.46): his button, its confirm, and taking it back. */
 export const markAbandonedWords = "Mark abandoned";
@@ -135,6 +137,8 @@ export const matchColumns = {
   owner: { short: "Owner", long: "Owner" },
   points: { short: "Pts", long: "Points" },
 } as const;
+/** The same beside the pitch, where a side's list holds the men off it (`1440-pitch.png`). */
+export const offPitchColumns = { ...matchColumns, player: { short: "Off and substitutes", long: "Off and substitutes" } } as const;
 /** Each mark after a man's name, read out (spec/10 S10.9): one a goal, an assist or a card. */
 export const markLabels = { goals: "Goal", assists: "Assist", yellowCards: "Yellow card", redCards: "Red card" } as const;
 /** A substitute who came on, at his minute ("On 62'") once the commentary holds it. */
@@ -217,6 +221,8 @@ export const matchPitchLabel = (home: string, away: string) => `${home} and ${aw
 /** A man's panel atop Overview's right column, opened by his name (S10.9): this match's points by stat, then his card. */
 export const manPanelLabel = (name: string) => `${name}'s points in this match`;
 export const manPanelColumns = { stat: { short: "This match", long: "This match" }, count: { short: "No.", long: "Number" }, points: { short: "Pts", long: "Points" } } as const;
+/** What a row of the points outside his stat line is called: "Role points, Poacher", as on the matchup. */
+export const otherPointsLabel = ({ from, name }: Pick<OtherPoints[number], "from" | "name">) => (from === "role" ? roleLineLabel(name) : from === "override" ? overrideWords : name);
 export const manPanelWords = { total: "Total", hisCard: "His card" } as const;
 export const closeManPanelLabel = (name: string) => `Close ${name}'s panel`;
 
@@ -225,6 +231,10 @@ export const closeManPanelLabel = (name: string) => `Close ${name}'s panel`;
 export { placeWords } from "../shared/words";
 export const loadingClubWords = "Loading the club…";
 export const noClubWords = "Club not found.";
+/** The plate's way back to the Football page, and how it is read out. */
+export const backToFootballLabel = `${backWords} to ${FOOTBALL_TITLE}`;
+/** After its place in the table: "2nd Premier League, 20 pts". */
+export const pointsShortWords = "pts";
 /** The club page's tabs on its title plate, the Squad tab first (spec/18). */
 export const CLUB_TABS = ["squad", "fixtures"] as const;
 export type ClubTab = (typeof CLUB_TABS)[number];
@@ -239,7 +249,6 @@ export type ClubDetail = keyof typeof CLUB_DETAIL_HEADS;
 export const detailNotHeldLabel = (detail: ClubDetail) => notHeldLabel(CLUB_DETAIL_HEADS[detail]);
 /** A ground's capacity: "60,704". */
 export { thousandsWords as capacityWords } from "../shared/words";
-export const kickoffHead = "Kick-off";
 /** Where a club has no match left to play this season. */
 export const noNextMatchWords = "No matches left.";
 export const noClubFixturesWords = "No matches for this club.";
@@ -247,23 +256,31 @@ export const noClubFixturesWords = "No matches for this club.";
 export { noFigureWords as notInTableWords } from "../shared/words";
 /** Where a match is played, after the opponent's name: "(H)" or "(A)". */
 export const venueWords = (atHome: boolean) => (atHome ? homeWords : awayWords);
+/** The same in the Fixtures tab's own column. */
+export const venueShort = (atHome: boolean) => (atHome ? { short: "H", long: "Home" } : { short: "A", long: "Away" });
+/** On the Fixtures tab, a match waiting for its date. */
+export const toBeConfirmed = { short: "TBC", long: noDateWords };
+/** On the Fixtures tab's plate, the season its matches are in: "Premier League 2026/27". */
+export const competitionSeasonWords = (kickoff: number) => `${PREMIER_LEAGUE_TITLE} ${seasonName(seasonStartYear(kickoff))}`;
 
 const dayStart = (at: number) => new Date(at).setHours(0, 0, 0, 0);
-/** How many days away a kickoff is, by the viewer's calendar: "Today", "Tomorrow", "In 3 days". */
+/** How many days away a kickoff is, by the viewer's calendar: "today", "tomorrow", "in 3 days". */
 export function daysAwayWords(kickoff: number, now: number): string {
   const days = Math.round((dayStart(kickoff) - dayStart(now)) / DAY_MS);
-  if (days <= 0) return "Today";
-  return days === 1 ? "Tomorrow" : `In ${days} days`;
+  if (days <= 0) return "today";
+  return days === 1 ? "tomorrow" : `in ${days} days`;
 }
 
 // The club page's Squad tab and top scorers (#1937; spec/18 `S18.7`, `S18.8`).
 
-/** The club's top three scorers, under its table place and form: "Saka 42". */
+/** The club's top three scorers, in the league's own points. */
 export const topScorersHead = "Top scorers";
+export const inThisLeagueWords = "this league's points";
+export const noTopScorersWords = "No points yet.";
 export const loadingSquadWords = "Loading the squad…";
 export const noSquadWords = "No players at this club.";
-/** In the Team column, a player on the league's waivers. */
-export const waiversWords = "Released";
+/** In the Owner column, the viewer's own team. */
+export { teamAndYouWords } from "../shared/words";
 /** Why his season points are "—", as Scouting says it. */
 export { noSeasonPointsWords } from "../shared/words";
 /** Why a gameweek's cell is "—". */
@@ -277,17 +294,19 @@ export function squadColumns(gameweeks: readonly number[], pointsSeason: number 
   return {
     positions: { short: "Pos", long: "Positions" },
     player: { short: "Player", long: "Player" },
-    owner: { short: "Team", long: "Team" },
+    owner: matchColumns.owner,
     points: pointsSeason === null ? { short: "Pts", long: "Season points in this league" } : lastSeasonPointsColumn(pointsSeason),
     ...Object.fromEntries(gameweeks.map((gameweek) => [`gw${gameweek}`, { short: gameweekShort(gameweek), long: `Points in ${gameweekWords(gameweek)}` }])),
-    starts: { short: "St", long: pointsSeason === null ? "Starts this season" : `Starts in ${seasonShortWords(pointsSeason)}` },
-    minutes: { short: "Mins", long: pointsSeason === null ? "Minutes this season" : `Minutes in ${seasonShortWords(pointsSeason)}` },
+    starts: { short: "Starts", long: pointsSeason === null ? "Starts this season" : `Starts in ${seasonShortWords(pointsSeason)}` },
+    minutes: { short: matchStatColumns.minutes.short, long: pointsSeason === null ? "Minutes this season" : `Minutes in ${seasonShortWords(pointsSeason)}` },
   };
 }
 
 /** The Fixtures tab's columns: a short head, and what it stands for. */
 export const clubFixtureColumns = {
   gameweek: gameweekColumn,
+  date: { short: "Date", long: "Date" },
   opponent: { short: "Opponent", long: "Opponent" },
+  venue: { short: "H/A", long: "Home or away" },
   result: { short: "Result", long: "Result" },
 } as const;

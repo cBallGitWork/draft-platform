@@ -25,6 +25,9 @@ const ID_PREFIX = "team-override";
 /** The hint, what an override does, describes the points box. */
 const HINT_ID = `${ID_PREFIX}-hint`;
 
+/** Each side's control, under its name: slim on the desk (the approved 1440-states picture). */
+const CONTROL = "secondary-action lg:mt-1 lg:min-h-filter lg:px-3 lg:text-data";
+
 /** The team override (spec/14 S14.3 to S14.6; #903), for whoever runs the league: under each team's
  *  name, "Override total" opens a form for its total in the gameweek and why; once its total is
  *  overridden, "Remove override" puts the scored total back. The league's average has none. Each
@@ -82,7 +85,7 @@ export function TeamOverrides({
     <div>
       {side.kind === "team" &&
         (side.overridden ? (
-          <button type="button" onClick={() => remove(side)} disabled={change.busy} aria-label={removeTotalOverrideLabel(side.teamName)} className="secondary-action">
+          <button type="button" onClick={() => remove(side)} disabled={change.busy} aria-label={removeTotalOverrideLabel(side.teamName)} className={CONTROL}>
             {removeOverrideWords}
           </button>
         ) : (
@@ -91,7 +94,7 @@ export function TeamOverrides({
             onClick={() => opening(side)}
             aria-expanded={open?.teamId === side.teamId}
             aria-label={overrideTotalLabel(side.teamName)}
-            className="secondary-action"
+            className={CONTROL}
           >
             {OVERRIDE_TOTAL_TITLE}
           </button>

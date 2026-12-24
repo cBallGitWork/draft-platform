@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { mutation, query, type MutationCtx } from "../_generated/server";
+import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { admitEmail } from "../signIn/allowedEmails";
 import {
   adminOf,
@@ -17,7 +17,8 @@ import {
 } from "../shared/leagueAccess";
 import { nameKey, typedName } from "../shared/typedText";
 import { nameOnJoining } from "../signIn/displayName";
-import { recordEvent } from "../mail/letters";
+import { fileLetter, recordEvent } from "../mail/letters";
+import { pickColoursLetter } from "../mail/letterWords";
 import { closeOffersOfTeam } from "../trades/tradeClose";
 import { passReviews } from "../trades/tradeReviewers";
 import { withdrawClaimsOfTeam } from "../waivers/waiverClaims";
@@ -25,6 +26,7 @@ import { seasonRules } from "../rules/rulesHistory";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { storeBegunFixtures } from "../table/playedFixtures";
 import { endAskOf } from "./commissionerAsks";
+import { passSetUpRoleOn } from "./leagues";
 import { TEAM_COLOURS_MOST, TEAM_NAME_MAX } from "./leagueLimits";
 import { startingColours, teamColours } from "../shared/teamColours";
 import { cancelLiveInvites, waitingRequestOf } from "../joining/liveInvites";
@@ -80,7 +82,8 @@ export function hasRoomForNewTeam(teams: Doc<"teams">[], league: Doc<"leagues">,
 
 /** Makes this email a manager in the league: of the vacated team `vacatedTeamId`, or of a new
  *  team while the league is under its maximum (spec/13, Teams), and lets them sign in. A request of
- *  theirs waiting to join the league is settled, whichever way they got in. Every
+ *  theirs waiting to join the league is settled, whichever way they got in, and a letter asks them to
+ *  pick the team's colours (S12.33), in Needs you until they do (mail/needsYou.ts). Every
  *  refusal comes before anything is written, so a caller may catch one: invites (#73) do. */
 export async function putOnTeam(
   ctx: MutationCtx,
@@ -125,6 +128,7 @@ export async function putOnTeam(
   }
   await admitEmail(ctx, email);
   await nameOnJoining(ctx, league, email);
+  await fileLetter(ctx, league, "colours", [email], pickColoursLetter(teamName, vacated !== null));
   const request = await waitingRequestOf(ctx, league._id, email);
   if (request !== null) await ctx.db.patch("joinRequests", request._id, { decision: "approved" });
   return { teamId, teamName };
@@ -159,8 +163,7 @@ export const removeManager = mutation({
     const team = await teamIn(ctx, leagueId, teamId);
     if (team.managerEmail === undefined) refuse(refusals.noManager);
     if (email !== undefined && email !== team.managerEmail) refuse(refusals.otherManager);
-    await vacateTeam(ctx, team, team.managerEmail);
-    await recordEvent(ctx, leagueId, by, { kind: "managerRemoved", email: team.managerEmail, teamId, teamName: team.name });
+    await vacateTeam(ctx, team, team.managerEmail, by, "managerRemoved");
     return null;
   },
 });
@@ -179,8 +182,7 @@ export const leave = mutation({
 /** Its manager, `email`, leaves the team and the league files it: `leave`, and deleting an account
  *  in each of his leagues (spec/25 S25.9). */
 export async function leaveTeam(ctx: MutationCtx, team: Doc<"teams">, email: string): Promise<void> {
-  await vacateTeam(ctx, team, email);
-  await recordEvent(ctx, team.leagueId, email, { kind: "managerLeft", email, teamId: team._id, teamName: team.name });
+  await vacateTeam(ctx, team, email, email, "managerLeft");
 }
 
 /** The team loses its manager, `email`, by removal or leaving alike (spec/13, Leaving): a pick of
@@ -188,8 +190,9 @@ export async function leaveTeam(ctx: MutationCtx, team: Doc<"teams">, email: str
  *  their ask to be its commissioner ends, so another manager can ask (S01.7). A co-commissioner's
  *  role ends too (S13.14), and a trade waiting on their review goes to whoever reviews it now.
  *  With no manager it is on the auto team (spec/09), so its open trade offers close (spec/08) and
- *  its pending waiver claims are withdrawn (#1464). Each caller files its own event after. */
-async function vacateTeam(ctx: MutationCtx, team: Doc<"teams">, email: string): Promise<void> {
+ *  its pending waiver claims are withdrawn (#1464). `by` did it, filed as `kind`; then running a
+ *  league with no commissioner, if it was theirs, passes on (S01.11, S01.12). */
+async function vacateTeam(ctx: MutationCtx, team: Doc<"teams">, email: string, by: string, kind: "managerRemoved" | "managerLeft"): Promise<void> {
   await ctx.db.patch("teams", team._id, { managerEmail: undefined });
   await pickAtOnceIfOnTheClock(ctx, { ...team, managerEmail: undefined });
   await closeOffersOfTeam(ctx, team);
@@ -202,6 +205,8 @@ async function vacateTeam(ctx: MutationCtx, team: Doc<"teams">, email: string): 
     await ctx.db.patch("leagues", league._id, { coCommissionerEmail: undefined });
     await passReviews(ctx, league._id);
   }
+  await recordEvent(ctx, team.leagueId, by, { kind, email, teamId: team._id, teamName: team.name });
+  if (league !== null && email === league.setUpBy) await passSetUpRoleOn(ctx, league, by, email);
 }
 
 /** spec/04, Auto-pick (S04.5): a team that has just lost its manager while its pick is on the clock is
@@ -213,8 +218,8 @@ async function pickAtOnceIfOnTheClock(ctx: MutationCtx, team: Doc<"teams">): Pro
 }
 
 /** The team `teamId` and who asks to change it, refused unless they are its manager or the admin
- *  and its league can change: its name (rename) and colours (setColours) alike. */
-async function teamToChange(ctx: MutationCtx, teamId: Id<"teams">): Promise<{ by: string; team: Doc<"teams"> }> {
+ *  and its league can change: its name (rename) and colours (setColours) alike, and reading them to change (ofTeam). */
+async function teamToChange(ctx: QueryCtx, teamId: Id<"teams">): Promise<{ by: string; team: Doc<"teams"> }> {
   const by = await callerEmail(ctx);
   const team = (await ctx.db.get("teams", teamId)) ?? refuse(refusals.noTeam);
   if (by !== team.managerEmail && !isAdmin(by)) refuse(refusals.notManager);
@@ -247,10 +252,11 @@ export const setColours = mutation({
   args: { teamId: v.id("teams"), colours: teamColours },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { team } = await teamToChange(ctx, args.teamId);
+    const { by, team } = await teamToChange(ctx, args.teamId);
     if (args.colours.length === 0 || args.colours.length > TEAM_COLOURS_MOST) refuse(refusals.colourCount);
-    // Saving them counts as choosing, the random ones included (S12.33).
-    await ctx.db.patch("teams", team._id, { colours: args.colours, coloursChosen: true });
+    // Its manager saving them counts as choosing, the random ones included; the admin's doesn't, so
+    // the manager is still asked to pick (S12.33).
+    await ctx.db.patch("teams", team._id, { colours: args.colours, ...(by === team.managerEmail && { coloursChosen: true as const }) });
     return null;
   },
 });
@@ -261,8 +267,9 @@ export const teamSettings = v.object({
   colours: teamColours,
   /** Whether its manager has saved its colours yet (S12.33). */
   coloursChosen: v.boolean(),
-  /** The league's other teams' names, so a taken name is said before Save (spec/13, Teams). */
-  otherNames: v.array(v.string()),
+  /** The league's other teams: their names, so a taken one is said before Save (spec/13, Teams),
+   *  and their colours, for the Preview's matchup (S12.27). */
+  others: v.array(v.object({ name: v.string(), colours: teamColours })),
 });
 export type TeamSettings = Infer<typeof teamSettings>;
 
@@ -273,13 +280,30 @@ export const ofMyTeam = query({
   returns: teamSettings,
   handler: async (ctx, { leagueId }) => {
     const { team } = await managerOf(ctx, leagueId);
-    const teams = await teamsOf(ctx, leagueId);
-    return {
-      teamId: team._id,
-      name: team.name,
-      colours: team.colours ?? [],
-      coloursChosen: team.coloursChosen === true,
-      otherNames: teams.filter((other) => other._id !== team._id).map((other) => other.name),
-    };
+    return settingsOf(ctx, team);
   },
 });
+
+/** Any one team's, for the admin to edit (spec/15, The admin), or its own manager: refused for
+ *  anyone else, as its changes are. */
+export const ofTeam = query({
+  args: { leagueId: v.id("leagues"), teamId: v.id("teams") },
+  returns: teamSettings,
+  handler: async (ctx, { leagueId, teamId }) => {
+    const { team } = await teamToChange(ctx, teamId);
+    if (team.leagueId !== leagueId) refuse(refusals.noTeam);
+    return settingsOf(ctx, team);
+  },
+});
+
+/** The team's settings, read with its league's teams: MOST_TEAMS rows at most. */
+async function settingsOf(ctx: QueryCtx, team: Doc<"teams">): Promise<TeamSettings> {
+  const teams = await teamsOf(ctx, team.leagueId);
+  return {
+    teamId: team._id,
+    name: team.name,
+    colours: team.colours ?? [],
+    coloursChosen: team.coloursChosen === true,
+    others: teams.filter((other) => other._id !== team._id).map(({ name, colours }) => ({ name, colours: colours ?? [] })),
+  };
+}

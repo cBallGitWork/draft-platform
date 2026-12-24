@@ -15,6 +15,10 @@ export type PlatformSettings = Record<SettingName, number> & { showPlayerPhotos:
 /** How long after full time a match's stats stay open to corrections (spec/07), until set. */
 const DEFAULT_STAT_CORRECTION_WINDOW_MINUTES = 60;
 
+/** How long after full time a match with a dubious goal waits for the admin (spec/24 `S24.22`, spec/15
+ *  `S15.13`), until set. */
+const DEFAULT_DUBIOUS_GOALS_LOCK_HOURS = 3;
+
 /** How many scouts each team has (spec/19, Scouts: "3 scouts, a number the site sets"), until set. */
 export const DEFAULT_SCOUTS_PER_TEAM = 3;
 
@@ -40,6 +44,7 @@ const DEFAULT_LATE_AFTER_MINUTES = Object.fromEntries(
 /** Each setting until the admin sets it. */
 export const FIRST_PLATFORM_SETTINGS: PlatformSettings = {
   statCorrectionWindowMinutes: DEFAULT_STAT_CORRECTION_WINDOW_MINUTES,
+  dubiousGoalsLockHours: DEFAULT_DUBIOUS_GOALS_LOCK_HOURS,
   scoutsPerTeam: DEFAULT_SCOUTS_PER_TEAM,
   matchdayHoursBefore: DEFAULT_MATCHDAY_HOURS_BEFORE,
   matchdayHoursAfter: DEFAULT_MATCHDAY_HOURS_AFTER,
@@ -55,6 +60,7 @@ export const settingFewest = (name: SettingName): number =>
 /** Why a setting is refused, as the admin is told it. */
 export const settingRefusals: Record<SettingName, (value: number) => string> = {
   statCorrectionWindowMinutes: (value) => `The stat-correction window is a whole number of minutes, 0 or more, not ${value}.`,
+  dubiousGoalsLockHours: (value) => `The dubious goals lock is a whole number of hours, 0 or more, not ${value}.`,
   scoutsPerTeam: (value) => `A team's scouts are a whole number, 0 or more, not ${value}.`,
   matchdayHoursBefore: (value) => `Matchday mode's hours before are a whole number, 0 or more, not ${value}.`,
   matchdayHoursAfter: (value) => `Matchday mode's hours after are a whole number, 0 or more, not ${value}.`,

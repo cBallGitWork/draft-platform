@@ -122,6 +122,9 @@ function takenOut(event: LeagueEvent): string[] {
       return event.replaced === null ? [] : [event.replaced];
     case "commissionerSteppedDown":
       return [event.replaced];
+    // Whoever runs a league with no commissioner may have no team in it (S01.2).
+    case "setUpRolePassed":
+      return [event.replaced, event.email];
     case "coCommissionerRemoved":
     case "managerRemoved":
     case "managerLeft":
@@ -157,6 +160,7 @@ function takenOut(event: LeagueEvent): string[] {
     case "fixturesSwapped":
     case "autoTeamSwitched":
     case "matchAbandoned":
+    case "matchMoved":
       return [];
   }
 }
@@ -187,6 +191,7 @@ function kindOf(event: LeagueEvent): LetterKind {
     case "created":
     case "commissionerNamed":
     case "commissionerSteppedDown":
+    case "setUpRolePassed":
     case "coCommissionerNamed":
     case "coCommissionerRemoved":
     case "managerAdded":
@@ -208,6 +213,7 @@ function kindOf(event: LeagueEvent): LetterKind {
     case "teamPointsOverridden":
     case "fixturesSwapped":
     case "matchAbandoned":
+    case "matchMoved":
       return "commissioner";
   }
 }

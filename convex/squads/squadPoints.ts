@@ -5,12 +5,16 @@ import type { Position } from "../positions/positionTables";
 import { inTenths } from "../scoring/values";
 import { FORM_GAMEWEEKS } from "./squadLimits";
 
-// A Squad row's points (teamSquad.ts): what his team got from him in a gameweek and in its form
-// gameweeks, and his panel's Started and Role points, from his matches as his card prices them.
+// A Squad row's points (teamSquad.ts): what he scored in a gameweek and in its form gameweeks,
+// started or benched (spec/12 `S12.49`), and his panel's Started and Role points, which go by what
+// his team got from him.
 
 /** One priced match: its gameweek, its points (null while his whole record hasn't arrived), and
  *  whether his team got them: scored at his slot, not left out or priced at his best position. */
 type PricedMatch = { gameweek: number; points: number | null; counted: boolean };
+
+/** One match of his own gameweek's points: what it adds (scoredMatches.ts `inGameweek`). */
+type GameweekMatch = { gameweek: number; inGameweek: number | null };
 
 /** One of his matches for his panel's Started and Role points: whether he stood in his team's
  *  scoring eleven, whether his team got its points, and his role's points in it, null with no role
@@ -31,17 +35,16 @@ export function squadEleven(matches: readonly ElevenMatch[]) {
   };
 }
 
-/** What his team got from him in `gameweek` from his priced matches: the sum of those it counted,
- *  kept to tenths as the table keeps them, or null while none there is priced, and for no gameweek. */
-export function gameweekPoints(matches: readonly PricedMatch[], gameweek: number | null): number | null {
-  const priced = matches.filter((match): match is PricedMatch & { points: number } => match.gameweek === gameweek && match.points !== null);
-  if (priced.length === 0) return null;
-  return inTenths(priced.reduce((total, { points, counted }) => (counted ? total + points : total), 0));
+/** What he scored in `gameweek`, started or benched, as the matchup shows him, kept to tenths as the
+ *  table keeps them; null while no match of his there is priced, and for no gameweek. */
+export function gameweekPoints(matches: readonly GameweekMatch[], gameweek: number | null): number | null {
+  const priced = matches.flatMap((match) => (match.gameweek === gameweek && match.inGameweek !== null ? [match.inGameweek] : []));
+  return priced.length === 0 ? null : inTenths(priced.reduce((total, points) => total + points, 0));
 }
 
 /** His points in each of `begun`'s last FORM_GAMEWEEKS gameweeks, oldest first, each added up as
  *  the last gameweek's are (gameweekPoints). */
-export function squadForm(matches: readonly PricedMatch[], begun: readonly number[]): (number | null)[] {
+export function squadForm(matches: readonly GameweekMatch[], begun: readonly number[]): (number | null)[] {
   return begun.slice(-FORM_GAMEWEEKS).map((gameweek) => gameweekPoints(matches, gameweek));
 }
 
@@ -59,9 +62,10 @@ export function squadForm(matches: readonly PricedMatch[], begun: readonly numbe
  *  reads the matches ahead until every club has three, so it grows with the squad, never the league. */
 export async function pricer(ctx: QueryCtx, league: Doc<"leagues">, teamId: Id<"teams">) {
   const scored = await scoredMatches(ctx, league, teamId);
-  return async (code: number, positions: readonly Position[]): Promise<(PricedMatch & ElevenMatch)[]> =>
-    (await scored.of({ code, positions })).map(({ gameweek, points, counted, inEleven }) => ({
+  return async (code: number, positions: readonly Position[]): Promise<(GameweekMatch & ElevenMatch)[]> =>
+    (await scored.of({ code, positions })).map(({ gameweek, inGameweek, points, counted, inEleven }) => ({
       gameweek,
+      inGameweek,
       points: points.total,
       counted,
       inEleven,

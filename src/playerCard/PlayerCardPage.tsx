@@ -72,7 +72,7 @@ function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; ru
         </div>
         <div className="flex flex-col gap-2">
           {selected !== undefined && (
-            <MatchBreakdown match={selected} shown={pricedAt.shown} clubCode={card.club.code}>
+            <MatchBreakdown match={selected} shown={pricedAt.shown} clubCode={card.club.code} leagueId={league.leagueId} playerCode={card.code} seam={seam}>
               {/* Keyed on the match, so the form opens afresh on each match pressed (#1535). */}
               {runs && <OverridePoints key={selected.fixtureCode} leagueId={league.leagueId} card={card} selected={selected.fixtureCode} seam={seam} />}
             </MatchBreakdown>

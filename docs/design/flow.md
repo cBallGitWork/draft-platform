@@ -46,6 +46,7 @@ flowchart TD
     AGD["Guide, a tab of the admin dashboard<br/>/admin/guide<br/>admin"]
     ACL["Clubs, a tab of the admin dashboard<br/>/admin/clubs<br/>admin"]
     AMA["Matches, a tab of the admin dashboard<br/>/admin/matches<br/>admin"]
+    ADG["Dubious goals, a tab of the admin dashboard<br/>/admin/dubious-goals<br/>admin"]
     ASE["Settings, a tab of the admin dashboard<br/>/admin/settings<br/>admin"]
     ATE["Test, a tab of the admin dashboard, on staging only<br/>/admin/test<br/>admin"]
     FB["Feedback<br/>/feedback<br/>manager, commissioner, admin"]
@@ -53,10 +54,11 @@ flowchart TD
     ACC["Account<br/>/account<br/>manager, commissioner, admin"]
     PN["Patch notes<br/>/patch-notes<br/>manager, commissioner, admin"]
     CARD["Player card<br/>/leagues/$leagueId/players/$playerCode<br/>manager, commissioner"]
+    OTEAMSET["Another team's settings<br/>/leagues/$leagueId/teams/$teamId/settings<br/>admin"]
     OTEAM["Another team's squad, read-only<br/>/leagues/$leagueId/teams/$teamId<br/>manager, commissioner"]
   end
   LP -.->|"signed out (an invite link keeps ?join)"| SIGNIN
-  NEW & ADMIN & ASC & FEEDS & AFB & AAV & AGD & ACL & AMA & ASE & ATE -.->|"not the admin"| LEAGUES
+  NEW & ADMIN & ASC & FEEDS & AFB & AAV & AGD & ACL & AMA & ADG & ASE & ATE -.->|"not the admin"| LEAGUES
   GW & SQ & SET & INV -.->|"doesn't run it, or it's being deleted"| LEAGUES
   SC & CARD & OTEAM -.->|"not in it, or it's being deleted"| LEAGUES
   LEAGUES -- "Create a league" --> NEW
@@ -71,10 +73,8 @@ flowchart TD
   AAV -- "Positions / Feeds / Feedback" --> ADMIN & FEEDS & AFB
   ADMIN & FEEDS & AFB & AAV -- "Guide (tab)" --> AGD
   AGD -- "Positions / Scoring / Feeds / Feedback / Availability" --> ADMIN & ASC & FEEDS & AFB & AAV
-  ADMIN & ASC & FEEDS & AFB & AAV & AGD -- "Clubs / Matches / Settings / Test (tabs)" --> ACL & AMA & ASE & ATE
-  ACL & AMA & ASE & ATE -- "every other tab" --> ADMIN & ASC & FEEDS & AFB & AAV & AGD
-  LEAGUES -- "a row's Gameweeks, Invites and join requests, Squads, League settings (built today; the approved picture has no links on its rows, to-grill: Run the league)" --> GW & INV & SQ & SET
-  LEAGUES -- "a row's Player scoring (built today; off the rows in the approved picture)" --> SC
+  ADMIN & ASC & FEEDS & AFB & AAV & AGD -- "Clubs / Matches / Dubious goals / Settings / Test (tabs)" --> ACL & AMA & ADG & ASE & ATE
+  ACL & AMA & ADG & ASE & ATE -- "every other tab" --> ADMIN & ASC & FEEDS & AFB & AAV & AGD
   SC -- "Patch notes" --> PN
   NEW -- "Create the league / Back to your leagues" --> LEAGUES
   GW & SQ & SC & SET & INV -- "Back to your leagues" --> LEAGUES
@@ -107,6 +107,7 @@ flowchart TD
     CSET["Commissioner, tab Settings<br/>/commissioner/settings<br/>commissioner"]
   end
   CGW & CINV & CSQ & CSET -.->|"doesn't run the league"| HOME
+  CSET -- "Delete league, for the commissioner and the admin" --> LEAGUES
   CGW & CINV & CSQ & CSET -- "Gameweeks / Invites / Squads / Settings (tabs)" --> CGW & CINV & CSQ & CSET
   CGW -- "This season's Edit ›" --> CSET
   FR -.->|"signed out"| SIGNIN
@@ -154,6 +155,7 @@ flowchart TD
   CARD -.->|"its code isn't a number"| SCOUTING
   CARD -- "the owner's name" --> OTEAM
   OTEAM -- "a player's name" --> CARD
+  OTEAM -- "Team settings, for the admin" --> OTEAMSET
 
   MATCHUP -- "a player's status" --> MATCH
   PL -- "a fixture's score or v" --> MATCH
@@ -189,6 +191,7 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 | Guide, a tab of the admin dashboard | `/admin/guide` | src/admin/guideTab/GuideTab.tsx | spec/23 | built |
 | Clubs, a tab of the admin dashboard | `/admin/clubs` | src/admin/clubsTab/ClubsTab.tsx | spec/15 The admin, spec/12 | built |
 | Matches, a tab of the admin dashboard | `/admin/matches` | src/admin/matchesTab/MatchesTab.tsx | spec/07 | built |
+| Dubious goals, a tab of the admin dashboard | `/admin/dubious-goals` | src/admin/dubiousGoalsTab/DubiousGoalsTab.tsx | spec/24 | built |
 | Settings, a tab of the admin dashboard | `/admin/settings` | src/admin/settingsTab/SettingsTab.tsx | spec/06, spec/15 The admin | built |
 | Test, a tab of the admin dashboard, on staging only | `/admin/test` | src/admin/testTab/TestTab.tsx | spec/20 | built |
 | Feedback | `/feedback` | src/feedback/FeedbackPage.tsx | spec/12 The frame, spec/15 The admin | built |
@@ -213,6 +216,7 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 | Premier League | `/premier-league` | src/premierLeague/PremierLeaguePage.tsx | spec/18 | built |
 | Match | `/premier-league/match/$fixtureCode` | src/premierLeague/MatchPage.tsx | spec/10 The match page | built |
 | Player card | `/leagues/$leagueId/players/$playerCode` | src/playerCard/PlayerCardPage.tsx | spec/12 The player card, spec/05, spec/14, spec/19 | built |
+| Another team's settings, for the admin | `/leagues/$leagueId/teams/$teamId/settings` | src/myTeam/SettingsPage.tsx | spec/12 S12.32, spec/15 | built |
 | Another team's squad, read-only | `/leagues/$leagueId/teams/$teamId` | src/myTeam/OtherTeamPage.tsx | spec/12 The player card | built |
 | Club | `/premier-league/club/$clubCode` | src/premierLeague/ClubPage.tsx | spec/18 Club pages | built |
 | Commissioner, tab Gameweeks | `/commissioner` | src/gameweeks/GameweeksPage.tsx | spec/12 S12.18, spec/13 Gameweeks | built |
@@ -222,5 +226,7 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 
 ## Gaps
 
-- Your leagues has no link into a league's frame pages: the menu, or `/`, gets there.
+- `/leagues/$leagueId/gameweeks`, `invites`, `squads`, `settings` and `scoring` have no link in since Your
+  leagues' rows lost theirs: they open for an address someone saved, and the Commissioner section and
+  the Table's Scoring tab hold the same pages.
 - An admin in no league can't open the frame, so `/table` and `/team` send him to Your leagues.

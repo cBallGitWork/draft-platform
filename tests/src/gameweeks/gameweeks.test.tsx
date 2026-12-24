@@ -16,6 +16,7 @@ import { BEGUN, SCORING_START, season } from "../../support/src/gameweeks.harnes
 import { gameweeksPath } from "../../../src/gameweeks/paths";
 import {
   begunWords,
+  playedWords,
   gameweekColumns,
   GAMEWEEKS_TITLE,
   loadingWords,
@@ -89,24 +90,16 @@ describe("the Commissioner section (S12.18)", () => {
   });
 });
 
-describe("reaching the gameweeks from Your leagues", () => {
+describe("the gameweeks' own address", () => {
   it.each([
     ["the commissioner", commissioner],
     ["the co-commissioner", managerIn(coCommissioned)],
     ["the admin, with no part in the league", adminSeeing(withNoPart(league))],
-  ])("%s opens them from the league's row on Your leagues", async (_, session) => {
-    const app = openApp(LEAGUES_PATH, session);
-    await userEvent.click(await screen.findByRole("link", { name: GAMEWEEKS_TITLE }));
-
+  ])("%s opens them there, as someone may have saved it", async (_, session) => {
+    const app = openApp(PAGE, session);
     expect(await screen.findByRole("heading", { level: 1, name: GAMEWEEKS_TITLE })).toBeTruthy();
     expect(app.path()).toBe(PAGE);
     expect(app.gameweeks.useLeagueGameweeks).toHaveBeenCalledWith(league.leagueId);
-  });
-
-  it("a manager who doesn't run the league isn't offered them", async () => {
-    openApp(LEAGUES_PATH, managerIn(league));
-    await yourLeaguesHeading();
-    expect(screen.queryByRole("link", { name: GAMEWEEKS_TITLE })).toBeNull();
   });
 
   it("a manager who doesn't run the league, opening them, is sent back to their leagues", async () => {
@@ -147,18 +140,47 @@ describe("the gameweeks page", () => {
     expect(within(rowOf(SCORING_START)).getByText(scoringStartsWords)).toBeTruthy();
   });
 
+  it("the scoring start still says so once it has begun, and only it", async () => {
+    const app = openApp(COMMISSIONER_PATH, commissioner);
+    app.gameweeks.useLeagueGameweeks.mockReturnValue({ ...app.gameweeks.view, scoringStart: BEGUN });
+    app.becomes(commissioner);
+    await tickBox(PL_GAMEWEEKS);
+
+    expect(within(rowOf(BEGUN)).getByText(playedWords)).toBeTruthy();
+    expect(within(rowOf(BEGUN)).getByText(scoringStartsWords)).toBeTruthy();
+    expect(within(rowOf(BEGUN - 1)).queryByText(scoringStartsWords)).toBeNull();
+  });
+
   it("unticking a gameweek asks for it to be left out", async () => {
     const app = openApp(COMMISSIONER_PATH, commissioner);
     await userEvent.click(await tickBox(17));
     expect(app.gameweeks.setUsed).toHaveBeenCalledWith(17, false);
   });
 
-  it("a gameweek that has begun says Begun in place of its tick", async () => {
-    openApp(COMMISSIONER_PATH, commissioner);
-
+  it("a gameweek that has begun says Under way in place of its tick, and Played once its last match is over", async () => {
+    const app = openApp(COMMISSIONER_PATH, commissioner);
+    const underWay = (gameweek: number | null) => {
+      app.gameweeks.useLeagueGameweeks.mockReturnValue({ ...app.gameweeks.view, waivers: { ...app.gameweeks.view.waivers!, underWay: gameweek } });
+      app.becomes({ ...commissioner });
+    };
     expect(await isDisabled(BEGUN + 1)).toBe(false);
-    expect(within(rowOf(BEGUN)).getByText(begunWords)).toBeTruthy();
+    underWay(BEGUN);
+    expect(await within(rowOf(BEGUN)).findByText(begunWords)).toBeTruthy();
     expect(within(rowOf(BEGUN)).queryByRole("checkbox")).toBeNull();
+    expect(within(rowOf(BEGUN - 1)).getByText(playedWords)).toBeTruthy();
+
+    underWay(null);
+    expect(await within(rowOf(BEGUN)).findByText(playedWords)).toBeTruthy();
+    expect(within(rowOf(BEGUN)).queryByRole("checkbox")).toBeNull();
+  });
+
+  it("while the league's waivers load, only the last gameweek begun says Under way", async () => {
+    const app = openApp(COMMISSIONER_PATH, commissioner);
+    app.gameweeks.useLeagueGameweeks.mockReturnValue({ ...app.gameweeks.view, waivers: undefined });
+    app.becomes(commissioner);
+    await tickBox(PL_GAMEWEEKS);
+    expect(await within(rowOf(BEGUN)).findByText(begunWords)).toBeTruthy();
+    expect(within(rowOf(BEGUN - 1)).getByText(playedWords)).toBeTruthy();
   });
 
   it("a gameweek that begins while the page is open stops taking ticks within a minute", async () => {
@@ -172,7 +194,6 @@ describe("the gameweeks page", () => {
 
     // To the deadline, then a minute on: by then the page has redrawn.
     act(() => vi.advanceTimersByTime(2 * MINUTE_MS));
-    expect(within(rowOf(BEGUN + 1)).getByText(begunWords)).toBeTruthy();
     expect(within(rowOf(BEGUN + 1)).queryByRole("checkbox")).toBeNull();
   });
 

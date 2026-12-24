@@ -6,7 +6,7 @@ import {
   ASSISTS, CLEAN_SHEETS, GOALS, GOALS_CONCEDED, KEY_PASSES, OWN_GOALS, PENALTIES_MISSED, PENALTIES_SAVED, RED_CARDS, SAVES, TACKLES_WON, YELLOW_CARDS,
 } from "../../convex/scoring/statKeys";
 import { signedWords } from "../../convex/shared/numberWords";
-import { fewestTeamsWords, leagueAverageWords, noHeadToHeadsTotalPointsWords } from "../shared/words";
+import { fewestTeamsWords, leagueAverageWords, listSeparator, noHeadToHeadsTotalPointsWords } from "../shared/words";
 import { clockWords, fullTime, halfTime, noMatchThisWeekWords, overrideLabels, removeOverrideWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 import { gameweekWords, weekdayTimeWords, weekdayWords, whenWords } from "../shared/when/words";
 
@@ -85,7 +85,7 @@ export function statusText(status: SlotStatus): string {
     case "yetToPlay":
       return statusWords.yetToPlay(status.kickoff);
     case "playing":
-      return statusWords.playing(status.state, status.minute);
+      return statusWords.playing(status.state, status.minute, status.stoppage);
     case "finished":
       return statusWords.finished;
     case "noMatch":
@@ -128,7 +128,10 @@ export const openBreakdownLabel = (name: string) => `${name}'s points breakdown`
 export const tileButtonLabel = (shown: string, name: string) => `${shown}, ${openBreakdownLabel(name)}`;
 export { playerCardWords } from "../shared/words";
 export const closeBreakdownLabel = "Close";
-export { noMatchBreakdownWords } from "../shared/match/words";
+export {
+  adjustmentWords, breakdownMatchParts, noMatchBreakdownWords, notArrivedWords, notCountedWords, nothingEarnedWords, overriddenWords, roleMadeOfWords, scoredUnderWords, whyWords,
+} from "../shared/match/words";
+export { roleLineLabel, TOTAL_WORDS as totalWords } from "../shared/words";
 /** The team override under each team's name, for whoever runs the league (spec/14 S14.3 to S14.6;
  *  #903): "set the total". The rest of its words are the player card's override's, in shared. */
 export const OVERRIDE_TOTAL_TITLE = "Override total";
@@ -157,6 +160,26 @@ export const splitMinute = (text: string): { minute: string; rest: string } => {
   const found = LEADING_MINUTE.exec(text);
   return found === null ? { minute: "", rest: text } : { minute: found[1], rest: found[2] };
 };
+/** A line's worth as the server writes it ("Saka +4, Ødegaard +3" where it names more than one man),
+ *  man by man; null for a lone figure ("+4"), which names nobody. */
+const HIS_POINTS = /^(.+) ([+−]\S+)$/;
+export const pointsByMan = (points: string): { name: string; points: string }[] | null => {
+  const each = points.split(listSeparator).map((part) => HIS_POINTS.exec(part));
+  return each.every((found) => found !== null) ? each.map(([, name, his]) => ({ name, points: his })) : null;
+};
+/** A line's words before its lone figure: a count's step takes a comma, "Rice: 3 key passes, +1"
+ *  (spec/10, The commentary), a goal or a card none, "YELLOW Tonali −1". */
+export const withWorthAfter = (text: string) => (text.includes(": ") ? `${text},` : text);
+/** A full-time line's score, "ARS 2–1 CHE: ", and the men listed after it with their points, as the
+ *  server writes them (convex/football/commentary.ts); any other line's words whole, with no men. */
+const FULL_TIME = /^(\S+ \d+–\d+ [^:]+: )(.+)$/;
+const HIS_TOTAL = /^(.+) (−?\d\S*)$/;
+export const fullTimeMen = (text: string): { score: string; men: { name: string; points: string }[] } => {
+  const found = FULL_TIME.exec(text);
+  const men = found?.[2].split(listSeparator).map((each) => HIS_TOTAL.exec(each)) ?? [];
+  if (found === null || !men.every((his) => his !== null)) return { score: text, men: [] };
+  return { score: found[1], men: men.map(([, name, points]) => ({ name, points })) };
+};
 export const columnHeadWords = (teamName: string) => {
   const [first = "", second] = teamName.trim().split(/\s+/);
   return second === undefined ? first : `${first} ${[...second][0]}`;
@@ -173,6 +196,7 @@ export const statsColumnWords = {
   player: { short: "Player", long: "Player" },
   minutes: { short: "Min", long: "Minutes" },
   role: { short: "Role +", long: "Role points" },
+  instructions: { short: "Inst +", long: "Instruction points" },
   howHeScored: { short: "How he scored", long: "How he scored" },
   points: { short: "Pts", long: "Points" },
 } as const;
@@ -200,12 +224,17 @@ const scoredStatWords = ({ stat, name, count }: { stat: string; name: string; co
   if (words === undefined) return `${count} ${name.toLowerCase()}`;
   return count === 1 ? words.one : words.many(count);
 };
-/** What earned or cost him points, his role's last: "Goal, assist, conceded 1, role +1"; empty
- *  where nothing but his minutes did (the approved 1440-stats picture). The role's figure comes
- *  apart, as the screen colours it. */
-export function howHeScoredWords(stats: readonly { stat: string; name: string; count: number }[], role: number): { lead: string; role: string | null } {
-  const said = [...stats.map(scoredStatWords), ...(role === 0 ? [] : ["role "])].join(", ");
-  return { lead: said.charAt(0).toUpperCase() + said.slice(1), role: role === 0 ? null : signedWords(role) };
+/** What earned or cost him points, then his role's and his team's instructions': "Goal, assist,
+ *  conceded 1, role +1, instructions −5"; empty where nothing but his minutes did (the approved
+ *  1440-stats picture). Each figure comes apart, as the screen colours it. */
+export function howHeScoredWords(stats: readonly { stat: string; name: string; count: number }[], { role, instructions }: { role: number; instructions: number }): { words: string; points: string | null }[] {
+  const extras = [
+    { words: "role ", points: role },
+    { words: "instructions ", points: instructions },
+  ].filter(({ points }) => points !== 0);
+  const lead = stats.map(scoredStatWords).join(", ");
+  const said = [...(lead === "" ? [] : [{ words: lead, points: null }]), ...extras.map(({ words, points }) => ({ words, points: signedWords(points) }))];
+  return said.map(({ words, points }, at) => ({ words: at === 0 ? words.charAt(0).toUpperCase() + words.slice(1) : `, ${words}`, points }));
 }
 
 /** Read out on each line about the man whose breakdown is open, marked with the cyan edge. */

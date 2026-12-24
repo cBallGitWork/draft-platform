@@ -89,3 +89,16 @@ test("a helper's home may write its own rule out, and keeps every other entry", 
   expect(await messagesOf("export const seasonStartAt = (at) => seasonStartOf(seasonStartYear(at));", "convex/shared/time.ts")).toEqual([]);
   expect(await messagesOf("x += BATCH_SIZE;", "convex/shared/time.ts")).toEqual([expect.stringContaining("Use inBatches")]);
 });
+
+test.each([
+  "const unscouted = stars === null && seam.useMyScouts(leagueId) != null;",
+  "const scouts = stars === null && seam.useMyScouts(leagueId);",
+  "const scouts = open ? seam.useMyScouts(leagueId) : null;",
+  "const scouts = open ? null : seam.useMyScouts(leagueId);",
+])("a hook on a seam called only some of the time fails lint: %s", async (code) => {
+  expect(await messagesOf(code, SCREEN)).toContainEqual(expect.stringContaining("only some of the time"));
+});
+
+test("a hook on a seam called first, its answer used after, passes", async () => {
+  expect(await messagesOf("const scouts = seam.useMyScouts(leagueId) ?? null;", SCREEN)).toEqual([]);
+});

@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
 import type { LetterSummary } from "../../../convex/mail/mail";
 import { MAIL_PATH, MY_TEAM_PATH } from "../../../src/frame/menu";
+import { leagueSenderWords, letterKindWords, senderWords } from "../../../src/mail/words";
 import { loadingWords, MAIL_TITLE } from "../../../src/home/words";
 import { mailLoadingWords } from "../../../src/myTeam/squad/words";
 import { allWords, needsYouCountWords, needsYouWords, noUnreadWords, nothingNeedsYouWords, starterNeedsYouWords, unreadCountWords } from "../../../src/shared/words";
@@ -20,6 +21,8 @@ describe("Mail", () => {
   const offer: LetterSummary = { ...mailLetter(2, false, null, "trade"), subject: "Trade offer: Rice for Palmer", needsYou: true };
   const flagged = (playerCode: number, name: string, availability: FlaggedStarter["availability"]) => ({ playerCode, name, availability, kickoff: null });
   const lineup = { set: true, flagged: [flagged(1, "Saka", "doubtful"), flagged(2, "Watkins", "out")] };
+  /** A starter's row: who says it and its kind, then the words. */
+  const starterRow = (name: string, availability: FlaggedStarter["availability"]) => expect.stringMatching(new RegExp(`^${leagueSenderWords}.*${letterKindWords.lineup}.*${starterNeedsYouWords(name, availability)}`));
   const needsYouTab = (mail: HTMLElement) => within(mail).getByRole("radio", { name: new RegExp(`^${needsYouWords}`) }) as HTMLInputElement;
 
   it("S12.15 S16.7: opens on Needs you: each doubtful or out starter, opening Tactics, then each letter waiting on you, opening Mail", async () => {
@@ -28,10 +31,10 @@ describe("Mail", () => {
     expect(needsYouTab(mail).checked).toBe(true);
     expect(needsYouTab(mail).labels?.[0].textContent).toBe(needsYouCountWords(3));
     const rows = within(mail).getAllByRole("listitem");
-    expect(rows.map((row) => row.textContent)).toEqual([starterNeedsYouWords("Saka", "doubtful"), starterNeedsYouWords("Watkins", "out"), expect.stringContaining(offer.subject)]);
+    expect(rows.map((row) => row.textContent)).toEqual([starterRow("Saka", "doubtful"), starterRow("Watkins", "out"), expect.stringContaining(offer.subject)]);
     expect(within(mail).queryByText(letter.subject)).toBeNull();
 
-    await userEvent.click(within(mail).getByRole("link", { name: starterNeedsYouWords("Saka", "doubtful") }));
+    await userEvent.click(within(mail).getByRole("link", { name: new RegExp(starterNeedsYouWords("Saka", "doubtful")) }));
     expect(app.path()).toBe(MY_TEAM_PATH);
   });
 
@@ -42,6 +45,15 @@ describe("Mail", () => {
     expect(within(mail).queryByText(offer.subject)).toBeNull();
     await userEvent.click(within(mail).getByRole("link", { name: /Draft night/ }));
     expect(app.path()).toBe(MAIL_PATH);
+  });
+
+  it("a letter's row says who sent it, its kind and its subject, never its text", async () => {
+    withHome({}, { mail: { letters: [], unreadLetters: [offer], unread: 1, needsYou: [offer] } });
+    const [row] = within(await panel(MAIL_TITLE)).getAllByRole("listitem");
+    expect(within(row).getByText(senderWords(offer.sender))).toBeTruthy();
+    expect(within(row).getByText(letterKindWords.trade)).toBeTruthy();
+    expect(within(row).getByText(offer.subject, { exact: false })).toBeTruthy();
+    expect(row.textContent).not.toContain(offer.body);
   });
 
   it("S16.3: Home's Mail splits All | Needs you | Unread, Unread listing only the unread letters", async () => {
@@ -91,7 +103,7 @@ describe("Mail", () => {
       const app = withHome({ yours: { ...quietYours, lineup } });
       app.home.useLatestMail.mockReturnValue(undefined);
       const rows = within(await panel(MAIL_TITLE)).getAllByRole("listitem");
-      expect(rows.map((row) => row.textContent)).toEqual([starterNeedsYouWords("Saka", "doubtful"), starterNeedsYouWords("Watkins", "out")]);
+      expect(rows.map((row) => row.textContent)).toEqual([starterRow("Saka", "doubtful"), starterRow("Watkins", "out")]);
     });
   });
 

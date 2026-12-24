@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { topScorersOf, type SquadPlayer } from "../../../convex/scouting/clubSquad";
+import { bySquadOrder } from "../../../convex/scouting/clubSquadOrder";
 import { squadGroupOf } from "../../../convex/positions/positionTables";
 import { inTenths } from "../../../convex/scoring/values";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { MINUTES_STAT, STARTS_STAT } from "../../../convex/stats/matchRecords";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { ARSENAL, CHELSEA, insertLockedStatus, insertPlayers } from "../../support/convex/footballRows.harness";
+import { ARSENAL, CHELSEA, insertGameweekStarts, insertLockedStatus, insertPlayers } from "../../support/convex/footballRows.harness";
 import { availabilityIs } from "../../support/convex/lineupSquad.harness";
 import { actingAs, ANN, teamName } from "../../support/convex/leagues.harness";
 import { keepEveryScoutingPlayer } from "../../support/convex/playersList.harness";
@@ -43,6 +44,7 @@ beforeEach(async () => {
     await ctx.db.insert("waiverPlayers", { leagueId: league.leagueId, playerCode: RICE.code, claimableFrom: KICKOFF });
     // Gameweeks 1 and 2 are read at full time; Saka started both.
     for (const { code } of [GW1, GW2]) await insertLockedStatus(ctx, code, KICKOFF);
+    await insertGameweekStarts(ctx, Math.max(GW1.kickoff, GW2.kickoff));
     await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: SAKA.code, stats: { [MINUTES_STAT]: 154, [STARTS_STAT]: 2, appearances: 2 } });
   });
   await refresh(league, [SAKA.code, RICE.code, PALMER.code]);
@@ -63,8 +65,8 @@ test("every current player at the club, by group: GK, then DEF (Rice goes by CB,
 
 test("each row says who holds him: an owner's team, Waivers, or a free agent", async () => {
   const ownerTeam = await league.t.run(async (ctx) => (await ctx.db.query("squadPlayers").first())!.teamId);
-  expect(await squadRowOf(SAKA.code)).toMatchObject({ ownerTeamName: await teamName(league.t, ownerTeam), onWaivers: false });
-  expect(await squadRowOf(RICE.code)).toMatchObject({ ownerTeamName: null, onWaivers: true });
+  expect(await squadRowOf(SAKA.code)).toMatchObject({ ownerTeamName: await teamName(league.t, ownerTeam), ownerTeamId: ownerTeam, mine: true, onWaivers: false });
+  expect(await squadRowOf(RICE.code)).toMatchObject({ ownerTeamName: null, ownerTeamId: null, mine: false, onWaivers: true });
   expect(await squadRowOf(ARSENAL_KEEPER.code)).toMatchObject({ ownerTeamName: null, onWaivers: false });
 });
 
@@ -117,6 +119,15 @@ test("a club not in the Premier League now has no squad", async () => {
 
 test("someone not in the league is refused", async () => {
   await expectRefused((await actingAs(league.t, "stranger@example.com")).query(api.scouting.clubSquad.ofClub, { leagueId: league.leagueId, clubCode: ARSENAL.code }), refusals.notInLeague);
+});
+
+describe("the order", () => {
+  const listed = (name: string, group: SquadPlayer["group"], seasonPoints: number | null) => ({ name, group, seasonPoints });
+
+  test("by group, most season points first in each, a man with none after a man on nought, then by name", () => {
+    const men = [listed("Trialist", null, null), listed("White", "DEF", null), listed("Mosquera", "DEF", 0), listed("Saliba", "DEF", 61), listed("Gabriel", "DEF", 66), listed("Raya", "GK", 58), listed("Hincapié", "DEF", 61)];
+    expect(men.toSorted(bySquadOrder).map(({ name }) => name)).toEqual(["Raya", "Gabriel", "Hincapié", "Saliba", "Mosquera", "White", "Trialist"]);
+  });
 });
 
 describe("the groups", () => {
