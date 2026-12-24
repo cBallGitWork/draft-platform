@@ -140,6 +140,7 @@ import type * as gameweeks_setDeadline from "../gameweeks/setDeadline.js";
 import type * as gameweeks_usedGameweeks from "../gameweeks/usedGameweeks.js";
 import type * as guide_entryTexts from "../guide/entryTexts.js";
 import type * as guide_firstEntries from "../guide/firstEntries.js";
+import type * as guide_formationBlocks from "../guide/formationBlocks.js";
 import type * as guide_formationEntries from "../guide/formationEntries.js";
 import type * as guide_guide from "../guide/guide.js";
 import type * as guide_guideLimits from "../guide/guideLimits.js";
@@ -679,6 +680,7 @@ declare const fullApi: ApiFromModules<{
   "gameweeks/usedGameweeks": typeof gameweeks_usedGameweeks;
   "guide/entryTexts": typeof guide_entryTexts;
   "guide/firstEntries": typeof guide_firstEntries;
+  "guide/formationBlocks": typeof guide_formationBlocks;
   "guide/formationEntries": typeof guide_formationEntries;
   "guide/guide": typeof guide_guide;
   "guide/guideLimits": typeof guide_guideLimits;

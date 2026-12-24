@@ -99,6 +99,19 @@ describe("sections and entries", () => {
     expect(new URLSearchParams(app.search()).get("preset")).toBe(FIRST_PRESET.name);
     expect(within(entryPanel(FIRST_PRESET.name)).getByText(FIRST_PRESET.text)).toBeTruthy();
   });
+
+  it("S23.21: the Formations fold stands where the admin moved it, above Tactics' own entries", async () => {
+    const formations = LISTED_FORMATIONS.map(({ kind, name }) => ({ formation: { kind, name }, title: name }));
+    const tactics: GuideSection = {
+      ...section("Tactics", []),
+      entries: [...formations.filter((each) => each.formation.kind === "preset"), { entryId: entryId("Roles"), title: "Roles" }, ...formations.filter((each) => each.formation.kind === "classic")],
+    };
+    openApp(GUIDE_PATH, manager, { guide: { ...guide, sections: [tactics] } });
+    // The Guide opens on its first entry, a preset, so Tactics is open already.
+    const left = await screen.findByRole("region", { name: sectionsTitle });
+    const fold = within(left).getByRole("button", { name: presetsFoldWords(PRESETS.length) });
+    expect(fold.compareDocumentPosition(within(left).getByRole("link", { name: "Roles" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
 
 describe("searching", () => {
