@@ -1,11 +1,11 @@
 # The auto team, fixture swaps and availability
 
-Routes: `/team`, `/leagues/$leagueId/squads`, `/table` and `/admin/availability`, for #1209. Each
+Routes: `/team`, `/commissioner/squads`, `/table` and `/admin/availability`, for #1209. Each
 picture and the preview it's checked on:
 
 - My team's header band (`/team?preview=manager`): `1440.png`.
-- Squads, the commissioner's (`/leagues/preview-pro-league/squads?preview=commissioner`):
-  `1440-squads.png`.
+- Squads, the commissioner's (`/commissioner/squads?preview=commissioner`; the picture was drawn on
+  the old /leagues/$leagueId/squads, gone since #3209): `1440-squads.png`.
 - Table's Fixtures, the commissioner's (`/table?preview=commissioner`): `1440-fixture-swap.png`.
 - The admin dashboard's Availability tab (`/admin/availability?preview=admin`):
   `1440-availability.png`.

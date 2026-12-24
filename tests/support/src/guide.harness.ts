@@ -27,6 +27,7 @@ export function fakeGuide({ sections = [], texts = {}, textHits = () => ({ entri
     removeEntry: vi.fn<GuideEdits["removeEntry"]>(async () => null),
     moveEntry: vi.fn<GuideEdits["moveEntry"]>(async () => null),
     moveFormationEntry: vi.fn<GuideEdits["moveFormationEntry"]>(async () => null),
+    moveFormationBlock: vi.fn<GuideEdits["moveFormationBlock"]>(async () => null),
     addSection: vi.fn<GuideEdits["addSection"]>(async () => null),
     renameSection: vi.fn<GuideEdits["renameSection"]>(async () => null),
     removeSection: vi.fn<GuideEdits["removeSection"]>(async () => null),
@@ -36,7 +37,7 @@ export function fakeGuide({ sections = [], texts = {}, textHits = () => ({ entri
     edits,
     useEdits: vi.fn<GuideSeam["useEdits"]>(() => edits),
     useSections: vi.fn<GuideSeam["useSections"]>(() => (loading ? undefined : sections)),
-    useEntryText: vi.fn<GuideSeam["useEntryText"]>((entry) => texts[titleOf(sections, entry) ?? ""] ?? null),
+    useEntryText: vi.fn<GuideSeam["useEntryText"]>((entry) => (entry === null ? null : (texts[titleOf(sections, entry) ?? ""] ?? null))),
     useTextHits: vi.fn<GuideSeam["useTextHits"]>(textHits),
   };
 }

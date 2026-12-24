@@ -5,7 +5,7 @@ import { menuGlyph } from "../../shared/controls/words";
 import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
 import { PositionChip } from "../../ui/PositionChip";
 import { StarRating } from "../../ui/StarRating";
-import { GuideTerm } from "../../ui/GuideTerm";
+import { GuideTerm, useTermHover } from "../../ui/GuideTerm";
 import { TERM_ENTRIES } from "../../guide/paths";
 import { starsIn } from "../../../convex/stars/bestRole";
 import type { SquadRow } from "../../../convex/squads/teamSquad";
@@ -274,10 +274,13 @@ function PositionCell({ player, place }: { player: SquadMember; place: { starter
  *  (spec/05 Roles; #848). */
 function RoleButton({ player, starter, onRoleCard }: { player: SquadMember; starter: Starter; onRoleCard(playerCode: number): void }) {
   const role = roleIn(starter, starter.role).name;
+  // A button opening the role card, so the Roles Guide entry is its hover alone (#3196).
+  const hover = useTermHover(TERM_ENTRIES.roles);
   return (
     <button
       type="button"
       aria-label={roleLabel(player.name, role)}
+      title={hover}
       {...markOf("role", player.playerCode)}
       onClick={() => onRoleCard(player.playerCode)}
       className="flex min-h-tap max-w-full items-center gap-1.5 text-left text-lead lg:min-h-0"

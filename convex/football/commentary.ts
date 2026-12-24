@@ -115,7 +115,8 @@ export function kickOffWords({ home, away }: Pick<MatchHeader, "home" | "away">)
   return `KO ${home} v ${away}`;
 }
 
-/** Whether a stored line is the kick-off's: the second half's restart is of its type too. */
+/** Whether a stored line is the kick-off's: a start at minute 0, so not the second half's restart,
+ *  which has the same type at a later minute. */
 export const isKickOff = ({ type, minute }: { type?: string; minute?: number | null }) => type === FEED_TYPE.start && minute === 0;
 
 /** The stored kick-off line with the men named after it, in the order given: "KO ARS v CHE: Saka,

@@ -1,5 +1,5 @@
 import { useConvexAuth, useMutation, useQueries, useQuery } from "convex/react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LetterSummary } from "../../convex/mail/mail";
@@ -15,11 +15,17 @@ const NONE_OPENED: Id<"letters">[] = [];
 /** Mail's letters a page at a time: the newest page, and under it each page Older opened, each read
  *  under the last letter of the page above as that page stands now, so a new letter pushing the
  *  pages down leaves none out and none twice. A page whose letter to read under has moved waits,
- *  unshown, until it is read under the new one. */
+ *  unshown, until it is read under the new one. The newest page failing fails Mail; an older one
+ *  failing keeps the letters above it and offers `tryAgain`, which drops that page and, once its
+ *  query is let go, asks for it afresh (Convex keeps a failed read's error while it is watched). */
 const useLetters: MailSeam["useLetters"] = (leagueId) => {
   const { isAuthenticated } = useConvexAuth();
-  const [opened, open] = useState<{ leagueId: Id<"leagues"> | null; under: Id<"letters">[] }>({ leagueId, under: NONE_OPENED });
+  const [opened, open] = useState<{ leagueId: Id<"leagues"> | null; under: Id<"letters">[]; again?: Id<"letters"> }>({ leagueId, under: NONE_OPENED });
   const under = opened.leagueId === leagueId ? opened.under : NONE_OPENED;
+  // Runs after useQueries has let the failed page go, so asking for it again is a fresh read.
+  useEffect(() => {
+    if (opened.again !== undefined) open({ leagueId: opened.leagueId, under: [...opened.under, opened.again] });
+  }, [opened]);
   // Kept between renders: useQueries sets state while rendering whenever it is given a new object,
   // so one built on every render never settles and React stops the page.
   const queries = useMemo(() => {
@@ -36,10 +42,12 @@ const useLetters: MailSeam["useLetters"] = (leagueId) => {
 
   const letters: LetterSummary[] = [];
   let ready = true;
+  let failed: number | undefined;
   for (const [page, before] of [undefined, ...under].entries()) {
     const read = pages[page];
-    if (read instanceof Error) throw read;
-    if (read === undefined || before !== letters.at(-1)?.letterId) {
+    if (read instanceof Error && page === 0) throw read;
+    if (read instanceof Error) failed = page;
+    if (!Array.isArray(read) || before !== letters.at(-1)?.letterId) {
       ready = false;
       break;
     }
@@ -53,11 +61,18 @@ const useLetters: MailSeam["useLetters"] = (leagueId) => {
   // set while rendering, which renders again before the screen draws).
   const moved = under.map((before, page) => lastOf(page) ?? before);
   if (moved.some((before, page) => before !== under[page])) open({ leagueId, under: moved });
+  const failure = failed === undefined ? undefined : pages[failed];
+  useEffect(() => {
+    if (failure !== undefined) console.error("Reading older letters failed:", failure);
+  }, [failure]);
 
   if (pages[0] === undefined) return undefined;
   const last = pages[under.length];
   const more = ready && Array.isArray(last) && last.length >= LETTERS_SHOWN;
-  return { letters, older: more ? () => open({ leagueId, under: [...under, letters.at(-1)!.letterId] }) : null };
+  const older = more ? () => open({ leagueId, under: [...under, letters.at(-1)!.letterId] }) : null;
+  if (failed === undefined) return { letters, older };
+  const page = failed;
+  return { letters, older, tryAgain: () => open({ leagueId, under: under.slice(0, page - 1), again: under[page - 1] }) };
 };
 
 const useOffer: MailSeam["useOffer"] = (letterId) => {

@@ -41,9 +41,15 @@ test("every minute of the hours around a deadline shows why trades are shut, eac
       const held = await caller.query(api.trades.tradeScreen.ofMyTeam, { leagueId: w.leagueId, hour });
       for (let now = hour; now < hour + HOUR_MS; now += MINUTE_MS) {
         const shown = tradesInHourAt(held, now);
-        const [offer] = shown.offers;
-        expect({ shut: shown.shut, closes: offer.closes }, new Date(now).toISOString()).toEqual(await serverAt(now));
+        const server = await serverAt(now);
         seen.shut.add(shown.shut);
+        // Unanswered past the deadline, it is closed, and no longer shown (S08.44).
+        if (now >= deadline) {
+          expect({ shut: shown.shut, offers: shown.offers }, new Date(now).toISOString()).toEqual({ shut: server.shut, offers: [] });
+          continue;
+        }
+        const [offer] = shown.offers;
+        expect({ shut: shown.shut, closes: offer.closes }, new Date(now).toISOString()).toEqual(server);
         seen.reviewer.add(offer.reviewer);
       }
     }
@@ -53,9 +59,9 @@ test("every minute of the hours around a deadline shows why trades are shut, eac
   await w.matchIs(NEXT, "fullTime");
   await compareEachMinute();
   // Each answer the deadline turns was judged: open, the skipped gameweek shutting nothing, and the
-  // trade deadline; and the veto in force before it, the vote after.
+  // trade deadline; and the veto in force before it, the offer made then gone after (S08.44).
   expect(seen.shut).toEqual(new Set([null, "tradeDeadline"]));
-  expect(seen.reviewer).toEqual(new Set(["commissioner", "vote"]));
+  expect(seen.reviewer).toEqual(new Set(["commissioner"]));
 });
 
 test("an offer made in the trade deadline's gameweek closes after its last match, though it is the season's last and no deadline is left (S08.9)", () => {

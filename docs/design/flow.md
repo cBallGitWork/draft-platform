@@ -34,10 +34,8 @@ flowchart TD
     MAIL["Mail<br/>/mail<br/>manager, commissioner, admin"]
     INV["Invites and join requests<br/>/leagues/$leagueId/invites<br/>commissioner, admin"]
     JOIN["Join a league<br/>/join/$token<br/>manager, commissioner, admin"]
-    GW["Gameweeks<br/>/leagues/$leagueId/gameweeks<br/>commissioner, admin"]
-    SQ["Squads<br/>/leagues/$leagueId/squads<br/>commissioner, admin"]
     SC["Player scoring, read only<br/>/leagues/$leagueId/scoring<br/>manager, commissioner, admin"]
-    SET["League settings<br/>/leagues/$leagueId/settings<br/>commissioner, admin"]
+    RULES["Rules, read only<br/>/leagues/$leagueId/rules<br/>manager, commissioner, admin"]
     ADMIN["Admin dashboard, tab Positions<br/>/admin<br/>admin"]
     ASC["Scoring, a tab of the admin dashboard: the rules editor<br/>/admin/scoring<br/>admin"]
     FEEDS["Feeds, a tab of the admin dashboard<br/>/admin/feeds<br/>admin"]
@@ -59,8 +57,8 @@ flowchart TD
   end
   LP -.->|"signed out (an invite link keeps ?join)"| SIGNIN
   NEW & ADMIN & ASC & FEEDS & AFB & AAV & AGD & ACL & AMA & ADG & ASE & ATE -.->|"not the admin"| LEAGUES
-  GW & SQ & SET & INV -.->|"doesn't run it, or it's being deleted"| LEAGUES
-  SC & CARD & OTEAM -.->|"not in it, or it's being deleted"| LEAGUES
+  INV -.->|"doesn't run it, or it's being deleted"| LEAGUES
+  SC & RULES & CARD & OTEAM -.->|"not in it, or it's being deleted"| LEAGUES
   LEAGUES -- "Create a league" --> NEW
   LEAGUES -- "Admin dashboard" --> ADMIN
   ADMIN -- "Feeds" --> FEEDS
@@ -77,7 +75,7 @@ flowchart TD
   ACL & AMA & ADG & ASE & ATE -- "every other tab" --> ADMIN & ASC & FEEDS & AFB & AAV & AGD
   SC -- "Patch notes" --> PN
   NEW -- "Create the league / Back to your leagues" --> LEAGUES
-  GW & SQ & SC & SET & INV -- "Back to your leagues" --> LEAGUES
+  SC & RULES & INV -- "Back to your leagues" --> LEAGUES
   ADMIN & ASC & FEEDS & AFB & AAV & AGD & ACL & AMA & ASE & ATE -- "Your leagues (top bar)" --> LEAGUES
   JOIN -- "Your leagues" --> LEAGUES
   INV -- "the invite link, sent outside the app" --> JOIN
@@ -126,6 +124,7 @@ flowchart TD
   MENU -- "Premier League" --> PL
   MENU -- "Mail / Continue (unread)" --> MAIL
   MENU -- "Commissioner (whoever runs the league)" --> CGW
+  MENU -- "Rules" --> RULES
   MENU -- "All your leagues (switcher)" --> LEAGUES
   NOLEAGUE(["Frame for someone in no league"])
   NOLEAGUE -- "Your leagues" --> LEAGUES
@@ -150,7 +149,7 @@ flowchart TD
   NEWOFFER -- "Send offer" --> TRADES
   TFX -- "a game's result or v" --> MATCHUP
   MATCHUP -- "◄ ► (another gameweek's)" --> MATCHUP
-  SCOUTING & SQ -- "a player's name" --> CARD
+  SCOUTING & CSQ -- "a player's name" --> CARD
   CARD -- "Back (to Scouting, opened from a link)" --> SCOUTING
   CARD -.->|"its code isn't a number"| SCOUTING
   CARD -- "the owner's name" --> OTEAM
@@ -179,10 +178,8 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 | Mail | `/mail` | src/mail/MailPage.tsx | spec/16 | built |
 | Invites and join requests | `/leagues/$leagueId/invites` | src/joining/InvitesPage.tsx | spec/13 Joining | built |
 | Join a league | `/join/$token` | src/joining/JoinPage.tsx | spec/13 Joining | built |
-| Gameweeks | `/leagues/$leagueId/gameweeks` | src/gameweeks/GameweeksPage.tsx | spec/13 Gameweeks | built |
-| Squads | `/leagues/$leagueId/squads` | src/squads/SquadsPage.tsx | spec/15 Assigning players | built |
 | Player scoring, read only | `/leagues/$leagueId/scoring` | src/scoring/ScoringPage.tsx | spec/14 Who owns it | built |
-| League settings | `/leagues/$leagueId/settings` | src/leagueSettings/SettingsPage.tsx | spec/03, spec/09 | built |
+| Rules, read only | `/leagues/$leagueId/rules` | src/leagueSettings/SettingsPage.tsx | spec/03 S03.12 | built |
 | Admin dashboard (Positions) | `/admin` | src/admin/positionsTab/PositionsTab.tsx | spec/15 The admin, spec/06 | built |
 | Scoring, a tab of the admin dashboard: the rules editor | `/admin/scoring` | src/scoring/ScoringTab.tsx | spec/14 The rules editor | built |
 | Feeds, a tab of the admin dashboard | `/admin/feeds` | src/admin/feedsTab/FeedsTab.tsx | spec/15 The admin | built |
@@ -226,7 +223,8 @@ and File columns means no route yet. Whether a screen is spec'd or to grill, and
 
 ## Gaps
 
-- `/leagues/$leagueId/gameweeks`, `invites`, `squads`, `settings` and `scoring` have no link in since Your
-  leagues' rows lost theirs: they open for an address someone saved, and the Commissioner section and
-  the Table's Scoring tab hold the same pages.
+- `/leagues/$leagueId/invites` and `scoring` have no link in since Your leagues' rows lost theirs:
+  they open for an address someone saved, and the Commissioner section and the Table's Scoring tab
+  hold the same pages. The old Gameweeks, Squads and Settings pages there are gone (Craig, 24 Dec
+  2026, on #3209: "Remove them").
 - An admin in no league can't open the frame, so `/table` and `/team` send him to Your leagues.

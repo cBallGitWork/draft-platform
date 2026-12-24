@@ -1,10 +1,12 @@
 import { ClubTag } from "../ui/ClubName";
-import { ColumnHeads } from "../ui/ColumnHeads";
+import { ColumnHeads, DESK_ONLY_CELL } from "../ui/ColumnHeads";
+import { FormPoints } from "../ui/FormPoints";
+import { PointsFigure } from "../ui/PointsFigure";
 import { PositionChip } from "../ui/PositionChip";
 import { TickBox } from "../ui/TickBox";
 import { HeldChip } from "./HeldChip";
-import type { ScreenTeam } from "./seam";
-import { squadColumns, squadTableLabel, tickLabel } from "./words";
+import type { PlayerFigures, ScreenTeam } from "./seam";
+import { formLabel, noPointsWords, squadColumns, squadTableLabel, tickLabel } from "./words";
 
 type Column = keyof typeof squadColumns;
 const COLUMNS = Object.keys(squadColumns) as Column[];
@@ -12,22 +14,28 @@ const HEAD_CLASSES: Record<Column, string> = {
   tick: "w-tap px-2",
   position: "pl-2 text-left",
   player: "w-full px-2 text-left",
+  points: "px-2 text-right",
+  form: `px-2 text-left ${DESK_ONLY_CELL}`,
 };
 /** A held player's tick box, greyed with his chip and name (the approved picture's Murillo). */
 const HELD_TICK = "opacity-50";
 
 /** A squad on the New offer tab (docs/design/approved/trades/1440-new.png), a tick on each player:
  *  one held in a trade under review is greyed with its review group's words, "With the league"
- *  under a league vote (#2654), and can't be ticked. */
+ *  under a league vote (#2654), and can't be ticked. Beside each man, his season points and his
+ *  form (spec/08 `S08.41`), their cells empty while `figures` loads. */
 export function SquadTable({
   team,
+  figures,
   ticked,
   tick,
 }: {
   team: ScreenTeam;
+  figures: readonly PlayerFigures[] | undefined;
   ticked: readonly number[];
   tick: (codes: readonly number[]) => void;
 }) {
+  const figuresOf = new Map(figures?.map((his) => [his.code, his]));
   return (
     <table
       aria-label={squadTableLabel(team.teamName)}
@@ -42,6 +50,7 @@ export function SquadTable({
       <tbody>
         {team.players.map((player) => {
           const on = ticked.includes(player.code);
+          const his = figuresOf.get(player.code);
           return (
             <tr
               key={player.code}
@@ -78,6 +87,8 @@ export function SquadTable({
                   {player.held !== null && <HeldChip reviewer={player.held} />}
                 </span>
               </th>
+              {his === undefined ? <td className={HEAD_CLASSES.points} /> : <PointsFigure as="td" points={his.seasonPoints} why={noPointsWords} className={HEAD_CLASSES.points} />}
+              <td className={HEAD_CLASSES.form}>{his !== undefined && <FormPoints form={his.form} label={formLabel(player.name)} />}</td>
             </tr>
           );
         })}

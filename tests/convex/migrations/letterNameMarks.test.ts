@@ -27,14 +27,15 @@ const mailOf = async (t: TestConvex, email: string) => (await actingAs(t, email)
 const changes = async (t: TestConvex, email: string, name: string) => (await actingAs(t, email)).mutation(api.signIn.displayName.change, { name });
 
 test("S25.13 a letter filed before names showed live names him by his new name once the one-off runs", async () => {
-  const { t } = await freshLeague({ managers: [ANN, BOB] });
+  // Bob alone joins, so his is the single letter those days filed, not the day's one letter (S16.18).
+  const { t } = await freshLeague({ managers: [BOB] });
   await asFiledBefore(t);
   await changes(t, BOB, "Bobby Moore");
-  expect((await mailOf(t, ANN)).map(({ subject }) => subject)).toContainEqual(expect.stringMatching(/^bob joined/));
+  expect((await mailOf(t, COMMISSIONER)).map(({ subject }) => subject)).toContainEqual(expect.stringMatching(/^bob joined/));
 
   await migrate(t);
 
-  const subjects = (await mailOf(t, ANN)).map(({ subject }) => subject);
+  const subjects = (await mailOf(t, COMMISSIONER)).map(({ subject }) => subject);
   expect(subjects).toContainEqual(expect.stringMatching(/^Bobby Moore joined/));
   expect(subjects).not.toContainEqual(expect.stringMatching(/^bob /));
 });

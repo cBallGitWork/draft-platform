@@ -2,6 +2,8 @@ import { Choice } from "../../ui/Choice";
 import { NextGlyph } from "../../ui/MoreLink";
 import { Problem, Status } from "../../ui/Panel";
 import { TickBox } from "../../ui/TickBox";
+import { useTermHover } from "../../ui/GuideTerm";
+import { TERM_ENTRIES } from "../../guide/paths";
 import type { OpenTactics } from "./seam";
 import {
   allFormationsWords,
@@ -13,6 +15,7 @@ import {
   savePresetWords,
   SIDE_WORDS,
   instructionLabel,
+  instructionOption,
   toolbarLabel,
   undoWords,
 } from "./words";
@@ -68,6 +71,7 @@ export function TacticsToolbar({
   cells,
   instructions,
   picked,
+  points,
   onInstruction,
 }: {
   presets: OpenTactics["presets"];
@@ -77,6 +81,9 @@ export function TacticsToolbar({
   cells: readonly Cell[];
   instructions: readonly Instruction[];
   picked: InstructionPair;
+  /** Each instruction's points in numbers, so a menu shows them before one is picked (spec/05
+   *  `S05.80`). */
+  points: OpenTactics["instructionPoints"];
   onInstruction: (side: Side, key: string) => void;
   /** What the last move did that the manager didn't pick himself, in words (./useLineupEdits.ts). */
   note: string | null;
@@ -95,6 +102,8 @@ export function TacticsToolbar({
   standing: string | null;
 }) {
   const keyed = keyedPresets(presets, inUse);
+  // A button, so the Best XI Guide entry is its hover alone (#3196).
+  const quickPickHover = useTermHover(TERM_ENTRIES.bestXi);
   return (
     <div className="bg-panel">
       <div role="toolbar" aria-label={toolbarLabel} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
@@ -104,7 +113,7 @@ export function TacticsToolbar({
           <NextGlyph />
         </button>
         {SIDES.map((side) => (
-          <InstructionPicker key={side} side={side} offered={offeredOn(side, cells, instructions)} picked={picked[side]} onPick={onInstruction} />
+          <InstructionPicker key={side} side={side} offered={offeredOn(side, cells, instructions)} picked={picked[side]} points={points} onPick={onInstruction} />
         ))}
         <span className="flex max-w-full flex-wrap items-center gap-3">
           {plans.length > 0 && <Choice label={presetsWords} name={PLAN_KEYS_NAME} options={plans} words={(name) => name} chosen={null} onChoose={onPlan} />}
@@ -124,7 +133,7 @@ export function TacticsToolbar({
           <button type="button" aria-disabled={!canUndo} onClick={onUndo} className={canUndo ? TOOLBAR_BUTTON : "action-idle lg:px-3 lg:text-data"}>
             {undoWords}
           </button>
-          <button type="button" onClick={onQuickPick} className={TOOLBAR_BUTTON}>
+          <button type="button" onClick={onQuickPick} title={quickPickHover} className={TOOLBAR_BUTTON}>
             {quickPickWords}
           </button>
         </span>
@@ -135,15 +144,32 @@ export function TacticsToolbar({
 }
 
 /** One side's team instruction: only what the formation offers (spec/05, Team instructions; Craig,
- *  6 Nov 2026, on #990). */
-function InstructionPicker({ side, offered, picked, onPick }: { side: Side; offered: readonly Instruction[]; picked: string; onPick(side: Side, key: string): void }) {
+ *  6 Nov 2026, on #990), each with its points in numbers (`S05.80`). The box is held to about a
+ *  name's width, so the toolbar stays one row: the picked one's points run under its edge, the
+ *  open list shows them whole, and the Instructions panel the picked one's. */
+function InstructionPicker({
+  side,
+  offered,
+  picked,
+  points,
+  onPick,
+}: {
+  side: Side;
+  offered: readonly Instruction[];
+  picked: string;
+  points: OpenTactics["instructionPoints"];
+  onPick(side: Side, key: string): void;
+}) {
   return (
     <label className="flex max-w-full items-center gap-3">
       <span className="text-soft">{SIDE_WORDS[side]}</span>
-      <select aria-label={instructionLabel(side)} value={picked} onChange={(event) => onPick(side, event.target.value)} className="text-box lg:text-data">
+      <select aria-label={instructionLabel(side)} value={picked} onChange={(event) => onPick(side, event.target.value)} className="text-box max-w-52 lg:text-data">
         {offered.map(({ key, name }) => (
           <option key={key} value={key}>
-            {name}
+            {instructionOption(
+              name,
+              points.find((each) => each.instruction === key),
+            )}
           </option>
         ))}
       </select>
@@ -154,8 +180,10 @@ function InstructionPicker({ side, offered, picked, onPick }: { side: Side; offe
 /** The desk's switch for the roles' runs, what movement is on its hover; a phone shows just the
  *  tapped player's run (spec/05 Runs). */
 export function RunsSwitch({ shown, onChange }: { shown: boolean; onChange: (shown: boolean) => void }) {
+  // A switch, so the Movement Guide entry is its hover alone (#3196).
+  const hover = useTermHover(TERM_ENTRIES.movement, runsExplained);
   return (
-    <div title={runsExplained} className="-my-1 self-center max-lg:hidden">
+    <div title={hover} className="-my-1 self-center max-lg:hidden">
       <TickBox inTableRow checked={shown} onChange={onChange}>
         {runsWords}
       </TickBox>

@@ -13,12 +13,10 @@ import { FEEDBACK_TITLE, feedbackLinkWords } from "../../../src/feedback/words";
 import { GUIDE_PATH } from "../../../src/guide/paths";
 import { DRAFT_PATH, MAIL_PATH, MY_TEAM_PATH, TABLE_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import { currentLeagueLabel, mainMenuLabel, nothingNeedsYouWords, signOutWords } from "../../../src/frame/words";
-import { gameweeksPath } from "../../../src/gameweeks/paths";
-import { GAMEWEEKS_TITLE } from "../../../src/gameweeks/words";
 import { invitesPath } from "../../../src/joining/paths";
 import { INVITES_TITLE } from "../../../src/joining/words";
-import { settingsPath } from "../../../src/leagueSettings/paths";
-import { SETTINGS_TITLE } from "../../../src/leagueSettings/words";
+import { rulesPath } from "../../../src/leagueSettings/paths";
+import { RULES_TITLE } from "../../../src/leagueSettings/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { LEAGUES_TITLE } from "../../../src/leagues/words";
 import { MAIL_TITLE, unreadTabLabel } from "../../../src/mail/words";
@@ -27,8 +25,6 @@ import { playerCardPath } from "../../../src/playerCard/paths";
 import { scoringPath } from "../../../src/scoring/paths";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
 import { privacyWords, signInWords } from "../../../src/signIn/words";
-import { squadsPath } from "../../../src/squads/paths";
-import { SQUADS_TITLE } from "../../../src/squads/words";
 import type { Session } from "../../../src/signIn/seam";
 import {
   adminSeeing,
@@ -106,24 +102,21 @@ describe("the league frame's guards (flow.md:91-92, spec/12 The frame)", () => {
 
 describe("a league's own pages (flow.md:38-41, 52)", () => {
   const runnersPages: [string, string][] = [
-    [settingsPath(L1), SETTINGS_TITLE],
-    [gameweeksPath(L1), GAMEWEEKS_TITLE],
-    [squadsPath(L1), SQUADS_TITLE],
+    [rulesPath(L1), RULES_TITLE],
     [invitesPath(L1), INVITES_TITLE],
   ];
 
-  it("UI-047 (spec/13 Setting up a league: a co-commissioner runs it): L1's co-commissioner opens its settings, gameweeks, squads and invites", async () => {
+  it("UI-047 (spec/13 Setting up a league: a co-commissioner runs it): L1's co-commissioner opens its Rules and invites", async () => {
     for (const [path, title] of runnersPages) await expectOpens(path, title, managerIn(coCommissioned));
   });
 
-  it("UI-048 (flow.md:38-41): the admin, with no part in L1, opens its settings and squads", async () => {
-    await expectOpens(settingsPath(L1), SETTINGS_TITLE, adminWithNoPart);
-    await expectOpens(squadsPath(L1), SQUADS_TITLE, adminWithNoPart);
+  it("UI-048 (flow.md:38-41): the admin, with no part in L1, opens its Rules", async () => {
+    await expectOpens(rulesPath(L1), RULES_TITLE, adminWithNoPart);
   });
 
-  it("UI-049 (flow.md:52): L1's commissioner opening another league's settings, or a made-up league's, is sent to Your leagues", async () => {
+  it("UI-049 (flow.md:52): L1's commissioner opening another league's Rules, or a made-up league's, is sent to Your leagues", async () => {
     expect(commissioner.leagues.map((each) => each.leagueId)).not.toContain(miniBeta.leagueId);
-    await expectEachSentToLeagues([settingsPath(miniBeta.leagueId), settingsPath("not-an-id")], commissioner);
+    await expectEachSentToLeagues([rulesPath(miniBeta.leagueId), rulesPath("not-an-id")], commissioner);
   });
 });
 
@@ -181,9 +174,9 @@ describe("the session changing under an open page (spec/13 Leaving a league, Del
     ["removed from the league, on My team", MY_TEAM_PATH, manager, newcomer],
     ["removed from the league, on a player's card", playerCardPath(L1, 1), manager, newcomer],
     ["removed from the league, on Player scoring", scoringPath(L1), manager, newcomer],
-    // Not League settings, which every manager reads (S03.12).
-    ["demoted from commissioner, on Gameweeks", gameweeksPath(L1), managerIn(commissioned), manager],
-    ["the league deleted, on Squads", squadsPath(L1), managerIn(commissioned), deleterOf(beingDeleted(commissioned))],
+    // Not Rules, which every manager reads (S03.12).
+    ["demoted from commissioner, on Invites", invitesPath(L1), managerIn(commissioned), manager],
+    ["the league deleted, on Rules", rulesPath(L1), managerIn(commissioned), deleterOf(beingDeleted(commissioned))],
     ["the league deleted by the admin, on My team", MY_TEAM_PATH, manager, newcomer],
   ])("UI-121, UI-122, UI-123: %s, is sent to Your leagues at once, never left on a blank page", async (_, path, before, after) => {
     const app = openApp(path, before);
@@ -236,5 +229,10 @@ describe("the sign-in page's privacy note (S02.6)", () => {
     app.becomes(manager);
     expect(await screen.findByRole("heading", { level: 1, name: FEEDBACK_TITLE })).toBeTruthy();
     expect(app.path()).toBe(FEEDBACK_PATH);
+  });
+
+  it("S12.45: a visitor reads who the player photos come from", async () => {
+    openApp(SIGN_IN_PATH, visitor);
+    expect(await screen.findByText(privacyWords.photoCredit)).toBeTruthy();
   });
 });

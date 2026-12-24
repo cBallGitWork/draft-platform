@@ -102,6 +102,7 @@ function Loaded({
       key={counter ?? `${asked.team ?? "new"} ${asked.player ?? ""}`}
       leagueId={leagueId}
       view={view}
+      seam={seam}
       changes={changes}
       counter={countered}
       start={countered ?? askedOf(view, asked)}
@@ -112,12 +113,14 @@ function Loaded({
 function NewOffer({
   leagueId,
   view,
+  seam,
   changes,
   counter: counterNow,
   start,
 }: {
   leagueId: Id<"leagues">;
   view: TradesView;
+  seam: TradesSeam;
   changes: TradeChanges;
   counter: Countered | null;
   start: Start | null;
@@ -132,6 +135,8 @@ function NewOffer({
     start?.teamId ?? partners[0]?.teamId ?? null,
   );
   const partner = partners.find((team) => team.teamId === partnerId) ?? null;
+  const myFigures = seam.useSquadFigures(leagueId, mine.teamId);
+  const theirFigures = seam.useSquadFigures(leagueId, partner?.teamId ?? null);
   // Why no squad of theirs shows: the counter's team, or the one chosen, went on the auto team, or
   // every other team is on it.
   const counterTeam = view.teams.find((team) => team.teamId === counter?.teamId);
@@ -185,7 +190,7 @@ function NewOffer({
             </span>
           }
         >
-          <SquadTable team={mine} ticked={gives} tick={ticks.tickGives} />
+          <SquadTable team={mine} figures={myFigures} ticked={gives} tick={ticks.tickGives} />
           <PicksTable
             team={mine}
             ticked={ticks.givePick}
@@ -212,7 +217,7 @@ function NewOffer({
             <PanelNote>{whyNoPartner}</PanelNote>
           ) : (
             <>
-              <SquadTable team={partner} ticked={gets} tick={ticks.tickGets} />
+              <SquadTable team={partner} figures={theirFigures} ticked={gets} tick={ticks.tickGets} />
               <PicksTable
                 team={partner}
                 ticked={ticks.getPick}

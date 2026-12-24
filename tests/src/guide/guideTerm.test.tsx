@@ -21,21 +21,24 @@ import { FIXTURE, matchOf } from "../../support/src/matchPage.harness";
 import { headToHead, teamSide } from "../../support/src/matchup.harness";
 import { AT_ONE, AT_W } from "../../support/src/playerCardScreen.harness";
 import { league, manager, openApp, type AppSetUp } from "../../support/src/shell.harness";
-import { SAVED } from "../../support/src/tacticsScreen.harness";
+import { roleButton, SALIBA, SAVED } from "../../support/src/tacticsScreen.harness";
+import { centreViewWords } from "../../../src/matchup/words";
+import { quickPickWords, runsWords } from "../../../src/myTeam/tactics/words";
 import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "../../support/src/teams.harness";
 
 const AWAY_TEXT = "Away mode sets your line-up while you can't.";
 const BIDS_TEXT = "Released players go on waivers, and bids on them are settled in order.";
 const awayEntry ="entry-away" as Id<"guideEntries">;
+const AWAY_TITLE = "Away from the site";
 const sections: GuideSection[] = [
-  { sectionId: "section-tactics" as Id<"guideSections">, title: "Tactics", entries: [{ entryId: awayEntry, title: TERM_ENTRIES.awayMode }] },
+  { sectionId: "section-tactics" as Id<"guideSections">, title: "Tactics", entries: [{ entryId: awayEntry, title: AWAY_TITLE, term: TERM_ENTRIES.awayMode }] },
 ];
 const awayTable = { leagueTable: leagueTableOf(["Ann's", "Bob's"], { autoTeams: ["Bob's"] }) };
 
 const awayChip = async () => within((await screen.findAllByRole("rowheader"))[1]).getByText(autoTeamWords);
 
 it("S23.11: a term's hover is its Guide entry's held text, and following it opens that entry", async () => {
-  const app = openApp(TABLE_PATH, manager, { table: awayTable, guide: { sections, texts: { [TERM_ENTRIES.awayMode]: AWAY_TEXT } } });
+  const app = openApp(TABLE_PATH, manager, { table: awayTable, guide: { sections, texts: { [AWAY_TITLE]: AWAY_TEXT } } });
   const chip = await awayChip();
   expect(chip.closest("a")?.getAttribute("title")).toBe(AWAY_TEXT);
   await userEvent.click(chip);
@@ -53,9 +56,9 @@ it("S23.11: a term whose entry the Guide doesn't hold keeps its own hover and op
 it("S23.11: the Bids panel's title opens its Guide entry, its hover the entry's held text", async () => {
   const bidsEntry = "entry-bids" as Id<"guideEntries">;
   const bids: GuideSection[] = [
-    { sectionId: "section-waivers" as Id<"guideSections">, title: "Waivers and trades", entries: [{ entryId: bidsEntry, title: TERM_ENTRIES.bids }] },
+    { sectionId: "section-waivers" as Id<"guideSections">, title: "Waivers and trades", entries: [{ entryId: bidsEntry, title: "Released players and bids", term: TERM_ENTRIES.bids }] },
   ];
-  const app = openApp(MY_TEAM_TRANSACTIONS_PATH, manager, { guide: { sections: bids, texts: { [TERM_ENTRIES.bids]: BIDS_TEXT } } });
+  const app = openApp(MY_TEAM_TRANSACTIONS_PATH, manager, { guide: { sections: bids, texts: { "Released players and bids": BIDS_TEXT } } });
   const title = await screen.findByRole("link", { name: PENDING_CLAIMS_TITLE });
   expect(title.getAttribute("title")).toBe(BIDS_TEXT);
   await userEvent.click(title);
@@ -65,10 +68,42 @@ it("S23.11: the Bids panel's title opens its Guide entry, its hover the entry's 
 
 const TERM_TEXT = "What the Guide says of the term.";
 const termEntry = "entry-term" as Id<"guideEntries">;
-/** A Guide holding `title` alone. */
-const guideOf = (title: TermEntry) => ({
-  sections: [{ sectionId: "section-term" as Id<"guideSections">, title: "Our terms", entries: [{ entryId: termEntry, title }] }],
-  texts: { [title]: TERM_TEXT },
+/** Whatever the admin has titled the term's entry, never its drafted title. */
+const RETITLED = "Retitled by the admin";
+/** A Guide holding `term`'s entry alone, retitled. */
+const guideOf = (term: TermEntry) => ({
+  sections: [{ sectionId: "section-term" as Id<"guideSections">, title: "Our terms", entries: [{ entryId: termEntry, title: RETITLED, term }] }],
+  texts: { [RETITLED]: TERM_TEXT },
+});
+
+it("S23.11: a term whose entry the admin retitled still shows its held text and opens it", async () => {
+  const app = openApp(TABLE_PATH, manager, { table: awayTable, guide: guideOf(TERM_ENTRIES.awayMode) });
+  const chip = await awayChip();
+  expect(chip.closest("a")?.getAttribute("title")).toBe(TERM_TEXT);
+  await userEvent.click(chip);
+  expect(app.search()).toContain(termEntry);
+});
+
+/** Each term that is a button or a switch on Tactics, found on screen. */
+const CONTROLS: [string, { entry: TermEntry; control: () => HTMLElement }][] = [
+  ["the Best XI button", { entry: TERM_ENTRIES.bestXi, control: () => screen.getByRole("button", { name: quickPickWords }) }],
+  // The switch's hover sits on the box holding it and its words.
+  ["the Show movement switch", { entry: TERM_ENTRIES.movement, control: () => screen.getByText(runsWords).closest<HTMLElement>("[title]") ?? document.body }],
+  ["a starter's role button", { entry: TERM_ENTRIES.roles, control: () => roleButton(SALIBA.name) }],
+];
+
+it.each(CONTROLS)("S23.11: %s shows its Guide entry's held text on hover and opens nothing", async (_, { entry, control }) => {
+  openApp(MY_TEAM_PATH, manager, { myTeam: { tactics: SAVED }, guide: guideOf(entry) });
+  await screen.findByRole("button", { name: quickPickWords });
+  expect(control().getAttribute("title")).toBe(TERM_TEXT);
+  expect(control().closest("a")).toBeNull();
+});
+
+it("S23.11: the matchup's Live feed tab shows its Guide entry's held text on hover and opens nothing", async () => {
+  openApp(MATCHUP_PATH, manager, { matchup: { matchup: matchupInPlay }, guide: guideOf(TERM_ENTRIES.liveFeed) });
+  const tab = await screen.findByRole("button", { name: centreViewWords.vidiprinter });
+  expect(tab.getAttribute("title")).toBe(TERM_TEXT);
+  expect(tab.closest("a")).toBeNull();
 });
 
 /** Gameweek 1 between the two teams, its points still live. */
@@ -110,10 +145,8 @@ it("S23.11: the Best role head keeps its own hover and opens nothing while the G
 
 it("S23.6: every term's hover help is one of our own mechanics' entries, never one of the basics", () => {
   const [basics, ...ours] = FIRST_GUIDE;
-  const titlesIn = (sections: typeof FIRST_GUIDE) => sections.flatMap((section) => section.entries.map((entry) => entry.title));
+  const termsIn = (sections: typeof FIRST_GUIDE) => sections.flatMap((section) => section.entries.flatMap((entry) => entry.term ?? []));
   expect(basics.section).toBe("The basics");
-  for (const title of Object.values(TERM_ENTRIES)) {
-    expect(titlesIn(ours)).toContain(title);
-    expect(titlesIn([basics])).not.toContain(title);
-  }
+  expect(termsIn(ours).toSorted()).toEqual(Object.values(TERM_ENTRIES).toSorted());
+  expect(termsIn([basics])).toEqual([]);
 });

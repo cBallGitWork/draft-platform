@@ -20,12 +20,14 @@ export const signInWords = {
   noInvite: "No invite? Ask your commissioner for the league's invite link, or for an emailed invite.",
 } as const;
 
-/** The privacy note under the Invite only panel (S02.6, Craig's words, 10 Dec 2026, on #2878):
- *  `askUs` links to Feedback. */
+/** The privacy note in the Invite only panel (S02.6, Craig's words, 10 Dec 2026, on #2878):
+ *  `askUs` links to Feedback. `photoCredit` is a line of its own under it, until the site has a
+ *  terms page (S12.45). */
 export const privacyWords = {
   note: "We keep your email and the name you give us, so you can sign in and your league knows who you are. Only your league and the site's admin see them. We never sell or share them. Want them deleted?",
   askUs: "Ask us",
   askUsEnd: " and we'll do it.",
+  photoCredit: "Player photos: Sportmonks.",
 } as const;
 
 /** The reply to asking for a link, one for each of `signIn/signInLinks:ask`'s answers. `checkYourEmail`

@@ -126,7 +126,8 @@ describe("loading a plan", () => {
     const instructions = IN_A_442.tactics.instructions.map((each) => (each.key === "pressHigh" ? { ...each, needs: "fiveAtTheBack" as const } : each));
     const app = await openedPitch({ tactics: openTactics({ ...IN_A_442.tactics, instructions }), plans: [{ ...PRESS, instructions: WIDE_PRESS }] });
     await userEvent.click(within(screen.getByRole("radiogroup", { name: presetsWords })).getByRole("radio", { name: "Press" }));
-    expect(await screen.findByText("Press high needs 5 at the back: switched to Keep it tight early")).toBeTruthy();
+    // After who came in and who dropped out (S05.80).
+    expect(await screen.findByText(/Press high needs 5 at the back: switched to Keep it tight early$/)).toBeTruthy();
     expect(app.myTeam.lineupChanges.save.mock.lastCall![1].instructions).toEqual({ attacking: "getItWide", defensive: "keepItTightEarly" });
   });
 

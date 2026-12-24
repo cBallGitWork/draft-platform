@@ -7,7 +7,9 @@ import { vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { HeldTrades } from "../../../convex/trades/tradeScreen";
 import type {
+  PlayerFigures,
   ClosedOffer,
+  FinishedTrade,
   ScreenOffer,
   ScreenTeam,
   TradedPlayer,
@@ -95,6 +97,7 @@ export const quietTrades: TradesView = {
   ],
   offers: [],
   closed: [],
+  finished: [],
 };
 
 /** `view` as the server's hour read sends it (convex/trades/tradesAt.ts), before any gameweek has
@@ -123,6 +126,20 @@ export const closedOffer = (rest: Partial<ClosedOffer> = {}): ClosedOffer => ({
   ...rest,
 });
 
+/** Team 2's trade with Team 1 that went through, Palmer for Saka, unless `rest` says. */
+export const finishedTrade = (rest: Partial<FinishedTrade> = {}): FinishedTrade => ({
+  eventId: "event-1" as Id<"leagueEvents">,
+  fromTeamId: THEIR_TEAM,
+  fromTeamName: THEIR_TEAM_NAME,
+  toTeamId: MY_TEAM,
+  toTeamName: MY_TEAM_NAME,
+  gives: [PALMER],
+  gets: [SAKA],
+  picks: null,
+  at: Date.parse("2026-11-02T12:00:00Z"),
+  ...rest,
+});
+
 /** A trade between Team 3 and Team 4 in review, Rice for James, for the manager to block, unless
  *  `rest` says. */
 export const tradeToReview = (rest: Partial<TradeToReview> = {}): TradeToReview => ({
@@ -143,6 +160,8 @@ export const tradeToReview = (rest: Partial<TradeToReview> = {}): TradeToReview 
 export type TradesData = {
   view?: TradesView;
   reviews?: TradeToReview[];
+  /** What the men on both squads have scored; undefined while it loads. */
+  figures?: PlayerFigures[];
   loading?: boolean;
   refusal?: string | null;
 };
@@ -150,6 +169,7 @@ export type TradesData = {
 export function fakeTrades({
   view = quietTrades,
   reviews = [],
+  figures,
   loading = false,
   refusal = null,
 }: TradesData = {}) {
@@ -180,6 +200,7 @@ export function fakeTrades({
       shown = next;
       act(() => listeners.forEach((listener) => listener()));
     },
+    useSquadFigures: vi.fn<TradesSeam["useSquadFigures"]>(() => (loading ? undefined : figures)),
     useReviews: vi.fn<TradesSeam["useReviews"]>(() =>
       loading ? undefined : reviews,
     ),
