@@ -174,7 +174,8 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     Sportmonks has none (their stand-in counts as none): "Use them now" (Craig, 10 Dec 2026, over
     "never a photo" from the portraits grill of 8 Dec, #3048); `S12.7`
   - Sportmonks is credited for the photos on the site's terms page: "if in doubt we give credit
-    too" (Craig, 10 Dec 2026); `S12.45`
+    too" (Craig, 10 Dec 2026). Until the site has one, the sign-in page's privacy note says "Player
+    photos: Sportmonks." (Craig, 24 Dec 2026, on #3311); `S12.45`
   - the site admin can turn the photos off everywhere at once, "Show player photos" on the admin's
     Settings, and every card goes back to the shirt: "I like the switch" (Craig, 10 Dec 2026);
     `S12.46`

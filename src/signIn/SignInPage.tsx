@@ -72,6 +72,7 @@ export function SignInPage({
               {privacyWords.note} <Link to={FEEDBACK_PATH}>{privacyWords.askUs}</Link>
               {privacyWords.askUsEnd}
             </p>
+            <p className="text-muted">{privacyWords.photoCredit}</p>
           </div>
         </Panel>
       </main>
