@@ -16,6 +16,7 @@ import type { ScoringVersion, ScoringView } from "../../../src/scoring/seam";
 import {
   addWords,
   announceGameweekLabel,
+  announceGameweekWords,
   announcedWords,
   announceWords,
   changeMarks,
@@ -30,7 +31,6 @@ import {
   lockedWords,
   makeOwnStatWords,
   openVersionLabel,
-  patchGameweekWords,
   saveDraftFirstWords,
   saveFixWords,
   valuesOnlyWords,
@@ -109,7 +109,7 @@ describe("the draft patch", () => {
     await openDraftTab();
 
     const gameweek = screen.getByRole("combobox", { name: announceGameweekLabel }) as HTMLSelectElement;
-    expect([...gameweek.options].map((option) => option.text)).toEqual(PATCH_GAMEWEEKS.map((each) => patchGameweekWords(each.gameweek, each.takesEffectAt)));
+    expect([...gameweek.options].map((option) => option.text)).toEqual(PATCH_GAMEWEEKS.map((each) => announceGameweekWords(each.gameweek, each.takesEffectAt)));
     await userEvent.selectOptions(gameweek, "11");
     await userEvent.click(announceButton());
     app.scoring.arrives(ANNOUNCED);
