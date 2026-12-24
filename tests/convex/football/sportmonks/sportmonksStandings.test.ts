@@ -7,6 +7,7 @@ import { internal } from "../../../../convex/_generated/api";
 import { SM_STANDING } from "../../../../convex/football/sportmonks/sportmonksIds";
 import { SPORTMONKS, type RawStanding } from "../../../../convex/football/sportmonks/sportmonksRaw";
 import { LIVE_TABLE_FAILED } from "../../../../convex/football/sportmonks/sportmonksStandings";
+import { standingsOf } from "../../../../convex/football/competitionTable/standings";
 import { freshConvex, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead, sportmonksLiveStandings, sportmonksStandings } from "../../../support/recorded/sportmonks.payloads";
 import { fullTimeRead, SCOTTISH, stubSportmonks, sync, syncs, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
@@ -135,6 +136,30 @@ test("S18.4: each club keeps its place as the gameweek began through every live 
     [SM.rangers, 2, { gameweek: gameweek + 1, position: 3 }],
     [SM.hearts, 3, { gameweek: gameweek + 1, position: 2 }],
   ]);
+});
+
+test("S18.2, S18.4: the Scottish table held gives the competition's table in the feed's order, and a live read it provisional with each club's places moved", async () => {
+  const t = freshConvex();
+  await sync(t);
+  const gameweek = await oldFirmGameweek(t);
+  const shown = (liveGameweek: number | null) => t.run((ctx) => standingsOf(ctx, SCOTTISH, liveGameweek));
+
+  const before = await shown(null);
+  expect(before.rows.map(({ club, position, played, points, moved }) => [club.code, position, played, points, moved])).toEqual([
+    [SM.celtic, 1, 11, 28, null],
+    [SM.rangers, 2, 11, 21, null],
+    [SM.hearts, 3, 11, 17, null],
+  ]);
+  expect(before.provisional).toBe(false);
+
+  await tickWith(t, heartsAboveRangers());
+  const live = await shown(gameweek);
+  expect(live.rows.map(({ club, position, moved }) => [club.code, position, moved])).toEqual([
+    [SM.celtic, 1, 0],
+    [SM.hearts, 2, 1],
+    [SM.rangers, 3, -1],
+  ]);
+  expect(live.provisional).toBe(true);
 });
 
 test("S18.4: a live table the tick can't read fails its competition's row, naming the table, and leaves the held one as it was", async () => {

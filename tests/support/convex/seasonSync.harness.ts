@@ -8,8 +8,10 @@ import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV, standings
 import type { RawFixture, SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
 import type { syncTrigger } from "../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
+import { heldFixturesSeason } from "../../../convex/shared/fixtures";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
 import { matchesOf, recordedOpening } from "../recorded/season.payloads";
+import { clubCodeOfPlTeam, recordedStandings } from "../recorded/standings.payloads";
 import { TOKEN } from "./sportmonks.harness";
 import { fakeFetch, type TestConvex } from "./test.harness";
 
@@ -54,6 +56,26 @@ export async function seasonRun(t: TestConvex, trigger: Infer<typeof syncTrigger
 export async function syncRun(t: TestConvex, payloads: SportmonksPayloads, refuse?: string, trigger: Infer<typeof syncTrigger> = "manual") {
   vi.stubGlobal("fetch", fakeSeason(payloads, refuse));
   return await seasonRun(t, trigger);
+}
+
+/** The Premier League's recorded table at the recorded season's moment (standings.payloads.ts) held
+ *  as the six-hourly read would hold Sportmonks' (spec/18 S18.2), each club by its id, for the season
+ *  of the matches held. */
+export async function holdRecordedPlStandings(t: TestConvex) {
+  const season = (await t.run(heldFixturesSeason))!;
+  const rows = recordedStandings.map(({ team, position, overall }) => ({
+    clubId: clubCodeOfPlTeam.get(team.id)!,
+    position,
+    played: overall.played,
+    won: overall.won,
+    drawn: overall.drawn,
+    lost: overall.lost,
+    goalsFor: overall.goalsFor,
+    goalsAgainst: overall.goalsAgainst,
+    goalDifference: overall.goalsDifference,
+    points: overall.points,
+  }));
+  await t.mutation(internal.football.sportmonks.sportmonksStandings.writeStandings, { competition: PREMIER_LEAGUE, season, rows });
 }
 
 /** One run against `payloads`, and the outcome on its run row. */

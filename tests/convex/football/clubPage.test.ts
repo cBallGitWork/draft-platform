@@ -5,7 +5,7 @@ import { FORM_RESULTS } from "../../../convex/table/standings";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { actingAs, addManager, ADMIN, adminCreatesLeague, ANN, OUTSIDER } from "../../support/convex/leagues.harness";
-import { syncRun } from "../../support/convex/seasonSync.harness";
+import { holdRecordedPlStandings, syncRun } from "../../support/convex/seasonSync.harness";
 import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
 import { expectRefused, SLOW_TEST } from "../../support/convex/test.harness";
 import { SM, sportmonksSeason } from "../../support/recorded/sportmonks.payloads";
@@ -23,6 +23,7 @@ const SUNDERLAND_CODE = 56;
 async function setUp() {
   const t = await signInDeployment();
   await syncRun(t, recordedSeason());
+  await holdRecordedPlStandings(t);
   // After the sync, which fakes the feeds' fetch: the league's letters go by email.
   fakeResend();
   const leagueId = await adminCreatesLeague(t);
