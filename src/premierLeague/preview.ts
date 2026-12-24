@@ -1,10 +1,8 @@
 // The Premier League section in the preview (src/app/preview.ts): twenty clubs over a made-up season,
 // the current gameweek kicked off today, with a match at full time, one live, one at half-time and
-// the rest to come; earlier gameweeks finished but one match postponed, later ones to come; the
-// table worked out from them. Made-up scores.
+// the rest to come; earlier gameweeks finished but one match postponed, later ones to come; a
+// made-up table. Made-up scores.
 
-import { competitionTable, placesMoved } from "../../convex/football/competitionTable/competitionTable";
-import { COMPETITION_TIE_BREAKS } from "../../convex/football/competitionTable/tieBreaks";
 import { seasonGameweeks } from "../../convex/gameweeks/usedGameweeks";
 import { previewClubs, previewDone, previewGameweek, previewSeasonGameweeks, proLeague } from "../shared/preview";
 import { previewIdOf } from "../shared/previewDraw";
@@ -104,13 +102,6 @@ export function previewFullTimeGoals({ fixtureCode }: Pick<GameweekMatch, "fixtu
   return [goals(gameweek, index, 0), goals(gameweek, index, 1)];
 }
 
-/** The table from the made-up results by the server's own rules (competitionTable.ts): the current
- *  gameweek's live and half-time matches count as they stand, so it is provisional. */
-const resultsOf = (played: readonly GameweekMatch[]) =>
-  played.flatMap(({ home, away, score }) =>
-    score === null || score.homeGoals === null || score.awayGoals === null ? [] : [{ home, away, homeGoals: score.homeGoals, awayGoals: score.awayGoals }],
-  );
-const results = resultsOf([...matches.values()].flat());
 /** Each match's own page: its clubs, gameweek, kickoff and score as the gameweek lists them, so
  *  the score pressed is the score opened (#2450); the sheets and lines are the recorded match's
  *  alone, so none here. */
@@ -122,15 +113,25 @@ const pages = new Map(
     }),
   ),
 );
-const unplayed = [...matches.values()].flat().filter(({ score }) => score === null || score.state === "upcoming");
-const tableOf = (counted: typeof results) => competitionTable(CLUBS, counted, { competition: COMPETITION_TIE_BREAKS.premierLeague, seasonOver: false, unplayed });
-const rows = tableOf(results);
-/** The current gameweek is live: each club's places moved since it began, by the server's rule
- *  (standings.ts), the table again without its matches. */
-const before = resultsOf([...matches].flatMap(([gameweek, gameweekMatches]) => (gameweek === CURRENT ? [] : gameweekMatches)));
-const moved = placesMoved(tableOf(before), rows);
+/** A club's made-up standings row, as Sportmonks' standings hold one (spec/18 `S18.2`), from its
+ *  place in CLUBS: the server never works the table out, so neither does the preview. Each club has
+ *  played the gameweeks before the current one, and has moved up to three places since it began. */
+function madeUpStanding(club: (typeof CLUBS)[number], index: number) {
+  const strength = (index * 7) % CLUBS.length;
+  const won = Math.floor((CLUBS.length - 1 - strength) / 3);
+  const drawn = strength % 3;
+  const played = CURRENT - 1;
+  const lost = played - won - drawn;
+  const goalsFor = won * 2 + drawn + (index % 3);
+  const goalsAgainst = lost * 2 + drawn + (index % 2);
+  return { club, played, won, drawn, lost, goalsFor, goalsAgainst, goalDifference: goalsFor - goalsAgainst, points: won * 3 + drawn, moved: ((index * 3) % 7) - 3 };
+}
+/** The current gameweek is live, so the table is provisional; the feed parts every club, so each
+ *  has its own place. */
 const standings = {
-  rows: rows.map((row) => ({ ...row, moved: moved.get(row.club) ?? 0 })),
+  rows: CLUBS.map(madeUpStanding)
+    .toSorted((one, other) => other.points - one.points || other.goalDifference - one.goalDifference || other.goalsFor - one.goalsFor)
+    .map((row, index) => ({ ...row, position: index + 1 })),
   provisional: true,
   liveGameweek: CURRENT,
 };
