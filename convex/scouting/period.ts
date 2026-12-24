@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { overridesIn } from "../gameweekScorer/heldMatches";
 import { matchRecordOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
-import { MINUTES_STAT } from "../stats/matchRecords";
+import { MINUTES_STAT, statValue } from "../stats/matchRecords";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { siteScoringByGameweek, siteScoringInForce } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
@@ -91,9 +91,9 @@ export async function notPlayingOf(ctx: QueryCtx, playerCodes: readonly number[]
   const season = await heldFixturesSeason(ctx);
   const players = (await Promise.all(playerCodes.map((code) => playerByCode(ctx, code)))).filter((player): player is Doc<"players"> => player !== null && isCurrent(player));
   if (season === null || players.length === 0) return new Set();
-  const plays = (clubCode: number) => (fixtures: readonly Doc<"fixtures">[]) => fixtures.some((fixture) => fixture.homeClubCode === clubCode || fixture.awayClubCode === clubCode);
-  const clubsGameweeks = (finished: readonly [number, Doc<"fixtures">[]][], clubCode: number) =>
-    finished.filter(([, fixtures]) => plays(clubCode)(fixtures)).slice(0, NOT_PLAYING_GAMEWEEKS).map(([gameweek]) => gameweek);
+  const plays = (fixtures: readonly Doc<"fixtures">[], clubCode: number) => fixtures.some((fixture) => fixture.homeClubCode === clubCode || fixture.awayClubCode === clubCode);
+  const clubsGameweeks = (finished: readonly FinishedGameweek[], clubCode: number) =>
+    finished.filter(([, fixtures]) => plays(fixtures, clubCode)).slice(0, NOT_PLAYING_GAMEWEEKS).map(([gameweek]) => gameweek);
   const clubCodes = [...new Set(players.map(({ clubCode }) => clubCode))];
   const finished = await finishedGameweeks(ctx, season, (sofar) => clubCodes.every((clubCode) => clubsGameweeks(sofar, clubCode).length === NOT_PLAYING_GAMEWEEKS));
   const gameweekOf = new Map(finished.flatMap(([gameweek, fixtures]) => fixtures.map(({ code }) => [code, gameweek] as const)));
@@ -101,7 +101,7 @@ export async function notPlayingOf(ctx: QueryCtx, playerCodes: readonly number[]
   const playedIn = new Map<number, Set<number>>();
   for (const record of [...records.values()].flat()) {
     const gameweek = gameweekOf.get(record.fixtureCode);
-    if (gameweek === undefined || record.played === false || (record.stats[MINUTES_STAT] ?? 0) === 0) continue;
+    if (gameweek === undefined || (statValue(record, MINUTES_STAT) ?? 0) === 0) continue;
     playedIn.set(record.playerCode, (playedIn.get(record.playerCode) ?? new Set()).add(gameweek));
   }
   return new Set(
@@ -117,11 +117,14 @@ export async function notPlayingOf(ctx: QueryCtx, playerCodes: readonly number[]
 /** The last `count` finished gameweeks of `season`, newest first, each with its matches. */
 const lastFinishedGameweeks = (ctx: QueryCtx, season: number, count: number) => finishedGameweeks(ctx, season, (sofar) => sofar.length === count);
 
+/** A finished gameweek and its matches. */
+type FinishedGameweek = [number, Doc<"fixtures">[]];
+
 /** `season`'s finished gameweeks, newest first, each with its matches, until those found are
  *  `enough`, or none is left. */
-async function finishedGameweeks(ctx: QueryCtx, season: number, enough: (sofar: readonly [number, Doc<"fixtures">[]][]) => boolean): Promise<[number, Doc<"fixtures">[]][]> {
+async function finishedGameweeks(ctx: QueryCtx, season: number, enough: (sofar: readonly FinishedGameweek[]) => boolean): Promise<FinishedGameweek[]> {
   const { gameweeks, matchesIn } = await countedGameweeks(ctx, season);
-  const finished: [number, Doc<"fixtures">[]][] = [];
+  const finished: FinishedGameweek[] = [];
   for (const gameweek of gameweeks.toSorted((one, other) => other - one)) {
     if (enough(finished)) break;
     const fixtures = await matchesIn(gameweek);
