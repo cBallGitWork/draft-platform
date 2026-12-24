@@ -118,6 +118,12 @@ describe("sending", () => {
     expect(descriptionOf(await screen.findByRole("textbox", { name: messageLabel }))).toBe(feedbackHint);
   });
 
+  it("S15.19: the hint says what's sent goes on the public bug list under the team's name", async () => {
+    openApp(FEEDBACK_PATH, manager);
+    expect(await screen.findByText(feedbackHint)).toBeTruthy();
+    expect(feedbackHint).toMatch(/public bug list under your team's name/);
+  });
+
   it("the server's refusal is said in the alert strip, and what was typed stays", async () => {
     const app = openApp(FEEDBACK_PATH, manager);
     app.feedback.send.mockResolvedValue(feedbackRefusals.blank);
