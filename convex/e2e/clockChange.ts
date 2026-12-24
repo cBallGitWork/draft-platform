@@ -1,9 +1,10 @@
 import { v } from "convex/values";
 import { internalMutation } from "../_generated/server";
 import { gameweekFixtures } from "../football/matches/fixtures";
+import { earliestOf } from "../gameweeks/deadline";
 import { keepGameweekKickoffs } from "../gameweeks/gameweekKickoffs";
-import { scheduledMatches } from "../gameweeks/leagueDeadlines";
 import { nextOpenGameweek } from "../gameweeks/saveGameweek";
+import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { refuseUnlessE2E } from "../shared/e2eGate";
 import { londonOffset } from "../shared/moments";
 import { DAY_MS, HOUR_MS } from "../shared/time";
@@ -38,20 +39,23 @@ export const kickOffAfterClockChange = internalMutation({
     refuseUnlessE2E();
     const now = Date.now();
     const open = await nextOpenGameweek(ctx, leagueId, now);
-    const firsts = new Map<number, number>();
-    for (const { gameweek, kickoff } of await scheduledMatches(ctx)) {
-      if (gameweek !== null && kickoff !== null) firsts.set(gameweek, Math.min(kickoff, firsts.get(gameweek) ?? kickoff));
-    }
+    const matchesOf = (gameweek: number) => gameweekFixtures(ctx, gameweek, "its first kickoff would be read from some of them");
+    const firstOf = async (gameweek: number) => earliestOf((await matchesOf(gameweek)).flatMap(({ kickoff }) => (kickoff === null ? [] : [kickoff])));
     // After the next gameweek's first kickoff, so the one moved is two or more past the open one.
-    const afterNext = firsts.get(open + 1);
-    if (afterNext === undefined) throw new Error(`Gameweek ${open + 1} has no kickoff held`);
+    const afterNext = await firstOf(open + 1);
+    if (afterNext === null) throw new Error(`Gameweek ${open + 1} has no kickoff held`);
     const changeDay = clockChangeDay(afterNext);
     const firstKickoff = ukMoment(changeDay + DAY_MS, KICKOFF_HOUR, 0);
-    const later = [...firsts].filter(([gameweek, first]) => gameweek > open + 1 && first >= changeDay).sort(([a], [b]) => a - b);
-    if (later.length === 0) throw new Error(`No gameweek kicks off after the clocks change on ${new Date(changeDay).toISOString()}`);
-    const [[gameweek, first]] = later;
+    const count = await seasonGameweekCount(ctx);
+    let gameweek = open + 2;
+    let first = await firstOf(gameweek);
+    while (first === null || first < changeDay) {
+      gameweek += 1;
+      if (gameweek > count) throw new Error(`No gameweek kicks off after the clocks change on ${new Date(changeDay).toISOString()}`);
+      first = await firstOf(gameweek);
+    }
     const by = firstKickoff - first;
-    for (const match of await gameweekFixtures(ctx, gameweek, "some of its matches wouldn't move")) {
+    for (const match of await matchesOf(gameweek)) {
       if (match.kickoff !== null) await ctx.db.patch("fixtures", match._id, { kickoff: match.kickoff + by });
     }
     await keepGameweekKickoffs(ctx, [gameweek]);
