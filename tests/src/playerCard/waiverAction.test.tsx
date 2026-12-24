@@ -21,6 +21,7 @@ import {
   pickUpWords,
   undraftedHeldWords,
   whoGoesLabel,
+  withdrawOneWords,
   withdrawWords,
 } from "../../../src/playerCard/words";
 import { A_CLAIM_ID } from "../../support/src/playerCard.harness";
@@ -33,7 +34,7 @@ const SQUAD = [
   { playerCode: 2002, playerName: "Wissa" },
 ];
 /** Reverse table order, the caller's team with no win holding it at the back. */
-const REVERSE = { closed: false, order: "reverseStandings", wonBid: false } as const;
+const REVERSE = { closed: false, order: "reverseStandings", wonBid: false, bids: [] } satisfies Partial<CardAction>;
 const withAction = (playerCode: number, action: CardAction, waiverRefusal: string | null = null) => ({ ...HELD, actions: new Map([[playerCode, action]]), waiverRefusal });
 
 describe("a player in the manager's squad", () => {
@@ -137,12 +138,12 @@ describe("S08.32: beside the bid, when bids settle and who bids first (#2648)", 
   });
 
   it("under rotating, the last team to win a bid goes to the back", async () => {
-    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], full: false, closed: false, order: "rotating", wonBid: true }));
+    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], full: false, closed: false, order: "rotating", wonBid: true, bids: [] }));
     expect(await screen.findByText(/^Bids settle .+\. Bid order rotates: the last team to win a bid goes to the back\.$/)).toBeTruthy();
   });
 
   it("a team that has won one this gameweek under reverse table order is told it goes to the back", async () => {
-    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], full: false, closed: false, order: "reverseStandings", wonBid: true }));
+    openCard(RICE, withAction(RICE.code, { kind: "claim", firstRun: FIRST_RUN, squad: [], full: false, closed: false, order: "reverseStandings", wonBid: true, bids: [] }));
     expect(await screen.findByText(/^Bids settle .+\. Bottom of the table bids first\. A team that wins a bid goes to the back until the gameweek ends\.$/)).toBeTruthy();
   });
 
@@ -155,6 +156,34 @@ describe("S08.32: beside the bid, when bids settle and who bids first (#2648)", 
     expect(app.playerCard.waiverChanges.withdraw).toHaveBeenCalledWith(league.leagueId, A_CLAIM_ID);
     expect(screen.queryByText(bidInWords(FIRST_RUN))).toBeNull();
     expect(screen.queryByRole("button", { name: withdrawWords })).toBeNull();
+  });
+});
+
+describe("S08.32: a bid he has in already", () => {
+  const BID_IN: Extract<CardAction, { kind: "claim" }> = { kind: "claim", firstRun: FIRST_RUN, squad: SQUAD, full: false, ...REVERSE, bids: [{ claimId: A_CLAIM_ID, dropName: "Wissa" }] };
+
+  it("still says so when he comes back to the card, with Withdraw", async () => {
+    const app = openCard(RICE, withAction(RICE.code, BID_IN));
+    expect(await screen.findByText(bidInWords(FIRST_RUN))).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: withdrawWords }));
+    expect(app.playerCard.waiverChanges.withdraw).toHaveBeenCalledWith(league.leagueId, A_CLAIM_ID);
+    expect(screen.queryByText(bidInWords(FIRST_RUN))).toBeNull();
+  });
+
+  it("says so once bids have closed, never only that they have", async () => {
+    openCard(RICE, withAction(RICE.code, { ...BID_IN, closed: true }));
+    expect(await screen.findByText(bidInWords(FIRST_RUN))).toBeTruthy();
+    expect(screen.queryByText(bidsClosedWords(RICE.name))).toBeNull();
+  });
+
+  it("two bids, each dropping someone else, each have a Withdraw naming who it drops", async () => {
+    const second = "claim-2" as typeof A_CLAIM_ID;
+    const app = openCard(RICE, withAction(RICE.code, { ...BID_IN, bids: [...BID_IN.bids, { claimId: second, dropName: null }] }));
+    expect(await screen.findByText(bidInWords(FIRST_RUN, 2))).toBeTruthy();
+    expect(bidInWords(null, 2)).toBe("2 bids in. You'll hear in Mail."); // one-home-ok: pins the whole line a manager reads
+    expect(screen.getByRole("button", { name: withdrawOneWords("Wissa") })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: withdrawOneWords(null) }));
+    expect(app.playerCard.waiverChanges.withdraw).toHaveBeenCalledWith(league.leagueId, second);
   });
 });
 

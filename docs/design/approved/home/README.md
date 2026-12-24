@@ -57,7 +57,7 @@ the only way in: the panel has no link of its own, as the top menu has Commissio
 
 `1440-calendar.png`, source `HomeCalendar.dc.html` (#2681): November, Monday first, six weeks, in
 UK time. Each day holds what `spec/12` S12.24 lists: a gameweek's deadline (white, bold), the
-waiver runs (muted), a break (`spec/13` S13.5-S13.9) as the alert fill with "Break" on its first
+waiver runs (muted), a break (since dropped: `spec/13` S13.16) as the alert fill with "Break" on its first
 day and each Monday, "Break starts" at its edge and "Reopens, waivers" on the reopening; the draft
 shows on its day (none in November). Today has the current-of-a-list cyan edge and
 `aria-current="date"`; days gone and other months' days are dimmed.

@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { mutation, query, type MutationCtx } from "../_generated/server";
+import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { admitEmail } from "../signIn/allowedEmails";
 import {
   adminOf,
@@ -215,8 +215,8 @@ async function pickAtOnceIfOnTheClock(ctx: MutationCtx, team: Doc<"teams">): Pro
 }
 
 /** The team `teamId` and who asks to change it, refused unless they are its manager or the admin
- *  and its league can change: its name (rename) and colours (setColours) alike. */
-async function teamToChange(ctx: MutationCtx, teamId: Id<"teams">): Promise<{ by: string; team: Doc<"teams"> }> {
+ *  and its league can change: its name (rename) and colours (setColours) alike, and reading them to change (ofTeam). */
+async function teamToChange(ctx: QueryCtx, teamId: Id<"teams">): Promise<{ by: string; team: Doc<"teams"> }> {
   const by = await callerEmail(ctx);
   const team = (await ctx.db.get("teams", teamId)) ?? refuse(refusals.noTeam);
   if (by !== team.managerEmail && !isAdmin(by)) refuse(refusals.notManager);
@@ -249,10 +249,11 @@ export const setColours = mutation({
   args: { teamId: v.id("teams"), colours: teamColours },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { team } = await teamToChange(ctx, args.teamId);
+    const { by, team } = await teamToChange(ctx, args.teamId);
     if (args.colours.length === 0 || args.colours.length > TEAM_COLOURS_MOST) refuse(refusals.colourCount);
-    // Saving them counts as choosing, the random ones included (S12.33).
-    await ctx.db.patch("teams", team._id, { colours: args.colours, coloursChosen: true });
+    // Its manager saving them counts as choosing, the random ones included; the admin's doesn't, so
+    // the manager is still asked to pick (S12.33).
+    await ctx.db.patch("teams", team._id, { colours: args.colours, ...(by === team.managerEmail && { coloursChosen: true as const }) });
     return null;
   },
 });
@@ -263,8 +264,9 @@ export const teamSettings = v.object({
   colours: teamColours,
   /** Whether its manager has saved its colours yet (S12.33). */
   coloursChosen: v.boolean(),
-  /** The league's other teams' names, so a taken name is said before Save (spec/13, Teams). */
-  otherNames: v.array(v.string()),
+  /** The league's other teams: their names, so a taken one is said before Save (spec/13, Teams),
+   *  and their colours, for the Preview's matchup (S12.27). */
+  others: v.array(v.object({ name: v.string(), colours: teamColours })),
 });
 export type TeamSettings = Infer<typeof teamSettings>;
 
@@ -275,13 +277,30 @@ export const ofMyTeam = query({
   returns: teamSettings,
   handler: async (ctx, { leagueId }) => {
     const { team } = await managerOf(ctx, leagueId);
-    const teams = await teamsOf(ctx, leagueId);
-    return {
-      teamId: team._id,
-      name: team.name,
-      colours: team.colours ?? [],
-      coloursChosen: team.coloursChosen === true,
-      otherNames: teams.filter((other) => other._id !== team._id).map((other) => other.name),
-    };
+    return settingsOf(ctx, team);
   },
 });
+
+/** Any one team's, for the admin to edit (spec/15, The admin), or its own manager: refused for
+ *  anyone else, as its changes are. */
+export const ofTeam = query({
+  args: { leagueId: v.id("leagues"), teamId: v.id("teams") },
+  returns: teamSettings,
+  handler: async (ctx, { leagueId, teamId }) => {
+    const { team } = await teamToChange(ctx, teamId);
+    if (team.leagueId !== leagueId) refuse(refusals.noTeam);
+    return settingsOf(ctx, team);
+  },
+});
+
+/** The team's settings, read with its league's teams: MOST_TEAMS rows at most. */
+async function settingsOf(ctx: QueryCtx, team: Doc<"teams">): Promise<TeamSettings> {
+  const teams = await teamsOf(ctx, team.leagueId);
+  return {
+    teamId: team._id,
+    name: team.name,
+    colours: team.colours ?? [],
+    coloursChosen: team.coloursChosen === true,
+    others: teams.filter((other) => other._id !== team._id).map(({ name, colours }) => ({ name, colours: colours ?? [] })),
+  };
+}

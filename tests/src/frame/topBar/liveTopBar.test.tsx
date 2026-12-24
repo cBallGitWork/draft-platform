@@ -7,7 +7,7 @@ import { act, render } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import type { LetterSummary } from "../../../../convex/mail/mail";
-import { HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { MAIL_PATH, MY_TEAM_PATH, TRADES_PATH } from "../../../../src/frame/menu";
 import { useLiveTopBar } from "../../../../src/frame/topBar/liveTopBar";
 import type { TopBarState } from "../../../../src/frame/topBar/topBarState";
@@ -16,13 +16,15 @@ import { unreadCount } from "../../../../src/mail/words";
 import { answerOfferJob, setLineupJob } from "../../../../src/frame/words";
 import { A_LEAGUE_ID } from "../../../support/src/convexReact.harness";
 
-const convex = vi.hoisted(() => ({ isDue: vi.fn(), countMine: vi.fn(), latest: vi.fn() }));
+const convex = vi.hoisted(() => ({ isDue: vi.fn(), countMine: vi.fn(), latest: vi.fn(), clockOf: vi.fn(), flaggedStarters: vi.fn() }));
 vi.mock("convex/react", async () =>
   (await import("../../../support/src/convexReact.harness")).fakeConvexReact({
     queries: {
       "lineup/lineupDue:isDue": convex.isDue,
       "waivers/waiverClaims:countMine": convex.countMine,
       "mail/mail:latest": convex.latest,
+      "home/homeClock:clockOf": convex.clockOf,
+      "home/leagueHome:flaggedStarters": convex.flaggedStarters,
     },
   }),
 );
@@ -31,7 +33,13 @@ beforeEach(() => {
   convex.isDue.mockReturnValue(null);
   convex.countMine.mockReturnValue(0);
   convex.latest.mockReturnValue(null);
+  convex.clockOf.mockReturnValue({ gameweeks: [{ gameweek: 1, deadline: Date.now() + DAY_MS }], margins: { beforeMs: 0, afterMs: 0 }, matches: [] });
+  convex.flaggedStarters.mockReturnValue([]);
 });
+
+/** A manager of a team whose lineup isn't due: its one deadline is days off. */
+const notDue = () => ({ deadlines: [{ gameweek: 1, deadline: Date.now() + 3 * DAY_MS }], lastGameweek: 1, openedIn: null });
+const doubt = (playerCode: number, name: string) => ({ playerCode, name, availability: "doubtful" as const, kickoff: null });
 
 /** The times `isDue` sends for a lineup due now: the one gameweek's deadline an hour away, not
  *  opened in Tactics. */
@@ -180,6 +188,38 @@ test("S12.21 switching league, Continue doesn't carry the last league's waiting 
   const { seen, switchTo } = switchingShell(A_LEAGUE_ID);
   expect(seen.next).toEqual(TO_OFFER);
   convex.latest.mockReturnValue(undefined);
+  switchTo(OTHER_LEAGUE_ID);
+  expect(seen.next).toBeNull();
+});
+
+test("S12.21 a doubtful starter in Needs you is Continue's days before the deadline: the first of them, to his Tactics tab, before an unread letter", () => {
+  convex.isDue.mockReturnValue(notDue());
+  convex.flaggedStarters.mockReturnValue([doubt(1, "Saka"), doubt(2, "Palmer")]);
+  const toSaka = { path: MY_TEAM_PATH, job: "Saka doubtful", place: menuWords.tactics };
+  expect(live(UNREAD)?.next).toEqual(toSaka);
+  expect(convex.flaggedStarters).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, gameweek: 1 });
+  // An offer comes first: he may mean to start Saka, and that must not hide it.
+  convex.latest.mockReturnValue(needsYou(AN_OFFER));
+  expect(live(UNREAD)?.next).toEqual(TO_OFFER);
+  convex.latest.mockReturnValue(needsYou());
+  convex.flaggedStarters.mockReturnValue([]);
+  expect(live(UNREAD)?.next).toEqual(TO_MAIL);
+});
+
+test("S12.21 his starters are never asked for where he runs no team, as the read would refuse him", () => {
+  convex.clockOf.mockClear();
+  convex.flaggedStarters.mockClear();
+  live(UNREAD);
+  expect(convex.clockOf).not.toHaveBeenCalled();
+  expect(convex.flaggedStarters).not.toHaveBeenCalled();
+});
+
+test("S12.21 switching league, Continue doesn't carry the last league's doubtful starter over before the new one answers", () => {
+  convex.isDue.mockReturnValue(notDue());
+  convex.flaggedStarters.mockReturnValue([doubt(1, "Saka")]);
+  const { seen, switchTo } = switchingShell(A_LEAGUE_ID);
+  expect(seen.next?.job).toBe("Saka doubtful");
+  convex.flaggedStarters.mockReturnValue(undefined);
   switchTo(OTHER_LEAGUE_ID);
   expect(seen.next).toBeNull();
 });

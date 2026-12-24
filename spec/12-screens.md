@@ -98,7 +98,7 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       the gap ("2nd, 18 pts, 1 behind 1st", or "N ahead of 2nd" on top), in total points only
       place and points. `S12.10`
     - The strip keeps its four boxes all season, each saying what is true now: before the draft
-      the first reads "Draft Sat 19:00", in a break "Break · reopens Wed" (`spec/13`, S13.9), and
+      the first reads "Draft Sat 19:00", and
       once the season is over "Season over" (Craig, 18 Nov 2026: "Same 4 boxes, say what's
       true"). Once a gameweek's deadline has passed, the first box shows the next deadline with
       its countdown ("GW10 locks Thu 14:02 in 1d 0h"), as My team's header does (Craig, 19 Nov
@@ -126,7 +126,7 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       match each open his player card on that match (Craig, 10 Dec 2026, on #2445: "yes").
       `S12.37`
   - Home's Calendar tab is a month grid, as FM's is: each day holds the league's deadlines, the
-    draft, breaks (`spec/13`) and waiver runs (`spec/08`); a gameweek shows only as its deadline
+    draft and waiver runs (`spec/08`); a gameweek shows only as its deadline
     (Craig, 18 Nov 2026: "Deadlines only"). It is drawn and approved through `/design` before it
     is built (Craig, 18 Nov 2026: "Month grid, like FM"). `S12.24`
   - Craig, 16 Nov 2026, on #2443, how Home shows what needs a manager: no new panel. The
@@ -162,6 +162,8 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
   - **Fixtures**: the team's head-to-head fixtures and results for the season. A player's fixtures
     in his competition belong on the players screen (Craig, 9 Nov 2026, on #1196: the beta plays
     the Premier League and the Scottish Premiership).
+  - On Transactions, a bid's Pts is the man's points over the last 6 finished gameweeks, said in its title
+    (Craig, 10 Nov 2026, on the Transactions picture: "Keep as Pts"). `S12.48`
   - **Transactions**: the team's claims, drops, trades and commissioner assignments, newest first,
     from the same events Mail files. `S12.5`
 - **The player card** is its own page, with Back, opened from any player's name anywhere (25 Oct

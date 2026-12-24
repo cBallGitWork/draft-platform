@@ -163,7 +163,7 @@ describe("every team's pending claims, for a commissioner with no team (#1487)",
     playerName,
     positions: ["W" as const],
     club: ARSENAL,
-    seasonPoints: 20,
+    recentPoints: 20,
   });
   const WED = Date.parse("2026-11-11T18:00:00Z");
   const [kroos, saka] = [TEAMS_IN_ORDER[1], TEAMS_IN_ORDER[0]];

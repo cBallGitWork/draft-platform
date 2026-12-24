@@ -7,7 +7,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import type { Position } from "../../../convex/positions/positionTables";
 import { clockHourOf } from "../../../convex/home/homeAt";
 import { HOUR_MS } from "../../../convex/shared/time";
-import { previewSays, previewTeamNames } from "../../shared/preview";
+import { previewClub, previewSays, previewTeamNames } from "../../shared/preview";
 import { previewLeagueTable } from "../../table/preview";
 import { previewIdOf, previewSeason } from "../../shared/previewDraw";
 import { PREVIEW_GAMEWEEK } from "../tactics/preview";
@@ -22,13 +22,12 @@ const deadline = previewSeason.deadlineOf(PREVIEW_GAMEWEEK);
 const firstRun = clockHourOf(deadline - 18 * HOUR_MS);
 const secondRun = clockHourOf(deadline - 6 * HOUR_MS);
 
-const club = (shortName: string, code: number) => ({ code, name: shortName, shortName });
-const player = (playerCode: number, playerName: string, position: Position, clubShort: string, seasonPoints: number | null) => ({
+const player = (playerCode: number, playerName: string, position: Position, clubShort: Parameters<typeof previewClub>[0], recentPoints: number | null) => ({
   playerCode,
   playerName,
   positions: [position],
-  club: club(clubShort, playerCode),
-  seasonPoints,
+  club: previewClub(clubShort),
+  recentPoints,
 });
 
 const [yourTeam, otherTeam] = previewTeamNames;

@@ -7,11 +7,12 @@ export const SETTING_ROWS = "flex flex-col";
  * One rule to a row, FM's competition rules (docs/design/approved/settings/): its label on the
  * left, its control and any note under it in a column from x≈244 on the desk, a rule under each
  * row. The label is for sight alone unless `labelId` names it for a control's `aria-labelledby`;
- * a placeholder for a rule not held yet (`muted`) draws it muted.
+ * a placeholder for a rule not held yet (`muted`) draws it muted. `tight` is My team's Settings tab's
+ * (approved/team/1440-settings.png): a narrower label and less room in each row on the desk.
  */
-export function SettingRow({ label, labelId, muted = false, children }: { label: string; labelId?: string; muted?: boolean; children: ReactNode }) {
+export function SettingRow({ label, labelId, muted = false, tight = false, children }: { label: string; labelId?: string; muted?: boolean; tight?: boolean; children: ReactNode }) {
   return (
-    <div className="grid items-center gap-x-3 gap-y-1 border-b border-panel-rule px-3 py-3 lg:grid-cols-setting-row">
+    <div className={`grid items-center gap-x-3 gap-y-1 border-b border-panel-rule px-3 py-3 ${tight ? "lg:grid-cols-setting-row-tight lg:py-2" : "lg:grid-cols-setting-row"}`}>
       <span id={labelId} aria-hidden={labelId === undefined || undefined} className={muted ? "text-muted" : "text-soft"}>
         {label}
       </span>

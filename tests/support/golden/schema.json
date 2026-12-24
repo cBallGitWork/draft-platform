@@ -1265,6 +1265,12 @@
             },
             "optional": false
           },
+          "stoppage": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "readBy": {
             "fieldType": {
               "type": "union",

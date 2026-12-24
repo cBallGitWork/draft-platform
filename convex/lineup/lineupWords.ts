@@ -18,7 +18,6 @@ const isNot = (names: readonly string[]) => (names.length === 1 ? "isn't" : "are
 /** Why a lineup can't be saved, as the manager is told it. */
 export const lineupRefusals = {
   seasonOver: "No line-ups left to set this season.",
-  unplayedGameweek: "No league games this gameweek. Line-ups unlock after its last match.",
   notInSquad: (names: readonly string[]) => `${andListWords(names)} ${isNot(names)} in your squad.`,
   leftOut: (names: readonly string[]) =>
     `${andListWords(names)} ${isNot(names)} in the line-up. Every squad player starts or sits on the bench.`,
