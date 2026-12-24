@@ -164,7 +164,7 @@ describe("auto-pick", () => {
 
   it("with a limit of one: says 1 timeout, not 1 timeouts", async () => {
     openDraft({ board: { ...emptyBoard, yourAutoPick: { on: false, timeouts: 0, limit: 1 } } });
-    expect((await autoPickPanel()).textContent).toContain("Missed picks 0 of 1. After 1 missed pick you go on auto-pick.");
+    expect((await autoPickPanel()).textContent).toContain("Missed picks 0 of 1. After 1 missed pick you go on auto-pick."); // one-home-ok: pins the singular the words build
   });
 
   it("S04.37: counts missed picks, never timeouts", async () => {
