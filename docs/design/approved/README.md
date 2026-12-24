@@ -91,6 +91,6 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
 - [`admin-dubious-goals`](admin-dubious-goals/README.md): the admin dashboard's Dubious goals tab, a
   goal open with its commentary, the rules' pick and the players to pick from (29 Nov 2026).
 - [`admin`](admin/README.md): the admin dashboard's Positions (with each kind of row open), Clubs,
-  Matches and Settings tabs (30 Nov 2026).
+  Matches and Settings tabs (30 Nov 2026), and staging's Test tab (24 Dec 2026).
 - [`admin-scoring`](admin-scoring/README.md): the admin dashboard's Scoring tab, Live with a fix,
   the Draft patch with Announce and the rule balance lab, and making a stat of your own (30 Nov 2026).
