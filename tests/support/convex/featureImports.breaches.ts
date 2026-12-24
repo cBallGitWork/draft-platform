@@ -80,6 +80,7 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/gameweekScorer/teamGameweek",
   "convex/gameweeks/deadline",
   "convex/gameweeks/gameweekEnd",
+  "convex/gameweeks/hourAnswers",
   "convex/gameweeks/leagueDeadlines",
   "convex/gameweeks/nextGameweek",
   "convex/gameweeks/passedDeadlines",

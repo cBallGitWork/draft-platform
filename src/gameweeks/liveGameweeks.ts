@@ -2,9 +2,10 @@ import { useMutation, useQuery } from "convex/react";
 import { useCallback, useMemo } from "react";
 import { api } from "../../convex/_generated/api";
 import { clockHourOf } from "../../convex/home/homeAt";
+import { deadlineMapOf } from "../../convex/gameweeks/nextGameweek";
 import type { HeldPendingClaim } from "../../convex/waivers/waiverClaims";
 import type { HeldWaivers } from "../../convex/waivers/waiverOrder";
-import { claimsDueAt, deadlinesOf, underWayAt, waiversAt } from "../../convex/waivers/runsAhead";
+import { claimsDueAt, underWayAt, waiversAt } from "../../convex/waivers/runsAhead";
 import { refusalOf } from "../shared/refusal";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
@@ -16,7 +17,7 @@ import { runNowFailedWords, setFailedWords } from "./words";
 function waiversNowAt(held: HeldWaivers, claims: readonly Pick<HeldPendingClaim, "claimableFrom">[], minute: number): WaiversNow {
   const { drafted, locked, windowOpen, runs } = waiversAt(held, minute);
   return {
-    underWay: underWayAt(deadlinesOf(held.clock.gameweeks), held.clock.underWay, minute),
+    underWay: underWayAt(deadlineMapOf(held.clock.gameweeks), held.clock.underWay, minute),
     claimsDue: claimsDueAt(claims, minute),
     freeAgency: locked ? "locked" : drafted && windowOpen ? "open" : "closed",
     nextRun: runs[0]?.at ?? null,
