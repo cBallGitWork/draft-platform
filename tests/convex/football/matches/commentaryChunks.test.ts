@@ -72,31 +72,4 @@ test("the store keeps the match's lines in chunks and its delay on its row, and 
 
   expect(await t.run((ctx) => heldOf(ctx, CHUNKED_MATCH))).toMatchObject({ lines, delayed: { reason: "the stream answered 503" } });
   expect(await t.run((ctx) => ctx.db.query("commentaryChunks").collect())).toHaveLength(3);
-  expect(await t.run((ctx) => ctx.db.query("matchCommentary").unique())).not.toHaveProperty("lines");
-});
-
-test("a match stored whole before chunks reads the same, and moves to chunks on its next store", async () => {
-  const t = freshConvex();
-  const lines = linesUpTo(COMMENTARY_LINES_A_CHUNK + 1);
-  await t.run((ctx) => ctx.db.insert("matchCommentary", { fixtureCode: CHUNKED_MATCH, lines, delayed: null }));
-
-  expect(await t.run((ctx) => heldOf(ctx, CHUNKED_MATCH))).toEqual({ lines, delayed: null });
-
-  await store(t, null);
-
-  expect(await t.run((ctx) => heldOf(ctx, CHUNKED_MATCH))).toEqual({ lines, delayed: null });
-  expect(await t.run((ctx) => ctx.db.query("commentaryChunks").collect())).toHaveLength(2);
-  expect(await t.run((ctx) => ctx.db.query("matchCommentary").unique())).not.toHaveProperty("lines");
-});
-
-test("the one-off move puts every finished match's lines in chunks, and running it again does nothing", async () => {
-  const t = freshConvex();
-  const lines = linesUpTo(COMMENTARY_LINES_A_CHUNK + 1);
-  await t.run((ctx) => ctx.db.insert("matchCommentary", { fixtureCode: CHUNKED_MATCH, lines, delayed: null }));
-
-  expect(await t.mutation(internal.football.matches.commentaryChunksMove.moveToChunks, {})).toBe(1);
-  expect(await t.mutation(internal.football.matches.commentaryChunksMove.moveToChunks, {})).toBe(0);
-
-  expect(await t.run((ctx) => heldOf(ctx, CHUNKED_MATCH))).toEqual({ lines, delayed: null });
-  expect(await t.run((ctx) => ctx.db.query("commentaryChunks").collect())).toHaveLength(2);
 });

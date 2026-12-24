@@ -76,10 +76,6 @@ const commentaryDelay = v.object({ reason: v.string(), since: v.number() });
 export const commentaryTables = {
   matchCommentary: defineTable({
     fixtureCode: v.number(),
-    /** The lines as stored before #2004, newest first, held whole on this row: read as the match's
-     *  lines while it has no chunks, and moved to them by its next store or
-     *  football/matches/commentaryChunksMove.ts. Absent on every row stored since. */
-    lines: v.optional(v.array(commentaryLine)),
     /** Null while the stream keeps up. */
     delayed: v.union(commentaryDelay, v.null()),
   }).index("by_fixtureCode", ["fixtureCode"]),
