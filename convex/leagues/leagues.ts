@@ -58,6 +58,7 @@ export async function createLeague(
   const leagueId = await ctx.db.insert("leagues", { name, maxTeams: args.maxTeams, competition: PREMIER_LEAGUE, ...(args.noCommissioner ? { setUpBy: email } : { commissionerEmail: email }) });
   await recordEvent(ctx, leagueId, by, { kind: "created", name, maxTeams: args.maxTeams });
   if (!args.noCommissioner) await recordEvent(ctx, leagueId, by, { kind: "commissionerNamed", email, replaced: null });
+  await nameOnJoining(ctx, await getLeague(ctx, leagueId), email);
   await giveDefaultRules(ctx, leagueId, args.maxTeams, args.classic);
   await checkSoon(ctx, leagueId);
   await admitCommissioner(ctx, email, leagueId);

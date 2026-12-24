@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { personMark } from "../../../convex/shared/siteMark";
-import { nameOf } from "../../../convex/shared/displayNames";
+import { displayNameRowOf, nameOf } from "../../../convex/shared/displayNames";
 import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
+import { moveEmail } from "../../../convex/signIn/emailMove";
 import { ANN, BOB, COMMISSIONER, TEAM_1, accountOf, actingAs,addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { ARSENAL, SAKA, insertClubs, insertPlayerRows } from "../../support/convex/footballRows.harness";
-import { expectRefused } from "../../support/convex/test.harness";
+import { everyJobRuns, expectRefused } from "../../support/convex/test.harness";
 
 // A manager's one display name across his leagues (spec/25 S25.2, S25.3).
 
@@ -18,6 +19,43 @@ describe("S25.2: one display name across all his leagues", () => {
     expect((await accountOf(t, ANN)).displayName).toBe("ann");
     await changes(t, ANN, "  Annie  Lennox ");
     expect((await accountOf(t, ANN)).displayName).toBe("Annie Lennox");
+  });
+});
+
+describe("S25.15: his name is stored when he joins", () => {
+  const stored = (t: TestConvex, email: string) => t.run(async (ctx) => (await displayNameRowOf(ctx, email))?.name ?? null);
+
+  test("a manager joining, and the commissioner a league is made with, each have the part of their email before the @ stored", async () => {
+    const { t } = await freshLeague({ managers: [ANN] });
+    expect(await stored(t, ANN)).toBe("ann");
+    expect(await stored(t, COMMISSIONER)).toBe("commish");
+  });
+
+  test("the name he joined with stays his when his email changes", async () => {
+    const { t } = await freshLeague({ managers: [ANN] });
+    await actingAs(t, ANN);
+    await t.run((ctx) => moveEmail(ctx, ANN, "a.smith@example.com"));
+    await everyJobRuns(t);
+    expect(await nameHeld(t, "a.smith@example.com")).toBe("ann");
+  });
+
+  test("joining another league keeps the name he chose", async () => {
+    const { t } = await freshLeague({ managers: [ANN] });
+    await changes(t, ANN, "Annie");
+    await addManager(t, await adminCreatesLeague(t, 4, "Sunday League"), ANN);
+    expect(await stored(t, ANN)).toBe("Annie");
+  });
+
+  test("one longer than 30 characters is stored cut to 30 (S25.3)", async () => {
+    const { t } = await freshLeague({ managers: [`${"b".repeat(40)}@example.com`] });
+    expect(await stored(t, `${"b".repeat(40)}@example.com`)).toBe("b".repeat(30));
+  });
+
+  test("a manager who joined before names were stored is still read by his email, with no row written", async () => {
+    const { t } = await freshLeague({ managers: [ANN] });
+    await t.run(async (ctx) => ctx.db.delete("displayNames", (await displayNameRowOf(ctx, ANN))!._id));
+    expect((await accountOf(t, ANN)).displayName).toBe("ann");
+    expect(await stored(t, ANN)).toBeNull();
   });
 });
 
