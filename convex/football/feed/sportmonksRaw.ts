@@ -138,5 +138,11 @@ export interface SportmonksPayloads {
   schedule: RawStage[];
 }
 
+/** One figure of a club's record in a table, by its type (`SM_STANDING`). */
+export interface RawStandingDetail { type_id: number; value: number }
+/** A club's row in a season's table (`standings/seasons`, its docs' shape): its place, its points
+ *  and, with `details`, the rest of its record. */
+export interface RawStanding { participant_id: number; position: number; points: number; details?: RawStandingDetail[] | null }
+
 /** What a problem names the feed as. */
 export const SPORTMONKS = "Sportmonks";

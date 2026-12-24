@@ -35,6 +35,8 @@ test("a sync fills clubs, players, fixtures and gameweeks, and records what it w
     fixtures: all(fixtures),
     rounds: all(rounds),
     scores: { received: fixtures, written: fixtures, problems: [] },
+    // No Premier League table is recorded (seasonSync.harness.ts).
+    standings: { received: 0, inserted: 0, updated: 0 },
   });
   expect(await heldCounts(t)).toEqual(RECORDED_COUNT);
 });

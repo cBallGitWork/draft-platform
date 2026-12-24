@@ -18,12 +18,13 @@
 //
 // Each set's season holds the three six-hourly reads' `data`; its fixture one whole live read.
 
-import type { RawFixture, SportmonksPayloads } from "../../../convex/football/feed/sportmonksRaw";
+import type { RawFixture, RawStanding, SportmonksPayloads } from "../../../convex/football/feed/sportmonksRaw";
 import liveRead from "./sportmonks-docs-fixture.json";
 import season from "./sportmonks-docs-season.json";
 import realLiveRead from "./sportmonks-fixture.json";
 import realSeason from "./sportmonks-season.json";
 import plSeason from "./sportmonks-pl-season.json";
+import standings from "./sportmonks-docs-standings.json";
 
 /** The ids the tests name. */
 export const SM = {
@@ -96,6 +97,15 @@ export const SM_PL = {
 /** The Premier League's six-hourly read's three bodies' `data`, a fresh copy each call. */
 export function sportmonksPremierLeague(): SportmonksPayloads {
   return structuredClone(plSeason) as unknown as SportmonksPayloads;
+}
+
+// sportmonks-docs-standings.json (#3824, spec/18 S18.2): the Scottish Premiership's table, the
+// `standings/seasons` read's `data` with `details`, shaped from Sportmonks' v3 docs, not read, and cut
+// to the three clubs of sportmonks-docs-season.json. Swap it for a real read once one is made.
+
+/** The six-hourly read's table body's `data`, a fresh copy each call. */
+export function sportmonksStandings(): RawStanding[] {
+  return structuredClone(standings) as RawStanding[];
 }
 
 // sportmonks-docs-player-search.json, Sportmonks' player search shaped from its v3 docs, not read,

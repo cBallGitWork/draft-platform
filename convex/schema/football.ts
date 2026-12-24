@@ -75,6 +75,21 @@ export const roundRecord = v.object({
   deadline: v.union(v.number(), v.null()),
 });
 
+/** A club's row in its competition's real table, as Sportmonks' standings give it (spec/18 `S18.2`):
+ *  the feed's place and record, never worked out here. */
+export const standingRecord = v.object({
+  clubId: v.number(),
+  position: v.number(),
+  played: v.number(),
+  won: v.number(),
+  drawn: v.number(),
+  lost: v.number(),
+  goalsFor: v.number(),
+  goalsAgainst: v.number(),
+  goalDifference: v.number(),
+  points: v.number(),
+});
+
 // Each match's score and clock (#49, #50), written by more than one read, so kept apart from
 // `fixtures`, one read's record rewritten whole: football/matchScores.ts.
 
@@ -167,6 +182,14 @@ export const footballTables = {
     "competition",
     "season",
     "number",
+  ]),
+  /** Each competition's table for its current season, a row a club, by Sportmonks' ids (spec/18
+   *  `S18.2`, #3824), rewritten by each six-hourly read (feed/sportmonksStandings.ts). `season`
+   *  is the year it starts. New with #3824, so every field is set. */
+  clubStandings: defineTable(standingRecord.extend({ competition: v.number(), season: v.number() })).index("by_competition_and_season_and_clubId", [
+    "competition",
+    "season",
+    "clubId",
   ]),
   /** A club's total points in a season's Premier League table, set by the admin for a points
    *  deduction in place of what its results earn (spec/18, The table: "you hard override the total

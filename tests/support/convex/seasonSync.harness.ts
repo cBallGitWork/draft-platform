@@ -4,7 +4,7 @@
 import type { Infer } from "convex/values";
 import { vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV } from "../../../convex/football/feed/sportmonksUrls";
+import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV, standingsUrl } from "../../../convex/football/feed/sportmonksUrls";
 import type { RawFixture, SportmonksPayloads } from "../../../convex/football/feed/sportmonksRaw";
 import type { syncTrigger } from "../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
@@ -13,11 +13,12 @@ import { matchesOf, recordedOpening } from "../recorded/season.payloads";
 import { TOKEN } from "./sportmonks.harness";
 import { fakeFetch, type TestConvex } from "./test.harness";
 
-/** The recorded season's three reads' URLs: the league, its clubs with squads and its schedule. */
+/** The recorded season's reads' URLs: the league, its clubs with squads, its schedule and its table. */
 const SEASON_ID = recordedOpening().league.currentseason!.id;
 export const LEAGUE_READ = leagueUrl(PREMIER_LEAGUE);
 export const TEAMS_READ = seasonTeamsUrl(SEASON_ID, 1);
 export const SCHEDULE_READ = scheduleUrl(SEASON_ID);
+const STANDINGS_READ = standingsUrl(SEASON_ID);
 
 /** Each URL a six-hourly read asks for, with its body in `payloads`. */
 export function seasonBodies(payloads: SportmonksPayloads): Map<string, unknown> {
@@ -25,6 +26,8 @@ export function seasonBodies(payloads: SportmonksPayloads): Map<string, unknown>
     [LEAGUE_READ, { data: payloads.league }],
     [TEAMS_READ, { data: payloads.teams, pagination: { has_more: false } }],
     [SCHEDULE_READ, { data: payloads.schedule }],
+    // No Premier League table is recorded: an empty one, so the run stores none.
+    [STANDINGS_READ, { data: [] }],
   ]);
 }
 

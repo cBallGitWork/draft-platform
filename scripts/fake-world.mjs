@@ -2,7 +2,7 @@
 // server's OUTSIDE_WORLD_URL points at (convex/outbound/outsideWorld.ts), so the run reaches no real
 // feed and sends no real email. Each ask arrives as `/<real host>/<path>`:
 // - Sportmonks' reads of the Premier League answer with the season in tests/support/recorded/ (the
-//   league, its squads, its schedule) and gameweek 6's one match held whole, Hull v Everton
+//   league, its squads, its schedule, an empty table) and gameweek 6's one match held whole, Hull v Everton
 //   (gw6.payloads.ts there says what they hold, and that they are not read from Sportmonks). Every
 //   kickoff is moved so gameweek 6's deadline falls when the run asks (`deadlineAt`, the run's start
 //   unless given); its matches are over already and every later gameweek's still to come.
@@ -19,7 +19,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { SM_STATE } from "../convex/football/feed/sportmonksIds.ts";
-import { leagueUrl, lineupsUrl, liveFixturesUrl, scheduleUrl, seasonTeamsUrl, teamSheetsUrl } from "../convex/football/feed/sportmonksUrls.ts";
+import { leagueUrl, lineupsUrl, liveFixturesUrl, scheduleUrl, seasonTeamsUrl, standingsUrl, teamSheetsUrl } from "../convex/football/feed/sportmonksUrls.ts";
 import { MINUTE_MS, SECOND_MS } from "../convex/shared/time.ts";
 import { CHECKOUT, ranDirectly } from "./thisScript.mjs";
 
@@ -64,6 +64,8 @@ function recordedAnswers({ league, teams, schedule }) {
     [leagueUrl(league.id), league],
     [seasonTeamsUrl(league.currentseason.id, 1), teams],
     [scheduleUrl(league.currentseason.id), schedule],
+    // No Premier League table is recorded: an empty one, so the run stores none.
+    [standingsUrl(league.currentseason.id), []],
     ...[liveFixturesUrl(ids), teamSheetsUrl(ids), lineupsUrl(ids)].map((url) => [url, match]),
   ]);
 }
