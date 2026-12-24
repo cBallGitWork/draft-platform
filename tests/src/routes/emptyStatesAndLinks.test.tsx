@@ -15,6 +15,7 @@ import { COMMISSIONER_SETTINGS_PATH, DRAFT_PATH, MAIL_PATH, MY_TEAM_PATH, MY_TEA
 import { ERROR_PAGE_TITLE, signOutWords } from "../../../src/frame/words";
 import { headToHeadsLabel, noResultsWords as homeNoResultsWords, TABLE_TITLE as HOME_TABLE_TITLE } from "../../../src/home/words";
 import { joinFailedWords } from "../../../src/joining/words";
+import { settingsTabWords } from "../../../src/leagueSettings/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { confirmDeleteWords, deleteLeagueWords, undoWords } from "../../../src/leagues/words";
 import { mailTabsLabel, mailTabWords, noLetterOpenWords, noLettersWords } from "../../../src/mail/words";
@@ -147,6 +148,8 @@ describe("loading", () => {
 describe("interaction notes", () => {
   it("UI-187 (approved/leagues README:25, spec/13 Deleting): the commissioner deletes L1 in Commissioner > Settings, then Undo on Your leagues puts it back for its managers", async () => {
     const app = openApp(COMMISSIONER_SETTINGS_PATH, managerIn(commissioned));
+    // Delete league shows on the League tab alone (Craig, 24 Dec 2026, on #1975).
+    await userEvent.click(await screen.findByRole("button", { name: settingsTabWords.league }));
     await userEvent.click(await screen.findByRole("button", { name: deleteLeagueWords }));
     await userEvent.click(screen.getByRole("button", { name: confirmDeleteWords.yes }));
     expect(app.leagues.deleteLeague).toHaveBeenCalledExactlyOnceWith(league.leagueId);
