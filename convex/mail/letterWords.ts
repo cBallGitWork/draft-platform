@@ -64,6 +64,11 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
         subject: commissionerSubject(event.email),
         body: steppedDownBody(event.replaced, event.email),
       };
+    case "setUpRolePassed":
+      return {
+        subject: `${displayNameOf(event.email)} runs the league now`,
+        body: `${displayNameOf(event.email)} takes over from ${displayNameOf(event.replaced)}, and runs the league until the draft starts.`,
+      };
     case "coCommissionerNamed":
       return {
         subject: `${displayNameOf(event.email)} is the co-commissioner`,

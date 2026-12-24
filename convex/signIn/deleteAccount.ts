@@ -29,18 +29,29 @@ async function leaguesRunBy(ctx: QueryCtx, email: string): Promise<Doc<"leagues"
   return leagues.filter((league, index) => leagues.findIndex((other) => other._id === league._id) === index);
 }
 
-/** Ends `email`'s sign-in at once: his sessions and their refresh tokens, his accounts and their
- *  codes, his user, and his row on the beta's allowed list (S25.8). A Spark run's people go this
- *  way too (e2e/spark.ts). */
+/** Deletes the count of failed sign-ins Convex Auth keeps against `identifier`, an email or an account. */
+async function clearSignInLimit(ctx: MutationCtx, identifier: string, why: string): Promise<void> {
+  for (const limit of await takeAllOrThrow(ctx.db.query("authRateLimits").withIndex("identifier", (q) => q.eq("identifier", identifier)), MOST_ROWS, why)) {
+    await ctx.db.delete("authRateLimits", limit._id);
+  }
+}
+
+/** Ends `email`'s sign-in at once: his sessions with their refresh tokens and verifiers, his accounts
+ *  and their codes, the failed sign-ins counted against him, his user, and his row on the beta's
+ *  allowed list (S25.8). A Spark run's people go this way too (e2e/spark.ts). */
 export async function endSignIn(ctx: MutationCtx, email: string): Promise<void> {
   const why = tooMany(email, "sign-in rows");
   for (const allowed of await takeAllOrThrow(ctx.db.query("allowedEmails").withIndex("by_email", (q) => q.eq("email", email)), MOST_ROWS, why)) {
     await ctx.db.delete("allowedEmails", allowed._id);
   }
+  await clearSignInLimit(ctx, email, why);
   for (const user of await takeAllOrThrow(ctx.db.query("users").withIndex("email", (q) => q.eq("email", email)), MOST_ROWS, why)) {
     for (const session of await takeAllOrThrow(ctx.db.query("authSessions").withIndex("userId", (q) => q.eq("userId", user._id)), MOST_ROWS, why)) {
       for (const token of await takeAllOrThrow(ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", session._id)), MOST_ROWS, why)) {
         await ctx.db.delete("authRefreshTokens", token._id);
+      }
+      for (const verifier of await takeAllOrThrow(ctx.db.query("authVerifiers").withIndex("sessionId", (q) => q.eq("sessionId", session._id)), MOST_ROWS, why)) {
+        await ctx.db.delete("authVerifiers", verifier._id);
       }
       await ctx.db.delete("authSessions", session._id);
     }
@@ -48,6 +59,7 @@ export async function endSignIn(ctx: MutationCtx, email: string): Promise<void> 
       for (const code of await takeAllOrThrow(ctx.db.query("authVerificationCodes").withIndex("accountId", (q) => q.eq("accountId", account._id)), MOST_ROWS, why)) {
         await ctx.db.delete("authVerificationCodes", code._id);
       }
+      await clearSignInLimit(ctx, account._id, why);
       await ctx.db.delete("authAccounts", account._id);
     }
     await ctx.db.delete("users", user._id);

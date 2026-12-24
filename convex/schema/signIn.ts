@@ -53,8 +53,9 @@ export const signInTables = {
   /** Each person's own time zone, as their browser last named it, so what they read tells time
    *  in it (#442). One row per email. */
   timeZones: defineTable({ email: v.string(), zone: v.string() }).index("by_email", ["email"]),
-  /** Each person's one display name across their leagues (spec/25 S25.2), once it differs from the
-   *  part of their email before the @, which it starts as (S16.11). One row per email. */
+  /** Each person's one display name across their leagues (spec/25 S25.2), stored when they join
+   *  one (S25.15). Anyone who joined before that has no row until they change it, and is read as the
+   *  part of their email before the @ (S16.11). One row per email. */
   displayNames: defineTable({ email: v.string(), name: v.string() }).index("by_email", ["email"]),
   /** Each email a person switched off on the Account page (spec/25 S25.4); with no row it is on. */
   emailsOff: defineTable({ email: v.string(), kind: switchableEmail }).index("by_email_and_kind", ["email", "kind"]),
