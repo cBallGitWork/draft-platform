@@ -11,8 +11,8 @@ import { GUIDE_PATH, guideSearchFor, keyOf, termEntryIn, type TermEntry } from "
 
 type Term = { className?: string; fallback?: string; children: ReactNode };
 
-/** The Guide entry tied to `term` and its held text, each undefined while it loads or once it has
- *  gone. */
+/** The Guide entry tied to `term`, null while the Guide loads or once the entry has gone, and its
+ *  held text, undefined until it is there. */
 function useTermEntry(term: TermEntry) {
   const guide = useRouteContext({ from: "__root__", select: (context) => context.guide });
   const found = termEntryIn(guide.useSections() ?? [], term);
