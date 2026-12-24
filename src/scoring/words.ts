@@ -139,12 +139,12 @@ export const saveDraftWords = "Save, don't announce";
 export const draftSavedWords = "Saved. It changes nothing until announced.";
 export const announceGameweekLabel = "Takes effect from";
 /** "Gameweek 13, Sat 21 Nov, 12.30pm". */
-export const announceGameweekWords =(gameweek: number, takesEffectAt: number) => `${gameweekWords(gameweek)}, ${screenMoment(takesEffectAt)}`;
+export const announceGameweekWords = (gameweek: number, takesEffectAt: number) => `${gameweekWords(gameweek)}, ${screenMoment(takesEffectAt)}`;
 export const announceWords = "Announce";
 export const announcedWords = (name: string, gameweek: number) => `Announced. ${name} applies to every league from ${gameweekWords(gameweek)}.`;
 export const saveDraftFirstWords = "Save before you announce.";
 /** The server offers only gameweeks the changes' week of notice reaches (convex/scoring/siteVersions.ts). */
-export const noAnnounceGameweekWords ="No gameweek is far enough away: scoring changes need 7 days' notice.";
+export const noAnnounceGameweekWords = "No gameweek is far enough away: scoring changes need 7 days' notice.";
 export const draftFailedWords = failedWords("the changes weren't saved");
 export const announceFailedWords = failedWords("the scoring changes weren't announced");
 /** The rule balance lab on the changes not yet announced (spec/14; #843): run on the saved draft, saving nothing. */
