@@ -27,14 +27,14 @@ async function openedOnLeague(session: Session = managerIn({ ...coCommissioned, 
 }
 
 describe("the co-commissioner's League tab (#3730)", () => {
-  it("S25.10: the co-commissioner has Step down, and neither Hand the league on nor Delete league", async () => {
+  it("S25.10: the co-commissioner has Step down, and neither handing the league on nor deleting it", async () => {
     await openedOnLeague();
     expect(stepDownPanel().getByText(`${stepDownHint} ${keepTeamWords}`)).toBeTruthy();
     expect(screen.queryByRole("region", { name: handOnTitle })).toBeNull();
     expect(screen.queryByRole("button", { name: deleteLeagueWords })).toBeNull();
   });
 
-  it("S25.10: \"You keep your team.\" only for a co-commissioner with one", async () => {
+  it("S25.10: keeping his team is said only to a co-commissioner with one", async () => {
     await openedOnLeague(managerIn({ ...coCommissioned, teamName: null }));
     expect(stepDownPanel().getByText(stepDownHint)).toBeTruthy();
     expect(stepDownPanel().queryByText(keepTeamWords, { exact: false })).toBeNull();
