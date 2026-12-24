@@ -33,7 +33,7 @@ import { useLiveSquads } from "../squads/liveSquads";
 import { liveTable } from "../table/liveTable";
 import { answerOf, refusalOf } from "../shared/refusal";
 import { deleteFailedWords, emailChangeFailedWords, nameChangeFailedWords, switchFailedWords } from "../account/words";
-import { ClubColoursProvider } from "../shared/clubColours";
+import { ClubColoursProvider } from "../ui/clubColours";
 import { ShellApp } from "./ShellApp";
 import { SessionProvider } from "./testSignIn";
 import { LINK_CODE_PARAM, signInAddress, signInSearchFor } from "../signIn/paths";

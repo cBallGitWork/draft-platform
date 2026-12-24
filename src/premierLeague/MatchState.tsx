@@ -1,4 +1,4 @@
-import { hasKickedOff, PlayedState } from "../shared/match/PlayedState";
+import { hasKickedOff, PlayedState } from "../ui/match/PlayedState";
 import type { GameweekMatch } from "./seam";
 import { kickoffWords } from "./words";
 
