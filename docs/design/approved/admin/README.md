@@ -1,6 +1,6 @@
 # Admin dashboard
 
-Contents: [The pictures](#the-pictures) · [Approved](#approved) ·
+**Contents:** [The pictures](#the-pictures) · [Approved](#approved) ·
 [The Football Manager idea](#the-football-manager-idea) · [Interaction notes](#interaction-notes) ·
 [Placeholders](#placeholders) · [Canvas](#canvas)
 
