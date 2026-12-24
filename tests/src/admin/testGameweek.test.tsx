@@ -7,10 +7,10 @@ import { describe, expect, it } from "vitest";
 import { startRefusals } from "../../../convex/e2e/startGameweek";
 import { ADMIN_TEST_PATH } from "../../../src/admin/paths";
 import type { TestGameweek } from "../../../src/admin/testGameweek/seam";
-import { fullTimeAsked, fullTimeHint, fullTimeWords, playAsked, playFirstHint, playHint, playWords, testGameweekTitle } from "../../../src/admin/testGameweek/words";
-import { TestGameweekPanel } from "../../../src/admin/testGameweek/TestGameweekPanel";
+import { fullTimeAsked, fullTimeHint, fullTimeWords, playAsked, playHint, playWords } from "../../../src/admin/testGameweek/words";
+import { GameweekSteps } from "../../../src/admin/testGameweek/GameweekSteps";
 import { cancelWords } from "../../../src/shared/controls/words";
-import { testModeOffWords } from "../../../src/admin/testTab/words";
+import { everyLeagueTitle, nextDeadlineHint, testModeOffWords } from "../../../src/admin/testTab/words";
 import { fakeAdmin } from "../../support/src/admin.harness";
 import { pressAndSayYes, pressToAsk } from "../../support/src/confirm";
 import { admin, openApp, panel } from "../../support/src/shell.harness";
@@ -26,7 +26,7 @@ describe("test mode's gameweek panel", () => {
   it("S20.25 isn't there while test mode is off, as on the live site", async () => {
     openApp(ADMIN_TEST_PATH, admin, { admin: { testGameweek: PLAYING } });
     await screen.findByText(testModeOffWords);
-    expect(screen.queryByText(testGameweekTitle)).toBeNull();
+    expect(screen.queryByText(everyLeagueTitle)).toBeNull();
   });
 
   it("S20.50 plays the next gameweek, and warns it can't be undone and not to press Next deadline first", async () => {
@@ -35,7 +35,7 @@ describe("test mode's gameweek panel", () => {
     expect(app.admin.testGameweek.play).toHaveBeenCalledOnce();
     expect(app.admin.testGameweek.fullTime).not.toHaveBeenCalled();
     expect(playAsked.question).toContain("can't be undone"); // one-home-ok: what the admin reads is the check
-    for (const hint of [playHint, playFirstHint, fullTimeHint]) expect(screen.getByText(hint)).toBeTruthy();
+    for (const hint of [playHint, nextDeadlineHint, fullTimeHint]) expect(screen.getByText(hint)).toBeTruthy();
   });
 
   it("S20.48 ends the gameweek under way", async () => {
@@ -60,18 +60,18 @@ describe("test mode's gameweek panel", () => {
     app.admin.testGameweek.fullTime.mockResolvedValue(startRefusals.resultsMissing(17));
     await endIt();
     // In the panel, as the page's own strip is far above it.
-    expect(await within(await panel(testGameweekTitle)).findByText("Gameweek 17's results aren't loaded yet. Load them first.")).toBeTruthy();
+    expect(await within(await panel(everyLeagueTitle)).findByText("Gameweek 17's results aren't loaded yet. Load them first.")).toBeTruthy();
   });
 
   it("S20.50 drops a refusal once the gameweek has moved on", async () => {
     const { testGameweek: seam } = fakeAdmin({ testGameweek: PLAYING });
     seam.play.mockResolvedValue(startRefusals.alreadyPlaying(19));
-    const view = render(<TestGameweekPanel seam={seam} />);
+    const view = render(<GameweekSteps seam={seam} />);
     await play();
     expect(await screen.findByText(startRefusals.alreadyPlaying(19))).toBeTruthy();
 
     seam.useLatest.mockReturnValue({ ...PLAYING, state: "done", matchesEnded: 10 });
-    view.rerender(<TestGameweekPanel seam={seam} />);
+    view.rerender(<GameweekSteps seam={seam} />);
     expect(screen.queryByText(startRefusals.alreadyPlaying(19))).toBeNull();
   });
 

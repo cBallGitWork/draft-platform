@@ -11,6 +11,7 @@ import { cancelWords } from "../../../src/shared/controls/words";
 import { miniBeta, proLeague } from "../../../src/shared/preview";
 import {
   deadlineSetWords,
+  everyLeagueTitle,
   leagueResetWords,
   moreTestLeaguesWords,
   testGameweekLabel,
@@ -21,31 +22,30 @@ import {
   nextWaiverRunWords,
   noTestLeaguesWords,
   resetLeagueAsked,
-  resetLeagueTitle,
   resetLeagueWords,
   setDeadlineWords,
   testDeadlineLabel,
-  testLeagueLabel,
   testModeOffWords,
-  testModeTitle,
 } from "../../../src/admin/testTab/words";
 import { NEXT_WAIVER_RUN } from "../../support/src/admin.harness";
 import { pressAndSayYes, pressToAsk } from "../../support/src/confirm";
 import { admin, openApp, panel } from "../../support/src/shell.harness";
 
-/** Two leagues test mode's league pickers offer. */
+/** Opens a league from the list. */
+const pickLeague = async (name: string) => userEvent.click(await screen.findByRole("button", { name }));
+/** Two leagues the Test tab lists. */
 const LEAGUES = { leagues: [proLeague, miniBeta].map(({ leagueId, name }) => ({ leagueId, name })), more: false };
 
 describe("test mode's panel", () => {
   it("S20.25 shows no panel while test mode is off, as on the live site", async () => {
     openApp(ADMIN_TEST_PATH, admin, { admin: {} });
     await screen.findByText(testModeOffWords);
-    expect(screen.queryByText(testModeTitle)).toBeNull();
+    expect(screen.queryByText(everyLeagueTitle)).toBeNull();
   });
 
   it("S20.26 sets the gameweek's deadline to the time typed, read in the admin's own zone", async () => {
     const app = openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true } });
-    await screen.findByText(testModeTitle);
+    await screen.findByText(everyLeagueTitle);
     await userEvent.type(screen.getByLabelText(testGameweekLabel), "16");
     fireEvent.change(screen.getByLabelText(testDeadlineLabel), { target: { value: "2026-12-12T14:00" } });
     await userEvent.click(screen.getByRole("button", { name: setDeadlineWords }));
@@ -73,8 +73,7 @@ describe("test mode's panel", () => {
 
   it("S20.26 runs the picked league's next waiver run and says which run time it used", async () => {
     const app = openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true, testLeagues: LEAGUES } });
-    // The reset panel has a League picker too: this one is the next waiver run's, the first.
-    await userEvent.selectOptions((await screen.findAllByLabelText(testLeagueLabel))[0]!, miniBeta.name);
+    await pickLeague(miniBeta.name);
     await userEvent.click(screen.getByRole("button", { name: nextWaiverRunWords }));
 
     expect(app.admin.nextWaiverRun).toHaveBeenCalledExactlyOnceWith(miniBeta.leagueId);
@@ -93,12 +92,12 @@ describe("test mode's panel", () => {
   it("S20.25 offers no reset while test mode is off", async () => {
     openApp(ADMIN_TEST_PATH, admin, { admin: { testLeagues: LEAGUES } });
     await screen.findByText(testModeOffWords);
-    expect(screen.queryByText(resetLeagueTitle)).toBeNull();
+    expect(screen.queryByRole("button", { name: resetLeagueWords })).toBeNull();
   });
 
   it("S20.26 resets the league picked to before its draft", async () => {
     const app = openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true, testLeagues: LEAGUES } });
-    await userEvent.selectOptions((await screen.findAllByLabelText(testLeagueLabel)).at(-1)!, miniBeta.name);
+    await pickLeague(miniBeta.name);
     await pressAndSayYes(resetLeagueWords, resetLeagueAsked(miniBeta.name));
 
     expect(app.admin.resetLeague).toHaveBeenCalledExactlyOnceWith(miniBeta.leagueId);
@@ -120,7 +119,7 @@ describe("test mode's panel", () => {
   it("S20.26 drops the question when another league is picked, so a yes is never for the wrong one", async () => {
     openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true, testLeagues: LEAGUES } });
     await pressToAsk(resetLeagueWords, resetLeagueAsked(proLeague.name));
-    await userEvent.selectOptions(screen.getAllByLabelText(testLeagueLabel).at(-1)!, miniBeta.name);
+    await pickLeague(miniBeta.name);
     expect(screen.queryByText(resetLeagueAsked(miniBeta.name).question)).toBeNull();
     expect(screen.getByRole("button", { name: resetLeagueWords })).toBeTruthy();
   });
@@ -129,7 +128,7 @@ describe("test mode's panel", () => {
     const app = openApp(ADMIN_TEST_PATH, admin, { admin: { testMode: true, testLeagues: LEAGUES } });
     app.admin.resetLeague.mockResolvedValue(noDeadlineToComeRefusal);
     await pressAndSayYes(resetLeagueWords, resetLeagueAsked(proLeague.name));
-    expect(await within(await panel(resetLeagueTitle)).findByText(noDeadlineToComeRefusal)).toBeTruthy();
+    expect(await within(await panel(proLeague.name)).findByText(noDeadlineToComeRefusal)).toBeTruthy();
   });
 
   it("S20.26 says so when there are no leagues to reset", async () => {
