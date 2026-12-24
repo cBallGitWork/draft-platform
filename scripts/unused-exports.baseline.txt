@@ -59,7 +59,6 @@ convex/gameweeks/nextGameweek.ts: GameweekDeadline
 convex/gameweeks/nextGameweek.ts: nextGameweekAt
 convex/gameweeks/roundStarts.ts: MATCH_MOVES_READ_MOST
 convex/gameweeks/roundStarts.ts: recordRoundStarts
-convex/gameweeks/saveGameweek.ts: nextOpenGameweek
 convex/guide/firstEntries.ts: DraftEntry
 convex/guide/formationBlocks.ts: blocksOf
 convex/heartbeats/heartbeat.ts: CHECK_SLUGS

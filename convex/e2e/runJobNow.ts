@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalMutation } from "../_generated/server";
+import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { refuseUnlessE2E } from "../shared/e2eGate";
 
 // "Run this timed job now" (spec/20, S20.17; #2288): an e2e run's throwaway server has its timed
@@ -21,5 +22,27 @@ export const runJobNow = internalMutation({
     else if (job === "waivers") await ctx.runMutation(internal.waivers.waiverRun.runLeagueDue, { leagueId, now });
     else await ctx.runMutation(internal.trades.tradeClose.closeLeagueDue, { leagueId, now });
     return null;
+  },
+});
+
+/** Passes the league's next deadline now, by the server's own clock, so its screens lock as at a
+ *  real deadline (lineup week, #2291): `runJobNow`'s `deadlines` records a deadline as at a later
+ *  time, which the screens, reading the real clock, still show as to come. The deadline is recorded
+ *  as falling now, in this league alone, so no other league on the run's server begins its
+ *  gameweek, and the matches keep their kickoffs, as under a longer deadline rule. Then, as the
+ *  deadline alarm does, the auto team sets the league's lineups and the recorder stores what has
+ *  begun. Returns the gameweek begun. */
+export const passNextDeadline = internalMutation({
+  args: { leagueId: v.id("leagues") },
+  returns: v.number(),
+  handler: async (ctx, { leagueId }) => {
+    refuseUnlessE2E();
+    const now = Date.now();
+    const next = await saveGameweekOf(ctx, leagueId, now);
+    if (next.kind !== "open") throw new Error(`League ${leagueId}'s season is over: it has no deadline to come`);
+    await ctx.db.insert("passedDeadlines", { leagueId, gameweek: next.gameweek, deadline: now, recordedAt: now });
+    await ctx.scheduler.runAfter(0, internal.lineup.autoTeam.atDeadline, { leagueId, gameweek: next.gameweek });
+    await ctx.runMutation(internal.gameweeks.deadlineRecorder.recordDueDeadlines, { now });
+    return next.gameweek;
   },
 });
