@@ -286,7 +286,7 @@ export const ruledAssist = v.object({
 export const saidLine = v.object({ minute: v.number(), extraMinute: v.union(v.number(), v.null()), text: v.string(), isGoal: v.boolean() });
 
 /** One competition Sportmonks is read for (#1414): data, never a constant, so a league the plan
- *  starts covering is a row turned on. Seeded with the beta's two (sportmonks.ts). */
+ *  starts covering is a row turned on. Seeded with the beta's two (football/feed/sportmonks.ts). */
 export const sportmonksCompetition = v.object({
   name: v.string(),
   /** Sportmonks' id for the league, e.g. 501 for the Scottish Premiership. */
