@@ -65,7 +65,7 @@ difficulty cell yet). Each cell carries `title` and `aria-label`
 hard), with no legend (Craig, 1 Nov 2026: "remove difficulty key"), and rows keep a 1px ground
 (`--color-ground`) gap.
 
-The pairs meet WCAG 2.1 AA (`contrast()` in `convex/football/clubColours.ts`, 31 Oct 2026): muted on
+The pairs meet WCAG 2.1 AA (`contrast()` in `convex/football/clubs/clubColours.ts`, 31 Oct 2026): muted on
 a panel 6.8:1 and muted straight on the page 5.6:1, both at the page's lightest with the grain counted (the worse case; 6.4:1 on the glow alone), white on the plate
 12.8:1, role text on the plate 8.1:1, cyan on the plate 10.4:1, white on the stepper 10.3:1, the
 action's ink 18.7:1, the column head's ink 9.9:1, every difficulty ink on its fill 5.2:1 or better,

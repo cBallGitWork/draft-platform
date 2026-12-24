@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { contrast, inkOn, type Ink } from "../football/clubColours";
+import { contrast, inkOn, type Ink } from "../football/clubs/clubColours";
 
 // A team's colours (spec/12, Team colours): one, two or three from a set palette of 16, the first
 // its header's and the second and third its stripe's (S12.26, S12.32). A new team starts on two

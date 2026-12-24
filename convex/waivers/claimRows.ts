@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { heldPlayerByCode } from "../shared/players";
+import { heldPlayerByCode } from "../football/clubs/players";
 import { CLAIMS_PER_TEAM_MOST } from "./waiverLimits";
 
 // Pending waiver claims as they are held (#1198), read by whatever changes them (waiverClaims.ts),

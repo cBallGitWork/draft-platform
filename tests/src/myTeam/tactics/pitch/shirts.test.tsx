@@ -4,7 +4,7 @@
 
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { CLUB_COLOURS, contrast, INKS, UNSET_COLOURS } from "../../../../../convex/football/clubColours";
+import { CLUB_COLOURS, contrast, INKS, UNSET_COLOURS } from "../../../../../convex/football/clubs/clubColours";
 import { ClubColoursProvider } from "../../../../../src/ui/clubColours";
 import { Shirt } from "../../../../../src/ui/pitch/Shirt";
 import { ARSENAL } from "../../../../support/convex/footballRows.harness";

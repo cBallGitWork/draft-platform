@@ -1,6 +1,6 @@
 // What the Premier League section says, in one place for Craig to change in the pull request.
 
-import { assistWords } from "../../convex/football/commentary";
+import { assistWords } from "../../convex/football/matches/commentary";
 import { DAY_MS, seasonName, seasonStartYear } from "../../convex/shared/time";
 import type { TableLine } from "../../convex/football/competitionTable/tableLines";
 import type { OtherPoints } from "../../convex/match/otherPoints";

@@ -2,7 +2,7 @@ import { internal } from "../../_generated/api";
 import type { ActionCtx } from "../../_generated/server";
 import type { SideMatchOutcome } from "../../admin/sideRuns";
 import { logFailure } from "../../shared/errors";
-import type { SideTeamStats } from "../matchTeamStats";
+import type { SideTeamStats } from "../matches/matchTeamStats";
 import { sides } from "./sportmonks";
 import { SENT_OFF_TYPES } from "./sportmonksEventStats";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
@@ -55,7 +55,7 @@ export async function syncTeamStats(ctx: ActionCtx, match: RawFixture): Promise<
   const fixtureCode = match.id;
   try {
     const stats = sportmonksTeamStats(match);
-    if (stats !== null) await ctx.runMutation(internal.football.matchTeamStats.store, { fixtureCode, ...stats });
+    if (stats !== null) await ctx.runMutation(internal.football.matches.matchTeamStats.store, { fixtureCode, ...stats });
     return { fixtureCode, ok: true };
   } catch (error: unknown) {
     return { fixtureCode, ok: false, error: logFailure(`match ${fixtureCode}'s team stats failed`, error) };

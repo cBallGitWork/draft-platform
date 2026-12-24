@@ -32,7 +32,7 @@ export const EMPTIED = [
   // Clubs, players and matches.
   "clubs", "players", "fixtures", "gameweeks", "rounds", "matchScores", "clubNumbers", "clubColours", "clubPointsOverrides", "plPointsOverrides", "clubStandings",
   // Match stats.
-  "playerMatchStats", "matchStatsStatus", "lateStatCorrections", "matchStatsTries", "matchStatsUnseenFrom", "abandonedMatches", "abandonedMarksTakenBack",
+  "playerMatchStats", "matchStatsStatus", "lateStatCorrections", "matchStatEdits", "matchStatsTries", "matchStatsUnseenFrom", "abandonedMatches", "abandonedMarksTakenBack",
   "playerSeasonStats", "playerSeasonPoints", "teamGameweekStats", "teamSeasonStats",
   // Live matches and the match page.
   "liveTickChains", "liveMatchPrints", "livePointsDelays", "matchCommentary", "commentaryChunks", "thresholdStepReads",

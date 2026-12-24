@@ -4,7 +4,7 @@
 
 import { AREAS, byPitchOrder, LANES, playsCell, type Cell } from "../../../convex/lineup/pitch";
 import { offersRole, roleIn, rolesOfSlot, takesRole } from "../../../convex/lineup/roles";
-import { droppedInto, starts, startersInOrder, type EditedLineup, type MoveRules, type PositionsOf, type RatingsOf, type Starter } from "./lineupEdits";
+import { droppedInto, onStandingCells, starts, startersInOrder, type EditedLineup, type MoveRules, type PositionsOf, type RatingsOf, type Starter } from "./lineupEdits";
 import { matchedCells } from "./matching";
 
 /** The lineup reshaped to a preset's cells (spec/05; Craig, 26 Oct and 1 Nov 2026): each starter,
@@ -19,7 +19,8 @@ import { matchedCells } from "./matching";
  *  1 Nov 2026), unless his slot offers again the role remembered for him (`remembered`, `S05.85`). */
 export function reshaped(draft: EditedLineup, cells: readonly Cell[], rules: Pick<MoveRules, "positionsOf">, ratingsOf: RatingsOf, remembered: RememberedRoles = new Map()): EditedLineup {
   const shaped = placedOn(draft, cells, rules, ratingsOf);
-  return { ...shaped, starters: shaped.starters.map((starter) => givenBack(starter, cells, remembered, rules.positionsOf)) };
+  const starters = onStandingCells(shaped.starters, ratingsOf, rules.positionsOf);
+  return { ...shaped, starters: starters.map((starter) => givenBack(starter, starters, remembered, rules.positionsOf)) };
 }
 
 /** The role a manager last picked for each man while Tactics is open, by player (spec/05 `S05.85`). */

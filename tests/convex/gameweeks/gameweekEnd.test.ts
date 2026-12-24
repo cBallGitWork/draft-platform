@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { gameweekEnd } from "../../../convex/gameweeks/gameweekEnd";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
-import { fixtureByCode } from "../../../convex/shared/fixtures";
+import { fixtureByCode } from "../../../convex/football/matches/fixtures";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { inWaiverLock, runInWaiverLock } from "../../../convex/waivers/waiverLock";
 import { GAMEWEEK, holdHullAndEverton, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";

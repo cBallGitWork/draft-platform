@@ -8,7 +8,7 @@ import type { Lineup } from "../lineup/lineup";
 import { cellKey, cellOf, type Cell } from "../lineup/pitch";
 import { roleIn } from "../lineup/roles";
 import type { Line } from "../shared/lineNames";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerCode } from "../football/clubs/players";
 import type { ScoringSet } from "./scoringSet";
 import { inTenths, type DoubleGameweekRule, type MatchStats } from "./values";
 import { countedMatches, scoreGameweek, scoreMatch, type MatchPoints, type TeamScoring } from "./scoring";

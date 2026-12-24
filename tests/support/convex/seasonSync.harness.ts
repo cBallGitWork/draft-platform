@@ -8,7 +8,7 @@ import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_TOKEN_ENV, standings
 import type { RawFixture, SportmonksPayloads } from "../../../convex/football/feed/sportmonksRaw";
 import type { syncTrigger } from "../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { heldFixturesSeason } from "../../../convex/shared/fixtures";
+import { heldFixturesSeason } from "../../../convex/football/matches/fixtures";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
 import { matchesOf, recordedOpening } from "../recorded/season.payloads";
 import { clubCodeOfPlTeam, recordedStandings } from "../recorded/standings.payloads";

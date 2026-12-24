@@ -17,21 +17,3 @@ export function seededRandom(seed: number) {
   const oneOf = <Item>(items: readonly Item[]): Item => items[between(0, items.length - 1)];
   return { next, between, oneOf };
 }
-
-const MULTIPLIER = 1103515245;
-const INCREMENT = 12345;
-const MODULUS = 2 ** 31;
-
-/** A draw from `seed`: each call gives a whole number from 0 to below `count`, by the C library's
- *  linear congruential steps. Its low bits are weak (a draw of 2 alternates); it stays so the
- *  tests on it keep their cases. */
-export function drawn(seed: number): (count: number) => number {
-  let state = seed;
-  return (count: number) => {
-    state = (state * MULTIPLIER + INCREMENT) % MODULUS;
-    return state % count;
-  };
-}
-
-/** One of `items`, by the draw. */
-export const drawnFrom = <Item>(draw: (count: number) => number, items: readonly Item[]): Item => items[draw(items.length)];

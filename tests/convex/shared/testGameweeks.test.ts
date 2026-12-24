@@ -56,16 +56,16 @@ const goalIn = (fixtureCode: number) => ({ playerCode: SAKA.code, fixtureCode, s
 const score = (fixtureCode: number) => ({ fixtureCode, state: "live" as const, homeGoals: 1, awayGoals: 0, minutes: 60 });
 const readIn = (fixtureCode: number) => ({ fixtureCode, competition: PREMIER_LEAGUE, readAt: NOW, records: [goalIn(fixtureCode)] });
 const send = (rows: { code: number; gameweek: number | null; homeClubCode: number; awayClubCode: number; kickoff: number | null }[]) =>
-  t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows });
+  t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows });
 const markDropped = (sentKeys: number[]) =>
-  t.mutation(internal.football.footballRows.markDropped, { table: "fixtures", competition: PREMIER_LEAGUE, sentKeys, droppedAt: NOW, paginationOpts: { cursor: null, numItems: 100 } });
+  t.mutation(internal.football.matches.footballRows.markDropped, { table: "fixtures", competition: PREMIER_LEAGUE, sentKeys, droppedAt: NOW, paginationOpts: { cursor: null, numItems: 100 } });
 
 /** Everything the feed can do to a match. */
 const FEED: Record<string, (fixtureCode: number) => Promise<unknown>> = {
   "a new kickoff": (code) => send([{ ...SYNCED.find((each) => each.code === code)!, kickoff: KICKED_OFF + 2 * HOUR_MS }]),
   "a postponement": (code) => send([{ ...SYNCED.find((each) => each.code === code)!, kickoff: null }]),
   "a match no longer sent": (code) => markDropped(SYNCED.map((each) => each.code).filter((each) => each !== code)),
-  "a score": (code) => t.mutation(internal.football.matchScores.upsertScores, { readBy: "live", competition: PREMIER_LEAGUE, readAt: NOW, reads: [score(code)] }),
+  "a score": (code) => t.mutation(internal.football.matches.matchScores.upsertScores, { readBy: "live", competition: PREMIER_LEAGUE, readAt: NOW, reads: [score(code)] }),
   "live stats": (code) => t.mutation(internal.stats.liveStats.upsertLive, { ...readIn(code), minute: 60 }),
   "full-time stats": (code) => t.mutation(internal.stats.matchStats.upsertMatch, readIn(code)),
   "a season's load": (code) => t.mutation(internal.stats.matchStats.upsertMatch, { ...readIn(code), loading: true }),

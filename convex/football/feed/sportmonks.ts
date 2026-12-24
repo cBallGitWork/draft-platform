@@ -6,9 +6,9 @@
 // the feeds page, never a guess. Calls a run and a live minute make: ARCHITECTURE.md.
 
 import type { Infer } from "convex/values";
-import { TIMEOUT_MS, type Football } from "../football";
+import { TIMEOUT_MS, type Football } from "../matches/football";
 import { firstKickoffs } from "../../gameweeks/gameweekStarts";
-import { readEach } from "../scoreReads";
+import { readEach } from "../matches/scoreReads";
 import type { roundRecord, sportmonksCompetition } from "../../schema";
 import { AUGUST, JUNE, SECOND_MS } from "../../shared/time";
 import { outsideUrl } from "../../outbound/outsideWorld";

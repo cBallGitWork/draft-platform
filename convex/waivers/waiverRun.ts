@@ -14,7 +14,7 @@ import { checkAgainAt, forgetChecks, leaguesDue, NEVER_DUE } from "../leagues/le
 import { tellShortlistersCleared } from "../scouting/shortlist";
 import { orTell } from "../shared/errors";
 import { groupedBy } from "../shared/groupedBy";
-import { hasLeft, playerByCode } from "../shared/players";
+import { hasLeft, playerByCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { limitsReader } from "../squads/squads";
 import { heldAmong, leagueOffers } from "../trades/tradeClose";

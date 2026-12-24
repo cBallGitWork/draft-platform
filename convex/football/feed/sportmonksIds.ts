@@ -4,7 +4,7 @@
 // What each read sends, and how to add one: docs/sportmonks.md.
 // scripts/record-match.mjs loads this under plain node: import only types.
 
-import type { SideTeamStats } from "../matchTeamStats";
+import type { SideTeamStats } from "../matches/matchTeamStats";
 
 /** How Sportmonks names a match's sides: a participant's `meta.location`, and a score's `participant`. */
 export const HOME = "home";

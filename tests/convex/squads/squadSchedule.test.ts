@@ -4,7 +4,7 @@ import { saveGameweeksInHour } from "../../../convex/gameweeks/saveGameweek";
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
 import { clockHourOf } from "../../../convex/home/homeAt";
 import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
-import { clubsByCode } from "../../../convex/shared/players";
+import { clubsByCode } from "../../../convex/football/clubs/players";
 import { api } from "../../../convex/_generated/api";
 import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
 import { squadSchedule } from "../../../convex/squads/squadSchedule";

@@ -6,7 +6,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { ActionCtx } from "../../../convex/_generated/server";
-import { syncTable } from "../../../convex/football/footballRows";
+import { syncTable } from "../../../convex/football/matches/footballRows";
 import { mapSportmonks } from "../../../convex/football/feed/sportmonks";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
 import { heldGameweeksSeason, seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
@@ -89,7 +89,7 @@ test("S20.39: a league's deadlines stand with no rounds held yet, and stay put a
   expect(await deadlinesOf(leagueId)).toEqual(before);
 
   const ctx = { runMutation: t.mutation } as unknown as ActionCtx;
-  const write = (rounds: typeof rows) => syncTable(ctx, "rounds", internal.football.footballRows.upsertRounds, rounds, { competition: PREMIER_LEAGUE, ranAt: LIVE_NOW });
+  const write = (rounds: typeof rows) => syncTable(ctx, "rounds", internal.football.matches.footballRows.upsertRounds, rounds, { competition: PREMIER_LEAGUE, ranAt: LIVE_NOW });
   const rows = mapSportmonks(recordedOpening()).gameweeks;
   await write(rows);
   // The same rounds with other deadlines, as when their matches move.

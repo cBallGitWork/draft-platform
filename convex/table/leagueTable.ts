@@ -12,7 +12,7 @@ import { leagueScores, SCREEN_READ } from "../gameweekScorer/gameweekScores";
 import { leagueTableFrom, pointsOf, tableOf } from "./sentTables";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
-import { heldFixturesSeason } from "../shared/fixtures";
+import { heldFixturesSeason } from "../football/matches/fixtures";
 import { managerNamesOf } from "../shared/displayNames";
 
 // The league's fixtures and table (#33; spec/09, spec/12 "table and fixtures"), for anyone with a
@@ -84,7 +84,7 @@ const tableRow = v.object({
 
 export const leagueTable = v.object({
   format: leagueRulesShape.fields.format,
-  /** The year the season the table's matches belong to starts (shared/fixtures.ts's heldFixturesSeason):
+  /** The year the season the table's matches belong to starts (football/matches/fixtures.ts's heldFixturesSeason):
    *  it follows the feed's season, not the clock (Craig, 6 Nov 2026). Null while no match
    *  is held with a kickoff time. */
   season: v.union(v.number(), v.null()),

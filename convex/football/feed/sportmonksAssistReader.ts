@@ -8,7 +8,7 @@
 // words first, then in Sportmonks' loose ones (sportmonksLooseLines.ts).
 
 import { nameWords } from "../../shared/foldedLetters";
-import { FEED_TYPE } from "../commentary";
+import { FEED_TYPE } from "../matches/commentary";
 import { ASSIST_RULE, type AssistRule } from "./sportmonksAssistRule";
 import { FREE_KICK_WON_LINE, MISS_LINE, WOODWORK_LINE } from "./sportmonksCommentLines";
 import { SM_EVENT_TYPE, VAR_PENALTY_GIVEN } from "./sportmonksIds";

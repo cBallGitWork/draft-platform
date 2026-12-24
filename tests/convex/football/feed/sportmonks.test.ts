@@ -3,7 +3,7 @@
 
 import { expect, test } from "vitest";
 import { mapSportmonks, shortNameOf } from "../../../../convex/football/feed/sportmonks";
-import { CLUB_COLOURS } from "../../../../convex/football/clubColours";
+import { CLUB_COLOURS } from "../../../../convex/football/clubs/clubColours";
 import { mapSportmonksMatch, smScoreRead } from "../../../../convex/football/feed/sportmonksMatch";
 import { FIRST_HALF, SECOND_HALF, SM_STATE } from "../../../../convex/football/feed/sportmonksIds";
 import { MISSING, NOT_IN_SPORTMONKS, SPORTMONKS_STAT_IDS, SPORTMONKS_STAT_TYPES } from "../../../../convex/football/feed/sportmonksStats";
@@ -314,6 +314,11 @@ test("S07.7: the stats gameweek 10's Premier League lineups sent (17 Nov 2026, #
   const sent: Record<string, number> = { offside_provoked: 95, turnover: 121, clearance_off_line: 582 };
   for (const [stat, id] of Object.entries(sent)) expect(SPORTMONKS_STAT_TYPES[stat]).toBe(id);
   expect(SPORTMONKS_STAT_TYPES.clean_sheets).toBe(MISSING);
+});
+
+test("S07.7: PASSES_IN_FINAL_THIRD (27269) is every final-third pass, as Sportmonks' docs define it, never only the successful ones (#2961)", () => {
+  expect(SPORTMONKS_STAT_TYPES.total_final_third_passes).toBe(27269);
+  expect(SPORTMONKS_STAT_TYPES.successful_final_third_passes).toBe(MISSING);
 });
 
 test("every catalogue stat has its Sportmonks type id or is marked missing, in one table, and nothing else is in it", () => {

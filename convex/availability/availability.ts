@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { adminOf } from "../shared/leagueAccess";
 import { availabilityFrom, settingOf } from "../shared/playerAvailability";
-import { clubByCode, heldPlayerByCode } from "../shared/players";
+import { clubByCode, heldPlayerByCode } from "../football/clubs/players";
 import { positionsNow, type PositionsNow } from "../positions/playerPositions";
 import { EVERY_LEAGUE } from "../positions/positionSettings";
 import { availability, position } from "../schema";

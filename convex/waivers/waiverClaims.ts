@@ -9,7 +9,7 @@ import { positionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
 import { squadIsFull } from "../leagues/leagueLimits";
 import { managerOf, memberOf, ownTeamOrNone, playerOrRefuse, powersIn, refuse, teamsOf } from "../shared/leagueAccess";
-import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../shared/players";
+import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../football/clubs/players";
 import { lastGameweeksTotals, periodPointsIn } from "../scouting/period";
 import { PERIOD_GAMEWEEKS } from "../scouting/periods";
 import { placeOf, squadOf } from "../squads/squadPlace";

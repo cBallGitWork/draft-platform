@@ -6,7 +6,7 @@ import { startAfterDraft } from "../gameweeks/scoringStart";
 import { pickFirstLineupAgain, saveFirstLineup } from "../lineup/lineups";
 import { fileEvent } from "../mail/letters";
 import { refuse, managerOf, teamIn, teamsOf } from "../shared/leagueAccess";
-import { heldPlayerByCode } from "../shared/players";
+import { heldPlayerByCode } from "../football/clubs/players";
 import { placeOf } from "../squads/squadPlace";
 import { cancelClockJob, type Clocked, type ClockStart, clockedOf, orPause, ranOutInBreak, restartAfterBreak, scheduleAutoPick, startClock } from "./draftClock";
 import { tellDraftOver, tellScoringStartMoved, tellUpNext } from "./draftLetters";

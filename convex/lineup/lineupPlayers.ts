@@ -2,7 +2,7 @@ import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { playerPositionsNow } from "../positions/playerPositions";
 import type { LeagueRules } from "../rules/leagueRulesShape";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerCode } from "../football/clubs/players";
 import { lineupModeOf, type LineupMode, type PlayerPositions } from "./lineup";
 
 // What checking a lineup reads of its players now: saving it, the first lineup, the auto team and

@@ -4,7 +4,7 @@ import { pickWords, type TradeWords } from "../mail/tradeLetterWords";
 import { runnerSender } from "../mail/letters";
 import type { LetterSender } from "../mail/letterShape";
 import type { TradedSide } from "../schema";
-import { heldPlayerByCode } from "../shared/players";
+import { heldPlayerByCode } from "../football/clubs/players";
 import type { TradePick } from "./tradePicks";
 
 // A trade as its letters name it (spec/08 Trades; #383): its teams, players and picks by name, and

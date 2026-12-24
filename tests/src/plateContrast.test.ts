@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import plate from "../../docs/design/plate.md?raw";
-import { contrast } from "../../convex/football/clubColours";
+import { contrast } from "../../convex/football/clubs/clubColours";
 import { colorToken, seenOver } from "../support/src/colorTokens";
 
 /** WCAG 2.1 AA's least contrast for text (1.4.3) and for a control's edge (1.4.11). */

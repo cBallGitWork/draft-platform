@@ -1,8 +1,8 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { coloursFrom, SEEDED_COLOURS, type ColoursOf, type HeldColours } from "../../convex/football/clubColours";
+import { coloursFrom, SEEDED_COLOURS, type ColoursOf, type HeldColours } from "../../convex/football/clubs/clubColours";
 
 // Each club's colours as the admin holds them (#838; spec/15, The admin), for every shirt and club
-// mark on screen. The live app hands down the server's (football/clubKits:all); with none handed
+// mark on screen. The live app hands down the server's (football/clubs/clubKits:all); with none handed
 // down, as in the preview and the tests, every club wears its first colours from the file.
 
 const ClubColoursContext = createContext<ColoursOf>(coloursFrom(SEEDED_COLOURS));

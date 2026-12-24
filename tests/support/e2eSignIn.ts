@@ -12,8 +12,8 @@ import { signInWords } from "../../src/signIn/words";
 /** Who a seed (`convex/e2e/seed.ts`) made. */
 export type E2ESeed = { leagueId: string; leagueName: string; admin: string; commissioner: string; managers: string[] };
 
-/** Who the seed made for this run. */
-export const e2eSeed: E2ESeed = JSON.parse(process.env[E2E_ENV.seed] ?? "{}");
+/** Who `convex/e2e/seed.ts` made for this run, and the bots of the league `convex/e2e/draftedLeague.ts` drafted. */
+export const e2eSeed: E2ESeed & { drafted: { leagueId: string; managers: string[] } } = JSON.parse(process.env[E2E_ENV.seed] ?? "{}");
 
 /** A league and people of a test's own, seeded now: its sign-ins leave the run's seed inside
  *  ASKS_PER_HOUR, and its draft can start without changing the run's league. */

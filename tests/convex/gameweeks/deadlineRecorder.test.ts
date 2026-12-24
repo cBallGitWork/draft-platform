@@ -88,7 +88,7 @@ describe("a deadline passing mid-sync", () => {
     const opener = await heldOpener();
     vi.setSystemTime(deadlineBefore(OPENER) + MINUTE_MS);
 
-    await t.mutation(internal.football.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...opener, gameweek: null, kickoff: null }] });
+    await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...opener, gameweek: null, kickoff: null }] });
 
     expect((await passedRows()).find((row) => row.leagueId === leagueId && row.gameweek === GAMEWEEK)?.deadline).toBe(deadlineBefore(OPENER));
     expect(await shownDeadline(GAMEWEEK)).toBe(deadlineBefore(OPENER));

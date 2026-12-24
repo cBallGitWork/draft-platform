@@ -7,7 +7,7 @@ import { begunGameweeks, cantScoreGameweek, tableGameweek, type GameweekTeams } 
 import { heldFixtures } from "../gameweekScorer/heldMatches";
 import { heldLiveScores } from "../shared/liveScoreRows";
 import { leagueReads, type LeagueReads } from "../gameweekScorer/teamGameweek";
-import { earliestDelay } from "../football/matchCommentary";
+import { earliestDelay } from "../football/matches/matchCommentary";
 import { commentaryByMatch, commentaryReads } from "../matchup/readCommentary";
 import { shownLine } from "../matchup/vidiprinter";
 import { seasonRules, type SeasonRules } from "../rules/rulesHistory";

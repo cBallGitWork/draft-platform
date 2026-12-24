@@ -10,7 +10,7 @@ import { AREAS, cellKey, cellOf, playsCell, sameCell, type Area, type Cell, type
 import { BACK_THREE, centreBacksIn, everyRoleOf, isRole, needsBackThree, roleIn, takesRole } from "./roles";
 import { LINE_NAMES, type Line } from "../shared/lineNames";
 import type { Position } from "../positions/positionTables";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerCode } from "../football/clubs/players";
 import { gameModeOf } from "../rules/gameMode";
 import { lineLimitsOf } from "../rules/firstRules";
 import type { LeagueRules } from "../rules/leagueRulesShape";

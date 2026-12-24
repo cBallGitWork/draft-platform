@@ -1,9 +1,9 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
-import { heldTeamSheetsOf } from "../football/matchTeamSheets";
-import { heldTeamStatsOf } from "../football/matchTeamStats";
-import { scoreOf, scoreOnly } from "../football/matchScores";
+import { heldTeamSheetsOf } from "../football/matches/matchTeamSheets";
+import { heldTeamStatsOf } from "../football/matches/matchTeamStats";
+import { scoreOf, scoreOnly } from "../football/matches/matchScores";
 import { heldCommentary, type MatchupCommentary } from "../matchup/matchupShape";
 import { lineupMan } from "../matchup/readCommentary";
 import type { VidiprinterPlayer } from "../matchup/vidiprinter";
@@ -13,9 +13,9 @@ import { clubRecord, formationPlace, position, scoreRead, sideTeamStats } from "
 import type { CategoryPoints } from "../scoring/scoring";
 import type { ScoringSet } from "../scoring/scoringSet";
 import { leagueLabel, logFailure } from "../shared/errors";
-import { fixtureByCode } from "../shared/fixtures";
+import { fixtureByCode } from "../football/matches/fixtures";
 import { memberOf } from "../shared/leagueAccess";
-import { clubByCode, clubOf, playerByCode, unheldPlayerWords, type PlayerCode } from "../shared/players";
+import { clubByCode, clubOf, playerByCode, unheldPlayerWords, type PlayerCode } from "../football/clubs/players";
 import { hasBegun, workedOutGameweek } from "../gameweekScorer/gameweekScores";
 import { isAbandoned, matchRecordsOf } from "../stats/matchRecordReads";
 import { livePointsDelayOf } from "../stats/livePrints";
@@ -43,7 +43,7 @@ import { cardSetInGameweek, unownedPointsOf, type UnownedPricer } from "./unowne
 // card's points, counted for no team, and his lines are priced there (unownedPoints.ts; #1533).
 //
 // The men come from the match's records, written from kickoff (#28), or before any from the team
-// sheets (football/matchTeamSheets.ts); the team stats as last read (football/matchTeamStats.ts).
+// sheets (football/matches/matchTeamSheets.ts); the team stats as last read (football/matches/matchTeamStats.ts).
 
 /** A man the match names: from his record, or before any, from the sheets, not yet played and
  *  with no stats. */

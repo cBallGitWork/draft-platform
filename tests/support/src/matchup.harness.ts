@@ -3,7 +3,7 @@
 import { screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { PlayingState } from "../../../convex/football/matchScores";
+import type { PlayingState } from "../../../convex/football/matches/matchScores";
 import type { Area } from "../../../convex/lineup/pitch";
 import { namedRole, roleIn } from "../../../convex/lineup/roles";
 import { FIRST_RUNS } from "../../../convex/scoring/draftedRoleRuns";

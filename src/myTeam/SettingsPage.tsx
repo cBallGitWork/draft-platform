@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { TEAM_NAME_MAX } from "../../convex/leagues/leagueLimits";
-import { inkOn } from "../../convex/football/clubColours";
+import { inkOn } from "../../convex/football/clubs/clubColours";
 import { TEAM_COLOURS, TEAM_COLOUR_VALUES, teamPaintOf, type TeamColour } from "../../convex/shared/teamColours";
 import { firstCharacters, nameKey, unmarked } from "../../convex/shared/typedText";
 import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";

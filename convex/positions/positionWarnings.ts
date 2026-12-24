@@ -11,7 +11,7 @@ import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
 import { leagueOpens } from "../leagues/leagueOpens";
 import { everyLeague, scheduleEveryLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
-import { playerNameOf } from "../shared/players";
+import { playerNameOf } from "../football/clubs/players";
 import { placeOf, squadOf } from "../squads/squadPlace";
 import { isClassic } from "../rules/gameMode";
 import { latestRules } from "../rules/rulesHistory";

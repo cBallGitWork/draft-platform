@@ -8,8 +8,8 @@
 // a type: the tests hold every one of them to it. One worded any other way is read by its few telling
 // words instead (sportmonksLooseLines.ts), as most matches' now are (docs/sportmonks.md).
 
-import { FEED_TYPE, lineWords, type WrittenLine } from "../commentary";
-import type { StoredCommentary } from "../matchCommentary";
+import { FEED_TYPE, lineWords, type WrittenLine } from "../matches/commentary";
+import type { StoredCommentary } from "../matches/matchCommentary";
 import { looseLine } from "./sportmonksLooseLines";
 import type { SportmonksComment } from "./sportmonksMatch";
 

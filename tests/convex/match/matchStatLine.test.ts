@@ -42,7 +42,7 @@ test("S10.8 with Points, a scored shot count shows what it earned him", () => {
 test("S10.8 before kickoff, from the sheets, no man has a stat line", async () => {
   const league = await matchLeague();
   const sheets = mergedHullEverton().map(({ playerCode, started }) => ({ playerCode, started }));
-  await league.t.mutation(internal.football.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: sheets });
+  await league.t.mutation(internal.football.matches.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: sheets });
   const page = (await matchAs(league, ANN))!;
   expect(page.men.length).toBeGreaterThan(0);
   expect(page.men.every(({ statLine, statPoints }) => statLine === null && statPoints === null)).toBe(true);

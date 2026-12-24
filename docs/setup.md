@@ -256,7 +256,7 @@ emptied, emptied on live only (the leagues), kept, or kept in part. It says whic
 has reached, checks that against the site you name, and changes nothing until its name is typed.
 
 1. Before the new code merges, hold live where it is: `gh workflow disable promote.yml`, as Convex
-   would refuse the new code while live holds an old row (off since 23 Dec 2026). Then, for live's
+   would refuse the new code while live holds an old row. Then, for live's
    own turn, stop its timed jobs: `npx convex env remove TIMED_JOBS_ON --prod`.
 2. Take a backup the same day, into a private folder outside the repo, as it holds people's emails:
    `npx convex export --path <folder>/staging-before.zip`, or for live
@@ -343,7 +343,7 @@ scoring ones refuse while one is):
 | `migrations/firstInstructionsVersion:redrawForSportmonks` | instructions score only what Sportmonks sends | run 24 Dec 2026 |
 | `lineup/highLineDropped:dropHighLine` | Hold a high line goes from every league, and who had it gets a Mail | run 24 Dec 2026 |
 | `migrations/guideEntryTexts:moveTexts` | Guide entries added before their text had its own table move to it | none to move |
-| `migrations/guideFirstEntries:addFirstEntries` | the Guide's first entries go in, Tactics included | not yet |
+| `migrations/guideFirstEntries:addFirstEntries` | the Guide's first entries go in, Tactics included | run 24 Dec 2026 |
 
 Live has had none of them checked: its turn is the fresh start's last step. Once both sites have run
 one, delete its file and its test.

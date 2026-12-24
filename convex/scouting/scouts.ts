@@ -7,7 +7,7 @@ import { CLAUDE_RETRY_MS, CLAUDE_TRIES_MOST } from "../outbound/claude";
 import { scoutState } from "../schema";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { memberOf, ownTeam, playerOrRefuse, refuse } from "../shared/leagueAccess";
-import { hasLeft, playerByCode, unheldPlayerWords } from "../shared/players";
+import { hasLeft, playerByCode, unheldPlayerWords } from "../football/clubs/players";
 import { DAY_MS } from "../shared/time";
 import { scoutRefusals } from "./scoutWords";
 

@@ -5,7 +5,7 @@ import { internalMutation, type ActionCtx, type MutationCtx } from "../../_gener
 import { standingRecord } from "../../schema";
 import { errorMessage } from "../../shared/errors";
 import { seasonStartYear } from "../../shared/time";
-import { stillPlaying } from "../matchScores";
+import { stillPlaying } from "../matches/matchScores";
 import { getData } from "./sportmonks";
 import { SM_STANDING } from "./sportmonksIds";
 import { SPORTMONKS, type RawStanding } from "./sportmonksRaw";

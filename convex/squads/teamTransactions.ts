@@ -7,7 +7,7 @@ import { positionsNow } from "../positions/playerPositions";
 import { tradedSide } from "../schema";
 import { takeShown } from "../shared/cappedRead";
 import { managerOf } from "../shared/leagueAccess";
-import { clubsByCode } from "../shared/players";
+import { clubsByCode } from "../football/clubs/players";
 import { shownPlayer, tradedPlayer } from "../trades/tradedPlayers";
 import { isListedMove, type ListedKind, LOST_FROM_DATA, newestFirst, PLAYER_MOVES } from "./squadPlace";
 

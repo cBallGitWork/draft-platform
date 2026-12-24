@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { FEED_TYPE } from "../../../../convex/football/commentary";
+import { FEED_TYPE } from "../../../../convex/football/matches/commentary";
 import { commentLines } from "../../../../convex/football/feed/sportmonksCommentLines";
 import { firstNamed, looseAssister, looseLine, saysGoal } from "../../../../convex/football/feed/sportmonksLooseLines";
 

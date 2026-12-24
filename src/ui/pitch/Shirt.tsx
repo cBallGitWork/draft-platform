@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { kitOf, type Ink } from "../../../convex/football/clubColours";
+import { kitOf, type Ink } from "../../../convex/football/clubs/clubColours";
 import { useClubColours } from "../clubColours";
 
 /** A shirt's number and outline, in the ink that reads on its colour: either ink stands out on both

@@ -13,13 +13,13 @@ import type { Change } from "../shared/refusal";
 
 export type { ClubSquad, MatchMan, MatchMarks, MatchPageData, SquadPlayer };
 
-/** A match of one gameweek, its clubs and its newest score (football/matchScores:ofGameweek). */
-export type GameweekMatch = FunctionReturnType<typeof api.football.matchScores.ofGameweek>[number];
+/** A match of one gameweek, its clubs and its newest score (football/matches/matchScores:ofGameweek). */
+export type GameweekMatch = FunctionReturnType<typeof api.football.matches.matchScores.ofGameweek>[number];
 /** The Premier League table, and whether a match in it is still being played
  *  (football/competitionTable/standings:ofSeason). */
 export type PlStandings = FunctionReturnType<typeof api.football.competitionTable.standings.ofSeason>;
-/** A club's page: its place, form, next match and season's matches (football/clubPage:ofClub). */
-export type ClubPageData = NonNullable<FunctionReturnType<typeof api.football.clubPage.ofClub>>;
+/** A club's page: its place, form, next match and season's matches (football/clubs/clubPage:ofClub). */
+export type ClubPageData = NonNullable<FunctionReturnType<typeof api.football.clubs.clubPage.ofClub>>;
 /** One of a club's matches, from its side. */
 export type ClubPageFixture = ClubPageData["fixtures"][number];
 

@@ -3,8 +3,8 @@
 
 import { api } from "../../../convex/_generated/api";
 import type { Doc } from "../../../convex/_generated/dataModel";
-import { writeChunks } from "../../../convex/football/commentaryChunks";
-import { STREAM_BEHIND } from "../../../convex/football/matchCommentary";
+import { writeChunks } from "../../../convex/football/matches/commentaryChunks";
+import { STREAM_BEHIND } from "../../../convex/football/matches/matchCommentary";
 import type { MatchMan } from "../../../convex/match/matchPage";
 import { matchPageAt } from "../../../convex/matchup/commentaryAt";
 import { holdHullAndEverton, HULL_SCORER, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "./gameweekScores.harness";

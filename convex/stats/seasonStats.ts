@@ -5,7 +5,7 @@ import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated
 import { seasonStartYear } from "../shared/time";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../shared/competitions";
-import { fixtureByCode, heldFixturesSeason } from "../shared/fixtures";
+import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
 import { isWhole, SEASON_PLAYERS_MOST, type PlayerMatchRecord } from "./matchRecords";
 import { eachPlayerPage, seasonRowOf } from "./seasonRebuilds";
 import { playerRecords } from "./seasonRecords";

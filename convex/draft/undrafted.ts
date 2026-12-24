@@ -6,7 +6,7 @@ import type { PositionedNow } from "../positions/playerLines";
 import { orTell } from "../shared/errors";
 import { LEAGUE_JOB_FAILED } from "../football/feed/feedSchedule";
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
-import { currentClubs, currentPlayersAt } from "../shared/players";
+import { currentClubs, currentPlayersAt } from "../football/clubs/players";
 import { heldCodesIn } from "../squads/squadPlace";
 import { waiverRowsIn } from "../waivers/waiverPlayers";
 import { undraftedDone } from "./draftRow";

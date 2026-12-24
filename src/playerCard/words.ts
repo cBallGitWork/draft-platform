@@ -1,6 +1,6 @@
 // What the player card says, in one place for Craig to change in the pull request.
 
-import { assistWords } from "../../convex/football/commentary";
+import { assistWords } from "../../convex/football/matches/commentary";
 import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import { shownPosition } from "../../convex/positions/positionTables";
 import type { FirstRun } from "../myTeam/claims/words";

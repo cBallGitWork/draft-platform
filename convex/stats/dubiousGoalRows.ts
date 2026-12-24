@@ -1,7 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { dubiousGoalsLockMs, statCorrectionWindowMs } from "../admin/platformSettings";
-import { heldChunks, linesOf, writeChunks } from "../football/commentaryChunks";
+import { heldChunks, linesOf, writeChunks } from "../football/matches/commentaryChunks";
 import { settledByStats, type RuledAssist } from "../football/feed/sportmonksAssists";
 import { sportmonksCommentary } from "../football/feed/sportmonksCommentary";
 import { answered, goalAnswered, type SaidOfGoal } from "../football/feed/sportmonksDubiousGoals";

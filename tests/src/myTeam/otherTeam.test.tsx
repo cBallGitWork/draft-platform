@@ -20,7 +20,7 @@ import type { MyTeamData } from "../../support/src/myTeam.harness";
 import { league, manager, managerIn, miniBeta, openApp } from "../../support/src/shell.harness";
 import { silenceConsoleError } from "../../support/convex/test.harness";
 import { drawn, teamPaintShown, wordsInk } from "../../support/src/teamPaint";
-import { INKS } from "../../../convex/football/clubColours";
+import { INKS } from "../../../convex/football/clubs/clubColours";
 
 const POTATOES: OtherSquad = {
   teamName: "Saka Potatoes",
