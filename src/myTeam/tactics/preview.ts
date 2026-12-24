@@ -19,6 +19,8 @@ import type { PlayerFlag } from "../../../convex/shared/playerAvailability";
 import type { Position } from "../../../convex/positions/positionTables";
 import { classicFormationsOf, FIRST_RULES, instructionsOf } from "../../../convex/rules/firstRules";
 import { keptOrSwitched } from "../../../convex/lineup/instructions";
+import { instructionPointsOf } from "../../../convex/lineup/instructionsWords";
+import { FIRST_INSTRUCTION_SCORING } from "../../../convex/scoring/draftedInstructionScoring";
 import { nextByDeadlines } from "../../../convex/gameweeks/nextGameweek";
 import { previewAtLimits, previewGameMode, previewGameweek, previewSaves } from "../../shared/preview";
 import { previewSeason } from "../../shared/previewDraw";
@@ -123,6 +125,8 @@ const positionsOf = new Map(squad.map(({ playerCode, positions }) => [playerCode
 const nameOf = (playerCode: number) => squad.find((member) => member.playerCode === playerCode)!.name;
 
 const instructions = [...instructionsOf(FIRST_RULES)];
+/** The first instructions' points, as the site's scoring holds them once they go in (spec/05 `S05.80`). */
+const instructionPoints = instructionPointsOf({ ...FIRST_SCORING_WITH_ROLES, instructions: [...FIRST_INSTRUCTION_SCORING] });
 
 const tacticsWith = ({ starters, bench, classicFormation, instructions: picked }: EditedLineup): Tactics => ({
   kind: "open",
@@ -146,6 +150,7 @@ const tacticsWith = ({ starters, bench, classicFormation, instructions: picked }
   },
   mode: previewGameMode,
   runs: [...FIRST_RUNS],
+  instructionPoints,
 });
 
 /** The first lineup, each starter in his cell, then the bench: the matchup's preview plays it. */
