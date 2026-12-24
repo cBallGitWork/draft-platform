@@ -62,7 +62,6 @@ export function TacticsToolbar({
   canUndo,
   onUndo,
   onQuickPick,
-  saved,
   switchedNote,
   problem,
   standing,
@@ -91,8 +90,6 @@ export function TacticsToolbar({
   onUndo: () => void;
   /** Fills the formation with the best eleven by stars (spec/05, Moving players). */
   onQuickPick: () => void;
-  /** When the last save landed, in words (words.ts `savedWords`); null with none since the last move. */
-  saved: string | null;
   problem: string | null;
   /** What stops the eleven on the pitch standing, in words; null while nothing does. */
   standing: string | null;
@@ -122,8 +119,6 @@ export function TacticsToolbar({
           <Status words={standing} className={problem === null ? `${ALERT_IN_ROW} font-semibold` : "sr-only"} />
           <Problem problem={problem} className={ALERT_IN_ROW} />
         </span>
-        {/* In the row's own room, so a save never moves the pitch under his hand. */}
-        <Status words={saved} className="-my-1.5 min-w-0 grow basis-24 text-right leading-4 text-soft" />
         <span className="ml-auto flex gap-2">
           {/* Never disabled, which would drop the focus of whoever undid the last move by keyboard. */}
           <button type="button" aria-disabled={!canUndo} onClick={onUndo} className={canUndo ? TOOLBAR_BUTTON : "action-idle lg:px-3 lg:text-data"}>
