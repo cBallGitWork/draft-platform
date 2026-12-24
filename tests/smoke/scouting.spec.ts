@@ -15,6 +15,8 @@ import { previewUrl } from "../support/smoke/previewUrl";
 const PLAYERS_PAGE = 17;
 /** The narrowest window with Scouting's two columns side by side (Tailwind's lg), so its narrowest panel. */
 const NARROWEST_DESK = { width: 1024, height: 900 };
+/** Tailwind's sm, where the list's figures come back, so its widest list in the narrowest window. */
+const JUST_PAST_PHONE = { width: 640, height: 900 };
 
 test.describe("Scouting's Players tab, on the dev server's preview", { tag: "@dev" }, () => {
   test("opens on free agents, finds by name, opens a player's panel and compares him with yours", async ({ page }) => {
@@ -57,6 +59,15 @@ test.describe("Scouting's Players tab, on the dev server's preview", { tag: "@de
     await page.getByRole("button", { name: selectPlayerLabel("Salah", "W") }).click();
     await page.getByRole("button", { name: compareWithYourWords("W", "Saka") }).click();
     await expect(page.getByRole("region", { name: COMPARE_YOURS_TITLE }).getByRole("table")).toBeVisible();
+    await expectPageSound(page);
+  });
+
+  // Replaying that seed on later code found the page 661 wide at 642 (#3475): from Tailwind's sm,
+  // where the list's figures come back, the list scrolls sideways in its own panel, never the page.
+  test("lists players in a window just past the phone's without widening the page", async ({ page }) => {
+    await page.setViewportSize(JUST_PAST_PHONE);
+    await page.goto(previewUrl(SCOUTING_PATH, "manager"));
+    await expect(page.getByRole("region", { name: PLAYERS_TITLE }).getByRole("rowheader")).toHaveCount(PLAYERS_PAGE);
     await expectPageSound(page);
   });
 });

@@ -102,30 +102,33 @@ export function PlayersTable({
   const shown: readonly Column[] = ["positions", "name", "nextMatches", ...(withStatus ? (["owner"] as const) : []), ...FIGURES, ...(stat === null ? [] : (["stat"] as const))];
   const minute = useMinute();
   const noPointsWords = period !== "season" ? noPeriodPointsWords : noSeasonPointsWords(pointsSeason);
+  // Too narrow a window for every column scrolls the list in its own panel, never the page (#3475).
   return (
-    <table className="w-full border-collapse">
-      <ColumnHeads
-        columns={{ ...columns, ...seasonColumns(pointsSeason), ...periodColumns(period, periodGameweeks), stat: statHead(stat) }}
-        shown={shown}
-        classOf={(column) => `${cellClasses(column)}${column === sort.by ? ` ${SORTED.head}` : ""}`}
-        sort={{ ...sort, sortable: SORTABLE, sortBy }}
-        deskRow
-      />
-      <tbody>
-        {players.map((player) => (
-          <tr
-            key={player.code}
-            aria-current={selected === player.code || undefined}
-            onClick={() => select(player)}
-            className="cursor-pointer border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge lg:h-row"
-          >
-            {shown.map((column) => (
-              <PlayerCell key={column} column={column} sorted={column === sort.by} player={player} noPointsWords={noPointsWords} leagueId={leagueId} beside={beside} shortlisted={shortlisted.has(player.code)} minute={minute} />
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse">
+        <ColumnHeads
+          columns={{ ...columns, ...seasonColumns(pointsSeason), ...periodColumns(period, periodGameweeks), stat: statHead(stat) }}
+          shown={shown}
+          classOf={(column) => `${cellClasses(column)}${column === sort.by ? ` ${SORTED.head}` : ""}`}
+          sort={{ ...sort, sortable: SORTABLE, sortBy }}
+          deskRow
+        />
+        <tbody>
+          {players.map((player) => (
+            <tr
+              key={player.code}
+              aria-current={selected === player.code || undefined}
+              onClick={() => select(player)}
+              className="cursor-pointer border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge lg:h-row"
+            >
+              {shown.map((column) => (
+                <PlayerCell key={column} column={column} sorted={column === sort.by} player={player} noPointsWords={noPointsWords} leagueId={leagueId} beside={beside} shortlisted={shortlisted.has(player.code)} minute={minute} />
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
