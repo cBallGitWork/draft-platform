@@ -63,5 +63,19 @@ export const manColumns = {
 } as const;
 export { figureOrNone, noFigureWords };
 
+/** The picked man's stats (#3881; S07.16, S07.17; docs/design/approved/admin-matches/1440-newer.png):
+ *  the figure column is full time's worked-out one where any is, Sportmonks' otherwise. */
+export const statColumns = (workedOut: boolean) => ({
+  stat: { short: "Stat", long: "Stat" },
+  figure: workedOut ? { short: "Worked out", long: "Worked out at full time" } : { short: "Sportmonks", long: "Sportmonks' figure" },
+  take: { short: "Take", long: "Take Sportmonks' figure" },
+  yours: { short: "Yours", long: "Your figure" },
+});
+export const takeWords = (figure: number) => `Take ${figure}`;
+export const takeLabel = (figure: number, stat: string) => `Take ${figure}, Sportmonks' ${stat.toLowerCase()}`;
+export const yoursLabel = (stat: string) => `${stat}: yours`;
+export const anotherStatWords = "Another stat";
+export const saveStatsWords = "Save his stats";
+
 /** Past the newest the log shows, said as the late corrections say it. */
 export { newestShownWords as moreMovesWords } from "../words";

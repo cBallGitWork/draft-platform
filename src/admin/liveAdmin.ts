@@ -35,6 +35,7 @@ const useMatchMarks: AdminSeam["useMatchMarks"] = () => useQuery(api.admin.match
 
 /** No match asks the server nothing. */
 const useMatch: AdminSeam["useMatch"] = (fixtureCode) => useQuery(api.admin.matchStatReads.matchOf, fixtureCode === null ? "skip" : { fixtureCode });
+const usePlayerMatchStats: AdminSeam["usePlayerMatchStats"] = (fixtureCode, playerCode) => useQuery(api.admin.matchStatReads.playerStatsOf, { fixtureCode, playerCode });
 
 const useTestModeOn: AdminSeam["useTestModeOn"] = () => useQuery(api.admin.testMode.isOn, {});
 
@@ -66,6 +67,8 @@ export function useLiveAdmin(): AdminSeam {
   const setAvailability = useMutation(api.availability.availability.set);
   const savePlatformSettings = useMutation(api.admin.platformSettings.save);
   const moveMatch = useMutation(api.gameweeks.matchMoves.move);
+  const setMatchStat = useMutation(api.admin.matchStatEdits.setStat);
+  const clearMatchStat = useMutation(api.admin.matchStatEdits.clearStat);
   const setDeadline = useMutation(api.admin.testMode.setDeadline);
   const nextDeadline = useMutation(api.admin.testMode.nextDeadline);
   const resetLeague = useMutation(api.admin.testMode.resetLeague);
@@ -83,6 +86,7 @@ export function useLiveAdmin(): AdminSeam {
       useMatchMoveLog,
       useMatchMarks,
       useMatch,
+      usePlayerMatchStats,
       useFoundPlayers,
       usePlayer,
       useFeeds,
@@ -100,6 +104,8 @@ export function useLiveAdmin(): AdminSeam {
       setAvailability: (code, availability) => refusalOf(() => setAvailability({ code, availability }), "Setting a player's availability", changeFailedWords),
       savePlatformSettings: (settings) => refusalOf(() => savePlatformSettings(settings), "Saving the site's settings", changeFailedWords),
       moveMatch: (fixtureCode, gameweek) => answerOf(() => moveMatch({ fixtureCode, gameweek }), "Moving a match", changeFailedWords),
+      setMatchStat: (fixtureCode, playerCode, stat, value) => refusalOf(() => setMatchStat({ fixtureCode, playerCode, stat, value }), "Setting a match stat", changeFailedWords),
+      clearMatchStat: (fixtureCode, playerCode, stat) => refusalOf(() => clearMatchStat({ fixtureCode, playerCode, stat }), "Clearing a match stat", changeFailedWords),
       setDeadline: (gameweek, deadline) => refusalOf(() => setDeadline({ gameweek, deadline }), "Setting a deadline", changeFailedWords),
       nextDeadline: () => answerOf(() => nextDeadline({}), "Moving on to the next deadline", changeFailedWords),
       resetLeague: (leagueId) => refusalOf(() => resetLeague({ leagueId }), "Resetting a league", changeFailedWords),
@@ -127,6 +133,8 @@ export function useLiveAdmin(): AdminSeam {
       setAvailability,
       savePlatformSettings,
       moveMatch,
+      setMatchStat,
+      clearMatchStat,
     ],
   );
 }

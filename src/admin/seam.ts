@@ -71,6 +71,13 @@ export type AdminSeam = {
   /** A match's goals and each side's men who played, live (a hook): undefined while it loads, and
    *  for no match (null). */
   useMatch(fixtureCode: number | null): PlayedMatch | undefined;
+  /** One man's figures in a match, Sportmonks', worked out and his, live (a hook): undefined while
+   *  they load (spec/07 S07.16, S07.17). */
+  usePlayerMatchStats(fixtureCode: number, playerCode: number): PlayerMatchStats | undefined;
+  /** Sets his figure for a man's stat in a match, standing over every later read (spec/07 S07.17). */
+  setMatchStat(fixtureCode: number, playerCode: number, stat: string, value: number): Change;
+  /** Clears his figure: Sportmonks' or the worked-out one counts again (spec/07 S07.17). */
+  clearMatchStat(fixtureCode: number, playerCode: number, stat: string): Change;
   /** Moves the match to `gameweek`, or with null clears his move (spec/07 `S07.9`): resolves with
    *  the warnings about the deadline it moved, or with the words saying why it was refused. */
   moveMatch(fixtureCode: number, gameweek: number | null): Promise<{ warnings: string[] } | string>;
@@ -101,3 +108,4 @@ export type AdminSeam = {
 export type TestLeagues = FunctionReturnType<typeof api.admin.testMode.leagues>;
 export type MatchMarks = FunctionReturnType<typeof api.admin.matchStatReads.tabMarks>;
 export type PlayedMatch = FunctionReturnType<typeof api.admin.matchStatReads.matchOf>;
+export type PlayerMatchStats = FunctionReturnType<typeof api.admin.matchStatReads.playerStatsOf>;

@@ -15,6 +15,7 @@ import type {
   PlatformSettings,
   PlayedMatch,
   PlayerForAdmin,
+  PlayerMatchStats,
   PositionsQueue,
   TestLeagues,
 } from "../../../src/admin/seam";
@@ -56,6 +57,8 @@ export type AdminData = {
   matchMarks?: MatchMarks;
   /** Each played match the tab can open, by its code: one not played yet has no goals or men. */
   playedMatches?: Record<number, PlayedMatch>;
+  /** Each man's figures the tab can open, by his code (S07.16, S07.17): none held unless a test says. */
+  playerMatchStats?: Record<number, PlayerMatchStats>;
   /** Whether test mode is on (spec/20 S20.25): off, as on the live site, unless a test says. */
   testMode?: boolean;
   /** The leagues test mode's reset offers (S20.26): none unless a test says. */
@@ -107,6 +110,7 @@ export function fakeAdmin({
   moveLog,
   matchMarks = { total: { noStats: 0, newer: 0 }, matches: [] },
   playedMatches = {},
+  playerMatchStats = {},
   testMode = false,
   testLeagues = { leagues: [], more: false },
   botLeagues = { leagues: [], more: false },
@@ -138,6 +142,9 @@ export function fakeAdmin({
     useMatchMoveLog: vi.fn<AdminSeam["useMatchMoveLog"]>(() => moveLog),
     useMatchMarks: vi.fn<AdminSeam["useMatchMarks"]>(() => matchMarks),
     useMatch: vi.fn<AdminSeam["useMatch"]>((code) => (code === null ? undefined : (playedMatches[code] ?? NOT_PLAYED))),
+    usePlayerMatchStats: vi.fn<AdminSeam["usePlayerMatchStats"]>((_fixtureCode, playerCode) => playerMatchStats[playerCode] ?? { locked: false, stats: [] }),
+    setMatchStat: vi.fn<AdminSeam["setMatchStat"]>(async () => null),
+    clearMatchStat: vi.fn<AdminSeam["clearMatchStat"]>(async () => null),
     moveMatch: vi.fn<AdminSeam["moveMatch"]>(async () => ({ warnings: [] })),
     useTestModeOn: vi.fn<AdminSeam["useTestModeOn"]>(() => testMode),
     setDeadline: vi.fn<AdminSeam["setDeadline"]>(async () => null),
