@@ -7,14 +7,15 @@ import { afterRunLogged } from "../../admin/feedStatuses";
 import { sportmonksSyncFields, syncTrigger } from "../../schema";
 import { writeScores } from "../matchScores";
 import { NO_WRITES, syncFixtures, syncTable } from "../footballRows";
-import { mapSportmonks, readSportmonksPayloads, SEEDED_COMPETITIONS, sportmonksToken, type SportmonksCompetition } from "./sportmonks";
+import { mapSportmonks, readSportmonksPayloads, SEEDED_COMPETITIONS, seasonStart, sportmonksToken, type SportmonksCompetition } from "./sportmonks";
 import { calledNeverPlayed } from "./sportmonksMatch";
-import type { RawStage } from "./sportmonksRaw";
+import type { RawLeague, RawStage } from "./sportmonksRaw";
+import { readStandings, standingsOf } from "./sportmonksStandings";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
 
 // Sportmonks' six-hourly read stored (#1391): each competition that is on (#1414), its clubs,
-// players, rounds and fixtures (footballRows.ts, #3467, #3468) and each match's score
-// (matchScores.ts, #3469) into the site's own tables, every row naming its competition, by
+// players, rounds and fixtures (footballRows.ts, #3467, #3468), each match's score
+// (matchScores.ts, #3469) and its table (sportmonksStandings.ts, S18.2) into the site's own tables, every row naming its competition, by
 // a cron on the live site and by hand on staging (`S20.8`). The site reads the Premier League's rows
 // alone (shared/competitions.ts), so another competition's change nothing it shows. Each competition's
 // run is its own row the feeds page judges, and a failed one emails the admin, as every feed's does,
@@ -67,6 +68,8 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
     // After the fixtures, whose kickoffs say which matches ended long before this read.
     const scores = await writeScores(ctx, { readBy: "sixHourly", competition, readAt: ranAt }, football.scores);
     if (competition === PREMIER_LEAGUE) await markNeverPlayed(ctx, payloads.schedule);
+    // The real table last (S18.2), so one refused or changed fails the run with the rest held.
+    const standings = football.betweenSeasons ? undefined : await syncStandings(ctx, token, competition, payloads.league);
     return {
       ok: true as const,
       clubs,
@@ -75,9 +78,17 @@ async function syncCompetition(ctx: ActionCtx, token: string, competition: numbe
       rounds,
       ...(football.betweenSeasons && { betweenSeasons: true as const }),
       scores,
+      ...(standings && { standings }),
     };
   });
   await ctx.runMutation(internal.football.sportmonks.sportmonksSync.record, { competition, trigger, ranAt, outcome });
+}
+
+/** The competition's table for its current season read and written. */
+async function syncStandings(ctx: ActionCtx, token: string, competition: number, league: RawLeague) {
+  const current = league.currentseason!;
+  const rows = standingsOf(await readStandings(token, current.id));
+  return await ctx.runMutation(internal.football.sportmonks.sportmonksStandings.writeStandings, { competition, season: seasonStart(current), rows });
 }
 
 /** Each match Sportmonks calls abandoned or awarded marked never played (S05.6, S05.70), after the

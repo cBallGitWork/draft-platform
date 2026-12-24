@@ -88,6 +88,8 @@ export const sportmonksSyncFields = {
       /** True when Sportmonks sent no fixtures between seasons, so none were upserted or marked. */
       betweenSeasons: v.optional(v.literal(true)),
       scores: scoreWrites,
+      /** The clubs of the table read (S18.2): absent between seasons, and on runs before #3824. */
+      standings: v.optional(tableWrites),
     }),
     failure,
   ),

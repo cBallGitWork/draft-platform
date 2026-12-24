@@ -72,6 +72,10 @@ export const METADATA = { formation: 159, lineupConfirmed: 572 } as const;
 /** Sportmonks' v3 type for each stat it totals for a side; seen in real reads on 22 Dec 2026. */
 export const SM_TEAM_STAT = { shots: 42, shotsOnTarget: 86, possession: 45, corners: 34, yellowCards: 84 } as const satisfies Partial<Record<keyof SideTeamStats, number>>;
 
+/** Sportmonks' v3 type for each figure of a club's record in a table (`standings` `details`), as its
+ *  docs give them: not yet seen in a real read, so one missing fails the run, naming it. */
+export const SM_STANDING = { played: 129, won: 130, drawn: 131, lost: 132, goalsFor: 133, goalsAgainst: 134, goalDifference: 179 } as const;
+
 /** Stats Sportmonks sends as an object and the site doesn't read, left out by name: 172863, a
  *  man's rating split into attacking, passing, defending, duels, possession, goalkeeping and
  *  discipline (first sent in gameweek 13, 2026/27). Any other stat that isn't a number still throws. */

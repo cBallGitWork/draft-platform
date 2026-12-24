@@ -55,6 +55,11 @@ export function scheduleUrl(seasonId: number): string {
   return `${SPORTMONKS_API_BASE}/schedules/seasons/${seasonId}`;
 }
 
+/** A season's table, each club's row with its record (`details`), as the feed works it out (spec/18 `S18.2`). */
+export function standingsUrl(seasonId: number): string {
+  return `${SPORTMONKS_API_BASE}/standings/seasons/${seasonId}?include=details`;
+}
+
 /** Up to `MULTI_FIXTURES_MAX` matches in one read, each with `includes`. */
 const fixturesUrl = (fixtureIds: number[], includes: string) => `${SPORTMONKS_API_BASE}/fixtures/multi/${fixtureIds.join(",")}?include=${includes}`;
 
