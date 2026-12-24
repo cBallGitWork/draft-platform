@@ -9,7 +9,8 @@
 # so those merge on green (Craig, 4 Nov 2026). Checks still gate the merge: the approval
 # does not merge anything, and `lane:craig` on the same pull request withholds it; adding `lane:craig` later takes a
 # given approval back (the withdraw job).
-# Needs the repo setting "Allow GitHub Actions to create and approve pull requests".
+# Needs the repo setting "Allow GitHub Actions to create and approve pull requests", and the Actions policy that lets
+# this one file run on pull_request_target (docs/PLAN.md, "Removing the bottleneck").
 name: lane-auto
 
 # pull_request_target runs main's copy of this file, never the pull request's, so a pull request can't edit the rule
