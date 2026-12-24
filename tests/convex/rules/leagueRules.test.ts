@@ -129,6 +129,8 @@ describe("a commissioner's change", () => {
       kind: "rulesChanged",
       fromGameweek: 9,
       changed: ["format", "doubleGameweek"],
+      was: { format: "headToHead", doubleGameweek: "bothMatches" },
+      now: { format: "totalPoints", doubleGameweek: "bestMatch" },
     });
   });
 

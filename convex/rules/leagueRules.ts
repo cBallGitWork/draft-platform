@@ -23,6 +23,7 @@ import { scheduledMatches } from "../gameweeks/leagueDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { pickTimeChanging } from "../draft/draftPickTime";
 import { savedWithoutCommissioner } from "../trades/tradeReviewers";
+import { settingsChanged } from "./leagueSettingsPart";
 
 // A league's rules, held as data (spec/03; #25): a new league copies the admin's default rules, and
 // its commissioner changes them from the next gameweek, so a past gameweek keeps the rules it had.
@@ -216,7 +217,8 @@ async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: str
   await ctx.db.insert("leagueRules", { leagueId, fromGameweek, ...savedForm(rules, latestRow === undefined ? undefined : changed) });
   // New run times or deadlines can bring the league's next waiver or offer check sooner (#1998).
   await checkSoon(ctx, leagueId);
-  await recordEvent(ctx, leagueId, email, { kind: "rulesChanged", fromGameweek, changed });
+  const told = latestRow === undefined ? {} : settingsChanged(latestRow.rules, rules);
+  await recordEvent(ctx, leagueId, email, { kind: "rulesChanged", fromGameweek, changed, ...told });
   return fromGameweek;
 }
 
