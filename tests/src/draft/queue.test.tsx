@@ -154,7 +154,7 @@ describe("the do-not-draft list", () => {
 });
 
 describe("auto-pick", () => {
-  it("off it: his timeouts against the league's limit, and Turn auto-pick on", async () => {
+  it("off it: his missed picks against the league's limit, and Turn auto-pick on", async () => {
     const app = openDraft({ board: { ...emptyBoard, yourAutoPick: { on: false, timeouts: 1, limit: 2 } } });
     const panel = await autoPickPanel();
     expect(panel.textContent).toContain(`Missed picks 1 of 2. ${missedPicksWords(2)}`);
@@ -162,7 +162,7 @@ describe("auto-pick", () => {
     expect(app.draft.listChanges.turnOnAutoPick).toHaveBeenCalledWith(league.leagueId);
   });
 
-  it("with a limit of one: says 1 timeout, not 1 timeouts", async () => {
+  it("with a limit of one: says it in the singular", async () => {
     openDraft({ board: { ...emptyBoard, yourAutoPick: { on: false, timeouts: 0, limit: 1 } } });
     expect((await autoPickPanel()).textContent).toContain("Missed picks 0 of 1. After 1 missed pick you go on auto-pick."); // one-home-ok: pins the singular the words build
   });
