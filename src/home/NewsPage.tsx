@@ -20,6 +20,8 @@ import {
   leftToWords,
   LETTER_TITLE,
   letGoWords,
+  lostLabelWords,
+  lostNoteWords,
   moveDayWords,
   newestFirstWords,
   newsColumns,
@@ -29,6 +31,7 @@ import {
   NEWS_TITLE,
   noNewsWords,
   olderMovesWords,
+  stillOnTeamWords,
   swapWords,
   teamFilterLabel,
   tradedNames,
@@ -227,7 +230,9 @@ function MoveRow({ move, shared }: { move: NewsMove; shared: Shared }) {
           </th>
           <td className={CELL}>{move.joined !== null && <NewsPlayer player={move.joined} />}</td>
           <td className={CELL}>{move.left !== null && <NewsPlayer player={move.left} />}</td>
-          <td className={`${cellClasses("note")} text-soft`}>{move.fromTeamName !== null && fromTeamWords(move.fromTeamName)}</td>
+          <td className={`${cellClasses("note")} text-soft`}>
+            {move.kind === "playerLostFromData" ? stillOnTeamWords : move.fromTeamName !== null && fromTeamWords(move.fromTeamName)}
+          </td>
         </>
       )}
     </tr>
@@ -247,6 +252,9 @@ function Detail({ move, leagueId }: { move: NewsMove; leagueId: Id<"leagues"> })
     );
   }
   const { joined, left, teamName, fromTeamName, toWaivers } = move;
+  if (move.kind === "playerLostFromData") {
+    return <Panel {...frame}>{left !== null && <DetailSide label={lostLabelWords(teamName)} leagueId={leagueId} players={[left]} note={lostNoteWords} />}</Panel>;
+  }
   return (
     <Panel {...frame}>
       {joined !== null && <DetailSide label={gotWords(teamName)} leagueId={leagueId} players={[joined]} note={fromTeamName === null ? undefined : fromTeamWords(fromTeamName)} />}

@@ -3,6 +3,8 @@
 
 import { failedWords, menuWords, SEASON_POINTS_WORDS, seasonPointsHead } from "../shared/words";
 import { gameweekShort } from "../shared/when/words";
+import { hoursWords } from "../../convex/shared/time";
+import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 
 export { foundListLabel, freeAgentWords, noManagerWords, noneFoundWords, ofMostWords, playerCardWords, playersCount, searchingWords, squadTableLabel } from "../shared/words";
 
@@ -46,8 +48,8 @@ export const moveToLabel = "Move to"; // one-home-ok: the words of this kept els
 export const moveWords = "Move";
 export const releaseWords = {
   button: "Release",
-  /** Beside the button: a released player can be signed at once, with no bids. */
-  then: "then a free agent",
+  /** Beside the button: a released player goes on waivers, as a manager's drop does (S15.21). */
+  then: `then open to bids for ${hoursWords(WAIVER_MS)}`,
   confirm: (name: string, teamName: string) => `Release ${name} from ${teamName}?`,
   yes: "Release him",
   no: "Keep him", // one-home-ok: the words of this kept elsewhere are another feature's, which featureImports keeps out

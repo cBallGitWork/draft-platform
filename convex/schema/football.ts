@@ -171,7 +171,7 @@ export const footballTables = {
   /** A club's total points in a season's Premier League table, set by the admin for a points
    *  deduction in place of what its results earn (spec/18, The table: "you hard override the total
    *  points", Craig, 1 Nov 2026; #898). `season` is the year it starts. No row: its results' total. */
-  plPointsOverrides: defineTable({ season: v.number(), clubCode: v.number(), points: v.number() }).index("by_season_and_clubCode", [
+  clubPointsOverrides: defineTable({ season: v.number(), clubCode: v.number(), points: v.number() }).index("by_season_and_clubCode", [
     "season",
     "clubCode",
   ]),

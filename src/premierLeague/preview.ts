@@ -3,8 +3,8 @@
 // the rest to come; earlier gameweeks finished but one match postponed, later ones to come; the
 // table worked out from them. Made-up scores.
 
-import { placesMoved, plTable } from "../../convex/football/plTable";
-import { COMPETITION_TIE_BREAKS } from "../../convex/football/tieBreaks";
+import { competitionTable, placesMoved } from "../../convex/football/competitionTable/competitionTable";
+import { COMPETITION_TIE_BREAKS } from "../../convex/football/competitionTable/tieBreaks";
 import { seasonGameweeks } from "../../convex/gameweeks/usedGameweeks";
 import { previewClubs, previewDone, previewGameweek, previewSeasonGameweeks, proLeague } from "../shared/preview";
 import { previewIdOf } from "../shared/previewDraw";
@@ -104,7 +104,7 @@ export function previewFullTimeGoals({ fixtureCode }: Pick<GameweekMatch, "fixtu
   return [goals(gameweek, index, 0), goals(gameweek, index, 1)];
 }
 
-/** The table from the made-up results by the server's own rules (plTable.ts): the current
+/** The table from the made-up results by the server's own rules (competitionTable.ts): the current
  *  gameweek's live and half-time matches count as they stand, so it is provisional. */
 const resultsOf = (played: readonly GameweekMatch[]) =>
   played.flatMap(({ home, away, score }) =>
@@ -123,10 +123,10 @@ const pages = new Map(
   ),
 );
 const unplayed = [...matches.values()].flat().filter(({ score }) => score === null || score.state === "upcoming");
-const tableOf = (counted: typeof results) => plTable(CLUBS, counted, { competition: COMPETITION_TIE_BREAKS.premierLeague, seasonOver: false, unplayed });
+const tableOf = (counted: typeof results) => competitionTable(CLUBS, counted, { competition: COMPETITION_TIE_BREAKS.premierLeague, seasonOver: false, unplayed });
 const rows = tableOf(results);
 /** The current gameweek is live: each club's places moved since it began, by the server's rule
- *  (plStandings.ts), the table again without its matches. */
+ *  (standings.ts), the table again without its matches. */
 const before = resultsOf([...matches].flatMap(([gameweek, gameweekMatches]) => (gameweek === CURRENT ? [] : gameweekMatches)));
 const moved = placesMoved(tableOf(before), rows);
 const standings = {

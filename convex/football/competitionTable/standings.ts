@@ -1,13 +1,13 @@
 import { v, type Infer } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
-import { query, type QueryCtx } from "../_generated/server";
-import { clubRecord } from "../schema";
-import { currentFixtures, heldFixturesSeason } from "../shared/fixtures";
-import { callerEmail } from "../shared/leagueAccess";
-import { clubOf, currentClubs, type Club } from "../shared/players";
-import { isPlaying, scoreOf } from "./matchScores";
-import { seasonPointsOverrides } from "./plPointsOverrides";
-import { placesMoved, plTable, type PlMatch, type PlResult } from "./plTable";
+import type { Doc } from "../../_generated/dataModel";
+import { query, type QueryCtx } from "../../_generated/server";
+import { clubRecord } from "../../schema";
+import { currentFixtures, heldFixturesSeason } from "../../shared/fixtures";
+import { callerEmail } from "../../shared/leagueAccess";
+import { clubOf, currentClubs, type Club } from "../../shared/players";
+import { isPlaying, scoreOf } from "../matchScores";
+import { competitionTable, placesMoved, type TableMatch, type TableResult } from "./competitionTable";
+import { seasonPointsOverrides } from "./clubPointsOverrides";
 import { COMPETITION_TIE_BREAKS } from "./tieBreaks";
 
 // The Premier League table for the section (#50; spec/18, The table: "P W D L GF GA GD Pts, worked
@@ -87,7 +87,7 @@ export async function standingsOf(ctx: QueryCtx, scored: readonly ScoredFixture[
  *  once. */
 async function tableMaker(ctx: QueryCtx) {
   // Clubs level on everything share a position in the order given: the Premier League's own
-  // practice is alphabetical (plTable.ts).
+  // practice is alphabetical (competitionTable.ts).
   const clubs = (await currentClubs(ctx))
     .map(clubOf)
     .toSorted((one, other) => one.name.localeCompare(other.name));
@@ -106,8 +106,8 @@ async function tableMaker(ctx: QueryCtx) {
     overrides.set(club, points);
   }
   return (scored: readonly ScoredFixture[]) => {
-    const results: PlResult<Club>[] = [];
-    const unplayed: PlMatch<Club>[] = [];
+    const results: TableResult<Club>[] = [];
+    const unplayed: TableMatch<Club>[] = [];
     let provisional = false;
     // The season is over once its last gameweek's matches are all at full time: a match never
     // played then is one of `unplayed`, holding back head-to-head only for its two clubs (C.17).
@@ -126,7 +126,7 @@ async function tableMaker(ctx: QueryCtx) {
       if (isPlaying(score.state)) provisional = true;
       results.push({ ...match, homeGoals: score.homeGoals, awayGoals: score.awayGoals });
     }
-    const rows = plTable(clubs, results, { competition: COMPETITION_TIE_BREAKS.premierLeague, seasonOver: seasonOver && results.length > 0, unplayed }, overrides);
+    const rows = competitionTable(clubs, results, { competition: COMPETITION_TIE_BREAKS.premierLeague, seasonOver: seasonOver && results.length > 0, unplayed }, overrides);
     return { rows, provisional };
   };
 }

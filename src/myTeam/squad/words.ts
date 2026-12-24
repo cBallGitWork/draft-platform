@@ -60,11 +60,13 @@ export const unnamedWords = (count: number) => `and ${count} missing`;
 export const noLimitsWords = "The league sets no squad limits.";
 
 export { squadTableLabel } from "../../shared/words";
+/** His season total is the one his card and Scouting show, so it leaves out what his roles earned (S12.52). */
+export const withoutRolePointsWords = "without role points";
 export const squadColumns = {
   number: { short: "No", long: "Squad number" },
   positions: { short: "Pos", long: "Positions, main first" },
   player: { short: "Player", long: "Player" },
-  season: seasonPointsHead,
+  season: { short: seasonPointsHead.short, long: `${seasonPointsHead.long}, ${withoutRolePointsWords}` },
   last: { short: "Last", long: lastPointsLong },
   appearances: statColumns.appearances,
   minutes: { short: "Mins", long: statNames.minutes },
@@ -100,6 +102,8 @@ export const panelRows = {
   next: nextMatchesShort,
 } as const;
 export const seasonWords = "Season";
+/** By his season total in the panel (S12.52). */
+export const seasonNoteWords = `(${withoutRolePointsWords})`;
 export const lastWords = "Last";
 export const formLabel = (gameweeks: number) => `Points in the league's last ${gameweeks} gameweeks, oldest first`;
 /** The panel's placeholders: each names what will show there. */

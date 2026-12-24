@@ -1,4 +1,4 @@
-import { COMPETITION_TABLE_LINES, type TableLine } from "../../convex/football/tableLines";
+import { COMPETITION_TABLE_LINES, type TableLine } from "../../convex/football/competitionTable/tableLines";
 import { ColumnHeads, DESK_ONLY_CELL } from "../ui/ColumnHeads";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
 import { GuideTerm } from "../ui/GuideTerm";

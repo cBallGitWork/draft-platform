@@ -1,0 +1,69 @@
+# The nightly seasons (spec/20 S20.29; #3077): `npm run simulate` plays two on the in-memory backend, spending nothing
+# on staging: bots draft and play 38 gameweeks, every score checked by the score checker, and 80 teams play 39. A red
+# night opens (or comments on) the `nightly-ci` issue with the seed that plays it again.
+#
+# A workflow of its own, never a job of verify.yml: live moves up only on a verify run that passed (scripts/promote.mjs),
+# so a season there would hold the morning's move for hours, and a red one would stop it. It blocks no merge either.
+name: season
+
+on:
+  # Started by the night's scheduled tests finishing on main. A night the lead's backstop starts them (lead.yml) plays
+  # no season: GitHub fires no workflow_run for a run started with a job's own token.
+  workflow_run:
+    workflows: [verify]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  play:
+    # a pull request from a fork's own `main` would match the branch filter above
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'pull_request'
+    name: ${{ matrix.season }}
+    runs-on: ubuntu-latest
+    concurrency:  # one of each season at a time: a second night's waits for the first
+      group: season-${{ matrix.season }}-${{ github.ref }}
+    timeout-minutes: 300  # the 80 teams took 2 hours 23 minutes on a runner (24 Dec 2026)
+    strategy:
+      fail-fast: false
+      matrix:
+        season: [draftedSeason, season.sim]
+    env:
+      SIM_SEED: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run simulate -- ${{ matrix.season }}
+
+  alert:
+    needs: play
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ALERT_LABEL: nightly-ci
+          SEED: ${{ github.run_number }}
+        run: |
+          body="A nightly season failed: $RUN_URL
+
+          Play it again with \`SIM_SEED=$SEED npm run simulate -- <season>\`, the season being the red job's name."
+          gh label create "$ALERT_LABEL" --color B60205 --description "the nightly CI run on main failed" --force
+          open=$(gh issue list --label "$ALERT_LABEL" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body "$body"
+          else
+            gh issue create --title "Nightly season failed on main" --label "$ALERT_LABEL" --body "$body"
+          fi

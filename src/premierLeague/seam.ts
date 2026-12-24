@@ -16,8 +16,8 @@ export type { ClubSquad, MatchMan, MatchMarks, MatchPageData, SquadPlayer };
 /** A match of one gameweek, its clubs and its newest score (football/matchScores:ofGameweek). */
 export type GameweekMatch = FunctionReturnType<typeof api.football.matchScores.ofGameweek>[number];
 /** The Premier League table, and whether a match in it is still being played
- *  (football/plStandings:ofSeason). */
-export type PlStandings = FunctionReturnType<typeof api.football.plStandings.ofSeason>;
+ *  (football/competitionTable/standings:ofSeason). */
+export type PlStandings = FunctionReturnType<typeof api.football.competitionTable.standings.ofSeason>;
 /** A club's page: its place, form, next match and season's matches (football/clubPage:ofClub). */
 export type ClubPageData = NonNullable<FunctionReturnType<typeof api.football.clubPage.ofClub>>;
 /** One of a club's matches, from its side. */

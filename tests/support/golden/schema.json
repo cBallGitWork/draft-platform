@@ -1081,7 +1081,7 @@
       }
     },
     {
-      "tableName": "plPointsOverrides",
+      "tableName": "clubPointsOverrides",
       "indexes": [
         {
           "indexDescriptor": "by_season_and_clubCode",
@@ -2092,6 +2092,15 @@
             },
             "optional": true
           },
+          "workedOut": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
+          },
           "state": {
             "fieldType": {
               "type": "union",
@@ -2200,6 +2209,13 @@
           "completeAt": {
             "fieldType": {
               "type": "number"
+            },
+            "optional": true
+          },
+          "workedOut": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
             },
             "optional": true
           },
@@ -6743,6 +6759,12 @@
                       },
                       "optional": false
                     },
+                    "toWaivers": {
+                      "fieldType": {
+                        "type": "boolean"
+                      },
+                      "optional": true
+                    },
                     "gone": {
                       "fieldType": {
                         "type": "literal",
@@ -6953,6 +6975,43 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "kind": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": "playerLostFromData"
+                      },
+                      "optional": false
+                    },
+                    "playerCode": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "playerName": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "teamId": {
+                      "fieldType": {
+                        "type": "id",
+                        "tableName": "teams"
+                      },
+                      "optional": false
+                    },
+                    "teamName": {
+                      "fieldType": {
+                        "type": "string"
                       },
                       "optional": false
                     }

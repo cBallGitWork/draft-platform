@@ -10,11 +10,13 @@ time, `seasonChain.test.ts`, two gameweeks from the draft's end to a waiver clai
 `testSeason.test.ts`, test mode's season on staging: a league drafted, played gameweek by gameweek
 from last season's, reset and drafted again.
 
-The season simulation, `tests/convex/simulation/season.sim.ts`, is not a test file: no project of
-`vitest.config.ts` runs it, and `npm run simulate` does (`vitest.simulate.config.ts`), by hand
-until a nightly job calls it (#2185). Six leagues of 80 teams play a seeded season of 39 gameweeks,
+The season simulations, `tests/convex/simulation/*.sim.ts`, are not test files: no project of
+`vitest.config.ts` runs them, and `npm run simulate` does (`vitest.simulate.config.ts`), every night
+in `.github/workflows/season.yml`. In `draftedSeason.sim.ts` two leagues of bots, one classic, draft
+and play 38 gameweeks in test mode, every score checked by the score checker (#3077). In
+`season.sim.ts` six leagues of 80 teams play a seeded season of 39 gameweeks,
 held to Convex's limits, in about an hour (the timings in `vitest.simulate.config.ts`, 14 Nov
-2026); it prints its seed, and `SIM_SEED=<seed> npm run simulate` plays one again.
+2026). Each prints its seed, and `SIM_SEED=<seed> npm run simulate -- <file>` plays one again.
 Its world is `tests/support/convex/seasonSimulation.harness.ts`, which `seasonWorld.test.ts` beside
 it checks on every pull request.
 

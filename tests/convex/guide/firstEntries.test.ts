@@ -53,15 +53,19 @@ const EXPLAINED: [said: string, entry: string][] = [
   ["joining with an invite", "Joining with an invite"],
   ["the draft order", "Draft order"], // one-home-ok: Craig's topic and its entry
   ["table tie-breaks", "Table tie-breaks"],
-  ["play-offs", "Play-offs"],
 ];
 
 /** The entries a league's own figure belongs to, which point to its settings (S23.8). */
-const POINTING = ["Squad and line-up", "The deadline", "Bids settle", "Trades and trade review", "Draft order", "Table tie-breaks", "Play-offs"]; // one-home-ok: the entries' titles
+const POINTING = ["Squad and line-up", "The deadline", "Bids settle", "Trades and trade review", "Draft order", "Table tie-breaks"]; // one-home-ok: the entries' titles
 
 describe("what the first Guide holds", () => {
   test.each(EXPLAINED)("S23.5: %s has an entry, %s", (_, title) => {
     expect(titles).toContain(title);
+  });
+
+  // One comes back with the play-offs themselves (spec/03 S03.6): until then it told managers of games nobody can set up.
+  test("S23.5: play-offs, which no league can set yet, have no entry", () => {
+    for (const { title, text } of drafted) expect(`${title} ${text}`).not.toMatch(/play-?offs?/i);
   });
 
   test("S23.6: the basics have a section of their own, first", () => {

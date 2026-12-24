@@ -13,15 +13,15 @@ const convex = vi.hoisted(() => ({ firstKickoffs: vi.fn(), ofGameweek: vi.fn(), 
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
     queries: {
-      "football/plGameweeks:firstKickoffs": convex.firstKickoffs,
+      "football/competitionTable/rounds:firstKickoffs": convex.firstKickoffs,
       "football/matchScores:ofGameweek": convex.ofGameweek,
-      "football/plStandings:ofSeason": convex.ofSeason,
+      "football/competitionTable/standings:ofSeason": convex.ofSeason,
       "match/matchPage:ofMatch": convex.ofMatch,
     },
   }),
 );
 
-test("it asks football/plGameweeks:firstKickoffs with nothing, and hands on what comes back", () => {
+test("it asks football/competitionTable/rounds:firstKickoffs with nothing, and hands on what comes back", () => {
   const gameweeks = { seasonGameweeks: 34, firstKickoffs: [{ gameweek: 1, firstKickoff: 1_000 }] };
   convex.firstKickoffs.mockReturnValue(gameweeks);
   expect(renderHook(() => livePremierLeague.useGameweeks()).result.current).toBe(gameweeks);
@@ -61,7 +61,7 @@ test("each is undefined while loading", () => {
   expect(renderHook(() => livePremierLeague.useMatch(A_LEAGUE_ID, NOW, 7)).result.current).toBeUndefined();
 });
 
-test("it asks football/plStandings:ofSeason with nothing, and hands on the table", () => {
+test("it asks football/competitionTable/standings:ofSeason with nothing, and hands on the table", () => {
   const table = { rows: [], provisional: false };
   convex.ofSeason.mockReturnValue(table);
   expect(renderHook(() => livePremierLeague.useStandings()).result.current).toBe(table);

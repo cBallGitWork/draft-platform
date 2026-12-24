@@ -53,10 +53,11 @@ function onePage(answer, what) {
   return answer;
 }
 
-/** Runs a command and resolves with how it ended and what it printed, never showing either. */
-export function captured(command, args, { cwd, input = "" } = {}) {
+/** Runs a command, with `env` in place of this process's settings if given, and resolves with how it
+ *  ended and what it printed, never showing either. */
+export function captured(command, args, { cwd, env, input = "" } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn(command, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => (stdout += chunk));

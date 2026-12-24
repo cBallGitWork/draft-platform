@@ -25,7 +25,7 @@ const useSetByHand: AdminSeam["useSetByHand"] = () => useQuery(api.availability.
 
 const usePlatformSettings: AdminSeam["usePlatformSettings"] = () => useQuery(api.admin.platformSettings.settings, {});
 
-const useGameweeks: AdminSeam["useGameweeks"] = () => useQuery(api.football.plGameweeks.firstKickoffs, {});
+const useGameweeks: AdminSeam["useGameweeks"] = () => useQuery(api.football.competitionTable.rounds.firstKickoffs, {});
 
 const useGameweekMatches: AdminSeam["useGameweekMatches"] = (gameweek) => useQuery(api.gameweeks.matchMoves.gameweekMatches, { gameweek });
 
