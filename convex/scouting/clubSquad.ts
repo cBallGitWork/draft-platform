@@ -10,7 +10,8 @@ import { memberOf } from "../shared/leagueAccess";
 import { currentPlayersAt, findClubByCode, isCurrent } from "../shared/players";
 import { MINUTES_STAT, STARTS_STAT } from "../stats/matchRecords";
 import { newestSeasonWithTotals } from "../stats/seasonStats";
-import { lastGameweeksTotals, periodPointsIn, periodPricingOf } from "./period";
+import { FORM_GAMEWEEKS } from "../squads/squadLimits";
+import { gameweeksPointsIn } from "./period";
 import { bySquadOrder } from "./clubSquadOrder";
 import { onWaiversIn, ownerTeamsIn } from "./playersList";
 import { currentScoutingPlayersAt, type ScoutingPlayer } from "./scoutingPlayers";
@@ -25,9 +26,6 @@ import { pointsPositions, shownSeasonPoints } from "./shownSeasonPoints";
 // the five gameweeks and the starts and minutes are all last season's, so a row agrees with itself
 // (Craig, 12 Nov 2026). The doubt chip is the screen's greyed placeholder for a man out or doubtful, as
 // My Team's is, so a row carries his availability (spec/06).
-
-/** How many finished gameweeks a row shows his points in (`S18.8`). */
-const CLUB_FORM_GAMEWEEKS = 5;
 
 /** How many of the club's scorers the header names (`S18.7`). */
 const TOP_SCORERS = 3;
@@ -93,13 +91,7 @@ export const ofClub = query({
     const how = await howPositionsCount(ctx, leagueId);
     const { lastSeason, pointsOf } = await shownSeasonPoints(ctx, leagueId, codes);
     const season = await newestSeasonWithTotals(ctx);
-    const form = await lastGameweeksTotals(ctx, CLUB_FORM_GAMEWEEKS);
-    const pricing = await periodPricingOf(ctx, form.season);
-    const pointsIn = await Promise.all(
-      form.gameweeks.map((gameweek) =>
-        periodPointsIn(ctx, leagueId, { ...form, matches: form.matches.filter((match) => match.gameweek === gameweek) }, pricing),
-      ),
-    );
+    const { gameweeks, pointsIn } = await gameweeksPointsIn(ctx, leagueId, FORM_GAMEWEEKS);
 
     const lineOf = await cardLinesIn(ctx, leagueId);
     const rowOf = async (player: ScoutingPlayer): Promise<SquadPlayer> => {
@@ -128,7 +120,7 @@ export const ofClub = query({
     const appearancesOf = new Map(players.map((player) => [player.code, player.totals?.season === season ? (player.totals.stats.appearances ?? 0) : 0]));
     const rows = await Promise.all(players.map(rowOf));
     return {
-      gameweeks: form.gameweeks,
+      gameweeks,
       pointsSeason: lastSeason,
       players: rows.toSorted(bySquadOrder),
       topScorers: topScorersOf(rows, (code) => appearancesOf.get(code) ?? 0),

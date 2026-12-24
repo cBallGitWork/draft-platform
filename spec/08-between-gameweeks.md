@@ -153,6 +153,10 @@ From `/grill trades` (25 Oct 2026).
   position. `S08.37`
 - On Trades' New offer tab, a player or pick held in a trade under a league vote shows "With the
   league" (Craig, 18 Nov 2026, #2654). `S08.33`
+- Trades' New offer tab shows each man's season points and his points in the last five finished
+  gameweeks beside his name, in both squads, so a manager can weigh up a deal without leaving the
+  page. A trade's players elsewhere still show only their position and club (Craig, 24 Dec 2026, on
+  the bots' playtest: "Yes, build and ship"). `S08.41`
 - A trade deadline is a league setting, off by default: no trades after a gameweek the
   commissioner picks.
 - An offer made during the trade deadline's gameweek closes once that gameweek's last match is
