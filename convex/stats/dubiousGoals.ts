@@ -23,7 +23,8 @@ import { dubiousGoalsOf, goalsClosed, goalsCloseAt, readMatchOf, rewriteGoals } 
 import { livePrintsOf, recordPrint } from "./livePrints";
 import { asRecord, ASSISTS, type PlayerMatchRecord } from "./matchRecords";
 import { matchRecordOf, statusOf } from "./matchRecordReads";
-import { lockIfDue, writeRecords, writeRows } from "./matchStats";
+import { lockIfDue } from "./matchStats";
+import { writeRecords, writeRows } from "./matchRecordWrites";
 
 // The admin's dubious goals (spec/24 S24.16, S24.19, S24.21; #2812): the goals the assist rules can't
 // be sure of, listed for his panel (#2814) and settled by him once for every league. The rules' pick
@@ -92,11 +93,12 @@ async function moveAssists(
   const status = await statusOf(ctx, fixtureCode);
   const prints = await livePrintsOf(ctx, fixtureCode);
   if (status !== null) {
-    await writeRecords(ctx, { competition, records, held, state: status.state });
+    // Built on his held stats, the admin's hand-set figures among them, so none is taken as the feed's (S07.17).
+    await writeRecords(ctx, { competition, records, held, state: status.state, byHand: true });
     await ctx.db.patch("matchStatsStatus", status._id, { lastReadAt: now });
   } else if (prints !== null) {
     // Still being played: no season row counts its records yet (livePrints.ts).
-    await writeRows(ctx, { competition, records, held, state: "provisional" });
+    await writeRows(ctx, { competition, records, held, state: "provisional", byHand: true });
     const moved = new Map(records.map((record) => [record.playerCode, recordPrint(record)]));
     const next = prints.prints.map(({ playerCode, print }) => ({ playerCode, print: moved.get(playerCode) ?? print }));
     await ctx.db.patch("liveMatchPrints", prints._id, { prints: next, readAt: now });
