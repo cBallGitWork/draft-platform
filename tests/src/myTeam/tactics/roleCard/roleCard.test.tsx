@@ -107,8 +107,8 @@ describe("the role card (#848)", () => {
 
   it("S23.11: hover help on both its Stat points labels, each opening the Guide's entry (#3291)", async () => {
     const text = "What a player earns for what he does.";
-    const entries = [{ entryId: "entry-stat-points" as Id<"guideEntries">, title: "Stat points", term: TERM_ENTRIES.statPoints }];
-    const guide = { sections: [{ sectionId: "section-scoring" as Id<"guideSections">, title: "Scoring", entries }], texts: { "Stat points": text } };
+    const entries = [{ entryId: "entry-stat-points" as Id<"guideEntries">, title: "Scoring's own", term: TERM_ENTRIES.statPoints }];
+    const guide = { sections: [{ sectionId: "section-scoring" as Id<"guideSections">, title: "Scoring", entries }], texts: { "Scoring's own": text } };
     openApp(MY_TEAM_PATH, manager, { myTeam: { tactics: SAVED, cardMatches: MATCHES }, guide });
     await userEvent.click(await screen.findByRole("button", { name: whoseRole(HAVERTZ.name) }));
     const links = within(roleCard(HAVERTZ.name)).getAllByRole("link", { name: new RegExp(`^${STAT_POINTS_WORDS}`) });

@@ -170,6 +170,7 @@ describe("loading the first Guide", () => {
     });
     expect(await awayEntry()).toBeUndefined();
     expect(await load()).toBe(0);
-    expect(await awayEntry()).toMatchObject({ title: "Away mode", term: "awayMode" });
+    const drafted = FIRST_GUIDE.flatMap(({ entries }) => entries).find((entry) => entry.term === "awayMode");
+    expect(await awayEntry()).toMatchObject({ title: drafted?.title, term: "awayMode" });
   });
 });

@@ -29,15 +29,16 @@ import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "../../support/src/teams.harness";
 const AWAY_TEXT = "Away mode sets your line-up while you can't.";
 const BIDS_TEXT = "Released players go on waivers, and bids on them are settled in order.";
 const awayEntry ="entry-away" as Id<"guideEntries">;
+const AWAY_TITLE = "Away from the site";
 const sections: GuideSection[] = [
-  { sectionId: "section-tactics" as Id<"guideSections">, title: "Tactics", entries: [{ entryId: awayEntry, title: "Away mode", term: TERM_ENTRIES.awayMode }] },
+  { sectionId: "section-tactics" as Id<"guideSections">, title: "Tactics", entries: [{ entryId: awayEntry, title: AWAY_TITLE, term: TERM_ENTRIES.awayMode }] },
 ];
 const awayTable = { leagueTable: leagueTableOf(["Ann's", "Bob's"], { autoTeams: ["Bob's"] }) };
 
 const awayChip = async () => within((await screen.findAllByRole("rowheader"))[1]).getByText(autoTeamWords);
 
 it("S23.11: a term's hover is its Guide entry's held text, and following it opens that entry", async () => {
-  const app = openApp(TABLE_PATH, manager, { table: awayTable, guide: { sections, texts: { "Away mode": AWAY_TEXT } } });
+  const app = openApp(TABLE_PATH, manager, { table: awayTable, guide: { sections, texts: { [AWAY_TITLE]: AWAY_TEXT } } });
   const chip = await awayChip();
   expect(chip.closest("a")?.getAttribute("title")).toBe(AWAY_TEXT);
   await userEvent.click(chip);
