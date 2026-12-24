@@ -22,6 +22,7 @@ function player(playerCode: number, positions: Position[], stars: Partial<Record
     positions,
     availability,
     unheld: false,
+    notPlaying: false,
     stars: Object.entries(stars).map(([position, value]) => {
       const [area, role] = rated[position as keyof typeof rated];
       return { area, role, stars: value };
@@ -82,6 +83,15 @@ describe("Quick Pick", () => {
     const fit = player(3, ["CB"], { CB: 1 });
     const draft = lineupOf([[KEEPER, GOAL], [unheld, BACK]], [fit]);
     expect(standing(quickPick(draft, [GOAL, BACK], [KEEPER, unheld, fit]))[cellKey(BACK)]).toBe(3);
+  });
+
+  it("S05.82: leaves out a man with no recent minutes while another can stand there, and picks him where nobody else can", () => {
+    // Isak has the stars, but no minutes lately; Thiago has fewer and just played.
+    const isak = { ...player(2, ["ST"], { ST: 5 }), notPlaying: true };
+    const thiago = player(3, ["ST"], { ST: 3 });
+    const back = { ...player(4, ["CB"], { CB: 4 }), notPlaying: true };
+    const draft = lineupOf([[KEEPER, GOAL], [isak, UP_FRONT]], [thiago, back]);
+    expect(standing(quickPick(draft, SHAPE, [KEEPER, isak, thiago, back]))).toEqual({ [cellKey(GOAL)]: 1, [cellKey(BACK)]: 4, [cellKey(UP_FRONT)]: 3 });
   });
 
   it('ranks "?" and "—" below any starred player', () => {

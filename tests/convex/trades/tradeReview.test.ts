@@ -88,7 +88,7 @@ describe("with no review", () => {
 
     expect(await w.offers()).toEqual([]);
     expect(await w.lettersTo(CAT)).toContainEqual({
-      subject: `The trade between ${TEAM_3} and ${TEAM_2} is closed`,
+      subject: `${TEAM_3}'s offer of ${nameOf(RICE)} for ${nameOf(SAKA)} is closed`,
       body: `${nameOf(SAKA)} left ${TEAM_2}'s squad. The offer was: ${TEAM_3} give ${nameOf(RICE)}; ${TEAM_2} give ${nameOf(SAKA)}.`,
     });
   });

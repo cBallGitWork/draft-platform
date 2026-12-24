@@ -132,6 +132,9 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
 - Undo goes back through every move since the manager opened the Tactics tab this visit. A save
   doesn't clear it: "save doesn't mean we leave the page" (Craig, 31 Oct 2026).
 - Best XI fills the current shape with the best eleven by stars. `S05.75`
+- Best XI treats a man with no minutes in his club's last three finished gameweeks as it treats one
+  who is out: picked only where nobody else can stand (Craig, 24 Dec 2026, on #3794: "Stars, but
+  skip men not playing"). `S05.82`
 - After Best XI, a line under the toolbar lists who came in and who dropped out until the next move,
   "In: Saka, Rice. Out: Bogle, Palmer.", or says nobody did (Craig, 24 Dec 2026: "Yes, build and
   ship"). `S05.77`
@@ -164,6 +167,11 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026).
   and suspensions, and no game (grey) when his club has no match in the gameweek. Which Sportmonks
   levels make out and which doubtful is set after the trial (Craig, 18 Nov 2026: "Both", "Three
   marks"; "has to be sportsmonks for other leagues"). `S05.57`
+- A man in the squad with no minutes in his club's last three finished gameweeks carries a small
+  tag by his name on My team, "No minutes in 3", starter or bench alike; whether to drop him stays
+  up to the manager. A gameweek his club didn't play in doesn't count, and before his club has
+  played three in the season nobody is tagged (Craig, 24 Dec 2026, on #3794: "Yes, build it").
+  `S05.83`
 - The mark shows on the pitch's starters, the bench and the squad list (Craig, 18 Nov 2026:
   "Everywhere"). `S05.58`
 - The mark is a chip after his name, split by reason as CM has it: a red cross injured, a red card
@@ -259,6 +267,10 @@ and how they score from Craig, 4 Nov 2026.
   picked: a clean sheet is worth 3, and every goal conceded costs 1. "2 at the back wont have many
   and punsih goals conceded ... clean sheets is 3, every goal conceded -1" (Craig, 4 Nov 2026). It
   is held with the formation as a league rule, never in the code.
+- Each instruction shows what it can gain you and what it can cost you in points, read from the
+  scoring in force: in the toolbar's two menus before it is picked, and in the Instructions panel
+  after. Craig, asked whether to show the cost before you pick one: "Yes, build it" (24 Dec 2026,
+  on #3795). `S05.84`
 - Two at the back replaces the base values for its keeper and defence slots rather than adding a
   line of its own: a clean sheet is 3 and keeps its 60-minute minimum, every goal conceded is −1,
   and both show on his clean sheet and goals conceded lines (Craig, 9 Nov 2026, on #990). `S05.19`

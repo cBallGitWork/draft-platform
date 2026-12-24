@@ -64,6 +64,13 @@ export const instructionLabel = (side: Side) => `${SIDE_WORDS[side]} instruction
  *  costs on the next, from its own description ("Rewards crosses; costs failed crosses."). */
 export const INSTRUCTIONS_TITLE = "Instructions";
 export const instructionLines = (description: string) => description.replace(/\.$/, "").split("; ").map(capitalised);
+/** An instruction's points in numbers, as the scoring in force holds them (spec/05 `S05.84`): the
+ *  panel's line of what it can gain, and the one of what it can cost. */
+export const pointsLine = (lines: readonly string[]) => lines.join("; ");
+/** A menu's option: its name, then its gains and costs ("Get it wide (Accurate crosses +1 each;
+ *  Failed crosses −1 per 2)"); just the name where the scoring doesn't score it. */
+export const instructionOption = (name: string, points: { gains: readonly string[]; costs: readonly string[] } | undefined) =>
+  points === undefined ? name : `${name} (${pointsLine([...points.gains, ...points.costs])})`;
 export const presetsWords = "Presets";
 /** The toolbar's button and the formation window's tile that both save a preset. */
 export const savePresetWords = "Save preset…";
