@@ -7,7 +7,8 @@
 // start sets them (Premier League on, Scotland off); the server's settings point every outside service
 // at it, give Sportmonks a token the fake takes, turn the test-only functions on and give sign-in its
 // keys, timed jobs left off; the six-hourly read and the positions read run once, loading the recorded
-// Premier League, every man with a position; the seed (convex/e2e/seed.ts) makes a league; then
+// Premier League, every man with a position; the seed (convex/e2e/seed.ts) makes a league, and
+// convex/e2e/draftedLeague.ts a league of bots whose draft runs to its end before Playwright; then
 // Playwright (playwright.e2e.config.ts) runs, the app on a port of its own. A test reads who the seed
 // made, and where the fake is, from E2E_ENV's settings.
 
@@ -33,6 +34,9 @@ const FAKE_RESEND_KEY = "re_e2e_fake";
 const FAKE_SPORTMONKS_TOKEN = "sportmonks-e2e-fake";
 /** The reads that load the football, in order: clubs, players and matches, then each man's position. */
 const FOOTBALL_READS = ["football/feed/sportmonksSync:run", "football/feed/sportmonksPositionsSync:run"];
+/** How long the drafted league's draft may take, its bots' picks back to back (S20.49), and how often it is asked. */
+const DRAFT_WAIT_MS = 120_000;
+const DRAFT_ASK_MS = 1_000;
 const PLAYWRIGHT_CLI = join(CHECKOUT, "node_modules", "@playwright", "test", "cli.js");
 
 /** The settings Playwright and its tests read from the run. */
@@ -81,6 +85,18 @@ async function loadFootball(fake) {
   if (misses.length > 0) throw new Error(`loading the football asked the fake outside world for what it has no recording of:\n${misses.join("\n")}`);
 }
 
+/** Makes the league of bots and waits for its draft to end, so every bot has a squad and a lineup;
+ *  says who they are. */
+async function draftedLeague() {
+  const drafted = JSON.parse(await convex(["run", "e2e/draftedLeague:seedDrafted"]));
+  const until = Date.now() + DRAFT_WAIT_MS;
+  while ((await convex(["run", "e2e/draftedLeague:isDrafted", JSON.stringify({ leagueId: drafted.leagueId })])) !== "true") {
+    if (Date.now() > until) throw new Error(`the drafted league's draft didn't end within ${DRAFT_WAIT_MS / 1000} seconds`);
+    await new Promise((resolve) => setTimeout(resolve, DRAFT_ASK_MS));
+  }
+  return drafted;
+}
+
 /** Runs Playwright to its end, its output passed through, and resolves with its exit code. */
 function playwright(args, env) {
   return new Promise((resolve, reject) => {
@@ -101,12 +117,12 @@ async function e2e(args) {
     // On stdin, as a value read from the arguments could be taken for a flag (a key starts "-----").
     for (const [name, value] of Object.entries(settings)) await convex(["env", "set", name], value);
     await loadFootball(fake);
-    const seed = await convex(["run", "e2e/seed:seed"]);
+    const seed = { ...JSON.parse(await convex(["run", "e2e/seed:seed"])), drafted: await draftedLeague() };
     return await playwright(args, {
       ...process.env,
       [E2E_ENV.appPort]: String(appPort),
       [E2E_ENV.fakeWorld]: fake.url,
-      [E2E_ENV.seed]: seed,
+      [E2E_ENV.seed]: JSON.stringify(seed),
     });
   } finally {
     const misses = fake.misses();
