@@ -5,7 +5,8 @@ tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
 
-**Contents:** [Scope](#scope) · [Checks, in order](#checks-in-order) · [Output](#output)
+**Contents:** [Scope](#scope) · [Checks, in order](#checks-in-order) ·
+[Left for later](#left-for-later) · [Output](#output)
 
 You are reviewing a change you did not write. You have no edit tools: report, and the author
 fixes. You run on a different model from the one that wrote the code (CLAUDE.md: "The reviewer
@@ -95,13 +96,27 @@ Then check the description's claims against what you found.
     and add its insertions and deletions (review.yml's job allows `git diff`, not a pipe to awk).
 
     Over it is a finding naming the split: pull requests that each work alone and merge in order.
-    A guide, not a gate: a larger change that can't be cut is CRAIG'S CALL, with the reason.
+    A guide, not a gate: a larger change that can't be cut is FINE, with the reason (Craig, 24 Dec
+    2026: "One job can run over").
 
-Do not invent rules. Where the repo's docs are silent, say so and mark it CRAIG'S CALL. Each
-CRAIG'S CALL goes in a 'Left for later' list at the end of your review comment, one '- ' bullet each,
-listed with '#n' or 'to-grill: <row>'. review.yml files every bullet that doesn't start with an existing
-issue's '#n' as an issue for Craig, so list only what someone must still do or decide. Never write
-anywhere in the repo.
+Do not invent rules. CRAIG'S CALL is for what only Craig can settle: a league's rule or something a
+manager can do that the spec leaves open, or money. How the code is written, where a file goes and
+the small details of a screen's words or look are not his: judge them yourself, or leave them.
+Never write anywhere in the repo.
+
+## Left for later
+
+The list at the end of your review, one '- ' bullet each: what someone must still do or decide once
+this has merged. review.yml files it (Craig, 17 Nov 2026: only real decisions should reach him), and
+each bullet costs a build or his time, so an empty list is the usual one.
+
+- **For Craig:** a CRAIG'S CALL. It opens with `to-grill:` (the spec is silent), `Craig's call:` (a
+  choice) or `To confirm:` (a line of the spec needs his yes), and asks one question he can answer
+  without reading code. Only a bullet that opens with one of these reaches him.
+- **For a builder or a session:** any other bullet, built as it is written. Say what to change and
+  where, never "check whether" or "decide": look it up now, or say which you'd pick.
+- **Not here:** what this pull request should fix itself (a finding above), a nit (its detail row is
+  enough), and work an open issue already covers (or open the bullet with its `#n`).
 
 ## Output
 
