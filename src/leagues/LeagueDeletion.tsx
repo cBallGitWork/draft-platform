@@ -9,12 +9,16 @@ import { deletes } from "./access";
 import { LEAGUES_PATH } from "./paths";
 import { beingDeleted, confirmDelete, confirmDeleteWords, deleteLeagueHint, deleteLeagueWords, undoWords } from "./words";
 
+/** Moves the keyboard to what has just replaced the button that was pressed. */
+const focusOn = (shown: HTMLElement | null) => shown?.focus();
+
 /** Delete league at the foot of Commissioner > Settings (S12.18, spec/13, Deleting;
  *  docs/design/approved/settings/1440-commissioner.png), for its commissioner and the admin; the
  *  co-commissioner has no panel. A plain confirm first; once deleted, Your leagues opens, where
  *  Undo is. */
 export function DeleteLeaguePanel({ league, deleteLeague }: { league: LeagueSummary } & Pick<LeaguesSeam, "deleteLeague">) {
   const [confirming, setConfirming] = useState(false);
+  const [keptIt, setKeptIt] = useState(false);
   const { busy, problem, run } = useChange();
   const navigate = useNavigate();
   if (!deletes(league)) return null;
@@ -27,18 +31,23 @@ export function DeleteLeaguePanel({ league, deleteLeague }: { league: LeagueSumm
     <Panel title={deleteLeagueWords}>
       <div className={PANEL_BODY}>
         {confirming ? (
-          <Confirm
-            question={confirmDelete(league.name)}
-            yes={confirmDeleteWords.yes}
-            no={confirmDeleteWords.no}
-            busy={busy}
-            onYes={() => void deleteIt()}
-            onNo={() => setConfirming(false)}
-          />
+          <div ref={focusOn} role="alertdialog" aria-label={confirmDelete(league.name)} tabIndex={-1} className="flex flex-col gap-2">
+            <Confirm
+              question={confirmDelete(league.name)}
+              yes={confirmDeleteWords.yes}
+              no={confirmDeleteWords.no}
+              busy={busy}
+              onYes={() => void deleteIt()}
+              onNo={() => {
+                setKeptIt(true);
+                setConfirming(false);
+              }}
+            />
+          </div>
         ) : (
           <>
             <p>{deleteLeagueHint}</p>
-            <button type="button" onClick={() => setConfirming(true)} className="secondary-action self-start">
+            <button ref={keptIt ? focusOn : undefined} type="button" onClick={() => setConfirming(true)} className="secondary-action self-start">
               {deleteLeagueWords}
             </button>
           </>

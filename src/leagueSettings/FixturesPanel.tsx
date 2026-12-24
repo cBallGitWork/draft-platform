@@ -82,7 +82,7 @@ export function FixturesPanels({ league, seam, draft, edit, bar }: Edit & { leag
           </SettingRow>
           {[playOffTeamsLabel, playOffLegsLabel].map((label) => (
             <SettingRow key={label} label={label} muted>
-              <input type="text" disabled aria-label={label} className={PLACEHOLDER_BOX} />
+              <input type="text" disabled aria-label={label} className={`${PLACEHOLDER_BOX} min-w-number-box`} />
             </SettingRow>
           ))}
         </div>

@@ -123,3 +123,13 @@ describe("a league being deleted", () => {
     expect(screen.queryByRole("rowheader", { name: new RegExp(`^${league.name}`) })).toBeNull();
   });
 });
+
+it("S12.18: the keyboard goes to Delete league's question, and back to its button on Keep it", async () => {
+  openApp(COMMISSIONER_SETTINGS_PATH, managerIn(commissioned));
+  const open = await screen.findByRole("button", { name: deleteLeagueWords });
+  expect(document.activeElement).not.toBe(open);
+  await userEvent.click(open);
+  expect(document.activeElement).toBe(screen.getByRole("alertdialog", { name: confirmDelete(league.name) }));
+  await userEvent.click(screen.getByRole("button", { name: confirmDeleteWords.no }));
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: deleteLeagueWords }));
+});
