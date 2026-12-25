@@ -14,7 +14,7 @@ import { letterLinkWords, LETTERS_TITLE, MAIL_TITLE, mailTabsLabel, openOfferWor
 import { needsYouWords } from "../../src/shared/words";
 import { acceptWords, acceptYesWords, reviewerWords, sendOfferWords } from "../../src/trades/words";
 import { newDrafted, WAIT_MS } from "../support/e2eSignIn";
-import { bidOnFirstReleased, settleBids, signedIn } from "../support/e2eWaivers";
+import { bidOnFirstReleased, settleBids, signedInPage } from "../support/e2eWaivers";
 
 /** In a letter's row, after its kind and sender and before its time: the offer letter's subject,
  *  "Lions offered Tigers a trade"; the commissioner's review letter's, "Stop the trade between…?";
@@ -65,16 +65,16 @@ test("BG-205 S16.2 S08.2: the offer letter opens Trades with the offer selected,
   test.slow(); // three people sign in, each through a caught email
   const league = await newDrafted();
   const [offering, offered] = league.managers;
-  await offerFirstPlayers(await signedIn(browser, request, baseURL!, offering));
+  await offerFirstPlayers(await signedInPage(browser, request, baseURL!, offering));
 
-  const page = await signedIn(browser, request, baseURL!, offered);
+  const page = await signedInPage(browser, request, baseURL!, offered);
   await followLetter(page, OFFER_SUBJECT, openOfferWords);
   await onTradesWithOneSelected(page);
   await page.getByRole("button", { name: acceptWords, exact: true }).click();
   await page.getByRole("button", { name: acceptYesWords, exact: true }).click();
   await expect(page.getByRole("cell", { name: reviewerWords.commissioner })).toBeVisible({ timeout: WAIT_MS }); // waiting on his review
 
-  const commissioner = await signedIn(browser, request, baseURL!, league.commissioner);
+  const commissioner = await signedInPage(browser, request, baseURL!, league.commissioner);
   await followLetter(commissioner, REVIEW_SUBJECT, openOfferWords);
   await onTradesWithOneSelected(commissioner);
 });
@@ -82,7 +82,7 @@ test("BG-205 S16.2 S08.2: the offer letter opens Trades with the offer selected,
 test("BG-206 S16.2 S16.10: a won bid's letter, with nothing to do, opens My team's Transactions, where the bid shows", async ({ browser, request, baseURL }) => {
   test.slow(); // two people sign in, each through a caught email
   const league = await newDrafted();
-  const page = await signedIn(browser, request, baseURL!, league.managers[0]);
+  const page = await signedInPage(browser, request, baseURL!, league.managers[0]);
   await bidOnFirstReleased(page);
   await settleBids(browser, request, baseURL!, league);
 
@@ -94,8 +94,8 @@ test("BG-207 S16.3 S12.15: Needs you holds the offer and the colours to pick, ne
   test.slow(); // two people sign in, each through a caught email
   const league = await newDrafted();
   const [offering, offered] = league.managers;
-  await offerFirstPlayers(await signedIn(browser, request, baseURL!, offering));
-  const page = await signedIn(browser, request, baseURL!, offered);
+  await offerFirstPlayers(await signedInPage(browser, request, baseURL!, offering));
+  const page = await signedInPage(browser, request, baseURL!, offered);
   await bidOnFirstReleased(page);
   await settleBids(browser, request, baseURL!, league);
 

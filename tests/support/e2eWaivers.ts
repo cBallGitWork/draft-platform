@@ -18,7 +18,7 @@ const [SETTLING_HEAD, SETTLING_TAIL] = nextWaiverRunDoneWords(0).split(whenWords
 export const SETTLING = new RegExp(`^${escaped(SETTLING_HEAD)}.+${escaped(SETTLING_TAIL)}$`);
 
 /** A page of its own, signed in as `email`. */
-export async function signedIn(browser: Browser, request: APIRequestContext, baseURL: string, email: string): Promise<Page> {
+export async function signedInPage(browser: Browser, request: APIRequestContext, baseURL: string, email: string): Promise<Page> {
   const page = await freshPage(browser, baseURL);
   await signInByCaughtEmail(page, request, baseURL, email);
   return page;
@@ -46,7 +46,7 @@ let admin: Page | undefined;
 /** The league's bids settled as at its next run time, as the admin settles them from test mode's
  *  Test tab (S20.26): passes once the tab names the run time it used. */
 export async function settleBids(browser: Browser, request: APIRequestContext, baseURL: string, { leagueName }: DraftedSeed): Promise<void> {
-  admin ??= await signedIn(browser, request, baseURL, e2eSeed.admin);
+  admin ??= await signedInPage(browser, request, baseURL, e2eSeed.admin);
   await admin.goto(ADMIN_TEST_PATH);
   await admin.getByRole("button", { name: leagueName, exact: true }).click();
   await admin.getByRole("button", { name: nextWaiverRunWords, exact: true }).click();
