@@ -12,7 +12,7 @@ import { rescoreLiveHolding } from "../shared/liveRescore";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { reopenGoal } from "../stats/dubiousGoals";
 import { goalsWithMoves, WINNING_GOAL, winnerOf } from "../football/feed/sportmonksWinningGoal";
-import { handSetFigureOf, movedGoalsOf, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
+import { goalMovesOf, handSetFigureOf, movedGoalsOf, sportmonksAgrees, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
 import { asRecord, GOALS, OWN_GOALS } from "../stats/matchRecords";
 import { matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { writeRecords, writeRows } from "../stats/matchRecordWrites";
@@ -187,7 +187,8 @@ async function editableRecord(ctx: MutationCtx, fixtureCode: number, playerCode:
   return (await matchRecordOf(ctx, fixtureCode, playerCode)) ?? refuse(matchStatEditRefusals.noRecord);
 }
 
-/** The goal as Sportmonks' newest read sent it, with the admin's move of it, null with none; refused
+/** The goal as Sportmonks' newest read sent it, with the admin's move of it, null with none or one
+ *  dropped away; refused
  *  for an own goal, a goal with no scorer named and a match that can't be changed. */
 async function editableGoal(ctx: MutationCtx, fixtureCode: number, eventId: number) {
   await refuseUneditable(ctx, fixtureCode);
@@ -196,8 +197,11 @@ async function editableGoal(ctx: MutationCtx, fixtureCode: number, eventId: numb
   if (match === null || goal === undefined || !GOAL_TYPES.has(goal.typeId) || goal.typeId === SM_EVENT_TYPE.ownGoal || goal.playerId === null) {
     return refuse(matchStatEditRefusals.notAGoal);
   }
-  const moved = (await movedGoalsOf(ctx, fixtureCode)).find((each) => each.eventId === eventId) ?? null;
-  return { match, goal, moved };
+  const moved = (await goalMovesOf(ctx, fixtureCode)).find((each) => each.eventId === eventId) ?? null;
+  if (moved === null || !sportmonksAgrees(goal, moved)) return { match, goal, moved };
+  // Sportmonks gives it to his man too, so his move counts no more and his next answer starts afresh (`S07.21`).
+  await ctx.db.delete("movedGoals", moved._id);
+  return { match, goal, moved: null };
 }
 
 type Scored = { playerCode: number; stat: string };

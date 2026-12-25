@@ -72,6 +72,9 @@ approved its rows (6 Nov 2026, #454).
   the override (`S14.2`): "No, points only" (Craig, 24 Dec 2026, on #2335). `S07.19`
 - The winning goal is never given in a draw, or for an own goal, by hand either: "No, never in a draw"
   (Craig, 24 Dec 2026, on #2335). `S07.20`
+- A goal the admin moved stops counting once Sportmonks gives it to his man too: he gives Saka's goal to
+  Havertz, then Sportmonks credits Havertz, and Havertz has one goal, not two. Sportmonks giving it to a
+  third man leaves the admin's move standing (Craig, 25 Dec 2026, on #3968: "yes build it"). `S07.21`
 
 ### Examples
 
