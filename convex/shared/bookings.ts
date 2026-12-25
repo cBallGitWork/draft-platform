@@ -28,7 +28,7 @@ export const bookingLine = v.object({
 export type BookingLine = Infer<typeof bookingLine>;
 
 /** His club's Nth league match, as far as the limits need it: its gameweek, and whether it's played. */
-export type ClubCutOff = { gameweek: number | null; played: boolean };
+type ClubCutOff = { gameweek: number | null; played: boolean };
 
 /** His bookings in these records. A match he was sent off in for two yellows adds none, as the
  *  league counts it (S05.60). */
@@ -51,7 +51,7 @@ export function bookingLineOf(bookings: number, limits: readonly BookingLimit[],
 }
 
 /** A club's league matches this season the feed still sends, in kickoff order, any with no date yet last. */
-export const clubLeagueMatches = (fixtures: readonly Doc<"fixtures">[], clubCode: number): Doc<"fixtures">[] =>
+const clubLeagueMatches = (fixtures: readonly Doc<"fixtures">[], clubCode: number): Doc<"fixtures">[] =>
   fixtures.filter((fixture) => fixture.droppedAt === undefined && playsIn(fixture, clubCode)).toSorted(byKickoffOrder);
 
 /** Reads each player's booking line: the season's matches and the Premier League's limits once,
