@@ -10,7 +10,7 @@ import { clubByCode, playerByCode, unheldPlayerWords } from "../football/clubs/p
 import { workedOutNow } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
 import { position } from "../schema";
-import { chipFlagOf, chipFlagShape, clubsPlayingNext, playerFlagShape } from "../shared/playerAvailability";
+import { chipFlagOf, chipFlagShape, chipReadsNow, playerFlagShape } from "../shared/playerAvailability";
 import { managerOf } from "../shared/leagueAccess";
 import { squadOf } from "../squads/squadPlace";
 import { shirtNumber } from "../squads/squadNumbers";
@@ -61,6 +61,7 @@ const squadMember = v.object({
   /** His club has no match in the gameweek still to play, and he can play (`noGameOf`); false for
    *  one the football sync doesn't hold. */
   noGame: chipFlagShape.fields.noGame,
+  oneBookingAway: chipFlagShape.fields.oneBookingAway,
   /** No minutes in his club's last few finished gameweeks (notPlaying.ts `notPlayingOf`): tagged, and
    *  Quick Pick picks him only where nobody else fits (spec/05 `S05.83`, `S05.82`). */
   notPlaying: v.boolean(),
@@ -141,7 +142,7 @@ async function openTactics(
     ctx,
     members.map(({ playerCode }) => playerCode),
   );
-  const clubsPlaying = await clubsPlayingNext(ctx);
+  const chipReads = await chipReadsNow(ctx);
   const squad = await Promise.all(
     members.map(async (member) => {
       const { playerCode } = member;
@@ -158,7 +159,7 @@ async function openTactics(
         flagged: positions.flatMap(({ position, flaggedElsewhere }) => (flaggedElsewhere === null ? [] : [{ position, startsElsewhere: flaggedElsewhere }])),
         number: shirtNumber(member.number, player),
         stars: starsOf(playerCode),
-        ...(player === null ? { availability: null, availabilityReason: null, noGame: false } : await chipFlagOf(ctx, player, clubsPlaying)),
+        ...(player === null ? { availability: null, availabilityReason: null, noGame: false, oneBookingAway: null } : await chipFlagOf(ctx, player, chipReads)),
         notPlaying: notPlaying.has(playerCode),
       };
     }),

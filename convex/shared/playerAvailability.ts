@@ -6,6 +6,7 @@ import { availability, type sidelineKind } from "../schema";
 import { playerByCode } from "../football/clubs/players";
 import { clubsPlayingIn } from "../football/matches/fixtures";
 import { gameweekStillToPlay } from "../gameweeks/seasonGameweeks";
+import { bookingLine, bookingLinesIn, oneBookingAwayOf, type BookingLine, type BookingLinesOf } from "./bookings";
 
 // Whether a player can play (spec/06, Availability), the admin's setting over the feed's, as every
 // feature reads it: the auto team and the deadline letter only `availabilityOf` (spec/09), and every
@@ -67,24 +68,34 @@ export async function flagOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" 
   return flagFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)));
 }
 
-/** His flag as his status chip shows it (S05.58, S05.59): with whether he has no game, in the
- *  gameweek still to play, as `noGameOf` judges it. */
-export const chipFlagShape = playerFlagShape.extend({ noGame: v.boolean() });
+/** His flag as his status chips show it (S05.58, S05.59, S05.60): with whether he has no game, in
+ *  the gameweek still to play, as `noGameOf` judges it, and his booking line while he is one booking
+ *  from a ban (`oneBookingAwayOf`), null otherwise. */
+export const chipFlagShape = playerFlagShape.extend({ noGame: v.boolean(), oneBookingAway: v.union(bookingLine, v.null()) });
 export type ChipFlag = Infer<typeof chipFlagShape>;
 
-/** His chip's flag now, `clubsPlaying` from `clubsPlayingNext`, read once by the caller. */
+/** What a read's chips need besides each man's own flag, read once for all of them. */
+export type ChipReads = { clubsPlaying: ReadonlySet<number> | null; bookingLinesOf: BookingLinesOf };
+
+/** The clubs playing in the gameweek still to play (`clubsPlayingNext`) and each man's booking line. */
+export async function chipReadsNow(ctx: QueryCtx): Promise<ChipReads> {
+  return { clubsPlaying: await clubsPlayingNext(ctx), bookingLinesOf: await bookingLinesIn(ctx) };
+}
+
+/** His chip's flag now, `reads` from `chipReadsNow`, read once by the caller. */
 export async function chipFlagOf(
   ctx: QueryCtx,
   player: Pick<Doc<"players">, "code" | "clubCode" | "availability" | "availabilityReason" | "sidelineKind">,
-  clubsPlaying: ReadonlySet<number> | null,
+  reads: ChipReads,
 ): Promise<ChipFlag> {
-  return chipFlagFrom(await flagOf(ctx, player), player.clubCode, clubsPlaying);
+  return chipFlagFrom(await flagOf(ctx, player), player.clubCode, reads.clubsPlaying, oneBookingAwayOf(await reads.bookingLinesOf(player)));
 }
 
-/** His chip's flag from his flag, for a read that holds it already. Pure. */
-export const chipFlagFrom = (flag: PlayerFlag, clubCode: number, clubsPlaying: ReadonlySet<number> | null): ChipFlag => ({
+/** His chip's flag from his flag and his line one booking away, for a read that holds them already. Pure. */
+export const chipFlagFrom = (flag: PlayerFlag, clubCode: number, clubsPlaying: ReadonlySet<number> | null, oneBookingAway: BookingLine | null): ChipFlag => ({
   ...flag,
   noGame: noGameOf(flag, clubCode, clubsPlaying),
+  oneBookingAway,
 });
 
 /** His flag from his row and the availability that counts, for a read that holds both already. The

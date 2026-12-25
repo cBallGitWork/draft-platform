@@ -42,6 +42,7 @@ const squadPlayer = (code: number, name: string, group: SquadPlayer["group"], po
   availability: "available",
   availabilityReason: null,
   noGame: false,
+  oneBookingAway: null,
   ...rest,
 });
 

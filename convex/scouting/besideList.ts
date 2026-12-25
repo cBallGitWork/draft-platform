@@ -4,10 +4,14 @@ import { AVAILABILITIES } from "../availability/availabilities";
 import { heldGameweeksSeason } from "../gameweeks/seasonGameweeks";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { memberOf } from "../shared/leagueAccess";
-import { availabilityFrom, chipFlagFrom, chipFlagShape, clubsPlayingNext, flagFrom, UNFLAGGED } from "../shared/playerAvailability";
+import { availabilityFrom, chipFlagFrom, chipFlagShape, chipReadsNow, flagFrom, UNFLAGGED } from "../shared/playerAvailability";
+import { mayBeOneBookingAway, oneBookingAwayOf } from "../shared/bookings";
+import { PREMIER_LEAGUE } from "../shared/competitions";
+import { bookingLimitsOf } from "../admin/bookingLimits";
+import { EVENT_STATS } from "../stats/matchRecords";
 import { clubsByCode, currentClubs, currentPlayersAt, isCurrent, playerByCode } from "../football/clubs/players";
 import { nextFixture, nextFixturesOf } from "../squads/teamSquad";
-import { LISTED_PLAYERS_MOST } from "./playersList";
+import { currentScoutingPlayersOf, LISTED_PLAYERS_MOST } from "./playersList";
 
 // What Scouting's list shows beside each player's figures (its approved picture): his club's next
 // matches, whether he is out, doubtful or has no game, and, on the title plate, how far into the season the
@@ -52,8 +56,9 @@ export const clubs = query({
 const flaggedPlayer = chipFlagShape.extend({ playerCode: v.number() });
 const FLAGS = AVAILABILITIES.filter((each) => each !== UNFLAGGED);
 
-/** Every current player who is out or doubtful, by the admin's setting over the feed's, or has no
- *  game (S05.57): only they are read, off the index and by club, never every player. */
+/** Every current player who is out or doubtful, by the admin's setting over the feed's, has no game
+ *  (S05.57) or is one booking from a ban (S05.60): the flagged are read off the index and by club,
+ *  and only the men whose season totals could put them one booking away have their records read. */
 export const flagged = query({
   args: { leagueId: v.id("leagues") },
   returns: v.array(flaggedPlayer),
@@ -79,16 +84,28 @@ export const flagged = query({
     const byAdmin = await Promise.all([...settings.keys()].filter((code) => !read.has(code)).map((code) => playerByCode(ctx, code)));
     const flaggedRead = [...byFeed, ...byAdmin.filter((player) => player !== null)];
     // Every man at a club with no match in the gameweek still to play, who has no game if he can play.
-    const clubsPlaying = await clubsPlayingNext(ctx);
-    const idle = clubsPlaying === null ? [] : (await currentClubs(ctx)).filter(({ code }) => !clubsPlaying.has(code));
+    const { clubsPlaying, bookingLinesOf } = await chipReadsNow(ctx);
+    const clubs = await currentClubs(ctx);
+    const idle = clubsPlaying === null ? [] : clubs.filter(({ code }) => !clubsPlaying.has(code));
     const listed = new Set(flaggedRead.map(({ code }) => code));
     const atIdleClubs = (await Promise.all(idle.map(({ code }) => currentPlayersAt(ctx, code)))).flat().filter(({ code }) => !listed.has(code));
-    return [...flaggedRead, ...atIdleClubs]
-      .filter(isCurrent)
-      .map((player) => ({
+    const withChips = await Promise.all(
+      [...flaggedRead, ...atIdleClubs].filter(isCurrent).map(async (player) => ({
         playerCode: player.code,
-        ...chipFlagFrom(flagFrom(player, availabilityFrom(player, settings.get(player.code) ?? null)), player.clubCode, clubsPlaying),
-      }))
-      .filter((flag) => flag.availability !== UNFLAGGED || flag.noGame);
+        ...chipFlagFrom(flagFrom(player, availabilityFrom(player, settings.get(player.code) ?? null)), player.clubCode, clubsPlaying, oneBookingAwayOf(await bookingLinesOf(player))),
+      })),
+    );
+    // Every other man who can play and has a game, one booking from a ban (S05.60): only those his
+    // season totals leave in reach of a limit have their records read.
+    const limits = await bookingLimitsOf(ctx, PREMIER_LEAGUE);
+    const chipped = new Set(withChips.map(({ playerCode }) => playerCode));
+    const inReach = (await currentScoutingPlayersOf(ctx, clubs)).filter(({ code, totals }) => !chipped.has(code) && mayBeOneBookingAway(totals?.stats[EVENT_STATS.yellowCards] ?? 0, limits));
+    const oneAway = await Promise.all(
+      inReach.map(async (player) => ({
+        playerCode: player.code,
+        ...chipFlagFrom({ availability: UNFLAGGED, availabilityReason: null }, player.clubCode, clubsPlaying, oneBookingAwayOf(await bookingLinesOf(player))),
+      })),
+    );
+    return [...withChips, ...oneAway].filter((flag) => flag.availability !== UNFLAGGED || flag.noGame || flag.oneBookingAway !== null);
   },
 });

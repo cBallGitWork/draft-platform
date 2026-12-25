@@ -94,6 +94,7 @@ export const SAKA: PlayerCard = {
   availability: "out",
   availabilityReason: "Hamstring Injury - Expected back 22 Nov",
   noGame: false,
+  oneBookingAway: null,
   matches: [NOT_ARRIVED, PRICED],
   postponed: [],
   categories: LOG_CATEGORIES,

@@ -1,7 +1,8 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { chipFlagFrom, chipFlagShape, clubsPlayingNext, flagOf, playerFlagShape, type PlayerFlag } from "../shared/playerAvailability";
+import { oneBookingAwayOf } from "../shared/bookings";
+import { chipFlagFrom, chipFlagShape, chipReadsNow, flagOf, playerFlagShape, type ChipReads, type PlayerFlag } from "../shared/playerAvailability";
 import { lineupInGameweek } from "../lineup/lineups";
 import { namedMan } from "../matchup/matchupShape";
 import { byPitchOrder, heldCell } from "../lineup/pitch";
@@ -87,9 +88,15 @@ export type ThisGameweek = { gameweek: number; opponents: readonly Id<"teams">[]
 const flaggedOf = ({ player, flag: { availability, availabilityReason } }: SquadMan): FlaggedPlayer[] =>
   availability === "available" ? [] : [{ playerCode: player.code, name: player.name, availability, availabilityReason }];
 /** His squad's news: the flagged first, then the men with no game, `clubsPlaying` from
- *  `clubsPlayingNext` (S12.8, S12.61). */
-function squadNewsOf(squad: readonly SquadMan[], clubsPlaying: ReadonlySet<number> | null): NewsLine[] {
-  const lines = squad.map(({ player, flag }) => ({ playerCode: player.code, name: player.name, ...chipFlagFrom(flag, player.clubCode, clubsPlaying) }));
+ *  `chipReadsNow`, each with his yellow card chip where he is one booking away (S12.8, S12.61, S05.60). */
+async function squadNewsOf(squad: readonly SquadMan[], { clubsPlaying, bookingLinesOf }: ChipReads): Promise<NewsLine[]> {
+  const lines = await Promise.all(
+    squad.map(async ({ player, flag }) => ({
+      playerCode: player.code,
+      name: player.name,
+      ...chipFlagFrom(flag, player.clubCode, clubsPlaying, oneBookingAwayOf(await bookingLinesOf(player))),
+    })),
+  );
   return [...lines.filter(({ availability }) => availability !== "available"), ...lines.filter(({ noGame }) => noGame)];
 }
 const withFlag = async (ctx: QueryCtx, player: HeldPlayer): Promise<SquadMan> => ({ player, flag: await flagOf(ctx, player) });
@@ -111,7 +118,7 @@ export async function yourGameweekOf(
   const squad = await Promise.all((await heldSquad(ctx, team._id)).map((player) => withFlag(ctx, player)));
   const { runs, laterRuns, gameweeks, ...state } = await homeRunTimesOf(ctx, leagueId, season, deadlines);
   return {
-    squadNews: squadNewsOf(squad, await clubsPlayingNext(ctx)),
+    squadNews: await squadNewsOf(squad, await chipReadsNow(ctx)),
     lineup: current === undefined ? null : await lineupOf(ctx, leagueId, team._id, current.gameweek, squad),
     waiverRuns: runs,
     laterWaiverRuns: laterRuns,

@@ -45,6 +45,7 @@ export const SAKA: Row = {
   availability: "available",
   availabilityReason: null,
   noGame: false,
+  oneBookingAway: null,
   notPlaying: false,
 };
 export const PALMER: Row = {
@@ -88,6 +89,7 @@ const memberOf = ({ code, name, club, positions, number, notPlaying }: Row): Squ
   availability: "available",
   availabilityReason: null,
   noGame: false,
+  oneBookingAway: null,
   notPlaying,
 });
 

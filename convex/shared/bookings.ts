@@ -50,13 +50,25 @@ export function bookingLineOf(bookings: number, limits: readonly BookingLimit[],
   return null;
 }
 
+/** His line while he is one booking from its limit, the yellow card chip's (S05.60), else null. The
+ *  line's limit is the fewest he hasn't reached, so one away from any limit is one away from it. */
+export const oneBookingAwayOf = (line: BookingLine | null): BookingLine | null => (line !== null && line.banAt - line.bookings === 1 ? line : null);
+
+/** Whether a man whose season totals hold `yellows` could be one booking from any of `limits`: the
+ *  totals count every yellow, so never fewer than his bookings, and a man they rule out needs no
+ *  read of his records. */
+export const mayBeOneBookingAway = (yellows: number, limits: readonly BookingLimit[]): boolean => limits.some(({ bookings }) => yellows >= bookings - 1);
+
+/** Each player's booking line, as `bookingLinesIn` reads it. */
+export type BookingLinesOf = (player: Pick<Doc<"players">, "code" | "clubCode">) => Promise<BookingLine | null>;
+
 /** A club's league matches this season the feed still sends, in kickoff order, any with no date yet last. */
 const clubLeagueMatches = (fixtures: readonly Doc<"fixtures">[], clubCode: number): Doc<"fixtures">[] =>
   fixtures.filter((fixture) => fixture.droppedAt === undefined && playsIn(fixture, clubCode)).toSorted(byKickoffOrder);
 
 /** Reads each player's booking line: the season's matches and the Premier League's limits once,
  *  each club's cut-off matches once. Null for a player while no season is held. */
-export async function bookingLinesIn(ctx: QueryCtx): Promise<(player: Pick<Doc<"players">, "code" | "clubCode">) => Promise<BookingLine | null>> {
+export async function bookingLinesIn(ctx: QueryCtx): Promise<BookingLinesOf> {
   const season = await heldFixturesSeason(ctx);
   if (season === null) return async () => null;
   const fixtures = await seasonFixtures(ctx, season, "a player's bookings would count against the wrong match");
