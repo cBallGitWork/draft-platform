@@ -2,14 +2,15 @@
 // recorded Scottish table (sportmonks-docs-standings.json), and rewritten live by the live tick
 // while its match is on (S18.4, #3825), from the recorded live one (sportmonks-docs-live-standings.json).
 
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
 import { standingsOf } from "../../../../convex/football/competitionTable/standings";
 import { SM_STANDING } from "../../../../convex/football/feed/sportmonksIds";
 import { SPORTMONKS, type RawStanding } from "../../../../convex/football/feed/sportmonksRaw";
 import { LIVE_TABLE_FAILED } from "../../../../convex/football/feed/sportmonksStandings";
+import { leagueUrl, liveStandingsUrl, standingsUrl } from "../../../../convex/football/feed/sportmonksUrls";
 import { freshConvex, silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
-import { SM, sportmonksLiveRead, sportmonksLiveStandings, sportmonksStandings } from "../../../support/recorded/sportmonks.payloads";
+import { SM, sportmonksLiveRead, sportmonksLiveStandings, sportmonksSeason, sportmonksStandings } from "../../../support/recorded/sportmonks.payloads";
 import { fullTimeRead, SCOTTISH, stubSportmonks, sync, syncs, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
 
 useSportmonks();
@@ -191,4 +192,18 @@ test("S18.2: a table row missing a figure, or a club sent twice, fails the run a
   expect(first.outcome).toEqual({ ok: false, error: expect.stringContaining(`club ${SM.celtic}'s table row with no goalsAgainst`) });
   expect(second.outcome).toEqual({ ok: false, error: expect.stringContaining(`club ${SM.celtic} twice in its table`) });
   expect(await tableHeld(t)).toEqual([]);
+});
+
+test("sportmonksRecording:tables reads a competition's table both ways, saying why Sportmonks refused the live one rather than losing the other", async () => {
+  const t = freshConvex();
+  const seasonId = sportmonksSeason().league.currentseason!.id;
+  const answers: Record<string, () => Response> = {
+    [leagueUrl(SCOTTISH)]: () => Response.json({ data: sportmonksSeason().league }),
+    [standingsUrl(seasonId)]: () => Response.json({ data: sportmonksStandings() }),
+    [liveStandingsUrl(SCOTTISH)]: () => Response.json({ message: "not in your plan" }, { status: 403 }),
+  };
+  vi.stubGlobal("fetch", async (url: string) => answers[url]());
+
+  const read = await t.action(internal.football.feed.sportmonksRecording.tables, { competition: SCOTTISH });
+  expect(read).toMatchObject({ seasonId, season: sportmonksStandings(), live: { refused: expect.stringContaining("answered 403: not in your plan") } });
 });
