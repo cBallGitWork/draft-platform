@@ -34,6 +34,8 @@ const LINEUPS_INCLUDES = "formations;lineups.detailedPosition";
 /** What the team sheets read asks for with each match about to kick off: its sides, its line-ups, and
  *  the metadata saying whether those are confirmed and each side's formation. */
 const TEAM_SHEETS_INCLUDES = "participants;lineups;metadata";
+/** Sportmonks' id for the market pricing each side to win, or a draw, at full time. */
+const FULL_TIME_RESULT_MARKET = 1;
 
 /** A league, with its current season's id and name. */
 export function leagueUrl(leagueId: number): string {
@@ -87,4 +89,14 @@ export function lineupsUrl(fixtureIds: number[]): string {
 /** Up to `MULTI_FIXTURES_MAX` matches about to kick off, each with its line-ups. */
 export function teamSheetsUrl(fixtureIds: number[]): string {
   return fixturesUrl(fixtureIds, TEAM_SHEETS_INCLUDES);
+}
+
+/** Up to `MULTI_FIXTURES_MAX` matches, each with its sides and the bookies' full-time result odds. */
+export function fixturesOddsUrl(fixtureIds: number[]): string {
+  return `${fixturesUrl(fixtureIds, "participants;odds")}&filters=markets:${FULL_TIME_RESULT_MARKET}`;
+}
+
+/** One match's full-time result odds from every bookmaker, read on their own. */
+export function matchOddsUrl(fixtureId: number): string {
+  return `${SPORTMONKS_API_BASE}/odds/pre-match/fixtures/${fixtureId}/markets/${FULL_TIME_RESULT_MARKET}`;
 }
