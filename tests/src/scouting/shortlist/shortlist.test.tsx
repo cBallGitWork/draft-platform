@@ -2,7 +2,7 @@
 // list on Scouting, each player opening his card and taken off with a button; the card adds him or
 // takes him off. Someone who runs no team has none, so neither screen shows it.
 
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { SHORTLIST_MOST } from "../../../../convex/scouting/shortlist";
@@ -17,6 +17,8 @@ import { draftListRefusals } from "../../../../convex/draft/draftLists";
 import {
   addToQueueNamedLabel,
   addToShortlistWords,
+  addShortlistToQueueWords,
+  shortlistAddedWords,
   queuedWords,
   emptyShortlistWords,
   goneWords,
@@ -96,6 +98,22 @@ describe("on Scouting", () => {
     openScouting({ players: [SAKA], refusal: taken });
     await userEvent.click(within(await shortlistPanel()).getByRole("button", { name: addToQueueNamedLabel("Saka") }));
     expect((await screen.findByRole("alert")).textContent).toBe(taken);
+  });
+
+  it("S04.26 S04.32 adds the whole shortlist to the queue until the draft is over, saying how many went in and were left out", async () => {
+    const app = openScouting({ players: [RICE, SAKA] });
+    const panel = await shortlistPanel();
+    await userEvent.click(within(panel).getByRole("button", { name: addShortlistToQueueWords }));
+    expect(app.scouting.addShortlistToQueue).toHaveBeenCalledWith(league.leagueId);
+    expect(within(panel).getByRole("status").textContent).toBe(shortlistAddedWords(2, 1));
+  });
+
+  it("S04.26 S04.32 offers no whole-shortlist button once the draft is over, or with nobody on the list", async () => {
+    openApp(SCOUTING_PATH, manager, { scouting: { shortlist: { players: [SAKA] }, draftOver: true } });
+    expect(within(await shortlistPanel()).queryByRole("button", { name: addShortlistToQueueWords })).toBeNull();
+    cleanup();
+    openScouting({ players: [] });
+    expect(within(await shortlistPanel()).queryByRole("button", { name: addShortlistToQueueWords })).toBeNull();
   });
 
   it("S04.32 shows Add to queue while the draft is to come or live, asking for this league", async () => {

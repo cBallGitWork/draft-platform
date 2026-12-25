@@ -6,6 +6,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { LetterSummary } from "../../convex/mail/mail";
 import { LATEST_LETTERS, UNREAD_COUNTED } from "../../convex/mail/mailLimits";
 import { pickColoursLetter, startingName } from "../../convex/mail/letterWords";
+import { doubtLetter } from "../../convex/availability/doubtLetterWords";
 import { deadlineLetter } from "../../convex/mail/deadlineLetterWords";
 import { resultLetter } from "../../convex/mail/resultLetterWords";
 import { screenMoment } from "../../convex/shared/moments";
@@ -13,7 +14,7 @@ import { HOUR_MS } from "../../convex/shared/time";
 import type { LetterOffer } from "../../convex/trades/letterOffer";
 import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
 import { manager, previewChristmasBreak, previewAtLimits, previewGameweek, previewManagerNames, previewSays, previewTeamNames, proLeague } from "../shared/preview";
-import { previewIdOf } from "../shared/previewDraw";
+import { previewIdOf, previewOpponent } from "../shared/previewDraw";
 import { previewOfferToYou } from "../trades/preview";
 import type { MailSeam } from "./seam";
 
@@ -81,6 +82,21 @@ const previewLetters: LetterSummary[] = [
     link: { to: "table" },
     read: false,
   }),
+  // One of his own, then one of his next opponent's (S16.5), as on the approved picture.
+  letter(9, 27, {
+    ...doubtLetter({ playerName: "Saka", availability: "doubtful", reason: "Knock", setKind: null }, previewGameweek, null),
+    kind: "doubt",
+    sender: { by: "league" },
+    link: { to: "tactics" },
+    read: true,
+  }),
+  letter(10, 28, {
+    ...doubtLetter({ playerName: "Saliba", availability: "out", reason: "Back Injury", setKind: null }, previewGameweek, { teamName: previewOpponent, gameweek: previewGameweek }),
+    kind: "doubt",
+    sender: { by: "league" },
+    link: { to: "matchup", teamId: previewIdOf(previewTeamNames[0]), gameweek: previewGameweek },
+    read: true,
+  }),
   // Last gameweek's deadline letter, locked: this one's is filed a day before its deadline, more
   // than a day off in the preview.
   letter(6, 30, {
@@ -100,6 +116,7 @@ const previewLetters: LetterSummary[] = [
   letter(4, 49, {
     subject: "The league now holds up to 12 teams",
     body: `${commissioner} changed the league's team limit from 10 to 12.`,
+    link: { to: "leagues" },
     read: true,
   }),
   letter(5, 72, {

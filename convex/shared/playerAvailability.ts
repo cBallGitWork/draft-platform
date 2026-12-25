@@ -54,6 +54,9 @@ type Counting = Pick<PlayerAvailability, "availability" | "setKind">;
 /** What the feed has keeping him out, injury where it doesn't say. */
 const feedKindOf = (player: Pick<Doc<"players">, "sidelineKind">): SidelineKind => player.sidelineKind ?? "injury";
 
+/** What the feed has keeping a man out where it has him out, as the admin's own pick is told (S06.16); null otherwise. */
+export const feedSidelineOf = (player: Pick<Doc<"players">, "availability" | "sidelineKind">): SidelineKind | null => (player.availability === "out" ? feedKindOf(player) : null);
+
 /** Whether a man can play, and why not, as every screen shows him (S12.8, S12.9, S16.7). */
 export const playerFlagShape = v.object({
   availability,

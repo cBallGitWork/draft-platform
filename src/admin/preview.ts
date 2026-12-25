@@ -39,22 +39,24 @@ const hullEverton = { fixtureCode: 2561902, match: { home: "Hull City", away: "E
 const feeds: FeedsReport = {
   now,
   feeds: [
-    { feed: "sportmonks", competition: "Premier League", state: "late", lastRunAt: now - 9 * HOUR_MS, lastSuccessAt: now - 9 * HOUR_MS, lastError: null, emailedAt: now - 2 * HOUR_MS },
-    { feed: "sportmonksPositions", competition: "Premier League", state: "fine", lastRunAt: now - 20 * HOUR_MS, lastSuccessAt: now - 20 * HOUR_MS, lastError: null, emailedAt: null },
+    { feed: "sportmonks", competition: "Premier League", state: "late", stateSince: now - 3 * HOUR_MS, lastRunAt: now - 9 * HOUR_MS, lastSuccessAt: now - 9 * HOUR_MS, lastError: null, emailedAt: now - 2 * HOUR_MS },
+    { feed: "sportmonksPositions", competition: "Premier League", state: "fine", stateSince: null, lastRunAt: now - 20 * HOUR_MS, lastSuccessAt: now - 20 * HOUR_MS, lastError: null, emailedAt: null },
     {
       feed: "matchStats",
       competition: "Premier League",
       state: "failing",
+      stateSince: now - 50 * MINUTE_MS,
       lastRunAt: now - 10 * MINUTE_MS,
       lastSuccessAt: now - 3 * HOUR_MS,
-      lastError: { at: now - 10 * MINUTE_MS, error: "gameweek 8's reads failed: https://api.sportmonks.com/v3/football/fixtures answered 503" },
+      lastError: { at: now - 10 * MINUTE_MS, error: "Hull City 2-1 Everton: the goals sent for Hull City add up to 1", matches: [hullEverton] },
       emailedAt: now - 9 * MINUTE_MS,
     },
-    { feed: "sportmonksLive", competition: "Premier League", state: "fine", lastRunAt: now - 26 * HOUR_MS, lastSuccessAt: now - 26 * HOUR_MS, lastError: null, emailedAt: null },
+    { feed: "sportmonksLive", competition: "Premier League", state: "fine", stateSince: null, lastRunAt: now - 26 * HOUR_MS, lastSuccessAt: now - 26 * HOUR_MS, lastError: null, emailedAt: null },
   ],
-  behind: [{ ...hullEverton, fullTimeAt: now - 3 * HOUR_MS }],
+  behind: [{ ...hullEverton, fullTimeAt: now - 3 * HOUR_MS, missing: ["Pickford"] }],
   moreBehind: false,
   moreCorrections: false,
+  skippedLeagues: [],
   corrections: [
     {
       ...hullEverton,
@@ -67,11 +69,11 @@ const feeds: FeedsReport = {
 };
 
 const setByHand: AvailabilityRow[] = [
-  { code: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", set: "available", setKind: null },
-  { code: 6, name: "Tonali", clubShortName: "NEW", positions: ["CM"], feed: "available", set: "out", setKind: "suspension" },
-  { code: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", set: "doubtful", setKind: null },
+  { code: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", feedKind: null, set: "available", setKind: null },
+  { code: 6, name: "Tonali", clubShortName: "NEW", positions: ["CM"], feed: "available", feedKind: null, set: "out", setKind: "suspension" },
+  { code: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", feedKind: "injury", set: "doubtful", setKind: null },
 ];
-const woltemade: AvailabilityRow = { code: 3, name: "Woltemade", clubShortName: "NEW", positions: ["ST", "CAM", "SS"], feed: "available", set: null, setKind: null };
+const woltemade: AvailabilityRow = { code: 3, name: "Woltemade", clubShortName: "NEW", positions: ["ST", "CAM", "SS"], feed: "available", feedKind: null, set: null, setKind: null };
 
 const positionsOfWoltemade: PlayerForAdmin["positions"] = [
   { position: "ST", source: "starts", confirmed: true, flaggedElsewhere: 4 },

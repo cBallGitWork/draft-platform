@@ -25,6 +25,9 @@ export const removeNamedLabel = (name: string) => `Take ${name} off your shortli
 export { playersCount as shortlistCountWords } from "../../shared/words";
 /** Feeding the draft queue from a row (spec/04; #1100), its label for screen readers, and what it did. */
 export { addToQueueWords };
+/** The whole list at once (S04.26), in the approved picture's words, and what it did. */
+export const addShortlistToQueueWords = "Add the whole shortlist to the queue";
+export { shortlistAddedWords } from "../../shared/words";
 export const addToQueueNamedLabel = (name: string) => `${addToQueueWords}: ${name}`;
 export const queuedWords = (name: string) => `${name} is in your draft queue.`;
 

@@ -2,7 +2,8 @@
 
 import { andListWords } from "../../convex/shared/moments";
 import { FORM_RESULTS } from "../../convex/table/standings";
-import { failedWords, fewestTeamsWords, menuWords, pointsAgainstWords, pointsForWords, signedWords, TABLE_TITLE } from "../shared/words";
+import { signedTenths } from "../shared/figures";
+import { failedWords, fewestTeamsWords, menuWords, pointsAgainstWords, pointsForWords, TABLE_TITLE } from "../shared/words";
 import { gameweekShort, gameweekWords } from "../shared/when/words";
 
 export { figureWords } from "../shared/words";
@@ -81,5 +82,5 @@ export const pickSideLabel = (side: string) => `Swap ${side}`;
 export const swapUnsavedOutcome = "the matchups didn't change";
 export const swapFailedWords = failedWords(swapUnsavedOutcome);
 
-/** Points for less against, signed: "+4.5", "−3", "0". */
-export const differenceWords = signedWords;
+/** Points for less against, signed: "+4.5", "−3.0", "0.0". */
+export const differenceWords = signedTenths;

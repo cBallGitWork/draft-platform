@@ -59,7 +59,7 @@ export const settingFewest = (name: SettingName): number =>
 
 /** Why a setting is refused, as the admin is told it. */
 export const settingRefusals: Record<SettingName, (value: number) => string> = {
-  statCorrectionWindowMinutes: (value) => `The stat-correction window is a whole number of minutes, 0 or more, not ${value}.`,
+  statCorrectionWindowMinutes: () => "Stat corrections must be 0 hours or more, and a whole number of minutes.",
   dubiousGoalsLockHours: (value) => `The dubious goals lock is a whole number of hours, 0 or more, not ${value}.`,
   scoutsPerTeam: (value) => `A team's scouts are a whole number, 0 or more, not ${value}.`,
   matchdayHoursBefore: (value) => `Matchday mode's hours before are a whole number, 0 or more, not ${value}.`,

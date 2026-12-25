@@ -7,6 +7,8 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import { cardRolesOf, pricedMatch } from "../../../convex/lineup/roleCardShape";
+import { roleSeasonOf } from "../../../convex/lineup/roleSeasonFigures";
+import { sumStats } from "../../../convex/stats/statTotals";
 import { FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
 import { FIRST_RUNS } from "../../../convex/scoring/draftedRoleRuns";
 import { lineupProblems, NOT_CLASSIC } from "../../../convex/lineup/lineup";
@@ -225,6 +227,13 @@ export const previewTactics: TacticsSeam = {
       // A cell and a formation are new objects each render: their contents say whether the card changes.
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [playerCode, JSON.stringify(cell), JSON.stringify(formation)]),
+  // Everyone in the squad who plays the area, on his made-up matches added up.
+  useRoleSeason: (_leagueId, playerCode, area) =>
+    useMemo(() => {
+      const totalsOf = (code: number) => sumStats(previewMatches(code).map(({ stats }) => stats));
+      const peers = squad.filter((member) => areasOf(member.positions).includes(area)).map((member) => totalsOf(member.playerCode));
+      return roleSeasonOf({ totals: totalsOf(playerCode), ranked: true }, peers, (ROLE_SET.roles ?? []).map(({ role }) => role), ROLE_SET);
+    }, [playerCode, area]),
   useLineupChanges: () => changes,
   usePlans: () => useSyncExternalStore(subscribe, () => plans),
   usePlanChanges: () => planChanges,

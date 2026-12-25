@@ -1,7 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import { emailIfFailed, type FailedCompetition } from "./feedFailureEmails";
-import { failureOf, type FeedRuns, type RunOutcome } from "./feedState";
+import { failedMatchesOf, failureOf, type FeedRuns, type RunOutcome } from "./feedState";
 import { FEED_RUN_TABLES, isPerCompetition, type Feed } from "../football/feed/feedSchedule";
 
 // Each feed's status row (#2500): its last run, last success and last error, kept as each run is
@@ -17,7 +17,11 @@ type Status = Omit<Doc<"feedStatuses">, "_id" | "_creationTime">;
 type Run = { ranAt: number; outcome: RunOutcome };
 
 /** What the feeds page shows of a feed: its runs, and its newest error. */
-export type FeedStatus = FeedRuns & { lastError: { at: number; error: string } | null };
+export type FeedStatus = FeedRuns & {
+  lastError: { at: number; error: string; fixtureCodes: number[] } | null;
+  /** The first run to fail after the last success, while the last run failed. */
+  failingSince: number | null;
+};
 
 /** What follows a run logged in `feed`'s run table, in the same mutation: its status row kept,
  *  and the admin emailed if it failed (`of`, a Sportmonks feed's competition, for the email). */
@@ -41,7 +45,9 @@ export async function keepFeedStatus(ctx: MutationCtx, feed: Feed, { ranAt, outc
     competition,
     lastRun: lastRunOf({ ranAt, outcome }),
     lastSuccessAt: failure === null ? ranAt : held.lastSuccessAt,
-    lastError: failure === null ? held.lastError : { at: ranAt, error: failure },
+    lastError: failure === null ? held.lastError : { at: ranAt, error: failure, fixtureCodes: failedMatchesOf(outcome) },
+    // A row already failing before this was kept doesn't know since when, so says none until it recovers.
+    failingSince: failure === null ? null : typeof held.lastRun?.failure === "string" ? (held.failingSince ?? null) : ranAt,
     runsSinceSuccess: failure === null ? 0 : held.runsSinceSuccess + 1,
     runsSinceError: failure === null ? held.runsSinceError + 1 : 0,
   });
@@ -53,7 +59,8 @@ export async function feedStatusOf(ctx: QueryCtx, feed: Feed, competition?: numb
   return {
     lastRun: status.lastRun,
     lastSuccessAt: status.runsSinceSuccess < RUNS_READ ? status.lastSuccessAt : null,
-    lastError: status.runsSinceError < RUNS_READ ? status.lastError : null,
+    lastError: status.lastError !== null && status.runsSinceError < RUNS_READ ? { ...status.lastError, fixtureCodes: status.lastError.fixtureCodes ?? [] } : null,
+    failingSince: status.failingSince ?? null,
   };
 }
 
@@ -84,6 +91,7 @@ async function statusFromRuns(runs: AsyncIterable<Run>): Promise<Omit<Status, "f
     lastRun: null,
     lastSuccessAt: null,
     lastError: null,
+    failingSince: null,
     runsSinceSuccess: RUNS_READ,
     runsSinceError: RUNS_READ,
   };
@@ -92,7 +100,9 @@ async function statusFromRuns(runs: AsyncIterable<Run>): Promise<Omit<Status, "f
     const failure = failureOf(outcome);
     status.lastRun ??= lastRunOf({ ranAt, outcome });
     if (failure === null && status.lastSuccessAt === null) Object.assign(status, { lastSuccessAt: ranAt, runsSinceSuccess: count });
-    if (failure !== null && status.lastError === null) Object.assign(status, { lastError: { at: ranAt, error: failure }, runsSinceError: count });
+    if (failure !== null && status.lastError === null) Object.assign(status, { lastError: { at: ranAt, error: failure, fixtureCodes: failedMatchesOf(outcome) }, runsSinceError: count });
+    // Newest first, so each failure before the last success is met pushes it back.
+    if (failure !== null && status.lastSuccessAt === null) status.failingSince = ranAt;
     count += 1;
     if ((status.lastSuccessAt !== null && status.lastError !== null) || count === RUNS_READ) break;
   }

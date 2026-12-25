@@ -18,3 +18,5 @@ export const searchingWords = "Searching…";
 export const goneWords = "That entry isn't in the Guide. Pick one from the sections.";
 /** Between the open entry's section and its title on its plate. */
 export const pathGlyph = "›";
+/** After a role only some formations offer: the sweeper's and the libero's (spec/05). */
+export const backThreeOnlyWords = "Only with three or more centre-backs.";

@@ -156,11 +156,11 @@ beforeEach(async () => {
       "joining/joinRequests:ask": () => caller.mutation(api.joining.joinRequests.ask, { token: NO_SUCH_LINK }),
       "joining/joinRequests:joinPage": () => caller.query(api.joining.joinRequests.joinPage, { token: NO_SUCH_LINK }),
       "joining/joinRequests:waitingMine": () => caller.query(api.joining.joinRequests.waitingMine, {}),
-      "leagues/commissionerAsks:myVote": () => caller.query(api.leagues.commissionerAsks.myVote, { leagueId }),
       "leagues/leagueDeletion:undo": () => caller.mutation(api.leagues.leagueDeletion.undo, { leagueId: beingDeleted }),
       "leagues/leagues:create": () =>
         caller.mutation(api.leagues.leagues.create, { name: "Another league", maxTeams: 4, commissionerEmail: COMMISSIONER }),
       "lineup/lineupDue:isDue": () => caller.query(api.lineup.lineupDue.isDue, { leagueId }),
+      "lineup/roleSeason:inArea": () => caller.query(api.lineup.roleSeason.inArea, { leagueId, playerCode: SOME_CODE, area: "goalkeeper" }),
       "lineup/roleCard:forSlot": () =>
         caller.query(api.lineup.roleCard.forSlot, { leagueId, playerCode: SOME_CODE, cell: { area: "goalkeeper", lane: "centre" }, formation: [], hour: now }),
       "lineup/autoTeam:ofMyTeam": () => caller.query(api.lineup.autoTeam.ofMyTeam, { leagueId }),

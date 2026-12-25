@@ -12,7 +12,7 @@ import { scoreMatch } from "../../../../../convex/scoring/scoring";
 import { MY_TEAM_PATH } from "../../../../../src/frame/menu";
 import { TERM_ENTRIES } from "../../../../../src/guide/paths";
 import { ROLE_CHIP_MARK } from "../../../../../src/myTeam/tactics/pitch/Pitch";
-import { againstInUseWords, basePointsHead, cancelWords, lastNWords, lastSeasonWords, matchesTitle, noMatchesWords, notTestedWords, playAsWords, showMatchLabel } from "../../../../../src/myTeam/tactics/roleCard/words";
+import { MATCH_COLUMNS, ROLE_COLUMNS, noFigureWords, seasonHeads, seasonRankHead, againstInUseWords, basePointsHead, cancelWords, lastNWords, lastSeasonWords, matchesTitle, noMatchesWords, notTestedWords, playAsWords, showMatchLabel } from "../../../../../src/myTeam/tactics/roleCard/words";
 import { STAT_POINTS_WORDS } from "../../../../../src/shared/words";
 import { CHELSEA } from "../../../../support/convex/footballRows.harness";
 import { manager, openApp } from "../../../../support/src/shell.harness";
@@ -45,6 +45,26 @@ const MATCHES = [
 const roleRow = (name: string, role: string) => within(roleCard(name)).getByRole("button", { name: role }).closest("tr")!;
 
 describe("the role card (#848)", () => {
+  // S05.87
+  it("shows his season for the previewed role, per 90 and ranked, and no figures while it loads", async () => {
+    const stopper = { role: "stopper", rewards: [{ name: "Tackles won", perNinety: 2, place: 8 }], punishes: [{ name: "Fouls", perNinety: 1.14, place: null }] };
+    await openedPitch({ tactics: SAVED, roleSeason: { of: 84, roles: [stopper] } });
+    await userEvent.click(roleButton(SALIBA.name));
+    const rows = () => [...(within(roleCard(SALIBA.name)).getByRole("table", { name: seasonHeads.season }) as HTMLTableElement).rows].map((row) => [...row.cells].map((cell) => cell.textContent));
+    expect(rows()).toEqual([
+      [seasonHeads.season, seasonHeads.perNinety, seasonRankHead(84)],
+      [ROLE_COLUMNS.rewards],
+      ["Tackles won", "2.0", "8th"],
+      [ROLE_COLUMNS.punishes],
+      ["Fouls", "1.1", noFigureWords],
+    ]);
+    // A role with no season figures lists its stats with none.
+    await userEvent.click(within(roleCard(SALIBA.name)).getAllByRole("button", { pressed: false })[0]);
+    const figures = rows().filter((cells) => cells.length === 3).slice(1);
+    expect(figures.length).toBeGreaterThan(0);
+    expect(figures.every(([, perNinety, place]) => perNinety === noFigureWords && place === noFigureWords)).toBe(true);
+  });
+
   it("opens from a starter's Role ▾ on exactly his slot's roles, the one in use marked", async () => {
     await openedPitch();
     await userEvent.click(roleButton(SALIBA.name));
@@ -89,7 +109,8 @@ describe("the role card (#848)", () => {
     await userEvent.click(within(roleCard(HAVERTZ.name)).getByRole("button", { name: "Poacher" }));
     const preview = within(roleCard(HAVERTZ.name)).getByRole("region", { name: "Poacher" });
     expect(within(preview).getByText(rolesOfSlot(HAVERTZS_CELL, STARTERS)[0].description)).toBeTruthy();
-    const rows = within(preview).getAllByRole<HTMLTableRowElement>("row").map((row) => Array.from(row.cells).map((cell) => cell.textContent));
+    const matches = within(preview).getByRole("columnheader", { name: MATCH_COLUMNS.gameweek }).closest("table")!;
+    const rows = within(matches).getAllByRole<HTMLTableRowElement>("row").map((row) => Array.from(row.cells).map((cell) => cell.textContent));
     const base = scoreMatch(GOAL, SET, HAVERTZS_CELL).total!;
     const total = scoreMatch(GOAL, SET, HAVERTZS_CELL, "poacher").total!;
     expect(rows[1]).toEqual(["GW8", "CHE (A)", "90", String(base), total === base ? "0" : `+${total - base}`, String(total)]);

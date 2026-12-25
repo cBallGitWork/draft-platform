@@ -67,6 +67,9 @@ commentary` (16 Oct 2026).
   each player's shots, on target, blocked, woodwork and big chances missed show as numbers in the
   table: Sportmonks sends no shot's time or position, and no xG ("Keep, no xG"; "Shot counts
   instead", Craig, 17 Nov 2026). `S10.8`
+- With Points, Player stats has an "Other" column before Pts: his points from everything the table
+  has no column for (other stats, his role, his instructions, an override), so each row adds up to
+  Pts (Craig, 25 Dec 2026). `S10.23`
 - Overview shows the lineups as a list or on a pitch; clicking a player opens his panel; your own
   players are highlighted; a goal, an assist and a card each have a mark after the player's name:
   "We probably need an assist icon somewhere too" (Craig, 10 Nov 2026, on #1032). `S10.9`

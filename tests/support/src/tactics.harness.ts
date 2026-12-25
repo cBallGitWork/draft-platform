@@ -5,6 +5,7 @@ import { classicFormationsOf, FIRST_RULES, instructionsOf } from "../../../conve
 import { firstPairFor } from "../../../convex/lineup/instructions";
 import { gameModeOf } from "../../../convex/rules/gameMode";
 import { cardRolesOf, pricedMatch, type MatchToPrice } from "../../../convex/lineup/roleCardShape";
+import type { RoleSeason } from "../../../convex/lineup/roleSeasonFigures";
 import { FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
 import { FIRST_RUNS } from "../../../convex/scoring/draftedRoleRuns";
 import { FIRST_INSTRUCTION_SCORING } from "../../../convex/scoring/draftedInstructionScoring";
@@ -64,10 +65,12 @@ export type TacticsData = {
   /** Every player's last matches played, which his role card prices as the server does (#848):
    *  none unless a test says. */
   cardMatches?: readonly MatchToPrice[];
+  /** His season on the role card (S05.87): no figures unless a test says. */
+  roleSeason?: RoleSeason;
 };
 
 export function fakeTactics(
-  { tactics = openTactics(), saveAnswer = TACTICS_GAMEWEEK, saveHeld = false, plans = [], plansLoading = false, planAnswer = null, cardMatches = [] }: TacticsData,
+  { tactics = openTactics(), saveAnswer = TACTICS_GAMEWEEK, saveHeld = false, plans = [], plansLoading = false, planAnswer = null, cardMatches = [], roleSeason = { of: 0, roles: [] } }: TacticsData,
   loading: boolean,
 ) {
   let letGo: (() => void) | null = null;
@@ -120,6 +123,7 @@ export function fakeTactics(
       const roles = cardRolesOf(cell, formation, positions, FIRST_SCORING_WITH_ROLES);
       return { roles, matches: cardMatches.map((match) => pricedMatch(match, cell, roles.map(({ key }) => key))) };
     }),
+    useRoleSeason: vi.fn<TacticsSeam["useRoleSeason"]>(() => (loading ? undefined : roleSeason)),
     usePlans: vi.fn<TacticsSeam["usePlans"]>(() => heldPlans.use((saved) => (loading || plansLoading ? undefined : saved))),
     usePlanChanges: vi.fn<TacticsSeam["usePlanChanges"]>(() => planChanges),
     useFormationDescriptions: vi.fn<TacticsSeam["useFormationDescriptions"]>(() => heldDescriptions.use((held) => (loading ? undefined : held))),

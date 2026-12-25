@@ -233,6 +233,8 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
   - his club's next few fixtures in its competition; `S12.6`
   - the actions that apply to him and the manager: shortlist, send a scout, claim or drop, offer a
     trade. `S12.1`
+- Form reads oldest first, newest on the right, on the player card as everywhere else (Craig,
+  25 Dec 2026). `S12.62`
 - **Trades** shows offers to and from the manager, with accept, reject and counter, and makes an
   offer; its rules are in `spec/08`. It follows `docs/design/plate.md` (25 Oct 2026).
 - The player card follows `docs/design/plate.md`, and comes by the mini beta; its stars and report

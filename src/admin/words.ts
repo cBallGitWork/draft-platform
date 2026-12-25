@@ -59,7 +59,6 @@ export const availabilityColumns = {
   feed: { short: feedSaysWords, long: feedSaysWords },
   set: { short: "Set to", long: "Set to" },
 } as const;
-export { AVAILABILITY_WORDS };
 /** The panel's choice: the feed's, or one set by hand, out as injured or suspended (S06.16). */
 export const FEED_CHOICE = "feed";
 export type AvailabilityChoice = typeof FEED_CHOICE | SidelineKind | Exclude<Availability, "out">;
@@ -72,8 +71,8 @@ const CHOICE_WORDS: Record<AvailabilityChoice, string> = {
   available: AVAILABILITY_WORDS.available,
 };
 export const availabilityChoiceWords = (choice: AvailabilityChoice) => CHOICE_WORDS[choice];
-/** What the admin set him to, in the list of those set by hand: Injured or Suspended for out. */
-export const setToWords = ({ set, setKind }: { set: Availability; setKind: SidelineKind | null }) => (setKind === null ? AVAILABILITY_WORDS[set] : CHOICE_WORDS[setKind]);
+/** What the feed says of him, or the admin set him to: Injured or Suspended for out. */
+export const availabilityToldWords = (availability: Availability, kind: SidelineKind | null) => (kind === null ? AVAILABILITY_WORDS[availability] : CHOICE_WORDS[kind]);
 /** What it changes (spec/06, spec/09): our own availability, the same in every league. */
 export const autoTeamReadsWords = "Away mode uses this in every league.";
 /** A player's row button: his name and club, as it shows them (WCAG 2.5.3; S12.14), then what it does. */

@@ -85,7 +85,7 @@ test("the patch banner stays up", async () => {
 });
 
 test("the Feeds page stays up", async () => {
-  convex.feeds.mockReturnValue({ feeds: [], corrections: [], moreCorrections: false });
+  convex.feeds.mockReturnValue({ feeds: [], corrections: [], moreCorrections: false, skippedLeagues: [] });
   convex.owed.mockImplementation(answeredAtFirstMinute({ behind: [], moreBehind: false }));
   const live = renderHook(() => useLiveAdmin()).result.current;
   openApp(ADMIN_FEEDS_PATH, admin).admin.useFeeds.mockImplementation(live.useFeeds);

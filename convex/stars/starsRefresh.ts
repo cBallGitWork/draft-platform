@@ -212,7 +212,7 @@ export function rankedRatings(rows: readonly PricedRow[]): (PricedRow["ratings"]
 const poolKey = (area: string, role: string) => `${area}/${role}`;
 
 /** Every row held, at most SEASON_PLAYERS_MOST. */
-function starsRows(ctx: QueryCtx): Promise<Doc<"playerRoleStars">[]> {
+export function starsRows(ctx: QueryCtx): Promise<Doc<"playerRoleStars">[]> {
   return takeAllOrThrow(ctx.db.query("playerRoleStars"), SEASON_PLAYERS_MOST, `More than ${SEASON_PLAYERS_MOST} players hold stars, so some would go unranked`);
 }
 
