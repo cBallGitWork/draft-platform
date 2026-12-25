@@ -7,7 +7,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import type { Position } from "../../../convex/positions/positionTables";
 import { clockHourOf } from "../../../convex/home/homeAt";
 import { HOUR_MS } from "../../../convex/shared/time";
-import { previewClub, previewSays, previewTeamNames } from "../../shared/preview";
+import { previewClub, previewPositions, previewSays, previewTeamNames } from "../../shared/preview";
 import { previewLeagueTable } from "../../table/preview";
 import { previewIdOf, previewSeason } from "../../shared/previewDraw";
 import { PREVIEW_GAMEWEEK } from "../tactics/preview";
@@ -25,7 +25,7 @@ const secondRun = clockHourOf(deadline - 6 * HOUR_MS);
 const player = (playerCode: number, playerName: string, position: Position, clubShort: Parameters<typeof previewClub>[0], recentPoints: number | null) => ({
   playerCode,
   playerName,
-  positions: [position],
+  positions: previewPositions([position]),
   club: previewClub(clubShort),
   recentPoints,
 });

@@ -3,9 +3,10 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { undraftedDueIn } from "../draft/draftRow";
 import { positionListFrom } from "../positions/playerPositions";
+import { leaguePositions } from "../positions/positionTables";
 import { cardLinesIn, positionedFromRows } from "../positions/playerLines";
 import { howPositionsCount } from "../positions/positionSettings";
-import { clubRecord, position } from "../schema";
+import { clubRecord, leaguePosition } from "../schema";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { clubOf, currentClubs } from "../football/clubs/players";
 import { newestSeasonWithTotals } from "../stats/seasonStats";
@@ -66,7 +67,7 @@ export type SortColumn = Infer<typeof sortColumn>;
 const filters = v.object({
   availability: heldBy,
   /** Only players with this position among theirs; null for every position. */
-  position: v.union(position, v.null()),
+  position: v.union(leaguePosition, v.null()),
   /** Only this club's players, by its code; null for every club. */
   clubCode: v.union(v.number(), v.null()),
 });
@@ -80,7 +81,7 @@ const listedPlayer = v.object({
   name: v.string(),
   fullName: v.string(),
   club: clubRecord,
-  positions: v.array(position),
+  positions: v.array(leaguePosition),
   /** The team in this league that owns him, or null for nobody's. */
   ownerTeamName: v.union(v.string(), v.null()),
   onWaivers: onWaiversShape,
@@ -179,7 +180,7 @@ export const list = query({
         name: player.name,
         fullName: player.fullName,
         club: listedClubOf.get(player.clubCode)!,
-        positions,
+        positions: leaguePositions(positions, line),
         ownerTeamName: ownerOf.get(player.code) ?? null,
         onWaivers: onWaiversOf(player.code),
         positioned: await positionedOf(player.code, player.positions, positions),

@@ -112,6 +112,8 @@ export const bestRoleNotRatedLabel = notHeldLabel("Best role");
 export const setRoleWords = "Set his role";
 /** Where he stands in the gameweek being set, under its gameweekShort: "Starting, W right"; "Bench, S3". */
 export const startingInWords = (slot: string, lane: Lane) => `Starting, ${shownPosition(slot)} ${LANE_WORDS[lane]}`;
+/** The same in a classic league, which has no slots. */
+export const startingWords = "Starting";
 export const benchedInWords = (place: number) => `Bench, ${benchShort(place)}`;
 
 /** The squad number box's name, for one player (#13). */

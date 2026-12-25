@@ -10,6 +10,8 @@ import { areaShape } from "../lineup/pitchShape";
 export const position = v.union(...POSITIONS.map((each) => v.literal(each)));
 /** A classic league's line (spec/22, `S22.3`): `Line` in lines.ts. */
 export const line = v.union(...LINE_NAMES.map((each) => v.literal(each)));
+/** A position as the league it is shown in plays it (positionTables.ts `LeaguePosition`). */
+export const leaguePosition = v.union(position, line);
 
 /** One match a player started, where he lined up: `Start` in positions.ts. */
 export const startRecord = v.object({
@@ -72,7 +74,7 @@ const positionSettingsFields = { approveMode, ...changeThresholds.partial().fiel
 const positionWarningFields = {
   teamId: v.id("teams"),
   playerCode: v.number(),
-  position: v.union(position, line),
+  position: leaguePosition,
   step: v.union(v.literal("flagged"), v.literal("lost"), v.literal("lineFlagged"), v.literal("lineMoved")),
 };
 

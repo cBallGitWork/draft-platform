@@ -63,7 +63,7 @@ function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; ru
       <div className="grid items-start gap-2 lg:grid-cols-card">
         <div className="flex flex-col gap-2">
           <News card={card} />
-          <Suits leagueId={league.leagueId} playerCode={card.code} seam={seam} />
+          {card.mode.showsStars && <Suits leagueId={league.leagueId} playerCode={card.code} seam={seam} />}
         </div>
         <div className="flex min-w-0 flex-col gap-2">
           <Season card={card} pricedAt={pricedAt} selected={selected?.fixtureCode ?? null} select={pick} />

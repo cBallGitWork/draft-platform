@@ -1,6 +1,6 @@
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { ScoutsSeam } from "./seam";
-import { freeScoutsWords, scoutExplained, sendScoutWords } from "./words";
+import { freeScoutsWords, scoutExplained, scoutReportOnlyExplained, sendScoutWords } from "./words";
 import { useChange } from "../../shared/useChange";
 import { ACTION_LINE, Problem } from "../../ui/Panel";
 
@@ -9,8 +9,9 @@ import { ACTION_LINE, Problem } from "../../ui/Panel";
  *  the Premier League; not pressable with every scout out or one already on him, since there is no
  *  recall and only one scout on a player at a time (Craig, 6 Nov 2026, on #375). It sits in a
  *  wrapping row of actions, what a scout gets you on a line under them all (#2655); a `label` of its
- *  own ("Scout him again", "Scout Eze") is where that has been said, so the button stands alone. */
-export function ScoutAction({ leagueId, playerCode, gone, seam, label }: { leagueId: Id<"leagues">; playerCode: number; gone: boolean; seam: ScoutsSeam; label?: string }) {
+ *  own ("Scout him again", "Scout Eze") is where that has been said, so the button stands alone. `showsStars` is
+ *  whether the league shows role stars (gameMode.ts), part of what he gets you. */
+export function ScoutAction({ leagueId, playerCode, gone, seam, showsStars = true, label }: { leagueId: Id<"leagues">; playerCode: number; gone: boolean; seam: ScoutsSeam; showsStars?: boolean; label?: string }) {
   const mine = seam.useMyScouts(leagueId);
   const send = seam.useSendScout();
   const change = useChange();
@@ -24,7 +25,7 @@ export function ScoutAction({ leagueId, playerCode, gone, seam, label }: { leagu
         {label === undefined && <span className="font-normal text-soft">{freeScoutsWords(free, mine.scouts)}</span>}
       </button>
       <Problem problem={change.problem} className={ACTION_LINE} />
-      {label === undefined && <p className={`${ACTION_LINE} text-muted`}>{scoutExplained}</p>}
+      {label === undefined && <p className={`${ACTION_LINE} text-muted`}>{showsStars ? scoutExplained : scoutReportOnlyExplained}</p>}
     </>
   );
 }

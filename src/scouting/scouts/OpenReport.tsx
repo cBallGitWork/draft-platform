@@ -25,6 +25,7 @@ export function OpenReport({
   report,
   player,
   shortlisted,
+  showsStars,
   seam,
   close,
 }: {
@@ -32,6 +33,8 @@ export function OpenReport({
   report: TeamReport;
   player: ListedPlayer | null;
   shortlisted: boolean;
+  /** Whether the league shows role stars, and so his best role (gameMode.ts). */
+  showsStars: boolean;
   seam: ScoutsSeam & ShortlistSeam;
   close: () => void;
 }) {
@@ -53,10 +56,12 @@ export function OpenReport({
       aside={<CloseButton label={closeReportLabel} close={close} className="font-bold lg:min-h-0" />}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-panel-rule px-3 py-2">
-        <span className="flex items-center gap-2">
-          <span className="text-soft">{ROLE_FIT_HEAD}</span>
-          <BestRole stars={stars} />
-        </span>
+        {showsStars && (
+          <span className="flex items-center gap-2">
+            <span className="text-soft">{ROLE_FIT_HEAD}</span>
+            <BestRole stars={stars} />
+          </span>
+        )}
         <span className="text-soft">{writtenWords(report.writtenAt)}</span>
       </div>
       <ReportParts text={report.text} />

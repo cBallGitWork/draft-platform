@@ -1,6 +1,7 @@
 // The seam for a player's card (#381): what the screen reads. Convex fills it in live
 // (livePlayerCard.ts); the preview and the tests hand the screen their own.
 
+import type { Line } from "../../convex/shared/lineNames";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { SlotPosition } from "../../convex/lineup/pitch";
 import type { PlayedMatch, PlayerCard } from "../../convex/playerCard/playerCard";
@@ -43,7 +44,7 @@ export type PlayerCardSeam = ShortlistSeam & ScoutsSeam & {
   useRuledGoals(leagueId: Id<"leagues">, playerCode: number, fixtureCode: number): readonly RuledGoal[] | undefined;
   /** His rank at `position`, the one the card's switch is on, live (a hook): undefined while it
    *  loads, or with no position to rank him at (#1027). */
-  usePositionRank(leagueId: Id<"leagues">, playerCode: number, position: SlotPosition | null): PositionRank | undefined;
+  usePositionRank(leagueId: Id<"leagues">, playerCode: number, position: SlotPosition | Line | null): PositionRank | undefined;
   /** Overriding a player's points in a match (a hook). */
   useOverride(): (leagueId: Id<"leagues">, override: PointsOverride) => Change;
   /** Removing his override in a match, so he scores what his record does again (a hook; #903). */

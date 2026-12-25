@@ -14,8 +14,8 @@ import { averageWords, customFormationWords, leagueAverageWords, LINEUP_TITLE } 
 
 /** A side's panel, named by its team for screen readers: tapping a man opens his breakdown (#798).
  *  Its pitch's runs show until its own switch hides them, one on each side (spec/05 Runs; Craig,
- *  6 Nov 2026, #850). */
-export function SidePanel({ side, picking }: { side: MatchupSide; picking: Picking }) {
+ *  6 Nov 2026, #850); a `classic` league has no runs and no formation (spec/22 `S22.8`). */
+export function SidePanel({ side, classic, picking }: { side: MatchupSide; classic: boolean; picking: Picking }) {
   const [runsShown, setRunsShown] = useState(true);
   if (side.kind === LEAGUE_AVERAGE) {
     return (
@@ -31,7 +31,7 @@ export function SidePanel({ side, picking }: { side: MatchupSide; picking: Picki
       {side.autoTeam && <AutoTeamChip />}
     </span>
   );
-  const aside = (
+  const aside = classic ? undefined : (
     <span className="flex items-center gap-3">
       <RunsSwitch shown={runsShown} onChange={setRunsShown} />
       <span className="border-plate-rule text-derived lg:border-l lg:pl-3">{side.formation ?? customFormationWords}</span>
@@ -39,7 +39,7 @@ export function SidePanel({ side, picking }: { side: MatchupSide; picking: Picki
   );
   return (
     <Panel title={title} aside={aside} level>
-      <SidePitch side={side} picking={picking} runsShown={runsShown} />
+      <SidePitch side={side} classic={classic} picking={picking} runsShown={runsShown} />
     </Panel>
   );
 }

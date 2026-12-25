@@ -1,8 +1,9 @@
+import { LINE_CELL } from "../lineup/pitch";
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
-import { gameModeOf } from "../rules/gameMode";
+import { gameModeOf, type GameMode } from "../rules/gameMode";
 import type { SeasonRules } from "../rules/rulesHistory";
 import { leagueLabel, logFailure } from "../shared/errors";
 import { teamsOf } from "../shared/leagueAccess";
@@ -118,7 +119,7 @@ async function gameOf(
     const live = await liveScoresIn(ctx, league._id, gameweek, teamIds);
     const averaged = live?.teams.kind === "scored" ? liveTeamScores(live.teams.scores) : null;
     const inGameweek = await tableGameweek(ctx, await leagueReads(ctx, league, season, (each) => versionIn(each).set), gameweek, averaged === null ? teamIds : sides);
-    const scorer = new SideScorer(ctx, league._id, inGameweek, teamsInGameweek(drawn), gameweek, teams, averaged);
+    const scorer = new SideScorer(ctx, league._id, inGameweek, teamsInGameweek(drawn), gameweek, teams, averaged, gameModeOf(season.inGameweek(gameweek)));
     return {
       kind: "scored",
       team: await scorer.team(team),
@@ -178,6 +179,8 @@ class SideScorer {
     private readonly teams: readonly Doc<"teams">[],
     /** Every team's points from the live row, for the average; null to work them out. */
     private readonly liveTotals: TeamScores | null,
+    /** What the league played in the gameweek: a classic one shows lines, and no roles or formation. */
+    private readonly mode: GameMode,
   ) {
     this.reads = commentaryReads(ctx);
     this.name = this.reads.name;
@@ -202,7 +205,7 @@ class SideScorer {
       overridden: this.inGameweek.overridden(teamId),
       autoTeam: onAutoTeam(team),
       lineup: { starters: await Promise.all(scored.team.starters.map(starterOf)), bench: await Promise.all(scored.team.bench.map(benchOf)) },
-      formation: scored.formation,
+      formation: this.mode.classic ? null : scored.formation,
       runs: [...(this.inGameweek.set.runs ?? [])],
     };
   }
@@ -228,19 +231,24 @@ class SideScorer {
   }
 
   private async starter(slotPoints: SlotPoints, scored: TeamInGameweek, teamId: TeamId): Promise<MatchupStarter> {
-    return { ...(await this.slot(slotPoints, scored, teamId)), role: pricedRole(slotPoints), place: placeOf(slotPoints) };
+    return { ...(await this.slot(slotPoints, scored, teamId)), role: this.roleOf(slotPoints), place: placeOf(slotPoints) };
+  }
+
+  /** The role he is priced in; none where the league scores none (spec/22 `S22.8`). */
+  private roleOf(slotPoints: SlotPoints): MatchupStarter["role"] {
+    return this.mode.scoresRoles ? pricedRole(slotPoints) : null;
   }
 
   /** A bench player has a role and a place only once he has come on: until then he plays none,
    *  though the scorer prices his greyed points at his bench cell's first. */
   private async benchSlot(slotPoints: SlotPoints, scored: TeamInGameweek, teamId: TeamId): Promise<MatchupBenchSlot> {
     const cameOn = scored.autoSubs.substitutions.some((each) => each.on === slotPoints.playerCode);
-    return { ...(await this.slot(slotPoints, scored, teamId)), role: cameOn ? pricedRole(slotPoints) : null, place: cameOn ? placeOf(slotPoints) : null };
+    return { ...(await this.slot(slotPoints, scored, teamId)), role: cameOn ? this.roleOf(slotPoints) : null, place: cameOn ? placeOf(slotPoints) : null };
   }
 
   /** `teamId` is the side's, whose squad number he wears while it still holds him. */
   private async slot(slotPoints: SlotPoints, { autoSubs, matchesOf, instructions }: TeamInGameweek, teamId: TeamId): Promise<MatchupSlot> {
-    const { playerCode, cell, points, counts, provisional } = slotPoints;
+    const { playerCode, cell, line, points, counts, provisional } = slotPoints;
     const wentOff = autoSubs.substitutions.find((each) => each.off === playerCode);
     const cameOn = autoSubs.substitutions.find((each) => each.on === playerCode);
     const autoSub =
@@ -255,7 +263,8 @@ class SideScorer {
     return {
       playerCode,
       name: await this.name(playerCode),
-      area: cell.area,
+      area: line === undefined ? cell.area : LINE_CELL[line].area,
+      ...(this.mode.classic && { line: line ?? null }),
       ...(await shirtOf(this.ctx, this.leagueId, playerCode, await this.reads.player(playerCode), teamId, this.club)),
       points,
       counts,

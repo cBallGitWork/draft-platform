@@ -4,10 +4,12 @@
 // (cardPoints), and his club's next fixtures, Football's too. My team's Squad tab adds up the same
 // season (#2455), and the matchup scores its men by it (#2478). Saka is doubtful, and has an override on one match.
 
+import type { LeaguePosition } from "../../convex/positions/positionTables";
+import type { Line } from "../../convex/shared/lineNames";
 import type { Id } from "../../convex/_generated/dataModel";
 import { ASSIST_REASON } from "../../convex/football/feed/sportmonksAssistRule";
 import { areasOf, type Area, type SlotPosition } from "../../convex/lineup/pitch";
-import { basePoints, cardPositions, logCategories, rankOfPlayer } from "../../convex/playerCard/cardPoints";
+import { basePoints, cardPositions, cardSet, logCategories, rankOfPlayer } from "../../convex/playerCard/cardPoints";
 import { NEXT_FIXTURES_SHOWN } from "../../convex/playerCard/cardLimits";
 import { roleStatCounted } from "../../convex/lineup/roleStatWords";
 import { categoryName } from "../../convex/scoring/categories";
@@ -15,9 +17,9 @@ import { FIRST_SCORING } from "../../convex/scoring/firstScoring";
 import { BIG_CHANCES_CREATED } from "../../convex/scoring/statKeys";
 import type { MatchStats } from "../../convex/scoring/values";
 import { ASSISTS, CLEAN_SHEETS, GOALS, GOALS_CONCEDED, MINUTES_STAT, SAVES, YELLOW_CARDS } from "../../convex/stats/matchRecords";
-import { previewPlayers, previewScouts, previewShortlist } from "../scouting/preview";
+import { previewPlayers, previewScouts, previewShortlist, type PreviewPlayer } from "../scouting/preview";
 import { FORM_GAMEWEEKS } from "../../convex/squads/squadLimits";
-import { previewDone, previewGameMode, previewGameweek, previewSays, proLeague } from "../shared/preview";
+import { previewDone, previewGameMode, previewGameweek, previewLineOf, previewSays, proLeague } from "../shared/preview";
 import { previewIdOf } from "../shared/previewDraw";
 import { PREVIEW_UNPLAYED, previewFlagOf } from "../myTeam/tactics/preview";
 import { previewClubMatch, previewClubPostponed, previewClubUpcoming, previewFullTimeGoals } from "../competition/preview";
@@ -25,7 +27,10 @@ import type { GameweekMatch } from "../competition/seam";
 import { pointsOf, seasonFigures } from "./gameLog";
 import type { CardAction, PlayedMatch, PlayerCard, PlayerCardSeam, PositionRank, RuledGoal, WaiverChanges } from "./seam";
 
-type PreviewPlayer = (typeof previewPlayers)[number];
+/** The set his card is priced by: the first, or classic's own (spec/22 `S22.13`). */
+const CARD_SET = cardSet(FIRST_SCORING, previewGameMode.classic);
+/** The positions his card prices him at: none in a classic league, which prices him once, by his line. */
+const cardPricedAt = (player: PreviewPlayer) => (previewGameMode.classic ? [] : cardPositions(player.ownPositions));
 /** The season's gameweeks so far, the current one in. */
 const SO_FAR = Array.from({ length: previewGameweek }, (_, index) => index + 1);
 
@@ -37,7 +42,7 @@ const MINUTES_PLAYED = [90, 90, 90, 78, 64, 90, 58, 90];
 /** Whether he plays in his club's match in `gameweek`: not where he sits it out. */
 const playsIn = (player: PreviewPlayer, gameweek: number) => player.code !== PREVIEW_UNPLAYED && (player.code * 7 + gameweek * 13) % 6 !== 0;
 /** His furthest forward area, which his goals go by. */
-const goalAreaOf = (player: PreviewPlayer) => areasOf(player.positions).at(-1)!;
+const goalAreaOf = (player: PreviewPlayer) => areasOf(player.ownPositions).at(-1)!;
 /** Whether he is due a goal in `gameweek`, should his club score. */
 const dueAGoal = (player: PreviewPlayer, gameweek: number) => playsIn(player, gameweek) && (player.code * 31 + gameweek * 17) % 10 < (SCORES_IN_TEN[goalAreaOf(player)] ?? 0);
 
@@ -79,7 +84,7 @@ const PREVIEW_ROLE = { name: "Number 10", points: 1, sides: [{ points: 1, lines:
 
 /** A record's base points at each of his positions under the first set, each category named. */
 const pricedAt = (player: PreviewPlayer, record: MatchStats | null): PlayedMatch["points"] =>
-  basePoints(record, FIRST_SCORING, player.positions).map(({ position, total, categories }) => ({
+  basePoints(record, CARD_SET, player.ownPositions, previewLineOf(player.ownPositions)).map(({ position, total, categories }) => ({
     position,
     total,
     categories: categories.map((each) => ({ ...each, name: categoryName(each.stat) })),
@@ -118,7 +123,7 @@ function matchesOf(player: PreviewPlayer): PlayedMatch[] {
   return played.toReversed().map((match, index) => ({
     ...match,
     // One match shows how a role's line reads (spec/05), though the first set adjusts no role.
-    ...(player.name === PREVIEW_ROLE_PLAYER && index === 1 ? { role: PREVIEW_ROLE } : {}),
+    ...(previewGameMode.scoresRoles && player.name === PREVIEW_ROLE_PLAYER && index === 1 ? { role: PREVIEW_ROLE } : {}),
     override: player.name === PREVIEW_OVERRIDDEN && index === 1 ? PREVIEW_OVERRIDE : null,
   }));
 }
@@ -137,7 +142,7 @@ function lastSeasonOf(player: PreviewPlayer): PlayerCard["lastSeason"] {
     played: {
       appearances: PREVIEW_APPEARANCES,
       minutes: PREVIEW_APPEARANCES * (match.minutes ?? 0),
-      points: basePoints(match, FIRST_SCORING, player.positions).map(({ total }) => PREVIEW_APPEARANCES * (total ?? 0)),
+      points: basePoints(match, CARD_SET, player.ownPositions, previewLineOf(player.ownPositions)).map(({ total }) => PREVIEW_APPEARANCES * (total ?? 0)),
     },
   };
 }
@@ -156,14 +161,14 @@ function cardOf(player: PreviewPlayer): PlayerCard {
     // A made-up count against the Premier League's first limit, by his club's 19th match.
     bookings: { bookings: player.code % 5, banAt: 5, byClubMatch: 19, gameweek: 19 },
     positions: player.positions,
-    pricedAt: cardPositions(player.positions),
+    pricedAt: cardPricedAt(player),
     ownerTeamName: player.ownerTeamName,
     ownerTeamId: player.ownerTeamName === null ? null : previewIdOf(player.ownerTeamName),
     ...previewFlagOf(player.code),
     matches: matchesOf(player),
     // His club's matches Football's preview has postponed, waiting for a new date (#2466).
     postponed: previewClubPostponed(player.club.code).map(({ fixtureCode, gameweek, kickoff, home, away }) => ({ fixtureCode, gameweek, kickoff, home, away })),
-    categories: logCategories(FIRST_SCORING, cardPositions(player.positions)),
+    categories: logCategories(CARD_SET, cardPricedAt(player), previewLineOf(player.ownPositions)),
     lastSeason: lastSeasonOf(player),
     // His club's next matches in Football's preview, as My team's Squad tab has them.
     nextFixtures: previewClubUpcoming(player.club.code)
@@ -232,9 +237,11 @@ export function previewMinutesOf(categories: ReturnType<typeof previewCardPriced
 
 /** His rank at a position among the preview's players holding it, by their cards' base points
  *  there, placed by the server's own rule (positionRank.ts). */
-function rankOf(playerCode: number, position: SlotPosition): PositionRank {
-  const holding = [...cards.values()].filter((card) => card.pricedAt.includes(position));
-  const points = holding.map((card) => ({ code: card.code, points: seasonFigures(card.matches, card.pricedAt.indexOf(position)).seasonPoints }));
+function rankOf(playerCode: number, position: SlotPosition | Line): PositionRank {
+  // A classic league's card is priced once, at his line, so its one figure is the first.
+  const pricedAt = (card: PlayerCard): readonly LeaguePosition[] => (previewGameMode.classic ? card.positions : card.pricedAt);
+  const holding = [...cards.values()].filter((card) => pricedAt(card).includes(position));
+  const points = holding.map((card) => ({ code: card.code, points: seasonFigures(card.matches, pricedAt(card).indexOf(position)).seasonPoints }));
   return { place: rankOfPlayer(points, playerCode), of: holding.length };
 }
 

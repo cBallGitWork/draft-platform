@@ -1,5 +1,7 @@
 import type { MatchupBenchSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
 import { shownPosition } from "../../convex/positions/positionTables";
+import { positionOfSlot } from "../../convex/lineup/pitch";
+import { LineRule } from "../ui/pitch/LinePitch";
 import { Shirt } from "../ui/pitch/Shirt";
 import { chipColoursOf } from "../ui/PositionChip";
 import { autoSubWords, badgeText, figureWords, noFigureWords, notCountingLabel, offWords, overriddenLabel, pitchPlayerLabel, statusLabels, statusText, tileButtonLabel } from "./words";
@@ -8,7 +10,8 @@ import { autoSubWords, badgeText, figureWords, noFigureWords, notCountingLabel, 
 // "Look at how FPL and draft and sleeper have the player tiles on pitch, much easier to read"): a
 // card with a big shirt in his club's colours, his match's minute, "FT" or day in its corner and his
 // points in the figure badge, a white name plate, an orange edge down its left when he came on as
-// an auto-sub, then a strip in his area's colour with his slot's position label and his role. On
+// an auto-sub, then a strip in his area's colour with his slot's position label and his role, or in a classic league
+// his position's colour alone, as its Tactics pitch has it. On
 // the bench the same tile, greyed on a grey ground, without the strip or his match's badge, and an
 // orange "Off" on a starter who didn't play and was replaced. A tap opens his breakdown at the top
 // of the centre column (#798).
@@ -16,14 +19,20 @@ import { autoSubWords, badgeText, figureWords, noFigureWords, notCountingLabel, 
 /** A man on a tile: a starter, or a bench player, with his slot and role once he stands in one. */
 export type TileMan = MatchupStarter | MatchupBenchSlot;
 
+/** The position his chip shows: in a classic league his line, or none with none, else the slot he
+ *  stands in, or on the bench his area's. */
+export const chipPositionOf = ({ line, place, area }: TileMan) => (line === undefined ? (place?.label ?? positionOfSlot({ area, lane: "centre" })) : line);
+
 /** Which man's breakdown is open, if any, and opening another's. */
 export type Picking = { picked: number | null; pick(playerCode: number): void };
 
 /** All a tile says, read out: "Delap, ST Poacher, 5, Finished FT", then whether his points count
  *  and what the auto-subs did with him. */
-function tileLabel({ name, place, role, points, counts, overridden, status, autoSub }: TileMan): string {
+function tileLabel(man: TileMan): string {
+  const { name, place, role, points, counts, overridden, status, autoSub } = man;
+  const position = chipPositionOf(man);
   const figure = points === null ? noFigureWords : figureWords(points);
-  const head = place !== null && role !== null ? pitchPlayerLabel(name, place.label, role.name, figure) : `${name}, ${figure}`;
+  const head = place !== null && position !== null ? pitchPlayerLabel(name, position, role?.name ?? null, figure) : `${name}, ${figure}`;
   const atHalfTime = status.kind === "playing" && status.state === "halfTime";
   const parts = [head, `${atHalfTime ? statusLabels.halfTime : statusLabels[status.kind]} ${statusText(status)}`];
   if (overridden) parts.push(overriddenLabel);
@@ -40,7 +49,7 @@ const figureInk = (counting: boolean, overridden: boolean) => (!counting ? "text
  *  the tile shows it (SidePitch.tsx), wrapped rather than ever cut. `className` is the tile's place
  *  in its pitch cell or bench row. */
 export function PlayerTile({ man, plateName, picking, strip, className }: { man: TileMan; plateName: string; picking: Picking; strip: boolean; className: string }) {
-  const { playerCode, name, area, clubCode, number, points, counts, overridden, status, autoSub, place, role } = man;
+  const { playerCode, name, area, clubCode, number, points, counts, overridden, status, autoSub, place, role, line } = man;
   const picked = picking.picked === playerCode;
   const wentOff = autoSub?.kind === "off";
   const colours = place === null ? null : chipColoursOf(place.label);
@@ -76,6 +85,7 @@ export function PlayerTile({ man, plateName, picking, strip, className }: { man:
         >
           {plateName}
         </span>{" "}
+        {strip && line !== undefined && <LineRule line={line} />}
         {roleStrip !== null && (
           <span aria-hidden="true" className={`flex min-h-7 items-center justify-center px-0.5 text-center text-small leading-pitch-chip font-semibold wrap-anywhere ${roleStrip.colours.fill} ${roleStrip.colours.ink}`}>
             <span>

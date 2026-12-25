@@ -12,7 +12,7 @@
 // screenshots.
 
 import { useEffect, useMemo, useState } from "react";
-import { areasOf, type Area, type Cell, type Lane } from "../../convex/lineup/pitch";
+import { LINE_CELL, areasOf, type Area, type Cell, type Lane } from "../../convex/lineup/pitch";
 import { namedRole, roleIn, starterLabelOf } from "../../convex/lineup/roles";
 import { signedWords } from "../../convex/shared/numberWords";
 import type { HomeCommentary, MatchBreakdown, MatchupSide, MatchupBenchSlot, MatchupSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
@@ -21,7 +21,7 @@ import { MINUTE_MS } from "../../convex/shared/time";
 import { previewClubMatch, previewFullTimeGoals, previewGameweekMatches } from "../competition/preview";
 import type { GameweekMatch } from "../competition/seam";
 import { FIRST_RUNS } from "../../convex/scoring/draftedRoleRuns";
-import { previewClubs, previewDone, previewGameMode, previewGameweek, previewManagerNames, previewTeamColours, previewTeamNames } from "../shared/preview";
+import { previewClubs, previewDone, previewGameMode, previewGameweek, previewLineOf, previewManagerNames, previewTeamColours, previewTeamNames } from "../shared/preview";
 import { previewIdOf, previewOpponent, previewOpponentOf, previewSeason } from "../shared/previewDraw";
 import { previewFirstLineup, previewSquad } from "../myTeam/tactics/preview";
 import { previewPlayers } from "../scouting/preview";
@@ -41,7 +41,7 @@ const [MINE] = previewTeamNames;
 /** The manager's men: My team's first lineup (../myTeam/tactics/preview.ts), each in his cell. */
 function myMan(playerCode: number, cell: Cell | null): Man {
   const { name, clubCode, number, positions } = previewSquad.find((each) => each.playerCode === playerCode)!;
-  return { code: playerCode, name, clubCode, number, area: cell?.area ?? areasOf(positions)[0], cell };
+  return { code: playerCode, name, clubCode, number, area: cell?.area ?? areasOf(positions)[0], cell, line: previewLineOf(positions) };
 }
 const MY_MEN: Men = {
   starters: previewFirstLineup.starters.map(({ playerCode, area, lane }) => myMan(playerCode, { area, lane })),
@@ -51,13 +51,14 @@ const MY_MEN: Men = {
 const THEIR_MEN: Men = (() => {
   const men = previewPlayers
     .filter(({ ownerTeamName }) => ownerTeamName === previewOpponent)
-    .map(({ code, name, club, positions }, index): Man => ({
+    .map(({ code, name, club, ownPositions }, index): Man => ({
       code,
       name,
       clubCode: club.code,
       number: index + 1,
-      area: THEIR_AREAS[index] ?? areasOf(positions)[0],
+      area: THEIR_AREAS[index] ?? areasOf(ownPositions)[0],
       cell: null,
+      line: previewLineOf(ownPositions),
     }));
   return { starters: men.slice(0, THEIR_AREAS.length), bench: men.slice(THEIR_AREAS.length) };
 })();
@@ -107,7 +108,7 @@ function cardScoreAt(code: number, match: GameweekMatch, played: number, at: Gam
 }
 
 /** A man in his club's match at `at`. */
-function slotAt({ code, name, area, clubCode, number }: Man, at: GameweekAt, onBench: boolean): MatchupSlot {
+function slotAt({ code, name, area, clubCode, number, line }: Man, at: GameweekAt, onBench: boolean): MatchupSlot {
   const match = at.matchOf(clubCode);
   const { fixtureCode, kickoff } = match;
   const played = at.playedIn(match);
@@ -123,12 +124,12 @@ function slotAt({ code, name, area, clubCode, number }: Man, at: GameweekAt, onB
   const autoSub = satOut ? { kind: "off" as const, playerCode: BENCH_KEEPER.code, playerName: BENCH_KEEPER.name } : null;
   const breakdown: MatchBreakdown = { fixtureCode, kickoff, home: match.home.shortName, away: match.away.shortName, score, minutes: previewMinutesOf(scored.categories), counted: true, ...scored };
   const club = previewClubs.find((each) => each.code === clubCode) ?? null;
-  return { playerCode: code, name, area, clubCode, club, number, points: scored.points, counts: !onBench, provisional: true, overridden: scored.override !== null, status, autoSub, breakdown: [breakdown] };
+  return { playerCode: code, name, area: line == null ? area : LINE_CELL[line].area, ...(line !== undefined && { line }), clubCode, club, number, points: scored.points, counts: !onBench, provisional: true, overridden: scored.override !== null, status, autoSub, breakdown: [breakdown] };
 }
 
 /** A man in `cell`, in its first role. */
 const slotOf = (cell: Cell): Pick<MatchupStarter, "role" | "place"> => ({
-  role: namedRole(roleIn(cell, undefined)),
+  role: previewGameMode.scoresRoles ? namedRole(roleIn(cell, undefined)) : null,
   place: { lane: cell.lane, label: starterLabelOf(cell) },
 });
 

@@ -1,8 +1,8 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import type { PositionsNow } from "../positions/playerPositions";
-import { clubRecord, position } from "../schema";
+import type { LeaguePositionsNow } from "../positions/playerLines";
+import { clubRecord, leaguePosition } from "../schema";
 import { playerByCode, type Clubs } from "../football/clubs/players";
 import { pickName, unheldTradedWords } from "./tradeWords";
 
@@ -14,7 +14,7 @@ export const tradedPlayer = v.object({
   code: v.number(),
   name: v.string(),
   /** His main position now; null while no feed has named one. */
-  position: v.union(position, v.null()),
+  position: v.union(leaguePosition, v.null()),
   club: clubRecord,
 });
 export type TradedPlayer = Infer<typeof tradedPlayer>;
@@ -34,7 +34,7 @@ export function teamNameIn(teams: readonly Doc<"teams">[], teamId: Id<"teams">, 
 export async function shownPlayer(
   ctx: QueryCtx,
   code: number,
-  positionsOf: PositionsNow,
+  positionsOf: LeaguePositionsNow,
   clubOf: Clubs,
 ): Promise<TradedPlayer | null> {
   const player = await playerByCode(ctx, code);
@@ -51,7 +51,7 @@ export async function shownPlayer(
 export async function tradedShown(
   ctx: QueryCtx,
   code: number,
-  positionsOf: PositionsNow,
+  positionsOf: LeaguePositionsNow,
   clubOf: Clubs,
 ): Promise<TradedPlayer> {
   const shown = await shownPlayer(ctx, code, positionsOf, clubOf);
@@ -63,7 +63,7 @@ export async function tradedShown(
 export async function termsShown(
   ctx: QueryCtx,
   offer: Doc<"tradeOffers">,
-  positionsOf: PositionsNow,
+  positionsOf: LeaguePositionsNow,
   clubOf: Clubs,
 ) {
   const shown = (codes: readonly number[]) =>

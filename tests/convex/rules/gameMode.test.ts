@@ -28,10 +28,10 @@ describe("gameModeOf", () => {
     expect(gameModeOf({ format: "totalPoints" }).hasMatchups).toBe(false);
   });
 
-  test("S22.1 a league plays classic only when its rules say so, every other answer as before", () => {
+  test("S22.1 a league plays classic only when its rules say so, with no roles, instructions or stars, and its format as before", () => {
     expect(gameModeOf({ format: "headToHead" }).classic).toBe(false);
     expect(gameModeOf({ format: "headToHead", classic: false }).classic).toBe(false);
-    expect(gameModeOf({ format: "totalPoints", classic: true })).toEqual({ ...gameModeOf({ format: "totalPoints" }), classic: true });
+    expect(gameModeOf({ format: "totalPoints", classic: true })).toEqual({ ...gameModeOf({ format: "totalPoints" }), classic: true, scoresRoles: false, scoresInstructions: false, showsStars: false });
   });
 });
 

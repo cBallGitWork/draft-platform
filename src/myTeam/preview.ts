@@ -3,6 +3,7 @@
 // scores, the approved picture's history on its Transactions tab, and on its Squad tab
 // the Tactics tab's squad, each player's season his card's, and Mail's preview letters.
 
+import type { Position } from "../../convex/positions/positionTables";
 import { seasonGameweeks } from "../../convex/gameweeks/usedGameweeks";
 import { adminByline } from "../../convex/mail/letterWords";
 import { DAY_MS, HOUR_MS } from "../../convex/shared/time";
@@ -15,7 +16,7 @@ import { NEXT_MATCHES_SHOWN, SCHEDULE_GAMEWEEKS } from "../../convex/squads/squa
 import { squadLimits } from "../../convex/squads/squadRulesView";
 import { previewLatestMail } from "../mail/preview";
 import { MOST_IN_SQUAD } from "../../convex/leagues/leagueLimits";
-import { previewAtLimits, previewClub, previewDone, previewGameweek, previewSeasonGameweeks, previewTeamColours, previewTeamNames } from "../shared/preview";
+import { previewAtLimits, previewClub, previewDone, previewGameMode, previewGameweek, previewPositions, previewSeasonGameweeks, previewTeamColours, previewTeamNames } from "../shared/preview";
 import { teamFixturesOf } from "../table/drawnTable";
 import { previewScored, previewTable } from "../table/preview";
 import { previewIdOf } from "../shared/previewDraw";
@@ -28,6 +29,19 @@ const [previewTeam, otherTeam] = previewTeamNames;
 const fixtures = teamFixturesOf(previewTeamNames, previewTeam, previewScored);
 
 const commissioner = "commish@example.com";
+/** The men in the transactions below, each at his own position whatever his league shows. */
+const MOVED: readonly { code: number; name: string; position: Position; club: ReturnType<typeof previewClub> }[] = [
+  { code: 4, name: "Palmer", position: "CAM", club: previewClub("CHE") },
+  { code: 48, name: "Kerkez", position: "FB", club: previewClub("LIV") },
+  { code: 49, name: "Martínez", position: "CB", club: previewClub("MUN") },
+  { code: 47, name: "Wan-Bissaka", position: "FB", club: previewClub("WHU") },
+  { code: 17, name: "Mbeumo", position: "W", club: previewClub("MUN") },
+  { code: 9, name: "Livramento", position: "FB", club: previewClub("NEW") },
+  { code: 10, name: "Konsa", position: "CB", club: previewClub("AVL") },
+  { code: 50, name: "Calvert-Lewin", position: "ST", club: previewClub("LEE") },
+  { code: 11, name: "Kamara", position: "CDM", club: previewClub("AVL") },
+  { code: 3, name: "Martinelli", position: "W", club: previewClub("ARS") },
+];
 const transactions: TeamTransactions = {
   transactions: [
     {
@@ -54,18 +68,7 @@ const transactions: TeamTransactions = {
       yours: false,
     },
   ],
-  players: [
-    { code: 4, name: "Palmer", position: "CAM", club: previewClub("CHE") },
-    { code: 48, name: "Kerkez", position: "FB", club: previewClub("LIV") },
-    { code: 49, name: "Martínez", position: "CB", club: previewClub("MUN") },
-    { code: 47, name: "Wan-Bissaka", position: "FB", club: previewClub("WHU") },
-    { code: 17, name: "Mbeumo", position: "W", club: previewClub("MUN") },
-    { code: 9, name: "Livramento", position: "FB", club: previewClub("NEW") },
-    { code: 10, name: "Konsa", position: "CB", club: previewClub("AVL") },
-    { code: 50, name: "Calvert-Lewin", position: "ST", club: previewClub("LEE") },
-    { code: 11, name: "Kamara", position: "CDM", club: previewClub("AVL") },
-    { code: 3, name: "Martinelli", position: "W", club: previewClub("ARS") },
-  ],
+  players: MOVED.map((player) => ({ ...player, position: previewPositions([player.position])[0]! })),
   cut: false,
 };
 
@@ -110,7 +113,7 @@ const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name
     code,
     name,
     fullName: name,
-    positions,
+    positions: previewPositions(positions),
     club: { code: clubCode, name: clubShortName, shortName: clubShortName },
     gone: false,
     notPlaying,
@@ -143,7 +146,8 @@ const squad: TeamSquad = {
   squadMaximum: PREVIEW_SQUAD_RULES.size.maximum,
   players,
   scheduleGameweeks,
-  limits: squadLimits(players, 0, PREVIEW_SQUAD_RULES),
+  mode: previewGameMode,
+  limits: squadLimits(players.map((player, index) => ({ ...player, positions: previewSquad[index]!.positions })), 0, PREVIEW_SQUAD_RULES),
 };
 
 /** The preview holds no server: a number changed there is taken, and goes when the page reloads. */

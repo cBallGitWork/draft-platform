@@ -4,9 +4,10 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/
 import { undraftedDueIn } from "../draft/draftRow";
 import { fileLetter } from "../mail/letters";
 import { claimWithdrawnLetter } from "../mail/waiverLetterWords";
+import { leaguePositions } from "../positions/positionTables";
 import { cardLinesIn, positionedIn } from "../positions/playerLines";
 import { positionsNow } from "../positions/playerPositions";
-import { clubRecord, position } from "../schema";
+import { clubRecord, leaguePosition } from "../schema";
 import { squadIsFull } from "../leagues/leagueLimits";
 import { managerOf, memberOf, ownTeamOrNone, playerOrRefuse, powersIn, refuse, teamsOf } from "../shared/leagueAccess";
 import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../football/clubs/players";
@@ -171,7 +172,7 @@ export const countMine = query({
 const claimedPlayer = v.object({
   playerCode: v.number(),
   playerName: v.string(),
-  positions: v.array(position),
+  positions: v.array(leaguePosition),
   club: clubRecord,
   /** His points over the last 6 finished gameweeks, as Scouting's period counts them (period.ts),
    *  or null while none of his matches is priced (S12.48). */
@@ -218,7 +219,8 @@ export const pending = query({
     const described = async (playerCode: number) => {
       const player = await heldPlayerByCode(ctx, playerCode, unheldClaimWords(playerCode));
       const positions = await positionsOf(playerCode);
-      return { playerCode, playerName: player.name, positions, club: clubOf(await clubByCode(ctx, player.clubCode)), recentPoints: recentPointsOf(playerCode, positions, await lineOf(playerCode)) };
+      const line = await lineOf(playerCode);
+      return { playerCode, playerName: player.name, positions: leaguePositions(positions, line), club: clubOf(await clubByCode(ctx, player.clubCode)), recentPoints: recentPointsOf(playerCode, positions, line) };
     };
     return Promise.all(
       claims.map(async ({ owner, claim }) => {

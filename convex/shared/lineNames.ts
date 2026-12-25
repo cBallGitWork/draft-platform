@@ -4,3 +4,4 @@
 
 export const LINE_NAMES = ["GK", "DEF", "CM", "AM", "FWD"] as const;
 export type Line = (typeof LINE_NAMES)[number];
+export const isLine = (label: string): label is Line => (LINE_NAMES as readonly string[]).includes(label);

@@ -2,9 +2,9 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { cardOpensAt } from "../playerCard/cardPoints";
-import { positionedIn } from "../positions/playerLines";
+import { leaguePositionsNow, positionedIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
-import { position } from "../schema";
+import { leaguePosition } from "../schema";
 import { listedPlayers, ownListPlayer, shortlistOf } from "../scouting/shortlist";
 import { memberOf, ownTeam, playerOrRefuse, refuse, teamIn } from "../shared/leagueAccess";
 import { hasLeft, heldPlayerByCode } from "../football/clubs/players";
@@ -70,7 +70,7 @@ export async function clearDraftLists(ctx: MutationCtx, teamId: Id<"teams">): Pr
 
 /** A player on the queue or do-not-draft list: as the shortlist lists him, with his main position
  *  now (cardOpensAt), for the draft room's chip (#1100), null for none. */
-const draftListed = v.object({ ...ownListPlayer.fields, position: v.union(position, v.null()) });
+const draftListed = v.object({ ...ownListPlayer.fields, position: v.union(leaguePosition, v.null()) });
 
 /** The caller's queue, first choice first, and do-not-draft list, by name; or null for someone in
  *  the league who runs no team (a commissioner or the admin only), who has neither. A player with no
@@ -84,9 +84,10 @@ export const mine = query({
     const lists = await heldListsOf(ctx, team._id);
     const lookup = await playerPositionsNow(ctx, leagueId);
     const positioned = await positionedIn(ctx, leagueId, lookup);
+    const positionsOf = await leaguePositionsNow(ctx, leagueId, lookup);
     const withPositions = async (codes: readonly number[]) => {
       const shown = await withAPosition(await listedPlayers(ctx, leagueId, codes), positioned);
-      return Promise.all(shown.map(async (player) => ({ ...player, position: cardOpensAt(await lookup.positionsOf(player.code)) })));
+      return Promise.all(shown.map(async (player) => ({ ...player, position: cardOpensAt(await positionsOf(player.code)) })));
     };
     const doNotDraft = await withPositions(lists.doNotDraft);
     return {

@@ -7,7 +7,7 @@ import { snakeOrder } from "../../convex/draft/snakeOrder";
 import type { Position } from "../../convex/positions/positionTables";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import { ARSENAL, CHELSEA, LIVERPOOL, previewListedPlayer, previewPlayersListOf } from "../scouting/preview";
-import { previewDone } from "../shared/preview";
+import { previewDone, previewPositions } from "../shared/preview";
 import { previewLists, previewListsPlayers, setPreviewPlayers, usePreviewAutoPick } from "./previewLists";
 import type { HisFlag } from "../shared/words";
 import type { BoardPick, CommissionerChanges, DraftChanges, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "./seam";
@@ -35,7 +35,7 @@ const picks: BoardPick[] = TAKEN.map(([name, clubShortName, position], index) =>
   pick: index + 1,
   teamId: snake[index].teamId,
   auto: false,
-  player: { code: 9000 + index, name, clubShortName, position },
+  player: { code: 9000 + index, name, clubShortName, position: previewPositions([position])[0]! },
 }));
 
 /** When the preview's live draft started: League home's Calendar shows the draft then (#2993). */
@@ -93,7 +93,7 @@ const UNDRAFTED = [
  *  player on a list is in the list (#1969). His panel's Add to queue finds any of them. */
 const ROOM_PLAYERS = [
   ...UNDRAFTED,
-  ...previewListsPlayers.map(({ code, name, fullName, club, position }) => previewListedPlayer(code, name, fullName, club, position === null ? [] : [position])),
+  ...previewListsPlayers.map(({ code, name, fullName, club, ownPosition }) => previewListedPlayer(code, name, fullName, club, [ownPosition])),
 ];
 setPreviewPlayers(ROOM_PLAYERS);
 

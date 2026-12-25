@@ -53,7 +53,7 @@ export const gameSwitchWords = (game: number, opponent: string | null) => `${GAM
 /** A side's pitch (spec/10, The matchup, as a live match; #850), and each man on it: "Haaland, ST
  *  Poacher, 13". */
 export const sidePitchLabel = (teamName: string) => `${teamName}'s pitch`;
-export const pitchPlayerLabel = (name: string, position: string, role: string, points: string) => `${name}, ${shownPosition(position)} ${role}, ${points}`;
+export const pitchPlayerLabel = (name: string, position: string, role: string | null, points: string) => `${name}, ${shownPosition(position)}${role === null ? "" : ` ${role}`}, ${points}`;
 export { BENCH_TITLE, BENCH_TITLE as statsBenchWords } from "../shared/words";
 /** Each side's panel's title (the approved picture): its team's name, read out, is the panel's. */
 export const LINEUP_TITLE = "Line-up";

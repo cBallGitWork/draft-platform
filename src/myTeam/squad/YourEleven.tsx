@@ -10,6 +10,8 @@ import { plateNamesOf } from "../../ui/pitch/plateNames";
 import { Shirt } from "../../ui/pitch/Shirt";
 import { cellGridOf, ROWS_DRAWN, rowLayoutOf } from "../../ui/pitch/rowLayout";
 import { PITCH_ASPECT } from "../../ui/pitch/pitchMarkings";
+import { LineList, LinePitch } from "../../ui/pitch/LinePitch";
+import { classicOrder, linesIn, rowOf } from "../tactics/classic/classicMoves";
 import type { OpenTactics, Tactics } from "../tactics/seam";
 import type { Row } from "./SquadTable";
 import {
@@ -28,9 +30,10 @@ import {
 // read-only, each player with his season points, the bench in order under it, and Set line-up to the
 // Tactics tab, where it is set.
 
-/** The preset the eleven stand in, read as the matchup reads it (presets.ts `presetNameOf`; #1019):
+/** The preset the eleven stand in, none in a classic league (spec/22 `S22.8`), read as the matchup reads it (presets.ts `presetNameOf`; #1019):
  *  the starters' cells and any slot left empty by a man gone from the squad. */
-function formationOf({ lineup: { starters, vacated }, presets }: Pick<OpenTactics, "lineup" | "presets">): string | null {
+function formationOf({ lineup: { starters, vacated }, presets, mode }: Pick<OpenTactics, "lineup" | "presets" | "mode">): string | null {
+  if (mode.classic) return null;
   return presetNameOf([...starters, ...vacated], presets);
 }
 
@@ -66,6 +69,30 @@ function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; pla
   const members = new Map(tactics.squad.map((member) => [member.playerCode, member]));
   const standing = tactics.lineup.starters.map(({ playerCode }) => members.get(playerCode)?.name ?? "");
   const plates = new Map(plateNamesOf(standing).map((plate, index) => [tactics.lineup.starters[index]!.playerCode, plate]));
+  const tileOf = (playerCode: number) => {
+    const member = members.get(playerCode)!;
+    return { member, plate: plates.get(playerCode)!, row: players.get(playerCode), current: selected === playerCode };
+  };
+  if (tactics.mode.classic) {
+    const lineOf = linesIn(members);
+    const standingOrder = classicOrder(tactics.lineup, lineOf).filter(({ playerCode }) => members.has(playerCode));
+    return (
+      <LinePitch
+        label={elevenPitchLabel}
+        style={{ aspectRatio: PITCH_ASPECT }}
+        className="w-full border-2 border-pitch-line"
+        row={(line) => (
+          <LineList>
+            {standingOrder
+              .filter((starter) => rowOf(starter, lineOf) === line)
+              .map(({ playerCode }) => (
+                <ElevenTile key={playerCode} {...tileOf(playerCode)} goalkeeper={line === "GK"} className="grow basis-0" />
+              ))}
+          </LineList>
+        )}
+      />
+    );
+  }
   // The rows the eleven stand in, a slot left by a man gone from the squad's too, share the length.
   const rows = rowLayoutOf([...tactics.lineup.starters, ...tactics.lineup.vacated]);
   return (
@@ -76,32 +103,30 @@ function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; pla
         LANES.map((lane) => {
           const cell = { area, lane };
           const starter = tactics.lineup.starters.find((each) => sameCell(each, cell));
-          const member = starter === undefined ? undefined : members.get(starter.playerCode);
-          if (starter === undefined || member === undefined) return <li key={cellKey(cell)} aria-hidden="true" />;
-          const points = pointsOf(players, starter.playerCode);
-          return (
-            <li
-              key={cellKey(cell)}
-              aria-label={elevenPlayerLabel(member.name, points)}
-              aria-current={selected === starter.playerCode || undefined}
-              className="group flex min-w-0 items-center justify-center"
-            >
-              {/* His tile: the shirt over the name plate, outlined in white while his panel is open
-                  (the approved picture), his status mark at its corner. */}
-              <span className="relative flex max-w-full flex-col items-center py-0.5 group-aria-current:outline-2 group-aria-current:outline-solid group-aria-current:outline-fact">
-                <Shirt number={member.number} clubCode={member.clubCode} goalkeeper={area === GOALKEEPER_AREA} />
-                <span aria-hidden="true" className="flex max-w-full flex-col items-center bg-name-plate px-0.5">
-                  <span className="max-w-full text-center text-small wrap-break-word font-semibold">{plates.get(starter.playerCode)}</span>
-                  <span className="font-bold text-figure">{points}</span>
-                </span>
-                <StatusChip flag={players.get(starter.playerCode)} className={`${ELEVEN_MARK} absolute top-0 right-0`} stacked />
-              </span>
-            </li>
-          );
+          if (starter === undefined || !members.has(starter.playerCode)) return <li key={cellKey(cell)} aria-hidden="true" />;
+          return <ElevenTile key={cellKey(cell)} {...tileOf(starter.playerCode)} goalkeeper={area === GOALKEEPER_AREA} />;
         }),
       )}
       </ul>
     </div>
+  );
+}
+
+/** His tile: the shirt over the name plate, outlined in white while his panel is open (the approved
+ *  picture), his status mark at its corner. */
+function ElevenTile({ member, plate, row, current, goalkeeper, className = "" }: { member: OpenTactics["squad"][number]; plate: string; row: Row | undefined; current: boolean; goalkeeper: boolean; className?: string }) {
+  const points = figureOrNone(row?.seasonPoints ?? null);
+  return (
+    <li aria-label={elevenPlayerLabel(member.name, points)} aria-current={current || undefined} className={`group flex min-w-0 items-center justify-center ${className}`}>
+      <span className="relative flex max-w-full flex-col items-center py-0.5 group-aria-current:outline-2 group-aria-current:outline-solid group-aria-current:outline-fact">
+        <Shirt number={member.number} clubCode={member.clubCode} goalkeeper={goalkeeper} />
+        <span aria-hidden="true" className="flex max-w-full flex-col items-center bg-name-plate px-0.5">
+          <span className="max-w-full text-center text-small wrap-break-word font-semibold">{plate}</span>
+          <span className="font-bold text-figure">{points}</span>
+        </span>
+        <StatusChip flag={row} className={`${ELEVEN_MARK} absolute top-0 right-0`} stacked />
+      </span>
+    </li>
   );
 }
 

@@ -3,6 +3,7 @@
 // How many may stand in each area is a league's rule, and lives in ./lineup.ts's arguments.
 
 import type { Position } from "../positions/positionTables";
+import type { Line } from "../shared/lineNames";
 
 /** Back to front. */
 export const AREAS = [
@@ -158,3 +159,15 @@ export function playsCell(positions: readonly Position[], cell: Cell): boolean {
     PLAYABLE_CELLS[position].some((playable) => sameCell(playable, cell)),
   );
 }
+
+/** Where a player is priced in a classic league: his line's own area, in its centre lane. */
+export const LINE_CELL: Readonly<Record<Line, Cell>> = {
+  GK: { area: "goalkeeper", lane: "centre" },
+  DEF: { area: "defence", lane: "centre" },
+  CM: { area: "midfield", lane: "centre" },
+  AM: { area: "attackingMidfield", lane: "centre" },
+  FWD: { area: "attack", lane: "centre" },
+};
+
+/** The line a man in `area` plays by where he has none of his own: his slot's row on a classic pitch. */
+export const LINE_OF_AREA: Readonly<Record<Area, Line>> = { goalkeeper: "GK", defence: "DEF", defensiveMidfield: "CM", midfield: "CM", attackingMidfield: "AM", attack: "FWD" };

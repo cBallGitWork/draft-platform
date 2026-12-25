@@ -1,6 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { inTenths } from "../../convex/scoring/values";
-import { AREAS, LANES, positionOfSlot } from "../../convex/lineup/pitch";
+import { AREAS, LANES } from "../../convex/lineup/pitch";
 import type { MatchupSide } from "../../convex/matchup/matchupShape";
 import { signedWords } from "../../convex/shared/numberWords";
 import { MINUTES_STAT } from "../../convex/stats/matchRecords";
@@ -10,7 +10,7 @@ import { Panel } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
 import { TickBox } from "../ui/TickBox";
 import { FILLS_COLUMN, FILLS_PANEL } from "./Vidiprinter";
-import type { Picking, TileMan } from "./PlayerTile";
+import { chipPositionOf, type Picking, type TileMan } from "./PlayerTile";
 import { offPitch, onPitch } from "./SidePitch";
 import {
   badgeText,
@@ -83,7 +83,8 @@ const byPitch = (men: readonly TileMan[]) => [...men].sort((one, other) => AREAS
 /** Highest points first (S10.19), a man with none yet last; men level keep their order. */
 const byPoints = (men: readonly TileMan[]) => [...men].sort((one, other) => (other.points ?? -Infinity) - (one.points ?? -Infinity));
 
-export function StatsView({ sides, stats, picking, heading }: { sides: readonly MatchupSide[]; stats: readonly StatColumn[]; picking: Picking; heading: ReactNode }) {
+/** `scoresRoles`: whether the league plays roles (gameMode.ts), and so has a Role column. */
+export function StatsView({ sides, stats, scoresRoles, picking, heading }: { sides: readonly MatchupSide[]; stats: readonly StatColumn[]; scoresRoles: boolean; picking: Picking; heading: ReactNode }) {
   const [everyStat, setEveryStat] = useState(false);
   const men = sides.flatMap((side) => (side.kind === "team" ? [...side.lineup.starters, ...side.lineup.bench] : []));
   // Only a stat someone in the matchup scored this gameweek gets a column (S10.18).
@@ -94,11 +95,11 @@ export function StatsView({ sides, stats, picking, heading }: { sides: readonly 
   };
   const instructed = men.some((man) => instructionsOf(man) !== 0);
   const shown = everyStat
-    ? ["position", "player", "minutes", ...scored.map(({ stat }) => `stat:${stat}`), "role", ...(instructed ? ["instructions"] : []), "points"]
+    ? ["position", "player", "minutes", ...scored.map(({ stat }) => `stat:${stat}`), ...(scoresRoles ? ["role"] : []), ...(instructed ? ["instructions"] : []), "points"]
     : ["position", "player", "minutes", "howHeScored", "points"];
   const toFinish = anyToFinish(sides);
   const ordered = (each: readonly TileMan[]) => (toFinish ? each : byPoints(each));
-  const row = (man: TileMan) => <ManRow key={man.playerCode} man={man} stats={everyStat ? scored : null} instructed={instructed} picking={picking} />;
+  const row = (man: TileMan) => <ManRow key={man.playerCode} man={man} stats={everyStat ? scored : null} scoresRoles={scoresRoles} instructed={instructed} picking={picking} />;
   return (
     <Panel
       level
@@ -174,8 +175,9 @@ const blankAtNothing = (value: number, words: (value: number) => string) => (val
 
 /** A man's row: the full table's stat columns, the instructions' only where any man has points from
  *  them (`instructed`), or with `stats` null the lean view's How he scored. */
-function ManRow({ man, stats, instructed, picking }: { man: TileMan; stats: readonly StatColumn[] | null; instructed: boolean; picking: Picking }) {
-  const { playerCode, name, club, area, place, points, counts, status } = man;
+function ManRow({ man, stats, scoresRoles, instructed, picking }: { man: TileMan; stats: readonly StatColumn[] | null; scoresRoles: boolean; instructed: boolean; picking: Picking }) {
+  const { playerCode, name, club, points, counts, status } = man;
+  const position = chipPositionOf(man);
   const picked = picking.picked === playerCode;
   const minutes = minutesOf(man);
   const role = roleOf(man);
@@ -187,7 +189,7 @@ function ManRow({ man, stats, instructed, picking }: { man: TileMan; stats: read
   return (
     <tr aria-current={picked || undefined} className={`border-t border-panel-rule aria-current:shadow-current-edge lg:h-row ${greyed ? "text-muted" : ""}`}>
       <td className={`${cellClassOf(true)} ${FIRST_CELL}`}>
-        <PositionChip label={place?.label ?? positionOfSlot({ area, lane: "centre" })} dimmed={!counts} />
+        {position !== null && <PositionChip label={position} dimmed={!counts} />}
       </td>
       <th scope="row" className={`${cellClassOf(true)} font-normal`}>
         <button type="button" aria-label={openBreakdownLabel(name)} aria-expanded={picked} onClick={() => picking.pick(playerCode)} className="min-h-tap min-w-tap text-left font-semibold lg:min-h-0 lg:min-w-0">
@@ -208,7 +210,7 @@ function ManRow({ man, stats, instructed, picking }: { man: TileMan; stats: read
               {blankAtNothing(actionsOf(man, stat), figureWords)}
             </td>
           ))}
-          <td className={`${cellClassOf(false)} ${figure}`}>{blankAtNothing(role, signedWords)}</td>
+          {scoresRoles && <td className={`${cellClassOf(false)} ${figure}`}>{blankAtNothing(role, signedWords)}</td>}
           {instructed && <td className={`${cellClassOf(false)} ${figure}`}>{blankAtNothing(instructions, signedWords)}</td>}
         </>
       ) : (

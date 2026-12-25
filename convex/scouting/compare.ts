@@ -1,8 +1,9 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
+import { leaguePositions } from "../positions/positionTables";
 import { cardLinesIn } from "../positions/playerLines";
 import { findRow, positionsNow } from "../positions/playerPositions";
-import { clubRecord, position } from "../schema";
+import { clubRecord, leaguePosition } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
 import { clubByCode, clubOf, heldPlayerByCode } from "../football/clubs/players";
 import { ownerOf } from "../squads/squadPlace";
@@ -25,7 +26,7 @@ const comparedPlayer = v.object({
   name: v.string(),
   fullName: v.string(),
   club: clubRecord,
-  positions: v.array(position),
+  positions: v.array(leaguePosition),
   /** The team in this league that owns him, or null for nobody's. */
   ownerTeamName: v.union(v.string(), v.null()),
   onWaivers: onWaiversShape,
@@ -67,6 +68,7 @@ export const players = query({
       codes.map(async (code) => {
         const player = await heldPlayerByCode(ctx, code, `No player ${code} is held to compare`);
         const positions = await positionsOfNow(code);
+        const line = await lineOf(code);
         const { totals } = await weighed(code);
         const owner = await ownerOfCode(code);
         return {
@@ -74,10 +76,10 @@ export const players = query({
           name: player.name,
           fullName: player.fullName,
           club: clubOf(await clubByCode(ctx, player.clubCode)),
-          positions,
+          positions: leaguePositions(positions, line),
           ownerTeamName: owner?.name ?? null,
           onWaivers: owner === null ? await onWaiversOf(code) : null,
-          seasonPoints: seasonPointsOf(code, pointsPositions(positions, (await findRow(ctx, code))?.starts ?? []), await lineOf(code)),
+          seasonPoints: seasonPointsOf(code, pointsPositions(positions, (await findRow(ctx, code))?.starts ?? []), line),
           minutes: totalOf(totals, MINUTES_STAT),
           figures: area === null ? [] : per90FiguresIn(area, totals, ranked, stat),
         };

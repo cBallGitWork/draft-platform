@@ -95,7 +95,7 @@ export const slot = (name: string, rest: Partial<Slot> = {}): Slot => ({
 
 /** The role a made-up starter plays unless his test gives one: his area's centre slot's first, as
  *  made-up men stand in areas, not cells. */
-export const roleOf = (area: Area) => centreSlotOf(area).role;
+export const roleOf = (area: Area) => centreSlotOf(area).role!;
 /** A striker's slot, and its poacher role as a lineup names it. */
 export const STRIKER_SLOT = { area: "attack", lane: "centre" } as const;
 export const poacher = namedRole(roleIn(STRIKER_SLOT, "poacher"));

@@ -6,23 +6,27 @@ import { useSyncExternalStore } from "react";
 import { cardOpensAt } from "../../convex/playerCard/cardPoints";
 import type { Position } from "../../convex/positions/positionTables";
 import type { ListedPlayer } from "../../convex/scouting/playersList";
-import { previewClub, previewSaves } from "../shared/preview";
+import { previewClub, previewPositions, previewSaves } from "../shared/preview";
 import type { DraftBoard, DraftList, DraftListChanges, DraftLists, DraftSeam } from "./seam";
 
 type Listed = DraftLists["queue"][number];
 
-const listed = (code: number, name: string, fullName: string, playerClub: Listed["club"], position: Position): Listed => ({
+/** One the lists start with, with his own position whatever his league shows. */
+type StartingListed = Listed & { ownPosition: Position };
+
+const listed = (code: number, name: string, fullName: string, playerClub: Listed["club"], position: Position): StartingListed => ({
   code,
   name,
   fullName,
   club: playerClub,
   ownerTeamName: null,
   gone: false,
-  position,
+  position: previewPositions([position])[0]!,
+  ownPosition: position,
 });
 const NEWCASTLE = previewClub("NEW");
 
-let lists: DraftLists = {
+const STARTING_LISTS: Record<DraftList, StartingListed[]> = {
   queue: [
     listed(8101, "B. Fernandes", "Bruno Fernandes", previewClub("MUN"), "CAM"),
     listed(8102, "Mitoma", "Kaoru Mitoma", previewClub("BHA"), "W"),
@@ -33,9 +37,10 @@ let lists: DraftLists = {
   ],
   doNotDraft: [listed(8107, "Paquetá", "Lucas Paquetá", previewClub("WHU"), "CAM"), listed(8108, "Rodon", "Joe Rodon", previewClub("LEE"), "CB")],
 };
+let lists: DraftLists = STARTING_LISTS;
 /** The players the queue and the do-not-draft list start with: the draft room's players list
  *  holds them too, as a queue holds only players still to draft (#1969). */
-export const previewListsPlayers: readonly Listed[] = [...lists.queue, ...lists.doNotDraft];
+export const previewListsPlayers: readonly StartingListed[] = [...STARTING_LISTS.queue, ...STARTING_LISTS.doNotDraft];
 let autoPick: NonNullable<DraftBoard["yourAutoPick"]> = { on: false, timeouts: 1, limit: 2 };
 
 const listeners = new Set<() => void>();

@@ -4,9 +4,15 @@
 // rules. Neither guesses: a formation or a label not in these tables gives no position, and the
 // sync reports it so a row can be added.
 
+import { isLine, type Line } from "../shared/lineNames";
+
 /** Our labels, without a side, in the order positions are listed. */
 export const POSITIONS = ["GK", "CB", "FB", "WB", "CDM", "CM", "WM", "CAM", "W", "SS", "ST"] as const;
 export type Position = (typeof POSITIONS)[number];
+
+/** A position as the league it is shown in plays it: one of ours, or in a classic league his line,
+ *  which on screen is his position (spec/22 `S22.22`). */
+export type LeaguePosition = Position | Line;
 
 /** The stored codes a manager reads otherwise (spec/06 `S06.13`): DM and AM, never CDM and CAM.
  *  Saved data keeps the codes; only what a screen, a letter or a brief prints changes. */
@@ -18,8 +24,11 @@ export const shownPosition = (code: string) => SAID_AS[code] ?? code;
 /** Positions in a line as a manager reads them: "DM, CM". */
 export const shownPositions = (codes: readonly string[]) => codes.map(shownPosition).join(", ");
 
-/** Where a position falls in POSITIONS, back to front; none goes last. */
-export const positionRank = (position: Position | null) => (position === null ? POSITIONS.length : POSITIONS.indexOf(position));
+/** Every position a league can show, back to front: POSITIONS, each classic line after the ones it holds. */
+const BACK_TO_FRONT: readonly LeaguePosition[] = ["GK", "CB", "FB", "WB", "DEF", "CDM", "CM", "WM", "CAM", "W", "AM", "SS", "ST", "FWD"];
+
+/** Where a position falls back to front; none goes last. */
+export const positionRank = (position: LeaguePosition | null) => (position === null ? BACK_TO_FRONT.length : BACK_TO_FRONT.indexOf(position));
 
 /** Each formation the Premier League sent for a start in 2025/26 or 2026/27 (900 team sheets of
  *  450 matches, read 20 Oct 2026), by its label, drawn as its sheet draws it: lines from the keeper
@@ -128,9 +137,19 @@ export const SQUAD_GROUPS = {
 } as const satisfies Record<string, readonly Position[]>;
 export type SquadGroup = keyof typeof SQUAD_GROUPS;
 
+/** The group each classic line is, by our positions: our MID holds its CM. */
+const GROUP_OF_LINE: Record<Line, SquadGroup> = { GK: "GK", DEF: "DEF", CM: "MID", AM: "AM", FWD: "FWD" };
+
 /** His group: the one of his first position, back to front; null with no position, at the bottom. */
-export function squadGroupOf(positions: readonly Position[]): SquadGroup | null {
+export function squadGroupOf(positions: readonly LeaguePosition[]): SquadGroup | null {
   const first = positions.toSorted((one, other) => positionRank(one) - positionRank(other))[0];
   if (first === undefined) return null;
+  if (isLine(first)) return GROUP_OF_LINE[first];
   return (Object.keys(SQUAD_GROUPS) as SquadGroup[]).find((group) => (SQUAD_GROUPS[group] as readonly Position[]).includes(first))!;
 }
+
+/** His positions as his league shows them (`S22.22`): his line alone in a classic one, none while he
+ *  has none (`S22.21`), else `positions`. `line` is undefined in a league that isn't classic
+ *  (playerLines.ts `cardLinesIn`). */
+export const leaguePositions = (positions: readonly Position[], line: Line | null | undefined): LeaguePosition[] =>
+  line === undefined ? [...positions] : line === null ? [] : [line];

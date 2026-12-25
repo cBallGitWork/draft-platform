@@ -2,10 +2,11 @@
 // player's panel lists for his area, and how he ranks against the players of it. Pure, apart from
 // per90.ts, so the preview and the tests share it without the server's imports.
 
-import { AREAS, areasOf, cellsOf, GOALKEEPER_AREA, LANES, positionOfSlot, SLOT_POSITIONS, type Area } from "../lineup/pitch";
+import { LINE_CELL, AREAS, areasOf, cellsOf, GOALKEEPER_AREA, LANES, positionOfSlot, SLOT_POSITIONS, type Area } from "../lineup/pitch";
 import { cardOpensAt } from "../playerCard/cardPoints";
 import { mostFirst } from "./raceOrder";
-import type { Position } from "../positions/positionTables";
+import { isLine } from "../shared/lineNames";
+import type { LeaguePosition } from "../positions/positionTables";
 import {
   ASSISTS,
   BIG_CHANCES_CREATED,
@@ -53,10 +54,12 @@ export function panelTotals(area: Area | null, totals: Stats, picked: string | n
 
 /** The area of a player's main position (his card's, cardOpensAt), as spec/14's table places each
  *  slot's position: a winger and an attacking midfielder are both attacking midfield. A position
- *  with no slot of its own (SS) is the first area it plays. Null with no position. */
-export function mainArea(positions: readonly Position[]): Area | null {
+ *  with no slot of its own (SS) is the first area it plays, and a classic league's is the one its line
+ *  is priced in (`LINE_CELL`), which places GK and CM as the slots do. Null with no position. */
+export function mainArea(positions: readonly LeaguePosition[]): Area | null {
   const main = cardOpensAt(positions);
   if (main === null) return null;
+  if (isLine(main)) return LINE_CELL[main].area;
   const slot = SLOT_POSITIONS.find((each) => each === main);
   if (slot === undefined) return areasOf([main])[0] ?? null;
   return AREA_OF_SLOT.get(slot)!;

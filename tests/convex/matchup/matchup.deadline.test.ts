@@ -66,12 +66,12 @@ test("once the deadline has passed each starter on both sides carries his slot's
       starters.map(({ playerCode, area, lane }) => ({ playerCode, area, lane, label: positionOfSlot({ area, lane }) })),
     );
     // Each starter's run is his role's at his cell: the one the Tactics pitch draws.
-    for (const { area, place, role } of sent) expect(roleIn({ area, lane: place.lane }, role.key).key).toBe(role.key);
+    for (const { area, place, role } of sent) expect(roleIn({ area, lane: place.lane }, role!.key).key).toBe(role!.key);
   }
   // Each side carries the gameweek's set's runs, and Hull's lineup holds at least one moving role,
   // so the matchup has a run to draw.
   for (const side of [game.team, game.opponent]) expect(side.kind === "team" && side.runs).toEqual(FIRST_RUNS);
-  expect(lineupOf(game.team).starters.some(({ role }) => FIRST_RUNS.some((run) => run.role === role.key))).toBe(true);
+  expect(lineupOf(game.team).starters.some(({ role }) => FIRST_RUNS.some((run) => run.role === role!.key))).toBe(true);
   // Nobody has come on, so the bench stands in no slot.
   expect(lineupOf(game.team).bench.map((slot) => slot.place)).toEqual(lineupOf(game.team).bench.map(() => null));
 });

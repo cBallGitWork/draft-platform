@@ -2,8 +2,8 @@
 // it, read from the set a classic league is scored with (convex/scoring/classicScoring.ts), so a
 // changed value shows here with nothing retyped. A stat the line scores nothing for has no row.
 
-import { positionOfSlot } from "../../../../convex/lineup/pitch";
-import { CLASSIC_SCORING, LINE_CELL } from "../../../../convex/scoring/classicScoring";
+import { LINE_CELL, positionOfSlot } from "../../../../convex/lineup/pitch";
+import { CLASSIC_SCORING } from "../../../../convex/scoring/classicScoring";
 import { priceFor, type Priced } from "../../../../convex/scoring/priced";
 import { PENALTIES_SAVED } from "../../../../convex/scoring/statKeys";
 import type { Line } from "../../../../convex/shared/lineNames";

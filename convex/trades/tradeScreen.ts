@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { query } from "../_generated/server";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
-import { positionedIn } from "../positions/playerLines";
+import { leaguePositionsNow, positionedIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
@@ -125,7 +125,7 @@ export const ofMyTeam = query({
     const rules = await rulesInForceNow(ctx, leagueId);
     const deadlines = await leagueDeadlines(ctx, leagueId);
     const lookup = await playerPositionsNow(ctx, leagueId);
-    const { positionsOf } = lookup;
+    const positionsOf = await leaguePositionsNow(ctx, leagueId, lookup);
     const positioned = await positionedIn(ctx, leagueId, lookup);
     const clubOf = clubsByCode(ctx);
     const offers = await leagueOffers(ctx, leagueId);

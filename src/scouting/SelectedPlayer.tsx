@@ -86,6 +86,7 @@ export function SelectedPlayer({
   seam,
   compare,
   compareWith,
+  showsStars,
   close,
 }: {
   leagueId: Id<"leagues">;
@@ -102,6 +103,8 @@ export function SelectedPlayer({
   compare: () => void;
   /** Compares him with the manager's own player with this code. */
   compareWith: (playerCode: number) => void;
+  /** Whether the league shows role stars, and so his best role (gameMode.ts). */
+  showsStars: boolean;
   close: () => void;
 }) {
   const stars = seam.useStarsOf(leagueId, player.code);
@@ -114,7 +117,7 @@ export function SelectedPlayer({
   );
   const others = (
     <>
-      <ScoutAction leagueId={leagueId} playerCode={player.code} gone={false} seam={seam} />
+      <ScoutAction leagueId={leagueId} playerCode={player.code} gone={false} seam={seam} showsStars={showsStars} />
       <ShortlistAction leagueId={leagueId} playerCode={player.code} gone={false} seam={seam} />
       <CompareWithYours leagueId={leagueId} playerCode={player.code} seam={seam} compareWith={compareWith} />
       <button type="button" aria-pressed={comparing} onClick={compare} className="secondary-action">
@@ -136,12 +139,14 @@ export function SelectedPlayer({
           <dt className="text-soft">{panelMinutesWords(period, pointsSeason)}</dt>
           <dd className="font-bold text-figure">{figureWords(player.figures.minutes)}</dd>
         </div>
-        <div className={FACT_ROW}>
-          <dt className="text-soft">{columns.roleFit.long}</dt>
-          <dd>
-            <BestRole stars={stars} />
-          </dd>
-        </div>
+        {showsStars && (
+          <div className={FACT_ROW}>
+            <dt className="text-soft">{columns.roleFit.long}</dt>
+            <dd>
+              <BestRole stars={stars} />
+            </dd>
+          </div>
+        )}
       </dl>
       <Per90Figures leagueId={leagueId} playerCode={player.code} stat={stat} period={period} seam={seam} />
       <div className="flex flex-col gap-1 border-t border-panel-rule px-3 py-2 desk-controls-row">

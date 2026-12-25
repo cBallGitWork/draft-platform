@@ -6,6 +6,9 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { MOST_TEAMS } from "../../convex/leagues/leagueLimits";
 import type { TeamColour } from "../../convex/shared/teamColours";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
+import { lineOfPosition } from "../../convex/positions/lines";
+import { leaguePositions, type LeaguePosition, type Position } from "../../convex/positions/positionTables";
+import type { Line } from "../../convex/shared/lineNames";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { gameModeOf } from "../../convex/rules/gameMode";
 import type { LeagueRules } from "../../convex/rules/leagueRulesShape";
@@ -126,6 +129,12 @@ export const previewGameweek = 9;
 
 /** What the Pro League plays in every preview screen: the first rules' mode, as every league's today (#1582). */
 export const previewGameMode = gameModeOf(previewRules);
+
+/** A preview player's line, his main position's, null with none; undefined where the league isn't classic. */
+export const previewLineOf = (positions: readonly Position[]): Line | null | undefined =>
+  previewGameMode.classic ? (positions.length === 0 ? null : lineOfPosition(positions[0]!)) : undefined;
+/** His positions as the preview's league shows them, as the server sends them (convex/positions/lines.ts). */
+export const previewPositions = (positions: readonly Position[]): LeaguePosition[] => leaguePositions(positions, previewLineOf(positions));
 
 /** Made-up leagues, in the shape signIn/account:signedInAs sends. */
 const unreachedCommissioner = "first.commissioner@example.com";

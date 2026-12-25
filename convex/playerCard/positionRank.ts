@@ -2,6 +2,8 @@ import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
 import { slotPosition } from "../lineup/pitchShape";
 import { cardLinesIn } from "../positions/playerLines";
+import { leaguePositions, type LeaguePosition, type Position } from "../positions/positionTables";
+import { line } from "../schema";
 import { positionListFrom } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
 import { rankOfPlayer } from "./cardPoints";
@@ -29,9 +31,9 @@ export type PositionRank = Infer<typeof positionRank>;
 
 /** His rank at `position` among every current player holding it, by the season points Scouting
  *  shows (shownSeasonPoints.ts: last season's before the new season's first match is priced),
- *  totalled at that position. Anyone not in the league is refused. */
+ *  totalled at that position; in a classic league its position is a line (spec/22 `S22.22`). Anyone not in the league is refused. */
 export const atPosition = query({
-  args: { leagueId: v.id("leagues"), playerCode: v.number(), position: slotPosition },
+  args: { leagueId: v.id("leagues"), playerCode: v.number(), position: v.union(slotPosition, line) },
   returns: positionRank,
   handler: async (ctx, { leagueId, playerCode, position }) => {
     await memberOf(ctx, leagueId);
@@ -40,11 +42,15 @@ export const atPosition = query({
     const how = await howPositionsCount(ctx, leagueId);
     const { pointsOf } = await shownSeasonPoints(ctx, leagueId);
     const lineOf = await cardLinesIn(ctx, leagueId);
-    const points = await Promise.all(
-      players
-        .filter((player) => positionListFrom(player.positions, how).includes(position))
-        .map(async ({ code }) => ({ code, points: pointsOf(code, [position], await lineOf(code)) })),
+    const playing = await Promise.all(
+      players.map(async ({ code, positions }) => {
+        const at = await lineOf(code);
+        const shown: readonly LeaguePosition[] = leaguePositions(positionListFrom(positions, how), at);
+        // A classic league totals him by his line alone (`S22.19`), so pointsOf reads no position there.
+        return shown.includes(position) ? [{ code, points: pointsOf(code, at === undefined ? [position as Position] : [], at) }] : [];
+      }),
     );
+    const points = playing.flat();
     return { place: rankOfPlayer(points, playerCode), of: points.length };
   },
 });

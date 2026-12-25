@@ -11,7 +11,8 @@ import { roleIn, roleName } from "../lineup/roles";
 import { fileLetter } from "../mail/letters";
 import { CLAUDE_RETRY_MS, CLAUDE_TRIES_MOST, failedTry, tryWriting, writeWithClaude } from "../outbound/claude";
 import { nextFixtures, seasonMatches } from "../playerCard/playerCard";
-import { positionsNow } from "../positions/playerPositions";
+import { leaguePositions } from "../positions/positionTables";
+import { playerPositionsNow } from "../positions/playerPositions";
 import { cardLinesIn } from "../positions/playerLines";
 import { gameModeOf } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
@@ -44,7 +45,10 @@ export const brief = internalQuery({
     if (player === null || hasLeft(player)) return { kind: "gone" as const };
     const league = await ctx.db.get("leagues", scout.leagueId);
     if (league === null) throw new Error(`Scout ${scoutId}'s league ${scout.leagueId} doesn't exist`);
-    const positions = await (await positionsNow(ctx, league._id))(player.code);
+    const lookup = await playerPositionsNow(ctx, league._id);
+    const lineOf = await cardLinesIn(ctx, league._id, lookup);
+    const positions = await lookup.positionsOf(player.code);
+    const line = await lineOf(player.code);
     const clubs = clubsByCode(ctx);
     const club = await clubs(player.clubCode);
     const mode = gameModeOf((await seasonRules(ctx, league._id)).latest);
@@ -57,15 +61,18 @@ export const brief = internalQuery({
     const facts: ScoutBrief = {
       playerName: player.fullName,
       clubName: club.name,
-      positions,
+      positions: leaguePositions(positions, line),
       ...(await flagOf(ctx, player)),
       stars: stars.map(({ area, role, stars }) => ({ area, role: roleName(role), stars })),
       // A slot whose starter left is still the formation's: the bench fills it (spec/05).
-      shape: [...lineup.starters, ...lineup.vacated].map((starter) => {
-        const played = roleIn(starter, starter.role);
-        return { position: slotLabelOf(starter, played.key), role: played.name };
-      }),
-      matches: (await seasonMatches(ctx, league, player, positions, clubs, await (await cardLinesIn(ctx, league._id))(player.code))).map((match) => ({
+      // In a classic league each plays his line, with no formation (`S22.8`).
+      shape: await Promise.all(
+        [...lineup.starters, ...lineup.vacated].map(async (starter) => {
+          const played = roleIn(starter, starter.role);
+          return { position: (await lineOf(starter.playerCode)) ?? slotLabelOf(starter, played.key), role: played.name };
+        }),
+      ),
+      matches: (await seasonMatches(ctx, league, player, positions, clubs, line)).map((match) => ({
         ...opponentOf(match),
         minutes: match.minutes,
         points: match.points.map(({ position, total }) => ({ position, total })),

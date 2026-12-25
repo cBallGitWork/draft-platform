@@ -15,7 +15,7 @@ import { gameNumberAt, gameScore } from "../../convex/table/teamGames";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { previewLatestMail, previewMail } from "../mail/preview";
 import { previewSquad, previewStarterCodes } from "../myTeam/tactics/preview";
-import { previewClub, previewGameweek, previewTeamNames } from "../shared/preview";
+import { previewClub, previewGameweek, previewPositions, previewTeamNames } from "../shared/preview";
 import { starterOnContinueWords } from "../shared/words";
 import { previewLeagueTable, previewScored } from "../table/preview";
 import { previewIdOf, previewOpponent, previewOpponentOf, previewSchedule, previewSeason } from "../shared/previewDraw";
@@ -24,6 +24,7 @@ import { previewDraftStartedAt } from "../draft/preview";
 import { previewSeasonOf } from "../playerCard/preview";
 import { RECAP_PLAYERS } from "../../convex/home/recapWords";
 import { inNewsOrder } from "../../convex/home/squadNewsOrder";
+import type { Position } from "../../convex/positions/positionTables";
 import { previewPlayers, previewRivals } from "../scouting/preview";
 import { playsIn, previewClubMatch, previewGameweekMatches } from "../competition/preview";
 import { flaggedStartersAt } from "../../convex/home/homeAt";
@@ -33,7 +34,7 @@ import type { CalendarEvent, CalendarMonth, HomeSeam, LeagueHome, LeagueNews, Ne
 
 /** The men the News tab's moves name whom no other preview screen lists, with their positions and
  *  clubs; made-up moves, so they are on no team's list. */
-const MOVED_MEN: Record<string, readonly [number, NonNullable<NewsPlayer["position"]>, Parameters<typeof previewClub>[0]]> = {
+const MOVED_MEN: Record<string, readonly [number, Position, Parameters<typeof previewClub>[0]]> = {
   "Strand Larsen": [9001, "ST", "WOL"],
   Neto: [9002, "W", "CHE"],
   Ouattara: [9003, "W", "BRE"],
@@ -51,7 +52,7 @@ function moved(name: string): NewsPlayer {
   const listed = previewPlayers.find((player) => player.name === name);
   if (listed !== undefined) return { playerCode: listed.code, playerName: name, position: listed.positions[0], club: listed.club };
   const [playerCode, position, club] = MOVED_MEN[name];
-  return { playerCode, playerName: name, position, club: previewClub(club) };
+  return { playerCode, playerName: name, position: previewPositions([position])[0]!, club: previewClub(club) };
 }
 
 const [MINE] = previewTeamNames;

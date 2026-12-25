@@ -6,7 +6,7 @@
 
 import type { AreaLimit } from "../../../../convex/lineup/lineup";
 import { STARTER_COUNT } from "../../../../convex/lineup/lineup";
-import { ALL_CELLS, byPitchOrder, cellKey, sameCell, type Area, type Cell } from "../../../../convex/lineup/pitch";
+import { LINE_OF_AREA, ALL_CELLS, byPitchOrder, cellKey, sameCell, type Cell } from "../../../../convex/lineup/pitch";
 import { limitsBreached } from "../../../../convex/lineup/pitchLimits";
 import { LINE_NAMES, type Line } from "../../../../convex/shared/lineNames";
 import { starts, type EditedLineup, type SquadMember, type Starter } from "../lineupEdits";
@@ -24,9 +24,7 @@ export const linesIn =
   (playerCode) =>
     squad.get(playerCode)?.line ?? null;
 
-/** Where a man with no line stands on the pitch, one whose line went while he started: his cell's row. */
-const LINE_OF_AREA: Record<Area, Line> = { goalkeeper: "GK", defence: "DEF", defensiveMidfield: "CM", midfield: "CM", attackingMidfield: "AM", attack: "FWD" };
-/** The row a starter stands in. */
+/** The row a starter stands in: his line's, or his cell's for one whose line went while he started. */
 export const rowOf = (starter: Starter, lineOf: ClassicRules["lineOf"]): Line => lineOf(starter.playerCode) ?? LINE_OF_AREA[starter.area];
 
 /** The eleven back to front by line, left to right in each: the order the Selection table lists. */

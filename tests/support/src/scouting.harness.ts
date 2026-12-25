@@ -2,6 +2,7 @@
 // their season totals, filtered and sorted by the server's own rule (listOf), so a test sees what a
 // filter keeps, and any two of them side by side.
 
+import type { GameMode } from "../../../convex/rules/gameMode";
 import { vi } from "vitest";
 import type { ListedPlayer } from "../../../convex/scouting/playersList";
 import { mainArea, per90FiguresIn, per90PanelOf } from "../../../convex/scouting/per90Figures";
@@ -54,12 +55,14 @@ export type ScoutingData = {
   beside?: Partial<BesideList>;
   /** The live seam's per-90 hooks, for a test of what the screen asks Convex for them. */
   per90?: Pick<ScoutingSeam, "usePer90" | "useKeepPer90">;
+  /** What the league plays: roles and stars, not classic, unless a test says. */
+  mode?: GameMode;
 };
 
 /** The gameweeks the fake server says each short period counts: 9 have finished. */
 export const PERIOD_GAMEWEEKS_SHOWN = { last4: [6, 7, 8, 9], last6: [4, 5, 6, 7, 8, 9] };
 
-export function fakeScouting({ clubs = [], ownStats = [], scored = [], players = [], totals = {}, pointsSeason = null, loading = false, comparing = false, shortlist, draftOver = false, scouts, race, actions, claims = [], waivers = NO_WAIVERS, yours = null, beside = {}, per90 }: ScoutingData = {}) {
+export function fakeScouting({ clubs = [], ownStats = [], scored = [], players = [], totals = {}, pointsSeason = null, loading = false, comparing = false, shortlist, draftOver = false, scouts, race, actions, claims = [], waivers = NO_WAIVERS, yours = null, beside = {}, per90, mode = previewGameMode }: ScoutingData = {}) {
   const addToQueue = vi.fn<ReturnType<ScoutingSeam["useAddToQueue"]>>(async () => shortlist?.refusal ?? null);
   const addShortlistToQueue = vi.fn<ReturnType<ScoutingSeam["useAddShortlistToQueue"]>>(async () => shortlist?.refusal ?? { added: 2, leftOut: 1 });
   const playerOf = (playerCode: number) => players.find(({ code }) => code === playerCode)!;
@@ -90,7 +93,7 @@ export function fakeScouting({ clubs = [], ownStats = [], scored = [], players =
         players: listOf(rows, filters, sort),
         pointsSeason,
         periodGameweeks: period === undefined || period === "season" ? [] : PERIOD_GAMEWEEKS_SHOWN[period],
-        mode: previewGameMode,
+        mode,
         ...(keep === undefined ? {} : { kept: rows.find(({ code }) => code === keep) ?? null }),
       };
     }),

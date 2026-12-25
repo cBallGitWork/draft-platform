@@ -1,5 +1,7 @@
 // My team's tabs' tests' fake seam (shell.harness.tsx hands it to the app).
 
+import { FIRST_RULES } from "../../../convex/rules/firstRules";
+import { gameModeOf } from "../../../convex/rules/gameMode";
 import { vi } from "vitest";
 import type { AutoTeamChanges, LastGameweek, MyAutoTeam, MyTeamSeam, OtherSquad, SquadNumberChanges, TeamFixtures, TeamSettings, TeamSettingsChanges, TeamSquad, TeamTransactions } from "../../../src/myTeam/seam";
 import { idOf } from "../../../src/table/drawnTable";
@@ -57,7 +59,7 @@ export const NO_MAIL: LatestMail = { letters: [], unread: 0, unreadLetters: [], 
 export function fakeMyTeam({
   fixtures = { teamId: MY_TEAM_ID, teamName: MY_TEAM_NAME, format: "headToHead", games: [], unscored: [] },
   transactions = { transactions: [], players: [], cut: false },
-  squad = { teamName: MY_TEAM_NAME, lastGameweek: null, players: [], unheld: [], squadMaximum: null, scheduleGameweeks: [], limits: [] },
+  squad = { teamName: MY_TEAM_NAME, lastGameweek: null, players: [], unheld: [], squadMaximum: null, scheduleGameweeks: [], limits: [], mode: gameModeOf(FIRST_RULES) },
   otherSquad = { teamName: THEIR_TEAM_NAME, colours: [], players: [], awards: [] },
   awards = [],
   lastGameweek = { kind: "notBegun" },

@@ -4,7 +4,7 @@ import type { LeagueDeadlines } from "../gameweeks/deadline";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
 import type { ReviewWords } from "../mail/tradeLetterWords";
 import type { PositionedNow } from "../positions/playerLines";
-import type { PositionsNow } from "../positions/playerPositions";
+import type { LeaguePositionsNow } from "../positions/playerLines";
 import { positionRank } from "../positions/positionTables";
 import type { Clubs } from "../football/clubs/players";
 import { newlyBroken } from "../squads/limitsCompare";
@@ -21,7 +21,7 @@ import { begunInHour } from "./tradesAt";
 
 /** What names the screen's players: each one's positions now, and his club. */
 interface NamesPlayers {
-  positionsOf: PositionsNow;
+  positionsOf: LeaguePositionsNow;
   clubOf: Clubs;
 }
 

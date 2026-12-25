@@ -7,9 +7,11 @@ import { scoreOf, scoreOnly } from "../football/matches/matchScores";
 import { heldCommentary, type MatchupCommentary } from "../matchup/matchupShape";
 import { lineupMan } from "../matchup/readCommentary";
 import type { VidiprinterPlayer } from "../matchup/vidiprinter";
-import { positionsNow } from "../positions/playerPositions";
+import { leaguePositions } from "../positions/positionTables";
+import { cardLinesIn } from "../positions/playerLines";
+import { playerPositionsNow } from "../positions/playerPositions";
 import { seasonRules } from "../rules/rulesHistory";
-import { clubRecord, formationPlace, position, scoreRead, sideTeamStats } from "../schema";
+import { clubRecord, formationPlace, leaguePosition, scoreRead, sideTeamStats } from "../schema";
 import type { CategoryPoints } from "../scoring/scoring";
 import type { ScoringSet } from "../scoring/scoringSet";
 import { leagueLabel, logFailure } from "../shared/errors";
@@ -57,7 +59,7 @@ const matchMan = v.object({
   /** The number he wears for his club, on his shirt on Overview's pitch; null while none is held. */
   clubNumber: v.union(v.number(), v.null()),
   /** His main position, null while he has none. */
-  position: v.union(position, v.null()),
+  position: v.union(leaguePosition, v.null()),
   /** The club he played the match for, by the match's sides (#502); null when it is neither. */
   side: v.union(side, v.null()),
   started: v.boolean(),
@@ -266,14 +268,15 @@ async function menOf(
   { slots }: Priced,
   unownedPoints: UnownedPricer,
 ): Promise<{ men: Omit<MatchMan, "sub">[]; unowned: Map<PlayerCode, VidiprinterPlayer> }> {
-  const positionsOfNow = await positionsNow(ctx, leagueId);
+  const lookup = await playerPositionsNow(ctx, leagueId);
+  const lineOf = await cardLinesIn(ctx, leagueId, lookup);
   const onWaiversOf = unownedOnWaivers(ctx, leagueId);
   const unowned = new Map<PlayerCode, VidiprinterPlayer>();
   const men = await Promise.all(
     named.map(async ({ playerCode, started, played, clubCode, stats }) => {
       const player = await playerByCode(ctx, playerCode);
       const name = nameOf(player, playerCode);
-      const positions = await positionsOfNow(playerCode);
+      const positions = await lookup.positionsOf(playerCode);
       const inLineup = lineupOwners.has(playerCode);
       const unownedMan = inLineup ? null : await unownedPoints(playerCode, positions);
       if (unownedMan?.lines) unowned.set(playerCode, { name, role: undefined, inLineup: false, team: undefined, ...unownedMan.lines });
@@ -284,7 +287,7 @@ async function menOf(
         playerCode,
         name,
         clubNumber: player?.clubNumber ?? null,
-        position: positions[0] ?? null,
+        position: leaguePositions(positions, await lineOf(playerCode))[0] ?? null,
         side: playedFor === undefined ? null : sideOf(fixture, playedFor),
         started,
         formationPlace: started ? (places.get(playerCode) ?? null) : null,
