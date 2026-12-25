@@ -28,7 +28,7 @@ import type { MyAutoTeam, MyTeamSeam, TeamSettings, TeamSquad, TeamTransactions 
 const [previewTeam, otherTeam] = previewTeamNames;
 const fixtures = teamFixturesOf(previewTeamNames, previewTeam, previewScored);
 
-const commissioner = "commish@example.com";
+const commissioner = "commish";
 /** The men in the transactions below, each at his own position whatever his league shows. */
 const MOVED: readonly { code: number; name: string; position: Position; club: ReturnType<typeof previewClub> }[] = [
   { code: 4, name: "Palmer", position: "CAM", club: previewClub("CHE") },

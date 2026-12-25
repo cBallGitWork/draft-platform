@@ -6,7 +6,7 @@ import type { MyTeamSeam } from "../../seam";
 import { openingLineup, type SquadMember } from "../lineupEdits";
 import type { Moving } from "../pitch/moving";
 import type { OpenTactics } from "../seam";
-import { MoveNote, ToolbarAlert, UndoButton } from "../TacticsControls";
+import { ToolbarAlert, UndoButton } from "../TacticsControls";
 import { SquadNotices, TacticsRoom } from "../TacticsRoom";
 import { useTacticsDesk } from "../useTacticsDesk";
 import { pickHintWords, pitchTitle, refusalWords } from "../words";
@@ -96,10 +96,10 @@ export function ClassicEditor({
             <UndoButton canUndo={edits.canUndo} onUndo={edits.undo} />
           </span>
         </div>
-        <MoveNote words={edits.note} />
       </div>
       <SquadNotices tactics={tactics} squad={squad} />
       <TacticsRoom
+        note={edits.note}
         title={pitchTitle(null)}
         saved={edits.saved}
         hint={picked === null ? pickHintWords : classicMovingHintWords(picked.name, picked.line ?? null)}

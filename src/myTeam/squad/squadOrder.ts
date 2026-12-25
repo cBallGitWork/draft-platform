@@ -11,12 +11,18 @@ type Row = TeamSquad["players"][number];
 /** No number sorts after every number a manager can give (1 to 99). */
 const NO_NUMBER = Number.POSITIVE_INFINITY;
 
+/** His position group: his main position's place, back to front. */
+const groupOf = (row: Row) => positionRank(row.positions[0] ?? null);
+
+/** Whether the row at `index` is the first of its position group below the top one, which a heavier
+ *  rule sets off (the approved picture). */
+export const startsGroup = (rows: readonly Row[], index: number) => index > 0 && groupOf(rows[index]) !== groupOf(rows[index - 1]);
+
 /** The squad's rows in the table's order; `starting` holds the codes of the eleven. */
 export function squadOrder(players: readonly Row[], starting: ReadonlySet<number>): Row[] {
-  const group = (row: Row) => positionRank(row.positions[0] ?? null);
   const benched = (row: Row) => (starting.has(row.code) ? 0 : 1);
   const number = (row: Row) => row.number ?? NO_NUMBER;
   return players.toSorted(
-    (one, other) => group(one) - group(other) || benched(one) - benched(other) || number(one) - number(other) || one.name.localeCompare(other.name),
+    (one, other) => groupOf(one) - groupOf(other) || benched(one) - benched(other) || number(one) - number(other) || one.name.localeCompare(other.name),
   );
 }

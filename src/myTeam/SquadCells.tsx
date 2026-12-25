@@ -57,9 +57,9 @@ export function Figure({ points, words = figureWords }: { points: number | null 
 
 /** His club's next matches, each a cell filled for how hard it is, green for all until
  *  fixture difficulty is worked out (spec/12 S12.60). `none` says why there are
- *  none, on hover; `fills` draws each the height of its table row on the desk (the approved Tactics
- *  picture). */
-export function NextMatches({ matches, none = noNextFixtureWords, fills = false }: { matches: readonly MarkedMatch[]; none?: string; fills?: boolean }) {
+ *  none, on hover; `fills` draws each the height of its table row on the desk, its
+ *  words on the left or in the middle (the approved Tactics and Squad pictures). */
+export function NextMatches({ matches, none = noNextFixtureWords, fills }: { matches: readonly MarkedMatch[]; none?: string; fills?: "left" | "centre" }) {
   if (matches.length === 0) {
     return (
       <span title={none} className={`text-muted ${fills ? "lg:px-2" : ""}`}>
@@ -82,12 +82,12 @@ type MarkedMatch = { opponent: Row["club"]; home: boolean; kickoff: number | nul
 const matchMarkShort = (match: Pick<MarkedMatch, "opponent" | "home">) => nextFixtureShort(match.opponent.shortName, match.home);
 
 /** One of his club's matches: the opponent's code and where, named in full in its hover. */
-export function MatchMark({ match, fills = false }: { match: MarkedMatch; fills?: boolean }) {
+export function MatchMark({ match, fills }: { match: MarkedMatch; fills?: "left" | "centre" }) {
   const short = matchMarkShort(match);
   const when = match.kickoff === null ? noKickoffWords : whenWords(match.kickoff);
   const long = `${nextFixtureLong(match.opponent.name, match.home, when)}, ${difficultyNotRatedWords}`;
   return (
-    <abbr title={long} aria-label={shortThenLongName({ short, long })} className={`grow basis-0 whitespace-nowrap no-underline ${DIFFICULTY_CELL} ${fills ? "px-1.5 text-left lg:py-1" : "px-1 text-center"}`}>
+    <abbr title={long} aria-label={shortThenLongName({ short, long })} className={`grow basis-0 whitespace-nowrap no-underline ${DIFFICULTY_CELL} ${fills === "left" ? "px-1.5 text-left" : "px-1 text-center"} ${fills ? "lg:py-1" : ""}`}>
       {short}
     </abbr>
   );

@@ -9,23 +9,24 @@ import {
   appliesPlanWords,
   CLASSIC_FORMATIONS,
   classicFormationsLine,
-  costsPlaceholder,
   descriptionPlaceholder,
-  gainsPlaceholder,
   inUseWords,
-  losesPlaceholder,
   modernPlaceholder,
   sampleTextWords,
   savePresetLine,
   savePresetWords,
   subtitlePlaceholder,
   unlocksHead,
+  costsWords,
+  gainsHead,
+  losesHead,
+  noRolesChangedWords,
   WINDOW_TITLE,
   YOUR_PRESETS,
   yourPresetsLine,
 } from "../../../../../src/myTeam/tactics/formationWindow/words";
 import { FIRST_CLASSIC_FORMATIONS } from "../../../../../convex/lineup/classicFormations";
-import { presetDescriptionOf } from "../../../../../convex/lineup/presets";
+import { presetDescriptionOf, TWO_AT_THE_BACK } from "../../../../../convex/lineup/presets";
 import { allFormationsWords } from "../../../../../src/myTeam/tactics/words";
 import { planSlotsOf } from "../../../../../src/myTeam/tactics/savedPlans";
 import { OPEN_PICKED } from "../../../../support/src/tactics.harness";
@@ -106,24 +107,30 @@ describe("the formation window", () => {
     expect(window.getByText(presetDescriptionOf("4-3-3")!)).toBeTruthy();
   });
 
-  it("lists the preview's lines in the picture's order, Plus and Minus as placeholders", async () => {
-    const window = await opened();
+  /** The line beside a head of the preview's. */
+  const lineOf = (window: Awaited<ReturnType<typeof opened>>, head: string) => window.getByText(head).nextElementSibling!.textContent;
+
+  it("lists the preview's lines in the picture's order, Plus and Minus the roles it brings in and leaves out", async () => {
+    const window = await opened(true);
     expect(window.getAllByRole("term").map((term) => term.textContent)).toEqual(["Applies", "Plus", "Minus", "Instructions", "Costs"]);
-    expect(window.getByRole("img", { name: gainsPlaceholder })).toBeTruthy();
-    expect(window.getByRole("img", { name: losesPlaceholder })).toBeTruthy();
+    // The formation in use keeps every role.
+    expect(lineOf(window, gainsHead)).toBe(noRolesChangedWords);
+    expect(lineOf(window, losesHead)).toBe(noRolesChangedWords);
+    await userEvent.click(window.getByRole("radio", { name: "4-3-3" }));
+    expect(lineOf(window, gainsHead)).not.toBe(noRolesChangedWords);
+    expect(lineOf(window, losesHead)).not.toBe(noRolesChangedWords);
   });
 
-  it("names the two team instructions he'd play on, and shows Costs as a placeholder that never says they are still to be built (#1776)", async () => {
+  it("names the two team instructions he'd play on, and Costs what the back line scores in place of the site's (S05.19)", async () => {
     const window = await opened();
     const instructions = window.getByText(unlocksHead).nextElementSibling!;
     expect([...instructions.children].map((line) => line.textContent)).toEqual(["Play out from the back", "Keep it tight early"]);
-    const mark = window.getByRole("img", { name: costsPlaceholder });
-    expect(mark.getAttribute("title")).toBe(costsPlaceholder);
-    expect(costsPlaceholder).not.toMatch(/built/);
+    expect(costsWords(null)).toBe("None");
+    expect(costsWords(TWO_AT_THE_BACK)).toBe("Keeper and defenders: clean sheet +3, −1 for every goal let in");
   });
 
   it("says each placeholder is to come, as the approved picture does (#3331)", () => {
-    for (const words of [subtitlePlaceholder("4-4-2"), descriptionPlaceholder("4-4-2"), gainsPlaceholder, losesPlaceholder, modernPlaceholder, costsPlaceholder]) {
+    for (const words of [subtitlePlaceholder("4-4-2"), descriptionPlaceholder("4-4-2"), modernPlaceholder]) {
       expect(words).toMatch(/: to come$/);
     }
   });

@@ -10,6 +10,7 @@ import { hasChips, seasonPointsHead, unheldPlayerWords } from "../../shared/word
 import type { TeamSquad } from "../seam";
 import { StatusChip } from "../../ui/StatusChip";
 import { NextMatches, NotPlayingTag } from "../SquadCells";
+import { startsGroup } from "./squadOrder";
 import { PositionMarks, type PositionMark } from "../tactics/positionMarks";
 import { benchWords, figureWords, lastGameweekLong, noPointsWords, noStatsWords, openPanelLabel, squadColumns, squadTableLabel, goneWords } from "./words";
 
@@ -26,6 +27,7 @@ const WORDS: readonly Column[] = ["positions", "player"];
 /** The squad's cells, a head and the cells under it: a 28px row on the desk (plate.md, Decided). */
 export const squadCellClass = (words: boolean) => `${cellClassOf(words)} py-1 lg:py-0.5`;
 export const SQUAD_ROW = "border-t border-panel-rule lg:h-row";
+const GROUP_START = "border-t-2 border-row-picked lg:h-row";
 const cellClasses = (column: Column) => squadCellClass(WORDS.includes(column));
 
 /** The Stats view (the approved picture): each player's season in one row, the bench's names
@@ -65,8 +67,8 @@ export function SquadTable({
       <table aria-label={squadTableLabel(teamName)} className="w-full border-collapse">
         <ColumnHeads columns={heads} shown={COLUMNS} classOf={cellClasses} />
         <tbody>
-          {rows.map((player) => (
-            <SquadRow key={player.code} player={player} starts={starting === null || starting.has(player.code)} marks={marks.get(player.code) ?? []} isSelected={selected === player.code} onSelect={onSelect} />
+          {rows.map((player, index) => (
+            <SquadRow startsGroup={startsGroup(rows, index)} key={player.code} player={player} starts={starting === null || starting.has(player.code)} marks={marks.get(player.code) ?? []} isSelected={selected === player.code} onSelect={onSelect} />
           ))}
           {/* Data gone wrong, kept so it shows (#323): there's no player to fill the columns. */}
           {unheld.map((code) => (
@@ -82,9 +84,9 @@ export function SquadTable({
   );
 }
 
-function SquadRow({ player, starts, marks, isSelected, onSelect }: { player: Row; starts: boolean; marks: readonly PositionMark[]; isSelected: boolean; onSelect(code: number): void }) {
+function SquadRow({ player, startsGroup, starts, marks, isSelected, onSelect }: { player: Row; startsGroup: boolean; starts: boolean; marks: readonly PositionMark[]; isSelected: boolean; onSelect(code: number): void }) {
   return (
-    <PlayerRow code={player.code} isSelected={isSelected} onSelect={onSelect}>
+    <PlayerRow startsGroup={startsGroup} code={player.code} isSelected={isSelected} onSelect={onSelect}>
       {COLUMNS.map((column) => (
         <SquadCell key={column} column={column} player={player} starts={starts} marks={marks} isSelected={isSelected} onSelect={onSelect} />
       ))}
@@ -113,8 +115,8 @@ function SquadCell({ column, player, starts, marks, isSelected, onSelect }: { co
       return <PointsFigure as="td" points={player.lastGameweekPoints} why={noPointsWords} className={className} />;
     case "next":
       return (
-        <td className={className}>
-          <NextMatches matches={player.nextFixtures} />
+        <td className={`${cellClassOf(false)} py-1 lg:p-0 lg:pl-2`}>
+          <NextMatches matches={player.nextFixtures} fills="centre" />
         </td>
       );
     default:
@@ -122,13 +124,14 @@ function SquadCell({ column, player, starts, marks, isSelected, onSelect }: { co
   }
 }
 
-/** A player's row in any of the table's views: a tap on it opens his season panel. */
-export function PlayerRow({ code, isSelected, onSelect, children }: { code: number; isSelected: boolean; onSelect(code: number): void; children: ReactNode }) {
+/** A player's row in any of the table's views: a tap on it opens his season panel. The first of a
+ *  position group has a heavier rule over it. */
+export function PlayerRow({ code, startsGroup, isSelected, onSelect, children }: { code: number; startsGroup: boolean; isSelected: boolean; onSelect(code: number): void; children: ReactNode }) {
   return (
     <tr
       onClick={() => onSelect(code)}
       aria-current={isSelected || undefined}
-      className={`${SQUAD_ROW} cursor-pointer aria-current:bg-row-picked aria-current:shadow-current-edge`}
+      className={`${startsGroup ? GROUP_START : SQUAD_ROW} cursor-pointer aria-current:bg-row-picked aria-current:shadow-current-edge`}
     >
       {children}
     </tr>

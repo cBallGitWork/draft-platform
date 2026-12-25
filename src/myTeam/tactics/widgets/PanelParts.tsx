@@ -24,7 +24,7 @@ const BENCH_ORDER_ACTION = "secondary-action lg:min-h-0 lg:py-1 disabled:border-
 /** The panel's plate: his name, his club or his place on the bench, and the cross. */
 export function PanelPlate({ titleId, name, where, onClose }: { titleId: string; name: string; where: string | null; onClose(): void }) {
   return (
-    <div className="flex items-center gap-2 bg-plate py-1 pl-3 shadow-bevel-plate">
+    <div className="flex items-center gap-2 bg-plate py-1 pl-3 shadow-bevel-plate lg:min-h-subtab lg:py-0">
       <h2 id={titleId} className="text-lead font-bold">
         {name}
       </h2>

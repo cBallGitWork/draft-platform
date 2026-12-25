@@ -59,7 +59,7 @@ export function SquadNumberBox({ player, change, save }: { player: Row; change: 
         onKeyDown={(event) => {
           if (event.key === ENTER_KEY) event.currentTarget.blur();
         }}
-        className="text-box w-squad-number lg:min-h-0"
+        className="text-box w-squad-number font-bold"
       />
       <datalist id={NUMBERS_LIST_ID}>
         {NUMBERS.map((number) => (

@@ -6,7 +6,8 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { closeSelectedLabel, downLabel, selectionTableLabel, swapLabel, upLabel } from "../../../../src/myTeam/tactics/words";
+import { cardTitle } from "../../../../src/myTeam/tactics/roleCard/words";
+import { closeSelectedLabel, downLabel, moreAboutRolesWords, selectionTableLabel, swapLabel, upLabel } from "../../../../src/myTeam/tactics/words";
 import { ARRIZABALAGA, SALIBA, SALIBAS_CELL, WHITE, allSwaps, benchOrder, blockOf, openedPitch, swapNamed } from "../../../support/src/tacticsScreen.harness";
 
 const panelOf = (name: string) => screen.queryByRole("region", { name });
@@ -41,6 +42,15 @@ describe("tap to swap (S12.44)", () => {
     await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
     expect(allSwaps()).toEqual([]);
     expect(panelOf(SALIBA.name)).toBeNull();
+  });
+
+  it("S05.84: his panel says what each instruction scores him, and the way to his roles opens his role card", async () => {
+    await openedPitch();
+    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
+    const panel = within(panelOf(SALIBA.name)!);
+    expect(panel.getByText(/^Play out from the back: .*\+1 per 30/).textContent).not.toMatch(/ by /);
+    await userEvent.click(panel.getByRole("button", { name: moreAboutRolesWords }));
+    expect(screen.getByRole("region", { name: cardTitle(`${SALIBA.name} ${SALIBA.clubShortName}`) })).toBeTruthy();
   });
 
   it("S12.44: a bench player's panel keeps Up and Down", async () => {

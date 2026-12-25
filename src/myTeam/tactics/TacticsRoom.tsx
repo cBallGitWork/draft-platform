@@ -32,6 +32,7 @@ export function TacticsRoom({
   hint,
   pitch,
   starting,
+  note,
   selection,
   children,
 }: {
@@ -45,6 +46,9 @@ export function TacticsRoom({
   pitch: ReactNode;
   /** How many start, said while it is fewer than eleven. */
   starting: number;
+  /** What the last move did, who came in and who dropped out first (./useLineupEdits.ts): on the
+   *  Selection plate, so the pitch and the table never move under the next tap. */
+  note: string | null;
   selection: ReactNode;
   children: ReactNode;
 }) {
@@ -65,7 +69,16 @@ export function TacticsRoom({
         </p>
         <div className="p-2">{pitch}</div>
       </Panel>
-      <Panel title={SELECTION_TITLE} aside={starting < STARTER_COUNT && <span className="text-event">{startingWords(starting)}</span>} className="min-w-0 grow basis-squad">
+      <Panel
+        title={SELECTION_TITLE}
+        aside={
+          <span className="flex min-w-0 items-center justify-end gap-3">
+            <Status words={note} className="text-soft" />
+            {starting < STARTER_COUNT && <span className="shrink-0 text-event">{startingWords(starting)}</span>}
+          </span>
+        }
+        className="min-w-0 grow basis-squad"
+      >
         {selection}
       </Panel>
       <div className="flex min-w-0 grow basis-widgets flex-col gap-2 lg:grow-0">{children}</div>

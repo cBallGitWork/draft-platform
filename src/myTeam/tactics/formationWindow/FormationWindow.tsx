@@ -9,6 +9,7 @@ import { classicFormationInUse, onClassicFormation } from "../classicFormationLi
 import type { EditedLineup, MoveRules, PresetShape as Shape, RatingsOf } from "../lineupEdits";
 import { reshaped, type RememberedRoles } from "../reshape";
 import { backGroups } from "./formationGroups";
+import { backLineOf } from "../../../../convex/lineup/presets";
 import { FormationPreview } from "./FormationPreview";
 import { FormationTile } from "./FormationTile";
 import {
@@ -212,6 +213,7 @@ export function FormationWindow({
               after={reshaped(draft, shape.cells, rules, ratingsOf, remembered)}
               description={describe.preset(shape.name)}
               instructions={playedOn(shape.cells)}
+              backLine={backLineOf(shape.cells, presets)}
             />
           )}
           {classicFormation !== undefined && (
@@ -225,6 +227,7 @@ export function FormationWindow({
               description={describe.classic(classicFormation)}
               applies={classicFormationAppliesWords(tagOf(classicFormation))}
               instructions={playedOn(classicFormation.cells, classicFormation.instructions)}
+              backLine={backLineOf(classicFormation.cells, presets)}
             />
           )}
           {plan !== undefined && loaded !== null && (
@@ -237,6 +240,7 @@ export function FormationWindow({
               subtitle={yourPresetWords(loaded.preset.name)}
               applies={appliesPlanWords(loaded.preset.name, plan.instructions !== undefined)}
               instructions={playedOn(loaded.preset.cells, plan.instructions)}
+              backLine={backLineOf(loaded.preset.cells, presets)}
             />
           )}
           <div className="mt-auto flex justify-end gap-2 border-t border-panel-rule p-2">
@@ -280,7 +284,7 @@ function Group({ head, line, mark, picking = false, children }: { head: string; 
       <div
         role={picking ? "radiogroup" : undefined}
         aria-label={picking ? head : undefined}
-        className="grid min-h-0 grid-cols-2 content-start gap-1 overflow-y-auto p-1"
+        className="grid min-h-0 auto-rows-max grid-cols-2 content-start gap-1 overflow-y-auto p-1"
       >
         {children}
       </div>
