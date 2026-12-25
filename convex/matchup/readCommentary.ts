@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { delayedFrom, earliestDelay, heldOf } from "../football/matches/matchCommentary";
+import { delayedFrom, earliestDelay } from "../football/matches/matchCommentary";
+import { heldWithGoalAnswers } from "../football/matches/movedGoalLines";
 import { scoreOf } from "../football/matches/matchScores";
 import { playerByCode, unheldPlayerWords, type PlayerCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
@@ -99,7 +100,7 @@ export async function commentaryByMatch(
   const held = await Promise.all(
     [...matches.values()].map(async ({ fixture }) => ({
       fixture,
-      row: await heldOf(ctx, fixture.code),
+      row: await heldWithGoalAnswers(ctx, fixture.code),
       score: await reads.score(fixture.code),
       steps: await thresholdStepsOf(ctx, fixture.code),
     })),

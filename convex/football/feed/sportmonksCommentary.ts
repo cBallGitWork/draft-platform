@@ -6,6 +6,8 @@
 // neither waits on the commentary. Pure: one read of a match in, the lines and the delay
 // `matchCommentary.ts` stores out; the live tick and late stats call it (sportmonksStoreMatch.ts).
 
+import type { Infer } from "convex/values";
+import type { ruledLine } from "../../schema";
 import { FULL_MINUTES, HALF_MINUTES } from "../../shared/time";
 import type { ScoreRead } from "../matches/scoreReads";
 import { byEventMinute, type SportmonksEvent } from "./sportmonksMatch";
@@ -25,12 +27,27 @@ interface Wording {
   words: (man: string, other: string | null, event: SportmonksEvent) => string;
 }
 
+/** A goal's words by its line's type: `man` its scorer, `other` its assister, as the input names
+ *  them. A goal the admin moved is worded by them too (matches/movedGoalLines.ts). */
+export const GOAL_WORDS = {
+  [FEED_TYPE.goal]: (man: string, other: string | null) => (other === null ? `GOAL ${man}` : `GOAL ${man}, assist ${other}`),
+  [FEED_TYPE.penaltyGoal]: (man: string) => `GOAL ${man}, penalty`,
+  [FEED_TYPE.ownGoal]: (man: string) => `OWN GOAL ${man}`,
+} as const;
+
+/** An event line's text: its minute ("62'", null for none), its words, and how its ruled assist stands
+ *  where the site ruled one (`S24.18`), `assister` the man given it. */
+export function eventLineText(minute: string | null, said: string, ruled: Infer<typeof ruledLine> | undefined, assister: string | null): string {
+  const words = ruled === undefined ? said : `${said}, ${assistWords({ ...ruled, assister })}`;
+  return minute === null ? words : `${minute} ${words}`;
+}
+
 /** Each worded event type: `man` is its player, `other` its related player (the goal's assister, the
  *  man a substitute replaces), named as the input names them. */
 const WORDING: Readonly<Record<number, Wording>> = {
-  [SM_EVENT_TYPE.goal]: { type: FEED_TYPE.goal, words: (man, other) => (other === null ? `GOAL ${man}` : `GOAL ${man}, assist ${other}`) },
-  [SM_EVENT_TYPE.penaltyGoal]: { type: FEED_TYPE.penaltyGoal, words: (man) => `GOAL ${man}, penalty` },
-  [SM_EVENT_TYPE.ownGoal]: { type: FEED_TYPE.ownGoal, words: (man) => `OWN GOAL ${man}` },
+  [SM_EVENT_TYPE.goal]: { type: FEED_TYPE.goal, words: GOAL_WORDS[FEED_TYPE.goal] },
+  [SM_EVENT_TYPE.penaltyGoal]: { type: FEED_TYPE.penaltyGoal, words: GOAL_WORDS[FEED_TYPE.penaltyGoal] },
+  [SM_EVENT_TYPE.ownGoal]: { type: FEED_TYPE.ownGoal, words: GOAL_WORDS[FEED_TYPE.ownGoal] },
   [SM_EVENT_TYPE.missedPenalty]: { type: MISSED_PENALTY_TYPE, words: (man) => `PENALTY ${man}, missed` },
   [SM_EVENT_TYPE.yellowCard]: { type: FEED_TYPE.yellowCard, words: (man) => `YELLOW ${man}` },
   [SM_EVENT_TYPE.secondYellow]: { type: FEED_TYPE.secondYellow, words: (man) => `RED ${man}, second yellow` },
@@ -76,16 +93,15 @@ export function sportmonksCommentary(
     }
     const ruled = ruledById.get(event.id);
     const said = wording.words(named(event.playerId) ?? UNLISTED_NAME, named(event.relatedPlayerId), event);
-    const words = ruled === undefined ? said : `${said}, ${assistWords({ ...standingOf(ruled), assister: named(ruled.assisterId) })}`;
-    const minute = eventMinute(event);
+    const standing = ruled === undefined ? undefined : standingOf(ruled);
     lines.push({
       sourceId: event.id,
-      text: minute === null ? words : `${minute} ${words}`,
+      text: eventLineText(eventMinute(event), said, standing, ruled === undefined ? null : named(ruled.assisterId)),
       minute: event.minute,
       addedMinute: event.extraMinute,
       type: wording.type,
       playerCodes: menOf(event.playerId, event.relatedPlayerId ?? ruled?.assisterId ?? null),
-      ...(ruled !== undefined && { ruled: standingOf(ruled) }),
+      ...(standing !== undefined && { ruled: standing }),
     });
   }
   return { lines, unworded };
