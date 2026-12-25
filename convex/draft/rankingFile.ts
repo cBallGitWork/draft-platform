@@ -12,19 +12,20 @@ export type RankedLine = { line: number; player: number; rank: number };
 /** A line the file can't be stored with, and why, in the words the admin is shown. */
 export type RankingProblem = { line: number; words: string };
 
-/** Why a line is bad, in the words the admin is shown beside its number. */
+/** Why a line is bad, in the words the admin is shown beside its number: a row, as a spreadsheet
+ *  numbers it. */
 export const rankingProblems = {
-  notTwoColumns: "Not a player and a rank, with a comma or a semicolon between.",
-  notTheColumns: "Not the columns the first line names.",
+  notTwoColumns: "Needs a player and a rank, split by a comma or semicolon.",
+  notTheColumns: "Doesn't match the columns in the first row.",
   badPlayer: (player: string) => `"${player}" isn't a Sportmonks player id.`,
-  badRank: (rank: string) => `Rank "${rank}" isn't a whole number of 1 or more.`,
-  samePlayer: (player: number, line: number) => `Player ${player} is also on line ${line}.`,
-  sameRank: (rank: number, line: number) => `Rank ${rank} is also on line ${line}.`,
+  badRank: (rank: string) => `Rank "${rank}" isn't a whole number, 1 or more.`,
+  samePlayer: (player: number, line: number) => `Player ${player} is also in row ${line}.`,
+  sameRank: (rank: number, line: number) => `Rank ${rank} is also in row ${line}.`,
   unknownPlayer: (player: number) => `No player has Sportmonks id ${player}.`,
 };
 
 /** The columns of the file of every player (S04.40): his id, name and club, and his rank to type. */
-export const PLAYERS_FILE_COLUMNS = ["player", "name", "club", "rank"] as const;
+const PLAYERS_FILE_COLUMNS = ["player", "name", "club", "rank"] as const;
 
 /** One player in the file of every player. */
 export type PlayerToRank = { player: number; name: string; club: string };

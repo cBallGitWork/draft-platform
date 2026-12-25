@@ -58,18 +58,18 @@ export const uploadRankingWords = (held: boolean) => (held ? "Upload a new ranki
 /** The name the file of every player saves as. */
 export const playersFileName = "players-to-rank.csv";
 
-const linesWords = (lines: readonly number[]) =>
-  lines.length === 1 ? `line ${lines[0]}` : `lines ${lines.slice(0, -1).join(", ")} and ${lines[lines.length - 1]}`;
-/** Said once a ranking is uploaded, with the lines skipped for players who have left (S04.9). */
-export const rankingUploadedWords = (skippedLines: readonly number[]) =>
-  skippedLines.length === 0 ? "Uploaded." : `Uploaded. ${countOf(skippedLines.length, "line")} skipped, no longer in the Premier League: ${linesWords(skippedLines)}.`;
-/** Said when a file is refused for its bad lines, which are listed under it (S04.8). */
+// A file's lines are its rows, as a spreadsheet numbers them ("line" is the pitch's, SPEC.md Glossary).
+const rowsWords = (rows: readonly number[]) => (rows.length === 1 ? `row ${rows[0]}` : `rows ${rows.slice(0, -1).join(", ")} and ${rows[rows.length - 1]}`);
+/** Said once a ranking is uploaded, with the rows skipped for players who have left (S04.9). */
+export const rankingUploadedWords = (skippedRows: readonly number[]) =>
+  skippedRows.length === 0 ? "Uploaded." : `Uploaded. ${skippedRows.length} skipped, no longer in the Premier League: ${rowsWords(skippedRows)}.`;
+/** Said when a file is refused for its bad rows, which are listed under it (S04.8). */
 export const rankingRefusedWords = (fileName: string, count: number, held: boolean) =>
-  `${fileName} refused, ${countOf(count, "line")} to fix.${held ? " The ranking above stays." : ""}`;
-export const rankingProblemsLabel = "Lines to fix";
+  `${fileName} refused, ${countOf(count, "row")} to fix.${held ? " The ranking above stays." : ""}`;
+export const rankingProblemsLabel = "Rows to fix";
 export const rankingProblemColumns = {
-  line: { short: "Line", long: "Line in the file" },
-  problem: { short: "Problem", long: "What to fix on it" },
+  line: { short: "Row", long: "Row in the file" },
+  problem: { short: "Problem", long: "What to fix" },
 } as const;
 
 function countOf(count: number, one: string) {

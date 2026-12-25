@@ -123,7 +123,7 @@ export type AdminSeam = {
   testGameweek: TestGameweekSeam;
 };
 
-export type RankingUpload = FunctionReturnType<typeof api.draft.draftRanking.upload>;
+type RankingUpload =FunctionReturnType<typeof api.draft.draftRanking.upload>;
 export type TestLeagues = FunctionReturnType<typeof api.admin.testMode.leagues>;
 export type MatchMarks = FunctionReturnType<typeof api.admin.matchStatReads.tabMarks>;
 export type PlayedMatch = FunctionReturnType<typeof api.admin.matchStatReads.matchOf>;

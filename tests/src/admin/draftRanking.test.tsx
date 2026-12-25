@@ -6,7 +6,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { rankingRefusals } from "../../../convex/draft/draftRanking";
-import { writePlayersFile } from "../../../convex/draft/rankingFile";
+import { rankingProblems, writePlayersFile } from "../../../convex/draft/rankingFile";
 import { ADMIN_SETTINGS_PATH } from "../../../src/admin/paths";
 import {
   downloadPlayersWords,
@@ -24,7 +24,7 @@ import { admin, openApp } from "../../support/src/shell.harness";
 
 const openDashboard = (data: AdminData = {}) => openApp(ADMIN_SETTINGS_PATH, admin, { admin: data });
 const UPLOADED_AT = Date.UTC(2026, 7, 4, 8, 15);
-const HELD = { ranked: 412, uploadedAt: UPLOADED_AT };
+const RANKING_HELD ={ ranked: 412, uploadedAt: UPLOADED_AT };
 
 const rankingPanel = () => screen.findByRole("region", { name: rankingTitle });
 /** The figure beside a label in the panel. */
@@ -41,7 +41,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("the ranking held", () => {
   it("S04.8: says how many are ranked and when it went up", async () => {
-    openDashboard({ draftRanking: HELD });
+    openDashboard({ draftRanking: RANKING_HELD });
     const panel = await rankingPanel();
 
     expect(figureOf(panel, playersRankedLabel)).toBe("412");
@@ -61,7 +61,7 @@ describe("the ranking held", () => {
 
 describe("an upload", () => {
   it("S04.9: sends the file picked, and lists the lines skipped for players who have left", async () => {
-    const app = openDashboard({ draftRanking: HELD });
+    const app = openDashboard({ draftRanking: RANKING_HELD });
     app.admin.uploadRanking.mockResolvedValueOnce({ ok: true, ranked: 2, skipped: [{ line: 41, player: 9 }, { line: 377, player: 8 }] });
     const panel = await pickFile("1001,1", true);
 
@@ -70,10 +70,10 @@ describe("an upload", () => {
   });
 
   it("S04.8: a refused file says so with its name and lists every line to fix, the ranking held staying", async () => {
-    const app = openDashboard({ draftRanking: HELD });
+    const app = openDashboard({ draftRanking: RANKING_HELD });
     const problems = [
-      { line: 14, words: "Rank 12 is also on line 9." },
-      { line: 87, words: "Not a player and a rank." },
+      { line: 14, words: rankingProblems.sameRank(12, 9) },
+      { line: 87, words: rankingProblems.notTwoColumns },
     ];
     app.admin.uploadRanking.mockResolvedValueOnce({ ok: false, problems });
     const panel = await pickFile("x", true, "ranking-gw1.csv");
@@ -84,7 +84,7 @@ describe("an upload", () => {
   });
 
   it("S04.8: a file refused whole says why, with no list", async () => {
-    const app = openDashboard({ draftRanking: HELD });
+    const app = openDashboard({ draftRanking: RANKING_HELD });
     app.admin.uploadRanking.mockResolvedValueOnce(rankingRefusals.empty);
     const panel = await pickFile("", true);
 
@@ -93,7 +93,7 @@ describe("an upload", () => {
   });
 });
 
-describe("Download the players", () => {
+describe(downloadPlayersWords, () => {
   it("S04.40: saves the file of every player with his id, name and club, to type the ranks into", async () => {
     const players = [{ player: 1001, name: "Bukayo Saka", club: "Arsenal" }];
     const app = openDashboard();
