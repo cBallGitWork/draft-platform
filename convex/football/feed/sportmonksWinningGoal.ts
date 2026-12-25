@@ -9,18 +9,22 @@ import type { SportmonksEvent } from "./sportmonksMatch";
 export const WINNING_GOAL = WORKED_OUT.winningGoal;
 
 /** The admin's answer for one goal: the man he gave it to, an own goal by him where `ownGoal`. */
-type GoalAnswer = { eventId: number; to: number; ownGoal?: boolean };
+export type GoalAnswer = { eventId: number; to: number; ownGoal?: boolean };
 
-/** The match's goals in the order the score went, each with the admin's answer laid over it: its scorer
- *  the man he gave it to, and an own goal where he made it one (`S07.18`). */
+/** A goal's scorer and whether it was an own goal, the admin's answer for it laid over Sportmonks':
+ *  the man he gave it to, an own goal where he made it one (`S07.18`). Every place that names a
+ *  goal's scorer reads it so (stats/movedGoalLines.ts, stats/dubiousGoals.ts). */
+export function answeredScorer<Goal extends { eventId: number; playerId: number | null; ownGoal: boolean }>(goal: Goal, answers: readonly GoalAnswer[]): Goal {
+  const answer = answers.find(({ eventId }) => eventId === goal.eventId);
+  return answer === undefined ? goal : { ...goal, playerId: answer.to, ownGoal: answer.ownGoal === true };
+}
+
+/** The match's goals in the order the score went, each with the admin's answer laid over it
+ *  (`answeredScorer`). */
 export function goalsWithMoves(events: readonly SportmonksEvent[], fixtureCode: number, moves: readonly GoalAnswer[]) {
-  const moveOf = new Map(moves.map((move) => [move.eventId, move]));
   // As one still being played: the goals' own results give the score, all that is asked of them here.
   const score = { fixtureCode, state: "live", homeGoals: null, awayGoals: null, minutes: null } as const;
-  return goalsOf({ score, events }).map((goal) => {
-    const moved = moveOf.get(goal.eventId);
-    return moved === undefined ? goal : { ...goal, playerId: moved.to, ownGoal: moved.ownGoal === true };
-  });
+  return goalsOf({ score, events }).map((goal) => answeredScorer(goal, moves));
 }
 
 /** The side the goals put ahead at the end, null for a draw. */

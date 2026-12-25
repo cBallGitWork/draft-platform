@@ -8,6 +8,7 @@ import { scoringSides } from "../football/feed/sportmonksAssistReader";
 import { eventMinute, standingOf } from "../football/feed/sportmonksCommentary";
 import { answered, goalAnswered, menToPick } from "../football/feed/sportmonksDubiousGoals";
 import { SM_EVENT_TYPE } from "../football/feed/sportmonksIds";
+import { answeredScorer } from "../football/feed/sportmonksWinningGoal";
 import { competitionNamed } from "../football/feed/sportmonksSync";
 import { goalAssist } from "../match/matchScorers";
 import { clubRecord, saidLine } from "../schema";
@@ -20,6 +21,7 @@ import { clubsByCode, lostPlayerName, playerNameOf, type Clubs } from "../footba
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { dubiousGoalRefusals } from "./dubiousGoalWords";
 import { dubiousGoalsOf, goalsClosed, goalsCloseAt, rewriteGoals } from "./dubiousGoalRows";
+import { movedGoalsOf } from "./handSetStats";
 import { livePrintsOf, recordPrint } from "./livePrints";
 import { asRecord, ASSISTS, type PlayerMatchRecord } from "./matchRecords";
 import { matchRecordOf, readMatchOf, statusOf } from "./matchRecordReads";
@@ -228,11 +230,14 @@ export const ruledGoalsOf = query({
   handler: async (ctx, { leagueId, playerCode, fixtureCode }) => {
     await memberOf(ctx, leagueId);
     const match = await readMatchOf(ctx, fixtureCode);
+    const answers = await movedGoalsOf(ctx, fixtureCode);
     const goals: RuledGoal[] = [];
     for (const event of match?.events ?? []) {
       const ruled = match?.ruledAssists?.find(({ eventId }) => eventId === event.id);
       const minute = eventMinute(event);
-      if (event.playerId !== playerCode || event.typeId === SM_EVENT_TYPE.ownGoal || minute === null || ruled === undefined) continue;
+      // Scored as the admin's answer says, where he gave one (`S07.18`).
+      const scored = answeredScorer({ eventId: event.id, playerId: event.playerId, ownGoal: event.typeId === SM_EVENT_TYPE.ownGoal }, answers);
+      if (scored.playerId !== playerCode || scored.ownGoal || minute === null || ruled === undefined) continue;
       const assister = ruled.settled && ruled.assisterId !== null ? await playerNameOf(ctx, ruled.assisterId) : null;
       goals.push({ minute, assist: { ...standingOf(ruled), assister } });
     }
