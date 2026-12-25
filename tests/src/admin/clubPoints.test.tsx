@@ -21,70 +21,70 @@ import type { ClubPoints } from "../../../src/admin/seam";
 import { EMPTY_QUEUE } from "../../support/src/admin.harness";
 import { admin, openApp } from "../../support/src/shell.harness";
 
-const ARSENAL = { code: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" as const } };
-const EVERTON = { code: 13, name: "Everton", colours: { primary: "#003399", secondary: "#FFFFFF", pattern: "plain" as const } };
+const ARSENAL_KIT = { code: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" as const } };
+const EVERTON_KIT = { code: 13, name: "Everton", colours: { primary: "#003399", secondary: "#FFFFFF", pattern: "plain" as const } };
 
-const openClubs = (clubPoints: readonly ClubPoints[]) => openApp(ADMIN_CLUBS_PATH, admin, { admin: { queue: { ...EMPTY_QUEUE, clubs: [ARSENAL, EVERTON] }, clubPoints } });
-const rowOf = async (name: string) => (await screen.findByRole("row", { name: new RegExp(name) })) as HTMLTableRowElement;
+const openClubs = (clubPoints: readonly ClubPoints[]) => openApp(ADMIN_CLUBS_PATH, admin, { admin: { queue: { ...EMPTY_QUEUE, clubs: [ARSENAL_KIT, EVERTON_KIT] }, clubPoints } });
+const clubRow = async (name: string) => (await screen.findByRole("row", { name: new RegExp(name) })) as HTMLTableRowElement;
 const pointsPanel = async () => within(await screen.findByRole("region", { name: leaguePointsTitle }));
 const setTo = (panel: ReturnType<typeof within>) => panel.getByLabelText(setToLabel) as HTMLInputElement;
-const save = (panel: ReturnType<typeof within>) => panel.getByRole("button", { name: saveWords }) as HTMLButtonElement;
+const saveOf = (panel: ReturnType<typeof within>) => panel.getByRole("button", { name: saveWords }) as HTMLButtonElement;
 
 describe("league points", () => {
   it("S18.12: lists each club's points, and beside one he set, Sportmonks' own", async () => {
     openClubs([
-      { clubCode: ARSENAL.code, sportmonks: 41, setTo: null },
-      { clubCode: EVERTON.code, sportmonks: 23, setTo: 17 },
+      { clubCode: ARSENAL_KIT.code, sportmonks: 41, setTo: null },
+      { clubCode: EVERTON_KIT.code, sportmonks: 23, setTo: 17 },
     ]);
     await screen.findByRole("table", { name: clubsTitle });
-    expect((await rowOf(ARSENAL.name)).textContent).toContain("Plain41");
-    expect((await rowOf(EVERTON.name)).textContent).toContain(`Plain17${setByYouWords(23)}`);
+    expect((await clubRow(ARSENAL_KIT.name)).textContent).toContain("Plain41");
+    expect((await clubRow(EVERTON_KIT.name)).textContent).toContain(`Plain17${setByYouWords(23)}`);
   });
 
   it("S18.12: sets a total once it changes, and says it stays put", async () => {
-    const app = openClubs([{ clubCode: ARSENAL.code, sportmonks: 41, setTo: null }]);
+    const app = openClubs([{ clubCode: ARSENAL_KIT.code, sportmonks: 41, setTo: null }]);
     const panel = await pointsPanel();
     expect(setTo(panel).value).toBe("41");
-    expect(save(panel).disabled).toBe(true);
+    expect(saveOf(panel).disabled).toBe(true);
     expect(panel.queryByRole("button", { name: goBackWords(41) })).toBeNull();
     expect(panel.queryByText(staysWords(41))).toBeNull();
 
     await userEvent.clear(setTo(panel));
     await userEvent.type(setTo(panel), "38");
-    await userEvent.click(save(panel));
-    expect(app.admin.setClubPoints).toHaveBeenCalledExactlyOnceWith(ARSENAL.code, 38);
+    await userEvent.click(saveOf(panel));
+    expect(app.admin.setClubPoints).toHaveBeenCalledExactlyOnceWith(ARSENAL_KIT.code, 38);
   });
 
   it("S18.12: a total he set says it stays, and going back to Sportmonks' clears it", async () => {
     const app = openClubs([
-      { clubCode: ARSENAL.code, sportmonks: 41, setTo: null },
-      { clubCode: EVERTON.code, sportmonks: 23, setTo: 17 },
+      { clubCode: ARSENAL_KIT.code, sportmonks: 41, setTo: null },
+      { clubCode: EVERTON_KIT.code, sportmonks: 23, setTo: 17 },
     ]);
-    await userEvent.click(await screen.findByRole("button", { name: pickClubLabel(EVERTON.name) }));
+    await userEvent.click(await screen.findByRole("button", { name: pickClubLabel(EVERTON_KIT.name) }));
     const panel = await pointsPanel();
     expect(setTo(panel).value).toBe("17");
     panel.getByText(staysWords(17));
     await userEvent.click(panel.getByRole("button", { name: goBackWords(23) }));
-    expect(app.admin.setClubPoints).toHaveBeenCalledExactlyOnceWith(EVERTON.code, null);
+    expect(app.admin.setClubPoints).toHaveBeenCalledExactlyOnceWith(EVERTON_KIT.code, null);
   });
 
   it("S18.12: a total that isn't whole can't be saved, and a refusal is said in the panel", async () => {
-    const app = openClubs([{ clubCode: ARSENAL.code, sportmonks: 41, setTo: null }]);
+    const app = openClubs([{ clubCode: ARSENAL_KIT.code, sportmonks: 41, setTo: null }]);
     app.admin.setClubPoints.mockResolvedValueOnce(pointsOverrideRefusals.noSeason);
     const panel = await pointsPanel();
     await userEvent.clear(setTo(panel));
     await userEvent.type(setTo(panel), "4.5");
-    expect(save(panel).disabled).toBe(true);
+    expect(saveOf(panel).disabled).toBe(true);
     await userEvent.clear(setTo(panel));
     await userEvent.type(setTo(panel), "40");
-    await userEvent.click(save(panel));
+    await userEvent.click(saveOf(panel));
     expect((await panel.findByRole("alert")).textContent).toBe(pointsOverrideRefusals.noSeason);
   });
 
   it("S18.12: a club not in the table held has no points to set", async () => {
-    openClubs([{ clubCode: ARSENAL.code, sportmonks: 41, setTo: null }]);
-    await userEvent.click(await screen.findByRole("button", { name: pickClubLabel(EVERTON.name) }));
-    await screen.findByRole("region", { name: EVERTON.name });
+    openClubs([{ clubCode: ARSENAL_KIT.code, sportmonks: 41, setTo: null }]);
+    await userEvent.click(await screen.findByRole("button", { name: pickClubLabel(EVERTON_KIT.name) }));
+    await screen.findByRole("region", { name: EVERTON_KIT.name });
     expect(screen.queryByRole("region", { name: leaguePointsTitle })).toBeNull();
   });
 });

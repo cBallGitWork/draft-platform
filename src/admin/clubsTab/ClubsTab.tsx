@@ -90,7 +90,7 @@ function PointsCells({ points }: { points: ClubPoints | undefined }) {
   const set = points !== undefined && points.setTo !== null;
   return (
     <>
-      <td className={`px-3 text-right ${set ? "text-overridden" : "text-figure"}`}>{points === undefined ? "" : shownPoints(points)}</td>
+      <td className={`px-3 text-right font-semibold ${set ? "text-overridden" : "text-figure"}`}>{points === undefined ? "" : shownPoints(points)}</td>
       <td className="px-3 text-soft">{set && setByYouWords(points.sportmonks)}</td>
     </>
   );
