@@ -30,7 +30,7 @@ export async function bidOnFirstReleased(page: Page): Promise<string> {
   await page.goto(SCOUTING_PATH);
   await page.getByRole("radiogroup", { name: availabilityLabel }).getByText(availabilityWords.onWaivers, { exact: true }).click();
   const row = page.getByRole("row").nth(1);
-  const name = (await row.locator("th").textContent({ timeout: WAIT_MS }))!.trim();
+  const name = (await row.locator("th").getByRole("link").textContent({ timeout: WAIT_MS }))!.trim(); // his name alone, without the chips beside it
   await row.click();
   const drop = page.getByLabel(whoGoesLabel);
   await expect(drop).toBeVisible({ timeout: WAIT_MS });
