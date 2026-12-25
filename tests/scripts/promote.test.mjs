@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { BROKEN, BUILDING, BUILT, COMMITS_SEARCHED, KICKOFF_GAP_MINUTES, LATE_START_HOURS, PROMOTE_HOUR, PROMOTE_UNTIL_HOUR, RELEASE_BRANCH, RELEASE_HOLDS, STALE_DAYS, decide, ghApi, hourInLondon, leaguesHold, matchOn, nightlyPass, readLeaguesHold, sameLondonDay, stagingState } from "../../scripts/promote.mjs";
+import { BEFORE_BRANCH, BROKEN, BUILDING, BUILT, COMMITS_SEARCHED, KICKOFF_GAP_MINUTES, LATE_START_HOURS, PROMOTE_HOUR, PROMOTE_UNTIL_HOUR, RELEASE_BRANCH, RELEASE_HOLDS, STALE_DAYS, TESTED_BRANCH, decide, ghApi, hourInLondon, leaguesHold, matchOn, moveUp, nightlyPass, readLeaguesHold, sameLondonDay, stagingState } from "../../scripts/promote.mjs";
 import { DEPLOY_KEY_SETTING } from "../../scripts/release.mjs";
 import { LIVE_WINDOW_MS } from "../../convex/football/feed/dueMatches.ts";
 import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
@@ -17,6 +17,36 @@ const TESTED = "a".repeat(40);
 const OLD = "b".repeat(40);
 const YESTERDAY = new Date("2026-11-16T07:00:00Z");
 const ready = { now: SEVEN_WINTER, scheduled: true, lastMoved: YESTERDAY, candidate: TESTED, released: OLD, staging: BUILT, match: null };
+
+/** moveUp's pushes, each as its arguments, with the exit codes git gives them in turn. */
+function pushesOf(...statuses) {
+  const pushes = [];
+  const status = moveUp(TESTED, OLD, (program, args) => {
+    pushes.push([program, ...args].join(" "));
+    return { status: statuses[pushes.length - 1] };
+  });
+  return { pushes, status };
+}
+
+test("a move up leaves a branch where live was, then moves live, so it can be put straight back", () => {
+  expect(pushesOf(0, 0)).toEqual({
+    pushes: [`git push --force origin ${OLD}:refs/heads/${BEFORE_BRANCH}`, `git push origin ${TESTED}:refs/heads/${RELEASE_BRANCH}`],
+    status: 0,
+  });
+});
+
+test("live still moves when the branch behind it can't, and a refused move fails the run", () => {
+  expect(pushesOf(1, 0)).toMatchObject({ status: 0, pushes: { length: 2 } });
+  expect(pushesOf(0, 1).status).toBe(1);
+});
+
+test("the full run on main holds the commit it passed on, on the branch promote.mjs names, and never on a pull request", () => {
+  const verify = readFileSync(join(REPO_ROOT, ".github/workflows/verify.yml"), "utf8");
+  const job = verify.slice(verify.indexOf("  mark-tested:"), verify.indexOf("  nightly-alert:"));
+  expect(job).toContain(`"$GITHUB_SHA:refs/heads/${TESTED_BRANCH}"`);
+  expect(job).toContain("needs: [verify, smoke, nightly, clicker]");
+  expect(job).toContain("github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch");
+});
 
 test("it runs at 07:00 London in winter and summer, from release's branch name Vercel builds as live", () => {
   expect(PROMOTE_HOUR).toBe(7);

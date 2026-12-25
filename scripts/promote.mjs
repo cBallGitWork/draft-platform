@@ -13,6 +13,11 @@
 // whatever the reason, so the move up can't stall unseen (2 Dec 2026: it stalled 16 days, from 16 Nov,
 // on GitHub starting its runs after noon and a staging search that never found a build).
 //
+// GitHub refuses the job's own token a push that changes a workflow file, unless some branch already holds
+// that very file. So a commit main has since changed a workflow on can't be pushed to `release` by itself: live
+// was held on 25 Dec 2026 by a merge the evening before. Two branches keep the way open: verify.yml puts TESTED_BRANCH on
+// each commit its full run passes on, and a move up leaves BEFORE_BRANCH on the commit live was on, for BACK_TO.
+//
 // Needs GITHUB_TOKEN (contents: write, to push `release`) and GITHUB_REPOSITORY, both from Actions.
 // `--dry-run` decides and says so, but pushes nothing. BACK_TO (the workflow's `back_to`, by hand
 // only) puts live straight back on an earlier commit of `main`, with no test or match check: the
@@ -30,6 +35,10 @@ import { CHECKOUT, ranDirectly } from "./thisScript.mjs";
 const FPL_FIXTURES_URL = "https://fantasy.premierleague.com/api/fixtures/";
 /** The branch Vercel builds as the live site (spec/20). Staging builds from STAGING_BRANCH. */
 export const RELEASE_BRANCH = "release";
+/** Held on the last commit the full run passed on (verify.yml), so its workflow files can go to `release`. */
+export const TESTED_BRANCH = "tested";
+/** Held on the commit live was on before its last move up, so live can be put straight back on it. */
+export const BEFORE_BRANCH = "release-before";
 /** The London hours a timed run may move up in (S20.20): from 07:00, with room for a late start. GitHub's
  *  own schedule starts runs eight hours late or more, so the lead, which a Convex cron wakes every half
  *  hour, starts the timed run in these hours too (lead.yml, "The morning move to live"). */
@@ -206,6 +215,16 @@ async function readMatch(now) {
   }
 }
 
+/** Moves `release` up from `released` to `candidate`, first leaving BEFORE_BRANCH where live was. Failing at
+ *  that only warns: it is for undoing this move, not for making it. `spawn` is spawnSync or a test's stand-in. */
+export function moveUp(candidate, released, spawn = spawnSync) {
+  const push = (...args) => spawn("git", ["push", ...args], { stdio: "inherit" }).status ?? 1;
+  if (push("--force", "origin", `${released}:refs/heads/${BEFORE_BRANCH}`) !== 0) {
+    console.log(`::warning::${BEFORE_BRANCH} couldn't be put on ${released.slice(0, 7)}, so putting live back on it may be refused if a workflow changed since.`);
+  }
+  return push("origin", `${candidate}:refs/heads/${RELEASE_BRANCH}`);
+}
+
 /** Puts `release` back on `sha`, an earlier commit of main. */
 function backTo(repo, sha, dryRun) {
   if (!/^[0-9a-f]{7,40}$/.test(sha) || !atOrAfter(repo, sha, STAGING_BRANCH)) {
@@ -225,13 +244,14 @@ async function main() {
     if (process.env.BACK_TO) return backTo(repo, process.env.BACK_TO.trim(), dryRun);
     const now = new Date();
     const candidate = nightlyPass(repo, now);
+    const released = branchHead(repo, RELEASE_BRANCH);
     const decision = decide({
       now,
       // The lead's morning start (TIMED) counts as timed, as GitHub's schedule does.
       scheduled: process.env.GITHUB_EVENT_NAME === "schedule" || process.env.TIMED === "true",
       lastMoved: lastMove(repo),
       candidate,
-      released: branchHead(repo, RELEASE_BRANCH),
+      released,
       staging: candidate ? stagingState(repo, candidate) : BROKEN,
       match: await readMatch(now),
       leagues: readLeaguesHold(now),
@@ -240,8 +260,7 @@ async function main() {
     // A dry run (a pull request's, say) reports and passes: what it would do is in the log.
     if (dryRun) return 0;
     if (!decision.move) return decision.red ? 1 : 0;
-    const push = spawnSync("git", ["push", "origin", `${candidate}:refs/heads/${RELEASE_BRANCH}`], { stdio: "inherit" });
-    return push.status ?? 1;
+    return moveUp(candidate, released);
   } catch (error) {
     console.log(`Not moving: ${error.message}`);
     return 1;
