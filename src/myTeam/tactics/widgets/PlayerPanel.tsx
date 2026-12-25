@@ -80,7 +80,7 @@ export function TacticsPlayerPanel({
           <h3 className="bg-head px-3 font-semibold text-ground">{rolesHead(label)}</h3>
           <ul>
             {roles.map((role) => (
-              <li key={role.key} aria-current={role.key === playing || undefined} className={`${PANEL_LIST_ROW} aria-current:bg-name-plate aria-current:shadow-current-edge`}>
+              <li key={role.key} aria-current={role.key === playing || undefined} className={`${PANEL_LIST_ROW} aria-current:bg-row-picked aria-current:shadow-current-edge`}>
                 <span className="flex items-center gap-2">
                   <span className="text-lead font-semibold">{role.name}</span>
                   {role.key === playing && <span className="text-soft">{nowWords}</span>}

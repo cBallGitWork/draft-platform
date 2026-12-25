@@ -125,7 +125,7 @@ function OffersRow({
 }) {
   return (
     <tr
-      className={`h-row border-t border-panel-rule${selected ? " bg-name-plate shadow-current-edge" : ""}`}
+      className={`h-row border-t border-panel-rule${selected ? " bg-row-picked shadow-current-edge" : ""}`}
     >
       <th scope="row" className={CELL}>
         <button

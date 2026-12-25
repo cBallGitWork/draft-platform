@@ -50,7 +50,7 @@ export function WaiversPanel({
           ],
         ]}
       />
-      <div className={`${PANEL_BODY} rule-controls items-start`}>
+      <div className={`${PANEL_BODY} items-start`}>
         <Problem problem={problem} />
         {confirming && !locked ? (
           <Confirm

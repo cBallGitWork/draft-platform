@@ -10,6 +10,11 @@
   font-weight: var(--font-weight-bold);
   text-decoration: none;
   box-shadow: var(--shadow-bevel-action);
+  @media (width >= 64rem) {
+    min-height: var(--spacing-filter);
+    font-size: var(--text-data);
+    line-height: var(--text-data--line-height);
+  }
   /* Only where a pointer hovers: a phone keeps a tapped button "hovered", so Save would stay grey */
   @media (hover: hover) {
     &:hover {
@@ -33,6 +38,12 @@
   color: var(--color-muted);
   font-size: var(--text-lead);
   font-weight: var(--font-weight-semibold);
+  @media (width >= 64rem) {
+    min-height: var(--spacing-filter);
+    font-size: var(--text-data);
+    line-height: var(--text-data--line-height);
+    padding-inline: calc(var(--spacing) * 3);
+  }
 }
 
 /* The secondary action (plate.md, Colour roles): Discard. */
@@ -46,6 +57,12 @@
   color: var(--color-fact);
   font-size: var(--text-lead);
   font-weight: var(--font-weight-semibold);
+  @media (width >= 64rem) {
+    min-height: var(--spacing-filter);
+    font-size: var(--text-data);
+    line-height: var(--text-data--line-height);
+    padding-inline: calc(var(--spacing) * 3);
+  }
   @media (hover: hover) {
     &:hover {
       background: var(--color-stepper);
@@ -69,6 +86,12 @@
   color: var(--color-event);
   font-size: var(--text-lead);
   font-weight: var(--font-weight-semibold);
+  @media (width >= 64rem) {
+    min-height: var(--spacing-filter);
+    font-size: var(--text-data);
+    line-height: var(--text-data--line-height);
+    padding-inline: calc(var(--spacing) * 3);
+  }
   @media (hover: hover) {
     /* Never filled orange: that is Continue near the deadline. The edge doubles and the words go white
        (high-contrast mode drops both, as it does every hover here but the browser's own). */
@@ -104,6 +127,20 @@
   color: var(--color-fact);
   font-size: var(--text-lead);
   line-height: var(--text-lead--line-height);
+  @media (width >= 64rem) {
+    min-height: var(--spacing-filter);
+    font-size: var(--text-data);
+    line-height: var(--text-data--line-height);
+  }
+  /* A list to pick from: the same dark well with a solid arrow at its end, never the browser's own
+     box (the approved Scouting and News pictures). */
+  &:is(select) {
+    appearance: none;
+    padding-right: calc(var(--spacing) * 6);
+    background-image: var(--menu-arrow);
+    background-repeat: no-repeat;
+    background-position: right calc(var(--spacing) * 2) center;
+  }
 }
 
 /* A box for one number of a rule: a figure (plate.md, Colour roles), so yellow. */
@@ -116,6 +153,11 @@
   color: var(--color-figure);
   font-size: var(--text-lead);
   line-height: var(--text-lead--line-height);
+  @media (width >= 64rem) {
+    min-height: var(--spacing-filter);
+    font-size: var(--text-data);
+    line-height: var(--text-data--line-height);
+  }
   &[aria-invalid="true"] {
     border-color: var(--color-event);
   }
@@ -250,22 +292,6 @@
     }
     & .text-box {
       padding-inline: calc(var(--spacing) * 2);
-    }
-  }
-}
-
-/* The Commissioner pages' and Your leagues' boxes and buttons, 32px on the desk beside keys that keep
-   their 44 (approved/settings, commissioner-gameweeks, leagues); a phone keeps the full tap size. */
-@utility rule-controls {
-  @media (width >= 64rem) {
-    & :is(.number-box, .text-box, .action, .action-idle, .secondary-action, .danger-action) {
-      min-height: var(--spacing-filter);
-      font-size: var(--text-data);
-      line-height: var(--text-data--line-height);
-    }
-    & :is(.action, .action-idle, .secondary-action, .danger-action) {
-      padding-block: 0;
-      padding-inline: calc(var(--spacing) * 3);
     }
   }
 }

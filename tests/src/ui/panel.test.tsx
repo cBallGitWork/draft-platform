@@ -8,6 +8,9 @@ import { expect, it, vi } from "vitest";
 import { closeGlyph } from "../../../src/shared/controls/words";
 import { CloseButton, Notice, PageSection, Panel, PanelNote, Problem, Status } from "../../../src/ui/Panel";
 
+/** A panel's title plate, 36px on the desk (the approved pictures). */
+const PANEL_PLATE = "flex items-center justify-between gap-2 bg-plate px-3 py-1 shadow-bevel-plate lg:min-h-subtab lg:py-0";
+
 it("names a page's section by its title, with the aside on the plate and the caller's classes kept", () => {
   render(
     <PageSection title="Mail" aside={<span>2 unread</span>} className="max-w-xl bg-panel">
@@ -37,7 +40,8 @@ it("names a panel by its title plate, a level-2 heading, keeping the panel groun
   expect(panel.className).toBe("bg-panel min-w-0 grow-2");
   const heading = screen.getByRole("heading", { level: 2, name: "Squad" });
   expect(panel.getAttribute("aria-labelledby")).toBe(heading.id);
-  expect(heading.className).toBe("bg-plate px-3 py-1 shadow-bevel-plate text-lead font-bold");
+  expect(heading.className).toBe("text-lead font-bold");
+  expect(heading.parentElement?.className).toBe(PANEL_PLATE);
   expect(panel.textContent).toBe("SquadA row");
 });
 
@@ -48,9 +52,7 @@ it("sets a panel's title in the second face when it names a team, with or withou
       <Panel title="Kroos Control" namesTeam aside={<span>11 of 11</span>} />
     </>,
   );
-  expect(screen.getByRole("heading", { level: 2, name: "Saka Potatoes" }).className).toBe(
-    "bg-plate px-3 py-1 shadow-bevel-plate text-lead display-face",
-  );
+  expect(screen.getByRole("heading", { level: 2, name: "Saka Potatoes" }).className).toBe("text-lead display-face");
   expect(screen.getByRole("heading", { level: 2, name: "Kroos Control" }).className).toBe("text-lead display-face");
 });
 
@@ -63,7 +65,7 @@ it("puts a panel's aside at the plate's far end, and gives two panels their own 
   );
   const heading = screen.getByRole("heading", { level: 2, name: "Tactics" });
   expect(heading.className).toBe("text-lead font-bold");
-  expect(heading.parentElement?.className).toBe("flex items-baseline justify-between bg-plate px-3 py-1 shadow-bevel-plate");
+  expect(heading.parentElement?.className).toBe(PANEL_PLATE);
   expect(heading.parentElement?.textContent).toBe("Tactics11 starting");
   expect(screen.getByRole("region", { name: "Tactics" }).className).toBe("bg-panel");
   expect(heading.id).not.toBe(screen.getByRole("heading", { level: 2, name: "Fixtures" }).id);

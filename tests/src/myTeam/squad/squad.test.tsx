@@ -148,13 +148,13 @@ describe("the rows", () => {
     expect(within(palmer).getByLabelText(`ARS ${awayWords}, ${matchLong("Arsenal", false)}`).textContent).toBe(`ARS ${awayWords}`);
   });
 
-  it("show each of his club's next three matches in its own cell, outlined until fixture difficulty is held", async () => {
+  it("show each of his club's next three matches in its own cell, filled green until fixture difficulty is held (S12.60)", async () => {
     const later = [1, 2].map((week) => ({ ...SAKA.nextFixtures[0], kickoff: KICKOFF + week, home: false }));
     openSquad({ squad: squadOf([{ ...SAKA, nextFixtures: [...SAKA.nextFixtures, ...later] }]) });
     await screen.findByRole("table");
     const matches = within(rows()[0]).getAllByTitle(new RegExp(difficultyNotRatedWords));
     expect(matches.map((match) => match.textContent)).toEqual([`CHE ${homeWords}`, `CHE ${awayWords}`, `CHE ${awayWords}`]);
-    expect(matches.every((match) => match.className.includes("border-muted"))).toBe(true);
+    expect(matches.every((match) => match.className.includes("bg-difficulty"))).toBe(true);
   });
 
   it("put his club's mark before his club's code, and none in a next-match cell (spec/12, Club colours)", async () => {

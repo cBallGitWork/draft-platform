@@ -5,9 +5,9 @@ const TAB =
   "flex min-h-tap items-center border-l border-plate-rule px-4 font-semibold text-soft no-underline hover:text-fact lg:min-h-bar-control " +
   "aria-pressed:text-fact aria-pressed:shadow-tab-active data-[status=active]:text-fact data-[status=active]:shadow-tab-active";
 
-/** The tabs' row on the plate: on the desk they fill its height, over its padding and bevel, as the
- *  approved Table, Mail and Trades pictures draw them. */
-export const PLATE_TABS = "ml-6 flex grow flex-wrap self-stretch lg:-my-1";
+/** The tabs' row on the plate, filling its height over its bevel, as the approved Table, Mail and
+ *  Trades pictures draw them. */
+export const PLATE_TABS = "ml-6 flex grow flex-wrap self-stretch";
 /** The same on a plate with no title and no padding (the approved Football picture). */
 const PLATE_TABS_ALONE = "flex grow flex-wrap self-stretch *:first:border-l-0";
 

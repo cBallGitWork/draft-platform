@@ -51,12 +51,12 @@ describe("the chip on the pitch", () => {
 });
 
 describe("his Next in the Selection table", () => {
-  it("shows both opponents in a double gameweek, outlined with difficulty still to come, and none from the next gameweek", async () => {
+  it("shows both opponents in a double gameweek, each filled, with difficulty still to come, and none from the next gameweek", async () => {
     await openedWith(DOUBLE);
     const row = within(rowOf(SALIBA));
     for (const short of [HOME_TO_CHELSEA, AWAY_AT_ARSENAL]) {
       const opponent = row.getByText(short);
-      expect(opponent.className).toContain("border-muted");
+      expect(opponent.className).toContain("bg-difficulty");
       expect(opponent.getAttribute("title")).toMatch(new RegExp(`${difficultyNotRatedWords}$`));
     }
     expect(row.queryByText(nextFixtureShort(CHELSEA.shortName, false))).toBeNull();

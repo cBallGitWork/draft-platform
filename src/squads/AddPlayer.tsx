@@ -86,7 +86,7 @@ export function AddPlayer({
 function FoundRow({ leagueId, player, picked, onPress }: { leagueId: Id<"leagues">; player: FoundPlayer; picked: boolean; onPress: () => void }) {
   const free = player.teamName === null;
   return (
-    <li className={`relative flex min-h-row items-center gap-3 border-b border-panel-rule px-3${picked ? " bg-name-plate shadow-current-edge" : ""}`}>
+    <li className={`relative flex min-h-row items-center gap-3 border-b border-panel-rule px-3${picked ? " bg-row-picked shadow-current-edge" : ""}`}>
       <button type="button" aria-pressed={free ? picked : undefined} onClick={onPress} className="min-h-tap text-left font-semibold after:absolute after:inset-0 lg:min-h-0">
         {player.fullName} <span className="ml-1 font-normal text-soft">{free ? freeAgentWords : onTeamWords(player.teamName!)}</span>
       </button>

@@ -47,10 +47,10 @@ const STARRED: Member[] = SQUAD.map((player) =>
 );
 
 describe("the Selection table", () => {
-  it("gives each player his next fixture, outlined until its difficulty colour comes, and a status chip only where he is out or doubtful", async () => {
+  it("gives each player his next fixture, filled green until its difficulty is held (S12.60), and a status chip only where he is out or doubtful", async () => {
     const squad = SQUAD.map((each): Member => (each === WHITE ? { ...WHITE, availability: "out", availabilityReason: "Red Card Suspension" } : each === RICE ? { ...RICE, availability: "doubtful" } : each));
     await openedPitch({ tactics: openTactics({ ...SAVED, squad }), squad: TEAM_SQUAD });
-    expect(within(rowOf(RAYA)).getByText(nextFixtureShort(SAKA.nextFixtures[0].opponent.shortName, true)).className).toContain("border-muted");
+    expect(within(rowOf(RAYA)).getByText(nextFixtureShort(SAKA.nextFixtures[0].opponent.shortName, true)).className).toContain("bg-difficulty");
     expect(within(rowOf(RAYA)).queryByTitle(/^(Out|Doubtful)/)).toBeNull();
     expect(within(rowOf(WHITE)).getByTitle("Out: Red Card Suspension")).toBeTruthy();
     expect(within(rowOf(RICE)).getByTitle("Doubtful")).toBeTruthy();

@@ -93,7 +93,7 @@ export function SelectionRow({
       onDragEnd={moving.onDragEnd}
       {...dropTarget(picked !== null && picked.playerCode !== player.playerCode, drop)}
       aria-current={shown || undefined}
-      className={`border-t border-panel-rule aria-current:bg-name-plate aria-current:shadow-current-edge lg:h-row ${swapsWith ? "outline-2 -outline-offset-2 outline-dashed outline-pitch-line" : ""}`}
+      className={`border-t border-panel-rule aria-current:bg-row-picked aria-current:shadow-current-edge lg:h-row ${swapsWith ? "outline-2 -outline-offset-2 outline-dashed outline-pitch-line" : ""}`}
     >
       <td className={cellClasses("position")}>
         {/* The eleven's chips stand under the bench's, whose places come before them. */}

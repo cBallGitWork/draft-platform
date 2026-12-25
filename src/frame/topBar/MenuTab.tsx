@@ -9,7 +9,7 @@ const mainMenuClasses = "order-last flex w-full flex-wrap border-t border-bar-ru
 
 // Butted tabs with 1px rules between them (plate.md, Shape).
 const menuTabClasses =
-  "flex min-h-tap items-center border-l border-bar-rule px-4 text-lead font-semibold text-soft no-underline hover:text-fact lg:px-3 " +
+  "flex min-h-tap items-center border-l border-bar-rule px-4 text-lead font-semibold text-soft no-underline hover:text-fact lg:px-2.5 " +
   "data-[status=active]:text-fact data-[status=active]:shadow-tab-active";
 
 /** A tab on the top bar; Mail's carries its unread count (spec/12). `current` marks it active on a

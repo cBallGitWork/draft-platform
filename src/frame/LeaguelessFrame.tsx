@@ -6,7 +6,7 @@ import { FeedbackLink } from "../feedback/FeedbackPage";
 import { GuideLink } from "../guide/GuideLink";
 import { MAIL_PATH } from "./menu";
 import { MainMenu, MenuTab } from "./topBar/MenuTab";
-import { TOP_BAR, TOP_BAR_LINK, TOP_BAR_ROW } from "../ui/Panel";
+import { PAGE_MAIN, TOP_BAR, TOP_BAR_LINK, TOP_BAR_ROW } from "../ui/Panel";
 import { ProductName } from "./topBar/ProductName";
 import { SignOut } from "./topBar/SignOut";
 import { MAIL_TITLE } from "../shared/words";
@@ -30,7 +30,7 @@ export function LeaguelessFrame({ unreadMail, onSignOut, banner }: { unreadMail:
         <AccountLink />
         <SignOut onSignOut={onSignOut} className={TOP_BAR_LINK} />
       </header>
-      <main className="p-2">
+      <main className={PAGE_MAIN}>
         {banner}
         <Outlet />
       </main>

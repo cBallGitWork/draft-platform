@@ -8,7 +8,7 @@ import { Continue } from "./topBar/Continue";
 import { MAIL_PATH, menuPathBesides, MY_TEAM_TRANSACTIONS_PATH, sectionAt, sectionsWith, type Section } from "./menu";
 import { figureWords } from "../shared/words";
 import { MainMenu, MenuTab } from "./topBar/MenuTab";
-import { TOP_BAR, TOP_BAR_LINK, TOP_BAR_ROW } from "../ui/Panel";
+import { PAGE_MAIN, TOP_BAR, TOP_BAR_LINK, TOP_BAR_ROW } from "../ui/Panel";
 import { PageTabsProvider } from "../ui/pageTabs";
 import { PLATE_TABS, PlateTabLink } from "../ui/PlateTabs";
 import { ProductName } from "./topBar/ProductName";
@@ -69,7 +69,7 @@ export function AppFrame({
         <AccountLink />
         <SignOut onSignOut={onSignOut} className={TOP_BAR_LINK} />
       </header>
-      <main className="p-2">
+      <main className={PAGE_MAIN}>
         {banner}
         <PageTabsProvider held={tabs && { tabs, inPlate }}>
           <Outlet />

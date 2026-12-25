@@ -1,4 +1,5 @@
 import type { HisFlag } from "../shared/words";
+import { DIFFICULTY_CELL } from "../ui/difficultyCell";
 import { StatusChip } from "../ui/StatusChip";
 import type { TeamSquad } from "./seam";
 import {
@@ -54,8 +55,8 @@ export function Figure({ points, words = figureWords }: { points: number | null 
   return points === null ? <span className="text-muted">{noFigureWords}</span> : <span className="font-bold text-figure">{words(points)}</span>;
 }
 
-/** His club's next matches, each a cell whose fill waits for fixture difficulty (the README's
- *  placeholders), so it is the placeholder's outline round the match. `none` says why there are
+/** His club's next matches, each a cell filled for how hard it is, green for all until
+ *  fixture difficulty is worked out (spec/12 S12.60). `none` says why there are
  *  none, on hover; `fills` draws each the height of its table row on the desk (the approved Tactics
  *  picture). */
 export function NextMatches({ matches, none = noNextFixtureWords, fills = false }: { matches: readonly MarkedMatch[]; none?: string; fills?: boolean }) {
@@ -86,7 +87,7 @@ export function MatchMark({ match, fills = false }: { match: MarkedMatch; fills?
   const when = match.kickoff === null ? noKickoffWords : whenWords(match.kickoff);
   const long = `${nextFixtureLong(match.opponent.name, match.home, when)}, ${difficultyNotRatedWords}`;
   return (
-    <abbr title={long} aria-label={shortThenLongName({ short, long })} className={`grow basis-0 border border-muted whitespace-nowrap no-underline ${fills ? "px-1.5 text-left font-semibold lg:py-0.5" : "px-1 text-center"}`}>
+    <abbr title={long} aria-label={shortThenLongName({ short, long })} className={`grow basis-0 whitespace-nowrap no-underline ${DIFFICULTY_CELL} ${fills ? "px-1.5 text-left lg:py-1" : "px-1 text-center"}`}>
       {short}
     </abbr>
   );

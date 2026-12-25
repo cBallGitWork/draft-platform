@@ -113,7 +113,6 @@ export function PlayersTable({
           shown={shown}
           classOf={(column) => `${cellClasses(column)}${column === sort.by ? ` ${SORTED.head}` : ""}`}
           sort={{ ...sort, sortable: SORTABLE, sortBy }}
-          deskRow
         />
         <tbody>
           {players.map((player) => (

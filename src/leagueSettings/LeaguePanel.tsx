@@ -25,8 +25,8 @@ import {
   teamsNowWords,
 } from "./words";
 
-const LEFT_COLUMN = `${PAGE_STACK} rule-controls min-w-0`;
-const RIGHT_COLUMN = `${PAGE_STACK} rule-controls`;
+const LEFT_COLUMN = `${PAGE_STACK} min-w-0`;
+const RIGHT_COLUMN = PAGE_STACK;
 
 /** The League tab (#1975; docs/design/approved/settings/1440-league.png), for whoever runs the
  *  league: the League panel on the left, and Hand the league on (HandOnPanel.tsx), or the

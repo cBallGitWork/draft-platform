@@ -1,7 +1,6 @@
 import { useId } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { ScreenTeam } from "./seam";
-import { menuGlyph } from "../shared/controls/words";
 import { PANEL_LIST_ROW } from "../ui/Panel";
 import { noteLabel, NOTE_MOST, partnerLabel } from "./words";
 
@@ -27,31 +26,26 @@ export function PartnerPicker({
 }) {
   if (partners.length === 0 || (locked && partnerId === null)) return undefined;
   return (
-    <span className="flex items-baseline gap-3">
-      <span className="relative flex items-center lg:-my-1">
-        <select
-          aria-label={partnerLabel}
-          value={partnerId ?? ""}
-          disabled={locked}
-          onChange={(event) => {
-            const team = partners.find(
-              ({ teamId }) => teamId === event.target.value,
-            );
-            if (team !== undefined) choose(team.teamId);
-          }}
-          className="text-box appearance-none pr-6 font-semibold lg:min-h-bar-control lg:w-partner-picker"
-        >
-          {partnerId === null && <option value="" disabled />}
-          {partners.map((team) => (
-            <option key={team.teamId} value={team.teamId}>
-              {team.teamName}
-            </option>
-          ))}
-        </select>
-        <span aria-hidden="true" className="pointer-events-none absolute right-2">
-          {menuGlyph}
-        </span>
-      </span>
+    <span className="flex items-center gap-3">
+      <select
+        aria-label={partnerLabel}
+        value={partnerId ?? ""}
+        disabled={locked}
+        onChange={(event) => {
+          const team = partners.find(
+            ({ teamId }) => teamId === event.target.value,
+          );
+          if (team !== undefined) choose(team.teamId);
+        }}
+        className="text-box font-semibold lg:min-h-bar-control lg:w-partner-picker"
+      >
+        {partnerId === null && <option value="" disabled />}
+        {partners.map((team) => (
+          <option key={team.teamId} value={team.teamId}>
+            {team.teamName}
+          </option>
+        ))}
+      </select>
       {count !== null && <span className="text-soft">{count}</span>}
     </span>
   );

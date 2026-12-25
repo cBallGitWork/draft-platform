@@ -39,8 +39,10 @@ A screen's approved picture binds its layout (`CLAUDE.md`, Decided; the index is
   Craig. Pictures are drawn and approved only in a session Craig is watching.
 - The pull request pastes ui-verifier's Approved vs built block, signed; `gh pr create` is refused
   without it on a branch that changes a file the screen's route renders (`.claude/hooks/pr_body.py`).
-  A difference listed doesn't hold the merge: layout waits for the UI reskin (Craig, 7 Nov 2026),
-  and the `look-approved` check lists it (`.claude/hooks/approval_gate.py`).
+  A difference listed doesn't hold the merge, and the `look-approved` check lists it
+  (`.claude/hooks/approval_gate.py`), but none is left for the reskin: one Craig hasn't asked for is
+  fixed in the pull request or filed as its own issue before it merges (Craig, 25 Dec 2026: "what I
+  want is for the pages to all be built like we designed").
 - The README's interaction notes say what can be tapped and what happens. A control they don't
   name is a question for Craig, never an invented drop-down or button.
 - Data not held yet shows as its placeholder, in its real place and size (plate.md, Marks), never

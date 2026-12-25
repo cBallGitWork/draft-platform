@@ -97,7 +97,7 @@ export function NewLeaguePage({ createLeague }: { createLeague: LeaguesSeam["cre
       <div className="grid items-start gap-2 lg:grid-cols-table">
         <Panel title={newLeagueTabWords[tab]}>
           <Problem problem={problem} />
-          <form onSubmit={create} className={`${SETTING_ROWS} rule-controls`}>
+          <form onSubmit={create} className={SETTING_ROWS}>
             {tab === "league" && <LeagueRows form={form} change={change} />}
             {tab === "game" && <GameRows form={form} change={change} />}
             {tab === "commissioner" && <CommissionerRows form={form} change={change} />}

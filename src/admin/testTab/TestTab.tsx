@@ -19,7 +19,7 @@ export function TestTab({ seam }: { seam: AdminSeam }) {
   if (!on) return <PanelNote>{testModeOffWords}</PanelNote>;
   return (
     <div className={PAGE_STACK}>
-      <div className="grid items-start gap-2 rule-controls lg:grid-cols-test-tab">
+      <div className="grid items-start gap-2 lg:grid-cols-test-tab">
         <EveryLeague seam={seam} />
         <Leagues seam={seam} />
       </div>

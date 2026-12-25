@@ -57,8 +57,8 @@ isn't flat (Craig, 31 Oct 2026; see Decided: Look B).
 
 **Fixture difficulty** fills the whole cell, CM style, with no digit (Craig), so colour carries it on screen by choice; the labels below carry it for
 screen readers. The fill is a smooth scale (spec/12 S12.56), blended evenly through five colours from
-easiest to hardest: `#57e08a` · `#93b83a` · `#8a90a0` · `#c9304f` · `#8c1236`, not yet tokens (no
-built screen fills a difficulty cell yet). It gets darker all the way, so the order survives
+easiest to hardest: `#57e08a` (`--color-difficulty`) · `#93b83a` · `#8a90a0` · `#c9304f` · `#8c1236`, the other four not yet tokens: until the
+odds are read every cell is the first, green (Craig, 25 Dec 2026: "They can all be green for all I care now"; `src/ui/difficultyCell.ts`). It gets darker all the way, so the order survives
 red-green colour blindness. Its ends are the competition's easiest and hardest clubs that month, and
 its ink is `#000000` or `#ffffff`, whichever reads better on the shade (Claude's calls, 24 Dec 2026).
 Each cell carries `title` and `aria-label` ("Opponent BOU, home, easy"; the words, a fifth of the
@@ -93,7 +93,11 @@ name (the score).
   On the bar, light `--color-bar-edge` and dark `--color-bar-rule`; on the plate, light `--color-plate-edge` and dark `--color-plate-rule`;
   on a panel, light `--color-panel-edge` and dark `--color-name-plate`. The line above a section's tabs is 1px `--color-panel-edge`.
 - Tabs are butted, separated by 1px rules, never gaps: `--color-bar-rule` on the bar, `--color-plate-rule` on the
-  plate, `--color-panel-rule` (the ground) on a panel. Every tab is 44px tall; a section's tabs are 36px on the desk.
+  plate, `--color-panel-rule` (the ground) on a panel. Every tab is 44px tall; a section's tabs are 36px on the desk, and a title plate's fill it.
+- On the desk, as every approved picture draws them: a page's title plate 52px (`--spacing-title-plate`), a panel's
+  36px (`--spacing-subtab`), a table's column heads 24px (`--spacing-head`), a button or a box 32px
+  (`--spacing-filter`), and 16px at the page's sides. Each is set once: `src/ui/Panel.tsx`, `ColumnHeads.tsx`,
+  `controls.css`. The row whose item is open beside its list is lit, `--color-row-picked`, with the cyan edge.
 - Panels sit 8px apart and align to the top (no stretched empty panels).
 - In Windows' high-contrast mode the browser drops every bevel (it removes `box-shadow`), so each
   section and the top bar get a 1px system-colour border there instead.

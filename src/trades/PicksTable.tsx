@@ -42,7 +42,7 @@ export function PicksTable({
           return (
             <tr
               key={`${pick.round}-${pick.teamId}`}
-              className={`h-row border-t border-panel-rule${on ? " bg-name-plate shadow-current-edge" : ""}`}
+              className={`h-row border-t border-panel-rule${on ? " bg-row-picked shadow-current-edge" : ""}`}
             >
               <td className="w-tap px-2">
                 <TickBox
