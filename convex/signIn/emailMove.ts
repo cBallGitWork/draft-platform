@@ -40,6 +40,7 @@ export const EMAIL_PLACES = {
   pointsOverrides: ["by"],
   matchStatEdits: ["by"],
   movedGoals: ["by"],
+  winningGoalTicks: ["by"],
   teamOverrides: ["by"],
   abandonedMatches: ["by"],
   unemailedDeletions: ["by", "email"],

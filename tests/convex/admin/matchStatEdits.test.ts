@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { matchStatEditRefusals } from "../../../convex/admin/matchStatEditWords";
+import { SM_EVENT_TYPE } from "../../../convex/football/feed/sportmonksIds";
 import type { StoredScoringSet } from "../../../convex/scoring/scoringSetShape";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { refusals } from "../../../convex/shared/leagueAccess";
@@ -43,7 +44,7 @@ beforeEach(async () => {
     await holdSiteScoring(ctx, { scoring: WITH_WINNING_GOAL, kind: "fix" });
     // The feed credits Saka with the winner; Havertz played 90 minutes without it.
     await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, GW1.code, { minutes: 90, goals_scored: 1, winning_goal: 1 }));
-    await ctx.db.insert("playerMatchStats", completeRecord(HAVERTZ_PLAYER.code, GW1.code, { minutes: 90, goals_scored: 1 }));
+    await ctx.db.insert("playerMatchStats", completeRecord(HAVERTZ_PLAYER.code, GW1.code, { minutes: 90, goals_scored: 1, winning_goal: 0 }));
   });
 });
 
@@ -64,9 +65,19 @@ test("SC-087 S07.11: the admin moves the winning goal from Saka to Havertz; Have
   const sakaBefore = await gameweek1Of(SAKA.code);
   const havertzBefore = await gameweek1Of(HAVERTZ_PLAYER.code);
 
-  const admin = await actingAs(t, ADMIN);
-  await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "winning_goal", value: 0 });
-  await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, stat: "winning_goal", value: 1 });
+  // Past full time, Saka's goal made it 1-0 and Havertz's 2-0; the admin ticks Havertz's as the winner.
+  await t.run(async (ctx) => {
+    const goal = { minute: 10, extraMinute: null, teamId: ARSENAL.code, relatedPlayerId: null, info: null, addition: null, typeId: SM_EVENT_TYPE.goal };
+    const man = { teamId: ARSENAL.code, started: true, formationField: null, formationPosition: null, stats: [] };
+    await ctx.db.insert("sportmonksMatches", {
+      fixtureCode: GW1.code,
+      men: [SAKA, HAVERTZ_PLAYER].map(({ code }) => ({ ...man, playerId: code })),
+      events: [{ ...goal, id: 1, playerId: SAKA.code, result: "1-0" }, { ...goal, id: 2, minute: 20, playerId: HAVERTZ_PLAYER.code, result: "2-0" }],
+      readAt: NOW,
+    });
+    await ctx.db.insert("matchStatsStatus", { fixtureCode: GW1.code, competition: PREMIER_LEAGUE, state: "provisional", fullTimeAt: NOW, lastReadAt: NOW });
+  });
+  await (await actingAs(t, ADMIN)).mutation(api.admin.matchStatEdits.tickWinningGoal, { fixtureCode: GW1.code, eventId: 2 });
 
   const saka = await gameweek1Of(SAKA.code);
   const havertz = await gameweek1Of(HAVERTZ_PLAYER.code);

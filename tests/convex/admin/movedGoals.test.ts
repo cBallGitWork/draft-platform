@@ -117,3 +117,99 @@ test("S07.19: once the match has locked, its goals can't be moved or given back"
   await expectRefused(moveTo(HULL_KEEPER), matchStatEditRefusals.locked);
   await expectRefused(giveBack(), matchStatEditRefusals.locked);
 });
+
+// Event 506 is the scorer's second, on 45 minutes, for 2-0; 504 is Everton's penalty, Dewsbury-Hall's,
+// for 2-1. The 12th-minute goal put Hull in front for good, so it is the winning goal.
+const SECOND = { fixtureCode: HULL_EVERTON, eventId: 506 };
+const PENALTY = { fixtureCode: HULL_EVERTON, eventId: 504 };
+const { makeOwnGoal, tickWinningGoal } = api.admin.matchStatEdits;
+const ownGoalBy = async (playerCode: number, goal = SECOND) => (await asAdmin(t)).mutation(makeOwnGoal, { ...goal, playerCode });
+const tick = async (goal: typeof GOAL) => (await asAdmin(t)).mutation(tickWinningGoal, goal);
+/** The scorer's goals and Dewsbury-Hall's own goals. */
+const ownGoals = async () => [(await statsOf(HULL_SCORER)).goals_scored ?? 0, (await statsOf(DEWSBURY_HALL)).own_goals ?? 0];
+/** The scorer's winning goal and the keeper's. */
+const winners = async () => [(await statsOf(HULL_SCORER)).winning_goal, (await statsOf(HULL_KEEPER)).winning_goal];
+
+test("S07.18: the admin makes a goal an own goal by a man on the other side; the scorer loses the goal, he has the own goal, and it stands through a later read", async () => {
+  const [[scorer, own], points] = [await ownGoals(), await annsPoints()];
+
+  await ownGoalBy(DEWSBURY_HALL);
+  await elapse(t, 0);
+  expect(await ownGoals()).toEqual([scorer! - 1, own! + 1]);
+  expect(await annsPoints()).not.toBe(points);
+
+  await lateRunReads(t, FULL_TIME + 10 * MINUTE_MS, fullTimeRead());
+  expect(await ownGoals()).toEqual([scorer! - 1, own! + 1]);
+
+  await (await asAdmin(t)).mutation(giveGoalBack, SECOND);
+  await elapse(t, 0);
+  expect([await ownGoals(), await annsPoints()]).toEqual([[scorer, own], points]);
+});
+
+test("S07.18: an own goal turned back into a goal for a man on the scoring side takes the own goal off the other side's man", async () => {
+  const [[scorer, own], keeper] = [await ownGoals(), (await statsOf(HULL_KEEPER)).goals_scored ?? 0];
+  await ownGoalBy(DEWSBURY_HALL);
+  await (await asAdmin(t)).mutation(moveGoal, { ...SECOND, playerCode: HULL_KEEPER });
+  expect([...(await ownGoals()), (await statsOf(HULL_KEEPER)).goals_scored]).toEqual([scorer! - 1, own, keeper + 1]);
+});
+
+test("S07.18: an own goal can't go to a man on the scoring side, or to one not on by then", async () => {
+  const before = await ownGoals();
+  await expectRefused(ownGoalBy(HULL_KEEPER), matchStatEditRefusals.notOnByOtherSide);
+  await expectRefused(ownGoalBy(BELLOUMI), matchStatEditRefusals.notOnByOtherSide);
+  expect(await ownGoals()).toEqual(before);
+});
+
+test("S07.11, S07.18: the winning goal goes with its goal to the man the admin gives it, and nobody has it once he makes it an own goal", async () => {
+  expect(await winners()).toEqual([1, 0]);
+  await moveTo(HULL_KEEPER);
+  expect(await winners()).toEqual([0, 1]);
+  await ownGoalBy(DEWSBURY_HALL, GOAL);
+  expect([...(await winners()), (await statsOf(DEWSBURY_HALL)).winning_goal]).toEqual([0, 0, 0]);
+});
+
+test("S07.11: the admin ticks another goal as the winner; it comes off the one that had it, the points move, and it stands through a later read", async () => {
+  await (await asAdmin(t)).mutation(moveGoal, { ...SECOND, playerCode: HULL_KEEPER });
+  const points = await annsPoints();
+
+  await tick(SECOND);
+  await elapse(t, 0);
+  expect(await winners()).toEqual([0, 1]);
+  expect(await annsPoints()).not.toBe(points);
+
+  await lateRunReads(t, FULL_TIME + 10 * MINUTE_MS, fullTimeRead());
+  expect(await winners()).toEqual([0, 1]);
+
+  await tick(GOAL);
+  expect(await winners()).toEqual([1, 0]);
+});
+
+test("S07.11, S07.20: the winning goal is never ticked on the losers' goal or an own goal, and making the ticked goal an own goal takes the tick off", async () => {
+  await expectRefused(tick(PENALTY), matchStatEditRefusals.losersGoal);
+  await tick(SECOND);
+  await ownGoalBy(DEWSBURY_HALL);
+  await expectRefused(tick(SECOND), matchStatEditRefusals.ownGoalWinner);
+  // With the tick gone, the goal that put Hull in front for good has it again.
+  expect(await winners()).toEqual([1, 0]);
+  expect(await t.run((ctx) => ctx.db.query("winningGoalTicks").collect())).toEqual([]);
+});
+
+test("S07.20: in a draw nobody can be given the winning goal", async () => {
+  const drawn = fullTimeRead((raw) => {
+    raw.events = raw.events!.filter(({ id }) => id !== SECOND.eventId);
+    raw.events!.find(({ id }) => id === PENALTY.eventId)!.result = "1-1";
+    raw.scores!.find(({ description, score }) => description === "CURRENT" && score.participant === "home")!.score.goals = 1;
+  });
+  await lateRunReads(t, FULL_TIME + 10 * MINUTE_MS, drawn);
+  await expectRefused(tick(GOAL), matchStatEditRefusals.drawn);
+  expect(await winners()).toEqual([0, 0]);
+});
+
+test("S07.19: once the match has locked, no goal can be made an own goal or ticked as the winner", async () => {
+  await t.run(async (ctx) => {
+    const status = (await ctx.db.query("matchStatsStatus").unique())!;
+    await ctx.db.patch("matchStatsStatus", status._id, { state: "locked", lockedAt: FULL_TIME + HOUR_MS });
+  });
+  await expectRefused(ownGoalBy(DEWSBURY_HALL), matchStatEditRefusals.locked);
+  await expectRefused(tick(SECOND), matchStatEditRefusals.locked);
+});
