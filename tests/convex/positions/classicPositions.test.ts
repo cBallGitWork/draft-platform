@@ -13,7 +13,7 @@ import { actingAs, ANN, freshLeague, type TestConvex } from "../../support/conve
 const player = (code: number, name: string, positions: Position[]) => ({ code, name, fullName: name, clubCode: ARSENAL.code, positions });
 const WINGER = player(1001, "Winger", ["W", "ST"]);
 const RIVAL = player(1003, "Rival", ["CAM"]);
-const LAST_SEASON = 2025;
+const SEASON_BEFORE = 2025;
 const NEW_MAN = player(1002, "New man", ["CB"]);
 
 async function leagueOf(classic: boolean): Promise<{ t: TestConvex; leagueId: Id<"leagues"> }> {
@@ -63,8 +63,8 @@ test("S22.22 he ranks among the men who share his line, by his points there", as
     await insertPlayers(ctx, [RIVAL]);
     const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", RIVAL.code)).unique();
     await ctx.db.patch("playerPositions", row!._id, { line: "AM" });
-    await insertSeasonPoints(ctx, LAST_SEASON, WINGER.code, { W: 200 }, { AM: 80 });
-    await insertSeasonPoints(ctx, LAST_SEASON, RIVAL.code, { CAM: 50 }, { AM: 90 });
+    await insertSeasonPoints(ctx, SEASON_BEFORE, WINGER.code, { W: 200 }, { AM: 80 });
+    await insertSeasonPoints(ctx, SEASON_BEFORE, RIVAL.code, { CAM: 50 }, { AM: 90 });
   });
   await keepEveryScoutingPlayer(classic.t);
   const rank = await (await actingAs(classic.t, ANN)).query(api.playerCard.positionRank.atPosition, { leagueId: classic.leagueId, playerCode: WINGER.code, position: "AM" });
