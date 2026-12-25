@@ -7,10 +7,12 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { LISTED_FORMATIONS } from "../../../convex/guide/formationEntries";
+import { DEFAULT_ROLES } from "../../../convex/lineup/roles";
 import { TABLE_PATH } from "../../../src/frame/menu";
 import { GUIDE_PATH } from "../../../src/guide/paths";
 import type { GuideSection } from "../../../src/guide/seam";
-import { GUIDE_TITLE, goneWords, guideLinkWords, hitsWords, noHitsWords, presetsFoldWords, searchPlaceholder, sectionsTitle } from "../../../src/guide/words";
+import { POSITION_NAMES } from "../../../src/shared/words";
+import { backThreeOnlyWords, GUIDE_TITLE, goneWords, guideLinkWords, hitsWords, noHitsWords, presetsFoldWords, searchPlaceholder, sectionsTitle } from "../../../src/guide/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { rulesPath } from "../../../src/leagueSettings/paths";
 import { SETTINGS_TITLE } from "../../../src/leagueSettings/words";
@@ -153,6 +155,42 @@ describe("searching", () => {
     await userEvent.clear(box);
     await userEvent.type(box, "points");
     expect(within(sectionsPanel()).getAllByRole("link").map((link) => link.textContent)).toEqual(["MatchdayProvisional points"]);
+  });
+});
+
+describe("the roles", () => {
+  const termed = {
+    ...guide,
+    sections: guide.sections.map((each) => ({
+      ...each,
+      entries: each.entries.map((entry) => (entry.title === "Roles" && "entryId" in entry ? { ...entry, term: "roles" as const } : entry)),
+    })),
+  };
+  const ALL_ROLES = Object.values(DEFAULT_ROLES).flat();
+
+  it("S23.5: the entry on roles lists every role under its text, by position, with what each does, rewards and costs", async () => {
+    openApp(`${GUIDE_PATH}?entry=${entryId("Roles")}`, manager, { guide: termed });
+    const entry = await screen.findByRole("region", { name: /Roles$/ });
+    expect(within(entry).getByText("Every role has a run.")).toBeTruthy();
+    expect(within(entry).getAllByRole("term").map((name) => name.textContent)).toHaveLength(ALL_ROLES.length);
+    for (const { name, description } of ALL_ROLES) {
+      const row = within(entry).getAllByRole("term").filter((each) => each.textContent === name);
+      expect(row.some((each) => each.nextElementSibling?.textContent?.startsWith(description))).toBe(true);
+    }
+    expect(within(entry).getByText(/^Steps out of the line .* Rewards tackles won, blocks and aerials won; costs dribbled past\.\s*$/)).toBeTruthy();
+    expect(within(entry).getAllByRole("definition").filter((each) => each.textContent?.endsWith(backThreeOnlyWords))).toHaveLength(2);
+    expect(within(entry).getByRole("heading", { name: POSITION_NAMES.CB })).toBeTruthy();
+  });
+
+  it("S23.5: no other entry lists them", async () => {
+    openApp(GUIDE_PATH, manager, { guide: termed });
+    expect(within(await screen.findByRole("region", { name: /The table$/ })).queryAllByRole("term")).toEqual([]);
+  });
+
+  it("S23.20: a role's name finds the entry that lists the roles, once", async () => {
+    openApp(GUIDE_PATH, manager, { guide: termed });
+    await userEvent.type(await screen.findByRole("searchbox", { name: searchPlaceholder }), "libero");
+    expect(within(sectionsPanel()).getAllByRole("link").map((link) => link.textContent)).toEqual(["TacticsRoles"]);
   });
 });
 

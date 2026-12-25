@@ -1,13 +1,17 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { holdsAtWordStart } from "../../convex/guide/formationEntries";
+import { SLOT_POSITIONS } from "../../convex/lineup/pitch";
+import { DEFAULT_ROLES, needsBackThree } from "../../convex/lineup/roles";
 import { LEAGUE_DESK, LEAGUE_DESK_MAIN } from "../leagues/LeagueLinks";
 import { foldedGlyph, openGlyph } from "../shared/controls/words";
 import { emptyGuideWords, loadingGuideWords } from "../shared/guideWords";
+import { POSITION_NAMES, roleStatsWords } from "../shared/words";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
-import { entryOf, GUIDE_PATH, guideSearchFor, keyOf, LEAGUE_PAGE_LINKS, rowsOf, sameEntry, type Block, type GuideSearch } from "./paths";
+import { entryOf, GUIDE_PATH, guideSearchFor, keyOf, LEAGUE_PAGE_LINKS, rowsOf, sameEntry, TERM_ENTRIES, type Block, type GuideSearch } from "./paths";
 import type { EntryKey, GuideSection, GuideSeam } from "./seam";
 import {
+  backThreeOnlyWords,
   classicsFoldWords,
   GUIDE_TITLE,
   goneWords,
@@ -29,6 +33,9 @@ type Place = { section: GuideSection; entry: Entry };
 
 const placesIn = (sections: readonly GuideSection[]): Place[] => sections.flatMap((section) => section.entries.map((entry) => ({ section, entry })));
 const placeOf = (sections: readonly GuideSection[], key: EntryKey) => placesIn(sections).find((place) => sameEntry(keyOf(place.entry), key));
+
+/** Whether the entry is the one on roles, which lists them all under its text (approved/guide). */
+const listsRoles = (entry: Entry) => "term" in entry && entry.term === TERM_ENTRIES.roles;
 
 const ROW = "flex min-h-tap w-full items-center gap-2 border-b border-panel-rule px-3 text-align-inherit lg:min-h-row";
 /** A section's own row, lit so it stands apart from its entries' (approved/guide). */
@@ -141,13 +148,16 @@ function SectionTree({ sections, opened }: { sections: readonly GuideSection[]; 
 }
 
 /** The entries a search found, in place of the sections, each under its section's name: those whose
- *  title holds it at the start of a word first, then those whose text does (S23.10, S23.20). The
- *  first opens by itself, once a term, so one he picks after stays open. */
+ *  title holds it at the start of a word first, then those whose text does (S23.10, S23.20); a
+ *  role's name finds the entry that lists the roles. The first opens by itself, once a term, so one he picks
+ *  after stays open. */
 function SearchHits({ seam, sections, term, opened }: { seam: GuideSeam; sections: readonly GuideSection[]; term: string; opened: EntryKey | null }) {
   const textHits = seam.useTextHits(term);
   const byTitle = placesIn(sections).filter((place) => holdsAtWordStart(place.entry.title, term));
+  const namesRole = SLOT_POSITIONS.some((position) => DEFAULT_ROLES[position].some(({ name }) => holdsAtWordStart(name, term)));
+  const byRole = namesRole ? placesIn(sections).filter((place) => listsRoles(place.entry)) : [];
   const byText = (textHits?.entries ?? []).flatMap((key) => placeOf(sections, key) ?? []);
-  const hits = [...byTitle, ...byText.filter((place) => !byTitle.some((each) => each.entry === place.entry))];
+  const hits = [...new Map([...byTitle, ...byRole, ...byText].map((place) => [place.entry, place])).values()];
   const navigate = useNavigate();
   const openedFor = useRef<string | null>(null);
   const first = hits[0]?.entry;
@@ -178,7 +188,7 @@ function SearchHits({ seam, sections, term, opened }: { seam: GuideSeam; section
 }
 
 /** The open entry: its section and title on the plate, then its plain text, a paragraph to each
- *  blank line (S23.9). An address naming no entry in the list says it has gone. */
+ *  blank line (S23.9), and the roles under the entry on them. An address naming no entry in the list says it has gone. */
 function OpenEntry({ seam, place, entry, leagueId }: { seam: GuideSeam; place: Place | undefined; entry: EntryKey; leagueId: string | null }) {
   const text = seam.useEntryText(entry);
   const title =
@@ -202,10 +212,31 @@ function OpenEntry({ seam, place, entry, leagueId }: { seam: GuideSeam; place: P
               <LinkedText text={paragraph} leagueId={leagueId} />
             </p>
           ))}
+          {listsRoles(place.entry) && <RoleList />}
         </div>
       )}
     </Panel>
   );
+}
+
+/** Every role by the position it's played in: what he does in it, and what it rewards and costs
+ *  (approved/guide; S23.5), from the held roles, so the list never falls behind them. */
+function RoleList() {
+  return SLOT_POSITIONS.map((position) => (
+    <section key={position}>
+      <h3 className="font-semibold">{POSITION_NAMES[position]}</h3>
+      <dl>
+        {DEFAULT_ROLES[position].map((role) => (
+          <div key={role.key} className="border-b border-panel-rule py-1 lg:grid lg:grid-cols-4">
+            <dt className="font-semibold">{role.name}</dt>
+            <dd className="lg:col-span-3">
+              {role.description} {roleStatsWords(role)}. {needsBackThree(role.key) && backThreeOnlyWords}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  ));
 }
 
 /** An entry's text with each league page it names in square brackets, "[Rules]", a link to that page
