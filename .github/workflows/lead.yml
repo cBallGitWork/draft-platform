@@ -777,6 +777,8 @@ jobs:
           fi
           echo "No nightly run on $MAIN in $NIGHTLY_GAP_HOURS hours (last: ${last:-none}): starting one."
           [ "$DRY_RUN" = true ] || gh workflow run verify.yml --ref "$MAIN" -f alert=true
+          # and the bots' seasons, which start themselves only after a run a person or GitHub's schedule started (season.yml)
+          [ "$DRY_RUN" = true ] || gh workflow run season.yml --ref "$MAIN" || echo "::warning::couldn't start the nightly seasons"
       # The morning move to live (S20.20): GitHub's schedule starts promote.yml eight hours late or more, so from
       # 07:00 to 12:00 London the first pass on main starts it as the timed run, only while live hasn't moved that day, and
       # again only when something changed since the last try: a merge on main, or staging rebuilt (Craig, 10 Dec 2026,
