@@ -234,7 +234,10 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   4 Nov 2026, on #1093). So an id for a player no longer in the game is skipped and listed as
   skipped, not a bad row; a player added after the upload falls back like any unranked player; and
   nothing assumes the draft is in pre-season. `S04.9`
-- The ranking's admin panel comes later: "Server now, panel later" (Craig, 4 Nov 2026, on #1093).
+- The admin's Settings tab uploads the ranking, and downloads every player with his name, club and
+  Sportmonks player id for the admin to type the ranks into; that same file uploads as it is, and a
+  player with no rank typed counts as left out (Craig, 25 Dec 2026: "Yes, add it", on #3989).
+  `S04.40`
 
 ## The draft room
 

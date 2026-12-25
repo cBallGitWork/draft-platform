@@ -67,6 +67,8 @@ Each starts `https://api.sportmonks.com/v3/football`.
   can read is named in the log. Not every goal's line is marked `is_goal`.
 - To see a match as Sportmonks sent it, on staging:
   `npx convex run football/feed/sportmonksRecording:matches '{"ids": [19427208]}'`.
+- To see a competition's season table and its live one as Sportmonks sent them, storing nothing:
+  `npx convex run football/feed/sportmonksRecording:tables '{"competition": 8}'`.
 - A VAR event (type 10) with `addition` "Penalty awarded" names a man of the side given the penalty. In
   the 316 matches read on 23 Dec 2026 he was the fouled man all 5 times the commentary named one too.
 - Event type 1697 is a card VAR changed. That load held 10, each worded "Red card cancelled" or "Card

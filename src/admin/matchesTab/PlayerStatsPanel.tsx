@@ -4,6 +4,7 @@ import { GOALS, OWN_GOALS } from "../../../convex/stats/matchRecords";
 import { WORKED_OUT } from "../../../convex/football/feed/sportmonksPlayerStats";
 import { useChange } from "../../shared/useChange";
 import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
+import { OFFERED_STATS } from "../../ui/offeredStats";
 import { Loading, Panel, Problem } from "../../ui/Panel";
 import type { AdminSeam, PlayerMatchStats } from "../seam";
 import { loadingWords } from "../words";
@@ -19,7 +20,7 @@ type Row = PlayerMatchStats["stats"][number];
 /** The stats a goal sets, never boxes here: they are set on the goal (#2335). */
 const SET_ON_THE_GOAL = new Set<string>([GOALS, OWN_GOALS, WORKED_OUT.winningGoal]);
 const STAT_NAMES = new Map(STAT_CATALOGUE.map(({ stat, name }) => [stat, name]));
-const CHOOSABLE = STAT_CATALOGUE.filter(({ stat }) => !SET_ON_THE_GOAL.has(stat)).toSorted((one, other) => one.name.localeCompare(other.name));
+const CHOOSABLE = OFFERED_STATS.filter(({ stat }) => !SET_ON_THE_GOAL.has(stat)).toSorted((one, other) => one.name.localeCompare(other.name));
 const nameOf = (stat: string) => STAT_NAMES.get(stat) ?? stat;
 const textOf = (figure: number | null) => (figure === null ? "" : String(figure));
 

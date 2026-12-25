@@ -7,8 +7,8 @@
 name: season
 
 on:
-  # Started by the night's scheduled tests finishing on main. A night the lead's backstop starts them (lead.yml) plays
-  # no season: GitHub fires no workflow_run for a run started with a job's own token.
+  # Started by the night's scheduled tests finishing on main. When the lead's backstop starts those (lead.yml), it starts
+  # this too: GitHub fires no workflow_run for a run started with a job's own token.
   workflow_run:
     workflows: [verify]
     types: [completed]

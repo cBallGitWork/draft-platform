@@ -127,7 +127,7 @@ describe("each instruction's points in numbers", () => {
 
   it("S05.84 says each line as the stats it counts and the points it gives for them", () => {
     // The stats' names are the catalogue's (#265).
-    expect(pointsOf("shootOnSight")).toEqual({ instruction: "shootOnSight", gains: ["Total scoring att +1 each"], costs: ["Shot off target −1 per 2"] });
+    expect(pointsOf("shootOnSight")).toEqual({ instruction: "shootOnSight", gains: ["Shots +1 each"], costs: ["Shots off target −1 per 2"] });
   });
 
   it("S05.84 names the positions a line scores, and a clean sheet's minutes", () => {

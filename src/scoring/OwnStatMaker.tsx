@@ -1,10 +1,10 @@
 import { useId, useState } from "react";
 import { statHolding, type OwnStat } from "../../convex/scoring/ownStats";
 import { ownStatParts } from "../../convex/scoring/patchChanges";
-import { STAT_CATALOGUE } from "../../convex/scoring/statCatalogueList";
 import { NumberBox } from "../rules/NumberBox";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { CloseButton, Panel, Problem } from "../ui/Panel";
+import { OFFERED_STATS } from "../ui/offeredStats";
 import { StatOptions } from "../ui/StatBox";
 import type { OwnStatMade } from "./editing";
 import {
@@ -23,10 +23,10 @@ import {
   takenWords,
 } from "./words";
 
-/** The catalogue by name, which an own stat's parts are chosen from (spec/14, Own stats). */
-const CATALOGUE_BY_NAME = STAT_CATALOGUE.toSorted((one, other) => one.name.localeCompare(other.name));
+/** The stats offered, by name, which an own stat's parts are chosen from (spec/14, Own stats). */
+const OFFERED_BY_NAME = OFFERED_STATS.toSorted((one, other) => one.name.localeCompare(other.name));
 /** A part just added: the first stat by name, counted once. */
-const newPart = () => ({ stat: CATALOGUE_BY_NAME[0].stat, weight: 1 });
+const newPart = () => ({ stat: OFFERED_BY_NAME[0].stat, weight: 1 });
 
 /** Why an own stat as typed can't be made yet, or null: what the server would refuse as no reason
  *  the admin can act on (a weight left without a number), or refuse anyway (no name). */
@@ -76,7 +76,7 @@ export function OwnStatMaker({ ownStats, onMake, onDiscard }: { ownStats?: reado
                     onChange={(event) => setPart(index, { ...part, stat: event.target.value })}
                     className="text-box w-full min-w-0 lg:min-h-bar-control lg:py-0"
                   >
-                    <StatOptions stats={CATALOGUE_BY_NAME} />
+                    <StatOptions stats={OFFERED_BY_NAME} />
                   </select>
                 </td>
                 <td className={partCell("weight")}>

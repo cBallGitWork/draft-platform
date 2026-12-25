@@ -341,6 +341,27 @@ jobs:
             [ "$DRY_RUN" = true ] || gh issue close "$n" --reason completed --comment "Over: the lead's last pass found it clear." > /dev/null \
               || echo "::warning::couldn't close #$n"
           done <<<"$open"
+      # Why live held this morning, for the board (S20.33): the last line promote.mjs said on today's newest timed move.
+      # Nothing once live has moved today, or before the move has been tried.
+      - name: See why live held
+        env:
+          MAIN: ${{ github.event.repository.default_branch }}
+        run: |
+          set +e -uo pipefail  # the board goes out without the line if this can't be read
+          today=$(TZ=Europe/London date +%F)
+          on_day() { [ -n "$1" ] && [ "$(TZ=Europe/London date -d "$1" +%F)" = "$today" ]; }
+          moved=$(gh api "repos/$GH_REPO/activity?ref=refs/heads/release&per_page=1" --jq '.[0].timestamp // ""') \
+            || { echo "::warning::couldn't read when live last moved: the board won't say why it held"; exit 0; }
+          on_day "$moved" && { echo "Live moved today."; exit 0; }
+          read -r at id url < <(gh run list --workflow promote.yml --branch "$MAIN" --status completed --limit 20 --json databaseId,displayTitle,createdAt,url \
+            --jq '[.[] | select(.displayTitle == "promote timed")] | sort_by(.createdAt) | last // empty | "\(.createdAt) \(.databaseId) \(.url)"')
+          on_day "${at:-}" || { echo "No timed move has finished today."; exit 0; }
+          said=$(gh run view "$id" --log | grep -oE "(Not today|Not moving|Move up): .*" | tail -n 1)
+          case "$said" in
+            "Move up: "*) said="It tried to move and couldn't" ;;  # promote.mjs said go, and live still hasn't moved
+            "") said="The run stopped before it said why" ;;
+          esac
+          echo "${said%.}: $url" | tee "$RUNNER_TEMP/live-held.md"
       - name: Fill the builders
         env:
           TOKEN_DEAD: ${{ steps.token.outputs.dead == 'true' }}
@@ -725,6 +746,8 @@ jobs:
                             | select((.title | test(env.NOT_BUILDS; "i")) | not) | "- #\(.number) \(.title)"' <<<"$issues")
           body=$(printf '%s\n\n**For a session** (`%s`: work in .github/, .claude/ or on a deployment, which a build can'"'"'t do)\n%s\n\n**Unsorted** (no label puts it in the queue: label it `next`, `rules:clear`, `%s` or `lane:craig`, or close it)\n%s' \
             "$body" "$SESSION_LABEL" "${session:-- nothing}" "$SESSION_LABEL" "${unsorted:-- nothing}")
+          held=$(cat "$RUNNER_TEMP/live-held.md" 2>/dev/null || true)
+          [ -z "$held" ] || body=$(printf '**Live held this morning**\n- %s\n\n%s' "$held" "$body")
           # the alarms come first, over all of it
           alarms=$(cat "$RUNNER_TEMP/alarms.md" 2>/dev/null || true)
           [ -z "$alarms" ] || body=$(printf '**Alarms**\n%s\n\n%s' "$alarms" "$body")
@@ -777,6 +800,8 @@ jobs:
           fi
           echo "No nightly run on $MAIN in $NIGHTLY_GAP_HOURS hours (last: ${last:-none}): starting one."
           [ "$DRY_RUN" = true ] || gh workflow run verify.yml --ref "$MAIN" -f alert=true
+          # and the bots' seasons, which start themselves only after a run a person or GitHub's schedule started (season.yml)
+          [ "$DRY_RUN" = true ] || gh workflow run season.yml --ref "$MAIN" || echo "::warning::couldn't start the nightly seasons"
       # The morning move to live (S20.20): GitHub's schedule starts promote.yml eight hours late or more, so from
       # 07:00 to 12:00 London the first pass on main starts it as the timed run, only while live hasn't moved that day, and
       # again only when something changed since the last try: a merge on main, or staging rebuilt (Craig, 10 Dec 2026,
@@ -891,3 +916,34 @@ jobs:
           since=$(date -u -d "$MERGE_CHECK_HOURS hours ago" +%FT%TZ)
           [ -n "$(gh pr list --state merged --search "merged:>=$since" --limit 1 --json number --jq '.[].number')" ] && ping "$MERGE_CHECK" || true
           exit "$failed"
+  # The live site's feedback, filed as issues for Craig (spec/15 S15.17; scripts/feedback-to-issues.mjs), on the half-hourly
+  # passes. Beside the lead's own job, so installing the packages holds up no build. Until Craig adds the secret, the live
+  # deployment's deploy key, it stops at the first step. On main only, dry run or not: a branch's script never gets the key.
+  feedback:
+    if: contains(fromJSON('["schedule","workflow_dispatch"]'), github.event_name) && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: See if the live deployment's key is here
+        id: key
+        env:
+          HERE: ${{ secrets.CONVEX_LIVE_DEPLOY_KEY != '' }}
+        run: |
+          if [ "$HERE" = true ]; then echo "here=true" >> "$GITHUB_OUTPUT"; else echo "No CONVEX_LIVE_DEPLOY_KEY secret, so no feedback is copied."; fi
+      - if: steps.key.outputs.here == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - if: steps.key.outputs.here == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.key.outputs.here == 'true'
+        run: npm ci
+      - name: Copy the feedback
+        if: steps.key.outputs.here == 'true'
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_LIVE_DEPLOY_KEY }}
+        run: node scripts/feedback-to-issues.mjs ${{ inputs.dry_run == true && '--dry-run' || '' }}

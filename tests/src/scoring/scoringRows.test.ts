@@ -20,7 +20,7 @@ const byPosition = <Value,>(of: (position: (typeof SLOT_POSITIONS)[number]) => V
 describe("the rows", () => {
   it("S12.19: list the first set in the picture's order, minutes a row a band and highest first", () => {
     expect(scoringRows(FIRST_SCORING).map(({ name, count }) => [name, count])).toEqual([
-      ["Goals scored", { kind: "each" }],
+      ["Goals", { kind: "each" }],
       ["Assists", { kind: "each" }],
       [statColumns.cleanSheets.long, { kind: "each" }],
       ["Minutes", { kind: "band", from: 60, to: null }],

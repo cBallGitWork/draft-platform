@@ -1,14 +1,14 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { internal } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { nextDeadline } from "../../../convex/gameweeks/deadline";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
 import { nextOpenGameweek } from "../../../convex/gameweeks/saveGameweek";
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
-import { MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
+import { DAY_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { latestRunAt } from "../../../convex/waivers/waiverTimes";
-import { ANN } from "../../support/convex/leagues.harness";
+import { actingAs, ANN, BOB } from "../../support/convex/leagues.harness";
 import { pendingJobs } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 import { NEXT } from "../../support/convex/waivers.harness";
@@ -80,4 +80,15 @@ test("S20.17: the waivers job starts the league's run, as at a time past its run
   expect(running.args[0]).toMatchObject({ leagueId: w.leagueId, at: runTime });
   await w.t.action(internal.waivers.waiverRunRetries.runWithRetries, running.args[0] as { leagueId: Id<"leagues">; at: number; backFrom: number | null });
   expect(await w.t.run(async (ctx) => (await ctx.db.query("waiverOrders").unique())?.ranAt)).toBe(runTime);
+});
+
+test("S20.17 S16.14: filing the deadline letters files each manager's as a day before the next deadline, the clock where it was", async () => {
+  const deadlineLetters = async () => (await (await actingAs(w.t, BOB)).query(api.mail.mail.letters, { leagueId: w.leagueId })).filter(({ kind }) => kind === "deadline");
+  expect(await deadlineLetters()).toEqual([]);
+
+  await w.t.mutation(internal.e2e.runJobNow.fileDeadlineLetters, { leagueId: w.leagueId });
+  const [letter] = await deadlineLetters();
+  expect(letter.subject).toMatch(new RegExp(`^GW${NEXT} locks `));
+  expect(letter.needsYou).toBe(true);
+  expect(Date.now()).toBeLessThan(deadline - DAY_MS);
 });

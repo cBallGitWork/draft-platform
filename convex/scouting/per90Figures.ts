@@ -94,6 +94,7 @@ export function per90PanelOf(his: Weighed, everyone: Iterable<Weighed>, stat: st
   if (area === null) return { area, ranked: false, figures: [] };
   return { area, ranked: isRanked(totals), figures: per90FiguresIn(area, totals, everyone, stat) };
 }
+export type Per90Panel = ReturnType<typeof per90PanelOf>;
 
 /** `totals`' figures for `area`'s stats and `stat` (per90Stats): each one's total over the period,
  *  per 90, and the percentile among `everyone`'s ranked players of `area`, null while these totals

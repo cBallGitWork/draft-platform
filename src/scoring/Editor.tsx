@@ -3,7 +3,6 @@ import { categoryName } from "../../convex/scoring/categories";
 import { scoringChanges } from "../../convex/scoring/patchChanges";
 import type { Priced } from "../../convex/scoring/priced";
 import type { OwnStat } from "../../convex/scoring/scoringSet";
-import { STAT_CATALOGUE } from "../../convex/scoring/statCatalogueList";
 import { keyedByCount } from "../../convex/shared/groupedBy";
 import { sortedJson } from "../../convex/shared/sortedJson";
 import { BoxRefusalContext, holdsBlank } from "../rules/blank";
@@ -13,6 +12,7 @@ import { useChoiceAmong } from "../shared/useChoiceAmong";
 import type { Asked } from "../ui/ConfirmButton";
 import { NextGlyph } from "../ui/MoreLink";
 import { Panel, PanelNote } from "../ui/Panel";
+import { OFFERED_STATS } from "../ui/offeredStats";
 import { StatOptions } from "../ui/StatBox";
 import { CategoryEditor } from "./CategoryEditor";
 import { firstBlankRule, newRule, rulePricing, valueAt, withOwnStat, type OwnStatMade, type PerCount, type Rule, type Scoring } from "./editing";
@@ -209,10 +209,10 @@ function Summary({ rule }: { rule: Rule }) {
   return <span className="text-figure">{words}</span>;
 }
 
-/** Adding a category: any catalogue stat, or own stat, the set doesn't score yet, by name. An own
+/** Adding a category: any stat offered, or own stat, the set doesn't score yet, by name. An own
  *  stat whose category was removed stays in the set, so it is offered here again. */
 function AddCategory({ ruled, ownStats, onAdd }: { ruled: readonly string[]; ownStats: readonly OwnStat[]; onAdd: (stat: string) => void }) {
-  const choices = [...STAT_CATALOGUE, ...ownStats].filter((entry) => !ruled.includes(entry.stat)).toSorted((one, other) => one.name.localeCompare(other.name));
+  const choices = [...OFFERED_STATS, ...ownStats].filter((entry) => !ruled.includes(entry.stat)).toSorted((one, other) => one.name.localeCompare(other.name));
   const [stat, pick] = useChoiceAmong(choices.map((entry) => entry.stat));
   if (stat === undefined) return <PanelNote>{allScoredWords}</PanelNote>;
   return (

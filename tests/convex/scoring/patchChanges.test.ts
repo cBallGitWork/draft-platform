@@ -35,7 +35,7 @@ describe("a rule's values", () => {
   test("by area names each group of positions that moved alike, and only those", () => {
     const after: Rule = { ...GOALS_BY_AREA, values: { all: 5 } };
 
-    expect(scoringChanges(set([GOALS_BY_AREA]), set([after]))).toEqual(["Goals scored: GK: 10 → 5; FB, CB: 6 → 5; ST: 4 → 5"]);
+    expect(scoringChanges(set([GOALS_BY_AREA]), set([after]))).toEqual(["Goals: GK: 10 → 5; FB, CB: 6 → 5; ST: 4 → 5"]);
   });
 
   test("a negative value and a value per number of actions", () => {
@@ -80,7 +80,7 @@ describe("a rule's options", () => {
 describe("the set", () => {
   test("a category newly scored, by area, and one no longer scored", () => {
     expect(scoringChanges(set([assists(3)]), set([GOALS_BY_AREA]))).toEqual([
-      "Goals scored: newly scored, GK: 10; FB, CB: 6; WB, DM, WM, CM, W, AM: 5; ST: 4 per action",
+      "Goals: newly scored, GK: 10; FB, CB: 6; WB, DM, WM, CM, W, AM: 5; ST: 4 per action",
       "Assists: no longer scored",
     ]);
   });
@@ -97,7 +97,7 @@ describe("the set", () => {
       "New own stat: Tackles plus (TP) = Tackles + 0.5 × Clearances blocks interceptions",
     ]);
     expect(scoringChanges(set([], { ownStats: [TACKLES_PLUS] }), set([], { ownStats: [changed] }))).toEqual([
-      "Own stat Tackles plus (TP) is now Tackles plus (TP) = Tackles − Shot off target",
+      "Own stat Tackles plus (TP) is now Tackles plus (TP) = Tackles − Shots off target",
     ]);
     expect(scoringChanges(set([], { ownStats: [TACKLES_PLUS] }), set([]))).toEqual(["Own stat removed: Tackles plus (TP)"]);
   });

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { STAT_CATALOGUE } from "../../convex/scoring/statCatalogueList";
+import { DOUBLED_STATS, STAT_CATALOGUE } from "../../convex/scoring/statCatalogueList";
 import { MINUTES_STAT } from "../../convex/stats/matchRecords";
 import { shownPosition } from "../../convex/positions/positionTables";
 import { useChoiceAmong } from "../shared/useChoiceAmong";
@@ -57,13 +57,14 @@ const CATALOGUE_WORDS = new Map(STAT_CATALOGUE.map(({ stat, name, shortCode }) =
 
 /** The game log's stat columns: under Scoring, each of the site's categories that scores at the
  *  position the switch is on, so a striker never sees CS (Craig, 7 Nov 2026: "just common sense");
- *  under All stats, every stat his records hold, in the catalogue's order. Minutes have their own. */
+ *  under All stats, every stat his records hold, once each, in the catalogue's order. Minutes have their own. */
 function statColumnsOf(card: PlayerCard, view: LogView, shown: number): StatColumn[] {
   if (view === "scoring") {
     return card.categories.filter((each) => each.scoresAt[shown]).map(({ stat, shortCode, name }) => ({ stat, words: { short: shortCode, long: name } }));
   }
   const held = new Set(card.matches.flatMap((match) => Object.keys(match.stats ?? {})));
   held.delete(MINUTES_STAT);
+  for (const stat of DOUBLED_STATS) held.delete(stat);
   return [...held]
     .toSorted((one, other) => (CATALOGUE_ORDER.get(one) ?? Infinity) - (CATALOGUE_ORDER.get(other) ?? Infinity) || one.localeCompare(other))
     .map((stat) => ({ stat, words: CATALOGUE_WORDS.get(stat) ?? { short: stat, long: stat } }));

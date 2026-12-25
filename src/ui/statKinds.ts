@@ -1,8 +1,7 @@
 // The kinds the stat box groups the catalogue's unscored stats under (spec/19, `S19.5`): each stat
 // by its key, the first kind whose pattern it matches, in the patterns' order, so a goal kick is
 // goalkeeping before its "goal" reads as attacking. A stat the feeds start sending lands in the
-// first it matches, or in other when none does. The catalogue's names are placeholders until
-// Craig refines them (spec/14, `S14.17`); the kinds go by the keys, which never change.
+// first it matches, or in other when none does. The kinds go by the keys, which never change.
 
 import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { statKindWords } from "../shared/words";

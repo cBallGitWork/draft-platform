@@ -25,7 +25,7 @@ describe("behind the tick boxes", () => {
 
   it("prices a rule by position, each taking its area's value, and back to one value", async () => {
     const app = await openNotAnnounced();
-    await choose("Goals scored");
+    await choose("Goals(?! conceded)");
     await userEvent.click(screen.getByRole("radio", { name: pricingWords.byPosition }));
     expect(box(columnWords.points, POSITION_WORDS.CB).value).toBe("6");
     expect(box(columnWords.points, POSITION_WORDS.ST).value).toBe("4");
@@ -39,7 +39,7 @@ describe("behind the tick boxes", () => {
 
   it("names each position's row by its name and its code, back to front", async () => {
     await openNotAnnounced();
-    await choose("Goals scored");
+    await choose("Goals(?! conceded)");
     await userEvent.click(screen.getByRole("radio", { name: pricingWords.byPosition }));
 
     expect(Object.values(POSITION_WORDS)).toEqual([
@@ -122,7 +122,7 @@ describe("the categories", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Tackles" })).toBeTruthy();
     await retype(columnWords.points, everyoneWords, "0.5");
     await saveDraft();
-    expect(draftedSet(app).rules.at(-1)).toEqual({ shape: "perAction", stat: "tackles", values: { all: 0.5 } });
+    expect(draftedSet(app).rules.at(-1)).toEqual({ shape: "perAction", stat: "total_tackle", values: { all: 0.5 } });
   });
 
   it("discarding a category added opens the last one left", async () => {

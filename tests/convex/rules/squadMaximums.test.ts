@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { api, internal } from "../../../convex/_generated/api";
+import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { rulesRefusals } from "../../../convex/rules/leagueRules";
@@ -11,9 +11,9 @@ import {
   withSquadMaximum,
   type SquadMaximumBand,
 } from "../../../convex/rules/squadMaximums";
-import { rulesWith } from "../../support/convex/leagueRules.harness";
+import { latestRules, rulesWith } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { actingAs, adminCreatesLeague, COMMISSIONER, type TestConvex } from "../../support/convex/leagues.harness";
+import { adminCreatesLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { STARTER_COUNT } from "../../../convex/lineup/lineup";
 import { USUAL_TEAMS } from "../../../convex/leagues/leagueLimits";
 import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
@@ -79,8 +79,7 @@ describe("a new league", () => {
     fakeResend();
   });
 
-  const squadSize = async (leagueId: Id<"leagues">) =>
-    (await (await actingAs(t, COMMISSIONER)).query(api.rules.leagueRules.latest, { leagueId }))?.rules.squad.size;
+  const squadSize = async (leagueId: Id<"leagues">) => (await latestRules(t, leagueId)).rules.squad.size;
   const setBands = (bands: SquadMaximumBand[]) => t.mutation(internal.rules.leagueRules.setSquadMaximums, { bands });
 
   test("of 8 teams gets a squad maximum of 16, keeping the defaults' minimum", async () => {

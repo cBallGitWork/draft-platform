@@ -147,16 +147,16 @@ describe("a set is refused, with the reason", () => {
   const rule = (extra: object) => ({ shape: "perAction", stat: "goals_scored", values: { all: 5 }, ...extra });
   test.each([
     ["one that doesn't say whether points are whole only", { rules: [] }, "a scoring set must say whether its points are whole only, true or false, not undefined"],
-    ["a rule priced two ways", setOf(rule({ values: { all: 5, byArea: everyArea(5) } }) as ScoringRule), "the Goals scored rule must be priced one way, the same for all, by area or by position, not 2"],
-    ["a rule priced no way", setOf(rule({ values: {} }) as ScoringRule), "the Goals scored rule must be priced one way, the same for all, by area or by position, not 0"],
-    ["a rule by position missing the striker", setOf(rule({ values: { byPosition: withoutStriker } }) as ScoringRule), "the Goals scored rule has no values for ST"],
-    ["a value finer than a tenth", setOf(rule({ values: { all: 0.25 } }) as ScoringRule), "the Goals scored rule is worth 0.25; points are kept in tenths"],
-    ["a points limit whose least is above its most", setOf(rule({ limit: { all: { max: 2, min: 3 } } }) as ScoringRule), "the Goals scored rule's points limit is worth at least 3, more than its most, 2"],
-    ["a points limit's most finer than a tenth", setOf(rule({ limit: { all: { max: 2.25, min: null } } }) as ScoringRule), "the Goals scored rule's points limit is worth at most 2.25; points are kept in tenths"],
-    ["a points limit's least finer than a tenth", setOf(rule({ limit: { all: { max: null, min: -2.25 } } }) as ScoringRule), "the Goals scored rule's points limit is worth at least -2.25; points are kept in tenths"],
-    ["a points limit of text", setOf(rule({ limit: { all: { max: "2", min: null } } }) as ScoringRule), 'the Goals scored rule\'s points limit is worth at most "2", not a number'],
-    ["minimum minutes below 0", setOf(rule({ minMinutes: { all: -1 } }) as ScoringRule), "the Goals scored rule's minimum minutes is -1; it can't be less than 0"],
-    ["minimum minutes of text", setOf(rule({ minMinutes: { all: "60" } }) as ScoringRule), 'the Goals scored rule\'s minimum minutes is "60", not a number'],
+    ["a rule priced two ways", setOf(rule({ values: { all: 5, byArea: everyArea(5) } }) as ScoringRule), "the Goals rule must be priced one way, the same for all, by area or by position, not 2"],
+    ["a rule priced no way", setOf(rule({ values: {} }) as ScoringRule), "the Goals rule must be priced one way, the same for all, by area or by position, not 0"],
+    ["a rule by position missing the striker", setOf(rule({ values: { byPosition: withoutStriker } }) as ScoringRule), "the Goals rule has no values for ST"],
+    ["a value finer than a tenth", setOf(rule({ values: { all: 0.25 } }) as ScoringRule), "the Goals rule is worth 0.25; points are kept in tenths"],
+    ["a points limit whose least is above its most", setOf(rule({ limit: { all: { max: 2, min: 3 } } }) as ScoringRule), "the Goals rule's points limit is worth at least 3, more than its most, 2"],
+    ["a points limit's most finer than a tenth", setOf(rule({ limit: { all: { max: 2.25, min: null } } }) as ScoringRule), "the Goals rule's points limit is worth at most 2.25; points are kept in tenths"],
+    ["a points limit's least finer than a tenth", setOf(rule({ limit: { all: { max: null, min: -2.25 } } }) as ScoringRule), "the Goals rule's points limit is worth at least -2.25; points are kept in tenths"],
+    ["a points limit of text", setOf(rule({ limit: { all: { max: "2", min: null } } }) as ScoringRule), 'the Goals rule\'s points limit is worth at most "2", not a number'],
+    ["minimum minutes below 0", setOf(rule({ minMinutes: { all: -1 } }) as ScoringRule), "the Goals rule's minimum minutes is -1; it can't be less than 0"],
+    ["minimum minutes of text", setOf(rule({ minMinutes: { all: "60" } }) as ScoringRule), 'the Goals rule\'s minimum minutes is "60", not a number'],
   ])("%s", (_what, set, reason) => {
     expect(() => validateScoringSet(set)).toThrow(reason);
   });

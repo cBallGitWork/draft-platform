@@ -2,12 +2,14 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { readOnce } from "../shared/readOnce";
+import { SM_EVENT_TYPE } from "../football/feed/sportmonksIds";
+import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
 import { goalsWithMoves, WINNING_GOAL, winningScorer } from "../football/feed/sportmonksWinningGoal";
 import { GOALS, OWN_GOALS, type PlayerMatchRecord } from "./matchRecords";
 import { readMatchOf } from "./matchRecordReads";
 
 // The figures the admin sets by hand, the goals he moves and the winning goal he ticks (`S07.11`,
-// `S07.13`, `S07.17`, `S07.18`;
+// `S07.13`, `S07.17`, `S07.18`, `S07.21`;
 // admin/matchStatEdits.ts), laid over a match's records wherever they are written, so a read never
 // writes over one. Plain helpers: no Convex function lives here.
 
@@ -36,13 +38,27 @@ export function handSetFigureOf(ctx: QueryCtx, fixtureCode: number, playerCode: 
  *  silent cut. */
 const MOVED_GOALS_MOST = 40;
 
-/** Every goal the admin gave to another man in the match (`S07.18`). */
-export function movedGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"movedGoals">[]> {
+/** Every goal the admin gave to another man in the match (`S07.18`), standing or dropped. */
+export function goalMovesOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"movedGoals">[]> {
   return takeAllOrThrow(
     ctx.db.query("movedGoals").withIndex("by_fixtureCode_and_eventId", (q) => q.eq("fixtureCode", fixtureCode)),
     MOVED_GOALS_MOST,
     `Match ${fixtureCode} holds more than ${MOVED_GOALS_MOST} moved goals, so some would be lost`,
   );
+}
+
+/** Whether Sportmonks' newest read gives the goal (`event`) to the man the admin moved it to, the same
+ *  way: his move then drops away (`S07.21`). */
+export const sportmonksAgrees = (event: SportmonksEvent | undefined, { to, ownGoal }: Pick<Doc<"movedGoals">, "to" | "ownGoal">): boolean =>
+  event?.playerId === to && (event.typeId === SM_EVENT_TYPE.ownGoal) === (ownGoal === true);
+
+/** Every goal the admin gave to another man in the match that still counts (`S07.18`): never one
+ *  Sportmonks has since given to his man too (`S07.21`). */
+export async function movedGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"movedGoals">[]> {
+  const moves = await goalMovesOf(ctx, fixtureCode);
+  if (moves.length === 0) return moves;
+  const events = (await readMatchOf(ctx, fixtureCode))?.events ?? [];
+  return moves.filter((move) => !sportmonksAgrees(events.find(({ id }) => id === move.eventId), move));
 }
 
 /** The goals and own goals the admin's moves give him, less than none where they take his away. */

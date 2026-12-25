@@ -33,9 +33,9 @@ test.describe("the player card, on the dev server's preview", { tag: "@dev" }, (
 
     // Scoring shows the categories that score at CAM; All stats every stat held, big chances among them.
     const season = page.getByRole("region", { name: SEASON_TITLE });
-    await expect(season.getByRole("columnheader", { name: /Big chance created/ })).toHaveCount(0);
+    await expect(season.getByRole("columnheader", { name: /Big chances created/ })).toHaveCount(0);
     await season.getByText(logViews.all, { exact: true }).click();
-    await expect(season.getByRole("columnheader", { name: /Big chance created/ })).toHaveCount(1);
+    await expect(season.getByRole("columnheader", { name: /Big chances created/ })).toHaveCount(1);
 
     // The newest match is selected; pressing the one before it shows its breakdown instead. His
     // matches are his club's in Football's preview (#2455).

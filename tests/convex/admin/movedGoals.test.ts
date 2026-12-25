@@ -1,5 +1,5 @@
 // The admin giving a goal to another man on its side, and back to Sportmonks' scorer (#3964; spec/07
-// S07.17, S07.18, S07.19). The match is sportmonksLeague.harness.ts's: the recorded Old Firm as Hull v
+// S07.17, S07.18, S07.19, S07.21). The match is sportmonksLeague.harness.ts's: the recorded Old Firm as Hull v
 // Everton, whose 12th-minute goal, a rebound from Belloumi's shot, the feed gives Hull's scorer. Hull's
 // keeper is the one other man of theirs on by then; Belloumi comes on at 68 minutes.
 
@@ -14,7 +14,9 @@ import { asAdmin } from "../../support/convex/feeds.harness";
 import { actingAs, COMMISSIONER } from "../../support/convex/leagues.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { fullTimeRead, TOKEN } from "../../support/convex/sportmonks.harness";
-import { lateRunReads, readLeague, tickReads } from "../../support/convex/sportmonksLeague.harness";
+import { lateRunReads, readLeague, scorerWith, tickReads } from "../../support/convex/sportmonksLeague.harness";
+import { SM } from "../../support/recorded/sportmonks.payloads";
+import { SPORTMONKS_STAT_IDS } from "../../../convex/football/feed/sportmonksStats";
 import { BELLOUMI, DEWSBURY_HALL } from "../../support/convex/teamPoints.harness";
 import { elapse, expectRefused, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 
@@ -85,6 +87,36 @@ test("S07.17, S07.18: a goal moved off a man whose goals the admin typed leaves 
   // Clearing his figure gives him the feed's goals less the one moved, so the match's tally holds.
   await (await asAdmin(t)).mutation(api.admin.matchStatEdits.clearStat, { fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, stat: "goals_scored" });
   expect(await goals()).toEqual([scorer! - 1, keeper! + 1]);
+});
+
+/** The full-time read with Sportmonks giving the rebound to `to` (a recorded man's id) in its events
+ *  and its own stats, off Hull's scorer, who has two in the recording. */
+const sportmonksGivesReboundTo = (to: number) =>
+  fullTimeRead((raw) => {
+    raw.events!.find((event) => event.id === REBOUND)!.player_id = to;
+    scorerWith(1)(raw);
+    raw.lineups!.find((man) => man.player_id === to)!.details!.push({ type_id: SPORTMONKS_STAT_IDS.goals_scored, data: { value: 1 } });
+  });
+
+test("S07.21: the admin gives the scorer's goal to the keeper, then Sportmonks gives it him too; the move drops away, so the keeper has one goal, not two", async () => {
+  const [scorer, keeper] = await goals();
+  await moveTo(HULL_KEEPER);
+
+  await lateRunReads(t, FULL_TIME + HOUR_MS, sportmonksGivesReboundTo(SM.schmeichel));
+  expect(await goals()).toEqual([scorer! - 1, keeper! + 1]);
+  // Nothing is left moved to give back.
+  await expectRefused(giveBack(), matchStatEditRefusals.notMoved);
+});
+
+test("S07.21: Sportmonks giving the moved goal to a third man leaves the admin's move standing", async () => {
+  const [, keeper] = await goals();
+  await moveTo(HULL_KEEPER);
+
+  await lateRunReads(t, FULL_TIME + HOUR_MS, sportmonksGivesReboundTo(SM.mcCowan));
+  expect(await goals()).toEqual([expect.any(Number), keeper! + 1]);
+  await giveBack();
+  await elapse(t, 0);
+  expect((await goals())[1]).toBe(keeper);
 });
 
 test("S07.18: a goal can't go to a man not yet on by then, to the other side, or be moved by a commissioner", async () => {
