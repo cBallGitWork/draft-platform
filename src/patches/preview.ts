@@ -19,7 +19,7 @@ export const previewNotes: readonly VersionNotes[] = [
     takesEffectAt: TAKES_EFFECT,
     changes: [
       "Assists: 3 → 4",
-      "Goals scored: WB, DM: 5 → 6; ST: 4 → 5",
+      "Goals: WB, DM: 5 → 6; ST: 4 → 5",
       "Tackles: newly scored, 0.5 per action",
       "Defensive contribution, points limit: at most 2 → at most 3",
       "New own stat: Tackles plus (TP) = Tackles + 0.5 × Clearances blocks interceptions",

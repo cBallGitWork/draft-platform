@@ -8,7 +8,7 @@ import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { ASSISTS, CLEAN_SHEETS, GOALS, KEY_PASSES, TACKLES_WON } from "../../../convex/scoring/statKeys";
 
 // The site's own stats (#112, spec/14 Own stats): catalogue stats added up with weights, scored
-// like any category, whole actions only under whole points only; and the placeholder catalogue.
+// like any category, whole actions only under whole points only; and the catalogue.
 
 /** Hull's right back: one tackle won and one clearance. */
 const coyle = recordedLineOf(COYLE);
@@ -75,12 +75,12 @@ describe("refused, with the reason", () => {
 });
 
 test("an own stat named as a catalogue stat now is, saved before, still scores: only a save refuses it (#212)", () => {
-  const clash = { ...TACKLES_AND_CLEARANCES, name: "Won tackle", shortCode: "Tkl" };
+  const clash = { ...TACKLES_AND_CLEARANCES, name: "Tackles won", shortCode: "Tkl" };
   expect(scoreMatch(coyle, setWith([clash]), centreOf("defence")).total).toBe(1.5);
 });
 
 test("a feed stat named as an own stat is, once in the record, never takes its place (#136)", () => {
-  const tacklesWon: OwnStat = { stat: "league:tackles_won", name: "Tackles won", shortCode: "TW+", parts: [{ stat: "won_tackle", weight: 2 }] };
+  const tacklesWon: OwnStat = { stat: "league:tackles_won", name: "Tackles counted twice", shortCode: "TW+", parts: [{ stat: "won_tackle", weight: 2 }] };
   const set = { ...setWith([tacklesWon]), rules: [{ shape: "perAction" as const, stat: tacklesWon.stat, values: { all: 1 } }] };
   expect(scoreMatch({ ...coyle, tackles_won: 5 }, set, centreOf("defence")).total).toBe(2);
 });
@@ -90,7 +90,7 @@ test("a refusal names an own stat's rule by its own name, as the rules editor sh
   expect(() => validateScoringSet(fractional)).toThrow("the Tackles and clearances rule is worth 0.5, but the set counts whole points only");
 });
 
-describe("the catalogue, placeholders for now (spec/14)", () => {
+describe("the catalogue (spec/14)", () => {
   test("every stat has a name and a short code, and no two share a key or a code", () => {
     const keys = STAT_CATALOGUE.map((entry) => entry.stat);
     const codes = STAT_CATALOGUE.map((entry) => entry.shortCode);
@@ -104,7 +104,7 @@ describe("the catalogue, placeholders for now (spec/14)", () => {
     expect([GOALS, ASSISTS, CLEAN_SHEETS, KEY_PASSES, TACKLES_WON].map(codeOf)).toEqual(["G", "A", "CS", "KP", "Tkl"]);
   });
 
-  test("S14.17: no two catalogue stats share a short code, case and spaces aside", () => {
+  test("S14.43: no two catalogue stats share a short code, case and spaces aside", () => {
     const keys = STAT_CATALOGUE.map((entry) => entry.shortCode.replace(/\s/g, "").toLowerCase());
     expect(keys.filter((key, index) => keys.indexOf(key) !== index)).toEqual([]);
   });

@@ -4,11 +4,11 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { HELD_STATS } from "../../../convex/football/feed/sportmonksPlayerStats";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
 import { columns, noFigureWords, noStatWords, statLabel } from "../../../src/scouting/words";
 import { ownStatsGroupWords, scoredGroupWords, statKindWords } from "../../../src/shared/words";
+import { OFFERED_STATS } from "../../../src/ui/offeredStats";
 import { columnHeadIn, sortLabelOf } from "../../support/src/columnHeads";
 import { HELD, lastAsk, namesShown, openOnAll, PALMER, RICE, rowOf, SAKA, table } from "../../support/src/scoutingScreen.harness";
 
@@ -72,8 +72,6 @@ describe("the sort asks the server", () => {
 });
 
 describe("any stat, as a season total", () => {
-  /** The catalogue stats a match's record can hold (`S14.17`). */
-  const OFFERED = STAT_CATALOGUE.filter((each) => HELD_STATS.has(each.stat));
   const GOALS = STAT_CATALOGUE.find((each) => each.stat === "goals_scored")!;
   const GOALS_HEAD = { short: GOALS.shortCode, long: GOALS.name };
   const XG = STAT_CATALOGUE.find((each) => each.stat === "expected_goals")!;
@@ -84,12 +82,12 @@ describe("any stat, as a season total", () => {
   const optionsIn = (groups: readonly HTMLElement[]) => groups.flatMap((group) => within(group).getAllByRole("option").map((option) => option.textContent));
   const statCells = () => within(table()).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").at(-1)!.textContent);
 
-  it("offers every stat of the catalogue, and none by default", async () => {
+  it("S14.43: offers every stat Sportmonks sends or we work out, and none by default", async () => {
     const app = await openWithTotals();
     const picker = await screen.findByRole("combobox", { name: statLabel });
     const offered = within(picker).getAllByRole("option").map((option) => option.textContent);
     expect(offered[0]).toBe(noStatWords);
-    expect(offered.slice(1).sort()).toEqual(OFFERED.map((each) => each.name).sort());
+    expect(offered.slice(1).sort()).toEqual(OFFERED_STATS.map((each) => each.name).sort());
     // Sportmonks never sends it, so its column could only ever be empty.
     expect(offered).not.toContain("Att obxd left");
     expect((picker as HTMLSelectElement).value).toBe("");
@@ -138,7 +136,7 @@ describe("any stat, as a season total", () => {
     const groups = within(picker).getAllByRole("group");
     expect(groups.map((group) => group.getAttribute("label"))).toEqual([ownStatsGroupWords, ...Object.values(statKindWords)]);
     expect(within(groups[0]).getAllByRole("option").map((option) => option.textContent)).toEqual([OWN.name]);
-    expect(optionsIn(groups.slice(1)).sort()).toEqual(OFFERED.map((each) => each.name).sort());
+    expect(optionsIn(groups.slice(1)).sort()).toEqual(OFFERED_STATS.map((each) => each.name).sort());
 
     await chooseStat(OWN.name);
     expect(lastAsk(app).slice(2, 4)).toEqual([{ by: "stat", descending: true }, OWN.stat]);
@@ -155,7 +153,7 @@ describe("any stat, as a season total", () => {
     expect(groups.map((group) => group.getAttribute("label"))).toEqual([scoredGroupWords, ...Object.values(statKindWords)]);
     expect(optionsIn(groups.slice(0, 1))).toEqual([GOALS.name, OWN.name, ASSISTS.name]);
     const rest = optionsIn(groups.slice(1));
-    expect(rest.sort()).toEqual(OFFERED.filter((each) => !SCORED.includes(each.stat)).map((each) => each.name).sort());
+    expect(rest.sort()).toEqual(OFFERED_STATS.filter((each) => !SCORED.includes(each.stat)).map((each) => each.name).sort());
     expect(optionsIn(groups.slice(1, 2))).toContain(XG.name);
     expect(optionsIn(groups.slice(4, 5))).toContain("Saves");
   });

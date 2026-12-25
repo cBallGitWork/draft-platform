@@ -7,11 +7,12 @@
 import { expect } from "@playwright/test";
 import { STARTER_COUNT } from "../../convex/lineup/lineup";
 import { ASSISTS, GOALS, KEY_PASSES, TACKLES_WON } from "../../convex/scoring/statKeys";
+import { ADMIN_SCORING_PATH } from "../../src/admin/paths";
 import { MATCHUP_PATH } from "../../src/frame/menu";
 import { closeBreakdownLabel, everyStatWords, gameweekWords, nextLabel, openBreakdownLabel, VIDIPRINTER_TITLE } from "../../src/matchup/words";
 import { DESK } from "../../scripts/viewports.mjs";
-import { previewGameweek, proLeague } from "../../src/shared/preview";
-import { scoringPath } from "../../src/scoring/paths";
+import { previewGameweek } from "../../src/shared/preview";
+import { addCategoryLabel, draftTabWords } from "../../src/scoring/words";
 import { PER90_STAT_NAMES } from "../../src/scouting/words";
 import { test } from "../support/smoke/errorsTest";
 import { previewUrl } from "../support/smoke/previewUrl";
@@ -62,7 +63,7 @@ test.describe("the matchup, on the dev server's preview", { tag: "@dev" }, () =>
     await page.getByRole("checkbox", { name: everyStatWords }).check();
     const table = page.getByRole("table", { name: /'s stats$/ }).first();
     for (const code of SHOWN_IN_PREVIEW) {
-      // Spoken as "G, Goals scored" (columnHeadName), seen as the code alone.
+      // Spoken as "G, Goals" (columnHeadName), seen as the code alone.
       const head = table.getByRole("columnheader", { name: new RegExp(`^${code}, `) });
       // Seen first, so a missing head fails here rather than timing the test out on the hover.
       await expect(head).toHaveText(code);
@@ -71,14 +72,18 @@ test.describe("the matchup, on the dev server's preview", { tag: "@dev" }, () =>
     }
   });
 
-  // Expected to fail: the rules editor shows the catalogue's placeholder names ("Total att assist"
-  // for key passes), which #265 replaces. When it is built, drop `test.fail()`.
   test("SC-028 spec/14 On screen: the rules editor uses full names, never the short codes", async ({ page }) => {
-    test.fail();
-    await page.goto(previewUrl(scoringPath(proLeague.leagueId), "manager"));
+    await page.goto(previewUrl(ADMIN_SCORING_PATH, "admin"));
+    await page.getByRole("button", { name: new RegExp(`^${draftTabWords}`) }).click();
+    // The set prices some of the five; the admin's box to add a category names the rest.
+    const priced = page.getByRole("button", { name: new RegExp(`^(${Object.values(SHORT_CODES).join("|")})`, "i") });
+    await expect(priced.first()).toBeVisible();
+    const offered = await page.getByRole("combobox", { name: addCategoryLabel }).getByRole("option").allTextContents();
+    const names = [...(await priced.allTextContents()), ...offered];
     for (const [code, name] of Object.entries(SHORT_CODES)) {
       await expect(page.getByRole("columnheader", { name: code, exact: true })).toHaveCount(0);
-      await expect(page.getByText(new RegExp(`^${name}`, "i")).first()).toBeVisible();
+      expect(names.filter((each) => each.startsWith(name)), name).not.toEqual([]);
+      expect(names, code).not.toContain(code);
     }
   });
 });

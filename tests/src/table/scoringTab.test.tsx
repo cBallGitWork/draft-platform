@@ -100,9 +100,9 @@ describe("S12.19 the Scoring tab", () => {
 
   it("opens on the first stat, and a press or a tap on another shows its points by area and what it needs", async () => {
     openApp(SCORING_ADDRESS, manager);
-    const goals = await screen.findByRole("button", { name: "Goals scored" });
+    const goals = await screen.findByRole("button", { name: "Goals" });
     expect(goals.getAttribute("aria-pressed")).toBe("true");
-    expect(region("Goals scored").getByText(scoresByPositionWords)).toBeTruthy();
+    expect(region("Goals").getByText(scoresByPositionWords)).toBeTruthy();
 
     await userEvent.click(screen.getByRole("button", { name: CLEAN_SHEETS }));
     expect(goals.getAttribute("aria-pressed")).toBe("false");
@@ -120,7 +120,7 @@ describe("S12.19 the Scoring tab", () => {
     );
     openApp(SCORING_ADDRESS, manager, { scoring: { view: { ...ADMINS_VIEW, inForce: { ...FIRST_SCORING, rules } as Scoring } } });
     expect(await screen.findByRole("cell", { name: "6 or 5" })).toBeTruthy();
-    expect(lines("Goals scored")).toHaveLength(7);
+    expect(lines("Goals")).toHaveLength(7);
   });
 
   it("names the set in force, not one to come: when it was announced, from when, and what it changed", async () => {

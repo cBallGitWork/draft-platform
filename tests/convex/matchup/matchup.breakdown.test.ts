@@ -33,7 +33,7 @@ test("a starter with a role, scored in a recorded gameweek, gets breakdown lines
 
   expect(scorer.breakdown).toHaveLength(1);
   expect(match).toMatchObject({ counted: true, override: null, role: { name: role.name, points: 1 } });
-  expect(match.categories.find((each) => each.stat === "goals_scored")).toMatchObject({ name: "Goals scored", why: { actions: 1 } });
+  expect(match.categories.find((each) => each.stat === "goals_scored")).toMatchObject({ name: "Goals", why: { actions: 1 } });
   const lines = match.categories.reduce((total, each) => total + (each.points ?? 0), 0) + (match.role?.points ?? 0);
   expect(lines).toBe(match.points);
   expect(match.points).toBe(scorer.points);
