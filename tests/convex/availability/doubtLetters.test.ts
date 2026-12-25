@@ -17,6 +17,7 @@ import { elapse } from "../../support/convex/test.harness";
 const { positions: _positions, ...HIM } = SAKA;
 const FIT = { ...HIM, availability: "available" as const, availabilityReason: "" };
 const HAMSTRING = { ...HIM, availability: "out" as const, availabilityReason: "Hamstring Injury - Expected back 22 Nov", sidelineKind: "injury" as const };
+const KNOCK = { ...HIM, availability: "doubtful" as const, availabilityReason: "Knock", sidelineKind: "injury" as const };
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -33,7 +34,7 @@ beforeEach(async () => {
 });
 
 /** The six-hourly sync's write of him, and the letters it schedules. */
-async function feedSends(row: typeof FIT | typeof HAMSTRING) {
+async function feedSends(row: typeof FIT | typeof HAMSTRING | typeof KNOCK) {
   await t.mutation(internal.football.matches.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [row] });
   await elapse(t, 0);
 }
@@ -100,6 +101,15 @@ test("S16.19: a doubt who is then ruled out is told of again, and not once more 
   expect(await doubtsTo(ANN)).toMatchObject([{ subject: "Saka is doubtful" }, { subject: "Saka is injured" }]);
 
   await adminSets({ availability: "doubtful" });
+  expect(await doubtsTo(ANN)).toHaveLength(2);
+});
+
+test("S16.19: a doubt the feed then has out is told of again, and not once more as a doubt", async () => {
+  await feedSends(KNOCK);
+  await feedSends(HAMSTRING);
+  expect(await doubtsTo(ANN)).toMatchObject([{ subject: "Saka is doubtful: Knock" }, { subject: "Saka is out: Hamstring Injury" }]);
+
+  await feedSends(KNOCK);
   expect(await doubtsTo(ANN)).toHaveLength(2);
 });
 
