@@ -180,7 +180,6 @@ export const gates: Record<string, Gate> = {
   "joining/joinRequests:waitingMine": "signedInOrNothing",
   "joining/joinRequests:refuseRequest": "runner",
   "leagues/commissionerAsks:ask": "manager",
-  "leagues/commissionerAsks:myVote": "manager",
   "leagues/commissionerAsks:vote": "manager",
   "leagues/lastLeague:switchTo": "member",
   "leagues/leagueDeletion:deleteLeague": "deleter",

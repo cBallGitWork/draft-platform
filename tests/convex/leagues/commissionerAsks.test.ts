@@ -27,7 +27,8 @@ beforeEach(async () => {
 
 const askToRun = async (email: string) => (await actingAs(t, email)).mutation(api.leagues.commissionerAsks.ask, { leagueId });
 const vote = async (email: string, choice: "for" | "against") => (await actingAs(t, email)).mutation(api.leagues.commissionerAsks.vote, { leagueId, choice });
-const myVote = async (email: string) => (await actingAs(t, email)).query(api.leagues.commissionerAsks.myVote, { leagueId });
+/** Their own vote as the letter asking for it shows it. */
+const myVote = async (email: string) => (await (await actingAs(t, email)).query(api.mail.mail.letters, { leagueId })).find((each) => each.askVote !== null)?.askVote?.mine;
 const commissionerNow = async () => (await leagueRow(t, leagueId))?.commissionerEmail;
 const askRows = () => t.run((ctx) => ctx.db.query("commissionerAsks").collect());
 const voteEnds = async () => {

@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { fileLetter } from "../mail/letters";
 import { askDroppedLetter, askVotedDownLetter, askVoteLetter } from "../mail/letterWords";
 import { takeAllOrThrow } from "../shared/cappedRead";
@@ -146,18 +146,6 @@ export const vote = mutation({
 
 /** How `email` voted on the running vote: only their own vote, never how it stands (S01.8). */
 const voteOf = (vote: RunningVote["vote"], email: string) => (vote.for.includes(email) ? "for" : vote.against.includes(email) ? "against" : null);
-
-/** How the caller voted on the ask the league is voting on: only their own vote, never how it
- *  stands, until the result (S01.8); null if they haven't voted or no vote runs. */
-export const myVote = query({
-  args: { leagueId: v.id("leagues") },
-  returns: v.union(v.null(), voteChoice),
-  handler: async (ctx, { leagueId }) => {
-    const { email } = await managerOf(ctx, leagueId);
-    const running = await runningVoteIn(ctx, leagueId);
-    return running === null ? null : voteOf(running.vote, email);
-  },
-});
 
 export const askVoteShape = v.object({ leagueId: v.id("leagues"), mine: v.union(v.null(), voteChoice) });
 export type AskVote = Infer<typeof askVoteShape>;

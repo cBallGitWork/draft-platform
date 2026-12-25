@@ -225,7 +225,6 @@
   "joining/joinRequests:waitingMine": {"type":"object","value":{},"public":true},
   "leagues/commissionerAsks:ask": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
   "leagues/commissionerAsks:finishVote": {"type":"object","value":{"askId":{"fieldType":{"type":"id","tableName":"commissionerAsks"},"optional":false}}},
-  "leagues/commissionerAsks:myVote": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
   "leagues/commissionerAsks:vote": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false},"choice":{"fieldType":{"type":"union","value":[{"type":"literal","value":"for"},{"type":"literal","value":"against"}]},"optional":false}},"public":true},
   "leagues/deletionNotices:pruneUnemailed": {"type":"object","value":{}},
   "leagues/deletionNotices:recordUnemailed": {"type":"object","value":{"leagueName":{"fieldType":{"type":"string"},"optional":false},"by":{"fieldType":{"type":"string"},"optional":false},"email":{"fieldType":{"type":"string"},"optional":false},"sendError":{"fieldType":{"type":"string"},"optional":false}}},
