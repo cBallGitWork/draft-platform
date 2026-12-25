@@ -25,8 +25,8 @@ const PLAYED: PlayedMatch = {
   state: "provisional",
   locksAt: LOCKS_AT,
   goals: [
-    { eventId: 1, minute: "41'", clubCode: 2, scorer: { playerCode: 21, name: "Lyle Foster" }, ownGoal: false },
-    { eventId: 2, minute: "63'", clubCode: 1, scorer: { playerCode: 22, name: "Kyle Walker" }, ownGoal: true },
+    { eventId: 1, minute: "41'", clubCode: 2, scorer: { playerCode: 21, name: "Lyle Foster" }, ownGoal: false, sportmonks: { playerCode: 21, name: "Lyle Foster" }, moved: false, winner: false, answer: null },
+    { eventId: 2, minute: "63'", clubCode: 1, scorer: { playerCode: 22, name: "Kyle Walker" }, ownGoal: true, sportmonks: { playerCode: 22, name: "Kyle Walker" }, moved: false, winner: false, answer: null },
   ],
   sides: [
     { clubCode: 1, name: "Fulham", marks: { noStats: 0, newer: 0 }, men: [{ ...FULL_MATCH,playerCode: 11, name: "Raúl Jiménez" }] },

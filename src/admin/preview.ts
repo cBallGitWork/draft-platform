@@ -10,6 +10,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
 import { miniBeta, previewSays, previewSeasonGameweeks, proLeague } from "../shared/preview";
 import { ASSISTS, CLEAN_SHEETS, GOALS_CONCEDED, MINUTES_STAT, SAVES, YELLOW_CARDS } from "../../convex/stats/matchRecords";
 import type { AdminSeam, AvailabilityRow, FeedsReport, GameweekMatch, MatchMoveLogRow, PlayedMatch, PlayerForAdmin, PlayerMatchStats, PositionsQueue } from "./seam";
+import type { Position } from "../../convex/positions/positionTables";
 import { previewDubiousGoals } from "./dubiousGoalsTab/preview";
 import { previewTestLeague } from "./testLeague/preview";
 import { previewTestGameweek } from "./testGameweek/preview";
@@ -84,12 +85,34 @@ const gameweekMatches: GameweekMatch[] = [
 ];
 /** Arsenal 1–1 Spurs, played: Sportmonks sent nothing for Solanke, and Saka's minutes differ from the admin's. */
 const man = { position: "CB" as const, started: true, minutes: 90, goals: 0, assists: 0, noStats: false, newer: false };
+/** A man the admin can give a goal to. */
+const pickable =(playerCode: number, name: string, position: Position) => ({ playerCode, name, position });
 const arsenalSpurs: PlayedMatch = {
   state: "provisional",
   locksAt: now + 2 * HOUR_MS,
   goals: [
-    { eventId: 1, minute: "41'", clubCode: 1, scorer: { playerCode: 21, name: "Saka" }, ownGoal: false },
-    { eventId: 2, minute: "63'", clubCode: 6, scorer: { playerCode: 31, name: "Solanke" }, ownGoal: false },
+    {
+      eventId: 1,
+      minute: "41'",
+      clubCode: 1,
+      scorer: { playerCode: 22, name: "Madueke" },
+      ownGoal: false,
+      sportmonks: { playerCode: 21, name: "Saka" },
+      moved: true,
+      winner: false,
+      answer: { men: [pickable(20, "Raya", "GK"), pickable(21, "Saka", "W"), pickable(22, "Madueke", "W")], otherMen: [pickable(30, "Kinsky", "GK")], canWin: false },
+    },
+    {
+      eventId: 2,
+      minute: "63'",
+      clubCode: 6,
+      scorer: { playerCode: 31, name: "Solanke" },
+      ownGoal: false,
+      sportmonks: { playerCode: 31, name: "Solanke" },
+      moved: false,
+      winner: false,
+      answer: { men: [pickable(30, "Kinsky", "GK"), pickable(31, "Solanke", "ST")], otherMen: [pickable(20, "Raya", "GK"), pickable(21, "Saka", "W")], canWin: false },
+    },
   ],
   sides: [
     {
@@ -205,6 +228,10 @@ export const previewAdmin: AdminSeam = {
   usePlayerMatchStats: (_fixtureCode, playerCode) => playerMatchStats[playerCode] ?? { locked: false, stats: [figure(MINUTES_STAT, { sportmonks: 90 })] },
   setMatchStat: previewSays("no stat was set"),
   clearMatchStat: previewSays("no stat was cleared"),
+  moveGoal: previewSays("no goal was moved"),
+  makeOwnGoal: previewSays("no goal was moved"),
+  giveGoalBack: previewSays("no goal was given back"),
+  tickWinningGoal: previewSays("no winning goal was ticked"),
   moveMatch: previewSays("no match moved"),
   useTestModeOn: () => true,
   setDeadline: previewSays("no deadline was set"),
