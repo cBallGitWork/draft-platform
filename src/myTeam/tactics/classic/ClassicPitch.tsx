@@ -8,8 +8,8 @@ import type { EditedLineup, SquadMember } from "../lineupEdits";
 import { dropTarget, type Moving } from "../pitch/moving";
 import { LIT_EDGE, PlayerBlock } from "../pitch/PlayerBlock";
 import { pitchLabel } from "../words";
-import { classicOrder, linesIn, rowOf } from "./classicMoves";
-import { bringOnLabel, classicOnPitchLabel } from "./words";
+import { classicOrder, linesIn, rowOf, swapOf } from "./classicMoves";
+import { bringOnLabel, cantSwapLabel, classicOnPitchLabel } from "./words";
 
 /** Top to bottom as the pitch is drawn: forwards first. */
 const LINES_DRAWN = LINE_NAMES.toReversed();
@@ -42,6 +42,9 @@ export function ClassicPitch({ draft, squad, moving, onBringOn }: { draft: Edite
               const player = squad.get(playerCode)!;
               const plateName = plateNames.get(playerCode)!;
               const position = lineOf(playerCode);
+              const lit = reach?.players.includes(playerCode) ?? false;
+              // One a limit keeps the player in hand from: a tap says which, and leaves him in hand.
+              const refused = !lit && picked !== null && swapOf(draft, picked.playerCode, playerCode) !== null;
               const shown = [player.number, plateName, plateName === player.name ? null : player.name].filter((bit) => bit !== null).join(" ");
               return (
                 <div key={playerCode} {...dropTarget(picked !== null && picked.playerCode !== playerCode, () => moving.onDrop({ playerCode }))} className={PLACE}>
@@ -51,9 +54,10 @@ export function ClassicPitch({ draft, squad, moving, onBringOn }: { draft: Edite
                       plateName={plateName}
                       goalkeeper={position === "GK"}
                       shown={shown}
-                      label={classicOnPitchLabel(shown, position)}
-                      lit={reach?.players.includes(playerCode) ?? false}
+                      label={refused ? cantSwapLabel(shown, picked.name) : classicOnPitchLabel(shown, position)}
+                      lit={lit}
                       moving={moving}
+                      onTap={refused ? () => moving.onSwap(playerCode) : undefined}
                     >
                       <span aria-hidden="true" className={`h-1 ${position === null ? "bg-muted" : lineFillOf(position)}`} />
                     </PlayerBlock>

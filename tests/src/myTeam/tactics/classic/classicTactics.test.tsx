@@ -104,6 +104,14 @@ describe("a classic league's Tactics tab", () => {
     expect(myTeam.lineupChanges.save).not.toHaveBeenCalled();
   });
 
+  it("S22.9: a tap on one he can't swap with says which limit, and leaves him in hand", async () => {
+    await opened();
+    await tapRow(MADUEKE);
+    await userEvent.click(onPitch(HAVERTZ));
+    expect(screen.getByRole("alert").textContent).toBe(classicRefusalWords({ kind: "tooFew", line: "FWD", limit: 1 }, MADUEKE.name, HAVERTZ.name));
+    expect(lit(MADUEKE)).not.toEqual([]);
+  });
+
   it("lights no row in the Selection table, only players on the pitch", async () => {
     await opened();
     await userEvent.click(onPitch(RICE));

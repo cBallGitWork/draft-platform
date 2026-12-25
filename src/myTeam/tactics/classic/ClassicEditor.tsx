@@ -46,8 +46,10 @@ export function ClassicEditor({
     const swap = swapOf(draft, hisCode, other);
     if (swap === null) return;
     const refusal = swapRefusal(draft, swap, rules);
-    if (refusal === null) change(classicSwapped(draft, swap), hisCode);
-    else edits.refuse(classicRefusalWords(refusal, nameOf(swap.on), nameOf(swap.off)));
+    if (refusal === null) return change(classicSwapped(draft, swap), hisCode);
+    edits.refuse(classicRefusalWords(refusal, nameOf(swap.on), nameOf(swap.off)));
+    // He stays in hand after a refusal, so the ones he can swap with stay lit (the approved picture).
+    hand.pickUp(hisCode);
   };
   const moving: Moving = {
     picked,
