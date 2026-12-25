@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { cardOpensAt } from "../../convex/playerCard/cardPoints";
-import type { Position } from "../../convex/positions/positionTables";
+import type { LeaguePosition } from "../../convex/positions/positionTables";
 import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { BesideLabel } from "../ui/BesideLabel";
 import { ClubShort } from "../ui/ClubName";
@@ -102,7 +102,7 @@ export function DraftPlayers({
   selected: ListedPlayer | null;
   select: (player: RoomPlayer) => void;
 }) {
-  const [position, setPosition] = useState<Position | null>(null);
+  const [position, setPosition] = useState<LeaguePosition | null>(null);
   const [find, setFind] = useState("");
   const { sort, sortBy, stat, show } = useListSort<RoomSortColumn>(OPENING_SORT, FIRST_DESCENDING);
   // While a changed stat loads, the last list stays up.
@@ -114,7 +114,7 @@ export function DraftPlayers({
   const players = listed && sortedPlayers(keptPlayers(listed, position, find), sort);
   const titleBar = (
     <span className="ml-3 flex grow flex-wrap items-center gap-x-3 lg:flex-nowrap">
-      <PositionTabs chosen={position} choose={setPosition} />
+      <PositionTabs classic={list?.mode.classic ?? false} chosen={position} choose={setPosition} />
       <BesideLabel id={FIND_ID} label={findLabel}>
         <input id={FIND_ID} type="search" value={find} placeholder={findPlaceholder} onChange={(event) => setFind(event.target.value)} className="text-box w-full lg:min-h-bar-control lg:w-40" />
       </BesideLabel>

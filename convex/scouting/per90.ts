@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { areaShape } from "../lineup/pitchShape";
-import { positionsNow } from "../positions/playerPositions";
+import { leaguePositionsNow } from "../positions/playerLines";
 import { latestSiteScoring } from "../scoring/siteVersions";
 import { memberOf } from "../shared/leagueAccess";
 import { periodTotals } from "./period";
@@ -58,7 +58,7 @@ export const areaOf = query({
   returns: v.union(areaShape, v.null()),
   handler: async (ctx, { leagueId, playerCode }) => {
     await memberOf(ctx, leagueId);
-    return mainArea(await (await positionsNow(ctx, leagueId))(playerCode));
+    return mainArea(await (await leaguePositionsNow(ctx, leagueId))(playerCode));
   },
 });
 
@@ -69,7 +69,7 @@ export const areaOf = query({
 export async function weigher(ctx: QueryCtx, leagueId: Id<"leagues">, stat: string | null, over: Period) {
   const set = await latestSiteScoring(ctx);
   if (stat !== null) checkShownStat(stat, set.ownStats ?? []);
-  const positionsOf = await positionsNow(ctx, leagueId);
+  const positionsOf = await leaguePositionsNow(ctx, leagueId);
   const { totals } = await periodTotals(ctx, over);
   const totalsNow = (code: number) => withOwnTotals(totals.get(code), stat, set) ?? {};
   const weighed = async (code: number): Promise<Weighed> => ({ area: mainArea(await positionsOf(code)), totals: totalsNow(code) });

@@ -15,7 +15,7 @@ import { NEXT_MATCHES_SHOWN, SCHEDULE_GAMEWEEKS } from "../../convex/squads/squa
 import { squadLimits } from "../../convex/squads/squadRulesView";
 import { previewLatestMail } from "../mail/preview";
 import { MOST_IN_SQUAD } from "../../convex/leagues/leagueLimits";
-import { previewAtLimits, previewClub, previewDone, previewGameweek, previewSeasonGameweeks, previewTeamColours, previewTeamNames } from "../shared/preview";
+import { previewAtLimits, previewClub, previewDone, previewGameMode, previewGameweek, previewPositions, previewSeasonGameweeks, previewTeamColours, previewTeamNames } from "../shared/preview";
 import { teamFixturesOf } from "../table/drawnTable";
 import { previewScored, previewTable } from "../table/preview";
 import { previewIdOf } from "../shared/previewDraw";
@@ -110,7 +110,7 @@ const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name
     code,
     name,
     fullName: name,
-    positions,
+    positions: previewPositions(positions),
     club: { code: clubCode, name: clubShortName, shortName: clubShortName },
     gone: false,
     notPlaying,
@@ -143,7 +143,8 @@ const squad: TeamSquad = {
   squadMaximum: PREVIEW_SQUAD_RULES.size.maximum,
   players,
   scheduleGameweeks,
-  limits: squadLimits(players, 0, PREVIEW_SQUAD_RULES),
+  mode: previewGameMode,
+  limits: squadLimits(players.map((player, index) => ({ ...player, positions: previewSquad[index]!.positions })), 0, PREVIEW_SQUAD_RULES),
 };
 
 /** The preview holds no server: a number changed there is taken, and goes when the page reloads. */

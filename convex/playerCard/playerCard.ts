@@ -3,9 +3,9 @@ import type { Doc } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { slotPosition } from "../lineup/pitchShape";
 import { positionsNow } from "../positions/playerPositions";
+import { leaguePositions, type Position } from "../positions/positionTables";
 import { cardLinesIn } from "../positions/playerLines";
-import type { Position } from "../positions/positionTables";
-import { clubRecord, position } from "../schema";
+import { clubRecord, leaguePosition } from "../schema";
 import { scoreOf } from "../football/matches/matchScores";
 import { namedCategories, namedCategoriesOf, roleLine, roleLineOf } from "../scoring/breakdownShape";
 import { gameModeOf, gameModeShape } from "../rules/gameMode";
@@ -114,7 +114,7 @@ const playerCard = v.object({
   photo: v.union(v.string(), v.null()),
   /** The feed no longer sends him: he has left the Premier League. */
   gone: v.boolean(),
-  positions: v.array(position),
+  positions: v.array(leaguePosition),
   /** The positions the card's switch prices him at, back to front: each match's points, in this
    *  order. Fewer than two, and the card shows no switch. */
   pricedAt: v.array(slotPosition),
@@ -169,7 +169,7 @@ export const card = query({
       clubNumber: player.clubNumber ?? null,
       photo: (await showPlayerPhotos(ctx)) ? (player.photo ?? null) : null,
       gone: hasLeft(player),
-      positions,
+      positions: leaguePositions(positions, line),
       pricedAt,
       ownerTeamName: owner?.name ?? null,
       ownerTeamId: owner?._id ?? null,

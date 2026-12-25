@@ -11,6 +11,7 @@ import { REPORT_HEADS } from "../../../convex/scouting/reportParts";
 import { scoutRefusals } from "../../../convex/scouting/scoutWords";
 import { UNSURE, type RoleStars } from "../../../convex/stars/starsShape";
 import { ROLE_FIT_TITLE } from "../../../src/playerCard/words";
+import { gameModeOf } from "../../../convex/rules/gameMode";
 import { suitsHiddenWords } from "../../../src/shared/words";
 import {
   freeScoutsWords,
@@ -76,6 +77,12 @@ describe("Send a scout", () => {
 });
 
 describe("Suits (spec/19, Role stars)", () => {
+  it("S22.8 isn't on a card in a classic league, which plays no roles", async () => {
+    openCard({ ...RICE, mode: gameModeOf({ format: "headToHead", classic: true }) }, { cards: [{ ...RICE, mode: gameModeOf({ format: "headToHead", classic: true }) }] });
+    expect(await screen.findByRole("heading", { name: new RegExp(RICE.name) })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: ROLE_FIT_TITLE })).toBeNull();
+  });
+
   const suits = async () => within(await screen.findByRole("region", { name: ROLE_FIT_TITLE }));
 
   it("lists every role he can play, the one he suits best first and any not rated last, each with its position and stars", async () => {

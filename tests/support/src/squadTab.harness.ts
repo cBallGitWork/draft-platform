@@ -1,6 +1,9 @@
 // The Squad tab's tests' rows and lineups (tests/src/myTeam/squad*.test.tsx): a few players as the
 // server sends them, and the Tactics lineup that says who starts.
 
+import { FIRST_RULES } from "../../../convex/rules/firstRules";
+import { gameModeOf } from "../../../convex/rules/gameMode";
+import type { Position } from "../../../convex/positions/positionTables";
 import { screen, within } from "@testing-library/react";
 import type { Cell } from "../../../convex/lineup/pitch";
 import type { TeamSquad } from "../../../src/myTeam/seam";
@@ -73,6 +76,7 @@ export const squadOf = (players: Row[], lastGameweek: number | null = 9, unheld:
   squadMaximum,
   scheduleGameweeks: [10, 11, 12, 13, 14, 15],
   limits: [],
+  mode: gameModeOf(FIRST_RULES),
 });
 
 /** A squad member as the Tactics tab's read holds him. */
@@ -82,7 +86,8 @@ const memberOf = ({ code, name, club, positions, number, notPlaying }: Row): Squ
   clubShortName: club.shortName,
   clubCode: club.code,
   unheld: false,
-  positions,
+  // No test here makes the league a classic one, so they are ours.
+  positions: positions as Position[],
   flagged: [],
   number,
   stars: [],

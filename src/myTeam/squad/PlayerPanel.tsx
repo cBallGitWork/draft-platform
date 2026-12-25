@@ -37,6 +37,7 @@ import {
   setRoleWords,
   signedWords,
   startingInWords,
+  startingWords,
   THIS_SEASON,
 } from "./words";
 
@@ -51,6 +52,7 @@ const ROW_PLACEHOLDER = "h-5 w-24";
 export function SquadPlayerPanel({
   leagueId,
   player,
+  scoresRoles,
   tactics,
   numbers,
   lastGameweek,
@@ -58,6 +60,8 @@ export function SquadPlayerPanel({
 }: {
   leagueId: Id<"leagues">;
   player: Row;
+  /** Whether the league plays roles (gameMode.ts): his role rows and Set his role stand only there. */
+  scoresRoles: boolean;
   tactics: Tactics | undefined;
   numbers: SquadNumberChanges;
   lastGameweek: LastGameweek | undefined;
@@ -83,7 +87,7 @@ export function SquadPlayerPanel({
           <SquadNumberBox player={player} change={change} save={(number) => numbers.set(leagueId, player.code, number)} />
         </Fact>
         <Fact term={panelRows.points}>
-          <span className="text-muted">{seasonWords}</span> <Figure points={player.seasonPoints} /> <span className="text-muted">{seasonNoteWords}</span>{" "}
+          <span className="text-muted">{seasonWords}</span> <Figure points={player.seasonPoints} /> {scoresRoles && <span className="text-muted">{seasonNoteWords} </span>}
           <span className="text-muted">{lastWords}</span>{" "}
           <Figure points={player.lastGameweekPoints} />
         </Fact>
@@ -93,15 +97,19 @@ export function SquadPlayerPanel({
         <Fact term={panelRows.started}>
           <Figure points={player.started} />
         </Fact>
-        <Fact term={panelRows.rolePoints}>
-          <Figure points={player.rolePoints} words={signedWords} />
-        </Fact>
+        {scoresRoles && (
+          <Fact term={panelRows.rolePoints}>
+            <Figure points={player.rolePoints} words={signedWords} />
+          </Fact>
+        )}
         <Fact term={panelRows.plays}>
           <PositionChipRow positions={player.positions} />
         </Fact>
-        <Fact term={panelRows.bestRole}>
-          <BestRole tactics={tactics} code={player.code} />
-        </Fact>
+        {scoresRoles && (
+          <Fact term={panelRows.bestRole}>
+            <BestRole tactics={tactics} code={player.code} />
+          </Fact>
+        )}
         <Fact term={panelRows.next}>
           <NextMatches matches={player.nextFixtures} />
         </Fact>
@@ -110,9 +118,11 @@ export function SquadPlayerPanel({
       <LastGameweekBlock lastGameweek={lastGameweek} />
       <div className="flex items-center justify-between gap-2 px-3 pb-2">
         {/* Set his role opens Tactics with him selected (the README, Answered; #1008). */}
-        <Link {...tacticsLink(player.code)} className="secondary-action lg:min-h-0 lg:py-1">
-          {setRoleWords}
-        </Link>
+        {scoresRoles && (
+          <Link {...tacticsLink(player.code)} className="secondary-action lg:min-h-0 lg:py-1">
+            {setRoleWords}
+          </Link>
+        )}
         <MoreLink to={playerCardPath(leagueId, player.code)}>{playerCardWords}</MoreLink>
       </div>
     </Panel>
@@ -143,13 +153,13 @@ function BestRole({ tactics, code }: { tactics: Tactics | undefined; code: numbe
   );
 }
 
-/** Where he stands in the gameweek being set: his slot, or his place on the bench. Nothing while
+/** Where he stands in the gameweek being set: his slot (none in a classic league), or his place on the bench. Nothing while
  *  no lineup is open to set. */
 function GameweekPlace({ tactics, code }: { tactics: Tactics | undefined; code: number }) {
   if (tactics?.kind !== "open") return null;
   const place = placeOf(tactics.lineup, code);
   if (place === null) return null;
-  const where = "starter" in place ? startingInWords(starterLabelOf(place.starter), place.starter.lane) : benchedInWords(place.benchIndex + 1);
+  const where = !("starter" in place) ? benchedInWords(place.benchIndex + 1) : tactics.mode.classic ? startingWords : startingInWords(starterLabelOf(place.starter), place.starter.lane);
   return (
     <>
       <dt className="text-soft">

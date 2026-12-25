@@ -46,6 +46,7 @@ export function ComparePanel({
   stat,
   yours,
   ownTeamName,
+  showsStars,
   seam,
   clear,
 }: {
@@ -60,6 +61,8 @@ export function ComparePanel({
   yours: boolean;
   /** The manager's team's name, to say which player is his; null for someone running no team. */
   ownTeamName: string | null;
+  /** Whether the league shows role stars (gameMode.ts). */
+  showsStars: boolean;
   seam: ScoutingSeam;
   clear: () => void;
 }) {
@@ -69,8 +72,8 @@ export function ComparePanel({
         <Loading className="px-3 py-2">{comparingWords}</Loading>
       ) : (
         <>
-          <SideBySide leagueId={leagueId} seam={seam} comparison={comparison} pointsSeason={pointsSeason} period={period} stat={stat} ownTeamName={ownTeamName} />
-          <TakeFirst leagueId={leagueId} first={comparison[0]} second={comparison[1]} seam={seam} />
+          <SideBySide leagueId={leagueId} seam={seam} comparison={comparison} pointsSeason={pointsSeason} period={period} stat={stat} ownTeamName={ownTeamName} showsStars={showsStars} />
+          <TakeFirst leagueId={leagueId} first={comparison[0]} second={comparison[1]} showsStars={showsStars} seam={seam} />
         </>
       )}
     </Panel>
@@ -92,6 +95,7 @@ function SideBySide({
   period,
   stat,
   ownTeamName,
+  showsStars,
 }: {
   leagueId: Id<"leagues">;
   seam: ScoutingSeam;
@@ -100,6 +104,8 @@ function SideBySide({
   period: Period;
   stat: CatalogueStat | null;
   ownTeamName: string | null;
+  /** Whether the league shows role stars (gameMode.ts). */
+  showsStars: boolean;
 }) {
   const minute = useMinute();
   const area = mainArea(comparison[0].positions);
@@ -149,7 +155,7 @@ function SideBySide({
             </tr>
           </thead>
           <tbody>
-            {row(columns.roleFit.long, undefined, (player, at) => totalOnly(<HisStars leagueId={leagueId} playerCode={player.code} seam={seam} />, at))}
+            {showsStars && row(columns.roleFit.long, undefined, (player, at) => totalOnly(<HisStars leagueId={leagueId} playerCode={player.code} seam={seam} />, at))}
             {row(pointsHead.short, pointsHead.long, (player, at) => totalOnly(<PointsFigure points={player.seasonPoints} why={noSeasonPointsWords(pointsSeason)} />, at))}
             {row(panelMinutesWords(period, pointsSeason), undefined, (player, at) => totalOnly(<span className="font-bold text-figure">{figureWords(player.minutes)}</span>, at))}
             {area !== null &&
@@ -181,13 +187,13 @@ function SideBySide({
  *  dropping the second ("Pick up X, drop Y") only when he is in the manager's squad and the squad is
  *  full (Craig, 9 Nov 2026, on #1028, answer 4), and beside it a scout on him while his stars are
  *  still hidden (the approved picture). Nothing when there is neither. */
-function TakeFirst({ leagueId, first, second, seam }: { leagueId: Id<"leagues">; first: ComparedPlayer; second: ComparedPlayer; seam: ScoutingSeam }) {
+function TakeFirst({ leagueId, first, second, showsStars, seam }: { leagueId: Id<"leagues">; first: ComparedPlayer; second: ComparedPlayer; showsStars: boolean; seam: ScoutingSeam }) {
   // Held as the minute turns, so "drop Y" never falls off the button for a moment (#1777).
   const squadFull = useLastLoaded(seam.useYourPlayer(leagueId, first.code, useMinute()), `${leagueId}/${first.code}`)?.squadFull ?? false;
   // His stars are only ever hidden from someone with no team, too, who has no scouts to send.
   const stars = seam.useStarsOf(leagueId, first.code);
   const scouts = seam.useMyScouts(leagueId);
-  const unscouted = stars === null && scouts != null;
+  const unscouted = showsStars && stars === null && scouts != null;
   return (
     <WaiverAction
       leagueId={leagueId}

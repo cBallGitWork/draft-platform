@@ -5,11 +5,11 @@ import { lineupInGameweek } from "../lineup/lineups";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { heldCell, positionOfSlot } from "../lineup/pitch";
 import { cardOpensAt } from "../playerCard/cardPoints";
-import { cardLinesIn } from "../positions/playerLines";
-import { positionsNow } from "../positions/playerPositions";
+import { cardLinesIn, leaguePositionsNow } from "../positions/playerLines";
+import { playerPositionsNow } from "../positions/playerPositions";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
-import { position } from "../schema";
+import { leaguePosition } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
 import { heldOrNot, squadOf } from "../squads/squadPlace";
 import { shownSeasonPoints } from "./shownSeasonPoints";
@@ -22,7 +22,7 @@ import { shownSeasonPoints } from "./shownSeasonPoints";
 
 const yourPlayer = v.object({
   /** The selected player's main position, which the button names ("Compare with your AM", its stored CAM shown as S06.13 says). */
-  position,
+  position: leaguePosition,
   code: v.number(),
   name: v.string(),
 });
@@ -53,8 +53,10 @@ export const at = query({
     const { held } = await heldOrNot(ctx, squad);
     // Every row counts, a player the football sync no longer holds too, as the Squad page does (#1737).
     const squadFull = squadIsFull(squad.length, squadMaximumOf(await rulesInForceNow(ctx, leagueId)));
-    const positionsOf = await positionsNow(ctx, leagueId);
-    const main = cardOpensAt(await positionsOf(playerCode));
+    const lookup = await playerPositionsNow(ctx, leagueId);
+    const shownOf = await leaguePositionsNow(ctx, leagueId, lookup);
+    const lineOf = await cardLinesIn(ctx, leagueId, lookup);
+    const main = cardOpensAt(await shownOf(playerCode));
     if (main === null) return { player: null, squadFull };
     const nameOf = new Map(held.map(({ player }) => [player.code, player.name]));
     const named = (code: number) => ({ position: main, code, name: nameOf.get(code)! });
@@ -62,20 +64,20 @@ export const at = query({
     const next = await saveGameweekOf(ctx, leagueId, now);
     if (next.kind === "open") {
       const { starters } = await lineupInGameweek(ctx, leagueId, team._id, next.gameweek);
-      const starter = starters.find(
-        (each) => each.playerCode !== playerCode && nameOf.has(each.playerCode) && positionOfSlot(heldCell(each)) === main,
-      );
-      if (starter !== undefined) return { player: named(starter.playerCode), squadFull };
+      for (const each of starters) {
+        if (each.playerCode === playerCode || !nameOf.has(each.playerCode)) continue;
+        // A classic league's starter plays his line, whatever slot the lineup holds him in (`S22.19`).
+        const line = await lineOf(each.playerCode);
+        if ((line === undefined ? positionOfSlot(heldCell(each)) : line) === main) return { player: named(each.playerCode), squadFull };
+      }
     }
 
     const { pointsOf } = await shownSeasonPoints(ctx, leagueId, [...nameOf.keys()]);
-    const lineOf = await cardLinesIn(ctx, leagueId);
     let best: { code: number; points: number } | null = null;
     for (const code of nameOf.keys()) {
       if (code === playerCode) continue;
-      const positions = await positionsOf(code);
-      if (cardOpensAt(positions) !== main) continue;
-      const points = pointsOf(code, positions, await lineOf(code)) ?? 0;
+      if (cardOpensAt(await shownOf(code)) !== main) continue;
+      const points = pointsOf(code, await lookup.positionsOf(code), await lineOf(code)) ?? 0;
       if (best === null || points > best.points) best = { code, points };
     }
     return { player: best === null ? null : named(best.code), squadFull };

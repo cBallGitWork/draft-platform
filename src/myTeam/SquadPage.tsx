@@ -72,7 +72,7 @@ function SquadBody({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }
         {picked !== null && mailWidget}
       </div>
       <div className="flex min-w-0 grow basis-widgets flex-col gap-2 lg:grow-0">
-        {picked !== null && <SquadPlayerPanel key={picked.code} leagueId={league.leagueId} player={picked} tactics={tactics} numbers={numbers} lastGameweek={lastGameweek} onClose={() => setSelected(null)} />}
+        {picked !== null && <SquadPlayerPanel key={picked.code} leagueId={league.leagueId} player={picked} scoresRoles={squad.mode.scoresRoles} tactics={tactics} numbers={numbers} lastGameweek={lastGameweek} onClose={() => setSelected(null)} />}
         <YourEleven tactics={tactics} players={new Map(squad.players.map((player) => [player.code, player]))} selected={picked?.code ?? null} />
         {picked === null && mailWidget}
       </div>
@@ -81,9 +81,10 @@ function SquadBody({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }
 }
 
 /** Each player's position marks, as Tactics shows them (Craig, 6 Nov 2026, on #23): flagged, and
- *  out of position in the lineup the next save is for. None while no lineup is open to set. */
+ *  out of position in the lineup the next save is for. None while no lineup is open to set, nor in a classic
+ *  league, whose limits are by position alone (spec/22 `S22.8`). */
 function marksByCode(tactics: Tactics | undefined): ReadonlyMap<number, readonly PositionMark[]> {
-  if (tactics?.kind !== "open") return new Map();
+  if (tactics?.kind !== "open" || tactics.mode.classic) return new Map();
   const cellOf = new Map(tactics.lineup.starters.map((starter) => [starter.playerCode, starter]));
   return new Map(tactics.squad.map((member) => [member.playerCode, positionMarksOf(member, cellOf.get(member.playerCode) ?? null)]));
 }
@@ -114,6 +115,7 @@ function SquadPanel({ squad, tactics, selected, onSelect }: { squad: TeamSquad; 
           teamName={squad.teamName}
           rows={rows}
           unheld={squad.unheld}
+          scoresRoles={squad.mode.scoresRoles}
           lastGameweek={squad.lastGameweek}
           starting={starting}
           marks={marks}

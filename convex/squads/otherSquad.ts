@@ -1,9 +1,10 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
 import { teamColours } from "../shared/teamColours";
+import { leaguePositions } from "../positions/positionTables";
 import { cardLinesIn } from "../positions/playerLines";
 import { positionsNow } from "../positions/playerPositions";
-import { clubRecord, position } from "../schema";
+import { clubRecord, leaguePosition } from "../schema";
 import { memberOf, teamIn } from "../shared/leagueAccess";
 import { clubsByCode, hasLeft } from "../football/clubs/players";
 import { heldOrNot, squadOf } from "./squadPlace";
@@ -23,7 +24,7 @@ const otherSquadRow = v.object({
   code: v.number(),
   name: v.string(),
   fullName: v.string(),
-  positions: v.array(position),
+  positions: v.array(leaguePosition),
   club: clubRecord,
   /** Left the Premier League: he stays on the team until released. */
   gone: v.boolean(),
@@ -58,14 +59,15 @@ export const ofTeam = query({
     const players = await Promise.all(
       held.map(async ({ player }) => {
         const positions = await positionsOfNow(player.code);
+        const line = await lineOf(player.code);
         return {
           code: player.code,
           name: player.name,
           fullName: player.fullName,
-          positions,
+          positions: leaguePositions(positions, line),
           club: await clubs(player.clubCode),
           gone: hasLeft(player),
-          seasonPoints: seasonPointsOf(player.code, positions, await lineOf(player.code)),
+          seasonPoints: seasonPointsOf(player.code, positions, line),
           ...(next === null ? {} : { nextFixtures: hasLeft(player) ? [] : (next.get(player.clubCode) ?? []) }),
         };
       }),

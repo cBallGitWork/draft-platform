@@ -1,9 +1,9 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
+import { leaguePositionsNow } from "../positions/playerLines";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
-import { positionsNow } from "../positions/playerPositions";
-import { clubRecord, namedPlayer, pinnedLetter, position, tradedSide } from "../schema";
+import { clubRecord, leaguePosition, namedPlayer, pinnedLetter, tradedSide } from "../schema";
 import { takeAllOrThrow, takeShown } from "../shared/cappedRead";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../football/clubs/players";
@@ -78,7 +78,7 @@ type FiledMove = Infer<typeof filedPlayerMove> | Infer<typeof filedTrade>;
 
 /** A player in a move, by the name it was filed with, his main position and club now: each null
  *  while no feed has named one, or for a man the football data has lost. */
-const newsPlayer = namedPlayer.extend({ position: v.union(position, v.null()), club: v.union(clubRecord, v.null()) });
+const newsPlayer = namedPlayer.extend({ position: v.union(leaguePosition, v.null()), club: v.union(clubRecord, v.null()) });
 export type NewsPlayer = Infer<typeof newsPlayer>;
 const newsSide = tradedSide.omit("players").extend({ players: v.array(newsPlayer) });
 /** The gameweek the move was made for (glance.ts's `moveGameweekOf`). */
@@ -190,7 +190,7 @@ async function joiningAt(ctx: QueryCtx, leagueId: Id<"leagues">, before: NewsCur
  *  position and club. */
 async function listed(ctx: QueryCtx, league: Doc<"leagues">, moves: readonly FiledMove[]): Promise<NewsMove[]> {
   const gameweekOf = moveGameweekOf(league, await leagueDeadlines(ctx, league._id));
-  const positionsOf = await positionsNow(ctx, league._id);
+  const positionsOf = await leaguePositionsNow(ctx, league._id);
   const clubOf = clubsByCode(ctx);
   const heldNow = readOnce((code: number) => shownPlayer(ctx, code, positionsOf, clubOf));
   const named = async (player: Infer<typeof namedPlayer>): Promise<NewsPlayer> => {

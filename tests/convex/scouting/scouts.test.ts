@@ -327,6 +327,14 @@ describe("the brief in a league that plays no stars or roles (forced: none can b
     expect(prompt).not.toContain("Role stars");
     expect(prompt).toContain("Manager's formation: ST.");
   });
+
+  test("S22.8 a classic league's report is told of no formation, only who starts where", () => {
+    const mode = gameModeOf({ format: "headToHead", classic: true });
+    const prompt = reportPrompt(brief, mode);
+    expect(prompt).toContain("This league plays no formations");
+    expect(prompt).toContain("Manager's starters by position: ST."); // one-home-ok: the brief's own line, checked as Claude reads it
+    expect(prompt).not.toContain("Manager's formation");
+  });
 });
 
 describe("no other team can tell whom a manager scouts", () => {

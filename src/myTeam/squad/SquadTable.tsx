@@ -6,7 +6,7 @@ import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
 import { Placeholder } from "../../ui/Placeholder";
 import { PointsFigure } from "../../ui/PointsFigure";
 import { PositionChipRow } from "../../ui/PositionChip";
-import { hasChips, unheldPlayerWords } from "../../shared/words";
+import { hasChips, seasonPointsHead, unheldPlayerWords } from "../../shared/words";
 import type { TeamSquad } from "../seam";
 import { StatusChip } from "../../ui/StatusChip";
 import { NextMatches, NotPlayingTag } from "../SquadCells";
@@ -34,6 +34,7 @@ export function SquadTable({
   teamName,
   rows,
   unheld,
+  scoresRoles,
   lastGameweek,
   starting,
   marks,
@@ -43,6 +44,8 @@ export function SquadTable({
   teamName: string;
   rows: readonly Row[];
   unheld: readonly number[];
+  /** Whether the league plays roles (gameMode.ts), whose points the season total leaves out. */
+  scoresRoles: boolean;
   lastGameweek: number | null;
   /** The eleven's codes; null while no lineup is open to set, when nobody is benched. */
   starting: ReadonlySet<number> | null;
@@ -52,7 +55,11 @@ export function SquadTable({
   onSelect(code: number): void;
 }) {
   // The Last column's long word names the gameweek it shows, once there is one.
-  const heads = lastGameweek === null ? squadColumns : { ...squadColumns, last: { ...squadColumns.last, long: lastGameweekLong(lastGameweek) } };
+  const heads = {
+    ...squadColumns,
+    season: scoresRoles ? squadColumns.season : seasonPointsHead,
+    last: lastGameweek === null ? squadColumns.last : { ...squadColumns.last, long: lastGameweekLong(lastGameweek) },
+  };
   return (
     <div className="overflow-x-auto">
       <table aria-label={squadTableLabel(teamName)} className="w-full border-collapse">

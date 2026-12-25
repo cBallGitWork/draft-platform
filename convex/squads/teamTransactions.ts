@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { query } from "../_generated/server";
 import { nameIn } from "../mail/letterMoments";
 import { bylineNow, namesOf } from "../mail/namesNow";
-import { positionsNow } from "../positions/playerPositions";
+import { leaguePositionsNow } from "../positions/playerLines";
 import { tradedSide } from "../schema";
 import { takeShown } from "../shared/cappedRead";
 import { managerOf } from "../shared/leagueAccess";
@@ -165,7 +165,7 @@ export const ofMyTeam = query({
     const bylines = await namesOf(ctx, moves.map((row) => row.by), bylineNow);
     const all = moves.flatMap((row) => transactionOf(row, team._id, email, bylines) ?? []);
     const transactions = all.filter((transaction) => !madeFor(transaction, all));
-    const positionsOf = await positionsNow(ctx, leagueId);
+    const positionsOf = await leaguePositionsNow(ctx, leagueId);
     const clubOf = clubsByCode(ctx);
     const players = await Promise.all([...new Set(transactions.flatMap(codesIn))].map((code) => shownPlayer(ctx, code, positionsOf, clubOf)));
     return {

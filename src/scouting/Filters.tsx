@@ -1,11 +1,11 @@
-import { POSITIONS, type Position } from "../../convex/positions/positionTables";
+import type { LeaguePosition } from "../../convex/positions/positionTables";
 import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { BesideLabel } from "../ui/BesideLabel";
 import { PANEL_BODY } from "../ui/Panel";
 import { Choice } from "../ui/Choice";
 import { StatBox } from "../ui/StatBox";
-import { POSITION_NAMES } from "../shared/words";
+import { positionsPlayed } from "../shared/words";
 import { PERIODS } from "../../convex/scouting/periods";
 import type { HeldByFilter, Period, PlayersFilters, PlayersList } from "./seam";
 import {
@@ -40,6 +40,7 @@ const HELD_BY_FILTERS: readonly HeldByFilter[] = ["all", "freeAgents", "onWaiver
  *  period the figures are over on the second. */
 export function Filters({
   filters,
+  classic,
   clubs,
   filterBy,
   ownStats,
@@ -54,6 +55,8 @@ export function Filters({
   bidOrder,
 }: {
   filters: PlayersFilters;
+  /** Whether the league is a classic one, whose players each play one of five positions. */
+  classic: boolean;
   clubs: PlayersList["clubs"] | undefined;
   filterBy: (change: Partial<PlayersFilters>) => void;
   ownStats: PlayersList["ownStats"] | undefined;
@@ -94,13 +97,13 @@ export function Filters({
           <select
             id={POSITION_ID}
             value={filters.position ?? EVERY}
-            onChange={(event) => filterBy({ position: event.target.value === EVERY ? null : (event.target.value as Position) })}
+            onChange={(event) => filterBy({ position: event.target.value === EVERY ? null : (event.target.value as LeaguePosition) })}
             className="text-box"
           >
             <option value={EVERY}>{everyPositionWords}</option>
-            {POSITIONS.map((position) => (
+            {positionsPlayed(classic).map(({ position, name: positionName }) => (
               <option key={position} value={position}>
-                {POSITION_NAMES[position]}
+                {positionName}
               </option>
             ))}
           </select>

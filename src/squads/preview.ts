@@ -8,7 +8,7 @@ import { positionRank, type Position } from "../../convex/positions/positionTabl
 import { previewSeasonOf } from "../playerCard/preview";
 import { previewClubUpcoming } from "../competition/preview";
 import { previewListedPlayer, previewPlayers } from "../scouting/preview";
-import { limitsTeamNames, miniBeta, previewAtLimits, previewClubs, previewManagerNames, previewSays, previewTeamNames } from "../shared/preview";
+import { limitsTeamNames, miniBeta, previewAtLimits, previewClubs, previewManagerNames, previewPositions, previewSays, previewTeamNames } from "../shared/preview";
 import { previewIdOf } from "../shared/previewDraw";
 import { previewAutoTeam } from "../table/preview";
 import type { SquadsSeam, SquadWithWarnings, TeamPlayer } from "./seam";
@@ -123,7 +123,7 @@ const miniBetaPlayers = (teamId: SquadWithWarnings["teamId"]): TeamPlayer[] =>
     .flatMap(({ players }) => players)
     .map(({ code, name, clubShortName, gone }) => {
       const club = previewClubs.find(({ shortName }) => shortName === clubShortName)!;
-      return { code, name, fullName: name, positions: ["CM"], club, gone, next: gone ? null : nextOf(club.code), seasonPoints: gone ? null : pointsOf(code) };
+      return { code, name, fullName: name, positions: previewPositions(["CM"]), club, gone, next: gone ? null : nextOf(club.code), seasonPoints: gone ? null : pointsOf(code) };
     });
 
 const everyone = [...previewPlayers, ...dealt];

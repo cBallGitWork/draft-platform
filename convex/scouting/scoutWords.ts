@@ -73,19 +73,23 @@ export const REPORT_SYSTEM = [
   "Use only the facts given. Where a fact is missing, say so briefly rather than guess.",
 ].join(" ");
 
+/** What a classic league's brief says first, as REPORT_SYSTEM speaks of formations and roles. */
+const CLASSIC_BRIEF = "This league plays no formations, roles or role stars: each player has one position. Judge his Fit by the manager's starters at his position, and never mention formations, roles or stars.";
+
 const starsWords = (stars: Stars) => (stars === NO_DATA ? "no matches yet" : stars === UNSURE ? "too few matches to rate" : `${stars} stars`);
 const venue = (home: boolean) => (home ? "home" : "away");
 
 /** The facts a report is written from, as plain lines for Claude, in a league that plays `mode`:
  *  its role stars only where the league shows stars, and its slots' roles only where it scores them
- *  (gameMode.ts, #1582; every league does both today). */
-export function reportPrompt(brief: ScoutBrief, mode: Pick<GameMode, "showsStars" | "scoresRoles">): string {
+ *  (gameMode.ts, #1582), and in a classic league told that it plays no formations or roles (spec/22 `S22.8`). */
+export function reportPrompt(brief: ScoutBrief, mode: Pick<GameMode, "classic" | "showsStars" | "scoresRoles">): string {
   const slotWords = (slot: BriefSlot) => (mode.scoresRoles ? `${shownPosition(slot.position)} as ${slot.role}` : shownPosition(slot.position));
   const lines = [
+    ...(mode.classic ? [CLASSIC_BRIEF] : []),
     `Player: ${brief.playerName}, ${brief.clubName}. Positions: ${shownPositions(brief.positions) || "none yet"}.`,
     `Next match: ${brief.availability}${brief.availabilityReason === null ? "" : ` (${brief.availabilityReason})`}.`,
     ...(mode.showsStars ? ["Role stars: " + (brief.stars.map((each) => `${each.role} (${each.area}) ${starsWords(each.stars)}`).join("; ") || "none") + "."] : []),
-    "Manager's formation: " + (brief.shape.length === 0 ? "no lineup set yet" : brief.shape.map(slotWords).join(", ")) + ".",
+    (mode.classic ? "Manager's starters by position: " : "Manager's formation: ") + (brief.shape.length === 0 ? "no lineup set yet" : brief.shape.map(slotWords).join(", ")) + ".",
     "This season's matches, newest first:",
     ...(brief.matches.length === 0
       ? ["none"]

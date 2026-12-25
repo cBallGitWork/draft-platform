@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { autoSubs } from "../../../convex/lineup/autoSubs.ts";
 import { FIRST_INSTRUCTIONS, keptOrSwitched, SIDES } from "../../../convex/lineup/instructions.ts";
-import { ALL_CELLS, GOALKEEPER_AREA } from "../../../convex/lineup/pitch.ts";
+import { ALL_CELLS, GOALKEEPER_AREA, LINE_CELL } from "../../../convex/lineup/pitch.ts";
 import { backLineOf, FIRST_PRESETS } from "../../../convex/lineup/presets.ts";
-import { CLASSIC_SCORING, LINE_CELL } from "../../../convex/scoring/classicScoring.ts";
+import { CLASSIC_SCORING } from "../../../convex/scoring/classicScoring.ts";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring.ts";
 import { scoreMatch } from "../../../convex/scoring/scoring.ts";
 import { headToHeadTable as siteTable, TIE_BREAKS } from "../../../convex/table/standings.ts";

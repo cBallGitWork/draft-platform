@@ -18,7 +18,6 @@ export const STILL_REACHING_IN: string[] = [
   "src/mail/preview -> src/frame/topBar/topBarState",
   "src/matchup/MatchupPage -> src/leagues/access",
   "src/matchup/SidePanel -> src/myTeam/tactics/TacticsControls",
-  "src/matchup/SidePitch -> src/myTeam/tactics/lineupEdits",
   "src/myTeam/preview -> src/table/drawnTable",
   "src/scoring/Patches -> src/patches/LabReport",
   "src/scoring/ScoringPage -> src/patches/PatchBanner",

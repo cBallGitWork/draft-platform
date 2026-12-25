@@ -2,11 +2,11 @@ import { v, type Infer } from "convex/values";
 import { chipReadsNow } from "../shared/bookings";
 import { chipFlagFrom, chipFlagOf, chipFlagShape, UNFLAGGED } from "../shared/playerAvailability";
 import { query } from "../_generated/server";
+import { leaguePositions, SQUAD_GROUPS, squadGroupOf, type SquadGroup } from "../positions/positionTables";
 import { cardLinesIn } from "../positions/playerLines";
 import { positionListFrom } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
-import { SQUAD_GROUPS, squadGroupOf, type SquadGroup } from "../positions/positionTables";
-import { position } from "../schema";
+import { leaguePosition } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
 import { currentPlayersAt, findClubByCode, isCurrent } from "../football/clubs/players";
 import { MINUTES_STAT, STARTS_STAT } from "../stats/matchRecords";
@@ -37,7 +37,7 @@ const squadPlayer = v.object({
   code: v.number(),
   name: v.string(),
   fullName: v.string(),
-  positions: v.array(position),
+  positions: v.array(leaguePosition),
   /** His group (SQUAD_GROUPS), or null with no position yet. */
   group: v.union(squadGroup, v.null()),
   /** The team in this league that owns him, or null for nobody's. */
@@ -100,14 +100,15 @@ export const ofClub = query({
       const positions = positionListFrom(player.positions, how);
       const pricedAt = pointsPositions(positions, player.positions.starts);
       const line = await lineOf(player.code);
+      const shown = leaguePositions(positions, line);
       const totals = player.totals?.season === season ? player.totals.stats : {};
       const owner = ownerOf.get(player.code);
       return {
         code: player.code,
         name: player.name,
         fullName: player.fullName,
-        positions,
-        group: squadGroupOf(positions),
+        positions: shown,
+        group: squadGroupOf(shown),
         ownerTeamName: owner?.name ?? null,
         ownerTeamId: owner?._id ?? null,
         mine: owner !== undefined && owner._id === viewerTeam?._id,

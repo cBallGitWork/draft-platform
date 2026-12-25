@@ -3,12 +3,13 @@
 // stats added up for each over the season and over the last 6 and 4 gameweeks, filtered and sorted
 // by the server's own rule (listOf).
 
+import type { Position } from "../../convex/positions/positionTables";
 import type { ListedPlayer } from "../../convex/scouting/playersList";
 import { mainArea, per90FiguresIn, per90PanelOf, totalOf } from "../../convex/scouting/per90Figures";
 import { DEFAULT_PERIOD } from "../../convex/scouting/periods";
 import { cardOpensAt } from "../../convex/playerCard/cardPoints";
 import { MINUTES_STAT } from "../../convex/stats/matchRecords";
-import { previewClub, previewClubs, previewGameMode, previewSaves, previewTeamNames, proLeague } from "../shared/preview";
+import { previewClub, previewClubs, previewGameMode, previewPositions, previewSaves, previewTeamNames, proLeague } from "../shared/preview";
 import { previewSquad } from "../myTeam/tactics/preview";
 import { listFigures, listOf, NO_FIGURES, shownStat } from "../../convex/scouting/playersOrder";
 import { mostFirst, raceOrder } from "../../convex/scouting/raceOrder";
@@ -28,13 +29,18 @@ export const ARSENAL = previewClub("ARS");
 export const CHELSEA = previewClub("CHE");
 export const LIVERPOOL = previewClub("LIV");
 
+/** A player the preview's screens share: as the players list has him, and his own positions, which
+ *  price and place him whatever his league shows. */
+export type PreviewPlayer = ListedPlayer & { ownPositions: readonly Position[] };
+
 /** A preview player as the players list sends him: no figures yet, and on no waivers. */
-export const previewListedPlayer = (code: number, name: string, fullName: string, club: ListedPlayer["club"], positions: ListedPlayer["positions"], ownerTeamName: string | null = null): ListedPlayer => ({
+export const previewListedPlayer = (code: number, name: string, fullName: string, club: ListedPlayer["club"], positions: readonly Position[], ownerTeamName: string | null = null): PreviewPlayer => ({
   code,
   name,
   fullName,
   club,
-  positions,
+  positions: previewPositions(positions),
+  ownPositions: positions,
   ownerTeamName,
   onWaivers: null,
   positioned: true,
@@ -46,7 +52,7 @@ export const previewListedPlayer = (code: number, name: string, fullName: string
 
 /** One player on waivers, so the filter and the player card's claim show: a run two days off first
  *  takes him. */
-const onWaivers = (listed: ListedPlayer): ListedPlayer => ({ ...listed, onWaivers: { firstRun: { at: Date.now() + 2 * DAY_MS, skippedIf: null } } });
+const onWaivers = (listed: PreviewPlayer): PreviewPlayer => ({ ...listed, onWaivers: { firstRun: { at: Date.now() + 2 * DAY_MS, skippedIf: null } } });
 const player = previewListedPlayer;
 
 /** A preview club by its three letters, any the preview's twenty hold. */
@@ -68,7 +74,7 @@ const MINE = previewSquad
   .map(({ playerCode, name, clubShortName, positions }) => player(playerCode, name, FULL_NAMES[name] ?? name, clubOf(clubShortName), positions, proLeague.teamName))
   .toSorted((one, other) => one.code - other.code);
 
-type Man = readonly [number, string, string, ListedPlayer["positions"]];
+type Man = readonly [number, string, string, readonly Position[]];
 /** The preview manager's opponent this gameweek (previewOpponent): the matchup plays these fifteen,
  *  eleven starters, then the bench. */
 const OPPONENT_MEN: readonly Man[] = [
@@ -141,7 +147,7 @@ const FREE_MEN: readonly Man[] = [
 
 /** The Pro League's players: the manager's own, his opponent's, three more teams' and the free
  *  agents, one list every preview screen reads, so a man is owned by the same team on each (#2450). */
-export const previewPlayers: readonly ListedPlayer[] = [
+export const previewPlayers: readonly PreviewPlayer[] = [
   ...MINE,
   player(3, "Raya", "David Raya Martín", ARSENAL, ["GK"]),
   onWaivers(player(5, "James", "Reece James", CHELSEA, ["FB", "WB"])),

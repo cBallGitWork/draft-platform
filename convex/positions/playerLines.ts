@@ -9,7 +9,7 @@ import { adminOf } from "../shared/leagueAccess";
 import { findRow, heldRow, patchRow, playerPositionsNow } from "./playerPositions";
 import { hasPosition, lineFrom, type PlayerLine } from "./lines";
 import type { HowPositionsCount } from "./positionSettings";
-import type { Position } from "./positionTables";
+import { leaguePositions, type LeaguePosition, type Position } from "./positionTables";
 import type { Line } from "../shared/lineNames";
 
 // Each player's line in a classic league (spec/22, Lines), worked out from his positions row on
@@ -58,6 +58,20 @@ export async function cardLinesIn(
 ): Promise<(code: number) => Promise<Line | null | undefined>> {
   if (!isClassic(await latestRules(ctx, leagueId))) return async () => undefined;
   return (lookup ?? (await playerPositionsNow(ctx, leagueId))).lineOf;
+}
+
+/** Each player's positions now as the league shows them, by his code (lines.ts `leaguePositions`): what
+ *  every screen of a league draws, never what prices or places him. Read through `lookup` when the
+ *  caller has one. */
+export type LeaguePositionsNow = (code: number) => Promise<LeaguePosition[]>;
+export async function leaguePositionsNow(
+  ctx: QueryCtx,
+  leagueId: Id<"leagues">,
+  lookup?: Pick<Awaited<ReturnType<typeof playerPositionsNow>>, "positionsOf" | "lineOf">,
+): Promise<LeaguePositionsNow> {
+  const read = lookup ?? (await playerPositionsNow(ctx, leagueId));
+  const lineOf = await cardLinesIn(ctx, leagueId, read);
+  return async (code) => leaguePositions(await read.positionsOf(code), await lineOf(code));
 }
 
 /** Sets the line a player plays in every classic league, whatever his starts say, or with null

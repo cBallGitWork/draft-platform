@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { matchStarts } from "../../../convex/football/feed/sportmonksPositions";
 import { FORMATION_PLACES, formationPosition, isDrawn, labelPositions, placePosition, POSITIONS, positionRank, type Position } from "../../../convex/positions/positionTables";
+import { LINE_NAMES } from "../../../convex/shared/lineNames";
 import { PLAYER, recordedPositions } from "../../support/recorded/positions.payloads";
 
 test("each formation draws the lines its label counts", () => {
@@ -8,8 +9,13 @@ test("each formation draws the lines its label counts", () => {
 });
 
 test("positions rank in POSITIONS' order, and none ranks last", () => {
-  expect(POSITIONS.map(positionRank)).toEqual(POSITIONS.map((_, index) => index));
-  expect(positionRank(null)).toBe(POSITIONS.length);
+  expect(POSITIONS.toSorted((one, other) => positionRank(one) - positionRank(other))).toEqual([...POSITIONS]);
+  expect(new Set(POSITIONS.map(positionRank)).size).toBe(POSITIONS.length);
+  for (const position of [...POSITIONS, ...LINE_NAMES]) expect(positionRank(position)).toBeLessThan(positionRank(null));
+});
+
+test("S22.22 a classic league's positions rank back to front too", () => {
+  expect(LINE_NAMES.toSorted((one, other) => positionRank(one) - positionRank(other))).toEqual([...LINE_NAMES]);
 });
 
 test("spec/06's two fixed rows: a 4-2-3-1's deepest two are CDM, a 4-3-3's three are CM", () => {

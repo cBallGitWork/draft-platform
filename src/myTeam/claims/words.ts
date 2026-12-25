@@ -2,7 +2,7 @@
 // one place for Craig to change in the pull request. League settings' Waivers tab says the order's
 // and the runs' the same way.
 
-import { type Position, shownPosition } from "../../../convex/positions/positionTables";
+import { type LeaguePosition, shownPosition } from "../../../convex/positions/positionTables";
 import type { WaiverOrderType } from "../../../convex/rules/leagueRulesShape";
 import { PERIOD_GAMEWEEKS } from "../../../convex/scouting/periods";
 import { placeWords, pointsShort } from "../header/words";
@@ -65,7 +65,7 @@ export const claimInLabel = "In";
 export const dropLabel = "Out";
 export { chooseDropWords, dropNobodyWords } from "../../shared/words";
 /** A player the Out list offers, in one line as a browser's list takes: "ST Calvert-Lewin, LEE". */
-export const dropOptionWords = ({ name, positions: [main], club }: { name: string; positions: readonly Position[]; club: { shortName: string } }) =>
+export const dropOptionWords = ({ name, positions: [main], club }: { name: string; positions: readonly LeaguePosition[]; club: { shortName: string } }) =>
   `${main === undefined ? "" : `${shownPosition(main)} `}${name}, ${club.shortName}`;
 export const moveUpWords = "Move up";
 export const moveDownWords = "Move down";

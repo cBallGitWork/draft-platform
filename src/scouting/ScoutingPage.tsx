@@ -158,12 +158,15 @@ function PlayersTab({
     if (comparing) setCompare(NO_COMPARE);
     read(report);
   };
+  // A league that plays no roles shows no role fits (spec/22 `S22.8`).
+  const showsStars = list?.mode.showsStars ?? true;
   const filterBy = (change: Partial<PlayersFilters>) => setFilters({ ...filters, ...change });
   return (
     <div className="grid items-start gap-2 lg:grid-cols-scouting">
       <section aria-label={PLAYERS_TITLE} className="min-w-0 bg-panel">
         <Filters
           filters={filters}
+          classic={list?.mode.classic ?? false}
           clubs={list?.clubs}
           ownStats={list?.ownStats}
           scored={list?.scored}
@@ -205,11 +208,12 @@ function PlayersTab({
       <div className="flex min-w-0 flex-col gap-2">
         {/* Compare takes his panel's place at the top of the column (the approved picture); closing it brings the panel back. */}
         {reading !== null && (
-          <OpenReport key={`${reading.playerCode}-${reading.writtenAt}`} leagueId={league.leagueId} report={reading} player={reported ?? null} shortlisted={shortlisted.has(reading.playerCode)} seam={seam} close={() => read(null)} />
+          <OpenReport key={`${reading.playerCode}-${reading.writtenAt}`} leagueId={league.leagueId} showsStars={showsStars} report={reading} player={reported ?? null} shortlisted={shortlisted.has(reading.playerCode)} seam={seam} close={() => read(null)} />
         )}
         {reading === null && shownSelected !== null && compare.kind !== "two" && (
           <SelectedPlayer
             key={shownSelected.code}
+            showsStars={showsStars}
             leagueId={league.leagueId}
             player={shownSelected}
             pointsSeason={list?.pointsSeason ?? null}
@@ -229,6 +233,7 @@ function PlayersTab({
         {reading === null && compare.kind === "two" && (
           <ComparePanel
             key={compare.codes.join()}
+            showsStars={showsStars}
             leagueId={league.leagueId}
             comparison={comparison}
             pointsSeason={list?.pointsSeason ?? null}

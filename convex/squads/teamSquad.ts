@@ -1,9 +1,10 @@
 import { v, type Infer } from "convex/values";
 import { query, type QueryCtx } from "../_generated/server";
+import { leaguePositions, positionRank } from "../positions/positionTables";
 import { cardLinesIn } from "../positions/playerLines";
 import { playerPositionsNow } from "../positions/playerPositions";
-import { positionRank } from "../positions/positionTables";
-import { clubRecord, position } from "../schema";
+import { gameModeOf, gameModeShape } from "../rules/gameMode";
+import { clubRecord, leaguePosition } from "../schema";
 import { managerOf } from "../shared/leagueAccess";
 import { premierLeagueOnly } from "../shared/competitions";
 import { chipReadsNow } from "../shared/bookings";
@@ -77,7 +78,7 @@ const squadRow = v.object({
   code: v.number(),
   name: v.string(),
   fullName: v.string(),
-  positions: v.array(position),
+  positions: v.array(leaguePosition),
   club: clubRecord,
   /** Left the Premier League: he stays on the team until released. */
   gone: v.boolean(),
@@ -127,6 +128,8 @@ export const teamSquad = v.object({
   scheduleGameweeks: v.array(v.number()),
   /** The Rules view's rows: the squad against each of the league's squad limits (squadRulesView.ts). */
   limits: v.array(squadLimit),
+  /** What the league plays, for the role parts (#1582). */
+  mode: gameModeShape,
 });
 export type TeamSquad = Infer<typeof teamSquad>;
 
@@ -171,9 +174,10 @@ export const ofMyTeam = query({
     const players = await Promise.all(
       held.map(async ({ row, player }) => {
         const positions = await positionsOfNow(player.code);
+        const line = await lineOf(player.code);
         const stats = season === null ? null : squadStats(await playerSeasonTotals(ctx, season, player.code));
-        const seasonPoints = seasonPointsOf(player.code, positions, await lineOf(player.code));
-        return { player, number: shirtNumber(row.number, player), positions, club: await clubs(player.clubCode), matches: await price(player.code, positions), stats, seasonPoints, flag: await chipFlagOf(ctx, player, chipReads) };
+        const seasonPoints = seasonPointsOf(player.code, positions, line);
+        return { player, number: shirtNumber(row.number, player), positions: leaguePositions(positions, line), club: await clubs(player.clubCode), matches: await price(player.code, positions), stats, seasonPoints, flag: await chipFlagOf(ctx, player, chipReads) };
       }),
     );
     const clubCodes = new Set(players.map(({ player }) => player.clubCode));
@@ -202,6 +206,7 @@ export const ofMyTeam = query({
     const rules = await rulesInForceNow(ctx, leagueId);
     return {
       teamName: team.name,
+      mode: gameModeOf(rules),
       lastGameweek,
       players: rows,
       unheld,
@@ -209,7 +214,7 @@ export const ofMyTeam = query({
       scheduleGameweeks: schedule.gameweeks,
       scheduleFrom: saves.map((save) => ({ from: save.from, gameweek: save.kind === "open" ? save.gameweek : null })),
       limits: squadLimits(
-        await Promise.all(rows.map(async (row) => ({ ...row, minimumAreas: await minimumAreasOf(row.code) }))),
+        await Promise.all(rows.map(async (row) => ({ ...row, positions: await positionsOfNow(row.code), minimumAreas: await minimumAreasOf(row.code) }))),
         unheld.length,
         rules?.squad ?? null,
       ),

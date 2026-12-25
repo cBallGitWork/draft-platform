@@ -6,8 +6,8 @@ import type { Availability } from "../../convex/shared/playerAvailability";
 import type { FlaggedStarter } from "../../convex/home/yourGameweek";
 import { DRAFT_LIST_MOST } from "../../convex/draft/draftLimits";
 import { AREA_PLAYER_WORDS, AREA_WORDS } from "../../convex/lineup/pitchWords";
-import type { Position } from "../../convex/positions/positionTables";
-import type { Line } from "../../convex/shared/lineNames";
+import { POSITIONS, type LeaguePosition, type Position } from "../../convex/positions/positionTables";
+import { LINE_NAMES, type Line } from "../../convex/shared/lineNames";
 import type { TradedSide } from "../../convex/schema";
 import { UNREAD_COUNTED } from "../../convex/mail/mailLimits";
 import { andListWords, LOCALE } from "../../convex/shared/moments";
@@ -47,6 +47,13 @@ export const POSITION_NAMES: Record<Position, string> = {
 
 /** A classic league's position by name, for its chip's hover (convex/shared/lineNames.ts has the codes). */
 export const LINE_WORDS: Record<Line, string> = { GK: POSITION_NAMES.GK, DEF: "Defender", CM: "Midfielder", AM: POSITION_NAMES.CAM, FWD: "Forward" };
+
+/** Every position a league shows by name: ours, and the classic ones we have no position for. */
+export const LEAGUE_POSITION_NAMES: Record<LeaguePosition, string> = { ...LINE_WORDS, ...POSITION_NAMES };
+
+/** The positions a league's players play, back to front, each by name: ours, or a classic league's (spec/22 `S22.22`). */
+export const positionsPlayed = (classic: boolean): readonly { position: LeaguePosition; name: string }[] =>
+  classic ? LINE_NAMES.map((position) => ({ position, name: LINE_WORDS[position] })) : POSITIONS.map((position) => ({ position, name: POSITION_NAMES[position] }));
 
 /** What a role rewards and costs, in words, never figures (Craig, 2 Dec 2026): "Rewards tackles
  *  won and interceptions; costs dribbled past", on Tactics and in the Guide alike. */

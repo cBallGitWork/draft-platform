@@ -4,8 +4,8 @@
 
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { previewSays, proLeague } from "../../shared/preview";
-import type { ListedPlayer } from "../../../convex/scouting/playersList";
 import { ratedRoles } from "../../../convex/stars/stars";
+import type { PreviewPlayer } from "../preview";
 import type { MyScouts, ScoutsSeam, ScoutTrip } from "./seam";
 
 const PALMER = 4;
@@ -55,10 +55,10 @@ const MINE: MyScouts = {
 const send = previewSays("no scout was sent");
 
 /** Made-up stars, half a star to five from his code and the role's place, for every role he plays. */
-const starsOf = ({ code, positions }: ListedPlayer) => ratedRoles(positions).map(({ area, role }, index) => ({ area, role, stars: 0.5 + ((code * 7 + index * 3) % 10) / 2 }));
+const starsOf = ({ code, ownPositions }: PreviewPlayer) => ratedRoles(ownPositions).map(({ area, role }, index) => ({ area, role, stars: 0.5 + ((code * 7 + index * 3) % 10) / 2 }));
 
 /** A scouts seam over `players`. */
-export function previewScoutsOf(players: readonly ListedPlayer[]): ScoutsSeam {
+export function previewScoutsOf(players: readonly PreviewPlayer[]): ScoutsSeam {
   const scouted = new Set(TRIPS.filter((trip) => trip.report !== null).map(({ playerCode }) => playerCode));
   const stars = new Map(players.filter(({ code, ownerTeamName }) => ownerTeamName === proLeague.teamName || scouted.has(code)).map((player) => [player.code, starsOf(player)]));
   return {

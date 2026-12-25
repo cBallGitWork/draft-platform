@@ -195,7 +195,7 @@ function Actions({ league, card, seam }: { league: LeagueSummary; card: PlayerCa
   return (
     <>
       <ShortlistAction leagueId={league.leagueId} playerCode={card.code} gone={card.gone} seam={seam} />
-      <ScoutAction leagueId={league.leagueId} playerCode={card.code} gone={card.gone} seam={seam} />
+      <ScoutAction leagueId={league.leagueId} playerCode={card.code} gone={card.gone} seam={seam} showsStars={card.mode.showsStars} />
       {card.ownerTeamId !== null ? (
         <Link {...offerForLink(card.ownerTeamId, card.code)} className="secondary-action">
           {offerTradeWords}

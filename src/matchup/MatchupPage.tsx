@@ -75,7 +75,7 @@ function HeadToHeadMatchup({ league, seam, matchup }: { league: LeagueSummary; s
           <TeamOverrides key={gameweek} leagueId={league.leagueId} gameweek={gameweek} seam={seam} layout={layout} />
         )
       : null;
-    return <ScoredMatchup leagueId={league.leagueId} game={game} stepper={stepper} gameSwitch={gameSwitch} overrides={overrides} />;
+    return <ScoredMatchup leagueId={league.leagueId} mode={matchup.mode} game={game} stepper={stepper} gameSwitch={gameSwitch} overrides={overrides} />;
   }
   return (
     <>
@@ -113,12 +113,14 @@ function pickedMan(sides: readonly MatchupSide[], picked: number | null) {
 
 function ScoredMatchup({
   leagueId,
+  mode,
   game: { team, opponent, commentary, version, pointsDelayed, stats },
   stepper,
   gameSwitch,
   overrides,
 }: {
   leagueId: string;
+  mode: HeadToHead["mode"];
   game: Scored;
   stepper: ReactNode;
   gameSwitch: ReactNode;
@@ -143,14 +145,14 @@ function ScoredMatchup({
     <>
       <ScoredHead stepper={stepper} team={team} opponent={opponent} gameSwitch={gameSwitch} overrides={overrides} pointsDelayed={pointsDelayed} />
       <div className="grid grid-cols-1 gap-2 lg:grid-cols-matchup">
-        <SidePanel side={team} picking={picking} />
+        <SidePanel side={team} classic={mode.classic} picking={picking} />
         {/* On the desk it runs to the foot of the pitches beside it, whatever it holds, its lines
             scrolling within it (the approved picture). */}
         <div className="relative min-w-0">
           <div className="flex flex-col gap-2 lg:absolute lg:inset-0 lg:overflow-y-auto">
             {open !== undefined && <PlayerBreakdown leagueId={leagueId} slot={open.slot} teamName={open.teamName} version={version} close={() => setPicked(null)} />}
             {shown === "stats" ? (
-              <StatsView sides={[team, opponent]} stats={stats} picking={picking} heading={tabs} />
+              <StatsView sides={[team, opponent]} stats={stats} scoresRoles={mode.scoresRoles} picking={picking} heading={tabs} />
             ) : (
               <Vidiprinter
                 commentary={commentary}
@@ -166,7 +168,7 @@ function ScoredMatchup({
             )}
           </div>
         </div>
-        <SidePanel side={opponent} picking={picking} />
+        <SidePanel side={opponent} classic={mode.classic} picking={picking} />
       </div>
     </>
   );

@@ -1,5 +1,4 @@
-import type { Area, Cell } from "../lineup/pitch";
-import type { Line } from "../shared/lineNames";
+import type { Area } from "../lineup/pitch";
 import type { StoredScoringSet } from "./scoringSetShape";
 import {
   ASSISTS,
@@ -26,15 +25,6 @@ import {
 // classic league scores with in place of the site's set. A player is scored by his line's row,
 // whatever slot he fills (`S22.19`): scoreMatch prices him at his line's cell (`LINE_CELL`), so
 // the set is priced by area, each line's area holding its row. Data, as the site's set is.
-
-/** Where a player is priced in a classic league: his line's own area, in its centre lane. */
-export const LINE_CELL: Readonly<Record<Line, Cell>> = {
-  GK: { area: "goalkeeper", lane: "centre" },
-  DEF: { area: "defence", lane: "centre" },
-  CM: { area: "midfield", lane: "centre" },
-  AM: { area: "attackingMidfield", lane: "centre" },
-  FWD: { area: "attack", lane: "centre" },
-};
 
 /** A row of spec/22's table, in its order (FWD, AM, CM, DEF, GK), spread over the six areas. The
  *  defensive midfield area, which no line is priced at, takes CM's, the line its CDMs are in. */

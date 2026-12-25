@@ -3,9 +3,9 @@ import type { ScoringSet } from "../scoring/scoringSet";
 import type { LeagueRules } from "./leagueRulesShape";
 
 // What a league plays, asked in one place (#1582; Craig, 11 Nov 2026: "dont build classic mode yet
-// but these flags will be handy"). Every league plays roles, team instructions and stars, and the
-// higher score wins; whether it has matchups is its format, and whether it is classic (spec/22) is
-// picked when it is made. Classic changes no other answer yet: its own slices of #2442 will.
+// but these flags will be handy"). The higher score wins in every league; whether it has matchups is
+// its format, and whether it is classic (spec/22) is picked when it is made: a classic one plays no
+// roles or team instructions (`S22.8`), so it shows no stars, which rate roles.
 // Pure: no I/O, so the screens read it too.
 
 /** What a league plays in a gameweek, by its rules then, as the queries behind its role parts send
@@ -31,13 +31,14 @@ export const isClassic = (rules: Pick<LeagueRules, "classic">): boolean => rules
 
 /** What a league with these rules plays. */
 export function gameModeOf(rules: Pick<LeagueRules, "format" | "classic">): GameMode {
+  const classic = isClassic(rules);
   return {
-    scoresRoles: true,
-    scoresInstructions: true,
-    showsStars: true,
+    scoresRoles: !classic,
+    scoresInstructions: !classic,
+    showsStars: !classic,
     hasMatchups: rules.format === "headToHead",
     higherWins: true,
-    classic: isClassic(rules),
+    classic,
   };
 }
 

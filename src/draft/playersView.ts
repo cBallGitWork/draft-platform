@@ -3,7 +3,7 @@
 // (convex/draft/draftPlayers.ts `figures`), kept by the position tab and Find, and sorted by the
 // column head pressed, opening on the site's ranking. Pure, so the tests and the screen share it.
 
-import type { Position } from "../../convex/positions/positionTables";
+import type { LeaguePosition } from "../../convex/positions/positionTables";
 import { byName, compareFigures } from "../../convex/scouting/playersOrder";
 import type { OverviewStat } from "../../convex/draft/draftPlayers";
 import { folded } from "../../convex/shared/foldedLetters";
@@ -51,7 +51,7 @@ const found = (player: ListedPlayer, text: string) =>
   [player.name, player.fullName, player.club.name, player.club.shortName].some((each) => folded(each).includes(text));
 
 /** The players the position tab (null for All) and Find keep. */
-export function keptPlayers<Player extends ListedPlayer>(players: readonly Player[], position: Position | null, find: string): Player[] {
+export function keptPlayers<Player extends ListedPlayer>(players: readonly Player[], position: LeaguePosition | null, find: string): Player[] {
   const text = folded(find.trim());
   return players.filter((player) => (position === null || player.positions.includes(position)) && (text === "" || found(player, text)));
 }

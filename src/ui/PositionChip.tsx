@@ -1,7 +1,7 @@
 import { Fragment } from "react";
-import { type Position, shownPosition } from "../../convex/positions/positionTables";
+import { type LeaguePosition, shownPosition } from "../../convex/positions/positionTables";
 import type { Line } from "../../convex/shared/lineNames";
-import { LINE_WORDS, noPositionWords, POSITION_NAMES } from "../shared/words";
+import { LEAGUE_POSITION_NAMES, LINE_WORDS, noPositionWords } from "../shared/words";
 
 // A position's code on a square solid chip in its area's colour (plate.md, Marks: position chips):
 // the Tactics tab's Selection table, its panels and the formation window. Whole class strings, so
@@ -19,8 +19,11 @@ const MIDFIELD: AreaColours = { fill: "bg-area-midfield", ink: "text-ground", te
 const ATTACKING_MIDFIELD: AreaColours = { fill: "bg-area-attacking-midfield", ink: "text-fact", text: null };
 const ATTACK: AreaColours = { fill: "bg-area-attack", ink: "text-ground", text: "text-area-attack" };
 
-const CHIP_COLOURS: Record<Position, AreaColours> = {
+/** Each position's, and each classic line's (spec/22 S22.3; the approved classic Tactics picture): GK
+ *  and CM are one of each, in one colour. */
+const CHIP_COLOURS: Record<LeaguePosition, AreaColours> = {
   GK: GOALKEEPER,
+  DEF: DEFENCE,
   CB: DEFENCE,
   FB: DEFENCE,
   WB: DEFENCE,
@@ -31,30 +34,27 @@ const CHIP_COLOURS: Record<Position, AreaColours> = {
   W: ATTACKING_MIDFIELD,
   SS: ATTACKING_MIDFIELD,
   ST: ATTACK,
+  AM: ATTACKING_MIDFIELD,
+  FWD: ATTACK,
 };
 
-/** A classic league's positions, one to a player (spec/22 S22.3; the approved classic Tactics picture). */
-const LINE_COLOURS: Record<Line, AreaColours> = { GK: GOALKEEPER, DEF: DEFENCE, CM: MIDFIELD, AM: ATTACKING_MIDFIELD, FWD: ATTACK };
-
-/** A classic position's fill alone, for the rule under a man's name on the pitch. */
-export const lineFillOf = (line: Line) => LINE_COLOURS[line].fill;
-
-/** A chip's fill alone, for a mark in its colour with no code on it (a formation's thumbnail). */
-export const chipFillOf = (label: Position) => CHIP_COLOURS[label].fill;
+/** A chip's fill alone, for a mark in its colour with no code on it (a formation's thumbnail, the
+ *  rule under a man's name on a classic pitch). */
+export const chipFillOf = (label: LeaguePosition) => CHIP_COLOURS[label].fill;
 
 /** A chip's fill and ink, for a strip in its area's colour with words on it (a matchup tile's). */
-export const chipColoursOf = (label: Position) => CHIP_COLOURS[label];
+export const chipColoursOf = (label: LeaguePosition) => CHIP_COLOURS[label];
 
 /** A chip greyed out with its row, such as a player a draft pick can't take (the approved draft
  *  room picture). */
 const DIMMED = "opacity-50";
 
 /** One position's chip, named in full on hover and for screen readers; `dimmed` greys it out with
- *  its row. */
-export function PositionChip({ label, dimmed = false }: { label: Position; dimmed?: boolean }) {
+ *  its row, and `name` is its name where the league has another for it (a classic league's CM). */
+export function PositionChip({ label, name = LEAGUE_POSITION_NAMES[label], dimmed = false }: { label: LeaguePosition; name?: string; dimmed?: boolean }) {
   const { fill, ink } = CHIP_COLOURS[label];
   return (
-    <abbr title={POSITION_NAMES[label]} className={`inline-block min-w-chip px-1 text-center font-bold no-underline ${fill} ${ink}${dimmed ? ` ${DIMMED}` : ""}`}>
+    <abbr title={name} className={`inline-block min-w-chip px-1 text-center font-bold no-underline ${fill} ${ink}${dimmed ? ` ${DIMMED}` : ""}`}>
       {shownPosition(label)}
     </abbr>
   );
@@ -62,7 +62,7 @@ export function PositionChip({ label, dimmed = false }: { label: Position; dimme
 
 /** A classic league's chip for a player's position, or an empty outlined one, the same size, for a
  *  player with none yet (S22.21). */
-export function LineChip({ line }: { line: Line | null }) {
+export function LineChip({ line, dimmed }: { line: Line | null; dimmed?: boolean }) {
   if (line === null) {
     return (
       <abbr title={noPositionWords} className="inline-block min-w-chip px-1 no-underline outline-1 -outline-offset-1 outline-soft">
@@ -70,22 +70,17 @@ export function LineChip({ line }: { line: Line | null }) {
       </abbr>
     );
   }
-  const { fill, ink } = LINE_COLOURS[line];
-  return (
-    <abbr title={LINE_WORDS[line]} className={`inline-block min-w-chip px-1 text-center font-bold no-underline ${fill} ${ink}`}>
-      {line}
-    </abbr>
-  );
+  return <PositionChip label={line} name={LINE_WORDS[line]} dimmed={dimmed} />;
 }
 
 /** A chip for each position a player holds, in his order; the caller lays them out. */
-export function PositionChips({ positions }: { positions: readonly Position[] }) {
+export function PositionChips({ positions }: { positions: readonly LeaguePosition[] }) {
   return positions.map((position) => <PositionChip key={position} label={position} />);
 }
 
 /** The same side by side in a table's cell or a panel's line, a sliver between them as the approved
  *  Squad picture draws them, and a space for whatever reads the words. */
-export function PositionChipRow({ positions }: { positions: readonly Position[] }) {
+export function PositionChipRow({ positions }: { positions: readonly LeaguePosition[] }) {
   return (
     <span className="flex gap-0.5">
       {positions.map((position, index) => (

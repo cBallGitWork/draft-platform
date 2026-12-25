@@ -3,7 +3,7 @@ import { gameModeShape } from "../rules/gameMode";
 import { playingState } from "../football/matches/matchScores";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
 import { areaShape, laneShape, slotLabel } from "../lineup/pitchShape";
-import { scoreRead } from "../schema";
+import { line, scoreRead } from "../schema";
 import { instructionLines, namedCategories, roleLine } from "../scoring/breakdownShape";
 import { roleRunShape } from "../scoring/scoringSetShape";
 import { teamColours } from "../shared/teamColours";
@@ -90,6 +90,9 @@ const slot = v.object({
   name: v.string(),
   /** The area he is priced in: his slot, the one he came on in, or his bench cell's. */
   area: areaShape,
+  /** His line at the deadline in a classic league, his position there (spec/22 `S22.22`), null with none;
+   *  absent in any other. */
+  line: v.optional(v.union(line, v.null())),
   /** His club, whose colours his shirt wears; null for one the football sync doesn't hold. */
   clubCode: v.union(v.number(), v.null()),
   /** His club's name and three letters, written after his name in the Stats view (spec/10
@@ -123,14 +126,15 @@ const role = v.object({ key: v.string(), name: v.string() });
 const place = v.object({ lane: laneShape, label: slotLabel });
 export type MatchupPlace = Infer<typeof place>;
 
-/** A starter: a slot, his role (the one he was given, or the slot's first) and where he plays it. */
-const starter = slot.extend({ role, place });
+/** A starter: a slot, his role (the one he was given, or the slot's first; null in a classic league,
+ *  which plays none, `S22.8`) and where he plays it. */
+const starter = slot.extend({ role: v.union(role, v.null()), place });
 export type MatchupStarter = Infer<typeof starter>;
 
 /** A bench player: a slot, and once he has come on the role he plays (spec/05 Auto-subs), the
  *  empty slot's or in his own area his best-star one at the deadline (#11), and the slot he came on
  *  in, whose label and run are then his, not the man's he replaced (Craig, 6 Nov 2026; #850). Both
- *  null until then. */
+ *  null until then, and his role always in a classic league. */
 const benchSlot = slot.extend({ role: v.union(role, v.null()), place: v.union(place, v.null()) });
 export type MatchupBenchSlot = Infer<typeof benchSlot>;
 

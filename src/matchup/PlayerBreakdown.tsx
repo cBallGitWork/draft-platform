@@ -9,7 +9,7 @@ import { ClubMark } from "../ui/ClubName";
 import { MoreLink } from "../ui/MoreLink";
 import { CloseButton, Panel, PanelNote } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
-import type { TileMan } from "./PlayerTile";
+import { chipPositionOf, type TileMan } from "./PlayerTile";
 import {
   adjustmentWords,
   breakdownMatchParts,
@@ -37,6 +37,7 @@ import {
 // of the matchup's centre column, over the vidiprinter (the approved picture; #1026).
 
 export function PlayerBreakdown({ leagueId, slot, teamName, version, close }: { leagueId: string; slot: TileMan; teamName: string; version: string | null; close(): void }) {
+  const position = chipPositionOf(slot);
   const priced = slot.breakdown.some(({ points }) => points !== null);
   return (
     <Panel
@@ -46,7 +47,7 @@ export function PlayerBreakdown({ leagueId, slot, teamName, version, close }: { 
         // His slot's chip, his name, then his role and team (the approved picture: "ST Wood Target man, Kroos Control").
         <span className="flex items-center gap-2">
           {/* Spaces between, so the panel's name reads "ST Wood Target man, Kroos Control". */}
-          {slot.place !== null && <PositionChip label={slot.place.label} />} <span>{slot.name}</span>{" "}
+          {slot.place !== null && position !== null && <PositionChip label={position} />} <span>{slot.name}</span>{" "}
           <span className="text-data font-normal text-soft">{breakdownRoleWords(slot.role?.name ?? null, teamName)}</span>
         </span>
       }
