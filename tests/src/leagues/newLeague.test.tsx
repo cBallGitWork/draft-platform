@@ -33,7 +33,7 @@ async function typeMaxTeams(maxTeams: string) {
   await userEvent.type(maxTeamsBox(), maxTeams);
 }
 
-const openTab = async (tab: NewLeagueTab) => userEvent.click(await screen.findByRole("button", { name: newLeagueTabWords[tab] }));
+const openLeagueTab = async (tab: NewLeagueTab) => userEvent.click(await screen.findByRole("button", { name: newLeagueTabWords[tab] }));
 const createButton = () => screen.getByRole("button", { name: newLeagueLabels.create }) as HTMLButtonElement;
 const noCommissionerTick = () => screen.getByRole("checkbox", { name: `${noCommissionerWords}. ${newLeagueLabels.noCommissioner}` });
 
@@ -41,7 +41,7 @@ const noCommissionerTick = () => screen.getByRole("checkbox", { name: `${noCommi
 async function fillIn({ name = "Mini beta", maxTeams = "4", commissionerEmail = "commish@example.com" } = {}) {
   await userEvent.type(await screen.findByRole("textbox", { name: newLeagueLabels.name }), name);
   await typeMaxTeams(maxTeams);
-  await openTab("commissioner");
+  await openLeagueTab("commissioner");
   await userEvent.type(screen.getByRole("textbox", { name: newLeagueLabels.commissionerEmail }), commissionerEmail);
   await userEvent.click(screen.getByRole("button", { name: newLeagueLabels.create }));
 }
@@ -66,7 +66,7 @@ describe("creating a league", () => {
     const app = openApp(NEW_LEAGUE_PATH, admin);
     await userEvent.type(await screen.findByRole("textbox", { name: newLeagueLabels.name }), "Mini beta");
     await typeMaxTeams("4");
-    await openTab("commissioner");
+    await openLeagueTab("commissioner");
     await userEvent.click(noCommissionerTick());
     expect(screen.getByText(needsWords.setUpEmail)).toBeTruthy();
     await userEvent.type(screen.getByRole("textbox", { name: newLeagueLabels.setUpEmail }), "setup@example.com");
@@ -81,7 +81,7 @@ describe("creating a league", () => {
     await fillIn();
 
     expect((await screen.findByRole("alert")).textContent).toBe(refusals.notAdmin);
-    await openTab("league");
+    await openLeagueTab("league");
     expect((screen.getByRole("textbox", { name: newLeagueLabels.name }) as HTMLInputElement).value).toBe("Mini beta");
     expect(app.path()).toBe(NEW_LEAGUE_PATH);
   });
@@ -118,7 +118,7 @@ describe("creating a league", () => {
 
     expect(document.getElementById(nameBox.getAttribute("aria-describedby") ?? "")?.textContent).toBe(`Up to ${LEAGUE_NAME_MAX} characters.`);
     // The approved picture of 25 Dec 2026 moved the email's line from under Create the league to under the email.
-    await openTab("commissioner");
+    await openLeagueTab("commissioner");
     const emailBox = screen.getByRole("textbox", { name: newLeagueLabels.commissionerEmail });
     expect(document.getElementById(emailBox.getAttribute("aria-describedby") ?? "")?.textContent).toBe(createLeagueHint);
     expect(screen.getAllByText(createLeagueHint)).toHaveLength(1);
@@ -137,14 +137,14 @@ describe("creating a league", () => {
 
   it("S22.2: makes a classic league when Classic is picked, saying what each mode is and that it can't be changed", async () => {
     const app = openApp(NEW_LEAGUE_PATH, admin);
-    await openTab("game");
+    await openLeagueTab("game");
     expect(screen.getByRole("radio", { name: gameModeWords.normal })).toHaveProperty("checked", true);
     expect(screen.getByText(gameModeHints.normal)).toBeTruthy();
     expect(screen.getByText(gameModeFixedWords)).toBeTruthy();
 
     await userEvent.click(screen.getByRole("radio", { name: gameModeWords.classic }));
     expect(screen.getByText(gameModeHints.classic)).toBeTruthy();
-    await openTab("league");
+    await openLeagueTab("league");
     await fillIn();
 
     expect(app.leagues.createLeague).toHaveBeenCalledWith(expect.objectContaining({ name: "Mini beta", classic: true }));
@@ -152,7 +152,7 @@ describe("creating a league", () => {
 
   it("shows the competitions as a placeholder: the Premier League ticked, neither to be changed (#1429)", async () => {
     openApp(NEW_LEAGUE_PATH, admin);
-    await openTab("game");
+    await openLeagueTab("game");
     const tick = (name: string) => screen.getByRole("checkbox", { name });
 
     expect(tick(PREMIER_LEAGUE_TITLE)).toMatchObject({ checked: true, disabled: true });
@@ -169,13 +169,13 @@ describe("creating a league", () => {
     await typeMaxTeams("21");
     expect(screen.getByText(needsWords.maxTeams)).toBeTruthy();
     await typeMaxTeams("4");
-    await openTab("commissioner");
+    await openLeagueTab("commissioner");
     expect(screen.getByText(needsWords.commissionerEmail)).toBeTruthy();
     expect(createButton().disabled).toBe(true);
 
     await userEvent.type(screen.getByRole("textbox", { name: newLeagueLabels.commissionerEmail }), "commish@example.com");
     expect(createButton().disabled).toBe(false);
-    await openTab("league");
+    await openLeagueTab("league");
     expect(screen.getByRole("textbox", { name: newLeagueLabels.name })).toHaveProperty("value", "Mini beta");
     expect(maxTeamsBox()).toHaveProperty("value", "4");
   });
