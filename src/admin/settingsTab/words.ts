@@ -62,7 +62,7 @@ export const removeBookingLimitWords = "Remove";
 export const bookingLimitLabel = (competition: string, row: number, column: Exclude<keyof typeof bookingLimitColumns, "remove">) =>
   `${competition}, limit ${row + 1}: ${bookingLimitColumns[column].long.toLowerCase()}`;
 
-const countOf =(count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
+const countOf = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
 /** Minutes typed, as hours and minutes: "6 hours 30 minutes"; nothing for no whole number. */
 export function lengthWords(typed: string): string {
   const minutes = Number(typed);

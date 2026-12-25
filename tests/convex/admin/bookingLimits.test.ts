@@ -53,9 +53,10 @@ test("S05.60: a competition saved with no limits has none, not the defaults", as
 });
 
 test.each([
-  ["a booking count of 0", [{ bookings: 0, banMatches: 1 }], bookingLimitRefusals.notWhole(0)],
-  ["a ban of 1.5 matches", [{ bookings: 5, banMatches: 1.5 }], bookingLimitRefusals.notWhole(1.5)],
-  ["a cut-off at match 0", [{ bookings: 5, banMatches: 1, byClubMatch: 0 }], bookingLimitRefusals.notWhole(0)],
+  ["a booking count of 0", [{ bookings: 0, banMatches: 1 }], bookingLimitRefusals.notWhole(0, "bookings")],
+  ["a ban of 1.5 matches", [{ bookings: 5, banMatches: 1.5 }], bookingLimitRefusals.notWhole(0, "ban")],
+  ["a cut-off at match 0", [{ bookings: 5, banMatches: 1, byClubMatch: 0 }], bookingLimitRefusals.notWhole(0, "match")],
+  ["a cleared box on the second limit", [{ bookings: 5, banMatches: 1, byClubMatch: 19 }, { bookings: Number.NaN, banMatches: 2 }], bookingLimitRefusals.notWhole(1, "bookings")],
   ["bookings that don't rise", [{ bookings: 5, banMatches: 1, byClubMatch: 19 }, { bookings: 5, banMatches: 2 }], bookingLimitRefusals.bookingsNotRising],
   ["cut-offs that don't rise", [{ bookings: 5, banMatches: 1, byClubMatch: 19 }, { bookings: 10, banMatches: 2, byClubMatch: 19 }], bookingLimitRefusals.matchesNotRising],
   ["an all-season limit before the last", [{ bookings: 5, banMatches: 1 }, { bookings: 10, banMatches: 2, byClubMatch: 32 }], bookingLimitRefusals.allSeasonNotLast],

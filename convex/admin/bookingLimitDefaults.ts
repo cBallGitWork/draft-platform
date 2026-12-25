@@ -19,7 +19,8 @@ const PREMIER_LEAGUE_BOOKING_LIMITS: readonly BookingLimit[] = [
 export const firstBookingLimits = (competition: number): readonly BookingLimit[] => (competition === PREMIER_LEAGUE ? PREMIER_LEAGUE_BOOKING_LIMITS : []);
 
 export const bookingLimitRefusals = {
-  notWhole: (value: number) => `Bookings, bans and matches are whole numbers, 1 or more, not ${value}.`,
+  /** Names the limit and its box, never the value, which a cleared box sends as 0 and a mistyped one as NaN. */
+  notWhole: (row: number, box: "bookings" | "ban" | "match") => `Limit ${row + 1} needs a whole number of 1 or more for its ${box}.`,
   bookingsNotRising: "Each limit needs more bookings than the one before it.",
   matchesNotRising: "Each limit needs a later match than the one before it.",
   allSeasonNotLast: "Only the last limit can run all season.",
@@ -30,8 +31,9 @@ export const bookingLimitRefusals = {
  *  whole and 1 or more, the cut-off matches rising and only the last limit without one. */
 export function bookingLimitsRefusal(limits: readonly BookingLimit[]): string | null {
   for (const [i, { bookings, banMatches, byClubMatch }] of limits.entries()) {
-    const bad = [bookings, banMatches, byClubMatch ?? 1].find((value) => !Number.isInteger(value) || value < 1);
-    if (bad !== undefined) return bookingLimitRefusals.notWhole(bad);
+    const boxes = [["bookings", bookings], ["ban", banMatches], ["match", byClubMatch ?? 1]] as const;
+    const bad = boxes.find(([, value]) => !Number.isInteger(value) || value < 1);
+    if (bad !== undefined) return bookingLimitRefusals.notWhole(i, bad[0]);
     const before = limits[i - 1];
     if (before === undefined) continue;
     if (bookings <= before.bookings) return bookingLimitRefusals.bookingsNotRising;
