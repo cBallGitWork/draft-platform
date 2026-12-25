@@ -9,13 +9,13 @@ import { ADMIN_MATCHES_PATH } from "../../../src/admin/paths";
 import type { GameweekMatch, PlayedMatch } from "../../../src/admin/seam";
 import { admin, openApp } from "../../support/src/shell.harness";
 
-const ARSENAL_CHELSEA: GameweekMatch = { fixtureCode: 141, match: "Arsenal v Chelsea", kickoff: Date.parse("2026-12-06T12:30:00Z"), move: null };
+const ARSENAL_CHELSEA: GameweekMatch = { fixtureCode: 141, match: "Arsenal v Chelsea", kickoff: Date.parse("2026-12-06T12:30:00Z"), score: null, move: null };
 const [SAKA, HAVERTZ, PALMER] = [
   { playerCode: 11, name: "Bukayo Saka", position: "W" as const },
   { playerCode: 12, name: "Kai Havertz", position: "ST" as const },
   { playerCode: 21, name: "Cole Palmer", position: "CAM" as const },
 ];
-const FULL_MATCH = { started: true, minutes: 90, goals: 0, assists: 0, noStats: false, newer: false };
+const FULL_MATCH = { started: true, minutes: 90, goals: 0, assists: 0, sources: { minutes: "sportmonks", goals: "sportmonks", assists: "sportmonks" } as const, noStats: false, newer: false };
 const scored = ({ playerCode, name }: { playerCode: number; name: string }) => ({ playerCode, name });
 type Goal = PlayedMatch["goals"][number];
 /** Saka's goal on 67', the winner of a 1–0 (1440-goal.png). */

@@ -79,13 +79,14 @@ const positionsOfWoltemade: PlayerForAdmin["positions"] = [
 
 /** Any gameweek shows these: Arsenal v Spurs moved in from the gameweek before. */
 const gameweekMatches: GameweekMatch[] = [
-  { fixtureCode: 101, match: "Arsenal v Spurs", kickoff: now - DAY_MS, move: { unmoved: 13 } },
-  { fixtureCode: 102, match: "Chelsea v Newcastle", kickoff: now + 2 * DAY_MS, move: null },
-  { fixtureCode: 103, match: "Brentford v Fulham", kickoff: null, move: null },
+  { fixtureCode: 101, match: "Arsenal v Spurs", kickoff: now - DAY_MS, score: { home: "Arsenal", homeGoals: 1, away: "Spurs", awayGoals: 1 }, move: { unmoved: 13 } },
+  { fixtureCode: 102, match: "Chelsea v Newcastle", kickoff: now + 2 * DAY_MS, score: null, move: null },
+  { fixtureCode: 103, match: "Brentford v Fulham", kickoff: null, score: null, move: null },
 ];
 /** Arsenal 1–1 Spurs, played: Sportmonks sent nothing for Solanke, Saka's minutes differ from the admin's,
  *  and the admin gave Saka's goal to Madueke (S07.18). */
-const man = { position: "CB" as const, started: true, minutes: 90, goals: 0, assists: 0, noStats: false, newer: false };
+const sentBySportmonks = { minutes: "sportmonks", goals: "sportmonks", assists: "sportmonks" } as const;
+const man = { position: "CB" as const, started: true, minutes: 90, goals: 0, assists: 0, sources: sentBySportmonks, noStats: false, newer: false };
 /** A man the admin can give a goal to. */
 const pickable = (playerCode: number, name: string, position: Position) => ({ playerCode, name, position });
 const arsenalSpurs: PlayedMatch = {
@@ -122,8 +123,8 @@ const arsenalSpurs: PlayedMatch = {
       marks: { noStats: 0, newer: 1 },
       men: [
         { ...man, playerCode: 20, name: "Raya", position: "GK" },
-        { ...man, playerCode: 21, name: "Saka", position: "W", minutes: 78, goals: 1, newer: true },
-        { ...man, playerCode: 22, name: "Madueke", position: "W", started: false, minutes: 12 },
+        { ...man, playerCode: 21, name: "Saka", position: "W", minutes: 78, goals: 0, sources: { ...sentBySportmonks, minutes: "yours", goals: "yours" }, newer: true },
+        { ...man, playerCode: 22, name: "Madueke", position: "W", started: false, minutes: 12, goals: 1, sources: { ...sentBySportmonks, goals: "yours" } },
       ],
     },
     {
@@ -132,7 +133,7 @@ const arsenalSpurs: PlayedMatch = {
       marks: { noStats: 1, newer: 0 },
       men: [
         { ...man, playerCode: 30, name: "Kinsky", position: "GK" },
-        { ...man, playerCode: 31, name: "Solanke", position: "ST", minutes: 88, goals: 1, assists: null, noStats: true },
+        { ...man, playerCode: 31, name: "Solanke", position: "ST", minutes: 88, goals: 1, assists: null, sources: { ...sentBySportmonks, minutes: "workedOut", goals: "workedOut" }, noStats: true },
       ],
     },
   ],

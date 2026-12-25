@@ -7,6 +7,7 @@ import type { PlatformSettings } from "../../convex/admin/platformSettings";
 import type { AvailabilityRow } from "../../convex/availability/availability";
 import type { Availability, SidelineKind } from "../../convex/shared/playerAvailability";
 import type { Colours } from "../../convex/football/clubs/clubColours";
+import type { FigureSource } from "../../convex/admin/matchStatReads";
 import type { GameweekMatch, MatchMoveLogRow } from "../../convex/gameweeks/matchMoves";
 import type { Area } from "../../convex/lineup/pitch";
 import type { FoundPlayerPositions, PlayerForAdmin, PositionsQueue } from "../../convex/positions/playerPositions";
@@ -22,7 +23,7 @@ import type { DubiousGoalsSeam } from "./dubiousGoalsTab/seam";
 import type { TestLeagueSeam } from "./testLeague/seam";
 import type { TestGameweekSeam } from "./testGameweek/seam";
 
-export type { AvailabilityRow, FeedsReport, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PlayerForAdmin, PositionsQueue };
+export type { AvailabilityRow, FeedsReport, FigureSource, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PlayerForAdmin, PositionsQueue };
 
 export type AdminSeam = {
   /** The queue, the clubs and the approve mode, live (a hook): undefined while they load. */

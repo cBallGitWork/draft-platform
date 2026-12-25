@@ -1,5 +1,6 @@
 import type { Infer } from "convex/values";
 import { beforeEach, expect, test, vi } from "vitest";
+import { writeScore } from "../../../convex/football/matches/matchScores";
 import { api, internal } from "../../../convex/_generated/api";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { matchMoveRefusals, matchMoveWarnings } from "../../../convex/gameweeks/matchMoves";
@@ -106,9 +107,9 @@ test("a gameweek's matches, in kickoff order and named, mark the one he moved in
   const matches = (gameweek: number) => asAdmin(t).then((admin) => admin.query(api.gameweeks.matchMoves.gameweekMatches, { gameweek }));
 
   expect(await matches(15)).toEqual([
-    { fixtureCode: LATER_14, match: "Chelsea v Fulham", kickoff: startOf(14) + 2 * HOUR_MS, move: { unmoved: 14 } },
-    { fixtureCode: 151, match: "Arsenal v Spurs", kickoff: startOf(15), move: null },
-    { fixtureCode: 152, match: "Chelsea v Fulham", kickoff: startOf(15) + 2 * HOUR_MS, move: null },
+    { fixtureCode: LATER_14, match: "Chelsea v Fulham", kickoff: startOf(14) + 2 * HOUR_MS, score: null, move: { unmoved: 14 } },
+    { fixtureCode: 151, match: "Arsenal v Spurs", kickoff: startOf(15), score: null, move: null },
+    { fixtureCode: 152, match: "Chelsea v Fulham", kickoff: startOf(15) + 2 * HOUR_MS, score: null, move: null },
   ]);
   expect((await matches(14)).map(({ fixtureCode }) => fixtureCode)).toEqual([141]);
 });
@@ -186,4 +187,10 @@ test("S20.39 a league, its matches, their rounds, kickoffs and starts, and a mov
     expect(rows.length).toBeGreaterThan(0);
     expect(new Set(rows.map(({ competition }) => competition))).toEqual(new Set([PREMIER_LEAGUE]));
   }
+});
+
+test("a gameweek's match that has kicked off is listed with its clubs and score", async () => {
+  await t.run((ctx) => writeScore(ctx, { fixtureCode: 151, competition: PREMIER_LEAGUE, readBy: "live", readAt: startOf(15) + HOUR_MS, state: "live", homeGoals: 2, awayGoals: 1, minutes: 60 }));
+  const matches = await (await asAdmin(t)).query(api.gameweeks.matchMoves.gameweekMatches, { gameweek: 15 });
+  expect(matches.map(({ score }) => score)).toEqual([{ home: "Arsenal", homeGoals: 2, away: "Spurs", awayGoals: 1 }, null]);
 });

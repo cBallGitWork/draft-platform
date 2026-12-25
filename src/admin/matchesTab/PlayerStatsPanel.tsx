@@ -8,6 +8,7 @@ import { OFFERED_STATS } from "../../ui/offeredStats";
 import { Loading, Panel, Problem } from "../../ui/Panel";
 import type { AdminSeam, PlayerMatchStats } from "../seam";
 import { loadingWords } from "../words";
+import { figureInk } from "./figureInk";
 import { anotherStatWords, figureOrNone, saveStatsWords, statColumns, takeLabel, takeWords, yoursLabel } from "./words";
 
 // The picked man's stats beside his match (#3881, part of #2194; spec/07 S07.13, S07.16, S07.17,
@@ -75,7 +76,7 @@ function Stats({ seam, fixtureCode, playerCode, name, figures }: { seam: AdminSe
         <tbody>
           {rows.map((row) => {
             const figure = row.workedOut ?? row.sportmonks;
-            const ink = figure === null || figure === 0 ? "text-muted" : row.workedOut !== null ? "text-derived" : "text-figure";
+            const ink = figureInk(figure, row.workedOut !== null ? "workedOut" : "sportmonks");
             return (
               <tr key={row.stat} className="h-row border-t border-panel-rule">
                 <th scope="row" className={`${classOf("stat")} font-semibold`}>

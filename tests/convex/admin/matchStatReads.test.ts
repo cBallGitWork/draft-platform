@@ -60,13 +60,13 @@ test("S07.13 S07.17: a match shows each side's men who played, the bench left ou
       clubCode: ARSENAL.code,
       name: ARSENAL.name,
       marks: { noStats: 0, newer: 1 },
-      men: [{ playerCode: SAKA.code, name: SAKA.name, position: SAKA.positions[0], started: true, minutes: 78, goals: 1, assists: 0, noStats: false, newer: true }],
+      men: [{ playerCode: SAKA.code, name: SAKA.name, position: SAKA.positions[0], started: true, minutes: 78, goals: 1, assists: 0, sources: { minutes: "yours", goals: "sportmonks", assists: "sportmonks" }, noStats: false, newer: true }],
     },
     {
       clubCode: CHELSEA.code,
       name: CHELSEA.name,
       marks: { noStats: 1, newer: 0 },
-      men: [{ playerCode: PALMER.code, name: PALMER.name, position: PALMER.positions[0], started: true, minutes: 90, goals: null, assists: null, noStats: true, newer: false }],
+      men: [{ playerCode: PALMER.code, name: PALMER.name, position: PALMER.positions[0], started: true, minutes: 90, goals: null, assists: null, sources: { minutes: "workedOut", goals: "sportmonks", assists: "sportmonks" }, noStats: true, newer: false }],
     },
   ]);
 });
@@ -192,4 +192,15 @@ test("S07.13: a match not yet past full time marks nothing on the tab", async ()
     await ctx.db.insert("playerMatchStats", { ...completeRecord(SAKA.code, GW2.code, {}, { arrived: false }), clubCode: ARSENAL.code });
   });
   expect((await (await asAdmin(t)).query(tabMarks, {})).matches.map(({ fixtureCode }) => fixtureCode)).toEqual([GW1.code]);
+});
+
+test("S07.18: a goal the admin moved makes both men's goals his figure, and no other man's", async () => {
+  await withOdegaard();
+  await t.run(async (ctx) => {
+    await ctx.db.insert("playerMatchStats", { ...completeRecord(ODEGAARD.code, GW1.code, { minutes: 90, goals_scored: 1 }), clubCode: ARSENAL.code });
+    await ctx.db.insert("movedGoals", { fixtureCode: GW1.code, eventId: 1, from: SAKA.code, to: ODEGAARD.code, by: ADMIN, at: NOW });
+  });
+  const { sides } = await (await asAdmin(t)).query(matchOf, { fixtureCode: GW1.code });
+  const goalsFrom = new Map(sides.flatMap(({ men }) => men).map(({ playerCode, sources }) => [playerCode, sources.goals]));
+  expect(goalsFrom).toEqual(new Map([[SAKA.code, "yours"], [ODEGAARD.code, "yours"], [PALMER.code, "sportmonks"]]));
 });

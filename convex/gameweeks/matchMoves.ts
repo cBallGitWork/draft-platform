@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
-import { internalMutation, mutation, query, type MutationCtx } from "../_generated/server";
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { hasBegun } from "../gameweekScorer/gameweekScores";
 import { checkEveryLeagueSoon } from "../leagues/leagueChecks";
 import { lineupsInGameweek } from "../lineup/lineups";
@@ -10,7 +10,8 @@ import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague, takeShown } from "../shared/cappedRead";
 import { byKickoff, fixtureByCode, gameweekFixtures, matchName } from "../football/matches/fixtures";
 import { adminOf, refuse, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode } from "../football/clubs/players";
+import { clubsByCode, type Clubs } from "../football/clubs/players";
+import { scoreOf } from "../football/matches/matchScores";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { askToStoreFinalGameweeks } from "../stats/gameweekFinals";
 import { matchRecordsOf } from "../stats/matchRecordReads";
@@ -147,6 +148,8 @@ const gameweekMatch = v.object({
   /** "Home v Away". */
   match: v.string(),
   kickoff: v.union(v.number(), v.null()),
+  /** The clubs and their goals once it has kicked off, null before. */
+  score: v.union(v.object({ home: v.string(), homeGoals: v.number(), away: v.string(), awayGoals: v.number() }), v.null()),
   /** Null while the admin hasn't moved it; moved, the gameweek the window rule would give it
    *  (null for a match the feed puts in no round). */
   move: v.union(v.object({ unmoved: gameweekOrNone }), v.null()),
@@ -154,7 +157,14 @@ const gameweekMatch = v.object({
 
 export type GameweekMatch = Infer<typeof gameweekMatch>;
 
-/** The gameweek's matches, in kickoff order, each with his move of it, if any: what he picks from
+async function scoreLine(ctx: QueryCtx, clubs: Clubs, fixture: Doc<"fixtures">): Promise<GameweekMatch["score"]> {
+  const score = await scoreOf(ctx, fixture.code);
+  if (score === null || score.homeGoals === null || score.awayGoals === null) return null;
+  const [home, away] = await Promise.all([clubs(fixture.homeClubCode), clubs(fixture.awayClubCode)]);
+  return { home: home.name, homeGoals: score.homeGoals, away: away.name, awayGoals: score.awayGoals };
+}
+
+/** The gameweek's matches, in kickoff order, each with its score and his move of it, if any: what he picks from
  *  on his dashboard. */
 export const gameweekMatches = query({
   args: { gameweek: v.number() },
@@ -166,7 +176,7 @@ export const gameweekMatches = query({
     return Promise.all(
       matches.map(async (fixture) => {
         const held = await moveOf(ctx, fixture.code);
-        return { fixtureCode: fixture.code, match: await matchName(clubs, fixture), kickoff: fixture.kickoff, move: held === null ? null : { unmoved: held.unmoved } };
+        return { fixtureCode: fixture.code, match: await matchName(clubs, fixture), kickoff: fixture.kickoff, score: await scoreLine(ctx, clubs, fixture), move: held === null ? null : { unmoved: held.unmoved } };
       }),
     );
   },
