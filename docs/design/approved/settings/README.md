@@ -16,6 +16,8 @@ drawn whole) and #1190 (the scoring start). The Waivers tab's picture is in
   without it; the look check need not list it.
 - `1440-squad.png`: Squad, each area's squad and starting limits in one table, and the formation
   presets.
+- `1440-squad-classic.png`: the same tab in a classic league (#2626): each position's fewest and
+  most starting (source `Commissioner-Squad-Classic.dc.html`).
 - `1440-draft.png`: Draft, before the draft starts.
 - `1440-trades.png`: Trades, under a league vote, with a trade deadline.
 - `1440-draft-order.png`: Draft order, one team the commissioner picks for.
@@ -50,6 +52,9 @@ for Hand it on greyed while a change isn't saved, "Run by" in place of "Commissi
 email box drawn in the narrow panel, and the co-commissioner's view with a way to step down; all
 are in.
 
+25 Dec 2026: Craig, "Yes", of the classic league's Squad tab. The review panel had the number boxes
+moved in beside the positions.
+
 ## The Football Manager idea
 
 FM's competition rules: one rule to a row, label left and its control right, grouped under titled
@@ -67,6 +72,10 @@ organisation, never its colours.
   deadline passes (spec/04, After the draft).
 - **Games a gameweek, Deadline, Most players, each area's limits, Players from one club:** number
   boxes; the club limit has a tick to turn it off.
+- **Each position** (a classic league's Squad tab, in place of each area): two number boxes a
+  position, its fewest and most starting (`spec/22` S22.9). No squad minimum, as classic has no squad
+  limits by position (S22.10), and no Formation presets widget, as it has no formations (S22.8). The
+  right-hand column stays empty.
 - **Double gameweeks, Review, Undrafted players go to, pick time's unit:** keys.
 - **Tie-breaks:** Up and Down move each one; the first can't go up, the last can't go down.
 - **Auto-pick:** a tick for "never", and the missed picks before it.
@@ -109,4 +118,4 @@ organisation, never its colours.
 
 <https://claude.ai/artifact/HjawmrL2GPJ3bJzT1m3Cap>, boards `SettingsFixtures`, `SettingsSquad`,
 `SettingsDraft`, `SettingsTrades` and `SettingsDraftOrder`, and `Commissioner-League` with its
-`-Confirm`, `-Unsaved`, `-NoCommissioner` and `-CoCommissioner`.
+`-Confirm`, `-Unsaved`, `-NoCommissioner` and `-CoCommissioner`, and `Commissioner-Squad-Classic`.

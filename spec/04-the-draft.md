@@ -109,6 +109,8 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   its 1 player to one team" (Craig, 10 Nov 2026, in chat, on #1196). Whoever sets up the
   league picks them: "whoever sets up the league, its a core opeion" (Craig, 10 Nov 2026, on
   #1429). `S04.10`
+- A league's competitions can be changed until its draft starts: "Yes until draft starts" (Craig,
+  25 Dec 2026, on #1429). `S04.41`
 - A player with no position can't be picked, by his manager, the commissioner or auto-pick: "A
   player can't be available for selection by anyone until he has a position" (Craig, 2 Dec 2026,
   #2801). The admin's area isn't a position: "he can't be drafted or claimed until a start or
