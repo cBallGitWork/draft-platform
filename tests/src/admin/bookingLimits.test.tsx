@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { firstBookingLimits } from "../../../convex/admin/bookingLimitDefaults";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { ADMIN_SETTINGS_PATH } from "../../../src/admin/paths";
-import { addBookingLimitWords, bookingLimitLabel, bookingLimitsTitle, noBookingLimitsWords, removeBookingLimitWords, saveWords } from "../../../src/admin/settingsTab/words";
+import { addBookingLimitWords, bookingLimitLabel, bookingLimitsTitle, noBookingLimitsWords, removeBookingLimitLabel, saveWords } from "../../../src/admin/settingsTab/words";
 import { PREMIER_LEAGUE_TITLE } from "../../../src/competition/words";
 import { SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { admin, openApp } from "../../support/src/shell.harness";
@@ -17,8 +17,7 @@ const SCOTTISH_LIMITS = { competition: SCOTTISH, name: "Scottish Premiership", l
 
 async function competitionTable(name: string) {
   const panel = await screen.findByRole("region", { name: bookingLimitsTitle });
-  const table = within(panel).getByRole("table", { name });
-  const form = table.closest("form") as HTMLFormElement;
+  const form = within(panel).getByRole("heading", { name }).closest("form") as HTMLFormElement;
   const box = (row: number, column: "bookings" | "banMatches" | "byClubMatch") => within(form).getByRole("spinbutton", { name: bookingLimitLabel(name, row, column) }) as HTMLInputElement;
   return { form: within(form), box };
 }
@@ -35,10 +34,23 @@ describe("booking limits", () => {
     expect((await competitionTable("Scottish Premiership")).form.queryByText(noBookingLimitsWords)).not.toBeNull();
   });
 
+  it("S05.60: Save is greyed until a limit changes, and again once it's put back; a competition with none has no Save", async () => {
+    openApp(ADMIN_SETTINGS_PATH, admin, { admin: { bookingLimits: [PREMIER, SCOTTISH_LIMITS] } });
+    const { form, box } = await competitionTable(PREMIER_LEAGUE_TITLE);
+    const save = form.getByRole("button", { name: saveWords }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    await userEvent.type(box(2, "byClubMatch"), "38");
+    expect(save.disabled).toBe(false);
+    await userEvent.clear(box(2, "byClubMatch"));
+    expect(save.disabled).toBe(true);
+    const scottish = (await competitionTable("Scottish Premiership")).form;
+    expect(scottish.getAllByRole("button").map((button) => button.textContent)).toEqual([addBookingLimitWords]);
+  });
+
   it("S05.60: saves a competition's limits as edited, one taken off and one added", async () => {
     const app = openApp(ADMIN_SETTINGS_PATH, admin, { admin: { bookingLimits: [PREMIER, SCOTTISH_LIMITS] } });
     const { form, box } = await competitionTable(PREMIER_LEAGUE_TITLE);
-    await userEvent.click(form.getAllByRole("button", { name: removeBookingLimitWords })[2]);
+    await userEvent.click(form.getByRole("button", { name: removeBookingLimitLabel(PREMIER_LEAGUE_TITLE, 2, "15") }));
     await userEvent.clear(box(0, "bookings"));
     await userEvent.type(box(0, "bookings"), "4");
     await userEvent.click(form.getByRole("button", { name: addBookingLimitWords }));

@@ -188,12 +188,9 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026).
   the gameweek that match falls in. An injured man one booking away shows both marks, the red
   cross first. The card shows his count all season while a limit is still to come; the yellow chip
   shows when he is one away from any limit, 15 included. Two yellows in one match are left out of
-  the count, as the league does (Craig, 25 Dec 2026, on #2671: "yes build it"). `S05.60`
-- A booking limit is a number of bookings, the matches it bans him for, and the club's league match
-  he must reach it by, or none for any time in the season. It counts his club's own league matches,
-  not gameweeks, so a postponed match moves the cut-off for that club: the Premier League's 5
-  bookings count up to his club's 19th match (Craig, 25 Dec 2026: "Club's 19th match", on #4002).
-  `S05.86`
+  the count, as the league does (Craig, 25 Dec 2026, on #2671: "yes build it"; "Club's 19th match", on
+  #4002). `S05.60`
+- Said twice, so kept as `S05.60`. `S05.86 withdrawn`
 - Everything settled here is built on the desk first, then cut from the real page: "show ALL
   info first and then refactor from there... I need the context of our full pages built so we can
   then see what's needed".

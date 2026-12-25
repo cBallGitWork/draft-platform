@@ -33,8 +33,8 @@ import {
 } from "./words";
 
 // The dashboard's Settings tab (docs/design/approved/admin/1440-settings.png): positions from starts
-// and when positions change (spec/06), the site's own settings and how long each feed may go
-// without data (spec/15, S15.10), and each competition's booking limits (S05.60). Each panel saves on
+// and when positions change (spec/06), each competition's booking limits (spec/05, S05.60), the site's
+// own settings and how long each feed may go without data (spec/15, S15.10). Each panel saves on
 // its own and answers beside its own button.
 
 const APPROVE_MODES: readonly ApproveMode[] = ["proposals", "countAtOnce"];
@@ -51,11 +51,13 @@ export function SettingsTab({ seam }: { seam: AdminSeam }) {
         <>
           <div className="grid items-start gap-2 lg:grid-cols-3">
             <ApproveModePanel queue={queue} seam={seam} />
-            <Thresholds queue={queue} seam={seam} />
+            <div className={PAGE_STACK}>
+              <Thresholds queue={queue} seam={seam} />
+              <BookingLimits seam={seam} />
+            </div>
             <SiteSettings settings={settings} seam={seam} />
           </div>
           <LateFeeds settings={settings} seam={seam} />
-          <BookingLimits seam={seam} />
         </>
       )}
     </div>
