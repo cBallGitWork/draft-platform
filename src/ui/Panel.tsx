@@ -81,7 +81,7 @@ function PageTitle({ children, aside, paint }: { children: ReactNode; aside?: Re
   // A team's band holds readings ruled off from each other, which fill its height, each padding
   // itself, so the rules run all the way down; its name sits in the middle (the approved Tactics
   // picture). Any other page's words sit in the middle of the plate, as its title does.
-  const [plate, room] = paint === undefined ? [PAGE_PLATE, ""] : [`flex flex-wrap items-stretch justify-between ${TEXT_INKS[paint.ink]} ${PAGE_PLATE_SHAPE}`, "self-center py-1 "];
+  const [plate, room] = paint === undefined ? [PAGE_PLATE, ""] : [`flex flex-wrap items-stretch justify-between lg:min-h-title-plate ${TEXT_INKS[paint.ink]} ${PAGE_PLATE_SHAPE}`, "self-center py-1 "];
   const style = paint === undefined ? undefined : { backgroundColor: paint.header };
   return (
     <div className={plate} style={style} data-ink={paint?.ink} data-one-ink={paint?.oneInk || undefined}>

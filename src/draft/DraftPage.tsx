@@ -107,9 +107,9 @@ function Fact({ head, underlined = false, children }: { head: string; underlined
   );
 }
 
-/** The header's readings; on the desk they fill the title plate to its edges, over its padding. */
+/** The header's readings; on the desk they fill the title plate to its right edge, over its padding. */
 function Facts({ children }: { children: ReactNode }) {
-  return <dl className="flex min-w-0 flex-wrap items-stretch lg:-my-1 lg:-mr-4">{children}</dl>;
+  return <dl className="flex min-w-0 flex-wrap items-stretch lg:-mr-4">{children}</dl>;
 }
 
 /** The team names of the order, by id. */

@@ -100,7 +100,7 @@ function SquadPanel({ squad, tactics, selected, onSelect }: { squad: TeamSquad; 
   const marks = useMemo(() => marksByCode(tactics), [tactics]);
   return (
     <section aria-labelledby={titleId} className="bg-panel">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 bg-plate pl-3 shadow-bevel-plate">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 bg-plate pl-3 shadow-bevel-plate lg:min-h-subtab">
         <span className="flex flex-wrap items-center gap-3">
           <h2 id={titleId} className="text-lead font-bold">
             {SQUAD_TITLE}
