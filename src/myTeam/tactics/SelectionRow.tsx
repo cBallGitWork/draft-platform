@@ -127,7 +127,7 @@ export function SelectionRow({
         {marks}
       </th>
       <td className={`${cellClasses("next")} lg:p-0 lg:pr-px`}>
-        {season != null && <NextMatches matches={matchesIn(season, gameweek)} none={blankWeekWords} fills />}
+        {season != null && <NextMatches matches={matchesIn(season, gameweek)} none={blankWeekWords} fills="left" />}
       </td>
       <td className={cellClasses("gameweek")}>
         <Figure points={season?.lastGameweekPoints} />

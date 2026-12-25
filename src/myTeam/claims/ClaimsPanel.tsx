@@ -158,7 +158,7 @@ function MineTable({
               onClick={() => onSelect(claim.claimId)}
               onDragOver={rankable ? (event) => event.preventDefault() : undefined}
               onDrop={rankable ? () => dropOnto(claim.claimId) : undefined}
-              className={`${CLAIM_ROW} cursor-pointer aria-current:bg-row-lit aria-current:shadow-current-edge`}
+              className={`${CLAIM_ROW} cursor-pointer aria-current:bg-row-picked aria-current:shadow-current-edge`}
             >
               {rankable && (
                 <td className={claimCellClass("handle")}>

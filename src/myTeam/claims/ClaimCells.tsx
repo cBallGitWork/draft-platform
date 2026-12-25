@@ -11,8 +11,10 @@ type Player = PendingClaim["claim"];
 const LEFT: readonly string[] = ["handle", "rank", "positions", "claim", "run", "drop", "in", "out"];
 /** Columns the phone leaves out, and the drop's chip with them, so a row fits its width; the player card holds both. */
 const DESK_ONLY: readonly string[] = ["positions", "points"];
+/** The narrow columns' widths on the desk, as the picture draws them; who goes out takes the rest. */
+const DESK_WIDTHS: Readonly<Record<string, string>> = { handle: "lg:w-10", rank: "lg:w-14", positions: "lg:w-12", in: "lg:w-60", claim: "lg:w-60", points: "lg:w-14" };
 /** A claims table's cell classes, a head lining up with the cells under it. */
-export const claimCellClass = (column: string) => cellClassOf(LEFT.includes(column), DESK_ONLY.includes(column));
+export const claimCellClass = (column: string) => `${cellClassOf(LEFT.includes(column), DESK_ONLY.includes(column))} ${DESK_WIDTHS[column] ?? ""}`;
 /** A group's row: a run's, or a team's under Every team. */
 export const GROUP_ROW = "h-row border-t border-panel-rule bg-row-lit";
 /** A bid's row: the picture's 28px on the desk, a player's one line. */

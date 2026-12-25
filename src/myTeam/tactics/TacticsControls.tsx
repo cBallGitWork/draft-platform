@@ -72,7 +72,7 @@ export function UndoButton({ canUndo, onUndo }: { canUndo: boolean; onUndo(): vo
   );
 }
 
-/** The toolbar, with the line the last save left under it. A refused swap or save says why in the
+/** The toolbar, one row on the desk. A refused swap or save says why in the
  *  row itself, so nothing below it moves (the approved Tactics pictures), and so does what stops
  *  the eleven standing as they are (`standing`: "No keeper"), for as long as it does. */
 export function TacticsToolbar({
@@ -87,7 +87,6 @@ export function TacticsToolbar({
   canUndo,
   onUndo,
   onQuickPick,
-  note,
   problem,
   standing,
   cells,
@@ -107,8 +106,6 @@ export function TacticsToolbar({
    *  `S05.84`). */
   points: OpenTactics["instructionPoints"];
   onInstruction: (side: Side, key: string) => void;
-  /** What the last move did, who came in and who dropped out first, in words (./useLineupEdits.ts). */
-  note: string | null;
   windowOpen: boolean;
   onAllFormations: () => void;
   /** The manager's saved plans he can load now, by name. */
@@ -129,7 +126,7 @@ export function TacticsToolbar({
   return (
     <div className="bg-panel">
       <div role="toolbar" aria-label={toolbarLabel} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
-        <Choice label={presetLabel} name={FORMATION_KEYS_NAME} options={keyed} words={(name) => name} chosen={inUse} onChoose={onPreset} />
+        <Choice inToolbar label={presetLabel} name={FORMATION_KEYS_NAME} options={keyed} words={(name) => name} chosen={inUse} onChoose={onPreset} />
         <button type="button" aria-expanded={windowOpen} onClick={onAllFormations} className={`${TOOLBAR_BUTTON} gap-1`}>
           {allFormationsWords}
           <NextGlyph />
@@ -138,7 +135,7 @@ export function TacticsToolbar({
           <InstructionPicker key={side} side={side} offered={offeredOn(side, cells, instructions)} picked={picked[side]} points={points} onPick={onInstruction} />
         ))}
         <span className="flex max-w-full flex-wrap items-center gap-3">
-          {plans.length > 0 && <Choice label={presetsWords} name={PLAN_KEYS_NAME} options={plans} words={(name) => name} chosen={null} onChoose={onPlan} />}
+          {plans.length > 0 && <Choice inToolbar label={presetsWords} name={PLAN_KEYS_NAME} options={plans} words={(name) => name} chosen={null} onChoose={onPlan} />}
           <button type="button" onClick={onSavePreset} className={TOOLBAR_BUTTON}>
             {savePresetWords}
           </button>
@@ -151,23 +148,14 @@ export function TacticsToolbar({
           </button>
         </span>
       </div>
-      <MoveNote words={note} />
     </div>
   );
 }
 
-/** What the last move did, under the toolbar in either game mode: its row is kept while there is
- *  nothing to say, so the pitch and the table never move under the manager's next tap. */
-export const MoveNote = ({ words }: { words: string | null }) => (
-  <div className="min-h-row px-3 pb-2">
-    <Status words={words} className="" />
-  </div>
-);
-
 /** One side's team instruction: only what the formation offers (spec/05, Team instructions; Craig,
- *  6 Nov 2026, on #990), each with its points in numbers (`S05.84`). The box is held to about a
- *  name's width, so the toolbar stays one row: the picked one's points run under its edge, the
- *  open list shows them whole, and the Instructions panel the picked one's. */
+ *  6 Nov 2026, on #990), each with its points in numbers before it is picked (`S05.84`). The picked
+ *  one is its name alone, as its picture draws it: the Instructions panel says its points. The box is
+ *  held to about a name's width, so the toolbar stays one row. */
 function InstructionPicker({
   side,
   offered,
@@ -187,10 +175,12 @@ function InstructionPicker({
       <select aria-label={instructionLabel(side)} value={picked} onChange={(event) => onPick(side, event.target.value)} className="text-box max-w-52 lg:text-data">
         {offered.map(({ key, name }) => (
           <option key={key} value={key}>
-            {instructionOption(
-              name,
-              points.find((each) => each.instruction === key),
-            )}
+            {key === picked
+              ? name
+              : instructionOption(
+                  name,
+                  points.find((each) => each.instruction === key),
+                )}
           </option>
         ))}
       </select>

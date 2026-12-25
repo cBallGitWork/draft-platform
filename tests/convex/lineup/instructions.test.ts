@@ -118,7 +118,7 @@ describe("each instruction's points in numbers", () => {
   const pointsOf = (key: string) => instructionPointsOf({ ...FIRST_SCORING_WITH_ROLES, instructions: [...FIRST_INSTRUCTION_SCORING] }).find(({ instruction }) => instruction === key);
 
   it("S05.84 splits what it can gain from what it can cost, each line read from the scoring set", () => {
-    expect(pointsOf("getStuckIn")).toEqual({
+    expect(pointsOf("getStuckIn")).toMatchObject({
       instruction: "getStuckIn",
       gains: [expect.stringMatching(/\+1 per 5$/)],
       costs: [expect.stringMatching(/−2 each$/), expect.stringMatching(/−5 each$/), expect.stringMatching(/−1 per 2$/)],
@@ -127,15 +127,25 @@ describe("each instruction's points in numbers", () => {
 
   it("S05.84 says each line as the stats it counts and the points it gives for them", () => {
     // The stats' names are the catalogue's (#265).
-    expect(pointsOf("shootOnSight")).toEqual({ instruction: "shootOnSight", gains: ["Shots +1 each"], costs: ["Shots off target −1 per 2"] });
+    expect(pointsOf("shootOnSight")).toMatchObject({ instruction: "shootOnSight", gains: ["Shots +1 each"], costs: ["Shots off target −1 per 2"] });
   });
 
   it("S05.84 names the positions a line scores, and a clean sheet's minutes", () => {
     expect(pointsOf("parkTheBus")?.gains).toEqual([expect.stringMatching(/ by GK, FB, CB, WB \+1 each, if he plays 60 minutes$/)]);
   });
 
+  it("S05.84 says what an instruction scores one man by his slot, without naming whom, and leaves out a slot it never scores", () => {
+    const bySlot = pointsOf("parkTheBus")?.bySlot ?? [];
+    const keeper = bySlot.find(({ position }) => position === "GK");
+    expect(keeper?.lines[0]).toMatch(/ \+1 each, if he plays 60 minutes$/);
+    expect(keeper?.lines[0]).not.toMatch(/ by /);
+    expect(bySlot.find(({ position }) => position === "ST")?.lines ?? []).not.toContain(keeper?.lines[0]);
+    const passes = pointsOf("playOutFromTheBack")?.bySlot.map(({ position }) => position);
+    expect(passes).toContain("CB");
+  });
+
   it("S05.84 follows the scoring set, so a patch's new value shows with no words changed", () => {
     const scoring = { ...FIRST_SCORING_WITH_ROLES, instructions: [{ instruction: "getItWide", lines: [{ stats: [{ stat: ACCURATE_CROSSES, weight: 1 }], every: 3, points: 2, most: 4 }] }] };
-    expect(instructionPointsOf(scoring)).toEqual([{ instruction: "getItWide", gains: [expect.stringMatching(/ \+2 per 3, up to 4$/)], costs: [] }]);
+    expect(instructionPointsOf(scoring)).toMatchObject([{ instruction: "getItWide", gains: [expect.stringMatching(/ \+2 per 3, up to 4$/)], costs: [] }]);
   });
 });

@@ -10,6 +10,7 @@ export function Choice<Option extends string>({
   labelShown = true,
   disabled = false,
   onPlate = false,
+  inToolbar = false,
 }: {
   label: string;
   name: string;
@@ -27,6 +28,8 @@ export function Choice<Option extends string>({
   /** True where the keys sit on a panel's title plate (the approved Squad and History pictures): on
    *  the desk they are the plate's height, so it stays as tall as the panel's beside it. */
   onPlate?: boolean;
+  /** True where the keys stand in the Tactics toolbar: on the desk they are its buttons' 32px. */
+  inToolbar?: boolean;
 }) {
   const labelId = `${name}-label`;
   return (
@@ -36,7 +39,7 @@ export function Choice<Option extends string>({
       </span>
       <span className="flex flex-wrap">
         {options.map((option) => (
-          <label key={option} className={onPlate ? "key lg:min-h-row" : "key"}>
+          <label key={option} className={onPlate ? "key lg:min-h-row" : inToolbar ? "key lg:min-h-filter" : "key"}>
             <input type="radio" name={name} className="sr-only" checked={chosen === option} disabled={disabled} onChange={() => onChoose(option)} />
             {typeof words === "function" ? words(option) : words[option]}
           </label>

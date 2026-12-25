@@ -9,6 +9,7 @@ import type { InstructionLine } from "../scoring/scoringSet";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { figureWords, signedWords } from "../shared/numberWords";
 import type { Instruction, ShapeNeed, Side, Switched } from "./instructions";
+import { SLOT_POSITIONS, type SlotPosition } from "./pitch";
 
 /** What each need asks of a formation, as "Park the bus needs …" ends. */
 const NEEDS_WORDS: Record<ShapeNeed, string> = {
@@ -78,6 +79,9 @@ export interface InstructionPoints {
   instruction: string;
   gains: string[];
   costs: string[];
+  /** The same for one man, by his slot's position: what the instruction scores him, without saying
+   *  whom ("Accurate passes +1 per 30"); a position it never scores is left out. */
+  bySlot: { position: SlotPosition; lines: string[] }[];
 }
 
 /** One line of an instruction: "Accurate passes by GK, FB, CB, WB +1 per 30", "Yellow cards −2
@@ -97,4 +101,10 @@ export const instructionPointsOf = (set: StoredScoringSet): InstructionPoints[] 
     instruction,
     gains: lines.filter(({ points }) => points > 0).map((line) => pointsLineWords(line, set)),
     costs: lines.filter(({ points }) => points < 0).map((line) => pointsLineWords(line, set)),
+    bySlot: SLOT_POSITIONS.map((position) => ({
+      position,
+      lines: lines
+        .filter(({ positions }) => positions === undefined || positions.includes(position))
+        .map((line) => pointsLineWords({ ...line, positions: undefined }, set)),
+    })).filter((slot) => slot.lines.length > 0),
   }));

@@ -43,8 +43,8 @@ export function PlayerBlock({
   children: ReactNode;
 }) {
   const { picked } = moving;
-  const isPicked = picked?.playerCode === player.playerCode;
   const isSelected = moving.selected === player.playerCode;
+  const isPicked = picked?.playerCode === player.playerCode;
   const swapsWith = lit && picked !== null;
   return (
     <button
@@ -56,7 +56,7 @@ export function PlayerBlock({
       onClick={(event) => (swapsWith ? moving.onSwap(player.playerCode) : onTap(event))}
       onDragStart={(event) => startDrag(event, player.playerCode, moving)}
       onDragEnd={moving.onDragEnd}
-      className={`flex w-full min-w-0 cursor-grab flex-col items-stretch ${swapsWith ? LIT_EDGE : isSelected ? SELECTED_EDGE : ""}`}
+      className={`flex w-full min-w-0 cursor-grab flex-col items-stretch ${swapsWith ? LIT_EDGE : isSelected || isPicked ? SELECTED_EDGE : ""}`}
     >
       {/* A space between each bit of text, so none runs into the next as one word (WCAG 2.5.3). */}
       <span className="flex justify-center">
@@ -65,9 +65,9 @@ export function PlayerBlock({
           <StatusChip flag={player} className="absolute top-0 left-full size-3" stacked />
         </span>
       </span>{" "}
-      <span title={player.name} className={`px-px py-px text-center leading-pitch-role font-semibold text-balance wrap-anywhere ${isPicked ? "bg-fact text-ground" : "bg-name-plate"}`}>
+      <span title={player.name} className="bg-name-plate px-px py-px text-center leading-pitch-role font-semibold text-balance wrap-anywhere">
         {slotLabel !== null && (
-          <span data-slot-label className={`text-small font-bold ${isPicked ? "" : "text-soft"}`}>
+          <span data-slot-label className="text-small font-bold text-soft">
             {slotLabel}
           </span>
         )}{" "}

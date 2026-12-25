@@ -16,6 +16,7 @@ import { useTacticsDesk } from "./useTacticsDesk";
 import { RunsSwitch, TacticsToolbar } from "./TacticsControls";
 import { TacticsPlayerPanel } from "./widgets/PlayerPanel";
 import { RoleCardWindow } from "./roleCard/RoleCard";
+import { SIDES } from "../../../convex/lineup/instructions";
 import { InstructionsWidget } from "./widgets/InstructionsWidget";
 import type { MyTeamSeam } from "../seam";
 import type { OpenTactics } from "./seam";
@@ -119,7 +120,6 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
         canUndo={edits.canUndo}
         onUndo={edits.undo}
         onQuickPick={bestXi}
-        note={edits.note}
         problem={refusalBesides(edits.problem, draft, squad, tactics.areaLimits)}
         standing={standingIssue(draft, squad, tactics.areaLimits)}
         cells={shape}
@@ -177,6 +177,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
         />
       )}
       <TacticsRoom
+        note={edits.note}
         title={pitchTitle(inUse)}
         saved={edits.saved}
         pitchAside={<RunsSwitch shown={runsShown} onChange={setRunsShown} />}
@@ -195,6 +196,11 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
             lastGameweek={lastGameweek}
             onClose={() => hand.showPanel(null)}
             onBenchAt={toBenchAt}
+            onRoleCard={hand.openRoleCard}
+            instructions={SIDES.map((side) => ({
+              name: tactics.instructions.find((each) => each.key === instructions[side])?.name ?? "",
+              points: tactics.instructionPoints.find((each) => each.instruction === instructions[side]),
+            }))}
           />
         )}
         <InstructionsWidget instructions={tactics.instructions} picked={instructions} points={tactics.instructionPoints} />

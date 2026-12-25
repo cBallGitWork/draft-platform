@@ -132,9 +132,9 @@
     font-size: var(--text-data);
     line-height: var(--text-data--line-height);
   }
-  /* A list to pick from: the same dark well with a solid arrow at its end, never the browser's own
+  /* A list to pick from, or a box that offers one: the same dark well with a solid arrow at its end, never the browser's own
      box (the approved Scouting and News pictures). */
-  &:is(select) {
+  &:is(select, [list]) {
     appearance: none;
     padding-right: calc(var(--spacing) * 6);
     background-image: var(--menu-arrow);

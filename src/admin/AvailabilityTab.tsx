@@ -124,7 +124,7 @@ function PlayerAvailability({ code, seam, pick }: { code: number; seam: AdminSea
       title={row.name}
       aside={
         <span className="text-soft">
-          <PositionCodes positions={row.positions} />, {row.clubShortName}
+          <PositionCodes positions={row.positions} /> {row.clubShortName}
         </span>
       }
     >

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { cellKey, positionOfSlot, sameCell } from "../../../../convex/lineup/pitch";
+import type { BackLineScoring } from "../../../../convex/lineup/presets";
 import { roleIn } from "../../../../convex/lineup/roles";
-import { Placeholder } from "../../../ui/Placeholder";
 import { PositionChip } from "../../../ui/PositionChip";
 import { standingIn, type EditedLineup, type MoveRules, type PresetShape as Shape, type RatingsOf } from "../lineupEdits";
 import { reshaped } from "../reshape";
@@ -11,24 +11,36 @@ import { cellsDrawn } from "./FormationTile";
 import {
   appliesHead,
   appliesWords,
-  boxToComeWords,
   costsHead,
-  costsPlaceholder,
+  costsWords,
   emptyInPreviewWords,
   gainsHead,
-  gainsPlaceholder,
   losesHead,
-  losesPlaceholder,
   previewLabel,
+  rolesChangedWords,
   shortInPreviewWords,
   unlocksHead,
 } from "./words";
 
 // The formation window's preview (the approved formation window): the picked formation on a pitch,
 // each slot's chip over the role it would play once used, and its lines in the picture's order:
-// Applies, Gains, Loses, Unlocks, Costs. Unlocks names the two team instructions the team would play
-// on. Gains, Loses and Costs wait on Craig's words (to-grill: Formation descriptions), so each shows
-// as its placeholder (plate.md, Marks).
+// Applies, Gains, Loses, Unlocks, Costs. Gains and Loses name the roles it brings in and those the
+// eleven have now that it leaves out, Unlocks the two team instructions the team would play on, and
+// Costs what its back line scores in place of the site's values (spec/05 S05.19).
+
+/** The roles `one` plays more of than `other`, by name, each with how many more. */
+function rolesBesides(one: EditedLineup, other: EditedLineup): ReadonlyMap<string, number> {
+  const more = new Map<string, number>();
+  const add = (lineup: EditedLineup, by: number) => {
+    for (const starter of lineup.starters) {
+      const { name } = roleIn(starter, starter.role);
+      more.set(name, (more.get(name) ?? 0) + by);
+    }
+  };
+  add(one, 1);
+  add(other, -1);
+  return new Map([...more].filter(([, count]) => count > 0));
+}
 
 /** The lineup reshaped to `shape`, as Use this would leave it (spec/05, The pitch): `after`, or the
  *  lineup reshaped to it as a plain formation. A saved plan or a classic formation says the
@@ -44,6 +56,7 @@ export function FormationPreview({
   description,
   applies = appliesWords(shape.name),
   instructions,
+  backLine,
 }: {
   shape: Shape;
   draft: EditedLineup;
@@ -55,17 +68,18 @@ export function FormationPreview({
   applies?: string;
   /** The names of the team instructions the team plays on once it is used. */
   instructions: readonly string[];
+  /** What its keeper and defenders score in place of the site's values, null for none. */
+  backLine: BackLineScoring | null;
 }) {
   const rows = rowLayoutOf(shape.cells);
   // The slots nobody in the squad can fill once it is used (`S05.81`).
   const short = shape.cells.filter((cell) => standingIn(after, cell) === undefined).length;
-  const toCome = (label: string) => <Placeholder label={label} written={boxToComeWords} className="" />;
   const lines: [string, ReactNode][] = [
     [appliesHead, applies],
-    [gainsHead, toCome(gainsPlaceholder)],
-    [losesHead, toCome(losesPlaceholder)],
+    [gainsHead, rolesChangedWords(rolesBesides(after, draft))],
+    [losesHead, rolesChangedWords(rolesBesides(draft, after))],
     [unlocksHead, instructions.map((name) => <p key={name}>{name}</p>)],
-    [costsHead, toCome(costsPlaceholder)],
+    [costsHead, costsWords(backLine)],
   ];
   return (
     <div className="flex flex-col">

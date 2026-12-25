@@ -72,11 +72,9 @@ export function SquadPlayerPanel({
   return (
     <Panel
       title={player.name}
+      beside={panelPlateWords(player.club.shortName, player.number)}
       aside={
-        <span className="flex items-center gap-2">
-          <span className="text-soft">{panelPlateWords(player.club.shortName, player.number)}</span>
-          <CloseButton label={closePanelLabel(player.name)} close={onClose} className="text-lead font-bold lg:min-h-0 lg:min-w-0" />
-        </span>
+        <CloseButton label={closePanelLabel(player.name)} close={onClose} className="text-lead font-bold lg:min-h-0 lg:min-w-0" />
       }
     >
       <StatusLine player={player} />

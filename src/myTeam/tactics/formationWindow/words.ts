@@ -1,8 +1,8 @@
 // What the formation window says (the approved formation window), in one place for Craig to change
 // in the pull request.
 
-import { capitalised } from "../../../../convex/shared/moments";
-import { countInWords } from "../../../../convex/shared/numberWords";
+import type { BackLineScoring } from "../../../../convex/lineup/presets";
+import { countInWords, signedWords } from "../../../../convex/shared/numberWords";
 import { standingLineWords } from "../words";
 
 export { cancelWords } from "../../../shared/controls/words";
@@ -26,6 +26,15 @@ export const savePresetLine = "Your formation, roles and team instructions";
 export const MODERN = "Modern";
 export const toComeWords = "to come";
 export const applyWords = "Use this";
+export const noRolesChangedWords = "No change";
+/** The roles a formation brings in or loses, two of one counted: "Poacher, two Anchors"; none where
+ *  it keeps them all. */
+export const rolesChangedWords = (roles: ReadonlyMap<string, number>) =>
+  roles.size === 0 ? noRolesChangedWords : [...roles].map(([role, count]) => (count === 1 ? role : `${role} ×${count}`)).join(", ");
+/** What a formation's own back line scores in place of the site's: "Keeper and defenders: clean
+ *  sheet +3, −1 for every goal let in"; "None" for a formation with no values of its own. */
+export const costsWords = (backLine: BackLineScoring | null) =>
+  backLine === null ? "None" : `Keeper and defenders: clean sheet ${signedWords(backLine.cleanSheet)}, ${signedWords(backLine.goalConceded)} for every goal let in`;
 export const appliesHead = "Applies";
 export const gainsHead = "Plus";
 export const losesHead = "Minus";
@@ -63,9 +72,4 @@ export const plansLoadingWords = "Loading your presets…";
 /** Data not held yet, in its place (plate.md, Marks: a placeholder). */
 export const subtitlePlaceholder = (name: string) => `${name}'s subtitle: ${toComeWords}`;
 export const descriptionPlaceholder = (name: string) => `What ${name} does: ${toComeWords}`;
-export const gainsPlaceholder = `What this formation gains: ${toComeWords}`;
-export const losesPlaceholder = `What this formation loses: ${toComeWords}`;
-/** What each of those boxes writes inside, its head beside it saying of what. */
-export const boxToComeWords = capitalised(toComeWords);
 export const modernPlaceholder = `Modern sides: ${toComeWords}`;
-export const costsPlaceholder = `What this formation costs: ${toComeWords}`;

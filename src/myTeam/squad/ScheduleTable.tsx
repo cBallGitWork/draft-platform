@@ -3,6 +3,7 @@ import { ColumnHeads } from "../../ui/ColumnHeads";
 import { PanelNote } from "../../ui/Panel";
 import { PositionChipRow } from "../../ui/PositionChip";
 import { MatchMark } from "../SquadCells";
+import { startsGroup } from "./squadOrder";
 import { PlayerCell, PlayerRow, squadCellClass, type Row } from "./SquadTable";
 import { blankWeekWords, noScheduleWords, scheduleGameweekWords, scheduleTableLabel, squadColumns } from "./words";
 
@@ -39,8 +40,8 @@ export function ScheduleTable({
       <table aria-label={scheduleTableLabel(teamName)} className="w-full border-collapse">
         <ColumnHeads columns={heads} classOf={classOf} />
         <tbody>
-          {rows.map((player) => (
-            <PlayerRow key={player.code} code={player.code} isSelected={selected === player.code} onSelect={onSelect}>
+          {rows.map((player, index) => (
+            <PlayerRow startsGroup={startsGroup(rows, index)} key={player.code} code={player.code} isSelected={selected === player.code} onSelect={onSelect}>
               <td className={`${classOf("positions")} whitespace-nowrap`}>
                 <PositionChipRow positions={player.positions} />
               </td>

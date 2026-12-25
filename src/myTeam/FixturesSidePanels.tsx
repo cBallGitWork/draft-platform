@@ -80,7 +80,8 @@ export function SeasonPanel({ table, teamName }: { table: LeagueTable; teamName:
   const row = table.table[place - 1];
   return (
     <Panel title={SEASON_TITLE} aside={<span className="text-soft">{placeWords(place)}</span>}>
-      <table className="w-full border-collapse">
+      <div className="px-3 pt-2">
+        <table className="w-full border-collapse">
         <ColumnHeads columns={tableColumns} shown={SEASON_COLUMNS} classOf={seasonCell} />
         <tbody>
           <tr className="h-row">
@@ -91,7 +92,8 @@ export function SeasonPanel({ table, teamName }: { table: LeagueTable; teamName:
             ))}
           </tr>
         </tbody>
-      </table>
+        </table>
+      </div>
       <MoreLink className={FOOT_MORE} to={TABLE_PATH}>{tableMoreWords}</MoreLink>
     </Panel>
   );

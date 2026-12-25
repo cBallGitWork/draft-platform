@@ -137,7 +137,7 @@ export function Status({ words, className }: { words: string | null; className: 
   );
 }
 
-/** A panel, labelled by its title plate; `aside`, such as how many are starting, sits at the plate's
+/** A panel, labelled by its title plate; `beside`, such as a player's club, follows the title, `aside`, such as how many are starting, sits at the plate's
  *  far end, `className` is the caller's own, such as its share of a row, and `namesTeam` sets a
  *  title that is a team's name in the second face (plate.md, Type). `pageTitle` makes its title the
  *  page's heading, on a page whose approved picture draws its title in a panel's plate (Create a
@@ -145,6 +145,7 @@ export function Status({ words, className }: { words: string | null; className: 
  *  side by side line up (the matchup's approved picture). */
 export function Panel({
   title,
+  beside,
   aside,
   className,
   children,
@@ -153,6 +154,7 @@ export function Panel({
   level = false,
 }: {
   title: ReactNode;
+  beside?: ReactNode;
   aside?: ReactNode;
   className?: string;
   children?: ReactNode;
@@ -163,7 +165,7 @@ export function Panel({
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className={className ? `bg-panel ${className}` : "bg-panel"}>
-      <PanelTitle id={titleId} aside={aside} titleClasses={namesTeam ? "display-face" : "font-bold"} pageTitle={pageTitle} level={level}>
+      <PanelTitle id={titleId} beside={beside} aside={aside} titleClasses={namesTeam ? "display-face" : "font-bold"} pageTitle={pageTitle} level={level}>
         {title}
       </PanelTitle>
       {children}
@@ -174,6 +176,7 @@ export function Panel({
 /** A panel's title plate (plate.md, Shape): the page's heading when `pageTitle`, else the panel's. */
 function PanelTitle({
   id,
+  beside,
   aside,
   titleClasses,
   pageTitle,
@@ -181,6 +184,7 @@ function PanelTitle({
   children,
 }: {
   id: string;
+  beside?: ReactNode;
   aside?: ReactNode;
   titleClasses: string;
   pageTitle: boolean;
@@ -193,6 +197,7 @@ function PanelTitle({
       <Heading id={id} className={`text-lead ${titleClasses}${level ? " flex min-w-0 items-center self-stretch" : ""}`}>
         {children}
       </Heading>
+      {beside !== undefined && <span className="grow text-soft">{beside}</span>}
       {aside}
     </div>
   );
