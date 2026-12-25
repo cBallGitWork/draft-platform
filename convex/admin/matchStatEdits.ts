@@ -105,10 +105,10 @@ export const giveGoalBack = mutation({
   returns: v.null(),
   handler: async (ctx, { fixtureCode, eventId }) => {
     await adminOf(ctx);
-    const { moved } = await editableGoal(ctx, fixtureCode, eventId);
+    const { goal, moved } = await editableGoal(ctx, fixtureCode, eventId);
     if (moved === null) return refuse(matchStatEditRefusals.notMoved);
     await ctx.db.delete("movedGoals", moved._id);
-    await moveAGoal(ctx, fixtureCode, { playerCode: moved.to, stat: statOf(moved) }, { playerCode: moved.from, stat: GOALS });
+    await moveAGoal(ctx, fixtureCode, { playerCode: moved.to, stat: statOf(moved) }, { playerCode: goal.playerId!, stat: GOALS });
     await reopenGoal(ctx, fixtureCode, eventId, Date.now());
     await giveWinningGoal(ctx, fixtureCode);
     return null;
