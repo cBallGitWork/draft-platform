@@ -7,4 +7,4 @@
  *  it: a query's answer reshaped, or a save's meaning changed. A function removed or its
  *  arguments changed is caught without it, as the server refuses the call
  *  (src/shared/newVersion.ts), but only once a tab calls it. */
-export const SITE_VERSION = 1;
+export const SITE_VERSION = 2;

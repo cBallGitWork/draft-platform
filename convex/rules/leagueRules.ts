@@ -1,6 +1,6 @@
 import { v, type Validator } from "convex/values";
 import type { Id } from "../_generated/dataModel";
-import { internalMutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import type { DeadlineRule } from "../gameweeks/deadline";
 import { areaMinimumsOf, classicFormationsOf, draftRulesOf, FIRST_RULES, instructionsOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
 import { getLeague, memberOf, refuse, runnerOf } from "../shared/leagueAccess";
@@ -162,18 +162,6 @@ export function changedParts(from: LeagueRules | undefined, to: LeagueRules): (k
   const [before, after] = [asPlayed(from), asPlayed(to)];
   return parts.filter((part) => sortedJson(before[part]) !== sortedJson(after[part]));
 }
-
-/** The league's latest rules, and the gameweek they take effect from: the next gameweek's, when a
- *  change is waiting for it. */
-export const latest = query({
-  args: { leagueId: v.id("leagues") },
-  returns: v.object({ fromGameweek: v.number(), rules: leagueRulesShape, revision: v.id("leagueRules") }),
-  handler: async (ctx, { leagueId }) => {
-    await memberOf(ctx, leagueId);
-    const row = newestRow(await historyOf(ctx, leagueId), leagueId);
-    return { fromGameweek: row.fromGameweek, rules: row.rules, revision: row._id };
-  },
-});
 
 /** What the gameweek a change to `rules` takes effect from is judged on, at any minute
  *  (nextGameweek.ts's `changesFromAt`): the next not begun under the rules it replaces nor under

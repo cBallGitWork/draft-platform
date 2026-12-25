@@ -5,7 +5,7 @@ import { draftRulesOf, FIRST_RULES } from "../../../convex/rules/firstRules";
 import { actingAs, COMMISSIONER, TEST_LEAGUE_TEAMS, type TestConvex } from "./leagues.harness";
 import { api, internal } from "../../../convex/_generated/api";
 import type { QueryCtx } from "../../../convex/_generated/server";
-import { historyOf, seasonRules } from "../../../convex/rules/rulesHistory";
+import { historyOf, newestRow, seasonRules } from "../../../convex/rules/rulesHistory";
 import { squadMaximumFor, STARTING_SQUAD_MAXIMUMS, withSquadMaximum } from "../../../convex/rules/squadMaximums";
 import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
 import type { Area } from "../../../convex/lineup/pitch";
@@ -82,9 +82,13 @@ export async function rulesInGameweek(ctx: QueryCtx, leagueId: Id<"leagues">, ga
 /** rulesInGameweek, run on the test's deployment. */
 export const rulesIn = (t: TestConvex, leagueId: Id<"leagues">, gameweek: number) => t.run((ctx) => rulesInGameweek(ctx, leagueId, gameweek));
 
-/** The league's latest rules as `email` (the commissioner unless a test says) reads them. */
-export const latestRules = async (t: TestConvex, leagueId: Id<"leagues">, email = COMMISSIONER) =>
-  (await actingAs(t, email)).query(api.rules.leagueRules.latest, { leagueId });
+/** The league's latest rules, the gameweek they take effect from and their row's id, read on the
+ *  test's deployment. */
+export const latestRules = (t: TestConvex, leagueId: Id<"leagues">) =>
+  t.run(async (ctx) => {
+    const row = newestRow(await historyOf(ctx, leagueId), leagueId);
+    return { fromGameweek: row.fromGameweek, rules: row.rules, revision: row._id };
+  });
 
 /** The gameweek next to begin in a rules test, so the one a change takes effect from: what it
  *  passes holdGameweeks as `next`. */

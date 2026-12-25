@@ -32,8 +32,15 @@ beforeEach(async () => {
   });
 });
 
-const figuresOf = async (playerCode: number, stat: string | null = null) =>
-  (await actingAs(t, ANN)).query(api.scouting.per90.figures, { leagueId, playerCode, stat });
+/** The player's panel as the browser works it out (liveScouting.ts), from everyone, and his area
+ *  where they give him none. */
+const figuresOf = async (playerCode: number, stat: string | null = null) => {
+  const ann = await actingAs(t, ANN);
+  const everyone = await ann.query(api.scouting.per90.everyone, { leagueId, stat, period: "season" });
+  const his = everyone.find(({ code }) => code === playerCode);
+  const area = his?.area ?? (await ann.query(api.scouting.per90.areaOf, { leagueId, playerCode }));
+  return per90PanelOf({ area, totals: his?.totals ?? {} }, everyone, stat);
+};
 const figureOf = async (playerCode: number, stat: string, picked: string | null = null) =>
   (await figuresOf(playerCode, picked)).figures.find((each) => each.stat === stat);
 
@@ -89,11 +96,6 @@ test("Compare weighs both players by the first's area, so a goalkeeper set besid
   expect(raya.figures[0]).toEqual({ stat: "goals_scored", total: 0, perNinety: 0, percentile: 0 });
 });
 
-test("a stat neither the catalogue nor the site's set holds is refused, as is someone not in the league", async () => {
-  await expect(figuresOf(PALMER.code, "not_a_stat")).rejects.toThrow("No stat not_a_stat");
-  await expectRefused((await actingAs(t, MANAGERS[3])).query(api.scouting.per90.figures, { leagueId, playerCode: PALMER.code, stat: null }), refusals.notInLeague);
-});
-
 /** One of the site's own stats, for the list to show: goals and assists together. */
 const GOALS_AND_ASSISTS = {
   stat: `${OWN_STAT_PREFIX}goals_and_assists`,
@@ -103,16 +105,7 @@ const GOALS_AND_ASSISTS = {
 };
 
 describe("everyone read once, for each panel to be worked out in the browser", () => {
-  /** The player's panel as the browser works it out (liveScouting.ts). */
-  const workedOut = async (playerCode: number, stat: string | null) => {
-    const ann = await actingAs(t, ANN);
-    const everyone = await ann.query(api.scouting.per90.everyone, { leagueId, stat, period: "season" });
-    const his = everyone.find(({ code }) => code === playerCode);
-    const area = his?.area ?? (await ann.query(api.scouting.per90.areaOf, { leagueId, playerCode }));
-    return per90PanelOf({ area, totals: his?.totals ?? {} }, everyone, stat);
-  };
-
-  test("gives each player the panel the server gives him alone: ranked, too few minutes, no totals, no position, with a stat of his area's, another's or the site's own", async () => {
+  test("gives a panel to one with no totals, his area from his position, and none to one with no position; the site's own stat joins as the list's", async () => {
     const newcomer = { code: 1008, name: "Newcomer", fullName: "A Newcomer", clubCode: CHELSEA.code, positions: ["CB" as const] };
     const unplaced = { code: 1009, name: "Unplaced", fullName: "Un Placed", clubCode: CHELSEA.code, positions: [] };
     await t.run(async (ctx) => {
@@ -120,12 +113,12 @@ describe("everyone read once, for each panel to be worked out in the browser", (
       await holdSeasonTotals(ctx, unplaced.code, { minutes: 900, goals_scored: 3 });
       await holdSiteScoring(ctx, { scoring: { ...FIRST_SCORING, ownStats: [GOALS_AND_ASSISTS] }, kind: "fix" });
     });
-    for (const stat of [null, "goals_scored", "saves", GOALS_AND_ASSISTS.stat]) {
-      for (const { code } of [SAKA, PALMER, ODEGAARD, RICE, RAYA, newcomer, unplaced]) {
-        expect(await workedOut(code, stat), `${code} with ${stat}`).toEqual(await figuresOf(code, stat));
-      }
-    }
-    expect((await workedOut(SAKA.code, GOALS_AND_ASSISTS.stat)).figures.at(-1)).toEqual({ stat: GOALS_AND_ASSISTS.stat, total: 7, perNinety: 0.7, percentile: 50 });
+    const fresh = await figuresOf(newcomer.code);
+    expect(fresh).toMatchObject({ area: "defence", ranked: false });
+    expect(fresh.figures.map(({ stat }) => stat)).toEqual(per90Stats("defence", null));
+    expect(fresh.figures[0]).toEqual({ stat: "won_tackle", total: 0, perNinety: null, percentile: null });
+    expect(await figuresOf(unplaced.code, "goals_scored")).toEqual({ area: null, ranked: false, figures: [] });
+    expect((await figuresOf(SAKA.code, GOALS_AND_ASSISTS.stat)).figures.at(-1)).toEqual({ stat: GOALS_AND_ASSISTS.stat, total: 7, perNinety: 0.7, percentile: 50 });
   });
 
   test("sends only the totals a panel shows, and an area only for a ranked player", async () => {

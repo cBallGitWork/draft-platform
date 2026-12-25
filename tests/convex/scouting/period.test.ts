@@ -3,6 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { MutationCtx } from "../../../convex/_generated/server";
 import { lastGameweeksTotals, periodPointsIn } from "../../../convex/scouting/period";
+import { per90PanelOf } from "../../../convex/scouting/per90Figures";
 import { PERIOD_GAMEWEEKS, type Period } from "../../../convex/scouting/periods";
 import { inTenths } from "../../../convex/scoring/values";
 import { siteDeadline } from "../../../convex/scoring/siteVersions";
@@ -155,7 +156,9 @@ test("the list sorts by the period's figures", async () => {
 test("his per-90 panel and Compare are over the period too", async () => {
   await thisSeason();
   const ann = await actingAs(t, ANN);
-  const goals = (await ann.query(api.scouting.per90.figures, { leagueId, playerCode: SAKA.code, stat: null, period: "last4" })).figures.find(({ stat }) => stat === "goals_scored");
+  const everyone = await ann.query(api.scouting.per90.everyone, { leagueId, stat: null, period: "last4" });
+  const sakas = everyone.find(({ code }) => code === SAKA.code)!;
+  const goals = per90PanelOf(sakas, everyone, null).figures.find(({ stat }) => stat === "goals_scored");
   expect(goals).toMatchObject({ total: 4, perNinety: 1, percentile: 100 });
   const [saka, palmer] = await ann.query(api.scouting.compare.players, { leagueId, codes: [SAKA.code, PALMER.code], stat: null, period: "last4" });
   expect([saka.minutes, palmer.minutes]).toEqual([360, 0]);

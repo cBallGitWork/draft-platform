@@ -4,15 +4,15 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { DEFAULT_ROLES } from "../../../convex/lineup/roles";
 import { SCOUT_TRIP_MS } from "../../../convex/scouting/scouts";
 import { JULY, seasonStartYear } from "../../../convex/shared/time";
-import { STARS_READ_MOST, starsLookup, starsLookupErrors, starsLookupIn, starsReadRefusals } from "../../../convex/stars/playerStars";
+import { starsLookup, starsLookupErrors, starsLookupIn } from "../../../convex/stars/playerStars";
 import { NO_DATA, UNSURE, type Stars } from "../../../convex/stars/starsShape";
 import { COMMISSIONER, actingAs, freshLeague, type TestConvex, ANN, BOB } from "../../support/convex/leagues.harness";
 import { insertRound } from "../../support/convex/footballRows.harness";
 import { fakeClaude } from "../../support/convex/scouts.harness";
-import { elapse, expectRefused } from "../../support/convex/test.harness";
+import { elapse } from "../../support/convex/test.harness";
 import { BLANK, NEWCOMER, SCORER, STEADY, UNUSED, holdStarsPlayers, refreshEveryone } from "../../support/convex/stars.harness";
 
-// Players' stars as a screen reads them (#11, playerStars.ts): one player's, or many at once; and,
+// Players' stars as a screen reads them (#11, playerStars.ts): one player's at a time; and,
 // now scouts exist, only for the manager's own squad, those his team held this season, and those
 // his scouts reported on this season (spec/19, Role stars; #375).
 
@@ -41,8 +41,6 @@ const inAnnsSquad = (...codes: number[]) =>
   });
 const ofPlayer = async (playerCode: number, email = ANN) =>
   (await actingAs(t, email)).query(api.stars.playerStars.ofPlayer, { leagueId, playerCode });
-const ofPlayers = async (playerCodes: number[]) =>
-  (await actingAs(t, ANN)).query(api.stars.playerStars.ofPlayers, { leagueId, playerCodes });
 
 // Each shown test's players are in Ann's squad, so shown to her.
 
@@ -55,19 +53,6 @@ test("a player's stars for each role in each area he plays", async () => {
 test("one with no counted match shows “—” for every role his positions play", async () => {
   await inAnnsSquad(UNUSED.code);
   expect(await ofPlayer(UNUSED.code)).toEqual(everyStrikerRole(NO_DATA));
-});
-
-test("many players at once, in the order asked", async () => {
-  await inAnnsSquad(STEADY.code, SCORER.code);
-  expect(await ofPlayers([STEADY.code, SCORER.code])).toEqual([
-    { playerCode: STEADY.code, stars: everyStrikerRole(3.5) },
-    { playerCode: SCORER.code, stars: everyStrikerRole(5) },
-  ]);
-});
-
-test(`more than ${STARS_READ_MOST} at once is refused, never cut short`, async () => {
-  const tooMany = Array.from({ length: STARS_READ_MOST + 1 }, (_, index) => 5000 + index);
-  await expectRefused(ofPlayers(tooMany), starsReadRefusals.tooMany);
 });
 
 test("the stars lookup gives an asked player's stars and throws for one it was not asked for (#1732)", async () => {
@@ -89,10 +74,7 @@ describe("who is shown whose stars (spec/19, Role stars)", () => {
   test("hidden for a player neither in his squad nor scouted, another team's or a free agent", async () => {
     await inAnnsSquad(STEADY.code);
     expect(await ofPlayer(SCORER.code)).toBeNull();
-    expect(await ofPlayers([SCORER.code, STEADY.code])).toEqual([
-      { playerCode: SCORER.code, stars: null },
-      { playerCode: STEADY.code, stars: everyStrikerRole(3.5) },
-    ]);
+    expect(await ofPlayer(STEADY.code)).toEqual(everyStrikerRole(3.5));
   });
 
   test("hidden, then shown once his scout's report is in, for him alone", async () => {
@@ -131,10 +113,8 @@ describe("who is shown whose stars (spec/19, Role stars)", () => {
     await inAnnsSquad(STEADY.code);
     await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerCode: SCORER.code });
     await elapse(t, SCOUT_TRIP_MS);
-    expect(await ofPlayers([SCORER.code, STEADY.code])).toEqual([
-      { playerCode: SCORER.code, stars: null },
-      { playerCode: STEADY.code, stars: everyStrikerRole(3.5) },
-    ]);
+    expect(await ofPlayer(SCORER.code)).toBeNull();
+    expect(await ofPlayer(STEADY.code)).toEqual(everyStrikerRole(3.5));
   });
 
   test("a commissioner who runs no team is shown none", async () => {
