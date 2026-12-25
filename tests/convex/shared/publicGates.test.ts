@@ -101,6 +101,7 @@ beforeEach(async () => {
       "draft/draftPlayers:greyedOut": () => caller.query(api.draft.draftPlayers.greyedOut, { leagueId }),
       "draft/draftRanking:upload": () => caller.mutation(api.draft.draftRanking.upload, { file: "1001,1" }),
       "draft/draftRanking:view": () => caller.query(api.draft.draftRanking.view, {}),
+      "draft/draftRanking:players": () => caller.query(api.draft.draftRanking.players, {}),
       "draft/draftStart:ofLeague": () => caller.query(api.draft.draftStart.ofLeague, { leagueId }),
       "feedback/feedback:list": () => caller.query(api.feedback.feedback.list, {}),
       "feedback/feedback:markRead": () => caller.mutation(api.feedback.feedback.markRead, { feedbackId }),

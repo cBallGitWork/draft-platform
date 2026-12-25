@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { BYTE_ORDER_MARK, rankingProblems, readRankingFile } from "../../../convex/draft/rankingFile";
+import { BYTE_ORDER_MARK, rankingProblems, readRankingFile, writePlayersFile } from "../../../convex/draft/rankingFile";
 import { seededRandom } from "../../../convex/table/roundRobin";
 import { FUZZ_RUNS, fuzzedTexts, pickFrom } from "../../support/convex/fuzz.harness";
 
@@ -50,6 +50,51 @@ describe("a good file", () => {
   });
 });
 
+describe("the file of every player (S04.40)", () => {
+  const PLAYERS = [
+    { player: 1001, name: "Bukayo Saka", club: "Arsenal" },
+    { player: 1002, name: "Son, Heung-min", club: 'Tottenham "Spurs"' },
+    { player: 1003, name: "Declan Rice", club: "Arsenal" },
+  ];
+
+  test("S04.40: names each player's Sportmonks id, name and club, with his rank empty", () => {
+    expect(writePlayersFile(PLAYERS.slice(0, 1))).toBe("player,name,club,rank\r\n1001,Bukayo Saka,Arsenal,\r\n");
+  });
+
+  test("S04.40: uploads as it is, every player left out until a rank is typed", () => {
+    expect(readRankingFile(writePlayersFile(PLAYERS))).toEqual({ ranked: [], problems: [] });
+  });
+
+  test("S04.40: the ranks typed into it are read, a name holding a comma or a quote staying one value", () => {
+    const typed = writePlayersFile(PLAYERS)
+      .split("\r\n")
+      .map((line, index) => (index === 1 ? `${line}2` : index === 2 ? `${line}1` : line))
+      .join("\r\n");
+    expect(readRankingFile(typed)).toEqual({
+      ranked: [
+        { line: 2, player: 1001, rank: 2 },
+        { line: 3, player: 1002, rank: 1 },
+      ],
+      problems: [],
+    });
+  });
+
+  test('S04.40, S04.23: saved by Excel with ";", its byte-order mark and its columns in another order, it still reads', () => {
+    expect(readRankingFile(`${BYTE_ORDER_MARK}Rank;Club;Player;Name\r\n3;Arsenal;1001;"Saka; B"\r\n;Arsenal;1003;Rice`)).toEqual({
+      ranked: [{ line: 2, player: 1001, rank: 3 }],
+      problems: [],
+    });
+  });
+
+  test("S04.40: a line with no rank typed is left out, in the plain file too", () => {
+    expect(readRankingFile("1001,\n1002,1")).toEqual({ ranked: [{ line: 2, player: 1002, rank: 1 }], problems: [] });
+  });
+
+  test("S04.8: a line without the header's columns is a bad line", () => {
+    expect(readRankingFile("player,name,club,rank\n1001,Saka,1\n1002,Rice,Arsenal,2").problems).toEqual([{ line: 2, words: rankingProblems.notTheColumns }]);
+  });
+});
+
 describe("bad lines, each reported with its number", () => {
   test("a line that isn't a player and a rank", () => {
     expect(readRankingFile("1001,1\n1002\n1003,3,x").problems).toEqual([
@@ -65,7 +110,7 @@ describe("bad lines, each reported with its number", () => {
     ]);
   });
 
-  test.each(["0", "-1", "1.5", "first", "", "99999999999999999999"])("a rank of %j", (rank) => {
+  test.each(["0", "-1", "1.5", "first", "99999999999999999999"])("a rank of %j", (rank) => {
     expect(readRankingFile(`1001,${rank}`).problems).toEqual([{ line: 1, words: rankingProblems.badRank(rank) }]);
   });
 
