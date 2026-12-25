@@ -92,7 +92,7 @@ function Said({ goal }: { goal: DubiousGoal }) {
       {goal.said.map((line, index) => {
         const isThisGoal = line.isGoal && line.minute === goal.minute && line.extraMinute === goal.extraMinute;
         return (
-          <li key={index} className={`flex gap-3 border-b border-panel-rule px-3 py-1 ${isThisGoal ? "bg-row-lit" : "text-soft"}`}>
+          <li key={index} className={`flex gap-3 border-b border-panel-rule px-3 py-2 ${isThisGoal ? "bg-figure/10" : "text-soft"}`}>
             <span className="w-vidiprinter-minute shrink-0 font-bold text-figure">{minuteWords(line)}</span>
             <span className="min-w-0 wrap-anywhere">{line.text}</span>
           </li>
@@ -166,7 +166,7 @@ function WhereToCheck({ goal }: { goal: DubiousGoal }) {
       ))}
       {videos.map(({ channel, videoAfter }, index) => (
         <Source key={channel ?? ""} place={written.length + index + 1}>
-          <a href={videoSearchUrl(videoSearch(goal, channel))} target="_blank" rel="noreferrer" className="inline-flex min-h-tap items-center gap-1 lg:min-h-0">
+          <a href={videoSearchUrl(videoSearch(goal, channel))} target="_blank" rel="noreferrer" className="inline-flex min-h-tap items-center gap-1 underline lg:min-h-0">
             {channel === undefined ? anyHighlightsWords : onYouTubeWords(channel)}
             <span aria-hidden="true">{opensOutsideGlyph}</span>
           </a>{" "}

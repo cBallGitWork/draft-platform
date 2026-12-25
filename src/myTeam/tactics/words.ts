@@ -165,7 +165,7 @@ export const closeSelectedLabel = (name: string) => `Close ${name}'s panel`;
 export const rolesHead = (slot: string) => `Role, ${shownPosition(slot)} position`;
 export const nowWords = "now";
 /** The two instructions' points for him, each with its name: "Play out from the back: Accurate
- *  passes +1 per 30"; and for one neither scores. */
+ *  passes +1 per 30". */
 export const instructionForHimWords = (name: string, lines: readonly string[]) => `${name}: ${pointsLine(lines)}`;
 export const moreAboutRolesWords = "More about roles";
 export const playsHead = "Can play";

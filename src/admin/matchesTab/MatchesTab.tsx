@@ -40,9 +40,9 @@ import {
 // him (#3880; spec/07 S07.13, S07.17; docs/design/approved/admin-matches/1440.png).
 
 const LEFT = () => "px-3 text-left";
-/** How many gameweeks' tabs show at once, the chosen one kept among them, fourth where it can be. */
-const TABS_SHOWN = 8;
-const TABS_BEFORE = 3;
+/** How many gameweeks' tabs show at once, the chosen one kept among them, in the middle where it can be, so they stay on one row. */
+const TABS_SHOWN = 5;
+const TABS_BEFORE = 2;
 
 export function MatchesTab({ seam }: { seam: AdminSeam }) {
   const season = seam.useGameweeks();
@@ -86,12 +86,12 @@ function Matches({ seam, last, opening }: { seam: AdminSeam; last: number; openi
                   const marked = marks?.matches.find(({ fixtureCode }) => fixtureCode === match.fixtureCode)?.marks;
                   return (
                     <PickRow key={match.fixtureCode} picked={match === open}>
-                      <td className="w-36 px-3 whitespace-nowrap text-soft">{match.kickoff === null ? noKickoffWords : whenWords(match.kickoff)}</td>
+                      <td className="w-32 pl-3 whitespace-nowrap text-soft">{match.kickoff === null ? noKickoffWords : whenWords(match.kickoff)}</td>
                       <th scope="row" className="px-3 text-left font-normal">
                         <PickButton picked={match === open} label={pickMatchLabel(fixtureWords(match))} onPick={() => pick(match.fixtureCode)}>
                           <span className="font-semibold">{fixtureWords(match)}</span>
                         </PickButton>
-                        {match.move !== null && <span className="ml-3 text-event">{movedFromWords(match.move.unmoved)}</span>}
+                        {match.move !== null && <span className="mx-2 text-event">{movedFromWords(match.move.unmoved)}</span>}
                         {marked !== undefined && <span className="float-right text-event">{matchMarkWords(marked)}</span>}
                       </th>
                     </PickRow>

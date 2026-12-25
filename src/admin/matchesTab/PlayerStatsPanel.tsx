@@ -85,7 +85,7 @@ function Stats({ seam, fixtureCode, playerCode, name, figures }: { seam: AdminSe
                 <td className={`${classOf("figure")} ${ink}`}>{figureOrNone(figure)}</td>
                 <td className={classOf("take")}>
                   {editable && row.newer && row.sportmonks !== null && (
-                    <button type="button" disabled={change.busy} aria-label={takeLabel(row.sportmonks, nameOf(row.stat))} onClick={() => take(row.stat)} className="secondary-action">
+                    <button type="button" disabled={change.busy} aria-label={takeLabel(row.sportmonks, nameOf(row.stat))} onClick={() => take(row.stat)} className="secondary-action lg:min-h-bar-control">
                       {takeWords(row.sportmonks)}
                     </button>
                   )}
@@ -99,7 +99,7 @@ function Stats({ seam, fixtureCode, playerCode, name, figures }: { seam: AdminSe
                       aria-label={yoursLabel(nameOf(row.stat))}
                       value={typed[row.stat] ?? textOf(row.yours)}
                       onChange={(event) => setTyped({ ...typed, [row.stat]: event.target.value })}
-                      className="number-box text-right text-overridden"
+                      className="number-box text-right text-overridden lg:min-h-bar-control"
                     />
                   ) : (
                     figureOrNone(row.yours)

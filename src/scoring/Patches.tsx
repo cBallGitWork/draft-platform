@@ -32,6 +32,7 @@ import {
   saveDraftFirstWords,
   saveDraftToRunLabWords,
   takesEffectLabel,
+  versionChangesLabel,
   versionColumns,
   versionsTitle,
   withdrawAsked,
@@ -206,7 +207,16 @@ function PickedVersion({ version, changes, withdraw }: { version: ScoringVersion
       <p className={PANEL_FACT_ROW}>
         <span className="grow text-soft">{withdraw === undefined ? versionColumns.fromGameweek.short : takesEffectLabel}</span> {effectWords(version.fromGameweek, version.takesEffectAt)}
       </p>
-      <Changes lines={changes} />
+      {changes.length > 0 && (
+        <div className={PANEL_FACT_ROW}>
+          <span className="grow text-soft">{versionChangesLabel}</span>
+          <ul className="text-right">
+            {changes.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
         <MoreLink to={PATCH_NOTES_PATH} hash={versionAnchor(version.name)}>
           {PATCH_NOTES_TITLE}

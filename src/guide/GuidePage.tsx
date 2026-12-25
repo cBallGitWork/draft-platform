@@ -61,7 +61,7 @@ export function GuidePage({ seam, search, leagueId }: { seam: GuideSeam; search:
               placeholder={searchPlaceholder}
               value={term}
               onChange={(event) => setTerm(event.target.value)}
-              className="text-box w-full"
+              className="text-box w-full lg:min-h-9"
             />
           </div>
           {term.trim() === "" ? (
@@ -191,6 +191,9 @@ function SearchHits({ seam, sections, term, opened }: { seam: GuideSeam; section
  *  blank line (S23.9), and the roles under the entry on them. An address naming no entry in the list says it has gone. */
 function OpenEntry({ seam, place, entry, leagueId }: { seam: GuideSeam; place: Place | undefined; entry: EntryKey; leagueId: string | null }) {
   const text = seam.useEntryText(entry);
+  const paragraphs = text?.split(/\n\s*\n/) ?? [];
+  // A closing line that points to a league page ends the roles entry, under its list (approved/guide).
+  const above = LEAGUE_PAGE_NAMED.test(paragraphs.at(-1) ?? "") ? paragraphs.slice(0, -1) : paragraphs;
   const title =
     place === undefined ? (
       GUIDE_TITLE
@@ -207,16 +210,26 @@ function OpenEntry({ seam, place, entry, leagueId }: { seam: GuideSeam; place: P
         <Loading className="p-3">{loadingGuideWords}</Loading>
       ) : (
         <div className="flex max-w-3xl flex-col gap-3 p-3">
-          {text.split(/\n\s*\n/).map((paragraph, index) => (
-            <p key={index} className="whitespace-pre-line">
-              <LinkedText text={paragraph} leagueId={leagueId} />
-            </p>
-          ))}
-          {listsRoles(place.entry) && <RoleList />}
+          <Paragraphs paragraphs={listsRoles(place.entry) ? above : paragraphs} leagueId={leagueId} />
+          {listsRoles(place.entry) && (
+            <>
+              <RoleList />
+              <Paragraphs paragraphs={paragraphs.slice(above.length)} leagueId={leagueId} />
+            </>
+          )}
         </div>
       )}
     </Panel>
   );
+}
+
+/** An entry's paragraphs, their named league pages linked. */
+function Paragraphs({ paragraphs, leagueId }: { paragraphs: readonly string[]; leagueId: string | null }) {
+  return paragraphs.map((paragraph, index) => (
+    <p key={index} className="whitespace-pre-line">
+      <LinkedText text={paragraph} leagueId={leagueId} />
+    </p>
+  ));
 }
 
 /** Every role by the position it's played in: what he does in it, and what it rewards and costs
@@ -239,11 +252,14 @@ function RoleList() {
   ));
 }
 
+/** A page named in square brackets, "[Rules]". */
+const LEAGUE_PAGE_NAMED = /\[([^\]\n]+)\]/;
+
 /** An entry's text with each league page it names in square brackets, "[Rules]", a link to that page
  *  of `leagueId`, or the bare name when there is no league; a name that isn't a league page stays as
  *  written (S23.18). */
 function LinkedText({ text, leagueId }: { text: string; leagueId: string | null }) {
-  return text.split(/\[([^\]\n]+)\]/).map((part, index) => {
+  return text.split(LEAGUE_PAGE_NAMED).map((part, index) => {
     if (index % 2 === 0) return part;
     const pathOf = LEAGUE_PAGE_LINKS[part];
     if (pathOf === undefined) return `[${part}]`;

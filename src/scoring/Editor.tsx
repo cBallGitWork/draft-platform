@@ -167,14 +167,19 @@ export function Editor<Rev>({
   );
 }
 
-/** What changed, a line each. */
+/** What changed, a line each: what it is, then its change at the far end ("Assists: 3 → 4"). */
 export function Changes({ lines }: { lines: readonly string[] }) {
   if (lines.length === 0) return null;
   return (
-    <ul className="px-3 pt-2">
-      {lines.map((line) => (
-        <li key={line}>{line}</li>
-      ))}
+    <ul>
+      {lines.map((line) => {
+        const nameEnds = line.indexOf(": ") + 1;
+        return (
+          <li key={line} className="flex min-h-row items-center gap-3 border-b border-panel-rule px-3">
+            <span className="text-soft">{line.slice(0, nameEnds)}</span> <span className="ml-auto text-right">{line.slice(nameEnds).trimStart()}</span>
+          </li>
+        );
+      })}
     </ul>
   );
 }

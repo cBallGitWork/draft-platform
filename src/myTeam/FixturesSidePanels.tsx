@@ -82,16 +82,16 @@ export function SeasonPanel({ table, teamName }: { table: LeagueTable; teamName:
     <Panel title={SEASON_TITLE} aside={<span className="text-soft">{placeWords(place)}</span>}>
       <div className="px-3 pt-2">
         <table className="w-full border-collapse">
-        <ColumnHeads columns={tableColumns} shown={SEASON_COLUMNS} classOf={seasonCell} />
-        <tbody>
-          <tr className="h-row">
-            {SEASON_COLUMNS.map((column) => (
-              <td key={column} className={`${seasonCell()}${column === "points" ? " font-bold text-figure" : ""}`}>
-                {figureWords(row[column])}
-              </td>
-            ))}
-          </tr>
-        </tbody>
+          <ColumnHeads columns={tableColumns} shown={SEASON_COLUMNS} classOf={seasonCell} />
+          <tbody>
+            <tr className="h-row">
+              {SEASON_COLUMNS.map((column) => (
+                <td key={column} className={`${seasonCell()}${column === "points" ? " font-bold text-figure" : ""}`}>
+                  {figureWords(row[column])}
+                </td>
+              ))}
+            </tr>
+          </tbody>
         </table>
       </div>
       <MoreLink className={FOOT_MORE} to={TABLE_PATH}>{tableMoreWords}</MoreLink>

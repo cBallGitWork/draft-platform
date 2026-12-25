@@ -182,6 +182,17 @@ describe("the roles", () => {
     expect(within(entry).getByRole("heading", { name: POSITION_NAMES.CB })).toBeTruthy();
   });
 
+  it("S23.8: a closing line pointing to the league's Rules sits under the roles", async () => {
+    const texts = { ...termed.texts, Roles: "A role is a job.\n\nWhether your league plays roles is in its [Rules]." };
+    openApp(`${GUIDE_PATH}?entry=${entryId("Roles")}`, manager, { guide: { ...termed, texts } });
+    const entry = await screen.findByRole("region", { name: /Roles$/ });
+    const [opening, closing] = within(entry).getAllByRole("paragraph");
+    const lastRole = within(entry).getAllByRole("term").at(-1)!;
+    expect(opening.compareDocumentPosition(lastRole) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(closing.compareDocumentPosition(lastRole) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(within(closing).getByRole("link", { name: "Rules" })).toBeTruthy();
+  });
+
   it("S23.5: no other entry lists them", async () => {
     openApp(GUIDE_PATH, manager, { guide: termed });
     expect(within(await screen.findByRole("region", { name: /The table$/ })).queryAllByRole("term")).toEqual([]);

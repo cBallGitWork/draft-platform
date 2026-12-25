@@ -8,7 +8,7 @@ export function LettersFoot({ pages }: { pages: NonNullable<ReturnType<MailSeam[
     <>
       {pages.older !== null && (
         <div className="bg-panel px-3">
-          <button type="button" onClick={pages.older} className="min-h-tap min-w-tap font-semibold text-fact">
+          <button type="button" onClick={pages.older} className="min-h-tap min-w-tap text-left font-semibold text-fact">
             {olderLettersWords}
           </button>
         </div>
