@@ -87,7 +87,7 @@ test("S16.5: he is told of once while he stays out, and again once fit and hurt 
 
 test("S16.5: the admin marking him tells them too, by his pick, and the feed under it tells nobody again", async () => {
   await adminSets({ availability: "out", sidelineKind: "suspension" });
-  expect(await doubtsTo(ANN)).toMatchObject([{ subject: "Saka is suspended", body: "No return date yet." }]);
+  expect(await doubtsTo(ANN)).toMatchObject([{ subject: "Saka is suspended", body: "No return date yet." }]); // one-home-ok: pins the exact words a manager reads
 
   await feedSends(HAMSTRING);
   await adminSets({ availability: "doubtful" });
