@@ -15,7 +15,7 @@ import { groupedBy } from "../../shared/groupedBy";
 import { seasonStartYear } from "../../shared/time";
 import { ASSISTS, CLEAN_SHEETS, FOR_BEING_ON, MINUTES_STAT, type PlayerMatchRecord } from "../../stats/matchRecords";
 import { assistsToAdd, type RuledAssist } from "./sportmonksAssists";
-import { cardsOf, GOAL_TYPES, SENT_OFF_TYPES, toldByEvents } from "./sportmonksEventStats";
+import { cardsOf, GOAL_TYPES, SENT_OFF_TYPES, toldByEvents, unnamedMen, type UnnamedMan } from "./sportmonksEventStats";
 import { SECOND_HALF, SM_EVENT_TYPE, SM_STATE } from "./sportmonksIds";
 import { fieldPlace } from "./sportmonksPositions";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
@@ -79,6 +79,8 @@ export interface SportmonksMatchRead {
   ruledAssists: readonly RuledAssist[];
   /** Whether his cards are counted from the events, as his own stats carry none (`cardsInEvents`). */
   cardsFromEvents?: boolean;
+  /** Men an earlier read had as played whom this one no longer names (`S07.13`), as held. */
+  unnamed?: readonly UnnamedMan[];
 }
 
 type FormationPlace = NonNullable<PlayerMatchRecord["formationPlace"]>;
@@ -168,7 +170,8 @@ function concededWhileOn(match: SportmonksMatchRead, sideOf: ReadonlyMap<number,
   return conceded;
 }
 
-/** One record per man in either team sheet. A man who started, or came on, played; an unused
+/** One record per man in either team sheet, and at full time one for each man it no longer names
+ *  whose stats can be worked out (`unnamedMen`). A man who started, or came on, played; an unused
  *  substitute did not, and has no stats (`S07.4`). Results and the winning goal are given at full
  *  time, to men who played only (`S07.12`); the clean sheet as the match goes, to a man on
  *  60 minutes with nothing let in while he was on; the half-time stats from half-time,
@@ -183,23 +186,25 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
   const wentOff = new Set(subs.map((event) => event.relatedPlayerId));
   const goals = goalsOf(match);
   const fullTime = score.state === "fullTime";
+  const men = [...match.men, ...(fullTime ? unnamedMen(match.unnamed ?? [], [homeTeamId, awayTeamId], cameOn) : [])];
+  const heldPlaceOf = new Map((match.unnamed ?? []).map((man) => [man.playerCode, man.formationPlace]));
   const winner = !fullTime || score.homeGoals === score.awayGoals ? null : score.homeGoals! > score.awayGoals! ? "home" : "away";
   const winnersGoal = winner === null ? null : winningGoal(goals, winner);
   const conceded = (side: "home" | "away") =>
     goals.filter((goal) => goal.side !== side && goal.minute !== null && goal.minute <= HALF_TIME_MINUTE).length;
   const sideOf = new Map(
-    match.men.map((man): [number, Goal["side"]] => {
+    men.map((man): [number, Goal["side"]] => {
       const side = man.teamId === homeTeamId ? "home" : man.teamId === awayTeamId ? "away" : null;
       if (side === null) throw new Error(`${SPORTMONKS} put player ${man.playerId} in match ${fixtureCode} for team ${man.teamId}, neither side`);
       return [man.playerId, side];
     }),
   );
-  const concededOn = concededWhileOn(match, sideOf, goals);
-  const ruledAssists = assistsToAdd(match, match.ruledAssists);
+  const concededOn = concededWhileOn({ ...match, men }, sideOf, goals);
+  const ruledAssists = assistsToAdd({ ...match, men }, match.ruledAssists);
 
   const placeOf = new Map([homeTeamId, awayTeamId].flatMap((teamId) => [...placesOf(match.men.filter((man) => man.started && man.teamId === teamId))]));
 
-  return match.men.map((man) => {
+  return men.map((man) => {
     const side = sideOf.get(man.playerId)!;
     const played = man.started || cameOn.has(man.playerId);
     const sentOfHim = sentStats(man, fixtureCode);
@@ -232,7 +237,7 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
     }
     const substitutionLost = !played && (sentOfHim[MINUTES_STAT] ?? 0) > 0;
     const arrived = man.stats.length > 0 && !substitutionLost;
-    const formationPlace = placeOf.get(man.playerId);
+    const formationPlace = placeOf.get(man.playerId) ?? heldPlaceOf.get(man.playerId);
     return {
       playerCode: man.playerId,
       fixtureCode,

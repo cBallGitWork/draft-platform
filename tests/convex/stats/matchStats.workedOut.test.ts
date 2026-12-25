@@ -9,8 +9,9 @@ import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { statsIfWhole } from "../../../convex/stats/matchRecords";
 import { FULL_TIME_READ, heldMatch, syncAt, withHullEverton, withNoStatsOf } from "../../support/convex/matchStats.harness";
 import { GELHARDT } from "../../support/convex/teamPoints.harness";
-import { clockRunsTo, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
-import { recordedGw6 } from "../../support/recorded/gw6.payloads";
+import { internal } from "../../../convex/_generated/api";
+import { clockRunsTo, pendingJobs, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
+import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
 
 beforeEach(() => vi.useFakeTimers());
 
@@ -59,6 +60,36 @@ test.each([
   expect(await state(t)).toBe("complete");
   await clockRunsTo(t, FULL_TIME_READ + locksAfter);
   expect(await state(t)).toBe("locked");
+});
+
+/** `payloads` with the lineups no longer naming Gelhardt, his goal and substitution still in the events. */
+const unnamed = (payloads = recordedGw6()) => {
+  payloads.match.lineups = payloads.match.lineups!.filter((man) => man.player_id !== GELHARDT);
+  return payloads;
+};
+
+test("S07.16, S07.13: a man the full-time read no longer names keeps his last read, and the match locks 3 hours after full time", async () => {
+  const t = await withHullEverton();
+  // Coyle's stats still to come, so the match waits after the first read.
+  await syncAt(t, FULL_TIME_READ, withNoStatsOf(recordedGw6(), FULL_STATS.coyle.code));
+  const before = await gelhardt(t);
+  await syncAt(t, FULL_TIME_READ + MINUTE_MS, unnamed());
+
+  expect(await gelhardt(t)).toMatchObject({ held: true, workedOut: expect.arrayContaining(["minutes"]), formationPlace: before.formationPlace });
+  // What his last read sent stands; the work-out only fills what it lacks.
+  expect(statsIfWhole(await gelhardt(t))).toEqual({ ...(await gelhardt(t)).stats, ...before.stats });
+  expect(statsIfWhole(await gelhardt(t))).toMatchObject({ minutes: 64, goals_scored: 1 });
+  expect((await heldMatch(t)).status).toMatchObject({ state: "provisional", workedOut: true });
+  expect((await pendingJobs(t, internal.stats.matchStats.lock)).map((job) => job.scheduledTime)).toEqual([GOALS_CLOSE]);
+});
+
+test("S07.16: a man never sent whom the full-time read no longer names has what the events show worked out, and it counts", async () => {
+  const t = await withHullEverton();
+  await syncAt(t, FULL_TIME_READ, unsent());
+  await syncAt(t, FULL_TIME_READ + MINUTE_MS, unnamed());
+
+  expect(statsIfWhole(await gelhardt(t))).toMatchObject({ minutes: 64, goals_scored: 1, goals_conceded: 1 });
+  expect((await heldMatch(t)).status).toMatchObject({ state: "provisional", workedOut: true });
 });
 
 test("S07.16, S07.2: his own figures arriving after the lock fill his record, the match locked as it was", async () => {

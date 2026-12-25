@@ -1,9 +1,9 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
-import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { asHeld, hasArrived, isMatchComplete, isWorkedOut, statChanges, withCutOffHeld, type PlayerMatchRecord, type StatChange } from "./matchRecords";
-import { matchStatsState, matchStatsSyncFields, playerMatchRecord } from "../schema";
+import { formationPlace, matchStatsState, matchStatsSyncFields, playerMatchRecord } from "../schema";
 import { latestRuns } from "../shared/syncRuns";
 import { afterRunLogged } from "../admin/feedStatuses";
 import { closeWaiting, lockAtOf, windowEndsAt } from "./dubiousGoalRows";
@@ -117,6 +117,21 @@ export const upsertMatch = internalMutation({
     // A correction or full time between live ticks moves the live scores (table/liveScores.ts).
     if (inPremierLeague({ competition }) && (writes.changed.length > 0 || status?.state !== state)) await rescoreEveryLive(ctx);
     return { state, ...writes, lateCorrections: 0 };
+  },
+});
+
+/** The men held as played in the match whom a read no longer names (`named` is everyone it does), with
+ *  the side and start their last read gave them, for full time to work out their stats (`S07.16`). A
+ *  man held with no side is left out: his last read stands, held (`S07.13`). */
+export const unnamedPlayed = internalQuery({
+  args: { fixtureCode: v.number(), named: v.array(v.number()) },
+  returns: v.array(v.object({ playerCode: v.number(), clubCode: v.number(), started: v.boolean(), formationPlace: v.optional(formationPlace) })),
+  handler: async (ctx, { fixtureCode, named }) => {
+    const sent = new Set(named);
+    const rows = await matchRecordsOf(ctx, fixtureCode, "the men a read leaves out");
+    return rows.flatMap(({ playerCode, clubCode, started, played, formationPlace }) =>
+      played === true && clubCode !== undefined && !sent.has(playerCode) ? [{ playerCode, clubCode, started, formationPlace }] : [],
+    );
   },
 });
 
