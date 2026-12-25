@@ -1,13 +1,12 @@
 import { useMemo } from "react";
 import type { LeagueSummary } from "../../../../convex/leagues/myLeagues";
 import { LINE_NAMES } from "../../../../convex/shared/lineNames";
-import { Status } from "../../../ui/Panel";
 import { LineChip } from "../../../ui/PositionChip";
 import type { MyTeamSeam } from "../../seam";
 import { openingLineup, type SquadMember } from "../lineupEdits";
 import type { Moving } from "../pitch/moving";
 import type { OpenTactics } from "../seam";
-import { ToolbarAlert, UndoButton } from "../TacticsControls";
+import { MoveNote, ToolbarAlert, UndoButton } from "../TacticsControls";
 import { SquadNotices, TacticsRoom } from "../TacticsRoom";
 import { useTacticsDesk } from "../useTacticsDesk";
 import { pickHintWords, pitchTitle, refusalWords } from "../words";
@@ -97,7 +96,7 @@ export function ClassicEditor({
             <UndoButton canUndo={edits.canUndo} onUndo={edits.undo} />
           </span>
         </div>
-        <Status words={edits.note} className="px-3 pb-2" />
+        <MoveNote words={edits.note} />
       </div>
       <SquadNotices tactics={tactics} squad={squad} />
       <TacticsRoom
