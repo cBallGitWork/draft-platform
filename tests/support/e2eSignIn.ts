@@ -19,8 +19,9 @@ export type DraftedSeed = Awaited<ReturnType<typeof draftedLeague>>;
 export const e2eSeed: E2ESeed & { drafted: DraftedSeed } = JSON.parse(process.env[E2E_ENV.seed] ?? "{}");
 
 /** A league and people of a test's own, seeded now: its sign-ins leave the run's seed inside
- *  ASKS_PER_HOUR, and its draft can start without changing the run's league. */
-export const newSeed = async (): Promise<E2ESeed> => JSON.parse(await convex(["run", "e2e/seed:seed"]));
+ *  ASKS_PER_HOUR, and its draft can start without changing the run's league. With `bots`, its
+ *  managers are seeded bots, whose auto-picks start the next clock at once (S20.49). */
+export const newSeed = async ({ bots = false } = {}): Promise<E2ESeed> => JSON.parse(await convex(["run", "e2e/seed:seed", JSON.stringify({ bots })]));
 /** A drafted league of a test's own, made now and drafted to its end: its trades and bids leave the
  *  run's drafted league as Tactics' test reads it. */
 export const newDrafted = (): Promise<DraftedSeed> => draftedLeague();

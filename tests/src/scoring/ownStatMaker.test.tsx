@@ -4,6 +4,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { categoryName } from "../../../convex/scoring/categories";
 import { statHolding } from "../../../convex/scoring/ownStats";
 import {
   addCategoryLabel,
@@ -41,7 +42,7 @@ async function makeTacklesAndClearances() {
   await startMaking("Tackles + clearances", "T+C");
   await userEvent.selectOptions(screen.getByRole("combobox", { name: partStatLabel(1) }), "Tackles");
   await userEvent.click(screen.getByRole("button", { name: addPartWords }));
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: partStatLabel(2) }), "Total clearance");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: partStatLabel(2) }), "Clearances");
   await retypeWeight(2, "0.5");
   await userEvent.click(screen.getByRole("button", { name: makeWords }));
 }
@@ -62,17 +63,17 @@ describe("making an own stat", () => {
     await saveDraft();
 
     expect(draftedSet(app).ownStats).toEqual([
-      { stat: KEY, name: "Tackles + clearances", shortCode: "T+C", parts: [{ stat: "tackles", weight: 1 }, { stat: "total_clearance", weight: 0.5 }] },
+      { stat: KEY, name: "Tackles + clearances", shortCode: "T+C", parts: [{ stat: "total_tackle", weight: 1 }, { stat: "total_clearance", weight: 0.5 }] },
     ]);
     expect(draftedRule(app, KEY)?.values).toHaveProperty("byArea");
   });
 
   it("takes negative weights: shots less shots on target", async () => {
     const app = await openNotAnnounced();
-    await startMaking("Shots off target", "SOFF");
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: partStatLabel(1) }), "Total scoring att");
+    await startMaking("Wayward shots", "WAY");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: partStatLabel(1) }), "Shots");
     await userEvent.click(screen.getByRole("button", { name: addPartWords }));
-    await userEvent.selectOptions(screen.getByRole("combobox", { name: partStatLabel(2) }), "Ontarget scoring att");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: partStatLabel(2) }), categoryName("ontarget_scoring_att"));
     await retypeWeight(2, "-1");
     await userEvent.click(screen.getByRole("button", { name: makeWords }));
     await retype(columnWords.points, everyoneWords, "-1");

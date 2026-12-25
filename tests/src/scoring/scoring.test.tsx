@@ -96,7 +96,7 @@ describe("what it opens on", () => {
 
     expect(rows.map((row) => row.textContent)).toEqual([
       "MinutesBands",
-      "Goals scoredBy area",
+      "GoalsBy area",
       "Assists3",
       "Clean sheetsBy area",
       "Goals concededBy area",

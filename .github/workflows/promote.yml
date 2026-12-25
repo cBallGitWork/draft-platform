@@ -62,5 +62,8 @@ jobs:
           DRY_RUN: ${{ github.event_name == 'pull_request' || inputs.dry_run == true }}
           BACK_TO: ${{ inputs.back_to }}
           TIMED: ${{ inputs.timed == true }}
+          # the live deployment's, to read today's drafts and first deadlines (S20.33); promote.mjs warns while there is none.
+          # On main only: a pull request or a branch runs its own promote.mjs, which never gets the key
+          CONVEX_DEPLOY_KEY: ${{ github.ref == 'refs/heads/main' && secrets.CONVEX_LIVE_DEPLOY_KEY || '' }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then node scripts/promote.mjs --dry-run; else node scripts/promote.mjs; fi

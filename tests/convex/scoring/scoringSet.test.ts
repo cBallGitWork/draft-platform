@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { everyArea, EXAMPLE_SET, MINUTES_BANDS, TACKLES_AND_CLEARANCES } from "../../support/convex/scoring.example";
 import { setOf } from "../../support/convex/siteScoring.harness";
+import { categoryName } from "../../../convex/scoring/categories";
 import { checkOwnStatsAgainstCatalogue } from "../../../convex/scoring/ownStats";
 import { checkedOnce, validateScoringSet } from "../../../convex/scoring/scoringSet";
 import { inTenths, UnsoundScoring } from "../../../convex/scoring/values";
@@ -58,15 +59,15 @@ test.each([
     minutes(MINUTES_BANDS, { stack: "false" }),
     'the Minutes rule must say whether its bands stack, true or false, not "false"',
   ],
-  ["a rule with no values by area", goals(undefined), "the Goals scored rule has no values by area"],
-  ["a rule with no values for its last area", goals(noAttack), "the Goals scored rule has no values for attack"],
-  ["a per-action value of text", goals(everyArea("five")), 'the Goals scored rule in goalkeeper is worth "five", not a number'],
-  ["a per-action value of null", goals(everyArea(null)), "the Goals scored rule in goalkeeper is worth null, not a number"],
-  ["a per-action value of NaN", goals(everyArea(NaN)), "the Goals scored rule in goalkeeper is worth NaN, not a number"],
+  ["a rule with no values by area", goals(undefined), "the Goals rule has no values by area"],
+  ["a rule with no values for its last area", goals(noAttack), "the Goals rule has no values for attack"],
+  ["a per-action value of text", goals(everyArea("five")), 'the Goals rule in goalkeeper is worth "five", not a number'],
+  ["a per-action value of null", goals(everyArea(null)), "the Goals rule in goalkeeper is worth null, not a number"],
+  ["a per-action value of NaN", goals(everyArea(NaN)), "the Goals rule in goalkeeper is worth NaN, not a number"],
   [
     "a per-action value of the text \"5\", in the last area only",
     goals({ ...everyArea(5), attack: "5" }),
-    'the Goals scored rule in attack is worth "5", not a number',
+    'the Goals rule in attack is worth "5", not a number',
   ],
   ["a per-count value that is one number", saves(everyArea(3)), "in goalkeeper has no number of actions and points"],
   [
@@ -248,9 +249,10 @@ describe("every reason a set is unsound is an UnsoundScoring, so saving refuses 
   });
 
   test("the last, checked on saving only: an own stat named as a catalogue stat is refused as unsound, with the reason", () => {
-    const error = thrownBy(() => checkOwnStatsAgainstCatalogue([{ ...TACKLES_AND_CLEARANCES, name: "Won tackle" }]));
+    const taken = categoryName("won_tackle");
+    const error = thrownBy(() => checkOwnStatsAgainstCatalogue([{ ...TACKLES_AND_CLEARANCES, name: taken }]));
     expect(error).toBeInstanceOf(UnsoundScoring);
-    expect((error as Error).message).toBe(`the own stat ${T_C} has the name "Won tackle", which the catalogue's Won tackle has`);
+    expect((error as Error).message).toBe(`the own stat ${T_C} has the name "${taken}", which the catalogue's ${taken} has`);
   });
 
   // It reads the source's text, which a mutation run (npm run mutation, #2173) has rewritten.

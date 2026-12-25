@@ -9,7 +9,7 @@ import { refusals } from "../../../convex/shared/leagueAccess";
 import { SECOND_MS } from "../../../convex/shared/time";
 import { draftSteps, midfielder, SHORT_PICK_MS, SHORT_PICK_SECONDS } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
-import { changeEveryRules, changeRules, HELD_FIRST_RULES, rulesWith } from "../../support/convex/leagueRules.harness";
+import { changeEveryRules, changeRules, HELD_FIRST_RULES, latestRules, rulesWith } from "../../support/convex/leagueRules.harness";
 import { addManager, COMMISSIONER, eventsIn, teamName, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
@@ -271,8 +271,7 @@ describe("the pick time", () => {
     const resumedAt = Date.now();
 
     expect(await read()).toMatchObject({ clock: { startsAt: resumedAt, endsAt: resumedAt + 60 * SECOND_MS } });
-    const latest = await (await as(COMMISSIONER)).query(api.rules.leagueRules.latest, { leagueId });
-    expect(latest?.rules.draft?.pickSeconds).toBe(60);
+    expect((await latestRules(t, leagueId)).rules.draft?.pickSeconds).toBe(60);
   });
 
   test("can't be changed from League settings while the draft runs unpaused", async () => {

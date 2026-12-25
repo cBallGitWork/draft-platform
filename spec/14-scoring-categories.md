@@ -23,13 +23,18 @@ Feature 14 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill scoring 
   and a short code. The site's set can score any of them; roles (`spec/05`) draw on the same list.
   The names and codes are written with the first scoring set (`/grill match stats`, 20 Oct 2026).
   For now they are placeholders copied from the feeds' own names, for Craig to refine later (21 Oct
-  2026). Reworded as `S14.17`, as Sportmonks is now the one feed (Craig, 9 Nov 2026, on #1196).
+  2026). Reworded, as Sportmonks is now the one feed (Craig, 9 Nov 2026, on #1196).
   `S14.15 withdrawn`
 - Every stat in Sportmonks' own list of per-player match stats, the football data's feed (Craig,
   9 Nov 2026, on #1196), each with a plain name and a short code. The site's set can score any of
   them; roles (`spec/05`) draw on the same list. The names and codes are written with the first
   scoring set (`/grill match stats`, 20 Oct 2026). For now they are placeholders copied from the
-  feed's own names, for Craig to refine later (21 Oct 2026). `S14.17`
+  feed's own names, for Craig to refine later (21 Oct 2026). Reworded as `S14.43`. `S14.17 withdrawn`
+- Every stat in Sportmonks' own list of per-player match stats, the football data's feed (Craig,
+  9 Nov 2026, on #1196), and each one we work out from a match, has a plain name and a short code:
+  the 72 Craig approved, "Ontarget scoring att" now "Shots on target" (SoT) (25 Dec 2026, on #265).
+  The site's set can score any of them; roles (`spec/05`) draw on the same list. Every list a stat
+  is picked from offers these and no other. `S14.43`
 - No FPL bonus points.
 
 ## How a rule scores

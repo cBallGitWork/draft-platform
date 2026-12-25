@@ -82,7 +82,7 @@ test("under another set the same lines move other points, and the big chances sh
   const lines = shown(OTHER_SET);
   expect(lines).toContain("48' GOAL Joe Gelhardt, assist Sorba Thomas | Joe Gelhardt +7, Sorba Thomas +1");
   expect(lines).toContain("21' YELLOW Oliver McBurnie | \u22122");
-  expect(lines).toContain("~58' Joe Gelhardt: 2 big chance created | +1");
+  expect(lines).toContain("~58' Joe Gelhardt: 2 big chances created | +1");
   expect(shown(FIRST_SCORING as ScoringSet).filter((line) => line.includes("big chance"))).toEqual([]);
 });
 
@@ -141,7 +141,7 @@ test("the matches' lines run newest first among each other, a later kickoff's af
 test("a step to a total already shown is not shown again, nor is one for a man in neither lineup", () => {
   const steps: StoredStep[] = [...STEPS, { ...STEPS[1], from: 1, to: 2 }, { ...STEPS[1], playerCode: CODE.barry }];
   const lines = vidiprinter([{ ...MATCH, steps }], PLAYERS, OTHER_SET).filter((line) => line.text.includes("big chance"));
-  expect(lines.map((line) => line.text)).toEqual(["~58' Joe Gelhardt: 2 big chance created"]);
+  expect(lines.map((line) => line.text)).toEqual(["~58' Joe Gelhardt: 2 big chances created"]);
 });
 
 test("a line for a man whose record hasn't arrived shows no points yet", () => {
@@ -192,11 +192,11 @@ test("S14.27 a second yellow's line costs the red less the first yellow's: −1 
 
 test("a defender's clean sheet shows +4 at the read that shows it and −4 when a goal ends it; goals conceded crossing 2 shows −1", () => {
   const steps = [mcBurnie("clean_sheets", 0, 1, 61), mcBurnie("clean_sheets", 1, 0, 70), mcBurnie("goals_conceded", 0, 1, 70), mcBurnie("goals_conceded", 1, 2, 85)];
-  expect(mcBurniesLines(steps)).toEqual(["~85' Oliver McBurnie: 2 goals conceded | −1", "~70' Oliver McBurnie: 0 clean sheets | −4", "~61' Oliver McBurnie: 1 clean sheets | +4"]);
+  expect(mcBurniesLines(steps)).toEqual(["~85' Oliver McBurnie: 2 goals conceded | −1", "~70' Oliver McBurnie: 0 clean sheets | −4", "~61' Oliver McBurnie: 1 clean sheet | +4"]);
 });
 
 test("a clean sheet he now has the minutes for, its count already 1, shows +4", () => {
-  expect(mcBurniesLines([mcBurnie("clean_sheets", 1, 1, 60)])).toEqual(["~60' Oliver McBurnie: 1 clean sheets | +4"]);
+  expect(mcBurniesLines([mcBurnie("clean_sheets", 1, 1, 60)])).toEqual(["~60' Oliver McBurnie: 1 clean sheet | +4"]);
 });
 
 test("a two-at-the-back side's defender's lines show its back line's points: a clean sheet +3, every goal conceded −1 (#1754)", () => {
@@ -215,8 +215,8 @@ test("a two-at-the-back side's defender's lines show its back line's points: a c
     "~85' Oliver McBurnie: 3 goals conceded | −1",
     "~80' Oliver McBurnie: 2 goals conceded | −1",
     "~70' Oliver McBurnie: 0 clean sheets | −3",
-    "~70' Oliver McBurnie: 1 goals conceded | −1",
-    "~61' Oliver McBurnie: 1 clean sheets | +3",
+    "~70' Oliver McBurnie: 1 goal conceded | −1",
+    "~61' Oliver McBurnie: 1 clean sheet | +3",
   ]);
 });
 
@@ -240,7 +240,7 @@ test("a step on a stat no rule prices shows his role's points alone, and nothing
   const players = new Map(PLAYERS);
   players.set(CODE.mcBurnie, { ...PLAYERS.get(CODE.mcBurnie)!, role: "attackingFullBack" });
   const lines = vidiprinter([{ ...MATCH, steps }], players, roles).filter((each) => each.text.includes("Oliver McBurnie:"));
-  expect(lines.map(({ text, points }) => `${text} | ${points}`)).toEqual(["~30' Oliver McBurnie: 2 accurate cross | +1"]);
+  expect(lines.map(({ text, points }) => `${text} | ${points}`)).toEqual(["~30' Oliver McBurnie: 2 accurate crosses | +1"]);
 });
 
 test("a falling step and the same count sent again each show; only a step the same as the last shown is left out", () => {
@@ -289,8 +289,8 @@ test("S22.19 in a classic league a count's step is worth what it adds to his tot
   };
   const defence = PLAYERS.get(CODE.mcBurnie)!.cell;
   for (const cell of [defence, MIDFIELD]) {
-    expect(linesAs("DEF", cell)).toEqual(["~85' Oliver McBurnie: 2 goals conceded | −1", "~70' Oliver McBurnie: 0 clean sheets | −4", "~61' Oliver McBurnie: 1 clean sheets | +4"]);
+    expect(linesAs("DEF", cell)).toEqual(["~85' Oliver McBurnie: 2 goals conceded | −1", "~70' Oliver McBurnie: 0 clean sheets | −4", "~61' Oliver McBurnie: 1 clean sheet | +4"]);
     // A midfielder's row: a clean sheet is 2, and goals conceded cost him nothing, so they show no line.
-    expect(linesAs("CM", cell)).toEqual(["~70' Oliver McBurnie: 0 clean sheets | −2", "~61' Oliver McBurnie: 1 clean sheets | +2"]);
+    expect(linesAs("CM", cell)).toEqual(["~70' Oliver McBurnie: 0 clean sheets | −2", "~61' Oliver McBurnie: 1 clean sheet | +2"]);
   }
 });

@@ -22,13 +22,13 @@ export function useSave() {
   };
 }
 
-/** A panel's Save, its answer beside it: saved, or `problem`, why not. */
-export function SaveLine({ saving, problem = saving.problem }: { saving: ReturnType<typeof useSave>; problem?: string | null }) {
+/** A panel's Save, its answer beside it: saved, or `problem`, why not. `idle` greys it, with nothing to save. */
+export function SaveLine({ saving, problem = saving.problem, idle = false }: { saving: ReturnType<typeof useSave>; problem?: string | null; idle?: boolean }) {
   return (
     <span className="flex flex-wrap items-center justify-end gap-3">
       <Problem problem={problem} />
       <Status words={saving.saved ? settingsSavedWords : null} className="text-soft" />
-      <button type="submit" disabled={saving.busy} className="action">
+      <button type="submit" disabled={saving.busy || idle} className={idle ? "action-idle" : "action"}>
         {saveWords}
       </button>
     </span>
@@ -36,7 +36,7 @@ export function SaveLine({ saving, problem = saving.problem }: { saving: ReturnT
 }
 
 /** A setting's number box; `refusal` ties the reason it was refused to it. One `optional` can be
- *  left empty. */
+ *  left empty, `placeholder` saying what that means. */
 export function NumberBox({
   id,
   label,
@@ -44,6 +44,7 @@ export function NumberBox({
   onChange,
   refusal = null,
   optional = false,
+  placeholder,
 }: {
   id: string;
   label?: string;
@@ -51,12 +52,14 @@ export function NumberBox({
   onChange: (typed: string) => void;
   refusal?: string | null;
   optional?: boolean;
+  placeholder?: string;
 }) {
   return (
     <input
       id={id}
       type="number"
       required={!optional}
+      placeholder={placeholder}
       aria-label={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}

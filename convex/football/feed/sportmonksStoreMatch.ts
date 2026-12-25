@@ -63,6 +63,11 @@ export async function storeMatch(
     teamStats = counts ? await syncTeamStats(ctx, raw) : { fixtureCode, ok: true };
   }
   if (mark === "marked") return { score, teamStats, records: null };
+  // At full time a man held as played whom the lineups no longer name has his stats worked out too (S07.16).
+  const unnamed =
+    !kept && score.state === "fullTime"
+      ? await ctx.runQuery(internal.stats.matchStats.unnamedPlayed, { fixtureCode, named: men.map(({ playerId }) => playerId) })
+      : [];
   const records = () => {
     const { home, away } = sides(raw);
     return sportmonksPlayerStats({
@@ -75,6 +80,7 @@ export async function storeMatch(
       events,
       ruledAssists,
       cardsFromEvents: cardsInEvents(kickoffOf(raw)),
+      unnamed,
     });
   };
   return { score, teamStats, records };
