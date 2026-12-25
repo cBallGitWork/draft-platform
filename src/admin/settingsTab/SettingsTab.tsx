@@ -2,11 +2,13 @@ import { useState } from "react";
 import { settingRefusals, type SettingName } from "../../../convex/admin/platformSettingDefaults";
 import type { ApproveMode } from "../../../convex/positions/positions";
 import { FEED_NAMES, FEEDS, lateAfterSetting } from "../../../convex/football/feed/feedSchedule";
+import { capitalised } from "../../../convex/shared/moments";
+import { MINUTES_PER_HOUR } from "../../../convex/shared/time";
 import { cancelWords } from "../../shared/controls/words";
 import { useChange } from "../../shared/useChange";
 import { Choice } from "../../ui/Choice";
 import { Confirm } from "../../ui/Confirm";
-import { ColumnHeads } from "../../ui/ColumnHeads";
+import { ColumnHeads, DESK_ONLY_CELL } from "../../ui/ColumnHeads";
 import { Loading, PAGE_STACK, PANEL_BODY, Panel, Problem } from "../../ui/Panel";
 import { TickBox } from "../../ui/TickBox";
 import { FieldRefusal, FieldRow } from "../fields";
@@ -17,6 +19,7 @@ import { DraftRankingPanel } from "./DraftRankingPanel";
 import { NumberBox, SaveLine, useSave } from "./controls";
 import {
   countAtOnceAsked,
+  feedRunsWords,
   flagAfterLabel,
   lateAfterLabel,
   lateFeedColumns,
@@ -122,18 +125,24 @@ function Thresholds({ queue, seam }: { queue: PositionsQueue; seam: AdminSeam })
   );
 }
 
+/** The settings typed in hours and held in minutes. */
+const IN_HOURS: readonly SettingName[] = ["statCorrectionWindowMinutes"];
+const shownOf = (name: SettingName, held: number) => String(IN_HOURS.includes(name) ? held / MINUTES_PER_HOUR : held);
+const heldOf = (name: SettingName, typed: string) => (IN_HOURS.includes(name) ? Math.round(Number(typed) * MINUTES_PER_HOUR) : Number(typed));
+
 /** Some of the site's numbers as typed, and which of them the last save was refused for: that one
  *  says why beside its box while it still holds the refused value (S15.14). */
 function useNumbers<Name extends SettingName>(names: readonly Name[], settings: PlatformSettings, problem: string | null) {
-  const [typed, setTyped] = useState(() => Object.fromEntries(names.map((name) => [name, String(settings[name])])) as Record<Name, string>);
-  const refused = names.find((name) => problem === settingRefusals[name](Number(typed[name])));
+  const [typed, setTyped] = useState(() => Object.fromEntries(names.map((name) => [name, shownOf(name, settings[name])])) as Record<Name, string>);
+  const refused = names.find((name) => problem === settingRefusals[name](heldOf(name, typed[name])));
   return {
     typed,
     refused,
-    numbers: () => Object.fromEntries(names.map((name) => [name, Number(typed[name])])) as Record<Name, number>,
+    numbers: () => Object.fromEntries(names.map((name) => [name, heldOf(name, typed[name])])) as Record<Name, number>,
     boxOf: (name: Name) => ({
       id: name,
       value: typed[name],
+      parts: IN_HOURS.includes(name),
       onChange: (value: string) => setTyped((now) => ({ ...now, [name]: value })),
       refusal: name === refused ? problem : null,
     }),
@@ -166,7 +175,7 @@ function SiteSettings({ settings, seam }: { settings: PlatformSettings; seam: Ad
 }
 
 const LATE_AFTER = FEEDS.map((feed) => lateAfterSetting(feed));
-const lateFeedClass = (column: keyof typeof lateFeedColumns) => `px-3 ${column === "minutes" ? "text-right" : "text-left"}`;
+const lateFeedClass = (column: keyof typeof lateFeedColumns) => `px-3 ${column === "minutes" ? "text-right" : "text-left"}${column === "runs" ? ` ${DESK_ONLY_CELL}` : ""}`;
 
 /** How long each feed may go without data before the Feeds tab says Late and he is emailed
  *  (S15.10), a row a feed. */
@@ -186,7 +195,8 @@ function LateFeeds({ settings, seam }: { settings: PlatformSettings; seam: Admin
                   <th scope="row" className={`${lateFeedClass("feed")} font-semibold`}>
                     {FEED_NAMES[feed].name}
                   </th>
-                  <td className={`${lateFeedClass("source")} text-soft`}>{FEED_NAMES[feed].source}</td>
+                  <td className={`${lateFeedClass("source")} text-soft`}>{capitalised(FEED_NAMES[feed].source)}</td>
+                  <td className={`${lateFeedClass("runs")} text-soft`}>{feedRunsWords[feed]}</td>
                   <td className={lateFeedClass("minutes")}>
                     <span className="flex flex-col items-end">
                       <NumberBox {...box} label={lateAfterLabel(feed)} />

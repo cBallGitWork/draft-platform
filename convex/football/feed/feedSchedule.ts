@@ -36,15 +36,15 @@ export type FailureEmailKind = (typeof FAILURE_EMAIL_KINDS)[number];
 export const failureEmailKindValidator = v.union(...FAILURE_EMAIL_KINDS.map((kind) => v.literal(kind)));
 
 /** What the feeds page and the admin's failure email call each feed, and where its data comes
- *  from. The positions and side-read names are Craig's (31 Oct 2026, #522). */
-export const FEED_NAMES: Record<Feed, { name: string; source: string }> = {
-  matchStats: { name: "Match stats", source: "Sportmonks, after full time" },
-  teamSheets: { name: "Team sheets before kickoff", source: "Sportmonks, in the hour before each match" },
-  teamStats: { name: "Team stats", source: "Sportmonks, during matches and after full time" },
-  thresholdSteps: { name: "Threshold lines", source: "live stats, during matches" },
+ *  from; `when`, for one that brings data only at times. The positions and side-read names are Craig's (31 Oct 2026, #522). */
+export const FEED_NAMES: Record<Feed, { name: string; source: string; when?: string }> = {
+  matchStats: { name: "Match stats", source: "Sportmonks", when: "after full time" },
+  teamSheets: { name: "Team sheets before kickoff", source: "Sportmonks", when: "in the hour before each match" },
+  teamStats: { name: "Team stats", source: "Sportmonks", when: "during matches and after full time" },
+  thresholdSteps: { name: "Threshold lines", source: "live stats", when: "during matches" },
   // Each competition's run is its own row, named after this with the competition's name (#1414).
   sportmonks: { name: "Clubs, players and fixtures", source: "Sportmonks" },
-  sportmonksLive: { name: "Live matches", source: "Sportmonks, during matches" },
+  sportmonksLive: { name: "Live matches", source: "Sportmonks", when: "during matches" },
   sportmonksPositions: { name: "Positions", source: "Sportmonks line-ups" },
 };
 
@@ -157,7 +157,7 @@ export const LEAGUE_JOB_FAILED: Record<LeagueJob, string> = {
 };
 
 /** What the admin's failure email calls each kind: a feed's own name, or the skipped league's. */
-export const FAILURE_EMAIL_NAMES: Record<FailureEmailKind, { name: string; source: string }> = {
+export const FAILURE_EMAIL_NAMES: Record<FailureEmailKind, { name: string; source: string; when?: string }> = {
   ...FEED_NAMES,
   skippedLeague: { name: "A league's step in the football feed", source: "the league's saved rules" },
 };
@@ -165,6 +165,6 @@ export const FAILURE_EMAIL_NAMES: Record<FailureEmailKind, { name: string; sourc
 /** A feed's name, with its competition's where it reads one (#1414), as the feeds page and the
  *  admin's failure email both say it. Wording for Craig to change in the pull request. */
 export function feedNameOf(feed: FailureEmailKind, competition: string | null | undefined): { name: string; source: string } {
-  const { name, source } = FAILURE_EMAIL_NAMES[feed];
-  return { name: competition ? `${name}: ${competition}` : name, source };
+  const { name, source, when } = FAILURE_EMAIL_NAMES[feed];
+  return { name: competition ? `${name}: ${competition}` : name, source: when === undefined ? source : `${source}, ${when}` };
 }

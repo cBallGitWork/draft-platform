@@ -150,6 +150,16 @@ describe("the gameweeks page", () => {
     expect(within(rowOf(BEGUN)).queryByRole("checkbox")).toBeNull();
   });
 
+  it("a gameweek the league doesn't use says Not used once it's gone, never Played", async () => {
+    const app = openApp(COMMISSIONER_PATH, commissioner);
+    const { view } = app.gameweeks;
+    app.gameweeks.useLeagueGameweeks.mockReturnValue({ ...view, gameweeks: view.gameweeks!.map((each) => (each.gameweek === BEGUN - 1 ? { ...each, used: false } : each)) });
+    app.becomes(commissioner);
+    await tickBox(PL_GAMEWEEKS);
+    expect(within(rowOf(BEGUN - 1)).getByText(notUsedWords)).toBeTruthy();
+    expect(within(rowOf(BEGUN - 1)).queryByText(playedWords)).toBeNull();
+  });
+
   it("while the league's waivers load, only the last gameweek begun says Under way", async () => {
     const app = openApp(COMMISSIONER_PATH, commissioner);
     app.gameweeks.useLeagueGameweeks.mockReturnValue({ ...app.gameweeks.view, waivers: undefined });

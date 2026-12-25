@@ -138,7 +138,7 @@ function GameweekTable({
               <td className={CELLS.plays}>
                 <span className="flex items-center gap-2">
                   {begun ? (
-                    <span className="text-muted">{row.gameweek === underWay ? begunWords : playedWords}</span>
+                    <span className="text-muted">{!row.used ? notUsedWords : row.gameweek === underWay ? begunWords : playedWords}</span>
                   ) : (
                     <TickBox checked={row.used} disabled={sending === row.gameweek} onChange={() => onTick(row)} labelHidden inTableRow>
                       {gameweekWords(row.gameweek)}

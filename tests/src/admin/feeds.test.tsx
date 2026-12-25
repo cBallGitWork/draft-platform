@@ -23,20 +23,23 @@ import {
   feedStateWords,
   feedsTitle,
   lastErrorWords,
-  leaguesSkippedToCome,
+  leaguesSkippedTitle,
   listedWords,
-  missingToComeLabel,
   neverWords,
   noCorrectionsWords,
   noneBehindWords,
+  noneSkippedWords,
   openFeedLabel,
+  stateSinceWords,
+  toMatchPageWords,
 } from "../../../src/admin/feedsTab/words";
+import { matchPath } from "../../../src/competition/paths";
 import { whenWords } from "../../../src/shared/when/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";
 import { admin, commissioner, expectSentToLeagues, openApp } from "../../support/src/shell.harness";
 
 const NOW = Date.parse("2026-10-17T12:00:00Z");
-const NONE_ON_RECORD = { lastRunAt: null, lastSuccessAt: null, lastError: null, emailedAt: null };
+const NONE_ON_RECORD = { stateSince: null, lastRunAt: null, lastSuccessAt: null, lastError: null, emailedAt: null };
 
 /** Every feed with no run on record, nothing behind and no correction. */
 const QUIET: FeedsReport = {
@@ -51,6 +54,7 @@ const QUIET: FeedsReport = {
   moreBehind: false,
   moreCorrections: false,
   corrections: [],
+  skippedLeagues: [],
 };
 
 /** `report` with one feed's row replaced. */
@@ -99,7 +103,7 @@ describe("the feeds", () => {
     const stoppedAt = NOW - lateAfterMs(FEED_SCHEDULES.sportmonks) - MINUTE_MS;
     const runs = { lastRun: { ranAt: stoppedAt, failure: null }, lastSuccessAt: stoppedAt };
     const state = judgeFeed(runs, lateAfterMs(FEED_SCHEDULES.sportmonks), ALWAYS_OWED, NOW);
-    openFeeds(withFeed(QUIET, { feed: "sportmonks", state, lastRunAt: stoppedAt, lastSuccessAt: stoppedAt, lastError: null, emailedAt: null }));
+    openFeeds(withFeed(QUIET, { feed: "sportmonks", state, stateSince: null, lastRunAt: stoppedAt, lastSuccessAt: stoppedAt, lastError: null, emailedAt: null }));
 
     const row = within(await feedRow(FEED_NAMES.sportmonks.name));
     expect(row.getByText(feedStateWords.late).className).toContain("text-event");
@@ -108,9 +112,9 @@ describe("the feeds", () => {
   });
 
   it("a failing feed shows its last error and when it came", async () => {
-    const lastError = { at: NOW - 10 * MINUTE_MS, error: "Sportmonks answered 503" };
+    const lastError = { at: NOW - 10 * MINUTE_MS, error: "Sportmonks answered 503", matches: [] };
     const emailedAt = NOW - 9 * MINUTE_MS;
-    openFeeds(withFeed(QUIET, { feed: "matchStats", state: "failing", lastRunAt: lastError.at, lastSuccessAt: NOW - 3 * HOUR_MS, lastError, emailedAt }));
+    openFeeds(withFeed(QUIET, { feed: "matchStats", state: "failing", stateSince: null, lastRunAt: lastError.at, lastSuccessAt: NOW - 3 * HOUR_MS, lastError, emailedAt }));
 
     const row = within(await feedRow(FEED_NAMES.matchStats.name));
     expect(row.getByText(feedStateWords.failing).className).toContain("text-event");
@@ -141,9 +145,10 @@ describe("the feeds", () => {
   });
 
   it("a feed on time is plain, one between seasons says so, muted, and one never run says Never", async () => {
-    const report = withFeed(withFeed(QUIET, { feed: "sportmonksLive", state: "fine", lastRunAt: NOW - 2 * MINUTE_MS, lastSuccessAt: NOW - 2 * MINUTE_MS, lastError: null, emailedAt: null }), {
+    const report = withFeed(withFeed(QUIET, { feed: "sportmonksLive", state: "fine", stateSince: null, lastRunAt: NOW - 2 * MINUTE_MS, lastSuccessAt: NOW - 2 * MINUTE_MS, lastError: null, emailedAt: null }), {
       feed: "sportmonksPositions",
       state: "betweenSeasons",
+      stateSince: null,
       lastRunAt: NOW - 3 * DAY_MS,
       lastSuccessAt: NOW - 3 * DAY_MS,
       lastError: null,
@@ -163,12 +168,12 @@ describe("the feeds", () => {
   });
 
   it("a Sportmonks feed has a row for each competition, named with it, one failing on its own (#1414)", async () => {
-    const lastError = { at: NOW - HOUR_MS, error: "answered 403" };
+    const lastError = { at: NOW - HOUR_MS, error: "answered 403", matches: [] };
     openFeeds({
       ...QUIET,
       feeds: [
-        { feed: "sportmonks", competition: "Scottish Premiership", state: "fine", lastRunAt: NOW - HOUR_MS, lastSuccessAt: NOW - HOUR_MS, lastError: null, emailedAt: null },
-        { feed: "sportmonks", competition: "Premier League", state: "failing", lastRunAt: lastError.at, lastSuccessAt: null, lastError, emailedAt: null },
+        { feed: "sportmonks", competition: "Scottish Premiership", state: "fine", stateSince: null, lastRunAt: NOW - HOUR_MS, lastSuccessAt: NOW - HOUR_MS, lastError: null, emailedAt: null },
+        { feed: "sportmonks", competition: "Premier League", state: "failing", stateSince: null, lastRunAt: lastError.at, lastSuccessAt: null, lastError, emailedAt: null },
       ],
     });
 
@@ -196,15 +201,14 @@ describe("corrections", () => {
 describe("scoring", () => {
   it("says how many matches are behind, as a figure, and names each with its full time", async () => {
     const fullTimeAt = NOW - 3 * HOUR_MS;
-    openFeeds({ ...QUIET, behind: [{ fixtureCode: 1, match: { home: "Hull City", away: "Everton" }, fullTimeAt }], moreBehind: true });
+    openFeeds({ ...QUIET, behind: [{ fixtureCode: 1, match: { home: "Hull City", away: "Everton" }, fullTimeAt, missing: ["Pickford", "Tarkowski", "Mykolenko", "Beto"] }], moreBehind: true });
 
     expect(within(await screen.findByRole("region", { name: behindTitle })).getByText("1+")).toBeTruthy();
     const table = await screen.findByRole("table", { name: behindTitle });
     expectColumnHeads(table, Object.values(behindColumns));
     expect(within(table).getByRole("rowheader").textContent).toBe("Hull City v Everton");
     expect(within(table).getByText(whenWords(fullTimeAt))).toBeTruthy();
-    // Who holds it up isn't held yet (#2194), so its place shows as a placeholder.
-    expect(within(table).getByRole("img", { name: missingToComeLabel })).toBeTruthy();
+    expect(within(table).getByText("Pickford, Tarkowski, Mykolenko and 1 more")).toBeTruthy();
   });
 
   it("a correction after the lock shows the player, the match and the stat as locked and as sent", async () => {
@@ -224,8 +228,28 @@ describe("scoring", () => {
     expect(screen.getByText(noCorrectionsWords)).toBeTruthy();
   });
 
-  it("keeps the skipped leagues' place until they're held", async () => {
+  it("lists each league the feed skipped and when, with how many, or None", async () => {
+    const skippedAt = NOW - HOUR_MS;
+    openFeeds({ ...QUIET, skippedLeagues: [{ leagueId: "league-1" as FeedsReport["skippedLeagues"][number]["leagueId"], name: "Tim Hortons", skippedAt }] });
+    const panel = within(await screen.findByRole("region", { name: leaguesSkippedTitle }));
+    expect(panel.getByRole("term").textContent).toBe("Tim Hortons");
+    expect(panel.getByRole("definition").textContent).toBe(whenWords(skippedAt));
+    expect(panel.getByText("1")).toBeTruthy();
+
+    cleanup();
     openFeeds();
-    expect(await screen.findByRole("img", { name: leaguesSkippedToCome })).toBeTruthy();
+    const none = within(await screen.findByRole("region", { name: leaguesSkippedTitle }));
+    expect(none.getByText(noneSkippedWords)).toBeTruthy();
+    expect(none.getByText("0")).toBeTruthy();
+  });
+
+  it("S15.5: a failing feed says since when, and a score problem links to its match's page", async () => {
+    const since = NOW - HOUR_MS;
+    const lastError = { at: NOW, error: "the goals sent for Newcastle add up to 1", matches: [{ fixtureCode: 7, match: { home: "Newcastle", away: "Chelsea" } }] };
+    openFeeds(withFeed(QUIET, { feed: "sportmonksLive", ...NONE_ON_RECORD, state: "failing", stateSince: since, lastError }));
+    const panel = await picked(FEED_NAMES.sportmonksLive.name);
+    expect(panel.getByText(stateSinceWords("failing", since))).toBeTruthy();
+    expect(panel.getByRole("link", { name: toMatchPageWords("Newcastle v Chelsea") }).getAttribute("href")).toBe(matchPath(7));
+    expect(within(await screen.findByRole("region", { name: feedsTitle })).getByText("1")).toBeTruthy();
   });
 });

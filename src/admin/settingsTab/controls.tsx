@@ -36,7 +36,7 @@ export function SaveLine({ saving, problem = saving.problem, idle = false }: { s
 }
 
 /** A setting's number box; `refusal` ties the reason it was refused to it. One `optional` can be
- *  left empty, `placeholder` saying what that means. */
+ *  left empty, `placeholder` saying what that means; one in `parts` takes less than a whole one. */
 export function NumberBox({
   id,
   label,
@@ -45,6 +45,7 @@ export function NumberBox({
   refusal = null,
   optional = false,
   placeholder,
+  parts = false,
 }: {
   id: string;
   label?: string;
@@ -53,11 +54,13 @@ export function NumberBox({
   refusal?: string | null;
   optional?: boolean;
   placeholder?: string;
+  parts?: boolean;
 }) {
   return (
     <input
       id={id}
       type="number"
+      step={parts ? "any" : undefined}
       required={!optional}
       placeholder={placeholder}
       aria-label={label}

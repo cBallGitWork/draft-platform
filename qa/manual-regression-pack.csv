@@ -1333,7 +1333,7 @@ MAD-066,Admin dashboard,Colour fields labelled,/admin,Admin,Accessibility,P3,Sig
 MAD-067,Admin dashboard,Colours change at any time,/admin,Admin,Time,P2,Signed in as the admin; on Your leagues,"1. Mid-season, change Arsenal's shirt colour
 2. Open a league's Squad with an Arsenal player",The new colour shows at once.,spec/15-admin-tools.md:25,Manual,No,Needs a real save.,Not run,,,
 MAD-068,Admin dashboard,Site settings show defaults,/admin,Admin,Happy path,P2,Signed in as the admin; on Your leagues,"1. Click ""Admin dashboard"" in the Admin panel
-2. Look at ""Site settings""",Minutes after full time 60; Scouts each team has 3; Hours matchday mode starts before the first kickoff 3; Hours it runs on after the last final whistle 2.,spec/07-scoring.md:36,Manual,Yes (tests/src/admin/siteSettings.test.tsx),,Pass,2026-12-01,"Claude (QA walk, preview data)",
+2. Look at ""Site settings""",Stat corrections (hours after full time) 1; Scouts each team has 3; Hours matchday mode starts before the first kickoff 3; Hours it runs on after the last final whistle 2.,spec/07-scoring.md:36,Manual,Yes (tests/src/admin/siteSettings.test.tsx),,Pass,2026-12-01,"Claude (QA walk, preview data)",
 MAD-069,Admin dashboard,Save site settings,/admin,Admin,Happy path,P1,Signed in as the admin; on Your leagues,"1. Click ""Admin dashboard"" in the Admin panel
 2. Set Scouts each team has to 4
 3. Click ""Save the settings""",Saved; stays after reload; every league's teams get 4 scouts.,spec/19-scouting.md:54,Manual,Yes (tests/src/admin/siteSettings.test.tsx),"Preview data: saves don't stick; the screen says ""This is a preview: ..."". Showed ""This is a preview: the site's settings didn't change.""",Blocked,2026-12-01,"Claude (QA walk, preview data)",
@@ -1344,11 +1344,11 @@ MAD-071,Admin dashboard,Blank setting,/admin,Admin,Negative,P3,Signed in as the 
 2. Clear Scouts each team has
 3. Click ""Save the settings""",The browser asks for a value; nothing is sent.,spec/19-scouting.md:54,Manual,No,,Pass,2026-12-01,"Claude (QA walk, preview data)",
 MAD-072,Admin dashboard,Correction window 0,/admin,Admin,Boundary,P1,Signed in as the admin; on Your leagues,"1. Click ""Admin dashboard"" in the Admin panel
-2. Set Minutes after full time to 0
+2. Set Stat corrections, hours after full time to 0
 3. Click ""Save the settings""",Accepted; matches lock at full time.,spec/07-scoring.md:36,Manual,Yes (tests/convex/admin/platformSettings.test.ts),"Preview data: saves don't stick; the screen says ""This is a preview: ..."".",Blocked,2026-12-01,"Claude (QA walk, preview data)",
-MAD-073,Admin dashboard,Correction window decimal,/admin,Admin,Negative,P2,Signed in as the admin; on Your leagues,"1. Click ""Admin dashboard"" in the Admin panel
-2. Set Minutes after full time to 30.5
-3. Click ""Save the settings""","Refused: ""The stat-correction window is a whole number of minutes, 0 or more, not 30.5.""",spec/07-scoring.md:36,Manual,No,Server refusal.,Blocked,2026-12-01,"Claude (QA walk, preview data)",
+MAD-073,Admin dashboard,Correction window part of an hour,/admin,Admin,Boundary,P2,Signed in as the admin; on Your leagues,"1. Click ""Admin dashboard"" in the Admin panel
+2. Set Stat corrections, hours after full time to 1.5
+3. Click ""Save the settings""",Saved as 90 minutes; reload shows 1.5.,spec/07-scoring.md:36,Manual,Yes (tests/src/admin/siteSettings.test.tsx),Needs a real save.,Not run,,,
 MAD-074,Admin dashboard,Matchday hours change Home,/admin,Admin,Time,P2,Signed in as the admin; on Your leagues,"1. Set Hours matchday mode starts before the first kickoff to 5
 2. Save
 3. Open a league's Home 4 hours before a kickoff",Home is in matchday mode.,spec/12-screens.md:65,Manual,No,Needs a real save and a matchday.,Not run,,,

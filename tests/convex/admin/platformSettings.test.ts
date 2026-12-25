@@ -25,7 +25,7 @@ test("a window set again replaces the one set before", async () => {
 test.each([-1, 1.5])("a window of %s minutes is refused", async (minutes) => {
   const t = freshConvex();
   await expect(t.mutation(internal.admin.platformSettings.setSettings, { statCorrectionWindowMinutes: minutes })).rejects.toThrow(
-    `whole number of minutes, 0 or more, not ${minutes}`,
+    settingRefusals.statCorrectionWindowMinutes(minutes),
   );
 });
 
