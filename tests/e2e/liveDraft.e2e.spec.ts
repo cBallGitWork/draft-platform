@@ -20,16 +20,18 @@ import {
   autoWords,
   addToQueueWords,
   pauseWords,
+  pickOfHead,
   queueListLabel,
   resumeWords,
   selectLabel,
+  slotWords,
   startNowWords,
   stateWords,
   turnOnAutoPickWords,
   undoMyPickWords,
 } from "../../src/draft/words";
 import { COMMISSIONER_SQUADS_PATH, DRAFT_PATH } from "../../src/frame/menu";
-import { noManagerWords, removeWords, TEAMS_TITLE } from "../../src/squads/words";
+import { MANAGER_TITLE, noManagerWords, removeWords, squadTableLabel, TEAMS_TITLE } from "../../src/squads/words";
 import { boardOn, expectHisPick, expectOnTheClock, inDraftRoom, pressDraft, secondsLeft, selectFirstPlayer, setPickClock, startedDraft } from "../support/e2eDraft";
 import { caughtEmails, freshPage, newSeed, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
 
@@ -46,8 +48,16 @@ const CLOCK_SLACK_SECONDS = 1;
 /** The slow laptop's clock, behind the server's (S04.24: "2 minutes slow"). */
 const SLOW_BY_MS = 2 * MINUTE_MS;
 
+// Each test opens browsers of its own, which outlive it unless closed: none uses the page Playwright gives.
+test.afterEach(async ({ browser }) => {
+  for (const context of browser.contexts()) await context.close();
+});
+
 /** The draft room's title on `page`, which carries the draft's state: "Draft Live". */
 const titleOn = (page: Page) => page.getByRole("heading", { level: 1 });
+
+/** The end of an auto-pick's cell on the board, round `round`'s pick `pick`: "MCI, 1.02, auto". */
+const autoPickCell = (round: number, pick: number) => new RegExp(`, ${slotWords(round, pick).replace(".", "\\.")}, ${autoWords}$`);
 
 /** Selects `name` in the draft room's list on `page`. */
 const select = (page: Page, name: string) => page.getByRole("button", { name: selectLabel(name) }).click({ timeout: WAIT_MS });
@@ -60,7 +70,7 @@ async function queue(page: Page, name: string) {
 
 /** How many picks the draft on `page` has, from its header: "Pick 1 of 80". */
 async function picksInDraft(page: Page): Promise<number> {
-  const head = page.locator("dt").filter({ hasText: /^Pick \d+ of \d+$/ });
+  const head = page.locator("dt").filter({ hasText: new RegExp(`^${pickOfHead(0, 0).replaceAll("0", "\\d+")}$`) });
   await expect(head).toBeVisible({ timeout: WAIT_MS });
   return Number((await head.innerText()).trim().split(" ").at(-1));
 }
@@ -101,9 +111,8 @@ test("J3, S04.29, S04.28, S04.19: four managers draft live: a pick shows on ever
 
   // The second manager lets his clock run out: auto-pick takes his queue's man, "auto" for everyone.
   await expectHisPick(second, 2);
-  const autoCell = new RegExp(`, 1\\.02, ${autoWords}$`);
   for (const page of everyone) {
-    await expect(boardOn(page).getByText(autoCell)).toBeVisible({ timeout: (JOURNEY_CLOCK_SECONDS * SECOND_MS) + WAIT_MS });
+    await expect(boardOn(page).getByText(autoPickCell(1, 2))).toBeVisible({ timeout: (JOURNEY_CLOCK_SECONDS * SECOND_MS) + WAIT_MS });
     await expect(boardOn(page).getByText(QUEUED)).toHaveCount(1);
   }
 
@@ -127,7 +136,7 @@ test("J3, S04.29, S04.28, S04.19: four managers draft live: a pick shows on ever
   await expect(teams).toHaveCount(SEEDED_MANAGERS, { timeout: WAIT_MS });
   for (const team of await teams.all()) {
     await team.click();
-    const squad = runner.page.getByRole("table", { name: /'s squad$/ });
+    const squad = runner.page.getByRole("table", { name: new RegExp(`${squadTableLabel("")}$`) });
     await expect(squad.locator("tbody tr")).toHaveCount(picks / SEEDED_MANAGERS, { timeout: WAIT_MS });
     await expect(squad.locator("xpath=ancestor::section[1]").getByRole("status")).toHaveCount(0);
   }
@@ -155,10 +164,10 @@ test("S04.5: the commissioner removes the manager on the clock, and his team's p
   const removedAt = Date.now();
   await runner.getByRole("button", { name: new RegExp(`^${removeWords.button("")}`) }).click();
   await runner.getByRole("button", { name: removeWords.yes, exact: true }).click();
-  await expect(runner.getByText(noManagerWords, { exact: true })).toBeVisible({ timeout: WAIT_MS });
+  await expect(runner.getByRole("region", { name: MANAGER_TITLE }).getByText(noManagerWords, { exact: true })).toBeVisible({ timeout: WAIT_MS });
 
   await runner.goto(DRAFT_PATH);
-  await expect(boardOn(runner).getByText(new RegExp(`, 1\\.01, ${autoWords}$`))).toBeVisible({ timeout: WAIT_MS });
+  await expect(boardOn(runner).getByText(autoPickCell(1, 1))).toBeVisible({ timeout: WAIT_MS });
   expect(Date.now() - removedAt).toBeLessThan(clockLeft * SECOND_MS);
 });
 
