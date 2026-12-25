@@ -56,7 +56,7 @@ export const EMPTIED = [
   "clubSwitchRuns", "matchSwitchRuns", "switchStandIns",
   // Run logs, and each feed's state: all of it, so no row names a feed that goes.
   "footballSyncs", "matchStatsSyncs", "positionsSyncs", "liveStatsTicks", "teamSheetsRuns", "teamStatsRuns", "thresholdStepsRuns",
-  "sportmonksSyncs", "sportmonksLiveTicks", "sportmonksPositionsSyncs", "feedChecks", "feedStatuses", "feedFailureEmails",
+  "sportmonksSyncs", "sportmonksLiveTicks", "sportmonksPositionsSyncs", "feedChecks", "feedStatuses", "feedFailureEmails", "skippedLeagues",
 ];
 
 /** Emptied on live only: the leagues themselves. Live's test leagues go (S20.41), staging's stay. */
