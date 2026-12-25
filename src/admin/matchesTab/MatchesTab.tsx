@@ -86,12 +86,12 @@ function Matches({ seam, last, opening }: { seam: AdminSeam; last: number; openi
                   const marked = marks?.matches.find(({ fixtureCode }) => fixtureCode === match.fixtureCode)?.marks;
                   return (
                     <PickRow key={match.fixtureCode} picked={match === open}>
-                      <td className="w-36 px-3 whitespace-nowrap text-soft">{match.kickoff === null ? noKickoffWords : whenWords(match.kickoff)}</td>
+                      <td className="w-32 pl-3 whitespace-nowrap text-soft">{match.kickoff === null ? noKickoffWords : whenWords(match.kickoff)}</td>
                       <th scope="row" className="px-3 text-left font-normal">
                         <PickButton picked={match === open} label={pickMatchLabel(fixtureWords(match))} onPick={() => pick(match.fixtureCode)}>
                           <span className="font-semibold">{fixtureWords(match)}</span>
                         </PickButton>
-                        {match.move !== null && <span className="mx-3 text-event">{movedFromWords(match.move.unmoved)}</span>}
+                        {match.move !== null && <span className="mx-2 text-event">{movedFromWords(match.move.unmoved)}</span>}
                         {marked !== undefined && <span className="float-right text-event">{matchMarkWords(marked)}</span>}
                       </th>
                     </PickRow>

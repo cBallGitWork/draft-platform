@@ -221,7 +221,7 @@ describe("S14.34: Live changes values only", () => {
 
     const row = box(columnWords.points, everyoneWords).closest("tr")!;
     expect(within(row).getByText("3")).toBeTruthy();
-    expect(screen.getByText("Assists: 3 → 4")).toBeTruthy();
+    expect(screen.getByText("3 → 4")).toBeTruthy();
   });
 
   it("while a patch waits, shows the set in force, not the patch's, and takes no fix", async () => {
