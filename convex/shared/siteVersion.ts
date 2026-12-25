@@ -4,7 +4,8 @@
  *  now: a tab whose number is behind shows the "A new version is out" bar and sends no saves.
  *
  *  Add one in the release that changes a public function so an open tab's code can't work with
- *  it: a query's answer reshaped, or a save's meaning changed. A function removed or its
- *  arguments changed is caught without it, as the server refuses the call
- *  (src/shared/newVersion.ts), but only once a tab calls it. */
-export const SITE_VERSION = 2;
+ *  it: the function removed, its arguments changed (scripts/function-inputs.mjs fails without the
+ *  raise), a query's answer reshaped, or a save's meaning changed. On the live site this number is
+ *  the only sign: its server hides a call refused for its shape behind "Server Error" (checked 25
+ *  Dec 2026, #2205), so the words src/shared/newVersion.ts looks for reach a page only elsewhere. */
+export const SITE_VERSION = 3;
