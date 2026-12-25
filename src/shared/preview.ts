@@ -8,6 +8,7 @@ import type { TeamColour } from "../../convex/shared/teamColours";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { gameModeOf } from "../../convex/rules/gameMode";
+import type { LeagueRules } from "../../convex/rules/leagueRulesShape";
 import { SECOND_MS } from "../../convex/shared/time";
 
 /** The address's search key that puts the preview at the league limits (#2136): `?preview=manager&limits`. */
@@ -17,6 +18,13 @@ export const PREVIEW_LIMITS_KEY = "limits";
  *  league's too, at the longest, and a manager's squad at the most players (leagueLimits.ts). Read
  *  once, as the preview loads, so the whole visit stays at the limits. */
 export const previewAtLimits = new URLSearchParams(globalThis.location?.search ?? "").has(PREVIEW_LIMITS_KEY);
+
+/** The address's search key that makes the preview's league a classic one (spec/22): `?preview=manager&classic`. */
+export const PREVIEW_CLASSIC_KEY = "classic";
+
+/** The rules the preview's league plays: the first, in classic mode where the address asks. Read
+ *  once, as the preview loads, as its limits are. */
+export const previewRules: LeagueRules = new URLSearchParams(globalThis.location?.search ?? "").has(PREVIEW_CLASSIC_KEY) ? { ...FIRST_RULES, classic: true } : FIRST_RULES;
 
 /** The Pro League's name at the limits: as long as a league's name may be. */
 export const limitsLeagueName = "Tim Hortons Premier Pro League";
@@ -117,7 +125,7 @@ export const previewClub = (shortName: PreviewClubShortName) => {
 export const previewGameweek = 9;
 
 /** What the Pro League plays in every preview screen: the first rules' mode, as every league's today (#1582). */
-export const previewGameMode = gameModeOf(FIRST_RULES);
+export const previewGameMode = gameModeOf(previewRules);
 
 /** Made-up leagues, in the shape signIn/account:signedInAs sends. */
 const unreachedCommissioner = "first.commissioner@example.com";

@@ -2,14 +2,14 @@ import { v, type Infer } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { classicFormationShape, leagueRulesShape } from "../rules/leagueRulesShape";
-import { classicFormationsOf, instructionsOf } from "../rules/firstRules";
-import { gameModeOf, gameModeShape } from "../rules/gameMode";
+import { classicFormationsOf, instructionsOf, lineLimitsOf } from "../rules/firstRules";
+import { gameModeOf, gameModeShape, isClassic } from "../rules/gameMode";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
 import { clubByCode, playerByCode, unheldPlayerWords } from "../football/clubs/players";
-import { workedOutNow } from "../positions/playerPositions";
+import { playerPositionsNow, workedOutNow } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
-import { position } from "../schema";
+import { line, position } from "../schema";
 import { chipReadsNow } from "../shared/bookings";
 import { chipFlagOf, chipFlagShape, playerFlagShape } from "../shared/playerAvailability";
 import { managerOf } from "../shared/leagueAccess";
@@ -47,6 +47,9 @@ const squadMember = v.object({
   /** The football sync doesn't hold him: data gone wrong, kept so it shows (#323). */
   unheld: v.boolean(),
   positions: v.array(position),
+  /** In a classic league, his line, the one position he plays there (spec/22 S22.4), null while he
+   *  has none (S22.21); absent in any other. */
+  line: v.optional(v.union(line, v.null())),
   /** His positions flagged by a run of starts elsewhere (#23; spec/06, When positions change), each
    *  with how many in a row: the mark after his name says which is at stake. */
   flagged: v.array(v.object({ position, startsElsewhere: v.number() })),
@@ -76,6 +79,9 @@ const tacticsShape = v.union(
     gameweek: v.number(),
     deadline: shownDeadline,
     areaLimits: leagueRulesShape.fields.areaLimits,
+    /** A classic league's limits on each line (spec/22 S22.9), which its lineup is judged by in
+     *  place of the areas'; absent in any other. */
+    lineLimits: leagueRulesShape.fields.lineLimits,
     presets: leagueRulesShape.fields.presets,
     /** The league's classic formations in force, the first rules' for rules saved before #991
      *  (firstRules.ts `classicFormationsOf`). */
@@ -144,6 +150,9 @@ async function openTactics(
     members.map(({ playerCode }) => playerCode),
   );
   const chipReads = await chipReadsNow(ctx);
+  const rules = season.inGameweek(gameweek);
+  const classic = isClassic(rules);
+  const { lineOf } = await playerPositionsNow(ctx, leagueId);
   const squad = await Promise.all(
     members.map(async (member) => {
       const { playerCode } = member;
@@ -157,6 +166,7 @@ async function openTactics(
         clubCode: player?.clubCode ?? null,
         unheld: player === null,
         positions: positions.map(({ position }) => position),
+        ...(classic && { line: await lineOf(playerCode) }),
         flagged: positions.flatMap(({ position, flaggedElsewhere }) => (flaggedElsewhere === null ? [] : [{ position, startsElsewhere: flaggedElsewhere }])),
         number: shirtNumber(member.number, player),
         stars: starsOf(playerCode),
@@ -165,7 +175,6 @@ async function openTactics(
       };
     }),
   );
-  const rules = season.inGameweek(gameweek);
   const { areaLimits, presets } = rules;
   const instructions = [...instructionsOf(rules)];
   const lineup = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
@@ -176,6 +185,7 @@ async function openTactics(
     gameweek,
     deadline: (await leagueDeadlineOf(ctx, leagueId))(gameweek),
     areaLimits,
+    ...(classic && { lineLimits: lineLimitsOf(rules) }),
     presets,
     classicFormations: classicFormationsOf(rules),
     instructions,

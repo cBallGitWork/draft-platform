@@ -619,7 +619,8 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   `src/admin/testLeague/`, `src/admin/testGameweek/`,
   `src/shared/when/`, `src/shared/match/`, `src/shared/controls/` (#2232) and `src/shared/trade/`,
   and inside Tactics the pitch's drawing in `pitch/`, the formation window
-  in `formationWindow/` and its panels in `widgets/`, 1 Nov 2026, and the role card in `roleCard/`). A folder over 12 that is one job, or whose
+  in `formationWindow/` and its panels in `widgets/`, 1 Nov 2026, the role card in `roleCard/`, and a classic
+  league's Tactics in `classic/`, 25 Dec 2026). A folder over 12 that is one job, or whose
   tests mirror its sources, stays flat.
 
 **The rules**, from how the folder pass left the code (29 Oct 2026, counts from `find src convex`):

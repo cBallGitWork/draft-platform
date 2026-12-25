@@ -54,7 +54,7 @@ export const teamsOfMostWords = " of ";
 export const NEW_LEAGUE_TABS = ["league", "game", "commissioner"] as const;
 export type NewLeagueTab = (typeof NEW_LEAGUE_TABS)[number];
 export const newLeagueTabWords: Record<NewLeagueTab, string> = { league: "League", game: "Game", commissioner: "Commissioner" };
-export const newLeagueTabsLabel = "Create a league, by tab";
+export const newLeagueTabsLabel = "New league tabs";
 
 /** The admin's "Create a league" form. */
 export const newLeagueLabels = {
@@ -82,7 +82,7 @@ export const gameModeFixedWords = "Can't be changed once the league is made.";
 /** What Create the league still needs, beside it while it is greyed: the first thing missing. */
 export const needsWords = {
   name: "Needs a league name",
-  maxTeams: `Needs a maximum of ${FEWEST_TEAMS} to ${MOST_TEAMS} teams`,
+  maxTeams: `Needs maximum teams from ${FEWEST_TEAMS} to ${MOST_TEAMS}`,
   commissionerEmail: "Needs a commissioner's email",
   setUpEmail: "Needs a set-up manager's email",
 } as const;

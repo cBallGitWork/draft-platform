@@ -5,7 +5,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { HOUR_MS } from "../../convex/shared/time";
 import { leagueSettingsOf } from "../../convex/rules/leagueSettingsPart";
-import { previewChristmasBreak, previewManagerNames, previewSays, previewSeasonGameweeks, previewTeamNames } from "../shared/preview";
+import { previewChristmasBreak, previewManagerNames, previewRules, previewSays, previewSeasonGameweeks, previewTeamNames } from "../shared/preview";
 import { previewSeason } from "../gameweeks/preview";
 import { PREVIEW_CHANGES_FROM, PREVIEW_REVISION } from "../rules/preview";
 import { previewIdOf } from "../shared/previewDraw";
@@ -23,7 +23,7 @@ import { unchangedHandOnOutcome } from "./handOn/words";
 import { unchangedStepDownOutcome } from "./stepDown/words";
 
 const view = {
-  part: leagueSettingsOf(FIRST_RULES),
+  part: leagueSettingsOf(previewRules),
   revision: PREVIEW_REVISION,
   changesFrom: PREVIEW_CHANGES_FROM,
   seasonGameweeks: previewSeasonGameweeks,

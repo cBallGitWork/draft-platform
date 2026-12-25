@@ -50,7 +50,7 @@ export type Moving = {
 };
 
 /** Every drag carries the player's code, as some browsers start no drag without data. */
-export function startDrag(event: DragEvent, playerCode: number, moving: Moving) {
+export function startDrag(event: DragEvent, playerCode: number, moving: Pick<Moving, "onGrab">) {
   event.dataTransfer.setData("text/plain", String(playerCode));
   event.dataTransfer.effectAllowed = "move";
   moving.onGrab(playerCode);

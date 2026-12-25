@@ -2,52 +2,34 @@ import { useId } from "react";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { positionOfSlot } from "../../../../convex/lineup/pitch";
 import { everyRoleOf, roleIn, rolesFor, starterLabelOf, takesRole } from "../../../../convex/lineup/roles";
-import { playerCardPath } from "../../../playerCard/paths";
-import { playerCardWords, roleStatsWords } from "../../../shared/words";
-import { MoreLink } from "../../../ui/MoreLink";
-import { CloseButton, PANEL_LIST_ROW } from "../../../ui/Panel";
+import { roleStatsWords } from "../../../shared/words";
+import { PANEL_LIST_ROW } from "../../../ui/Panel";
 import { Placeholder } from "../../../ui/Placeholder";
 import { PositionChips } from "../../../ui/PositionChip";
 import { StarRating } from "../../../ui/StarRating";
 import { starsIn } from "../../../../convex/stars/bestRole";
-import { markOf } from "../focusMarks";
 import { benchBestRole, placeOf, type SquadMember } from "../lineupEdits";
 import type { SeasonOf } from "../SelectionTable";
-import { Figure, NextMatches, StatusLine } from "../../SquadCells";
+import { Figure, StatusLine } from "../../SquadCells";
+import { MatchesAhead, PanelFoot, PanelPlate } from "./PanelParts";
 import { LastGameweekBlock } from "../../LastGameweekBlock";
 import type { LastGameweek } from "../../seam";
-import { gameweekShort } from "../../../shared/when/words";
 import {
   benchWhereWords,
-  blankWeekWords,
-  closeSelectedLabel,
-  downLabel,
-  downWords,
   lastFiveHead,
   lastFivePlaceholder,
   lastShort,
   nowWords,
-  playerCardLabel,
   playsHead,
   pointsHead,
   rolesHead,
   seasonShort,
   teamInstructionsPlaceholder,
-  upLabel,
-  upWords,
 } from "../words";
 
 /** How many of his gameweeks in the role the panel shows. */
 const GAMEWEEKS_BACK = 5;
 const FACTS = "grid grid-cols-facts items-center gap-x-3 gap-y-2 px-3 py-2";
-/** How many of his club's gameweeks after the one being set the panel shows: the Selection table's
- *  Next has that one. */
-const GAMEWEEKS_AHEAD = 2;
-
-/** Up and Down: the secondary action, desk-sized; either greys at its end of the bench. */
-const PANEL_ACTION = "secondary-action lg:min-h-0 lg:py-1";
-const BENCH_ORDER_ACTION = `${PANEL_ACTION} disabled:border-muted disabled:text-muted`;
-
 /** Where he stands: his starter's slot, or his place on the bench and how long it is. */
 type PanelPlace = NonNullable<ReturnType<typeof placeOf>>;
 
@@ -89,17 +71,9 @@ export function TacticsPlayerPanel({
   const playing = starter === null ? null : roleIn(starter, starter.role).key;
   const row = season?.get(player.playerCode);
   const where = "starter" in place ? player.clubShortName : benchWhereWords(player.clubShortName, place.benchIndex);
-  const schedule = row?.schedule ?? [];
-  const ahead = [...new Set(schedule.map((match) => match.gameweek))].filter((each) => each > gameweek).slice(0, GAMEWEEKS_AHEAD);
   return (
     <section aria-labelledby={titleId} className="bg-panel">
-      <div className="flex items-center gap-2 bg-plate py-1 pl-3 shadow-bevel-plate">
-        <h2 id={titleId} className="text-lead font-bold">
-          {player.name}
-        </h2>
-        <span className="grow text-soft">{where}</span>
-        <CloseButton label={closeSelectedLabel(player.name)} close={onClose} className="flex items-center justify-center text-lead font-bold lg:min-h-0" />
-      </div>
+      <PanelPlate titleId={titleId} name={player.name} where={where} onClose={onClose} />
       <StatusLine player={player} />
       {label !== null && slot !== null && (
         <>
@@ -129,17 +103,7 @@ export function TacticsPlayerPanel({
           <PositionChips positions={player.positions} />
         </dd>
       </dl>
-      {row !== undefined && (
-        <ul className="grid auto-cols-fr grid-flow-col gap-px px-3">
-          {[gameweek, ...ahead].map((each) => (
-            // This gameweek's is the Selection table's Next, which a phone leaves out.
-            <li key={each} className={each === gameweek ? "lg:hidden" : undefined}>
-              <span className="text-muted">{gameweekShort(each)}</span>
-              <NextMatches matches={schedule.filter((match) => match.gameweek === each)} none={blankWeekWords} />
-            </li>
-          ))}
-        </ul>
-      )}
+      {row !== undefined && <MatchesAhead schedule={row.schedule} gameweek={gameweek} />}
       <dl className={FACTS}>
         <dt className="text-muted">{lastFiveHead}</dt>
         <dd className="grid grid-cols-5 gap-1">
@@ -159,38 +123,7 @@ export function TacticsPlayerPanel({
         </dd>
       </dl>
       <LastGameweekBlock lastGameweek={lastGameweek} />
-      <div className="flex flex-wrap items-center gap-2 border-t border-panel-rule px-3 py-2">
-        {"benchIndex" in place && (
-          <>
-            <button
-              type="button"
-              aria-label={upLabel(player.name)}
-              {...markOf("bench-up", player.playerCode)}
-              disabled={place.benchIndex === 0}
-              onClick={() => onBenchAt(player.playerCode, place.benchIndex - 1, "up")}
-              className={BENCH_ORDER_ACTION}
-            >
-              {upWords}
-            </button>
-            <button
-              type="button"
-              aria-label={downLabel(player.name)}
-              {...markOf("bench-down", player.playerCode)}
-              disabled={place.benchIndex === place.benchLast}
-              onClick={() => onBenchAt(player.playerCode, place.benchIndex + 1, "down")}
-              className={BENCH_ORDER_ACTION}
-            >
-              {downWords}
-            </button>
-          </>
-        )}
-        {/* One the football sync doesn't hold has no card to open (#323). */}
-        {!player.unheld && (
-          <MoreLink to={playerCardPath(leagueId, player.playerCode)} aria-label={playerCardLabel(player.name)} className="ml-auto lg:min-h-0">
-            {playerCardWords}
-          </MoreLink>
-        )}
-      </div>
+      <PanelFoot leagueId={leagueId} player={player} benchPlace={"benchIndex" in place ? place : null} onBenchAt={onBenchAt} />
     </section>
   );
 }

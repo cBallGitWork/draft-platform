@@ -65,7 +65,7 @@ test("S16.5: a classic league's letter names each position whose limit changed (
   });
 
   expect(body.split("\n")).toEqual([
-    "Ann changed the league's limits for each position, from gameweek 9.",
+    "Ann changed the league's limits for each position, from gameweek 9.", // one-home-ok: pins the exact words a manager reads
     "",
     "The fewest DEF starting changes from 1 to 3.", // one-home-ok: pins the exact words a manager reads
     "The most DEF starting changes from 3 to 5.", // one-home-ok: pins the exact words a manager reads

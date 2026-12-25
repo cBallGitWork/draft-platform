@@ -50,6 +50,28 @@ const TOOLBAR_BUTTON = "secondary-action lg:px-3 lg:text-data";
 /** An alert strip in the toolbar's row. */
 const ALERT_IN_ROW = "alert-strip flex items-center py-1";
 
+/** What the toolbar's row says of the eleven, one at a time, a refusal first, until the next move;
+ *  drawn over the row's padding, so three lines are no taller than the buttons. The live region
+ *  stays while empty, taking no room (ui/Panel.tsx's Status). */
+export function ToolbarAlert({ problem, standing }: { problem: string | null; standing: string | null }) {
+  return (
+    <span className={problem === null && standing === null ? "sr-only" : "-my-1.5 flex min-w-0 grow basis-40 leading-4"}>
+      <Status words={standing} className={problem === null ? `${ALERT_IN_ROW} font-semibold` : "sr-only"} />
+      <Problem problem={problem} className={ALERT_IN_ROW} />
+    </span>
+  );
+}
+
+/** Undo, back through every move since the tab was opened: never disabled, which would drop the
+ *  focus of whoever undid the last move by keyboard. */
+export function UndoButton({ canUndo, onUndo }: { canUndo: boolean; onUndo(): void }) {
+  return (
+    <button type="button" aria-disabled={!canUndo} onClick={onUndo} className={canUndo ? TOOLBAR_BUTTON : "action-idle lg:px-3 lg:text-data"}>
+      {undoWords}
+    </button>
+  );
+}
+
 /** The toolbar, with the line the last save left under it. A refused swap or save says why in the
  *  row itself, so nothing below it moves (the approved Tactics pictures), and so does what stops
  *  the eleven standing as they are (`standing`: "No keeper"), for as long as it does. */
@@ -121,18 +143,9 @@ export function TacticsToolbar({
             {savePresetWords}
           </button>
         </span>
-        {/* One at a time, a refusal first, until the next move; drawn over the row's padding, so
-            three lines are no taller than the buttons. The live region stays while empty, taking no
-            room (ui/Panel.tsx's Status). */}
-        <span className={problem === null && standing === null ? "sr-only" : "-my-1.5 flex min-w-0 grow basis-40 leading-4"}>
-          <Status words={standing} className={problem === null ? `${ALERT_IN_ROW} font-semibold` : "sr-only"} />
-          <Problem problem={problem} className={ALERT_IN_ROW} />
-        </span>
+        <ToolbarAlert problem={problem} standing={standing} />
         <span className="ml-auto flex gap-2">
-          {/* Never disabled, which would drop the focus of whoever undid the last move by keyboard. */}
-          <button type="button" aria-disabled={!canUndo} onClick={onUndo} className={canUndo ? TOOLBAR_BUTTON : "action-idle lg:px-3 lg:text-data"}>
-            {undoWords}
-          </button>
+          <UndoButton canUndo={canUndo} onUndo={onUndo} />
           <button type="button" onClick={onQuickPick} title={quickPickHover} className={TOOLBAR_BUTTON}>
             {quickPickWords}
           </button>

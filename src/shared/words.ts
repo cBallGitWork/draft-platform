@@ -268,8 +268,9 @@ export const menuWords = {
   draft: "Draft",
 } as const;
 /** The real competitions a league can play, by name. */
-export const PREMIER_LEAGUE_TITLE = "Premier League";
-export const SCOTTISH_PREMIERSHIP_TITLE = "Scottish Premiership";
+export { PREMIER_LEAGUE_NAME as PREMIER_LEAGUE_TITLE, SCOTTISH_PREMIERSHIP_NAME as SCOTTISH_PREMIERSHIP_TITLE } from "../../convex/football/competitionNames";
+/** One of what a match's marks and a classic league's scoring count. */
+export const matchEventWords = { goal: "Goal", assist: "Assist", yellowCard: "Yellow card", redCard: "Red card", ownGoal: "Own goal", cleanSheet: "Clean sheet" } as const;
 export const TABLE_TITLE = menuWords.table;
 export const MAIL_TITLE = menuWords.mail;
 /** The way to a gameweek's recap, from League home's recap and a recap letter in Mail (S16.2). */

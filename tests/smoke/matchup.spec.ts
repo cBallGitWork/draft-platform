@@ -14,6 +14,7 @@ import { closeBreakdownLabel, everyStatWords, gameweekWords, nextLabel, openBrea
 import { DESK } from "../../scripts/viewports.mjs";
 import { previewGameweek } from "../../src/shared/preview";
 import { addCategoryLabel, draftTabWords } from "../../src/scoring/words";
+import { matchEventWords } from "../../src/shared/words";
 import { test } from "../support/smoke/errorsTest";
 import { previewUrl } from "../support/smoke/previewUrl";
 
@@ -24,7 +25,7 @@ const OPPONENTS_STRIKER = "Mateta";
 const SHORT_CODES = {
   G: categoryName(GOALS),
   A: categoryName(ASSISTS),
-  CS: "Clean sheet",
+  CS: matchEventWords.cleanSheet,
   KP: categoryName(KEY_PASSES),
   Tkl: categoryName(TACKLES_WON),
 };

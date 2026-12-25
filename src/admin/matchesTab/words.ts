@@ -1,6 +1,6 @@
 import { ownGoalWords, scoreWords, versusWords } from "../../shared/match/words";
 import { gameweekShort, timeOfDayWords } from "../../shared/when/words";
-import { figureOrNone, noFigureWords, STAT_WORD } from "../../shared/words";
+import { matchEventWords, figureOrNone, noFigureWords, STAT_WORD } from "../../shared/words";
 import type { GameweekMatch } from "../seam";
 
 // The Matches tab's words (#1417; spec/07 S07.9; docs/design/approved/admin/1440-matches.png), and its
@@ -70,7 +70,7 @@ export const goalTitle = (scorer: string, minute: string | null) => (minute === 
 export const pickGoalLabel = (scorer: string, minute: string | null) => `${goalTitle(scorer, minute)}: open it`;
 export const whoScoredWords = "Who scored it";
 export const sportmonksNote = "Sportmonks";
-export const ownGoalChoiceWords = "Own goal";
+export const ownGoalChoiceWords = matchEventWords.ownGoal;
 /** The own goal's picker, the other side named: "Chelsea player". */
 export const ownGoalPickWords = (club: string) => `${club} player`;
 export const winningGoalWords = goalColumns.winner.long;
