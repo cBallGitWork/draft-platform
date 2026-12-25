@@ -7,6 +7,7 @@ import { FIRST_THRESHOLDS } from "../../../convex/positions/positionChanges";
 import type {
   AdminSeam,
   AvailabilityRow,
+  CompetitionBookingLimits,
   FeedsReport,
   FoundPlayerPositions,
   GameweekMatch,
@@ -50,6 +51,8 @@ export type AdminData = {
   /** The site's settings, still on their way while `settingsLoading`. */
   platformSettings?: PlatformSettings;
   settingsLoading?: boolean;
+  /** Each competition's booking limits on Settings (S05.60): none unless a test says. */
+  bookingLimits?: readonly CompetitionBookingLimits[];
   /** Any gameweek's matches (#1417), and his log of moves (undefined: still loading). */
   gameweekMatches?: readonly GameweekMatch[];
   moveLog?: { rows: readonly MatchMoveLogRow[]; more: boolean };
@@ -106,6 +109,7 @@ export function fakeAdmin({
   players = setByHand ?? [],
   platformSettings = FIRST_PLATFORM_SETTINGS,
   settingsLoading = false,
+  bookingLimits = [],
   gameweekMatches = [],
   moveLog,
   matchMarks = { total: { noStats: 0, newer: 0 }, matches: [] },
@@ -137,6 +141,8 @@ export function fakeAdmin({
     setAvailability: vi.fn<AdminSeam["setAvailability"]>(async () => null),
     usePlatformSettings: vi.fn<AdminSeam["usePlatformSettings"]>(() => (settingsLoading ? undefined : platformSettings)),
     savePlatformSettings: vi.fn<AdminSeam["savePlatformSettings"]>(async () => null),
+    useBookingLimits: vi.fn<AdminSeam["useBookingLimits"]>(() => bookingLimits),
+    saveBookingLimits: vi.fn<AdminSeam["saveBookingLimits"]>(async () => null),
     useGameweeks: vi.fn<AdminSeam["useGameweeks"]>(() => ({ seasonGameweeks: SEASON_GAMEWEEKS, firstKickoffs: [{ gameweek: OPENING_GAMEWEEK, firstKickoff: 0 }] })),
     useGameweekMatches: vi.fn<AdminSeam["useGameweekMatches"]>(() => gameweekMatches),
     useMatchMoveLog: vi.fn<AdminSeam["useMatchMoveLog"]>(() => moveLog),

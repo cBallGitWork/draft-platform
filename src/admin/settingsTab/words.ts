@@ -46,7 +46,23 @@ export const lateFeedColumns = {
 /** A feed's box, named for screen readers as its row and column say it. */
 export const lateAfterLabel = (feed: Feed) => `${FEED_NAMES[feed].name}: ${lateFeedColumns.minutes.short.toLowerCase()}`;
 
-const countOf = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
+/** Each competition's booking limits (S05.60): how many bookings bring a ban, and by when. */
+export const bookingLimitsTitle = "Booking limits";
+export const bookingLimitsHint = "No match means any time in the season";
+export const bookingLimitColumns = {
+  bookings: { short: "Bookings", long: "Bookings that bring a ban" },
+  banMatches: { short: "Ban", long: "Matches banned" },
+  byClubMatch: { short: "By match", long: "Reached by the club's league match" },
+  remove: { short: "", long: "Take the limit off" },
+} as const;
+export const noBookingLimitsWords = "No limits set.";
+export const addBookingLimitWords = "Add a limit";
+export const removeBookingLimitWords = "Remove";
+/** A limit's box, named for screen readers by its competition, row and column. */
+export const bookingLimitLabel = (competition: string, row: number, column: Exclude<keyof typeof bookingLimitColumns, "remove">) =>
+  `${competition}, limit ${row + 1}: ${bookingLimitColumns[column].long.toLowerCase()}`;
+
+const countOf =(count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
 /** Minutes typed, as hours and minutes: "6 hours 30 minutes"; nothing for no whole number. */
 export function lengthWords(typed: string): string {
   const minutes = Number(typed);

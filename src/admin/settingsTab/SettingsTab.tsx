@@ -1,18 +1,19 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { settingRefusals, type SettingName } from "../../../convex/admin/platformSettingDefaults";
 import type { ApproveMode } from "../../../convex/positions/positions";
 import { FEED_NAMES, FEEDS, lateAfterSetting } from "../../../convex/football/feed/feedSchedule";
 import { cancelWords } from "../../shared/controls/words";
 import { useChange } from "../../shared/useChange";
-import type { Change } from "../../shared/refusal";
 import { Choice } from "../../ui/Choice";
 import { Confirm } from "../../ui/Confirm";
 import { ColumnHeads } from "../../ui/ColumnHeads";
-import { Loading, PAGE_STACK, PANEL_BODY, Panel, Problem, Status } from "../../ui/Panel";
+import { Loading, PAGE_STACK, PANEL_BODY, Panel, Problem } from "../../ui/Panel";
 import { TickBox } from "../../ui/TickBox";
-import { FieldRefusal, FieldRow, refusalIdOf } from "../fields";
+import { FieldRefusal, FieldRow } from "../fields";
 import type { AdminSeam, PlatformSettings, PositionsQueue } from "../seam";
 import { loadingWords } from "../words";
+import { BookingLimits } from "./BookingLimits";
+import { NumberBox, SaveLine, useSave } from "./controls";
 import {
   countAtOnceAsked,
   flagAfterLabel,
@@ -24,8 +25,6 @@ import {
   modeTitle,
   modeWords,
   removeAfterLabel,
-  saveWords,
-  settingsSavedWords,
   showPlayerPhotosLabel,
   siteSettingLabels,
   siteSettingsTitle,
@@ -35,7 +34,8 @@ import {
 
 // The dashboard's Settings tab (docs/design/approved/admin/1440-settings.png): positions from starts
 // and when positions change (spec/06), the site's own settings and how long each feed may go
-// without data (spec/15, S15.10). Each panel saves on its own and answers beside its own button.
+// without data (spec/15, S15.10), and each competition's booking limits (S05.60). Each panel saves on
+// its own and answers beside its own button.
 
 const APPROVE_MODES: readonly ApproveMode[] = ["proposals", "countAtOnce"];
 const SITE_SETTINGS = Object.keys(siteSettingLabels) as (keyof typeof siteSettingLabels)[];
@@ -55,6 +55,7 @@ export function SettingsTab({ seam }: { seam: AdminSeam }) {
             <SiteSettings settings={settings} seam={seam} />
           </div>
           <LateFeeds settings={settings} seam={seam} />
+          <BookingLimits seam={seam} />
         </>
       )}
     </div>
@@ -91,51 +92,6 @@ function ApproveModePanel({ queue, seam }: { queue: PositionsQueue; seam: AdminS
         <Problem problem={change.problem} />
       </div>
     </Panel>
-  );
-}
-
-/** A panel's save, and whether the last one was made. */
-function useSave() {
-  const change = useChange();
-  const [saved, setSaved] = useState(false);
-  return {
-    ...change,
-    saved,
-    save(event: FormEvent<HTMLFormElement>, send: () => Change) {
-      event.preventDefault();
-      setSaved(false);
-      void change.run(send).then(setSaved);
-    },
-  };
-}
-
-/** A panel's Save, its answer beside it: saved, or `problem`, why not. */
-function SaveLine({ saving, problem = saving.problem }: { saving: ReturnType<typeof useSave>; problem?: string | null }) {
-  return (
-    <span className="flex flex-wrap items-center justify-end gap-3">
-      <Problem problem={problem} />
-      <Status words={saving.saved ? settingsSavedWords : null} className="text-soft" />
-      <button type="submit" disabled={saving.busy} className="action">
-        {saveWords}
-      </button>
-    </span>
-  );
-}
-
-/** A setting's number box; `refusal` ties the reason it was refused to it. */
-function NumberBox({ id, label, value, onChange, refusal = null }: { id: string; label?: string; value: string; onChange: (typed: string) => void; refusal?: string | null }) {
-  return (
-    <input
-      id={id}
-      type="number"
-      required
-      aria-label={label}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      aria-invalid={refusal !== null || undefined}
-      aria-describedby={refusal === null ? undefined : refusalIdOf(id)}
-      className="text-box w-number-box text-right lg:min-h-0 lg:py-1"
-    />
   );
 }
 
