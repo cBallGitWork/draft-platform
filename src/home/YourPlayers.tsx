@@ -14,7 +14,7 @@ import { PanelLink } from "./PanelLink";
 import type { LeagueHome } from "./seam";
 import {
   allFixturesLink,
-  squadNewsWords,
+  statusLineWords,
   listSeparator,
   matchListLabel,
   noMatchesWords,
@@ -110,7 +110,7 @@ export function SquadNewsPanel({ leagueId, news }: { leagueId: Id<"leagues">; ne
               <Link to={playerCardPath(leagueId, player.playerCode)} className="inline-flex min-h-tap w-24 shrink-0 items-center font-semibold lg:min-h-0">
                 {player.name}
               </Link>
-              <span>{squadNewsWords(player)}</span>
+              <span>{statusLineWords(player)}</span>
             </li>
           ))}
         </ul>

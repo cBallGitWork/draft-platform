@@ -322,6 +322,9 @@ export function bookingsWords({ bookings, banAt, byClubMatch, gameweek }: Bookin
   if (byClubMatch === null) return count;
   return gameweek === null ? `${count} by his club's ${placeWords(byClubMatch)} match` : `${count} before ${gameweekShort(gameweek)}`;
 }
+/** The line beside his status chip: his mark's words, else his bookings where the yellow card is his only
+ *  chip (S12.8, S12.61, S12.63, S05.60); null for one with no chip. */
+export const statusLineWords = (flag: HisFlag) => chipWords(flag) ?? (flag.oneBookingAway ? bookingsWords(flag.oneBookingAway) : null);
 /** A man out or doubtful in one word: a doubt's status chip where it has room, and the chip on Mail's
  *  letter about a flagged starter (S16.7), as their approved pictures say it. */
 export const doubtKindWords = "Doubt";
