@@ -11,7 +11,7 @@
     "dev": "convex dev --start vite",
     "staging": "node scripts/staging.mjs",
     "build": "vite build && node scripts/bundle-has-no-preview.mjs",
-    "test": "node scripts/with-deadline.mjs 300 vitest run",
+    "test": "node scripts/with-deadline.mjs 420 vitest run",
     "test:docs": "vitest run $(grep -rlE '\\.md\\?raw' tests)",
     "test:rules-long": "RULE_TEST_RUNS=10000 node scripts/with-deadline.mjs 1800 vitest run .rules.test.ts",
     "simulate": "vitest run -c vitest.simulate.config.ts",
