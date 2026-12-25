@@ -64,14 +64,14 @@ export const fileDue = internalMutation({
 
 /** Files the league's deadline letter to each manager with a squad, once, from 24 hours before its
  *  next deadline, in a gameweek it plays. While its draft is live they wait for it to end, and
- *  with no squad to tell of they stay due, so a league drafted late still gets them (`S16.14`). */
+ *  with no squad to tell of they stay due, so a league drafted late still gets them (`S16.14`).
+ *  `now` is the clock's, unless an e2e run files them as at a day before (../e2e/runJobNow.ts). */
 export const fileLeague = internalMutation({
-  args: { leagueId: v.id("leagues") },
+  args: { leagueId: v.id("leagues"), now: v.optional(v.number()) },
   returns: v.null(),
-  handler: async (ctx, { leagueId }) => {
+  handler: async (ctx, { leagueId, now = Date.now() }) => {
     const league = await ctx.db.get("leagues", leagueId);
     if (league === null || !leagueOpens(league)) return null;
-    const now = Date.now();
     const next = nextDeadline(await leagueDeadlines(ctx, leagueId), now);
     if (next === null || now < next.at - LINEUP_DUE_BEFORE_DEADLINE_MS) return null;
     if (!isGameweekUsed(league, next.gameweek, await seasonGameweekCount(ctx))) return null;

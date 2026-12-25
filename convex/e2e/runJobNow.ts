@@ -1,7 +1,10 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalMutation } from "../_generated/server";
+import { nextDeadline } from "../gameweeks/deadline";
+import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
+import { LINEUP_DUE_BEFORE_DEADLINE_MS } from "../lineup/lineupLimits";
 import { refuseUnlessE2E } from "../shared/e2eGate";
 
 // "Run this timed job now" (spec/20, S20.17; #2288): an e2e run's throwaway server has its timed
@@ -44,5 +47,20 @@ export const passNextDeadline = internalMutation({
     await ctx.scheduler.runAfter(0, internal.lineup.autoTeam.atDeadline, { leagueId, gameweek: next.gameweek });
     await ctx.runMutation(internal.gameweeks.deadlineRecorder.recordDueDeadlines, { now });
     return next.gameweek;
+  },
+});
+
+/** Files the league's deadline letters as the cron would a day before its next deadline (S16.14),
+ *  which an e2e run's server, its timed jobs off, never does and a test can't wait for. The
+ *  letters read the deadline as to come, as it is by the server's clock. */
+export const fileDeadlineLetters = internalMutation({
+  args: { leagueId: v.id("leagues") },
+  returns: v.null(),
+  handler: async (ctx, { leagueId }) => {
+    refuseUnlessE2E();
+    const next = nextDeadline(await leagueDeadlines(ctx, leagueId), Date.now());
+    if (next === null) throw new Error(`League ${leagueId}'s season is over: it has no deadline to come`);
+    await ctx.runMutation(internal.mail.deadlineLetter.fileLeague, { leagueId, now: next.at - LINEUP_DUE_BEFORE_DEADLINE_MS });
+    return null;
   },
 });

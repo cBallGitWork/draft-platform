@@ -3,11 +3,13 @@
 // drafts a league of its own (`newDrafted`), so its offer and its bid leave the run's drafted league
 // as Tactics' test reads it, and its sign-ins stay inside ASKS_PER_HOUR. Offers and bids are made on
 // screen, as a manager makes them, and the bids settled as the admin settles them in test mode, as
-// the throwaway server's timed jobs are off. The Convex cases stay (tests/convex/mail/needsYou.test.ts):
-// they also hold the deadline letter, filed a day before a deadline.
+// the throwaway server's timed jobs are off; for the same reason the deadline letters are filed as a
+// day before the next deadline by asking the server (convex/e2e/runJobNow.ts). The Convex cases stay
+// (tests/convex/mail/needsYou.test.ts).
 
 import { expect, test, type APIRequestContext, type Browser, type Locator, type Page } from "@playwright/test";
 import { pickColoursLetter } from "../../convex/mail/letterWords";
+import { convex } from "../../scripts/e2e.mjs";
 import { ADMIN_TEST_PATH } from "../../src/admin/paths";
 import { nextWaiverRunDoneWords, nextWaiverRunWords } from "../../src/admin/testTab/words";
 import { HOME_PATH, MAIL_PATH, MY_TEAM_TRANSACTIONS_PATH, SCOUTING_PATH, TRADES_NEW_PATH, TRADES_PATH } from "../../src/frame/menu";
@@ -27,6 +29,8 @@ const REVIEW_SUBJECT = /Stop the trade between /;
 const WON_BID_SUBJECT = /won the bid for /;
 /** Asked of every seeded manager, as none has saved his team's colours (S12.33). */
 const PICK_COLOURS = pickColoursLetter("", false).subject;
+/** The deadline letter's, "GW5 locks Sat 2 Jan, 11am": with no lineup set yet, it needs him (S16.9). */
+const DEADLINE_SUBJECT = /GW\d+ locks /;
 /** What the Test tab says once the bids are settling, "Bids settling as at Wed 30 Dec, 6pm…". */
 const SETTLING = new RegExp(`^${nextWaiverRunDoneWords(0).split(" as at ")[0]}`);
 
@@ -127,9 +131,10 @@ test("BG-206 S16.2 S16.10: a won bid's letter, with nothing to do, opens My team
   await expect(page).toHaveURL(new RegExp(`${MY_TEAM_TRANSACTIONS_PATH}$`));
 });
 
-test("BG-207 S16.3 S12.15: Needs you holds the offer and the colours to pick, never the won bid; Unread holds every unread letter; on Mail and on Home's Mail panel", async ({ browser, request, baseURL }) => {
+test("BG-207 S16.3 S16.9 S12.15: Needs you holds the offer, the deadline letter and the colours to pick, never the won bid; Unread holds every unread letter; on Mail and on Home's Mail panel", async ({ browser, request, baseURL }) => {
   test.slow(); // two people sign in, each through a caught email
   const league = await newDrafted();
+  await convex(["run", "e2e/runJobNow:fileDeadlineLetters", JSON.stringify({ leagueId: league.leagueId })]);
   const [offering, offered] = league.managers;
   await offerFirstPlayers(await signedIn(browser, request, baseURL!, offering));
   const page = await signedIn(browser, request, baseURL!, offered);
@@ -141,14 +146,16 @@ test("BG-207 S16.3 S12.15: Needs you holds the offer and the colours to pick, ne
   let list = await mailTab(page, needsYouWords);
   await expect(list.getByRole("button", { name: OFFER_SUBJECT })).toBeVisible();
   await expect(list.getByRole("button", { name: PICK_COLOURS })).toBeVisible();
+  await expect(list.getByRole("button", { name: DEADLINE_SUBJECT })).toBeVisible();
   await expect(list.getByRole("button", { name: WON_BID_SUBJECT })).toHaveCount(0);
   list = await mailTab(page, unreadWords);
-  for (const subject of [OFFER_SUBJECT, PICK_COLOURS, WON_BID_SUBJECT]) await expect(list.getByRole("button", { name: subject })).toBeVisible();
+  for (const subject of [OFFER_SUBJECT, PICK_COLOURS, DEADLINE_SUBJECT, WON_BID_SUBJECT]) await expect(list.getByRole("button", { name: subject })).toBeVisible();
 
   await page.goto(HOME_PATH);
   const panel = page.getByRole("region", { name: new RegExp(`^${MAIL_TITLE}`) });
   await expect(panel.getByRole("link", { name: OFFER_SUBJECT })).toBeVisible({ timeout: WAIT_MS }); // open on Needs you
   await expect(panel.getByRole("link", { name: PICK_COLOURS })).toBeVisible();
+  await expect(panel.getByRole("link", { name: DEADLINE_SUBJECT })).toBeVisible();
   await expect(panel.getByRole("link", { name: WON_BID_SUBJECT })).toHaveCount(0);
   await panel.getByRole("radiogroup", { name: mailViewLabel }).getByText(new RegExp(`^${unreadWords}`)).click(); // his newest unread, the won bid first
   for (const subject of [WON_BID_SUBJECT, OFFER_SUBJECT]) await expect(panel.getByRole("link", { name: subject })).toBeVisible();
