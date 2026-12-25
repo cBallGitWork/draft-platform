@@ -14,7 +14,7 @@ test("both tables come back as sent, with the site's rows from each, and nothing
   vi.stubGlobal("fetch", fakeSportmonks({}));
   const { season, live } = await t.action(internal.football.feed.sportmonksRecording.tables, { competition: SCOTTISH });
   expect(season).toMatchObject({ problem: null, data: [{ participant_id: SM.celtic }, {}, {}] });
-  expect(season.rows[0]).toMatchObject({ clubId: SM.celtic, position: 1, played: 11, points: 28 });
+  expect(season.rows?.[0]).toMatchObject({ clubId: SM.celtic, position: 1, played: 11, points: 28 });
   expect(live).toMatchObject({ problem: null, rows: [{ played: 12, points: 31 }, {}, {}] });
   expect(await t.run((ctx) => ctx.db.query("clubStandings").collect())).toEqual([]);
 });
