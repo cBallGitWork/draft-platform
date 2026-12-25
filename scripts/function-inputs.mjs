@@ -8,17 +8,23 @@
 //     Inputs-changed: <function>: <how queued calls survive: re-export or drain>
 // naming that function as the record does ("draft/draftPicks:makePick"). New functions, new
 // optional arguments and wider types pass.
+// A public function changed so needs the site's version (VERSION_FILE) raised too, trailer or not:
+// a page open since before the release still calls it, and the live site answers only "Server
+// Error", so the version alone tells that page to say a new one is out (spec/12 S12.13, #2205).
 // Run from the repo: `node scripts/function-inputs.mjs`; `npm test` runs it, so CI does.
 
 import { existsSync, readFileSync } from "node:fs";
-import { branchCheck, TRAILER_PLACE } from "./branchCheck.mjs";
+import { BASE, branchCheck, TRAILER_PLACE } from "./branchCheck.mjs";
 import { ranDirectly } from "./thisScript.mjs";
 import { strandedAt } from "./schema-shape.mjs";
 
 /** Every public function's and every schedulable one's arguments, as Convex's validators export
- *  them, keyed "folder/module:name". */
+ *  them, keyed "folder/module:name", a public one's marked `public`. */
 export const INPUTS_RECORD = "tests/support/functionInputs.json";
 const INPUTS_TRAILER = "Inputs-changed";
+/** Where the site's version is, which an open page compares with its own. */
+export const VERSION_FILE = "convex/shared/siteVersion.ts";
+const versionIn = (text) => Number(text.match(/SITE_VERSION = (\d+);/)?.[1]);
 
 /** Each function in `before` that `after` lost or takes inputs a call made against `before` may
  *  not fit, with where. */
@@ -54,13 +60,24 @@ if (ranDirectly(import.meta.url)) {
         .map((value) => value.match(/^\s*(\S+):\s+\S/)?.[1])
         .filter(Boolean),
     );
-    const refused = brokenInputs(before, after).filter(({ fn }) => !allowed.has(fn));
+    const broken = brokenInputs(before, after);
+    const refused = broken.filter(({ fn }) => !allowed.has(fn));
     if (refused.length) {
       fail(
         `calls queued before this branch deploys may still run, but ${refused.map(({ fn, why }) => `${fn} ${why}`).join("; ")}. ` +
           `Keep the old inputs working, or add a trailer to a commit on this branch for each, saying how queued calls ` +
           `survive (a re-export under the old inputs, or a drain before the deploy): "${INPUTS_TRAILER}: <function>: <how>", ${TRAILER_PLACE}.`,
       );
+    }
+    const forPages = broken.filter(({ fn }) => before[fn].public);
+    if (forPages.length) {
+      const mains = versionIn(git("show", `${BASE}:${VERSION_FILE}`));
+      if (!(versionIn(readFileSync(VERSION_FILE, "utf8")) > mains)) {
+        fail(
+          `a page still open may call ${forPages.map(({ fn, why }) => `${fn}, which ${why}`).join("; ")}, and would only see it fail. ` +
+            `Raise SITE_VERSION in ${VERSION_FILE} above main's ${mains}, so the page says a new version is out.`,
+        );
+      }
     }
   }
 }

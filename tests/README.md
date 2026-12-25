@@ -103,6 +103,8 @@ Nothing in it is a test. Each kind of file:
   it). Not add-only, but `scripts/function-inputs.mjs`, which that test runs, fails when a branch
   drops a function main's copy holds or changes its inputs so a call queued against main may not
   fit, unless a commit carries `Inputs-changed: <function>: <how queued calls survive>` (#2172).
+  A public function changed so needs `SITE_VERSION` (`convex/shared/siteVersion.ts`) raised too, so
+  a page still open says a new version is out (#2205).
 
 `recorded/` and `golden/` are add-only: `scripts/recorded-add-only.mjs`, run by `npm run verify`,
 fails on a changed or deleted file unless a commit on the branch carries the trailer
