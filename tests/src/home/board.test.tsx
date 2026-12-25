@@ -42,7 +42,7 @@ import {
 } from "../../../src/home/words";
 import { scoreWords } from "../../../src/matchup/words";
 import { dayWords } from "../../../src/shared/when/words";
-import { doubtKindWords, noGameWords } from "../../../src/shared/words";
+import { bookingsWords, doubtKindWords, noGameWords } from "../../../src/shared/words";
 import { clockWords, formLabel, fullTime } from "../../../src/shared/match/words";
 import { gameweekOneRecap, homeFixture, homeRow, man, quietYours } from "../../support/src/home.harness";
 import { chipWords, follows, openHome, withHome } from "../../support/src/homeScreen.harness";
@@ -260,6 +260,14 @@ describe("the right-hand column", () => {
     const news = await panel(SQUAD_NEWS_TITLE);
     expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual([`Saka${noGameWords}`]);
     expect(within(news).getByRole("img", { hidden: true, name: noGameWords })).toBeTruthy();
+  });
+
+  it("S12.63: lists a fit man one booking from a ban with his yellow card and his bookings", async () => {
+    const oneBookingAway = { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 19 };
+    withHome({ yours: { ...quietYours, squadNews: [{ playerCode: 7, name: "Saka", availability: "available", availabilityReason: null, noGame: false, oneBookingAway }] } });
+    const news = await panel(SQUAD_NEWS_TITLE);
+    expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual([`Saka${bookingsWords(oneBookingAway)}`]);
+    expect(within(news).getByRole("img", { hidden: true, name: bookingsWords(oneBookingAway) })).toBeTruthy();
   });
 
   it("says when the squad has no news", async () => {

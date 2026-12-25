@@ -97,8 +97,12 @@ const nextDeadline = following === undefined ? null : { gameweek: following.game
  *  Football's matches this gameweek with one of his players or his opponent's, Scouting's, by the
  *  server's rule (yourGameweek.ts; #2450, #2455). */
 const newsLines = previewSquad.map(({ playerCode, name, availability, availabilityReason, noGame, oneBookingAway }) => ({ playerCode, name, availability, availabilityReason, noGame, oneBookingAway }));
-/** Its flagged first, then those with no game, as the server's (S12.61). */
-const squadNews = [...newsLines.filter(({ availability }) => availability !== "available"), ...newsLines.filter(({ noGame }) => noGame)];
+/** Its flagged first, then those with no game, then those one booking from a ban, as the server's (S12.61, S12.63). */
+const squadNews = [
+  ...newsLines.filter(({ availability }) => availability !== "available"),
+  ...newsLines.filter(({ noGame }) => noGame),
+  ...newsLines.filter(({ availability, noGame, oneBookingAway }) => availability === "available" && !noGame && oneBookingAway !== null),
+];
 const startersOf = new Set(previewStarterCodes);
 /** Its flagged starters, each with his club's Football match this gameweek, which leaves him out of
  *  Your lineup once it has kicked off, as the server's (#2466). */

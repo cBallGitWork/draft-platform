@@ -2,7 +2,7 @@ import { expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Availability } from "../../../convex/shared/playerAvailability";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
-import { MINUTE_MS } from "../../../convex/shared/time";
+import { MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import {
   DEADLINE,
   earlierGameweeksFinal,
@@ -21,6 +21,8 @@ import {
 import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { scoreRead } from "../../support/convex/gameweekScoresMatch.harness";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
+import { completeRecord } from "../../support/convex/footballRows.harness";
+import { MADE_UP_CODES } from "../../support/convex/test.harness";
 import { ADMIN, actingAs, ANN, COMMISSIONER } from "../../support/convex/leagues.harness";
 import { flaggedStartersOf } from "../../support/convex/screenReads.harness";
 import { availabilityIs, squadMoves } from "../../support/convex/lineupSquad.harness";
@@ -134,6 +136,27 @@ test("S12.61: lists a fit man whose club has no match in the gameweek still to p
     ].toSorted((one, other) => one.playerCode - other.playerCode),
   );
   expect(lines.slice(2)).toEqual([{ playerCode: noGameMan, availability: "available", noGame: true }]);
+});
+
+test("S12.63: lists a fit man one booking from a ban last, below a man with no game", async () => {
+  const league = await homeLeague();
+  const [noGameMan] = HULL_BENCH.filter((code) => code !== HULL_KEEPER);
+  await league.t.run(async (ctx) => {
+    const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", noGameMan)).unique();
+    await ctx.db.patch("players", player!._id, { clubCode: NO_MATCH_CLUB });
+    for (const gameweek of [1, 2, 3, 4]) {
+      const code = MADE_UP_CODES + gameweek;
+      await ctx.db.insert("fixtures", { code, gameweek, homeClubCode: HULL_CITY.code, awayClubCode: EVERTON_CLUB.code, kickoff: LEAGUE_KICKOFF - (GAMEWEEK - gameweek) * WEEK_MS });
+      await ctx.db.insert("playerMatchStats", completeRecord(HULL_SCORER, code, { yellow_cards: 1 }));
+    }
+  });
+  const { squadNews } = (await homeAt(league, BEFORE_KICKOFF))!.yours!;
+
+  expect(squadNews.map(({ playerCode, availability, noGame }) => ({ playerCode, availability, noGame }))).toEqual([
+    { playerCode: noGameMan, availability: "available", noGame: true },
+    { playerCode: HULL_SCORER, availability: "available", noGame: false },
+  ]);
+  expect(squadNews[1].oneBookingAway).toMatchObject({ bookings: 4, banAt: 5 });
 });
 
 test("S12.16: keeps a flagged starter in Your lineup while his club has no match dated this gameweek", async () => {
