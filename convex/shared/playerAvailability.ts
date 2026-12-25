@@ -6,7 +6,8 @@ import { availability, type sidelineKind } from "../schema";
 import { playerByCode } from "../football/clubs/players";
 import { clubsPlayingIn } from "../football/matches/fixtures";
 import { gameweekStillToPlay } from "../gameweeks/seasonGameweeks";
-import { bookingLine, bookingLinesIn, oneBookingAwayOf, type BookingLine, type BookingLinesOf } from "./bookings";
+import { bookingLine, oneBookingAwayOf, type BookingLine } from "./bookingLine";
+import type { BookingLinesOf } from "./bookings";
 
 // Whether a player can play (spec/06, Availability), the admin's setting over the feed's, as every
 // feature reads it: the auto team and the deadline letter only `availabilityOf` (spec/09), and every
@@ -74,13 +75,9 @@ export async function flagOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" 
 export const chipFlagShape = playerFlagShape.extend({ noGame: v.boolean(), oneBookingAway: v.union(bookingLine, v.null()) });
 export type ChipFlag = Infer<typeof chipFlagShape>;
 
-/** What a read's chips need besides each man's own flag, read once for all of them. */
+/** What a read's chips need besides each man's own flag, read once for all of them (bookings.ts
+ *  `chipReadsNow`). */
 export type ChipReads = { clubsPlaying: ReadonlySet<number> | null; bookingLinesOf: BookingLinesOf };
-
-/** The clubs playing in the gameweek still to play (`clubsPlayingNext`) and each man's booking line. */
-export async function chipReadsNow(ctx: QueryCtx): Promise<ChipReads> {
-  return { clubsPlaying: await clubsPlayingNext(ctx), bookingLinesOf: await bookingLinesIn(ctx) };
-}
 
 /** His chip's flag now, `reads` from `chipReadsNow`, read once by the caller. */
 export async function chipFlagOf(

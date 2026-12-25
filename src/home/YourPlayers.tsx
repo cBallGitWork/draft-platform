@@ -103,7 +103,7 @@ export function SquadNewsPanel({ leagueId, news }: { leagueId: Id<"leagues">; ne
         <ul>
           {news.map((player) => (
             <li key={player.playerCode} className="flex gap-3 border-b border-panel-rule px-3 py-2">
-              <span aria-hidden="true" className="flex shrink-0 items-center">
+              <span aria-hidden="true" className="flex shrink-0 items-center gap-px">
                 <StatusChip flag={player} className="size-3" />
               </span>
               <Link to={playerCardPath(leagueId, player.playerCode)} className="inline-flex min-h-tap w-24 shrink-0 items-center font-semibold lg:min-h-0">

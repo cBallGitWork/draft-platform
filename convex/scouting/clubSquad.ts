@@ -1,5 +1,6 @@
 import { v, type Infer } from "convex/values";
-import { chipFlagFrom, chipFlagOf, chipFlagShape, chipReadsNow, UNFLAGGED } from "../shared/playerAvailability";
+import { chipReadsNow } from "../shared/bookings";
+import { chipFlagFrom, chipFlagOf, chipFlagShape, UNFLAGGED } from "../shared/playerAvailability";
 import { query } from "../_generated/server";
 import { cardLinesIn } from "../positions/playerLines";
 import { positionListFrom } from "../positions/playerPositions";

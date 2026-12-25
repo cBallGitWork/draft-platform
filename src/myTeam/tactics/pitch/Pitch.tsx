@@ -192,7 +192,7 @@ function PlayerBlock({
       <span className="flex justify-center">
         <span className="relative flex">
           <Shirt number={player.number} clubCode={player.clubCode} goalkeeper={cell.area === GOALKEEPER_AREA} size="size-pitch-shirt" />
-          <StatusChip flag={player} className="absolute top-0 left-full size-3" />
+          <StatusChip flag={player} className="absolute top-0 left-full size-3" stacked />
         </span>
       </span>{" "}
       <span title={player.name} className={`px-px py-px text-center leading-pitch-role font-semibold text-balance wrap-anywhere ${isPicked ? "bg-fact text-ground" : "bg-name-plate"}`}>

@@ -2,6 +2,7 @@ import type { HisFlag } from "../shared/words";
 import { StatusChip } from "../ui/StatusChip";
 import type { TeamSquad } from "./seam";
 import {
+  bookingsWords,
   difficultyNotRatedWords,
   chipWords,
   figureWords,
@@ -20,10 +21,12 @@ import {
 
 type Row = TeamSquad["players"][number];
 
-/** A player panel's line on a man out, doubtful or with no game, his chip and its words (S12.8,
- *  S05.58); none for one who can play. */
+/** A player panel's line on a man out, doubtful or with no game, his chips and his mark's words, or
+ *  his bookings' where the yellow card is his only chip (S12.8, S05.58, S05.60); none for one with
+ *  no chip. */
 export function StatusLine({ player }: { player: HisFlag }) {
-  const words = chipWords(player);
+  const oneAway = player.oneBookingAway ?? null;
+  const words = chipWords(player) ?? (oneAway === null ? null : bookingsWords(oneAway));
   if (words === null) return null;
   return (
     <p className="flex items-center gap-2 px-3 py-1">

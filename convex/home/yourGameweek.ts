@@ -1,8 +1,9 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { oneBookingAwayOf } from "../shared/bookings";
-import { chipFlagFrom, chipFlagShape, chipReadsNow, flagOf, playerFlagShape, type ChipReads, type PlayerFlag } from "../shared/playerAvailability";
+import { oneBookingAwayOf } from "../shared/bookingLine";
+import { chipReadsNow } from "../shared/bookings";
+import { chipFlagFrom, chipFlagShape, flagOf, playerFlagShape, type ChipReads, type PlayerFlag } from "../shared/playerAvailability";
 import { lineupInGameweek } from "../lineup/lineups";
 import { namedMan } from "../matchup/matchupShape";
 import { byPitchOrder, heldCell } from "../lineup/pitch";

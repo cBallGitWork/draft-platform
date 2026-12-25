@@ -12,7 +12,8 @@ import { LOCALE } from "../../convex/shared/moments";
 import { countInWords, figureWords } from "../../convex/shared/numberWords";
 import type { SquadWarning } from "../../convex/squads/squads";
 import { FEWEST_TO_DRAW } from "../../convex/table/roundRobin";
-import { gameweekWords, seasonShortWords } from "./when/words";
+import { gameweekShort, gameweekWords, seasonShortWords } from "./when/words";
+import type { BookingLine } from "../../convex/shared/bookingLine";
 
 /** A squad's row whose player the football sync doesn't hold, in place of his name: the Tactics
  *  tab has it from the server, which words it. */
@@ -283,6 +284,9 @@ export type HisFlag = {
   /** His club has no match in the gameweek still to play, and he can play (S05.57); absent where a
    *  read sends only men out or doubtful. */
   noGame?: boolean;
+  /** His booking line while he is one booking from a ban (S05.60), null otherwise; absent where a
+   *  read doesn't send it. */
+  oneBookingAway?: BookingLine | null;
 };
 /** Whether he can play, out or doubtful with the feed's reason where there is one, "Out: Hamstring
  *  Injury - Expected back 22 Nov" (S12.8); null for a man who is available, or whom the football sync
@@ -293,6 +297,16 @@ export const flagWords = ({ availability, availabilityReason }: HisFlag) =>
 export const noGameWords = "No game";
 /** What his status chip says on hover: his flag's words, else no game; null for no chip. */
 export const chipWords = (flag: HisFlag) => flagWords(flag) ?? (flag.noGame === true ? noGameWords : null);
+/** Whether he wears any status chip: his mark, or the yellow card one booking from a ban (S05.60). */
+export const hasChips = (flag: HisFlag) => chipWords(flag) !== null || (flag.oneBookingAway ?? null) !== null;
+/** His bookings this season against the next limit still to come (spec/05 S05.60), on his card and
+ *  his yellow card chip's hover: "4 bookings, ban at 5 before GW19", "14 bookings, ban at 15" for
+ *  one that runs all season, and the club's match while that match has no gameweek. */
+export function bookingsWords({ bookings, banAt, byClubMatch, gameweek }: BookingLine): string {
+  const count = `${bookings} ${bookings === 1 ? "booking" : "bookings"}, ban at ${banAt}`;
+  if (byClubMatch === null) return count;
+  return gameweek === null ? `${count} by his club's ${placeWords(byClubMatch)} match` : `${count} before ${gameweekShort(gameweek)}`;
+}
 /** A man out or doubtful in one word: a doubt's status chip where it has room, and the chip on Mail's
  *  letter about a flagged starter (S16.7), as their approved pictures say it. */
 export const doubtKindWords = "Doubt";
