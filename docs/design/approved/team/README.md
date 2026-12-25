@@ -158,6 +158,10 @@ no position stays on the bench until he has one (S22.21); a swap's dashed boxes 
 the same session: no heading over the position chips and no "11 starting, 9 on the bench" ("we aren't
 stupid football is 11 a side").
 
+On 25 Dec 2026 Craig had the build follow the normal tab: "Use as much code from regular as possible",
+"Regular my team page looks different, like the player rows". So the table's rows, the pitch's blocks
+and the panel are the normal tab's, its Last GW block with them, where these pictures differ.
+
 The FM idea is the one above: pitch and selection side by side, the header's meters across the top.
 
 - A player, on the pitch or in a row: opens his panel, scoring him by his position's row (S22.19), with

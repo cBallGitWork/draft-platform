@@ -36,8 +36,6 @@ export const classicMovingHintWords = (name: string, line: Line | null) =>
   line === null ? staysOnBenchWords(name) : `${name} (${line}) chosen. Pick the player to swap him with. Escape puts him back.`;
 /** A man on the pitch, for screen readers: what his block shows, then his position. */
 export const classicOnPitchLabel = (shown: string, line: Line | null) => `${shown}, ${line ?? noPositionWords}`;
-/** One the player in hand can't come on for, or go off for. */
-export const cantSwapLabel = (shown: string, name: string) => `${shown}, can't swap with ${name}`;
 /** An empty place the player in hand can take, with the eleven a man short. */
 export const bringOnLabel = (name: string) => `Bring on ${name}`;
 

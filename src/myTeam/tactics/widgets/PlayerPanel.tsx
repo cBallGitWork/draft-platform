@@ -9,7 +9,7 @@ import { PositionChips } from "../../../ui/PositionChip";
 import { StarRating } from "../../../ui/StarRating";
 import { starsIn } from "../../../../convex/stars/bestRole";
 import { benchBestRole, placeOf, type SquadMember } from "../lineupEdits";
-import type { SeasonOf } from "../SelectionTable";
+import type { SeasonOf } from "../SelectionRow";
 import { Figure, StatusLine } from "../../SquadCells";
 import { MatchesAhead, PanelFoot, PanelPlate } from "./PanelParts";
 import { LastGameweekBlock } from "../../LastGameweekBlock";

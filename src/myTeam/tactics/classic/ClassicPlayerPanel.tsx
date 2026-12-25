@@ -1,6 +1,8 @@
 import { useId } from "react";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import type { SquadRow } from "../../../../convex/squads/teamSquad";
+import { LastGameweekBlock } from "../../LastGameweekBlock";
+import type { LastGameweek } from "../../seam";
 import { StatusLine } from "../../SquadCells";
 import type { SquadMember } from "../lineupEdits";
 import { MatchesAhead, PanelFoot, PanelPlate } from "../widgets/PanelParts";
@@ -9,14 +11,15 @@ import { classicScoringRows } from "./scoringRows";
 import { scoresAsHead, scoringPointsHead } from "./words";
 
 /** The selected player's panel in a classic league (the approved classic picture, selected): his
- *  status, what he scores for by his position's row (S22.19), his next two matches, and his player
- *  card. One with no position yet has no row to score by (S22.21). */
+ *  status, what he scores for by his position's row (S22.19), his next two matches, his Last GW
+ *  block (S12.44), and his player card. One with no position yet has no row to score by (S22.21). */
 export function ClassicPlayerPanel({
   leagueId,
   player,
   benchPlace,
   row,
   gameweek,
+  lastGameweek,
   onClose,
   onBenchAt,
 }: {
@@ -27,6 +30,7 @@ export function ClassicPlayerPanel({
   /** His row on the Squad tab's read, once it has loaded. */
   row: SquadRow | undefined;
   gameweek: number;
+  lastGameweek: LastGameweek | undefined;
   onClose(): void;
   onBenchAt(playerCode: number, index: number, pressed: "up" | "down"): void;
 }) {
@@ -65,6 +69,7 @@ export function ClassicPlayerPanel({
           <MatchesAhead schedule={row.schedule} gameweek={gameweek} />
         </div>
       )}
+      <LastGameweekBlock lastGameweek={lastGameweek} />
       <PanelFoot leagueId={leagueId} player={player} benchPlace={benchPlace} onBenchAt={onBenchAt} />
     </section>
   );

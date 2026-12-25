@@ -1,27 +1,22 @@
-import type { DragEvent } from "react";
 import { slotsSetIn } from "../../../convex/lineup/lineup";
 import { roleIn, starterLabelOf, type Formation } from "../../../convex/lineup/roles";
 import { menuGlyph } from "../../shared/controls/words";
-import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
+import { ColumnHeads } from "../../ui/ColumnHeads";
 import { PositionChip } from "../../ui/PositionChip";
 import { StarRating } from "../../ui/StarRating";
 import { GuideTerm, useTermHover } from "../../ui/GuideTerm";
 import { TERM_ENTRIES } from "../../guide/paths";
 import { starsIn } from "../../../convex/stars/bestRole";
-import type { SquadRow } from "../../../convex/squads/teamSquad";
-import { StatusChip } from "../../ui/StatusChip";
-import { Figure, NextMatches, NotPlayingTag } from "../SquadCells";
 import { markOf } from "./focusMarks";
 import { PositionMarks, positionMarksOf } from "./positionMarks";
-import { benchBestRole, landingOf, positionsIn, starts, startersInOrder, type EditedLineup, type Landing, type RatingsOf, type SquadMember, type Starter } from "./lineupEdits";
-import { startDrag, type Moving } from "./pitch/Pitch";
+import { benchBestRole, landingOf, positionsIn, starts, startersInOrder, type EditedLineup, type RatingsOf, type SquadMember, type Starter } from "./lineupEdits";
+import { dropTarget } from "./pitch/moving";
+import type { RoleMoving } from "./pitch/Pitch";
+import { cellClassesIn, SelectionRow, seasonRowIn, spanOnAPhone, type SeasonOf, type TableColumns } from "./SelectionRow";
 import {
   BEST_ROLE_HEAD,
   BENCH_TITLE,
   bestRoleExplained,
-  benchPlaceLong,
-  benchPlaceWords,
-  blankWeekWords,
   emptyBenchWords,
   gameweekPointsColumn,
   landingSubject,
@@ -29,28 +24,19 @@ import {
   roleLabel,
   selectionColumns,
   selectionTableLabel,
-  swapInTableLabel,
 } from "./words";
 
-type Column = keyof typeof selectionColumns;
 /** The approved Tactics picture's order: the slot's chip, the player, what he plays this gameweek,
  *  his points last gameweek and this season, his stars for the role and the role. The player is
- *  never a middle column (Craig, 23 Dec 2026). */
-const COLUMNS: readonly Column[] = ["position", "player", "next", "gameweek", "season", "roleFit", "role"];
-/** A phone keeps the chip, the player and his role, for room (plate.md, The phone). */
-const DESK_ONLY: readonly Column[] = ["next", "gameweek", "season", "roleFit"];
-/** The points columns, their figures on the right. */
-const FIGURES: readonly Column[] = ["gameweek", "season"];
-/** Each column's width on the desk, as the picture draws them; Role takes the rest. */
-const DESK_WIDTHS: Record<Column, string> = { position: "lg:w-20", player: "lg:w-48", next: "lg:w-20", gameweek: "lg:w-13", season: "lg:w-14", roleFit: "lg:w-20", role: "" };
-const cellClasses = (column: Column) => `${cellClassOf(!FIGURES.includes(column), DESK_ONLY.includes(column))} ${DESK_WIDTHS[column]}`;
-/** The columns a phone keeps, so no cell there spans one it hides: a span past the last draws an
- *  empty column. */
-const ON_A_PHONE = COLUMNS.length - DESK_ONLY.length;
-
-/** Each squad player's row on the Squad tab's read (convex/squads/teamSquad.ts), by his code: his
- *  matches and points; undefined while it loads. */
-export type SeasonOf = ReadonlyMap<number, SquadRow> | undefined;
+ *  never a middle column (Craig, 23 Dec 2026). A phone keeps the chip, the player and his role, for
+ *  room (plate.md, The phone). */
+const COLUMNS: TableColumns = {
+  shown: ["position", "player", "next", "gameweek", "season", "roleFit", "role"],
+  deskOnly: ["next", "gameweek", "season", "roleFit"],
+  takesTheRest: "role",
+};
+const cellClasses = (column: TableColumns["shown"][number]) => cellClassesIn(COLUMNS, column);
+const ON_A_PHONE = spanOnAPhone(COLUMNS);
 
 /** A starter's row: him, and the cells the eleven stand in, which pick the roles his slot offers. */
 type StarterPlace = { starter: Starter; formation: Formation };
@@ -82,45 +68,59 @@ export function SelectionTable({
   gameweek: number;
   /** Null before any has begun; undefined while it loads. */
   lastGameweek: number | null | undefined;
-  moving: Moving;
+  moving: RoleMoving;
   onBenchAt(playerCode: number, index: number): void;
   ratingsOf: RatingsOf;
 }) {
   const { picked } = moving;
   const pickedStarts = picked !== null && starts(draft, picked.playerCode);
-  const allowDrop = (event: DragEvent) => {
-    if (pickedStarts) event.preventDefault();
-  };
-  const drop = (event: DragEvent) => {
-    event.preventDefault();
-    if (pickedStarts) moving.onDrop("bench");
-  };
   /** A bench player's swap for the starter picked up, where he is lit; null otherwise. */
   const landingOn = (playerCode: number) =>
     pickedStarts && moving.reach?.players.includes(playerCode) ? landingOf(draft, picked.playerCode, playerCode, ratingsOf, positionsIn(squad)) : null;
-  const row = (playerCode: number, place: StarterPlace | { benchIndex: number }) => (
-    <SelectionRow
-      key={playerCode}
-      player={squad.get(playerCode)!}
-      season={season?.get(playerCode) ?? (season === undefined ? undefined : null)}
-      gameweek={gameweek}
-      place={place}
-      onBenchAt={onBenchAt}
-      moving={moving}
-      pickedOnBench={picked !== null && !pickedStarts}
-      landing={"benchIndex" in place ? landingOn(playerCode) : null}
-    />
-  );
+  const row = (playerCode: number, place: StarterPlace | { benchIndex: number }) => {
+    const player = squad.get(playerCode)!;
+    const starter = "starter" in place ? place.starter : null;
+    const landing = starter === null ? landingOn(playerCode) : null;
+    return (
+      <SelectionRow
+        key={playerCode}
+        player={player}
+        season={seasonRowIn(season, playerCode)}
+        gameweek={gameweek}
+        benchIndex={"benchIndex" in place ? place.benchIndex : null}
+        columns={COLUMNS}
+        chip={<SlotChip player={player} starter={starter} />}
+        besideName={
+          landing !== null && (
+            <span className="ml-2 inline-flex align-middle">
+              <StarRating stars={landing.stars} subject={landingSubject(player.name, landing.role.name)} />
+            </span>
+          )
+        }
+        marks={<PositionMarks marks={positionMarksOf(player, starter)} />}
+        moving={moving}
+        pickedOnBench={picked !== null && !pickedStarts}
+        onBenchAt={onBenchAt}
+      >
+        <td className={cellClasses("roleFit")}>
+          <RoleFit player={player} place={place} />
+        </td>
+        <td className={cellClasses("role")}>
+          {starter !== null ? <RoleButton player={player} starter={starter} onRoleCard={moving.onRoleCard} /> : <span className="text-muted">{benchBestRole(player)?.role.name}</span>}
+        </td>
+      </SelectionRow>
+    );
+  };
   return (
     <table aria-label={selectionTableLabel} className="w-full border-collapse">
-      <ColumnHeads columns={{ ...selectionColumns, gameweek: lastGameweek == null ? selectionColumns.gameweek : gameweekPointsColumn(lastGameweek) }} shown={COLUMNS} classOf={cellClasses} />
+      <ColumnHeads columns={{ ...selectionColumns, gameweek: lastGameweek == null ? selectionColumns.gameweek : gameweekPointsColumn(lastGameweek) }} shown={COLUMNS.shown} classOf={cellClasses} />
       <tbody>{startersInOrder(draft).map((starter) => row(starter.playerCode, { starter, formation: slotsSetIn(draft) }))}</tbody>
-      <tbody onDragOver={allowDrop} onDrop={drop}>
+      <tbody {...dropTarget(pickedStarts, () => moving.onDrop("bench"))}>
         <tr className="bg-plate shadow-bevel-plate">
           <th scope="rowgroup" colSpan={ON_A_PHONE - 1} className="px-2 text-left font-bold">
             {BENCH_TITLE}
           </th>
-          {DESK_ONLY.map((column) => (
+          {COLUMNS.deskOnly.map((column) => (
             <td key={column} className={cellClasses(column)} />
           ))}
           <th scope="col" className={`${cellClasses("role")} font-bold`}>
@@ -143,105 +143,6 @@ export function SelectionTable({
   );
 }
 
-function SelectionRow({
-  player,
-  season,
-  gameweek,
-  place,
-  onBenchAt,
-  moving,
-  pickedOnBench,
-  landing,
-}: {
-  player: SquadMember;
-  /** His row on the Squad tab's read: undefined while it loads, null where it has none (one the
-   *  football sync doesn't hold). */
-  season: SquadRow | null | undefined;
-  gameweek: number;
-  place: StarterPlace | { benchIndex: number };
-  onBenchAt(playerCode: number, index: number): void;
-  moving: Moving;
-  /** Whether the player picked up is on the bench. */
-  pickedOnBench: boolean;
-  /** On a lit bench row with a starter picked up, his stars in that starter's slot; null elsewhere. */
-  landing: Landing | null;
-}) {
-  const { picked } = moving;
-  const shown = moving.selected === player.playerCode || picked?.playerCode === player.playerCode;
-  const benchIndex = "benchIndex" in place ? place.benchIndex : null;
-  const lit = moving.reach?.players.includes(player.playerCode) ?? false;
-  const swapsWith = lit && picked !== null;
-  // A bench player dragged onto another bench row takes its place; any other drop on another row
-  // swaps the two where they may, or is refused, saying why (#1022).
-  const takesDrop = picked !== null && picked.playerCode !== player.playerCode;
-  const allowDrop = (event: DragEvent) => {
-    if (takesDrop) event.preventDefault();
-  };
-  const drop = (event: DragEvent) => {
-    if (!takesDrop) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (pickedOnBench && benchIndex !== null) onBenchAt(picked.playerCode, benchIndex);
-    else moving.onDrop({ playerCode: player.playerCode });
-  };
-  return (
-    <tr
-      draggable
-      onDragStart={(event) => startDrag(event, player.playerCode, moving)}
-      onDragEnd={moving.onDragEnd}
-      onDragOver={allowDrop}
-      onDrop={drop}
-      aria-current={shown || undefined}
-      className={`border-t border-panel-rule aria-current:bg-name-plate aria-current:shadow-current-edge lg:h-row ${swapsWith ? "outline-2 -outline-offset-2 outline-dashed outline-pitch-line" : ""}`}
-    >
-      <td className={cellClasses("position")}>
-        <PositionCell player={player} place={place} />
-      </td>
-      <th scope="row" className={`${cellClasses("player")} font-normal whitespace-nowrap`}>
-        <button
-          type="button"
-          {...(benchIndex !== null ? markOf("player", player.playerCode) : {})}
-          aria-pressed={swapsWith ? undefined : moving.selected === player.playerCode}
-          aria-label={swapsWith ? swapInTableLabel(picked.name, player.name) : undefined}
-          onClick={() => (swapsWith ? moving.onSwap(player.playerCode) : moving.onSelect(player.playerCode))}
-          className={`inline-flex min-h-tap min-w-tap items-center text-lead font-semibold lg:min-h-0 lg:min-w-0 ${player.unheld ? "max-w-error-name text-event lg:max-w-none" : benchIndex !== null ? "text-muted" : ""}`}
-        >
-          {player.name}
-        </button>
-        {landing !== null && (
-          <span className="ml-2 inline-flex align-middle">
-            <StarRating stars={landing.stars} subject={landingSubject(player.name, landing.role.name)} />
-          </span>
-        )}
-        {/* A phone leaves out the club and the status, for the role's room (plate.md, The phone). */}
-        {player.clubShortName !== null && <span className="ml-1 text-muted max-sm:hidden">{player.clubShortName}</span>}
-        <StatusChip flag={player} className="ml-1 size-3 align-middle max-sm:hidden" />
-        <NotPlayingTag player={player} />
-        <PositionMarks marks={positionMarksOf(player, "starter" in place ? place.starter : null)} />
-      </th>
-      <td className={`${cellClasses("next")} lg:p-0 lg:pr-px`}>
-        {season != null && <NextMatches matches={matchesIn(season, gameweek)} none={blankWeekWords} fills />}
-      </td>
-      <td className={cellClasses("gameweek")}>
-        <Figure points={season?.lastGameweekPoints} />
-      </td>
-      <td className={cellClasses("season")}>
-        <Figure points={season?.seasonPoints} />
-      </td>
-      <td className={cellClasses("roleFit")}>
-        <RoleFit player={player} place={place} />
-      </td>
-      <td className={cellClasses("role")}>
-        {"starter" in place ? <RoleButton player={player} starter={place.starter} onRoleCard={moving.onRoleCard} /> : <span className="text-muted">{benchBestRole(player)?.role.name}</span>}
-      </td>
-    </tr>
-  );
-}
-
-/** His club's matches in the gameweek being picked for, any with no kickoff time too: two in a
- *  double gameweek, none in a blank one (spec/05 What the pitch shows, `S05.63`). */
-const matchesIn = (season: SquadRow, gameweek: number) => season.schedule.filter((match) => match.gameweek === gameweek);
-
 /** His stars for the role he plays in his slot; on the bench, for his best role at his main
  *  position's slot, the role the Best role column names (spec/05 Roles; the approved Tactics
  *  picture). Nothing for a bench player with no position that has a slot. */
@@ -250,25 +151,10 @@ function RoleFit({ player, place }: { player: SquadMember; place: StarterPlace |
   return rated === undefined ? null : <StarRating stars={starsIn(rated.cell, rated.role.key, player.stars)} subject={ROLE_FIT_SUBJECT} />;
 }
 
-/** A starter's slot chip; a bench player's place, then his main position's chip. */
-function PositionCell({ player, place }: { player: SquadMember; place: { starter: Starter } | { benchIndex: number } }) {
-  // The eleven's chips stand under the bench's, whose places come before them.
-  if ("starter" in place) {
-    return (
-      <span className="lg:pl-6.5">
-        <PositionChip label={starterLabelOf(place.starter)} />
-      </span>
-    );
-  }
-  const main = player.positions[0];
-  return (
-    <span className="inline-flex items-center gap-0.5">
-      <abbr title={benchPlaceLong(place.benchIndex)} className="w-6 shrink-0 font-bold text-muted no-underline">
-        {benchPlaceWords(place.benchIndex)}
-      </abbr>
-      {main !== undefined && <PositionChip label={main} />}
-    </span>
-  );
+/** A starter's slot chip; a bench player's main position's, none for one with no position. */
+function SlotChip({ player, starter }: { player: SquadMember; starter: Starter | null }) {
+  const label = starter === null ? player.positions[0] : starterLabelOf(starter);
+  return label === undefined ? null : <PositionChip label={label} />;
 }
 
 /** A starter's Role ▾: his role, which opens his role card, where another his slot offers is picked

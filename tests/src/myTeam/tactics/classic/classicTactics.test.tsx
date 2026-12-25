@@ -12,11 +12,11 @@ import type { Cell } from "../../../../../convex/lineup/pitch";
 import type { Position } from "../../../../../convex/positions/positionTables";
 import type { OpenTactics } from "../../../../../src/myTeam/tactics/seam";
 import { classicRefusalWords, limitWords, positionsStripLabel, bringOnLabel, scoresAsHead } from "../../../../../src/myTeam/tactics/classic/words";
-import { allFormationsWords, downLabel, quickPickWords, swapLabel, undoWords } from "../../../../../src/myTeam/tactics/words";
+import { allFormationsWords, downLabel, quickPickWords, swapInTableLabel, swapLabel, undoWords } from "../../../../../src/myTeam/tactics/words";
 import { noPositionWords } from "../../../../../src/shared/words";
 import { A_LEAGUE_ID } from "../../../../support/src/convexReact.harness";
 import { openTactics, TACTICS_GAMEWEEK } from "../../../../support/src/tactics.harness";
-import { benchOrder, member, openTacticsTab, pitch, rowOf, type Member } from "../../../../support/src/tacticsScreen.harness";
+import { benchOrder, drag, member, openTacticsTab, pitch, rowOf, type Member } from "../../../../support/src/tacticsScreen.harness";
 
 const inLine = (code: number, name: string, position: Position, line: Line | null): Member => ({ ...member(code, name, [position]), line });
 const RAYA = inLine(1, "Raya", "GK", "GK");
@@ -95,15 +95,25 @@ describe("a classic league's Tactics tab", () => {
     expect(benchOrder()).toEqual(BENCH.map(({ name }) => name));
   });
 
-  it("S22.9: a swap past a limit is refused in words, nothing is saved, and he stays in hand", async () => {
+  it("S22.9: a swap past a limit is refused in words, and nothing is saved", async () => {
     const { myTeam } = await opened();
-    await tapRow(MADUEKE);
-    await userEvent.click(onPitch(HAVERTZ));
+    drag(rowOf(MADUEKE), onPitch(HAVERTZ));
     expect(screen.getByText("Havertz can't come off for Madueke: FWD needs at least 1.")).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
-    await userEvent.click(onPitch(RICE));
+    drag(rowOf(MADUEKE), onPitch(RICE));
     expect(screen.getByText("Madueke can't come on for Rice: AM allows at most 4.")).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
     expect(myTeam.lineupChanges.save).not.toHaveBeenCalled();
-    expect(lit(MADUEKE)).not.toEqual([]);
+  });
+
+  it("lights no row in the Selection table, only players on the pitch", async () => {
+    await opened();
+    await userEvent.click(onPitch(RICE));
+    expect(screen.queryByRole("button", { name: swapInTableLabel(RICE.name, WHITE.name) })).toBeNull();
+  });
+
+  it("S22.8: a starter dragged onto a bench row he can swap with swaps them", async () => {
+    await opened();
+    drag(onPitch(RICE), rowOf(WHITE));
+    expect(benchOrder()).toEqual([MADUEKE.name, RICE.name, NEWBOY.name]);
   });
 
   it("S22.21: a player with no position has an empty chip, no scoring, and can't come on", async () => {
@@ -112,7 +122,7 @@ describe("a classic league's Tactics tab", () => {
     await tapRow(NEWBOY);
     expect(lit(NEWBOY)).toEqual([]);
     expect(within(screen.getByRole("region", { name: NEWBOY.name })).queryByRole("table")).toBeNull();
-    await userEvent.click(onPitch(HAVERTZ));
+    drag(rowOf(NEWBOY), onPitch(HAVERTZ));
     expect(screen.getByRole("alert").textContent).toBe(classicRefusalWords({ kind: "noLine", playerCode: NEWBOY.playerCode }, NEWBOY.name, HAVERTZ.name));
   });
 

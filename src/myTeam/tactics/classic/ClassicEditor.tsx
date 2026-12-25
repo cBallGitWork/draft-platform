@@ -1,32 +1,26 @@
 import { useMemo } from "react";
-import { LINE_NAMES } from "../../../../convex/shared/lineNames";
 import type { LeagueSummary } from "../../../../convex/leagues/myLeagues";
-import { unheldNoticeWords } from "../../../shared/words";
-import { Notice, Panel, Status } from "../../../ui/Panel";
-import { PITCH_ROOM_STYLE } from "../../../ui/pitch/pitchMarkings";
+import { LINE_NAMES } from "../../../../convex/shared/lineNames";
 import { LineChip } from "../../../ui/PositionChip";
 import type { MyTeamSeam } from "../../seam";
-import { markedBy } from "../focusMarks";
-import { benchedAt, openingLineup, starts, type EditedLineup } from "../lineupEdits";
+import { openingLineup, type SquadMember } from "../lineupEdits";
+import type { Moving } from "../pitch/moving";
 import type { OpenTactics } from "../seam";
 import { ToolbarAlert, UndoButton } from "../TacticsControls";
-import { useLineupEdits } from "../useLineupEdits";
-import { useTacticsHand } from "../useTacticsHand";
-import { joinedBenchWords, pickHintWords, pitchTitle, SELECTION_TITLE } from "../words";
+import { SquadNotices, TacticsRoom } from "../TacticsRoom";
+import { useTacticsDesk } from "../useTacticsDesk";
+import { pickHintWords, pitchTitle, refusalWords } from "../words";
 import { broughtOn, canComeOn, classicReach, classicSwapped, lineCounts, linesIn, swapOf, swapRefusal, type ClassicRules, type LineLimits } from "./classicMoves";
-import { ClassicPitch, type ClassicMoving } from "./ClassicPitch";
+import { ClassicPitch } from "./ClassicPitch";
 import { ClassicPlayerPanel } from "./ClassicPlayerPanel";
 import { ClassicSelection } from "./ClassicSelection";
 import { classicAlerts } from "./classicStanding";
 import { classicMovingHintWords, classicRefusalWords, classicToolbarLabel, limitWords, positionsStripLabel } from "./words";
 
-/** With nobody in hand, nobody is lit. */
-const NOBODY: ReadonlySet<number> = new Set();
-
 /** A classic league's lineup on the Tactics tab (spec/22, The lineup; the approved classic Tactics
- *  pictures): each position's count against its limits in the strip under the tabs, the pitch, the
- *  Selection table, and the player tapped. No formations, roles or instructions (S22.8): any eleven
- *  inside the limits stand. Each move saves itself and Undo takes it back, as in every league. */
+ *  pictures): the regular tab's room, rows, blocks and panel, with each position's count against its
+ *  limits in the strip under the tabs in place of the formations, roles and instructions, which
+ *  classic has none of (S22.8). Any eleven inside the limits stand. */
 export function ClassicEditor({
   league,
   tactics,
@@ -40,62 +34,44 @@ export function ClassicEditor({
   seam: MyTeamSeam;
   opened: number | undefined;
 }) {
-  const squad = useMemo(() => new Map(tactics.squad.map((member) => [member.playerCode, member])), [tactics.squad]);
   // Classic has no formation or instructions, so its lineup is saved with neither.
   const opening = useMemo(() => openingLineup({ lineup: tactics.lineup, classicFormations: [] }), [tactics.lineup]);
-  const teamSquad = seam.useTeamSquad(league.leagueId);
-  const season = useMemo(() => (teamSquad === undefined ? undefined : new Map(teamSquad.players.map((row) => [row.code, row]))), [teamSquad]);
-  const hand = useTacticsHand(opened !== undefined && squad.has(opened) ? opened : null);
-  const { pickedCode, selectedCode } = hand;
-  const squadCodes = useMemo(() => tactics.squad.map(({ playerCode }) => playerCode), [tactics.squad]);
-  const edits = useLineupEdits({ leagueId: league.leagueId, gameweek: tactics.gameweek, opening, lineupEdit: tactics.lineupEdit, squadCodes, changes: seam.useLineupChanges(), onShown: hand.putDown });
+  const desk = useTacticsDesk({ league, tactics, seam, opening, opened });
+  const { squad, hand, edits, change, picked, selected, nameOf } = desk;
   const { draft } = edits;
   const rules: ClassicRules = useMemo(() => ({ lineLimits, lineOf: linesIn(squad) }), [lineLimits, squad]);
-  const nameOf = (playerCode: number) => squad.get(playerCode)!.name;
-  const picked = pickedCode === null ? null : (squad.get(pickedCode) ?? null);
 
-  /** Any move that changes the lineup, which Undo can take back; it puts down the player in hand. */
-  const change = (next: EditedLineup, moved: number, focus: readonly string[] = [markedBy("player", moved)]) => {
-    hand.putDown();
-    edits.edit(next);
-    hand.focusOn(focus);
+  /** The player in hand swapped with `other`, or refused, saying which limit stops it. */
+  const swapWith = (hisCode: number, other: number) => {
+    const swap = swapOf(draft, hisCode, other);
+    if (swap === null) return;
+    const refusal = swapRefusal(draft, swap, rules);
+    if (refusal === null) change(classicSwapped(draft, swap), hisCode);
+    else edits.refuse(classicRefusalWords(refusal, nameOf(swap.on), nameOf(swap.off)));
   };
-  const moving: ClassicMoving = {
+  const moving: Moving = {
     picked,
-    pickedOnBench: picked !== null && !starts(draft, picked.playerCode),
-    reach: picked === null ? NOBODY : classicReach(draft, picked.playerCode, rules),
-    comesOn: picked !== null && canComeOn(draft, picked.playerCode, rules),
-    selected: selectedCode,
+    reach: picked === null ? null : { players: classicReach(draft, picked.playerCode, rules) },
+    selected: hand.selectedCode,
     onSelect: hand.tap,
     onGrab: hand.pickUp,
     onSwap: (other) => {
-      const swap = picked === null ? null : swapOf(draft, picked.playerCode, other);
-      if (picked === null || swap === null) return;
-      const refusal = swapRefusal(draft, swap, rules);
-      if (refusal === null) return change(classicSwapped(draft, swap), picked.playerCode);
-      edits.refuse(classicRefusalWords(refusal, nameOf(swap.on), nameOf(swap.off)));
-      // He stays in hand after a refusal, so the ones he can swap with stay lit (the approved picture).
-      hand.pickUp(picked.playerCode);
+      if (picked !== null) swapWith(picked.playerCode, other);
     },
-    onBringOn: () => {
-      const next = picked === null ? null : broughtOn(draft, picked.playerCode);
-      if (picked !== null && next !== null) change(next, picked.playerCode);
+    onDrop: (target) => {
+      if (target === "bench") edits.refuse(refusalWords({ kind: "offThePitch" }, nameOf));
+      else if (picked !== null && "playerCode" in target) swapWith(picked.playerCode, target.playerCode);
     },
     onDragEnd: hand.putDown,
   };
-  /** Up, down, or a drop on a bench row: the player at that place in the auto-sub order. Up or Down
-   *  keeps the focus on the button pressed. */
-  const toBenchAt = (playerCode: number, index: number, pressed?: "up" | "down") => {
-    const other = pressed === "up" ? "down" : "up";
-    const focus = pressed && [markedBy(`bench-${pressed}`, playerCode), markedBy(`bench-${other}`, playerCode), markedBy("player", playerCode)];
-    change(benchedAt(draft, playerCode, index), playerCode, focus || undefined);
+  const bringOn = (player: SquadMember) => () => {
+    const next = broughtOn(draft, player.playerCode);
+    if (next !== null) change(next, player.playerCode);
   };
 
   const counts = lineCounts(draft, rules);
   const { standing, problem } = classicAlerts(draft, squad, tactics, lineLimits, edits.problem);
-  const selected = selectedCode === null ? undefined : squad.get(selectedCode);
-  const benchIndex = selectedCode === null ? -1 : draft.bench.indexOf(selectedCode);
-  const joined = tactics.lineup.joinedBench;
+  const benchIndex = selected === undefined ? -1 : draft.bench.indexOf(selected.playerCode);
   return (
     <div ref={hand.root} className="mt-2 flex flex-col gap-2">
       <div role="toolbar" aria-label={classicToolbarLabel} className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-panel px-3 py-2">
@@ -117,35 +93,30 @@ export function ClassicEditor({
           <UndoButton canUndo={edits.canUndo} onUndo={edits.undo} />
         </span>
       </div>
-      {joined.length > 0 && <Notice>{joinedBenchWords(joined.map(nameOf))}</Notice>}
-      {tactics.squad.some((member) => member.unheld) && <Notice>{unheldNoticeWords}</Notice>}
-      <div style={PITCH_ROOM_STYLE} className="pitch-room flex flex-wrap items-start gap-2">
-        <Panel title={pitchTitle(null)} aside={<Status words={edits.saved} className="text-soft" />} className="min-w-0 basis-pitch-panel">
-          <p role="status" className="sr-only">
-            {picked === null ? pickHintWords : classicMovingHintWords(picked.name, picked.line ?? null)}
-          </p>
-          <div className="p-2">
-            <ClassicPitch draft={draft} squad={squad} moving={moving} />
-          </div>
-        </Panel>
-        <Panel title={SELECTION_TITLE} className="min-w-0 grow basis-squad">
-          <ClassicSelection draft={draft} squad={squad} season={season} gameweek={tactics.gameweek} lastGameweek={teamSquad?.lastGameweek} moving={moving} onBenchAt={toBenchAt} />
-        </Panel>
-        {/* Empty until a man is tapped: it is where his panel opens (the approved picture). */}
-        <div className="min-w-0 grow basis-widgets lg:grow-0">
-          {selected !== undefined && (
-            <ClassicPlayerPanel
-              leagueId={league.leagueId}
-              player={selected}
-              benchPlace={benchIndex === -1 ? null : { benchIndex, benchLast: draft.bench.length - 1 }}
-              row={season?.get(selected.playerCode)}
-              gameweek={tactics.gameweek}
-              onClose={() => hand.showPanel(null)}
-              onBenchAt={toBenchAt}
-            />
-          )}
-        </div>
-      </div>
+      <SquadNotices tactics={tactics} squad={squad} />
+      <TacticsRoom
+        title={pitchTitle(null)}
+        saved={edits.saved}
+        hint={picked === null ? pickHintWords : classicMovingHintWords(picked.name, picked.line ?? null)}
+        pitch={<ClassicPitch draft={draft} squad={squad} moving={moving} onBringOn={picked !== null && canComeOn(draft, picked.playerCode, rules) ? bringOn(picked) : null} />}
+        starting={draft.starters.length}
+        selection={
+          <ClassicSelection draft={draft} squad={squad} season={desk.season} gameweek={tactics.gameweek} lastGameweek={desk.pointsGameweek} moving={moving} onBenchAt={desk.toBenchAt} />
+        }
+      >
+        {selected !== undefined && (
+          <ClassicPlayerPanel
+            leagueId={league.leagueId}
+            player={selected}
+            benchPlace={benchIndex === -1 ? null : { benchIndex, benchLast: draft.bench.length - 1 }}
+            row={desk.season?.get(selected.playerCode)}
+            gameweek={tactics.gameweek}
+            lastGameweek={desk.lastGameweek}
+            onClose={() => hand.showPanel(null)}
+            onBenchAt={desk.toBenchAt}
+          />
+        )}
+      </TacticsRoom>
     </div>
   );
 }

@@ -1,28 +1,25 @@
 import { useMemo, useState } from "react";
-import { slotsSetIn, STARTER_COUNT } from "../../../convex/lineup/lineup";
+import { slotsSetIn } from "../../../convex/lineup/lineup";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
-import { Notice, Panel, Status } from "../../ui/Panel";
-import { unheldNoticeWords } from "../../shared/words";
 import { markedBy } from "./focusMarks";
 import { FormationWindow } from "./formationWindow/FormationWindow";
 import { formationNameOf } from "./classicFormationLineup";
-import { benchedAt, openingLineup, placeOf, positionsIn, presetInUse, swapped, type EditedLineup, type MoveRules, type RatingsOf } from "./lineupEdits";
+import { openingLineup, placeOf, positionsIn, presetInUse, swapped, type MoveRules, type RatingsOf } from "./lineupEdits";
 import { dropOutcome, reachOf } from "./swaps";
 import { changesIn, quickPick } from "./quickPick";
-import { Pitch, type Moving } from "./pitch/Pitch";
-import { PITCH_ROOM_STYLE } from "../../ui/pitch/pitchMarkings";
+import { Pitch, type RoleMoving } from "./pitch/Pitch";
 import { useFormationPicks } from "./useFormationPicks";
 import { SelectionTable } from "./SelectionTable";
 import { refusalBesides, standingIssue } from "./standing";
-import { useLineupEdits } from "./useLineupEdits";
-import { useTacticsHand } from "./useTacticsHand";
+import { SquadNotices, TacticsRoom } from "./TacticsRoom";
+import { useTacticsDesk } from "./useTacticsDesk";
 import { RunsSwitch, TacticsToolbar } from "./TacticsControls";
 import { TacticsPlayerPanel } from "./widgets/PlayerPanel";
 import { RoleCardWindow } from "./roleCard/RoleCard";
 import { InstructionsWidget } from "./widgets/InstructionsWidget";
 import type { MyTeamSeam } from "../seam";
 import type { OpenTactics } from "./seam";
-import { bestXiWords, joinedBenchWords, movingHintWords, pickHintWords, pitchTitle, refusalWords, SELECTION_TITLE, startingWords } from "./words";
+import { bestXiWords, movingHintWords, pickHintWords, pitchTitle, refusalWords } from "./words";
 
 // The Tactics tab's lineup, once it has loaded (TacticsPage.tsx): the toolbar, then the pitch, the
 // Selection table beside it with the bench in order, and down the right the selected player's panel
@@ -32,29 +29,19 @@ import { bestXiWords, joinedBenchWords, movingHintWords, pickHintWords, pitchTit
 type EditorProps = { league: LeagueSummary; tactics: OpenTactics; seam: MyTeamSeam; opened: number | undefined; now: number };
 
 export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps) {
-  const squad = useMemo(() => new Map(tactics.squad.map((member) => [member.playerCode, member])), [tactics.squad]);
   const opening = useMemo(() => openingLineup(tactics), [tactics]);
-  // Matches and points, from the Squad tab's read.
-  const teamSquad = seam.useTeamSquad(league.leagueId);
-  const season = useMemo(() => (teamSquad === undefined ? undefined : new Map(teamSquad.players.map((row) => [row.code, row]))), [teamSquad]);
+  const { squad, season, pointsGameweek, lastGameweek, hand, edits, change, toBenchAt, picked, selected, nameOf } = useTacticsDesk({ league, tactics, seam, opening, opened });
+  const { draft } = edits;
+  const { windowOpen } = hand;
   const heldDescriptions = seam.useFormationDescriptions();
-  // The player the address names has his panel open at first, unless he isn't in the squad.
-  const hand = useTacticsHand(opened !== undefined && squad.has(opened) ? opened : null);
-  const { pickedCode, selectedCode, windowOpen } = hand;
-  const lastGameweek = seam.useLastGameweek(league.leagueId, selectedCode);
   // The desk's switch for the roles' runs, on until it is turned off (spec/05 Runs).
   const [runsShown, setRunsShown] = useState(true);
-  const squadCodes = useMemo(() => tactics.squad.map(({ playerCode }) => playerCode), [tactics.squad]);
-  const edits = useLineupEdits({ leagueId: league.leagueId, gameweek: tactics.gameweek, opening, lineupEdit: tactics.lineupEdit, squadCodes, changes: seam.useLineupChanges(), onShown: hand.putDown });
-  const { draft } = edits;
-  const picked = pickedCode === null ? null : (squad.get(pickedCode) ?? null);
   const rules: MoveRules = useMemo(
     () => ({ areaLimits: tactics.areaLimits, positionsOf: positionsIn(squad) }),
     [tactics.areaLimits, squad],
   );
   /** Each squad player's stars, which pick the role he starts on when dropped into a slot, and show on a lit player (#11). */
   const ratingsOf: RatingsOf = (playerCode) => squad.get(playerCode)?.stars ?? [];
-  const nameOf = (playerCode: number) => squad.get(playerCode)!.name;
   const reach = useMemo(() => (picked === null ? null : reachOf(draft, picked.playerCode, rules)), [draft, picked, rules]);
   const instructions = draft.instructions ?? tactics.picked;
   // The formation in use, by name: a classic formation's, or the preset's the eleven stand in (#991).
@@ -67,16 +54,10 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
   const shapePicked = [...tactics.presets, ...tactics.classicFormations].find(({ name }) => name === edits.shape)?.cells;
   const shape = shapePicked ?? slotsSetIn(draft);
 
-  /** Any move that changes the lineup, which Undo can take back; it puts down the player in hand. */
-  const change = (next: EditedLineup, moved: number, focus: readonly string[] = [markedBy("player", moved)]) => {
-    hand.putDown();
-    edits.edit(next);
-    hand.focusOn(focus);
-  };
-  const moving: Moving = {
+  const moving: RoleMoving = {
     picked,
     reach,
-    selected: selectedCode,
+    selected: hand.selectedCode,
     onSelect: hand.tap,
     onGrab: hand.pickUp,
     onSwap: (playerCode) => {
@@ -115,13 +96,6 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
     if (role === undefined) hand.focusOn([markedBy("role", playerCode)]);
     else change(pickRole(playerCode, role), playerCode, [markedBy("role", playerCode)]);
   };
-  /** Up, down, or a drop on a bench row: the player at that place in the bench order. Up or Down
-   *  keeps the focus on the button pressed. */
-  const toBenchAt = (playerCode: number, index: number, pressed?: "up" | "down") => {
-    const other = pressed === "up" ? "down" : "up";
-    const focus = pressed && [markedBy(`bench-${pressed}`, playerCode), markedBy(`bench-${other}`, playerCode), markedBy("player", playerCode)];
-    change(benchedAt(draft, playerCode, index), playerCode, focus || undefined);
-  };
 
   /** Best XI, then who came in and who dropped out (`S05.77`). */
   const bestXi = () => {
@@ -131,9 +105,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
     edits.say(bestXiWords({ cameIn: cameIn.map(nameOf), droppedOut: droppedOut.map(nameOf), moved }));
   };
 
-  const selected = selectedCode === null ? undefined : squad.get(selectedCode);
-  const selectedPlace = selectedCode === null ? null : placeOf(draft, selectedCode);
-  const joined = tactics.lineup.joinedBench;
+  const selectedPlace = selected === undefined ? null : placeOf(draft, selected.playerCode);
   return (
     <div ref={hand.root} className="mt-2 flex flex-col gap-2">
       <TacticsToolbar
@@ -157,8 +129,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
         points={tactics.instructionPoints}
         onInstruction={pickInstruction}
       />
-      {joined.length > 0 && <Notice>{joinedBenchWords(joined.map((code) => squad.get(code)!.name))}</Notice>}
-      {tactics.squad.some((member) => member.unheld) && <Notice>{unheldNoticeWords}</Notice>}
+      <SquadNotices tactics={tactics} squad={squad} />
       {roleCardFor !== undefined && (
         <RoleCardWindow
           key={roleCardFor.playerCode}
@@ -206,51 +177,29 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
           onClose={hand.closeWindow}
         />
       )}
-      {/* The pitch is the tab's centrepiece (plate.md, Decided): as tall as the window, so
-          scrolled to, its whole length shows; the Selection table beside it takes the rest, and the
-          widgets the right; on a phone each goes under the one before. */}
-      <div style={PITCH_ROOM_STYLE} className="pitch-room flex flex-wrap items-start gap-2">
-        <Panel
-          title={pitchTitle(inUse)}
-          aside={
-            <span className="flex items-center gap-3">
-              {/* When the last save landed, on the plate, so a save never moves the pitch. */}
-              <Status words={edits.saved} className="text-soft" />
-              <RunsSwitch shown={runsShown} onChange={setRunsShown} />
-            </span>
-          }
-          className="min-w-0 basis-pitch-panel"
-        >
-          <p role="status" className="sr-only">
-            {picked === null ? pickHintWords : movingHintWords(picked.name, picked.positions)}
-          </p>
-          <div className="p-2">
-            <Pitch draft={draft} squad={squad} moving={moving} slots={shape} runs={tactics.runs} runsShown={runsShown} ratingsOf={ratingsOf} />
-          </div>
-        </Panel>
-        <Panel
-          title={SELECTION_TITLE}
-          aside={draft.starters.length < STARTER_COUNT && <span className="text-event">{startingWords(draft.starters.length)}</span>}
-          className="min-w-0 grow basis-squad"
-        >
-          <SelectionTable draft={draft} squad={squad} season={season} gameweek={tactics.gameweek} lastGameweek={teamSquad?.lastGameweek} moving={moving} onBenchAt={toBenchAt} ratingsOf={ratingsOf} />
-        </Panel>
-        <div className="flex min-w-0 grow basis-widgets flex-col gap-2 lg:grow-0">
-          {selected !== undefined && selectedPlace !== null && (
-            <TacticsPlayerPanel
-              leagueId={league.leagueId}
-              player={selected}
-              place={selectedPlace}
-              gameweek={tactics.gameweek}
-              season={season}
-              lastGameweek={lastGameweek}
-              onClose={() => hand.showPanel(null)}
-              onBenchAt={toBenchAt}
-            />
-          )}
-          <InstructionsWidget instructions={tactics.instructions} picked={instructions} points={tactics.instructionPoints} />
-        </div>
-      </div>
+      <TacticsRoom
+        title={pitchTitle(inUse)}
+        saved={edits.saved}
+        pitchAside={<RunsSwitch shown={runsShown} onChange={setRunsShown} />}
+        hint={picked === null ? pickHintWords : movingHintWords(picked.name, picked.positions)}
+        pitch={<Pitch draft={draft} squad={squad} moving={moving} slots={shape} runs={tactics.runs} runsShown={runsShown} ratingsOf={ratingsOf} />}
+        starting={draft.starters.length}
+        selection={<SelectionTable draft={draft} squad={squad} season={season} gameweek={tactics.gameweek} lastGameweek={pointsGameweek} moving={moving} onBenchAt={toBenchAt} ratingsOf={ratingsOf} />}
+      >
+        {selected !== undefined && selectedPlace !== null && (
+          <TacticsPlayerPanel
+            leagueId={league.leagueId}
+            player={selected}
+            place={selectedPlace}
+            gameweek={tactics.gameweek}
+            season={season}
+            lastGameweek={lastGameweek}
+            onClose={() => hand.showPanel(null)}
+            onBenchAt={toBenchAt}
+          />
+        )}
+        <InstructionsWidget instructions={tactics.instructions} picked={instructions} points={tactics.instructionPoints} />
+      </TacticsRoom>
     </div>
   );
 }

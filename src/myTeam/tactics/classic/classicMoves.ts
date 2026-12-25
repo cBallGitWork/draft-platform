@@ -100,12 +100,10 @@ export function canComeOn(draft: EditedLineup, playerCode: number, rules: Classi
 }
 
 /** Everyone the player picked up can swap with, on the pitch or the bench. */
-export function classicReach(draft: EditedLineup, playerCode: number, rules: ClassicRules): ReadonlySet<number> {
+export function classicReach(draft: EditedLineup, playerCode: number, rules: ClassicRules): number[] {
   const others = starts(draft, playerCode) ? draft.bench : draft.starters.map((starter) => starter.playerCode);
-  return new Set(
-    others.filter((other) => {
-      const swap = swapOf(draft, playerCode, other);
-      return swap !== null && swapRefusal(draft, swap, rules) === null;
-    }),
-  );
+  return others.filter((other) => {
+    const swap = swapOf(draft, playerCode, other);
+    return swap !== null && swapRefusal(draft, swap, rules) === null;
+  });
 }
