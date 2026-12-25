@@ -91,6 +91,9 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
         too, with the grey no-game chip and "No game", below the injured, suspended and doubtful:
         if Arsenal have no match, a fit Saka shows as "No game" (Craig, 25 Dec 2026, on #3973:
         "yes build it"). `S12.61`
+      - A fit man one booking from a ban is listed last, with the yellow card chip and his
+        bookings: Saka, fit, reads "4 bookings, ban at 5 before GW19" (Craig, 25 Dec 2026, on
+        #4023: "Yes, at the end"). `S12.63`
     - The deadline strip's Your lineup box names the first flagged starter in the pitch's order,
       "out" or "doubtful" by Tactics' marks from Sportmonks (`spec/05`, S05.57; Craig, 18 Nov
       2026: "Same marks"), with "and 1 more" when there are others; with none flagged it says Set,
