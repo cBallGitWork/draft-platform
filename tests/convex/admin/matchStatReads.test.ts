@@ -6,7 +6,7 @@ import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDe
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { asAdmin } from "../../support/convex/feeds.harness";
 import { ADMIN, ANN, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
-import { ARSENAL, CHELSEA, PALMER, RICE, SAKA, completeRecord, insertClubs, insertLockedStatus, insertPlayers } from "../../support/convex/footballRows.harness";
+import { ARSENAL, CHELSEA, ODEGAARD, PALMER, RICE, SAKA, completeRecord, insertClubs, insertLockedStatus, insertPlayers } from "../../support/convex/footballRows.harness";
 import { GW1, GW2 } from "../../support/convex/seasonPoints.harness";
 
 // What the admin's Matches tab reads of a played match (#3878; docs/design/approved/admin-matches):
@@ -97,9 +97,69 @@ test("S07.2: a match still waiting on a man's stats gives no lock time", async (
 
 test("S07.18: a match shows its goals, an own goal counting for the other side", async () => {
   const { goals } = await (await asAdmin(t)).query(matchOf, { fixtureCode: GW1.code });
+  const sakaScored = { playerCode: SAKA.code, name: SAKA.name };
+  const palmerScored = { playerCode: PALMER.code, name: PALMER.name };
   expect(goals).toEqual([
-    { eventId: 1, minute: expect.any(String), clubCode: ARSENAL.code, scorer: { playerCode: SAKA.code, name: SAKA.name }, ownGoal: false },
-    { eventId: 2, minute: expect.any(String), clubCode: ARSENAL.code, scorer: { playerCode: PALMER.code, name: PALMER.name }, ownGoal: true },
+    {
+      eventId: 1,
+      minute: expect.any(String),
+      clubCode: ARSENAL.code,
+      scorer: sakaScored,
+      ownGoal: false,
+      sportmonks: sakaScored,
+      moved: false,
+      winner: true,
+      answer: { men: [{ ...sakaScored, position: "W" }], otherMen: [{ ...palmerScored, position: "CAM" }], canWin: true },
+    },
+    { eventId: 2, minute: expect.any(String), clubCode: ARSENAL.code, scorer: palmerScored, ownGoal: true, sportmonks: palmerScored, moved: false, winner: false, answer: null },
+  ]);
+});
+
+/** Ødegaard on for Arsenal from kick-off beside Saka. */
+const withOdegaard = () =>
+  t.run(async (ctx) => {
+    await insertPlayers(ctx, [ODEGAARD]);
+    const read = (await ctx.db.query("sportmonksMatches").unique())!;
+    const man = { playerId: ODEGAARD.code, teamId: ARSENAL.code, started: true, formationField: null, formationPosition: null, stats: [] };
+    await ctx.db.patch("sportmonksMatches", read._id, { men: [...read.men, man] });
+  });
+
+test("S07.18: a goal the admin gave to another man shows him as its scorer, Sportmonks' beside him, and both among the men he can pick", async () => {
+  await withOdegaard();
+  await t.run((ctx) => ctx.db.insert("movedGoals", { fixtureCode: GW1.code, eventId: 1, from: SAKA.code, to: ODEGAARD.code, by: ADMIN, at: NOW }));
+  const [goal] = (await (await asAdmin(t)).query(matchOf, { fixtureCode: GW1.code })).goals;
+  expect(goal).toMatchObject({ scorer: { playerCode: ODEGAARD.code }, sportmonks: { playerCode: SAKA.code }, moved: true, ownGoal: false, winner: true });
+  expect(goal.answer?.men.map(({ playerCode }) => playerCode)).toEqual([SAKA.code, ODEGAARD.code]);
+});
+
+test("S07.20: a goal the admin made an own goal is never the winning goal, and offers no tick", async () => {
+  await t.run((ctx) => ctx.db.insert("movedGoals", { fixtureCode: GW1.code, eventId: 1, from: SAKA.code, to: PALMER.code, ownGoal: true, by: ADMIN, at: NOW }));
+  const [goal] = (await (await asAdmin(t)).query(matchOf, { fixtureCode: GW1.code })).goals;
+  expect(goal).toMatchObject({ scorer: { playerCode: PALMER.code }, ownGoal: true, moved: true, winner: false, answer: { canWin: false } });
+});
+
+test("S07.11: the goal the admin ticked is the winning goal, and comes off the goal that had it", async () => {
+  await t.run(async (ctx) => {
+    const read = (await ctx.db.query("sportmonksMatches").unique())!;
+    // Palmer's own goal made a goal of Saka's, so both are Arsenal's and either can be the winner.
+    const events = read.events.map((event) => (event.id === 2 ? { ...event, typeId: SM_EVENT_TYPE.goal, teamId: ARSENAL.code, playerId: SAKA.code } : event));
+    await ctx.db.patch("sportmonksMatches", read._id, { events });
+    await ctx.db.insert("winningGoalTicks", { fixtureCode: GW1.code, eventId: 2, by: ADMIN, at: NOW });
+  });
+  const { goals } = await (await asAdmin(t)).query(matchOf, { fixtureCode: GW1.code });
+  expect(goals.map(({ winner }) => winner)).toEqual([false, true]);
+});
+
+test("S07.20: in a draw no goal is the winner, and none offers the tick", async () => {
+  await t.run(async (ctx) => {
+    const read = (await ctx.db.query("sportmonksMatches").unique())!;
+    const events = read.events.map((event) => (event.id === 2 ? { ...event, typeId: SM_EVENT_TYPE.goal, teamId: CHELSEA.code, result: "1-1" } : event));
+    await ctx.db.patch("sportmonksMatches", read._id, { events });
+  });
+  const { goals } = await (await asAdmin(t)).query(matchOf, { fixtureCode: GW1.code });
+  expect(goals.map(({ winner, answer }) => [winner, answer?.canWin])).toEqual([
+    [false, false],
+    [false, false],
   ]);
 });
 

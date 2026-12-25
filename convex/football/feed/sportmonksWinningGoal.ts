@@ -33,13 +33,15 @@ export function winnerOf(goals: readonly { side: "home" | "away" }[]): "home" | 
   return home * 2 === goals.length ? null : home * 2 > goals.length ? "home" : "away";
 }
 
-/** The man the winning goal goes to: the goal the admin ticked (`ticked`, its event id) while its side
- *  won and it isn't an own goal, else the one that put the winners in front for good, each scored by
- *  the man he gave it to; null in a draw or for an own goal (`S07.11`, `S07.20`). */
-export function winningScorer(goals: ReturnType<typeof goalsWithMoves>, ticked: number | null): number | null {
+/** The winning goal: the goal the admin ticked (`ticked`, its event id) while its side won and it isn't
+ *  an own goal, else the one that put the winners in front for good; null in a draw or for an own goal
+ *  (`S07.11`, `S07.20`). */
+export function winningGoalOf(goals: ReturnType<typeof goalsWithMoves>, ticked: number | null) {
   const winner = winnerOf(goals);
   if (winner === null) return null;
   const tick = goals.find(({ eventId }) => eventId === ticked);
-  const goal = tick !== undefined && tick.side === winner && !tick.ownGoal ? tick : winningGoal(goals, winner);
-  return goal?.playerId ?? null;
+  return tick !== undefined && tick.side === winner && !tick.ownGoal ? tick : winningGoal(goals, winner);
 }
+
+/** The man the winning goal (`winningGoalOf`) goes to, scored by the man the admin gave it to. */
+export const winningScorer = (goals: ReturnType<typeof goalsWithMoves>, ticked: number | null): number | null => winningGoalOf(goals, ticked)?.playerId ?? null;
