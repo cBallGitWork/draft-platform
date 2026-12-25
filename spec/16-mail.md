@@ -19,6 +19,12 @@ letters, newest first. It reports; it never advises.
   draft-day letters (on the clock, pick made); a scout's report being in, the league's weekly recap
   being up (`spec/12`), and a shortlisted player dropped or clearing waivers (`spec/19`); and every
   patch to the site's scoring, to every manager (`spec/14`, 25 Oct 2026). `S16.5`
+- A player's injury letter goes out when he becomes a doubt, and again when he's ruled out:
+  Saka is doubtful on Tuesday and out on Thursday, so his manager, and whoever meets that team
+  next, get two (Craig, 25 Dec 2026, on #4031: "Yes, tell me"). `S16.19`
+- He is told of each time: if Sportmonks marks Saka injured, then fit, then injured again before
+  one deadline, that is two letters (Craig, 25 Dec 2026, on #4030: "yes one each time becasuse
+  its new info"). `S16.20`
 - Letters name people by their display name, never their email, so no manager sees another's
   address. A person's display name is filled in from their email, the part before the @, when they
   join, and they can change it later (Craig, 8 Dec 2026, review-gaps grill: "yes" to Claude's recommendation). `S16.11`

@@ -18,6 +18,12 @@ export type SidelineKind = Infer<typeof sidelineKind>;
  *  next football sync fills it. */
 export const UNFLAGGED: Availability = "available";
 
+/** How likely each leaves a man out of his side, able to play first. */
+const MISSES_BY: Record<Availability, number> = { available: 0, doubtful: 1, out: 2 };
+/** Whether he is likelier to miss out than he was: newly a doubt, or ruled out, which his managers
+ *  are told of (S16.19). One with none held is able to play. */
+export const isLikelierToMiss = (was: Availability = UNFLAGGED, now: Availability = UNFLAGGED): boolean => MISSES_BY[now] > MISSES_BY[was];
+
 interface PlayerAvailability {
   /** What counts: the admin's, if he has set one, else the feed's. */
   availability: Availability;

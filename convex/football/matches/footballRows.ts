@@ -15,7 +15,7 @@ import { clubRow, fixtureRecord, playerRecord, roundRecord, type tableWrites } f
 import { inPremierLeague, PREMIER_LEAGUE, premierLeagueOnly } from "../../shared/competitions";
 import { heldFixturesSeason } from "./fixtures";
 import { inOneOf, leavingTestGameweeks, testGameweeksHeld } from "../../shared/testGameweeks";
-import { UNFLAGGED } from "../../shared/playerAvailability";
+import { isLikelierToMiss } from "../../shared/playerAvailability";
 import { BATCH_SIZE, inBatches } from "../../shared/syncRuns";
 import { seedColours } from "../clubs/clubKits";
 import { heldGameweeksSeason, heldRound } from "../../gameweeks/seasonGameweeks";
@@ -98,16 +98,13 @@ export const upsertPlayers = internalMutation({
       return held;
     }, (held, row) => {
       written.push(held.code);
-      if (canPlay(held) && !canPlay(row)) sidelined.push(held.code);
+      if (isLikelierToMiss(held.availability, row.availability)) sidelined.push(held.code);
     });
     // New, or sent again after a gap (#1489); only the rows written move Scouting's (#2010).
     if (competition === PREMIER_LEAGUE) await afterPlayersSent(ctx, newcomers, written, sidelined);
     return upserted;
   },
 });
-
-/** Whether the feed has him able to play, as one from before it said is. */
-const canPlay = ({ availability = UNFLAGGED }: Pick<Doc<"players">, "availability">) => availability === UNFLAGGED;
 
 export const upsertFixtures = internalMutation({
   args: { competition, rows: v.array(fixtureRecord) },

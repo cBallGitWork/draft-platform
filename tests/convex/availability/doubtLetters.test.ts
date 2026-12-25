@@ -74,7 +74,7 @@ test("S16.5, S16.13: a player newly out is told to his manager and to whoever me
   ]);
 });
 
-test("S16.5: he is told of once while he stays out, and again once fit and hurt again", async () => {
+test("S16.5, S16.20: he is told of once while he stays out, and again once fit and hurt again", async () => {
   await feedSends(HAMSTRING);
   await feedSends({ ...HAMSTRING, availabilityReason: "Hamstring Injury - Expected back 29 Nov" });
   expect(await doubtsTo(ANN)).toHaveLength(1);
@@ -94,10 +94,13 @@ test("S16.5: the admin marking him tells them too, by his pick, and the feed und
   expect(await doubtsTo(ANN)).toHaveLength(1);
 });
 
-test("S16.5: a doubt who is then ruled out is told of once", async () => {
+test("S16.19: a doubt who is then ruled out is told of again, and not once more as a doubt", async () => {
   await adminSets({ availability: "doubtful" });
   await adminSets({ availability: "out", sidelineKind: "injury" });
-  expect(await doubtsTo(ANN)).toMatchObject([{ subject: "Saka is doubtful" }]);
+  expect(await doubtsTo(ANN)).toMatchObject([{ subject: "Saka is doubtful" }, { subject: "Saka is injured" }]);
+
+  await adminSets({ availability: "doubtful" });
+  expect(await doubtsTo(ANN)).toHaveLength(2);
 });
 
 test("S16.5: clearing the admin's available over a feed that has him out tells them", async () => {
