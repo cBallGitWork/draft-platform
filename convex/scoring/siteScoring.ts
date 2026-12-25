@@ -44,21 +44,21 @@ const PATCH_NOTICE_MS = PATCH_NOTICE_DAYS * DAY_MS;
 /** Why a change to the site's scoring is refused, in the words the admin is shown. */
 export const siteScoringRefusals = {
   /** A save made in one tab after another's (spec/03: a second save never silently replaces the
-   *  first). */
-  changedSince: (at: number, zone: string | undefined) => `The site's scoring was saved on ${momentIn(at, zone)}, after you opened it, so yours wasn't saved.`,
-  draftChangedSince: (at: number, zone: string | undefined) => `The draft patch was saved on ${momentIn(at, zone)}, after you opened it, so yours wasn't saved.`,
-  noDraft: "There's no draft patch to announce: save one first.",
-  draftOvertaken: (name: string) => `Version ${name} was announced after this draft was made, so it can't be announced: make it again from ${name}.`,
-  draftUnchanged: "The draft patch changes nothing, so it wasn't announced.",
-  notAMoment: "The moment the patch takes effect from isn't a date and time, so it wasn't announced.",
+   *  first), naming who made the first: only the admin saves here, so it was him. */
+  changedSince: (at: number, zone: string | undefined) => `You saved the site's scoring somewhere else on ${momentIn(at, zone)}, after you opened it here, so this wasn't saved.`,
+  draftChangedSince: (at: number, zone: string | undefined) => `You saved these changes somewhere else on ${momentIn(at, zone)}, after you opened them here, so this wasn't saved.`,
+  noDraft: "There are no changes to announce. Save some first.",
+  draftOvertaken: (name: string) => `Version ${name} was announced after you made these changes, so they can't be announced. Make them again from ${name}.`,
+  draftUnchanged: "These changes leave the scoring as it is, so they weren't announced.",
+  notAMoment: "The changes need a date and time to take effect, so they weren't announced.",
   tooSoon: (earliest: number, zone: string | undefined) =>
-    `A patch takes effect at least ${PATCH_NOTICE_DAYS} days after it is announced: no sooner than ${momentIn(earliest, zone)}, so it wasn't announced.`,
+    `Changes need at least ${PATCH_NOTICE_DAYS} days' notice, so these weren't announced. The earliest they can take effect is ${momentIn(earliest, zone)}.`,
   beforeWaiting: (name: string, at: number, zone: string | undefined) => `Version ${name} takes effect on ${momentIn(at, zone)}, so this one can't take effect before it.`,
   fixWhileWaiting: (name: string, at: number, zone: string | undefined) =>
     `Version ${name} is announced to take effect on ${momentIn(at, zone)} and was made without this fix, so the fix wasn't saved. Fix it once ${name} has taken effect.`,
-  removedByFix: (name: string) => `A category is removed only by a patch, with its week's notice, so the fix taking away ${name} wasn't saved.`,
-  notWaiting: "That patch isn't waiting to take effect, so it can't be withdrawn.",
-  carriedUnsound: (reason: string) => `The fix can't be carried into the draft patch: ${reason}. Change the draft, then save the fix again.`,
+  removedByFix: (name: string) => `Removing a category has to be announced, with a week's notice, so the fix removing ${name} wasn't saved.`,
+  notWaiting: "Those changes aren't waiting to take effect, so they can't be withdrawn.",
+  carriedUnsound: (reason: string) => `The fix doesn't work with the changes you haven't announced yet: ${reason}. Change those, then save the fix again.`,
   tooManyVersions: `The site's scoring has been changed ${SITE_SCORING_VERSIONS_MOST} times, the most it can hold, so this change wasn't saved.`,
   unsound: (reason: string) => `The scoring set can't be saved: ${reason}.`,
 };

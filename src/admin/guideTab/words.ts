@@ -33,8 +33,8 @@ export const guideEditWords = {
   removeSection: "Remove section",
   /** Starts with the button's own words, so a screen reader's name holds what it shows. */
   removeSectionLabel: (section: string) => `Remove section ${section}`,
-  notEmpty: "Empty it first",
-  holdsFormations: "Holds the formations",
+  notEmpty: "Remove or move its entries first",
+  holdsFormations: "Holds the formations, so it stays",
   newEntry: "New entry",
   /** An added entry's; a formation's or classic side's has none (S23.16). */
   removeEntry: "Remove entry",

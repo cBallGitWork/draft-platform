@@ -10,13 +10,14 @@ import { takeShown } from "../shared/cappedRead";
 import { competitionOnly, premierLeagueOnly } from "../shared/competitions";
 import { fixtureByCode } from "../football/matches/fixtures";
 import { adminOf } from "../shared/leagueAccess";
-import { findClubByCode, playerByCode } from "../football/clubs/players";
-import { FEED_SCHEDULES, FEEDS, feedValidator, isPerCompetition, lateAfterMs } from "../football/feed/feedSchedule";
+import { findClubByCode, playerByCode, playerNameOf } from "../football/clubs/players";
+import { FEED_SCHEDULES, FEEDS, feedValidator, isPerCompetition, lateAfterMs, type Feed } from "../football/feed/feedSchedule";
 import { sportmonksLiveMatches } from "../football/feed/sportmonksLive";
 import { dueSheetsAt, sheetsOpenAt } from "../football/feed/sportmonksTeamSheets";
 import { competitionsHeld, positionsCompetitions } from "../football/feed/sportmonksSync";
 import { MINUTE_MS, seasonStartAt } from "../shared/time";
 import { lateStatChange } from "../schema";
+import { matchRecordsOf } from "../stats/matchRecordReads";
 
 // The admin's feeds page (#35; spec/15 The admin): when each feed last arrived and whether it is
 // late or failing, the matches whose scoring is behind, and stat corrections after a lock.
@@ -42,7 +43,18 @@ const feedRead = v.object({
   lastRun: v.union(v.object({ ranAt: v.number(), failure: v.union(v.string(), v.null()), betweenSeasons: v.optional(v.boolean()) }), v.null()),
   lastSuccessAt: v.union(v.number(), v.null()),
   /** The newest failure among the runs looked back on (`RUNS_READ`), and when its run started. */
-  lastError: v.union(v.object({ at: v.number(), error: v.string() }), v.null()),
+  lastError: v.union(
+    v.object({
+      at: v.number(),
+      error: v.string(),
+      /** The Premier League matches it is about that the football sync holds, each linked to its
+       *  page (S15.5), which shows no other competition's. */
+      matches: v.array(v.object({ fixtureCode: v.number(), match: v.object({ home: v.string(), away: v.string() }) })),
+    }),
+    v.null(),
+  ),
+  /** The first run to fail after its last success, while its last run failed; null if not held. */
+  failingSince: v.union(v.number(), v.null()),
   /** When the admin was last emailed that it failed or was late (S15.6, S15.10); null for never. */
   emailedAt: v.union(v.number(), v.null()),
   /** Its expected gap, the admin's to set (S15.10): with no success for longer, it is late. Null
@@ -57,6 +69,8 @@ const feedsRead = v.object({
   feeds: v.array(feedRead),
   /** Whether more corrections came than `corrections` lists: the page says so, never a silent cut. */
   moreCorrections: v.boolean(),
+  /** Each league whose broken rules make the football feed skip it, and when it last did. */
+  skippedLeagues: v.array(v.object({ leagueId: v.id("leagues"), name: v.string(), skippedAt: v.number() })),
   corrections: v.array(
     v.object({
       fixtureCode: v.number(),
@@ -84,8 +98,9 @@ const feedsOwed = v.object({
    *  one: its late stats owe a success from then, as a run with none due writes no row (#2002). */
   unlockedFrom: v.array(v.object({ competition: v.number(), fullTimeAt: v.number() })),
   /** Matches at full time still provisional when their correction window closed (spec/07):
-   *  a feed's record is missing, so their points can't lock. Longest behind first. */
-  behind: v.array(v.object({ fixtureCode: v.number(), match: matchNamed, fullTimeAt: v.number() })),
+   *  a feed's record is missing, so their points can't lock. `missing` names each man who played
+   *  with no stats. Longest behind first. */
+  behind: v.array(v.object({ fixtureCode: v.number(), match: matchNamed, fullTimeAt: v.number(), missing: v.array(v.string()) })),
   /** Whether more are behind than `behind` lists. */
   moreBehind: v.boolean(),
 });
@@ -98,6 +113,8 @@ export type FeedsReport = Omit<FeedsRead, "feeds"> &
       feed: FeedsRead["feeds"][number]["feed"];
       competition?: string;
       state: FeedState;
+      /** Since when it has been late or failing; null in any other state, or where it isn't held. */
+      stateSince: number | null;
       lastRunAt: number | null;
       lastSuccessAt: number | null;
       lastError: FeedsRead["feeds"][number]["lastError"];
@@ -117,7 +134,7 @@ export const feeds = query({
       const player = await playerByCode(ctx, playerCode);
       corrections.push({ fixtureCode, match: await matchName(ctx, fixtureCode), playerCode, player: player?.name ?? null, seenAt, changes });
     }
-    return { feeds, moreCorrections: latestCorrections.more, corrections };
+    return { feeds, moreCorrections: latestCorrections.more, corrections, skippedLeagues: await skippedLeaguesNow(ctx) };
   },
 });
 
@@ -131,14 +148,36 @@ async function feedRows(ctx: QueryCtx): Promise<Infer<typeof feedRead>[]> {
   for (const feed of FEEDS) {
     const lateAfterMs = gaps[feed];
     if (!isPerCompetition(feed)) {
-      feeds.push({ feed, lateAfterMs, ...(await feedStatusOf(ctx, feed)), emailedAt: await lastEmailedAt(ctx, feed) });
+      feeds.push({ feed, lateAfterMs, ...(await shownStatusOf(ctx, feed)), emailedAt: await lastEmailedAt(ctx, feed) });
       continue;
     }
     for (const { name, competition } of feed === "sportmonksPositions" ? readForPositions : competitionsOn) {
-      feeds.push({ feed, competition: name, competitionId: competition, lateAfterMs, ...(await feedStatusOf(ctx, feed, competition)), emailedAt: await lastEmailedAt(ctx, feed, competition) });
+      feeds.push({ feed, competition: name, competitionId: competition, lateAfterMs, ...(await shownStatusOf(ctx, feed, competition)), emailedAt: await lastEmailedAt(ctx, feed, competition) });
     }
   }
   return feeds;
+}
+
+/** A feed's status, its last error's matches named. */
+async function shownStatusOf(ctx: QueryCtx, feed: Feed, competition?: number) {
+  const { lastError, ...status } = await feedStatusOf(ctx, feed, competition);
+  if (lastError === null) return { ...status, lastError };
+  const matches = [];
+  for (const fixtureCode of lastError.fixtureCodes) {
+    const match = await matchName(ctx, fixtureCode);
+    if (match !== null) matches.push({ fixtureCode, match });
+  }
+  return { ...status, lastError: { at: lastError.at, error: lastError.error, matches } };
+}
+
+/** The leagues the football feed skips now, the latest skipped first; none being deleted. */
+async function skippedLeaguesNow(ctx: QueryCtx): Promise<FeedsRead["skippedLeagues"]> {
+  const skipped: FeedsRead["skippedLeagues"] = [];
+  for (const { leagueId, skippedAt } of await ctx.db.query("skippedLeagues").collect()) {
+    const league = await ctx.db.get("leagues", leagueId);
+    if (league !== null && league.deletion === undefined) skipped.push({ leagueId, name: league.name, skippedAt });
+  }
+  return skipped.sort((one, other) => other.skippedAt - one.skippedAt);
 }
 
 export const owed = query({
@@ -187,7 +226,7 @@ async function owedAt(ctx: QueryCtx, now: number): Promise<FeedsOwed> {
   );
   const behind = [];
   for (const { fixtureCode, fullTimeAt } of provisional.rows) {
-    behind.push({ fixtureCode, match: await matchName(ctx, fixtureCode), fullTimeAt });
+    behind.push({ fixtureCode, match: await matchName(ctx, fixtureCode), fullTimeAt, missing: await menWithNoStats(ctx, fixtureCode) });
   }
   return {
     now,
@@ -223,6 +262,12 @@ async function unlockedFromAt(ctx: QueryCtx, now: number): Promise<FeedsOwed["un
     if (fullTimeAt !== null) found.push({ competition, fullTimeAt });
   }
   return found;
+}
+
+/** The men who played in a match whose own stats haven't arrived, by name. */
+async function menWithNoStats(ctx: QueryCtx, fixtureCode: number): Promise<string[]> {
+  const rows = await matchRecordsOf(ctx, fixtureCode, "the men with no stats");
+  return await Promise.all(rows.filter(({ played, arrived }) => played === true && !arrived).map(({ playerCode }) => playerNameOf(ctx, playerCode)));
 }
 
 async function matchName(ctx: QueryCtx, fixtureCode: number): Promise<Infer<typeof matchNamed>> {

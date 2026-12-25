@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
 import type { FeedState } from "../../../convex/admin/feedState";
+import { matchPath } from "../../competition/paths";
 import { whenWords } from "../../shared/when/words";
 import { ColumnHeads, DESK_ONLY_CELL } from "../../ui/ColumnHeads";
 import { Loading, PAGE_STACK, Panel, PANEL_FACT_ROW, PanelNote } from "../../ui/Panel";
-import { Placeholder } from "../../ui/Placeholder";
+import { MoreLink } from "../../ui/MoreLink";
 import { LIST_AND_PANEL } from "../fields";
 import { PickButton, PickRow } from "../../ui/PickRow";
 import type { AdminSeam, FeedsReport } from "../seam";
@@ -24,15 +25,17 @@ import {
   feedsTitle,
   lastErrorWords,
   leaguesSkippedTitle,
-  leaguesSkippedToCome,
   listedWords,
   matchWords,
-  missingToComeLabel,
+  missingWords,
   neverWords,
   noCorrectionsWords,
   noneBehindWords,
+  noneSkippedWords,
   openFeedLabel,
   pickedFeedWords,
+  stateSinceWords,
+  toMatchPageWords,
 } from "./words";
 
 // The dashboard's Feeds tab (#35, #2272; spec/15 The admin; docs/design/approved/admin-feeds): each
@@ -62,11 +65,7 @@ export function FeedsTab({ seam }: { seam: AdminSeam }) {
         <div className="flex flex-col gap-2">
           {open !== undefined && <PickedFeed row={open} />}
           <Behind report={report} />
-          <Panel title={leaguesSkippedTitle}>
-            <div className="p-3">
-              <Placeholder label={leaguesSkippedToCome} className="w-full" written={leaguesSkippedToCome} />
-            </div>
-          </Panel>
+          <Skipped leagues={report.skippedLeagues} />
         </div>
       </div>
     </div>
@@ -76,8 +75,9 @@ export function FeedsTab({ seam }: { seam: AdminSeam }) {
 const feedCell = (column: keyof typeof feedColumns) => `px-3 ${column === "arrived" ? "text-right" : "text-left"}${column === "source" ? ` ${DESK_ONLY_CELL}` : ""}`;
 
 function Feeds({ rows, open, pick, now }: { rows: readonly FeedRow[]; open: FeedRow | undefined; pick: (key: string) => void; now: number }) {
+  const waiting = rows.filter((row) => needsYou(row.state)).length;
   return (
-    <Panel title={feedsTitle}>
+    <Panel title={feedsTitle} aside={<Count>{waiting}</Count>}>
       <table aria-label={feedsTitle} className="w-full border-collapse">
         <ColumnHeads columns={feedColumns} classOf={feedCell} />
         <tbody>
@@ -103,10 +103,10 @@ function Feeds({ rows, open, pick, now }: { rows: readonly FeedRow[]; open: Feed
 }
 
 /** The picked feed: its state, when it last arrived and last emailed him, and its last error. */
-function PickedFeed({ row: { feed, competition, state, lastSuccessAt, emailedAt, lastError } }: { row: FeedRow }) {
+function PickedFeed({ row: { feed, competition, state, stateSince, lastSuccessAt, emailedAt, lastError } }: { row: FeedRow }) {
   const at = (time: number | null) => (time === null ? <span className="text-muted">{neverWords}</span> : whenWords(time));
   const facts: readonly (readonly [string, ReactNode])[] = [
-    [pickedFeedWords.state, <span className={stateClass(state)}>{feedStateWords[state]}</span>],
+    [pickedFeedWords.state, <span className={stateClass(state)}>{stateSinceWords(state, stateSince)}</span>],
     [pickedFeedWords.arrived, at(lastSuccessAt)],
     [pickedFeedWords.emailed, at(emailedAt)],
   ];
@@ -121,9 +121,16 @@ function PickedFeed({ row: { feed, competition, state, lastSuccessAt, emailedAt,
         ))}
       </dl>
       {lastError && (
-        <p className="border-t border-panel-rule p-3 break-words">
-          <span className="text-soft">{lastErrorWords(lastError.at)}</span> {lastError.error}
-        </p>
+        <div className="border-t border-panel-rule p-3">
+          <p className="break-words">
+            <span className="text-soft">{lastErrorWords(lastError.at)}</span> {lastError.error}
+          </p>
+          {lastError.matches.map(({ fixtureCode, match }) => (
+            <MoreLink key={fixtureCode} to={matchPath(fixtureCode)}>
+              {toMatchPageWords(matchWords(match, fixtureCode))}
+            </MoreLink>
+          ))}
+        </div>
       )}
     </Panel>
   );
@@ -141,19 +148,39 @@ function Behind({ report: { behind, moreBehind } }: { report: FeedsReport }) {
         <table aria-label={behindTitle} className="w-full border-collapse">
           <ColumnHeads columns={behindColumns} classOf={behindCell} />
           <tbody>
-            {behind.map(({ fixtureCode, match, fullTimeAt }) => (
+            {behind.map(({ fixtureCode, match, fullTimeAt, missing }) => (
               <tr key={fixtureCode} className="h-row border-t border-panel-rule">
                 <th scope="row" className={`${behindCell("match")} font-semibold`}>
                   {matchWords(match, fixtureCode)}
                 </th>
                 <td className={behindCell("missing")}>
-                  <Placeholder label={missingToComeLabel} className="h-4 w-16 align-middle" />
+                  {missingWords(missing)}
                 </td>
                 <td className={`${behindCell("fullTime")} text-soft`}>{whenWords(fullTimeAt)}</td>
               </tr>
             ))}
           </tbody>
         </table>
+      )}
+    </Panel>
+  );
+}
+
+/** The leagues the football feed skips, as their rules can't be read, and when it last did. */
+function Skipped({ leagues }: { leagues: FeedsReport["skippedLeagues"] }) {
+  return (
+    <Panel title={leaguesSkippedTitle} aside={<Count>{leagues.length}</Count>}>
+      {leagues.length === 0 ? (
+        <PanelNote>{noneSkippedWords}</PanelNote>
+      ) : (
+        <dl>
+          {leagues.map(({ leagueId, name, skippedAt }) => (
+            <div key={leagueId} className={PANEL_FACT_ROW}>
+              <dt className="grow font-semibold">{name}</dt>
+              <dd className="text-soft">{whenWords(skippedAt)}</dd>
+            </div>
+          ))}
+        </dl>
       )}
     </Panel>
   );

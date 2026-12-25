@@ -16,3 +16,9 @@ export const tenthsFigure = (value: number) => {
   const shown = Math.abs(value).toFixed(1);
   return value < 0 && shown !== "0.0" ? `${MINUS_SIGN}${shown}` : shown;
 };
+
+/** Points in tenths, signed, as the table's +/- column shows them: "+59.0", "−3.5", "0.0". */
+export const signedTenths = (value: number) => {
+  const shown = tenthsFigure(value);
+  return value > 0 && shown !== "0.0" ? `+${shown}` : shown;
+};

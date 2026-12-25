@@ -5,9 +5,9 @@ import { gameweekWords } from "../shared/when/words";
 
 export { gameweekWords };
 
-/** Someone else saved the rules while these were being edited (Craig, 22 Oct 2026: warn). The
+/** The rules were saved, by someone else or in another tab, while these were being edited (Craig, 22 Oct 2026: warn). The
  *  server's refusal, naming them, replaces this once a save is tried. */
-export const overtakenWords = "Someone else has saved the rules since you started. Your changes can't be saved.";
+export const overtakenWords = "The rules have been saved somewhere else since you started. Your changes can't be saved.";
 export const loadLatestWords = "Drop your changes and load the latest";
 
 /** The save bar. */

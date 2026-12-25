@@ -54,12 +54,16 @@ export async function recordPassedDeadlines(ctx: MutationCtx, now = Date.now()):
   const matches = await scheduledMatches(ctx);
   await recordGameweekStarts(ctx, matches, now);
   const leagues = await everyLeague(ctx, "so some would have their deadlines unrecorded");
+  // Only leagues skipped last time hold a row, so none as a rule.
+  const skippedBefore = new Map((await ctx.db.query("skippedLeagues").collect()).map((row) => [row.leagueId, row._id]));
   let recorded = 0;
   let soonestToCome: number | null = null;
   for (const league of leagues) {
     try {
       const step = await recordLeague(ctx, league, matches, now);
       recorded += step.recorded;
+      const skipped = skippedBefore.get(league._id);
+      if (skipped !== undefined) await ctx.db.delete("skippedLeagues", skipped);
       if (step.soonestToCome !== null) soonestToCome = Math.min(soonestToCome ?? step.soonestToCome, step.soonestToCome);
     } catch (error: unknown) {
       await skipBrokenLeague(ctx, league, error, now);
@@ -131,10 +135,17 @@ async function recordLeague(
   return { recorded, soonestToCome: nextDeadline(deadlines, now)?.at ?? null };
 }
 
-/** A league whose step threw: named in the log, and emailed to the admin as the comment above says. */
+/** A league whose step threw: named in the log, kept for the feeds page, and emailed to the admin as
+ *  the comment above says. */
 async function skipBrokenLeague(ctx: MutationCtx, league: Doc<"leagues">, error: unknown, now: number): Promise<void> {
   const skipped = `${leagueLabel(league)} ${LEAGUE_SKIPPED}`;
   const reason = logFailure(skipped, error);
+  const held = await ctx.db
+    .query("skippedLeagues")
+    .withIndex("by_leagueId", (q) => q.eq("leagueId", league._id))
+    .unique();
+  if (held === null) await ctx.db.insert("skippedLeagues", { leagueId: league._id, skippedAt: now });
+  else await ctx.db.patch("skippedLeagues", held._id, { skippedAt: now });
   await emailIfFailed(ctx, "skippedLeague", { ranAt: now, outcome: { ok: false, error: `${skipped}: ${reason}` } });
 }
 

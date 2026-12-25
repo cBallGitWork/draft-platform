@@ -8,7 +8,7 @@ import { FIRST_PLATFORM_SETTINGS, settingRefusals } from "../../../convex/admin/
 import { FEED_SCHEDULES, FEEDS, lateAfterMs, lateAfterSetting, type Feed } from "../../../convex/football/feed/feedSchedule";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { ADMIN_SETTINGS_PATH } from "../../../src/admin/paths";
-import { lateAfterLabel, lateFeedsTitle, lengthWords, saveWords, settingsSavedWords, showPlayerPhotosLabel, siteSettingLabels, siteSettingsTitle } from "../../../src/admin/settingsTab/words";
+import { feedRunsWords, lateAfterLabel, lateFeedsTitle, lengthWords, saveWords, settingsSavedWords, showPlayerPhotosLabel, siteSettingLabels, siteSettingsTitle } from "../../../src/admin/settingsTab/words";
 import { loadingWords } from "../../../src/admin/words";
 import type { AdminData } from "../../support/src/admin.harness";
 import { descriptionOf } from "../../support/src/describedBy";
@@ -34,14 +34,14 @@ describe("the site's settings", () => {
     openDashboard({ platformSettings: { ...FIRST_PLATFORM_SETTINGS, statCorrectionWindowMinutes: 45, scoutsPerTeam: 4, matchdayHoursBefore: 5, matchdayHoursAfter: 1 } });
     const { input } = await settingsPanel();
     const shown = (["statCorrectionWindowMinutes", "scoutsPerTeam", "matchdayHoursBefore", "matchdayHoursAfter"] as const).map((name) => input(name).value);
-    expect(shown).toEqual(["45", "4", "5", "1"]);
+    expect(shown).toEqual(["0.75", "4", "5", "1"]);
   });
 
   it("saves them together, with what was typed", async () => {
     const app = openDashboard();
     const { panel, input } = await settingsPanel();
     await userEvent.clear(input("statCorrectionWindowMinutes"));
-    await userEvent.type(input("statCorrectionWindowMinutes"), "90");
+    await userEvent.type(input("statCorrectionWindowMinutes"), "1.5");
     await userEvent.clear(input("scoutsPerTeam"));
     await userEvent.type(input("scoutsPerTeam"), "2");
     await userEvent.click(within(panel).getByRole("button", { name: saveWords }));
@@ -64,6 +64,14 @@ describe("the site's settings", () => {
       [lateAfterSetting("sportmonksLive")]: 15,
       [lateAfterSetting("sportmonks")]: 720,
     });
+  });
+
+  it("says how often each feed runs", async () => {
+    openDashboard();
+    const { panel } = await lateFeedsPanel();
+    const runs = within(panel).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[1].textContent);
+    expect(runs).toEqual(FEEDS.map((feed) => feedRunsWords[feed]));
+    expect([feedRunsWords.matchStats, feedRunsWords.sportmonks, feedRunsWords.sportmonksPositions]).toEqual(["Every 10 minutes", "Every 6 hours", "Daily, 6am"]);
   });
 
   it("shows why a setting was refused", async () => {
