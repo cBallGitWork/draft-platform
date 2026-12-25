@@ -129,8 +129,8 @@ export const unnamedPlayed = internalQuery({
   handler: async (ctx, { fixtureCode, named }) => {
     const sent = new Set(named);
     const rows = await matchRecordsOf(ctx, fixtureCode, "the men a read leaves out");
-    return rows.flatMap(({ playerCode, clubCode, started, played, formationPlace }) =>
-      played === true && clubCode !== undefined && !sent.has(playerCode) ? [{ playerCode, clubCode, started, formationPlace }] : [],
+    return rows.flatMap(({ playerCode, clubCode, started, played, formationPlace: place }) =>
+      played === true && clubCode !== undefined && !sent.has(playerCode) ? [{ playerCode, clubCode, started, formationPlace: place }] : [],
     );
   },
 });
