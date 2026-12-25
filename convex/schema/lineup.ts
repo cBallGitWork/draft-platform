@@ -39,6 +39,10 @@ export const lineupTables = {
      *  one (lineup/lineup.ts `withUnmovedSetAside`; #1589): a save after this row's gameweek must
      *  move them. Absent when none. */
     keptOutOfPosition: v.optional(v.array(v.number())),
+    /** Who started when the manager last set the lineup, held once a signing, a drop, a trade or
+     *  the auto team has changed who starts, until he saves again: what Tactics says came in and
+     *  dropped out (spec/05 `S05.88`). */
+    managersEleven: v.optional(v.array(v.number())),
     /** Marks the write that left the row as it is, a new one each write (lineup/lineupRows.ts
      *  `writeRowFor`), with the saving tab's own mark first, so a Tactics tab can tell another
      *  tab's save from its own (spec/05 `S05.55`; #2350). Absent from a row not written since. */

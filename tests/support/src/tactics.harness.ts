@@ -45,6 +45,7 @@ export const openTactics = (change: Partial<OpenTactics> = {}): OpenTactics => (
   picked: OPEN_PICKED,
   squad: [],
   lineup: { fromGameweek: TACTICS_GAMEWEEK, starters: [], bench: [], leftSquad: [], joinedBench: [], vacated: [] },
+  sinceSet: { cameIn: [], droppedOut: [] },
   mode: gameModeOf(FIRST_RULES),
   runs: [...FIRST_RUNS],
   instructionPoints: FIRST_INSTRUCTION_POINTS,

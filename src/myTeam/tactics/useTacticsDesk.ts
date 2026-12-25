@@ -20,7 +20,8 @@ export function useTacticsDesk({ league, tactics, seam, opening, opened }: { lea
   const hand = useTacticsHand(opened !== undefined && squad.has(opened) ? opened : null);
   const lastGameweek = seam.useLastGameweek(league.leagueId, hand.selectedCode);
   const squadCodes = useMemo(() => tactics.squad.map(({ playerCode }) => playerCode), [tactics.squad]);
-  const edits = useLineupEdits({ leagueId: league.leagueId, gameweek: tactics.gameweek, opening, lineupEdit: tactics.lineupEdit, squadCodes, changes: seam.useLineupChanges(), onShown: hand.putDown });
+  const nameOf = (playerCode: number) => squad.get(playerCode)!.name;
+  const edits = useLineupEdits({ leagueId: league.leagueId, gameweek: tactics.gameweek, opening, lineupEdit: tactics.lineupEdit, squadCodes, nameOf, changes: seam.useLineupChanges(), onShown: hand.putDown });
 
   /** Any move that changes the lineup, which Undo can take back; it puts down the player in hand. */
   const change = (next: EditedLineup, moved: number, focus: readonly string[] = [markedBy("player", moved)]) => {
@@ -48,6 +49,6 @@ export function useTacticsDesk({ league, tactics, seam, opening, opened }: { lea
     toBenchAt,
     picked: hand.pickedCode === null ? null : (squad.get(hand.pickedCode) ?? null),
     selected: hand.selectedCode === null ? undefined : squad.get(hand.selectedCode),
-    nameOf: (playerCode: number) => squad.get(playerCode)!.name,
+    nameOf,
   };
 }

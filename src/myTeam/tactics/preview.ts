@@ -158,6 +158,7 @@ const tacticsWith = ({ starters, bench, classicFormation, instructions: picked }
     ...(classicFormation && { classic: classicFormation }),
     ...(picked && { instructions: picked }),
   },
+  sinceSet: { cameIn: [], droppedOut: [] },
   mode: previewGameMode,
   runs: [...FIRST_RUNS],
   instructionPoints,

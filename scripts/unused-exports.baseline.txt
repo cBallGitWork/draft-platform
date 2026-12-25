@@ -87,7 +87,6 @@ convex/lineup/lineupRows.ts: RowFields
 convex/lineup/lineupWords.ts: RoleChange
 convex/lineup/roleCard.ts: RoleCardInHour
 convex/lineup/signedIn.ts: TradedSides
-convex/lineup/tactics.ts: TacticsInHour
 convex/mail/letterMoments.ts: toldIn
 convex/mail/letterShape.ts: LETTER_KINDS
 convex/mail/letterShape.ts: RUNNER_PARTS

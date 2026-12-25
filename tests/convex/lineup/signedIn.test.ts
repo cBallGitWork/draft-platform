@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Lineup, LineupMode, PlayerPositions } from "../../../convex/lineup/lineup";
+import { playerNameOf } from "../../../convex/football/clubs/players";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
+import type { TacticsInHour } from "../../../convex/lineup/tactics";
 import { heldCell } from "../../../convex/lineup/pitch";
 import { withDropIn, withSigningsIn, withTradeIn, type SigningPlayers } from "../../../convex/lineup/signedIn";
 import type { Position } from "../../../convex/positions/positionTables";
@@ -127,6 +129,41 @@ describe("in a league", () => {
     const lineup = await annsLineup();
     expect(withoutRoles(lineup.starters)).toEqual(withoutRoles(FOUR_FOUR_TWO.starters));
     expect(lineup.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== ANNS_FIRST_DROP));
+  });
+
+  describe("S05.88 what Tactics says came in and dropped out while the manager was elsewhere", () => {
+    const sinceSet = async () => {
+      const [{ tactics }] = (await (await actingAs(w.t, ANN)).query(api.lineup.tactics.ofMyTeam, { leagueId: w.leagueId, hour: Date.now() })) as [TacticsInHour[number]];
+      if (tactics.kind !== "open") throw new Error("No gameweek left to set");
+      return tactics.sinceSet;
+    };
+    const namesOf = (...codes: number[]) => w.t.run((ctx) => Promise.all(codes.map((code) => playerNameOf(ctx, code))));
+
+    test("nobody, as the manager left it", async () => {
+      expect(await sinceSet()).toEqual({ cameIn: [], droppedOut: [] });
+    });
+
+    test("the sub who took a dropped starter's slot, until the manager saves again", async () => {
+      await w.drop(ANN, centreMid.playerCode);
+      expect(await sinceSet()).toEqual({ cameIn: await namesOf(firstSub), droppedOut: await namesOf(centreMid.playerCode) });
+
+      const { starters, bench } = await annsLineup();
+      await (await actingAs(w.t, ANN)).mutation(api.lineup.lineups.save, { leagueId: w.leagueId, lineup: { starters, bench } });
+      expect(await sinceSet()).toEqual({ cameIn: [], droppedOut: [] });
+    });
+
+    test("every change since he last saved, read against his own eleven", async () => {
+      await w.runWaivers();
+      await w.pickUp(ANN, SAKA, centreMid.playerCode);
+      await w.pickUp(ANN, PALMER, SAKA);
+      // Saka came and went between his saves, so he is in neither.
+      expect(await sinceSet()).toEqual({ cameIn: await namesOf(PALMER), droppedOut: await namesOf(centreMid.playerCode) });
+    });
+
+    test("a starter gone with nobody to come in", async () => {
+      await w.drop(ANN, keeper.playerCode);
+      expect(await sinceSet()).toEqual({ cameIn: [], droppedOut: await namesOf(keeper.playerCode) });
+    });
   });
 
   test("S05.79 a starter dropped once a gameweek has begun leaves its locked eleven alone and hands his slot on from the next", async () => {

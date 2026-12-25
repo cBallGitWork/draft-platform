@@ -12,7 +12,7 @@ import type { Cell } from "../../../../../convex/lineup/pitch";
 import type { Position } from "../../../../../convex/positions/positionTables";
 import type { OpenTactics } from "../../../../../src/myTeam/tactics/seam";
 import { classicRefusalWords, limitWords, positionsStripLabel, bringOnLabel, scoresAsHead } from "../../../../../src/myTeam/tactics/classic/words";
-import { allFormationsWords, downLabel, quickPickWords, swapInTableLabel, swapLabel, undoWords } from "../../../../../src/myTeam/tactics/words";
+import { allFormationsWords, downLabel, inOutWords, quickPickWords, swapInTableLabel, swapLabel, undoWords } from "../../../../../src/myTeam/tactics/words";
 import { noPositionWords } from "../../../../../src/shared/words";
 import { A_LEAGUE_ID } from "../../../../support/src/convexReact.harness";
 import { openTactics, TACTICS_GAMEWEEK } from "../../../../support/src/tactics.harness";
@@ -91,6 +91,7 @@ describe("a classic league's Tactics tab", () => {
       starters: classicLineupOf(CLASSIC_ELEVEN, BENCH).starters.map((starter) => (starter.playerCode === RICE_CM.playerCode ? { ...starter, playerCode: WHITE_DEF.playerCode } : starter)),
       bench: [MADUEKE.playerCode, RICE_CM.playerCode, NEWBOY.playerCode],
     });
+    expect(screen.getByText(inOutWords({ cameIn: [WHITE_DEF.name], droppedOut: [RICE_CM.name] })!)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: undoWords }));
     expect(benchOrder()).toEqual(BENCH.map(({ name }) => name));
   });

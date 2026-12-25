@@ -20,8 +20,12 @@ export function rowInForce(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"t
 /** Every field of a lineup row its writer sets, each one named, so a writer says whether it
  *  keeps, sets or clears each: `undefined` clears it, since a patch removes the field. */
 export type RowFields = Pick<Doc<"lineups">, "starters" | "bench"> & {
-  [Field in "classic" | "instructions" | "keptOutOfPosition" | "firstLineup"]: Doc<"lineups">[Field] | undefined;
+  [Field in "classic" | "instructions" | "keptOutOfPosition" | "firstLineup" | "managersEleven"]: Doc<"lineups">[Field] | undefined;
 };
+
+/** Who started when the manager last set the row's lineup (schema/lineup.ts `managersEleven`). */
+export const managersElevenOf = ({ managersEleven, starters }: Pick<Doc<"lineups">, "managersEleven" | "starters">): number[] =>
+  managersEleven ?? starters.map(({ playerCode }) => playerCode);
 
 /** Between a tab's own mark and the rest of a row's `edit`. */
 const EDIT_JOIN = ":";

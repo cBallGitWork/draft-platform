@@ -5,10 +5,10 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
-import { bestXiWords, quickPickWords } from "../../../../src/myTeam/tactics/words";
+import { bestXiWords, inOutWords, quickPickWords } from "../../../../src/myTeam/tactics/words";
 import { league } from "../../../support/src/shell.harness";
 import { OPEN_PICKED, TACTICS_GAMEWEEK, openTactics } from "../../../support/src/tactics.harness";
-import { ARRIZABALAGA, RAYA, SQUAD, STARTERS, WHITE, at, openedPitch, undo } from "../../../support/src/tacticsScreen.harness";
+import { ARRIZABALAGA, RAYA, SQUAD, STARTERS, WHITE, at, openedPitch, swap, undo } from "../../../support/src/tacticsScreen.harness";
 
 const STAR_KEEPER = { ...ARRIZABALAGA, stars: [{ area: "goalkeeper" as const, role: "sweeperKeeper", stars: 5 }] };
 const RATED = openTactics({
@@ -42,6 +42,20 @@ it("S05.77 says who came in and who dropped out until the next move, Undo's incl
 
   await userEvent.click(undo());
   expect(screen.queryByText(said)).toBeNull();
+});
+
+it("S05.88 a swap says who came in and who dropped out, and Undo says it the other way round", async () => {
+  await openedPitch({ tactics: RATED });
+  await swap(ARRIZABALAGA, RAYA);
+  expect(screen.getByText(inOutWords({ cameIn: [ARRIZABALAGA.name], droppedOut: [RAYA.name] })!)).toBeTruthy();
+
+  await userEvent.click(undo());
+  expect(screen.getByText(inOutWords({ cameIn: [RAYA.name], droppedOut: [ARRIZABALAGA.name] })!)).toBeTruthy();
+});
+
+it("S05.88 says who came in and who dropped out while the manager was elsewhere", async () => {
+  await openedPitch({ tactics: { ...RATED, sinceSet: { cameIn: ["Doku"], droppedOut: ["Eze"] } } });
+  expect(screen.getByText("In: Doku. Out: Eze.")).toBeTruthy(); // one-home-ok: pins the exact words a manager reads
 });
 
 it("S05.77 says so when it changes nothing, and saves nothing", async () => {

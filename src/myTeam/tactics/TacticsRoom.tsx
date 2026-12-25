@@ -5,13 +5,16 @@ import { Notice, Panel, Status } from "../../ui/Panel";
 import { PITCH_ROOM_STYLE } from "../../ui/pitch/pitchMarkings";
 import type { SquadMember } from "./lineupEdits";
 import type { OpenTactics } from "./seam";
-import { joinedBenchWords, SELECTION_TITLE, startingWords } from "./words";
+import { inOutWords, joinedBenchWords, SELECTION_TITLE, startingWords } from "./words";
 
-/** Who joined the squad since the lineup was saved, and a player the football sync doesn't hold. */
+/** Who came into the eleven and who dropped out since the manager last set it (spec/05 `S05.88`),
+ *  who joined the squad since, and a player the football sync doesn't hold. */
 export function SquadNotices({ tactics, squad }: { tactics: OpenTactics; squad: ReadonlyMap<number, SquadMember> }) {
   const joined = tactics.lineup.joinedBench;
+  const changed = inOutWords(tactics.sinceSet);
   return (
     <>
+      {changed !== null && <Notice>{changed}</Notice>}
       {joined.length > 0 && <Notice>{joinedBenchWords(joined.map((code) => squad.get(code)!.name))}</Notice>}
       {tactics.squad.some((member) => member.unheld) && <Notice>{unheldNoticeWords}</Notice>}
     </>

@@ -107,7 +107,7 @@ export function TacticsToolbar({
    *  `S05.84`). */
   points: OpenTactics["instructionPoints"];
   onInstruction: (side: Side, key: string) => void;
-  /** What the last move did that the manager didn't pick himself, in words (./useLineupEdits.ts). */
+  /** What the last move did, who came in and who dropped out first, in words (./useLineupEdits.ts). */
   note: string | null;
   windowOpen: boolean;
   onAllFormations: () => void;
@@ -151,10 +151,18 @@ export function TacticsToolbar({
           </button>
         </span>
       </div>
-      <Status words={note} className="px-3 pb-2" />
+      <MoveNote words={note} />
     </div>
   );
 }
+
+/** What the last move did, under the toolbar in either game mode: its row is kept while there is
+ *  nothing to say, so the pitch and the table never move under the manager's next tap. */
+export const MoveNote = ({ words }: { words: string | null }) => (
+  <div className="min-h-row px-3 pb-2">
+    <Status words={words} className="" />
+  </div>
+);
 
 /** One side's team instruction: only what the formation offers (spec/05, Team instructions; Craig,
  *  6 Nov 2026, on #990), each with its points in numbers (`S05.84`). The box is held to about a

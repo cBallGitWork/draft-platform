@@ -111,12 +111,12 @@ describe("the auto team's lineup", () => {
   test("adds a row carrying on the instructions and who stays kept out of position", async () => {
     await seedRow(BEFORE, { firstLineup: true });
     await store();
-    expect(await nextRow()).toEqual({ ...rowKeys(), ...AUTO, instructions: EXTRAS.instructions, keptOutOfPosition: EXTRAS.keptOutOfPosition });
+    expect(await nextRow()).toEqual({ ...rowKeys(), ...AUTO, instructions: EXTRAS.instructions, keptOutOfPosition: EXTRAS.keptOutOfPosition, managersEleven: ROW_STARTERS.map(({ playerCode }) => playerCode) });
   });
 
   test("replaces the gameweek's row, keeping its instructions and out-of-position list", async () => {
     await seedRow(NEXT, { firstLineup: true });
     await store();
-    expect(await nextRow()).toEqual({ ...rowKeys(), ...AUTO, instructions: EXTRAS.instructions, keptOutOfPosition: EXTRAS.keptOutOfPosition });
+    expect(await nextRow()).toEqual({ ...rowKeys(), ...AUTO, instructions: EXTRAS.instructions, keptOutOfPosition: EXTRAS.keptOutOfPosition, managersEleven: ROW_STARTERS.map(({ playerCode }) => playerCode) });
   });
 });
