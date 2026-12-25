@@ -14,7 +14,7 @@ import { PanelLink } from "./PanelLink";
 import type { LeagueHome } from "./seam";
 import {
   allFixturesLink,
-  flagWords,
+  chipWords,
   listSeparator,
   matchListLabel,
   noMatchesWords,
@@ -92,7 +92,7 @@ function Side({ leagueId, fixtureCode, label, men }: { leagueId: Id<"leagues">; 
 }
 
 /** Each of his squad's players out or doubtful, his mark first and the feed's reason where it sends
- *  one (S12.8); a name opens his card. The words beside it say what the mark does, so it is drawn only. */
+ *  one (S12.8), then each with no game (S12.61); a name opens his card. The words beside it say what the mark does, so it is drawn only. */
 export function SquadNewsPanel({ leagueId, news }: { leagueId: Id<"leagues">; news: Yours["squadNews"] }) {
   return (
     <FoldingPanel title={SQUAD_NEWS_TITLE}>
@@ -108,7 +108,7 @@ export function SquadNewsPanel({ leagueId, news }: { leagueId: Id<"leagues">; ne
               <Link to={playerCardPath(leagueId, player.playerCode)} className="inline-flex min-h-tap w-24 shrink-0 items-center font-semibold lg:min-h-0">
                 {player.name}
               </Link>
-              <span>{flagWords(player)}</span>
+              <span>{chipWords(player)}</span>
             </li>
           ))}
         </ul>
