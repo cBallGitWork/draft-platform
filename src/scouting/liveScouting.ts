@@ -7,6 +7,7 @@ import { nextFixturesAt } from "../../convex/scouting/nextFixturesAt";
 import { listOf, withFirstRuns } from "../../convex/scouting/playersOrder";
 import { per90PanelOf } from "../../convex/scouting/per90Figures";
 import { mostFirst } from "../../convex/scouting/raceOrder";
+import { useAddShortlist } from "../draft/useAddShortlist";
 import { listChangeFailedWords } from "../draft/words";
 import { liveClaims } from "../myTeam/claims/liveClaims";
 import { livePlayerCard } from "../playerCard/livePlayerCard";
@@ -39,6 +40,7 @@ export const liveScouting: ScoutingSeam = {
       [add],
     );
   },
+  useAddShortlistToQueue: useAddShortlist,
   // The menu's own question (src/routes/root.tsx), asked with the same arguments, so Convex shares
   // its one subscription and Scouting reads nothing more.
   useDraftNotOver: (leagueId) => useQuery(api.draft.draftBoard.inMenu, { leagueId }),

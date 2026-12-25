@@ -2,10 +2,11 @@ import { useMutation, useQuery } from "convex/react";
 import { useMemo } from "react";
 import { api } from "../../convex/_generated/api";
 import { liveScouting, useFlags } from "../scouting/liveScouting";
-import { answerOf, refusalOf } from "../shared/refusal";
+import { refusalOf } from "../shared/refusal";
 import { changeFailedWords as commissionerFailedWords } from "../shared/words";
 import type { CommissionerChanges, DraftChanges, DraftListChanges, DraftSeam } from "./seam";
 import { listChangeFailedWords, pickFailedWords, undoFailedWords } from "./words";
+import { useAddShortlist } from "./useAddShortlist";
 
 /** The draft room seam filled in by Convex. A refusal comes back as the server's own words
  *  (convex/draft/); any other failure is logged and said plainly. */
@@ -33,7 +34,7 @@ export const liveDraft: DraftSeam = {
     const add = useMutation(api.draft.draftLists.add);
     const remove = useMutation(api.draft.draftLists.remove);
     const move = useMutation(api.draft.draftLists.move);
-    const addShortlist = useMutation(api.draft.draftLists.addShortlist);
+    const addShortlist = useAddShortlist();
     const turnOn = useMutation(api.draft.autoPickSwitch.turnOn);
     const takeControlBack = useMutation(api.draft.autoPickSwitch.takeControlBack);
     return useMemo<DraftListChanges>(
@@ -41,7 +42,7 @@ export const liveDraft: DraftSeam = {
         add: (leagueId, playerCode, list) => refusalOf(() => add({ leagueId, playerCode, list }), "Putting a player on a draft list", listChangeFailedWords),
         remove: (leagueId, playerCode, list) => refusalOf(() => remove({ leagueId, playerCode, list }), "Taking a player off a draft list", listChangeFailedWords),
         move: (leagueId, playerCode, place) => refusalOf(() => move({ leagueId, playerCode, place }), "Moving a player in the draft queue", listChangeFailedWords),
-        addShortlist: (leagueId) => answerOf(() => addShortlist({ leagueId }), "Adding the shortlist to the draft queue", listChangeFailedWords),
+        addShortlist,
         turnOnAutoPick: (leagueId) => refusalOf(() => turnOn({ leagueId }), "Turning auto-pick on", listChangeFailedWords),
         takeControlBack: (leagueId) => refusalOf(() => takeControlBack({ leagueId }), "Taking control back from auto-pick", listChangeFailedWords),
       }),
