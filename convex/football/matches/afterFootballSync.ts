@@ -37,8 +37,8 @@ export function beforeMatchesWritten(ctx: MutationCtx): Promise<number> {
  *  sync inserted or patched: a newcomer goes on waivers in his row's transaction, so no league sees
  *  a free agent first (#1197), and each one written keeps his Scouting row (#1559). One sent
  *  unchanged is skipped, his Scouting row already in step, so a sync that changes no player reads
- *  and writes no Scouting row (#2010). `sidelined` are those the feed had able to play and now has out
- *  or doubtful: their managers are told (S16.5), but for one the admin has set, as nothing that
+ *  and writes no Scouting row (#2010). `sidelined` are those the feed now has a doubt or
+ *  ruled out: their managers are told (S16.5, S16.19), but for one the admin has set, as nothing that
  *  counts has changed. */
 export async function afterPlayersSent(ctx: MutationCtx, newcomers: readonly number[], written: readonly number[], sidelined: readonly number[]): Promise<void> {
   await putNewPlayersOnWaivers(ctx, newcomers, Date.now());

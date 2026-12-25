@@ -12,11 +12,12 @@ import { placeOf } from "../squads/squadPlace";
 import { nextOpponents } from "../table/nextOpponents";
 import { doubtLetter } from "./doubtLetterWords";
 
-// Mail's injury doubts (spec/16 S16.5): when a player who could play is out or doubtful, his manager in
-// each league gets a letter, and so does each manager who meets that team next. One goes out as his
-// availability changes, by the feed or by the admin over it, and never again while he stays out.
+// Mail's injury doubts (spec/16 S16.5): when a player becomes a doubt, and again when he's ruled out
+// (S16.19), his manager in each league gets a letter, and so does each manager who meets that team
+// next, by the feed or by the admin over it. None while he stays as he is; fit and hurt again, he is
+// told of again (S16.20).
 
-/** Tells every league that these players, able to play before, may now miss out: each league in its
+/** Tells every league that these players are newly a doubt, or ruled out: each league in its
  *  own transaction once the caller's has saved, so one league's fault stays its own (#1558). */
 export async function tellOfDoubts(ctx: MutationCtx, playerCodes: readonly number[]): Promise<void> {
   if (playerCodes.length === 0) return;

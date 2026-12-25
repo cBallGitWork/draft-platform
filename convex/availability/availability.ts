@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { adminOf } from "../shared/leagueAccess";
-import { availabilityFrom, feedSidelineOf, settingOf, UNFLAGGED } from "../shared/playerAvailability";
+import { availabilityFrom, feedSidelineOf, isLikelierToMiss, settingOf } from "../shared/playerAvailability";
 import { clubByCode, heldPlayerByCode } from "../football/clubs/players";
 import { positionsNow, type PositionsNow } from "../positions/playerPositions";
 import { EVERY_LEAGUE } from "../positions/positionSettings";
@@ -70,8 +70,8 @@ export const forAdmin = query({
 
 /** Sets his availability by hand over the feed's, until cleared with null, which brings the
  *  feed's back. Out takes what keeps him out, injured or suspended, injured where none is given
- *  (S06.16); any other availability takes none. One who could play and now may miss out is told to
- *  his managers (S16.5). */
+ *  (S06.16); any other availability takes none. One newly a doubt, or ruled out, is told to his
+ *  managers (S16.5, S16.19). */
 export const set = mutation({
   args: { code: v.number(), availability: v.union(availability, v.null()), sidelineKind: v.optional(sidelineKind) },
   returns: v.null(),
@@ -80,7 +80,7 @@ export const set = mutation({
     if (kind !== undefined && given !== "out") throw new Error(`Only a player set out has an injury or suspension, never one set ${given ?? "back to the feed's"}`);
     const player = await heldPlayerByCode(ctx, code, `No player with code ${code} is held, so his availability can't be set`);
     const row = await settingOf(ctx, code);
-    const couldPlay = availabilityFrom(player, row).availability === UNFLAGGED;
+    const was = availabilityFrom(player, row).availability;
     const outFor = given === "out" ? (kind ?? "injury") : undefined;
     if (given === null) {
       if (row !== null) await ctx.db.delete("availabilitySettings", row._id);
@@ -90,7 +90,7 @@ export const set = mutation({
       // Undefined takes off a kind he had while out.
       await ctx.db.patch("availabilitySettings", row._id, { availability: given, sidelineKind: outFor });
     }
-    if (couldPlay && (given ?? player.availability ?? UNFLAGGED) !== UNFLAGGED) await tellOfDoubts(ctx, [code]);
+    if (isLikelierToMiss(was, given ?? player.availability)) await tellOfDoubts(ctx, [code]);
     return null;
   },
 });
