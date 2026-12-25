@@ -38,6 +38,7 @@ export const liveTactics: TacticsSeam = {
     const loaded = useQuery(api.lineup.roleCard.forSlot, { leagueId, playerCode, cell, formation: cells, hour: clockHourOf(now) });
     return useLastLoaded(loaded && answerAt(loaded, now)?.card, JSON.stringify([leagueId, playerCode, cell, cells]));
   },
+  useRoleSeason: (leagueId, playerCode, area) => useQuery(api.lineup.roleSeason.inArea, { leagueId, playerCode, area }),
   usePlanChanges: () => {
     const save = useMutation(api.lineup.savedPlans.save);
     const remove = useMutation(api.lineup.savedPlans.remove);

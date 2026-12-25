@@ -161,6 +161,7 @@ beforeEach(async () => {
       "leagues/leagues:create": () =>
         caller.mutation(api.leagues.leagues.create, { name: "Another league", maxTeams: 4, commissionerEmail: COMMISSIONER }),
       "lineup/lineupDue:isDue": () => caller.query(api.lineup.lineupDue.isDue, { leagueId }),
+      "lineup/roleSeason:inArea": () => caller.query(api.lineup.roleSeason.inArea, { leagueId, playerCode: SOME_CODE, area: "goalkeeper" }),
       "lineup/roleCard:forSlot": () =>
         caller.query(api.lineup.roleCard.forSlot, { leagueId, playerCode: SOME_CODE, cell: { area: "goalkeeper", lane: "centre" }, formation: [], hour: now }),
       "lineup/autoTeam:ofMyTeam": () => caller.query(api.lineup.autoTeam.ofMyTeam, { leagueId }),

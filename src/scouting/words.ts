@@ -204,7 +204,7 @@ export const heldByWords = ({ ownerTeamName, onWaivers }: Pick<ListedPlayer, "ow
 /** After a player's name in Compare's head: the manager's own. */
 export const yoursWords = "yours";
 export { TOTAL_WORDS as totalWords } from "../shared/words";
-export const perNinetyWords = "Per 90";
+export { PER_NINETY_HEAD as perNinetyWords } from "../shared/words";
 /** Under Compare's figures: what they are over, and whom the bars rank them against. */
 export const compareNoteWords = (area: Area, period: Period) =>
   `${periodWords[period]}. Bars rank each against ${AREA_PLAYER_WORDS[area]} with ${RANKED_MINUTES}+ minutes.`;

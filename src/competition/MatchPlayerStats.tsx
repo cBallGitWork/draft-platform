@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { MatchStat } from "../../convex/match/matchStatLine";
+import { inTenths } from "../../convex/scoring/values";
 import { ClubMark } from "../ui/ClubName";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { Panel, PanelNote } from "../ui/Panel";
@@ -9,6 +10,7 @@ import { TALL_PLATE } from "./tallPlate";
 import { Choice } from "../ui/Choice";
 import {
   figureOrNone,
+  matchPointsColumns,
   matchStatColumns,
   MOVED_TITLE,
   noFigureWords,
@@ -27,8 +29,10 @@ import {
 // played's stats for the match, or with Points the points each earned him. His shot counts stand
 // in for a shot map: Sportmonks sends no shot's position or xG ("Shot counts instead", Craig, 17 Nov 2026).
 
-type Column = keyof typeof matchStatColumns;
+type Column = keyof typeof matchPointsColumns;
 const STAT_COLUMNS = Object.keys(matchStatColumns).filter((column) => column !== "position" && column !== "player" && column !== "points") as MatchStat[];
+
+const STATS_VIEW_COLUMNS = Object.keys(matchStatColumns) as Column[];
 
 /** A two-way switch at the right of the tabs row: Stats | Points while Player stats is open, List |
  *  Pitch while Overview is (S10.8, S10.9). */
@@ -82,7 +86,7 @@ export function MatchPlayerStats({ match: { home, away, men }, aside, view }: { 
 
 /** A club's men who played, or, before any record, the sheet's starters: an unused substitute has
  *  no stats to show (the approved picture lists only the men who played). With Points, each stat
- *  shows what it earned him, signed in the figure colour, and Pts stays the same. */
+ *  shows what it earned him, signed in the figure colour, Other the rest (S10.23), and Pts stays the same. */
 function ClubStats({ club, men, aside, view }: { club: MatchPageData["home"] | null; men: MatchMan[]; aside: ReactNode; view: StatView }) {
   const title = club?.name ?? MOVED_TITLE;
   const shown = men.filter((man) => man.started || man.played === true);
@@ -95,7 +99,7 @@ function ClubStats({ club, men, aside, view }: { club: MatchPageData["home"] | n
         // focusable, so the keys scroll it (S12.14), as the matchup's Stats view does.
         <div tabIndex={0} className="relative overflow-x-auto">
           <table aria-label={playerStatsLabel(title)} className="w-full border-collapse">
-            <ColumnHeads columns={matchStatColumns} classOf={(column: Column) => `py-0.5 ${cellClassOf(column)}`} />
+            <ColumnHeads<Column> columns={matchPointsColumns} shown={view === "stats" ? STATS_VIEW_COLUMNS : undefined} classOf={(column: Column) => `py-0.5 ${cellClassOf(column)}`} />
             <tbody>
               {shown.map((man) => (
                 <tr key={man.playerCode} className={`border-t border-panel-rule lg:h-row ${man.mine ? "bg-row-lit" : ""}`}>
@@ -110,6 +114,7 @@ function ClubStats({ club, men, aside, view }: { club: MatchPageData["home"] | n
                       <StatPointsCell key={stat} points={man.statPoints?.[stat] ?? null} />
                     ),
                   )}
+                  {view === "points" && <StatPointsCell points={otherSumOf(man)} />}
                   <PointsCell man={man} />
                 </tr>
               ))}
@@ -120,6 +125,9 @@ function ClubStats({ club, men, aside, view }: { club: MatchPageData["home"] | n
     </Panel>
   );
 }
+
+/** His points outside his stat line, added up; null while his points aren't worked out. */
+const otherSumOf = ({ points, otherPoints }: MatchMan) => (points === null ? null : inTenths(otherPoints.reduce((sum, each) => sum + each.points, 0)));
 
 /** His count of one stat, greyed at nought or while his record hasn't arrived, so what he did stands
  *  out (the approved picture). */

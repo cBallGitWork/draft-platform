@@ -2,7 +2,7 @@
 // for Craig to change in the pull request.
 
 import { ROLE_BARS_MOST } from "../../../../convex/scoring/scoringSet";
-import { listSeparator, ROLE_POINTS_WORDS, signedWords, STAT_POINTS_WORDS, TOTAL_WORDS } from "../../../shared/words";
+import { listSeparator, noFigureWords, PER_NINETY_HEAD, placeWords, ROLE_POINTS_WORDS, signedWords, STAT_POINTS_WORDS, TOTAL_WORDS } from "../../../shared/words";
 import { seasonShortWords } from "../../../shared/when/words";
 import { gameweekShort } from "../../header/words";
 import { ROLE_FIT_SUBJECT } from "../words";
@@ -39,9 +39,12 @@ export const starWords = (stars: number) => STAR_WORDS[Math.floor(stars)];
 /** The previewed role's aside: what it would have given against the role in use, over his matches. */
 export const againstInUseWords = (difference: number, inUse: string, matches: number) => `${signedWords(difference)} on ${inUse} in his last ${matches === 1 ? "match" : matches}`;
 
-/** His season for the role's stats, per 90 and ranked: who he is ranked against isn't settled yet
- *  (the approved role card's README, Interaction notes). */
-export const seasonStatsPlaceholder = "His season stats for this role, per 90 and ranked: to come";
+/** His season for the role's stats, per 90 and ranked (S05.87); "of 84" once the ranking has loaded. */
+export const seasonHeads = { season: "His season", perNinety: PER_NINETY_HEAD } as const;
+export const seasonRankHead = (of: number | undefined) => (of === undefined ? "Rank" : `Rank, of ${of}`);
+export const seasonPlaceWords = (place: number | null) => (place === null ? noFigureWords : placeWords(place));
+/** To one decimal, so figures line up: "6.9", "2.0". */
+export const perNinetyWords = (value: number | null) => (value === null ? noFigureWords : value.toFixed(1));
 export const whereHeMovesWords = "Where he moves";
 
 /** His matches under the previewed role. */

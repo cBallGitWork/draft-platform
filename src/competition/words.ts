@@ -199,6 +199,9 @@ export const matchStatColumns = {
   redCards: statColumns.redCards,
   points: matchColumns.points,
 } as const;
+const { points: pointsColumn, ...beforePoints } = matchStatColumns;
+/** With Points, "Other" too: what his line's stats don't show, so a row adds up to Pts (S10.23). */
+export const matchPointsColumns = { ...beforePoints, other: { short: "Other", long: "Other stats, role and instructions" }, points: pointsColumn } as const;
 /** The Stats | Points switch at the right of the tabs row (S10.8): Points swaps each stat's count
  *  for the points it earned him. */
 export const STAT_VIEWS = ["stats", "points"] as const;

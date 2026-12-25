@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import type { RoleCard as RoleCardData } from "../../../../convex/lineup/roleCardShape";
 import { roleIn, starterLabelOf, type Formation } from "../../../../convex/lineup/roles";
+import type { RoleSeason } from "../../../../convex/lineup/roleSeasonFigures";
 import type { RoleRun } from "../../../../convex/scoring/scoringSet";
 import { starsIn } from "../../../../convex/stars/bestRole";
 import { NO_DATA, UNSURE } from "../../../../convex/stars/starsShape";
@@ -9,7 +10,6 @@ import { TERM_ENTRIES } from "../../../guide/paths";
 import { POSITION_NAMES } from "../../../shared/words";
 import { GuideTerm } from "../../../ui/GuideTerm";
 import { CloseButton, Loading } from "../../../ui/Panel";
-import { Placeholder } from "../../../ui/Placeholder";
 import { chipFillOf, PositionChip } from "../../../ui/PositionChip";
 import { StarRating } from "../../../ui/StarRating";
 import type { SquadMember, Starter } from "../lineupEdits";
@@ -21,6 +21,7 @@ import { EVEN_ROWS } from "../../../ui/pitch/rowLayout";
 import type { TacticsSeam } from "../seam";
 import { baseOf, sumsOf } from "./cardSums";
 import { RoleMatches } from "./RoleMatches";
+import { RoleSeasonTable } from "./RoleSeasonTable";
 import {
   againstInUseWords,
   basePointsHead,
@@ -39,7 +40,6 @@ import {
   roleLimitWords,
   rolePointsExplained,
   ROLES_TITLE,
-  seasonStatsPlaceholder,
   signedWords,
   starsExplained,
   starWords,
@@ -53,25 +53,25 @@ import {
 // what it would have given him over his last 5 matches played; the role in use is marked. A role's
 // row previews it on the right: its description, where he moves, and his matches under it
 // (RoleMatches.tsx). Play him as … saves the role, as any move does; Cancel and the cross close
-// with nothing changed. His season per 90 waits on who his stat ranks are against (the README's
-// Interaction notes), so it shows as a placeholder.
+// with nothing changed. His season per 90 is ranked among the players his stars are (S05.87).
 
 /** `runs` are the roles' runs the Tactics pitch draws, for the card's small pitch. */
 type Shown = { player: SquadMember; starter: Starter; runs: readonly RoleRun[]; onPlay(role: string): void; onClose(): void };
 
 /** The card for a starter standing in `formation` (the eleven's cells), read from the seam at
  *  `now` (the screen's minute). */
-export function RoleCardWindow({ seam, leagueId, now, formation, ...shown }: Shown & { seam: Pick<TacticsSeam, "useRoleCard">; leagueId: Id<"leagues">; now: number; formation: Formation }) {
+export function RoleCardWindow({ seam, leagueId, now, formation, ...shown }: Shown & { seam: Pick<TacticsSeam, "useRoleCard" | "useRoleSeason">; leagueId: Id<"leagues">; now: number; formation: Formation }) {
   const { area, lane, playerCode } = shown.starter;
   const card = seam.useRoleCard(leagueId, playerCode, { area, lane }, formation, now);
-  return <RoleCard card={card} {...shown} />;
+  const season = seam.useRoleSeason(leagueId, playerCode, area);
+  return <RoleCard card={card} season={season} {...shown} />;
 }
 
 /** A length in metres as its share of the pitch's. */
 const percentOf = (metres: number, whole: number) => `${(metres / whole) * 100}%`;
 
-/** `card` is undefined while it loads. */
-function RoleCard({ player, starter, runs, card, onPlay, onClose }: Shown & { card: RoleCardData | undefined }) {
+/** `card` and `season` are undefined while they load. */
+function RoleCard({ player, starter, runs, card, season, onPlay, onClose }: Shown & { card: RoleCardData | undefined; season: RoleSeason | undefined }) {
   const titleId = useId();
   // Opened under the toolbar, it scrolls into view whole, as the formation window does.
   const section = useRef<HTMLElement>(null);
@@ -99,7 +99,7 @@ function RoleCard({ player, starter, runs, card, onPlay, onClose }: Shown & { ca
         <div className="grid gap-2 p-2 lg:grid-cols-role-card">
           <RolesTable card={card} player={player} starter={starter} inUse={inUse.key} previewed={role.key} onPreview={setPreviewed} />
           <div className="flex min-w-0 flex-col">
-            <Preview card={card} player={player} starter={starter} runs={runs} role={role} inUse={card.roles.find(({ key }) => key === inUse.key) ?? null} />
+            <Preview card={card} season={season} player={player} starter={starter} runs={runs} role={role} inUse={card.roles.find(({ key }) => key === inUse.key) ?? null} />
             <div className="mt-auto flex justify-end gap-2 border-t border-panel-rule p-2">
               <button type="button" onClick={onClose} className="secondary-action">
                 {cancelWords}
@@ -210,9 +210,10 @@ function RolesTable({
 }
 
 /** The previewed role: its name, stars and their word, what it would have given against the role in
- *  use, its description, his season (a placeholder), where he moves, and his matches under it. */
+ *  use, its description, his season, where he moves, and his matches under it. */
 function Preview({
   card,
+  season,
   player,
   starter,
   runs,
@@ -220,6 +221,7 @@ function Preview({
   inUse,
 }: {
   card: RoleCardData;
+  season: RoleSeason | undefined;
   player: SquadMember;
   starter: Starter;
   runs: readonly RoleRun[];
@@ -240,7 +242,7 @@ function Preview({
       <p className="px-3 pt-1 text-muted">{starsExplained}</p>
       <p className="px-3 py-2 text-lead">{role.description}</p>
       <div className="flex gap-3 px-3">
-        <Placeholder label={seasonStatsPlaceholder} written={seasonStatsPlaceholder} className="h-mini-pitch min-w-0 flex-1 text-center" />
+        <RoleSeasonTable role={role} season={season} />
         <MiniPitch starter={{ ...starter, role: role.key }} runs={runs} />
       </div>
       <RoleMatches card={card} role={role} />

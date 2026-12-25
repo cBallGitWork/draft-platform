@@ -486,6 +486,10 @@ From Craig, 1 Nov 2026.
   formation brings its roles back"). `S05.85`
 - The player card shows what his role did to his points ("Attacking full-back: +2, two key
   passes").
+- The role card's "His season" shows, for each stat the previewed role rewards and punishes, his
+  figure per 90 this season and his rank. He is ranked against the players his stars use: everyone
+  who can play that area with at least 3 counted matches (Craig, 25 Dec 2026). Most is 1st for what
+  a role rewards, fewest for what it punishes. `S05.87`
 - Your tactics change only your own players' points, never your opponent's.
 
 ## The deadline

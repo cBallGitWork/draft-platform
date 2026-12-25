@@ -118,8 +118,8 @@ opponent, last gameweek, form, the table). Its organisation, never its colours.
 - A match row: opens that match's role line under it (spec/05, `S05.2` wording).
 - Star words: 5 Outstanding, 4 Very good, 3 Good, 2 Fair, 1 Poor; a half star rounds down.
 - Still to draw from the spec: "No matches yet", "?" and "—" stars, read-only after the deadline.
-- Still to settle at the build: who his stat ranks are against (drafted: everyone who plays the
-  area with 3 or more matches, per 90 over the season).
+- His stat ranks are against everyone who can play the area with 3 or more matches, per 90 over the
+  season (Craig, 25 Dec 2026; spec/05 `S05.87`).
 
 ## Placeholders
 

@@ -57,6 +57,7 @@ formations, and the shot map with xG on its analysis tab. Their organisation, ne
   has the cyan bar.
 - **Your own men:** their rows are lit and their owner is in white; on the pitch, a cyan underline.
 - **Stats | Points:** swaps each stat's count for the points it earned him; Pts stays the same.
+  Points adds an "Other" column before Pts, so a row adds up (Craig, 25 Dec 2026; S10.23).
 - **Highlights:** plays the match's highlights from YouTube in the page; "Open on YouTube" opens
   them there.
 - **A moment's ▶ time:** plays the highlights from that point.

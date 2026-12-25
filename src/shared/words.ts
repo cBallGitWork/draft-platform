@@ -92,6 +92,8 @@ export const statNames = { minutes: "Minutes played", keyPasses: "Key passes", g
 export const squadTableLabel = (teamName: string) => `${teamName}'s squad`;
 /** A count of players: "1 player", "12 players". */
 export const playersCount = (count: number) => (count === 1 ? "1 player" : `${count} players`);
+/** A stat per 90 minutes, at the head of its column. */
+export const PER_NINETY_HEAD = "Per 90";
 /** The players list, as Scouting and the draft room both title it and say it loading. */
 export const PLAYERS_TITLE = "Players";
 export const loadingPlayersWords = "Loading the players…";
