@@ -194,6 +194,17 @@ moves up once a day at 07:00 London ([spec/20](../spec/20-going-live.md), S20.19
 Until the key is there, staging's builds stop, saying `CONVEX_DEPLOY_KEY isn't set`, and nothing
 moves up to live. A key of the wrong kind stops the build too (`scripts/release.mjs`).
 
+Two jobs on GitHub also read the live deployment: the morning's move, which holds on a league's draft
+day or first deadline (S20.33), and the lead, which files the site's feedback as issues (S15.17). Until
+**Craig** adds the key, the move warns and checks no league, and no feedback is copied:
+
+1. In the Convex dashboard, the `draft-platform` project's Production deployment, Settings: generate a
+   deploy key. It starts `prod:`.
+2. `gh secret set CONVEX_LIVE_DEPLOY_KEY --repo cBallGitWork/draft-platform`, pasting it when asked
+   (it isn't shown).
+
+Only those two steps get it, and only on `main`.
+
 To move live up by hand, or see what the 07:00 run would do: the Actions tab, `promote`, Run
 workflow (tick `dry_run` to only see). To undo a bad release at once, run `promote` by hand
 with `back_to` set to the commit live was on before; then revert the merge on `main`, so the next
