@@ -61,7 +61,7 @@ export function GuidePage({ seam, search, leagueId }: { seam: GuideSeam; search:
               placeholder={searchPlaceholder}
               value={term}
               onChange={(event) => setTerm(event.target.value)}
-              className="text-box w-full"
+              className="text-box w-full lg:min-h-9"
             />
           </div>
           {term.trim() === "" ? (

@@ -192,8 +192,9 @@
   box-shadow: var(--shadow-bevel-sunk);
   cursor: pointer;
   &:checked {
-    background: var(--color-fact);
-    box-shadow: inset 0 0 0 4px var(--color-name-plate);
+    border-color: var(--color-derived);
+    background: var(--color-derived);
+    box-shadow: inset 0 0 0 5px var(--color-name-plate);
   }
   &:focus-visible {
     outline: var(--focus-ring);

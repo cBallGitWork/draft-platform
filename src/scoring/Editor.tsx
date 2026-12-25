@@ -171,9 +171,11 @@ export function Editor<Rev>({
 export function Changes({ lines }: { lines: readonly string[] }) {
   if (lines.length === 0) return null;
   return (
-    <ul className="px-3 pt-2">
+    <ul>
       {lines.map((line) => (
-        <li key={line}>{line}</li>
+        <li key={line} className="flex min-h-row items-center border-b border-panel-rule px-3">
+          {line}
+        </li>
       ))}
     </ul>
   );

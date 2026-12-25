@@ -34,8 +34,8 @@ describe("the letters", () => {
     expect(rows[0]).toContain("Unread: ");
     expect(rows[0]).toContain("Letter 3");
     expect(rows[0]).toContain("1pm");
-    expect(rows[1]).toContain(`Unread: ${leagueSenderWords}Letter 2`);
-    expect(rows[2]).toContain(`${leagueSenderWords}Letter 1`);
+    expect(rows[1]).toContain(`Unread: ${leagueSenderWords} Letter 2`);
+    expect(rows[2]).toContain(`${leagueSenderWords} Letter 1`);
     expect(rows[2]).not.toContain("Unread");
   });
 
@@ -119,7 +119,7 @@ describe("the letters", () => {
     expect(within(letterButton("Letter 3")).getByText(letterKindWords.commissioner)).toBeTruthy();
     expect(within(letterButton("Letter 2")).getByText(letterKindWords.trade)).toBeTruthy();
     expect(within(letterButton("Letter 1")).getByRole("img", { name: kindPlaceholderLabel })).toBeTruthy();
-    expect(letterButton("Letter 1").textContent).toBe(`${leagueSenderWords}Letter 1${letterTime(mailLetter(1, true).at)}`);
+    expect(letterButton("Letter 1").textContent).toBe(`${leagueSenderWords} Letter 1${letterTime(mailLetter(1, true).at)}`);
 
     await userEvent.click(letterButton("Letter 1"));
     expect(screen.getByRole("region", { name: fromWords({ by: "league" }) })).toBeTruthy();

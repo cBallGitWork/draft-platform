@@ -97,7 +97,7 @@ export function OffersTable({
 
 function GroupHead({ children }: { children: ReactNode }) {
   return (
-    <tr className="border-t border-panel-rule">
+    <tr className="border-t border-panel-rule bg-row-lit">
       <th
         scope="colgroup"
         colSpan={COLUMNS.length}

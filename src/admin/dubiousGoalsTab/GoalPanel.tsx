@@ -92,7 +92,7 @@ function Said({ goal }: { goal: DubiousGoal }) {
       {goal.said.map((line, index) => {
         const isThisGoal = line.isGoal && line.minute === goal.minute && line.extraMinute === goal.extraMinute;
         return (
-          <li key={index} className={`flex gap-3 border-b border-panel-rule px-3 py-1 ${isThisGoal ? "bg-row-lit" : "text-soft"}`}>
+          <li key={index} className={`flex gap-3 border-b border-panel-rule px-3 py-1 ${isThisGoal ? "bg-figure/10" : "text-soft"}`}>
             <span className="w-vidiprinter-minute shrink-0 font-bold text-figure">{minuteWords(line)}</span>
             <span className="min-w-0 wrap-anywhere">{line.text}</span>
           </li>

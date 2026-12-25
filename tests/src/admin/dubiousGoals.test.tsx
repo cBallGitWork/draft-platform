@@ -126,8 +126,8 @@ describe("the Dubious goals tab", () => {
     openGoals(MITOMA);
     const lines = within(goalPanel(MITOMA)).getAllByRole("listitem");
     expect(lines[0]!.textContent).toBe("33'Corner, Brighton.");
-    expect(lines[0]!.className).not.toContain("bg-row-lit");
-    expect(lines[1]!.className).toContain("bg-row-lit");
+    expect(lines[0]!.className).not.toContain("bg-figure/10");
+    expect(lines[1]!.className).toContain("bg-figure/10");
     expect(screen.getByText(reasonWords(MITOMA)).textContent).toBe("Last touch before the goal.");
   });
 

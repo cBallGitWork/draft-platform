@@ -33,11 +33,11 @@ export function SignInPage({
 
   return (
     <>
-      <header className={`${TOP_BAR_ROW} ${TOP_BAR}`}>
+      <header className={`${TOP_BAR_ROW} ${TOP_BAR} lg:min-h-10.5`}>
         <h1 className="px-4 py-1 text-title display-face">{PRODUCT_NAME}</h1>
         <p className="flex items-center border-l border-bar-rule px-4 text-lead font-semibold">{signInWords.inviteOnly}</p>
       </header>
-      <main className="grid items-start gap-2 p-4 lg:grid-cols-sign-in">
+      <main className="grid items-start gap-2 px-4 py-2 lg:grid-cols-sign-in">
         <Panel title={signInWords.title}>
           <Problem problem={linkProblem && !outcome ? linkProblemWords[linkProblem] : null} />
           {intro && <p className="px-3 pt-2">{intro}</p>}
@@ -53,12 +53,12 @@ export function SignInPage({
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               aria-describedby={EMAIL_HINT_ID}
-              className="text-box"
+              className="text-box lg:min-h-9"
             />
             <p id={EMAIL_HINT_ID} className="text-muted">
               {signInWords.hint}
             </p>
-            <button type="submit" disabled={sending} className="action self-start">
+            <button type="submit" disabled={sending} className="action self-start lg:min-h-9">
               {signInWords.send}
             </button>
           </form>

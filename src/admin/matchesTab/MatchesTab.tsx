@@ -40,9 +40,9 @@ import {
 // him (#3880; spec/07 S07.13, S07.17; docs/design/approved/admin-matches/1440.png).
 
 const LEFT = () => "px-3 text-left";
-/** How many gameweeks' tabs show at once, the chosen one kept among them, fourth where it can be. */
-const TABS_SHOWN = 8;
-const TABS_BEFORE = 3;
+/** How many gameweeks' tabs show at once, the chosen one kept among them, in the middle where it can be, so they stay on one row. */
+const TABS_SHOWN = 5;
+const TABS_BEFORE = 2;
 
 export function MatchesTab({ seam }: { seam: AdminSeam }) {
   const season = seam.useGameweeks();

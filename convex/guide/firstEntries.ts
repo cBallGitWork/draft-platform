@@ -62,7 +62,7 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
       {
         title: "Roles",
         term: "roles",
-        text: "Every position on the pitch has a role, the keeper's too. A role is the job you give the player there, such as Poacher, Target man or Wing-back. The pitch shows each player's role under his name.\n\nPress a role to open the role card. It lists every role for that position with his stars in each, what each one scores more and less for, and what he'd have scored in it over his recent matches.\n\nA player you move into a position starts in the role he has the most stars for.",
+        text: "Every position on the pitch has a role, the keeper's too. A role is the job you give the player there, such as Poacher, Target man or Wing-back. The pitch shows each player's role under his name.\n\nPress a role to open the role card. It lists every role for that position with his stars in each, what each one scores more and less for, and what he'd have scored in it over his recent matches.\n\nA player you move into a position starts in the role he has the most stars for.\n\nWhether your league plays roles is in its [Rules].",
       },
       {
         title: "Role points",

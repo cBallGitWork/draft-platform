@@ -185,7 +185,7 @@ function Letters({
       <ol>
         {byDay(letters).map(({ day, letters: ofDay }) => (
           <li key={day}>
-            <h3 className="bg-ground px-3 py-1 font-semibold">{day}</h3>
+            <h3 className="bg-row-lit px-3 py-0.5 font-semibold text-soft">{day}</h3>
             <ol>
               {ofDay.map((letter) => (
                 <LetterRow key={letter.letterId} letter={letter} isOpen={openId === letter.letterId} open={() => open(letter)} />
@@ -211,7 +211,7 @@ function byDay(letters: readonly LetterSummary[]): { day: string; letters: Lette
 }
 
 /** A letter's row: its kind, who it's from, its subject and the time. Unread, the orange edge and
- *  a bold subject; open, the cyan edge and a tint (plate.md, Marks). */
+ *  a bold subject; read, greyed; open, the cyan edge and a tint (plate.md, Marks). */
 function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: boolean; open: () => void }) {
   const edge = isOpen ? "bg-row-picked shadow-current-edge" : letter.read ? "" : "shadow-event-edge";
   return (
@@ -220,7 +220,7 @@ function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: bo
         type="button"
         aria-current={isOpen ? "true" : undefined}
         onClick={open}
-        className={`grid min-h-tap w-full grid-cols-letter-row items-center gap-3 px-3 py-1 text-left hover:bg-stepper ${edge}`}
+        className={`grid min-h-12 w-full grid-cols-letter-row items-center gap-3 px-3 py-1 text-left hover:bg-stepper ${edge}`}
       >
         {letter.kind === null ? (
           <Placeholder label={kindPlaceholderLabel} className="h-4 w-full" />
@@ -231,9 +231,10 @@ function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: bo
         )}
         <span className="min-w-0">
           {!letter.read && <span className="sr-only">{unreadWords}: </span>}
-          <span className="block truncate text-muted">{senderWords(letter.sender)}</span>
-          {letter.sender.by === "team" && <ManagerName name={letter.sender.manager} />}
-          <span className={`block truncate ${letter.read ? "text-soft" : "font-semibold text-fact"}`}>{letter.subject}</span>
+          <span className={`flex items-baseline gap-1.5 text-small ${letter.read ? "text-muted" : "text-soft"}`}>
+            <span className="truncate">{senderWords(letter.sender)}</span> {letter.sender.by === "team" && <ManagerName name={letter.sender.manager} />}
+          </span>
+          <span className={`block truncate text-lead ${isOpen ? "text-fact" : letter.read ? "text-muted" : "font-semibold text-fact"}`}>{letter.subject}</span>
         </span>
         <time dateTime={new Date(letter.at).toISOString()} className="text-muted">
           {letterTime(letter.at)}
