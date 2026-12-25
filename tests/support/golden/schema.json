@@ -3269,6 +3269,62 @@
       }
     },
     {
+      "tableName": "bookingLimits",
+      "indexes": [
+        {
+          "indexDescriptor": "by_competition",
+          "fields": [
+            "competition"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "limits": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "bookings": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": false
+                  },
+                  "banMatches": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": false
+                  },
+                  "byClubMatch": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": true
+                  }
+                }
+              }
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
       "tableName": "platformSettings",
       "indexes": [
         {

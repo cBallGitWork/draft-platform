@@ -6,6 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
+import { categoryName } from "../../../convex/scoring/categories";
+import { LIST_FIGURES } from "../../../convex/scouting/playersOrder";
 import { columns, noFigureWords, noStatWords, statLabel } from "../../../src/scouting/words";
 import { ownStatsGroupWords, scoredGroupWords, statKindWords } from "../../../src/shared/words";
 import { OFFERED_STATS } from "../../../src/ui/offeredStats";
@@ -105,6 +107,15 @@ describe("any stat, as a season total", () => {
     expect(head.closest("th")).toBe(columnHeadIn(table(), GOALS_HEAD));
     expect(head.closest("th")!.getAttribute("title")).toBe(GOALS.name);
     expect(head.closest("th")!.getAttribute("aria-sort")).toBe("descending");
+  });
+
+  it.each(Object.values(LIST_FIGURES))("shows %s once when it is chosen, though the list has a column for it", async (stat) => {
+    await openWithTotals();
+    const before = within(table()).getAllByRole("columnheader").length;
+    await chooseStat(categoryName(stat));
+    const heads = within(table()).getAllByRole("columnheader");
+    expect(heads).toHaveLength(before);
+    expect(heads.filter((head) => head.title.startsWith(categoryName(stat)))).toHaveLength(1);
   });
 
   it("its head pressed again sorts the fewest first", async () => {

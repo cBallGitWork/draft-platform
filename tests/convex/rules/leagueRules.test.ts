@@ -35,6 +35,8 @@ beforeEach(async () => {
 
 /** A change made from the league's latest rules, as a screen opened just now makes it. */
 const change = (leagueId: Id<"leagues">, rules = TOTAL_POINTS, email = COMMISSIONER) => changeRules(t, leagueId, rules, email);
+/** The league's rules as League settings reads them for `email`. */
+const settingsAs = async (leagueId: Id<"leagues">, email: string) => (await actingAs(t, email)).query(api.rules.leagueSettings.settings, { leagueId });
 const defaults = () => t.run(async (ctx) => (await ctx.db.query("defaultLeagueRules").unique())?.rules);
 
 describe("a new league", () => {
@@ -207,13 +209,13 @@ describe("a commissioner's change", () => {
     await addManagers(t, leagueId, [MANAGERS[0]]);
 
     await expectRefused(change(leagueId, TOTAL_POINTS, MANAGERS[0]), refusals.notRunner);
-    expect((await latestRules(t, leagueId, MANAGERS[0]))?.rules).toEqual(HELD_FIRST_RULES);
+    expect((await settingsAs(leagueId, MANAGERS[0])).part.format).toBe(HELD_FIRST_RULES.format);
   });
 });
 
 test("someone outside the league can't read its rules", async () => {
   const leagueId = await adminCreatesLeague(t);
-  await expectRefused(latestRules(t, leagueId, MANAGERS[1]), refusals.notInLeague);
+  await expectRefused(settingsAs(leagueId, MANAGERS[1]), refusals.notInLeague);
 });
 
 test("an unsound set of defaults is refused with the reason, and the defaults stay", async () => {

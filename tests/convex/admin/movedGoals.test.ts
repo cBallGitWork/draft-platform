@@ -15,6 +15,7 @@ import { actingAs, COMMISSIONER } from "../../support/convex/leagues.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { fullTimeRead, TOKEN } from "../../support/convex/sportmonks.harness";
 import { lateRunReads, readLeague, scorerWith, tickReads } from "../../support/convex/sportmonksLeague.harness";
+import { withScore } from "../../support/recorded/season.payloads";
 import { SM } from "../../support/recorded/sportmonks.payloads";
 import { SPORTMONKS_STAT_IDS } from "../../../convex/football/feed/sportmonksStats";
 import { BELLOUMI, DEWSBURY_HALL } from "../../support/convex/teamPoints.harness";
@@ -109,14 +110,43 @@ test("S07.21: the admin gives the scorer's goal to the keeper, then Sportmonks g
 });
 
 test("S07.21: Sportmonks giving the moved goal to a third man leaves the admin's move standing", async () => {
-  const [, keeper] = await goals();
+  const [scorer, keeper] = await goals();
+  const thirdMansGoals = async () => (await statsOf(BELLOUMI)).goals_scored ?? 0;
+  const third = await thirdMansGoals();
   await moveTo(HULL_KEEPER);
 
+  // One goal, one man: it comes off the third man, and the first scorer loses it once, not twice.
   await lateRunReads(t, FULL_TIME + HOUR_MS, sportmonksGivesReboundTo(SM.mcCowan));
-  expect(await goals()).toEqual([expect.any(Number), keeper! + 1]);
+  expect([await goals(), await thirdMansGoals()]).toEqual([[scorer! - 1, keeper! + 1], third]);
+  // Given back, it goes to the man Sportmonks names now.
   await giveBack();
   await elapse(t, 0);
-  expect((await goals())[1]).toBe(keeper);
+  expect([await goals(), await thirdMansGoals()]).toEqual([[scorer! - 1, keeper], third + 1]);
+});
+
+test("S07.21: Sportmonks giving the goal to the admin's man, then to a third man, brings the admin's move back", async () => {
+  const [scorer, keeper] = await goals();
+  await moveTo(HULL_KEEPER);
+  await lateRunReads(t, FULL_TIME + 10 * MINUTE_MS, sportmonksGivesReboundTo(SM.schmeichel));
+  await lateRunReads(t, FULL_TIME + 20 * MINUTE_MS, sportmonksGivesReboundTo(SM.mcCowan));
+  expect([await goals(), (await statsOf(BELLOUMI)).goals_scored ?? 0]).toEqual([[scorer! - 1, keeper! + 1], 0]);
+});
+
+test("S07.18: a moved goal Sportmonks then rules out counts for nobody", async () => {
+  const [scorer, keeper] = await goals();
+  await moveTo(HULL_KEEPER);
+  await lateRunReads(
+    t,
+    FULL_TIME + 10 * MINUTE_MS,
+    fullTimeRead((raw) => {
+      raw.events = raw.events!.filter((event) => event.id !== REBOUND);
+      // Every later goal's running score is one short for Hull, whose first goal it was.
+      for (const event of raw.events) event.result = event.result?.replace(/^\d+/, (home) => String(Number(home) - 1)) ?? null;
+      withScore(raw, raw.state_id!, 1, 1);
+      scorerWith(1)(raw);
+    }),
+  );
+  expect(await goals()).toEqual([scorer! - 1, keeper]);
 });
 
 test("S07.18: a goal can't go to a man not yet on by then, to the other side, or be moved by a commissioner", async () => {

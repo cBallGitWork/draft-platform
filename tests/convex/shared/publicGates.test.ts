@@ -4,6 +4,7 @@ import { api } from "../../../convex/_generated/api";
 import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
 import { RECORDED_SEASON } from "../../support/recorded/season.payloads";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { LONDON_ZONE } from "../../../convex/shared/moments";
 import { deletes, leagueWithPeople } from "../../support/convex/leagueDeletion.harness";
 import { changesTo, rowsToChange } from "../../support/convex/leagueMutations.harness";
@@ -73,6 +74,8 @@ beforeEach(async () => {
       "admin/matchStatReads:playerStatsOf": () =>
         caller.query(api.admin.matchStatReads.playerStatsOf, { fixtureCode: SOME_CODE, playerCode: SOME_CODE }),
       "admin/matchStatReads:tabMarks": () => caller.query(api.admin.matchStatReads.tabMarks, {}),
+      "admin/bookingLimits:limits": () => caller.query(api.admin.bookingLimits.limits, {}),
+      "admin/bookingLimits:save": () => caller.mutation(api.admin.bookingLimits.save, { competition: PREMIER_LEAGUE, limits: [] }),
       "admin/platformSettings:save": () =>
         caller.mutation(api.admin.platformSettings.save, FIRST_PLATFORM_SETTINGS),
       "admin/platformSettings:settings": () => caller.query(api.admin.platformSettings.settings, {}),
@@ -194,7 +197,6 @@ beforeEach(async () => {
       "positions/positionSettings:setApproveMode": () => caller.mutation(api.positions.positionSettings.setApproveMode, { approveMode: "proposals" }),
       "positions/positionSettings:setChangeThresholds": () =>
         caller.mutation(api.positions.positionSettings.setChangeThresholds, { flagAfter: 3, removeAfter: 6 }),
-      "rules/leagueRules:latest": () => caller.query(api.rules.leagueRules.latest, { leagueId }),
       "rules/leagueSettings:settings": () => caller.query(api.rules.leagueSettings.settings, { leagueId }),
       "scoring/patchNotes:banner": () => caller.query(api.scoring.patchNotes.banner, { now }),
       "scoring/patchNotes:dismissBanner": () => caller.mutation(api.scoring.patchNotes.dismissBanner, { versionId }),
@@ -211,7 +213,6 @@ beforeEach(async () => {
       "scouting/compare:players": () => caller.query(api.scouting.compare.players, { leagueId, codes: [SOME_CODE], stat: null }),
       "scouting/per90:areaOf": () => caller.query(api.scouting.per90.areaOf, { leagueId, playerCode: SOME_CODE }),
       "scouting/per90:everyone": () => caller.query(api.scouting.per90.everyone, { leagueId, stat: null, period: "season" }),
-      "scouting/per90:figures": () => caller.query(api.scouting.per90.figures, { leagueId, playerCode: SOME_CODE, stat: null }),
       "scouting/playersList:list": () => caller.query(api.scouting.playersList.list, { leagueId, clubCode: null, stat: null }),
       "scouting/scouts:mine": () => caller.query(api.scouting.scouts.mine, { leagueId }),
       "scouting/scouts:onPlayer": () => caller.query(api.scouting.scouts.onPlayer, { leagueId, playerCode: SOME_CODE }),
@@ -231,7 +232,6 @@ beforeEach(async () => {
       "squads/teamSquad:ofMyTeam": () => caller.query(api.squads.teamSquad.ofMyTeam, { leagueId, hour: now }),
       "squads/teamTransactions:ofMyTeam": () => caller.query(api.squads.teamTransactions.ofMyTeam, { leagueId }),
       "stars/playerStars:ofPlayer": () => caller.query(api.stars.playerStars.ofPlayer, { leagueId, playerCode: SOME_CODE }),
-      "stars/playerStars:ofPlayers": () => caller.query(api.stars.playerStars.ofPlayers, { leagueId, playerCodes: [SOME_CODE] }),
       "stats/dubiousGoals:settle": () => caller.mutation(api.stats.dubiousGoals.settle, { fixtureCode: SOME_CODE, eventId: 1, assisterId: null }),
       "stats/dubiousGoals:waiting": () => caller.query(api.stats.dubiousGoals.waiting, {}),
       "stats/dubiousGoals:waitingCount": () => caller.query(api.stats.dubiousGoals.waitingCount, {}),

@@ -4,7 +4,7 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type { ClubsAhead } from "../../convex/scouting/besideList";
 import type { Comparison } from "../../convex/scouting/compare";
-import type { Per90Panel } from "../../convex/scouting/per90";
+import type { Per90Panel } from "../../convex/scouting/per90Figures";
 import type { Period } from "../../convex/scouting/periods";
 import type { PlayersFilters, PlayersList, PlayersSort } from "../../convex/scouting/playersList";
 import type { StatRace } from "../../convex/scouting/statRace";

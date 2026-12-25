@@ -1,6 +1,8 @@
 // A fake of convex/react for a seam's live-wiring tests, routed by function name, so a test sees
 // which server function a seam reads or calls and not only what it sent. A function the test
-// didn't give throws, naming it, so a mis-wired seam fails rather than passing on a shared fake.
+// didn't give throws, naming it, so a mis-wired seam fails rather than passing on a shared fake. A
+// query throws as it is read; a mutation or action only when it is called, since a seam takes hold
+// of every change it could make, and a test needn't list the ones it never makes.
 //
 // Use it from vi.mock's factory, with the fakes made by vi.hoisted:
 //   vi.mock("convex/react", async () =>
@@ -31,7 +33,7 @@ export function answeredAtFirstMinute<T>(answer: T) {
   };
 }
 
-type Fakes =Record<string, (...args: never[]) => unknown>;
+type Fakes = Record<string, (...args: never[]) => unknown>;
 
 export interface ConvexReactFakes {
   /** Each is called with the query's args (or "skip"), and its return is what useQuery gives. */
@@ -43,11 +45,22 @@ export interface ConvexReactFakes {
 }
 
 export function fakeConvexReact({ queries = {}, mutations = {}, actions = {} }: ConvexReactFakes) {
-  const pick = (kind: FunctionType, fakes: Fakes) => (fn: FunctionReference<FunctionType>) => {
-    const name = getFunctionName(fn);
-    const fake = fakes[name];
-    if (!fake) throw new Error(`The convex/react fake was given no ${kind} named ${name}.`);
-    return fake as (...args: unknown[]) => unknown;
+  const notGiven = (kind: FunctionType, name: string) => new Error(`The convex/react fake was given no ${kind} named ${name}.`);
+  const pick = (kind: FunctionType, fakes: Fakes) => {
+    // One stand-in per function, as Convex's hooks give the same one on every render.
+    const standIns = new Map<string, () => never>();
+    return (fn: FunctionReference<FunctionType>) => {
+      const name = getFunctionName(fn);
+      const fake = fakes[name];
+      if (fake) return fake as (...args: unknown[]) => unknown;
+      if (kind === "query") throw notGiven(kind, name);
+      if (!standIns.has(name)) {
+        standIns.set(name, () => {
+          throw notGiven(kind, name);
+        });
+      }
+      return standIns.get(name)!;
+    };
   };
   const query = pick("query", queries);
   return {

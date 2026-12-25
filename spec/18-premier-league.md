@@ -26,6 +26,8 @@ fixtures are a different screen (`spec/12`, "table and fixtures").
   (Craig, 10 Nov 2026, on #1032). How many places each line marks is held per competition. `S18.5`
 - A club's points deduction: the admin overrides its total points (Craig, 1 Nov 2026: "you hard
   override the total points"; #898).
+- A total he sets stays until he changes it, whatever the club's results, and one press goes back to
+  Sportmonks' own number (Craig, 25 Dec 2026, approving its picture: "Yes, build them"; #3991). `S18.12`
 - Clubs level on points are split by the real competition's own tie-break order, held per
   competition as data, not built in: "but remember to scale for other leagues" (Craig, 1 Nov
   2026). The Premier League's is its rule C.17: points, goal difference, goals scored, then

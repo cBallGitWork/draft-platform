@@ -90,7 +90,7 @@ export const KEPT = [
   "users", "authSessions", "authAccounts", "authRefreshTokens", "authVerificationCodes", "authVerifiers", "authRateLimits",
   "allowedEmails", "signInAsks", "emailChanges", "timeZones", "displayNames", "emailsOff", "testSignIns",
   // The site's own.
-  "siteScoring", "siteScoringDraft", "patchBannerDismissals", "defaultLeagueRules", "squadMaximums", "positionSettings",
+  "siteScoring", "siteScoringDraft", "bookingLimits", "patchBannerDismissals", "defaultLeagueRules", "squadMaximums", "positionSettings",
   "guideSections", "guideEntries", "guideEntryTexts", "guideFormationEntries", "feedback", "emailSends", "unemailedDeletions",
   ...ROUND_DATES,
 ];

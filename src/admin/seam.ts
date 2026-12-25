@@ -2,6 +2,8 @@
 // feeds page's report (#35), and the site's own settings (#1555). Convex fills it in live
 // (liveAdmin.ts); the preview and the tests hand the screen their own.
 
+import type { CompetitionBookingLimits } from "../../convex/admin/bookingLimits";
+import type { BookingLimit } from "../../convex/admin/bookingLimitDefaults";
 import type { FeedsReport } from "../../convex/admin/feeds";
 import type { PlatformSettings } from "../../convex/admin/platformSettings";
 import type { AvailabilityRow } from "../../convex/availability/availability";
@@ -23,7 +25,7 @@ import type { DubiousGoalsSeam } from "./dubiousGoalsTab/seam";
 import type { TestLeagueSeam } from "./testLeague/seam";
 import type { TestGameweekSeam } from "./testGameweek/seam";
 
-export type { AvailabilityRow, FeedsReport, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PlayerForAdmin, PositionsQueue };
+export type { AvailabilityRow, BookingLimit, CompetitionBookingLimits, FeedsReport, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PlayerForAdmin, PositionsQueue };
 
 export type AdminSeam = {
   /** The queue, the clubs and the approve mode, live (a hook): undefined while they load. */
@@ -59,6 +61,10 @@ export type AdminSeam = {
   usePlatformSettings(): PlatformSettings | undefined;
   /** Saves every one of the site's settings together; one refused saves none. */
   savePlatformSettings(settings: PlatformSettings): Change;
+  /** Each competition's booking limits, live (a hook): undefined while they load (S05.60). */
+  useBookingLimits(): readonly CompetitionBookingLimits[] | undefined;
+  /** Saves one competition's booking limits over its last; a refused set saves nothing. */
+  saveBookingLimits(competition: number, limits: readonly BookingLimit[]): Change;
   /** The season's gameweeks and each one's first kick-off, live (a hook): undefined while they load. */
   useGameweeks(): SeasonGameweeks | undefined;
   /** The gameweek's matches with his moves of them, live (a hook): undefined while they load
