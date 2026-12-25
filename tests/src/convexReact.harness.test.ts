@@ -17,9 +17,12 @@ test("each hook gives the fake named for its function", () => {
   expect(convex.useAction(api.signIn.signInLinks.ask)).toBe(action);
 });
 
-test("a function it wasn't given throws, naming the function", () => {
+test("a function it wasn't given throws, naming the function: a query as it's read, a change only once it's made", () => {
   const convex = fakeConvexReact({ mutations: { "squads/squads:move": vi.fn() } });
-  expect(() => convex.useMutation(api.squads.squads.assign)).toThrow("no mutation named squads/squads:assign");
   expect(() => convex.useQuery(api.squads.squads.squads, {})).toThrow("no query named squads/squads:squads");
-  expect(() => convex.useAction(api.joining.inviteLink.signInToJoin)).toThrow("no action named joining/inviteLink:signInToJoin");
+
+  const assign = convex.useMutation(api.squads.squads.assign);
+  expect(() => assign()).toThrow("no mutation named squads/squads:assign");
+  expect(convex.useMutation(api.squads.squads.assign), "the same on every render").toBe(assign);
+  expect(() => convex.useAction(api.joining.inviteLink.signInToJoin)()).toThrow("no action named joining/inviteLink:signInToJoin");
 });
