@@ -28,7 +28,7 @@ interface Wording {
 }
 
 /** A goal's words by its line's type: `man` its scorer, `other` its assister, as the input names
- *  them. A goal the admin moved is worded by them too (stats/movedGoalLines.ts). */
+ *  them. A goal the admin moved is worded by them too (matches/movedGoalLines.ts). */
 export const GOAL_WORDS = {
   [FEED_TYPE.goal]: (man: string, other: string | null) => (other === null ? `GOAL ${man}` : `GOAL ${man}, assist ${other}`),
   [FEED_TYPE.penaltyGoal]: (man: string) => `GOAL ${man}, penalty`,

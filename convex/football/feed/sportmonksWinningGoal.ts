@@ -13,7 +13,7 @@ export type GoalAnswer = { eventId: number; to: number; ownGoal?: boolean };
 
 /** A goal's scorer and whether it was an own goal, the admin's answer for it laid over Sportmonks':
  *  the man he gave it to, an own goal where he made it one (`S07.18`). Every place that names a
- *  goal's scorer reads it so (stats/movedGoalLines.ts, stats/dubiousGoals.ts). */
+ *  goal's scorer reads it so (matches/movedGoalLines.ts, stats/dubiousGoals.ts). */
 export function answeredScorer<Goal extends { eventId: number; playerId: number | null; ownGoal: boolean }>(goal: Goal, answers: readonly GoalAnswer[]): Goal {
   const answer = answers.find(({ eventId }) => eventId === goal.eventId);
   return answer === undefined ? goal : { ...goal, playerId: answer.to, ownGoal: answer.ownGoal === true };

@@ -1,7 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { delayedFrom, type StoredCommentary } from "../football/matches/matchCommentary";
-import { heldWithGoalAnswers } from "../stats/movedGoalLines";
+import { heldWithGoalAnswers } from "../football/matches/movedGoalLines";
 import type { HeldCommentary } from "../matchup/matchupShape";
 import { thresholdStepsOf } from "../matchup/thresholdSteps";
 import { shownLine, storedLineKey, vidiprinter, type VidiprinterPlayer } from "../matchup/vidiprinter";
@@ -14,7 +14,7 @@ import type { PlayerCode } from "../football/clubs/players";
 /** The match's stored lines, newest first, priced for the `players` once the gameweek has begun;
  *  or why they can't be read, while the rest still shows. Delayed from the moment the match's held
  *  `score` gives (`delayedFrom`). With them the lines as stored, the admin's goal answers laid
- *  over them (`S07.18`, stats/movedGoalLines.ts), which the scorers' line reads
+ *  over them (`S07.18`, football/matches/movedGoalLines.ts), which the scorers' line reads
  *  (matchScorers.ts); none while they can't be read. */
 export async function commentaryOf(
   ctx: QueryCtx,

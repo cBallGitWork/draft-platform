@@ -1,10 +1,10 @@
-import type { QueryCtx } from "../_generated/server";
-import { eventLineText, GOAL_WORDS } from "../football/feed/sportmonksCommentary";
-import { answeredScorer, type GoalAnswer } from "../football/feed/sportmonksWinningGoal";
-import { FEED_TYPE, minuteOf, UNLISTED_NAME } from "../football/matches/commentary";
-import { heldOf, type StoredCommentary } from "../football/matches/matchCommentary";
-import { movedGoalsOf } from "./handSetStats";
-import { readMatchOf } from "./matchRecordReads";
+import type { QueryCtx } from "../../_generated/server";
+import { eventLineText, GOAL_WORDS } from "../feed/sportmonksCommentary";
+import { answeredScorer, type GoalAnswer } from "../feed/sportmonksWinningGoal";
+import { movedGoalsOf } from "../../stats/handSetStats";
+import { readMatchOf } from "../../stats/matchRecordReads";
+import { FEED_TYPE, minuteOf, UNLISTED_NAME } from "./commentary";
+import { heldOf, type StoredCommentary } from "./matchCommentary";
 
 // A match's commentary with the admin's goal answers laid over its goal lines (spec/07 `S07.18`): a goal
 // he gave to another man, or made an own goal by the other side, is that man's wherever the commentary

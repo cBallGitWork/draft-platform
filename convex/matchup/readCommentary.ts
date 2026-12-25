@@ -1,7 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { delayedFrom, earliestDelay } from "../football/matches/matchCommentary";
-import { heldWithGoalAnswers } from "../stats/movedGoalLines";
+import { heldWithGoalAnswers } from "../football/matches/movedGoalLines";
 import { scoreOf } from "../football/matches/matchScores";
 import { playerByCode, unheldPlayerWords, type PlayerCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
