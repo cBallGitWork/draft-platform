@@ -26,7 +26,7 @@ import { pricedCell, roleTotal, scoreMatch, type TeamScoring } from "../scoring/
 import { instructionLines, instructionStep } from "./instructionLines";
 import type { ScoringSet } from "../scoring/scoringSet";
 import { inTenths, type MatchStats } from "../scoring/values";
-import { categoryName } from "../scoring/categories";
+import { categoryName, countedName } from "../scoring/categories";
 import { CATALOGUE_STATS } from "../scoring/statCatalogue";
 import { EVENT_STATS } from "../stats/matchRecords";
 import { RED_CARDS, SECOND_YELLOWS, YELLOW_CARDS } from "../scoring/statKeys";
@@ -261,7 +261,7 @@ function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode
     const instructed = instructionStep(step, { key: lineKey, when, fixtureCode: match.fixtureCode, playerCode: step.playerCode }, player, set);
     if (points === 0 && instructed.length === 0) return [];
     lastShown.set(key, step);
-    const text = `${when}${player.name}: ${step.to} ${statWords(step.stat, set)}`;
+    const text = `${when}${player.name}: ${step.to} ${statWords(step.stat, step.to, set)}`;
     const line: PricedLine = {
       key: lineKey,
       text,
@@ -290,12 +290,12 @@ function worth(moves: readonly { name: string; points: number }[], named: number
   return moves.map((move) => `${move.name} ${signedWords(move.points)}`).join(", ");
 }
 
-/** A stat as a threshold line says it: its name, lower-cased, an own stat's from the set. */
-function statWords(stat: string, set: ScoringSet): string {
+/** `count` of a stat as a threshold line says it: its name, lower-cased, an own stat's from the set. */
+function statWords(stat: string, count: number, set: ScoringSet): string {
   if (!CATALOGUE_STATS.has(stat) && !set.ownStats?.some((own) => own.stat === stat)) {
     throw new Error(`no stat ${JSON.stringify(stat)} in the catalogue or the set's own stats`);
   }
-  return categoryName(stat, set.ownStats).toLowerCase();
+  return countedName(categoryName(stat, set.ownStats), count).toLowerCase();
 }
 
 /** About when a minute of the match fell, as a line or the clock counts it: the second half's

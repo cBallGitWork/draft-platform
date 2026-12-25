@@ -245,7 +245,7 @@ const ONE_PER_3 = { every: 3, points: 1 };
 const scoringWithOwn = (change: Partial<{ name: string; shortCode: string }>): StoredScoringSet => ({
   ...structuredClone(FIRST_SCORING),
   rules: [...structuredClone(FIRST_SCORING.rules), { shape: "perAction", stat: "league:tackles", values: { all: 1 } }],
-  ownStats: [{ stat: "league:tackles", name: "Tackles won", shortCode: "TW+", parts: [{ stat: "won_tackle", weight: 1 }], ...change }],
+  ownStats: [{ stat: "league:tackles", name: "Tackle points", shortCode: "TW+", parts: [{ stat: "won_tackle", weight: 1 }], ...change }],
 });
 
 // Moved here from the league rules' check when the scoring became the site's (#354).
@@ -267,13 +267,13 @@ describe.each<[string, StoredScoringSet, string]>([
   ],
   [
     "an own stat named as a catalogue stat is, case and spaces aside",
-    scoringWithOwn({ name: " won  TACKLE" }),
-    'The scoring set can\'t be saved: the own stat league:tackles has the name " won  TACKLE", which the catalogue\'s Won tackle has.',
+    scoringWithOwn({ name: " tackles  WON" }),
+    'The scoring set can\'t be saved: the own stat league:tackles has the name " tackles  WON", which the catalogue\'s Tackles won has.',
   ],
   [
     "an own stat with a catalogue stat's short code, case and spaces aside",
     scoringWithOwn({ shortCode: "k p" }),
-    'The scoring set can\'t be saved: the own stat league:tackles has the short code "k p", which the catalogue\'s Total att assist has.',
+    'The scoring set can\'t be saved: the own stat league:tackles has the short code "k p", which the catalogue\'s Key passes has.',
   ],
 ])("%s", (_name, scoring, reason) => {
   test("is refused with the reason, as a fix or a draft, and nothing is saved", async () => {

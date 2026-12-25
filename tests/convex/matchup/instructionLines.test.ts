@@ -62,5 +62,5 @@ test("Keep it tight early's move shows at the read that brings the half-time sco
 test("a step that moves both his points by the rules and an instruction shows both lines", () => {
   // Park the bus: a clean sheet past 60 minutes is +1 more for a defender, on top of base scoring's.
   const players = new Map([[RICE, { ...rice({ clean_sheets: 1 }, team("getItWide", "parkTheBus")).get(RICE)!, cell: { area: "defence", lane: "leftCentre" } as Cell }]]);
-  expect(shown(players, { steps: [step("clean_sheets", 1, 1, 60)] })).toEqual(["~60' Rice: Park the bus | +1", "~60' Rice: 1 clean sheets | +4"]);
+  expect(shown(players, { steps: [step("clean_sheets", 1, 1, 60)] })).toEqual(["~60' Rice: Park the bus | +1", "~60' Rice: 1 clean sheet | +4"]);
 });

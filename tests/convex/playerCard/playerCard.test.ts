@@ -121,7 +121,7 @@ test("this season's matches are newest first, at his base points, by category", 
   // Each with why (spec/14, On screen): EXAMPLE_SET prices all three by area.
   const inArea = { by: "area", area: "attackingMidfield" } as const;
   expect(priced.points[0].categories.slice(0, 3)).toEqual([
-    { stat: "goals_scored", name: "Goals scored", points: 5, why: { actions: 1, value: { shape: "perAction", points: 5 }, pricedBy: inArea, cut: null } },
+    { stat: "goals_scored", name: "Goals", points: 5, why: { actions: 1, value: { shape: "perAction", points: 5 }, pricedBy: inArea, cut: null } },
     { stat: "assists", name: "Assists", points: 4, why: { actions: 1, value: { shape: "perAction", points: 4 }, pricedBy: inArea, cut: null } },
     { stat: "minutes", name: "Minutes", points: 2, why: { actions: 90, value: { shape: "bands", earned: [{ atLeast: 60, points: 2 }] }, pricedBy: inArea, cut: null } },
   ]);
@@ -148,9 +148,9 @@ test("the game log's columns are the site's categories but minutes, each saying 
   // At W, then ST: a striker's and a winger's goals, assists and yellow cards score; saves, goals
   // conceded score only at the back, and defensive contribution everywhere outfield.
   expect(categories.map(({ stat, shortCode, name, scoresAt }) => [stat, shortCode, name, scoresAt])).toEqual([
-    ["goals_scored", "G", "Goals scored", [true, true]],
+    ["goals_scored", "G", "Goals", [true, true]],
     ["assists", "A", "Assists", [true, true]],
-    ["saves", "S", "Saves", [false, false]],
+    ["saves", "Sv", "Saves", [false, false]],
     ["goals_conceded", "GC", "Goals conceded", [false, false]],
     ["defensive_contribution", "DC", "Defensive contribution", [true, true]],
     ["yellow_cards", "YC", "Yellow cards", [true, true]],

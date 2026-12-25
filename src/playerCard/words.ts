@@ -90,8 +90,8 @@ export const matchTitle = (gameweek: number | null, opponent: string, score: str
 /** His goals in a match the site ruled the assist of (spec/24 S24.18): "Goal 13': assist under review". */
 export const RULED_GOALS_LABEL = "Assists for his goals";
 export const ruledGoalWords = (minute: string, assist: Parameters<typeof assistWords>[0]) => `Goal ${minute}: ${assistWords(assist)}`;
-/** The lines in a match's breakdown: each category he earned or lost points in, as "Goals scored
- *  5", and why. */
+/** The lines in a match's breakdown: each category he earned or lost points in, as "Goals 5",
+ *  and why. */
 export const breakdownLabel = (gameweek: number | null) => (gameweek === null ? "Points by category" : `${gameweekWords(gameweek)} points by category`);
 
 /** Last season's one line under the game log (spec/12; Craig, 6 Nov 2026), as the approved picture

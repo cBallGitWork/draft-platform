@@ -20,3 +20,10 @@ export const statColumnOf = (stat: string, ownStats: readonly OwnStat[] = []) =>
 export function categoryName(stat: string, ownStats: readonly OwnStat[] = []): string {
   return ownStats.find((own) => own.stat === stat)?.name ?? CATALOGUE_NAMES.get(stat) ?? stat;
 }
+
+/** The words' first plural, made one: "Key passes" → "Key pass", "Shots on target" → "Shot on
+ *  target"; "Dispossessed" has none. */
+const oneOf = (words: string) => words.replace(/\b(\w+?)(?:(ie)s|(ss|sh|ch)es|(?<!s)s)\b/, (_, stem: string, y?: string, hiss?: string) => `${stem}${y === undefined ? (hiss ?? "") : "y"}`);
+
+/** A stat's name as `count` of it reads: "1 key pass", "3 key passes". */
+export const countedName = (name: string, count: number): string => (count === 1 ? oneOf(name) : name);

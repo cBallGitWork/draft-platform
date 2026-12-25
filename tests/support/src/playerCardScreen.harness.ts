@@ -23,7 +23,7 @@ export const category = (stat: string, name: string, points: number, why: Why = 
 const atPosition = (position: "CAM" | "W", each: number): Why => ({ ...perAction(1, each), pricedBy: { by: "position", position } });
 const NINETY_MINUTES: Why = { actions: 90, value: { shape: "bands", earned: [{ atLeast: 60, points: 2 }] }, pricedBy: { by: "all" }, cut: null };
 export const CATEGORIES = [
-  category("goals_scored", "Goals scored", 5),
+  category("goals_scored", "Goals", 5),
   category("assists", "Assists", 4, atPosition("W", 4)),
   category("minutes", "Minutes", 2, NINETY_MINUTES),
   category("yellow_cards", "Yellow cards", 0, perAction(0, -1)),
@@ -73,7 +73,7 @@ export const NOT_ARRIVED: PlayedMatch = {
 export const AT_W: PlayedMatch = { ...PRICED, points: [PRICED.points[1]] };
 /** The game log's scoring columns, at CAM then W: clean sheets score at neither. */
 export const LOG_CATEGORIES: PlayerCard["categories"] = [
-  { stat: "goals_scored", shortCode: "G", name: "Goals scored", scoresAt: [true, true] },
+  { stat: "goals_scored", shortCode: "G", name: "Goals", scoresAt: [true, true] },
   { stat: "assists", shortCode: "A", name: "Assists", scoresAt: [true, true] },
   { stat: "clean_sheets", shortCode: "CS", name: "Clean sheets", scoresAt: [false, false] },
   { stat: "yellow_cards", shortCode: "YC", name: "Yellow cards", scoresAt: [true, true] },

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { FIRST_ROLE_OWN_STATS, FIRST_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
 import { DEFAULT_ROLES } from "../../../convex/lineup/roles";
+import { categoryName } from "../../../convex/scoring/categories";
 import { scoringChanges } from "../../../convex/scoring/patchChanges";
 import { scoreMatch } from "../../../convex/scoring/scoring";
 import { ROLE_BARS_MOST, validateScoringSet, type RoleScoring, type ScoringSet } from "../../../convex/scoring/scoringSet";
@@ -138,7 +139,9 @@ describe("the first values (docs/roles-first-values.md)", () => {
 
 test("a patch that changes a role says so in its notes, bars and mix", () => {
   const stored = structuredClone({ ...FIRST_SCORING, roles: [POACHER] }) as StoredScoringSet;
-  expect(scoringChanges(FIRST_SCORING, stored)).toEqual(["Poacher: now +1 at 2, +2 at 3, +3 at 4 of 2 × Att ibox goal + Att ibox target; −1 at 1, −2 at 4, −3 at 7 of Big chance missed"]);
+  expect(scoringChanges(FIRST_SCORING, stored)).toEqual([
+    `Poacher: now +1 at 2, +2 at 3, +3 at 4 of 2 × Att ibox goal + Att ibox target; −1 at 1, −2 at 4, −3 at 7 of ${categoryName("big_chance_missed")}`,
+  ]);
   expect(scoringChanges(stored, FIRST_SCORING)).toEqual(["Poacher: no longer scored"]);
 });
 
@@ -146,8 +149,8 @@ test("two roles of one name are told apart in patch notes by their position", ()
   const winger = (role: string) => ({ ...TARGET_MAN, role });
   const both = structuredClone({ ...FIRST_SCORING, roles: [winger("wideMidfieldPlaymaker"), winger("widePlaymaker")] }) as StoredScoringSet;
   expect(scoringChanges(FIRST_SCORING, both)).toEqual([
-    "Wide playmaker (wide midfield): now +1 at 4, +2 at 5, +3 at 6 of Aerial won; −1 at 5, −2 at 8, −3 at 11 of Aerial lost",
-    "Wide playmaker (attacking midfield, wide): now +1 at 4, +2 at 5, +3 at 6 of Aerial won; −1 at 5, −2 at 8, −3 at 11 of Aerial lost",
+    "Wide playmaker (wide midfield): now +1 at 4, +2 at 5, +3 at 6 of Headers won; −1 at 5, −2 at 8, −3 at 11 of Headers lost",
+    "Wide playmaker (attacking midfield, wide): now +1 at 4, +2 at 5, +3 at 6 of Headers won; −1 at 5, −2 at 8, −3 at 11 of Headers lost",
   ]);
 });
 

@@ -12,7 +12,7 @@ import { fixtureByCode } from "../football/matches/fixtures";
 import { positionsNow, type PositionsNow } from "../positions/playerPositions";
 import { EVERY_LEAGUE } from "../positions/positionSettings";
 import { matchStatsState, position } from "../schema";
-import { STAT_CATALOGUE } from "../scoring/statCatalogueList";
+import { DOUBLED_STATS, STAT_CATALOGUE } from "../scoring/statCatalogueList";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { inPremierLeague } from "../shared/competitions";
 import { adminOf } from "../shared/leagueAccess";
@@ -155,7 +155,7 @@ export const playerStatsOf = query({
     const row = await matchRecordOf(ctx, fixtureCode, playerCode);
     if (row === null) throw new Error(`The Matches tab asked for player ${playerCode} in match ${fixtureCode}, who has no record there`);
     const edits = (await handSetOf(ctx, fixtureCode)).filter((edit) => edit.playerCode === playerCode);
-    const held = new Set([...Object.keys(row.stats), ...edits.map(({ stat }) => stat)]);
+    const held = new Set([...Object.keys(row.stats).filter((stat) => !DOUBLED_STATS.has(stat)), ...edits.map(({ stat }) => stat)]);
     const stats = STAT_CATALOGUE.filter(({ stat }) => held.has(stat)).map(({ stat }) => statRowOf(row, stat, edits.find((edit) => edit.stat === stat)));
     return { locked: await isLocked(ctx, fixtureCode), stats };
   },

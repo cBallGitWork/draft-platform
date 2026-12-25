@@ -5,6 +5,7 @@ import { shownPosition } from "../../convex/positions/positionTables";
 import {
   ASSISTS, CLEAN_SHEETS, GOALS, GOALS_CONCEDED, KEY_PASSES, OWN_GOALS, PENALTIES_MISSED, PENALTIES_SAVED, RED_CARDS, SAVES, TACKLES_WON, YELLOW_CARDS,
 } from "../../convex/scoring/statKeys";
+import { countedName } from "../../convex/scoring/categories";
 import { signedWords } from "../../convex/shared/numberWords";
 import { fewestTeamsWords, leagueAverageWords, listSeparator, noHeadToHeadsTotalPointsWords } from "../shared/words";
 import { clockWords, fullTime, halfTime, noMatchThisWeekWords, overrideLabels, removeOverrideWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
@@ -221,7 +222,7 @@ const SCORED_STAT_WORDS: Record<string, { one: string; many: (count: number) => 
 };
 const scoredStatWords = ({ stat, name, count }: { stat: string; name: string; count: number }) => {
   const words = SCORED_STAT_WORDS[stat];
-  if (words === undefined) return `${count} ${name.toLowerCase()}`;
+  if (words === undefined) return `${count} ${countedName(name, count).toLowerCase()}`;
   return count === 1 ? words.one : words.many(count);
 };
 /** What earned or cost him points, then his role's and his team's instructions': "Goal, assist,

@@ -132,7 +132,7 @@ export const columns = {
   seasonPoints: { short: "Pts", long: `Season points ${underSiteScoringWords}` },
   goals: { short: "G", long: `${FIGURE_NAMES.goals} this season` },
   assists: { short: "A", long: `${FIGURE_NAMES.assists} this season` },
-  shotsOnTarget: { short: "SOT", long: `${FIGURE_NAMES.shotsOnTarget} this season` },
+  shotsOnTarget: { short: "SoT", long: `${FIGURE_NAMES.shotsOnTarget} this season` },
   roleFit: { short: ROLE_FIT_HEAD, long: ROLE_FIT_HEAD },
 } as const;
 
