@@ -7,6 +7,7 @@ import type { FlaggedStarter } from "../../convex/home/yourGameweek";
 import { DRAFT_LIST_MOST } from "../../convex/draft/draftLimits";
 import { AREA_PLAYER_WORDS, AREA_WORDS } from "../../convex/lineup/pitchWords";
 import type { Position } from "../../convex/positions/positionTables";
+import type { Line } from "../../convex/shared/lineNames";
 import type { TradedSide } from "../../convex/schema";
 import { UNREAD_COUNTED } from "../../convex/mail/mailLimits";
 import { andListWords, LOCALE } from "../../convex/shared/moments";
@@ -43,6 +44,9 @@ export const POSITION_NAMES: Record<Position, string> = {
   SS: "Second striker",
   ST: "Striker",
 };
+
+/** A classic league's position by name, for its chip's hover (convex/shared/lineNames.ts has the codes). */
+export const LINE_WORDS: Record<Line, string> = { GK: POSITION_NAMES.GK, DEF: "Defender", CM: "Midfielder", AM: POSITION_NAMES.CAM, FWD: "Forward" };
 
 /** What a role rewards and costs, in words, never figures (Craig, 2 Dec 2026): "Rewards tackles
  *  won and interceptions; costs dribbled past", on Tactics and in the Guide alike. */
@@ -263,6 +267,9 @@ export const menuWords = {
   mail: "Mail",
   draft: "Draft",
 } as const;
+/** The real competitions a league can play, by name. */
+export const PREMIER_LEAGUE_TITLE = "Premier League";
+export const SCOTTISH_PREMIERSHIP_TITLE = "Scottish Premiership";
 export const TABLE_TITLE = menuWords.table;
 export const MAIL_TITLE = menuWords.mail;
 /** The way to a gameweek's recap, from League home's recap and a recap letter in Mail (S16.2). */

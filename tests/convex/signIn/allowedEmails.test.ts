@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { EMAIL_MAX } from "../../../convex/signIn/allowedEmails";
+import { EMAIL_MAX } from "../../../convex/signIn/emailAddress";
 import { LISTED, signInDeployment } from "../../support/convex/signIn.harness";
 import type { TestConvex } from "../../support/convex/test.harness";
 

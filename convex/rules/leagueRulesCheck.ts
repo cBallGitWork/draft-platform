@@ -29,7 +29,7 @@ export class UnsoundRules extends Error {}
 export function checkLeagueRules(rules: LeagueRules, seasonGameweeks: number, maxTeams?: number): void {
   checkSquad(rules.squad);
   checkPitchLimits(rules.areaLimits, AREAS, (area) => `On the pitch, ${areaWords(area)}`, "areas'");
-  if (rules.lineLimits !== undefined) checkPitchLimits(rules.lineLimits, LINE_NAMES, (line) => `On the pitch, ${line}`, "lines'");
+  if (rules.lineLimits !== undefined) checkPitchLimits(rules.lineLimits, LINE_NAMES, (line) => `On the pitch, ${line}`, "positions'");
   checkPresets(rules.presets, rules.areaLimits);
   checkInstructions(instructionsOf(rules), rules.presets);
   if (rules.classics !== undefined) checkClassicFormations(rules.classics, rules.presets, instructionsOf(rules));

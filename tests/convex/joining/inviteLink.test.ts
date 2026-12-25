@@ -6,7 +6,7 @@ import { joiningRefusals } from "../../../convex/joining/joining";
 import { joinPath } from "../../../convex/joining/joiningShared";
 import { startingName } from "../../../convex/mail/letterWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { EMAIL_MAX } from "../../../convex/signIn/allowedEmails";
+import { EMAIL_MAX } from "../../../convex/signIn/emailAddress";
 import { COMMISSIONER, LEAGUE_NAME, actingAs, addManagers, eventsIn, onTheList, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { SITE_URL, UNLISTED, type SentEmail } from "../../support/convex/signIn.harness";
 import { expectRefused } from "../../support/convex/test.harness";

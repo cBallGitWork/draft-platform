@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { type Position, shownPosition } from "../../convex/positions/positionTables";
-import { POSITION_NAMES } from "../shared/words";
+import type { Line } from "../../convex/shared/lineNames";
+import { LINE_WORDS, noPositionWords, POSITION_NAMES } from "../shared/words";
 
 // A position's code on a square solid chip in its area's colour (plate.md, Marks: position chips):
 // the Tactics tab's Selection table, its panels and the formation window. Whole class strings, so
@@ -32,6 +33,12 @@ const CHIP_COLOURS: Record<Position, AreaColours> = {
   ST: ATTACK,
 };
 
+/** A classic league's positions, one to a player (spec/22 S22.3; the approved classic Tactics picture). */
+const LINE_COLOURS: Record<Line, AreaColours> = { GK: GOALKEEPER, DEF: DEFENCE, CM: MIDFIELD, AM: ATTACKING_MIDFIELD, FWD: ATTACK };
+
+/** A classic position's fill alone, for the rule under a man's name on the pitch. */
+export const lineFillOf = (line: Line) => LINE_COLOURS[line].fill;
+
 /** A chip's fill alone, for a mark in its colour with no code on it (a formation's thumbnail). */
 export const chipFillOf = (label: Position) => CHIP_COLOURS[label].fill;
 
@@ -49,6 +56,24 @@ export function PositionChip({ label, dimmed = false }: { label: Position; dimme
   return (
     <abbr title={POSITION_NAMES[label]} className={`inline-block min-w-chip px-1 text-center font-bold no-underline ${fill} ${ink}${dimmed ? ` ${DIMMED}` : ""}`}>
       {shownPosition(label)}
+    </abbr>
+  );
+}
+
+/** A classic league's chip for a player's position, or an empty outlined one, the same size, for a
+ *  player with none yet (S22.21). */
+export function LineChip({ line }: { line: Line | null }) {
+  if (line === null) {
+    return (
+      <abbr title={noPositionWords} className="inline-block min-w-chip px-1 no-underline outline-1 -outline-offset-1 outline-soft">
+        &nbsp;
+      </abbr>
+    );
+  }
+  const { fill, ink } = LINE_COLOURS[line];
+  return (
+    <abbr title={LINE_WORDS[line]} className={`inline-block min-w-chip px-1 text-center font-bold no-underline ${fill} ${ink}`}>
+      {line}
     </abbr>
   );
 }

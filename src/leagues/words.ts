@@ -50,6 +50,12 @@ export const noTeamCellWords = "None";
 /** Between a league's teams and its most, each its own figure: "6 of 8". */
 export const teamsOfMostWords = " of ";
 
+/** The tabs of "Create a league" (docs/design/approved/leagues-new), each its panel's title. */
+export const NEW_LEAGUE_TABS = ["league", "game", "commissioner"] as const;
+export type NewLeagueTab = (typeof NEW_LEAGUE_TABS)[number];
+export const newLeagueTabWords: Record<NewLeagueTab, string> = { league: "League", game: "Game", commissioner: "Commissioner" };
+export const newLeagueTabsLabel = "Create a league, by tab";
+
 /** The admin's "Create a league" form. */
 export const newLeagueLabels = {
   name: "League name",
@@ -57,8 +63,28 @@ export const newLeagueLabels = {
   commissionerEmail: "Commissioner's email",
   /** With no commissioner (spec/01 S01.1), the email field names the set-up manager. */
   setUpEmail: "Set-up manager's email",
-  noCommissioner: "No commissioner. The set-up manager runs the league until the draft starts, then the settings lock.",
+  gameMode: "Game mode",
+  competitions: "Competitions",
+  noCommissioner: "The set-up manager runs the league until the draft starts, then the settings lock.",
   create: "Create the league",
+} as const;
+
+/** The game modes (spec/22 S22.1), and what each is, under the keys. */
+export const GAME_MODES = ["normal", "classic"] as const;
+export type GameModeKey = (typeof GAME_MODES)[number];
+export const gameModeWords: Record<GameModeKey, string> = { normal: "Normal", classic: "Classic" };
+export const gameModeHints: Record<GameModeKey, string> = {
+  normal: "Managers set a formation, a role for each player and team instructions.",
+  classic: "Managers pick any eleven inside each position's limits. Its own scoring. No formations, roles or team instructions.",
+};
+export const gameModeFixedWords = "Can't be changed once the league is made.";
+
+/** What Create the league still needs, beside it while it is greyed: the first thing missing. */
+export const needsWords = {
+  name: "Needs a league name",
+  maxTeams: `Needs a maximum of ${FEWEST_TEAMS} to ${MOST_TEAMS} teams`,
+  commissionerEmail: "Needs a commissioner's email",
+  setUpEmail: "Needs a set-up manager's email",
 } as const;
 
 /** Why the commissioner's sign-in link didn't go, for each answer but "check your email". */
@@ -73,7 +99,7 @@ export const unsentLink = (email: string, reason: string) =>
 
 export const maxTeamsHint = `${FEWEST_TEAMS} to ${MOST_TEAMS}. The commissioner can change it later, but never below the teams already in.`;
 export const leagueNameHint = `Up to ${LEAGUE_NAME_MAX} characters.`;
-/** Under Create the league, true for a commissioner new to the site or not (Craig, 11 Nov 2026, #1498). */
+/** Under the commissioner's email, true for a commissioner new to the site or not (Craig, 11 Nov 2026, #1498). */
 export const createLeagueHint = "New to the site? We email a link.";
 
 /** When creating failed before the server could say why: the connection, or the server itself. */

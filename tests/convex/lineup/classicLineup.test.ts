@@ -79,7 +79,7 @@ describe("a classic league's lineup", () => {
 
     expect(() => checkLeagueRules(rulesWith({ lineLimits: sixAtTheBack }), PL_GAMEWEEKS)).not.toThrow();
     expect(() => checkLeagueRules(rulesWith({ lineLimits: { ...sixAtTheBack, DEF: { minimum: 10, maximum: 10 } } }), PL_GAMEWEEKS)).toThrow(
-      "The lines' minimums on the pitch add up to 12, more than the 11 who start.",
+      "The positions' minimums on the pitch add up to 12, more than the 11 who start.",
     );
     expect(() => checkLeagueRules(rulesWith({ lineLimits: { ...sixAtTheBack, AM: { minimum: 2, maximum: 1 } } }), PL_GAMEWEEKS)).toThrow(
       "On the pitch, AM's minimum, 2, is above its maximum, 1.",

@@ -4,19 +4,19 @@ import { assistWords } from "../../convex/football/matches/commentary";
 import { DAY_MS, seasonName, seasonStartYear } from "../../convex/shared/time";
 import type { TableLine } from "../../convex/football/competitionTable/tableLines";
 import type { OtherPoints } from "../../convex/match/otherPoints";
-import { lastSeasonPointsColumn, listSeparator, menuWords, noFigureWords, notHeldLabel, possessive, roleLineLabel, signedWords, STAT_WORD, statColumns, statNames } from "../shared/words";
+import { lastSeasonPointsColumn, listSeparator, menuWords, noFigureWords, notHeldLabel, possessive, PREMIER_LEAGUE_TITLE, roleLineLabel, signedWords, STAT_WORD, statColumns, statNames } from "../shared/words";
 import { ascendingGlyph, backWords, descendingGlyph } from "../shared/controls/words";
 import { awayWords, homeWords, overrideWords, ownGoalWords, versusWords } from "../shared/match/words";
 import { dateWords, gameweekColumn, gameweekShort, gameweekWords, seasonShortWords, timeOfDayWords } from "../shared/when/words";
 
 export { goalsWords, liveWords, scoreWords, versusWords } from "../shared/match/words";
+export { PREMIER_LEAGUE_TITLE } from "../shared/words";
 /** Goals for less against, signed: "+4", "−3", "0", as the league table signs its difference. */
 export { signedWords as goalDifferenceWords } from "../shared/words";
 
 /** The section's heading, read out only: its plate is the competitions' tabs (spec/18; the
  *  approved picture). */
 export const FOOTBALL_TITLE = menuWords.football;
-export const PREMIER_LEAGUE_TITLE = "Premier League";
 /** The real competitions a league can play, each a tab on the section's plate (spec/18: "a tab
  *  for each competition it plays"). Only the Premier League feeds the site yet: the Scottish
  *  Premiership's tab comes when its fixtures and table do (#1391). */

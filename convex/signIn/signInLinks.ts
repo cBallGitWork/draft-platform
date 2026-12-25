@@ -1,7 +1,8 @@
 import { v, type Infer } from "convex/values";
 import { api, internal } from "../_generated/api";
 import { action, internalMutation, type ActionCtx, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { isAllowed, isEmailAddress, normaliseEmail, userByEmail } from "./allowedEmails";
+import { isAllowed, userByEmail } from "./allowedEmails";
+import { isEmailAddress, normaliseEmail } from "./emailAddress";
 import { appPathOrNone } from "./nextPath";
 import { signInReply, type SignInReply } from "./signInReplies";
 import { anEmailLeftToday, countTodaysEmail, type EmailKind } from "../outbound/emailLimit";

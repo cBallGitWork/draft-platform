@@ -9,6 +9,7 @@ import type { Area } from "../../convex/lineup/pitch";
 import type { LeagueRules, TradeReview, WEEKDAYS } from "../../convex/rules/leagueRulesShape";
 import type { DoubleGameweekRule } from "../../convex/scoring/values";
 import { capitalised, screenMoment, twelveHourWords } from "../../convex/shared/moments";
+import type { Line } from "../../convex/shared/lineNames";
 import { hoursWords } from "../../convex/shared/time";
 import type { TieBreak } from "../../convex/table/standings";
 import { REVIEW_MS } from "../../convex/trades/tradeLimits";
@@ -71,6 +72,12 @@ export const noMaximumWords = "no max";
 export const blankAreaMinimumWords = (area: Area) => noNumberWords(areaMinimumLabel(area), "put 0");
 export const blankFewestStartingWords = (area: Area) => noNumberWords(fewestStartingLabel(area), "put 0");
 export const blankMostStartingWords = (area: Area) => noNumberWords(mostStartingLabel(area));
+/** A classic league's limits, one position to a row (docs/design/approved/settings/1440-squad-classic.png). */
+export const lineLimitsLabel = "Each position";
+export const fewestLineLabel = (line: Line) => `${line}, fewest starting`;
+export const mostLineLabel = (line: Line) => `${line}, most starting`;
+export const blankFewestLineWords = (line: Line) => noNumberWords(fewestLineLabel(line), "put 0");
+export const blankMostLineWords = (line: Line) => noNumberWords(mostLineLabel(line));
 export const clubLimitLabel = "Players from one club";
 /** The club limit's tick: "At most" on screen, read out whole. */
 export const clubMaximumShown = atMostWords;

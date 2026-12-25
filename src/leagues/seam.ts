@@ -4,8 +4,8 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type { Change } from "../shared/refusal";
 
-/** With `noCommissioner`, `commissionerEmail` names the league's set-up manager (spec/01 S01.1). */
-type NewLeague = { name: string; maxTeams: number; commissionerEmail: string; noCommissioner: boolean };
+/** `classic` is its game mode, set for good (spec/22 S22.2). With `noCommissioner`, `commissionerEmail` names the league's set-up manager (spec/01 S01.1). */
+type NewLeague = { name: string; maxTeams: number; commissionerEmail: string; noCommissioner: boolean; classic: boolean };
 
 export type LeaguesSeam = {
   /** Creates a league (the admin only). */

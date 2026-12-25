@@ -52,6 +52,7 @@ const SETTINGS_TAB_OF: Partial<Record<string, SettingsLetterTab>> = {
   gamesPerGameweek: "fixtures",
   squad: "squad",
   areaLimits: "squad",
+  lineLimits: "squad",
   draft: "draft",
   waivers: "waivers",
   trades: "trades",

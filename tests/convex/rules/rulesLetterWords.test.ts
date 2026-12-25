@@ -54,3 +54,20 @@ test("S16.5: names only the fields and areas of a setting that changed", () => {
 test("S16.5: a letter filed before it told from what to what still names the parts", () => {
   expect(changed({ changed: ["presets"] })).toBe("Ann changed the league's formations, from gameweek 9.");
 });
+
+test("S16.5: a classic league's letter names each position whose limit changed (S22.9)", () => {
+  const limit = { minimum: 1, maximum: 3 };
+  const lineLimits = { GK: limit, DEF: limit, CM: limit, AM: limit, FWD: limit };
+  const body = changed({
+    changed: ["lineLimits"],
+    was: { lineLimits },
+    now: { lineLimits: { ...lineLimits, DEF: { minimum: 3, maximum: 5 } } },
+  });
+
+  expect(body.split("\n")).toEqual([
+    "Ann changed the league's limits for each position, from gameweek 9.",
+    "",
+    "The fewest DEF starting changes from 1 to 3.", // one-home-ok: pins the exact words a manager reads
+    "The most DEF starting changes from 3 to 5.", // one-home-ok: pins the exact words a manager reads
+  ]);
+});

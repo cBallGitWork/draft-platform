@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { lineLimitsOf } from "../../../convex/rules/firstRules";
 import type { LeagueSettings } from "../../../convex/rules/leagueSettingsPart";
 import { HELD_FIRST_RULES, holdGameweeks, NEXT, rulesIn, rulesRevision } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
@@ -56,5 +57,43 @@ describe("each area's fewest and most starting (S03.10)", () => {
     const changed = { ...FIRST, attack: { minimum: 0, maximum: 11 } };
     await changeTo(changed);
     expect((await rulesIn(t, leagueId, NEXT)).areaLimits).toEqual(changed);
+  });
+});
+
+describe("a classic league's fewest and most starting, by position (S22.9)", () => {
+  const FIRST_LINES = lineLimitsOf(HELD_FIRST_RULES);
+  let t: TestConvex;
+  let leagueId: Id<"leagues">;
+  beforeEach(async () => {
+    ({ t, leagueId } = await freshLeague({ classic: true, before: (t) => holdGameweeks(t, { next: NEXT }) }));
+  });
+  const runner = () => actingAs(t, COMMISSIONER);
+  const settings = async () => (await (await runner()).query(api.rules.leagueSettings.settings, { leagueId })).part;
+  const saveSettings = async (change: Partial<LeagueSettings>) =>
+    (await runner()).mutation(api.rules.leagueSettings.changeSettings, { leagueId, settings: { ...(await settings()), ...change }, revision: await rulesRevision(t, leagueId) });
+
+  test("read as the first limits until one is changed, and saved with a letter naming them alone", async () => {
+    expect((await settings()).lineLimits).toEqual(FIRST_LINES);
+    const lineLimits = { ...FIRST_LINES, DEF: { minimum: 4, maximum: 5 } };
+    await saveSettings({ lineLimits });
+
+    expect((await rulesIn(t, leagueId, NEXT)).lineLimits).toEqual(lineLimits);
+    expect((await eventsIn(t, leagueId)).at(-1)).toMatchObject({ kind: "rulesChanged", changed: ["lineLimits"], was: { lineLimits: FIRST_LINES }, now: { lineLimits } });
+  });
+
+  test("another setting saved beside them names itself alone", async () => {
+    await saveSettings({ maxPerClub: 3 });
+    expect((await eventsIn(t, leagueId)).at(-1)).toMatchObject({ kind: "rulesChanged", changed: ["squad"] });
+  });
+
+  test("refuse minimums no eleven can meet, with the reason", async () => {
+    const lineLimits = { ...FIRST_LINES, DEF: { minimum: 5, maximum: 5 }, CM: { minimum: 5, maximum: 5 } };
+    await expectRefused(saveSettings({ lineLimits }), "The positions' minimums on the pitch add up to 12, more than the 11 who start.");
+  });
+
+  test("a league that isn't classic has none to read or save", async () => {
+    const other = await freshLeague({ before: (t) => holdGameweeks(t, { next: NEXT }) });
+    const { part } = await (await actingAs(other.t, COMMISSIONER)).query(api.rules.leagueSettings.settings, { leagueId: other.leagueId });
+    expect(part.lineLimits).toBeUndefined();
   });
 });

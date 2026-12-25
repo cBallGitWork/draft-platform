@@ -1,5 +1,6 @@
 import { v, type Infer } from "convex/values";
-import { draftRulesOf, drawRulesOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
+import { draftRulesOf, drawRulesOf, lineLimitsOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
+import { isClassic } from "./gameMode";
 import { squadMaximumOf } from "./squadMaximums";
 import { sortedJson } from "../shared/sortedJson";
 import { draftRulesShape, leagueRulesShape, tradeRulesShape, waiverRulesShape, type LeagueRules } from "./leagueRulesShape";
@@ -28,6 +29,9 @@ export const leagueSettingsShape = v.object({
   maxPerClub: squad.maxPerClub,
   /** Each area's fewest and most on the pitch (spec/03, S03.10). */
   areaLimits: rules.areaLimits,
+  /** A classic league's in place of those: each line's fewest and most on the pitch (spec/22 S22.9);
+   *  absent in any other league. */
+  lineLimits: rules.lineLimits,
   draft: draftRulesShape,
   trades: tradeRulesShape,
   /** The waiver order's type and the runs (spec/03, spec/08; #1200). */
@@ -48,6 +52,7 @@ export const leagueSettingsOf = (rules: LeagueRules): LeagueSettings => ({
   minimumByArea: rules.squad.minimumByArea,
   maxPerClub: rules.squad.maxPerClub,
   areaLimits: rules.areaLimits,
+  ...(isClassic(rules) && { lineLimits: lineLimitsOf(rules) }),
   draft: draftRulesOf(rules),
   trades: tradeRulesOf(rules),
   waivers: rules.waivers,

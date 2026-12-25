@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { EMAIL_MAX } from "../../../convex/signIn/allowedEmails";
+import { EMAIL_MAX } from "../../../convex/signIn/emailAddress";
 import { FEWEST_TEAMS, MOST_TEAMS } from "../../../convex/leagues/leagueLimits";
 import {
   ADMIN,
