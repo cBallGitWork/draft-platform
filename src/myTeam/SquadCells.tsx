@@ -1,10 +1,10 @@
 import type { HisFlag } from "../shared/words";
-import { StatusMark } from "../ui/StatusMark";
+import { StatusChip } from "../ui/StatusChip";
 import type { TeamSquad } from "./seam";
 import {
   difficultyNotRatedWords,
+  chipWords,
   figureWords,
-  flagWords,
   nextFixtureLong,
   nextFixtureShort,
   noFigureWords,
@@ -20,15 +20,15 @@ import {
 
 type Row = TeamSquad["players"][number];
 
-/** A player panel's line on a man out or doubtful, his chip and its words (S12.8); none for one who
- *  can play. */
+/** A player panel's line on a man out, doubtful or with no game, his chip and its words (S12.8,
+ *  S05.58); none for one who can play. */
 export function StatusLine({ player }: { player: HisFlag }) {
-  const words = flagWords(player);
+  const words = chipWords(player);
   if (words === null) return null;
   return (
     <p className="flex items-center gap-2 px-3 py-1">
       {/* A doubt's chip is a word, so it needs the room; a cross or a card is square. */}
-      <StatusMark flag={player} className={`h-5 shrink-0 ${player.availability === "doubtful" ? "w-10" : "w-5"}`} />
+      <StatusChip flag={player} className={`h-5 shrink-0 ${player.availability === "doubtful" ? "w-10" : "w-5"}`} />
       <span>{words}</span>
     </p>
   );

@@ -6,7 +6,7 @@ import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { playerCardPath } from "../playerCard/paths";
 import { PositionChip } from "../ui/PositionChip";
 import { ShortlistStar } from "../ui/StarRating";
-import { StatusMark } from "../ui/StatusMark";
+import { StatusChip } from "../ui/StatusChip";
 import { NextMatches } from "../myTeam/SquadCells";
 import { cellClassOf, ColumnHeads, SORTED, type ColumnWords } from "../ui/ColumnHeads";
 import { ClubTag } from "../ui/ClubName";
@@ -180,7 +180,7 @@ function PlayerCell({
             <Link to={playerCardPath(leagueId, player.code)} onClick={(event) => event.stopPropagation()} className="inline-flex min-h-tap min-w-tap items-center font-semibold text-lead lg:min-h-0 lg:min-w-0">
               {player.name}
             </Link>
-            <StatusMark flag={beside.flags.get(player.code)} className="size-3 shrink-0" />
+            <StatusChip flag={beside.flags.get(player.code)} className="size-3 shrink-0" />
             {shortlisted && <ShortlistStar label={shortlistedLabel} />}
             <ClubTag club={player.club} className="text-soft" />
           </span>

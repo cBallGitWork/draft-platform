@@ -7,7 +7,7 @@ import { RoleRuns } from "../../../ui/pitch/RoleRuns";
 import { cellGridOf, EVEN_ROWS, ROWS_DRAWN, rowLayoutOf } from "../../../ui/pitch/rowLayout";
 import { Shirt } from "../../../ui/pitch/Shirt";
 import { StarRating } from "../../../ui/StarRating";
-import { StatusMark } from "../../../ui/StatusMark";
+import { StatusChip } from "../../../ui/StatusChip";
 import { menuGlyph } from "../../../shared/controls/words";
 import { markOf } from "../focusMarks";
 import { pitchChipOf, type PitchChip } from "./pitchChip";
@@ -192,7 +192,7 @@ function PlayerBlock({
       <span className="flex justify-center">
         <span className="relative flex">
           <Shirt number={player.number} clubCode={player.clubCode} goalkeeper={cell.area === GOALKEEPER_AREA} size="size-pitch-shirt" />
-          <StatusMark flag={player} className="absolute top-0 left-full size-3" />
+          <StatusChip flag={player} className="absolute top-0 left-full size-3" />
         </span>
       </span>{" "}
       <span title={player.name} className={`px-px py-px text-center leading-pitch-role font-semibold text-balance wrap-anywhere ${isPicked ? "bg-fact text-ground" : "bg-name-plate"}`}>

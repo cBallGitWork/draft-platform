@@ -1,4 +1,4 @@
-import { StatusMark } from "../../ui/StatusMark";
+import { StatusChip } from "../../ui/StatusChip";
 import { Link } from "@tanstack/react-router";
 import { cellKey, GOALKEEPER_AREA, LANES, sameCell } from "../../../convex/lineup/pitch";
 import { presetNameOf } from "../../../convex/lineup/presets";
@@ -94,7 +94,7 @@ function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; pla
                   <span className="max-w-full text-center text-small wrap-break-word font-semibold">{plates.get(starter.playerCode)}</span>
                   <span className="font-bold text-figure">{points}</span>
                 </span>
-                <StatusMark flag={players.get(starter.playerCode)} className={`${ELEVEN_MARK} absolute top-0 right-0`} />
+                <StatusChip flag={players.get(starter.playerCode)} className={`${ELEVEN_MARK} absolute top-0 right-0`} />
               </span>
             </li>
           );
@@ -119,7 +119,7 @@ function ElevenBench({ tactics, players }: { tactics: OpenTactics; players: Read
               <span aria-hidden="true" className="text-muted">
                 {benchShort(index + 1)}
               </span>
-              <StatusMark flag={players.get(code)} className={ELEVEN_MARK} />
+              <StatusChip flag={players.get(code)} className={ELEVEN_MARK} />
             </span>
             <span aria-hidden="true" className="block text-small wrap-break-word font-semibold">
               {plates[index]}

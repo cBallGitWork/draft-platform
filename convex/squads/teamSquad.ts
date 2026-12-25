@@ -6,7 +6,7 @@ import { positionRank } from "../positions/positionTables";
 import { clubRecord, position } from "../schema";
 import { managerOf } from "../shared/leagueAccess";
 import { premierLeagueOnly } from "../shared/competitions";
-import { flagOf, playerFlagShape } from "../shared/playerAvailability";
+import { chipFlagOf, chipFlagShape, clubsPlayingNext } from "../shared/playerAvailability";
 import { clubsByCode, hasLeft, type Clubs } from "../football/clubs/players";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
 import { CLEAN_SHEETS, EVENT_STATS, MINUTES_STAT, SAVES } from "../stats/matchRecords";
@@ -104,8 +104,8 @@ const squadRow = v.object({
   rolePoints: v.union(v.number(), v.null()),
   /** His season's stats, or null while no season has any totals held. */
   stats: v.union(seasonStats, v.null()),
-  /** Whether he can play, and why not (spec/06, Availability). */
-  ...playerFlagShape.fields,
+  /** Whether he can play, and why not (spec/06, Availability), and whether he has no game. */
+  ...chipFlagShape.fields,
   /** No minutes in his club's last few finished gameweeks (notPlaying.ts `notPlayingOf`), so tagged
    *  (spec/05 `S05.83`). */
   notPlaying: v.boolean(),
@@ -166,12 +166,13 @@ export const ofMyTeam = query({
       ctx,
       held.map(({ player }) => player.code),
     );
+    const clubsPlaying = await clubsPlayingNext(ctx);
     const players = await Promise.all(
       held.map(async ({ row, player }) => {
         const positions = await positionsOfNow(player.code);
         const stats = season === null ? null : squadStats(await playerSeasonTotals(ctx, season, player.code));
         const seasonPoints = seasonPointsOf(player.code, positions, await lineOf(player.code));
-        return { player, number: shirtNumber(row.number, player), positions, club: await clubs(player.clubCode), matches: await price(player.code, positions), stats, seasonPoints, flag: await flagOf(ctx, player) };
+        return { player, number: shirtNumber(row.number, player), positions, club: await clubs(player.clubCode), matches: await price(player.code, positions), stats, seasonPoints, flag: await chipFlagOf(ctx, player, clubsPlaying) };
       }),
     );
     const clubCodes = new Set(players.map(({ player }) => player.clubCode));

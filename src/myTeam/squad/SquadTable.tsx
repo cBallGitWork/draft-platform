@@ -6,9 +6,9 @@ import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
 import { Placeholder } from "../../ui/Placeholder";
 import { PointsFigure } from "../../ui/PointsFigure";
 import { PositionChipRow } from "../../ui/PositionChip";
-import { flagWords, unheldPlayerWords } from "../../shared/words";
+import { chipWords, unheldPlayerWords } from "../../shared/words";
 import type { TeamSquad } from "../seam";
-import { StatusMark } from "../../ui/StatusMark";
+import { StatusChip } from "../../ui/StatusChip";
 import { NextMatches, NotPlayingTag } from "../SquadCells";
 import { PositionMarks, type PositionMark } from "../tactics/positionMarks";
 import { benchWords, figureWords, lastGameweekLong, noPointsWords, noStatsWords, openPanelLabel, squadColumns, squadTableLabel, goneWords } from "./words";
@@ -148,8 +148,8 @@ export function PlayerCell({ className, player, starts, marks, isSelected, onSel
         {!starts && <span className="sr-only">, {benchWords}</span>}
       </button>{" "}
       <ClubTag club={player.club} className="font-normal text-muted" />
-      {flagWords(player) !== null && " "}
-      <StatusMark flag={player} className="size-3 align-middle" />
+      {chipWords(player) !== null && " "}
+      <StatusChip flag={player} className="size-3 align-middle" />
       <NotPlayingTag player={player} />
       <PositionMarks marks={marks} />
       {player.gone && <span className="block font-normal text-event">{goneWords}</span>}

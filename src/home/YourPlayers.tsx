@@ -8,7 +8,7 @@ import { matchPath } from "../competition/paths";
 import { hasKickedOff, PlayedState } from "../ui/match/PlayedState";
 import { goalsWords } from "../shared/match/words";
 import { PanelNote } from "../ui/Panel";
-import { StatusMark } from "../ui/StatusMark";
+import { StatusChip } from "../ui/StatusChip";
 import { FoldingPanel } from "./FoldingPanel";
 import { PanelLink } from "./PanelLink";
 import type { LeagueHome } from "./seam";
@@ -103,7 +103,7 @@ export function SquadNewsPanel({ leagueId, news }: { leagueId: Id<"leagues">; ne
           {news.map((player) => (
             <li key={player.playerCode} className="flex gap-3 border-b border-panel-rule px-3 py-2">
               <span aria-hidden="true" className="flex shrink-0 items-center">
-                <StatusMark flag={player} className="size-3" />
+                <StatusChip flag={player} className="size-3" />
               </span>
               <Link to={playerCardPath(leagueId, player.playerCode)} className="inline-flex min-h-tap w-24 shrink-0 items-center font-semibold lg:min-h-0">
                 {player.name}

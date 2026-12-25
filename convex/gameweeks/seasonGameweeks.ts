@@ -43,6 +43,18 @@ export async function startedGameweeks(ctx: QueryCtx, season: number): Promise<n
   return (await startRowsOf(ctx, season)).map(({ gameweek }) => gameweek);
 }
 
+/** The first gameweek of the newest season held that hasn't gone final (S14.41): the one under way,
+ *  or the next to start. A man's no game mark is for it (Craig, 24 Dec 2026, on #2669: always for the
+ *  next gameweek still to play). Null once every gameweek has gone final, or while none is held. */
+export async function gameweekStillToPlay(ctx: QueryCtx): Promise<number | null> {
+  const season = await heldGameweeksSeason(ctx);
+  if (season === undefined) return null;
+  const final = new Set((await startRowsOf(ctx, season)).flatMap(({ gameweek, finalAt }) => (finalAt === undefined ? [] : [gameweek])));
+  const count = await seasonGameweekCount(ctx);
+  for (let gameweek = 1; gameweek <= count; gameweek++) if (!final.has(gameweek)) return gameweek;
+  return null;
+}
+
 /** The held row of a round a feed sent, or null: its own competition's and season's, never
  *  another's round of the same number. */
 export function heldRound(ctx: QueryCtx, { competition, season, number }: Pick<Doc<"rounds">, "competition" | "season" | "number">): Promise<Doc<"rounds"> | null> {

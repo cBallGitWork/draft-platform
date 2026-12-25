@@ -1,5 +1,5 @@
 import { v, type Infer } from "convex/values";
-import { flagOf, playerFlagShape } from "../shared/playerAvailability";
+import { chipFlagFrom, chipFlagOf, chipFlagShape, clubsPlayingNext, UNFLAGGED } from "../shared/playerAvailability";
 import { query } from "../_generated/server";
 import { cardLinesIn } from "../positions/playerLines";
 import { positionListFrom } from "../positions/playerPositions";
@@ -53,8 +53,8 @@ const squadPlayer = v.object({
   lastGameweeks: v.array(v.union(v.number(), v.null())),
   starts: v.number(),
   minutes: v.number(),
-  /** Whether he can play, and why not. */
-  ...playerFlagShape.fields,
+  /** Whether he can play, and why not, and whether he has no game. */
+  ...chipFlagShape.fields,
 });
 export type SquadPlayer = Infer<typeof squadPlayer>;
 
@@ -84,7 +84,8 @@ export const ofClub = query({
     const club = await findClubByCode(ctx, clubCode);
     if (club === null || !isCurrent(club)) return null;
     const players = await currentScoutingPlayersAt(ctx, clubCode);
-    const flags = new Map(await Promise.all((await currentPlayersAt(ctx, clubCode)).map(async (player) => [player.code, await flagOf(ctx, player)] as const)));
+    const clubsPlaying = await clubsPlayingNext(ctx);
+    const flags = new Map(await Promise.all((await currentPlayersAt(ctx, clubCode)).map(async (player) => [player.code, await chipFlagOf(ctx, player, clubsPlaying)] as const)));
     const codes = players.map(({ code }) => code);
     const ownerOf = await ownerTeamsIn(ctx, leagueId);
     const onWaiversOf = await onWaiversIn(ctx, leagueId, ownerOf);
@@ -114,7 +115,7 @@ export const ofClub = query({
         lastGameweeks: pointsIn.map((of) => of(player.code, pricedAt, line)),
         starts: totals[STARTS_STAT] ?? 0,
         minutes: totals[MINUTES_STAT] ?? 0,
-        ...(flags.get(player.code) ?? { availability: "available", availabilityReason: null }),
+        ...(flags.get(player.code) ?? chipFlagFrom({ availability: UNFLAGGED, availabilityReason: null }, clubCode, clubsPlaying)),
       };
     };
     const appearancesOf = new Map(players.map((player) => [player.code, player.totals?.season === season ? (player.totals.stats.appearances ?? 0) : 0]));

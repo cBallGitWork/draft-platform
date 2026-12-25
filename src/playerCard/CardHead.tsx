@@ -11,7 +11,7 @@ import { ClubMark } from "../ui/ClubName";
 import { OwnerName } from "../ui/OwnerName";
 import { PositionChips } from "../ui/PositionChip";
 import { Shirt } from "../ui/pitch/Shirt";
-import { StatusMark } from "../ui/StatusMark";
+import { StatusChip } from "../ui/StatusChip";
 import { seasonFigures } from "./gameLog";
 import type { PlayerCard, PlayerCardSeam } from "./seam";
 import { ScoutAction } from "../scouting/scouts/ScoutAction";
@@ -47,7 +47,7 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
           <h1 id={titleId} className="text-title display-face">
             {card.fullName}
           </h1>
-          <StatusMark flag={card} className="h-5 w-10 shrink-0" />
+          <StatusChip flag={card} className="h-5 w-10 shrink-0" />
           {card.gone && <span className="text-event">{goneWords}</span>}
         </span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">

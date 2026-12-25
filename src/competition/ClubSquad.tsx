@@ -6,7 +6,7 @@ import { ColumnHeads } from "../ui/ColumnHeads";
 import { OwnerName } from "../ui/OwnerName";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
 import { PointsFigure } from "../ui/PointsFigure";
-import { StatusMark } from "../ui/StatusMark";
+import { StatusChip } from "../ui/StatusChip";
 import { PositionChip, PositionChips } from "../ui/PositionChip";
 import type { ClubSquad, SquadPlayer } from "./seam";
 import {
@@ -93,7 +93,7 @@ function SquadRow({ leagueId, player, squad, startsGroup, open }: { leagueId: Id
           >
             {player.fullName}
           </Link>
-          <StatusMark flag={player} className="size-3" />
+          <StatusChip flag={player} className="size-3" />
         </span>
       </th>
       <td className={cellClasses("owner")}>
