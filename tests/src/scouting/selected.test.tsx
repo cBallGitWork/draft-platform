@@ -5,6 +5,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { categoryName } from "../../../convex/scoring/categories";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
 import type { Stats } from "../../../convex/stats/statTotals";
 import { bidInWords, pickUpWords, withdrawWords } from "../../../src/playerCard/words";
@@ -21,7 +22,6 @@ import {
   notRankedWords,
   panelMinutesWords,
   panelSeasonPointsWords,
-  PER90_STAT_NAMES,
   per90Words,
   percentileLabel,
   periodLabel,
@@ -176,11 +176,11 @@ describe("his figures per 90", () => {
     const panel = panelOf("AM");
     expect(within(panel).getByText(per90Words("season"))).toBeTruthy();
     expect(within(panel).getByText(versusWords("attackingMidfield"))).toBeTruthy();
-    const goals = rowIn(panel, PER90_STAT_NAMES.goals_scored);
+    const goals = rowIn(panel, categoryName("goals_scored"));
     expect(within(goals).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["1", "", "100"]);
     const bar = within(goals).getByRole("img", { name: percentileLabel(100, "attackingMidfield") });
     expect(bar.getAttribute("title")).toBe(percentileLabel(100, "attackingMidfield"));
-    expect(within(rowIn(panel, PER90_STAT_NAMES.total_att_assist)).getAllByRole("cell").at(-1)!.textContent).toBe("50");
+    expect(within(rowIn(panel, categoryName("total_att_assist"))).getAllByRole("cell").at(-1)!.textContent).toBe("50");
   });
 
   it.each([
@@ -198,7 +198,7 @@ describe("his figures per 90", () => {
     await userEvent.click(rowOf("Rice"));
     const panel = panelOf("DM");
     expect(within(panel).getByText(notRankedWords)).toBeTruthy();
-    expect(within(rowIn(panel, PER90_STAT_NAMES.goals_scored)).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["0.5", "", noFigureWords]);
+    expect(within(rowIn(panel, categoryName("goals_scored"))).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["0.5", "", noFigureWords]);
     expect(within(panel).queryByRole("img", { name: /percentile/ })).toBeNull();
   });
 
@@ -207,7 +207,7 @@ describe("his figures per 90", () => {
     await userEvent.selectOptions(screen.getByRole("combobox", { name: statLabel }), "Saves");
     await userEvent.click(rowOf("Palmer"));
     expect(app.scouting.usePer90.mock.lastCall).toEqual([league.leagueId, PALMER.code, "saves", "season"]);
-    expect(within(panelOf("AM")).getByRole("rowheader", { name: PER90_STAT_NAMES.saves })).toBeTruthy();
+    expect(within(panelOf("AM")).getByRole("rowheader", { name: categoryName("saves") })).toBeTruthy();
   });
 });
 
