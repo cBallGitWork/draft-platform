@@ -19,7 +19,7 @@ import { newVersionWords, reloadWords } from "../../src/shared/words";
 import { timeOfDayWords } from "../../src/shared/when/words";
 import { fakeRelease } from "../support/e2eRelease";
 import { freshPage, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
-import { commissionerReleases, firstStarterName, onTactics, ROLE_BUTTON, squadTable, starters } from "../support/e2eSquads";
+import { commissionerReleases, onTactics, ROLE_BUTTON, pitchStarters, squadTable, starterName } from "../support/e2eSquads";
 
 /** The line a save leaves, whatever time it landed. */
 const SAVED_START = savedWords(0).split(timeOfDayWords(0))[0];
@@ -102,7 +102,7 @@ test("S05.36 S05.12 S05.45 S05.25 S12.13: Bob's formation, preset and role hold 
   await expect(bar).toBeVisible({ timeout: WAIT_MS });
   await bar.getByRole("button", { name: reloadWords }).click();
   await expect(bar).toHaveCount(0);
-  await expect(starters(page)).toHaveCount(STARTER_COUNT, { timeout: WAIT_MS });
+  await expect(pitchStarters(page)).toHaveCount(STARTER_COUNT, { timeout: WAIT_MS });
 });
 
 test("S09.3: a starter released after Bob saved leaves ten, and at the deadline the auto team fills the eleven and switches off again", async ({ page, browser, request, baseURL }) => {
@@ -118,7 +118,7 @@ test("S09.3: a starter released after Bob saved leaves ten, and at the deadline 
 
   // His first starter, the keeper, released: no sub takes a slot a commissioner's release leaves.
   const roles = squadTable(page).getByRole("button", { name: ROLE_BUTTON });
-  const name = await firstStarterName(page);
+  const name = await starterName(page, 0);
   const commissioner = await freshPage(browser, baseURL!);
   await signInByCaughtEmail(commissioner, request, baseURL!, league.commissioner);
   await commissionerReleases(commissioner, name);

@@ -12,19 +12,19 @@ import { WAIT_MS } from "./e2eSignIn";
 export const ROLE_BUTTON = new RegExp(`, .+${whoseRoleWords("")}$`);
 
 export const squadTable = (page: Page) => page.getByRole("table", { name: selectionTableLabel });
-export const starters = (page: Page) => page.getByRole("group", { name: pitchLabel }).getByRole("button");
+export const pitchStarters = (page: Page) => page.getByRole("group", { name: pitchLabel }).getByRole("button");
 
 /** My team's Tactics open, its squad table and its eleven on the pitch shown. */
 export async function onTactics(page: Page) {
   await page.goto(MY_TEAM_PATH);
   await expect(squadTable(page)).toBeVisible({ timeout: WAIT_MS });
-  await expect(starters(page)).toHaveCount(STARTER_COUNT, { timeout: WAIT_MS });
+  await expect(pitchStarters(page)).toHaveCount(STARTER_COUNT, { timeout: WAIT_MS });
 }
 
-/** The name of the first starter in the squad table, the keeper, read off his Role ▾. */
-export async function firstStarterName(page: Page): Promise<string> {
-  const first = (await squadTable(page).getByRole("button", { name: ROLE_BUTTON }).first().getAttribute("aria-label"))!;
-  return first.replace(/^[^,]+, /, "").slice(0, -whoseRoleWords("").length);
+/** The name of the `nth` starter in the squad table, from 0, the keeper, read off his Role ▾. */
+export async function starterName(page: Page, nth: number): Promise<string> {
+  const label = (await squadTable(page).getByRole("button", { name: ROLE_BUTTON }).nth(nth).getAttribute("aria-label"))!;
+  return label.replace(/^[^,]+, /, "").slice(0, -whoseRoleWords("").length);
 }
 
 /** The commissioner, signed in on a page of their own, releases `name` from whichever team holds him

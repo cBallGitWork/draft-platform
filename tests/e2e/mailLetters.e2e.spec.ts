@@ -8,6 +8,7 @@
 // (tests/convex/mail/needsYou.test.ts).
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { STARTER_COUNT } from "../../convex/lineup/lineup";
 import { pickColoursLetter } from "../../convex/mail/letterWords";
 import { convex } from "../../scripts/e2e.mjs";
 import { HOME_PATH, MAIL_PATH, MY_TEAM_TRANSACTIONS_PATH, TRADES_NEW_PATH, TRADES_PATH } from "../../src/frame/menu";
@@ -16,7 +17,7 @@ import { letterLinkWords, LETTERS_TITLE, MAIL_TITLE, mailTabsLabel, openOfferWor
 import { needsYouWords } from "../../src/shared/words";
 import { acceptWords, acceptYesWords, reviewerWords, sendOfferWords } from "../../src/trades/words";
 import { newDrafted, WAIT_MS } from "../support/e2eSignIn";
-import { commissionerReleases, firstStarterName, onTactics } from "../support/e2eSquads";
+import { commissionerReleases, onTactics, starterName } from "../support/e2eSquads";
 import { bidOnFirstReleased, settleBids, signedInPage } from "../support/e2eWaivers";
 
 /** In a letter's row, after its kind and sender and before its time: the offer letter's subject,
@@ -105,10 +106,11 @@ test("BG-207 S16.3 S16.9 S12.15: Needs you holds the offer, the deadline letter 
   const page = await signedInPage(browser, request, baseURL!, offered);
   await bidOnFirstReleased(page);
   await settleBids(browser, request, baseURL!, league);
-  // The draft left his eleven whole, so his keeper is released: a slot empty, his lineup needs him.
+  // The draft left his eleven whole, so one is released, past the keeper the offer holds: a slot
+  // empty, his lineup needs him.
   await onTactics(page);
   const commissioner = await signedInPage(browser, request, baseURL!, league.commissioner);
-  await commissionerReleases(commissioner, await firstStarterName(page));
+  await commissionerReleases(commissioner, await starterName(page, STARTER_COUNT - 1));
 
   await page.goto(MAIL_PATH);
   await expect(lettersOn(page).getByRole("button", { name: WON_BID_SUBJECT })).toBeVisible({ timeout: WAIT_MS });
