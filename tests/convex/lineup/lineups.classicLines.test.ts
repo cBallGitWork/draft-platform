@@ -5,6 +5,8 @@ import type { Lineup } from "../../../convex/lineup/lineup";
 import { problemWords } from "../../../convex/lineup/lineupWords";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
 import { setLines } from "../../support/convex/footballRows.harness";
+import { lineLimitsOf } from "../../../convex/rules/firstRules";
+import { tacticsOf } from "../../support/convex/screenReads.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
@@ -41,6 +43,21 @@ test("S22.8 any eleven whose lines sit inside the limits stand: a defender and a
   };
   expect(await annSaves(swapped)).toBe(NEXT);
   expect(await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT))).toEqual(saved(swapped, NEXT));
+});
+
+test("S22.9, S22.21 the Tactics tab is sent each player's line, none for one without it, and the league's limits on each", async () => {
+  await t.run(async (ctx) => {
+    const row = await ctx.db.query("playerPositions").filter((q) => q.eq(q.field("code"), striker.playerCode)).unique();
+    await ctx.db.patch("playerPositions", row!._id, { line: undefined, set: [], starts: [] });
+  });
+  // The club holdSquad puts every player at.
+  await t.run((ctx) => ctx.db.insert("clubs", { code: 1, name: "Arsenal", shortName: "ARS" }));
+  const tactics = await tacticsOf(await actingAs(t, ANN), leagueId);
+  if (tactics.kind !== "open") throw new Error("expected an open gameweek");
+  expect(tactics.lineLimits).toEqual(lineLimitsOf({}));
+  const lineOf = new Map(tactics.squad.map(({ playerCode, line }) => [playerCode, line]));
+  expect(lineOf.get(defender.playerCode)).toBe("DEF");
+  expect(lineOf.get(striker.playerCode)).toBeNull();
 });
 
 test("S22.9 a lineup starting more of a line than its limit is refused: two midfielders moved to FWD make four up front, past the first limit of three", async () => {

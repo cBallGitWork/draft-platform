@@ -5,7 +5,7 @@ import { backToLeaguesWords, leagueColumns } from "./words";
 /** How many columns "Your leagues" has, which a row across the whole table spans. */
 export const leagueColumnCount = Object.keys(leagueColumns).length;
 
-/** Your leagues' and Create a league's desk, as their approved pictures draw it: the main column
+/** Your leagues' and the Guide's desk, as their approved pictures draw it: the main column
  *  three quarters wide, the side panels beside it. */
 export const LEAGUE_DESK = "grid items-start gap-2 lg:grid-cols-4";
 export const LEAGUE_DESK_MAIN = "lg:col-span-3";

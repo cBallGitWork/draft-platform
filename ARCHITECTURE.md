@@ -65,7 +65,7 @@ counts: [docs/pl-commentary.md](docs/pl-commentary.md) and
 | Styling | Tailwind 4 with our own design values | the defaults are the generic AI look Craig wants to get far from |
 | Typeface | Archivo Narrow from Fontsource, and Archivo's variable font with its width axis (`@fontsource-variable/archivo`, `wdth.css`) | plate.md's two faces, served with the app: no call to Google from the sign-in page, and screenshots don't wait on a font server. The variable font is one file for the heavy wide titles (weight 800, width 125), where static files would need a width the package doesn't ship |
 | Tables | hand-built `<table>`s styled with Tailwind, such as Scouting's players list (`src/scouting/PlayersTable.tsx`), sorted by the server; TanStack Table and TanStack Virtual when a table needs virtualising | a plain table takes Championship Manager density with no library to learn; TanStack's are unstyled, so they would too, and its Table v9 is newer than Claude's knowledge, so read its docs first |
-| Tactics pitch | the browser's own drag and drop (`draggable`, in `src/myTeam/tactics/pitch/Pitch.tsx` and `src/myTeam/tactics/SelectionTable.tsx`), plus a tap, click or Enter to pick a player up and another to place him, both reaching one `onDrop` | a phone and a keyboard need the tap anyway, so drag is only the desk's shortcut and needs no package; Pragmatic drag and drop if drag ever needs more than the browser gives |
+| Tactics pitch | the browser's own drag and drop (`draggable`, in `src/myTeam/tactics/pitch/PlayerBlock.tsx` and `src/myTeam/tactics/SelectionRow.tsx`), plus a tap, click or Enter to pick a player up and another to place him, both reaching one `onDrop` | a phone and a keyboard need the tap anyway, so drag is only the desk's shortcut and needs no package; Pragmatic drag and drop if drag ever needs more than the browser gives |
 | Motion | considered, not needed yet: Motion when a screen needs animating | the live points change without it |
 | Forms | React Hook Form with Zod, when a form needs them | the league-rules forms are large. The scoring editor (#30) didn't: its form is the scoring set itself, edited as data (`src/scoring/editing.ts`) and checked by the server's `validateScoringSet`, which a Zod schema would only repeat |
 | Charts | Recharts | what shadcn's charts use |
@@ -619,7 +619,8 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   `src/admin/testLeague/`, `src/admin/testGameweek/`,
   `src/shared/when/`, `src/shared/match/`, `src/shared/controls/` (#2232) and `src/shared/trade/`,
   and inside Tactics the pitch's drawing in `pitch/`, the formation window
-  in `formationWindow/` and its panels in `widgets/`, 1 Nov 2026, and the role card in `roleCard/`). A folder over 12 that is one job, or whose
+  in `formationWindow/` and its panels in `widgets/`, 1 Nov 2026, the role card in `roleCard/`, and a classic
+  league's Tactics in `classic/`, 25 Dec 2026). A folder over 12 that is one job, or whose
   tests mirror its sources, stays flat.
 
 **The rules**, from how the folder pass left the code (29 Oct 2026, counts from `find src convex`):

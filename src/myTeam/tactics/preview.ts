@@ -11,7 +11,7 @@ import { roleSeasonOf } from "../../../convex/lineup/roleSeasonFigures";
 import { sumStats } from "../../../convex/stats/statTotals";
 import { FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
 import { FIRST_RUNS } from "../../../convex/scoring/draftedRoleRuns";
-import { lineupProblems, NOT_CLASSIC } from "../../../convex/lineup/lineup";
+import { lineupModeOf, lineupProblems } from "../../../convex/lineup/lineup";
 import { PLANS_KEPT, planRefusals, problemWords } from "../../../convex/lineup/lineupWords";
 import { CLUB_COLOURS } from "../../../convex/football/clubs/clubColours";
 import { areasOf, cellsOf, LANES, type Cell } from "../../../convex/lineup/pitch";
@@ -19,12 +19,13 @@ import { everyRoleOf } from "../../../convex/lineup/roles";
 import { NO_DATA, UNSURE, type RoleStars } from "../../../convex/stars/starsShape";
 import type { ChipFlag } from "../../../convex/shared/playerAvailability";
 import type { Position } from "../../../convex/positions/positionTables";
-import { classicFormationsOf, FIRST_RULES, instructionsOf } from "../../../convex/rules/firstRules";
+import { lineOfPosition } from "../../../convex/positions/lines";
+import { classicFormationsOf, FIRST_RULES, instructionsOf, lineLimitsOf } from "../../../convex/rules/firstRules";
 import { keptOrSwitched } from "../../../convex/lineup/instructions";
 import { instructionPointsOf } from "../../../convex/lineup/instructionsWords";
 import { FIRST_INSTRUCTION_SCORING } from "../../../convex/scoring/draftedInstructionScoring";
 import { nextByDeadlines } from "../../../convex/gameweeks/nextGameweek";
-import { previewAtLimits, previewGameMode, previewGameweek, previewSaves } from "../../shared/preview";
+import { previewAtLimits, previewGameMode, previewGameweek, previewRules, previewSaves } from "../../shared/preview";
 import { previewSeason } from "../../shared/previewDraw";
 import type { EditedLineup } from "./lineupEdits";
 import type { Plan, PlanChanges, Tactics, TacticsSeam } from "./seam";
@@ -117,6 +118,7 @@ const squad = PLAYERS.map(([playerCode, name, clubShortName, positions], index) 
   clubCode: clubCodeOf(clubShortName),
   unheld: false,
   positions,
+  ...(previewGameMode.classic && { line: lineOfPosition(positions[0]) }),
   flagged: [],
   number: playerCode === PREVIEW_UNPLAYED ? null : index + 1,
   stars: previewStars(playerCode, positions),
@@ -127,6 +129,8 @@ const squad = PLAYERS.map(([playerCode, name, clubShortName, positions], index) 
 /** The squad, for the Squad tab's preview (../preview.ts), so both tabs show the same players. */
 export const previewSquad = squad;
 const positionsOf = new Map(squad.map(({ playerCode, positions }) => [playerCode, positions]));
+/** Each player's line, as a classic league judges him: his main position's. */
+const linesOf = new Map(squad.map(({ playerCode, positions }) => [playerCode, lineOfPosition(positions[0])]));
 const nameOf = (playerCode: number) => squad.find((member) => member.playerCode === playerCode)!.name;
 
 const instructions = [...instructionsOf(FIRST_RULES)];
@@ -138,6 +142,7 @@ const tacticsWith = ({ starters, bench, classicFormation, instructions: picked }
   gameweek: PREVIEW_GAMEWEEK,
   deadline: PREVIEW_DEADLINE,
   areaLimits: FIRST_RULES.areaLimits,
+  ...(previewGameMode.classic && { lineLimits: lineLimitsOf(previewRules) }),
   presets: FIRST_RULES.presets,
   classicFormations: classicFormationsOf(FIRST_RULES),
   instructions,
@@ -174,7 +179,7 @@ const subscribe = (listener: () => void) => {
 
 const changes = {
   save: previewSaves(async (_leagueId: unknown, lineup: EditedLineup) => {
-    const problems = lineupProblems(lineup, positionsOf, { areaLimits: FIRST_RULES.areaLimits, mode: NOT_CLASSIC });
+    const problems = lineupProblems(lineup, positionsOf, { areaLimits: FIRST_RULES.areaLimits, mode: lineupModeOf(previewRules, linesOf) });
     if (problems.length > 0) return problems.map((problem) => problemWords(problem, nameOf)).join(" ");
     tactics = tacticsWith(lineup);
     for (const listener of listeners) listener();

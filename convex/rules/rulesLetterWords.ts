@@ -1,5 +1,6 @@
 import { AREAS, type Area } from "../lineup/pitch";
 import { AREA_PLAYER_WORDS } from "../lineup/pitchWords";
+import { LINE_NAMES } from "../shared/lineNames";
 import type { LeagueRules } from "./leagueRulesShape";
 import type { LeagueSettings, SettingsChange } from "./leagueSettingsPart";
 import type { LeagueEvent } from "../schema";
@@ -63,7 +64,7 @@ function fieldWords<Value extends object>(was: Value, now: Value, lines: { [Fiel
 const twoWay = <Value extends string>(lines: Record<Value, string>): [Line, (value: Value) => string] => [(_was, now) => lines[now as Value], (value) => value];
 
 /** Each setting's lines, from what it was to what it is now. */
-const SETTING_LINES: { [Setting in keyof LeagueSettings]: (was: LeagueSettings[Setting], now: LeagueSettings[Setting]) => string[] } = {
+const SETTING_LINES: { [Setting in keyof LeagueSettings]-?: (was: Exclude<LeagueSettings[Setting], undefined>, now: Exclude<LeagueSettings[Setting], undefined>) => string[] } = {
   format: (_was, now) => [FORMAT_LINES[now]],
   deadline: (was, now) => [`The deadline changes from ${was.minutesBeforeFirstKickoff} minutes to ${now.minutesBeforeFirstKickoff} minutes before the first kick-off.`],
   doubleGameweek: (_was, now) => [DOUBLE_GAMEWEEK_LINES[now]],
@@ -80,6 +81,11 @@ const SETTING_LINES: { [Setting in keyof LeagueSettings]: (was: LeagueSettings[S
     ...byAreaWords((area) => (from, to) => `The fewest ${AREA_PLAYER_WORDS[area]} starting changes from ${from} to ${to}.`, (area) => was[area].minimum, (area) => now[area].minimum),
     ...byAreaWords((area) => (from, to) => `The most ${AREA_PLAYER_WORDS[area]} starting changes from ${from} to ${to}.`, (area) => was[area].maximum, (area) => now[area].maximum),
   ],
+  // A classic league's, by the position a manager sees: "The fewest DEF starting changes from 3 to 4."
+  lineLimits: (was, now) =>
+    ([["minimum", "fewest"], ["maximum", "most"]] as const).flatMap(([end, words]) =>
+      LINE_NAMES.filter((line) => was[line][end] !== now[line][end]).map((line) => `The ${words} ${line} starting changes from ${was[line][end]} to ${now[line][end]}.`),
+    ),
   draft: (was, now) =>
     fieldWords(was, now, {
       pickSeconds: [(from, to) => `The time for each pick changes from ${from} to ${to}.`, clockWords],
@@ -117,7 +123,7 @@ const RULES_PART_WORDS: Record<keyof LeagueRules | "scoring" | "oddTeamOut", str
   trades: "trade settings",
   instructions: "team instructions",
   classic: "classic mode",
-  lineLimits: "classic mode's limits on the pitch",
+  lineLimits: "limits for each position",
   scoring: "scoring",
 };
 

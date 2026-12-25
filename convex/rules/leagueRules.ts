@@ -2,7 +2,7 @@ import { v, type Validator } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import type { DeadlineRule } from "../gameweeks/deadline";
-import { areaMinimumsOf, classicFormationsOf, draftRulesOf, FIRST_RULES, instructionsOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
+import { areaMinimumsOf, classicFormationsOf, draftRulesOf, FIRST_RULES, instructionsOf, lineLimitsOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
 import { getLeague, memberOf, refuse, runnerOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
 import { bylineNow } from "../mail/namesNow";
@@ -17,6 +17,7 @@ import { FIRST_GAMEWEEK, seasonGameweeks } from "../gameweeks/usedGameweeks";
 import { refuseClassicChange, refuseFormatChange } from "./formatLock";
 import { momentIn } from "../shared/moments";
 import { zoneOf } from "../signIn/timeZone";
+import { isClassic } from "./gameMode";
 import { checkSquadMaximums, squadMaximumBandShape, squadMaximumFor, STARTING_SQUAD_MAXIMUMS, withSquadMaximum, type SquadMaximumBand } from "./squadMaximums";
 import { historyOf, inForce, latestRules, newestRow, RULES_CHANGES_MOST, savedForm, type RulesRow } from "./rulesHistory";
 import { scheduledMatches } from "../gameweeks/leagueDeadlines";
@@ -147,8 +148,8 @@ export function refuseTooFewForGames(rules: LeagueRules, maxTeams: number): void
 
 /** The parts of the rules that differ, by name: all of them, from a league that had none. Each
  *  side is read as it plays (firstRules.ts's fallbacks), so rules saved before the draft, the
- *  trades, the team instructions or the classic formations were rules differ from the first rules'
- *  values in none (#147, #1742). */
+ *  trades, the team instructions, the classic formations or a classic league's limits were rules
+ *  differ from the first rules' values in none (#147, #1742). */
 export function changedParts(from: LeagueRules | undefined, to: LeagueRules): (keyof LeagueRules)[] {
   const parts = Object.keys(leagueRulesShape.fields) as (keyof LeagueRules)[];
   if (from === undefined) return parts;
@@ -158,6 +159,7 @@ export function changedParts(from: LeagueRules | undefined, to: LeagueRules): (k
     trades: tradeRulesOf(rules),
     instructions: [...instructionsOf(rules)],
     classics: classicFormationsOf(rules),
+    ...(isClassic(rules) && { lineLimits: lineLimitsOf(rules) }),
   });
   const [before, after] = [asPlayed(from), asPlayed(to)];
   return parts.filter((part) => sortedJson(before[part]) !== sortedJson(after[part]));

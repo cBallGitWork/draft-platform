@@ -5,6 +5,9 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AREAS } from "../../../convex/lineup/pitch";
+import { FIRST_RULES } from "../../../convex/rules/firstRules";
+import { leagueSettingsOf } from "../../../convex/rules/leagueSettingsPart";
+import { LINE_NAMES } from "../../../convex/shared/lineNames";
 import {
   areaMinimumLabel,
   areaLimitsHint,
@@ -12,15 +15,19 @@ import {
   blankClubMaximumWords,
   blankFewestStartingWords,
   blankGamesWords,
+  blankMostLineWords,
   blankMostStartingWords,
   blankSquadMaximumWords,
   clubMaximumLabel,
   clubMaximumWords,
+  fewestLineLabel,
   fewestStartingLabel,
   gamesLabel,
+  mostLineLabel,
   mostStartingLabel,
   noMaximumWords,
   noSquadSizeWords,
+  presetsWidgetTitle,
   savedWords,
   squadMaximumHint,
   squadMaximumLabel,
@@ -239,5 +246,33 @@ describe("the squad (#341)", () => {
 
     expect(screen.getByText(noSquadSizeWords)).toBeTruthy();
     expect(screen.queryByRole("textbox", { name: squadMaximumLabel })).toBeNull();
+  });
+});
+
+describe("a classic league's squad (S22.9, S22.10)", () => {
+  const CLASSIC_SETTINGS = leagueSettingsOf({ ...FIRST_RULES, classic: true });
+  const classicLeague = { view: { part: CLASSIC_SETTINGS, revision: REVISION, changesFrom: CHANGES_FROM } };
+
+  it("shows each position's fewest and most starting, with no area's, none in the squad and no formations", async () => {
+    await openedOn("squad", classicLeague);
+
+    for (const line of LINE_NAMES) {
+      expect(box(fewestLineLabel(line)).value).toBe(String(CLASSIC_SETTINGS.lineLimits![line].minimum));
+      expect(box(mostLineLabel(line)).value).toBe(String(CLASSIC_SETTINGS.lineLimits![line].maximum));
+    }
+    expect(screen.queryByRole("textbox", { name: areaMinimumLabel("defence") })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: fewestStartingLabel("defence") })).toBeNull();
+    expect(screen.queryByRole("region", { name: presetsWidgetTitle })).toBeNull();
+  });
+
+  it("saves a position's changed limit, and refuses a box left blank", async () => {
+    const app = await openedOn("squad", classicLeague);
+    await fill(mostLineLabel("FWD"), "");
+    await save();
+    expect(refusalBeside(box(mostLineLabel("FWD")))).toBe(blankMostLineWords("FWD"));
+    await fill(mostLineLabel("FWD"), "2");
+    await save();
+
+    expect(savedSettings(app)).toEqual({ ...CLASSIC_SETTINGS, lineLimits: { ...CLASSIC_SETTINGS.lineLimits!, FWD: { minimum: 1, maximum: 2 } } });
   });
 });

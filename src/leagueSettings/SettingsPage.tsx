@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { AREAS } from "../../convex/lineup/pitch";
 import type { LeagueSettings } from "../../convex/rules/leagueSettingsPart";
+import { LINE_NAMES } from "../../convex/shared/lineNames";
 import { COMMISSIONER_PATH } from "../frame/menu";
 import { BackToLeagues } from "../leagues/LeagueLinks";
 import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
@@ -31,9 +32,11 @@ import {
   blankAreaMinimumWords,
   blankClubMaximumWords,
   blankDeadlineWords,
+  blankFewestLineWords,
   blankFewestStartingWords,
   blankGamesWords,
   blankMissedPicksWords,
+  blankMostLineWords,
   blankMostStartingWords,
   blankPickClockWords,
   blankSquadMaximumWords,
@@ -176,7 +179,7 @@ function Editor({
       </fieldset>
       <div className={`${PAGE_STACK} rule-controls`}>
         {tab === "fixtures" && <GameweeksWidget leagueId={league.leagueId} seam={seam} editable={editable} editPath={COMMISSIONER_PATH} />}
-        {tab === "squad" && <PresetsWidget presetNames={view.presetNames} />}
+        {tab === "squad" && view.part.lineLimits === undefined && <PresetsWidget presetNames={view.presetNames} />}
         {tab === "trades" && editable && <InReviewWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} />}
         {tab === "draftOrder" && <RoundTwoWidget leagueId={league.leagueId} seam={seam} />}
         {tab === "draft" && <DraftWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} openDraftOrder={() => choose("draftOrder")} />}
@@ -246,8 +249,13 @@ function blankRefusal(settings: LeagueSettings): string | null {
   if (Number.isNaN(settings.gamesPerGameweek)) return blankGamesWords;
   if (Number.isNaN(settings.deadline.minutesBeforeFirstKickoff)) return blankDeadlineWords;
   if (Number.isNaN(settings.squadMaximum)) return blankSquadMaximumWords;
-  // Row by row, as the Squad tab's table shows its boxes.
-  for (const area of AREAS) {
+  // Row by row, as the Squad tab's table shows its boxes: a classic league's positions, else the areas.
+  const { lineLimits } = settings;
+  for (const line of lineLimits === undefined ? [] : LINE_NAMES) {
+    if (Number.isNaN(lineLimits?.[line].minimum)) return blankFewestLineWords(line);
+    if (Number.isNaN(lineLimits?.[line].maximum)) return blankMostLineWords(line);
+  }
+  for (const area of lineLimits === undefined ? AREAS : []) {
     if (Number.isNaN(settings.minimumByArea?.[area])) return blankAreaMinimumWords(area);
     if (Number.isNaN(settings.areaLimits[area].minimum)) return blankFewestStartingWords(area);
     if (Number.isNaN(settings.areaLimits[area].maximum)) return blankMostStartingWords(area);

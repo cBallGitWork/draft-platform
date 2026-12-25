@@ -15,7 +15,7 @@ import {
   signInDeployment,
 } from "../../support/convex/signIn.harness";
 import { ASKS_PER_HOUR, SIGN_IN_ASKS_KEPT_MS } from "../../../convex/signIn/signInLinks";
-import { EMAIL_MAX } from "../../../convex/signIn/allowedEmails";
+import { EMAIL_MAX } from "../../../convex/signIn/emailAddress";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
 import { silenceConsoleError, type TestConvex, everyJobRuns } from "../../support/convex/test.harness";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";

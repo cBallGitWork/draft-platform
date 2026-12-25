@@ -33,8 +33,12 @@ const saysIt = (problem: LineupProblem): boolean =>
  *  words ("A line-up starts 11. This one starts 10."); null with nothing else in it. */
 export function refusalBesides(refusal: string | null, draft: EditedLineup, squad: ReadonlyMap<number, SquadMember>, areaLimits: Limits): string | null {
   if (refusal === null) return null;
-  const said = problemsIn(draft, squad, areaLimits)
-    .filter(saysIt)
-    .map((problem) => problemWords(problem, String));
+  return refusalWithout(refusal, problemsIn(draft, squad, areaLimits).filter(saysIt), String);
+}
+
+/** A refusal less the words for each of `problems`, which the screen says already; null with
+ *  nothing else in it. */
+export function refusalWithout(refusal: string, problems: readonly LineupProblem[], nameOf: (playerCode: number) => string): string | null {
+  const said = problems.map((problem) => problemWords(problem, nameOf));
   return said.reduce((left, words) => left.replace(words, ""), refusal).replace(/\s+/g, " ").trim() || null;
 }

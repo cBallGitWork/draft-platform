@@ -3,12 +3,13 @@ import { NoTeam } from "../../ui/NoTeam";
 import { Loading, PanelNote } from "../../ui/Panel";
 import { useMinute } from "../../shared/useMinute";
 import { TeamPage } from "../header/TeamHeader";
+import { ClassicEditor } from "./classic/ClassicEditor";
 import { LineupEditor } from "./LineupEditor";
 import type { MyTeamSeam } from "../seam";
 import { seasonOverWords, TACTICS_TITLE, tacticsLoadingWords } from "./words";
 
 /** My team's Tactics tab (#14; spec/12, My team; spec/05; the approved Tactics picture): under My
- *  team's header band, the lineup to set (LineupEditor.tsx). Each move saves itself, and Undo walks
+ *  team's header band, the lineup to set (LineupEditor.tsx, or a classic league's, classic/ClassicEditor.tsx). Each move saves itself, and Undo walks
  *  back through every move since the tab was opened (spec/05, Moving players; #851). A player
  *  dropped into a slot starts on his best-star role (#11). `selected`, from the address, opens that
  *  player's panel (#1008). */
@@ -31,7 +32,11 @@ function TacticsBody({ league, teamName, seam, selected }: { league: LeagueSumma
   return (
     <TeamPage league={league} teamName={teamName} seam={seam}>
       {/* Keyed by the gameweek, so a deadline passing mid-edit starts the next one afresh. */}
-      <LineupEditor key={tactics.gameweek} league={league} tactics={tactics} seam={seam} opened={selected} now={now} />
+      {tactics.lineLimits === undefined ? (
+        <LineupEditor key={tactics.gameweek} league={league} tactics={tactics} seam={seam} opened={selected} now={now} />
+      ) : (
+        <ClassicEditor key={tactics.gameweek} league={league} tactics={tactics} lineLimits={tactics.lineLimits} seam={seam} opened={selected} />
+      )}
     </TeamPage>
   );
 }

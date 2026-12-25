@@ -8,7 +8,8 @@ import { putOnTeam } from "../leagues/teams";
 import { TEST_ACCOUNT_EMAIL_SETTING, TEST_ACCOUNT_SECRET_SETTING } from "../outbound/deploymentSettings";
 import { everyLeague } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
-import { adminEmail, normaliseEmail } from "./allowedEmails";
+import { adminEmail } from "./allowedEmails";
+import { normaliseEmail } from "./emailAddress";
 
 // The one test account (spec/02): a dummy that signs in with a secret instead of a link, so Claude
 // can drive the live site. The email and the secret live only on the deployment; the secret is

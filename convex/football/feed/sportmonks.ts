@@ -17,6 +17,7 @@ import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_NO_PHOTO, SPORTMONKS
 import { PREMIER_LEAGUE } from "../../shared/competitions";
 import { reasonHeld } from "../../shared/sidelineReason";
 import type { Availability, SidelineKind } from "../../shared/playerAvailability";
+import { PREMIER_LEAGUE_NAME, SCOTTISH_PREMIERSHIP_NAME } from "../competitionNames";
 import { SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
 import { AWAY, HOME, SHORT_NAMES, SM_STATE } from "./sportmonksIds";
 
@@ -26,8 +27,8 @@ export type SportmonksCompetition = Infer<typeof sportmonksCompetition>;
  *  League, off until the paid plan covers it. A deployment holding none starts from these. The
  *  positions read reads the lineups of each while it is on (#1419, #1427). */
 export const SEEDED_COMPETITIONS: readonly SportmonksCompetition[] = [
-  { name: "Scottish Premiership", competition: 501, on: true, positionsRead: true },
-  { name: "Premier League", competition: PREMIER_LEAGUE, on: false, positionsRead: true },
+  { name: SCOTTISH_PREMIERSHIP_NAME, competition: 501, on: true, positionsRead: true },
+  { name: PREMIER_LEAGUE_NAME, competition: PREMIER_LEAGUE, on: false, positionsRead: true },
 ];
 
 /** The token, or null where none is set: then nothing reads Sportmonks (the live deployment). */

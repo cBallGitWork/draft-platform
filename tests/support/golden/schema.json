@@ -6287,6 +6287,114 @@
                             },
                             "optional": true
                           },
+                          "lineLimits": {
+                            "fieldType": {
+                              "type": "object",
+                              "value": {
+                                "GK": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "DEF": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "CM": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "AM": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "FWD": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                }
+                              }
+                            },
+                            "optional": true
+                          },
                           "draft": {
                             "fieldType": {
                               "type": "object",
@@ -6724,6 +6832,114 @@
                                   "optional": false
                                 },
                                 "attack": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                }
+                              }
+                            },
+                            "optional": true
+                          },
+                          "lineLimits": {
+                            "fieldType": {
+                              "type": "object",
+                              "value": {
+                                "GK": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "DEF": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "CM": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "AM": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "FWD": {
                                   "fieldType": {
                                     "type": "object",
                                     "value": {

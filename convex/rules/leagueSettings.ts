@@ -3,6 +3,7 @@ import { mutation, query } from "../_generated/server";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { refuse } from "../shared/leagueAccess";
 import { changeLatest, editorView, editorViewOf, revisionShape } from "./leagueRules";
+import { isClassic } from "./gameMode";
 import type { LeagueRules } from "./leagueRulesShape";
 import { leagueSettingsOf, leagueSettingsShape, type LeagueSettings } from "./leagueSettingsPart";
 
@@ -37,7 +38,7 @@ export const settings = query({
  *  Its limits are the rules' check's (leagueRulesCheck.ts): games a gameweek a whole number, 1 or
  *  more, and no more than the league's teams have rounds for; the squad's maximum no more than a
  *  Premier League squad, and the minimums by area adding up to no more than it; each area's fewest on the
- *  pitch no more than its most, and every formation preset inside them; the pick clock and
+ *  pitch no more than its most, a classic league's lines likewise, and every formation preset inside them; the pick clock and
  *  the timeouts before auto-pick within ../draft/draftLimits.ts's; a trade deadline a gameweek of
  *  the season; waivers run at least once a week, never twice at one time; the deadline's minutes a
  *  whole number, 0 or more; every tie-break listed, once. A format change is refused once the league's
@@ -65,6 +66,7 @@ function withLeagueSettings(rules: LeagueRules, settings: LeagueSettings): Leagu
     trades: settings.trades,
     waivers: settings.waivers,
     areaLimits: settings.areaLimits,
+    ...(isClassic(rules) && settings.lineLimits !== undefined && { lineLimits: settings.lineLimits }),
     squad: {
       size: size === null || settings.squadMaximum === null ? null : { ...size, maximum: settings.squadMaximum },
       minimumByArea: settings.minimumByArea,
