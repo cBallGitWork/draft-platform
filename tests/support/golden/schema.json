@@ -8696,6 +8696,10 @@
                 },
                 {
                   "type": "literal",
+                  "value": "doubt"
+                },
+                {
+                  "type": "literal",
                   "value": "positions"
                 },
                 {
@@ -8871,6 +8875,10 @@
                           {
                             "type": "literal",
                             "value": "patchNotes"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "leagues"
                           }
                         ]
                       },

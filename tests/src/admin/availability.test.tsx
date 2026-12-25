@@ -10,7 +10,6 @@ import { ADMIN_AVAILABILITY_PATH, ADMIN_PATH } from "../../../src/admin/paths";
 import type { AvailabilityRow } from "../../../src/admin/seam";
 import {
   ADMIN_TITLE,
-  AVAILABILITY_WORDS,
   availabilityChoiceWords,
   availabilityColumns,
   availabilityLoadingWords,
@@ -22,15 +21,16 @@ import {
   pickPlayerLabel,
   setByHandTitle,
 } from "../../../src/admin/words";
+import { AVAILABILITY_WORDS } from "../../../src/shared/words";
 import { findLabel, foundListLabel } from "../../../src/shared/words";
 import type { AdminData } from "../../support/src/admin.harness";
 import { expectColumnHeads } from "../../support/src/columnHeads";
 import { admin, commissioner, expectSentToLeagues, openApp } from "../../support/src/shell.harness";
 
-const SAKA: AvailabilityRow = { code: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", set: "available", setKind: null };
-const WATKINS: AvailabilityRow = { code: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", set: "doubtful", setKind: null };
-const ISAK: AvailabilityRow = { code: 9, name: "Isak", clubShortName: "LIV", positions: ["ST"], feed: "available", set: null, setKind: null };
-const TONALI: AvailabilityRow = { code: 6, name: "Tonali", clubShortName: "NEW", positions: ["CM"], feed: "out", set: "out", setKind: "suspension" };
+const SAKA: AvailabilityRow = { code: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", feedKind: null, set: "available", setKind: null };
+const WATKINS: AvailabilityRow = { code: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", feedKind: "injury", set: "doubtful", setKind: null };
+const ISAK: AvailabilityRow = { code: 9, name: "Isak", clubShortName: "LIV", positions: ["ST"], feed: "available", feedKind: null, set: null, setKind: null };
+const TONALI: AvailabilityRow = { code: 6, name: "Tonali", clubShortName: "NEW", positions: ["CM"], feed: "out", feedKind: "suspension", set: "out", setKind: "suspension" };
 
 const openAvailability = (data: AdminData = { setByHand: [SAKA, WATKINS], players: [SAKA, WATKINS, ISAK] }) =>
   openApp(ADMIN_AVAILABILITY_PATH, admin, { admin: data });
@@ -66,14 +66,14 @@ describe("set by hand", () => {
     expectColumnHeads(table, Object.values(availabilityColumns));
     const [saka, watkins] = within(table).getAllByRole("row").slice(1);
     expect(saka.textContent).toBe(`WSaka ARS${AVAILABILITY_WORDS.doubtful}${AVAILABILITY_WORDS.available}`);
-    expect(watkins.textContent).toBe(`STWatkins AVL${AVAILABILITY_WORDS.out}${AVAILABILITY_WORDS.doubtful}`);
-    expect(within(watkins).getByText(AVAILABILITY_WORDS.out).className).toContain("text-event");
+    expect(watkins.textContent).toBe(`STWatkins AVL${availabilityChoiceWords("injury")}${AVAILABILITY_WORDS.doubtful}`);
+    expect(within(watkins).getByText(availabilityChoiceWords("injury")).className).toContain("text-event");
   });
 
   it("S06.16: one set out by hand reads Injured or Suspended, as the admin picked, never Out", async () => {
     openAvailability({ setByHand: [TONALI], players: [TONALI] });
     const [tonali] = within(within(await panelOf(setByHandTitle)).getByRole("table")).getAllByRole("row").slice(1);
-    expect(tonali.textContent).toBe(`CMTonali NEW${AVAILABILITY_WORDS.out}${availabilityChoiceWords("suspension")}`);
+    expect(tonali.textContent).toBe(`CMTonali NEW${availabilityChoiceWords("suspension")}${availabilityChoiceWords("suspension")}`);
     expect(keyOf(await panelOf(TONALI.name), "suspension").checked).toBe(true);
   });
 

@@ -172,9 +172,11 @@ describe("letters about the league's events", () => {
     await changeRulesTo(t, leagueId, { gamesPerGameweek: 2 });
     vi.advanceTimersByTime(MINUTE_MS);
     await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 6 });
+    vi.advanceTimersByTime(MINUTE_MS);
+    await (await actingAs(t, COMMISSIONER)).mutation(api.mail.mail.writeToLeague, { leagueId, subject: "Christmas break", body: "We're off." });
 
     const links = (await (await mailOf(BOB)).letters()).map(({ link }) => link);
-    expect(links).toEqual([null, { to: "settings", leagueId, tab: "fixtures" }, { to: "table" }, { to: "table" }, { to: "teamSettings" }]);
+    expect(links).toEqual([null, { to: "leagues" }, { to: "settings", leagueId, tab: "fixtures" }, { to: "table" }, { to: "table" }, { to: "teamSettings" }]);
   });
 });
 

@@ -105,6 +105,15 @@ test("the Availability tab lists every player set by hand, by name, with his clu
   expect(await admin.query(api.availability.availability.forAdmin, { code: SAKA })).toMatchObject({ code: SAKA, name: "Saka", clubShortName: "ARS", feed: "available", set: null });
 });
 
+test("the Availability tab says what the feed has keeping a man out, and nothing for one it has fit", async () => {
+  const t = await synced();
+  const admin = await asAdmin(t);
+  const feedKind = async (code: number) => (await admin.query(api.availability.availability.forAdmin, { code })).feedKind;
+  expect(await feedKind(SALIBA)).toBe("injury");
+  expect(await feedKind(SESSEGNON)).toBe("suspension");
+  expect(await feedKind(SAKA)).toBeNull();
+});
+
 test("clearing a player the admin never set changes nothing", async () => {
   const t = await synced();
 

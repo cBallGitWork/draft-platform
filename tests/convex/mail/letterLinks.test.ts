@@ -17,6 +17,11 @@ test("S16.12: a fixture swap links to the table", () => {
   expect(eventLink({ kind: "fixturesSwapped", gameweek: 9, swapped: [], games: [] }, league)).toEqual({ to: "table" });
 });
 
+test("S16.10: a new most teams links to Your leagues, where every manager sees it", () => {
+  const league = { _id: "league-1" } as Doc<"leagues">;
+  expect(eventLink({ kind: "maxTeamsChanged", from: 10, to: 12 }, league)).toEqual({ to: "leagues" });
+});
+
 test("S16.10: a rule change links to League settings on the first tab holding a part it changed, or on its first tab (#3798)", () => {
   const league = { _id: "league-1" } as Doc<"leagues">;
   const changing = (changed: string[]) => eventLink({ kind: "rulesChanged", fromGameweek: 9, changed }, league);
