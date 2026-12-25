@@ -42,7 +42,8 @@ function CompetitionLimits({ held: { competition, name, limits }, seam }: { held
   const [typed, setTyped] = useState(() => limits.map(typedOf));
   const type = (row: number, column: keyof TypedLimit, value: string) => setTyped((now) => now.map((limit, i) => (i === row ? { ...limit, [column]: value } : limit)));
   return (
-    <form onSubmit={(event) => saving.save(event, () => seam.saveBookingLimits(competition, typed.map(limitOf)))} className="border-t border-panel-rule">
+    <form onSubmit={(event) => saving.save(event, () => seam.saveBookingLimits(competition, typed.map(limitOf)))} className="overflow-x-auto border-t border-panel-rule">
+      {/* A phone too narrow for the boxes scrolls the form within itself, never the page. */}
       <table aria-label={name} className="w-full border-collapse">
         <caption className="px-3 pt-2 text-left font-semibold">{name}</caption>
         <ColumnHeads columns={bookingLimitColumns} classOf={columnClass} />
@@ -76,7 +77,7 @@ function CompetitionLimits({ held: { competition, name, limits }, seam }: { held
           ))}
         </tbody>
       </table>
-      <div className="flex items-center justify-between gap-3 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3">
         <button type="button" className="secondary-action" onClick={() => setTyped((now) => [...now, { bookings: "", banMatches: "", byClubMatch: "" }])}>
           {addBookingLimitWords}
         </button>
