@@ -94,12 +94,13 @@ function previewStars(playerCode: number, positions: readonly Position[]): RoleS
   }));
 }
 
-const AVAILABLE: ChipFlag = { availability: "available", availabilityReason: null, noGame: false };
-/** Three of them flagged, made up: Saka, a starter the admin has doubtful, Watkins, on the bench,
- *  out as Sportmonks says it, and Mbeumo, on the bench, with no game (S05.57). */
+const AVAILABLE: ChipFlag = { availability: "available", availabilityReason: null, noGame: false, oneBookingAway: null };
+/** Three of them flagged, made up: Saka, a starter the admin has doubtful and one booking from a ban
+ *  (S05.60), Watkins, on the bench, out as Sportmonks says it, and Mbeumo, on the bench, with no game
+ *  (S05.57). */
 const FLAGS = new Map<number, ChipFlag>([
-  [1, { availability: "doubtful", availabilityReason: "Hamstring Injury", noGame: false }],
-  [PREVIEW_UNPLAYED, { availability: "out", availabilityReason: "Knee Injury - Expected back 22 Nov", noGame: false }],
+  [1, { availability: "doubtful", availabilityReason: "Hamstring Injury", noGame: false, oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 19 } }],
+  [PREVIEW_UNPLAYED, { ...AVAILABLE, availability: "out", availabilityReason: "Knee Injury - Expected back 22 Nov" }],
   [17, { ...AVAILABLE, noGame: true }],
 ]);
 /** The first lineup's starters, in the pitch's order, for League home's preview. */

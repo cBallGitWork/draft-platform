@@ -12,10 +12,11 @@ import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { siteScoringAt, siteVersionByGameweek } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { bookingLine, bookingLinesIn } from "../shared/bookings";
+import { bookingLine, oneBookingAwayOf } from "../shared/bookingLine";
+import { bookingLinesIn } from "../shared/bookings";
 import { premierLeagueOnly } from "../shared/competitions";
 import { memberOf } from "../shared/leagueAccess";
-import { chipFlagOf, chipFlagShape, clubsPlayingNext } from "../shared/playerAvailability";
+import { chipFlagFrom, chipFlagShape, clubsPlayingNext, flagOf } from "../shared/playerAvailability";
 import { clubsByCode, hasLeft, playerByCode, type Clubs } from "../football/clubs/players";
 import { showPlayerPhotos } from "../admin/platformSettings";
 import { ownerOf, placeOf } from "../squads/squadPlace";
@@ -159,6 +160,7 @@ export const card = query({
     // A classic league prices him once, by his line, his position there (spec/22 `S22.19`, `S22.22`).
     const pricedAt = line === undefined ? cardPositions(positions) : [];
     const owner = await (await ownerOf(ctx, leagueId))(playerCode);
+    const bookings = await (await bookingLinesIn(ctx))(player);
     return {
       code: player.code,
       name: player.name,
@@ -171,8 +173,8 @@ export const card = query({
       pricedAt,
       ownerTeamName: owner?.name ?? null,
       ownerTeamId: owner?._id ?? null,
-      ...(await chipFlagOf(ctx, player, await clubsPlayingNext(ctx))),
-      bookings: await (await bookingLinesIn(ctx))(player),
+      ...chipFlagFrom(await flagOf(ctx, player), player.clubCode, await clubsPlayingNext(ctx), oneBookingAwayOf(bookings)),
+      bookings,
       matches: await seasonMatches(ctx, league, player, positions, clubs, line),
       postponed: await postponedFixtures(ctx, player.clubCode, clubs),
       categories: logCategories(await siteScoringAt(ctx, now), pricedAt, line),

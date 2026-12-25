@@ -6,7 +6,7 @@ import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
 import { Placeholder } from "../../ui/Placeholder";
 import { PointsFigure } from "../../ui/PointsFigure";
 import { PositionChipRow } from "../../ui/PositionChip";
-import { chipWords, unheldPlayerWords } from "../../shared/words";
+import { hasChips, unheldPlayerWords } from "../../shared/words";
 import type { TeamSquad } from "../seam";
 import { StatusChip } from "../../ui/StatusChip";
 import { NextMatches, NotPlayingTag } from "../SquadCells";
@@ -148,7 +148,7 @@ export function PlayerCell({ className, player, starts, marks, isSelected, onSel
         {!starts && <span className="sr-only">, {benchWords}</span>}
       </button>{" "}
       <ClubTag club={player.club} className="font-normal text-muted" />
-      {chipWords(player) !== null && " "}
+      {hasChips(player) && " "}
       <StatusChip flag={player} className="size-3 align-middle" />
       <NotPlayingTag player={player} />
       <PositionMarks marks={marks} />

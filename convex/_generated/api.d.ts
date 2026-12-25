@@ -404,6 +404,7 @@ import type * as scouting_shortlistWords from "../scouting/shortlistWords.js";
 import type * as scouting_shownSeasonPoints from "../scouting/shownSeasonPoints.js";
 import type * as scouting_statRace from "../scouting/statRace.js";
 import type * as scouting_yourPlayer from "../scouting/yourPlayer.js";
+import type * as shared_bookingLine from "../shared/bookingLine.js";
 import type * as shared_bookings from "../shared/bookings.js";
 import type * as shared_cappedRead from "../shared/cappedRead.js";
 import type * as shared_competitions from "../shared/competitions.js";
@@ -974,6 +975,7 @@ declare const fullApi: ApiFromModules<{
   "scouting/shownSeasonPoints": typeof scouting_shownSeasonPoints;
   "scouting/statRace": typeof scouting_statRace;
   "scouting/yourPlayer": typeof scouting_yourPlayer;
+  "shared/bookingLine": typeof shared_bookingLine;
   "shared/bookings": typeof shared_bookings;
   "shared/cappedRead": typeof shared_cappedRead;
   "shared/competitions": typeof shared_competitions;

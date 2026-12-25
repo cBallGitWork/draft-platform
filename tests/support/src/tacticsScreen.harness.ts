@@ -33,6 +33,7 @@ export const member = (playerCode: number, name: string, positions: Position[], 
   availability: "available",
   availabilityReason: null,
   noGame: false,
+  oneBookingAway: null,
   notPlaying: false,
 });
 

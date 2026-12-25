@@ -1,4 +1,3 @@
-import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { bookingLimitsOf } from "../admin/bookingLimits";
@@ -9,23 +8,15 @@ import { SECOND_YELLOWS } from "../scoring/statKeys";
 import { EVENT_STATS } from "../stats/matchRecords";
 import { statusOf } from "../stats/matchRecordReads";
 import { playerRecords } from "../stats/seasonRecords";
+import type { BookingLine } from "./bookingLine";
 import { PREMIER_LEAGUE } from "./competitions";
+import { clubsPlayingNext, type ChipReads } from "./playerAvailability";
 
 // A player's bookings this season, read against his competition's booking limits (spec/05 S05.60;
 // Craig, 25 Dec 2026, on #2671): the card's "4 bookings, ban at 5 before GW19". Each limit runs to
 // his club's Nth league match, never gameweek N, so a postponed match moves it, and ends once that
 // match is played. The count and the line are pure; `bookingLinesIn` reads the season once for
 // any number of players, each club's cut-offs once and each player's records once.
-
-/** His count and the next limit still to come: its bookings, and the club's league match it runs
- *  to, with that match's gameweek (null while it has none), or null for one that runs all season. */
-export const bookingLine = v.object({
-  bookings: v.number(),
-  banAt: v.number(),
-  byClubMatch: v.union(v.number(), v.null()),
-  gameweek: v.union(v.number(), v.null()),
-});
-export type BookingLine = Infer<typeof bookingLine>;
 
 /** His club's Nth league match, as far as the limits need it: its gameweek, and whether it's played. */
 type ClubCutOff = { gameweek: number | null; played: boolean };
@@ -50,13 +41,27 @@ export function bookingLineOf(bookings: number, limits: readonly BookingLimit[],
   return null;
 }
 
+/** Whether a man whose season totals hold `yellows` could be one booking from any of `limits`: the
+ *  totals count every yellow, so never fewer than his bookings, and a man they rule out needs no
+ *  read of his records. */
+export const mayBeOneBookingAway = (yellows: number, limits: readonly BookingLimit[]): boolean => limits.some(({ bookings }) => yellows >= bookings - 1);
+
+/** Each player's booking line, as `bookingLinesIn` reads it. */
+export type BookingLinesOf = (player: Pick<Doc<"players">, "code" | "clubCode">) => Promise<BookingLine | null>;
+
+/** What a read's status chips need besides each man's own flag (playerAvailability.ts `chipFlagOf`),
+ *  read once for all of them: the clubs playing in the gameweek still to play and each man's line. */
+export async function chipReadsNow(ctx: QueryCtx): Promise<ChipReads> {
+  return { clubsPlaying: await clubsPlayingNext(ctx), bookingLinesOf: await bookingLinesIn(ctx) };
+}
+
 /** A club's league matches this season the feed still sends, in kickoff order, any with no date yet last. */
 const clubLeagueMatches = (fixtures: readonly Doc<"fixtures">[], clubCode: number): Doc<"fixtures">[] =>
   fixtures.filter((fixture) => fixture.droppedAt === undefined && playsIn(fixture, clubCode)).toSorted(byKickoffOrder);
 
 /** Reads each player's booking line: the season's matches and the Premier League's limits once,
  *  each club's cut-off matches once. Null for a player while no season is held. */
-export async function bookingLinesIn(ctx: QueryCtx): Promise<(player: Pick<Doc<"players">, "code" | "clubCode">) => Promise<BookingLine | null>> {
+export async function bookingLinesIn(ctx: QueryCtx): Promise<BookingLinesOf> {
   const season = await heldFixturesSeason(ctx);
   if (season === null) return async () => null;
   const fixtures = await seasonFixtures(ctx, season, "a player's bookings would count against the wrong match");

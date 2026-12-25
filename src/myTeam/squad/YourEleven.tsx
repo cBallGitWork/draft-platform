@@ -94,7 +94,7 @@ function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; pla
                   <span className="max-w-full text-center text-small wrap-break-word font-semibold">{plates.get(starter.playerCode)}</span>
                   <span className="font-bold text-figure">{points}</span>
                 </span>
-                <StatusChip flag={players.get(starter.playerCode)} className={`${ELEVEN_MARK} absolute top-0 right-0`} />
+                <StatusChip flag={players.get(starter.playerCode)} className={`${ELEVEN_MARK} absolute top-0 right-0`} stacked />
               </span>
             </li>
           );

@@ -1,9 +1,9 @@
-// A man's status chip (S05.57, S05.58, S05.59, S12.8; plate.md, Status chips after the name): each
+// A man's status chip (S05.57, S05.58, S05.59, S05.60, S12.8; plate.md, Status chips after the name): each
 // kind its own shape, never its colour alone, and named with the reason.
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { chipWords, doubtKindWords, flagWords, noGameWords, type HisFlag } from "../../../src/shared/words";
+import { bookingsWords, chipWords, doubtKindWords, flagWords, noGameWords, type HisFlag } from "../../../src/shared/words";
 import { StatusChip } from "../../../src/ui/StatusChip";
 
 const SIZE = "size-3";
@@ -21,6 +21,8 @@ const CROSS = "path.fill-card-red";
 const RED_CARD = "rect.fill-card-red";
 const KNOCK = "rect.fill-event";
 const GREY = "rect.fill-form-drawn";
+const YELLOW_CARD = "rect.fill-figure";
+const ONE_AWAY = { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 19 };
 /** Which of the four shapes a chip draws. */
 const shapesOf = (chip: HTMLElement) => [CROSS, RED_CARD, KNOCK, GREY].filter((shape) => chip.querySelector(shape) !== null);
 
@@ -55,6 +57,22 @@ describe("a man's status chip", () => {
     const chip = chipFor(out("Suspended"));
     expect(chip.title).toBe(flagWords(out("Suspended")));
     expect(chip.className).toContain(SIZE);
+  });
+
+  it("S05.60: is a yellow card for a man one booking from a ban, saying his bookings on hover", () => {
+    const flag: HisFlag = { availability: "available", availabilityReason: null, noGame: false, oneBookingAway: ONE_AWAY };
+    render(<StatusChip flag={flag} className={SIZE} />);
+    const chips = screen.getAllByRole("img");
+    expect(chips.map((chip) => chip.title)).toEqual([bookingsWords(ONE_AWAY)]);
+    expect(chips[0].querySelector(YELLOW_CARD)).not.toBeNull();
+  });
+
+  it("S05.60: an injured man one booking away wears both, the red cross first, then the yellow card", () => {
+    render(<StatusChip flag={{ ...out("Hamstring Injury"), oneBookingAway: ONE_AWAY }} className={SIZE} />);
+    const chips = screen.getAllByRole("img");
+    expect(chips.map((chip) => chip.title)).toEqual([flagWords(out("Hamstring Injury")), bookingsWords(ONE_AWAY)]);
+    expect(shapesOf(chips[0])).toEqual([CROSS]);
+    expect(chips[1].querySelector(YELLOW_CARD)).not.toBeNull();
   });
 
   it("draws nothing for a man who can play, or one the football sync doesn't hold", () => {

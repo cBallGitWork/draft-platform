@@ -247,8 +247,8 @@ describe("the right-hand column", () => {
 
   it("S12.8: lists Your squad news, who is out or doubtful and the feed's reason, each name opening his card (#1976)", async () => {
     withHome({ yours: { ...quietYours, squadNews: [
-          { playerCode: 10, name: "Saka", availability: "out", availabilityReason: "Red Card Suspension", noGame: false },
-          { playerCode: 11, name: "Rice", availability: "doubtful", availabilityReason: null, noGame: false },
+          { playerCode: 10, name: "Saka", availability: "out", availabilityReason: "Red Card Suspension", noGame: false, oneBookingAway: null },
+          { playerCode: 11, name: "Rice", availability: "doubtful", availabilityReason: null, noGame: false, oneBookingAway: null },
         ] } });
     const news = await panel(SQUAD_NEWS_TITLE);
     expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["SakaOut: Red Card Suspension", `${doubtKindWords}RiceDoubtful`]);
@@ -256,7 +256,7 @@ describe("the right-hand column", () => {
   });
 
   it("S12.61: lists a man with no game with the grey chip and No game", async () => {
-    withHome({ yours: { ...quietYours, squadNews: [{ playerCode: 7, name: "Saka", availability: "available", availabilityReason: null, noGame: true }] } });
+    withHome({ yours: { ...quietYours, squadNews: [{ playerCode: 7, name: "Saka", availability: "available", availabilityReason: null, noGame: true, oneBookingAway: null }] } });
     const news = await panel(SQUAD_NEWS_TITLE);
     expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual([`Saka${noGameWords}`]);
     expect(within(news).getByRole("img", { hidden: true, name: noGameWords })).toBeTruthy();

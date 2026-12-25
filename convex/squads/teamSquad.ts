@@ -6,7 +6,8 @@ import { positionRank } from "../positions/positionTables";
 import { clubRecord, position } from "../schema";
 import { managerOf } from "../shared/leagueAccess";
 import { premierLeagueOnly } from "../shared/competitions";
-import { chipFlagOf, chipFlagShape, clubsPlayingNext } from "../shared/playerAvailability";
+import { chipReadsNow } from "../shared/bookings";
+import { chipFlagOf, chipFlagShape } from "../shared/playerAvailability";
 import { clubsByCode, hasLeft, type Clubs } from "../football/clubs/players";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
 import { CLEAN_SHEETS, EVENT_STATS, MINUTES_STAT, SAVES } from "../stats/matchRecords";
@@ -166,13 +167,13 @@ export const ofMyTeam = query({
       ctx,
       held.map(({ player }) => player.code),
     );
-    const clubsPlaying = await clubsPlayingNext(ctx);
+    const chipReads = await chipReadsNow(ctx);
     const players = await Promise.all(
       held.map(async ({ row, player }) => {
         const positions = await positionsOfNow(player.code);
         const stats = season === null ? null : squadStats(await playerSeasonTotals(ctx, season, player.code));
         const seasonPoints = seasonPointsOf(player.code, positions, await lineOf(player.code));
-        return { player, number: shirtNumber(row.number, player), positions, club: await clubs(player.clubCode), matches: await price(player.code, positions), stats, seasonPoints, flag: await chipFlagOf(ctx, player, clubsPlaying) };
+        return { player, number: shirtNumber(row.number, player), positions, club: await clubs(player.clubCode), matches: await price(player.code, positions), stats, seasonPoints, flag: await chipFlagOf(ctx, player, chipReads) };
       }),
     );
     const clubCodes = new Set(players.map(({ player }) => player.clubCode));

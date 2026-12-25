@@ -68,6 +68,7 @@ const SAKA: PlayerCard = {
   availability: "available",
   availabilityReason: null,
   noGame: false,
+  oneBookingAway: null,
   matches: [MATCH, EARLIER],
   postponed: [],
   categories: [],

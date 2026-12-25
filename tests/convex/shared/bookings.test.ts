@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { firstBookingLimits } from "../../../convex/admin/bookingLimitDefaults";
-import { bookingLineOf, seasonBookings } from "../../../convex/shared/bookings";
+import { oneBookingAwayOf } from "../../../convex/shared/bookingLine";
+import { bookingLineOf, mayBeOneBookingAway, seasonBookings } from "../../../convex/shared/bookings";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { WEEK_MS } from "../../../convex/shared/time";
 import { ANN, actingAs, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
@@ -37,6 +38,39 @@ describe("S05.60: the count and the next limit", () => {
   test("S05.60: no line once every limit is past", () => {
     expect(bookingLineOf(15, LIMITS, notPlayed(1))).toBeNull();
     expect(bookingLineOf(0, [], notPlayed(1))).toBeNull();
+  });
+});
+
+describe("S05.60: the yellow card chip, one booking from any limit", () => {
+  const played = (pastMatch: number) => (match: number) => ({ gameweek: match, played: match <= pastMatch });
+  const oneAway = (bookings: number, pastMatch: number) => oneBookingAwayOf(bookingLineOf(bookings, LIMITS, played(pastMatch)));
+
+  test.each([
+    [4, 5, 0],
+    [9, 10, 0],
+    [14, 15, 32],
+  ])("S05.60: shows at %i bookings, one from the ban at %i", (bookings, banAt, pastMatch) => {
+    expect(oneAway(bookings, pastMatch)?.banAt).toBe(banAt);
+  });
+
+  test.each([
+    [3, 0],
+    [8, 0],
+    [13, 32],
+  ])("S05.60: never at %i bookings, two away", (bookings, pastMatch) => {
+    expect(oneAway(bookings, pastMatch)).toBeNull();
+  });
+
+  test("S05.60: never for a limit already past, nor with every limit past", () => {
+    expect(oneAway(4, 19)).toBeNull();
+    expect(oneAway(15, 0)).toBeNull();
+  });
+
+  test("S05.60: his season totals rule a man out only when they leave every limit two or more away", () => {
+    expect(mayBeOneBookingAway(3, LIMITS)).toBe(false);
+    expect(mayBeOneBookingAway(4, LIMITS)).toBe(true);
+    expect(mayBeOneBookingAway(20, LIMITS)).toBe(true);
+    expect(mayBeOneBookingAway(4, [])).toBe(false);
   });
 });
 
