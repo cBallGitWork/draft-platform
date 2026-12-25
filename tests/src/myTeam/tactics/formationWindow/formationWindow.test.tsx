@@ -24,7 +24,6 @@ import {
   YOUR_PRESETS,
   yourPresetsLine,
 } from "../../../../../src/myTeam/tactics/formationWindow/words";
-import { seasonStatsPlaceholder } from "../../../../../src/myTeam/tactics/roleCard/words";
 import { FIRST_CLASSIC_FORMATIONS } from "../../../../../convex/lineup/classicFormations";
 import { presetDescriptionOf } from "../../../../../convex/lineup/presets";
 import { allFormationsWords } from "../../../../../src/myTeam/tactics/words";
@@ -124,7 +123,7 @@ describe("the formation window", () => {
   });
 
   it("says each placeholder is to come, as the approved picture does (#3331)", () => {
-    for (const words of [subtitlePlaceholder("4-4-2"), descriptionPlaceholder("4-4-2"), gainsPlaceholder, losesPlaceholder, modernPlaceholder, costsPlaceholder, seasonStatsPlaceholder]) {
+    for (const words of [subtitlePlaceholder("4-4-2"), descriptionPlaceholder("4-4-2"), gainsPlaceholder, losesPlaceholder, modernPlaceholder, costsPlaceholder]) {
       expect(words).toMatch(/: to come$/);
     }
   });

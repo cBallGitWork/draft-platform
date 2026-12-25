@@ -261,7 +261,8 @@ describe("the card's head (#1027)", () => {
     expect(figure(figureLabels.seasonPoints)).toBe("14");
     expect(figure(figureLabels.aMatch)).toBe("7");
     expect(figure(figureLabels.minutes)).toBe("135");
-    expect(figure(figureLabels.lastFive)).toBe("122");
+    // S12.62: oldest first, as every other form row reads.
+    expect(figure(figureLabels.lastFive)).toBe("212");
 
     await userEvent.click(within(screen.getByRole("region", { name: SEASON_TITLE })).getByRole("radio", { name: "W" }));
     expect(figure(figureLabels.seasonPoints)).toBe("13");

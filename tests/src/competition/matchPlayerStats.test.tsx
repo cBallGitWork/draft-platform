@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 import {
   highlightsNotHeldLabel,
+  matchPointsColumns,
   matchStatColumns,
   matchTabsLabel,
   matchTabWords,
@@ -80,7 +81,7 @@ test("S10.10 each club's stats carry prov. while the points are live, and drop i
 
 test("S10.8 Stats | Points: Points swaps each stat's count for the points it earned him, signed, and Pts stays the same", async () => {
   const earned = { ...LINE, minutes: 2, goals: 5, assists: 3, shots: 0, shotsOnTarget: 0, shotsBlocked: 0, hitWoodwork: 0, bigChancesMissed: -1, keyPasses: 0, tackles: 0, goalsConceded: -1 };
-  openMatch({ match: matchOf({ men: [man(1, "Saka", "home", { statLine: LINE, statPoints: earned, points: 9 }), STATS_MEN[3]] }) });
+  openMatch({ match: matchOf({ men: [man(1, "Saka", "home", { statLine: LINE, statPoints: earned, otherPoints: [{ from: "stat", name: "Interceptions", points: 2 }, { from: "role", name: "Engine", points: -1 }], points: 9 }), STATS_MEN[3]] }) });
   const tabs = await screen.findByRole("group", { name: matchTabsLabel });
   expect(screen.queryByRole("radiogroup", { name: statViewLabel })).toBeNull();
   await userEvent.click(within(tabs).getByRole("button", { name: matchTabWords.playerStats }));
@@ -88,9 +89,11 @@ test("S10.8 Stats | Points: Points swaps each stat's count for the points it ear
   expect(within(views).getByRole("radio", { name: statViewWords.stats, checked: true })).toBeTruthy();
   await userEvent.click(within(views).getByRole("radio", { name: statViewWords.points }));
   const none = noFigureWords;
-  expect(statRows(ARSENAL.name)).toEqual([["CM", "Saka", "+2", "+5", "+3", none, none, none, none, "−1", none, none, none, "−1", none, none, none, "9"]]);
+  expect(statRows(ARSENAL.name)).toEqual([["CM", "Saka", "+2", "+5", "+3", none, none, none, none, "−1", none, none, none, "−1", none, none, none, "+1", "9"]]);
+  // S10.23: Other holds the rest, only with Points.
+  expectColumnHeads(screen.getByRole("table", { name: playerStatsLabel(ARSENAL.name) }), Object.values(matchPointsColumns));
   // His record not yet arrived: every stat's points the dash.
-  expect(statRows(CHELSEA.name)).toEqual([["CM", "Palmer", ...Array(15).fill(none), `${none} ${notCountingLabel}`]]);
+  expect(statRows(CHELSEA.name)).toEqual([["CM", "Palmer", ...Array(16).fill(none), `${none} ${notCountingLabel}`]]);
 });
 
 test("S10.8 shot counts stand in for a shot map: blocked, woodwork and big chances missed follow on target, and no Shots panel", async () => {

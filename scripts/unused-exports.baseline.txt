@@ -128,7 +128,6 @@ convex/scoring/scoringSet.ts: InstructionScoring
 convex/scoring/scoringSet.ts: RunPoint
 convex/scoring/siteVersions.ts: PatchGameweek
 convex/scouting/clubSquad.ts: TopScorer
-convex/scouting/per90Figures.ts: perNinety
 convex/scouting/playersList.ts: heldBy
 convex/scouting/playersList.ts: ownersIn
 convex/scouting/raceOrder.ts: FEWEST_FIRST

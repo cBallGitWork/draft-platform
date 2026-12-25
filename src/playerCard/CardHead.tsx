@@ -132,7 +132,7 @@ function Back() {
 type FiguresProps = { leagueId: LeagueSummary["leagueId"]; card: PlayerCard; shown: number; seam: PlayerCardSeam };
 
 /** His figures beside his name (spec/12 S12.1; #1027): base points this season, a match, his rank
- *  at the position, his minutes and his last five matches' points, newest first. */
+ *  at the position, his minutes and his last five matches' points, oldest first. */
 function Figures({ leagueId, card, shown, seam }: FiguresProps) {
   const { seasonPoints, aMatch, minutes, lastFive } = seasonFigures(card.matches, shown);
   const figure = (value: number | null) => (value === null ? noFigureWords : figureWords(value));
