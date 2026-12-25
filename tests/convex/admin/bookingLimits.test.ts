@@ -7,11 +7,12 @@ import { bookingLimitRefusals, type BookingLimit } from "../../../convex/admin/b
 import { bookingLimitsOf } from "../../../convex/admin/bookingLimits";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { refusals } from "../../../convex/shared/leagueAccess";
+import { PREMIER_LEAGUE_TITLE } from "../../../src/competition/words";
 import { ADMIN, COMMISSIONER, actingAs } from "../../support/convex/leagues.harness";
+import { SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { expectRefused, freshConvex } from "../../support/convex/test.harness";
 
-const SCOTTISH_PREMIERSHIP = 501;
 const PREMIER_LEAGUE_LIMITS: BookingLimit[] = [
   { bookings: 5, banMatches: 1, byClubMatch: 19 },
   { bookings: 10, banMatches: 2, byClubMatch: 32 },
@@ -27,8 +28,8 @@ test("S05.60: before the admin edits them, the Premier League has its own three 
   const admin = await asAdmin(t);
   expect(await admin.query(api.admin.bookingLimits.limits, {})).toEqual(
     expect.arrayContaining([
-      { competition: PREMIER_LEAGUE, name: "Premier League", limits: PREMIER_LEAGUE_LIMITS },
-      { competition: SCOTTISH_PREMIERSHIP, name: "Scottish Premiership", limits: [] },
+      { competition: PREMIER_LEAGUE, name: PREMIER_LEAGUE_TITLE, limits: PREMIER_LEAGUE_LIMITS },
+      { competition: SCOTTISH, name: "Scottish Premiership", limits: [] },
     ]),
   );
   expect(await t.run((ctx) => bookingLimitsOf(ctx, PREMIER_LEAGUE))).toEqual(PREMIER_LEAGUE_LIMITS);
@@ -40,7 +41,7 @@ test("S05.60: limits the admin saves replace the last, for their competition alo
   for (const limits of [PREMIER_LEAGUE_LIMITS, CHANGED]) await admin.mutation(api.admin.bookingLimits.save, { competition: PREMIER_LEAGUE, limits });
 
   expect(await t.run((ctx) => bookingLimitsOf(ctx, PREMIER_LEAGUE))).toEqual(CHANGED);
-  expect(await t.run((ctx) => bookingLimitsOf(ctx, SCOTTISH_PREMIERSHIP))).toEqual([]);
+  expect(await t.run((ctx) => bookingLimitsOf(ctx, SCOTTISH))).toEqual([]);
   expect(await t.run((ctx) => ctx.db.query("bookingLimits").collect())).toHaveLength(1);
 });
 

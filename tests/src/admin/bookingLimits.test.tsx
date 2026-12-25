@@ -8,10 +8,12 @@ import { firstBookingLimits } from "../../../convex/admin/bookingLimitDefaults";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { ADMIN_SETTINGS_PATH } from "../../../src/admin/paths";
 import { addBookingLimitWords, bookingLimitLabel, bookingLimitsTitle, noBookingLimitsWords, removeBookingLimitWords, saveWords } from "../../../src/admin/settingsTab/words";
+import { PREMIER_LEAGUE_TITLE } from "../../../src/competition/words";
+import { SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { admin, openApp } from "../../support/src/shell.harness";
 
-const PREMIER = { competition: PREMIER_LEAGUE, name: "Premier League", limits: [...firstBookingLimits(PREMIER_LEAGUE)] };
-const SCOTTISH = { competition: 501, name: "Scottish Premiership", limits: [] };
+const PREMIER = { competition: PREMIER_LEAGUE, name: PREMIER_LEAGUE_TITLE, limits: [...firstBookingLimits(PREMIER_LEAGUE)] };
+const SCOTTISH_LIMITS = { competition: SCOTTISH, name: "Scottish Premiership", limits: [] };
 
 async function competitionTable(name: string) {
   const panel = await screen.findByRole("region", { name: bookingLimitsTitle });
@@ -23,8 +25,8 @@ async function competitionTable(name: string) {
 
 describe("booking limits", () => {
   it("S05.60: shows the Premier League's 5, 10 and 15, the last with no match, and none for another competition", async () => {
-    openApp(ADMIN_SETTINGS_PATH, admin, { admin: { bookingLimits: [PREMIER, SCOTTISH] } });
-    const { box } = await competitionTable("Premier League");
+    openApp(ADMIN_SETTINGS_PATH, admin, { admin: { bookingLimits: [PREMIER, SCOTTISH_LIMITS] } });
+    const { box } = await competitionTable(PREMIER_LEAGUE_TITLE);
     expect([0, 1, 2].map((row) => [box(row, "bookings").value, box(row, "banMatches").value, box(row, "byClubMatch").value])).toEqual([
       ["5", "1", "19"],
       ["10", "2", "32"],
@@ -34,8 +36,8 @@ describe("booking limits", () => {
   });
 
   it("S05.60: saves a competition's limits as edited, one taken off and one added", async () => {
-    const app = openApp(ADMIN_SETTINGS_PATH, admin, { admin: { bookingLimits: [PREMIER, SCOTTISH] } });
-    const { form, box } = await competitionTable("Premier League");
+    const app = openApp(ADMIN_SETTINGS_PATH, admin, { admin: { bookingLimits: [PREMIER, SCOTTISH_LIMITS] } });
+    const { form, box } = await competitionTable(PREMIER_LEAGUE_TITLE);
     await userEvent.click(form.getAllByRole("button", { name: removeBookingLimitWords })[2]);
     await userEvent.clear(box(0, "bookings"));
     await userEvent.type(box(0, "bookings"), "4");
