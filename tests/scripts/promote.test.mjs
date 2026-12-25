@@ -131,7 +131,8 @@ test("the lead starts the timed run from 07:00 to 12:00 London, since GitHub's s
 
 test("only a real timed run counts as the morning's: one by hand or a dry run doesn't stop the lead's (S20.20)", () => {
   const [, timedName, otherName] = workflow.match(/^run-name: \$\{\{ inputs\.timed == true && inputs\.dry_run != true && '([^']+)' \|\| '([^']+)' \}\}$/m) ?? [];
-  const [, fields, filter] = lead.match(/gh run list --workflow promote\.yml .*--json (\S+) \\\n\s+--jq '([^']+)'/) ?? [];
+  const move = lead.slice(lead.indexOf("- name: The morning move to live")); // "See why live held" reads the same runs, above it
+  const [, fields, filter] = move.match(/gh run list --workflow promote\.yml .*--json (\S+) \\\n\s+--jq '([^']+)'/) ?? [];
   expect(fields?.split(",").sort()).toEqual(["createdAt", "displayTitle"]);
   const counted = (...titles) => spawnSync("jq", ["-r", filter], { input: JSON.stringify(titles.map((displayTitle) => ({ displayTitle, createdAt: `${displayTitle} started` }))), encoding: "utf8" }).stdout.trim();
   expect(counted(otherName)).toBe("");
