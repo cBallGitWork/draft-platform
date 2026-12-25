@@ -5,7 +5,7 @@ import type { GameMode } from "../rules/gameMode";
 import { EVERY_LEAGUE } from "../positions/positionSettings";
 import type { Doc, Id } from "../_generated/dataModel";
 import { scoutedThisSeason } from "../scouting/scouts";
-import { memberOf, refuse } from "../shared/leagueAccess";
+import { memberOf } from "../shared/leagueAccess";
 import { heldGameweeksSeason } from "../gameweeks/seasonGameweeks";
 import { seasonStartOf } from "../shared/time";
 import { isSquadMove, movedOff, squadMovesSince, squadOf } from "../squads/squadPlace";
@@ -17,18 +17,7 @@ import { NO_DATA, roleStarsShape, type RoleStars } from "./starsShape";
 // shown them only for his own squad and the players his scouts have reported on, for the season
 // (spec/19, Role stars), and for any player his team has held this season, who stays shown once
 // he has left it (Craig, 6 Nov 2026, on #375). Everyone else's are hidden: null.
-// Scouting and the player card read ofPlayer (Suits). No screen calls ofPlayers yet (the 11 Nov
-// review, #1574).
-
-/** The most players one read asks for: a squad's, or a page of Scouting's list, with room. More is
- *  refused, never a silent cut. */
-export const STARS_READ_MOST = 100;
-
-export const starsReadRefusals = {
-  tooMany: `Stars are read for at most ${STARS_READ_MOST} players at once.`,
-};
-
-const playerStarsShape = v.object({ playerCode: v.number(), stars: v.union(v.array(roleStarsShape), v.null()) });
+// Scouting and the player card read ofPlayer (Suits).
 
 /** His stored row (starsRefresh.ts keeps it), if any. */
 export function starsRow(ctx: QueryCtx, playerCode: number) {
@@ -107,19 +96,5 @@ export const ofPlayer = query({
     const { team } = await memberOf(ctx, leagueId);
     if (!(await starsShownTo(ctx, leagueId, team)).has(playerCode)) return null;
     return (await starsLookup(ctx, [playerCode]))(playerCode);
-  },
-});
-
-/** Many players' stars at once, in the order asked, for a member of the league; null for each whose
- *  are hidden from the caller. Refused past STARS_READ_MOST. */
-export const ofPlayers = query({
-  args: { leagueId: v.id("leagues"), playerCodes: v.array(v.number()) },
-  returns: v.array(playerStarsShape),
-  handler: async (ctx, { leagueId, playerCodes }) => {
-    const { team } = await memberOf(ctx, leagueId);
-    if (playerCodes.length > STARS_READ_MOST) refuse(starsReadRefusals.tooMany);
-    const shownTo = await starsShownTo(ctx, leagueId, team);
-    const stars = await starsOfPlayers(ctx, playerCodes.filter((playerCode) => shownTo.has(playerCode)));
-    return playerCodes.map((playerCode) => ({ playerCode, stars: stars.get(playerCode) ?? null }));
   },
 });
