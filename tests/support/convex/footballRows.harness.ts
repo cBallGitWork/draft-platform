@@ -6,9 +6,13 @@
 import type { WithoutSystemFields } from "convex/server";
 import type { Doc } from "../../../convex/_generated/dataModel";
 import type { MutationCtx } from "../../../convex/_generated/server";
+import { recordGameweekStarts } from "../../../convex/gameweeks/gameweekStarts";
+import { heldGameweeksSeason } from "../../../convex/gameweeks/seasonGameweeks";
 import type { Position } from "../../../convex/positions/positionTables";
 import { lineOfPosition } from "../../../convex/positions/lines";
+import { inPremierLeague, PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import type { Line } from "../../../convex/shared/lineNames";
+import { seasonStartYear } from "../../../convex/shared/time";
 
 export type Club = WithoutSystemFields<Doc<"clubs">>;
 
@@ -16,11 +20,18 @@ export type Club = WithoutSystemFields<Doc<"clubs">>;
  *  its gameweek rows (seasonGameweeks.ts's `seasonGameweekCount`; #1618), never a constant. */
 export const PL_GAMEWEEKS = 38;
 
+/** One of the Premier League's rounds held, a gameweek of the season held, or, with none held, of
+ *  the clock's: `round` says otherwise. Its feed deadline is read by no league, so it is left at 0. */
+export const insertRound = async (ctx: MutationCtx, round: Partial<WithoutSystemFields<Doc<"rounds">>> & { number: number }) => {
+  const season = round.season ?? (await heldGameweeksSeason(ctx)) ?? seasonStartYear(Date.now());
+  await ctx.db.insert("rounds", { competition: PREMIER_LEAGUE, deadline: 0, ...round, season });
+};
+
 /** The season's gameweek rows, 1 to `count`, as the football sync holds them, for a test that holds
  *  only a few matches: the season has however many gameweeks it holds (#1618). Their FPL deadlines
  *  are feed data no league reads, so they are left at 0. */
 export const insertSeasonGameweeks = async (ctx: MutationCtx, count = PL_GAMEWEEKS) => {
-  for (let number = 1; number <= count; number += 1) await ctx.db.insert("gameweeks", { number, deadline: 0 });
+  for (let number = 1; number <= count; number += 1) await insertRound(ctx, { number });
 };
 
 export const ARSENAL: Club = { code: 3, name: "Arsenal", shortName: "ARS" };
@@ -77,6 +88,11 @@ export const UNHELD = 9999;
 export const insertLockedStatus = (ctx: MutationCtx, fixtureCode: number, at: number) =>
   ctx.db.insert("matchStatsStatus", { fixtureCode, state: "locked", fullTimeAt: at, lockedAt: at, lastReadAt: at });
 
+/** Every gameweek the held matches kick off by `now` is recorded as begun, as the football sync does. */
+export const insertGameweekStarts = async (ctx: MutationCtx, now: number) => {
+  await recordGameweekStarts(ctx, (await ctx.db.query("fixtures").collect()).filter(inPremierLeague), now);
+};
+
 /** A player who has left the Premier League: a players row only, no positions. */
 export const GONE: PlayerRow = { code: 2001, name: "Gone", fullName: "Long Gone", clubCode: ARSENAL.code };
 
@@ -86,29 +102,28 @@ export const insertDroppedPlayer = async (ctx: MutationCtx, player: PlayerRow, d
   await ctx.db.insert("players", { ...player, droppedAt });
 };
 
-/** A test player's Sportmonks id: his FPL code shifted, so a file naming him by code reads as no one. */
-export const sportmonksIdOf = (player: Pick<PlayerRow, "code">) => player.code + 500_000;
+/** The season the tests' matches are played in, by the year it starts, unless a test says. */
+export const TESTS_SEASON = 2026;
 
-/** Each player's link from his Sportmonks id (`sportmonksIdOf`) to his FPL code, as the link run
- *  makes it (#1421). */
-export const insertPlayerLinks = async (ctx: MutationCtx, players: readonly Pick<PlayerRow, "code">[]) => {
-  for (const { code } of players) {
-    await ctx.db.insert("sportmonksFplLinks", { kind: "player", code: sportmonksIdOf({ code }), fplCode: code, candidates: [], since: 0 });
-  }
-};
-
-/** A match record both feeds' parts are in, of a player who started and played, unless `parts` says. */
+/** A Premier League match record that has arrived, of a player who started and played, in
+ *  TESTS_SEASON, unless `parts` says. */
 export const completeRecord = (
   playerCode: number,
   fixtureCode: number,
   stats: Record<string, number>,
-  parts: { started?: boolean; played?: boolean | null; pl?: boolean } = {},
+  parts: { started?: boolean; played?: boolean | null; arrived?: boolean; season?: number } = {},
 ) => ({
   playerCode,
   fixtureCode,
   started: parts.started ?? true,
   played: parts.played === undefined ? true : parts.played,
-  arrived: { fpl: true, pl: parts.pl ?? true },
+  arrived: parts.arrived ?? true,
   stats,
   state: "complete" as const,
+  competition: PREMIER_LEAGUE,
+  season: parts.season ?? TESTS_SEASON,
 });
+
+/** A player's Premier League points in a season, summed at each position and, given, each line. */
+export const insertSeasonPoints = (ctx: MutationCtx, season: number, playerCode: number, points: Record<string, number>, lines?: Record<string, number>) =>
+  ctx.db.insert("playerSeasonPoints", { competition: PREMIER_LEAGUE, season, playerCode, points, ...(lines && { lines }) });

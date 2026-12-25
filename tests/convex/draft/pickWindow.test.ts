@@ -7,7 +7,7 @@ import { DRAFT_OVER_SUBJECT as OVER, UP_NEXT_SUBJECT as UP_NEXT } from "../../..
 import { SECOND_MS } from "../../../convex/shared/time";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
-import { COMMISSIONER, eventsIn, lettersCount, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
+import { eventsIn, lettersCount, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
 // The 10 seconds after a pick (spec/04, The draft room; #1458): a manager can undo his own pick in
@@ -22,10 +22,8 @@ let teams: Id<"teams">[];
 const MIDS = [101, 102, 103, 104, 105].map((code) => midfielder(code));
 const [A1, A2, A3, A4, A5] = MIDS.map(({ code }) => code);
 
-const { as, read, start, pick, pause, resume, pass, setSquadSize } = draftSteps(() => ({ t, leagueId }));
+const { as, read, start, pick, pause, resume, pass, setSquadSize, commissionerUndo, pickFor } = draftSteps(() => ({ t, leagueId }));
 const undo = async (email: string) => (await as(email)).mutation(api.draft.pickWindow.undoMyPick, { leagueId });
-const commissionerUndo = async () => (await as(COMMISSIONER)).mutation(api.draft.draftCommissioner.undoPick, { leagueId });
-const pickFor = async (teamId: Id<"teams">, playerCode: number) => (await as(COMMISSIONER)).mutation(api.draft.draftPicks.pickFor, { leagueId, teamId, playerCode });
 const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerCode }) => playerCode));
 const squadOf = (teamId: Id<"teams">) =>
   t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).filter((row) => row.teamId === teamId).map(({ playerCode }) => playerCode));

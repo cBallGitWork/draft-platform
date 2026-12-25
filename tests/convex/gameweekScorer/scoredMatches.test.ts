@@ -12,6 +12,8 @@ import { actingAs, ANN } from "../../support/convex/leagues.harness";
 import { teamSquadOf } from "../../support/convex/screenReads.harness";
 import { HULL, HULL_EVERTON, mergedHullEverton } from "../../support/convex/matchStats.harness";
 import {
+  annsScoredGame,
+  lineupOf,
   EVERTON_STARTERS,
   LEAGUE_FULL_TIME_READ,
   LEAGUE_KICKOFF,
@@ -30,6 +32,7 @@ import {
   GREALISH,
 } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, liveRecords, lockMatch } from "../../support/convex/gameweekScoresMatch.harness";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 // A player's matches as his team scored them (#577; spec/12, Squad): the Squad tab reads them from
 // teamInGameweek, auto-subs and overrides included, so the gameweek points a team's players are
@@ -103,16 +106,19 @@ async function annsGameweek(league: ScoresLeague, men: readonly number[]) {
 const credited = (matches: readonly Scored[]) => matches.filter((match) => match.points.scoredAs === "slot").map((match) => match.points.total ?? 0);
 const sum = (points: readonly number[]) => inTenths(points.reduce((total, each) => total + each, 0));
 
-/** The seam: his scored matches credit what the table counts, and the Squad tab's last gameweek
- *  adds up what they credit: what his team got from him, never a match labelled not counted (#595). */
+/** The seam: his scored matches credit what the table counts, and the Squad tab's last gameweek is
+ *  what the matchup shows him with, started or benched (S12.49). */
 async function expectCardsAddUpToTheTable(league: ScoresLeague, provisional: boolean, men: readonly number[] = ANNS_MEN) {
   const { cards, table, squad } = await annsGameweek(league, men);
   expect(sum([...cards.values()].flatMap(credited))).toBe(table.points);
   expect(table.provisional).toBe(provisional);
+  const lineup = lineupOf((await annsScoredGame(league, GAMEWEEK)).team);
+  const onMatchup = new Map([...lineup.starters, ...lineup.bench].map((man) => [man.playerCode, man.points]));
   for (const [playerCode, matches] of cards) {
     const row = squad.players.find((each) => each.code === playerCode)!;
+    // A man with no match priced is '—' here, 0 on the matchup.
     const priced = matches.some((match) => match.points.total !== null);
-    expect(row.lastGameweekPoints, `player ${playerCode}`).toBe(priced ? sum(credited(matches)) : null);
+    expect(row.lastGameweekPoints, `player ${playerCode}`).toBe(priced ? onMatchup.get(playerCode) : null);
     expect(matches.every((match) => match.provisional === provisional), `player ${playerCode}`).toBe(true);
   }
   return cards;
@@ -213,6 +219,7 @@ async function doubleGameweek(rule: DoubleGameweekRule, second: (first: Record<s
   await fullTimeRecords(league, records);
   await league.t.mutation(internal.stats.matchStats.upsertMatch, {
     fixtureCode: SECOND_MATCH,
+    competition: PREMIER_LEAGUE,
     readAt: LEAGUE_FULL_TIME_READ,
     records: [{ ...hisFirst, fixtureCode: SECOND_MATCH, stats: second(hisFirst.stats) }],
   });

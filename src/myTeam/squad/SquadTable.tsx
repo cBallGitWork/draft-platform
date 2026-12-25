@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
 import { KEEPER_POSITION } from "../../../convex/lineup/pitch";
 import type { SeasonStats } from "../../../convex/squads/teamSquad";
-import { ClubMark, ClubShort } from "../../ui/ClubName";
+import { ClubTag } from "../../ui/ClubName";
 import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
 import { Placeholder } from "../../ui/Placeholder";
-import { PositionCodes } from "../../ui/PositionCodes";
-import { unheldPlayerWords } from "../../shared/words";
+import { PointsFigure } from "../../ui/PointsFigure";
+import { PositionChipRow } from "../../ui/PositionChip";
+import { chipWords, unheldPlayerWords } from "../../shared/words";
 import type { TeamSquad } from "../seam";
-import { inDoubt, NextMatches, PointsCell, StatusMark } from "../SquadCells";
+import { StatusChip } from "../../ui/StatusChip";
+import { NextMatches, NotPlayingTag } from "../SquadCells";
 import { PositionMarks, type PositionMark } from "../tactics/positionMarks";
-import { benchWords, figureWords, lastGameweekLong, noStatsWords, openPanelLabel, squadColumns, squadTableLabel, goneWords } from "./words";
+import { benchWords, figureWords, lastGameweekLong, noPointsWords, noStatsWords, openPanelLabel, squadColumns, squadTableLabel, goneWords } from "./words";
 
 export type Row = TeamSquad["players"][number];
 type Column = keyof typeof squadColumns;
@@ -21,9 +23,9 @@ const COLUMNS: readonly Column[] = ["number", "positions", "player", "season", "
 /** Words on the left; every other column on the right, Next 3 too, as the picture has it. */
 const WORDS: readonly Column[] = ["positions", "player"];
 
-/** The squad's cells: the data's 20px line with 4px above and below, a 28px row on the desk
- *  (plate.md, Decided). */
-export const squadCellClass = (words: boolean) => `${cellClassOf(words)} py-1`;
+/** The squad's cells, a head and the cells under it: a 28px row on the desk (plate.md, Decided). */
+export const squadCellClass = (words: boolean) => `${cellClassOf(words)} py-1 lg:py-0.5`;
+export const SQUAD_ROW = "border-t border-panel-rule lg:h-row";
 const cellClasses = (column: Column) => squadCellClass(WORDS.includes(column));
 
 /** The Stats view (the approved picture): each player's season in one row, the bench's names
@@ -93,15 +95,15 @@ function SquadCell({ column, player, starts, marks, isSelected, onSelect }: { co
     case "positions":
       return (
         <td className={`${className} whitespace-nowrap`}>
-          <PositionCodes positions={player.positions} spaced />
+          <PositionChipRow positions={player.positions} />
         </td>
       );
     case "player":
       return <PlayerCell className={className} player={player} starts={starts} marks={marks} isSelected={isSelected} onSelect={onSelect} />;
     case "season":
-      return <PointsCell className={className} points={player.seasonPoints} />;
+      return <PointsFigure as="td" points={player.seasonPoints} why={noPointsWords} className={className} />;
     case "last":
-      return <PointsCell className={className} points={player.lastGameweekPoints} />;
+      return <PointsFigure as="td" points={player.lastGameweekPoints} why={noPointsWords} className={className} />;
     case "next":
       return (
         <td className={className}>
@@ -119,7 +121,7 @@ export function PlayerRow({ code, isSelected, onSelect, children }: { code: numb
     <tr
       onClick={() => onSelect(code)}
       aria-current={isSelected || undefined}
-      className="cursor-pointer border-t border-panel-rule aria-current:bg-name-plate aria-current:shadow-current-edge"
+      className={`${SQUAD_ROW} cursor-pointer aria-current:bg-name-plate aria-current:shadow-current-edge`}
     >
       {children}
     </tr>
@@ -145,12 +147,10 @@ export function PlayerCell({ className, player, starts, marks, isSelected, onSel
         {player.name}
         {!starts && <span className="sr-only">, {benchWords}</span>}
       </button>{" "}
-      <span className="text-muted">
-        <ClubMark code={player.club.code} />
-        <ClubShort club={player.club} />
-      </span>
-      {inDoubt(player) && " "}
-      <StatusMark player={player} className="size-3 align-middle" />
+      <ClubTag club={player.club} className="font-normal text-muted" />
+      {chipWords(player) !== null && " "}
+      <StatusChip flag={player} className="size-3 align-middle" />
+      <NotPlayingTag player={player} />
       <PositionMarks marks={marks} />
       {player.gone && <span className="block font-normal text-event">{goneWords}</span>}
     </th>

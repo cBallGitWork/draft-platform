@@ -1,9 +1,10 @@
 import { v, type Infer } from "convex/values";
 import { api, internal } from "../_generated/api";
 import { action, internalMutation, type ActionCtx, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { isAllowed, isEmailAddress, normaliseEmail } from "./allowedEmails";
+import { isAllowed, isEmailAddress, normaliseEmail, userByEmail } from "./allowedEmails";
+import { appPathOrNone } from "./nextPath";
 import { signInReply, type SignInReply } from "./signInReplies";
-import { anEmailLeftToday, countTodaysEmail } from "../outbound/emailLimit";
+import { anEmailLeftToday, countTodaysEmail, type EmailKind } from "../outbound/emailLimit";
 import { logFailure } from "../shared/errors";
 import { BATCH_SIZE } from "../shared/syncRuns";
 import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../shared/time";
@@ -18,10 +19,7 @@ import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../shared/time";
 /** Whether this email has ever opened a sign-in link. Convex Auth makes the user even when the link
  *  fails, and marks it verified only once a link of theirs is opened. */
 export async function hasOpenedALink(ctx: QueryCtx, email: string): Promise<boolean> {
-  const user = await ctx.db
-    .query("users")
-    .withIndex("email", (q) => q.eq("email", email))
-    .first();
+  const user = await userByEmail(ctx, email);
   return user?.emailVerificationTime !== undefined;
 }
 
@@ -31,6 +29,8 @@ export const ASKS_PER_HOUR = 3;
 const CLAIM_WINDOW_MS = MINUTE_MS;
 /** How long an ask is kept: past the hour the limit reads, so a `sendError` stays readable. */
 export const SIGN_IN_ASKS_KEPT_MS = WEEK_MS;
+
+const emailKind = v.union(v.literal("signInLink"), v.literal("otherMail"));
 
 const askOutcome = v.union(
   v.object({ outcome: v.literal("send"), askId: v.id("signInAsks") }),
@@ -42,19 +42,22 @@ const askOutcome = v.union(
  *  your email", as an unlisted email is, so the reply never shows who is on the list (spec/02,
  *  #2065); the failure is logged and kept on the ask. */
 export const ask = action({
-  args: { email: v.string() },
+  args: { email: v.string(), next: v.optional(v.string()) },
   returns: signInReply,
-  handler: async (ctx, { email }): Promise<SignInReply> => {
-    const reply = await askForLink(ctx, email);
+  handler: async (ctx, { email, next }): Promise<SignInReply> => {
+    // `next`, the address asked for before signing in, is where the link leads back to (UI-063).
+    const reply = await askForLink(ctx, email, appPathOrNone(next));
     return reply === "notSent" ? "checkYourEmail" : reply;
   },
 });
 
 /** `ask`'s work, for the server's own sends too: a newly named commissioner's link (leagues.ts),
- *  and joining's (#73), whose links lead back to `redirectTo`, a path in the app. */
-export async function askForLink(ctx: ActionCtx, typedEmail: string, redirectTo?: string): Promise<SignInReply> {
+ *  and joining's (#73), whose links lead back to `redirectTo`, a path in the app. An emailed
+ *  invite, which waits for tomorrow by itself, is `otherMail`: it never takes the emails kept for
+ *  sign-in links (S02.5). */
+export async function askForLink(ctx: ActionCtx, typedEmail: string, redirectTo?: string, kind: EmailKind = "signInLink"): Promise<SignInReply> {
   const email = normaliseEmail(typedEmail);
-  const asked: Infer<typeof askOutcome> = await ctx.runMutation(internal.signIn.signInLinks.recordAsk, { email });
+  const asked: Infer<typeof askOutcome> = await ctx.runMutation(internal.signIn.signInLinks.recordAsk, { email, kind });
   switch (asked.outcome) {
     case "tryLater":
     case "paused":
@@ -75,9 +78,9 @@ export async function askForLink(ctx: ActionCtx, typedEmail: string, redirectTo?
 }
 
 export const recordAsk = internalMutation({
-  args: { email: v.string() },
+  args: { email: v.string(), kind: v.optional(emailKind) },
   returns: askOutcome,
-  handler: async (ctx, { email }) => {
+  handler: async (ctx, { email, kind = "signInLink" }) => {
     const now = Date.now();
     const lastHour = await ctx.db
       .query("signInAsks")
@@ -86,7 +89,7 @@ export const recordAsk = internalMutation({
     if (lastHour.length >= ASKS_PER_HOUR) return { outcome: "tryLater" as const };
 
     // Before the list is read, so a paused day reads the same for every email.
-    if (!(await anEmailLeftToday(ctx))) return { outcome: "paused" as const };
+    if (!(await anEmailLeftToday(ctx, kind))) return { outcome: "paused" as const };
 
     // Told the same as an unlisted email, but not stored: anyone can call `ask` with any string.
     if (!isEmailAddress(email)) return { outcome: "unlisted" as const };

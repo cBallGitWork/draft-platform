@@ -30,8 +30,8 @@ import {
   runDayLabel,
   runTimeLabel,
   runTwiceWords,
-  SETTINGS_TITLE,
 } from "../../../src/leagueSettings/words";
+import { commissionerMenuWords } from "../../../src/frame/words";
 import { ARSENAL } from "../../support/convex/footballRows.harness";
 import { NO_WAIVERS } from "../../support/src/myTeam.harness";
 import { REVISION, TEAMS_IN_ORDER } from "../../support/src/leagueSettings.harness";
@@ -40,6 +40,7 @@ import {
   FIRST_SETTINGS,
   openedOn,
   openTab,
+  radio,
   save,
   savedSettings,
   SETTINGS_PAGE,
@@ -52,8 +53,6 @@ import {
 
 const select = (name: string) =>
   screen.getByRole("combobox", { name }) as HTMLSelectElement;
-const radio = (name: string) =>
-  screen.getByRole("radio", { name }) as HTMLInputElement;
 
 describe("the waiver settings (#1200)", () => {
   it("opens on a new league's: reverse table order, Wednesday and Thursday at 18:00", async () => {
@@ -164,7 +163,7 @@ describe("every team's pending claims, for a commissioner with no team (#1487)",
     playerName,
     positions: ["W" as const],
     club: ARSENAL,
-    seasonPoints: 20,
+    recentPoints: 20,
   });
   const WED = Date.parse("2026-11-11T18:00:00Z");
   const [kroos, saka] = [TEAMS_IN_ORDER[1], TEAMS_IN_ORDER[0]];
@@ -236,7 +235,7 @@ describe("every team's pending claims, for a commissioner with no team (#1487)",
     const app = openApp(SETTINGS_PAGE, managerIn(commissioned), {
       leagueSettings: { waivers, claims },
     });
-    await screen.findByRole("heading", { level: 1, name: SETTINGS_TITLE });
+    await screen.findByRole("heading", { level: 1, name: commissionerMenuWords.commissioner });
     await openTab("waivers");
     await screen.findByRole("region", { name: WAIVER_ORDER_TITLE });
 

@@ -1,13 +1,13 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { query } from "../_generated/server";
+import { query, type QueryCtx } from "../_generated/server";
 import { positionsNow } from "../positions/playerPositions";
-import { isAdmin, memberOf, runnerOf, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode } from "../shared/players";
+import { memberOf, runnerOf, teamsOf } from "../shared/leagueAccess";
+import { clubsByCode } from "../football/clubs/players";
 import { leagueOffers } from "./tradeClose";
-import { namedPicks, teamNameIn, tradedPlayer } from "./tradedPlayers";
-import { votersAmong } from "./tradeReviewers";
-import { termsShown } from "./tradeScreen";
+import { namedPicks, teamNameIn, termsShown, tradedPlayer } from "./tradedPlayers";
+import { mayBlock, votersAmong } from "./tradeReviewers";
+import { isInTrade } from "./tradeWords";
 
 // The trades the caller reviews, for the Offers tab's To review group (#383; Craig, 10 Nov 2026):
 // under a veto, those he may Block, and for the admin every one (S08.28); under a vote, those he may vote Against, with only his own vote
@@ -47,9 +47,15 @@ function yoursOn(
 ): YourReview | null {
   if (offer.review === undefined) return null;
   const { reviewer } = offer.review;
-  if (reviewer.kind === "veto") return reviewer.by === email || isAdmin(email) ? "block" : null;
+  if (reviewer.kind === "veto") return mayBlock(reviewer, email) ? "block" : null;
   if (!votersAmong(teams, offer).includes(email)) return null;
   return reviewer.against.includes(email) ? "takeBack" : "against";
+}
+
+/** How many of the league's trades in review `email` may block, for Home's Run the league. */
+export async function tradesToVeto(ctx: QueryCtx, leagueId: Id<"leagues">, email: string): Promise<number> {
+  const offers = await leagueOffers(ctx, leagueId);
+  return offers.filter(({ review }) => review !== undefined && mayBlock(review.reviewer, email)).length;
 }
 
 /** The trades in review the caller reviews, the soonest to end first. */
@@ -104,13 +110,12 @@ export const inLeague = query({
     const shown: TradeInReview[] = [];
     for (const offer of await leagueOffers(ctx, leagueId)) {
       if (offer.review === undefined) continue;
-      const inIt = offer.fromTeamId === ownTeamId || offer.toTeamId === ownTeamId;
       shown.push({
         offerId: offer._id,
         fromTeamName: nameOf(offer.fromTeamId),
         toTeamName: nameOf(offer.toTeamId),
         reviewEndsAt: offer.review.endsAt,
-        opens: inIt || yoursOn(teams, offer, email) !== null,
+        opens: isInTrade(offer, ownTeamId) || yoursOn(teams, offer, email) !== null,
       });
     }
     return shown.sort((one, other) => one.reviewEndsAt - other.reviewEndsAt);

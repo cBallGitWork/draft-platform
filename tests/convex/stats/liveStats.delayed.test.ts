@@ -5,21 +5,21 @@
 
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { fplLiveUrl } from "../../../convex/football/football";
 import { heldRecords, recordsIn, stagedGw6, stageTime, tickAt } from "../../support/convex/liveStats.harness";
 import {
   FULL_TIME_READ,
-  GAMEWEEK,
   HULL_EVERTON,
   heldMatch,
+  manIn,
+  MATCH_READ,
   mergedHullEverton,
   syncAt,
-  withFplBlocksEmpty,
   withHullEverton,
-  withPlReadEmpty,
+  withNoStatsOf,
 } from "../../support/convex/matchStats.harness";
 import { FULL_STATS, recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 beforeEach(() => vi.useFakeTimers());
 
@@ -34,11 +34,10 @@ test("a read cut off for a man keeps his last read and flags the points as delay
   await tickAt(t, stageTime(80), stagedGw6(80));
   const before = await heldRecords(t);
 
-  await tickAt(t, stageTime(81), withPlReadEmpty(withFplBlocksEmpty(stagedGw6(81), mcBurnie.code), belloumi.pl));
+  await tickAt(t, stageTime(81), withNoStatsOf(withNoStatsOf(stagedGw6(81), mcBurnie.code), belloumi.code));
 
   const held = await heldRecords(t);
-  expect(held.get(mcBurnie.code)).toEqual(before.get(mcBurnie.code));
-  expect(held.get(belloumi.code)).toEqual(before.get(belloumi.code));
+  for (const { code } of [mcBurnie, belloumi]) expect(held.get(code)).toEqual({ ...before.get(code)!, held: true });
   expect(held.get(FULL_STATS.grealish.code)).toEqual(recordsIn(stagedGw6(81), "provisional").get(FULL_STATS.grealish.code));
   expect(await delayedFrom(t)).toBe(stageTime(81));
 
@@ -53,7 +52,7 @@ test("a read that leaves out a man it named before keeps his record and flags th
   const before = await heldRecords(t);
   const others = mergedHullEverton(stagedGw6(31)).filter((record) => record.playerCode !== mcBurnie.code);
 
-  await t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: HULL_EVERTON, readAt: stageTime(31), minute: 31, records: others });
+  await t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: stageTime(31), minute: 31, records: others });
 
   expect((await heldRecords(t)).get(mcBurnie.code)).toEqual(before.get(mcBurnie.code));
   expect(await delayedFrom(t)).toBe(stageTime(31));
@@ -68,6 +67,7 @@ test("a man every later read leaves out keeps the points delayed from the first 
   const readWithout = (minute: number) =>
     t.mutation(internal.stats.liveStats.upsertLive, {
       fixtureCode: HULL_EVERTON,
+      competition: PREMIER_LEAGUE,
       readAt: stageTime(minute),
       minute,
       records: mergedHullEverton(stagedGw6(minute)).filter((record) => record.playerCode !== mcBurnie.code),
@@ -89,11 +89,10 @@ test("a repeated read, or a man sent twice in one, never doubles anyone's points
   const once = await heldRecords(t);
 
   const twice = stagedGw6(80);
-  const element = twice.fpl.live.elements.find((each) => each.id === belloumi.fplId)!;
-  twice.fpl.live.elements.push(structuredClone(element));
+  twice.match.lineups!.push(structuredClone(manIn(twice.match, belloumi.code)));
   const { latest } = await tickAt(t, stageTime(81), twice);
 
-  expect(latest.outcome).toMatchObject({ matches: [{ fixtureCode: HULL_EVERTON, ok: true, changed: [] }] });
+  expect(latest!.outcome).toMatchObject({ matches: [{ fixtureCode: HULL_EVERTON, ok: true }] });
   expect(await heldRecords(t)).toEqual(once);
   expect(await delayedFrom(t)).toBeNull();
 });
@@ -103,8 +102,8 @@ test("a tick that can't read the stats keeps the points as last read and flags t
   const t = await withHullEverton();
   await tickAt(t, stageTime(30), stagedGw6(30));
 
-  await tickAt(t, stageTime(31), stagedGw6(31), fplLiveUrl(GAMEWEEK));
-  await tickAt(t, stageTime(32), stagedGw6(32), fplLiveUrl(GAMEWEEK));
+  await tickAt(t, stageTime(31), stagedGw6(31), MATCH_READ);
+  await tickAt(t, stageTime(32), stagedGw6(32), MATCH_READ);
   expect(await heldRecords(t)).toEqual(recordsIn(stagedGw6(30), "provisional"));
   expect(await delayedFrom(t)).toBe(stageTime(31));
 
@@ -119,6 +118,7 @@ test("an older live read never overwrites a newer one (S10.12)", async () => {
 
   const written = await t.mutation(internal.stats.liveStats.upsertLive, {
     fixtureCode: HULL_EVERTON,
+    competition: PREMIER_LEAGUE,
     readAt: stageTime(39),
     minute: 39,
     records: mergedHullEverton(stagedGw6(20)),
@@ -134,6 +134,7 @@ test("a full-time read older than the newest live read writes nothing, and the n
 
   const written = await t.mutation(internal.stats.matchStats.upsertMatch, {
     fixtureCode: HULL_EVERTON,
+    competition: PREMIER_LEAGUE,
     readAt: stageTime(79),
     records: mergedHullEverton(recordedGw6()),
   });
@@ -151,23 +152,24 @@ test("a full-time read cut off for a man keeps his last read and the match provi
   await tickAt(t, stageTime(80), stagedGw6(80));
   const live = await heldRecords(t);
 
-  await syncAt(t, FULL_TIME_READ, withFplBlocksEmpty(recordedGw6(), mcBurnie.code));
+  await syncAt(t, FULL_TIME_READ, withNoStatsOf(recordedGw6(), mcBurnie.code));
 
   const { status } = await heldMatch(t);
   expect(status?.state).toBe("provisional");
-  expect((await heldRecords(t)).get(mcBurnie.code)).toMatchObject({ stats: live.get(mcBurnie.code)!.stats, arrived: { fpl: true, pl: true } });
+  expect((await heldRecords(t)).get(mcBurnie.code)).toMatchObject({ stats: live.get(mcBurnie.code)!.stats, arrived: true });
 
   await syncAt(t, FULL_TIME_READ + 60_000, recordedGw6());
   expect((await heldMatch(t)).status?.state).toBe("complete");
   expect(await heldRecords(t)).toEqual(recordsIn(recordedGw6(), "complete"));
 });
 
-test("a full-time read cut off for a man keeps the points flagged as delayed until the next full read (S10.12)", async () => {
+test("S07.16: a full-time read cut off for a man flags no points delayed, as what his last read lacks is worked out (S10.12)", async () => {
   const t = await withHullEverton();
   await tickAt(t, stageTime(80), stagedGw6(80));
 
-  await syncAt(t, FULL_TIME_READ, withFplBlocksEmpty(recordedGw6(), mcBurnie.code));
-  expect(await delayedFrom(t)).toBe(FULL_TIME_READ);
+  await syncAt(t, FULL_TIME_READ, withNoStatsOf(recordedGw6(), mcBurnie.code));
+  expect(await delayedFrom(t)).toBeNull();
+  expect((await heldRecords(t)).get(mcBurnie.code)).toMatchObject({ held: true, workedOut: expect.arrayContaining(["minutes"]) });
 
   await syncAt(t, FULL_TIME_READ + 60_000, recordedGw6());
   expect(await delayedFrom(t)).toBeNull();

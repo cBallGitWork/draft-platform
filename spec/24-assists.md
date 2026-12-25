@@ -4,6 +4,10 @@ Feature 24 of [SPEC.md](../SPEC.md). Only Craig's answers: `/grill` on the assis
 dubious goals panel, three rounds (28 Nov 2026), after the rules were settled on match clips the
 same day.
 
+**Contents:** [The rules](#the-rules) · [Premier League goals and FPL](#premier-league-goals-and-fpl) ·
+[Dubious goals](#dubious-goals) · [What managers see](#what-managers-see) · [The panel](#the-panel) ·
+[The lock](#the-lock) · [When](#when)
+
 ## The rules
 
 - One set of assist rules for the whole site, the same in every league and competition (Craig,
@@ -17,6 +21,10 @@ same day.
   def twice briefly" (Craig, 28 Nov 2026). `S24.4`
 - A penalty won: the fouled player gets it. `S24.5`
 - A handball penalty: the player whose shot hit the hand gets it. `S24.6`
+- A penalty where the commentary names neither, but the VAR check that gave it names a player of the
+  side given it: he gets it, unless he took it himself: "yes" (Craig, 23 Dec 2026, to "For some
+  penalties, only the VAR line names a player. Should he get the assist?"). It stays a dubious goal
+  (`S24.14`). `S24.31`
 - A deflection off an opponent keeps the passer's assist only if it is small; a real clearance
   breaks it: "Only if small" (Craig, 28 Nov 2026). `S24.7`
 - The scorer's own shot or header saved or blocked, then his rebound: whoever set up that first
@@ -32,11 +40,15 @@ same day.
 ## Premier League goals and FPL
 
 - For a Premier League goal Sportmonks leaves blank, FPL's assist counts: "we can use fpl for all
-  assists" (Craig, 30 Nov 2026). The site still runs its own rules on the goal. `S24.27`
+  assists" (Craig, 30 Nov 2026). The site still runs its own rules on the goal. Replaced by
+  `S24.30`. `S24.27 withdrawn`
 - Where the rules pick a different player from FPL's, or settle it as no assist, the rules' pick
   counts and the goal goes on the dubious goals panel, as George for Barry would (`S24.8`): "that
   george example is a good one" (Craig, 30 Nov 2026). Where the rules have no pick, FPL's stands
-  and the goal skips the panel. `S24.28`
+  and the goal skips the panel. Replaced by `S24.30`. `S24.28 withdrawn`
+- For a Premier League goal Sportmonks names no assist for, the site's own rules decide, as in any
+  other competition, and one they can't settle goes on the dubious goals panel: "Our own rules
+  decide" (Craig, 22 Dec 2026). `S24.30`
 
 ## Dubious goals
 
@@ -69,6 +81,11 @@ same day.
   - the scoring side's players to pick from, plus "no assist";
   - each competition's reading list, by name only, as the Premier League and others don't allow
     deep links. `S24.19`
+- The highlights video in the reading list is a link: a YouTube search for the match on that
+  channel, so it finds the video once it is up. The written sources stay names. Each goal shows
+  the scorer's club: "Link potential videos. State which team the player plays for" (Craig,
+  10 Dec 2026). Each player shows his real club number, from the team sheet: "And put squad
+  numbers in too" (Craig, 10 Dec 2026). `S24.29`
 - It gets its picture through `/design`, approved by Craig, before it is built. `S24.20`
 - The admin sees a count of dubious goals next to the panel in the admin menu, like Mail's count,
   and no email. `S24.21`
@@ -87,5 +104,5 @@ same day.
 - The rules, the panel and the "under review" mark come in the first release (Craig, 28 Nov
   2026). `S24.24`
 - They wait for league points to read Sportmonks. Until then a Premier League match takes FPL's
-  assists (`S07.5`) and keeps FPL's one-hour lock (`S07.2`), even with a dubious goal waiting in
+  assists and keeps FPL's one-hour lock (`S07.2`), even with a dubious goal waiting in
   Sportmonks' read of it (Craig, 29 Nov 2026). `S24.26`

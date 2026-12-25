@@ -3,10 +3,11 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { scoutsPerTeam } from "../admin/platformSettings";
+import { CLAUDE_RETRY_MS, CLAUDE_TRIES_MOST } from "../outbound/claude";
 import { scoutState } from "../schema";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { memberOf, ownTeam, playerOrRefuse, refuse } from "../shared/leagueAccess";
-import { hasLeft, playerByCode, unheldPlayerWords } from "../shared/players";
+import { hasLeft, playerByCode, unheldPlayerWords } from "../football/clubs/players";
 import { DAY_MS } from "../shared/time";
 import { scoutRefusals } from "./scoutWords";
 
@@ -19,6 +20,9 @@ import { scoutRefusals } from "./scoutWords";
 
 /** How long a scout is out: his report is ready 24 hours after he is sent (spec/19). */
 export const SCOUT_TRIP_MS = DAY_MS;
+
+/** How long after his report is due a scout is back whatever happened: a day, every try's time (S19.4). */
+const REPORT_TRIES_MS = CLAUDE_TRIES_MOST * CLAUDE_RETRY_MS;
 
 /** The most of a team's scouts out at once that one read takes: far above any site setting. Past
  *  it the read throws rather than undercount. */
@@ -81,6 +85,8 @@ export const send = mutation({
     const dueAt = sentAt + SCOUT_TRIP_MS;
     const scoutId = await ctx.db.insert("scouts", { leagueId, teamId: team._id, playerCode, sentAt, dueAt, state: "out" });
     await ctx.scheduler.runAt(dueAt, internal.scouting.scoutReports.write, { scoutId });
+    // Convex may drop an action but always runs a mutation, so this brings him back if a try's job dies.
+    await ctx.scheduler.runAt(dueAt + REPORT_TRIES_MS, internal.scouting.scoutReports.giveUp, { scoutId });
     return null;
   },
 });
@@ -94,7 +100,9 @@ const trip = v.object({
   state: scoutState,
   report: v.union(v.object({ text: v.string(), writtenAt: v.number() }), v.null()),
 });
-const myScouts = v.object({ scouts: v.number(), out: v.array(outScout), reports: v.array(report) });
+/** A scout back with no report, as his player left the Premier League while he was out (BG-220). */
+const leftScout = v.object({ playerCode: v.number(), name: v.string(), sentAt: v.number() });
+const myScouts = v.object({ scouts: v.number(), out: v.array(outScout), reports: v.array(report), left: v.array(leftScout) });
 
 /** The team's scouts, as `mine` reads them. */
 export type MyScouts = Infer<typeof myScouts>;
@@ -102,8 +110,9 @@ export type MyScouts = Infer<typeof myScouts>;
 export type ScoutTrip = Infer<typeof trip>;
 
 /** The caller's scouts (the Scouts panel's): how many the team has, those out (whom, and when each
- *  is back), and its newest REPORTS_SHOWN reports, newest first. Null for someone in the league who
- *  runs no team. */
+ *  is back), its newest REPORTS_SHOWN reports, newest first, and those back with none as their player
+ *  left the Premier League, newest first, among those sent since the oldest of them. Null for
+ *  someone in the league who runs no team. */
 export const mine = query({
   args: { leagueId: v.id("leagues") },
   returns: v.union(myScouts, v.null()),
@@ -112,8 +121,10 @@ export const mine = query({
     if (!team) return null;
     const out = (await scoutsOut(ctx, team._id)).toSorted((one, other) => one.dueAt - other.dueAt);
     const reported: ReportedTrip[] = [];
+    const left: Doc<"scouts">[] = [];
     const newest = ctx.db.query("scouts").withIndex("by_teamId_and_sentAt", (q) => q.eq("teamId", team._id)).order("desc");
     for await (const row of newest) {
+      if (row.state === "playerLeft" && left.length < REPORTS_SHOWN) left.push(row);
       if (!isReported(row)) continue;
       reported.push(row);
       if (reported.length === REPORTS_SHOWN) break;
@@ -128,6 +139,7 @@ export const mine = query({
           reported.map(async ({ playerCode, sentAt, report }) => ({ playerCode, name: await nameOf(ctx, playerCode), sentAt, ...report })),
         )
       ).toSorted((one, other) => other.writtenAt - one.writtenAt),
+      left: await Promise.all(left.map(async ({ playerCode, sentAt }) => ({ playerCode, name: await nameOf(ctx, playerCode), sentAt }))),
     };
   },
 });

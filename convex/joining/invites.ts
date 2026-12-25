@@ -11,14 +11,20 @@ import { getLeague, namedEmail, refuse, refusals, runnerOf, teamsOf } from "../s
 import { recordEvent } from "../mail/letters";
 import { askForLink } from "../signIn/signInLinks";
 import { signInReply } from "../signIn/signInReplies";
+import { leagueOpens } from "../leagues/leagueOpens";
 import { checkCanJoin, putOnTeam } from "../leagues/teams";
 import { hasEnded, liveInvitesTo } from "./liveInvites";
 import { draftHasStarted } from "../draft/draftRow";
 import { logFailure } from "../shared/errors";
+import { MINUTE_MS } from "../shared/time";
 
 // Emailed invites (#73, spec/13 Joining): an invite names a vacated team or a new one, carries a
 // sign-in link, and the person joins on signing in, with no approval, while it lasts (an invite's lifetime).
 // Each change the league's runners make files an event for Mail (#26).
+
+/** How long an invite's email counts as still going: the longest Convex lets its job run. Past it,
+ *  still "sending", the job was lost, as Convex runs an action at most once. */
+const SENDING_MOST_MS = 10 * MINUTE_MS;
 
 /** The name of the vacated team the invite names, or null for a new team. */
 async function teamNameOf(ctx: QueryCtx, invite: Doc<"invites">): Promise<string | null> {
@@ -84,15 +90,18 @@ export const send = mutation({
  *  while it waits for tomorrow's emails, and not an expired one while a newer invite to the same
  *  email is live, so one stays live (#2045). It is live again at once, so `send` refuses a second
  *  meanwhile, and its lifetime restarts again once it goes (recordDelivery). Pressed again while
- *  its email is still going, it does nothing, so one email goes (#2045). */
+ *  its email is still going, it does nothing, so one email goes (#2045); an email lost on the way
+ *  goes again once `SENDING_MOST_MS` is up. */
 export const resend = mutation({
   args: { inviteId: v.id("invites") },
   returns: v.null(),
   handler: async (ctx, { inviteId }) => {
     const { by, invite, invitedTo } = await inviteToRun(ctx, inviteId);
     if (invite.delivery === "waiting") refuse(joiningRefusals.inviteWaiting);
-    if (invite.delivery === "sending") return null;
     const now = Date.now();
+    // Each send sets the expiry a lifetime on from when it was asked for.
+    const askedAt = invite.expiresAt - INVITE_LIFETIME_MS;
+    if (invite.delivery === "sending" && now < askedAt + SENDING_MOST_MS) return null;
     await refuseIfInvited(ctx, invite.leagueId, invite.email, now, inviteId);
     await ctx.db.patch("invites", inviteId, { delivery: "sending", expiresAt: now + INVITE_LIFETIME_MS });
     await recordEvent(ctx, invite.leagueId, by, { kind: "inviteResent", ...invitedTo });
@@ -113,32 +122,35 @@ export const cancel = mutation({
   },
 });
 
-/** Sends the invite's email, a sign-in link that leads to it, as the sign-in page asks for one. */
+/** Sends the invite's email, a sign-in link that leads to it, as the sign-in page asks for one.
+ *  While its league is being deleted nobody is emailed (spec/13), so it waits for tomorrow, as past
+ *  the day's emails, and an undone deletion still sends it. */
 export const deliver = internalAction({
   args: { inviteId: v.id("invites") },
   returns: v.null(),
   handler: async (ctx, { inviteId }) => {
-    const email: string | null = await ctx.runQuery(internal.joining.invites.emailToDeliver, { inviteId });
-    if (email === null) return null;
-    const reply = await askForLink(ctx, email, invitedPath(inviteId));
+    const to: { email: string; frozen: boolean } | null = await ctx.runQuery(internal.joining.invites.emailToDeliver, { inviteId });
+    if (to === null) return null;
+    const reply = to.frozen ? "paused" : await askForLink(ctx, to.email, invitedPath(inviteId), "otherMail");
     await ctx.runMutation(internal.joining.invites.recordDelivery, { inviteId, reply });
     return null;
   },
 });
 
-/** Whom the invite goes to, or null once it was cancelled, the person signed in, or it went with
- *  its deleted league. */
+/** Whom the invite goes to, and whether its league is frozen as it is being deleted; null once it
+ *  was cancelled, the person signed in, or it went with its deleted league. */
 export const emailToDeliver = internalQuery({
   args: { inviteId: v.id("invites") },
-  returns: v.union(v.string(), v.null()),
+  returns: v.union(v.object({ email: v.string(), frozen: v.boolean() }), v.null()),
   handler: async (ctx, { inviteId }) => {
     const invite = await ctx.db.get("invites", inviteId);
-    return invite && !hasEnded(invite) ? invite.email : null;
+    const league = invite && (await ctx.db.get("leagues", invite.leagueId));
+    return invite && league && !hasEnded(invite) ? { email: invite.email, frozen: !leagueOpens(league) } : null;
   },
 });
 
-/** Keeps how the email went. Sent, the invite lasts its lifetime from now; past the day's emails, it
- *  waits for tomorrow and goes by itself then (spec/13). */
+/** Keeps how the email went. Sent, the invite lasts its lifetime from now; past the day's emails, or
+ *  with its league being deleted, it waits for tomorrow and goes by itself then (spec/13). */
 export const recordDelivery = internalMutation({
   args: { inviteId: v.id("invites"), reply: signInReply },
   returns: v.null(),

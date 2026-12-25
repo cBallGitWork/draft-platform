@@ -1,17 +1,37 @@
 import type { ReactNode } from "react";
+import type { Id } from "../../convex/_generated/dataModel";
+import { GOALS } from "../../convex/stats/matchRecords";
 import { Panel } from "../ui/Panel";
-import { CategoryLines, RoleWords } from "./Breakdown";
+import { GuideTerm } from "../ui/GuideTerm";
+import { TERM_ENTRIES } from "../guide/paths";
+import { CategoryLines, RoleWords, TotalLine } from "../ui/match/Breakdown";
 import { opponentWords, pointsOf, scoreOf } from "./gameLog";
-import type { PlayedMatch } from "./seam";
+import type { PlayedMatch, PlayerCardSeam } from "./seam";
 import { MatchName } from "./MatchName";
-import { breakdownLabel, figureWords, liveWords, matchTitle, noFigureWords, notArrivedWords, overriddenWords, provisionalWords, roleLineLabel } from "./words";
+import { breakdownLabel, figureWords, liveWords, matchTitle, noFigureWords, notArrivedWords, overriddenWords, provisionalWords, roleLineLabel, rolePointsExplained, RULED_GOALS_LABEL, ruledGoalWords } from "./words";
+
+/** Whose card it is, and where. */
+type Whose = { leagueId: Id<"leagues">; playerCode: number; seam: Pick<PlayerCardSeam, "useRuledGoals"> };
+
+/** How the assist stands of each of his goals in the match sent with no assister (spec/24 S24.18). */
+function RuledGoals({ leagueId, playerCode, fixtureCode, seam }: Whose & { fixtureCode: number }) {
+  const goals = seam.useRuledGoals(leagueId, playerCode, fixtureCode) ?? [];
+  if (goals.length === 0) return null;
+  return (
+    <ul aria-label={RULED_GOALS_LABEL} className="border-t border-panel-rule px-3 py-2 text-soft">
+      {goals.map(({ minute, assist }, index) => (
+        <li key={index}>{ruledGoalWords(minute, assist)}</li>
+      ))}
+    </ul>
+  );
+}
 
 /** The selected match's breakdown, at the top of the right column (the approved picture): its
  *  title with his points, a line for each category he earned or lost points in, saying why, the
- *  version it was scored under, his role's line apart from his base points where his team started
- *  him (spec/05), and the league's override with its reason. `children` is what whoever runs the
+ *  version it was scored under, his role's points apart from his stat points where his team started
+ *  him (spec/05), their total, and the league's override with its reason. `children` is what whoever runs the
  *  league does to it: the override (#32). */
-export function MatchBreakdown({ match, shown, clubCode, children }: { match: PlayedMatch; shown: number; clubCode: number; children?: ReactNode }) {
+export function MatchBreakdown({ match, shown, clubCode, children, ...whose }: Whose & { match: PlayedMatch; shown: number; clubCode: number; children?: ReactNode }) {
   const opponent = opponentWords(match, clubCode);
   const total = pointsOf(match, shown);
   const { override } = match;
@@ -26,9 +46,9 @@ export function MatchBreakdown({ match, shown, clubCode, children }: { match: Pl
         ) : (
           <span className="font-bold text-figure">
             {match.provisional && (
-              <span title={provisionalWords} className="mr-1 font-normal text-derived">
+              <GuideTerm entry={TERM_ENTRIES.notFinal} fallback={provisionalWords} className="mr-1 font-normal text-derived">
                 {liveWords}
-              </span>
+              </GuideTerm>
             )}
             {figureWords(total)}
           </span>
@@ -36,15 +56,27 @@ export function MatchBreakdown({ match, shown, clubCode, children }: { match: Pl
       }
     >
       {match.points[shown].total !== null && (
-        <div aria-label={breakdownLabel(match.gameweek)} className="px-3 py-2">
-          <CategoryLines categories={match.points[shown].categories} version={match.version} />
+        <div aria-label={breakdownLabel(match.gameweek)}>
+          <CategoryLines categories={match.points[shown].categories} version={match.version} ruled />
         </div>
       )}
+      {(match.stats?.[GOALS] ?? 0) > 0 && <RuledGoals {...whose} fixtureCode={match.fixtureCode} />}
       {override === null && match.role !== undefined && match.points[shown].total !== null && (
-        <p aria-label={roleLineLabel(match.role.name)} className="border-t border-panel-rule px-3 py-2 text-soft">
-          <RoleWords role={match.role} />
-        </p>
+        <>
+          <p aria-label={roleLineLabel(match.role.name)} className="border-t border-panel-rule px-3 pt-2 text-soft">
+            <RoleWords
+              role={match.role}
+              label={
+                <GuideTerm entry={TERM_ENTRIES.rolePoints} className="text-inherit">
+                  {roleLineLabel(match.role.name)}
+                </GuideTerm>
+              }
+            />
+          </p>
+          <p className="px-3 pb-2 text-muted">{rolePointsExplained}</p>
+        </>
       )}
+      {override === null && total !== null && <TotalLine points={total} className="border-t border-panel-rule px-3 py-2" />}
       {override !== null && <p className="border-t border-panel-rule px-3 py-2 text-event">{overriddenWords(override.points, override.reason)}</p>}
       {children}
     </Panel>

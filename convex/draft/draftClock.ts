@@ -1,6 +1,8 @@
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import { orTell } from "../shared/errors";
+import { LEAGUE_JOB_FAILED, type LeagueJob } from "../football/feed/feedSchedule";
 import { MINUTE_MS, SECOND_MS } from "../shared/time";
 import { pickSecondsNow } from "./draftPickTime";
 import { draftOf, turnAfter, turnNow, type Clock } from "./draftRow";
@@ -9,7 +11,8 @@ import { picksAtOnce } from "./draftTimeouts";
 // The pick clock (spec/04, The picks; #1091). Each pick runs on the league's pick time. The first
 // clock starts with the draft; each after waits 10 seconds from the pick before it, whoever made it
 // (Craig, 4 Nov 2026, on #1091), the window a manager has to undo his own pick (pickWindow.ts
-// `undoMyPick`; #1458), and the draft ends 10 seconds after its last pick. When a clock
+// `undoMyPick`; #1458), and the draft ends 10 seconds after its last pick. The one exception is a
+// seeded bot's auto-pick on staging, after which neither waits (spec/20 S20.49). When a clock
 // runs out, the draft picks for the team (draftPicks.ts `autoPick`), whether or not its manager is
 // online. A team with no manager is picked for at once, as its clock starts (Craig, 4 Nov 2026, on
 // #1091), and so is a team on auto-pick past its first pick there (draftTimeouts.ts; #1136). The
@@ -76,6 +79,24 @@ export async function startClock(
   return { pick: turn.pick, round: turn.round, team, startsAt, endsAt, atOnce: picksAtClockStart(draft, clock, team), paused: paused !== undefined };
 }
 
+/** The jobs a draft's clock runs, each pausing the draft when it fails (S04.36). */
+export type DraftJob = Extract<LeagueJob, "autoPick" | "pickClock" | "draftEnd">;
+
+/** What runs once each has failed. */
+const jobFailed = {
+  autoPick: internal.draft.draftPause.autoPickFailed,
+  pickClock: internal.draft.draftPause.clockStartFailed,
+  draftEnd: internal.draft.draftPause.draftEndFailed,
+};
+
+/** Runs `work`, the league's draft `job` at `pick`: one that fails on an error pauses the draft
+ *  (draftPause.ts `pauseOnFailure`; S04.36), in another job (errors.ts `orTell`). */
+export async function orPause(ctx: MutationCtx, job: DraftJob, leagueId: Id<"leagues">, pick: number, work: () => Promise<null>): Promise<void> {
+  await orTell(`League ${leagueId}'s draft, pick ${pick}: ${LEAGUE_JOB_FAILED[job]}`, work, (error) =>
+    ctx.scheduler.runAfter(0, jobFailed[job], { leagueId, pick, error }),
+  );
+}
+
 /** Cancels the job waiting on `clock`, if there is a clock and it has one. Never pass the clock of
  *  the job running now: cancelling it would cancel what it schedules too. */
 export async function cancelClockJob(ctx: MutationCtx, clock: Pick<Clock, "job"> | undefined): Promise<void> {
@@ -133,10 +154,13 @@ export function ranOutInBreak(draft: Doc<"drafts">, clock: Clock, team: Doc<"tea
  *  on #2204; S04.22): no pick is made and no timeout counted, and the pick on the clock gets its
  *  full clock at the league's pick time from now, as after a resume, marked `afterBreak` so everyone
  *  sees the draft resumed after a break; like a resume, it sends no letter (S04.14; #2275). A pick the commissioner's undo put back still waits out its
- *  clock. The caller is the clock's own job, so the clock goes without it. */
-export async function restartAfterBreak(ctx: MutationCtx, leagueId: Id<"leagues">, clock: Clock): Promise<void> {
+ *  clock. The caller is the clock's own job, so the clock goes without it. Returns the pick back on
+ *  the clock. */
+export async function restartAfterBreak(ctx: MutationCtx, leagueId: Id<"leagues">, clock: Clock): Promise<Clocked> {
   console.warn(`League ${leagueId}'s pick ${clock.pick} ran out while the site was down, so it is back on its full clock`);
-  await startClock(ctx, leagueId, clock.pick - 1, Date.now(), await pickSecondsNow(ctx, leagueId), { fullClock: clock.fullClock, afterBreak: true });
+  const clocked = await startClock(ctx, leagueId, clock.pick - 1, Date.now(), await pickSecondsNow(ctx, leagueId), { fullClock: clock.fullClock, afterBreak: true });
+  if (clocked === null) throw new Error(`League ${leagueId}'s clock holds pick ${clock.pick}, which its draft doesn't have`);
+  return clocked;
 }
 
 /** When `team`'s pick is on the clock in its league's draft, schedules its auto-pick again, for a

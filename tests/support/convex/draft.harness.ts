@@ -45,12 +45,20 @@ export function draftSteps(current: () => { t: TestConvex; leagueId: Id<"leagues
   /** `email` picks `playerCode` for `turn`, the pick on the clock unless a test says. */
   const pick = async (email: string, playerCode: number, turn?: number) =>
     (await as(email)).mutation(api.draft.draftPicks.makePick, { leagueId: leagueId(), pick: turn ?? (await nextPick()), playerCode });
+  /** The commissioner undoes `turn`, the last pick made unless a test says. */
+  const commissionerUndo = async (turn?: number, email = COMMISSIONER) =>
+    (await as(email)).mutation(api.draft.draftCommissioner.undoPick, { leagueId: leagueId(), pick: turn ?? (await nextPick()) - 1 });
+  /** The commissioner picks `playerCode` for `teamId`, on the pick on the clock unless a test says. */
+  const pickFor = async (teamId: Id<"teams">, playerCode: number, turn?: number, email = COMMISSIONER) =>
+    (await as(email)).mutation(api.draft.draftPicks.pickFor, { leagueId: leagueId(), teamId, pick: turn ?? (await nextPick()), playerCode });
   return {
     as,
+    commissionerUndo,
+    pickFor,
     /** The draft as the commissioner's draft room reads it. */
     read: async () => (await as(COMMISSIONER)).query(api.draft.draftStart.ofLeague, { leagueId: leagueId() }),
     /** The commissioner starts the league's draft. */
-    start: async () => (await as(COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId: leagueId() }),
+    start: async (email = COMMISSIONER) => (await as(email)).mutation(api.draft.draftStart.start, { leagueId: leagueId() }),
     pause: async (email = COMMISSIONER) => (await as(email)).mutation(api.draft.draftPause.pause, { leagueId: leagueId() }),
     resume: async (email = COMMISSIONER) => (await as(email)).mutation(api.draft.draftPause.resume, { leagueId: leagueId() }),
     /** `email` picks; the 10 seconds to undo it are left to the test. */

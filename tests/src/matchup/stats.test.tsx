@@ -1,14 +1,17 @@
-// The matchup's Stats view beside the vidiprinter (spec/10 S10.14 to S10.16; the approved
-// 1440-stats picture, #2334): both teams' players in a dense table, starters then the bench greyed
-// and not counted, each with his minutes, a column for each stat the league scores, his role's
-// points and his total; the vidiprinter first while anyone is still to finish, Stats once the
-// gameweek is over; a row opening his breakdown as his tile does.
+// The matchup's Stats view beside the vidiprinter (spec/10 S10.14 to S10.20; the approved
+// 1440-stats and 1440-stats-every pictures, #2334): both teams' players, starters then the bench
+// greyed and not counted, opening lean on his minutes, how he scored in words and his points, the
+// Every stat switch showing a column for each stat someone scored and his role's points; pitch
+// order while anyone is still to finish, highest points first after; Pts last; the vidiprinter
+// first while anyone is still to finish, Stats once the gameweek is over; a row opening his
+// breakdown as his tile does.
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
-import { closeBreakdownLabel, statsBenchWords, statsColumnWords, statsTableLabel, STATS_TITLE, VIDIPRINTER_TITLE } from "../../../src/matchup/words";
+import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
+import { closeBreakdownLabel, everyStatWords, statsBenchWords, statsColumnWords, statsTableLabel, STATS_TITLE, VIDIPRINTER_TITLE } from "../../../src/matchup/words";
 import { finished, headToHead, slot, teamSide } from "../../support/src/matchup.harness";
 import { openMatchup } from "../../support/src/matchupScreen.harness";
 
@@ -39,12 +42,15 @@ const HAALAND = slot("Haaland", { area: "attack", club: CITY, status: finished, 
 const SANCHEZ = slot("Sanchez", { area: "defence", status: finished, points: 2, counts: false, breakdown: [match(90, 0, 0, 0)] });
 const WOOD = slot("Wood", { area: "attack", status: finished, points: 3, breakdown: [match(67, 0, 1, 0)] });
 
-const scored = (overrides: { wood?: typeof WOOD } = {}) =>
+/** A stat the league scores that nobody in the matchup did. */
+const SAVES = { stat: "saves", shortCode: "S", name: "Saves" };
+
+const scored = (overrides: { wood?: typeof WOOD; starters?: (typeof HAALAND)[] } = {}) =>
   headToHead({
     kind: "scored",
-    team: teamSide("Saka Potatoes", [HAALAND], [SANCHEZ], 11),
+    team: teamSide("Saka Potatoes", overrides.starters ?? [HAALAND], [SANCHEZ], 11),
     opponent: teamSide("Kroos Control", [overrides.wood ?? WOOD], [], 3),
-    stats: [GOALS, ASSISTS],
+    stats: [GOALS, ASSISTS, SAVES],
   });
 
 const rowsOf = (teamName: string) =>
@@ -52,10 +58,68 @@ const rowsOf = (teamName: string) =>
     .getAllByRole("row")
     .map((row) => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent));
 
+const everyStat = () => userEvent.click(screen.getByRole("checkbox", { name: everyStatWords }));
+
 describe("the matchup's Stats view", () => {
-  it("S10.14: shows both teams' starters then the bench, not counted, each with his minutes, the league's stat columns, his role's points and his total", async () => {
+  it("S10.14, S10.17: opens lean on both teams' starters then the bench, not counted, each with his minutes, how he scored in words and his points", async () => {
     openMatchup({ matchup: scored() });
     await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+    const { position, player, minutes, howHeScored, points } = statsColumnWords;
+    expect(rowsOf("Saka Potatoes")).toEqual([
+      [position.short, player.short, minutes.short, howHeScored.short, points.short],
+      ["ST", "Haaland MCI", "90", "2 goals, role +3", "11"],
+      [statsBenchWords],
+      // His minutes alone: How he scored stays empty.
+      ["CB", "Sanchez", "90", "", "2"],
+    ]);
+    expect(rowsOf("Kroos Control").slice(1)).toEqual([["ST", "Wood", "67", "Assist", "3"]]);
+  });
+
+  it("greys a starter yet to play, his points among it, and no one who has played", async () => {
+    openMatchup({ matchup: scored({ wood: { ...WOOD, points: null, breakdown: [], status: { kind: "yetToPlay", fixtureCode: 1, kickoff: null } } }) });
+    await userEvent.click(await screen.findByRole("button", { name: STATS_TITLE }));
+    const rowOf = (teamName: string) => within(screen.getByRole("table", { name: statsTableLabel(teamName) })).getAllByRole("row")[1];
+    expect(rowOf("Kroos Control").className).toContain("text-muted");
+    expect(rowOf("Kroos Control").querySelector(".text-figure")).toBeNull();
+    expect(rowOf("Saka Potatoes").className).not.toContain("text-muted");
+  });
+
+  it("S10.14: a sub who came on is listed with the men who count, and the man he replaced is not", async () => {
+    const off = slot("Saka", { area: "attack", status: finished, points: 0, counts: false, autoSub: { kind: "off", playerCode: WOOD.playerCode, playerName: "Wood" } });
+    const on = { ...WOOD, autoSub: { kind: "on" as const, playerCode: off.playerCode, playerName: "Saka" } };
+    openMatchup({
+      matchup: headToHead({
+        kind: "scored",
+        team: teamSide("Saka Potatoes", [HAALAND, off], [on, SANCHEZ], 14),
+        opponent: teamSide("Kroos Control", [HAALAND], [], 11),
+        stats: [GOALS, ASSISTS],
+      }),
+    });
+    await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+    const listed = rowsOf("Saka Potatoes").slice(1).map((cells) => cells[1] ?? cells[0]);
+    expect(listed.slice(0, 3)).toEqual(["Haaland MCI", "Wood", statsBenchWords]);
+    expect(listed.slice(3).toSorted()).toEqual(["Saka", "Sanchez"]);
+  });
+
+  it("S10.14: a sub on for a man who has left the squad is listed once, with the men who count", async () => {
+    const on = { ...WOOD, autoSub: { kind: "on" as const, playerCode: 999, playerName: "Gone" } };
+    openMatchup({
+      matchup: headToHead({
+        kind: "scored",
+        team: teamSide("Saka Potatoes", [HAALAND], [on, SANCHEZ], 14),
+        opponent: teamSide("Kroos Control", [HAALAND], [], 11),
+        stats: [GOALS, ASSISTS],
+      }),
+    });
+    await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+    const listed = rowsOf("Saka Potatoes").slice(1).map((cells) => cells[1] ?? cells[0]);
+    expect(listed).toEqual(["Haaland MCI", "Wood", statsBenchWords, "Sanchez"]);
+  });
+
+  it("S10.17: the Every stat switch shows the full table, a column per stat with his role's points", async () => {
+    openMatchup({ matchup: scored() });
+    await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+    await everyStat();
     const { position, player, minutes, role, points } = statsColumnWords;
     expect(rowsOf("Saka Potatoes")).toEqual([
       [position.short, player.short, minutes.short, "G", "A", role.short, points.short],
@@ -66,6 +130,67 @@ describe("the matchup's Stats view", () => {
     expect(rowsOf("Kroos Control").slice(1)).toEqual([["ST", "Wood", "67", "", "1", "", "3"]]);
     // Each code's full name on hover (spec/14 S14.30).
     expect(screen.getAllByRole("columnheader", { name: /Goals scored/ })[0].title).toBe("Goals scored");
+  });
+
+  it("says what his team's instructions did to his points, so the row adds up, with a column of theirs in the full table", async () => {
+    const his = { ...match(90, 2, 0, 3), points: 6, instructions: [{ name: "Keep it tight early", points: -2, sides: [] }, { name: "Play out from the back", points: -3, sides: [] }] };
+    openMatchup({ matchup: scored({ starters: [{ ...HAALAND, points: 6, breakdown: [his] }] }) });
+    await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+    expect(rowsOf("Saka Potatoes")[1]).toEqual(["ST", "Haaland MCI", "90", "2 goals, role +3, instructions −5", "6"]);
+    await everyStat();
+    expect(rowsOf("Saka Potatoes")[0].slice(-3)).toEqual([statsColumnWords.role.short, statsColumnWords.instructions.short, statsColumnWords.points.short]);
+    expect(rowsOf("Saka Potatoes")[1].slice(-3)).toEqual(["+3", "−5", "6"]);
+    // A man with none is blank under them.
+    expect(rowsOf("Kroos Control")[1].slice(-3)).toEqual(["", "", "3"]);
+  });
+
+  it("S10.18: the full table has no column for a stat nobody in the matchup scored", async () => {
+    openMatchup({ matchup: scored() });
+    await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+    await everyStat();
+    expect(screen.queryByRole("columnheader", { name: /Saves/ })).toBeNull();
+  });
+
+  it("S14.30: the full table's heads are the catalogue's G, A, CS, KP and Tkl, each giving its full name on hover", async () => {
+    const codes = ["G", "A", "CS", "KP", "Tkl"];
+    const stats = codes.map((code) => STAT_CATALOGUE.find(({ shortCode }) => shortCode === code)!);
+    // One of each, a point apiece, so every stat gets its column (S10.18).
+    const categories = stats.map(({ stat, name }) => ({ stat, name, points: 1, why: { actions: 1, value: { shape: "perAction" as const, points: 1 }, pricedBy: PRICED_FOR_ALL, cut: null } }));
+    const doneItAll = slot("Rice", { area: "midfield", status: finished, points: 5, breakdown: [{ ...match(90, 0, 0, 0), points: 5, categories }] });
+    openMatchup({ matchup: headToHead({ kind: "scored", team: teamSide("Saka Potatoes", [doneItAll], [], 5), opponent: teamSide("Kroos Control", [WOOD], [], 3), stats }) });
+    await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+    await everyStat();
+    const table = within(screen.getByRole("table", { name: statsTableLabel("Saka Potatoes") }));
+    for (const { shortCode, name } of stats) {
+      const head = table.getByRole("columnheader", { name: `${shortCode}, ${name}` });
+      expect([head.textContent, head.title]).toEqual([shortCode, name]);
+    }
+  });
+
+  describe("S10.19: the order of its players", () => {
+    const PALMER = slot("Palmer", { area: "midfield", status: finished, points: 13, breakdown: [match(90, 1, 3, 0)] });
+    const startersShown = () => rowsOf("Saka Potatoes").slice(1, 3).map(([, name]) => name);
+
+    // The lineup comes back to front; the pitch on screen runs front to back.
+    it("S10.19: pitch order, top of the pitch first, while anyone is still to finish", async () => {
+      openMatchup({ matchup: scored({ starters: [PALMER, HAALAND], wood: { ...WOOD, status: { kind: "yetToPlay", fixtureCode: 1, kickoff: null } } }) });
+      await userEvent.click(await screen.findByRole("button", { name: STATS_TITLE }));
+      expect(startersShown()).toEqual(["Haaland MCI", "Palmer"]);
+    });
+
+    it("S10.19: highest points first once the gameweek is over", async () => {
+      openMatchup({ matchup: scored({ starters: [PALMER, HAALAND] }) });
+      await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+      expect(startersShown()).toEqual(["Palmer", "Haaland MCI"]);
+    });
+  });
+
+  it("S10.20: points stay the last column, lean or full", async () => {
+    openMatchup({ matchup: scored() });
+    await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+    expect(rowsOf("Saka Potatoes")[0].at(-1)).toBe(statsColumnWords.points.short);
+    await everyStat();
+    expect(rowsOf("Saka Potatoes")[0].at(-1)).toBe(statsColumnWords.points.short);
   });
 
   it("S10.15: opens on the vidiprinter while anyone is still to finish, Stats a tap away", async () => {

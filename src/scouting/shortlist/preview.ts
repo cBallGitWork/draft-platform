@@ -4,14 +4,14 @@
 import { useSyncExternalStore } from "react";
 import type { ListedPlayer } from "../../../convex/scouting/playersList";
 import { previewSaves } from "../../shared/preview";
-import type { OwnListPlayer, ShortlistSeam } from "./seam";
+import type { ShortlistedPlayer, ShortlistSeam } from "./seam";
 
 /** A shortlist seam over `players`, holding those with `openingCodes` to begin with. */
 export function previewShortlistOf(players: readonly ListedPlayer[], openingCodes: readonly number[]): ShortlistSeam {
   const listeners = new Set<() => void>();
-  const shortlisted = (code: number): OwnListPlayer => {
+  const shortlisted = (code: number): ShortlistedPlayer => {
     const player = players.find((each) => each.code === code)!;
-    return { code, name: player.name, fullName: player.fullName, club: player.club, ownerTeamName: player.ownerTeamName, gone: false };
+    return { code, name: player.name, fullName: player.fullName, club: player.club, positions: player.positions, ownerTeamName: player.ownerTeamName, onWaivers: player.onWaivers, gone: false };
   };
   const sortedPlayers = (codes: Iterable<number>) => [...codes].map(shortlisted).sort((one, other) => one.name.localeCompare(other.name));
 

@@ -61,7 +61,9 @@
   --color-form-lost: #f05a50;
   --color-overridden: #c9a0ff; /* a figure the league overrode (plate.md, Marks: an overridden figure) */
   --color-card-red: #e5332a; /* a red card's mark (plate.md, Marks: match events) */
-  --color-row-lit: rgb(255 255 255 / 0.05); /* your own men lit on everyone's list (plate.md, Marks) */
+  --color-row-lit: rgb(255 255 255 / 0.05); /* a row lit on a list: your own men, the next game, a group's head, a Guide section's (plate.md, Marks) */
+  --color-group-rule: #4a4d55; /* the heavier line between a table's groups, no band row (approved/club) */
+  --color-points-column: rgb(255 255 255 / 0.04); /* a Pts column down its table (approved/premier-league) */
 
   --font-sans: "Archivo Narrow", "Arial Narrow", sans-serif;
   /* the second face, for page titles and team names only (the display-face utility below) */
@@ -76,11 +78,14 @@
   /* A table's row on the desk (plate.md, Type): h-row. Only a screen rebuilt to its approved picture
      draws it; the other built tables keep their 20px rows until theirs is rebuilt. */
   --spacing-row: 28px;
+  --spacing-next-matches: 168px; /* a club's next three matches in a row of Scouting's list */
+  --spacing-filter: 32px; /* a filter's keys and boxes over a list, on the desk (approved/scouting) */
   /* A cup tie's box, its two teams' rows (the approved table's cup picture) */
   --spacing-tie: calc(var(--spacing-row) * 2);
 
   /* The rules editor's list of categories, beside the one chosen on the desk */
-  --flex-basis-categories: 360px;
+  --flex-basis-categories: 340px;
+  --flex-basis-scoring-aside: 392px; /* the admin's Scoring tab's right column (approved/admin-scoring) */
   /* A box for one number of a rule: room for "-10.5" */
   --spacing-number-box: 72px;
   /* A box for a bigger whole number: a league's most teams, an admin threshold */
@@ -90,8 +95,14 @@
   /* The Squad tab on the desk (its approved picture): the table grows from its basis, and the
      right-hand column of widgets beside it from its own; with less room than both, the widgets
      wrap under the table */
+  /* The past-seasons test's tables (approved/admin-scoring): the roles, and the two beside them */
+  --flex-basis-lab-roles: 480px;
+  --flex-basis-lab-list: 300px;
   --flex-basis-squad-table: 640px;
   --flex-basis-widgets: 300px;
+  /* The Signings tab's right-hand column: the bid picked, the bid order and when bids settle, as
+     its approved picture draws it */
+  --flex-basis-signing-widgets: 396px;
   /* The draft room's right-hand column beside the players list, as its approved picture draws it:
      there whether or not a player is picked, so the list keeps its width */
   --flex-basis-draft-widgets: 400px;
@@ -100,6 +111,8 @@
   --spacing-bar-control: 26px;
   /* New offer's team picker in Their squad's title bar, as the approved trades picture draws it */
   --spacing-partner-picker: 170px;
+  /* a person picked in a setting's row, and the email box beside it (approved/settings/1440-league-unsaved.png) */
+  --spacing-person-picker: 282px;
   /* A tick box's well (plate.md, Controls) */
   --spacing-tick: 22px;
   --spacing-vidiprinter: 480px; /* the matchup's commentary, scrolled past it */
@@ -107,30 +120,33 @@
   --spacing-vidiprinter-minute: 48px; /* the matchup's minute column in it ("Min", "~45+2'", "KO") */
   --spacing-tick-mark: 14px; /* the tick drawn in it */
   /* The Tactics tab: the squad beside the pitch on the desk; the pitch's width on the desk, the
-     approved Tactics picture's 340px and the room a player's block needs, so each stays in his
+     approved Tactics picture's, five players across at their full names, so each stays in his
      cell (a phone's is the screen's width; both checked by tests/smoke/smoke.spec.ts); a shirt */
   --flex-basis-squad: 320px;
-  --spacing-pitch-desk: 360px;
+  --spacing-pitch-desk: 396px;
   --spacing-shirt: 32px;
-  /* a starter's shirt on the pitch, a little bigger than a list's (spec/05 What the pitch shows),
-     and his stars on his chip under it, five in a lane's width beside the role's code */
-  --spacing-pitch-shirt: 36px;
-  --spacing-pitch-star: 8px;
-  --spacing-pitch-stars: 40px;
+  /* a starter's shirt on the pitch, over his name plate and his role (the approved Tactics picture) */
+  --spacing-pitch-shirt: 26px;
   /* The matchup's player tile and its bigger shirt, as its approved picture draws them (FPL's
      tile: "Our shirt too small", Craig, 8 Nov 2026) */
   --spacing-tile: 84px;
   --spacing-shirt-tile: 44px;
-  /* the small shirt in the player card's club line, as its approved picture draws it */
-  --spacing-shirt-inline: 20px;
-  /* a club's mark before its code or name: its crest, or its two colours (plate.md, Marks) */
+  /* the player card's portrait: Sportmonks' photo of him, or his club's drawn shirt (spec/12 S12.7) */
+  --spacing-shirt-portrait: 56px;
+  /* a club's mark before its code or name: a square in its two colours (plate.md, Marks) */
   --spacing-club-mark: 16px;
+  /* the same on a club page's next match, and beside a club's name as a heading: its own page's and
+     the match page's scoreboard (approved/club, approved/premier-league-match) */
+  --spacing-club-mark-panel: 32px;
+  --spacing-club-mark-heading: 40px;
   /* a position chip's least width, so GK and CDM line up down the Tactics Selection table */
   --spacing-chip: 30px;
   /* a form chip's least width: one letter, W, L or D (plate.md, Marks: form) */
   --spacing-chip-tight: 18px;
+  /* the least width a doubt's status chip writes its word in, not its bar (src/ui/StatusChip.tsx) */
+  --container-chip-word: 32px;
   /* a player's stars for a role, five side by side, each 13px, as the approved Tactics picture's
-     Role fit (plate.md, Marks: Stars) */
+     Suits, there called Role fit (plate.md, Marks: Stars) */
   --spacing-star: 13px;
   --spacing-stars: 65px;
   /* The widest a lost player's error words run in the Tactics squad list on a phone, wrapping
@@ -139,6 +155,10 @@
   /* A rule's values on a phone: the column's name beside each box, so the boxes line up down a
      row (room for "After minutes") (#271) */
   --spacing-value-label: 88px;
+  /* The top bar on the desk: the least room the league's name and the next job's button give way to,
+     each cut with an ellipsis, before the bar wraps (Panel.tsx, TOP_BAR_GIVES) */
+  --flex-basis-bar-league: 120px;
+  --flex-basis-bar-job: 96px;
   /* The league switcher: its caret, and its list of leagues on the desk */
   --spacing-caret-width: 10px;
   --spacing-caret-height: 6px;
@@ -149,18 +169,27 @@
      fixture (team, the score, opponent) */
   --grid-template-columns-match-row: 3.5rem minmax(0, 1fr) 3.5rem minmax(0, 1fr);
   --grid-template-columns-fixture-row: minmax(0, 1fr) 5rem minmax(0, 1fr);
+  /* that fixture while the commissioner swaps its sides: two buttons with the "v" between */
+  --grid-template-columns-swap-row: minmax(0, 1fr) 1.5rem minmax(0, 1fr);
   /* Two sides and what stands between them, a date and its line, the home page's three columns,
-     the player card's three columns (News and Role fit, the game log, the match's breakdown: the
+     the player card's three columns (News and Suits, the game log, the match's breakdown: the
      approved picture), and a label beside its value */
   --grid-template-columns-sides: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* The matchup's three columns, and its head's over them: a side, the centre, a side (approved/matchup) */
+  --grid-template-columns-matchup: minmax(0, 59fr) minmax(0, 56fr) minmax(0, 59fr);
   --grid-template-columns-dated-row: auto minmax(0, 1fr);
   --grid-template-columns-home: minmax(0, 1fr) minmax(0, 2.1fr) minmax(0, 1fr);
   --grid-template-columns-card: 18.75rem minmax(0, 1fr) 21.25rem;
   /* Sign in beside its Invite only panel (approved/sign-in/1440.png) */
   --grid-template-columns-sign-in: minmax(0, 1fr) 21.25rem;
+  /* The Account page beside its Delete account panel, and a row of its You panel: the label, the box
+     or value with its button, and a note (approved/account) */
+  --grid-template-columns-account: minmax(0, 1fr) 25rem;
+  --grid-template-columns-account-row: 8.125rem auto minmax(0, 1fr);
   /* The table beside its fixtures, as the approved table picture splits them (about 5 to 2) */
   --grid-template-columns-table: minmax(0, 5fr) minmax(0, 2fr);
   --grid-template-columns-setting-row: 12.75rem minmax(0, 1fr); /* League settings' label, then its control (approved/settings) */
+  --grid-template-columns-setting-row-tight: 8.5rem minmax(0, 1fr); /* My team's (approved/team/1440-settings.png) */
   /* Mail: the letters and the open one; a letter's row: kind, sender over subject, time (approved/mail) */
   --grid-template-columns-mail: minmax(0, 2fr) minmax(0, 3fr);
   --grid-template-columns-letter-row: 6rem minmax(0, 1fr) auto;
@@ -173,8 +202,28 @@
   /* My team's Fixtures tab: fixtures to come, results, and the next game and season
      (approved/team-fixtures/1440.png); the fixtures scroll in their panel past 21 rows, as drawn */
   --grid-template-columns-team-fixtures: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 4fr);
+  /* My team's Settings tab: the settings, and their Preview (approved/team/1440-settings.png) */
+  --grid-template-columns-team-settings: minmax(0, 1fr) 25rem;
   --spacing-fixtures-list: calc(var(--spacing-row) * 21);
+  /* Commissioner's Squads: the teams, the picked one's squad, and the picked player's panel
+     (approved/commissioner-squads/1440.png) */
+  --grid-template-columns-commissioner-squads: minmax(0, 320fr) minmax(0, 676fr) minmax(0, 396fr);
+  /* Commissioner's Invites: its lists, and the picked one's panel (approved/commissioner-invites/1440.png) */
+  --grid-template-columns-commissioner-invites: minmax(0, 1004fr) minmax(0, 396fr);
+  /* An open dubious goal: its commentary, and who to give the assist (approved/admin/1440-dubious-goals.png) */
+  --grid-template-columns-dubious-goal: minmax(0, 1fr) 18.75rem;
+  /* The admin's Test tab: every league, the list, and the picked league (approved/admin/1440-test.png) */
+  --grid-template-columns-test-tab: minmax(0, 500fr) minmax(0, 340fr) minmax(0, 552fr);
   --grid-template-columns-facts: auto 1fr;
+  /* Football's fixtures beside the table (approved/premier-league) */
+  --grid-template-columns-football: minmax(0, 600fr) minmax(0, 800fr);
+  /* A club's page: its squad or fixtures, and the right column of its next match and top scorers
+     (approved/club) */
+  --grid-template-columns-club: minmax(0, 1fr) 22.5rem;
+  /* A Premier League match: the two team sheets and the right column, and with Pitch the sheets, the
+     pitch, the widest, and the right column (approved/premier-league-match) */
+  --grid-template-columns-match-list: minmax(0, 472fr) minmax(0, 472fr) minmax(0, 448fr);
+  --grid-template-columns-match-pitch: minmax(0, 368fr) minmax(0, 576fr) minmax(0, 448fr);
   /* The formation window's groups, its tiles and the picked one's preview (the approved formation
      window) */
   --grid-template-columns-formation-window: 12.5rem minmax(0, 1fr) 32.5rem;
@@ -186,15 +235,19 @@
   --grid-template-columns-role-card: minmax(0, 836fr) minmax(0, 460fr);
   --spacing-mini-pitch: 232px;
   /* a formation tile's height, two a row, as drawn */
-  --spacing-tile: 96px;
+  --spacing-formation-tile: 96px;
 
-  /* a two-line role under a player on the phone's pitch: a shirt, his name and two lines this
-     close fit one row of the 390 pitch, where the text's own 20px overran it */
+  /* a player's name plate on the pitch, and the matchup's two-line role: close enough that two
+     lines still fit one row of the 390 pitch, where the text's own 20px overran it */
   --leading-pitch-role: 16px;
-  /* a starter's chip lines on the pitch (the role's code and stars, his opponents): his shirt, his
-     name and these fit one row of the desk's pitch in a six-row shape */
+  /* a starter's role on the pitch, over two lines where it needs them: his shirt, his name and these
+     fit one row of the desk's pitch in a six-row shape */
   --leading-pitch-chip: 14px;
 
+  /* the smaller words under or beside a 13px line: a pitch plate's position and role, a scoring
+     category's rule (the approved Tactics picture) */
+  --text-small: 12px;
+  --text-small--line-height: 16px;
   --text-data: 13px;
   --text-data--line-height: 20px;
   --text-lead: 15px; /* a player's name, and the menu */
@@ -230,15 +283,22 @@
   --shadow-event-edge: inset 3px 0 0 var(--color-event);
   /* the draft room's "On the clock" when it is the reader's turn: it needs him (approved draft-room) */
   --shadow-event-under: inset 0 -3px 0 var(--color-event);
-  /* the lines across a real competition's table, Europe's and relegation's (approved premier-league) */
-  --shadow-europe-line: inset 0 -2px 0 var(--color-derived);
-  --shadow-relegation-line: inset 0 -2px 0 var(--color-event);
 }
 
 @layer base {
-  :root {
-    /* the focus ring (plate.md, Colour roles: focus), on every control */
+  /* the focus ring (plate.md, Colour roles: focus), on every control, and the line under a link:
+     cyan, but dark like the words on a team's header in a light main colour (ui/Panel.tsx sets
+     `data-ink`; the dark panel that opens from the header sets it back) */
+  :root,
+  [data-ink="light"] {
     --focus-ring: 2px solid var(--color-derived);
+    --link-line: var(--color-derived);
+  }
+  [data-ink="dark"] {
+    --focus-ring: 2px solid var(--color-ground);
+    --link-line: var(--color-ground);
+  }
+  :root {
     --focus-ring-offset: 2px;
     /* The page's drawn texture (plate.md, Decided: Look B): a floodlit glow from the top over a fine
        grain, drawn, never a photograph. Faint: at its lightest, grain counted, the page is #282e2d. */
@@ -276,7 +336,7 @@
     color: var(--color-fact);
     text-decoration: none;
     text-decoration-thickness: 1px;
-    text-decoration-color: var(--color-derived);
+    text-decoration-color: var(--link-line);
     @media (hover: hover) {
       &:hover {
         text-decoration-line: underline;
@@ -303,6 +363,11 @@
     }
   }
 }
+
+/* A team's header in a main colour the plate's coloured words are faint on (plate.md, Marks: a
+   team's colours; ui/Panel.tsx sets `data-one-ink`): such a word takes the header's one ink there,
+   dark or white, with `one-ink:text-inherit`. */
+@custom-variant one-ink (&:is([data-one-ink] *));
 
 /* The second face (plate.md, Type): a page's title and a team's name, heavy and wide. */
 @utility display-face {

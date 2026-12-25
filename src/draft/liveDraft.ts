@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useMemo } from "react";
 import { api } from "../../convex/_generated/api";
-import { liveScouting } from "../scouting/liveScouting";
+import { liveScouting, useFlags } from "../scouting/liveScouting";
 import { answerOf, refusalOf } from "../shared/refusal";
 import { changeFailedWords as commissionerFailedWords } from "../shared/words";
 import type { CommissionerChanges, DraftChanges, DraftListChanges, DraftSeam } from "./seam";
@@ -11,6 +11,7 @@ import { listChangeFailedWords, pickFailedWords, undoFailedWords } from "./words
  *  (convex/draft/); any other failure is logged and said plainly. */
 export const liveDraft: DraftSeam = {
   usePlayersList: liveScouting.usePlayersList,
+  useFlags,
   useDraft: (leagueId) => useQuery(api.draft.draftStart.ofLeague, { leagueId }),
   useBoard: (leagueId) => useQuery(api.draft.draftBoard.ofLeague, { leagueId }),
   useInMenu: (leagueId) => useQuery(api.draft.draftBoard.inMenu, { leagueId }),
@@ -62,10 +63,10 @@ export const liveDraft: DraftSeam = {
         start: (leagueId) => refusalOf(() => start({ leagueId }), "Starting the draft", commissionerFailedWords),
         pause: (leagueId) => refusalOf(() => pause({ leagueId }), "Pausing the draft", commissionerFailedWords),
         resume: (leagueId) => refusalOf(() => resume({ leagueId }), "Resuming the draft", commissionerFailedWords),
-        undo: (leagueId) => refusalOf(() => undo({ leagueId }), "Undoing the last pick", commissionerFailedWords),
+        undo: (leagueId, pick) => refusalOf(() => undo({ leagueId, pick }), "Undoing the last pick", commissionerFailedWords),
         setPickTime: (leagueId, pickSeconds) => refusalOf(() => setPickTime({ leagueId, pickSeconds }), "Setting the pick time", commissionerFailedWords),
         markForCommissioner: (leagueId, teamId, marked) => refusalOf(() => mark({ leagueId, teamId, marked }), "Marking a team to pick for", commissionerFailedWords),
-        pickFor: (leagueId, teamId, playerCode) => refusalOf(() => pickFor({ leagueId, teamId, playerCode }), "Picking for the team on the clock", pickFailedWords),
+        pickFor: (leagueId, teamId, pick, playerCode) => refusalOf(() => pickFor({ leagueId, teamId, pick, playerCode }), "Picking for the team on the clock", pickFailedWords),
       }),
       [start, pause, resume, undo, setPickTime, mark, pickFor],
     );

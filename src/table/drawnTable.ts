@@ -37,7 +37,8 @@ export function leagueTableOf(teamNames: readonly string[], drawn: Drawn = {}): 
   const inputs = inputsOf(teamNames, drawn);
   const { format, teamIds, schedule, results } = inputs;
   const table = tableOf(format, teamIds, schedule, pointsOf(results), drawn.tieBreaks ?? FIRST_RULES.tieBreaks);
-  return leagueTableFrom({ ...inputs, season: drawn.season ?? null, table, autoTeams: new Set((drawn.autoTeams ?? []).map(idOf)) });
+  const managerOf = (teamId: Id<"teams">) => drawn.managers?.[named(teamId)] ?? null;
+  return leagueTableFrom({ ...inputs, season: drawn.season ?? null, table, managerOf, autoTeams: new Set((drawn.autoTeams ?? []).map(idOf)) });
 }
 
 /** My team's fixtures for `teamName`, one of `teamNames`, in the same draw and scores as `leagueTableOf`'s. */

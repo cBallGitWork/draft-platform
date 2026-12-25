@@ -41,6 +41,13 @@ test("two players side by side, in the order asked: who each is, his minutes and
   expect(palmer.figures[1]).toMatchObject({ stat: "assists", total: 3, perNinety: 3 });
 });
 
+test("a released player is on waivers, from when a run may take him; an owned one and a free agent aren't", async () => {
+  const claimableFrom = Date.UTC(2026, 10, 11, 14);
+  await t.run((ctx) => ctx.db.insert("waiverPlayers", { leagueId, playerCode: PALMER.code, claimableFrom }));
+  expect((await compareAs(ANN, [PALMER.code, SAKA.code])).map(({ onWaivers }) => onWaivers)).toEqual([{ claimableFrom }, null]);
+  expect((await compareAs(ANN, [NEW_BOY.code, SAKA.code]))[0].onWaivers).toBeNull();
+});
+
 test("a player with no minutes has no figure per 90; with the first's position unknown, no rows at all", async () => {
   const [, newBoy] = await compareAs(ANN, [SAKA.code, NEW_BOY.code]);
   expect(newBoy.minutes).toBe(0);

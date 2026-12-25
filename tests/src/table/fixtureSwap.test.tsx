@@ -12,20 +12,27 @@ import { TABLE_PATH } from "../../../src/frame/menu";
 import { idOf, leagueTableOf } from "../../../src/table/drawnTable";
 import { commissioner, league, manager, openApp } from "../../support/src/shell.harness";
 import type { TableData } from "../../support/src/table.harness";
-import { cancelWords, editingWords, FIXTURES_TITLE, fixturesListLabel, gameweekWords, leagueAverageWords, pickAnotherWords, pickSideLabel, saveSwapWords } from "../../../src/table/words";
+import { cancelWords, editingWords, FIXTURES_TITLE, fixturesListLabel, leagueAverageWords, pickAnotherWords, pickSideLabel, saveSwapWords } from "../../../src/table/words";
+import { nextGameweekLabel } from "../../../src/shared/controls/words";
+import { gameweekWords } from "../../../src/shared/when/words";
 
 const FOUR = ["Ann's", "Bob's", "Cat's", "Dan's"];
-/** Gameweek 1 began two weeks ago, so gameweek 3 is the first not begun. */
+/** Gameweek 1 began two weeks ago, so gameweek 3 is the first not begun, a step on from the one shown. */
 const deadlineOf = (gameweek: number) => Date.now() + (gameweek - 3) * WEEK_MS + HOUR_MS;
 const openAs = (session: typeof manager, table: TableData) => openApp(TABLE_PATH, session, { table });
 const fixtures = () => within(screen.getByRole("region", { name: new RegExp(`^${FIXTURES_TITLE}`) }));
+/** Steps on to gameweek 3, which can still change. */
+async function toNextGameweek() {
+  await userEvent.click(await screen.findByRole("button", { name: nextGameweekLabel }));
+  await screen.findByRole("heading", { level: 3, name: gameweekWords(3) });
+}
 const side = (name: string) => fixtures().getByRole("button", { name: pickSideLabel(name) });
 
 describe("the commissioner's fixture swap", () => {
   it("picks a side, then one in another game, and saves the swap of that gameweek alone", async () => {
     const drawn = leagueTableOf(FOUR, { deadlineOf });
     const app = openAs(commissioner, { leagueTable: drawn });
-    await screen.findByRole("heading", { level: 3, name: gameweekWords(3) });
+    await toNextGameweek();
     const [first, second] = drawn.gameweeks[2].fixtures;
 
     await userEvent.click(side(first.team));
@@ -48,7 +55,7 @@ describe("the commissioner's fixture swap", () => {
   it("a second side in the same game takes the first's place, and Cancel unpicks", async () => {
     const drawn = leagueTableOf(FOUR, { deadlineOf });
     const app = openAs(commissioner, { leagueTable: drawn });
-    await screen.findByRole("heading", { level: 3, name: gameweekWords(3) });
+    await toNextGameweek();
     const [first] = drawn.gameweeks[2].fixtures;
 
     await userEvent.click(side(first.team));
@@ -65,7 +72,7 @@ describe("the commissioner's fixture swap", () => {
     const drawn = leagueTableOf(FOUR.slice(0, 3), { deadlineOf });
     const refusal = "That swap would have a side play itself.";
     const app = openAs(commissioner, { leagueTable: drawn, swapAnswer: refusal });
-    await screen.findByRole("heading", { level: 3, name: gameweekWords(3) });
+    await toNextGameweek();
     const games = drawn.gameweeks[2].fixtures;
     const withAverage = games.find(({ opponent }) => opponent === null)!;
     const other = games.find((game) => game !== withAverage)!;
@@ -89,7 +96,8 @@ describe("the commissioner's fixture swap", () => {
     const [first] = third.fixtures;
     const twice = { ...drawn, gameweeks: drawn.gameweeks.map((each) => (each === third ? { ...third, fixtures: [first, { ...first, game: 2 }] } : each)) };
     openAs(commissioner, { leagueTable: twice });
-    const list = await screen.findByRole("list", { name: fixturesListLabel(3) });
+    await toNextGameweek();
+    const list = screen.getByRole("list", { name: fixturesListLabel(3) });
     // The console setup fails the test on React's duplicate-key error, so a key on the pair alone fails here.
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
   });
@@ -102,7 +110,8 @@ describe("the commissioner's fixture swap", () => {
 
   it("isn't offered to a manager who doesn't run the league", async () => {
     openAs(manager, { leagueTable: leagueTableOf(FOUR, { deadlineOf }) });
-    await screen.findByRole("list", { name: fixturesListLabel(3) });
+    await toNextGameweek();
+    screen.getByRole("list", { name: fixturesListLabel(3) });
     expect(fixtures().queryAllByRole("button", { name: /^Swap / })).toHaveLength(0);
   });
 });

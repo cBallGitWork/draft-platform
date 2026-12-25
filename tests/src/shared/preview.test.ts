@@ -4,8 +4,8 @@ import { previewDraft } from "../../../src/draft/preview";
 import { previewHome } from "../../../src/home/preview";
 import { previewClaims } from "../../../src/myTeam/claims/preview";
 import { previewMatchup } from "../../../src/matchup/preview";
-import { openingGameweek } from "../../../src/premierLeague/openingGameweek";
-import { previewPremierLeague } from "../../../src/premierLeague/preview";
+import { openingGameweek } from "../../../src/shared/openingGameweek";
+import { previewCompetition } from "../../../src/competition/preview";
 import { previewPlayerCard } from "../../../src/playerCard/preview";
 import { previewPlayers } from "../../../src/scouting/preview";
 import { previewGameweek, previewTeamNames, proLeague } from "../../../src/shared/preview";
@@ -81,7 +81,7 @@ it("puts League home, the table, the matchup, the Premier League and the player 
   expect(previewHome.useLeagueHome(leagueId, now)!.thisGameweek!.gameweek).toBe(previewGameweek);
   expect(previewTable.useLeagueTable(leagueId)!.results.at(-1)!.gameweek).toBe(previewGameweek);
   expect(previewHeadToHead().gameweek).toBe(previewGameweek);
-  expect(openingGameweek(previewPremierLeague.useGameweeks()!.firstKickoffs, now)).toBe(previewGameweek);
+  expect(openingGameweek(previewCompetition.useGameweeks()!.firstKickoffs, now)).toBe(previewGameweek);
   // The card's newest match is the one still being played.
   expect(card.matches[0].gameweek).toBe(previewGameweek);
 });
@@ -147,21 +147,21 @@ it("plays My team's lineup in the matchup, his squad his own on Scouting, the pl
 
 it("opens each Premier League match pressed on its own clubs, gameweek and score (#2450)", () => {
   for (const gameweek of [previewGameweek - 1, previewGameweek, previewGameweek + 1]) {
-    for (const { fixtureCode, home, away, score } of previewPremierLeague.useGameweekMatches(gameweek)!) {
-      const page = previewPremierLeague.useMatch(leagueId, now, fixtureCode)!;
+    for (const { fixtureCode, home, away, score } of previewCompetition.useGameweekMatches(gameweek)!) {
+      const page = previewCompetition.useMatch(leagueId, now, fixtureCode)!;
       expect({ gameweek: page.gameweek, home: page.home, away: page.away, score: page.score }).toEqual({ gameweek, home, away, score: score?.state === "upcoming" ? null : score });
     }
   }
 });
 
 it("dates Mail's unread letters this week (#2450)", () => {
-  const unread = previewMail.useLetters(leagueId)!.filter(({ read }) => !read);
+  const unread = previewMail.useLetters(leagueId)!.letters.filter(({ read }) => !read);
   expect(unread.length).toBeGreaterThan(0);
   for (const { at } of unread) expect(now - at).toBeLessThan(WEEK_MS);
 });
 
 it("plays Football's gameweek matches on League home's Premier League panel and in the matchup, each man in his club's (#2455)", () => {
-  const football = previewPremierLeague.useGameweekMatches(previewGameweek)!;
+  const football = previewCompetition.useGameweekMatches(previewGameweek)!;
   const panel = previewHome.useLeagueHome(leagueId, now)!.yours!.premierLeague;
   expect(panel.length).toBeGreaterThan(0);
   for (const { fixtureCode, kickoff, home, away } of panel) {
@@ -194,14 +194,15 @@ it("prices each matchup goal line by a counting man in his own side's column (#2
   const counting = [team, opponent].map(({ lineup }) => new Set([...lineup.starters, ...lineup.bench].filter((slot) => slot.counts).map((slot) => slot.playerCode)));
 
   expect(lines.some(({ columns }) => columns.some((column) => column !== null))).toBe(true);
-  for (const { about, columns } of lines) {
+  // The kick-off and full-time lines name men too, and move nobody's score.
+  for (const { about, columns } of lines.filter(({ text }) => text.includes(" GOAL "))) {
     expect(columns.map((column) => column !== null)).toEqual(counting.map((counts) => about.some((code) => counts.has(code))));
   }
 });
 
 it("S12.16: names in League home's Your lineup only flagged starters whose Football match is still to kick off (#2466)", () => {
   const { lineup, squadNews } = previewHome.useLeagueHome(leagueId, now)!.yours!;
-  const football = previewPremierLeague.useGameweekMatches(previewGameweek)!;
+  const football = previewCompetition.useGameweekMatches(previewGameweek)!;
   const kickoffOf = (playerCode: number) => {
     const { clubCode } = previewSquad.find((each) => each.playerCode === playerCode)!;
     return football.find(({ home, away }) => home.code === clubCode || away.code === clubCode)?.kickoff ?? null;
@@ -219,7 +220,7 @@ it("S12.16: names in League home's Your lineup only flagged starters whose Footb
 
 it("recaps a gameweek Football has over, not the one it plays now (#2466)", () => {
   const { recap } = previewHome.useLeagueHome(leagueId, now)!;
-  const matches = previewPremierLeague.useGameweekMatches(recap!.gameweek)!;
+  const matches = previewCompetition.useGameweekMatches(recap!.gameweek)!;
 
   expect(recap!.gameweek).toBeLessThan(previewGameweek);
   for (const { score } of matches) expect(score === null || score.state === "fullTime").toBe(true);
@@ -231,7 +232,7 @@ it("puts each card's postponed match among Football's own, held with no kickoff,
   for (const { club, postponed } of postponedFor) {
     for (const { fixtureCode, gameweek, home, away } of postponed) {
       expect(gameweek).not.toBeNull();
-      const theirs = previewPremierLeague.useGameweekMatches(gameweek!)!.filter((match) => match.home.code === club.code || match.away.code === club.code);
+      const theirs = previewCompetition.useGameweekMatches(gameweek!)!.filter((match) => match.home.code === club.code || match.away.code === club.code);
       expect(theirs.map((match) => ({ fixtureCode: match.fixtureCode, home: match.home, away: match.away, kickoff: match.kickoff, score: match.score }))).toEqual([
         { fixtureCode, home, away, kickoff: null, score: null },
       ]);

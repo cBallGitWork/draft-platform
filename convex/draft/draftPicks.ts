@@ -1,32 +1,36 @@
 import { v } from "convex/values";
+import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { adminEmail } from "../signIn/allowedEmails";
 import { fileEvent } from "../mail/letters";
+import { cardLinesIn, positionedIn } from "../positions/playerLines";
 import { playerPositionsNow, positionsNow } from "../positions/playerPositions";
 import { knownOnJoining } from "../positions/positionWarnings";
 import { managerOf, playerOrRefuse, refuse, runnerOf, teamIn } from "../shared/leagueAccess";
+import { hasLeft } from "../football/clubs/players";
+import { isTestManager } from "../shared/testManagers";
 import { SECOND_MS } from "../shared/time";
 import { placeOf } from "../squads/squadPlace";
 import { squadRefusals } from "../squads/squads";
 import { autoPickOrder } from "./autoPickOrder";
-import { autoPickAt, cancelClockJob, PICK_GAP_MS, picksAtClockStart, ranOutInBreak, restartAfterBreak, scheduleAutoPick, startClock } from "./draftClock";
-import { legalForTurn } from "./draftLegal";
+import { autoPickAt, cancelClockJob, orPause, PICK_GAP_MS, picksAtClockStart, ranOutInBreak, restartAfterBreak, scheduleAutoPick, startClock } from "./draftClock";
+import { whyNotForTurn } from "./draftLegal";
 import { tellPickedFor, tellUpNext } from "./draftLetters";
 import { heldListsOf } from "./draftLists";
 import { draftRulesNow, pickSecondsNow } from "./draftPickTime";
 import { draftRanking } from "./draftRanking";
 import { draftOf, lastPickIn, liveClockOf, turnNow, undoWindowOpen, type StartedDraft, type Turn } from "./draftRow";
 import { afterTimeout, choseAutoPick, timeoutEffect } from "./draftTimeouts";
-import { lastSeasonPoints } from "../pastSeasons/lastSeasonPoints";
+import { lastSeasonPoints } from "../stats/lastSeason";
 import { offWaivers } from "../waivers/waiverPlayers";
-import { undraftedIn } from "./undrafted";
+import { pickableIn } from "./undrafted";
 
 // Making a pick (spec/04, The picks; #1090). The manager whose team is on the clock picks a player
 // it may legally take (draftLegal.ts, under the squad rules the draft started under, leaving a
 // legal finish from the players still undrafted), and he joins its
-// squad as a commissioner's assignment does: his squad row, the `playerAssigned` event, and the
+// squad as a commissioner's assignment does: his squad row, a `playerDrafted` event, and the
 // team's first lineup picked again; but with no Mail letter, for any pick (Craig, 4 Nov 2026, on
 // #1091: "we dont need mail for that and each pick"). The turn moves on by the snake
 // (snakeOrder.ts), the next pick's clock starting 10 seconds later (draftClock.ts), its manager
@@ -51,7 +55,9 @@ export const pickRefusals = {
   notYourTurn: (teamName: string) => `It isn't your pick: ${teamName} is on the clock.`,
   alreadyPicked: (teamName: string) => `${teamName} has already picked.`,
   taken: (name: string, teamName: string) => `${name} is already on ${teamName}.`,
+  noPosition: (name: string) => `${name} has no position yet.`,
   breaksSquadRules: (name: string) => `${name} would leave your squad unable to meet the league's squad rules.`,
+  leavesOthersShort: (name: string) => `${name} would leave another team unable to meet the league's squad rules.`,
   undoing: `The last pick can still be undone: the next clock starts once its ${undoSeconds} seconds are up.`,
   allPicked: "Every pick is made: the draft ends in a few seconds.",
   noOwnPick: "You have no pick of your own to undo.",
@@ -68,7 +74,7 @@ export const pickRefusals = {
  *  League, or a team in the league already holds him. */
 async function pickable(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number): Promise<Doc<"players">> {
   const player = await playerOrRefuse(ctx, playerCode);
-  if (player.droppedAt !== undefined) refuse(squadRefusals.playerGone(player.name));
+  if (hasLeft(player)) refuse(squadRefusals.playerGone(player.name));
   const place = await placeOf(ctx, leagueId, playerCode);
   if (place !== null) refuse(pickRefusals.taken(player.name, (await teamIn(ctx, leagueId, place.teamId)).name));
   return player;
@@ -83,7 +89,8 @@ type Placed = { auto?: true; timeout?: Doc<"draftPicks">["timeout"]; pausedAt?: 
 /** `player` joins the squad of `team`, on the clock, as its pick, filed as `by`'s, and the next
  *  pick's clock starts PICK_GAP_MS from now, its manager told he is up next: after a manager's own
  *  pick only as it starts, when the pick can no longer be undone (Craig, 11 Nov 2026, on #1458).
- *  After the last pick the draft ends PICK_GAP_MS from now (pickWindow.ts `endDraft`). */
+ *  After a seeded bot's own auto-pick, on staging alone, it starts at once (spec/20 S20.49).
+ *  After the last pick the draft ends when the next clock would start (pickWindow.ts `endDraft`). */
 async function placePick(ctx: MutationCtx, league: Doc<"leagues">, turn: Turn, team: Doc<"teams">, player: Doc<"players">, by: string, { auto, timeout, pausedAt, own }: Placed = {}): Promise<void> {
   const leagueId = league._id;
   const now = Date.now();
@@ -92,9 +99,10 @@ async function placePick(ctx: MutationCtx, league: Doc<"leagues">, turn: Turn, t
   await ctx.db.insert("squadPlayers", { leagueId, teamId: team._id, playerCode: player.code });
   await knownOnJoining(ctx, leagueId, team._id, player.code);
   await offWaivers(ctx, leagueId, player.code);
-  await fileEvent(ctx, leagueId, by, { kind: "playerAssigned", playerCode: player.code, playerName: player.name, teamId: team._id, teamName: team.name });
+  await fileEvent(ctx, leagueId, by, { kind: "playerDrafted", playerCode: player.code, playerName: player.name, teamId: team._id, teamName: team.name });
   await pickFirstLineupAgain(ctx, leagueId, team._id);
-  const next = await startClock(ctx, leagueId, turn.pick, now + PICK_GAP_MS, await pickSecondsNow(ctx, leagueId), { pausedAt, ...(own && { upNext: true as const }) });
+  const gap = auto && isTestManager(team.managerEmail) ? 0 : PICK_GAP_MS;
+  const next = await startClock(ctx, leagueId, turn.pick, now + gap, await pickSecondsNow(ctx, leagueId), { pausedAt, ...(own && { upNext: true as const }) });
   if (next !== null && own === undefined) await tellUpNext(ctx, league, next);
 }
 
@@ -155,13 +163,16 @@ async function liveTurn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<{ draft
   return { draft, started, turn };
 }
 
-/** The player the team on the clock picks, or the refusal: he isn't there to take, or would break
- *  the team's squad rules. */
+/** The player the team on the clock picks, or the refusal: he isn't there to take, has no position
+ *  yet (`S04.34`), would break the team's squad rules, or is needed by another team (`S04.35`). */
 async function legalPick(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"drafts">, started: StartedDraft, turn: Turn, playerCode: number): Promise<Doc<"players">> {
   const player = await pickable(ctx, leagueId, playerCode);
-  const { minimumAreasOf } = await playerPositionsNow(ctx, leagueId);
-  const legal = await legalForTurn(ctx, leagueId, draft, started, turn, await undraftedIn(ctx, leagueId), minimumAreasOf);
-  if (!(await legal(player))) refuse(pickRefusals.breaksSquadRules(player.name));
+  const lookup = await playerPositionsNow(ctx, leagueId);
+  const positioned = await positionedIn(ctx, leagueId, lookup);
+  if (!(await positioned(player.code))) refuse(pickRefusals.noPosition(player.name));
+  const whyNot = await whyNotForTurn(ctx, leagueId, draft, started, turn, await pickableIn(ctx, leagueId, positioned), lookup.minimumAreasOf);
+  const why = await whyNot(player);
+  if (why !== null) refuse(why === "othersShort" ? pickRefusals.leavesOthersShort(player.name) : pickRefusals.breaksSquadRules(player.name));
   return player;
 }
 
@@ -171,16 +182,18 @@ async function legalPick(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"dra
  *  paused it stays paused, and the next pick's clock starts when he resumes (Craig, 5 Nov 2026).
  *  Refused to anyone who doesn't run the league, before the draft starts, once every pick is made,
  *  while a manager can still undo the last pick, for a player who isn't there to take or would
- *  break the team's squad rules, and when the team he picks for is no longer on the clock: it picked, or was picked for, before his pick arrived, so his pick
- *  never lands on the next team (Craig, 11 Nov 2026, on #1477). */
+ *  break the team's squad rules, and when `teamId` or `pick`, the turn he saw, is no longer on the
+ *  clock: the team picked, or was picked for, before his pick arrived, so his pick never lands on the
+ *  next team (Craig, 11 Nov 2026, on #1477), nor on the same team's next turn (S04.20). */
 export const pickFor = mutation({
-  args: { leagueId: v.id("leagues"), teamId: v.id("teams"), playerCode: v.number() },
+  args: { leagueId: v.id("leagues"), teamId: v.id("teams"), pick: v.number(), playerCode: v.number() },
   returns: v.null(),
-  handler: async (ctx, { leagueId, teamId, playerCode }) => {
+  handler: async (ctx, { leagueId, teamId, pick, playerCode }) => {
     const { email, league } = await runnerOf(ctx, leagueId);
     const { draft, started, turn } = await liveTurn(ctx, leagueId);
     const team = await teamIn(ctx, leagueId, teamId);
     if (turn.team !== team._id) refuse(pickRefusals.alreadyPicked(team.name));
+    if (turn.pick !== pick) refuse(pickRefusals.notThisPick);
     if (undoWindowOpen(draft, await lastPickIn(ctx, leagueId), Date.now())) refuse(pickRefusals.undoing);
     const player = await legalPick(ctx, leagueId, draft, started, turn, playerCode);
     await cancelClockJob(ctx, draft.clock);
@@ -191,22 +204,23 @@ export const pickFor = mutation({
 });
 
 /** The player auto-pick takes for the team on the clock: the first in its order (autoPickOrder.ts)
- *  still in the Premier League, held by no team in the league, whom the team may legally take. None
- *  is an error: greying out always leaves a legal pick (#1090). */
+ *  still in the Premier League, held by no team in the league, with a position (`S04.34`), whom the
+ *  team may legally take. None is an error: greying out always leaves a legal pick (#1090). */
 async function autoPickFor(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"drafts">, started: StartedDraft, turn: Turn): Promise<Doc<"players">> {
-  const players = await undraftedIn(ctx, leagueId);
-  const { positionsOf, minimumAreasOf } = await playerPositionsNow(ctx, leagueId);
-  const legal = await legalForTurn(ctx, leagueId, draft, started, turn, players, minimumAreasOf);
+  const lookup = await playerPositionsNow(ctx, leagueId);
+  const { positionsOf, minimumAreasOf } = lookup;
+  const players = await pickableIn(ctx, leagueId, await positionedIn(ctx, leagueId, lookup));
+  const whyNot = await whyNotForTurn(ctx, leagueId, draft, started, turn, players, minimumAreasOf);
   const order = autoPickOrder(
     players,
     await heldListsOf(ctx, turn.team),
     (await draftRanking(ctx))?.players.map(({ code }) => code) ?? [],
-    await lastSeasonPoints(ctx, positionsOf),
+    await lastSeasonPoints(ctx, positionsOf, await cardLinesIn(ctx, leagueId, lookup)),
   );
   const byCode = new Map(players.map((player) => [player.code, player]));
   for (const code of order) {
     const player = byCode.get(code)!;
-    if (await legal(player)) return player;
+    if ((await whyNot(player)) === null) return player;
   }
   throw new Error(`League ${leagueId}'s pick ${turn.pick} has no legal player left for team ${turn.team}`);
 }
@@ -218,8 +232,19 @@ async function autoPickFor(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"d
  *  (draftTimeouts.ts); one made as its clock starts isn't. Does nothing once
  *  `pick` is no longer on the clock: its team picked, or the league is gone. Scheduled at once for a
  *  team that has since gained a manager or taken control back, it waits for the clock's end. A clock
- *  that ran out while the site was down gets no pick: it restarts in full (`restartAfterBreak`; S04.22). */
+ *  that ran out while the site was down gets no pick: it restarts in full (`restartAfterBreak`; S04.22).
+ *  One that fails on an error pauses the draft (draftClock.ts `orPause`; S04.36). */
 export const autoPick = internalMutation({
+  args: { leagueId: v.id("leagues"), pick: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { leagueId, pick }) => {
+    await orPause(ctx, "autoPick", leagueId, pick, () => ctx.runMutation(internal.draft.draftPicks.makeAutoPick, { leagueId, pick }));
+    return null;
+  },
+});
+
+/** The pick `autoPick` makes, whole or not at all. */
+export const makeAutoPick = internalMutation({
   args: { leagueId: v.id("leagues"), pick: v.number() },
   returns: v.null(),
   handler: async (ctx, { leagueId, pick }) => {

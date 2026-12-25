@@ -31,10 +31,9 @@ export const SETTING = {
   sender: EMAIL_FROM_SETTING,
 };
 // The release's own names (scripts/release.mjs), which the setup command puts in Vercel.
-export { DEPLOY_KEY_SETTING, VERCEL_PRODUCTION } from "../release.mjs";
+export { DEPLOY_KEY_SETTING, PROD_KEY_PREFIX, VERCEL_PRODUCTION } from "../release.mjs";
 
-/** How each pasted key starts, so a key pasted into the wrong prompt is caught before it's saved. */
-export const DEPLOY_KEY_PREFIX = "prod:";
+/** How a pasted Resend key starts, so a key pasted into the wrong prompt is caught before it's saved (PROD_KEY_PREFIX is the deploy key's). */
 export const RESEND_KEY_PREFIX = "re_";
 
 /** Resend's sending region: Ireland, the nearest to the managers. */
@@ -53,9 +52,10 @@ export const RELEASE_CHECK_SECRET = { email: CHECK_ENV.email, resendKey: CHECK_E
 /** How a Resend receiving address ends (`<anything>@<id>.resend.app`, its Receiving tab). */
 export const RESEND_RECEIVING_SUFFIX = ".resend.app";
 
-/** The positions sync (convex/positions/positionsSync.ts), run once by hand on the live site. */
-export const POSITIONS_SYNC_RUN = "positions/positionsSync:run";
-export const POSITIONS_SYNC_LATEST = "positions/positionsSync:latest";
+/** The positions sync (convex/football/feed/sportmonksPositionsSync.ts), started once by hand on
+ *  the live site; it carries on by itself until every played match is read. */
+export const POSITIONS_SYNC_RUN = "football/feed/sportmonksPositionsSync:run";
+export const POSITIONS_SYNC_LATEST = "football/feed/sportmonksPositionsSync:latest";
 export const MANUAL_TRIGGER = { trigger: "manual" };
 /** The function whose presence on the live deployment says its server code is there. */
 export const DEPLOYED_FUNCTION = POSITIONS_SYNC_RUN;

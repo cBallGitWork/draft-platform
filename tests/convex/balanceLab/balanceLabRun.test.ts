@@ -1,9 +1,11 @@
 import { describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { siteScoringRefusals } from "../../../convex/scoring/siteScoring";
-import { ARSENAL, insertPlayers } from "../../support/convex/footballRows.harness";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
+import { ARSENAL, CHELSEA, completeRecord, insertClubs, insertDroppedPlayer, insertPlayers, TESTS_SEASON } from "../../support/convex/footballRows.harness";
 import { ADMIN, MANAGERS } from "../../support/convex/leagues.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
+import { holdPastMatch, KEEPER, PAST_SEASON, pastKickoff, UNDRAWN } from "../../support/convex/pastStarts.harness";
 import { withShotStopper } from "../../support/convex/scoring.example";
 import { expectRefused } from "../../support/convex/test.harness";
 import { announceAs, as, draftSavedAt, kickoffOf, saveDraftAs, t, useSiteScoringDeployment } from "../../support/convex/siteScoring.harness";
@@ -13,28 +15,33 @@ import { announceAs, as, draftSavedAt, kickoffOf, saveDraftAs, t, useSiteScoring
 
 useSiteScoringDeployment();
 
-/** Two keepers' starts in 2024/25, one copied with his club and one before clubs were (#1541), a
- *  sub's match, a start at a position that maps to no slot by a man today's players table still
- *  holds, and one by a man with no FPL code, kept under his person id (S14.24). */
+const [ANY_KEEPER, OTHER_KEEPER, SUB, SWEEPER, UNPLACED, UNSENT] = [1, 2, 3, 4, 5, 6];
+/** Two matches in 2024/25, the season before the one held: each side's keeper in the first, and in the
+ *  second a sub, a start in a formation the pitch can't draw, one Sportmonks gave no place, and one
+ *  whose stats never came. */
 const holdPastSeason = () =>
   t.run(async (ctx) => {
-    const row = (playerCode: number, kickoff: number, startingPosition: string | null, stats: Record<string, number>, club?: string) =>
-      ctx.db.insert("pastPlayerMatchStats", { season: 2024, playerCode, fplPosition: 1, match: { kickoff, ...(club === undefined ? {} : { club }), startingPosition, stats } });
-    await row(1, 1, "GK", { saves: 2, goals_conceded: 0 }, "Leeds");
-    await row(2, 1, "GK", { saves: 6, goals_conceded: 1 });
-    await row(3, 2, null, { saves: 9, goals_conceded: 0 });
-    await row(4, 2, "SW", { saves: 9, goals_conceded: 0 });
-    await insertPlayers(ctx, [{ code: 4, name: "Sweeper", fullName: "Sam Sweeper", clubCode: ARSENAL.code, positions: ["CB"] }]);
-    await ctx.db.insert("pastPlayerMatchStats", { season: 2024, person: "no-code-eight", match: { kickoff: 3, club: "Leeds", startingPosition: "SW", stats: {} } });
+    await insertClubs(ctx, [ARSENAL, CHELSEA]);
+    await insertPlayers(ctx, [{ code: SWEEPER, name: "Sweeper", fullName: "Sam Sweeper", clubCode: CHELSEA.code, positions: ["CB"] }]);
+    await insertDroppedPlayer(ctx, { code: UNPLACED, name: "Morris", fullName: "Carlton Morris", clubCode: CHELSEA.code }, 1);
+    await holdPastMatch(ctx, 1, [
+      { player: ANY_KEEPER, club: ARSENAL.code, at: KEEPER, stats: { saves: 2, goals_conceded: 0 } },
+      { player: OTHER_KEEPER, club: CHELSEA.code, at: KEEPER, stats: { saves: 6, goals_conceded: 1 } },
+    ]);
+    await holdPastMatch(ctx, 2, [
+      { player: SUB, club: ARSENAL.code, started: false, stats: { saves: 9, goals_conceded: 0 } },
+      { player: SWEEPER, club: ARSENAL.code, at: UNDRAWN, stats: { saves: 9, goals_conceded: 0 } },
+      { player: UNPLACED, club: CHELSEA.code, stats: { saves: 9 } },
+      { player: UNSENT, club: ARSENAL.code, at: KEEPER, arrived: false, stats: {} },
+    ]);
   });
 
-/** The two starters flagged with no position: the one today's list holds by his name, the one with
- *  no FPL code by his person id. */
+/** The two starters flagged with no position, each by his name and the club he played for that day. */
 const NO_POSITION = {
   count: 2,
   first: [
-    { name: "Sam Sweeper", kickoff: 2 },
-    { name: "Person no-code-eight", club: "Leeds", kickoff: 3 },
+    { name: "Sam Sweeper", club: ARSENAL.name, kickoff: pastKickoff(2) },
+    { name: "Carlton Morris", club: CHELSEA.name, kickoff: pastKickoff(2) },
   ],
 };
 
@@ -50,9 +57,8 @@ describe("the admin's button on the draft patch", () => {
 
     const report = await runAs(ADMIN, (await draftSavedAt())!);
 
-    // +1 and +3 over the two keepers' starts; the sub's match isn't a start. Leeds' keeper alone
-    // makes an XI, short of ten starters; the sweeper with no FPL code is in no XI, as the pitch
-    // has no place for his position.
+    // +1 and +3 over the two keepers' starts; the sub's match isn't a start. Each keeper alone makes
+    // his club's XI, short of ten starters.
     expect(report).toEqual({
       seasons: [2024],
       noPosition: NO_POSITION,
@@ -60,8 +66,8 @@ describe("the admin's button on the draft patch", () => {
       startsSkipped: 2,
       roles: [{ role: "shotStopper", slot: "GK", target: 0.9, starts: 2, average: 2, offTarget: true }],
       instructions: [],
-      xis: 1,
-      xisShort: 1,
+      xis: 2,
+      xisShort: 2,
     });
     expect(await everything()).toEqual(before);
   });
@@ -80,6 +86,19 @@ describe("the admin's button on the draft patch", () => {
   });
 });
 
+test("S20.40 this season's starts, and another competition's, are never tested on", async () => {
+  await holdPastSeason();
+  await t.run(async (ctx) => {
+    const kickoff = Date.UTC(TESTS_SEASON, 8, 1);
+    await ctx.db.insert("fixtures", { code: 3, gameweek: 1, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff });
+    const start = { ...completeRecord(ANY_KEEPER, 3, { saves: 9 }), clubCode: ARSENAL.code, formationPlace: KEEPER };
+    await ctx.db.insert("playerMatchStats", start);
+    await ctx.db.insert("playerMatchStats", { ...start, fixtureCode: 4, competition: PREMIER_LEAGUE + 1, season: PAST_SEASON });
+  });
+  await saveDraftAs(ADMIN, withShotStopper([2, 4, 6]));
+  expect(await runAs(ADMIN, (await draftSavedAt())!)).toMatchObject({ seasons: [PAST_SEASON], starts: 2 });
+});
+
 test("an announced patch's lab runs by itself on exactly its set, and its report reaches the admin's patch notes alone (S14.12, S14.32)", async () => {
   await holdGameweeks(t, { next: 9 });
   await holdPastSeason();
@@ -91,7 +110,7 @@ test("an announced patch's lab runs by itself on exactly its set, and its report
 
   const [notes] = await (await as(ADMIN)).query(api.scoring.patchNotes.notes, {});
   // 0 and +2 over the two keepers' starts.
-  expect(notes.lab).toEqual({ seasons: [2024], noPosition: NO_POSITION, starts: 2, startsSkipped: 2, roles: [{ role: "shotStopper", slot: "GK", target: 0.9, starts: 2, average: 1, offTarget: false }], instructions: [], xis: 1, xisShort: 1 });
+  expect(notes.lab).toEqual({ seasons: [2024], noPosition: NO_POSITION, starts: 2, startsSkipped: 2, roles: [{ role: "shotStopper", slot: "GK", target: 0.9, starts: 2, average: 1, offTarget: false }], instructions: [], xis: 2, xisShort: 2 });
 
   // A manager sees what changed and from when, never the admin's lab (S14.32).
   const [managersNotes] = await (await as(MANAGERS[0])).query(api.scoring.patchNotes.notes, {});

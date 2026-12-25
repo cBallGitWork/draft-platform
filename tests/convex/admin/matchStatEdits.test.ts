@@ -1,12 +1,14 @@
-import { makeFunctionReference } from "convex/server";
 import { beforeEach, expect, test } from "vitest";
-import { api } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { matchStatEditRefusals } from "../../../convex/admin/matchStatEditWords";
+import { SM_EVENT_TYPE } from "../../../convex/football/feed/sportmonksIds";
 import type { StoredScoringSet } from "../../../convex/scoring/scoringSetShape";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS } from "../../../convex/shared/time";
 import { ADMIN, ANN, COMMISSIONER, actingAs, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
-import { ARSENAL, CHELSEA, SAKA, completeRecord, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
+import { ARSENAL, CHELSEA, SAKA, completeRecord, insertClubs, insertLockedStatus, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { EXAMPLE_SET, everyArea } from "../../support/convex/scoring.example";
 import { GW1 } from "../../support/convex/seasonPoints.harness";
 import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
@@ -14,16 +16,11 @@ import { expectRefused } from "../../support/convex/test.harness";
 
 // The admin setting a match's stats by hand (regression catalogue, 15 Nov 2026; #2303): moving the
 // winning goal from one man to another (SC-087, spec/07 S07.11) and setting a man's stats when the
-// feed left him missing at full time (SC-094, S07.13), which a commissioner may not (SC-095).
-//
-// Not built yet: no admin function sets a match stat (#2194 builds the feeds page's side), so each
-// test is marked expected to fail. `setStat` names the function those builds add; when it lands,
-// point the reference at it, drop `.fails`, and each test checks the case as the catalogue wrote it.
+// feed left him missing at full time (SC-094, S07.13), which a commissioner may not (SC-095); his
+// figure standing over every later read until he clears it (S07.17), and never once the match has
+// locked (S07.19).
 
-/** The admin's hand-set of one man's stat in one match, as the builds of #2194 and S07.11 add it. */
-const setStat = makeFunctionReference<"mutation", { fixtureCode: number; playerCode: number; stat: string; value: number }>(
-  "admin/matchStatEdits:setStat",
-);
+const { setStat, clearStat } = api.admin.matchStatEdits;
 
 /** An Arsenal striker who played beside Saka in gameweek 1. */
 const HAVERTZ_PLAYER: HeldPlayer = { code: 1010, name: "Havertz", fullName: "Kai Havertz", clubCode: ARSENAL.code, positions: ["ST"] };
@@ -47,7 +44,7 @@ beforeEach(async () => {
     await holdSiteScoring(ctx, { scoring: WITH_WINNING_GOAL, kind: "fix" });
     // The feed credits Saka with the winner; Havertz played 90 minutes without it.
     await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, GW1.code, { minutes: 90, goals_scored: 1, winning_goal: 1 }));
-    await ctx.db.insert("playerMatchStats", completeRecord(HAVERTZ_PLAYER.code, GW1.code, { minutes: 90, goals_scored: 1 }));
+    await ctx.db.insert("playerMatchStats", completeRecord(HAVERTZ_PLAYER.code, GW1.code, { minutes: 90, goals_scored: 1, winning_goal: 0 }));
   });
 });
 
@@ -58,20 +55,29 @@ async function gameweek1Of(playerCode: number) {
   return { stats: match.stats, points: match.points[0].total };
 }
 
-// Passes now, so the expected failures below fail on the missing function, never on their setup.
 test("SC-087 S07.11 (its given): the feed credits Saka with the winner, which his points count", async () => {
   // As a winger in attacking midfield: goal 5, minutes 2, winning goal 3; Havertz in attack: goal 4, minutes 2.
   expect(await gameweek1Of(SAKA.code)).toMatchObject({ stats: { winning_goal: 1 }, points: 5 + 2 + WINNING_GOAL_POINTS });
   expect(await gameweek1Of(HAVERTZ_PLAYER.code)).toMatchObject({ points: 4 + 2 });
 });
 
-test.fails("SC-087 S07.11: the admin moves the winning goal from Saka to Havertz; Havertz gets it, Saka loses it, and the points move", async () => {
+test("SC-087 S07.11: the admin moves the winning goal from Saka to Havertz; Havertz gets it, Saka loses it, and the points move", async () => {
   const sakaBefore = await gameweek1Of(SAKA.code);
   const havertzBefore = await gameweek1Of(HAVERTZ_PLAYER.code);
 
-  const admin = await actingAs(t, ADMIN);
-  await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "winning_goal", value: 0 });
-  await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, stat: "winning_goal", value: 1 });
+  // Past full time, Saka's goal made it 1-0 and Havertz's 2-0; the admin ticks Havertz's as the winner.
+  await t.run(async (ctx) => {
+    const goal = { minute: 10, extraMinute: null, teamId: ARSENAL.code, relatedPlayerId: null, info: null, addition: null, typeId: SM_EVENT_TYPE.goal };
+    const man = { teamId: ARSENAL.code, started: true, formationField: null, formationPosition: null, stats: [] };
+    await ctx.db.insert("sportmonksMatches", {
+      fixtureCode: GW1.code,
+      men: [SAKA, HAVERTZ_PLAYER].map(({ code }) => ({ ...man, playerId: code })),
+      events: [{ ...goal, id: 1, playerId: SAKA.code, result: "1-0" }, { ...goal, id: 2, minute: 20, playerId: HAVERTZ_PLAYER.code, result: "2-0" }],
+      readAt: NOW,
+    });
+    await ctx.db.insert("matchStatsStatus", { fixtureCode: GW1.code, competition: PREMIER_LEAGUE, state: "provisional", fullTimeAt: NOW, lastReadAt: NOW });
+  });
+  await (await actingAs(t, ADMIN)).mutation(api.admin.matchStatEdits.tickWinningGoal, { fixtureCode: GW1.code, eventId: 2 });
 
   const saka = await gameweek1Of(SAKA.code);
   const havertz = await gameweek1Of(HAVERTZ_PLAYER.code);
@@ -81,7 +87,7 @@ test.fails("SC-087 S07.11: the admin moves the winning goal from Saka to Havertz
   expect(havertz.points).toBe(havertzBefore.points! + WINNING_GOAL_POINTS);
 });
 
-test.fails("SC-094 S07.13: the stats the admin sets by hand for a man missing at full time are the ones he scores from", async () => {
+test("SC-094 S07.13: the stats the admin sets by hand for a man missing at full time are the ones he scores from", async () => {
   await t.run(async (ctx) => {
     const havertz = await ctx.db
       .query("playerMatchStats")
@@ -97,7 +103,7 @@ test.fails("SC-094 S07.13: the stats the admin sets by hand for a man missing at
   expect(await gameweek1Of(HAVERTZ_PLAYER.code)).toMatchObject({ stats: { minutes: 90 }, points: 2 });
 });
 
-test.fails("SC-095 S07.13: a commissioner trying to set a man's stats is refused, as the admin sets feed values, and nothing changes", async () => {
+test("SC-095 S07.13: a commissioner trying to set a man's stats is refused, as the admin sets feed values, and nothing changes", async () => {
   const before = await gameweek1Of(SAKA.code);
 
   await expectRefused(
@@ -105,5 +111,47 @@ test.fails("SC-095 S07.13: a commissioner trying to set a man's stats is refused
     refusals.notAdmin,
   );
 
+  expect(await gameweek1Of(SAKA.code)).toEqual(before);
+});
+
+/** A read of gameweek 1 at full time sending Saka's line as `stats`, and Havertz's as before. */
+const sakaRead = (stats: Record<string, number>) =>
+  t.mutation(internal.stats.matchStats.upsertMatch, {
+    fixtureCode: GW1.code,
+    competition: PREMIER_LEAGUE,
+    readAt: Date.now(),
+    records: [
+      { playerCode: SAKA.code, stats },
+      { playerCode: HAVERTZ_PLAYER.code, stats: { minutes: 90, goals_scored: 1 } },
+    ].map(({ playerCode, stats: sent }) => ({ playerCode, fixtureCode: GW1.code, started: true, played: true, arrived: true, stats: sent })),
+  });
+
+test("S07.17: a figure the admin sets stands over a later read, and clearing it gives back the read's newer one", async () => {
+  const admin = await actingAs(t, ADMIN);
+  await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "goals_scored", value: 2 });
+  await sakaRead({ minutes: 90, goals_scored: 3, winning_goal: 1 });
+  // As a winger in attacking midfield: a goal 5, minutes 2, winning goal 3.
+  expect(await gameweek1Of(SAKA.code)).toMatchObject({ stats: { goals_scored: 2 }, points: 2 * 5 + 2 + WINNING_GOAL_POINTS });
+
+  await admin.mutation(clearStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "goals_scored" });
+  expect(await gameweek1Of(SAKA.code)).toMatchObject({ stats: { goals_scored: 3 }, points: 3 * 5 + 2 + WINNING_GOAL_POINTS });
+});
+
+test("S07.17: clearing a figure for a stat the feed never sent him takes it away again", async () => {
+  const admin = await actingAs(t, ADMIN);
+  await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, stat: "assists", value: 1 });
+  await admin.mutation(clearStat, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, stat: "assists" });
+  expect((await gameweek1Of(HAVERTZ_PLAYER.code)).stats).not.toHaveProperty("assists");
+  await expectRefused(admin.mutation(clearStat, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, stat: "assists" }), matchStatEditRefusals.notSet);
+});
+
+test("S07.19: once the match has locked nobody can set or clear a stat by hand, and his points stand", async () => {
+  const admin = await actingAs(t, ADMIN);
+  await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "goals_scored", value: 2 });
+  await t.run((ctx) => insertLockedStatus(ctx, GW1.code, NOW));
+  const before = await gameweek1Of(SAKA.code);
+
+  await expectRefused(admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "goals_scored", value: 0 }), matchStatEditRefusals.locked);
+  await expectRefused(admin.mutation(clearStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "goals_scored" }), matchStatEditRefusals.locked);
   expect(await gameweek1Of(SAKA.code)).toEqual(before);
 });

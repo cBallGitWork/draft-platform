@@ -1,6 +1,6 @@
 // My team's Squad tab's views and right-hand column (its approved picture,
 // docs/design/approved/team-squad): the view picker, a player's season panel opened from his row,
-// Your eleven, and Mail and news. The table's rows and squad numbers: squad.test.tsx.
+// Your XI, and Mail and news. The table's rows and squad numbers: squad.test.tsx.
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -21,14 +21,12 @@ import {
   openPanelLabel,
   panelRows,
   playerCardWords,
-  roleLastGameweekNotSettledLabel,
   scheduleTableLabel,
   setLineupWords,
   setRoleWords,
   squadCountWords,
   squadTableLabel,
   squadViewWords,
-  statusNotSettledLabel,
   YOUR_ELEVEN_TITLE,
 } from "../../../../src/myTeam/squad/words";
 import { everyRoleOf } from "../../../../convex/lineup/roles";
@@ -51,15 +49,16 @@ const panelOf = (name: string) => screen.getByRole("region", { name });
 /** What a panel's row says beside its name. */
 const factOf = (panel: HTMLElement, term: string) => within(panel).getByText(term, { selector: "dt" }).nextElementSibling!.textContent;
 
-const mail = { letters: [mailLetter(3, false), mailLetter(2, true)], unread: 4, needsYou: [] };
+const mail = { letters: [mailLetter(3, false), mailLetter(2, true)], unread: 4, unreadLetters: [mailLetter(3, false)], needsYou: [] };
 
 describe("the table's plate", () => {
   it("says how full the squad is against the league's maximum", async () => {
     openSquad({ squad: squadOf([SAKA, PALMER], 9, [], 2) });
     expect(await screen.findByText(squadCountWords(2, 2))).toBeTruthy();
-    expect(squadCountWords(2, 2)).toBe("2 of 2, the league's maximum");
+    expect(squadCountWords(2, 2)).toBe("2 of 2");
     expect(squadCountWords(19, 20)).toBe("19 of 20");
     expect(squadCountWords(19, null)).toBe("19 players");
+    expect(squadCountWords(1, null)).toBe("1 player");
   });
 
   it("switches the table's view between Stats, Schedule and Rules (#1006)", async () => {
@@ -91,7 +90,7 @@ describe("his season panel", () => {
     expect(screen.getByRole("button", { name: openPanelLabel("Saka") }).closest("tr")!.getAttribute("aria-current")).toBe("true");
     const column = panelOf("Saka").parentElement!;
     expect(column.firstElementChild).toBe(panelOf("Saka"));
-    // Your eleven outlines him on the pitch.
+    // Your XI outlines him on the pitch.
     const onPitch = within(screen.getByRole("list", { name: elevenPitchLabel })).getByRole("listitem", { name: elevenPlayerLabel("Saka", "42") });
     expect(onPitch.getAttribute("aria-current")).toBe("true");
 
@@ -99,6 +98,14 @@ describe("his season panel", () => {
     expect(screen.queryByRole("region", { name: "Saka" })).toBeNull();
     await userEvent.click(within(panelOf("Palmer")).getByRole("button", { name: closePanelLabel("Palmer") }));
     expect(screen.queryByRole("region", { name: "Palmer" })).toBeNull();
+  });
+
+  it("UI-165 (spec/12 The frame: keyboard): Escape closes his panel, as its cross does", async () => {
+    openSquad({ squad: squadOf(players), tactics: lineup });
+    await screen.findByRole("table");
+    await openPanel("Saka");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("region", { name: "Saka" })).toBeNull();
   });
 
   it("holds his season: points, his form, the positions he plays, his next matches and where he stands in the gameweek being set", async () => {
@@ -132,16 +139,16 @@ describe("his season panel", () => {
   });
 
   it("shows a placeholder for each thing not held or settled yet, never a made-up figure", async () => {
-    openSquad({ squad: squadOf([{ ...SAKA, news: "Knock - 75% chance of playing", chanceOfPlaying: 75 }]) });
+    openSquad({ squad: squadOf([{ ...SAKA, availability: "doubtful", availabilityReason: "Hamstring Injury" }]) });
     await screen.findByRole("table");
     await openPanel("Saka");
     const panel = panelOf("Saka");
 
-    for (const label of [bestRoleNotRatedLabel, roleLastGameweekNotSettledLabel, statusNotSettledLabel]) {
+    for (const label of [bestRoleNotRatedLabel, "Doubtful: Hamstring Injury"]) {
       expect(within(panel).getByRole("img", { name: label })).toBeTruthy();
     }
-    // FPL's news is held, so it shows beside the chip that waits.
-    expect(within(panel).getByText("Knock - 75% chance of playing")).toBeTruthy();
+    // His chip waits to be drawn (#2669), so its words show beside it.
+    expect(within(panel).getByText("Doubtful: Hamstring Injury")).toBeTruthy();
     expect(within(panel).queryByRole("button", { name: /role/i })).toBeNull();
   });
 
@@ -158,12 +165,12 @@ describe("his season panel", () => {
     expect(within(panel).queryByRole("img", { name: bestRoleNotRatedLabel })).toBeNull();
   });
 
-  it("shows FPL's news without a chip when FPL holds no doubt, as his row does", async () => {
-    openSquad({ squad: squadOf([{ ...SAKA, news: "Joined on loan" }]) });
+  it("says nothing of whether he can play for a man who is available", async () => {
+    openSquad({ squad: squadOf([SAKA]) });
     await screen.findByRole("table");
     await openPanel("Saka");
-    expect(within(panelOf("Saka")).getByText("Joined on loan")).toBeTruthy();
-    expect(screen.queryByRole("img", { name: statusNotSettledLabel })).toBeNull();
+    expect(within(panelOf("Saka")).queryByText(/Available|Out|Doubtful/)).toBeNull();
+    expect(screen.queryByTitle(/Available|Out|Doubtful/)).toBeNull();
   });
 
   it("opens his player card", async () => {
@@ -198,6 +205,12 @@ describe("his season panel", () => {
 });
 
 describe("Your eleven", () => {
+  it("is called your XI on its title and its pitch (SPEC.md Glossary, Craig, 18 Nov 2026; #3329)", async () => {
+    openSquad({ squad: squadOf(players), tactics: lineup });
+    const panel = await screen.findByRole("region", { name: "Your XI" }); // one-home-ok: pins the exact words a manager reads
+    expect(within(panel).getByRole("list", { name: /^Your XI on the pitch/ })).toBeTruthy();
+  });
+
   it("shows the lineup being set on the pitch and the bench in order, each with his season points", async () => {
     openSquad({ squad: squadOf(players), tactics: lineup });
     const pitch = await screen.findByRole("list", { name: elevenPitchLabel });
@@ -210,12 +223,22 @@ describe("Your eleven", () => {
     expect(within(bench).getByText("S1")).toBeTruthy();
   });
 
-  it("marks a player FPL holds a doubt about with the status chip's placeholder, on the pitch and the bench", async () => {
-    const doubtful = [{ ...SAKA, chanceOfPlaying: 75 }, { ...PALMER, chanceOfPlaying: 0 }, RAYA];
+  it("plates the pitch and the bench with surnames, his whole name read out", async () => {
+    const whole: Record<string, string> = { Raya: "Bart Verbruggen", Saka: "Virgil van Dijk", Palmer: "Cole Palmer" };
+    const named = players.map((player) => ({ ...player, name: whole[player.name] ?? player.name }));
+    openSquad({ squad: squadOf(named), tactics: { ...lineup, squad: lineup.squad.map((member) => ({ ...member, name: whole[member.name] ?? member.name })) } });
+    const pitch = await screen.findByRole("list", { name: elevenPitchLabel });
+    expect(within(within(pitch).getByRole("listitem", { name: /^Bart Verbruggen/ })).getByText("Verbruggen")).toBeTruthy();
+    expect(within(within(pitch).getByRole("listitem", { name: /^Virgil van Dijk/ })).getByText("Van Dijk")).toBeTruthy();
+    expect(within(within(screen.getByRole("list", { name: elevenBenchLabel })).getByRole("listitem", { name: /^Cole Palmer/ })).getByText("Palmer")).toBeTruthy();
+  });
+
+  it("S05.58: marks a player out or doubtful with his status chip's place, on the pitch and the bench", async () => {
+    const doubtful = [{ ...SAKA, availability: "doubtful" as const }, { ...PALMER, availability: "out" as const }, RAYA];
     openSquad({ squad: squadOf(doubtful), tactics: lineup });
     const pitch = await screen.findByRole("list", { name: elevenPitchLabel });
     const marked = (scope: HTMLElement, name: string, points: string) =>
-      within(within(scope).getByRole("listitem", { name: elevenPlayerLabel(name, points) })).queryByRole("img", { name: statusNotSettledLabel });
+      within(within(scope).getByRole("listitem", { name: elevenPlayerLabel(name, points) })).queryByTitle(/^(Out|Doubtful)$/);
     expect(marked(pitch, "Saka", "42")).toBeTruthy();
     expect(marked(pitch, "Raya", "42")).toBeNull();
     expect(marked(screen.getByRole("list", { name: elevenBenchLabel }), "Palmer", "—")).toBeTruthy();

@@ -4,6 +4,7 @@
 import { SHOTS_ON_TARGET } from "../scoring/statKeys";
 import { EVENT_STATS, MINUTES_STAT } from "../stats/matchRecords";
 import type { Stats } from "../stats/statTotals";
+import type { WithFirstRun } from "../waivers/onWaivers";
 import type { FirstRunOf } from "../waivers/runsAhead";
 import type { HeldByFilter, ListedPlayer, ListedRow, ListFigure, PlayersFilters, PlayersSort } from "./playersList";
 
@@ -47,15 +48,16 @@ export function listOf<Row extends OrderedRow>(players: readonly Row[], filters:
 }
 
 /** Whether the who-holds-him filter keeps the player: a free agent is on no team and not on
- *  waivers (spec/08). */
-function keptByHolder(chosen: HeldByFilter, { ownerTeamName, onWaivers }: Pick<OrderedRow, "ownerTeamName" | "onWaivers">): boolean {
+ *  waivers (spec/08). One with no position is hidden from the free agents and those on waivers
+ *  (`S08.36`). */
+function keptByHolder(chosen: HeldByFilter, { ownerTeamName, onWaivers, positioned }: Pick<OrderedRow, "ownerTeamName" | "onWaivers" | "positioned">): boolean {
   switch (chosen) {
     case "all":
       return true;
     case "freeAgents":
-      return ownerTeamName === null && onWaivers === null;
+      return positioned && ownerTeamName === null && onWaivers === null;
     case "onWaivers":
-      return onWaivers !== null;
+      return positioned && onWaivers !== null;
     case "owned":
       return ownerTeamName !== null;
   }
@@ -87,10 +89,10 @@ function sortedPlayers<Row extends OrderedRow>(players: readonly Row[], { by, de
   return [...players].sort(compare);
 }
 
-/** The list's rows as the screens show them: each on waivers with the run that can first take him,
- *  worked out from his `claimableFrom` by `firstRunOf` (../waivers/runsAhead.ts's `firstRunsAt`,
+/** The list's rows, Compare's or the shortlist's, as the screens show them: each on waivers with the run that can
+ *  first take him, worked out from his `claimableFrom` by `firstRunOf` (../waivers/runsAhead.ts's `firstRunsAt`,
  *  #1467, #2008), or null while the runs' times load. */
-export function withFirstRuns(rows: readonly ListedRow[], firstRunOf: FirstRunOf | undefined): ListedPlayer[] {
+export function withFirstRuns<Row extends Pick<ListedRow, "onWaivers">>(rows: readonly Row[], firstRunOf: FirstRunOf | undefined): WithFirstRun<Row>[] {
   return rows.map((row) => ({ ...row, onWaivers: row.onWaivers === null ? null : { firstRun: firstRunOf?.(row.onWaivers.claimableFrom) ?? null } }));
 }
 

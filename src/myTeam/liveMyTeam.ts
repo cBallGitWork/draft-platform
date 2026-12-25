@@ -10,7 +10,7 @@ import { liveTactics } from "./tactics/liveTactics";
 import { liveClaims } from "./claims/liveClaims";
 import { liveTable } from "../table/liveTable";
 import { changeFailedWords } from "../shared/words";
-import type { AutoTeamChanges, MyTeamSeam, SquadNumberChanges } from "./seam";
+import type { AutoTeamChanges, MyTeamSeam, SquadNumberChanges, TeamSettingsChanges } from "./seam";
 import { numberFailedWords } from "./squad/words";
 
 /** Switching a team's auto team, through Convex: My team's and Squads' seams both use it. */
@@ -41,6 +41,7 @@ export const liveMyTeam: MyTeamSeam = {
     return useLastLoaded(useMemo(() => loaded && teamSquadAt(loaded, minute), [loaded, minute]), leagueId);
   },
   useOtherSquad: (leagueId, teamId) => useQuery(api.squads.otherSquad.ofTeam, { leagueId, teamId }),
+  useLastGameweek: (leagueId, playerCode) => useQuery(api.matchup.lastGameweek.ofPlayer, playerCode === null ? "skip" : { leagueId, playerCode }),
   // My team is for a signed-in manager, so the query is never skipped as Mail's is.
   useLatestMail: (leagueId) => useQuery(api.mail.mail.latest, { leagueId }),
   useSquadNumbers: function useSquadNumbers() {
@@ -53,4 +54,17 @@ export const liveMyTeam: MyTeamSeam = {
   useMyAwards: (leagueId) => useQuery(api.table.awards.ofMyTeam, { leagueId }),
   useMyAutoTeam: (leagueId) => useQuery(api.lineup.autoTeam.ofMyTeam, { leagueId }),
   useAutoTeamChanges: useLiveAutoTeamChanges,
+  useTeamSettings: (leagueId) => useQuery(api.leagues.teams.ofMyTeam, { leagueId }),
+  useOtherTeamSettings: (leagueId, teamId) => useQuery(api.leagues.teams.ofTeam, { leagueId, teamId }),
+  useTeamSettingsChanges: function useTeamSettingsChanges() {
+    const rename = useMutation(api.leagues.teams.rename);
+    const setColours = useMutation(api.leagues.teams.setColours);
+    return useMemo<TeamSettingsChanges>(
+      () => ({
+        rename: (teamId, name) => refusalOf(() => rename({ teamId, name }), "Renaming a team", changeFailedWords),
+        setColours: (teamId, colours) => refusalOf(() => setColours({ teamId, colours }), "Setting a team's colours", changeFailedWords),
+      }),
+      [rename, setColours],
+    );
+  },
 };

@@ -5,15 +5,15 @@ import { priceFor } from "../../../convex/scoring/priced";
 import { scoreMatch, type CategoryWhy } from "../../../convex/scoring/scoring";
 import type { ScoringRule, ScoringSet } from "../../../convex/scoring/scoringSet";
 import { inTenths, type MatchStats } from "../../../convex/scoring/values";
-import { DEWSBURY_HALL, fplLines, plLines, recordOf, TZOLAKIS } from "../../support/convex/teamPoints.harness";
+import { DEWSBURY_HALL, recordedLineOf, recordedLines, TZOLAKIS } from "../../support/convex/teamPoints.harness";
 import { centreOf, EXAMPLE_SET, everyArea, everyPosition } from "../../support/convex/scoring.example";
 
 // Each category's points come with why (spec/14, On screen; #797): how many of the stat he made,
 // the rule's value at his slot and how finely it is set, and the points limit or minutes rule that
 // cut it. The card writes its lines from these, so they must reproduce the points exactly.
 
-const dewsburyHall = recordOf(fplLines, DEWSBURY_HALL);
-const tzolakis = recordOf(fplLines, TZOLAKIS);
+const dewsburyHall = recordedLineOf(DEWSBURY_HALL);
+const tzolakis = recordedLineOf(TZOLAKIS);
 /** The site's first set, whose clean sheet needs 60 minutes. */
 const FIRST = FIRST_SCORING as ScoringSet;
 
@@ -155,12 +155,10 @@ const ONE_CELL_A_POSITION = ALL_CELLS.filter((cell, index) => ALL_CELLS.findInde
 describe.each([
   ["the example set", EXAMPLE_SET],
   ["the first scoring set", FIRST],
-])("every recorded line of Hull v Everton, from both feeds, at every slot position, under %s", (_name, set) => {
-  const lines = [...fplLines, ...plLines];
-
+])("every recorded line of Hull v Everton, at every slot position, under %s", (_name, set) => {
   test("each category's why gives its points, and its value is the rule's at the slot", () => {
     let checked = 0;
-    for (const { stats } of lines) {
+    for (const { stats } of recordedLines) {
       for (const cell of ONE_CELL_A_POSITION) {
         const { categories } = scoreMatch(stats, set, cell);
         categories.forEach((category, index) => {
@@ -174,6 +172,6 @@ describe.each([
         });
       }
     }
-    expect(checked).toBe(lines.length * ONE_CELL_A_POSITION.length * set.rules.length);
+    expect(checked).toBe(recordedLines.length * ONE_CELL_A_POSITION.length * set.rules.length);
   });
 });

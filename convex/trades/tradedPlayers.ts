@@ -3,12 +3,12 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { PositionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
-import { playerByCode, type Clubs } from "../shared/players";
-import { unheldTradedWords } from "./tradeWords";
+import { playerByCode, type Clubs } from "../football/clubs/players";
+import { pickName, unheldTradedWords } from "./tradeWords";
 
 // A player in a trade as the Trades screen shows him (#383; docs/design/approved/trades): name,
 // main position and club only. Split from tradeScreen.ts, so its open offers and closedOffers.ts's
-// closed ones show him alike.
+// closed ones show him alike; My team's History shows its players so too (squads/teamTransactions.ts).
 
 export const tradedPlayer = v.object({
   code: v.number(),
@@ -57,4 +57,28 @@ export async function tradedShown(
   const shown = await shownPlayer(ctx, code, positionsOf, clubOf);
   if (shown === null) throw new Error(unheldTradedWords(code));
   return shown;
+}
+
+/** An offer's players each way and its picks, as the screen shows them. */
+export async function termsShown(
+  ctx: QueryCtx,
+  offer: Doc<"tradeOffers">,
+  positionsOf: PositionsNow,
+  clubOf: Clubs,
+) {
+  const shown = (codes: readonly number[]) =>
+    Promise.all(
+      codes.map((code) => tradedShown(ctx, code, positionsOf, clubOf)),
+    );
+  return {
+    gives: await shown(offer.gives),
+    gets: await shown(offer.gets),
+    picks:
+      offer.picks === undefined
+        ? null
+        : {
+            gives: await pickName(ctx, offer.picks.gives),
+            gets: await pickName(ctx, offer.picks.gets),
+          },
+  };
 }

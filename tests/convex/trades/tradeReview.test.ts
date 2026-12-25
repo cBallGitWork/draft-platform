@@ -9,6 +9,7 @@ import { dropRefusals } from "../../../convex/waivers/waivers";
 import { DAY_MS } from "../../../convex/shared/time";
 import { draftStarted } from "../../support/convex/draft.harness";
 import { actingAs, addManager, COMMISSIONER, CO_COMMISSIONER, eventsIn, MANAGERS, ANN, BOB, CAT, TEAM_1, TEAM_2, TEAM_3, TEAM_4 } from "../../support/convex/leagues.harness";
+import { displayNameOf } from "../../../convex/mail/letterWords";
 import { holdPlayers, nameOf } from "../../support/convex/lineupSquad.harness";
 import { expectRefused, pendingJobs } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
@@ -59,11 +60,26 @@ describe("with no review", () => {
     expect(await w.lettersTo(COMMISSIONER)).toContainEqual(letter);
   });
 
+  test("a traded player's new manager hears nothing of a position he lost before he joined (#1615)", async () => {
+    await w.hasLostCentreBack(SAKA);
+    await annTradesForSaka();
+
+    expect(await squadOf(w.annsTeam)).toContain(SAKA);
+    expect(await w.positionWarningsTo(ANN)).toEqual([]);
+  });
+
   test("the trade letter names a squad it pushed past the league's limits", async () => {
     const { offerId } = await w.offer(CAT, w.annsTeam, [RICE], []);
     await w.accept(ANN, offerId);
 
     expect(await w.lettersTo(BOB)).toContainEqual({ subject: `${TEAM_3} and ${TEAM_1} traded`, body: `${nameOf(RICE)} to ${TEAM_1}; nobody to ${TEAM_3}. ${TEAM_3} is now outside the league's squad limits.` });
+  });
+
+  test("the trade letter starts with a capital when the team that offered gives nobody", async () => {
+    const { offerId } = await w.offer(ANN, w.catsTeam, [], [RICE]);
+    await w.accept(CAT, offerId);
+
+    expect(await w.lettersTo(BOB)).toContainEqual(expect.objectContaining({ body: expect.stringMatching(new RegExp(`^Nobody to ${TEAM_3}; ${nameOf(RICE)} to ${TEAM_1}\\.`)) }));
   });
 
   test("closes every other open offer holding one of its players, with a letter to both of its managers", async () => {
@@ -72,7 +88,7 @@ describe("with no review", () => {
 
     expect(await w.offers()).toEqual([]);
     expect(await w.lettersTo(CAT)).toContainEqual({
-      subject: `The trade between ${TEAM_3} and ${TEAM_2} is closed`,
+      subject: `${TEAM_3}'s offer of ${nameOf(RICE)} for ${nameOf(SAKA)} is closed`,
       body: `${nameOf(SAKA)} left ${TEAM_2}'s squad. The offer was: ${TEAM_3} give ${nameOf(RICE)}; ${TEAM_2} give ${nameOf(SAKA)}.`,
     });
   });
@@ -85,8 +101,8 @@ describe("under a commissioner veto, a new league's", () => {
     expect(await squadOf(w.annsTeam)).not.toContain(SAKA);
     expect((await w.mine(ANN))[0]).toMatchObject({ reviewer: "commissioner", reviewEndsAt: Date.now() + REVIEW_MS });
     expect(REVIEW_MS).toBe(DAY_MS);
-    expect(await w.subjectsTo(COMMISSIONER)).toContain(`Block the trade between ${TEAM_1} and ${TEAM_2}?`);
-    expect(await w.subjectsTo(CAT)).not.toContain(`Block the trade between ${TEAM_1} and ${TEAM_2}?`);
+    expect(await w.subjectsTo(COMMISSIONER)).toContain(`Stop the trade between ${TEAM_1} and ${TEAM_2}?`);
+    expect(await w.subjectsTo(CAT)).not.toContain(`Stop the trade between ${TEAM_1} and ${TEAM_2}?`);
     expect(await w.subjectsTo(ANN)).toContain(`${TEAM_2} accepted ${TEAM_1}'s trade`);
     expect(await pendingJobs(w.t, internal.trades.tradeReview.finish)).toHaveLength(1);
 
@@ -104,8 +120,8 @@ describe("under a commissioner veto, a new league's", () => {
     expect(await w.offers()).toEqual([]);
     expect(await pendingJobs(w.t, internal.trades.tradeReview.finish)).toEqual([]);
     expect(await w.lettersTo(CAT)).toContainEqual({
-      subject: `The trade between ${TEAM_1} and ${TEAM_2} was blocked`,
-      body: `${COMMISSIONER} blocked it, so nobody moves. The trade was: ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)}.`,
+      subject: `The trade between ${TEAM_1} and ${TEAM_2} was stopped`,
+      body: `${displayNameOf(COMMISSIONER)} stopped it, so nobody moves. The trade was: ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)}.`,
     });
     await w.reviewEnds(offerId);
     expect(await squadOf(w.bobsTeam)).toContain(SAKA);
@@ -117,7 +133,7 @@ describe("under a commissioner veto, a new league's", () => {
     const { offerId } = await w.offer(COMMISSIONER, w.bobsTeam, [], [SAKA]);
     await w.accept(BOB, offerId);
 
-    expect(await w.subjectsTo(CO_COMMISSIONER)).toContain(`Block the trade between ${TEAM_4} and ${TEAM_2}?`);
+    expect(await w.subjectsTo(CO_COMMISSIONER)).toContain(`Stop the trade between ${TEAM_4} and ${TEAM_2}?`);
     await expectRefused(w.block(COMMISSIONER, offerId), reviewRefusals.notYourBlock);
     await w.block(CO_COMMISSIONER, offerId);
     expect(await squadOf(w.bobsTeam)).toContain(SAKA);
@@ -266,7 +282,7 @@ describe("open offers close", () => {
     await (await actingAs(w.t, BOB)).mutation(api.lineup.autoTeam.set, { leagueId: w.leagueId, teamId: w.bobsTeam, on: true });
 
     expect((await w.offers()).map(({ _id }) => _id)).toEqual([inReview]);
-    expect(await w.lettersTo(CAT)).toContainEqual(expect.objectContaining({ body: expect.stringMatching(new RegExp(`^${TEAM_2} went on the auto team`)) }));
+    expect(await w.lettersTo(CAT)).toContainEqual(expect.objectContaining({ body: expect.stringMatching(new RegExp(`^${TEAM_2} is now in Away mode`)) }));
     await w.reviewEnds(inReview);
     expect(await squadOf(w.annsTeam)).toContain(SAKA);
   });
@@ -295,14 +311,12 @@ describe("open offers close", () => {
     expect(await w.offers()).toHaveLength(1);
   });
 
-  test("through a gameweek the league doesn't play, from its deadline until its last match is over (spec/13)", async () => {
+  test("a gameweek the league skips shuts nothing: an offer is made while its matches are on, and stays open (S13.16)", async () => {
     await (await actingAs(w.t, COMMISSIONER)).mutation(api.gameweeks.leagueGameweeks.setUsed, { leagueId: w.leagueId, gameweek: 5, used: false });
     await w.gameweekEnds(5);
     await w.matchIs(5, "live");
-    await expectRefused(w.offer(CAT, w.bobsTeam, [RICE], [PALMER]), offerRefusals.unusedGameweek);
-
-    await w.matchIs(5, "fullTime");
     await w.offer(CAT, w.bobsTeam, [RICE], [PALMER]);
+    await w.closeDue();
     expect(await w.offers()).toHaveLength(1);
   });
 });

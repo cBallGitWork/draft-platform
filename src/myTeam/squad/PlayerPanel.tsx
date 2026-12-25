@@ -4,10 +4,13 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { starterLabelOf } from "../../../convex/lineup/roles";
 import { playerCardPath } from "../../playerCard/paths";
 import { useChange } from "../../shared/useChange";
+import { useEscapeCloses } from "../../shared/useEscapeCloses";
+import { FormPoints } from "../../ui/FormPoints";
 import { MoreLink } from "../../ui/MoreLink";
 import { CloseButton, Panel, Problem } from "../../ui/Panel";
 import { Placeholder } from "../../ui/Placeholder";
-import type { SquadNumberChanges } from "../seam";
+import type { LastGameweek, SquadNumberChanges } from "../seam";
+import { LastGameweekBlock } from "../LastGameweekBlock";
 import { StarRating } from "../../ui/StarRating";
 import { starsIn } from "../../../convex/stars/bestRole";
 import { benchBestRole, placeOf } from "../tactics/lineupEdits";
@@ -15,8 +18,8 @@ import { ROLE_FIT_SUBJECT } from "../tactics/words";
 import { tacticsLink } from "../tactics/paths";
 import type { Tactics } from "../tactics/seam";
 import { SquadNumberBox } from "./SquadNumberBox";
-import { PositionCodes } from "../../ui/PositionCodes";
-import { Figure, inDoubt, NextMatches, StatusMark } from "../SquadCells";
+import { PositionChipRow } from "../../ui/PositionChip";
+import { Figure, NextMatches, StatusLine } from "../SquadCells";
 import type { Row } from "./SquadTable";
 import {
   benchedInWords,
@@ -29,7 +32,7 @@ import {
   panelPlateWords,
   panelRows,
   playerCardWords,
-  roleLastGameweekNotSettledLabel,
+  seasonNoteWords,
   seasonWords,
   setRoleWords,
   signedWords,
@@ -38,8 +41,9 @@ import {
 } from "./words";
 
 // A player's season panel, on top of the Squad tab's right-hand column once his row is tapped (its
-// approved picture, 1440-selected.png): his squad number to change (#13), his season, and the
-// placeholders for what isn't held or settled yet (the README's placeholders). The cross closes it.
+// approved picture, 1440-selected.png): his squad number to change (#13), his season, his Last GW
+// block (S12.44), and the placeholders for what isn't held or settled yet (the README's
+// placeholders). The cross, or Escape, closes it.
 
 /** A placeholder in a panel row: the size of a short box. */
 const ROW_PLACEHOLDER = "h-5 w-24";
@@ -49,15 +53,18 @@ export function SquadPlayerPanel({
   player,
   tactics,
   numbers,
+  lastGameweek,
   onClose,
 }: {
   leagueId: Id<"leagues">;
   player: Row;
   tactics: Tactics | undefined;
   numbers: SquadNumberChanges;
+  lastGameweek: LastGameweek | undefined;
   onClose(): void;
 }) {
   const change = useChange();
+  useEscapeCloses(onClose);
   return (
     <Panel
       title={player.name}
@@ -68,13 +75,7 @@ export function SquadPlayerPanel({
         </span>
       }
     >
-      {/* His doubt line: the chip where FPL holds a doubt, as his row has it, and FPL's news. */}
-      {(inDoubt(player) || player.news !== null) && (
-        <p className="flex items-center gap-2 px-3 py-1">
-          <StatusMark player={player} className="h-5 w-10 shrink-0" />
-          {player.news !== null && <span>{player.news}</span>}
-        </p>
-      )}
+      <StatusLine player={player} />
       <h3 className="bg-head px-3 font-bold text-ground">{THIS_SEASON}</h3>
       <Problem problem={change.problem} />
       <dl className="grid grid-cols-facts items-center gap-x-4 gap-y-1 px-3 py-2">
@@ -82,17 +83,12 @@ export function SquadPlayerPanel({
           <SquadNumberBox player={player} change={change} save={(number) => numbers.set(leagueId, player.code, number)} />
         </Fact>
         <Fact term={panelRows.points}>
-          <span className="text-muted">{seasonWords}</span> <Figure points={player.seasonPoints} /> <span className="text-muted">{lastWords}</span>{" "}
+          <span className="text-muted">{seasonWords}</span> <Figure points={player.seasonPoints} /> <span className="text-muted">{seasonNoteWords}</span>{" "}
+          <span className="text-muted">{lastWords}</span>{" "}
           <Figure points={player.lastGameweekPoints} />
         </Fact>
         <Fact term={panelRows.form}>
-          <span role="list" aria-label={formLabel(player.form.length)} className="flex gap-1">
-            {player.form.map((points, index) => (
-              <span role="listitem" key={index} className="min-w-6 bg-name-plate px-1 text-center">
-                <Figure points={points} />
-              </span>
-            ))}
-          </span>
+          <FormPoints form={player.form} label={formLabel(player.form.length)} />
         </Fact>
         <Fact term={panelRows.started}>
           <Figure points={player.started} />
@@ -101,7 +97,7 @@ export function SquadPlayerPanel({
           <Figure points={player.rolePoints} words={signedWords} />
         </Fact>
         <Fact term={panelRows.plays}>
-          <PositionCodes positions={player.positions} spaced />
+          <PositionChipRow positions={player.positions} />
         </Fact>
         <Fact term={panelRows.bestRole}>
           <BestRole tactics={tactics} code={player.code} />
@@ -109,11 +105,9 @@ export function SquadPlayerPanel({
         <Fact term={panelRows.next}>
           <NextMatches matches={player.nextFixtures} />
         </Fact>
-        <Fact term={panelRows.roleLastGameweek}>
-          <Placeholder label={roleLastGameweekNotSettledLabel} className={ROW_PLACEHOLDER} />
-        </Fact>
         <GameweekPlace tactics={tactics} code={player.code} />
       </dl>
+      <LastGameweekBlock lastGameweek={lastGameweek} />
       <div className="flex items-center justify-between gap-2 px-3 pb-2">
         {/* Set his role opens Tactics with him selected (the README, Answered; #1008). */}
         <Link {...tacticsLink(player.code)} className="secondary-action lg:min-h-0 lg:py-1">

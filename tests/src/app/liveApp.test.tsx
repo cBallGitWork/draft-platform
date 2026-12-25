@@ -48,7 +48,7 @@ vi.mock("convex/react", async () => {
         "joining/joinRequests:waitingMine": unlessSkipped(() => []),
         "scoring/patchNotes:banner": unlessSkipped(() => null),
         // Every club's colours, for the shirts and club marks: none held, so the file's first.
-        "football/clubKits:all": unlessSkipped(() => undefined),
+        "football/clubs/clubKits:all": unlessSkipped(() => undefined),
         // The server's version, still loading, so no new-version bar (newVersion.test.tsx has it).
         "release/version:current": () => undefined,
       },
@@ -60,8 +60,9 @@ vi.mock("convex/react", async () => {
         ...Object.fromEntries(
           [
             ["leagues/leagues:create", "leagues/leagueDeletion:deleteLeague", "leagues/leagueDeletion:undo", "leagues/lastLeague:switchTo", "leagues/teams:leave"],
-            ["mail/mail:open", "mail/mail:writeToLeague", "leagues/commissionerAsks:ask"],
-            ["leagues/commissionerAsks:approve", "leagues/commissionerAsks:refuseAsk"],
+            ["leagues/leagues:setMaxTeams", "leagues/leagues:nameCoCommissioner", "leagues/leagues:nameCommissioner", "leagues/leagues:handOnSetUp", "leagues/leagues:stepDownAsCoCommissioner"],
+            ["mail/mail:open", "mail/mail:writeToLeague", "leagues/commissionerAsks:ask", "signIn/displayName:change", "signIn/emailSwitches:switchEmail", "signIn/deleteAccount:deleteAccount"],
+            ["leagues/commissionerAsks:vote"],
             ["joining/invites:send", "joining/invites:resend", "joining/invites:cancel", "leagues/teams:removeManager", "joining/inviteLink:make"],
             ["joining/inviteLink:switchOff", "joining/joinRequests:approve", "joining/joinRequests:refuseRequest", "joining/joinRequests:ask"],
             ["positions/playerPositions:approvePlayer", "positions/playerPositions:approveClub", "positions/playerPositions:setPosition"],
@@ -69,15 +70,25 @@ vi.mock("convex/react", async () => {
             ["squads/squads:assign", "squads/squads:move", "squads/squads:release", "lineup/autoTeam:set"],
             ["scoring/siteScoring:fix", "scoring/siteScoring:saveDraft", "scoring/siteScoring:announce", "scoring/siteScoring:withdraw"],
             ["rules/leagueSettings:changeSettings", "draft/draftOrder:setTeamOrder", "draft/draftOrder:drawTeamOrder", "draft/draftCommissioner:markForCommissioner"],
-            ["gameweeks/scoringStart:setScoringStart"],
-            ["feedback/feedback:send", "feedback/feedback:markRead", "feedback/feedback:remove", "football/clubKits:set", "availability/availability:set"],
+            ["gameweeks/scoringStart:setScoringStart", "signIn/emailChange:confirm"],
+            ["feedback/feedback:send", "feedback/feedback:markRead", "feedback/feedback:remove", "football/clubs/clubKits:set", "availability/availability:set"],
+            ["guide/guide:editEntry", "guide/guide:editFormationEntry"],
             ["scoring/patchNotes:dismissBanner", "draft/draftStart:setStart", "admin/platformSettings:save", "gameweeks/matchMoves:move"],
+            ["admin/testMode:setDeadline", "admin/testMode:nextDeadline", "admin/testMode:resetLeague", "admin/testMode:nextWaiverRun"],
+            ["admin/testLeague:seed", "admin/testLeague:signInAs", "admin/matchStatEdits:setStat", "admin/matchStatEdits:clearStat"],
+            ["admin/matchStatEdits:moveGoal", "admin/matchStatEdits:makeOwnGoal", "admin/matchStatEdits:giveGoalBack", "admin/matchStatEdits:tickWinningGoal"],
+            ["admin/testGameweek:play", "admin/testGameweek:fullTime", "stats/dubiousGoals:settle"],
           ]
             .flat()
             .map((name) => [name, vi.fn()]),
         ),
       },
-      actions: { "signIn/signInLinks:ask": convex.ask, "joining/inviteLink:signInToJoin": vi.fn(), "balanceLab/balanceLabRun:run": vi.fn() },
+      actions: {
+        "signIn/signInLinks:ask": convex.ask,
+        "joining/inviteLink:signInToJoin": vi.fn(),
+        "balanceLab/balanceLabRun:run": vi.fn(),
+        "signIn/emailChange:ask": vi.fn(),
+      },
     }),
     ConvexReactClient: class {},
     useConvexAuth: () => convex.auth,

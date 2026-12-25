@@ -3,14 +3,16 @@
 // the server makes it, refuses it, or can't be reached.
 
 import { act, renderHook } from "@testing-library/react";
-import { ConvexError } from "convex/values";
 import { expect, test, vi } from "vitest";
-import { silenceConsoleError } from "../../support/console.setup";
 import { useLiveAdmin } from "../../../src/admin/liveAdmin";
 import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
+import { dubiousGoalRefusals } from "../../../convex/stats/dubiousGoalWords";
 import { changeFailedWords } from "../../../src/shared/words";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { NEXT_WAIVER_RUN, SEEDED_LEAGUE, TEST_TOKEN } from "../../support/src/admin.harness";
 import { refusals } from "../../../convex/shared/leagueAccess";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { failsPlainly, refusesInItsOwnWords } from "../../support/src/convexReact.harness";
 
 const convex = vi.hoisted(() => ({
   find: vi.fn(),
@@ -29,6 +31,19 @@ const convex = vi.hoisted(() => ({
   gameweekMatches: vi.fn(),
   moveLog: vi.fn(),
   moveMatch: vi.fn(),
+  setDeadline: vi.fn(),
+  nextDeadline: vi.fn(),
+  resetLeague: vi.fn(),
+  nextWaiverRun: vi.fn(),
+  seedTestLeague: vi.fn(),
+  testLeagueBots: vi.fn(),
+  signInAs: vi.fn(),
+  latestTestGameweek: vi.fn(),
+  playGameweek: vi.fn(),
+  fullTime: vi.fn(),
+  dubiousGoals: vi.fn(),
+  dubiousGoalsCount: vi.fn(),
+  settleDubiousGoal: vi.fn(),
 }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
@@ -40,8 +55,13 @@ vi.mock("convex/react", async () =>
       "admin/platformSettings:settings": convex.platformSettings,
       "gameweeks/matchMoves:gameweekMatches": convex.gameweekMatches,
       "gameweeks/matchMoves:log": convex.moveLog,
+      "admin/testLeague:bots": convex.testLeagueBots,
+      "admin/testGameweek:latest": convex.latestTestGameweek,
+      "stats/dubiousGoals:waiting": convex.dubiousGoals,
+      "stats/dubiousGoals:waitingCount": convex.dubiousGoalsCount,
     },
     mutations: {
+      "stats/dubiousGoals:settle": convex.settleDubiousGoal,
       "positions/playerPositions:approvePlayer": convex.approvePlayer,
       "positions/playerPositions:approveClub": convex.approveClub,
       "positions/playerPositions:setPosition": convex.setPosition,
@@ -49,12 +69,24 @@ vi.mock("convex/react", async () =>
       "positions/unplacedAreas:setUnplacedArea": convex.setUnplacedArea,
       "positions/positionSettings:setApproveMode": vi.fn(),
       "positions/positionSettings:setChangeThresholds": convex.setChangeThresholds,
-      "football/clubKits:set": convex.setClubColours,
+      "football/clubs/clubKits:set": convex.setClubColours,
       "availability/availability:set": convex.setAvailability,
       "admin/platformSettings:save": convex.savePlatformSettings,
       "gameweeks/matchMoves:move": convex.moveMatch,
-      "leagues/commissionerAsks:approve": vi.fn(),
-      "leagues/commissionerAsks:refuseAsk": vi.fn(),
+      "admin/matchStatEdits:setStat": vi.fn(),
+      "admin/matchStatEdits:clearStat": vi.fn(),
+      "admin/matchStatEdits:moveGoal": vi.fn(),
+      "admin/matchStatEdits:makeOwnGoal": vi.fn(),
+      "admin/matchStatEdits:giveGoalBack": vi.fn(),
+      "admin/matchStatEdits:tickWinningGoal": vi.fn(),
+      "admin/testMode:setDeadline": convex.setDeadline,
+      "admin/testMode:nextDeadline": convex.nextDeadline,
+      "admin/testMode:resetLeague": convex.resetLeague,
+      "admin/testMode:nextWaiverRun": convex.nextWaiverRun,
+      "admin/testLeague:seed": convex.seedTestLeague,
+      "admin/testLeague:signInAs": convex.signInAs,
+      "admin/testGameweek:play": convex.playGameweek,
+      "admin/testGameweek:fullTime": convex.fullTime,
     },
   }),
 );
@@ -92,14 +124,52 @@ test("S15.2: the feeds are judged at the minute's time from the two reads togeth
   const minute = Date.parse("2026-10-17T12:00:00Z");
   vi.useFakeTimers({ now: minute });
   const lastRun = { ranAt: minute - HOUR_MS, failure: null };
-  const feed = { feed: "liveStats", lastRun, lastSuccessAt: lastRun.ranAt, lastError: null, lateAfterMs: 5 * MINUTE_MS };
+  const feed = { feed: "matchStats", lastRun, lastSuccessAt: lastRun.ranAt, lastError: null, emailedAt: null, lateAfterMs: 5 * MINUTE_MS };
   convex.feeds.mockReturnValue({ feeds: [feed], corrections: [], moreCorrections: false });
-  const owed = { owedSince: { matchStats: null, liveStats: minute - 30 * MINUTE_MS, teamSheets: null }, liveKickoffs: [], behind: [], moreBehind: false };
+  const owed = { owedSince: { teamSheets: null }, liveKickoffs: [], unlockedFrom: [{ competition: undefined, fullTimeAt: minute - 30 * MINUTE_MS }], behind: [], moreBehind: false };
   convex.owed.mockReturnValue({ now: minute, ...owed });
 
   expect(renderHook(() => useLiveAdmin().useFeeds()).result.current?.feeds).toEqual([
-    { feed: "liveStats", state: "late", lastRunAt: lastRun.ranAt, lastSuccessAt: lastRun.ranAt, lastError: null },
+    { feed: "matchStats", state: "late", lastRunAt: lastRun.ranAt, lastSuccessAt: lastRun.ranAt, lastError: null, emailedAt: null },
   ]);
+});
+
+test("S20.26: setting a deadline asks admin/testMode:setDeadline for the gameweek and the time", async () => {
+  convex.setDeadline.mockResolvedValue(null);
+  const at = Date.parse("2026-12-12T14:00:00Z");
+  expect(await seam().setDeadline(16, at)).toBeNull();
+  expect(convex.setDeadline).toHaveBeenCalledWith({ gameweek: 16, deadline: at });
+});
+
+test("S20.26: resetting a league asks admin/testMode:resetLeague for the league", async () => {
+  convex.resetLeague.mockResolvedValue(null);
+  const leagueId = "mini-beta" as Id<"leagues">;
+  expect(await seam().resetLeague(leagueId)).toBeNull();
+  expect(convex.resetLeague).toHaveBeenCalledWith({ leagueId });
+});
+
+test("S20.26: next deadline asks admin/testMode:nextDeadline, and resolves with the gameweek it moved", async () => {
+  convex.nextDeadline.mockResolvedValue(14);
+  expect(await seam().nextDeadline()).toBe(14);
+  expect(convex.nextDeadline).toHaveBeenCalledWith({});
+});
+
+test("S20.26: next waiver run asks admin/testMode:nextWaiverRun for the league, and resolves with the run time it used", async () => {
+  convex.nextWaiverRun.mockResolvedValue(NEXT_WAIVER_RUN);
+  const leagueId = "mini-beta" as Id<"leagues">;
+  expect(await seam().nextWaiverRun(leagueId)).toBe(NEXT_WAIVER_RUN);
+  expect(convex.nextWaiverRun).toHaveBeenCalledWith({ leagueId });
+});
+
+test("S20.48, S20.50: playing a gameweek, ending one and how far it has got ask admin/testGameweek", async () => {
+  convex.playGameweek.mockResolvedValue({ gameweek: 14 });
+  expect(await seam().testGameweek.play()).toEqual({ gameweek: 14 });
+  expect(convex.playGameweek).toHaveBeenCalledWith({});
+  await refusesInItsOwnWords({ fake: convex.fullTime, change: () => seam().testGameweek.fullTime(), words: refusals.notAdmin });
+
+  convex.latestTestGameweek.mockReturnValue(null);
+  expect(renderHook(() => useLiveAdmin().testGameweek.useLatest()).result.current).toBeNull();
+  expect(convex.latestTestGameweek).toHaveBeenLastCalledWith({});
 });
 
 test("a change positions/playerPositions:setPosition makes resolves with no problem", async () => {
@@ -132,22 +202,19 @@ test("the site's settings are asked of admin/platformSettings:settings, and save
   expect(convex.savePlatformSettings).toHaveBeenCalledWith(settings);
 });
 
-test("#1417: a gameweek's matches are asked of gameweeks/matchMoves:gameweekMatches, no gameweek asking nothing, and a move resolves with its warnings", async () => {
+test("#1417: a gameweek's matches are asked of gameweeks/matchMoves:gameweekMatches, and a move resolves with its warnings", async () => {
   renderHook(() => useLiveAdmin().useGameweekMatches(14));
   expect(convex.gameweekMatches).toHaveBeenLastCalledWith({ gameweek: 14 });
-  renderHook(() => useLiveAdmin().useGameweekMatches(null));
-  expect(convex.gameweekMatches).toHaveBeenLastCalledWith("skip");
   renderHook(() => useLiveAdmin().useMatchMoveLog());
   expect(convex.moveLog).toHaveBeenLastCalledWith({});
 
   convex.moveMatch.mockResolvedValue({ warnings: ["late"] });
   expect(await seam().moveMatch(142, 15)).toEqual({ warnings: ["late"] });
   expect(convex.moveMatch).toHaveBeenLastCalledWith({ fixtureCode: 142, gameweek: 15 });
-  convex.moveMatch.mockRejectedValueOnce(new ConvexError(refusals.notAdmin));
-  expect(await seam().moveMatch(142, null)).toBe(refusals.notAdmin);
+  await refusesInItsOwnWords({ fake: convex.moveMatch, change: () => seam().moveMatch(142, null), words: refusals.notAdmin });
 });
 
-test("a club's colours go to football/clubKits:set", async () => {
+test("a club's colours go to football/clubs/clubKits:set", async () => {
   convex.setClubColours.mockResolvedValue(null);
   const colours = { primary: "#D71920", secondary: "#FFFFFF", pattern: "stripes" as const };
   expect(await seam().setClubColours(999, colours)).toBeNull();
@@ -170,15 +237,44 @@ test("an availability set by hand, or given back to the feed, goes to availabili
 });
 
 test("a change the server refuses resolves with the server's own words", async () => {
-  convex.approvePlayer.mockRejectedValue(new ConvexError(refusals.notAdmin));
-  expect(await seam().approvePlayer(3)).toBe(refusals.notAdmin);
+  await refusesInItsOwnWords({ fake: convex.approvePlayer, change: () => seam().approvePlayer(3), words: refusals.notAdmin });
 });
 
 test("any other failure is logged and said plainly", async () => {
-  const failure = new Error("offline");
-  convex.approveClub.mockRejectedValue(failure);
-  const logged = silenceConsoleError();
+  await failsPlainly({ fake: convex.approveClub, change: () => seam().approveClub(4), doing: "Approving a club", words: changeFailedWords });
+});
 
-  expect(await seam().approveClub(4)).toBe(changeFailedWords);
-  expect(logged).toHaveBeenCalledWith("Approving a club failed:", failure);
+test("S20.27: seeding a test league asks admin/testLeague:seed, and resolves with the league made", async () => {
+  convex.seedTestLeague.mockResolvedValue(SEEDED_LEAGUE);
+  expect(await seam().testLeague.seed()).toBe(SEEDED_LEAGUE);
+  expect(convex.seedTestLeague).toHaveBeenCalledWith({});
+});
+
+test("S20.28: the bots are asked of admin/testLeague:bots, and signing in as one of admin/testLeague:signInAs", async () => {
+  convex.testLeagueBots.mockReturnValue([]);
+  expect(renderHook(() => useLiveAdmin().testLeague.useBots()).result.current).toEqual([]);
+
+  convex.signInAs.mockResolvedValue({ token: TEST_TOKEN });
+  const teamId = "bots-team" as Id<"teams">;
+  expect(await seam().testLeague.signInAs(teamId)).toEqual({ token: TEST_TOKEN });
+  expect(convex.signInAs).toHaveBeenCalledWith({ teamId });
+});
+
+test("S24.19, S24.21: the dubious goals tab reads the goals waiting and their count, and settles one for its goal and man", async () => {
+  const waiting = { goals: [], more: false };
+  convex.dubiousGoals.mockReturnValue(waiting);
+  convex.dubiousGoalsCount.mockReturnValue(3);
+  const { dubiousGoals } = seam();
+  expect(renderHook(() => dubiousGoals.useWaiting()).result.current).toBe(waiting);
+  expect(renderHook(() => dubiousGoals.useWaitingCount()).result.current).toBe(3);
+
+  convex.settleDubiousGoal.mockResolvedValue(null);
+  const answer = { fixtureCode: 1, eventId: 2, assisterId: null };
+  expect(await dubiousGoals.settle(answer)).toBeNull();
+  expect(convex.settleDubiousGoal).toHaveBeenCalledWith(answer);
+});
+
+test("S24.21: a dubious goal the server won't settle resolves with its reason", async () => {
+  const change = () => seam().dubiousGoals.settle({ fixtureCode: 1, eventId: 2, assisterId: 3 });
+  await refusesInItsOwnWords({ fake: convex.settleDubiousGoal, change, words: dubiousGoalRefusals.closed });
 });

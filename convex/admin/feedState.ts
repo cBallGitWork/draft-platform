@@ -1,6 +1,8 @@
 import { v, type Infer } from "convex/values";
-import type { Feed } from "../shared/feedSchedule";
+import { inPremierLeague } from "../shared/competitions";
+import type { Feed } from "../football/feed/feedSchedule";
 import { earliestOf } from "../gameweeks/deadline";
+import { WEEK_MS } from "../shared/time";
 import type { FeedsOwed, FeedsRead, FeedsReport } from "./feeds";
 
 // How the feeds page (spec/15) judges one feed from its runs: a feed that stops silently is the
@@ -8,15 +10,14 @@ import type { FeedsOwed, FeedsRead, FeedsReport } from "./feeds";
 // is late (S15.10).
 
 /** Fine; late (no success for longer than its expected gap); failing (its last run failed);
- *  not running yet (no run on record); not scheduled (runs only by hand, so it can't be late);
- *  between seasons (its last run found FPL with no fixtures in the summer, #66). */
+ *  not running yet (no run on record); between seasons (its last run found no matches in the
+ *  summer, #66). */
 export const feedState = v.union(
   v.literal("fine"),
   v.literal("betweenSeasons"),
   v.literal("late"),
   v.literal("failing"),
   v.literal("notRunningYet"),
-  v.literal("notScheduled"),
 );
 export type FeedState = Infer<typeof feedState>;
 
@@ -55,16 +56,15 @@ export type FeedRuns = {
 };
 
 /** A feed's state at `now`: late once it has owed a success for longer than `lateAfterMs`, its
- *  expected gap (S15.10), which is null for a feed no cron runs, as it can't be late. */
+ *  expected gap (S15.10). */
 export function judgeFeed(
   { lastRun, lastSuccessAt }: FeedRuns,
-  lateAfterMs: number | null,
+  lateAfterMs: number,
   owedSince: number | null,
   now: number,
 ): FeedState {
   if (lastRun !== null && lastRun.failure !== null) return "failing";
   if (lastRun?.betweenSeasons === true) return "betweenSeasons";
-  if (lateAfterMs === null) return lastRun === null ? "notRunningYet" : "notScheduled";
   const since = owedSince === null ? null : Math.max(lastSuccessAt ?? owedSince, owedSince);
   if (since !== null && since !== ALWAYS_OWED && now - since > lateAfterMs) return "late";
   return lastRun === null ? "notRunningYet" : "fine";
@@ -76,21 +76,29 @@ export function stateOfRow({ feed, competitionId, lastRun, lastSuccessAt, lateAf
   return judgeFeed({ lastRun, lastSuccessAt }, lateAfterMs, owedSinceOf(feed, competitionId, owed), owed.now);
 }
 
-/** From when `feed` (a Sportmonks feed, `competitionId`'s) owes a success at `owed.now`. */
-function owedSinceOf(feed: Feed, competitionId: number | undefined, { owedSince, liveKickoffs }: FeedsOwed): number | null {
-  if (feed === "matchStats" || feed === "liveStats" || feed === "teamSheets") return owedSince[feed];
-  // The live tick's side reads run on it, so they owe one as it does.
-  if (feed === "teamStats" || feed === "thresholdSteps") return owedSince.liveStats;
+/** From when `feed` (one run a competition at a time, `competitionId`'s) owes a success at `owed.now`. */
+function owedSinceOf(feed: Feed, competitionId: number | undefined, { owedSince, liveKickoffs, unlockedFrom }: FeedsOwed): number | null {
+  if (feed === "matchStats") return unlockedFrom.find(({ competition }) => competition === competitionId)?.fullTimeAt ?? null;
+  if (feed === "teamSheets") return owedSince.teamSheets;
+  // These two run on Sportmonks' live tick, so each owes one as it does, for the Premier League's alone.
+  if (feed === "teamStats" || feed === "thresholdSteps") return earliestOf(liveKickoffs.filter(inPremierLeague).map((match) => match.kickoff));
   if (feed === "sportmonksLive") return earliestOf(liveKickoffs.filter((match) => match.competition === competitionId).map((match) => match.kickoff));
   return ALWAYS_OWED;
 }
 
-/** The page at `owed.now`, each feed's status judged against it (#2500): what the screen shows,
- *  put together in the browser from the clock-free read and the minute's. */
+/** How long a stat correction after the lock stays on the page (S15.11). */
+const CORRECTION_LISTED_MS = WEEK_MS;
+
+/** The page at `owed.now`, each feed's status judged against it (#2500) and the corrections past
+ *  their 7 days left out: what the screen shows, put together in the browser from the clock-free
+ *  read and the minute's. */
 export function feedsReportAt({ feeds, ...read }: FeedsRead, owed: FeedsOwed): FeedsReport {
   const { now, behind, moreBehind } = owed;
+  const corrections = read.corrections.filter(({ seenAt }) => seenAt > now - CORRECTION_LISTED_MS);
   return {
-    ...read,
+    corrections,
+    // Newest first, so once one read is too old, every one past them is too.
+    moreCorrections: read.moreCorrections && corrections.length === read.corrections.length,
     now,
     behind,
     moreBehind,
@@ -101,6 +109,7 @@ export function feedsReportAt({ feeds, ...read }: FeedsRead, owed: FeedsOwed): F
       lastRunAt: row.lastRun?.ranAt ?? null,
       lastSuccessAt: row.lastSuccessAt,
       lastError: row.lastError,
+      emailedAt: row.emailedAt,
     })),
   };
 }

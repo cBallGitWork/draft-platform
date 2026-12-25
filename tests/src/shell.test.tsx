@@ -2,28 +2,28 @@
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { PRODUCT_NAME } from "../../convex/shared/product";
 import type { TopBarState } from "../../src/frame/topBar/topBarState";
-import { MAIL_PATH, MY_TEAM_PATH } from "../../src/frame/menu";
+import { HOME_CALENDAR_PATH, HOME_NEWS_PATH, HOME_PATH, MAIL_PATH, MY_TEAM_PATH, TRADES_PATH } from "../../src/frame/menu";
 import {
   continueLabel,
-  continueWords,
   mainMenuLabel,
   nothingNeedsYouWords,
   sectionTabsLabel,
   signOutWords,
 } from "../../src/frame/words";
-import { MAIL_TITLE, unreadTabLabel } from "../../src/mail/words";
+import { MAIL_TITLE, unreadCount, unreadTabLabel } from "../../src/mail/words";
 import { menuWords } from "../../src/shared/words";
 import { MATCHUP_TITLE } from "../../src/matchup/words";
+import { rulesPath } from "../../src/leagueSettings/paths";
+import { RULES_TITLE } from "../../src/leagueSettings/words";
 import { SIGN_IN_PATH } from "../../src/signIn/paths";
 import { descriptionOf } from "../support/src/describedBy";
 import { LINK_REPLY, league, manager, openApp, visitor } from "../support/src/shell.harness";
 import { linkProblemWords, signInWords } from "../../src/signIn/words";
 
-const threeUnreadReason = "3 unread letters";
-const threeUnread: TopBarState = { unreadMail: 3, next: { path: MAIL_PATH, reason: threeUnreadReason } };
+const threeUnread: TopBarState = { unreadMail: 3, next: { path: MAIL_PATH, job: unreadCount(3), place: menuWords.mail } };
 
 describe("a logged-out visitor", () => {
   it("opening the app sees the sign-in page: the name, invite only, an email box", async () => {
@@ -71,7 +71,7 @@ describe("a logged-out visitor", () => {
     await userEvent.type(await screen.findByRole("textbox", { name: signInWords.emailLabel }), "craig@example.com");
     await userEvent.click(screen.getByRole("button", { name: signInWords.send }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe(LINK_REPLY));
-    expect(app.auth.requestSignInLink).toHaveBeenCalledWith("craig@example.com");
+    expect(app.auth.requestSignInLink).toHaveBeenCalledWith("craig@example.com", undefined);
   });
 
   it(`LG-006 S02.1: ${signInWords.send} pressed with the box empty asks for nothing, and the page stays as it was`, async () => {
@@ -124,11 +124,12 @@ describe("a signed-in manager", () => {
       menuWords.squad,
       menuWords.fixtures,
       menuWords.transactions,
+      menuWords.settings,
     ]);
     expect(within(tabs).getByRole("link", { current: "page" }).textContent).toBe(menuWords.tactics);
   });
 
-  it("sees the eight sections in the menu, in order", async () => {
+  it("sees the eight sections in the menu, in order, then the league's Rules", async () => {
     openApp(MY_TEAM_PATH, manager);
     const main = await screen.findByRole("navigation", { name: mainMenuLabel });
     expect(within(main).getAllByRole("link").map((link) => link.textContent)).toEqual([
@@ -140,7 +141,35 @@ describe("a signed-in manager", () => {
       menuWords.trades,
       menuWords.football,
       MAIL_TITLE,
+      RULES_TITLE,
     ]);
+  });
+
+  it("S03.12: who doesn't run the league opens its Rules from the menu, read-only, Rules marked", async () => {
+    const app = openApp(MY_TEAM_PATH, manager);
+    const main = await screen.findByRole("navigation", { name: mainMenuLabel });
+    await userEvent.click(within(main).getByRole("link", { name: RULES_TITLE }));
+    expect(await screen.findByRole("heading", { level: 1, name: RULES_TITLE })).toBeTruthy();
+    expect(app.path()).toBe(rulesPath(league.leagueId));
+    // Rules draws its own frame, so the menu is found again.
+    expect(within(screen.getByRole("navigation", { name: mainMenuLabel })).getByRole("link", { current: "page" }).textContent).toBe(RULES_TITLE);
+  });
+
+  // The approved pictures: Home's and My team's tabs are a row under the page's title plate, Trades'
+  // are in it, and no page has them in the top bar.
+  it.each([
+    [HOME_PATH, false],
+    [HOME_NEWS_PATH, false],
+    [HOME_CALENDAR_PATH, false],
+    [MY_TEAM_PATH, false],
+    [TRADES_PATH, true],
+  ])("on %s, sees the section's tabs after the page's title, in its plate: %s", async (path, inPlate) => {
+    openApp(path, manager);
+    const tabs = await screen.findByRole("navigation", { name: sectionTabsLabel });
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(screen.getByRole("banner").contains(tabs)).toBe(false);
+    expect(title.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(title.parentElement === tabs.parentElement).toBe(inPlate);
   });
 
   it("on a section's tab, sees that tab marked, and the section still marked in the menu", async () => {
@@ -158,18 +187,31 @@ describe("a signed-in manager", () => {
     expect(screen.queryByRole("navigation", { name: sectionTabsLabel })).toBeNull();
   });
 
-  it("with unread mail, sees Mail's count in the menu, and Continue going to the next thing", async () => {
+  it("sees Mail's count as soon as it loads, on the page already open", async () => {
+    const app = openApp(MY_TEAM_PATH, manager);
+    await screen.findByText(nothingNeedsYouWords);
+    const scrolled = vi.spyOn(window, "scrollTo");
+    app.topBarBecomes(threeUnread);
+    expect(await screen.findByRole("link", { name: unreadTabLabel(MAIL_TITLE, 3) })).toBeTruthy();
+    expect(screen.getByRole("link", { name: continueLabel(unreadCount(3), menuWords.mail) })).toBeTruthy();
+    // Nor does it send the page he is reading back to its top.
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it("with unread mail, sees Mail's count in the menu, and the next job named and going to it", async () => {
     openApp(MY_TEAM_PATH, manager, { topBar: threeUnread });
     const mail = await screen.findByRole("link", { name: unreadTabLabel(MAIL_TITLE, 3) });
     expect(mail.getAttribute("href")).toBe(MAIL_PATH);
     expect(within(mail).getByText("3")).toBeTruthy();
-    expect(screen.getByRole("link", { name: continueLabel(threeUnreadReason) }).getAttribute("href")).toBe(MAIL_PATH);
+    const next = screen.getByRole("link", { name: continueLabel(unreadCount(3), menuWords.mail) });
+    expect(next.getAttribute("href")).toBe(MAIL_PATH);
+    expect(next.textContent).toBe(unreadCount(3));
   });
 
-  it("with nothing to do, sees 'Nothing needs you' and no Continue, and Mail with no count", async () => {
+  it("with nothing to do, says so, with no next job and Mail with no count", async () => {
     openApp(MY_TEAM_PATH, manager);
     expect(await screen.findByText(nothingNeedsYouWords)).toBeTruthy();
-    expect(screen.queryByRole("link", { name: new RegExp(`^${continueWords}`) })).toBeNull();
+    expect(screen.queryByRole("link", { name: new RegExp(`, in ${MAIL_TITLE}$`) })).toBeNull();
     expect(screen.getByRole("link", { name: MAIL_TITLE }).textContent).toBe(MAIL_TITLE);
   });
 

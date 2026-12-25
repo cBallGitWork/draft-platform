@@ -1,10 +1,11 @@
 import { TOP_ROWS } from "../../convex/home/glance";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
+import { Loading, Panel, PanelNote } from "../ui/Panel";
 import { TABLE_PATH } from "../frame/menu";
 import { MatchupLink } from "../matchup/MatchupLink";
 import { Vidiprinter } from "../matchup/Vidiprinter";
+import { TERM_ENTRIES } from "../guide/paths";
 import { FormChips } from "../ui/FormChips";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { TOTAL_POINTS_COLUMNS } from "../table/words";
@@ -15,7 +16,10 @@ import { RecapPanel } from "./Recap";
 import type { HomeSeam, LeagueHome } from "./seam";
 import { DeadlineStrip } from "./DeadlineStrip";
 import { HomeMail } from "./HomeMail";
-import { RecapToCome, RunLeagueToCome } from "./ToCome";
+import { HomeSection } from "./HomeSection";
+import { ownMatchupOf } from "./ownMatchup";
+import { RunLeague } from "./RunLeague";
+import { RecapToCome } from "./ToCome";
 import { YourMatchup } from "./YourMatchup";
 import { PremierLeaguePanel, SquadNewsPanel } from "./YourPlayers";
 import {
@@ -58,30 +62,20 @@ const cellClasses = (column: Column) =>
  *  (docs/design/approved/home/1440.png): the league's hub, laid out by us, never by its managers.
  *  Under the league's title plate, the deadline strip; then Mail and News on the left; Your matchup,
  *  this gameweek's head-to-heads, scored once begun, and the table with each team's form in the
- *  centre; and on the right, the Vidiprinter while a matchday is open (1440-locked.png), the
- *  Premier League's gameweek with the reader's players, the latest recap, his squad's news, and the
- *  panels still to come, each in its place. */
+ *  centre; and on the right, Run the league for whoever runs it (1440-commissioner.png), the
+ *  Vidiprinter while a matchday is open (1440-locked.png), the Premier League's gameweek with the
+ *  reader's players, the latest recap and his squad's news. */
 export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSeam }) {
   // The minute is in the query's arguments, and league home mustn't blank every minute (nor its
   // Mail panel's choice reset); another league's loads afresh.
   const now = useMinute();
   const home = useLastLoaded(seam.useLeagueHome(league.leagueId, now), league.leagueId);
   const mail = seam.useLatestMail(league.leagueId);
-  const ask = seam.useAskToRun();
   const gameweek = home?.thisGameweek?.gameweek ?? null;
-  const title = (
-    <>
-      {league.name}
-      {/* Said again in the strip's first box, so read once. */}
-      {gameweek !== null && (
-        <span aria-hidden="true" className="ml-4 font-sans text-lead font-normal">
-          {gameweekShort(gameweek)}
-        </span>
-      )}
-    </>
-  );
+  // Total points draws no head-to-heads, so there the Premier League follows the strip's gameweek.
+  const matchesGameweek = gameweek ?? (home?.stage.kind === "season" ? home.stage.gameweek : null);
   return (
-    <PageSection title={title} className="flex flex-col gap-2">
+    <HomeSection league={league} gameweek={gameweek}>
       {home === undefined ? (
         <Loading>{loadingWords}</Loading>
       ) : (
@@ -90,7 +84,7 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
           <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-home">
             <div className="flex flex-col gap-2">
               <HomeMail mail={mail} lineup={home.yours?.lineup ?? null} />
-              <NewsPanel home={home} />
+              <NewsPanel home={home} now={now} />
             </div>
             <div className="flex flex-col gap-2">
               <YourMatchup home={home} />
@@ -98,20 +92,22 @@ export function HomePage({ league, seam }: { league: LeagueSummary; seam: HomeSe
               <TablePanel home={home} />
             </div>
             <div className="flex flex-col gap-2">
-              {home.matchday !== null && <Vidiprinter commentary={home.matchday.commentary} title={VIDIPRINTER_TITLE} noLinesWords={noMatchdayLinesWords} />}
-              {gameweek !== null && home.yours !== null && <PremierLeaguePanel gameweek={gameweek} matches={home.yours.premierLeague} />}
+              <RunLeague league={league} seam={seam} now={now} askToRun={home.askToRun} />
+              {home.matchday !== null && <Vidiprinter commentary={home.matchday.commentary} title={VIDIPRINTER_TITLE} term={TERM_ENTRIES.liveFeed} noLinesWords={noMatchdayLinesWords} leagueId={league.leagueId} />}
+              {matchesGameweek !== null && home.yours !== null && <PremierLeaguePanel leagueId={league.leagueId} gameweek={matchesGameweek} matches={home.yours.premierLeague} />}
               {home.recap !== null ? <RecapPanel recap={home.recap} /> : gameweek !== null && <RecapToCome gameweek={gameweek} />}
               {home.yours !== null && <SquadNewsPanel leagueId={league.leagueId} news={home.yours.squadNews} />}
-              <RunLeagueToCome league={league} askToRun={home.askToRun} ask={ask} />
             </div>
           </div>
         </>
       )}
-    </PageSection>
+    </HomeSection>
   );
 }
 
-function HeadToHeads({ home: { format, thisGameweek } }: { home: LeagueHome }) {
+/** This gameweek's other head-to-heads: the reader's own has its panel, Your matchup. */
+function HeadToHeads({ home }: { home: LeagueHome }) {
+  const { format, thisGameweek } = home;
   if (thisGameweek === null) {
     return (
       <Panel title={THIS_GAMEWEEK_TITLE}>
@@ -119,10 +115,13 @@ function HeadToHeads({ home: { format, thisGameweek } }: { home: LeagueHome }) {
       </Panel>
     );
   }
+  const own = ownMatchupOf(home)?.fixture;
+  const others = thisGameweek.fixtures.filter((fixture) => fixture !== own);
+  if (others.length === 0 && thisGameweek.byes.length === 0) return null;
   return (
     <Panel title={THIS_GAMEWEEK_TITLE}>
       <ul aria-label={headToHeadsLabel(gameweekShort(thisGameweek.gameweek))}>
-        {thisGameweek.fixtures.map(({ teamId, game, team, opponent, points }) => (
+        {others.map(({ teamId, game, team, opponent, points }) => (
           <li key={`${team} v ${opponent ?? leagueAverageWords}`} className="grid grid-cols-sides items-center gap-3 border-b border-panel-rule px-3 py-1">
             <span className="font-semibold">{team}</span>
             <span className="flex h-7 w-14 items-center justify-center border border-muted">

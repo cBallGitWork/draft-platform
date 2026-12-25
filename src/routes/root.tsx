@@ -1,35 +1,41 @@
-import { Navigate, Outlet, createRootRouteWithContext, createRoute, redirect, type ErrorComponentProps } from "@tanstack/react-router";
+import { HeadContent, Navigate, Outlet, createRootRouteWithContext, createRoute, redirect, type ErrorComponentProps } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { AdminSeam } from "../admin/seam";
 import type { DraftSeam } from "../draft/seam";
 import type { AuthActions, Session } from "../signIn/seam";
 import { AppFrame } from "../frame/AppFrame";
+import { HOME_PATH } from "../frame/menu";
 import { ErrorScreen } from "../frame/ErrorScreen";
+import { tabTitle } from "../frame/words";
 import type { FeedbackSeam } from "../feedback/seam";
 import { LeagueSwitcher } from "../frame/topBar/LeagueSwitcher";
 import { SignOut } from "../frame/topBar/SignOut";
-import type { TopBarState } from "../frame/topBar/topBarState";
+import { useTopBar } from "../frame/topBar/heldTopBar";
 import type { GameweeksSeam } from "../gameweeks/seam";
+import type { GuideSeam } from "../guide/seam";
 import type { HomeSeam } from "../home/seam";
 import { JOIN_ROUTE, joinTokenAt } from "../joining/paths";
 import type { JoiningSeam } from "../joining/seam";
 import { signInToJoinWords } from "../joining/words";
+import { signInWords } from "../signIn/words";
 import { LeaguelessFrame } from "../frame/LeaguelessFrame";
 import { LEAGUES_PATH } from "../leagues/paths";
 import { leagueIn, leagueRunBy } from "../leagues/access";
 import type { LeaguesSeam } from "../leagues/seam";
+import { rulesPath } from "../leagueSettings/paths";
 import type { LeagueSettingsSeam } from "../leagueSettings/seam";
+import { RULES_TITLE } from "../leagueSettings/words";
 import type { MailSeam } from "../mail/seam";
 import type { MatchupSeam } from "../matchup/seam";
 import type { MyTeamSeam } from "../myTeam/seam";
 import { PatchBanner } from "../patches/PatchBanner";
 import type { PatchesSeam } from "../patches/seam";
 import type { PlayerCardSeam } from "../playerCard/seam";
-import type { PremierLeagueSeam } from "../premierLeague/seam";
+import type { CompetitionSeam } from "../competition/seam";
 import type { ScoringSeam } from "../scoring/seam";
 import type { ScoutingSeam } from "../scouting/seam";
-import { SIGN_IN_PATH, signInSearchOf, type SignInSearch } from "../signIn/paths";
+import { SIGN_IN_PATH, signInSearchFor, signInSearchOf } from "../signIn/paths";
 import { SignInPage } from "../signIn/SignInPage";
 import type { SquadsSeam } from "../squads/seam";
 import type { TableScreenSeam } from "../table/seam";
@@ -39,7 +45,7 @@ import type { TradesSeam } from "../trades/seam";
 // sign-in, and the two frames the app's pages hang from, leaguePages.tsx's and frame.tsx's.
 
 // A seam is a top-level useLive* hook holding root state (mail, joining, squads, scoring, league
-// settings, admin, leagues, feedback, patches) or a constant object of hooks (gameweeks, table, scouting, player card, home, my team, matchup, Premier League, draft, trades). Each new one needs a
+// settings, admin, leagues, feedback, patches) or a constant object of hooks (gameweeks, table, scouting, player card, home, my team, matchup, Premier League, draft, trades, guide). Each new one needs a
 // preview (previewApp.tsx), a live value (liveApp.tsx) and a fake (shell.harness.tsx), and the
 // typechecker flags any that's missing.
 export type ShellContext = {
@@ -48,7 +54,6 @@ export type ShellContext = {
   leagues: LeaguesSeam;
   mail: MailSeam;
   joining: JoiningSeam;
-  topBar: TopBarState;
   gameweeks: GameweeksSeam;
   squads: SquadsSeam;
   scoring: ScoringSeam;
@@ -59,12 +64,13 @@ export type ShellContext = {
   home: HomeSeam;
   myTeam: MyTeamSeam;
   matchup: MatchupSeam;
-  premierLeague: PremierLeagueSeam;
+  competition: CompetitionSeam;
   admin: AdminSeam;
   feedback: FeedbackSeam;
   patches: PatchesSeam;
   draft: DraftSeam;
   trades: TradesSeam;
+  guide: GuideSeam;
 };
 
 /** Where the app opens: the guards below send each visitor on from here. */
@@ -77,18 +83,41 @@ export const CODE_DIGITS = /^\d+$/;
 // for a visitor, to their leagues for someone in none, to My team for a manager. So a visitor only
 // ever sees the sign-in page (spec/12).
 export const rootRoute = createRootRouteWithContext<ShellContext>()({
-  component: Outlet,
+  component: function Root() {
+    return (
+      <>
+        <HeadContent />
+        <Outlet />
+      </>
+    );
+  },
   notFoundComponent: () => <Navigate to={LANDING_PATH} replace />,
 });
 
-/** The app's frame for someone in a league: the menu, the top bar and the league switcher. */
-function LeagueFrame({ context: { session, topBar, auth, leagues, patches, draft } }: { context: ShellContext }) {
+/** A route's `head`: the browser tab names the page (UI-184), never only the product. */
+export const titled = (page: string) => () => ({ meta: [{ title: tabTitle(page) }] });
+
+/** The app's frame for someone in a league: the menu, its Rules opening the league's rules, read-only
+ *  (S03.12), the top bar and the league switcher. */
+function LeagueFrame({ context: { session, auth, leagues, patches, draft } }: { context: ShellContext }) {
+  const topBar = useTopBar();
   const leagueSwitcher = <LeagueSwitcher session={session} switchLeague={leagues.switchLeague} leaveLeague={leagues.leaveLeague} />;
   const banner = <PatchBanner seam={patches} />;
   if (!(session.signedIn && session.currentLeagueId !== null)) {
-    return <AppFrame topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} draftInMenu={false} />;
+    return <AppFrame topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} draftInMenu={false} rules={null} />;
   }
-  return <DraftMenuFrame leagueId={session.currentLeagueId} draft={draft} topBar={topBar} onSignOut={auth.signOut} leagueSwitcher={leagueSwitcher} banner={banner} />;
+  return (
+    <DraftMenuFrame
+      leagueId={session.currentLeagueId}
+      draft={draft}
+      topBar={topBar}
+      onSignOut={auth.signOut}
+      leagueSwitcher={leagueSwitcher}
+      banner={banner}
+      runsLeague={runsCurrentLeague(session)}
+      rules={{ path: rulesPath(session.currentLeagueId), label: RULES_TITLE }}
+    />
+  );
 }
 
 /** The frame in a league, its menu holding the draft room while the league says it is there; not
@@ -117,21 +146,36 @@ export const adminOnly = ({ context }: { context: ShellContext }) => {
 export const runnersOnly = ({ context, params }: { context: ShellContext; params: { leagueId: string } }) => {
   if (!leagueRunBy(context.session, params.leagueId)) throw redirect({ to: LEAGUES_PATH });
 };
+/** Whether the person runs the league the app is in: the Commissioner section is theirs (S12.18). */
+const runsCurrentLeague = (session: Session) => session.signedIn && session.currentLeagueId !== null && leagueRunBy(session, session.currentLeagueId) !== undefined;
+/** The guard on the Commissioner section's pages: anyone who doesn't run the league goes to its Home. */
+export const currentRunnersOnly = ({ context }: { context: ShellContext }) => {
+  if (!runsCurrentLeague(context.session)) throw redirect({ to: HOME_PATH });
+};
 export const membersOnly = ({ context, params }: { context: ShellContext; params: { leagueId: string } }) => {
   if (!leagueIn(context.session, params.leagueId)) throw redirect({ to: LEAGUES_PATH });
 };
 
+/** A signed-out visitor sent to sign in from the address they opened, which their link leads back
+ *  to (UI-063, UI-064). */
+const toSignIn = (location: { pathname: string; href: string }) =>
+  redirect({ to: SIGN_IN_PATH, search: signInSearchFor(location.href, joinTokenAt(location.pathname), LANDING_PATH) });
+
 export const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: SIGN_IN_PATH,
+  head: titled(signInWords.title),
   validateSearch: signInSearchOf,
   beforeLoad: ({ context, search }) => {
-    if (context.session.signedIn) throw redirect(search.join ? { to: JOIN_ROUTE, params: { token: search.join } } : { to: LANDING_PATH });
+    if (!context.session.signedIn) return;
+    if (search.join) throw redirect({ to: JOIN_ROUTE, params: { token: search.join } });
+    if (search.next) throw redirect({ href: search.next });
+    throw redirect({ to: LANDING_PATH });
   },
   component: function SignIn() {
     const { auth, joining } = signInRoute.useRouteContext();
-    const { link, join } = signInRoute.useSearch();
-    const requestSignInLink = join ? (email: string) => joining.signInToJoin(join, email) : auth.requestSignInLink;
+    const { link, join, next } = signInRoute.useSearch();
+    const requestSignInLink = join ? (email: string) => joining.signInToJoin(join, email) : (email: string) => auth.requestSignInLink(email, next);
     return <SignInPage requestSignInLink={requestSignInLink} linkProblem={link} intro={join && signInToJoinWords} />;
   },
 });
@@ -143,14 +187,15 @@ export const leaguePagesRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "leaguePages",
   beforeLoad: ({ context, location }) => {
-    if (!context.session.signedIn) throw redirect({ to: SIGN_IN_PATH, search: { join: joinTokenAt(location.pathname) ?? undefined } satisfies SignInSearch });
+    if (!context.session.signedIn) throw toSignIn(location);
   },
   component: function LeaguePages() {
     const context = leaguePagesRoute.useRouteContext();
+    const { unreadMail } = useTopBar();
     return context.session.signedIn && context.session.inLeague ? (
       <LeagueFrame context={context} />
     ) : (
-      <LeaguelessFrame unreadMail={context.topBar.unreadMail} onSignOut={context.auth.signOut} banner={<PatchBanner seam={context.patches} />} />
+      <LeaguelessFrame unreadMail={unreadMail} onSignOut={context.auth.signOut} banner={<PatchBanner seam={context.patches} />} />
     );
   },
   errorComponent: FrameFailed,
@@ -159,8 +204,8 @@ export const leaguePagesRoute = createRoute({
 export const frameRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: "frame",
-  beforeLoad: ({ context }) => {
-    if (!context.session.signedIn) throw redirect({ to: SIGN_IN_PATH });
+  beforeLoad: ({ context, location }) => {
+    if (!context.session.signedIn) throw toSignIn(location);
     if (!context.session.inLeague) throw redirect({ to: LEAGUES_PATH });
   },
   component: function Frame() {

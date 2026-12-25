@@ -35,6 +35,16 @@ each league's **commissioner**.
 - One person sends the admin at most 5 feedback messages a day: a 6th is refused, and the sender
   is told so in plain words. The admin can delete a message, and can mark one read (Craig,
   13 Nov 2026, on #395: "5 a day, delete and read"). `S15.7`
+- A feedback message carries the address of the page it was sent from and the time, as well as
+  the text (Craig, 10 Dec 2026, on #2880). `S15.16`
+- Every half hour the lead reads the feedback it hasn't copied, files each as a GitHub issue
+  labelled `feedback` and `lane:craig` for Craig to triage, then marks it copied; the site holds
+  the copied mark and the lead's read, and the live site never a GitHub token (Craig, 10 Dec 2026,
+  on #2880). `S15.17`
+- The issue names who sent it by their team and league names only, never an email: personal
+  details stay out of the repository (Craig, 10 Dec 2026, on #2880). `S15.18`
+- The Feedback page says what is sent is public: "The admin reads it, and it goes on our public
+  bug list under your team's name." (Craig, 24 Dec 2026, on #3200: "Say it's public"). `S15.19`
 - A feeds page: when Sportmonks' data last arrived, and whether scoring is behind. Sportmonks
   replaces FPL's and the Premier League's feeds (Craig, 9 Nov 2026, on #1196: "stop with fpl and
   prem, thats not scalable"). A feed that stops silently is the failure to catch. A feed or sync
@@ -51,6 +61,8 @@ each league's **commissioner**.
 - A feed with no data for longer than its expected gap is Late, and emails the admin as a failing
   one does. The admin sets each feed's expected gap on Settings: "Late, limits I set" (Craig,
   30 Nov 2026). `S15.10`
+- A feed's expected gap is at least 1 minute: 0 is refused with a plain line on the field, and
+  nothing is saved (Craig, 2 Dec 2026, on #2872). `S15.14`
 - A stat correction after the lock stays on the feeds page for 7 days: "7 days" (Craig, 30 Nov
   2026). `S15.11`
 - The feeds page only shows: a feed retries on its own schedule, with no button to run it: "No,
@@ -58,6 +70,13 @@ each league's **commissioner**.
 - One league whose rules are broken never stops the football feed for the other leagues: it is
   skipped, named in the log and emailed to the admin, and the others carry on (Craig, 1 Nov 2026:
   "no", to whether one league's broken rules should stop the feed for every league; #896).
+- A league job that fails emails the admin, naming the league: waiver runs, trade closes, the live
+  tick and gameweek scoring, the auto team at a deadline, the draft's own jobs and the
+  undrafted-waivers job (Craig, 24 Dec 2026, on #3577: "All three"), anything that changes a real
+  league's saved data or points.
+  Housekeeping (positions syncs, pruning logs, waking the lead) stays in the run logs only. At most
+  once a day per job, as feeds do: the first failure emails at once, repeats that day go only to
+  the run logs, under the feed email's daily email limit (Craig, 10 Dec 2026, on #2874). `S15.15`
 - His actions are logged where only he sees them. One files a Mail letter in a league when it
   changes a score, a squad or who runs a team there; a position correction doesn't, since managers
   already get its warning (`spec/06`). (Craig left this to Claude.)
@@ -88,7 +107,9 @@ How invites, the invite link and join requests work in detail is in
 ## Assigning players
 
 - The commissioner and the admin can both put any player on any team, one at a time (search, pick
-  a team), move a player between teams, and release one to free agency.
+  a team), move a player between teams, and release one. `S15.20`
+- A player the commissioner releases goes on waivers for 24 hours, the same as a manager's drop,
+  never straight to free agency: "Waivers for 24 hours" (Craig, 24 Dec 2026, on #3705). `S15.21`
 - The league's squad limits warn but don't block. `S15.8`
 - Except the platform's own ceiling: no squad ever holds more than 25, whatever the league's
   limits, so an assignment, a trade, a waiver claim or a free agent pickup that would make a 26th
@@ -99,6 +120,12 @@ How invites, the invite link and join requests work in detail is in
   error message. easier to spot/debug"). A player who has left his fantasy league's competition is
   not broken data: he stays on his manager's team, scoring nothing and shown as "left", until his
   manager drops him (Craig, 9 Nov 2026, on #1196). `S15.3`
+- A squad player who drops out of the football data altogether shows a mark on the squad, and the
+  league's history records it once: "A mark and a history line" (Craig, 24 Dec 2026, on #3680).
+  The line shows on the league's News and on his team's Transactions, with no Mail letter: "Yes,
+  News and Transactions". Once per team and player, his return writing nothing. It is spotted at
+  the end of the football sync, and names him as a squad move last did, else by number. He stays
+  on the team, scoring nothing, until his manager drops him. `S15.22`
 
 ## The mini beta
 

@@ -3,9 +3,11 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import type { QueryCtx } from "../../../convex/_generated/server";
 import { rulesRefusals } from "../../../convex/rules/leagueRules";
 import { RULES_CHANGES_MOST } from "../../../convex/rules/rulesHistory";
-import { heldSchedule } from "../../../convex/gameweeks/leagueDeadlines";
-import { CURRENT_FIXTURES_MOST } from "../../../convex/shared/fixtures";
-import { FIRST_GAMEWEEK, GAMEWEEKS_MOST, seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
+import { scheduledMatches } from "../../../convex/gameweeks/leagueDeadlines";
+import { heldGameweeksSeason, heldRound, seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
+import { CURRENT_FIXTURES_MOST } from "../../../convex/football/matches/fixtures";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
+import { FIRST_GAMEWEEK, GAMEWEEKS_MOST } from "../../../convex/gameweeks/usedGameweeks";
 import { gameweekStartsOf } from "../../../convex/gameweeks/gameweekStarts";
 import { fixedDeadlinesOf, passedDeadlinesOf } from "../../../convex/gameweeks/passedDeadlines";
 import { roundStartsOf } from "../../../convex/gameweeks/roundStarts";
@@ -65,48 +67,47 @@ describe("the held schedule", () => {
         await ctx.db.insert("fixtures", { code: firstCode + index, gameweek: FIRST_GAMEWEEK, homeClubCode: 1, awayClubCode: 2, kickoff: 0, droppedAt });
       }
     });
-  const schedule = () => t.run((ctx) => heldSchedule(ctx));
+  const matchesRead = () => t.run((ctx) => scheduledMatches(ctx));
+  const gameweekCount = () => t.run((ctx) => seasonGameweekCount(ctx));
   const DROPPED_AT = 1;
 
   test("reads only the current matches, a dropped one left out", async () => {
     await holdMoreFixtures(1, 1000, DROPPED_AT);
 
-    const { matches } = await schedule();
+    const matches = await matchesRead();
     expect(matches).toHaveLength(PL_GAMEWEEKS);
     expect(matches).not.toContainEqual({ gameweek: FIRST_GAMEWEEK, kickoff: 0 });
   });
 
   test(`reads ${CURRENT_FIXTURES_MOST} current matches, and throws past them rather than cut the schedule short`, async () => {
     await holdMoreFixtures(CURRENT_FIXTURES_MOST - PL_GAMEWEEKS, 1000);
-    expect((await schedule()).matches).toHaveLength(CURRENT_FIXTURES_MOST);
+    expect(await matchesRead()).toHaveLength(CURRENT_FIXTURES_MOST);
 
     await holdMoreFixtures(1, 2000);
-    await expect(schedule()).rejects.toThrow(`More than ${CURRENT_FIXTURES_MOST} matches are held as current`);
+    await expect(matchesRead()).rejects.toThrow(`More than ${CURRENT_FIXTURES_MOST} matches are held as current`);
   });
 
-  test(`reads the season's ${PL_GAMEWEEKS} gameweeks, a dropped one kept (#202), and throws past ${GAMEWEEKS_MOST} rather than cut the schedule short`, async () => {
+  test(`counts the season's ${PL_GAMEWEEKS} gameweeks, a dropped last one kept (#202)`, async () => {
     await t.run(async (ctx) => {
-      const first = await ctx.db.query("gameweeks").withIndex("by_season_and_number", (q) => q.eq("season", undefined).eq("number", FIRST_GAMEWEEK)).unique();
-      await ctx.db.patch("gameweeks", first!._id, { droppedAt: DROPPED_AT });
+      const last = await heldRound(ctx, { competition: PREMIER_LEAGUE, season: (await heldGameweeksSeason(ctx))!, number: PL_GAMEWEEKS });
+      await ctx.db.patch("rounds", last!._id, { droppedAt: DROPPED_AT });
+      // Its match goes too, so only the gameweek's own row can count it.
+      const match = await ctx.db.query("fixtures").withIndex("by_gameweek_and_droppedAt", (q) => q.eq("gameweek", PL_GAMEWEEKS)).unique();
+      await ctx.db.delete("fixtures", match!._id);
     });
-    const { gameweeks } = await schedule();
-    expect(gameweeks).toHaveLength(PL_GAMEWEEKS);
-    expect(gameweeks).toContainEqual({ number: FIRST_GAMEWEEK });
 
-    // More rows than any season holds can only be written by hand: the read throws.
-    await holdGameweeksPastTheSeason(t, GAMEWEEKS_MOST - PL_GAMEWEEKS + 1);
-    await expect(schedule()).rejects.toThrow(`More than ${GAMEWEEKS_MOST} gameweek rows are held for one season`);
+    expect(await gameweekCount()).toBe(PL_GAMEWEEKS);
   });
 
   test("reads a gameweek past the Premier League's 38 as one of the season's, so it never stops the read (#872, #1618)", async () => {
     await holdGameweeksPastTheSeason(t, 2);
-    expect((await schedule()).gameweeks).toEqual(seasonGameweeks(PL_GAMEWEEKS + 2).map((number) => ({ number })));
+    expect(await gameweekCount()).toBe(PL_GAMEWEEKS + 2);
   });
 
   test("dropped matches past the most don't count against it", async () => {
     await holdMoreFixtures(CURRENT_FIXTURES_MOST, 1000, DROPPED_AT);
 
-    expect((await schedule()).matches).toHaveLength(PL_GAMEWEEKS);
+    expect(await matchesRead()).toHaveLength(PL_GAMEWEEKS);
   });
 });
 

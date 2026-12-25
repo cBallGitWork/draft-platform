@@ -3,8 +3,10 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { pickOwner } from "../../convex/draft/snakeOrder";
 import { Panel, PanelNote } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
+import { ManagerName } from "../ui/ManagerName";
 import { pickAt, pickInRoundAt, roundOf, roundsShown, runsLeftToRight } from "./board";
 import { ClockLeft, type OnTheClock } from "./ClockLeft";
+import { DESK_ACTION } from "./deskAction";
 import type { BoardPick, DraftBoard as DraftBoardRead, DraftState } from "./seam";
 import {
   BOARD_TITLE,
@@ -62,7 +64,7 @@ export function DraftBoard({
   const aside = (
     <span className="flex items-center gap-3">
       <span className="text-soft">{(draft.status === "waiting" ? theOrderRoundsWords : roundsShownWords)(first, last, rounds)}</span>
-      <button type="button" aria-pressed={whole} onClick={() => setWhole(!whole)} className="secondary-action">
+      <button type="button" aria-pressed={whole} onClick={() => setWhole(!whole)} className={`${DESK_ACTION} lg:min-h-bar-control`}>
         {wholeBoardWords}
       </button>
     </span>
@@ -78,9 +80,10 @@ export function DraftBoard({
                   {roundHead.short}
                 </abbr>
               </th>
-              {order.map(({ teamId, name }) => (
+              {order.map(({ teamId, name, managerName }) => (
                 <th key={teamId} scope="col" className={`truncate border-l border-panel-rule px-2 text-left font-semibold ${teamId === yourTeamId ? "bg-fact" : ""}`}>
                   {teamId === yourTeamId ? yourTeamWords(name) : name}
+                  <ManagerName name={managerName} onLight />
                 </th>
               ))}
             </tr>
@@ -88,9 +91,9 @@ export function DraftBoard({
           <tbody>
             {shown.map((round) => (
               <tr key={round} className="border-t border-panel-rule">
-                <th scope="row" className="px-2 py-0.5 text-left align-top font-semibold">
+                <th scope="row" className="bg-head px-2 py-0.5 text-left align-top font-semibold text-ground">
                   {round}
-                  <span aria-label={roundWayLabel(runsLeftToRight(round))} role="img" className="block text-muted">
+                  <span aria-label={roundWayLabel(runsLeftToRight(round))} role="img" className="block">
                     {roundWayGlyph(runsLeftToRight(round))}
                   </span>
                 </th>
@@ -145,13 +148,13 @@ function BoardCell({
   onTheClock: OnTheClock | null;
   yours: boolean;
 }) {
-  const className = `h-tap border-l border-panel-rule px-2 py-0.5 align-top ${yours ? "bg-panel-edge" : ""}`;
-  const viaLine = traded !== null && <span className="block truncate text-soft">{heldViaWords(traded.owner, traded.team)}</span>;
+  const className = `h-tap border-l border-panel-rule px-2 py-0.5 ${onTheClock !== null ? "bg-name-plate" : yours ? "bg-row-lit" : ""}`;
+  const viaLine = traded !== null && <span className="block truncate text-muted">{heldViaWords(traded.owner, traded.team)}</span>;
   if (onTheClock !== null) {
     return (
       <td aria-current="true" className={`${className} outline-2 -outline-offset-2 outline-derived outline-solid`}>
         <span className="block font-semibold text-derived">{onTheClockHead}</span>
-        <span className="block text-soft">
+        <span className="block text-muted">
           {onTheClockSlotWords(slot)}
           <ClockLeft onTheClock={onTheClock} />
         </span>
@@ -163,7 +166,7 @@ function BoardCell({
     return (
       <td title={slot} className={className}>
         <span className="block truncate font-semibold">{traded.owner}</span>
-        <span className="block truncate text-soft">{viaWords(traded.team)}</span>
+        <span className="block truncate text-muted">{viaWords(traded.team)}</span>
       </td>
     );
   }
@@ -183,7 +186,7 @@ function BoardCell({
         {position !== null && <PositionChip label={position} />}
         {name}
       </span>
-      <span className="block text-soft">{pickedWords(clubShortName, slot, made.auto)}</span>
+      <span className="block text-muted">{pickedWords(clubShortName, slot, made.auto)}</span>
       {viaLine}
     </td>
   );

@@ -1,41 +1,47 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { draftIsLive } from "../draft/draftRow";
+import { draftIsLive, draftIsOver } from "../draft/draftRow";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { memberOf, playerOrRefuse, powersIn, refuse, refusals, runnerOf, teamIn, teamsOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
 import { tellShortlisters } from "../scouting/shortlist";
-import { clubByCode, playerByCode, playersNamed } from "../shared/players";
+import { clubByCode, hasLeft, playerByCode, playersNamed } from "../football/clubs/players";
 import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
 import { rulesInForceNow } from "../rules/rulesHistory";
+import { squadMaximumOf } from "../rules/squadMaximums";
+import { managerNamesOf } from "../shared/displayNames";
 import { areaShape } from "../lineup/pitchShape";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import type { Area } from "../lineup/pitch";
 import { playerPositionsNow } from "../positions/playerPositions";
-import { knownOnJoining } from "../positions/positionWarnings";
 import { areasShort } from "./areaMinimums";
 import { readOnce } from "../shared/readOnce";
-import { heldOrNot, joinAnother, ownerOf, placeOf, squadOf, unheldCodes } from "./squadPlace";
+import { joinAnother, joinSquad } from "./joinSquad";
+import { heldOrNot, ownerOf, placeOf, squadOf, unheldCodes } from "./squadPlace";
 import { pickFirstLineupAgain } from "../lineup/lineups";
-import { offWaivers } from "../waivers/waiverPlayers";
+import { offWaivers, putOnWaivers } from "../waivers/waiverPlayers";
+import { WAIVER_MS } from "../waivers/waiverLimits";
 import { closeOffersHolding } from "../trades/tradeClose";
 import { switchOf } from "../lineup/autoTeam";
 
 // Assigning players (#31, spec/15): the league's commissioners and the admin put any player on any
-// team, one at a time, move him between teams, or release him to free agency. Each files a Mail
+// team, one at a time, move him between teams, or release him: onto waivers for 24 hours, as a
+// manager's drop goes (S15.21), or to free agency before the draft is over, while waivers aren't
+// open (spec/08). Each files a Mail
 // letter (spec/15: nothing changes quietly), and a release also tells each manager whose shortlist
 // holds him (spec/19); a move or release closes each open trade offer holding him (spec/08,
 // ../trades/tradeClose.ts). The league's squad limits warn, never block. All three are refused while the
 // league's draft is live, when its picks alone change squads (../draft/draftPicks.ts).
 //
 // Each change to a squad files its league event in the same transaction, and nothing but these and
-// a draft pick (../draft/draftPicks.ts, filed as `playerAssigned`), a manager's drop
-// (../waivers/waivers.ts, `playerDropped`), a waiver run's claim (../waivers/waiverRun.ts,
+// a draft pick (../draft/draftPicks.ts, filed as `playerDrafted`), a manager's drop
+// (../waivers/waivers.ts, `playerDropped`), a waiver run's claim (../waivers/claimTrial.ts,
 // `playerClaimed` and `playerDropped`) and a free agent pickup (../waivers/freeAgents.ts,
 // `playerPickedUp` and `playerDropped`) and a trade (../trades/tradeReview.ts, `playerTraded`) writes squadPlayers, so the events say what every squad was
-// at any moment (squadPlace.ts `squadAt`, #415). A new way to change a squad must file one of squadPlace.ts's SQUAD_MOVES too, or join
-// them, and pick each team's first lineup again (lineups.ts `pickFirstLineupAgain`), so a team
-// always has a lineup (#637).
+// at any moment (squadPlace.ts `squadAt`, #415). A new way onto a team
+// joins through joinSquad.ts. A new way to change a squad must file one of squadPlace.ts's
+// SQUAD_MOVES too, or join them, and pick each team's first lineup again (lineups.ts
+// `pickFirstLineupAgain`), so a team always has a lineup (#637).
 
 export const squadRefusals = {
   noPlayer: refusals.noPlayer,
@@ -71,13 +77,12 @@ export const assign = mutation({
   handler: async (ctx, { leagueId, playerCode, teamId }) => {
     const { email: by } = await squadChangerOf(ctx, leagueId);
     const player = await playerOrRefuse(ctx, playerCode);
-    if (player.droppedAt !== undefined) refuse(squadRefusals.playerGone(player.name));
+    if (hasLeft(player)) refuse(squadRefusals.playerGone(player.name));
     const team = await teamIn(ctx, leagueId, teamId);
     const place = await placeOf(ctx, leagueId, playerCode);
     if (place !== null) refuse(squadRefusals.alreadyOwned(player.name, (await teamIn(ctx, leagueId, place.teamId)).name));
     await roomOn(ctx, team);
-    await ctx.db.insert("squadPlayers", { leagueId, teamId, playerCode });
-    await knownOnJoining(ctx, leagueId, teamId, playerCode);
+    await joinSquad(ctx, { leagueId, teamId, playerCode });
     await offWaivers(ctx, leagueId, playerCode);
     await recordEvent(ctx, leagueId, by, { kind: "playerAssigned", playerCode, playerName: player.name, teamId, teamName: team.name });
     await pickFirstLineupAgain(ctx, leagueId, teamId);
@@ -98,7 +103,6 @@ export const move = mutation({
     await roomOn(ctx, team);
     const from = await teamIn(ctx, leagueId, place.teamId);
     await joinAnother(ctx, place, teamId);
-    await knownOnJoining(ctx, leagueId, teamId, playerCode);
     await recordEvent(ctx, leagueId, by, {
       kind: "playerMoved",
       playerCode,
@@ -115,7 +119,9 @@ export const move = mutation({
   },
 });
 
-/** Releases a player from his team to free agency. */
+/** Releases a player from his team: onto waivers for WAIVER_MS once the league's draft is over, as a
+ *  manager's drop goes (S15.21: "Waivers for 24 hours"), and to free agency before it, while
+ *  waivers aren't open (spec/08). */
 export const release = mutation({
   args: { leagueId: v.id("leagues"), playerCode: v.number() },
   returns: v.null(),
@@ -125,8 +131,11 @@ export const release = mutation({
     const place = (await placeOf(ctx, leagueId, playerCode)) ?? refuse(squadRefusals.freeAgent(player.name));
     const team = await teamIn(ctx, leagueId, place.teamId);
     await ctx.db.delete("squadPlayers", place._id);
-    await recordEvent(ctx, leagueId, by, { kind: "playerReleased", playerCode, playerName: player.name, teamId: team._id, teamName: team.name });
-    await tellShortlisters(ctx, league, player, team, by, { released: true });
+    const toWaivers = await draftIsOver(ctx, leagueId);
+    if (toWaivers) await putOnWaivers(ctx, leagueId, playerCode, Date.now() + WAIVER_MS);
+    const went = hasLeft(player) ? ({ toWaivers, gone: true } as const) : { toWaivers };
+    await recordEvent(ctx, leagueId, by, { kind: "playerReleased", playerCode, playerName: player.name, teamId: team._id, teamName: team.name, ...went });
+    await tellShortlisters(ctx, league, player, team, by, { released: true, ...went });
     await pickFirstLineupAgain(ctx, leagueId, team._id);
     await closeOffersHolding(ctx, leagueId, team._id, [playerCode]);
     return null;
@@ -149,7 +158,11 @@ const squadWithWarnings = v.object({
   teamName: v.string(),
   players: v.array(squadPlayer),
   unheld: unheldCodes,
+  /** The most players the league's rules let a squad hold; null with no limit, or no rules. */
+  squadMaximum: v.union(v.number(), v.null()),
   warnings: v.array(squadWarning),
+  /** Its manager's display name (spec/25 S25.12), or null while it has none. */
+  managerName: v.union(v.string(), v.null()),
   /** Its manager, by email, or null while it has none (spec/13). Only those who run the league
    *  are sent it: to anyone else it is always null, so managers never see one another's emails. */
   managerEmail: v.union(v.string(), v.null()),
@@ -170,8 +183,11 @@ export const squads = query({
     const rules = await rulesInForceNow(ctx, leagueId);
     const { minimumAreasOf } = await playerPositionsNow(ctx, leagueId);
     const shortNameOf = readOnce(async (clubCode: number) => (await clubByCode(ctx, clubCode)).shortName);
+    const squadMaximum = squadMaximumOf(rules);
+    const teams = await teamsOf(ctx, leagueId);
+    const managerNames = await managerNamesOf(ctx, teams);
     return Promise.all(
-      (await teamsOf(ctx, leagueId)).map(async (team) => {
+      teams.map(async (team) => {
         const squad = await squadOf(ctx, team._id);
         const { held, unheld } = await heldOrNot(ctx, squad);
         const players = await Promise.all(
@@ -179,7 +195,7 @@ export const squads = query({
             code: player.code,
             name: player.name,
             clubShortName: await shortNameOf(player.clubCode),
-            gone: player.droppedAt !== undefined,
+            gone: hasLeft(player),
           })),
         );
         // Positions are read only for a league with area minimums, the one limit that needs them.
@@ -191,7 +207,8 @@ export const squads = query({
         const byManager = team.managerEmail !== undefined && team.autoTeam?.by === team.managerEmail;
         const autoTeam = { ...switchOf(team), byManager };
         const managerEmail = seesEmails ? (team.managerEmail ?? null) : null;
-        return { teamId: team._id, teamName: team.name, players, unheld, warnings, managerEmail, autoTeam };
+        const managerName = managerNames.get(team._id) ?? null;
+        return { teamId: team._id, teamName: team.name, players, unheld, squadMaximum, warnings, managerName, managerEmail, autoTeam };
       }),
     );
   },
@@ -199,19 +216,9 @@ export const squads = query({
 
 /** The league's squad limits a squad of these players would break (spec/03, Squad make-up), as
  *  `squads` reads them: what a waiver claim is checked against (#1198). */
-export async function limitsBroken(
-  ctx: QueryCtx,
-  leagueId: Id<"leagues">,
-  playerCodes: readonly number[],
-  squad: LeagueRules["squad"] | null,
-): Promise<SquadWarning[]> {
-  return (await limitsReader(ctx, leagueId, squad))(playerCodes);
-}
-
-/** The squad limits a squad of these players would break, `limitsBroken` for many squads. */
 export type LimitsBroken = (playerCodes: readonly number[]) => Promise<SquadWarning[]>;
 
-/** `limitsBroken` kept for many squads: each player's club and positions read once, however many
+/** Reads the limits broken for many squads: each player's club and positions read once, however many
  *  squads ask after him (#1538), so a waiver run trying every claim stays clear of Convex's read
  *  limit. A caller that changes a player's club or positions takes a new reader to read them again. */
 export async function limitsReader(ctx: QueryCtx, leagueId: Id<"leagues">, squad: LeagueRules["squad"] | null): Promise<LimitsBroken> {

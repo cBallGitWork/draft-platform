@@ -7,12 +7,12 @@ import { pauseForDeletion } from "../draft/draftPause";
 import { draftIsOver, draftOf } from "../draft/draftRow";
 import { afterChoosing } from "../draft/draftTimeouts";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
-import { standingProblems } from "../lineup/autoSubs";
+import { standingProblems } from "../lineup/standing";
 import { lineupInGameweek } from "../lineup/lineups";
-import { heldPositionsOf, lineupModeIn } from "../lineup/lineupPlayers";
-import { namedCodes } from "../lineup/lineup";
+import { lineupPlayersIn } from "../lineup/lineupPlayers";
 import { recordEvent } from "../mail/letters";
 import { giveDefaultRules } from "../rules/leagueRules";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
 import { adminEmail } from "../signIn/allowedEmails";
@@ -54,7 +54,7 @@ export const make = internalMutation({
     if (account === null) throw new Error(`The test account isn't set up on this deployment (${TEST_ACCOUNT_EMAIL_SETTING} and its secret): the test league needs it`);
     const craig = adminEmail();
 
-    const leagueId = await ctx.db.insert("leagues", { name: LIVE_CHECK_LEAGUE_NAME, maxTeams: FEWEST_TEAMS, commissionerEmail: craig });
+    const leagueId = await ctx.db.insert("leagues", { name: LIVE_CHECK_LEAGUE_NAME, maxTeams: FEWEST_TEAMS, competition: PREMIER_LEAGUE, commissionerEmail: craig });
     await recordEvent(ctx, leagueId, craig, { kind: "created", name: LIVE_CHECK_LEAGUE_NAME, maxTeams: FEWEST_TEAMS });
     await giveDefaultRules(ctx, leagueId, FEWEST_TEAMS);
     await checkSoon(ctx, leagueId);
@@ -106,10 +106,10 @@ export const state = internalQuery({
       let lineupStands = false;
       if (next.kind === "open") {
         const held = await lineupInGameweek(ctx, league._id, team._id, next.gameweek);
-        const positions = await heldPositionsOf(ctx, league._id, squad);
         const rules = next.season.inGameweek(next.gameweek);
-        const mode = await lineupModeIn(ctx, league._id, rules, namedCodes(held));
-        lineupStands = held.starters.length > 0 && standingProblems(held, positions, rules, mode).length === 0;
+        // The lineup held names the squad and no one else (lineup/lineup.ts `reconciled`).
+        const { positions, mode } = await lineupPlayersIn(ctx, league._id, rules, squad);
+        lineupStands = held.starters.length > 0 && standingProblems(held, positions, { ...rules, mode }).length === 0;
       }
       teams.push({ name: team.name, managerEmail: team.managerEmail ?? null, players: squad.length, onAutoTeam: team.autoTeam !== undefined, lineupStands });
     }

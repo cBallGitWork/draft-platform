@@ -4,12 +4,12 @@
 // can't take greyed out in his place and each in his queue marked; and his panel's Draft button,
 // which makes the pick only while the reader is on the clock, over his ranking, points and squad.
 
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { RoomFigure } from "../../../convex/draft/draftPlayers";
 import { cardOpensAt } from "../../../convex/playerCard/cardPoints";
-import { POSITIONS } from "../../../convex/positions/positionTables";
+import { POSITIONS, shownPosition } from "../../../convex/positions/positionTables";
 import type { ListedPlayer } from "../../../convex/scouting/playersList";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
@@ -20,13 +20,14 @@ import {
   DO_NOT_DRAFT_TITLE,
   draftColumns,
   draftPlayerWords,
+  emptySquadWords,
   everyPositionTabWords,
   findLabel,
   inGamesWords,
   lastSeasonPointsColumn,
+  listedCountWords,
   newcomerWords,
   notLegalWords,
-  notYourPickWords,
   onTheRankingWords,
   pausedPickWords,
   PLAYERS_TITLE,
@@ -40,10 +41,10 @@ import {
   yourSquadWords,
 } from "../../../src/draft/words";
 import { columns } from "../../../src/scouting/words";
-import { POSITION_NAMES } from "../../../src/shared/words";
+import { flagWords, POSITION_NAMES } from "../../../src/shared/words";
 import { columnHeadName, sortByLabel } from "../../../src/shared/controls/words";
 import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
-import { draftOrder, emptyBoard, liveDraft, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
+import { draftOrder, emptyBoard, liveDraft, waitingDraft, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
 const listed = (code: number, name: string, ownerTeamName: string | null = null, club = ARSENAL, positions: ListedPlayer["positions"] = ["W"]): ListedPlayer => ({
   code,
@@ -53,6 +54,7 @@ const listed = (code: number, name: string, ownerTeamName: string | null = null,
   positions,
   ownerTeamName,
   onWaivers: null,
+  positioned: true,
   seasonPoints: null,
   points: null,
   figures: NO_FIGURES,
@@ -100,6 +102,15 @@ describe("the players list", () => {
     expect(await rowNames()).toEqual(expect.arrayContaining([SAKA.name, RICE.name, PALMER.name]));
   });
 
+  it("counts the players listed before the start, and those left once it runs, leaving out one with no position (S04.34)", async () => {
+    const figures = { ...FIGURES, players: FIGURES.players.filter(({ code }) => code !== RICE.code) };
+    openDraft({ figures });
+    expect(within(await list()).getByText("2 players")).toBeTruthy();
+    cleanup();
+    openDraft({ draft: draftAt(true), figures });
+    expect(within(await list()).getByText(listedCountWords(2, true))).toBeTruthy();
+  });
+
   it("keeps a player the team can't take in his place, saying why, his position chip greyed too", async () => {
     openDraft({ draft: draftAt(true), greyed: [{ code: RICE.code, reason: "clubFull" }] });
     const rows = within(await list()).getAllByRole("row").slice(1);
@@ -136,8 +147,8 @@ describe("the players list", () => {
   it("keeps only the position tab's players, every position a tab in its fixed order, All again showing everyone", async () => {
     openDraft({ draft: draftAt(true), figures: FIGURES });
     const tabs = within(await list()).getByRole("group", { name: positionTabsLabel });
-    expect(within(tabs).getAllByRole("button").map((each) => each.textContent)).toEqual([everyPositionTabWords, ...POSITIONS]);
-    await userEvent.click(within(tabs).getByRole("button", { name: "CAM" }));
+    expect(within(tabs).getAllByRole("button").map((each) => each.textContent)).toEqual([everyPositionTabWords, ...POSITIONS.map(shownPosition)]);
+    await userEvent.click(within(tabs).getByRole("button", { name: "AM" }));
     expect(await rowNames()).toEqual([PALMER.name]);
     await userEvent.click(within(tabs).getByRole("button", { name: everyPositionTabWords }));
     expect(await rowNames()).toHaveLength(3);
@@ -159,6 +170,13 @@ describe("the players list", () => {
     expect(rows[0].textContent).toContain(queueMarkWords(2));
     expect(rows[1].textContent).toContain(queueMarkWords(1));
     expect(rows[2].textContent).not.toContain(queueMarkWords(1).split(" ")[0]);
+  });
+
+  it("marks a man out or doubtful after his club, and nobody else", async () => {
+    const flag = { availability: "doubtful", availabilityReason: "Ankle" } as const;
+    openDraft({ draft: draftAt(true), flags: new Map([[RICE.code, flag]]) });
+    const marks = within(await list()).getAllByTitle(flagWords(flag)!);
+    expect(marks.map((mark) => within(mark.closest("tr")!).getByRole("button").textContent)).toEqual([RICE.name]);
   });
 
   it("swaps the overview for the stat picked in Scouting's stat box", async () => {
@@ -184,7 +202,7 @@ describe("the selected player's panel", () => {
 
   it("names an SS and ST player's main position as Scouting does, ST, on his chip and in the squad count (#1790)", async () => {
     const board = { ...emptyBoard, maxPerClub: 2, picks: [{ pick: 1, teamId: YOUR_TEAM, auto: false, player: { code: 99, name: "Watkins", clubShortName: "AVL", position: "ST" as const } }] };
-    openDraft({ draft: draftAt(true), board, figures: FIGURES, players: [...players, JACKSON] });
+    openDraft({ draft: draftAt(true), board, figures: { ...FIGURES, players: [...FIGURES.players, figure(JACKSON.code, 5, null)] }, players: [...players, JACKSON] });
     expect(cardOpensAt(JACKSON.positions)).toBe("ST");
     const row = within(await list()).getByRole("button", { name: selectLabel(JACKSON.name) }).closest("tr")!;
     expect(within(row).getByTitle(POSITION_NAMES.ST)).toBeTruthy();
@@ -192,6 +210,12 @@ describe("the selected player's panel", () => {
     await open(JACKSON.name);
     const panel = screen.getByRole("region", { name: `${JACKSON.name}${CHELSEA.shortName}` });
     expect(within(panel).getByText(yourSquadHead).nextElementSibling?.textContent).toBe(yourSquadWords("ST", 1, "CHE", 0, 2));
+  });
+
+  it("says so while the reader's squad is empty", async () => {
+    openDraft({ figures: FIGURES });
+    await open(SAKA.name);
+    expect(screen.getByText(yourSquadHead).nextElementSibling?.textContent).toBe(emptySquadWords);
   });
 
   it("calls a player not in last season's data a newcomer", async () => {
@@ -265,11 +289,22 @@ describe("the Draft button", () => {
     expect(document.getElementById(button.getAttribute("aria-describedby")!)?.closest("button")).toBe(button);
   });
 
-  it("can't be pressed out of turn", async () => {
-    openDraft({ draft: draftAt(false) });
+  it("isn't there off the clock, running or paused, before the start or once the draft is over, the lists' buttons still there until then", async () => {
+    const over = { status: "over", startedAt: 0, rounds: 2, order: draftOrder, picksMade: 6 } as const;
+    for (const draft of [draftAt(false), draftAt(false, true), waitingDraft, over]) {
+      openDraft({ draft });
+      await open(SAKA.name);
+      expect(screen.queryByRole("button", { name: draftPlayerWords(SAKA.name) })).toBeNull();
+      expect(screen.queryByRole("button", { name: addToQueueWords }) !== null).toBe(draft !== over);
+      cleanup();
+    }
+  });
+
+  it("off the clock, says which team has since drafted the selected player", async () => {
+    const board = { ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: SAKA.code, name: SAKA.name, clubShortName: "ARS", position: "W" as const } }] };
+    openDraft({ draft: liveDraft({ picksMade: 2 }), board });
     await open(SAKA.name);
-    expect(draftButton(SAKA.name)).toHaveProperty("disabled", true);
-    expect(within(draftButton(SAKA.name)).getByText(notYourPickWords)).toBeTruthy();
+    expect(screen.getByText(takenWords(draftOrder[0].name))).toBeTruthy();
   });
 
   it("can't be pressed while the draft is paused", async () => {

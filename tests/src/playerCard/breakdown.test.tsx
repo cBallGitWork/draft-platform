@@ -3,10 +3,11 @@
 // rule that cut it, and the version of the site's scoring it was scored under. The words come
 // from the scoring rows the server sends, never written apart from them.
 
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { PlayedMatch, PlayerCard } from "../../../src/playerCard/seam";
-import { breakdownLabel, scoredUnderWords } from "../../../src/playerCard/words";
+import { breakdownLabel, RULED_GOALS_LABEL } from "../../../src/playerCard/words";
+import { scoredUnderWords } from "../../../src/shared/match/words";
 import { AT_ONE, AT_W, breakdownLines, category, openCard, perAction, type Category, type Why } from "../../support/src/playerCardScreen.harness";
 
 /** The card priced at one position, holding one match with these categories and version. */
@@ -26,7 +27,7 @@ const inDefence = (why: Why): Why => ({ ...why, pricedBy: { by: "area", area: "d
 
 describe("each line says why", () => {
   it("a per-action rule priced by area: how many, at how much each, and for which area", async () => {
-    expect(await linesOf(cardWith([category("goals_scored", "Goals scored", 12, inDefence(perAction(2, 6)))]))).toContain("Goals scored 2 at 6 each for Defence 12");
+    expect(await linesOf(cardWith([category("goals_scored", "Goals scored", 12, inDefence(perAction(2, 6)))]))).toContain("Goals scored 2 at 6 each for defenders 12");
   });
 
   it("a per-count rule: how many, and the points for each whole number of them", async () => {
@@ -42,26 +43,26 @@ describe("each line says why", () => {
   it("a points limit that held his points says so", async () => {
     const held: Why = { actions: 14, value: { shape: "bands", earned: [{ atLeast: 10, points: 2 }, { atLeast: 12, points: 2 }] }, pricedBy: { by: "all" }, cut: { by: "max", limit: 2 } };
     expect(await linesOf(cardWith([category("defensive_contribution", "Defensive contribution", 2, held)]))).toContain(
-      "Defensive contribution 14, 2 for 10 or more and 2 for 12 or more, held to at most 2 2",
+      "Defensive contribution 14, 2 for 10 or more and 2 for 12 or more, limited to 2 2",
     );
   });
 
   it("a least limit says so, with the true minus", async () => {
     const floor: Why = { ...perAction(3, -2), cut: { by: "min", limit: -4 } };
-    expect(await linesOf(cardWith([category("own_goals", "Own goals", -4, floor)]))).toContain("Own goals 3 at −2 each, held to at least −4 −4");
+    expect(await linesOf(cardWith([category("own_goals", "Own goals", -4, floor)]))).toContain("Own goals 3 at −2 each, no lower than −4 −4");
   });
 
   it("landing exactly on a limit says he reached it, though it cost him nothing (#863)", async () => {
     const atMost: Why = { ...perAction(2, 1), cut: { by: "atMax", limit: 2 } };
     const atLeast: Why = { ...perAction(2, -2), cut: { by: "atMin", limit: -4 } };
     const lines = await linesOf(cardWith([category("won_tackle", "Tackles won", 2, atMost), category("own_goals", "Own goals", -4, atLeast)]));
-    expect(lines).toContain("Tackles won 2 at 1 each, reaching its limit of at most 2 2");
-    expect(lines).toContain("Own goals 2 at −2 each, reaching its limit of at least −4 −4");
+    expect(lines).toContain("Tackles won 2 at 1 each, right on its limit of 2 2");
+    expect(lines).toContain("Own goals 2 at −2 each, right on its limit of −4 −4");
   });
 
   it("a minutes rule that took his points away shows its line at 0, though it earned nothing", async () => {
     const short: Why = { ...inDefence(perAction(1, 4)), cut: { by: "minutes", atLeast: 60 } };
-    expect(await linesOf(cardWith([category("clean_sheets", "Clean sheets", 0, short)]))).toContain("Clean sheets 1 at 4 each for Defence, but none under 60 minutes 0");
+    expect(await linesOf(cardWith([category("clean_sheets", "Clean sheets", 0, short)]))).toContain("Clean sheets 1 at 4 each for defenders, but none under 60 minutes 0");
   });
 
   it("a rule priced by position names the position", async () => {
@@ -78,5 +79,32 @@ describe("the version it was scored under", () => {
 
   it("names the first scoring set before any version", async () => {
     expect((await linesOf(cardWith([category("goals_scored", "Goals scored", 5)], null))).at(-1)).toBe("Scored under the first scoring set");
+  });
+});
+
+describe("his goals the site ruled the assist of", () => {
+  const card: PlayerCard = { ...AT_ONE, matches: [AT_W] };
+  const ruledGoals = new Map([
+    [
+      AT_W.fixtureCode,
+      [
+        { minute: "13'", assist: { underReview: true, assister: null, reason: null } },
+        { minute: "60'", assist: { underReview: false, assister: "Muñoz", reason: "last pass" } },
+      ],
+    ],
+  ]);
+
+  it("S24.18: each says under review, then the man and why, under the match's breakdown", async () => {
+    openCard(card, { cards: [card], ruledGoals });
+    const list = await screen.findByRole("list", { name: RULED_GOALS_LABEL });
+    expect(within(list).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["Goal 13': assist under review", "Goal 60': assist Muñoz (last pass)"]);
+  });
+
+  it("S24.18: a match he didn't score in asks for none", async () => {
+    const goalless = { ...card, matches: [{ ...AT_W, stats: { minutes: 90 } }] };
+    const app = openCard(goalless, { cards: [goalless], ruledGoals });
+    await screen.findByLabelText(breakdownLabel(AT_W.gameweek));
+    expect(app.playerCard.useRuledGoals).not.toHaveBeenCalled();
+    expect(screen.queryByRole("list", { name: RULED_GOALS_LABEL })).toBeNull();
   });
 });

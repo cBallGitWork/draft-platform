@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
+import { refusals } from "../../../convex/shared/leagueAccess";
 import { REVIEW_MS } from "../../../convex/trades/tradeLimits";
 import { reviewRefusals } from "../../../convex/trades/tradeReview";
 import { draftStarted } from "../../support/convex/draft.harness";
 import { actingAs, addManager, ADMIN, COMMISSIONER, CO_COMMISSIONER, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
+import { adminByline } from "../../../convex/mail/letterWords";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
 import { tradesOf } from "../../support/convex/screenReads.harness";
 import { expectRefused } from "../../support/convex/test.harness";
@@ -17,7 +19,7 @@ import { noDraft } from "../../support/convex/waivers.harness";
 // always Block it too (spec/15, The admin; S08.28).
 
 const NEW_COMMISSIONER = "newcommissioner@example.com";
-const BLOCK_IT = `Block the trade between ${TEAM_1} and ${TEAM_2}?`;
+const BLOCK_IT = `Stop the trade between ${TEAM_1} and ${TEAM_2}?`;
 const TRADED = `${TEAM_1} and ${TEAM_2} traded`;
 
 let w: TradeLeague;
@@ -68,6 +70,32 @@ describe("when the league is handed to a new commissioner during a review", () =
   });
 });
 
+describe("when the commissioner is handed a team in a trade during its review, the trade is now his own, so", () => {
+  const handedAnnsTeam = async () => {
+    await (await actingAs(w.t, ANN)).mutation(api.leagues.teams.leave, { leagueId: w.leagueId });
+    await addManager(w.t, w.leagueId, COMMISSIONER, w.annsTeam);
+  };
+
+  test("it goes to the co-commissioner, and he may no longer Block it", async () => {
+    await nameCoCommissioner(CO_COMMISSIONER);
+    const offerId = await w.annTradesForSaka();
+    await handedAnnsTeam();
+
+    expect(await w.subjectsTo(CO_COMMISSIONER)).toContain(BLOCK_IT);
+    await expectRefused(w.block(COMMISSIONER, offerId), reviewRefusals.notYourBlock);
+    await w.block(CO_COMMISSIONER, offerId);
+    expect(await w.offers()).toEqual([]);
+  });
+
+  test("with no co-commissioner, it goes to a league vote", async () => {
+    await w.annTradesForSaka();
+    await handedAnnsTeam();
+
+    expect(await w.subjectsTo(CAT)).toContain(`Vote on the trade between ${TEAM_1} and ${TEAM_2}`);
+    expect((await offersTab(BOB))[0]).toMatchObject({ reviewer: "vote" });
+  });
+});
+
 describe("a trade the commissioner is in, reviewed by the co-commissioner,", () => {
   let offerId: Awaited<ReturnType<TradeLeague["annTradesForSaka"]>>;
   beforeEach(async () => {
@@ -91,6 +119,21 @@ describe("a trade the commissioner is in, reviewed by the co-commissioner,", () 
     expect(await w.subjectsTo(CAT)).toContain(`Vote on the trade between ${TEAM_1} and ${TEAM_2}`);
     expect(await w.toReview(CAT)).toEqual([expect.objectContaining({ offerId, yours: "against", reviewEndsAt: endsAt })]);
     expect((await offersTab(BOB))[0]).toMatchObject({ reviewer: "vote" });
+  });
+
+  test("S25.10 goes to a league vote when he steps down, as when he is removed", async () => {
+    await (await actingAs(w.t, CO_COMMISSIONER)).mutation(api.leagues.leagues.stepDownAsCoCommissioner, { leagueId: w.leagueId });
+
+    expect(await w.subjectsTo(CAT)).toContain(`Vote on the trade between ${TEAM_1} and ${TEAM_2}`);
+    expect((await offersTab(BOB))[0]).toMatchObject({ reviewer: "vote" });
+  });
+
+  test("goes to a league vote when he runs a team and leaves the league, as his role ends with it (S13.14)", async () => {
+    await nameCoCommissioner(CAT, ANN);
+    await (await actingAs(w.t, CAT)).mutation(api.leagues.teams.leave, { leagueId: w.leagueId });
+
+    expect((await offersTab(BOB))[0]).toMatchObject({ reviewer: "vote" });
+    await expectRefused(w.block(CAT, offerId), refusals.notInLeague);
   });
 
   // Today's behaviour, pinned until Craig answers the hand-on case (#1736): S08.15 names only a
@@ -126,7 +169,7 @@ test("S08.28: the admin sees a vetoed trade in To review and blocks it as its re
   expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
   expect(await w.offers()).toEqual([]);
   expect(await w.lettersTo(CAT)).toContainEqual({
-    subject: `The trade between ${TEAM_1} and ${TEAM_2} was blocked`,
-    body: `${ADMIN} blocked it, so nobody moves. The trade was: ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)}.`,
+    subject: `The trade between ${TEAM_1} and ${TEAM_2} was stopped`,
+    body: `${adminByline} stopped it, so nobody moves. The trade was: ${TEAM_1} give ${nameOf(ANNS_FIRST_DROP)}; ${TEAM_2} give ${nameOf(SAKA)}.`,
   });
 });

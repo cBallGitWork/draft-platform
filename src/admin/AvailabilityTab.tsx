@@ -1,14 +1,13 @@
 import { useId, useState } from "react";
-import type { Availability } from "../../convex/availability/availability";
-import { AVAILABILITIES } from "../../convex/availability/availabilities";
+import type { Availability, SidelineKind } from "../../convex/shared/playerAvailability";
+import { AVAILABILITIES, SIDELINE_KINDS } from "../../convex/availability/availabilities";
 import { Choice } from "../ui/Choice";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { FindPlayerPanel } from "../ui/FindPlayerPanel";
-import { Loading, PAGE_STACK, PANEL_BODY, Panel, PanelNote } from "../ui/Panel";
-import { PositionChip } from "../ui/PositionChip";
+import { Loading, PAGE_STACK, PANEL_BODY, Panel, PanelNote, Problem } from "../ui/Panel";
+import { PositionChips } from "../ui/PositionChip";
 import { PositionCodes } from "../ui/PositionCodes";
-import { useChange, type Changing } from "../shared/useChange";
-import { AdminHeader } from "./AdminHeader";
+import { useChange } from "../shared/useChange";
 import type { AdminSeam, AvailabilityRow } from "./seam";
 import {
   AVAILABILITY_WORDS,
@@ -23,9 +22,15 @@ import {
   pickPlayerLabel,
   searchingWords,
   setByHandTitle,
+  setToWords,
+  type AvailabilityChoice,
 } from "./words";
 
-const CHOICES = [FEED_CHOICE, ...AVAILABILITIES] as const;
+/** Out is two choices, what keeps him out (S06.16). */
+const CHOICES: readonly AvailabilityChoice[] = [FEED_CHOICE, ...SIDELINE_KINDS, ...AVAILABILITIES.filter((each) => each !== "out")];
+const isSidelineKind = (choice: AvailabilityChoice): choice is SidelineKind => (SIDELINE_KINDS as readonly string[]).includes(choice);
+/** What the admin set him to as a choice: his kind where he is out. */
+const chosenOf = ({ set, setKind }: AvailabilityRow): AvailabilityChoice => setKind ?? (set === "out" ? "injury" : (set ?? FEED_CHOICE));
 /** Every column is words, so every head sits on the left. */
 const LEFT = () => "px-2 text-left";
 
@@ -37,12 +42,10 @@ const availabilityClass = (availability: Availability) => (availability === "ava
  *  one's panel says what the feed says and sets his, or gives him back to the feed. */
 export function AvailabilityTab({ seam }: { seam: AdminSeam }) {
   const setByHand = seam.useSetByHand();
-  const change = useChange();
   const [picked, pick] = useState<number | null>(null);
   const shown = picked ?? setByHand?.[0]?.code ?? null;
   return (
     <div className={PAGE_STACK}>
-      <AdminHeader problem={change.problem} />
       {setByHand === undefined ? (
         <Loading>{availabilityLoadingWords}</Loading>
       ) : (
@@ -51,7 +54,7 @@ export function AvailabilityTab({ seam }: { seam: AdminSeam }) {
             <FindPlayer seam={seam} picked={shown} pick={pick} />
             <SetByHand rows={setByHand} picked={shown} pick={pick} />
           </div>
-          {shown !== null && <PlayerAvailability key={shown} code={shown} seam={seam} change={change} />}
+          {shown !== null && <PlayerAvailability key={shown} code={shown} seam={seam} pick={pick} />}
         </div>
       )}
     </div>
@@ -91,9 +94,7 @@ function SetByHand({ rows, picked, pick }: { rows: readonly AvailabilityRow[]; p
                 <tr key={row.code} className={`h-row border-t border-panel-rule${current ? " bg-name-plate shadow-current-edge" : ""}`}>
                   <td className="px-2">
                     <span className="flex gap-1">
-                      {row.positions.map((position) => (
-                        <PositionChip key={position} label={position} />
-                      ))}
+                      <PositionChips positions={row.positions} />
                     </span>
                   </td>
                   <th scope="row" className="px-2 text-left font-normal">
@@ -102,7 +103,7 @@ function SetByHand({ rows, picked, pick }: { rows: readonly AvailabilityRow[]; p
                     </button>
                   </th>
                   <td className={`px-2 ${availabilityClass(row.feed)}`}>{AVAILABILITY_WORDS[row.feed]}</td>
-                  <td className={`px-2 font-semibold ${row.set === null ? "" : availabilityClass(row.set)}`}>{row.set === null ? null : AVAILABILITY_WORDS[row.set]}</td>
+                  <td className={`px-2 font-semibold ${row.set === null ? "" : availabilityClass(row.set)}`}>{row.set === null ? null : setToWords({ set: row.set, setKind: row.setKind })}</td>
                 </tr>
               );
             })}
@@ -114,7 +115,8 @@ function SetByHand({ rows, picked, pick }: { rows: readonly AvailabilityRow[]; p
 }
 
 /** The picked player's panel: what the feed says, and his availability, the feed's or one set by hand. */
-function PlayerAvailability({ code, seam, change }: { code: number; seam: AdminSeam; change: Changing }) {
+function PlayerAvailability({ code, seam, pick }: { code: number; seam: AdminSeam; pick: (code: number) => void }) {
+  const change = useChange();
   const row = seam.useAvailabilityOf(code);
   const name = useId();
   if (row === undefined) return <Loading>{searchingWords}</Loading>;
@@ -137,10 +139,17 @@ function PlayerAvailability({ code, seam, change }: { code: number; seam: AdminS
           name={name}
           options={CHOICES}
           words={availabilityChoiceWords}
-          chosen={row.set ?? FEED_CHOICE}
+          chosen={chosenOf(row)}
           disabled={change.busy}
-          onChoose={(choice) => void change.run(() => seam.setAvailability(code, choice === FEED_CHOICE ? null : choice))}
+          onChoose={(choice) => {
+            // Picked, so his panel stays up once he is off the list of those set by hand.
+            pick(code);
+            void change.run(() =>
+              choice === FEED_CHOICE ? seam.setAvailability(code, null) : isSidelineKind(choice) ? seam.setAvailability(code, "out", choice) : seam.setAvailability(code, choice),
+            );
+          }}
         />
+        <Problem problem={change.problem} />
         <p className="text-soft">{autoTeamReadsWords}</p>
       </div>
     </Panel>

@@ -2,16 +2,19 @@ import { beforeEach, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { MutationCtx } from "../../../convex/_generated/server";
-import type { Period } from "../../../convex/scouting/periods";
+import { lastGameweeksTotals, periodPointsIn } from "../../../convex/scouting/period";
+import { PERIOD_GAMEWEEKS, type Period } from "../../../convex/scouting/periods";
 import { inTenths } from "../../../convex/scoring/values";
+import { siteDeadline } from "../../../convex/scoring/siteVersions";
 import { WEEK_MS } from "../../../convex/shared/time";
 import { COMMISSIONER, actingAs, type TestConvex, ANN } from "../../support/convex/leagues.harness";
-import { ARSENAL, CHELSEA, PALMER, SAKA, completeRecord, insertLockedStatus } from "../../support/convex/footballRows.harness";
+import { ARSENAL, CHELSEA, PALMER, PL_GAMEWEEKS, SAKA, completeRecord, insertGameweekStarts, insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { playersListed } from "../../support/convex/playersList.harness";
 import { holdSeasonTotals, scoutingLeague } from "../../support/convex/scouting.harness";
-import { FPL_SEASON } from "../../support/recorded/plSeasons.payloads";
-import { at } from "../../support/convex/seasonPoints.harness";
-import { holdExampleScoring } from "../../support/convex/siteScoring.harness";
+import { RECORDED_SEASON } from "../../support/recorded/season.payloads";
+import { at, GOALS_AT_9 } from "../../support/convex/seasonPoints.harness";
+import { documentsReadBy, SLOW_TEST } from "../../support/convex/test.harness";
+import { holdExampleScoring, holdSiteScoring } from "../../support/convex/siteScoring.harness";
 
 // Scouting's period (#1028, story 3; Craig, 9 Nov 2026, on #1028, answer 5): the list, his per-90
 // panel and Compare over the last 4 or 6 finished Premier League gameweeks, a match he missed
@@ -48,6 +51,7 @@ const thisSeason = () =>
       if (gameweek <= 6) await fullTime(ctx, gameweek);
       await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, gameweek, gameweek === 7 ? { minutes: 90, goals_scored: 5 } : sakaIn(gameweek)));
     }
+    await insertGameweekStarts(ctx, match(7).kickoff);
     await ctx.db.insert("playerMatchStats", completeRecord(PALMER.code, 1, { minutes: 90, goals_scored: 1 }));
     await holdSeasonTotals(ctx, SAKA.code, { minutes: 630, goals_scored: 9 });
   });
@@ -71,6 +75,54 @@ test("a player who missed the period's matches has 0 minutes there, and no point
   expect(palmer.figures.minutes).toBe(0);
   expect(palmer.points).toBeNull();
   expect((await rowOf("last6", PALMER.code)).figures).toMatchObject({ minutes: 90, goals: 1 });
+});
+
+test("read for a few players only, each man's points come out as the list's, and nobody else's records are read", async () => {
+  await thisSeason();
+  const read = await t.run(async (ctx) => {
+    const last = await lastGameweeksTotals(ctx, PERIOD_GAMEWEEKS.last6, [SAKA.code]);
+    return { gameweeks: last.gameweeks, players: [...last.totals.keys()], points: (await periodPointsIn(ctx, leagueId, last))(SAKA.code, ["W"], undefined) };
+  });
+  const { points } = await rowOf("last6", SAKA.code);
+  expect(points).not.toBeNull();
+  expect(read).toEqual({ gameweeks: [1, 2, 3, 4, 5, 6], players: [SAKA.code], points });
+});
+
+/** A whole season of ten matches a gameweek, all finished, Arsenal playing in the first of each. */
+const wholeSeason = () =>
+  t.run(async (ctx) => {
+    for (let gameweek = 1; gameweek <= PL_GAMEWEEKS; gameweek++) {
+      for (let game = 0; game < 10; game++) {
+        const code = gameweek * 100 + game;
+        const clubs = game === 0 ? {} : { homeClubCode: 500 + game, awayClubCode: 600 + game };
+        await ctx.db.insert("fixtures", { ...match(gameweek), code, ...clubs });
+        await fullTime(ctx, code);
+      }
+      await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, gameweek * 100, { minutes: 90, goals_scored: 1 }));
+    }
+    await insertGameweekStarts(ctx, match(PL_GAMEWEEKS).kickoff);
+    await holdSeasonTotals(ctx, SAKA.code, { minutes: 90 * PL_GAMEWEEKS });
+  });
+const lastSixOf = (...codes: number[]) => documentsReadBy(t, async (ctx) => [...(await lastGameweeksTotals(ctx, PERIOD_GAMEWEEKS.last6, codes)).totals.values()]);
+
+test("a few players' last 6 gameweeks read those gameweeks' matches, and a man's records in his own club's, never the season's", SLOW_TEST, async () => {
+  await wholeSeason();
+  const none = (await lastSixOf()).documents;
+  const { output, documents } = await lastSixOf(SAKA.code);
+  expect(output).toMatchObject([{ minutes: 540, goals_scored: 6 }]);
+  // The season's gameweek starts, 6 gameweeks of 10 matches and their statuses, and the season's own two rows.
+  expect(none).toBeLessThanOrEqual(PL_GAMEWEEKS + 6 * 10 * 2 + 4);
+  // His own row, and one record a gameweek.
+  expect(documents - none).toBe(1 + 6);
+});
+
+test("a man who changed clubs in the last 6 gameweeks keeps his matches for the old one", async () => {
+  await thisSeason();
+  await t.run(async (ctx) => {
+    const saka = (await ctx.db.query("players").collect()).find(({ code }) => code === SAKA.code)!;
+    await ctx.db.patch("players", saka._id, { clubCode: ARSENAL.code + 1000 });
+  });
+  expect((await lastSixOf(SAKA.code)).output).toMatchObject([{ minutes: 540, goals_scored: 4 }]);
 });
 
 test("the season keeps the season's totals, and the points column is the season points", async () => {
@@ -109,24 +161,38 @@ test("his per-90 panel and Compare are over the period too", async () => {
   expect([saka.minutes, palmer.minutes]).toEqual([360, 0]);
 });
 
-test("before the season's first match, they are last season's final gameweeks, under the site's set as it stands, with no override", async () => {
-  const LAST_KICKOFF = Date.parse("2025-08-16T14:00:00Z");
-  await t.run(async (ctx) => {
-    // 2026/27's first match is still to come; last season's 34 to 38 are held, the feed sending none.
+/** Before 2026/27's first match: last season's 34 to 38 are held, the feed sending none, and Saka
+ *  scored in each. */
+const beforeTheSeason = () =>
+  t.run(async (ctx) => {
+    const LAST_KICKOFF = Date.parse("2025-08-16T14:00:00Z");
     await ctx.db.insert("fixtures", match(1));
     for (let gameweek = 34; gameweek <= 38; gameweek++) {
       const last = match(gameweek, LAST_KICKOFF, KICKOFF);
       await ctx.db.insert("fixtures", last);
       await fullTime(ctx, last.code);
-      await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, last.code, { minutes: 90, goals_scored: 1 }));
+      await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, last.code, { minutes: 90, goals_scored: 1 }, { season: 2025 }));
     }
-    await holdSeasonTotals(ctx, SAKA.code, { minutes: 450, goals_scored: 5 }, FPL_SEASON - 1);
-    await ctx.db.insert("pointsOverrides", { leagueId, gameweek: 38, fixtureCode: 138, playerCode: SAKA.code, points: 20, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF });
+    await holdSeasonTotals(ctx, SAKA.code, { minutes: 450, goals_scored: 5 }, RECORDED_SEASON - 1);
   });
+const LAST_FOUR_POINTS = inTenths(4 * at({ minutes: 90, goals_scored: 1 }, "W"));
+
+test("before the season's first match, they are last season's final gameweeks, under the site's set as it stands, with no override", async () => {
+  await beforeTheSeason();
+  await t.run((ctx) =>
+    ctx.db.insert("pointsOverrides", { leagueId, gameweek: 38, fixtureCode: 138, playerCode: SAKA.code, points: 20, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF }),
+  );
   expect((await listOver("last4")).periodGameweeks).toEqual([35, 36, 37, 38]);
   const saka = await rowOf("last4", SAKA.code);
   expect(saka.figures).toMatchObject({ minutes: 360, goals: 4 });
-  expect(saka.points).toBe(inTenths(4 * at({ minutes: 90, goals_scored: 1 }, "W")));
+  expect(saka.points).toBe(LAST_FOUR_POINTS);
+});
+
+test("before the season's first match, a patch waiting for gameweek 1 doesn't price them yet (S14.28)", async () => {
+  await beforeTheSeason();
+  await t.run((ctx) => holdSiteScoring(ctx, { scoring: structuredClone(GOALS_AT_9), kind: "patch", at: siteDeadline(KICKOFF) }));
+  expect(at({ minutes: 90, goals_scored: 1 }, "W", GOALS_AT_9)).not.toBe(at({ minutes: 90, goals_scored: 1 }, "W"));
+  expect((await rowOf("last4", SAKA.code)).points).toBe(LAST_FOUR_POINTS);
 });
 
 test("with no gameweek finished, the period counts none", async () => {

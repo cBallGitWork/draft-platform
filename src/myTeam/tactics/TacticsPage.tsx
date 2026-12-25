@@ -1,7 +1,8 @@
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
+import { NoTeam } from "../../ui/NoTeam";
 import { Loading, PanelNote } from "../../ui/Panel";
 import { useMinute } from "../../shared/useMinute";
-import { NoTeam, TeamPage } from "../header/TeamHeader";
+import { TeamPage } from "../header/TeamHeader";
 import { LineupEditor } from "./LineupEditor";
 import type { MyTeamSeam } from "../seam";
 import { seasonOverWords, TACTICS_TITLE, tacticsLoadingWords } from "./words";
@@ -30,7 +31,7 @@ function TacticsBody({ league, teamName, seam, selected }: { league: LeagueSumma
   return (
     <TeamPage league={league} teamName={teamName} seam={seam}>
       {/* Keyed by the gameweek, so a deadline passing mid-edit starts the next one afresh. */}
-      <LineupEditor key={tactics.gameweek} league={league} teamName={teamName} tactics={tactics} seam={seam} opened={selected} now={now} />
+      <LineupEditor key={tactics.gameweek} league={league} tactics={tactics} seam={seam} opened={selected} now={now} />
     </TeamPage>
   );
 }

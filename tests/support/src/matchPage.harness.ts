@@ -1,11 +1,11 @@
 // The match page's tests' one match (#45; spec/10, The match page): Arsenal v Chelsea, live, and
 // the app opened at it. The page's tests share it across files.
 
-import type { MatchMan, MatchPageData } from "../../../src/premierLeague/seam";
-import { matchPath } from "../../../src/premierLeague/paths";
+import type { MatchMan, MatchPageData } from "../../../src/competition/seam";
+import { matchPath } from "../../../src/competition/paths";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { NO_SUB } from "../../../convex/match/matchSubs";
-import { ARSENAL, CHELSEA, type PremierLeagueData } from "./premierLeague.harness";
+import { ARSENAL, CHELSEA, type CompetitionData } from "./competition.harness";
 import { manager, openApp } from "./shell.harness";
 import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "./teams.harness";
 
@@ -16,6 +16,7 @@ export const FIXTURE = 2645271;
 export const man = (playerCode: number, name: string, side: MatchMan["side"], more: Partial<MatchMan> = {}): MatchMan => ({
   playerCode,
   name,
+  clubNumber: null,
   position: "CM",
   side,
   started: true,
@@ -23,10 +24,12 @@ export const man = (playerCode: number, name: string, side: MatchMan["side"], mo
   played: true,
   sub: NO_SUB,
   ownerTeamName: null,
+  onWaivers: false,
   mine: more.ownerTeamName === MY_TEAM_NAME,
   marks: { goals: 0, assists: 0, yellowCards: 0, redCards: 0 },
   statLine: null,
   statPoints: null,
+  otherPoints: [],
   points: null,
   counts: (more.ownerTeamName ?? null) !== null,
   ...more,
@@ -47,7 +50,7 @@ export const matchOf = (more: Partial<MatchPageData> = {}): MatchPageData => ({
   kickoff: Date.now() - HOUR_MS,
   home: ARSENAL,
   away: CHELSEA,
-  score: { state: "live", homeGoals: 2, awayGoals: 1, minutes: 67, clockLabel: "67'12" },
+  score: { state: "live", homeGoals: 2, awayGoals: 1, minutes: 67 },
   men: MEN,
   scorers: { home: [], away: [] },
   pointsProblem: null,
@@ -66,4 +69,4 @@ export const matchOf = (more: Partial<MatchPageData> = {}): MatchPageData => ({
   ...more,
 });
 
-export const openMatch = (premierLeague: PremierLeagueData, path = matchPath(FIXTURE)) => openApp(path, manager, { premierLeague });
+export const openMatch = (competition: CompetitionData, path = matchPath(FIXTURE)) => openApp(path, manager, { competition });

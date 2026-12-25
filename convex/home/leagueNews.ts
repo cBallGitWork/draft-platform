@@ -1,10 +1,16 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
-import { namedPlayer, pinnedLetter, tradedSide } from "../schema";
+import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
+import { positionsNow } from "../positions/playerPositions";
+import { clubRecord, namedPlayer, pinnedLetter, position, tradedSide } from "../schema";
 import { takeAllOrThrow, takeShown } from "../shared/cappedRead";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
+import { clubsByCode } from "../football/clubs/players";
+import { readOnce } from "../shared/readOnce";
 import { isListedMove, LISTED_MOVES, newestFirst, playerMoveKind } from "../squads/squadPlace";
+import { shownPlayer } from "../trades/tradedPlayers";
+import { moveGameweekOf } from "./glance";
 
 // League home's News tab (#1356; spec/12, League home; docs/design/approved/home/, The News tab):
 // every team's completed moves, newest first, over the whole season, from the squad events Mail and
@@ -14,7 +20,8 @@ import { isListedMove, LISTED_MOVES, newestFirst, playerMoveKind } from "../squa
 // moves. For anyone with a part in the league.
 //
 // Paged, never read whole: each call reads up to NEWS_READ_OF_EACH_KIND of each kind older than its
-// cursor, by the league's kind-and-time index, and returns those it has read every row down to.
+// cursor, by the league's kind-and-time index, and returns those it has read every row down to. Each
+// player on the page's NEWS_PAGE moves is then read once, for his position and club now.
 
 /** How many moves a page shows at most. */
 export const NEWS_PAGE = 20;
@@ -32,7 +39,7 @@ type SquadMoveKind = Infer<typeof squadMoveKind>;
 const newsCursor = v.object({ at: v.number(), filed: v.number() });
 type NewsCursor = Infer<typeof newsCursor>;
 
-const playerNewsMove = v.object({
+const filedPlayerMove = v.object({
   at: v.number(),
   /** When it was filed, which orders two moves at the same instant. */
   filed: v.number(),
@@ -53,7 +60,7 @@ const playerNewsMove = v.object({
 
 /** A trade that went through, as one row (#1491): the offering team and what it gave, the team it
  *  went to and what came back, as named then. */
-const tradeNewsMove = v.object({
+const filedTrade = v.object({
   at: v.number(),
   filed: v.number(),
   kind: v.literal("tradeMade"),
@@ -66,7 +73,21 @@ const tradeNewsMove = v.object({
   gets: tradedSide,
 });
 
-const newsMove = v.union(playerNewsMove, tradeNewsMove);
+/** A move as its event files it. */
+type FiledMove = Infer<typeof filedPlayerMove> | Infer<typeof filedTrade>;
+
+/** A player in a move, by the name it was filed with, his main position and club now: each null
+ *  while no feed has named one, or for a man the football data has lost. */
+const newsPlayer = namedPlayer.extend({ position: v.union(position, v.null()), club: v.union(clubRecord, v.null()) });
+export type NewsPlayer = Infer<typeof newsPlayer>;
+const newsSide = tradedSide.omit("players").extend({ players: v.array(newsPlayer) });
+/** The gameweek the move was made for (glance.ts's `moveGameweekOf`). */
+const moveGameweek = v.union(v.number(), v.null());
+
+const newsMove = v.union(
+  filedPlayerMove.omit("joined", "left").extend({ joined: v.union(newsPlayer, v.null()), left: v.union(newsPlayer, v.null()), gameweek: moveGameweek }),
+  filedTrade.omit("gives", "gets").extend({ gives: newsSide, gets: newsSide, gameweek: moveGameweek }),
+);
 export type NewsMove = Infer<typeof newsMove>;
 
 export const leagueNews = v.object({
@@ -112,8 +133,8 @@ async function kindBelow(ctx: QueryCtx, leagueId: Id<"leagues">, kind: SquadMove
   return { rows: [...sameInstant.filter((row) => below(row, before)), ...older.rows], more: older.more };
 }
 
-/** The move as the News tab lists it. */
-function moveOf({ _id, _creationTime, at, event }: Row): NewsMove {
+/** The move its event files. */
+function moveOf({ _id, _creationTime, at, event }: Row): FiledMove {
   // Only squad moves were read; any other is a bug in the read.
   if (!isListedMove(event)) throw new Error(`League event ${_id} is a ${event.kind}, not a listed squad move`);
   if (event.kind === "tradeMade") {
@@ -124,10 +145,13 @@ function moveOf({ _id, _creationTime, at, event }: Row): NewsMove {
   const done = { at, filed: _creationTime, kind: event.kind, teamId: event.teamId, teamName: event.teamName, fromTeamId: null, fromTeamName: null };
   switch (event.kind) {
     case "playerAssigned":
+    case "playerDrafted":
       return { ...done, joined: player, left: null, toWaivers: null };
     case "playerMoved":
       return { ...done, joined: player, left: null, toWaivers: null, fromTeamId: event.fromTeamId, fromTeamName: event.fromTeamName };
     case "playerReleased":
+    // Out of the football data, though still on the team (S15.22): the screen says which.
+    case "playerLostFromData":
       return { ...done, joined: null, left: player, toWaivers: null };
     case "playerDropped":
       return { ...done, joined: null, left: player, toWaivers: event.toWaivers };
@@ -146,20 +170,41 @@ function moveOf({ _id, _creationTime, at, event }: Row): NewsMove {
 
 /** Whether the drop is the one a claim or a pickup made, at the same instant for the same team: that
  *  move's row already names him, so his drop has no row of its own, as it has no letter. */
-const madeFor = (drop: NewsMove, joining: readonly NewsMove[]) =>
+const madeFor = (drop: FiledMove, joining: readonly FiledMove[]) =>
   drop.kind === "playerDropped" &&
   joining.some((move) => (move.kind === "playerClaimed" || move.kind === "playerPickedUp") && move.at === drop.at && move.teamId === drop.teamId && move.left?.playerCode === drop.left?.playerCode);
 
 /** Whether the move names the team: the one a player joined or left, the one a move took him from,
  *  or either side of a trade. */
-const names = (move: NewsMove, teamId: Id<"teams">) => move.teamId === teamId || (move.kind === "tradeMade" ? move.otherTeamId : move.fromTeamId) === teamId;
+const names = (move: FiledMove, teamId: Id<"teams">) => move.teamId === teamId || (move.kind === "tradeMade" ? move.otherTeamId : move.fromTeamId) === teamId;
 
 /** The claims and pickups at the instant of a page's cursor, already shown above it, whose drops may
  *  sit below it. */
-async function joiningAt(ctx: QueryCtx, leagueId: Id<"leagues">, before: NewsCursor | null): Promise<NewsMove[]> {
+async function joiningAt(ctx: QueryCtx, leagueId: Id<"leagues">, before: NewsCursor | null): Promise<FiledMove[]> {
   if (before === null) return [];
   const read = await Promise.all((["playerClaimed", "playerPickedUp"] as const).map((kind) => kindAt(ctx, leagueId, kind, before.at)));
   return read.flat().map(moveOf);
+}
+
+/** A page's moves as the News tab lists them: each with its gameweek, and each player with his
+ *  position and club. */
+async function listed(ctx: QueryCtx, league: Doc<"leagues">, moves: readonly FiledMove[]): Promise<NewsMove[]> {
+  const gameweekOf = moveGameweekOf(league, await leagueDeadlines(ctx, league._id));
+  const positionsOf = await positionsNow(ctx, league._id);
+  const clubOf = clubsByCode(ctx);
+  const heldNow = readOnce((code: number) => shownPlayer(ctx, code, positionsOf, clubOf));
+  const named = async (player: Infer<typeof namedPlayer>): Promise<NewsPlayer> => {
+    const held = await heldNow(player.playerCode);
+    return { ...player, position: held?.position ?? null, club: held?.club ?? null };
+  };
+  const side = async ({ players, picks }: Infer<typeof tradedSide>) => ({ players: await Promise.all(players.map(named)), picks });
+  return Promise.all(
+    moves.map(async (move) => {
+      const gameweek = gameweekOf(move.at);
+      if (move.kind === "tradeMade") return { ...move, gameweek, gives: await side(move.gives), gets: await side(move.gets) };
+      return { ...move, gameweek, joined: move.joined && (await named(move.joined)), left: move.left && (await named(move.left)) };
+    }),
+  );
 }
 
 /** A page of the league's moves below `before`, newest first: those of `kind` only, and those
@@ -190,7 +235,7 @@ export const ofLeague = query({
     const moves = shown.slice(0, NEWS_PAGE);
     const last = moves.at(-1);
     return {
-      moves,
+      moves: await listed(ctx, league, moves),
       older: cut && last ? { at: last.at, filed: last.filed } : end && cursorOf(end),
       teams: (await teamsOf(ctx, leagueId)).map((team) => ({ teamId: team._id, teamName: team.name })),
       pinnedLetter: league.pinnedLetter ?? null,

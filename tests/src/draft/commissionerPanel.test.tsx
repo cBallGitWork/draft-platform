@@ -4,7 +4,7 @@
 // the selected player for the team on the clock (#1475), and sets the pick time only while paused
 // (Craig, 5 Nov 2026, on #1101).
 
-import { act, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { MINUTE_MS, SECOND_MS } from "../../../convex/shared/time";
@@ -31,8 +31,8 @@ import {
   whilePausedWords,
   youPickForWords,
 } from "../../../src/draft/words";
-import { DRAFT_PATH } from "../../../src/frame/menu";
-import { SETTINGS_DRAFT_HASH, settingsPath } from "../../../src/leagueSettings/paths";
+import { COMMISSIONER_SETTINGS_PATH, DRAFT_PATH } from "../../../src/frame/menu";
+import { SETTINGS_DRAFT_HASH } from "../../../src/leagueSettings/paths";
 import { commissionerView, draftOrder, emptyBoard, liveDraft, type DraftData } from "../../support/src/draft.harness";
 import { RICE } from "../../support/src/scoutingScreen.harness";
 import { coCommissioned, commissioner, league, manager, managerIn, openApp, panel } from "../../support/src/shell.harness";
@@ -78,10 +78,10 @@ describe("before the start", () => {
     expect(app.draft.changes.start).toHaveBeenCalledWith(league.leagueId);
   });
 
-  it("Change the start opens League settings' draft panel, the start date's home (#1476)", async () => {
+  it("Change the start opens Commissioner > Settings' draft panel, the start date's home (#1476)", async () => {
     openAs(commissioner);
     const link = within(await commissionerPanel()).getByRole("link", { name: changeStartWords });
-    expect(link.getAttribute("href")).toBe(`${settingsPath(league.leagueId)}#${SETTINGS_DRAFT_HASH}`);
+    expect(link.getAttribute("href")).toBe(`${COMMISSIONER_SETTINGS_PATH}#${SETTINGS_DRAFT_HASH}`);
   });
 
   it("offers no Change the start once the draft runs", async () => {
@@ -129,7 +129,16 @@ describe("while it runs", () => {
     await userEvent.click(await button(pauseWords));
     expect(app.draft.changes.pause).toHaveBeenCalledWith(league.leagueId);
     await userEvent.click(await button(undoLastWords));
-    expect(app.draft.changes.undo).toHaveBeenCalledWith(league.leagueId);
+    expect(app.draft.changes.undo).toHaveBeenCalledWith(league.leagueId, oneTaken.picks[0].pick);
+  });
+
+  it("says when the last pick was made in a slow draft only", async () => {
+    const lastPickAt = Date.UTC(2026, 10, 15, 9, 14);
+    openAs(commissioner, { draft: liveDraft(), board: { ...oneTaken, pickSeconds: 8 * 60 * 60, lastPickAt } });
+    expect(within(await commissionerPanel()).getByText("Last pick: Team 1 took Saka ARS, 1.01, at 9.14am")).toBeTruthy();
+    cleanup();
+    openAs(commissioner, { draft: liveDraft(), board: { ...oneTaken, lastPickAt } });
+    expect(within(await commissionerPanel()).getByText("Last pick: Team 1 took Saka ARS, 1.01")).toBeTruthy();
   });
 
   // The 10 seconds after the last pick, before the draft ends (#1458): no team is on the clock.
@@ -137,7 +146,7 @@ describe("while it runs", () => {
     const ending: DraftState = { status: "ending", startedAt: Date.now() - MINUTE_MS, rounds: 1, order: draftOrder, picksMade: 1, endsAt: Date.now() + 5 * SECOND_MS, pausedAt: undefined, ownPickBy: null };
     const app = openAs(commissioner, { draft: ending, board: oneTaken });
     await userEvent.click(await button(undoLastWords));
-    expect(app.draft.changes.undo).toHaveBeenCalledWith(league.leagueId);
+    expect(app.draft.changes.undo).toHaveBeenCalledWith(league.leagueId, oneTaken.picks[0].pick);
     expect(within(await commissionerPanel()).getByRole("button", { name: pauseWords })).toBeTruthy();
     expect(within(await commissionerPanel()).queryByRole("button", { name: /^Pick for/ })).toBeNull();
   });
@@ -184,7 +193,7 @@ describe("while it runs", () => {
       const app = openAs(commissioner, { draft: liveDraft(), board: oneTaken, players: [RICE] });
       await select("Rice");
       await userEvent.click(await pickFor());
-      expect(app.draft.changes.pickFor).toHaveBeenCalledWith(league.leagueId, draftOrder[1].teamId, RICE.code);
+      expect(app.draft.changes.pickFor).toHaveBeenCalledWith(league.leagueId, draftOrder[1].teamId, liveDraft().onTheClock.pick, RICE.code);
       expect(app.draft.changes.makePick).not.toHaveBeenCalled();
       expect(screen.queryByRole("button", { name: draftPlayerWords("Rice") })).toBeNull();
     });
@@ -193,7 +202,7 @@ describe("while it runs", () => {
       const app = openAs(commissioner, { draft: liveDraft({ paused: true }), board: oneTaken, players: [RICE] });
       await select("Rice");
       await userEvent.click(await pickFor());
-      expect(app.draft.changes.pickFor).toHaveBeenCalledWith(league.leagueId, draftOrder[1].teamId, RICE.code);
+      expect(app.draft.changes.pickFor).toHaveBeenCalledWith(league.leagueId, draftOrder[1].teamId, liveDraft().onTheClock.pick, RICE.code);
     });
 
     it("is greyed by the team on the clock's squad rules, not his own, saying why", async () => {

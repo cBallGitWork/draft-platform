@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin-DubiousGoals</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;600;700&amp;family=Archivo:wdth,wght@125,800&amp;display=swap">
+<style>
+body{margin:0;background:#111214}
+a{color:#ffffff;text-decoration:none}a:hover{text-decoration:underline;text-decoration-color:#6bfdfa}
+button,select,input{font-family:inherit;font-size:13px;border-radius:0}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #6bfdfa;outline-offset:2px}
+.disp{font-family:'Archivo','Archivo Narrow',sans-serif;font-weight:800;font-stretch:125%}
+.fig{color:#ffe600;font-weight:700}
+.soft{color:#caced4}
+.muted{color:#a1a5ab}
+.ev{color:#ff9b3d}
+.chip{display:inline-block;min-width:30px;padding:0 3px;box-sizing:border-box;text-align:center;font-size:11px;line-height:16px;font-weight:700}
+.panel{background:rgba(26,27,31,0.84);box-shadow:inset 0 1px 0 #34363c}
+.plate{background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px}
+.plate h2{margin:0;font-size:15px;font-weight:700}
+.plate .aside{margin-left:auto;color:#caced4}
+.tb{width:100%;border-collapse:collapse;table-layout:fixed}
+.tb th{text-align:left;font-weight:600;padding:0 12px;height:24px;background:#caced4;color:#111214;white-space:nowrap}
+.tb td{padding:0 12px;height:28px;box-shadow:inset 0 -1px 0 #111214;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line{display:flex;align-items:center;gap:12px;min-height:28px;padding:0 12px;box-shadow:inset 0 -1px 0 #111214}
+.body{padding:12px;display:flex;flex-direction:column;gap:8px}
+.well{display:inline-flex;align-items:center;height:32px;padding:0 10px;box-sizing:border-box;background:#050608;box-shadow:inset 0 2px 0 #050608,inset 0 -2px 0 #34363c,0 0 0 1px #caced4;color:#ffffff;border:0}
+.num{width:56px;text-align:right}
+.sec{height:32px;padding:0 12px;background:#2a1f86;border:1px solid #caced4;color:#ffffff}
+.act{height:32px;padding:0 16px;background:#ffffff;color:#111214;border:0;box-shadow:inset 0 2px 0 #ffffff,inset 0 -2px 0 #b9bcc4;font-weight:600}
+.x{width:28px;height:28px;background:none;border:0;color:#caced4;font-size:15px}
+.field{display:flex;align-items:center;gap:8px}
+.field label{flex:1 1 auto;color:#caced4}
+.seg{display:flex}
+.seg button{height:44px;padding:0 12px;border:0;border-left:1px solid #110a4a;background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;color:#caced4}
+.seg button[aria-checked="true"]{background:#111214;box-shadow:inset 0 2px 0 #110a4a,inset 0 -2px 0 #6a5fe0;color:#ffffff;font-weight:600}
+.flt{display:flex;box-shadow:inset 0 -1px 0 #34363c}.flt a{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;color:#caced4;border-right:1px solid #111214}.flt a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
+.flt{display:flex;box-shadow:inset 0 -1px 0 #34363c}.flt a{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;color:#caced4;border-right:1px solid #111214}.flt a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
+.pick{display:flex;align-items:center;gap:10px;min-height:32px;padding:0 12px;box-shadow:inset 0 -1px 0 #111214}.dot{width:16px;height:16px;border-radius:50%;box-sizing:border-box;box-shadow:inset 0 0 0 2px #caced4;background:#050608;flex:none}.dot.on{box-shadow:inset 0 0 0 2px #6bfdfa,inset 0 0 0 5px #050608;background:#6bfdfa}
+.swatch{width:20px;height:20px;display:inline-block;box-shadow:0 0 0 1px #caced4}
+</style>
+</helmet>
+<div style="width: 1440px; box-sizing: border-box; background-color: #111214; background-image: radial-gradient(ellipse 90% 60% at 50% 0%, rgba(70, 96, 84, 0.22), rgba(70, 96, 84, 0) 70%); font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 13px; line-height: 20px; color: #ffffff; font-variant-numeric: tabular-nums; padding-bottom: 16px">
+
+<header style="background: #173a94; box-shadow: inset 0 2px 0 #4a6cc8, inset 0 -2px 0 #001a5e; display: flex; align-items: stretch; min-height: 44px; padding: 0 16px">
+  <div class="disp" style="display: flex; align-items: center; font-size: 15px; padding-right: 16px">Draft Manager</div>
+  <button style="display: flex; align-items: center; gap: 8px; background: none; border: 0; border-left: 1px solid #001a5e; border-right: 1px solid #001a5e; color: #ffffff; padding: 0 12px"><span class="soft">League:</span><span style="font-weight: 600">Tim Hortons Pro League</span></button>
+  <nav aria-label="Main" style="display: flex; align-items: stretch">
+    <sc-for list="{{ menu }}" as="m" hint-placeholder-count="8">
+      <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">{{m.name}}<sc-if value="{{ m.count }}" hint-placeholder-val="{{ false }}"><span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-size: 13px; font-weight: 700; padding: 0 5px; line-height: 18px">{{m.count}}</span></sc-if></a>
+    </sc-for>
+  </nav>
+  <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+    <button style="height: 32px; padding: 0 16px; background: #ffffff; color: #111214; border: 0; box-shadow: inset 0 2px 0 #ffffff, inset 0 -2px 0 #b9bcc4; font-size: 15px; font-weight: 600">Continue</button>
+    <button style="background: none; border: 0; color: #ffffff">Sign out</button>
+  </div>
+</header>
+
+<main style="padding: 8px 16px 0">
+  <div style="background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: stretch; min-height: 52px; padding-left: 16px">
+    <h1 class="disp" style="margin: 0 24px 0 0; font-size: 26px; line-height: 32px; align-self: center">Admin dashboard</h1>
+    <nav aria-label="Admin dashboard" style="display: flex">
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Positions <span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">7</span></a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Clubs <span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">1</span></a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Matches</a>
+      <a href="#" aria-current="page" style="display: flex; align-items: center; padding: 0 16px; font-weight: 600; border-left: 1px solid #110a4a; box-shadow: inset 0 -3px 0 #6bfdfa">Dubious goals <span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">6</span></a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Feeds</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Feedback</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Availability</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a; border-right: 1px solid #110a4a">Settings</a>
+    </nav>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 552px 840px; column-gap: 8px; align-items: start; margin-top: 8px">
+    <section class="panel" aria-labelledby="dg-list">
+      <div class="plate"><h2 id="dg-list">Waiting for you</h2><span class="aside">The rules' pick counts until you settle it</span></div>
+      <table class="tb" aria-label="Goals with no official assist the rules couldn't settle">
+        <colgroup><col style="width: 178px"><col style="width: 92px"><col style="width: 98px"><col><col style="width: 56px"></colgroup>
+        <thead><tr><th>Goal</th><th>For</th><th>Match</th><th>Rules' pick</th><th>Locks</th></tr></thead>
+        <tbody>
+          <sc-for list="{{ goals }}" as="g" hint-placeholder-count="6">
+            <tr style="background: {{g.bg}}; box-shadow: {{g.edge}}">
+              <td><span class="muted" style="display: inline-block; width: 20px; text-align: right; margin-right: 6px">{{g.no}}</span><a href="#" style="font-weight: 600">{{g.scorer}}</a> <span class="soft">{{g.min}}</span></td>
+              <td class="soft">{{g.club}}</td>
+              <td class="soft">{{g.match}}</td>
+              <td>{{g.pick}}</td>
+              <td class="soft">{{g.locks}}</td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="panel" aria-labelledby="dg-goal">
+      <div class="plate"><h2 id="dg-goal">22 Kaoru Mitoma 34', Brighton</h2><span class="aside">Brighton 2–1 Fulham, Premier League, full time 15:52</span></div>
+      <div style="display: grid; grid-template-columns: 1fr 300px">
+        <div style="box-shadow: inset -1px 0 0 #111214">
+          <div class="line" style="background: #caced4; color: #111214; font-weight: 600; min-height: 24px">Around the goal, from Sportmonks</div>
+          <sc-for list="{{ lines }}" as="l" hint-placeholder-count="6">
+            <div class="line" style="align-items: flex-start; padding-top: 4px; padding-bottom: 4px; background: {{l.bg}}"><span class="fig" style="width: 28px; flex: none">{{l.min}}</span><span style="color: {{l.ink}}">{{l.text}}</span></div>
+          </sc-for>
+          <div class="body">
+            <div><span class="soft">The rules' pick:</span> <span style="font-weight: 600">Carlos Baleba</span></div>
+            <div class="soft">His corner, with a touch off a Fulham defender on the way. A small touch keeps his assist and a real clearance doesn't; the commentary can't tell which this was.</div>
+          </div>
+        </div>
+        <div>
+          <div class="line" style="background: #caced4; color: #111214; font-weight: 600; min-height: 24px">Who made it, Brighton</div>
+          <div role="radiogroup" aria-label="Who assisted Kaoru Mitoma's goal">
+            <sc-for list="{{ players }}" as="p" hint-placeholder-count="6">
+              <div class="pick" role="radio" aria-checked="{{p.on}}"><span class="{{p.cls}}"></span><span class="muted" style="width: 20px; text-align: right">{{p.no}}</span><span style="font-weight: {{p.weight}}">{{p.name}}</span><span class="muted" style="margin-left: auto">{{p.note}}</span></div>
+            </sc-for>
+          </div>
+          <div class="body">
+            <div><button class="act">Settle it</button></div>
+            <div class="muted">Locks at 18:52 if you don't. The pick then stands in every league.</div>
+          </div>
+        </div>
+      </div>
+      <div class="line" style="background: #caced4; color: #111214; font-weight: 600; min-height: 24px">Where to check, in this order</div>
+      <div class="body" style="gap: 4px">
+        <sc-for list="{{ reads }}" as="r" hint-placeholder-count="5">
+          <div style="display: flex; gap: 10px"><span class="muted" style="width: 14px">{{r.n}}</span><sc-if value="{{ r.link }}" hint-placeholder-val="{{ false }}"><a href="#" style="text-decoration: underline; text-decoration-color: #6bfdfa">{{r.name}} ↗</a></sc-if><sc-if value="{{ !r.link }}" hint-placeholder-val="{{ true }}"><span>{{r.name}}</span></sc-if><span class="muted">{{r.note}}</span></div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const menu = ['Home', 'My team', 'Matchup', 'Table', 'Scouting', 'Trades', 'Football', 'Mail'].map((name) => ({ name, count: name === 'Mail' ? 3 : false }));
+// scorer, minute, match, rules' pick, locks
+    const G = [
+      [22, 'Kaoru Mitoma', "34'", 'Brighton', 'BHA 2–1 FUL', 'Carlos Baleba', '18:52'],
+      [11, 'Yoane Wissa', "61'", 'Newcastle', 'NEW 1–1 EVE', 'No assist', '18:55'],
+      [10, 'Morgan Gibbs-White', "12'", "Nott'm Forest", 'NFO 3–0 BUR', 'Elliot Anderson', '18:50'],
+      [6, 'Ross McCrorie', "77'", 'Aberdeen', 'ABE 2–2 HEA', 'Kevin Nisbet', '18:58'],
+      [9, 'Ermedin Demirović', "40'", 'Stuttgart', 'VFB 1–0 SCF', 'No assist', '19:21'],
+      [11, 'Ademola Lookman', "55'", 'Atalanta', 'ATA 2–0 TOR', 'Charles De Ketelaere', '20:47']
+    ];
+    const goals = G.map(([no, scorer, min, club, match, pick, locks], i) => ({ no, scorer, min, club, match, pick, locks,
+      bg: i === 0 ? 'rgba(255, 255, 255, 0.07)' : 'transparent',
+      edge: i === 0 ? 'inset 0 -1px 0 #111214, inset 3px 0 0 #6bfdfa' : 'inset 0 -1px 0 #111214' }));
+    const L = [
+      ["32'", 'Attempt blocked. Yankuba Minteh (Brighton) right footed shot from outside the box is blocked.', 0],
+      ["33'", 'Corner, Brighton. Conceded by Calvin Bassey.', 0],
+      ["34'", "Carlos Baleba's corner from the right glances off Joachim Andersen (Fulham).", 0],
+      ["34'", 'Goal! Brighton 1, Fulham 0. Kaoru Mitoma (Brighton) left footed shot from the centre of the box to the bottom left corner.', 1],
+      ["36'", 'Foul by Sasa Lukic (Fulham).', 0]
+    ];
+    const lines = L.map(([min, text, goal]) => ({ min, text, ink: goal ? '#ffffff' : '#caced4', bg: goal ? 'rgba(255, 230, 0, 0.08)' : 'transparent' }));
+    const P = [[17, 'Carlos Baleba', "the rules' pick"], [11, 'Yankuba Minteh', ''], [14, 'Georginio Rutter', ''], [41, 'Jack Hinshelwood', ''], [13, 'Pascal Groß', ''], ['', 'No assist', '']];
+    const players = P.map(([no, name, note], i) => ({ no, name, note, on: i === 0 ? 'true' : 'false', cls: i === 0 ? 'dot on' : 'dot', weight: i === 0 ? 600 : 400 }));
+    const R = [['@OfficialFPL on X', ''], ['Sky Sports match report, key moments', ''], ["Brighton's match report", ''], ["The Premier League's matchweek blog, Reporting tab", ''], ['Sky Sports Football on YouTube', 'the highlights, up about 25 minutes after full time']];
+    const reads = R.map(([name, note], i) => ({ n: i + 1, name, note, link: i === R.length - 1 }));
+    return { menu, goals, lines, players, reads };
+  }
+}
+</script>
+</body>
+</html>

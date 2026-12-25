@@ -12,28 +12,22 @@ import { MY_TEAM_PATH, MY_TEAM_SQUAD_PATH } from "../../../../src/frame/menu";
 import { sectionTabsLabel } from "../../../../src/frame/words";
 import { meterListLabel } from "../../../../src/myTeam/header/words";
 import {
-  awayWords,
-  difficultyNotRatedWords,
   goneWords,
-  homeWords,
   lastGameweekLong,
-  nextFixtureLong,
-  noFigureWords,
   noStatsWords,
   numberLabel,
   noSquadWords,
-  noTeamWords,
   openPanelLabel,
   squadColumns,
   squadLoadingWords,
   squadTableLabel,
   SQUAD_TITLE,
-  statusNotSettledLabel,
-  whenWords,
 } from "../../../../src/myTeam/squad/words";
-import { unheldNoticeWords, unheldPlayerWords } from "../../../../src/shared/words";
-import { crestUrl } from "../../../../src/ui/ClubName";
-import { ARSENAL, UNHELD } from "../../../support/convex/footballRows.harness";
+import { whenWords } from "../../../../src/shared/when/words";
+import { nextFixtureLong } from "../../../../src/myTeam/words";
+import { awayWords, difficultyNotRatedWords, homeWords } from "../../../../src/shared/match/words";
+import { noFigureWords, noTeamWords, unheldNoticeWords, unheldPlayerWords } from "../../../../src/shared/words";
+import { UNHELD } from "../../../support/convex/footballRows.harness";
 import { columnHeadIn, expectColumnHeads } from "../../../support/src/columnHeads";
 import { commissioner, league, manager, openApp } from "../../../support/src/shell.harness";
 import { cells, KICKOFF, openSquad, PALMER, RAYA, rows, SAKA, squadOf, tacticsWith } from "../../../support/src/squadTab.harness";
@@ -86,8 +80,8 @@ describe("the rows", () => {
     await screen.findByRole("table");
 
     expect(rows().map(cells)).toEqual([
-      ["", "CAM", "Palmer CHE", noFigureWords, noFigureWords, "8", "590", "3", "4", "3", "", "1", "0", `ARS ${awayWords}`],
-      ["7", "W CAM", "Saka ARS", "42", "7", "8", "590", "3", "4", "3", "", "1", "0", `CHE ${homeWords}`],
+      ["", "AM", "Palmer CHE", noFigureWords, noFigureWords, "8", "590", "3", "4", "3", "", "1", "0", `ARS ${awayWords}`],
+      ["7", "W AM", "Saka ARS", "42", "7", "8", "590", "3", "4", "3", "", "1", "0", `CHE ${homeWords}`],
     ]);
   });
 
@@ -163,20 +157,20 @@ describe("the rows", () => {
     expect(matches.every((match) => match.className.includes("border-muted"))).toBe(true);
   });
 
-  it("put his club's crest before his club's code, and none in a next-match cell (spec/12, Club colours)", async () => {
+  it("put his club's mark before his club's code, and none in a next-match cell (spec/12, Club colours)", async () => {
     openSquad({ squad: squadOf([SAKA]) });
     await screen.findByRole("table");
     const [row] = rows();
-    expect(within(row).getByTitle("Arsenal").previousElementSibling!.getAttribute("src")).toBe(crestUrl(ARSENAL.code));
+    expect(within(row).getByTitle("Arsenal").previousElementSibling!.getAttribute("data-club-mark")).toBe("drawn");
     expect(row.querySelectorAll("[data-club-mark]")).toHaveLength(1);
   });
 
-  it("mark a player FPL holds a doubt about with the status chip's placeholder, and nobody else", async () => {
-    openSquad({ squad: squadOf([SAKA, { ...PALMER, news: "Knock - 75% chance of playing", chanceOfPlaying: 75 }]) });
+  it("S05.58: mark a player out or doubtful with his status chip's place, its words on hover, and nobody else", async () => {
+    openSquad({ squad: squadOf([SAKA, { ...PALMER, availability: "out", availabilityReason: "Red Card Suspension" }]) });
     await screen.findByRole("table");
     const [palmer, saka] = rows();
-    expect(within(palmer).getByRole("img", { name: statusNotSettledLabel })).toBeTruthy();
-    expect(within(saka).queryByRole("img", { name: statusNotSettledLabel })).toBeNull();
+    expect(within(palmer).getByTitle("Out: Red Card Suspension")).toBeTruthy();
+    expect(within(saka).queryByTitle(/Out|Doubtful/)).toBeNull();
   });
 
   it("keep one whose player the football sync doesn't hold, saying his code after the rest, under a notice (#323)", async () => {

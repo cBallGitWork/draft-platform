@@ -6,11 +6,11 @@ import { fileLetter } from "../mail/letters";
 import { reviewLetter, type ReviewWords } from "../mail/tradeLetterWords";
 import { tradeRulesOf } from "../rules/firstRules";
 import type { LeagueRules, TradeRules } from "../rules/leagueRulesShape";
-import { rulesSinceBegun } from "../rules/rulesHistory";
 import type { tradeReviewer } from "../schema/trades";
-import { teamsOf } from "../shared/leagueAccess";
+import { isAdmin, teamsOf } from "../shared/leagueAccess";
 import { leagueOffers } from "./tradeClose";
-import { leagueOf, managersOf, tradeWordsOf } from "./tradeWords";
+import { tradeRulesOnceBegun } from "./tradeShut";
+import { isInTrade, leagueOf, managersOf, tradeWordsOf, type TradeTeams } from "./tradeWords";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
 
 // Who reviews an accepted trade (spec/08 Trades; #383): under a commissioner veto, the
@@ -19,14 +19,11 @@ import { onAutoTeam } from "../lineup/autoTeamSwitch";
 // person: a change of commissioner or co-commissioner passes the trade on (#1472). Each read has a
 // pure half, so a screen reads the rules and the teams once for all its offers.
 
-/** The two teams a trade is between. */
-type TradeTeams = Pick<Doc<"tradeOffers">, "fromTeamId" | "toTeamId">;
-
 /** The managers among the league's `teams` who vote on a trade: those of the other teams, but not
  *  one on the auto team. Pure. */
 export function votersAmong(teams: readonly Doc<"teams">[], offer: TradeTeams): string[] {
   return teams.flatMap((team) =>
-    team._id === offer.fromTeamId || team._id === offer.toTeamId || onAutoTeam(team) || team.managerEmail === undefined ? [] : [team.managerEmail],
+    isInTrade(offer, team._id) || onAutoTeam(team) || team.managerEmail === undefined ? [] : [team.managerEmail],
   );
 }
 
@@ -38,19 +35,14 @@ export async function votersOn(ctx: QueryCtx, offer: Doc<"tradeOffers">): Promis
 /** The managers of a trade's two teams, among the league's `teams`. Pure. */
 export function managersAmong(teams: readonly Doc<"teams">[], offer: TradeTeams): string[] {
   return teams.flatMap((team) =>
-    (team._id === offer.fromTeamId || team._id === offer.toTeamId) && team.managerEmail !== undefined ? [team.managerEmail] : [],
+    isInTrade(offer, team._id) && team.managerEmail !== undefined ? [team.managerEmail] : [],
   );
-}
-
-/** The league's trade rules in force at `now`, not a change waiting for the next gameweek (#1473). */
-export async function tradeRulesAt(ctx: QueryCtx, leagueId: Id<"leagues">, deadlines: LeagueDeadlines, now: number): Promise<TradeRules> {
-  return tradeRulesOf(await rulesSinceBegun(ctx, leagueId, latestBegun(deadlines, now)));
 }
 
 /** Who reviews the trade under the league's rules in force at `now`, or null for nobody
  *  (`reviewUnder`). */
 export async function reviewerOf(ctx: QueryCtx, league: Doc<"leagues">, offer: Doc<"tradeOffers">, deadlines: LeagueDeadlines, now: number): Promise<ReviewWords | null> {
-  const { review } = await tradeRulesAt(ctx, league._id, deadlines, now);
+  const { review } = await tradeRulesOnceBegun(ctx, league._id, latestBegun(deadlines, now));
   return reviewUnder(review, league, review === "veto" ? await managersOf(ctx, offer) : []);
 }
 
@@ -111,6 +103,10 @@ function vetoerAmong(league: Doc<"leagues">, managersInIt: readonly string[]): s
   return [league.commissionerEmail, league.coCommissionerEmail].find((email) => email !== undefined && !managersInIt.includes(email));
 }
 
+/** Whether `email` may block a trade `reviewer` reviews: its vetoer, or the admin (S08.28); nobody
+ *  under a vote. Pure. */
+export const mayBlock = (reviewer: Infer<typeof tradeReviewer>, email: string) => reviewer.kind === "veto" && (reviewer.by === email || isAdmin(email));
+
 /** After the commissioner or co-commissioner changes, each trade in review under a veto goes to
  *  whoever holds the role now (#1472; Craig, 11 Nov 2026): he gets the review letter and may Block
  *  it, the one who left may not, and the 24 hours don't restart. With nobody left who may block
@@ -125,8 +121,8 @@ export async function passReviews(ctx: MutationCtx, leagueId: Id<"leagues">): Pr
     const now = reviewOf(by);
     await ctx.db.patch("tradeOffers", offer._id, { review: { ...review, reviewer: storedReviewer(now) } });
     const words = await tradeWordsOf(ctx, offer);
-    await fileLetter(ctx, league, "trade", await reviewersOf(ctx, offer, now), (tell) => reviewLetter(words, now, review.endsAt, tell), undefined, {
-      offer: offer._id,
+    await fileLetter(ctx, league, "trade", await reviewersOf(ctx, offer, now), (tell) => reviewLetter(words, now, review.endsAt, tell), {
+      link: { offer: offer._id },
     });
   }
 }

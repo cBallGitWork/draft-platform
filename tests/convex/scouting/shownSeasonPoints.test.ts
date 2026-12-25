@@ -1,12 +1,19 @@
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
+import { findRow } from "../../../convex/positions/playerPositions";
+import type { Start } from "../../../convex/positions/positions";
 import { POSITIONS } from "../../../convex/positions/positionTables";
+import { keepScoutingPlayer } from "../../../convex/scouting/scoutingPlayers";
+import { insertSeasonPoints } from "../../support/convex/footballRows.harness";
 import { COMMISSIONER, actingAs, ANN } from "../../support/convex/leagues.harness";
+import { CENTRE_BACK, HOLDING, played } from "../../support/convex/positionStarts.harness";
 import {
+  at,
   GW1,
   KICKOFF,
   PALMER,
   RICE,
+  RICE_GW1,
   SAKA,
   list,
   pointsListed,
@@ -16,7 +23,7 @@ import {
 } from "../../support/convex/seasonPoints.harness";
 
 // Scouting's season points before the new season's first match (spec/19; #956): last season's,
-// under the site's scoring as it stands (pastSeasons/pastSeasonPoints.ts prices them), at his main
+// under the site's scoring as it stands (stats/seasonPoints.ts `rebuildPast` prices them), at his main
 // position now, with no league's overrides; a newcomer not in last season's data is "—" (null),
 // sorted below every figure; and the list names the season they are from, for "Pts 25/26" (Craig,
 // 6 Nov 2026). The harness holds 2026/27's matches, none priced until `refresh`.
@@ -30,8 +37,8 @@ beforeEach(async () => {
   league = await seasonPointsLeague();
   // Saka was on 0 at every position, Rice is a CB now (his card opens there); Palmer is a newcomer.
   await league.t.run(async (ctx) => {
-    await ctx.db.insert("pastSeasonPoints", { season: LAST_SEASON, playerCode: SAKA.code, points: everywhere(0) });
-    await ctx.db.insert("pastSeasonPoints", { season: LAST_SEASON, playerCode: RICE.code, points: { ...everywhere(150), CB: 180 } });
+    await insertSeasonPoints(ctx, LAST_SEASON, SAKA.code, everywhere(0));
+    await insertSeasonPoints(ctx, LAST_SEASON, RICE.code, { ...everywhere(150), CB: 180 });
   });
 });
 
@@ -72,7 +79,7 @@ test("once the new season's first match is priced, they are this season's, and t
 
 test("with no past season priced, the list shows this season's, all null before the first match", async () => {
   await league.t.run(async (ctx) => {
-    for (const row of await ctx.db.query("pastSeasonPoints").collect()) await ctx.db.delete("pastSeasonPoints", row._id);
+    for (const row of await ctx.db.query("playerSeasonPoints").collect()) await ctx.db.delete("playerSeasonPoints", row._id);
   });
   expect([...(await pointsListed(league)).values()].every((points) => points === null)).toBe(true);
   expect((await list(league)).pointsSeason).toBeNull();
@@ -85,4 +92,39 @@ test("compare shows the same last-season figures", async () => {
     stat: null,
   });
   expect(compared.map((player) => player.seasonPoints)).toEqual([180, null]);
+});
+
+describe("a player with no position (spec/19)", () => {
+  /** Takes Rice's positions away and gives him `starts`, too few anywhere to give one. */
+  async function noPositionAfter(starts: Start[]) {
+    await league.t.run(async (ctx) => {
+      const row = (await findRow(ctx, RICE.code))!;
+      await ctx.db.patch("playerPositions", row._id, { set: [], starts });
+      await keepScoutingPlayer(ctx, RICE.code);
+    });
+  }
+
+  test("S19.6: his points are at the position his starts give most, approved or not", async () => {
+    await noPositionAfter(played(CENTRE_BACK, HOLDING, HOLDING));
+    expect((await pointsListed(league)).get(RICE.code)).toBe(150);
+    expect((await list(league)).players.find((player) => player.code === RICE.code)!.positions).toEqual([]);
+  });
+
+  test("S19.6: compare prices him there too", async () => {
+    await noPositionAfter(played(HOLDING, CENTRE_BACK, CENTRE_BACK));
+    const compared = await (await actingAs(league.t, ANN)).query(api.scouting.compare.players, {
+      leagueId: league.leagueId,
+      codes: [RICE.code, PALMER.code],
+      stat: null,
+    });
+    expect(compared.map((player) => player.seasonPoints)).toEqual([180, null]);
+  });
+
+  test("S19.6: this season, one no start places reads '—', and one his starts place has his points there", async () => {
+    await refresh(league);
+    await noPositionAfter([]);
+    expect((await pointsListed(league)).get(RICE.code)).toBeNull();
+    await noPositionAfter(played(CENTRE_BACK));
+    expect((await pointsListed(league)).get(RICE.code)).toBe(at(RICE_GW1, "CB"));
+  });
 });

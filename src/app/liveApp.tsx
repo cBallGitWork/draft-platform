@@ -1,4 +1,4 @@
-import { ConvexAuthProvider, useAuthActions } from "@convex-dev/auth/react";
+import { useAuthActions } from "@convex-dev/auth/react";
 import { ConvexReactClient, useAction, useConvexAuth, useMutation, useQuery } from "convex/react";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
@@ -16,8 +16,9 @@ import { SignOut } from "../frame/topBar/SignOut";
 import { useLiveTopBar } from "../frame/topBar/liveTopBar";
 import type { AuthActions, Session } from "../signIn/seam";
 import { liveGameweeks } from "../gameweeks/liveGameweeks";
+import { liveGuide } from "../guide/liveGuide";
 import { liveHome } from "../home/liveHome";
-import { livePremierLeague } from "../premierLeague/livePremierLeague";
+import { liveCompetition } from "../competition/liveCompetition";
 import { useLiveJoining } from "../joining/liveJoining";
 import { joinTokenAt } from "../joining/paths";
 import { useLiveLeagues } from "../leagues/liveLeagues";
@@ -30,10 +31,13 @@ import { livePlayerCard } from "../playerCard/livePlayerCard";
 import { liveScouting } from "../scouting/liveScouting";
 import { useLiveSquads } from "../squads/liveSquads";
 import { liveTable } from "../table/liveTable";
-import { answerOf } from "../shared/refusal";
-import { ClubColoursProvider } from "../shared/clubColours";
+import { answerOf, refusalOf } from "../shared/refusal";
+import { deleteFailedWords, emailChangeFailedWords, nameChangeFailedWords, switchFailedWords } from "../account/words";
+import { ClubColoursProvider } from "../ui/clubColours";
 import { ShellApp } from "./ShellApp";
-import { LINK_CODE_PARAM, signInAddress } from "../signIn/paths";
+import { SessionProvider } from "./testSignIn";
+import { LINK_CODE_PARAM, signInAddress, signInSearchFor } from "../signIn/paths";
+import { LANDING_PATH } from "../routes/root";
 import { askFailedWords, replyWords, waitingWords, type LinkProblem } from "../signIn/words";
 import { NO_CONVEX_URL } from "../shared/words";
 
@@ -41,7 +45,7 @@ import { NO_CONVEX_URL } from "../shared/words";
 // through signIn/signInLinks:ask, and a link's code redeemed when the app is opened from one.
 
 /** What the log says, before the error, when the browser's time zone couldn't be kept (#442). */
-export const ZONE_FAILED_LOG = "Keeping this browser's time zone failed:";
+const ZONE_FAILED_LOG = "Keeping this browser's time zone failed:";
 /** What the log says, before the error, when a sign-in link's code couldn't be checked. */
 export const LINK_CHECK_FAILED_LOG = "Checking a sign-in link failed:";
 
@@ -56,7 +60,9 @@ export function takeLinkCode(): string | null {
   return code;
 }
 
-export function LiveApp({ linkCode }: { linkCode: string | null }) {
+/** The app, opened with the code of a sign-in link or, on staging, the token of a test league's bot
+ *  (testSignIn.tsx), each already taken out of the address. */
+export function LiveApp({ linkCode, testToken = null }: { linkCode: string | null; testToken?: string | null }) {
   const [client] = useState(() => {
     const url: string | undefined = import.meta.env.VITE_CONVEX_URL;
     return url ? new ConvexReactClient(url) : null;
@@ -69,17 +75,17 @@ export function LiveApp({ linkCode }: { linkCode: string | null }) {
     );
   }
   // The link's code is redeemed below, and was taken out of the address before this mounted.
-  // Convex Auth's own reading of the address is off too: a code works once, so a second redeem
-  // would turn a good link into "expired" (liveApp.provider.test.tsx).
+  // Convex Auth's own reading of the address is off too (SessionProvider): a code works once, so a
+  // second redeem would turn a good link into "expired" (liveApp.provider.test.tsx).
   return (
-    <ConvexAuthProvider client={client} shouldHandleCode={false}>
+    <SessionProvider client={client} testToken={testToken}>
       <LiveNewVersionWatch />
       <LiveServerTime />
       <NewVersionBar />
       <ShellFailed>
         <LiveShell linkCode={linkCode} />
       </ShellFailed>
-    </ConvexAuthProvider>
+    </SessionProvider>
   );
 }
 
@@ -150,10 +156,15 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   const account = useQuery(api.signIn.account.signedInAs, isAuthenticated ? {} : "skip");
   // The top menu's Mail count follows the picked league, as its Mail widget does (#2843).
   const { mail, unreadMail } = useLiveMail(account?.currentLeagueId ?? null);
-  const clubColours = useQuery(api.football.clubKits.all, isAuthenticated ? {} : "skip");
+  const clubColours = useQuery(api.football.clubs.clubKits.all, isAuthenticated ? {} : "skip");
   const [checkingLink, setCheckingLink] = useState(linkCode !== null);
   const redeemed = useRef(false);
   const recordZone = useMutation(api.signIn.timeZone.recordZone);
+  const changeDisplayName = useMutation(api.signIn.displayName.change);
+  const switchEmail = useMutation(api.signIn.emailSwitches.switchEmail);
+  const deleteAccount = useMutation(api.signIn.deleteAccount.deleteAccount);
+  const changeEmail = useAction(api.signIn.emailChange.ask);
+  const confirmEmailChange = useMutation(api.signIn.emailChange.confirm);
   const email = account?.email;
 
   useEffect(() => {
@@ -163,21 +174,28 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   }, [email, recordZone]);
 
   useEffect(() => {
-    // Once, though React runs a first effect twice in development: a code works only once.
-    if (linkCode === null || redeemed.current) return;
+    // Not until the session this browser already holds is settled: one that has ended is dropped as
+    // it is renewed, and would take the link's new one with it (liveApp.provider.test.tsx).
+    // Then once, though React runs a first effect twice in development: a code works only once.
+    if (linkCode === null || isLoading || redeemed.current) return;
     redeemed.current = true;
     void redeemLink(signIn, linkCode).then((problem) => {
       if (problem) window.history.replaceState(null, "", signInAddressAfter(problem));
       setCheckingLink(false);
     });
-  }, [linkCode, signIn]);
+  }, [linkCode, isLoading, signIn]);
 
   const auth = useMemo<AuthActions>(
     () => ({
-      requestSignInLink: (email) => answerOf(async () => replyWords[await ask({ email })], "Asking for a sign-in link", askFailedWords),
+      requestSignInLink: (email, next) => answerOf(async () => replyWords[await ask({ email, next })], "Asking for a sign-in link", askFailedWords),
       signOut,
+      changeDisplayName: (name) => refusalOf(() => changeDisplayName({ name }), "Changing a display name", nameChangeFailedWords),
+      switchEmail: (kind, on) => refusalOf(() => switchEmail({ kind, on }), "Switching an email", switchFailedWords),
+      deleteAccount: () => refusalOf(() => deleteAccount(), "Deleting an account", deleteFailedWords),
+      changeEmail: (email) => refusalOf(() => changeEmail({ email }), "Asking to change an email", emailChangeFailedWords),
+      confirmEmailChange: (token) => refusalOf(() => confirmEmailChange({ token }), "Opening a change-email link", emailChangeFailedWords),
     }),
-    [ask, signOut],
+    [ask, signOut, changeDisplayName, switchEmail, deleteAccount, changeEmail, confirmEmailChange],
   );
 
   const session = useMemo<Session | null>(() => {
@@ -194,15 +212,16 @@ function LiveShell({ linkCode }: { linkCode: string | null }) {
   return (
     <ClubColoursProvider held={clubColours}>
       {lineupDueWatch}
-      <ShellApp session={session} auth={auth} leagues={leagues} mail={mail} joining={joining} topBar={topBar} gameweeks={liveGameweeks} squads={squads} scoring={scoring} leagueSettings={leagueSettings} table={liveTable} scouting={liveScouting} playerCard={livePlayerCard} home={liveHome} myTeam={liveMyTeam} matchup={liveMatchup} premierLeague={livePremierLeague} admin={admin} feedback={feedback} patches={patches} draft={liveDraft} trades={liveTrades} />
+      <ShellApp session={session} auth={auth} leagues={leagues} mail={mail} joining={joining} topBar={topBar} gameweeks={liveGameweeks} squads={squads} scoring={scoring} leagueSettings={leagueSettings} table={liveTable} scouting={liveScouting} playerCard={livePlayerCard} home={liveHome} myTeam={liveMyTeam} matchup={liveMatchup} competition={liveCompetition} admin={admin} feedback={feedback} patches={patches} draft={liveDraft} trades={liveTrades} guide={liveGuide} />
     </ClubColoursProvider>
   );
 }
 
-/** The sign-in page saying what was wrong with a link, and, for one that led to a league's invite
- *  link, leading back to it (#73). */
+/** The sign-in page saying what was wrong with a link, and leading back to where the link led: a
+ *  league's invite link (#73) or any other address (UI-063). */
 function signInAddressAfter(problem: LinkProblem): string {
-  return signInAddress({ link: problem, join: joinTokenAt(window.location.pathname) ?? undefined });
+  const { pathname, search } = window.location;
+  return signInAddress({ link: problem, ...signInSearchFor(pathname + search, joinTokenAt(pathname), LANDING_PATH) });
 }
 
 /** Redeems a link's code, and says what went wrong if it didn't sign in. Convex Auth answers a

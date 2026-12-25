@@ -2,7 +2,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import { emailIfFailed, type FailedCompetition } from "./feedFailureEmails";
 import { failureOf, type FeedRuns, type RunOutcome } from "./feedState";
-import { FEED_RUN_TABLES, isSportmonksFeed, type Feed } from "../shared/feedSchedule";
+import { FEED_RUN_TABLES, isPerCompetition, type Feed } from "../football/feed/feedSchedule";
 
 // Each feed's status row (#2500): its last run, last success and last error, kept as each run is
 // logged, so the feeds page (admin/feeds.ts) reads one row a feed, where it read up to `RUNS_READ`
@@ -26,10 +26,10 @@ export async function afterRunLogged(ctx: MutationCtx, feed: Feed, row: Run & { 
   await emailIfFailed(ctx, feed, row, of);
 }
 
-/** Keeps `feed`'s status row (for a Sportmonks feed, `competition`'s) after a run is logged. */
+/** Keeps `feed`'s status row (for a feed run a competition at a time, `competition`'s) after a run is logged. */
 export async function keepFeedStatus(ctx: MutationCtx, feed: Feed, { ranAt, outcome, competition }: Run & { competition?: number }): Promise<void> {
-  // A Sportmonks run naming no competition is on no row of the page (schema/sportmonks.ts).
-  if (isSportmonksFeed(feed) && competition === undefined) return;
+  // A run of such a feed naming no competition is on no row of the page.
+  if (isPerCompetition(feed) && competition === undefined) return;
   const held = await statusRowOf(ctx, feed, competition);
   if (held === null) {
     await ctx.db.insert("feedStatuses", { feed, competition, ...(await statusFromRuns(runsOf(ctx, feed, competition))) });
@@ -67,9 +67,9 @@ function statusRowOf(ctx: QueryCtx, feed: Feed, competition: number | undefined)
     .unique();
 }
 
-/** A feed's run rows, newest first: for a Sportmonks feed, `competition`'s alone. */
+/** A feed's run rows, newest first: for a feed run a competition at a time, `competition`'s alone. */
 function runsOf(ctx: QueryCtx, feed: Feed, competition: number | undefined): AsyncIterable<Run> {
-  if (!isSportmonksFeed(feed)) return ctx.db.query(FEED_RUN_TABLES[feed]).order("desc");
+  if (!isPerCompetition(feed)) return ctx.db.query(FEED_RUN_TABLES[feed]).order("desc");
   if (competition === undefined) throw new Error(`the ${feed} feed's runs are read a competition at a time`);
   return ctx.db
     .query(FEED_RUN_TABLES[feed])

@@ -1,18 +1,23 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
-import { teamColours } from "../leagues/teamColours";
+import { teamColours } from "../shared/teamColours";
+import { cardLinesIn } from "../positions/playerLines";
 import { positionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
 import { memberOf, teamIn } from "../shared/leagueAccess";
-import { clubsByCode } from "../shared/players";
+import { clubsByCode, hasLeft } from "../football/clubs/players";
 import { heldOrNot, squadOf } from "./squadPlace";
 import { seasonPointsIn } from "../stats/seasonPoints";
 import { awardsOfTeam } from "../table/awards";
-import { bySquadOrder } from "./teamSquad";
+import { bySquadOrder, nextFixture, nextFixturesOf } from "./teamSquad";
 
 // Another team's squad, read-only, opened from its name on a player's card (Craig, 9 Nov 2026,
 // #1027: "a read-only page of that team, its Squad table (players, positions, club, season
-// points), with nothing changeable and no tactics shown").
+// points), with nothing changeable and no tactics shown"); and the team a commissioner has picked
+// on Squads, with each player's next match (docs/design/approved/commissioner-squads).
+
+/** How many of his club's next matches a row holds when asked for an hour: the picture's Next. */
+const NEXT_SHOWN = 1;
 
 const otherSquadRow = v.object({
   code: v.number(),
@@ -25,6 +30,9 @@ const otherSquadRow = v.object({
   /** His season points, as the Squad tab, his card and Scouting add them up (seasonPoints.ts), or
    *  null ("—") while none of his matches has been priced. */
   seasonPoints: v.union(v.number(), v.null()),
+  /** His club's next match at any minute of the hour asked for, soonest first (nextFixturesOf):
+   *  the screen keeps its minute's. None once he has left; left out when no hour is asked for. */
+  nextFixtures: v.optional(v.array(nextFixture)),
 });
 
 /** `colours`: its colours, first to third (spec/12 S12.32), none while it holds none; `awards`:
@@ -33,17 +41,20 @@ const otherSquad = v.object({ teamName: v.string(), colours: teamColours, player
 export type OtherSquad = Infer<typeof otherSquad>;
 
 /** The team's squad, in the Squad tab's order: back to front by his first position, then by name.
- *  Anyone in the league may read it; a team outside the league is refused. */
+ *  With `hour`, each player's next match too; the hour, never the minute, as teamSquad.ts's. Anyone in the league may read it; a team outside the league is refused. */
 export const ofTeam = query({
-  args: { leagueId: v.id("leagues"), teamId: v.id("teams") },
+  args: { leagueId: v.id("leagues"), teamId: v.id("teams"), hour: v.optional(v.number()) },
   returns: otherSquad,
-  handler: async (ctx, { leagueId, teamId }) => {
+  handler: async (ctx, { leagueId, teamId, hour }) => {
     await memberOf(ctx, leagueId);
     const team = await teamIn(ctx, leagueId, teamId);
     const positionsOfNow = await positionsNow(ctx, leagueId);
     const clubs = clubsByCode(ctx);
     const { held } = await heldOrNot(ctx, await squadOf(ctx, team._id));
     const seasonPointsOf = await seasonPointsIn(ctx, leagueId, held.map(({ player }) => player.code));
+    const lineOf = await cardLinesIn(ctx, leagueId);
+    const clubCodes = new Set(held.filter(({ player }) => !hasLeft(player)).map(({ player }) => player.clubCode));
+    const next = hour === undefined ? null : await nextFixturesOf(ctx, clubCodes, hour, clubs, NEXT_SHOWN);
     const players = await Promise.all(
       held.map(async ({ player }) => {
         const positions = await positionsOfNow(player.code);
@@ -53,8 +64,9 @@ export const ofTeam = query({
           fullName: player.fullName,
           positions,
           club: await clubs(player.clubCode),
-          gone: player.droppedAt !== undefined,
-          seasonPoints: seasonPointsOf(player.code, positions),
+          gone: hasLeft(player),
+          seasonPoints: seasonPointsOf(player.code, positions, await lineOf(player.code)),
+          ...(next === null ? {} : { nextFixtures: hasLeft(player) ? [] : (next.get(player.clubCode) ?? []) }),
         };
       }),
     );

@@ -3,6 +3,7 @@ import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { nextDeadline } from "../../../convex/gameweeks/deadline";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
+import { nextOpenGameweek } from "../../../convex/gameweeks/saveGameweek";
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
@@ -46,6 +47,17 @@ test("S20.17: the deadlines job records a deadline passed as at the time given, 
   await runJobNow("deadlines", deadline);
   expect(await passedGameweeks()).toContain(NEXT);
   expect(Date.now()).toBeLessThan(deadline);
+});
+
+test("S20.17: passing the next deadline now records it at the server's clock and moves saves to the gameweek after, the kickoffs where they were", async () => {
+  const before = await w.t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).map(({ kickoff }) => kickoff));
+  const begun = await w.t.mutation(internal.e2e.runJobNow.passNextDeadline, { leagueId: w.leagueId });
+  expect(begun).toBe(NEXT);
+  expect(await passedGameweeks()).toContain(NEXT);
+  expect(Date.now()).toBeLessThan(deadline);
+  expect(await w.t.run(async (ctx) => nextOpenGameweek(ctx, w.leagueId, Date.now()))).toBe(NEXT + 1);
+  expect(await w.t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).map(({ kickoff }) => kickoff))).toEqual(before);
+  expect(await pendingJobs(w.t, internal.lineup.autoTeam.atDeadline)).toContainEqual(expect.objectContaining({ args: [{ leagueId: w.leagueId, gameweek: NEXT }] }));
 });
 
 test("S20.17: the offers job closes an offer unanswered at the deadline, as at a time past it", async () => {

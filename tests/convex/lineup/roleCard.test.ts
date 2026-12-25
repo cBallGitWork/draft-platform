@@ -4,12 +4,12 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import type { Cell } from "../../../convex/lineup/pitch";
 import { ROLE_CARD_MATCHES } from "../../../convex/lineup/roleCardShape";
 import { roleIn, rolesOfSlot } from "../../../convex/lineup/roles";
-import { categoryName } from "../../../convex/scoring/categories";
+import { roleStatName } from "../../../convex/lineup/roleStatWords";
 import { scoreMatch } from "../../../convex/scoring/scoring";
 import type { StoredScoringSet } from "../../../convex/scoring/scoringSetShape";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { DAY_MS, MINUTE_MS } from "../../../convex/shared/time";
-import { ARSENAL, CHELSEA, COVENTRY, completeRecord, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
+import { ARSENAL, CHELSEA, COVENTRY, completeRecord, insertClubs, insertPlayers, insertSeasonPoints } from "../../support/convex/footballRows.harness";
 import { OUTSIDER, actingAs, type TestConvex, ANN, freshLeague } from "../../support/convex/leagues.harness";
 import { EXAMPLE_SET, GOAL_AND_ASSIST, pricedRole } from "../../support/convex/scoring.example";
 import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
@@ -30,7 +30,7 @@ const BACK_THREE: Cell[] = [ATTACK, { area: "defence", lane: "leftCentre" }, CEN
 const SET = { ...structuredClone(EXAMPLE_SET), roles: [pricedRole("poacher", "goals_scored", 1), pricedRole("falseNine", "assists", 2)] } as StoredScoringSet;
 
 /** An Arsenal striker who joined from Chelsea: his first match was Chelsea's. */
-const FORWARD = { code: 1003, name: "Forward", fullName: "Forward", clubCode: ARSENAL.code, news: "", chanceOfPlaying: null, positions: ["ST" as const] };
+const FORWARD = { code: 1003, name: "Forward", fullName: "Forward", clubCode: ARSENAL.code, positions: ["ST" as const] };
 
 /** Seven matches a week apart, gameweeks 1 to 7, the newest last: Arsenal at home to Coventry but
  *  the first, Chelsea at home to Coventry. */
@@ -80,8 +80,8 @@ test("a centre-back's card offers sweeper and libero only in a back three", asyn
 test("each role's more and less come from its adjustments in the site's set, else the role's own words", async () => {
   const { roles } = await cardAs(ANN);
   const role = (key: string) => roles.find((each) => each.key === key)!;
-  expect(role("poacher")).toMatchObject({ rewards: [categoryName("goals_scored")], punishes: [categoryName("hand_ball")] });
-  expect(role("falseNine")).toMatchObject({ rewards: [categoryName("assists")], punishes: [categoryName("hand_ball")] });
+  expect(role("poacher")).toMatchObject({ rewards: [roleStatName("goals_scored")], punishes: [roleStatName("hand_ball")] });
+  expect(role("falseNine")).toMatchObject({ rewards: [roleStatName("assists")], punishes: [roleStatName("hand_ball")] });
   // The set scores no target man: his own words.
   expect(role("targetMan")).toMatchObject({ rewards: roleIn(ATTACK, "targetMan").rewards, punishes: roleIn(ATTACK, "targetMan").costs });
 });
@@ -131,11 +131,17 @@ test("only his last 5 matches played count, cameos included, newest first, at wh
 test("last season's matches played fill in behind this season's", async () => {
   await hold(completeRecord(FORWARD.code, MATCHES[6].code, GOAL_AND_ASSIST));
   await t.run(async (ctx) => {
-    const past = (kickoff: number, stats: Record<string, number>) =>
-      ctx.db.insert("pastPlayerMatchStats", { season: 2025, playerCode: FORWARD.code, fplPosition: 4, match: { kickoff, startingPosition: "ST", stats } });
-    await past(1, { minutes: 90, goals_scored: 2 });
-    await past(2, { minutes: 0 });
-    await past(3, { minutes: 20 });
+    const past = async (code: number, stats: Record<string, number>, parts = {}) => {
+      const kickoff = Date.UTC(2025, 8, code - 800);
+      await ctx.db.insert("fixtures", { code, gameweek: 1, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff, droppedAt: kickoff });
+      await ctx.db.insert("playerMatchStats", { ...completeRecord(FORWARD.code, code, stats, { season: 2025, ...parts }), state: "locked" });
+    };
+    // Held newest first, as a past season's load writes them.
+    await past(804, { minutes: 20 });
+    await past(803, {}, { started: false, played: false });
+    await past(802, { minutes: 0 });
+    await past(801, { minutes: 90, goals_scored: 2 });
+    await insertSeasonPoints(ctx, 2025, FORWARD.code, {});
   });
   const { matches } = await cardAs(ANN);
 
@@ -155,8 +161,8 @@ test("S14.1: a patch taking effect inside the hour turns the card's roles from i
   const poacher = ({ card }: typeof before) => card.roles.find(({ key }) => key === "poacher")!;
 
   expect(rest).toEqual([]);
-  expect({ from: before.from, rewards: poacher(before).rewards }).toEqual({ from: NOW, rewards: [categoryName("goals_scored")] });
-  expect({ from: after.from, rewards: poacher(after).rewards }).toEqual({ from: patchAt, rewards: [categoryName("assists")] });
+  expect({ from: before.from, rewards: poacher(before).rewards }).toEqual({ from: NOW, rewards: [roleStatName("goals_scored")] });
+  expect({ from: after.from, rewards: poacher(after).rewards }).toEqual({ from: patchAt, rewards: [roleStatName("assists")] });
 });
 
 test("someone with no team in the league is refused", async () => {

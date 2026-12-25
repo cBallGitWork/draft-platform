@@ -35,6 +35,11 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   under rotating. A team that has won one this gameweek under reverse table order also reads "A team
   that wins a bid goes to the back until the gameweek ends." Once his bid is in: "Bid in. You'll hear
   after Wed 6pm, in Mail.", with Withdraw beside it (Craig, 18 and 19 Nov 2026, #2648). `S08.32`
+- On Scouting, with Show: Released, the line under the filters says when bids settle and who bids
+  first in the league's own order: "The Status column shows when bids on a released player settle.
+  Bottom of the table bids first." under reverse table order; "The Status column shows when bids on
+  a released player settle. Last winner goes to the back." under rotating (Craig, 9 Dec 2026, #2999;
+  confirmed 10 Dec 2026, #3125). `S08.35`
 - Waivers run Wednesday and Thursday at 18:00 UK time, every new league's default "for now"; the
   commissioner can change it (`spec/03`). `S08.22`
   - Changed run times count from the next deadline: a run time changed mid-gameweek never runs
@@ -48,6 +53,9 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
 - The commissioner can press **Run waivers now**, which runs the waiver claims at once instead of
   waiting for the next scheduled run (Craig, 16 Nov 2026, #2267: "A yes"; Fantrax has the same).
   `S08.31`
+- Run waivers now with no claims in sends the whole league one Mail letter saying waivers ran
+  early and free agency is open; claims that win or lose keep their own letters (Craig, 24 Dec
+  2026, on #3410: "Send one letter"). `S08.40`
 - Both runs work alike: every player whose 24 hours are up is claimed in order. A drop on Tuesday
   at 10:00 makes Wednesday's run; one after 18:00 on Tuesday makes Thursday's.
 - The window: from the first waiver run after a gameweek to the next deadline, when players are free
@@ -68,6 +76,11 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   #2193). `S08.23`
 - A player nobody claims at a run is a free agent straight after it, first come first served, through
   the window.
+- A player nobody bid on in time is a free agent straight after the run (Craig, 23 Dec 2026: "but they
+  would just go to free agents...."). How late bids are kept out is Claude's call (23 Dec 2026): bids
+  on a run's players close once its minute has passed, and until the run is made a new one is refused,
+  saying so. A bid in by then can still be changed or withdrawn, and a player whose 24 hours weren't
+  up at the run's time still takes bids, for his own run. `S08.39`
 - A free agent nobody picks up goes back on waivers at the deadline, so the next run hands him out
   by the waiver order like any dropped player (Craig, 11 Nov 2026, #1478). `S08.13`
 - Picking up a free agent with a full squad names who goes, and both happen at once: "think of it
@@ -83,6 +96,10 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   drafts do by default (`spec/04`). A player who comes back to the Premier League mid-season counts
   as new, whenever he left, so every league's managers get the same fair chance at him (Craig,
   11 Nov 2026, #1489). `S08.8`
+- When a league's undrafted players go to waivers, nobody signs or bids on one until they are on
+  them, so if the site fails to put them there after the draft they are held, never free agents first
+  come, first served: "Hold signings" (Craig, 23 Dec 2026). They show as released meanwhile, bids on
+  players already on waivers carry on, and the hold ends by itself once they are on waivers. `S08.38`
 - A claim that would break the squad's limits is refused at the run. `S08.20`
 - A manager sees only his own pending claims; the commissioner sees everyone's. The league gets a
   Mail letter for each claim that succeeds, who came in and who went; a failed claim's letter goes
@@ -93,6 +110,13 @@ agent: "keep waivers since its known for draft" (Craig asked; yes).
   there by the commissioner, goes quietly, with no letter (Craig, 11 Nov 2026, #1465). `S08.5`
 - A pending claim for a player who leaves the Premier League (sold abroad, say) is withdrawn as he
   goes, and its manager gets a Mail letter saying so (Craig, 14 Nov 2026, grill batch 2, #2200). `S08.24`
+- A player with no position can't be claimed or picked up: "A player can't be available for
+  selection by anyone until he has a position" (Craig, 2 Dec 2026, #2801). The admin's area isn't a
+  position: "he can't be drafted or claimed until a start or Sportmonks' label gives him one". He is
+  hidden from the free agents list and the waivers list "until he has a position (not greyed out)".
+  A claim put in before he lost it fails at the run, its manager told why ("X has no position
+  yet"); a squad that holds him can still drop him (Craig, 10 Dec 2026, #2801). In a classic league
+  his line is his position. `S08.36`
 - No claim limits per season, week or team ("no limit"), and no can't-drop list.
 - A team holds at most 300 pending claims and 50 open offers at once; a team at the ceiling is told
   to withdraw one first (Craig, 11 Nov 2026, #1609). `S08.16`
@@ -121,8 +145,24 @@ From `/grill trades` (25 Oct 2026).
   trade. Once it goes through, any other open offer with one of its players closes, with a letter
   to both managers (Craig, 6 Nov 2026, #383, "Hold players during review"). Waivers' "Dropping is
   never restricted" is said of the churn rule only. `S08.29`
+- A player with no position can't be traded: "A player can't be available for selection by anyone
+  until he has a position" (Craig, 2 Dec 2026, #2801). He is hidden from the trade screen "until he
+  has a position (not greyed out)"; an offer naming him can't be made, and an open offer made
+  before he lost it can't be accepted, saying why ("X has no position yet"). A squad that holds him
+  keeps him and can still drop him (Craig, 10 Dec 2026, #2801). In a classic league his line is his
+  position. `S08.37`
 - On Trades' New offer tab, a player or pick held in a trade under a league vote shows "With the
   league" (Craig, 18 Nov 2026, #2654). `S08.33`
+- Trades' New offer tab shows each man's season points and his points in the last five finished
+  gameweeks beside his name, in both squads, so a manager can weigh up a deal without leaving the
+  page. A trade's players elsewhere still show only their position and club (Craig, 24 Dec 2026, on
+  the bots' playtest: "Yes, build and ship"). `S08.41`
+- Accept asks "are you sure?" before the trade goes through, naming who comes in and who goes, as
+  Reject asks first (Craig, 24 Dec 2026, #3796: "Build both"). `S08.42`
+- Trades lists the season's finished deals, the trades that went through, newest first, beside
+  Closed offers, whose table it follows (Craig, 24 Dec 2026, #3796: "Build both"). `S08.43`
+- An offer whose deadline has passed no longer shows as open on Trades, though the timed job that
+  closes it may not have run yet (#3796). `S08.44`
 - A trade deadline is a league setting, off by default: no trades after a gameweek the
   commissioner picks.
 - An offer made during the trade deadline's gameweek closes once that gameweek's last match is

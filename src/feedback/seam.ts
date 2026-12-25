@@ -8,8 +8,8 @@ import type { Change } from "../shared/refusal";
 export type { FeedbackList };
 
 export type FeedbackSeam = {
-  /** Sends the admin a message from whoever is signed in. */
-  send(message: string): Change;
+  /** Sends the admin a message from whoever is signed in, with the page it was sent about (#2880). */
+  send(message: string, page: string | undefined): Change;
   /** The admin marks a message read (#395). */
   markRead(feedbackId: Id<"feedback">): Change;
   /** The admin deletes a message (#395). */

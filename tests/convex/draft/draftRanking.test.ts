@@ -7,15 +7,14 @@ import {
   GONE,
   insertClubs,
   insertDroppedPlayer,
-  insertPlayerLinks,
   insertPlayers,
   ODEGAARD,
   RICE,
   SAKA,
-  sportmonksIdOf as id,
   UNHELD,
 } from "../../support/convex/footballRows.harness";
 import { ADMIN, actingAs } from "../../support/convex/leagues.harness";
+import { SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { signInDeployment } from "../../support/convex/signIn.harness";
 import { expectRefused, type TestConvex } from "../../support/convex/test.harness";
 
@@ -32,7 +31,6 @@ beforeEach(async () => {
     await insertClubs(ctx, [ARSENAL]);
     await insertPlayers(ctx, [SAKA, RICE, ODEGAARD]);
     await insertDroppedPlayer(ctx, GONE, Date.now());
-    await insertPlayerLinks(ctx, [SAKA, RICE, ODEGAARD, GONE]);
   });
 });
 
@@ -40,7 +38,7 @@ const upload = async (file: string) => (await actingAs(t, ADMIN)).mutation(api.d
 const held = () => t.run((ctx) => draftRanking(ctx));
 
 test("a good file is stored best first, and read back as the admin uploaded it", async () => {
-  expect(await upload(`player,rank\n${id(RICE)},7\n${id(SAKA)},2\n${id(ODEGAARD)},30`)).toEqual({ ok: true, ranked: 3, skipped: [] });
+  expect(await upload(`player,rank\n${RICE.code},7\n${SAKA.code},2\n${ODEGAARD.code},30`)).toEqual({ ok: true, ranked: 3, skipped: [] });
 
   const view = await (await actingAs(t, ADMIN)).query(api.draft.draftRanking.view, {});
   expect(view).toEqual({
@@ -58,8 +56,8 @@ test("with none uploaded, the read is null", async () => {
 });
 
 test("a new upload replaces the last, so there is one ranking", async () => {
-  await upload(`${id(SAKA)},1\n${id(RICE)},2`);
-  await upload(`${id(ODEGAARD)},1`);
+  await upload(`${SAKA.code},1\n${RICE.code},2`);
+  await upload(`${ODEGAARD.code},1`);
 
   expect((await held())?.players).toEqual([{ code: ODEGAARD.code, rank: 1 }]);
   expect(await t.run((ctx) => ctx.db.query("draftRanking").collect())).toHaveLength(1);
@@ -67,15 +65,15 @@ test("a new upload replaces the last, so there is one ranking", async () => {
 
 describe("a bad file", () => {
   test("every bad line is reported, an unknown player among them, and nothing is stored", async () => {
-    await upload(`${id(SAKA)},1`);
+    await upload(`${SAKA.code},1`);
 
-    const outcome = await upload(`${UNHELD},1\n${id(RICE)},2\n${id(RICE)},3\n${id(ODEGAARD)},2\n${id(SAKA)},x`);
+    const outcome = await upload(`${UNHELD},1\n${RICE.code},2\n${RICE.code},3\n${ODEGAARD.code},2\n${SAKA.code},x`);
 
     expect(outcome).toEqual({
       ok: false,
       problems: [
         { line: 1, words: rankingProblems.unknownPlayer(UNHELD) },
-        { line: 3, words: rankingProblems.samePlayer(id(RICE), 2) },
+        { line: 3, words: rankingProblems.samePlayer(RICE.code, 2) },
         { line: 4, words: rankingProblems.sameRank(2, 2) },
         { line: 5, words: rankingProblems.badRank("x") },
       ],
@@ -84,25 +82,20 @@ describe("a bad file", () => {
   });
 
   test("S04.8: a file naming players by FPL's code, not Sportmonks' id, is refused, each line listed", async () => {
-    expect(await upload(`${SAKA.code},1\n${RICE.code},2`)).toEqual({
+    const fplCode = (player: { code: number }) => player.code + 500_000;
+
+    expect(await upload(`${fplCode(SAKA)},1\n${fplCode(RICE)},2`)).toEqual({
       ok: false,
       problems: [
-        { line: 1, words: rankingProblems.unknownPlayer(SAKA.code) },
-        { line: 2, words: rankingProblems.unknownPlayer(RICE.code) },
+        { line: 1, words: rankingProblems.unknownPlayer(fplCode(SAKA)) },
+        { line: 2, words: rankingProblems.unknownPlayer(fplCode(RICE)) },
       ],
     });
     expect(await held()).toBeNull();
   });
 
-  test("S04.8: a Sportmonks id not yet linked to a player the site holds is no player", async () => {
-    const unlinked = 777_777;
-    await t.run((ctx) => ctx.db.insert("sportmonksFplLinks", { kind: "player", code: unlinked, fplCode: null, candidates: [SAKA.code], since: 0 }));
-
-    expect(await upload(`${unlinked},1`)).toEqual({ ok: false, problems: [{ line: 1, words: rankingProblems.unknownPlayer(unlinked) }] });
-  });
-
   test("a file ranking no one is refused, and the ranking held stays", async () => {
-    await upload(`${id(SAKA)},1`);
+    await upload(`${SAKA.code},1`);
     await expectRefused(upload("player,rank\n\n"), rankingRefusals.empty);
     expect((await held())?.players).toEqual([{ code: SAKA.code, rank: 1 }]);
   });
@@ -115,9 +108,18 @@ describe("a bad file", () => {
 });
 
 test("a player who has left the game is skipped and listed, and the rest is stored", async () => {
-  expect(await upload(`${id(SAKA)},1\n${id(GONE)},2\n${id(RICE)},3`)).toEqual({ ok: true, ranked: 2, skipped: [{ line: 2, player: id(GONE) }] });
+  expect(await upload(`${SAKA.code},1\n${GONE.code},2\n${RICE.code},3`)).toEqual({ ok: true, ranked: 2, skipped: [{ line: 2, player: GONE.code }] });
   expect((await held())?.players).toEqual([
     { code: SAKA.code, rank: 1 },
     { code: RICE.code, rank: 3 },
   ]);
+});
+
+test("a player now at another competition's club has left the league, so he is skipped and listed (S20.39)", async () => {
+  await t.run(async (ctx) => {
+    const rice = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", RICE.code)).unique();
+    await ctx.db.patch("players", rice!._id, { competition: SCOTTISH });
+  });
+
+  expect(await upload(`${SAKA.code},1\n${RICE.code},2`)).toEqual({ ok: true, ranked: 1, skipped: [{ line: 2, player: RICE.code }] });
 });

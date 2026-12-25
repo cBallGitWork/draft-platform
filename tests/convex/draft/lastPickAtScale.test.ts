@@ -1,10 +1,11 @@
 import { expect, test } from "vitest";
-import { api } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { MOST_TEAMS } from "../../../convex/leagues/leagueLimits";
+import { MOST_IN_SQUAD } from "../../../convex/leagues/leagueLimits";
 import { SECOND_MS } from "../../../convex/shared/time";
-import { insertClubs, insertPlayers, type Club, type HeldPlayer } from "../../support/convex/footballRows.harness";
-import { changeEveryRules, HELD_FIRST_RULES } from "../../support/convex/leagueRules.harness";
+import { insertClubs, insertPlayers, type Club, type HeldPlayer, insertSeasonPoints } from "../../support/convex/footballRows.harness";
+import { changeEveryRules, HELD_FIRST_RULES, NO_AREA_MINIMUMS } from "../../support/convex/leagueRules.harness";
 import { actingAs, COMMISSIONER, managersNamed, freshLeague } from "../../support/convex/leagues.harness";
 import { clockRunsTo, ROWS_TO_THE_CAP } from "../../support/convex/test.harness";
 
@@ -15,7 +16,7 @@ import { clockRunsTo, ROWS_TO_THE_CAP } from "../../support/convex/test.harness"
 // limit, and the draft sat with its clock run out.
 
 const POOL = 900;
-/** Ten clubs of 90, a Premier League club holding at most 100 (shared/players.ts). */
+/** Ten clubs of 90, a Premier League club holding at most 100 (football/clubs/players.ts). */
 const CLUBS: Club[] = Array.from({ length: 10 }, (_, index) => ({ code: 500 + index, name: `Club ${index}`, shortName: `C${index}` }));
 const player = (index: number): HeldPlayer => ({
   code: 10_000 + index,
@@ -36,7 +37,7 @@ test(
     await t.run(async (ctx) => {
       await insertClubs(ctx, CLUBS);
       await insertPlayers(ctx, players);
-      for (const [index, { code }] of players.entries()) await ctx.db.insert("pastSeasonPoints", { season: 2025, playerCode: code, points: { CM: index } });
+      for (const [index, { code }] of players.entries()) await insertSeasonPoints(ctx, 2025, code, { CM: index });
     });
     await changeEveryRules(t, leagueId, (rules) => ({
       ...rules,
@@ -58,5 +59,38 @@ test(
     const autoPicked = Array.from({ length: MOST_TEAMS - 1 }, (_, index) => ({ playerCode: players[POOL - 1 - index].code, auto: true }));
     expect(picks.map(({ playerCode, auto }) => ({ playerCode, auto }))).toEqual([{ playerCode: first.code, auto: undefined }, ...autoPicked]);
     expect(onWaivers).toHaveLength(POOL - MOST_TEAMS);
+  },
+);
+
+// The other teams' minimums count too (S04.35), so a pick reads every team's squad: the most it ever
+// reads is with every squad all but full.
+test(
+  `with ${MOST_TEAMS} squads a pick short of ${MOST_IN_SQUAD} and area minimums set, auto-pick and the greyed-out list stay within Convex's limits (S04.35)`,
+  ROWS_TO_THE_CAP,
+  async () => {
+    const { t, leagueId, teams } = await freshLeague({ managers: EVERY_MANAGER, atConvexLimits: true, maxTeams: MOST_TEAMS });
+    const players = Array.from({ length: POOL }, (_, index) => player(index));
+    const squad = { size: { minimum: 1, maximum: MOST_IN_SQUAD }, minimumByArea: { ...NO_AREA_MINIMUMS, midfield: MOST_IN_SQUAD }, maxPerClub: null };
+    const drafted = MOST_TEAMS * (MOST_IN_SQUAD - 1);
+    await t.run(async (ctx) => {
+      await insertClubs(ctx, CLUBS);
+      await insertPlayers(ctx, players);
+    });
+    await changeEveryRules(t, leagueId, (rules) => ({ ...rules, squad }));
+    await (await actingAs(t, COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
+    await t.run(async (ctx) => {
+      for (const [index, { code: playerCode }] of players.slice(0, drafted).entries()) {
+        const teamId = teams[index % MOST_TEAMS];
+        await ctx.db.insert("draftPicks", { leagueId, pick: index + 1, teamId, playerCode, at: Date.now(), positions: ["CM"] });
+        await ctx.db.insert("squadPlayers", { leagueId, teamId, playerCode });
+      }
+      const draft = (await ctx.db.query("drafts").unique())!;
+      await ctx.db.patch("drafts", draft._id, { clock: { ...draft.clock!, pick: drafted + 1 } });
+    });
+
+    expect(await (await actingAs(t, EVERY_MANAGER[0])).query(api.draft.draftPlayers.greyedOut, { leagueId })).toEqual([]);
+    await clockRunsTo(t, Date.now() + HELD_FIRST_RULES.draft!.pickSeconds * SECOND_MS);
+    await t.mutation(internal.draft.draftPicks.makeAutoPick, { leagueId, pick: drafted + 1 });
+    expect(await t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).length)).toBe(drafted + 1);
   },
 );

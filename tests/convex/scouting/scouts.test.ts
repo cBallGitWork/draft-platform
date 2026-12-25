@@ -1,17 +1,30 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { CLAUDE_RETRY_MS, CLAUDE_TRIES_MOST, WRITING_MODEL } from "../../../convex/outbound/claude";
+import { fileLetter } from "../../../convex/mail/letters";
+import { CLAUDE_RETRY_MS, CLAUDE_TRIES_MOST, tryWriting, WRITING_MODEL } from "../../../convex/outbound/claude";
 import { SCOUT_TRIP_MS } from "../../../convex/scouting/scouts";
 import { gameModeOf } from "../../../convex/rules/gameMode";
 import { notFiledLetter, playerLeftLetter, REPORT_SYSTEM, reportInLetter, reportPrompt, scoutRefusals, type ScoutBrief } from "../../../convex/scouting/scoutWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { HOUR_MS } from "../../../convex/shared/time";
+import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { GONE, UNHELD, insertDroppedPlayer } from "../../support/convex/footballRows.harness";
+import { deletes } from "../../support/convex/leagueDeletion.harness";
 import { ADMIN, COMMISSIONER, actingAs, freshLeague, type TestConvex, ANN, BOB } from "../../support/convex/leagues.harness";
 import { fakeClaude, fakeReport, type FakeClaude } from "../../support/convex/scouts.harness";
 import { BLANK, CAMEO, SCORER, STEADY, holdStarsPlayers } from "../../support/convex/stars.harness";
 import { elapse, expectRefused, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
+
+// Both really run, but a test can have one fail: a letter that throws as the report lands, or a
+// writing job that dies part-way.
+vi.mock("../../../convex/mail/letters", async (actual) => {
+  const letters = await actual<typeof import("../../../convex/mail/letters")>();
+  return { ...letters, fileLetter: vi.fn(letters.fileLetter) };
+});
+vi.mock("../../../convex/outbound/claude", async (actual) => {
+  const claude = await actual<typeof import("../../../convex/outbound/claude")>();
+  return { ...claude, tryWriting: vi.fn(claude.tryWriting) };
+});
 
 // Scouts (#375; spec/19, Scouts and The report): each team's 3, sent to any player, each report
 // written by AI 24 hours on, dated; Mail says it is in; no other team can tell.
@@ -46,7 +59,7 @@ describe("sending a scout", () => {
     const ann = await as(ANN);
     const sentAt = Date.now();
     await ann.send(SCORER.code);
-    expect(await ann.mine()).toEqual({ scouts: 3, out: [{ playerCode: SCORER.code, name: "Scorer", sentAt, dueAt: sentAt + SCOUT_TRIP_MS }], reports: [] });
+    expect(await ann.mine()).toEqual({ scouts: 3, out: [{ playerCode: SCORER.code, name: "Scorer", sentAt, dueAt: sentAt + SCOUT_TRIP_MS }], reports: [], left: [] });
   });
 
   test("a fourth scout is refused while three are out", async () => {
@@ -113,6 +126,7 @@ describe("the report", () => {
       scouts: 3,
       out: [],
       reports: [{ playerCode: SCORER.code, name: "Scorer", sentAt, writtenAt: sentAt + SCOUT_TRIP_MS, text: fakeReport(prompt) }],
+      left: [],
     });
     for (const player of [SCORER, STEADY, BLANK]) await ann.send(player.code);
   });
@@ -148,6 +162,18 @@ describe("the report", () => {
     expect(await ann.mine()).toMatchObject({ out: [], reports: [] });
     expect((await ann.onPlayer(SCORER.code))?.map((trip) => trip.state)).toEqual(["playerLeft"]);
     expect(await scoutLetters(ANN, playerLeftLetter("Scorer").subject)).toHaveLength(1);
+  });
+
+  test("BG-220 (spec/19 Scouts): a scout back from a player who left the Premier League is listed so, for his row to say it", async () => {
+    const ann = await as(ANN);
+    const sentAt = Date.now();
+    await ann.send(SCORER.code);
+    await t.run(async (ctx) => {
+      const scorer = (await ctx.db.query("players").collect()).find((player) => player.code === SCORER.code)!;
+      await ctx.db.patch("players", scorer._id, { droppedAt: Date.now() });
+    });
+    await dayPasses();
+    expect((await ann.mine())?.left).toEqual([{ playerCode: SCORER.code, name: "Scorer", sentAt }]);
   });
 
   test("a failed write is tried again later, the scout out meanwhile", async () => {
@@ -196,6 +222,79 @@ describe("the report", () => {
     await elapse(t, CLAUDE_RETRY_MS);
     expect(await ann.mine()).toMatchObject({ out: [], reports: [{ name: "Scorer" }] });
   });
+
+  test("a report that is written but fails to land is a failed write too: the scout stays out with the failure kept, and is tried again (S19.4)", async () => {
+    silenceConsoleError();
+    const ann = await as(ANN);
+    await ann.send(SCORER.code);
+    vi.mocked(fileLetter).mockRejectedValueOnce(new Error("the letter wasn't filed"));
+    await dayPasses();
+    expect(await ann.mine()).toMatchObject({ out: [{ name: "Scorer" }], reports: [] });
+    expect((await t.run((ctx) => ctx.db.query("scouts").collect()))[0].lastFailure).toContain("the letter wasn't filed");
+
+    await elapse(t, CLAUDE_RETRY_MS);
+    expect(await ann.mine()).toMatchObject({ out: [], reports: [{ name: "Scorer" }] });
+    expect(await scoutLetters(ANN, reportInLetter("Scorer").subject)).toHaveLength(1);
+  });
+
+  test("a writing job that dies part-way is tried again (S19.4)", async () => {
+    silenceConsoleError();
+    const ann = await as(ANN);
+    await ann.send(SCORER.code);
+    vi.mocked(tryWriting).mockRejectedValueOnce(new Error("the job died"));
+    await dayPasses();
+    expect((await ann.mine())?.out).toHaveLength(1);
+
+    await elapse(t, CLAUDE_RETRY_MS);
+    expect(await ann.mine()).toMatchObject({ out: [], reports: [{ name: "Scorer" }] });
+  });
+
+  test("when every try's job dies, the scout is still back after a day with no report, free, and Mail says so (S19.4)", async () => {
+    silenceConsoleError();
+    const ann = await as(ANN);
+    await ann.send(SCORER.code);
+    const dying = vi.mocked(tryWriting);
+    const real = dying.getMockImplementation()!;
+    dying.mockClear().mockRejectedValue(new Error("the job died"));
+    await dayPasses();
+    for (let tries = 1; tries <= CLAUDE_TRIES_MOST; tries++) await elapse(t, CLAUDE_RETRY_MS);
+    dying.mockImplementation(real);
+
+    expect(dying).toHaveBeenCalledTimes(CLAUDE_TRIES_MOST);
+    expect((await ann.onPlayer(SCORER.code))?.map((trip) => trip.state)).toEqual(["notFiled"]);
+    expect(await scoutLetters(ANN, notFiledLetter("Scorer").subject)).toHaveLength(1);
+    await ann.send(SCORER.code);
+  });
+
+  test("a writing job that never starts still leaves the scout back within a day, free, and Mail says so (S19.4)", async () => {
+    const ann = await as(ANN);
+    await ann.send(SCORER.code);
+    const [job] = await pendingJobs(t, internal.scouting.scoutReports.write);
+    await t.run((ctx) => ctx.scheduler.cancel(job!._id));
+    await dayPasses();
+    await elapse(t, DAY_MS);
+    expect((await ann.mine())?.out).toEqual([]);
+    expect(await scoutLetters(ANN, notFiledLetter("Scorer").subject)).toHaveLength(1);
+  });
+
+  test("a report in while the league is being deleted, which its managers can't see, sends no letter", async () => {
+    const ann = await as(ANN);
+    await ann.send(SCORER.code);
+    await elapse(t, HOUR_MS);
+    await deletes(t, COMMISSIONER, leagueId);
+    await elapse(t, SCOUT_TRIP_MS - HOUR_MS);
+    expect((await t.run((ctx) => ctx.db.query("scouts").collect()))[0].state).toBe("reported");
+    expect(await scoutLetters(ANN, reportInLetter("Scorer").subject)).toEqual([]);
+  });
+
+  test("once the report is in, no later try writes or tells him again (S19.4)", async () => {
+    const ann = await as(ANN);
+    await ann.send(SCORER.code);
+    await dayPasses();
+    await elapse(t, CLAUDE_RETRY_MS);
+    expect(claude.asked).toHaveLength(1);
+    expect(await scoutLetters(ANN, reportInLetter("Scorer").subject)).toHaveLength(1);
+  });
 });
 
 describe("the brief in a league that plays no stars or roles (forced: none can be yet, #1582)", () => {
@@ -203,8 +302,8 @@ describe("the brief in a league that plays no stars or roles (forced: none can b
     playerName: "Scorer",
     clubName: "Arsenal",
     positions: ["ST"],
-    news: null,
-    chanceOfPlaying: null,
+    availability: "available",
+    availabilityReason: null,
     stars: [{ area: "Forward", role: "Poacher", stars: 4 }],
     shape: [{ position: "ST", role: "Poacher" }],
     matches: [],
@@ -218,6 +317,11 @@ describe("the brief in a league that plays no stars or roles (forced: none can b
     expect(prompt).toContain("Manager's formation: ST as Poacher.");
   });
 
+  test("whether he can play next, with the feed's reason where it has one", () => {
+    expect(reportPrompt(brief, PLAYED)).toContain("Next match: available.\n");
+    expect(reportPrompt({ ...brief, availability: "out", availabilityReason: "Red Card Suspension" }, PLAYED)).toContain("Next match: out (Red Card Suspension).");
+  });
+
   test("no stars shown: no role stars line; no roles scored: each slot its position alone", () => {
     const prompt = reportPrompt(brief, { ...PLAYED, showsStars: false, scoresRoles: false });
     expect(prompt).not.toContain("Role stars");
@@ -229,9 +333,9 @@ describe("no other team can tell whom a manager scouts", () => {
   test("another manager sees none of his scouts or reports", async () => {
     await (await as(ANN)).send(SCORER.code);
     const bob = await as(BOB);
-    expect(await bob.mine()).toEqual({ scouts: 3, out: [], reports: [] });
+    expect(await bob.mine()).toEqual({ scouts: 3, out: [], reports: [], left: [] });
     await dayPasses();
-    expect(await bob.mine()).toEqual({ scouts: 3, out: [], reports: [] });
+    expect(await bob.mine()).toEqual({ scouts: 3, out: [], reports: [], left: [] });
     expect(await bob.onPlayer(SCORER.code)).toEqual([]);
   });
 

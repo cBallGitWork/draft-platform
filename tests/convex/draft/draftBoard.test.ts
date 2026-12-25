@@ -5,7 +5,7 @@ import { cardOpensAt } from "../../../convex/playerCard/cardPoints";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { COMMISSIONER, OUTSIDER, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
+import { ADMIN, COMMISSIONER, OUTSIDER, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { draftSteps } from "../../support/convex/draft.harness";
 
 // The draft room's reads (spec/04, The draft room; #1098): the board's picks, each with its
@@ -38,7 +38,7 @@ beforeEach(async () => {
 
 describe("the board", () => {
   test("holds no picks before the draft, with the caller's team and the league's pick time", async () => {
-    expect(await board(ANN)).toEqual({ picks: [], yourTeamId: teams[0], pickSeconds: 90, yourAutoPick: { on: false, timeouts: 0, limit: 2 }, tradedPicks: [], maxPerClub: null });
+    expect(await board(ANN)).toEqual({ picks: [], yourTeamId: teams[0], pickSeconds: 90, yourAutoPick: { on: false, timeouts: 0, limit: 2 }, tradedPicks: [], maxPerClub: null, lastPickAt: null });
     expect(await board(COMMISSIONER)).toMatchObject({ yourTeamId: null });
   });
 
@@ -53,12 +53,30 @@ describe("the board", () => {
     ]);
   });
 
+  test("says when the last pick was made", async () => {
+    await (await as(COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
+    await pick(ANN, SAKA.code);
+    await pick(BOB, PALMER.code);
+    const rows = await t.run((ctx) => ctx.db.query("draftPicks").withIndex("by_leagueId_and_pick", (q) => q.eq("leagueId", leagueId)).collect());
+    expect((await board(BOB)).lastPickAt).toBe(rows[1].at);
+  });
+
   test("names a pick's main position as his card and Scouting do, skipping an unpriced SS for his ST (#1790)", async () => {
     await (await as(COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
     await pick(ANN, JACKSON.code);
 
     expect(cardOpensAt(JACKSON.positions)).toBe("ST");
     expect((await board(ANN)).picks[0].player).toMatchObject({ code: JACKSON.code, position: cardOpensAt(JACKSON.positions) });
+  });
+
+  test("S04.27 keeps a pick at the position he was drafted at when his positions change during the draft", async () => {
+    await (await as(COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
+    await pick(ANN, SAKA.code);
+    const admin = await as(ADMIN);
+    await admin.mutation(api.positions.playerPositions.setPosition, { code: SAKA.code, position: "CM" });
+    await admin.mutation(api.positions.playerPositions.removePosition, { code: SAKA.code, position: "W" });
+
+    expect((await board(ANN)).picks[0].player).toMatchObject({ code: SAKA.code, position: "W" });
   });
 
   test("is refused to anyone outside the league", async () => {

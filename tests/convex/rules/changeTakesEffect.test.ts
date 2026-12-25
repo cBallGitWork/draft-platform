@@ -15,6 +15,8 @@ import { FIRST_INSTRUCTIONS } from "../../../convex/lineup/instructions";
 import { pairRefusalWords } from "../../../convex/lineup/instructionsWords";
 import { FIRST_PRESETS } from "../../../convex/lineup/presets";
 import { pickUpRefusals } from "../../../convex/waivers/freeAgents";
+import { nextRunAt } from "../../../convex/waivers/runsAhead";
+import { firstRunFrom } from "../../../convex/waivers/waiverTimes";
 import { expectRefused } from "../../support/convex/test.harness";
 import { nameOf, passNextDeadline, SQUAD } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, PALMER, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
@@ -188,6 +190,11 @@ describe("a change saved mid-gameweek acts only from the next deadline (S03.11)"
     await saveNow({ ...HELD_FIRST_RULES, waivers: { ...HELD_FIRST_RULES.waivers, runs: friday } });
     expect(await clockRuns()).toEqual(HELD_FIRST_RULES.waivers.runs);
     expect(await homeRuns()).toEqual(HELD_FIRST_RULES.waivers.runs);
+    // S08.34: League home says the changed times are coming, and the deadline that brings them in.
+    const { yours } = await leagueHomeOf(await asAnn(), w.leagueId, Date.now());
+    const deadline = yours!.deadlines.find(({ gameweek }) => gameweek === WAIVERS_NEXT)!.deadline!;
+    expect(yours!.laterWaiverRuns).toEqual([{ since: WAIVERS_NEXT, runs: friday }]);
+    expect(nextRunAt({ runs: yours!.waiverRuns, laterRuns: yours!.laterWaiverRuns, gameweeks: yours!.deadlines }, deadline - 1)).toBe(firstRunFrom(friday, deadline));
 
     await passNextDeadline(w.t);
     expect(await clockRuns()).toEqual(friday);
@@ -230,6 +237,34 @@ test("S03.11 a free agent pickup keeps the squad maximum of the gameweek under w
 
   await w.gameweekEnds(WAIVERS_NEXT);
   await w.runWaivers();
-  await expectRefused(w.pickUp(ANN, PALMER), pickUpRefusals.limits(nameOf(PALMER)));
+  await expectRefused(w.pickUp(ANN, PALMER), pickUpRefusals.limits(nameOf(PALMER), { kind: "overMaximum", players: SQUAD.length + 2, maximum: SQUAD.length }));
   expect(await w.squadCodes(w.annsTeam)).not.toContain(PALMER);
+});
+
+describe("S03.11 a waiver run keeps the squad maximum of the gameweek under way until its deadline", () => {
+  /** Ann, holding SQUAD.length, has a bid on Saka with nobody to drop, put in while she had room, `inForce` the maximum in force and
+   *  `waiting` one saved mid-gameweek; whether each run, before and after its deadline, lets him in. */
+  const bidWins = async (inForce: number, waiting: number) => {
+    const w = await waiverLeague();
+    await w.t.run((ctx) => recordPassedDeadlines(ctx));
+    await changeEveryRules(w.t, w.leagueId, (rules) => withSquadMaximum(rules, inForce));
+    expect(await changeRules(w.t, w.leagueId, withSquadMaximum(HELD_FIRST_RULES, waiting))).toBe(WAIVERS_NEXT);
+    const bidOn = async (playerCode: number) => {
+      await w.onWaivers([playerCode]);
+      await w.t.run((ctx) => ctx.db.insert("waiverClaims", { leagueId: w.leagueId, teamId: w.annsTeam, playerCode, dropCode: null, rank: 0, by: ANN }));
+      await w.runWaivers();
+      return (await w.squadCodes(w.annsTeam)).includes(playerCode);
+    };
+    const before = await bidOn(SAKA);
+    await w.gameweekEnds(WAIVERS_NEXT);
+    return { before, after: await bidOn(PALMER) };
+  };
+
+  test("a lower one waiting doesn't fail a bid", async () => {
+    expect(await bidWins(SQUAD.length + 2, SQUAD.length)).toEqual({ before: true, after: false });
+  });
+
+  test("a higher one waiting doesn't let a bid through", async () => {
+    expect(await bidWins(SQUAD.length, SQUAD.length + 1)).toEqual({ before: false, after: true });
+  });
 });

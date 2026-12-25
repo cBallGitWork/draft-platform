@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
-import { silenceConsoleError, everyJobRuns } from "../../support/convex/test.harness";
+import { silenceConsoleError, everyJobRuns, pendingJobs } from "../../support/convex/test.harness";
 import { fakeClaude } from "../../support/convex/scouts.harness";
-import { actingAs, addManagers, COMMISSIONER, CAT } from "../../support/convex/leagues.harness";
+import { actingAs, addManagers, COMMISSIONER, CAT, leagueRow } from "../../support/convex/leagues.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import {
   EVERTON_POINTS,
@@ -255,6 +255,23 @@ test("a gameweek that can't be scored is stored for nobody, logged, and named on
   expect((await readTable(league))!.unscored).toEqual([{ gameweek: GAMEWEEK, reason: expect.stringContaining(`"${TYPO_STAT}"`) }]);
 });
 
+test("S15.15: a gameweek that can't be scored emails the admin which league, which gameweek and why", async () => {
+  const league = await scoresLeague();
+  await fullTimeRecords(league);
+  await lockMatch(league);
+  await holdTypoRule(league);
+  silenceConsoleError();
+
+  await storeLeague(league);
+  const [email, ...more] = await pendingJobs(league.t, internal.admin.leagueJobEmails.send);
+  expect(more).toEqual([]);
+  expect(email.args[0]).toMatchObject({
+    job: "gameweekScoring",
+    leagueName: (await leagueRow(league.t, league.leagueId))!.name,
+    failure: expect.stringMatching(new RegExp(`^Gameweek ${GAMEWEEK}: .*"${TYPO_STAT}"`)),
+  });
+});
+
 test("S09.5, S09.11: once a month's last gameweek is stored final, its Manager of the Month is stored and Mailed once (#2677)", async () => {
   const league = await scoresLeague();
   // Gameweek 6 the league's last, so its month is over once it is final.
@@ -271,7 +288,7 @@ test("S09.5, S09.11: once a month's last gameweek is stored final, its Manager o
   expect(await awards()).toEqual([expect.objectContaining({ teamId: league.bobsTeam, points: MATCHUP_POINTS.win })]);
   const told = await awardLetters();
   expect(told.length).toBeGreaterThan(0);
-  expect(told.every((letter) => letter.body.includes(`table points`) && letter.body.includes(`: ${MATCHUP_POINTS.win}.`))).toBe(true);
+  expect(told.every((letter) => letter.body.includes(`table points`) && letter.body.includes(`with ${MATCHUP_POINTS.win}.`))).toBe(true);
 
   // Stored again, it is awarded and Mailed no more.
   await league.t.mutation(internal.table.finalScores.rescore, { leagueId: league.leagueId, gameweek: GAMEWEEK });

@@ -8,10 +8,12 @@ import {
 import { GOALS } from "../../convex/scoring/statKeys";
 import { mostFirst } from "../../convex/scouting/raceOrder";
 import { rankAmong } from "../../convex/shared/ranks";
-import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { Loading, Panel } from "../ui/Panel";
+import { BesideLabel } from "../ui/BesideLabel";
+import { cellClassOf, ColumnHeads, SORTED } from "../ui/ColumnHeads";
+import { Loading, PAGE_STACK, Panel } from "../ui/Panel";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { statFigure } from "../shared/figures";
+import { ScoutsPanel, type TeamReport } from "./scouts/ScoutsPanel";
 import type { RacingTeam, ScoutingSeam, StatRace } from "./seam";
 import {
   categoryColumns,
@@ -29,16 +31,19 @@ import {
 const OPENING_STAT = GOALS;
 const RANK_BY_ID = "stat-race-rank-by";
 
-/** Scouting's Stat race tab (#800, spec/19 The stat race; docs/design/approved/scouting/
+/** Scouting's Leaders tab, once the stat race (#800, spec/19 The stat race; docs/design/approved/scouting/
  *  1440-stat-race.png): every team's season total in each scoring category, as raw counts, ranked
  *  by the one picked in Rank by or by a category's head; on the right, the selected team's every
- *  category with its rank, opening on the manager's own team. */
+ *  category with its rank, opening on the manager's own team, over his scouts. */
 export function StatRaceTab({
   league,
   seam,
+  read,
 }: {
   league: LeagueSummary;
   seam: ScoutingSeam;
+  /** Opens one of the team's scout reports. */
+  read: (report: TeamReport) => void;
 }) {
   const [stat, setStat] = useState(OPENING_STAT);
   // While a new ranking loads, the last one stays up.
@@ -50,7 +55,7 @@ export function StatRaceTab({
       race.teams.find((team) => team.name === league.teamName) ??
       race.teams[0]);
   return (
-    <div className="grid items-start gap-2 lg:grid-cols-table">
+    <div className="grid items-start gap-2 lg:grid-cols-scouting">
       <Panel title={STAT_RACE_TITLE} className="min-w-0">
         {race === undefined ? (
           <Loading className="px-3 py-2">{raceLoadingWords}</Loading>
@@ -72,9 +77,10 @@ export function StatRaceTab({
           </>
         )}
       </Panel>
-      {race !== undefined && selected !== undefined && (
-        <TeamPanel team={selected} race={race} />
-      )}
+      <div className={`min-w-0 ${PAGE_STACK}`}>
+        {race !== undefined && selected !== undefined && <TeamPanel team={selected} race={race} />}
+        <ScoutsPanel leagueId={league.leagueId} seam={seam} read={read} />
+      </div>
     </div>
   );
 }
@@ -92,11 +98,8 @@ function RankBy({
   since: number | null;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 p-3">
-      <span className="flex items-center gap-2">
-        <label htmlFor={RANK_BY_ID} className="text-soft">
-          {rankByLabel}
-        </label>
+    <div className="flex flex-wrap items-center gap-3 p-3 desk-controls-filter">
+      <BesideLabel id={RANK_BY_ID} label={rankByLabel}>
         <select
           id={RANK_BY_ID}
           value={stat}
@@ -109,7 +112,7 @@ function RankBy({
             </option>
           ))}
         </select>
-      </span>
+      </BesideLabel>
       <span className="text-soft">{countsWhatCountedWords}</span>
       {since !== null && (
         <span className="font-semibold text-fact">{sinceWords(since)}</span>
@@ -151,7 +154,7 @@ function RaceTable({
         <ColumnHeads
           columns={{ ...raceColumns, ...heads }}
           shown={["rank", "team", ...race.categories]}
-          classOf={cellClasses}
+          classOf={(column) => `${cellClasses(column)}${column === stat ? ` ${SORTED.head}` : ""}`}
           sort={{
             by: stat,
             descending: mostFirst(stat),
@@ -167,7 +170,7 @@ function RaceTable({
               <tr
                 key={team.teamId}
                 aria-current={current || undefined}
-                className="border-t border-panel-rule aria-current:shadow-current-edge"
+                className="border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge"
               >
                 <td className={`${cellClasses("rank")} text-soft`}>
                   {rankAmong(team.stat, totals, mostFirst(stat))}
@@ -177,7 +180,7 @@ function RaceTable({
                     type="button"
                     aria-pressed={current}
                     onClick={() => select(team.teamId)}
-                    className="min-h-tap min-w-tap whitespace-nowrap text-left font-semibold text-lead lg:min-h-row lg:min-w-0"
+                    className="min-h-tap min-w-tap whitespace-nowrap text-left font-bold text-lead lg:min-h-row lg:min-w-0"
                   >
                     {team.name}
                   </button>
@@ -185,7 +188,7 @@ function RaceTable({
                 {race.categories.map((category) => (
                   <td
                     key={category}
-                    className={`${cellClasses(category)} font-bold text-figure`}
+                    className={`${cellClasses(category)} font-bold text-figure${category === stat ? ` ${SORTED.cell}` : ""}`}
                   >
                     {statFigure(team.stats[category] ?? 0)}
                   </td>
@@ -221,7 +224,7 @@ function TeamPanel({ team, race }: { team: RacingTeam; race: StatRace }) {
               mostFirst(category),
             );
             return (
-              <tr key={category} className="border-t border-panel-rule">
+              <tr key={category} className="h-row border-t border-panel-rule">
                 <th
                   scope="row"
                   className={`${categoryCells("category")} font-normal`}

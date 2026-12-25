@@ -4,14 +4,14 @@
 // deadline strip are deadlineStrip.test.tsx's; the Mail panel homeMail.test.tsx's; the
 // head-to-heads, the table and matchday mode home.test.tsx's. `S12.8`, `S12.11`, `S12.12`
 
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { DAY_MS } from "../../../convex/shared/time";
 import { HOME_NEWS_PATH, HOME_PATH, MAIL_PATH, MATCHUP_PATH, MY_TEAM_PATH, PREMIER_LEAGUE_PATH } from "../../../src/frame/menu";
 import { playerCardPath } from "../../../src/playerCard/paths";
-import { matchPath } from "../../../src/premierLeague/paths";
+import { matchPath } from "../../../src/competition/paths";
 import {
   allFixturesLink,
   foldLabel,
@@ -20,6 +20,7 @@ import {
   NEWS_PANEL_TITLE,
   noMatchesWords,
   noMovesWords,
+  newsKindWords,
   noSquadNewsWords,
   openMatchupLink,
   premierLeagueTitle,
@@ -30,7 +31,9 @@ import {
   setLineupLink,
   SQUAD_NEWS_TITLE,
   standingWords,
+  startsWords,
   TABLE_TITLE,
+  THIS_GAMEWEEK_TITLE,
   themWords,
   toComeLabel,
   unfoldLabel,
@@ -38,11 +41,13 @@ import {
   youWords,
 } from "../../../src/home/words";
 import { scoreWords } from "../../../src/matchup/words";
+import { dayWords } from "../../../src/shared/when/words";
+import { doubtKindWords } from "../../../src/shared/words";
 import { clockWords, formLabel, fullTime } from "../../../src/shared/match/words";
-import { gameweekOneRecap, homeFixture, homeRow, quietYours } from "../../support/src/home.harness";
-import { openHome, withHome } from "../../support/src/homeScreen.harness";
+import { gameweekOneRecap, homeFixture, homeRow, man, quietYours } from "../../support/src/home.harness";
+import { chipWords, follows, openHome, withHome } from "../../support/src/homeScreen.harness";
 import { commissioner, league, openApp, panel } from "../../support/src/shell.harness";
-const follows = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+const club = (code: number, shortName: string) => ({ code, name: shortName, shortName });
 
 describe("News", () => {
   it("pins the commissioner's latest letter on top, opening Mail", async () => {
@@ -58,18 +63,34 @@ describe("News", () => {
   it("lists the latest moves, newest first, each with its kind, and More, on News opens the News tab", async () => {
     const app = withHome({
       squadMoves: [
-        { at: Date.now(), kind: "playerReleased", playerName: "Rice", teamName: "Bob's", fromTeamName: null },
-        { at: Date.now() - 1, kind: "playerMoved", playerName: "Palmer", teamName: "Bob's", fromTeamName: "Ann's" },
-        { at: Date.now() - 2, kind: "playerAssigned", playerName: "Saka", teamName: "Ann's", fromTeamName: null },
+        { at: Date.now(), gameweek: null, kind: "playerReleased", playerName: "Rice", teamName: "Bob's", fromTeamName: null },
+        { at: Date.now() - 1, gameweek: null, kind: "playerMoved", playerName: "Palmer", teamName: "Bob's", fromTeamName: "Ann's" },
+        { at: Date.now() - 2, gameweek: null, kind: "playerAssigned", playerName: "Saka", teamName: "Ann's", fromTeamName: null },
       ],
     });
     const news = await panel(NEWS_PANEL_TITLE);
     const rows = within(news).getAllByRole("listitem");
-    expect(rows.map((row) => row.firstChild?.firstChild?.textContent)).toEqual(["Released", "Moved", "Assigned"]);
-    expect(rows.map((row) => row.lastChild?.textContent)).toEqual(["Rice was released by Bob's", "Palmer moved from Ann's to Bob's", "Saka joined Ann's"]);
+    expect(rows.map((row) => row.firstChild?.firstChild?.textContent)).toEqual([newsKindWords.playerReleased, newsKindWords.playerMoved, newsKindWords.playerAssigned].map(chipWords));
+    expect(rows.map((row) => row.lastChild?.textContent)).toEqual(["Rice was removed from Bob's", "Palmer moved from Ann's to Bob's", "Saka joined Ann's"]);
 
     await userEvent.click(within(news).getByRole("link", { name: moreOnNewsLink }));
     expect(app.path()).toBe(HOME_NEWS_PATH);
+  });
+
+  it("says when each move was made after the gameweek it was for, and only its date past a week", async () => {
+    const at = Date.now() - DAY_MS;
+    const old = Date.now() - 8 * DAY_MS;
+    const joined = { kind: "playerAssigned" as const, playerName: "Saka", teamName: "Ann's", fromTeamName: null };
+    withHome({ squadMoves: [{ at, gameweek: 9, ...joined }, { at: old, gameweek: 8, ...joined }] });
+    const rows = within(await panel(NEWS_PANEL_TITLE)).getAllByRole("listitem");
+    expect(rows.map((row) => row.firstChild?.lastChild?.textContent)).toEqual([`GW9, ${weekdayTimeWords(at)}`, `GW8, ${dayWords(old)}`]);
+  });
+
+  it("says a draft pick was drafted, never given by the commissioner", async () => {
+    withHome({ squadMoves: [{ at: Date.now(), gameweek: null, kind: "playerDrafted", playerName: "Saka", teamName: "Ann's", fromTeamName: null }] });
+    const [row] = within(await panel(NEWS_PANEL_TITLE)).getAllByRole("listitem");
+    expect(row.firstChild?.firstChild?.textContent).toBe(chipWords("Drafted"));
+    expect(row.lastChild?.textContent).toBe("Ann's drafted Saka");
   });
 
   it("lists a trade as one line naming both sides, a pick by the team whose pick it is (#1491)", async () => {
@@ -77,6 +98,7 @@ describe("News", () => {
       squadMoves: [
         {
           at: Date.now(),
+          gameweek: null,
           kind: "tradeMade",
           fromTeamName: "Ann's",
           toTeamName: "Bob's",
@@ -85,6 +107,7 @@ describe("News", () => {
         },
         {
           at: Date.now() - 1,
+          gameweek: null,
           kind: "tradeMade",
           fromTeamName: "Ann's",
           toTeamName: "Bob's",
@@ -94,7 +117,7 @@ describe("News", () => {
       ],
     });
     const rows = within(await panel(NEWS_PANEL_TITLE)).getAllByRole("listitem");
-    expect(rows.map((row) => row.firstChild?.firstChild?.textContent)).toEqual(["Trade", "Trade"]);
+    expect(rows.map((row) => row.firstChild?.firstChild?.textContent)).toEqual([chipWords("Trade"), chipWords("Trade")]);
     expect(rows.map((row) => row.lastChild?.textContent)).toEqual([
       "Ann's traded Saka to Bob's for Palmer and Rice",
       "Ann's traded Pickford Pirates' round 4 pick to Bob's for Bob's round 2 pick",
@@ -125,6 +148,24 @@ describe("Your matchup", () => {
     expect(app.path()).toBe(MY_TEAM_PATH);
   });
 
+  it("before it begins, says when the first match with a player of either side starts", async () => {
+    const kickoff = Date.now() + DAY_MS;
+    const match = { fixtureCode: 501, kickoff: null, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [], score: null };
+    withHome({ table, thisGameweek: { gameweek: 4, fixtures: [homeFixture("Ann's", "Bob's")], byes: [] }, yours: { ...quietYours, premierLeague: [match, { ...match, fixtureCode: 502, kickoff }] } });
+    expect(within(await yourMatchup()).getByText(startsWords(kickoff))).toBeTruthy();
+  });
+
+  it("is his own panel's alone: This gameweek lists the others, and isn't there when his is the only game", async () => {
+    const own = homeFixture("Ann's", "Bob's");
+    withHome({ table, thisGameweek: { gameweek: 4, fixtures: [own, homeFixture("Cat's", "Dan's")], byes: [] } });
+    const rows = within(await panel(THIS_GAMEWEEK_TITLE)).getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining("Cat's")]);
+    cleanup();
+    withHome({ table, thisGameweek: { gameweek: 4, fixtures: [own], byes: [] } });
+    await yourMatchup();
+    expect(screen.queryByRole("region", { name: THIS_GAMEWEEK_TITLE })).toBeNull();
+  });
+
   it("once begun, shows the score from the reader's side, with no Set lineup, and opens the matchup", async () => {
     const app = withHome({ table, thisGameweek: { gameweek: 4, fixtures: [homeFixture("Ann's", "Bob's", { team: 41, opponent: 22 })], byes: [] } });
     const matchup = await yourMatchup();
@@ -143,6 +184,13 @@ describe("Your matchup", () => {
 });
 
 describe("the right-hand column", () => {
+  it("S12.12: in total points, which draws no head-to-head, the Premier League lists the matches with your players", async () => {
+    const match = { fixtureCode: 501, kickoff: null, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [], score: null };
+    withHome({ format: "totalPoints", stage: { kind: "season", gameweek: 9 }, thisGameweek: null, yours: { ...quietYours, premierLeague: [match] } });
+    const rows = within(await panel(premierLeagueTitle(9))).getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual([`ARS v FUL${youWords} Saka`]);
+  });
+
   it("holds the Premier League, the recap to come, its outline's words written in it, and Your squad news in their places, each folding on its ▾", async () => {
     openHome();
     const premierLeague = await panel(premierLeagueTitle(1));
@@ -161,9 +209,8 @@ describe("the right-hand column", () => {
 
   it("lists this gameweek's matches with the reader's players or his opponent's, each opening its page, and All fixtures the Premier League (#1976)", async () => {
     const kickoff = Date.now() + DAY_MS;
-    const club = (code: number, shortName: string) => ({ code, name: shortName, shortName });
-    const match = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: ["Saka", "Rice"], them: ["Raya"], score: null };
-    const app = withHome({ yours: { ...quietYours, premierLeague: [match, { ...match, fixtureCode: 502, home: club(43, "MCI"), away: club(8, "CHE"), you: [], them: ["Dias"] }] } });
+    const match = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka"), man(12, "Rice")], them: [man(1, "Raya")], score: null };
+    const app = withHome({ yours: { ...quietYours, premierLeague: [match, { ...match, fixtureCode: 502, home: club(43, "MCI"), away: club(8, "CHE"), you: [], them: [man(30, "Dias")] }] } });
     const premierLeague = await panel(premierLeagueTitle(1));
     expect(within(premierLeague).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       `ARS v FUL${weekdayTimeWords(kickoff)}${youWords} Saka, Rice${themWords} Raya`,
@@ -176,24 +223,35 @@ describe("the right-hand column", () => {
 
   it("S12.23: shows a match's live score and clock once it kicks off, and its full-time score after, each still opening its page", async () => {
     const kickoff = Date.now() - DAY_MS;
-    const club = (code: number, shortName: string) => ({ code, name: shortName, shortName });
-    const score = { homeGoals: 2, awayGoals: 1, minutes: 67, clockLabel: null };
-    const live = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: ["Saka"], them: [], score: { ...score, state: "live" as const } };
+    const score = { homeGoals: 2, awayGoals: 1, minutes: 67 };
+    const live = { fixtureCode: 501, kickoff, home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [], score: { ...score, state: "live" as const } };
     const fullTimeMatch = { ...live, fixtureCode: 502, home: club(43, "MCI"), away: club(8, "CHE"), score: { ...score, minutes: 90, state: "fullTime" as const } };
     const app = withHome({ yours: { ...quietYours, premierLeague: [live, fullTimeMatch] } });
     const premierLeague = await panel(premierLeagueTitle(1));
     expect(within(premierLeague).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      `ARS ${scoreWords(2, 1)} FUL${clockWords("live", null, 67)}${youWords} Saka`,
+      `ARS ${scoreWords(2, 1)} FUL${clockWords("live", 67)}${youWords} Saka`,
       `MCI ${scoreWords(2, 1)} CHE${fullTime.short}${youWords} Saka`,
     ]);
     await userEvent.click(within(premierLeague).getByRole("link", { name: `MCI ${scoreWords(2, 1)} CHE` }));
     expect(app.path()).toBe(matchPath(502));
   });
 
-  it("lists Your squad news, FPL's note word for word, each name opening his card; and says when there is none (#1976)", async () => {
-    withHome({ yours: { ...quietYours, squadNews: [{ playerCode: 10, name: "Saka", news: "Knock - 75% chance of playing", chanceOfPlaying: 75 }] } });
+  it("S12.37: each name under a match, yours or your opponent's, opens his player card on that match", async () => {
+    const match = { fixtureCode: 501, kickoff: Date.now(), home: club(3, "ARS"), away: club(54, "FUL"), you: [man(7, "Saka")], them: [man(1, "Raya")], score: null };
+    const app = withHome({ yours: { ...quietYours, premierLeague: [match, { ...match, fixtureCode: 502, you: [], them: [man(30, "Dias")] }] } });
+    const premierLeague = await panel(premierLeagueTitle(1));
+    await userEvent.click(within(premierLeague).getByRole("link", { name: "Dias" }));
+    expect(app.path()).toBe(playerCardPath(league.leagueId, 30));
+    expect(app.search()).toBe("?match=502");
+  });
+
+  it("S12.8: lists Your squad news, who is out or doubtful and the feed's reason, each name opening his card (#1976)", async () => {
+    withHome({ yours: { ...quietYours, squadNews: [
+          { playerCode: 10, name: "Saka", availability: "out", availabilityReason: "Red Card Suspension" },
+          { playerCode: 11, name: "Rice", availability: "doubtful", availabilityReason: null },
+        ] } });
     const news = await panel(SQUAD_NEWS_TITLE);
-    expect(within(news).getByRole("listitem").textContent).toBe("SakaKnock - 75% chance of playing");
+    expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["SakaOut: Red Card Suspension", `${doubtKindWords}RiceDoubtful`]);
     expect(within(news).getByRole("link", { name: "Saka" }).getAttribute("href")).toBe(playerCardPath(league.leagueId, 10));
   });
 

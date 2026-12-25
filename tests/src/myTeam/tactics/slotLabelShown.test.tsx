@@ -22,7 +22,7 @@ const tenOn =(role: string) => ({
 
 describe.each([
   ["attackingMidfieldShadowStriker", "SS"],
-  ["carrier", "CAM"],
+  ["carrier", "AM"], // S06.13: CAM reads AM
 ])("S06.10: the slot behind the striker on %s", (role, label) => {
   it(`reads ${label} in the Selection table`, async () => {
     await openedPitch(tenOn(role));
@@ -33,8 +33,7 @@ describe.each([
     await openedPitch(tenOn(role));
     await openPanel(TEN);
     const panel = screen.getByRole("region", { name: TEN.name });
-    expect(within(panel).getByText(rolesHead(label))).toBeTruthy();
-    expect(within(panel).getByRole("heading").nextElementSibling?.textContent).toMatch(new RegExp(`\\b${label}$`));
+    expect(within(panel).getByRole("heading", { name: rolesHead(label) })).toBeTruthy();
   });
 
   it(`reads ${label} on his role card`, async () => {

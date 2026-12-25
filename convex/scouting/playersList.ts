@@ -1,18 +1,20 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
+import { undraftedDueIn } from "../draft/draftRow";
 import { positionListFrom } from "../positions/playerPositions";
+import { cardLinesIn, positionedFromRows } from "../positions/playerLines";
 import { howPositionsCount } from "../positions/positionSettings";
 import { clubRecord, position } from "../schema";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
-import { clubOf, currentClubs } from "../shared/players";
+import { clubOf, currentClubs } from "../football/clubs/players";
 import { newestSeasonWithTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
 import { checkScoutingPlayersHeld, currentScoutingPlayersAt, scoutingPlayerByCode, type ScoutingPlayer } from "./scoutingPlayers";
 import { periodPointsIn, periodTotals } from "./period";
 import { DEFAULT_PERIOD, period } from "./periods";
 import { listFigures, shownStat } from "./playersOrder";
-import { shownSeasonPoints } from "./shownSeasonPoints";
+import { pointsPositions, shownSeasonPoints } from "./shownSeasonPoints";
 import { withOwnStats } from "../scoring/ownStats";
 import { scoredStats } from "../scoring/scoringSet";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
@@ -20,7 +22,7 @@ import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { latestSiteScoring } from "../scoring/siteVersions";
 import { CATALOGUE_STATS } from "../scoring/statCatalogue";
-import type { RunAhead } from "../waivers/runsAhead";
+import { onWaiversShape, type WithFirstRun } from "../waivers/onWaivers";
 import { squadRowsIn } from "../squads/squadPlace";
 import { waiverRowsIn } from "../waivers/waiverPlayers";
 
@@ -81,11 +83,10 @@ const listedPlayer = v.object({
   positions: v.array(position),
   /** The team in this league that owns him, or null for nobody's. */
   ownerTeamName: v.union(v.string(), v.null()),
-  /** While he is on waivers (spec/08), from when a run may take him; null when he isn't. The run
-   *  that can first take him moves with the clock, which this list doesn't take, so the browser
-   *  works it out at its minute from ../waivers/waiverClock.ts's `clockOf` and adds it
-   *  (`ListedPlayer`, #1467, #2008). */
-  onWaivers: v.union(v.object({ claimableFrom: v.number() }), v.null()),
+  onWaivers: onWaiversShape,
+  /** Whether he has a position now, in the league's own terms: one with none is hidden from the
+   *  free agents and those on waivers, never greyed out (`S08.36`). */
+  positioned: v.boolean(),
   /** His points this season under the site's scoring, as his card adds them up in this league
    *  (seasonPoints.ts), or null ("—") while none of his matches is priced; before the new season's
    *  first match, last season's, null for a newcomer (shownSeasonPoints.ts). */
@@ -101,10 +102,8 @@ const listedPlayer = v.object({
 });
 /** A player's row as the server sends it. */
 export type ListedRow = Infer<typeof listedPlayer>;
-/** A player's row as the screens show it: on waivers, with the run that can first take him, still
- *  to come, or null with no run times set (Craig, 6 Nov 2026, on #1200: "Show the run's day and
- *  time"). */
-export type ListedPlayer = Omit<ListedRow, "onWaivers"> & { onWaivers: { firstRun: RunAhead | null } | null };
+/** A player's row as the screens show it. */
+export type ListedPlayer = WithFirstRun<ListedRow>;
 
 /** One of the site set's own stats (spec/14, Own stats), as the stat box offers it. */
 const offeredOwnStat = v.object({ stat: v.string(), name: v.string(), shortCode: v.string() });
@@ -157,7 +156,7 @@ export const list = query({
     const players = await currentScoutingPlayersOf(ctx, listedClubs);
     if (players.length === 0) await checkScoutingPlayersHeld(ctx);
     const ownerOf = await ownersIn(ctx, leagueId);
-    const onWaiversOf = await onWaiversIn(ctx, leagueId);
+    const onWaiversOf = await onWaiversIn(ctx, leagueId, ownerOf);
     const how = await howPositionsCount(ctx, leagueId);
     const { lastSeason, pointsOf } = await shownSeasonPoints(ctx, leagueId);
     // The season's totals are on each player's row; a few gameweeks' are added up from their matches.
@@ -168,8 +167,12 @@ export const list = query({
     const periodPointsOf = over === null ? pointsOf : await periodPointsIn(ctx, leagueId, over);
     const listedClubOf = new Map(clubs.map((each) => [each.code, clubOf(each)]));
 
-    const rowOf = (player: ScoutingPlayer): ListedRow => {
+    const positionedOf = await positionedFromRows(ctx, leagueId, how);
+    const lineOf = await cardLinesIn(ctx, leagueId);
+    const rowOf = async (player: ScoutingPlayer): Promise<ListedRow> => {
       const positions = positionListFrom(player.positions, how);
+      const pricedAt = pointsPositions(positions, player.positions.starts);
+      const line = await lineOf(player.code);
       const totals = totalsOf(player);
       return {
         code: player.code,
@@ -178,14 +181,15 @@ export const list = query({
         club: listedClubOf.get(player.clubCode)!,
         positions,
         ownerTeamName: ownerOf.get(player.code) ?? null,
-        onWaivers: onWaiversOf.get(player.code) ?? null,
-        seasonPoints: pointsOf(player.code, positions),
-        points: periodPointsOf(player.code, positions),
+        onWaivers: onWaiversOf(player.code),
+        positioned: await positionedOf(player.code, player.positions, positions),
+        seasonPoints: pointsOf(player.code, pricedAt, line),
+        points: periodPointsOf(player.code, pricedAt, line),
         figures: listFigures(totals),
         stat: shownStat(withOwnTotals(totals, stat, set), stat),
       };
     };
-    const rows = players.map(rowOf);
+    const rows = await Promise.all(players.map(rowOf));
     const mode = gameModeOf((await seasonRules(ctx, leagueId)).latest);
     const listed = { clubs: [...listedClubOf.values()], ownStats, scored: scoredStats(set), players: rows, pointsSeason: lastSeason, periodGameweeks: over?.gameweeks ?? [], mode };
     if (keep === undefined) return listed;
@@ -200,7 +204,7 @@ async function keptOutside(
   ctx: QueryCtx,
   code: number,
   clubs: ReadonlyMap<number, unknown>,
-  rowOf: (player: ScoutingPlayer) => ListedRow,
+  rowOf: (player: ScoutingPlayer) => Promise<ListedRow>,
 ): Promise<ListedRow | null> {
   const player = await scoutingPlayerByCode(ctx, code);
   if (player === null || player.droppedAt !== undefined || !clubs.has(player.clubCode)) return null;
@@ -232,13 +236,24 @@ export async function currentScoutingPlayersOf(ctx: QueryCtx, clubs: readonly Do
 
 /** Each owned player's team name in the league, by his code. */
 export async function ownersIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Map<number, string>> {
-  const teamName = new Map((await teamsOf(ctx, leagueId)).map((team) => [team._id, team.name]));
-  const owned = await squadRowsIn(ctx, leagueId);
-  return new Map(owned.map((row) => [row.playerCode, teamName.get(row.teamId)!]));
+  return new Map([...(await ownerTeamsIn(ctx, leagueId))].map(([code, { name }]) => [code, name]));
 }
 
-/** Each player on the league's waivers, by his code, with from when a run may take him. */
-export async function onWaiversIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Map<number, { claimableFrom: number }>> {
-  const onWaivers = await waiverRowsIn(ctx, leagueId);
-  return new Map(onWaivers.map((row) => [row.playerCode, { claimableFrom: row.claimableFrom }]));
+/** The team in the league that owns each owned player, by his code. */
+export async function ownerTeamsIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Map<number, Doc<"teams">>> {
+  const teamOf = new Map((await teamsOf(ctx, leagueId)).map((team) => [team._id, team]));
+  const owned = await squadRowsIn(ctx, leagueId);
+  return new Map(owned.map((row) => [row.playerCode, teamOf.get(row.teamId)!]));
+}
+
+/** From when a run may take a player on the league's waivers, by his code, or null for one who isn't
+ *  on them. One nobody drafted, so with no team in `ownerOf`, reads as on them from the draft's end,
+ *  before the job that puts him there has run (S08.38). */
+export async function onWaiversIn(ctx: QueryCtx, leagueId: Id<"leagues">, ownerOf: ReadonlyMap<number, unknown>): Promise<(code: number) => { claimableFrom: number } | null> {
+  const fromOf = new Map((await waiverRowsIn(ctx, leagueId)).map((row) => [row.playerCode, row.claimableFrom]));
+  const undraftedDue = await undraftedDueIn(ctx, leagueId);
+  return (code) => {
+    const claimableFrom = fromOf.get(code) ?? (ownerOf.has(code) ? null : undraftedDue);
+    return claimableFrom === null ? null : { claimableFrom };
+  };
 }

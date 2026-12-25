@@ -2,15 +2,20 @@ import { unreadCount } from "../../mail/words";
 import { letterLink } from "../../mail/paths";
 import { offerLink } from "../../trades/paths";
 import type { LetterSummary } from "../../../convex/mail/mail";
+import { offerOf } from "../../../convex/mail/letterShape";
 import { MAIL_PATH, MY_TEAM_PATH } from "../menu";
 import { menuWords } from "../../shared/words";
+import { answerOfferJob, setLineupJob } from "../words";
 
-// What the top bar tells a signed-in manager: Mail's unread count, and where Continue goes.
+// What the top bar tells a signed-in manager: Mail's unread count, and the next job and where it is.
 // Mail (#26) feeds the count (src/mail/liveMail.ts); the server says whether his lineup is due
-// (convex/lineup/lineupDue.ts, #526) and which of the league's letters wait on him (Mail's Needs
-// you, convex/mail/mail.ts `latest`); liveTopBar.tsx puts them together.
+// (convex/lineup/lineupDue.ts, #526), which of the league's letters wait on him (Mail's Needs
+// you, convex/mail/mail.ts `latest`) and which of his starters are doubtful or out (Home's and
+// Mail's Needs you, src/home/liveHome.ts); liveTopBar.tsx puts them together.
 
-export type NextStep = { path: string; search?: Record<string, unknown>; reason: string };
+/** The next job: where it is (`path`, `search`, the screen `place`), and what it is (`job`, the
+ *  button's words). */
+export type NextStep = { path: string; search?: Record<string, unknown>; job: string; place: string };
 export type TopBarState = {
   unreadMail: number;
   next: NextStep | null;
@@ -19,18 +24,27 @@ export type TopBarState = {
   pendingClaims?: number;
 };
 
-/** A letter waiting on the manager, as Continue needs it: what it is and where it opens. */
+/** A letter waiting on the manager, as the next-job button needs it: what it is and where it opens. */
 export type WaitingLetter = Pick<LetterSummary, "letterId" | "subject" | "link">;
 
-/** Where Continue goes, walking Mail's Needs you first (spec/12 S12.21, S16.3): a lineup before the
+/** The next job, walking Mail's Needs you first (spec/12 S12.21, S16.3): a lineup before the
  *  deadline (his Tactics tab, My team's own page), then the newest letter waiting on him, by its
- *  link (S16.2) or, with none, opened in Mail; then an unread letter; with none, nowhere. */
-export function nextStep({ unreadMail, lineupDue, waiting }: { unreadMail: number; lineupDue: boolean; waiting: WaitingLetter | null }): NextStep | null {
-  if (lineupDue) return { path: MY_TEAM_PATH, reason: menuWords.tactics };
+ *  link (S16.2: an offer is answered in Offers) or, with none, opened in Mail under its subject;
+ *  then his first doubtful or out starter (`starter`, "Saka doubtful"; S16.7), after
+ *  the letters because he may mean to start him, and that must not hide an offer; then an unread
+ *  letter; with none, nowhere. */
+export function nextStep({ unreadMail, lineupDue, waiting, starter }: { unreadMail: number; lineupDue: boolean; waiting: WaitingLetter | null; starter: string | null }): NextStep | null {
+  if (lineupDue) return { path: MY_TEAM_PATH, job: setLineupJob, place: menuWords.tactics };
   if (waiting !== null) {
-    const { to, search } = waiting.link === null ? letterLink(waiting.letterId) : offerLink(waiting.link.offer);
-    return { path: to, search, reason: waiting.subject };
+    const offer = offerOf(waiting.link);
+    if (offer === undefined) {
+      const { to, search } = letterLink(waiting.letterId);
+      return { path: to, search, job: waiting.subject, place: menuWords.mail };
+    }
+    const { to, search } = offerLink(offer);
+    return { path: to, search, job: answerOfferJob, place: menuWords.offers };
   }
-  if (unreadMail > 0) return { path: MAIL_PATH, reason: unreadCount(unreadMail) };
+  if (starter !== null) return { path: MY_TEAM_PATH, job: starter, place: menuWords.tactics };
+  if (unreadMail > 0) return { path: MAIL_PATH, job: unreadCount(unreadMail), place: menuWords.mail };
   return null;
 }

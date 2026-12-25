@@ -1,21 +1,29 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { undraftedDueIn } from "../draft/draftRow";
 import { fileLetter } from "../mail/letters";
 import { claimWithdrawnLetter } from "../mail/waiverLetterWords";
+import { cardLinesIn, positionedIn } from "../positions/playerLines";
 import { positionsNow } from "../positions/playerPositions";
 import { clubRecord, position } from "../schema";
-import { takeAllOrThrow } from "../shared/cappedRead";
-import { MOST_TEAMS } from "../leagues/leagueLimits";
+import { squadIsFull } from "../leagues/leagueLimits";
 import { managerOf, memberOf, ownTeamOrNone, playerOrRefuse, powersIn, refuse, teamsOf } from "../shared/leagueAccess";
-import { clubByCode, clubOf, heldPlayerByCode } from "../shared/players";
-import { placeOf } from "../squads/squadPlace";
+import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../football/clubs/players";
+import { lastGameweeksTotals, periodPointsIn } from "../scouting/period";
+import { PERIOD_GAMEWEEKS } from "../scouting/periods";
+import { placeOf, squadOf } from "../squads/squadPlace";
 import { squadRefusals } from "../squads/squads";
-import { seasonPointsIn } from "../stats/seasonPoints";
-import type { RunAhead } from "./runsAhead";
+import { rulesInForceNow, seasonRules } from "../rules/rulesHistory";
+import { squadMaximumOf } from "../rules/squadMaximums";
+import { bidsClosedWords } from "./bidsClosedWords";
+import { waiverRowOf } from "./onWaivers";
+import { bidsClosedAt, firstRunsAt, type RunAhead } from "./runsAhead";
+import { claimedName, claimsOf, leagueClaims, unheldClaimWords } from "./claimRows";
+import { undraftedHeldWords } from "./undraftedWords";
 import { outOfLockFor, waiversOpenFor } from "./waiverLock";
 import { CLAIMS_PER_TEAM_MOST } from "./waiverLimits";
-import { waiverRowOf } from "./waiverPlayers";
+import { waiverClockOf } from "./waiverClock";
 import { dropRefusals } from "./waivers";
 
 // A manager's waiver claims (#1198, spec/08 Waivers and free agency): as many as he likes, ranked,
@@ -27,37 +35,18 @@ import { dropRefusals } from "./waivers";
 
 export const claimRefusals = {
   notDrafted: dropRefusals.notDrafted,
-  locked: "Claims can't be put in from the deadline until the gameweek's last match is over.",
-  notOnWaivers: (name: string) => `${name} isn't on waivers.`,
+  locked: "Bids are closed from the deadline until the gameweek's last match is over.",
+  notOnWaivers: (name: string) => `${name} isn't up for bids.`,
+  closed: bidsClosedWords,
   playerGone: squadRefusals.playerGone,
+  noPosition: (name: string) => `${name} has no position yet.`,
   dropNotYours: dropRefusals.notYours,
-  twice: "You have that claim in already.",
-  tooMany: `You have ${CLAIMS_PER_TEAM_MOST} claims in, the most a team can: withdraw one before putting in another.`,
-  notYours: "That claim isn't one of your pending claims.",
-  claimsChanged: "Your claims changed since you opened them, so their order wasn't saved.",
+  mustDrop: "Your squad is full: choose who to drop.",
+  twice: "You have that bid in already.",
+  tooMany: `You have ${CLAIMS_PER_TEAM_MOST} bids in, the most a team can: withdraw one before putting in another.`,
+  notYours: "That bid isn't one of yours still waiting.",
+  claimsChanged: "Your bids changed since you opened them, so their order wasn't saved.",
 };
-
-/** The most claims a league holds that one read takes: every team at its ceiling (#1609), so the
- *  run never meets it. Past it a read throws rather than leave claims out. */
-const CLAIMS_READ_MOST = MOST_TEAMS * CLAIMS_PER_TEAM_MOST;
-
-/** The team's pending claims, first first. */
-export function claimsOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">): Promise<Doc<"waiverClaims">[]> {
-  return takeAllOrThrow(
-    ctx.db.query("waiverClaims").withIndex("by_leagueId_and_teamId_and_rank", (q) => q.eq("leagueId", leagueId).eq("teamId", teamId)),
-    CLAIMS_READ_MOST,
-    `Team ${teamId} has more than ${CLAIMS_READ_MOST} claims, so they can't all be read`,
-  );
-}
-
-/** Every pending claim in the league, team by team, each team's first first. */
-export function leagueClaims(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Doc<"waiverClaims">[]> {
-  return takeAllOrThrow(
-    ctx.db.query("waiverClaims").withIndex("by_leagueId_and_teamId_and_rank", (q) => q.eq("leagueId", leagueId)),
-    CLAIMS_READ_MOST,
-    `League ${leagueId} has more than ${CLAIMS_READ_MOST} claims, so they can't all be read`,
-  );
-}
 
 /** Withdraws every pending claim of the team whose manager has just been removed or left, so none
  *  is tried for a team nobody runs and the next manager starts with none (Craig, 11 Nov 2026, on #1464). */
@@ -75,26 +64,25 @@ export async function withdrawClaimsForLeavers(ctx: MutationCtx, league: Doc<"le
   }
 }
 
-/** The log line for a claim naming a player the football sync doesn't hold. */
-const unheldClaimWords = (playerCode: number) => `A waiver claim names player ${playerCode}, whom the football sync doesn't hold`;
-
-/** The name of a player a claim names, to claim or to drop: one is put in only for players the
- *  football sync holds, and it never deletes one. */
-export async function claimedName(ctx: QueryCtx, playerCode: number): Promise<string> {
-  return (await heldPlayerByCode(ctx, playerCode, unheldClaimWords(playerCode))).name;
-}
-
 /** The manager claims a player on waivers, last of his claims, naming who he drops if it succeeds,
- *  if anyone. Its id. Refused while his team has CLAIMS_PER_TEAM_MOST in (Craig, 11 Nov 2026, #1609). */
+ *  if anyone; never one with no position yet (`S08.36`), nor one whose run's minute has passed but
+ *  is still to be made (`S08.39`). Its id. Refused while his team has CLAIMS_PER_TEAM_MOST in (Craig, 11 Nov 2026, #1609). */
 export const putIn = mutation({
   args: { leagueId: v.id("leagues"), playerCode: v.number(), dropCode: v.union(v.number(), v.null()) },
   returns: v.id("waiverClaims"),
   handler: async (ctx, { leagueId, playerCode, dropCode }) => {
     const { email, team } = await managerOf(ctx, leagueId);
-    await waiversOpenFor(ctx, leagueId, claimRefusals);
+    const { deadlines, now } = await waiversOpenFor(ctx, leagueId, claimRefusals);
     const player = await playerOrRefuse(ctx, playerCode);
-    if ((await waiverRowOf(ctx, leagueId, playerCode)) === null) refuse(claimRefusals.notOnWaivers(player.name));
-    if (player.droppedAt !== undefined) refuse(claimRefusals.playerGone(player.name));
+    const onWaivers = await waiverRowOf(ctx, leagueId, playerCode);
+    if (onWaivers === null) {
+      const held = (await placeOf(ctx, leagueId, playerCode)) === null && (await undraftedDueIn(ctx, leagueId)) !== null;
+      refuse(held ? undraftedHeldWords(player.name) : claimRefusals.notOnWaivers(player.name));
+    }
+    if (hasLeft(player)) refuse(claimRefusals.playerGone(player.name));
+    if (!(await (await positionedIn(ctx, leagueId))(playerCode))) refuse(claimRefusals.noPosition(player.name));
+    const clock = await waiverClockOf(ctx, leagueId, await seasonRules(ctx, leagueId), deadlines, now);
+    if (bidsClosedAt(firstRunsAt(clock, now)(onWaivers.claimableFrom), now)) refuse(claimRefusals.closed(player.name));
     await checkDrop(ctx, leagueId, team._id, dropCode);
     const claims = await claimsOf(ctx, leagueId, team._id);
     if (claims.some((claim) => claim.playerCode === playerCode && claim.dropCode === dropCode)) refuse(claimRefusals.twice);
@@ -104,9 +92,13 @@ export const putIn = mutation({
   },
 });
 
-/** Refused unless a claim's drop, if anyone, is in the team's squad. */
+/** Refused unless a claim's drop is in the team's squad, or it names nobody and the squad has room
+ *  (`S08.19`). */
 async function checkDrop(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, dropCode: number | null): Promise<void> {
-  if (dropCode === null) return;
+  if (dropCode === null) {
+    if (squadIsFull((await squadOf(ctx, teamId)).length, squadMaximumOf(await rulesInForceNow(ctx, leagueId)))) refuse(claimRefusals.mustDrop);
+    return;
+  }
   const drop = await playerOrRefuse(ctx, dropCode);
   if ((await placeOf(ctx, leagueId, dropCode))?.teamId !== teamId) refuse(claimRefusals.dropNotYours(drop.name));
 }
@@ -181,8 +173,9 @@ const claimedPlayer = v.object({
   playerName: v.string(),
   positions: v.array(position),
   club: clubRecord,
-  /** His points this season, as on the players list, or null while none of his matches is priced. */
-  seasonPoints: v.union(v.number(), v.null()),
+  /** His points over the last 6 finished gameweeks, as Scouting's period counts them (period.ts),
+   *  or null while none of his matches is priced (S12.48). */
+  recentPoints: v.union(v.number(), v.null()),
 });
 
 const pendingClaim = v.object({
@@ -202,8 +195,8 @@ const pendingClaim = v.object({
 });
 export type HeldPendingClaim = Infer<typeof pendingClaim>;
 /** A pending claim as the screens show it: with the run that can first take the player, still to
- *  come, and the gameweek whose lock it may fall in (runsAhead.ts `firstRunTaking`), null with no
- *  run times set, or once he is no longer on waivers. */
+ *  come, and the gameweek whose lock it may fall in (runsAhead.ts `firstRunTaking`), or once he is no
+ *  longer on waivers the next run, which fails it; null with no run times set. */
 export type PendingClaim = Omit<HeldPendingClaim, "claimableFrom"> & { run: RunAhead | null };
 
 /** Pending claims, team by team in the order the teams were made, each team's first first: the
@@ -218,11 +211,14 @@ export const pending = query({
     const claims = (await Promise.all(shown.map(async (owner) => (await claimsOf(ctx, leagueId, owner._id)).map((claim) => ({ owner, claim }))))).flat();
     const codes = [...new Set(claims.flatMap(({ claim }) => (claim.dropCode === null ? [claim.playerCode] : [claim.playerCode, claim.dropCode])))];
     const positionsOf = await positionsNow(ctx, leagueId);
-    const seasonPointsOf = await seasonPointsIn(ctx, leagueId, codes);
+    // The last 6 gameweeks' matches and each named man's records in them, so opening it costs a team
+    // its own few bids however many teams the site holds.
+    const recentPointsOf = await periodPointsIn(ctx, leagueId, await lastGameweeksTotals(ctx, PERIOD_GAMEWEEKS.last6, codes));
+    const lineOf = await cardLinesIn(ctx, leagueId);
     const described = async (playerCode: number) => {
       const player = await heldPlayerByCode(ctx, playerCode, unheldClaimWords(playerCode));
       const positions = await positionsOf(playerCode);
-      return { playerCode, playerName: player.name, positions, club: clubOf(await clubByCode(ctx, player.clubCode)), seasonPoints: seasonPointsOf(playerCode, positions) };
+      return { playerCode, playerName: player.name, positions, club: clubOf(await clubByCode(ctx, player.clubCode)), recentPoints: recentPointsOf(playerCode, positions, await lineOf(playerCode)) };
     };
     return Promise.all(
       claims.map(async ({ owner, claim }) => {

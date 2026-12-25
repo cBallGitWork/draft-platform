@@ -4,6 +4,7 @@
 
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { DAY_MS, MINUTE_MS } from "../../../convex/shared/time";
 import type { PlayerCard } from "../../../src/playerCard/seam";
 import { ownedByWords, releasedWords } from "../../../src/playerCard/words";
 import { freeAgentWords } from "../../../src/shared/words";
@@ -25,12 +26,22 @@ describe("who holds him", () => {
   });
 
   it("S12.2 a released player says Released and when the bids on him settle, never a free agent", async () => {
-    const firstRun = { at: Date.UTC(2026, 10, 19, 18), skippedIf: null };
+    const firstRun = { at: Date.now() + DAY_MS, skippedIf: null };
     openCard(RICE, { ...HELD, released: new Map([[RICE.code, { firstRun }]]) });
     const head = await headOf(RICE);
-    expect([head.getByText(releasedWords(firstRun)).textContent, head.queryByText(freeAgentWords), head.queryByText(ownedByWords)]).toEqual([
+    expect([head.getByText(releasedWords(firstRun, false)).textContent, head.queryByText(freeAgentWords), head.queryByText(ownedByWords)]).toEqual([
       expect.stringMatching(/^Released: bids settle \S/),
       null,
+      null,
+    ]);
+  });
+
+  it("S08.39: once bids on him have closed and until they settle, it says they closed, never a past time as still to come", async () => {
+    const firstRun = { at: Date.now() - 2 * MINUTE_MS, skippedIf: null };
+    openCard(RICE, { ...HELD, released: new Map([[RICE.code, { firstRun }]]) });
+    const head = await headOf(RICE);
+    expect([head.getByText(releasedWords(firstRun, true)).textContent, head.queryByText(releasedWords(firstRun, false))]).toEqual([
+      expect.stringMatching(/^Released: bids closed \S/),
       null,
     ]);
   });

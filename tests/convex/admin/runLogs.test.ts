@@ -1,11 +1,12 @@
 // Pruning the feeds' run logs (#146): a success goes after 7 days (#2002; it was 30) and a failure
-// after 180, but a feed's newest runs and its newest success always stay, in batches, liveStatsTicks
+// after 180, but a feed's newest runs and its newest success always stay, in batches, the live tick's
 // first. The prune reads only rows created before a success's retention, by the index (#2002).
 
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { PRUNE_ORDER } from "../../../convex/admin/runLogs";
-import { FEED_RUN_TABLES, FEEDS, type Feed } from "../../../convex/shared/feedSchedule";
+import schema from "../../../convex/schema";
+import { FEED_RUN_TABLES, FEEDS, type Feed } from "../../../convex/football/feed/feedSchedule";
 import { BATCH_SIZE, FAILURE_KEPT_MS, LATEST_RUNS, SUCCESS_KEPT_MS } from "../../../convex/shared/syncRuns";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { recordRun, T0, type Ran } from "../../support/convex/feeds.harness";
@@ -42,9 +43,16 @@ function ranAtOf(t: TestConvex, feed: Feed) {
 const recent = (ranAts: number[]) => ranAts.filter((ranAt) => ranAt > NOW - HOUR_MS);
 const old = (ranAts: number[]) => ranAts.filter((ranAt) => ranAt <= NOW - HOUR_MS);
 
-test("the prune order starts with liveStatsTicks and names every feed once", () => {
-  expect(PRUNE_ORDER[0]).toBe("liveStats");
+test("the prune order starts with the live tick's and names every feed once", () => {
+  expect(PRUNE_ORDER[0]).toBe("sportmonksLive");
   expect([...PRUNE_ORDER].sort()).toEqual([...FEEDS].sort());
+});
+
+test("every run log the schema holds is a feed's, so none is left unwritten or never pruned (#3460)", () => {
+  const isRunLog = ({ validator }: (typeof schema.tables)[keyof typeof schema.tables]) =>
+    validator.kind === "object" && "ranAt" in validator.fields && "outcome" in validator.fields;
+  const runLogs = Object.entries(schema.tables).flatMap(([name, table]) => (isRunLog(table) ? [name] : []));
+  expect(runLogs.sort()).toEqual(Object.values(FEED_RUN_TABLES).sort());
 });
 
 test("a success is kept 7 days (#2002)", () => {
@@ -68,24 +76,24 @@ test("a failure stays for 180 days, a run with one failed match counted as one",
   const tooOld = NOW - FAILURE_KEPT_MS - 1;
   const keptFailure = NOW - FAILURE_KEPT_MS + DAY_MS;
   const keptMatchFailure = NOW - SUCCESS_KEPT_MS - DAY_MS;
-  await runAt(t, "liveStats", tooOld - 1, { error: "FPL answered 503" });
-  await runAt(t, "liveStats", tooOld, { matchError: "PL answered 503" });
-  await runAt(t, "liveStats", keptFailure, { error: "FPL answered 503" });
-  await runAt(t, "liveStats", keptMatchFailure, { matchError: "PL answered 503" });
-  await recentRuns(t, "liveStats");
+  await runAt(t, "sportmonksLive", tooOld - 1, { error: "Sportmonks answered 503" });
+  await runAt(t, "sportmonksLive", tooOld, { matchError: "Sportmonks answered 503" });
+  await runAt(t, "sportmonksLive", keptFailure, { error: "Sportmonks answered 503" });
+  await runAt(t, "sportmonksLive", keptMatchFailure, { matchError: "Sportmonks answered 503" });
+  await recentRuns(t, "sportmonksLive");
 
   await prune(t);
-  expect(old(await ranAtOf(t, "liveStats"))).toEqual([keptFailure, keptMatchFailure]);
+  expect(old(await ranAtOf(t, "sportmonksLive"))).toEqual([keptFailure, keptMatchFailure]);
 });
 
 test("a feed's newest runs stay however old, failed or not", async () => {
   const t = freshConvex();
   const yearAgo = NOW - 365 * DAY_MS;
-  await runAt(t, "football", yearAgo - DAY_MS);
-  for (let index = 0; index < LATEST_RUNS; index += 1) await runAt(t, "football", yearAgo + index, index % 2 ? "ok" : { error: "FPL answered 503" });
+  await runAt(t, "sportmonks", yearAgo - DAY_MS);
+  for (let index = 0; index < LATEST_RUNS; index += 1) await runAt(t, "sportmonks", yearAgo + index, index % 2 ? "ok" : { error: "Sportmonks answered 503" });
 
   await prune(t);
-  expect(await ranAtOf(t, "football")).toEqual(Array.from({ length: LATEST_RUNS }, (_, index) => yearAgo + index));
+  expect(await ranAtOf(t, "sportmonks")).toEqual(Array.from({ length: LATEST_RUNS }, (_, index) => yearAgo + index));
 });
 
 // positionSettings.ts judges positions from the newest sync that read its starts.
@@ -93,23 +101,23 @@ test("a feed's newest success stays however old while every newer run failed", a
   const t = freshConvex();
   const older = NOW - 60 * DAY_MS;
   const newestSuccess = NOW - 50 * DAY_MS;
-  await runAt(t, "positions", older);
-  await runAt(t, "positions", newestSuccess);
-  await recentRuns(t, "positions", { error: "PL answered 503" });
+  await runAt(t, "sportmonksPositions", older);
+  await runAt(t, "sportmonksPositions", newestSuccess);
+  await recentRuns(t, "sportmonksPositions", { error: "Sportmonks answered 503" });
 
   await prune(t);
-  expect(old(await ranAtOf(t, "positions"))).toEqual([newestSuccess]);
+  expect(old(await ranAtOf(t, "sportmonksPositions"))).toEqual([newestSuccess]);
 });
 
 test("an old success goes once a younger one is kept, though every newest run failed", async () => {
   const t = freshConvex();
   const youngerSuccess = NOW - SUCCESS_KEPT_MS + DAY_MS;
-  await runAt(t, "positions", NOW - SUCCESS_KEPT_MS - DAY_MS);
-  await runAt(t, "positions", youngerSuccess);
-  await recentRuns(t, "positions", { error: "PL answered 503" });
+  await runAt(t, "sportmonksPositions", NOW - SUCCESS_KEPT_MS - DAY_MS);
+  await runAt(t, "sportmonksPositions", youngerSuccess);
+  await recentRuns(t, "sportmonksPositions", { error: "Sportmonks answered 503" });
 
   await prune(t);
-  expect(old(await ranAtOf(t, "positions"))).toEqual([youngerSuccess]);
+  expect(old(await ranAtOf(t, "sportmonksPositions"))).toEqual([youngerSuccess]);
 });
 
 // The feeds page's last success is a run with no failed match, so one that read a failed match
@@ -118,12 +126,12 @@ test("a run with a failed match never stands in for the newest success", async (
   const t = freshConvex();
   const newestSuccess = NOW - 60 * DAY_MS;
   const matchFailure = NOW - 40 * DAY_MS;
-  await runAt(t, "liveStats", newestSuccess);
-  await runAt(t, "liveStats", matchFailure, { matchError: "PL answered 503" });
-  await recentRuns(t, "liveStats", { error: "FPL answered 503" });
+  await runAt(t, "sportmonksLive", newestSuccess);
+  await runAt(t, "sportmonksLive", matchFailure, { matchError: "Sportmonks answered 503" });
+  await recentRuns(t, "sportmonksLive", { error: "Sportmonks answered 503" });
 
   await prune(t);
-  expect(old(await ranAtOf(t, "liveStats"))).toEqual([newestSuccess, matchFailure]);
+  expect(old(await ranAtOf(t, "sportmonksLive"))).toEqual([newestSuccess, matchFailure]);
 });
 
 test("more old runs than a batch are all pruned, batch by batch, and so is the next feed's log", async () => {
@@ -133,13 +141,13 @@ test("more old runs than a batch are all pruned, batch by batch, and so is the n
   await runAt(t, "matchStats", firstRun);
   for (let index = 0; index < runs; index += 1) {
     vi.setSystemTime(firstRun + index * HOUR_MS);
-    await t.run((ctx) => ctx.db.insert("liveStatsTicks", { ranAt: firstRun + index * HOUR_MS, outcome: { ok: true, matches: [] } }));
+    await t.run((ctx) => ctx.db.insert("sportmonksLiveTicks", { ranAt: firstRun + index * HOUR_MS, outcome: { ok: true, matches: [] } }));
   }
-  await recentRuns(t, "liveStats");
+  await recentRuns(t, "sportmonksLive");
   await recentRuns(t, "matchStats");
 
   await prune(t);
-  expect(await ranAtOf(t, "liveStats")).toHaveLength(LATEST_RUNS);
+  expect(await ranAtOf(t, "sportmonksLive")).toHaveLength(LATEST_RUNS);
   expect(await ranAtOf(t, "matchStats")).toHaveLength(LATEST_RUNS);
 });
 
@@ -149,11 +157,11 @@ test("a row created within a success's retention is never read, so it stays that
   const t = freshConvex();
   const ranLongAgo = NOW - SUCCESS_KEPT_MS - DAY_MS;
   vi.setSystemTime(NOW - SUCCESS_KEPT_MS + MINUTE_MS);
-  await recordRun(t, "football", ranLongAgo);
-  await recentRuns(t, "football");
+  await recordRun(t, "sportmonks", ranLongAgo);
+  await recentRuns(t, "sportmonks");
 
   await prune(t);
-  expect(old(await ranAtOf(t, "football"))).toEqual([ranLongAgo]);
+  expect(old(await ranAtOf(t, "sportmonks"))).toEqual([ranLongAgo]);
 });
 
 test("with nothing old, nothing goes", async () => {

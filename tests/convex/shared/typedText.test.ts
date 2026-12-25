@@ -1,7 +1,7 @@
 import { ConvexError } from "convex/values";
 import { describe, expect, test } from "vitest";
 import { TEAM_NAME_MAX } from "../../../convex/leagues/leagueLimits";
-import { typedName, typedText } from "../../../convex/shared/typedText";
+import { nameKey, typedName, typedText } from "../../../convex/shared/typedText";
 import { LOOKS_LIKE_ONE, fuzzedTexts } from "../../support/convex/fuzz.harness";
 import { EMOJI } from "../../support/convex/test.harness";
 
@@ -28,6 +28,35 @@ test("typed text comes back trimmed", () => {
 test("blank text, or only spaces, is refused as blank", () => {
   expect(refusalOf("")).toBe(REFUSALS.blank);
   expect(refusalOf(" \t\n ")).toBe(REFUSALS.blank);
+});
+
+test("S13.2: a name of only invisible characters, a zero-width space among them, is refused as blank", () => {
+  for (const invisible of ["​", " ​ ", "‌‍⁠﻿", "­", "ㅤ", "⠀", "️"]) {
+    expect(refusalOf(invisible), JSON.stringify(invisible)).toBe(REFUSALS.blank);
+    expect(() => typedName(invisible, MOST, REFUSALS), JSON.stringify(invisible)).toThrow(ConvexError);
+  }
+  expect(typedName("a​b", MOST, REFUSALS)).toBe("a​b");
+});
+
+test("S13.2: names differing only by an invisible character are the same name, and each is kept as typed", () => {
+  for (const hidden of ["Ro​vers", "Rovers‌", "R⁠overs", "Rov­ers", "﻿Rovers", "Rovers​ "]) {
+    expect(nameKey(hidden), JSON.stringify(hidden)).toBe(nameKey("rovers"));
+  }
+  expect(typedName("Ro​vers", 30, REFUSALS)).toBe("Ro​vers");
+  expect(nameKey("Red Army")).not.toBe(nameKey("RedArmy"));
+});
+
+test("S13.2: names differing only by how an accent is typed, one character or a letter and a combining mark, are the same name", () => {
+  const composed = "Café";
+  const combining = "Café";
+  expect(nameKey(combining)).toBe(nameKey(composed));
+  expect(nameKey("CAFÉ")).toBe(nameKey(composed));
+  expect(typedName(combining, 30, REFUSALS)).toBe(combining);
+});
+
+test("S13.2: a name whose letters need a joiner to read properly is still let in", () => {
+  const persian = "می‌خواهم";
+  expect(typedName(persian, 30, REFUSALS)).toBe(persian);
 });
 
 test("text of exactly the most characters is let in, and one more is refused as too long", () => {

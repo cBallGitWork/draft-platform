@@ -6,7 +6,16 @@ import { answerOf, refusalOf } from "../shared/refusal";
 import { useMinute } from "../shared/useMinute";
 import type { LeagueSettingsSeam } from "./seam";
 import { liveClaims } from "../myTeam/claims/liveClaims";
-import { draftStartFailedWords, saveFailedWords, scoringStartFailedWords, teamOrderFailedWords } from "./words";
+import {
+  coCommissionerFailedWords,
+  draftStartFailedWords,
+  maxTeamsFailedWords,
+  saveFailedWords,
+  scoringStartFailedWords,
+  teamOrderFailedWords,
+} from "./words";
+import { handOnFailedWords } from "./handOn/words";
+import { stepDownFailedWords } from "./stepDown/words";
 
 /** The settings, read with no minute, so they are asked again only when they change; the gameweek a
  *  change takes effect from is judged here at the minute, so it moves on at a deadline (#2008). */
@@ -23,6 +32,8 @@ const useScoringStart: LeagueSettingsSeam["useScoringStart"] = (leagueId) => use
 const useGameweeks: LeagueSettingsSeam["useGameweeks"] = (leagueId) => useQuery(api.gameweeks.leagueGameweeks.ofLeague, { leagueId });
 
 const useTradesInReview: LeagueSettingsSeam["useTradesInReview"] = (leagueId) => useQuery(api.trades.reviewScreen.inLeague, { leagueId });
+
+const useRunners: LeagueSettingsSeam["useRunners"] = (leagueId) => useQuery(api.leagues.leagueRunners.runners, { leagueId });
 
 /** The draft's date while it waits; one under way or over has started. Its rounds and teams either way. */
 const useDraftStart: LeagueSettingsSeam["useDraftStart"] = (leagueId) => {
@@ -41,6 +52,11 @@ export function useLiveLeagueSettings(): LeagueSettingsSeam {
   const mark = useMutation(api.draft.draftCommissioner.markForCommissioner);
   const setScoringStart = useMutation(api.gameweeks.scoringStart.setScoringStart);
   const setStart = useMutation(api.draft.draftStart.setStart);
+  const setMaxTeams = useMutation(api.leagues.leagues.setMaxTeams);
+  const nameCoCommissioner = useMutation(api.leagues.leagues.nameCoCommissioner);
+  const nameCommissioner = useMutation(api.leagues.leagues.nameCommissioner);
+  const handOnSetUp = useMutation(api.leagues.leagues.handOnSetUp);
+  const stepDown = useMutation(api.leagues.leagues.stepDownAsCoCommissioner);
   return useMemo(
     () => ({
       useSettings,
@@ -55,11 +71,18 @@ export function useLiveLeagueSettings(): LeagueSettingsSeam {
       setScoringStart: (leagueId, gameweek) =>
         refusalOf(() => setScoringStart({ leagueId, gameweek }), "Setting the scoring start", scoringStartFailedWords),
       useDraftStart,
-      setDraftStart: (leagueId, startsAt) => refusalOf(() => setStart({ leagueId, startsAt }), "Setting the draft's start", draftStartFailedWords),
+      setDraftStart: (leagueId, startsAt, from) => answerOf(() => setStart({ leagueId, startsAt, from }), "Setting the draft's start", draftStartFailedWords),
       useWaivers: liveClaims.useWaivers,
       usePendingClaims: liveClaims.usePendingClaims,
       useTradesInReview,
+      useRunners,
+      setMaxTeams: (leagueId, maxTeams) => refusalOf(() => setMaxTeams({ leagueId, maxTeams }), "Setting the most teams", maxTeamsFailedWords),
+      nameCoCommissioner: (leagueId, email) =>
+        refusalOf(() => nameCoCommissioner({ leagueId, email }), "Naming the co-commissioner", coCommissionerFailedWords),
+      nameCommissioner: (leagueId, email) => refusalOf(() => nameCommissioner({ leagueId, email }), "Handing the league on", handOnFailedWords),
+      handOnSetUp: (leagueId, email) => refusalOf(() => handOnSetUp({ leagueId, email }), "Handing the league on", handOnFailedWords),
+      stepDownAsCoCommissioner: (leagueId) => refusalOf(() => stepDown({ leagueId }), "Stepping down", stepDownFailedWords),
     }),
-    [changeSettings, setTeamOrder, drawTeamOrder, mark, setScoringStart, setStart],
+    [changeSettings, setTeamOrder, drawTeamOrder, mark, setScoringStart, setStart, setMaxTeams, nameCoCommissioner, nameCommissioner, handOnSetUp, stepDown],
   );
 }

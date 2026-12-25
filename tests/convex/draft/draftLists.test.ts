@@ -36,8 +36,8 @@ describe("a manager's own queue", () => {
     await ann.queue(PALMER.code);
     await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerCode: PALMER.code }));
     expect((await ann.mine())?.queue).toEqual([
-      { code: SAKA.code, name: "Saka", fullName: "Bukayo Saka", club: ARSENAL, ownerTeamName: null, gone: false, position: null },
-      { code: PALMER.code, name: "Palmer", fullName: "Cole Palmer", club: CHELSEA, ownerTeamName: teamNumbered(2), gone: false, position: null },
+      { code: SAKA.code, name: "Saka", fullName: "Bukayo Saka", club: ARSENAL, ownerTeamName: null, gone: false, position: "W" },
+      { code: PALMER.code, name: "Palmer", fullName: "Cole Palmer", club: CHELSEA, ownerTeamName: teamNumbered(2), gone: false, position: "CAM" },
     ]);
   });
 
@@ -63,6 +63,29 @@ describe("a manager's own queue", () => {
     for (const code of [SAKA.code, PALMER.code]) await ann.queue(code);
     await expectRefused(ann.move(SAKA.code, place), draftListRefusals.noPlace(2));
     expect((await namesOn(ANN))?.queue).toEqual(["Saka", "Palmer"]);
+  });
+
+  // The hidden player ranked first, between the others, and last: the manager sees the other three.
+  test.each([0, 1, 3])("S04.34 counts places as he sees them, a player with no position hidden at place %s of it", async (hiddenAt) => {
+    const [hidden, ...seen] = await manyPlayers(t, 4);
+    const queue = [...seen.slice(0, hiddenAt), hidden, ...seen.slice(hiddenAt)];
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", hidden)).unique())!;
+      await ctx.db.patch("playerPositions", row._id, { set: [] });
+      await ctx.db.insert("draftLists", { leagueId, teamId: teams[0], queue, doNotDraft: [] });
+    });
+    const ann = await as(ANN);
+    const seenNow = async () => (await ann.mine())?.queue.map(({ code }) => code);
+    const [first, second, third] = seen;
+
+    await ann.move(first, 2);
+    expect(await seenNow()).toEqual([second, first, third]);
+    await ann.move(first, 3);
+    expect(await seenNow()).toEqual([second, third, first]);
+    await ann.move(first, 1);
+    expect(await seenNow()).toEqual([first, second, third]);
+    await expectRefused(ann.move(first, 4), draftListRefusals.noPlace(3));
+    expect((await t.run((ctx) => listsOf(ctx, teams[0])))?.queue).toHaveLength(4);
   });
 
   test("refuses moving a player not in it", async () => {

@@ -51,7 +51,7 @@ export function validateOwnStats(ownStats: unknown): void {
 }
 
 /** How a name or short code is compared with the catalogue's: case and spaces aside, so "Won
- *  Tackle" is the catalogue's "Won tackle" and "w t" its "WT" (Craig, 22 Oct 2026). */
+ *  Tackle" is the catalogue's "Won tackle" and "t kl" its "Tkl" (Craig, 22 Oct 2026). */
 const nameKey = (value: string) => value.replace(/\s/g, "").toLowerCase();
 
 /** The catalogue stat's name for each name and short code, keyed as `nameKey` compares them. */
@@ -60,12 +60,17 @@ const CATALOGUE_STAT_NAME_BY = {
   shortCode: new Map(STAT_CATALOGUE.map((entry) => [nameKey(entry.shortCode), entry.name])),
 };
 
+/** The name of the stat that already has this name or short code, as saving would refuse it: a
+ *  catalogue stat's, or one of `ownStats`' own; undefined when it is free. */
+export const statHolding = (field: keyof typeof FIELD_WORDS, value: string, ownStats: readonly OwnStat[] = []): string | undefined =>
+  CATALOGUE_STAT_NAME_BY[field].get(nameKey(value)) ?? ownStats.find((own) => own[field] === value.trim())?.name;
+
 /** Refuses an own stat named, or short-coded, as a catalogue stat is, so no two categories read
  *  alike. For saving only: see `validateOwnStats`. */
 export function checkOwnStatsAgainstCatalogue(ownStats: readonly OwnStat[]): void {
   for (const own of ownStats) {
     for (const field of ["name", "shortCode"] as const) {
-      const catalogueStat = CATALOGUE_STAT_NAME_BY[field].get(nameKey(own[field]));
+      const catalogueStat = statHolding(field, own[field]);
       if (catalogueStat !== undefined) {
         throw new UnsoundScoring(`the own stat ${own.stat} has the ${FIELD_WORDS[field]} ${showValue(own[field])}, which the catalogue's ${catalogueStat} has`);
       }

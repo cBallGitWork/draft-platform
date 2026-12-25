@@ -2,13 +2,14 @@ import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { adminOf } from "../shared/leagueAccess";
-import { currentClubs, currentPlayersAt, playersNamed } from "../shared/players";
+import { fixtureByCode } from "../football/matches/fixtures";
+import { currentClubs, currentPlayersAt, playersNamed } from "../football/clubs/players";
 import { EVERY_LEAGUE, howPositionsCount, type HowPositionsCount, type PositionsFor } from "./positionSettings";
-import { positionsFromStarts, positionsOf, type WorkedOutPositions } from "./positions";
+import { positionsFromStarts, positionsOf, startsByPosition, type WorkedOutPositions } from "./positions";
 import type { Position } from "./positionTables";
 import { internal } from "../_generated/api";
 import { approveMode, changeThresholds, clubColoursRecord, position } from "../schema";
-import { heldColours } from "../football/clubKits";
+import { heldColours } from "../football/clubs/clubKits";
 import { keepScoutingPlayer } from "../scouting/scoutingPlayers";
 import type { Area } from "../lineup/pitch";
 import { areaShape } from "../lineup/pitchShape";
@@ -41,13 +42,35 @@ const playerPositions = v.object({
   unknownLabel: v.union(v.string(), v.null()),
 });
 
-/** His positions, worked out now; a player no feed has named yet has none. */
+const playerForAdmin = playerPositions.extend({
+  /** Sportmonks' label for him, null until a squad names him. */
+  label: v.union(v.string(), v.null()),
+  /** The area the admin set while no feed places him (unplacedAreas.ts), or null for none. */
+  unplacedArea: v.union(areaShape, v.null()),
+  /** Where his newest starts put him, the most first, and the newest match there: its gameweek is
+   *  null when it has none or the match isn't held. */
+  starts: v.array(v.object({ position, starts: v.number(), last: v.object({ kickoff: v.number(), gameweek: v.union(v.number(), v.null()) }) })),
+});
+export type PlayerForAdmin = Infer<typeof playerForAdmin>;
+
+/** His positions, worked out now, and what they come from, for the admin's panel on him; a player
+ *  no feed has named yet has none. */
 export const ofPlayer = query({
   args: { code: v.number() },
-  returns: playerPositions,
-  handler: async (ctx, { code }): Promise<WorkedOutPositions> => {
+  returns: playerForAdmin,
+  handler: async (ctx, { code }): Promise<PlayerForAdmin> => {
     await adminOf(ctx);
-    return workedOutNow(ctx, code, await howPositionsCount(ctx, EVERY_LEAGUE));
+    const row = (await findRow(ctx, code)) ?? EMPTY_ROW;
+    const starts = startsByPosition(row.starts).map(async ({ position: startedAt, starts: count, newest }) => {
+      const fixture = await fixtureByCode(ctx, newest.fixtureCode);
+      return { position: startedAt, starts: count, last: { kickoff: newest.kickoff, gameweek: fixture?.gameweek ?? null } };
+    });
+    return {
+      ...positionsFrom(row, await howPositionsCount(ctx, EVERY_LEAGUE)),
+      label: row.plLabel ?? null,
+      unplacedArea: row.unplacedArea ?? null,
+      starts: await Promise.all(starts),
+    };
   },
 });
 
@@ -66,7 +89,7 @@ export function positionListFrom(row: RowFields, how: HowPositionsCount): Positi
   return positionsFrom(row, how).positions.map(({ position }) => position);
 }
 
-/** Approves what his starts give him now, and his label as it stands. */
+/** Approves the positions his starts have waiting in the queue, and his label as it stands. */
 export const approvePlayer = mutation({
   args: { code: v.number() },
   returns: v.null(),
@@ -74,6 +97,7 @@ export const approvePlayer = mutation({
     await adminOf(ctx);
     await approve(ctx, await heldRow(ctx, code));
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerCodes: [code] });
     return null;
   },
 });
@@ -88,6 +112,7 @@ export const approveClub = mutation({
     const players = await currentPlayersAt(ctx, clubCode);
     for (const player of players) await approve(ctx, await heldRow(ctx, player.code));
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMoved, { cursor: null });
     return players.length;
   },
 });
@@ -100,6 +125,7 @@ export const setPosition = mutation({
     await adminOf(ctx);
     const row = await heldRow(ctx, code);
     await patchRow(ctx, row, { set: withOne(row.set, given), removed: withoutOne(row.removed, given) });
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerCodes: [code] });
     return null;
   },
 });
@@ -114,6 +140,7 @@ export const removePosition = mutation({
     await ctx.runMutation(internal.positions.positionWarnings.warnOfAdminRemovalNow, { code, position: taken });
     await patchRow(ctx, row, { set: withoutOne(row.set, taken), removed: withOne(row.removed, taken) });
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerCodes: [code] });
     return null;
   },
 });
@@ -121,12 +148,17 @@ export const removePosition = mutation({
 /** A player as the dashboard names him (spec/06): his full name for the links it gives. */
 const queuedPlayer = { code: v.number(), name: v.string(), fullName: v.string(), clubCode: v.number() };
 
+/** A player in the queue, with the positions he has now. */
+const waitingPlayer = { ...queuedPlayer, positions: v.array(position) };
+
 const positionsQueue = v.object({
-  newSignings: v.array(v.object({ ...queuedPlayer, label: v.string() })),
-  waiting: v.array(v.object({ ...queuedPlayer, proposals: v.array(position) })),
+  newSignings: v.array(v.object({ ...waitingPlayer, label: v.string() })),
+  /** Players with no position, nor one waiting or taken away, and no area set for them (`S06.1`). */
+  unplaced: v.array(v.object(waitingPlayer)),
+  waiting: v.array(v.object({ ...waitingPlayer, proposals: v.array(v.object({ position, starts: v.number() })) })),
   /** Positions from starts a run elsewhere has flagged, then removed (spec/06, When positions change). */
-  flagged: v.array(v.object({ ...queuedPlayer, position, startsElsewhere: v.number() })),
-  removed: v.array(v.object({ ...queuedPlayer, position })),
+  flagged: v.array(v.object({ ...waitingPlayer, position, startsElsewhere: v.number() })),
+  removed: v.array(v.object({ ...waitingPlayer, position })),
   /** The clubs, by name, for approving one whole and setting its colours (spec/15): null for a club
    *  with none held, which waits in the queue (#838). */
   clubs: v.array(v.object({ code: v.number(), name: v.string(), colours: v.union(clubColoursRecord, v.null()) })),
@@ -136,9 +168,11 @@ const positionsQueue = v.object({
 export type PositionsQueue = Infer<typeof positionsQueue>;
 
 /** The admin's queue (spec/06; spec/15): new signings, whose starts give no position yet (fewer than
- *  3 at a place) and who play on their label until he confirms it, the men whose starts give
- *  positions waiting for his approval, positions flagged or removed, and each club's colours. By name. It reads the rows
- *  of today's players only, within players.ts's caps, which throw past them rather than lose the
+ *  3 at a place) and who play on their label until he confirms it, the men with no position at all
+ *  until he sets their area (`S06.1`), the men whose starts give
+ *  positions waiting for his approval (none while they count at once: only changes come to him,
+ *  `S06.14`), positions flagged or removed, and each club's colours. By name. It reads the rows of
+ *  today's players only, within players.ts's caps, which throw past them rather than lose the
  *  newest, who are the new signings (#214). */
 export const queue = query({
   args: {},
@@ -147,21 +181,34 @@ export const queue = query({
     await adminOf(ctx);
     const how = await howPositionsCount(ctx, EVERY_LEAGUE);
     const newSignings = [];
+    const unplaced = [];
     const waiting = [];
     const flagged = [];
     const removed = [];
     const currentClubsHeld = await currentClubs(ctx);
     const currentPlayers = (await Promise.all(currentClubsHeld.map((club) => currentPlayersAt(ctx, club.code)))).flat();
     for (const player of currentPlayers) {
-      const row = await findRow(ctx, player.code);
-      if (row === null) continue;
+      const row = (await findRow(ctx, player.code)) ?? EMPTY_ROW;
       const positionsNow = positionsFrom(row, how);
-      const who = { code: row.code, name: player.name, fullName: player.fullName, clubCode: player.clubCode };
+      const who = {
+        code: player.code,
+        name: player.name,
+        fullName: player.fullName,
+        clubCode: player.clubCode,
+        positions: positionsNow.positions.map((each) => each.position),
+      };
+      if ([who.positions, positionsNow.proposals, positionsNow.removed].every((none) => none.length === 0) && row.unplacedArea === undefined) {
+        unplaced.push(who);
+      }
       const onLabel = positionsFromStarts(row.starts).positions.length === 0;
       if (onLabel && row.plLabel !== undefined && row.confirmedLabel !== row.plLabel) {
         newSignings.push({ ...who, label: row.plLabel });
       }
-      if (positionsNow.proposals.length > 0) waiting.push({ ...who, proposals: positionsNow.proposals });
+      if (how.approveMode === "proposals" && positionsNow.proposals.length > 0) {
+        const startsAt = startsByPosition(row.starts);
+        const proposals = startsAt.filter((each) => positionsNow.proposals.includes(each.position));
+        waiting.push({ ...who, proposals: proposals.map(({ position: proposed, starts }) => ({ position: proposed, starts })) });
+      }
       for (const { position: held, flaggedElsewhere } of positionsNow.positions) {
         if (flaggedElsewhere !== null) flagged.push({ ...who, position: held, startsElsewhere: flaggedElsewhere });
       }
@@ -174,6 +221,7 @@ export const queue = query({
       .sort(byName);
     return {
       newSignings: newSignings.sort(byName),
+      unplaced: unplaced.sort(byName),
       waiting: waiting.sort(byName),
       flagged: flagged.sort(byName),
       removed: removed.sort(byName),
@@ -274,9 +322,12 @@ export function findRow(ctx: QueryCtx, code: number): Promise<Row | null> {
   return ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique();
 }
 
-/** Adds what his starts give him now to what the admin approved before, and confirms his label. */
+/** Adds the positions waiting in the admin's queue to what he approved before, and confirms his
+ *  label: never one a run elsewhere has already taken, which the queue doesn't show him and whose
+ *  approval would tell a manager he lost it (`S06.12`). */
 async function approve(ctx: MutationCtx, row: Row): Promise<void> {
-  const approved = positionsFromStarts(row.starts).positions.reduce(withOne, row.approved);
+  const { proposals } = positionsFrom(row, await howPositionsCount(ctx, EVERY_LEAGUE));
+  const approved = proposals.reduce(withOne, row.approved);
   await patchRow(ctx, row, { approved, confirmedLabel: row.plLabel });
 }
 

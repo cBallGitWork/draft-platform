@@ -1,7 +1,7 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { approveMode } from "./positions";
-import { FEEDS, lateAfterSetting } from "../shared/feedSchedule";
+import { FEEDS, lateAfterSetting } from "../football/feed/feedSchedule";
 
 // The platform's own settings, the admin's to change (spec/15; admin/platformSettings.ts): every
 // platform-wide setting lives here, one row per setting (#200), so none gets a table of its own. A
@@ -11,6 +11,7 @@ import { FEEDS, lateAfterSetting } from "../shared/feedSchedule";
 /** A setting on the admin's dashboard form (spec/15). */
 export const platformSettingName = v.union(
   v.literal("statCorrectionWindowMinutes"),
+  v.literal("dubiousGoalsLockHours"),
   v.literal("scoutsPerTeam"),
   v.literal("matchdayHoursBefore"),
   v.literal("matchdayHoursAfter"),
@@ -27,6 +28,8 @@ export const platformTables = {
       v.object({ name: v.union(platformSettingName, positionsThresholdName), value: v.number() }),
       /** Whether positions from starts wait for the admin or count at once (spec/06). */
       v.object({ name: v.literal("positionsApproveMode"), value: approveMode }),
+      /** Whether cards show Sportmonks' photos, or every one his club's shirt (S12.46). */
+      v.object({ name: v.literal("showPlayerPhotos"), value: v.boolean() }),
     ),
   ).index("by_name", ["name"]),
 };

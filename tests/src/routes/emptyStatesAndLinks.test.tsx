@@ -9,31 +9,32 @@ import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { screenMoment } from "../../../convex/shared/moments";
 import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { BOARD_TITLE, clockHead, emptyQueueWords, inWords, loadingWords as draftLoadingWords, QUEUE_TITLE, startsHead, stateWords, youPickHead } from "../../../src/draft/words";
-import { DRAFT_PATH, MAIL_PATH, MY_TEAM_PATH, MY_TEAM_TRANSACTIONS_PATH, TRADES_PATH } from "../../../src/frame/menu";
+import { COMMISSIONER_SETTINGS_PATH, DRAFT_PATH, MAIL_PATH, MY_TEAM_PATH, MY_TEAM_TRANSACTIONS_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import { ERROR_PAGE_TITLE, signOutWords } from "../../../src/frame/words";
 import { headToHeadsLabel, noResultsWords as homeNoResultsWords, TABLE_TITLE as HOME_TABLE_TITLE } from "../../../src/home/words";
 import { joinFailedWords } from "../../../src/joining/words";
+import { settingsTabWords } from "../../../src/leagueSettings/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { confirmDeleteWords, deleteLeagueWords, undoWords } from "../../../src/leagues/words";
 import { mailTabsLabel, mailTabWords, noLetterOpenWords, noLettersWords } from "../../../src/mail/words";
 import { noUnreadWords } from "../../../src/shared/words";
 import { noClaimsWords } from "../../../src/myTeam/claims/words";
 import { noTransactionsWords } from "../../../src/myTeam/words";
-import { noClubsWords, TABLE_TITLE as PL_TABLE_TITLE } from "../../../src/premierLeague/words";
+import { noClubsWords, TABLE_TITLE as PL_TABLE_TITLE } from "../../../src/competition/words";
 import { availabilityWords, noneMatchWords, positionLabel } from "../../../src/scouting/words";
 import { POSITION_NAMES } from "../../../src/shared/words";
-import { gameweekShort } from "../../../src/shared/when/words";
+import { gameweekShort, gameweekWords } from "../../../src/shared/when/words";
 import { leagueTableOf } from "../../../src/table/drawnTable";
-import { fixturesListLabel, gameweekWords, noResultsWords } from "../../../src/table/words";
+import { fixturesListLabel, noResultsWords } from "../../../src/table/words";
 import { noClosedWords, noOffersWords } from "../../../src/trades/words";
 import type { DraftState } from "../../../src/draft/seam";
 import { draftOrder, emptyBoard } from "../../support/src/draft.harness";
-import { openHome } from "../../support/src/homeScreen.harness";
+import { homeFixture, quietHome } from "../../support/src/home.harness";
+import { withHome } from "../../support/src/homeScreen.harness";
 import { mailLetter } from "../../support/src/mailScreen.harness";
-import { openSection } from "../../support/src/premierLeagueScreen.harness";
+import { openSection } from "../../support/src/competitionScreen.harness";
 import { namesShown, openScouting } from "../../support/src/scoutingScreen.harness";
 import { beingDeleted, commissioned, deleterOf, league, manager, managerIn, newcomer, openApp, panel, yourLeaguesHeading } from "../../support/src/shell.harness";
 import { openTable } from "../../support/src/tableScreen.harness";
@@ -72,7 +73,7 @@ describe("empty states", () => {
     expect(screen.queryByText(noneMatchWords)).toBeNull();
   });
 
-  it("UI-147 (src/premierLeague/words.ts:49): a new season with no clubs or fixtures synced says there is no table, never an error page", async () => {
+  it("UI-147 (src/competition/words.ts:49): a new season with no clubs or fixtures synced says there is no table, never an error page", async () => {
     openSection({ standings: { rows: [], provisional: false, liveGameweek: null }, firstKickoffs: [], matches: {} });
     expect(within(await panel(PL_TABLE_TITLE)).getByText(noClubsWords)).toBeTruthy();
     expect(screen.queryByRole("heading", { name: ERROR_PAGE_TITLE })).toBeNull();
@@ -94,12 +95,12 @@ describe("empty states", () => {
   // its panels hold (approved/home README:15-16), so what is checked is plate.md's rule alone: no
   // made-up result before anything is played. #2307 says so.
   it("UI-151 (plate.md:141-146): League home before the draft shows no made-up result: every head-to-head unscored, and the table says nothing is scored", async () => {
-    openHome();
+    withHome({ thisGameweek: { ...quietHome.thisGameweek!, fixtures: [homeFixture(MY_TEAM_NAME, THEIR_TEAM_NAME), homeFixture("Cat's", "Dan's")] } });
     const table = await panel(HOME_TABLE_TITLE);
     expect(within(table).getByText(homeNoResultsWords)).toBeTruthy();
     for (const row of within(table).getAllByRole("row").slice(1)) expect(within(row).getAllByRole("cell")[3].textContent).toBe("—");
     const headToHeads = within(screen.getByRole("list", { name: headToHeadsLabel(gameweekShort(1)) })).getAllByRole("listitem");
-    expect(headToHeads.map((headToHead) => headToHead.textContent)).toEqual([`${MY_TEAM_NAME}v${THEIR_TEAM_NAME}`]);
+    expect(headToHeads.map((headToHead) => headToHead.textContent)).toEqual([expect.stringMatching(/^Cat's\s*v\s*Dan's$/)]);
   });
 
   it("UI-153 (approved/draft-room README:13, src/draft/words.ts:102): a draft starting tomorrow at 19:00 shows the order drawn, his pick, the countdown, and an empty queue", async () => {
@@ -110,12 +111,12 @@ describe("empty states", () => {
     const draft: DraftState = { status: "waiting", startsAt, rounds: 2, order: draftOrder };
     openApp(DRAFT_PATH, manager, { draft: { draft, board: emptyBoard, lists: { queue: [], doNotDraft: [] } } });
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toContain(stateWords.waiting);
-    expect(within(await panel(BOARD_TITLE)).getAllByRole("columnheader").map((head) => head.textContent)).toEqual(["Rd", "Team 1", "Team 2, you", "Team 3"]);
+    expect(within(await panel(BOARD_TITLE)).getAllByRole("columnheader").map((head) => head.textContent)).toEqual(["Rd", "Team 1", "Team 2 (you)", "Team 3"]);
     expect(fact(youPickHead)).toBe("2nd, then 5th");
     expect(fact(clockHead)).toBeTruthy();
     // The countdown runs from the minute's start (useMinute), so the test reads from it too (#2374).
     const minuteOf = (at: number) => at - (at % MINUTE_MS);
-    expect([inWords(startsAt - minuteOf(before)), inWords(startsAt - minuteOf(Date.now()))]).toContain(fact(startsHead(screenMoment(startsAt))));
+    expect([inWords(startsAt - minuteOf(before)), inWords(startsAt - minuteOf(Date.now()))]).toContain(fact(startsHead(startsAt)));
     expect(within(await panel(new RegExp(`^${QUEUE_TITLE}`))).getByText(emptyQueueWords)).toBeTruthy();
   });
 
@@ -145,8 +146,10 @@ describe("loading", () => {
 });
 
 describe("interaction notes", () => {
-  it("UI-187 (approved/leagues README:25, spec/13 Deleting): the commissioner deletes L1, then Undo on its row puts it back for its managers", async () => {
-    const app = openApp(LEAGUES_PATH, managerIn(commissioned));
+  it("UI-187 (approved/leagues README:25, spec/13 Deleting): the commissioner deletes L1 in Commissioner > Settings, then Undo on Your leagues puts it back for its managers", async () => {
+    const app = openApp(COMMISSIONER_SETTINGS_PATH, managerIn(commissioned));
+    // Delete league shows on the League tab alone (Craig, 24 Dec 2026, on #1975).
+    await userEvent.click(await screen.findByRole("button", { name: settingsTabWords.league }));
     await userEvent.click(await screen.findByRole("button", { name: deleteLeagueWords }));
     await userEvent.click(screen.getByRole("button", { name: confirmDeleteWords.yes }));
     expect(app.leagues.deleteLeague).toHaveBeenCalledExactlyOnceWith(league.leagueId);
@@ -155,7 +158,7 @@ describe("interaction notes", () => {
     await userEvent.click(await screen.findByRole("button", { name: undoWords }));
     expect(app.leagues.undoDeletion).toHaveBeenCalledExactlyOnceWith(league.leagueId);
     app.becomes(managerIn(commissioned));
-    expect(await screen.findByRole("button", { name: deleteLeagueWords })).toBeTruthy();
+    expect(await screen.findByRole("rowheader", { name: new RegExp(`^${league.name}`) })).toBeTruthy();
     cleanup();
 
     openApp(MY_TEAM_PATH, manager);

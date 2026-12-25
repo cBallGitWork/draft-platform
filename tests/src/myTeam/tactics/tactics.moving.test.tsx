@@ -1,5 +1,5 @@
 // My team's Tactics tab (#14; spec/05, The pitch; the approved Tactics picture): a player tapped
-// (a click, a tap, Enter) opens his panel, whose Move picks him up, or he is dragged; then swapped
+// (a click, a tap, Enter) opens his panel and picks him up at once (S12.44), or he is dragged; then swapped
 // with a lit player, never moved into an empty cell (presets only; #1022; refused drops and a back
 // five's swaps are in tactics.swapping.test.tsx); and the bench put in order from a bench player's
 // panel.
@@ -10,10 +10,10 @@ import { describe, expect, it } from "vitest";
 import {
   downLabel,
   landingSubject,
-  moveLabel,
   movingHintWords,
   playerCardLabel,
   pickHintWords,
+  rolesHead,
   selectionTableLabel,
   startingWords,
   swapLabel,
@@ -112,16 +112,6 @@ describe("moving a player", () => {
     expect(within(table).queryByRole("img", { name: whitesStars })).toBeNull();
   });
 
-  it("a starter picked up by Move in the panel a tap on him opens lights the bench players he can swap with", async () => {
-    await openedPitch();
-    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
-    expect(blockOf(SALIBA, SALIBAS_CELL).getAttribute("aria-pressed")).toBe("true");
-    // Open, his panel lights nothing: Move picks him up.
-    expect(allSwaps()).toEqual([]);
-    await userEvent.click(screen.getByRole("button", { name: moveLabel(SALIBA.name) }));
-    expect(allSwaps()).toEqual([swapLabel(SALIBA.name, WHITE.name)]);
-  });
-
   it("a keeper lights only the other keeper, and an outfield player no keeper", async () => {
     await openedPitch();
     await pickUp(ARRIZABALAGA);
@@ -174,11 +164,9 @@ describe("moving a player", () => {
     expect(lit.getAttribute("aria-label")).toBe(`${ARRIZABALAGA.name}, ${swapLabel(RAYA.name, ARRIZABALAGA.name)}`);
   });
 
-  it("works from the keyboard: Enter opens his panel, Enter on Move picks him up, Escape puts him back", async () => {
+  it("S12.44: works from the keyboard: Enter opens his panel and picks him up, Escape puts him back", async () => {
     await openedPitch();
     blockOf(SALIBA, SALIBAS_CELL).focus();
-    await userEvent.keyboard("{Enter}");
-    screen.getByRole("button", { name: moveLabel(SALIBA.name) }).focus();
     await userEvent.keyboard("{Enter}");
     expect(allSwaps().length).toBeGreaterThan(0);
     await userEvent.keyboard("{Escape}");
@@ -258,7 +246,7 @@ describe("the selected player's panel (the approved Tactics picture)", () => {
     await openedPitch();
     await userEvent.click(blockOf(RICE, { area: "midfield", lane: "centre" }));
     const panel = screen.getByRole("region", { name: RICE.name });
-    expect(within(panel).getByText("ARS, CM")).toBeTruthy();
+    expect(within(panel).getByRole("heading", { name: rolesHead("CM") })).toBeTruthy();
     expect(within(panel).getByRole("link", { name: playerCardLabel(RICE.name) })).toBeTruthy();
     // A starter has no bench order to change.
     expect(within(panel).queryByRole("button", { name: upLabel(RICE.name) })).toBeNull();
@@ -266,21 +254,21 @@ describe("the selected player's panel (the approved Tactics picture)", () => {
     expect(screen.queryByRole("region", { name: RICE.name })).toBeNull();
 
     await openPanel(WHITE);
-    expect(within(screen.getByRole("region", { name: WHITE.name })).getByText("ARS, S2")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: WHITE.name })).getByText("ARS, bench S2")).toBeTruthy();
   });
 
-  it("lists his slot's roles, the one he plays marked", async () => {
+  it("lists his slot's roles, each with what it rewards and costs in words, the one he plays marked", async () => {
     await openedPitch();
     await openPanel(SALIBA);
     const roles = within(screen.getByRole("region", { name: SALIBA.name })).getAllByRole("listitem");
     // Each with his stars for it: none here, so "—".
-    expect(roles.map((role) => role.textContent)).toEqual(["Stoppernow—", "Ball-playing centre-back—", "No-nonsense centre-back—", "Attacking centre-back—"]);
+    expect(roles.slice(0, 2).map((role) => role.textContent)).toEqual(["Stoppernow—Rewards tackles won, blocks and aerials won; costs dribbled past", "Ball-playing centre-back—Rewards accurate long balls and accurate passes; costs failed long balls"]);
     expect(roles[0].getAttribute("aria-current")).toBe("true");
   });
 
   it("has no Move column in the table: what can be done to a player is in his panel", async () => {
     await openedPitch();
-    expect(within(screen.getByRole("table", { name: selectionTableLabel })).queryByRole("button", { name: moveLabel(WHITE.name) })).toBeNull();
+    expect(within(screen.getByRole("table", { name: selectionTableLabel })).queryByRole("button", { name: `Move ${WHITE.name}` })).toBeNull();
     expect(squadRows().some((row) => row.includes("Move"))).toBe(false);
   });
 });

@@ -11,10 +11,12 @@ import { lineNow } from "../../../convex/positions/playerLines";
 import { FIRST_THRESHOLDS } from "../../../convex/positions/positionChanges";
 import { lineLetter, MOST_WARNINGS_A_TEAM, positionLetter } from "../../../convex/positions/positionWarnings";
 import type { Start } from "../../../convex/positions/positions";
-import { lostPlayerName } from "../../../convex/shared/players";
+import { lostPlayerName } from "../../../convex/football/clubs/players";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { DAY_MS, HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { addManager, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
+import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
+import { addManager, addManagers, adminCreatesLeague, COMMISSIONER, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { CENTRE_BACK, HOLDING, movedToFullBack, played, RIGHT_BACK, startsFrom, times } from "../../support/convex/positionStarts.harness";
 import { elapse, pendingJobs } from "../../support/convex/test.harness";
@@ -65,16 +67,15 @@ async function syncRecorded() {
 
 /** A good positions sync recorded now, its warnings left waiting. */
 const recordSync = () =>
-  t.mutation(internal.positions.positionsSync.record, {
+  t.mutation(internal.football.feed.sportmonksPositionsSync.record, {
+    competition: PREMIER_LEAGUE,
     trigger: "manual",
     ranAt: Date.now(),
     outcome: {
       ok: true,
       matchesRead: 0,
       matchesLeft: 0,
-      matchesRefused: [],
       startsAdded: 0,
-      unmatchedPlayers: 0,
       labelsReceived: 0,
       labelsChanged: 0,
       unknownFormations: [],
@@ -104,7 +105,7 @@ describe("the letters", () => {
     expect(lost()).toEqual({
       subject: "Barnes has lost CB",
       body:
-        "From gameweek 9, Barnes no longer plays CB: he has started 6 matches in a row elsewhere. " +
+        "From gameweek 9, Barnes no longer plays CB: he has started 6 matches in a row elsewhere. " + // one-home-ok: pins the letter word for word
         "He stays where he stands in your line-up until you move him, and the line-up check shows him out of position.",
     });
     expect(positionLetter({ step: "takenByAdmin", playerName: "Barnes", position: "CB", fromGameweek: 9 }).body).toBe(
@@ -194,7 +195,7 @@ describe("each league warned in a step of its own (#1545)", () => {
 
     await recordSync();
 
-    expect(await t.run((ctx) => ctx.db.query("positionsSyncs").collect())).toHaveLength(1);
+    expect(await t.run((ctx) => ctx.db.query("sportmonksPositionsSyncs").collect())).toHaveLength(1);
     const jobs = await pendingJobs(t, internal.positions.positionWarnings.warnLeagueSoon);
     expect(jobs.map(({ args }) => args[0])).toEqual([{ leagueId }, { leagueId: otherLeague }]);
     expect(await lettersTo(ANN)).toEqual([]);
@@ -211,6 +212,17 @@ describe("each league warned in a step of its own (#1545)", () => {
     await elapse(t, 0);
 
     expect(await lettersTo(ANN)).toEqual([]);
+  });
+
+  test("in a league being deleted, which he can't see, his manager is told only once the deletion is undone", async () => {
+    await barnesOn(annsTeam, movedToFullBack(3));
+    await deletes(t, COMMISSIONER, leagueId);
+    await syncRecorded();
+    expect(await lettersTo(ANN)).toEqual([]);
+
+    await undoes(t, COMMISSIONER, leagueId);
+    await syncRecorded();
+    expect(await lettersTo(ANN)).toEqual([{ ...flagged(3), leagueId }]);
   });
 
   test("a team holding more warnings than any squad can throws rather than tell its manager twice (#1761)", async () => {
@@ -261,6 +273,14 @@ describe("the admin removing a position by hand", () => {
     expect(await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT))).toEqual(before);
   });
 
+  test("tells nobody in a league being deleted, which they can't see", async () => {
+    await barnesOn(annsTeam, played(...times(CENTRE_BACK, 5)));
+    await deletes(t, COMMISSIONER, leagueId);
+    await (await asAdmin(t)).mutation(api.positions.playerPositions.removePosition, { code: BARNES.code, position: "CB" });
+    await elapse(t, 0);
+    expect(await lettersTo(ANN)).toEqual([]);
+  });
+
   test("tells nobody when he didn't hold it", async () => {
     await barnesOn(annsTeam, played(...times(CENTRE_BACK, 5)));
 
@@ -270,6 +290,24 @@ describe("the admin removing a position by hand", () => {
     expect(await lettersTo(ANN)).toEqual([]);
   });
 
+});
+
+describe("the admin approving a player", () => {
+  test("S06.12 tells his manager nothing of a position a run elsewhere had taken before it ever counted", async () => {
+    await barnesOn(annsTeam, movedToFullBack(6));
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("playerPositions").first())!;
+      await ctx.db.patch("playerPositions", row._id, { approved: [], plLabel: "Right Full Back" });
+    });
+    const admin = await asAdmin(t);
+    expect((await admin.query(api.positions.playerPositions.queue, {})).waiting.map(({ proposals }) => proposals.map((each) => each.position))).toEqual([["FB"]]);
+
+    await admin.mutation(api.positions.playerPositions.approvePlayer, { code: BARNES.code });
+    await elapse(t, 0);
+
+    expect(await lettersTo(ANN)).toEqual([]);
+    expect(await t.run(async (ctx) => (await ctx.db.query("playerPositions").first())!.approved)).toEqual(["FB"]);
+  });
 });
 
 describe("a player joining a team (#1615; Craig, 11 Nov 2026: no letter for what stood before he joined)", () => {
@@ -307,12 +345,12 @@ describe("a player joining a team (#1615; Craig, 11 Nov 2026: no letter for what
 });
 
 describe("S22.6 a classic league's lines", () => {
-  /** Each letter to `email` about Barnes's line, oldest first, by subject. */
-  const lineLettersTo = (email: string) =>
+  /** Every letter to `email` about Barnes, of his line or his positions, oldest first, by subject. */
+  const barnesLettersTo = (email: string) =>
     t.run(async (ctx) =>
       (await ctx.db.query("letters").withIndex("by_to_and_at", (q) => q.eq("to", email)).collect())
         .map(({ subject }) => subject)
-        .filter((subject) => ["Barnes may move to ", "Barnes has moved to "].some((start) => subject.startsWith(start))),
+        .filter((subject) => subject.startsWith(BARNES.name)),
     );
   const fromDefence = (count: number) => played(...times(CENTRE_BACK, 10), ...times(HOLDING, count));
 
@@ -327,13 +365,33 @@ describe("S22.6 a classic league's lines", () => {
     await barnesOn(bobsTeam, fromDefence(3));
     await syncRecorded();
     await syncRecorded();
-    expect(await lineLettersTo(BOB)).toEqual(["Barnes may move to CM"]);
+    expect(await barnesLettersTo(BOB)).toEqual(["Barnes may move to CM"]);
 
     await barnesStarted(fromDefence(6));
     await syncRecorded();
 
-    expect(await lineLettersTo(BOB)).toEqual(["Barnes may move to CM", "Barnes has moved to CM"]);
-    expect(await lineLettersTo(ANN)).toEqual([]);
+    expect(await barnesLettersTo(BOB)).toEqual(["Barnes may move to CM", "Barnes has moved to CM"]);
+    expect(await barnesLettersTo(ANN)).toEqual(["Barnes may lose CB", "Barnes has lost CB"]);
+  });
+
+  test("S22.22 a DEF who moves from CB to FB is DEF throughout, so his manager hears nothing", async () => {
+    await barnesOn(bobsTeam, movedToFullBack(3));
+    await syncRecorded();
+    await barnesStarted(movedToFullBack(6));
+    await syncRecorded();
+
+    expect(await barnesLettersTo(BOB)).toEqual([]);
+  });
+
+  test("S22.22 the admin taking a position from him tells a classic manager nothing, and any other's as ever", async () => {
+    await barnesOn(annsTeam, played(...times(CENTRE_BACK, 5)));
+    await barnesOn(bobsTeam, played(...times(CENTRE_BACK, 5)));
+
+    await (await asAdmin(t)).mutation(api.positions.playerPositions.removePosition, { code: BARNES.code, position: "CB" });
+    await elapse(t, 0);
+
+    expect(await barnesLettersTo(BOB)).toEqual([]);
+    expect(await barnesLettersTo(ANN)).toEqual(["Barnes has lost CB"]);
   });
 
   test("S22.6 the letters name the lines, the gameweek and the thresholds", () => {
@@ -356,11 +414,11 @@ describe("S22.6 a classic league's lines", () => {
     const how = { thresholds: FIRST_THRESHOLDS, judgedBefore: null, approveMode: "proposals" } as const;
     expect(await t.run((ctx) => lineNow(ctx, BARNES.code, how))).toMatchObject({ line: "FWD", source: "admin" });
     await syncRecorded();
-    expect(await lineLettersTo(BOB)).toEqual([]);
+    expect(await barnesLettersTo(BOB)).toEqual([]);
 
     await admin.mutation(api.positions.playerLines.setLine, { code: BARNES.code, line: null });
     await elapse(t, 0);
 
-    expect(await lineLettersTo(BOB)).toEqual(["Barnes may move to CM"]);
+    expect(await barnesLettersTo(BOB)).toEqual(["Barnes may move to CM"]);
   });
 });

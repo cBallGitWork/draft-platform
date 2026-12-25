@@ -40,7 +40,7 @@ import {
   spendTodaysEmails,
   type SentEmail,
 } from "../../support/convex/signIn.harness";
-import { DAY_MS } from "../../../convex/shared/time";
+import { DAY_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { expectRefused, everyJobRuns } from "../../support/convex/test.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 import { liveInvitesTo } from "../../../convex/joining/liveInvites";
@@ -63,7 +63,7 @@ describe("an invite", () => {
     const inviteId = await invite(t, leagueId, ANN);
 
     const email = lastEmailTo(sent, ANN);
-    expect(email.subject).toBe(`You're invited to ${LEAGUE_NAME} on ${PRODUCT_NAME}, Sunday 1 November at 14:32 GMT`);
+    expect(email.subject).toBe(`You're invited to ${LEAGUE_NAME} on ${PRODUCT_NAME}, Sunday 1 November at 2.32pm GMT`);
     expect(email.text).toContain(`${COMMISSIONER} has invited you to run a new team in ${LEAGUE_NAME}`);
     expect(email.text).toContain(`${SITE_URL}${invitedPath(inviteId)}?code=`);
     expect(await openLastLinkTo(t, sent, ANN)).not.toBeNull();
@@ -174,6 +174,25 @@ describe("how long an invite lasts", () => {
     expect((await eventsIn(t, leagueId)).filter((event) => event.kind === "inviteResent")).toHaveLength(1);
   });
 
+  test("one whose email was lost on the way can be resent ten minutes on, and not before", async () => {
+    const commissioner = await asCommissioner(t);
+    const inviteId = await commissioner.mutation(api.joining.invites.send, { leagueId, email: ANN });
+    await t.run(async (ctx) => {
+      for (const job of await ctx.db.system.query("_scheduled_functions").collect()) await ctx.scheduler.cancel(job._id);
+    });
+
+    vi.advanceTimersByTime(10 * MINUTE_MS - 1);
+    await commissioner.mutation(api.joining.invites.resend, { inviteId });
+    await everyJobRuns(t);
+    expect(emailsTo(sent, ANN)).toEqual([]);
+
+    vi.advanceTimersByTime(1);
+    await commissioner.mutation(api.joining.invites.resend, { inviteId });
+    await everyJobRuns(t);
+    expect(emailsTo(sent, ANN)).toHaveLength(1);
+    expect((await inviteRow(inviteId))?.delivery).toBe("sent");
+  });
+
   test("cancelled, it lets no one in, is filed for Mail, and leaves the page", async () => {
     const inviteId = await invite(t, leagueId, ANN);
     await (await asCommissioner(t)).mutation(api.joining.invites.cancel, { inviteId });
@@ -203,6 +222,15 @@ describe("the invites page", () => {
     });
 
     expect((await invitesPage(t, leagueId))?.invites.map((row) => row.inviteId)).toEqual([inviteId]);
+  });
+
+  test("says when each was sent, and when again once resent", async () => {
+    const inviteId = await invite(t, leagueId, ANN);
+    const sentAt = Date.now();
+    expect((await inviteRow(inviteId))?.sentAt).toBe(sentAt);
+    vi.advanceTimersByTime(DAY_MS);
+    await (await asCommissioner(t)).mutation(api.joining.invites.resend, { inviteId });
+    expect((await inviteRow(inviteId))?.sentAt).toBe(sentAt + DAY_MS);
   });
 
   test("says when more live invites exist than it lists, and not at exactly the most it lists (#410)", async () => {

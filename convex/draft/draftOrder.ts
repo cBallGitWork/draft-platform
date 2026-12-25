@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx } from "../_generated/server";
-import { refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
+import { memberOf, refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { shuffle } from "../shared/shuffle";
 import { tellDraftOrder } from "./draftLetters";
 import { draftHasStarted } from "./draftRow";
@@ -21,8 +21,9 @@ export const draftOrderRefusals = {
   started: "The draft has started, so its order can't change.",
 };
 
-/** A team in the draft order. */
-export const teamInOrder = v.object({ teamId: v.id("teams"), name: v.string() });
+/** A team in the draft order, with its manager's display name for the board (spec/25 S25.12): null
+ *  while it has none. */
+export const teamInOrder = v.object({ teamId: v.id("teams"), name: v.string(), managerName: v.union(v.string(), v.null()) });
 
 /** The league's teams in the draft order: those `saved` names, in its order, then the rest in the
  *  order they joined (`teams` comes in that order). An id of a team no longer in the league is
@@ -34,21 +35,21 @@ export function draftOrderOf<Team extends { _id: Id<"teams"> }>(teams: readonly 
   return [...named, ...teams.filter((team) => !placed.has(team._id))];
 }
 
-/** The league's draft order, first pick first, each team with its name. */
-export const teamOrderOf = (teams: Doc<"teams">[], league: Doc<"leagues">) =>
-  draftOrderOf(teams, league.draftOrder).map(({ _id, name }) => ({ teamId: _id, name }));
+/** The league's draft order, first pick first, each team with its name and its manager's. */
+export const teamOrderOf = (teams: Doc<"teams">[], league: Doc<"leagues">, managers: ReadonlyMap<Id<"teams">, string | null>) =>
+  draftOrderOf(teams, league.draftOrder).map(({ _id, name }) => ({ teamId: _id, name, managerName: managers.get(_id) ?? null }));
 
 /** A team in the draft order as League settings shows it: whether the commissioner picks for it
  *  ("I'll pick for this one", spec/04), or null for a team with a manager, which he can't mark. */
 const settingsTeam = v.object({ teamId: v.id("teams"), name: v.string(), commissionerPicks: v.union(v.boolean(), v.null()) });
 
 /** The draft order as League settings shows it, first pick first, and whether the draft has
- *  started, which fixes it. For whoever runs the league. */
+ *  started, which fixes it. For anyone in the league, who reads League settings (S03.12). */
 export const teamOrder = query({
   args: { leagueId: v.id("leagues") },
   returns: v.object({ teams: v.array(settingsTeam), started: v.boolean() }),
   handler: async (ctx, { leagueId }) => {
-    const { league } = await runnerOf(ctx, leagueId);
+    const { league } = await memberOf(ctx, leagueId);
     const teams = draftOrderOf(await teamsOf(ctx, leagueId), league.draftOrder).map(({ _id, name, managerEmail, commissionerPicks }) => ({
       teamId: _id,
       name,

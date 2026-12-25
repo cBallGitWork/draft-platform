@@ -3,9 +3,10 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { LeagueRules } from "../../../convex/rules/leagueRulesShape";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer } from "../../support/convex/footballRows.harness";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
+import { ARSENAL, CHELSEA, insertClubs, insertPlayers, type HeldPlayer, insertSeasonPoints } from "../../support/convex/footballRows.harness";
 import { changeRules, HELD_FIRST_RULES, holdGameweeks, NO_AREA_MINIMUMS, rulesWith } from "../../support/convex/leagueRules.harness";
-import { expectRefused } from "../../support/convex/test.harness";
+import { documentsReadBy, expectRefused } from "../../support/convex/test.harness";
 import { COMMISSIONER, OUTSIDER, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { draftSteps } from "../../support/convex/draft.harness";
 
@@ -78,6 +79,29 @@ describe("the players a team can't take", () => {
     ]);
   });
 
+  test("are none with no club maximum and no area minimum, and no player is read to say so", async () => {
+    await setSquadRules({ maxPerClub: null, minimumByArea: null });
+    await start();
+    await pick(ANN, ARSENAL_MID.code);
+
+    const reads = async () => documentsReadBy(await as(BOB), (ctx) => ctx.runQuery(api.draft.draftPlayers.greyedOut, { leagueId }));
+    const before = await reads();
+    expect(before.output).toEqual([]);
+    // Two more players held, and the read is no bigger.
+    await t.run((ctx) => insertPlayers(ctx, [player(301, ARSENAL.code, "ST"), player(302, CHELSEA.code, "ST")]));
+    expect(await reads()).toEqual(before);
+  });
+
+  test("are every player for a team with no picks left, with no club maximum or area minimum too", async () => {
+    await setSquadRules({ size: { minimum: 1, maximum: 1 } });
+    await start();
+    await pick(ANN, ARSENAL_MID.code);
+
+    const everyone = [ARSENAL_MID, ARSENAL_STRIKER, CHELSEA_MID, CHELSEA_KEEPER].map(({ code }) => ({ code, reason: "squadFull" }));
+    expect(byCode(await greyedOut(ANN))).toEqual(everyone);
+    expect(await greyedOut(BOB)).toEqual([]);
+  });
+
   test("are none for a commissioner who runs no team, and none once the draft is over", async () => {
     await setSquadRules({ maxPerClub: 1, size: { minimum: 1, maximum: 1 } });
     await start();
@@ -128,10 +152,10 @@ describe("the draft room's figures", () => {
   test("rank the admin's ranking first, then last season's points, newcomers last, with each one's overview", async () => {
     await t.run(async (ctx) => {
       await ctx.db.insert("draftRanking", { players: [{ code: CHELSEA_KEEPER.code, rank: 1 }], uploadedAt: Date.now() });
-      await ctx.db.insert("pastSeasonPoints", { season: 2025, playerCode: ARSENAL_MID.code, points: { CM: 120 } });
-      await ctx.db.insert("pastSeasonPoints", { season: 2025, playerCode: CHELSEA_MID.code, points: { CM: 150 } });
-      await ctx.db.insert("pastSeasonPoints", { season: 2025, playerCode: CHELSEA_KEEPER.code, points: { GK: 90 } });
-      await ctx.db.insert("playerSeasonStats", { season: 2025, playerCode: ARSENAL_MID.code, stats: { appearances: 30, goals_scored: 4, assists: 6 } });
+      await insertSeasonPoints(ctx, 2025, ARSENAL_MID.code, { CM: 120 });
+      await insertSeasonPoints(ctx, 2025, CHELSEA_MID.code, { CM: 150 });
+      await insertSeasonPoints(ctx, 2025, CHELSEA_KEEPER.code, { GK: 90 });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2025, playerCode: ARSENAL_MID.code, stats: { appearances: 30, goals_scored: 4, assists: 6 } });
     });
     const figures = await figuresOf(ANN);
     const of = byCodeOf(figures);

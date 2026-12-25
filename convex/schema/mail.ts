@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { letterKind, letterLink } from "../mail/letterShape";
+import { dailyNews, letterKind, letterLink, letterSender, lineupStanding } from "../mail/letterShape";
 
 // Mail (#26, spec/16). A letter is filed as one row for each person it's to, so who got it is
 // fixed when it's filed: someone who joins later doesn't get the league's old letters.
@@ -18,16 +18,34 @@ export const letterFields = {
   kind: v.optional(letterKind),
   /** Who wrote it, by email: absent on a letter the app files about something that happened. */
   from: v.optional(v.string()),
+  /** Who it is from, where a team or a runner did what it reports (`letterSender`); absent on the
+   *  league's, the scout's and the site's own, and on one filed before letters held it (#2969). */
+  sender: v.optional(letterSender),
   subject: v.string(),
   body: v.string(),
   /** The moments its subject and body name, each marked where it goes and told in the reader's
    *  zone as they read it (#912, `letterMoments.ts`); absent on a letter that names none. */
   moments: v.optional(v.array(v.number())),
-  /** Where its one link goes (S16.2); absent on a letter with nowhere to act on it. */
+  /** Whom its subject and body name, by email, each where the site marked them, told as their
+   *  name as it is read (S25.13, `letterMoments.ts`); a mark typed in it is never told (#3133).
+   *  Absent on a letter filed before it was kept, whose `{person:…}` marks are told as before. */
+  people: v.optional(v.array(v.string())),
+  /** Its one link, to where you act on it or where what it reports shows (S16.2, S16.10); absent
+   *  on a letter whose news shows nowhere, or one filed before letters held it. */
   link: v.optional(letterLink),
   /** A commissioner's letter filed to everyone in a league with none (spec/01 S01.2): it offers
    *  to ask to be commissioner while the league still has none (S01.3). */
   askToRun: v.optional(v.literal(true)),
+  /** The ask to be commissioner this letter asks its reader to vote on (spec/01 S01.8), with For
+   *  and Against while the vote runs; absent on every other letter. */
+  askVote: v.optional(v.id("commissionerAsks")),
+  /** On a deadline letter (S16.5), the gameweek, its deadline and whose lineup it tells, its words
+   *  read when it is shown (`deadlineLetter.ts`), and `stood`, how the lineup stood as it locked,
+   *  kept once it has; absent on every other letter. */
+  deadline: v.optional(v.object({ gameweek: v.number(), at: v.number(), teamId: v.id("teams"), stood: v.optional(lineupStanding) })),
+  /** On the day's letter for who joined and whose Away mode changed (S16.18): its UK day (`ukDayOf`)
+   *  and all it tells so far, which that day's next news joins; absent on every other letter. */
+  daily: v.optional(v.object({ day: v.number(), news: v.array(dailyNews) })),
   /** When `to` opened it; absent while unread. */
   readAt: v.optional(v.number()),
 };
@@ -37,5 +55,9 @@ export const mailTables = {
     .index("by_to_and_at", ["to", "at"])
     // One league's letters to someone, or with no league the site's (Mail, spec/16, S16.1).
     .index("by_to_and_leagueId_and_at", ["to", "leagueId", "at"])
-    .index("by_leagueId", ["leagueId"]),
+    // Someone's letter for the day in a league (S16.18).
+    .index("by_to_and_leagueId_and_day", ["to", "leagueId", "daily.day"])
+    .index("by_leagueId", ["leagueId"])
+    // A team's deadline letter for a gameweek (mail/deadlineLetter.ts, S16.15).
+    .index("by_teamId_and_gameweek", ["deadline.teamId", "deadline.gameweek"]),
 };

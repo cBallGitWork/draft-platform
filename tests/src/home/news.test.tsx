@@ -7,6 +7,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { HOME_NEWS_PATH, HOME_PATH, MAIL_PATH } from "../../../src/frame/menu";
+import { playerCardPath } from "../../../src/playerCard/paths";
+import { dateWords } from "../../../src/shared/when/words";
 import { menuWords } from "../../../src/shared/words";
 import type { LeagueNews } from "../../../src/home/seam";
 import {
@@ -23,17 +25,17 @@ import {
   noNewsWords,
   olderMovesWords,
   teamFilterLabel,
-  withTeamWords,
 } from "../../../src/home/words";
-import { newsMove, quietNews, type HomeData } from "../../support/src/home.harness";
+import { newsMove, newsPlayer, quietNews, type HomeData } from "../../support/src/home.harness";
+import { chipWords } from "../../support/src/homeScreen.harness";
 import { league, manager, openApp } from "../../support/src/shell.harness";
 
 const openNews = (home: HomeData = {}) => openApp(HOME_NEWS_PATH, manager, { home });
 const rows = async () => within(await screen.findByRole("table", { name: newsTableLabel })).getAllByRole("row").slice(1);
 
-const claim = newsMove(3_000, "Team 1", { kind: "playerClaimed", joined: { playerCode: 1, playerName: "Mbeumo" }, left: { playerCode: 2, playerName: "Livramento" }, toWaivers: true });
-const moved = newsMove(2_000, "Team 2", { kind: "playerMoved", joined: { playerCode: 3, playerName: "Konsa" }, fromTeamId: "team-Team 1" as Id<"teams">, fromTeamName: "Team 1" });
-const older = newsMove(1_000, "Team 2", { kind: "playerReleased", joined: null, left: { playerCode: 4, playerName: "Eze" } });
+const claim = newsMove(3_000, "Team 1", { kind: "playerClaimed", joined: newsPlayer(1, "Mbeumo"), left: newsPlayer(2, "Livramento"), toWaivers: true });
+const moved = newsMove(2_000, "Team 2", { kind: "playerMoved", joined: newsPlayer(3, "Konsa"), fromTeamId: "team-Team 1" as Id<"teams">, fromTeamName: "Team 1" });
+const older = newsMove(1_000, "Team 2", { kind: "playerReleased", joined: null, left: newsPlayer(4, "Eze") });
 const pages = ({ before }: { before: LeagueNews["older"] }): LeagueNews =>
   before === null ? { ...quietNews, moves: [claim, moved], older: { at: moved.at, filed: moved.filed } } : { ...quietNews, moves: [older] };
 
@@ -41,7 +43,8 @@ describe("reaching it", () => {
   it("opens from Home's News tab, and from Overview's More, on News", async () => {
     const app = openApp(HOME_PATH, manager, { home: { news: pages } });
     await userEvent.click(await screen.findByRole("link", { name: moreOnNewsLink }));
-    expect(await screen.findByRole("heading", { level: 1, name: NEWS_TITLE })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: NEWS_TITLE })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: league.name })).toBeTruthy();
     expect(app.path()).toBe(HOME_NEWS_PATH);
     await userEvent.click(screen.getByRole("link", { name: menuWords.overview }));
     expect(app.path()).toBe(HOME_PATH);
@@ -60,9 +63,25 @@ describe("the moves", () => {
   it("lists each, newest first, with its kind, team, who came in and went out, and the team a moved player came from", async () => {
     openNews({ news: pages });
     expect((await rows()).slice(0, 2).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent).slice(1))).toEqual([
-      [newsKindWords.playerClaimed, "Mbeumo", "Livramento", ""],
-      [newsKindWords.playerMoved, "Konsa", "", fromTeamWords("Team 1")],
+      [chipWords(newsKindWords.playerClaimed), "Mbeumo", "Livramento", ""],
+      [chipWords(newsKindWords.playerMoved), "Konsa", "", fromTeamWords("Team 1")],
     ]);
+  });
+
+  it("gives each player his position and club, and his name in the detail opens his card", async () => {
+    const saka = newsPlayer(7, "Saka", { position: "W", club: { code: 3, name: "Arsenal", shortName: "ARS" } });
+    openNews({ news: () => ({ ...quietNews, moves: [newsMove(2_000, "Team 1", { joined: saka })] }) });
+    const [row] = await rows();
+    expect(within(row).getAllByRole("cell")[2].textContent).toBe("W Saka ARS");
+    expect(within(row).queryByRole("link")).toBeNull();
+    const detail = await screen.findByRole("region", { name: newsKindWords.playerAssigned });
+    expect(within(detail).getByRole("link", { name: "Saka" }).getAttribute("href")).toBe(playerCardPath(league.leagueId, 7));
+  });
+
+  it("lists a draft pick as drafted, and a commissioner's assignment as given by him, each its own kind to filter by", async () => {
+    openNews({ news: () => ({ ...quietNews, moves: [newsMove(2_000, "Team 1", { kind: "playerAssigned" }), newsMove(1_000, "Team 2", { kind: "playerDrafted" })] }) });
+    expect((await rows()).map((row) => within(row).getAllByRole("cell")[1].textContent)).toEqual([newsKindWords.playerAssigned, "Drafted"].map(chipWords));
+    expect(within(await screen.findByRole("combobox", { name: kindFilterLabel })).getByRole("option", { name: "Drafted" })).toBeTruthy();
   });
 
   it("Older moves reads the next page, below the last move shown", async () => {
@@ -104,28 +123,30 @@ describe("a trade (#1491)", () => {
   const trade: LeagueNews["moves"][number] = {
     at: 4_000,
     filed: 4_000,
+    gameweek: 8,
     kind: "tradeMade",
     teamId: "team-Team 1" as Id<"teams">,
     teamName: "Team 1",
     otherTeamId: "team-Team 2" as Id<"teams">,
     otherTeamName: "Team 2",
-    gives: { players: [{ playerCode: 5, playerName: "Saka" }], picks: [] },
-    gets: { players: [{ playerCode: 6, playerName: "Palmer" }, { playerCode: 7, playerName: "Rice" }], picks: [] },
+    gives: { players: [newsPlayer(5, "Saka")], picks: [] },
+    gets: { players: [newsPlayer(6, "Palmer"), newsPlayer(7, "Rice")], picks: [] },
   };
 
-  it("is one row: what the offering team got under In, what it gave under Out, one line each, and the other team", async () => {
+  it("is one line: its two teams, then what the first got for what it gave", async () => {
     openNews({ news: () => ({ ...quietNews, moves: [trade] }) });
     const [row] = await rows();
-    const cells = within(row).getAllByRole("cell").slice(1);
-    expect(cells.map((cell) => cell.textContent)).toEqual([newsKindWords.tradeMade, "PalmerRice", "Saka", withTeamWords("Team 2")]);
-    expect(Array.from(cells[1].children, (line) => line.textContent)).toEqual(["Palmer", "Rice"]);
+    expect(within(row).getByRole("rowheader").textContent).toBe("Team 1 and Team 2");
+    expect(within(row).getAllByRole("cell").slice(1).map((cell) => cell.textContent)).toEqual([chipWords(newsKindWords.tradeMade), "Palmer and Rice for Saka"]);
   });
 
   it("opens to what each side got", async () => {
     openNews({ news: () => ({ ...quietNews, moves: [trade] }) });
     const detail = await screen.findByRole("region", { name: newsKindWords.tradeMade });
     expect(within(detail).getByText(gotWords("Team 1"))).toBeTruthy();
-    expect(within(detail).getByText("Palmer and Rice")).toBeTruthy();
+    expect(within(detail).getByText("Palmer")).toBeTruthy();
+    expect(within(detail).getByText("Rice")).toBeTruthy();
+    expect(within(detail).getByText(`${dateWords(trade.at)}, GW8`)).toBeTruthy();
     expect(within(detail).getByText(gotWords("Team 2"))).toBeTruthy();
     expect(within(detail).getByText("Saka")).toBeTruthy();
   });

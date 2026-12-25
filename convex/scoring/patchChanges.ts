@@ -1,6 +1,7 @@
 import { instructionName } from "../lineup/instructions";
 import { roleName } from "../lineup/roles";
 import { AREA_OF_POSITION, SLOT_POSITIONS, type SlotPosition } from "../lineup/pitch";
+import { shownPositions } from "../positions/positionTables";
 import type { StoredScoringSet } from "./scoringSetShape";
 import { categoryName } from "./categories";
 import { priceFor, type Priced } from "./priced";
@@ -35,7 +36,8 @@ function wordsByPosition<Value>(priced: Priced<Value> | undefined, words: (value
   return new Map(SLOT_POSITIONS.map((position) => [position, priced === undefined ? NONE : words(priceFor(priced, AREA_OF_POSITION[position], position))]));
 }
 
-const bandWords = (bands: readonly Band[]) =>
+/** A set of bands in words: "1 at 1+, 2 at 60+". */
+export const bandWords = (bands: readonly Band[]) =>
   bands.length === 0 ? "nothing" : bands.map((band) => `${figureWords(band.points)} at ${band.atLeast}+`).join(", ");
 
 /** A rule's points for each position: "3", "1 per 3", "1 at 1+, 2 at 60+". */
@@ -57,7 +59,7 @@ function limitWords({ max, min }: PointsLimit): string {
   ];
   return ends.length === 0 ? NONE : ends.join(", ");
 }
-const minutesWords = (minutes: number) => `${minutes} minutes`;
+export const minutesWords = (minutes: number) => `${minutes} minutes`;
 
 /** Positions' words grouped where alike: "5" when every position says the same, else each group,
  *  "GK: 10; FB, CB: 6". Only the positions given are named. */
@@ -65,7 +67,7 @@ function grouped(words: ReadonlyArray<readonly [SlotPosition, string]>): string 
   const alike = groupedBy(words, ([, said]) => said);
   const groups = new Map([...alike].map(([said, each]) => [said, each.map(([position]) => position)]));
   if (groups.size === 1 && words.length === SLOT_POSITIONS.length) return [...groups.keys()][0];
-  return [...groups].map(([said, positions]) => `${positions.join(", ")}: ${said}`).join("; ");
+  return [...groups].map(([said, positions]) => `${shownPositions(positions)}: ${said}`).join("; ");
 }
 
 /** One setting's change across the positions: "5 → 6" when every position moved alike, else each
@@ -76,12 +78,13 @@ function settingChange(before: PositionWords, after: PositionWords): string | nu
   return grouped(moved.map((position) => [position, `${before.get(position)} → ${after.get(position)}`] as const));
 }
 
-const SHAPE_WORDS: Record<Rule["shape"], string> = { perAction: "per action", perCount: "per number of actions", bands: "in bands" };
+/** What follows a rule's values; one per so many says it already ("1 per 2"). */
+const SHAPE_WORDS: Record<Rule["shape"], string> = { perAction: " per action", perCount: "", bands: " in bands" };
 
 /** A whole rule, as a category newly scored or newly shaped is described: "3 per action". */
 function ruleWords(rule: Rule): string {
   const stacking = rule.shape === "bands" && rule.stack ? ", every band reached counting" : "";
-  return `${grouped([...valueWords(rule)])} ${SHAPE_WORDS[rule.shape]}${stacking}`;
+  return `${grouped([...valueWords(rule)])}${SHAPE_WORDS[rule.shape]}${stacking}`;
 }
 
 /** The lines saying how one category's rule changed, each naming it. */
@@ -101,8 +104,8 @@ function ruleChanges(name: string, before: Rule, after: Rule): string[] {
 }
 
 /** "Tackles + 0.5 × Clearances − Shots on target". */
-function ownStatParts(own: OwnStat): string {
-  return own.parts
+export function ownStatParts(parts: OwnStat["parts"]): string {
+  return parts
     .map(({ stat, weight }, index) => {
       const sign = weight < 0 ? `${MINUS_SIGN} ` : index === 0 ? "" : "+ ";
       const size = Math.abs(weight) === 1 ? "" : `${Math.abs(weight)} × `;
@@ -110,7 +113,7 @@ function ownStatParts(own: OwnStat): string {
     })
     .join(" ");
 }
-const ownStatWords = (own: OwnStat) => `${own.name} (${own.shortCode}) = ${ownStatParts(own)}`;
+const ownStatWords = (own: OwnStat) => `${own.name} (${own.shortCode}) = ${ownStatParts(own.parts)}`;
 
 function ownStatChanges(before: readonly OwnStat[], after: readonly OwnStat[]): string[] {
   const lines: string[] = [];
@@ -147,25 +150,31 @@ export function scoringChanges(before: StoredScoringSet, after: StoredScoringSet
   return lines;
 }
 
+/** One line for each of the `keys`, each once in the order first named, whose words before and
+ *  after the change differ. */
+function changedLines<Key>(keys: readonly Key[], beforeAndAfter: (key: Key) => [string, string], lineOf: (key: Key, was: string, now: string) => string): string[] {
+  return [...new Set(keys)].flatMap((key) => {
+    const [was, now] = beforeAndAfter(key);
+    return was === now ? [] : [lineOf(key, was, now)];
+  });
+}
+
+/** A role's or an instruction's changed line: what it scores now, or that it no longer does. */
+const scoredNow = (name: string, now: string) => `${name}: ${now === "" ? "no longer scored" : `now ${now}`}`;
+
 /** One line for each role whose run on the pitch changed (spec/05 Runs, `S05.8`): that it has one
  *  now, holds his place now, or that its run changes. */
 function runChanges(before: StoredScoringSet, after: StoredScoringSet): string[] {
   const pathOf = (set: StoredScoringSet, role: string) => sortedJson((set.runs ?? []).find((each) => each.role === role)?.path ?? null);
-  const roles = new Set([...(before.runs ?? []), ...(after.runs ?? [])].map(({ role }) => role));
-  const lines: string[] = [];
-  for (const role of roles) {
-    const was = pathOf(before, role);
-    const now = pathOf(after, role);
-    if (was === now) continue;
-    const change = was === "null" ? "now makes a run on the pitch" : now === "null" ? "now holds his place on the pitch" : "his run on the pitch changes";
-    lines.push(`${roleName(role)}: ${change}`);
-  }
-  return lines;
+  const change = (was: string, now: string) =>
+    was === "null" ? "now makes a run on the pitch" : now === "null" ? "now holds his place on the pitch" : "his run on the pitch changes";
+  const roles = [...(before.runs ?? []), ...(after.runs ?? [])].map(({ role }) => role);
+  return changedLines(roles, (role) => [pathOf(before, role), pathOf(after, role)], (role, was, now) => `${roleName(role)}: ${change(was, now)}`);
 }
 
 /** Weighed stats added up, as a role's side and an instruction's line count them: "2 × Goals in
  *  box + Shots on target in box". */
-const partsWords = (parts: readonly WeighedStat[], set: StoredScoringSet) =>
+export const partsWords = (parts: readonly WeighedStat[], set: StoredScoringSet) =>
   parts.map(({ stat, weight }) => `${weight === 1 ? "" : `${figureWords(weight)} × `}${categoryName(stat, set.ownStats)}`).join(" + ");
 
 /** One line for each role whose scoring changed, named as managers say it, each side's bars and
@@ -179,15 +188,8 @@ function roleChanges(before: StoredScoringSet, after: StoredScoringSet): string[
       `${bars.map((bar, index) => `${signedWords(sign * (index + 1))} at ${figureWords(bar)}`).join(", ")} of ${partsWords(parts, set)}`;
     return `${side(scoring.bonus, 1)}; ${side(scoring.cost, -1)}`;
   };
-  const roles = new Set([...(before.roles ?? []), ...(after.roles ?? [])].map(({ role }) => role));
-  const lines: string[] = [];
-  for (const role of roles) {
-    const was = words(before, role);
-    const now = words(after, role);
-    if (was === now) continue;
-    lines.push(`${roleName(role)}: ${now === "" ? "no longer scored" : `now ${now}`}`);
-  }
-  return lines;
+  const roles = [...(before.roles ?? []), ...(after.roles ?? [])].map(({ role }) => role);
+  return changedLines(roles, (role) => [words(before, role), words(after, role)], (role, _was, now) => scoredNow(roleName(role), now));
 }
 
 /** One line for each team instruction whose scoring changed, each of its lines in words (spec/05
@@ -196,7 +198,7 @@ function roleChanges(before: StoredScoringSet, after: StoredScoringSet): string[
 function instructionChanges(before: StoredScoringSet, after: StoredScoringSet): string[] {
   const line = (set: StoredScoringSet, { positions, stats, every, points, most, minMinutes }: InstructionLine) =>
     [
-      `${signedWords(points)} per ${figureWords(every)} of ${partsWords(stats, set)}${positions === undefined ? "" : ` (${positions.join(", ")})`}`,
+      `${signedWords(points)} per ${figureWords(every)} of ${partsWords(stats, set)}${positions === undefined ? "" : ` (${shownPositions(positions)})`}`,
       ...(most === undefined ? [] : [`up to ${figureWords(most)}`]),
       ...(minMinutes === undefined ? [] : [`after ${minutesWords(minMinutes)}`]),
     ].join(", ");
@@ -204,13 +206,6 @@ function instructionChanges(before: StoredScoringSet, after: StoredScoringSet): 
     const scoring = (set.instructions ?? []).find((each) => each.instruction === instruction);
     return scoring === undefined ? "" : scoring.lines.map((each) => line(set, each)).join("; ");
   };
-  const instructions = new Set([...(before.instructions ?? []), ...(after.instructions ?? [])].map(({ instruction }) => instruction));
-  const lines: string[] = [];
-  for (const instruction of instructions) {
-    const was = words(before, instruction);
-    const now = words(after, instruction);
-    if (was === now) continue;
-    lines.push(`${instructionName(instruction)}: ${now === "" ? "no longer scored" : `now ${now}`}`);
-  }
-  return lines;
+  const instructions = [...(before.instructions ?? []), ...(after.instructions ?? [])].map(({ instruction }) => instruction);
+  return changedLines(instructions, (each) => [words(before, each), words(after, each)], (each, _was, now) => scoredNow(instructionName(each), now));
 }

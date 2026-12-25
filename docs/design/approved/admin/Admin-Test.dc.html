@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin-Test</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;600;700&amp;family=Archivo:wdth,wght@125,800&amp;display=swap">
+<style>
+body{margin:0;background:#111214}
+a{color:#ffffff;text-decoration:none}a:hover{text-decoration:underline;text-decoration-color:#6bfdfa}
+button,select,input{font-family:inherit;font-size:13px;border-radius:0}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #6bfdfa;outline-offset:2px}
+.disp{font-family:'Archivo','Archivo Narrow',sans-serif;font-weight:800;font-stretch:125%}
+.fig{color:#ffe600;font-weight:700}
+.soft{color:#caced4}
+.muted{color:#a1a5ab}
+.ev{color:#ff9b3d}
+.chip{display:inline-block;min-width:30px;padding:0 3px;box-sizing:border-box;text-align:center;font-size:11px;line-height:16px;font-weight:700}
+.panel{background:rgba(26,27,31,0.84);box-shadow:inset 0 1px 0 #34363c}
+.plate{background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px}
+.plate h2{margin:0;font-size:15px;font-weight:700}
+.plate .aside{margin-left:auto;color:#caced4}
+.tb{width:100%;border-collapse:collapse;table-layout:fixed}
+.tb th{text-align:left;font-weight:600;padding:0 12px;height:24px;background:#caced4;color:#111214;white-space:nowrap}
+.tb td{padding:0 12px;height:28px;box-shadow:inset 0 -1px 0 #111214;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line{display:flex;align-items:center;gap:12px;min-height:28px;padding:0 12px;box-shadow:inset 0 -1px 0 #111214}
+.body{padding:12px;display:flex;flex-direction:column;gap:8px}
+.well{display:inline-flex;align-items:center;height:32px;padding:0 10px;box-sizing:border-box;background:#050608;box-shadow:inset 0 2px 0 #050608,inset 0 -2px 0 #34363c,0 0 0 1px #caced4;color:#ffffff;border:0}
+.num{width:56px;text-align:right}
+.sec{height:32px;padding:0 12px;background:#2a1f86;border:1px solid #caced4;color:#ffffff}
+.act{height:32px;padding:0 16px;background:#ffffff;color:#111214;border:0;box-shadow:inset 0 2px 0 #ffffff,inset 0 -2px 0 #b9bcc4;font-weight:600}
+.x{width:28px;height:28px;background:none;border:0;color:#caced4;font-size:15px}
+.field{display:flex;align-items:center;gap:8px}
+.field label{flex:1 1 auto;color:#caced4}
+.seg{display:flex}
+.seg button{height:44px;padding:0 12px;border:0;border-left:1px solid #110a4a;background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;color:#caced4}
+.seg button[aria-checked="true"]{background:#111214;box-shadow:inset 0 2px 0 #110a4a,inset 0 -2px 0 #6a5fe0;color:#ffffff;font-weight:600}
+.flt{display:flex;box-shadow:inset 0 -1px 0 #34363c}.flt a{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;color:#caced4;border-right:1px solid #111214}.flt a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
+.flt{display:flex;box-shadow:inset 0 -1px 0 #34363c}.flt a{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;color:#caced4;border-right:1px solid #111214}.flt a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
+.swatch{width:20px;height:20px;display:inline-block;box-shadow:0 0 0 1px #caced4}
+
+.cat{display:flex;align-items:center;gap:8px;height:28px;padding:0 12px;box-shadow:inset 0 -1px 0 #111214}
+.cat .v{margin-left:auto;display:flex;align-items:center;gap:6px}
+.cat[aria-current="true"]{background:#22303a;box-shadow:inset 3px 0 0 #6bfdfa,inset 0 -1px 0 #111214;font-weight:600}
+.state{display:inline-block;padding:0 4px;font-size:11px;line-height:16px;font-weight:700;background:#ff9b3d;color:#111214}
+.state.quiet{background:#caced4}
+.tick{display:flex;align-items:center;gap:10px;min-height:44px;color:#caced4}
+.tick .box{width:22px;height:22px;box-sizing:border-box;background:#050608;box-shadow:inset 0 2px 0 #050608,inset 0 -2px 0 #34363c,0 0 0 1px #caced4;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.tick[data-on]{color:#ffffff}
+.keys{display:flex}
+.keys button{height:44px;padding:0 16px;border:0;border-left:1px solid #110a4a;background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;color:#caced4}
+.keys button:first-child{border-left:0}
+.keys button[aria-checked="true"]{background:#111214;box-shadow:inset 0 2px 0 #110a4a,inset 0 -2px 0 #6a5fe0;color:#ffffff;font-weight:600}
+.subtabs{display:flex;background:rgba(26,27,31,0.84);box-shadow:inset 0 1px 0 #34363c;margin-top:8px}
+.subtabs a{display:flex;align-items:center;gap:8px;height:36px;padding:0 16px;color:#caced4;border-right:1px solid #111214}
+.subtabs a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
+.flag{color:#ff9b3d;font-weight:600}
+.der{color:#6bfdfa}
+.tight th,.tight td{padding:0 8px}
+.tb .well{height:24px;padding:0 8px}
+.tb tr[aria-selected="true"] td{background:#22303a}
+.tb tr[aria-selected="true"] td:first-child{box-shadow:inset 3px 0 0 #6bfdfa,inset 0 -1px 0 #111214}
+.bar{display:flex;align-items:center;gap:12px;padding:12px;box-shadow:inset 0 1px 0 #34363c}
+.danger{height:32px;padding:0 12px;background:#3a1f12;border:1px solid #ff9b3d;color:#ff9b3d;font-weight:600}
+.idle{height:32px;padding:0 16px;background:none;border:1px solid #a1a5ab;color:#a1a5ab;font-weight:600}
+.err{color:#ff9b3d}
+.field label{flex:0 0 96px}
+.step{display:grid;grid-template-columns:168px 1fr;align-items:center;gap:12px;padding:8px 12px;box-shadow:inset 0 -1px 0 #111214}
+.step .sec{width:168px}
+.now{padding:8px 12px;color:#ff9b3d;background:#2a1d10;box-shadow:inset 3px 0 0 #ff9b3d}
+.go{background:none;border:0;padding:0;color:#ffffff;font-weight:600;height:28px}
+.foot{display:flex;align-items:center;gap:12px;padding:12px;box-shadow:inset 0 1px 0 #34363c}
+</style>
+</helmet>
+<div style="width: 1440px; box-sizing: border-box; background-color: #111214; background-image: radial-gradient(ellipse 90% 60% at 50% 0%, rgba(70, 96, 84, 0.22), rgba(70, 96, 84, 0) 70%); font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 13px; line-height: 20px; color: #ffffff; font-variant-numeric: tabular-nums; padding-bottom: 16px">
+<header style="background: #173a94; box-shadow: inset 0 2px 0 #4a6cc8, inset 0 -2px 0 #001a5e; display: flex; align-items: stretch; min-height: 44px; padding: 0 16px">
+  <div style="display: flex; align-items: center; font-size: 15px; font-weight: 700; padding-right: 16px; border-right: 1px solid #001a5e">Fantasy Draft Manager</div>
+  <nav aria-label="Main" style="display: flex; align-items: stretch"><a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #ffffff; border-right: 1px solid #001a5e; font-size: 15px">Your leagues</a><a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #ffffff; border-right: 1px solid #001a5e; font-size: 15px">Mail<span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-size: 13px; font-weight: 700; padding: 0 5px; line-height: 18px">4</span></a></nav>
+  <div style="margin-left: auto; display: flex; align-items: center; gap: 12px"><a href="#">Guide</a><a href="#">Feedback</a><a href="#">Account</a><button style="background: none; border: 0; color: #ffffff">Sign out</button></div>
+</header>
+<main style="padding: 8px 16px 0">
+  <div style="background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: stretch; min-height: 52px; padding-left: 16px">
+    <h1 class="disp" style="margin: 0 24px 0 0; font-size: 26px; line-height: 32px; align-self: center">Admin dashboard</h1>
+    <nav aria-label="Admin dashboard" style="display: flex"><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Positions<span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">5</span></a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Clubs<span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">1</span></a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Matches</a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Scoring</a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Feeds<span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">2</span></a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Feedback</a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Availability</a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Guide</a><a href="#" style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; color: #caced4">Settings</a><a href="#" aria-current=page style="display: flex; align-items: center; padding: 0 16px; border-left: 1px solid #110a4a; font-weight: 600; box-shadow: inset 0 -3px 0 #6bfdfa; border-right: 1px solid #110a4a">Test</a></nav>
+  </div>
+<div style="display: grid; grid-template-columns: 500px 340px 552px; gap: 8px; align-items: start; margin-top: 8px">
+<section class="panel" aria-labelledby="all"><div class="plate"><h2 id="all">Every league</h2></div>
+  <div class="now" role="status">Gameweek 14 is finished. It was played from a recording of 2025/26, and real results won’t change it.</div>
+  <div class="step"><button class="sec">Play the next gameweek</button><span class="muted">Scores as in the same gameweek last season.</span></div>
+  <div class="step"><button class="sec">Full time</button><span class="muted">Matches with no score end 0–0.</span></div>
+  <div class="step"><button class="sec">Next deadline</button><span class="muted">Locks line-ups. Only Full time can end it after that.</span></div>
+  <div style="display:flex;align-items:center;gap:8px;padding:8px 12px 0"><label for="gw" class="soft">Gameweek</label><input id="gw" class="well" value="" style="width:48px;text-align:right"><label for="dl" class="soft" style="margin-left:8px">Deadline</label><input id="dl" type="text" class="well muted" value="dd/mm/yyyy, --:--" style="width:148px"><button class="sec" style="margin-left:auto">Set deadline</button></div>
+  <div style="padding:4px 12px 8px" class="muted">Moves that gameweek’s kick-offs too. The next football sync can move them back.</div>
+</section>
+<section class="panel" aria-labelledby="lgs"><div class="plate"><h2 id="lgs">Leagues</h2><span class="aside">4</span></div>
+  <table class="tb"><colgroup><col><col style="width:72px"></colgroup><thead><tr><th>League</th><th style="text-align:right">Bots</th></tr></thead><tbody><tr aria-selected=true><td style="font-weight:600"><a href="#">Test league 3</a></td><td class="soft" style="text-align:right">7</td></tr><tr><td style="font-weight:600"><a href="#">Test league 2</a></td><td class="soft" style="text-align:right">7</td></tr><tr><td style="font-weight:600"><a href="#">Tim Hortons Pro League</a></td><td class="soft" style="text-align:right"></td></tr><tr><td style="font-weight:600"><a href="#">Sunday Six</a></td><td class="soft" style="text-align:right"></td></tr></tbody></table>
+  <div class="body"><button class="sec" style="align-self:flex-start">Make a test league</button><span class="muted">You as commissioner, plus seven bots.</span></div>
+</section>
+<section class="panel" aria-labelledby="one"><div class="plate"><h2 id="one">Test league 3</h2></div>
+  <div class="step"><button class="sec">Settle bids</button><span class="muted">Releases free agents too if a deadline comes first.</span></div>
+  <table class="tb"><colgroup><col style="width:140px"><col><col style="width:160px"></colgroup><thead><tr><th>Sign in as</th><th>Team</th><th></th></tr></thead><tbody><tr><td><a href="#" style="font-weight:600">Alex</a></td><td class="soft">Alex FC</td><td style="text-align:right"></td></tr><tr><td><a href="#" style="font-weight:600">Sam</a></td><td class="soft">Sam FC</td><td style="text-align:right"></td></tr><tr><td><a href="#" style="font-weight:600">Jamie</a></td><td class="soft">Jamie FC</td><td style="text-align:right"><a href="#" style="font-weight:600">Open as Jamie ›</a></td></tr><tr><td><a href="#" style="font-weight:600">Chris</a></td><td class="soft">Chris FC</td><td style="text-align:right"></td></tr><tr><td><a href="#" style="font-weight:600">Robin</a></td><td class="soft">Robin FC</td><td style="text-align:right"></td></tr><tr><td><a href="#" style="font-weight:600">Lee</a></td><td class="soft">Lee FC</td><td style="text-align:right"></td></tr><tr><td><a href="#" style="font-weight:600">Charlie</a></td><td class="soft">Charlie FC</td><td style="text-align:right"></td></tr></tbody></table>
+  <div style="padding:8px 12px" class="muted">Press a name for his link. It works once, for a minute.</div>
+  <div class="foot"><button class="sec">Reset to before the draft</button><span class="muted">Deletes squads, picks, line-ups, results, bids and trades.</span></div>
+</section>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

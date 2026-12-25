@@ -31,7 +31,7 @@ import { storeBegunFixtures } from "../table/playedFixtures";
 //
 // Anything else that throws still fails closed: recording the gameweek starts, which is the whole
 // site's, or reading the leagues. That fixtures mutation fails with it, so no kickoff moves; the
-// sync is logged and filed in footballSyncs as failed.
+// sync is logged and its run filed as failed.
 //
 // Recording only on the six-hourly sync would leave a gameweek unbegun for hours after its deadline
 // passed: unscored, its matchup "not begun". So each recording also sets one alarm,
@@ -72,17 +72,17 @@ export async function recordPassedDeadlines(ctx: MutationCtx, now = Date.now()):
   return recorded;
 }
 
-/** Keeps each league's deadline for each of `gameweeks` as it stands now, the gameweeks FPL just
+/** Keeps each league's deadline for each of `gameweeks` as it stands now, the gameweeks the feed just
  *  stopped sending: "Keeps its last deadline" (Craig, 1 Nov 2026; spec/05, #202). Called before
- *  they are marked dropped and before this sync moves any match (footballSync.ts syncs gameweeks
- *  first), so the matches still say where each deadline was. A deadline already kept, or already
+ *  they are marked dropped (football/matches/footballRows.ts), so the matches still say where each deadline
+ *  was. A deadline already kept, or already
  *  passed and recorded, stays; a gameweek with no deadline yet has none to keep. A broken league is
  *  skipped as `recordPassedDeadlines` skips it. Returns how many it kept. */
 export async function keepDroppedDeadlines(ctx: MutationCtx, gameweeks: readonly number[]): Promise<number> {
   if (gameweeks.length === 0) return 0;
   const now = Date.now();
   const matches = await scheduledMatches(ctx);
-  const leagues = await everyLeague(ctx, "so some would lose the deadlines of gameweeks FPL stopped sending");
+  const leagues = await everyLeague(ctx, "so some would lose the deadlines of gameweeks the feed stopped sending");
   let kept = 0;
   for (const league of leagues) {
     try {
@@ -119,9 +119,10 @@ async function recordLeague(
     if (deadline === null || !isLocked(deadline, now) || passed.has(gameweek)) continue;
     await ctx.db.insert("passedDeadlines", { leagueId: league._id, gameweek, deadline, recordedAt: now });
     // Its teams on the auto team have their lineups set (spec/09; #1207), then its teams' benches
-    // kept with their stars, which pick an auto-sub's role (#11): one job that, done, asks for the
-    // other, so the stars always read the auto team's lineups (#2041), each in a transaction of its
-    // own, so a failure there never holds a kickoff back.
+    // kept with their stars, which pick an auto-sub's role (#11), and its deadline letters with how
+    // each lineup locked (mail/deadlineLetter.ts): one job that, done, asks for the others, so both
+    // always read the auto team's lineups (#2041), each in a transaction of its own, so a failure
+    // there never holds a kickoff back.
     await ctx.scheduler.runAfter(0, internal.lineup.autoTeam.atDeadline, { leagueId: league._id, gameweek });
     recorded += 1;
   }

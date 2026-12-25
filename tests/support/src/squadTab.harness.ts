@@ -42,8 +42,10 @@ export const SAKA: Row = {
   started: 6,
   rolePoints: -1.5,
   stats: { ...NO_STATS, appearances: 8, minutes: 590, goals: 3, assists: 4, cleanSheets: 3, yellowCards: 1 },
-  news: null,
-  chanceOfPlaying: null,
+  availability: "available",
+  availabilityReason: null,
+  noGame: false,
+  notPlaying: false,
 };
 export const PALMER: Row = {
   ...SAKA,
@@ -73,7 +75,7 @@ export const squadOf = (players: Row[], lastGameweek: number | null = 9, unheld:
 });
 
 /** A squad member as the Tactics tab's read holds him. */
-const memberOf = ({ code, name, club, positions, number }: Row): SquadMember => ({
+const memberOf = ({ code, name, club, positions, number, notPlaying }: Row): SquadMember => ({
   playerCode: code,
   name,
   clubShortName: club.shortName,
@@ -84,7 +86,9 @@ const memberOf = ({ code, name, club, positions, number }: Row): SquadMember => 
   number,
   stars: [],
   availability: "available",
-  news: null,
+  availabilityReason: null,
+  noGame: false,
+  notPlaying,
 });
 
 /** The Tactics read with these players starting in these cells, and the rest of `players` on the

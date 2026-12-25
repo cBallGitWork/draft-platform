@@ -10,20 +10,23 @@ export const UP_NEXT_SUBJECT = "You're up next in the draft";
 /** The subject of the draft's letter once it is over. */
 export const DRAFT_OVER_SUBJECT = "The draft is over";
 
+/** The subject of the letter when it is paused, which the draft room's Draft button says too. */
+export const DRAFT_PAUSED_SUBJECT = "The draft is paused";
+
 /** "You're up next" to the manager whose pick's clock starts, its deadline told with `tell`, in the
  *  reader's zone; it is also the email when the clock is long. `endsAt` is null while the draft is
  *  paused: his clock starts when it resumes (#1461). */
 export function upNextLetter({ round, pick, teamName, endsAt }: { round: number; pick: number; teamName: string; endsAt: number | null }, tell: TellMoment): Words {
   const subject = UP_NEXT_SUBJECT;
   if (endsAt === null) {
-    return { subject, body: `${teamName} is up next: round ${round}, pick ${pick}. The draft is paused; your clock starts when it resumes.` };
+    return { subject, body: `You're up next for ${teamName}: round ${round}, pick ${pick}. The draft is paused; your clock starts when it resumes.` };
   }
-  return { subject, body: `${teamName} is on the clock: round ${round}, pick ${pick}. Make your pick by ${tell(endsAt)}, or the draft picks for you.` };
+  return { subject, body: `You're on the clock for ${teamName}: round ${round}, pick ${pick}. Make your pick by ${tell(endsAt)}, or the draft picks for you.` };
 }
 
 /** To the whole league once the last pick is made. */
 export function draftOverLetter(picks: number): Words {
-  return { subject: DRAFT_OVER_SUBJECT, body: `All ${picks} picks are made, and every squad is drafted.` };
+  return { subject: DRAFT_OVER_SUBJECT, body: `All ${picks} picks are made.` };
 }
 
 /** To the commissioner when the draft ends after the deadline of the gameweek scoring was to start
@@ -31,13 +34,43 @@ export function draftOverLetter(picks: number): Words {
 export function scoringStartMovedLetter({ from, to }: { from: number; to: number }): Words {
   return {
     subject: `Scoring starts in gameweek ${to}`,
-    body: `The draft ended after gameweek ${from}'s deadline, so scoring starts in gameweek ${to}, not ${from}. Squads and line-ups count from gameweek ${to}'s deadline.`,
+    body: `The draft finished after gameweek ${from}'s deadline, so scoring starts in gameweek ${to} instead. Squads and line-ups count from its deadline.`,
   };
 }
 
 /** To the whole league when the commissioner, `who`, pauses the draft. Resuming files none. */
 export function draftPausedLetter(who: string): Words {
-  return { subject: "The draft is paused", body: `${who} paused the draft. No pick is made until it resumes.` };
+  return { subject: DRAFT_PAUSED_SUBJECT, body: `${who} paused the draft.` };
+}
+
+/** To the commissioner when auto-pick fails on an error at `pick`, for `teamName`, so the draft is
+ *  paused (S04.36). */
+export function autoPickFailedLetter(pick: number, teamName: string): Words {
+  return {
+    subject: "Auto-pick failed, so the draft is paused",
+    body: `Auto-pick couldn't make pick ${pick} for ${teamName}. Pick for them and resume the draft, or just resume it and auto-pick will try again.`,
+  };
+}
+
+/** To the commissioner when the clock of `pick`, `teamName`'s, can't start on an error, so the draft
+ *  is paused (S04.36). */
+export function pickClockFailedLetter(pick: number, teamName: string): Words {
+  return {
+    subject: "The pick clock didn't start, so the draft is paused",
+    body: `The clock didn't start on pick ${pick} for ${teamName}. Resume the draft to try again, or pick for them first and then resume.`,
+  };
+}
+
+/** To the commissioner when the draft can't end on an error once every pick is made, so it is
+ *  paused (S04.36). */
+export function draftEndFailedLetter(): Words {
+  return { subject: "The draft couldn't finish, so it's paused", body: "Every pick is made, but the draft couldn't finish. Resume it to try again." };
+}
+
+/** To the commissioner when the draft is paused on an error at `pick` and whose pick it is can't be
+ *  read either (S04.36). */
+export function draftStoppedLetter(pick: number): Words {
+  return { subject: "The draft is paused after a fault", body: `The draft stopped at pick ${pick}. Resume it to try again.` };
 }
 
 /** A pick as the commissioner's letters name it: its number, the player and his team. */
@@ -45,14 +78,14 @@ export type PickNews = { pick: number; playerName: string; teamName: string };
 
 /** To the whole league when the commissioner, `who`, makes a team's pick for it (#1095). */
 export function draftPickedForLetter(who: string, { pick, playerName, teamName }: PickNews): Words {
-  return { subject: `${playerName} was picked for ${teamName}`, body: `${who} made pick ${pick} for ${teamName}: ${playerName}.` };
+  return { subject: `${playerName} was picked for ${teamName}`, body: `${who} picked ${playerName} for ${teamName} at pick ${pick}.` };
 }
 
 /** To the whole league when the commissioner, `who`, undoes a pick (#1095). */
 export function draftUndoneLetter(who: string, { pick, playerName, teamName }: PickNews): Words {
   return {
     subject: `Pick ${pick} was undone`,
-    body: `${who} undid pick ${pick}, ${playerName} to ${teamName}. ${playerName} can be picked again, and ${teamName} is back on the clock.`,
+    body: `${who} undid pick ${pick}, ${playerName} to ${teamName}. ${playerName} can be picked again and ${teamName} is back on the clock.`,
   };
 }
 
@@ -74,7 +107,7 @@ export function draftStartDateLetter(who: string, startsAt: number | null, tell:
  *  this one", or unmarks it, so the draft picks for it (S04.31; #2149). */
 export function draftPickerLetter(who: string, teamName: string, marked: boolean): Words {
   if (marked) return { subject: `The commissioner picks for ${teamName}`, body: `${who} will make ${teamName}'s picks in the draft.` };
-  return { subject: `The draft picks for ${teamName}`, body: `${who} no longer picks for ${teamName}: the draft makes its picks.` };
+  return { subject: `The draft picks for ${teamName}`, body: `${who} no longer picks for ${teamName}. Auto-pick makes its picks now.` };
 }
 
 /** To the commissioner when the draft's start date, `startsAt`, comes and it can't start, for
@@ -82,6 +115,6 @@ export function draftPickerLetter(who: string, teamName: string, marked: boolean
 export function draftNotStartedLetter(startsAt: number, refusal: string, tell: TellMoment): Words {
   return {
     subject: "The draft didn't start",
-    body: `The draft was set to start on ${tell(startsAt)}, but couldn't. ${refusal} It waits for you to press start or set a new date.`,
+    body: `The draft was due to start on ${tell(startsAt)} but couldn't. ${refusal} Press start or set a new date.`,
   };
 }

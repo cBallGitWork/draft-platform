@@ -1,44 +1,35 @@
 import { v, type Infer } from "convex/values";
-import type { Doc, Id } from "../_generated/dataModel";
-import { query, type QueryCtx } from "../_generated/server";
+import type { Id } from "../_generated/dataModel";
+import { query } from "../_generated/server";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
-import { positionsNow, type PositionsNow } from "../positions/playerPositions";
-import { positionRank } from "../positions/positionTables";
+import { positionedIn } from "../positions/playerLines";
+import { playerPositionsNow } from "../positions/playerPositions";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { managerOf, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode, type Clubs } from "../shared/players";
+import { clubsByCode } from "../football/clubs/players";
 import { closedOffer, closedOffersOf, type ClosedOffer } from "./closedOffers";
-import type { ReviewWords } from "../mail/tradeLetterWords";
-import {
-  namedPicks,
-  shownPlayer,
-  teamNameIn,
-  tradedPlayer,
-  tradedShown,
-  type TradedPlayer,
-} from "./tradedPlayers";
+import { finishedTrade, finishedTradesOf, type FinishedTrade } from "./finishedTrades";
+import { namedPicks, tradedPlayer, tradedShown, type TradedPlayer } from "./tradedPlayers";
 import { tradesShutReason } from "./tradeShutWords";
 import { squadCodes } from "../squads/squadPlace";
-import { limitsBroken, squadWarning } from "../squads/squads";
-import { newlyBroken } from "../squads/limitsCompare";
+import { limitsReader, squadWarning } from "../squads/squads";
 import { leagueOffers } from "./tradeClose";
-import { pickName } from "./tradeWords";
+import { isInTrade, playersIn } from "./tradeWords";
 import { pickHolders, tradablePick } from "./tradePicks";
-import { inReviewAmong, managersAmong, namedReviewer, reviewUnder, screenReviewer, type Reviewer } from "./tradeReviewers";
-import { onAutoTeam } from "../lineup/autoTeamSwitch";
-import { offerCloses, tradeRulesOnceBegun, tradesShutOnceBegun } from "./tradeShut";
+import { inReviewAmong, screenReviewer, type Reviewer } from "./tradeReviewers";
+import { offersShown, phasesShown, teamsShown } from "./tradeScreenParts";
 import type { TradesShut } from "./tradeShutWords";
-import { begunInHour } from "./tradesAt";
 import { gameweekDeadline } from "../gameweeks/nextGameweek";
 import { tradePick } from "../schema";
 
 // The Trades screen's read (#383; spec/12 Trades, its approved picture docs/design/approved/trades):
 // the offers to and from the manager's team, open or in review, each with when it closes, who it
 // waits on and the squad limits it would break for him; and every team's squad to make an offer
-// from, a player held in a trade under review marked.
+// from, a player held in a trade under review marked, and one with no position yet left off
+// (`S08.37`). The teams, the offers and what moves with the clock are built in tradeScreenParts.ts.
 
-export type { ClosedOffer, TradedPlayer };
+export type { ClosedOffer, FinishedTrade, TradedPlayer };
 
 export type { Reviewer };
 
@@ -83,8 +74,8 @@ const screenTeam = v.object({
   teamName: v.string(),
   /** On the auto team: no offer goes to or from it (spec/09). */
   onAutoTeam: v.boolean(),
-  /** Its squad by position, then name; `held` is who reviews the trade a player is in while it is
-   *  under review, null while he is free. */
+  /** Its squad by position, then name, never a player with no position yet (`S08.37`); `held` is
+   *  who reviews the trade a player is in while it is under review, null while he is free. */
   players: v.array(v.object({ ...tradedPlayer.fields, held: v.union(screenReviewer, v.null()) })),
   /** The draft picks it holds now, round by round, to trade before the draft starts (spec/04, The
    *  picks; #1096): `teamId`'s pick in `round`, `teamName` its team, its own or one traded to it;
@@ -103,6 +94,8 @@ const heldTrades = v.object({
   offers: v.array(heldOffer),
   /** Those that ended this season without going through, newest first (closedOffers.ts). */
   closed: v.array(closedOffer),
+  /** Those that went through this season, newest first (finishedTrades.ts, `S08.43`). */
+  finished: v.array(finishedTrade),
   /** The league's deadlines (null where none is known), to tell the latest gameweek begun at a minute. */
   gameweeks: v.array(gameweekDeadline),
   /** For each latest gameweek begun a minute of the hour can see (tradesAt.ts's `begunInHour`): why
@@ -121,47 +114,6 @@ export type TradesView = Omit<HeldTrades, "offers" | "gameweeks" | "phases"> & {
   offers: ScreenOffer[];
 };
 
-/** The log line for a squad player the football sync doesn't hold, left off the Trades screen. */
-export const missingPlayerLog = (teamName: string, code: number) =>
-  `Trades screen: ${teamName}'s player ${code} isn't held by the football sync, so he isn't shown`;
-
-/** Position, then name: a squad's order on the screen. */
-const byPositionThenName = (one: TradedPlayer, other: TradedPlayer) =>
-  positionRank(one.position) - positionRank(other.position) ||
-  one.name.localeCompare(other.name);
-
-/** An offer's players each way and its picks, as the screen shows them. */
-export async function termsShown(
-  ctx: QueryCtx,
-  offer: Doc<"tradeOffers">,
-  positionsOf: PositionsNow,
-  clubOf: Clubs,
-) {
-  const shown = (codes: readonly number[]) =>
-    Promise.all(
-      codes.map((code) => tradedShown(ctx, code, positionsOf, clubOf)),
-    );
-  return {
-    gives: await shown(offer.gives),
-    gets: await shown(offer.gets),
-    picks:
-      offer.picks === undefined
-        ? null
-        : {
-            gives: await pickName(ctx, offer.picks.gives),
-            gets: await pickName(ctx, offer.picks.gets),
-          },
-  };
-}
-
-/** Who reviews the offer under `review`, as the screen names them. */
-function reviewerNamed(
-  league: Doc<"leagues">,
-  review: ReviewWords | null,
-): Reviewer | null {
-  return review === null ? null : namedReviewer(league, review);
-}
-
 /** The Trades screen for the manager's team for any minute of the hour starting at `hour`, judged at
  *  the screen's minute (tradesAt.ts). It takes the hour, never the minute, so it isn't run again,
  *  uncached, every minute (#2008); it runs again when an offer, a squad, a rule or a score changes. */
@@ -172,13 +124,15 @@ export const ofMyTeam = query({
     const { league, team: mine } = await managerOf(ctx, leagueId);
     const rules = await rulesInForceNow(ctx, leagueId);
     const deadlines = await leagueDeadlines(ctx, leagueId);
-    const positionsOf = await positionsNow(ctx, leagueId);
+    const lookup = await playerPositionsNow(ctx, leagueId);
+    const { positionsOf } = lookup;
+    const positioned = await positionedIn(ctx, leagueId, lookup);
     const clubOf = clubsByCode(ctx);
     const offers = await leagueOffers(ctx, leagueId);
     const inReview = inReviewAmong(league, offers);
     const heldBy = new Map(
       inReview.flatMap(({ offer, reviewer }) =>
-        [...offer.gives, ...offer.gets].map((code) => [code, reviewer] as const),
+        playersIn(offer).map((code) => [code, reviewer] as const),
       ),
     );
     const teams = await teamsOf(ctx, leagueId);
@@ -186,88 +140,14 @@ export const ofMyTeam = query({
     const squads = new Map<Id<"teams">, number[]>();
     for (const team of teams) squads.set(team._id, await squadCodes(ctx, team._id));
     const myCodes = squads.get(mine._id) ?? [];
-    const myLimitsNow = await limitsBroken(
-      ctx,
-      leagueId,
-      myCodes,
-      rules.squad,
-    );
+    const limitsBroken = await limitsReader(ctx, leagueId, rules.squad);
+    const myLimitsNow = await limitsBroken(myCodes);
 
-    const shownTeams = await Promise.all(
-      [mine, ...teams.filter((team) => team._id !== mine._id)].map(
-        async (team) => {
-          const players = await Promise.all(
-            (squads.get(team._id) ?? []).map(async (code) => {
-              const shown = await shownPlayer(ctx, code, positionsOf, clubOf);
-              if (shown === null) {
-                console.warn(missingPlayerLog(team.name, code));
-                return null;
-              }
-              return { ...shown, held: heldBy.get(code) ?? null };
-            }),
-          );
-          const sorted = players
-            .filter((player) => player !== null)
-            .sort(byPositionThenName);
-          return {
-            teamId: team._id,
-            teamName: team.name,
-            onAutoTeam: onAutoTeam(team),
-            players: sorted,
-            picks: picksOf(team._id),
-          };
-        },
-      ),
-    );
-
-    const myOffers = offers.filter(
-      (offer) => offer.fromTeamId === mine._id || offer.toTeamId === mine._id,
-    );
-    const shownOffers = await Promise.all(
-      myOffers.map(async (offer) => {
-        const nameOf = (teamId: Id<"teams">) =>
-          teamNameIn(teams, teamId, `Trade offer ${offer._id}`);
-        const out = offer.fromTeamId === mine._id ? offer.gives : offer.gets;
-        const into = offer.fromTeamId === mine._id ? offer.gets : offer.gives;
-        const after = [
-          ...myCodes.filter((code) => !out.includes(code)),
-          ...into,
-        ];
-        return {
-          offerId: offer._id,
-          fromTeamId: offer.fromTeamId,
-          fromTeamName: nameOf(offer.fromTeamId),
-          toTeamId: offer.toTeamId,
-          toTeamName: nameOf(offer.toTeamId),
-          ...(await termsShown(ctx, offer, positionsOf, clubOf)),
-          pickTerms: offer.picks ?? null,
-          note: offer.note ?? null,
-          madeAt: offer.madeAt,
-          reviewEndsAt: offer.review?.endsAt ?? null,
-          warnings: newlyBroken(
-            myLimitsNow,
-            await limitsBroken(ctx, leagueId, after, rules.squad),
-          ),
-        };
-      }),
-    );
-
-    const phases = await Promise.all(
-      begunInHour(deadlines, hour).map(async (begun) => {
-        const { deadline, review } = await tradeRulesOnceBegun(ctx, leagueId, begun);
-        return {
-          begun,
-          shut: await tradesShutOnceBegun(ctx, league, begun, deadline),
-          offers: myOffers.map((offer) => ({
-            closes: offer.review === undefined ? offerCloses(deadlines, offer.madeAt, deadline) : null,
-            reviewer: reviewerNamed(
-              league,
-              offer.review === undefined ? reviewUnder(review, league, managersAmong(teams, offer)) : offer.review.reviewer,
-            ),
-          })),
-        };
-      }),
-    );
+    const shownTeams = await teamsShown(ctx, mine, teams, { squads, heldBy, picksOf, positioned, positionsOf, clubOf });
+    const myOffers = offers.filter((offer) => isInTrade(offer, mine._id));
+    const shownOffers = await offersShown(ctx, mine, teams, myOffers, { myCodes, myLimitsNow, limitsBroken, positionsOf, clubOf });
+    const phases = await phasesShown(ctx, league, teams, myOffers, deadlines, hour);
+    const shown = (code: number) => tradedShown(ctx, code, positionsOf, clubOf);
 
     return {
       myTeamId: mine._id,
@@ -275,9 +155,8 @@ export const ofMyTeam = query({
       teams: shownTeams,
       offers: shownOffers,
       // A season begins on an hour's start (time.ts's `seasonStartAt`), so the hour's is its minutes'.
-      closed: await closedOffersOf(ctx, mine._id, teams, hour, (code) =>
-        tradedShown(ctx, code, positionsOf, clubOf),
-      ),
+      closed: await closedOffersOf(ctx, mine._id, teams, hour, shown),
+      finished: await finishedTradesOf(ctx, mine._id, hour, shown),
       gameweeks: [...deadlines].map(([gameweek, deadline]) => ({ gameweek, deadline })),
       phases,
     };

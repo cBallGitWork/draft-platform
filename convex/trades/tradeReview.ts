@@ -2,10 +2,11 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { overMostInSquad } from "../leagues/leagueLimits";
-import { pickFirstLineupAgain } from "../lineup/lineups";
-import { knownOnJoining } from "../positions/positionWarnings";
-import { fileEvent, fileLetter, wholeLeague } from "../mail/letters";
+import { logFailure } from "../shared/errors";
+import { lineupAfterTrade } from "../lineup/signedIn";
+import { bylineOf, fileEvent, fileLetter, runnerSender, wholeLeague } from "../mail/letters";
 import {
   acceptedLetter,
   reviewLetter,
@@ -16,14 +17,15 @@ import {
   type TradeFailed,
   type TradeWords,
 } from "../mail/tradeLetterWords";
-import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
-import { isAdmin, managerOf, memberOf, refuse, teamIn } from "../shared/leagueAccess";
-import { joinAnother, placeOf } from "../squads/squadPlace";
+import type { LeagueDeadlines } from "../gameweeks/deadline";
+import { managerOf, memberOf, refuse, teamIn } from "../shared/leagueAccess";
+import { joinAnother } from "../squads/joinSquad";
+import { placeOf } from "../squads/squadPlace";
 import { closeOffersHolding, endOffer } from "./tradeClose";
-import { leagueOf, managersOf, teamsOfTrade, tradedName, tradedSideOf, tradeWordsOf } from "./tradeWords";
+import { leagueOf, managersOf, teamsOfTrade, tradedName, tradedSideOf, tradeSenderOf, tradeWordsOf } from "./tradeWords";
 import { REVIEW_MS } from "./tradeLimits";
 import { movePicks } from "./tradePicks";
-import { reviewerOf, reviewersOf, storedReviewer, votersOn } from "./tradeReviewers";
+import { mayBlock, reviewerOf, reviewersOf, storedReviewer, votersOn } from "./tradeReviewers";
 import { squadsAfter, tradeWarnings } from "./tradeSquads";
 
 // A trade's review and its move (spec/08 Trades; #383). Accepted, a trade goes through at once in
@@ -48,10 +50,14 @@ export const reviewRefusals = {
   notVoted: "You haven't voted against that trade.",
 };
 
-/** The accepted offer goes into review, or through at once with none. */
-export async function startReview(ctx: MutationCtx, offer: Doc<"tradeOffers">, acceptedBy: string): Promise<void> {
+/** `review` as its letters name the one who may block it: by their byline, never their email (S16.11). */
+const named = (review: ReviewWords): ReviewWords => (review.kind === "veto" ? { ...review, by: bylineOf(review.by) } : review);
+
+/** The accepted offer goes into review, or through at once with none. `deadlines` is the league's,
+ *  as its caller has read them. */
+export async function startReview(ctx: MutationCtx, offer: Doc<"tradeOffers">, deadlines: LeagueDeadlines, acceptedBy: string): Promise<void> {
   const league = await leagueOf(ctx, offer.leagueId);
-  const review = await reviewerOf(ctx, league, offer, await leagueDeadlines(ctx, league._id), Date.now());
+  const review = await reviewerOf(ctx, league, offer, deadlines, Date.now());
   const reviewers = review === null ? [] : await reviewersOf(ctx, offer, review);
   // A vote nobody may cast goes through at once, as with no review (Craig, 11 Nov 2026, on #1607).
   if (review === null || reviewers.length === 0) {
@@ -63,8 +69,12 @@ export async function startReview(ctx: MutationCtx, offer: Doc<"tradeOffers">, a
   await ctx.db.patch("tradeOffers", offer._id, { review: { acceptedBy, endsAt, scheduledId, reviewer: storedReviewer(review) } });
   const words = await tradeWordsOf(ctx, offer);
   const link = { offer: offer._id };
-  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), (tell) => acceptedLetter(words, review, endsAt, tell), acceptedBy, link);
-  await fileLetter(ctx, league, "trade", reviewers, (tell) => reviewLetter(words, review, endsAt, tell), undefined, link);
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), (tell) => acceptedLetter(words, named(review), endsAt, tell), {
+    readBy: acceptedBy,
+    link,
+    sender: await tradeSenderOf(ctx, league, offer, acceptedBy),
+  });
+  await fileLetter(ctx, league, "trade", reviewers, (tell) => reviewLetter(words, review, endsAt, tell), { link });
 }
 
 /** The player in the trade no longer on his side's team, if one is. */
@@ -100,10 +110,11 @@ async function failTrade(ctx: MutationCtx, offer: Doc<"tradeOffers">, words: Tra
 }
 
 /** Makes the trade: its players move at once, the league gets the usual trade letter, each team's
- *  first lineup is picked again, and any other open offer holding one of them closes. If it can't
- *  be made (`cantMake`), nobody moves and both managers are told. The letter is filed read for `by`
- *  only when `watched`: accepted with no review, not at a review's end. A throw must roll back the
- *  whole mutation, so the caller never catches it in the same transaction (`makeAtReviewEnd`). */
+ *  first lineup is picked again and a starter traded away hands his slot on (`S05.78`), and any
+ *  other open offer holding one of them closes. If it can't be made (`cantMake`), nobody moves and
+ *  both managers are told. The letter is filed read for `by` only when `watched`: accepted with no
+ *  review, not at a review's end. A throw must roll back the whole mutation, so the caller never
+ *  catches it in the same transaction (`makeAtReviewEnd`). */
 async function goThrough(ctx: MutationCtx, offer: Doc<"tradeOffers">, by: string, watched: boolean): Promise<void> {
   const league = await leagueOf(ctx, offer.leagueId);
   const words = await tradeWordsOf(ctx, offer);
@@ -125,7 +136,7 @@ async function goThrough(ctx: MutationCtx, offer: Doc<"tradeOffers">, by: string
   });
   if (offer.picks !== undefined) {
     await movePicks(ctx, offer, offer.picks);
-    await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeMadeLetter(words, []), watched ? by : undefined);
+    await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeMadeLetter(words, []), { readBy: watched ? by : undefined });
     return;
   }
   const warnings = await tradeWarnings(ctx, league._id, offer);
@@ -137,7 +148,6 @@ async function goThrough(ctx: MutationCtx, offer: Doc<"tradeOffers">, by: string
     const place = await placeOf(ctx, league._id, playerCode);
     if (place === null) throw new Error(`Player ${playerCode} left his squad while his trade was made`);
     await joinAnother(ctx, place, into._id);
-    await knownOnJoining(ctx, league._id, into._id, playerCode);
     await fileEvent(ctx, league._id, by, {
       kind: "playerTraded",
       playerCode,
@@ -149,9 +159,9 @@ async function goThrough(ctx: MutationCtx, offer: Doc<"tradeOffers">, by: string
     });
   }
   const overLimits = warnings.filter(({ warnings }) => warnings.length > 0).map(({ teamName }) => teamName);
-  await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeMadeLetter(words, overLimits), watched ? by : undefined);
-  await pickFirstLineupAgain(ctx, league._id, from._id);
-  await pickFirstLineupAgain(ctx, league._id, to._id);
+  await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeMadeLetter(words, overLimits), { readBy: watched ? by : undefined });
+  await lineupAfterTrade(ctx, league._id, from._id, { arriving: offer.gets, departed: offer.gives });
+  await lineupAfterTrade(ctx, league._id, to._id, { arriving: offer.gives, departed: offer.gets });
   await closeOffersHolding(ctx, league._id, from._id, offer.gives);
   await closeOffersHolding(ctx, league._id, to._id, offer.gets);
 }
@@ -162,7 +172,9 @@ async function blockTrade(ctx: MutationCtx, offer: Doc<"tradeOffers">, review: R
   const words = await tradeWordsOf(ctx, offer);
   if (offer.review !== undefined) await ctx.scheduler.cancel(offer.review.scheduledId);
   await endOffer(ctx, offer, "blocked");
-  await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeBlockedLetter(words, review), by);
+  // The commissioner's veto is from her, a vote's from the league (Craig, 10 Dec 2026, on #2969).
+  const sender = by === undefined ? undefined : runnerSender(league, by);
+  await fileLetter(ctx, league, "trade", await wholeLeague(ctx, league), tradeBlockedLetter(words, named(review)), { readBy: by, sender });
 }
 
 /** The offer in review in the league, or the refusal that it isn't. */
@@ -180,8 +192,7 @@ export const block = mutation({
   handler: async (ctx, { leagueId, offerId }) => {
     const { email } = await memberOf(ctx, leagueId);
     const offer = await inReview(ctx, leagueId, offerId);
-    const { reviewer } = offer.review;
-    if (reviewer.kind !== "veto" || (reviewer.by !== email && !isAdmin(email))) refuse(reviewRefusals.notYourBlock);
+    if (!mayBlock(offer.review.reviewer, email)) refuse(reviewRefusals.notYourBlock);
     await blockTrade(ctx, offer, { kind: "veto", by: email }, email);
     return null;
   },
@@ -247,7 +258,10 @@ export const makeAtReviewEnd = internalMutation({
  *  players for good (#1325): logged, and both managers told when its words can still be read. The
  *  throw rolled its writes back, so nobody has moved. */
 async function closeUnmade(ctx: MutationCtx, offer: Doc<"tradeOffers">, error: unknown): Promise<void> {
-  console.error(`Trade offer ${offer._id} couldn't be made at its review's end, so it closed:`, error);
+  const failure = logFailure(`Trade offer ${offer._id} couldn't be made at its review's end, so it closed`, error);
+  // And the admin emailed, at most once a day in the league (S15.15).
+  const league = await ctx.db.get("leagues", offer.leagueId);
+  if (league !== null) await emailLeagueJobFailed(ctx, "tradeClose", league, { at: Date.now(), failure });
   const words = await tradeWordsOf(ctx, offer).catch((wordsError: unknown) => {
     console.error(`Trade offer ${offer._id}'s words couldn't be read, so it closed with no letters:`, wordsError);
     return null;

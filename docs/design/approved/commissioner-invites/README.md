@@ -1,6 +1,6 @@
 # Commissioner › Invites
 
-Route: none yet. The picture draws the Commissioner item's Invites tab (`spec/12` S12.18, Craig's
+Route: `/commissioner/invites`. The picture draws the Commissioner item's Invites tab (`spec/12` S12.18, Craig's
 Run the league grill, 16 Nov 2026, on #2267). Today's Invites page is at
 /leagues/$leagueId/invites, on Your leagues' rows.
 

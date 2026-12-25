@@ -1,19 +1,24 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { internalMutation, mutation, query, type MutationCtx } from "../_generated/server";
 import { draftRulesOf } from "../rules/firstRules";
 import { latestRules } from "../rules/rulesHistory";
 import type { LeagueRules } from "../rules/leagueRulesShape";
+import { orTell } from "../shared/errors";
+import { LEAGUE_JOB_FAILED } from "../football/feed/feedSchedule";
 import { memberOf, refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
+import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { closePickTrades, undoCutTrades } from "../trades/tradePicks";
 import { startClock } from "./draftClock";
 import { tellNotStarted, tellStartDate, tellUpNext } from "./draftLetters";
 import { checkSoon } from "../leagues/leagueChecks";
 import { DRAFT_FEWEST_TEAMS } from "./draftLimits";
 import { draftOrderOf, teamInOrder, teamOrderOf } from "./draftOrder";
+import { managerNamesOf } from "../shared/displayNames";
 import { draftOf, lastPickIn, liveClockOf, turnAfter } from "./draftRow";
 import { roundsOf } from "./draftRules";
+import { anyoneHeld } from "../squads/squadPlace";
 
 // Starting the draft (spec/04, Starting it; #1089). It starts on a date the commissioner sets or
 // when he presses start; with no date set, it waits for him (Craig, 4 Nov 2026). It runs with the
@@ -37,12 +42,11 @@ export const draftStartRefusals = {
   noSquadSize: "The draft's rounds are the squad's most players, and this league's squads have no size limit.",
   notAhead: "The start has to be in the future.",
   squadsNotEmpty: "The draft can't start until every squad is empty.",
+  /** Told in the letter once the deletion is undone (`clearPassedStart`). */
+  beingDeleted: "The league was being deleted.",
+  /** Told in the letter when the start fails on an error (`startOnDateFailed`). */
+  failed: "There was a fault on the site.",
 };
-
-/** Whether any team in the league holds a player. */
-async function anyoneHeld(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
-  return (await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId)).first()) !== null;
-}
 
 /** Why the league's draft can't be given a date, or start now but for its squads (`begin` checks
  *  those); otherwise what it starts with: its
@@ -96,11 +100,15 @@ export async function begin(ctx: MutationCtx, league: Doc<"leagues">, draft: Doc
 /** The commissioner sets the date the draft starts, or clears it with null, so the draft waits for
  *  him to press start. Refused once it has started, for a date not in the future, and for a league
  *  the draft couldn't start in, but for its squads: one still holding players can be emptied before
- *  the date comes (Craig, 11 Nov 2026, on #1459). The whole league is told (S04.31). */
+ *  the date comes (Craig, 11 Nov 2026, on #1459). `from` is the date it was typed over: once that
+ *  has changed nothing is saved, and it answers with the date now (`setNow`), which a second save
+ *  can be typed over; it is asked last, so that save is one that can be made. The date now being
+ *  the one asked for already, there's nothing to save. A page opened before pages sent `from`
+ *  leaves it out, and replaces any date. The whole league is told (S04.31). */
 export const setStart = mutation({
-  args: { leagueId: v.id("leagues"), startsAt: v.union(v.number(), v.null()) },
-  returns: v.null(),
-  handler: async (ctx, { leagueId, startsAt }) => {
+  args: { leagueId: v.id("leagues"), startsAt: v.union(v.number(), v.null()), from: v.optional(v.union(v.number(), v.null())) },
+  returns: v.union(v.null(), v.object({ setNow: v.union(v.number(), v.null()) })),
+  handler: async (ctx, { leagueId, startsAt, from }) => {
     const { email, league } = await runnerOf(ctx, leagueId);
     const draft = await draftOf(ctx, leagueId);
     if (draft?.started !== undefined) refuse(draftStartRefusals.started);
@@ -109,6 +117,8 @@ export const setStart = mutation({
       const can = await startable(ctx, leagueId);
       if (can.refusal !== null) refuse(can.refusal);
     }
+    const setNow = draft?.startsAt ?? null;
+    if (from !== undefined && from !== setNow) return startsAt === setNow ? null : { setNow };
     await scheduleStart(ctx, leagueId, draft, startsAt);
     await tellStartDate(ctx, league, email, startsAt);
     return null;
@@ -130,33 +140,73 @@ export const start = mutation({
   },
 });
 
-/** The start scheduled at the commissioner's date. A league that can't start then, or is being
- *  deleted, stays waiting with its date cleared, as if none had been set (Craig, 4 Nov 2026, on
- *  #1089); a league deleted for good has no draft row left. The commissioner of a league that
- *  can't start gets a letter saying why (Craig, 4 Nov 2026, on #1102). */
+/** The start scheduled at the commissioner's date. A league that can't start then stays waiting with
+ *  its date cleared, as if none had been set (Craig, 4 Nov 2026, on #1089), and its commissioner
+ *  gets a letter saying why (Craig, 4 Nov 2026, on #1102). In a league being deleted, frozen and
+ *  hidden, that waits for an undo (`clearPassedStart`); one deleted for good has no draft row left.
+ *  One that fails on an error is told in another job (`startOnDateFailed`; errors.ts `orTell`). */
 export const startOnDate = internalMutation({
+  args: { leagueId: v.id("leagues") },
+  returns: v.null(),
+  handler: async (ctx, { leagueId }) => {
+    await orTell(
+      `League ${leagueId}: ${LEAGUE_JOB_FAILED.draftStart} at its date`,
+      () => ctx.runMutation(internal.draft.draftStart.makeStartOnDate, { leagueId }),
+      (error) => ctx.scheduler.runAfter(0, internal.draft.draftStart.startOnDateFailed, { leagueId, error }),
+    );
+    return null;
+  },
+});
+
+/** The start `startOnDate` makes, whole or not at all. */
+export const makeStartOnDate = internalMutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
   handler: async (ctx, { leagueId }) => {
     const draft = await draftOf(ctx, leagueId);
     if (draft === null || draft.started !== undefined) return null;
     const league = await ctx.db.get("leagues", leagueId);
-    if (league === null || league.deletion !== undefined) {
-      await waitWithNoDate(ctx, draft, "the league is being deleted");
-      return null;
-    }
+    if (league === null || league.deletion !== undefined) return null;
     const refusal = await begin(ctx, league, draft);
-    if (refusal === null) return null;
-    await waitWithNoDate(ctx, draft, refusal);
-    await tellNotStarted(ctx, league, draft.startsAt ?? Date.now(), refusal);
+    if (refusal !== null) await waitWithNoDate(ctx, league, draft, refusal);
     return null;
   },
 });
 
-/** The draft, which didn't start at its date for `refusal`, clears it and waits for its commissioner. */
-async function waitWithNoDate(ctx: MutationCtx, draft: Doc<"drafts">, refusal: string): Promise<void> {
-  console.warn(`League ${draft.leagueId}'s draft didn't start at its date, and waits for its commissioner: ${refusal}`);
+/** The start at the league's date failed on `error`: the date is cleared and the commissioner told,
+ *  as for any date the draft couldn't start on, so he can press start; and the admin is emailed why
+ *  (S15.15). Does nothing once the date has been changed or cleared, or the draft started. In a
+ *  league being deleted, it waits for an undo. */
+export const startOnDateFailed = internalMutation({
+  args: { leagueId: v.id("leagues"), error: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { leagueId, error }) => {
+    const league = await ctx.db.get("leagues", leagueId);
+    if (league === null || league.deletion !== undefined) return null;
+    if (!(await clearPassedStart(ctx, league, draftStartRefusals.failed))) return null;
+    await emailLeagueJobFailed(ctx, "draftStart", league, { at: Date.now(), failure: error, note: "The draft waits for its commissioner to press start or set a new date." });
+    return null;
+  },
+});
+
+/** Clears a start date that has come with the draft still waiting, telling its commissioner why, as
+ *  for any date the draft couldn't start on (spec/04, Mail): it came while the league was frozen,
+ *  its deletion now undone, or the start failed. Whether there was one. */
+export async function clearPassedStart(ctx: MutationCtx, league: Doc<"leagues">, refusal = draftStartRefusals.beingDeleted): Promise<boolean> {
+  const draft = await draftOf(ctx, league._id);
+  if (draft?.startsAt === undefined || draft.startsAt > Date.now()) return false;
+  // Undone the moment the date comes, its start may not have run yet.
+  if (draft.startJob !== undefined) await ctx.scheduler.cancel(draft.startJob);
+  await waitWithNoDate(ctx, league, draft, refusal);
+  return true;
+}
+
+/** The draft, which didn't start at its date for `refusal`, clears it and waits for its
+ *  commissioner, who is told. */
+async function waitWithNoDate(ctx: MutationCtx, league: Doc<"leagues">, draft: Doc<"drafts">, refusal: string): Promise<void> {
+  console.warn(`League ${league._id}'s draft didn't start at its date, and waits for its commissioner: ${refusal}`);
   await ctx.db.patch("drafts", draft._id, { startsAt: undefined, startJob: undefined });
+  await tellNotStarted(ctx, league, draft.startsAt ?? Date.now(), refusal);
 }
 
 const onTheClock = v.object({ pick: v.number(), round: v.number(), teamId: v.id("teams"), name: v.string() });
@@ -196,16 +246,17 @@ export const ofLeague = query({
   handler: async (ctx, { leagueId }) => {
     const { league } = await memberOf(ctx, leagueId);
     const [draft, teams] = await Promise.all([draftOf(ctx, leagueId), teamsOf(ctx, leagueId)]);
+    const managers = await managerNamesOf(ctx, teams);
     if (draft?.started === undefined) {
       const rounds = roundsOf(await latestRules(ctx, leagueId));
-      return { status: "waiting" as const, startsAt: draft?.startsAt ?? null, rounds, order: teamOrderOf(teams, league) };
+      return { status: "waiting" as const, startsAt: draft?.startsAt ?? null, rounds, order: teamOrderOf(teams, league, managers) };
     }
     const { at, teamIds, rounds } = draft.started;
     const names = new Map(teams.map((team) => [team._id, team.name]));
     const order = teamIds.map((teamId) => {
       const name = names.get(teamId);
       if (name === undefined) throw new Error(`League ${leagueId}'s draft names team ${teamId}, which isn't in the league`);
-      return { teamId, name };
+      return { teamId, name, managerName: managers.get(teamId) ?? null };
     });
     const last = await lastPickIn(ctx, leagueId);
     const picksMade = last?.pick ?? 0;

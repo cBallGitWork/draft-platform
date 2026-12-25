@@ -4,6 +4,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { HELD_STATS } from "../../../convex/football/feed/sportmonksPlayerStats";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
 import { columns, noFigureWords, noStatWords, statLabel } from "../../../src/scouting/words";
@@ -54,19 +55,25 @@ describe("the sort asks the server", () => {
 
   it("by name, pressed again, Z to A", async () => {
     const app = await openOnAll();
-    await userEvent.click(await screen.findByRole("button", { name: sortLabelOf(columns.name) }));
+    const byName = await screen.findByRole("button", { name: sortLabelOf(columns.name) });
+    await userEvent.click(byName);
+    expect(lastAsk(app)[2]).toEqual({ by: "name", descending: false });
+    await userEvent.click(byName);
     expect(lastAsk(app)[2]).toEqual({ by: "name", descending: true });
     expect(namesShown()).toEqual(["Saka", "Rice", "Palmer"]);
   });
 
-  it("by season points, the most first", async () => {
+  it("by season points, the most first as it opens, pressed again the fewest", async () => {
     const app = await openOnAll();
-    await userEvent.click(await screen.findByRole("button", { name: sortLabelOf(columns.seasonPoints) }));
     expect(lastAsk(app)[2]).toEqual({ by: "points", descending: true });
+    await userEvent.click(await screen.findByRole("button", { name: sortLabelOf(columns.seasonPoints) }));
+    expect(lastAsk(app)[2]).toEqual({ by: "points", descending: false });
   });
 });
 
 describe("any stat, as a season total", () => {
+  /** The catalogue stats a match's record can hold (`S14.17`). */
+  const OFFERED = STAT_CATALOGUE.filter((each) => HELD_STATS.has(each.stat));
   const GOALS = STAT_CATALOGUE.find((each) => each.stat === "goals_scored")!;
   const GOALS_HEAD = { short: GOALS.shortCode, long: GOALS.name };
   const XG = STAT_CATALOGUE.find((each) => each.stat === "expected_goals")!;
@@ -82,7 +89,9 @@ describe("any stat, as a season total", () => {
     const picker = await screen.findByRole("combobox", { name: statLabel });
     const offered = within(picker).getAllByRole("option").map((option) => option.textContent);
     expect(offered[0]).toBe(noStatWords);
-    expect(offered.slice(1).sort()).toEqual(STAT_CATALOGUE.map((each) => each.name).sort());
+    expect(offered.slice(1).sort()).toEqual(OFFERED.map((each) => each.name).sort());
+    // Sportmonks never sends it, so its column could only ever be empty.
+    expect(offered).not.toContain("Att obxd left");
     expect((picker as HTMLSelectElement).value).toBe("");
     expect(lastAsk(app)[3]).toBeNull();
   });
@@ -129,7 +138,7 @@ describe("any stat, as a season total", () => {
     const groups = within(picker).getAllByRole("group");
     expect(groups.map((group) => group.getAttribute("label"))).toEqual([ownStatsGroupWords, ...Object.values(statKindWords)]);
     expect(within(groups[0]).getAllByRole("option").map((option) => option.textContent)).toEqual([OWN.name]);
-    expect(optionsIn(groups.slice(1)).sort()).toEqual(STAT_CATALOGUE.map((each) => each.name).sort());
+    expect(optionsIn(groups.slice(1)).sort()).toEqual(OFFERED.map((each) => each.name).sort());
 
     await chooseStat(OWN.name);
     expect(lastAsk(app).slice(2, 4)).toEqual([{ by: "stat", descending: true }, OWN.stat]);
@@ -146,16 +155,16 @@ describe("any stat, as a season total", () => {
     expect(groups.map((group) => group.getAttribute("label"))).toEqual([scoredGroupWords, ...Object.values(statKindWords)]);
     expect(optionsIn(groups.slice(0, 1))).toEqual([GOALS.name, OWN.name, ASSISTS.name]);
     const rest = optionsIn(groups.slice(1));
-    expect(rest.sort()).toEqual(STAT_CATALOGUE.filter((each) => !SCORED.includes(each.stat)).map((each) => each.name).sort());
-    expect(optionsIn(groups.slice(1, 2))).toContain("Att obxd left");
+    expect(rest.sort()).toEqual(OFFERED.filter((each) => !SCORED.includes(each.stat)).map((each) => each.name).sort());
+    expect(optionsIn(groups.slice(1, 2))).toContain(XG.name);
     expect(optionsIn(groups.slice(4, 5))).toContain("Saves");
   });
 
-  it("none chosen again drops the column, and a sort by it goes back to names", async () => {
+  it("none chosen again drops the column, and a sort by it goes back to points", async () => {
     const app = await openWithTotals();
     await chooseStat(GOALS.name);
     await chooseStat(noStatWords);
-    expect(lastAsk(app).slice(2, 4)).toEqual([{ by: "name", descending: false }, null]);
+    expect(lastAsk(app).slice(2, 4)).toEqual([{ by: "points", descending: true }, null]);
     expect(screen.queryByRole("button", { name: sortLabelOf(GOALS_HEAD) })).toBeNull();
   });
 });

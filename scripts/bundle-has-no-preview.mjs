@@ -18,14 +18,19 @@ const DIST = process.argv[2] ?? "dist";
 const SOURCES = (process.env.PREVIEW_CHECK_SOURCES ?? "src,convex").split(",");
 
 /** A string only that preview module holds, by its path; null for one that holds no data of its
- *  own (its words are the app's, its rules row src/rules/preview.ts's, its teams
+ *  own (its words are the app's, its match page src/competition/matchPreview.ts's, its rules row src/rules/preview.ts's, its teams
  *  src/shared/preview.ts's, its players Scouting's). */
 const NEEDLES = {
   "src/app/preview.ts": "preview-sunday-league",
+  "src/app/previewScoutingBeside.ts": null,
   "src/admin/preview.ts": "Nick Woltemade",
+  "src/admin/dubiousGoalsTab/preview.ts": "no goal was settled",
+  "src/admin/testLeague/preview.ts": "preview-bot-",
+  "src/admin/testGameweek/preview.ts": "no gameweek was played",
   "src/draft/preview.ts": "preview-draft-team-",
   "src/draft/previewLists.ts": "Marcos Senesi",
   "src/feedback/preview.ts": "preview-feedback-",
+  "src/guide/preview.ts": "preview-section-",
   "src/gameweeks/preview.ts": "no gameweek was changed",
   "src/joining/preview.ts": "dan@example.com",
   "src/leagueSettings/preview.ts": null,
@@ -39,15 +44,14 @@ const NEEDLES = {
   "src/myTeam/tactics/preview.ts": "Verbruggen",
   "src/patches/preview.ts": "preview-patch-",
   "src/playerCard/preview.ts": "The feed gave his assist to Odegaard",
-  "src/premierLeague/matchPreview.ts": "41' GOAL Enciso",
-  "src/premierLeague/preview.ts": "45+2'00",
+  "src/competition/matchPreview.ts": "41' GOAL Enciso",
+  "src/competition/preview.ts": null,
   "src/rules/preview.ts": "preview-rules",
   "src/scoring/preview.ts": null,
   "src/scouting/preview.ts": "Vicario",
-  "src/scouting/scouts/preview.ts": "Fixtures soften after the next two",
+  "src/scouting/scouts/preview.ts": "Two kind ones in three",
   "src/scouting/shortlist/preview.ts": null,
   "src/shared/preview.ts": "preview-pro-league",
-  "src/shared/previewCrests.ts": "./previewCrests/t",
   "src/shared/previewDraw.ts": "preview-league",
   "src/squads/preview.ts": "preview-team-1",
   "src/table/preview.ts": null,

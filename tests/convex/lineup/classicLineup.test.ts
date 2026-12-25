@@ -22,9 +22,9 @@ const FOUR_FOUR_TWO_LINES: [number, Line][] = [
 ];
 
 /** The 4-4-2 with a bench of one player per line given, first to last, every line known. */
-function classic(benchLines: Line[], changed: [number, Line][] = [], lineLimits = lineLimitsOf({})) {
+function classic(benchLines: Line[], changed: [number, Line | null][] = [], lineLimits = lineLimitsOf({})) {
   const lineup: Lineup = { ...fourFourTwo, bench: fourFourTwo.bench.slice(0, benchLines.length) };
-  const lines = new Map<number, Line>([...FOUR_FOUR_TWO_LINES, ...changed, ...lineup.bench.map((code, index): [number, Line] => [code, benchLines[index]])]);
+  const lines = new Map<number, Line | null>([...FOUR_FOUR_TWO_LINES, ...changed, ...lineup.bench.map((code, index): [number, Line] => [code, benchLines[index]])]);
   const mode: LineupMode & ClassicLineup = { classic: true, lines, lineLimits };
   return { lineup, mode };
 }
@@ -32,10 +32,10 @@ function classic(benchLines: Line[], changed: [number, Line][] = [], lineLimits 
 /** No positions at all: classic mode never reads them. */
 const NO_POSITIONS = new Map();
 
-const problemsOf = ({ lineup, mode }: ReturnType<typeof classic>) => lineupProblems(lineup, NO_POSITIONS, openLimits(), mode);
+const problemsOf = ({ lineup, mode }: ReturnType<typeof classic>) => lineupProblems(lineup, NO_POSITIONS, { ...openLimits(), mode });
 
 const subbedIn = ({ lineup, mode }: ReturnType<typeof classic>, absent: number[]) =>
-  autoSubs(lineup, NO_POSITIONS, plays(lineup, absent), openLimits(), [], undefined, mode);
+  autoSubs(lineup, NO_POSITIONS, plays(lineup, absent), { ...openLimits(), mode }, []);
 
 describe("a classic league's lineup", () => {
   test("S22.8 any eleven whose lines are inside the limits stand, with no positions, formation or role read", () => {
@@ -43,15 +43,15 @@ describe("a classic league's lineup", () => {
     // Two starters in one cell and a role a cell doesn't offer: classic has neither.
     const { lineup, mode } = classic([]);
     const sameCell = { ...lineup, starters: lineup.starters.map((starter, index) => (index === 10 ? { ...lineup.starters[9], playerCode: 11, role: "poacher" } : starter)) };
-    expect(lineupProblems(sameCell, NO_POSITIONS, openLimits(), mode)).toEqual([]);
+    expect(lineupProblems(sameCell, NO_POSITIONS, { ...openLimits(), mode })).toEqual([]);
   });
 
   test("S22.8 still eleven, each named once, and each starter needs a line", () => {
     const { lineup, mode } = classic([]);
     const ten = { ...lineup, starters: lineup.starters.slice(0, 10) };
-    expect(lineupProblems(ten, NO_POSITIONS, openLimits(), mode)).toContainEqual({ kind: "wrongStarterCount", starterCount: 10 });
+    expect(lineupProblems(ten, NO_POSITIONS, { ...openLimits(), mode })).toContainEqual({ kind: "wrongStarterCount", starterCount: 10 });
     const noLine = { ...mode, lines: new Map([...mode.lines].filter(([code]) => code !== STRIKER)) };
-    expect(lineupProblems(lineup, NO_POSITIONS, openLimits(), noLine)).toEqual([{ kind: "lineUnknown", playerCode: STRIKER }]);
+    expect(lineupProblems(lineup, NO_POSITIONS, { ...openLimits(), mode: noLine })).toEqual([{ kind: "lineUnknown", playerCode: STRIKER }]);
   });
 
   test("S22.9 the limits start at GK exactly 1, DEF 3 to 5, CM 1 to 5, AM 0 to 4, FWD 1 to 3", () => {
@@ -115,9 +115,34 @@ describe("a classic league's auto-subs", () => {
     expect(result.lineup).toEqual(lineup);
   });
 
-  test("S22.11 a bench player with no line can't be weighed, so it is thrown, never guessed", () => {
-    const { lineup, mode } = classic(["CM"]);
-    const noLine = { ...mode, lines: new Map([...mode.lines].filter(([code]) => code !== FIRST)) };
-    expect(() => subbedIn({ lineup, mode: noLine }, [LEFT_MIDFIELDER])).toThrow(`Auto-subs need player ${FIRST}'s line`);
+  test("S22.23 a bench player with no line is never brought on, and nothing throws", () => {
+    const { lineup, mode } = classic(["CM", "CM"]);
+    const noLine = { ...mode, lines: new Map([...mode.lines, [FIRST, null] as const]) };
+    const result = subbedIn({ lineup, mode: noLine }, [LEFT_MIDFIELDER]);
+    expect(result.substitutions.map(({ off, on }) => [off, on])).toEqual([[LEFT_MIDFIELDER, SECOND]]);
+
+    const alone = classic(["CM"]);
+    const noneLeft = { ...alone.mode, lines: new Map([...alone.mode.lines, [FIRST, null] as const]) };
+    expect(subbedIn({ lineup: alone.lineup, mode: noneLeft }, [LEFT_MIDFIELDER]).unfilled).toEqual([LEFT_MIDFIELDER]);
+  });
+
+  test("S05.71 a starter who lost his line counts as not playing, though he played: the first who keeps the lines valid comes on", () => {
+    const { lineup, mode } = classic(["GK", "FWD"], [[10, null]]);
+    const result = subbedIn({ lineup, mode }, []);
+    expect(result.substitutions.map(({ off, on }) => [off, on])).toEqual([[STRIKER, SECOND]]);
+    expect(result.positionless).toEqual([STRIKER]);
+  });
+
+  test("S05.71 a starter who lost his line, with no one to cover him, leaves his slot unfilled and nothing throws", () => {
+    const { lineup, mode } = classic(["GK"], [[10, null]]);
+    const result = subbedIn({ lineup, mode }, []);
+    expect(result.substitutions).toEqual([]);
+    expect(result.unfilled).toEqual([STRIKER]);
+  });
+
+  test("S22.23 a bench player whose line the caller never gave throws, even with no sub needed: only null says he has none", () => {
+    const { lineup, mode } = classic(["CM", "CM"]);
+    const forgotten = { ...mode, lines: new Map([...mode.lines].filter(([code]) => code !== FIRST)) };
+    expect(() => subbedIn({ lineup, mode: forgotten }, [])).toThrow(`Auto-subs need player ${FIRST}'s line`);
   });
 });

@@ -1,20 +1,21 @@
-import { v } from "convex/values";
-import { mutation, query } from "../_generated/server";
+import { v, type Infer } from "convex/values";
+import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { adminOf, callerEmail, refuse } from "../shared/leagueAccess";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { typedName, typedText } from "../shared/typedText";
 import { dropText, formationEditOf, holdText } from "./entryTexts";
-import { formationKey as formation, heldDescription, LISTED_FORMATIONS, type FormationKind } from "./formationEntries";
+import { arriving, blocksFollow, blocksIn, leaving, tacticsRows, withBlocks } from "./formationBlocks";
+import { formationKey as formation, formationKind, heldDescription, LISTED_FORMATIONS, type FormationKind } from "./formationEntries";
 import { GUIDE_ENTRIES_MOST, GUIDE_FORMATIONS_MOST, GUIDE_SECTIONS_MOST, GUIDE_TEXT_MAX, GUIDE_TITLE_MAX } from "./guideLimits";
+import { guideTerm } from "./terms";
 
 // The Guide (spec/23): sections down the left, each with its entries in order. Every signed-in
 // manager reads it (S23.4); the admin alone changes it, an entry's text and adding, removing and
 // reordering entries and sections (S23.13), and a change shows at once, with no drafts (S23.15).
 // Tactics also lists an entry per formation and classic side (S23.7; formationEntries.ts), which
 // follow the formations list: the admin edits their text and moves them within Tactics, but can't
-// remove them or add one (S23.16).
+// remove them or add one (S23.16), and moves their two rows as blocks (formationBlocks.ts).
 
 /** Why a change to the Guide was refused, as the admin is told it. */
 export const guideRefusals = {
@@ -35,11 +36,14 @@ export const guideRefusals = {
 // The list carries titles alone, and an entry's text loads when it is opened (entryTexts.ts), so
 // the Guide at its caps stays under Convex's read limit (#2779).
 const guideEntry = v.union(
-  v.object({ entryId: v.id("guideEntries"), title: v.string() }),
+  // The term whose hover help it is, if any (terms.ts).
+  v.object({ entryId: v.id("guideEntries"), title: v.string(), term: v.optional(guideTerm) }),
   // A formation's entry's title is its name.
   v.object({ formation, title: v.string() }),
 );
 const guideSection = v.object({ sectionId: v.id("guideSections"), title: v.string(), entries: v.array(guideEntry) });
+/** One section of the Guide as the list sends it. */
+export type GuideSection = Infer<typeof guideSection>;
 
 /** The Guide's sections, in order. */
 export function sectionsOf(ctx: QueryCtx) {
@@ -47,7 +51,7 @@ export function sectionsOf(ctx: QueryCtx) {
 }
 
 /** A section's entries, in order. */
-function entriesOf(ctx: QueryCtx, sectionId: Id<"guideSections">) {
+export function entriesOf(ctx: QueryCtx, sectionId: Id<"guideSections">) {
   return takeAllOrThrow(
     ctx.db.query("guideEntries").withIndex("by_section_and_order", (q) => q.eq("sectionId", sectionId)),
     GUIDE_ENTRIES_MOST,
@@ -56,7 +60,7 @@ function entriesOf(ctx: QueryCtx, sectionId: Id<"guideSections">) {
 }
 
 /** The admin's held edits to the formation entries. */
-function formationEditsOf(ctx: QueryCtx) {
+export function formationEditsOf(ctx: QueryCtx) {
   return takeAllOrThrow(ctx.db.query("guideFormationEntries"), GUIDE_FORMATIONS_MOST, guideRefusals.formationsFull);
 }
 
@@ -71,21 +75,19 @@ async function formationEntriesOf(ctx: QueryCtx) {
 }
 
 /** The whole Guide, sections and their entries' titles in order, for anyone signed in (S23.4).
- *  Tactics lists its own entries, then the formation entries (S23.7). */
+ *  Tactics lists its own entries with the formation entries' two blocks among them (S23.7). */
 export const list = query({
   args: {},
   returns: v.array(guideSection),
   handler: async (ctx) => {
     await callerEmail(ctx);
     return Promise.all(
-      (await sectionsOf(ctx)).map(async (section) => ({
-        sectionId: section._id,
-        title: section.title,
-        entries: [
-          ...(await entriesOf(ctx, section._id)).map((entry) => ({ entryId: entry._id, title: entry.title })),
-          ...(section.holdsFormations ? await formationEntriesOf(ctx) : []),
-        ],
-      })),
+      (await sectionsOf(ctx)).map(async (section) => {
+        const own: GuideSection["entries"] = (await entriesOf(ctx, section._id)).map((entry) => ({ entryId: entry._id, title: entry.title, term: entry.term }));
+        const formations = section.holdsFormations ? await formationEntriesOf(ctx) : [];
+        const entries = section.holdsFormations ? withBlocks(own, section, (kind) => formations.filter((entry) => entry.formation.kind === kind)) : own;
+        return { sectionId: section._id, title: section.title, entries };
+      }),
     );
   },
 });
@@ -216,12 +218,14 @@ export const removeEntry = mutation({
     const entry = await adminsEntry(ctx, entryId);
     await ctx.db.delete("guideEntries", entryId);
     await dropText(ctx, entryId);
+    await blocksFollow(ctx, entry.sectionId, leaving(entry.order));
     await renumber(ctx, await entriesOf(ctx, entry.sectionId));
     return null;
   },
 });
 
-/** The admin moves an entry to `place` in a section, 0 first: its own, or another. */
+/** The admin moves an entry to `place` among a section's own entries, 0 first: its own, or another.
+ *  Tactics' blocks keep their counts, so a move past a block is the block's (moveFormationBlock). */
 export const moveEntry = mutation({
   args: { entryId: v.id("guideEntries"), sectionId: v.id("guideSections"), place: v.number() },
   returns: v.null(),
@@ -232,10 +236,11 @@ export const moveEntry = mutation({
     if (entry.sectionId !== sectionId) {
       if (others.length >= GUIDE_ENTRIES_MOST) refuse(guideRefusals.sectionFull);
       await ctx.db.patch("guideEntries", entryId, { sectionId });
+      await blocksFollow(ctx, entry.sectionId, leaving(entry.order));
+      await blocksFollow(ctx, sectionId, arriving(place));
     }
     await renumber(ctx, placed(others, entry, place));
-    // The section it left closes up.
-    if (entry.sectionId !== sectionId) await renumber(ctx, await entriesOf(ctx, entry.sectionId));
+    if (entry.sectionId !== sectionId) await renumber(ctx, await entriesOf(ctx, entry.sectionId)); // the section it left closes up
     return null;
   },
 });
@@ -266,15 +271,29 @@ export const editFormationEntry = mutation({
   },
 });
 
-/** The admin moves a formation entry to `place` among Tactics' formation entries, 0 first: never
- *  out of Tactics (S23.16). */
+/** The admin moves a formation entry to `place` inside its own row, the presets or the classic
+ *  sides, 0 first: never out of it (S23.16, S23.21). */
 export const moveFormationEntry = mutation({
   args: { formation, place: v.number() },
   returns: v.null(),
   handler: async (ctx, { formation: { kind, name }, place }) => {
     await adminsFormation(ctx, kind, name);
-    const others = (await formationEntriesOf(ctx)).map((entry) => entry.formation).filter((each) => !(each.kind === kind && each.name === name));
+    const others = (await formationEntriesOf(ctx)).map((entry) => entry.formation).filter((each) => each.kind === kind && each.name !== name);
     for (const [order, each] of placed(others, { kind, name }, place).entries()) await holdFormation(ctx, each.kind, each.name, { order });
+    return null;
+  },
+});
+
+/** The admin moves Tactics' Formations or Classic sides row, its entries with it, to `place` among
+ *  Tactics' rows, its own entries and the two blocks, 0 first (#3395). */
+export const moveFormationBlock = mutation({
+  args: { kind: formationKind, place: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { kind, place }) => {
+    await adminOf(ctx);
+    const tactics = (await sectionsOf(ctx)).find((section) => section.holdsFormations) ?? refuse(guideRefusals.noSection);
+    const rows = tacticsRows(tactics, (await entriesOf(ctx, tactics._id)).length).filter((row) => row !== kind);
+    await ctx.db.patch("guideSections", tactics._id, { formationBlocks: blocksIn(placed(rows, kind, place)) });
     return null;
   },
 });

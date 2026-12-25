@@ -5,7 +5,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
-import { quickPickWords } from "../../../../src/myTeam/tactics/words";
+import { bestXiWords, quickPickWords } from "../../../../src/myTeam/tactics/words";
 import { league } from "../../../support/src/shell.harness";
 import { OPEN_PICKED, TACTICS_GAMEWEEK, openTactics } from "../../../support/src/tactics.harness";
 import { ARRIZABALAGA, RAYA, SQUAD, STARTERS, WHITE, at, openedPitch, undo } from "../../../support/src/tacticsScreen.harness";
@@ -30,4 +30,25 @@ it("puts the best-starred player in each slot of the formation, on his best role
 
   await userEvent.click(undo());
   expect(app.myTeam.lineupChanges.save).toHaveBeenLastCalledWith(league.leagueId, { starters: STARTERS, bench: [ARRIZABALAGA.playerCode, WHITE.playerCode], instructions: OPEN_PICKED });
+});
+
+const pressBestXi = () => userEvent.click(screen.getByRole("button", { name: quickPickWords }));
+
+it("S05.77 says who came in and who dropped out until the next move, Undo's included", async () => {
+  await openedPitch({ tactics: RATED });
+  await pressBestXi();
+  const said = `In: ${ARRIZABALAGA.name}. Out: ${RAYA.name}.`; // one-home-ok: pins the exact words a manager reads
+  expect(screen.getByText(said)).toBeTruthy();
+
+  await userEvent.click(undo());
+  expect(screen.queryByText(said)).toBeNull();
+});
+
+it("S05.77 says so when it changes nothing, and saves nothing", async () => {
+  const app = await openedPitch({ tactics: RATED });
+  await pressBestXi();
+  app.myTeam.lineupChanges.save.mockClear();
+  await pressBestXi();
+  expect(screen.getByText(bestXiWords({ cameIn: [], droppedOut: [], moved: false }))).toBeTruthy();
+  expect(app.myTeam.lineupChanges.save).not.toHaveBeenCalled();
 });

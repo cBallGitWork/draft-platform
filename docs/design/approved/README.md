@@ -1,7 +1,7 @@
 # Approved pictures
 
 Each screen Craig has approved has a folder here, and its picture binds that screen's layout
-(`CLAUDE.md`, Decided; `.claude/rules/ui.md`, Approved pictures). The look's values stay in
+(`.claude/rules/ui.md`, Approved pictures; `CLAUDE.md`, Decided, points there). The look's values stay in
 [plate.md](../plate.md) and `src/styles.css`; where a picture and plate.md disagree, ask Craig.
 
 Structure first: every page is designed and built for what it holds and where things sit, then
@@ -38,7 +38,7 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
 
 ## Screens
 
-- [`team`](team/README.md): My team's Tactics tab (1 Nov 2026).
+- [`team`](team/README.md): My team's Tactics tab (1 Nov 2026), and its Settings tab, name and colours (10 Dec 2026).
 - The formation window, opened from the Tactics tab's All formations; its pictures are in `team`
   (1 Nov 2026).
 - The role card, opened from a starter's Role ▾ on the Tactics tab; its picture is in `team`
@@ -52,6 +52,7 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
 - [`home`](home/README.md): League home's Overview, with the season's other states as the plan for
   later (1 Nov 2026); the commissioner's Run the league and its Calendar tab (18 Nov 2026).
 - [`sign-in`](sign-in/README.md): Sign in (1 Nov 2026).
+- [`account`](account/README.md): Account, a manager's name, email, emails and delete (10 Dec 2026).
 - [`leagues`](leagues/README.md): Your leagues, and the page for someone in none (1 Nov 2026).
 - [`leagues-new`](leagues-new/README.md): Create a league, the admin's (1 Nov 2026).
 - [`join`](join/README.md): Join, a league's invite link (1 Nov 2026).
@@ -59,7 +60,7 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
   (4 Nov 2026).
 - [`player-card`](player-card/README.md): The player card, for now: it has yet to scale to other
   leagues (7 Nov 2026).
-- [`matchup`](matchup/README.md): The matchup, live, and the commissioner's view with two games a
+- [`matchup`](matchup/README.md): The matchup, live, its Stats view (lean, and with Every stat; Craig, 10 Dec 2026), and the commissioner's view with two games a
   gameweek (8 Nov 2026).
 - [`scouting`](scouting/README.md): Scouting's players, compare, a scout's report and the stat race (8 Nov 2026).
 - [`table`](table/README.md): Table and fixtures, live, a total-points league and a placeholder cup
@@ -76,10 +77,11 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
 - [`auto-team`](auto-team/README.md): the auto team's switch on My team and Squads, the commissioner's
   fixture swap, and the admin's Availability tab (9 Nov 2026).
 - [`settings`](settings/README.md): League settings' Fixtures (with the scoring start), Squad, Draft,
-  Trades and Draft order tabs; its Waivers tab is in `waivers` (9 Nov 2026).
+  Trades and Draft order tabs; its Waivers tab is in `waivers` (9 Nov 2026). Its League tab: most
+  teams, the co-commissioner and handing the league on (24 Dec 2026).
 - [`mail`](mail/README.md): Mail, a trade offer open (9 Nov 2026).
 - [`commissioner-gameweeks`](commissioner-gameweeks/README.md): Commissioner › Gameweeks, mid-season
-  (17 Nov 2026).
+  (17 Nov 2026), with its Waivers panel and Run waivers now, open, confirm and locked (10 Dec 2026).
 - [`commissioner-invites`](commissioner-invites/README.md): Commissioner › Invites, join requests,
   emailed invites and the invite link (18 Nov 2026).
 - [`commissioner-squads`](commissioner-squads/README.md): Commissioner › Squads, a team's squad and
@@ -90,6 +92,8 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
 - [`admin-dubious-goals`](admin-dubious-goals/README.md): the admin dashboard's Dubious goals tab, a
   goal open with its commentary, the rules' pick and the players to pick from (29 Nov 2026).
 - [`admin`](admin/README.md): the admin dashboard's Positions (with each kind of row open), Clubs,
-  Matches and Settings tabs (30 Nov 2026).
+  Matches and Settings tabs (30 Nov 2026), and staging's Test tab (24 Dec 2026).
+- [`admin-matches`](admin-matches/README.md): the admin dashboard's Matches tab with a match's goals and
+  players, setting a man's stats by hand and giving a goal to another man (24 Dec 2026).
 - [`admin-scoring`](admin-scoring/README.md): the admin dashboard's Scoring tab, Live with a fix,
   the Draft patch with Announce and the rule balance lab, and making a stat of your own (30 Nov 2026).

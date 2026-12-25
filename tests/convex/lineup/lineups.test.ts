@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
 import type { Lineup } from "../../../convex/lineup/lineup";
 import { lineupRefusals } from "../../../convex/lineup/lineupWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
@@ -8,12 +7,11 @@ import { FIRST_GAMEWEEK } from "../../../convex/gameweeks/usedGameweeks";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
-import { holdGameweeks, holdGameweeksPastTheSeason, holdMatchState, KICKS_OFF_IN, rulesWith, setUsed } from "../../support/convex/leagueRules.harness";
+import { holdGameweeksPastTheSeason, holdMatchState, KICKS_OFF_IN, rulesWith, setUsed } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { COMMISSIONER, actingAs, type TestConvex, ANN, BOB, EVE, freshLeague } from "../../support/convex/leagues.harness";
+import { COMMISSIONER, ANN, BOB, EVE } from "../../support/convex/leagues.harness";
 import { FIRST_SUB, REMOVED_ROLE } from "../../support/convex/lineup.harness";
-import { BOBS, FOUR_FOUR_TWO, FREE_AGENT, holdPlayers, holdSquad, nameOf, NEXT, REVERSED_BENCH, saved, sent, SQUAD, STARTERS } from "../../support/convex/lineupSquad.harness";
-import { lineupInGameweek } from "../../../convex/lineup/lineups";
+import { BOBS, FOUR_FOUR_TWO, FREE_AGENT, lineupsLeague, type LineupsLeague, nameOf, NEXT, REVERSED_BENCH, saved, sent, SQUAD, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { openingLineup, shownLineup } from "../../../src/myTeam/tactics/lineupEdits";
 
 // Storing a lineup (#8, spec/05: "A lineup rolls over to the next gameweek if the manager doesn't
@@ -21,30 +19,14 @@ import { openingLineup, shownLineup } from "../../../src/myTeam/tactics/lineupEd
 // gameweek or before, and the squad decides who is still in it: as it is now for a gameweek not
 // begun, as it stood at the deadline for one begun (#415).
 
-let t: TestConvex;
-let leagueId: Id<"leagues">;
-let annsTeam: Id<"teams">;
-let bobsTeam: Id<"teams">;
+let t: LineupsLeague["t"];
+let leagueId: LineupsLeague["leagueId"];
+let annsTeam: LineupsLeague["annsTeam"];
+let bobsTeam: LineupsLeague["bobsTeam"];
+let as: LineupsLeague["as"];
 beforeEach(async () => {
-  ({ t, leagueId, teams: [annsTeam, bobsTeam] } = await freshLeague({ managers: [ANN, BOB], before: (t) => holdGameweeks(t, { next: NEXT }) }));
-  await holdSquad(t, leagueId, annsTeam);
-  await holdSquad(t, leagueId, bobsTeam, [BOBS]);
-  await holdPlayers(t, [FREE_AGENT]);
+  ({ t, leagueId, annsTeam, bobsTeam, as } = await lineupsLeague());
 });
-
-const as = async (email: string) => {
-  const person = await actingAs(t, email);
-  return {
-    save: (lineup: Lineup) => person.mutation(api.lineup.lineups.save, { leagueId, lineup: sent(lineup) }),
-    mine: (gameweek: number) => t.run((ctx) => lineupInGameweek(ctx, leagueId, teamOf(email), gameweek)),
-  };
-};
-/** The team the manager runs: only Ann and Bob run one. */
-const teamOf = (email: string): Id<"teams"> => {
-  if (email === ANN) return annsTeam;
-  if (email === BOB) return bobsTeam;
-  throw new Error(`${email} runs no team in the league`);
-};
 /** Ann's team's lineup rows. */
 const lineupRows = () => t.run(async (ctx) => (await ctx.db.query("lineups").collect()).filter((row) => row.teamId === annsTeam));
 
@@ -66,7 +48,7 @@ describe("a saved lineup", () => {
     await ann.save(sweeper);
     expect(await ann.mine(NEXT)).toEqual(saved(sweeper, NEXT));
     const misplaced: Lineup = { ...FOUR_FOUR_TWO, starters: [{ ...keeper, role: "poacher" }, ...rest] };
-    await expectRefused(ann.save(misplaced), `The centre cell in Goalkeeper doesn't offer the role "poacher" ${nameOf(keeper.playerCode)} was given.`);
+    await expectRefused(ann.save(misplaced), `Poacher isn't a role for centre in goal, so ${nameOf(keeper.playerCode)} can't play it.`); // one-home-ok: pins the exact words a manager reads
   });
 
   test("saves a role removed from the set as the slot's first, never refused for it (#841)", async () => {
@@ -112,7 +94,7 @@ describe("a saved lineup", () => {
 
   test("is from gameweek 1 before the season's gameweeks have arrived", async () => {
     await t.run(async (ctx) => {
-      for (const row of await ctx.db.query("gameweeks").collect()) await ctx.db.delete("gameweeks", row._id);
+      for (const row of await ctx.db.query("rounds").collect()) await ctx.db.delete("rounds", row._id);
       // Their matches are held, and count their gameweeks among the season's (#1618), but none has
       // kicked off: a save follows the league's deadlines, as its screens do (#1764).
       for (const row of await ctx.db.query("fixtures").collect()) await ctx.db.patch("fixtures", row._id, { kickoff: row.kickoff! + NEXT * WEEK_MS });
@@ -141,13 +123,11 @@ describe("a saved lineup", () => {
     await expectRefused((await as(ANN)).save(FOUR_FOUR_TWO), lineupRefusals.seasonOver);
   });
 
-  test("is refused through a gameweek the league doesn't play, from its deadline until its last match is over (spec/13)", async () => {
+  test("a gameweek the league skips locks nothing: a line-up saves while its matches are on (S13.16)", async () => {
     await setUsed(t, leagueId, NEXT, false);
     expect(await (await as(ANN)).save(FOUR_FOUR_TWO)).toBe(NEXT);
     vi.advanceTimersByTime(KICKS_OFF_IN - DEFAULT_DEADLINE_RULE.minutesBeforeFirstKickoff * MINUTE_MS);
-    await expectRefused((await as(ANN)).save(REVERSED_BENCH), lineupRefusals.unplayedGameweek);
-
-    await holdMatchState(t, NEXT, "fullTime");
+    await holdMatchState(t, NEXT, "live");
     expect(await (await as(ANN)).save(REVERSED_BENCH)).toBe(NEXT + 1);
   });
 });
@@ -196,7 +176,7 @@ describe("read against the squad as it is now", () => {
     const squadNow = [...SQUAD.filter((playerCode) => playerCode !== goneStarter), FREE_AGENT];
 
     const held = await ann.mine(NEXT);
-    expect(shownLineup(opened, opened, squadNow)).toEqual({ starters: held.starters, bench: held.bench });
+    expect(shownLineup(opened, opened, squadNow)).toEqual({ starters: held.starters, bench: held.bench, vacated: held.vacated });
   });
 });
 
@@ -238,9 +218,9 @@ describe("a lineup refused, with the reason", () => {
     const lineup = { ...FOUR_FOUR_TWO, starters: [{ ...keeper, area: "attack", lane: "left" }, { ...firstBack, lane: "leftCentre" }, ...rest] };
     await expectRefused(
       (await as(ANN)).save(lineup),
-      `${nameOf(keeper.playerCode)} plays GK, so he can't stand in the left cell in Attack. ` +
-        `${nameOf(firstBack.playerCode)} and ${nameOf(rest[0].playerCode)} share the left-centre cell in Defence: one player a cell. ` +
-        "The league starts at least 1 in Goalkeeper; this line-up starts 0 there.",
+      `${nameOf(keeper.playerCode)} plays GK, so he can't play left in attack. ` +
+        `${nameOf(firstBack.playerCode)} and ${nameOf(rest[0].playerCode)} are in the same spot, left-centre in defence. Only one player fits there. ` + // one-home-ok: pins the exact words a manager reads
+        "The league needs at least 1 in goal. You have 0.", // one-home-ok: pins the exact words a manager reads
     );
     expect(await lineupRows()).toEqual(before);
   });
@@ -251,6 +231,6 @@ describe("a lineup refused, with the reason", () => {
       rules.areaLimits.attack = { minimum: 3, maximum: 5 };
       await ctx.db.insert("leagueRules", { leagueId, fromGameweek: NEXT, rules });
     });
-    await expectRefused((await as(ANN)).save(FOUR_FOUR_TWO), "The league starts at least 3 in Attack; this line-up starts 2 there.");
+    await expectRefused((await as(ANN)).save(FOUR_FOUR_TWO), "The league needs at least 3 forwards. You have 2."); // one-home-ok: pins the exact words a manager reads
   });
 });

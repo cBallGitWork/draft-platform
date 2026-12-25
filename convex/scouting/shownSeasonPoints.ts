@@ -1,8 +1,9 @@
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { lastPricedSeason, lastSeasonRows, pointsAtMain } from "../pastSeasons/lastSeasonPoints";
-import { heldFixturesSeason } from "../shared/fixtures";
-import { seasonPointsIn, seasonPriced, type SeasonPointsOf } from "../stats/seasonPoints";
+import { mostStartedPosition, type Start } from "../positions/positions";
+import type { Position } from "../positions/positionTables";
+import { heldFixturesSeason } from "../football/matches/fixtures";
+import { lastPricedSeason, pricedAtOf, seasonPointsIn, seasonPriced, sumAt, sumsIn, type SeasonPointsOf } from "../stats/seasonPoints";
 
 // The season points Scouting shows (spec/19, The players list), on the list and in compare alike.
 // Before the new season's first match is priced, they are last season's, under the site's scoring
@@ -18,6 +19,14 @@ interface ShownSeasonPoints {
   pointsOf: SeasonPointsOf;
 }
 
+/** The positions Scouting prices his points at: his own, or with none the one his starts put him
+ *  at most (spec/19, `S19.6`), so only a player no start places reads "—". */
+export function pointsPositions(positions: Position[], starts: Start[]): Position[] {
+  if (positions.length > 0) return positions;
+  const most = mostStartedPosition(starts);
+  return most === null ? [] : [most];
+}
+
 /** Each player's shown season points in the league. `only` reads just those players' rows; without
  *  it, every player's, as the list needs. Last season's are shown while the held season (the one
  *  the feed's matches are in) has no player priced and an earlier season is. */
@@ -25,13 +34,15 @@ export async function shownSeasonPoints(ctx: QueryCtx, leagueId: Id<"leagues">, 
   const held = await heldFixturesSeason(ctx);
   if (held === null || !(await seasonPriced(ctx, held))) {
     const last = await lastPricedSeason(ctx);
-    if (last !== null && (held === null || last < held)) {
-      const rows = new Map((await lastSeasonRows(ctx, last, only)).map((row) => [row.playerCode, row.points]));
+    if (last !== null) {
+      const rows = await sumsIn(ctx, last, only);
       return {
         lastSeason: last,
-        pointsOf: (playerCode, positions) => {
-          const points = rows.get(playerCode);
-          return points === undefined ? null : pointsAtMain(points, positions);
+        // 0 for one in the data with no position yet, as auto-pick reads him (stats/lastSeason.ts).
+        pointsOf: (playerCode, positions, line) => {
+          const row = rows.get(playerCode);
+          const at = pricedAtOf(positions, line);
+          return row === undefined ? null : at === null ? 0 : sumAt(row, at);
         },
       };
     }

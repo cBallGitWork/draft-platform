@@ -2,10 +2,12 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { CloseButton, Loading } from "../../../ui/Panel";
 import { Placeholder } from "../../../ui/Placeholder";
 import type { ClassicFormation } from "../../../../convex/lineup/classicFormations";
+import { keptOrSwitched, SIDES, type Instruction, type InstructionPair } from "../../../../convex/lineup/instructions";
 import { presetNameOf } from "../../../../convex/lineup/presets";
 import { describedWith, type HeldDescription } from "../../../../convex/guide/formationEntries";
 import { classicFormationInUse, onClassicFormation } from "../classicFormationLineup";
 import type { EditedLineup, MoveRules, PresetShape as Shape, RatingsOf } from "../lineupEdits";
+import { reshaped, type RememberedRoles } from "../reshape";
 import { backGroups } from "./formationGroups";
 import { FormationPreview } from "./FormationPreview";
 import { FormationTile } from "./FormationTile";
@@ -52,6 +54,7 @@ export function FormationWindow({
   classicFormations,
   inUse,
   draft,
+  remembered,
   rules,
   ratingsOf,
   onUse,
@@ -60,6 +63,8 @@ export function FormationWindow({
   plans: plansRead,
   planInUse,
   heldDescriptions,
+  instructions,
+  inForce,
   saving = false,
   onLoadPlan,
   onSavePlan,
@@ -71,6 +76,8 @@ export function FormationWindow({
    *  (classicFormationLineup.ts). */
   inUse: string | null;
   draft: EditedLineup;
+  /** The roles a formation's preview gives back, as Use this does (spec/05 `S05.85`); none where absent. */
+  remembered?: RememberedRoles;
   rules: Pick<MoveRules, "positionsOf">;
   ratingsOf: RatingsOf;
   onUse(name: string): void;
@@ -83,6 +90,9 @@ export function FormationWindow({
   /** The admin's edits to the formation descriptions (S05.61, S23.7), undefined while they load:
    *  until then each shows Claude's. */
   heldDescriptions: readonly HeldDescription[] | undefined;
+  /** The league's team instructions, and the two in force. */
+  instructions: readonly Instruction[];
+  inForce: InstructionPair;
   /** Opened by the toolbar's Save preset…: on Your presets, its form open. */
   saving?: boolean;
   onLoadPlan(name: string): void;
@@ -115,6 +125,11 @@ export function FormationWindow({
   const plan = group === "presets" ? plans.find(({ name }) => name === picked) : undefined;
   const loaded = plan === undefined ? null : loadedPlan(draft, plan, presets, rules, ratingsOf);
   const shape = typeof group === "number" ? (presets.find(({ name }) => name === picked) ?? null) : null;
+  /** What the team would play on in `cells`, as Use this leaves it (spec/05; #990). */
+  const playedOn = (cells: Shape["cells"], pair: InstructionPair = inForce) => {
+    const kept = keptOrSwitched(pair, cells, presets, instructions).pair;
+    return SIDES.flatMap((side) => instructions.find(({ key }) => key === kept[side])?.name ?? []);
+  };
   const usable = shape !== null || classicFormation !== undefined || loaded !== null;
   /** A group opened: a back line's first formation picked, the first classic formation, or Your
    *  presets' first plan, unless the one picked is in it. */
@@ -129,7 +144,7 @@ export function FormationWindow({
     else if (plan !== undefined && loaded !== null) onLoadPlan(plan.name);
   };
   return (
-    <section ref={section}aria-labelledby={titleId} className="flex flex-col bg-panel lg:h-formation-window">
+    <section ref={section} aria-labelledby={titleId} className="flex flex-col bg-panel lg:h-formation-window">
       <div className="flex items-center gap-3 bg-plate py-1 pl-4 shadow-bevel-plate">
         <h2 id={titleId} className="text-lead font-bold">
           {WINDOW_TITLE}
@@ -177,7 +192,7 @@ export function FormationWindow({
             </Group>
           ) : group === "modern" ? (
             <Group head={MODERN}>
-              <Placeholder label={modernPlaceholder} className="h-tile" />
+              <Placeholder label={modernPlaceholder} className="h-formation-tile" />
             </Group>
           ) : (
             <Group head={backGroupWords(group)} picking>
@@ -188,7 +203,17 @@ export function FormationWindow({
           )}
         </div>
         <div className="flex min-w-0 flex-col">
-          {shape !== null && <FormationPreview shape={shape} draft={draft} rules={rules} ratingsOf={ratingsOf} description={describe.preset(shape.name)} />}
+          {shape !== null && (
+            <FormationPreview
+              shape={shape}
+              draft={draft}
+              rules={rules}
+              ratingsOf={ratingsOf}
+              after={reshaped(draft, shape.cells, rules, ratingsOf, remembered)}
+              description={describe.preset(shape.name)}
+              instructions={playedOn(shape.cells)}
+            />
+          )}
           {classicFormation !== undefined && (
             <FormationPreview
               shape={classicFormation}
@@ -199,6 +224,7 @@ export function FormationWindow({
               subtitle={classicFormationTitleWords(classicFormation.subtitle, tagOf(classicFormation))}
               description={describe.classic(classicFormation)}
               applies={classicFormationAppliesWords(tagOf(classicFormation))}
+              instructions={playedOn(classicFormation.cells, classicFormation.instructions)}
             />
           )}
           {plan !== undefined && loaded !== null && (
@@ -209,7 +235,8 @@ export function FormationWindow({
               ratingsOf={ratingsOf}
               after={loaded.lineup}
               subtitle={yourPresetWords(loaded.preset.name)}
-              applies={appliesPlanWords(loaded.preset.name)}
+              applies={appliesPlanWords(loaded.preset.name, plan.instructions !== undefined)}
+              instructions={playedOn(loaded.preset.cells, plan.instructions)}
             />
           )}
           <div className="mt-auto flex justify-end gap-2 border-t border-panel-rule p-2">

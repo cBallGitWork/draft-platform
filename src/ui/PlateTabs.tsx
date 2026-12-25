@@ -1,12 +1,42 @@
+import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+
 const TAB =
-  "min-h-tap border-l border-plate-rule px-4 font-semibold text-soft first:border-l-0 hover:text-fact " +
-  "aria-pressed:text-fact aria-pressed:shadow-tab-active lg:min-h-bar-control";
+  "flex min-h-tap items-center border-l border-plate-rule px-4 font-semibold text-soft no-underline hover:text-fact lg:min-h-bar-control " +
+  "aria-pressed:text-fact aria-pressed:shadow-tab-active data-[status=active]:text-fact data-[status=active]:shadow-tab-active";
+
+/** The tabs' row on the plate: on the desk they fill its height, over its padding and bevel, as the
+ *  approved Table, Mail and Trades pictures draw them. */
+export const PLATE_TABS = "ml-6 flex grow flex-wrap self-stretch lg:-my-1";
+/** The same on a plate with no title and no padding (the approved Football picture). */
+const PLATE_TABS_ALONE = "flex grow flex-wrap self-stretch *:first:border-l-0";
+
+/** A page's tabs that are routes, each with its own address (the admin's dashboard), on its title
+ *  plate as PlateTabs' are; the caller gives each as a PlateTabLink. */
+export function PlateTabLinks({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <nav aria-label={label} className={PLATE_TABS}>
+      {children}
+    </nav>
+  );
+}
+
+/** One tab on the plate that is a route, active on its own address alone: Trades', the
+ *  Commissioner section's and the admin's. `label` names it in full for screen readers. */
+export function PlateTabLink({ path, label, children }: { path: string; label?: string; children: ReactNode }) {
+  return (
+    <Link to={path} activeOptions={{ exact: true, includeSearch: false }} className={TAB} aria-label={label}>
+      {children}
+    </Link>
+  );
+}
 
 /** A page's tabs, butted on its title plate after the title (the approved Table and Scouting
  *  pictures): one button each, the chosen one pressed. Tabs too many for the phone's width wrap
  *  onto the plate's next line rather than push the page sideways (League settings' six; #1034).
  *  `alone` butts them on a plate with no title (the approved Football picture). A `greyed` tab is
- *  a placeholder for one not built yet: greyed, not pressable, its hover saying what will show. */
+ *  a placeholder for one not built yet: greyed, not pressable, its hover saying what will show. A
+ *  tab's `hovers` text is its hover help (S23.11). */
 export function PlateTabs<Tab extends string>({
   label,
   tabs,
@@ -15,6 +45,7 @@ export function PlateTabs<Tab extends string>({
   choose,
   alone = false,
   greyed = {},
+  hovers = {},
 }: {
   label: string;
   tabs: readonly Tab[];
@@ -23,9 +54,10 @@ export function PlateTabs<Tab extends string>({
   choose: (tab: Tab) => void;
   alone?: boolean;
   greyed?: Partial<Record<Tab, string>>;
+  hovers?: Partial<Record<Tab, string>>;
 }) {
   return (
-    <span role="group" aria-label={label} className={`flex grow flex-wrap self-stretch ${alone ? "" : "ml-6"}`}>
+    <span role="group" aria-label={label} className={alone ? PLATE_TABS_ALONE : PLATE_TABS}>
       {tabs.map((tab) => (
         <button
           key={tab}
@@ -33,7 +65,7 @@ export function PlateTabs<Tab extends string>({
           aria-pressed={chosen === tab}
           onClick={() => choose(tab)}
           disabled={greyed[tab] !== undefined}
-          title={greyed[tab]}
+          title={greyed[tab] ?? hovers[tab]}
           className={`${TAB} disabled:text-muted`}
         >
           {words[tab]}

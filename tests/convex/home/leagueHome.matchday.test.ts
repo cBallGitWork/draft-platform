@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { internal } from "../../../convex/_generated/api";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import {
   annsScoredGame,
@@ -15,7 +16,9 @@ import {
 import { fullTimeRecords } from "../../support/convex/gameweekScoresMatch.harness";
 import { MIDFIELD_GOAL } from "../../support/convex/gameweekScoresFixes.harness";
 import { holdLines, notYetBegun, storedLine } from "../../support/convex/matchPage.harness";
-import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
+import { EVERTON, HULL, HULL_EVERTON } from "../../support/convex/matchStats.harness";
+import { MADE_UP_CODES } from "../../support/convex/test.harness";
+import { GAMEWEEK_MATCHES_MOST } from "../../../convex/football/matches/fixtures";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
 // League home's matchday mode (#387; spec/12, League home): the head-to-heads scored once the
@@ -31,7 +34,7 @@ async function leagueWithLines() {
   const goal = storedLine(3, `64' GOAL ${await nameOf(league, HULL_SCORER)}`, 64, "goal", [HULL_SCORER]);
   await holdLines(league, [
     storedLine(4, "FT HUL 1–2 EVE", 1, "end 14"),
-    storedLine(2, "80' YELLOW Bench", 80, "yellow card", [benchMan]),
+    storedLine(2, "80' YELLOW Bench", 80, "yellow card", [benchMan]), // one-home-ok: the feed's event type, not words on screen
     goal,
     storedLine(1, "KO HUL v EVE", 0, "start"),
   ]);
@@ -52,10 +55,26 @@ test("while the matchday is open, the Vidiprinter holds only the lines that move
   const home = (await homeAt(league, LEAGUE_FULL_TIME_READ + HOUR_MS))!;
   // Not kick-off nor full time, which move no one, nor the booking of a man on the bench who never
   // came on, whose points don't count.
+  const men = [{ playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER) }];
   expect(home.matchday).toEqual({
     gameweek: GAMEWEEK,
-    commentary: { kind: "read", lines: [{ key: `${HULL_EVERTON}:3`, text: goal.text, points: `+${MIDFIELD_GOAL}` }], delayed: false },
+    commentary: { kind: "read", lines: [{ key: `${HULL_EVERTON}:3`, fixtureCode: HULL_EVERTON, text: goal.text, points: `+${MIDFIELD_GOAL}`, men }], delayed: false },
   });
+});
+
+test("S12.37: each line names its match and the men it is about, the same while the live tick holds the lines", async () => {
+  const { league } = await leagueWithLines();
+  const name = await nameOf(league, HULL_SCORER);
+  const linesNow = async () => {
+    const { commentary } = (await homeAt(league, LEAGUE_FULL_TIME_READ + HOUR_MS))!.matchday!;
+    return commentary.kind === "read" ? commentary.lines.map(({ fixtureCode, men }) => ({ fixtureCode, men })) : null;
+  };
+  const named = [{ fixtureCode: HULL_EVERTON, men: [{ playerCode: HULL_SCORER, name }] }];
+  expect(await linesNow()).toEqual(named);
+  await league.t.mutation(internal.table.liveScores.scoreLeague, { leagueId: league.leagueId, gameweeks: [GAMEWEEK] });
+  const [row] = await league.t.run((ctx) => ctx.db.query("liveScores").collect());
+  expect(row.vidiprinter.kind === "read" && row.vidiprinter.lines.map(({ fixtureCode, men }) => ({ fixtureCode, men }))).toEqual(named);
+  expect(await linesNow()).toEqual(named);
 });
 
 test("it opens 3 hours before the first kickoff and closes 2 after the final whistle, its lines leaving with it", async () => {
@@ -76,4 +95,14 @@ test("open before the deadline, the matchday's Vidiprinter is empty: no lineup i
   const { league } = await leagueWithLines();
   await notYetBegun(league);
   expect((await homeAt(league, LEAGUE_KICKOFF - 2 * HOUR_MS))!.matchday).toEqual({ gameweek: GAMEWEEK, commentary: { kind: "read", lines: [], delayed: false } });
+});
+
+test("S20.26: gameweeks played one after another in a day, as test mode plays them, never stop League home opening", async () => {
+  const { league } = await leagueWithLines();
+  const [earlier, played] = [GAMEWEEK - 1, GAMEWEEK_MATCHES_MOST + 10];
+  await league.t.run(async (ctx) => {
+    for (let index = 0; index < played; index += 1)
+      await ctx.db.insert("fixtures", { code: MADE_UP_CODES + index, gameweek: earlier - (index % earlier), homeClubCode: HULL, awayClubCode: EVERTON, kickoff: LEAGUE_KICKOFF - HOUR_MS });
+  });
+  expect((await homeAt(league, LEAGUE_FULL_TIME_READ))?.thisGameweek?.gameweek).toBe(GAMEWEEK);
 });

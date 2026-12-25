@@ -34,6 +34,7 @@ import {
   selectClaimLabel,
   WAIVER_ORDER_TITLE,
   skippedIfWords,
+  teamGroupWords,
   withdrawWords,
 } from "../../../../src/myTeam/claims/words";
 import type { TeamSquad } from "../../../../src/myTeam/seam";
@@ -47,7 +48,7 @@ const THU = WED + DAY_MS;
 /** A run that is surely made, and one that is skipped if `gameweek` is still on at it. */
 const made = (at: number) => ({ at, skippedIf: null });
 const mayBeSkipped = (at: number, gameweek: number) => ({ at, skippedIf: gameweek });
-const player = (playerCode: number, playerName: string) => ({ playerCode, playerName, positions: ["W" as const], club: ARSENAL, seasonPoints: 20 });
+const player = (playerCode: number, playerName: string) => ({ playerCode, playerName, positions: ["W" as const], club: ARSENAL, recentPoints: 20 });
 const [SEMENYO, EZE, KUDUS, CALVERT_LEWIN, MBEUMO] = [player(1, "Semenyo"), player(2, "Eze"), player(3, "Kudus"), player(4, "Calvert-Lewin"), player(5, "Mbeumo")];
 
 const claim = (id: string, claimed: PendingClaim["claim"], drop: PendingClaim["drop"], run: number | PendingClaim["run"], team = "Team 1"): PendingClaim => ({
@@ -60,7 +61,7 @@ const claim = (id: string, claimed: PendingClaim["claim"], drop: PendingClaim["d
   run: typeof run === "number" ? made(run) : run,
 });
 const CLAIMS = [claim("c1", SEMENYO, CALVERT_LEWIN, WED), claim("c2", EZE, CALVERT_LEWIN, WED), claim("c3", KUDUS, MBEUMO, THU)];
-const squad = { teamName: "Team 1", lastGameweek: null, players: [{ code: 4, name: "Calvert-Lewin" }, { code: 5, name: "Mbeumo" }], unheld: [], squadMaximum: null, scheduleGameweeks: [], limits: [] } as unknown as TeamSquad;
+const squad = { teamName: "Team 1", lastGameweek: null, players: [{ code: 4, name: "Calvert-Lewin", positions: ["ST"], club: ARSENAL }, { code: 5, name: "Mbeumo", positions: ["W"], club: ARSENAL }], unheld: [], squadMaximum: null, scheduleGameweeks: [], limits: [] } as unknown as TeamSquad;
 
 const open = (data: MyTeamData = {}, session = manager) => openApp(MY_TEAM_TRANSACTIONS_PATH, session, { myTeam: { claims: CLAIMS, squad, ...data } });
 const claimRows = async (label = claimsTableLabel) =>
@@ -74,10 +75,10 @@ describe("the pending claims", () => {
     open();
 
     expect(await claimRows()).toEqual([
-      `${runGroupWords(made(WED))} 2 claims`,
+      `${runGroupWords(made(WED))} 2 bids`,
       "⋮⋮1WSemenyo ARS20WCalvert-Lewin ARS",
       `⋮⋮2WEze ARS20WCalvert-Lewin ARS${failsIfWords(1)}`,
-      `${runGroupWords(made(THU))} 1 claim`,
+      `${runGroupWords(made(THU))} 1 bid`,
       "⋮⋮1WKudus ARS20WMbeumo ARS",
     ]);
   });
@@ -85,7 +86,8 @@ describe("the pending claims", () => {
   it("heads the claimed player In and the drop Out, as the claim panel does (#1031)", async () => {
     open();
     const heads = within(await screen.findByRole("table", { name: claimsTableLabel })).getAllByRole("columnheader");
-    expect(heads.map((head) => head.textContent)).toEqual(["", "Rank", "Pos", "In", "Pts", "Out"]);
+    expect(heads.map((head) => head.textContent)).toEqual(["", "Priority", "Pos", "In", "Pts", "Out"]);
+    expect(heads[4].title).toBe("Points, last 6 gameweeks");
   });
 
   it("opens a claim's panel, which changes its drop, keeping its rank, moves it within its run and withdraws it", async () => {
@@ -98,7 +100,11 @@ describe("the pending claims", () => {
     expect(within(panel).getByRole("combobox", { name: "Out" })).toBeTruthy();
     expect(within(panel).getByRole("link", { name: playerCardWords })).toBeTruthy();
     expect((within(panel).getByRole("button", { name: moveDownWords }) as HTMLButtonElement).disabled).toBe(true);
-    await userEvent.selectOptions(within(panel).getByRole("combobox"), "Mbeumo");
+    const picker = within(panel).getByRole("combobox");
+    expect(within(picker).getAllByRole("option").slice(1).map((option) => option.textContent)).toEqual(["ST Calvert-Lewin, ARS", "W Mbeumo, ARS"]);
+    // The box draws who goes now as the rows do: his chip, his name, his club.
+    expect(picker.previousElementSibling?.previousElementSibling?.textContent).toBe("WCalvert-Lewin ARS");
+    await userEvent.selectOptions(picker, "W Mbeumo, ARS");
     expect(app.myTeam.claimChanges.changeDrop).toHaveBeenCalledWith(league.leagueId, "c2", 5);
     await userEvent.click(within(panel).getByRole("button", { name: moveUpWords }));
     expect(app.myTeam.claimChanges.rank).toHaveBeenCalledWith(league.leagueId, ["c2", "c1", "c3"]);
@@ -111,6 +117,24 @@ describe("the pending claims", () => {
     await userEvent.click(await screen.findByRole("button", { name: selectClaimLabel("Semenyo", ARSENAL.shortName) }));
     await userEvent.click(screen.getByRole("button", { name: withdrawWords }));
     expect((await screen.findByRole("alert")).textContent).toBe("Claims can't be put in now.");
+  });
+
+  it("says why a dragged order was refused, with no claim selected", async () => {
+    const refusal = "The order wasn't saved.";
+    open({ claimAnswer: refusal });
+    fireEvent.dragStart(await screen.findByRole("img", { name: dragHandleLabel("Eze") }));
+    fireEvent.drop(screen.getByRole("button", { name: selectClaimLabel("Semenyo", ARSENAL.shortName) }).closest("tr")!);
+    expect((await screen.findByRole("alert")).textContent).toBe(refusal);
+  });
+
+  it("still says why a withdrawal was refused once the claim settles and its panel closes", async () => {
+    const refusal = "That bid has already settled.";
+    const app = open({ claimAnswer: refusal });
+    await userEvent.click(await screen.findByRole("button", { name: selectClaimLabel("Semenyo", ARSENAL.shortName) }));
+    app.myTeam.usePendingClaims.mockImplementation(() => CLAIMS.slice(1));
+    await userEvent.click(screen.getByRole("button", { name: withdrawWords }));
+    expect((await screen.findByRole("alert")).textContent).toBe(refusal);
+    expect(screen.queryByRole("button", { name: withdrawWords })).toBeNull();
   });
 
   it("reorders a claim dragged by its handle onto another in its run, never into another run", async () => {
@@ -153,13 +177,13 @@ describe("the pending claims", () => {
     const app = open({ claims });
 
     expect(await claimRows()).toEqual([
-      `${runGroupWords(mayBeSkipped(WED, 12))} 2 claims`,
+      `${runGroupWords(mayBeSkipped(WED, 12))} 2 bids`,
       "⋮⋮1WSemenyo ARS20WMbeumo ARS",
       `⋮⋮2WKudus ARS20WMbeumo ARS${failsIfWords(1)}`,
-      `${runGroupWords(made(THU + 7 * DAY_MS))} 1 claim`,
+      `${runGroupWords(made(THU + 7 * DAY_MS))} 1 bid`,
       `⋮⋮1WEze ARS20${freePlaceWords}`,
     ]);
-    expect(runGroupWords(mayBeSkipped(WED, 12))).toBe("Run after GW12's last match");
+    expect(runGroupWords(mayBeSkipped(WED, 12))).toBe("Settles after GW12's last match");
     await userEvent.click(screen.getByRole("button", { name: selectClaimLabel("Kudus", ARSENAL.shortName) }));
     const panel = screen.getByRole("region", { name: claimPanelTitle(2) });
     expect(within(panel).getByText(runGroupWords(mayBeSkipped(THU, 12)))).toBeTruthy();
@@ -190,9 +214,9 @@ const runs = async (waivers: WaiversView, claims: PendingClaim[] = []) => {
 describe("the runs (#1031)", () => {
   it("count the manager's claims in each", async () => {
     expect(await runs({ ...NO_WAIVERS, runs: [made(WED), mayBeSkipped(THU, 12)], windowShuts: { gameweek: 12, at: THU } }, CLAIMS)).toEqual([
-      `${runWords(WED)}2 claims, next`,
-      `${runWords(THU)}1 claim, skipped if GW12 is still on`,
-      `${freeAgentsWords}From Wed 18:00 to the GW12 deadline`,
+      `${runWords(WED)}2 bids, next`,
+      `${runWords(THU)}1 bid, skipped if GW12 is still on`,
+      `${freeAgentsWords}From Wed 6pm to the GW12 deadline`,
     ]);
   });
 });
@@ -225,7 +249,7 @@ describe("before the league's draft is over (S08.1)", () => {
   it("once it is, marks the first run Next and says when free agency opens", async () => {
     expect(await runs({ ...NO_WAIVERS, runs: [made(WED)], windowShuts: { gameweek: 12, at: THU } })).toEqual([
       `${runWords(WED)}${nextRunWords}`,
-      `${freeAgentsWords}From Wed 18:00 to the GW12 deadline`,
+      `${freeAgentsWords}From Wed 6pm to the GW12 deadline`,
     ]);
   });
 });
@@ -235,7 +259,7 @@ describe("a midweek gameweek, its deadline before both runs (#1488)", () => {
     expect(await runs({ ...NO_WAIVERS, runs: [mayBeSkipped(WED, 12), mayBeSkipped(THU, 12)], windowShuts: { gameweek: 13, at: THU + 2 * DAY_MS } })).toEqual([
       `${runWords(WED)}${skippedIfWords(12)}`,
       `${runWords(THU)}${skippedIfWords(12)}`,
-      `${freeAgentsWords}From the first run after GW12's last match to the GW13 deadline`,
+      `${freeAgentsWords}From when bids settle after GW12's last match to the GW13 deadline`,
     ]);
     expect(skippedIfWords(12)).toBe("Skipped if GW12 is still on");
   });
@@ -250,7 +274,7 @@ describe("a midweek gameweek, its deadline before both runs (#1488)", () => {
   it("in the lock, names the gameweek under way", async () => {
     expect(await runs({ ...NO_WAIVERS, locked: true, resetsAfter: 12, runs: [mayBeSkipped(WED, 12)], windowShuts: { gameweek: 13, at: THU + 2 * DAY_MS } })).toEqual([
       `${runWords(WED)}${skippedIfWords(12)}`,
-      `${freeAgentsWords}From the first run after GW12's last match to the GW13 deadline`,
+      `${freeAgentsWords}From when bids settle after GW12's last match to the GW13 deadline`,
     ]);
   });
 });
@@ -289,9 +313,16 @@ describe("for the commissioner", () => {
     await userEvent.click(await screen.findByRole("radio", { name: claimsViewWords.everyTeam }));
     const rows = await claimRows(everyTeamTableLabel);
 
-    expect(rows[0]).toBe("Team 2 1st in the waiver order, 1 claim");
-    expect(rows[2]).toBe("Team 1 2nd in the waiver order, 3 claims");
+    expect(rows[0]).toBe(`Team 2 ${teamGroupWords(1, 1)}`);
+    expect(rows[2]).toBe(`Team 1 ${teamGroupWords(2, 3)}`);
     expect(screen.queryByRole("img", { name: dragHandleLabel("Eze") })).toBeNull();
+  });
+
+  it("S08.31 opens on every team's claims when the address asks, as the Waivers panel's See them › does", async () => {
+    openApp(`${MY_TEAM_TRANSACTIONS_PATH}?claims=everyTeam`, runner, { myTeam: { claims: [...CLAIMS, theirs], squad, waivers } });
+    const rows = await claimRows(everyTeamTableLabel);
+
+    expect(rows[0]).toBe(`Team 2 ${teamGroupWords(1, 1)}`);
   });
 });
 

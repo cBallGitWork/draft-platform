@@ -22,7 +22,7 @@ const team = (...instructions: string[]): VidiprinterTeam => ({ scoring: { instr
 
 /** Rice in midfield, his record whole, ninety minutes played, under `picked`. */
 const rice = (stats: Record<string, number>, picked: VidiprinterTeam | undefined): Map<number, VidiprinterPlayer> =>
-  new Map([[RICE, { name: "Rice", cell: MIDFIELD, role: undefined, inLineup: true, team: picked, inMatch: new Map([[MATCH, { stats: { minutes: 90, ...stats }, played: true, points: 0 }]]) }]]);
+  new Map([[RICE, { name: "Rice", cell: MIDFIELD, role: undefined, line: undefined, inLineup: true, team: picked, inMatch: new Map([[MATCH, { stats: { minutes: 90, ...stats }, played: true, points: 0 }]]) }]]);
 
 const step = (stat: string, from: number, to: number, minute: number): StoredStep => ({ playerCode: RICE, stat, from, to, minutes: minute, minute });
 
@@ -47,7 +47,7 @@ test("no line for an instruction his team didn't pick, nor for a man in no lineu
 });
 
 test("a card's line shows its instruction's move on a line of its own, above it", () => {
-  const card = { sourceId: 7, text: "54' YELLOW Rice", minute: 54, addedMinute: 0, type: "yellow card", playerCodes: [RICE] };
+  const card = { sourceId: 7, text: "54' YELLOW Rice", minute: 54, addedMinute: 0, type: "yellow card", playerCodes: [RICE] }; // one-home-ok: the feed's event type, not words on screen
   expect(shown(rice({ yellow_cards: 1 }, team("getItWide", "getStuckIn")), { lines: [card] })).toEqual([
     "54' Rice: Get stuck in | −2",
     "54' YELLOW Rice | −1",

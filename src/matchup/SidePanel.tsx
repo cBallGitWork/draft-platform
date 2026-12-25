@@ -19,7 +19,7 @@ export function SidePanel({ side, picking }: { side: MatchupSide; picking: Picki
   const [runsShown, setRunsShown] = useState(true);
   if (side.kind === LEAGUE_AVERAGE) {
     return (
-      <Panel title={leagueAverageWords} namesTeam>
+      <Panel title={leagueAverageWords} namesTeam level>
         <PanelNote>{averageWords}</PanelNote>
       </Panel>
     );
@@ -34,11 +34,11 @@ export function SidePanel({ side, picking }: { side: MatchupSide; picking: Picki
   const aside = (
     <span className="flex items-center gap-3">
       <RunsSwitch shown={runsShown} onChange={setRunsShown} />
-      <span className="text-derived">{side.formation ?? customFormationWords}</span>
+      <span className="border-plate-rule text-derived lg:border-l lg:pl-3">{side.formation ?? customFormationWords}</span>
     </span>
   );
   return (
-    <Panel title={title} aside={aside}>
+    <Panel title={title} aside={aside} level>
       <SidePitch side={side} picking={picking} runsShown={runsShown} />
     </Panel>
   );

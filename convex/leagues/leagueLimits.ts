@@ -3,8 +3,12 @@
 /** How many teams a league may hold (spec/13, Creating a league). */
 export const FEWEST_TEAMS = 2;
 export const MOST_TEAMS = 20;
+/** How many a new league is offered, and a test league has (spec/13 S13.15). */
+export const USUAL_TEAMS = 8;
 /** How long a team's name may be (spec/13, Teams). */
 export const TEAM_NAME_MAX = 30;
+/** How long a manager's display name may be, an emoji counting as one (spec/25 S25.3). */
+export const DISPLAY_NAME_MAX = 30;
 /** How long a league's name may be: the same as a team's (Craig, 22 Oct 2026). */
 export const LEAGUE_NAME_MAX = TEAM_NAME_MAX;
 /** The most colours a team holds (spec/12 S12.32): the first required, two more optional. */
@@ -18,6 +22,9 @@ export const MOST_IN_SQUAD = 25;
 /** Whether a squad holds more than MOST_IN_SQUAD: the one check a claim, a pickup and a trade
  *  are refused on, whatever the league's own maximum. */
 export const overMostInSquad = (squad: readonly unknown[]): boolean => squad.length > MOST_IN_SQUAD;
+/** Whether a squad of `size` holds as many as the league allows, `maximum` (MOST_IN_SQUAD with no
+ *  limit), so a bid or a signing must name who goes (`S08.19`): the server's check and the screens'. */
+export const squadIsFull = (size: number, maximum: number | null): boolean => size >= (maximum ?? MOST_IN_SQUAD);
 /** The Premier League's clubs, a fixed fact of the competition: a club maximum times these is the
  *  most players a squad can draw on, so a squad maximum above it is refused when saved (#1462). */
 export const PREMIER_LEAGUE_CLUBS = 20;

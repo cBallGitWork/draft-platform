@@ -2,8 +2,8 @@
 
 Routes: My team's Transactions tab (`/team/transactions`, checked on
 `/team/transactions?preview=manager`), and League settings' Waivers tab
-(`/leagues/$leagueId/settings`, checked on
-`/leagues/preview-pro-league/settings?preview=commissioner`). For #1200, stories 2 and 3.
+(`/commissioner/settings`, checked on `/commissioner/settings?preview=commissioner`; it was
+/leagues/$leagueId/settings until that page went, #3209). For #1200, stories 2 and 3.
 
 ## The pictures
 
@@ -21,7 +21,7 @@ Routes: My team's Transactions tab (`/team/transactions`, checked on
 - His answers on #1200 (6 Nov 2026): a change of order type applies at once, from today's order
   (since replaced by S03.11, 18 Nov 2026: a change counts from the next gameweek, which starts at
   its deadline; the picture's hint now says it in the built screen's words, "counts from the next
-  deadline, from the order as it stands then", a note fix Craig asked for on #2772, 2 Dec 2026);
+  deadline, from the order as it stands then", a note fix Craig asked for on #2772, 2 Dec 2026; `1440-settings.png` redrawn with it, Craig: "Approve", 10 Dec 2026);
   everyone sees the whole waiver order; a claim's drop can be changed, and the claim keeps its rank;
   Scouting shows the run that can first take a player on waivers.
 - He asked Claude to check other fantasy sites. ESPN keeps pending claims on My Team, where you

@@ -22,6 +22,7 @@ const player = (code: number, name: string, club: ListedPlayer["club"], position
   positions,
   ownerTeamName,
   onWaivers: null,
+  positioned: true,
   seasonPoints: null,
   points: null,
   figures: NO_FIGURES,

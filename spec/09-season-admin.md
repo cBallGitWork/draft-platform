@@ -33,6 +33,10 @@ From `/grill the auto team and fixture edits` (5 Nov 2026).
   on, and handing a team to a new manager switches it off.
 - A manager switching it on himself can name a gameweek it ends after, like CM's holiday.
 - The table and the matchup mark a team on the auto team ("ok").
+- When a deadline passes while a league's draft is still running, the auto team sets no lineups for
+  that gameweek and no deadline letter goes out (`spec/16`), as squads aren't finished (Craig,
+  23 Dec 2026, on #3491: "yes" to Claude's recommendation). A manager's switch set to end after
+  that gameweek still ends then (Craig, 24 Dec 2026, on #3491: "Ends after Gameweek 12"). `S09.15`
 
 ## Fixture edits
 
@@ -72,4 +76,5 @@ From the awards grill (Craig, 18 Nov 2026).
 - Players still level after points per game share Player of the Season: Mail names each, and
   each is stored as a winner (Craig, 26 Nov 2026, on #2678). `S09.14`
 - Each team's page lists the awards it has won ("Manager of the Month, Oct"); a league history
-  page is not settled ("On the team's page"). `S09.8`
+  page is not settled ("On the team's page"). A team's page and My team's header show the three
+  newest, with "and 4 more" opening the full list (Craig, 10 Dec 2026, on #2905). `S09.8`

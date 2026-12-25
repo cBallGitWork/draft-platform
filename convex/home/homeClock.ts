@@ -8,10 +8,11 @@ import { scoredGameweeksOf } from "../gameweeks/usedGameweeks";
 import { gameModeOf } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { GAMEWEEK_MATCHES_MOST } from "../shared/fixtures";
+import { premierLeagueOnly } from "../shared/competitions";
+import { CURRENT_FIXTURES_MOST } from "../football/matches/fixtures";
 import { memberOf } from "../shared/leagueAccess";
 import { HOUR_MS } from "../shared/time";
-import { statusOf } from "../stats/matchStats";
+import { statusOf } from "../stats/matchRecordReads";
 import { scheduleOf } from "../table/playedFixtures";
 import { heldClock, NEAR_BEFORE_MS, type HeldClock } from "./homeAt";
 
@@ -51,7 +52,8 @@ async function nearMatches(ctx: QueryCtx, hour: number, margins: HeldClock["marg
   const near = await takeAllOrThrow(
     ctx.db
       .query("fixtures")
-      .withIndex("by_kickoff", (q) => q.gt("kickoff", hour - NEAR_BEFORE_MS - margins.afterMs).lte("kickoff", hour + HOUR_MS + margins.beforeMs)),
+      .withIndex("by_kickoff", (q) => q.gt("kickoff", hour - NEAR_BEFORE_MS - margins.afterMs).lte("kickoff", hour + HOUR_MS + margins.beforeMs))
+      .filter(premierLeagueOnly),
     NEAR_MATCHES_MOST,
     `More than ${NEAR_MATCHES_MOST} matches kick off near ${hour}, so league home's matchday would be cut short`,
   );
@@ -64,6 +66,6 @@ async function nearMatches(ctx: QueryCtx, hour: number, margins: HeldClock["marg
   );
 }
 
-/** The most matches kicking off in the few days around a matchday: a gameweek's, with room. More
- *  throws, never a silent cut. */
-const NEAR_MATCHES_MOST = GAMEWEEK_MATCHES_MOST;
+/** The most matches kicking off in the few days around a matchday: a season's, as test mode plays
+ *  gameweek after gameweek in one day (S20.26). More throws, never a silent cut. */
+const NEAR_MATCHES_MOST = CURRENT_FIXTURES_MOST;

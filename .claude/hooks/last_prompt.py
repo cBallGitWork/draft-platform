@@ -20,6 +20,13 @@ STATE_DIR = Path(tempfile.gettempdir()) / "draft-last-prompt"
 PROMPT_BYTES = 4000
 NOTICE_TAGS = ("system-reminder", "task-notification", "agent-message", "side-sessions-event", "ci-monitor-event")
 NOTICE = re.compile(r"<(%s)\b[^>]*>.*?</\1[^>]*>" % "|".join(NOTICE_TAGS), re.S)
+# Another session's message, with the lines the app writes before and after it. To the last closing tag, as the
+# message can quote one: dropping words of Craig's asks him again, keeping a session's would let it give his go.
+PEER = re.compile(
+    r"(?:Another Claude session sent a message:\s*)?<cross-session-message\b.*</cross-session-message[^>]*>"
+    r"(?:\s*This came from another Claude session\b[^\n]*)?",
+    re.S,
+)
 
 
 def state_file(session):
@@ -27,9 +34,9 @@ def state_file(session):
 
 
 def own_words(prompt):
-    """The prompt without the app's notices (a finished background task, an agent's report), which arrive as
-    prompts but aren't Craig's: one must never stand in for his latest message (CTO review, 5 Nov 2026)."""
-    return NOTICE.sub("", prompt).strip()
+    """The prompt without the app's notices (a finished background task, an agent's or another session's message),
+    which arrive as prompts but aren't Craig's: one must never stand in for his latest message (CTO review, 5 Nov 2026)."""
+    return NOTICE.sub("", PEER.sub("", prompt)).strip()
 
 
 def remember(session, prompt):

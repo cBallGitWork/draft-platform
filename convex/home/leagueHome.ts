@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { hasBegun, liveScoresIn, SCREEN_READ, type TeamScores } from "../gameweekScorer/gameweekScores";
 import { seasonRules } from "../rules/rulesHistory";
-import { commentary, heldCommentary } from "../matchup/matchupShape";
+import { heldHomeCommentary, homeCommentary } from "../matchup/matchupShape";
 import { gameModeOf } from "../rules/gameMode";
 import { leagueRulesShape } from "../rules/leagueRulesShape";
 import { pinnedLetter, tradedSide } from "../schema";
@@ -14,15 +14,16 @@ import { gameweekVidiprinter, matchdayOfLines } from "../table/liveScores";
 import { scoredFixtures } from "../table/sentTables";
 import { formOf, RESULTS } from "../table/standings";
 import { gamesOf } from "../table/teamGames";
-import { draftIsOver, draftOf } from "../draft/draftRow";
-import { askStanding } from "../leagues/commissionerAsks";
-import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
+import { draftOf } from "../draft/draftRow";
+import { askStanding, askStandingShape } from "../leagues/commissionerAsks";
+import { deadlineOf, leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { gameweekDeadline } from "../gameweeks/nextGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { lastPlayedGameweek, scoredGameweeksOf } from "../gameweeks/usedGameweeks";
-import { shownRows, TICKER_MOST } from "./glance";
+import { moveGameweekOf, shownRows, TICKER_MOST } from "./glance";
 import { heldRecap, homeRecap, shownRecap } from "./recaps";
-import { yourGameweek, yourGameweekOf } from "./yourGameweek";
+import { draftToCome } from "./runLeague";
+import { flaggedStarter, lineupOf, yourGameweek, yourGameweekOf } from "./yourGameweek";
 
 // League home (spec/12, League home; #387): the glance (this gameweek's head-to-heads, scored once
 // begun, the table and each team's form), the league's latest squad moves from its events (Mail's,
@@ -54,6 +55,8 @@ const homeRow = v.object({
 
 const playerMove = v.object({
   at: v.number(),
+  /** The gameweek it was made for (glance.ts's `moveGameweekOf`); null once none is to come. */
+  gameweek: v.union(v.number(), v.null()),
   kind: playerMoveKind,
   playerName: v.string(),
   teamName: v.string(),
@@ -65,6 +68,7 @@ const playerMove = v.object({
  *  went to and what came back. */
 const tradeMove = v.object({
   at: v.number(),
+  gameweek: playerMove.fields.gameweek,
   kind: v.literal("tradeMade"),
   fromTeamName: v.string(),
   toTeamName: v.string(),
@@ -99,7 +103,7 @@ export const leagueHome = v.object({
   nextDeadline: v.union(gameweekDeadline, v.null()),
   /** While one of the gameweek's matchdays is open, its Vidiprinter: newest first, only the lines
    *  that move a head-to-head, so no full-time line; null while the home is quiet. */
-  matchday: v.union(v.null(), v.object({ gameweek: v.number(), commentary })),
+  matchday: v.union(v.null(), v.object({ gameweek: v.number(), commentary: homeCommentary })),
   /** The rows league home shows (glance.ts's `shownRows`), in the table's order. */
   table: v.array(homeRow),
   /** How many teams the whole table has. */
@@ -115,13 +119,13 @@ export const leagueHome = v.object({
   /** In a league with no commissioner, where the reader, a manager in it, stands on asking to be
    *  its commissioner (commissionerAsks.ts's `askStanding`), for Run the league (S01.2): null once
    *  it has one, or for someone running no team in it. */
-  askToRun: v.union(v.null(), v.object({ asked: v.boolean() })),
+  askToRun: v.union(v.null(), askStandingShape),
 });
 export type LeagueHome = Infer<typeof leagueHome>;
 
 /** The league's latest TICKER_MOST squad moves, newest first: that many of each kind read, by the
  *  index, so no other event is read. */
-async function latestSquadMoves(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Infer<typeof squadMove>[]> {
+async function latestSquadMoves(ctx: QueryCtx, leagueId: Id<"leagues">, gameweekOf: (at: number) => number | null): Promise<Infer<typeof squadMove>[]> {
   const ofEachKind = await Promise.all(
     LISTED_MOVES.map((kind) =>
       ctx.db
@@ -140,10 +144,10 @@ async function latestSquadMoves(ctx: QueryCtx, leagueId: Id<"leagues">): Promise
       if (!isListedMove(event)) throw new Error(`League event ${_id} is a ${event.kind}, not a listed squad move`);
       if (event.kind === "tradeMade") {
         const { kind, fromTeamName, toTeamName, gives, gets } = event;
-        return { at, kind, fromTeamName, toTeamName, gives, gets };
+        return { at, gameweek: gameweekOf(at), kind, fromTeamName, toTeamName, gives, gets };
       }
       const fromTeamName = event.kind === "playerMoved" ? event.fromTeamName : null;
-      return { at, kind: event.kind, playerName: event.playerName, teamName: event.teamName, fromTeamName };
+      return { at, gameweek: gameweekOf(at), kind: event.kind, playerName: event.playerName, teamName: event.teamName, fromTeamName };
     });
 }
 
@@ -164,14 +168,15 @@ export const ofLeague = query({
     const form = formOf(gameModeOf(rules), teamIds, schedule, scores);
     const mine = team?._id ?? null;
     const thisGameweek = current ? { gameweek: current.gameweek, fixtures: scoredFixtures(current, results, named), byes: current.byes.map(named) } : null;
-    const deadlineIn = gameweek === null ? null : await leagueDeadlineOf(ctx, leagueId);
+    const deadlines = await leagueDeadlines(ctx, leagueId);
+    const deadlineIn = deadlineOf(deadlines);
     const following = gameweek === null ? undefined : (await gameweeksOf(ctx, league, schedule, gameModeOf(rules).hasMatchups)).find((each) => each > gameweek);
     return {
       format: rules.format,
       stage: await stageOf(ctx, league, gameweek, results),
       thisGameweek,
-      deadline: gameweek !== null && deadlineIn ? deadlineIn(gameweek) : null,
-      nextDeadline: following !== undefined && deadlineIn ? { gameweek: following, deadline: deadlineIn(following) } : null,
+      deadline: gameweek === null ? null : deadlineIn(gameweek),
+      nextDeadline: following === undefined ? null : { gameweek: following, deadline: deadlineIn(following) },
       table: shownRows(table.map(({ team, ...row }) => ({ teamId: team, ...row })), mine).map((row) => ({
         position: row.position,
         teamId: row.teamId,
@@ -185,19 +190,32 @@ export const ofLeague = query({
         mine: row.teamId === mine,
       })),
       teams: teamIds.length,
-      squadMoves: await latestSquadMoves(ctx, leagueId),
+      squadMoves: await latestSquadMoves(ctx, leagueId, moveGameweekOf(league, deadlines)),
       pinnedLetter: league.pinnedLetter ?? null,
       recap: await homeRecap(ctx, leagueId, results),
-      yours: team ? await yourGameweekOf(ctx, leagueId, team, current && { gameweek: current.gameweek, opponents: opponentsIn(current, team._id) }) : null,
+      // Total points draws no head-to-heads, so his team meets no one in its gameweek (S12.39).
+      yours: team ? await yourGameweekOf(ctx, leagueId, team, gameweek === null ? undefined : { gameweek, opponents: current ? opponentsIn(current, team._id) : [] }, season, deadlines) : null,
       askToRun: await askStanding(ctx, league, email),
     };
   },
 });
 
-/** Where the league's season stands with `gameweek` shown: its draft until that is over; over once
- *  `gameweek` is the last it plays and every team's score in it is final, in either format. */
+/** The reader's flagged starters in `gameweek`, as `ofLeague` sends them, for Mail's Needs you
+ *  (S16.7), so an open Mail doesn't read the rest of league home; none for someone running no team. */
+export const flaggedStarters = query({
+  args: { leagueId: v.id("leagues"), gameweek: v.number() },
+  returns: v.array(flaggedStarter),
+  handler: async (ctx, { leagueId, gameweek }) => {
+    const { team } = await memberOf(ctx, leagueId);
+    return team ? (await lineupOf(ctx, leagueId, team._id, gameweek)).flagged : [];
+  },
+});
+
+/** Where the league's season stands with `gameweek` shown: its draft until that is over
+ *  (runLeague.ts's `draftToCome`); over once `gameweek` is the last it plays and every team's score
+ *  in it is final, in either format. */
 async function stageOf(ctx: QueryCtx, league: Doc<"leagues">, gameweek: number | null, results: ReadonlyMap<number, TeamScores>): Promise<Infer<typeof homeStage>> {
-  if (!(await draftIsOver(ctx, league._id))) {
+  if (await draftToCome(ctx, league._id)) {
     const draft = await draftOf(ctx, league._id);
     return { kind: "draft", startsAt: draft?.started?.at ?? draft?.startsAt ?? null };
   }
@@ -226,7 +244,7 @@ const opponentsIn = (drawn: Parameters<typeof scoredFixtures>[0], teamId: Id<"te
  *  `clockAt` says which. Its delay is a moment (commentaryAt.ts). */
 export const matchdayOf = query({
   args: { leagueId: v.id("leagues"), gameweek: v.number(), fixtureCodes: v.array(v.number()) },
-  returns: heldCommentary,
+  returns: heldHomeCommentary,
   handler: async (ctx, { leagueId, gameweek, fixtureCodes }) => {
     const { league } = await memberOf(ctx, leagueId);
     const season = await seasonRules(ctx, leagueId);

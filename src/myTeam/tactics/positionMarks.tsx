@@ -1,5 +1,5 @@
 import { playsCell, positionOfSlot, type Cell } from "../../../convex/lineup/pitch";
-import type { Position } from "../../../convex/positions/positionTables";
+import { shownPosition, type Position } from "../../../convex/positions/positionTables";
 import type { SquadMember } from "./lineupEdits";
 import { flaggedMarkLabel, outOfPositionMarkLabel } from "./words";
 
@@ -25,7 +25,7 @@ const labelOf = (mark: PositionMark) => (mark.kind === "flagged" ? flaggedMarkLa
 export function PositionMarks({ marks }: { marks: readonly PositionMark[] }) {
   return marks.map((mark) => (
     <span key={`${mark.kind} ${mark.position}`} title={labelOf(mark)} className="ml-1 inline-block min-w-chip bg-event px-1 text-center font-bold text-ground">
-      <span aria-hidden="true">{mark.position}</span>
+      <span aria-hidden="true">{shownPosition(mark.position)}</span>
       <span className="sr-only">{labelOf(mark)}</span>
     </span>
   ));

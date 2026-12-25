@@ -7,6 +7,7 @@ import { JULY, seasonStartYear } from "../../../convex/shared/time";
 import { STARS_READ_MOST, starsLookup, starsLookupErrors, starsLookupIn, starsReadRefusals } from "../../../convex/stars/playerStars";
 import { NO_DATA, UNSURE, type Stars } from "../../../convex/stars/starsShape";
 import { COMMISSIONER, actingAs, freshLeague, type TestConvex, ANN, BOB } from "../../support/convex/leagues.harness";
+import { insertRound } from "../../support/convex/footballRows.harness";
 import { fakeClaude } from "../../support/convex/scouts.harness";
 import { elapse, expectRefused } from "../../support/convex/test.harness";
 import { BLANK, NEWCOMER, SCORER, STEADY, UNUSED, holdStarsPlayers, refreshEveryone } from "../../support/convex/stars.harness";
@@ -32,9 +33,7 @@ beforeEach(async () => {
 
 /** Holds a gameweek of the season starting in `season`: the newest held is the server's season. */
 const holdSeason = (season: number) =>
-  t.run(async (ctx) => {
-    await ctx.db.insert("gameweeks", { season, number: 1, deadline: Date.UTC(season, JULY + 1, 1) });
-  });
+  t.run((ctx) => insertRound(ctx, { season, number: 1, deadline: Date.UTC(season, JULY + 1, 1) }));
 
 const inAnnsSquad = (...codes: number[]) =>
   t.run(async (ctx) => {
@@ -127,7 +126,7 @@ describe("who is shown whose stars (spec/19, Role stars)", () => {
 
   test("with no season held yet, only his squad's are shown", async () => {
     await t.run(async (ctx) => {
-      for (const { _id } of await ctx.db.query("gameweeks").collect()) await ctx.db.delete("gameweeks", _id);
+      for (const { _id } of await ctx.db.query("rounds").collect()) await ctx.db.delete("rounds", _id);
     });
     await inAnnsSquad(STEADY.code);
     await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerCode: SCORER.code });

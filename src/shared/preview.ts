@@ -4,6 +4,7 @@
 
 import type { Id } from "../../convex/_generated/dataModel";
 import { MOST_TEAMS } from "../../convex/leagues/leagueLimits";
+import type { TeamColour } from "../../convex/shared/teamColours";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { gameModeOf } from "../../convex/rules/gameMode";
@@ -56,7 +57,29 @@ export const previewTeamNames: readonly string[] = previewAtLimits
   ? limitsTeamNames
   : ["Saka Potatoes", "Kroos Control", "Lingard Franca", "Neville Wears Prada", "Team 5", "Murder on Zidane's Floor", "Dinamo Kiev Leave", "Haaland Oates", "Expected Toulouse"];
 
-/** The preview's twenty Premier League clubs, each by its real FPL `code`, so its crest and colours
+/** Each Pro League team's manager's display name, by team name (spec/25 S25.12): the preview
+ *  manager's own first; at the limits, each as long as a display name may be, its team's name. */
+const MANAGER_NAMES = ["manager", "kroosy", "franca", "nev", "teamfive", "zizou", "kievleave", "hallandoates", "xtoulouse"];
+export const previewManagerNames: Readonly<Record<string, string>> = Object.fromEntries(
+  previewTeamNames.map((team, index) => [team, previewAtLimits ? team : MANAGER_NAMES[index]]),
+);
+
+/** Each Pro League team's colours (spec/12 S12.32), by its place in previewTeamNames; Team 5 has
+ *  none yet. Murder on Zidane's Floor, the matchup's opponent, is red, too close to the preview
+ *  manager's claret, so its half shows its white (S12.27). */
+export const previewTeamColours: readonly (readonly TeamColour[])[] = [
+  ["claret", "skyBlue"],
+  ["royalBlue", "white"],
+  ["orange", "black"],
+  ["pink", "black"],
+  [],
+  ["red", "white"],
+  ["green", "white", "black"],
+  ["yellow", "navy"],
+  ["purple"],
+];
+
+/** The preview's twenty Premier League clubs, each by its real FPL `code`, so its mark and colours
  *  are its own (#840): the Premier League section plays them, and every other preview's men are
  *  theirs. */
 const CLUB_ROWS = [
@@ -105,7 +128,7 @@ export const proLeague: LeagueSummary = {
   roles: ["manager"],
   powers: managerPowers,
   teamName: previewTeamNames[0],
-  teamColours: ["claret", "skyBlue"],
+  teamColours: [...previewTeamColours[0]],
   teams: previewTeamNames.length,
   maxTeams: previewAtLimits ? MOST_TEAMS : 12,
   unsentCommissionerLink: null,
@@ -132,6 +155,8 @@ const managerInMiniBeta: LeagueSummary = { ...miniBeta, roles: ["manager"], powe
 export const manager = {
   signedIn: true,
   email: "manager@example.com",
+  displayName: "manager",
+  emailsOff: [],
   isAdmin: false,
   inLeague: true,
   leagues: [proLeague, managerInMiniBeta],

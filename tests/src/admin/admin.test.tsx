@@ -1,84 +1,103 @@
 // The admin's dashboard (#87; spec/06 The admin oversees them): reached from Your leagues by the
 // admin alone; the queue of new signings and starts waiting; approving a club; how starts count;
-// and correcting any player's positions.
+// the tabs and what waits on each; and correcting any player's positions.
 
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { admin, commissioner, expectNotOffered, expectSentToLeagues, openApp } from "../../support/src/shell.harness";
+import { pressAndSayYes } from "../../support/src/confirm";
 import type { AdminData } from "../../support/src/admin.harness";
 import { EMPTY_QUEUE } from "../../support/src/admin.harness";
-import { descriptionOf } from "../../support/src/describedBy";
-import { ADMIN_PATH } from "../../../src/admin/paths";
+
+import { ADMIN_PATH, ADMIN_SETTINGS_PATH } from "../../../src/admin/paths";
 import { thresholdRefusals } from "../../../convex/positions/positionSettings";
-import { STARTS_FOR_A_POSITION } from "../../../convex/positions/positions";
+import { ADMIN_TITLE, adminTabsLabel, clubsTabWords, loadingWords, matchesTabWords, positionsTabWords, saveWords, searchingWords, tabWaitingLabel, testTabWords } from "../../../src/admin/words";
 import {
-  ADMIN_TITLE,
+  allWords,
+  approveClubAsked,
   approveClubWords,
-  approveLabel,
+  approveStartsWords,
+  areaLabel,
   clubLabel,
-  confirmLabel,
-  changesTitle,
-  findHint,
-  findLabel,
-  findTitle,
-  flagAfterLabel,
-  flaggedTitle,
+  clubWaitingWords,
+  confirmLabelWords,
+  filterWords,
+  findAnyWords,
+  flaggedChipWords,
   flaggedWords,
-  foundListLabel,
+  giveLabel,
+  keepWords,
   labelWords,
-  loadingWords,
-  newSigningsTitle,
-  noChangesWords,
-  noNewSigningsWords,
-  noWaitingWords,
-  positionsListLabel,
-  proposalsWords,
-  removeAfterLabel,
-  removeLabel,
-  removedTitle,
-  removedWords,
-  saveThresholdsWords,
-  searchingWords,
-  setLabel,
-  setWords,
-  switchModeWords,
-  waitingHint,
-  waitingTitle,
   noAreaWords,
-  unplacedAreaLabel,
-} from "../../../src/admin/words";
-import { AREA_WORDS } from "../../../src/shared/words";
+  nothingWaitingWords,
+  openPlayerLabel,
+  positionsListLabel,
+  proposedWords,
+  removedWords,
+  removeLabel,
+  setAreaLabel,
+  setAreaWords,
+  setPositionLabel,
+  startsTableLabel,
+  waitingTitle,
+} from "../../../src/admin/positionsTab/words";
+import { cancelWords } from "../../../src/shared/controls/words";
+import { countAtOnceAsked, flagAfterLabel, removeAfterLabel, switchModeWords, thresholdsTitle } from "../../../src/admin/settingsTab/words";
+import { AREA_WORDS, noneFoundWords } from "../../../src/shared/words";
+import { dayWords } from "../../../src/shared/when/words";
 import { refusals } from "../../../convex/shared/leagueAccess";
 
-const ARSENAL = { code: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" as const } };
-const NEWCASTLE = { code: 4, name: "Newcastle", colours: { primary: "#241F20", secondary: "#FFFFFF", pattern: "stripes" as const } };
-const LEEDS = { code: 7, name: "Leeds", colours: { primary: "#FFFFFF", secondary: "#1D428A", pattern: "plain" as const } };const STEUR = { code: 1, name: "Steur", fullName: "Jacob Steur", clubCode: NEWCASTLE.code, label: "Centre Central Midfielder" };
-const BARNES = { code: 2, name: "Barnes", fullName: "Harvey Barnes", clubCode: NEWCASTLE.code, proposals: ["W" as const] };
-const WOLTEMADE = { code: 3, name: "Woltemade", fullName: "Nick Woltemade", clubCode: NEWCASTLE.code };
-const DATA: AdminData = {
+const ARSENAL_CLUB = { code: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" as const } };
+const NEWCASTLE_CLUB = { code: 4, name: "Newcastle", colours: { primary: "#241F20", secondary: "#FFFFFF", pattern: "stripes" as const } };
+const LEEDS = { code: 7, name: "Leeds", colours: { primary: "#FFFFFF", secondary: "#1D428A", pattern: "plain" as const } };
+const STEUR = { code: 1, name: "Steur", fullName: "Jacob Steur", clubCode: NEWCASTLE_CLUB.code };
+const BARNES = { code: 2, name: "Barnes", fullName: "Harvey Barnes", clubCode: NEWCASTLE_CLUB.code };
+const WOLTEMADE = { code: 3, name: "Woltemade", fullName: "Nick Woltemade", clubCode: NEWCASTLE_CLUB.code };
+const GORDON = { code: 5, name: "Gordon", fullName: "Anthony Gordon", clubCode: NEWCASTLE_CLUB.code };
+const NOT_WAITING = { code: 6, name: "Saka", fullName: "Bukayo Saka", clubCode: ARSENAL_CLUB.code };
+const OKAFOR = { code: 9, name: "Okafor", fullName: "Chidi Okafor", clubCode: NEWCASTLE_CLUB.code };
+const LABEL = "Centre Central Midfielder";
+const THRESHOLDS = { flagAfter: 3, removeAfter: 6 };
+const PROPOSED = [{ position: "ST" as const, starts: 4 }];
+const THIS_SEASON = Date.now();
+const DATA = {
   queue: {
-    newSignings: [STEUR],
-    waiting: [BARNES],
-    flagged: [{ ...WOLTEMADE, position: "ST", startsElsewhere: 4 }],
-    removed: [{ code: 5, name: "Gordon", fullName: "Anthony Gordon", clubCode: NEWCASTLE.code, position: "W" }],
-    clubs: [ARSENAL, NEWCASTLE],
+    newSignings: [{ ...STEUR, positions: ["CM"], label: LABEL }],
+    unplaced: [{ ...OKAFOR, positions: [] }],
+    waiting: [{ ...BARNES, positions: ["W"], proposals: PROPOSED }],
+    flagged: [{ ...WOLTEMADE, positions: ["CAM", "ST"], position: "ST", startsElsewhere: 4 }],
+    removed: [{ ...GORDON, positions: ["CM"], position: "W" }],
+    clubs: [ARSENAL_CLUB, NEWCASTLE_CLUB],
     approveMode: "proposals",
-    thresholds: { flagAfter: 3, removeAfter: 6 },
+    thresholds: THRESHOLDS,
   },
-  found: [
-    {
-      ...WOLTEMADE,
+  found: [{ ...NOT_WAITING, positions: [{ position: "W", source: "starts", confirmed: true, flaggedElsewhere: null }], unplacedArea: null }],
+  panels: {
+    [STEUR.code]: { label: LABEL, positions: [{ position: "CM", source: "label", confirmed: false, flaggedElsewhere: null }] },
+    [BARNES.code]: {
+      positions: [{ position: "W", source: "starts", confirmed: true, flaggedElsewhere: null }],
+      proposals: ["ST"],
+      starts: [
+        { position: "W", starts: 9, last: { kickoff: THIS_SEASON, gameweek: 9 } },
+        { position: "ST", starts: 4, last: { kickoff: Date.UTC(2020, 4, 5, 12), gameweek: 30 } },
+      ],
+    },
+    [WOLTEMADE.code]: {
       positions: [
         { position: "ST", source: "starts", confirmed: true, flaggedElsewhere: 4 },
         { position: "CAM", source: "label", confirmed: false, flaggedElsewhere: null },
       ],
-      unplacedArea: null,
     },
-  ],
-};
+    [GORDON.code]: { positions: [{ position: "CM", source: "admin", confirmed: true, flaggedElsewhere: null }], removed: ["W"] },
+    [NOT_WAITING.code]: { positions: [{ position: "W", source: "starts", confirmed: true, flaggedElsewhere: null }] },
+  },
+} satisfies AdminData;
 const openDashboard = (data: AdminData = DATA) => openApp(ADMIN_PATH, admin, { admin: data });
+const openSettingsTab = () => openApp(ADMIN_SETTINGS_PATH, admin, { admin: DATA });
+/** The panel the thresholds are typed and saved in. */
+const thresholdsPanel = async () => within(await screen.findByRole("region", { name: thresholdsTitle }));
 
 describe("reaching the dashboard", () => {
   it("the admin opens it from Your leagues", async () => {
@@ -94,168 +113,250 @@ describe("reaching the dashboard", () => {
   });
 });
 
-describe("the queue", () => {
-  it("#87 Done: a new signing shows his label and links to read up on him, and Confirm approves him", async () => {
-    const app = openDashboard();
-    const signings = await screen.findByRole("list", { name: newSigningsTitle });
-    expect(within(signings).getByText(labelWords(STEUR.label))).toBeTruthy();
-    const links = within(signings).getAllByRole("link");
-    expect(links.map((link) => link.textContent)).toEqual(["Transfermarkt", "FotMob", "Understat"]);
-    expect(links[0].getAttribute("href")).toContain(encodeURIComponent("site:transfermarkt.co.uk Jacob Steur"));
+describe("the tabs", () => {
+  const tabs = async () => within(await screen.findByRole("navigation", { name: adminTabsLabel }));
 
-    await userEvent.click(within(signings).getByRole("button", { name: confirmLabel("Steur") }));
-    expect(app.admin.approvePlayer).toHaveBeenCalledExactlyOnceWith(STEUR.code);
+  it("#2271: count what waits on Positions and on Clubs, and say nothing on a tab with nothing", async () => {
+    openDashboard({ queue: { ...DATA.queue, clubs: [ARSENAL_CLUB, { code: 999, name: "Wrexham", colours: null }] } });
+    const nav = await tabs();
+    expect(nav.getByRole("link", { name: tabWaitingLabel(positionsTabWords, 5) })).toBeTruthy();
+    expect(nav.getByRole("link", { name: tabWaitingLabel(clubsTabWords, 1) })).toBeTruthy();
+    expect(nav.getByRole("link", { name: matchesTabWords })).toBeTruthy();
   });
 
-  it("a man whose starts wait shows what they'd give him, and Approve approves him", async () => {
-    const app = openDashboard();
-    const waiting = await screen.findByRole("list", { name: waitingTitle });
-    expect(within(waiting).getByText(proposalsWords(BARNES.proposals))).toBeTruthy();
-    await userEvent.click(within(waiting).getByRole("button", { name: approveLabel("Barnes") }));
-    expect(app.admin.approvePlayer).toHaveBeenCalledExactlyOnceWith(BARNES.code);
+  it("S20.25: Test is among them only while test mode is on", async () => {
+    openDashboard();
+    expect((await tabs()).queryByRole("link", { name: testTabWords })).toBeNull();
+    cleanup();
+    openDashboard({ ...DATA, testMode: true });
+    expect((await tabs()).getByRole("link", { name: testTabWords })).toBeTruthy();
+  });
+});
+
+const waitingList = async () => within(await screen.findByRole("region", { name: waitingTitle }));
+const openRow = async (player: typeof STEUR) =>
+  userEvent.click((await waitingList()).getByRole("button", { name: openPlayerLabel(player.fullName, NEWCASTLE_CLUB.name) }));
+/** Opens a player's row, and gives his panel. */
+async function openPlayer(player: typeof STEUR) {
+  await openRow(player);
+  return panelOf(player);
+}
+const panelOf = async (player: typeof STEUR) => within(await screen.findByRole("region", { name: player.fullName }));
+
+describe("the list of who waits", () => {
+  it("#2271: holds every kind, each with his positions, why he waits and what", async () => {
+    openDashboard();
+    const table = within((await waitingList()).getByRole("table"));
+    const waits = (words: string) => within(table.getByText(words).closest("tr")!);
+    expect(waits(labelWords(LABEL)).getByText(STEUR.fullName)).toBeTruthy();
+    expect(waits(setAreaWords).getByText(OKAFOR.fullName)).toBeTruthy();
+    expect(waits(proposedWords(PROPOSED)).getByText(BARNES.fullName)).toBeTruthy();
+    expect(waits(flaggedWords("ST", 4, THRESHOLDS)).getByText(WOLTEMADE.fullName)).toBeTruthy();
+    expect(waits(flaggedWords("ST", 4, THRESHOLDS)).getByText("AM")).toBeTruthy();
+    expect(waits(removedWords("W", THRESHOLDS)).getByText(GORDON.fullName)).toBeTruthy();
   });
 
-  it("the starts-waiting hint names the server's starts at a place, in words", () => {
-    expect(STARTS_FOR_A_POSITION).toBe(3);
-    expect(waitingHint).toBe("Positions his starts give him, three at a place, which count once you approve them.");
+  it("the filters count each kind, and show one alone", async () => {
+    openDashboard();
+    const waiting = await waitingList();
+    expect(waiting.getByRole("button", { name: `${allWords} 5` }).getAttribute("aria-pressed")).toBe("true");
+    await userEvent.click(waiting.getByRole("button", { name: `${filterWords.flagged} 1` }));
+    expect(waiting.getAllByRole("row")).toHaveLength(2);
+    expect(await panelOf(WOLTEMADE)).toBeTruthy();
   });
 
   it("says so when nothing waits", async () => {
     openDashboard({ queue: EMPTY_QUEUE });
-    expect(await screen.findByText(noNewSigningsWords)).toBeTruthy();
-    expect(screen.getByText(noWaitingWords)).toBeTruthy();
-    expect(screen.getByText(noChangesWords)).toBeTruthy();
-  });
-});
-
-describe("position changes", () => {
-  it("shows each position flagged, as needing him, with its starts in a row elsewhere, and each removed, muted", async () => {
-    openDashboard();
-    const changes = await screen.findByRole("region", { name: changesTitle });
-    expect(within(changes).getByText(/flagged after 3 starts in a row elsewhere, and removed after 6/)).toBeTruthy();
-
-    const flagged = within(changes).getByRole("list", { name: flaggedTitle });
-    expect(within(flagged).getByText(WOLTEMADE.fullName)).toBeTruthy();
-    expect(within(flagged).getByText(flaggedWords("ST", 4)).className).toContain("text-event");
-
-    const removed = within(changes).getByRole("list", { name: removedTitle });
-    expect(removed.textContent).toBe(`Anthony Gordon${removedWords("W")}`);
-    expect(removed.className).toContain("text-muted");
+    expect(await screen.findByText(nothingWaitingWords)).toBeTruthy();
   });
 
-  it("with only a removed position, doesn't say none changed", async () => {
-    openDashboard({ queue: { ...EMPTY_QUEUE, removed: DATA.queue!.removed } });
-    const changes = await screen.findByRole("region", { name: changesTitle });
-    expect(within(changes).getByRole("list", { name: removedTitle })).toBeTruthy();
-    expect(within(changes).queryByText(noChangesWords)).toBeNull();
-  });
-});
-
-describe("settings", () => {
-  it("approves the club chosen, whole", async () => {
+  it("once the player open is dealt with, the one who takes his place opens", async () => {
     const app = openDashboard();
-    await userEvent.selectOptions(await screen.findByRole("combobox", { name: clubLabel }), NEWCASTLE.name);
-    await userEvent.click(screen.getByRole("button", { name: approveClubWords }));
-    expect(app.admin.approveClub).toHaveBeenCalledExactlyOnceWith(NEWCASTLE.code);
+    const barnes = await openPlayer(BARNES);
+    app.admin.useQueue.mockReturnValue({ ...DATA.queue, waiting: [] });
+    await userEvent.click(barnes.getByRole("button", { name: approveStartsWords(BARNES.name) }));
+    // The fake queue isn't live, so another press on his row has the tab read it again.
+    await openRow(BARNES);
+    expect(await panelOf(WOLTEMADE)).toBeTruthy();
+  });
+});
+
+describe("a player's panel", () => {
+  it("#87 Done: a new signing's shows his label and links to read up on him, and Confirm approves him", async () => {
+    const app = openDashboard();
+    const steur = await panelOf(STEUR); // the first waiting is open
+    expect(steur.getByText(LABEL)).toBeTruthy();
+    const links = steur.getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual(["Transfermarkt", "FotMob", "Understat"]);
+    expect(links[0].getAttribute("href")).toContain(encodeURIComponent("site:transfermarkt.co.uk Jacob Steur"));
+
+    await userEvent.click(steur.getByRole("button", { name: confirmLabelWords }));
+    expect(app.admin.approvePlayer).toHaveBeenCalledExactlyOnceWith(STEUR.code);
+  });
+
+  it("one whose starts wait shows them, a last one from another season by its day, and Approve approves him", async () => {
+    const app = openDashboard();
+    const barnes = await openPlayer(BARNES);
+    const starts = within(barnes.getByRole("table", { name: startsTableLabel(BARNES.name) })).getAllByRole("row");
+    expect(starts.slice(1).map((row) => row.textContent)).toEqual(["W9GW9", `ST4${dayWords(Date.UTC(2020, 4, 5, 12))}`]);
+    expect(within(barnes.getByRole("list", { name: positionsListLabel(BARNES.name) })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Wfrom his starts, approved✕",
+      "STfrom his startsProposed",
+    ]);
+    await userEvent.click(barnes.getByRole("button", { name: approveStartsWords(BARNES.name) }));
+    expect(app.admin.approvePlayer).toHaveBeenCalledExactlyOnceWith(BARNES.code);
+  });
+
+  it("shows each position, where it came from, and whether it's flagged or unconfirmed; Keep sets the flagged one", async () => {
+    const app = openDashboard();
+    const woltemade = await openPlayer(WOLTEMADE);
+    expect(within(woltemade.getByRole("list", { name: positionsListLabel(WOLTEMADE.name) })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      `STfrom his starts, approved${flaggedChipWords(4)}✕`,
+      "AMfrom his labelUnconfirmed✕",
+    ]);
+    await userEvent.click(woltemade.getByRole("button", { name: keepWords("ST") }));
+    expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.code, "ST");
+  });
+
+  it("Keep gives a removed position back", async () => {
+    const app = openDashboard();
+    await userEvent.click((await openPlayer(GORDON)).getByRole("button", { name: keepWords("W") }));
+    expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(GORDON.code, "W");
+  });
+
+  it("removes a position, and sets one he hasn't got, SS among them", async () => {
+    const app = openDashboard();
+    const woltemade = await openPlayer(WOLTEMADE);
+    await userEvent.click(woltemade.getByRole("button", { name: removeLabel("CAM", WOLTEMADE.name) }));
+    expect(app.admin.removePosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.code, "CAM");
+
+    const give = woltemade.getByRole("combobox", { name: giveLabel });
+    expect(within(give).queryByRole("option", { name: "ST" })).toBeNull();
+    await userEvent.selectOptions(give, "SS");
+    await userEvent.click(woltemade.getByRole("button", { name: setPositionLabel }));
+    expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.code, "SS");
+    expect(woltemade.queryByRole("combobox", { name: areaLabel })).toBeNull();
+  });
+
+  it("S06.13: the list reads DM, and choosing it saves the stored CDM", async () => {
+    const app = openDashboard();
+    const woltemade = await openPlayer(WOLTEMADE);
+    const give = woltemade.getByRole("combobox", { name: giveLabel });
+    expect(within(give).queryByRole("option", { name: "CDM" })).toBeNull();
+    await userEvent.selectOptions(give, within(give).getByRole("option", { name: "DM" }));
+    await userEvent.click(woltemade.getByRole("button", { name: setPositionLabel }));
+    expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.code, "CDM");
+  });
+
+  it("#911: sets the area a player no feed has placed counts towards, and clears it", async () => {
+    const app = openDashboard({ ...DATA, panels: { [OKAFOR.code]: { unplacedArea: "defence" } } });
+    const okafor = await openPlayer(OKAFOR);
+    const area = okafor.getByRole("combobox", { name: areaLabel });
+    expect((area as HTMLSelectElement).value).toBe("defence");
+    for (const choice of [AREA_WORDS.midfield, noAreaWords]) {
+      await userEvent.selectOptions(area, choice);
+      await userEvent.click(okafor.getByRole("button", { name: setAreaLabel }));
+    }
+    expect(app.admin.setUnplacedArea.mock.calls).toEqual([
+      [OKAFOR.code, "midfield"],
+      [OKAFOR.code, null],
+    ]);
+  });
+
+  it("shows why a change was refused, in his panel", async () => {
+    const app = openDashboard();
+    app.admin.approvePlayer.mockResolvedValueOnce(refusals.notAdmin);
+    const steur = await panelOf(STEUR);
+    await userEvent.click(steur.getByRole("button", { name: confirmLabelWords }));
+    expect((await steur.findByRole("alert")).textContent).toBe(refusals.notAdmin);
+  });
+});
+
+describe("approving a club", () => {
+  it("offers the club with most waiting first, and approves the one chosen, whole", async () => {
+    const app = openDashboard();
+    const menu = (await screen.findByRole("combobox", { name: clubLabel })) as HTMLSelectElement;
+    expect([...menu.options].map((option) => option.textContent)).toEqual([clubWaitingWords(NEWCASTLE_CLUB.name, 2), clubWaitingWords(ARSENAL_CLUB.name, 0)]);
+    await userEvent.selectOptions(menu, ARSENAL_CLUB.name);
+    await pressAndSayYes(approveClubWords, approveClubAsked(ARSENAL_CLUB.name));
+    expect(app.admin.approveClub).toHaveBeenCalledExactlyOnceWith(ARSENAL_CLUB.code);
   });
 
   it("#649 when the club chosen leaves the list, approves the club the menu shows instead", async () => {
     const app = openDashboard();
-    await userEvent.selectOptions(await screen.findByRole("combobox", { name: clubLabel }), NEWCASTLE.name);
-    const newcastleGone = { ...DATA.queue!, clubs: [LEEDS, ARSENAL] };
-    app.admin.useQueue.mockReturnValue(newcastleGone);
-    // The fake queue isn't live, so another change on the dashboard has it read the queue again.
-    await userEvent.click(screen.getByRole("button", { name: switchModeWords.countAtOnce }));
-    await waitFor(() => expect(app.admin.useQueue).toHaveLastReturnedWith(newcastleGone));
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: clubLabel }), ARSENAL_CLUB.name);
+    const arsenalGone = { ...DATA.queue, newSignings: [], waiting: [], clubs: [LEEDS, NEWCASTLE_CLUB] };
+    app.admin.useQueue.mockReturnValue(arsenalGone);
+    // The fake queue isn't live, so another press has the tab read the queue again.
+    await userEvent.click((await waitingList()).getByRole("button", { name: `${filterWords.removed} 1` }));
+    await waitFor(() => expect(app.admin.useQueue).toHaveLastReturnedWith(arsenalGone));
 
     const menu = screen.getByRole("combobox", { name: clubLabel }) as HTMLSelectElement;
     expect(menu.selectedOptions[0].textContent).toBe(LEEDS.name);
-    await userEvent.click(screen.getByRole("button", { name: approveClubWords }));
+    await pressAndSayYes(approveClubWords, approveClubAsked(LEEDS.name));
     expect(app.admin.approveClub).toHaveBeenCalledExactlyOnceWith(LEEDS.code);
   });
+});
 
+describe("settings", () => {
   it("shows the thresholds, and saves the ones typed", async () => {
-    const app = openDashboard();
-    const flagAfter = await screen.findByRole("spinbutton", { name: flagAfterLabel });
-    const removeAfter = screen.getByRole("spinbutton", { name: removeAfterLabel });
+    const app = openSettingsTab();
+    const panel = await thresholdsPanel();
+    const flagAfter = panel.getByRole("spinbutton", { name: flagAfterLabel });
+    const removeAfter = panel.getByRole("spinbutton", { name: removeAfterLabel });
     expect([flagAfter, removeAfter].map((input) => (input as HTMLInputElement).value)).toEqual(["3", "6"]);
 
     await userEvent.clear(flagAfter);
     await userEvent.type(flagAfter, "2");
     await userEvent.clear(removeAfter);
     await userEvent.type(removeAfter, "5");
-    await userEvent.click(screen.getByRole("button", { name: saveThresholdsWords }));
+    await userEvent.click(panel.getByRole("button", { name: saveWords }));
 
     expect(app.admin.setChangeThresholds).toHaveBeenCalledExactlyOnceWith({ flagAfter: 2, removeAfter: 5 });
   });
 
   it("shows why thresholds were refused", async () => {
-    const app = openDashboard();
+    const app = openSettingsTab();
     app.admin.setChangeThresholds.mockResolvedValueOnce(thresholdRefusals.removeAfter);
-    await userEvent.click(await screen.findByRole("button", { name: saveThresholdsWords }));
-    expect((await screen.findByRole("alert")).textContent).toBe(thresholdRefusals.removeAfter);
+    const panel = await thresholdsPanel();
+    await userEvent.click(panel.getByRole("button", { name: saveWords }));
+    expect((await panel.findByRole("alert")).textContent).toBe(thresholdRefusals.removeAfter);
   });
 
-  it("switches how starts count, to the other way", async () => {
-    const app = openDashboard();
-    await userEvent.click(await screen.findByRole("button", { name: switchModeWords.countAtOnce }));
+  it("shows which way positions from starts are used, and switches to the other way", async () => {
+    const app = openSettingsTab();
+    expect((await screen.findByRole("radio", { name: switchModeWords.proposals }) as HTMLInputElement).checked).toBe(true);
+    const straightAway = screen.getByRole("radio", { name: switchModeWords.countAtOnce });
+    await userEvent.click(straightAway);
+    await userEvent.click(screen.getByRole("button", { name: cancelWords }));
+    expect(app.admin.setApproveMode).not.toHaveBeenCalled();
+    await userEvent.click(straightAway);
+    await userEvent.click(screen.getByRole("button", { name: countAtOnceAsked.yes }));
     expect(app.admin.setApproveMode).toHaveBeenCalledExactlyOnceWith("countAtOnce");
   });
 });
 
-describe("correcting a player", () => {
-  const findWoltemade = async () => {
-    await userEvent.type(await screen.findByRole("searchbox", { name: findLabel }), WOLTEMADE.name);
-    return screen.getByRole("list", { name: foundListLabel });
-  };
+describe("finding any player", () => {
+  const find = async (name: string) => userEvent.type(await screen.findByRole("searchbox", { name: findAnyWords }), name);
 
-  it("the search box is described by its hint, for screen readers", async () => {
+  it("opens one who isn't waiting, with nothing to approve", async () => {
     openDashboard();
-    expect(descriptionOf(await screen.findByRole("searchbox", { name: findLabel }))).toBe(findHint);
+    await find(NOT_WAITING.name);
+    const saka = await panelOf(NOT_WAITING);
+    expect(saka.getByRole("button", { name: removeLabel("W", NOT_WAITING.name) })).toBeTruthy();
+    expect(saka.queryByRole("button", { name: approveStartsWords(NOT_WAITING.name) })).toBeNull();
   });
 
-  it("shows each position, where it came from, and whether it's confirmed", async () => {
-    openDashboard();
-    const positions = within(await findWoltemade()).getByRole("list", { name: positionsListLabel(WOLTEMADE.name) });
-    expect(within(positions).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "ST from his starts, flagged: 4 starts in a row elsewhereRemove",
-      "CAM from his label, unconfirmedRemove",
-    ]);
+  it("opens one who is waiting with what waits on him", async () => {
+    openDashboard({ ...DATA, found: [{ ...BARNES, positions: [], unplacedArea: null }] });
+    await find(BARNES.name);
+    expect((await panelOf(BARNES)).getByRole("button", { name: approveStartsWords(BARNES.name) })).toBeTruthy();
   });
 
-  it("removes a position, and sets one he hasn't got, SS among them", async () => {
-    const app = openDashboard();
-    const found = await findWoltemade();
-    await userEvent.click(within(found).getByRole("button", { name: removeLabel("CAM", WOLTEMADE.name) }));
-    expect(app.admin.removePosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.code, "CAM");
-
-    const give = within(found).getByRole("combobox", { name: setLabel(WOLTEMADE.name) });
-    expect(within(give).queryByRole("option", { name: "ST" })).toBeNull();
-    await userEvent.selectOptions(give, "SS");
-    await userEvent.click(within(found).getByRole("button", { name: setWords }));
-    expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.code, "SS");
-    expect(within(found).queryByRole("combobox", { name: unplacedAreaLabel(WOLTEMADE.name) })).toBeNull();
-  });
-
-  it("#911: sets the area a player no feed has placed counts towards, and clears it", async () => {
-    const unplaced = { code: 9, name: "Okafor", fullName: "Chidi Okafor", clubCode: NEWCASTLE.code, positions: [], unplacedArea: "defence" as const };
-    const app = openDashboard({ ...DATA, found: [unplaced] });
-    await userEvent.type(await screen.findByRole("searchbox", { name: findLabel }), unplaced.name);
-    const area = within(screen.getByRole("list", { name: foundListLabel })).getByRole("combobox", { name: unplacedAreaLabel(unplaced.name) });
-    expect((area as HTMLSelectElement).value).toBe("defence");
-    await userEvent.selectOptions(area, AREA_WORDS.midfield);
-    await userEvent.selectOptions(area, noAreaWords);
-    expect(app.admin.setUnplacedArea.mock.calls).toEqual([
-      [unplaced.code, "midfield"],
-      [unplaced.code, null],
-    ]);
-  });
-
-  it("shows why a change was refused", async () => {
-    const app = openDashboard();
-    app.admin.approvePlayer.mockResolvedValueOnce(refusals.notAdmin);
-    await userEvent.click(await screen.findByRole("button", { name: approveLabel("Barnes") }));
-    expect((await screen.findByRole("alert")).textContent).toBe(refusals.notAdmin);
+  it("says so when no one is found", async () => {
+    openDashboard({ ...DATA, found: [] });
+    await find("Nobody");
+    expect((await waitingList()).getByText(noneFoundWords)).toBeTruthy();
   });
 });
 
@@ -268,7 +369,7 @@ describe("while the server answers", () => {
 
   it("says a search is under way, to screen readers too", async () => {
     openDashboard({ ...DATA, searching: true });
-    await userEvent.type(await screen.findByRole("searchbox", { name: findLabel }), WOLTEMADE.name);
-    expect(within(screen.getByRole("region", { name: findTitle })).getByRole("status").textContent).toBe(searchingWords);
+    await userEvent.type(await screen.findByRole("searchbox", { name: findAnyWords }), WOLTEMADE.name);
+    expect((await waitingList()).getByRole("status").textContent).toBe(searchingWords);
   });
 });

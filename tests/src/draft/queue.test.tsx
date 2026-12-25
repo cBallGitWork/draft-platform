@@ -23,6 +23,7 @@ import {
   emptyQueueWords,
   fromShortlistWords,
   goneWords,
+  missedPicksWords,
   moveLabel,
   onAutoPickWords,
   QUEUE_TITLE,
@@ -31,7 +32,6 @@ import {
   shortlistAddedWords,
   takeControlBackWords,
   takeOffLabel,
-  timeoutsWords,
   turnOnAutoPickWords,
 } from "../../../src/draft/words";
 import { draftListed, draftOrder, emptyBoard, YOUR_TEAM, type DraftData } from "../../support/src/draft.harness";
@@ -154,17 +154,29 @@ describe("the do-not-draft list", () => {
 });
 
 describe("auto-pick", () => {
-  it("off it: his timeouts against the league's limit, and Turn auto-pick on", async () => {
+  it("off it: his missed picks against the league's limit, and Turn auto-pick on", async () => {
     const app = openDraft({ board: { ...emptyBoard, yourAutoPick: { on: false, timeouts: 1, limit: 2 } } });
     const panel = await autoPickPanel();
-    expect(panel.textContent).toContain(`Timeouts 1 of 2. ${timeoutsWords(2)}`);
+    expect(panel.textContent).toContain(`Missed picks 1 of 2. ${missedPicksWords(2)}`);
     await userEvent.click(within(panel).getByRole("button", { name: turnOnAutoPickWords }));
     expect(app.draft.listChanges.turnOnAutoPick).toHaveBeenCalledWith(league.leagueId);
   });
 
+  it("with a limit of one: says it in the singular", async () => {
+    openDraft({ board: { ...emptyBoard, yourAutoPick: { on: false, timeouts: 0, limit: 1 } } });
+    expect((await autoPickPanel()).textContent).toContain("Missed picks 0 of 1. After 1 missed pick you go on auto-pick."); // one-home-ok: pins the singular the words build
+  });
+
+  it("S04.37: counts missed picks, never timeouts", async () => {
+    openDraft({ board: { ...emptyBoard, yourAutoPick: { on: false, timeouts: 1, limit: 2 } } });
+    const text = (await autoPickPanel()).textContent ?? "";
+    expect(text).toContain("Missed picks 1 of 2. After 2 missed picks you go on auto-pick.");
+    expect(text.toLowerCase()).not.toContain("timeout");
+  });
+
   it("with no limit: says the league never puts him on it", async () => {
     openDraft({ board: { ...emptyBoard, yourAutoPick: { on: false, timeouts: 0, limit: null } } });
-    expect((await autoPickPanel()).textContent).toContain(`Timeouts 0. ${timeoutsWords(null)}`);
+    expect((await autoPickPanel()).textContent).toContain(`Missed picks 0. ${missedPicksWords(null)}`);
   });
 
   it("on it, after auto-pick took his last pick: says which, and Take control back takes it back", async () => {

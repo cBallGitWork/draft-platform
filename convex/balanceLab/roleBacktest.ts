@@ -5,27 +5,27 @@ import { roleTotal, scoredRecord } from "../scoring/scoring";
 import type { ScoringSet } from "../scoring/scoringSet";
 import { weighedCount } from "../scoring/values";
 import { ROLE_TARGET_MARGIN } from "./balanceLabLimits";
-import { averageOf, balanceLab, isOffTarget, roleStats, startsBySlot, testedStarts, type PastStart, type TakesRole } from "./balanceLab";
+import { averageOf, balanceLab, isOffTarget, roleStats, sentIn, startsBySlot, testedStarts, type PastStart, type TakesRole } from "./balanceLab";
 import type { LabRole } from "./labReportShape";
 
 // The redrawn roles' backtest (#1446; spec/05 Roles): each role the site's set scores, over every
 // past season's real starts in its slot (S05.33), against its slot's target, passing within
 // ROLE_TARGET_MARGIN (S05.10). The rule balance lab's own count (balanceLab.ts) with one difference,
-// Craig's answers on #1446 (13 Nov 2026): every past start counts, matched to Sportmonks or not, but a
-// matched man's start counts for a role only if his Sportmonks positions may take it (S05.29); an
-// unmatched man's counts for every role in his slot. A role that fails gets bonus bars refitted
+// Craig's answers on #1446 (13 Nov 2026): every past start counts, but a man whose Sportmonks positions
+// the site holds counts for a role only if they may take it (S05.29); one it holds none for counts for
+// every role in his slot. A role that fails gets bonus bars refitted
 // until it lands within the margin, for a session Craig watches to put in a patch, old against new
 // (Craig, 17 Nov 2026, on #1446). Pure: run on dev by roleBacktestRun.ts.
 
-/** Each past man matched to his Sportmonks player, by his FPL code: his Sportmonks positions. */
-export type MatchedPositions = ReadonlyMap<number, readonly Position[]>;
+/** Each past man the site holds Sportmonks positions for, by his id: those positions. */
+export type HeldPositions = ReadonlyMap<number, readonly Position[]>;
 
-/** Whether a past man may take a role: one matched, by his Sportmonks positions; one unmatched (no
- *  FPL code, or no Sportmonks player for it), every role in his slot. */
+/** Whether a past man may take a role: by his Sportmonks positions, or, with none held for him, every
+ *  role in his slot. */
 export const takesByPositions =
-  (matched: MatchedPositions): TakesRole =>
+  (held: HeldPositions): TakesRole =>
   (player, role) =>
-    typeof player !== "number" || takesRole(matched.get(player) ?? [], role);
+    takesRole(held.get(player) ?? [], role);
 
 /** A failing role's bonus bars, old and refitted, with the average they give; `bars` null where no
  *  bars land it within the margin. */
@@ -74,15 +74,16 @@ export function refitBonusBars(set: ScoringSet, role: string, tested: readonly P
   return best;
 }
 
-/** The backtest of `set` over the past starts, with `matched` men's Sportmonks positions. */
-export function roleBacktest(set: ScoringSet, starts: readonly PastStart[], matched: MatchedPositions): Backtest {
-  const takes = takesByPositions(matched);
+/** The backtest of `set` over the past starts, with the positions `held` for the men in them. */
+export function roleBacktest(set: ScoringSet, starts: readonly PastStart[], held: HeldPositions): Backtest {
+  const takes = takesByPositions(held);
   const { roles } = balanceLab(set, starts, takes);
   const { bySlot } = startsBySlot(starts);
+  const sent = sentIn(starts);
   const refits = roles.flatMap((each): Refit[] => {
     if (!("offTarget" in each) || !each.offTarget) return [];
     const { role, slot, target } = each;
-    const tested = testedStarts(bySlot.get(slot as SlotPosition) ?? [], roleStats(set, role), role, takes);
+    const tested = testedStarts(bySlot.get(slot as SlotPosition) ?? [], roleStats(set, role), role, takes, sent);
     const old = set.roles!.find((scoring) => scoring.role === role)!.bonus.bars;
     const fit = refitBonusBars(set, role, tested, target);
     const landed = fit !== null && !isOffTarget(fit.average, target);

@@ -1,11 +1,12 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { ConvexError, v, type Infer } from "convex/values";
+import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { adminEmail, isEmailAddress, normaliseEmail } from "../signIn/allowedEmails";
 import { FEWEST_TEAMS, LEAGUE_NAME_MAX, MOST_TEAMS, TEAM_COLOURS_MOST, TEAM_NAME_MAX } from "../leagues/leagueLimits";
 import { leagueOpens } from "../leagues/leagueOpens";
-import { playerByCode } from "./players";
+import { playerByCode } from "../football/clubs/players";
+import { refuse } from "./refuse";
 
 // Who may do what in a league (spec/13, Who runs it), checked on the server for every change.
 // The admin may do anything anywhere; the commissioner runs one league; the co-commissioner has
@@ -22,7 +23,10 @@ export const refusals = {
   notRunner: "Only the league's commissioner, its co-commissioner or the admin can do that.",
   notNamer: "Only the league's commissioner or the admin can name or remove a commissioner or co-commissioner.",
   notCommissioner: "Only the league's commissioner can step down as its commissioner.",
+  notCoCommissioner: "Only the league's co-commissioner can step down as its co-commissioner.",
   noOneToTakeOver: "There's no co-commissioner or other manager in the league to take the role on.",
+  notSettingUp: "Only the manager running the league until the draft can hand it on.",
+  alreadySettingUp: "You already run the league.",
   notDeleter: "Only the league's commissioner or the admin can delete it.",
   beingDeleted: "This league is being deleted, so nothing in it can change unless that is undone.",
   notBeingDeleted: "This league isn't being deleted.",
@@ -42,15 +46,13 @@ export const refusals = {
   draftStarted: "The league's draft has started, so no new team can join.",
   notVacated: "That team already has a manager.",
   noManager: "That team has no manager.",
+  otherManager: "That team has a different manager now, so nobody was removed.",
   notEmail: (typed: string) => `"${typed}" isn't an email address.`,
   alreadyManager: (email: string) => `${email} already runs a team in this league.`,
   alreadyCommissioner: (email: string) => `${email} is already this league's commissioner.`,
-  alreadyCoCommissioner: (email: string) => `${email} is the co-commissioner: remove them as co-commissioner first.`,
 } as const;
 
-export function refuse(reason: string): never {
-  throw new ConvexError(reason);
-}
+export { refuse };
 
 /** The player with `code` a manager or commissioner asked for, or the refusal that there is no such
  *  player: here a missing one is a request gone wrong, not data. It lives here, not in players.ts,

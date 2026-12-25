@@ -1,0 +1,48 @@
+{
+  "data": [
+    {
+      "id": 96611,
+      "sport_id": 1,
+      "country_id": 462,
+      "nationality_id": 462,
+      "city_id": null,
+      "position_id": 27,
+      "detailed_position_id": 151,
+      "type_id": 27,
+      "common_name": "O. Watkins",
+      "firstname": "Ollie",
+      "lastname": "Watkins",
+      "name": "Ollie Watkins",
+      "display_name": "Ollie Watkins",
+      "image_path": "https://cdn.sportmonks.com/images/soccer/players/3/96611.png",
+      "height": 180,
+      "weight": 70,
+      "date_of_birth": "1995-12-30",
+      "gender": "male"
+    },
+    {
+      "id": 37511204,
+      "sport_id": 1,
+      "country_id": 462,
+      "nationality_id": 462,
+      "city_id": null,
+      "position_id": 25,
+      "detailed_position_id": 148,
+      "type_id": 25,
+      "common_name": "O. Watkins",
+      "firstname": "Ollie",
+      "lastname": "Watkins",
+      "name": "Ollie Watkins",
+      "display_name": "Ollie Watkins",
+      "image_path": "https://cdn.sportmonks.com/images/soccer/placeholder.png",
+      "height": null,
+      "weight": null,
+      "date_of_birth": "2007-03-14",
+      "gender": "male"
+    }
+  ],
+  "pagination": { "count": 2, "per_page": 50, "current_page": 1, "next_page": null, "has_more": false },
+  "subscription": [],
+  "rate_limit": { "resets_in_seconds": 3600, "remaining": 2999, "requested_entity": "Player" },
+  "timezone": "UTC"
+}

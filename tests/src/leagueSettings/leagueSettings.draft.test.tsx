@@ -1,4 +1,4 @@
-// League settings' draft (#1087): its start date (#1476), the pick clock, the timeouts before
+// League settings' draft (#1087): its start date (#1476), the pick clock, the missed picks before
 // auto-pick and where undrafted players go, saved with the rest; and the draft order, saved a move or a random draw at a time,
 // with no switch between random and the commissioner's (Craig, 4 Nov 2026, on #1089: "Drop it").
 
@@ -10,15 +10,17 @@ import { draftStartRefusals } from "../../../convex/draft/draftStart";
 import { discardWords, notSavedWords } from "../../../src/rules/words";
 import {
   autoPickWords,
+  blankMissedPicksWords,
   blankPickClockWords,
-  blankTimeoutsWords,
   clearDraftStartWords,
+  draftStartChangedWords,
   draftStartedFixedWords,
   draftStartLabel,
   draftStartSavedWords,
   draftStartedWords,
   drawOrderWords,
   iPickLabel,
+  missedPicksLabel,
   moveDownLabel,
   moveUpLabel,
   neverAutoPickWords,
@@ -27,15 +29,13 @@ import {
   pickClockUnitWords,
   savedWords,
   teamOrderTitle,
-  timeoutsLabel,
   undraftedWords,
 } from "../../../src/leagueSettings/words";
 import { REVISION, TEAMS_IN_ORDER } from "../../support/src/leagueSettings.harness";
-import { box, fill, FIRST_SETTINGS, openedOn, save, saveButton, savedSettings } from "../../support/src/leagueSettingsScreen.harness";
+import { box, fill, FIRST_SETTINGS, openedOn, radio, save, saveButton, savedSettings } from "../../support/src/leagueSettingsScreen.harness";
 import { league } from "../../support/src/shell.harness";
 import { CHANGES_FROM } from "../../support/src/scoring.harness";
 
-const radio = (name: string) => screen.getByRole("radio", { name }) as HTMLInputElement;
 const autoPickTick = () => screen.getByRole("checkbox", { name: autoPickWords }) as HTMLInputElement;
 const orderPanel = () => screen.queryByRole("region", { name: teamOrderTitle });
 const withDraft = (draft: Partial<typeof FIRST_SETTINGS.draft>) => ({
@@ -43,21 +43,22 @@ const withDraft = (draft: Partial<typeof FIRST_SETTINGS.draft>) => ({
 });
 
 describe("the draft settings (#1087)", () => {
-  it("opens on the league's: 90 seconds a pick, auto-pick after 2 timeouts, and waivers, with no draft order switch", async () => {
+  it("opens on the league's: 90 seconds a pick, auto-pick after 2 missed picks, and waivers, with no draft order switch", async () => {
     await openedOn("draft");
 
     expect(screen.queryByRole("radio", { name: "Random" })).toBeNull();
     expect(box(pickClockLabel).value).toBe("90");
     expect(radio(pickClockUnitWords.seconds).checked).toBe(true);
     expect(autoPickTick().checked).toBe(true);
-    expect(box(timeoutsLabel).value).toBe("2");
+    expect(box(missedPicksLabel).value).toBe("2");
     expect(radio(undraftedWords.waivers).checked).toBe(true);
   });
 
   it("offers waivers or free agents for undrafted players, with no line saying waivers aren't built (#1748)", async () => {
     await openedOn("draft");
 
-    expect(radio(undraftedWords.waivers)).toBeTruthy();
+    // "Waivers" is the rule's name in League settings (Craig, 18 Nov 2026; the approved Draft tab, #3354).
+    expect(radio("Waivers")).toBeTruthy();
     expect(radio(undraftedWords.freeAgents)).toBeTruthy();
     expect(screen.queryByText(/until waivers are built/i)).toBeNull();
   });
@@ -86,13 +87,13 @@ describe("the draft settings (#1087)", () => {
     expect(savedSettings(app).draft.pickSeconds).toBe(90);
   });
 
-  it("says never, and shows no box, with auto-pick after timeouts off; turned on, its box is saved", async () => {
+  it("says never, and shows no box, with auto-pick after missed picks off; turned on, its box is saved", async () => {
     const app = await openedOn("draft",withDraft({ timeoutsBeforeAutoPick: null }));
     expect(screen.getByText(neverAutoPickWords)).toBeTruthy();
-    expect(screen.queryByRole("textbox", { name: timeoutsLabel })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: missedPicksLabel })).toBeNull();
 
     await userEvent.click(autoPickTick());
-    await fill(timeoutsLabel, "15");
+    await fill(missedPicksLabel, "15");
     await save();
 
     expect(savedSettings(app).draft.timeoutsBeforeAutoPick).toBe(15);
@@ -100,7 +101,7 @@ describe("the draft settings (#1087)", () => {
 
   it.each([
     ["the pick clock", () => fill(pickClockLabel, ""), blankPickClockWords],
-    ["the timeouts", () => fill(timeoutsLabel, ""), blankTimeoutsWords],
+    ["the missed picks", () => fill(missedPicksLabel, ""), blankMissedPicksWords],
   ])("with %s left without a number, refuses the save itself and asks the server nothing", async (_, leaveBlank, words) => {
     const app = await openedOn("draft");
     await leaveBlank();
@@ -112,7 +113,7 @@ describe("the draft settings (#1087)", () => {
 
   it("shows the server's refusal of a clock under 15 seconds", async () => {
     const app = await openedOn("draft");
-    const refusal = "The pick clock's seconds must be a whole number from 15 to 86400, not 10.";
+    const refusal = "The pick clock must be from 15 seconds to 24 hours, in whole seconds, not 10 seconds.";
     app.leagueSettings.save.mockResolvedValueOnce(refusal);
     await fill(pickClockLabel, "10");
     await save();
@@ -147,7 +148,7 @@ describe("the draft's start date (#1476)", () => {
     typeDate(SUNDAY);
     await save();
 
-    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, new Date(SUNDAY).getTime());
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, new Date(SUNDAY).getTime(), new Date(SATURDAY).getTime());
     expect(app.leagueSettings.save).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe(draftStartSavedWords));
     expect(screen.queryByText(notSavedWords)).toBeNull();
@@ -179,7 +180,7 @@ describe("the draft's start date (#1476)", () => {
     expect(dateBox().value).toBe("");
     await save();
 
-    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, null);
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, null, new Date(SATURDAY).getTime());
   });
 
   it("saves a date and the settings together", async () => {
@@ -188,7 +189,7 @@ describe("the draft's start date (#1476)", () => {
     await userEvent.click(radio(undraftedWords.freeAgents));
     await save();
 
-    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, new Date(SUNDAY).getTime());
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, new Date(SUNDAY).getTime(), null);
     expect(savedSettings(app).draft.undrafted).toBe("freeAgents");
   });
 
@@ -201,6 +202,96 @@ describe("the draft's start date (#1476)", () => {
 
     expect((await screen.findByRole("alert")).textContent).toBe(draftStartRefusals.tooFewTeams);
     expect(app.leagueSettings.save).not.toHaveBeenCalled();
+  });
+
+  /** Monday, which a co-commissioner sets while he types. */
+  const MONDAY = "2037-08-17T15:00";
+  const at = (value: string) => new Date(value).getTime();
+  /** Opened on Saturday, with Sunday typed and Monday set meanwhile, then saved: told of Monday, or that it was cleared. */
+  async function savedOverMonday(setNow: number | null = at(MONDAY)) {
+    const app = await openedOn("draft", setFor(SATURDAY));
+    typeDate(SUNDAY);
+    app.leagueSettings.showDraftStartsAt(setNow);
+    app.leagueSettings.setDraftStart.mockResolvedValueOnce({ setNow });
+    await userEvent.click(radio(undraftedWords.freeAgents));
+    await save();
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, at(SUNDAY), at(SATURDAY));
+    expect((await screen.findByRole("alert")).textContent).toBe(draftStartChangedWords(setNow));
+    expect(app.leagueSettings.save).not.toHaveBeenCalled();
+    return app;
+  }
+
+  it.each([
+    ["set", at(MONDAY)],
+    ["cleared", null],
+  ])("tells him of a date %s while he typed, then saves his over it, and his other settings, on the next Save", async (_, setNow) => {
+    const app = await savedOverMonday(setNow);
+    expect(dateBox().value).toBe(SUNDAY);
+    await save();
+
+    expect(app.leagueSettings.setDraftStart).toHaveBeenLastCalledWith(league.leagueId, at(SUNDAY), setNow);
+    expect(savedSettings(app).draft.undrafted).toBe("freeAgents");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("once told of the date set meanwhile, saves a new one typed over it", async () => {
+    const app = await savedOverMonday();
+    const later = "2037-08-18T20:00";
+    typeDate(later);
+    await save();
+
+    expect(app.leagueSettings.setDraftStart).toHaveBeenLastCalledWith(league.leagueId, at(later), at(MONDAY));
+  });
+
+  it("once told of the date set meanwhile, typing that date leaves only the other settings to save, and nothing more said of it", async () => {
+    const app = await savedOverMonday();
+    typeDate(MONDAY);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await save();
+
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledOnce();
+    expect(savedSettings(app).draft.undrafted).toBe("freeAgents");
+    typeDate(SUNDAY);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a date typed and put back is as if never typed: it follows the date set since, which the next is typed over", async () => {
+    const app = await openedOn("draft", setFor(SATURDAY));
+    typeDate(SUNDAY);
+    typeDate(SATURDAY);
+    app.leagueSettings.showDraftStartsAt(at(MONDAY));
+    expect(dateBox().value).toBe(MONDAY);
+    await userEvent.click(radio(undraftedWords.freeAgents));
+    await save();
+    expect(app.leagueSettings.setDraftStart).not.toHaveBeenCalled();
+    expect(savedSettings(app).draft.undrafted).toBe("freeAgents");
+
+    typeDate(SUNDAY);
+    await save();
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, at(SUNDAY), at(MONDAY));
+  });
+
+  it("once a co-commissioner sets the very date typed, the next is typed over that one", async () => {
+    const app = await openedOn("draft", setFor(SATURDAY));
+    typeDate(SUNDAY);
+    app.leagueSettings.showDraftStartsAt(at(SUNDAY));
+    typeDate(MONDAY);
+    await save();
+    expect(app.leagueSettings.setDraftStart).toHaveBeenCalledExactlyOnceWith(league.leagueId, at(MONDAY), at(SUNDAY));
+  });
+
+  it("keeps the first date typed again once another is set meanwhile, and saves it once told", async () => {
+    const app = await openedOn("draft", setFor(SATURDAY));
+    typeDate(SUNDAY);
+    app.leagueSettings.showDraftStartsAt(at(MONDAY));
+    typeDate(SATURDAY);
+    expect(dateBox().value).toBe(SATURDAY);
+    app.leagueSettings.setDraftStart.mockResolvedValueOnce({ setNow: at(MONDAY) });
+    await save();
+    expect((await screen.findByRole("alert")).textContent).toBe(draftStartChangedWords(at(MONDAY)));
+
+    await save();
+    expect(app.leagueSettings.setDraftStart).toHaveBeenLastCalledWith(league.leagueId, at(SATURDAY), at(MONDAY));
   });
 
   it("Discard puts the date back", async () => {

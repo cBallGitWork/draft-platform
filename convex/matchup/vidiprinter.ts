@@ -7,6 +7,7 @@
 // conceded, −1"; thresholdSteps.ts); a move of his team's instructions has its own line, just
 // above the one that moved it ("~71' Rice: Get stuck in", +1; instructionLines.ts), so a goal
 // gets one more line per instruction it moves, uncapped: each man has at most his team's two; the
+// kick-off line names the lineups' men in the match, once their records are in, and the
 // full-time line lists the lineups' men who played, with their points in the match. Priced by the
 // slot and role each man is priced at, under the site's
 // set in force in the gameweek, which never changes once the gameweek has begun (spec/14), so a
@@ -17,11 +18,11 @@
 
 import type { Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
-import { FEED_TYPE, withFullTimePoints } from "../football/commentary";
+import { FEED_TYPE, isKickOff, withFullTimePoints, withKickOffMen } from "../football/matches/commentary";
 import type { InMatch } from "../gameweekScorer/teamGameweek";
 import type { Instruction } from "../lineup/instructions";
 import type { Cell } from "../lineup/pitch";
-import { roleTotal, scoreMatch, type TeamScoring } from "../scoring/scoring";
+import { pricedCell, roleTotal, scoreMatch, type TeamScoring } from "../scoring/scoring";
 import { instructionLines, instructionStep } from "./instructionLines";
 import type { ScoringSet } from "../scoring/scoringSet";
 import { inTenths, type MatchStats } from "../scoring/values";
@@ -31,10 +32,10 @@ import { EVENT_STATS } from "../stats/matchRecords";
 import { RED_CARDS, SECOND_YELLOWS, YELLOW_CARDS } from "../scoring/statKeys";
 import { stepPoints } from "./thresholdSteps";
 import { signedWords } from "../shared/numberWords";
-import type { PlayerCode } from "../shared/players";
-import { LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../shared/time";
+import type { Line } from "../shared/lineNames";
+import type { PlayerCode } from "../football/clubs/players";
+import { HALF_MINUTES, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../shared/time";
 import type { commentaryLine } from "../schema";
-
 
 type StoredLine = Infer<typeof commentaryLine>;
 /** One step as a live read stored it, with that read's clock. */
@@ -57,6 +58,9 @@ export interface VidiprinterPlayer {
   /** His slot's role, so a line's points carry its adjustment as his slot's do (spec/14). Not
    *  optional, so a caller can't leave it out and price his lines without it. */
   role: string | undefined;
+  /** His line in a classic league, priced in place of his cell and role (spec/22 `S22.19`, `S22.8`);
+   *  undefined in any other league. Not optional, for the same reason as `role`. */
+  line: Line | undefined;
   /** Whether one of the league's lineups holds him: only they are named on the full-time line. A
    *  man in none is priced as his player card opens on him (match/unownedPoints.ts). */
   inLineup: boolean;
@@ -104,19 +108,18 @@ export interface PricedLine extends VidiprinterLine {
 /** A line as a screen shows it, without what a caller added to it. */
 export const shownLine = ({ key, text, points }: VidiprinterLine): VidiprinterLine => ({ key, text, points });
 
-/** Which stat each man a line names moves, by the feed's type, in the order the line names them. */
+/** Which stat each man a line names moves, by the feed's type, in the order the line names them. The
+ *  assist rules can give a penalty or an own goal an assister too (spec/24 S24.5, S24.11). */
 const STATS_MOVED: Readonly<Record<string, readonly string[]>> = {
   [FEED_TYPE.goal]: [EVENT_STATS.goals, EVENT_STATS.assists],
-  [FEED_TYPE.penaltyGoal]: [EVENT_STATS.goals],
+  [FEED_TYPE.penaltyGoal]: [EVENT_STATS.goals, EVENT_STATS.assists],
   [FEED_TYPE.yellowCard]: [EVENT_STATS.yellowCards],
   [FEED_TYPE.secondYellow]: [EVENT_STATS.redCards],
   [FEED_TYPE.redCard]: [EVENT_STATS.redCards],
-  [FEED_TYPE.ownGoal]: [EVENT_STATS.ownGoals],
+  [FEED_TYPE.ownGoal]: [EVENT_STATS.ownGoals, EVENT_STATS.assists],
 };
 
-/** A half's minutes, and the break after the first, so a second-half line sorts after the first
- *  half's added time. */
-const HALF_MINUTES = 45;
+/** The break after the first half, so a second-half line sorts after the first half's added time. */
 const HALF_TIME_MINUTES = 15;
 
 interface Placed {
@@ -166,7 +169,8 @@ function placedOf(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode, Vidi
   return placed;
 }
 
-/** A stored line with its worth: the full-time line with the lineups' men's points in the match,
+/** A stored line with its worth: the kick-off line with the lineups' men in the match, in lineup
+ *  order, the full-time line with the lineups' men's points in the match,
  *  a goal, an assist, a card or an own goal with the points it moves, its team instructions' moves
  *  apart, each put in `instructed` with a key to follow the line's. */
 function priced(
@@ -180,6 +184,10 @@ function priced(
   if (stored.type === FEED_TYPE.matchEnds) {
     const played = fullTimePoints(fixtureCode, players);
     return { text: withFullTimePoints(stored.text, played), points: null, priced: { fixtureCode, about: played.map(({ playerCode }) => playerCode), moves: [] } };
+  }
+  if (isKickOff(stored)) {
+    const men = [...players].filter(([, { inLineup, inMatch }]) => inLineup && inMatch.has(fixtureCode));
+    return { text: withKickOffMen(stored.text, men.map(([, { name }]) => name)), points: null, priced: { fixtureCode, about: men.map(([playerCode]) => playerCode), moves: [] } };
   }
   const codes = stored.playerCodes ?? [];
   const about = [...new Set(codes.filter((code): code is PlayerCode => code !== null && code !== undefined && players.has(code)))];
@@ -217,9 +225,13 @@ function cardMove(stats: MatchStats, code: PlayerCode, stat: string, sentOff: bo
   return { before: { ...after, [stat]: after[stat] - 1, ...(sentOff && { [SECOND_YELLOWS]: after[SECOND_YELLOWS] - 1 }) }, after };
 }
 
-/** His match's total with this record, at his cell and in his role. */
-function totalOf(stats: MatchStats, { cell, role }: VidiprinterPlayer, set: ScoringSet): number {
-  return scoreMatch(stats, set, cell, role).total ?? 0;
+/** Where the commentary prices him: his cell, or his line in a classic league. */
+const pricedAt = ({ cell, line }: VidiprinterPlayer): Cell | Line => line ?? cell;
+
+/** His match's total with this record, where he is priced and in his role, which classic's set
+ *  scores none of (spec/22 `S22.8`). */
+function totalOf(stats: MatchStats, player: VidiprinterPlayer, set: ScoringSet): number {
+  return scoreMatch(stats, set, pricedAt(player), player.role).total ?? 0;
 }
 
 /** The lineups' men who played in the match, most points first. */
@@ -232,10 +244,10 @@ function fullTimePoints(fixtureCode: number, players: ReadonlyMap<PlayerCode, Vi
     .sort((one, other) => other.points - one.points || one.name.localeCompare(other.name));
 }
 
-/** Each step a man it is priced for made, priced at his cell, by his team's back line and in his
- *  role: a line where it moves his points, up or down. A step the same as the last shown for him
- *  and its stat (a feed's count put back and sent again, stored before falling steps were) is not
- *  shown twice. */
+/** Each step a man it is priced for made, priced where his total is (`pricedAt`), by his team's
+ *  back line and in his role: a line where it moves his points, up or down. A step the same as the
+ *  last shown for him and its stat (a feed's count put back and sent again, stored before falling
+ *  steps were) is not shown twice. */
 function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode, VidiprinterPlayer>, set: ScoringSet) {
   const lastShown = new Map<string, StoredStep>();
   return match.steps.flatMap((step, index) => {
@@ -243,7 +255,7 @@ function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode
     const key = tallyKey(step.playerCode, step.stat);
     const last = lastShown.get(key);
     if (player === undefined || (last !== undefined && last.from === step.from && last.to === step.to)) return [];
-    const points = inTenths(stepPoints(step, set, player.cell, player.team?.scoring) + roleStep(step, match.fixtureCode, player, set));
+    const points = inTenths(stepPoints(step, set, pricedCell(pricedAt(player)), player.team?.scoring) + roleStep(step, match.fixtureCode, player, set));
     const when = step.minute === null ? "" : `~${step.minute}' `;
     const lineKey = `${match.fixtureCode}:step:${index}`;
     const instructed = instructionStep(step, { key: lineKey, when, fixtureCode: match.fixtureCode, playerCode: step.playerCode }, player, set);

@@ -2,13 +2,11 @@
 // drafted, playing gameweek 6 as recorded, every step through the entry points the app and the
 // crons call. Nothing here writes a table by hand.
 //
-// The world it plays in is the recorded gameweek 6, cut so it can finish: the only match both feeds
-// recorded whole is Hull v Everton, and a gameweek is final only once every match held in it has
-// locked, so FPL's fixture list is cut to that one match. Its 40 men fill most of four squads; four
-// players from FPL's earlier recording (19 Oct 2026, the same season, so their ids agree) fill the
-// rest, and that recording's clubs, which the gameweek 6 cut left out, give every player his club.
-// Their clubs have no match held, so they blank. The clock starts the week before, so the league is
-// made before gameweek 6 begins.
+// The world it plays in is the recorded gameweek 6, cut so it can finish: the only match recorded
+// whole is Hull v Everton, and a gameweek is final only once every match held in it has locked, so the
+// season's schedule is cut to that one match. Its 40 men fill most of four squads, and four of the
+// season's others the rest. Their clubs have no match held, so they blank. The clock starts the week
+// before, so the league is made before gameweek 6 begins.
 
 import { vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
@@ -19,11 +17,13 @@ import { ANTHROPIC_KEY_SETTING } from "../../../convex/outbound/deploymentSettin
 import { RESEND_EMAILS_URL } from "../../../convex/outbound/email";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { MINUTE_MS } from "../../../convex/shared/time";
-import { recordedFpl } from "../recorded/fpl.payloads";
-import { FULL_STATS, MATCH, type Gw6Payloads } from "../recorded/gw6.payloads";
+import { FULL_STATS, MATCH, seasonAsRead, type Gw6Payloads } from "../recorded/gw6.payloads";
+import { matchIn, notStarted, seasonRounds } from "../recorded/season.payloads";
 import { EVERTON_STARTERS, HULL_AFTER_SUB } from "./gameweekScores.harness";
 import { actingAs, addManagers, adminCreatesLeague, ADMIN, COMMISSIONER, MANAGERS } from "./leagues.harness";
 import { fakeFeeds, KICKOFF } from "./matchStats.harness";
+import { newestTick } from "./liveStats.harness";
+import { premierLeagueAlone, seasonRun } from "./seasonSync.harness";
 import { RESEND_ACCEPTED, signInDeployment } from "./signIn.harness";
 import type { TestConvex } from "./test.harness";
 
@@ -40,12 +40,11 @@ export const DEADLINE = KICKOFF - FIRST_RULES.deadline.minutesBeforeFirstKickoff
 type Starter = Cell & { playerCode: number };
 const at = (playerCode: number, area: Cell["area"], lane: Cell["lane"]): Starter => ({ playerCode, area, lane });
 
-/** From FPL's earlier recording: Arsenal's Saliba, Saka and Ødegaard, and Man City's Haaland. */
+/** The season's others: Arsenal's Saliba, Saka and Ødegaard, and Man City's Haaland. */
 const SALIBA = 462424;
 const SAKA = 223340;
 const ODEGAARD = 184029;
 const HAALAND = 223094;
-const LENT = [SALIBA, SAKA, ODEGAARD, HAALAND];
 
 /** Each manager's eleven, assigned whole: no bench, so no auto-sub moves a score. Ann fields
  *  Hull's starting eleven and Bob Everton's, in the cells golden/hull-everton.scores.json prices
@@ -81,18 +80,13 @@ export const ELEVENS: Record<string, Starter[]> = {
   ],
 };
 
-/** `payloads` as the league's world: FPL's clubs and the lent players added, its fixtures cut to
- *  Hull v Everton, and, `beforeKickoff`, that match as FPL lists one not yet started. */
+/** `payloads` as the league's world: the season's matches cut to Hull v Everton, its score there as its
+ *  own read has it, and, `beforeKickoff`, that match as one not yet started. */
 export function leagueWorld(payloads: Gw6Payloads, { beforeKickoff = false } = {}): Gw6Payloads {
-  const earlier = recordedFpl().bootstrap;
-  Object.assign(payloads.fpl.bootstrap, { teams: earlier.teams });
-  payloads.fpl.bootstrap.elements.push(...earlier.elements.filter((element) => LENT.includes(element.code)));
-  payloads.fpl.fixtures = payloads.fpl.fixtures.filter((fixture) => fixture.code === MATCH.hullEverton.code);
-  if (beforeKickoff) {
-    for (const fixture of payloads.fpl.fixtures) {
-      Object.assign(fixture, { started: false, finished: false, finished_provisional: false, minutes: 0, team_h_score: null, team_a_score: null });
-    }
-  }
+  seasonAsRead(payloads);
+  // Its other rounds stay, with no matches: a league draws its head to heads over all of them.
+  for (const round of seasonRounds(payloads.season)) round.fixtures = round.fixtures?.filter(({ id }) => id === MATCH.hullEverton.code);
+  if (beforeKickoff) notStarted(matchIn(payloads.season, MATCH.hullEverton.code));
   return payloads;
 }
 
@@ -113,22 +107,20 @@ function worldFetch(payloads: Gw6Payloads) {
   );
 }
 
-/** The football sync at `time`, reading `payloads`, as its cron runs it. */
-export async function footballSyncAt(t: TestConvex, time: number, payloads: Gw6Payloads) {
+/** The six-hourly read at `time`, reading `payloads`, as its cron runs it. */
+export async function seasonSyncAt(t: TestConvex, time: number, payloads: Gw6Payloads) {
   vi.setSystemTime(time);
   vi.stubGlobal("fetch", worldFetch(payloads));
-  await t.action(internal.football.footballSync.run, { trigger: "cron" });
-  const [latest] = await t.query(internal.football.footballSync.latest, {});
-  return latest;
+  return await seasonRun(t, "cron");
 }
 
 /** The live tick at `time`, reading `payloads`, as its cron runs it. */
 export async function liveTickAt(t: TestConvex, time: number, payloads: Gw6Payloads) {
   vi.setSystemTime(time);
   vi.stubGlobal("fetch", worldFetch(payloads));
-  await t.action(internal.stats.liveStatsSync.tick, {});
-  const [latest] = await t.query(internal.stats.liveStats.latest, {});
-  return latest;
+  await premierLeagueAlone(t);
+  await t.action(internal.football.feed.sportmonksLive.tick, {});
+  return (await newestTick(t))!;
 }
 
 export interface MiniBeta {
@@ -140,13 +132,13 @@ export interface MiniBeta {
   savedFrom: number[];
 }
 
-/** The week before gameweek 6, `payloads` read by the football sync: the admin makes a league of
+/** The week before gameweek 6, `payloads` read by the six-hourly sync: the admin makes a league of
  *  four, adds the four managers and gives each starter the position of his cell; the commissioner
  *  assigns each manager his eleven; and each manager saves his lineup. */
 export async function miniBetaLeague(payloads: Gw6Payloads): Promise<MiniBeta> {
   const t = await signInDeployment(WEEK_BEFORE_GW6);
-  const synced = await footballSyncAt(t, WEEK_BEFORE_GW6, payloads);
-  if (!synced.outcome.ok) throw new Error(`the football sync failed: ${synced.outcome.error}`);
+  const synced = await seasonSyncAt(t, WEEK_BEFORE_GW6, payloads);
+  if (!synced.outcome.ok) throw new Error(`the season's read failed: ${synced.outcome.error}`);
   const leagueId = await adminCreatesLeague(t);
   const teamIds = await addManagers(t, leagueId, FOUR);
   const teams = new Map(FOUR.map((email, index) => [email, teamIds[index]]));

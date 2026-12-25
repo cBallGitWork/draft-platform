@@ -1,13 +1,14 @@
 import { useId, type ReactNode } from "react";
-import type { Ink } from "../../convex/football/clubColours";
-import type { TeamPaint } from "../../convex/leagues/teamColours";
+import type { Ink } from "../../convex/football/clubs/clubColours";
+import type { TeamPaint } from "../../convex/shared/teamColours";
 import { closeGlyph } from "../shared/controls/words";
+import { usePageTabs } from "./pageTabs";
 
 // The pieces the screens' panels share (plate.md, Shape and Colour roles).
 
 /** The title plates of a page and of a panel: the panel's sits closer in. */
-const PAGE_PLATE_SHAPE = "px-4 py-1 shadow-bevel-plate";
-const PAGE_PLATE = `bg-plate ${PAGE_PLATE_SHAPE}`;
+const PAGE_PLATE_SHAPE = "px-4 shadow-bevel-plate";
+const PAGE_PLATE = `bg-plate py-1 ${PAGE_PLATE_SHAPE}`;
 const PANEL_PLATE = "bg-plate px-3 py-1 shadow-bevel-plate";
 
 /** The id of a page's heading, which its section is labelled by. */
@@ -17,7 +18,8 @@ const PAGE_TITLE_ID = "page-title";
  *  plate's far end, and `className` is the caller's own (a single panel passes `bg-panel`).
  *  `plate={false}` keeps the title for screen readers only, on a page whose approved picture
  *  draws no title plate (the matchup's: its score band sits straight under the top bar). `paint`
- *  puts a team's page in its colours (spec/12 S12.25): the plate in its first, over its stripe. */
+ *  puts a team's page in its colours (spec/12 S12.25): the plate in its first, over its stripe. The
+ *  tabs of the menu's section it is in, if it has any, sit in the plate or under it (pageTabs.tsx). */
 export function PageSection({
   title,
   aside,
@@ -33,19 +35,36 @@ export function PageSection({
   className?: string;
   children?: ReactNode;
 }) {
+  const section = usePageTabs();
+  const plateAside = section?.inPlate ? (
+    <>
+      {section.tabs}
+      {aside}
+    </>
+  ) : (
+    aside
+  );
+  const head = plate ? (
+    <>
+      <PageTitle aside={plateAside} paint={paint}>
+        {title}
+      </PageTitle>
+      {paint !== undefined && <TeamStripe colours={paint.stripe} />}
+    </>
+  ) : (
+    <h1 id={PAGE_TITLE_ID} className="sr-only">
+      {title}
+    </h1>
+  );
   return (
     <section aria-labelledby={PAGE_TITLE_ID} className={className}>
-      {plate ? (
-        <>
-          <PageTitle aside={aside} paint={paint}>
-            {title}
-          </PageTitle>
-          {paint !== undefined && <TeamStripe colours={paint.stripe} />}
-        </>
+      {section?.inPlate === false ? (
+        <div className={PAGE_STACK}>
+          <div>{head}</div>
+          {section.tabs}
+        </div>
       ) : (
-        <h1 id={PAGE_TITLE_ID} className="sr-only">
-          {title}
-        </h1>
+        head
       )}
       {children}
     </section>
@@ -56,20 +75,25 @@ export function PageSection({
  *  shirts' numbers take them, whichever reads on it. */
 export const TEXT_INKS: Record<Ink, string> = { dark: "text-ground", light: "text-fact" };
 
-/** A page's title plate (plate.md, Shape), or a team's header in its first colour. */
+/** A page's title plate (plate.md, Shape), or a team's header in its first colour, whose ink the
+ *  `aside`'s coloured words take where they would be faint on it (styles.css, `one-ink:`). */
 function PageTitle({ children, aside, paint }: { children: ReactNode; aside?: ReactNode; paint?: TeamPaint }) {
   const plate = paint === undefined ? PAGE_PLATE : `${TEXT_INKS[paint.ink]} ${PAGE_PLATE_SHAPE}`;
+  // A team's band holds readings ruled off from each other, which fill its height, each padding
+  // itself, so the rules run all the way down; its name sits in the middle (the approved Tactics
+  // picture). Any other page's words share the title's line.
+  const [layout, room] = paint === undefined ? ["items-baseline", ""] : ["items-stretch", "self-center py-1 "];
   const style = paint === undefined ? undefined : { backgroundColor: paint.header };
   if (aside === undefined) {
     return (
-      <h1 id={PAGE_TITLE_ID} className={`${plate} text-title display-face`} style={style}>
+      <h1 id={PAGE_TITLE_ID} className={`${plate} ${room}text-title display-face`} style={style}>
         {children}
       </h1>
     );
   }
   return (
-    <div className={`flex flex-wrap items-baseline justify-between ${plate}`} style={style}>
-      <h1 id={PAGE_TITLE_ID} className="text-title display-face">
+    <div className={`flex flex-wrap ${layout} justify-between ${plate}`} style={style} data-ink={paint?.ink} data-one-ink={paint?.oneInk || undefined}>
+      <h1 id={PAGE_TITLE_ID} className={`${room}text-title display-face`}>
         {children}
       </h1>
       {aside}
@@ -78,7 +102,7 @@ function PageTitle({ children, aside, paint }: { children: ReactNode; aside?: Re
 }
 
 /** The stripe under a team's header: its second and third colours side by side, like a kit's trim. */
-function TeamStripe({ colours }: { colours: readonly string[] }) {
+export function TeamStripe({ colours }: { colours: readonly string[] }) {
   return (
     <div aria-hidden="true" data-team-stripe className="flex h-2">
       {colours.map((colour, index) => (
@@ -125,7 +149,8 @@ export function Status({ words, className }: { words: string | null; className: 
  *  far end, `className` is the caller's own, such as its share of a row, and `namesTeam` sets a
  *  title that is a team's name in the second face (plate.md, Type). `pageTitle` makes its title the
  *  page's heading, on a page whose approved picture draws its title in a panel's plate (Create a
- *  league's). */
+ *  league's). `level` draws its plate 36px on the desk whatever stands on it, so the plates of panels
+ *  side by side line up (the matchup's approved picture). */
 export function Panel({
   title,
   aside,
@@ -133,6 +158,7 @@ export function Panel({
   children,
   namesTeam = false,
   pageTitle = false,
+  level = false,
 }: {
   title: ReactNode;
   aside?: ReactNode;
@@ -140,11 +166,12 @@ export function Panel({
   children?: ReactNode;
   namesTeam?: boolean;
   pageTitle?: boolean;
+  level?: boolean;
 }) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} className={className ? `bg-panel ${className}` : "bg-panel"}>
-      <PanelTitle id={titleId} aside={aside} titleClasses={namesTeam ? "display-face" : "font-bold"} pageTitle={pageTitle}>
+      <PanelTitle id={titleId} aside={aside} titleClasses={namesTeam ? "display-face" : "font-bold"} pageTitle={pageTitle} level={level}>
         {title}
       </PanelTitle>
       {children}
@@ -158,15 +185,27 @@ function PanelTitle({
   aside,
   titleClasses,
   pageTitle,
+  level,
   children,
 }: {
   id: string;
   aside?: ReactNode;
   titleClasses: string;
   pageTitle: boolean;
+  level: boolean;
   children: ReactNode;
 }) {
   const Heading = pageTitle ? "h1" : "h2";
+  if (level) {
+    return (
+      <div className={`flex items-center justify-between gap-2 ${PANEL_PLATE} lg:h-subtab lg:py-0`}>
+        <Heading id={id} className={`flex min-w-0 items-center self-stretch text-lead ${titleClasses}`}>
+          {children}
+        </Heading>
+        {aside}
+      </div>
+    );
+  }
   if (aside === undefined) {
     return (
       <Heading id={id} className={`${PANEL_PLATE} text-lead ${titleClasses}`}>
@@ -200,6 +239,19 @@ export const PANEL_BODY = "flex flex-col gap-2 p-3";
 /** One row of a list in a panel: its lines stacked, ruled off from the next (#292). */
 export const PANEL_LIST_ROW = "flex flex-col gap-1 border-b border-panel-rule px-3 py-2";
 
+/** One fact in a panel: a label and its value on one line, ruled off from the one above. */
+export const PANEL_FACT_ROW = "flex items-baseline gap-3 border-t border-panel-rule px-3 py-1 first:border-t-0";
+
+/** A player's actions in one wrapping row (the approved Scouting pictures), as tight as the desk's
+ *  rows; and a line of its own under them all, such as why one was refused, which never widens the
+ *  row it sits in. */
+export const PANEL_ACTIONS = "flex flex-wrap items-center gap-2 px-3 py-2 desk-controls-row";
+export const ACTION_LINE = "order-last w-0 min-w-full";
+
+/** Up and Down on a panel's row: the secondary action, desk-sized, greyed where the row can't move
+ *  that way (the approved pictures). */
+export const MOVE_ACTION = "secondary-action lg:min-h-0 lg:py-1 disabled:border-muted disabled:text-muted";
+
 /** A page's panels stacked across the page's full width, as the 1440 pictures fill it (#296; Craig,
  *  11 Nov 2026, #1499: "Fill 1440"), and two panels side by side from `lg` up. */
 export const PAGE_STACK = "flex flex-col gap-2";
@@ -209,6 +261,13 @@ export const PANEL_COLUMNS = "grid items-start gap-2 lg:grid-cols-2";
  *  apart because the signed-in frame puts the row inside the bar. */
 export const TOP_BAR = "bg-bar shadow-bevel-bar";
 export const TOP_BAR_ROW = "flex flex-wrap items-stretch";
+/** On the desk, a part whose words can run long (the league's name, the next job) gives way so the
+ *  bar stays one row: as wide as its words where there's room, else cut, down to the basis its
+ *  caller sets, before anything wraps. It takes the bar's spare room ahead of the gap in its middle. */
+export const TOP_BAR_GIVES = "lg:max-w-max lg:min-w-0 lg:grow-99";
+/** A plain link or button at the bar's right end: Guide, Feedback, Account and Sign out, smaller and
+ *  closer on the desk, as the approved pictures draw them. */
+export const TOP_BAR_LINK = "flex min-h-tap items-center whitespace-nowrap px-4 text-lead lg:px-1.5 lg:text-data lg:last:pr-4";
 
 /** A muted line saying something is still loading or being searched for, announced to screen
  *  readers; `className` adds the caller's spacing. */

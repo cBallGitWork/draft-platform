@@ -14,15 +14,14 @@ import {
   logViews,
   noFigureWords,
   noMatchesWords,
-  nothingEarnedWords,
   overriddenWasWords,
   postponedWords,
   pricedAtLabel,
   provisionalWords,
   roleLineLabel,
-  scoredUnderWords,
   SEASON_TITLE,
 } from "../../../src/playerCard/words";
+import { nothingEarnedWords, scoredUnderWords } from "../../../src/shared/match/words";
 import { ARSENAL, CHELSEA, COVENTRY } from "../../support/convex/footballRows.harness";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
 import { GOALS } from "../../../convex/scoring/statKeys";
@@ -80,11 +79,11 @@ describe("this season", () => {
     const { season } = await seasonOf();
     const keys = within(season.getByRole("radiogroup", { name: pricedAtLabel })).getAllByRole("radio");
 
-    expect(keys.map((key) => key.closest("label")!.textContent)).toEqual(["CAM", "W"]);
+    expect(keys.map((key) => key.closest("label")!.textContent)).toEqual(["AM", "W"]);
     expect(keys.map((key) => (key as HTMLInputElement).checked)).toEqual([true, false]);
     expect(cellsOf(season, 1)).toEqual(["2", "2–1", "90", "1", "1", "0", "12"]);
     await selectMatch(PRICED_OPPONENT, 1);
-    expect(breakdownLines(2)).toEqual(["Goals scored 1 at 5 each 5", "Assists 1 at 5 each for CAM 5", "Minutes 90, 2 for 60 or more 2", scoredUnderWords(PRICED_VERSION)]);
+    expect(breakdownLines(2)).toEqual(["Goals scored 1 at 5 each 5", "Assists 1 at 5 each for AM 5", "Minutes 90, 2 for 60 or more 2", scoredUnderWords(PRICED_VERSION)]);
   });
 
   it("choosing another position re-prices every match there", async () => {
@@ -101,7 +100,7 @@ describe("this season", () => {
   it("the arrow keys move the switch, as a radio group", async () => {
     openCard();
     const { season } = await seasonOf();
-    await userEvent.click(season.getByRole("radio", { name: "CAM" }));
+    await userEvent.click(season.getByRole("radio", { name: "AM" }));
     await userEvent.keyboard("{ArrowRight}");
     expect((season.getByRole("radio", { name: "W" }) as HTMLInputElement).checked).toBe(true);
   });
@@ -140,7 +139,7 @@ describe("this season", () => {
     };
     openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [{ ...AT_W, role }] }] });
     expect((await screen.findByLabelText(roleLineLabel("Poacher"))).textContent).toBe(
-      "Poacher: +1 (+2: 1 goal in box, 1 shot on target in box; −1: 1 big chance missed)",
+      "Role points, Poacher: +1 (+2: 1 goal in box, 1 shot on target in box; −1: 1 big chance missed)",
     );
     expect(cellsOf(within(screen.getByRole("region", { name: SEASON_TITLE })))).toEqual(["2", "2–1", "90", "1", "1", "0", "11"]);
   });
@@ -154,7 +153,7 @@ describe("this season", () => {
 
     expect(cellsOf(season).at(-1)).toBe("−2");
     expect(breakdownLines(2).slice(0, 2)).toEqual(["Minutes 1 at 1 each 1", "Yellow cards 3 at −1 each −3"]);
-    expect(screen.getByLabelText(roleLineLabel("Inside forward")).textContent).toBe("Inside forward: −1 (−1: 1 big chance missed)");
+    expect(screen.getByLabelText(roleLineLabel("Inside forward")).textContent).toBe("Role points, Inside forward: −1 (−1: 1 big chance missed)");
   });
 
   it("a match whose points may still move is marked live, and the card says why (#577)", async () => {
@@ -212,8 +211,8 @@ describe("the game log (#1027)", () => {
       columns.opponent,
       columns.score,
       columns.minutes,
-      { short: "AS", long: "Assists" },
-      { short: "GSC", long: "Goals scored" },
+      { short: "A", long: "Assists" },
+      { short: "G", long: "Goals scored" },
       { short: "TOU", long: "Touches" },
       columns.points,
     ]);
@@ -262,5 +261,12 @@ describe("the game log (#1027)", () => {
     expect(screen.getByRole("button", { name: PRICED_OPPONENT }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("region", { name: `GW2, ${PRICED_OPPONENT} 2–1` })).toBeTruthy();
     expect(screen.queryByLabelText(breakdownLabel(3))).toBeNull();
+  });
+
+  it("S12.37: a link naming one of his matches, as league home's names do, opens the card on that match's breakdown", async () => {
+    const newest = { ...PRICED, fixtureCode: 8, gameweek: 3, home: CHELSEA, away: ARSENAL };
+    openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [newest, AT_W] }] }, AT_W.fixtureCode);
+    expect((await screen.findByRole("button", { name: PRICED_OPPONENT })).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("region", { name: `GW2, ${PRICED_OPPONENT} 2–1` })).toBeTruthy();
   });
 });

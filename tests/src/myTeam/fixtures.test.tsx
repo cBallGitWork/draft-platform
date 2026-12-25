@@ -16,8 +16,7 @@ import { otherTeamPath } from "../../../src/myTeam/paths";
 import type { TeamFixtures } from "../../../src/myTeam/seam";
 import { countdownWords, pointsShort } from "../../../src/myTeam/header/words";
 import { standingOf } from "../../../src/myTeam/header/teamStanding";
-import { competitionsLabel } from "../../../src/table/words";
-import { formLabel, resultWords } from "../../../src/shared/match/words";
+import { formLabel, resultWords, scoreWords } from "../../../src/shared/match/words";
 import { dateWords } from "../../../src/shared/when/words";
 import {
   byeWords,
@@ -32,12 +31,10 @@ import {
   nextGameWords,
   noFigureWords,
   noFixturesWords,
-  noTeamWords,
   placeWords,
   provisionalWords,
   resultsTableLabel,
   RESULTS_TITLE,
-  scoreWords,
   SEASON_TITLE,
   tableMoreWords,
   theirFormWords,
@@ -46,6 +43,7 @@ import {
   unscoredWords,
   whenWords,
 } from "../../../src/myTeam/words";
+import { noTeamWords } from "../../../src/shared/words";
 import { idOf, leagueTableOf, teamFixturesOf } from "../../../src/table/drawnTable";
 import { MY_TEAM_ID, type MyTeamData } from "../../support/src/myTeam.harness";
 import { commissioner, league, manager, openApp } from "../../support/src/shell.harness";
@@ -97,7 +95,7 @@ describe("reaching it", () => {
   it("shows no Competition picker or Comp column while no league has a cup", async () => {
     openFixtures(afterOne());
     await screen.findByRole("table", { name: fixturesTableLabel("Team 1") });
-    expect(screen.queryByRole("combobox", { name: competitionsLabel })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: /competition/i })).toBeNull();
     expect(screen.queryByRole("columnheader", { name: /comp/i })).toBeNull();
   });
 });
@@ -130,6 +128,7 @@ describe("the games", () => {
       ["2", "true"],
       ["3", null],
     ]);
+    expect(toPlayRows()[0].className).toContain("aria-current:bg-row-lit");
     expect(resultRows().map((row) => cells(row)[0])).toEqual(["1"]);
   });
 

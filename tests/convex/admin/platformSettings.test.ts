@@ -4,7 +4,8 @@
 import { expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import { FIRST_PLATFORM_SETTINGS, settingRefusals } from "../../../convex/admin/platformSettingDefaults";
-import { matchdayMargins, scoutsPerTeam, statCorrectionWindowMs } from "../../../convex/admin/platformSettings";
+import { lateAfterMsOf, matchdayMargins, scoutsPerTeam, showPlayerPhotos, statCorrectionWindowMs } from "../../../convex/admin/platformSettings";
+import { saveSetting } from "../../../convex/shared/platformSettingRows";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { ADMIN, COMMISSIONER, actingAs } from "../../support/convex/leagues.harness";
@@ -72,20 +73,32 @@ test("one value refused saves none of them, and says which", async () => {
 });
 
 // Craig on #2872: an expected gap is at least 1 minute; 0 would make its feed Late at once.
-test.each([0, -1, 1.5])("S15.10: an expected gap of %s minutes is refused, and nothing is set", async (minutes) => {
+test.each([0, -1, 1.5])("S15.14: an expected gap of %s minutes is refused, and nothing is set", async (minutes) => {
   const t = freshConvex();
   const admin = await asAdmin(t);
-  const refused = settingRefusals.footballLateAfterMinutes(minutes);
+  const refused = settingRefusals.sportmonksLateAfterMinutes(minutes);
   expect(refused).toContain(`whole number of minutes, 1 or more, not ${minutes}`);
-  await expectRefused(admin.mutation(api.admin.platformSettings.save, { ...CHANGED, footballLateAfterMinutes: minutes }), refused);
+  await expectRefused(admin.mutation(api.admin.platformSettings.save, { ...CHANGED, sportmonksLateAfterMinutes: minutes }), refused);
   expect(await t.run((ctx) => ctx.db.query("platformSettings").collect())).toEqual([]);
 });
 
-test("S15.10: an expected gap of 1 minute is kept", async () => {
+test("S15.14: an expected gap of 1 minute is kept", async () => {
   const t = freshConvex();
   const admin = await asAdmin(t);
-  await admin.mutation(api.admin.platformSettings.save, { ...CHANGED, footballLateAfterMinutes: 1 });
-  expect((await admin.query(api.admin.platformSettings.settings, {})).footballLateAfterMinutes).toBe(1);
+  await admin.mutation(api.admin.platformSettings.save, { ...CHANGED, sportmonksLateAfterMinutes: 1 });
+  expect((await admin.query(api.admin.platformSettings.settings, {})).sportmonksLateAfterMinutes).toBe(1);
+});
+
+// #2933: a 0 saved before #2872's refusal reads as 1 minute, so its feed isn't Late at once and
+// the dashboard can save again.
+test("S15.10: an expected gap of 0 saved before the refusal reads as 1 minute", async () => {
+  const t = freshConvex();
+  const admin = await asAdmin(t);
+  await t.run((ctx) => saveSetting(ctx, "sportmonksLateAfterMinutes", 0));
+  expect((await t.run((ctx) => lateAfterMsOf(ctx))).sportmonks).toBe(MINUTE_MS);
+  const shown = await admin.query(api.admin.platformSettings.settings, {});
+  expect(shown.sportmonksLateAfterMinutes).toBe(1);
+  await admin.mutation(api.admin.platformSettings.save, shown);
 });
 
 test("the settings are the admin's alone to read and save", async () => {
@@ -95,4 +108,21 @@ test("the settings are the admin's alone to read and save", async () => {
   await expectRefused(commissioner.query(api.admin.platformSettings.settings, {}), refusals.notAdmin);
   await expectRefused(commissioner.mutation(api.admin.platformSettings.save, CHANGED), refusals.notAdmin);
   expect(await t.run((ctx) => ctx.db.query("platformSettings").collect())).toEqual([]);
+});
+
+test("S12.46: player photos are on until the admin turns them off, and saved with the rest", async () => {
+  const t = freshConvex();
+  const admin = await asAdmin(t);
+  const shown = async () => [(await admin.query(api.admin.platformSettings.settings, {})).showPlayerPhotos, await t.run((ctx) => showPlayerPhotos(ctx))];
+  expect(await shown()).toEqual([true, true]);
+
+  await admin.mutation(api.admin.platformSettings.save, { ...CHANGED, showPlayerPhotos: false });
+  expect(await shown()).toEqual([false, false]);
+});
+
+test("S12.46: a refused number leaves the photos switch as it was", async () => {
+  const t = freshConvex();
+  const admin = await asAdmin(t);
+  await expectRefused(admin.mutation(api.admin.platformSettings.save, { ...CHANGED, scoutsPerTeam: -1, showPlayerPhotos: false }), settingRefusals.scoutsPerTeam(-1));
+  expect(await t.run((ctx) => showPlayerPhotos(ctx))).toBe(true);
 });

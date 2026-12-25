@@ -5,14 +5,26 @@
 // The Integration-level cases are in tests/src/routes/screensAndRoutes.test.tsx.
 
 import { expect, type Page } from "@playwright/test";
-import { ADMIN_AVAILABILITY_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_PATH, ADMIN_SCORING_PATH } from "../../src/admin/paths";
-import { ADMIN_TITLE, adminTabsLabel, availabilityTabWords, feedbackTabWords, feedsTabWords, positionsTabWords, scoringTabWords } from "../../src/admin/words";
+import { ADMIN_AVAILABILITY_PATH, ADMIN_CLUBS_PATH, ADMIN_DUBIOUS_GOALS_PATH, ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH, ADMIN_MATCHES_PATH, ADMIN_PATH, ADMIN_SCORING_PATH, ADMIN_SETTINGS_PATH, ADMIN_TEST_PATH } from "../../src/admin/paths";
+import {
+  ADMIN_TITLE,
+  adminTabsLabel,
+  availabilityTabWords,
+  clubsTabWords,
+  dubiousGoalsTabWords,
+  feedbackTabWords,
+  feedsTabWords,
+  matchesTabWords,
+  positionsTabWords,
+  scoringTabWords,
+  settingsTabWords,
+  testTabWords,
+} from "../../src/admin/words";
 import { MY_TEAM_PATH } from "../../src/frame/menu";
 import { playerCardLabel, selectionTableLabel } from "../../src/myTeam/tactics/words";
-import { gameweeksPath } from "../../src/gameweeks/paths";
 import { joinPath } from "../../convex/joining/joiningShared";
 import { invitesPath } from "../../src/joining/paths";
-import { settingsPath } from "../../src/leagueSettings/paths";
+import { rulesPath } from "../../src/leagueSettings/paths";
 import { LEAGUES_PATH, NEW_LEAGUE_PATH } from "../../src/leagues/paths";
 import { backToLeaguesWords, LEAGUES_TITLE, NEW_LEAGUE_TITLE } from "../../src/leagues/words";
 import { PATCH_NOTES_PATH } from "../../src/patches/paths";
@@ -20,16 +32,14 @@ import { PATCH_NOTES_TITLE, patchNotesLinkWords } from "../../src/patches/words"
 import { playerCardPath } from "../../src/playerCard/paths";
 import { scoringPath } from "../../src/scoring/paths";
 import { SCORING_TITLE } from "../../src/scoring/words";
-import { previewPlayers } from "../../src/scouting/preview";
 import { proLeague } from "../../src/shared/preview";
-import { squadsPath } from "../../src/squads/paths";
 import { DESK } from "../../scripts/viewports.mjs";
 import { test } from "../support/smoke/errorsTest";
 import { expectPageSound } from "../support/smoke/pageChecks";
+import { SAKA } from "../support/smoke/previewSaka";
 import { previewUrl } from "../support/smoke/previewUrl";
 
 const L1 = proLeague.leagueId;
-const SAKA = previewPlayers.find((player) => player.name === "Saka")!;
 
 const h1 = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true });
 
@@ -57,16 +67,23 @@ test.describe("screens and routes, on the dev server's preview", { tag: "@dev" }
       [feedsTabWords, ADMIN_FEEDS_PATH],
       [feedbackTabWords, ADMIN_FEEDBACK_PATH],
       [availabilityTabWords, ADMIN_AVAILABILITY_PATH],
+      [clubsTabWords, ADMIN_CLUBS_PATH],
+      [matchesTabWords, ADMIN_MATCHES_PATH],
+      [dubiousGoalsTabWords, ADMIN_DUBIOUS_GOALS_PATH],
+      [settingsTabWords, ADMIN_SETTINGS_PATH],
+      [testTabWords, ADMIN_TEST_PATH],
       [positionsTabWords, ADMIN_PATH],
     ]) {
-      await tabs.getByRole("link", { name: label, exact: true }).click();
+      // A tab with something waiting has its count after its name.
+      const tab = tabs.getByRole("link", { name: new RegExp(`^${label}( \\d+ waiting)?$`) });
+      await tab.click();
       await expect(page).toHaveURL((url) => url.pathname === path);
       await expect(h1(page, ADMIN_TITLE)).toBeVisible();
-      await expect(tabs.getByRole("link", { name: label, exact: true })).toHaveAttribute("aria-current", "page");
+      await expect(tab).toHaveAttribute("aria-current", "page");
     }
   });
 
-  for (const path of [gameweeksPath(L1), squadsPath(L1), scoringPath(L1), invitesPath(L1), ADMIN_PATH, ADMIN_SCORING_PATH, ADMIN_FEEDS_PATH, ADMIN_FEEDBACK_PATH, ADMIN_AVAILABILITY_PATH, NEW_LEAGUE_PATH]) {
+  for (const path of [scoringPath(L1), invitesPath(L1), NEW_LEAGUE_PATH]) {
     test(`UI-074 (flow.md:68, 70): the admin's ${backToLeaguesWords} on ${path} lands on Your leagues`, async ({ page }) => {
       await page.goto(previewUrl(path, "admin"));
       await page.getByRole("link", { name: backToLeaguesWords, exact: true }).click();
@@ -75,8 +92,17 @@ test.describe("screens and routes, on the dev server's preview", { tag: "@dev" }
     });
   }
 
-  test(`UI-074 (flow.md:69): the admin's ${backToLeaguesWords} on League settings lands on Your leagues`, async ({ page }) => {
-    await page.goto(previewUrl(settingsPath(L1), "admin"));
+  test("UI-074: the top bar's Your leagues is the way out of the admin's dashboard", async ({ page }) => {
+    for (const path of [ADMIN_PATH, ADMIN_TEST_PATH]) {
+      await page.goto(previewUrl(path, "admin"));
+      await page.getByRole("link", { name: LEAGUES_TITLE, exact: true }).click();
+      await expect(page).toHaveURL((url) => url.pathname === LEAGUES_PATH);
+      await expect(h1(page, LEAGUES_TITLE)).toBeVisible();
+    }
+  });
+
+  test(`UI-074 (flow.md:69): the admin's ${backToLeaguesWords} on Rules lands on Your leagues`, async ({ page }) => {
+    await page.goto(previewUrl(rulesPath(L1), "admin"));
     await page.getByRole("link", { name: backToLeaguesWords, exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === LEAGUES_PATH);
     await expect(h1(page, LEAGUES_TITLE)).toBeVisible();

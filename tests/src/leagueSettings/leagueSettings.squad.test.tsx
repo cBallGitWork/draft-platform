@@ -7,27 +7,26 @@ import { describe, expect, it } from "vitest";
 import { AREAS } from "../../../convex/lineup/pitch";
 import {
   areaMinimumLabel,
-  areaMinimumsHint,
+  areaLimitsHint,
   blankAreaMinimumWords,
   blankClubMaximumWords,
   blankFewestStartingWords,
   blankGamesWords,
   blankMostStartingWords,
   blankSquadMaximumWords,
-  clubMaximumHint,
   clubMaximumLabel,
   clubMaximumWords,
   fewestStartingLabel,
-  gamesHint,
   gamesLabel,
   mostStartingLabel,
+  noMaximumWords,
   noSquadSizeWords,
   savedWords,
   squadMaximumHint,
   squadMaximumLabel,
-  startingLimitsHint,
 } from "../../../src/leagueSettings/words";
-import { notSavedWords } from "../../../src/rules/words";
+import { appliesFromWords, notSavedWords } from "../../../src/rules/words";
+import { gameweekWords } from "../../../src/shared/when/words";
 import { REVISION } from "../../support/src/leagueSettings.harness";
 import { box, fill, FIRST_SETTINGS, openedOn, openedSettings, openTab, save, savedSettings } from "../../support/src/leagueSettingsScreen.harness";
 import { CHANGES_FROM } from "../../support/src/scoring.harness";
@@ -36,11 +35,11 @@ import { descriptionOf, refusalBeside } from "../../support/src/describedBy";
 const clubTick = () => screen.getByRole("checkbox", { name: clubMaximumWords }) as HTMLInputElement;
 
 describe("the squad (#341)", () => {
-  it("opens on the league's maximum, no area with a minimum, and no club maximum", async () => {
+  it("opens on the league's maximum, each area's minimum, and no club maximum", async () => {
     await openedOn("squad");
 
     expect(box(squadMaximumLabel).value).toBe(String(FIRST_SETTINGS.squadMaximum));
-    for (const area of AREAS) expect(box(areaMinimumLabel(area)).value).toBe("0");
+    for (const area of AREAS) expect(box(areaMinimumLabel(area)).value).toBe(String(FIRST_SETTINGS.minimumByArea![area]));
     expect(clubTick().checked).toBe(false);
     expect(screen.queryByRole("textbox", { name: clubMaximumLabel })).toBeNull();
   });
@@ -48,7 +47,7 @@ describe("the squad (#341)", () => {
   it("saves each field changed: the maximum, a minimum in an area, and the club maximum turned on and set", async () => {
     const app = await openedOn("squad");
     await fill(squadMaximumLabel, "20");
-    await fill(areaMinimumLabel("defence"), "4");
+    await fill(areaMinimumLabel("defence"), "5");
     await userEvent.click(clubTick());
     await fill(clubMaximumLabel, "3");
     await save();
@@ -56,7 +55,7 @@ describe("the squad (#341)", () => {
     expect(savedSettings(app)).toEqual({
       ...FIRST_SETTINGS,
       squadMaximum: 20,
-      minimumByArea: { goalkeeper: 0, defence: 4, defensiveMidfield: 0, midfield: 0, attackingMidfield: 0, attack: 0 },
+      minimumByArea: { ...FIRST_SETTINGS.minimumByArea!, defence: 5 },
       maxPerClub: 3,
     });
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe(savedWords(CHANGES_FROM)));
@@ -70,11 +69,11 @@ describe("the squad (#341)", () => {
     await userEvent.click(clubTick());
     await save();
 
-    expect(savedSettings(app)).toEqual(FIRST_SETTINGS);
+    expect(savedSettings(app)).toEqual({ ...FIRST_SETTINGS, minimumByArea: null });
   });
 
   it("putting a minimum back to 0 leaves nothing to save", async () => {
-    await openedOn("squad");
+    await openedOn("squad", { view: { part: { ...FIRST_SETTINGS, minimumByArea: null }, revision: REVISION, changesFrom: CHANGES_FROM } });
     await fill(areaMinimumLabel("attack"), "2");
     await fill(areaMinimumLabel("attack"), "0");
 
@@ -151,23 +150,17 @@ describe("the squad (#341)", () => {
 
   it("describes each box by its hint for screen readers, after any refusal beside it (#915)", async () => {
     await openedSettings();
-    expect(descriptionOf(box(gamesLabel))).toBe(gamesHint);
     await openTab("squad");
     await userEvent.click(clubTick());
     const hinted: (readonly [label: string, hint: string])[] = [
       [squadMaximumLabel, squadMaximumHint],
-      ...AREAS.flatMap((area) => [
-        [areaMinimumLabel(area), areaMinimumsHint] as const,
-        [fewestStartingLabel(area), startingLimitsHint] as const,
-        [mostStartingLabel(area), startingLimitsHint] as const,
-      ]),
-      [clubMaximumLabel, clubMaximumHint],
+      ...AREAS.map((area) => [areaMinimumLabel(area), areaLimitsHint] as const),
     ];
     for (const [label, hint] of hinted) expect(descriptionOf(box(label))).toBe(hint);
 
     await save();
     await screen.findByRole("alert");
-    expect(descriptionOf(box(clubMaximumLabel))).toBe(`${blankClubMaximumWords} ${clubMaximumHint}`);
+    expect(descriptionOf(box(clubMaximumLabel))).toBe(blankClubMaximumWords);
   });
 
   it("a refusal beside the club maximum goes with its box when the limit is turned off (#645)", async () => {
@@ -200,6 +193,13 @@ describe("the squad (#341)", () => {
     }
   });
 
+  it("S03.11: a changed starting limit says, beside Save, the gameweek it applies from (#3219)", async () => {
+    await openedOn("squad");
+    expect(screen.queryByText(appliesFromWords, { exact: false })).toBeNull();
+    await fill(mostStartingLabel("attack"), "3");
+    expect(screen.getByText(appliesFromWords, { exact: false }).parentElement!.textContent).toContain(gameweekWords(CHANGES_FROM));
+  });
+
   it("S03.11: saves a lowered most and a raised fewest starting, from the next gameweek", async () => {
     const app = await openedOn("squad");
     await fill(mostStartingLabel("attack"), "3");
@@ -222,6 +222,16 @@ describe("the squad (#341)", () => {
     await save();
 
     expect((await screen.findByRole("alert")).textContent).toBe(refusal);
+  });
+
+  it("S05.65: a most starting of 11 shows as no max, and only that one", async () => {
+    await openedOn("squad");
+    expect(screen.queryByText(noMaximumWords)).toBeNull();
+
+    await fill(mostStartingLabel("attack"), "11");
+
+    expect(screen.getAllByText(noMaximumWords)).toHaveLength(1);
+    expect(box(mostStartingLabel("attack")).closest("td")?.textContent).toContain(noMaximumWords);
   });
 
   it("says a league with no squad size limit has none, with no box for it", async () => {

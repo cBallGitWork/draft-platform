@@ -8,8 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { DRAFT_PATH, TRADES_PATH } from "../../../src/frame/menu";
-import { gameweeksPath } from "../../../src/gameweeks/paths";
+import { COMMISSIONER_PATH, COMMISSIONER_SETTINGS_PATH, DRAFT_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import { weeklySeason } from "../../../src/gameweeks/weeklySeason";
 import { GAMEWEEKS_SHOWN } from "../../../src/leagueSettings/SettingsWidgets";
 import {
@@ -25,14 +24,15 @@ import {
   presetsWidgetTitle,
   roundTwoWidgetTitle,
   scoringStartsWords,
-  SETTINGS_TITLE,
+  RULES_TITLE,
   teamOrderTitle,
   tradesLinkWords,
 } from "../../../src/leagueSettings/words";
 import { TEAMS_IN_ORDER } from "../../support/src/leagueSettings.harness";
 import { notSetWords } from "../../../src/shared/words";
-import { openedOn, openedSettings, openTab, SETTINGS_PAGE } from "../../support/src/leagueSettingsScreen.harness";
-import { adminSeeing, league, openApp } from "../../support/src/shell.harness";
+import { openedOn, openedSettings, openTab, RULES_PAGE } from "../../support/src/leagueSettingsScreen.harness";
+import { adminSeeing, commissioned, league, managerIn, openApp } from "../../support/src/shell.harness";
+import { TWELVE_HOUR } from "../../support/src/twelveHour";
 
 const widget = (title: string) => screen.getByRole("region", { name: title });
 const gameweekRows = () => within(widget(gameweeksWidgetTitle)).getAllByRole("listitem");
@@ -48,13 +48,23 @@ describe("the Gameweeks widget (#2503)", () => {
     expect(gameweekRows().map((row) => row.textContent)).toEqual([
       expect.stringMatching(new RegExp(`^GW10.*${noScoresWords}$`)),
       expect.stringMatching(new RegExp(`^GW11.*${scoringStartsWords}$`)),
-      expect.stringMatching(/^GW12[^A-Za-z]*[A-Za-z]{3} \d+ [A-Za-z]{3}, \d\d:\d\d$/),
+      expect.stringMatching(new RegExp(`^GW12[^A-Za-z]*[A-Za-z]{3} \\d+ [A-Za-z]{3}, ${TWELVE_HOUR}$`)),
       expect.stringMatching(/^GW13/),
       expect.stringMatching(new RegExp(`^GW14.*${notUsedWords}$`)),
       expect.stringMatching(/^GW15/),
       expect.stringMatching(/^GW16/),
     ]);
-    expect(within(widget(gameweeksWidgetTitle)).getByRole("link", { name: editGameweeksWords }).getAttribute("href")).toBe(gameweeksPath(league.leagueId));
+  });
+
+  it("S12.18: in the Commissioner section, Edit opens the section's own Gameweeks", async () => {
+    openApp(COMMISSIONER_SETTINGS_PATH, managerIn(commissioned));
+    expect(within(await screen.findByRole("region", { name: gameweeksWidgetTitle })).getByRole("link", { name: editGameweeksWords }).getAttribute("href")).toBe(COMMISSIONER_PATH);
+  });
+
+  it("passes over a gameweek with no deadline behind begun ones, as every other screen does (#413)", async () => {
+    await openedSettings({ gameweeks: upcomingSeason.map((each) => (each.gameweek === 7 ? { ...each, deadline: null } : each)) });
+
+    expect(gameweekRows()[0].textContent).toMatch(/^GW10/);
   });
 
   it("S04.12: marks nothing when no scoring start is set", async () => {
@@ -88,8 +98,8 @@ describe("The draft widget (#2503)", () => {
   });
 
   it("S04.18: leaves the draft room out for a league the app isn't in, whose draft room it would not open", async () => {
-    openApp(SETTINGS_PAGE, adminSeeing(league), { leagueSettings: {} });
-    await screen.findByRole("heading", { level: 1, name: SETTINGS_TITLE });
+    openApp(RULES_PAGE, adminSeeing(league), { leagueSettings: {} });
+    await screen.findByRole("heading", { level: 1, name: RULES_TITLE });
     await openTab("draft");
 
     expect(within(widget(draftWidgetTitle)).queryByRole("link", { name: draftRoomWords })).toBeNull();

@@ -2,14 +2,14 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
 import { recordEvent } from "../mail/letters";
-import { matchWords } from "../mail/letterWords";
 import { seasonRules } from "../rules/rulesHistory";
 import { inTenths } from "../scoring/values";
-import { fixtureByCode } from "../shared/fixtures";
+import { fixtureByCode, matchName } from "../football/matches/fixtures";
 import { refuse, refusals, runnerOf, teamsOf } from "../shared/leagueAccess";
-import { clubByCode, lostPlayerName, playerByCode } from "../shared/players";
+import { clubsByCode, lostPlayerName, playerByCode } from "../football/clubs/players";
 import { figureWords } from "../shared/numberWords";
 import { typedText } from "../shared/typedText";
+import { matchRecordOf } from "../stats/matchRecordReads";
 import { rescoreGameweek } from "./finalScores";
 import { hasBegun, workedOutGameweek } from "../gameweekScorer/gameweekScores";
 import { OVERRIDE_POINTS_MOST, OVERRIDE_REASON_MAX } from "./overrideLimits";
@@ -125,7 +125,7 @@ async function overridable(ctx: MutationCtx, leagueId: Id<"leagues">, fixtureCod
   const { gameweek } = fixture;
   if (!(await hasBegun(ctx, league, gameweek))) refuse(overrideRefusals.notBegun(gameweek));
   const playerName = await nameInMatch(ctx, fixture, playerCode);
-  const [home, away] = await Promise.all([clubByCode(ctx, fixture.homeClubCode), clubByCode(ctx, fixture.awayClubCode)]);
+  const named = { playerCode, playerName, fixtureCode, matchName: await matchName(clubsByCode(ctx), fixture), gameweek };
   const match: OverriddenMatch = {
     league,
     gameweek,
@@ -133,7 +133,7 @@ async function overridable(ctx: MutationCtx, leagueId: Id<"leagues">, fixtureCod
     reads: await leagueReads(ctx, league, season),
     playerCode,
     fixtureCode,
-    named: { playerCode, playerName, fixtureCode, matchName: matchWords(home.name, away.name), gameweek },
+    named,
   };
   return { by, match };
 }
@@ -141,10 +141,7 @@ async function overridable(ctx: MutationCtx, leagueId: Id<"leagues">, fixtureCod
 /** His name, if a team sheet named him for the match or his club plays in it; for a man the
  *  football data has lost, `lostPlayerName`, if he has a saved record in it. Refused otherwise. */
 async function nameInMatch(ctx: MutationCtx, fixture: Doc<"fixtures">, playerCode: number): Promise<string> {
-  const record = await ctx.db
-    .query("playerMatchStats")
-    .withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", fixture.code).eq("playerCode", playerCode))
-    .unique();
+  const record = await matchRecordOf(ctx, fixture.code, playerCode);
   const player = await playerByCode(ctx, playerCode);
   if (player === null) return record === null ? refuse(refusals.noPlayer) : lostPlayerName(playerCode);
   if (record === null && !playsIn(fixture, player.clubCode)) refuse(overrideRefusals.notInMatch(player.name));

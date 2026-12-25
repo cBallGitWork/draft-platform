@@ -22,22 +22,22 @@ async function openLineup(starters: Parameters<typeof teamSide>[1], bench: Param
 }
 
 describe("his match's clock", () => {
-  it("shows stoppage time from the Premier League's label, FPL's whole minutes without one, and Live before either", async () => {
+  it("shows the whole minutes, and Live before there are any", async () => {
     await openLineup(
-      [slot("Phillips", { area: "goalkeeper", points: 0, status: playing(46, "45+1'30") }), slot("Coyle", { points: 2, status: playing(46) })],
+      [slot("Phillips", { area: "goalkeeper", points: 0, status: playing(67) }), slot("Coyle", { points: 2, status: playing(46) })],
       [slot("Pandur", { area: "goalkeeper", counts: false, status: playing(null) })],
     );
     expect(lineupRows(TEAM)).toEqual([
       `Coyle, CM ${roleOf("midfield").name}, 2, ${statusLabels.playing} 46'`,
-      `Phillips, GK ${roleOf("goalkeeper").name}, 0, ${statusLabels.playing} 45+1'`,
+      `Phillips, GK ${roleOf("goalkeeper").name}, 0, ${statusLabels.playing} 67'`,
       `Pandur, —, ${statusLabels.playing} ${liveWords}, ${notCountingLabel}`,
     ]);
     // On his shirt, the clock alone.
-    expect(screen.getByText("45+1'")).toBeTruthy();
+    expect(screen.getByText("67'")).toBeTruthy();
   });
 
   it("says HT at half-time, as the Premier League's pages do, not the clock it stopped at", async () => {
-    await openLineup([slot("Phillips", { area: "goalkeeper", points: 0, status: playing(47, "45+2'00", SLOT_MATCH, "halfTime") })]);
+    await openLineup([slot("Phillips", { area: "goalkeeper", points: 0, status: playing(47, SLOT_MATCH, "halfTime") })]);
     // Read out in full, as full time is: "Half-time", then the "HT" his shirt shows.
     expect(lineupRows(TEAM)).toEqual([`Phillips, GK ${roleOf("goalkeeper").name}, 0, ${halfTime.long} ${halfTime.short}`]);
     expect(screen.getByText(halfTime.short)).toBeTruthy();

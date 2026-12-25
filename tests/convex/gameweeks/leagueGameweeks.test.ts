@@ -20,7 +20,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time
 import { giveDeadlineRule, moveFplDeadline, setUsed } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { isGameweekUsed } from "../../../convex/gameweeks/usedGameweeks";
-import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
+import { insertRound, PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { LONDON_ZONE, momentIn } from "../../../convex/shared/moments";
 
@@ -51,7 +51,7 @@ async function holdGameweeks(missing: number[] = []) {
   await t.run(async (ctx) => {
     for (let number = 1; number <= PL_GAMEWEEKS; number += 1) {
       if (missing.includes(number)) continue;
-      await ctx.db.insert("gameweeks", { number, deadline: deadlineOf(number) });
+      await insertRound(ctx, { number, deadline: deadlineOf(number) });
       await ctx.db.insert("fixtures", { code: number, gameweek: number, homeClubCode: 1, awayClubCode: 2, kickoff: kickoffOf(number) });
     }
   });
@@ -117,11 +117,12 @@ describe("a league's gameweeks", () => {
     expect(await unusedGameweeks()).toEqual([17, 38]);
   });
 
-  test("a manager can neither change nor read them", async () => {
+  test("S03.12: a manager reads them as the commissioner does, and can't change them", async () => {
     await holdGameweeks();
     await addManagers(t, leagueId, [ANN]);
     await expectRefused(setUsedBy(ANN, 17, false), refusals.notRunner);
-    await expectRefused((await actingAs(t, ANN)).query(api.gameweeks.leagueGameweeks.ofLeague, { leagueId }), refusals.notRunner);
+    const readBy = async (email: string) => (await actingAs(t, email)).query(api.gameweeks.leagueGameweeks.ofLeague, { leagueId });
+    expect(await readBy(ANN)).toEqual(await readBy(COMMISSIONER));
   });
 });
 
@@ -199,12 +200,25 @@ describe("the league's own deadline decides, never FPL's (Craig: \"ours, we aren
     });
 
     expect(await deadlineShown(NEXT + 1)).toBe(deadline);
-    expect(momentIn(deadline, LONDON_ZONE)).toContain("13:45 GMT");
+    expect(momentIn(deadline, LONDON_ZONE)).toContain("1.45pm GMT");
     vi.setSystemTime(deadline - MINUTE_MS);
     await setUsedBy(COMMISSIONER, NEXT + 1, false);
     expect(await used(NEXT + 1)).toBe(false);
     vi.setSystemTime(deadline);
     await expectRefused(setUsedBy(COMMISSIONER, NEXT + 1, true), gameweekRefusals.begun(NEXT + 1));
+  });
+});
+
+describe("the last gameweek still to come", () => {
+  test("S13.12: with two left, one can be unticked; the last can't, saying why, though the ticked gameweeks before it have begun", async () => {
+    await holdGameweeks();
+    for (let gameweek = NEXT + 2; gameweek <= PL_GAMEWEEKS; gameweek += 1) await setUsedBy(COMMISSIONER, gameweek, false);
+
+    await setUsedBy(COMMISSIONER, NEXT + 1, false);
+    expect(await used(NEXT + 1)).toBe(false);
+    await expectRefused(setUsedBy(COMMISSIONER, NEXT, false), gameweekRefusals.lastToCome(NEXT));
+    expect(await used(NEXT)).toBe(true);
+    expect((await gameweekEvents()).at(-1)).toMatchObject({ gameweek: NEXT + 1, used: false });
   });
 });
 

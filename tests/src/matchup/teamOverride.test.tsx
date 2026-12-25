@@ -21,7 +21,7 @@ import {
   totalOverrideRemovedWords,
 } from "../../../src/matchup/words";
 import { descriptionOf } from "../../support/src/describedBy";
-import { headToHead, teamSide, type MatchupData } from "../../support/src/matchup.harness";
+import { headToHead, liveMatchup, teamSide, type MatchupData } from "../../support/src/matchup.harness";
 import { coCommissioned, commissioned, league, manager, managerIn, openApp } from "../../support/src/shell.harness";
 import type { Session } from "../../../src/signIn/seam";
 import { LEAGUE_AVERAGE } from "../../../convex/table/roundRobin";
@@ -29,8 +29,8 @@ import { LEAGUE_AVERAGE } from "../../../convex/table/roundRobin";
 const GAMEWEEK = 6;
 const TEAM_1 = teamSide("Team 1", [], [], 54, false);
 const TEAM_2 = teamSide("Team 2", [], [], 57, false);
-const matchupOf = (team: MatchupSide = TEAM_1, opponent: MatchupSide = TEAM_2): Matchup =>
-  headToHead({ kind: "scored", team, opponent }, { gameweek: GAMEWEEK });
+const matchupOf = (team: MatchupSide = TEAM_1, opponent: MatchupSide = TEAM_2, gameweek = GAMEWEEK): Matchup =>
+  headToHead({ kind: "scored", team, opponent }, { gameweek });
 
 const openMatchupAs =(session: Session, data: MatchupData = { matchup: matchupOf() }) => openApp(MATCHUP_PATH, session, { matchup: data });
 const score = () => within(screen.getByRole("region", { name: SCORE_LABEL }));
@@ -86,6 +86,23 @@ describe("Override total", () => {
     expect(app.matchup.overrideTeam).toHaveBeenCalledWith(league.leagueId, { gameweek: GAMEWEEK, teamId: TEAM_1.teamId, points: 60.5, reason: "Two subs the auto-subs missed" });
     await screen.findByText(overriddenDoneWords);
     expect(screen.queryByRole("form")).toBeNull();
+  });
+
+  it("S14.6: shuts the form when a deadline moves the matchup to the next gameweek, so what was typed is never its total", async () => {
+    const user = userEvent.setup();
+    const live = liveMatchup(matchupOf());
+    openMatchupAs(managerIn(commissioned), { live });
+    await user.click(await screen.findByRole("button", { name: overrideTotalLabel("Team 1") }));
+    await user.type(screen.getByLabelText(overrideTotalLabels.points), "61");
+
+    // The new gameweek's matchup loads while the last one is held.
+    live.play(undefined);
+    expect(screen.getByRole("form", { name: overrideTotalLabel("Team 1") })).toBeTruthy();
+    live.play(matchupOf(TEAM_1, TEAM_2, GAMEWEEK + 1));
+
+    expect(screen.queryByRole("form")).toBeNull();
+    await user.click(overrideButton("Team 1"));
+    expect((screen.getByLabelText(overrideTotalLabels.points) as HTMLInputElement).value).toBe("");
   });
 
   it("says why the server refused, and keeps what was typed", async () => {

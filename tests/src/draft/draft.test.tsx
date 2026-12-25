@@ -2,7 +2,7 @@
 // the draft is over, read-only: its state, where it stands, whose turn it is and the pick clock,
 // and the board of six rounds, with the whole board a button away.
 
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { DRAFT_PATH, MY_TEAM_PATH } from "../../../src/frame/menu";
@@ -15,11 +15,14 @@ import {
   BOARD_TITLE,
   clockAPickHead,
   DRAFT_TITLE,
+  draftOrderHead,
   loadingWords,
   nextHead,
   noStartWords,
   onTheClockHead,
   roundsShownWords,
+  setByCommissionerWords,
+  startsHead,
   stateWords,
   theOrderRoundsWords,
   wholeBoardWords,
@@ -73,9 +76,14 @@ describe("before the start", () => {
   it("says it hasn't started, where the reader picks, the clock, and that it waits for the commissioner", async () => {
     openDraft();
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toContain(stateWords.waiting);
+    expect(fact(draftOrderHead)).toBe(setByCommissionerWords);
     expect(fact(youPickHead)).toBe("2nd, then 5th");
     expect(fact("Clock")).toBe(aPickWords(90));
     expect(fact("Starts")).toBe(noStartWords);
+  });
+
+  it("gives a set start short", () => {
+    expect(startsHead(Date.UTC(2026, 10, 15, 20, 2))).toBe("Starts Sun 15 Nov, 8.02pm");
   });
 
   it("draws the order's empty board, the reader's column named for him", async () => {
@@ -83,10 +91,17 @@ describe("before the start", () => {
     const shown = await board();
     expect(within(shown).getByText(theOrderRoundsWords(1, 2, 2))).toBeTruthy();
     const heads = within(shown).getAllByRole("columnheader").map((head) => head.textContent);
-    expect(heads).toEqual(["Rd", "Team 1", "Team 2, you", "Team 3"]);
+    expect(heads).toEqual(["Rd", "Team 1", "Team 2 (you)", "Team 3"]);
     const rows = await boardRows();
     expect(within(rows[0]).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["1.01", "1.02", "1.03"]);
     expect(within(rows[1]).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["2.03", "2.02", "2.01"]);
+  });
+
+  it("S25.12: shows each team's manager's display name under its name over the board, and none for a team with no manager", async () => {
+    const order = draftOrder.map((team, index) => ({ ...team, managerName: index === 2 ? null : `boss${index + 1}` }));
+    openDraft({ draft: { status: "waiting", startsAt: null, rounds: 2, order } });
+    const heads = within(await board()).getAllByRole("columnheader").map((head) => head.textContent);
+    expect(heads).toEqual(["Rd", "Team 1boss1", "Team 2 (you)boss2", "Team 3"]);
   });
 });
 
@@ -95,10 +110,20 @@ describe("while it runs", () => {
     openDraft({ draft: liveDraft(), board: { ...emptyBoard, picks: [pickOf(1, 0, "Saka")] } });
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toContain(stateWords.live);
     expect(fact("Pick 2 of 6")).toBe("Round 1, pick 2");
-    expect(fact(onTheClockHead)).toBe("Team 2, you");
+    expect(fact(onTheClockHead)).toBe("Team 2 (you)");
     expect(fact(clockAPickHead(90))).toBe("0:48");
     expect(fact(nextHead)).toBe("Team 3, then Team 3");
     expect(fact(yourNextHead(true))).toBe("Round 2, pick 2 in 3 picks");
+  });
+
+  it("in a slow draft, says how long the reader's next pick could be, in days or under a day in hours", async () => {
+    openDraft({ draft: liveDraft(), board: { ...emptyBoard, pickSeconds: 8 * 60 * 60 } });
+    await board();
+    expect(fact(yourNextHead(true))).toBe("Round 2, pick 2 in about 1 day");
+    cleanup();
+    openDraft({ draft: liveDraft(), board: { ...emptyBoard, pickSeconds: 60 * 60 } });
+    await board();
+    expect(fact(yourNextHead(true))).toBe("Round 2, pick 2 in about 3 hours");
   });
 
   it("puts each pick made on the board, and outlines the pick on the clock with its time left", async () => {

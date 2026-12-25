@@ -4,7 +4,7 @@ import { MOST_IN_SQUAD, overMostInSquad } from "../leagues/leagueLimits";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { refuse, teamIn } from "../shared/leagueAccess";
 import { squadCodes } from "../squads/squadPlace";
-import { limitsBroken } from "../squads/squads";
+import { limitsReader } from "../squads/squads";
 import { newlyBroken } from "../squads/limitsCompare";
 
 // Each team's squad once a trade is made (spec/08 Trades; #383): the limits it would break, which
@@ -28,13 +28,13 @@ export async function squadsAfter(ctx: QueryCtx, offer: Pick<Doc<"tradeOffers">,
  *  newly or further, which warn but don't stop it (spec/08, as an assignment's, spec/15). Refused
  *  past the platform's most in a squad. */
 export async function tradeWarnings(ctx: QueryCtx, leagueId: Id<"leagues">, offer: Parameters<typeof squadsAfter>[1]) {
-  const squad = (await rulesInForceNow(ctx, leagueId)).squad;
+  const limitsBroken = await limitsReader(ctx, leagueId, (await rulesInForceNow(ctx, leagueId)).squad);
   return Promise.all(
     (await squadsAfter(ctx, offer)).map(async ({ teamId, codes }) => {
       if (overMostInSquad(codes)) refuse(squadFullRefusal);
       const team = await teamIn(ctx, leagueId, teamId);
       const now = await squadCodes(ctx, teamId);
-      const [before, after] = await Promise.all([limitsBroken(ctx, leagueId, now, squad), limitsBroken(ctx, leagueId, codes, squad)]);
+      const [before, after] = await Promise.all([limitsBroken(now), limitsBroken(codes)]);
       return { teamId, teamName: team.name, warnings: newlyBroken(before, after) };
     }),
   );

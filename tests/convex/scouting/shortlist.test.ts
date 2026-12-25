@@ -5,8 +5,9 @@ import { shortlistedReleasedLetter } from "../../../convex/scouting/shortlistWor
 import { SHORTLIST_MOST } from "../../../convex/scouting/shortlist";
 import { shortlistRefusals } from "../../../convex/scouting/shortlistWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { ADMIN, COMMISSIONER, MANAGERS, actingAs, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
-import { ARSENAL, CHELSEA, GONE, PALMER, SAKA, UNHELD, insertClubs, insertDroppedPlayer, insertPlayerRows } from "../../support/convex/footballRows.harness";
+import { ADMIN, COMMISSIONER, MANAGERS, actingAs, addManager, addManagers, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, freshLeague } from "../../support/convex/leagues.harness";
+import { startingName } from "../../../convex/mail/letterWords";
+import { ARSENAL, CHELSEA, GONE, PALMER, SAKA, UNHELD, insertClubs, insertDroppedPlayer, insertPlayers } from "../../support/convex/footballRows.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
@@ -21,7 +22,7 @@ beforeEach(async () => {
   ({ t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB, CAT] }));
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
-    await insertPlayerRows(ctx, [SAKA, PALMER]);
+    await insertPlayers(ctx, [{ ...SAKA, positions: ["W"] }, { ...PALMER, positions: ["CAM"] }]);
     await insertDroppedPlayer(ctx, GONE, Date.now());
   });
 });
@@ -48,9 +49,21 @@ describe("a manager's own shortlist", () => {
     await ann.add(SAKA.code);
     await ann.add(PALMER.code);
     expect(await ann.mine()).toEqual([
-      { code: PALMER.code, name: "Palmer", fullName: "Cole Palmer", club: CHELSEA, ownerTeamName: teamNumbered(2), gone: false },
-      { code: SAKA.code, name: "Saka", fullName: "Bukayo Saka", club: ARSENAL, ownerTeamName: null, gone: false },
+      { code: PALMER.code, name: "Palmer", fullName: "Cole Palmer", club: CHELSEA, positions: ["CAM"], ownerTeamName: teamNumbered(2), gone: false, onWaivers: null },
+      { code: SAKA.code, name: "Saka", fullName: "Bukayo Saka", club: ARSENAL, positions: ["W"], ownerTeamName: null, gone: false, onWaivers: null },
     ]);
+  });
+
+  test("a released player on it is on waivers, from when a run may take him; an owned one isn't", async () => {
+    const claimableFrom = Date.UTC(2026, 10, 11, 14);
+    await t.run(async (ctx) => {
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerCode: PALMER.code });
+      await ctx.db.insert("waiverPlayers", { leagueId, playerCode: SAKA.code, claimableFrom });
+    });
+    const ann = await as(ANN);
+    await ann.add(SAKA.code);
+    await ann.add(PALMER.code);
+    expect((await ann.mine())?.map(({ name, onWaivers }) => [name, onWaivers])).toEqual([["Palmer", null], ["Saka", { claimableFrom }]]);
   });
 
   test("a player added twice is on it once", async () => {
@@ -123,6 +136,16 @@ describe("private to the team", () => {
     expect(await namesOn(ANN, otherLeague)).toEqual([]);
   });
 
+  test("a new manager taking the team starts with it empty, and never sees the old one (S19.7)", async () => {
+    await (await as(ANN)).add(SAKA.code);
+    await (await as(BOB)).add(SAKA.code);
+    await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    await addManager(t, leagueId, MANAGERS[3], teams[0]);
+
+    expect(await namesOn(MANAGERS[3])).toEqual([]);
+    expect(await namesOn(BOB)).toEqual(["Saka"]);
+  });
+
   test.each([COMMISSIONER, ADMIN])("%s, running no team, has none, and can't add to one", async (email) => {
     expect(await (await as(email)).mine()).toBeNull();
     await expectRefused((await as(email)).add(SAKA.code), refusals.runsNoTeam);
@@ -149,7 +172,7 @@ describe("a shortlisted player released", () => {
     await (await as(BOB)).add(SAKA.code);
     await release();
     expect(await shortlistLetters(ANN)).toEqual([
-      expect.objectContaining({ ...shortlistedReleasedLetter("Saka", teamNumbered(3), COMMISSIONER), leagueName: expect.any(String), read: false }),
+      expect.objectContaining({ ...shortlistedReleasedLetter("Saka", teamNumbered(3), startingName(COMMISSIONER)),leagueName: expect.any(String), read: false }),
     ]);
     expect(await shortlistLetters(BOB)).toHaveLength(1);
     expect(await shortlistLetters(CAT)).toEqual([]);

@@ -1,7 +1,7 @@
 // The lint step (#154): React's two hook rules, so a hand-written dependency list is checked, and
 // a few bans that keep a value with one owner from being typed again (design values in
 // src/styles.css, those #1810 names, a team's starting name in Convex tests, and a named helper
-// written out by hand, #1806), and a ban on local-time Date methods in convex/ (#2129); no style rule sets. Why ESLint: ARCHITECTURE.md, Libraries ("Lint").
+// written out by hand, #1806), a ban on a hook called only some of the time, and a ban on local-time Date methods in convex/ (#2129); no style rule sets. Why ESLint: ARCHITECTURE.md, Libraries ("Lint").
 import tsParser from "@typescript-eslint/parser";
 import reactHooks from "eslint-plugin-react-hooks";
 
@@ -56,6 +56,17 @@ const BLANK_NUMBER_BAN = [
   { selector: "Identifier[name='NaN']", message: "NaN typed by hand: use BLANK_NUMBER or blankOrOff from src/rules/blank.ts." },
 ];
 
+// A seam's hook asked for only some of the time (`stars === null && seam.useMyScouts(…)`): React
+// takes the whole page down when the answer turns, and its own rule can't see a hook called on an
+// object. Read each one first, then use the answers.
+const MAYBE_HOOK = "[callee.type='MemberExpression'][callee.property.name=/^use[A-Z]/]";
+const MAYBE_HOOK_BAN = ["LogicalExpression > *.right", "ConditionalExpression > *.consequent", "ConditionalExpression > *.alternate"].flatMap((side) =>
+  [`${side}${MAYBE_HOOK}`, `${side} CallExpression${MAYBE_HOOK}`].map((selector) => ({
+    selector,
+    message: "A hook called only some of the time takes the page down when the answer turns: call it on its own line first, then use what it gave.",
+  })),
+);
+
 /** A stringBan in tests, where a test's or a describe's own title may name the string. */
 const TEST_TITLE = "CallExpression[callee.name=/^(test|it|describe)$/] > ";
 const testStringBan = (pattern, message) => [
@@ -87,16 +98,16 @@ const HELPERS = [
     ],
   },
   {
-    helper: "draftIsOver(ctx, leagueId)",
+    helper: "draftIsOver(ctx, leagueId) or isOver(ctx, draft)",
     home: "convex/draft/draftRow.ts",
     does: "whether a league's draft has started and is no longer live",
     selectors: [
-      ":not(LogicalExpression) > LogicalExpression:has(CallExpression[callee.name='draftIsLive']):has(CallExpression[callee.name='draftHasStarted'], MemberExpression[property.name='started'])",
+      ":not(LogicalExpression) > LogicalExpression:has(CallExpression[callee.name=/^(draftIsLive|isLive)$/]):has(CallExpression[callee.name='draftHasStarted'], MemberExpression[property.name='started'])",
     ],
   },
   {
     helper: "byKickoff(matches) or byKickoffOrder",
-    home: "convex/shared/fixtures.ts",
+    home: "convex/football/matches/fixtures.ts",
     does: "matches earliest kickoff first, those with no kickoff time last",
     selectors: ["LogicalExpression[operator='??'][left.property.name='kickoff'][right.name='Infinity']"],
   },
@@ -167,13 +178,13 @@ export default [
       "react-hooks/exhaustive-deps": "error",
     },
   },
-  { files: SRC_FILES, rules: bans(ARBITRARY_VALUE_BAN, VERSION_ANCHOR_BAN, LOCALE_BAN, helperBans(true)) },
-  { files: ["src/patches/paths.ts"], rules: bans(ARBITRARY_VALUE_BAN, LOCALE_BAN, helperBans(true)) },
+  { files: SRC_FILES, rules: bans(ARBITRARY_VALUE_BAN, VERSION_ANCHOR_BAN, LOCALE_BAN, MAYBE_HOOK_BAN, helperBans(true)) },
+  { files: ["src/patches/paths.ts"], rules: bans(ARBITRARY_VALUE_BAN, LOCALE_BAN, MAYBE_HOOK_BAN, helperBans(true)) },
   {
     files: ["src/leagueSettings/**/*.{ts,tsx}"],
-    rules: bans(ARBITRARY_VALUE_BAN, VERSION_ANCHOR_BAN, LOCALE_BAN, BLANK_NUMBER_BAN, helperBans(true)),
+    rules: bans(ARBITRARY_VALUE_BAN, VERSION_ANCHOR_BAN, LOCALE_BAN, BLANK_NUMBER_BAN, MAYBE_HOOK_BAN, helperBans(true)),
   },
-  ...homeBlocks(true, ARBITRARY_VALUE_BAN, VERSION_ANCHOR_BAN, LOCALE_BAN),
+  ...homeBlocks(true, ARBITRARY_VALUE_BAN, VERSION_ANCHOR_BAN, LOCALE_BAN, MAYBE_HOOK_BAN),
   // convex/ has no React, so only the parser and its bans.
   {
     files: CONVEX_FILES,

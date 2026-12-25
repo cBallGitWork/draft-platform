@@ -1,8 +1,8 @@
 import { samePick } from "../../convex/draft/snakeOrder";
 import { TickBox } from "../ui/TickBox";
+import { HeldChip } from "./HeldChip";
 import type { ScreenTeam, TradePick } from "./seam";
 import {
-  inReviewGroupWords,
   pickRoundWords,
   pickTickLabel,
   PICKS_TITLE,
@@ -71,11 +71,7 @@ export function PicksTable({
                   {pick.teamId !== team.teamId && (
                     <span className="text-soft">{viaWords(pick.teamName)}</span>
                   )}
-                  {pick.held !== null && (
-                    <span className="bg-head px-1 text-ground">
-                      {inReviewGroupWords(pick.held)}
-                    </span>
-                  )}
+                  {pick.held !== null && <HeldChip reviewer={pick.held} />}
                 </span>
               </th>
             </tr>

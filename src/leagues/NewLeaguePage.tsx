@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { FEWEST_TEAMS, MOST_TEAMS } from "../../convex/leagues/leagueLimits";
+import { FEWEST_TEAMS, MOST_TEAMS, USUAL_TEAMS } from "../../convex/leagues/leagueLimits";
 import { ADMIN_PATH } from "../admin/paths";
 import { ADMIN_TITLE } from "../admin/words";
 import { Panel, PANEL_BODY, Problem } from "../ui/Panel";
@@ -26,7 +26,7 @@ const TEXT_FIELD = "text-box max-w-xl";
 export function NewLeaguePage({ createLeague }: { createLeague: LeaguesSeam["createLeague"] }) {
   const navigate = useNavigate();
   const [name, setName] = useState("");
-  const [maxTeams, setMaxTeams] = useState("");
+  const [maxTeams, setMaxTeams] = useState(String(USUAL_TEAMS));
   const [commissionerEmail, setCommissionerEmail] = useState("");
   const [noCommissioner, setNoCommissioner] = useState(false);
   const { busy: creating, problem, run } = useChange();

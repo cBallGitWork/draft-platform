@@ -5,8 +5,9 @@
 
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
-import { firstRunFrom } from "../../../convex/waivers/waiverTimes";
+import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
+import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
+import { firstRunFrom, latestRunAt } from "../../../convex/waivers/waiverTimes";
 import { draftBoxLabel, lineupNotSetWords, lineupSetWords, locksLabel, noFigureWords, seasonBoxLabel, seasonOverWords, stripBoxes, stripLabel, weekdayTimeWords } from "../../../src/home/words";
 import { homeFixture, homeRow, quietYours } from "../../support/src/home.harness";
 import { withHome } from "../../support/src/homeScreen.harness";
@@ -16,7 +17,7 @@ const gameweekNine = { gameweek: 9, fixtures: [homeFixture("Team 1", "Team 2")],
 /** League home in gameweek 9's head-to-heads, the gameweek the strip shows. */
 const inNine = { stage: { kind: "season", gameweek: 9 }, thisGameweek: gameweekNine } as const;
 const MONDAY_EIGHT = [{ day: "monday", hour: 20, minute: 0 }] as const;
-const flagged = (name: string, chanceOfPlaying: number | null, playerCode = name.length) => ({ playerCode, name, news: `${name}'s news`, chanceOfPlaying, kickoff: null });
+const flagged = (name: string, availability: FlaggedStarter["availability"], playerCode = name.length) => ({ playerCode, name, availability, kickoff: null });
 const boxes = async () => within(await screen.findByRole("list", { name: stripLabel })).getAllByRole("listitem").map((box) => box.textContent);
 
 describe("the title plate and the deadline strip", () => {
@@ -26,14 +27,14 @@ describe("the title plate and the deadline strip", () => {
       ...inNine,
       deadline,
       table: [homeRow(1, "Kroos Control", { points: 19 }), homeRow(2, "Saka Potatoes", { points: 18, mine: true })],
-      yours: { ...quietYours, lineup: { set: true, flagged: [flagged("Saka", 75), flagged("Watkins", 0)] }, waiverRuns: [...MONDAY_EIGHT], claims: 2 },
+      yours: { ...quietYours, lineup: { set: true, flagged: [flagged("Saka", "doubtful"), flagged("Watkins", "out")] }, waiverRuns: [...MONDAY_EIGHT], claims: 2 },
     });
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(`${league.name}GW9`);
     const [locks, lineup, claims, table] = stripBoxes(locksLabel(9));
     expect(await boxes()).toEqual([
       `${locks}${weekdayTimeWords(deadline)} in 1d 17h`,
       `${lineup}Saka doubtful and 1 more`,
-      `${claims}${weekdayTimeWords(firstRunFrom([...MONDAY_EIGHT], Date.now())!)}, 2 claims`,
+      `${claims}${weekdayTimeWords(firstRunFrom([...MONDAY_EIGHT], Date.now())!)}, 2 bids`,
       `${table}2nd, 18 pts, 1 behind 1st`,
     ]);
     // No outline left in it, and nothing to open.
@@ -43,13 +44,64 @@ describe("the title plate and the deadline strip", () => {
   });
 
   it.each([
-    ["out at 0%", { set: true, flagged: [flagged("Watkins", 0)] }, "Watkins out"],
-    ["his name alone with no chance given", { set: true, flagged: [flagged("Tonali", null)] }, "Tonali"],
+    ["his name and out", { set: true, flagged: [flagged("Watkins", "out")] }, "Watkins out"],
+    ["his name and doubtful", { set: true, flagged: [flagged("Tonali", "doubtful")] }, "Tonali doubtful"],
     ["Set with nobody flagged", { set: true, flagged: [] }, lineupSetWords],
     ["Not set with no lineup saved", { set: false, flagged: [] }, lineupNotSetWords],
   ])("Your line-up says %s", async (_, lineup, words) => {
     withHome({ ...inNine, yours: { ...quietYours, lineup } });
     expect((await boxes())[1]).toBe(`${stripBoxes(locksLabel(9))[1]}${words}`);
+  });
+
+  it("S08.34 a run after the deadline that brings in changed run times never shows by the old ones", async () => {
+    // Monday's 20:00 run comes after the deadline, from when the league has no run times.
+    const monday = firstRunFrom([...MONDAY_EIGHT], Date.now())!;
+    const deadline = monday - MINUTE_MS;
+    withHome({
+      ...inNine,
+      deadline,
+      yours: { ...quietYours, waiverRuns: [...MONDAY_EIGHT], laterWaiverRuns: [{ since: 9, runs: [] }], deadlines: [{ gameweek: 9, deadline }], claims: 2 },
+    });
+    expect((await boxes())[2]).toBe(`${stripBoxes(locksLabel(9))[2]}${noFigureWords}`);
+  });
+
+  it("S08.34 changed run times show once the next run falls after the deadline that brings them in", async () => {
+    const deadline = Date.now() - MINUTE_MS;
+    const tuesday = { day: "tuesday", hour: 9, minute: 0 } as const;
+    withHome({
+      ...inNine,
+      deadline,
+      yours: { ...quietYours, waiverRuns: [...MONDAY_EIGHT], laterWaiverRuns: [{ since: 9, runs: [tuesday] }], deadlines: [{ gameweek: 9, deadline }], claims: 2 },
+    });
+    expect((await boxes())[2]).toBe(`${stripBoxes(locksLabel(9))[2]}${weekdayTimeWords(firstRunFrom([tuesday], deadline)!)}, 2 bids`);
+  });
+
+  it.each([
+    ["locks before the next run", () => firstRunFrom([...MONDAY_EIGHT], Date.now())! - MINUTE_MS, []],
+    ["is under way", () => Date.now() - DAY_MS, [9]],
+  ])("S08.11 while the gameweek %s, bids settle after its last match, as Claims says", async (_, deadlineNow, underWay) => {
+    const deadline = deadlineNow();
+    withHome({ ...inNine, deadline, yours: { ...quietYours, waiverRuns: [...MONDAY_EIGHT], deadlines: [{ gameweek: 9, deadline }], runState: { ...quietYours.runState, underWay }, claims: 2 } });
+    expect((await boxes())[2]).toBe(`${stripBoxes(locksLabel(9))[2]}After GW9's last match, 2 bids`); // one-home-ok: pins the exact words a manager reads
+  });
+
+  it("once a run is made, even in its own minute, the box says when the next one settles", async () => {
+    const runs = [...MONDAY_EIGHT, { day: "tuesday", hour: 9, minute: 0 }] as const;
+    const made = firstRunFrom([...runs], Date.now())!;
+    withHome({ ...inNine, yours: { ...quietYours, waiverRuns: [...runs], runState: { ...quietYours.runState, ranAt: made }, claims: 2 } });
+    expect((await boxes())[2]).toBe(`${stripBoxes(locksLabel(9))[2]}${weekdayTimeWords(firstRunFrom([...runs], made + 1)!)}, 2 bids`);
+  });
+
+  it("S08.39 a run its time has passed is still the one the box names, until it is made", async () => {
+    const due = latestRunAt([...MONDAY_EIGHT], Date.now())!;
+    withHome({ ...inNine, yours: { ...quietYours, waiverRuns: [...MONDAY_EIGHT], runState: { ...quietYours.runState, ranAt: due - WEEK_MS }, claims: 2 } });
+    expect((await boxes())[2]).toBe(`${stripBoxes(locksLabel(9))[2]}${weekdayTimeWords(due)}, 2 bids`);
+  });
+
+  it("S08.11 once the gameweek's last match is over, the box says when bids settle", async () => {
+    const deadline = Date.now() - DAY_MS;
+    withHome({ ...inNine, deadline, yours: { ...quietYours, waiverRuns: [...MONDAY_EIGHT], deadlines: [{ gameweek: 9, deadline }], claims: 2 } });
+    expect((await boxes())[2]).toBe(`${stripBoxes(locksLabel(9))[2]}${weekdayTimeWords(firstRunFrom([...MONDAY_EIGHT], Date.now())!)}, 2 bids`);
   });
 
   it("on top of the table, says how far ahead of 2nd", async () => {
@@ -106,6 +158,11 @@ describe("the title plate and the deadline strip", () => {
     const next = Date.now() + DAY_MS + 30 * MINUTE_MS;
     withHome({ stage: { kind: "season", gameweek: 9 }, thisGameweek: gameweekNine, deadline: Date.now() - 6 * DAY_MS, nextDeadline: { gameweek: 10, deadline: next } });
     expect((await boxes())[0]).toBe(`${locksLabel(10)}${weekdayTimeWords(next)} in 1d 0h`);
+  });
+
+  it("S12.38 once this gameweek's deadline has passed and the next has no kickoff time yet, the first box names the next with a dash", async () => {
+    withHome({ stage: { kind: "season", gameweek: 9 }, thisGameweek: gameweekNine, deadline: Date.now() - DAY_MS, nextDeadline: { gameweek: 10, deadline: null } });
+    expect((await boxes())[0]).toBe(`${locksLabel(10)}${noFigureWords}`);
   });
 
   it("S12.22 in the last gameweek, with no deadline to come, the first box keeps its own with no countdown", async () => {

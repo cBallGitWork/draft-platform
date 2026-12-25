@@ -113,11 +113,14 @@ export function rulesInForceAt(history: readonly RulesRow[], leagueId: Id<"leagu
   return rulesSince(saved, leagueId, latestBegun(deadlines, at));
 }
 
-/** The league's `rulesSinceBegun` for the latest gameweek its recorded deadlines say has begun
- *  (passedDeadlines.ts), so a read needs no clock. What squads, trades, free agents and plans read: a
+/** The latest gameweek the league's recorded deadlines say has begun (passedDeadlines.ts), or null
+ *  before any, so a read needs no clock. */
+export const begunNow = async (ctx: QueryCtx, leagueId: Id<"leagues">) => latestOf([...(await passedDeadlinesOf(ctx, leagueId)).keys()]);
+
+/** The league's `rulesSinceBegun` for the gameweek `begunNow`. What squads, trades, free agents and plans read: a
  *  change saved mid-gameweek acts only from the next deadline (S03.11). */
 export async function rulesInForceNow(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<LeagueRules> {
-  return rulesSinceBegun(ctx, leagueId, latestOf([...(await passedDeadlinesOf(ctx, leagueId)).keys()]));
+  return rulesSinceBegun(ctx, leagueId, await begunNow(ctx, leagueId));
 }
 
 /** The league's rules over the season: its latest, a waiting change's among them, those in force in
@@ -126,6 +129,10 @@ export type SeasonRules = {
   latest: LeagueRules;
   inGameweek: (gameweek: number) => LeagueRules;
   sinceBegun: (begun: number | null) => LeagueRules;
+  /** When each of its rules rows was saved, first first. */
+  savedAt: readonly number[];
+  /** Those in force at a moment (`rulesInForceAt`): none before the first was saved. */
+  at: (deadlines: LeagueDeadlines, at: number) => LeagueRules;
 };
 
 /** The league's SeasonRules from one read of its history, as the fixtures read them (#266). */
@@ -136,5 +143,7 @@ export async function seasonRules(ctx: QueryCtx, leagueId: Id<"leagues">): Promi
     latest: latest.rules,
     inGameweek: (gameweek) => rulesInForce(history, leagueId, gameweek),
     sinceBegun: (begun) => rulesSince(history, leagueId, begun),
+    savedAt: history.map(({ _creationTime }) => _creationTime),
+    at: (deadlines, at) => rulesInForceAt(history, leagueId, deadlines, at),
   };
 }

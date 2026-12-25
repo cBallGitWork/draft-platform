@@ -1,5 +1,4 @@
 import { expect, test } from "vitest";
-import { internal } from "../../../convex/_generated/api";
 import type { Position } from "../../../convex/positions/positionTables";
 import { workedOutGameweek } from "../../../convex/gameweekScorer/gameweekScores";
 import { leagueReads } from "../../../convex/gameweekScorer/teamGameweek";
@@ -11,6 +10,7 @@ import {
   GAMEWEEK,
   HULL_KEEPER,
   HULL_STRIKER,
+  keepDeadline,
   type ScoresLeague,
   scoresLeague,
   slotOf,
@@ -22,9 +22,6 @@ import { PHILLIPS } from "../../support/convex/teamPoints.harness";
 // spec/06, When positions change: "A position change counts from each league's own deadline"), so
 // a position he loses or a club he joins weeks later never re-works its auto-subs: the table's
 // stored total, the matchup, a player's card and the Squad tab keep agreeing.
-
-/** The league's deadline recording keeps each team's lineup as it stood (deadlineStars.ts). */
-const keepDeadline = ({ t, leagueId }: ScoresLeague) => t.mutation(internal.stars.deadlineStars.storeLeague, { leagueId, gameweek: GAMEWEEK });
 
 /** `playerCode`'s positions become `positions`, as the admin or the feeds move them. */
 const nowPlays = ({ t }: ScoresLeague, playerCode: number, positions: Position[]) =>

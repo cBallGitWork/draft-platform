@@ -64,19 +64,21 @@ export function useRulesEdits<Part, Rev = Revision>(
   async function saveDraft() {
     let from: number | null = null;
     const saved = draft;
-    const made = await saving.run(async () => {
-      const refused = blankRefusal(draft);
-      setRefusedBlank(refused !== null);
-      if (refused !== null) {
-        onRefused(draft);
-        blank.refused();
-        return refused;
-      }
-      const answer = await save(draft, revision);
-      if (typeof answer === "string") return answer;
-      from = answer;
-      return null;
-    });
+    const made = await saving.run(
+      async () => {
+        const refused = blankRefusal(draft);
+        setRefusedBlank(refused !== null);
+        if (refused !== null) {
+          onRefused(draft);
+          blank.refused();
+          return refused;
+        }
+        return save(draft, revision);
+      },
+      (answer) => {
+        from = answer;
+      },
+    );
     if (!made) return;
     // The live part has this save in it by now: Convex answers a mutation after its queries. Edits
     // typed since are kept, to be saved next.

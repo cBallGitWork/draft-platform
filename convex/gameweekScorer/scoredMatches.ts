@@ -3,16 +3,18 @@ import type { QueryCtx } from "../_generated/server";
 import { positionOfSlot } from "../lineup/pitch";
 import { cardPoints, type CardPoints } from "./cardPoints";
 import type { Position } from "../positions/positionTables";
+import { cardLinesIn } from "../positions/playerLines";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { seasonRules } from "../rules/rulesHistory";
 import { siteScoringByGameweek } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
+import { heldFixturesSeason } from "../football/matches/fixtures";
 import { readOnce } from "../shared/readOnce";
 import { passedDeadlinesOf } from "../gameweeks/passedDeadlines";
 import { squadMovesFrom } from "../squads/squadPlace";
 import { isWhole, PLAYER_RECORDS_MOST, statsIfWhole } from "../stats/matchRecords";
 import { playerRecords, seasonRecordsOf, type SeasonRecord } from "../stats/seasonRecords";
-import { statusOf } from "../stats/matchStats";
+import { statusOf } from "../stats/matchRecordReads";
 import { begunGameweeks, squadGameweek } from "./gameweekScores";
 import type { PlayerRows } from "./squadInputs";
 import { isMatchFinal } from "./heldMatches";
@@ -29,11 +31,12 @@ import { leagueReads, slotInMatch, type TeamInGameweek } from "./teamGameweek";
 // his best position, labelled as not counted. In a league
 // whose double gameweeks count the best match, his other match there is his slot's points, labelled
 // as not counted too, as the table left it out (scoring.ts's countedMatches). Any other match
-// is priced at his best position. A match from before he joined his team stays at his best
-// position until what his old team got from him is built (SPEC.md, Later).
+// is priced at his best position; in a classic league, by his line now (spec/22 `S22.19`). A match
+// from before he joined his team stays at his best position until what his old team got from him
+// is built (SPEC.md, Later).
 
-/** The most overrides of one player a league holds: one a match at most, so never more than his
- *  records. More throws, never a silent cut. */
+/** The most overrides of one player a league holds, every season's: a commissioner corrects a
+ *  handful a season, so a season's records is years of them. More throws, never a silent cut. */
 const PLAYER_OVERRIDES_MOST = PLAYER_RECORDS_MOST;
 
 /** One of his matches as his team scored it. */
@@ -42,6 +45,10 @@ interface ScoredMatch extends SeasonRecord {
   points: CardPoints;
   /** Whether his team got these points: his slot's, and counted there. */
   counted: boolean;
+  /** What the match adds to his own gameweek's points, benched or not (spec/12 `S12.49`): his
+   *  slot's, as the matchup shows him there, or `points` where no lineup of this team names him;
+   *  0 for the match a best-match league leaves out; null while it can't be priced. */
+  inGameweek: number | null;
   /** Whether he stood in his team's scoring eleven that gameweek: a starter not subbed off, or a
    *  sub who came on (spec/12, Squad's Started; Craig, 6 Nov 2026, #1005). Under best match, his
    *  other match there too, though its points aren't counted. */
@@ -63,34 +70,38 @@ interface ScoredMatches {
  *  player's rows and each gameweek's scoring are read once, however many players are asked for. */
 export async function scoredMatches(ctx: QueryCtx, league: Doc<"leagues">, teamId: Id<"teams"> | null): Promise<ScoredMatches> {
   const setIn = await siteScoringByGameweek(ctx);
-  const heldRowsOf = readOnce((code: number) => heldRows(ctx, league._id, code));
+  const season = await heldFixturesSeason(ctx);
+  const heldRowsOf = readOnce((code: number) => heldRows(ctx, league._id, code, season));
   const teamGameweekOf = teamId === null ? null : await teamGameweeks(ctx, league, teamId, heldRowsOf, setIn);
+  const lineOf = await cardLinesIn(ctx, league._id);
   const of = async ({ code, positions }: { code: number; positions: readonly Position[] }) => {
     const { records, overrides } = await heldRowsOf(code);
+    const line = await lineOf(code);
     return Promise.all(
       (await seasonRecordsOf(ctx, code, records)).map(async (held) => {
         const override = overrides.get(held.fixture.code) ?? null;
         const team = teamGameweekOf === null ? null : await teamGameweekOf(held.gameweek);
         const fromTeam = team === null ? null : asScored(team, code, held.fixture.code);
-        if (fromTeam?.counts) return { ...held, points: fromTeam.points, counted: fromTeam.counted, inEleven: true, override, provisional: fromTeam.provisional };
-        const best = cardPoints(statsIfWhole(held.record), setIn(held.gameweek), positions);
+        if (fromTeam?.counts) return { ...held, points: fromTeam.points, counted: fromTeam.counted, inGameweek: fromTeam.inGameweek, inEleven: true, override, provisional: fromTeam.provisional };
+        const best = cardPoints(statsIfWhole(held.record), setIn(held.gameweek), positions, line);
         const points = { ...best, total: override?.points ?? best.total, ...(fromTeam === null ? {} : { scoredAs: "notCounted" as const }) };
         const provisional = fromTeam?.provisional ?? (!isWhole(held.record) || !isMatchFinal({ status: await statusOf(ctx, held.fixture.code) }));
-        return { ...held, points, counted: false, inEleven: false, override, provisional };
+        return { ...held, points, counted: false, inGameweek: fromTeam === null ? points.total : fromTeam.inGameweek, inEleven: false, override, provisional };
       }),
     );
   };
   return { setIn, of };
 }
 
-/** His records and the league's overrides of his points, as held. */
+/** His records this season and the league's overrides of his points, as held. */
 interface HeldRows {
   records: Doc<"playerMatchStats">[];
   overrides: Map<number, Doc<"pointsOverrides">>;
 }
 
-async function heldRows(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number): Promise<HeldRows> {
-  return { records: await playerRecords(ctx, playerCode), overrides: await overridesOf(ctx, leagueId, playerCode) };
+/** `season` is the one the matches held are for, null while none has a kickoff, so none is played. */
+async function heldRows(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number, season: number | null): Promise<HeldRows> {
+  return { records: season === null ? [] : await playerRecords(ctx, playerCode, season), overrides: await overridesOf(ctx, leagueId, playerCode) };
 }
 
 /** The team's scoring in each gameweek the league has begun, read once a gameweek; null for a
@@ -128,11 +139,10 @@ function asScored(scored: TeamInGameweek, playerCode: number, fixtureCode: numbe
   const points: CardPoints = { scoredAs: inMatch.counted ? "slot" : "notCounted", position: positionOfSlot(slot.cell), ...inMatch.points };
   // A man's points are final once his matches lock (teamPoints.ts), but who counts only once every man's are.
   const { team } = scored;
-  return { counts: slot.counts, counted: inMatch.counted, points, provisional: [...team.starters, ...team.bench].some((each) => each.provisional) };
+  return { counts: slot.counts, counted: inMatch.counted, inGameweek: inMatch.counted || points.total === null ? points.total : 0, points, provisional: [...team.starters, ...team.bench].some((each) => each.provisional) };
 }
 
-/** The league's overrides of his points, by match: one a match at most, so never more than his
- *  records. */
+/** The league's overrides of his points, by match. */
 async function overridesOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number): Promise<Map<number, Doc<"pointsOverrides">>> {
   const rows = await takeAllOrThrow(
     ctx.db.query("pointsOverrides").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode)),

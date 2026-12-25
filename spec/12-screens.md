@@ -4,13 +4,15 @@ Feature 12 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill screens`
 The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
 
 **Contents:** [The frame](#the-frame) · [The look: Plate](#the-look-plate) · [Club colours](#club-colours) ·
-[Data in mock-ups](#data-in-mock-ups) · [Times](#times)
+[Fixture difficulty](#fixture-difficulty) · [Data in mock-ups](#data-in-mock-ups) · [Times](#times)
 
 ## The frame
 
 - Desk designed first; the phone is a second design of the same data.
 - Dark only.
-- Navigation follows modern design standards: a top menu, with a second row of tabs under it.
+- Navigation follows modern design standards: a top menu of one row, and a page's own tabs with
+  its title: on the title plate, or straight under a team's or league's header (the pictures Craig
+  approved for Table, Mail, Trades, Commissioner, My team and Home, Nov and Dec 2026). `S12.47`
 - The site's wording is plain, not jokey banter: a feature is named for what it does, never a
   joke name like "Fergie time" (22 Oct 2026).
 - A screen that can't load its data says so in the alert strip, in plain words for a manager,
@@ -21,7 +23,7 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
 - Every screen meets the whole of WCAG 2.1 AA, not only the plate's contrast and link rules
   (Craig, 15 Nov 2026, #2176: "Full WCAG 2.1 AA"). `S12.14`
 - A Feedback link in the top bar sends the admin a message (`spec/15`, 25 Oct 2026).
-- A signed-in manager lands on **My team**. Mail shows an unread count in the menu.
+- A signed-in manager lands on **My team**. Mail shows an unread count in the menu. `S12.53`
 - **Continue**, the top bar's button, takes the manager to the next thing that needs him: an
   unread letter, a lineup before the deadline, a trade offer, or "nothing to do". "Well the line
   up is so you can adjust it": from 24 hours before each gameweek's deadline until the deadline,
@@ -38,7 +40,10 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
   only what needs them now, each line opening where it's done: join requests waiting (a count),
   teams with no lineup yet (a number only, never whose: neither sees a lineup before the deadline,
   `spec/10`), the draft order not set before the draft, trades waiting their veto, and a team with
-  no manager (Craig, 16 Nov 2026, #2267). `S12.17`
+  no manager (Craig, 16 Nov 2026, #2267). The one exception is the no-lineup line: it is plain and
+  opens nothing, as the approved commissioner picture draws it
+  (`docs/design/approved/home/1440-commissioner.png`; Craig, 18 Nov 2026: "Approve all four").
+  `S12.17`
 - The commissioner's screens move off Your leagues' rows into a **Commissioner** item in the top
   menu, shown only to the commissioner and co-commissioner, with the tabs Gameweeks | Invites |
   Squads | Settings; deleting the league is under Settings, for the commissioner alone
@@ -96,10 +101,23 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       the gap ("2nd, 18 pts, 1 behind 1st", or "N ahead of 2nd" on top), in total points only
       place and points. `S12.10`
     - The strip keeps its four boxes all season, each saying what is true now: before the draft
-      the first reads "Draft Sat 19:00", in a break "Break · reopens Wed" (`spec/13`, S13.9), and
+      the first reads "Draft Sat 19:00", and
       once the season is over "Season over" (Craig, 18 Nov 2026: "Same 4 boxes, say what's
-      true"). `S12.22`
-    - A placeholder keeps its outline, with its label written inside in muted words ("Role fit:
+      true"). Once a gameweek's deadline has passed, the first box shows the next deadline with
+      its countdown ("GW10 locks Thu 14:02 in 1d 0h"), as My team's header does (Craig, 19 Nov
+      2026, on #2694: "The next deadline, with countdown"). `S12.22`
+      - Total-points leagues get the strip all season too, as head-to-head does (Craig, 19 Nov
+        2026, on #2716: "Show deadlines all season: the same strip as head-to-head, next deadline
+        with countdown, then "Season over" at the end"). `S12.39`
+      - Total-points Home keeps the Premier League panel for the strip's gameweek, as head-to-head
+        does (Craig, 24 Dec 2026, on #3519: "Keep it"). `S12.50`
+    - Once this gameweek's deadline has passed and the next gameweek has no kickoff time yet, the
+      first box names the next gameweek with a dash for its time, "GW10 locks —", until it is
+      known (Craig, 10 Dec 2026, on #2892). `S12.38`
+    - A league with no draft row whose teams already hold players (filled without a draft, as one
+      moved from Fantrax) skips the Draft box and goes straight to the next deadline; one with no
+      draft row and empty squads keeps "Draft —" (Craig, 19 Nov and 10 Dec 2026, on #2717). `S12.43`
+    - A placeholder keeps its outline, with its label written inside in muted words ("Suits:
       not rated yet"); a tiny one, a status chip or stars, stays an empty outline
       (`docs/design/plate.md`, Marks). `S12.11`
     - Home's Premier League panel is wired from the fixtures the site holds: this gameweek's
@@ -108,10 +126,17 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       League. `S12.12`
     - Once a match kicks off, the panel shows its live score, and the full-time score after; the
       live screen keeps the detail (Craig, 18 Nov 2026: "Yes, live scores"). `S12.23`
+    - Any player click opens why he scored his points (Craig, 17 Nov 2026, on #2445: "Yes, any
+      player click"). On Home, a name in a Vidiprinter line and a name under a Premier League
+      match each open his player card on that match (Craig, 10 Dec 2026, on #2445: "yes").
+      `S12.37`
   - Home's Calendar tab is a month grid, as FM's is: each day holds the league's deadlines, the
-    draft, breaks (`spec/13`) and waiver runs (`spec/08`); a gameweek shows only as its deadline
+    draft and waiver runs (`spec/08`); a gameweek shows only as its deadline
     (Craig, 18 Nov 2026: "Deadlines only"). It is drawn and approved through `/design` before it
     is built (Craig, 18 Nov 2026: "Month grid, like FM"). `S12.24`
+  - Home's News lists each move under the gameweek whose deadline comes next, so a free agent
+    signed on the Wednesday after Gameweek 12's matches is listed under Gameweek 13 (Craig, 24 Dec
+    2026, on #3706: "Gameweek 13"). `S12.51`
   - Craig, 16 Nov 2026, on #2443, how Home shows what needs a manager: no new panel. The
     deadline strip and Mail's Needs you are the to-do: Mail's panel sits at the top of the left
     column, under the strip, and opens on Needs you. Nothing more says what happens if he does
@@ -123,6 +148,12 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     his stars for the role and his next fixture. Tapping the role opens the role card
     (`spec/05`). The Squad tab stays its own tab: the season there, this gameweek here (Craig,
     31 Oct 2026, `/grill the Tactics pitch`).
+  - A player's panel, opened from the Tactics pitch or list or a Squad row, has a Last GW block:
+    his last gameweek's match and total, then each line as the matchup's breakdown has it, the rule
+    under each and his role's line last; Player card stays. On Squad it replaces "Role last GW"
+    (Craig, 10 Dec 2026, on #2445; the picture approved the same day). On Tactics the tap also
+    picks him up and lights who he can swap with, so the panel has no Move (`spec/05`, Moving
+    players; Craig, 10 Dec 2026, on #2446: "Tap lights them up"). `S12.44`
 - My team's other tabs, after the Tactics tab (25 Oct 2026):
   - **Squad**: every player in the squad in one table, with his position, club, next fixture,
     season points and last gameweek's points. His season points are his total, the figure his
@@ -130,6 +161,11 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     29 Oct 2026's "what his team got from him"). His next fixture is his club's next match not
     yet kicked off, so a match leaves it at its kickoff (Craig, 17 and 30 Nov 2026, on #2579:
     "Yes, give it an ID"). `S12.34`
+    That total leaves out his role points, and the Squad tab says so by it: in the season points
+    heading's long words and by the total in his season panel, such as "without role points"; the
+    figure doesn't change (Craig, 24 Dec 2026, on #3830: "Yes, add the note"). `S12.52`
+    His last gameweek and form are what he scored, started or benched: "Squad tab should always show
+    his points even as a sub, it's just in the matchup total score" (Craig, 31 Oct 2026). `S12.49`
     Craig's "ok" to Claude's suggestions for its approved picture (1 Nov 2026):
     - Started, in his season panel: games he started for your team.
     - Role points, in his season panel: the points his roles added or took away this season.
@@ -139,18 +175,32 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
   - **Fixtures**: the team's head-to-head fixtures and results for the season. A player's fixtures
     in his competition belong on the players screen (Craig, 9 Nov 2026, on #1196: the beta plays
     the Premier League and the Scottish Premiership).
+  - On Transactions, a bid's Pts is the man's points over the last 6 finished gameweeks, said in its title
+    (Craig, 10 Nov 2026, on the Transactions picture: "Keep as Pts"). `S12.48`
   - **Transactions**: the team's claims, drops, trades and commissioner assignments, newest first,
-    from the same events Mail files. `S12.5`
+    from the same events Mail files. A draft pick reads "drafted"; "assigned" is only the
+    commissioner's hand moves (Craig, 8 Dec 2026, review-gaps grill: "yes" to Claude's
+    recommendation). `S12.5`
 - **The player card** is its own page, with Back, opened from any player's name anywhere (25 Oct
   2026). It holds:
-  - his portrait (Craig, 7 Nov 2026: "a", of FPL's photos, our own drawn portraits or none), its
-    source open after the move to Sportmonks (`docs/to-grill.md`); `S12.7`
+  - his portrait: Sportmonks' photo of him, and his club's shirt as the site draws it where
+    Sportmonks has none (their stand-in counts as none): "Use them now" (Craig, 10 Dec 2026, over
+    "never a photo" from the portraits grill of 8 Dec, #3048); `S12.7`
+  - Sportmonks is credited for the photos on the site's terms page: "if in doubt we give credit
+    too" (Craig, 10 Dec 2026). Until the site has one, the sign-in page's privacy note says "Player
+    photos: Sportmonks." (Craig, 24 Dec 2026, on #3311); `S12.45`
+  - the site admin can turn the photos off everywhere at once, "Show player photos" on the admin's
+    Settings, and every card goes back to the shirt: "I like the switch" (Craig, 10 Dec 2026);
+    `S12.46`
   - beside his name, his base points this season (the same total Scouting shows), his points a
     match, his rank at the position the switch is on, and his last five matches' points (Claude's
     call, 7 Nov 2026: "Your call on design, il approve");
   - his name, club and positions, who owns him in the league, his injuries and suspensions from
     Sportmonks, judged in the trial (`spec/20`; Craig, 9 Nov 2026, on #1196: "ive heard its not
     great but lets see"), and his three latest news notes (`spec/21`); `S12.2`
+  - his owner's name opens "a read-only page of that team, its Squad table (players, positions,
+    club, season points), with nothing changeable and no tactics shown" (Craig, 9 Nov 2026, on
+    #1027, his answer to its Open rules question 1); `S12.35`
   - this season's matches, each broken down by category (`spec/14`), at his base points: "The
     player card should be showing their base points as squad/live could be showing their
     role/tactics adjustment" (Craig, 31 Oct 2026). Every match shows the site's scoring for what he
@@ -196,6 +246,8 @@ From `/grill club colours` (31 Oct 2026).
 - A club mark, a small square in the club's two colours, stands before a club code wherever the
   code stands alone: Squad, Scouting, the player card, the Premier League table ("thats very CM 99
   like"). Never inside a fixture-difficulty cell.
+- Every club mark is that drawn square in its two colours, never a crest image, until we hold a
+  crest licence (the difficulty and portraits grill, 8 Dec 2026, #3048). `S12.36`
 - A Premier League match's scoreboard puts each club on its own colour (`spec/10`). The matchup's
   header takes the two teams' own colours (S12.27); their crests stay Later. `S12.31`
 - The player card's title plate stays the plate's colour; his club shows by its mark and his shirt
@@ -230,7 +282,8 @@ From the look grill (Craig, 18 Nov 2026).
   start on the same first colour while the palette has one free ("randomise but force them to
   choose a colour"). Until its manager saves his colours, a Needs you letter, "Pick your team's
   colours", opens his Team settings panel; saving the random ones counts as choosing, and nothing
-  else is blocked (Craig, 19 and 26 Nov 2026, on #2684). `S12.33`
+  else is blocked (Craig, 19 and 26 Nov 2026, on #2684). The admin saving a team's colours doesn't
+  count as its manager choosing, so the letter still waits on him (24 Dec 2026, on #3677). `S12.33`
 
 ### Colour that means something
 
@@ -240,6 +293,27 @@ From the look grill (Craig, 18 Nov 2026).
   defence, midfield, attack), as the pitch's chips do (Craig, 18 Nov 2026). `S12.29`
 - A player with several positions shows each code in its own area's colour ("DM CM") (Craig,
   18 Nov 2026: "Each code its own colour"). `S12.30`
+
+## Fixture difficulty
+
+How hard a club is to play, shown as a filled cell (`docs/design/plate.md`). From the difficulty and
+portraits grill (8 Dec 2026) and Craig's answers on #3052 (9 and 10 Dec 2026).
+
+- Each club has one difficulty, the same for every match against it, never worked out match by
+  match: "needs to be a league wide thing, not match by mathc, simpler" (Craig, 8 Dec 2026).
+  `S12.54`
+- It comes from the bookies' odds: once a month, each club's average chance of winning in the odds
+  on its matches that month. "use bookies odds or something, update every month or so" (Craig,
+  8 Dec 2026), then "yes" to reading the odds Sportmonks already sends. `S12.55`
+- It is a smooth scale from green (easy) to red (hard), not levels: a club's shade follows its own
+  chance, "just more than 5 options" (Craig, 10 Dec 2026). Clubs with the same chance get the same
+  shade, and a competition can have any number of clubs. `S12.56`
+- Home or away doesn't change it (Craig, 8 Dec 2026: "yes" to Claude's recommendation). `S12.57`
+- One difficulty per club for the whole site, never set per league (Craig, 8 Dec 2026: "yes" to
+  Claude's recommendation). `S12.58`
+- The admin can set a club's difficulty by hand, as he can any feed value (Craig's standing answer,
+  5 Nov 2026). `S12.59`
+- Before a month's odds exist the cell is the grey placeholder (Craig, 9 Dec 2026). `S12.60`
 
 ## Data in mock-ups
 

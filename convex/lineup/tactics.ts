@@ -6,11 +6,11 @@ import { classicFormationsOf, instructionsOf } from "../rules/firstRules";
 import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
-import { clubByCode, playerByCode, unheldPlayerWords } from "../shared/players";
+import { clubByCode, playerByCode, unheldPlayerWords } from "../football/clubs/players";
 import { workedOutNow } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
-import { availability, position } from "../schema";
-import { availabilityOf } from "../availability/availability";
+import { position } from "../schema";
+import { chipFlagOf, chipFlagShape, clubsPlayingNext, playerFlagShape } from "../shared/playerAvailability";
 import { managerOf } from "../shared/leagueAccess";
 import { squadOf } from "../squads/squadPlace";
 import { shirtNumber } from "../squads/squadNumbers";
@@ -20,10 +20,13 @@ import { saveGameweeksInHour } from "../gameweeks/saveGameweek";
 import type { SeasonRules } from "../rules/rulesHistory";
 import { starsLookup } from "../stars/playerStars";
 import { keptOrSwitched } from "./instructions";
-import { instructionPairShape, instructionShape } from "./instructionsShape";
+import { slotsSetIn } from "./lineup";
+import { instructionPairShape, instructionPointsShape, instructionShape } from "./instructionsShape";
+import { instructionPointsOf } from "./instructionsWords";
 import { roleStarsShape } from "../stars/starsShape";
 import { roleRunShape } from "../scoring/scoringSetShape";
 import { siteScoringInGameweek } from "../scoring/siteVersions";
+import { notPlayingOf } from "../scouting/notPlaying";
 
 // My team's Tactics tab (#14; spec/05, The pitch): what the pitch is set from. The gameweek is the
 // one a save now is from (lineups.ts's `save`), so the screen edits the lineup that save replaces,
@@ -37,7 +40,7 @@ const squadMember = v.object({
   name: v.string(),
   /** Null for one the football sync doesn't hold. */
   clubShortName: v.union(v.string(), v.null()),
-  /** FPL's season-stable club code, which his shirt's colours are found by (clubColours.ts); null
+  /** His club's code, which his shirt's colours are found by (clubColours.ts); null
    *  for one the football sync doesn't hold, who wears the shirt of a club with no colours. */
   clubCode: v.union(v.number(), v.null()),
   /** The football sync doesn't hold him: data gone wrong, kept so it shows (#323). */
@@ -51,12 +54,16 @@ const squadMember = v.object({
   /** His stars for each role in each area he plays (#11), which pick the role he starts on when
    *  dropped into a slot. */
   stars: v.array(roleStarsShape),
-  /** Out, doubtful or available (spec/06, Availability), which Quick Pick reads (#849); null for
+  /** Out, doubtful or available (spec/06, Availability), which Quick Pick reads (#849) and the
+   *  Lineup check flags him by; null for one the football sync doesn't hold. */
+  availability: v.union(playerFlagShape.fields.availability, v.null()),
+  availabilityReason: playerFlagShape.fields.availabilityReason,
+  /** His club has no match in the gameweek still to play, and he can play (`noGameOf`); false for
    *  one the football sync doesn't hold. */
-  availability: v.union(availability, v.null()),
-  /** FPL's news note on him, word for word, which flags him on the Lineup check (Craig, 13 Nov
-   *  2026, on #1976); null with none. */
-  news: v.union(v.string(), v.null()),
+  noGame: chipFlagShape.fields.noGame,
+  /** No minutes in his club's last few finished gameweeks (notPlaying.ts `notPlayingOf`): tagged, and
+   *  Quick Pick picks him only where nobody else fits (spec/05 `S05.83`, `S05.82`). */
+  notPlaying: v.boolean(),
 });
 
 const tacticsShape = v.union(
@@ -76,6 +83,9 @@ const tacticsShape = v.union(
     /** The lineup's two picks in force: its own where its shape still offers them, else the
      *  formation's defaults (instructions.ts). */
     picked: instructionPairShape,
+    /** Each instruction's points in numbers, as the site's scoring set in the gameweek holds them
+     *  (spec/05 `S05.84`): what it can gain and cost; one it doesn't score is absent. */
+    instructionPoints: v.array(instructionPointsShape),
     /** In the order its players joined it. */
     squad: v.array(squadMember),
     lineup: heldLineupShape,
@@ -127,6 +137,11 @@ async function openTactics(
     ctx,
     members.map(({ playerCode }) => playerCode),
   );
+  const notPlaying = await notPlayingOf(
+    ctx,
+    members.map(({ playerCode }) => playerCode),
+  );
+  const clubsPlaying = await clubsPlayingNext(ctx);
   const squad = await Promise.all(
     members.map(async (member) => {
       const { playerCode } = member;
@@ -141,10 +156,10 @@ async function openTactics(
         unheld: player === null,
         positions: positions.map(({ position }) => position),
         flagged: positions.flatMap(({ position, flaggedElsewhere }) => (flaggedElsewhere === null ? [] : [{ position, startsElsewhere: flaggedElsewhere }])),
-        number: await shirtNumber(ctx, member),
+        number: shirtNumber(member.number, player),
         stars: starsOf(playerCode),
-        availability: player === null ? null : (await availabilityOf(ctx, playerCode)).availability,
-        news: player?.news || null,
+        ...(player === null ? { availability: null, availabilityReason: null, noGame: false } : await chipFlagOf(ctx, player, clubsPlaying)),
+        notPlaying: notPlaying.has(playerCode),
       };
     }),
   );
@@ -153,6 +168,7 @@ async function openTactics(
   const instructions = [...instructionsOf(rules)];
   const lineup = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
   const lineupEdit = (await rowInForce(ctx, leagueId, teamId, gameweek))?.edit;
+  const scoring = await siteScoringInGameweek(ctx, gameweek);
   return {
     kind: "open" as const,
     gameweek,
@@ -161,11 +177,12 @@ async function openTactics(
     presets,
     classicFormations: classicFormationsOf(rules),
     instructions,
-    picked: keptOrSwitched(lineup.instructions, lineup.starters, presets, instructions).pair,
+    picked: keptOrSwitched(lineup.instructions, slotsSetIn(lineup), presets, instructions).pair,
     squad,
     lineup,
     ...(lineupEdit !== undefined && { lineupEdit }),
     mode: gameModeOf(rules),
-    runs: [...((await siteScoringInGameweek(ctx, gameweek)).runs ?? [])],
+    runs: [...(scoring.runs ?? [])],
+    instructionPoints: instructionPointsOf(scoring),
   };
 }

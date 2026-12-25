@@ -10,6 +10,7 @@ import {
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
 import { moveSeasonTotals } from "../../../convex/stats/seasonStats";
 import { seasonStartYear } from "../../../convex/shared/time";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { ARSENAL, CHELSEA, GONE, PALMER, SAKA, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
 
@@ -33,7 +34,7 @@ async function withClubs(): Promise<TestConvex> {
   return t;
 }
 
-const sent = (t: TestConvex, ...rows: (typeof SAKA_ROW)[]) => t.mutation(internal.football.footballSync.upsertPlayers, { rows });
+const sent = (t: TestConvex, ...rows: (typeof SAKA_ROW)[]) => t.mutation(internal.football.matches.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows });
 const rowOf = (t: TestConvex, code = SAKA.code) => t.run((ctx) => scoutingPlayerByCode(ctx, code));
 
 test("a player the football sync sends gets his row: his name and club, no positions and no totals yet", async () => {
@@ -57,16 +58,16 @@ test("one the sync stops sending is marked dropped on his row too, and unmarked 
   const t = await withClubs();
   await sent(t, SAKA_ROW);
   const droppedAt = Date.UTC(2026, 10, 1);
-  await t.mutation(internal.football.footballSync.markDropped, { table: "players", sentKeys: [], droppedAt, paginationOpts: { cursor: null, numItems: BATCH_SIZE } });
+  await t.mutation(internal.football.matches.footballRows.markDropped, { competition: PREMIER_LEAGUE, table: "players", sentKeys: [], droppedAt, paginationOpts: { cursor: null, numItems: BATCH_SIZE } });
   expect((await rowOf(t))?.droppedAt).toBe(droppedAt);
   await sent(t, SAKA_ROW);
   expect((await rowOf(t))?.droppedAt).toBeUndefined();
 });
 
-test("his label from the positions sync is copied onto his row", async () => {
+test("his label from the positions read is copied onto his row", async () => {
   const t = await withClubs();
   await sent(t, SAKA_ROW);
-  await t.mutation(internal.positions.positionsSync.recordLabels, { labels: [{ code: SAKA.code, plLabel: "Midfielder" }] });
+  await t.mutation(internal.football.feed.sportmonksPositionsSync.recordLabels, { labels: [{ playerCode: SAKA.code, label: "Midfielder" }] });
   expect((await rowOf(t))?.positions.plLabel).toBe("Midfielder");
 });
 
@@ -167,13 +168,13 @@ test("two rows are the same whatever their fields' order, an absent field and an
 
 // Every write to a row the copy comes from must keep the copy in step, or Scouting shows a stale
 // player with no error. These are the modules that write those tables, each calling the keep; the
-// football sync writes `players` through its tables' shared upsert and drop, so it is named by
+// football writer writes `players` through its tables' shared upsert and drop, so it is named by
 // hand, and keeps the copy through afterFootballSync.ts's afterPlayersSent and afterPlayersDropped
 // (#1581). A new writer fails here until it keeps the copy and is added.
-const SOURCE_WRITERS = ["football/footballSync.ts", "positions/playerPositions.ts", "stats/seasonStats.ts"];
+const SOURCE_WRITERS = ["football/matches/footballRows.ts", "positions/playerPositions.ts", "stats/seasonStats.ts"];
 /** A writer that keeps the copy through another module: the calls it makes, and that module. */
 const KEPT_THROUGH: Record<string, { calls: RegExp; module: string }> = {
-  "football/footballSync.ts": { calls: /afterPlayersSent\([\s\S]*afterPlayersDropped\(/, module: "football/afterFootballSync.ts" },
+  "football/matches/footballRows.ts": { calls: /afterPlayersSent\([\s\S]*afterPlayersDropped\(/, module: "football/matches/afterFootballSync.ts" },
 };
 const SOURCE_WRITE = /\.(insert|patch|replace|delete)\(\s*"(players|playerPositions|playerSeasonStats)"/;
 const convexModules = import.meta.glob<string>(["../../../convex/**/*.ts", "!../../../convex/_generated/**"], { query: "?raw", import: "default", eager: true });

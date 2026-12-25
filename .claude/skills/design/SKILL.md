@@ -61,6 +61,9 @@ On the "Draft Manager screens" canvas, <https://claude.ai/artifact/HjawmrL2GPJ3b
   boards you wrote (`{"project/<Name>.dc.html": "project/<Name>.dc.html"}`).
 - Values from plate.md and `src/styles.css`; made-up figures that look real; every placeholder in
   its real place and size.
+- Every label, heading and line on the board is written in the Matchday voice,
+  `.claude/agents/matchday-voice.md`, with SPEC.md's Glossary words, because an approved picture's
+  labels are what the builder copies (Craig, 18 Nov 2026: "not weird ai claude").
 
 ## 4. Render check
 
@@ -109,7 +112,7 @@ link) with a short list:
 - where they disagreed, and every Craig's call, each a question with the options and a
   recommendation, in plain words.
 
-Pictures are drawn and approved only in a session Craig is watching (`CLAUDE.md`, Working). He
+Pictures are drawn and approved only in a session Craig is watching (`.claude/rules/ui.md`, Approved pictures). He
 comments on the canvas until he says it's right; each round goes back through steps 4 and 5.
 
 ## 7. Save the approved picture

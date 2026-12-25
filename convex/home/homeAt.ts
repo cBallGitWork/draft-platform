@@ -1,8 +1,8 @@
 import { v, type Infer } from "convex/values";
 import { gameweekDeadline, thisGameweekAt } from "../gameweeks/nextGameweek";
 import { commentaryAt } from "../matchup/commentaryAt";
-import type { HeldCommentary } from "../matchup/matchupShape";
-import { LIVE_WINDOW_MS } from "../shared/dueMatches";
+import type { HeldHomeCommentary } from "../matchup/matchupShape";
+import { LIVE_WINDOW_MS } from "../football/feed/dueMatches";
 import { groupedBy } from "../shared/groupedBy";
 import { DAY_MS, HOUR_MS } from "../shared/time";
 import type { HeldLeagueHome, LeagueHome } from "./leagueHome";
@@ -67,7 +67,7 @@ function matchdayOpen(matches: HeldClock["matches"], margins: HeldClock["margins
 }
 
 /** The open matchday's Vidiprinter as `matchdayOf` sends it; null while none is open. */
-export type HeldMatchday = { gameweek: number; commentary: HeldCommentary } | null;
+export type HeldMatchday = { gameweek: number; commentary: HeldHomeCommentary } | null;
 
 /** League home at `now`, from `ofLeague`'s read and the open matchday's, its lineup's flagged
  *  starters those not yet kicked off (`flaggedStartersAt`). */

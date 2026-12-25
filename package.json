@@ -9,6 +9,7 @@
     "setup": "convex login && convex dev --once --configure existing --team craigdavidball14 --project draft-platform --dev-deployment cloud",
     "setup:live": "node scripts/live-setup.mjs",
     "dev": "convex dev --start vite",
+    "staging": "node scripts/staging.mjs",
     "build": "vite build && node scripts/bundle-has-no-preview.mjs",
     "test": "node scripts/with-deadline.mjs 300 vitest run",
     "test:docs": "vitest run $(grep -rlE '\\.md\\?raw' tests)",
@@ -18,12 +19,14 @@
     "lint": "eslint --max-warnings 0 . && node scripts/named-literals.mjs",
     "smoke": "playwright test",
     "clicker": "playwright test -c playwright.clicker.config.ts",
+    "e2e": "node scripts/throwaway-convex.mjs node scripts/e2e.mjs",
     "test-account": "node --env-file-if-exists=.env.local node_modules/@playwright/test/cli.js test -c playwright.testAccount.config.ts",
     "nightly": "node scripts/nightly.mjs",
     "coverage": "node scripts/with-deadline.mjs 600 vitest run --coverage --testTimeout=30000",
     "mutation": "node scripts/mutation.mjs",
-    "check:rules": "vitest run tests/scripts tests/src/featureImports.test.ts tests/src/glossaryAvoid.test.ts tests/src/sameWords.test.ts tests/convex/importCycles.test.ts tests/convex/oneHome.test.ts tests/convex/schema.contract.test.ts tests/convex/shared/publicGates.test.ts tests/convex/testTwins.test.ts tests/convex/generatedApi.test.ts && npm run lint && node scripts/unused-exports.mjs && node scripts/recorded-add-only.mjs && node scripts/tests-kept.mjs && node scripts/spec-ids.mjs && node scripts/contents-lists.mjs && node scripts/studio-kit.mjs",
-    "verify": "npm ls --depth=0 >/dev/null 2>&1 || { echo 'node_modules is behind package-lock.json: run npm ci'; exit 1; } && npm test && npm run typecheck && npm run lint && node scripts/unused-exports.mjs && node scripts/recorded-add-only.mjs && node scripts/tests-kept.mjs && node scripts/spec-ids.mjs && node scripts/contents-lists.mjs && node scripts/studio-kit.mjs && .claude/hooks/test.sh"
+    "check:rules": "vitest run tests/scripts tests/src/featureImports.test.ts tests/src/flow.test.ts tests/src/glossaryAvoid.test.ts tests/src/sameWords.test.ts tests/convex/importCycles.test.ts tests/convex/oneHome.test.ts tests/convex/schema.contract.test.ts tests/convex/shared/publicGates.test.ts tests/convex/testTwins.test.ts tests/convex/generatedApi.test.ts && npm run lint && node scripts/unused-exports.mjs && node scripts/recorded-add-only.mjs && node scripts/tests-kept.mjs && node scripts/spec-ids.mjs && node scripts/contents-lists.mjs && node scripts/qa-pack.mjs --check && node scripts/studio-kit.mjs",
+    "qa:xlsx": "node scripts/qa-pack.mjs",
+    "verify": "npm ls --depth=0 >/dev/null 2>&1 || { echo 'node_modules is behind package-lock.json: run npm ci'; exit 1; } && npm test && npm run typecheck && npm run lint && node scripts/unused-exports.mjs && node scripts/recorded-add-only.mjs && node scripts/tests-kept.mjs && node scripts/spec-ids.mjs && node scripts/contents-lists.mjs && node scripts/qa-pack.mjs --check && node scripts/studio-kit.mjs && .claude/hooks/test.sh"
   },
   "dependencies": {
     "@auth/core": "^0.41.3",

@@ -26,6 +26,8 @@ const KEEPS_OUT: string[] = [
   refusals.notRunner,
   refusals.notNamer,
   refusals.notCommissioner,
+  refusals.notCoCommissioner,
+  refusals.notSettingUp,
   refusals.notDeleter,
   refusals.notUndoer,
   refusals.notManager,

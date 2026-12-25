@@ -60,6 +60,13 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   why: "Can't start without a max" (Craig, 5 Nov 2026, on #1088).
 - A team left with no legal pick is an error, not the end of that team's draft: greying out always
   leaves a legal pick (Craig, 4 Nov 2026, on #1090: "ok").
+- The other teams' minimums count too. A player whose pick would leave another team unable to reach
+  an area's minimum from the players left is greyed out: with every squad needing 2 keepers, Ann
+  can't take a third while Bob still needs him: "Stop Ann taking him" (Craig, 22 Dec 2026). `S04.35`
+- If auto-pick fails on an error, the draft pauses and the commissioner gets a letter, so they can
+  pick for that team or start it again: "Pause and tell the commissioner" (Craig, 22 Dec 2026).
+  The same goes for a pick's clock that can't start and a draft that can't finish (Craig, 23 Dec
+  2026: "Yes"). `S04.36`
 - A player already drafted counts at the positions he had when he was drafted, for the rest of the
   draft; a position he gains or loses meanwhile shows only after the draft, so a team is never left
   with no legal pick (Craig, 11 Nov 2026, on #1484: "Accept all"). `S04.27`
@@ -86,6 +93,10 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   2026, on #1090).
 - Each pick runs on a clock the league sets, from seconds (live) to hours (a slow draft over
   days), and the clock can pause.
+- A draft is slow when its pick time is an hour or more, so the draft room counts the wait to a
+  turn in hours or days ("in about 2 days") rather than in picks, and the commissioner's last-pick
+  line says when that pick was made (Craig, 24 Dec 2026, on #3667:
+  "An hour or more a pick"). `S04.39`
 - The pick clock runs from "shortest 15 seconds longest 24 hours", and a new league's is 90 seconds
   (Craig, 4 Nov 2026, on #1087).
 - Picks in the current draft can be traded in every league, before the draft starts only (Craig,
@@ -95,8 +106,15 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   (Craig, 9 Nov 2026, on #1196). `S04.6`
 - A league plays one or more competitions and drafts from the players of the ones it picked, each
   player on one team only: "we said we can mix and match", "one from the competitions picked, and
-  its 1 player to one team" (Craig, 10 Nov 2026, in chat, on #1196). Who picks them is still open.
-  `S04.10`
+  its 1 player to one team" (Craig, 10 Nov 2026, in chat, on #1196). Whoever sets up the
+  league picks them: "whoever sets up the league, its a core opeion" (Craig, 10 Nov 2026, on
+  #1429). `S04.10`
+- A player with no position can't be picked, by his manager, the commissioner or auto-pick: "A
+  player can't be available for selection by anyone until he has a position" (Craig, 2 Dec 2026,
+  #2801). The admin's area isn't a position: "he can't be drafted or claimed until a start or
+  Sportmonks' label gives him one". He is "hidden from the draft board ... until he has a position
+  (not greyed out). Auto-pick never sees him" (Craig, 10 Dec 2026). In a classic league his line is
+  his position. `S04.34`
 - A league drafts only from its own competition's players, no player in both (Craig, 9 Nov 2026, on
   #1196). Replaced by `S04.10`, a league mixing competitions (Craig, 10 Nov 2026). `S04.7 withdrawn`
 - A traded pick shows on the board in the column of the team it came from, where that team's turn
@@ -125,6 +143,12 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - Auto-pick is a pick made for a manager by the draft, not by him (Craig, 2 Nov 2026).
 - It takes the best player left in his queue; when the queue is out, the best in the admin's
   ranking. It skips anyone greyed out or on his do-not-draft list.
+- The draft room calls a timeout, a pick whose clock ran out, a missed pick: its Auto-pick panel
+  reads "Missed picks 1 of 2", never "Timeouts" (Craig, 24 Dec 2026, on #3344: "Missed picks").
+  `S04.37`
+- League settings says missed picks too, to match the draft room: its Draft tab reads "Auto-pick
+  after missed picks" and "Missed picks before auto-pick", never "timeouts" (Craig, 24 Dec 2026, on
+  #3747: "Missed picks"). `S04.38`
 - A league setting says how many timeouts a manager gets before he goes on auto-pick, 2 unless
   the league changes it, or "never": then the clock runs for every pick (Craig, 2 Nov 2026). He can
   take control back himself.

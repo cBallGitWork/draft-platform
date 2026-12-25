@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { ScoutsSeam, ScoutTrip } from "../scouting/scouts/seam";
+import { ReportParts } from "../ui/ReportParts";
 import { noReportWords, olderReportWords, reportDayWords, SCOUT_REPORT_TITLE, scoutOutWords } from "../scouting/scouts/words";
-import { Panel, PANEL_BODY, PanelNote } from "../ui/Panel";
+import { Panel, PanelNote } from "../ui/Panel";
 
 type Reported = ScoutTrip & { report: NonNullable<ScoutTrip["report"]> };
 const isReported = (trip: ScoutTrip): trip is Reported => trip.report !== null;
@@ -23,9 +24,9 @@ export function ScoutReport({ leagueId, playerCode, seam }: { leagueId: Id<"leag
         out === undefined && <PanelNote>{noReportWords}</PanelNote>
       ) : (
         <>
-          <p className={PANEL_BODY}>{newest.report.text}</p>
+          <ReportParts text={newest.report.text} />
           {older.length > 0 && (
-            <ul className="pb-2">
+            <ul className="border-t border-panel-rule py-2">
               {older.map((trip) => (
                 <OlderReport key={trip.sentAt} report={trip.report} />
               ))}
@@ -41,10 +42,10 @@ function OlderReport({ report }: { report: Reported["report"] }) {
   const [open, setOpen] = useState(false);
   return (
     <li className="px-3">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-soft hover:underline">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="min-h-tap text-soft hover:underline lg:min-h-0">
         {olderReportWords(report.writtenAt)}
       </button>
-      {open && <p className="py-1">{report.text}</p>}
+      {open && <ReportParts text={report.text} />}
     </li>
   );
 }

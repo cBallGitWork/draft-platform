@@ -36,7 +36,7 @@ describe("the scoring start (#1190)", () => {
   it("saves the gameweek picked at once, apart from the settings' Save", async () => {
     const app = await openedSettings({ scoringStart: season(6) });
     expect(picker().value).toBe("6");
-    expect(descriptionOf(picker())).toMatch(/^Earlier gameweeks score nothing and have no head-to-heads\. A change saves at once\. Fixed after /);
+    expect(descriptionOf(picker())).toMatch(/^Earlier gameweeks score nothing and have no head-to-heads\. Fixed after /);
 
     await userEvent.selectOptions(picker(), "GW8");
 
@@ -58,7 +58,7 @@ describe("the scoring start (#1190)", () => {
 
     expect(screen.queryByRole("combobox", { name: scoringStartLabel })).toBeNull();
     expect(screen.getByText("GW5")).toBeTruthy();
-    expect(screen.getByText(/Fixed: its deadline, .+, has passed\./)).toBeTruthy();
+    expect(screen.getByText(/Fixed\. Its deadline, .+, has passed\./)).toBeTruthy();
   });
 
   it("with none set and every ticked gameweek begun, says there's none to start in", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DRAFT_PATH, sectionsWith } from "../../../src/frame/menu";
+import { COMMISSIONER_SETTINGS_PATH, DRAFT_PATH, sectionsWith } from "../../../src/frame/menu";
 import { frameChildren } from "../../../src/routes/frame";
 // Building the router, as this does, also fills in each route's path.
 import { routerPaths } from "../../support/src/routerPaths";
@@ -13,9 +13,10 @@ describe("the menu's routes", () => {
     expect(paths.filter((path, index) => paths.indexOf(path) !== index)).toEqual([]);
   });
 
-  it("give every section and tab in the menu, the draft room's included, a route", () => {
-    const menuPaths = sectionsWith(true).flatMap((section) => [section.path, ...section.tabs.map((tab) => tab.path)]);
+  it("give every section and tab in the menu, the draft room's and the Commissioner's (S12.18) included, a route", () => {
+    const menuPaths = sectionsWith(true, true).flatMap((section) => [section.path, ...section.tabs.map((tab) => tab.path)]);
     expect(menuPaths).toContain(DRAFT_PATH);
+    expect(menuPaths).toContain(COMMISSIONER_SETTINGS_PATH);
     expect(menuPaths.filter((path) => !routerPaths.includes(path))).toEqual([]);
   });
 });

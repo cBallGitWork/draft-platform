@@ -11,3 +11,5 @@ export const GUIDE_SECTIONS_MOST = 30;
 export const GUIDE_ENTRIES_MOST = 50;
 /** The most formation entries' edits held: room past every preset and classic side the site lists. */
 export const GUIDE_FORMATIONS_MOST = 100;
+/** The most of the admin's entries a search of the Guide's text brings back. */
+export const GUIDE_SEARCH_MOST = 50;

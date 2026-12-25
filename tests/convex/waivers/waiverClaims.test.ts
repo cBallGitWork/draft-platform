@@ -4,13 +4,14 @@ import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { claimRefusals } from "../../../convex/waivers/waiverClaims";
 import { CLAIMS_PER_TEAM_MOST, WAIVER_MS } from "../../../convex/waivers/waiverLimits";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
-import { setUsed } from "../../support/convex/leagueRules.harness";
-import { actingAs, addManager, COMMISSIONER, MANAGERS, ANN, BOB } from "../../support/convex/leagues.harness";
+import { changeEveryRules, setUsed } from "../../support/convex/leagueRules.harness";
+import { actingAs, addManager, COMMISSIONER, MANAGER_GOES, MANAGERS, managerGoes, ANN, BOB } from "../../support/convex/leagues.harness";
 import { nameOf, passNextDeadline } from "../../support/convex/lineupSquad.harness";
 import { waiversOf } from "../../support/convex/screenReads.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, ANNS_SECOND_DROP, NEXT, PALMER, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
+import { FIRST_RUN_WITHIN_MS } from "../../../convex/waivers/waiverTimes";
 
 // A manager's waiver claims (#1198, spec/08 Waivers and free agency): as many as he likes, ranked,
 // each naming who he drops with a full squad, that drop happening only if the claim succeeds; none
@@ -63,6 +64,22 @@ describe("a manager's claims", () => {
     await w.claim(BOB, SAKA);
     await (await actingAs(w.t, ANN)).mutation(api.waivers.waiverClaims.withdraw, { leagueId: w.leagueId, claimId: palmerClaim });
     await w.claim(ANN, SAKA);
+  });
+
+  test("name who goes once the squad is full, as does changing the drop (S08.19)", async () => {
+    await w.onWaivers([SAKA, PALMER]);
+    const withRoom = await w.claim(ANN, SAKA);
+    const squadOfAnn = await w.squadCodes(w.annsTeam);
+    await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, size: { minimum: 1, maximum: squadOfAnn.length } } }));
+
+    await expectRefused(w.claim(ANN, PALMER), claimRefusals.mustDrop);
+    await w.claim(ANN, PALMER, ANNS_FIRST_DROP);
+    const changeDrop = async (dropCode: number | null) =>
+      (await actingAs(w.t, ANN)).mutation(api.waivers.waiverClaims.changeDrop, { leagueId: w.leagueId, claimId: withRoom, dropCode });
+    await changeDrop(ANNS_SECOND_DROP);
+    await expectRefused(changeDrop(null), claimRefusals.mustDrop);
+    // Bob has room, so he names nobody.
+    await w.claim(BOB, SAKA);
   });
 
   test("aren't put in for a player who has left the Premier League", async () => {
@@ -130,7 +147,7 @@ describe("a manager's claims", () => {
     await w.claim(ANN, SAKA);
     const first = (await w.pending(ANN))[0].run!.at;
 
-    expect((await w.pending(ANN, first + MINUTE_MS))[0].run!.at).toBeGreaterThan(first);
+    expect((await w.pending(ANN, first + FIRST_RUN_WITHIN_MS))[0].run!.at).toBeGreaterThan(first);
   });
 
   test("whose first run may fall in a gameweek's lock wait on its last match, so one run's claims share it (#1467)", async () => {
@@ -181,14 +198,13 @@ describe("a manager's claims", () => {
   });
 
   // Craig, 11 Nov 2026, on #1464, and S13.3: withdrawn when the manager goes; the next manager starts with none.
-  test.each(["removed", "leaves"])("are withdrawn when their manager is %s: none is tried, and whoever takes the team on starts with none", async (how) => {
+  test.each(MANAGER_GOES)("are withdrawn when their manager %s: none is tried, and whoever takes the team on starts with none (S13.3, S25.9)", async (how) => {
     await w.onWaivers([SAKA, PALMER]);
     await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
     await w.claim(ANN, PALMER, ANNS_SECOND_DROP);
     await w.claim(BOB, PALMER);
     const leagueId = w.leagueId;
-    if (how === "removed") await (await actingAs(w.t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: w.annsTeam });
-    else await (await actingAs(w.t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    await managerGoes(w.t, how, leagueId, w.annsTeam, ANN);
 
     expect((await w.pending(COMMISSIONER)).map(({ teamId }) => teamId)).toEqual([w.bobsTeam]);
     const dan = MANAGERS[3];

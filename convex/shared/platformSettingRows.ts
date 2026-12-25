@@ -10,11 +10,12 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 type SettingRow = Doc<"platformSettings">;
 export type PlatformSettingName = SettingRow["name"];
 
-/** The one setting that isn't a number: whether positions from starts wait for the admin. */
-type ModeRow = Extract<SettingRow, { name: "positionsApproveMode" }>;
+/** The settings that aren't a number: whether positions from starts wait for the admin, and whether
+ *  cards show photos. */
+type WordRow = Extract<SettingRow, { name: "positionsApproveMode" | "showPlayerPhotos" }>;
 
-/** What a setting holds: a number, or for positions from starts' approval, its mode. */
-export type PlatformSettingValue<N extends PlatformSettingName> = N extends ModeRow["name"] ? ModeRow["value"] : number;
+/** What a setting holds: a number, or for those that aren't, its word. */
+export type PlatformSettingValue<N extends PlatformSettingName> = N extends WordRow["name"] ? Extract<WordRow, { name: N }>["value"] : number;
 
 /** A setting's saved value, or undefined until the admin sets it. */
 export async function savedSetting<N extends PlatformSettingName>(ctx: QueryCtx, name: N): Promise<PlatformSettingValue<N> | undefined> {

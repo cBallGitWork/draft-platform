@@ -1,7 +1,9 @@
 // The screens without signing in, for screenshots: `/?preview=manager` (in two leagues),
 // `commissioner` (running the same two, so Mail offers a letter to either, and deleting a third),
-// `newcomer` (in none), `admin` (in none, seeing every league and offered "Create a league") or
-// `visitor` (signed out), on the dev server only (the ui-verifier agent's way in). The made-up
+// `commish` (commissioner of the Pro League, so its settings offer Delete league),
+// `newcomer` (in none), `admin` (in none, seeing every league and offered "Create a league"),
+// `adminInLeague` (with a team in the Pro League, and Mini beta to look in on) or `visitor` (signed
+// out), on the dev server only (the ui-verifier agent's way in). The made-up
 // leagues every feature's preview shares are src/shared/preview.ts's, as is `&limits`, which puts
 // them at the league limits (#2136).
 // The production bundle leaves this file out (main.tsx), and previewSession's own
@@ -14,6 +16,7 @@ import { HOUR_MS } from "../../convex/shared/time";
 import type { AuthActions, Session } from "../signIn/seam";
 import type { LeaguesSeam } from "../leagues/seam";
 import { replyWords } from "../signIn/words";
+import { accountNotDeletedWords, emailNotChangedWords, emailNotSwitchedWords, nameNotChangedWords } from "../account/words";
 import { adminPowers, coCommissionerPowers, commissionerPowers, manager, miniBeta, previewSays, proLeague } from "../shared/preview";
 
 /** A league the preview's commissioner deleted an hour ago, whose last two
@@ -45,6 +48,12 @@ const commissioner: Session = {
 const previewSessions = {
   manager,
   commissioner,
+  commish: {
+    ...manager,
+    email: "commish@example.com",
+    leagues: [{ ...proLeague, roles: ["commissioner", "manager"], powers: commissionerPowers }],
+    switchableLeagueIds: [proLeague.leagueId],
+  },
   newcomer: { ...manager, inLeague: false, leagues: [], switchableLeagueIds: [], currentLeagueId: null },
   admin: {
     ...manager,
@@ -55,6 +64,12 @@ const previewSessions = {
     // He may switch into either (S01.2), and is in neither until he does.
     switchableLeagueIds: [miniBeta.leagueId, proLeague.leagueId],
     currentLeagueId: null,
+  },
+  adminInLeague: {
+    ...manager,
+    email: "admin@example.com",
+    isAdmin: true,
+    leagues: [{ ...proLeague, powers: adminPowers }, miniBeta],
   },
   visitor: { signedIn: false },
 } satisfies Record<string, Session>;
@@ -91,4 +106,9 @@ export const previewLeagues: LeaguesSeam = {
 export const previewAuth: AuthActions = {
   requestSignInLink: async () => replyWords.checkYourEmail,
   signOut: async () => {},
+  changeDisplayName: previewSays(nameNotChangedWords),
+  switchEmail: previewSays(emailNotSwitchedWords),
+  deleteAccount: previewSays(accountNotDeletedWords),
+  changeEmail: previewSays(emailNotChangedWords),
+  confirmEmailChange: previewSays(emailNotChangedWords),
 };

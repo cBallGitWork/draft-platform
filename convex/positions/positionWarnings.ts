@@ -8,9 +8,10 @@ import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { adminByline } from "../mail/letterWords";
 import { fileLetter } from "../mail/letters";
 import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
+import { leagueOpens } from "../leagues/leagueOpens";
 import { everyLeague, scheduleEveryLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
-import { lostPlayerName, playerByCode } from "../shared/players";
+import { playerNameOf } from "../football/clubs/players";
 import { placeOf, squadOf } from "../squads/squadPlace";
 import { isClassic } from "../rules/gameMode";
 import { latestRules } from "../rules/rulesHistory";
@@ -18,7 +19,7 @@ import type { Line } from "../shared/lineNames";
 import { lineNow } from "./playerLines";
 import { workedOutNow } from "./playerPositions";
 import { howPositionsCount, type HowPositionsCount } from "./positionSettings";
-import { POSITIONS, type Position } from "./positionTables";
+import { POSITIONS, shownPosition, type Position } from "./positionTables";
 import { position as positionArg } from "../schema";
 
 // Warning a manager when one of his players is losing a position (#23; spec/06, When positions
@@ -44,7 +45,8 @@ const staysPut = `${staysInSlot}, and the line-up check shows him out of positio
 
 /** The letter warning a manager of `news`, in one place for Craig to change. */
 export function positionLetter(news: PositionNews): { subject: string; body: string } {
-  const { playerName, position, fromGameweek } = news;
+  const { playerName, fromGameweek } = news;
+  const position = shownPosition(news.position);
   switch (news.step) {
     case "flagged":
       return {
@@ -124,13 +126,14 @@ export const warnEveryLeagueSoon = internalMutation({
   },
 });
 
-/** One league's warnings, as `warnEveryLeague` schedules them; a league gone since tells nothing. */
+/** One league's warnings, as `warnEveryLeague` schedules them. A league gone since tells nothing, and one
+ *  being deleted keeps nothing as told, so the next pass after an undo tells it. */
 export const warnLeagueSoon = internalMutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
   handler: async (ctx, { leagueId }) => {
     const league = await ctx.db.get("leagues", leagueId);
-    if (league !== null) await warnLeague(ctx, league);
+    if (league !== null && leagueOpens(league)) await warnLeague(ctx, league);
     return null;
   },
 });
@@ -167,7 +170,7 @@ async function warnLeague(ctx: MutationCtx, league: Doc<"leagues">): Promise<voi
         // Kept only once a letter goes out, so a manager who arrives later is still told.
         if (team.managerEmail === undefined) continue;
         await ctx.db.insert("positionWarnings", { teamId: team._id, playerCode, position, step });
-        const news = { playerName: await nameOf(ctx, playerCode), fromGameweek: next.gameweek, removeAfter: how.thresholds.removeAfter };
+        const news = { playerName: await playerNameOf(ctx, playerCode), fromGameweek: next.gameweek, removeAfter: how.thresholds.removeAfter };
         const letter =
           change.step === "lineFlagged" || change.step === "lineMoved"
             ? lineLetter({ ...news, ...change, line: change.position })
@@ -181,23 +184,23 @@ async function warnLeague(ctx: MutationCtx, league: Doc<"leagues">): Promise<voi
   }
 }
 
-/** The steps a run of starts elsewhere has taken his positions to, as `how` judges them, and in a
- *  `classic` league his line (spec/22, `S22.6`). */
+/** The steps a run of starts elsewhere has taken his positions to, as `how` judges them; in a
+ *  `classic` league his line alone, which is his position there (spec/22, `S22.6`, `S22.22`). */
 async function changesOf(ctx: QueryCtx, playerCode: number, how: HowPositionsCount, classic: boolean): Promise<PositionChange[]> {
+  if (classic) {
+    const { line, movedFrom, flagged } = await lineNow(ctx, playerCode, how);
+    if (line === null) return [];
+    return [
+      ...(flagged === null ? [] : [{ position: flagged.line, from: line, step: "lineFlagged" as const, startsThere: flagged.startsThere }]),
+      ...(movedFrom === null ? [] : [{ position: line, from: movedFrom, step: "lineMoved" as const }]),
+    ];
+  }
   const worked = await workedOutNow(ctx, playerCode, how);
-  const positionChanges: PositionChange[] = [
+  return [
     ...worked.positions.flatMap(({ position, flaggedElsewhere }) =>
       flaggedElsewhere === null ? [] : [{ position, step: "flagged" as const, startsElsewhere: flaggedElsewhere }],
     ),
     ...worked.removed.map((position) => ({ position, step: "lost" as const })),
-  ];
-  if (!classic) return positionChanges;
-  const { line, movedFrom, flagged } = await lineNow(ctx, playerCode, how);
-  if (line === null) return positionChanges;
-  return [
-    ...positionChanges,
-    ...(flagged === null ? [] : [{ position: flagged.line, from: line, step: "lineFlagged" as const, startsThere: flagged.startsThere }]),
-    ...(movedFrom === null ? [] : [{ position: line, from: movedFrom, step: "lineMoved" as const }]),
   ];
 }
 
@@ -220,7 +223,8 @@ export async function knownOnJoining(ctx: MutationCtx, leagueId: Id<"leagues">, 
 
 /** Tells whoever owns him in each league that the admin took `position` away (Craig, 5 Nov 2026,
  *  on #23: the same letter, and he keeps his slot that gameweek): only where he held it, as the
- *  league's own deadlines judge it. Call before the removal is saved. */
+ *  league's own deadlines judge it, and never in a classic league, where only his line counts
+ *  (`S22.22`). Call before the removal is saved. */
 async function warnOfAdminRemoval(ctx: MutationCtx, playerCode: number, position: Position): Promise<void> {
   // Read once, and only once a league has him: most leagues don't.
   let matches: ScheduledMatch[] | undefined;
@@ -228,13 +232,13 @@ async function warnOfAdminRemoval(ctx: MutationCtx, playerCode: number, position
     const place = await placeOf(ctx, league._id, playerCode);
     if (place === null) continue;
     const team = await ctx.db.get("teams", place.teamId);
-    if (team?.managerEmail === undefined) continue;
+    if (team?.managerEmail === undefined || (await playsClassic(ctx, league._id))) continue;
     matches ??= await scheduledMatches(ctx);
     const held = (await workedOutNow(ctx, playerCode, await howPositionsCount(ctx, league._id, matches))).positions;
     if (!held.some((each) => each.position === position)) continue;
     const next = await saveGameweekOf(ctx, league._id, Date.now(), matches);
     if (next.kind !== "open") continue;
-    const letter = positionLetter({ step: "takenByAdmin", playerName: await nameOf(ctx, playerCode), position, fromGameweek: next.gameweek });
+    const letter = positionLetter({ step: "takenByAdmin", playerName: await playerNameOf(ctx, playerCode), position, fromGameweek: next.gameweek });
     await fileLetter(ctx, league, "positions", [team.managerEmail], letter);
   }
 }
@@ -262,7 +266,3 @@ function toldTo(ctx: QueryCtx, teamId: Id<"teams">): Promise<Doc<"positionWarnin
 
 const isTold = (told: Doc<"positionWarnings">[], playerCode: number, position: Position | Line, step: Step) =>
   told.some((each) => key(each.playerCode, each.position, each.step) === key(playerCode, position, step));
-
-async function nameOf(ctx: MutationCtx, playerCode: number): Promise<string> {
-  return (await playerByCode(ctx, playerCode))?.name ?? lostPlayerName(playerCode);
-}

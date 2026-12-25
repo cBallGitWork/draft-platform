@@ -139,9 +139,12 @@ describe("every reason a pick is refused", () => {
   /** Three Arsenal midfielders and three Chelsea keepers. */
   const [M1, M2, M3] = [101, 102, 103];
   const [K1, K2, K3] = [301, 302, 303];
+  /** A new signing with no position yet (S04.34). */
+  const NEW = 401;
   const PLAYERS: HeldPlayer[] = [
     ...[M1, M2, M3].map((code) => midfielder(code)),
     ...[K1, K2, K3].map((code): HeldPlayer => ({ ...midfielder(code, CHELSEA), positions: ["GK"] })),
+    { ...midfielder(NEW), positions: [] },
   ];
   /** Squads of 2, with no club or area limits. */
   const TWO_A_SIDE: SquadRules = { size: { minimum: 1, maximum: 2 }, maxPerClub: null, minimumByArea: null };
@@ -168,8 +171,8 @@ describe("every reason a pick is refused", () => {
     notYourTurn: { setUp: ({ start }) => start(), refused: async ({ pick, t, teams }) => [() => pick(BOB, M1), pickRefusals.notYourTurn(await teamName(t, teams[0]))] },
     alreadyPicked: {
       setUp: ({ start }) => start(),
-      refused: async ({ as, leagueId, t, teams }) => [
-        async () => (await as(COMMISSIONER)).mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: teams[1], playerCode: M1 }),
+      refused: async ({ pickFor, t, teams }) => [
+        () => pickFor(teams[1], M1),
         pickRefusals.alreadyPicked(await teamName(t, teams[1])),
       ],
     },
@@ -180,11 +183,21 @@ describe("every reason a pick is refused", () => {
       },
       refused: async ({ pick, t, teams }) => [() => pick(BOB, M1), pickRefusals.taken(`Player ${M1}`, await teamName(t, teams[0]))],
     },
+    noPosition: { setUp: ({ start }) => start(), refused: async ({ pick }) => [() => pick(ANN, NEW), pickRefusals.noPosition(`Player ${NEW}`)] },
     breaksSquadRules: {
       // One player each, a keeper: a midfielder would leave no room for one.
       squad: { size: { minimum: 1, maximum: 1 }, maxPerClub: null, minimumByArea: { ...NO_AREA_MINIMUMS, goalkeeper: 1 } },
       setUp: ({ start }) => start(),
       refused: async ({ pick }) => [() => pick(ANN, M1), pickRefusals.breaksSquadRules(`Player ${M1}`)],
+    },
+    leavesOthersShort: {
+      // A keeper each and three keepers for the three teams: Cat, who has hers, wants another.
+      squad: { ...TWO_A_SIDE, minimumByArea: { ...NO_AREA_MINIMUMS, goalkeeper: 1 } },
+      setUp: async ({ start, pickAndWait }) => {
+        await start();
+        for (const [email, code] of [[ANN, M1], [BOB, M2], [CAT, K1]] as const) await pickAndWait(email, code);
+      },
+      refused: async ({ pick }) => [() => pick(CAT, K2), pickRefusals.leavesOthersShort(`Player ${K2}`)],
     },
     undoing: {
       setUp: async ({ start, pick }) => {
@@ -218,9 +231,9 @@ describe("every reason a pick is refused", () => {
       refused: async ({ pick }) => [() => pick(ANN, M2, 1), pickRefusals.tooLateAuto(`Player ${M1}`)],
     },
     tooLateFor: {
-      setUp: async ({ start, as, leagueId, t, teams }) => {
+      setUp: async ({ start, pickFor, t, teams }) => {
         await start();
-        await (await as(COMMISSIONER)).mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: teams[0], playerCode: M1 });
+        await pickFor(teams[0], M1);
         await pickGapPasses(t);
       },
       refused: async ({ pick }) => [() => pick(ANN, M2, 1), pickRefusals.tooLateFor(`Player ${M1}`)],

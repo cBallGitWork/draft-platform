@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lineupProblems, namedCodes, STARTER_COUNT, type AreaLimit, type LineupProblem, type LineupRules } from "../../../../convex/lineup/lineup";
+import { lineupProblems, namedCodes, NOT_CLASSIC, STARTER_COUNT, type AreaLimit, type LineupProblem, type RulesInMode } from "../../../../convex/lineup/lineup";
 import { problemWords } from "../../../../convex/lineup/lineupWords";
 import { AREAS, areasOf, cellsOf, LANES, playsCell, positionOfSlot, type Area, type Cell } from "../../../../convex/lineup/pitch";
 import { everyRoleOf } from "../../../../convex/lineup/roles";
@@ -14,7 +14,7 @@ import { onClassicFormation } from "../../../../src/myTeam/tactics/classicFormat
 import { loadedPlan } from "../../../../src/myTeam/tactics/savedPlans";
 import { quickPick, type PickedFrom } from "../../../../src/myTeam/tactics/quickPick";
 import { dropOutcome } from "../../../../src/myTeam/tactics/swaps";
-import { drawn, drawnFrom } from "../../../support/seededDraw";
+import { seededRandom } from "../../../support/seededDraw";
 
 // Every client function that reshapes a lineup on the Tactics tab (#2128; #1025, where a preset
 // benched starters and the save failed in silence): a preset, a classic formation, a saved plan,
@@ -34,36 +34,38 @@ const STARS = [NO_DATA, UNSURE, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5] as const
 /** Positions as the feed holds them: none known yet among them (spec/06). */
 const DRAWN_POSITIONS: readonly (readonly Position[])[] = [[], ...POSITIONS.map((position) => [position])];
 
-type Draw = (count: number) => number;
+type Draw = ReturnType<typeof seededRandom>;
+/** Heads or tails, by the draw. */
+const heads = (draw: Draw) => draw.between(0, 1) === 0;
 
 /** A league's rules: some of the first presets, at least one, and area limits that hold every one
  *  of them (leagueRulesCheck.ts refuses a preset outside them), widened by a draw. */
-function drawnRules(draw: Draw): LineupRules & { presets: readonly Preset[] } {
-  const kept = FIRST_PRESETS.filter(() => draw(2) === 0);
-  const presets = kept.length > 0 ? kept : [drawnFrom(draw, FIRST_PRESETS)];
+function drawnRules(draw: Draw): RulesInMode & { presets: readonly Preset[] } {
+  const kept = FIRST_PRESETS.filter(() => heads(draw));
+  const presets = kept.length > 0 ? kept : [draw.oneOf(FIRST_PRESETS)];
   const counts = (area: Area) => presets.map(({ cells }) => cells.filter((cell) => cell.area === area).length);
   const limit = (area: Area): AreaLimit => ({
-    minimum: Math.max(0, Math.min(...counts(area)) - draw(2)),
-    maximum: Math.min(LANES.length, Math.max(...counts(area)) + draw(2)),
+    minimum: Math.max(0, Math.min(...counts(area)) - draw.between(0, 1)),
+    maximum: Math.min(LANES.length, Math.max(...counts(area)) + draw.between(0, 1)),
   });
-  return { presets, areaLimits: Object.fromEntries(AREAS.map((area) => [area, limit(area)])) as LineupRules["areaLimits"] };
+  return { presets, areaLimits: Object.fromEntries(AREAS.map((area) => [area, limit(area)])) as RulesInMode["areaLimits"], mode: NOT_CLASSIC };
 }
 
 /** Stars for every role in every area his positions play, each drawn, "?" and "—" among them. */
 const drawnStars = (draw: Draw, positions: readonly Position[]): RoleStars[] =>
   areasOf(positions).flatMap((area) =>
-    [...new Set(cellsOf(area, LANES).flatMap((cell) => everyRoleOf(cell).map(({ key }) => key)))].map((role) => ({ area, role, stars: drawnFrom(draw, STARS) })),
+    [...new Set(cellsOf(area, LANES).flatMap((cell) => everyRoleOf(cell).map(({ key }) => key)))].map((role) => ({ area, role, stars: draw.oneOf(STARS) })),
   );
 
 /** A squad of 11 to 18. Half the seeds start from a preset's slots, each player playing his and
  *  maybe another, so the shapes mostly fill; the rest are drawn at random, so some never do. */
 function drawnSquad(draw: Draw): PickedFrom[] {
-  const size = STARTER_COUNT + draw(MOST_DRAWN - STARTER_COUNT + 1);
-  const slots = draw(2) === 0 ? drawnFrom(draw, FIRST_PRESETS).cells : [];
+  const size = draw.between(STARTER_COUNT, MOST_DRAWN);
+  const slots = heads(draw) ? draw.oneOf(FIRST_PRESETS).cells : [];
   return Array.from({ length: size }, (_, index) => {
     const own = slots[index] === undefined ? [] : [positionOfSlot(slots[index])];
-    const positions = [...new Set([...own, ...drawnFrom(draw, DRAWN_POSITIONS)])];
-    return { playerCode: index + 1, positions, stars: drawnStars(draw, positions), availability: drawnFrom(draw, [...AVAILABILITIES, null]), unheld: draw(10) === 0 };
+    const positions = [...new Set([...own, ...draw.oneOf(DRAWN_POSITIONS)])];
+    return { playerCode: index + 1, positions, stars: drawnStars(draw, positions), availability: draw.oneOf([...AVAILABILITIES, null]), unheld: draw.between(0, 9) === 0, notPlaying: false };
   });
 }
 
@@ -86,14 +88,14 @@ function canFill(cells: readonly Cell[], squad: readonly PickedFrom[]): boolean 
 
 /** What a seed draws: the league's rules, the squad, and its lineup in one of the league's presets. */
 function drawnCase(seed: number) {
-  const draw = drawn(seed);
+  const draw = seededRandom(seed);
   const rules = drawnRules(draw);
   const squad = drawnSquad(draw);
   const byCode = new Map(squad.map((member) => [member.playerCode, member]));
   const positionsOf = (playerCode: number) => byCode.get(playerCode)?.positions ?? [];
   const ratingsOf = (playerCode: number) => byCode.get(playerCode)?.stars ?? [];
   const positions = new Map(squad.map(({ playerCode, positions }) => [playerCode, positions]));
-  const opening = reshaped({ starters: [], bench: squad.map(({ playerCode }) => playerCode) }, drawnFrom(draw, rules.presets).cells, { positionsOf }, ratingsOf);
+  const opening = reshaped({ starters: [], bench: squad.map(({ playerCode }) => playerCode) }, draw.oneOf(rules.presets).cells, { positionsOf }, ratingsOf);
   return { draw, rules, squad, positions, positionsOf, ratingsOf, opening };
 }
 
@@ -149,8 +151,8 @@ describe("every reshaper's lineup stands under the league's rules, or its refusa
   test("a saved plan loaded, each slot on a role drawn from every role its position holds", () => {
     eachSeed((drawnCase, seed) => {
       const { draw, rules, opening, positionsOf, ratingsOf } = drawnCase;
-      const { cells } = drawnFrom(draw, rules.presets);
-      const plan = { name: "Drawn", slots: cells.map((cell) => ({ ...cell, role: drawnFrom(draw, everyRoleOf(cell)).key })) };
+      const { cells } = draw.oneOf(rules.presets);
+      const plan = { name: "Drawn", slots: cells.map((cell) => ({ ...cell, role: draw.oneOf(everyRoleOf(cell)).key })) };
       const loaded = loadedPlan(opening, plan, rules.presets, { positionsOf }, ratingsOf);
       expectStands(loaded!.lineup, cells, drawnCase, `seed ${seed}, plan on ${loaded!.preset.name}`);
     });
@@ -160,7 +162,7 @@ describe("every reshaper's lineup stands under the league's rules, or its refusa
   test("Quick Pick, on one of the league's presets just picked", () => {
     eachSeed((drawnCase, seed) => {
       const { draw, rules, opening, squad, positionsOf, ratingsOf } = drawnCase;
-      const preset = drawnFrom(draw, rules.presets);
+      const preset = draw.oneOf(rules.presets);
       const picked = reshaped(opening, preset.cells, { positionsOf }, ratingsOf);
       expectStands(quickPick(picked, preset.cells, squad), preset.cells, drawnCase, `seed ${seed}, Quick Pick on ${preset.name}`);
     });
@@ -174,10 +176,15 @@ describe("every reshaper's lineup stands under the league's rules, or its refusa
       let draft = opening;
       for (let drop = 1; drop <= DROPS; drop++) {
         const label = `seed ${seed}, drop ${drop}`;
-        const picked = drawnFrom(draw, namedCodes(draft));
-        const other = drawnFrom(draw, namedCodes(draft));
-        if (!startersInOrder(draft).some(({ playerCode }) => playerCode === picked) && draw(2) === 0) {
-          draft = benchedAt(draft, picked, draw(draft.bench.length));
+        const picked = draw.oneOf(namedCodes(draft));
+        const other = draw.oneOf(namedCodes(draft));
+        const onBench = (playerCode: number) => !startersInOrder(draft).some((starter) => starter.playerCode === playerCode);
+        // As the screen does (SelectionTable.tsx): a bench player dropped on a bench row is put in
+        // order there, never asked as a swap.
+        if (onBench(picked) && onBench(other)) {
+          draft = benchedAt(draft, picked, draft.bench.indexOf(other));
+        } else if (onBench(picked) && heads(draw)) {
+          draft = benchedAt(draft, picked, draw.between(0, draft.bench.length - 1));
         } else {
           const outcome = dropOutcome(draft, picked, { playerCode: other }, { ...rules, positionsOf });
           if ("swapWith" in outcome) draft = swapped(draft, picked, outcome.swapWith, ratingsOf, positionsOf);

@@ -1,9 +1,9 @@
 import type { Id } from "../../convex/_generated/dataModel";
+import { swapped } from "../shared/swapped";
 import { useChange } from "../shared/useChange";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { Loading, PANEL_BODY, Panel, Problem, Status } from "../ui/Panel";
+import { Loading, MOVE_ACTION, PANEL_BODY, Panel, Problem, Status } from "../ui/Panel";
 import { TickBox } from "../ui/TickBox";
-import { MOVE_ACTION } from "./FixturesPanel";
 import type { LeagueSettingsSeam, TeamInOrder } from "./seam";
 import {
   draftStartedWords,
@@ -41,8 +41,7 @@ export function TeamOrderPanel({ leagueId, seam }: { leagueId: Id<"leagues">; se
   }
   const { teams, started } = order;
   function move(from: number, to: number) {
-    const teamIds = teams.map((team) => team.teamId);
-    [teamIds[from], teamIds[to]] = [teamIds[to], teamIds[from]];
+    const teamIds = swapped(teams, from, to).map((team) => team.teamId);
     void saving.run(() => seam.saveTeamOrder(leagueId, teamIds));
   }
   const mark = (teamId: Id<"teams">, marked: boolean) => void saving.run(() => seam.markForCommissioner(leagueId, teamId, marked));

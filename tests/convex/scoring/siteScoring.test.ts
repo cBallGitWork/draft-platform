@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import { api } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import type { StoredScoringSet } from "../../../convex/scoring/scoringSetShape";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import type { Doc } from "../../../convex/_generated/dataModel";
@@ -9,8 +9,8 @@ import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
-import { changeRules, HELD_FIRST_RULES, holdGameweeks, holdGameweeksPastTheSeason, rulesInGameweek, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
-import { expectRefused } from "../../support/convex/test.harness";
+import { changeRules, FINAL_AFTER, HELD_FIRST_RULES, holdGameweeks, holdGameweeksPastTheSeason, rulesInGameweek, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
+import { expectRefused, pendingJobs } from "../../support/convex/test.harness";
 import { ADMIN, addManagers, adminCreatesLeague, COMMISSIONER, CO_COMMISSIONER, eventsIn, MANAGERS } from "../../support/convex/leagues.harness";
 import { everyArea } from "../../support/convex/scoring.example";
 import {
@@ -33,6 +33,7 @@ import {
   versions,
   viewAs,
   holdSiteScoring,
+  holdFinal,
 } from "../../support/convex/siteScoring.harness";
 
 // The site's scoring set and the rules editor's seam (spec/14, Who owns it, and Changes and
@@ -48,6 +49,7 @@ describe("reading it", () => {
 
     expect(await viewAs(ADMIN)).toEqual({
       part: FIRST_SCORING,
+      inForce: FIRST_SCORING,
       revision: null,
       changesFrom: 9,
       canEdit: true,
@@ -82,7 +84,7 @@ describe("reading it", () => {
   test("the gameweek a change reaches is counted from the held matches, with no gameweek rows held (#832)", async () => {
     await holdGameweeks(t, { next: 9 });
     await t.run(async (ctx) => {
-      for (const row of await ctx.db.query("gameweeks").collect()) await ctx.db.delete("gameweeks", row._id);
+      for (const row of await ctx.db.query("rounds").collect()) await ctx.db.delete("rounds", row._id);
     });
 
     expect(await viewAs(ADMIN)).toMatchObject({ changesFrom: 9 });
@@ -117,16 +119,44 @@ describe("a fix", () => {
     expect(await viewAs(COMMISSIONER)).toMatchObject({ part: EDITED, versions: [{ name: "26_27.1", kind: "fix", takesEffectAt: TODAY }] });
   });
 
-  test("of a patch already in force reaches the next gameweek, the patch's played ones kept", async () => {
+  test("S14.39: of a patch already in force, made mid-gameweek, re-scores the gameweek under way, the final ones kept", async () => {
     await holdGameweeks(t, { next: 9 });
     await patch(EDITED, TODAY + NOTICE);
     vi.setSystemTime(kickoffOf(11) + HOUR_MS);
+    await holdFinal(9, kickoffOf(9) + FINAL_AFTER);
+    await holdFinal(10, kickoffOf(10) + FINAL_AFTER);
 
-    expect(await fixAs(ADMIN, EDITED_AGAIN)).toBe(12);
+    expect(await fixAs(ADMIN, EDITED_AGAIN)).toBe(11);
     expect(await inGameweek(9)).toEqual(FIRST_SCORING);
-    expect(await inGameweek(11)).toEqual(EDITED);
+    expect(await inGameweek(10)).toEqual(EDITED);
+    expect(await inGameweek(11)).toEqual(EDITED_AGAIN);
     expect(await inGameweek(12)).toEqual(EDITED_AGAIN);
     expect(await names()).toEqual(["26_27.1", "26_27.2"]);
+  });
+
+  test("S14.39: asks every league's live points again the moment it is saved", async () => {
+    await holdGameweeks(t, { next: 9 });
+    const leagueIds = [await adminCreatesLeague(t), await adminCreatesLeague(t)];
+    await t.run(async (ctx) => {
+      for (const leagueId of leagueIds) {
+        await ctx.db.insert("liveScores", { leagueId, gameweek: 9, teamIds: [], fixtureCodes: [], teams: { kind: "scored", scores: [] }, vidiprinter: { kind: "read", lines: [], delays: [] } });
+      }
+    });
+
+    await fixAs(ADMIN, EDITED);
+    expect((await pendingJobs(t, internal.table.liveScores.scoreLeague)).map((job) => job.args[0])).toEqual(leagueIds.map((leagueId) => ({ leagueId, gameweeks: [9] })));
+  });
+
+  test("S14.41: never reaches a gameweek that went final and reopened, which keeps the moment it first went final", async () => {
+    await holdGameweeks(t, { next: 9 });
+    vi.setSystemTime(kickoffOf(10) + HOUR_MS);
+    await holdFinal(9, kickoffOf(9) + FINAL_AFTER);
+    // Reopened by a rearranged match, then final again: the first moment stands.
+    await holdFinal(9, Date.now());
+
+    expect(await fixAs(ADMIN, EDITED)).toBe(10);
+    expect(await inGameweek(9)).toEqual(FIRST_SCORING);
+    expect(await inGameweek(10)).toEqual(EDITED);
   });
 
   test("while a patch waits to take effect is refused, naming it: the patch would undo the fix", async () => {
@@ -242,8 +272,8 @@ describe.each<[string, StoredScoringSet, string]>([
   ],
   [
     "an own stat with a catalogue stat's short code, case and spaces aside",
-    scoringWithOwn({ shortCode: "a s" }),
-    'The scoring set can\'t be saved: the own stat league:tackles has the short code "a s", which the catalogue\'s Assists has.',
+    scoringWithOwn({ shortCode: "k p" }),
+    'The scoring set can\'t be saved: the own stat league:tackles has the short code "k p", which the catalogue\'s Total att assist has.',
   ],
 ])("%s", (_name, scoring, reason) => {
   test("is refused with the reason, as a fix or a draft, and nothing is saved", async () => {

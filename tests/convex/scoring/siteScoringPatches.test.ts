@@ -130,7 +130,7 @@ describe("announcing a patch", () => {
 
     expect(await viewAs(COMMISSIONER)).toMatchObject({ part: FIRST_SCORING, canEdit: false });
     expect(await viewAs(MANAGERS[0])).toMatchObject({ part: FIRST_SCORING, canEdit: false });
-    expect(await viewAs(ADMIN)).toMatchObject({ part: EDITED, canEdit: true });
+    expect(await viewAs(ADMIN)).toMatchObject({ part: EDITED, inForce: FIRST_SCORING, canEdit: true });
 
     vi.setSystemTime(takesEffectAt - 1);
     expect((await viewAs(COMMISSIONER)).part).toEqual(FIRST_SCORING);
@@ -146,12 +146,10 @@ describe("announcing a patch", () => {
     ]);
   });
 
-  test("re-prices last season the moment it takes effect, as it is priced under the set as it stands (#1114)", async () => {
+  test("S20.40: re-prices every past season held the moment it takes effect, as they are priced under the set as it stands (#1114)", async () => {
     await patch(EDITED, TODAY + NOTICE);
 
-    expect((await pendingJobs(t, internal.pastSeasons.pastSeasonPoints.reprice)).map((job) => [job.scheduledTime, job.args[0]])).toEqual([
-      [TODAY + NOTICE, { cursor: null }],
-    ]);
+    expect((await pendingJobs(t, internal.stats.seasonPoints.rebuildEveryPast)).map((job) => job.scheduledTime)).toEqual([TODAY + NOTICE]);
   });
 
   test("#902 Done: a patch at a gameweek's site deadline, 15 minutes before its first kickoff, reaches that gameweek (S14.1)", async () => {

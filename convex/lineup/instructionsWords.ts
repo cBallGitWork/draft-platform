@@ -1,8 +1,13 @@
 // Team instructions in words (spec/05, Team instructions; #990): what each shape need asks for, the
 // line a formation change leaves when it switches a pick, a save's refusal of a pair, and the Mail
-// to a manager whose pick #1452 took off.
+// to a manager whose pick #1452 took off, and each instruction's points in numbers.
 
 import type { Words } from "../mail/letterShape";
+import { shownPositions } from "../positions/positionTables";
+import { minutesWords, partsWords } from "../scoring/patchChanges";
+import type { InstructionLine } from "../scoring/scoringSet";
+import type { StoredScoringSet } from "../scoring/scoringSetShape";
+import { figureWords, signedWords } from "../shared/numberWords";
 import type { Instruction, ShapeNeed, Side, Switched } from "./instructions";
 
 /** What each need asks of a formation, as "Park the bus needs …" ends. */
@@ -42,7 +47,7 @@ export const PICK_ANOTHER = "Pick another on the Tactics tab if you'd rather.";
 
 /** Why each pick #1452 took off went, by its key, after its name (spec/05 S05.37, S05.42). */
 const WHY_LOST: Record<string, string> = {
-  holdAHighLine: "is gone until Sportmonks sends offsides won.",
+  holdAHighLine: "is off until our match data includes offsides won.",
   pressHigh: `now needs ${NEEDS_WORDS.twoUpFront}.`,
 };
 
@@ -51,7 +56,7 @@ const WHY_LOST: Record<string, string> = {
 export function lostInstructionsLetter(lost: readonly LostInstruction[]): Words {
   const why = [...new Set(lost.flatMap(({ from, fromName }) => (WHY_LOST[from] === undefined ? [] : [`${fromName} ${WHY_LOST[from]}`])))];
   const switched = lost.map(({ fromName, toName, plan }) =>
-    `${plan === undefined ? YOUR_LINEUP :`Your plan "${plan}"`} switched from ${fromName} to ${toName}, its formation's default.`,
+    `${plan === undefined ? YOUR_LINEUP :`Your preset "${plan}"`} switched from ${fromName} to ${toName}, its formation's default.`,
   );
   return {
     subject: "Your team instructions changed",
@@ -63,6 +68,33 @@ export function lostInstructionsLetter(lost: readonly LostInstruction[]): Words 
  *  lineup's shape blocks. */
 export function pairRefusalWords(refusal: { side: Side; key: string; blockedBy?: ShapeNeed }, set: readonly Instruction[]): string {
   const name = set.find(({ key }) => key === refusal.key)?.name;
-  if (refusal.blockedBy === undefined || name === undefined) return `"${refusal.key}" isn't one of this league's ${refusal.side} instructions.`;
+  if (refusal.blockedBy === undefined || name === undefined) return `That isn't one of this league's ${refusal.side} instructions.`;
   return `${name} needs ${NEEDS_WORDS[refusal.blockedBy]}, which this line-up's formation doesn't have.`;
 }
+
+/** One team instruction's points in numbers, as the scoring in force holds them (spec/05
+ *  `S05.84`): each line it can gain a man and each it can cost him. */
+export interface InstructionPoints {
+  instruction: string;
+  gains: string[];
+  costs: string[];
+}
+
+/** One line of an instruction: "Accurate passes by GK, FB, CB, WB +1 per 30", "Yellow cards −2
+ *  each", with its cap and its minutes where it has them. */
+function pointsLineWords({ positions, stats, every, points, most, minMinutes }: InstructionLine, set: StoredScoringSet): string {
+  return [
+    `${partsWords(stats, set)}${positions === undefined ? "" : ` by ${shownPositions(positions)}`} ${signedWords(points)} ${every === 1 ? "each" : `per ${figureWords(every)}`}`,
+    ...(most === undefined ? [] : [`up to ${figureWords(most)}`]),
+    ...(minMinutes === undefined ? [] : [`if he plays ${minutesWords(minMinutes)}`]),
+  ].join(", ");
+}
+
+/** Every instruction the scoring set scores, its gains and costs in words (spec/05 `S05.84`): what
+ *  the Tactics tab's menus and Instructions panel show, read from the set, never typed. */
+export const instructionPointsOf = (set: StoredScoringSet): InstructionPoints[] =>
+  (set.instructions ?? []).map(({ instruction, lines }) => ({
+    instruction,
+    gains: lines.filter(({ points }) => points > 0).map((line) => pointsLineWords(line, set)),
+    costs: lines.filter(({ points }) => points < 0).map((line) => pointsLineWords(line, set)),
+  }));

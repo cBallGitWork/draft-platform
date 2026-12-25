@@ -1,22 +1,26 @@
 # Tests
 
 Every Vitest and Playwright test sits here (the hook checks are in `.claude/hooks/tests/`), under
-one of six roots: at the path of the code it tests, or at the root for a test that spans many
+one of seven roots: at the path of the code it tests, or at the root for a test that spans many
 files (`tests/src/flow.test.ts`). The Convex tests that play the whole product through are under
 `tests/convex/endToEnd/`: `miniBetaGameweek.test.ts`, from a league made to a gameweek's scores
 stored, `matchPageReplay.test.ts`, a replayed match on its page from the team sheets to full
-time, `seasonChain.test.ts`, two gameweeks from the draft's end to a waiver claim's points, and
-`clockChange.test.ts`, that chain carried on across the clocks going back on 25 Oct 2026.
+time, `seasonChain.test.ts`, two gameweeks from the draft's end to a waiver claim's points,
+`clockChange.test.ts`, that chain carried on across the clocks going back on 25 Oct 2026, and
+`testSeason.test.ts`, test mode's season on staging: a league drafted, played gameweek by gameweek
+from last season's, reset and drafted again.
 
-The season simulation, `tests/convex/simulation/season.sim.ts`, is not a test file: no project of
-`vitest.config.ts` runs it, and `npm run simulate` does (`vitest.simulate.config.ts`), by hand
-until a nightly job calls it (#2185). Six leagues of 80 teams play a seeded season of 39 gameweeks,
+The season simulations, `tests/convex/simulation/*.sim.ts`, are not test files: no project of
+`vitest.config.ts` runs them, and `npm run simulate` does (`vitest.simulate.config.ts`), every night
+in `.github/workflows/season.yml`. In `draftedSeason.sim.ts` two leagues of bots, one classic, draft
+and play 38 gameweeks in test mode, every score checked by the score checker (#3077). In
+`season.sim.ts` six leagues of 80 teams play a seeded season of 39 gameweeks,
 held to Convex's limits, in about an hour (the timings in `vitest.simulate.config.ts`, 14 Nov
-2026); it prints its seed, and `SIM_SEED=<seed> npm run simulate` plays one again.
+2026). Each prints its seed, and `SIM_SEED=<seed> npm run simulate -- <file>` plays one again.
 Its world is `tests/support/convex/seasonSimulation.harness.ts`, which `seasonWorld.test.ts` beside
 it checks on every pull request.
 
-**Contents:** [The six roots](#the-six-roots) ·
+**Contents:** [The seven roots](#the-seven-roots) ·
 [What `tests/support/` holds](#what-testssupport-holds) · [Never cut a test](#never-cut-a-test) ·
 [The scoring proof](#the-scoring-proof) · [Citing the spec](#citing-the-spec)
 
@@ -24,11 +28,11 @@ it checks on every pull request.
 Convex deploys, or lists one it doesn't: after adding, moving or deleting a file in `convex/`, run
 `npx convex codegen` with a deployment selected.
 
-**Contents:** [The six roots](#the-six-roots) ·
+**Contents:** [The seven roots](#the-seven-roots) ·
 [What `tests/support/` holds](#what-testssupport-holds) · [Never cut a test](#never-cut-a-test) ·
 [The scoring proof](#the-scoring-proof) · [Citing the spec](#citing-the-spec)
 
-## The six roots
+## The seven roots
 
 | Root | What it tests | Runs with | An example |
 | --- | --- | --- | --- |
@@ -37,6 +41,7 @@ Convex deploys, or lists one it doesn't: after adding, moving or deleting a file
 | `tests/scripts/` | `scripts/`, in Node | Vitest, the `scripts` project: `*.test.mjs` | `tests/scripts/port.test.mjs` |
 | `tests/smoke/` | the app loaded in a real browser, no Convex | Playwright (`npm run smoke`, `playwright.config.ts`) | `tests/smoke/smoke.spec.ts` |
 | `tests/clicker/` | every built screen pressed at random from a seed on preview data, no Convex, the smoke checks after each step; `&chaos=slow` or `fail` makes the preview's saves slow or fail (`src/shared/preview.ts`) | Playwright (`npm run clicker`, `playwright.clicker.config.ts`), by hand: it prints its seed, `CLICKER_SEED=<seed>` replays it and `CLICKER_STEPS` sets each screen's steps | `tests/clicker/clicker.spec.ts` |
+| `tests/e2e/` | the app on a throwaway Convex server with the fake world and the seed, signed in to for real through the fake world's inbox | Playwright (`npm run e2e`, `playwright.e2e.config.ts`; `scripts/e2e.mjs` starts it inside `scripts/throwaway-convex.mjs`), by hand until CI runs it (#3858) | `tests/e2e/signIn.e2e.spec.ts` |
 | `tests/live/` | the live site after each release, signed in to for real (ARCHITECTURE.md, The after-release check) | Playwright (`npx playwright test -c playwright.live.config.ts`), run only by `.github/workflows/release-check.yml`; it skips without its two secrets. The test account's sign-in beside it runs only by hand, `npm run test-account` (`playwright.testAccount.config.ts`) | `tests/live/signIn.live.spec.ts` |
 
 `npm test` runs the three Vitest projects (`vitest.config.ts` holds their include patterns); a
@@ -63,9 +68,7 @@ Nothing in it is a test. Each kind of file:
   for the screens' (`shell.harness.tsx` opens the app at an address with its actions faked), and
   `scripts/` for the scripts' (`liveSetup.harness.mjs` fakes Convex, Vercel and Resend for the
   live-setup command, and `gitRepo.harness.mjs` is a scratch git repo with an origin/main for the
-  checks that compare with it, built on `scratchDir.mjs`, a temp folder removed when its test ends). `scripts/aiCarling/` is a hand-made sample of ai-carling-premiership's
-  files, laid out as that repository lays them out, for the past-season copy
-  (`scripts/past-season.mjs`; `convex/pastSeason.harness.ts` reads it for the Convex tests).
+  checks that compare with it, built on `scratchDir.mjs`, a temp folder removed when its test ends).
 - **Plain helpers**, shared by more than one feature's tests, so with no feature's harness name:
   in `src/`, `columnHeads.ts` (a data table's column heads, read by name and by eye),
   `describedBy.ts` (what a screen reader hears after a box's name), `colorTokens.ts` (styles.css's
@@ -82,8 +85,10 @@ Nothing in it is a test. Each kind of file:
   `tests/src/featureImports.test.ts`) read an import line.
 - **`smoke/builtScreens.ts`**, the screens the smoke run opens on the phone, which
   `tests/src/smokeScreens.test.ts` checks against every route the router has.
-- **`recorded/*.json`**, real feed payloads, recorded once and cut down. A **`*.payloads.ts`**
-  beside them loads and types each set, and says when it was recorded and how it was cut.
+- **`recorded/*.json`**, feed payloads, recorded once and cut down. A **`*.payloads.ts`** beside them
+  loads and types each set, and says when it was recorded and how it was cut, or that it was made
+  from other recordings in Sportmonks' shape. The `fpl-*` and `pl-*` files are from the feeds the
+  site read before Sportmonks (#3459); most have no reader now, kept as the folder is add-only.
 - **`convex/featureImports.breaches.ts`**, the imports past ARCHITECTURE.md's rules 4 and 5 that
   `tests/src/featureImports.test.ts` found on main, on lists that only shrink.
 - **`convex/scoring.example.ts`**, a scoring set for the tests only, never one anyone plays; the
@@ -91,7 +96,7 @@ Nothing in it is a test. Each kind of file:
 - **`golden/`**, the expected output a test compares with (`toMatchFileSnapshot`):
   `gameweek6.scores.json` (a whole gameweek's scoring), `hull-everton.scores.json` (one match's
   scoring), `ipswich-forest.commentary.txt` (Ipswich v Forest's written commentary,
-  `tests/convex/football/commentary.test.ts`), `round-robin.txt` (the round-robin fixture draws)
+  `tests/convex/football/matches/commentary.test.ts`), `round-robin.txt` (the round-robin fixture draws)
   and `schema.json` (the saved tables).
 - **`functionInputs.json`**, each public function's and each internal mutation's and action's
   arguments, kept in step with the code by `tests/scripts/function-inputs.test.mjs` (`-u` rewrites
@@ -121,12 +126,18 @@ passes.
 A change near scoring proves nothing moved with three tests, green before and after. The
 whole-gameweek golden, the one it owes first: recorded gameweek 6 played by a league of four to the
 lock in `tests/convex/endToEnd/gameweekGolden.test.ts`, every fielded player's points and every
-head-to-head result matched against `golden/gameweek6.scores.json`. The whole-match golden: every
-recorded line of Hull v Everton, from both feeds, in every area, scored in
-`tests/convex/scoring/scoring.test.ts` and matched against `golden/hull-everton.scores.json`. The
+head-to-head result matched against `golden/gameweek6.sportmonks-scores.json`. The whole-match golden: every
+recorded line of Hull v Everton, in every area, scored in
+`tests/convex/scoring/scoring.test.ts` and matched against `golden/hull-everton.sportmonks-scores.json`. The
 gameweek: `tests/convex/endToEnd/miniBetaGameweek.test.ts`, gameweek 6's team points checked
 against points worked out man by man. How, and the other proofs a refactor owes:
 `docs/REFACTORING.md`, *Proving nothing changed*.
+
+The score checker is a second scorer, written from `spec/` with none of `convex/`'s code
+(`scripts/score-checker/`). `tests/scripts/score-checker/` runs it beside the site's over random leagues
+and plants mistakes for it to catch, so a scoring rule that changes on purpose changes in both, the spec
+first. `node scripts/score-checker.mjs` checks every final gameweek on a deployment with it (staging's,
+or the live site's with `--prod`), and names each team whose saved score is wrong, man by man.
 
 ## Citing the spec
 
@@ -137,6 +148,7 @@ or in the test's name. `scripts/spec-ids.mjs`, run by `npm run verify`, fails on
 a citation to an ID no answer has, a new or reworded answer with no ID, and an ID origin/main has
 that the branch drops (mark it withdrawn instead). It lists, never fails on, the answers no test
 cites, the tests citing an answer the branch changes, for a second look, and new test files citing
-no answer. Where an answer has an
+no answer. On a pull request, `scripts/spec-ids-open.mjs` also fails when another open one gives the
+same ID to a different answer, and says the next free ID. Where an answer has an
 example table, `tests/support/specExamples.ts` reads its rows for a test to run
 (`tests/convex/stats/matchStats.examples.test.ts`).

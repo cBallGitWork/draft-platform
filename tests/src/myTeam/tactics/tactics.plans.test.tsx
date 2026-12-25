@@ -25,11 +25,11 @@ import {
 } from "../../../../src/myTeam/tactics/formationWindow/words";
 import { allFormationsWords, presetLabel, presetsWords, rolesLostWords, savePresetWords } from "../../../../src/myTeam/tactics/words";
 import { sameCell } from "../../../../convex/lineup/pitch";
+import { presetCells } from "../../../support/convex/lineup.harness";
 import { league } from "../../../support/src/shell.harness";
 import { OPEN_PICKED, openTactics } from "../../../support/src/tactics.harness";
 import { IN_A_442, openedPitch } from "../../../support/src/tacticsScreen.harness";
 
-const presetCells = (name: string) => FIRST_RULES.presets.find((preset) => preset.name === name)!.cells;
 /** A plan on the preset, each slot on the last role it offers there, or `role` where given. */
 const planOn = (name: string, preset: string, role?: (cell: (typeof FIRST_RULES.presets)[number]["cells"][number]) => string | undefined): Plan => ({
   name,
@@ -126,7 +126,8 @@ describe("loading a plan", () => {
     const instructions = IN_A_442.tactics.instructions.map((each) => (each.key === "pressHigh" ? { ...each, needs: "fiveAtTheBack" as const } : each));
     const app = await openedPitch({ tactics: openTactics({ ...IN_A_442.tactics, instructions }), plans: [{ ...PRESS, instructions: WIDE_PRESS }] });
     await userEvent.click(within(screen.getByRole("radiogroup", { name: presetsWords })).getByRole("radio", { name: "Press" }));
-    expect(await screen.findByText("Press high needs 5 at the back: switched to Keep it tight early")).toBeTruthy();
+    // After who came in and who dropped out (S05.80).
+    expect(await screen.findByText(/Press high needs 5 at the back: switched to Keep it tight early$/)).toBeTruthy();
     expect(app.myTeam.lineupChanges.save.mock.lastCall![1].instructions).toEqual({ attacking: "getItWide", defensive: "keepItTightEarly" });
   });
 

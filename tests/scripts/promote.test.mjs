@@ -1,9 +1,12 @@
 // The once-a-day move up from staging to live (spec/20, S20.20; #2464): when it moves, and why not.
 
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { BROKEN, BUILDING, BUILT, COMMITS_SEARCHED, KICKOFF_GAP_MINUTES, PROMOTE_HOUR, PROMOTE_UNTIL_HOUR, RELEASE_BRANCH, STALE_DAYS, decide, ghApi, hourInLondon, matchOn, nightlyPass, sameLondonDay, stagingState } from "../../scripts/promote.mjs";
+import { BROKEN, BUILDING, BUILT, COMMITS_SEARCHED, KICKOFF_GAP_MINUTES, LATE_START_HOURS, PROMOTE_HOUR, PROMOTE_UNTIL_HOUR, RELEASE_BRANCH, RELEASE_HOLDS, STALE_DAYS, decide, ghApi, hourInLondon, leaguesHold, matchOn, nightlyPass, readLeaguesHold, sameLondonDay, stagingState } from "../../scripts/promote.mjs";
+import { DEPLOY_KEY_SETTING } from "../../scripts/release.mjs";
+import { LIVE_WINDOW_MS } from "../../convex/football/feed/dueMatches.ts";
 import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
 
 const workflow = readFileSync(join(REPO_ROOT, ".github/workflows/promote.yml"), "utf8");
@@ -61,6 +64,31 @@ test("live already on the tested commit, or a match on, waits quietly", () => {
   expect(decide({ ...ready, match: "a match is on" })).toMatchObject({ move: false, red: false, why: "a match is on" });
 });
 
+test("a league's draft day or first deadline waits quietly, as a match does (S20.33)", () => {
+  const held = leaguesHold({ draftsToday: 1, draftsRunning: 0, firstDeadlinesToday: 2 });
+  expect(held).toBe("1 league draft(s) set for today, 2 league(s) with their first deadline today: live waits for tomorrow morning");
+  expect(leaguesHold({ draftsToday: 0, draftsRunning: 1, firstDeadlinesToday: 0 })).toContain("1 league draft(s) still running");
+  expect(leaguesHold({ draftsToday: 0, draftsRunning: 0, firstDeadlinesToday: 0 })).toBeNull();
+  expect(decide({ ...ready, leagues: held })).toEqual({ move: false, red: false, why: held });
+  expect(decide({ ...ready, leagues: null }).move).toBe(true);
+});
+
+test("the leagues are read from the live deployment with its key; unreadable holds, no key warns and checks nothing (S20.33)", () => {
+  const key = { [DEPLOY_KEY_SETTING]: "prod:secret" };
+  const answering = (status, stdout, stderr = "") => (command, args, options) => {
+    expect(args.slice(0, 2)).toEqual(["run", RELEASE_HOLDS]);
+    expect(JSON.parse(args[2])).toEqual({ now: SEVEN_WINTER.getTime() });
+    expect(options.env).toBe(key);
+    return { status, stdout, stderr };
+  };
+  expect(readLeaguesHold(SEVEN_WINTER, key, answering(0, '{"draftsToday":0,"draftsRunning":1,"firstDeadlinesToday":0}'))).toContain("still running");
+  expect(readLeaguesHold(SEVEN_WINTER, key, answering(0, '{"draftsToday":0,"draftsRunning":0,"firstDeadlinesToday":0}'))).toBeNull();
+  expect(readLeaguesHold(SEVEN_WINTER, key, answering(1, "", "Unauthorized"))).toContain("couldn't be read (Unauthorized), so not moving");
+  expect(readLeaguesHold(SEVEN_WINTER, key, answering(0, "not json"))).toContain("so not moving");
+  const never = () => { throw new Error("ran convex with no key"); };
+  expect(readLeaguesHold(SEVEN_WINTER, {}, never)).toBeNull();
+});
+
 test("a match is on while started and not finished, or kicking off within the gap", () => {
   const now = SEVEN_WINTER;
   const at = (minutes) => new Date(now.getTime() + minutes * 60_000).toISOString();
@@ -71,6 +99,16 @@ test("a match is on while started and not finished, or kicking off within the ga
   expect(matchOn([{ id: 5, started: false, kickoff_time: null }], now)).toBeNull();
 });
 
+test("a match past its kickoff that FPL hasn't marked started is on, for as long as a match is read live (S20.20)", () => {
+  const kickedOff = (minutesAgo, rest) => [{ id: 6, started: false, finished_provisional: false, finished: false, kickoff_time: new Date(SEVEN_WINTER.getTime() - minutesAgo * 60_000).toISOString(), ...rest }];
+  expect(matchOn(kickedOff(1), SEVEN_WINTER)).toContain("fixture 6");
+  expect(LATE_START_HOURS * 3_600_000).toBe(LIVE_WINDOW_MS);
+  expect(matchOn(kickedOff(LATE_START_HOURS * 60), SEVEN_WINTER)).toContain("fixture 6");
+  // called off with its old kickoff still listed: it holds that long and no longer
+  expect(matchOn(kickedOff(LATE_START_HOURS * 60 + 1), SEVEN_WINTER)).toBeNull();
+  expect(matchOn(kickedOff(120, { finished: true }), SEVEN_WINTER)).toBeNull();
+});
+
 test("live left behind for two days turns a timed run red, whatever kept it back; one by hand doesn't", () => {
   expect(STALE_DAYS).toBe(2);
   const longAgo = new Date(SEVEN_WINTER.getTime() - STALE_DAYS * 86_400_000);
@@ -79,6 +117,8 @@ test("live left behind for two days turns a timed run red, whatever kept it back
   expect(decide({ ...ready, now: afternoon, lastMoved: YESTERDAY })).toMatchObject({ move: false, red: false });
   expect(decide({ ...ready, lastMoved: longAgo, match: "a match is on" })).toMatchObject({ move: false, red: true });
   expect(decide({ ...ready, now: afternoon, lastMoved: longAgo, scheduled: false }).move).toBe(true);
+  // the early run before 07:00 London (3 Dec 2026's 06:00 winter run) waits for the 07:00 one, never red
+  expect(decide({ ...ready, now: new Date("2026-11-17T06:54:00Z"), lastMoved: longAgo })).toMatchObject({ move: false, red: false });
   // nothing new to move: never red
   expect(decide({ ...ready, now: afternoon, lastMoved: longAgo, released: TESTED })).toMatchObject({ move: false, red: false });
 });
@@ -87,6 +127,15 @@ test("the lead starts the timed run from 07:00 to 12:00 London, since GitHub's s
   expect(workflow).toContain("TIMED: ${{ inputs.timed == true }}");
   expect(lead).toContain("gh workflow run promote.yml --ref \"$MAIN\" -f timed=true");
   expect(lead).toContain(`[ "$hour" -lt ${PROMOTE_HOUR} ] || [ "$hour" -ge ${PROMOTE_UNTIL_HOUR} ]`);
+});
+
+test("only a real timed run counts as the morning's: one by hand or a dry run doesn't stop the lead's (S20.20)", () => {
+  const [, timedName, otherName] = workflow.match(/^run-name: \$\{\{ inputs\.timed == true && inputs\.dry_run != true && '([^']+)' \|\| '([^']+)' \}\}$/m) ?? [];
+  const [, fields, filter] = lead.match(/gh run list --workflow promote\.yml .*--json (\S+) \\\n\s+--jq '([^']+)'/) ?? [];
+  expect(fields?.split(",").sort()).toEqual(["createdAt", "displayTitle"]);
+  const counted = (...titles) => spawnSync("jq", ["-r", filter], { input: JSON.stringify(titles.map((displayTitle) => ({ displayTitle, createdAt: `${displayTitle} started` }))), encoding: "utf8" }).stdout.trim();
+  expect(counted(otherName)).toBe("");
+  expect(counted(otherName, timedName)).toBe(`${timedName} started`);
 });
 
 /** A stand-in for `gh api`: answers each call from the first route whose text the path holds, and throws as ghApi does for one it has none for. */
@@ -104,6 +153,14 @@ test("the candidate is the newest full test pass on main, only while it is under
   expect(nightlyPass(REPO, SEVEN_WINTER, passed(4))).toBe(TESTED);
   expect(nightlyPass(REPO, SEVEN_WINTER, passed(31))).toBeNull();
   expect(nightlyPass(REPO, SEVEN_WINTER, github({ "actions/workflows": runs() }))).toBeNull();
+});
+
+test("a pull request's run from a branch named main is never the candidate", () => {
+  const updated_at = new Date(SEVEN_WINTER.getTime() - 3_600_000).toISOString();
+  const pullRequest = { head_sha: LATER, updated_at, event: "pull_request" };
+  const nightly = { head_sha: TESTED, updated_at, event: "schedule" };
+  expect(nightlyPass(REPO, SEVEN_WINTER, github({ "actions/workflows": runs(pullRequest, nightly) }))).toBe(TESTED);
+  expect(nightlyPass(REPO, SEVEN_WINTER, github({ "actions/workflows": runs(pullRequest) }))).toBeNull();
 });
 
 /** GitHub's answers for the commits up to TESTED, each with its Vercel status: [sha, state, description]. */

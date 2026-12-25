@@ -1,6 +1,8 @@
 // The seam for League settings: what the screen reads of a league's settings and asks of them.
 // Convex fills it in live (liveSettings.ts); the preview and the tests hand the screen their own.
 
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueGameweek } from "../../convex/gameweeks/leagueGameweeks";
 import type { ScoringStartView } from "../../convex/gameweeks/scoringStart";
@@ -43,8 +45,10 @@ export type LeagueSettingsSeam = {
    *  undefined while it loads. */
   useDraftStart(leagueId: Id<"leagues">): DraftStart | undefined;
   /** Sets the date the draft starts, or with null clears it, so it waits for the commissioner to
-   *  press start: resolves with null once saved, or the words saying why not. It never rejects. */
-  setDraftStart(leagueId: Id<"leagues">, startsAt: number | null): Change;
+   *  press start; `from` is the date it was typed over: resolves with null once saved; with the
+   *  date as it now stands, `setNow`, when someone has changed it since, and nothing is saved; or
+   *  with the words saying why not. It never rejects. */
+  setDraftStart(leagueId: Id<"leagues">, startsAt: number | null, from: number | null): Promise<{ setNow: number | null } | string | null>;
   /** The waiver order and the runs, as My team's Transactions tab reads them (#1200). */
   useWaivers: ClaimsSeam["useWaivers"];
   /** Every team's pending claims, as My team's Transactions tab reads them, for a commissioner
@@ -53,14 +57,35 @@ export type LeagueSettingsSeam = {
   /** Live (a hook): every trade in review in the league, the soonest to end first, for the In
    *  review widget; undefined while they load. */
   useTradesInReview(leagueId: Id<"leagues">): readonly TradeInReview[] | undefined;
+  /** Live (a hook): who runs the league and its managers in the order they joined, for the League
+   *  tab; undefined while it loads. */
+  useRunners(leagueId: Id<"leagues">): Runners | undefined;
+  /** Sets the most teams the league takes, at once: resolves with null once saved, or the words
+   *  saying why not. It never rejects. */
+  setMaxTeams(leagueId: Id<"leagues">, maxTeams: number): Change;
+  /** Names the co-commissioner by email, or with null removes him, at once: resolves with null once
+   *  saved, or the words saying why not. It never rejects. */
+  nameCoCommissioner(leagueId: Id<"leagues">, email: string | null): Change;
+  /** Hands the league to a new commissioner by email (S01.5): resolves with null once handed on, or
+   *  the words saying why not. It never rejects. */
+  nameCommissioner(leagueId: Id<"leagues">, email: string): Change;
+  /** Hands a league with no commissioner to whoever runs it next until its draft (S01.11): resolves
+   *  with null once handed on, or the words saying why not. It never rejects. */
+  handOnSetUp(leagueId: Id<"leagues">, email: string): Change;
+  /** The co-commissioner steps down, and the league has none (S25.10): resolves with null once done,
+   *  or the words saying why not. It never rejects. */
+  stepDownAsCoCommissioner(leagueId: Id<"leagues">): Change;
 };
+
+/** Who runs the league (convex/leagues/leagueRunners.ts). */
+export type Runners = FunctionReturnType<typeof api.leagues.leagueRunners.runners>;
 
 /** A team in the draft order (convex/draft/draftOrder.ts): whether the commissioner picks for it,
  *  or null for a team with a manager, which he can't mark. */
 export type TeamInOrder = { teamId: Id<"teams">; name: string; commissionerPicks: boolean | null };
 
 /** The draft order, first pick first, and whether the draft has started, which fixes it. */
-export type TeamOrder = { teams: TeamInOrder[]; started: boolean };
+type TeamOrder = { teams: TeamInOrder[]; started: boolean };
 
 /** The draft's start date (null: none, so it waits for the commissioner to press start), and
  *  whether it has started, which ends the date's use (convex/draft/draftStart.ts); its rounds (null:

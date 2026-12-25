@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { defaultPairOf, FIRST_INSTRUCTIONS, keptOrSwitched, offeredOn, pairRefusal, type Instruction } from "../../../convex/lineup/instructions";
-import { switchedWords } from "../../../convex/lineup/instructionsWords";
+import { instructionPointsOf, switchedWords } from "../../../convex/lineup/instructionsWords";
+import { FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
+import { FIRST_INSTRUCTION_SCORING } from "../../../convex/scoring/draftedInstructionScoring";
+import { ACCURATE_CROSSES } from "../../../convex/scoring/statKeys";
 import { FIRST_PRESETS } from "../../../convex/lineup/presets";
-import { presetNamed } from "../../support/convex/lineup.harness";
+import { presetCells } from "../../support/convex/lineup.harness";
 
 // Team instructions (spec/05, Team instructions; #990): each offered only where the formation's
 // shape allows it, by Craig's answers on #990 (6 Nov 2026), and kept or switched on a change of
 // formation.
 
-const cellsOf = (name: string) => presetNamed(name).cells;
 const offers = (name: string, key: string) =>
-  [...offeredOn("attacking", cellsOf(name), FIRST_INSTRUCTIONS), ...offeredOn("defensive", cellsOf(name), FIRST_INSTRUCTIONS)].some((each) => each.key === key);
+  [...offeredOn("attacking", presetCells(name), FIRST_INSTRUCTIONS), ...offeredOn("defensive", presetCells(name), FIRST_INSTRUCTIONS)].some((each) => each.key === key);
 const offeredBy = (key: string) => FIRST_PRESETS.filter(({ name }) => offers(name, key)).map(({ name }) => name);
 const ALL = FIRST_PRESETS.map(({ name }) => name);
 
@@ -33,7 +35,7 @@ describe("each instruction's shape gate", () => {
 
   it("still reads Hold a high line's gate from a set saved before #1452: a back three or four, a 3-5-2 a back three", () => {
     const saved: Instruction[] = [...FIRST_INSTRUCTIONS, { key: "holdAHighLine", side: "defensive", name: "Hold a high line", description: "", needs: "backThreeOrFour" }];
-    const offersSaved = (name: string) => offeredOn("defensive", cellsOf(name), saved).some(({ key }) => key === "holdAHighLine");
+    const offersSaved = (name: string) => offeredOn("defensive", presetCells(name), saved).some(({ key }) => key === "holdAHighLine");
     expect(offersSaved("3-5-2")).toBe(true);
     expect(offersSaved("4-4-2")).toBe(true);
     expect(offersSaved("5-3-2")).toBe(false);
@@ -58,7 +60,7 @@ describe("each instruction's shape gate", () => {
 
   it("still reads a league's set saved before #1452, its Press high needing three in one row", () => {
     const saved = FIRST_INSTRUCTIONS.map((each) => (each.key === "pressHigh" ? { ...each, needs: "threeInARow" as const } : each));
-    const offersSaved = (name: string) => offeredOn("defensive", cellsOf(name), saved).some(({ key }) => key === "pressHigh");
+    const offersSaved = (name: string) => offeredOn("defensive", presetCells(name), saved).some(({ key }) => key === "pressHigh");
     expect(offersSaved("4-5-1")).toBe(true);
     expect(offersSaved("4-2-2-2")).toBe(false);
   });
@@ -66,14 +68,14 @@ describe("each instruction's shape gate", () => {
 
 describe("each formation's defaults", () => {
   it("start most on Play out from the back and Keep it tight early, five at the back on Park the bus, two at the back on Gung-ho", () => {
-    expect(defaultPairOf(cellsOf("4-4-2"), FIRST_PRESETS, FIRST_INSTRUCTIONS)).toEqual({ attacking: "playOutFromTheBack", defensive: "keepItTightEarly" });
-    expect(defaultPairOf(cellsOf("5-3-2"), FIRST_PRESETS, FIRST_INSTRUCTIONS)).toEqual({ attacking: "playOutFromTheBack", defensive: "parkTheBus" });
-    expect(defaultPairOf(cellsOf("2-3-5"), FIRST_PRESETS, FIRST_INSTRUCTIONS)).toEqual({ attacking: "gungHo", defensive: "keepItTightEarly" });
+    expect(defaultPairOf(presetCells("4-4-2"), FIRST_PRESETS, FIRST_INSTRUCTIONS)).toEqual({ attacking: "playOutFromTheBack", defensive: "keepItTightEarly" });
+    expect(defaultPairOf(presetCells("5-3-2"), FIRST_PRESETS, FIRST_INSTRUCTIONS)).toEqual({ attacking: "playOutFromTheBack", defensive: "parkTheBus" });
+    expect(defaultPairOf(presetCells("2-3-5"), FIRST_PRESETS, FIRST_INSTRUCTIONS)).toEqual({ attacking: "gungHo", defensive: "keepItTightEarly" });
   });
 
   it("are the league's preset's own pair, held as a rule", () => {
-    const presets = [{ cells: cellsOf("4-4-2"), instructions: { attacking: "getItWide", defensive: "pressHigh" } }];
-    expect(defaultPairOf(cellsOf("4-4-2"), presets, FIRST_INSTRUCTIONS)).toEqual({ attacking: "getItWide", defensive: "pressHigh" });
+    const presets = [{ cells: presetCells("4-4-2"), instructions: { attacking: "getItWide", defensive: "pressHigh" } }];
+    expect(defaultPairOf(presetCells("4-4-2"), presets, FIRST_INSTRUCTIONS)).toEqual({ attacking: "getItWide", defensive: "pressHigh" });
   });
 
   it("are each offered by the preset's own shape", () => {
@@ -83,31 +85,57 @@ describe("each formation's defaults", () => {
 
 describe("keep or switch on a formation change", () => {
   it("keeps a pick the new shape offers", () => {
-    const { pair, switched } = keptOrSwitched({ attacking: "getItWide", defensive: "pressHigh" }, cellsOf("3-5-2"), FIRST_PRESETS, FIRST_INSTRUCTIONS);
+    const { pair, switched } = keptOrSwitched({ attacking: "getItWide", defensive: "pressHigh" }, presetCells("3-5-2"), FIRST_PRESETS, FIRST_INSTRUCTIONS);
     expect(pair).toEqual({ attacking: "getItWide", defensive: "pressHigh" });
     expect(switched).toEqual([]);
   });
 
   it("switches one it blocks to the new formation's default, and says so", () => {
-    const { pair, switched } = keptOrSwitched({ attacking: "shootOnSight", defensive: "parkTheBus" }, cellsOf("4-4-2"), FIRST_PRESETS, FIRST_INSTRUCTIONS);
+    const { pair, switched } = keptOrSwitched({ attacking: "shootOnSight", defensive: "parkTheBus" }, presetCells("4-4-2"), FIRST_PRESETS, FIRST_INSTRUCTIONS);
     expect(pair).toEqual({ attacking: "shootOnSight", defensive: "keepItTightEarly" });
     expect(switchedWords(switched)).toBe("Park the bus needs 5 at the back: switched to Keep it tight early");
   });
 
   it("takes the defaults without a word for no pick, or one the league no longer holds", () => {
-    expect(keptOrSwitched(undefined, cellsOf("5-4-1"), FIRST_PRESETS, FIRST_INSTRUCTIONS)).toEqual({ pair: { attacking: "playOutFromTheBack", defensive: "parkTheBus" }, switched: [] });
-    expect(keptOrSwitched({ attacking: "gone", defensive: "clearIt" }, cellsOf("4-4-2"), FIRST_PRESETS, FIRST_INSTRUCTIONS).switched).toEqual([]);
+    expect(keptOrSwitched(undefined, presetCells("5-4-1"), FIRST_PRESETS, FIRST_INSTRUCTIONS)).toEqual({ pair: { attacking: "playOutFromTheBack", defensive: "parkTheBus" }, switched: [] });
+    expect(keptOrSwitched({ attacking: "gone", defensive: "clearIt" }, presetCells("4-4-2"), FIRST_PRESETS, FIRST_INSTRUCTIONS).switched).toEqual([]);
   });
 });
 
 describe("a pair refused", () => {
   it("names a key the league doesn't hold on that side, or one the shape blocks", () => {
-    expect(pairRefusal({ attacking: "pressHigh", defensive: "clearIt" }, cellsOf("4-4-2"), FIRST_INSTRUCTIONS)).toEqual({ side: "attacking", key: "pressHigh" });
-    expect(pairRefusal({ attacking: "gungHo", defensive: "clearIt" }, cellsOf("4-4-2"), FIRST_INSTRUCTIONS)).toEqual({ side: "attacking", key: "gungHo", blockedBy: "twoAtTheBack" });
+    expect(pairRefusal({ attacking: "pressHigh", defensive: "clearIt" }, presetCells("4-4-2"), FIRST_INSTRUCTIONS)).toEqual({ side: "attacking", key: "pressHigh" });
+    expect(pairRefusal({ attacking: "gungHo", defensive: "clearIt" }, presetCells("4-4-2"), FIRST_INSTRUCTIONS)).toEqual({ side: "attacking", key: "gungHo", blockedBy: "twoAtTheBack" });
   });
 
   it("offers a shape none of a side fits the whole side, so a team always has one to pick", () => {
     const set: Instruction[] = [{ key: "bus", side: "defensive", name: "Bus", description: "", needs: "fiveAtTheBack" }];
-    expect(offeredOn("defensive", cellsOf("4-4-2"), set).map(({ key }) => key)).toEqual(["bus"]);
+    expect(offeredOn("defensive", presetCells("4-4-2"), set).map(({ key }) => key)).toEqual(["bus"]);
+  });
+});
+
+describe("each instruction's points in numbers", () => {
+  const pointsOf = (key: string) => instructionPointsOf({ ...FIRST_SCORING_WITH_ROLES, instructions: [...FIRST_INSTRUCTION_SCORING] }).find(({ instruction }) => instruction === key);
+
+  it("S05.84 splits what it can gain from what it can cost, each line read from the scoring set", () => {
+    expect(pointsOf("getStuckIn")).toEqual({
+      instruction: "getStuckIn",
+      gains: [expect.stringMatching(/\+1 per 5$/)],
+      costs: [expect.stringMatching(/−2 each$/), expect.stringMatching(/−5 each$/), expect.stringMatching(/−1 per 2$/)],
+    });
+  });
+
+  it("S05.84 says each line as the stats it counts and the points it gives for them", () => {
+    // The stats' names are the catalogue's (#265).
+    expect(pointsOf("shootOnSight")).toEqual({ instruction: "shootOnSight", gains: ["Total scoring att +1 each"], costs: ["Shot off target −1 per 2"] });
+  });
+
+  it("S05.84 names the positions a line scores, and a clean sheet's minutes", () => {
+    expect(pointsOf("parkTheBus")?.gains).toEqual([expect.stringMatching(/ by GK, FB, CB, WB \+1 each, if he plays 60 minutes$/)]);
+  });
+
+  it("S05.84 follows the scoring set, so a patch's new value shows with no words changed", () => {
+    const scoring = { ...FIRST_SCORING_WITH_ROLES, instructions: [{ instruction: "getItWide", lines: [{ stats: [{ stat: ACCURATE_CROSSES, weight: 1 }], every: 3, points: 2, most: 4 }] }] };
+    expect(instructionPointsOf(scoring)).toEqual([{ instruction: "getItWide", gains: [expect.stringMatching(/ \+2 per 3, up to 4$/)], costs: [] }]);
   });
 });

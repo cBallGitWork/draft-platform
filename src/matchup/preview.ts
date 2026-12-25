@@ -15,12 +15,13 @@ import { useEffect, useMemo, useState } from "react";
 import { areasOf, type Area, type Cell, type Lane } from "../../convex/lineup/pitch";
 import { namedRole, roleIn, starterLabelOf } from "../../convex/lineup/roles";
 import { signedWords } from "../../convex/shared/numberWords";
-import type { MatchBreakdown, MatchupCommentary, TeamsCommentary, MatchupSide, MatchupBenchSlot, MatchupSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
+import type { HomeCommentary, MatchBreakdown, MatchupSide, MatchupBenchSlot, MatchupSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
+import type { LastGameweek } from "../../convex/matchup/lastGameweek";
 import { MINUTE_MS } from "../../convex/shared/time";
-import { previewClubMatch, previewFullTimeGoals, previewGameweekMatches } from "../premierLeague/preview";
-import type { GameweekMatch } from "../premierLeague/seam";
+import { previewClubMatch, previewFullTimeGoals, previewGameweekMatches } from "../competition/preview";
+import type { GameweekMatch } from "../competition/seam";
 import { FIRST_RUNS } from "../../convex/scoring/draftedRoleRuns";
-import { previewClubs, previewDone, previewGameMode, previewGameweek, previewTeamNames } from "../shared/preview";
+import { previewClubs, previewDone, previewGameMode, previewGameweek, previewManagerNames, previewTeamColours, previewTeamNames } from "../shared/preview";
 import { previewIdOf, previewOpponent, previewOpponentOf, previewSeason } from "../shared/previewDraw";
 import { previewFirstLineup, previewSquad } from "../myTeam/tactics/preview";
 import { previewPlayers } from "../scouting/preview";
@@ -115,7 +116,7 @@ function slotAt({ code, name, area, clubCode, number }: Man, at: GameweekAt, onB
     played < 0
       ? { kind: "yetToPlay", fixtureCode, kickoff }
       : played <= MATCH_MINUTES
-        ? { kind: "playing", fixtureCode, state: score?.state === "halfTime" ? "halfTime" : "live", minute: Math.min(played, MATCH_MINUTES), clockLabel: score?.clockLabel ?? null }
+        ? { kind: "playing", fixtureCode, state: score?.state === "halfTime" ? "halfTime" : "live", minute: Math.min(played, MATCH_MINUTES) }
         : { kind: "finished", fixtureCode };
   const scored = cardScoreAt(code, match, played, at);
   const satOut = code === STARTING_KEEPER.code && status.kind === "finished" && previewCardMatchIn(code, at.gameweek, true) === null;
@@ -171,10 +172,10 @@ function sideAt(teamName: string, men: Men, at: GameweekAt): MatchupSide {
     kind: "team",
     teamId: previewIdOf(teamName),
     teamName,
+    managerName: previewManagerNames[teamName] ?? null, colours: [...(previewTeamColours[previewTeamNames.indexOf(teamName)] ?? [])],
     points: counting.reduce((sum, slot) => sum + (slot.points ?? 0), 0),
     provisional: !final,
-    overridden: false,
-    autoTeam: false,
+    overridden: false, autoTeam: false,
     lineup: { starters, bench },
     formation: null,
     runs: [...FIRST_RUNS],
@@ -185,26 +186,34 @@ function sideAt(teamName: string, men: Men, at: GameweekAt): MatchupSide {
 const DELAYED_FROM = 70;
 const DELAYED_UNTIL = 75;
 
-/** The lines of the men's matches so far at `at`, newest first. A goal line is worth to its scorer
- *  what a goal is on his card (#2478), and moves the column of the side he counts for, team then
- *  opponent, as the server's (readCommentary.ts): a bench man not on moves none (#2466). */
-function commentaryAt(at: GameweekAt, sides: readonly MatchupSide[]): TeamsCommentary {
+/** The men in a match, each with his points at full time; null for one who sat it out. */
+const menIn = (match: ReplayMatch, at: GameweekAt) =>
+  EVERY_MAN.filter(({ clubCode }) => clubCode === match.home.code || clubCode === match.away.code).map(({ code, name }) => {
+    const { points, categories } = cardScoreAt(code, match, MATCH_MINUTES + 1, at);
+    return { code, name, points: (previewMinutesOf(categories) ?? 0) === 0 ? null : points };
+  });
+
+/** The lines of the men's matches so far at `at`, newest first, each with its match (S12.37). A goal
+ *  line is worth to its scorer what a goal is on his card (#2478), and moves the column of the side
+ *  he counts for, team then opponent, as the server's (readCommentary.ts): a bench man not on moves
+ *  none (#2466). */
+function commentaryAt(at: GameweekAt, sides: readonly MatchupSide[]) {
   const counting = sides.map((side) => (side.kind === "team" ? new Set([...side.lineup.starters, ...side.lineup.bench].filter((slot) => slot.counts).map((slot) => slot.playerCode)) : new Set<number>()));
-  const priced = (about: readonly number[]) => {
-    const goalWorth = about.length === 0 ? null : previewCardGoalWorth(previewCardMatchIn(about[0], at.gameweek, true));
+  const priced = (scorer: number | null) => {
+    const goalWorth = scorer === null ? null : previewCardGoalWorth(previewCardMatchIn(scorer, at.gameweek, true));
     const worth = goalWorth === null ? null : signedWords(goalWorth);
-    return { points: worth, columns: counting.map((counts) => (about.some((code) => counts.has(code)) ? worth : null)) };
+    return { points: worth, columns: counting.map((counts) => (scorer !== null && counts.has(scorer) ? worth : null)) };
   };
   const lines = at.played
     .flatMap((match) =>
-      linesOf(match, at.goalsIn(match))
-        .map(({ minute, text, about }, index) => ({ minute, when: at.when(match, minute), line: { key: `${match.fixtureCode}-${index}`, text, about, ...priced(about) } }))
+      linesOf(match, at.goalsIn(match), menIn(match, at))
+        .map(({ minute, text, about, scorer }, index) => ({ minute, when: at.when(match, minute), line: { key: `${match.fixtureCode}-${index}`, fixtureCode: match.fixtureCode, text, about, ...priced(scorer) } }))
         .filter(({ minute }) => minute <= at.playedIn(match)),
     )
     .sort((one, other) => other.when - one.when)
     .map(({ line }) => line);
   const delayed = at.clock.kind === "replay" && at.clock.minute >= DELAYED_FROM && at.clock.minute < DELAYED_UNTIL;
-  return { kind: "read", lines, delayed };
+  return { kind: "read" as const, lines, delayed };
 }
 
 /** The gameweek's game at `clock`: the draw's opponent, both sides, the manager's first, and their
@@ -234,6 +243,7 @@ function matchupAt(clock: Clock, gameweek: number): Matchup {
     kind: "headToHead",
     teamId: previewIdOf(MINE),
     teamName: MINE,
+    colours: sides[0].kind === "team" ? sides[0].colours : [],
     gameweeks: [...previewSeason.gameweeks],
     gameweek,
     deadline: previewSeason.deadlineOf(gameweek),
@@ -255,10 +265,11 @@ function matchupAt(clock: Clock, gameweek: number): Matchup {
 /** League home's matchday Vidiprinter (#2466): the matchup's lines as Football's gameweek stands,
  *  each priced only where it moves a man whose points count, as the server's matchday reads only
  *  those men (home/matchday.ts). */
-export function previewMatchdayLines(gameweek: number): MatchupCommentary {
+export function previewMatchdayLines(gameweek: number): HomeCommentary {
   const { commentary } = gameAt({ kind: "now" }, gameweek);
-  if (commentary.kind !== "read") return commentary;
-  return { ...commentary, lines: commentary.lines.map(({ key, text, points, columns }) => ({ key, text, points: columns.some((column) => column !== null) ? points : null })) };
+  const named = (about: readonly number[]) => EVERY_MAN.filter(({ code }) => about.includes(code)).map(({ code, name }) => ({ playerCode: code, name }));
+  const lines = commentary.lines.map(({ columns, about, ...line }) => ({ ...line, points: columns.some((column) => column !== null) ? line.points : null, men: named(about) }));
+  return { ...commentary, lines };
 }
 
 /** Where `?minute=` holds the matchup, or null to run the replay (`?minute=replay`); with none,
@@ -288,6 +299,18 @@ function useClock(): [Clock | null, number] {
 function usePreviewMatchup(gameweek: number): Matchup {
   const [held, minute] = useClock();
   return useMemo(() => matchupAt(held ?? { kind: "replay", minute }, gameweek), [held, minute, gameweek]);
+}
+
+/** One of the manager's men in the preview's gameweek once it is over, as My team's Last GW block
+ *  reads him (S12.44): his breakdown on the matchup's own side; one not in its lineup has none. */
+export function previewLastGameweek(playerCode: number): LastGameweek {
+  const matchup = matchupAt({ kind: "replay", minute: FINAL_MINUTE }, previewGameweek);
+  const game = matchup.kind === "headToHead" ? matchup.game : null;
+  if (game?.kind !== "scored" || game.team.kind !== "team") return { kind: "notBegun" };
+  const slot = [...game.team.lineup.starters, ...game.team.lineup.bench].find((each) => each.playerCode === playerCode);
+  return slot === undefined
+    ? { kind: "notInLineup", gameweek: previewGameweek }
+    : { kind: "scored", gameweek: previewGameweek, version: game.version, breakdown: slot.breakdown };
 }
 
 /** The preview saves nothing: a team override is taken and forgotten. */

@@ -1,6 +1,8 @@
 import { expect, test, vi } from "vitest";
-import { COMMENTARY_BEHIND_MINUTES } from "../../../convex/football/matchCommentary";
+import { COMMENTARY_BEHIND_MINUTES } from "../../../convex/football/matches/matchCommentary";
+import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { MINUTE_MS } from "../../../convex/shared/time";
+import { setLines } from "../../support/convex/footballRows.harness";
 import {
   annsScoredGame,
   EVERTON_STARTERS,
@@ -8,16 +10,20 @@ import {
   HULL_BENCH,
   HULL_KEEPER,
   HULL_SCORER,
+  keepDeadline,
   lineupOf,
   nameOf,
   PHILLIPS,
   scoresLeague,
   slotOf,
+  type ScoresLeague,
 } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, scoreRead } from "../../support/convex/gameweekScoresMatch.harness";
 import { MIDFIELD_GOAL } from "../../support/convex/gameweekScoresFixes.harness";
-import { holdLines, storedLine, STREAM_BEHIND_SINCE_KICKOFF } from "../../support/convex/matchPage.harness";
+import { ANN } from "../../support/convex/leagues.harness";
+import { holdLines, matchAs, matchLeague, storedLine, STREAM_BEHIND_SINCE_KICKOFF } from "../../support/convex/matchPage.harness";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
+import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
 
 // The matchup's commentary (#434; spec/10, The matchup): Hull v Everton's stored lines as Ann's
 // matchup reads them, Ann fielding Hull and Bob Everton, each line priced for the men it names.
@@ -38,7 +44,11 @@ test("the commentary is the match's stored lines, the goal priced for its scorer
   if (commentary.kind !== "read") throw new Error(`the commentary wasn't read: ${commentary.reason}`);
   const scorerSlot = slotOf(team, HULL_SCORER);
   expect(commentary.delayed).toBe(true);
-  expect(commentary.lines.map((each) => each.text).slice(1)).toEqual([`64' GOAL ${scorer}`, "KO HUL v EVE"]);
+  expect(commentary.lines[1].text).toBe(`64' GOAL ${scorer}`);
+  // The kick-off line names both lineups' men in the match, the scorer among them.
+  expect(commentary.lines[2].text).toMatch(/^KO HUL v EVE: /);
+  expect(commentary.lines[2].text).toContain(scorer);
+  expect(commentary.lines[2].about).toEqual(expect.arrayContaining([HULL_SCORER, EVERTON_STARTERS[0].playerCode]));
   expect(commentary.lines[1].points).toBe(`+${MIDFIELD_GOAL}`);
   expect(commentary.lines[0].text).toMatch(/^FT HUL 1–2 EVE: /);
   expect(commentary.lines[0].text).toContain(`${scorer} ${scorerSlot.points}`);
@@ -56,7 +66,7 @@ test("with the tick stopped mid-match, the commentary says delayed once its newe
   await fullTimeRecords(league);
   const readAt = Date.now();
   await scoreRead(league, "live", 60);
-  await holdLines(league, [storedLine(2, "58' YELLOW Bench", 58, "yellow card"), storedLine(1, "KO HUL v EVE", 0, "start")]);
+  await holdLines(league, [storedLine(2, "58' YELLOW Bench", 58, "yellow card"), storedLine(1, "KO HUL v EVE", 0, "start")]); // one-home-ok: the feed's event type, not words on screen
   const delayedAt = async (minutesLater: number) => {
     vi.setSystemTime(readAt + minutesLater * MINUTE_MS);
     const { commentary } = await annsScoredGame(league, GAMEWEEK);
@@ -83,7 +93,7 @@ test("spec/10:94 a line naming a man on a lineup's bench shows his points in his
   const league = await scoresLeague();
   await fullTimeRecords(league);
   const benchMan = HULL_BENCH.find((code) => code !== HULL_KEEPER)!;
-  const booked = storedLine(1, "80' YELLOW Bench", 80, "yellow card", [benchMan]);
+  const booked = storedLine(1, "80' YELLOW Bench", 80, "yellow card", [benchMan]); // one-home-ok: the feed's event type, not words on screen
   await holdLines(league, [booked]);
   const { commentary, team } = await annsScoredGame(league, GAMEWEEK);
   expect(lineupOf(team).bench.map((slot) => slot.playerCode)).toContain(benchMan);
@@ -91,4 +101,39 @@ test("spec/10:94 a line naming a man on a lineup's bench shows his points in his
   expect(commentary).toEqual({ kind: "read", lines: [line], delayed: false });
   // Hull's score still counts only the men whose points count: the booking takes nothing off it.
   expect(slotOf(team, benchMan).counts).toBe(false);
+});
+
+/** Hull's scorer's goal, as the live tick stores its line. */
+const SCORERS_GOAL = "64' GOAL Scorer";
+
+/** Each line's words and worth once the scorer's goal is stored, on Ann's matchup and on the match page. */
+async function goalOnBothScreens(league: ScoresLeague) {
+  await fullTimeRecords(league);
+  await holdLines(league, [storedLine(1, SCORERS_GOAL, 64, "goal", [HULL_SCORER])]);
+  return [(await annsScoredGame(league, GAMEWEEK)).commentary, (await matchAs(league, ANN))!.commentary].map((commentary) => {
+    if (commentary.kind !== "read") throw new Error(`the commentary wasn't read: ${commentary.reason}`);
+    return commentary.lines.map(({ text, points }) => [text, points]);
+  });
+}
+
+// spec/10, The commentary (S10.3): a move of a man's team instructions has its own line, on both screens.
+test("S10.3 a goal that moves the scorer's team instruction shows the instruction's own line above it, on the matchup and the match page", async () => {
+  const league = await matchLeague();
+  // Ann picked none, so her lineup plays its formation's default pair, this one among them.
+  const goalAPoint = { instruction: "playOutFromTheBack", lines: [{ stats: [{ stat: "goals_scored", weight: 1 }], every: 1, points: 1 }] };
+  await league.t.run((ctx) => holdSiteScoring(ctx, { scoring: { ...FIRST_SCORING, instructions: [goalAPoint] }, kind: "fix" }));
+  const lines = [
+    [`64' ${await nameOf(league, HULL_SCORER)}: Play out from the back`, "+1"],
+    [SCORERS_GOAL, `+${MIDFIELD_GOAL}`],
+  ];
+  expect(await goalOnBothScreens(league)).toEqual([lines, lines]);
+});
+
+test("S22.19 in a classic league a goal is priced by the scorer's line, not the midfield slot he fills, on the matchup and the match page", async () => {
+  const league = await matchLeague(true);
+  await league.t.run((ctx) => setLines(ctx, new Map([[HULL_SCORER, "FWD"]])));
+  await keepDeadline(league);
+  // A goal is 4 to a forward in classic's set (`S22.13`).
+  const lines = [[SCORERS_GOAL, "+4"]];
+  expect(await goalOnBothScreens(league)).toEqual([lines, lines]);
 });

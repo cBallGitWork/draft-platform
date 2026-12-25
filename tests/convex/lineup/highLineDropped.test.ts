@@ -17,10 +17,11 @@ import { everyJobRuns } from "../../support/convex/test.harness";
 // made, Press high and Shoot on sight take their redrawn words and need, and a line-up, plan, preset
 // or classic formation that loses a pick takes its formation's default, its manager told by Mail.
 
-/** A league's set as the first set was before #1452. */
+/** A league's set as the first set was before #1452, and before #3457 took Boot it's headed goals. */
 const SET_BEFORE: Instruction[] = [
   ...FIRST_INSTRUCTIONS.map((each): Instruction => {
     if (each.key === "pressHigh") return { ...each, needs: "threeInARow", description: "Rewards possession won high and in midfield; costs fouls." };
+    if (each.key === "bootItToTheBigMan") return { ...each, description: "Rewards headed goals and the forwards' aerials won; costs the back line's failed long balls." };
     if (each.key === "shootOnSight") return { ...each, description: "Rewards goals and shots on target from outside the box; costs long shots off target or blocked." };
     return each;
   }),
@@ -122,12 +123,13 @@ describe("the one-off", () => {
       ["Midfield five", { attacking: "shootOnSight", defensive: "keepItTightEarly" }],
       ["Up top", { attacking: "shootOnSight", defensive: "pressHigh" }],
     ]);
-    expect(await lettersTo(t, ANN)).toContainEqual(
-      lostInstructionsLetter([
-        { from: "holdAHighLine", fromName: "Hold a high line", toName: "Keep it tight early" },
-        { from: "pressHigh", fromName: "Press high", toName: "Keep it tight early", plan: "Midfield five" },
-      ]),
-    );
+    const letter = lostInstructionsLetter([
+      { from: "holdAHighLine", fromName: "Hold a high line", toName: "Keep it tight early" },
+      { from: "pressHigh", fromName: "Press high", toName: "Keep it tight early", plan: "Midfield five" },
+    ]);
+    expect(await lettersTo(t, ANN)).toContainEqual(letter);
+    // On screen a saved plan is a preset (S05.12, #3328).
+    expect(letter.body).toContain('Your preset "Midfield five" switched');
   });
 
   test("Mails no one whose picks stand, and running it again changes nothing", async () => {

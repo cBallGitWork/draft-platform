@@ -3,14 +3,13 @@
 // and where the admin's list is read from.
 
 import { renderHook } from "@testing-library/react";
-import { ConvexError } from "convex/values";
 import { expect, test, vi } from "vitest";
-import { silenceConsoleError } from "../../support/console.setup";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { feedbackRefusals } from "../../../convex/feedback/feedback";
 import { useLiveFeedback } from "../../../src/feedback/liveFeedback";
 import { sendFailedWords } from "../../../src/feedback/words";
 import { changeFailedWords } from "../../../src/shared/words";
+import { failsPlainly, refusesInItsOwnWords } from "../../support/src/convexReact.harness";
 
 const convex = vi.hoisted(() => ({ list: vi.fn(), send: vi.fn(), markRead: vi.fn(), remove: vi.fn() }));
 vi.mock("convex/react", async () =>
@@ -25,20 +24,16 @@ const seam = () => renderHook(() => useLiveFeedback()).result.current;
 
 test("sending asks feedback/feedback:send with the message, and resolves with no problem once stored", async () => {
   convex.send.mockResolvedValue(null);
-  expect(await seam().send("Hello")).toBeNull();
-  expect(convex.send).toHaveBeenCalledWith({ message: "Hello" });
+  expect(await seam().send("Hello", "/table")).toBeNull();
+  expect(convex.send).toHaveBeenCalledWith({ message: "Hello", page: "/table" });
 });
 
 test("a refusal resolves with the server's own words", async () => {
-  convex.send.mockRejectedValue(new ConvexError(feedbackRefusals.blank));
-  expect(await seam().send(" ")).toBe(feedbackRefusals.blank);
+  await refusesInItsOwnWords({ fake: convex.send, change: () => seam().send(" ", undefined), words: feedbackRefusals.blank });
 });
 
 test("any other failure is logged and said plainly", async () => {
-  const consoleError = silenceConsoleError();
-  convex.send.mockRejectedValue(new Error("offline"));
-  expect(await seam().send("Hello")).toBe(sendFailedWords);
-  expect(consoleError).toHaveBeenCalledWith("Sending feedback failed:", expect.any(Error));
+  await failsPlainly({ fake: convex.send, change: () => seam().send("Hello", undefined), doing: "Sending feedback", words: sendFailedWords });
 });
 
 test("the admin's marking read and deleting ask feedback/feedback:markRead and :remove with the message's id", async () => {
@@ -51,12 +46,8 @@ test("the admin's marking read and deleting ask feedback/feedback:markRead and :
 });
 
 test("their refusal is the server's own words, and any other failure is logged and said plainly", async () => {
-  const consoleError = silenceConsoleError();
-  convex.markRead.mockRejectedValue(new ConvexError(feedbackRefusals.gone));
-  expect(await seam().markRead(FEEDBACK_ID)).toBe(feedbackRefusals.gone);
-  convex.remove.mockRejectedValue(new Error("offline"));
-  expect(await seam().remove(FEEDBACK_ID)).toBe(changeFailedWords);
-  expect(consoleError).toHaveBeenCalledWith("Deleting feedback failed:", expect.any(Error));
+  await refusesInItsOwnWords({ fake: convex.markRead, change: () => seam().markRead(FEEDBACK_ID), words: feedbackRefusals.gone });
+  await failsPlainly({ fake: convex.remove, change: () => seam().remove(FEEDBACK_ID), doing: "Deleting feedback", words: changeFailedWords });
 });
 
 test("the admin's list is read from feedback/feedback:list", () => {

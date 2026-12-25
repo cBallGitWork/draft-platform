@@ -4,14 +4,14 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { TIMED_JOBS_SETTING } from "../../../convex/outbound/deploymentSettings";
-import { FEED_NAMES, lateAfterSetting } from "../../../convex/shared/feedSchedule";
+import { FEED_NAMES, lateAfterSetting } from "../../../convex/football/feed/feedSchedule";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { recordRun } from "../../support/convex/feeds.harness";
 import { ADMIN, fakeResend, signInDeployment, type SentEmail } from "../../support/convex/signIn.harness";
 import { everyJobRuns, type TestConvex } from "../../support/convex/test.harness";
 
-const LATE_SUBJECT = `${PRODUCT_NAME}: ${FEED_NAMES.football.name} is late`;
+const LATE_SUBJECT = `${PRODUCT_NAME}: ${FEED_NAMES.sportmonks.name}: Scottish Premiership is late`;
 
 let t: TestConvex;
 let sent: SentEmail[];
@@ -21,8 +21,8 @@ beforeEach(async () => {
   sent = fakeResend();
   now = Date.now();
   vi.stubEnv(TIMED_JOBS_SETTING, "1");
-  await t.mutation(internal.admin.platformSettings.setSettings, { [lateAfterSetting("football")]: 60 });
-  await recordRun(t, "football", now);
+  await t.mutation(internal.admin.platformSettings.setSettings, { [lateAfterSetting("sportmonks")]: 60 });
+  await recordRun(t, "sportmonks", now);
 });
 
 /** The late check at `at`, and the email it schedules sent. */
@@ -42,7 +42,7 @@ test("S15.10: a feed past the gap the admin set emails the admin which feed, its
   expect(sent[0].subject).toBe(LATE_SUBJECT);
   expect(sent[0].text).toContain("longer than its expected gap of 60 minutes");
   // 09:00 UTC on 20 Oct 2026 is 10:00 in London.
-  expect(sent[0].text).toContain("It last arrived on Tuesday 20 October at 10:00 BST.");
+  expect(sent[0].text).toContain("It last arrived on Tuesday 20 October at 10am BST.");
 });
 
 test("S15.10: a feed still late emails at most once a day, as a failing one does", async () => {

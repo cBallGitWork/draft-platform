@@ -7,14 +7,17 @@ import { LEAGUE_AVERAGE } from "../../convex/table/roundRobin";
 import { resultOf } from "../../convex/table/standings";
 import { BYE } from "../../convex/table/teamGames";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
+import { NoTeam } from "../ui/NoTeam";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
+import { GuideTerm } from "../ui/GuideTerm";
+import { TERM_ENTRIES } from "../guide/paths";
 import { MatchupLink } from "../matchup/MatchupLink";
 import { useMinute } from "../shared/useMinute";
 import { dateWords } from "../shared/when/words";
 import type { LeagueTable } from "../table/seam";
 import { afterWords, noResultsWords } from "../table/words";
 import { ResultChip } from "../ui/FormChips";
-import { NoTeam, TeamPage } from "./header/TeamHeader";
+import { TeamPage } from "./header/TeamHeader";
 import { placeIn } from "./header/teamStanding";
 import { NextGamePanel, SeasonPanel } from "./FixturesSidePanels";
 import { otherTeamPath } from "./paths";
@@ -103,7 +106,7 @@ function Note({ children }: { children: ReactNode }) {
 
 type ListProps = { fixtures: TeamFixtures; games: readonly Game[]; table: LeagueTable | undefined; leagueId: LeagueSummary["leagueId"] };
 
-/** Every game to come, next first, marked with the cyan edge and Next; each opponent's place is
+/** Every game to come, next first, its row lit, with the cyan edge and Next; each opponent's place is
  *  today's. The list scrolls inside its panel. */
 function ToPlayPanel({ fixtures, games, next, table, leagueId }: ListProps & { next: number | undefined }) {
   return (
@@ -115,7 +118,7 @@ function ToPlayPanel({ fixtures, games, next, table, leagueId }: ListProps & { n
             {games.map((game) => {
               const isNext = game.gameweek === next;
               return (
-                <tr key={`${game.gameweek}-${game.game}`} aria-current={isNext || undefined} className="h-row border-t border-panel-rule aria-current:shadow-current-edge">
+                <tr key={`${game.gameweek}-${game.game}`} aria-current={isNext || undefined} className="h-row border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge">
                   <GameCells game={game} table={table} leagueId={leagueId} />
                   <td className={classOf("now")}>{placeOf(table, game.against)}</td>
                   <td className={`${classOf("next")} text-derived`}>{isNext && nextGameWords}</td>
@@ -132,7 +135,7 @@ function ToPlayPanel({ fixtures, games, next, table, leagueId }: ListProps & { n
 /** Every game played, newest first: W, D or L and the score, which opens that week's matchup. */
 function ResultsPanel({ fixtures, games, table, leagueId }: ListProps) {
   const latest = games.find((game) => game.score !== null);
-  const aside = latest?.score?.provisional ? <span className="text-event">{provisionalWords}</span> : latest && <span className="text-soft">{afterWords(latest.gameweek)}</span>;
+  const aside = latest?.score?.provisional ? <GuideTerm entry={TERM_ENTRIES.notFinal} className="text-event">{provisionalWords}</GuideTerm> : latest && <span className="text-soft">{afterWords(latest.gameweek)}</span>;
   return (
     <Panel title={RESULTS_TITLE} aside={aside ?? undefined}>
       {games.length === 0 && <PanelNote>{noResultsWords}</PanelNote>}

@@ -46,4 +46,15 @@ describe("each area's fewest and most starting (S03.10)", () => {
     await expectRefused(changeTo(areaLimits), reason);
     expect(await rulesIn(t, leagueId, NEXT)).toEqual(HELD_FIRST_RULES);
   });
+
+  test("S05.65: refuse a most of 12 with the reason, and save nothing", async () => {
+    await expectRefused(changeTo({ ...FIRST, attack: { minimum: 0, maximum: 12 } }), "On the pitch, attack's maximum, 12, is above the 11 who start.");
+    expect(await rulesIn(t, leagueId, NEXT)).toEqual(HELD_FIRST_RULES);
+  });
+
+  test("S05.65: save a most of 11", async () => {
+    const changed = { ...FIRST, attack: { minimum: 0, maximum: 11 } };
+    await changeTo(changed);
+    expect((await rulesIn(t, leagueId, NEXT)).areaLimits).toEqual(changed);
+  });
 });

@@ -1,13 +1,17 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { leagueOpens } from "../leagues/leagueOpens";
 import { everyLeague } from "../shared/cappedRead";
 import { isAdmin, teamsOf } from "../shared/leagueAccess";
-import { adminByline, eventLetter } from "./letterWords";
-import { marking, type TellMoment } from "./letterMoments";
+import { adminByline, displayNameOf, eventLetter } from "./letterWords";
+import { marking, peopleMarked, type TellMoment } from "./letterMoments";
 import type { LeagueEvent } from "../schema";
-import type { LetterKind, LetterLink } from "./letterShape";
+import type { DailyNews, LetterKind, LetterLink, LetterSender } from "./letterShape";
+import { dailyLetter, withNews } from "./dailyLetterWords";
+import { eventLink, kindLink } from "./letterLinks";
 import { isSquadMove } from "../squads/squadPlace";
-import { rescoreLive } from "../table/liveRescore";
+import { rescoreLive } from "../shared/liveRescore";
+import { ukDayOf } from "../shared/ukDays";
 
 // Filing Mail's letters (#26, spec/16): the one way any feature puts a letter in someone's Mail.
 
@@ -15,14 +19,15 @@ import { rescoreLive } from "../table/liveRescore";
 export type Letter = Pick<Doc<"letters">, "subject" | "body" | "from">;
 
 /** A letter, or one that tells a time, which each reader reads in their own zone (#442, #912). */
-type Written = Letter | ((tell: TellMoment) => Letter);
+export type Written = Letter | ((tell: TellMoment) => Letter);
 
-/** `letter` as it is filed: any moment it tells marked, and kept with it (`letterMoments.ts`). */
-function filed(letter: Written): Letter & { moments?: number[] } {
-  if (typeof letter !== "function") return letter;
+/** `letter` as it is filed: any moment it tells marked, and kept with it, and whom the site's marks
+ *  in it name, so no mark typed in it is told (`letterMoments.ts`). */
+function filed(letter: Written): Letter & { moments?: number[]; people: string[] } {
+  if (typeof letter !== "function") return { ...letter, people: peopleMarked(letter) };
   const { tell, moments } = marking();
   const words = letter(tell);
-  return moments.length === 0 ? words : { ...words, moments };
+  return { ...words, people: peopleMarked(words), ...(moments.length === 0 ? {} : { moments }) };
 }
 
 /** Everyone with a part in the league, by email: its commissioner, co-commissioner and managers. */
@@ -32,8 +37,7 @@ export async function wholeLeague(ctx: QueryCtx, league: Doc<"leagues">): Promis
 }
 
 /** Who gets the commissioner's letters: him, or in a league with none, everyone in it and its
- *  set-up manager, team or not (spec/01 S01.2; the set-up manager is Craig's answer on #2724,
- *  19 Nov 2026: "Yes, send them too", until #2896 puts it in S01.2). */
+ *  set-up manager, team or not (spec/01 S01.2). */
 export async function commissionerOrAll(ctx: QueryCtx, league: Doc<"leagues">): Promise<string[]> {
   if (league.commissionerEmail !== undefined) return [league.commissionerEmail];
   return [...(await wholeLeague(ctx, league)), ...(league.setUpBy === undefined ? [] : [league.setUpBy])];
@@ -41,26 +45,46 @@ export async function commissionerOrAll(ctx: QueryCtx, league: Doc<"leagues">): 
 
 /** Files the commissioner's `letter` to `commissionerOrAll`; with no commissioner, each copy
  *  offers to ask to be one (S01.2, S01.3). */
-export async function fileCommissionerLetter(ctx: MutationCtx, league: Doc<"leagues">, kind: LetterKind, letter: Written): Promise<void> {
-  await fileLetter(ctx, league, kind, await commissionerOrAll(ctx, league), letter, undefined, undefined, league.commissionerEmail === undefined);
+export async function fileCommissionerLetter(ctx: MutationCtx, league: Doc<"leagues">, kind: LetterKind, letter: Written, link?: LetterLink): Promise<void> {
+  await fileLetter(ctx, league, kind, await commissionerOrAll(ctx, league), letter, { link, askToRun: league.commissionerEmail === undefined });
 }
 
-/** Files `letter`, of `kind`, in the league's name to each of `to`, once each, ending in `link` when
- *  given (S16.2), and offering to ask to be commissioner when `askToRun` (S01.3). The copy to `by`,
- *  who wrote it or did what it reports, is filed read: they know. With no `by`, every copy is
- *  unread. */
+/** What a letter may carry besides its words. */
+type LetterExtras = {
+  /** Who wrote it or did what it reports: their copy is filed read, as they know. With none, every
+   *  copy is unread. Not who it is from, which is `sender`. */
+  readBy?: string;
+  /** Where it ends: with none given, its kind's (`kindLink`, S16.2). */
+  link?: LetterLink;
+  /** Whom it is from, if a team or a runner did what it reports (S16.13). */
+  sender?: LetterSender;
+  /** Offers to ask to be commissioner (S01.3). */
+  askToRun?: boolean;
+  /** The ask to be commissioner it asks for a vote on (S01.8). */
+  askVote?: Id<"commissionerAsks">;
+  /** The lineup's deadline it tells (S16.5). */
+  deadline?: Doc<"letters">["deadline"];
+  /** The day's letter it starts (S16.18). */
+  daily?: Doc<"letters">["daily"];
+  /** Filed though the league is being deleted: the letter saying so alone. */
+  whileDeleted?: boolean;
+};
+
+/** Files `letter`, of `kind`, in the league's name to each of `to`, once each. In a league being
+ *  deleted it files nothing: it is frozen and hidden from its managers (spec/13, Deleting), so what
+ *  a background job does in it meanwhile is told to nobody. */
 export async function fileLetter(
   ctx: MutationCtx,
   league: Doc<"leagues">,
   kind: LetterKind,
   to: readonly string[],
   letter: Written,
-  by?: string,
-  link?: LetterLink,
-  askToRun = false,
+  { readBy, link, sender, askToRun = false, askVote, deadline, daily, whileDeleted = false }: LetterExtras = {},
 ): Promise<void> {
+  if (!leagueOpens(league) && !whileDeleted) return;
   const at = Date.now();
   const copy = filed(letter);
+  const linkTo = link ?? kindLink(kind);
   for (const email of new Set(to)) {
     await ctx.db.insert("letters", {
       to: email,
@@ -69,10 +93,65 @@ export async function fileLetter(
       at,
       kind,
       ...copy,
-      ...(link === undefined ? {} : { link }),
+      ...(linkTo === undefined ? {} : { link: linkTo }),
+      ...(sender === undefined ? {} : { sender }),
       ...(askToRun ? { askToRun: true as const } : {}),
-      readAt: email === by ? at : undefined,
+      ...(askVote === undefined ? {} : { askVote }),
+      ...(deadline === undefined ? {} : { deadline }),
+      ...(daily === undefined ? {} : { daily }),
+      readAt: email === readBy ? at : undefined,
     });
+  }
+}
+
+/** Tells each of `to` that `news` happened, in one letter a UK day (S16.18; Craig, 24 Dec 2026): the
+ *  day's first files `letter`, and each later one joins that person's copy, which goes back to the
+ *  top, unread to all but `readBy`. */
+export async function fileDaily(ctx: MutationCtx, league: Doc<"leagues">, kind: LetterKind, to: readonly string[], letter: Written, news: DailyNews, extras: LetterExtras = {}): Promise<void> {
+  if (!leagueOpens(league)) return;
+  const at = Date.now();
+  const day = ukDayOf(at);
+  for (const email of new Set(to)) {
+    const held = await ctx.db
+      .query("letters")
+      .withIndex("by_to_and_leagueId_and_day", (q) => q.eq("to", email).eq("leagueId", league._id).eq("daily.day", day))
+      .first();
+    const told = withNews(held?.daily?.news ?? [], news);
+    const daily = { day, news: told };
+    if (held === null) {
+      await fileLetter(ctx, league, kind, [email], letter, { ...extras, daily });
+      continue;
+    }
+    // One piece of news left, a switch undone the same day, reads as its own letter.
+    const alone = told.length === 1;
+    await ctx.db.patch("letters", held._id, {
+      at,
+      daily,
+      moments: undefined,
+      ...filed(alone ? letter : dailyLetter(told)),
+      kind: alone ? kind : "league",
+      link: (alone ? extras.link : undefined) ?? kindLink(alone ? kind : "league"),
+      // More than one team's or runner's doing is the league's to tell (S16.13).
+      sender: alone ? extras.sender : undefined,
+      readAt: email === extras.readBy ? held.readAt : undefined,
+    });
+  }
+}
+
+/** What `event` adds to the day's letter (S16.18), or null for one with a letter of its own. */
+async function dailyNewsOf(ctx: QueryCtx, event: LeagueEvent): Promise<DailyNews | null> {
+  switch (event.kind) {
+    case "managerAdded":
+    case "joinedByInvite":
+    case "joinRequestApproved":
+      return { what: "joined", teamId: event.teamId, teamName: event.teamName, email: event.email };
+    case "autoTeamSwitched": {
+      const { teamId, teamName, on, endsAfter } = event;
+      const email = (await ctx.db.get("teams", teamId))?.managerEmail ?? null;
+      return on ? { what: "away", teamId, teamName, email, endsAfter } : { what: "back", teamId, teamName, email };
+    }
+    default:
+      return null;
   }
 }
 
@@ -85,8 +164,9 @@ export async function fileSiteLetter(ctx: MutationCtx, kind: LetterKind, letter:
   const everyone = new Set((await Promise.all(leagues.map((league) => wholeLeague(ctx, league)))).flat());
   const at = Date.now();
   const copy = filed(letter);
+  const link = kindLink(kind);
   for (const email of everyone) {
-    await ctx.db.insert("letters", { to: email, at, kind, ...copy, readAt: email === by ? at : undefined });
+    await ctx.db.insert("letters", { to: email, at, kind, ...copy, ...(link === undefined ? {} : { link }), readAt: email === by ? at : undefined });
   }
 }
 
@@ -98,6 +178,9 @@ function takenOut(event: LeagueEvent): string[] {
       return event.replaced === null ? [] : [event.replaced];
     case "commissionerSteppedDown":
       return [event.replaced];
+    // Whoever runs a league with no commissioner may have no team in it (S01.2).
+    case "setUpRolePassed":
+      return [event.replaced, event.email];
     case "coCommissionerRemoved":
     case "managerRemoved":
     case "managerLeft":
@@ -119,12 +202,14 @@ function takenOut(event: LeagueEvent): string[] {
     case "inviteLinkSwitchedOff":
     case "rulesChanged":
     case "playerAssigned":
+    case "playerDrafted":
     case "playerMoved":
     case "playerReleased":
     case "playerDropped":
     case "playerClaimed":
     case "playerPickedUp":
     case "playerTraded":
+    case "playerLostFromData":
     case "tradeMade":
     case "pointsOverridden":
     case "pointsOverrideRemoved":
@@ -132,6 +217,7 @@ function takenOut(event: LeagueEvent): string[] {
     case "fixturesSwapped":
     case "autoTeamSwitched":
     case "matchAbandoned":
+    case "matchMoved":
       return [];
   }
 }
@@ -151,6 +237,10 @@ function kindOf(event: LeagueEvent): LetterKind {
     case "playerTraded":
     case "tradeMade":
       return "trade";
+    case "playerDrafted":
+      return "draft";
+    case "playerLostFromData":
+      return "assigned";
     case "autoTeamSwitched":
       return "lineup";
     case "managerLeft":
@@ -160,6 +250,7 @@ function kindOf(event: LeagueEvent): LetterKind {
     case "created":
     case "commissionerNamed":
     case "commissionerSteppedDown":
+    case "setUpRolePassed":
     case "coCommissionerNamed":
     case "coCommissionerRemoved":
     case "managerAdded":
@@ -181,13 +272,48 @@ function kindOf(event: LeagueEvent): LetterKind {
     case "teamPointsOverridden":
     case "fixturesSwapped":
     case "matchAbandoned":
+    case "matchMoved":
       return "commissioner";
   }
 }
 
-/** How whoever did something is named: the admin by `adminByline`, anyone else by their email. */
+/** How a letter names whoever did something: the admin by `adminByline`, anyone else by a mark
+ *  Mail tells as their display name when the letter is read (S16.11, S25.13). */
 export function bylineOf(email: string): string {
-  return isAdmin(email) ? adminByline : email;
+  return isAdmin(email) ? adminByline : displayNameOf(email);
+}
+
+/** A letter from `email`, who runs the league, as their part in it now (Craig, 10 Dec 2026, on
+ *  #2969: "their name and role"); none from anyone else, so it is the league's. */
+export function runnerSender(league: Doc<"leagues">, email: string): LetterSender | undefined {
+  const part = isAdmin(email)
+    ? "admin"
+    : email === league.commissionerEmail
+      ? "commissioner"
+      : email === league.coCommissionerEmail
+        ? "co-commissioner"
+        : email === league.setUpBy
+          ? "set-up manager"
+          : undefined;
+  return part === undefined ? undefined : { runner: email, part };
+}
+
+/** Who the letter reporting `event`, by `by`, is from (Craig, 10 Dec 2026, on #2969): a manager's
+ *  own doing in the league from his team, a runner's from them, and the rest, a waiver run's, a
+ *  trade's or a line-up's, from the league. */
+async function eventSender(ctx: QueryCtx, league: Doc<"leagues">, by: string, event: LeagueEvent): Promise<LetterSender | undefined> {
+  const kind = kindOf(event);
+  // A vote's result is the league's, as a trade vote's is.
+  if (event.kind === "commissionerNamed" && event.byVote) return undefined;
+  // Nobody marked a match the feed did.
+  if (event.kind === "matchAbandoned" && event.called !== undefined) return undefined;
+  if (kind === "league" && "teamId" in event && event.teamId !== null) {
+    // Only the manager himself files his leaving, and by then the team has no manager to match.
+    if (event.kind === "managerLeft") return { team: event.teamId };
+    const team = await ctx.db.get("teams", event.teamId);
+    if (team?.managerEmail === by) return { team: event.teamId };
+  }
+  return kind === "commissioner" || kind === "assigned" || kind === "league" ? runnerSender(league, by) : undefined;
 }
 
 /** Files the letter reporting a league's event to the whole league, as it is after the event, or
@@ -205,7 +331,12 @@ async function fileEventLetter(
   if (!league) throw new Error(`League ${leagueId} doesn't exist, so its ${event.kind} letter can't be filed`);
   const to = only ?? [...(await wholeLeague(ctx, league)), ...takenOut(event)];
   const who = bylineOf(by);
-  await fileLetter(ctx, league, kindOf(event), to, (tell) => eventLetter(event, who, tell), unread ? undefined : by);
+  const sender = await eventSender(ctx, league, by, event);
+  const letter = (tell: TellMoment) => eventLetter(event, who, tell);
+  const extras = { readBy: unread ? undefined : by, link: eventLink(event, league), sender };
+  const news = await dailyNewsOf(ctx, event);
+  if (news !== null) await fileDaily(ctx, league, kindOf(event), to, letter, news, extras);
+  else await fileLetter(ctx, league, kindOf(event), to, letter, { ...extras, whileDeleted: event.kind === "deletionStarted" });
 }
 
 /** Files what happened, with no Mail letter: a draft pick, which Mail doesn't report (Craig, 4 Nov

@@ -8,7 +8,7 @@ import type { BoardPick, DraftBoard } from "../../convex/draft/draftBoard";
 import type { CommissionerView } from "../../convex/draft/draftCommissioner";
 import type { DraftList } from "../../convex/draft/draftLists";
 import type { GreyedPlayer, RoomFigure, RoomFigures } from "../../convex/draft/draftPlayers";
-import type { ScoutingSeam } from "../scouting/seam";
+import type { BesideList, ScoutingSeam } from "../scouting/seam";
 import type { Change } from "../shared/refusal";
 
 export type { BoardPick, CommissionerView, DraftBoard, GreyedPlayer, RoomFigure, RoomFigures };
@@ -27,6 +27,8 @@ export type DraftChanges = {
 
 /** The players list is Scouting's (spec/04, The draft room), read the same way. */
 export type DraftSeam = Pick<ScoutingSeam, "usePlayersList"> & {
+  /** The flag of every man out or doubtful, by his code, live (a hook): none while they load. */
+  useFlags(leagueId: Id<"leagues">): BesideList["flags"];
   /** The league's draft, live (a hook): undefined while it loads. */
   useDraft(leagueId: Id<"leagues">): DraftState | undefined;
   /** The board's picks, the reader's team, the pick time and the club maximum, live (a hook):
@@ -83,11 +85,12 @@ export type CommissionerChanges = {
   start(leagueId: Id<"leagues">): Change;
   pause(leagueId: Id<"leagues">): Change;
   resume(leagueId: Id<"leagues">): Change;
-  undo(leagueId: Id<"leagues">): Change;
+  /** Undoes `pick`, the last pick on the board; refused once it isn't the last. */
+  undo(leagueId: Id<"leagues">, pick: number): Change;
   setPickTime(leagueId: Id<"leagues">, pickSeconds: number): Change;
   /** "I'll pick for" a team with no manager, or, with `marked` false, stop. */
   markForCommissioner(leagueId: Id<"leagues">, teamId: Id<"teams">, marked: boolean): Change;
   /** The team on the clock, managed or not, takes the player with this code, filed as his; refused
-   *  once `teamId` is no longer on the clock, so it never lands on the next team (#1477). */
-  pickFor(leagueId: Id<"leagues">, teamId: Id<"teams">, playerCode: number): Change;
+   *  once `teamId` or `pick` is no longer on the clock, so it never lands on another turn (#1477). */
+  pickFor(leagueId: Id<"leagues">, teamId: Id<"teams">, pick: number, playerCode: number): Change;
 };

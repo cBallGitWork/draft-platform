@@ -1,0 +1,146 @@
+import { v, type Infer } from "convex/values";
+import type { Doc } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
+import { MARKS } from "../availability/availabilities";
+import { availability, type sidelineKind } from "../schema";
+import { playerByCode } from "../football/clubs/players";
+import { clubsPlayingIn } from "../football/matches/fixtures";
+import { gameweekStillToPlay } from "../gameweeks/seasonGameweeks";
+
+// Whether a player can play (spec/06, Availability), the admin's setting over the feed's, as every
+// feature reads it: the auto team and the deadline letter only `availabilityOf` (spec/09), and every
+// screen that shows a man `flagOf`. The admin sets it in availability/availability.ts.
+
+export type Availability = Infer<typeof availability>;
+export type SidelineKind = Infer<typeof sidelineKind>;
+
+/** What a feed sends with no flag on him, and what a row from before availability holds until the
+ *  next football sync fills it. */
+export const UNFLAGGED: Availability = "available";
+
+interface PlayerAvailability {
+  /** What counts: the admin's, if he has set one, else the feed's. */
+  availability: Availability;
+  feed: Availability;
+  /** The admin's, or null while he has set none. */
+  set: Availability | null;
+  /** What keeps him out by the admin's pick (S06.16), injury for an out saved before he could pick;
+   *  null unless the admin has him out. */
+  setKind: SidelineKind | null;
+}
+
+/** His availability now, or null for a player the football sync doesn't hold: data gone wrong, which
+ *  each caller says how it takes. */
+export async function availabilityOf(ctx: QueryCtx, code: number): Promise<PlayerAvailability | null> {
+  const player = await playerByCode(ctx, code);
+  return player === null ? null : availabilityFrom(player, await settingOf(ctx, code));
+}
+
+/** His availability from his row and the admin's setting for him, null for none. */
+export function availabilityFrom(
+  player: Pick<Doc<"players">, "availability">,
+  setting: Pick<Doc<"availabilitySettings">, "availability" | "sidelineKind"> | null,
+): PlayerAvailability {
+  const feed = player.availability ?? UNFLAGGED;
+  const set = setting?.availability ?? null;
+  return { availability: set ?? feed, feed, set, setKind: set === "out" ? (setting?.sidelineKind ?? "injury") : null };
+}
+
+/** The availability that counts, as availabilityFrom gives it. */
+type Counting = Pick<PlayerAvailability, "availability" | "setKind">;
+
+/** What the feed has keeping him out, injury where it doesn't say. */
+const feedKindOf = (player: Pick<Doc<"players">, "sidelineKind">): SidelineKind => player.sidelineKind ?? "injury";
+
+/** Whether a man can play, and why not, as every screen shows him (S12.8, S12.9, S16.7). */
+export const playerFlagShape = v.object({
+  availability,
+  /** The feed's reason, "Hamstring Injury - Expected back 22 Nov"; null with none, for a man who is
+   *  available, by the feed or by the admin over it, and for one the admin has out for the other
+   *  thing (S06.16). */
+  availabilityReason: v.union(v.string(), v.null()),
+});
+export type PlayerFlag = Infer<typeof playerFlagShape>;
+
+/** His flag now: the admin's setting over the feed's, with the feed's reason where he may miss out. */
+export async function flagOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" | "availability" | "availabilityReason" | "sidelineKind">): Promise<PlayerFlag> {
+  return flagFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)));
+}
+
+/** His flag as his status chip shows it (S05.58, S05.59): with whether he has no game, in the
+ *  gameweek still to play, as `noGameOf` judges it. */
+export const chipFlagShape = playerFlagShape.extend({ noGame: v.boolean() });
+export type ChipFlag = Infer<typeof chipFlagShape>;
+
+/** His chip's flag now, `clubsPlaying` from `clubsPlayingNext`, read once by the caller. */
+export async function chipFlagOf(
+  ctx: QueryCtx,
+  player: Pick<Doc<"players">, "code" | "clubCode" | "availability" | "availabilityReason" | "sidelineKind">,
+  clubsPlaying: ReadonlySet<number> | null,
+): Promise<ChipFlag> {
+  return chipFlagFrom(await flagOf(ctx, player), player.clubCode, clubsPlaying);
+}
+
+/** His chip's flag from his flag, for a read that holds it already. Pure. */
+export const chipFlagFrom = (flag: PlayerFlag, clubCode: number, clubsPlaying: ReadonlySet<number> | null): ChipFlag => ({
+  ...flag,
+  noGame: noGameOf(flag, clubCode, clubsPlaying),
+});
+
+/** His flag from his row and the availability that counts, for a read that holds both already. The
+ *  feed's reason goes only with what it is for: one the admin has suspended never reads "Hamstring
+ *  Injury" (S06.16). */
+export function flagFrom(player: Pick<Doc<"players">, "availabilityReason" | "sidelineKind">, { availability, setKind }: Counting): PlayerFlag {
+  const forOther = setKind !== null && setKind !== feedKindOf(player);
+  return { availability, availabilityReason: availability === UNFLAGGED || forOther ? null : player.availabilityReason || null };
+}
+
+/** The one mark he carries (S05.57, S05.59), null for none, with the feed's reason where he is out
+ *  or doubtful. */
+export const playerMarkShape = v.object({
+  mark: v.union(...MARKS.map((name) => v.literal(name)), v.null()),
+  reason: playerFlagShape.fields.availabilityReason,
+});
+export type PlayerMark = Infer<typeof playerMarkShape>;
+
+/** His mark from his row, the availability that counts (the admin's over the feed's, from
+ *  availabilityFrom) and the clubs with a match in the gameweek (`clubsPlayingIn`). Out or doubtful
+ *  beats no game when both apply (Craig, 24 Dec 2026, on #2669: "The injury"). One the admin has out
+ *  is injured or suspended as he picked, whatever the feed says (S06.16). Pure. */
+export function markFrom(
+  player: Pick<Doc<"players">, "clubCode" | "availabilityReason" | "sidelineKind">,
+  counting: Counting,
+  clubsPlaying: ReadonlySet<number>,
+): PlayerMark {
+  const { availability, setKind } = counting;
+  const { availabilityReason: reason } = flagFrom(player, counting);
+  if (availability === "out") return { mark: (setKind ?? feedKindOf(player)) === "suspension" ? "suspended" : "injured", reason };
+  if (availability === "doubtful") return { mark: "doubtful", reason };
+  return { mark: noGameOf(counting, player.clubCode, clubsPlaying) ? "noGame" : null, reason: null };
+}
+
+/** Whether his mark is no game (S05.57): able to play, by the availability that counts, and his club
+ *  with no match in the gameweek `clubsPlaying` is for. Never with no gameweek to judge (null). Pure. */
+function noGameOf({ availability }: Pick<PlayerAvailability, "availability">, clubCode: number, clubsPlaying: ReadonlySet<number> | null): boolean {
+  return clubsPlaying !== null && availability === UNFLAGGED && !clubsPlaying.has(clubCode);
+}
+
+/** The clubs with a match in the gameweek still to play (seasonGameweeks.ts), the one every no game
+ *  mark is for (Craig, 24 Dec 2026, on #2669); null once none is left to play, or none is held. */
+export async function clubsPlayingNext(ctx: QueryCtx): Promise<ReadonlySet<number> | null> {
+  const gameweek = await gameweekStillToPlay(ctx);
+  return gameweek === null ? null : clubsPlayingIn(ctx, gameweek);
+}
+
+/** His mark now, reading the admin's setting for him. */
+export async function markOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" | "clubCode" | "availability" | "availabilityReason" | "sidelineKind">, clubsPlaying: ReadonlySet<number>): Promise<PlayerMark> {
+  return markFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)), clubsPlaying);
+}
+
+/** The admin's setting for him, null for none. */
+export function settingOf(ctx: QueryCtx, code: number) {
+  return ctx.db
+    .query("availabilitySettings")
+    .withIndex("by_code", (q) => q.eq("code", code))
+    .unique();
+}

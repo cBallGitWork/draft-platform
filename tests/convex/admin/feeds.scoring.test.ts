@@ -5,8 +5,9 @@
 import { expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { BEHIND_SHOWN, CORRECTIONS_SHOWN } from "../../../convex/admin/feeds";
-import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { HOUR_MS, MINUTE_MS, seasonStartAt, WEEK_MS } from "../../../convex/shared/time";
 import { feedsAt, holdMatch, holdStatus, T0 } from "../../support/convex/feeds.harness";
+import { PREMIER_LEAGUE, SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
 
 /** The correction window until the admin sets one (spec/07). */
@@ -14,7 +15,7 @@ const WINDOW = HOUR_MS;
 
 test("a match still provisional when its window closes is behind, and not before", async () => {
   const t = freshConvex();
-  await holdMatch(t, 1, T0 - 2 * HOUR_MS);
+  await holdMatch(t, 1, T0 - 2 * HOUR_MS, PREMIER_LEAGUE);
   await holdStatus(t, 1, T0);
 
   expect((await feedsAt(t, T0 + WINDOW)).behind).toEqual([]);
@@ -41,6 +42,22 @@ test("a complete match is not behind, and one the football sync doesn't hold is 
   expect((await feedsAt(t, T0 + 2 * HOUR_MS)).behind).toEqual([{ fixtureCode: 2, match: null, fullTimeAt: T0 }]);
 });
 
+test("S20.39: another competition's match past its window is not behind, as no league scores it", async () => {
+  const t = freshConvex();
+  await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode: 1, competition: SCOTTISH, state: "provisional", fullTimeAt: T0, lastReadAt: T0 }));
+  await holdStatus(t, 2, T0);
+
+  expect((await feedsAt(t, T0 + WINDOW + 1)).behind.map((match) => match.fixtureCode)).toEqual([2]);
+});
+
+test("S20.40: a past season's match left short of a man's stats is not behind, as no late stats read it", async () => {
+  const t = freshConvex();
+  await holdStatus(t, 1, seasonStartAt(T0) - 1);
+  await holdStatus(t, 2, T0);
+
+  expect((await feedsAt(t, T0 + WINDOW + 1)).behind.map((match) => match.fixtureCode)).toEqual([2]);
+});
+
 test("past the most the page lists, it lists the longest behind and says more are", async () => {
   const t = freshConvex();
   for (let code = 1; code <= BEHIND_SHOWN + 1; code += 1) await holdStatus(t, code, T0 + code * MINUTE_MS);
@@ -58,7 +75,7 @@ function recordCorrection(t: TestConvex, fixtureCode: number, playerCode: number
 
 test("a correction after the lock shows the player, the match, and the stat as locked and as sent", async () => {
   const t = freshConvex();
-  await holdMatch(t, 1, T0 - 4 * HOUR_MS);
+  await holdMatch(t, 1, T0 - 4 * HOUR_MS, PREMIER_LEAGUE);
   await t.run((ctx) => ctx.db.insert("players", { code: 7, name: "Ndiaye", fullName: "Iliman Ndiaye", clubCode: 11 }));
   await recordCorrection(t, 1, 7, T0);
 
@@ -88,4 +105,24 @@ test("as many corrections as the page lists, and no more, says nothing of more",
   const t = freshConvex();
   for (let index = 0; index < CORRECTIONS_SHOWN; index += 1) await recordCorrection(t, 1, index, T0 + index * MINUTE_MS);
   expect((await feedsAt(t, T0 + HOUR_MS)).moreCorrections).toBe(false);
+});
+
+test("S15.11: a correction is listed for 7 days, then gone", async () => {
+  const t = freshConvex();
+  await recordCorrection(t, 1, 7, T0);
+  await recordCorrection(t, 1, 8, T0 + HOUR_MS);
+  const listedAt = async (now: number) => (await feedsAt(t, now)).corrections.map(({ playerCode }) => playerCode);
+
+  expect(await listedAt(T0 + WEEK_MS - 1)).toEqual([8, 7]);
+  expect(await listedAt(T0 + WEEK_MS)).toEqual([8]);
+  expect(await listedAt(T0 + WEEK_MS + HOUR_MS)).toEqual([]);
+});
+
+test("S15.11: with only older corrections past the ones listed, the page says nothing of more", async () => {
+  const t = freshConvex();
+  for (let index = 0; index <= CORRECTIONS_SHOWN; index += 1) await recordCorrection(t, 1, index, T0 + index * MINUTE_MS);
+  // The oldest of the ones read has had its 7 days, so the one past them has too.
+  const { corrections, moreCorrections } = await feedsAt(t, T0 + MINUTE_MS + WEEK_MS);
+  expect(corrections).toHaveLength(CORRECTIONS_SHOWN - 1);
+  expect(moreCorrections).toBe(false);
 });

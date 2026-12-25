@@ -7,7 +7,7 @@ import { UNEMAILED_KEPT_MS, notEmailedLog, waitingLog } from "../../../convex/le
 import { PRUNE_ORDER } from "../../../convex/admin/runLogs";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
 import { ADMIN, COMMISSIONER, CO_COMMISSIONER, LEAGUE_NAME, type TestConvex, ANN, BOB } from "../../support/convex/leagues.harness";
-import { EMAILS_PER_DAY, startOfNextDay } from "../../../convex/outbound/emailLimit";
+import { OTHER_MAIL_PER_DAY, startOfNextDay } from "../../../convex/outbound/emailLimit";
 import { finishWhatIsDueNow } from "../../support/convex/joining.harness";
 import { fakeResend, sentToday, setSentToday, signInDeployment, type SentEmail } from "../../support/convex/signIn.harness";
 import { elapse, pendingJobs, silenceConsoleError, everyJobRuns } from "../../support/convex/test.harness";
@@ -92,11 +92,11 @@ describe("once it is gone for good, it emails", () => {
 });
 
 describe("past the day's emails (spec/13, #837)", () => {
-  /** The league goes for good with `left` of the day's emails still to send, and what is due then
-   *  runs: nothing waiting for the next day does. */
+  /** The league goes for good with `left` of the day's emails for other mail than sign-in links
+   *  still to send, and what is due then runs: nothing waiting for the next day does. */
   async function goesWithEmailsLeft(left: number) {
     await toTheMomentBeforeItGoes();
-    await setSentToday(t, EMAILS_PER_DAY - left);
+    await setSentToday(t, OTHER_MAIL_PER_DAY - left);
     await elapse(t, 1);
     await finishWhatIsDueNow(t);
   }
@@ -110,7 +110,7 @@ describe("past the day's emails (spec/13, #837)", () => {
     const goneAt = Date.now();
 
     expect(sent).toEqual([]);
-    expect(await sentToday(t)).toBe(EMAILS_PER_DAY);
+    expect(await sentToday(t)).toBe(OTHER_MAIL_PER_DAY);
     expect(await runsToCome()).toEqual([
       { name: getFunctionName(internal.leagues.deletionNotices.send), emails: [CO_COMMISSIONER, ANN, BOB], scheduledTime: startOfNextDay(goneAt) },
     ]);

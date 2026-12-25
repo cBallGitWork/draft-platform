@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
@@ -6,13 +6,14 @@ import { UP_NEXT_EMAIL_OVER_MS } from "../../../convex/draft/draftLetters";
 import { draftOf } from "../../../convex/draft/draftRow";
 import { draftStartRefusals } from "../../../convex/draft/draftStart";
 import { momentIn } from "../../../convex/shared/moments";
-import { letterAsRead } from "../../../convex/mail/letterMoments";
 import { UP_NEXT_SUBJECT as UP_NEXT } from "../../../convex/mail/draftLetterWords";
 import { DAY_MS, HOUR_MS, SECOND_MS } from "../../../convex/shared/time";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
+import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
 import { changeEveryRules, holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { COMMISSIONER, type TestConvex, ANN, BOB, TEAM_1, TEAM_2, freshLeague } from "../../support/convex/leagues.harness";
+import { ADMIN, COMMISSIONER, type TestConvex, ANN, BOB, TEAM_1, TEAM_2, freshLeague, lettersAsRead } from "../../support/convex/leagues.harness";
+import { startingName } from "../../../convex/mail/letterWords";
 import { fakeResend, spendTodaysEmails, type SentEmail } from "../../support/convex/signIn.harness";
 import { silenceConsoleError, silenceConsoleWarn } from "../../support/convex/test.harness";
 
@@ -29,11 +30,8 @@ let sent: SentEmail[];
 const MIDS = [101, 102, 103, 104].map((code) => midfielder(code));
 const [A1, A2, A3, A4] = MIDS.map(({ code }) => code);
 
-const { as, start, pick, pause, resume, pass, read, setPickSeconds, setSquadSize } = draftSteps(() => ({ t, leagueId }));
-const letters = () =>
-  t.run(async (ctx) =>
-    (await ctx.db.query("letters").collect()).map((row) => ({ to: row.to, ...letterAsRead(row, undefined), read: row.readAt !== undefined })),
-  );
+const { as, start, pick, pause, resume, pass, read, setPickSeconds, setSquadSize, commissionerUndo, pickFor } = draftSteps(() => ({ t, leagueId }));
+const letters = () => lettersAsRead(t);
 /** The letters filed since `before` of them were. */
 const lettersSince = async (before: number) => (await letters()).slice(before);
 /** The up-next emails sent, leaving out the harness's sign-in links. */
@@ -59,7 +57,7 @@ describe("you're up next", () => {
         to: ANN,
         // Written out here, as in the draft-over letter below, so the subject's wording stays pinned.
         subject: "You're up next in the draft",
-        body: `${TEAM_1} is on the clock: round 1, pick 1. Make your pick by ${momentIn(now + FIRST_PICK_MS, undefined)}, or the draft picks for you.`,
+        body: `You're on the clock for ${TEAM_1}: round 1, pick 1. Make your pick by ${momentIn(now + FIRST_PICK_MS, undefined)}, or the draft picks for you.`,
         read: false,
       },
     ]);
@@ -79,7 +77,7 @@ describe("you're up next", () => {
       {
         to: BOB,
         subject: UP_NEXT,
-        body: `${TEAM_2} is on the clock: round 1, pick 2. Make your pick by ${momentIn(at + PICK_GAP_MS + FIRST_PICK_MS, undefined)}, or the draft picks for you.`,
+        body: `You're on the clock for ${TEAM_2}: round 1, pick 2. Make your pick by ${momentIn(at + PICK_GAP_MS + FIRST_PICK_MS, undefined)}, or the draft picks for you.`,
         read: false,
       },
     ]);
@@ -145,7 +143,7 @@ describe("the email", () => {
       {
         to: ANN,
         subject: UP_NEXT,
-        text: `${TEAM_1} is on the clock: round 1, pick 1. Make your pick by ${momentIn(now + pickSeconds * SECOND_MS, undefined)}, or the draft picks for you.`,
+        text: `You're on the clock for ${TEAM_1}: round 1, pick 1. Make your pick by ${momentIn(now + pickSeconds * SECOND_MS, undefined)}, or the draft picks for you.`,
       },
     ]);
   });
@@ -189,7 +187,7 @@ describe("the draft over", () => {
     await pick(ANN, A4);
     await pass(PICK_GAP_MS);
 
-    const over ={ subject: "The draft is over", body: "All 4 picks are made, and every squad is drafted.", read: false };
+    const over ={ subject: "The draft is over", body: "All 4 picks are made.", read: false };
     expect(await lettersSince(before)).toEqual([COMMISSIONER, ANN, BOB].map((to) => ({ to, ...over })));
   });
 
@@ -207,10 +205,10 @@ describe("the draft over", () => {
     await pass(PICK_GAP_MS);
 
     expect((await lettersSince(before)).filter(({ to }) => to === COMMISSIONER).map(({ subject, body }) => ({ subject, body }))).toEqual([
-      { subject: "The draft is over", body: "All 4 picks are made, and every squad is drafted." },
+      { subject: "The draft is over", body: "All 4 picks are made." },
       {
         subject: "Scoring starts in gameweek 2",
-        body: "The draft ended after gameweek 1's deadline, so scoring starts in gameweek 2, not 1. Squads and line-ups count from gameweek 2's deadline.",
+        body: "The draft finished after gameweek 1's deadline, so scoring starts in gameweek 2 instead. Squads and line-ups count from its deadline.", // one-home-ok: pins the exact words a manager reads
       },
     ]);
   });
@@ -222,7 +220,7 @@ describe("a pause", () => {
     const before = (await letters()).length;
     await pause();
 
-    const paused = { subject: "The draft is paused", body: `${COMMISSIONER} paused the draft. No pick is made until it resumes.` };
+    const paused = { subject: "The draft is paused", body: `${startingName(COMMISSIONER)} paused the draft.` };
     expect(await lettersSince(before)).toEqual([
       { to: COMMISSIONER, ...paused, read: true },
       { to: ANN, ...paused, read: false },
@@ -237,10 +235,7 @@ describe("a pause", () => {
 
 // Craig, 11 Nov 2026, on #1461: told at once, with no deadline, as his clock starts on resume.
 describe("you're up next while the draft is paused (Craig, 11 Nov 2026, on #1461, S04.14)", () => {
-  const PAUSED_ANN = `${TEAM_1} is up next: round 1, pick 1. The draft is paused; your clock starts when it resumes.`;
-  const undo = async () => (await as(COMMISSIONER)).mutation(api.draft.draftCommissioner.undoPick, { leagueId });
-  const pickFor = async (teamId: Id<"teams">, playerCode: number) =>
-    (await as(COMMISSIONER)).mutation(api.draft.draftPicks.pickFor, { leagueId, teamId, playerCode });
+  const PAUSED_ANN = `You're up next for ${TEAM_1}: round 1, pick 1. The draft is paused; your clock starts when it resumes.`;
 
   test("after the commissioner's undo, goes by letter and email with no deadline, and resuming sends no other", async () => {
     await setPickSeconds(UP_NEXT_EMAIL_OVER_MS / SECOND_MS + 1);
@@ -249,7 +244,7 @@ describe("you're up next while the draft is paused (Craig, 11 Nov 2026, on #1461
     await pass(PICK_GAP_MS);
     await pause();
     const [before, emailsBefore] = [(await letters()).length, upNextEmails().length];
-    await undo();
+    await commissionerUndo();
     await pass(0);
 
     expect((await lettersSince(before)).filter(({ subject }) => subject === UP_NEXT)).toEqual([{ to: ANN, subject: UP_NEXT, body: PAUSED_ANN, read: false }]);
@@ -269,12 +264,14 @@ describe("you're up next while the draft is paused (Craig, 11 Nov 2026, on #1461
     await pickFor(teams[0], A1);
 
     expect((await lettersSince(before)).filter(({ subject }) => subject === UP_NEXT)).toEqual([
-      { to: BOB, subject: UP_NEXT, body: `${TEAM_2} is up next: round 1, pick 2. The draft is paused; your clock starts when it resumes.`, read: false },
+      { to: BOB, subject: UP_NEXT, body: `You're up next for ${TEAM_2}: round 1, pick 2. The draft is paused; your clock starts when it resumes.`, read: false },
     ]);
   });
 });
 
 describe("a start date the draft can't start on", () => {
+  const NOT_STARTED = "The draft didn't start";
+
   test("files the commissioner a letter saying why, and no one else", async () => {
     const startsAt = Date.now() + DAY_MS;
     await (await as(COMMISSIONER)).mutation(api.draft.draftStart.setStart, { leagueId, startsAt });
@@ -287,10 +284,61 @@ describe("a start date the draft can't start on", () => {
     expect(await lettersSince(before)).toEqual([
       {
         to: COMMISSIONER,
-        subject: "The draft didn't start",
-        body: `The draft was set to start on ${momentIn(startsAt, undefined)}, but couldn't. ${draftStartRefusals.noSquadSize} It waits for you to press start or set a new date.`,
+        subject: NOT_STARTED,
+        body: `The draft was due to start on ${momentIn(startsAt, undefined)} but couldn't. ${draftStartRefusals.noSquadSize} Press start or set a new date.`, // one-home-ok: pins the exact words a manager reads
         read: false,
       },
     ]);
+  });
+
+  describe("as it came while the league was being deleted", () => {
+    const setStart = async (startsAt: number) => (await as(COMMISSIONER)).mutation(api.draft.draftStart.setStart, { leagueId, startsAt });
+
+    test.each([COMMISSIONER, ADMIN])("files the commissioner the letter once %s undoes that, and no manager; the date stays cleared", async (deleter) => {
+      silenceConsoleWarn();
+      const startsAt = Date.now() + HOUR_MS;
+      await setStart(startsAt);
+      await deletes(t, deleter, leagueId);
+      const before = (await letters()).length;
+      await pass(2 * HOUR_MS);
+      expect(await lettersSince(before)).toEqual([]);
+
+      await undoes(t, deleter, leagueId);
+      const since = await lettersSince(before);
+      expect(since.filter(({ subject }) => subject === NOT_STARTED)).toEqual([
+        {
+          to: COMMISSIONER,
+          subject: NOT_STARTED,
+          body: `The draft was due to start on ${momentIn(startsAt, undefined)} but couldn't. The league was being deleted. Press start or set a new date.`, // one-home-ok: pins the exact words a manager reads
+          read: false,
+        },
+      ]);
+      expect(since.map(({ to }) => to)).not.toContain(ANN);
+      expect(await read()).toMatchObject({ status: "waiting", startsAt: null });
+    });
+
+    test("files nothing when undone before the date, and the draft starts on it", async () => {
+      await setStart(Date.now() + 2 * HOUR_MS);
+      await deletes(t, COMMISSIONER, leagueId);
+      await pass(HOUR_MS);
+      await undoes(t, COMMISSIONER, leagueId);
+      await pass(HOUR_MS);
+
+      expect((await read()).status).toBe("live");
+      expect((await letters()).map(({ subject }) => subject)).not.toContain(NOT_STARTED);
+    });
+
+    test("undone as the date comes, before the start runs, waits too rather than starting after the letter", async () => {
+      silenceConsoleWarn();
+      const startsAt = Date.now() + HOUR_MS;
+      await setStart(startsAt);
+      await deletes(t, COMMISSIONER, leagueId);
+      vi.setSystemTime(startsAt);
+      await undoes(t, COMMISSIONER, leagueId);
+      await pass(HOUR_MS);
+
+      expect(await read()).toMatchObject({ status: "waiting", startsAt: null });
+      expect((await letters()).filter(({ subject }) => subject === NOT_STARTED)).toHaveLength(1);
+    });
   });
 });

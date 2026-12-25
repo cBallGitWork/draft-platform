@@ -34,7 +34,8 @@ GO_WORDS = re.compile(
     r"file (it|them|that|these|those|all|both|the rest|an issue|issues)|"
     # "post" files too: Craig's "Post it" was refused, 16 Nov 2026 (#2459)
     r"post (it|them|that|these|those|all|both|the rest|the run|an issue|issues)|"
-    r"ship|merge (it|them|that|this|these|those|the|a|an|now|#\d+)|open (a|the) (pr|pull request)|start (it|them|the build|building)|run it|make it|create|"
+    # "both" or "all" after merge: Craig's "merge both" was refused, 2 Dec 2026; a number or "pr" is BARE_MERGE's
+    r"ship|merge (it|them|that|this|these|those|the|a|an|now|both|all|https://github\.com/)|open (a|the) (pr|pull request)|start (it|them|the build|building)|run it|make it|create|"
     r"sort it|set it up|set up|implement|land|label it|fix (it|that|them|those|the|this|all|everything|where|what)|"
     r"just do|get on with|crack on|carry on|proceed|"
     # Craig's go-aheads it missed, 5 Nov 2026 (#1228): "get as many features done as you can", "fix where we can"
@@ -47,6 +48,12 @@ GO_WORDS = re.compile(
 # a whole message that only says yes to Claude's "shall I file these?" (6 Nov 2026: a bare "File" was
 # refused as talk, and Craig had to say "File them (this is silly)")
 BARE_GO = re.compile(r"^\W*(file|yes|yes please|go|go on)\W*$", re.I)
+# a line that only names what to merge: "merge pr", "merge 3141 please", "merge 2847 and 2858" (refused, 2 Dec 2026). In a
+# longer sentence a number or "pr" after merge is talk: "merge 3 times a day is slow" (Craig, 10 Dec 2026, #2978)
+# "merge" with nothing after it names nothing, so it isn't one.
+MERGE_NUMBERS = r"#?\d+(?:(?: *, *| +and +| *& *| +)#?\d+)*"
+BARE_MERGE = re.compile(rf"^[^\w\n]*(?:(?:ok|okay|please|now|then|and),? +)?merge +(?:(?:the +)?prs?(?: +{MERGE_NUMBERS})?|{MERGE_NUMBERS})"
+                        r"(?: *,? *\b(?:please|now))*[^\w\n]*$", re.I | re.M)
 # a message that opens with a go (9 Nov 2026, all refused: "file answers", "yes but multiple workflows in one
 # go"): "file" and an object, unless the object is followed by a verb ("file naming is odd" is talk), or "yes"
 OPENS_WITH_GO = re.compile(
@@ -72,7 +79,7 @@ def go_said(prompt):
 
 
 def reads_as_go(prompt):
-    return bool(GO_WORDS.search(prompt) or BARE_GO.match(prompt) or OPENS_WITH_GO.match(prompt)
+    return bool(GO_WORDS.search(prompt) or BARE_GO.match(prompt) or BARE_MERGE.search(prompt) or OPENS_WITH_GO.match(prompt)
                 or NUMBERED_ANSWERS.match(prompt) or SLASH_COMMAND.match(prompt))
 
 

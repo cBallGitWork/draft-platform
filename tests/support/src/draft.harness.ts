@@ -8,9 +8,10 @@ import { MINUTE_MS, SECOND_MS } from "../../../convex/shared/time";
 import type { CommissionerChanges, CommissionerView, DraftBoard, DraftChanges, DraftListChanges, DraftLists, DraftSeam, DraftState, GreyedPlayer, RoomFigures } from "../../../src/draft/seam";
 import { ARSENAL } from "../convex/footballRows.harness";
 import { fakeScouting } from "./scouting.harness";
+import { serverStore } from "./serverStore";
 
 /** Three teams in the draft order, Team 2 the reader's. */
-export const draftOrder = ["Team 1", "Team 2", "Team 3"].map((name, index) => ({ teamId: `team-${index + 1}` as Id<"teams">, name }));
+export const draftOrder = ["Team 1", "Team 2", "Team 3"].map((name, index) => ({ teamId: `team-${index + 1}` as Id<"teams">, name, managerName: null }));
 export const YOUR_TEAM = draftOrder[1].teamId;
 
 /** A draft of three teams over two rounds, waiting for the commissioner to press start. */
@@ -38,7 +39,7 @@ export function liveDraft({ picksMade = 1, rounds = 2, paused = false, afterBrea
 
 /** No picks yet or traded, the reader's team Team 2, 90 seconds a pick, off auto-pick with no
  *  timeouts of 2. */
-export const emptyBoard: DraftBoard = { picks: [], yourTeamId: YOUR_TEAM, pickSeconds: 90, yourAutoPick: { on: false, timeouts: 0, limit: 2 }, tradedPicks: [], maxPerClub: null };
+export const emptyBoard: DraftBoard = { picks: [], yourTeamId: YOUR_TEAM, pickSeconds: 90, yourAutoPick: { on: false, timeouts: 0, limit: 2 }, tradedPicks: [], maxPerClub: null, lastPickAt: null };
 
 /** A player on the reader's queue or do-not-draft list, as the server sends him. */
 export const draftListed = (code: number, name: string): DraftLists["queue"][number] => ({
@@ -68,6 +69,8 @@ export type DraftData = {
   players?: readonly ListedPlayer[];
   greyed?: readonly GreyedPlayer[];
   figures?: RoomFigures;
+  /** Every man out or doubtful, by his code. */
+  flags?: ReturnType<DraftSeam["useFlags"]>;
   /** The reader's queue, by code, first choice first, when `lists` isn't given. */
   queue?: readonly number[];
   pickAnswer?: string | null;
@@ -82,6 +85,13 @@ export type DraftData = {
 /** No player ranked, priced or counted. */
 export const noFigures: RoomFigures = { players: [], lastSeason: null, statsSeason: null };
 
+/** Each of `players` level on the ranking, so the list falls back to names, unpriced and with no
+ *  stats: every one has a position, so the list shows him (S04.34). */
+const blankFigures = (players: readonly ListedPlayer[]): RoomFigures => ({
+  ...noFigures,
+  players: players.map(({ code }) => ({ code, rank: 1, lastSeasonPoints: null, overview: { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 } })),
+});
+
 export function fakeDraft({
   draft = waitingDraft,
   board = emptyBoard,
@@ -89,7 +99,8 @@ export function fakeDraft({
   loading = false,
   players = [],
   greyed = [],
-  figures = noFigures,
+  figures = blankFigures(players),
+  flags = new Map(),
   queue = [],
   pickAnswer = null,
   lists,
@@ -98,6 +109,7 @@ export function fakeDraft({
   commissioner = commissionerView,
   greyedOnTheClock = [],
 }: DraftData = {}) {
+  const held = serverStore(draft);
   const answer = async () => refusal ?? null;
   const draftChanges = { makePick: vi.fn<DraftChanges["makePick"]>(() => Promise.resolve(pickAnswer)), undoMyPick: vi.fn<DraftChanges["undoMyPick"]>(answer) };
   const commissionerChanges = {
@@ -129,12 +141,15 @@ export function fakeDraft({
           doNotDraft: [],
         };
   return {
-    useDraft: vi.fn<DraftSeam["useDraft"]>(() => (loading ? undefined : draft)),
+    useDraft: vi.fn<DraftSeam["useDraft"]>(() => held.use((now) => (loading ? undefined : now))),
+    /** The draft the server holds from now on. */
+    serverHolds: held.set,
     useBoard: vi.fn<DraftSeam["useBoard"]>(() => (loading ? undefined : board)),
     useInMenu: vi.fn<DraftSeam["useInMenu"]>(() => inMenu),
     usePlayersList: fakeScouting({ players }).usePlayersList,
     useGreyedOut: vi.fn<DraftSeam["useGreyedOut"]>(() => greyed),
     useFigures: vi.fn<DraftSeam["useFigures"]>(() => figures),
+    useFlags: vi.fn<DraftSeam["useFlags"]>(() => flags),
     useLists: vi.fn<DraftSeam["useLists"]>(() => (loading ? undefined : yourLists)),
     useDraftChanges: () => draftChanges,
     useCommissioner: vi.fn<DraftSeam["useCommissioner"]>(() => commissioner),

@@ -5,7 +5,6 @@
 
 import {
   DEPLOYED_FUNCTION,
-  DEPLOY_KEY_PREFIX,
   DEPLOY_KEY_SETTING,
   LIVE_DOMAIN,
   LIVE_SENDER,
@@ -13,6 +12,7 @@ import {
   MANUAL_TRIGGER,
   POSITIONS_SYNC_LATEST,
   POSITIONS_SYNC_RUN,
+  PROD_KEY_PREFIX,
   SETTING,
   VERCEL_PRODUCTION,
   VERCEL_PROJECT,
@@ -120,7 +120,7 @@ const VERCEL_STEPS = [
         throw new Error(`Vercel holds ${DEPLOY_KEY_SETTING} for ${elsewhere.join(", ")} too: remove it there, in the project's settings`);
       }
       if (targets.includes(VERCEL_PRODUCTION)) return ALREADY_DONE;
-      const key = await pastedKey(setup, "Paste the Convex production deploy key (it won't show): ", DEPLOY_KEY_PREFIX);
+      const key = await pastedKey(setup, "Paste the Convex production deploy key (it won't show): ", PROD_KEY_PREFIX);
       await setup.tools.vercel.addEnv(DEPLOY_KEY_SETTING, VERCEL_PRODUCTION, key);
       return DONE;
     },
@@ -142,7 +142,7 @@ const POSITIONS_STEP = {
     if (ranWell(await setup.tools.convex.run(POSITIONS_SYNC_LATEST))) return ALREADY_DONE;
     await setup.tools.convex.run(POSITIONS_SYNC_RUN, MANUAL_TRIGGER);
     const [newest] = await setup.tools.convex.run(POSITIONS_SYNC_LATEST);
-    if (!newest?.outcome.ok) throw new Error(`the sync ran but failed: ${newest?.outcome.error ?? "it left no row"}`);
+    if (!newest?.outcome.ok) throw new Error(`the sync ran but failed: ${newest?.outcome.error ?? "it left no row, as when SPORTMONKS_API_TOKEN isn't set on the live deployment"}`);
     return DONE;
   },
 };

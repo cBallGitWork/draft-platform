@@ -9,15 +9,18 @@ import { useMemo, useSyncExternalStore } from "react";
 import { cardRolesOf, pricedMatch } from "../../../convex/lineup/roleCardShape";
 import { FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
 import { FIRST_RUNS } from "../../../convex/scoring/draftedRoleRuns";
-import { lineupProblems } from "../../../convex/lineup/lineup";
+import { lineupProblems, NOT_CLASSIC } from "../../../convex/lineup/lineup";
 import { PLANS_KEPT, planRefusals, problemWords } from "../../../convex/lineup/lineupWords";
-import { CLUB_COLOURS } from "../../../convex/football/clubColours";
+import { CLUB_COLOURS } from "../../../convex/football/clubs/clubColours";
 import { areasOf, cellsOf, LANES, type Cell } from "../../../convex/lineup/pitch";
 import { everyRoleOf } from "../../../convex/lineup/roles";
 import { NO_DATA, UNSURE, type RoleStars } from "../../../convex/stars/starsShape";
+import type { ChipFlag } from "../../../convex/shared/playerAvailability";
 import type { Position } from "../../../convex/positions/positionTables";
 import { classicFormationsOf, FIRST_RULES, instructionsOf } from "../../../convex/rules/firstRules";
 import { keptOrSwitched } from "../../../convex/lineup/instructions";
+import { instructionPointsOf } from "../../../convex/lineup/instructionsWords";
+import { FIRST_INSTRUCTION_SCORING } from "../../../convex/scoring/draftedInstructionScoring";
 import { nextByDeadlines } from "../../../convex/gameweeks/nextGameweek";
 import { previewAtLimits, previewGameMode, previewGameweek, previewSaves } from "../../shared/preview";
 import { previewSeason } from "../../shared/previewDraw";
@@ -89,18 +92,18 @@ function previewStars(playerCode: number, positions: readonly Position[]): RoleS
   }));
 }
 
-/** Saka's made-up FPL news, which his card's preview (../../playerCard/preview.ts) shows too, as he
- *  is the same player there. */
-export const PREVIEW_SAKA_NEWS = "Hamstring injury - 75% chance of playing";
-/** FPL's news on two of them, made up: Saka, a starter, doubtful, and Watkins, on the bench, out. */
-const NEWS = new Map([
-  [1, { news: PREVIEW_SAKA_NEWS, chanceOfPlaying: 75 }],
-  [PREVIEW_UNPLAYED, { news: "Hamstring injury - Expected back 22 Nov", chanceOfPlaying: 0 }],
+const AVAILABLE: ChipFlag = { availability: "available", availabilityReason: null, noGame: false };
+/** Three of them flagged, made up: Saka, a starter the admin has doubtful, Watkins, on the bench,
+ *  out as Sportmonks says it, and Mbeumo, on the bench, with no game (S05.57). */
+const FLAGS = new Map<number, ChipFlag>([
+  [1, { availability: "doubtful", availabilityReason: "Hamstring Injury", noGame: false }],
+  [PREVIEW_UNPLAYED, { availability: "out", availabilityReason: "Knee Injury - Expected back 22 Nov", noGame: false }],
+  [17, { ...AVAILABLE, noGame: true }],
 ]);
 /** The first lineup's starters, in the pitch's order, for League home's preview. */
 export const previewStarterCodes = PLAYERS.flatMap(([playerCode, , , , cell]) => (cell === null ? [] : [playerCode]));
-/** FPL's chance he plays next round, null with no news on him. */
-export const previewChanceOf = (playerCode: number) => NEWS.get(playerCode)?.chanceOfPlaying ?? null;
+/** Whether a preview player can play, and why not, or has no game, the same on every screen. */
+export const previewFlagOf = (playerCode: number): ChipFlag => FLAGS.get(playerCode) ?? AVAILABLE;
 
 // Squad numbers are made up too: each player wears his place in the list, Watkins none yet (#13).
 const squad = PLAYERS.map(([playerCode, name, clubShortName, positions], index) => ({
@@ -113,8 +116,9 @@ const squad = PLAYERS.map(([playerCode, name, clubShortName, positions], index) 
   flagged: [],
   number: playerCode === PREVIEW_UNPLAYED ? null : index + 1,
   stars: previewStars(playerCode, positions),
-  availability: "available" as const,
-  news: NEWS.get(playerCode)?.news ?? null,
+  ...previewFlagOf(playerCode),
+  // Watkins has played nothing yet, so he carries the no-minutes tag (spec/05 `S05.83`).
+  notPlaying: playerCode === PREVIEW_UNPLAYED,
 }));
 /** The squad, for the Squad tab's preview (../preview.ts), so both tabs show the same players. */
 export const previewSquad = squad;
@@ -122,6 +126,8 @@ const positionsOf = new Map(squad.map(({ playerCode, positions }) => [playerCode
 const nameOf = (playerCode: number) => squad.find((member) => member.playerCode === playerCode)!.name;
 
 const instructions = [...instructionsOf(FIRST_RULES)];
+/** The first instructions' points, as the site's scoring holds them once they go in (spec/05 `S05.84`). */
+const instructionPoints = instructionPointsOf({ ...FIRST_SCORING_WITH_ROLES, instructions: [...FIRST_INSTRUCTION_SCORING] });
 
 const tacticsWith = ({ starters, bench, classicFormation, instructions: picked }: EditedLineup): Tactics => ({
   kind: "open",
@@ -145,6 +151,7 @@ const tacticsWith = ({ starters, bench, classicFormation, instructions: picked }
   },
   mode: previewGameMode,
   runs: [...FIRST_RUNS],
+  instructionPoints,
 });
 
 /** The first lineup, each starter in his cell, then the bench: the matchup's preview plays it. */
@@ -163,7 +170,7 @@ const subscribe = (listener: () => void) => {
 
 const changes = {
   save: previewSaves(async (_leagueId: unknown, lineup: EditedLineup) => {
-    const problems = lineupProblems(lineup, positionsOf, { areaLimits: FIRST_RULES.areaLimits });
+    const problems = lineupProblems(lineup, positionsOf, { areaLimits: FIRST_RULES.areaLimits, mode: NOT_CLASSIC });
     if (problems.length > 0) return problems.map((problem) => problemWords(problem, nameOf)).join(" ");
     tactics = tacticsWith(lineup);
     for (const listener of listeners) listener();

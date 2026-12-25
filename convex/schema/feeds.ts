@@ -1,30 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { failureEmailKindValidator, feedValidator } from "../shared/feedSchedule";
-import { failure } from "./football";
-
-/** What one read of a feed found: a count of what came back, or why it failed. */
-export const feedOutcome = v.union(
-  v.object({ ok: v.literal(true), count: v.number() }),
-  failure,
-);
-
-export const feedCheckTrigger = v.union(v.literal("manual"), v.literal("timer"));
-
-// One row per run of feeds.check (issue #7): proof that Convex reaches both feeds,
-// and, for a "timer" run, that a scheduled function fired with nobody watching.
-export const feedCheckFields = {
-  trigger: feedCheckTrigger,
-  scheduledFor: v.optional(v.number()),
-  ranAt: v.number(),
-  fplPlayers: feedOutcome,
-  plFixtures: feedOutcome,
-  arsenalSquadNumbers: feedOutcome,
-};
-
-export const feedCheckTables = {
-  feedChecks: defineTable(feedCheckFields),
-};
+import { failureEmailKindValidator, feedValidator, leagueJobValidator } from "../football/feed/feedSchedule";
 
 // When the admin was last emailed that each feed failed (#319, spec/15), or that the football feed
 // skipped a league (#980): one row a kind, so he
@@ -36,6 +12,15 @@ export const feedFailureEmailTables = {
     "by_feed_and_competition",
     ["feed", "competition"],
   ),
+};
+
+// When the admin was last emailed that a league job failed in a league (#2874): one row a job and
+// league, so he hears at most once a day for each, as a feed's failure does (admin/leagueJobEmails.ts).
+export const leagueJobEmailTables = {
+  leagueJobFailureEmails: defineTable({ leagueId: v.id("leagues"), job: leagueJobValidator, emailedAt: v.number() }).index("by_leagueId_and_job", [
+    "leagueId",
+    "job",
+  ]),
 };
 
 // Each feed's status as the feeds page shows it (spec/15, #2500), kept as each run is logged

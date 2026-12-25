@@ -45,31 +45,33 @@ export async function rowsToChange(t: TestConvex, leagueId: Id<"leagues">) {
   const offerId = await t.run((ctx) =>
     ctx.db.insert("tradeOffers", { leagueId, fromTeamId: annsTeam._id, toTeamId: teams[1]._id, gives: [1], gets: [], by: ANN, madeAt: Date.now() }),
   );
-  /** ANN's ask to be commissioner, written straight in: the league has one, so she couldn't ask. */
-  const askId = await t.run((ctx) => ctx.db.insert("commissionerAsks", { leagueId, email: ANN }));
-  return { leagueId, annsTeam, otherTeam: teams[1], inviteId, requestId, revision, reversedTeamIds, claimId, offerId, askId };
+  return { leagueId, annsTeam, otherTeam: teams[1], inviteId, requestId, revision, reversedTeamIds, claimId, offerId };
 }
 
 /** A call of each public mutation given a league that would change it, by whoever might be let
  *  in to make it, keyed by its name in `mutationsGivenALeague`. */
 export function changesTo(
   { admin, ann, commissioner }: Callers,
-  { leagueId, annsTeam, otherTeam, inviteId, requestId, revision, reversedTeamIds, claimId, offerId, askId }: RowsToChange,
+  { leagueId, annsTeam, otherTeam, inviteId, requestId, revision, reversedTeamIds, claimId, offerId }: RowsToChange,
 ): Record<string, () => Promise<unknown>> {
   return {
     "leagues/leagues:setMaxTeams": () => admin.mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 6 }),
     "leagues/leagues:nameCommissioner": () => admin.mutation(api.leagues.leagues.nameCommissioner, { leagueId, email: ANN }),
     "leagues/leagues:nameCoCommissioner": () => admin.mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: null }),
     "leagues/leagues:stepDown": () => commissioner.mutation(api.leagues.leagues.stepDown, { leagueId }),
+    "leagues/leagues:stepDownAsCoCommissioner": () => ann.mutation(api.leagues.leagues.stepDownAsCoCommissioner, { leagueId }),
+    "leagues/leagues:handOnSetUp": () => commissioner.mutation(api.leagues.leagues.handOnSetUp, { leagueId, email: NEWCOMER }),
     "leagues/teams:addManager": () => admin.mutation(api.leagues.teams.addManager, { leagueId, email: NEWCOMER }),
     "leagues/teams:removeManager": () => admin.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam._id }),
     "leagues/teams:rename": () => ann.mutation(api.leagues.teams.rename, { teamId: annsTeam._id, name: "Saka Potatoes" }),
     "leagues/teams:setColours": () => ann.mutation(api.leagues.teams.setColours, { teamId: annsTeam._id, colours: ["red"] }),
     "leagues/teams:leave": () => ann.mutation(api.leagues.teams.leave, { leagueId }),
     "leagues/commissionerAsks:ask": () => ann.mutation(api.leagues.commissionerAsks.ask, { leagueId }),
-    "leagues/commissionerAsks:approve": () => admin.mutation(api.leagues.commissionerAsks.approve, { askId }),
-    "leagues/commissionerAsks:refuseAsk": () => admin.mutation(api.leagues.commissionerAsks.refuseAsk, { askId }),
+    "leagues/commissionerAsks:vote": () => ann.mutation(api.leagues.commissionerAsks.vote, { leagueId, choice: "for" }),
     "leagues/leagueDeletion:deleteLeague":() => admin.mutation(api.leagues.leagueDeletion.deleteLeague, { leagueId }),
+    "admin/testLeague:signInAs": () => admin.mutation(api.admin.testLeague.signInAs, { teamId: otherTeam._id }),
+    "admin/testMode:resetLeague": () => admin.mutation(api.admin.testMode.resetLeague, { leagueId }),
+    "admin/testMode:nextWaiverRun": () => admin.mutation(api.admin.testMode.nextWaiverRun, { leagueId }),
     "joining/invites:send": () => admin.mutation(api.joining.invites.send, { leagueId, email: NEWCOMER }),
     "joining/invites:resend": () => admin.mutation(api.joining.invites.resend, { inviteId }),
     "joining/invites:cancel": () => admin.mutation(api.joining.invites.cancel, { inviteId }),
@@ -90,9 +92,9 @@ export function changesTo(
     "draft/draftPicks:makePick": () => ann.mutation(api.draft.draftPicks.makePick, { leagueId, pick: 1, playerCode: 1 }),
     "draft/autoPickSwitch:takeControlBack": () => ann.mutation(api.draft.autoPickSwitch.takeControlBack, { leagueId }),
     "draft/autoPickSwitch:turnOn": () => ann.mutation(api.draft.autoPickSwitch.turnOn, { leagueId }),
-    "draft/draftPicks:pickFor": () => admin.mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: annsTeam._id, playerCode: 1 }),
+    "draft/draftPicks:pickFor": () => admin.mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: annsTeam._id, pick: 1, playerCode: 1 }),
     "draft/pickWindow:undoMyPick": () => ann.mutation(api.draft.pickWindow.undoMyPick, { leagueId }),
-    "draft/draftCommissioner:undoPick": () => admin.mutation(api.draft.draftCommissioner.undoPick, { leagueId }),
+    "draft/draftCommissioner:undoPick": () => admin.mutation(api.draft.draftCommissioner.undoPick, { leagueId, pick: 1 }),
     "draft/draftCommissioner:setPickTime": () => admin.mutation(api.draft.draftCommissioner.setPickTime, { leagueId, pickSeconds: 60 }),
     "draft/draftCommissioner:markForCommissioner": () =>
       admin.mutation(api.draft.draftCommissioner.markForCommissioner, { leagueId, teamId: annsTeam._id, marked: true }),
@@ -113,6 +115,7 @@ export function changesTo(
     "waivers/waiverClaims:withdraw": () => ann.mutation(api.waivers.waiverClaims.withdraw, { leagueId, claimId }),
     "waivers/waiverClaims:rank": () => ann.mutation(api.waivers.waiverClaims.rank, { leagueId, claimIds: [claimId] }),
     "waivers/waiverClaims:changeDrop": () => ann.mutation(api.waivers.waiverClaims.changeDrop, { leagueId, claimId, dropCode: null }),
+    "waivers/waiverRunNow:runNow": () => commissioner.mutation(api.waivers.waiverRunNow.runNow, { leagueId }),
     "trades/tradeOffers:offer": () =>
       ann.mutation(api.trades.tradeOffers.offer, { leagueId, toTeamId: otherTeam._id, gives: [1], gets: [], note: null }),
     "trades/tradeOffers:accept": () => ann.mutation(api.trades.tradeOffers.accept, { leagueId, offerId }),

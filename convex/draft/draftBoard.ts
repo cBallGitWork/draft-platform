@@ -1,12 +1,11 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
 import { cardOpensAt } from "../playerCard/cardPoints";
-import { positionsNow } from "../positions/playerPositions";
 import { draftRulesOf } from "../rules/firstRules";
 import { latestRules } from "../rules/rulesHistory";
 import { position, tradedPick } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
-import { clubsByCode, playerByCode } from "../shared/players";
+import { clubsByCode, playerByCode } from "../football/clubs/players";
 import { pickSecondsOf } from "./draftPickTime";
 import { draftIsOver, draftOf } from "./draftRow";
 import { isOnAutoPick, timeoutCountOf } from "./draftTimeouts";
@@ -19,7 +18,7 @@ import { isOnAutoPick, timeoutCountOf } from "./draftTimeouts";
 
 /** A pick on the board: its number, the team that made it, whether the draft made it (auto-pick,
  *  marked "auto" for the whole league; Craig, 5 Nov 2026, on #1100), and the player it took, with
- *  his club's short name and his main position now (cardOpensAt); `player` is null for one the football data no
+ *  his club's short name and his main position when he was drafted (cardOpensAt; `S04.27`); `player` is null for one the football data no
  *  longer holds (#323). */
 const boardPick = v.object({
   pick: v.number(),
@@ -49,12 +48,14 @@ const draftBoard = v.object({
    *  draftPlayers.ts `figures`, as this already reads the draft's row, which every pick writes
    *  (#1537). */
   maxPerClub: v.union(v.number(), v.null()),
+  /** When the last pick was made, for a slow draft's "Last pick" line; null before the first. */
+  lastPickAt: v.union(v.number(), v.null()),
 });
 export type DraftBoard = Infer<typeof draftBoard>;
 
 /** The board as everyone in the league reads it: every pick made, first first, the caller's team,
- *  the draft's pick time and timeout limit, the league's latest (#1439), the picks traded, and the
- *  club maximum.
+ *  the draft's pick time and timeout limit, the league's latest (#1439), the picks traded, the
+ *  club maximum and when the last pick was made.
  *  It takes no minute, so the draft room doesn't blank as the minute turns (#1531). */
 export const ofLeague = query({
   args: { leagueId: v.id("leagues") },
@@ -65,14 +66,13 @@ export const ofLeague = query({
       .query("draftPicks")
       .withIndex("by_leagueId_and_pick", (q) => q.eq("leagueId", leagueId))
       .collect();
-    const positionsOf = await positionsNow(ctx, leagueId);
     const clubs = clubsByCode(ctx);
     const picks = await Promise.all(
-      rows.map(async ({ pick, teamId, playerCode, auto }) => {
+      rows.map(async ({ pick, teamId, playerCode, auto, positions }) => {
         const made = { pick, teamId, auto: auto === true };
         const player = await playerByCode(ctx, playerCode);
         if (player === null) return { ...made, player: null };
-        const [club, positions] = await Promise.all([clubs(player.clubCode), positionsOf(player.code)]);
+        const club = await clubs(player.clubCode);
         return { ...made, player: { code: player.code, name: player.name, clubShortName: club.shortName, position: cardOpensAt(positions) } };
       }),
     );
@@ -87,7 +87,7 @@ export const ofLeague = query({
       const timeouts = draft?.timeouts;
       yourAutoPick = { on: isOnAutoPick(timeouts, team._id), timeouts: timeoutCountOf(timeouts, team._id), limit: draftRules.timeoutsBeforeAutoPick };
     }
-    return { picks, yourTeamId: team?._id ?? null, pickSeconds: pickSecondsOf(draft, draftRules), yourAutoPick, tradedPicks: draft?.tradedPicks ?? [], maxPerClub: squad?.maxPerClub ?? null };
+    return { picks, yourTeamId: team?._id ?? null, pickSeconds: pickSecondsOf(draft, draftRules), yourAutoPick, tradedPicks: draft?.tradedPicks ?? [], maxPerClub: squad?.maxPerClub ?? null, lastPickAt: rows.at(-1)?.at ?? null };
   },
 });
 

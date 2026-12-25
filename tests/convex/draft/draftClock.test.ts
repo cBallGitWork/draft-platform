@@ -61,8 +61,8 @@ describe("the clock", () => {
     await pass(1);
     const at = Date.now();
     expect(await picks()).toEqual([{ pick: 1, teamId: teams[0], playerCode: A1, at }]);
-    expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerAssigned")).toEqual([
-      { by: ANN, kind: "playerAssigned", playerCode: A1, playerName: "Player 101", teamId: teams[0], teamName: teamNumbered(1) },
+    expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerDrafted")).toEqual([
+      { by: ANN, kind: "playerDrafted", playerCode: A1, playerName: "Player 101", teamId: teams[0], teamName: teamNumbered(1) },
     ]);
     expect(await read()).toMatchObject({ onTheClock: { pick: 2, teamId: teams[1] }, clock: { startsAt: at + PICK_GAP_MS, endsAt: at + PICK_GAP_MS + FIRST_PICK_MS } });
   });
@@ -127,7 +127,7 @@ describe("the draft's pick", () => {
     await pass(0);
 
     expect(await picks()).toEqual([{ pick: 1, teamId: teams[0], playerCode: A1, at: now }]);
-    expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerAssigned")).toMatchObject([{ by: COMMISSIONER, teamId: teams[0] }]);
+    expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerDrafted")).toMatchObject([{ by: COMMISSIONER, teamId: teams[0] }]);
     expect(await read()).toMatchObject({ onTheClock: { pick: 2, teamId: teams[1] }, clock: { startsAt: now + PICK_GAP_MS } });
   });
 
@@ -204,6 +204,24 @@ describe("after the site was down", () => {
 
     expect(await read()).toMatchObject({ onTheClock: { pick: 1 }, clock: { afterBreak: true } });
     expect(await newLetterSubjects(before)).toEqual([]);
+  });
+
+  // Not a second letter: the one he is owed for the pick before his, held for its 10 seconds (#1458).
+  test("S04.22 a manager whose turn came in the outage gets one up-next letter, with the restarted clock's deadline", async () => {
+    await start();
+    await pick(ANN, A1);
+    const before = await letterCount();
+    siteDown(OUTAGE_MS);
+    await pass(PICK_GAP_MS);
+    const endsAt = Date.now() + FIRST_PICK_MS;
+
+    expect(await read()).toMatchObject({ onTheClock: { pick: 2 }, clock: { endsAt, afterBreak: true } });
+    expect(await newLetterSubjects(before)).toEqual([UP_NEXT_SUBJECT]);
+    const upNext = await t.run(async (ctx) => (await ctx.db.query("letters").collect()).at(-1));
+    expect(upNext?.moments).toEqual([endsAt]);
+
+    await pass(FIRST_PICK_MS);
+    expect((await picks()).map(({ playerCode }) => playerCode)).toEqual([A1, A2]);
   });
 
   test("S04.22 the restarted clock runs out as any other: the pick is made, a timeout counted, and the next clock is no longer after a break", async () => {

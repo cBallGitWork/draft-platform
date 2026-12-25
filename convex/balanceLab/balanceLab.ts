@@ -1,10 +1,12 @@
+import { HELD_STATS } from "../football/feed/sportmonksPlayerStats";
 import { FIRST_INSTRUCTIONS, shapeAllows } from "../lineup/instructions";
 import { STARTER_COUNT } from "../lineup/lineup";
-import { positionOfSlot, type Cell, type SlotPosition } from "../lineup/pitch";
+import { AREA_OF_POSITION, WIDE_LANES, type Cell, type Lane, type SlotPosition } from "../lineup/pitch";
 import { DEFAULT_ROLES } from "../lineup/roles";
-import { PAST_STAT_COLUMNS } from "../pastSeasons/pastStatColumns";
+import { FORMATION_PLACES, placePosition } from "../positions/positionTables";
 import { instructionTotal, roleTotal } from "../scoring/scoring";
 import type { ScoringSet } from "../scoring/scoringSet";
+import { MINUTES_STAT, type PlayerMatchRecord } from "../stats/matchRecords";
 import { NO_POSITION_NAMED, ROLE_TARGET_MARGIN } from "./balanceLabLimits";
 import type { LabInstruction, LabReport, LabRole } from "./labReportShape";
 
@@ -13,18 +15,21 @@ import type { LabInstruction, LabReport, LabRole } from "./labReportShape";
 // locked gameweeks keep their scores. Craig's answers on #843 (6 and 7 Nov 2026) settle it:
 // - each role's average a start over its slot's real starts, against the slot's target role bonus
 //   (spec/05 Roles), flagged more than ROLE_TARGET_MARGIN off it;
-// - a past start counts in the slot his position in that match's starting line-up maps to, never
-//   his FPL position; a start whose position maps to none is left out, and counted as skipped;
-// - a role scoring a stat the past seasons weren't copied with (pastStatColumns.ts) is "not
-//   tested", naming those stats, with no average and no flag;
-// - a copied stat blank in one match leaves that match out of the role's average only (Craig,
-//   6 Nov 2026, on #842), and the starts it was tested on are shown;
+// - a past start counts in the slot his place in that match's formation gives (FORMATION_PLACES, as
+//   his positions are read, S14.8); one with no place, or in a formation the table lacks, is left
+//   out, and counted as skipped;
+// - a role scoring a stat Sportmonks never sent for the past seasons held is "not tested", naming
+//   those stats, with no average and no flag (S14.13);
+// - Sportmonks began some stats part-way through the five seasons (recoveries, S20.40), so a season
+//   that has none of a stat is left out of that role's average only; within a season that has it, a
+//   man sent without it made none, as everywhere (spec/07 Match stats);
 // - no biggest movers and no what-ifs on this season's results ("Drop what ifs").
 // Each team instruction's average is for a whole XI (S14.9; Craig's answers on #1541, 12 Nov 2026):
 // a club's eleven starters in one past match, each scored on his full match even after he came off,
 // no sub counted, the shape read from where the starters lined up, and only XIs in a shape that
-// allows the instruction. A stat blank for one starter counts as 0 ("zero is a number"). One
-// scoring a stat that wasn't copied is "not tested", naming it (S14.13).
+// allows the instruction. A stat blank for one starter counts as 0 ("zero is a number", S14.21). One
+// scoring a stat no past season has is "not tested", naming it (S14.13), and a season without one of
+// its stats is left out, as for a role.
 
 /** Each slot's target role bonus a start (spec/05 Roles: half its gap in base points to strikers,
  *  plus 0.5 for every slot; Craig, 4 Nov 2026). */
@@ -41,60 +46,51 @@ export const ROLE_TARGETS: Readonly<Record<SlotPosition, number>> = {
   CB: 1.2,
 };
 
-const cell = (area: Cell["area"], lane: Cell["lane"]): Cell => ({ area, lane });
+/** Where a starter lined up, as his record keeps it (schema/matchStats.ts `playerMatchRecord`). */
+type StartPlace = NonNullable<PlayerMatchRecord["formationPlace"]>;
 
-/** Where the past seasons' log says he started (ai-carling's codes, as Football Manager writes
- *  them), and the pitch's cell it stands for: so the slot it maps to (spec/14, How a rule scores:
- *  left and right alike), and the shape his club's XI stood in (S14.9). A code not here maps to no
- *  cell, and the start is skipped. */
-const CELL_OF_STARTING_POSITION: Readonly<Record<string, Cell>> = {
-  GK: cell("goalkeeper", "centre"),
-  DL: cell("defence", "left"),
-  DCL: cell("defence", "leftCentre"),
-  DC: cell("defence", "centre"),
-  DCR: cell("defence", "rightCentre"),
-  DR: cell("defence", "right"),
-  WBL: cell("defensiveMidfield", "left"),
-  DML: cell("defensiveMidfield", "left"),
-  DM: cell("defensiveMidfield", "centre"),
-  DMC: cell("defensiveMidfield", "centre"),
-  WBR: cell("defensiveMidfield", "right"),
-  DMR: cell("defensiveMidfield", "right"),
-  ML: cell("midfield", "left"),
-  MCL: cell("midfield", "leftCentre"),
-  MC: cell("midfield", "centre"),
-  MCR: cell("midfield", "rightCentre"),
-  MR: cell("midfield", "right"),
-  AML: cell("attackingMidfield", "left"),
-  AMCL: cell("attackingMidfield", "leftCentre"),
-  AMC: cell("attackingMidfield", "centre"),
-  AMCR: cell("attackingMidfield", "rightCentre"),
-  AMR: cell("attackingMidfield", "right"),
-  STL: cell("attack", "leftCentre"),
-  ST: cell("attack", "centre"),
-  STC: cell("attack", "centre"),
-  FC: cell("attack", "centre"),
-  STR: cell("attack", "rightCentre"),
-};
+/** The centre lanes this many men of one position share on one line of a formation. */
+const CENTRE_LANES: Readonly<Record<number, readonly Lane[]>> = { 1: ["centre"], 2: ["leftCentre", "rightCentre"], 3: ["leftCentre", "centre", "rightCentre"] };
+/** The positions a formation has one of on each flank. */
+const WIDE_POSITIONS: ReadonlySet<SlotPosition> = new Set(["FB", "WB", "WM", "W"]);
 
-/** The cell a starting position stands for, or null for one that maps to none. */
-const cellOfStart = (startingPosition: string): Cell | null => CELL_OF_STARTING_POSITION[startingPosition.trim().toUpperCase()] ?? null;
-
-/** The slot a starting position stands for, or null for one that maps to none. */
-export function slotOfStart(startingPosition: string): SlotPosition | null {
-  const at = cellOfStart(startingPosition);
-  return at === null ? null : positionOfSlot(at);
+/** Where a past start stood: the slot he counts in, and the pitch's cell, for the shape his club's XI
+ *  made (S14.9). */
+interface Stood {
+  slot: SlotPosition;
+  cell: Cell;
 }
 
-/** One real start in a past season: the year the season starts, who started (his FPL code, or for a
- *  man with no code ai-carling's person id, S14.24), the match's kickoff, the club he started for
- *  (absent on a row copied before #1541), where he started, and his stats. */
+/** Where a start at `at` stood, or null with no place, or one FORMATION_PLACES doesn't draw. His
+ *  slot is the position his place gives. His line at the back is the defence, so a back five counts
+ *  five there, as the presets' does. Which flank is which is not known, and changes nothing. */
+function stoodAt(at: StartPlace | undefined): Stood | null {
+  if (at === undefined) return null;
+  const position = placePosition(at.formation, at.line, at.place);
+  if (position === null || position === "SS") return null;
+  if (position === "GK") return { slot: position, cell: { area: "goalkeeper", lane: "centre" } };
+  const line = FORMATION_PLACES[at.formation][at.line - 1];
+  const alike = line.flatMap((each, place) => (each === position ? [place] : []));
+  const lanes = WIDE_POSITIONS.has(position) ? WIDE_LANES : CENTRE_LANES[alike.length];
+  return { slot: position, cell: { area: at.line === 1 ? "defence" : AREA_OF_POSITION[position], lane: lanes[alike.indexOf(at.place)] } };
+}
+
+/** The slot a start at `at` counts in, or null for one that gives none. */
+export const slotOfStart = (at: StartPlace | undefined): SlotPosition | null => stoodAt(at)?.slot ?? null;
+
+/** The cell a start at `at` stands for, or null for one that gives none. */
+export const cellOfStart = (at: StartPlace | undefined): Cell | null => stoodAt(at)?.cell ?? null;
+
+/** One real start in a past season: the year the season starts, who started, the match, its kickoff
+ *  and the club he started for, all by Sportmonks' ids, where he lined up (absent where Sportmonks
+ *  didn't say), and his stats. */
 export interface PastStart {
   season: number;
-  player: number | string;
+  player: number;
+  fixture: number;
   kickoff: number;
-  club?: string;
-  startingPosition: string;
+  club: number;
+  at?: StartPlace;
   stats: Readonly<Record<string, number>>;
 }
 
@@ -114,14 +110,41 @@ export function roleStats(set: ScoringSet, role: string): string[] {
   return scoring === undefined ? [] : catalogueStats(set, [...scoring.bonus.parts, ...scoring.cost.parts]);
 }
 
-/** Those of `stats` the past seasons weren't copied with. */
-const notCopied = (stats: readonly string[]): string[] => stats.filter((stat) => !(stat in PAST_STAT_COLUMNS));
+/** The catalogue stats the lab reads of each start for `set`: every one a role or a team instruction
+ *  it scores counts, and his minutes, which a line can ask for. */
+export function statsRead(set: ScoringSet): string[] {
+  const roles = (set.roles ?? []).flatMap(({ role }) => roleStats(set, role));
+  const instructions = (set.instructions ?? []).flatMap(({ lines }) => catalogueStats(set, lines.flatMap(({ stats }) => stats)));
+  return [...new Set([MINUTES_STAT, ...roles, ...instructions])].sort();
+}
 
-/** The past starters whose match gives a position the pitch has no cell for (S14.23, S14.25; Craig, 13 Nov
- *  2026, on #1541: "We should just be using the roles per match"): each is given none, so is in no
- *  slot and no XI, and is flagged. How many, and the first NO_POSITION_NAMED by season and kickoff. */
+/** The stats each past season has: any one of its starts was sent it. */
+export type SentIn = ReadonlyMap<number, ReadonlySet<string>>;
+const NONE_SENT: SentIn = new Map();
+
+export function sentIn(starts: readonly PastStart[]): SentIn {
+  const sent = new Map<number, Set<string>>();
+  for (const { season, stats } of starts) {
+    const has = sent.get(season) ?? new Set<string>();
+    for (const stat of Object.keys(stats)) has.add(stat);
+    sent.set(season, has);
+  }
+  return sent;
+}
+
+/** Those of `stats` no past season has: each the site never gets, and, with a season held, each none
+ *  was sent. */
+const neverSent = (stats: readonly string[], sent: SentIn): string[] =>
+  stats.filter((stat) => !HELD_STATS.has(stat) || (sent.size > 0 && ![...sent.values()].some((has) => has.has(stat))));
+
+/** Whether `season` has every one of `stats`, so what it counts can be tested on it. */
+const hasEvery = (sent: SentIn, season: number, stats: readonly string[]): boolean => stats.every((stat) => sent.get(season)?.has(stat) === true);
+
+/** The past starters whose match gives no position (S14.23, S14.25; Craig, 13 Nov 2026, on #1541:
+ *  "We should just be using the roles per match"): each is given none, so is in no slot and no XI,
+ *  and is flagged. How many, and the first NO_POSITION_NAMED by season and kickoff. */
 export function startersWithNoPosition(starts: readonly PastStart[]): { count: number; first: PastStart[] } {
-  const flagged = starts.filter((start) => cellOfStart(start.startingPosition) === null);
+  const flagged = starts.filter(({ at }) => slotOfStart(at) === null);
   const first = flagged.toSorted((a, b) => a.season - b.season || a.kickoff - b.kickoff).slice(0, NO_POSITION_NAMED);
   return { count: flagged.length, first };
 }
@@ -135,42 +158,41 @@ export const averageOf = (total: number, count: number): number | null => (count
 /** Whether an average lands more than ROLE_TARGET_MARGIN off its target. */
 export const isOffTarget = (average: number, target: number): boolean => Math.abs(hundredths(average) - hundredths(target)) > hundredths(ROLE_TARGET_MARGIN);
 
-/** One starter of a club's XI: where he stood, and his stats for the whole match. */
-interface XiStarter {
-  at: Cell;
-  stats: Readonly<Record<string, number>>;
+/** A club's real XI in one past match: the season, and each starter whose match gives him a
+ *  position, where he stood with his stats for the whole match. */
+interface Xi {
+  season: number;
+  starters: (Stood & Pick<PastStart, "stats">)[];
 }
 
-/** Each club's real XI in each past match: its starters whose position maps to a cell, by the
- *  season, the kickoff and the club. A start copied with no club (before #1541) is in none. */
-function clubXis(starts: readonly PastStart[]): XiStarter[][] {
-  const xis = new Map<string, XiStarter[]>();
-  for (const { season, kickoff, club, startingPosition, stats } of starts) {
-    if (club === undefined) continue;
-    const at = cellOfStart(startingPosition);
-    if (at === null) continue;
-    const key = JSON.stringify([season, kickoff, club]);
+/** Each club's real XI in each past match. */
+function clubXis(starts: readonly PastStart[]): Xi[] {
+  const xis = new Map<string, Xi>();
+  for (const { season, fixture, club, at, stats } of starts) {
+    const stood = stoodAt(at);
+    if (stood === null) continue;
+    const key = `${fixture} ${club}`;
     const xi = xis.get(key);
-    if (xi === undefined) xis.set(key, [{ at, stats }]);
-    else xi.push({ at, stats });
+    if (xi === undefined) xis.set(key, { season, starters: [{ ...stood, stats }] });
+    else xi.starters.push({ ...stood, stats });
   }
   return [...xis.values()];
 }
 
 /** A whole XI's points from an instruction: each starter's, at his slot, on his full match. */
-const xiPoints = (xi: readonly XiStarter[], set: ScoringSet, key: string): number =>
-  xi.reduce((total, { at, stats }) => total + instructionTotal(stats, set, key, positionOfSlot(at)), 0);
+const xiPoints = ({ starters }: Xi, set: ScoringSet, key: string): number => starters.reduce((total, { slot, stats }) => total + instructionTotal(stats, set, key, slot), 0);
 
 /** Each team instruction the set scores, in its order: its average for a whole XI over the clubs'
- *  real XIs in a shape that allows it, or, where it scores a stat the past seasons lack, not tested,
+ *  real XIs in a shape that allows it, or, where it scores a stat no past season has, not tested,
  *  naming those stats A to Z. An instruction outside the first set (FIRST_INSTRUCTIONS) needs no
  *  shape. */
-function labInstructions(set: ScoringSet, xis: readonly XiStarter[][]): LabInstruction[] {
+function labInstructions(set: ScoringSet, xis: readonly Xi[], sent: SentIn): LabInstruction[] {
   return (set.instructions ?? []).map(({ instruction, lines }) => {
-    const missing = notCopied(catalogueStats(set, lines.flatMap((line) => line.stats)));
+    const stats = catalogueStats(set, lines.flatMap((line) => line.stats));
+    const missing = neverSent(stats, sent);
     if (missing.length > 0) return { instruction, missing };
     const needs = FIRST_INSTRUCTIONS.find((each) => each.key === instruction)?.needs ?? "anyShape";
-    const allowed = xis.filter((xi) => shapeAllows(needs, xi.map(({ at }) => at)));
+    const allowed = xis.filter(({ season, starters }) => hasEvery(sent, season, stats) && shapeAllows(needs, starters.map(({ cell }) => cell)));
     const total = allowed.reduce((sum, xi) => sum + xiPoints(xi, set, instruction), 0);
     return { instruction, xis: allowed.length, average: averageOf(total, allowed.length) };
   });
@@ -180,17 +202,17 @@ function labInstructions(set: ScoringSet, xis: readonly XiStarter[][]): LabInstr
  *  its slot; the redrawn roles' backtest only the men who may take it (roleBacktest.ts, `S05.29`). */
 export type TakesRole = (player: PastStart["player"], role: string) => boolean;
 
-/** Those of a slot's starts the role is tested on: each whose man may take it, with every stat it
- *  scores copied for that match. */
-export const testedStarts = (starts: readonly PastStart[], stats: readonly string[], role: string, takes: TakesRole): PastStart[] =>
-  starts.filter((start) => takes(start.player, role) && stats.every((stat) => stat in start.stats));
+/** Those of a slot's starts the role is tested on: each whose man may take it, in a season that has
+ *  every stat it scores. */
+export const testedStarts = (starts: readonly PastStart[], stats: readonly string[], role: string, takes: TakesRole, sent: SentIn): PastStart[] =>
+  starts.filter((start) => takes(start.player, role) && hasEvery(sent, start.season, stats));
 
-/** Each past start that maps to a slot, by its slot, and how many map to none. */
+/** Each past start with a slot, by its slot, and how many have none. */
 export function startsBySlot(starts: readonly PastStart[]): { bySlot: Map<SlotPosition, PastStart[]>; skipped: number } {
   const bySlot = new Map<SlotPosition, PastStart[]>();
   let skipped = 0;
   for (const start of starts) {
-    const slot = slotOfStart(start.startingPosition);
+    const slot = slotOfStart(start.at);
     if (slot === null) {
       skipped += 1;
       continue;
@@ -207,18 +229,21 @@ export function startsBySlot(starts: readonly PastStart[]): { bySlot: Map<SlotPo
  *  scores. */
 export function balanceLab(set: ScoringSet, starts: readonly PastStart[], takes: TakesRole = () => true): LabReport {
   const { bySlot, skipped } = startsBySlot(starts);
+  const sent = sentIn(starts);
   const roles: LabRole[] = [];
   for (const [slot, offered] of Object.entries(DEFAULT_ROLES) as [SlotPosition, (typeof DEFAULT_ROLES)[SlotPosition]][]) {
     const target = ROLE_TARGETS[slot];
     for (const { key: role } of offered) {
       if (set.roles?.some((each) => each.role === role) !== true) continue;
       const stats = roleStats(set, role);
-      const missing = notCopied(stats);
+      const inSlot = bySlot.get(slot) ?? [];
+      // With no start in the slot, that is why it isn't tested, whatever others were sent.
+      const missing = neverSent(stats, inSlot.length === 0 ? NONE_SENT : sent);
       if (missing.length > 0) {
         roles.push({ role, slot, target, missing });
         continue;
       }
-      const tested = testedStarts(bySlot.get(slot) ?? [], stats, role, takes);
+      const tested = testedStarts(inSlot, stats, role, takes, sent);
       const total = tested.reduce((sum, start) => sum + roleTotal(start.stats, set, role), 0);
       const average = averageOf(total, tested.length);
       const offTarget = average !== null && isOffTarget(average, target);
@@ -231,8 +256,8 @@ export function balanceLab(set: ScoringSet, starts: readonly PastStart[], takes:
     starts: starts.length - skipped,
     startsSkipped: skipped,
     roles,
-    instructions: labInstructions(set, xis),
+    instructions: labInstructions(set, xis, sent),
     xis: xis.length,
-    xisShort: xis.filter((xi) => xi.length < STARTER_COUNT).length,
+    xisShort: xis.filter(({ starters }) => starters.length < STARTER_COUNT).length,
   };
 }

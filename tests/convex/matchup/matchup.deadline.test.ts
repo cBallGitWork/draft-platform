@@ -30,7 +30,7 @@ test.each([
   const read = await matchupAs(league, email, { teamId: league.annsTeam, gameweek: GAMEWEEK + 1 });
   expect(read).toMatchObject({ kind: "headToHead", teamId: league.annsTeam, gameweek: GAMEWEEK + 1 });
   // The whole game, so a lineup sent beside it would fail here.
-  expect(read?.kind === "headToHead" && read.game).toEqual({ kind: "notBegun", opponent: { kind: "team", teamName: BOBS_TEAM } });
+  expect(read?.kind === "headToHead" && read.game).toEqual({ kind: "notBegun", opponent: { kind: "team", teamName: BOBS_TEAM, colours: expect.any(Array) } });
 });
 
 test("once the deadline has passed each starter on both sides carries his role: the one he was given, else his slot's first", async () => {

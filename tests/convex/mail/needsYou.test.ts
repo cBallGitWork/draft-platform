@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
+import { pickColoursLetter } from "../../../convex/mail/letterWords";
 import { LATEST_LETTERS } from "../../../convex/mail/mailLimits";
 import { MINUTE_MS } from "../../../convex/shared/time";
-import { actingAs, addManagers, adminCreatesLeague, ANN, BOB, CAT, COMMISSIONER, TEST_LEAGUE_TEAMS } from "../../support/convex/leagues.harness";
+import { actingAs, addManagers, adminCreatesLeague, ANN, BOB, CAT, COMMISSIONER, LEAGUE_NAME, TEAM_1, TEST_LEAGUE_TEAMS } from "../../support/convex/leagues.harness";
 import { holdPlayers, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 
@@ -12,12 +13,10 @@ import { ANNS_FIRST_DROP, SAKA, tradeLeague, type TradeLeague } from "../../supp
 // an empty slot, or a doubt or an injured player in the eleven; a letter with nothing to do links
 // to where its change shows, or has no link.
 //
-// The trade letters' link is built (#2361), and their place in Needs you (#2443); the deadline
-// letter isn't yet (#1030), so its tests are marked expected to fail: once #1030 builds it, each
-// fails as passing, and is unmarked then. The
-// catalogue puts BG-205, BG-206 and BG-207 in a browser (E2E) and BG-211 in a unit test; neither
-// `npm run e2e` (#2288) nor the deadline letter's words exist yet, so each is checked here through
-// Mail's own reads.
+// The trade letters' link is built (#2361), their place in Needs you (#2443), and the deadline
+// letter (#2971), filed here a day before gameweek 5's deadline. The catalogue puts BG-205, BG-206
+// and BG-207 in a browser (E2E) and BG-211 in a unit test; each is checked here through Mail's own
+// reads.
 
 let w: TradeLeague;
 beforeEach(async () => {
@@ -30,25 +29,20 @@ const mailOf = async (email: string) => (await actingAs(w.t, email)).query(api.m
 /** The subjects of `email`'s letters in Needs you, and in Unread. */
 const needsYouOf = async (email: string) => (await mailOf(email)).filter((letter) => letter.needsYou).map(({ subject }) => subject);
 const unreadOf = async (email: string) => (await mailOf(email)).filter((letter) => !letter.read).map(({ subject }) => subject);
+/** Asked of every manager here, as none has saved his team's colours (S12.33; coloursLetter tests). */
+const PICK_COLOURS = pickColoursLetter(TEAM_1, false).subject;
 /** `email`'s one letter whose subject matches `subject`. */
 const letterAbout = async (email: string, subject: RegExp) => {
   const found = (await mailOf(email)).filter((letter) => subject.test(letter.subject));
   expect(found).toHaveLength(1);
   return found[0];
 };
-/** `email`'s deadline letter for the next gameweek: a lineup letter. */
+/** `email`'s deadline letter for the next gameweek. */
 const deadlineLetterOf = async (email: string) => {
-  const found = (await mailOf(email)).filter((letter) => letter.kind === "lineup");
+  const found = (await mailOf(email)).filter((letter) => letter.kind === "deadline");
   expect(found).toHaveLength(1);
   return found[0];
 };
-/** `code`'s availability, as the feed or the admin set it. */
-const playerIs = (code: number, availability: "doubtful" | "out") =>
-  w.t.run(async (ctx) => {
-    const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique();
-    await ctx.db.patch("players", player!._id, { availability });
-  });
-
 /** Ann offers her first drop for Bob's Saka: an offer letter to Bob. The offer's id. */
 const annOffersForSaka = async () => (await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA])).offerId;
 
@@ -60,22 +54,23 @@ describe("each letter ends with one link (S16.2)", () => {
     expect((await letterAbout(BOB, /offered .* a trade$/)).link).toEqual({ offer: offerId });
 
     await w.accept(BOB, offerId);
-    expect((await letterAbout(COMMISSIONER, /^Block the trade/)).link).toEqual({ offer: offerId });
+    expect((await letterAbout(COMMISSIONER, /^Stop the trade/)).link).toEqual({ offer: offerId });
   });
 
-  // A link to the squad isn't built (#1030), so a claim letter has none yet.
-  test("BG-206 S16.2: a claim letter with nothing to do links to the squad, or has no link (#1030)", async () => {
+  // A claim shows in My team's Transactions, so its letter links there (S16.10).
+  test("BG-206 S16.2 S16.10: a claim letter with nothing to do links to where the claim shows, My team's Transactions (#1030)", async () => {
     await holdPlayers(w.t, [9100]);
     await w.onWaivers([9100]);
     await w.claim(ANN, 9100);
     await w.runWaivers();
 
-    expect((await letterAbout(ANN, /claimed Player 9100$/)).link).toBeNull();
+    expect((await letterAbout(ANN, /won the bid for Player 9100$/)).link).toEqual({ to: "transactions" });
   });
 });
 
 describe("Needs you and Unread (S16.3)", () => {
-  test.fails("BG-207 S16.3: Needs you holds the offer and the lineup letter only; Unread holds every unread letter", async () => {
+  test("BG-207 S16.3: Needs you holds the offer, the lineup letter and the colours to pick only; Unread holds every unread letter", async () => {
+    await w.deadlineLettersDue();
     await annOffersForSaka();
     await holdPlayers(w.t, [9100]);
     await w.onWaivers([9100]);
@@ -83,10 +78,11 @@ describe("Needs you and Unread (S16.3)", () => {
     await w.runWaivers();
 
     const needs = await needsYouOf(BOB);
-    expect(needs).toHaveLength(2);
+    expect(needs).toHaveLength(3);
+    expect(needs).toContain(PICK_COLOURS);
     expect(needs).toContain((await letterAbout(BOB, /offered .* a trade$/)).subject);
     expect(needs).toContain((await deadlineLetterOf(BOB)).subject);
-    expect(await unreadOf(BOB)).toContain((await letterAbout(BOB, /claimed Player 9100$/)).subject);
+    expect(await unreadOf(BOB)).toContain((await letterAbout(BOB, /won the bid for Player 9100$/)).subject);
   });
 
   test("BG-208 S16.3: the offer letter leaves Needs you once it is answered, and stays in All (#1030)", async () => {
@@ -110,7 +106,7 @@ describe("Needs you and Unread (S16.3)", () => {
 
     const latest = (await (await actingAs(w.t, BOB)).query(api.mail.mail.latest, { leagueId: w.leagueId }))!;
     expect(latest.letters.map(({ letterId }) => letterId)).not.toContain(offer.letterId);
-    expect(latest.needsYou).toEqual([offer]);
+    expect(latest.needsYou).toEqual([offer, await letterAbout(BOB, /^Pick your team/)]);
   });
 
   test("S16.1 S16.3: a Mail widget in another league holds none of this league's letters, Needs you's included (#2575)", async () => {
@@ -121,30 +117,39 @@ describe("Needs you and Unread (S16.3)", () => {
     const bob = await actingAs(w.t, BOB);
     const here = (await bob.query(api.mail.mail.latest, { leagueId: w.leagueId }))!;
     const there = (await bob.query(api.mail.mail.latest, { leagueId: otherLeague }))!;
-    expect(here.needsYou).toHaveLength(1);
-    expect(there.needsYou).toEqual([]);
-    expect(there.letters.map(({ leagueName }) => leagueName)).toEqual(["Other"]);
+    expect(here.needsYou.map(({ leagueName }) => leagueName)).toEqual([LEAGUE_NAME, LEAGUE_NAME]);
+    expect(there.needsYou.map(({ subject, leagueName }) => ({ subject, leagueName }))).toEqual([{ subject: PICK_COLOURS, leagueName: "Other" }]);
+    expect(there.letters.map(({ leagueName }) => leagueName)).toEqual(["Other", "Other"]);
   });
 
   test("BG-210 S16.3: under a veto the trade to review is in the commissioner's Needs you, never the manager's", async () => {
     await w.accept(BOB, await annOffersForSaka());
-    const review = await letterAbout(COMMISSIONER, /^Block the trade/);
+    const review = await letterAbout(COMMISSIONER, /^Stop the trade/);
 
     expect(await needsYouOf(COMMISSIONER)).toContain(review.subject);
-    expect((await needsYouOf(ANN)).filter((subject) => /^Block the trade/.test(subject))).toEqual([]);
+    expect((await needsYouOf(ANN)).filter((subject) => /^Stop the trade/.test(subject))).toEqual([]);
   });
 });
 
 describe("the deadline letter (S16.4)", () => {
-  test.fails("BG-209 S16.3 S16.4: a legal lineup with no doubts isn't in Needs you; one with an injured starter is (#1030)", async () => {
-    await playerIs(SAKA, "out");
+  test("BG-209 S16.3 S16.4: a legal lineup with no doubts isn't in Needs you; one with an injured starter is (#1030)", async () => {
+    await w.deadlineLettersDue();
+    await w.playerIs(SAKA, "out");
 
     expect(await needsYouOf(ANN)).not.toContain((await deadlineLetterOf(ANN)).subject);
     expect(await needsYouOf(BOB)).toContain((await deadlineLetterOf(BOB)).subject);
   });
 
-  test.fails("BG-211 S16.4: with one doubt in the eleven it reads 'Lineup set, 1 doubt in your eleven'", async () => {
-    await playerIs(STARTERS[0], "doubtful");
+  test("S16.9: a starter out puts the deadline letter in Needs you (#2971)", async () => {
+    await w.deadlineLettersDue();
+    await w.playerIs(STARTERS[0], "out");
+
+    expect(await needsYouOf(ANN)).toContain((await deadlineLetterOf(ANN)).subject);
+  });
+
+  test("BG-211 S16.4: with one doubt in the eleven it reads 'Lineup set, 1 doubt in your eleven'", async () => {
+    await w.deadlineLettersDue();
+    await w.playerIs(STARTERS[0], "doubtful");
 
     const letter = await deadlineLetterOf(ANN);
     expect(`${letter.subject} ${letter.body}`).toContain("Lineup set, 1 doubt in your eleven");

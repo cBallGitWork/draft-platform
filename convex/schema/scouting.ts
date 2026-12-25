@@ -1,6 +1,6 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { droppedAt } from "./football";
+import { droppedAt } from "./footballData";
 import { positionInputs } from "./positions";
 
 // Scouts (#375, spec/19 Scouts and The report): each time a team sends one of its scouts to a
@@ -23,8 +23,8 @@ export const scoutTables = {
     state: scoutState,
     /** The report, once written, and when (spec/19, The report). */
     report: v.optional(v.object({ text: v.string(), writtenAt: v.number() })),
-    /** How many times writing the report has failed, and the last failure's words, while it is
-     *  tried again (scouting/scoutReports.ts). Absent until one fails. */
+    /** How many tries at writing the report have begun, each counted as failed until it lands, and
+     *  the last failure's words (scouting/scoutReports.ts). Absent until the first of each. */
     failedTries: v.optional(v.number()),
     lastFailure: v.optional(v.string()),
   })

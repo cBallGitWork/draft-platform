@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { TEAM_COLOURS } from "../../../convex/leagues/teamColours";
+import { TEAM_COLOURS } from "../../../convex/shared/teamColours";
 import { ANN, BOB, CAT, addManagers, freshLeague, teamsIn, type TestConvex } from "../../support/convex/leagues.harness";
 
 // #2684: a team made before team colours gets its random start, as a new team does (S12.33).

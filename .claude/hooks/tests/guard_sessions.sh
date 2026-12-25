@@ -15,5 +15,16 @@ check allow guard_sessions.py "$(tool_call mcp__ccd_session__mark_chapter '{"tit
 check allow guard_sessions.py "$(tool_call mcp__ccd_session_mgmt__list_sessions '{}')"
 silent guard_sessions.py "$(tool_call SendMessage '{"to":"researcher","message":"x"}')"
 
+# The hub and its spokes, from the hub file under the throwaway home; the sender is the app's id.
+mkdir -p "$HOME/.claude"
+echo '{"hub":"local_hub","spokes":["local_plan","local_test"]}' >"$HOME/.claude/hub-sessions.json"
+CLAUDE_CODE_HOST_SESSION_ID=local_hub check allow guard_sessions.py "$(tool_call SendMessage '{"to":"local_plan","message":"x"}')"
+CLAUDE_CODE_HOST_SESSION_ID=local_hub check allow guard_sessions.py "$(tool_call mcp__ccd_session_mgmt__send_message '{"session_id":"local_test","message":"x"}')"
+CLAUDE_CODE_HOST_SESSION_ID=local_test check allow guard_sessions.py "$(tool_call SendMessage '{"to":"local_hub","message":"done"}')"
+CLAUDE_CODE_HOST_SESSION_ID=local_test check deny guard_sessions.py "$(tool_call SendMessage '{"to":"local_plan","message":"x"}')"  # spoke to spoke
+CLAUDE_CODE_HOST_SESSION_ID=local_other check deny guard_sessions.py "$(tool_call SendMessage '{"to":"local_hub","message":"x"}')"
+CLAUDE_CODE_HOST_SESSION_ID=local_hub check deny guard_sessions.py "$(tool_call SendMessage '{"to":"local_other","message":"x"}')"
+CLAUDE_CODE_HOST_SESSION_ID=local_hub check deny guard_sessions.py "$(tool_call mcp__ccd_session__start_session '{"title":"x","prompt":"x"}')"
+
 denies_unreadable guard_sessions.py
 says "tool_name is int where str was expected" guard_sessions.py '{"tool_name":5}'

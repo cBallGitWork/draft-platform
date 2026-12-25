@@ -6,6 +6,7 @@ import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import {
+  appliesPlanWords,
   CLASSIC_FORMATIONS,
   classicFormationsLine,
   costsPlaceholder,
@@ -13,18 +14,22 @@ import {
   gainsPlaceholder,
   inUseWords,
   losesPlaceholder,
+  modernPlaceholder,
   sampleTextWords,
   savePresetLine,
   savePresetWords,
   subtitlePlaceholder,
-  unlocksPlaceholder,
+  unlocksHead,
   WINDOW_TITLE,
   YOUR_PRESETS,
   yourPresetsLine,
 } from "../../../../../src/myTeam/tactics/formationWindow/words";
+import { seasonStatsPlaceholder } from "../../../../../src/myTeam/tactics/roleCard/words";
 import { FIRST_CLASSIC_FORMATIONS } from "../../../../../convex/lineup/classicFormations";
 import { presetDescriptionOf } from "../../../../../convex/lineup/presets";
 import { allFormationsWords } from "../../../../../src/myTeam/tactics/words";
+import { planSlotsOf } from "../../../../../src/myTeam/tactics/savedPlans";
+import { OPEN_PICKED } from "../../../../support/src/tactics.harness";
 import { IN_A_442, openedPitch } from "../../../../support/src/tacticsScreen.harness";
 
 /** The window, opened from All formations; with `in442`, over a side standing in the 4-4-2. */
@@ -50,6 +55,20 @@ describe("the formation window", () => {
     await opened();
     await userEvent.click(screen.getByRole("button", { name: `${YOUR_PRESETS}0` }));
     expect(screen.getByRole("button", { name: `${savePresetWords}${savePresetLine}` })).toBeTruthy();
+  });
+
+  it("says a preset holds both team instructions wherever it says what one holds, but for one saved before they were (S05.12)", async () => {
+    const [{ name: formation, cells }] = IN_A_442.tactics.presets;
+    const slots = planSlotsOf({ starters: cells.map((cell, index) => ({ playerCode: index + 1, ...cell })), bench: [] });
+    await openedPitch({ ...IN_A_442, plans: [{ name: "Safe", slots, instructions: OPEN_PICKED }, { name: "Old", slots }] });
+    await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
+    const window = within(screen.getByRole("region", { name: WINDOW_TITLE }));
+    await userEvent.click(window.getByRole("button", { name: `${YOUR_PRESETS}2` }));
+    for (const line of [yourPresetsLine, savePresetLine, classicFormationsLine]) expect(line).toMatch(/instructions/);
+    await userEvent.click(window.getByRole("radio", { name: "Safe" }));
+    expect(window.getByText(appliesPlanWords(formation, true)).textContent).toMatch(/both team instructions/);
+    await userEvent.click(window.getByRole("radio", { name: "Old" }));
+    expect(window.getByText(appliesPlanWords(formation, false)).textContent).not.toMatch(/instruction/);
   });
 
   it("gives each tile its name, its formation's tag, a subtitle waiting on Craig's words, its description and In use (S05.61)", async () => {
@@ -88,19 +107,25 @@ describe("the formation window", () => {
     expect(window.getByText(presetDescriptionOf("4-3-3")!)).toBeTruthy();
   });
 
-  it("lists the preview's lines in the picture's order, Gains and Loses as placeholders", async () => {
+  it("lists the preview's lines in the picture's order, Plus and Minus as placeholders", async () => {
     const window = await opened();
-    expect(window.getAllByRole("term").map((term) => term.textContent)).toEqual(["Applies", "Gains", "Loses", "Unlocks", "Costs"]);
+    expect(window.getAllByRole("term").map((term) => term.textContent)).toEqual(["Applies", "Plus", "Minus", "Instructions", "Costs"]);
     expect(window.getByRole("img", { name: gainsPlaceholder })).toBeTruthy();
     expect(window.getByRole("img", { name: losesPlaceholder })).toBeTruthy();
   });
 
-  it("shows Unlocks and Costs as placeholders that never say team instructions are still to be built (#1776)", async () => {
+  it("names the two team instructions he'd play on, and shows Costs as a placeholder that never says they are still to be built (#1776)", async () => {
     const window = await opened();
-    for (const words of [unlocksPlaceholder, costsPlaceholder]) {
-      const mark = window.getByRole("img", { name: words });
-      expect(mark.getAttribute("title")).toBe(words);
-      expect(words).not.toMatch(/built/);
+    const instructions = window.getByText(unlocksHead).nextElementSibling!;
+    expect([...instructions.children].map((line) => line.textContent)).toEqual(["Play out from the back", "Keep it tight early"]);
+    const mark = window.getByRole("img", { name: costsPlaceholder });
+    expect(mark.getAttribute("title")).toBe(costsPlaceholder);
+    expect(costsPlaceholder).not.toMatch(/built/);
+  });
+
+  it("says each placeholder is to come, as the approved picture does (#3331)", () => {
+    for (const words of [subtitlePlaceholder("4-4-2"), descriptionPlaceholder("4-4-2"), gainsPlaceholder, losesPlaceholder, modernPlaceholder, costsPlaceholder, seasonStatsPlaceholder]) {
+      expect(words).toMatch(/: to come$/);
     }
   });
 });

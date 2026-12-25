@@ -1,7 +1,7 @@
 // My team's tabs' tests' fake seam (shell.harness.tsx hands it to the app).
 
 import { vi } from "vitest";
-import type { AutoTeamChanges, MyAutoTeam, MyTeamSeam, OtherSquad, SquadNumberChanges, TeamFixtures, TeamSquad, TeamTransactions } from "../../../src/myTeam/seam";
+import type { AutoTeamChanges, LastGameweek, MyAutoTeam, MyTeamSeam, OtherSquad, SquadNumberChanges, TeamFixtures, TeamSettings, TeamSettingsChanges, TeamSquad, TeamTransactions } from "../../../src/myTeam/seam";
 import { idOf } from "../../../src/table/drawnTable";
 import type { LeagueTable } from "../../../src/table/seam";
 import { serverStore } from "./serverStore";
@@ -35,10 +35,16 @@ export type MyTeamData = TacticsData & {
   claimAnswer?: string | null;
   /** The months the manager's team was Manager of the Month in: none by default. */
   awards?: string[];
+  /** Any picked player's last gameweek, for his panel's Last GW block: none begun by default. */
+  lastGameweek?: LastGameweek;
   /** The team's auto team: off by default, with no gameweek to end after unless named. */
   autoTeam?: Omit<MyAutoTeam, "teamId" | "endGameweeks"> & { endGameweeks?: number[] };
   /** What switching it answers: null once made, or the words why not. */
   autoTeamAnswer?: string | null;
+  /** The team's name and colours for the Settings tab: Team 1 on random red and white by default. */
+  teamSettings?: Partial<TeamSettings>;
+  /** What renaming it or setting its colours answers: null once made, or the words why not. */
+  settingsAnswer?: string | null;
   loading?: boolean;
 };
 
@@ -46,14 +52,15 @@ export type MyTeamData = TacticsData & {
 export const NO_WAIVERS: WaiversView = { type: "reverseStandings", teams: [], drafted: true, runs: [], locked: false, windowOpen: false, windowShuts: null, resetsAfter: null, delayed: false };
 
 /** Mail with no letters, none unread and nothing needing the manager (My team's and Home's). */
-export const NO_MAIL: LatestMail = { letters: [], unread: 0, needsYou: [] };
+export const NO_MAIL: LatestMail = { letters: [], unread: 0, unreadLetters: [], needsYou: [] };
 
 export function fakeMyTeam({
   fixtures = { teamId: MY_TEAM_ID, teamName: MY_TEAM_NAME, format: "headToHead", games: [], unscored: [] },
-  transactions = { transactions: [], cut: false },
+  transactions = { transactions: [], players: [], cut: false },
   squad = { teamName: MY_TEAM_NAME, lastGameweek: null, players: [], unheld: [], squadMaximum: null, scheduleGameweeks: [], limits: [] },
   otherSquad = { teamName: THEIR_TEAM_NAME, colours: [], players: [], awards: [] },
   awards = [],
+  lastGameweek = { kind: "notBegun" },
   numberAnswer = null,
   mail = NO_MAIL,
   leagueTable = undefined,
@@ -62,9 +69,16 @@ export function fakeMyTeam({
   claimAnswer = null,
   autoTeam = { on: false, endsAfter: null },
   autoTeamAnswer = null,
+  teamSettings = {},
+  settingsAnswer = null,
   loading = false,
   ...tactics
 }: MyTeamData = {}) {
+  const settings: TeamSettings = { teamId: MY_TEAM_ID, name: MY_TEAM_NAME, colours: ["red", "white"], coloursChosen: false, others: [{ name: THEIR_TEAM_NAME, colours: ["navy", "white"] }], ...teamSettings };
+  const settingsChanges = {
+    rename: vi.fn<TeamSettingsChanges["rename"]>(async () => settingsAnswer),
+    setColours: vi.fn<TeamSettingsChanges["setColours"]>(async () => settingsAnswer),
+  };
   const numbers = { set: vi.fn<SquadNumberChanges["set"]>(async () => numberAnswer) };
   const autoTeamChanges = { set: vi.fn<AutoTeamChanges["set"]>(async () => autoTeamAnswer) };
   const claimChanges = {
@@ -73,11 +87,13 @@ export function fakeMyTeam({
     changeDrop: vi.fn<ClaimChanges["changeDrop"]>(async () => claimAnswer),
   };
   const heldSquad = serverStore(squad);
+  const heldSettings = serverStore(settings);
   return {
     ...fakeTactics(tactics, loading),
     useTeamFixtures: vi.fn<MyTeamSeam["useTeamFixtures"]>(() => (loading ? undefined : fixtures)),
     useTeamTransactions: vi.fn<MyTeamSeam["useTeamTransactions"]>(() => (loading ? undefined : transactions)),
     useOtherSquad: vi.fn<MyTeamSeam["useOtherSquad"]>(() => (loading ? undefined : otherSquad)),
+    useLastGameweek: vi.fn<MyTeamSeam["useLastGameweek"]>((_leagueId, playerCode) => (loading || playerCode === null ? undefined : lastGameweek)),
     useTeamSquad: vi.fn<MyTeamSeam["useTeamSquad"]>(() => heldSquad.use((held) => (loading ? undefined : held))),
     /** The squad the server holds from now on. */
     serverHoldsSquad: heldSquad.set,
@@ -92,5 +108,11 @@ export function fakeMyTeam({
     useMyAutoTeam: vi.fn<MyTeamSeam["useMyAutoTeam"]>(() => (loading ? undefined : { teamId: MY_TEAM_ID, endGameweeks: [], ...autoTeam })),
     useAutoTeamChanges: () => autoTeamChanges,
     autoTeamChanges,
+    useTeamSettings: vi.fn<MyTeamSeam["useTeamSettings"]>(() => heldSettings.use((held) => (loading ? undefined : held))),
+    useOtherTeamSettings: vi.fn<MyTeamSeam["useOtherTeamSettings"]>(() => heldSettings.use((held) => (loading ? undefined : held))),
+    /** The name and colours the server holds from now on. */
+    serverHoldsSettings: heldSettings.set,
+    useTeamSettingsChanges: () => settingsChanges,
+    settingsChanges,
   };
 }

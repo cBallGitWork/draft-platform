@@ -5,6 +5,7 @@ import { pointsAt } from "../../../convex/playerCard/cardPoints";
 import type { SlotPosition } from "../../../convex/lineup/pitch";
 import type { PlayersSort } from "../../../convex/scouting/playersList";
 import type { ScoringSet } from "../../../convex/scoring/scoringSet";
+import type { StoredScoringSet } from "../../../convex/scoring/scoringSetShape";
 import { WEEK_MS } from "../../../convex/shared/time";
 import { actingAs, type TestConvex, ANN, freshLeague } from "./leagues.harness";
 import { ARSENAL, CHELSEA, PALMER, RICE as SHARED_RICE, SAKA, completeRecord, insertClubs, insertPlayers, type HeldPlayer } from "./footballRows.harness";
@@ -36,16 +37,18 @@ export const SAKA_GW2 = { minutes: 64, goals_scored: 2, assists: 1 };
 export const RICE_GW1 = { minutes: 90, goals_scored: 1 };
 export const PALMER_GW1 = { minutes: 90, assists: 2 };
 
-export const record = (playerCode: number, fixtureCode: number, stats: Record<string, number>, pl = true) =>
-  completeRecord(playerCode, fixtureCode, stats, { pl });
+export const record = (playerCode: number, fixtureCode: number, stats: Record<string, number>, arrived = true) =>
+  completeRecord(playerCode, fixtureCode, stats, { arrived });
 
 export interface PointsLeague {
   t: TestConvex;
   leagueId: Id<"leagues">;
 }
 
-export async function seasonPointsLeague(): Promise<PointsLeague> {
-  const { t, leagueId, teams: [annTeam] } = await freshLeague({ managers: [ANN] });
+/** The league, a `classic` one (spec/22) when asked, whose players then hold no line until a test
+ *  sets them (footballRows' setLines). */
+export async function seasonPointsLeague({ classic = false } = {}): Promise<PointsLeague> {
+  const { t, leagueId, teams: [annTeam] } = await freshLeague({ managers: [ANN], classic });
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
     await insertPlayers(ctx, [SAKA, RICE, PALMER]);
@@ -55,8 +58,8 @@ export async function seasonPointsLeague(): Promise<PointsLeague> {
     for (const each of [
       record(SAKA.code, GW1.code, SAKA_GW1),
       record(SAKA.code, GW2.code, SAKA_GW2),
-      record(SAKA.code, LAST_SEASON.code, { minutes: 90, goals_scored: 3 }),
-      // Only FPL's part has arrived, so it isn't priced yet.
+      completeRecord(SAKA.code, LAST_SEASON.code, { minutes: 90, goals_scored: 3 }, { season: 2025 }),
+      // Not arrived, so it isn't priced yet.
       record(SAKA.code, GW3.code, { minutes: 90, goals_scored: 4 }, false),
       record(RICE.code, GW1.code, RICE_GW1),
       record(PALMER.code, GW1.code, PALMER_GW1),
@@ -82,6 +85,12 @@ export async function cardTotalOf({ t, leagueId }: PointsLeague, playerCode: num
   const card = (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerCode, now: KICKOFF }))!;
   return inTenths(card.matches.reduce((total, match) => total + (match.override?.points ?? match.points[0].total ?? 0), 0));
 }
+
+/** EXAMPLE_SET with a goal at 9 for everyone: a change to it that moves a scorer's points. */
+export const GOALS_AT_9 = {
+  ...EXAMPLE_SET,
+  rules: EXAMPLE_SET.rules.map((rule) => (rule.stat === "goals_scored" ? { ...rule, values: { all: 9 } } : rule)),
+} as StoredScoringSet;
 
 /** His points in a match under `set` (EXAMPLE_SET unless given) at `position`. */
 export const at = (stats: Record<string, number>, position: SlotPosition, set: ScoringSet = EXAMPLE_SET) => pointsAt(stats, set, position).total!;

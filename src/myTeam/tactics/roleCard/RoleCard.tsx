@@ -5,14 +5,17 @@ import { roleIn, starterLabelOf, type Formation } from "../../../../convex/lineu
 import type { RoleRun } from "../../../../convex/scoring/scoringSet";
 import { starsIn } from "../../../../convex/stars/bestRole";
 import { NO_DATA, UNSURE } from "../../../../convex/stars/starsShape";
+import { TERM_ENTRIES } from "../../../guide/paths";
 import { POSITION_NAMES } from "../../../shared/words";
+import { GuideTerm } from "../../../ui/GuideTerm";
 import { CloseButton, Loading } from "../../../ui/Panel";
 import { Placeholder } from "../../../ui/Placeholder";
-import { PositionChip } from "../../../ui/PositionChip";
+import { chipFillOf, PositionChip } from "../../../ui/PositionChip";
 import { StarRating } from "../../../ui/StarRating";
 import type { SquadMember, Starter } from "../lineupEdits";
 import { PitchLines } from "../../../ui/pitch/PitchLines";
 import { PITCH_SIZE } from "../../../ui/pitch/pitchMarkings";
+import { placeOf } from "../../../ui/pitch/runs";
 import { RoleRuns } from "../../../ui/pitch/RoleRuns";
 import { EVEN_ROWS } from "../../../ui/pitch/rowLayout";
 import type { TacticsSeam } from "../seam";
@@ -34,9 +37,11 @@ import {
   rewardsWords,
   ROLE_COLUMNS,
   roleLimitWords,
+  rolePointsExplained,
   ROLES_TITLE,
   seasonStatsPlaceholder,
   signedWords,
+  starsExplained,
   starWords,
   whereHeMovesWords,
 } from "./words";
@@ -62,8 +67,11 @@ export function RoleCardWindow({ seam, leagueId, now, formation, ...shown }: Sho
   return <RoleCard card={card} {...shown} />;
 }
 
+/** A length in metres as its share of the pitch's. */
+const percentOf = (metres: number, whole: number) => `${(metres / whole) * 100}%`;
+
 /** `card` is undefined while it loads. */
-export function RoleCard({ player, starter, runs, card, onPlay, onClose }: Shown & { card: RoleCardData | undefined }) {
+function RoleCard({ player, starter, runs, card, onPlay, onClose }: Shown & { card: RoleCardData | undefined }) {
   const titleId = useId();
   // Opened under the toolbar, it scrolls into view whole, as the formation window does.
   const section = useRef<HTMLElement>(null);
@@ -145,7 +153,7 @@ function RolesTable({
         </h3>
         {played > 0 && (
           <span className="ml-auto">
-            <span className="text-soft">{basePointsHead(played)}</span> <span className="font-bold text-figure">{figureWords(baseOf(card.matches))}</span>
+            <GuideTerm entry={TERM_ENTRIES.statPoints} className="text-soft">{basePointsHead(played)}</GuideTerm> <span className="font-bold text-figure">{figureWords(baseOf(card.matches))}</span>
           </span>
         )}
       </div>
@@ -196,6 +204,7 @@ function RolesTable({
         <span className="text-muted">{pointsHead}</span>
         <span>{roleLimitWords}</span>
       </p>
+      <p className="px-3 pb-2 text-muted">{rolePointsExplained}</p>
     </section>
   );
 }
@@ -228,9 +237,10 @@ function Preview({
           <span className="ml-auto text-derived">{againstInUseWords(sumsOf(card.matches, role.key).points - sumsOf(card.matches, against.key).points, against.name, played)}</span>
         )}
       </div>
+      <p className="px-3 pt-1 text-muted">{starsExplained}</p>
       <p className="px-3 py-2 text-lead">{role.description}</p>
       <div className="flex gap-3 px-3">
-        <Placeholder label={seasonStatsPlaceholder} className="h-mini-pitch min-w-0 grow" />
+        <Placeholder label={seasonStatsPlaceholder} written={seasonStatsPlaceholder} className="h-mini-pitch min-w-0 flex-1 text-center" />
         <MiniPitch starter={{ ...starter, role: role.key }} runs={runs} />
       </div>
       <RoleMatches card={card} role={role} />
@@ -238,13 +248,20 @@ function Preview({
   );
 }
 
-/** His place in the slot and the role's run from it, on a small pitch (the approved role card). */
+/** Where he stands, a square in his position's colour, and the role's run from it, on a small pitch
+ *  (the approved role card). */
 function MiniPitch({ starter, runs }: { starter: Starter; runs: readonly RoleRun[] }) {
+  const { x, y } = placeOf(starter);
   return (
     <figure className="flex flex-col gap-1">
       <div style={{ aspectRatio: `${PITCH_SIZE.width} / ${PITCH_SIZE.length}` }} className="relative h-mini-pitch">
         <PitchLines />
         <RoleRuns starters={[starter]} runs={runs} rows={EVEN_ROWS} tapped={starter.playerCode} switchedOn />
+        <span
+          aria-hidden="true"
+          style={{ left: percentOf(x, PITCH_SIZE.width), top: percentOf(y, PITCH_SIZE.length) }}
+          className={`absolute size-2.5 -translate-1/2 border border-pitch-line ${chipFillOf(starterLabelOf(starter))}`}
+        />
       </div>
       <figcaption className="text-muted">{whereHeMovesWords}</figcaption>
     </figure>

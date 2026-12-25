@@ -1,15 +1,18 @@
 import type { ReactNode } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
+import { bidsClosedAt } from "../../convex/waivers/runsAhead";
 import { mainArea } from "../../convex/scouting/per90Figures";
 import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
+import { ScoutAction } from "./scouts/ScoutAction";
 import { WaiverAction } from "../playerCard/WaiverAction";
+import { scoutNamedWords } from "./scouts/words";
 import { statFigure } from "../shared/figures";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
-import { OwnerName } from "../ui/OwnerName";
 import { CloseButton, Loading, Panel, PanelNote } from "../ui/Panel";
+import { BestRole } from "./BestRole";
 import { PercentileBar, per90StatName } from "./Per90Figures";
-import { PointsFigure } from "./PointsFigure";
+import { PointsFigure } from "../ui/PointsFigure";
 import type { ComparedPlayer, Comparison, Period, ScoutingSeam } from "./seam";
 import {
   clearComparisonWords,
@@ -20,8 +23,8 @@ import {
   compareTakeWords,
   comparingWords,
   figureWords,
+  heldByWords,
   noFigureWords,
-  noRoleFitYetWords,
   noSeasonPointsWords,
   panelMinutesWords,
   perNinetyWords,
@@ -66,7 +69,7 @@ export function ComparePanel({
         <Loading className="px-3 py-2">{comparingWords}</Loading>
       ) : (
         <>
-          <SideBySide comparison={comparison} pointsSeason={pointsSeason} period={period} stat={stat} ownTeamName={ownTeamName} />
+          <SideBySide leagueId={leagueId} seam={seam} comparison={comparison} pointsSeason={pointsSeason} period={period} stat={stat} ownTeamName={ownTeamName} />
           <TakeFirst leagueId={leagueId} first={comparison[0]} second={comparison[1]} seam={seam} />
         </>
       )}
@@ -76,27 +79,37 @@ export function ComparePanel({
 
 const CELL = "whitespace-nowrap px-2 text-right";
 
+/** His stars in the role he suits best, or "—" until they show (spec/19, Role stars). */
+function HisStars({ leagueId, playerCode, seam }: { leagueId: Id<"leagues">; playerCode: number; seam: ScoutingSeam }) {
+  return <BestRole stars={seam.useStarsOf(leagueId, playerCode)} short />;
+}
+
 function SideBySide({
+  leagueId,
+  seam,
   comparison,
   pointsSeason,
   period,
   stat,
   ownTeamName,
 }: {
+  leagueId: Id<"leagues">;
+  seam: ScoutingSeam;
   comparison: Comparison;
   pointsSeason: number | null;
   period: Period;
   stat: CatalogueStat | null;
   ownTeamName: string | null;
 }) {
+  const minute = useMinute();
   const area = mainArea(comparison[0].positions);
   const nameOf = per90StatName(stat);
-  const owner = (player: ComparedPlayer) =>
-    ownTeamName !== null && player.ownerTeamName === ownTeamName ? yoursWords : <OwnerName teamName={player.ownerTeamName} />;
+  const heldBy = (player: ComparedPlayer) =>
+    ownTeamName !== null && player.ownerTeamName === ownTeamName ? yoursWords : heldByWords(player, bidsClosedAt(player.onWaivers?.firstRun ?? null, minute));
   /** A row naming what it is, then each player's total (and, for a stat, his per 90 and bar). */
   const row = (label: string, title: string | undefined, cells: (player: ComparedPlayer, at: number) => ReactNode) => (
-    <tr key={label} className="border-t border-panel-rule">
-      <th scope="row" title={title} className="whitespace-nowrap px-3 py-1 text-left font-normal text-soft">
+    <tr key={label} className="h-row border-t border-panel-rule">
+      <th scope="row" title={title} className="whitespace-nowrap px-3 text-left font-normal text-soft">
         {label}
       </th>
       {comparison.map((player, at) => cells(player, at))}
@@ -110,52 +123,55 @@ function SideBySide({
   const pointsHead = seasonPointsColumn(pointsSeason);
   return (
     <>
-      <table className="w-full border-collapse">
-        <thead>
-          <tr>
-            <td />
-            {comparison.map((player) => (
-              <th key={player.code} scope="colgroup" colSpan={3} title={player.fullName} className="px-2 py-1 text-left font-normal">
-                {player.name} ({owner(player)})
-              </th>
-            ))}
-          </tr>
-          <tr>
-            <td />
-            {comparison.map((player) => [
-              <th key={`${player.code}-total`} scope="col" className={`${CELL} font-normal text-soft`}>
-                {totalWords}
-              </th>,
-              <th key={`${player.code}-per90`} scope="col" className={`${CELL} font-normal text-soft`}>
-                {perNinetyWords}
-              </th>,
-              <td key={`${player.code}-bar`} />,
-            ])}
-          </tr>
-        </thead>
-        <tbody>
-          {row(columns.roleFit.long, noRoleFitYetWords, (_player, at) => totalOnly(<span className="text-muted">{noFigureWords}</span>, at))}
-          {row(pointsHead.short, pointsHead.long, (player, at) => totalOnly(<PointsFigure points={player.seasonPoints} why={noSeasonPointsWords(pointsSeason)} />, at))}
-          {row(panelMinutesWords(period, pointsSeason), undefined, (player, at) => totalOnly(<span className="font-bold text-figure">{figureWords(player.minutes)}</span>, at))}
-          {area !== null &&
-            comparison[0].figures.map(({ stat: each }, index) =>
-              row(nameOf(each), undefined, (player) => {
-                const { total, perNinety, percentile } = player.figures[index];
-                return [
-                  <td key={`${player.code}-total`} className={`${CELL} font-bold text-figure`}>
-                    {statFigure(total)}
-                  </td>,
-                  <td key={`${player.code}-per90`} className={CELL}>
-                    {perNinety === null ? noFigureWords : statFigure(perNinety)}
-                  </td>,
-                  <td key={`${player.code}-bar`} className="w-16 px-2">
-                    <PercentileBar percentile={percentile} area={area} />
-                  </td>,
-                ];
-              }),
-            )}
-        </tbody>
-      </table>
+      {/* Scrolled within itself, so the page never is; focusable, so the keys scroll it (S12.14). */}
+      <div tabIndex={0} className="overflow-x-auto">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className="h-row bg-head text-ground">
+              <td />
+              {comparison.map((player) => (
+                <th key={player.code} scope="colgroup" colSpan={3} title={player.fullName} className="px-2 text-center">
+                  {player.name} ({heldBy(player)})
+                </th>
+              ))}
+            </tr>
+            <tr>
+              <td />
+              {comparison.map((player) => [
+                <th key={`${player.code}-total`} scope="col" className={`${CELL} font-normal text-soft`}>
+                  {totalWords}
+                </th>,
+                <th key={`${player.code}-per90`} scope="col" className={`${CELL} font-normal text-soft`}>
+                  {perNinetyWords}
+                </th>,
+                <td key={`${player.code}-bar`} />,
+              ])}
+            </tr>
+          </thead>
+          <tbody>
+            {row(columns.roleFit.long, undefined, (player, at) => totalOnly(<HisStars leagueId={leagueId} playerCode={player.code} seam={seam} />, at))}
+            {row(pointsHead.short, pointsHead.long, (player, at) => totalOnly(<PointsFigure points={player.seasonPoints} why={noSeasonPointsWords(pointsSeason)} />, at))}
+            {row(panelMinutesWords(period, pointsSeason), undefined, (player, at) => totalOnly(<span className="font-bold text-figure">{figureWords(player.minutes)}</span>, at))}
+            {area !== null &&
+              comparison[0].figures.map(({ stat: each }, index) =>
+                row(nameOf(each), undefined, (player) => {
+                  const { total, perNinety, percentile } = player.figures[index];
+                  return [
+                    <td key={`${player.code}-total`} className={`${CELL} font-bold text-figure`}>
+                      {statFigure(total)}
+                    </td>,
+                    <td key={`${player.code}-per90`} className={CELL}>
+                      {perNinety === null ? noFigureWords : statFigure(perNinety)}
+                    </td>,
+                    <td key={`${player.code}-bar`} className="w-16 px-2">
+                      <PercentileBar percentile={percentile} area={area} />
+                    </td>,
+                  ];
+                }),
+              )}
+          </tbody>
+        </table>
+      </div>
       {area !== null && <PanelNote>{compareNoteWords(area, period)}</PanelNote>}
     </>
   );
@@ -163,17 +179,23 @@ function SideBySide({
 
 /** The first player's pickup (a free agent) or claim (on waivers), named "Pick up X" or "Claim X",
  *  dropping the second ("Pick up X, drop Y") only when he is in the manager's squad and the squad is
- *  full (Craig, 9 Nov 2026, on #1028, answer 4). Nothing when the first is no one's to take. */
+ *  full (Craig, 9 Nov 2026, on #1028, answer 4), and beside it a scout on him while his stars are
+ *  still hidden (the approved picture). Nothing when there is neither. */
 function TakeFirst({ leagueId, first, second, seam }: { leagueId: Id<"leagues">; first: ComparedPlayer; second: ComparedPlayer; seam: ScoutingSeam }) {
   // Held as the minute turns, so "drop Y" never falls off the button for a moment (#1777).
   const squadFull = useLastLoaded(seam.useYourPlayer(leagueId, first.code, useMinute()), `${leagueId}/${first.code}`)?.squadFull ?? false;
+  // His stars are only ever hidden from someone with no team, too, who has no scouts to send.
+  const stars = seam.useStarsOf(leagueId, first.code);
+  const scouts = seam.useMyScouts(leagueId);
+  const unscouted = stars === null && scouts != null;
   return (
     <WaiverAction
       leagueId={leagueId}
       card={first}
       seam={seam}
       fixed={{ drops: squadFull ? second : null, label: (kind, dropName) => compareTakeWords(kind, first.name, dropName) }}
-      className="border-t border-panel-rule p-3"
+      beside={unscouted ? <ScoutAction leagueId={leagueId} playerCode={first.code} gone={false} seam={seam} label={scoutNamedWords(first.name)} /> : undefined}
+      className="border-t border-panel-rule px-3 py-2 desk-controls-row"
     />
   );
 }

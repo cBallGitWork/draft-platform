@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { inTenths } from "../../../convex/scoring/values";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { unheldPlayerWords } from "../../../convex/shared/players";
+import { unheldPlayerWords } from "../../../convex/football/clubs/players";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import {
   ANNS_TEAM,
@@ -44,9 +44,6 @@ import { teamNumbered } from "../../../convex/leagues/teams";
 const RECORDS = mergedHullEverton();
 /** An hour into the match, as the clock reads then. */
 const LIVE_MINUTE = 60;
-/** A minute into the second half's stoppage time, as the Premier League labels it and counts it. */
-const STOPPAGE_LABEL = "90+1'20";
-const STOPPAGE_MINUTES = 91;
 /** A club Hull meet again in a double gameweek: FPL's code for Arsenal. */
 const ARSENAL = 3;
 
@@ -66,16 +63,10 @@ test("a replayed gameweek plays out on the matchup: yet to play, live with the m
   await liveRecords(league, beforeTheGoal);
   await scoreRead(league, "live", LIVE_MINUTE);
   const live = await annsScoredGame(league, GAMEWEEK);
-  expect(slotOf(live.team, HULL_SCORER).status).toEqual({ kind: "playing", fixtureCode: HULL_EVERTON, state: "live", minute: LIVE_MINUTE, clockLabel: null });
+  expect(slotOf(live.team, HULL_SCORER).status).toEqual({ kind: "playing", fixtureCode: HULL_EVERTON, state: "live", minute: LIVE_MINUTE });
   expect(live.team).toMatchObject({ points: sideTotal(beforeTheGoal, HULL_STARTERS), provisional: true });
   expect(lineupOf(live.team).bench.every((slot) => !slot.counts)).toBe(true);
   expect(slotOf(live.team, PHILLIPS)).toMatchObject({ counts: true, autoSub: null });
-
-  // In stoppage time, the Premier League's own label comes with the minute, for the clock the
-  // match page shows too (#563).
-  await scoreRead(league, "live", STOPPAGE_MINUTES, HULL_EVERTON, STOPPAGE_LABEL);
-  const stoppage = await annsScoredGame(league, GAMEWEEK);
-  expect(slotOf(stoppage.team, HULL_SCORER).status).toEqual({ kind: "playing", fixtureCode: HULL_EVERTON, state: "live", minute: STOPPAGE_MINUTES, clockLabel: STOPPAGE_LABEL });
 
   // Full time: finished, Hull's keeper on for Phillips, who didn't play, and the goal counted.
   await fullTimeRecords(league);
@@ -176,6 +167,16 @@ test("before a gameweek's deadline neither lineup shows, only who meets whom", a
   const league = await scoresLeague();
   const read = await matchupAs(league, ANN, { gameweek: GAMEWEEK + 1 });
   expect(read).toMatchObject({ kind: "headToHead", gameweek: GAMEWEEK + 1, game: { kind: "notBegun", opponent: { kind: "team", teamName: BOBS_TEAM } } });
+});
+
+test("S12.27: before a gameweek's deadline the matchup still carries both teams' colours, for its header", async () => {
+  const league = await scoresLeague();
+  await league.t.run(async (ctx) => {
+    await ctx.db.patch(league.annsTeam, { colours: ["red", "white"] });
+    await ctx.db.patch(league.bobsTeam, { colours: ["claret", "skyBlue"] });
+  });
+  const read = await matchupAs(league, ANN, { gameweek: GAMEWEEK + 1 });
+  expect(read).toMatchObject({ colours: ["red", "white"], game: { kind: "notBegun", opponent: { teamName: BOBS_TEAM, colours: ["claret", "skyBlue"] } } });
 });
 
 test("anyone in the league sees another team's matchup once the gameweek has begun", async () => {

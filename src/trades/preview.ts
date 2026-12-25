@@ -8,11 +8,13 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import { DAY_MS, HOUR_MS } from "../../convex/shared/time";
 import type { ListedPlayer } from "../../convex/scouting/playersList";
+import { previewSeasonOf } from "../playerCard/preview";
 import { previewPlayers, previewRivals } from "../scouting/preview";
 import { previewDone, proLeague } from "../shared/preview";
 import { previewIdOf } from "../shared/previewDraw";
 import type {
   ClosedOffer,
+  FinishedTrade,
   ScreenOffer,
   ScreenTeam,
   TradedPlayer,
@@ -107,6 +109,19 @@ const closedOffer = (
   why,
 });
 
+/** The manager's one trade done this season: Murillo in from the fourth team, one of theirs out. */
+const finishedTrade: FinishedTrade = {
+  eventId: "preview-finished-1" as Id<"leagueEvents">,
+  fromTeamId: previewIdOf(ME),
+  fromTeamName: ME,
+  toTeamId: previewIdOf(FOURTH),
+  toTeamName: FOURTH,
+  gives: [fourths.find((player) => player !== WELBECK)!],
+  gets: [MURILLO],
+  picks: null,
+  at: now - 9 * DAY_MS,
+};
+
 const view: TradesView = {
   myTeamId: previewIdOf(ME),
   shut: null,
@@ -129,6 +144,7 @@ const view: TradesView = {
     closedOffer("preview-closed-2", FOURTH, ME, [WELBECK], [MURILLO], "rejected", 4),
     closedOffer("preview-closed-3", ME, RIVAL, [ROGERS], [GYOKERES], "withdrawn", 5),
   ],
+  finished: [finishedTrade],
 };
 
 /** A trade between two other teams, in review under a commissioner veto: the manager's to block. */
@@ -146,8 +162,15 @@ const toReview: TradeToReview[] = [
   },
 ];
 
+/** The offer to the manager, as Mail's trade offer letter lays it out too (mail/preview.ts). */
+export const previewOfferToYou = view.offers[0]!;
+
 export const previewTrades: TradesSeam = {
   useTrades: () => view,
+  useSquadFigures: (_, teamId) => view.teams.find((each) => each.teamId === teamId)?.players.map(({ code }) => {
+    const { seasonPoints, form } = previewSeasonOf(code);
+    return { code, seasonPoints, form };
+  }),
   useReviews: () => toReview,
   useTradeChanges: () => ({
     offer: previewDone,

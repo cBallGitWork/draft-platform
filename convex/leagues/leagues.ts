@@ -1,9 +1,10 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalAction, internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { internalAction, internalMutation, mutation, type MutationCtx } from "../_generated/server";
 import type { LeagueEvent } from "../schema";
 import { admitEmail } from "../signIn/allowedEmails";
+import { nameOnJoining } from "../signIn/displayName";
 import {
   adminOf,
   callerEmail,
@@ -16,8 +17,10 @@ import {
   teamsOf,
 } from "../shared/leagueAccess";
 import { typedName } from "../shared/typedText";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { recordEvent } from "../mail/letters";
 import { checkSoon } from "./leagueChecks";
+import { firstToHaveJoined } from "./leagueRunners";
 import { FEWEST_TEAMS, LEAGUE_NAME_MAX, MOST_TEAMS } from "./leagueLimits";
 import { giveDefaultRules, refuseTooFewForGames } from "../rules/leagueRules";
 import { latestRules, rulesInForceNow } from "../rules/rulesHistory";
@@ -53,9 +56,10 @@ export async function createLeague(
   checkMaxTeams(args.maxTeams);
   const email = namedEmail(args.commissionerEmail);
 
-  const leagueId = await ctx.db.insert("leagues", { name, maxTeams: args.maxTeams, ...(args.noCommissioner ? { setUpBy: email } : { commissionerEmail: email }) });
+  const leagueId = await ctx.db.insert("leagues", { name, maxTeams: args.maxTeams, competition: PREMIER_LEAGUE, ...(args.noCommissioner ? { setUpBy: email } : { commissionerEmail: email }) });
   await recordEvent(ctx, leagueId, by, { kind: "created", name, maxTeams: args.maxTeams });
   if (!args.noCommissioner) await recordEvent(ctx, leagueId, by, { kind: "commissionerNamed", email, replaced: null });
+  await nameOnJoining(ctx, await getLeague(ctx, leagueId), email);
   await giveDefaultRules(ctx, leagueId, args.maxTeams, args.classic);
   await checkSoon(ctx, leagueId);
   await admitCommissioner(ctx, email, leagueId);
@@ -109,19 +113,24 @@ export async function handOver(
 ): Promise<void> {
   const { email } = event;
   // The last commissioner's link, if it didn't go, is theirs: no longer the admin's concern.
-  await ctx.db.patch("leagues", league._id, {
+  const change = {
     commissionerEmail: email,
     commissionerLink: undefined,
     // A commissioner ends the set-up manager's time running the league (spec/01 S01.1).
     setUpBy: undefined,
     ...(email === league.coCommissionerEmail ? { coCommissionerEmail: undefined } : {}),
-  });
-  await recordEvent(ctx, league._id, by, event);
+  };
+  await ctx.db.patch("leagues", league._id, change);
+  await nameOnJoining(ctx, { ...league, ...change }, email);
+  // Nobody watched a vote's result happen, so its letter is unread for everyone (spec/01 S01.9).
+  await recordEvent(ctx, league._id, by, event, { unread: event.kind === "commissionerNamed" && event.byVote === true });
   await admitCommissioner(ctx, email, league._id);
   await passReviews(ctx, league._id);
 }
 
-/** Hands the league to a new commissioner. Only the commissioner or the admin may. */
+/** Hands the league to a new commissioner, the co-commissioner included, whose role then ends
+ *  (`handOver`); any other co-commissioner stays on (spec/13 S13.17). Only the commissioner or the
+ *  admin may. */
 export const nameCommissioner = mutation({
   args: { leagueId: v.id("leagues"), email: v.string() },
   returns: v.null(),
@@ -129,41 +138,10 @@ export const nameCommissioner = mutation({
     const { email: by, league } = await namerOf(ctx, args.leagueId);
     const email = namedEmail(args.email);
     if (email === league.commissionerEmail) refuse(refusals.alreadyCommissioner(email));
-    if (email === league.coCommissionerEmail) refuse(refusals.alreadyCoCommissioner(email));
     await handOver(ctx, league, by, { kind: "commissionerNamed", email, replaced: league.commissionerEmail ?? null });
     return null;
   },
 });
-
-/** The events that put a manager on a team (teams.ts's putOnTeam): the latest of them on a team is
- *  its manager's joining. */
-const JOINING_KINDS = ["managerAdded", "joinedByInvite", "joinRequestApproved"] as const;
-
-/** The manager other than `besides` who joined the league first, by when they took the team they
- *  run now, or null when there is none. A team with no joining event is its first manager's since
- *  it was made, so it counts from then. */
-async function firstToHaveJoined(ctx: QueryCtx, leagueId: Id<"leagues">, besides: string): Promise<string | null> {
-  const managed = (await teamsOf(ctx, leagueId)).flatMap(({ managerEmail: email, ...team }) =>
-    email === undefined || email === besides ? [] : [{ ...team, email }],
-  );
-  const joined = await Promise.all(
-    managed.map(async (team) => {
-      const joinings = await Promise.all(
-        JOINING_KINDS.map((kind) =>
-          ctx.db
-            .query("leagueEvents")
-            .withIndex("by_teamId_and_kind_and_at", (q) => q.eq("event.teamId", team._id).eq("event.kind", kind))
-            .order("desc")
-            .first(),
-        ),
-      );
-      const at = Math.max(team._creationTime, ...joinings.map((joining) => joining?.at ?? 0));
-      return { email: team.email, at, number: team.number };
-    }),
-  );
-  joined.sort((a, b) => a.at - b.at || a.number - b.number);
-  return joined[0]?.email ?? null;
-}
 
 /** spec/01 S01.5: the commissioner steps down, and the role passes to the co-commissioner, or with
  *  none to the manager who joined first, who can hand it on (`nameCommissioner`). With neither
@@ -181,6 +159,55 @@ export const stepDown = mutation({
   },
 });
 
+/** spec/25 S25.10: the co-commissioner steps down, and the league has none. A trade in review goes
+ *  to whoever reviews it now (`passReviews`), as when he is removed. */
+export const stepDownAsCoCommissioner = mutation({
+  args: { leagueId: v.id("leagues") },
+  returns: v.null(),
+  handler: async (ctx, { leagueId }) => {
+    const by = await callerEmail(ctx);
+    const league = await getLeague(ctx, leagueId);
+    if (by !== league.coCommissionerEmail) refuse(refusals.notCoCommissioner);
+    await ctx.db.patch("leagues", leagueId, { coCommissionerEmail: undefined });
+    await recordEvent(ctx, leagueId, by, { kind: "coCommissionerRemoved", email: by });
+    await passReviews(ctx, leagueId);
+    return null;
+  },
+});
+
+/** Makes `email` the one who runs a league with no commissioner until its draft starts, in place of
+ *  `replaced` (spec/01 S01.13), tells the league and lets them in. */
+async function passSetUpRole(ctx: MutationCtx, league: Doc<"leagues">, by: string, replaced: string, email: string): Promise<void> {
+  await ctx.db.patch("leagues", league._id, { setUpBy: email, commissionerLink: undefined });
+  await nameOnJoining(ctx, league, email);
+  await recordEvent(ctx, league._id, by, { kind: "setUpRolePassed", email, replaced });
+  await admitCommissioner(ctx, email, league._id);
+}
+
+/** spec/01 S01.11: whoever runs a league with no commissioner hands the role to someone else, by
+ *  email, as `nameCommissioner` takes one. */
+export const handOnSetUp = mutation({
+  args: { leagueId: v.id("leagues"), email: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const by = await callerEmail(ctx);
+    const league = await getLeague(ctx, args.leagueId);
+    if (by !== league.setUpBy) refuse(refusals.notSettingUp);
+    const email = namedEmail(args.email);
+    if (email === by) refuse(refusals.alreadySettingUp);
+    await passSetUpRole(ctx, league, by, by, email);
+    return null;
+  },
+});
+
+/** spec/01 S01.11, S01.12: `email`, who ran `league` until its draft, has left or been removed, by
+ *  `by`: the role passes to the manager who joined first, or ends when there is none. */
+export async function passSetUpRoleOn(ctx: MutationCtx, league: Doc<"leagues">, by: string, email: string): Promise<void> {
+  const next = await firstToHaveJoined(ctx, league._id, email);
+  if (next === null) await ctx.db.patch("leagues", league._id, { setUpBy: undefined, commissionerLink: undefined });
+  else await passSetUpRole(ctx, league, by, email, next);
+}
+
 /** Names the league's one co-commissioner, replacing any, or with `email` null removes them. Only
  *  the commissioner or the admin may. A trade in review goes to whoever reviews it now
  *  (`passReviews`). */
@@ -193,8 +220,10 @@ export const nameCoCommissioner = mutation({
     if (email === league.commissionerEmail) refuse(refusals.alreadyCommissioner(email));
     const replaced = league.coCommissionerEmail ?? null;
     if (email === replaced) return null;
-    await ctx.db.patch("leagues", league._id, { coCommissionerEmail: email ?? undefined });
+    const change = { coCommissionerEmail: email ?? undefined };
+    await ctx.db.patch("leagues", league._id, change);
     if (email !== null) {
+      await nameOnJoining(ctx, { ...league, ...change }, email);
       await recordEvent(ctx, league._id, by, { kind: "coCommissionerNamed", email, replaced });
       await admitEmail(ctx, email);
     } else if (replaced !== null) {

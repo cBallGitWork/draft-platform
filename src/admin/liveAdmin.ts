@@ -4,16 +4,20 @@ import { api } from "../../convex/_generated/api";
 import { feedsReportAt } from "../../convex/admin/feedState";
 import { answerOf, refusalOf } from "../shared/refusal";
 import type { AdminSeam } from "./seam";
+import { useLiveDubiousGoals } from "./dubiousGoalsTab/liveDubiousGoals";
+import { useLiveTestLeague } from "./testLeague/liveTestLeague";
+import { useLiveTestGameweek } from "./testGameweek/liveTestGameweek";
+import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
 import { changeFailedWords } from "../shared/words";
 
 const useQueue: AdminSeam["useQueue"] = () => useQuery(api.positions.playerPositions.queue, {});
 
 /** Each feed's status, read again only when a run is logged, judged against the minute's read of
- *  what each owes (#2500). */
+ *  what each owes (#2500), the last one held while the next loads, so the page doesn't blank. */
 const useFeeds: AdminSeam["useFeeds"] = () => {
   const read = useQuery(api.admin.feeds.feeds, {});
-  const owed = useQuery(api.admin.feeds.owed, { now: useMinute() });
+  const owed = useLastLoaded(useQuery(api.admin.feeds.owed, { now: useMinute() }));
   return useMemo(() => (read === undefined || owed === undefined ? undefined : feedsReportAt(read, owed)), [read, owed]);
 };
 
@@ -21,16 +25,26 @@ const useSetByHand: AdminSeam["useSetByHand"] = () => useQuery(api.availability.
 
 const usePlatformSettings: AdminSeam["usePlatformSettings"] = () => useQuery(api.admin.platformSettings.settings, {});
 
-/** No gameweek asks the server nothing. */
-const useGameweekMatches: AdminSeam["useGameweekMatches"] = (gameweek) =>
-  useQuery(api.gameweeks.matchMoves.gameweekMatches, gameweek === null ? "skip" : { gameweek });
+const useGameweeks: AdminSeam["useGameweeks"] = () => useQuery(api.football.competitionTable.rounds.firstKickoffs, {});
+
+const useGameweekMatches: AdminSeam["useGameweekMatches"] = (gameweek) => useQuery(api.gameweeks.matchMoves.gameweekMatches, { gameweek });
 
 const useMatchMoveLog: AdminSeam["useMatchMoveLog"] = () => useQuery(api.gameweeks.matchMoves.log, {});
 
-const useCommissionerAsks: AdminSeam["useCommissionerAsks"] = () => useQuery(api.leagues.commissionerAsks.waiting, {});
+const useMatchMarks: AdminSeam["useMatchMarks"] = () => useQuery(api.admin.matchStatReads.tabMarks, {});
+
+/** No match asks the server nothing. */
+const useMatch: AdminSeam["useMatch"] = (fixtureCode) => useQuery(api.admin.matchStatReads.matchOf, fixtureCode === null ? "skip" : { fixtureCode });
+const usePlayerMatchStats: AdminSeam["usePlayerMatchStats"] = (fixtureCode, playerCode) => useQuery(api.admin.matchStatReads.playerStatsOf, { fixtureCode, playerCode });
+
+const useTestModeOn: AdminSeam["useTestModeOn"] = () => useQuery(api.admin.testMode.isOn, {});
+
+const useTestLeagues: AdminSeam["useTestLeagues"] = () => useQuery(api.admin.testMode.leagues, {});
 
 /** No player asks the server nothing. */
 const useAvailabilityOf: AdminSeam["useAvailabilityOf"] = (code) => useQuery(api.availability.availability.forAdmin, code === null ? "skip" : { code });
+
+const usePlayer: AdminSeam["usePlayer"] = (code) => useQuery(api.positions.playerPositions.ofPlayer, { code });
 
 /** Blank text asks the server nothing, and finds no one. */
 const useFoundPlayers: AdminSeam["useFoundPlayers"] = (text) => {
@@ -49,19 +63,36 @@ export function useLiveAdmin(): AdminSeam {
   const setUnplacedArea = useMutation(api.positions.unplacedAreas.setUnplacedArea);
   const setApproveMode = useMutation(api.positions.positionSettings.setApproveMode);
   const setChangeThresholds = useMutation(api.positions.positionSettings.setChangeThresholds);
-  const setClubColours = useMutation(api.football.clubKits.set);
+  const setClubColours = useMutation(api.football.clubs.clubKits.set);
   const setAvailability = useMutation(api.availability.availability.set);
   const savePlatformSettings = useMutation(api.admin.platformSettings.save);
   const moveMatch = useMutation(api.gameweeks.matchMoves.move);
-  const approveAsk = useMutation(api.leagues.commissionerAsks.approve);
-  const refuseAsk = useMutation(api.leagues.commissionerAsks.refuseAsk);
+  const setMatchStat = useMutation(api.admin.matchStatEdits.setStat);
+  const clearMatchStat = useMutation(api.admin.matchStatEdits.clearStat);
+  const moveGoal = useMutation(api.admin.matchStatEdits.moveGoal);
+  const makeOwnGoal = useMutation(api.admin.matchStatEdits.makeOwnGoal);
+  const giveGoalBack = useMutation(api.admin.matchStatEdits.giveGoalBack);
+  const tickWinningGoal = useMutation(api.admin.matchStatEdits.tickWinningGoal);
+  const setDeadline = useMutation(api.admin.testMode.setDeadline);
+  const nextDeadline = useMutation(api.admin.testMode.nextDeadline);
+  const resetLeague = useMutation(api.admin.testMode.resetLeague);
+  const nextWaiverRun = useMutation(api.admin.testMode.nextWaiverRun);
+  const dubiousGoals = useLiveDubiousGoals();
+  const testLeague = useLiveTestLeague();
+  const testGameweek = useLiveTestGameweek();
   return useMemo(
     () => ({
       useQueue,
-      useCommissionerAsks,
+      useTestModeOn,
+      useTestLeagues,
+      useGameweeks,
       useGameweekMatches,
       useMatchMoveLog,
+      useMatchMarks,
+      useMatch,
+      usePlayerMatchStats,
       useFoundPlayers,
+      usePlayer,
       useFeeds,
       useSetByHand,
       useAvailabilityOf,
@@ -74,15 +105,31 @@ export function useLiveAdmin(): AdminSeam {
       setApproveMode: (approveMode) => refusalOf(() => setApproveMode({ approveMode }), "Changing the approve mode", changeFailedWords),
       setChangeThresholds: (thresholds) => refusalOf(() => setChangeThresholds(thresholds), "Changing the thresholds", changeFailedWords),
       setClubColours: (code, colours) => refusalOf(() => setClubColours({ code, ...colours }), "Setting a club's colours", changeFailedWords),
-      setAvailability: (code, availability) => refusalOf(() => setAvailability({ code, availability }), "Setting a player's availability", changeFailedWords),
+      setAvailability: (code, availability, sidelineKind) => refusalOf(() => setAvailability({ code, availability, sidelineKind }), "Setting a player's availability", changeFailedWords),
       savePlatformSettings: (settings) => refusalOf(() => savePlatformSettings(settings), "Saving the site's settings", changeFailedWords),
       moveMatch: (fixtureCode, gameweek) => answerOf(() => moveMatch({ fixtureCode, gameweek }), "Moving a match", changeFailedWords),
-      approveAsk: (askId) => refusalOf(() => approveAsk({ askId }), "Approving an ask to be commissioner", changeFailedWords),
-      refuseAsk: (askId) => refusalOf(() => refuseAsk({ askId }), "Refusing an ask to be commissioner", changeFailedWords),
+      setMatchStat: (fixtureCode, playerCode, stat, value) => refusalOf(() => setMatchStat({ fixtureCode, playerCode, stat, value }), "Setting a match stat", changeFailedWords),
+      clearMatchStat: (fixtureCode, playerCode, stat) => refusalOf(() => clearMatchStat({ fixtureCode, playerCode, stat }), "Clearing a match stat", changeFailedWords),
+      moveGoal: (fixtureCode, eventId, playerCode) => refusalOf(() => moveGoal({ fixtureCode, eventId, playerCode }), "Giving a goal to another man", changeFailedWords),
+      makeOwnGoal: (fixtureCode, eventId, playerCode) => refusalOf(() => makeOwnGoal({ fixtureCode, eventId, playerCode }), "Making a goal an own goal", changeFailedWords),
+      giveGoalBack: (fixtureCode, eventId) => refusalOf(() => giveGoalBack({ fixtureCode, eventId }), "Giving a goal back", changeFailedWords),
+      tickWinningGoal: (fixtureCode, eventId) => refusalOf(() => tickWinningGoal({ fixtureCode, eventId }), "Ticking the winning goal", changeFailedWords),
+      setDeadline: (gameweek, deadline) => refusalOf(() => setDeadline({ gameweek, deadline }), "Setting a deadline", changeFailedWords),
+      nextDeadline: () => answerOf(() => nextDeadline({}), "Moving on to the next deadline", changeFailedWords),
+      resetLeague: (leagueId) => refusalOf(() => resetLeague({ leagueId }), "Resetting a league", changeFailedWords),
+      nextWaiverRun: (leagueId) => answerOf(() => nextWaiverRun({ leagueId }), "Settling bids", changeFailedWords),
+      dubiousGoals,
+      testLeague,
+      testGameweek,
     }),
     [
-      approveAsk,
-      refuseAsk,
+      setDeadline,
+      nextDeadline,
+      resetLeague,
+      nextWaiverRun,
+      dubiousGoals,
+      testLeague,
+      testGameweek,
       approvePlayer,
       approveClub,
       setPosition,
@@ -94,6 +141,12 @@ export function useLiveAdmin(): AdminSeam {
       setAvailability,
       savePlatformSettings,
       moveMatch,
+      setMatchStat,
+      clearMatchStat,
+      moveGoal,
+      makeOwnGoal,
+      giveGoalBack,
+      tickWinningGoal,
     ],
   );
 }

@@ -13,7 +13,7 @@ const STAR_POINTS = "5,0.6 6.2,3.8 9.6,3.8 6.9,5.9 7.9,9.3 5,7.3 2.1,9.3 3.1,5.9
 const STAR_SIZE = 10;
 const OFFSETS = Array.from({ length: MOST_STARS }, (_, index) => index * STAR_SIZE);
 
-/** The set's name for screen readers, and the hover: "Role fit 4.5 of 5". */
+/** The set's name for screen readers, and the hover: "Suits 4.5 of 5". */
 export const starsLabel = (subject: string, stars: number) => `${subject} ${stars} of ${MOST_STARS}`;
 /** "?": he has played too few matches to be sure (spec/05). */
 export const unsureGlyph = "?";
@@ -31,7 +31,7 @@ export function ShortlistStar({ label }: { label: string }) {
   );
 }
 
-/** `subject` names what the stars rate ("Role fit", "Anchor"), for the label and the hover; `size`
+/** `subject` names what the stars rate ("Suits", "Anchor"), for the label and the hover; `size`
  *  the set's height and width, a table's by default. */
 export function StarRating({ stars, subject, size = "h-star w-stars" }: { stars: Stars; subject: string; size?: string }) {
   const clipId = useId();

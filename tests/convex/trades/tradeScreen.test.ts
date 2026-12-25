@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { nextDeadline } from "../../../convex/gameweeks/deadline";
-import { missingPlayerLog } from "../../../convex/trades/tradeScreen";
+import { missingPlayerLog } from "../../../convex/trades/tradeScreenParts";
 import { actingAs, ANN, BOB, CAT } from "../../support/convex/leagues.harness";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
 import {
@@ -104,7 +104,7 @@ describe("the Trades screen", () => {
   test("warns the manager of a limit the trade would push his own squad past", async () => {
     await w.offer(ANN, w.bobsTeam, [], [SAKA]);
     expect((await viewOf(BOB)).offers[0].warnings).toEqual([
-      { kind: "underMinimum", players: 1, minimum: 11 },
+      { kind: "underMinimum", players: 1, minimum: 11 }, { kind: "underAreaMinimum", area: "midfield", players: 1, minimum: 3 },
     ]);
     expect((await viewOf(ANN)).offers[0].warnings).toEqual([]);
   });
@@ -141,7 +141,7 @@ describe("the Trades screen", () => {
     const [offer] = (await viewOf(BOB)).offers;
     expect(offer.closes).toEqual({ gameweek: NEXT - 1, at: null });
     const bodies = (await w.lettersTo(BOB)).map(({ body }) => body);
-    expect(bodies).toContainEqual(expect.stringMatching(new RegExp(`unanswered, it closes after GW${NEXT - 1}'s last match\\.$`)));
+    expect(bodies).toContainEqual(expect.stringMatching(new RegExp(`If nobody answers, it closes after gameweek ${NEXT - 1}'s last match\\.$`)));
   });
 
   test("an offer made before the trade deadline's gameweek still closes at the next deadline", async () => {

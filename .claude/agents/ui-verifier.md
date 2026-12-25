@@ -49,7 +49,7 @@ node scripts/shoot.mjs <route> <name> --phone    # and .shots/<name>-390.png
 
 It uses the Mac's Chrome, and prints for each width where the page landed and whether it scrolls
 sideways, and at 390 every tap under the tap size (`--spacing-tap`; plate.md, The phone):
-measured, not eyeballed. The phone waits until Craig asks (CLAUDE.md, Decided), so shoot 390
+measured, not eyeballed. The phone waits until Craig asks (`.claude/rules/ui.md`), so shoot 390
 (`--phone`) only when your caller asks for it. The smoke run in CI still loads each built screen
 at 390 and fails on sideways scroll or a tap under the tap size, and at 1440 lists plate.md's
 look-rule breaks as notes that never fail (`tests/smoke/builtScreens.spec.ts`,
@@ -59,6 +59,9 @@ look-rule breaks as notes that never fail (`tests/smoke/builtScreens.spec.ts`,
 - **A visitor** sees only the sign-in page: shoot `/`.
 - **A manager**: add `?preview=manager` (`src/app/preview.ts`): the signed-in frame with made-up
   figures, on the dev server only. Shoot the route itself, e.g. `"/team/squad?preview=manager"`.
+- **The admin's pages** (`/admin/…`): add `?preview=admin`, which draws every tab with made-up figures and needs no
+  server; anyone else signed in lands on `/leagues`. League pages only the commissioner sees take `?preview=commissioner`.
+  A preview's reads have always landed, so a state still loading can't be shot: say so, UNVERIFIED.
 - **Always include `/` and `/?preview=manager`**, whatever the change touched: they are what
   every visitor and every manager opens first.
 - A page that reloads after a file change loses `?preview` and lands on `/sign-in`; the script's
@@ -77,7 +80,7 @@ Differences in the made-up figures themselves don't count. No difference is a fi
 First, though, check whether this branch changed the screen at all. A branch often reaches a screen
 only through an import (a shared words file), and nothing it draws changes. Shoot the route on main
 too, from a worktree of `origin/main` on its own port (in a build, `node ../main-app/scripts/shoot.mjs
-<route> <name>`, which writes into `../main-app/.shots/`), and compare the two 1440 PNGs byte for byte
+<route> main-<name> --into .shots`, run from this checkout, as a build can't read `../main-app/`), and compare the two 1440 PNGs byte for byte
 (`cmp`). If they are identical, write "<route>: unchanged from main" and list no differences: the
 ones main already has aren't this branch's, and listing them puts them on its record for the reskin
 (Craig, 4 Nov 2026, on #1128). If they differ at all, compare with the picture as above.

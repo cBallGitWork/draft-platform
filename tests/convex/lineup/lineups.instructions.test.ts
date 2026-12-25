@@ -53,5 +53,18 @@ test("one the formation blocks is refused, saying what it needs", async () => {
 
 test("one the league doesn't hold, or on the wrong side, is refused", async () => {
   const manager = await ann();
-  await expectRefused(manager.save(FOUR_FOUR_TWO, { attacking: "pressHigh", defensive: "clearIt" }), `"pressHigh" isn't one of this league's attacking instructions.`);
+  await expectRefused(manager.save(FOUR_FOUR_TWO, { attacking: "pressHigh", defensive: "clearIt" }), "That isn't one of this league's attacking instructions."); // one-home-ok: pins the exact words a manager reads
+});
+
+test("a starter leaving the squad leaves the pair the lineup was set on in force, as the scorer counts it", async () => {
+  const manager = await ann();
+  const pair = { attacking: "getItWide", defensive: "pressHigh" };
+  await manager.save(FOUR_FOUR_TWO, pair);
+  // Press high needs two up front: his empty slot still counts as one.
+  const striker = FOUR_FOUR_TWO.starters.find(({ area }) => area === "attack")!.playerCode;
+  await t.run(async (ctx) => {
+    const row = (await ctx.db.query("squadPlayers").collect()).find(({ playerCode }) => playerCode === striker)!;
+    await ctx.db.delete("squadPlayers", row._id);
+  });
+  expect(await manager.picked()).toEqual(pair);
 });

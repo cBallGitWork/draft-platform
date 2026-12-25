@@ -1,12 +1,12 @@
 import { v, type Infer } from "convex/values";
-import { isLocked, leagueDeadline, type DeadlineOf, type DeadlineRule, type ScheduledMatch } from "./deadline";
-import type { gameweekRecord } from "../schema";
+import { isLocked, leagueDeadline, type DeadlineOf, type DeadlineRule, type LeagueDeadlines, type ScheduledMatch } from "./deadline";
+import type { roundRecord } from "../schema";
 
 // Which gameweek a rule change made now takes effect from (spec/03, spec/14: "it applies from the
 // next gameweek; past gameweeks are locked"; #25), and which is this gameweek (spec/12, League
 // home). Pure: the clock is an argument.
 
-type Gameweek = Pick<Infer<typeof gameweekRecord>, "number">;
+type Gameweek = Pick<Infer<typeof roundRecord>, "number">;
 
 /** A gameweek with the league's own deadline in it, null where none is known: what a query sends
  *  for the screen to judge at its own minute, as a query taking the minute runs again, uncached,
@@ -83,8 +83,11 @@ export function thisGameweekOf<Gameweek extends { gameweek: number }>(
   return gameweeks.findLast(({ gameweek }) => isLocked(deadlineOf(gameweek), now)) ?? gameweeks[0];
 }
 
+/** The deadlines of gameweeks a query sent with them, by gameweek. */
+export const deadlineMapOf = (gameweeks: readonly GameweekDeadline[]): LeagueDeadlines => new Map(gameweeks.map(({ gameweek, deadline }) => [gameweek, deadline]));
+
 /** `thisGameweekOf` among gameweeks sent with their deadlines, in order: null with none. */
 export function thisGameweekAt(gameweeks: readonly GameweekDeadline[], now: number): number | null {
-  const deadlines = new Map(gameweeks.map(({ gameweek, deadline }) => [gameweek, deadline]));
+  const deadlines = deadlineMapOf(gameweeks);
   return thisGameweekOf(gameweeks, (gameweek) => deadlines.get(gameweek) ?? null, now)?.gameweek ?? null;
 }

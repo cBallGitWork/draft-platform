@@ -5,7 +5,7 @@ import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { draftSteps, midfielder, SHORT_PICK_MS, SHORT_PICK_SECONDS } from "../../support/convex/draft.harness";
 import { ARSENAL, CHELSEA, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, HELD_FIRST_RULES } from "../../support/convex/leagueRules.harness";
-import { COMMISSIONER, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
+import { type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { clockRunsTo } from "../../support/convex/test.harness";
 
 // The timeout count (spec/04, Auto-pick; #1136): each clock that runs out on a team with a manager
@@ -28,7 +28,7 @@ const setRules = (timeouts: number | null) =>
     draft: { ...HELD_FIRST_RULES.draft!, pickSeconds: SHORT_PICK_SECONDS, timeoutsBeforeAutoPick: timeouts },
   }));
 
-const { as, pick, start, pass } = draftSteps(() => ({ t, leagueId }));
+const { as, pick, start, pass, commissionerUndo: undo } = draftSteps(() => ({ t, leagueId }));
 const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ pick, teamId, at }) => ({ pick, teamId, at })));
 const timeouts = () => t.run(async (ctx) => (await ctx.db.query("drafts").unique())?.timeouts);
 /** Bob picks the first player nobody holds, as his clock starts if it hasn't yet (#1458). */
@@ -139,8 +139,6 @@ describe("never", () => {
 // The commissioner's undo of a timed-out pick puts the manager's auto-pick back where that timeout
 // found it, a choice of his own since then left alone (Craig, 11 Nov 2026, on #1463).
 describe("the commissioner's undo", () => {
-  const undo = async () => (await as(COMMISSIONER)).mutation(api.draft.draftCommissioner.undoPick, { leagueId });
-
   test("of the timeout that moved him to picks made at once gives him back his full-clock pick", async () => {
     await setRules(2);
     await start();

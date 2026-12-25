@@ -5,9 +5,16 @@
 // Use it from vi.mock's factory, with the fakes made by vi.hoisted:
 //   vi.mock("convex/react", async () =>
 //     (await import("../../support/src/convexReact.harness")).fakeConvexReact({ mutations: { "squads/squads:move": move } }));
+//
+// `refusesInItsOwnWords` and `failsPlainly` check what a seam's change comes to when the server
+// turns it down or can't be reached (src/shared/refusal.ts), so a seam's tests needn't write that out.
+// Each fake fails once only and counts its calls, so a change sent twice is caught.
 
 import { getFunctionName, type FunctionReference, type FunctionType } from "convex/server";
+import { ConvexError } from "convex/values";
+import { expect, type Mock } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { silenceConsoleError } from "../console.setup";
 
 /** The made-up league every live-wiring test reads and writes in. */
 export const A_LEAGUE_ID = "league-1" as Id<"leagues">;
@@ -45,7 +52,40 @@ export function fakeConvexReact({ queries = {}, mutations = {}, actions = {} }: 
   const query = pick("query", queries);
   return {
     useQuery: (fn: FunctionReference<"query">, ...args: unknown[]) => query(fn)(...args),
+    /** Each query asked for answered by its fake, under the same key. */
+    useQueries: (asked: Record<string, { query: FunctionReference<"query">; args: unknown }>) =>
+      Object.fromEntries(Object.entries(asked).map(([key, { query: fn, args }]) => [key, query(fn)(args)])),
     useMutation: pick("mutation", mutations),
     useAction: pick("action", actions),
   };
+}
+
+interface TurnedDown {
+  /** The fake of the server function `change` calls. */
+  fake: Mock;
+  /** The seam's change, as the screen makes it. */
+  change: () => Promise<unknown>;
+  /** What the change must resolve with. */
+  words: string;
+}
+
+/** Checks `change` sends itself once, fails with `failure` and resolves with `words`. */
+async function turnedDown({ fake, change, words }: TurnedDown, failure: Error) {
+  const sentBefore = fake.mock.calls.length;
+  fake.mockRejectedValueOnce(failure);
+  expect(await change()).toBe(words);
+  expect(fake).toHaveBeenCalledTimes(sentBefore + 1);
+}
+
+/** Checks a change the server refuses with `words` resolves with those words. */
+export const refusesInItsOwnWords = (change: TurnedDown) => turnedDown(change, new ConvexError(change.words));
+
+/** Checks a change that fails for any other reason resolves with the screen's own `words`, and logs
+ *  the failure as what `doing` failed. */
+export async function failsPlainly({ doing, ...change }: TurnedDown & { doing: string }) {
+  const failure = new Error("offline");
+  const logged = silenceConsoleError();
+
+  await turnedDown(change, failure);
+  expect(logged).toHaveBeenCalledWith(`${doing} failed:`, failure);
 }

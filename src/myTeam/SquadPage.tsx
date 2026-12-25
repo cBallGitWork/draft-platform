@@ -3,9 +3,10 @@ import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { unheldNoticeWords } from "../shared/words";
 import { useMinute } from "../shared/useMinute";
 import { Choice } from "../ui/Choice";
+import { NoTeam } from "../ui/NoTeam";
 import { Loading, Notice, PanelNote } from "../ui/Panel";
 import type { MyTeamSeam, TeamSquad } from "./seam";
-import { NoTeam, TeamPage } from "./header/TeamHeader";
+import { TeamPage } from "./header/TeamHeader";
 import { positionMarksOf, type PositionMark } from "./tactics/positionMarks";
 import type { Tactics } from "./tactics/seam";
 import { MailWidget } from "./squad/MailWidget";
@@ -29,7 +30,7 @@ import {
 /** My team's Squad tab (#364; spec/12, My team's tabs), built to its approved picture
  *  (docs/design/approved/team-squad): every player in the squad in one table, by position group with
  *  the eleven first in each, beside a right-hand column of widgets: his season panel once a row is
- *  tapped, Your eleven, and Mail and news, which moves under the table while a panel is open.
+ *  tapped, Your XI, and Mail and news, which moves under the table while a panel is open.
  *  All of it under My team's header band (header/TeamHeader.tsx), as the Tactics tab is. */
 export function SquadPage({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
   if (league.teamName === null) return <NoTeam title={SQUAD_TITLE} />;
@@ -46,6 +47,7 @@ function SquadBody({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }
   const mail = seam.useLatestMail(league.leagueId);
   const numbers = seam.useSquadNumbers();
   const [selected, setSelected] = useState<number | null>(null);
+  const lastGameweek = seam.useLastGameweek(league.leagueId, selected);
   if (squad === undefined) {
     return (
       <div className="bg-panel">
@@ -70,7 +72,7 @@ function SquadBody({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }
         {picked !== null && mailWidget}
       </div>
       <div className="flex min-w-0 grow basis-widgets flex-col gap-2 lg:grow-0">
-        {picked !== null && <SquadPlayerPanel key={picked.code} leagueId={league.leagueId} player={picked} tactics={tactics} numbers={numbers} onClose={() => setSelected(null)} />}
+        {picked !== null && <SquadPlayerPanel key={picked.code} leagueId={league.leagueId} player={picked} tactics={tactics} numbers={numbers} lastGameweek={lastGameweek} onClose={() => setSelected(null)} />}
         <YourEleven tactics={tactics} players={new Map(squad.players.map((player) => [player.code, player]))} selected={picked?.code ?? null} />
         {picked === null && mailWidget}
       </div>
@@ -102,7 +104,7 @@ function SquadPanel({ squad, tactics, selected, onSelect }: { squad: TeamSquad; 
           <h2 id={titleId} className="text-lead font-bold">
             {SQUAD_TITLE}
           </h2>
-          <Choice label={squadViewLabel} labelShown={false} name="squad-view" options={squadViews} words={squadViewWords} chosen={view} onChoose={setView} />
+          <Choice label={squadViewLabel} labelShown={false} name="squad-view" options={squadViews} words={squadViewWords} chosen={view} onChoose={setView} onPlate />
         </span>
         <span className="pr-3 text-soft">{squadCountWords(squad.players.length + squad.unheld.length, squad.squadMaximum)}</span>
       </div>

@@ -23,6 +23,8 @@ const BACK = { playerCode: 2, area: "defence", lane: "left" } as const;
 const DRAFT = { starters: [KEEPER, BACK], bench: [3, 4] };
 /** No stars: everyone dropped starts on the slot's first role. */
 const NO_STARS: RatingsOf = () => [];
+/** No positions known: every role a slot offers may be taken. */
+const ANY_ROLE = () => [];
 
 describe("a move", () => {
   it("to a place on the bench puts a bench player there, up or down", () => {
@@ -73,7 +75,7 @@ describe("the lineup shown", () => {
   const OPENING = { starters: [KEEPER], bench: [2, 3, 4] };
 
   it("is the manager's edit against the squad now: who left drops out and who joined goes to the end of the bench", () => {
-    expect(shownLineup(DRAFT, OPENING, [1, 3, 4, 9])).toEqual({ starters: [KEEPER], bench: [3, 4, 9] });
+    expect(shownLineup(DRAFT, OPENING, [1, 3, 4, 9])).toEqual({ starters: [KEEPER], bench: [3, 4, 9], vacated: [BACK] });
   });
 
   it("is the held lineup while there is no edit", () => {
@@ -198,7 +200,7 @@ describe("a role (spec/05 Roles)", () => {
     expect(given.starters[1]).toEqual({ ...BACK, role: "defensiveFullBack" });
     expect(sameLineup(given, DRAFT)).toBe(false);
     const other = { playerCode: 7, area: "defence", lane: "centre" } as const;
-    expect(swapped({ ...given, starters: [...given.starters, other] }, 2, 7, NO_STARS).starters.at(-1)).toEqual({ playerCode: 2, area: "defence", lane: "centre" });
+    expect(swapped({ ...given, starters: [...given.starters, other] }, 2, 7, NO_STARS, ANY_ROLE).starters.at(-1)).toEqual({ playerCode: 2, area: "defence", lane: "centre" });
   });
 
   it("kept by a preset that puts him in a slot offering it, dropped where it isn't offered", () => {
@@ -220,8 +222,8 @@ describe("the role a player dropped into a slot starts on: his most stars there 
 
   it("swapped off the bench, at full back or in the centre", () => {
     const centre = { starters: [KEEPER, { playerCode: 2, ...CENTRE_BACK }], bench: [3, 4] };
-    expect(swapped(DRAFT, 3, 2, ratingsOf).starters[1]).toEqual({ ...BACK, playerCode: 3, role: "defensiveFullBack" });
-    expect(swapped(centre, 3, 2, ratingsOf).starters[1]).toEqual({ playerCode: 3, ...CENTRE_BACK, role: "ballPlayingDefender" });
+    expect(swapped(DRAFT, 3, 2, ratingsOf, ANY_ROLE).starters[1]).toEqual({ ...BACK, playerCode: 3, role: "defensiveFullBack" });
+    expect(swapped(centre, 3, 2, ratingsOf, ANY_ROLE).starters[1]).toEqual({ playerCode: 3, ...CENTRE_BACK, role: "ballPlayingDefender" });
   });
 
   it("the slot's first, saved as none, on a tie or with no stars", () => {
@@ -229,12 +231,12 @@ describe("the role a player dropped into a slot starts on: his most stars there 
       { area: "defence", role: "overlappingFullBack", stars: 3 },
       { area: "defence", role: "defensiveFullBack", stars: 3 },
     ];
-    expect(swapped(DRAFT, 3, 2, level).starters[1]).toEqual({ ...BACK, playerCode: 3 });
-    expect(swapped(DRAFT, 4, 2, ratingsOf).starters[1]).toEqual({ ...BACK, playerCode: 4 });
+    expect(swapped(DRAFT, 3, 2, level, ANY_ROLE).starters[1]).toEqual({ ...BACK, playerCode: 3 });
+    expect(swapped(DRAFT, 4, 2, ratingsOf, ANY_ROLE).starters[1]).toEqual({ ...BACK, playerCode: 4 });
   });
 
   it("swapped: each on his best role in the other's slot", () => {
-    expect(swapped(DRAFT, 3, 2, ratingsOf).starters[1]).toEqual({ ...BACK, playerCode: 3, role: "defensiveFullBack" });
+    expect(swapped(DRAFT, 3, 2, ratingsOf, ANY_ROLE).starters[1]).toEqual({ ...BACK, playerCode: 3, role: "defensiveFullBack" });
   });
 
   it("moved by a preset: his role kept where offered, his old slot's first included; his best role where it isn't", () => {
@@ -248,17 +250,17 @@ describe("a swap (spec/05, Moving players; #851)", () => {
   const WITH_ROLES = { starters: [{ ...BACK, role: "defensiveFullBack" }, { ...MIDFIELDER, role: "boxToBox" }], bench: [3, 4] };
 
   it("of two starters puts each in the other's cell, on its first role", () => {
-    expect(swapped(WITH_ROLES, 2, 5, NO_STARS)).toEqual({
+    expect(swapped(WITH_ROLES, 2, 5, NO_STARS, ANY_ROLE)).toEqual({
       starters: [{ playerCode: 5, area: "defence", lane: "left" }, { playerCode: 2, area: "midfield", lane: "centre" }],
       bench: [3, 4],
     });
   });
 
   it("of a bench player and a starter puts the starter in the bench player's place in the order", () => {
-    expect(swapped(DRAFT, 4, 2, NO_STARS)).toEqual({ starters: [KEEPER, { playerCode: 4, area: "defence", lane: "left" }], bench: [3, 2] });
+    expect(swapped(DRAFT, 4, 2, NO_STARS, ANY_ROLE)).toEqual({ starters: [KEEPER, { playerCode: 4, area: "defence", lane: "left" }], bench: [3, 2] });
   });
 
   it("of two bench players throws: the bench is put in order, not swapped", () => {
-    expect(() => swapped(DRAFT, 3, 4, NO_STARS)).toThrow(/both on the bench/);
+    expect(() => swapped(DRAFT, 3, 4, NO_STARS, ANY_ROLE)).toThrow(/both on the bench/);
   });
 });

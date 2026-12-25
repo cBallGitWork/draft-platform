@@ -119,7 +119,7 @@ test("the live deployment's code is there when its function spec names the posit
 
 test("a function returning null prints nothing, which reads as null", async () => {
   const { tools } = toolsWith();
-  expect(await tools.convex.run("positions/positionsSync:run", { trigger: "manual" })).toBeNull();
+  expect(await tools.convex.run("football/feed/sportmonksPositionsSync:run", { trigger: "manual" })).toBeNull();
 });
 
 test("Vercel's API is read for the linked project's team, giving every environment a setting is in", async () => {

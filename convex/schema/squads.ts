@@ -7,8 +7,15 @@ import { v, type Infer } from "convex/values";
 /** A player as a squad letter names him, and the team concerned. */
 const playerOnTeam = { playerCode: v.number(), playerName: v.string(), teamId: v.id("teams"), teamName: v.string() };
 
-/** Who went for a player joining a team, if anyone: onto waivers, or back to the free agents. */
-const droppedFor = v.union(v.object({ playerCode: v.number(), playerName: v.string(), toWaivers: v.boolean() }), v.null());
+/** Set when a player leaving a squad had left the Premier League by then (S15.3), as nobody can bid
+ *  for or sign him. */
+const gone = v.optional(v.literal(true));
+
+/** Where a dropped player goes: onto waivers, or back to the free agents. */
+const dropFields = { toWaivers: v.boolean(), gone };
+
+/** Who went for a player joining a team, if anyone. */
+const droppedFor = v.union(v.object({ playerCode: v.number(), playerName: v.string(), ...dropFields }), v.null());
 
 /** A player by code and name, as a letter, a claim or a screen names him. */
 export const namedPlayer = v.object({ playerCode: v.number(), playerName: v.string() });
@@ -21,20 +28,30 @@ export const tradedSide = v.object({
 });
 export type TradedSide = Infer<typeof tradedSide>;
 
-/** What assigning players files for Mail. */
+/** What each change to a squad files: a letter in Mail too, except where its kind says not. */
 export const squadEvents = [
+  /** The commissioner put him on the team. Draft picks made before `playerDrafted` filed this too. */
   v.object({ kind: v.literal("playerAssigned"), ...playerOnTeam }),
+  /** The team drafted him (spec/04, The picks), whoever made the pick: its manager, the draft or
+   *  the commissioner. It files no letter. */
+  v.object({ kind: v.literal("playerDrafted"), ...playerOnTeam }),
   v.object({ kind: v.literal("playerMoved"), ...playerOnTeam, fromTeamId: v.id("teams"), fromTeamName: v.string() }),
-  v.object({ kind: v.literal("playerReleased"), ...playerOnTeam }),
+  /** The commissioner released him (spec/15): onto waivers (S15.21), or to free agency before the
+   *  draft is over. Events filed before 24 Dec 2026 hold no `toWaivers`: each went to free agency. */
+  v.object({ kind: v.literal("playerReleased"), ...playerOnTeam, toWaivers: v.optional(v.boolean()), gone }),
   /** His manager dropped him (spec/08, #1197): onto waivers, or straight back to the free agents
    *  under the churn rule. */
-  v.object({ kind: v.literal("playerDropped"), ...playerOnTeam, toWaivers: v.boolean() }),
+  v.object({ kind: v.literal("playerDropped"), ...playerOnTeam, ...dropFields }),
   /** A waiver run gave him to the team for its claim (spec/08, #1198), and who went for him, if
    *  anyone: that drop is filed as its own `playerDropped` too, with no letter of its own. */
   v.object({ kind: v.literal("playerClaimed"), ...playerOnTeam, dropped: droppedFor }),
   /** His manager picked him up as a free agent (spec/08, #1199), and who went for him, if anyone:
    *  that drop is filed as its own `playerDropped` too, with no letter of its own. */
   v.object({ kind: v.literal("playerPickedUp"), ...playerOnTeam, dropped: droppedFor }),
+  /** The football data no longer holds him at all, while he is on the team (S15.22): filed once
+   *  per team and player by the sync's check (../squads/lostPlayers.ts), with no letter. He stays
+   *  on the team, so it changes no squad. `playerName` is the last a squad move named him by. */
+  v.object({ kind: v.literal("playerLostFromData"), ...playerOnTeam }),
   /** A trade that went through moved him (spec/08 Trades): one for each player, which the squads'
    *  history reads, with no letter or listed row of its own. The trade's own `tradeMade` is the row
    *  (#1491). Trades made before it filed `playerMoved` instead. */

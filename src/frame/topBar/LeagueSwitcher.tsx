@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
@@ -9,13 +9,15 @@ import { LEAGUES_PATH } from "../../leagues/paths";
 import { LEAGUES_TITLE, rolesWords } from "../../leagues/words";
 import { useChange } from "../../shared/useChange";
 import { LeaveLeague } from "./LeaveLeague";
-import { Problem } from "../../ui/Panel";
+import { Problem, TOP_BAR_GIVES } from "../../ui/Panel";
+import { HOME_PATH } from "../menu";
 import { allLeaguesWords, currentLeagueLabel } from "../words";
 
 // On a phone the league takes its own row under the name, Continue and Sign out, above the menu.
-const placementClasses = "order-last w-full border-t border-bar-rule lg:order-none lg:w-auto lg:border-t-0 lg:border-l";
+// On the desk a long name is cut before the bar wraps.
+const placementClasses = `order-last w-full border-t border-bar-rule lg:order-none lg:w-auto lg:basis-bar-league lg:border-t-0 lg:border-l ${TOP_BAR_GIVES}`;
 const toggleClasses =
-  "flex min-h-tap w-full items-center justify-between gap-2 px-4 text-lead font-semibold hover:bg-stepper aria-expanded:bg-stepper";
+  "flex min-h-tap w-full items-center justify-between gap-2 px-4 text-lead font-semibold hover:bg-stepper lg:px-3 aria-expanded:bg-stepper";
 const choiceClasses =
   "flex min-h-tap w-full flex-col justify-center px-3 py-1 text-left text-soft hover:text-fact " +
   "aria-current:text-fact aria-current:shadow-current-edge";
@@ -34,6 +36,7 @@ export function LeagueSwitcher({
   leaveLeague: LeaguesSeam["leaveLeague"];
 }) {
   const [open, setOpen] = useState(false);
+  const followAddress = useFollowAddress();
   const { busy: switching, problem, run, clear } = useChange();
   const listId = useId();
   const switcher = useRef<HTMLDivElement>(null);
@@ -67,8 +70,14 @@ export function LeagueSwitcher({
   if (!current) throw new Error(`The league the app is in, ${session.currentLeagueId}, isn't one of ${session.email}'s`);
 
   const teamName = current.teamName;
+  // Its full name on hover, for when it's cut.
+  const name = (
+    <span title={current.name} className="truncate">
+      {current.name}
+    </span>
+  );
   if (theirs.length === 1 && teamName === null) {
-    return <span className={`flex min-h-tap items-center px-4 text-lead font-semibold ${placementClasses}`}>{current.name}</span>;
+    return <span className={`flex min-h-tap items-center px-4 text-lead font-semibold lg:px-3 ${placementClasses}`}>{name}</span>;
   }
 
   const switchTo = async (leagueId: Id<"leagues">) => {
@@ -76,6 +85,7 @@ export function LeagueSwitcher({
     // The picked choice goes with the list, so keyboard focus goes back to the toggle, as on Escape.
     setOpen(false);
     toggle.current?.focus();
+    followAddress(current.leagueId, leagueId);
   };
 
   return (
@@ -91,10 +101,8 @@ export function LeagueSwitcher({
         }}
         className={toggleClasses}
       >
-        <span>
-          <span className="sr-only">{currentLeagueLabel}</span> {current.name}
-        </span>
-        <svg aria-hidden="true" viewBox="0 0 10 6" className="h-caret-height w-caret-width fill-current">
+        <span className="sr-only">{currentLeagueLabel}</span> {name}
+        <svg aria-hidden="true" viewBox="0 0 10 6" className="h-caret-height w-caret-width shrink-0 fill-current">
           <path d="M0 0h10L5 6z" />
         </svg>
       </button>
@@ -118,6 +126,29 @@ export function LeagueSwitcher({
       )}
     </div>
   );
+}
+
+/** Takes a page whose address belongs to another league to the one picked, so the top bar and the
+ *  page never name two (S16.1): the same page there, or League home from another team's page, as that
+ *  team isn't in it. A matchup's team is in the league being left (`from`), so its address drops the
+ *  team and which of its games, and opens the person's own. Any other page follows the current league
+ *  by itself. The address is replaced, so Back doesn't return to the old league's page. */
+function useFollowAddress() {
+  const router = useRouter();
+  return (from: Id<"leagues">, picked: Id<"leagues">) => {
+    const page = router.state.matches.at(-1);
+    const params: { leagueId?: string; teamId?: string } = page?.params ?? {};
+    const search: { league?: string; team?: string } = page?.search ?? {};
+    const named = params.leagueId ?? search.league ?? (search.team === undefined ? undefined : from);
+    if (named === undefined || named === picked) return;
+    if (params.teamId !== undefined) return void router.navigate({ to: HOME_PATH, replace: true });
+    void router.navigate({
+      to: ".",
+      params: (kept) => (params.leagueId === undefined ? kept : { ...kept, leagueId: picked }),
+      search: (kept) => ({ ...kept, league: search.league === undefined ? undefined : picked, team: undefined, game: undefined }),
+      replace: true,
+    });
+  };
 }
 
 /** One of the person's leagues, with their team in it, or their part when they run none. */

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { firstRunFrom } from "../../../convex/waivers/waiverTimes";
 import { passNextDeadline } from "../../support/convex/lineupSquad.harness";
@@ -33,8 +34,11 @@ describe("a run whose time fell in the lock (#1470, S08.11)", () => {
     await passNextDeadline(w.t);
     inLock = firstRunFrom(FIRST_RULES.waivers.runs, Date.now())!;
     endedAt = inLock + HOUR_MS;
-    const read = { fixtureCode: NEXT, state: "fullTime" as const, homeGoals: 1, awayGoals: 0, minutes: 90, clockLabel: null };
-    await w.t.mutation(internal.football.matchScores.upsertScores, { feed: "fpl", readAt: endedAt, reads: [read] });
+    // Held since before kickoff, so seen going to full time rather than first read long over (S20.39).
+    const read = { fixtureCode: NEXT, state: "fullTime" as const, homeGoals: 1, awayGoals: 0, minutes: 90 };
+    const from = { readBy: "sixHourly" as const, competition: PREMIER_LEAGUE };
+    await w.t.mutation(internal.football.matches.matchScores.upsertScores, { ...from, readAt: Date.now(), reads: [{ ...read, state: "live" }] });
+    await w.t.mutation(internal.football.matches.matchScores.upsertScores, { ...from, readAt: endedAt, reads: [read] });
   });
 
   const skipped = async () => {

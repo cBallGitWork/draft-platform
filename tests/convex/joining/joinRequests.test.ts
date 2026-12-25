@@ -6,13 +6,16 @@ import {
   askToJoin,
   emailsTo,
   finishWhatIsDueNow,
+  invite,
   invitesPage,
   joinPageAs,
   lastEmailTo,
   makeLink,
+  openLastLinkTo,
 } from "../../support/convex/joining.harness";
 import { joiningRefusals } from "../../../convex/joining/joining";
 import { ROWS_SHOWN } from "../../../convex/joining/joiningShared";
+import { startingName } from "../../../convex/mail/letterWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
 import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
@@ -64,10 +67,18 @@ describe("a join request", () => {
     const [team] = await teamsIn(t, leagueId);
     expect(team).toMatchObject({ name: teamNumbered(1), managerEmail: ANN });
     expect((await eventsIn(t, leagueId)).at(-1)).toEqual({ by: COMMISSIONER, kind: "joinRequestApproved", email: ANN, teamId: team._id, teamName: teamNumbered(1) });
-    expect(lastEmailTo(sent, ANN)).toMatchObject({ subject: `You're in ${LEAGUE_NAME} on ${PRODUCT_NAME}, Sunday 1 November at 14:32 GMT` });
+    expect(lastEmailTo(sent, ANN)).toMatchObject({ subject: `You're in ${LEAGUE_NAME} on ${PRODUCT_NAME}, Sunday 1 November at 2.32pm GMT` });
     expect(lastEmailTo(sent, ANN).text).toContain(`you run ${TEAM_1}`);
     expect(await joinPageFor(ANN)).toEqual({ leagueName: LEAGUE_NAME, commissionerEmail: COMMISSIONER, teams: 1, maxTeams: 4, standing: "inLeague", teamName: teamNumbered(1) });
     expect(await waitingRequests()).toEqual([]);
+  });
+
+  test("approved, its letter links to the table that lists the league's teams, as any join's does (S16.10)", async () => {
+    const requestId = await askToJoin(t, leagueId, token, ANN);
+    await (await asCommissioner(t)).mutation(api.joining.joinRequests.approve, { requestId });
+
+    const [joined] = await (await actingAs(t, ANN)).query(api.mail.mail.letters, {});
+    expect(joined.link).toEqual({ to: "table" });
   });
 
   test("approved to a vacated team hands them that team", async () => {
@@ -144,6 +155,39 @@ describe("a join request", () => {
     await everyJobRuns(t);
     expect(emailsTo(sent, ANN)).toHaveLength(1);
   });
+
+  test("approved just before the league is deleted, its email waits, and goes once the deletion is undone (spec/13)", async () => {
+    const requestId = await askToJoin(t, leagueId, token, ANN);
+    await (await asCommissioner(t)).mutation(api.joining.joinRequests.approve, { requestId });
+    await deletes(t, COMMISSIONER, leagueId);
+    expect(emailsTo(sent, ANN)).toEqual([]);
+
+    await undoes(t, COMMISSIONER, leagueId);
+    await everyJobRuns(t);
+    expect(emailsTo(sent, ANN)).toHaveLength(1);
+  });
+});
+
+describe("a waiting request, once the person is in another way, is settled", () => {
+  const expectSettled = async () => {
+    expect(await waitingRequests()).toEqual([]);
+    expect(await (await actingAs(t, ANN)).query(api.joining.joinRequests.waitingMine, {})).toEqual([]);
+  };
+  beforeEach(async () => {
+    await askToJoin(t, leagueId, token, ANN);
+  });
+
+  test("by an emailed invite", async () => {
+    await invite(t, leagueId, ANN);
+    await openLastLinkTo(t, sent, ANN);
+    expect((await joinPageFor(ANN))?.standing).toBe("inLeague");
+    await expectSettled();
+  });
+
+  test("by the admin adding them", async () => {
+    await addManagers(t, leagueId, [ANN]);
+    await expectSettled();
+  });
 });
 
 describe("the commissioner's page", () => {
@@ -158,11 +202,12 @@ describe("the commissioner's page", () => {
         { name: teamNumbered(1), managerEmail: null },
         { name: teamNumbered(2), managerEmail: BOB },
       ],
+      maxTeams: 4,
       hasRoom: true,
       linkToken: token,
       invites: [],
       invitesCut: false,
-      requests: [{ email: CAT }],
+      requests: [{ name: startingName(CAT), email: CAT }],
       requestsCut: false,
     });
   });
@@ -217,7 +262,7 @@ describe("the person's own waiting requests, for Your leagues", () => {
   test("name each league they wait on, until it's answered", async () => {
     expect(await waitingMineOf(ANN)).toEqual([]);
     const requestId = await askToJoin(t, leagueId, token, ANN);
-    expect(await waitingMineOf(ANN)).toEqual([{ leagueName: LEAGUE_NAME }]);
+    expect(await waitingMineOf(ANN)).toEqual([{ requestId, leagueName: LEAGUE_NAME }]);
     expect(await waitingMineOf(BOB)).toEqual([]);
 
     await (await asCommissioner(t)).mutation(api.joining.joinRequests.refuseRequest, { requestId });

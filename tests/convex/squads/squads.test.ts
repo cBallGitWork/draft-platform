@@ -9,9 +9,10 @@ import { ADMIN, COMMISSIONER, CO_COMMISSIONER, actingAs, addManager, addManagers
 import { ARSENAL, CHELSEA, GONE, UNHELD, insertClubs, insertDroppedPlayer, insertSetPositions } from "../../support/convex/footballRows.harness";
 import { squadRefusals } from "../../../convex/squads/squads";
 import { squadCodes as joinOrder } from "../../../convex/squads/squadPlace";
-import { CURRENT_CLUBS_MOST } from "../../../convex/shared/players";
+import { CURRENT_CLUBS_MOST } from "../../../convex/football/clubs/players";
 import { expectRefused } from "../../support/convex/test.harness";
 import { SAKA, squadMoves } from "../../support/convex/lineupSquad.harness";
+import { startingName } from "../../../convex/mail/letterWords";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
 // Assigning players (#31, spec/15 Assigning players): the commissioners and the admin put any
@@ -84,6 +85,19 @@ test("each squad names its manager and its auto team, and whether its manager sw
     [BOB, { on: true, endsAfter: null, byManager: false }],
     [null, { on: true, endsAfter: null, byManager: false }],
     [DAN, { on: false, endsAfter: null, byManager: false }],
+  ]);
+});
+
+test("each squad gives its manager's display name, to anyone in the league, and the most players the rules let it hold (S25.12)", async () => {
+  await setSquadRules({ size: { minimum: 11, maximum: 14 }, minimumByArea: null, maxPerClub: null });
+  await (await actingAs(t, ANN)).mutation(api.signIn.displayName.change, { name: "Annie" });
+  await (await actingAs(t, CAT)).mutation(api.leagues.teams.leave, { leagueId });
+  const squads = await (await as(BOB)).squads();
+  expect(squads.map(({ managerName, squadMaximum }) => [managerName, squadMaximum])).toEqual([
+    ["Annie", 14],
+    [startingName(BOB), 14],
+    [null, 14],
+    [startingName(DAN), 14],
   ]);
 });
 

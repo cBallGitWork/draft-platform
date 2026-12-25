@@ -9,7 +9,7 @@ import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { insertSetPositions } from "../../support/convex/footballRows.harness";
 import { recordedGw6 } from "../../support/recorded/gw6.payloads";
 import { ADMIN, type TestConvex } from "../../support/convex/leagues.harness";
-import { DEADLINE, footballSyncAt, leagueWorld } from "../../support/convex/miniBeta.harness";
+import { DEADLINE, seasonSyncAt, leagueWorld } from "../../support/convex/miniBeta.harness";
 import { rowsKeyedTo } from "../../support/convex/leagueDeletion.harness";
 import { signInDeployment } from "../../support/convex/signIn.harness";
 import { elapse, SLOW_TEST } from "../../support/convex/test.harness";
@@ -29,7 +29,7 @@ let t: TestConvex;
 
 beforeEach(async () => {
   t = await signInDeployment(SETUP_MORNING);
-  const synced = await footballSyncAt(t, SETUP_MORNING, leagueWorld(recordedGw6(), { beforeKickoff: true }));
+  const synced = await seasonSyncAt(t, SETUP_MORNING, leagueWorld(recordedGw6(), { beforeKickoff: true }));
   if (!synced.outcome.ok) throw new Error(`the football sync failed: ${synced.outcome.error}`);
   // Each player's positions, as the positions sync or the admin would give them: one line each, in turn.
   await t.run(async (ctx) => {

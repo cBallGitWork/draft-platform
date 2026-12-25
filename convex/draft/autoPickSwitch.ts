@@ -1,9 +1,10 @@
 import { v } from "convex/values";
-import { mutation } from "../_generated/server";
+import type { Doc, Id } from "../_generated/dataModel";
+import { mutation, type MutationCtx } from "../_generated/server";
 import { managerOf, refuse } from "../shared/leagueAccess";
 import { rescheduleIfOnTheClock } from "./draftClock";
 import { pickRefusals } from "./draftPicks";
-import { draftIsOver, draftOf } from "./draftRow";
+import { draftOf, isOver } from "./draftRow";
 import { afterChoosing, afterTakeBack, isOnAutoPick } from "./draftTimeouts";
 
 // A manager's own auto-pick switch (spec/04, Auto-pick): he turns it on himself (#1100), or takes
@@ -21,18 +22,24 @@ export const turnOn = mutation({
   handler: async (ctx, { leagueId }) => {
     const { team } = await managerOf(ctx, leagueId);
     const draft = await draftOf(ctx, leagueId);
-    if (await draftIsOver(ctx, leagueId)) refuse(pickRefusals.over);
+    if (await isOver(ctx, draft)) refuse(pickRefusals.over);
     if (draft !== null && isOnAutoPick(draft.timeouts, team._id)) refuse(pickRefusals.onAutoPick);
-    const timeouts = afterChoosing(draft?.timeouts, team._id);
-    if (draft === null) {
-      await ctx.db.insert("drafts", { leagueId, timeouts });
-      return null;
-    }
-    await ctx.db.patch("drafts", draft._id, { timeouts });
-    await rescheduleIfOnTheClock(ctx, { ...draft, timeouts }, team);
+    await putOnAutoPick(ctx, leagueId, draft, team);
     return null;
   },
 });
+
+/** `team` goes on auto-pick in `draft`, its league's (null while it has none), by its manager's
+ *  choice: his own switch above, and a test league's bots (e2e/testLeague.ts). */
+export async function putOnAutoPick(ctx: MutationCtx, leagueId: Id<"leagues">, draft: Doc<"drafts"> | null, team: Doc<"teams">): Promise<void> {
+  const timeouts = afterChoosing(draft?.timeouts, team._id);
+  if (draft === null) {
+    await ctx.db.insert("drafts", { leagueId, timeouts });
+    return;
+  }
+  await ctx.db.patch("drafts", draft._id, { timeouts });
+  await rescheduleIfOnTheClock(ctx, { ...draft, timeouts }, team);
+}
 
 /** A manager on auto-pick takes control back (spec/04, Auto-pick; #1094): his team is off it and
  *  his timeout count is 0 again. A pick of his already on the clock then runs to the clock's end,

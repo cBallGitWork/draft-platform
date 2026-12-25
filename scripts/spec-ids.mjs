@@ -9,6 +9,7 @@
 // every new check names the answer it tests, and a changed answer's checks are flagged, never
 // blocked): fails on a new or reworded answer with no ID and on an ID main has that the branch
 // drops; lists the tests citing an answer the branch changes, and each new test file citing none.
+// Two open pull requests giving one ID to different answers is spec-ids-open.mjs's.
 // Run from the repo: `node scripts/spec-ids.mjs`; `npm run verify` runs it, so CI does.
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -19,12 +20,28 @@ import { ranDirectly } from "./thisScript.mjs";
 const ID = /\bS(\d{2})\.\d+\b/g;
 /** An answer's own ID, at the end of its line; any other mention of an ID is a reference. */
 const GIVEN = /`(S(\d{2})\.\d+)( withdrawn)?`\s*$/;
-const SPEC_ROOT = "spec/";
+export const SPEC_ROOT = "spec/";
 const SPEC_FILE = /^(\d{2})-.*\.md$/;
 /** Any file under tests/ that may cite an answer, helpers included; a check of its own is a CHECK_FILE. */
 const SOURCE_FILE = /\.(ts|tsx|mjs)$/;
 /** This checker's own test, whose made-up IDs are its fixtures, not citations. */
 const OWN_TEST = `${TESTS_ROOT}scripts/spec-ids.test.mjs`;
+
+/** Each ID a spec file's text gives, with the words it is given to: the lines from the bullet, the gap or
+ *  the ID before it, their spacing evened out. */
+export function givenIn(text) {
+  const given = new Map();
+  let lines = [];
+  for (const line of text.split("\n")) {
+    if (line.trim() === "" || line.trimStart().startsWith("- ")) lines = [];
+    lines.push(line);
+    const found = GIVEN.exec(line);
+    if (found === null) continue;
+    given.set(found[1], lines.join(" ").replace(GIVEN, "").replace(/\s+/g, " ").trim());
+    lines = [];
+  }
+  return given;
+}
 
 /** What the spec files give and mention, and what's wrong in them. `specs` maps a file's name to its text. */
 function readSpecs(specs) {
@@ -138,7 +155,7 @@ function onBase() {
 }
 
 /** Whether a repo path, such as spec/05-draft.md, is a spec file. */
-const isSpecFile = (path) => SPEC_FILE.test(path.slice(SPEC_ROOT.length));
+export const isSpecFile = (path) => SPEC_FILE.test(path.slice(SPEC_ROOT.length));
 
 /** The repo's spec files and tests under `root`, as `checkIds` and `checkBranch` take them. */
 export function repoFiles(root) {

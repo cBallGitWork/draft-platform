@@ -1,23 +1,29 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type QueryCtx } from "../_generated/server";
-import { pickFirstLineupAgain } from "../lineup/lineups";
+import { undraftedDueIn } from "../draft/draftRow";
+import { lineupAfterDrop } from "../lineup/signedIn";
 import { managerOf, memberOf, playerOrRefuse, refuse, refusals, teamIn } from "../shared/leagueAccess";
-import { WAIVER_ORDERS } from "../rules/leagueRulesShape";
-import { seasonRules } from "../rules/rulesHistory";
-import { playerByCode } from "../shared/players";
+import { squadIsFull } from "../leagues/leagueLimits";
+import type { WaiverOrderType } from "../rules/leagueRulesShape";
+import { rulesInForceNow } from "../rules/rulesHistory";
+import { squadMaximumOf } from "../rules/squadMaximums";
+import { hasLeft, playerByCode } from "../football/clubs/players";
 import { namedPlayer } from "../schema";
 import { heldOrNot, placeOf, squadOf } from "../squads/squadPlace";
 import { heldInReview } from "../trades/tradeClose";
+import { claimedName, claimsOf } from "./claimRows";
+import { unownedOnWaivers, waiverRowOf } from "./onWaivers";
 import type { RunAhead } from "./runsAhead";
 import { waiversOpenFor } from "./waiverLock";
-import { waiverOrderRow } from "./waiverOrder";
-import { dropAndTell, waiverRowOf } from "./waiverPlayers";
+import { waiverOrderRow } from "./orderSwitch";
+import { dropAndTell } from "./waiverPlayers";
 
 // A manager's drop, and a player's waiver state (#1197, spec/08 Waivers and free agency). A drop
 // is a release by the manager: the player leaves the squad, the league is told in Mail, as is each
 // manager whose shortlist holds him (../scouting/shortlist.ts), and the
-// team's first lineup is picked again, as the commissioner's release does (../squads/squads.ts).
+// team's first lineup is picked again, as the commissioner's release does (../squads/squads.ts);
+// in a saved lineup a starter dropped hands his slot to the first sub (spec/05 `S05.79`).
 // He goes on waivers for at least 24 hours, unless the churn rule sends him straight back to the
 // free agents: picked up as one and dropped before a deadline has passed. Dropping is never
 // restricted but in the lock (waiverLock.ts) and until the draft is over (#1326): before it,
@@ -42,8 +48,8 @@ export const drop = mutation({
     const { deadlines, now } = await waiversOpenFor(ctx, leagueId, dropRefusals);
     const player = await playerOrRefuse(ctx, playerCode);
     const place = await placeToDrop(ctx, leagueId, team._id, player);
-    await dropAndTell(ctx, league, team, place, player, email, { deadlines, now, letter: true });
-    await pickFirstLineupAgain(ctx, leagueId, team._id);
+    await dropAndTell(ctx, league, team, place, { ...player, gone: hasLeft(player) }, email, { deadlines, now, letter: true });
+    await lineupAfterDrop(ctx, leagueId, team._id, player.code);
     return null;
   },
 });
@@ -59,7 +65,8 @@ export async function placeToDrop(ctx: QueryCtx, leagueId: Id<"leagues">, teamId
 
 const waiverState = v.union(
   v.object({ kind: v.literal("owned"), teamId: v.id("teams"), teamName: v.string() }),
-  /** On waivers: a run may take him from `claimableFrom` on (waiverRun.ts). */
+  /** On waivers: a run may take him from `claimableFrom` on (waiverRun.ts). One nobody drafted reads
+   *  so from the draft's end, before the job that puts him there has run (S08.38). */
   v.object({ kind: v.literal("onWaivers"), claimableFrom: v.number() }),
   v.object({ kind: v.literal("freeAgent") }),
 );
@@ -75,42 +82,48 @@ export const stateOf = query({
     if ((await playerByCode(ctx, playerCode)) === null) refuse(refusals.noPlayer);
     const place = await placeOf(ctx, leagueId, playerCode);
     if (place !== null) return { kind: "owned", teamId: place.teamId, teamName: (await teamIn(ctx, leagueId, place.teamId)).name };
-    const onWaivers = await waiverRowOf(ctx, leagueId, playerCode);
-    return onWaivers === null ? { kind: "freeAgent" } : { kind: "onWaivers", claimableFrom: onWaivers.claimableFrom };
+    const onWaivers = await unownedOnWaivers(ctx, leagueId)(playerCode);
+    return onWaivers === null ? { kind: "freeAgent" } : { kind: "onWaivers", ...onWaivers };
   },
 });
 
 const cardAction = v.union(
-  /** Nothing to do: he is on another team, or the caller runs no team in the league. */
+  /** Nothing to do: he is on another team or, on none, has left the Premier League, or the caller
+   *  runs no team in the league. */
   v.object({ kind: v.literal("none") }),
   /** He is in the caller's squad. */
   v.object({ kind: v.literal("drop") }),
   /** On waivers, from when a run may take him. The run that can first take him moves with the
    *  clock, which this query doesn't take, so the browser works it out at its minute from
-   *  waiverClock.ts's `clockOf` and adds it (`CardAction`, #2008). With it the league's bid order
-   *  and, where the caller's team won a bid at a run, the latest gameweek ended when it did, as the
-   *  order's winners hold it (waiverOrder.ts), so the browser can say whether it bids last (#2648). */
+   *  waiverClock.ts's `clockOf` and adds it (`CardAction`, #2008), with that run's bid order.
+   *  Where the caller's team won a bid at a run, the latest gameweek ended when it did, as the
+   *  order's winners hold it (waiverOrder.ts), so the browser can say whether it bids last (#2648).
+   *  `bids` are his team's bids on him still waiting, first first, each naming who it drops, if
+   *  anyone: more than one where each drops someone else (S08.32). */
   v.object({
     kind: v.literal("claim"),
     claimableFrom: v.number(),
     squad: v.array(namedPlayer),
-    order: v.union(...WAIVER_ORDERS.map((each) => v.literal(each))),
+    full: v.boolean(),
     won: v.union(v.object({ gameweek: v.union(v.number(), v.null()) }), v.null()),
+    bids: v.array(v.object({ claimId: v.id("waiverClaims"), dropName: v.union(v.string(), v.null()) })),
   }),
-  v.object({ kind: v.literal("pickUp"), squad: v.array(namedPlayer) }),
+  v.object({ kind: v.literal("pickUp"), squad: v.array(namedPlayer), full: v.boolean() }),
+  /** Nobody drafted him and he is still to go on waivers: neither signed nor bid on yet (S08.38). */
+  v.object({ kind: v.literal("held") }),
 );
 export type HeldCardAction = Infer<typeof cardAction>;
 /** The card's action as the screens show it: on waivers, `firstRun` is the run that can first take
  *  him, still to come, and the gameweek whose lock it may fall in (runsAhead.ts `firstRunTaking`),
- *  or null with no run times set; `wonBid`, whether a bid the caller's team won still holds it at
+ *  or null with no run times set; `closed`, whether bids on him have closed until it is made (`bidsClosedAt`); `order`, the bid order that run settles by (`orderAt`); `wonBid`, whether a bid the caller's team won still holds it at
  *  the back of the order. */
 export type CardAction =
   | Exclude<HeldCardAction, { kind: "claim" }>
-  | (Omit<Extract<HeldCardAction, { kind: "claim" }>, "claimableFrom" | "won"> & { firstRun: RunAhead | null; wonBid: boolean });
+  | (Omit<Extract<HeldCardAction, { kind: "claim" }>, "claimableFrom" | "won"> & { firstRun: RunAhead | null; closed: boolean; order: WaiverOrderType; wonBid: boolean });
 
 /** What the player card offers the caller on this player (spec/12, the player card's actions;
  *  spec/08): drop him from his own squad, claim him off waivers or pick him up as a free agent,
- *  with the caller's squad, by name, to name who goes. Whether the change is open now is the
+ *  with the caller's squad, by name, to name who goes, as he must once it is `full` (`S08.19`). Whether the change is open now is the
  *  mutation's to judge, so its refusal says why. */
 export const cardActionOn = query({
   args: { leagueId: v.id("leagues"), playerCode: v.number() },
@@ -121,14 +134,20 @@ export const cardActionOn = query({
     if (!team || player === null) return { kind: "none" };
     const place = await placeOf(ctx, leagueId, playerCode);
     if (place !== null) return { kind: place.teamId === team._id ? "drop" : "none" };
-    const { held } = await heldOrNot(ctx, await squadOf(ctx, team._id));
-    const squad = held.map(({ player }) => ({ playerCode: player.code, playerName: player.name })).sort((one, other) => one.playerName.localeCompare(other.playerName));
+    // One who has left the Premier League is no free agent, and a bid on him is refused even while he
+    // is still on waivers: nothing to do (#1469, S15.3).
+    if (hasLeft(player)) return { kind: "none" };
     const onWaivers = await waiverRowOf(ctx, leagueId, playerCode);
-    // One who has left the Premier League is no free agent: nothing to pick up (#1469).
-    if (onWaivers === null) return player.droppedAt === undefined ? { kind: "pickUp", squad } : { kind: "none" };
-    const order = (await seasonRules(ctx, leagueId)).latest.waivers.order;
+    if (onWaivers === null && (await undraftedDueIn(ctx, leagueId)) !== null) return { kind: "held" };
+    const places = await squadOf(ctx, team._id);
+    const full = squadIsFull(places.length, squadMaximumOf(await rulesInForceNow(ctx, leagueId)));
+    const { held } = await heldOrNot(ctx, places);
+    const squad = held.map(({ player }) => ({ playerCode: player.code, playerName: player.name })).sort((one, other) => one.playerName.localeCompare(other.playerName));
+    if (onWaivers === null) return { kind: "pickUp", squad, full };
     const orderRow = await waiverOrderRow(ctx, leagueId);
     const won = orderRow !== null && orderRow.winners.includes(team._id) ? { gameweek: orderRow.gameweek } : null;
-    return { kind: "claim", claimableFrom: onWaivers.claimableFrom, squad, order, won };
+    const onHim = (await claimsOf(ctx, leagueId, team._id)).filter((claim) => claim.playerCode === playerCode);
+    const bids = await Promise.all(onHim.map(async ({ _id, dropCode }) => ({ claimId: _id, dropName: dropCode === null ? null : await claimedName(ctx, dropCode) })));
+    return { kind: "claim", claimableFrom: onWaivers.claimableFrom, squad, full, won, bids };
   },
 });

@@ -3,15 +3,17 @@ import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
-import { autoTeamLetters, autoTeamRefusals } from "../../../convex/lineup/autoTeamWords";
+import { displayNameOf } from "../../../convex/mail/letterWords";
+import { autoTeamLetters, autoTeamRefusals, autoTeamSwitchedWords } from "../../../convex/lineup/autoTeamWords";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
-import type { Availability } from "../../../convex/availability/availability";
-import { WEEK_MS } from "../../../convex/shared/time";
+import type { Availability } from "../../../convex/shared/playerAvailability";
+import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
-import { holdGameweeks } from "../../support/convex/leagueRules.harness";
+import { holdGameweeks, KICKS_OFF_IN } from "../../support/convex/leagueRules.harness";
+import { deletes } from "../../support/convex/leagueDeletion.harness";
 import { ADMIN, COMMISSIONER, actingAs, addManager, lettersTo, teamName, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
 import { FIRST_SUB } from "../../support/convex/lineup.harness";
-import { FOUR_FOUR_TWO, holdSquad, NEXT, passNextDeadline, REVERSED_BENCH, sent, squadMoves, STARTERS } from "../../support/convex/lineupSquad.harness";
+import { availabilityIs, FOUR_FOUR_TWO, holdSquad, NEXT, passNextDeadline, REVERSED_BENCH, sent, squadMoves, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { expectRefused, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
 import { keptAtDeadline } from "../../../convex/stars/deadlineStars";
 import { autoTeamFailedLog } from "../../../convex/lineup/autoTeam";
@@ -42,11 +44,7 @@ beforeEach(async () => {
   await (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: { starters: [...FOUR_FOUR_TWO.starters], bench: [...FOUR_FOUR_TWO.bench] } });
 });
 
-const setAvailability = (code: number, availability: Availability) =>
-  t.run(async (ctx) => {
-    const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
-    await ctx.db.patch("players", player._id, { availability });
-  });
+const setAvailability = (code: number, availability: Availability) => availabilityIs(t, code, availability);
 
 const switches = async (by: string, on: boolean, endsAfter?: number) =>
   (await actingAs(t, by)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: annsTeam, on, ...(endsAfter === undefined ? {} : { endsAfter }) });
@@ -117,14 +115,22 @@ describe("switched on by a person", () => {
   });
 
   test("switching it on and off files a letter to the whole league", async () => {
-    await switches(ANN, true, NEXT + 2);
-    await switches(COMMISSIONER, false);
+    // Told in the day's one letter (S16.18), with who joined.
     const name = await teamNameOf();
-    const subjects = await subjectsTo(BOB);
-    expect(subjects).toContain(`${name} is on the auto team`);
-    expect(subjects).toContain(`${name} is off the auto team`);
-    const on = (await lettersTo(t, BOB)).find((letter) => letter.subject === `${name} is on the auto team`)!;
-    expect(on.body).toContain(`until after gameweek ${NEXT + 2}`);
+    const toldBob = async () => (await lettersTo(t, BOB)).map(({ body }) => body);
+    await switches(ANN, true, NEXT + 2);
+    expect(await toldBob()).toContainEqual(expect.stringContaining(`In Away mode: ${displayNameOf(ANN)} (${name}, until after gameweek ${NEXT + 2}).`)); // one-home-ok: pins the exact words a manager reads
+    await switches(COMMISSIONER, false);
+    expect(await toldBob()).toContainEqual(expect.stringContaining(`Out of Away mode: ${displayNameOf(ANN)} (${name}).`)); // one-home-ok: pins the exact words a manager reads
+    expect(await toldBob()).not.toContainEqual(expect.stringContaining("In Away mode")); // one-home-ok: pins the exact words a manager reads
+  });
+
+  test("a switch told alone says until when, and what Away mode does", () => {
+    const { subject, body } = autoTeamSwitchedWords({ kind: "autoTeamSwitched", teamId: annsTeam, teamName: "Rovers", on: true, endsAfter: NEXT + 2 }, ANN);
+    expect(subject).toBe("Rovers is in Away mode"); // one-home-ok: pins the exact words a manager reads
+    expect(body).toContain(`until after gameweek ${NEXT + 2}`);
+    // "Starter" is American, so on screen it's the XI (SPEC.md Glossary, Craig, 18 Nov 2026; #3333).
+    expect(body).toContain("swaps anyone in the XI who is out for the first bench player who fits"); // one-home-ok: pins the exact words a manager reads
   });
 
   test("the stars at the deadline are kept only after it sets the lineup, from the bench it set (#2041)", async () => {
@@ -143,6 +149,54 @@ describe("switched on by a person", () => {
     expect(keptBench).toEqual(await benchIn(NEXT));
     expect(keptBench).toContain(OUT_MIDFIELDER);
   });
+});
+
+// spec/13, Gameweeks: an unticked gameweek's "lineups don't matter", and they are locked through it.
+describe("a gameweek the league doesn't play", () => {
+  const untick = (gameweek: number) => t.run((ctx) => ctx.db.patch("leagues", leagueId, { unusedGameweeks: [gameweek] }));
+
+  test("sets no lineup, and the next one it plays is set as ever", async () => {
+    await untick(NEXT);
+    await switches(ANN, true);
+    await setAvailability(OUT_MIDFIELDER, "out");
+    await passDeadline();
+    expect(await startersIn(NEXT)).toContain(OUT_MIDFIELDER);
+
+    await passWeekOn();
+    expect(await startersIn(NEXT + 1)).not.toContain(OUT_MIDFIELDER);
+  });
+
+  test("mends no illegal lineup, and tells nobody it did", async () => {
+    await untick(NEXT);
+    await (await squadMoves(t, leagueId, COMMISSIONER)).release(OUT_MIDFIELDER);
+    await passDeadline();
+    expect(await startersIn(NEXT)).toHaveLength(10);
+    expect(await subjectsTo(ANN)).not.toContain(autoTeamLetters.fixed(await teamNameOf(), NEXT).subject);
+  });
+
+  test("a holiday that ends after it still ends, with its letter", async () => {
+    await switches(ANN, true, NEXT);
+    await untick(NEXT);
+    await passDeadline();
+    expect(await switchOf()).toBeNull();
+    expect(await subjectsTo(BOB)).toContain(autoTeamLetters.ended(await teamNameOf(), NEXT).subject);
+  });
+});
+
+test("in a league being deleted, which its managers can't see, the lineup is set and the holiday ends, but nobody is told", async () => {
+  await switches(ANN, true, NEXT);
+  await (await squadMoves(t, leagueId, COMMISSIONER)).release(OUT_MIDFIELDER);
+  // Deleted half a day before the kickoff, so the deadline passes before it is gone for good.
+  vi.advanceTimersByTime(KICKS_OFF_IN - DAY_MS / 2);
+  const before = await subjectsTo(BOB);
+  await deletes(t, COMMISSIONER, leagueId);
+  vi.advanceTimersByTime(DAY_MS / 2);
+  await t.run((ctx) => recordPassedDeadlines(ctx));
+  await runDue();
+
+  expect(await startersIn(NEXT)).toContain(FIRST_SUB);
+  expect(await switchOf()).toBeNull();
+  expect(await subjectsTo(BOB)).toEqual(before);
 });
 
 describe("who may switch it", () => {

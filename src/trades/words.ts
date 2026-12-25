@@ -2,18 +2,23 @@
 // pull request.
 
 import { pickWords } from "../../convex/mail/tradeLetterWords";
-import { NOTE_MOST, REVIEW_MS } from "../../convex/trades/tradeLimits";
-import { HOUR_MS } from "../../convex/shared/time";
-import { capitalised } from "../../convex/shared/moments";
-import { changeFailedWords, commissionerVetoWords, inReviewWords, leagueVoteWords } from "../shared/words";
-import { afterLastMatchWords, gameweekShort } from "../shared/when/words";
+import { NOTE_MOST } from "../../convex/trades/tradeLimits";
+import { changeFailedWords, leagueVoteWords, seasonPointsHead } from "../shared/words";
+import { youGetWords, youGiveWords, closesWords, nobodyWords } from "../shared/trade/words";
 import type { ClosedOffer, Reviewer } from "./seam";
 
-export { noTeamWords } from "../shared/words";
 export { dateWords, whenWords } from "../shared/when/words";
 export { warningWords } from "../shared/words";
 export { NOTE_MOST, pickWords };
 export { viaWords } from "../shared/words";
+/** An offer's sides and facts, which Mail's trade offer letter says too (#2970). */
+export {
+  closesWords,
+  reviewRuleWords,
+  reviewWords,
+  youGetWords,
+  youGiveWords,
+} from "../shared/trade/words";
 
 export const TRADES_TITLE = "Trades";
 export const tradesLoadingWords = "Loading your trades…";
@@ -28,24 +33,21 @@ export const OFFERS_TITLE = "Offers";
 export const openCountWords = (count: number) => `${count} open`;
 export const offersTableLabel = "Your trade offers";
 /** An offer's sides and facts, as the tables' heads and the selected offer's panel say them. */
-export const withWords = "With";
-export const youGetWords = "You get";
-export const youGiveWords = "You give";
+const withWords = "With";
 export const waitingOnWords = "Waiting on";
-export const closesWords = "Closes";
 export const offersColumns = {
-  with: { short: withWords, long: "The team the offer is with" },
-  get: { short: youGetWords, long: "What you get" },
-  give: { short: youGiveWords, long: "What you give" },
-  waiting: { short: waitingOnWords, long: "Who the offer is waiting on" },
+  with: { short: withWords, long: withWords },
+  get: { short: youGetWords, long: youGetWords },
+  give: { short: youGiveWords, long: youGiveWords },
+  waiting: { short: waitingOnWords, long: waitingOnWords },
   closes: { short: closesWords, long: "When it closes, or its review ends" },
 } as const;
-/** The Offers table's groups; "In review" also marks a squad's player or pick held in a trade
+/** The Offers table's groups (Glossary, trade groups); "With the commissioner" also marks a squad's player or pick held in a trade
  *  under review, on the New offer tab. */
 export const groupWords = {
-  toYou: "To you",
-  fromYou: "From you",
-  inReview: inReviewWords,
+  toYou: "Your reply",
+  fromYou: "Sent",
+  inReview: "With the commissioner",
 } as const;
 /** The review group's head by who reviews it: "With the league" where a league vote does (Craig, 18 Nov 2026). */
 export const inReviewGroupWords = (reviewer: Reviewer | null) => (reviewer === "vote" ? "With the league" : groupWords.inReview);
@@ -61,17 +63,28 @@ export const reviewerWords: Record<Reviewer, string> = {
 
 // The Closed offers panel: those that ended this season without going through, newest first.
 export const CLOSED_TITLE = "Closed offers";
-export const thisSeasonWords = "This season";
+export { THIS_SEASON as thisSeasonWords } from "../shared/when/words";
 export const closedTableLabel = "Your closed trade offers";
 export const closedColumns = {
-  with: { short: withWords, long: "The team the offer was with" },
-  get: { short: youGetWords, long: "What you would have got" },
-  give: { short: youGiveWords, long: "What you would have given" },
+  with: { short: withWords, long: withWords },
+  get: { short: youGetWords, long: youGetWords },
+  give: { short: youGiveWords, long: youGiveWords },
   closed: { short: "Closed", long: "Why it closed" },
-  when: { short: "When", long: "When it closed" },
+  when: { short: "When", long: "When" },
 } as const;
 export const noClosedWords = "No closed offers this season.";
 export const olderWords = "Older ›";
+
+// The Finished trades panel: those that went through this season, newest first (`S08.43`).
+export const FINISHED_TITLE = "Finished trades";
+export const finishedTableLabel = "Your finished trades";
+export const finishedColumns = {
+  with: { short: withWords, long: withWords },
+  get: { short: "You got", long: "You got" },
+  give: { short: "You gave", long: "You gave" },
+  when: { short: "When", long: "When" },
+} as const;
+export const noFinishedWords = "No finished trades this season.";
 
 /** Why an offer closed, from the manager's side: `you` when his team is the one that acted. */
 export function closedWhyWords(why: ClosedOffer["why"], you: boolean): string {
@@ -88,19 +101,19 @@ export function closedWhyWords(why: ClosedOffer["why"], you: boolean): string {
     case "tradeDeadline":
       return "Trade deadline passed";
     case "unusedGameweek":
-      return "Trades locked through an unplayed gameweek";
+      return "No league games this gameweek, so no trades";
     case "draftStarted":
       return "The draft started";
     case "pickTraded":
       return "Its pick was traded";
     case "autoTeam":
-      return "A team went on the auto team";
+      return "A team went into Away mode";
     case "playerLeft":
       return "A player left his squad";
     case "leftPremierLeague":
       return "A player left the Premier League";
     case "blocked":
-      return "Blocked in review";
+      return "Stopped in review";
     case "failed":
       return "Couldn't go through";
   }
@@ -112,54 +125,37 @@ export const yourOfferToTitle = (teamName: string) =>
   `Your offer to ${teamName}`;
 export const tradeWithTitle = (teamName: string) =>
   `Your trade with ${teamName}`;
-export const nobodyWords = "Nobody";
-export const noteWords = (note: string) => `“${note}”`;
-export const yourSquadWords = "Your squad";
+export { YOUR_SQUAD_TITLE as yourSquadWords } from "../shared/words";
 export const theirSquadWords = "Their squad";
-export const reviewWords = "Review";
 export const reviewEndsWords = "Review ends";
 export const squadAfterWords = (count: number, maximum: number | null) =>
-  maximum === null ? `${count} after it` : `${count} of ${maximum} after it`;
-export const afterItWords = (warning: string) => `After it: ${warning}`;
-
-const reviewHours = REVIEW_MS / HOUR_MS;
-/** How an accepted offer is reviewed: `byYou` when the manager is the one to accept it. */
-export function reviewRuleWords(
-  reviewer: Reviewer | null,
-  byYou: boolean,
-): string {
-  const once = byYou ? "once you accept" : "once they accept";
-  if (reviewer === null) return `None: it goes through ${once}`;
-  const who = {
-    commissioner: commissionerVetoWords,
-    coCommissioner: "Co-commissioner veto",
-    vote: leagueVoteWords,
-  }[reviewer];
-  return `${who}: ${reviewHours} hours ${once}`;
-}
-
-/** When an offer made in the trade deadline's gameweek closes: its last match has no time known
- *  ahead, so it shows in words (Craig, 11 Nov 2026, on #1492). */
-export const closesAfterLastMatchWords = (gameweek: number) =>
-  capitalised(afterLastMatchWords(gameweek));
-
-/** When an open offer closes unanswered at a known deadline, in its panel; its row shows the time
- *  alone. */
-export const closesAtWords = (gameweek: number, when: string) =>
-  `At the ${gameweekShort(gameweek)} deadline, ${when}`;
+  maximum === null ? `${count} after the trade` : `${count} of ${maximum} after the trade`;
+export const afterItWords = (warning: string) => `After the trade: ${warning}`;
 
 export const acceptWords = "Accept";
-export const counterWords = "Counter";
+export const counterWords = "Counter-offer";
 export const rejectWords = "Reject";
 export { withdrawWords } from "../shared/controls/words";
 export const rejectQuestion = (teamName: string) =>
   `Reject ${teamName}'s offer?`;
 export const rejectYesWords = "Reject it";
 export const rejectNoWords = "Keep it";
+/** One side of a trade in a sentence: "Saka, Rice and Palmer", a pick, or nobody. */
+const sideWords = (names: readonly string[]) =>
+  names.length === 0
+    ? nobodyWords.toLowerCase()
+    : names.length === 1
+      ? names[0]!
+      : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`;
+/** Accept's confirm (`S08.42`): who comes in and who goes, each side's names or its pick. */
+export const acceptQuestion = (teamName: string, comeIn: readonly string[], go: readonly string[]) =>
+  `Accept ${teamName}'s offer? You get ${sideWords(comeIn)}, you give ${sideWords(go)}.`;
+export const acceptYesWords = "Accept it";
+export const acceptNoWords = "Not yet";
 
-// A trade the manager reviews (Craig, 10 Nov 2026): its To review group at the top of Offers, and
-// its panel with Block, Against or Take back. Only his own vote shows, never the count.
-export const toReviewWords = "To review";
+// A trade the manager reviews (Craig, 10 Nov 2026): its Others' trades to check group at the top of
+// Offers, and its panel with Vote to stop this trade, Against or Take back (Glossary, trade groups). Only his own vote shows, never the count.
+export const toReviewWords = "Others' trades to check";
 export const betweenWords = (fromTeamName: string, toTeamName: string) =>
   `${fromTeamName} and ${toTeamName}`;
 export const teamGetsWords = (teamName: string) => `${teamName} get`;
@@ -167,14 +163,16 @@ export const tradeBetweenTitle = (fromTeamName: string, toTeamName: string) =>
   `The trade between ${fromTeamName} and ${toTeamName}`;
 /** How the trade is reviewed, from the reviewer's side. */
 export const yourReviewWords = {
-  block: "Your veto",
+  block: "You can stop it",
   against: leagueVoteWords,
   takeBack: leagueVoteWords,
 } as const;
-export const blockWords = "Block";
+export const blockWords = "Vote to stop this trade";
+/** Beside it: why another team's trade is his to stop (Craig, 18 Nov 2026). */
+export const leagueChecksWords = "The league checks trades before they go through.";
 export const blockQuestion = (fromTeamName: string, toTeamName: string) =>
-  `Block the trade between ${fromTeamName} and ${toTeamName}?`;
-export const blockYesWords = "Block it";
+  `Stop the trade between ${fromTeamName} and ${toTeamName}?`;
+export const blockYesWords = "Stop it";
 export const blockNoWords = "Let it stand";
 export const againstWords = "Against";
 export const votedAgainstWords = "You voted against";
@@ -187,12 +185,16 @@ export const squadCountWords = (count: number, maximum: number | null) =>
   maximum === null ? `${count}` : `${count} of ${maximum}`;
 export const partnerLabel = "Team to trade with";
 export const toTeamWords = (teamName: string) => `To ${teamName}`;
-export { squadTableLabel } from "../shared/words";
+export { noPointsWords, squadTableLabel } from "../shared/words";
 export const squadColumns = {
-  tick: { short: "Tick", long: "In the offer" },
+  /** Read out only: the approved picture draws no word over the tick boxes (#3345). */
+  tick: { short: "", long: "In the offer" },
   position: { short: "Pos", long: "Position" },
   player: { short: "Player", long: "Player" },
+  points: seasonPointsHead,
+  form: { short: "Form", long: "Points in the last finished gameweeks, oldest first" },
 } as const;
+export const formLabel = (playerName: string) => `${playerName}'s points in the last finished gameweeks, oldest first`;
 export const tickLabel = (playerName: string) => `Trade ${playerName}`;
 /** The Picks block under each squad on the New offer tab (#1096; the approved trades README,
  *  Picks): the draft picks a team holds before the draft, one for one and nothing else (spec/04). */
@@ -207,6 +209,12 @@ export const onePickEachWords = "Tick a pick on the other side too.";
  *  so the label takes spec/08's own "one-line note". */
 export const noteLabel = "One-line note";
 export const sendOfferWords = "Send offer";
-export const sendCounterWords = "Send counter";
+export const sendCounterWords = "Send counter-offer";
 export const clearWords = "Clear";
 export const noPartnerWords = "No other team can trade now.";
+/** Other teams can trade, but none is chosen: the one that was went on the auto team. */
+export const pickPartnerWords = "Pick a team to trade with.";
+/** A counter's team, which can't be changed, went on the auto team. */
+export const partnerCantTradeWords = (teamName: string) => `${teamName} can't trade now.`;
+/** The manager's own team is in Away mode, said before he builds an offer (spec/08). */
+export const youAreAwayWords = "You're in Away mode, so you can't trade. Switch it off on My team.";

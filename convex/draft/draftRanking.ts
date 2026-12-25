@@ -2,8 +2,7 @@ import { v, type Infer } from "convex/values";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { rankedPlayer } from "../schema";
 import { adminOf, refuse } from "../shared/leagueAccess";
-import { linkOf } from "../football/sportmonks/fplLinksSync";
-import { hasLeft, playerByCode } from "../shared/players";
+import { hasLeft, playerByCode } from "../football/clubs/players";
 import { rankingProblems, readRankingFile, type RankingProblem } from "./rankingFile";
 
 // The admin's ranking (spec/04, The queue and the ranking; #1093): a file he uploads from his own
@@ -11,17 +10,15 @@ import { rankingProblems, readRankingFile, type RankingProblem } from "./ranking
 // is out. Each upload replaces the last whole. Players join and leave the game all season, and a
 // draft can be held mid-season (Craig, 4 Nov 2026, on #1093), so:
 // - an id for a player who has left the game is skipped, and listed as skipped, never a bad line;
-// The file names each player by his Sportmonks id (S04.8); until the site is keyed on those ids
-// (#1423), each is read through his link to FPL's code (#1421), and the ranking is stored by that
-// code. An id with no link, or one the link run couldn't settle, is no player the site holds.
 // - a player who joins after the upload is unranked, and auto-pick falls back for him as for any
 //   player the file leaves out (spec/04: last season's points);
 // - nothing here asks what part of the season it is.
+// The file names each player by his Sportmonks id (S04.8), the key the site holds him by (S20.39).
 // The admin dashboard's panel for it is a follow-up, waiting on an approved picture (Craig,
 // 4 Nov 2026, on #1093: "Server now, panel later").
 
 /** The most lines a file may rank: well above the players in the game in a season, those who come
- *  and go among them. Each line reads its player's link and his row, and Convex caps the reads one
+ *  and go among them. Each line reads its player's row, and Convex caps the reads one
  *  mutation makes, so a longer file is refused whole, never cut. */
 export const RANKING_LINES_MOST = 2000;
 
@@ -60,11 +57,10 @@ export const upload = mutation({
     const skipped: Infer<typeof skippedLine>[] = [];
     const players: RankedPlayer[] = [];
     for (const { line, player, rank } of ranked) {
-      const code = (await linkOf(ctx, "player", player))?.fplCode ?? null;
-      const found = code === null ? null : await playerByCode(ctx, code);
-      if (code === null || found === null) all.push({ line, words: rankingProblems.unknownPlayer(player) });
+      const found = await playerByCode(ctx, player);
+      if (found === null) all.push({ line, words: rankingProblems.unknownPlayer(player) });
       else if (hasLeft(found)) skipped.push({ line, player });
-      else players.push({ code, rank });
+      else players.push({ code: player, rank });
     }
     if (all.length > 0) return { ok: false as const, problems: all.sort((a, b) => a.line - b.line) };
     players.sort((a, b) => a.rank - b.rank);

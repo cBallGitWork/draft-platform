@@ -1,17 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
-import { teamPaintOf } from "../../convex/leagues/teamColours";
+import { teamPaintOf } from "../../convex/shared/teamColours";
 import { playerCardPath } from "../playerCard/paths";
-import { ClubMark, ClubShort } from "../ui/ClubName";
+import { ClubTag } from "../ui/ClubName";
+import { MoreLink } from "../ui/MoreLink";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
-import { PositionCodes } from "../ui/PositionCodes";
+import { PointsFigure } from "../ui/PointsFigure";
+import { PositionChipRow } from "../ui/PositionChip";
 import { AwardsMeter } from "./header/TeamHeader";
+import { otherTeamSettingsPath } from "./paths";
+import { TEAM_SETTINGS_TITLE } from "./words";
 import type { MyTeamSeam, OtherSquad } from "./seam";
-import { squadCellClass } from "./squad/SquadTable";
-import { PointsCell } from "./SquadCells";
-import { goneWords, otherSquadEmptyWords, otherSquadLoadingWords, squadColumns, squadTableLabel } from "./squad/words";
+import { SQUAD_ROW, squadCellClass } from "./squad/SquadTable";
+import { goneWords, noPointsWords, otherSquadEmptyWords, otherSquadLoadingWords, squadColumns, squadTableLabel } from "./squad/words";
 
 // Another team's squad, read-only, opened from its name as a player's owner on his card (Craig,
 // 9 Nov 2026, #1027: "a read-only page of that team, its Squad table (players, positions, club,
@@ -24,7 +27,7 @@ const COLUMNS: readonly Column[] = ["positions", "player", "season"];
 /** The Player column takes the table's spare width, so Pos and Pts sit tight to their figures. */
 const cellClasses = (column: Column) => `${squadCellClass(column !== "season")}${column === "player" ? " w-full" : ""}`;
 
-export function OtherTeamPage({ league, teamId, seam }: { league: LeagueSummary; teamId: Id<"teams">; seam: MyTeamSeam }) {
+export function OtherTeamPage({ league, teamId, seam, isAdmin }: { league: LeagueSummary; teamId: Id<"teams">; seam: MyTeamSeam; isAdmin: boolean }) {
   const squad = seam.useOtherSquad(league.leagueId, teamId);
   if (squad === undefined) return <Loading className="bg-panel px-3 py-2">{otherSquadLoadingWords}</Loading>;
   return (
@@ -41,6 +44,12 @@ export function OtherTeamPage({ league, teamId, seam }: { league: LeagueSummary;
         }
         className="bg-panel"
       >
+        {/* The admin may edit any team (spec/15, The admin); his own has My team's Settings tab. */}
+        {isAdmin && squad.teamName !== league.teamName && (
+          <MoreLink to={otherTeamSettingsPath(league.leagueId, teamId)} className="px-3">
+            {TEAM_SETTINGS_TITLE}
+          </MoreLink>
+        )}
         {squad.players.length === 0 ? <PanelNote>{otherSquadEmptyWords}</PanelNote> : <OtherSquadTable leagueId={league.leagueId} squad={squad} />}
       </PageSection>
     </div>
@@ -54,21 +63,18 @@ function OtherSquadTable({ leagueId, squad }: { leagueId: Id<"leagues">; squad: 
         <ColumnHeads columns={squadColumns} shown={COLUMNS} classOf={cellClasses} />
         <tbody>
           {squad.players.map((player) => (
-            <tr key={player.code} className="border-t border-panel-rule">
+            <tr key={player.code} className={SQUAD_ROW}>
               <td className={`${cellClasses("positions")} whitespace-nowrap`}>
-                <PositionCodes positions={player.positions} spaced />
+                <PositionChipRow positions={player.positions} />
               </td>
               <th scope="row" title={player.fullName} className={`${cellClasses("player")} whitespace-nowrap`}>
                 <Link to={playerCardPath(leagueId, player.code)} className="inline-flex min-h-tap min-w-tap items-center text-lead font-semibold text-fact lg:min-h-0 lg:min-w-0">
                   {player.name}
                 </Link>{" "}
-                <span className="text-muted">
-                  <ClubMark code={player.club.code} />
-                  <ClubShort club={player.club} />
-                </span>
+                <ClubTag club={player.club} className="font-normal text-muted" />
                 {player.gone && <span className="block font-normal text-event">{goneWords}</span>}
               </th>
-              <PointsCell className={cellClasses("season")} points={player.seasonPoints} />
+              <PointsFigure as="td" points={player.seasonPoints} why={noPointsWords} className={cellClasses("season")} />
             </tr>
           ))}
         </tbody>

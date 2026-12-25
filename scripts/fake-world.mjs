@@ -1,15 +1,22 @@
 // The fake outside world for an e2e run (#2288, spec/20, S20.17): the one server a throwaway Convex
 // server's OUTSIDE_WORLD_URL points at (convex/outbound/outsideWorld.ts), so the run reaches no real
 // feed and sends no real email. Each ask arrives as `/<real host>/<path>`:
-// - FPL's and the Premier League's reads answer with gameweek 6's recording
-//   (tests/support/recorded/gw6.payloads.ts says what it holds), its times moved so gameweek 6's
-//   deadline falls when the run asks (`deadlineAt`, the run's start unless given). Only the times
-//   the server reads move: deadlines, kickoffs and news dates. Words such as "Sat 10 Oct 2026, 12:30
-//   BST" stay as recorded.
+// - Sportmonks' reads of the Premier League answer with the season in tests/support/recorded/ (the
+//   league, its squads, its schedule, an empty table) and gameweek 6's one match held whole, Hull v Everton
+//   (gw6.payloads.ts there says what they hold, and that they are not read from Sportmonks). Every
+//   kickoff is moved so gameweek 6's deadline falls when the run asks (`deadlineAt`, the run's start
+//   unless given); its matches are over already and every later gameweek's still to come.
+// - The positions read answers from sportmonks-positions.json (positions.payloads.ts says what it
+//   holds: four clubs' men with positions, four of Newcastle's matches last season), whose men join
+//   the squads, and sportmonks-gw6-positions.json, the season's other men, each with the position
+//   FPL's feed gave him in the recordings the season was made from (fpl-gw6-bootstrap.json,
+//   fpl-bootstrap-static.json), NOT READ FROM SPORTMONKS. So every man has a position, and an e2e
+//   league of four has enough of each to draft. A line-ups read answers with the matches asked for
+//   that are recorded whole, Hull v Everton among them.
 // - Resend's send is caught, not sent: `GET /_fake/emails` lists every one caught, newest last, in
 //   the shape scripts/sign-in-inbox.mjs's `newestMatch` reads, so a test opens its sign-in link. A
 //   send whose body isn't a JSON object answers 400 and is kept as a miss (below).
-// - Anything else, Sportmonks and Anthropic among them, answers 404 naming the address, and is kept:
+// - Anything else, Scotland and Anthropic among them, answers 404 naming the address, and is kept:
 //   `GET /_fake/misses` lists them, so a run can fail on a read nobody recorded rather than pass
 //   on an empty answer.
 //
@@ -18,88 +25,123 @@
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
-import { SECOND_MS } from "../convex/shared/time.ts";
+import { SM_STATE } from "../convex/football/feed/sportmonksIds.ts";
+import {
+  leagueSeasonsUrl,
+  leagueUrl,
+  lineupsUrl,
+  liveFixturesUrl,
+  liveStandingsUrl,
+  POSITIONS_SQUAD_INCLUDES,
+  scheduleUrl,
+  seasonTeamsUrl,
+  standingsUrl,
+  teamSheetsUrl,
+} from "../convex/football/feed/sportmonksUrls.ts";
+import { MINUTE_MS, SECOND_MS } from "../convex/shared/time.ts";
 import { CHECKOUT, ranDirectly } from "./thisScript.mjs";
 
 const RECORDED = join(CHECKOUT, "tests", "support", "recorded");
 const readRecorded = (file) => JSON.parse(readFileSync(join(RECORDED, file), "utf8"));
 
-/** The one gameweek recorded whole from both feeds. */
+/** The gameweek the run is played in, the one with a match recorded whole. */
 export const RECORDED_GAMEWEEK = 6;
+/** How long before a gameweek's first kickoff its deadline falls: every new league's rule. A copy of
+ *  DEFAULT_DEADLINE_RULE in convex/gameweeks/deadline.ts, which plain node can't import: it imports its
+ *  neighbours with no extension. tests/scripts/fake-world.test.mjs holds the two equal. */
+export const DEADLINE_BEFORE_KICKOFF_MS = 15 * MINUTE_MS;
 
 /** Where the fake's own lists are read, clear of any real host. */
 export const FAKE_PATH = "/_fake";
 
-const FPL_HOST = "fantasy.premierleague.com";
-const PL_HOST = "footballapi.pulselive.com";
 const RESEND_HOST = "api.resend.com";
 
-/** Gameweek 6's recording, read once. */
-function recording() {
-  return {
-    bootstrap: readRecorded("fpl-gw6-bootstrap.json"),
-    fplFixtures: readRecorded("fpl-gw6-fixtures.json"),
-    live: readRecorded("fpl-gw6-live.json"),
-    round: readRecorded("pl-gw6-round.json"),
-    plFixtures: readRecorded("pl-gw6-fixtures.json"),
-    playerStats: readRecorded("pl-gw6-player-stats.json"),
-  };
+const kickoffMs = (match) => match.starting_at_timestamp * SECOND_MS;
+
+/** The season, its schedule as it stood at gameweek 6: every later gameweek's matches not yet played.
+ *  Its squads hold the positions read's men too, as the squad read sends them, without positions. */
+function recordedSeason() {
+  const { league, teams, schedule } = readRecorded("sportmonks-gw6-season.json");
+  for (const round of schedule.flatMap((stage) => stage.rounds)) {
+    if (Number(round.name) <= RECORDED_GAMEWEEK) continue;
+    for (const match of round.fixtures) Object.assign(match, { state_id: SM_STATE.notStarted, scores: [] });
+  }
+  const placed = readRecorded("sportmonks-positions.json");
+  for (const team of teams) {
+    const held = new Set(team.players.map(({ player_id }) => player_id));
+    for (const { player_id, player } of placed.teams.find(({ id }) => id === team.id)?.players ?? []) {
+      if (held.has(player_id)) continue;
+      const { position, detailedposition, ...himself } = player;
+      team.players.push({ player_id, team_id: team.id, player: himself });
+    }
+  }
+  return { league, teams, schedule, placed };
+}
+
+/** The positions read's squads: each man in the season's, with his position from
+ *  sportmonks-positions.json or, for the rest, sportmonks-gw6-positions.json. */
+function placedSquads(teams, placed) {
+  const placedMen = new Map(
+    [...readRecorded("sportmonks-gw6-positions.json").teams, ...placed.teams].flatMap((team) => team.players.map((man) => [man.player_id, man])),
+  );
+  return teams.map(({ id, name, short_code, players }) => ({ id, name, short_code, players: players.map((man) => placedMen.get(man.player_id) ?? man) }));
+}
+
+/** The played matches recorded with their line-ups, by id: last season's four of Newcastle's, and Hull v Everton. */
+function recordedLineups(placed, match) {
+  return new Map([...placed.matches, ...match].map((each) => [each.id, each]));
+}
+
+/** The positions read's ask for `url`'s matches' line-ups, answered with those of them recorded, as
+ *  Sportmonks sends only the matches it holds; undefined for any other address. */
+function lineupsAnswer(url, lineups) {
+  const ids = /\/fixtures\/multi\/([\d,]+)\?/.exec(url)?.[1].split(",").map(Number);
+  if (ids === undefined || lineupsUrl(ids) !== url) return undefined;
+  return ids.flatMap((id) => lineups.get(id) ?? []);
 }
 
 /** Gameweek 6's deadline as recorded, in ms: the moment `deadlineAt` moves. */
-function recordedDeadline(bootstrap) {
-  const event = bootstrap.events.find((each) => each.id === RECORDED_GAMEWEEK);
-  return Date.parse(event.deadline_time);
+function recordedDeadline(schedule) {
+  const { fixtures } = schedule.flatMap((stage) => stage.rounds).find((round) => Number(round.name) === RECORDED_GAMEWEEK);
+  return Math.min(...fixtures.map(kickoffMs)) - DEADLINE_BEFORE_KICKOFF_MS;
 }
 
-// The times the server reads, by key: ISO strings, whole seconds, and the Premier League's
-// `{ millis }` under a kickoff. A `millis` elsewhere, such as a player's birth date, stays.
-const ISO_KEYS = new Set(["deadline_time", "kickoff_time", "news_added"]);
-const SECONDS_KEYS = new Set(["deadline_time_epoch"]);
-const MILLIS_PARENTS = new Set(["kickoff", "provisionalKickoff"]);
+/** Every recorded answer's `data`, by the address the site asks for it at, its times unmoved. */
+function recordedAnswers({ league, teams, schedule, placed }, match) {
+  const ids = match.map(({ id }) => id);
+  const thisSeason = league.currentseason.id;
+  const lastSeasons = Object.entries(placed.schedules).filter(([season]) => Number(season) !== thisSeason);
+  return new Map([
+    [leagueUrl(league.id), league],
+    [seasonTeamsUrl(thisSeason, 1), teams],
+    [scheduleUrl(thisSeason), schedule],
+    // No Premier League table is recorded, live or not: an empty one, so neither read stores one.
+    [standingsUrl(thisSeason), []],
+    [liveStandingsUrl(league.id), []],
+    ...[liveFixturesUrl(ids), teamSheetsUrl(ids)].map((url) => [url, match]),
+    // The positions read's: the league with its seasons, last season's schedule, and the squads with positions.
+    [leagueSeasonsUrl(league.id), placed.league],
+    ...lastSeasons.map(([season, stages]) => [scheduleUrl(Number(season)), stages]),
+    [seasonTeamsUrl(thisSeason, 1, POSITIONS_SQUAD_INCLUDES), placedSquads(teams, placed)],
+  ]);
+}
 
-const movedIso = (value, byMs) => new Date(Date.parse(value) + byMs).toISOString().replace(".000Z", "Z");
+/** Sportmonks' "2026-10-11 13:00:00", UTC, `byMs` later. */
+const movedKickoff = (value, byMs) =>
+  new Date(Date.parse(`${value.replace(" ", "T")}Z`) + byMs).toISOString().replace("T", " ").replace(/\.\d+Z$/, "");
 
-/** A copy of `payload` with every time the server reads moved by `byMs`; an empty time stays empty. */
-export function shiftTimes(payload, byMs, parentKey = null) {
-  if (Array.isArray(payload)) return payload.map((each) => shiftTimes(each, byMs, parentKey));
+/** A copy of `payload` with every kickoff in it, sent both as a time and as seconds, moved by `byMs`; an
+ *  empty one stays empty. No other time in it moves, such as a player's birth date. */
+export function shiftTimes(payload, byMs) {
+  if (Array.isArray(payload)) return payload.map((each) => shiftTimes(each, byMs));
   if (payload === null || typeof payload !== "object") return payload;
   return Object.fromEntries(
     Object.entries(payload).map(([key, value]) => {
-      if (ISO_KEYS.has(key) && typeof value === "string") return [key, movedIso(value, byMs)];
-      if (SECONDS_KEYS.has(key) && typeof value === "number") return [key, value + Math.round(byMs / SECOND_MS)];
-      if (key === "millis" && MILLIS_PARENTS.has(parentKey) && typeof value === "number") return [key, value + byMs];
-      return [key, shiftTimes(value, byMs, key)];
+      if (key === "starting_at" && typeof value === "string") return [key, movedKickoff(value, byMs)];
+      if (key === "starting_at_timestamp" && typeof value === "number") return [key, value + Math.round(byMs / SECOND_MS)];
+      return [key, shiftTimes(value, byMs)];
     }),
   );
-}
-
-/** The recorded answer to a GET of `https://<host><pathAndQuery>`, its times unmoved, or null when
- *  none was recorded. */
-function recordedAnswer(recorded, host, pathAndQuery) {
-  const url = new URL(pathAndQuery, `https://${host}`);
-  const path = url.pathname;
-  if (host === FPL_HOST) {
-    if (path === "/api/bootstrap-static/") return recorded.bootstrap;
-    if (path === "/api/fixtures/") return recorded.fplFixtures;
-    if (path === `/api/event/${RECORDED_GAMEWEEK}/live/`) return recorded.live;
-    return null;
-  }
-  if (host === PL_HOST) {
-    if (path === "/football/fixtures") {
-      return url.searchParams.get("gameweekNumbers") === String(RECORDED_GAMEWEEK) ? recorded.round : null;
-    }
-    const fixture = path.match(/^\/football\/fixtures\/(\d+)$/);
-    if (fixture) return recorded.plFixtures.find((each) => each.id === Number(fixture[1])) ?? null;
-    const player = path.match(/^\/football\/stats\/player\/(\d+)$/);
-    if (player) {
-      const read = recorded.playerStats.find(
-        (each) => each.player === Number(player[1]) && each.fixture === Number(url.searchParams.get("fixtures")),
-      );
-      return read?.payload ?? null;
-    }
-  }
-  return null;
 }
 
 /** One caught email as `newestMatch` reads it: `to` a list, `created_at` when it was caught. */
@@ -135,8 +177,11 @@ async function bodyOf(request) {
  * caught and the addresses missed so far, and `close`.
  */
 export async function startFakeWorld({ port = 0, deadlineAt, now = Date.now } = {}) {
-  const recorded = recording();
-  const byMs = (deadlineAt ?? now()) - recordedDeadline(recorded.bootstrap);
+  const season = recordedSeason();
+  const { data: match } = readRecorded("sportmonks-gw6-match.json");
+  const answers = recordedAnswers(season, match);
+  const lineups = recordedLineups(season.placed, match);
+  const byMs = (deadlineAt ?? now()) - recordedDeadline(season.schedule);
   const emails = [];
   const misses = [];
 
@@ -157,8 +202,9 @@ export async function startFakeWorld({ port = 0, deadlineAt, now = Date.now } = 
       emails.push(caughtEmail(body, now()));
       return json(response, 200, { id: `fake-email-${emails.length}` });
     }
-    const answer = request.method === "GET" ? recordedAnswer(recorded, host, pathAndQuery) : null;
-    if (answer !== null) return json(response, 200, shiftTimes(answer, byMs));
+    const url = `https://${host}${pathAndQuery}`;
+    const data = request.method === "GET" ? (answers.get(url) ?? lineupsAnswer(url, lineups)) : undefined;
+    if (data !== undefined) return json(response, 200, { data: shiftTimes(data, byMs) });
     misses.push(asked);
     return json(response, 404, { error: `the fake outside world has no recording of ${asked}` });
   });

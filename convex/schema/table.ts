@@ -90,11 +90,21 @@ export const tableTables = {
       v.object({ kind: v.literal("unscored"), reason: v.string() }),
     ),
     /** The lines of the gameweek's matches that move a head-to-head, newest first, each with its
-     *  match, and the moment each match's commentary is delayed from; or why they can't be read. */
+     *  match and the lineups' men it names (`S12.37`; optional only for a row the tick wrote
+     *  before it named them, rewritten at the next tick), and the moment each match's commentary
+     *  is delayed from; or why they can't be read. */
     vidiprinter: v.union(
       v.object({
         kind: v.literal("read"),
-        lines: v.array(v.object({ fixtureCode: v.number(), key: v.string(), text: v.string(), points: v.union(v.string(), v.null()) })),
+        lines: v.array(
+          v.object({
+            fixtureCode: v.number(),
+            key: v.string(),
+            text: v.string(),
+            points: v.union(v.string(), v.null()),
+            men: v.optional(v.array(v.object({ playerCode: v.number(), name: v.string() }))),
+          }),
+        ),
         delays: v.array(v.object({ fixtureCode: v.number(), delayedFrom: v.union(v.number(), v.null()) })),
       }),
       v.object({ kind: v.literal("unread"), reason: v.string() }),

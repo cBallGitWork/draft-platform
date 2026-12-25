@@ -1,4 +1,5 @@
 import type { MatchupBenchSlot, MatchupStarter } from "../../convex/matchup/matchupShape";
+import { shownPosition } from "../../convex/positions/positionTables";
 import { Shirt } from "../ui/pitch/Shirt";
 import { chipColoursOf } from "../ui/PositionChip";
 import { autoSubWords, badgeText, figureWords, noFigureWords, notCountingLabel, offWords, overriddenLabel, pitchPlayerLabel, statusLabels, statusText, tileButtonLabel } from "./words";
@@ -20,7 +21,7 @@ export type Picking = { picked: number | null; pick(playerCode: number): void };
 
 /** All a tile says, read out: "Delap, ST Poacher, 5, Finished FT", then whether his points count
  *  and what the auto-subs did with him. */
-export function tileLabel({ name, place, role, points, counts, overridden, status, autoSub }: TileMan): string {
+function tileLabel({ name, place, role, points, counts, overridden, status, autoSub }: TileMan): string {
   const figure = points === null ? noFigureWords : figureWords(points);
   const head = place !== null && role !== null ? pitchPlayerLabel(name, place.label, role.name, figure) : `${name}, ${figure}`;
   const atHalfTime = status.kind === "playing" && status.state === "halfTime";
@@ -35,18 +36,19 @@ export function tileLabel({ name, place, role, points, counts, overridden, statu
  *  the league overrode them (spec/14 S14.31), else the figure yellow. */
 const figureInk = (counting: boolean, overridden: boolean) => (!counting ? "text-muted" : overridden ? "text-overridden" : "text-figure");
 
-/** `strip` is the pitch's: the bench's tiles have none, and are greyed. `className` is the tile's
- *  place in its pitch cell or bench row. */
-export function PlayerTile({ man, picking, strip, className }: { man: TileMan; picking: Picking; strip: boolean; className: string }) {
+/** `strip` is the pitch's: the bench's tiles have none, and are greyed. `plateName` is his name as
+ *  the tile shows it (SidePitch.tsx), wrapped rather than ever cut. `className` is the tile's place
+ *  in its pitch cell or bench row. */
+export function PlayerTile({ man, plateName, picking, strip, className }: { man: TileMan; plateName: string; picking: Picking; strip: boolean; className: string }) {
   const { playerCode, name, area, clubCode, number, points, counts, overridden, status, autoSub, place, role } = man;
   const picked = picking.picked === playerCode;
   const wentOff = autoSub?.kind === "off";
   const colours = place === null ? null : chipColoursOf(place.label);
   const badge = strip || wentOff ? (wentOff ? offWords : badgeText(status)) : null;
   const figure = points === null ? noFigureWords : figureWords(points);
-  const roleStrip = strip && colours !== null && role !== null && place !== null ? { colours, label: place.label, role: role.name } : null;
+  const roleStrip = strip && colours !== null && role !== null && place !== null ? { colours, label: shownPosition(place.label), role: role.name } : null;
   // Every bit of text the tile shows, in its order, starts its button's name (WCAG 2.5.3; S12.14).
-  const shown = [badge, number, figure, name, roleStrip?.label, roleStrip?.role].filter((bit) => bit !== null && bit !== undefined).join(" ");
+  const shown = [badge, number, figure, plateName, roleStrip?.label, roleStrip?.role].filter((bit) => bit !== null && bit !== undefined).join(" ");
   return (
     <li aria-label={tileLabel(man)} aria-current={picked || undefined} className={`flex min-w-0 ${className}`}>
       <button
@@ -56,30 +58,34 @@ export function PlayerTile({ man, picking, strip, className }: { man: TileMan; p
         onClick={() => picking.pick(playerCode)}
         className={`relative flex w-tile max-w-full min-w-0 flex-col ${picked ? "outline-2 outline-fact" : ""}`}
       >
-        {/* The bench's tile is greyed, its badge not: an orange "Off" at half strength fails WCAG 2.1 AA's
-            contrast (S12.14; #2450). The badge stays first, so the button's name reads in the tile's order
-            (WCAG 2.5.3), and z-10 paints it over the greyed part. */}
-        {badge !== null && (
-          <span aria-hidden="true" className={`absolute top-0 left-0 z-10 bg-name-plate px-0.5 text-data ${wentOff ? "text-event" : status.kind === "playing" ? "text-derived" : "text-soft"}`}>
-            {badge}
-          </span>
-        )}{" "}
-        <span className={`flex w-full min-w-0 flex-col ${strip ? "" : "opacity-50"}`}>
-          {/* The bench's tiles stand on a dark grey ground, not the grass (the approved picture). */}
-          <span aria-hidden="true" className={`relative flex justify-center pt-1 ${strip ? "bg-pitch-stripe" : "bg-panel-edge"}`}>
-            {/* A space between each bit of text, so none runs into the next as one word (WCAG 2.5.3). */}
-            <Shirt number={number} clubCode={clubCode} goalkeeper={area === "goalkeeper"} size="size-shirt-tile" />{" "}
-            <span className={`absolute top-0 right-0 bg-name-plate px-1 font-bold ${figureInk(counts && points !== null, overridden)}`}>{figure}</span>
+        {/* A space between each bit of text, so none runs into the next as one word (WCAG 2.5.3). The
+            bench is greyed ink by ink, never by a fade over its words, which would fail WCAG 2.1 AA's
+            contrast (S12.14; #2450). */}
+        <span aria-hidden="true" className={`relative flex justify-center pt-1 ${strip ? "bg-fact/15" : "bg-row-lit"}`}>
+          {badge !== null && (
+            <span className={`absolute top-0 left-0 z-10 bg-name-plate px-1 text-small ${wentOff ? "text-event" : status.kind === "playing" ? "font-semibold text-derived" : "text-muted"}`}>{badge}</span>
+          )}{" "}
+          <span className={strip ? undefined : "opacity-55"}>
+            <Shirt number={number} clubCode={clubCode} goalkeeper={area === "goalkeeper"} size={strip ? "size-shirt lg:size-shirt-tile" : "size-shirt"} />
           </span>{" "}
-          <span aria-hidden="true" className={`truncate bg-fact px-1 text-center font-semibold text-ground ${autoSub?.kind === "on" ? "shadow-event-edge" : ""}`}>
-            {name}
-          </span>{" "}
-          {roleStrip !== null && (
-            <span aria-hidden="true" className={`line-clamp-2 px-0.5 text-center text-data leading-pitch-role ${roleStrip.colours.fill} ${roleStrip.colours.ink}`}>
-              <span data-slot-label>{roleStrip.label}</span> {roleStrip.role}
+          <span className={`absolute top-0 right-0 bg-name-plate px-1 text-center font-bold ${strip ? "min-w-6.5 text-lead lg:leading-6" : ""} ${figureInk(counts && points !== null, overridden)}`}>{figure}</span>
+        </span>{" "}
+        <span
+          aria-hidden="true"
+          className={`px-0.5 py-0.5 text-center leading-pitch-role font-bold text-balance wrap-anywhere text-ground ${strip ? "bg-fact" : "bg-muted"} ${autoSub?.kind === "on" ? "shadow-event-edge" : ""}`}
+        >
+          {plateName}
+        </span>{" "}
+        {roleStrip !== null && (
+          <span aria-hidden="true" className={`flex min-h-7 items-center justify-center px-0.5 text-center text-small leading-pitch-chip font-semibold wrap-anywhere ${roleStrip.colours.fill} ${roleStrip.colours.ink}`}>
+            <span>
+              <span data-slot-label className="font-bold">
+                {roleStrip.label}
+              </span>{" "}
+              {roleStrip.role}
             </span>
-          )}
-        </span>
+          </span>
+        )}
       </button>
     </li>
   );

@@ -2,11 +2,12 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { begunGameweeks, cantScoreGameweek, gameweekScorer, tableGameweek } from "../gameweekScorer/gameweekScores";
+import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
+import { begunGameweeks, cantScoreGameweek, tableGameweek, type GameweekTeams } from "../gameweekScorer/gameweekScores";
 import { heldFixtures } from "../gameweekScorer/heldMatches";
 import { heldLiveScores } from "../shared/liveScoreRows";
-import { leagueReads } from "../gameweekScorer/teamGameweek";
-import { earliestDelay } from "../football/matchCommentary";
+import { leagueReads, type LeagueReads } from "../gameweekScorer/teamGameweek";
+import { earliestDelay } from "../football/matches/matchCommentary";
 import { commentaryByMatch, commentaryReads } from "../matchup/readCommentary";
 import { shownLine } from "../matchup/vidiprinter";
 import { seasonRules, type SeasonRules } from "../rules/rulesHistory";
@@ -17,9 +18,9 @@ import { teamsOf } from "../shared/leagueAccess";
 // The live gameweek scored once a tick (#2007, #1995's quota cuts). While a match is on, its
 // records move every minute, and every open Table, Home and Matchup used to score the whole league
 // again for itself, reading every record of every match. Instead each live tick
-// (stats/liveStatsSync.ts) scores each league's live gameweek here, once, into one small row: each
-// team's points and the gameweek's lines that move a head-to-head, priced. The screens' queries
-// read that row (gameweekScores.ts's `leagueScores`, home/leagueHome.ts's `matchdayOf`,
+// (football/feed/sportmonksLive.ts) scores each
+// league's live gameweek here, once, into one small row: each team's points and the gameweek's
+// lines that move a head-to-head, priced. The screens' queries read that row (gameweekScores.ts's `leagueScores`, home/leagueHome.ts's `matchdayOf`,
 // matchup/matchup.ts's league average), which changes only when a score or a line does.
 //
 // The row stands only while it was scored for the league's teams from the gameweek's matches
@@ -77,55 +78,64 @@ async function keep(ctx: MutationCtx, row: Doc<"liveScores"> | null, fields: Liv
 
 const sameFields = ({ _id, _creationTime, ...held }: Doc<"liveScores">, fields: LiveFields) => JSON.stringify(held) === JSON.stringify(fields);
 
-/** The gameweek scored as the table scores it, and its Vidiprinter. One that can't be scored, or
- *  whose scorer can't even be read, leaves no row, so the screens work it out and show why. */
+/** The gameweek scored as the table scores it, and its Vidiprinter, both from the one gameweek read
+ *  and worked out once (each match's records are a tick's biggest read). One that can't be scored, or
+ *  whose scorer can't even be read, leaves no row, so the screens work it out and show why, and
+ *  emails the admin, at most once a day in the league (S15.15). */
 async function scoredLive(ctx: MutationCtx, league: Doc<"leagues">, teamIds: Id<"teams">[], gameweek: number): Promise<LiveFields | null> {
   const season = await seasonRules(ctx, league._id);
   const fixtureCodes = (await heldFixtures(ctx, gameweek)).map((fixture) => fixture.code);
-  let scoredGameweek: Awaited<ReturnType<typeof gameweekScorer>>;
+  let reads: LeagueReads;
   try {
-    scoredGameweek = await gameweekScorer(ctx, league, season);
+    reads = await leagueReads(ctx, league, season);
   } catch (error) {
-    logFailure(`${leagueLabel(league)} can't read its scorer for gameweek ${gameweek}'s live scores`, error);
+    const failure = logFailure(`${leagueLabel(league)} can't read its scorer for gameweek ${gameweek}'s live scores`, error);
+    await emailLeagueJobFailed(ctx, "liveScores", league, { at: Date.now(), failure: `Gameweek ${gameweek}: ${failure}` });
     return null;
   }
+  // Kept as a promise, so one that can't be read says so in the scores and the Vidiprinter alike.
+  const inGameweek = tableGameweek(ctx, reads, gameweek, teamIds);
   let teams: LiveFields["teams"];
   try {
-    const { scores } = await scoredGameweek(gameweek, teamIds);
-    teams = { kind: "scored", scores: teamIds.map((teamId) => ({ teamId, ...scores.get(teamId)! })) };
+    const { pointsOf } = await inGameweek;
+    teams = { kind: "scored", scores: await Promise.all(teamIds.map(async (teamId) => ({ teamId, ...(await pointsOf(teamId)) }))) };
   } catch (error) {
     teams = { kind: "unscored", reason: logFailure(cantScoreGameweek(league, gameweek), error) };
+    await emailLeagueJobFailed(ctx, "liveScores", league, { at: Date.now(), failure: `Gameweek ${gameweek}: ${teams.reason}` });
   }
-  return { leagueId: league._id, gameweek, teamIds, fixtureCodes, teams, vidiprinter: await gameweekVidiprinter(ctx, league, season, teamIds, gameweek) };
+  return { leagueId: league._id, gameweek, teamIds, fixtureCodes, teams, vidiprinter: await gameweekVidiprinter(ctx, league, season, teamIds, gameweek, inGameweek) };
 }
 
 /** The lines of every match of a begun gameweek that move a head-to-head, priced for each lineup's
  *  men whose points count, each with its match; one that can't be read is logged and says why,
- *  while the scores still show. Read by the tick for the live row, and by `matchdayOf` with none. */
+ *  while the scores still show. Read by the tick for the live row, which hands in the gameweek it
+ *  has worked out (`worked`), and by `matchdayOf` with none. */
 export async function gameweekVidiprinter(
   ctx: QueryCtx,
   league: Doc<"leagues">,
   season: SeasonRules,
   teamIds: readonly Id<"teams">[],
   gameweek: number,
+  worked?: Promise<GameweekTeams>,
 ): Promise<LiveVidiprinter> {
   try {
-    const inGameweek = await tableGameweek(ctx, await leagueReads(ctx, league, season), gameweek, teamIds);
+    const inGameweek = await (worked ?? tableGameweek(ctx, await leagueReads(ctx, league, season), gameweek, teamIds));
     const { lines, delays } = await commentaryByMatch(ctx, inGameweek, teamIds, commentaryReads(ctx), { countingOnly: true });
-    return { kind: "read", lines: lines.filter((line) => line.points !== null).map((line) => ({ fixtureCode: line.fixtureCode, ...shownLine(line) })), delays };
+    return { kind: "read", lines: lines.filter((line) => line.points !== null).map((line) => ({ fixtureCode: line.fixtureCode, men: line.men, ...shownLine(line) })), delays };
   } catch (error) {
     return { kind: "unread", reason: logFailure(`${leagueLabel(league)} can't read gameweek ${gameweek}'s Vidiprinter`, error) };
   }
 }
 
 /** The matchday's Vidiprinter, of its matches `fixtureCodes`, from the gameweek's: their lines,
- *  newest first, and the earliest of their delays, as `matchdayOf` (home/leagueHome.ts) returns
- *  them: its validator checks the shape, so this file needs no Matchup import. */
+ *  newest first, each with its match and the men it names (`S12.37`), and the earliest of their
+ *  delays, as `matchdayOf` (home/leagueHome.ts) returns them: its validator checks the shape, so
+ *  this file needs no Matchup import. */
 export function matchdayOfLines(priced: LiveVidiprinter, fixtureCodes: ReadonlySet<number>) {
   if (priced.kind === "unread") return priced;
   return {
     kind: "read" as const,
-    lines: priced.lines.filter((line) => fixtureCodes.has(line.fixtureCode)).map(shownLine),
+    lines: priced.lines.filter((line) => fixtureCodes.has(line.fixtureCode)).map((line) => ({ ...shownLine(line), fixtureCode: line.fixtureCode, men: line.men ?? [] })),
     delayedFrom: earliestDelay(priced.delays.filter((delay) => fixtureCodes.has(delay.fixtureCode)).map(({ delayedFrom }) => delayedFrom)),
   };
 }

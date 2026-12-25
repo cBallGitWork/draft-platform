@@ -7,11 +7,11 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { SHORTLIST_MOST } from "../../../../convex/scouting/shortlist";
 import { shortlistRefusals } from "../../../../convex/scouting/shortlistWords";
+import { DAY_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { previewGameMode } from "../../../../src/shared/preview";
 import { freeAgentWords } from "../../../../src/shared/words";
 import { SCOUTING_PATH } from "../../../../src/frame/menu";
 import { playerCardPath } from "../../../../src/playerCard/paths";
-import { crestUrl } from "../../../../src/ui/ClubName";
 import type { PlayerCard } from "../../../../src/playerCard/seam";
 import { draftListRefusals } from "../../../../convex/draft/draftLists";
 import {
@@ -21,12 +21,13 @@ import {
   emptyShortlistWords,
   goneWords,
   loadingShortlistWords,
-  onShortlistWords,
   removeFromShortlistWords,
   removeNamedLabel,
   SHORTLIST_TITLE,
+  shortlistedWords,
   shortlistListLabel,
 } from "../../../../src/scouting/shortlist/words";
+import { onWaiversWords } from "../../../../src/scouting/words";
 import { ARSENAL } from "../../../support/convex/footballRows.harness";
 import type { ShortlistData } from "../../../support/src/shortlist.harness";
 import { shortlisted } from "../../../support/src/shortlist.harness";
@@ -48,11 +49,21 @@ describe("on Scouting", () => {
     expect(rows.map((row) => within(row).getByRole("link").textContent)).toEqual(["Rice", "Saka"]);
     expect(rows[0].textContent).toContain(freeAgentWords);
     expect(rows[1].textContent).toContain("Saka Potatoes");
-    expect(within(rows[1]).getByTitle(ARSENAL.name).previousElementSibling!.getAttribute("src")).toBe(crestUrl(ARSENAL.code));
+    expect(within(rows[1]).getByTitle(ARSENAL.name).previousElementSibling!.getAttribute("data-club-mark")).toBe("drawn");
     expect(app.scouting.useShortlist.mock.lastCall).toEqual([league.leagueId]);
 
     await userEvent.click(within(rows[1]).getByRole("link", { name: "Saka" }));
     expect(app.path()).toBe(playerCardPath(league.leagueId, SAKA.code));
+  });
+
+  it.each([
+    { name: "still to settle, when they do", at: Date.now() + DAY_MS, closed: false },
+    { name: "closed but not settled, that they have (S08.39)", at: Date.now() - 2 * MINUTE_MS, closed: true },
+  ])("S08.35: a released player is said to be released as the list says it, never a free agent: his bids $name", async ({ at, closed }) => {
+    const firstRun = { at, skippedIf: null };
+    openScouting({ players: [{ ...RICE, onWaivers: { firstRun } }] });
+    const row = within(await shortlistPanel()).getByRole("listitem");
+    expect([within(row).queryByText(onWaiversWords(firstRun, closed)), within(row).queryByText(freeAgentWords)]).toEqual([expect.anything(), null]);
   });
 
   it("says a player who has left the Premier League has", async () => {
@@ -128,13 +139,15 @@ const card = (code: number, name: string, gone = false): PlayerCard => ({
   fullName: name,
   club: ARSENAL,
   clubNumber: null,
+  photo: null,
   gone,
   positions: ["W"],
   pricedAt: ["W"],
   ownerTeamName: null,
   ownerTeamId: null,
-  news: null,
-  chanceOfPlaying: null,
+  availability: "available",
+  availabilityReason: null,
+  noGame: false,
   matches: [],
   postponed: [],
   categories: [],
@@ -151,13 +164,14 @@ describe("on the player card", () => {
     const app = openCard(card(SAKA.code, "Saka"), { players: [RICE] });
     await userEvent.click(await screen.findByRole("button", { name: addToShortlistWords }));
     expect(app.playerCard.shortlistChanges.add).toHaveBeenCalledWith(league.leagueId, SAKA.code);
-    expect(screen.queryByText(onShortlistWords)).toBeNull();
+    expect(screen.queryByRole("button", { name: removeFromShortlistWords })).toBeNull();
   });
 
   it("says a player is on it, and takes him off", async () => {
     const app = openCard(card(SAKA.code, "Saka"), { players: [SAKA] });
-    expect(await screen.findByText(onShortlistWords)).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: removeFromShortlistWords }));
+    const button = await screen.findByRole("button", { name: removeFromShortlistWords });
+    expect(button.textContent).toContain(shortlistedWords);
+    await userEvent.click(button);
     expect(app.playerCard.shortlistChanges.remove).toHaveBeenCalledWith(league.leagueId, SAKA.code);
   });
 

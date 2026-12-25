@@ -4,15 +4,22 @@ Route: `/team/squad`, the Squad tab, checked on `/team/squad?preview=manager`.
 
 ## The pictures
 
-- `1440.png`: the Squad tab at rest on its Stats view, with Your eleven and Mail and news down the
-  right (Squad A7).
-- `1440-selected.png`: Saka tapped, his season panel open on top of the right column, Your eleven
-  under it, and Mail and news moved under the table (Squad A7, selected).
+- `1440.png`: the Squad tab at rest on its Stats view, with Your XI and Mail and news down the
+  right (Squad A7). The pictures say "Your eleven"; on screen it is "Your XI" (SPEC.md Glossary,
+  Craig, 18 Nov 2026, #3329).
+- `1440-selected.png`: Saka tapped, his season panel open on top of the right column, Your XI
+  under it, and Mail and news moved under the table (Squad A7, selected). Redrawn 10 Dec 2026 with
+  the Last GW block in place of "Role last GW": spliced into the approved picture, which has no
+  source file, so the left column's foot is blank ground.
 
 ## Approved
 
 1 Nov 2026: approved with Tactics A8. Craig's "yes a8 looking better" answered "Are Tactics A8 and
 Squad A7 approved too?".
+
+Last GW, 10 Dec 2026: Craig, "Approve" (#3180, for #2445; `spec/12` S12.44). The block is the one
+in Tactics' player panel (`docs/design/approved/team/`, Last GW): the match and his total, a line
+per category with its rule under it, his role's line last.
 
 ## The Football Manager idea
 
@@ -30,7 +37,7 @@ colours.
 - Squad number ▾, in his panel: changes his squad number (`spec/05`, Squad numbers).
 - Set his role, in his panel: opens Tactics with him selected (see Answered).
 - Player card, in his panel: opens his player card.
-- Your eleven: the lineup's pitch and bench, each with his season points. Set lineup opens the
+- Your XI: the lineup's pitch and bench, each with his season points. Set lineup opens the
   Tactics tab.
 - Mail and news: a letter opens it in Mail; All mail opens Mail.
 

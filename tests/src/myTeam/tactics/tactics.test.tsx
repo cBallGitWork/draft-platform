@@ -5,11 +5,14 @@
 // the league's deadline.
 
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Cell } from "../../../../convex/lineup/pitch";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { MY_TEAM_PATH } from "../../../../src/frame/menu";
+import { WINDOW_TITLE } from "../../../../src/myTeam/tactics/formationWindow/words";
 import {
+  allFormationsWords,
   BENCH_TITLE,
   closeSelectedLabel,
   emptyBenchWords,
@@ -23,7 +26,7 @@ import {
 } from "../../../../src/myTeam/tactics/words";
 import { deadlineHead, noDeadlineWords } from "../../../../src/myTeam/header/words";
 import { whenWords } from "../../../../src/shared/when/words";
-import { noTeamWords } from "../../../../src/myTeam/words";
+import { noTeamWords } from "../../../../src/shared/words";
 import { unheldNoticeWords, unheldPlayerWords } from "../../../../src/shared/words";
 import { commissioner, league, manager, openApp } from "../../../support/src/shell.harness";
 import { TACTICS_GAMEWEEK, openTactics } from "../../../support/src/tactics.harness";
@@ -40,9 +43,16 @@ import {
   openPanel,
   openTacticsTab,
   openedPitch,
+  pickUp,
+  roleButton,
   squadRows,
+  swap,
+  undo,
   type Member,
 } from "../../../support/src/tacticsScreen.harness";
+
+/** Any starter's open role card, or null. */
+const anyRoleCard = () => screen.queryByRole("region", { name: /'s role$/ });
 
 describe("reaching it", () => {
   it("is where a manager lands, titled by his team, reading his lineup for the league the app is in", async () => {
@@ -87,6 +97,47 @@ describe("reaching it", () => {
   it("opens with the player the address names selected, his panel open (#1008)", async () => {
     openApp(`${MY_TEAM_PATH}?player=${WHITE.playerCode}`, manager, { myTeam: { tactics: SAVED } });
     expect(await screen.findByRole("button", { name: closeSelectedLabel(WHITE.name) })).toBeTruthy();
+  });
+
+  it("UI-165 (spec/12 The frame: keyboard): Escape puts back the player in hand first, then closes his panel, as its cross does", async () => {
+    await openedPitch({ tactics: SAVED });
+    await pickUp(WHITE);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("button", { name: closeSelectedLabel(WHITE.name) })).toBeTruthy();
+
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("button", { name: closeSelectedLabel(WHITE.name) })).toBeNull();
+  });
+
+  it("Escape closes the formation window before the player's panel", async () => {
+    await openedPitch({ tactics: SAVED });
+    await pickUp(WHITE);
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("region", { name: WINDOW_TITLE })).toBeNull();
+    expect(screen.getByRole("button", { name: closeSelectedLabel(WHITE.name) })).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("button", { name: closeSelectedLabel(WHITE.name) })).toBeNull();
+  });
+
+  it("Escape closes a role card, as its cross does, his Role button taking the focus", async () => {
+    await openedPitch({ tactics: SAVED });
+    await userEvent.click(roleButton(RAYA.name));
+    await userEvent.keyboard("{Escape}");
+    expect(anyRoleCard()).toBeNull();
+    expect(document.activeElement).toBe(roleButton(RAYA.name));
+  });
+
+  it("a starter benched with his role card open closes it: Escape reaches the panel, and Undo doesn't open it again", async () => {
+    await openedPitch({ tactics: SAVED });
+    await userEvent.click(roleButton(RAYA.name));
+    await swap(ARRIZABALAGA, RAYA);
+    expect(anyRoleCard()).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("button", { name: closeSelectedLabel(ARRIZABALAGA.name) })).toBeNull();
+    await userEvent.click(undo());
+    expect(anyRoleCard()).toBeNull();
   });
 
   it.each([
@@ -138,14 +189,14 @@ describe("the lineup held", () => {
     openTacticsTab();
     await screen.findByRole("table", { name: selectionTableLabel });
     expect(squadRows()).toEqual([
-      // Each starter's slot chip, then his Role ▾, name, club, role fit ("—": no stars held here)
-      // and next fixture (none held here, so empty).
-      "GKShot-stopper▾RayaARS—",
-      "CBStopper▾SalibaARS—",
-      "CMBox-to-box▾RiceARS—",
-      "STPoacher▾HavertzARS—",
-      // Each bench player's place and main position, his best role there, and his stars for it.
-      BENCH_TITLE, "S1GKShot-stopperArrizabalagaARS—", "S2FBOverlapping full-backWhiteARS—"]);
+      // Each starter's slot chip, then his name, club, next match and points (none held here, so
+      // empty), role fit ("—": no stars held here) and Role ▾.
+      "GKRayaARS—Shot-stopper▾",
+      "CBSalibaARS—Stopper▾",
+      "CMRiceARS—Box-to-box▾",
+      "STHavertzARS—Poacher▾",
+      // Each bench player's place and main position, his stars for his best role there, and that role.
+      BENCH_TITLE, "S1GKArrizabalagaARS—Shot-stopper", "S2FBWhiteARS—Overlapping full-back"]);
   });
 
   it("says who joined the squad since and sits at the end of the bench", async () => {

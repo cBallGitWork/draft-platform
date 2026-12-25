@@ -10,10 +10,13 @@ import { AREAS, cellKey, cellOf, playsCell, sameCell, type Area, type Cell, type
 import { BACK_THREE, centreBacksIn, everyRoleOf, isRole, needsBackThree, roleIn, takesRole } from "./roles";
 import { LINE_NAMES, type Line } from "../shared/lineNames";
 import type { Position } from "../positions/positionTables";
-import type { PlayerCode } from "../shared/players";
+import type { PlayerCode } from "../football/clubs/players";
 import { gameModeOf } from "../rules/gameMode";
 import { lineLimitsOf } from "../rules/firstRules";
 import type { LeagueRules } from "../rules/leagueRulesShape";
+import { limitsBreached, throwOnInvalidLimits, type AreaLimit } from "./pitchLimits";
+
+export type { AreaLimit } from "./pitchLimits";
 
 /** A football side's eleven: the product's rule, not a league's. */
 export const STARTER_COUNT = 11;
@@ -36,11 +39,6 @@ export interface Lineup {
   bench: readonly PlayerCode[];
 }
 
-export interface AreaLimit {
-  minimum: number;
-  maximum: number;
-}
-
 /** The league's rules this check reads: each area's minimum and maximum on the pitch (spec/03).
  *  There are no defaults; a league sets all six. */
 export interface LineupRules {
@@ -52,21 +50,25 @@ export interface LineupRules {
 export type LineupMode = { classic: false } | ({ classic: true } & ClassicLineup);
 
 /** Classic mode's own: no formation, cell or role, only the line each player is locked to and the
- *  league's limits on each (`S22.8`, `S22.9`). Auto-subs read the bench's lines too. */
+ *  league's limits on each (`S22.8`, `S22.9`). Auto-subs read the bench's lines too.
+ *  Null is a player with no line; one missing is one the caller never read. */
 export interface ClassicLineup {
-  lines: ReadonlyMap<PlayerCode, Line>;
+  lines: ReadonlyMap<PlayerCode, Line | null>;
   lineLimits: Record<Line, AreaLimit>;
 }
+
+/** What a lineup is judged by: the league's limits and the game mode it plays, held together so no
+ *  caller can judge a classic league by the ordinary rules by leaving the mode out. */
+export type RulesInMode = LineupRules & { mode: LineupMode };
 
 /** Every league but a classic one. */
 export const NOT_CLASSIC: LineupMode = { classic: false };
 
-/** The mode a league with these rules judges lineups in, each player's line as `lines` gives it:
- *  one with none is left out, so the check names him (`lineUnknown`). */
+/** The mode a league with these rules judges lineups in, each player's line as `lines` gives it,
+ *  null for one with none, whom the check names (`lineUnknown`). */
 export function lineupModeOf(rules: Pick<LeagueRules, "format" | "classic" | "lineLimits">, lines: ReadonlyMap<PlayerCode, Line | null>): LineupMode {
   if (!gameModeOf(rules).classic) return NOT_CLASSIC;
-  const known = [...lines].flatMap(([code, line]) => (line === null ? [] : [[code, line] as const]));
-  return { classic: true, lines: new Map(known), lineLimits: lineLimitsOf(rules) };
+  return { classic: true, lines, lineLimits: lineLimitsOf(rules) };
 }
 
 /** Each starter's positions. An unconfirmed position is passed like any other: it counts
@@ -102,8 +104,8 @@ export function namedCodes(lineup: { starters: readonly Pick<Placement, "playerC
 
 /** Every reason the lineup can't stand under these rules, in the league's game mode; none means it
  *  is legal. */
-export function lineupProblems(lineup: Lineup, positions: PlayerPositions, rules: LineupRules, mode: LineupMode = NOT_CLASSIC): LineupProblem[] {
-  throwOnInvalidLimits(rules.areaLimits);
+export function lineupProblems(lineup: Lineup, positions: PlayerPositions, { areaLimits, mode }: RulesInMode): LineupProblem[] {
+  throwOnInvalidLimits(areaLimits);
   const problems: LineupProblem[] = [];
   if (lineup.starters.length !== STARTER_COUNT) {
     problems.push({ kind: "wrongStarterCount", starterCount: lineup.starters.length });
@@ -151,13 +153,14 @@ export function lineupProblems(lineup: Lineup, positions: PlayerPositions, rules
     if (cell.playerCodes.length > 1) problems.push({ kind: "cellShared", ...cell });
   }
 
+  const counts = new Map<Area, number>();
+  for (const { area, playerCodes } of standing.values()) counts.set(area, (counts.get(area) ?? 0) + playerCodes.length);
+  const breached = limitsBreached(counts, areaLimits);
   for (const area of AREAS) {
-    const starterCount = [...standing.values()]
-      .filter((cell) => cell.area === area)
-      .reduce((count, cell) => count + cell.playerCodes.length, 0);
-    const { minimum, maximum } = rules.areaLimits[area];
-    if (starterCount > maximum) problems.push({ kind: "aboveMaximum", area, starterCount, maximum });
-    if (starterCount < minimum) problems.push({ kind: "belowMinimum", area, starterCount, minimum });
+    const { starterCount, above, below } = breached[area];
+    const { minimum, maximum } = areaLimits[area];
+    if (above > 0) problems.push({ kind: "aboveMaximum", area, starterCount, maximum });
+    if (below > 0) problems.push({ kind: "belowMinimum", area, starterCount, minimum });
   }
   return problems;
 }
@@ -169,15 +172,16 @@ function lineProblems(starters: readonly Placement[], { lines, lineLimits }: Cla
   const problems: LineupProblem[] = [];
   const counts = new Map<Line, number>();
   for (const { playerCode } of starters) {
-    const line = lines.get(playerCode);
-    if (line === undefined) problems.push({ kind: "lineUnknown", playerCode });
+    const line = lines.get(playerCode) ?? null;
+    if (line === null) problems.push({ kind: "lineUnknown", playerCode });
     else counts.set(line, (counts.get(line) ?? 0) + 1);
   }
+  const breached = limitsBreached(counts, lineLimits);
   for (const line of LINE_NAMES) {
-    const starterCount = counts.get(line) ?? 0;
+    const { starterCount, above, below } = breached[line];
     const { minimum, maximum } = lineLimits[line];
-    if (starterCount > maximum) problems.push({ kind: "lineAboveMaximum", line, starterCount, maximum });
-    if (starterCount < minimum) problems.push({ kind: "lineBelowMinimum", line, starterCount, minimum });
+    if (above > 0) problems.push({ kind: "lineAboveMaximum", line, starterCount, maximum });
+    if (below > 0) problems.push({ kind: "lineBelowMinimum", line, starterCount, minimum });
   }
   return problems;
 }
@@ -198,7 +202,8 @@ interface LineupInForce {
  *  Left means in the cell and role he holds in the lineup in force; one placed anew is refused.
  *  He is set aside until the deadline after a save first keeps him: `kept` names him for the row
  *  saved, and a lineup in force from an earlier gameweek that kept him refuses him. A manager who
- *  saves nothing in the gameweek he lost it gets it from his first save after. */
+ *  saves nothing in the gameweek he lost it gets it from his first save after. One who lost his
+ *  last position is never set aside. */
 export function withUnmovedSetAside(
   problems: readonly LineupProblem[],
   starters: readonly Placement[],
@@ -208,6 +213,8 @@ export function withUnmovedSetAside(
   const kept: PlayerCode[] = [];
   const left = problems.filter((problem) => {
     if (!OUT_OF_POSITION.includes(problem.kind) || !("playerCode" in problem) || inForce === null) return true;
+    // One left with no position at all can't be started (spec/05 `S05.69`).
+    if ("positions" in problem && problem.positions.length === 0) return true;
     const { playerCode } = problem;
     if (inForce.fromGameweek < gameweek && inForce.keptOutOfPosition?.includes(playerCode)) return true;
     if (!standsWhereHeWas(playerCode, starters, inForce.starters)) return true;
@@ -271,13 +278,7 @@ export function reconciled<Starter extends Pick<Placement, "playerCode">>(
   };
 }
 
-/** An invalid limit, an area's or in classic mode a line's, is the league's mistake, not the
- *  manager's: it is thrown, never reported as a problem with their lineup. leagueRulesCheck.ts
- *  refuses it when the league sets it (#25). */
-function throwOnInvalidLimits(limits: Readonly<Record<string, AreaLimit>>): void {
-  for (const [key, { minimum, maximum }] of Object.entries(limits)) {
-    if (!Number.isInteger(minimum) || !Number.isInteger(maximum) || minimum < 0 || maximum < minimum) {
-      throw new Error(`A limit on the pitch is whole numbers, 0 ≤ minimum ≤ maximum, not ${key} ${minimum}–${maximum}`);
-    }
-  }
-}
+/** The slots the lineup was set in: its starters', and each left empty by one gone from the squad.
+ *  Losing a man changes neither its shape nor the instructions that shape offers, so the scorer and
+ *  the Tactics tab both read these. */
+export const slotsSetIn = <Slot>({ starters, vacated = [] }: { starters: readonly Slot[]; vacated?: readonly Slot[] }): Slot[] => [...starters, ...vacated];

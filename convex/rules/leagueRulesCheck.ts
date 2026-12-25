@@ -11,6 +11,8 @@ import { FIRST_GAMEWEEK } from "../gameweeks/usedGameweeks";
 import { PICK_SECONDS_FEWEST, PICK_SECONDS_MOST, TIMEOUTS_FEWEST, TIMEOUTS_MOST } from "../draft/draftLimits";
 import { GAMES_FEWEST, MAX_PER_CLUB_FEWEST, MOST_IN_SQUAD, PREMIER_LEAGUE_CLUBS } from "../leagues/leagueLimits";
 import { roundsInARoundRobin } from "../table/roundRobin";
+import { capitalised, twelveHourWords } from "../shared/moments";
+import { HOUR_MS, MINUTE_MS, SECOND_MS } from "../shared/time";
 import { TIE_BREAKS, type TieBreak } from "../table/standings";
 
 // What makes a league's rules sound beyond their stored shape (spec/03; #25): each check throws an
@@ -54,10 +56,28 @@ function checkTrades({ deadline }: TradeRules, seasonGameweeks: number): void {
 
 /** The pick clock and timeouts within Craig's limits (../draft/draftLimits.ts). */
 function checkDraft({ pickSeconds, timeoutsBeforeAutoPick }: DraftRules): void {
-  checkWholeNumberWithin(pickSeconds, "The pick clock's seconds", PICK_SECONDS_FEWEST, PICK_SECONDS_MOST);
-  if (timeoutsBeforeAutoPick !== null) {
-    checkWholeNumberWithin(timeoutsBeforeAutoPick, "The timeouts before auto-pick", TIMEOUTS_FEWEST, TIMEOUTS_MOST);
+  if (!Number.isInteger(pickSeconds) || pickSeconds < PICK_SECONDS_FEWEST || pickSeconds > PICK_SECONDS_MOST) {
+    throw new UnsoundRules(
+      `The pick clock must be from ${pickClockWords(PICK_SECONDS_FEWEST)} to ${pickClockWords(PICK_SECONDS_MOST)}, in whole seconds, not ${pickClockWords(pickSeconds)}.`,
+    );
   }
+  if (timeoutsBeforeAutoPick !== null) {
+    checkWholeNumberWithin(timeoutsBeforeAutoPick, "The missed picks before auto-pick", TIMEOUTS_FEWEST, TIMEOUTS_MOST);
+  }
+}
+
+/** The units a pick clock is told in above seconds, largest first. */
+const CLOCK_WORD_UNITS = [
+  { unit: "hour", seconds: HOUR_MS / SECOND_MS },
+  { unit: "minute", seconds: MINUTE_MS / SECOND_MS },
+] as const;
+
+/** A pick clock as the commissioner typed it (#2950): in the largest unit it is a whole number of,
+ *  "25 hours", "14 seconds", never the stored 90000 seconds. */
+function pickClockWords(seconds: number): string {
+  const { unit, seconds: inOne } = CLOCK_WORD_UNITS.find((each) => seconds > 0 && seconds % each.seconds === 0) ?? { unit: "second", seconds: 1 };
+  const amount = seconds / inOne;
+  return `${amount} ${unit}${amount === 1 ? "" : "s"}`;
 }
 
 function checkWholeNumberWithin(value: number, what: string, least: number, most: number): void {
@@ -108,7 +128,12 @@ const cellWords = ({ area, lane }: Cell) => `${areaWords(area)} ${LANE_WORDS[lan
 /** Each area's limits on the pitch, or in classic mode each line's (spec/22 `S22.9`): each sound,
  *  and room for the eleven who start. */
 function checkPitchLimits<Key extends string>(limits: Record<Key, AreaLimit>, keys: readonly Key[], what: (key: Key) => string, whose: string): void {
-  for (const key of keys) checkLimit(limits[key], what(key));
+  for (const key of keys) {
+    checkLimit(limits[key], what(key));
+    // S05.65: no more than the eleven who start; 11 is no max.
+    const { maximum } = limits[key];
+    if (maximum > STARTER_COUNT) throw new UnsoundRules(`${what(key)}'s maximum, ${maximum}, is above the ${STARTER_COUNT} who start.`);
+  }
   const sumOf = (end: keyof AreaLimit) => keys.reduce((total, key) => total + limits[key][end], 0);
   const minimums = sumOf("minimum");
   const maximums = sumOf("maximum");
@@ -232,8 +257,8 @@ function checkWaivers({ runs }: LeagueRules["waivers"]): void {
     checkWholeNumberWithin(minute, "A waiver run's minute", 0, LAST_MINUTE);
   }
   checkNoneTwice(
-    runs.map(({ day, hour, minute }) => `${day} at ${hour}:${String(minute).padStart(2, "0")}`),
-    (run) => `Waivers run on ${run} twice.`,
+    runs.map(({ day, hour, minute }) => `${capitalised(day)} at ${twelveHourWords(hour, minute)}`),
+    (run) => `Bids already settle on ${run}.`,
   );
 }
 

@@ -1,7 +1,8 @@
 # Setting up
 
 **Contents:** [Start](#start) · [The live site](#the-live-site) · [Staging](#staging) ·
-[Restoring saved data](#restoring-saved-data)
+[Restoring saved data](#restoring-saved-data) · [The fresh start](#the-fresh-start) ·
+[One-off runs](#one-off-runs)
 
 How to get the app running locally, and how the live site is set up. The project's own docs are
 [SPEC.md](../SPEC.md), [ARCHITECTURE.md](../ARCHITECTURE.md) and [CLAUDE.md](../CLAUDE.md).
@@ -72,7 +73,7 @@ The admin alone names a team's manager directly, the same way with the admin's `
 A Premier League club's points deduction has no screen yet either: the admin sets the club's total
 points this season, by FPL's club `code`, the same way, and `"points":null` goes back to its
 results' total:
-`npx convex run football/plPointsOverrides:set '{"clubCode":11,"points":4}' --identity '{"subject":"<admin's _id>|cli"}'`.
+`npx convex run football/competitionTable/clubPointsOverrides:set '{"clubCode":11,"points":4}' --identity '{"subject":"<admin's _id>|cli"}'`.
 
 The admin moves a match to another gameweek on his dashboard's Move a match panel, which also
 lists his moves. From the command line he moves it by the match's `code`, the same way, and `"gameweek":null` clears the move, back to the gameweek its kickoff
@@ -84,7 +85,7 @@ To see the screens without signing in, add `?preview=` to the address: `manager`
 (dev server only, with made-up figures). `npx vite` starts the app alone, without touching Convex,
 and then only the previews work.
 
-`npm run verify` runs the local gate; the [verify skill](../.claude/skills/verify/SKILL.md) lists
+`npm run verify` runs the local gate; the [skills' facts](../.studio/skills.md), under Verify, list
 what it checks and what CI runs besides.
 
 The app is in `src/` and the server in `convex/`, one folder per feature in each. The tests are in
@@ -138,7 +139,7 @@ it stops. In order, it:
   priority; one still missing after it is added fails the line, naming it), and asks Resend
   to check them, waiting up to five minutes; DNS can take longer, and then the line says
   `not yet` and the rest still runs;
-- runs the player-positions sync once;
+- runs the player-positions sync once, from Sportmonks (it needs `SPORTMONKS_API_TOKEN` set);
 - connects the Vercel project to this GitHub repository, so each merge to `main` goes live and
   Vercel tells GitHub when it has (if Vercel's GitHub app isn't installed on the repository yet,
   this line fails saying so: install it, then run again);
@@ -198,15 +199,51 @@ workflow (tick `dry_run` to only see). To undo a bad release at once, run `promo
 with `back_to` set to the commit live was on before; then revert the merge on `main`, so the next
 move up doesn't bring it back.
 
+To sign in to staging as the admin: `npm run staging`. It opens Chrome already signed in, for 30
+days (S20.51). Staging sends no email, so its sign-in page can't send you a link.
+
+To try a league out on staging, signed in there as the admin
+([spec/20](../spec/20-going-live.md), S20.27, S20.28):
+
+1. Admin, **Test league**: press **Seed a test league**. It makes seven bots and a team of your own.
+2. Switch to it in the top bar and start its draft. The bots pick at once, so it only waits on you.
+3. To see what a manager sees, pick a bot in the same panel and press **Sign in as him**, then the
+   link. He opens in a new tab, and you stay signed in as yourself in the others.
+4. To draft again, use **Reset a league** on the same page.
+
+To play a season through on staging, signed in there as the admin
+([spec/20](../spec/20-going-live.md), S20.46 to S20.48, S20.50):
+
+1. Finish the league's draft, then open Admin, **Play a gameweek**, and press **Play the next
+   gameweek**. It plays in every league on staging, and the panel says when it is finished. A
+   played gameweek can't be undone.
+2. Put in bids and change line-ups, then press it again for the one after.
+3. For a gameweek already begun, by **Next deadline** or the real clock, press **Full time**: its
+   matches end with the scores and stats they have.
+4. If it says the gameweek's results aren't loaded yet, load them. If its matches were moved by
+   hand and have no real results to load, set that gameweek's deadline to the time now with **Set deadline**,
+   then press **Full time**.
+
 ## Restoring saved data
+
+The team is on Convex Professional (2 Dec 2026, #2875). Live backs up every day at 08:07 GMT, tables
+only, on its **Backup & Restore** page. The spending caps are on the team's Billing page: the hard one
+switches off every deployment, live too. Staging switches itself off past its own monthly limit, on
+its **Usage Limits** page.
 
 A release that could strand saved data (a table or field removed, or a type narrowed) backs it up
 first (`scripts/release.mjs`); one that only adds tables or fields, or widens a type, doesn't, and
 its log says it strands nothing. The backup's Vercel
 build log says `Backup taken: snapshot <timestamp>`, and Convex keeps it on the production
-deployment's **Backup & Restore** page, two at most on the free plan, each for 7 days. If the
-backup fails the release stops, nothing goes live, and the log says why: with two already kept,
-delete the older there and redeploy from Vercel.
+deployment's **Backup & Restore** page. If the backup fails the release stops, nothing goes live,
+and the log says why: check that page and Convex's status, then redeploy from Vercel.
+
+To check a backup restores, put live's onto staging, which replaces staging's data (tested 2 Dec 2026):
+
+1. Staging's **Backup & Restore** page: **Backup Now**, so its own data can come back.
+2. **Restore from**: pick Production; on the backup's row menu, **Restore**. Only staging's tables are
+   replaced; its code, environment variables, schedules and files stay.
+3. Check the `leagues` table on staging holds live's leagues, with the same ids.
 
 To undo such a release with its data:
 
@@ -221,3 +258,110 @@ narrowing, the only release with a backup of its own (the backup holds what the 
 dropped), by reverting, then restoring. A widening takes none, since it strands nothing: revert it,
 and that revert, a narrowing, takes its own backup first; if data saved since doesn't fit the old
 schema, Convex refuses the revert, and that data has to change or go before it can land.
+
+## The fresh start
+
+The move to Sportmonks empties staging, then live, and loads both again
+([spec/20](../spec/20-going-live.md), S20.39 to S20.41; #3447). `scripts/fresh-start.mjs` does the
+emptying, from this checkout, with nothing to deploy first. Every table has a rule at its top:
+emptied, emptied on live only (the leagues), kept, or kept in part. It says which deployment it
+has reached, checks that against the site you name, and changes nothing until its name is typed.
+
+1. Before the new code merges, hold live where it is: `gh workflow disable promote.yml`, as Convex
+   would refuse the new code while live holds an old row. Then, for live's
+   own turn, stop its timed jobs: `npx convex env remove TIMED_JOBS_ON --prod`.
+2. Take a backup the same day, into a private folder outside the repo, as it holds people's emails:
+   `npx convex export --path <folder>/staging-before.zip`, or for live
+   `npx convex export --prod --path <folder>/live-before.zip`. Don't copy the file:
+   its date is how the script knows it is today's.
+3. **This deletes data for good, but for that backup:**
+   `node scripts/fresh-start.mjs empty --site staging --backup <folder>/staging-before.zip`. It
+   refuses a backup from another day or another deployment, or one a letter or a setting has
+   changed since: take a new one. Staging keeps its leagues, back before their draft: reset each
+   one in the test mode panel first. Live's go.
+4. `node scripts/fresh-start.mjs check-empty --site staging`, straight after and again just before
+   the new code goes on. It counts each table, and fails while one still holds an old row.
+5. Staging only: `node scripts/fresh-start.mjs copy-dates --site staging --from <folder>/live-before.zip`
+   copies the dates each round began and ended.
+6. Before the Sportmonks token goes on, `node scripts/fresh-start.mjs competitions --site staging`
+   sets the Premier League on and Scotland off.
+7. Staging only, once the new code and the token are on: nothing loads by itself there, as its timed
+   jobs are off. Let Sportmonks through (`OUTSIDE_WORLD_ALLOWS`, below), then read the clubs,
+   players and fixtures by hand:
+   `npx convex run football/feed/sportmonksSync:run '{"trigger":"manual"}'`. Then the
+   positions: `npx convex run football/feed/sportmonksPositionsSync:run '{"trigger":"manual"}'`,
+   which carries on by itself until every match is read. Check both on the feeds page.
+   Live only, once `check-empty` passes and step 6 is done: `gh workflow enable promote.yml`, then
+   `gh workflow run promote.yml --ref main` moves it to the new code and turns its timed jobs back
+   on. Once that build passes, put the token on (`npx convex env set SPORTMONKS_API_TOKEN --prod`,
+   pasted when asked), then run the same two reads with `--prod` after `run` and
+   `'{"trigger":"cron"}'` for the first, which sets up the live reads.
+8. Both sites, after step 7's reads: load this season's played matches with
+   `npx convex run football/feed/sportmonksReload:season '{"competition":8}'` (`--prod` after
+   `run` for live). It carries on by itself, ten matches a call, and works out season totals, points
+   and stars once at the end; its last log line names any match still not locked. If it stops, run
+   the same command again: it carries on from what is held. To stop it, cancel its next step on
+   Convex's Schedules page, or load a few first with `'{"competition":8,"atMost":10}'`. On staging,
+   `npx convex run football/feed/sportmonksLateStats:run '{"trigger":"manual"}'` then reads
+   any match it left, ten a run. On live, run the load straight after the first six-hourly read, or
+   leave `TIMED_JOBS_ON` unset until it has finished: the timed late stats would otherwise reach
+   some old matches first and date their locks, and so their gameweeks, the day of the load.
+9. Both sites, once step 8 has finished: load the past seasons, one at a time and newest first, so a
+   man no longer in the league is held under his last club:
+   `npx convex run football/feed/sportmonksReload:season '{"competition":8,"season":2025}'`,
+   then the same with 2024 (the year each season starts), once 2025's log says `done`. Our plan
+   sends none before 2024/25. It stops, carries on and tries a few first just as step 8 does. Nothing of
+   this season moves but the stars, which count 2025's matches. The log names any match not locked
+   (no late stats read these: run the season again) and, before 2024/25, any card Sportmonks gave to
+   no player in the match.
+10. Both sites, last: count what was loaded.
+   `npx convex run football/feed/sportmonksReloadCheck:run '{"competition":8}'` (`--prod` after
+   `run` for live) changes nothing. `ok` must be true and `seasons` must list this season and each one loaded; if not,
+   `problems` names each thing missing. On staging, close the door again after.
+
+11. Both sites, after step 10: the [one-off runs](#one-off-runs).
+
+To undo an emptying before new code goes on, put back that site's own backup. Without `--prod` the
+command always lands on staging, so live's backup would overwrite staging and leave live empty:
+
+- Staging: `npx convex import --replace-all <folder>/staging-before.zip`.
+- Live: `npx convex import --prod --replace-all <folder>/live-before.zip`, then turn the timed jobs
+  back on: `npx convex env set TIMED_JOBS_ON on --prod`.
+
+Staging can't reach the outside world: its `OUTSIDE_WORLD_URL` is a dead address, so it emails
+nobody. While it loads, `npx convex env set OUTSIDE_WORLD_ALLOWS api.sportmonks.com` lets
+Sportmonks alone through. No other name works, so email stays blocked. After, close it:
+`npx convex env remove OUTSIDE_WORLD_ALLOWS`. A release refuses a live site that carries either.
+
+## One-off runs
+
+Changes to saved data that ship in the code but do nothing until they are run by hand (#2233). Each
+is safe to run again: done already, it changes nothing. Run them in this order, waiting for each to
+finish, once the season's gameweeks are loaded, with no scoring patch waiting to take effect (the
+scoring ones refuse while one is):
+
+`npx convex run <name>` for staging, `npx convex run --prod <name>` for live.
+
+| Run | What it does | Staging |
+|---|---|---|
+| `migrations/deadlineDefaultBackfill:moveDeadlinesToDefault` | deadlines on FPL's 90 minutes move to our 15 | none to move |
+| `migrations/everyTieBreak:addEveryTieBreak` | every league, and the defaults, get all three tie-breaks | run 24 Dec 2026 |
+| `migrations/teamColoursBackfill:giveTeamsColours` | a team with no colours gets a pair | run 24 Dec 2026 |
+| `migrations/letterNameMarks:markOldLetterNames` | names in old letters follow a changed name | none to mark |
+| `migrations/gameweekFinalsBackfill:recordFinalGameweeks` | records when each finished gameweek went final | run 24 Dec 2026 |
+| `migrations/firstRolesVersion:addRedrawnRoles` | the roles' points go into the site's scoring | run 24 Dec 2026 |
+| `migrations/firstRolesVersion:addFirstRuns` | the roles' run arrows go in | run 24 Dec 2026 |
+| `migrations/firstInstructionsVersion:addFirstInstructions` | the team instructions' points go in | run 24 Dec 2026 |
+| `migrations/firstInstructionsVersion:redrawForSportmonks` | instructions score only what Sportmonks sends | run 24 Dec 2026 |
+| `lineup/highLineDropped:dropHighLine` | Hold a high line goes from every league, and who had it gets a Mail | run 24 Dec 2026 |
+| `migrations/guideEntryTexts:moveTexts` | Guide entries added before their text had its own table move to it | none to move |
+| `leagues/waitingAsksToVotes:everyLeague` | an ask to be commissioner still waiting for the admin becomes a league vote | none waiting |
+| `positions/positionSettingsMove:moveToPlatformSettings` | the positions settings move in with the site's other settings | none to move |
+| `migrations/guideFirstEntries:addFirstEntries` | the Guide's first entries go in, Tactics included | run 24 Dec 2026 |
+
+Live has had none of them checked: its turn is the fresh start's last step. Once both sites have run
+one, delete its file and its test.
+
+Each scoring run that changes something also rates every player again and prices the past seasons
+again, about 50 MB of Convex's monthly reading with two past seasons held (worked out from staging's rows, 24 Dec
+2026), so do them once, not one at a time over days.

@@ -7,21 +7,22 @@ import { seasonGameweeks } from "../../convex/gameweeks/usedGameweeks";
 import { adminByline } from "../../convex/mail/letterWords";
 import { DAY_MS, HOUR_MS } from "../../convex/shared/time";
 import { ASSISTS, CLEAN_SHEETS, GOALS, MINUTES_STAT, RED_CARDS, SAVES, YELLOW_CARDS } from "../../convex/stats/matchRecords";
-import type { GameweekMatch } from "../premierLeague/seam";
-import { previewClubMatch, previewClubUpcoming } from "../premierLeague/preview";
+import type { GameweekMatch } from "../competition/seam";
+import { previewClubMatch, previewClubUpcoming } from "../competition/preview";
 import { previewSeasonOf } from "../playerCard/preview";
 import type { PlayedMatch } from "../playerCard/seam";
-import { FORM_GAMEWEEKS, NEXT_MATCHES_SHOWN, SCHEDULE_GAMEWEEKS } from "../../convex/squads/squadLimits";
+import { NEXT_MATCHES_SHOWN, SCHEDULE_GAMEWEEKS } from "../../convex/squads/squadLimits";
 import { squadLimits } from "../../convex/squads/squadRulesView";
 import { previewLatestMail } from "../mail/preview";
 import { MOST_IN_SQUAD } from "../../convex/leagues/leagueLimits";
-import { previewAtLimits, previewDone, previewGameweek, previewSeasonGameweeks, previewTeamNames } from "../shared/preview";
+import { previewAtLimits, previewClub, previewDone, previewGameweek, previewSeasonGameweeks, previewTeamColours, previewTeamNames } from "../shared/preview";
 import { teamFixturesOf } from "../table/drawnTable";
 import { previewScored, previewTable } from "../table/preview";
 import { previewIdOf } from "../shared/previewDraw";
-import { PREVIEW_GAMEWEEK, previewChanceOf, previewSquad, previewTactics } from "./tactics/preview";
+import { PREVIEW_GAMEWEEK, previewFlagOf, previewSquad, previewTactics } from "./tactics/preview";
 import { previewClaims } from "./claims/preview";
-import type { MyAutoTeam, MyTeamSeam, TeamSquad, TeamTransactions } from "./seam";
+import { previewLastGameweek } from "../matchup/preview";
+import type { MyAutoTeam, MyTeamSeam, TeamSettings, TeamSquad, TeamTransactions } from "./seam";
 
 const [previewTeam, otherTeam] = previewTeamNames;
 const fixtures = teamFixturesOf(previewTeamNames, previewTeam, previewScored);
@@ -41,7 +42,7 @@ const transactions: TeamTransactions = {
     { at: Date.now() - 26 * HOUR_MS, kind: "movedOut", playerCode: 47, playerName: "Wan-Bissaka", otherTeamName: otherTeam, dropped: null, by: commissioner, yours: false },
     { at: Date.now() - 50 * HOUR_MS, kind: "claimed", playerCode: 17, playerName: "Mbeumo", otherTeamName: null, dropped: { playerCode: 9, playerName: "Livramento" }, by: commissioner, yours: true },
     { at: Date.now() - 4 * DAY_MS, kind: "dropped", playerCode: 10, playerName: "Konsa", otherTeamName: null, dropped: null, by: commissioner, yours: true },
-    { at: Date.now() - 6 * DAY_MS, kind: "pickedUp", playerCode: 4, playerName: "Calvert-Lewin", otherTeamName: null, dropped: { playerCode: 11, playerName: "Kamara" }, by: commissioner, yours: true },
+    { at: Date.now() - 6 * DAY_MS, kind: "pickedUp", playerCode: 50, playerName: "Calvert-Lewin", otherTeamName: null, dropped: { playerCode: 11, playerName: "Kamara" }, by: commissioner, yours: true },
     { at: Date.now() - 8 * DAY_MS, kind: "assigned", playerCode: 3, playerName: "Martinelli", otherTeamName: null, dropped: null, by: adminByline, yours: false },
     {
       at: Date.now() - 10 * DAY_MS,
@@ -52,6 +53,18 @@ const transactions: TeamTransactions = {
       by: commissioner,
       yours: false,
     },
+  ],
+  players: [
+    { code: 4, name: "Palmer", position: "CAM", club: previewClub("CHE") },
+    { code: 48, name: "Kerkez", position: "FB", club: previewClub("LIV") },
+    { code: 49, name: "Martínez", position: "CB", club: previewClub("MUN") },
+    { code: 47, name: "Wan-Bissaka", position: "FB", club: previewClub("WHU") },
+    { code: 17, name: "Mbeumo", position: "W", club: previewClub("MUN") },
+    { code: 9, name: "Livramento", position: "FB", club: previewClub("NEW") },
+    { code: 10, name: "Konsa", position: "CB", club: previewClub("AVL") },
+    { code: 50, name: "Calvert-Lewin", position: "ST", club: previewClub("LEE") },
+    { code: 11, name: "Kamara", position: "CDM", club: previewClub("AVL") },
+    { code: 3, name: "Martinelli", position: "W", club: previewClub("ARS") },
   ],
   cut: false,
 };
@@ -89,10 +102,10 @@ const PREVIEW_SQUAD_RULES = {
 
 /** Each of the Tactics tab's players' season, his card's (../playerCard/preview.ts) added up, so
  *  the card and this tab tell the same minutes, points and next matches (#2455); the last one has
- *  played nothing yet, and two carry FPL news. */
+ *  played nothing yet, and two are flagged. */
 const LAST_GAMEWEEK = previewGameweek - 1;
-const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name, clubCode, clubShortName, positions, number, news }) => {
-  const { matches, seasonPoints, pointsIn } = previewSeasonOf(code);
+const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name, clubCode, clubShortName, positions, number, notPlaying }) => {
+  const { matches, seasonPoints, pointsIn, form } = previewSeasonOf(code);
   return {
     code,
     name,
@@ -100,12 +113,13 @@ const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name
     positions,
     club: { code: clubCode, name: clubShortName, shortName: clubShortName },
     gone: false,
+    notPlaying,
     number,
     nextFixtures: nextMatches(clubCode),
     schedule: scheduleOf(clubCode),
     seasonPoints,
     lastGameweekPoints: pointsIn(LAST_GAMEWEEK),
-    form: Array.from({ length: FORM_GAMEWEEKS }, (_, week) => pointsIn(LAST_GAMEWEEK - FORM_GAMEWEEKS + 1 + week)),
+    form,
     started: matches.filter(({ minutes }) => (minutes ?? 0) >= 60).length,
     rolePoints: matches.length > 0 ? (code % 7) - 2 : null,
     // One who hasn't played has nothing counted, as his totals row would hold (seasonStats.ts).
@@ -119,8 +133,7 @@ const players: TeamSquad["players"] = previewSquad.map(({ playerCode: code, name
       yellowCards: totalOf(matches, YELLOW_CARDS),
       redCards: totalOf(matches, RED_CARDS),
     },
-    news,
-    chanceOfPlaying: previewChanceOf(code),
+    ...previewFlagOf(code),
   };
 });
 const squad: TeamSquad = {
@@ -142,6 +155,21 @@ const previewAutoTeam: MyAutoTeam = {
   endGameweeks: seasonGameweeks(previewSeasonGameweeks).filter((gameweek) => gameweek >= scheduleGameweeks[0]!),
 };
 const previewAutoTeamChanges = { set: previewDone };
+const previewSettingsOf = (name: string, coloursChosen: boolean): TeamSettings => {
+  const teams = previewTeamNames.map((team, index) => ({ name: team, colours: [...(previewTeamColours[index] ?? [])] }));
+  return {
+    teamId: previewIdOf(name),
+    name,
+    colours: teams.find((team) => team.name === name)?.colours ?? [],
+    coloursChosen,
+    others: teams.filter((team) => team.name !== name),
+  };
+};
+/** A new team's random colours, not saved yet, as the approved picture draws them (1440-settings.png). */
+const previewTeamSettings = previewSettingsOf(previewTeam, false);
+/** The team an address names, or another when it names none. */
+const previewNameOf = (teamId: string) => previewTeamNames.find((team) => previewIdOf(team) === teamId) ?? otherTeam;
+const previewTeamSettingsChanges = { rename: previewDone, setColours: previewDone };
 
 export const previewMyTeam: MyTeamSeam = {
   ...previewTactics,
@@ -152,15 +180,20 @@ export const previewMyTeam: MyTeamSeam = {
   useTeamSquad: () => squad,
   // Any team's squad, read-only, is the preview manager's own players under the asked team's name.
   useOtherSquad: (_leagueId, teamId) => ({
-    teamName: previewTeamNames.find((team) => previewIdOf(team) === teamId) ?? otherTeam,
+    teamName: previewNameOf(teamId),
     colours: ["yellow", "navy"],
     players: players.map(({ code, name, fullName, positions, club, gone, seasonPoints }) => ({ code, name, fullName, positions, club, gone, seasonPoints })),
     awards: [],
   }),
+  useLastGameweek: (_leagueId, playerCode) => (playerCode === null ? undefined : previewLastGameweek(playerCode)),
   useSquadNumbers: () => previewNumbers,
   useLatestMail: () => previewLatestMail,
   // Off, as the approved picture draws it; the preview holds no server, so a switch goes nowhere.
   useMyAwards: () => [],
   useMyAutoTeam: () => previewAutoTeam,
   useAutoTeamChanges: () => previewAutoTeamChanges,
+  useTeamSettings: () => previewTeamSettings,
+  // Another team's, chosen already, as the approved picture draws the admin's (1440-settings-admin.png).
+  useOtherTeamSettings: (_leagueId, teamId) => previewSettingsOf(previewNameOf(teamId), true),
+  useTeamSettingsChanges: () => previewTeamSettingsChanges,
 };

@@ -35,7 +35,7 @@
   font-weight: var(--font-weight-semibold);
 }
 
-/* The secondary action (plate.md, Colour roles): Sign out. */
+/* The secondary action (plate.md, Colour roles): Discard. */
 @utility secondary-action {
   display: flex;
   align-items: center;
@@ -189,6 +189,84 @@
   &:has(:focus-visible) {
     outline: var(--focus-ring);
     outline-offset: var(--focus-ring-offset);
+  }
+}
+
+/* A form read by someone who can't change it (League settings for a manager who doesn't run the
+   league, S03.12): its controls drawn muted, with no well, no plate and no picker, so it reads as a
+   list of rules (Craig, 10 Dec 2026, on #3149). A key row keeps its chosen key white, the rule, and a
+   tick box its muted rim, so an unticked one still shows. */
+@utility read-only-controls {
+  & :is(.number-box, .text-box) {
+    appearance: none;
+    border-color: transparent;
+    background: transparent;
+    padding-inline: 0;
+    color: var(--color-muted);
+    /* as wide as its figure, so the unit beside it follows on */
+    width: auto;
+    field-sizing: content;
+  }
+  & input::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+  & .tick-well {
+    background: transparent;
+    box-shadow: none;
+  }
+  & .key,
+  & .key:hover {
+    background: transparent;
+    box-shadow: none;
+    border-left: none;
+    color: var(--color-muted);
+    cursor: default;
+  }
+  /* the row's first key starts where the figures do */
+  & .key:first-child {
+    padding-left: 0;
+  }
+  & .key:has(:checked) {
+    color: var(--color-fact);
+  }
+  & .secondary-action,
+  & .secondary-action:hover {
+    background: transparent;
+    border-color: var(--color-muted);
+    color: var(--color-muted);
+  }
+}
+
+/* Controls packed as tight as the desk's rows, where a screen's approved picture draws them so
+   (Scouting's filters and its panels' buttons): the height is the caller's, and a phone keeps the
+   full tap size. */
+@utility desk-controls-* {
+  @media (width >= 64rem) {
+    & :is(.key, .text-box, .action, .action-idle, .secondary-action) {
+      min-height: --value(--spacing-*);
+      padding-inline: calc(var(--spacing) * 2.5);
+      font-size: var(--text-data);
+      line-height: var(--text-data--line-height);
+    }
+    & .text-box {
+      padding-inline: calc(var(--spacing) * 2);
+    }
+  }
+}
+
+/* The Commissioner pages' and Your leagues' boxes and buttons, 32px on the desk beside keys that keep
+   their 44 (approved/settings, commissioner-gameweeks, leagues); a phone keeps the full tap size. */
+@utility rule-controls {
+  @media (width >= 64rem) {
+    & :is(.number-box, .text-box, .action, .action-idle, .secondary-action, .danger-action) {
+      min-height: var(--spacing-filter);
+      font-size: var(--text-data);
+      line-height: var(--text-data--line-height);
+    }
+    & :is(.action, .action-idle, .secondary-action, .danger-action) {
+      padding-block: 0;
+      padding-inline: calc(var(--spacing) * 3);
+    }
   }
 }
 

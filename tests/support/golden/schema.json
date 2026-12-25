@@ -301,6 +301,12 @@
           "fields": [
             "signature"
           ]
+        },
+        {
+          "indexDescriptor": "sessionId",
+          "fields": [
+            "sessionId"
+          ]
         }
       ],
       "stagedDbIndexes": [],
@@ -452,6 +458,64 @@
       }
     },
     {
+      "tableName": "emailChanges",
+      "indexes": [
+        {
+          "indexDescriptor": "by_from_and_askedAt",
+          "fields": [
+            "from",
+            "askedAt"
+          ]
+        },
+        {
+          "indexDescriptor": "by_token",
+          "fields": [
+            "token"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "from": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "to": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "askedAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "token": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "expiresAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
       "tableName": "timeZones",
       "indexes": [
         {
@@ -478,6 +542,123 @@
           "zone": {
             "fieldType": {
               "type": "string"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "tableName": "displayNames",
+      "indexes": [
+        {
+          "indexDescriptor": "by_email",
+          "fields": [
+            "email"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "email": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "name": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "tableName": "emailsOff",
+      "indexes": [
+        {
+          "indexDescriptor": "by_email_and_kind",
+          "fields": [
+            "email",
+            "kind"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "email": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "kind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "onTheClock"
+                },
+                {
+                  "type": "literal",
+                  "value": "waiverResults"
+                }
+              ]
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "tableName": "testSignIns",
+      "indexes": [
+        {
+          "indexDescriptor": "by_token",
+          "fields": [
+            "token"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "userId": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "users"
+            },
+            "optional": false
+          },
+          "token": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "expiresAt": {
+            "fieldType": {
+              "type": "number"
             },
             "optional": false
           }
@@ -518,180 +699,6 @@
       }
     },
     {
-      "tableName": "feedChecks",
-      "indexes": [],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "trigger": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "manual"
-                },
-                {
-                  "type": "literal",
-                  "value": "timer"
-                }
-              ]
-            },
-            "optional": false
-          },
-          "scheduledFor": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "ranAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "fplPlayers": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "object",
-                  "value": {
-                    "ok": {
-                      "fieldType": {
-                        "type": "literal",
-                        "value": true
-                      },
-                      "optional": false
-                    },
-                    "count": {
-                      "fieldType": {
-                        "type": "number"
-                      },
-                      "optional": false
-                    }
-                  }
-                },
-                {
-                  "type": "object",
-                  "value": {
-                    "ok": {
-                      "fieldType": {
-                        "type": "literal",
-                        "value": false
-                      },
-                      "optional": false
-                    },
-                    "error": {
-                      "fieldType": {
-                        "type": "string"
-                      },
-                      "optional": false
-                    }
-                  }
-                }
-              ]
-            },
-            "optional": false
-          },
-          "plFixtures": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "object",
-                  "value": {
-                    "ok": {
-                      "fieldType": {
-                        "type": "literal",
-                        "value": true
-                      },
-                      "optional": false
-                    },
-                    "count": {
-                      "fieldType": {
-                        "type": "number"
-                      },
-                      "optional": false
-                    }
-                  }
-                },
-                {
-                  "type": "object",
-                  "value": {
-                    "ok": {
-                      "fieldType": {
-                        "type": "literal",
-                        "value": false
-                      },
-                      "optional": false
-                    },
-                    "error": {
-                      "fieldType": {
-                        "type": "string"
-                      },
-                      "optional": false
-                    }
-                  }
-                }
-              ]
-            },
-            "optional": false
-          },
-          "arsenalSquadNumbers": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "object",
-                  "value": {
-                    "ok": {
-                      "fieldType": {
-                        "type": "literal",
-                        "value": true
-                      },
-                      "optional": false
-                    },
-                    "count": {
-                      "fieldType": {
-                        "type": "number"
-                      },
-                      "optional": false
-                    }
-                  }
-                },
-                {
-                  "type": "object",
-                  "value": {
-                    "ok": {
-                      "fieldType": {
-                        "type": "literal",
-                        "value": false
-                      },
-                      "optional": false
-                    },
-                    "error": {
-                      "fieldType": {
-                        "type": "string"
-                      },
-                      "optional": false
-                    }
-                  }
-                }
-              ]
-            },
-            "optional": false
-          }
-        }
-      }
-    },
-    {
       "tableName": "clubs",
       "indexes": [
         {
@@ -704,6 +711,12 @@
           "indexDescriptor": "by_droppedAt",
           "fields": [
             "droppedAt"
+          ]
+        },
+        {
+          "indexDescriptor": "by_competition",
+          "fields": [
+            "competition"
           ]
         }
       ],
@@ -756,6 +769,12 @@
               "type": "number"
             },
             "optional": true
+          },
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           }
         }
       }
@@ -780,6 +799,19 @@
           "indexDescriptor": "by_droppedAt",
           "fields": [
             "droppedAt"
+          ]
+        },
+        {
+          "indexDescriptor": "by_droppedAt_and_availability",
+          "fields": [
+            "droppedAt",
+            "availability"
+          ]
+        },
+        {
+          "indexDescriptor": "by_competition",
+          "fields": [
+            "competition"
           ]
         }
       ],
@@ -823,26 +855,6 @@
             },
             "optional": false
           },
-          "news": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "chanceOfPlaying": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": true
-          },
           "availability": {
             "fieldType": {
               "type": "union",
@@ -863,13 +875,53 @@
             },
             "optional": true
           },
+          "availabilityReason": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "sidelineKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "injury"
+                },
+                {
+                  "type": "literal",
+                  "value": "suspension"
+                }
+              ]
+            },
+            "optional": true
+          },
           "birthDate": {
             "fieldType": {
               "type": "string"
             },
             "optional": true
           },
+          "photo": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "clubNumber": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "droppedAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "competition": {
             "fieldType": {
               "type": "number"
             },
@@ -905,6 +957,12 @@
           "fields": [
             "gameweek",
             "droppedAt"
+          ]
+        },
+        {
+          "indexDescriptor": "by_competition",
+          "fields": [
+            "competition"
           ]
         }
       ],
@@ -967,24 +1025,25 @@
               "type": "number"
             },
             "optional": true
+          },
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           }
         }
       }
     },
     {
-      "tableName": "gameweeks",
+      "tableName": "rounds",
       "indexes": [
         {
-          "indexDescriptor": "by_season_and_number",
+          "indexDescriptor": "by_competition_and_season_and_number",
           "fields": [
+            "competition",
             "season",
             "number"
-          ]
-        },
-        {
-          "indexDescriptor": "by_droppedAt",
-          "fields": [
-            "droppedAt"
           ]
         }
       ],
@@ -1000,7 +1059,7 @@
             "fieldType": {
               "type": "number"
             },
-            "optional": true
+            "optional": false
           },
           "number": {
             "fieldType": {
@@ -1010,7 +1069,15 @@
           },
           "deadline": {
             "fieldType": {
-              "type": "number"
+              "type": "union",
+              "value": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "optional": false
           },
@@ -1019,293 +1086,25 @@
               "type": "number"
             },
             "optional": true
-          }
-        }
-      }
-    },
-    {
-      "tableName": "footballSyncs",
-      "indexes": [],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "trigger": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "manual"
-                },
-                {
-                  "type": "literal",
-                  "value": "cron"
-                }
-              ]
-            },
-            "optional": false
           },
-          "ranAt": {
+          "competition": {
             "fieldType": {
               "type": "number"
             },
             "optional": false
-          },
-          "outcome": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "object",
-                  "value": {
-                    "ok": {
-                      "fieldType": {
-                        "type": "literal",
-                        "value": true
-                      },
-                      "optional": false
-                    },
-                    "clubs": {
-                      "fieldType": {
-                        "type": "object",
-                        "value": {
-                          "received": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "inserted": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "updated": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "marked": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": true
-                          },
-                          "unmarked": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": true
-                          }
-                        }
-                      },
-                      "optional": false
-                    },
-                    "players": {
-                      "fieldType": {
-                        "type": "object",
-                        "value": {
-                          "received": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "inserted": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "updated": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "marked": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": true
-                          },
-                          "unmarked": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": true
-                          }
-                        }
-                      },
-                      "optional": false
-                    },
-                    "fixtures": {
-                      "fieldType": {
-                        "type": "object",
-                        "value": {
-                          "received": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "inserted": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "updated": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "marked": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": true
-                          },
-                          "unmarked": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": true
-                          }
-                        }
-                      },
-                      "optional": false
-                    },
-                    "gameweeks": {
-                      "fieldType": {
-                        "type": "object",
-                        "value": {
-                          "received": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "inserted": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "updated": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "marked": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": true
-                          },
-                          "unmarked": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": true
-                          }
-                        }
-                      },
-                      "optional": false
-                    },
-                    "betweenSeasons": {
-                      "fieldType": {
-                        "type": "literal",
-                        "value": true
-                      },
-                      "optional": true
-                    },
-                    "scores": {
-                      "fieldType": {
-                        "type": "object",
-                        "value": {
-                          "received": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "written": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "problems": {
-                            "fieldType": {
-                              "type": "array",
-                              "value": {
-                                "type": "object",
-                                "value": {
-                                  "fixtureCode": {
-                                    "fieldType": {
-                                      "type": "number"
-                                    },
-                                    "optional": false
-                                  },
-                                  "problem": {
-                                    "fieldType": {
-                                      "type": "string"
-                                    },
-                                    "optional": false
-                                  }
-                                }
-                              }
-                            },
-                            "optional": false
-                          }
-                        }
-                      },
-                      "optional": true
-                    }
-                  }
-                },
-                {
-                  "type": "object",
-                  "value": {
-                    "ok": {
-                      "fieldType": {
-                        "type": "literal",
-                        "value": false
-                      },
-                      "optional": false
-                    },
-                    "error": {
-                      "fieldType": {
-                        "type": "string"
-                      },
-                      "optional": false
-                    }
-                  }
-                }
-              ]
-            },
-            "optional": false
           }
         }
       }
     },
     {
-      "tableName": "clubNumbers",
+      "tableName": "clubStandings",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_competition_and_season_and_clubId",
           "fields": [
-            "code"
+            "competition",
+            "season",
+            "clubId"
           ]
         }
       ],
@@ -1317,23 +1116,109 @@
       "documentType": {
         "type": "object",
         "value": {
-          "code": {
+          "clubId": {
             "fieldType": {
               "type": "number"
             },
             "optional": false
           },
-          "number": {
+          "position": {
             "fieldType": {
               "type": "number"
             },
             "optional": false
+          },
+          "played": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "won": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "drawn": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "lost": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "goalsFor": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "goalsAgainst": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "goalDifference": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "points": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "season": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "provisional": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": true
+          },
+          "gameweekStart": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "gameweek": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                },
+                "position": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                }
+              }
+            },
+            "optional": true
           }
         }
       }
     },
     {
-      "tableName": "plPointsOverrides",
+      "tableName": "clubPointsOverrides",
       "indexes": [
         {
           "indexDescriptor": "by_season_and_clubCode",
@@ -1517,31 +1402,23 @@
             },
             "optional": false
           },
-          "clockLabel": {
+          "stoppage": {
             "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": "number"
             },
-            "optional": false
+            "optional": true
           },
-          "feed": {
+          "readBy": {
             "fieldType": {
               "type": "union",
               "value": [
                 {
                   "type": "literal",
-                  "value": "fpl"
+                  "value": "sixHourly"
                 },
                 {
                   "type": "literal",
-                  "value": "pl"
+                  "value": "live"
                 }
               ]
             },
@@ -1554,6 +1431,12 @@
             "optional": false
           },
           "fullTimeAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "competition": {
             "fieldType": {
               "type": "number"
             },
@@ -1651,6 +1534,20 @@
                       ]
                     },
                     "optional": false
+                  },
+                  "detailedPosition": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "optional": true
                   }
                 }
               }
@@ -1828,6 +1725,29 @@
             },
             "optional": false
           },
+          "startsBySeason": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "season": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": false
+                  },
+                  "starts": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": false
+                  }
+                }
+              }
+            },
+            "optional": true
+          },
           "unplacedArea": {
             "fieldType": {
               "type": "union",
@@ -1892,33 +1812,6 @@
       }
     },
     {
-      "tableName": "positionSheets",
-      "indexes": [
-        {
-          "indexDescriptor": "by_fixtureCode",
-          "fields": [
-            "fixtureCode"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "fixtureCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          }
-        }
-      }
-    },
-    {
       "tableName": "positionSettings",
       "indexes": [],
       "stagedDbIndexes": [],
@@ -1956,149 +1849,6 @@
               "type": "number"
             },
             "optional": true
-          }
-        }
-      }
-    },
-    {
-      "tableName": "positionsSyncs",
-      "indexes": [],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "trigger": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "manual"
-                },
-                {
-                  "type": "literal",
-                  "value": "cron"
-                }
-              ]
-            },
-            "optional": false
-          },
-          "ranAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "outcome": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "object",
-                  "value": {
-                    "ok": {
-                      "fieldType": {
-                        "type": "literal",
-                        "value": true
-                      },
-                      "optional": false
-                    },
-                    "matchesRead": {
-                      "fieldType": {
-                        "type": "number"
-                      },
-                      "optional": false
-                    },
-                    "matchesLeft": {
-                      "fieldType": {
-                        "type": "number"
-                      },
-                      "optional": false
-                    },
-                    "matchesRefused": {
-                      "fieldType": {
-                        "type": "array",
-                        "value": {
-                          "type": "string"
-                        }
-                      },
-                      "optional": false
-                    },
-                    "startsAdded": {
-                      "fieldType": {
-                        "type": "number"
-                      },
-                      "optional": false
-                    },
-                    "unmatchedPlayers": {
-                      "fieldType": {
-                        "type": "number"
-                      },
-                      "optional": false
-                    },
-                    "labelsReceived": {
-                      "fieldType": {
-                        "type": "number"
-                      },
-                      "optional": false
-                    },
-                    "labelsChanged": {
-                      "fieldType": {
-                        "type": "number"
-                      },
-                      "optional": false
-                    },
-                    "clubNumbersChanged": {
-                      "fieldType": {
-                        "type": "number"
-                      },
-                      "optional": true
-                    },
-                    "unknownFormations": {
-                      "fieldType": {
-                        "type": "array",
-                        "value": {
-                          "type": "string"
-                        }
-                      },
-                      "optional": false
-                    },
-                    "unknownLabels": {
-                      "fieldType": {
-                        "type": "array",
-                        "value": {
-                          "type": "string"
-                        }
-                      },
-                      "optional": false
-                    }
-                  }
-                },
-                {
-                  "type": "object",
-                  "value": {
-                    "ok": {
-                      "fieldType": {
-                        "type": "literal",
-                        "value": false
-                      },
-                      "optional": false
-                    },
-                    "error": {
-                      "fieldType": {
-                        "type": "string"
-                      },
-                      "optional": false
-                    }
-                  }
-                }
-              ]
-            },
-            "optional": false
           }
         }
       }
@@ -2363,9 +2113,19 @@
           ]
         },
         {
-          "indexDescriptor": "by_playerCode",
+          "indexDescriptor": "by_playerCode_and_competition_and_season",
           "fields": [
-            "playerCode"
+            "playerCode",
+            "competition",
+            "season"
+          ]
+        },
+        {
+          "indexDescriptor": "by_competition_and_started_and_season",
+          "fields": [
+            "competition",
+            "started",
+            "season"
           ]
         }
       ],
@@ -2411,21 +2171,7 @@
           },
           "arrived": {
             "fieldType": {
-              "type": "object",
-              "value": {
-                "fpl": {
-                  "fieldType": {
-                    "type": "boolean"
-                  },
-                  "optional": false
-                },
-                "pl": {
-                  "fieldType": {
-                    "type": "boolean"
-                  },
-                  "optional": false
-                }
-              }
+              "type": "boolean"
             },
             "optional": false
           },
@@ -2443,6 +2189,54 @@
               }
             },
             "optional": false
+          },
+          "clubCode": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "formationPlace": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "formation": {
+                  "fieldType": {
+                    "type": "string"
+                  },
+                  "optional": false
+                },
+                "line": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                },
+                "place": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                }
+              }
+            },
+            "optional": true
+          },
+          "held": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
+          },
+          "workedOut": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
           },
           "state": {
             "fieldType": {
@@ -2464,11 +2258,17 @@
             },
             "optional": false
           },
-          "clubCode": {
+          "competition": {
             "fieldType": {
               "type": "number"
             },
-            "optional": true
+            "optional": false
+          },
+          "season": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
           }
         }
       }
@@ -2511,6 +2311,12 @@
             },
             "optional": false
           },
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "state": {
             "fieldType": {
               "type": "union",
@@ -2540,6 +2346,13 @@
           "completeAt": {
             "fieldType": {
               "type": "number"
+            },
+            "optional": true
+          },
+          "workedOut": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
             },
             "optional": true
           },
@@ -2628,8 +2441,17 @@
       }
     },
     {
-      "tableName": "matchStatsSyncs",
-      "indexes": [],
+      "tableName": "matchStatEdits",
+      "indexes": [
+        {
+          "indexDescriptor": "by_fixtureCode_and_playerCode_and_stat",
+          "fields": [
+            "fixtureCode",
+            "playerCode",
+            "stat"
+          ]
+        }
+      ],
       "stagedDbIndexes": [],
       "searchIndexes": [],
       "stagedSearchIndexes": [],
@@ -2638,6 +2460,184 @@
       "documentType": {
         "type": "object",
         "value": {
+          "fixtureCode": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "playerCode": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "stat": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "value": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "feed": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "by": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "at": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "tableName": "movedGoals",
+      "indexes": [
+        {
+          "indexDescriptor": "by_fixtureCode_and_eventId",
+          "fields": [
+            "fixtureCode",
+            "eventId"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "fixtureCode": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "eventId": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "from": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "to": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "ownGoal": {
+            "fieldType": {
+              "type": "boolean"
+            },
+            "optional": true
+          },
+          "by": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "at": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "tableName": "winningGoalTicks",
+      "indexes": [
+        {
+          "indexDescriptor": "by_fixtureCode",
+          "fields": [
+            "fixtureCode"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "fixtureCode": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "eventId": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "by": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          },
+          "at": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
+      "tableName": "matchStatsSyncs",
+      "indexes": [
+        {
+          "indexDescriptor": "by_competition",
+          "fields": [
+            "competition"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "trigger": {
             "fieldType": {
               "type": "union",
@@ -2749,42 +2749,14 @@
                                   },
                                   "optional": true
                                 },
-                                "unmatched": {
+                                "sheetFaults": {
                                   "fieldType": {
                                     "type": "array",
                                     "value": {
-                                      "type": "object",
-                                      "value": {
-                                        "plPlayerId": {
-                                          "fieldType": {
-                                            "type": "number"
-                                          },
-                                          "optional": false
-                                        },
-                                        "name": {
-                                          "fieldType": {
-                                            "type": "string"
-                                          },
-                                          "optional": false
-                                        },
-                                        "opta": {
-                                          "fieldType": {
-                                            "type": "union",
-                                            "value": [
-                                              {
-                                                "type": "string"
-                                              },
-                                              {
-                                                "type": "null"
-                                              }
-                                            ]
-                                          },
-                                          "optional": false
-                                        }
-                                      }
+                                      "type": "string"
                                     }
                                   },
-                                  "optional": false
+                                  "optional": true
                                 }
                               }
                             },
@@ -2900,16 +2872,18 @@
       "tableName": "playerSeasonStats",
       "indexes": [
         {
-          "indexDescriptor": "by_season_and_playerCode",
+          "indexDescriptor": "by_competition_and_season_and_playerCode",
           "fields": [
+            "competition",
             "season",
             "playerCode"
           ]
         },
         {
-          "indexDescriptor": "by_playerCode_and_season",
+          "indexDescriptor": "by_playerCode_and_competition_and_season",
           "fields": [
             "playerCode",
+            "competition",
             "season"
           ]
         }
@@ -2922,6 +2896,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
           "season": {
             "fieldType": {
               "type": "number"
@@ -2956,8 +2936,9 @@
       "tableName": "playerSeasonPoints",
       "indexes": [
         {
-          "indexDescriptor": "by_season_and_playerCode",
+          "indexDescriptor": "by_competition_and_season_and_playerCode",
           "fields": [
+            "competition",
             "season",
             "playerCode"
           ]
@@ -2971,6 +2952,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
           "season": {
             "fieldType": {
               "type": "number"
@@ -2997,6 +2984,21 @@
               }
             },
             "optional": false
+          },
+          "lines": {
+            "fieldType": {
+              "type": "record",
+              "keys": {
+                "type": "string"
+              },
+              "values": {
+                "fieldType": {
+                  "type": "number"
+                },
+                "optional": false
+              }
+            },
+            "optional": true
           }
         }
       }
@@ -3154,7 +3156,14 @@
     },
     {
       "tableName": "matchStatsUnseenFrom",
-      "indexes": [],
+      "indexes": [
+        {
+          "indexDescriptor": "by_competition",
+          "fields": [
+            "competition"
+          ]
+        }
+      ],
       "stagedDbIndexes": [],
       "searchIndexes": [],
       "stagedSearchIndexes": [],
@@ -3163,6 +3172,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "kickoff": {
             "fieldType": {
               "type": "number"
@@ -3200,7 +3215,7 @@
             "fieldType": {
               "type": "string"
             },
-            "optional": false
+            "optional": true
           },
           "at": {
             "fieldType": {
@@ -3216,6 +3231,39 @@
               }
             },
             "optional": true
+          }
+        }
+      }
+    },
+    {
+      "tableName": "abandonedMarksTakenBack",
+      "indexes": [
+        {
+          "indexDescriptor": "by_fixtureCode",
+          "fields": [
+            "fixtureCode"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "fixtureCode": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "at": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
           }
         }
       }
@@ -3254,6 +3302,10 @@
                         },
                         {
                           "type": "literal",
+                          "value": "dubiousGoalsLockHours"
+                        },
+                        {
+                          "type": "literal",
                           "value": "scoutsPerTeam"
                         },
                         {
@@ -3266,19 +3318,7 @@
                         },
                         {
                           "type": "literal",
-                          "value": "footballLateAfterMinutes"
-                        },
-                        {
-                          "type": "literal",
-                          "value": "positionsLateAfterMinutes"
-                        },
-                        {
-                          "type": "literal",
                           "value": "matchStatsLateAfterMinutes"
-                        },
-                        {
-                          "type": "literal",
-                          "value": "liveStatsLateAfterMinutes"
                         },
                         {
                           "type": "literal",
@@ -3358,252 +3398,26 @@
                 "optional": false
               }
             }
+          },
+          {
+            "type": "object",
+            "value": {
+              "name": {
+                "fieldType": {
+                  "type": "literal",
+                  "value": "showPlayerPhotos"
+                },
+                "optional": false
+              },
+              "value": {
+                "fieldType": {
+                  "type": "boolean"
+                },
+                "optional": false
+              }
+            }
           }
         ]
-      }
-    },
-    {
-      "tableName": "liveStatsTicks",
-      "indexes": [],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "ranAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "outcome": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "object",
-                  "value": {
-                    "ok": {
-                      "fieldType": {
-                        "type": "literal",
-                        "value": true
-                      },
-                      "optional": false
-                    },
-                    "matches": {
-                      "fieldType": {
-                        "type": "array",
-                        "value": {
-                          "type": "union",
-                          "value": [
-                            {
-                              "type": "object",
-                              "value": {
-                                "fixtureCode": {
-                                  "fieldType": {
-                                    "type": "number"
-                                  },
-                                  "optional": false
-                                },
-                                "ok": {
-                                  "fieldType": {
-                                    "type": "literal",
-                                    "value": true
-                                  },
-                                  "optional": false
-                                },
-                                "state": {
-                                  "fieldType": {
-                                    "type": "union",
-                                    "value": [
-                                      {
-                                        "type": "literal",
-                                        "value": "provisional"
-                                      },
-                                      {
-                                        "type": "literal",
-                                        "value": "complete"
-                                      },
-                                      {
-                                        "type": "literal",
-                                        "value": "locked"
-                                      }
-                                    ]
-                                  },
-                                  "optional": false
-                                },
-                                "players": {
-                                  "fieldType": {
-                                    "type": "number"
-                                  },
-                                  "optional": false
-                                },
-                                "inserted": {
-                                  "fieldType": {
-                                    "type": "number"
-                                  },
-                                  "optional": false
-                                },
-                                "updated": {
-                                  "fieldType": {
-                                    "type": "number"
-                                  },
-                                  "optional": false
-                                },
-                                "lateCorrections": {
-                                  "fieldType": {
-                                    "type": "number"
-                                  },
-                                  "optional": false
-                                },
-                                "changed": {
-                                  "fieldType": {
-                                    "type": "array",
-                                    "value": {
-                                      "type": "number"
-                                    }
-                                  },
-                                  "optional": true
-                                },
-                                "unmatched": {
-                                  "fieldType": {
-                                    "type": "array",
-                                    "value": {
-                                      "type": "object",
-                                      "value": {
-                                        "plPlayerId": {
-                                          "fieldType": {
-                                            "type": "number"
-                                          },
-                                          "optional": false
-                                        },
-                                        "name": {
-                                          "fieldType": {
-                                            "type": "string"
-                                          },
-                                          "optional": false
-                                        },
-                                        "opta": {
-                                          "fieldType": {
-                                            "type": "union",
-                                            "value": [
-                                              {
-                                                "type": "string"
-                                              },
-                                              {
-                                                "type": "null"
-                                              }
-                                            ]
-                                          },
-                                          "optional": false
-                                        }
-                                      }
-                                    }
-                                  },
-                                  "optional": false
-                                }
-                              }
-                            },
-                            {
-                              "type": "object",
-                              "value": {
-                                "fixtureCode": {
-                                  "fieldType": {
-                                    "type": "number"
-                                  },
-                                  "optional": false
-                                },
-                                "ok": {
-                                  "fieldType": {
-                                    "type": "literal",
-                                    "value": false
-                                  },
-                                  "optional": false
-                                },
-                                "error": {
-                                  "fieldType": {
-                                    "type": "string"
-                                  },
-                                  "optional": false
-                                }
-                              }
-                            }
-                          ]
-                        }
-                      },
-                      "optional": false
-                    },
-                    "scores": {
-                      "fieldType": {
-                        "type": "object",
-                        "value": {
-                          "received": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "written": {
-                            "fieldType": {
-                              "type": "number"
-                            },
-                            "optional": false
-                          },
-                          "problems": {
-                            "fieldType": {
-                              "type": "array",
-                              "value": {
-                                "type": "object",
-                                "value": {
-                                  "fixtureCode": {
-                                    "fieldType": {
-                                      "type": "number"
-                                    },
-                                    "optional": false
-                                  },
-                                  "problem": {
-                                    "fieldType": {
-                                      "type": "string"
-                                    },
-                                    "optional": false
-                                  }
-                                }
-                              }
-                            },
-                            "optional": false
-                          }
-                        }
-                      },
-                      "optional": true
-                    }
-                  }
-                },
-                {
-                  "type": "object",
-                  "value": {
-                    "ok": {
-                      "fieldType": {
-                        "type": "literal",
-                        "value": false
-                      },
-                      "optional": false
-                    },
-                    "error": {
-                      "fieldType": {
-                        "type": "string"
-                      },
-                      "optional": false
-                    }
-                  }
-                }
-              ]
-            },
-            "optional": false
-          }
-        }
       }
     },
     {
@@ -3626,17 +3440,8 @@
         "value": {
           "feed": {
             "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "liveStats"
-                },
-                {
-                  "type": "literal",
-                  "value": "sportmonksLive"
-                }
-              ]
+              "type": "literal",
+              "value": "sportmonksLive"
             },
             "optional": false
           },
@@ -4096,80 +3901,6 @@
             },
             "optional": false
           },
-          "lines": {
-            "fieldType": {
-              "type": "array",
-              "value": {
-                "type": "object",
-                "value": {
-                  "sourceId": {
-                    "fieldType": {
-                      "type": "number"
-                    },
-                    "optional": false
-                  },
-                  "text": {
-                    "fieldType": {
-                      "type": "string"
-                    },
-                    "optional": false
-                  },
-                  "minute": {
-                    "fieldType": {
-                      "type": "union",
-                      "value": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "optional": true
-                  },
-                  "addedMinute": {
-                    "fieldType": {
-                      "type": "union",
-                      "value": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "optional": true
-                  },
-                  "type": {
-                    "fieldType": {
-                      "type": "string"
-                    },
-                    "optional": true
-                  },
-                  "playerCodes": {
-                    "fieldType": {
-                      "type": "array",
-                      "value": {
-                        "type": "union",
-                        "value": [
-                          {
-                            "type": "number"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      }
-                    },
-                    "optional": true
-                  }
-                }
-              }
-            },
-            "optional": true
-          },
           "delayed": {
             "fieldType": {
               "type": "union",
@@ -4300,6 +4031,34 @@
                       }
                     },
                     "optional": true
+                  },
+                  "ruled": {
+                    "fieldType": {
+                      "type": "object",
+                      "value": {
+                        "underReview": {
+                          "fieldType": {
+                            "type": "boolean"
+                          },
+                          "optional": false
+                        },
+                        "reason": {
+                          "fieldType": {
+                            "type": "union",
+                            "value": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "optional": false
+                        }
+                      }
+                    },
+                    "optional": true
                   }
                 }
               }
@@ -4392,77 +4151,6 @@
       }
     },
     {
-      "tableName": "thresholdSteps",
-      "indexes": [
-        {
-          "indexDescriptor": "by_fixtureCode",
-          "fields": [
-            "fixtureCode"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "fixtureCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "playerCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "stat": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "from": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "to": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "minutes": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "minute": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": false
-          }
-        }
-      }
-    },
-    {
       "tableName": "matchTeamStats",
       "indexes": [
         {
@@ -4492,13 +4180,29 @@
               "value": {
                 "shots": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
                 "shotsOnTarget": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
@@ -4518,19 +4222,43 @@
                 },
                 "corners": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
                 "yellowCards": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
                 "redCards": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 }
@@ -4544,13 +4272,29 @@
               "value": {
                 "shots": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
                 "shotsOnTarget": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
@@ -4570,19 +4314,43 @@
                 },
                 "corners": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
                 "yellowCards": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 },
                 "redCards": {
                   "fieldType": {
-                    "type": "number"
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "optional": false
                 }
@@ -4694,19 +4462,7 @@
               "value": [
                 {
                   "type": "literal",
-                  "value": "football"
-                },
-                {
-                  "type": "literal",
-                  "value": "positions"
-                },
-                {
-                  "type": "literal",
                   "value": "matchStats"
-                },
-                {
-                  "type": "literal",
-                  "value": "liveStats"
                 },
                 {
                   "type": "literal",
@@ -4756,6 +4512,97 @@
       }
     },
     {
+      "tableName": "leagueJobFailureEmails",
+      "indexes": [
+        {
+          "indexDescriptor": "by_leagueId_and_job",
+          "fields": [
+            "leagueId",
+            "job"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "leagueId": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "leagues"
+            },
+            "optional": false
+          },
+          "job": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "waiverRun"
+                },
+                {
+                  "type": "literal",
+                  "value": "tradeClose"
+                },
+                {
+                  "type": "literal",
+                  "value": "liveScores"
+                },
+                {
+                  "type": "literal",
+                  "value": "gameweekScoring"
+                },
+                {
+                  "type": "literal",
+                  "value": "autoPick"
+                },
+                {
+                  "type": "literal",
+                  "value": "pickClock"
+                },
+                {
+                  "type": "literal",
+                  "value": "draftEnd"
+                },
+                {
+                  "type": "literal",
+                  "value": "draftStart"
+                },
+                {
+                  "type": "literal",
+                  "value": "undraftedWaivers"
+                },
+                {
+                  "type": "literal",
+                  "value": "autoTeam"
+                },
+                {
+                  "type": "literal",
+                  "value": "deadlineLetters"
+                },
+                {
+                  "type": "literal",
+                  "value": "deadlineStars"
+                }
+              ]
+            },
+            "optional": false
+          },
+          "emailedAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          }
+        }
+      }
+    },
+    {
       "tableName": "feedStatuses",
       "indexes": [
         {
@@ -4780,19 +4627,7 @@
               "value": [
                 {
                   "type": "literal",
-                  "value": "football"
-                },
-                {
-                  "type": "literal",
-                  "value": "positions"
-                },
-                {
-                  "type": "literal",
                   "value": "matchStats"
-                },
-                {
-                  "type": "literal",
-                  "value": "liveStats"
                 },
                 {
                   "type": "literal",
@@ -4968,6 +4803,12 @@
               "type": "number"
             },
             "optional": false
+          },
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           },
           "commissionerEmail": {
             "fieldType": {
@@ -5269,6 +5110,13 @@
               }
             },
             "optional": true
+          },
+          "coloursChosen": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
           }
         }
       }
@@ -5400,6 +5248,13 @@
                         ]
                       },
                       "optional": false
+                    },
+                    "byVote": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": true
+                      },
+                      "optional": true
                     }
                   }
                 },
@@ -5410,6 +5265,30 @@
                       "fieldType": {
                         "type": "literal",
                         "value": "commissionerSteppedDown"
+                      },
+                      "optional": false
+                    },
+                    "email": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "replaced": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "kind": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": "setUpRolePassed"
                       },
                       "optional": false
                     },
@@ -6007,6 +5886,926 @@
                         "type": "boolean"
                       },
                       "optional": true
+                    },
+                    "was": {
+                      "fieldType": {
+                        "type": "object",
+                        "value": {
+                          "format": {
+                            "fieldType": {
+                              "type": "union",
+                              "value": [
+                                {
+                                  "type": "literal",
+                                  "value": "headToHead"
+                                },
+                                {
+                                  "type": "literal",
+                                  "value": "totalPoints"
+                                }
+                              ]
+                            },
+                            "optional": true
+                          },
+                          "deadline": {
+                            "fieldType": {
+                              "type": "object",
+                              "value": {
+                                "minutesBeforeFirstKickoff": {
+                                  "fieldType": {
+                                    "type": "number"
+                                  },
+                                  "optional": false
+                                }
+                              }
+                            },
+                            "optional": true
+                          },
+                          "doubleGameweek": {
+                            "fieldType": {
+                              "type": "union",
+                              "value": [
+                                {
+                                  "type": "literal",
+                                  "value": "bothMatches"
+                                },
+                                {
+                                  "type": "literal",
+                                  "value": "bestMatch"
+                                }
+                              ]
+                            },
+                            "optional": true
+                          },
+                          "tieBreaks": {
+                            "fieldType": {
+                              "type": "array",
+                              "value": {
+                                "type": "union",
+                                "value": [
+                                  {
+                                    "type": "literal",
+                                    "value": "pointsFor"
+                                  },
+                                  {
+                                    "type": "literal",
+                                    "value": "headToHead"
+                                  },
+                                  {
+                                    "type": "literal",
+                                    "value": "pointsAgainst"
+                                  }
+                                ]
+                              }
+                            },
+                            "optional": true
+                          },
+                          "gamesPerGameweek": {
+                            "fieldType": {
+                              "type": "number"
+                            },
+                            "optional": true
+                          },
+                          "squadMaximum": {
+                            "fieldType": {
+                              "type": "union",
+                              "value": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "optional": true
+                          },
+                          "minimumByArea": {
+                            "fieldType": {
+                              "type": "union",
+                              "value": [
+                                {
+                                  "type": "object",
+                                  "value": {
+                                    "goalkeeper": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    },
+                                    "defence": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    },
+                                    "defensiveMidfield": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    },
+                                    "midfield": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    },
+                                    "attackingMidfield": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    },
+                                    "attack": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "optional": true
+                          },
+                          "maxPerClub": {
+                            "fieldType": {
+                              "type": "union",
+                              "value": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "optional": true
+                          },
+                          "areaLimits": {
+                            "fieldType": {
+                              "type": "object",
+                              "value": {
+                                "goalkeeper": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "defence": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "defensiveMidfield": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "midfield": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "attackingMidfield": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "attack": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                }
+                              }
+                            },
+                            "optional": true
+                          },
+                          "draft": {
+                            "fieldType": {
+                              "type": "object",
+                              "value": {
+                                "pickSeconds": {
+                                  "fieldType": {
+                                    "type": "number"
+                                  },
+                                  "optional": false
+                                },
+                                "timeoutsBeforeAutoPick": {
+                                  "fieldType": {
+                                    "type": "union",
+                                    "value": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "optional": false
+                                },
+                                "undrafted": {
+                                  "fieldType": {
+                                    "type": "union",
+                                    "value": [
+                                      {
+                                        "type": "literal",
+                                        "value": "waivers"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "freeAgents"
+                                      }
+                                    ]
+                                  },
+                                  "optional": false
+                                }
+                              }
+                            },
+                            "optional": true
+                          },
+                          "trades": {
+                            "fieldType": {
+                              "type": "object",
+                              "value": {
+                                "review": {
+                                  "fieldType": {
+                                    "type": "union",
+                                    "value": [
+                                      {
+                                        "type": "literal",
+                                        "value": "none"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "veto"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "vote"
+                                      }
+                                    ]
+                                  },
+                                  "optional": false
+                                },
+                                "deadline": {
+                                  "fieldType": {
+                                    "type": "union",
+                                    "value": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "optional": false
+                                }
+                              }
+                            },
+                            "optional": true
+                          },
+                          "waivers": {
+                            "fieldType": {
+                              "type": "object",
+                              "value": {
+                                "runs": {
+                                  "fieldType": {
+                                    "type": "array",
+                                    "value": {
+                                      "type": "object",
+                                      "value": {
+                                        "day": {
+                                          "fieldType": {
+                                            "type": "union",
+                                            "value": [
+                                              {
+                                                "type": "literal",
+                                                "value": "monday"
+                                              },
+                                              {
+                                                "type": "literal",
+                                                "value": "tuesday"
+                                              },
+                                              {
+                                                "type": "literal",
+                                                "value": "wednesday"
+                                              },
+                                              {
+                                                "type": "literal",
+                                                "value": "thursday"
+                                              },
+                                              {
+                                                "type": "literal",
+                                                "value": "friday"
+                                              },
+                                              {
+                                                "type": "literal",
+                                                "value": "saturday"
+                                              },
+                                              {
+                                                "type": "literal",
+                                                "value": "sunday"
+                                              }
+                                            ]
+                                          },
+                                          "optional": false
+                                        },
+                                        "hour": {
+                                          "fieldType": {
+                                            "type": "number"
+                                          },
+                                          "optional": false
+                                        },
+                                        "minute": {
+                                          "fieldType": {
+                                            "type": "number"
+                                          },
+                                          "optional": false
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "order": {
+                                  "fieldType": {
+                                    "type": "union",
+                                    "value": [
+                                      {
+                                        "type": "literal",
+                                        "value": "reverseStandings"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "rotating"
+                                      }
+                                    ]
+                                  },
+                                  "optional": false
+                                }
+                              }
+                            },
+                            "optional": true
+                          }
+                        }
+                      },
+                      "optional": true
+                    },
+                    "now": {
+                      "fieldType": {
+                        "type": "object",
+                        "value": {
+                          "format": {
+                            "fieldType": {
+                              "type": "union",
+                              "value": [
+                                {
+                                  "type": "literal",
+                                  "value": "headToHead"
+                                },
+                                {
+                                  "type": "literal",
+                                  "value": "totalPoints"
+                                }
+                              ]
+                            },
+                            "optional": true
+                          },
+                          "deadline": {
+                            "fieldType": {
+                              "type": "object",
+                              "value": {
+                                "minutesBeforeFirstKickoff": {
+                                  "fieldType": {
+                                    "type": "number"
+                                  },
+                                  "optional": false
+                                }
+                              }
+                            },
+                            "optional": true
+                          },
+                          "doubleGameweek": {
+                            "fieldType": {
+                              "type": "union",
+                              "value": [
+                                {
+                                  "type": "literal",
+                                  "value": "bothMatches"
+                                },
+                                {
+                                  "type": "literal",
+                                  "value": "bestMatch"
+                                }
+                              ]
+                            },
+                            "optional": true
+                          },
+                          "tieBreaks": {
+                            "fieldType": {
+                              "type": "array",
+                              "value": {
+                                "type": "union",
+                                "value": [
+                                  {
+                                    "type": "literal",
+                                    "value": "pointsFor"
+                                  },
+                                  {
+                                    "type": "literal",
+                                    "value": "headToHead"
+                                  },
+                                  {
+                                    "type": "literal",
+                                    "value": "pointsAgainst"
+                                  }
+                                ]
+                              }
+                            },
+                            "optional": true
+                          },
+                          "gamesPerGameweek": {
+                            "fieldType": {
+                              "type": "number"
+                            },
+                            "optional": true
+                          },
+                          "squadMaximum": {
+                            "fieldType": {
+                              "type": "union",
+                              "value": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "optional": true
+                          },
+                          "minimumByArea": {
+                            "fieldType": {
+                              "type": "union",
+                              "value": [
+                                {
+                                  "type": "object",
+                                  "value": {
+                                    "goalkeeper": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    },
+                                    "defence": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    },
+                                    "defensiveMidfield": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    },
+                                    "midfield": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    },
+                                    "attackingMidfield": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    },
+                                    "attack": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "optional": true
+                          },
+                          "maxPerClub": {
+                            "fieldType": {
+                              "type": "union",
+                              "value": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "optional": true
+                          },
+                          "areaLimits": {
+                            "fieldType": {
+                              "type": "object",
+                              "value": {
+                                "goalkeeper": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "defence": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "defensiveMidfield": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "midfield": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "attackingMidfield": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "attack": {
+                                  "fieldType": {
+                                    "type": "object",
+                                    "value": {
+                                      "minimum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      },
+                                      "maximum": {
+                                        "fieldType": {
+                                          "type": "number"
+                                        },
+                                        "optional": false
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                }
+                              }
+                            },
+                            "optional": true
+                          },
+                          "draft": {
+                            "fieldType": {
+                              "type": "object",
+                              "value": {
+                                "pickSeconds": {
+                                  "fieldType": {
+                                    "type": "number"
+                                  },
+                                  "optional": false
+                                },
+                                "timeoutsBeforeAutoPick": {
+                                  "fieldType": {
+                                    "type": "union",
+                                    "value": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "optional": false
+                                },
+                                "undrafted": {
+                                  "fieldType": {
+                                    "type": "union",
+                                    "value": [
+                                      {
+                                        "type": "literal",
+                                        "value": "waivers"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "freeAgents"
+                                      }
+                                    ]
+                                  },
+                                  "optional": false
+                                }
+                              }
+                            },
+                            "optional": true
+                          },
+                          "trades": {
+                            "fieldType": {
+                              "type": "object",
+                              "value": {
+                                "review": {
+                                  "fieldType": {
+                                    "type": "union",
+                                    "value": [
+                                      {
+                                        "type": "literal",
+                                        "value": "none"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "veto"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "vote"
+                                      }
+                                    ]
+                                  },
+                                  "optional": false
+                                },
+                                "deadline": {
+                                  "fieldType": {
+                                    "type": "union",
+                                    "value": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "optional": false
+                                }
+                              }
+                            },
+                            "optional": true
+                          },
+                          "waivers": {
+                            "fieldType": {
+                              "type": "object",
+                              "value": {
+                                "runs": {
+                                  "fieldType": {
+                                    "type": "array",
+                                    "value": {
+                                      "type": "object",
+                                      "value": {
+                                        "day": {
+                                          "fieldType": {
+                                            "type": "union",
+                                            "value": [
+                                              {
+                                                "type": "literal",
+                                                "value": "monday"
+                                              },
+                                              {
+                                                "type": "literal",
+                                                "value": "tuesday"
+                                              },
+                                              {
+                                                "type": "literal",
+                                                "value": "wednesday"
+                                              },
+                                              {
+                                                "type": "literal",
+                                                "value": "thursday"
+                                              },
+                                              {
+                                                "type": "literal",
+                                                "value": "friday"
+                                              },
+                                              {
+                                                "type": "literal",
+                                                "value": "saturday"
+                                              },
+                                              {
+                                                "type": "literal",
+                                                "value": "sunday"
+                                              }
+                                            ]
+                                          },
+                                          "optional": false
+                                        },
+                                        "hour": {
+                                          "fieldType": {
+                                            "type": "number"
+                                          },
+                                          "optional": false
+                                        },
+                                        "minute": {
+                                          "fieldType": {
+                                            "type": "number"
+                                          },
+                                          "optional": false
+                                        }
+                                      }
+                                    }
+                                  },
+                                  "optional": false
+                                },
+                                "order": {
+                                  "fieldType": {
+                                    "type": "union",
+                                    "value": [
+                                      {
+                                        "type": "literal",
+                                        "value": "reverseStandings"
+                                      },
+                                      {
+                                        "type": "literal",
+                                        "value": "rotating"
+                                      }
+                                    ]
+                                  },
+                                  "optional": false
+                                }
+                              }
+                            },
+                            "optional": true
+                          }
+                        }
+                      },
+                      "optional": true
                     }
                   }
                 },
@@ -6017,6 +6816,43 @@
                       "fieldType": {
                         "type": "literal",
                         "value": "playerAssigned"
+                      },
+                      "optional": false
+                    },
+                    "playerCode": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "playerName": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "teamId": {
+                      "fieldType": {
+                        "type": "id",
+                        "tableName": "teams"
+                      },
+                      "optional": false
+                    },
+                    "teamName": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "kind": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": "playerDrafted"
                       },
                       "optional": false
                     },
@@ -6131,6 +6967,19 @@
                         "type": "string"
                       },
                       "optional": false
+                    },
+                    "toWaivers": {
+                      "fieldType": {
+                        "type": "boolean"
+                      },
+                      "optional": true
+                    },
+                    "gone": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": true
+                      },
+                      "optional": true
                     }
                   }
                 },
@@ -6174,6 +7023,13 @@
                         "type": "boolean"
                       },
                       "optional": false
+                    },
+                    "gone": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": true
+                      },
+                      "optional": true
                     }
                   }
                 },
@@ -6236,6 +7092,13 @@
                                   "type": "boolean"
                                 },
                                 "optional": false
+                              },
+                              "gone": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": true
+                                },
+                                "optional": true
                               }
                             }
                           },
@@ -6307,6 +7170,13 @@
                                   "type": "boolean"
                                 },
                                 "optional": false
+                              },
+                              "gone": {
+                                "fieldType": {
+                                  "type": "literal",
+                                  "value": true
+                                },
+                                "optional": true
                               }
                             }
                           },
@@ -6314,6 +7184,43 @@
                             "type": "null"
                           }
                         ]
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "kind": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": "playerLostFromData"
+                      },
+                      "optional": false
+                    },
+                    "playerCode": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "playerName": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "teamId": {
+                      "fieldType": {
+                        "type": "id",
+                        "tableName": "teams"
+                      },
+                      "optional": false
+                    },
+                    "teamName": {
+                      "fieldType": {
+                        "type": "string"
                       },
                       "optional": false
                     }
@@ -6808,12 +7715,80 @@
                       },
                       "optional": false
                     },
+                    "called": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "literal",
+                            "value": "abandoned"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "awarded"
+                          }
+                        ]
+                      },
+                      "optional": true
+                    },
                     "overridesRemoved": {
                       "fieldType": {
                         "type": "array",
                         "value": {
                           "type": "string"
                         }
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "kind": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": "matchMoved"
+                      },
+                      "optional": false
+                    },
+                    "fixtureCode": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    },
+                    "matchName": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "from": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "optional": false
+                    },
+                    "to": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "optional": false
                     }
@@ -7033,6 +8008,21 @@
               "type": "number"
             },
             "optional": false
+          },
+          "deadlineLetterFiled": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "scoresDropped": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "number"
+              }
+            },
+            "optional": true
           }
         }
       }
@@ -7121,12 +8111,6 @@
             "email",
             "decision"
           ]
-        },
-        {
-          "indexDescriptor": "by_decision",
-          "fields": [
-            "decision"
-          ]
         }
       ],
       "stagedDbIndexes": [],
@@ -7163,6 +8147,45 @@
                   "value": "refused"
                 }
               ]
+            },
+            "optional": true
+          },
+          "vote": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "endsAt": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                },
+                "scheduledId": {
+                  "fieldType": {
+                    "type": "id",
+                    "tableName": "_scheduled_functions"
+                  },
+                  "optional": false
+                },
+                "for": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "optional": false
+                },
+                "against": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "optional": false
+                }
+              }
             },
             "optional": true
           }
@@ -7468,9 +8491,24 @@
           ]
         },
         {
+          "indexDescriptor": "by_to_and_leagueId_and_day",
+          "fields": [
+            "to",
+            "leagueId",
+            "daily.day"
+          ]
+        },
+        {
           "indexDescriptor": "by_leagueId",
           "fields": [
             "leagueId"
+          ]
+        },
+        {
+          "indexDescriptor": "by_teamId_and_gameweek",
+          "fields": [
+            "deadline.teamId",
+            "deadline.gameweek"
           ]
         }
       ],
@@ -7541,6 +8579,10 @@
                 },
                 {
                   "type": "literal",
+                  "value": "deadline"
+                },
+                {
+                  "type": "literal",
                   "value": "positions"
                 },
                 {
@@ -7553,6 +8595,14 @@
                 },
                 {
                   "type": "literal",
+                  "value": "result"
+                },
+                {
+                  "type": "literal",
+                  "value": "colours"
+                },
+                {
+                  "type": "literal",
                   "value": "patch"
                 }
               ]
@@ -7562,6 +8612,61 @@
           "from": {
             "fieldType": {
               "type": "string"
+            },
+            "optional": true
+          },
+          "sender": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "object",
+                  "value": {
+                    "team": {
+                      "fieldType": {
+                        "type": "id",
+                        "tableName": "teams"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "runner": {
+                      "fieldType": {
+                        "type": "string"
+                      },
+                      "optional": false
+                    },
+                    "part": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "literal",
+                            "value": "commissioner"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "co-commissioner"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "set-up manager"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "admin"
+                          }
+                        ]
+                      },
+                      "optional": false
+                    }
+                  }
+                }
+              ]
             },
             "optional": true
           },
@@ -7586,18 +8691,171 @@
             },
             "optional": true
           },
+          "people": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
+          },
           "link": {
             "fieldType": {
-              "type": "object",
-              "value": {
-                "offer": {
-                  "fieldType": {
-                    "type": "id",
-                    "tableName": "tradeOffers"
-                  },
-                  "optional": false
+              "type": "union",
+              "value": [
+                {
+                  "type": "object",
+                  "value": {
+                    "offer": {
+                      "fieldType": {
+                        "type": "id",
+                        "tableName": "tradeOffers"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "to": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "literal",
+                            "value": "trades"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "transactions"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "tactics"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "squad"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "scouting"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "table"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "draft"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "teamSettings"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "patchNotes"
+                          }
+                        ]
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "to": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": "recap"
+                      },
+                      "optional": false
+                    },
+                    "gameweek": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "to": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": "matchup"
+                      },
+                      "optional": false
+                    },
+                    "teamId": {
+                      "fieldType": {
+                        "type": "id",
+                        "tableName": "teams"
+                      },
+                      "optional": false
+                    },
+                    "gameweek": {
+                      "fieldType": {
+                        "type": "number"
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "to": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": "settings"
+                      },
+                      "optional": false
+                    },
+                    "leagueId": {
+                      "fieldType": {
+                        "type": "id",
+                        "tableName": "leagues"
+                      },
+                      "optional": false
+                    },
+                    "tab": {
+                      "fieldType": {
+                        "type": "union",
+                        "value": [
+                          {
+                            "type": "literal",
+                            "value": "fixtures"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "squad"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "draft"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "waivers"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "trades"
+                          }
+                        ]
+                      },
+                      "optional": true
+                    }
+                  }
                 }
-              }
+              ]
             },
             "optional": true
           },
@@ -7605,6 +8863,222 @@
             "fieldType": {
               "type": "literal",
               "value": true
+            },
+            "optional": true
+          },
+          "askVote": {
+            "fieldType": {
+              "type": "id",
+              "tableName": "commissionerAsks"
+            },
+            "optional": true
+          },
+          "deadline": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "gameweek": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                },
+                "at": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                },
+                "teamId": {
+                  "fieldType": {
+                    "type": "id",
+                    "tableName": "teams"
+                  },
+                  "optional": false
+                },
+                "stood": {
+                  "fieldType": {
+                    "type": "object",
+                    "value": {
+                      "empty": {
+                        "fieldType": {
+                          "type": "number"
+                        },
+                        "optional": false
+                      },
+                      "doubts": {
+                        "fieldType": {
+                          "type": "number"
+                        },
+                        "optional": false
+                      },
+                      "out": {
+                        "fieldType": {
+                          "type": "number"
+                        },
+                        "optional": false
+                      }
+                    }
+                  },
+                  "optional": true
+                }
+              }
+            },
+            "optional": true
+          },
+          "daily": {
+            "fieldType": {
+              "type": "object",
+              "value": {
+                "day": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                },
+                "news": {
+                  "fieldType": {
+                    "type": "array",
+                    "value": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "object",
+                          "value": {
+                            "what": {
+                              "fieldType": {
+                                "type": "literal",
+                                "value": "joined"
+                              },
+                              "optional": false
+                            },
+                            "teamId": {
+                              "fieldType": {
+                                "type": "id",
+                                "tableName": "teams"
+                              },
+                              "optional": false
+                            },
+                            "teamName": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "email": {
+                              "fieldType": {
+                                "type": "union",
+                                "value": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "optional": false
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "value": {
+                            "what": {
+                              "fieldType": {
+                                "type": "literal",
+                                "value": "away"
+                              },
+                              "optional": false
+                            },
+                            "teamId": {
+                              "fieldType": {
+                                "type": "id",
+                                "tableName": "teams"
+                              },
+                              "optional": false
+                            },
+                            "teamName": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "email": {
+                              "fieldType": {
+                                "type": "union",
+                                "value": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "optional": false
+                            },
+                            "endsAfter": {
+                              "fieldType": {
+                                "type": "union",
+                                "value": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "optional": false
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "value": {
+                            "what": {
+                              "fieldType": {
+                                "type": "literal",
+                                "value": "back"
+                              },
+                              "optional": false
+                            },
+                            "teamId": {
+                              "fieldType": {
+                                "type": "id",
+                                "tableName": "teams"
+                              },
+                              "optional": false
+                            },
+                            "teamName": {
+                              "fieldType": {
+                                "type": "string"
+                              },
+                              "optional": false
+                            },
+                            "email": {
+                              "fieldType": {
+                                "type": "union",
+                                "value": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "optional": false
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "optional": false
+                }
+              }
             },
             "optional": true
           },
@@ -7630,6 +9104,13 @@
           "indexDescriptor": "by_from_and_at",
           "fields": [
             "from",
+            "at"
+          ]
+        },
+        {
+          "indexDescriptor": "by_copiedAt_and_at",
+          "fields": [
+            "copiedAt",
             "at"
           ]
         }
@@ -7660,7 +9141,19 @@
             },
             "optional": false
           },
+          "page": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
           "readAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "copiedAt": {
             "fieldType": {
               "type": "number"
             },
@@ -7703,6 +9196,39 @@
             "fieldType": {
               "type": "literal",
               "value": true
+            },
+            "optional": true
+          },
+          "formationBlocks": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "kind": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "literal",
+                          "value": "preset"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "classic"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  },
+                  "entriesAbove": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": false
+                  }
+                }
+              }
             },
             "optional": true
           }
@@ -7752,6 +9278,58 @@
               "type": "number"
             },
             "optional": false
+          },
+          "term": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "awayMode"
+                },
+                {
+                  "type": "literal",
+                  "value": "notFinal"
+                },
+                {
+                  "type": "literal",
+                  "value": "bestRole"
+                },
+                {
+                  "type": "literal",
+                  "value": "liveFeed"
+                },
+                {
+                  "type": "literal",
+                  "value": "rolePoints"
+                },
+                {
+                  "type": "literal",
+                  "value": "statPoints"
+                },
+                {
+                  "type": "literal",
+                  "value": "tradeReview"
+                },
+                {
+                  "type": "literal",
+                  "value": "bids"
+                },
+                {
+                  "type": "literal",
+                  "value": "bestXi"
+                },
+                {
+                  "type": "literal",
+                  "value": "movement"
+                },
+                {
+                  "type": "literal",
+                  "value": "roles"
+                }
+              ]
+            },
+            "optional": true
           }
         }
       }
@@ -7767,7 +9345,13 @@
         }
       ],
       "stagedDbIndexes": [],
-      "searchIndexes": [],
+      "searchIndexes": [
+        {
+          "indexDescriptor": "search_text",
+          "searchField": "text",
+          "filterFields": []
+        }
+      ],
       "stagedSearchIndexes": [],
       "vectorIndexes": [],
       "stagedVectorIndexes": [],
@@ -26251,6 +27835,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "season": {
             "fieldType": {
               "type": "number"
@@ -26274,6 +27864,12 @@
               "type": "number"
             },
             "optional": false
+          },
+          "finalAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           }
         }
       }
@@ -26297,6 +27893,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "gameweek": {
             "fieldType": {
               "type": "number"
@@ -26343,6 +27945,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "season": {
             "fieldType": {
               "type": "number"
@@ -26388,6 +27996,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "fixtureCode": {
             "fieldType": {
               "type": "number"
@@ -26507,6 +28121,118 @@
               "type": "number"
             },
             "optional": false
+          }
+        }
+      }
+    },
+    {
+      "tableName": "testGameweeks",
+      "indexes": [
+        {
+          "indexDescriptor": "by_season_and_gameweek",
+          "fields": [
+            "season",
+            "gameweek"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "season": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "gameweek": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "how": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "recording"
+                },
+                {
+                  "type": "literal",
+                  "value": "fullTime"
+                }
+              ]
+            },
+            "optional": false
+          },
+          "state": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "playing"
+                },
+                {
+                  "type": "literal",
+                  "value": "done"
+                },
+                {
+                  "type": "literal",
+                  "value": "stopped"
+                }
+              ]
+            },
+            "optional": false
+          },
+          "fixtureCodes": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "number"
+              }
+            },
+            "optional": false
+          },
+          "startedAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "movedAt": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "recordedSeason": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "problem": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
+          "leaguesLeft": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "string"
+              }
+            },
+            "optional": true
           }
         }
       }
@@ -27081,6 +28807,29 @@
                                 ]
                               },
                               "optional": false
+                            },
+                            "men": {
+                              "fieldType": {
+                                "type": "array",
+                                "value": {
+                                  "type": "object",
+                                  "value": {
+                                    "playerCode": {
+                                      "fieldType": {
+                                        "type": "number"
+                                      },
+                                      "optional": false
+                                    },
+                                    "name": {
+                                      "fieldType": {
+                                        "type": "string"
+                                      },
+                                      "optional": false
+                                    }
+                                  }
+                                }
+                              },
+                              "optional": true
                             }
                           }
                         }
@@ -28282,6 +30031,12 @@
             },
             "optional": true
           },
+          "undraftedDue": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "clock": {
             "fieldType": {
               "type": "object",
@@ -28627,241 +30382,6 @@
       }
     },
     {
-      "tableName": "pastPlayerMatchStats",
-      "indexes": [
-        {
-          "indexDescriptor": "by_season_and_playerCode",
-          "fields": [
-            "season",
-            "playerCode"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "union",
-        "value": [
-          {
-            "type": "object",
-            "value": {
-              "season": {
-                "fieldType": {
-                  "type": "number"
-                },
-                "optional": false
-              },
-              "playerCode": {
-                "fieldType": {
-                  "type": "number"
-                },
-                "optional": false
-              },
-              "fplPosition": {
-                "fieldType": {
-                  "type": "union",
-                  "value": [
-                    {
-                      "type": "literal",
-                      "value": 1
-                    },
-                    {
-                      "type": "literal",
-                      "value": 2
-                    },
-                    {
-                      "type": "literal",
-                      "value": 3
-                    },
-                    {
-                      "type": "literal",
-                      "value": 4
-                    }
-                  ]
-                },
-                "optional": false
-              },
-              "match": {
-                "fieldType": {
-                  "type": "union",
-                  "value": [
-                    {
-                      "type": "object",
-                      "value": {
-                        "kickoff": {
-                          "fieldType": {
-                            "type": "number"
-                          },
-                          "optional": false
-                        },
-                        "club": {
-                          "fieldType": {
-                            "type": "string"
-                          },
-                          "optional": true
-                        },
-                        "startingPosition": {
-                          "fieldType": {
-                            "type": "union",
-                            "value": [
-                              {
-                                "type": "string"
-                              },
-                              {
-                                "type": "null"
-                              }
-                            ]
-                          },
-                          "optional": false
-                        },
-                        "stats": {
-                          "fieldType": {
-                            "type": "record",
-                            "keys": {
-                              "type": "string"
-                            },
-                            "values": {
-                              "fieldType": {
-                                "type": "number"
-                              },
-                              "optional": false
-                            }
-                          },
-                          "optional": false
-                        }
-                      }
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "optional": false
-              }
-            }
-          },
-          {
-            "type": "object",
-            "value": {
-              "season": {
-                "fieldType": {
-                  "type": "number"
-                },
-                "optional": false
-              },
-              "person": {
-                "fieldType": {
-                  "type": "string"
-                },
-                "optional": false
-              },
-              "match": {
-                "fieldType": {
-                  "type": "object",
-                  "value": {
-                    "kickoff": {
-                      "fieldType": {
-                        "type": "number"
-                      },
-                      "optional": false
-                    },
-                    "club": {
-                      "fieldType": {
-                        "type": "string"
-                      },
-                      "optional": true
-                    },
-                    "startingPosition": {
-                      "fieldType": {
-                        "type": "union",
-                        "value": [
-                          {
-                            "type": "string"
-                          },
-                          {
-                            "type": "null"
-                          }
-                        ]
-                      },
-                      "optional": false
-                    },
-                    "stats": {
-                      "fieldType": {
-                        "type": "record",
-                        "keys": {
-                          "type": "string"
-                        },
-                        "values": {
-                          "fieldType": {
-                            "type": "number"
-                          },
-                          "optional": false
-                        }
-                      },
-                      "optional": false
-                    }
-                  }
-                },
-                "optional": false
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
-      "tableName": "pastSeasonPoints",
-      "indexes": [
-        {
-          "indexDescriptor": "by_season_and_playerCode",
-          "fields": [
-            "season",
-            "playerCode"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "season": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "playerCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "points": {
-            "fieldType": {
-              "type": "record",
-              "keys": {
-                "type": "string"
-              },
-              "values": {
-                "fieldType": {
-                  "type": "number"
-                },
-                "optional": false
-              }
-            },
-            "optional": false
-          }
-        }
-      }
-    },
-    {
       "tableName": "availabilitySettings",
       "indexes": [
         {
@@ -28904,6 +30424,22 @@
               ]
             },
             "optional": false
+          },
+          "sidelineKind": {
+            "fieldType": {
+              "type": "union",
+              "value": [
+                {
+                  "type": "literal",
+                  "value": "injury"
+                },
+                {
+                  "type": "literal",
+                  "value": "suspension"
+                }
+              ]
+            },
+            "optional": true
           }
         }
       }
@@ -29401,6 +30937,20 @@
                             ]
                           },
                           "optional": false
+                        },
+                        "detailedPosition": {
+                          "fieldType": {
+                            "type": "union",
+                            "value": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "optional": true
                         }
                       }
                     }
@@ -30164,459 +31714,11 @@
               "type": "boolean"
             },
             "optional": false
-          }
-        }
-      }
-    },
-    {
-      "tableName": "sportmonksClubs",
-      "indexes": [
-        {
-          "indexDescriptor": "by_code",
-          "fields": [
-            "code"
-          ]
-        },
-        {
-          "indexDescriptor": "by_competition",
-          "fields": [
-            "competition"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "code": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
           },
-          "name": {
+          "positionsRead": {
             "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "shortName": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "stadium": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "capacity": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "manager": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "droppedAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "competition": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          }
-        }
-      }
-    },
-    {
-      "tableName": "sportmonksPlayers",
-      "indexes": [
-        {
-          "indexDescriptor": "by_code",
-          "fields": [
-            "code"
-          ]
-        },
-        {
-          "indexDescriptor": "by_competition",
-          "fields": [
-            "competition"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "code": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "name": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "fullName": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": false
-          },
-          "clubCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "news": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "chanceOfPlaying": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": true
-          },
-          "availability": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "out"
-                },
-                {
-                  "type": "literal",
-                  "value": "doubtful"
-                },
-                {
-                  "type": "literal",
-                  "value": "available"
-                }
-              ]
-            },
-            "optional": true
-          },
-          "birthDate": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "droppedAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "competition": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          }
-        }
-      }
-    },
-    {
-      "tableName": "sportmonksFixtures",
-      "indexes": [
-        {
-          "indexDescriptor": "by_code",
-          "fields": [
-            "code"
-          ]
-        },
-        {
-          "indexDescriptor": "by_kickoff",
-          "fields": [
-            "kickoff"
-          ]
-        },
-        {
-          "indexDescriptor": "by_competition",
-          "fields": [
-            "competition"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "code": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "gameweek": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": false
-          },
-          "homeClubCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "awayClubCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "kickoff": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": false
-          },
-          "droppedAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "competition": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          }
-        }
-      }
-    },
-    {
-      "tableName": "sportmonksRounds",
-      "indexes": [
-        {
-          "indexDescriptor": "by_competition",
-          "fields": [
-            "competition"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "season": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "number": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "deadline": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "droppedAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          },
-          "competition": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": true
-          }
-        }
-      }
-    },
-    {
-      "tableName": "sportmonksScores",
-      "indexes": [
-        {
-          "indexDescriptor": "by_fixtureCode",
-          "fields": [
-            "fixtureCode"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "fixtureCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "state": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "upcoming"
-                },
-                {
-                  "type": "literal",
-                  "value": "live"
-                },
-                {
-                  "type": "literal",
-                  "value": "halfTime"
-                },
-                {
-                  "type": "literal",
-                  "value": "fullTime"
-                }
-              ]
-            },
-            "optional": false
-          },
-          "homeGoals": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": false
-          },
-          "awayGoals": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": false
-          },
-          "minutes": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": false
-          },
-          "clockLabel": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": false
-          },
-          "readAt": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "reader": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "sync"
-                },
-                {
-                  "type": "literal",
-                  "value": "live"
-                }
-              ]
+              "type": "literal",
+              "value": true
             },
             "optional": true
           }
@@ -30664,6 +31766,18 @@
                       "type": "number"
                     },
                     "optional": false
+                  },
+                  "name": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": true
+                  },
+                  "number": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": true
                   },
                   "started": {
                     "fieldType": {
@@ -30918,6 +32032,10 @@
                         },
                         {
                           "type": "literal",
+                          "value": "varPenalty"
+                        },
+                        {
+                          "type": "literal",
                           "value": "freeKickWon"
                         },
                         {
@@ -30935,6 +32053,10 @@
                         {
                           "type": "literal",
                           "value": "none"
+                        },
+                        {
+                          "type": "literal",
+                          "value": "setByAdmin"
                         }
                       ]
                     },
@@ -30961,13 +32083,18 @@
       }
     },
     {
-      "tableName": "sportmonksPlayerMatchStats",
+      "tableName": "dubiousGoals",
       "indexes": [
         {
-          "indexDescriptor": "by_fixtureCode_and_playerCode",
+          "indexDescriptor": "by_fixtureCode",
           "fields": [
-            "fixtureCode",
-            "playerCode"
+            "fixtureCode"
+          ]
+        },
+        {
+          "indexDescriptor": "by_waiting",
+          "fields": [
+            "waiting"
           ]
         }
       ],
@@ -30979,81 +32106,222 @@
       "documentType": {
         "type": "object",
         "value": {
-          "playerCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
           "fixtureCode": {
             "fieldType": {
               "type": "number"
             },
             "optional": false
           },
-          "clubCode": {
+          "competition": {
             "fieldType": {
               "type": "number"
             },
             "optional": false
           },
-          "started": {
+          "eventId": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": false
+          },
+          "waiting": {
             "fieldType": {
               "type": "boolean"
             },
             "optional": false
           },
-          "played": {
+          "pick": {
             "fieldType": {
-              "type": "boolean"
-            },
-            "optional": false
-          },
-          "arrived": {
-            "fieldType": {
-              "type": "boolean"
-            },
-            "optional": false
-          },
-          "stats": {
-            "fieldType": {
-              "type": "record",
-              "keys": {
-                "type": "string"
-              },
-              "values": {
-                "fieldType": {
-                  "type": "number"
+              "type": "object",
+              "value": {
+                "assisterId": {
+                  "fieldType": {
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "optional": false
                 },
-                "optional": false
+                "rule": {
+                  "fieldType": {
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "literal",
+                        "value": "statsAssist"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "lastPass"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "rebound"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "firstChance"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "penaltyWon"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "handball"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "varPenalty"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "freeKickWon"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "takerWonIt"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "ownGoal"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "obviousNone"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "none"
+                      },
+                      {
+                        "type": "literal",
+                        "value": "setByAdmin"
+                      }
+                    ]
+                  },
+                  "optional": false
+                }
               }
             },
             "optional": false
           },
-          "state": {
+          "said": {
             "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "provisional"
-                },
-                {
-                  "type": "literal",
-                  "value": "complete"
-                },
-                {
-                  "type": "literal",
-                  "value": "locked"
+              "type": "array",
+              "value": {
+                "type": "object",
+                "value": {
+                  "minute": {
+                    "fieldType": {
+                      "type": "number"
+                    },
+                    "optional": false
+                  },
+                  "extraMinute": {
+                    "fieldType": {
+                      "type": "union",
+                      "value": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "optional": false
+                  },
+                  "text": {
+                    "fieldType": {
+                      "type": "string"
+                    },
+                    "optional": false
+                  },
+                  "isGoal": {
+                    "fieldType": {
+                      "type": "boolean"
+                    },
+                    "optional": false
+                  }
                 }
-              ]
+              }
             },
             "optional": false
           },
-          "held": {
+          "settled": {
             "fieldType": {
-              "type": "literal",
-              "value": true
+              "type": "object",
+              "value": {
+                "assisterId": {
+                  "fieldType": {
+                    "type": "union",
+                    "value": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "optional": false
+                },
+                "at": {
+                  "fieldType": {
+                    "type": "number"
+                  },
+                  "optional": false
+                },
+                "goal": {
+                  "fieldType": {
+                    "type": "object",
+                    "value": {
+                      "typeId": {
+                        "fieldType": {
+                          "type": "number"
+                        },
+                        "optional": false
+                      },
+                      "playerId": {
+                        "fieldType": {
+                          "type": "union",
+                          "value": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "optional": false
+                      },
+                      "teamId": {
+                        "fieldType": {
+                          "type": "union",
+                          "value": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "optional": false
+                      }
+                    }
+                  },
+                  "optional": false
+                }
+              }
             },
             "optional": true
           }
@@ -31321,6 +32589,44 @@
                         }
                       },
                       "optional": false
+                    },
+                    "standings": {
+                      "fieldType": {
+                        "type": "object",
+                        "value": {
+                          "received": {
+                            "fieldType": {
+                              "type": "number"
+                            },
+                            "optional": false
+                          },
+                          "inserted": {
+                            "fieldType": {
+                              "type": "number"
+                            },
+                            "optional": false
+                          },
+                          "updated": {
+                            "fieldType": {
+                              "type": "number"
+                            },
+                            "optional": false
+                          },
+                          "marked": {
+                            "fieldType": {
+                              "type": "number"
+                            },
+                            "optional": true
+                          },
+                          "unmarked": {
+                            "fieldType": {
+                              "type": "number"
+                            },
+                            "optional": true
+                          }
+                        }
+                      },
+                      "optional": true
                     }
                   }
                 },
@@ -31343,124 +32649,6 @@
                   }
                 }
               ]
-            },
-            "optional": false
-          }
-        }
-      }
-    },
-    {
-      "tableName": "sportmonksPlayerStarts",
-      "indexes": [
-        {
-          "indexDescriptor": "by_playerCode",
-          "fields": [
-            "playerCode"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "playerCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "label": {
-            "fieldType": {
-              "type": "string"
-            },
-            "optional": true
-          },
-          "starts": {
-            "fieldType": {
-              "type": "array",
-              "value": {
-                "type": "object",
-                "value": {
-                  "fixtureCode": {
-                    "fieldType": {
-                      "type": "number"
-                    },
-                    "optional": false
-                  },
-                  "kickoff": {
-                    "fieldType": {
-                      "type": "number"
-                    },
-                    "optional": false
-                  },
-                  "formation": {
-                    "fieldType": {
-                      "type": "union",
-                      "value": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "optional": false
-                  },
-                  "line": {
-                    "fieldType": {
-                      "type": "union",
-                      "value": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "optional": false
-                  },
-                  "place": {
-                    "fieldType": {
-                      "type": "union",
-                      "value": [
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "optional": false
-                  },
-                  "season": {
-                    "fieldType": {
-                      "type": "number"
-                    },
-                    "optional": false
-                  },
-                  "detailedPosition": {
-                    "fieldType": {
-                      "type": "union",
-                      "value": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "optional": false
-                  }
-                }
-              }
             },
             "optional": false
           }
@@ -31496,7 +32684,14 @@
     },
     {
       "tableName": "sportmonksPositionsSyncs",
-      "indexes": [],
+      "indexes": [
+        {
+          "indexDescriptor": "by_competition",
+          "fields": [
+            "competition"
+          ]
+        }
+      ],
       "stagedDbIndexes": [],
       "searchIndexes": [],
       "stagedSearchIndexes": [],
@@ -31505,6 +32700,12 @@
       "documentType": {
         "type": "object",
         "value": {
+          "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
           "trigger": {
             "fieldType": {
               "type": "union",
@@ -31552,6 +32753,15 @@
                         "type": "number"
                       },
                       "optional": false
+                    },
+                    "matchesRefused": {
+                      "fieldType": {
+                        "type": "array",
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "optional": true
                     },
                     "startsAdded": {
                       "fieldType": {
@@ -31734,137 +32944,6 @@
                   }
                 }
               ]
-            },
-            "optional": false
-          }
-        }
-      }
-    },
-    {
-      "tableName": "sportmonksFplLinks",
-      "indexes": [
-        {
-          "indexDescriptor": "by_kind_and_code",
-          "fields": [
-            "kind",
-            "code"
-          ]
-        },
-        {
-          "indexDescriptor": "by_kind_and_fplCode",
-          "fields": [
-            "kind",
-            "fplCode"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "kind": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "literal",
-                  "value": "club"
-                },
-                {
-                  "type": "literal",
-                  "value": "player"
-                },
-                {
-                  "type": "literal",
-                  "value": "match"
-                }
-              ]
-            },
-            "optional": false
-          },
-          "code": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "fplCode": {
-            "fieldType": {
-              "type": "union",
-              "value": [
-                {
-                  "type": "number"
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            },
-            "optional": false
-          },
-          "candidates": {
-            "fieldType": {
-              "type": "array",
-              "value": {
-                "type": "number"
-              }
-            },
-            "optional": false
-          },
-          "byHand": {
-            "fieldType": {
-              "type": "literal",
-              "value": true
-            },
-            "optional": true
-          },
-          "since": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          }
-        }
-      }
-    },
-    {
-      "tableName": "sportmonksFirstMinutes",
-      "indexes": [
-        {
-          "indexDescriptor": "by_playerCode_and_competition",
-          "fields": [
-            "playerCode",
-            "competition"
-          ]
-        }
-      ],
-      "stagedDbIndexes": [],
-      "searchIndexes": [],
-      "stagedSearchIndexes": [],
-      "vectorIndexes": [],
-      "stagedVectorIndexes": [],
-      "documentType": {
-        "type": "object",
-        "value": {
-          "playerCode": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "competition": {
-            "fieldType": {
-              "type": "number"
-            },
-            "optional": false
-          },
-          "at": {
-            "fieldType": {
-              "type": "number"
             },
             "optional": false
           }

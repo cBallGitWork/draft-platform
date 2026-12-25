@@ -150,17 +150,19 @@ Shoot on sight and Press high were redrawn around what Sportmonks sends (spec/05
 10 to 13 Nov 2026), and the code scores them so (#1452), on Craig's values below. They are not fitted
 yet: the fit needs the same 2,769 player matches of Sportmonks' stats, which the build could not
 read. Hold a high line is dropped from the table until Sportmonks sends offsides won. The figures
-in the notes below are from the 5 Nov fit of the instructions that remain.
+in the notes below are from the 5 Nov fit of the instructions that remain. Two of those changed
+after it for the same reason (#3457): Boot it to the big man lost its headed goals, worth +2 each,
+and Clear it counts every clearance, not only the effective ones. Their averages below are from before.
 
 | instruction | first values | shape | XI avg (best / worst 10%) | suits clubs |
 |---|---|---|---|---|
 | Play out from the back | GK/DEF +1 per 30 accurate passes; errors leading to a shot or goal −3 each | 4-4-2 | +0.21 (+4 / -4) | Manchester City, Nottingham Forest, Fulham |
-| Boot it to the big man | headed goals +2; ATT +1 per 2 aerials won; GK/DEF −1 per 8 failed long balls | 5-4-1 | -0.44 (+1 / -2) | Brentford, Brighton Hove Albion, Everton |
+| Boot it to the big man | ATT +1 per 2 aerials won; GK/DEF −1 per 8 failed long balls (to be refitted) | 5-4-1 | -0.44 (+1 / -2) | Brentford, Brighton Hove Albion, Everton |
 | Get it wide | +1 per accurate cross; −1 per 2 failed crosses | 4-4-2 | -0.44 (+2 / -3) | Ipswich Town, Manchester City, Newcastle United |
 | Shoot on sight | +1 per shot, any range; −1 per 2 shots off target (Craig, 10 Nov 2026; to be refitted) | 4-4-2 | not fitted | not fitted |
 | Gung-ho | goals and assists +1; GK/DEF −1 per 2 goals conceded | 2-3-5 | +1.61 (+4 / -1) | Brighton Hove Albion, Manchester City, Arsenal |
 | Press high | up front, attacking midfielders too: +1 per 2 tackles won and interceptions; −1 per foul, any slot (Craig, 10 and 12 Nov 2026; to be refitted) | 4-3-3 | not fitted | not fitted |
-| Clear it | DEF +1 per 3 clearances and blocks; −1 per 6 possession lost | 4-4-2 | +0.03 (+4 / -3) | Coventry City, Ipswich Town, Newcastle United |
+| Clear it | DEF +1 per 3 clearances and blocks; −1 per 6 possession lost (to be refitted) | 4-4-2 | +0.03 (+4 / -3) | Coventry City, Ipswich Town, Newcastle United |
 | Get stuck in | +1 per 5 tackles and duels won; yellow −2, red −5, −1 per 2 fouls | 4-4-2 | -0.28 (+5 / -5) | Everton, Arsenal, Crystal Palace |
 | Keep it tight early | +1 if his club kept a clean sheet at half-time; −1 per goal his club let in before half-time; starters only (Craig, 9 Nov 2026, on #990) | 4-4-2 | +0.49 (+5 / -5) | Everton, Leeds United, Tottenham Hotspur |
 | Park the bus | GK/DEF clean sheet +1; goals and assists −1 (all players) | 5-4-1 | -0.22 (+2 / -3) | Leeds United, Arsenal, Fulham |

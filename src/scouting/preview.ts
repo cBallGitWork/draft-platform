@@ -19,7 +19,7 @@ import { OWN_STAT_PREFIX } from "../../convex/scoring/statKeys";
 import type { Stats } from "../../convex/stats/statTotals";
 import { DAY_MS } from "../../convex/shared/time";
 import { listedFromScouting, listInPreview, setPreviewPlayers, setPreviewShortlisted } from "../draft/previewLists";
-import { previewScouts } from "./scouts/preview";
+import { previewScoutsOf } from "./scouts/preview";
 import { previewShortlistOf } from "./shortlist/preview";
 import { previewIdOf, previewOpponent } from "../shared/previewDraw";
 import type { Period, ScoutingSeam, StatRace, WaiverActionSeam } from "./seam";
@@ -37,6 +37,7 @@ export const previewListedPlayer = (code: number, name: string, fullName: string
   positions,
   ownerTeamName,
   onWaivers: null,
+  positioned: true,
   seasonPoints: null,
   points: null,
   figures: NO_FIGURES,
@@ -119,6 +120,23 @@ const FREE_MEN: readonly Man[] = [
   [64, "Sarr", "CRY", ["W"]],
   [65, "Vicario", "TOT", ["GK"]],
   [66, "Cunha", "MUN", ["W", "ST"]],
+  [67, "Wood", "NFO", ["ST"]],
+  [68, "Eze", "ARS", ["CAM", "W"]],
+  [69, "Semenyo", "BOU", ["W", "ST"]],
+  [70, "Anderson", "NFO", ["CM", "CDM"]],
+  [71, "Schade", "BRE", ["W"]],
+  [72, "Szoboszlai", "LIV", ["CM", "CAM"]],
+  [73, "Tarkowski", "EVE", ["CB"]],
+  [74, "Lacroix", "CRY", ["CB"]],
+  [75, "Barnes", "NEW", ["W"]],
+  [76, "Paquetá", "WHU", ["CAM", "CM"]],
+  [77, "Neto", "CHE", ["W"]],
+  [78, "Ndiaye", "EVE", ["W", "ST"]],
+  [79, "Hall", "NEW", ["FB", "WB"]],
+  [80, "Iwobi", "FUL", ["CM", "CAM"]],
+  [81, "Tielemans", "AVL", ["CM", "CDM"]],
+  [82, "João Pedro", "CHE", ["ST"]],
+  [83, "Scott", "BOU", ["CM"]],
 ];
 
 /** The Pro League's players: the manager's own, his opponent's, three more teams' and the free
@@ -180,7 +198,7 @@ const PERIOD_WEEKS: Record<Period, number> = { season: 9, last6: 6, last4: 4 };
 const totalsOf = (period: Period, { code, positions }: Pick<ListedPlayer, "code" | "positions">): Stats =>
   (period === "season" ? previewTotals : previewRecentTotals[period])[code] ?? madeUpTotals(code, positions.includes("GK"), PERIOD_WEEKS[period]);
 /** The gameweeks each period counts in the preview: 9 have finished. */
-const PREVIEW_PERIOD_GAMEWEEKS: Record<Period, number[]> = { season: [], last4: [6, 7, 8, 9], last6: [4, 5, 6, 7, 8, 9] };
+export const PREVIEW_PERIOD_GAMEWEEKS: Record<Period, number[]> = { season: [], last4: [6, 7, 8, 9], last6: [4, 5, 6, 7, 8, 9] };
 
 /** The site's set in the preview, for its one own stat: goals and assists added up (#910). */
 const PREVIEW_SET = {
@@ -196,6 +214,7 @@ const weigher = (period: Period) => (player: ListedPlayer) => ({ area: mainArea(
  *  draft queue. */
 const SHORTLISTED = [3, 6];
 export const previewShortlist = previewShortlistOf(previewPlayers, SHORTLISTED);
+export const previewScouts = previewScoutsOf(previewPlayers);
 setPreviewShortlisted(previewPlayers.filter(({ code }) => SHORTLISTED.includes(code)));
 setPreviewPlayers(previewPlayers);
 
@@ -223,13 +242,14 @@ const previewRace = (stat: string): StatRace => ({
 });
 
 /** The players list over `players`, filtered and sorted by the server's own rule, their clubs in
- *  the filter: Scouting's preview players, and the draft room's, which adds its lists' (#1969). */
+ *  the filter: Scouting's preview players, each with the points `pointsOf` gives (src/app/previewScoutingBeside.ts),
+ *  and the draft room's, which adds its lists' (#1969). */
 export const previewPlayersListOf =
-  (players: readonly ListedPlayer[]): ScoutingSeam["usePlayersList"] =>
+  (players: readonly ListedPlayer[], pointsOf: (code: number, period: Period) => number | null = () => null): ScoutingSeam["usePlayersList"] =>
   (_leagueId, filters, sort, stat, period = DEFAULT_PERIOD, keep) => {
     const rows = players.map((player) => {
       const totals = totalsOf(period, player);
-      return { ...player, figures: listFigures(totals), stat: shownStat(withOwnStats(totals, PREVIEW_SET), stat) };
+      return { ...player, seasonPoints: pointsOf(player.code, "season"), points: pointsOf(player.code, period), figures: listFigures(totals), stat: shownStat(withOwnStats(totals, PREVIEW_SET), stat) };
     });
     return {
       clubs: [...new Map(players.map(({ club }) => [club.code, club])).values()],
@@ -245,8 +265,9 @@ export const previewPlayersListOf =
 
 /** Scouting's own part of the preview; the app adds the player card's pickup and claim, whose
  *  preview reads these players, and the pending claims, whose waiver order reads the table, which
- *  the matchup scores from these players' cards (src/app/previewApp.tsx; #2478). */
-export const previewScouting: Omit<ScoutingSeam, keyof WaiverActionSeam | "usePendingClaims"> = {
+ *  the matchup scores from these players' cards (src/app/previewApp.tsx; #2478), and the list
+ *  itself with what stands beside it, whose points are theirs too (src/app/previewScoutingBeside.ts). */
+export const previewScouting: Omit<ScoutingSeam, keyof WaiverActionSeam | "usePendingClaims" | "useWaivers" | "useBesideList" | "usePlayersList"> = {
   ...previewShortlist,
   ...previewScouts,
   useAddToQueue: () => addToQueue,
@@ -262,12 +283,12 @@ export const previewScouting: Omit<ScoutingSeam, keyof WaiverActionSeam | "usePe
     });
   },
   usePer90: (_leagueId, playerCode, stat, period) => per90PanelOf(weigher(period)(previewPlayer(playerCode)), previewPlayers.map(weigher(period)), stat),
+  useKeepPer90: () => {},
   // The preview manager's player at the same main position, as the server picks him with no lineup to read.
   useYourPlayer: (_leagueId, playerCode) => {
     const main = cardOpensAt(previewPlayer(playerCode).positions);
     const yours = previewPlayers.find((each) => each.ownerTeamName === proLeague.teamName && each.code !== playerCode && main !== null && cardOpensAt(each.positions) === main);
     return { player: yours === undefined || main === null ? null : { position: main, code: yours.code, name: yours.name }, squadFull: false };
   },
-  usePlayersList: previewPlayersListOf(previewPlayers),
   useStatRace: (_leagueId, stat) => previewRace(stat),
 };

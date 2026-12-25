@@ -1,7 +1,9 @@
 import { defineTable } from "convex/server";
 import { v, type Infer } from "convex/values";
-import { teamColours } from "../leagues/teamColours";
+import { settingsChangeShape } from "../rules/leagueSettingsPart";
+import { teamColours } from "../shared/teamColours";
 import { signInReply } from "../signIn/signInReplies";
+import { competition } from "./footballData";
 import { joiningEvents } from "./joining";
 import { managerOfTeam, replaced } from "./people";
 import { squadEvents } from "./squads";
@@ -39,6 +41,10 @@ const unemailedDeletionFields = {
 // Leagues (#24, spec/13). People are known by their email, trimmed and lower-cased, so a
 // commissioner or manager can be named before they have an account; the admin is ADMIN_EMAIL.
 
+/** What the feed calls a match that counts as never played (spec/05 S05.6, S05.70). */
+export const feedCalled = v.union(v.literal("abandoned"), v.literal("awarded"));
+export type FeedCalled = Infer<typeof feedCalled>;
+
 /** A letter to the whole league, as league home pins it (spec/12). */
 export const pinnedLetter = v.object({ at: v.number(), from: v.string(), subject: v.string(), body: v.string() });
 
@@ -46,11 +52,15 @@ const leagueFields = {
   name: v.string(),
   /** The league's own maximum, 2 to 20 (spec/13), which its commissioner changes. */
   maxTeams: v.number(),
+  /** The competition its players, clubs and matches are from: the Premier League for every league
+   *  now (spec/20 S20.39; #3444). */
+  competition,
   /** Absent in a league made with no commissioner (spec/01 S01.1) until someone takes the role. */
   commissionerEmail: v.optional(v.string()),
-  /** In a league made with no commissioner, the manager who sets it up: until the draft starts he
-   *  has the commissioner's powers but naming either commissioner and deleting the league
-   *  (../shared/leagueAccess.ts `powersIn`); then this goes, and the settings lock (S01.1). */
+  /** In a league made with no commissioner, the manager who sets it up, or whoever took that on from
+   *  him (S01.11, S01.12): until the draft starts he has the commissioner's powers but naming either
+   *  commissioner and deleting the league (../shared/leagueAccess.ts `powersIn`); then this goes, and
+   *  the settings lock (S01.1). */
   setUpBy: v.optional(v.string()),
   /** Absent while the league has none. */
   coCommissionerEmail: v.optional(v.string()),
@@ -93,9 +103,12 @@ const teamFields = {
    *  switched it on, and the gameweek it ends after, if its manager named one. Absent while off. A
    *  team with no manager is on it whatever this holds, and handing it on clears this. */
   autoTeam: v.optional(v.object({ by: v.string(), endsAfter: v.optional(v.number()) })),
-  /** Its colours from the palette, first to third (spec/12 S12.26, S12.32; ../leagues/teamColours.ts).
+  /** Its colours from the palette, first to third (spec/12 S12.26, S12.32; ../shared/teamColours.ts).
    *  A new team starts on two at random (S12.33); absent only on a team made before them. */
   colours: v.optional(teamColours),
+  /** Its manager has saved its colours, the random ones included (S12.33). Absent until then, and
+   *  cleared when the team is handed to a new manager (Craig, 10 Dec 2026, on #2795). */
+  coloursChosen: v.optional(v.literal(true)),
 };
 
 /** The league switcher (#76): the league each person used last, by email, one row each. */
@@ -105,9 +118,13 @@ const lastLeagueFields = { email: v.string(), leagueId: v.id("leagues") };
  *  each says all a letter needs, as it was at the time. */
 export const leagueEvent = v.union(
   v.object({ kind: v.literal("created"), name: v.string(), maxTeams: v.number() }),
-  v.object({ kind: v.literal("commissionerNamed"), email: v.string(), replaced }),
+  /** `byVote` when the league voted them in (spec/01 S01.6), not someone named them. */
+  v.object({ kind: v.literal("commissionerNamed"), email: v.string(), replaced, byVote: v.optional(v.literal(true)) }),
   /** The commissioner `replaced` stepped down and `email` took the role on (spec/01 S01.5). */
   v.object({ kind: v.literal("commissionerSteppedDown"), email: v.string(), replaced: v.string() }),
+  /** `email` runs a league with no commissioner in place of `replaced`, who set it up or took the role
+   *  on: handed it, or passed it as `replaced` left (spec/01 S01.11, S01.12). */
+  v.object({ kind: v.literal("setUpRolePassed"), email: v.string(), replaced: v.string() }),
   v.object({ kind: v.literal("coCommissionerNamed"), email: v.string(), replaced }),
   v.object({ kind: v.literal("coCommissionerRemoved"), email: v.string() }),
   v.object({ kind: v.literal("managerAdded"), ...managerOfTeam }),
@@ -125,13 +142,16 @@ export const leagueEvent = v.union(
   /** `changed` names the parts of LeagueRules that changed, such as "deadline". Events filed
    *  before the scoring became the site's (#354) may name "scoring" too, with `categories`, the
    *  scoring categories whose rules changed, by full name, and `wholePointsOnly`, its new value
-   *  when it was switched; both absent when they didn't change, and from events before #30. */
+   *  when it was switched; both absent when they didn't change, and from events before #30.
+   *  `was` and `now` are leagueSettingsPart.ts's `settingsChanged` (#3798), absent before it. */
   v.object({
     kind: v.literal("rulesChanged"),
     fromGameweek: v.number(),
     changed: v.array(v.string()),
     categories: v.optional(v.array(v.string())),
     wholePointsOnly: v.optional(v.boolean()),
+    was: v.optional(settingsChangeShape),
+    now: v.optional(settingsChangeShape),
   }),
   ...squadEvents,
   /** A commissioner's override of one player's points in one match (#32, spec/14): `from` is
@@ -175,15 +195,26 @@ export const leagueEvent = v.union(
     reason: v.union(v.string(), v.null()),
   }),
   /** The admin marked a Premier League match abandoned, or took the mark back (`abandoned` false;
-   *  #904, spec/05 S05.46, S05.47): `overridesRemoved` names each man whose override in it the mark
-   *  deleted in this league, none on taking it back. */
+   *  #904, spec/05 S05.46, S05.47), or the feed marked it, `called` what it called it (S05.6, S05.70)
+   *  and `by` then the admin's, who didn't: `overridesRemoved` names each man whose override in it
+   *  the mark deleted in this league, none on taking it back. */
   v.object({
     kind: v.literal("matchAbandoned"),
     fixtureCode: v.number(),
     matchName: v.string(),
     gameweek: v.number(),
     abandoned: v.boolean(),
+    called: v.optional(feedCalled),
     overridesRemoved: v.array(v.string()),
+  }),
+  /** The admin moved a played match to another gameweek, or cleared his move (spec/07 S07.9), which
+   *  changes points in this league: null for no gameweek. */
+  v.object({
+    kind: v.literal("matchMoved"),
+    fixtureCode: v.number(),
+    matchName: v.string(),
+    from: v.union(v.number(), v.null()),
+    to: v.union(v.number(), v.null()),
   }),
   /** A commissioner's fixture edit (spec/09, Fixture edits; #1208): `swapped` the two sides moved
    *  between two games in the gameweek, and `games` those two games after, each side by name and
@@ -243,20 +274,31 @@ export const leagueTables = {
     /** The next moment the trade cron looks at its open offers: the next deadline, or sooner while
      *  an offer may close at a moment not known ahead. */
     offersAt: v.number(),
+    /** The latest gameweek whose deadline letter Mail has filed (../mail/deadlineLetter.ts), so
+     *  each is filed once; absent before the first. */
+    deadlineLetterFiled: v.optional(v.number()),
+    /** Each gameweek whose final scores were stored and have since been dropped, to be stored again
+     *  (../table/finalScores.ts), so its result letters aren't filed twice (S16.5); absent with none. */
+    scoresDropped: v.optional(v.array(v.number())),
   })
     .index("by_leagueId", ["leagueId"])
     .index("by_waiversAt", ["waiversAt"])
     .index("by_offersAt", ["offersAt"]),
   unemailedDeletions: defineTable(unemailedDeletionFields).index("by_at", ["at"]),
-  /** A manager's ask to be commissioner of a league with none, which the admin approves or
-   *  refuses (spec/01 S01.3; ../leagues/commissionerAsks.ts). */
+  /** A manager's ask to be commissioner of a league with none, which the league votes on (spec/01
+   *  S01.6); one asked before the vote, once the admin's, became a vote or was dropped (S01.3;
+   *  ../leagues/commissionerAsks.ts). */
   commissionerAsks: defineTable({
     leagueId: v.id("leagues"),
     email: v.string(),
-    /** Absent while it waits for the admin. */
+    /** Absent while it waits for its vote. */
     decision: v.optional(v.union(v.literal("approved"), v.literal("refused"))),
+    /** Its league vote, on an ask made since the vote: when it ends, its scheduled end, and who
+     *  voted each way, which nobody else reads before the result (S01.8). */
+    vote: v.optional(
+      v.object({ endsAt: v.number(), scheduledId: v.id("_scheduled_functions"), for: v.array(v.string()), against: v.array(v.string()) }),
+    ),
   })
     .index("by_leagueId_and_decision", ["leagueId", "decision"])
-    .index("by_leagueId_and_email_and_decision", ["leagueId", "email", "decision"])
-    .index("by_decision", ["decision"]),
+    .index("by_leagueId_and_email_and_decision", ["leagueId", "email", "decision"]),
 };

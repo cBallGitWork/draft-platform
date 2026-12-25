@@ -1,12 +1,13 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
-import { failure, matchFailure, scoreWrites, syncTrigger } from "./football";
+import { competition, failure, matchFailure, scoreWrites, syncTrigger } from "./footballData";
+import { formationPlace } from "./live";
 
-// Match stats (#27, spec/07 "Match stats"): one record per player per match, both feeds merged,
-// keyed on FPL's player and fixture codes. Stats keep the feeds' own names (spec/14 names them
-// later); a stat a whole record leaves out is 0.
+// Match stats (#27, spec/07 "Match stats"): one record per player per match,
+// from Sportmonks and keyed on its ids (S20.39, football/feed/sportmonksPlayerStats.ts). Stats
+// go by the catalogue's names (scoring/statCatalogueList.ts); a stat a whole record leaves out is 0.
 
-/** Provisional until full time and every man who played has both feeds' records; complete then;
+/** Provisional until full time and every man who played has his record; complete then;
  *  locked when the correction window closes, after which a correction changes nothing. */
 export const matchStatsState = v.union(v.literal("provisional"), v.literal("complete"), v.literal("locked"));
 
@@ -14,20 +15,48 @@ export const playerMatchRecord = v.object({
   playerCode: v.number(),
   fixtureCode: v.number(),
   started: v.boolean(),
-  /** False for an unused substitute; null while no feed has sent a substitute's minutes. */
+  /** False for an unused substitute; null while a substitute's part in it isn't known. */
   played: v.union(v.boolean(), v.null()),
-  /** Whether each feed has sent his record for this match. */
-  arrived: v.object({ fpl: v.boolean(), pl: v.boolean() }),
+  /** Whether his stats for this match have been sent (`S07.10`); until they have he shows "—". */
+  arrived: v.boolean(),
   stats: v.record(v.string(), v.number()),
+  /** The club he played this match for (#502): the feed's where it says, his club when his record
+   *  was first written where it doesn't, kept through every later write, so a man who moves on
+   *  still shows under it on the match's page. Absent on a record written before #502, or for a
+   *  man the football sync didn't hold then. */
+  clubCode: v.optional(v.number()),
+  /** Where a starter lined up: his side's formation as its starters' places draw it, his line (0 the
+   *  keeper) and his place along it, from either flank (sportmonksPlayerStats.ts). Kept so the
+   *  balance lab counts a past start in the slot he played (spec/14 `S14.8`), as a match read after it was
+   *  played has no team sheet. Absent for a substitute, and where Sportmonks didn't place him. */
+  formationPlace: v.optional(formationPlace),
+  /** He played but the newest read had no stats for him, so these are his last read's, kept until a
+   *  read fills them, the match provisional meanwhile (`S07.13`); absent once one has. */
+  held: v.optional(v.literal(true)),
+  /** He played and full time came with none of his stats sent, so these stats were worked out from the
+   *  match's goals, assists, cards and substitutions, and count (`S07.16`); `arrived` still says his own
+   *  never came. Absent once Sportmonks' figures replace them. */
+  workedOut: v.optional(v.array(v.string())),
 });
+
+/** A player's season summed (playerSeasonPoints): `points` at each position
+ *  under the site's set, `lines` at each line under classic's own (spec/22 `S22.13`, `S22.19`),
+ *  which a classic league reads. `lines` is absent from a row last set before it was kept, until
+ *  the row is set afresh. */
+export const seasonSums = { points: v.record(v.string(), v.number()), lines: v.optional(v.record(v.string(), v.number())) };
 
 /** One match's place in the window. `fullTimeAt` is when a read first found it at full time;
  *  `completeAt` when every record it needs had arrived (absent while provisional). */
 const matchStatsStatusFields = {
   fixtureCode: v.number(),
+  /** So what counts only the Premier League's matches never meets another's (S20.39). */
+  competition,
   state: matchStatsState,
   fullTimeAt: v.number(),
   completeAt: v.optional(v.number()),
+  /** Complete only by a man's worked-out stats (`S07.16`): it locks when the dubious goals close
+   *  (`S24.22`), not at the correction window's end. */
+  workedOut: v.optional(v.literal(true)),
   lockedAt: v.optional(v.number()),
   lastReadAt: v.number(),
 };
@@ -47,23 +76,26 @@ export const matchSyncOutcome = v.union(
     lateCorrections: v.number(),
     /** The men inserted or updated, whose points to recompute (#28). Absent on runs before it. */
     changed: v.optional(v.array(v.number())),
-    /** Men a team sheet names whom FPL does not list: no record, since there is no code to key it on. */
-    unmatched: v.array(v.object({ plPlayerId: v.number(), name: v.string(), opta: v.union(v.string(), v.null()) })),
+    /** Sheets whose formation does not draw the men they start: those starters are stored unplaced
+     *  (#2967). Absent since the Premier League's sheets went (#3459). */
+    sheetFaults: v.optional(v.array(v.string())),
   }),
   matchFailure,
 );
 
-// One row per run of matchStatsSync.run, so a failed read is on record, never silent.
+// One row per run of late stats for one competition (football/feed/sportmonksLateStats.ts), so
+// a failed read is on record, never silent.
 export const matchStatsSyncFields = {
+  competition,
   trigger: syncTrigger,
   ranAt: v.number(),
   outcome: v.union(
     v.object({
       ok: v.literal(true),
       matches: v.array(matchSyncOutcome),
-      /** Matches due whose Premier League status is not yet full time. */
+      /** Matches due that the feed does not yet have at full time. */
       waiting: v.array(v.number()),
-      /** The due matches' scores; absent on runs before #49's scores, and on a run with none due. */
+      /** The due matches' scores, on runs of the old feeds; Sportmonks' scores are written as read. */
       scores: v.optional(scoreWrites),
     }),
     failure,
@@ -74,16 +106,17 @@ export const matchStatsTables = {
   playerMatchStats: defineTable(
     playerMatchRecord.extend({
       state: matchStatsState,
-      /** The club he played this match for: his club when his record was first written, kept
-       *  through every later write, so a man who moves on still shows under it on the match's page
-       *  (#502). Absent on a record written before #502, or for a man the football sync didn't
-       *  hold then. */
-      clubCode: v.optional(v.number()),
+      competition: v.number(),
+      /** The year the match's season starts (shared/time.ts's `seasonStartYear` of its kickoff). */
+      season: v.number(),
     }),
   )
     .index("by_fixtureCode_and_playerCode", ["fixtureCode", "playerCode"])
-    // A player's matches, for his card (#381), whichever clubs he played them for.
-    .index("by_playerCode", ["playerCode"]),
+    // One season's matches of a player in one competition, for his card (#381), totals, points and
+    // stars, whichever clubs he played them for: his other seasons are never read (S20.42).
+    .index("by_playerCode_and_competition_and_season", ["playerCode", "competition", "season"])
+    // The past seasons' starts, which the rule balance lab tests a patch on (balanceLabRun.ts).
+    .index("by_competition_and_started_and_season", ["competition", "started", "season"]),
   matchStatsStatus: defineTable(matchStatsStatusFields)
     .index("by_fixtureCode", ["fixtureCode"])
     // The feeds page's matches still provisional past their window (spec/15).
@@ -96,23 +129,56 @@ export const matchStatsTables = {
     seenAt: v.number(),
     changes: v.array(lateStatChange),
   }).index("by_fixtureCode_and_playerCode", ["fixtureCode", "playerCode"]),
-  matchStatsSyncs: defineTable(matchStatsSyncFields),
+  /** A figure the admin set by hand for one man's stat in one match (`S07.13`, `S07.17`): it counts in
+   *  every league and is laid over every read and every worked-out figure (stats/handSetStats.ts), so
+   *  none replaces it, until he clears it. `feed` is the newest figure a read or full time's work-out
+   *  gave, absent where it gave none, which clearing gives back and his screen shows beside his. `by`
+   *  is his email. Written only by admin/matchStatEdits.ts and the reads' write. */
+  matchStatEdits: defineTable({
+    fixtureCode: v.number(),
+    playerCode: v.number(),
+    stat: v.string(),
+    value: v.number(),
+    feed: v.optional(v.number()),
+    by: v.string(),
+    at: v.number(),
+  }).index("by_fixtureCode_and_playerCode_and_stat", ["fixtureCode", "playerCode", "stat"]),
+  /** A goal the admin gave to another man on its scorer's side (`S07.18`), kept to its event: each read
+   *  replaces the match's stored events whole, so his answer lives here. `from` is Sportmonks' scorer
+   *  when he first moved it, `to` the man he gave it; every read's records move a goal from one to the
+   *  other (stats/handSetStats.ts) until he gives it back, which deletes the row (`S07.17`). `ownGoal`
+   *  says he made it an own goal by `to`, a man on the other side. `by` is his email. Written only by
+   *  admin/matchStatEdits.ts. */
+  movedGoals: defineTable({
+    fixtureCode: v.number(),
+    eventId: v.number(),
+    from: v.number(),
+    to: v.number(),
+    ownGoal: v.optional(v.boolean()),
+    by: v.string(),
+    at: v.number(),
+  }).index("by_fixtureCode_and_eventId", ["fixtureCode", "eventId"]),
+  /** The goal the admin ticked as a match's winning goal (`S07.11`), one a match: it counts over the one
+   *  that put the winners in front for good while its side won and it isn't an own goal (`S07.20`). `by`
+   *  is his email. Written only by admin/matchStatEdits.ts. */
+  winningGoalTicks: defineTable({ fixtureCode: v.number(), eventId: v.number(), by: v.string(), at: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
+  matchStatsSyncs: defineTable(matchStatsSyncFields).index("by_competition", ["competition"]),
   /** Each player's records added up for a season (#373, seasonStats.ts), so Scouting sorts every
-   *  player by any stat without reading a season of records: one row a player and season, kept
-   *  in step as each record is written. `season` is the year it starts (shared/time.ts's
+   *  player by any stat without reading a season of records: one row a player, competition and
+   *  season (S20.42), kept in step as each record is written. `season` is the year it starts (shared/time.ts's
    *  `seasonStartYear` of the match's kickoff). */
-  playerSeasonStats: defineTable({ season: v.number(), playerCode: v.number(), stats: v.record(v.string(), v.number()) })
-    .index("by_season_and_playerCode", ["season", "playerCode"])
+  playerSeasonStats: defineTable({ competition: v.number(), season: v.number(), playerCode: v.number(), stats: v.record(v.string(), v.number()) })
+    .index("by_competition_and_season_and_playerCode", ["competition", "season", "playerCode"])
     // His newest season's, for his Scouting row (scouting/scoutingPlayers.ts, #1559).
-    .index("by_playerCode_and_season", ["playerCode", "season"]),
-  /** Each player's base points this season (#525, seasonPoints.ts), so Scouting lists every
-   *  player's season points without pricing a season of records: one row a player and season,
-   *  set afresh from his records whenever one is written. `points` holds the season's sum at each
+    .index("by_playerCode_and_competition_and_season", ["playerCode", "competition", "season"]),
+  /** Each player's base points in a season (#525, seasonPoints.ts), so Scouting lists every
+   *  player's season points without pricing a season of records: one row a player, competition and
+   *  season (S20.42), set afresh from his records whenever one is written. `points` holds the season's sum at each
    *  position (positionTables.ts's POSITIONS), as basePoints prices him there, so a change to his
    *  positions needs no re-pricing. `season` as playerSeasonStats'. */
-  playerSeasonPoints: defineTable({ season: v.number(), playerCode: v.number(), points: v.record(v.string(), v.number()) }).index(
-    "by_season_and_playerCode",
-    ["season", "playerCode"],
+  playerSeasonPoints: defineTable({ competition: v.number(), season: v.number(), playerCode: v.number(), ...seasonSums }).index(
+    "by_competition_and_season_and_playerCode",
+    ["competition", "season", "playerCode"],
   ),
   /** What each team's counted players did in a final gameweek, added up (#800, spec/19 The stat
    *  race; teamSeasonStats.ts): its starters and the bench players who came on, as the gameweek
@@ -134,17 +200,22 @@ export const matchStatsTables = {
   ),
   /** When a run last tried each match, read or not: one that never reads steps behind the rest. */
   matchStatsTries: defineTable({ fixtureCode: v.number(), triedAt: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
-  /** One row: the kickoff from which matchStatsDue.due reads the fixtures for matches past full time
-   *  with no status row yet (#199). Every current match kicked off before it has one; absent, the
-   *  whole season is read. */
-  matchStatsUnseenFrom: defineTable({ kickoff: v.number() }),
-  /** A match the admin marked abandoned (#904; spec/05 S05.6, S05.7, S05.46): it counts as never
-   *  played, so its records are gone and the feeds' reads of it write none, until he takes the mark
-   *  back, which deletes the row. `by` is his email. `teamSheet` is the codes of the men whose
+  /** One row a competition: the kickoff from which matchStatsDue.due reads its fixtures for matches
+   *  past full time with no status row yet (#199). Every current match of its kicked off before it
+   *  has one; absent, its whole season is read. */
+  matchStatsUnseenFrom: defineTable({ competition, kickoff: v.number() }).index("by_competition", ["competition"]),
+  /** A match the admin, or the feed (#2164), marked abandoned (#904; spec/05 S05.6, S05.7, S05.46), or
+   *  the feed called awarded (S05.70): it counts as never played, so its records are gone and the
+   *  feeds' reads of it write none, until he takes the mark back, which deletes the row. `by` is his
+   *  email, absent on the feed's. `teamSheet` is the codes of the men whose
    *  records the mark deleted, so taking it back writes to the leagues the mark wrote to (S05.56);
    *  absent on a row marked before it was kept. Written only by convex/match/abandonedMatches.ts. */
-  abandonedMatches: defineTable({ fixtureCode: v.number(), by: v.string(), at: v.number(), teamSheet: v.optional(v.array(v.number())) }).index(
+  abandonedMatches: defineTable({ fixtureCode: v.number(), by: v.optional(v.string()), at: v.number(), teamSheet: v.optional(v.array(v.number())) }).index(
     "by_fixtureCode",
     ["fixtureCode"],
   ),
+  /** When the admin last took a match's abandoned mark back (S05.46), so the feed, still calling it
+   *  abandoned or awarded, doesn't mark it again and its stats are read as a match played; gone once
+   *  it is marked again, or has a new date, when only its replay counts (S05.7). */
+  abandonedMarksTakenBack: defineTable({ fixtureCode: v.number(), at: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
 };

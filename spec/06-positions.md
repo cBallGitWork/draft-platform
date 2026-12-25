@@ -10,12 +10,14 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 ## The labels
 
 - Modern position labels, not FPL's four, which can be wrong. No side: a full back is a full back
-  on either flank. The labels: GK, CB, FB (full back), WB (wing back), CDM, CM, WM (wide
-  midfielder), CAM, W (winger), SS, ST.
+  on either flank. The labels: GK, CB, FB (full back), WB (wing back), DM, CM, WM (wide
+  midfielder), AM, W (winger), SS, ST. DM and AM, not CDM and CAM: Craig left it to the site's
+  voice ("match voice decision", 10 Dec 2026), and its readers chose DM and AM as what UK fans and
+  FPL players say; CDM and CAM read as a game's menu. Craig's quotes below keep his words. `S06.13`
 - Areas each position can play (`spec/05`): GK in goal; CB and FB in defence; WB in defence and
-  the wide lanes of defensive midfield and midfield; CDM in defensive midfield and midfield
+  the wide lanes of defensive midfield and midfield; DM in defensive midfield and midfield
   ("every CDM can play CM", Craig, 1 Nov 2026, after Wieffer and Lavia could only go in defensive
-  midfield); CM in midfield; WM in midfield and the wide lanes of attacking midfield; CAM in
+  midfield); CM in midfield; WM in midfield and the wide lanes of attacking midfield; AM in
   attacking midfield, and in attack as false 9 only (`spec/05` Roles; "any AM", Craig, 9 Nov 2026,
   on #1196); W in attacking midfield and the wide lanes of midfield ("yes", Craig, 1 Nov
   2026, #1025, asked whether a W can fill a 4-4-2's wide-midfield slots and a WM the wide
@@ -33,7 +35,7 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - The starts are read once a day, early morning UK time (06:00); a run with matches still to read
   carries on straight away rather than waiting a day (Craig, 5 Nov 2026, #1194). `S06.8`
 - Claude builds the table from a formation's places to labels from Sportmonks' lineups (formation
-  position, detailed position): in a 4-2-3-1 the two deepest midfielders are CDM; in a 4-3-3 the
+  position, detailed position): in a 4-2-3-1 the two deepest midfielders are DM; in a 4-3-3 the
   three are CM. Craig checks the result on a list of last season's regulars before it is used.
   `S06.3`
 - The rules follow Craig's depth chart work (starts only, 3 to get a position, a run elsewhere
@@ -44,15 +46,17 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - At first, positions worked out from starts are proposals: they count once the admin approves
   them, a whole club or one player at a time. A setting later lets them count straight away, with
   only changes waiting for him.
+- With that setting on, a new position worked out from starts is used at once and never waits in
+  his list; one flagged or removed still comes to him (Craig, 23 Dec 2026: "Only changes"). `S06.14`
 - A position the admin sets stays until he removes it; starts can still add others.
-- Support striker (SS): any forward (ST) or attacking midfielder (CAM, for now; not W) can play
+- Support striker (SS): any forward (ST) or attacking midfielder (AM, for now; not W) can play
   there, with its own scoring, rules and tactics (Craig, 22 Oct 2026). Nobody marks him by hand.
   He sits in both attacking midfield and attack, as `S06.6` has it (Craig, 18 Nov 2026: "Yes,
   both"). `S06.9`
 - The admin can still give or take a player's SS by hand, as with any position (Craig, 1 Dec 2026:
   "Yes, admin override"). `S06.11`
 - The slot behind the striker (as in a 4-4-1-1) is labelled by the role played there: a
-  support-striker role reads SS, a playmaker or attacking-midfield role reads CAM ("no not always,
+  support-striker role reads SS, a playmaker or attacking-midfield role reads AM ("no not always,
   different roles", 1 Nov 2026; "The role played there", 18 Nov 2026). `S06.10`
 - One admin dashboard in the beta ([15](15-admin-tools.md)): a queue (new signings, flagged and
   removed positions), search to correct any player, the thresholds, and the feeds page as a tab.
@@ -65,6 +69,9 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   it could mean ("Defender" counts as CB and FB). `S06.4`
 - So does any player with fewer than 3 starts anywhere, or whose positions from starts the admin
   hasn't approved yet: he plays on his label until they are.
+- That includes a position his starts took away: while the new one waits for the admin, his label
+  gives it back ("Central Midfielder" gives CM back until CDM is approved), and no "lost CM"
+  letter goes out while the label keeps it (Craig, 10 Dec 2026, on #2955). `S06.12`
 - A player no feed has placed yet: the admin sets his area, and he counts towards that area's
   minimum (`spec/03`) until a feed places him. With no area set he fills none: "admin set that"
   (Craig, 7 Nov 2026, on #911). `S06.1`
@@ -84,6 +91,8 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
 - Left where he stands, he doesn't stop the manager saving other changes: "Other changes still
   save, for that gameweek only: he can change bench order, roles and other swaps until the next
   deadline; after that the player must be moved" (Craig, 11 Nov 2026, on #1589). `S06.7`
+- If it was his only position, he counts as not playing instead ([S05.71](05-tactics.md);
+  Craig, 23 Dec 2026). `S06.15`
 
 ## Availability
 
@@ -96,3 +105,5 @@ From `/grill the auto team and fixture edits` (5 Nov 2026).
   news and chance of playing: "ive heard its not great but lets see" (Craig, 9 Nov 2026, on
   #1196). How good it is gets judged in the Sportmonks trial. `S06.5`
 - It comes from the feed, and the admin can set it by hand over the feed (`spec/15`).
+  - Marking a man out by hand, the admin picks injured or suspended, and his mark follows (Craig,
+    24 Dec 2026: "Yes, let me pick"). `S06.16`

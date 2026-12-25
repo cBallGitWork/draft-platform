@@ -5,19 +5,33 @@
 // plan whose formation is no longer one of the league's presets can't be loaded, and a slot whose
 // role it no longer offers takes the player's best-star role, which the line under the toolbar says.
 
-import type { InstructionPair } from "../../../convex/lineup/instructions";
+import { SIDES, type InstructionPair } from "../../../convex/lineup/instructions";
+import { slotsSetIn } from "../../../convex/lineup/lineup";
 import { sameCell, type Cell } from "../../../convex/lineup/pitch";
 import { offersRole, roleIn } from "../../../convex/lineup/roles";
-import { onSetRole, presetOfCells, type EditedLineup, type MoveRules, type PresetShape as Preset, type RatingsOf } from "./lineupEdits";
+import { onSetRole, onStandingCells, presetOfCells, type EditedLineup, type MoveRules, type PresetShape as Preset, type RatingsOf } from "./lineupEdits";
 import { reshaped } from "./reshape";
 
 /** A saved plan: a formation, each slot's role and both team instructions (#990), by name, never
  *  players. A plan saved before the instructions holds none. */
 export type Plan = { name: string; slots: readonly (Cell & { role: string })[]; instructions?: InstructionPair };
 
-/** What Save preset… keeps of the pitch: each starter's cell and the role he plays there. */
-export const planSlotsOf = ({ starters }: EditedLineup): Plan["slots"] =>
-  starters.map(({ area, lane, role }) => ({ area, lane, role: roleIn({ area, lane }, role).key }));
+/** What Save preset… keeps of the pitch: each slot of its shape, one left empty by a starter gone from
+ *  the squad too, and the role played there. */
+export const planSlotsOf = (draft: EditedLineup): Plan["slots"] =>
+  slotsSetIn(draft).map(({ area, lane, role }) => ({ area, lane, role: roleIn({ area, lane }, role).key }));
+
+/** The saved plan the pitch stands on as it was saved: every slot, its role and, where the plan holds
+ *  them, both instructions. What the formation window marks In use. */
+export function planOnPitch(plans: readonly Plan[], draft: EditedLineup, inForce: InstructionPair): Plan | undefined {
+  const pitch = planSlotsOf(draft);
+  return plans.find(
+    ({ slots, instructions }) =>
+      slots.length === pitch.length &&
+      slots.every((slot) => pitch.some((each) => sameCell(each, slot) && each.role === slot.role)) &&
+      (instructions === undefined || SIDES.every((side) => instructions[side] === inForce[side])),
+  );
+}
 
 /** The league's preset a plan stands in, undefined once the league no longer has it. */
 export const presetOfPlan = (plan: Plan, presets: readonly Preset[]): Preset | undefined => presetOfCells(plan.slots, presets);
@@ -37,11 +51,12 @@ export function loadedPlan(
   const formation = preset.cells;
   const keeps = (slot: Plan["slots"][number]) => offersRole(slot, slot.role, formation);
   const shaped = reshaped(draft, formation, rules, ratingsOf);
-  const starters = shaped.starters.map((starter) => {
+  const onPlan = shaped.starters.map((starter) => {
     const slot = plan.slots.find((each) => sameCell(each, starter))!;
     // A slot's role he can't take (spec/05 `S05.29`) goes as one the formation no longer offers does.
     return onSetRole(starter, keeps(slot) ? slot.role : undefined, formation, ratingsOf, rules.positionsOf);
   });
+  const starters = onStandingCells(onPlan, ratingsOf, rules.positionsOf);
   const { instructions } = plan;
   return { preset, lineup: { starters, bench: shaped.bench, ...(instructions !== undefined && { instructions }) }, rolesLost: plan.slots.filter((slot) => !keeps(slot)).length };
 }

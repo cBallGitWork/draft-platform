@@ -1,4 +1,4 @@
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { everyLeague, LEAGUES_READ_MOST, takeAllOrThrow } from "../shared/cappedRead";
 
@@ -9,7 +9,7 @@ import { everyLeague, LEAGUES_READ_MOST, takeAllOrThrow } from "../shared/capped
 // never later than the earliest it could act (waiverRun.ts, tradeClose.ts), and whatever can bring
 // that moment earlier wakes the league, so it is looked at on the cron's next pass, as before: a
 // league made or unfrozen, its rules saved, its draft started, an offer made, and a kickoff the
-// football sync moves (every league). Nothing a manager sees changes.
+// football sync, the admin or test mode moves (every league). Nothing a manager sees changes.
 
 /** The two checks a league's row holds. */
 export type LeagueCheck = "waivers" | "offers";
@@ -50,6 +50,35 @@ export async function checkAgainAt(ctx: MutationCtx, leagueId: Id<"leagues">, ch
   const moment = check === "waivers" ? { waiversAt: at } : { offersAt: at };
   if (row === null) await ctx.db.insert("leagueChecks", { leagueId, waiversAt: NEVER_DUE, offersAt: NEVER_DUE, ...moment });
   else if (row[FIELD[check]] !== at) await ctx.db.patch("leagueChecks", row._id, moment);
+}
+
+/** Whether the league's deadline letter for `gameweek`, or a later one's, is filed. */
+export async function deadlineLetterIsFiled(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<boolean> {
+  return ((await rowOf(ctx, leagueId))?.deadlineLetterFiled ?? 0) >= gameweek;
+}
+
+/** Keeps that the league's deadline letter for `gameweek` is filed (../mail/deadlineLetter.ts). */
+export async function markDeadlineLetterFiled(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<void> {
+  await keep(ctx, leagueId, { deadlineLetterFiled: gameweek });
+}
+
+/** Whether final scores the league stored for `gameweek` have been dropped since. */
+export async function scoresWereDropped(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<boolean> {
+  return (await rowOf(ctx, leagueId))?.scoresDropped?.includes(gameweek) ?? false;
+}
+
+/** Keeps that final scores the league stored for `gameweek` were dropped (../table/finalScores.ts). */
+export async function markScoresDropped(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<void> {
+  const dropped = (await rowOf(ctx, leagueId))?.scoresDropped ?? [];
+  if (!dropped.includes(gameweek)) await keep(ctx, leagueId, { scoresDropped: [...dropped, gameweek] });
+}
+
+/** Keeps `fields` on the league's row. A new row has its waivers and offers looked at on the crons'
+ *  next pass, as `checkSoon`'s has. */
+async function keep(ctx: MutationCtx, leagueId: Id<"leagues">, fields: Pick<Partial<Doc<"leagueChecks">>, "deadlineLetterFiled" | "scoresDropped">): Promise<void> {
+  const row = await rowOf(ctx, leagueId);
+  if (row === null) await ctx.db.insert("leagueChecks", { leagueId, waiversAt: Date.now(), offersAt: Date.now(), ...fields });
+  else await ctx.db.patch("leagueChecks", row._id, fields);
 }
 
 /** Drops the row of a league gone. */

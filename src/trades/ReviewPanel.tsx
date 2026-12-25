@@ -2,8 +2,8 @@ import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
 import { Confirm } from "../ui/Confirm";
-import { Panel, Problem } from "../ui/Panel";
-import { Fact, OfferSide } from "./OfferParts";
+import { Panel, PANEL_BODY, Problem } from "../ui/Panel";
+import { Fact, OfferNote, OfferSide } from "../ui/OfferParts";
 import type { TradeChanges, TradeToReview } from "./seam";
 import {
   againstWords,
@@ -11,7 +11,7 @@ import {
   blockQuestion,
   blockWords,
   blockYesWords,
-  noteWords,
+  leagueChecksWords,
   reviewEndsWords,
   reviewWords,
   takeBackWords,
@@ -49,18 +49,14 @@ export function ReviewPanel({
         players={trade.gives}
         pick={trade.picks?.gives ?? null}
       />
-      {trade.note !== null && (
-        <p className="border-b border-panel-rule px-3 py-2 italic">
-          {noteWords(trade.note)}
-        </p>
-      )}
+      {trade.note !== null && <OfferNote note={trade.note} />}
       <dl className="grid grid-cols-facts">
         <Fact label={reviewWords}>{yourReviewWords[trade.yours]}</Fact>
         <Fact label={reviewEndsWords} derived>
           {whenWords(trade.reviewEndsAt)}
         </Fact>
       </dl>
-      <div className="flex flex-col gap-2 p-3">
+      <div className={PANEL_BODY}>
         <Problem problem={problem} />
         {trade.yours === "block" &&
           (blocking ? (
@@ -82,7 +78,8 @@ export function ReviewPanel({
                 className="danger-action"
               >
                 {blockWords}
-              </button>
+              </button>{" "}
+              <span className="text-soft">{leagueChecksWords}</span>
             </span>
           ))}
         {trade.yours === "against" && (

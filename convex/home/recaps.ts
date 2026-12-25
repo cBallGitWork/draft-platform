@@ -4,9 +4,12 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { matchdayMargins } from "../admin/platformSettings";
 import { tableGameweek, type TeamGameweekTotal } from "../gameweekScorer/gameweekScores";
+import { heldFixtures } from "../gameweekScorer/heldMatches";
+import { storedScoresIn } from "../gameweekScorer/storedScores";
 import { leagueReads } from "../gameweekScorer/teamGameweek";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { leagueAverageWords } from "../mail/letterWords";
+import { leagueOpens } from "../leagues/leagueOpens";
 import { fileLetter, wholeLeague } from "../mail/letters";
 import { CLAUDE_RETRY_MS, failedTry, tryWriting, writeWithClaude } from "../outbound/claude";
 import { gameModeOf } from "../rules/gameMode";
@@ -14,10 +17,10 @@ import { seasonRules } from "../rules/rulesHistory";
 import type { SlotPoints } from "../scoring/teamPoints";
 import { inTenths } from "../scoring/values";
 import { recapTeamPoints } from "../schema";
-import { takeAllOrThrow } from "../shared/cappedRead";
-import { GAMEWEEK_MATCHES_MOST } from "../shared/fixtures";
+import { gameweekFixtures } from "../football/matches/fixtures";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
-import { lostPlayerName, playerByCode } from "../shared/players";
+import { playerNameOf } from "../football/clubs/players";
+import { isTestGameweek } from "../shared/testGameweeks";
 import { standingsOf } from "../table/leagueTable";
 import { scoredFixtures } from "../table/sentTables";
 import { RECAP_MAX_TOKENS, RECAP_PLAYERS, RECAP_SYSTEM, recapPrompt, recapUpLetter, type RecapPlayer } from "./recapWords";
@@ -33,10 +36,10 @@ import { RECAP_MAX_TOKENS, RECAP_PLAYERS, RECAP_SYSTEM, recapPrompt, recapUpLett
 type TeamId = Id<"teams">;
 
 /** Starts the league's recap of the gameweek, newly stored final, unless it has one already: it is
- *  written once. */
+ *  written once. None for a gameweek test mode has finished, as each is a paid call to Claude. */
 export async function startRecap(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<void> {
   const held = await recapOf(ctx, leagueId, gameweek);
-  if (held !== null) return;
+  if (held !== null || (await isTestGameweek(ctx, gameweek))) return;
   const recapId = await ctx.db.insert("recaps", { leagueId, gameweek, state: "writing", teamPoints: [] });
   await ctx.scheduler.runAfter(0, internal.home.recaps.write, { recapId });
 }
@@ -47,18 +50,26 @@ const recapOf = (ctx: QueryCtx, leagueId: Id<"leagues">, gameweek: number) =>
     .withIndex("by_leagueId_and_gameweek", (q) => q.eq("leagueId", leagueId).eq("gameweek", gameweek))
     .unique();
 
+/** The recap while it is still to be written, and its league; null once it is written, or
+ *  gone with its league. */
+async function unwritten(ctx: QueryCtx, recapId: Id<"recaps">) {
+  const recap = await ctx.db.get("recaps", recapId);
+  if (recap === null || recap.state !== "writing") return null;
+  const league = await ctx.db.get("leagues", recap.leagueId);
+  if (league === null) throw new Error(`Recap ${recapId}'s league ${recap.leagueId} doesn't exist`);
+  return { recap, league };
+}
+
 /** What the recap is written from, and each team's points it was written from; null once it is
- *  written. Throws while the gameweek has no score. */
+ *  written, or while its league is being deleted. Throws while the gameweek has no score. */
 export const brief = internalQuery({
   args: { recapId: v.id("recaps") },
   returns: v.union(v.null(), v.object({ prompt: v.string(), teamPoints: recapTeamPoints })),
   handler: async (ctx, { recapId }) => {
-    const recap = await ctx.db.get("recaps", recapId);
-    if (recap === null || recap.state !== "writing") return null;
-    const league = await ctx.db.get("leagues", recap.leagueId);
-    const season = await seasonRules(ctx, recap.leagueId);
-    if (league === null) throw new Error(`Recap ${recapId}'s league ${recap.leagueId} doesn't exist`);
-    const { gameweek } = recap;
+    const held = await unwritten(ctx, recapId);
+    if (held === null || !leagueOpens(held.league)) return null;
+    const { league, recap: { gameweek } } = held;
+    const season = await seasonRules(ctx, league._id);
     const { rules, teamIds, schedule, results, named } = await standingsOf(ctx, league, season);
     const scored = results.get(gameweek);
     if (scored === undefined) throw new Error(`League ${league._id} has no score for gameweek ${gameweek}`);
@@ -73,8 +84,7 @@ export const brief = internalQuery({
       teams.push({ team: named(teamId), points: scored.get(teamId)!.points, benchPoints: benchPointsOf(team.bench) });
       for (const slot of team.starters) {
         if (!slot.counts || slot.points === null) continue;
-        const player = await playerByCode(ctx, slot.playerCode);
-        starters.push({ player: player?.name ?? lostPlayerName(slot.playerCode), team: named(teamId), points: slot.points });
+        starters.push({ player: await playerNameOf(ctx, slot.playerCode), team: named(teamId), points: slot.points });
       }
     }
     const { topPerformers, letdowns } = performersOf(starters);
@@ -106,13 +116,15 @@ export function performersOf(starters: readonly RecapPlayer[]): { topPerformers:
 }
 
 /** Writes the recap (scheduled by `startRecap`): Claude writes it from `brief`, and it lands. A
- *  failed write is logged, kept on the recap's row and tried again CLAUDE_RETRY_MS later, up to
- *  CLAUDE_TRIES_MOST tries, each kept so a lasting failure (no API key, say) shows. */
+ *  failed write is logged and kept on the recap's row, so a lasting one (no API key, say) shows.
+ *  Convex runs an action at most once, so each try first schedules the next (`startTry`): one whose
+ *  job dies is tried again as a failed one is. */
 export const write = internalAction({
   args: { recapId: v.id("recaps") },
   returns: v.null(),
-  handler: async (ctx, { recapId }): Promise<null> =>
-    tryWriting<{ text: string; teamPoints: Infer<typeof recapTeamPoints> }>(
+  handler: async (ctx, { recapId }): Promise<null> => {
+    await ctx.runMutation(internal.home.recaps.startTry, { recapId });
+    return tryWriting<{ text: string; teamPoints: Infer<typeof recapTeamPoints> }>(
       `Recap ${recapId}`,
       async () => {
         const facts = await ctx.runQuery(internal.home.recaps.brief, { recapId });
@@ -121,35 +133,49 @@ export const write = internalAction({
       },
       (written) => ctx.runMutation(internal.home.recaps.landed, { recapId, ...written }),
       (failure) => ctx.runMutation(internal.home.recaps.failed, { recapId, failure }),
-    ),
+    );
+  },
 });
 
-/** The recap is written, and Mail tells the whole league it is up. Nothing for one written already. */
-export const landed = internalMutation({
-  args: { recapId: v.id("recaps"), text: v.string(), teamPoints: recapTeamPoints },
+/** Counts the try about to start and schedules the next CLAUDE_RETRY_MS later, up to
+ *  CLAUDE_TRIES_MOST. While its league is being deleted the try writes nothing, so isn't counted.
+ *  Nothing for a recap already written. */
+export const startTry = internalMutation({
+  args: { recapId: v.id("recaps") },
   returns: v.null(),
-  handler: async (ctx, { recapId, text, teamPoints }) => {
-    const recap = await ctx.db.get("recaps", recapId);
-    if (recap === null || recap.state !== "writing") return null;
-    const league = await ctx.db.get("leagues", recap.leagueId);
-    if (league === null) throw new Error(`Recap ${recapId}'s league ${recap.leagueId} doesn't exist`);
-    await ctx.db.patch("recaps", recapId, { state: "written", text, writtenAt: Date.now(), teamPoints });
-    await fileLetter(ctx, league, "recap", await wholeLeague(ctx, league), recapUpLetter(recap.gameweek));
+  handler: async (ctx, { recapId }) => {
+    const held = await unwritten(ctx, recapId);
+    if (held === null) return null;
+    const tried = leagueOpens(held.league) ? failedTry(held.recap) : null;
+    if (tried !== null) await ctx.db.patch("recaps", recapId, { failedTries: tried.failedTries });
+    if (tried === null || tried.again) await ctx.scheduler.runAfter(CLAUDE_RETRY_MS, internal.home.recaps.write, { recapId });
     return null;
   },
 });
 
-/** Keeps a failed write on the recap's row and tries again CLAUDE_RETRY_MS later, while tries are
- *  left. */
+/** The recap is written, and Mail tells the whole league it is up. Nothing for one written already,
+ *  or whose league was deleted as it was written: a later try writes it again if that is undone. */
+export const landed = internalMutation({
+  args: { recapId: v.id("recaps"), text: v.string(), teamPoints: recapTeamPoints },
+  returns: v.null(),
+  handler: async (ctx, { recapId, text, teamPoints }) => {
+    const held = await unwritten(ctx, recapId);
+    if (held === null || !leagueOpens(held.league)) return null;
+    const { league, recap } = held;
+    await ctx.db.patch("recaps", recapId, { state: "written", text, writtenAt: Date.now(), teamPoints });
+    await fileLetter(ctx, league, "recap", await wholeLeague(ctx, league), recapUpLetter(recap.gameweek), {
+      link: { to: "recap", gameweek: recap.gameweek },
+    });
+    return null;
+  },
+});
+
+/** Keeps a failed write on the recap's row. */
 export const failed = internalMutation({
   args: { recapId: v.id("recaps"), failure: v.string() },
   returns: v.null(),
   handler: async (ctx, { recapId, failure }) => {
-    const recap = await ctx.db.get("recaps", recapId);
-    if (recap === null || recap.state !== "writing") return null;
-    const { failedTries, again } = failedTry(recap);
-    await ctx.db.patch("recaps", recapId, { failedTries, lastFailure: failure });
-    if (again) await ctx.scheduler.runAfter(CLAUDE_RETRY_MS, internal.home.recaps.write, { recapId });
+    if ((await unwritten(ctx, recapId)) !== null) await ctx.db.patch("recaps", recapId, { lastFailure: failure });
     return null;
   },
 });
@@ -207,31 +233,51 @@ export async function homeRecap(
 async function nextMatchdayStart(ctx: QueryCtx, gameweek: number): Promise<number> {
   const count = await seasonGameweekCount(ctx);
   for (let next = gameweek + 1; next <= count; next++) {
-    const fixtures = await takeAllOrThrow(
-      ctx.db.query("fixtures").withIndex("by_gameweek_and_droppedAt", (q) => q.eq("gameweek", next).eq("droppedAt", undefined)),
-      GAMEWEEK_MATCHES_MOST,
-      `Gameweek ${next} holds more than ${GAMEWEEK_MATCHES_MOST} matches, so its first kickoff may be missed`,
-    );
+    const fixtures = await gameweekFixtures(ctx, next, "its first kickoff may be missed");
     const kickoffs = fixtures.flatMap(({ kickoff }) => (kickoff === null ? [] : [kickoff]));
     if (kickoffs.length > 0) return Math.min(...kickoffs) - (await matchdayMargins(ctx)).beforeMs;
   }
   return Infinity;
 }
 
-/** The league's recap of the gameweek, whole, for Read the recap: with no gameweek named, its
- *  latest written, so the recap's own address opens it (#1967); null while there is none. For
- *  anyone with a part in the league. */
+/** The recap an address asking for `gameweek` opens: that gameweek's own; with none named, or one
+ *  no recap can be of yet (before the first, or after the latest written: unplayed or made up), the
+ *  latest written, so the recap's own address opens it (#1967, UI-061). A played gameweek with no
+ *  recap of its own has none. */
+async function askedRecap(ctx: QueryCtx, leagueId: Id<"leagues">, gameweek: number | undefined): Promise<Doc<"recaps"> | null> {
+  const own = gameweek === undefined ? null : await recapOf(ctx, leagueId, gameweek);
+  if (own !== null) return own;
+  const latest = await latestWritten(ctx, leagueId);
+  return gameweek === undefined || latest === null || gameweek < 1 || gameweek > latest.gameweek ? latest : null;
+}
+
+/** The league's recap of the gameweek, whole, for Read the recap (`askedRecap`); null while there
+ *  is none. For anyone with a part in the league. */
 export const ofGameweek = query({
   args: { leagueId: v.id("leagues"), gameweek: v.optional(v.number()) },
   returns: v.union(shownRecap, v.null()),
   handler: async (ctx, { leagueId, gameweek }) => {
     const { league } = await memberOf(ctx, leagueId);
-    const recap = gameweek === undefined ? await latestWritten(ctx, leagueId) : await recapOf(ctx, leagueId, gameweek);
+    const recap = await askedRecap(ctx, leagueId, gameweek);
     if (recap === null || recap.state !== "written") return null;
-    const season = await seasonRules(ctx, leagueId);
     const teamIds = (await teamsOf(ctx, leagueId)).map((team) => team._id);
-    const inGameweek = await tableGameweek(ctx, await leagueReads(ctx, league, season), recap.gameweek, teamIds);
     const held = new Set(teamIds);
-    return shown(recap, await changedTeam(recap, async (teamId) => (held.has(teamId) ? inGameweek.pointsOf(teamId) : undefined)));
+    const pointsOf = await pointsInGameweek(ctx, league, recap.gameweek, teamIds);
+    return shown(recap, await changedTeam(recap, async (teamId) => (held.has(teamId) ? pointsOf(teamId) : undefined)));
   },
 });
+
+/** Each team's points in the gameweek as the table has them. While every team's total stands saved,
+ *  which an override of one is too (table/teamOverrides.ts), those rows alone are read, never the
+ *  gameweek's match records; a gameweek reopened since is scored (`tableGameweek`). */
+async function pointsInGameweek(
+  ctx: QueryCtx,
+  league: Doc<"leagues">,
+  gameweek: number,
+  teamIds: readonly TeamId[],
+): Promise<(teamId: TeamId) => Promise<TeamGameweekTotal | undefined>> {
+  const saved = await storedScoresIn(ctx, league._id, gameweek, await heldFixtures(ctx, gameweek));
+  if (teamIds.every((teamId) => saved.has(teamId))) return async (teamId) => saved.get(teamId);
+  const season = await seasonRules(ctx, league._id);
+  return (await tableGameweek(ctx, await leagueReads(ctx, league, season), gameweek, teamIds)).pointsOf;
+}

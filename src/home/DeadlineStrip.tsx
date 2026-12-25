@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { firstRunFrom } from "../../convex/waivers/waiverTimes";
+import { firstRunsAt } from "../../convex/waivers/runsAhead";
 import type { LeagueHome } from "./seam";
 import {
-  claimsWaitingWords,
+  bidsWord,
   countdownWords,
   draftBoxLabel,
   figureWords,
+  firstRunShort,
   flaggedStarterWords,
   gapWords,
   lineupNotSetWords,
@@ -88,18 +89,20 @@ function Lineup({ lineup }: { lineup: NonNullable<LeagueHome["yours"]>["lineup"]
   if (first === undefined) return lineupSetWords;
   return (
     <span className="text-event">
-      {flaggedStarterWords(first.name, first.chanceOfPlaying)}
+      {flaggedStarterWords(first)}
       {more.length > 0 && moreFlaggedWords(more.length)}
     </span>
   );
 }
 
+/** The next run, or the gameweek it waits on where it may fall in that one's lock (`S08.11`), as
+ *  Claims says it; and how many claims he has waiting. */
 function Claims({ yours, now }: { yours: LeagueHome["yours"]; now: number }) {
-  const run = yours === null ? null : firstRunFrom(yours.waiverRuns, now);
+  const run = yours === null ? null : firstRunsAt({ runs: yours.waiverRuns, laterRuns: yours.laterWaiverRuns, gameweeks: yours.deadlines, ...yours.runState }, now)(-Infinity);
   if (yours === null || run === null) return noFigureWords;
   return (
     <>
-      {weekdayTimeWords(run)}, <span className="font-bold text-figure">{figureWords(yours.claims)}</span> {claimsWaitingWords(yours.claims)}
+      {firstRunShort(run)}, <span className="font-bold text-figure">{figureWords(yours.claims)}</span> {bidsWord(yours.claims)}
     </>
   );
 }

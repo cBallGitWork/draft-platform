@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { expect, test } from "vitest";
 import { CHECK_ENV } from "../../scripts/live-site.mjs";
 import { DEPLOY_ARGS, DEPLOY_KEY_SETTING, LIVE, STAGING, STAGING_BRANCH, TEST_ONLY_SETTINGS, VERCEL_BRANCH, VERCEL_ENV, VERCEL_PREVIEW, VERCEL_PRODUCTION, refusal, stagingRelease, targetOf, testSettingRefusal } from "../../scripts/release.mjs";
-import { E2E_FUNCTIONS_SETTING, OUTSIDE_WORLD_SETTING } from "../../convex/outbound/deploymentSettings.ts";
+import { E2E_FUNCTIONS_SETTING, OUTSIDE_WORLD_ALLOWS_SETTING, OUTSIDE_WORLD_SETTING } from "../../convex/outbound/deploymentSettings.ts";
 import { BUILD, PREVIOUS_SHA, SKIP, decide } from "../../scripts/release-skip.mjs";
 import { DEPLOY_KEY } from "../support/scripts/liveSetup.harness.mjs";
 import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
@@ -76,6 +76,12 @@ test("a production build with no deploy key fails, saying why in the log", () =>
   expect(keyless.said).toContain(`${DEPLOY_KEY_SETTING} isn't set, so this build can't reach the live deployment`);
 });
 
+// The case opens https://fantasydraftmanager.net/team/squad on the live site; the live run waits
+// on #2359. Here, the rule that makes it load: the host answers every path with the app.
+test("UI-109 (spec/20 The domain): a deep link such as /team/squad loads the app, the host serving it for every path, never the host's 404", () => {
+  expect(vercel.rewrites).toEqual([{ source: "/(.*)", destination: "/index.html" }]);
+});
+
 test("only main (staging) and release (live) deploy from git: every other branch is off", () => {
   expect(vercel.git.deploymentEnabled).toEqual({ "**": false, main: true, release: true });
 });
@@ -121,6 +127,10 @@ function liveHolding(held, failing = new Set()) {
 
 test("S20.17: the outside-world setting is one the live deployment must never carry", () => {
   expect(TEST_ONLY_SETTINGS).toContain(OUTSIDE_WORLD_SETTING);
+});
+
+test("S20.39: the setting letting staging reach Sportmonks is one the live deployment must never carry", () => {
+  expect(TEST_ONLY_SETTINGS).toContain(OUTSIDE_WORLD_ALLOWS_SETTING);
 });
 
 test("S20.17: the setting turning on the test-only functions is one the live deployment must never carry", () => {

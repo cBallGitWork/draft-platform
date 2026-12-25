@@ -5,7 +5,7 @@ import { DEFAULT_ROLES, rolesOfSlot } from "../../../../convex/lineup/roles";
 import type { Position } from "../../../../convex/positions/positionTables";
 import { swapped, type EditedLineup } from "../../../../src/myTeam/tactics/lineupEdits";
 import { reshaped } from "../../../../src/myTeam/tactics/reshape";
-import { loadedPlan, planSlotsOf, presetOfPlan, type Plan } from "../../../../src/myTeam/tactics/savedPlans";
+import { loadedPlan, planOnPitch, planSlotsOf, presetOfPlan, type Plan } from "../../../../src/myTeam/tactics/savedPlans";
 
 // Saved plans (spec/05, Saved plans; #992): saving keeps the formation and every slot's role, never
 // players; loading reshapes keeping the players, as a preset does, each slot on the plan's role;
@@ -37,6 +37,26 @@ describe("saving a plan", () => {
   });
 });
 
+describe("the plan the pitch stands on", () => {
+  const pair = { attacking: "playOutFromTheBack", defensive: "keepItTightEarly" };
+  const balanced: Plan = { name: "Balanced", slots: planSlotsOf(IN_A_442), instructions: pair };
+
+  it("is the one with the pitch's slots, roles and instructions", () => {
+    expect(planOnPitch([PRESS, balanced], IN_A_442, pair)).toBe(balanced);
+  });
+
+  it("is none once a role or an instruction differs", () => {
+    const [first, ...rest] = balanced.slots;
+    expect(planOnPitch([{ ...balanced, slots: [{ ...first, role: "another" }, ...rest] }], IN_A_442, pair)).toBeUndefined();
+    expect(planOnPitch([balanced], IN_A_442, { ...pair, attacking: "shootOnSight" })).toBeUndefined();
+  });
+
+  it("asks nothing of the instructions of a plan saved before them", () => {
+    const { instructions: _, ...older } = balanced;
+    expect(planOnPitch([older], IN_A_442, pair)).toEqual(older);
+  });
+});
+
 describe("loading a plan", () => {
   it("reshapes the pitch keeping the players, as the preset does, each slot on the plan's role", () => {
     const loaded = loadedPlan(IN_A_442, PRESS, FIRST_PRESETS, rules, noStars)!;
@@ -53,7 +73,7 @@ describe("loading a plan", () => {
   it("a move after loading changes only the lineup: the plan stays as saved", () => {
     const saved = structuredClone(PRESS);
     const loaded = loadedPlan(IN_A_442, PRESS, FIRST_PRESETS, rules, noStars)!;
-    swapped(loaded.lineup, loaded.lineup.starters[1].playerCode, loaded.lineup.bench[0] ?? loaded.lineup.starters[2].playerCode, noStars);
+    swapped(loaded.lineup, loaded.lineup.starters[1].playerCode, loaded.lineup.bench[0] ?? loaded.lineup.starters[2].playerCode, noStars, rules.positionsOf);
     expect(PRESS).toEqual(saved);
   });
 

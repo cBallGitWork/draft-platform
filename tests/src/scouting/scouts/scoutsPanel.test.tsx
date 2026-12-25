@@ -11,7 +11,9 @@ import { SCOUTING_PATH } from "../../../../src/frame/menu";
 import { playerCardPath } from "../../../../src/playerCard/paths";
 import type { MyScouts } from "../../../../src/scouting/scouts/seam";
 import {
+  backFromWords,
   closeReportLabel,
+  playerLeftWords,
   earlierReportWords,
   freeScoutWords,
   outOnWords,
@@ -24,6 +26,7 @@ import {
   scoutsOutWords,
   writtenWords,
 } from "../../../../src/scouting/scouts/words";
+import { scoutingTabWords } from "../../../../src/scouting/words";
 import type { ScoutsData } from "../../../support/src/scouts.harness";
 import { league, manager, openApp } from "../../../support/src/shell.harness";
 
@@ -38,6 +41,7 @@ const MINE: MyScouts = {
   scouts: 3,
   out: [{ playerCode: PALMER, name: "Palmer", sentAt: now - 10 * HOUR_MS, dueAt: now + 14 * HOUR_MS + 30 * MINUTE_MS }],
   reports: [WOOD_REPORT, SAKA_REPORT],
+  left: [],
 };
 
 const openScouting = (scouts: ScoutsData, session = manager) => openApp(SCOUTING_PATH, session, { scouting: { scouts } });
@@ -70,9 +74,19 @@ describe("the Scouts panel", () => {
   });
 
   it("says a scout with nothing to do is free", async () => {
-    openScouting({ mine: { scouts: 3, out: [], reports: [WOOD_REPORT] } });
+    openScouting({ mine: { scouts: 3, out: [], reports: [WOOD_REPORT], left: [] } });
     const rows = within(await scoutsPanel()).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent?.includes(freeScoutWords))).toEqual([false, true, true]);
+  });
+
+  it("BG-220 (spec/19 Scouts): a scout back from a player who left the Premier League says so on his row, newest back first", async () => {
+    const left = { playerCode: PALMER, name: "Palmer", sentAt: now - 3 * DAY_MS };
+    openScouting({ mine: { scouts: 3, out: [], reports: [WOOD_REPORT, SAKA_REPORT], left: [left] } });
+    const rows = within(within(await scoutsPanel()).getByRole("list", { name: SCOUTS_TITLE })).getAllByRole("listitem");
+    expect(rows[0].textContent).toContain(reportInOnWords("Wood"));
+    expect(rows[1].textContent).toContain(backFromWords("Palmer"));
+    expect(rows[1].textContent).toContain(playerLeftWords);
+    expect(rows[2].textContent).toContain(reportInOnWords("Saka"));
   });
 
   it("lists the team's earlier reports under the scouts", async () => {
@@ -93,6 +107,22 @@ describe("the Scouts panel", () => {
 
     await userEvent.click(within(report).getByRole("button", { name: closeReportLabel }));
     expect(screen.queryByRole("region", { name: reportTitle("Wood") })).toBeNull();
+  });
+
+  it("Read › on the Leaders tab opens the report on Players, and Escape closes it", async () => {
+    openScouting({ mine: MINE });
+    await userEvent.click(await screen.findByRole("button", { name: scoutingTabWords.statRace }));
+    await userEvent.click(within(await scoutsPanel()).getByRole("button", { name: readNamedLabel("Wood", WOOD_REPORT.writtenAt) }));
+    expect(screen.getByRole("region", { name: reportTitle("Wood") })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Players" })).toBeTruthy();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("region", { name: reportTitle("Wood") })).toBeNull();
+  });
+
+  it("a player's name in a scout's line opens his card", async () => {
+    const app = openScouting({ mine: MINE });
+    await userEvent.click(within(await scoutsPanel()).getAllByRole("link", { name: "Palmer" })[0]);
+    expect(app.path()).toBe(playerCardPath(league.leagueId, PALMER));
   });
 
   it("Player card › opens his card", async () => {

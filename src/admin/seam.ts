@@ -4,19 +4,25 @@
 
 import type { FeedsReport } from "../../convex/admin/feeds";
 import type { PlatformSettings } from "../../convex/admin/platformSettings";
-import type { Availability, AvailabilityRow } from "../../convex/availability/availability";
-import type { Colours } from "../../convex/football/clubColours";
+import type { AvailabilityRow } from "../../convex/availability/availability";
+import type { Availability, SidelineKind } from "../../convex/shared/playerAvailability";
+import type { Colours } from "../../convex/football/clubs/clubColours";
 import type { GameweekMatch, MatchMoveLogRow } from "../../convex/gameweeks/matchMoves";
 import type { Area } from "../../convex/lineup/pitch";
-import type { FoundPlayerPositions, PositionsQueue } from "../../convex/positions/playerPositions";
+import type { FoundPlayerPositions, PlayerForAdmin, PositionsQueue } from "../../convex/positions/playerPositions";
 import type { ChangeThresholds } from "../../convex/positions/positionChanges";
 import type { ApproveMode } from "../../convex/positions/positions";
 import type { Position } from "../../convex/positions/positionTables";
+import type { SeasonGameweeks } from "../shared/openingGameweek";
 import type { Change } from "../shared/refusal";
 import type { Id } from "../../convex/_generated/dataModel";
-import type { WaitingAsk } from "../../convex/leagues/commissionerAsks";
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "../../convex/_generated/api";
+import type { DubiousGoalsSeam } from "./dubiousGoalsTab/seam";
+import type { TestLeagueSeam } from "./testLeague/seam";
+import type { TestGameweekSeam } from "./testGameweek/seam";
 
-export type { Availability, AvailabilityRow, FeedsReport, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PositionsQueue };
+export type { AvailabilityRow, FeedsReport, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PlayerForAdmin, PositionsQueue };
 
 export type AdminSeam = {
   /** The queue, the clubs and the approve mode, live (a hook): undefined while they load. */
@@ -24,6 +30,8 @@ export type AdminSeam = {
   /** The players whose name matches `text`, with their positions, live (a hook): undefined while
    *  they load, and none for blank text. */
   useFoundPlayers(text: string): readonly FoundPlayerPositions[] | undefined;
+  /** One player's positions and what they come from, live (a hook): undefined while they load. */
+  usePlayer(code: number): PlayerForAdmin | undefined;
   /** The feeds page's report, judged at the start of the current minute and again at each new
    *  one, live (a hook): undefined while it loads. */
   useFeeds(): FeedsReport | undefined;
@@ -44,24 +52,68 @@ export type AdminSeam = {
   /** Sets a club's two colours and its shirt's pattern (spec/15, #838). */
   setClubColours(code: number, colours: Colours): Change;
   /** Sets a player's availability by hand over the feed's, or null to go back to the feed's
-   *  (spec/06 Availability, #1209). */
-  setAvailability(code: number, availability: Availability | null): Change;
+   *  (spec/06 Availability, #1209); out with what keeps him out, injured or suspended (S06.16). */
+  setAvailability(code: number, availability: Availability | null, sidelineKind?: SidelineKind): Change;
   /** The site's own settings, live (a hook): undefined while they load (spec/15, #1555). */
   usePlatformSettings(): PlatformSettings | undefined;
   /** Saves every one of the site's settings together; one refused saves none. */
   savePlatformSettings(settings: PlatformSettings): Change;
-  /** The gameweek's matches with his moves of them, live (a hook): undefined while they load, and
-   *  for no gameweek (null) (#1417). */
-  useGameweekMatches(gameweek: number | null): readonly GameweekMatch[] | undefined;
+  /** The season's gameweeks and each one's first kick-off, live (a hook): undefined while they load. */
+  useGameweeks(): SeasonGameweeks | undefined;
+  /** The gameweek's matches with his moves of them, live (a hook): undefined while they load
+   *  (#1417). */
+  useGameweekMatches(gameweek: number): readonly GameweekMatch[] | undefined;
   /** His moves and clears, newest first, live (a hook): undefined while they load (spec/15). */
   useMatchMoveLog(): { rows: readonly MatchMoveLogRow[]; more: boolean } | undefined;
+  /** The men with no stats and those where Sportmonks differs from his figure, for the tab and each
+   *  match, live (a hook): undefined while they load (spec/07 S07.13, S07.17). */
+  useMatchMarks(): MatchMarks | undefined;
+  /** A match's goals and each side's men who played, live (a hook): undefined while it loads, and
+   *  for no match (null). */
+  useMatch(fixtureCode: number | null): PlayedMatch | undefined;
+  /** One man's figures in a match, Sportmonks', worked out and his, live (a hook): undefined while
+   *  they load (spec/07 S07.16, S07.17). */
+  usePlayerMatchStats(fixtureCode: number, playerCode: number): PlayerMatchStats | undefined;
+  /** Sets his figure for a man's stat in a match, standing over every later read (spec/07 S07.17). */
+  setMatchStat(fixtureCode: number, playerCode: number, stat: string, value: number): Change;
+  /** Clears his figure: Sportmonks' or the worked-out one counts again (spec/07 S07.17). */
+  clearMatchStat(fixtureCode: number, playerCode: number, stat: string): Change;
+  /** Gives the goal to another man on its side who had been on by then (spec/07 S07.18). */
+  moveGoal(fixtureCode: number, eventId: number, playerCode: number): Change;
+  /** Makes the goal an own goal by a man on the other side who had been on by then (S07.18). */
+  makeOwnGoal(fixtureCode: number, eventId: number, playerCode: number): Change;
+  /** Gives the goal back to Sportmonks' scorer (S07.18). */
+  giveGoalBack(fixtureCode: number, eventId: number): Change;
+  /** Ticks the goal as the winning goal, off the goal that had it (S07.11, S07.20). */
+  tickWinningGoal(fixtureCode: number, eventId: number): Change;
   /** Moves the match to `gameweek`, or with null clears his move (spec/07 `S07.9`): resolves with
    *  the warnings about the deadline it moved, or with the words saying why it was refused. */
   moveMatch(fixtureCode: number, gameweek: number | null): Promise<{ warnings: string[] } | string>;
-  /** Managers' asks to be commissioner of a league with none, oldest first, live (a hook):
-   *  undefined while they load (spec/01 S01.3). */
-  useCommissionerAsks(): { asks: readonly WaitingAsk[]; more: boolean } | undefined;
-  /** Approves the ask: its manager is the league's commissioner at once. */
-  approveAsk(askId: Id<"commissionerAsks">): Change;
-  refuseAsk(askId: Id<"commissionerAsks">): Change;
+  /** Whether this deployment has test mode on, live (a hook): undefined while it loads (spec/20
+   *  S20.25). */
+  useTestModeOn(): boolean | undefined;
+  /** Sets the gameweek's 15-minute deadline to `deadline`, moving its kickoffs (S20.26; #3081). */
+  setDeadline(gameweek: number, deadline: number): Change;
+  /** Brings the next gameweek not yet begun to its deadline now, so its lineups lock (S20.26;
+   *  #3082): resolves with the gameweek moved, or with the words saying why it was refused. */
+  nextDeadline(): Promise<number | string>;
+  /** The leagues test mode's league pickers offer (a reset, the next waiver run), by name, and
+   *  whether there were more than these, live (a hook): undefined while they load (S20.26; #3074). */
+  useTestLeagues(): TestLeagues | undefined;
+  /** Resets the league to before its draft: its managers and settings stay (S20.26; #3074). */
+  resetLeague(leagueId: Id<"leagues">): Change;
+  /** Runs the league's waivers as at its next run time (S20.26; #3083): resolves with that run
+   *  time, null for a league with none, or with the words saying why it was refused. */
+  nextWaiverRun(leagueId: Id<"leagues">): Promise<number | null | string>;
+  /** The goals the assist rules can't be sure of, and settling them (spec/24 S24.16 to S24.21). */
+  dubiousGoals: DubiousGoalsSeam;
+  /** Seeding a test league and signing in as its bots (S20.27, S20.28). */
+  testLeague: TestLeagueSeam;
+  /** Playing the next gameweek, and ending the one under way (S20.46 to S20.48, S20.50). */
+  testGameweek: TestGameweekSeam;
 };
+
+export type TestLeagues = FunctionReturnType<typeof api.admin.testMode.leagues>;
+export type MatchMarks = FunctionReturnType<typeof api.admin.matchStatReads.tabMarks>;
+export type PlayedMatch = FunctionReturnType<typeof api.admin.matchStatReads.matchOf>;
+export type PlayerMatchStats = FunctionReturnType<typeof api.admin.matchStatReads.playerStatsOf>;

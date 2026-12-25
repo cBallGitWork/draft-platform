@@ -8,6 +8,7 @@ import { expect, vi } from "vitest";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { LEAGUES_TITLE } from "../../../src/leagues/words";
 import type { Id } from "../../../convex/_generated/dataModel";
+import type { LetterOffer } from "../../../convex/trades/letterOffer";
 import type { LetterSummary } from "../../../convex/mail/mail";
 import { switchableLeagues } from "../../../convex/leagues/lastLeague";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
@@ -17,6 +18,7 @@ import { fakeFeedback } from "./feedback.harness";
 import type { AuthActions, Session } from "../../../src/signIn/seam";
 import type { TopBarState } from "../../../src/frame/topBar/topBarState";
 import { fakeGameweeks } from "./gameweeks.harness";
+import { fakeGuide } from "./guide.harness";
 import { fakeJoining, type JoiningData } from "./joining.harness";
 import type { LeaguesSeam } from "../../../src/leagues/seam";
 import type { MailSeam } from "../../../src/mail/seam";
@@ -32,7 +34,7 @@ import { fakeScouting } from "./scouting.harness";
 import { fakeDraft } from "./draft.harness";
 import { fakeTrades } from "./trades.harness";
 import { fakeHome } from "./home.harness";
-import { fakePremierLeague } from "./premierLeague.harness";
+import { fakeCompetition } from "./competition.harness";
 import { fakeTable } from "./table.harness";
 import { MY_TEAM_NAME } from "./teams.harness";
 import { LEAGUE_NAME } from "../convex/leagues.harness";
@@ -41,13 +43,13 @@ export const visitor: Session = { signedIn: false };
 
 /** What a person with these roles may do in a league, as the server's powersIn sends it (pinned
  *  in tests/convex/leagues/myLeagues.test.ts), so a fake league's powers follow its roles. */
-function powersOf(roles: LeagueSummary["roles"], admin: boolean): LeagueSummary["powers"] {
+function powersOf(roles: LeagueSummary["roles"], admin: boolean, settingUp = false): LeagueSummary["powers"] {
   const names = admin || roles.includes("commissioner");
-  return { names, runs: names || roles.includes("co-commissioner") };
+  return { names, runs: names || settingUp || roles.includes("co-commissioner") };
 }
 /** `leagues` with the powers the server would send this person in each. */
 const withPowers = (leagues: readonly LeagueSummary[], admin: boolean) =>
-  leagues.map((summary) => ({ ...summary, powers: powersOf(summary.roles, admin) }));
+  leagues.map((summary) => ({ ...summary, powers: powersOf(summary.roles, admin, summary.settingUp) }));
 
 /** A league as signIn/account:signedInAs sends it, for `manager`, who runs Team 1 in it. */
 export const league: LeagueSummary = {
@@ -72,7 +74,7 @@ export const miniBeta: LeagueSummary = {
   teamName: null,
 };
 
-const signedIn = { signedIn: true, email: "manager@example.com", isAdmin: false } as const;
+const signedIn = { signedIn: true, email: "manager@example.com", displayName: "manager", emailsOff: [], isAdmin: false } as const;
 /** Of `leagues`, those the switcher offers, by the server's own rule. */
 const switchableIdsOf = (leagues: readonly LeagueSummary[]) => switchableLeagues(leagues).map((each) => each.leagueId);
 /** A manager in these leagues, the app in the first. Each league's powers follow its roles. */
@@ -127,6 +129,11 @@ function fakeAuth() {
   return {
     requestSignInLink: vi.fn<AuthActions["requestSignInLink"]>(async () => LINK_REPLY),
     signOut: vi.fn<AuthActions["signOut"]>(async () => {}),
+    changeDisplayName: vi.fn<AuthActions["changeDisplayName"]>(async () => null),
+    switchEmail: vi.fn<AuthActions["switchEmail"]>(async () => null),
+    deleteAccount: vi.fn<AuthActions["deleteAccount"]>(async () => null),
+    changeEmail: vi.fn<AuthActions["changeEmail"]>(async () => null),
+    confirmEmailChange: vi.fn<AuthActions["confirmEmailChange"]>(async () => null),
   };
 }
 
@@ -141,12 +148,15 @@ const fakeLeagues = () => ({
 
 /** Mail holding `letters`, whose letter to the league is sent, unless a test says otherwise;
  *  `loading` keeps the letters still on their way (undefined). A test can see which screens read
- *  the letters through `useLetters`. */
-const fakeMail = (letters: readonly LetterSummary[], loading: boolean) => ({
-  useLetters: vi.fn<MailSeam["useLetters"]>(() => (loading ? undefined : letters)),
+ *  the letters through `useLetters`; `offer` is the open trade offer any letter links to; `older`
+ *  opens the page under the letters, null with none, and `tryAgain` is there when that page failed. */
+const fakeMail = (letters: readonly LetterSummary[], loading: boolean, offer: LetterOffer | null, older: (() => void) | null, tryAgain?: () => void) => ({
+  useLetters: vi.fn<MailSeam["useLetters"]>(() => (loading ? undefined : tryAgain ? { letters, older, tryAgain } : { letters, older })),
+  useOffer: vi.fn<MailSeam["useOffer"]>(() => offer),
   open: vi.fn<MailSeam["open"]>(async () => {}),
   writeToLeague: vi.fn<MailSeam["writeToLeague"]>(async () => null),
   askToBeCommissioner: vi.fn<MailSeam["askToBeCommissioner"]>(async () => null),
+  voteOnAsk: vi.fn<MailSeam["voteOnAsk"]>(async () => null),
 });
 
 /** The seams faked straight from a test's data, by the name both the set-up and ShellApp give
@@ -161,12 +171,13 @@ const FAKES = {
   home: fakeHome,
   myTeam: fakeMyTeam,
   matchup: fakeMatchup,
-  premierLeague: fakePremierLeague,
+  competition: fakeCompetition,
   admin: fakeAdmin,
   feedback: fakeFeedback,
   patches: fakePatches,
   draft: fakeDraft,
   trades: fakeTrades,
+  guide: fakeGuide,
 };
 type Faked = typeof FAKES;
 type FakedSeams = { [K in keyof Faked]: ReturnType<Faked[K]> };
@@ -182,29 +193,33 @@ export type AppSetUp = {
   topBar?: TopBarState;
   letters?: readonly LetterSummary[];
   mailLoading?: boolean;
+  offer?: LetterOffer | null;
+  olderLetters?: () => void;
+  /** Mail's Try again, as when the page Older opened couldn't be read. */
+  olderFailed?: () => void;
   joining?: JoiningData;
 } & { [K in keyof Faked]?: Parameters<Faked[K]>[0] };
 
 /** The app opened at `path` for `session`, set up as `setUp` says: where it is, the fake sign-in,
  *  league, Mail, joining and gameweeks seams and each seam in FAKES, and a way to change the
- *  session as signing in or out, or a league changing, would. */
+ *  session as signing in or out, or a league changing, would, and the top bar as its reads loading would. */
 export function openApp(path: string, session: Session, setUp: AppSetUp = {}) {
-  const { topBar = { unreadMail: 0, next: null }, letters = [], mailLoading = false, joining: joiningData = {} } = setUp;
+  const { topBar = { unreadMail: 0, next: null }, letters = [], mailLoading = false, offer = null, olderLetters = null, olderFailed, joining: joiningData = {} } = setUp;
   const history = createMemoryHistory({ initialEntries: [path] });
   const auth = fakeAuth();
   const leagues = fakeLeagues();
-  const mail = fakeMail(letters, mailLoading);
+  const mail = fakeMail(letters, mailLoading, offer, olderLetters, olderFailed);
   const joining = fakeJoining(joiningData, LINK_REPLY);
   const gameweeks = fakeGameweeks();
   const seams = fakeSeams(setUp);
-  const app = (current: Session) => (
+  const app = (current: Session, bar: TopBarState = topBar) => (
     <ShellApp
       session={current}
       auth={auth}
       leagues={leagues}
       mail={mail}
       joining={joining}
-      topBar={topBar}
+      topBar={bar}
       gameweeks={gameweeks}
       {...seams}
       history={history}
@@ -221,6 +236,7 @@ export function openApp(path: string, session: Session, setUp: AppSetUp = {}) {
     path: () => history.location.pathname,
     search: () => history.location.search,
     becomes: (next: Session) => view.rerender(app(next)),
+    topBarBecomes: (bar: TopBarState) => view.rerender(app(session, bar)),
   };
 }
 

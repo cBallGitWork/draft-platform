@@ -8,11 +8,13 @@ import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { TradeRules } from "../../../convex/rules/leagueRulesShape";
 import { REVIEW_MS } from "../../../convex/trades/tradeLimits";
-import { changeEveryRules, rulesRevision } from "./leagueRules.harness";
+import { DAY_MS } from "../../../convex/shared/time";
+import { changeEveryRules, KICKS_OFF_IN, rulesRevision } from "./leagueRules.harness";
 import { tradesOf } from "./screenReads.harness";
 import { pendingJobs } from "./test.harness";
 import { draftSteps } from "./draft.harness";
 import { actingAs, COMMISSIONER, teamName, type TestConvex, ANN, BOB } from "./leagues.harness";
+import { availabilityIs } from "./lineupSquad.harness";
 import { ANNS_FIRST_DROP, PALMER, RICE, SAKA, waiverLeague } from "./waivers.harness";
 
 export { ANNS_FIRST_DROP, PALMER, RICE, SAKA };
@@ -99,6 +101,14 @@ export async function tradeLeague() {
       }
     },
     subjectsTo: async (email: string) => (await w.lettersTo(email)).map(({ subject }) => subject),
+    /** On to a day before gameweek NEXT's deadline, then the league's deadline letters filed, as the
+     *  cron asks. The clock is set, never advanced, so no scheduled timer fires. */
+    deadlineLettersDue: async () => {
+      vi.setSystemTime(Date.now() + KICKS_OFF_IN - DAY_MS);
+      await t.mutation(internal.mail.deadlineLetter.fileLeague, { leagueId });
+    },
+    /** `code`'s availability, as the feed or the admin set it. */
+    playerIs: (code: number, availability: "doubtful" | "out") => availabilityIs(t, code, availability),
   };
 }
 export type TradeLeague = Awaited<ReturnType<typeof tradeLeague>>;

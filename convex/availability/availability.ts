@@ -2,54 +2,17 @@ import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { adminOf } from "../shared/leagueAccess";
-import { clubByCode, heldPlayerByCode } from "../shared/players";
+import { availabilityFrom, settingOf } from "../shared/playerAvailability";
+import { clubByCode, heldPlayerByCode } from "../football/clubs/players";
 import { positionsNow, type PositionsNow } from "../positions/playerPositions";
 import { EVERY_LEAGUE } from "../positions/positionSettings";
-import { availability, position } from "../schema";
+import { availability, position, sidelineKind } from "../schema";
 
 // A player's availability (spec/06, Availability): out, doubtful or available, our own, so it
-// scales past the Premier League. The feed fills it through the football layer (for the Premier
-// League, FPL's flags: `mapFpl` in football/fpl/fpl.ts), and the admin can set it by hand over the
-// feed, then clear it back (spec/15: the admin always has the option). The auto team reads only
-// `availabilityOf` (spec/09).
-
-export type Availability = Infer<typeof availability>;
-
-/** What a feed sends with no flag on him, and what a row from before availability holds until the
- *  next football sync fills it. */
-const UNFLAGGED: Availability = "available";
-
-const playerAvailability = v.object({
-  /** What counts: the admin's, if he has set one, else the feed's. */
-  availability,
-  feed: availability,
-  /** The admin's, or null while he has set none. */
-  set: v.union(availability, v.null()),
-});
-export type PlayerAvailability = Infer<typeof playerAvailability>;
-
-/** His availability now. A player the football sync doesn't hold is data gone wrong, so it throws. */
-export async function availabilityOf(ctx: QueryCtx, code: number): Promise<PlayerAvailability> {
-  const player = await heldPlayerByCode(ctx, code, `No player with code ${code} is held, so he has no availability`);
-  return availabilityFrom(player, await settingOf(ctx, code));
-}
-
-/** His availability from his row and the admin's setting for him, null for none. */
-function availabilityFrom(player: Pick<Doc<"players">, "availability">, setting: Pick<Doc<"availabilitySettings">, "availability"> | null): PlayerAvailability {
-  const feed = player.availability ?? UNFLAGGED;
-  const set = setting?.availability ?? null;
-  return { availability: set ?? feed, feed, set };
-}
-
-/** His availability, the feed's and the admin's, for the admin. */
-export const ofPlayer = query({
-  args: { code: v.number() },
-  returns: playerAvailability,
-  handler: async (ctx, { code }) => {
-    await adminOf(ctx);
-    return availabilityOf(ctx, code);
-  },
-});
+// scales past the Premier League. The feed fills it through the football layer (Sportmonks' open
+// injuries and suspensions: football/feed/sportmonks.ts), and the admin can set it by hand over the
+// feed, then clear it back (spec/15: the admin always has the option). This is the admin's side; what
+// every feature reads is shared/playerAvailability.ts.
 
 /** A player as the admin dashboard's Availability tab shows him (the approved auto-team picture):
  *  his name, club and positions, what the feed says and what the admin set, null for none. */
@@ -60,6 +23,8 @@ const adminRow = v.object({
   positions: v.array(position),
   feed: availability,
   set: v.union(availability, v.null()),
+  /** What keeps him out by the admin's pick, null unless he set him out (S06.16). */
+  setKind: v.union(sidelineKind, v.null()),
 });
 export type AvailabilityRow = Infer<typeof adminRow>;
 
@@ -71,8 +36,8 @@ async function adminRowOf(
   positionsOf: PositionsNow,
 ): Promise<AvailabilityRow> {
   const player = await heldPlayerByCode(ctx, code, `No player with code ${code} is held, so his availability can't be shown`);
-  const { feed, set } = availabilityFrom(player, setting);
-  return { code, name: player.name, clubShortName: (await clubByCode(ctx, player.clubCode)).shortName, positions: await positionsOf(code), feed, set };
+  const { feed, set, setKind } = availabilityFrom(player, setting);
+  return { code, name: player.name, clubShortName: (await clubByCode(ctx, player.clubCode)).shortName, positions: await positionsOf(code), feed, set, setKind };
 }
 
 /** Every player the admin has set by hand over the feed, by name, for the Availability tab. */
@@ -99,28 +64,25 @@ export const forAdmin = query({
 });
 
 /** Sets his availability by hand over the feed's, until cleared with null, which brings the
- *  feed's back. */
+ *  feed's back. Out takes what keeps him out, injured or suspended, injured where none is given
+ *  (S06.16); any other availability takes none. */
 export const set = mutation({
-  args: { code: v.number(), availability: v.union(availability, v.null()) },
+  args: { code: v.number(), availability: v.union(availability, v.null()), sidelineKind: v.optional(sidelineKind) },
   returns: v.null(),
-  handler: async (ctx, { code, availability: given }) => {
+  handler: async (ctx, { code, availability: given, sidelineKind: kind }) => {
     await adminOf(ctx);
+    if (kind !== undefined && given !== "out") throw new Error(`Only a player set out has an injury or suspension, never one set ${given ?? "back to the feed's"}`);
     await heldPlayerByCode(ctx, code, `No player with code ${code} is held, so his availability can't be set`);
     const row = await settingOf(ctx, code);
+    const outFor = given === "out" ? (kind ?? "injury") : undefined;
     if (given === null) {
       if (row !== null) await ctx.db.delete("availabilitySettings", row._id);
     } else if (row === null) {
-      await ctx.db.insert("availabilitySettings", { code, availability: given });
+      await ctx.db.insert("availabilitySettings", { code, availability: given, sidelineKind: outFor });
     } else {
-      await ctx.db.patch("availabilitySettings", row._id, { availability: given });
+      // Undefined takes off a kind he had while out.
+      await ctx.db.patch("availabilitySettings", row._id, { availability: given, sidelineKind: outFor });
     }
     return null;
   },
 });
-
-function settingOf(ctx: QueryCtx, code: number) {
-  return ctx.db
-    .query("availabilitySettings")
-    .withIndex("by_code", (q) => q.eq("code", code))
-    .unique();
-}

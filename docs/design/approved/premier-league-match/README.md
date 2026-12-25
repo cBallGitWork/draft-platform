@@ -11,8 +11,8 @@ Arsenal 2–1 Chelsea at 67', as Saka Potatoes' manager sees it, with Saka picke
   stats and the Commentary in a column on the right.
 - `1440-pitch.png`: Overview, Pitch. Both lineups on one pitch, with each side's men who went off
   and its substitutes beside it.
-- `1440-player-stats.png`: Player stats, Stats. Each man's stats for the match, and the Shots panel
-  under them.
+- `1440-player-stats.png`: Player stats, Stats. Each man's stats for the match, ShB, HW and BCM
+  after SoT; no Shots panel (redrawn 10 Dec 2026).
 - `1440-player-stats-points.png`: Player stats, Points. The same table with the points each stat
   earned him.
 - `1440-highlights.png`: Highlights, after full time. The match's YouTube highlights, and its
@@ -36,7 +36,8 @@ Arsenal 2–1 Chelsea at 67', as Saka Potatoes' manager sees it, with Saka picke
   switch on Player stats, and a shot map with each shot's xG. The shot map was later dropped:
   Sportmonks sends no shot's position or xG, so each man's row on Player stats has his shots
   blocked, hit woodwork and big chances missed instead ("Shot counts instead", Craig, 17 Nov 2026;
-  spec/10 S10.8). The pictures still show the Shots panel, which the build leaves out.
+  spec/10 S10.8). Redrawn without the Shots panel on 10 Dec 2026 (#2756). Craig, shown that FPL's
+  live feed sends each player's gameweek xG for free, chose "No xG": shot counts only.
 - Live points carry a small grey "prov." until the gameweek's points are final.
 - "Oh highlights tab too for YouTube connection?": a Highlights tab with the match's YouTube
   highlights. Craig approved its picture the same day: "Yes, approve".

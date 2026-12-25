@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { feedbackRefusals } from "../../../convex/feedback/feedback";
 import { FEEDBACK_MAX, FEEDBACK_SHOWN } from "../../../convex/feedback/feedbackLimits";
+import { JOIN_PATH, joinPath } from "../../../convex/joining/joiningShared";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { ADMIN_FEEDBACK_PATH, ADMIN_FEEDS_PATH } from "../../../src/admin/paths";
 import {
@@ -22,7 +23,7 @@ import {
 } from "../../../src/admin/words";
 import { FEEDBACK_PATH } from "../../../src/feedback/paths";
 import type { FeedbackList } from "../../../src/feedback/seam";
-import { FEEDBACK_TITLE, feedbackHint, feedbackLinkWords, messageLabel, sendWords, sentWords } from "../../../src/feedback/words";
+import { FEEDBACK_TITLE, feedbackHint, feedbackLinkWords, messageLabel, sendFailedWords, sendWords, sentWords } from "../../../src/feedback/words";
 import { TABLE_PATH } from "../../../src/frame/menu";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
@@ -31,11 +32,12 @@ import { descriptionOf } from "../../support/src/describedBy";
 import { admin, commissioner, expectSentToLeagues, manager, newcomer, openApp, visitor } from "../../support/src/shell.harness";
 
 const SENT_AT = Date.parse("2026-10-24T20:00:00Z");
-const entry = (number: number, from: string, message: string, read = false): FeedbackList["entries"][number] => ({
+const entry = (number: number, from: string, message: string, read = false, page: string | null = null): FeedbackList["entries"][number] => ({
   feedbackId: `feedback-${number}` as Id<"feedback">,
   from,
   at: SENT_AT - number * MINUTE_MS,
   message,
+  page,
   read,
 });
 
@@ -57,6 +59,40 @@ describe("the Feedback link", () => {
     expect(app.path()).toBe(FEEDBACK_PATH);
   });
 
+  it("S15.16: the message sent carries the address of the page the link was followed from", async () => {
+    const page = `${TABLE_PATH}?view=form`;
+    const app = openApp(page, manager);
+    await userEvent.click(await screen.findByRole("link", { name: feedbackLinkWords }));
+    await userEvent.type(box(), "The form column is blank.");
+    await userEvent.click(screen.getByRole("button", { name: sendWords }));
+    expect(app.feedback.send).toHaveBeenCalledWith("The form column is blank.", page);
+  });
+
+  it("S15.16: followed again from Feedback itself, it keeps the page Feedback came from", async () => {
+    const app = openApp(TABLE_PATH, manager);
+    await userEvent.click(await screen.findByRole("link", { name: feedbackLinkWords }));
+    await userEvent.click(screen.getByRole("link", { name: feedbackLinkWords }));
+    await userEvent.type(box(), "Still blank.");
+    await userEvent.click(screen.getByRole("button", { name: sendWords }));
+    expect(app.feedback.send).toHaveBeenCalledWith("Still blank.", TABLE_PATH);
+  });
+
+  it("S15.18: followed from an invite link, it sends the page without the invite's token", async () => {
+    const app = openApp(joinPath("secret-token"), manager);
+    await userEvent.click(await screen.findByRole("link", { name: feedbackLinkWords }));
+    expect(app.path()).toBe(FEEDBACK_PATH);
+    await userEvent.type(box(), "The invite looks odd.");
+    await userEvent.click(screen.getByRole("button", { name: sendWords }));
+    expect(app.feedback.send).toHaveBeenCalledWith("The invite looks odd.", JOIN_PATH);
+  });
+
+  it("S15.18: a page in Feedback's own address is kept only as a report keeps it", async () => {
+    const app = openApp(`${FEEDBACK_PATH}?page=${encodeURIComponent(joinPath("secret-token"))}`, manager);
+    await userEvent.type(await screen.findByRole("textbox", { name: messageLabel }), "Typed.");
+    await userEvent.click(screen.getByRole("button", { name: sendWords }));
+    expect(app.feedback.send).toHaveBeenCalledWith("Typed.", JOIN_PATH);
+  });
+
   it("a visitor is sent to sign in", async () => {
     const app = openApp(FEEDBACK_PATH, visitor);
     await waitFor(() => expect(app.path()).toBe(SIGN_IN_PATH));
@@ -71,7 +107,7 @@ describe("sending", () => {
     expect(status.textContent).toBe("");
     await userEvent.click(screen.getByRole("button", { name: sendWords }));
 
-    expect(app.feedback.send).toHaveBeenCalledWith("The table looks wrong.");
+    expect(app.feedback.send).toHaveBeenCalledWith("The table looks wrong.", undefined);
     await waitFor(() => expect(status.textContent).toBe(sentWords));
     expect(screen.getByRole("status")).toBe(status);
     expect(box()).toHaveProperty("value", "");
@@ -80,6 +116,12 @@ describe("sending", () => {
   it("the box is described by its hint, for screen readers", async () => {
     openApp(FEEDBACK_PATH, manager);
     expect(descriptionOf(await screen.findByRole("textbox", { name: messageLabel }))).toBe(feedbackHint);
+  });
+
+  it("S15.19: the hint says what's sent goes on the public bug list under the team's name", async () => {
+    openApp(FEEDBACK_PATH, manager);
+    expect(await screen.findByText(feedbackHint)).toBeTruthy();
+    expect(feedbackHint).toMatch(/public bug list under your team's name/);
   });
 
   it("the server's refusal is said in the alert strip, and what was typed stays", async () => {
@@ -94,6 +136,20 @@ describe("sending", () => {
   });
 });
 
+describe("a send that fails (#2306)", () => {
+  // The live seam answers a failed send with sendFailedWords (liveFeedback.test.tsx).
+  it("UI-131 (spec/12 The frame, the alert strip): plain words say the send failed, and what was typed stays to send again", async () => {
+    const app = openApp(FEEDBACK_PATH, manager);
+    app.feedback.send.mockResolvedValue(sendFailedWords);
+    await userEvent.type(await screen.findByRole("textbox", { name: messageLabel }), "Scores look wrong");
+    await userEvent.click(screen.getByRole("button", { name: sendWords }));
+
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", sendFailedWords);
+    expect(screen.queryByText(sentWords)).toBeNull();
+    expect(box()).toHaveProperty("value", "Scores look wrong");
+  });
+});
+
 describe("the admin's Feedback tab", () => {
   const openList = (list: FeedbackList) => openApp(ADMIN_FEEDBACK_PATH, admin, { feedback: { list } });
 
@@ -105,6 +161,13 @@ describe("the admin's Feedback tab", () => {
       `ann@example.com${whenWords(SENT_AT - MINUTE_MS)}${markRead}${remove}Newest.\nTwo lines.`,
       `bob@example.com${whenWords(SENT_AT - 2 * MINUTE_MS)}${markRead}${remove}Older.`,
     ]);
+  });
+
+  it("S15.16: each message shows the page it was sent from beside the time, and one with none shows neither a blank nor a guess", async () => {
+    openApp(ADMIN_FEEDBACK_PATH, admin, { feedback: { list: { entries: [entry(1, "ann@example.com", "Blank column.", false, "/table?view=form"), entry(2, "bob@example.com", "Old.")], more: false } } });
+    const page = await screen.findByText("/table?view=form");
+    expect(page.previousElementSibling?.textContent).toBe(whenWords(SENT_AT - MINUTE_MS));
+    expect(screen.getByText(whenWords(SENT_AT - 2 * MINUTE_MS)).nextElementSibling?.querySelector("button")).toBeTruthy();
   });
 
   it("S15.7: a message marked read says so, and has no Mark read", async () => {

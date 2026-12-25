@@ -1,27 +1,17 @@
 import { describe, expect, test } from "vitest";
-import { codesByOpta } from "../../../convex/football/feedIds";
-import { fplStatLines } from "../../../convex/football/fpl/fplLive";
-import { mergeStats } from "../../../convex/stats/matchRecords";
-import { plStatLines } from "../../../convex/football/premierLeague/plMatch";
-import { FULL_STATS, hullEvertonReads, MATCH, recordedGw6, recordedPlFixture } from "../../support/recorded/gw6.payloads";
+import { COYLE, recordedLineOf, recordedLines } from "../../support/convex/teamPoints.harness";
 import { withOwnStats } from "../../../convex/scoring/ownStats";
 import { scoreMatch } from "../../../convex/scoring/scoring";
-import type { MatchStats } from "../../../convex/scoring/values";
 import { centreOf, TACKLES_AND_CLEARANCES } from "../../support/convex/scoring.example";
 import { validateScoringSet, type OwnStat, type ScoringSet } from "../../../convex/scoring/scoringSet";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
+import { ASSISTS, CLEAN_SHEETS, GOALS, KEY_PASSES, TACKLES_WON } from "../../../convex/scoring/statKeys";
 
 // The site's own stats (#112, spec/14 Own stats): catalogue stats added up with weights, scored
 // like any category, whole actions only under whole points only; and the placeholder catalogue.
 
-const gw6 = recordedGw6();
-const plLines = plStatLines(recordedPlFixture(MATCH.hullEverton.pl), hullEvertonReads(gw6), codesByOpta(gw6.fpl.bootstrap.elements)).lines;
-const fplLines = fplStatLines(gw6.fpl.live, gw6.fpl.bootstrap.elements, gw6.fpl.fixtures);
-/** Hull's right back: one tackle won and one clearance, by the Premier League's count. */
-const coyle: MatchStats = {
-  ...fplLines.find((line) => line.playerCode === FULL_STATS.coyle.code)!.stats,
-  ...plLines.find((line) => line.playerCode === FULL_STATS.coyle.code)!.stats,
-};
+/** Hull's right back: one tackle won and one clearance. */
+const coyle = recordedLineOf(COYLE);
 
 const setWith = (ownStats: OwnStat[], wholePointsOnly = false): ScoringSet => ({
   rules: [{ shape: "perAction", stat: TACKLES_AND_CLEARANCES.stat, values: { all: 1 } }],
@@ -85,7 +75,7 @@ describe("refused, with the reason", () => {
 });
 
 test("an own stat named as a catalogue stat now is, saved before, still scores: only a save refuses it (#212)", () => {
-  const clash = { ...TACKLES_AND_CLEARANCES, name: "Won tackle", shortCode: "WT" };
+  const clash = { ...TACKLES_AND_CLEARANCES, name: "Won tackle", shortCode: "Tkl" };
   expect(scoreMatch(coyle, setWith([clash]), centreOf("defence")).total).toBe(1.5);
 });
 
@@ -109,21 +99,25 @@ describe("the catalogue, placeholders for now (spec/14)", () => {
     expect(STAT_CATALOGUE.every((entry) => entry.name.trim() && entry.shortCode.trim())).toBe(true);
   });
 
+  test("S14.30: the dense tables' codes are spec/14's own (G, A, CS, KP, Tkl)", () => {
+    const codeOf = (stat: string) => STAT_CATALOGUE.find((entry) => entry.stat === stat)?.shortCode;
+    expect([GOALS, ASSISTS, CLEAN_SHEETS, KEY_PASSES, TACKLES_WON].map(codeOf)).toEqual(["G", "A", "CS", "KP", "Tkl"]);
+  });
+
+  test("S14.17: no two catalogue stats share a short code, case and spaces aside", () => {
+    const keys = STAT_CATALOGUE.map((entry) => entry.shortCode.replace(/\s/g, "").toLowerCase());
+    expect(keys.filter((key, index) => keys.indexOf(key) !== index)).toEqual([]);
+  });
+
   test("no key holds a colon: that namespace is the own stats' (#136)", () => {
     expect(STAT_CATALOGUE.map((entry) => entry.stat).filter((stat) => stat.includes(":"))).toEqual([]);
   });
 
-  test("it holds every stat the recorded match's merged records hold, and never FPL's points", () => {
+  test("it holds every stat the recorded match's records hold, and never FPL's points", () => {
     const keys = new Set(STAT_CATALOGUE.map((entry) => entry.stat));
-    const players = new Set([...fplLines, ...plLines].filter((line) => line.fixtureCode === MATCH.hullEverton.code).map((line) => line.playerCode));
-    expect(players.size).toBe(40);
-    const held = new Set<string>();
-    for (const player of players) {
-      const stats = (lines: typeof plLines) => lines.find((line) => line.playerCode === player && line.fixtureCode === MATCH.hullEverton.code)?.stats;
-      for (const stat of Object.keys(mergeStats(stats(fplLines), stats(plLines)))) held.add(stat);
-    }
-    // Where he lined up, and whether he played, are about the match, not stats to score.
-    for (const notAStat of ["formation_place", "played"]) held.delete(notAStat);
+    expect(recordedLines).toHaveLength(40);
+    const held = new Set(recordedLines.flatMap(({ stats }) => Object.keys(stats)));
+    expect(held.size).toBeGreaterThan(20);
     expect([...held].filter((stat) => !keys.has(stat))).toEqual([]);
     for (const points of ["bonus", "bps", "total_points", "in_dreamteam"]) expect(keys).not.toContain(points);
   });

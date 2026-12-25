@@ -1,7 +1,7 @@
 import type { PositionMark } from "../tactics/positionMarks";
 import { ColumnHeads } from "../../ui/ColumnHeads";
 import { PanelNote } from "../../ui/Panel";
-import { PositionCodes } from "../../ui/PositionCodes";
+import { PositionChipRow } from "../../ui/PositionChip";
 import { MatchMark } from "../SquadCells";
 import { PlayerCell, PlayerRow, squadCellClass, type Row } from "./SquadTable";
 import { blankWeekWords, noScheduleWords, scheduleGameweekWords, scheduleTableLabel, squadColumns } from "./words";
@@ -42,7 +42,7 @@ export function ScheduleTable({
           {rows.map((player) => (
             <PlayerRow key={player.code} code={player.code} isSelected={selected === player.code} onSelect={onSelect}>
               <td className={`${classOf("positions")} whitespace-nowrap`}>
-                <PositionCodes positions={player.positions} spaced />
+                <PositionChipRow positions={player.positions} />
               </td>
               <PlayerCell
                 className={classOf("player")}

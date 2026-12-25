@@ -41,8 +41,8 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   same back two and middle three, two central attacking midfielders and three central forwards
   (Craig, 4 Nov 2026: "yes").
 - A starter leaves the pitch only by swapping with a bench player, so the eleven stay eleven. A
-  refused move says why in the line under the toolbar where "Lineup saved" shows (Craig,
-  4 Nov 2026, "yes" to Claude's recommendation).
+  refused move says why in the toolbar's row (Craig, 4 Nov 2026, "yes" to Claude's
+  recommendation; its place from the picture he approved, 2 Dec 2026). `S05.74`
 - Classic formations are famous sides' formations, each a league rule like a preset, which the ready-made
   rules carry. A classic formation sets its shape, every slot's role and its team instructions, which
   Claude drafts and Craig edits (Craig, 1 Nov 2026). They include Keegan's Newcastle
@@ -82,6 +82,8 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   (25 Oct 2026).
 - Each area's minimum and maximum are league rules. There are no defaults yet: leagues get a lot
   of freedom.
+- An area's maximum is a number from its minimum to 11, and 11 shows as "no max" (Craig, 8 Dec
+  2026, review-gaps grill, #3028). `S05.65`
 - A lineup rolls over to the next gameweek if the manager doesn't touch it.
 - A team has a lineup from the moment it has its squad: "you don't save to create, you save to
   edit". The first is a 4-4-2 filled in draft selection order, each slot by the first player
@@ -94,6 +96,15 @@ Feature 5 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   "or find a legal formatin with 2 defenders"; then, 1 Nov 2026, on which shapes: "just the first
   that works from our preset list"; #866). Only if none fits does a slot stay empty: it
   scores nothing, and never makes the lineup illegal or switches the auto team on. `S05.49`
+- A player with no position can't be started, in any league, and auto-subs never bring him on: "A
+  player can't be available for selection by anyone until he has a position" (Craig, 2 Dec 2026,
+  #2801). Already in a squad, "he stays in the squad, on the bench. He can't be started, auto-subs
+  never bring him on, he can be dropped" (Craig, 10 Dec 2026). `S05.69`
+- A starter who loses his only position (in a classic league, his line) before the deadline, and is
+  still in the eleven when it passes, counts as not playing: auto-subs cover him, as for any
+  starter who didn't play. Ann starts Spurs' new striker on Friday, the admin takes his only
+  position away on Saturday morning, and she doesn't log in: her first bench player who fits comes
+  on (Craig, 23 Dec 2026, on #3295: "yes" to Claude's recommendation). `S05.71`
 
 ## Moving players
 
@@ -103,23 +114,36 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
   would break the area limits stays unlit. Tap a lit player to swap them, or drag him onto one.
   There are no empty cells to move into: presets only (Craig, 1 Nov 2026).
 - While a player is picked up, each lit starter's chip shows the picked-up player's stars for the
-  role he would land on in that slot, marked as his, and goes back to the starter's own stars when
-  he is put down. The pitch only: the Selection table keeps each row's own Role fit (Craig, 7 Nov
-  2026, on #11: "a" to all three). `S05.9`
+  role he would land on in that slot, marked as his, and goes back to the starter's role when
+  he is put down (the picture approved 2 Dec 2026). The pitch only: the Selection table keeps each row's own Suits (Craig, 7 Nov
+  2026, on #11: "a" to all three; "Role fit" renamed "Suits" on every screen, Craig, 10 Dec 2026, on
+  #3154). `S05.9`
 - When a starter is picked up, each lit bench player's stars for that starter's slot (the role he
   would land on there) show on his bench row in the Selection table, beside his name, and nowhere
-  on the pitch. His Role fit column stays his own (Craig, 7 Nov 2026, on #11: "b nowhere on pitch
+  on the pitch. His Suits column stays his own (Craig, 7 Nov 2026, on #11: "b nowhere on pitch
   view, just on row"). `S05.15`
 - Dropping a player on another swaps them, starter for starter or bench for starter. Each lands on
   the role he has the most stars for in his new slot (Roles).
 - The lineup saves itself after each valid move. A line by the deadline countdown says when it
-  last did ("Lineup saved 14:02"; Craig, 1 Nov 2026).
+  last did ("Lineup saved 14:02"; Craig, 1 Nov 2026). `S05.64`
 - With Tactics open in two tabs, a save in one never replaces moves made in the other: the older
   tab is told the lineup changed and reloads it before saving, so no move is lost ("Reload
   first"; Craig, 15 Nov 2026, on #2350). `S05.55`
 - Undo goes back through every move since the manager opened the Tactics tab this visit. A save
   doesn't clear it: "save doesn't mean we leave the page" (Craig, 31 Oct 2026).
-- Quick Pick fills the current shape with the best eleven by stars.
+- Best XI fills the current shape with the best eleven by stars. `S05.75`
+- Best XI treats a man with no minutes in his club's last three finished gameweeks as it treats one
+  who is out: picked only where nobody else can stand (Craig, 24 Dec 2026, on #3794: "Stars, but
+  skip men not playing"). `S05.82`
+- After Best XI, a line under the toolbar lists who came in and who dropped out until the next move,
+  "In: Saka, Rice. Out: Bogle, Palmer.", or says nobody did (Craig, 24 Dec 2026: "Yes, build and
+  ship"). `S05.77`
+- After a change of formation, the same line says who came in and who dropped out, in Best XI's
+  words, beside anything it says about instructions: a 4-2-3-1 that benches Gross says "Out:
+  Gross." (Craig, 24 Dec 2026, on #3799: "file them"). `S05.80`
+- The eleven a formation leaves is the one its preview showed. Where the squad can't fill the
+  shape, the preview marks each slot left empty and says how many men short before it is picked
+  (Craig, 24 Dec 2026, on #3799: "file them"). `S05.81`
 
 ## What the pitch shows
 
@@ -127,11 +151,12 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026).
 
 - Each starter's shirt, a little bigger than today's, as on FM's, CM's, FPL's and Draft Fantasy's
   pitches.
-- Under it, a chip in his area's colour (goalkeeper, defence, midfield, attack) with his role's
-  short name, his stars for that role, his name, and his real opponent this gameweek ("COV (H)")
-  in the fixture-difficulty colour: both opponents in a double gameweek, none in a blank one. `S05.63`
-- The pitch shows a role's short name ("Poacher", "No. 10"), held with the role, cut to fit with
-  its full name on hover; a role has no code. The squad list and the role card show the full name
+- Under it, his position and name, then his role's short name on a chip in his area's colour
+  (goalkeeper, defence, midfield, attack). His stars and his next opponent are in the Selection
+  table, not on the pitch: both opponents in a double gameweek, none in a blank one (the picture
+  Craig approved, 2 Dec 2026: "Yes, save it"). `S05.63`
+- The pitch shows a role's short name ("Poacher", "No. 10"), held with the role, on two lines
+  if it needs them, then cut to fit with its full name on hover; a role has no code. The squad list and the role card show the full name
   (Craig, 18 Nov 2026, #2649; 19 Nov 2026, #2687: "Reword it, drop the code", "Cut the full name
   to fit", "Drop it"). `S05.62`
 - Each slot shows its position label, which names the position, never its side: `spec/06`'s
@@ -141,7 +166,13 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026).
 - A player carries one of three marks: out (red) or doubtful (orange), from Sportmonks' injuries
   and suspensions, and no game (grey) when his club has no match in the gameweek. Which Sportmonks
   levels make out and which doubtful is set after the trial (Craig, 18 Nov 2026: "Both", "Three
-  marks"; "has to be sportsmonks for other leagues"). `S05.57`
+  marks"; "has to be sportsmonks for other leagues"). When a man is out or doubtful and his club
+  has no match too, the injury or ban shows (Craig, 24 Dec 2026, on #2669: "The injury"). `S05.57`
+- A man in the squad with no minutes in his club's last three finished gameweeks carries a small
+  tag by his name on My team, "No minutes in 3", starter or bench alike; whether to drop him stays
+  up to the manager. A gameweek his club didn't play in doesn't count, and before his club has
+  played three in the season nobody is tagged (Craig, 24 Dec 2026, on #3794: "Yes, build it").
+  `S05.83`
 - The mark shows on the pitch's starters, the bench and the squad list (Craig, 18 Nov 2026:
   "Everywhere"). `S05.58`
 - The mark is a chip after his name, split by reason as CM has it: a red cross injured, a red card
@@ -187,7 +218,7 @@ and how they score from Craig, 4 Nov 2026.
   | | instruction | rewards | costs | needs |
   |---|---|---|---|---|
   | attacking | Play out from the back | the keeper's and defenders' passing | errors leading to a shot or goal | any shape |
-  | | Boot it to the big man | headed goals, forwards' aerials won | the back line's failed long balls | one up top, no wingers |
+  | | Boot it to the big man | forwards' aerials won | the back line's failed long balls | one up top, no wingers |
   | | Get it wide | crosses | failed crosses | wide players or wing-backs on both flanks |
   | | Shoot on sight | shots, any range | shots off target | any shape |
   | | Gung-ho | goals and assists | goals conceded | two at the back |
@@ -197,7 +228,7 @@ and how they score from Craig, 4 Nov 2026.
   | | Keep it tight early | a clean sheet at half-time | goals let in before half-time | any shape |
   | | Park the bus | the keeper's and defenders' clean sheets | goals and assists | five at the back |
 
-- Where Sportmonks sends no stat for an instruction, it scores what Sportmonks does send or goes for now (Craig, 10 Nov 2026): Press high scores the tackles won and interceptions of those up front, in a shape with two or more up front ("press high could just be the front 3", 9 Nov 2026, on #1196; two or more from 13 Nov 2026, on #1452); Shoot on sight scores shots of any range, with shots off target its cost; Hold a high line goes until Sportmonks sends offsides won. `S05.37`
+- Where Sportmonks sends no stat for an instruction, it scores what Sportmonks does send or goes for now (Craig, 10 Nov 2026): Press high scores the tackles won and interceptions of those up front, in a shape with two or more up front ("press high could just be the front 3", 9 Nov 2026, on #1196; two or more from 13 Nov 2026, on #1452); Shoot on sight scores shots of any range, with shots off target its cost; Clear it scores every clearance, not only the effective ones; Boot it to the big man loses its headed goals; Hold a high line goes until Sportmonks sends offsides won. `S05.37`
 - Press high needs two or more up front, and attacking midfielders count: a 4-4-2, a 4-3-3 and a
   4-2-3-1 all get it ("Attacking mids count", 12 Nov 2026; "allow" a 4-4-2, 13 Nov 2026, on #1452).
   Everyone up front scores it, so all five in a 2-3-5's attack row do ("All the forwards", 12 Nov
@@ -237,6 +268,10 @@ and how they score from Craig, 4 Nov 2026.
   picked: a clean sheet is worth 3, and every goal conceded costs 1. "2 at the back wont have many
   and punsih goals conceded ... clean sheets is 3, every goal conceded -1" (Craig, 4 Nov 2026). It
   is held with the formation as a league rule, never in the code.
+- Each instruction shows what it can gain you and what it can cost you in points, read from the
+  scoring in force: in the toolbar's two menus before it is picked, and in the Instructions panel
+  after. Craig, asked whether to show the cost before you pick one: "Yes, build it" (24 Dec 2026,
+  on #3795). `S05.84`
 - Two at the back replaces the base values for its keeper and defence slots rather than adding a
   line of its own: a clean sheet is 3 and keeps its 60-minute minimum, every goal conceded is −1,
   and both show on his clean sheet and goals conceded lines (Craig, 9 Nov 2026, on #990). `S05.19`
@@ -257,7 +292,7 @@ From Craig, 1 Nov 2026.
   drawn, called "preset" on screen: saved from its "Save preset…" tile, loaded by picking one
   (Craig, 6 Nov 2026, #992). `S05.12`
 - Each plan has a delete (×). Saving under a name he has asks "Replace 'Press 4-3-3'?"; a sixth
-  new name says "You keep up to 5 plans: delete one first". A name is 1 to 30 characters
+  new name says "You keep up to 5 presets: delete one first". A name is 1 to 30 characters
   (Craig, 6 Nov 2026, #992). `S05.13`
 - A plan whose formation the league no longer has shows "no longer allowed" and can't be loaded.
   If only a role is gone, it loads, that slot takes the player's best-star role, and a line says
@@ -307,7 +342,7 @@ From Craig, 1 Nov 2026.
   "yes"). `S05.28`
 - Where a plain mix can't tell two roles apart, who may take a role does: "maybe we tighthe
   position eligibitluty in that case" (Craig, 9 Nov 2026, on #1196). The attack's roles go to an
-  ST or SS; a CAM may play up front, as false 9 only ("if you put an am at fwd, can only be a
+  ST or SS; an AM may play up front, as false 9 only ("if you put an am at fwd, can only be a
   false 9", then "any AM"); a winger never takes a striker role ("make it so wingers cant be false
   9"); the pressing winger goes to a W only (Craig, 9 and 10 Nov 2026, on #1196). A role a player
   can't take isn't offered to him. `S05.29`
@@ -330,15 +365,13 @@ From Craig, 1 Nov 2026.
   backtest over past seasons' real stats, never this season's gameweeks, so the other seasons'
   data comes first: "argh again your making it sound like "this project is live now so we test
   it" we try get other seasons data first to create the intiial backtest" (Craig, 5 Nov 2026).
-  The past seasons are copied on Craig's Mac, plus small files the backtest reads ("You copy them
-  on your Mac, plus small files"); a role stat a past season lacks takes its nearest past stat, or
-  the role is marked not tested ("Nearest past stat, else "not tested""); a past start counts in
-  the slot he started that match in ("Where he started that match"); and the scoring ships before
-  the backtest ("Scoring first"; all Craig, 5 Nov 2026).
+  The past seasons are loaded from Sportmonks (`S20.40`); a role scoring a stat they don't have is
+  marked not tested; a past start counts in the slot he started that match in ("Where he started
+  that match"); and the scoring ships before the backtest ("Scoring first"; all Craig, 5 Nov 2026).
 - The past seasons for the backtest live in Convex, where it reads them: "convex" (Craig, 7 Nov
   2026, on #1196). `S05.11`
-- The redrawn roles' backtest runs on all of ai-carling's past seasons, each player matched to his
-  Sportmonks player through FPL's code ("All past seasons", Craig, 9 Nov 2026, on #1196). `S05.33`
+- The redrawn roles' backtest runs on every past season loaded from Sportmonks (`S20.40`): "All past
+  seasons" (Craig, 9 Nov 2026, on #1196). `S05.33`
 - Sportmonks' xG add-on was priced during the paid trial (Basic €19 a month, per player after full
   time; live €199) and isn't bought: "leave the extra cost" (Craig, 17 Nov 2026). `S05.34`
 - A role the backtest puts more than 0.25 points a start off its target fails it, and the build
@@ -413,7 +446,7 @@ From Craig, 1 Nov 2026.
   "?", with a tooltip saying we aren't sure yet. Stars start on this season's matches held so
   far; last season's join once recorded (26 Oct 2026). Stars are a hint; they never change his
   points. Once scouts exist, a manager sees them for their own squad and for players they have
-  scouted; until then, for every player (`spec/19`).
+  scouted; until then, for every player (`spec/19`). `S05.67`
 - How stars are worked out (Craig, 1 Nov 2026):
   - A match counts once its stats are final, if he got on the pitch: cameos count, an unused
     substitute's doesn't.
@@ -436,6 +469,12 @@ From Craig, 1 Nov 2026.
   - When the squad changes and the first lineup is picked again, a player still in the same spot
     keeps the role he had and isn't re-picked by his stars (Craig, 2 Nov 2026, on #971: "yes").
     `S05.44`
+- While Tactics is open, a role a manager picked is remembered for each man: when a change of
+  formation puts him in a slot that offers it again, he gets it back. Until then he starts as
+  above, on his best-star role. A role picked for him since replaces the one remembered, and so
+  does a classic formation or a saved plan, which bring their own roles. Undo works as before;
+  nothing more is saved (Craig, 24 Dec 2026, on #3823: "Yes, build both"; "Going back to a
+  formation brings its roles back"). `S05.85`
 - The player card shows what his role did to his points ("Attacking full-back: +2, two key
   passes").
 - Your tactics change only your own players' points, never your opponent's.
@@ -445,6 +484,15 @@ From Craig, 1 Nov 2026.
 - One deadline per gameweek for every team, as in FPL: it locks the whole lineup, roles and formation
   included. Nothing locks player by player. Once passed, a deadline stays where it fell, even if
   the gameweek's first match is then postponed, as in FPL (20 Oct 2026). `S05.25`
+- A weekend gameweek starts on its Friday and a midweek one on its Tuesday, London time, even when
+  its first match is later. So a Saturday match moved to Friday for TV stays in its gameweek, and
+  the deadline moves earlier with it. Moved to Thursday or before, it goes into the previous
+  gameweek: "if a match [goes] from saturday to the previous [tuesday], it probably should go into
+  the previous week" (Craig, 23 Dec 2026, on #3612, from his smart gameweeks page's Friday to
+  Thursday weeks; Thursday confirmed the same day, on #3616). `S05.72`
+- A gameweek whose first match is on a Monday starts on the Friday before it, and one whose first
+  match is on a Thursday on the Tuesday before it. Where that would reach into the gameweek before,
+  as at Christmas, it starts at its own first match (Craig, 23 Dec 2026, on #3619). `S05.73`
 - Its time is a league rule leagues can change; the default is 15 minutes before the gameweek's
   first kickoff: "i have said multiple times we dont use fpls time, its 15 minutes" (Craig,
   9 Nov 2026, on #1196). `S05.20`
@@ -459,6 +507,26 @@ From Craig, 1 Nov 2026.
   them" (22 Oct 2026).
 - A player who joins the squad goes to the end of the bench, in the order he joined, until the
   manager moves him (Craig, 28 Oct 2026).
+- The exception is a man signed for a starter. Sign a man and drop a starter for him, as a free
+  agent or by a bid, and he goes straight into that starter's slot if he can play it, on his
+  best-star role there. Sign Alysson for Bogle and Alysson starts: nobody is left a man short
+  (Craig, 24 Dec 2026: "Yes, build it"). In a classic league he goes in whenever the eleven still
+  makes a valid formation, whatever line he plays: playing 4-4-2, drop a defender for a striker and
+  it becomes 3-4-3 with the striker in. If he can't go in, he goes to the end of the bench and the
+  first sub comes in, picked as auto-subs pick; if no sub can come in legally, the slot stays empty
+  (Craig, 24 Dec 2026, on #3710: "id imagine its easier to just replace him in the line up if it
+  makes a valid formation", "and if not, just use the first ordered sub"; "Yes, build it", "with
+  the first sub coming in for normal leagues too"). `S05.76`
+- A starter traded away is handled the same way: the man who came in takes his slot if he fits it
+  (in a classic league, if the eleven still makes a valid formation); if not, he goes to the end of
+  the bench and the first sub comes in; if no sub fits, the slot stays empty. A saved line-up never
+  names a player the team no longer holds, and a gameweek already begun keeps the eleven it locked
+  (Craig, 24 Dec 2026, on #3518: "The same as signings", "Yes, build them"). `S05.78`
+- A starter dropped with nobody signed for him hands his slot to the first sub at once, picked as
+  auto-subs pick; if no sub can come in legally, the slot stays empty. Drop Gordon from your eleven
+  and your first sub who fits is in it before you leave the page. Dropping a man on the bench
+  changes nothing in the eleven, and a gameweek already begun keeps the eleven it locked (Craig,
+  24 Dec 2026, on #3784: "just get a sub to take his spot"). `S05.79`
 
 ## Auto-subs
 
@@ -478,6 +546,11 @@ From Craig, 1 Nov 2026.
   gameweek's deadline, so scoring the gameweek again never moves it: Saka at 4 stars as an inside
   forward at Saturday's deadline still comes on as an inside forward after Monday's match makes
   him a 4.5-star winger (Craig, 1 Nov 2026).
+- If keeping the bench's stars at the deadline fails, that gameweek's auto-subs use the stars as
+  they stood at the deadline, worked out again from the stats held then and each player's
+  positions now, never the slot's first role: a glitch on our side never costs a manager his
+  roles (Craig, 8 Dec 2026, review-gaps grill: "yes" to Claude's recommendation; positions now:
+  Craig, 9 Dec 2026, on #3035: "Yes, positions now"). `S05.66`
 - A starter's slot left empty because he left the squad (dropped, traded or claimed away) is
   filled from the bench the same way, as if he hadn't played (Craig, 28 Oct 2026).
 - A player in the lineup whom the football data no longer holds: "score him like he didnt play,
@@ -499,6 +572,9 @@ From Craig, 1 Nov 2026.
   player in that match (Craig, 13 Nov 2026, on #904). `S05.47`
 - That letter goes only to leagues holding a man on that match's team sheets, never to one holding
   only other men of either club: "Only who played" (Craig, 15 Nov 2026, on #2166). `S05.56`
+- An awarded match, its result handed out without it being played to the end, counts "as if never
+  played", as an abandoned one does: no points, and its gameweek can finish (Craig, 22 Dec 2026).
+  `S05.70`
 - A postponed match counts as never played, so its players are auto-subbed, unless it is
   rearranged into the same gameweek: "postponed match should mean an auto subbed if the match is
   not rearranged to be in the gameweek" (Craig, 1 Nov 2026; #900). `S05.4`
@@ -523,7 +599,7 @@ From Craig, 1 Nov 2026.
 ## Squad numbers
 
 - A manager can give his players numbers, shown on their shirts. They start from each player's
-  real club number.
+  real club number. `S05.68`
 - A manager changes them on My team's Squad tab, any number from 1 to 99. Two of a team's players
   may wear the same number. A player who moves to another team starts afresh there, on his real
   club number (Craig, 26 Oct 2026; #13).

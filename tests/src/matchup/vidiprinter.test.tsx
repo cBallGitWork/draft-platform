@@ -1,6 +1,6 @@
 // The matchup's vidiprinter (spec/10; the approved picture, #1026): every line of every match
 // either lineup's men play in, newest first, each in each team's own column with what it moves that
-// team's score by under a head row ("Commentary", "Saka P", "Kroos C"), the tapped man's lines
+// team's score by under a head row, and after each man's name in the line itself ("Commentary", "Saka P", "Kroos C"), the tapped man's lines
 // marked with the cyan edge, delayed when it says so; and why there is nothing to show, when there
 // isn't. Moved from matchup.test.tsx, which grew past its ceiling.
 
@@ -55,8 +55,8 @@ describe("the vidiprinter", () => {
     );
     // Each figure sits in its team's column, read out with the team's name; the head row shows
     // the names short.
-    expect(await screen.findByText("GOAL Coyle, assist Phillips")).toBeTruthy();
-    expect(vidiprinterLines()).toEqual(["~65' Hall: 2 concededKroos Control -1", "~61' Coyle: 60 minutesTeam 1 +1", "52' GOAL Coyle, assist PhillipsTeam 1 +8", "KO HUL v EVE"]);
+    expect(await screen.findByText(/^GOAL Coyle/)).toBeTruthy();
+    expect(vidiprinterLines()).toEqual(["~65' Hall: 2 conceded, -1Kroos Control -1", "~61' Coyle: 60 minutes, +1Team 1 +1", "52' GOAL Coyle +5, assist Phillips +3Team 1 +8", "KO HUL v EVE"]);
     expect(headRow()).toBe(`${minuteColumnWords}${commentaryColumnWords}Team 1Kroos C`);
     expect(screen.queryByText("Coyle +5, Phillips +3")).toBeNull();
     expect(screen.queryByText(commentaryDelayedWords)).toBeNull();
@@ -79,6 +79,14 @@ describe("the vidiprinter", () => {
     // The words stand apart from the minute, which a screen reader still hears first.
     expect(screen.getByText("HUL v EVE")).toBeTruthy();
     expect(vidiprinterLines().at(-1)).toBe("KO HUL v EVE");
+  });
+
+  it("shows each man's points at full time in the figure colour, and the men named at kick-off without any", async () => {
+    const lines = [commentaryLine("2", "FT HUL 1–0 EVE: Coyle 6, Van Dijk −1"), commentaryLine("1", "KO HUL v EVE: Coyle, Van Dijk")];
+    openMatchup({ matchup: scored({ kind: "read", lines, delayed: false }) });
+    const list = await screen.findByRole("list", { name: VIDIPRINTER_TITLE });
+    expect(vidiprinterLines()).toEqual(["FT HUL 1–0 EVE: Coyle 6, Van Dijk −1", "KO HUL v EVE: Coyle, Van Dijk"]);
+    expect([...list.querySelectorAll(".text-figure")].map((figure) => figure.textContent).filter((figure) => figure !== "")).toEqual(["6", "−1"]);
   });
 
   it("marks the tapped man's lines with the cyan edge until his breakdown closes", async () => {

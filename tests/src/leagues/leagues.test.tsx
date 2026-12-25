@@ -6,20 +6,19 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { refusals } from "../../../convex/shared/leagueAccess";
-import { HOME_PATH, MY_TEAM_PATH } from "../../../src/frame/menu";
-import { mainMenuLabel, signOutWords } from "../../../src/frame/words";
+import { COMMISSIONER_PATH, HOME_PATH, MY_TEAM_PATH } from "../../../src/frame/menu";
+import { commissionerMenuWords, mainMenuLabel, signOutWords } from "../../../src/frame/words";
 import { joinFailedWords, joiningALeagueWords, yourJoinRequestWords } from "../../../src/joining/words";
 import { MAIL_TITLE } from "../../../src/mail/words";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
-import { admin, adminSeeing, beingDeleted, commissioned, league, manager, managerIn, miniBeta, newcomer, openApp, visitor, withNoPart, yourLeaguesHeading } from "../../support/src/shell.harness";
-import { gameweeksPath } from "../../../src/gameweeks/paths";
+import { admin, adminSeeing, beingDeleted, coCommissioned, commissioned, league, manager, managerIn, miniBeta, newcomer, openApp, visitor, withNoPart, yourLeaguesHeading } from "../../support/src/shell.harness";
+import { rulesPath } from "../../../src/leagueSettings/paths";
 import { GAMEWEEKS_TITLE } from "../../../src/gameweeks/words";
 import { scoringPath } from "../../../src/scoring/paths";
 import { SCORING_TITLE } from "../../../src/scoring/words";
 import { LEAGUES_PATH, NEW_LEAGUE_PATH } from "../../../src/leagues/paths";
 import {
   adminWords,
-  commissionerLine,
   LEAGUES_TITLE,
   leagueColumns,
   leaguesCutWords,
@@ -32,8 +31,12 @@ import {
   unsentLink,
   unsentLinkWords,
 } from "../../../src/leagues/words";
+import { menuWords } from "../../../src/shared/words";
+import { tableTabWords } from "../../../src/table/words";
 import { signInWords } from "../../../src/signIn/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";
+
+const requestId = (id: string) => id as Id<"joinRequests">;
 
 describe("someone signed in, in no league", () => {
   it.each(["/", MY_TEAM_PATH, SIGN_IN_PATH])("opening %s sees their leagues page, saying they're in none", async (path) => {
@@ -79,10 +82,17 @@ describe("someone signed in, in no league", () => {
   });
 
   it("sees each league they asked to join waiting for its commissioner (spec/13, Joining)", async () => {
-    openApp(LEAGUES_PATH, newcomer, { joining: { waitingRequests: [{ leagueName: "Sunday Funday" }] } });
+    openApp(LEAGUES_PATH, newcomer, { joining: { waitingRequests: [{ requestId: requestId("1"), leagueName: "Sunday Funday" }] } });
     const panel = await screen.findByRole("region", { name: yourJoinRequestWords.title });
     expect(within(panel).getByText("Sunday Funday")).toBeTruthy();
     expect(within(panel).getByText(yourJoinRequestWords.waiting)).toBeTruthy();
+  });
+
+  it("sees two leagues of the same name they asked to join, each on its own row", async () => {
+    const waitingRequests = ["1", "2"].map((id) => ({ requestId: requestId(id), leagueName: "Sunday League" }));
+    openApp(LEAGUES_PATH, newcomer, { joining: { waitingRequests } });
+    const panel = await screen.findByRole("region", { name: yourJoinRequestWords.title });
+    expect(within(panel).getAllByText("Sunday League")).toHaveLength(2);
   });
 
   it("sees a Main menu of only their leagues and Mail, no section tabs, no Create a league, and can sign out", async () => {
@@ -107,6 +117,15 @@ describe("someone signed in, in no league", () => {
   });
 });
 
+describe("the regression catalogue's empty states (#2306)", () => {
+  // UI-142 is S02.4's test below, under "the admin, with no part in a league".
+  it("UI-143 (spec/13 Joining): a newcomer whose invite to L1 expired is told on signing in that it expired, and to ask the commissioner for a new one", async () => {
+    const app = openApp(SIGN_IN_PATH, newcomer, { joining: { endedInvite: { leagueName: "L1", ended: "expired", reason: null } } });
+    expect(await screen.findByText("Your invite to L1 expired. Ask the commissioner for a new one.")).toBeTruthy();
+    expect(app.path()).toBe(LEAGUES_PATH);
+  });
+});
+
 describe("the admin, with no part in a league", () => {
   it("is offered Create a league, which opens its form", async () => {
     const app = openApp("/", admin);
@@ -117,7 +136,7 @@ describe("the admin, with no part in a league", () => {
   });
 
   // Craig, 15 Nov 2026, on #2358: Create a league replaces the not-in-a-league words.
-  it("S02.4: in no league, sees Create a league instead of the page saying he's in none", async () => {
+  it("S02.4, UI-142: in no league, sees Create a league instead of the page saying he's in none", async () => {
     openApp(LEAGUES_PATH, admin);
     expect(await screen.findByRole("link", { name: NEW_LEAGUE_TITLE })).toBeTruthy();
     expect(screen.queryByText(notInALeagueWords(admin.email))).toBeNull();
@@ -137,13 +156,16 @@ describe("the admin, with no part in a league", () => {
     expect(screen.queryByText(leaguesCutWords)).toBeNull();
   });
 
-  // Not by switching into it (#562): his row's links open it from wherever he is.
-  it("opens a league he has no part in from its row, by its runner's links", async () => {
-    const app = openApp(LEAGUES_PATH, adminSeeing(withNoPart(league)));
-    const row = await rowOf(league.name);
-    expect(within(row).getByRole("link", { name: GAMEWEEKS_TITLE })).toBeTruthy();
-    await userEvent.click(within(row).getByRole("link", { name: SCORING_TITLE }));
-    expect(app.path()).toBe(scoringPath(league.leagueId));
+  it("S01.2: once in a league he has no part in, by its name, has its Commissioner section and its Table's scoring", async () => {
+    const seeing = adminSeeing(withNoPart(league));
+    const app = openApp(LEAGUES_PATH, seeing);
+    await userEvent.click(await screen.findByRole("link", { name: league.name }));
+    app.becomes({ ...seeing, inLeague: true, currentLeagueId: league.leagueId });
+
+    await userEvent.click(await screen.findByRole("link", { name: commissionerMenuWords.commissioner }));
+    await waitFor(() => expect(app.path()).toBe(COMMISSIONER_PATH));
+    await userEvent.click(screen.getByRole("link", { name: menuWords.table }));
+    expect(await screen.findByRole("button", { name: tableTabWords.scoring })).toBeTruthy();
   });
 
   it("is offered no way into a league being deleted, and its pages send him back to his leagues", async () => {
@@ -166,7 +188,7 @@ describe("the admin, with no part in a league", () => {
   });
 
   it.each([
-    ["Gameweeks", gameweeksPath],
+    ["Rules", rulesPath],
     ["Player scoring", scoringPath],
   ])("opening %s of a league past the list's cut lands on his leagues, which says some are missing (#297)", async (_, pathOf) => {
     const app = openApp(pathOf("league-past-the-cut"), { ...adminSeeing(withNoPart(league)), leaguesCut: true });
@@ -194,11 +216,23 @@ describe("a manager in a league", () => {
 
     const managed = await rowOf(league.name);
     expect(cellsOf(managed)).toEqual([rolesWords(["manager"]), "Team 1", teamsOfMost(3, 4)]);
-    expect(within(managed).getByText(commissionerLine(league.commissionerEmail))).toBeTruthy();
     expect(cellsOf(await rowOf("Mini beta"))).toEqual([rolesWords(["commissioner", "manager"]), "Team 1", teamsOfMost(1, 4)]);
     expect(screen.getByRole("navigation", { name: mainMenuLabel })).toBeTruthy();
     expect(screen.queryByRole("link", { name: NEW_LEAGUE_TITLE })).toBeNull();
     expect(app.path()).toBe(LEAGUES_PATH);
+  });
+
+  it.each([
+    ["a manager", manager],
+    ["the commissioner", managerIn(commissioned)],
+    ["the co-commissioner", managerIn(coCommissioned)],
+  ])("%s's row is one line whose only link is the league's name", async (_, session) => {
+    openApp(LEAGUES_PATH, session);
+    const row = await rowOf(league.name);
+    expect(within(row).getAllByRole("link").map((link) => link.textContent)).toEqual([league.name]);
+    expect(within(row).queryByRole("button")).toBeNull();
+    expect(within(row).getByRole("rowheader").textContent).toBe(league.name);
+    expect(row.closest("table")!.querySelectorAll("tbody tr")).toHaveLength(1);
   });
 
   it("reads their parts in a league as a phrase, as the picture words it", () => {

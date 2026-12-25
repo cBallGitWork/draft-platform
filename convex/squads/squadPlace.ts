@@ -1,11 +1,11 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
+import type { QueryCtx } from "../_generated/server";
 import type { LeagueEvent } from "../schema";
 import { MOST_IN_SQUAD, MOST_TEAMS } from "../leagues/leagueLimits";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
-import { playerByCode } from "../shared/players";
+import { playerByCode } from "../football/clubs/players";
 
 // A player's place in a league's squads: one home for the read squads, squad numbers, the player
 // card and the shortlist each make. It also holds a team's squad now (`squadOf`) and as it stood
@@ -19,14 +19,6 @@ export function placeOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: numb
     .query("squadPlayers")
     .withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode))
     .unique();
-}
-
-/** Puts the player on another team in his league, as a move or a trade does: a new row, so he joins
- *  last in its order (#2037), on no number of its own (spec/05 Squad numbers), and never its
- *  free-agent pickup, so its drop sends him to waivers (#1479). */
-export async function joinAnother(ctx: MutationCtx, place: Doc<"squadPlayers">, teamId: Id<"teams">) {
-  await ctx.db.delete("squadPlayers", place._id);
-  await ctx.db.insert("squadPlayers", { leagueId: place.leagueId, teamId, playerCode: place.playerCode });
 }
 
 /** The most squad rows one league holds: every team's squad full. */
@@ -63,16 +55,21 @@ export async function ownerOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<(
 
 /** The squad moves of one player outside a trade, which both lists below hold: a new one must be
  *  added here, or the screens and the Transactions tab miss it. */
-export const PLAYER_MOVES = ["playerAssigned", "playerMoved", "playerReleased", "playerDropped", "playerClaimed", "playerPickedUp"] as const;
+export const PLAYER_MOVES = ["playerAssigned", "playerDrafted", "playerMoved", "playerReleased", "playerDropped", "playerClaimed", "playerPickedUp"] as const;
 
 /** The league events that change a squad. A commissioner assigns, moves and releases players
- *  (#31), a manager drops them (#1197) and picks up free agents (#1199), and a waiver run gives
+ *  (#31), a team drafts them (#1090), a manager drops them (#1197) and picks up free agents (#1199), and a waiver run gives
  *  them for a claim (#1198), and a trade moves them (#383). */
 export const SQUAD_MOVES = [...PLAYER_MOVES, "playerTraded"] as const;
 
+/** The line saying the football data has lost a squad player, who stays on his team, so it is no
+ *  squad move (S15.22, lostPlayers.ts). */
+export const LOST_FROM_DATA = "playerLostFromData";
+
 /** The league events the screens list a team's moves from (My team's Transactions, League home,
- *  its News tab): every squad move but a trade's players, and each trade as one (#1491). */
-export const LISTED_MOVES = [...PLAYER_MOVES, "tradeMade"] as const;
+ *  its News tab): every squad move but a trade's players, each trade as one (#1491), and each line
+ *  for a player lost from the football data (S15.22). */
+export const LISTED_MOVES = [...PLAYER_MOVES, LOST_FROM_DATA, "tradeMade"] as const;
 export type ListedKind = (typeof LISTED_MOVES)[number];
 /** A listed move of one player: any but a trade, which the screens list with both its sides. */
 export const playerMoveKind = v.union(...LISTED_MOVES.flatMap((kind) => (kind === "tradeMade" ? [] : [v.literal(kind)])));
@@ -96,6 +93,11 @@ export function squadOf(ctx: QueryCtx, teamId: Id<"teams">) {
     .query("squadPlayers")
     .withIndex("by_teamId", (q) => q.eq("teamId", teamId))
     .take(MOST_IN_SQUAD);
+}
+
+/** Whether any team in the league holds a player. */
+export async function anyoneHeld(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
+  return (await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId)).first()) !== null;
 }
 
 /** The squad's player codes, in the order they joined it. */
@@ -158,10 +160,13 @@ export function squadMovesFrom(ctx: QueryCtx, leagueId: Id<"leagues">, earliest:
   };
 }
 
+/** A squad move that doesn't fit the squad it changed, so the team's squad before it can't be read. */
+export class BrokenSquadHistory extends Error {}
+
 /** The team's player codes as its squad stood before `movesSince`: today's squad with each of them
  *  undone, newest first. Those still in it keep the order they joined; those who have left since
  *  follow, in the order they left. A move that doesn't fit the squad it undoes (one who joined but
- *  isn't there, one who left but is) throws: the history is broken. */
+ *  isn't there, one who left but is) throws `BrokenSquadHistory`. */
 export async function squadAt(ctx: QueryCtx, teamId: Id<"teams">, movesSince: SquadMovesSince): Promise<number[]> {
   let stayed = await squadCodes(ctx, teamId);
   let leftSince: number[] = [];
@@ -171,13 +176,13 @@ export async function squadAt(ctx: QueryCtx, teamId: Id<"teams">, movesSince: Sq
     const { playerCode } = event;
     const held = stayed.includes(playerCode) || leftSince.includes(playerCode);
     if (!isLeaving(event.kind) && event.teamId === teamId) {
-      if (!held) throw new Error(`League event ${_id} put player ${playerCode} on team ${teamId}, but he isn't in its squad after it`);
+      if (!held) throw new BrokenSquadHistory(`League event ${_id} put player ${playerCode} on team ${teamId}, but he isn't in its squad after it`);
       stayed = stayed.filter((code) => code !== playerCode);
       leftSince = leftSince.filter((code) => code !== playerCode);
     }
     const leftHere = isLeaving(event.kind) ? event.teamId === teamId : movedOff(event, teamId);
     if (leftHere) {
-      if (held) throw new Error(`League event ${_id} took player ${playerCode} off team ${teamId}, but he is in its squad after it`);
+      if (held) throw new BrokenSquadHistory(`League event ${_id} took player ${playerCode} off team ${teamId}, but he is in its squad after it`);
       leftSince = [playerCode, ...leftSince];
     }
   }

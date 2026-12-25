@@ -4,7 +4,7 @@ import { SEEDED_MANAGERS } from "../../../convex/e2e/seed";
 import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { teamsOf } from "../../../convex/shared/leagueAccess";
 import { ADMIN, signInDeployment } from "../../support/convex/signIn.harness";
-import { publicFunctions, type TestConvex } from "../../support/convex/test.harness";
+import { publicFunctions, registeredFunctions, type TestConvex } from "../../support/convex/test.harness";
 
 // The test-only functions (spec/20, S20.17; #2288): internal only, off unless the deployment
 // carries their setting, and the seed's league of a commissioner and four managers, made as people
@@ -17,11 +17,26 @@ beforeEach(async () => {
   vi.stubEnv(E2E_FUNCTIONS_SETTING, "on");
 });
 
+/** Where the functions only test mode and an e2e run use live. */
+const TEST_ONLY = ["e2e/", "waivers/bringRunForward:"];
 const seed = () => t.mutation(internal.e2e.seed.seed, {});
 
 test("S20.17: no test-only function is public", async () => {
   const exposed = [...(await publicFunctions()).keys()].filter((name) => name.startsWith("e2e/"));
   expect(exposed).toEqual([]);
+});
+
+test("S20.17: without the test-only setting, every test-only function refuses before it reads anything", async () => {
+  vi.stubEnv(E2E_FUNCTIONS_SETTING, "");
+  const unread = new Proxy({}, { get: (_, part) => { throw new Error(`ctx.${String(part)} was used before the refusal`); } });
+  // Stands in for any function's arguments, however it takes them apart.
+  const anyArgs: object = new Proxy({}, { get: () => anyArgs });
+  const testOnly = [...(await registeredFunctions(() => true))].filter(([name]) => TEST_ONLY.some((place) => name.startsWith(place)));
+  expect(testOnly.map(([name]) => name)).toEqual(expect.arrayContaining(["e2e/matchSteps:goLive", "e2e/gameweekRun:run", "waivers/bringRunForward:readyForRun"]));
+  for (const [name, fn] of testOnly) {
+    const { _handler: handler } = fn as { _handler: (ctx: object, args: object) => Promise<unknown> };
+    await expect((async () => handler(unread, anyArgs))(), name).rejects.toThrow(`${E2E_FUNCTIONS_SETTING} isn't set`);
+  }
 });
 
 test("S20.17: without the test-only setting, the seed refuses and makes nothing", async () => {

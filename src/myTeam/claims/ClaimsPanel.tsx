@@ -4,10 +4,12 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { SCOUTING_PATH } from "../../frame/menu";
 import { Choice } from "../../ui/Choice";
 import { ColumnHeads } from "../../ui/ColumnHeads";
+import { TERM_ENTRIES } from "../../guide/paths";
+import { GuideTerm } from "../../ui/GuideTerm";
 import { Panel, PanelNote } from "../../ui/Panel";
 import { figureOrNone } from "../words";
 import { byRun, clashOf, groupOf, movedOnto } from "./claimGroups";
-import { Chip, claimCellClass, DropCell, GROUP_ROW, PlayerName } from "./ClaimCells";
+import { Chip, CLAIM_ROW, claimCellClass, DropCell, GROUP_ROW, PlayerName } from "./ClaimCells";
 import { EveryTeamTable } from "./EveryTeamTable";
 import type { PendingClaim, WaiversView } from "./seam";
 import {
@@ -58,6 +60,7 @@ export function ClaimsPanel({
   claims,
   waivers,
   runsLeague,
+  view: opensOn = "mine",
   selected,
   onSelect,
   onReorder,
@@ -67,6 +70,8 @@ export function ClaimsPanel({
   claims: readonly PendingClaim[];
   waivers: WaiversView | undefined;
   runsLeague: boolean;
+  /** The view it opens on: the address's, so the Waivers panel's See them › lands on every team's (S08.31). */
+  view?: ClaimsView;
   selected: Id<"waiverClaims"> | null;
   onSelect(claimId: Id<"waiverClaims">): void;
   onReorder(claimIds: Id<"waiverClaims">[]): void;
@@ -74,7 +79,7 @@ export function ClaimsPanel({
    *  the claims drawn before the first save landed would undo it (#1490). */
   busy: boolean;
 }) {
-  const [view, setView] = useState<ClaimsView>("mine");
+  const [view, setView] = useState<ClaimsView>(opensOn);
   const mine = claims.filter(({ yours }) => yours);
   const closed = closedWords(waivers);
   const everyTeam = runsLeague && view === "everyTeam";
@@ -85,7 +90,13 @@ export function ClaimsPanel({
     <span className="text-soft">{claimsCountWords(mine.length)}</span>
   ) : undefined;
   return (
-    <Panel title={runsLeague ? CLAIMS_TITLE : PENDING_CLAIMS_TITLE} aside={aside ?? undefined}>
+    <Panel
+      title={
+        <GuideTerm entry={TERM_ENTRIES.bids} className="text-inherit">
+          {runsLeague ? CLAIMS_TITLE : PENDING_CLAIMS_TITLE}
+        </GuideTerm>
+      }
+      aside={aside ?? undefined}>
       {runsLeague && (
         <div className="px-3 py-2">
           <Choice label={claimsViewLabel} labelShown={false} name="claims-view" options={claimsViews} words={claimsViewWords} chosen={view} onChoose={setView} />
@@ -99,7 +110,7 @@ export function ClaimsPanel({
       ) : (
         <MineTable claims={mine} rankable={canRank(waivers)} busy={busy} selected={selected} onSelect={onSelect} onReorder={onReorder} />
       )}
-      <p className="px-3 py-2">
+      <p className="border-t border-panel-rule px-3 py-2">
         <Link to={SCOUTING_PATH} className="inline-flex min-h-tap items-center lg:min-h-0">
           {playersOnWaiversWords}
         </Link>
@@ -136,8 +147,8 @@ function MineTable({
       {byRun(claims).map((group) => (
         <tbody key={groupOf(group)}>
           <tr className={GROUP_ROW}>
-            <th scope="rowgroup" colSpan={shown.length} className="px-3 py-1 text-left">
-              <span className="font-semibold text-lead">{runGroupWords(group.run)}</span> <span className="text-soft">{claimsInWords(group.claims.length)}</span>
+            <th scope="rowgroup" colSpan={shown.length} className="px-3 text-left">
+              <span className="font-semibold text-lead">{runGroupWords(group.run)}</span> <span className="ml-1 font-normal text-soft">{claimsInWords(group.claims.length)}</span>
             </th>
           </tr>
           {group.claims.map((claim, index) => (
@@ -147,7 +158,7 @@ function MineTable({
               onClick={() => onSelect(claim.claimId)}
               onDragOver={rankable ? (event) => event.preventDefault() : undefined}
               onDrop={rankable ? () => dropOnto(claim.claimId) : undefined}
-              className="cursor-pointer border-t border-panel-rule aria-current:bg-name-plate aria-current:shadow-current-edge"
+              className={`${CLAIM_ROW} cursor-pointer aria-current:bg-row-lit aria-current:shadow-current-edge`}
             >
               {rankable && (
                 <td className={claimCellClass("handle")}>
@@ -181,7 +192,7 @@ function MineTable({
                   <PlayerName player={claim.claim} />
                 </button>
               </th>
-              <td className={`${claimCellClass("points")} text-figure`}>{figureOrNone(claim.claim.seasonPoints)}</td>
+              <td className={`${claimCellClass("points")} text-figure`}>{figureOrNone(claim.claim.recentPoints)}</td>
               <td className={claimCellClass("out")}>
                 <DropCell drop={claim.drop} clash={clashOf(group, index)} />
               </td>

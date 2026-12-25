@@ -50,7 +50,7 @@ test("at full time each club's men show, starters first, each owned man with his
   await fullTimeRecords(league);
   await scoreRead(league, "fullTime", 90);
   const page = (await matchAs(league, BOB))!;
-  expect(page.score).toEqual({ state: "fullTime", homeGoals: 1, awayGoals: 2, minutes: 90, clockLabel: null });
+  expect(page.score).toEqual({ state: "fullTime", homeGoals: 1, awayGoals: 2, minutes: 90 });
 
   const home = page.men.filter((man) => man.side === "home");
   const hullMen = new Set([...HULL_STARTERS.map((each) => each.playerCode), ...HULL_BENCH]);
@@ -74,6 +74,18 @@ test("at full time each club's men show, starters first, each owned man with his
   expect(manOf(page.men, PHILLIPS)).toMatchObject({ started: false, played: false, counts: false });
   expect(manOf(page.men, HULL_KEEPER)).toMatchObject({ started: true, played: true, counts: true });
   expect(manOf(page.men, EVERTON_STARTERS[0].playerCode)).toMatchObject({ side: "away", ownerTeamName: BOBS_TEAM });
+});
+
+test("S10.9: each man has the shirt number his player row holds, null where the feed hasn't sent one", async () => {
+  const league = await matchLeague();
+  await fullTimeRecords(league);
+  await league.t.run(async (ctx) => {
+    const row = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", HULL_SCORER)).unique())!;
+    await ctx.db.patch("players", row._id, { clubNumber: 9 });
+  });
+  const { men } = (await matchAs(league, ANN))!;
+  expect(manOf(men, HULL_SCORER).clubNumber).toBe(9);
+  expect(manOf(men, HULL_KEEPER).clubNumber).toBeNull();
 });
 
 // "Yes show the old team as for the current games he's on that team" (Craig, 31 Oct 2026; #561).
@@ -120,7 +132,7 @@ test("before the league's gameweek begins, a man moved shows the team that owns 
 test("before kickoff, the men the team sheets name show as the sheets have them, each owned man with his team, none yet played", async () => {
   const league = await matchLeague();
   const sheets = mergedHullEverton().map(({ playerCode, started }) => ({ playerCode, started }));
-  await league.t.mutation(internal.football.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: sheets });
+  await league.t.mutation(internal.football.matches.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: sheets });
   const page = (await matchAs(league, ANN))!;
 
   const byCode = (one: { playerCode: number }, other: { playerCode: number }) => one.playerCode - other.playerCode;
@@ -133,7 +145,7 @@ test("before kickoff, the men the team sheets name show as the sheets have them,
 
 test("once the match has records, they are its men, not the sheets", async () => {
   const league = await matchLeague();
-  await league.t.mutation(internal.football.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: [{ playerCode: PHILLIPS, started: true }] });
+  await league.t.mutation(internal.football.matches.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: [{ playerCode: PHILLIPS, started: true }] });
   await fullTimeRecords(league);
   const page = (await matchAs(league, ANN))!;
   expect(page.men).toHaveLength(mergedHullEverton().length);
@@ -240,7 +252,7 @@ test("a goal's points include his role's adjustment, on the match page and the m
 
 test("the five team stats show each side's, home and away, as the live poller last stored them", async () => {
   const league = await matchLeague();
-  await league.t.mutation(internal.football.matchTeamStats.store, { fixtureCode: HULL_EVERTON, ...HULL_EVERTON_TEAM_STATS });
+  await league.t.mutation(internal.football.matches.matchTeamStats.store, { fixtureCode: HULL_EVERTON, ...HULL_EVERTON_TEAM_STATS });
   expect((await matchAs(league, BOB))!.teamStats).toEqual(HULL_EVERTON_TEAM_STATS);
 });
 

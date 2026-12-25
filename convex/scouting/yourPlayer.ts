@@ -1,10 +1,11 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
-import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
+import { squadIsFull } from "../leagues/leagueLimits";
 import { lineupInGameweek } from "../lineup/lineups";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { heldCell, positionOfSlot } from "../lineup/pitch";
 import { cardOpensAt } from "../playerCard/cardPoints";
+import { cardLinesIn } from "../positions/playerLines";
 import { positionsNow } from "../positions/playerPositions";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
@@ -20,7 +21,7 @@ import { shownSeasonPoints } from "./shownSeasonPoints";
 // manager's squad is full, so Compare's pickup names who goes (answer 4).
 
 const yourPlayer = v.object({
-  /** The selected player's main position, which the button names ("Compare with your CAM"). */
+  /** The selected player's main position, which the button names ("Compare with your AM", its stored CAM shown as S06.13 says). */
   position,
   code: v.number(),
   name: v.string(),
@@ -51,7 +52,7 @@ export const at = query({
     const squad = await squadOf(ctx, team._id);
     const { held } = await heldOrNot(ctx, squad);
     // Every row counts, a player the football sync no longer holds too, as the Squad page does (#1737).
-    const squadFull = squad.length >= (squadMaximumOf(await rulesInForceNow(ctx, leagueId)) ?? MOST_IN_SQUAD);
+    const squadFull = squadIsFull(squad.length, squadMaximumOf(await rulesInForceNow(ctx, leagueId)));
     const positionsOf = await positionsNow(ctx, leagueId);
     const main = cardOpensAt(await positionsOf(playerCode));
     if (main === null) return { player: null, squadFull };
@@ -68,12 +69,13 @@ export const at = query({
     }
 
     const { pointsOf } = await shownSeasonPoints(ctx, leagueId, [...nameOf.keys()]);
+    const lineOf = await cardLinesIn(ctx, leagueId);
     let best: { code: number; points: number } | null = null;
     for (const code of nameOf.keys()) {
       if (code === playerCode) continue;
       const positions = await positionsOf(code);
       if (cardOpensAt(positions) !== main) continue;
-      const points = pointsOf(code, positions) ?? 0;
+      const points = pointsOf(code, positions, await lineOf(code)) ?? 0;
       if (best === null || points > best.points) best = { code, points };
     }
     return { player: best === null ? null : named(best.code), squadFull };

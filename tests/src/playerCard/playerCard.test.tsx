@@ -1,7 +1,7 @@
 // A player's card (#381, #1027; spec/12 The player card, laid out to its approved picture): its own
 // page with Back, opened from a player's name on Scouting and the squads page, by anyone in the
 // league; his head with who he is, who owns him, his figures and the actions that follow who he
-// is, FPL's news, last season's line and his club's next fixtures, and the placeholders that keep
+// is, whether he can play, last season's line and his club's next fixtures, and the placeholders that keep
 // their places. This season's matches are season.test.tsx's; the shortlist's own tests are in
 // tests/src/scouting/shortlist/shortlist.test.tsx.
 
@@ -10,7 +10,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { ListedPlayer } from "../../../convex/scouting/playersList";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
-import { SCOUTING_PATH, TRADES_NEW_PATH } from "../../../src/frame/menu";
+import { COMMISSIONER_SQUADS_PATH, SCOUTING_PATH, TRADES_NEW_PATH } from "../../../src/frame/menu";
 import { mainMenuLabel } from "../../../src/frame/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { playerCardPath } from "../../../src/playerCard/paths";
@@ -19,8 +19,7 @@ import {
   backWords,
   CAPTAIN_TITLE,
   captainLabel,
-  chanceWords,
-  hintNotHeldLabel,
+  hintNotHeldShown,
   clubNumberLabel,
   dropWords,
   figureLabels,
@@ -30,24 +29,22 @@ import {
   loadingWords,
   NEWS_TITLE,
   newsNotesLabel,
+  newsNotesShown,
   nextFixturesTitle,
   noFigureWords,
   noNewsWords,
   noSuchPlayerWords,
   notInLastSeasonWords,
   pickUpWords,
-  portraitLabel,
-  ROLE_FIT_TITLE,
-  roleFitLabel,
   offerTradeWords,
   rankLabel,
   SEASON_TITLE,
 } from "../../../src/playerCard/words";
 import { freeScoutsWords, sendScoutWords } from "../../../src/scouting/scouts/words";
 import { addToShortlistWords } from "../../../src/scouting/shortlist/words";
-import { squadsPath } from "../../../src/squads/paths";
-import { crestUrl } from "../../../src/ui/ClubName";
-import { clubPath } from "../../../src/premierLeague/paths";
+import { CLUB_COLOURS } from "../../../convex/football/clubs/clubColours";
+import { styledColour } from "../../support/src/styledColour";
+import { clubPath } from "../../../src/competition/paths";
 import { freeAgentWords, menuWords } from "../../../src/shared/words";
 import { difficultyNotRatedWords } from "../../../src/shared/match/words";
 import { gameweekShort } from "../../../src/shared/when/words";
@@ -60,7 +57,7 @@ import { squadWithWarnings } from "../../support/src/squads.harness";
 const headOf = async (card: PlayerCard = SAKA) => within(await screen.findByRole("region", { name: card.fullName }));
 
 /** His row on Scouting's list. */
-const listed = ({ code, name, fullName, club, positions, ownerTeamName }: PlayerCard): ListedPlayer => ({ code, name, fullName, club, positions, ownerTeamName, onWaivers: null, seasonPoints: null, points: null, figures: NO_FIGURES, stat: null });
+const listed = ({ code, name, fullName, club, positions, ownerTeamName }: PlayerCard): ListedPlayer => ({ code, name, fullName, club, positions, ownerTeamName, onWaivers: null, positioned: true, seasonPoints: null, points: null, figures: NO_FIGURES, stat: null });
 
 describe("reaching it", () => {
   it("a player's name on Scouting opens his card, and Back returns to Scouting", async () => {
@@ -77,11 +74,12 @@ describe("reaching it", () => {
   });
 
   it("a player's name on the squads page opens his card, and Back returns there", async () => {
-    const squads = squadsPath(league.leagueId);
+    const squads = COMMISSIONER_SQUADS_PATH;
     const app = openApp(squads, managerIn(commissioned), {
       squads: { squads: [squadWithWarnings("team-1", "Team 1", [{ code: SAKA.code, name: "Saka", clubShortName: "ARS", gone: false }])] },
       playerCard: HELD,
     });
+    await userEvent.click(await screen.findByRole("button", { name: "Saka ARS" }));
     await userEvent.click(await screen.findByRole("link", { name: "Saka" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: SAKA.fullName })).toBeTruthy();
@@ -119,18 +117,18 @@ describe("reaching it", () => {
 });
 
 describe("the card", () => {
-  it("names his club, positions and owner, and FPL's news, which says his chance of playing itself", async () => {
+  it("names his club, positions and owner, and why he is out", async () => {
     openCard();
     const head = await headOf();
 
     const club = head.getByRole("link", { name: ARSENAL.name }); // His club's page; the mark before it isn't a link (S18.6).
-    expect([club.getAttribute("href"), club.querySelector("img"), club.parentElement!.querySelector("img")!.getAttribute("src")]).toEqual([`${clubPath(ARSENAL.code)}?league=${league.leagueId}`, null, crestUrl(ARSENAL.code)]);
+    expect([club.getAttribute("href"), club.parentElement!.querySelector('[data-club-mark="drawn"]') !== null]).toEqual([`${clubPath(ARSENAL.code)}?league=${league.leagueId}`, true]);
     expect(head.getByTitle("Winger").textContent).toBe("W");
-    expect(head.getByTitle("Attacking midfielder").textContent).toBe("CAM");
+    expect(head.getByTitle("Attacking midfielder").textContent).toBe("AM");
     expect(head.getByText("Saka Potatoes")).toBeTruthy();
     const news = within(screen.getByRole("region", { name: NEWS_TITLE }));
-    expect(news.getByText(SAKA.news!)).toBeTruthy();
-    expect(news.queryByText(chanceWords(75))).toBeNull();
+    expect(news.getByText("Out: Hamstring Injury - Expected back 22 Nov")).toBeTruthy(); // one-home-ok: the harness's reason in the card's words
+    expect(head.getByTitle("Out: Hamstring Injury - Expected back 22 Nov")).toBeTruthy(); // one-home-ok: as above
   });
 
   it("his shirt carries his club number, named as his club's (#1496)", async () => {
@@ -146,15 +144,18 @@ describe("the card", () => {
   it("keeps its title plate the plate's colour, never his club's (spec/12, Club colours)", async () => {
     openCard();
     await headOf();
-    expect(document.body.querySelectorAll('[style*="background"]')).toHaveLength(0);
+    expect([...document.body.querySelectorAll('[style*="background"]')].filter((el) => el.closest("[data-club-mark]") === null)).toHaveLength(0);
   });
 
-  it("a chance of playing with no news stands alone", async () => {
-    openCard(SAKA, { cards: [{ ...SAKA, news: null }] });
-    expect(within(await screen.findByRole("region", { name: NEWS_TITLE })).getByText(chanceWords(75))).toBeTruthy();
+  it.each([
+    ["suspended", { availability: "out", availabilityReason: "Red Card Suspension" }, "Out: Red Card Suspension"],
+    ["doubtful, set by the admin with no reason sent", { availability: "doubtful", availabilityReason: null }, "Doubtful"],
+  ] as const)("S12.2: says he is %s", async (_what, flag, words) => {
+    openCard(SAKA, { cards: [{ ...SAKA, ...flag }] });
+    expect(within(await screen.findByRole("region", { name: NEWS_TITLE })).getByText(words)).toBeTruthy();
   });
 
-  it("a free agent FPL has no doubt about says so", async () => {
+  it("a free agent who is available says so, with no news", async () => {
     openCard(RICE);
     expect((await headOf(RICE)).getByText(freeAgentWords)).toBeTruthy();
     expect(within(screen.getByRole("region", { name: NEWS_TITLE })).getByText(noNewsWords)).toBeTruthy();
@@ -199,8 +200,8 @@ describe("the card", () => {
   it("offers no action but Back, the shortlist and the scout, the ones built", async () => {
     openCard();
     const head = await headOf();
-    expect(head.getAllByRole("button").map((button) => button.textContent)).toEqual([backWords, addToShortlistWords, sendScoutWords]);
-    // How many of the team's three scouts are free, beside Send a scout.
+    expect(head.getAllByRole("button").map((button) => button.textContent)).toEqual([backWords, addToShortlistWords, `${sendScoutWords} ${freeScoutsWords(3, 3)}`]);
+    // How many of the team's three scouts are free, on the button itself.
     expect(head.getByText(freeScoutsWords(3, 3))).toBeTruthy();
   });
 });
@@ -214,9 +215,9 @@ describe("the card's head (#1027)", () => {
   });
 
   it("a free agent offers Pick up in place of a trade", async () => {
-    openCard(RICE, { ...HELD, actions: new Map([[RICE.code, { kind: "pickUp", squad: [] }]]) });
+    openCard(RICE, { ...HELD, actions: new Map([[RICE.code, { kind: "pickUp", squad: [], full: false }]]) });
     const head = await headOf(RICE);
-    expect(head.getAllByRole("button").map((button) => button.textContent)).toEqual([backWords, addToShortlistWords, sendScoutWords, pickUpWords]);
+    expect(head.getAllByRole("button").map((button) => button.textContent)).toEqual([backWords, addToShortlistWords, `${sendScoutWords} ${freeScoutsWords(3, 3)}`, pickUpWords]);
     expect(head.queryByRole("link", { name: offerTradeWords })).toBeNull();
   });
 
@@ -229,7 +230,7 @@ describe("the card's head (#1027)", () => {
       ]),
     });
     const head = await headOf();
-    expect(head.getByText(rankLabel("CAM")).nextElementSibling!.textContent).toBe("4th of 38");
+    expect(head.getByText("Rank at AM").nextElementSibling!.textContent).toBe("4th of 38");
     expect(app.playerCard.usePositionRank.mock.lastCall).toEqual([league.leagueId, SAKA.code, "CAM"]);
 
     await userEvent.click(within(screen.getByRole("region", { name: SEASON_TITLE })).getByRole("radio", { name: "W" }));
@@ -279,19 +280,19 @@ describe("the card's head (#1027)", () => {
     expect(scouting.getAttribute("aria-current")).toBe("page");
   });
 
-  it("names his club after his shirt in its colours, as the approved picture has it", async () => {
+  it("S12.7: with no photo, his portrait is his club's shirt as the site draws it, in its colours", async () => {
     openCard();
-    expect((await headOf()).getByRole("link", { name: ARSENAL.name }).parentElement!.querySelector("svg")).toBeTruthy();
+    const shirt = (await headOf()).getByRole("img", { name: clubNumberLabel(7) }).querySelector<SVGPathElement>("svg path")!;
+    expect([shirt.style.fill, screen.getByRole("region", { name: SAKA.fullName }).querySelector("img")]).toEqual([styledColour(CLUB_COLOURS[ARSENAL.code].primary), null]);
   });
 
-  it("keeps the portrait, a news note, role fit and the club captain hint (S17.7) in their places as placeholders", async () => {
+  it("keeps a news note and the club captain hint (S17.7) in their places as placeholders", async () => {
     openCard();
-    expect((await headOf()).getByRole("img", { name: portraitLabel })).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: NEWS_TITLE })).getByRole("img", { name: newsNotesLabel }).textContent).toBe(newsNotesLabel);
-    expect(within(screen.getByRole("region", { name: ROLE_FIT_TITLE })).getByRole("img", { name: roleFitLabel }).textContent).toBe(roleFitLabel);
+    await headOf();
+    expect(within(screen.getByRole("region", { name: NEWS_TITLE })).getByRole("img", { name: newsNotesLabel }).textContent).toBe(newsNotesShown);
     const captain = within(screen.getByRole("region", { name: CAPTAIN_TITLE }));
     expect(captain.getByText(captainLabel)).toBeTruthy();
-    expect(captain.getAllByRole("img").map((img) => img.textContent)).toEqual([hintNotHeldLabel(captainLabel)]);
+    expect(captain.getAllByRole("img").map((img) => img.textContent)).toEqual([hintNotHeldShown(captainLabel)]);
   });
 
   it("shows no set-piece hint: set-piece duties come back only as roles (S05.24)", async () => {

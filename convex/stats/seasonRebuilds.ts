@@ -3,7 +3,8 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { logFailure } from "../shared/errors";
-import { fixtureByCode, heldFixturesSeason } from "../shared/fixtures";
+import { PREMIER_LEAGUE, premierLeagueOnly } from "../shared/competitions";
+import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
 import { seasonStartYear } from "../shared/time";
 import { PLAYERS_PAGE } from "./matchRecords";
 
@@ -13,8 +14,8 @@ import { PLAYERS_PAGE } from "./matchRecords";
 // run it. Totals come first: season points start once totals show someone played, and a totals
 // rebuild starts the points rebuild when it finishes. Each check starts one rebuild at most, and
 // a check that can't be read is logged, naming the repair, and never stops the write it runs in.
-// The season rows' one-row lookup and paged rebuild live here too, shared with last season's
-// points (pastSeasons/pastSeasonPoints.ts).
+// The season rows' one-row lookup lives here too, and the paged rebuild. Every read names the Premier League, whose totals and
+// points are the only ones written while it is all a league plays (S20.42).
 
 /** How season totals are put right by hand: its last page puts season points right too. */
 export const TOTALS_REBUILD_COMMAND = `npx convex run stats/seasonStats:rebuild '{"cursor":null}'`;
@@ -28,20 +29,17 @@ const NEWEST_AND_ONE_BEFORE = 2;
 
 type SeasonTable = "playerSeasonStats" | "playerSeasonPoints";
 
-/** A table of one row a player and season, by_season_and_playerCode: this season's totals and
- *  points, and last season's points (pastSeasonPoints.ts). */
-type PlayerSeasonTable = SeasonTable | "pastSeasonPoints";
-
-/** His row in `table` for `season`, or null with none. One read. */
-export async function seasonRowOf<T extends PlayerSeasonTable>(ctx: QueryCtx, table: T, season: number, playerCode: number): Promise<Doc<T> | null> {
+/** His Premier League row in `table` for `season`, or null with none. One read. */
+export async function seasonRowOf<T extends SeasonTable>(ctx: QueryCtx, table: T, season: number, playerCode: number): Promise<Doc<T> | null> {
   return (await ctx.db
-    .query<PlayerSeasonTable>(table)
-    .withIndex("by_season_and_playerCode", (q) => q.eq("season", season).eq("playerCode", playerCode))
+    .query<SeasonTable>(table)
+    .withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).eq("season", season).eq("playerCode", playerCode))
     .unique()) as Doc<T> | null;
 }
 
-/** A paged rebuild's next page: the same mutation, from where this page ended. */
-type NextPage = FunctionReference<"mutation", "internal", { cursor: string | null }, null>;
+/** A paged rebuild's next page: the same mutation, from where this page ended, for the same season
+ *  where it was asked for one. */
+type NextPage = FunctionReference<"mutation", "internal", { cursor: string | null; season?: number }, null>;
 
 /** Runs `work` on a page of PLAYERS_PAGE players' codes, from `cursor` (null for the first), then
  *  schedules `next` from where the page ended, until every player is done. True on the last page. */
@@ -50,23 +48,24 @@ export async function eachPlayerPage(
   cursor: string | null,
   work: (playerCodes: number[]) => Promise<void>,
   next: NextPage,
+  season?: number,
 ): Promise<boolean> {
   const page = await ctx.db.query("players").paginate({ numItems: PLAYERS_PAGE, cursor });
   await work(page.page.map(({ code }) => code));
-  if (!page.isDone) await ctx.scheduler.runAfter(0, next, { cursor: page.continueCursor });
+  if (!page.isDone) await ctx.scheduler.runAfter(0, next, { cursor: page.continueCursor, ...(season !== undefined && { season }) });
   return page.isDone;
 }
 
-/** Whether `table` holds a row for `season`. One read. */
+/** Whether `table` holds a Premier League row for `season`. One read. */
 async function keptIn(ctx: QueryCtx, table: SeasonTable, season: number): Promise<boolean> {
   const row = await ctx.db
     .query(table)
-    .withIndex("by_season_and_playerCode", (q) => q.eq("season", season))
+    .withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).eq("season", season))
     .first();
   return row !== null;
 }
 
-/** Whether some match of `season` besides `writing` is complete or locked: its players' whole
+/** Whether some Premier League match of `season` besides `writing` is complete or locked: its players' whole
  *  records are in, and someone in it played, so a totals rebuild writes a row. The newest by full
  *  time in each state is enough, as the season held is the newest. A match still provisional, or a
  *  live one the match-stats sync hasn't read, counts nothing, so records still waiting on a feed
@@ -79,6 +78,7 @@ async function wholeRecordsIn(ctx: QueryCtx, season: number, writing: number | n
         .query("matchStatsStatus")
         .withIndex("by_state_and_fullTimeAt", (q) => q.eq("state", state))
         .order("desc")
+        .filter(premierLeagueOnly)
         .take(NEWEST_AND_ONE_BEFORE)
     ).find(({ fixtureCode }) => fixtureCode !== writing);
     if (newest === undefined) continue;
@@ -86,6 +86,20 @@ async function wholeRecordsIn(ctx: QueryCtx, season: number, writing: number | n
     if (fixture?.kickoff != null && seasonStartYear(fixture.kickoff) === season) return true;
   }
   return false;
+}
+
+/** Each season before `season` some player has Premier League totals in, newest first. One read each. */
+export async function seasonsKeptBefore(ctx: QueryCtx, season: number): Promise<number[]> {
+  const kept: number[] = [];
+  for (let before = season; ; before = kept[kept.length - 1]) {
+    const row = await ctx.db
+      .query("playerSeasonStats")
+      .withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).lt("season", before))
+      .order("desc")
+      .first();
+    if (row === null) return kept;
+    kept.push(row.season);
+  }
 }
 
 /** Runs one self-start check: true when it started a rebuild. A failure is logged, naming `repair`. */

@@ -2,9 +2,10 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import type { DeadlineOf } from "../gameweeks/deadline";
-import { deadlineOf, leagueDeadlines } from "../gameweeks/leagueDeadlines";
+import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { scoredGameweeksOf } from "../gameweeks/usedGameweeks";
+import { scoredSinceMade } from "../gameweekScorer/gameweekScores";
 import { fileLetter, wholeLeague } from "../mail/letters";
 import { gameModeOf } from "../rules/gameMode";
 import type { LeagueRules } from "../rules/leagueRulesShape";
@@ -25,7 +26,8 @@ import { headToHeadTable, totalPointsTable, type GameweekScores, type TieBreak }
 // the one that falls in on UK time (S09.10). Teams level are split by the league's table tie-breaks,
 // in its order, counting only that month's gameweeks (S09.6, S09.9). A month in which no gameweek
 // starts has no award and sends nothing (S09.7). It is awarded once its gameweeks are all final and
-// the month is over: the league's next gameweek starts in a later month, or it has none. Stored in
+// the month is over: the league's next gameweek starts in a later month, or it has none. A gameweek
+// wholly postponed starts in no month, so neither award waits on it once a later one is final. Stored in
 // `awards`, so it is awarded and Mailed once, and a score changed after never awards it again.
 // Player of the Season is playerOfTheSeason.ts's, started here once the league's season is final.
 
@@ -41,15 +43,13 @@ export function monthOf(at: number): string {
 /** A month and the league's gameweeks that start in it, in order. */
 export type AwardMonth = { month: string; gameweeks: number[] };
 
-/** The months ready to award among those holding one of `touched`, the gameweeks newly final: each
- *  of its gameweeks final, and the league's next gameweek after them starting in a later month, or
- *  none left. A gameweek with no deadline yet starts in no month known; one after a month's last
- *  holds it until it has one. */
+/** The months ready to award, given already or not: each of its gameweeks final, and the league's
+ *  next gameweek after them starting in a later month, or none left. A gameweek with no deadline yet
+ *  starts in no month known; one after a month's last holds it until it has one. */
 export function monthsToAward(
   gameweeks: readonly number[],
   deadlineIn: DeadlineOf,
   isFinal: (gameweek: number) => boolean,
-  touched: readonly number[],
 ): AwardMonth[] {
   const months = new Map<string, number[]>();
   for (const gameweek of gameweeks) {
@@ -60,7 +60,7 @@ export function monthsToAward(
   }
   return [...months]
     .filter(([month, inMonth]) => {
-      if (!inMonth.some((gameweek) => touched.includes(gameweek)) || !inMonth.every(isFinal)) return false;
+      if (!inMonth.every(isFinal)) return false;
       const next = gameweeks.find((gameweek) => gameweek > inMonth.at(-1)!);
       if (next === undefined) return true;
       const nextDeadline = deadlineIn(next);
@@ -92,10 +92,13 @@ export function managerOfTheMonth<Team>(
   return { team: top.team, points: top.points };
 }
 
-/** Gives the awards the gameweeks just stored final make ready (finalScores.ts), from `results`,
- *  every gameweek of the league's season scored, begun or not: each month's, and once every one of
- *  the league's gameweeks is final, the season's Player of the Season. An award given already is
- *  left as it is. */
+/** Gives the awards that are ready once gameweeks are `stored` final (finalScores.ts), from
+ *  `results`, each gameweek the league has begun and scored: each month's, one held back until now
+ *  among them, and once every one of the league's gameweeks is final, the season's Player of the
+ *  Season. A gameweek whose deadline fell before the league was made is never scored
+ *  (`scoredSinceMade`), so no award waits on it or counts it (S09.12); nor on one with no deadline,
+ *  every match of it postponed, once a later one is final: until then it may yet get a date. An award
+ *  given already is left as it is. */
 export async function giveAwards(
   ctx: MutationCtx,
   league: Doc<"leagues">,
@@ -104,27 +107,31 @@ export async function giveAwards(
   stored: readonly number[],
 ): Promise<void> {
   if (stored.length === 0) return;
-  const gameweeks = scoredGameweeksOf(league, await seasonGameweekCount(ctx));
+  const count = await seasonGameweekCount(ctx);
+  const deadlineIn = await leagueDeadlineOf(ctx, league._id);
   const isFinal = (gameweek: number) => {
     const scored = results.get(gameweek);
     return scored !== undefined && [...scored.values()].every((total) => !total.provisional);
   };
-  await awardMonths(ctx, league, season, results, gameweeks, isFinal, stored);
+  const gameweeks = scoredGameweeksOf(league, count).filter((gameweek, index, all) => {
+    const deadline = deadlineIn(gameweek);
+    return deadline === null ? !all.slice(index + 1).some(isFinal) : scoredSinceMade(league, gameweek, deadline, count);
+  });
+  await awardMonths(ctx, league, season, results, gameweeks, deadlineIn, isFinal);
   if (gameweeks.length > 0 && gameweeks.every(isFinal)) await startPlayerOfTheSeason(ctx, league._id, gameweeks);
 }
 
-/** Awards each month made ready by the gameweeks just `stored` final, and Mails the whole league. */
+/** Awards each month ready and not yet awarded, and Mails the whole league. */
 async function awardMonths(
   ctx: MutationCtx,
   league: Doc<"leagues">,
   season: SeasonRules,
   results: Results,
   gameweeks: readonly number[],
+  deadlineIn: DeadlineOf,
   isFinal: (gameweek: number) => boolean,
-  stored: readonly number[],
 ): Promise<void> {
-  const deadlineIn = deadlineOf(await leagueDeadlines(ctx, league._id));
-  for (const { month, gameweeks: inMonth } of monthsToAward(gameweeks, deadlineIn, isFinal, stored)) {
+  for (const { month, gameweeks: inMonth } of monthsToAward(gameweeks, deadlineIn, isFinal)) {
     if ((await awardOf(ctx, league._id, month)) !== null) continue;
     const teams = await teamsOf(ctx, league._id);
     const rules = season.latest;

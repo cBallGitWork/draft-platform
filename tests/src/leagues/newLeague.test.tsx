@@ -19,10 +19,16 @@ import {
 import { LEAGUE_NAME_MAX } from "../../../convex/leagues/leagueLimits";
 import { refusals } from "../../../convex/shared/leagueAccess";
 
+const maxTeamsBox = () => screen.getByRole("spinbutton", { name: newLeagueLabels.maxTeams });
+async function typeMaxTeams(maxTeams: string) {
+  await userEvent.clear(maxTeamsBox());
+  await userEvent.type(maxTeamsBox(), maxTeams);
+}
+
 /** Fills the form in as the admin would, and sends it. */
 async function fillIn({ name = "Mini beta", maxTeams = "4", commissionerEmail = "commish@example.com" } = {}) {
   await userEvent.type(await screen.findByRole("textbox", { name: newLeagueLabels.name }), name);
-  await userEvent.type(screen.getByRole("spinbutton", { name: newLeagueLabels.maxTeams }), maxTeams);
+  await typeMaxTeams(maxTeams);
   await userEvent.type(screen.getByRole("textbox", { name: newLeagueLabels.commissionerEmail }), commissionerEmail);
   await userEvent.click(screen.getByRole("button", { name: newLeagueLabels.create }));
 }
@@ -37,11 +43,17 @@ describe("creating a league", () => {
     expect(app.path()).toBe(LEAGUES_PATH);
   });
 
+  it("S13.15: starts at a maximum of 8 teams", async () => {
+    openApp(NEW_LEAGUE_PATH, admin);
+    await screen.findByRole("textbox", { name: newLeagueLabels.name });
+    expect(maxTeamsBox()).toHaveProperty("value", "8");
+  });
+
   it("S01.1: ticking No commissioner makes the email its set-up manager's", async () => {
     const app = openApp(NEW_LEAGUE_PATH, admin);
     await userEvent.click(await screen.findByRole("checkbox", { name: newLeagueLabels.noCommissioner }));
     await userEvent.type(screen.getByRole("textbox", { name: newLeagueLabels.name }), "Mini beta");
-    await userEvent.type(screen.getByRole("spinbutton", { name: newLeagueLabels.maxTeams }), "4");
+    await typeMaxTeams("4");
     await userEvent.type(screen.getByRole("textbox", { name: newLeagueLabels.setUpEmail }), "setup@example.com");
     await userEvent.click(screen.getByRole("button", { name: newLeagueLabels.create }));
 

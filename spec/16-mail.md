@@ -19,6 +19,15 @@ letters, newest first. It reports; it never advises.
   draft-day letters (on the clock, pick made); a scout's report being in, the league's weekly recap
   being up (`spec/12`), and a shortlisted player dropped or clearing waivers (`spec/19`); and every
   patch to the site's scoring, to every manager (`spec/14`, 25 Oct 2026). `S16.5`
+- Letters name people by their display name, never their email, so no manager sees another's
+  address. A person's display name is filled in from their email, the part before the @, when they
+  join, and they can change it later (Craig, 8 Dec 2026, review-gaps grill: "yes" to Claude's recommendation). `S16.11`
+- Run waivers now with no claims in files one letter to the whole league; with claims in, their
+  own letters tell it ([S08.40](08-between-gameweeks.md); Craig, 24 Dec 2026, on #3410). `S16.17`
+- Who joined, and whose Away mode went on or off, reach a manager in one letter a day, never one
+  each: that day's next news joins the letter he has, which goes back to the top as unread. With
+  more than one piece of news it is from the league and links to the table (Craig, 24 Dec 2026, on
+  the bots' playtest: "Yes, build it"). `S16.18`
 - A cancelled invite files no letter of its own: the removal or leaving already files one (Craig,
   1 Nov 2026: "no"; #914).
 - Real-life news: a letter for each real-news note about a player in your squad (`spec/21`).
@@ -36,3 +45,31 @@ letters, newest first. It reports; it never advises.
   `S16.7`
 - The deadline letter says how your lineup stands, such as "Lineup set, 1 doubt in your eleven"
   (Craig, 9 Nov 2026: "Yes, show it"). `S16.4`
+- A letter leaves Needs you once nothing waits on you any more: the offer is answered or closed,
+  the review is over, or the gameweek's deadline has passed. It stays in All (Craig, 14 Nov 2026,
+  on #1030). `S16.8`
+- A deadline letter is in Needs you only when the lineup needs something: an empty slot, or a
+  doubt or an injured player in the eleven (Craig, 14 Nov 2026, on #1030). `S16.9`
+- The deadline letter is filed 24 hours before each gameweek's deadline, to every manager with a
+  team, every gameweek, whether or not the lineup needs something (Craig, 10 Dec 2026, on #2971).
+  `S16.14`
+- None goes out for a gameweek whose deadline passes while the league's draft is still running
+  ([S09.15](09-season-admin.md); Craig, 23 Dec 2026). `S16.16`
+- Once the deadline has passed, the deadline letter reads "GW10 locked Sat 14 Nov, 11:00", with no
+  countdown and the lineup line as it locked, still linking to Tactics (Craig, 10 Dec 2026, on
+  #2971). `S16.15`
+- A letter with nothing to act on links to where the change shows: a rule change to League rules,
+  a join or a rename to the league's teams. A letter whose change shows nowhere has no link (Craig,
+  14 Nov 2026, on #1030). `S16.10`
+- Each other kind of letter links where it is done or shows: a lineup to Tactics, a position to
+  the squad, the draft to the draft room, a patch to the patch notes, waivers to Transactions and
+  a fixture swap to the table (Craig, 10 Dec 2026, on #2989: "confirmed"). `S16.12`
+- A letter says who it's from. A team on what it did: its trade offer, counter, accept, and a
+  manager joining, leaving or renaming his team ("Rovers XI"). Whoever runs the league on what they
+  did, by name and role: a commissioner's letter, an assignment, a rule change, the draft paused,
+  a pick made for a team or undone, the order drawn, the start date moved, and a veto ("Ann, the
+  commissioner", "Bob, the co-commissioner"; the site's name for the admin). "Your scout" on a
+  scout's report, the site's name on a scoring patch, and "The league" on the rest: results,
+  doubts, waivers, recaps, deadlines, positions, "You're up next", "The draft is over", and a trade
+  that ran out, waits for review, went through, failed or was voted down (Craig, 10 Dec 2026, on
+  #2969). `S16.13`

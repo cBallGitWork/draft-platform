@@ -52,23 +52,24 @@ isn't flat (Craig, 31 Oct 2026; see Decided: Look B).
 | secondary action | fill `--color-plate`, 1px border `--color-soft`, ink `--color-fact` | hover fill `--color-stepper`, border `--color-fact`; pressed fill `--color-ground` |
 | danger action | the secondary action's shape: fill `--color-alert`, 1px border `--color-event`, ink `--color-event` 600 | the yes on a confirm that deletes or removes (Delete it, Remove them, Leave); hover its edge doubled and ink `--color-fact`, never filled orange (that is Continue near the deadline); pressed fill `--color-ground`; busy, border and ink `--color-muted` |
 | active tab | text `--color-fact` 600, 3px underline `--color-derived` (2px on a sub-tab) | inactive tabs `--color-soft`; never `--color-muted` on the bar (4.1:1) |
-| focus | 2px outline `--color-derived`, offset 2px | every control |
-| link | `--color-fact`, no underline at rest; a 1px `--color-derived` underline under the pointer (where a pointer hovers, as Controls' Hover) and with the focus ring | a link, and a button drawn as one (Move, Dismiss). A bare link inside a sentence of running text keeps a 1px `--color-fact` underline at rest, as nothing else tells it from the words around it (WCAG 1.4.1); none exists yet (Craig, 31 Oct 2026; see Decided) |
+| focus | 2px outline `--color-derived`, offset 2px; `--color-ground` on a team's header in dark ink (Marks: a team's colours) | every control |
+| link | `--color-fact`, no underline at rest; a 1px `--color-derived` underline under the pointer (where a pointer hovers, as Controls' Hover) and with the focus ring, `--color-ground` where the ring is | a link, and a button drawn as one (Move, Dismiss). A bare link inside a sentence of running text keeps a 1px `--color-fact` underline at rest, as nothing else tells it from the words around it (WCAG 1.4.1); its first use is "Ask us" in the sign-in page's privacy note (S02.6) (Craig, 31 Oct 2026; see Decided) |
 
 **Fixture difficulty** fills the whole cell, CM style, with no digit (Craig), so colour carries it on screen by choice; the labels below carry it for
-screen readers. The fills fall in
-lightness from easiest to hardest, so the order survives red-green colour blindness:
-1 `#57e08a` ink `#04130a` · 2 `#93b83a` ink `#0c1a06` · 3 `#8a90a0` ink `#08090b` ·
-4 `#c9304f` ink `#ffffff` · 5 `#8c1236` ink `#ffffff`, not yet tokens (no built screen fills a
-difficulty cell yet). Each cell carries `title` and `aria-label`
-("Opponent BOU, home, difficulty 2 of 5, easy"; the words: very easy, easy, average, hard, very
-hard), with no legend (Craig, 1 Nov 2026: "remove difficulty key"), and rows keep a 1px ground
+screen readers. The fill is a smooth scale (spec/12 S12.56), blended evenly through five colours from
+easiest to hardest: `#57e08a` · `#93b83a` · `#8a90a0` · `#c9304f` · `#8c1236`, not yet tokens (no
+built screen fills a difficulty cell yet). It gets darker all the way, so the order survives
+red-green colour blindness. Its ends are the competition's easiest and hardest clubs that month, and
+its ink is `#000000` or `#ffffff`, whichever reads better on the shade (Claude's calls, 24 Dec 2026).
+Each cell carries `title` and `aria-label` ("Opponent BOU, home, easy"; the words, a fifth of the
+scale each: very easy, easy, average, hard, very hard), with no legend (Craig, 1 Nov 2026: "remove
+difficulty key"), and rows keep a 1px ground
 (`--color-ground`) gap.
 
-The pairs meet WCAG 2.1 AA (`contrast()` in `convex/football/clubColours.ts`, 31 Oct 2026): muted on
+The pairs meet WCAG 2.1 AA (`contrast()` in `convex/football/clubs/clubColours.ts`, 31 Oct 2026): muted on
 a panel 6.8:1 and muted straight on the page 5.6:1, both at the page's lightest with the grain counted (the worse case; 6.4:1 on the glow alone), white on the plate
 12.8:1, role text on the plate 8.1:1, cyan on the plate 10.4:1, white on the stepper 10.3:1, the
-action's ink 18.7:1, the column head's ink 9.9:1, every difficulty ink on its fill 5.2:1 or better,
+action's ink 18.7:1, the column head's ink 9.9:1, a difficulty cell's ink 4.58:1 or better at every shade,
 the unread badge 8.9:1, the danger action's ink 7.8:1 (8.9:1 pressed, 6.6:1
 busy, white under the pointer 16.4:1) and its orange edge on a panel 8.2:1. Muted on the stepper is 4.2:1, so it is only ever a step that can't be taken
 (the stepper's greyed ◄ or ►, a disabled control). Check any new pair before using it. Cyan never
@@ -107,21 +108,35 @@ name (the score).
   each 4 of the shirt's 40 units wide, one every 8, one down the middle; its number keeps the ink
   that reads on the first colour and gains a 1.5-unit outline in the other ink. A keeper's shirt is
   always plain.
-- **A club's mark** (spec/12, Club colours; #840): the club's real crest from the Premier League's
-  image server by its `code`, `--spacing-club-mark` square, 4px before its code or name where that
-  stands alone (Squad, Scouting, the player card, the Premier League table), never in a
-  fixture-difficulty cell. A crest that won't load is drawn: the square split down the middle, the
-  club's first colour left and its second right. Built once, `src/ui/ClubName.tsx`.
-- **A match's scoreboard** (spec/10): each club's crest and name on its first colour, inked
+- **A club's mark** (spec/12, Club colours, S12.36): a drawn `--spacing-club-mark` square, split
+  down the middle, the club's first colour left and its second right, ringed by a 1px
+  `--color-plate-rule` rim so a white mark keeps its edge on any ground, 4px before its code or name
+  where that stands alone (Squad, Scouting, the player card, the Premier League table), never in a
+  fixture-difficulty cell, and never a crest image until we hold a crest licence. Built once,
+  `src/ui/ClubName.tsx`.
+- **A match's scoreboard** (spec/10): each club's mark and name on its first colour, inked
   `--color-ground` or `--color-fact`, whichever reads better on it.
+- **A team's colours** (spec/12, Team colours, S12.25 and S12.32; `approved/team/1440-settings.png`):
+  a team's page header in its first colour over an 8px stripe the full width, its second and third
+  side by side, or the first again when it has only one. The header's words and figures are
+  `--color-ground` or `--color-fact`, whichever reads better on it, so dark on a light one such as
+  yellow. In that one ink go its small labels, countdown and points too, wherever the labels'
+  `--color-soft` falls short of 4.5:1 on the colour: on every light one, and on red and teal (Craig,
+  23 Dec 2026: "All white"). On the other seven dark ones they keep the plate's soft, cyan and yellow.
+  Where the ink is dark, the focus ring and a link's underline are too (Craig, 23 Dec 2026: "Go
+  dark"); on every other header, and in the Away mode panel a header opens, they stay cyan. The 16
+  values are `TEAM_COLOUR_VALUES` in `convex/shared/teamColours.ts`, as Craig approved them drawn
+  (10 Dec 2026). Every other title plate stays indigo, but for the matchup's header (S12.27). Built
+  once, `src/ui/Panel.tsx`.
 - **Stars**: SVG, filled in the figure colour, empty ones as outlines in muted grey, the set
-  labelled "Role fit 4 of 5".
+  labelled "Suits 4 of 5".
 - **Match events** (spec/10 S10.9; `approved/premier-league-match/`): after a man's name, a
   white ball for each goal, a white boot for each assist, and an 8 by 11 card for each booking,
   `--color-figure` for a yellow and `--color-card-red` for a red. Built once,
-  `src/premierLeague/MatchMarks.tsx`.
+  `src/competition/MatchMarks.tsx`.
 - **Your own men** on a list of everyone's (the match page's sheets): the row lit
-  `--color-row-lit`, their owner in `--color-fact` 600; anyone else's owner `--color-soft`.
+  `--color-row-lit`, their owner in `--color-fact` 600; anyone else's owner `--color-soft`. The
+  Guide's section rows take the same light, over their entries.
 - **An overridden figure** (spec/14 S14.31): a man's points on the matchup's tile the league has
   overridden, in `--color-overridden` (lilac, 9.6:1 on the name plate) in place of the figure
   yellow, and "overridden" in his tile's label for screen readers.
@@ -138,8 +153,9 @@ name (the score).
   `--color-ground`, attacking midfield `--color-area-attacking-midfield` ink `--color-fact`, attack
   `--color-area-attack` ink `--color-ground` (12.2, 5.0, 6.0, 8.6, 5.6 and 7.9:1). A sweeper's SW
   and a wing-back's WB take the defence's, a support striker's SS the attacking midfield's. Built
-  once, `src/ui/PositionChip.tsx`.
-- **Position codes in words**: a squad's position line writes each code in its own area's colour
+  once, `src/ui/PositionChip.tsx`. A squad's table and his panel draw a chip for each position he
+  holds, side by side (the approved Squad picture).
+- **Position codes in words**: a line of words writes each code in its own area's colour
   (spec/12 S12.29, S12.30): goalkeeper, midfield and attack as the colour itself (11.2, 7.9 and
   7.3:1 on the panel), defence, defensive midfield and attacking midfield, which fall short of
   4.5:1 as words, on their chip's fill under its ink. Built once, `src/ui/PositionCodes.tsx`.
@@ -149,7 +165,7 @@ name (the score).
   once, `src/ui/FormChips.tsx`.
 - **A placeholder**: a cell for data not held yet (stars, fixture difficulty) keeps its place and
   size, drawn as a 1px muted (`--color-muted`) outline; its `title` and label say what will show
-  there ("Role fit: not rated yet"). One on a panel keeps its outline with that label written inside
+  there ("Suits: not rated yet"). One on a panel keeps its outline with that label written inside
   in muted words; a tiny one, a status chip or stars, stays an empty outline (Craig, 13 Nov 2026, on
   #1976). Never a made-up figure (Craig, 1 Nov 2026: "placeholders, always placeholders, dont
   design a page with missing info when info is to come").
@@ -210,7 +226,7 @@ From the designer's review, the tells that make a screen look AI-made:
 
 From the reviewer, for a 390px screen: a bottom bar of five (Team, Matchup, Table, Scouting, Mail
 with its count); the deadline and Continue in a 48px bar at the top; every target 44px; the squad table
-keeps the player column fixed and drops Club, Role and Role fit; Mail collapses to an "N unread"
+keeps the player column fixed and drops Club, Role and Suits; Mail collapses to an "N unread"
 bar above the pitch; the pitch's player blocks narrow to a fifth of its width. The app needs a viewport meta.
 
 ## Decided
@@ -264,7 +280,8 @@ Craig's corrections to the Tactics and Squad boards, 1 Nov 2026. They hold on ev
   column/widget design is the play here i think". Each widget is a panel with its title plate;
   selecting a player puts his panel at the top of the column.
 - **Status chips after the name**, CM style, square and solid (Never 2): a red cross injured, a
-  yellow card one booking from a ban, a red card suspended, an orange knock. "could you a chip
+  yellow card one booking from a ban, a red card suspended, an orange knock, and a grey square with
+  a dark flat bar for no game (`--color-form-drawn`; S05.59). "could you a chip
   after the name (i like a CM like red/yellow cross/card for suspension etc)".
 - **No position group rows** (Goalkeepers, Defenders) where the position chips already group the
   table: "the coloured chips do that work, removes clutter".

@@ -65,27 +65,37 @@ when its feature is built (`docs/design/approved/home/`).
 - When each state starts and ends.
 - Each board is grilled when its feature is built (Craig, 18 Nov 2026: "Yes, as each is built").
 
+**A terms page** (Craig, 10 Dec 2026, crediting Sportmonks for player photos "somewhere in the t
+and c page", `S12.45`). The site has none yet.
+- What it holds beyond the credits, and who writes it.
+- Where it is linked from: the sign-in page, the footer, the Account page.
+
+**Our own simple player art** (Craig, 10 Dec 2026, after seeing FPLReview's: "fun player art
+that's basic"). If Sportmonks says no to its photos (`S12.7`), the card gets this instead: "Either
+way we show a picture" (Craig, 10 Dec 2026). Drawn in the site's own style, never a copy of anyone
+else's.
+- What it looks like: a face, a bust, or a figure in club colours.
+- Who draws it, and how a new signing gets one.
+- Whether a drawing that looks like the player needs his image rights.
+
+**Team tactic per formation** (`docs/design/approved/team/README.md`, Placeholders). The formation
+window's Instructions and Costs lines wait on it, "to come" until then.
+- What each formation offers, and what it takes in return.
+- What the "Costs" line is called: Craig said of the role card "the term costs sounds crap" (9 Nov
+  2026), and the Glossary's heads for the window are Who, Plus and Minus (#3331).
+
 ## Suggested, not yet picked
 
 | What | Why |
 |---|---|
 | History | Past seasons, champions, league records; where awards live after Mail files them |
 | The manager's profile | A record across every league on the platform |
-| Where fixture difficulty comes from | The screens show it (plate.md, Fixture difficulty) but nothing holds it. FPL's fixtures feed carried a difficulty per side, but Sportmonks replaces FPL (Craig, 9 Nov 2026, on #1196); a Sportmonks measure, if it has one, or our own is Craig's call. Until then its cells are placeholders |
-| Where the player card's portrait comes from (`spec/12`) | Craig picked FPL's own photos (7 Nov 2026: "a"), waiting on #79. Sportmonks replaces FPL (Craig, 9 Nov 2026, on #1196: "stop with fpl and prem, thats not scalable") and Sportmonks' own photos are out for now (Craig, 10 Nov 2026, on #79: "ok dont bother with photos from that source for now"; its terms say "All logos and profile photos are copyrighted by their legal owner"), so our own drawn portraits or none is Craig's call. Club crests fall under the same terms and are not settled by that answer |
 | What each category counts | Every manager can read the scoring on Player scoring (`spec/14`); a glossary there of what each category counts |
-| Your account | Display name, email preferences, your leagues; leaving a league; deleting the account |
 | Match rating and Man of the Match | CM's Av R and MoM: a 1–10 rating from his points against his area; MoM the top scorer in each head-to-head |
 | A star worked out with fewer than 3 matches (`spec/05` Roles) | Found in review of stars part 2 (#11, 1 Nov 2026); (1) and (2) answered on #971. A player with stars for one of the slot's roles and "?" (fewer than 3 matches) for another starts on the rated one. Craig expects a star to be worked out from his data rather than "?" (2 Nov 2026), which changes how stars are calculated; asked whether to grill it: "maybe later" (7 Nov 2026) |
-| Deadline stars lost to a failed keeping (`spec/05` Auto-subs) | Found in review of stars part 3 (#11, 1 Nov 2026). Each team's bench stars are kept at the deadline and asked for again until one of the gameweek's matches locks. If the keeping fails and a match locks before it succeeds, that gameweek's auto-subs play the slot's first role for good. Is that right, or should a later keeping use the stars as they stood at the deadline some other way? |
 | Gameweeks to come after a team joins at a split | Once begun, a gameweek's fixtures are fixed (`spec/13`). Open: how the gameweeks still to come are drawn when a team joins at a split (`convex/table/playedFixtures.ts`, `scheduleAround`); goes with redrafts and split seasons (SPEC.md, *Later*) |
 | The draft's start, the gaps (`spec/04` Starting it) | Found in review of the draft's start (#1089, 4 Nov 2026). (1) Answered on #1102: the commissioner gets a letter (`spec/04`). (2) The approved draft room picture says "Random, drawn Mon 3 Aug", but nothing is drawn on its own now; it needs redrawing in a `/design` session Craig watches ("Redraw it soon", 5 Nov 2026, on #1130). (3), (4) and (5) answered on #1130: "Draw at random" stays on League settings; the rounds and the squad rules count a waiting change (`spec/04`); a vacated team can be handed over after the start |
-| Draft picks in Mail (`spec/04` The picks) | Found in review of a manager's pick (#1090, 4 Nov 2026). A pick is filed as an assignment, by the manager who made it, so Mail reads "Ann put Saka on Team 1" and the team's transactions say "assigned"; there is no "drafted" wording. What should a pick say in Mail and the transactions? |
 | One player on several teams | Not now; maybe later (Craig, 20 Oct 2026). A draft is normally one owner per league; some leagues do one per division. The draft, waivers, trades and "owned in the league" all assume one owner |
-| Email addresses in letters (`spec/16`) | Left as Craig's call on #119 and never filed. Letters name people by their email ("ann@… joined the league", `convex/mail/letterWords.ts`), so every manager in a league reads every other's address. Should letters show a display name instead, and where does it come from? Goes with "Your account" above |
-| The admin in the top bar's league list | Left as Craig's call on #118 and never filed. The admin sees every league on Your leagues, but the top bar's list leaves out a league he has no part in (`src/frame/topBar/LeagueSwitcher.tsx`), so he can't switch into it from there. Is that right, or does he see them all there too? |
-| A league that plays no gameweeks (`spec/13`) | Left as Craig's call on #116 and never filed. Nothing stops a commissioner unticking every gameweek still to come (`convex/gameweeks/leagueGameweeks.ts`, `setUsed`), so a league can play none. Refuse the last untick, or allow it? |
-| No maximum for an area (`spec/05` Tactics) | Left as Craig's call on #94 and never filed. An area's maximum must be a whole number (`convex/lineup/lineup.ts`), so a league says "no maximum" only with a number above 11. Should League settings offer "no maximum" itself? |
 
 Thought of and set aside, as they clash with what's settled: board confidence and the sack
 (storylines are out of scope), counter-tactics (your tactics never touch your opponent's points),

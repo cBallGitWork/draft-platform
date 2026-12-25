@@ -6,7 +6,8 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { MATCHUP_PATH } from "../../../src/frame/menu";
-import { autoTeamWords, customFormationWords, livePointsDelayedWords, SCORE_LABEL, standingWords } from "../../../src/matchup/words";
+import { customFormationWords, livePointsDelayedWords, SCORE_LABEL, standingWords } from "../../../src/matchup/words";
+import { autoTeamWords } from "../../../src/shared/words";
 import { headToHead, playing, slot, SLOT_MATCH, teamSide } from "../../support/src/matchup.harness";
 import { manager, openApp } from "../../support/src/shell.harness";
 
@@ -30,6 +31,42 @@ describe("the matchup's heads", () => {
     const theirs = screen.getByRole("region", { name: `Team 2 ${autoTeamWords}` });
     expect(within(theirs).getByText(customFormationWords)).toBeTruthy();
     expect(within(theirs).getByText(autoTeamWords)).toBeTruthy();
+  });
+
+  it("S25.12: shows each team's manager's display name under its name in the head, and none for a team with no manager", async () => {
+    const team = { ...teamSide("Team 1", [], []), managerName: "annie" };
+    openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent: teamSide("Team 2", [], []) }) } });
+    const head = await screen.findByRole("region", { name: SCORE_LABEL });
+    expect(within(head).getByText("annie").previousElementSibling?.textContent).toBe("Team 1");
+    expect(within(head).getByText("Team 2").nextElementSibling?.textContent).not.toBe("annie");
+  });
+
+  it("S12.27: puts each team's name on its own first colour when the two are far enough apart", async () => {
+    const team = { ...teamSide("Team 1", [], []), colours: ["red" as const, "white" as const] };
+    const opponent = { ...teamSide("Team 2", [], []), colours: ["royalBlue" as const, "white" as const] };
+    openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent }) } });
+    const head = await screen.findByRole("region", { name: SCORE_LABEL });
+    expect(within(head).getByText("Team 1").dataset.teamColour).toBe("red");
+    expect(within(head).getByText("Team 2").dataset.teamColour).toBe("royalBlue");
+  });
+
+  it("S12.27: in a clash, the second team listed shows its second colour", async () => {
+    const team = { ...teamSide("Team 1", [], []), colours: ["red" as const, "white" as const] };
+    const opponent = { ...teamSide("Team 2", [], []), colours: ["claret" as const, "skyBlue" as const] };
+    openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent }) } });
+    const head = await screen.findByRole("region", { name: SCORE_LABEL });
+    expect(within(head).getByText("Team 1").dataset.teamColour).toBe("red");
+    expect(within(head).getByText("Team 2").dataset.teamColour).toBe("skyBlue");
+  });
+
+  it.each([
+    ["not yet begun", { kind: "notBegun" as const }],
+    ["unscored", { kind: "unscored" as const, reason: "a rule is broken" }],
+  ])("S12.27: a game %s puts each name on its colour too, the second team's first that doesn't clash", async (_, game) => {
+    const opponent = { kind: "team" as const, teamName: "Team 2", colours: ["claret" as const, "skyBlue" as const] };
+    openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ ...game, opponent }, { colours: ["red", "white"] }) } });
+    expect((await screen.findByText("Team 1")).dataset.teamColour).toBe("red");
+    expect(screen.getByText("Team 2").dataset.teamColour).toBe("skyBlue");
   });
 
   it("says the live points are delayed under the score while a match the lineups' men play in has its points held as last read (S10.12)", async () => {

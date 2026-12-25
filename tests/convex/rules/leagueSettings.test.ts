@@ -9,6 +9,7 @@ import { WEEK_MS } from "../../../convex/shared/time";
 import { HELD_FIRST_RULES, holdGameweeks, NEXT, NO_AREA_MINIMUMS, rulesIn, rulesRevision } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { actingAs, addManagers, adminCreatesLeague, COMMISSIONER, CO_COMMISSIONER, eventsIn, lastEventAt, MANAGERS, TEST_LEAGUE_TEAMS, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
+import { startingName } from "../../../convex/mail/letterWords";
 import { leagueSettingsOf } from "../../support/convex/screenReads.harness";
 
 // League settings (Craig, 22 Oct 2026): the odd team out, games a gameweek and the squad's make-up
@@ -32,7 +33,7 @@ const FIRST: LeagueSettings = {
   tieBreaks: HELD_FIRST_RULES.tieBreaks,
   gamesPerGameweek: 1,
   squadMaximum: HELD_FIRST_RULES.squad.size!.maximum,
-  minimumByArea: null,
+  minimumByArea: HELD_FIRST_RULES.squad.minimumByArea,
   maxPerClub: null,
   areaLimits: HELD_FIRST_RULES.areaLimits,
   draft: { pickSeconds: 90, timeoutsBeforeAutoPick: 2, undrafted: "waivers" },
@@ -61,9 +62,14 @@ describe("reading them", () => {
     });
   });
 
-  test("is refused to a manager", async () => {
+  test("S03.12: a manager who doesn't run the league reads them as the commissioner does, and can't save them", async () => {
     await addManagers(t, leagueId, [MANAGERS[0]]);
-    await expectRefused(read(MANAGERS[0]), refusals.notRunner);
+    expect(await read(MANAGERS[0])).toEqual(await read());
+    await expectRefused(change({ ...FIRST, gamesPerGameweek: 2 }, MANAGERS[0]), refusals.notRunner);
+  });
+
+  test("S03.12: is refused to someone not in the league", async () => {
+    await expectRefused(read(MANAGERS[0]), refusals.notInLeague);
   });
 });
 
@@ -74,7 +80,14 @@ describe("changing them", () => {
     expect(await rulesIn(t, leagueId, NEXT - 1)).toEqual(HELD_FIRST_RULES);
     expect(await rulesIn(t, leagueId, NEXT)).toEqual({ ...HELD_FIRST_RULES, doubleGameweek: "bestMatch", gamesPerGameweek: 2 });
     expect((await eventsIn(t, leagueId)).filter((event) => event.kind === "rulesChanged")).toEqual([
-      { by: COMMISSIONER, kind: "rulesChanged", fromGameweek: NEXT, changed: ["doubleGameweek", "gamesPerGameweek"] },
+      {
+        by: COMMISSIONER,
+        kind: "rulesChanged",
+        fromGameweek: NEXT,
+        changed: ["doubleGameweek", "gamesPerGameweek"],
+        was: { doubleGameweek: FIRST.doubleGameweek, gamesPerGameweek: FIRST.gamesPerGameweek },
+        now: { doubleGameweek: "bestMatch", gamesPerGameweek: 2 },
+      },
     ]);
   });
 
@@ -136,7 +149,7 @@ describe("changing them", () => {
     await change({ ...FIRST, gamesPerGameweek: 2 }, CO_COMMISSIONER, opened);
     const events = await eventsIn(t, leagueId);
 
-    const reason = rulesRefusals.changedSince(CO_COMMISSIONER, await lastEventAt(t, leagueId), undefined);
+    const reason = rulesRefusals.changedSince(startingName(CO_COMMISSIONER), await lastEventAt(t, leagueId), undefined);
     await expectRefused(change({ ...FIRST, gamesPerGameweek: 3 }, COMMISSIONER, opened), reason);
     expect((await rulesIn(t, leagueId, NEXT)).gamesPerGameweek).toBe(2);
     expect(await eventsIn(t, leagueId)).toEqual(events);
@@ -150,7 +163,7 @@ describe("changing them", () => {
 
 describe("the squad's make-up (#341)", () => {
   const SIZE = HELD_FIRST_RULES.squad.size!;
-  const MINIMUMS = { ...NO_AREA_MINIMUMS, goalkeeper: 2, defence: 4 };
+  const MINIMUMS = { ...NO_AREA_MINIMUMS, goalkeeper: 1, defence: 5 };
 
   test("saves the maximum, the minimums by area and the club maximum from the next gameweek, keeping the least squad size, with a letter", async () => {
     await change({ ...FIRST, squadMaximum: 25, minimumByArea: MINIMUMS, maxPerClub: 3 });
@@ -163,9 +176,9 @@ describe("the squad's make-up (#341)", () => {
 
   test("turns the minimums and the club maximum off again", async () => {
     await change({ ...FIRST, minimumByArea: MINIMUMS, maxPerClub: 3 });
-    await change(FIRST);
+    await change({ ...FIRST, minimumByArea: null });
 
-    expect((await rulesIn(t, leagueId, NEXT)).squad).toEqual(HELD_FIRST_RULES.squad);
+    expect((await rulesIn(t, leagueId, NEXT)).squad).toEqual({ ...HELD_FIRST_RULES.squad, minimumByArea: null });
   });
 
   test.each([
@@ -195,7 +208,7 @@ describe("the squad's make-up (#341)", () => {
       expect((await read())?.part.squadMaximum).toBeNull();
       await change({ ...FIRST, squadMaximum: null, maxPerClub: 2 });
 
-      expect((await rulesIn(t, leagueId, NEXT)).squad).toEqual({ size: null, minimumByArea: null, maxPerClub: 2 });
+      expect((await rulesIn(t, leagueId, NEXT)).squad).toEqual({ size: null, minimumByArea: FIRST.minimumByArea, maxPerClub: 2 });
     });
 
     test("refuses a maximum, as the screen can't add a limit", async () => {
@@ -238,12 +251,13 @@ describe("the draft (#1087)", () => {
   });
 
   test.each([
-    ["a pick clock under 15 seconds", { pickSeconds: 14 }, "The pick clock's seconds must be a whole number from 15 to 86400, not 14."],
-    ["a pick clock over 24 hours", { pickSeconds: 86_401 }, "The pick clock's seconds must be a whole number from 15 to 86400, not 86401."],
-    ["a fractional pick clock", { pickSeconds: 90.5 }, "The pick clock's seconds must be a whole number from 15 to 86400, not 90.5."],
-    ["0 timeouts", { timeoutsBeforeAutoPick: 0 }, "The timeouts before auto-pick must be a whole number from 1 to 15, not 0."],
-    ["16 timeouts", { timeoutsBeforeAutoPick: 16 }, "The timeouts before auto-pick must be a whole number from 1 to 15, not 16."],
-    ["a fractional count of timeouts", { timeoutsBeforeAutoPick: 2.5 }, "The timeouts before auto-pick must be a whole number from 1 to 15, not 2.5."],
+    ["a pick clock under 15 seconds", { pickSeconds: 14 }, "The pick clock must be from 15 seconds to 24 hours, in whole seconds, not 14 seconds."],
+    ["a pick clock over 24 hours", { pickSeconds: 86_401 }, "The pick clock must be from 15 seconds to 24 hours, in whole seconds, not 86401 seconds."],
+    ["a pick clock of 25 hours", { pickSeconds: 90_000 }, "The pick clock must be from 15 seconds to 24 hours, in whole seconds, not 25 hours."],
+    ["a fractional pick clock", { pickSeconds: 90.5 }, "The pick clock must be from 15 seconds to 24 hours, in whole seconds, not 90.5 seconds."],
+    ["0 missed picks (S04.38)", { timeoutsBeforeAutoPick: 0 }, "The missed picks before auto-pick must be a whole number from 1 to 15, not 0."],
+    ["16 missed picks (S04.38)", { timeoutsBeforeAutoPick: 16 }, "The missed picks before auto-pick must be a whole number from 1 to 15, not 16."],
+    ["a fractional count of missed picks (S04.38)", { timeoutsBeforeAutoPick: 2.5 }, "The missed picks before auto-pick must be a whole number from 1 to 15, not 2.5."],
   ])("refuses %s with the reason, and saves nothing", async (_, setting, reason) => {
     await expectRefused(change({ ...FIRST, draft: { ...DRAFT, ...setting } }), reason);
     expect(await rulesIn(t, leagueId, NEXT)).toEqual(HELD_FIRST_RULES);

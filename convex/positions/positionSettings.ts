@@ -33,6 +33,7 @@ export const setApproveMode = mutation({
     await adminOf(ctx);
     await saveSetting(ctx, "positionsApproveMode", mode);
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMoved, { cursor: null });
     return null;
   },
 });
@@ -50,6 +51,7 @@ export const setChangeThresholds = mutation({
     await saveSetting(ctx, "positionsFlagAfter", flagAfter);
     await saveSetting(ctx, "positionsRemoveAfter", removeAfter);
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMoved, { cursor: null });
     return null;
   },
 });
@@ -120,16 +122,15 @@ async function everyLeagueId(ctx: QueryCtx): Promise<Id<"leagues">[]> {
   return leagues.map(({ _id }) => _id);
 }
 
-/** How many of the newest positions syncs are looked through for one that read its starts: the
- *  sync is run by hand for now, and even run daily, a thousand failing in a row is years of a feed
- *  nobody fixed. Past it this throws rather than judge every start as if none had run (#214). */
+/** How many of the newest positions syncs are looked through for one that read its starts: run
+ *  daily, a thousand failing in a row is years of a feed nobody fixed. Past it this throws rather than judge every start as if none had run (#214). */
 export const SYNCS_SEARCHED_MOST = 1000;
 
-/** The newest sync that read its starts: a failed one read nothing, so it moves no boundary. Reads
- *  newest first and stops at the first good one, so it usually reads a single row. */
-async function newestGoodSync(ctx: QueryCtx): Promise<Doc<"positionsSyncs"> | null> {
+/** The newest sync that read its starts, whichever competition's: it stands in for the clock alone.
+ *  A failed one read nothing, so it moves no boundary. Reads newest first and stops at the first good one, so it usually reads a single row. */
+async function newestGoodSync(ctx: QueryCtx): Promise<Doc<"sportmonksPositionsSyncs"> | null> {
   let read = 0;
-  for await (const sync of ctx.db.query("positionsSyncs").order("desc")) {
+  for await (const sync of ctx.db.query("sportmonksPositionsSyncs").order("desc")) {
     if (sync.outcome.ok) return sync;
     read += 1;
     if (read === SYNCS_SEARCHED_MOST) throw new Error(`None of the newest ${SYNCS_SEARCHED_MOST} positions syncs read its starts`);

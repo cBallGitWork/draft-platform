@@ -26,6 +26,7 @@ import {
   TEAM_3,
   freshLeague,
 } from "../../support/convex/leagues.harness";
+import { invitesPage } from "../../support/convex/joining.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 
 // A league's teams, their names and their managers (#24 stories 4, 5 and 7; spec/13).
@@ -217,6 +218,30 @@ describe("removing and leaving", () => {
     });
   });
 
+  describe("a co-commissioner who runs a team loses that role too, at once (S13.14)", () => {
+    const nameCoCommissioner = async (email: string) => (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email });
+    beforeEach(() => nameCoCommissioner(ANN));
+
+    test.each([
+      ["removed", async () => (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam })],
+      ["leaving", async () => (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId })],
+    ])("%s: the league is gone for them, its invites page and settings too, until they're named again", async (_, goes) => {
+      await goes();
+
+      expect(await annsLeagues()).toEqual([]);
+      expect(await invitesPage(t, leagueId, ANN)).toBeNull();
+      await expectRefused((await actingAs(t, ANN)).mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 6 }), refusals.notRunner);
+
+      await nameCoCommissioner(ANN);
+      expect((await annsLeagues())?.map(({ roles }) => roles)).toEqual([["co-commissioner"]]);
+    });
+
+    test("another manager going leaves the co-commissioner as they were", async () => {
+      await (await actingAs(t, BOB)).mutation(api.leagues.teams.leave, { leagueId });
+      expect((await annsLeagues())?.map(({ roles }) => roles)).toEqual([["co-commissioner", "manager"]]);
+    });
+  });
+
   test("someone with no team in the league can't leave it", async () => {
     await expectRefused((await actingAs(t, CAT)).mutation(api.leagues.teams.leave, { leagueId }), refusals.runsNoTeam);
   });
@@ -254,6 +279,15 @@ describe("removing and leaving", () => {
     const commissioner = await actingAs(t, COMMISSIONER);
     await commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
     await expectRefused(commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam }), refusals.noManager);
+  });
+
+  test("a removal asked about one manager is refused once the team has another, who stays", async () => {
+    const commissioner = await actingAs(t, COMMISSIONER);
+    await commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam, email: ANN });
+    await addManager(t, leagueId, CAT, annsTeam);
+
+    await expectRefused(commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam, email: ANN }), refusals.otherManager);
+    expect((await teamNames())[0]).toMatchObject({ managerEmail: CAT });
   });
 
   test("a team that has a manager can't be handed to another", async () => {

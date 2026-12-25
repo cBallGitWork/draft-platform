@@ -7,33 +7,52 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
-import { screenMoment } from "../../../convex/shared/moments";
+import { WEEK_MS } from "../../../convex/shared/time";
+import { KIND_WORDS } from "../../../src/patches/words";
+import { dayWords } from "../../../src/shared/when/words";
+import { pressToAsk } from "../../support/src/confirm";
 import type { Scoring } from "../../../src/scoring/editing";
 import type { ScoringVersion, ScoringView } from "../../../src/scoring/seam";
 import {
+  addWords,
   announceGameweekLabel,
+  announceGameweekWords,
   announcedWords,
   announceWords,
+  changeMarks,
   columnWords,
   comingWords,
   draftSavedWords,
   draftTabWords,
+  effectWords,
   everyoneWords,
+  firstSetWords,
   liveTabWords,
-  patchGameweekWords,
+  lockedWords,
+  makeOwnStatWords,
+  openVersionLabel,
   saveDraftFirstWords,
+  saveFixWords,
+  valuesOnlyWords,
   versionsTitle,
+  withdrawAsked,
   withdrawWords,
-  withdrawYesWords,
 } from "../../../src/scoring/words";
 import { ADMINS_VIEW, DRAFT_SAVED_AT, PATCH_GAMEWEEKS, REVISION } from "../../support/src/scoring.harness";
-import { box, choose, openDraftTab, openScoring, retype, save, saveDraft, SCORING_PAGE } from "../../support/src/scoringScreen.harness";
+import { box, categories, choose, openDraftTab, openScoring, retype, save, saveDraft, SCORING_PAGE } from "../../support/src/scoringScreen.harness";
 import { league, managerIn, openApp } from "../../support/src/shell.harness";
 
 const withAssists = (points: number): Scoring => ({
   ...structuredClone(FIRST_SCORING),
   rules: FIRST_SCORING.rules.map((rule): Scoring["rules"][number] => (rule.stat === "assists" ? { shape: "perAction", stat: "assists", values: { all: points } } : structuredClone(rule))),
 });
+/** The view once the draft with assists at 5 is announced from gameweek 10, as the fake server names it. */
+const ANNOUNCED: ScoringView = {
+  ...ADMINS_VIEW,
+  part: withAssists(5),
+  revision: "v1" as Id<"siteScoring">,
+  versions: [{ id: "v1" as Id<"siteScoring">, name: "26_27.1", kind: "patch", announcedAt: Date.now(), takesEffectAt: PATCH_GAMEWEEKS[0].takesEffectAt, fromGameweek: 10 }],
+};
 const announceButton = () => screen.getByRole("button", { name: announceWords }) as HTMLButtonElement;
 
 describe("the tabs", () => {
@@ -50,7 +69,7 @@ describe("the tabs", () => {
 
   it("are the admin's alone: a manager reads the live set, with no tabs or versions", async () => {
     openApp(SCORING_PAGE, managerIn(league), { scoring: { view: { ...ADMINS_VIEW, canEdit: false } } });
-    await screen.findByRole("list");
+    await categories();
 
     expect(screen.queryByRole("button", { name: draftTabWords })).toBeNull();
     expect(screen.queryByRole("region", { name: versionsTitle })).toBeNull();
@@ -60,11 +79,12 @@ describe("the tabs", () => {
 describe("the draft patch", () => {
   it("opens on the live set while none is saved, and saves as a draft over none, made from the live version", async () => {
     const app = openScoring();
-    await screen.findByRole("list");
+    await categories();
     await openDraftTab();
     await choose("Assists");
     await retype(columnWords.points, everyoneWords, "5");
     await saveDraft();
+    app.scoring.arrives({ ...ADMINS_VIEW, draft: { part: withAssists(5), savedAt: DRAFT_SAVED_AT } });
 
     expect(app.scoring.saveDraft).toHaveBeenCalledExactlyOnceWith(withAssists(5), REVISION, null);
     expect(app.scoring.save).not.toHaveBeenCalled();
@@ -73,7 +93,7 @@ describe("the draft patch", () => {
 
   it("opens on the saved draft, and saves over it", async () => {
     const app = openScoring({ view: { ...ADMINS_VIEW, draft: { part: withAssists(5), savedAt: DRAFT_SAVED_AT } } });
-    await screen.findByRole("list");
+    await categories();
     await openDraftTab();
     await choose("Assists");
 
@@ -85,13 +105,14 @@ describe("the draft patch", () => {
 
   it("is announced from a gameweek the server offers, at that gameweek's moment", async () => {
     const app = openScoring({ view: { ...ADMINS_VIEW, draft: { part: withAssists(5), savedAt: DRAFT_SAVED_AT } } });
-    await screen.findByRole("list");
+    await categories();
     await openDraftTab();
 
     const gameweek = screen.getByRole("combobox", { name: announceGameweekLabel }) as HTMLSelectElement;
-    expect([...gameweek.options].map((option) => option.text)).toEqual(PATCH_GAMEWEEKS.map((each) => patchGameweekWords(each.gameweek, each.takesEffectAt)));
+    expect([...gameweek.options].map((option) => option.text)).toEqual(PATCH_GAMEWEEKS.map((each) => announceGameweekWords(each.gameweek, each.takesEffectAt)));
     await userEvent.selectOptions(gameweek, "11");
     await userEvent.click(announceButton());
+    app.scoring.arrives(ANNOUNCED);
 
     expect(app.scoring.announce).toHaveBeenCalledExactlyOnceWith(DRAFT_SAVED_AT, PATCH_GAMEWEEKS[1].takesEffectAt);
     expect(await screen.findByText(announcedWords("26_27.1", 10))).toBeTruthy();
@@ -99,7 +120,7 @@ describe("the draft patch", () => {
 
   it("can't be announced until saved, nor with edits since", async () => {
     openScoring({ view: { ...ADMINS_VIEW, draft: { part: withAssists(5), savedAt: DRAFT_SAVED_AT } } });
-    await screen.findByRole("list");
+    await categories();
     await openDraftTab();
     expect(announceButton().disabled).toBe(false);
 
@@ -109,11 +130,35 @@ describe("the draft patch", () => {
     expect(screen.getByText(saveDraftFirstWords)).toBeTruthy();
   });
 
+  it("is said to be saved, then announced, only while it is: neither outlives what the admin does next", async () => {
+    const app = openScoring();
+    await openDraftTab();
+    await choose("Assists");
+    await retype(columnWords.points, everyoneWords, "5");
+    await saveDraft();
+    app.scoring.arrives({ ...ADMINS_VIEW, draft: { part: withAssists(5), savedAt: DRAFT_SAVED_AT } });
+    expect(screen.getByText(draftSavedWords)).toBeTruthy();
+
+    await userEvent.click(announceButton());
+    app.scoring.arrives(ANNOUNCED);
+    expect(await screen.findByText(announcedWords("26_27.1", 10))).toBeTruthy();
+    expect(screen.queryByText(draftSavedWords)).toBeNull();
+
+    // The next draft begun: it is saved before it is announced, as the first was.
+    expect(screen.queryByText(saveDraftFirstWords)).toBeNull();
+    await retype(columnWords.points, everyoneWords, "7");
+    expect(screen.getByText(saveDraftFirstWords)).toBeTruthy();
+
+    // Withdrawn, back to a draft.
+    app.scoring.arrives({ ...ADMINS_VIEW, draft: { part: withAssists(5), savedAt: DRAFT_SAVED_AT + 1 } });
+    expect(screen.queryByText(announcedWords("26_27.1", 10))).toBeNull();
+  });
+
   it("says why an announcement was refused", async () => {
     const app = openScoring({ view: { ...ADMINS_VIEW, draft: { part: withAssists(5), savedAt: DRAFT_SAVED_AT } } });
     const refusal = "The draft patch changes nothing, so it wasn't announced.";
     app.scoring.announce.mockResolvedValueOnce(refusal);
-    await screen.findByRole("list");
+    await categories();
     await openDraftTab();
     await userEvent.click(announceButton());
 
@@ -127,27 +172,83 @@ describe("the versions", () => {
   const withVersions = (versions: ScoringVersion[]): ScoringView => ({ ...ADMINS_VIEW, versions });
   const rows = async () => within(await screen.findByRole("region", { name: versionsTitle })).getAllByRole("row").slice(1);
 
-  it("have a row each, newest first: name, patch or fix, announced on, the gameweek it takes effect from, and its notes; the coming one marked", async () => {
+  it("have a row each, newest first: name, patch or fix, announced on, the gameweek it takes effect from; the coming one marked", async () => {
     openScoring({ view: withVersions([FIX, PATCH]) });
 
-    const [coming, fix] = await rows();
-    expect(within(coming).getByRole("rowheader").textContent).toBe(`26_27.2${comingWords}`);
-    expect(fix.textContent).toContain(screenMoment(FIX.announcedAt));
-    expect(fix.textContent).toContain("Fix");
-    expect(fix.textContent).toContain("Gameweek 7");
-    expect(within(fix).getByRole("link").getAttribute("href")).toBe("/patch-notes#version-26_27.1");
-    expect(within(fix).queryByRole("button", { name: withdrawWords })).toBeNull();
+    const [coming, fix, first] = (await rows()).map((row) => row.textContent);
+    expect(coming).toBe(`26_27.2${KIND_WORDS.patch}${dayWords(PATCH.announcedAt)}GW11${comingWords}`);
+    expect(fix).toBe(`26_27.1${KIND_WORDS.fix}${dayWords(FIX.announcedAt)}GW7`);
+    expect(first).toBe(`${firstSetWords}GW1`);
+  });
+
+  it("open one at a time under the list, the coming one first, with its notes; only that one can be withdrawn", async () => {
+    openScoring({ view: withVersions([FIX, PATCH]) });
+    const coming = within(await screen.findByRole("region", { name: PATCH.name }));
+    expect(coming.getByRole("button", { name: withdrawWords })).toBeTruthy();
+
+    await userEvent.click(screen.getByRole("button", { name: openVersionLabel(FIX.name) }));
+    const fix = within(screen.getByRole("region", { name: FIX.name }));
+    expect(fix.getByText(effectWords(FIX.fromGameweek, FIX.takesEffectAt))).toBeTruthy();
+    expect(fix.getByRole("link").getAttribute("href")).toBe("/patch-notes#version-26_27.1");
+    expect(fix.queryByRole("button", { name: withdrawWords })).toBeNull();
   });
 
   it("withdraw the coming patch on a confirm", async () => {
     const app = openScoring({ view: withVersions([FIX, PATCH]) });
-    const [coming] = await rows();
-
-    await userEvent.click(within(coming).getByRole("button", { name: withdrawWords }));
+    await pressToAsk(withdrawWords, withdrawAsked(PATCH.name));
     expect(app.scoring.withdraw).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: withdrawYesWords }));
+    await userEvent.click(screen.getByRole("button", { name: withdrawAsked(PATCH.name).yes }));
 
     expect(app.scoring.withdraw).toHaveBeenCalledExactlyOnceWith(PATCH.id);
-    await waitFor(() => expect(screen.queryByRole("button", { name: withdrawYesWords })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: withdrawAsked(PATCH.name).yes })).toBeNull());
+  });
+});
+
+describe("S14.34: Live changes values only", () => {
+  it("says how a category scores, with nothing to add, remove or score another way", async () => {
+    openScoring();
+    await choose("Assists");
+
+    expect(screen.getByText(new RegExp(valuesOnlyWords))).toBeTruthy();
+    for (const role of ["radio", "checkbox"]) expect(screen.queryByRole(role)).toBeNull();
+    for (const name of [addWords, makeOwnStatWords]) expect(screen.queryByRole("button", { name })).toBeNull();
+  });
+
+  it("shows what a changed value was, and lists the change over the save", async () => {
+    openScoring();
+    await choose("Assists");
+    await retype(columnWords.points, everyoneWords, "4");
+
+    const row = box(columnWords.points, everyoneWords).closest("tr")!;
+    expect(within(row).getByText("3")).toBeTruthy();
+    expect(screen.getByText("Assists: 3 → 4")).toBeTruthy();
+  });
+
+  it("while a patch waits, shows the set in force, not the patch's, and takes no fix", async () => {
+    const coming: ScoringVersion = { id: "v1" as Id<"siteScoring">, name: "26_27.1", kind: "patch", announcedAt: Date.now(), takesEffectAt: Date.now() + WEEK_MS, fromGameweek: 11 };
+    openScoring({ view: { ...ADMINS_VIEW, part: withAssists(5), versions: [coming] } });
+    await choose("Assists");
+
+    expect(box(columnWords.points, everyoneWords).value).toBe("3");
+    expect(box(columnWords.points, everyoneWords).matches(":disabled")).toBe(true);
+    expect(screen.getByText(lockedWords("26_27.1", 11))).toBeTruthy();
+    expect(screen.queryByRole("button", { name: saveFixWords })).toBeNull();
+    expect(within(screen.getByRole("region", { name: "26_27.1" })).getByText("Assists: 3 → 5")).toBeTruthy();
+  });
+});
+
+describe("the changes not announced", () => {
+  it("mark each category new or changed against the live set, and list the changes beside Announce", async () => {
+    const drafted = withAssists(5);
+    const part: Scoring = { ...drafted, rules: [...drafted.rules, { shape: "perAction", stat: "tackles", values: { all: 1 } }] };
+    openScoring({ view: { ...ADMINS_VIEW, draft: { part, savedAt: DRAFT_SAVED_AT } } });
+    await openDraftTab();
+
+    const marked = within(await categories()).getAllByRole("button").map((row) => row.textContent);
+    expect(marked).toContain(`Assists${changeMarks.changed}5`);
+    expect(marked).toContain(`Tackles${changeMarks.new}1`);
+    expect(marked).toContain("Own goals−2");
+    const announcing = within(screen.getByRole("region", { name: announceWords }));
+    expect(announcing.getAllByRole("listitem").map((line) => line.textContent)).toEqual(["Assists: 3 → 5", "Tackles: newly scored, 1 per action"]);
   });
 });

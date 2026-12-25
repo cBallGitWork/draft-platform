@@ -4,7 +4,7 @@
 
 import { describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
-import { CLUB_PLAYERS_MOST, CURRENT_CLUBS_MOST } from "../../../convex/shared/players";
+import { CLUB_PLAYERS_MOST, CURRENT_CLUBS_MOST } from "../../../convex/football/clubs/players";
 import { asAdmin, newcastleMen, synced, SYNCED_CLUBS } from "../../support/convex/positionsSync.harness";
 import { NEWCASTLE } from "../../support/recorded/positions.payloads";
 import type { TestConvex } from "../../support/convex/test.harness";

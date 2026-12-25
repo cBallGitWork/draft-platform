@@ -3,7 +3,7 @@
 import { screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { PlayingState } from "../../../convex/football/matchScores";
+import type { PlayingState } from "../../../convex/football/matches/matchScores";
 import type { Area } from "../../../convex/lineup/pitch";
 import { namedRole, roleIn } from "../../../convex/lineup/roles";
 import { FIRST_RUNS } from "../../../convex/scoring/draftedRoleRuns";
@@ -57,14 +57,13 @@ type Slot = MatchupSlot;
 /** FPL's code for the match a made-up man plays in, unless his status names another. */
 export const SLOT_MATCH = 101;
 
-/** A man's match being played: its whole minutes and the Premier League's label, as the newest
- *  read gives them, live unless `state` says half-time. */
-export const playing = (minute: number | null, clockLabel: string | null = null, fixtureCode = SLOT_MATCH, state: PlayingState = "live"): Slot["status"] => ({
+/** A man's match being played: its whole minutes, as the newest read
+ *  gives them, live unless `state` says half-time. */
+export const playing = (minute: number | null, fixtureCode = SLOT_MATCH, state: PlayingState = "live"): Slot["status"] => ({
   kind: "playing",
   fixtureCode,
   state,
   minute,
-  clockLabel,
 });
 /** A man's match over. */
 export const finished = { kind: "finished", fixtureCode: SLOT_MATCH } as const;
@@ -114,6 +113,8 @@ export const teamSide = (
   kind: "team",
   teamId: `team-${teamName}` as Id<"teams">,
   teamName,
+  managerName: null,
+  colours: [],
   points,
   provisional,
   overridden: false,
@@ -152,11 +153,13 @@ export const headToHead = (
     deadline = null as number | null,
     gameNumber = 1,
     games = [{ kind: "team", teamName: THEIR_TEAM_NAME }] as HeadToHead["games"],
+    colours = [] as HeadToHead["colours"],
   } = {},
 ): HeadToHead => ({
   kind: "headToHead",
   teamId: `team-${MY_TEAM_NAME}` as Id<"teams">,
   teamName: MY_TEAM_NAME,
+  colours,
   gameweeks,
   gameweek,
   deadline,

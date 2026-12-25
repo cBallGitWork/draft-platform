@@ -1,5 +1,5 @@
 import type { WaiverOrderType } from "../../../convex/rules/leagueRulesShape";
-import { Notice, Panel } from "../../ui/Panel";
+import { Notice, Panel, PANEL_FACT_ROW } from "../../ui/Panel";
 import type { PendingClaim, WaiversView } from "./seam";
 import {
   freeAgentsWords,
@@ -20,7 +20,8 @@ import {
 // and points (Craig, 6 Nov 2026: "Everyone sees the whole order"), the caller's own marked; then
 // the next runs, in the viewer's own zone, and when free agency opens.
 
-const ROW = "flex items-baseline gap-3 border-t border-panel-rule px-3 py-1 first:border-t-0";
+/** A row of either panel: the picture's 28px on the desk. */
+const ROW = `${PANEL_FACT_ROW} lg:h-row lg:items-center lg:py-0`;
 
 /** The order, its plate naming its type; `type`, where given, is a change League settings hasn't
  *  saved yet, whose note it previews: the order itself is today's either way. */
@@ -29,7 +30,7 @@ export function WaiverOrderPanel({ waivers, type = waivers.type }: { waivers: Wa
     <Panel title={WAIVER_ORDER_TITLE} aside={<span className="text-soft">{waiverOrderWords[type]}</span>}>
       <ol>
         {waivers.teams.map((team, place) => (
-          <li key={team.teamId} aria-current={team.yours || undefined} className={`${ROW} aria-current:bg-name-plate aria-current:shadow-current-edge`}>
+          <li key={team.teamId} aria-current={team.yours || undefined} className={`${ROW} aria-current:bg-row-lit aria-current:shadow-current-edge`}>
             <span className="w-6 text-muted">{place + 1}</span>
             <span className="grow font-semibold text-lead">{team.name}</span>
             <span className="text-soft">

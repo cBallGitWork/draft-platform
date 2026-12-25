@@ -13,6 +13,8 @@ comes to exist, fills, changes and ends.
 - The admin creates a league and sets its name (up to 30 characters, as a team's; 22 Oct 2026),
   its maximum number of teams (2 to 20) and its commissioner's email. Naming a commissioner who
   has no account yet sends them a sign-in link. `S13.4`
+- The maximum starts at 8 teams, whose squads of 16 leave a bench of five (Craig, 23 Dec 2026:
+  "maybe set the default to an 8 man league with 5 man benches"). `S13.15`
 - The commissioner then ticks the gameweeks the league uses and edits its rules.
 - The commissioner can raise or lower the maximum later, never below the teams already there.
 
@@ -24,7 +26,13 @@ comes to exist, fills, changes and ends.
   within the league, up to 30 characters.
 - In a team's or league's name, an emoji counts as 1 character, as it looks, in the browser and
   the server alike. Spaces at either end are trimmed. Names differing only in capitals are the same
-  name, so "rovers " is refused when "Rovers" exists (Craig, 14 Nov 2026, grill batch 3). `S13.2`
+  name, so "rovers " is refused when "Rovers" exists (Craig, 14 Nov 2026, grill batch 3). Invisible
+  characters are ignored when names are compared, so "Rovers" with a zero-width space in it is
+  refused when "Rovers" exists; the name is kept as typed (Craig, 24 Dec 2026, on #3732: "Refuse
+  it as taken"). An accent typed as one character or as a letter and a combining mark is the
+  same name, so a second "Café" is refused either way (as built for #3069). A name of only invisible characters, such as a zero-width space, is refused as
+  blank, as one of only spaces is, and so is any other text typed on the site, such as a Mail or
+  feedback (as built for #3068; 24 Dec 2026, on #3737). `S13.2`
 - The admin can name a team's manager directly, from the command line; the commissioner and
   co-commissioner invite instead (22 Oct 2026).
 
@@ -38,6 +46,11 @@ comes to exist, fills, changes and ends.
 - A league may have one **co-commissioner**, named by the commissioner or the admin, with every
   commissioner power except naming or removing a commissioner or co-commissioner, and deleting
   the league.
+- When a commissioner hands the league to someone else, the co-commissioner stays on, and the new
+  commissioner can change that later (Craig, 24 Dec 2026, on #1975: "Priya stays on"). `S13.17`
+- When the league is handed to the co-commissioner, the co-commissioner spot is left empty, and
+  the new commissioner names one if he wants (Craig, 24 Dec 2026, on #3735: "It's empty").
+  `S13.18`
 
 ## Joining
 
@@ -76,6 +89,8 @@ comes to exist, fills, changes and ends.
   the other side gets a Mail letter; his waiver claims are withdrawn; his lineup stays, and the
   auto team keeps it legal until a new manager takes over (Craig, 14 Nov 2026, grill batch 2, on
   #2202). `S13.3`
+- Being removed or leaving also ends a co-commissioner's role, at once. The commissioner can name
+  them again later: "Yes, it ends at once" (Craig, 22 Dec 2026). `S13.14`
 
 ## Gameweeks
 
@@ -84,29 +99,20 @@ comes to exist, fills, changes and ends.
 - A gameweek begins at the league's own deadline, never FPL's: "ours, we arent fpl so stop
   copying them" (Craig, 22 Oct 2026).
 - After the season starts, only gameweeks that haven't begun can be ticked or unticked.
-- An unticked gameweek scores nothing and has no head-to-head; its lineups don't matter. Lineups,
-  waivers, free agency and trades are locked through it: "when its international break, we lock
-  everything and give the league a break" (Craig, 1 Nov 2026), and asked whether that means claims,
-  waivers and trades too: "yes".
-
-### Breaks
-
-From the break weeks grill (Craig, 18 Nov 2026).
-
-- A break locks a league's claims, waivers, free agency and trades. Each competition's breaks are
-  held as data: FIFA's international windows between two of its rounds ("check fifa calendar"),
-  and its own, such as the Bundesliga's winter break. The admin can add or move one. Breaks are
-  per competition: a Bundesliga break never locks a Premier League league. `S13.5`
-- A league locks on its competition's breaks by default, and the commissioner can switch that off
-  ("Yes, on by default"). `S13.6`
-- A break locks from the last match before it, "as it lets the international games play out for
-  injuries etc", and reopens the Wednesday before the next deadline the league plays, with a
-  waiver run then ("wed before deadline"). An unticked gameweek is a break too, with the same
-  timing. `S13.7`
-- Claims made during a break wait for the reopening run. A trade already accepted and in review
-  finishes; no trade can be offered or accepted until the reopening. `S13.8`
-- When a break starts, the league gets a Mail letter ("League on break, reopens Wed 25 Nov") and
-  Home's deadline strip says "Break · reopens Wed". `S13.9`
+- Unticking the last gameweek still to come is refused, so a league always has one left to play:
+  "A league can't untick its last gameweek still to come; ending a season early is the admin's
+  job" (Craig, 9 Dec 2026, on #3055). `S13.12`
+- An unticked gameweek is just skipped: it scores nothing and has no head-to-head. Line-ups,
+  waivers, free agency and trades run on their normal schedule: "i think we just ditch this break
+  concept youve over complicated it" (Craig, 19 Nov 2026, on
+  [#2663](https://github.com/cBallGitWork/draft-platform/issues/2663), over his "we lock
+  everything" of 1 Nov 2026). `S13.16`
+- Dropped with it, from the break weeks grill (Craig, 18 Nov 2026): a break locking a league's
+  claims, waivers, free agency and trades. `S13.5 withdrawn`
+- Dropped: the commissioner's switch for that lock. `S13.6 withdrawn`
+- Dropped: when a break locks and reopens. `S13.7 withdrawn`
+- Dropped: claims waiting for the reopening run. `S13.8 withdrawn`
+- Dropped: the break's Mail letter and Home's "Break · reopens Wed". `S13.9 withdrawn`
 - The head-to-head round robin ([9. Season admin](09-season-admin.md)) is drawn over the ticked
   gameweeks only, and a change reshuffles only fixtures not yet played.
 - Once a gameweek has begun, its fixtures are fixed: neither the commissioner's edits nor a rule
@@ -120,6 +126,8 @@ From the break weeks grill (Craig, 18 Nov 2026).
   opens the one they used last.
 - A league's name on Your leagues opens its League home and makes it the current league, so the
   top bar follows (Craig, 18 Nov 2026: "Yes, switch too"). `S13.10`
+- The admin sees every league in the top bar's list, those he has no part in too (Craig,
+  9 Dec 2026, on #3031: "yes"). `S13.13`
 
 ## Deleting
 

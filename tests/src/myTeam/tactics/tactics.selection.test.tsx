@@ -1,11 +1,11 @@
 // The Tactics tab's Selection table and toolbar (the approved Tactics picture; plate.md, Tables and
-// panels): each row's position chip, role, player, role fit and next fixture; the bench's places and
+// panels): each row's position chip, player, next match, points, role fit and role; the bench's places and
 // best roles; data not held yet as its placeholder; the Formation keys and the formation window.
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { contrast } from "../../../../convex/football/clubColours";
+import { contrast } from "../../../../convex/football/clubs/clubColours";
 import { FORMATION_KEYS, keyedPresets } from "../../../../src/myTeam/tactics/TacticsControls";
 import { backGroups } from "../../../../src/myTeam/tactics/formationWindow/formationGroups";
 import { previewLabel } from "../../../../src/myTeam/tactics/formationWindow/words";
@@ -22,16 +22,17 @@ import { roleIn, rolesOfSlot } from "../../../../convex/lineup/roles";
 import { UNSURE } from "../../../../convex/stars/starsShape";
 import { noFigureWords } from "../../../../src/shared/words";
 import { noDataLabel, starsLabel, unsureGlyph, unsureLabel } from "../../../../src/ui/StarRating";
-import { nextFixtureShort, statusNotSettledLabel } from "../../../../src/myTeam/words";
+import { nextFixtureShort, notPlayingLabel, notPlayingWords } from "../../../../src/myTeam/words";
+import { gameweekShort } from "../../../../src/shared/when/words";
 import { SAKA, squadOf } from "../../../support/src/squadTab.harness";
 import { FIRST_RULES } from "../../../../convex/rules/firstRules";
 import { colorToken } from "../../../support/src/colorTokens";
-import { openTactics } from "../../../support/src/tactics.harness";
+import { openTactics, TACTICS_GAMEWEEK } from "../../../support/src/tactics.harness";
 import { ARRIZABALAGA, HAVERTZ, RAYA, RICE, SALIBA, SAVED, SQUAD, STARTERS, WHITE, member, openPanel, openedPitch, rowOf, type Member } from "../../../support/src/tacticsScreen.harness";
 
-/** The Squad tab's read for Raya and White: his next match and points (squadTab.harness.ts's rows). */
-const seasonRow = (player: Member, seasonPoints: number | null, last: number | null) => ({ ...SAKA, code: player.playerCode, name: player.name, positions: player.positions, seasonPoints, lastGameweekPoints: last });
-const TEAM_SQUAD = squadOf([seasonRow(RAYA, 41, 6), { ...seasonRow(WHITE, 12, null), chanceOfPlaying: 75 }]);
+/** The Squad tab's read for Raya and White: his match this gameweek and points (squadTab.harness.ts's rows). */
+const seasonRow = (player: Member, seasonPoints: number | null, last: number | null) => ({ ...SAKA, schedule: [{ ...SAKA.schedule[0], gameweek: TACTICS_GAMEWEEK }], code: player.playerCode, name: player.name, positions: player.positions, seasonPoints, lastGameweekPoints: last });
+const TEAM_SQUAD = squadOf([seasonRow(RAYA, 41, 6), seasonRow(WHITE, 12, null)]);
 
 /** Saliba 4.5 stars for the role he plays, White 4 as a defensive full-back, Rice too few matches
  *  to be sure, the rest with none. */
@@ -46,26 +47,42 @@ const STARRED: Member[] = SQUAD.map((player) =>
 );
 
 describe("the Selection table", () => {
-  it("gives each player his next fixture, outlined until its difficulty colour comes, and a status chip only where FPL has news", async () => {
-    await openedPitch({ tactics: SAVED, squad: TEAM_SQUAD });
+  it("gives each player his next fixture, outlined until its difficulty colour comes, and a status chip only where he is out or doubtful", async () => {
+    const squad = SQUAD.map((each): Member => (each === WHITE ? { ...WHITE, availability: "out", availabilityReason: "Red Card Suspension" } : each === RICE ? { ...RICE, availability: "doubtful" } : each));
+    await openedPitch({ tactics: openTactics({ ...SAVED, squad }), squad: TEAM_SQUAD });
     expect(within(rowOf(RAYA)).getByText(nextFixtureShort(SAKA.nextFixtures[0].opponent.shortName, true)).className).toContain("border-muted");
-    expect(within(rowOf(RAYA)).queryByRole("img", { name: statusNotSettledLabel })).toBeNull();
-    expect(within(rowOf(WHITE)).getByRole("img", { name: statusNotSettledLabel })).toBeTruthy();
+    expect(within(rowOf(RAYA)).queryByTitle(/^(Out|Doubtful)/)).toBeNull();
+    expect(within(rowOf(WHITE)).getByTitle("Out: Red Card Suspension")).toBeTruthy();
+    expect(within(rowOf(RICE)).getByTitle("Doubtful")).toBeTruthy();
+    // His panel says it in words too (S12.8).
+    await openPanel(RICE);
+    expect(screen.getByText("Doubtful")).toBeTruthy();
   });
 
-  it("opens each row with the chip, then the role, the player, his stars and his next fixture, and no points: those stay on the Squad tab (#847)", async () => {
+  it("S05.83: tags a starter or bench man with no recent minutes by his name, and nobody else", async () => {
+    const squad = SQUAD.map((each): Member => (each === HAVERTZ || each === WHITE ? { ...each, notPlaying: true } : each));
+    await openedPitch({ tactics: openTactics({ ...SAVED, squad }), squad: TEAM_SQUAD });
+    for (const tagged of [HAVERTZ, WHITE]) {
+      const tag = within(rowOf(tagged)).getByTitle(notPlayingLabel);
+      expect(tag.textContent).toContain(notPlayingWords);
+      expect(tag.closest("th")).toBe(within(rowOf(tagged)).getByRole("button", { name: tagged.name }).closest("th"));
+    }
+    expect(within(rowOf(RAYA)).queryByTitle(notPlayingLabel)).toBeNull();
+  });
+
+  it("goes chip, player, next match, his points last gameweek and this season, his stars and his role, the player never a middle column", async () => {
     await openedPitch({ tactics: SAVED, squad: TEAM_SQUAD });
     const table = screen.getByRole("table", { name: selectionTableLabel });
     const heads = within(table).getAllByRole("columnheader").map((head) => head.textContent);
-    expect(heads.slice(0, 5)).toEqual(["Pos", "Role", "Player", "Role fit", "Next"]);
-    const [chip, role, player, stars, next] = Array.from(rowOf(RAYA).cells);
+    expect(heads.slice(0, 7)).toEqual(["Pos", "Player", "Next", gameweekShort(TEAM_SQUAD.lastGameweek!), "Season", "Suits", "Role"]);
+    const [chip, player, next, last, season, stars, role] = Array.from(rowOf(RAYA).cells);
     expect(chip.textContent).toBe("GK");
     expect(within(role).getByRole("button").textContent).toContain(roleIn(STARTERS[0], undefined).name);
     expect(within(player as HTMLElement).getByRole("button", { name: RAYA.name })).toBeTruthy();
     expect(within(stars).getByRole("img", { name: noDataLabel(ROLE_FIT_SUBJECT) })).toBeTruthy();
     expect(within(next).getByText(nextFixtureShort(SAKA.nextFixtures[0].opponent.shortName, true))).toBeTruthy();
-    expect(rowOf(RAYA).cells).toHaveLength(5);
-    expect(rowOf(RAYA).textContent).not.toContain("41");
+    expect([last.textContent, season.textContent]).toEqual(["6", "41"]);
+    expect(rowOf(RAYA).cells).toHaveLength(7);
   });
 
   it("leads each starter with his slot's position chip, and each bench player with his place and main position", async () => {
@@ -97,7 +114,6 @@ describe("the selected player's panel (#11)", () => {
     await openedPitch({ tactics: openTactics({ ...SAVED, squad: STARRED }) });
     await openPanel(SALIBA);
     const [playing, other] = rolesOfSlot(STARTERS[1], STARTERS);
-    // His chip on the pitch shows the stars for the role he plays too (#845), so read the panel's.
     const panel = within(screen.getByRole("region", { name: SALIBA.name }));
     expect(panel.getByRole("img", { name: starsLabel(playing.name, 4.5) })).toBeTruthy();
     expect(panel.getByRole("img", { name: noDataLabel(other.name) })).toBeTruthy();

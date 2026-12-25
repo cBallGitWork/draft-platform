@@ -1,19 +1,21 @@
 import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
+import { bidsClosedAt } from "../../convex/waivers/runsAhead";
 import { SCOUTING_PATH } from "../frame/menu";
 import { otherTeamPath } from "../myTeam/paths";
 import { offerForLink } from "../trades/paths";
-import { ClubLink } from "../premierLeague/ClubLink";
+import { ClubLink } from "../competition/ClubLink";
+import { useMinute } from "../shared/useMinute";
 import { ClubMark } from "../ui/ClubName";
 import { OwnerName } from "../ui/OwnerName";
-import { Placeholder } from "../ui/Placeholder";
-import { PositionChip } from "../ui/PositionChip";
+import { PositionChips } from "../ui/PositionChip";
 import { Shirt } from "../ui/pitch/Shirt";
+import { StatusChip } from "../ui/StatusChip";
 import { seasonFigures } from "./gameLog";
 import type { PlayerCard, PlayerCardSeam } from "./seam";
-import { ScoutAction } from "./ScoutAction";
-import { ShortlistAction } from "./ShortlistAction";
+import { ScoutAction } from "../scouting/scouts/ScoutAction";
+import { ShortlistAction } from "../scouting/shortlist/ShortlistAction";
 import { WaiverAction } from "./WaiverAction";
 import {
   backWords,
@@ -22,15 +24,13 @@ import {
   figureWords,
   goneWords,
   noFigureWords,
-  noPositionsWords,
+  noPositionWords,
   offerTradeWords,
   ownedByWords,
   placeWords,
-  portraitLabel,
   rankLabel,
   rankOfWords,
   releasedWords,
-  statusNotSettledLabel,
 } from "./words";
 
 /** The card's head, across the page (the approved picture): Back, his portrait, his name, positions,
@@ -41,21 +41,20 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
   return (
     <section aria-labelledby={titleId} className="flex flex-wrap items-center gap-x-6 gap-y-2 bg-plate px-3 py-2 shadow-bevel-plate">
       <Back />
-      <Placeholder label={portraitLabel} className="h-16 w-14 shrink-0" />
+      <Portrait card={card} />
       <div className="flex flex-col gap-1">
         <span className="flex items-center gap-2">
           <h1 id={titleId} className="text-title display-face">
             {card.fullName}
           </h1>
-          {card.chanceOfPlaying !== null && <Placeholder label={statusNotSettledLabel} className="h-5 w-10 shrink-0" />}
+          <StatusChip flag={card} className="h-5 w-10 shrink-0" />
           {card.gone && <span className="text-event">{goneWords}</span>}
         </span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="flex gap-px">
-            {card.positions.length === 0 ? <span className="text-muted">{noPositionsWords}</span> : card.positions.map((position) => <PositionChip key={position} label={position} />)}
+            {card.positions.length === 0 ? <span className="text-muted">{noPositionWords}</span> : <PositionChips positions={card.positions} />}
           </span>
           <span className="flex items-center gap-1">
-            <ClubShirt card={card} />
             <ClubMark code={card.club.code} />
             <ClubLink club={card.club} leagueId={league.leagueId}>{card.club.name}</ClubLink>
           </span>
@@ -63,17 +62,27 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
         </span>
       </div>
       <Figures leagueId={league.leagueId} card={card} shown={shown} seam={seam} />
-      <div className="ml-auto flex flex-wrap items-start gap-2">
+      <div className="ml-auto flex flex-wrap items-start gap-2 desk-controls-filter">
         <Actions league={league} card={card} seam={seam} />
       </div>
     </section>
   );
 }
 
-/** His shirt with his club number on it, named as his club's so a rival never takes it for his
- *  owner's squad number (Craig, 12 Nov 2026, on #1496); a blank shirt while no number is held. */
+/** His portrait (S12.7): Sportmonks' photo of him in the shirt's spot and size, and his club's shirt
+ *  where there is none, the admin has turned photos off (S12.46) or the photo fails to load. */
+function Portrait({ card }: { card: PlayerCard }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (card.photo === null || failed === card.photo) return <ClubShirt card={card} />;
+  const photo = card.photo;
+  return <img src={photo} alt="" onError={() => setFailed(photo)} className="size-shirt-portrait shrink-0 object-cover" />;
+}
+
+/** His club's shirt as the site draws it, with his club number on it, named as his club's so a
+ *  rival never takes it for his owner's squad number (Craig, 12 Nov 2026, on #1496); a blank shirt
+ *  while no number is held. */
 function ClubShirt({ card }: { card: PlayerCard }) {
-  const shirt = <Shirt number={card.clubNumber} clubCode={card.club.code} goalkeeper={card.positions.includes("GK")} size="size-shirt-inline" />;
+  const shirt = <Shirt number={card.clubNumber} clubCode={card.club.code} goalkeeper={card.positions.includes("GK")} size="size-shirt-portrait" />;
   if (card.clubNumber === null) return shirt;
   const label = clubNumberLabel(card.clubNumber);
   return (
@@ -84,10 +93,11 @@ function ClubShirt({ card }: { card: PlayerCard }) {
 }
 
 /** Who holds him, in plain words (#2650): "Owned by" his owner's name, which opens that team's
- *  squad, read-only (#1027); "Released" with when the bids on him settle while he is on waivers; a
- *  muted "Free agent" for one nobody owns; nothing while it loads. */
+ *  squad, read-only (#1027); "Released" with when the bids on him settle, or that they have
+ *  closed (S08.39), while he is on waivers; a muted "Free agent" for one nobody owns; nothing while it loads. */
 function Owner({ leagueId, card, seam }: { leagueId: LeagueSummary["leagueId"]; card: PlayerCard; seam: PlayerCardSeam }) {
   const released = seam.useReleased(leagueId, card.code);
+  const minute = useMinute();
   if (card.ownerTeamId !== null)
     return (
       <span>
@@ -98,7 +108,7 @@ function Owner({ leagueId, card, seam }: { leagueId: LeagueSummary["leagueId"]; 
       </span>
     );
   if (released === undefined) return null;
-  if (released !== null) return <span>{releasedWords(released.firstRun)}</span>;
+  if (released !== null) return <span>{releasedWords(released.firstRun, bidsClosedAt(released.firstRun, minute))}</span>;
   return <OwnerName teamName={null} />;
 }
 

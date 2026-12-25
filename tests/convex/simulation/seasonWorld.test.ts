@@ -54,5 +54,5 @@ test("a match's records are whole: every player of both clubs, eleven starting o
   const records = matchRecords(seededRandom(1), fixture);
   expect(records).toHaveLength(SEASON_PLAYERS.filter((player) => player.clubCode === fixture.homeClubCode || player.clubCode === fixture.awayClubCode).length);
   expect(records.filter((record) => record.started)).toHaveLength(22);
-  expect(records.every((record) => record.arrived.fpl && record.arrived.pl)).toBe(true);
+  expect(records.every((record) => record.arrived)).toBe(true);
 });

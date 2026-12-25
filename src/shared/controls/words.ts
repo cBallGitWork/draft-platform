@@ -11,6 +11,11 @@ export const previousGameweekLabel = "Previous gameweek";
 export const nextGameweekLabel = "Next gameweek";
 export const previousGlyph = "◄";
 export const nextGlyph = "►";
+/** Under a list shown a page at a time (src/ui/Pager.tsx): which rows are shown, and the pages
+ *  either side by how many they hold. */
+export const pageShownWords = (first: number, last: number, total: number) => `${first} to ${last} of ${total}`;
+export const nextPageWords = (count: number) => `Next ${count} ›`;
+export const previousPageWords = (count: number) => `‹ Previous ${count}`;
 /** Takes back what the manager put in: a claim, an offer, a patch. */
 export const withdrawWords = "Withdraw";
 /** Back to where a page was opened from: the player card's, the match page's (S10.9's picture). */
@@ -34,6 +39,7 @@ export const sortByLabel = (column: string) => `Sort by ${column}`;
  *  shows, then its long ones, "GW, Gameweek", or the words once where they're the same, so a
  *  voice-control user can say the words they see (WCAG 2.5.3, label in name; decided 31 Oct 2026,
  *  #775; the Squad's next match, #790). */
-export const shortThenLongName = ({ short, long }: { short: string; long: string }) => (short === long ? long : `${short}, ${long}`);
+/** A head with no short word (the league table's blank position head) is named by its long one alone. */
+export const shortThenLongName = ({ short, long }: { short: string; long: string }) => (short === "" || short === long ? long : `${short}, ${long}`);
 /** A column head's spoken name (src/ui/ColumnHeads.tsx). */
 export const columnHeadName = shortThenLongName;

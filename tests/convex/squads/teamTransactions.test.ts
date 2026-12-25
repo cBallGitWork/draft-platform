@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
-import { adminByline } from "../../../convex/mail/letterWords";
+import { adminByline, startingName } from "../../../convex/mail/letterWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { TRANSACTIONS_READ_OF_EACH_KIND } from "../../../convex/squads/teamTransactions";
@@ -85,8 +85,8 @@ describe("the transactions", () => {
 
     const saka = { players: [{ playerCode: SAKA, playerName: "Saka" }], picks: [] };
     const riceAndPick = { players: [{ playerCode: RICE, playerName: "Rice" }], picks };
-    expect((await read()).transactions).toEqual([{ at: expect.any(Number), kind: "traded", in: riceAndPick, out: saka, otherTeamName: teamNumbered(2), by: BOB, yours: false }]);
-    expect((await read(BOB)).transactions).toEqual([{ at: expect.any(Number), kind: "traded", in: saka, out: riceAndPick, otherTeamName: teamNumbered(1), by: BOB, yours: true }]);
+    expect((await read()).transactions).toEqual([{ at: expect.any(Number), kind: "traded", in: riceAndPick, out: saka, otherTeamName: teamNumbered(2), by: startingName(BOB), yours: false }]);
+    expect((await read(BOB)).transactions).toEqual([{ at: expect.any(Number), kind: "traded", in: saka, out: riceAndPick, otherTeamName: teamNumbered(1), by: startingName(BOB), yours: true }]);
   });
 
   test.each(["playerClaimed", "playerPickedUp"] as const)("list a %s as one with the drop it made, which has no row of its own (#1031)", async (kind) => {
@@ -107,11 +107,31 @@ describe("the transactions", () => {
     ]);
   });
 
+  test("name each player once, with his main position and club now, whoever went for whom, leaving out one the data has lost", async () => {
+    const LOST = 987_654;
+    await t.run(async (ctx) => {
+      await ctx.db.insert("playerPositions", { code: SAKA, starts: [], approved: [], set: ["W", "ST"], removed: [] });
+      const onTeam = { teamId: annTeam, teamName: teamNumbered(1) };
+      const filed = (event: Doc<"leagueEvents">["event"]) => ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: ANN, event });
+      await filed({ kind: "playerAssigned", playerCode: SAKA, playerName: "Saka", ...onTeam });
+      await filed({ kind: "playerClaimed", playerCode: SAKA, playerName: "Saka", ...onTeam, dropped: { playerCode: RICE, playerName: "Rice", toWaivers: true } });
+      await filed({ kind: "playerAssigned", playerCode: LOST, playerName: "Lost", ...onTeam });
+    });
+    const club = { code: ARSENAL.code, name: ARSENAL.name, shortName: ARSENAL.shortName };
+
+    const { players } = await read();
+    expect(players).toHaveLength(2);
+    expect(players).toEqual(expect.arrayContaining([
+      { code: SAKA, name: "Saka", position: "W", club },
+      { code: RICE, name: "Rice", position: null, club },
+    ]));
+  });
+
   test("say when and by whom, the admin by his byline as Mail's letter names him", async () => {
     await (await squadsAs(COMMISSIONER)).assign(SAKA, annTeam);
     await (await squadsAs(ADMIN)).assign(RICE, annTeam);
     const [byAdmin, byCommissioner] = (await read()).transactions;
-    expect([byAdmin.by, byCommissioner.by]).toEqual([adminByline, COMMISSIONER]);
+    expect([byAdmin.by, byCommissioner.by]).toEqual([adminByline, startingName(COMMISSIONER)]);
     expect([byAdmin.yours, byCommissioner.yours]).toEqual([false, false]);
     expect(byAdmin.at).toBeGreaterThan(byCommissioner.at);
   });
@@ -130,7 +150,7 @@ describe("what is read", () => {
   test(`only squad moves: ${TRANSACTIONS_READ_OF_EACH_KIND}+ newer events of other kinds don't hide the team's`, async () => {
     await (await squadsAs(COMMISSIONER)).assign(SAKA, annTeam);
     await file(TRANSACTIONS_READ_OF_EACH_KIND + 1, { kind: "gameweekUsed", gameweek: 1, used: true });
-    expect(await read()).toEqual({ transactions: [expect.objectContaining({ kind: "assigned", playerName: "Saka" })], cut: false });
+    expect(await read()).toEqual({ transactions: [expect.objectContaining({ kind: "assigned", playerName: "Saka" })], players: [expect.objectContaining({ code: SAKA })], cut: false });
   });
 
   test(`only the team's own (#1544): another team's ${TRANSACTIONS_READ_OF_EACH_KIND}+ newer moves of a kind neither hide the team's nor cut them`, async () => {
@@ -138,7 +158,7 @@ describe("what is read", () => {
     const annsRelease = { ...bobsRelease, teamId: annTeam, teamName: teamNumbered(1) } as const;
     await file(1, annsRelease);
     await file(TRANSACTIONS_READ_OF_EACH_KIND + 1, bobsRelease);
-    expect(await read()).toEqual({ transactions: [expect.objectContaining({ kind: "released", playerName: "Rice" })], cut: false });
+    expect(await read()).toEqual({ transactions: [expect.objectContaining({ kind: "released", playerName: "Rice" })], players: [expect.objectContaining({ code: RICE })], cut: false });
   });
 
   test(`the team's latest ${TRANSACTIONS_READ_OF_EACH_KIND} of each kind, and says when a kind has older ones left out`, async () => {

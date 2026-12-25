@@ -1,6 +1,7 @@
 import { v } from "convex/values";
-import { internalMutation } from "../_generated/server";
+import { internalMutation, type MutationCtx } from "../_generated/server";
 import { sectionsOf } from "../guide/guide";
+import { TACTICS } from "../guide/firstEntries";
 
 // The one-off for #2775 (spec/23 S23.7, S23.16): the Guide's Tactics section, which lists an entry
 // per formation and classic side. A section titled Tactics the admin already added becomes it;
@@ -9,21 +10,23 @@ import { sectionsOf } from "../guide/guide";
 //   npx convex run migrations/guideTactics:addTactics
 //   npx convex run --prod migrations/guideTactics:addTactics
 
-const TACTICS = "Tactics";
+/** Makes Tactics the section holding the formation entries; says what it did, and which it is. */
+export async function tacticsSection(ctx: MutationCtx) {
+  const sections = await sectionsOf(ctx);
+  const held = sections.find((section) => section.holdsFormations);
+  if (held !== undefined) return { did: "held already" as const, sectionId: held._id };
+  const named = sections.find((section) => section.title === TACTICS);
+  if (named !== undefined) {
+    await ctx.db.patch("guideSections", named._id, { holdsFormations: true });
+    return { did: "flagged" as const, sectionId: named._id };
+  }
+  const sectionId = await ctx.db.insert("guideSections", { title: TACTICS, order: sections.length, holdsFormations: true });
+  return { did: "added" as const, sectionId };
+}
 
 /** Makes Tactics the section holding the formation entries; returns what it did. */
 export const addTactics = internalMutation({
   args: {},
   returns: v.union(v.literal("held already"), v.literal("flagged"), v.literal("added")),
-  handler: async (ctx) => {
-    const sections = await sectionsOf(ctx);
-    if (sections.some((section) => section.holdsFormations)) return "held already";
-    const named = sections.find((section) => section.title === TACTICS);
-    if (named !== undefined) {
-      await ctx.db.patch("guideSections", named._id, { holdsFormations: true });
-      return "flagged";
-    }
-    await ctx.db.insert("guideSections", { title: TACTICS, order: sections.length, holdsFormations: true });
-    return "added";
-  },
+  handler: async (ctx) => (await tacticsSection(ctx)).did,
 });

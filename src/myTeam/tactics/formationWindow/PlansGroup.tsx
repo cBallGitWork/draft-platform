@@ -83,7 +83,7 @@ export function PlansGroup({
           }}
         />
       ) : (
-        <button type="button" onClick={() => setSaving(true)} className="min-h-tile p-2 text-left shadow-bevel-panel">
+        <button type="button" onClick={() => setSaving(true)} className="min-h-formation-tile p-2 text-left shadow-bevel-panel">
           <span className="block text-tile font-semibold">{savePresetWords}</span>
           <span className="block text-soft">{savePresetLine}</span>
         </button>
@@ -106,7 +106,7 @@ function SaveForm({ names, onSave, onCancel }: { names: readonly string[]; onSav
     else void onSave(trimmed);
   };
   return (
-    <form onSubmit={submit} className="flex min-h-tile flex-col gap-2 p-2 shadow-bevel-panel">
+    <form onSubmit={submit} className="flex min-h-formation-tile flex-col gap-2 p-2 shadow-bevel-panel">
       <label htmlFor={inputId} className="text-tile font-semibold">
         {planNameLabel}
       </label>

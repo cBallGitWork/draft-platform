@@ -30,9 +30,11 @@ export type PatchGameweek = { gameweek: number; takesEffectAt: number };
 type SavedDraft = { part: Scoring; savedAt: number };
 
 /** The site's scoring set, the version it is, the gameweek a change saved now would take effect
- *  from, and whether the reader may change it: only the admin may. Every version, oldest first;
- *  and, for the admin alone, the draft patch and the gameweeks a patch can take effect from. */
+ *  from, and whether the reader may change it: only the admin may. `inForce` is the set in force,
+ *  which `part` is ahead of for the admin while a patch waits. Every version, oldest first; and, for the
+ *  admin alone, the draft patch and the gameweeks a patch can take effect from. */
 export type ScoringView = RulesView<Scoring, SiteRevision> & {
+  inForce: Scoring;
   canEdit: boolean;
   versions: readonly ScoringVersion[];
   draft: SavedDraft | null;
@@ -40,7 +42,7 @@ export type ScoringView = RulesView<Scoring, SiteRevision> & {
 };
 
 /** A patch announced: its name and the first gameweek it reaches. */
-export type Announced = { name: string; fromGameweek: number };
+type Announced = { name: string; fromGameweek: number };
 
 export type ScoringSeam = {
   /** Live (a hook): undefined while it loads. */

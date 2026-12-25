@@ -9,8 +9,9 @@ import { SAKA } from "../../support/convex/footballRows.harness";
 import { changeRules, HELD_FIRST_RULES, holdGameweeks, rulesWith } from "../../support/convex/leagueRules.harness";
 import { elapse, expectRefused, everyJobRuns, silenceConsoleWarn } from "../../support/convex/test.harness";
 import { invitesPage } from "../../support/convex/joining.harness";
-import { actingAs, addManager, adminCreatesLeague, COMMISSIONER, MANAGERS, OUTSIDER, TEST_LEAGUE_TEAMS, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
+import { actingAs, addManager, adminCreatesLeague, COMMISSIONER, lettersCount, MANAGERS, OUTSIDER, TEST_LEAGUE_TEAMS, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
+import { startingName } from "../../../convex/mail/letterWords";
 
 // Starting the draft (spec/04, Starting it; #1089): on the commissioner's date or when he presses
 // start, with the teams there, at least 2, in a league with a squad size limit; in the draft order
@@ -29,10 +30,13 @@ const ROUNDS = HELD_FIRST_RULES.squad.size!.maximum;
 const as = (email = COMMISSIONER) => actingAs(t, email);
 const read = async (email = COMMISSIONER) => (await as(email)).query(api.draft.draftStart.ofLeague, { leagueId });
 const start = async (email = COMMISSIONER) => (await as(email)).mutation(api.draft.draftStart.start, { leagueId });
-const setStart = async (startsAt: number | null) => (await as()).mutation(api.draft.draftStart.setStart, { leagueId, startsAt });
+/** Sets the date, or clears it with null; `from`, the date it was typed over; left out, as by a page opened before pages sent it, any date is replaced. */
+const setStart = async (startsAt: number | null, from?: number | null) => (await as()).mutation(api.draft.draftStart.setStart, { leagueId, startsAt, from });
 const draw = async () => (await as()).mutation(api.draft.draftOrder.drawTeamOrder, { leagueId });
 const setOrder = async (teamIds: Id<"teams">[]) => (await as()).mutation(api.draft.draftOrder.setTeamOrder, { leagueId, teamIds });
 const orderOf = async () => (await read()).order.map(({ teamId }) => teamId);
+/** The three teams in the order they joined, each with its name and its manager's display name. */
+const inJoiningOrder = () => [0, 1, 2].map((index) => ({ teamId: teams[index], name: teamNumbered(index + 1), managerName: startingName(MANAGERS[index]) }));
 const status = async () => (await read()).status;
 /** The clock moves on `ms`, and every start scheduled by then runs. */
 const pass = (ms: number) => elapse(t, ms);
@@ -55,11 +59,7 @@ describe("before it starts", () => {
       status: "waiting",
       startsAt: null,
       rounds: ROUNDS,
-      order: [
-        { teamId: teams[0], name: teamNumbered(1) },
-        { teamId: teams[1], name: teamNumbered(2) },
-        { teamId: teams[2], name: teamNumbered(3) },
-      ],
+      order: inJoiningOrder(),
     });
   });
 
@@ -83,11 +83,7 @@ describe("pressing start", () => {
       status: "live",
       startedAt: now,
       rounds: ROUNDS,
-      order: [
-        { teamId: teams[0], name: teamNumbered(1) },
-        { teamId: teams[1], name: teamNumbered(2) },
-        { teamId: teams[2], name: teamNumbered(3) },
-      ],
+      order: inJoiningOrder(),
       picksMade: 0,
       onTheClock: { pick: 1, round: 1, teamId: teams[0], name: teamNumbered(1) },
       clock: { startsAt: now, endsAt: now + HELD_FIRST_RULES.draft!.pickSeconds * SECOND_MS },
@@ -191,6 +187,37 @@ describe("a start date", () => {
     expect(await read()).toMatchObject({ status: "waiting", startsAt: null });
   });
 
+  test("typed over a date a co-commissioner has changed since isn't saved, and answers with the date now, which it can then be saved over", async () => {
+    const saturday = Date.now() + DAY_MS;
+    const sunday = Date.now() + 2 * DAY_MS;
+    await setStart(sunday, null);
+
+    expect(await setStart(saturday, null)).toEqual({ setNow: sunday });
+    expect(await setStart(null, saturday)).toEqual({ setNow: sunday });
+    expect(await read()).toMatchObject({ status: "waiting", startsAt: sunday });
+    expect(await setStart(saturday, sunday)).toBeNull();
+    expect(await read()).toMatchObject({ status: "waiting", startsAt: saturday });
+
+    await setStart(null, saturday);
+    expect(await setStart(sunday, saturday)).toEqual({ setNow: null });
+    expect(await read()).toMatchObject({ status: "waiting", startsAt: null });
+  });
+
+  test("typed over a changed date, but one it couldn't be saved over anyway, is refused for that", async () => {
+    await setStart(Date.now() + DAY_MS, null);
+    await expectRefused(setStart(Date.now() - HOUR_MS, null), draftStartRefusals.notAhead);
+  });
+
+  test("that a co-commissioner has set to the same moment already is as asked, and tells nobody again", async () => {
+    const sunday = Date.now() + 2 * DAY_MS;
+    await setStart(sunday, null);
+    const told = await lettersCount(t);
+    expect(told).toBeGreaterThan(0);
+
+    expect(await setStart(sunday, null)).toBeNull();
+    expect(await lettersCount(t)).toBe(told);
+  });
+
   test("must be in the future", async () => {
     await expectRefused(setStart(Date.now()), draftStartRefusals.notAhead);
     await expectRefused(setStart(Date.now() - HOUR_MS), draftStartRefusals.notAhead);
@@ -281,6 +308,12 @@ describe("once it has started", () => {
 
   test("shows a team renamed since under its new name", async () => {
     await (await as(MANAGERS[1])).mutation(api.leagues.teams.rename, { teamId: teams[1], name: "Kroos Control" });
-    expect((await read()).order[1]).toEqual({ teamId: teams[1], name: "Kroos Control" });
+    expect((await read()).order[1]).toEqual({ teamId: teams[1], name: "Kroos Control", managerName: startingName(MANAGERS[1]) });
+  });
+
+  test("S25.12: names each team's manager by his display name as he last set it, and none for a team with no manager", async () => {
+    await (await as(MANAGERS[1])).mutation(api.signIn.displayName.change, { name: "Gaffer" });
+    await (await as()).mutation(api.leagues.teams.removeManager, { leagueId, teamId: teams[2] });
+    expect((await read()).order.map(({ managerName }) => managerName)).toEqual([startingName(MANAGERS[0]), "Gaffer", null]);
   });
 });

@@ -5,7 +5,7 @@ import { BYE } from "../../convex/table/teamGames";
 import { runs } from "../leagues/access";
 import { PlayerBreakdown } from "./PlayerBreakdown";
 import { TeamOverrides } from "./TeamOverride";
-import { Loading, PageSection, PanelNote } from "../ui/Panel";
+import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
 import { Fixture, GameSwitch, ScoredHead, Stepper, type HeadToHead } from "./MatchupHead";
@@ -13,6 +13,8 @@ import { SidePanel } from "./SidePanel";
 import { Vidiprinter } from "./Vidiprinter";
 import { CENTRE_VIEWS, openingView, StatsView, type CentreView } from "./StatsView";
 import { PlateTabs } from "../ui/PlateTabs";
+import { useTermHover } from "../ui/GuideTerm";
+import { TERM_ENTRIES } from "../guide/paths";
 import type { MatchupAsked, MatchupSeam } from "./seam";
 import {
   byeWords,
@@ -46,7 +48,7 @@ export function MatchupPage({ league, seam, asked }: { league: LeagueSummary; se
   const matchup = useLastLoaded(seam.useMatchup(league.leagueId, useMinute(), asked), `${asked.teamId}/${asked.gameweek}/${asked.game}`);
   return (
     // No title plate: the approved picture's score band sits straight under the top bar.
-    <PageSection title={MATCHUP_TITLE} plate={false} className="flex flex-col gap-2">
+    <PageSection title={MATCHUP_TITLE} plate={false} className={PAGE_STACK}>
       {matchup === undefined ? (
         <Loading>{loadingWords}</Loading>
       ) : matchup.kind === "totalPoints" ? (
@@ -66,10 +68,11 @@ function HeadToHeadMatchup({ league, seam, matchup }: { league: LeagueSummary; s
   const gameSwitch = <GameSwitch matchup={matchup} gameweek={gameweek} />;
   const stepper = <Stepper matchup={matchup} gameweek={gameweek} />;
   if (game.kind === "scored") {
-    // Whoever runs the league overrides a team's total under its name (spec/14 S14.6; #903).
+    // Whoever runs the league overrides a team's total under its name (spec/14 S14.6; #903). Keyed
+    // by the gameweek, so a deadline passing shuts a form opened on the one before.
     const overrides = runs(league)
       ? (layout: (controlOf: (side: MatchupSide) => ReactNode) => ReactNode) => (
-          <TeamOverrides leagueId={league.leagueId} gameweek={gameweek} seam={seam} layout={layout} />
+          <TeamOverrides key={gameweek} leagueId={league.leagueId} gameweek={gameweek} seam={seam} layout={layout} />
         )
       : null;
     return <ScoredMatchup leagueId={league.leagueId} game={game} stepper={stepper} gameSwitch={gameSwitch} overrides={overrides} />;
@@ -87,7 +90,7 @@ function HeadToHeadMatchup({ league, seam, matchup }: { league: LeagueSummary; s
           </>
         ) : (
           <>
-            <Fixture teamName={teamName} opponent={sideName(game.opponent)} />
+            <Fixture team={matchup} opponent={game.opponent} />
             {gameSwitch}
             <PanelNote>{game.kind === "notBegun" ? notBegunWords(deadline) : unscoredWords(game.reason)}</PanelNote>
           </>
@@ -128,29 +131,40 @@ function ScoredMatchup({
   // The view opening first follows the gameweek until the manager picks one (S10.15).
   const [view, setView] = useState<CentreView | null>(null);
   const shown = view ?? openingView([team, opponent]);
-  const tabs = <PlateTabs label={centreViewsLabel} tabs={CENTRE_VIEWS} words={centreViewWords} chosen={shown} choose={setView} alone />;
+  // A tab is a button, so the Live feed's Guide entry is its hover alone (#3196).
+  const feedHover = useTermHover(TERM_ENTRIES.liveFeed);
+  const tabs = (
+    // Closer to the plate's edge than its title would be, the tabs having room of their own.
+    <span className="-ml-3 flex self-stretch">
+      <PlateTabs label={centreViewsLabel} tabs={CENTRE_VIEWS} words={centreViewWords} chosen={shown} choose={setView} hovers={{ vidiprinter: feedHover }} alone />
+    </span>
+  );
   return (
     <>
       <ScoredHead stepper={stepper} team={team} opponent={opponent} gameSwitch={gameSwitch} overrides={overrides} pointsDelayed={pointsDelayed} />
-      <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-matchup">
         <SidePanel side={team} picking={picking} />
-        <div className="flex min-w-0 flex-col gap-2">
-          {open !== undefined && <PlayerBreakdown leagueId={leagueId} slot={open.slot} teamName={open.teamName} version={version} close={() => setPicked(null)} />}
-          {shown === "stats" ? (
-            <StatsView sides={[team, opponent]} stats={stats} picking={picking} heading={tabs} />
-          ) : (
-            <Vidiprinter
-              commentary={commentary}
-              title={VIDIPRINTER_TITLE}
-              heading={tabs}
-              noLinesWords={noCommentaryWords}
-              // A column for each team, the league's average having none (readCommentary.ts).
-              teams={{
-                names: [team, opponent].flatMap((side) => (side.kind === "team" ? [side.teamName] : [])),
-                marked: open === undefined ? null : { playerCode: open.slot.playerCode, name: open.slot.name },
-              }}
-            />
-          )}
+        {/* On the desk it runs to the foot of the pitches beside it, whatever it holds, its lines
+            scrolling within it (the approved picture). */}
+        <div className="relative min-w-0">
+          <div className="flex flex-col gap-2 lg:absolute lg:inset-0 lg:overflow-y-auto">
+            {open !== undefined && <PlayerBreakdown leagueId={leagueId} slot={open.slot} teamName={open.teamName} version={version} close={() => setPicked(null)} />}
+            {shown === "stats" ? (
+              <StatsView sides={[team, opponent]} stats={stats} picking={picking} heading={tabs} />
+            ) : (
+              <Vidiprinter
+                commentary={commentary}
+                title={VIDIPRINTER_TITLE}
+                heading={tabs}
+                noLinesWords={noCommentaryWords}
+                // A column for each team, the league's average having none (readCommentary.ts).
+                teams={{
+                  names: [team, opponent].flatMap((side) => (side.kind === "team" ? [side.teamName] : [])),
+                  marked: open === undefined ? null : { playerCode: open.slot.playerCode, name: open.slot.name },
+                }}
+              />
+            )}
+          </div>
         </div>
         <SidePanel side={opponent} picking={picking} />
       </div>

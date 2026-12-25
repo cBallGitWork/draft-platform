@@ -5,13 +5,22 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { HOUR_MS } from "../../convex/shared/time";
 import { leagueSettingsOf } from "../../convex/rules/leagueSettingsPart";
-import { previewChristmasBreak, previewSays, previewSeasonGameweeks, previewTeamNames } from "../shared/preview";
+import { previewChristmasBreak, previewManagerNames, previewSays, previewSeasonGameweeks, previewTeamNames } from "../shared/preview";
 import { previewSeason } from "../gameweeks/preview";
 import { PREVIEW_CHANGES_FROM, PREVIEW_REVISION } from "../rules/preview";
 import { previewIdOf } from "../shared/previewDraw";
 import type { LeagueSettingsSeam } from "./seam";
 import { previewClaims, previewWaivers } from "../myTeam/claims/preview";
-import { unchangedDraftStartOutcome, unchangedStartOutcome, unmovedOutcome, unsavedOutcome } from "./words";
+import {
+  unchangedCoCommissionerOutcome,
+  unchangedDraftStartOutcome,
+  unchangedMaxTeamsOutcome,
+  unchangedStartOutcome,
+  unmovedOutcome,
+  unsavedOutcome,
+} from "./words";
+import { unchangedHandOnOutcome } from "./handOn/words";
+import { unchangedStepDownOutcome } from "./stepDown/words";
 
 const view = {
   part: leagueSettingsOf(FIRST_RULES),
@@ -47,6 +56,14 @@ const tradesInReview = [
   },
 ];
 
+/** The Pro League's managers in the order they joined, the preview manager its commissioner and the
+ *  second its co-commissioner. */
+const managers = previewTeamNames.map((teamName) => {
+  const name = previewManagerNames[teamName];
+  return { email: `${name}@example.com`, name, teamId: previewIdOf(teamName), teamName };
+});
+const runners = { commissioner: managers[0], coCommissioner: managers[1], setUpBy: null, managers };
+
 export const previewLeagueSettings: LeagueSettingsSeam = {
   useSettings: () => view,
   save: previewSays(unsavedOutcome),
@@ -62,4 +79,10 @@ export const previewLeagueSettings: LeagueSettingsSeam = {
   useWaivers: () => previewWaivers,
   usePendingClaims: previewClaims.usePendingClaims,
   useTradesInReview: () => tradesInReview,
+  useRunners: () => runners,
+  setMaxTeams: previewSays(unchangedMaxTeamsOutcome),
+  nameCoCommissioner: previewSays(unchangedCoCommissionerOutcome),
+  nameCommissioner: previewSays(unchangedHandOnOutcome),
+  handOnSetUp: previewSays(unchangedHandOnOutcome),
+  stepDownAsCoCommissioner: previewSays(unchangedStepDownOutcome),
 };

@@ -2,6 +2,7 @@
 // is read from and with what, what overriding a player's points asks and resolves with when the
 // server takes it, refuses it, or can't be reached, and that the shortlist part is the shortlist's.
 
+import { MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { renderHook } from "@testing-library/react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { ConvexError } from "convex/values";
@@ -12,15 +13,15 @@ import type { PointsOverride } from "../../../src/playerCard/seam";
 import { dropRefusals } from "../../../convex/waivers/waivers";
 import { overrideFailedWords, waiverFailedWords } from "../../../src/playerCard/words";
 import { liveShortlist } from "../../../src/scouting/shortlist/liveShortlist";
-import { silenceConsoleError } from "../../support/console.setup";
-import { A_LEAGUE_ID } from "../../support/src/convexReact.harness";
+import { A_LEAGUE_ID, failsPlainly, refusesInItsOwnWords } from "../../support/src/convexReact.harness";
 import { GAMEWEEK_12_CLOCK, THURSDAYS_RUN, WEDNESDAY_NOON } from "../../support/src/waiverClock.harness";
 
-const convex = vi.hoisted(() => ({ card: vi.fn(), rank: vi.fn(), override: vi.fn(), removeOverride: vi.fn(), action: vi.fn(), clock: vi.fn(), drop: vi.fn(), putIn: vi.fn(), withdraw: vi.fn(), pickUp: vi.fn(), state: vi.fn() }));
+const convex = vi.hoisted(() => ({ card: vi.fn(), ruledGoals: vi.fn(), rank: vi.fn(), override: vi.fn(), removeOverride: vi.fn(), action: vi.fn(), clock: vi.fn(), drop: vi.fn(), putIn: vi.fn(), withdraw: vi.fn(), pickUp: vi.fn(), state: vi.fn() }));
 vi.mock("convex/react", async () =>
   (await import("../../support/src/convexReact.harness")).fakeConvexReact({
     queries: {
       "playerCard/playerCard:card": convex.card,
+      "stats/dubiousGoals:ruledGoalsOf": convex.ruledGoals,
       "playerCard/positionRank:atPosition": convex.rank,
       "waivers/waivers:cardActionOn": convex.action,
       "waivers/waivers:stateOf": convex.state,
@@ -49,6 +50,12 @@ test("the card is read from playerCard/playerCard:card with the league, the play
   expect(convex.card).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerCode: PLAYER_CODE, now: NOW });
 });
 
+test("S24.18: his goals the site ruled the assist of are read for the league, the player and the match, with no minute", () => {
+  convex.ruledGoals.mockReturnValue([]);
+  expect(renderHook(() => livePlayerCard.useRuledGoals(A_LEAGUE_ID, PLAYER_CODE, 101)).result.current).toEqual([]);
+  expect(convex.ruledGoals).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerCode: PLAYER_CODE, fixtureCode: 101 });
+});
+
 test("overriding asks table/pointsOverrides:override with the league spread into the change, and resolves with no problem", async () => {
   convex.override.mockResolvedValue(null);
   expect(await overrideOf()(A_LEAGUE_ID, CHANGE)).toBeNull();
@@ -62,20 +69,15 @@ test("removing an override asks table/pointsOverrides:removeOverride with the le
   expect(await removeOf()(A_LEAGUE_ID, match)).toBeNull();
   expect(convex.removeOverride).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, ...match });
 
-  convex.removeOverride.mockRejectedValue(new ConvexError(overrideRefusals.noOverride("Saka")));
-  expect(await removeOf()(A_LEAGUE_ID, match)).toBe(overrideRefusals.noOverride("Saka"));
+  await refusesInItsOwnWords({ fake: convex.removeOverride, change: () => removeOf()(A_LEAGUE_ID, match), words: overrideRefusals.noOverride("Saka") });
 });
 
 test("a refused override resolves with the server's own words", async () => {
-  convex.override.mockRejectedValue(new ConvexError(overrideRefusals.blankReason));
-  expect(await overrideOf()(A_LEAGUE_ID, CHANGE)).toBe(overrideRefusals.blankReason);
+  await refusesInItsOwnWords({ fake: convex.override, change: () => overrideOf()(A_LEAGUE_ID, CHANGE), words: overrideRefusals.blankReason });
 });
 
 test("any other failure is logged and said plainly", async () => {
-  const consoleError = silenceConsoleError();
-  convex.override.mockRejectedValue(new Error("offline"));
-  expect(await overrideOf()(A_LEAGUE_ID, CHANGE)).toBe(overrideFailedWords);
-  expect(consoleError).toHaveBeenCalledWith("Overriding a player's points failed:", expect.any(Error));
+  await failsPlainly({ fake: convex.override, change: () => overrideOf()(A_LEAGUE_ID, CHANGE), doing: "Overriding a player's points", words: overrideFailedWords });
 });
 
 test("the waiver action is read from waivers/waivers:cardActionOn with the league and the player, no minute", () => {
@@ -86,14 +88,17 @@ test("the waiver action is read from waivers/waivers:cardActionOn with the leagu
 
 test("a claim on the card says the run that can first take him, judged at the minute from the hour's waiver clock, and waits for the clock to load (S08.14)", () => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
-  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], order: "reverseStandings", won: null });
+  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], full: false, won: null, bids: [] });
   convex.clock.mockReturnValue(undefined);
   expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toBeUndefined();
   convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
   expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toEqual({
     kind: "claim",
     firstRun: THURSDAYS_RUN,
+    bids: [],
     squad: [],
+    full: false,
+    closed: false,
     order: "reverseStandings",
     wonBid: false,
   });
@@ -110,8 +115,8 @@ test.each([
   { order: "rotating", won: { gameweek: 11 }, wonBid: true },
 ] as const)("S08.32: under $order, a bid won with $won.gameweek the latest gameweek ended holds his team at the back: $wonBid", ({ order, won, wonBid }) => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
-  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], order, won });
-  convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
+  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], full: false, won, bids: [] });
+  convex.clock.mockReturnValue({ ...GAMEWEEK_12_CLOCK, orders: [{ since: null, order }] });
   expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toMatchObject({ order, wonBid });
   vi.useRealTimers();
 });
@@ -157,20 +162,31 @@ test("a drop, a claim and a pickup ask their own mutations, and a refusal comes 
 
   expect(await changes.drop(A_LEAGUE_ID, PLAYER_CODE)).toBeNull();
   expect(convex.drop).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerCode: PLAYER_CODE });
-  expect(await changes.claim(A_LEAGUE_ID, PLAYER_CODE, 8)).toEqual({ claimId: "claim-id" });
+  expect(await changes.claim(A_LEAGUE_ID, PLAYER_CODE, 8)).toBeNull();
   expect(convex.putIn).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerCode: PLAYER_CODE, dropCode: 8 });
   expect(await changes.pickUp(A_LEAGUE_ID, PLAYER_CODE, null)).toBe(dropRefusals.locked);
   expect(convex.pickUp).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerCode: PLAYER_CODE, dropCode: null });
 });
 
 test("any other waiver failure is logged and said plainly", async () => {
-  const consoleError = silenceConsoleError();
-  convex.drop.mockRejectedValue(new Error("offline"));
-  expect(await renderHook(() => livePlayerCard.useWaiverChanges()).result.current.drop(A_LEAGUE_ID, PLAYER_CODE)).toBe(waiverFailedWords);
-  expect(consoleError).toHaveBeenCalledWith("Dropping a player failed:", expect.any(Error));
+  await failsPlainly({ fake: convex.drop, change: () => renderHook(() => livePlayerCard.useWaiverChanges()).result.current.drop(A_LEAGUE_ID, PLAYER_CODE), doing: "Dropping a player", words: waiverFailedWords });
 });
 
 test("the shortlist part is the live shortlist's own", () => {
   expect(livePlayerCard.useShortlist).toBe(liveShortlist.useShortlist);
   expect(livePlayerCard.useShortlistChanges).toBe(liveShortlist.useShortlistChanges);
+});
+
+test("S08.39: bids on a player close once his run's minute has passed, and the open card moves on by itself when the run is made", () => {
+  vi.useFakeTimers({ now: THURSDAYS_RUN.at + 3 * MINUTE_MS });
+  convex.action.mockReturnValue({ kind: "claim", claimableFrom: 0, squad: [], full: false, won: null, bids: [] });
+  convex.clock.mockReturnValue({ ...GAMEWEEK_12_CLOCK, ranAt: THURSDAYS_RUN.at - WEEK_MS });
+  const { result, rerender } = renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE));
+  expect(result.current).toMatchObject({ kind: "claim", firstRun: { at: THURSDAYS_RUN.at }, closed: true });
+
+  // The run is made and nobody won him: Convex sends the answer again.
+  convex.action.mockReturnValue({ kind: "pickUp", squad: [], full: false });
+  rerender();
+  expect(result.current).toEqual({ kind: "pickUp", squad: [], full: false });
+  vi.useRealTimers();
 });

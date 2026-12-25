@@ -2,9 +2,10 @@
 // picture): Off or On and until when, and its panel, switching it on until the end of a gameweek
 // from the next not begun, or until switched off, and switching it off.
 
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { AutoTeamSwitch } from "../../../../src/myTeam/header/AutoTeamSwitch";
 import {
   autoTeamHead,
   autoTeamStateWords,
@@ -19,10 +20,11 @@ import {
 } from "../../../../src/myTeam/header/words";
 import { seasonGameweeks } from "../../../../convex/gameweeks/usedGameweeks";
 import { PL_GAMEWEEKS } from "../../../support/convex/footballRows.harness";
-import { MY_TEAM_ID } from "../../../support/src/myTeam.harness";
+import { fakeMyTeam, MY_TEAM_ID } from "../../../support/src/myTeam.harness";
 import { league } from "../../../support/src/shell.harness";
 import { TACTICS_GAMEWEEK } from "../../../support/src/tactics.harness";
 import { SAVED, openTacticsTab } from "../../../support/src/tacticsScreen.harness";
+import type { MyTeamSeam } from "../../../../src/myTeam/seam";
 
 const openPanel = async (state: string) => {
   const band = within(await screen.findByRole("group", { name: meterListLabel }));
@@ -50,6 +52,32 @@ describe("My team's Auto team", () => {
     expect(screen.queryByRole("region", { name: autoTeamHead })).toBeNull();
   });
 
+  /** The panel open as a deadline passes: its gameweeks go from 10 to 12 to `left`. */
+  const openAsDeadlinePasses = async (left: number[]) => {
+    const autoTeam = { on: false, endsAfter: null, endGameweeks: [10, 11, 12] };
+    const seam = fakeMyTeam({ autoTeam });
+    const drawn = () => <AutoTeamSwitch league={league} seam={{ ...seam } as unknown as MyTeamSeam} />;
+    const { rerender } = render(drawn());
+    await userEvent.click(screen.getByRole("button"));
+    seam.useMyAutoTeam.mockImplementation(() => ({ ...autoTeam, teamId: MY_TEAM_ID, endGameweeks: left }));
+    rerender(drawn());
+    return seam;
+  };
+
+  it("sends the gameweek it shows when a deadline passes with it open", async () => {
+    const seam = await openAsDeadlinePasses([11, 12]);
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: endGameweekLabel }).value).toBe("11");
+    await userEvent.click(screen.getByRole("button", { name: switchOnWords }));
+    expect(seam.autoTeamChanges.set).toHaveBeenCalledWith(league.leagueId, MY_TEAM_ID, true, 11);
+  });
+
+  it("shows until switched off chosen, as it sends, when the last deadline passes with it open", async () => {
+    const seam = await openAsDeadlinePasses([]);
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: untilSwitchedOffWords }).checked).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: switchOnWords }));
+    expect(seam.autoTeamChanges.set).toHaveBeenCalledWith(league.leagueId, MY_TEAM_ID, true, undefined);
+  });
+
   it("switches on until switched off, naming no gameweek", async () => {
     const app = openTacticsTab({ tactics: SAVED });
     const panel = await openPanel(autoTeamStateWords({ on: false, endsAfter: null }));
@@ -69,7 +97,7 @@ describe("My team's Auto team", () => {
   });
 
   it("keeps the panel open with the server's words when it refuses, and Cancel changes nothing", async () => {
-    const refusal = "There is no gameweek left to come for the auto team to end after.";
+    const refusal = "No gameweeks are left to choose."; // one-home-ok: pins the exact words a manager reads
     const app = openTacticsTab({ tactics: SAVED, autoTeamAnswer: refusal });
     const panel = await openPanel(autoTeamStateWords({ on: false, endsAfter: null }));
     await userEvent.click(panel.getByRole("button", { name: switchOnWords }));

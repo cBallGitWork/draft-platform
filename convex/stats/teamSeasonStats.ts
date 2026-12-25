@@ -8,9 +8,9 @@ import { gameweekInputs, leagueReads, teamInGameweek, type LeagueReads } from ".
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { seasonRules } from "../rules/rulesHistory";
 import { scheduleEveryLeague, takeAllOrThrow } from "../shared/cappedRead";
-import { datedCodes, sameCodes } from "../shared/fixtures";
+import { datedCodes, sameCodes } from "../football/matches/fixtures";
 import { teamsOf } from "../shared/leagueAccess";
-import { allLocked } from "./matchStats";
+import { allLocked } from "./gameweekFinals";
 import { addStats, type Stats } from "./statTotals";
 import { countedTeamStats } from "./teamCountedStats";
 
@@ -19,8 +19,10 @@ import { countedTeamStats } from "./teamCountedStats";
 // (finalScores.ts, #418): every match in it locked, so no correction changes it (spec/07), and the
 // corrections made in the hour's window before the lock are already in. Each gameweek's share is
 // kept (teamGameweekStats), so a gameweek reopened by a match moved in or out takes away what it
-// added, and is added again once final. The lock of a gameweek's last match asks every league to
-// store, as it asks the table (matchStats.ts, #1547); one gameweek is worked out a run, so a season to catch up never outgrows a mutation.
+// added, and is added again once final; so does one with a match marked abandoned, or the mark taken
+// back (`recountGameweek`). The lock of a gameweek's last match asks every league to
+// store, as it asks the table (gameweekFinals.ts, #1547); one gameweek is worked out a run, so a
+// season to catch up never outgrows a mutation.
 // `rebuild` sets a league's totals afresh, after anything that changes who counted in a stored
 // gameweek: an admin's correction to a player's positions (auto-subs read them), say.
 
@@ -68,6 +70,14 @@ export const rebuild = internalMutation({
   },
 });
 
+/** The league's shares in the gameweek taken away, and stored afresh if it is still final: for a
+ *  match marked abandoned, or the mark taken back, which leaves the gameweek's match codes as they
+ *  were, so `storeNext` would keep the shares it holds. */
+export async function recountGameweek(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<void> {
+  await takeAway(ctx, [...(await sharesIn(ctx, leagueId, gameweek)).values()]);
+  await ctx.scheduler.runAfter(0, internal.stats.teamSeasonStats.storeLeague, { leagueId });
+}
+
 /** Each begun gameweek in turn: one whose stored shares are all of today's teams from today's
  *  matches is done; one not final has any stale shares taken away; the first final one with a team
  *  to store is worked out, and the league runs again after it. */
@@ -95,9 +105,9 @@ async function storeNext(ctx: MutationCtx, league: Doc<"leagues">): Promise<numb
     const scored = await Promise.all(stale.map((teamId) => teamInGameweek(leagueRead, inputs, teamId)));
     // A record not whole after the lock leaves the team's points provisional, and the table stores
     // none of the gameweek's scores then: nor does the stat race, and a share from other matches
-    // comes off, as in a gameweek not final. A match locks only once every record its full-time
-    // read sent is whole (matchStats.ts), so the one way here is a live tick's record that read
-    // left out; when a later read sends it whole, its write asks both to store again (#805).
+    // comes off, as in a gameweek not final. A match locks only with every record whole
+    // (matchStats.ts), so this is a guard; were one not, a later read sending it whole asks both to
+    // store again (#805).
     if (scored.some((each) => each.team.provisional)) {
       if (await takeAway(ctx, stale.flatMap((teamId) => shares.get(teamId) ?? []))) moved.push(gameweek);
       continue;

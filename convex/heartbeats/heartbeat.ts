@@ -3,7 +3,7 @@ import { internal } from "../_generated/api";
 import { internalAction, type MutationCtx } from "../_generated/server";
 import { TIMED_JOBS_SETTING } from "../outbound/deploymentSettings";
 import { OUTBOUND_TIMEOUT_MS } from "../outbound/timeouts";
-import { everyMs, type Every } from "../shared/feedSchedule";
+import { everyMs, type Every } from "../football/feed/feedSchedule";
 import { HOUR_MS } from "../shared/time";
 
 // Each timed job in crons.ts pings Healthchecks.io when it finishes (docs/PLAN.md, "No
@@ -37,15 +37,11 @@ export function cronRunOff(trigger: string): boolean {
 
 /** Each timed job's check in Healthchecks, by its slug: the check Craig makes for it there. */
 export const CHECK_SLUGS = {
-  footballSync: "football-sync",
-  liveStatsTick: "live-stats-tick",
   lateStats: "late-stats",
   pruneRunLogs: "prune-run-logs",
   waiverRuns: "waiver-runs",
   tradeOffers: "trade-offers",
   sportmonksSync: "sportmonks-sync",
-  sportmonksLiveTick: "sportmonks-live-tick",
-  positionsSync: "positions-sync",
   sportmonksPositions: "sportmonks-positions",
 } as const;
 export type Check = keyof typeof CHECK_SLUGS;

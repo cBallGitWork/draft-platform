@@ -1,6 +1,6 @@
 // Trades' Offers tab (#383; docs/design/approved/trades): reached from the menu; the manager's
 // offers grouped To you, From you and In review; the selected one's panel with what he can do:
-// Accept, Counter and Reject (behind a confirm) an offer to him, Withdraw his own, nothing once it
+// Accept and Reject (each behind a confirm) and Counter an offer to him, Withdraw his own, nothing once it
 // is in review; a limit his squad would break warns, and trades shut say why.
 
 import { screen, within } from "@testing-library/react";
@@ -13,9 +13,10 @@ import {
 } from "../../../src/frame/menu";
 import { mainMenuLabel } from "../../../src/frame/words";
 import { noFigureWords } from "../../../src/shared/words";
+import { closesAfterLastMatchWords } from "../../../src/shared/trade/words";
 import {
   acceptWords,
-  closesAfterLastMatchWords,
+  acceptYesWords,
   counterWords,
   groupWords,
   noOffersWords,
@@ -136,10 +137,10 @@ describe("an offer to you", () => {
     expect(text).toContain("Palmer");
     expect(text).toContain("Saka");
     expect(text).toContain("“Fancy it?”");
-    expect(text).toContain("2 of 20 after it");
-    expect(text).toContain("Commissioner veto: 24 hours once you accept");
+    expect(text).toContain("2 of 20 after the trade");
+    expect(text).toContain("Commissioner can stop trades for 24 hours after you accept"); // one-home-ok: pins the Review fact word for word
     expect(text).toContain(
-      `At the GW10 deadline, ${whenWords(Date.parse("2026-11-14T11:00:00Z"))}`,
+      `GW10 deadline, ${whenWords(Date.parse("2026-11-14T11:00:00Z"))}`,
     );
   });
 
@@ -174,6 +175,7 @@ describe("an offer to you", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: acceptWords }),
     );
+    await userEvent.click(screen.getByRole("button", { name: acceptYesWords }));
     expect(app.trades.accept).toHaveBeenCalledWith(league.leagueId, "offer-1");
     expect((await screen.findByRole("alert")).textContent).toBe(
       "The league's trade deadline has passed.",
@@ -223,7 +225,7 @@ describe("an offer to you", () => {
       ),
     );
     expect((await panel(offerToYouTitle("Team 2"))).textContent).toContain(
-      "After it: 21 players, over the league's most of 20.",
+      "After the trade: 21 players. The league allows 20 at most.",
     );
     expect(screen.getByRole("button", { name: acceptWords })).toBeTruthy();
   });

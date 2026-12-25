@@ -1,15 +1,19 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query } from "../_generated/server";
-import { bylineOf } from "../mail/letters";
+import { nameIn } from "../mail/letterMoments";
+import { bylineNow, namesOf } from "../mail/namesNow";
+import { positionsNow } from "../positions/playerPositions";
 import { tradedSide } from "../schema";
 import { takeShown } from "../shared/cappedRead";
 import { managerOf } from "../shared/leagueAccess";
-import { isListedMove, type ListedKind, newestFirst, PLAYER_MOVES } from "./squadPlace";
+import { clubsByCode } from "../football/clubs/players";
+import { shownPlayer, tradedPlayer } from "../trades/tradedPlayers";
+import { isListedMove, type ListedKind, LOST_FROM_DATA, newestFirst, PLAYER_MOVES } from "./squadPlace";
 
 // My team's Transactions tab (#366; spec/12, My team's tabs: "the team's claims, drops, trades and
 // commissioner assignments, newest first, from the same events Mail files"): the commissioner's
-// assignments, moves and releases (#31), the manager's drops (#1197) and free agent pickups
+// assignments, moves and releases (#31), the team's draft picks (#1090), the manager's drops (#1197) and free agent pickups
 // (#1199), the claims a waiver run gives the team (#1198), and each trade that went through as one
 // (#383, #1491). Trades made before #1491 filed their players as moves, and still show as moves.
 
@@ -25,7 +29,7 @@ const TEAM_FIELDS = [
   {
     index: "by_teamId_and_kind_and_at",
     field: "event.teamId",
-    kinds: PLAYER_MOVES,
+    kinds: [...PLAYER_MOVES, LOST_FROM_DATA],
   },
   { index: "by_fromTeamId_and_kind_and_at", field: "event.fromTeamId", kinds: ["playerMoved", "tradeMade"] },
   { index: "by_toTeamId_and_kind_and_at", field: "event.toTeamId", kinds: ["tradeMade"] },
@@ -33,15 +37,26 @@ const TEAM_FIELDS = [
 
 const transactionKind = v.union(
   v.literal("assigned"),
+  v.literal("drafted"),
   v.literal("movedIn"),
   v.literal("movedOut"),
   v.literal("released"),
   v.literal("dropped"),
   v.literal("claimed"),
   v.literal("pickedUp"),
+  /** The football data lost him while he is on the team (S15.22); he stays on it. */
+  v.literal("lostFromData"),
 );
 
-const kindOf = { playerAssigned: "assigned", playerReleased: "released", playerDropped: "dropped", playerClaimed: "claimed", playerPickedUp: "pickedUp" } as const;
+const kindOf = {
+  playerAssigned: "assigned",
+  playerDrafted: "drafted",
+  playerReleased: "released",
+  playerDropped: "dropped",
+  playerClaimed: "claimed",
+  playerPickedUp: "pickedUp",
+  playerLostFromData: "lostFromData",
+} as const;
 
 /** Who did it: an email, or the admin's byline, as Mail's letter names them; and whether it was the
  *  caller, whom the tab names "You". */
@@ -78,16 +93,19 @@ const transaction = v.union(playerTransaction, tradeTransaction);
 
 export const teamTransactions = v.object({
   transactions: v.array(transaction),
+  /** Every player they name, once each, with his main position and his club now, for the chip and
+   *  the club beside his name; one the football data has lost is left out. */
+  players: v.array(tradedPlayer),
   /** Whether the team has squad moves older than those read. */
   cut: v.boolean(),
 });
 export type TeamTransactions = Infer<typeof teamTransactions>;
 type Transaction = Infer<typeof transaction>;
 
-/** The team's transaction in a league event, if it is one. */
-function transactionOf({ at, by, event }: Doc<"leagueEvents">, teamId: Id<"teams">, email: string): Transaction | null {
+/** The team's transaction in a league event, if it is one, naming whoever made it as `bylines` does. */
+function transactionOf({ at, by, event }: Doc<"leagueEvents">, teamId: Id<"teams">, email: string, bylines: ReadonlyMap<string, string>): Transaction | null {
   if (!isListedMove(event)) return null;
-  const done = { at, by: bylineOf(by), yours: by === email };
+  const done = { at, by: nameIn(bylines, by), yours: by === email };
   if (event.kind === "tradeMade") {
     if (event.fromTeamId === teamId) return { ...done, kind: "traded", in: event.gets, out: event.gives, otherTeamName: event.toTeamName };
     if (event.toTeamId === teamId) return { ...done, kind: "traded", in: event.gives, out: event.gets, otherTeamName: event.fromTeamName };
@@ -115,7 +133,15 @@ function transactionOf({ at, by, event }: Doc<"leagueEvents">, teamId: Id<"teams
 const madeFor = (drop: Transaction, all: readonly Transaction[]) =>
   drop.kind === "dropped" && all.some((other) => other.kind !== "traded" && other.at === drop.at && other.dropped?.playerCode === drop.playerCode);
 
-/** The caller's team's transactions in the league, newest first. Refused for anyone who runs no
+/** Every player a transaction names. */
+function codesIn(transaction: Transaction): number[] {
+  if (transaction.kind === "traded") return [...transaction.in.players, ...transaction.out.players].map(({ playerCode }) => playerCode);
+  return transaction.dropped === null ? [transaction.playerCode] : [transaction.playerCode, transaction.dropped.playerCode];
+}
+
+/** The caller's team's transactions in the league, newest first, and the players they name: each
+ *  read once, a player's row and his positions' however often he came and went, so a season costs
+ *  the team its own few dozen moves and never another team's. Refused for anyone who runs no
  *  team in it. */
 export const ofMyTeam = query({
   args: { leagueId: v.id("leagues") },
@@ -136,9 +162,15 @@ export const ofMyTeam = query({
       ),
     );
     const moves = ofEachKind.flatMap((ofKind) => ofKind.rows).toSorted(newestFirst);
-    const transactions = moves.flatMap((row) => transactionOf(row, team._id, email) ?? []);
+    const bylines = await namesOf(ctx, moves.map((row) => row.by), bylineNow);
+    const all = moves.flatMap((row) => transactionOf(row, team._id, email, bylines) ?? []);
+    const transactions = all.filter((transaction) => !madeFor(transaction, all));
+    const positionsOf = await positionsNow(ctx, leagueId);
+    const clubOf = clubsByCode(ctx);
+    const players = await Promise.all([...new Set(transactions.flatMap(codesIn))].map((code) => shownPlayer(ctx, code, positionsOf, clubOf)));
     return {
-      transactions: transactions.filter((transaction) => !madeFor(transaction, transactions)),
+      transactions,
+      players: players.filter((player) => player !== null),
       cut: ofEachKind.some((ofKind) => ofKind.more),
     };
   },

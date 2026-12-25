@@ -3,7 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import { GAMEWEEKS_MOST } from "../gameweeks/usedGameweeks";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { datedCodes, sameCodes } from "../shared/fixtures";
+import { datedCodes, sameCodes } from "../football/matches/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import type { TeamGameweekTotal, TeamScores } from "./gameweekScores";
 

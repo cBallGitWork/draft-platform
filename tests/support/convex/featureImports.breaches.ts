@@ -7,31 +7,28 @@
 export const STILL_REACHING_IN: string[] = [
   // Parts one feature draws and another shows.
   "src/draft/CommissionerPanel -> src/leagueSettings/pickClock",
-  "src/draft/playersView -> src/scouting/findPlayers",
   "src/frame/AppFrame -> src/feedback/FeedbackPage",
   "src/frame/LeaguelessFrame -> src/feedback/FeedbackPage",
   "src/home/HomePage -> src/matchup/Vidiprinter",
-  "src/premierLeague/MatchPage -> src/matchup/Vidiprinter",
+  "src/competition/MatchPage -> src/matchup/Vidiprinter",
   "src/home/HomeMail -> src/myTeam/squad/MailWidget",
   "src/leagueSettings/SettingsPage -> src/myTeam/claims/EveryTeamTable",
   "src/leagueSettings/SettingsPage -> src/myTeam/claims/WaiverOrderPanel",
   "src/mail/MailPage -> src/leagues/access",
   "src/mail/preview -> src/frame/topBar/topBarState",
   "src/matchup/MatchupPage -> src/leagues/access",
-  "src/matchup/PlayerBreakdown -> src/playerCard/Breakdown",
   "src/matchup/SidePanel -> src/myTeam/tactics/TacticsControls",
   "src/matchup/SidePitch -> src/myTeam/tactics/lineupEdits",
-  "src/myTeam/FixturesSidePanels -> src/trades/OfferParts",
   "src/myTeam/preview -> src/table/drawnTable",
-  "src/myTeam/tactics/roleCard/RoleMatches -> src/playerCard/Breakdown",
   "src/scoring/Patches -> src/patches/LabReport",
   "src/scoring/ScoringPage -> src/patches/PatchBanner",
   "src/scouting/ComparePanel -> src/playerCard/WaiverAction",
   "src/scouting/SelectedPlayer -> src/myTeam/claims/claimGroups",
-  "src/scouting/SelectedPlayer -> src/playerCard/ShortlistAction",
   "src/scouting/SelectedPlayer -> src/playerCard/WaiverAction",
   "src/scouting/preview -> src/draft/previewLists",
-  "src/scouting/scouts/ScoutsPanel -> src/playerCard/ScoutAction",
+  "src/scouting/PlayersTable -> src/myTeam/SquadCells",
+  "src/playerCard/CardHead -> src/scouting/scouts/ScoutAction",
+  "src/playerCard/CardHead -> src/scouting/shortlist/ShortlistAction",
   "src/table/TablePage -> src/myTeam/header/teamStanding",
   // Another feature's words, read where src/shared/words.ts would serve.
   "src/admin/words -> src/feedback/words",
@@ -51,23 +48,18 @@ export const STILL_REACHING_IN: string[] = [
   "src/leagueSettings/SettingsPage -> src/myTeam/claims/words",
   "src/leagueSettings/WaiversPanel -> src/myTeam/claims/words",
   "src/leagues/LeaguesPage -> src/admin/words",
-  "src/leagues/LeaguesPage -> src/gameweeks/words",
   "src/leagues/LeaguesPage -> src/joining/words",
-  "src/leagues/LeaguesPage -> src/leagueSettings/words",
-  "src/leagues/LeaguesPage -> src/scoring/words",
-  "src/leagues/LeaguesPage -> src/squads/words",
   "src/leagues/NewLeaguePage -> src/admin/words",
   "src/myTeam/FixturesPage -> src/table/words",
   "src/myTeam/FixturesSidePanels -> src/table/words",
   "src/myTeam/squad/MailWidget -> src/mail/words",
-  "src/playerCard/ScoutAction -> src/scouting/scouts/words",
   "src/playerCard/ScoutReport -> src/scouting/scouts/words",
-  "src/playerCard/ShortlistAction -> src/scouting/shortlist/words",
   "src/playerCard/words -> src/myTeam/claims/words",
   "src/scoring/Patches -> src/patches/words",
   "src/scouting/liveScouting -> src/draft/words",
   "src/scouting/scouts/words -> src/draft/words",
   "src/scouting/words -> src/myTeam/claims/words",
+  "src/scouting/words -> src/myTeam/words",
 ];
 
 /** Imports of a convex/schema/ file from anywhere but schema.ts, as "importer -> target". Each goes
@@ -79,18 +71,22 @@ export const STILL_IMPORTING_SCHEMA: string[] = [
 /** Files three or more other features import (rule 5), without the extension. Each goes when it
  *  moves to shared/ or ui/, or its users drop to two. */
 export const STILL_USED_BY_THREE: string[] = [
-  "convex/admin/feedStatuses",  // feedFailureEmails' users, which log runs through its afterRunLogged since #2500
   "convex/admin/platformSettings",
-  "convex/admin/sideRuns",  // matchup/thresholdSteps reads its SideMatchOutcome type since #2068
   "convex/draft/draftRow",
-  "convex/football/matchCommentary",
-  "convex/football/matchScores",
-  "convex/football/matchTeamSheets",
+  // Moved out of shared/ with the feed by Craig's call on #3448: football-only, so the feed's.
+  "convex/football/feed/dueMatches",
+  "convex/football/feed/feedSchedule",
+  // Moved out of shared/ by the same call: football-only, so the clubs' and the matches'.
+  "convex/football/clubs/players",
+  "convex/football/matches/fixtures",
+  "convex/football/matches/matchCommentary",
+  "convex/football/matches/matchScores",
   "convex/gameweekScorer/gameweekScores",
   "convex/gameweekScorer/heldMatches",
   "convex/gameweekScorer/teamGameweek",
   "convex/gameweeks/deadline",
   "convex/gameweeks/gameweekEnd",
+  "convex/gameweeks/hourAnswers",
   "convex/gameweeks/leagueDeadlines",
   "convex/gameweeks/nextGameweek",
   "convex/gameweeks/passedDeadlines",
@@ -116,6 +112,7 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/outbound/email",
   "convex/outbound/emailLimit",
   "convex/playerCard/cardPoints",
+  "convex/positions/playerLines",  // whether a player has a position, which the draft, waivers and scouting's list each check (S04.34, S08.36)
   "convex/positions/playerPositions",
   "convex/positions/positionSettings",
   "convex/positions/positionTables",
@@ -141,9 +138,9 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/squads/squadPlace",
   "convex/squads/squads",
   "convex/stars/playerStars",
+  "convex/stats/gameweekFinals",
   "convex/stats/matchRecordReads",
   "convex/stats/matchRecords",
-  "convex/stats/matchStats",
   // The Squad tab's Season became his card's total (#628), making squads its third user beside
   // scouting and waivers; it reads stats, scoring and gameweekScorer, so it moves with them (#1581).
   "convex/stats/seasonPoints",
@@ -154,7 +151,6 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/table/playedFixtures",
   "convex/table/standings",
   "convex/trades/tradeClose",
-  "convex/waivers/waiverClaims",  // football/afterFootballSync withdraws claims for leavers since #2200
   "convex/waivers/waiverPlayers",
   "src/myTeam/claims/words",
 ];

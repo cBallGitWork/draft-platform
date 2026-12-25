@@ -8,7 +8,7 @@ import { ROWS_DRAWN } from "../../../src/ui/pitch/rowLayout";
 import type { Position } from "../../../convex/positions/positionTables";
 import { MY_TEAM_PATH } from "../../../src/frame/menu";
 import type { OpenTactics } from "../../../src/myTeam/tactics/seam";
-import { allFormationsWords, BENCH_TITLE, moveLabel, onPitchWords, pitchLabel, selectionTableLabel, swapLabel, undoWords, whoseRoleWords } from "../../../src/myTeam/tactics/words";
+import { allFormationsWords, BENCH_TITLE, onPitchWords, pitchLabel, selectionTableLabel, swapLabel, undoWords, whoseRoleWords } from "../../../src/myTeam/tactics/words";
 import { applyWords, backGroupPattern } from "../../../src/myTeam/tactics/formationWindow/words";
 import { playAsWords } from "../../../src/myTeam/tactics/roleCard/words";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
@@ -17,6 +17,7 @@ import { ARSENAL } from "../convex/footballRows.harness";
 import type { MyTeamData } from "./myTeam.harness";
 import { manager, openApp } from "./shell.harness";
 import { TACTICS_GAMEWEEK, openTactics } from "./tactics.harness";
+import { TWELVE_HOUR } from "./twelveHour";
 
 export type Member = OpenTactics["squad"][number];
 export const member = (playerCode: number, name: string, positions: Position[], number: number | null = null): Member => ({
@@ -30,7 +31,9 @@ export const member = (playerCode: number, name: string, positions: Position[], 
   number,
   stars: [],
   availability: "available",
-  news: null,
+  availabilityReason: null,
+  noGame: false,
+  notPlaying: false,
 });
 
 export const RAYA = member(1, "Raya", ["GK"]);
@@ -81,12 +84,8 @@ export async function openPanel(player: Member) {
   const name = within(await screen.findByRole("table", { name: selectionTableLabel })).getByRole("button", { name: player.name });
   if (name.getAttribute("aria-pressed") !== "true") await userEvent.click(name);
 }
-/** The player picked up: his panel opened, then Move (the approved Tactics picture's interaction
- *  notes). */
-export async function pickUp(player: Member) {
-  await openPanel(player);
-  await userEvent.click(screen.getByRole("button", { name: moveLabel(player.name) }));
-}
+/** The player picked up: the tap that opens his panel picks him up too (S12.44). */
+export const pickUp = openPanel;
 /** A formation picked: its key where the toolbar has one, or from the formation window, through
  *  its back-line groups. */
 export async function pickFormation(name: string) {
@@ -143,14 +142,16 @@ export function drag(from: Element, onto: Element) {
   fireEvent.drop(onto, { dataTransfer: DATA_TRANSFER });
 }
 export const undo = () => screen.getByRole("button", { name: undoWords }) as HTMLButtonElement;
+/** Undo greyed, no move left to take back; it still takes the focus. */
+export const nothingToUndo = () => undo().getAttribute("aria-disabled") === "true";
 /** A starter's Role ▾ in the Selection table, which opens his role card (#848). */
 export const roleButton = (name: string) => screen.getByRole("button", { name: whoseRole(name) });
 /** A Role ▾'s name ends with whose role it is, after the role it shows (`roleLabel`). */
 export const whoseRole = (name: string) => (label: string) => label.endsWith(`, ${whoseRoleWords(name)}`);
 /** The role a starter plays, by name, as his Role ▾ shows it; null for one with none (the bench). */
-export const roleShown = (name: string) => screen.queryByRole("button", { name: whoseRole(name) })?.querySelector("span")?.textContent ?? null;
+export const roleShown = (name: string) => screen.queryByRole("button", { name: whoseRole(name) })?.firstChild?.textContent ?? null;
 /** A starter's open role card. */
-export const roleCard = (name: string) => screen.getByRole("region", { name: new RegExp(`^${name}\\b.*, his role$`) });
+export const roleCard = (name: string) => screen.getByRole("region", { name: new RegExp(`^${name}\\b.*'s role$`) });
 /** The roles his open card lists, by name, in its order. */
 export const rolesOnCard = (name: string) =>
   within(roleCard(name))
@@ -166,8 +167,8 @@ export async function pickRole(name: string, role: string) {
 /** The server's refusal of a lineup starting five, in its own words: what a save answers in a
  *  refused-save test. */
 export const REFUSAL = problemWords({ kind: "wrongStarterCount", starterCount: 5 }, String);
-/** The line a save leaves, "Line-up saved 14:02", at whatever minute it landed. */
-export const SAVED_LINE = /^Line-up saved \d{2}:\d{2}$/;
+/** The line a save leaves, "Line-up saved 2.02pm", at whatever minute it landed. */
+export const SAVED_LINE = new RegExp(`^Line-up saved ${TWELVE_HOUR}$`);
 /** Eleven standing in the 4-4-2, each playing his cell's area, none on the bench. */
 export const IN_A_442 = (() => {
   const starters = FIRST_RULES.presets.find(({ name }) => name === "4-4-2")!.cells.map((cell, index) => ({ playerCode: index + 1, ...cell }));

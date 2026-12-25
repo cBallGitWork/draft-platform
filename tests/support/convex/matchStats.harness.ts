@@ -1,96 +1,71 @@
-// The match stats tests' shared setup: gameweek 6 as both feeds recorded it, served to the sync,
-// and Hull v Everton's records as the pure merge gives them.
+// The match stats tests' shared setup: gameweek 6 as recorded (gw6.payloads.ts), served to the late
+// stats' and live tick's reads, and Hull v Everton's records as the pure mapper gives them.
 
 import type { Infer } from "convex/values";
 import { vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
-import { codesByOpta } from "../../../convex/football/feedIds";
-import {
-  FPL_BOOTSTRAP_URL,
-  FPL_FIXTURES_URL,
-  fplLiveUrl,
-  plCommentaryUrl,
-  plFixturesUrl,
-  plFixtureUrl,
-  plPlayerStatsUrl,
-  plTeamStatsUrl,
-} from "../../../convex/football/football";
-import { fplStatLines } from "../../../convex/football/fpl/fplLive";
-import { matchRecords } from "../../../convex/stats/matchRecords";
-import { matchSlots, plStatLines } from "../../../convex/football/premierLeague/plMatch";
-import { PL_IN_PLAY } from "../../../convex/football/premierLeague/premierLeague";
-import type { RawPlCompSeason } from "../../../convex/football/premierLeague/plSeasons";
-import { FULL_STATS, hullEvertonReads, MATCH, recordedGw6, type Gw6Payloads } from "../recorded/gw6.payloads";
-import { recordedCommentary, recordedTeamStats } from "../recorded/commentary.payloads";
-import { PL_THIS_SEASON, plSeasonsBody } from "../recorded/plSeasons.payloads";
+import { sides } from "../../../convex/football/feed/sportmonks";
+import { liveFixturesUrl, liveStandingsUrl, SPORTMONKS_TOKEN_ENV, teamSheetsUrl } from "../../../convex/football/feed/sportmonksUrls";
+import { blankGoalAssists } from "../../../convex/football/feed/sportmonksAssists";
+import { mapSportmonksMatch } from "../../../convex/football/feed/sportmonksMatch";
+import { halfTimeReached, sportmonksPlayerStats } from "../../../convex/football/feed/sportmonksPlayerStats";
+import type { RawFixture } from "../../../convex/football/feed/sportmonksRaw";
+import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
+import { SPORTMONKS_STAT_IDS } from "../../../convex/football/feed/sportmonksStats";
 import type { syncTrigger } from "../../../convex/schema";
-import { fakeFetch, freshConvex, type TestConvex } from "./test.harness";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { HOUR_MS } from "../../../convex/shared/time";
+import { FULL_STATS, MATCH, recordedGw6, type Gw6Payloads } from "../recorded/gw6.payloads";
 import { insertClubs, type Club } from "./footballRows.harness";
+import { premierLeagueAlone, seasonBodies } from "./seasonSync.harness";
+import { TOKEN } from "./sportmonks.harness";
+import { fakeFetch, freshConvex, type TestConvex } from "./test.harness";
 
 export const GAMEWEEK = 6;
-/** FPL's club codes for the two sides. */
+/** The two sides' ids in the recording. */
 export const HULL = 88;
 export const EVERTON = 11;
-/** Both clubs' rows, as the football sync holds them. */
+/** Both clubs' rows, as the six-hourly read holds them. */
 export const HULL_CITY: Club = { code: HULL, name: "Hull City", shortName: "HUL" };
 export const EVERTON_CLUB: Club = { code: EVERTON, name: "Everton", shortName: "EVE" };
 
 export const HULL_EVERTON = MATCH.hullEverton.code;
-/** Hull v Everton's kickoff, as FPL recorded it, and when the tests first read it at full time. */
+/** Hull v Everton's kickoff, as recorded, and when the tests first read it at full time. */
 export const KICKOFF = Date.parse("2026-10-11T13:00:00Z");
 export const FULL_TIME_READ = KICKOFF + 2 * HOUR_MS;
 
 /** Both sides' starters, eleven a side, as Hull v Everton's sheets name them. */
 export const BOTH_ELEVENS = 22;
 
-/** Hull v Everton's five team stats at full time, as football/premierLeague/plTeamStats.ts maps the recording. */
+/** Hull v Everton's five team stats at full time, as football/feed/sportmonksTeamStats.ts maps the
+ *  recording, were its noughts sent. */
 export const HULL_EVERTON_TEAM_STATS = {
   home: { shots: 9, shotsOnTarget: 5, possession: 34.8, corners: 7, yellowCards: 2, redCards: 0 },
   away: { shots: 15, shotsOnTarget: 7, possession: 65.2, corners: 6, yellowCards: 0, redCards: 0 },
 };
 
-/** Every feed's read for gameweek 6 as recorded, and Hull v Everton's commentary (#43) and team
- *  stats (#45) at full time, which the live tick reads; a URL containing `refuse` answers `REFUSED_STATUS`.
- *  `seasons` is the Premier League's list of seasons, the recorded one unless given. */
-export function fakeFeeds(payloads: Gw6Payloads, refuse?: string, seasons?: RawPlCompSeason[]) {
-  return fakeFetch(gw6Bodies(payloads, seasons), (url) => refuse !== undefined && url.includes(refuse));
+/** The URL the live tick and late stats read Hull v Everton from. */
+export const MATCH_READ = liveFixturesUrl([HULL_EVERTON]);
+
+/** Every read of gameweek 6 as recorded; a URL containing `refuse` answers `REFUSED_STATUS`. */
+export function fakeFeeds(payloads: Gw6Payloads, refuse?: string) {
+  const bodies = seasonBodies(payloads.season);
+  bodies.set(MATCH_READ, { data: [payloads.match] });
+  bodies.set(teamSheetsUrl([HULL_EVERTON]), { data: [payloads.match] });
+  // No Premier League table is recorded, live or not: an empty one, so the tick stores none (S18.4).
+  bodies.set(liveStandingsUrl(PREMIER_LEAGUE), { data: [] });
+  return fakeFetch(bodies, (url) => refuse !== undefined && url.includes(refuse));
 }
 
-/** `fakeFeeds` with Hull v Everton postponed and moved by FPL to `gameweek` (#2044): FPL's live
- *  stats for it come under that gameweek, whose Premier League list leaves the match out, while the
- *  Premier League's season list still holds it under gameweek 6. */
-export function fakeFeedsMovedTo(payloads: Gw6Payloads, gameweek: number) {
-  const bodies = gw6Bodies(payloads);
-  const others = payloads.pl.round.content.filter((fixture) => fixture.id !== MATCH.hullEverton.pl);
-  bodies.set(fplLiveUrl(gameweek), payloads.fpl.live);
-  bodies.set(plFixturesUrl(PL_THIS_SEASON, gameweek), { ...payloads.pl.round, content: others });
-  return fakeFetch(bodies);
-}
-
-/** Each URL `fakeFeeds` answers, with its recorded body. */
-function gw6Bodies(payloads: Gw6Payloads, seasons?: RawPlCompSeason[]) {
-  return new Map<string, unknown>([
-    [FPL_BOOTSTRAP_URL, payloads.fpl.bootstrap],
-    [FPL_FIXTURES_URL, payloads.fpl.fixtures],
-    [fplLiveUrl(GAMEWEEK), payloads.fpl.live],
-    plSeasonsBody(seasons),
-    [plFixturesUrl(PL_THIS_SEASON, GAMEWEEK), payloads.pl.round],
-    // The season's list, where a match a gameweek's list leaves out is looked for (#2044).
-    [plFixturesUrl(PL_THIS_SEASON), payloads.pl.round],
-    ...payloads.pl.fixtures.map((fixture) => [plFixtureUrl(fixture.id), fixture] as const),
-    ...payloads.pl.playerStats.map((read) => [plPlayerStatsUrl(read.player, read.fixture), read.payload] as const),
-    [plCommentaryUrl(MATCH.hullEverton.pl), recordedCommentary(MATCH.hullEverton.pl)],
-    [plTeamStatsUrl(MATCH.hullEverton.pl), recordedTeamStats(MATCH.hullEverton.pl)],
-  ]);
-}
-
-/** A test's Convex, holding Hull v Everton and both clubs as the football sync would. */
+/** A test's Convex, holding Hull v Everton and both clubs as the six-hourly read would, the Premier
+ *  League the one competition on. */
 export async function withHullEverton() {
   const t = freshConvex();
+  await premierLeagueAlone(t);
   await t.run(async (ctx) => {
     await ctx.db.insert("fixtures", {
       code: HULL_EVERTON,
+      competition: PREMIER_LEAGUE,
       gameweek: GAMEWEEK,
       homeClubCode: HULL,
       awayClubCode: EVERTON,
@@ -101,18 +76,13 @@ export async function withHullEverton() {
   return t;
 }
 
-/** One sync at `time` against `payloads`, started by hand unless `trigger` says the cron, and the
- *  run row it recorded. */
-export async function syncAt(
-  t: TestConvex,
-  time: number,
-  payloads: Gw6Payloads,
-  refuse?: string,
-  trigger: Infer<typeof syncTrigger> = "manual",
-) {
+/** One late stats run at `time` against `payloads`, started by hand unless `trigger` says the cron,
+ *  and the newest run row. */
+export async function syncAt(t: TestConvex, time: number, payloads: Gw6Payloads, refuse?: string, trigger: Infer<typeof syncTrigger> = "manual") {
   vi.setSystemTime(time);
+  vi.stubEnv(SPORTMONKS_TOKEN_ENV, TOKEN);
   vi.stubGlobal("fetch", fakeFeeds(payloads, refuse));
-  await t.action(internal.stats.matchStatsSync.run, { trigger });
+  await t.action(internal.football.feed.sportmonksLateStats.run, { trigger });
   const [latest] = await t.query(internal.stats.matchStats.latest, {});
   return latest;
 }
@@ -127,55 +97,47 @@ export async function heldMatch(t: TestConvex) {
   return { ...held, records: new Map(held.records.map((row) => [row.playerCode, row] as const)) };
 }
 
-/** Hull v Everton's records as the pure merge gives them from `payloads`. */
+/** Hull v Everton's records as the pure mapper gives them from `payloads`. */
 export function mergedHullEverton(payloads: Gw6Payloads = recordedGw6()) {
-  const fixture = payloads.pl.fixtures.find((each) => each.id === MATCH.hullEverton.pl)!;
-  const codeByOpta = codesByOpta(payloads.fpl.bootstrap.elements);
-  const { slots } = matchSlots(fixture, codeByOpta);
-  const { lines } = plStatLines(fixture, hullEvertonReads(payloads), codeByOpta);
-  const fplLines = fplStatLines(payloads.fpl.live, payloads.fpl.bootstrap.elements, payloads.fpl.fixtures);
-  return matchRecords(HULL_EVERTON, slots, fplLines, lines);
+  const { score, men, events, comments, nameById, teamNameById } = mapSportmonksMatch(payloads.match);
+  const { home, away } = sides(payloads.match);
+  const ruledAssists = blankGoalAssists({ men, events, comments, nameById, teamNameById });
+  return sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(payloads.match.state_id), men, events, ruledAssists });
 }
 
-/** One man's recorded Premier League read at Hull v Everton, to change for a test. */
-function hullEvertonRead(payloads: Gw6Payloads, plPlayerId: number) {
-  return payloads.pl.playerStats.find((read) => read.player === plPlayerId && read.fixture === MATCH.hullEverton.pl)!.payload;
+/** One man in Hull v Everton's lineups, to change for a test. */
+export function manIn(match: RawFixture, playerId: number) {
+  const man = match.lineups!.find(({ player_id }) => player_id === playerId);
+  if (man === undefined) throw new Error(`the lineups name no player ${playerId}`);
+  return man;
 }
 
-/** `payloads` with the Premier League not yet having counted one man: his read's list is empty. */
-export function withPlReadEmpty(payloads: Gw6Payloads, plPlayerId: number): Gw6Payloads {
-  return withPlRead(payloads, plPlayerId, {});
+/** `payloads` with Sportmonks not yet having sent one man's stats: his list is empty. */
+export function withNoStatsOf(payloads: Gw6Payloads, playerId: number): Gw6Payloads {
+  return withStatsOf(payloads, playerId, {});
 }
 
-/** `payloads` with the Premier League's list calling Hull v Everton still being played. */
+/** `payloads` with one man's stats only `stats`, by their catalogue names. */
+export function withStatsOf(payloads: Gw6Payloads, playerId: number, stats: Record<string, number>): Gw6Payloads {
+  manIn(payloads.match, playerId).details = Object.entries(stats).map(([name, value]) => ({ type_id: SPORTMONKS_STAT_IDS[name], data: { value } }));
+  return payloads;
+}
+
+/** `payloads` with no man's stats sent yet, his place in the lineups all there is of him. */
+export function withNoStats(payloads: Gw6Payloads): Gw6Payloads {
+  for (const man of payloads.match.lineups!) man.details = [];
+  return payloads;
+}
+
+/** `payloads` with Sportmonks calling Hull v Everton still being played. */
 export function withHullEvertonLive(payloads: Gw6Payloads): Gw6Payloads {
-  payloads.pl.round.content.find((fixture) => fixture.id === MATCH.hullEverton.pl)!.status = PL_IN_PLAY;
+  payloads.match.state_id = SM_STATE.secondHalf;
   return payloads;
 }
 
-/** `payloads` with one man's Premier League read holding only `stats`. */
-export function withPlRead(payloads: Gw6Payloads, plPlayerId: number, stats: Record<string, number>): Gw6Payloads {
-  hullEvertonRead(payloads, plPlayerId).stats = Object.entries(stats).map(([name, value]) => ({ name, value }));
-  return payloads;
-}
-
-/** `payloads` with FPL's match block for these men, or for every man if none is given, not yet
- *  filled in: no stats in it, though the gameweek totals are still sent. */
-export function withFplBlocksEmpty(payloads: Gw6Payloads, ...codes: number[]): Gw6Payloads {
-  const ids = new Set(payloads.fpl.bootstrap.elements.filter((each) => codes.includes(each.code)).map((each) => each.id));
-  for (const element of payloads.fpl.live.elements) {
-    if (codes.length > 0 && !ids.has(element.id)) continue;
-    for (const block of element.explain) block.stats = [];
-  }
-  return payloads;
-}
-
-/** `payloads` with Belloumi's goal taken away in both feeds, as a correction would. */
+/** `payloads` with Belloumi's goal taken off his own stats, as a correction to his record alone would. */
 export function withBelloumiGoalRemoved(payloads: Gw6Payloads): Gw6Payloads {
-  const element = payloads.fpl.live.elements.find((each) => each.id === FULL_STATS.belloumi.fplId)!;
-  element.stats.goals_scored = 0;
-  for (const block of element.explain) block.stats = block.stats.filter((stat) => stat.identifier !== "goals_scored");
-  const read = hullEvertonRead(payloads, FULL_STATS.belloumi.pl);
-  read.stats = read.stats.filter((metric) => !["goals", "goals_openplay"].includes(metric.name));
+  const man = manIn(payloads.match, FULL_STATS.belloumi.code);
+  man.details = man.details!.filter(({ type_id }) => type_id !== SPORTMONKS_STAT_IDS.goals_scored);
   return payloads;
 }

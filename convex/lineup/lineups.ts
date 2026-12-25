@@ -3,17 +3,15 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { managerOf, refuse } from "../shared/leagueAccess";
 import type { LeagueRules } from "../rules/leagueRulesShape";
-import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
 import { GAMEWEEKS_MOST } from "../gameweeks/usedGameweeks";
-import { inUnplayedGameweek } from "../gameweeks/gameweekEnd";
 import { squadAt, squadCodes, squadMovesSince, type MovesSinceOf, type SquadMovesSince } from "../squads/squadPlace";
-import { lostPlayerName, playerByCode } from "../shared/players";
+import { lostPlayerName, playerNameOf } from "../football/clubs/players";
 import { placementShape } from "../schema";
 import { lineupProblems, namedCodes, reconciled, stillKept, withUnmovedSetAside, type PlayerPositions } from "./lineup";
 import { firstLineup, keptOnBenchOf, withDroppedRoles } from "./firstLineup";
-import { heldPositionsOf, lineupModeIn } from "./lineupPlayers";
+import { lineupPlayersIn } from "./lineupPlayers";
 import { gameModeOf } from "../rules/gameMode";
 import { starsLookupIn } from "../stars/playerStars";
 import { heldCell } from "./pitch";
@@ -123,7 +121,7 @@ export async function lineupInGameweek(ctx: QueryCtx, leagueId: Id<"leagues">, t
 async function namesOf(ctx: QueryCtx, playerCodes: Iterable<number>): Promise<Map<number, string>> {
   const names = new Map<number, string>();
   for (const playerCode of playerCodes) {
-    names.set(playerCode, (await playerByCode(ctx, playerCode))?.name ?? lostPlayerName(playerCode));
+    names.set(playerCode, await playerNameOf(ctx, playerCode));
   }
   return names;
 }
@@ -132,12 +130,10 @@ type SentLineup = Infer<typeof sentLineup>;
 type NameOf = (playerCode: number) => string;
 
 /** The gameweek a save now goes to, with the league's rules in force in it. Refused once the
- *  season is over, and through a gameweek the league doesn't play: lineups are locked then
- *  (spec/13, Gameweeks). */
-async function openSaveGameweek(ctx: QueryCtx, league: Doc<"leagues">, now: number): Promise<{ fromGameweek: number; rules: LeagueRules }> {
-  const next = await saveGameweekOf(ctx, league._id, now);
+ *  season is over, and at no other time: a gameweek the league skips changes nothing (S13.16). */
+async function openSaveGameweek(ctx: QueryCtx, leagueId: Id<"leagues">, now: number): Promise<{ fromGameweek: number; rules: LeagueRules }> {
+  const next = await saveGameweekOf(ctx, leagueId, now);
   if (next.kind === "seasonOver") refuse(lineupRefusals.seasonOver);
-  if (await inUnplayedGameweek(ctx, league, await leagueDeadlines(ctx, league._id), now)) refuse(lineupRefusals.unplayedGameweek);
   return { fromGameweek: next.gameweek, rules: next.season.inGameweek(next.gameweek) };
 }
 
@@ -157,7 +153,7 @@ async function checkedSquad(ctx: QueryCtx, teamId: Id<"teams">, lineup: SentLine
 
 /** Refused, with every reason, if the lineup can't stand under the rules, short of a starter who
  *  lost a position and is left where he stood: he doesn't stop the rest saving (#1589), and is
- *  returned as kept. Returns the starters' positions with them. */
+ *  returned as kept. Returns the positions of everyone it names with them. */
 async function checkedPositions(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
@@ -167,9 +163,8 @@ async function checkedPositions(
   fromGameweek: number,
   nameOf: NameOf,
 ): Promise<{ kept: number[]; positions: PlayerPositions }> {
-  const positions = await heldPositionsOf(ctx, leagueId, lineup.starters.map(({ playerCode }) => playerCode));
-  const mode = await lineupModeIn(ctx, leagueId, rules, namedCodes(lineup));
-  const { problems, kept } = withUnmovedSetAside(lineupProblems(lineup, positions, rules, mode), lineup.starters, existing, fromGameweek);
+  const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, namedCodes(lineup));
+  const { problems, kept } = withUnmovedSetAside(lineupProblems(lineup, positions, { ...rules, mode }), lineup.starters, existing, fromGameweek);
   if (problems.length > 0) refuse(problems.map((problem) => problemWords(problem, nameOf)).join(" "));
   return { kept, positions };
 }
@@ -213,8 +208,8 @@ export const save = mutation({
   args: { leagueId: v.id("leagues"), lineup: sentLineup, basedOn: v.optional(basedOnShape) },
   returns: v.number(),
   handler: async (ctx, { leagueId, lineup, basedOn }) => {
-    const { league, team } = await managerOf(ctx, leagueId);
-    const { fromGameweek, rules } = await openSaveGameweek(ctx, league, Date.now());
+    const { team } = await managerOf(ctx, leagueId);
+    const { fromGameweek, rules } = await openSaveGameweek(ctx, leagueId, Date.now());
     const existing = await rowInForce(ctx, leagueId, team._id, fromGameweek);
     if (basedOn !== undefined && changedSince(existing, basedOn)) refuse(lineupRefusals.changedElsewhere);
     const nameOf = await checkedSquad(ctx, team._id, lineup);
@@ -248,11 +243,11 @@ export async function pickFirstLineupAgain(ctx: MutationCtx, leagueId: Id<"leagu
   const row = await rowInForce(ctx, leagueId, teamId, fromGameweek);
   if (row !== null && row.firstLineup !== true) return;
   const squad = await squadCodes(ctx, teamId);
-  const positions = await heldPositionsOf(ctx, leagueId, squad);
-  const keptOnBench = row === null ? new Set<number>() : keptOnBenchOf(row, squad, positions);
   const rules = season.inGameweek(fromGameweek);
+  const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, squad);
+  const keptOnBench = row === null ? new Set<number>() : keptOnBenchOf(row, squad, positions);
   const starsOf = await starsLookupIn(ctx, squad, gameModeOf(rules));
-  const picked = withDroppedRoles(firstLineup(squad, positions, rules, keptOnBench, await lineupModeIn(ctx, leagueId, rules, squad)), starsOf, positions, row?.starters);
+  const picked = withDroppedRoles(firstLineup(squad, positions, { ...rules, mode }, keptOnBench), starsOf, positions, row?.starters);
   // Replacing its own row, it picks only the players: the rest of that row is left as it was.
   await writeRowFor(ctx, leagueId, teamId, fromGameweek, row, (replacing) =>
     replacing === null

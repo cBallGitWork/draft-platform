@@ -1,26 +1,32 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { DEFAULT_PERIOD } from "../../convex/scouting/periods";
+import { bidsClosedAt } from "../../convex/waivers/runsAhead";
 import { namedPlayers } from "./findPlayers";
 import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useListSort } from "../shared/useListSort";
+import { useMinute } from "../shared/useMinute";
+import { usePages } from "../shared/usePages";
+import { seasonLineWords } from "../shared/when/words";
+import { Pager } from "../ui/Pager";
 import { ComparePanel } from "./ComparePanel";
 import { Filters } from "./Filters";
 import { PlayersTable, type ListSort, type ListSortColumn } from "./PlayersTable";
 import { SelectedPlayer } from "./SelectedPlayer";
-import type { ListedPlayer, Period, PlayersFilters, PlayersList, ScoutingSeam } from "./seam";
-import { OpenReport, ScoutsPanel, type TeamReport } from "./scouts/ScoutsPanel";
+import type { BesideList, ListedPlayer, Period, PlayersFilters, PlayersList, ScoutingSeam } from "./seam";
+import { OpenReport } from "./scouts/OpenReport";
+import { ScoutsPanel, type TeamReport } from "./scouts/ScoutsPanel";
 import { ShortlistPanel } from "./shortlist/ShortlistPanel";
 import { StatRaceTab } from "./StatRaceTab";
 import { loadingWords, noneMatchWords, PLAYERS_TITLE, SCOUTING_TABS, SCOUTING_TITLE, scoutingTabsLabel, scoutingTabWords, type ScoutingTab } from "./words";
 
-/** The list opens on free agents (the approved picture's README: "The list opens on free agents"). */
+/** The list opens on free agents (the approved picture's README: "The list opens on free agents"), or
+ *  on released players when there are none, as after a draft that puts the undrafted up for bids. */
 const OPENING_FILTERS: PlayersFilters = { availability: "freeAgents", position: null, clubCode: null };
-/** The list opens by name: no player has season points to rank by until matches are scored (#29).
- *  A head pressed first sorts names A to Z and figures most first. */
-const OPENING_SORT: ListSort = { by: "name", descending: false };
+/** The list opens on most points first. A head pressed first sorts names A to Z and figures most first. */
+const OPENING_SORT: ListSort = { by: "points", descending: true };
 const FIRST_DESCENDING: Record<ListSortColumn, boolean> = {
   name: false,
   points: true,
@@ -30,6 +36,14 @@ const FIRST_DESCENDING: Record<ListSortColumn, boolean> = {
   assists: true,
   shotsOnTarget: true,
 };
+
+/** How many players the list shows at a time (the approved picture: "1 to 17 of 214"). */
+const PLAYERS_PAGE = 17;
+
+/** Where Compare is: closed, waiting for a second row, or open on two players, the second of them
+ *  the manager's own (`yours`) from Compare with your [position]. */
+type Compare = { kind: "none" } | { kind: "pickingSecond" } | { kind: "two"; codes: readonly [number, number]; yours: boolean };
+const NO_COMPARE: Compare = { kind: "none" };
 
 /** The selected player as the server now has him, whatever the filters keep (#1551), so a pickup,
  *  claim or drop that moves him out of the list still shows on his panel, with the list's period
@@ -45,14 +59,27 @@ function liveSelected(selected: ListedPlayer | null, list: PlayersList | undefin
   return list?.kept === null ? null : selected;
 }
 
-/** Scouting (spec/19), for anyone in the league, under Players and Stat race tabs on its title
+/** Scouting (spec/19), for anyone in the league, under Players and Leaders tabs on its title
  *  plate (the approved picture): the players, or every team's season totals in the stat race. */
 export function ScoutingPage({ league, seam }: { league: LeagueSummary; seam: ScoutingSeam }) {
   const [tab, choose] = useState<ScoutingTab>("players");
-  const tabs = <PlateTabs label={scoutingTabsLabel} tabs={SCOUTING_TABS} words={scoutingTabWords} chosen={tab} choose={choose} />;
+  const beside = seam.useBesideList(league.leagueId, useMinute());
+  // The scout's report opened from the Scouts panel, on either tab, read at the top of the Players
+  // tab's right column.
+  const [reading, setReading] = useState<TeamReport | null>(null);
+  const readFromLeaders = (report: TeamReport) => {
+    setReading(report);
+    choose("players");
+  };
+  const aside = (
+    <>
+      <PlateTabs label={scoutingTabsLabel} tabs={SCOUTING_TABS} words={scoutingTabWords} chosen={tab} choose={choose} />
+      {beside.season && <span className="self-center text-soft">{seasonLineWords(beside.season.startYear, beside.season.latest ?? undefined)}</span>}
+    </>
+  );
   return (
-    <PageSection title={SCOUTING_TITLE} aside={tabs} className={PAGE_STACK}>
-      {tab === "players" ? <PlayersTab league={league} seam={seam} /> : <StatRaceTab league={league} seam={seam} />}
+    <PageSection title={SCOUTING_TITLE} aside={aside} className={PAGE_STACK}>
+      {tab === "players" ? <PlayersTab league={league} seam={seam} beside={beside} reading={reading} read={setReading} /> : <StatRaceTab league={league} seam={seam} read={readFromLeaders} />}
     </PageSection>
   );
 }
@@ -60,10 +87,24 @@ export function ScoutingPage({ league, seam }: { league: LeagueSummary; seam: Sc
 /** The Players tab, as the approved picture lays it out: every Premier League player, filtered by
  *  who holds him, his position and his club, its figures and any stat shown over the season or the
  *  last 4 or 6 gameweeks, sorted by a column's head and found by name. Only a club, a stat or a
- *  period chosen reads the list again (#1552). A row selects him: his panel opens at
+ *  period chosen reads the list again (#1552), and it is drawn a page at a time. A row selects him: his panel opens at
  *  the top of the right column, over the manager's shortlist and his team's scouts, whose reports
- *  open there too. Compare with another… then a second row puts the two side by side. */
-function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSeam }) {
+ *  open there too. Compare with another… then a second row puts the two side by side, until
+ *  Clear or another row. */
+function PlayersTab({
+  league,
+  seam,
+  beside,
+  reading,
+  read,
+}: {
+  league: LeagueSummary;
+  seam: ScoutingSeam;
+  beside: BesideList;
+  reading: TeamReport | null;
+  /** Opens a scout's report in place of the selected player's panel, or closes it (null). */
+  read: (report: TeamReport | null) => void;
+}) {
   const [filters, setFilters] = useState(OPENING_FILTERS);
   const { sort, sortBy, stat, show } = useListSort<ListSortColumn>(OPENING_SORT, FIRST_DESCENDING);
   const [name, find] = useState("");
@@ -71,31 +112,51 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
   const [period, choosePeriod] = useState<Period>(DEFAULT_PERIOD);
   // The player clicked, as his row read then; his panel draws him live (`shownSelected`).
   const [selected, setSelected] = useState<ListedPlayer | null>(null);
-  const list = useLastLoaded(seam.usePlayersList(league.leagueId, filters, sort, stat?.stat ?? null, period, selected?.code));
+  // The player at the top of the right column, whom the list sends whatever its filters keep.
+  const kept = reading?.playerCode ?? selected?.code;
+  const list = useLastLoaded(seam.usePlayersList(league.leagueId, filters, sort, stat?.stat ?? null, period, kept));
+  // Once, when the first list lands and he hasn't filtered it himself.
+  const [opened, setOpened] = useState(false);
+  if (!opened && list !== undefined) {
+    setOpened(true);
+    if (filters === OPENING_FILTERS && list.players.length === 0) setFilters({ ...OPENING_FILTERS, availability: "onWaivers" });
+  }
   const shortlist = seam.useShortlist(league.leagueId);
+  const waivers = seam.useWaivers(league.leagueId);
+  const minute = useMinute();
+  // Nothing on who bids first while bids have closed and not settled (S08.39).
+  const bidOrder = waivers === undefined || bidsClosedAt(waivers.runs[0] ?? null, minute) ? undefined : waivers.type;
   const shortlisted = new Set((shortlist ?? []).map(({ code }) => code));
-  const [comparing, setComparing] = useState(false);
-  const [compared, setCompared] = useState<readonly [number, number] | null>(null);
-  // Whether the second compared is the manager's own player, from Compare with your [position].
-  const [withYours, setWithYours] = useState(false);
-  // The scout's report opened from the Scouts panel, read at the top of the right column.
-  const [reading, setReading] = useState<TeamReport | null>(null);
-  const comparison = seam.useComparison(league.leagueId, compared, stat?.stat ?? null, period);
-  const compareTwo = (first: number, second: number, yours: boolean) => {
-    setCompared([first, second]);
-    setWithYours(yours);
-    setComparing(false);
-  };
+  const [compare, setCompare] = useState(NO_COMPARE);
+  const comparing = compare.kind === "pickingSecond";
+  const comparison = seam.useComparison(league.leagueId, compare.kind === "two" ? compare.codes : null, stat?.stat ?? null, period);
+  const compareTwo = (first: number, second: number, yours: boolean) => setCompare({ kind: "two", codes: [first, second], yours });
   const shownSelected = liveSelected(selected, list);
+  seam.useKeepPer90(league.leagueId, stat?.stat ?? null, period, shownSelected !== null);
   const players = list === undefined ? undefined : namedPlayers(list.players, name);
+  // Turned in the browser, over everyone the filters and the name box keep: a page asks nothing of the server.
+  const pages = usePages(players ?? [], PLAYERS_PAGE, JSON.stringify([filters, sort, stat?.stat, period, name]));
+  const listTop = useRef<HTMLDivElement>(null);
+  // On a phone a page is longer than the screen, so a turn starts at the top of the next.
+  const backToTop = () => {
+    if (listTop.current !== null && listTop.current.getBoundingClientRect().top < 0) listTop.current.scrollIntoView();
+  };
+
+  const reported = reading === null ? undefined : [...(list?.kept ? [list.kept] : []), ...(list?.players ?? [])].find(({ code }) => code === reading.playerCode);
 
   const select = (player: ListedPlayer) => {
+    read(null);
     if (comparing && selected !== null && player.code !== selected.code) {
       compareTwo(selected.code, player.code, false);
       return;
     }
     setSelected(player);
-    setComparing(false);
+    setCompare(NO_COMPARE);
+  };
+  const openReport = (report: TeamReport) => {
+    // One waiting for a second row to compare stops waiting: the report has taken its panel's place.
+    if (comparing) setCompare(NO_COMPARE);
+    read(report);
   };
   const filterBy = (change: Partial<PlayersFilters>) => setFilters({ ...filters, ...change });
   return (
@@ -114,31 +175,39 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
           count={players?.length}
           period={period}
           choosePeriod={choosePeriod}
+          bidOrder={bidOrder}
         />
         {players === undefined ? (
           <Loading className="px-3 py-2">{loadingWords}</Loading>
         ) : players.length === 0 ? (
           <PanelNote>{noneMatchWords}</PanelNote>
         ) : (
-          <PlayersTable
-            leagueId={league.leagueId}
-            players={players}
-            pointsSeason={list?.pointsSeason ?? null}
-            period={period}
-            periodGameweeks={list?.periodGameweeks ?? []}
-            stat={stat}
-            withStatus={filters.availability === "all" || filters.availability === "owned"}
-            shortlisted={shortlisted}
-            sort={sort}
-            sortBy={sortBy}
-            selected={shownSelected?.code ?? null}
-            select={select}
-          />
+          <div ref={listTop}>
+            <PlayersTable
+              leagueId={league.leagueId}
+              players={pages.rows}
+              beside={beside}
+              pointsSeason={list?.pointsSeason ?? null}
+              period={period}
+              periodGameweeks={list?.periodGameweeks ?? []}
+              stat={stat}
+              withStatus={filters.availability !== "freeAgents"}
+              shortlisted={shortlisted}
+              sort={sort}
+              sortBy={sortBy}
+              selected={reading?.playerCode ?? shownSelected?.code ?? null}
+              select={select}
+            />
+            <Pager pages={pages} turned={backToTop} />
+          </div>
         )}
       </section>
       <div className="flex min-w-0 flex-col gap-2">
         {/* Compare takes his panel's place at the top of the column (the approved picture); closing it brings the panel back. */}
-        {shownSelected !== null && compared === null && (
+        {reading !== null && (
+          <OpenReport key={`${reading.playerCode}-${reading.writtenAt}`} leagueId={league.leagueId} report={reading} player={reported ?? null} shortlisted={shortlisted.has(reading.playerCode)} seam={seam} close={() => read(null)} />
+        )}
+        {reading === null && shownSelected !== null && compare.kind !== "two" && (
           <SelectedPlayer
             key={shownSelected.code}
             leagueId={league.leagueId}
@@ -149,31 +218,30 @@ function PlayersTab({ league, seam }: { league: LeagueSummary; seam: ScoutingSea
             shortlisted={shortlisted.has(shownSelected.code)}
             comparing={comparing}
             seam={seam}
-            compare={() => setComparing(!comparing)}
+            compare={() => setCompare(comparing ? NO_COMPARE : { kind: "pickingSecond" })}
             compareWith={(yours) => compareTwo(shownSelected.code, yours, true)}
             close={() => {
               setSelected(null);
-              setComparing(false);
+              setCompare(NO_COMPARE);
             }}
           />
         )}
-        {compared !== null && (
+        {reading === null && compare.kind === "two" && (
           <ComparePanel
-            key={compared.join()}
+            key={compare.codes.join()}
             leagueId={league.leagueId}
             comparison={comparison}
             pointsSeason={list?.pointsSeason ?? null}
             period={period}
             stat={stat}
-            yours={withYours}
+            yours={compare.yours}
             ownTeamName={league.teamName}
             seam={seam}
-            clear={() => setCompared(null)}
+            clear={() => setCompare(NO_COMPARE)}
           />
         )}
-        {reading !== null && <OpenReport leagueId={league.leagueId} report={reading} seam={seam} close={() => setReading(null)} />}
-        <ShortlistPanel leagueId={league.leagueId} seam={seam} />
-        <ScoutsPanel leagueId={league.leagueId} seam={seam} read={setReading} />
+        <ShortlistPanel leagueId={league.leagueId} ownTeamName={league.teamName} seam={seam} />
+        <ScoutsPanel leagueId={league.leagueId} seam={seam} read={openReport} />
       </div>
     </div>
   );

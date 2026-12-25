@@ -3,8 +3,8 @@ import { nextDeadline, type LeagueDeadlines } from "../gameweeks/deadline";
 import { NEVER_DUE } from "../leagues/leagueChecks";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import { rulesInForceAt, type RulesRow } from "../rules/rulesHistory";
-import { londonOffset } from "../shared/moments";
-import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../shared/time";
+import { DAY_MS, MINUTE_MS, WEEK_MS } from "../shared/time";
+import { ukDayOf, ukMoment } from "../shared/ukDays";
 
 // When a league's waivers run (#1198; spec/03, spec/08): on each of its runs' weekdays at the hour
 // and minute in UK time, whatever the clocks, Wednesday and Thursday at 18:00 by default
@@ -12,20 +12,24 @@ import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../shared/time";
 
 type WaiverRun = LeagueRules["waivers"]["runs"][number];
 
+/** How often the cron looks for a league whose run time has come: Claude's choice, so a run is at
+ *  most this late. */
+export const WAIVER_CHECK_EVERY = { minutes: 5 } as const;
+export const CHECK_MS = WAIVER_CHECK_EVERY.minutes * MINUTE_MS;
+
+/** A league that has never run waivers runs one only if its time came within this of now. */
+export const FIRST_RUN_WITHIN_MS = 2 * CHECK_MS;
+
 /** The weekdays in Date's own order, Sunday first. */
 export const DATE_DAYS: readonly WaiverRun["day"][] = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
-/** The moment it is `hour`:`minute` in the UK on the UK day whose midnight, read as UTC, is `day`. */
-export function ukMoment(day: number, hour: number, minute: number): number {
-  const wall = day + hour * HOUR_MS + minute * MINUTE_MS;
-  const first = wall - londonOffset(wall);
-  return wall - londonOffset(first);
-}
+/** The moment a UK month starts, `month` 1 for January; 13 is the next year's January. */
+export const ukMonthStart = (year: number, month: number) => ukMoment(Date.UTC(year, month - 1, 1), 0, 0);
 
 /** Each of the league's run times on the UK day `moment` falls in and the 7 days back from it
  *  (`way` -1) or on (`way` 1): every weekday's latest before it, or first after, is among them. */
 function* runsAround(runs: readonly WaiverRun[], moment: number, way: -1 | 1): Generator<number> {
-  const today = Math.floor((moment + londonOffset(moment)) / DAY_MS) * DAY_MS;
+  const today = ukDayOf(moment);
   for (let step = 0; step <= WEEK_MS / DAY_MS; step += 1) {
     const day = today + way * step * DAY_MS;
     const weekday = DATE_DAYS[new Date(day).getUTCDay()];

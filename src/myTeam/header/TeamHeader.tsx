@@ -1,13 +1,15 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
-import { teamPaintOf } from "../../../convex/leagues/teamColours";
+import { teamPaintOf } from "../../../convex/shared/teamColours";
 import { gameModeOf, type GameMode } from "../../../convex/rules/gameMode";
 import { BYE } from "../../../convex/table/teamGames";
 import { matchupLink } from "../../matchup/paths";
 import { useMinute } from "../../shared/useMinute";
 import { NextGlyph } from "../../ui/MoreLink";
-import { PageSection, PanelNote } from "../../ui/Panel";
+import { PageSection } from "../../ui/Panel";
+import { menuGlyph } from "../../shared/controls/words";
+import type { LeagueTable } from "../../table/seam";
 import type { MyTeamSeam } from "../seam";
 import { AutoTeamSwitch } from "./AutoTeamSwitch";
 import { FormChips } from "../../ui/FormChips";
@@ -27,8 +29,9 @@ import {
   meterListLabel,
   noDeadlineWords,
   noFigureWords,
-  noTeamWords,
-  olderAwardsWords,
+  opponentOfWords,
+  pickOpponentLabel,
+  moreAwardsWords,
   placeWords,
   pointsShort,
   tableHead,
@@ -51,7 +54,7 @@ export function TeamPage({ league, teamName, seam, children }: { league: LeagueS
       title={teamName}
       paint={teamPaintOf(league.teamColours)}
       aside={
-        <div role="group" aria-label={meterListLabel}>
+        <div role="group" aria-label={meterListLabel} className="flex">
           <TeamMeters league={league} teamName={teamName} seam={seam} />
         </div>
       }
@@ -61,20 +64,12 @@ export function TeamPage({ league, teamName, seam, children }: { league: LeagueS
   );
 }
 
-/** A tab's page for a viewer who runs no team in the league: its title, and saying so. */
-export function NoTeam({ title }: { title: string }) {
+/** One reading: its head over its value, ruled off from the one before the band's whole height. `className` is its room in
+ *  the band where it isn't the rest's. */
+function Meter({ head, className = "px-3", children }: { head: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <PageSection title={title} className="bg-panel">
-      <PanelNote>{noTeamWords}</PanelNote>
-    </PageSection>
-  );
-}
-
-/** One reading: its head over its value, ruled off from the one before. */
-function Meter({ head, children }: { head: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col border-l border-plate-rule px-3">
-      <dt className="text-soft">{head}</dt>
+    <div className={`flex flex-col border-l border-plate-rule py-1 ${className}`}>
+      <dt className="text-soft one-ink:text-inherit">{head}</dt>
       <dd className="text-lead font-semibold">{children}</dd>
     </div>
   );
@@ -85,25 +80,25 @@ function Meter({ head, children }: { head: string; children: ReactNode }) {
 export const AWARDS_SHOWN = 3;
 
 /** The awards a team has won, oldest first, as a reading on its plate (S09.8): nothing until it
- *  has one. Past AWARDS_SHOWN it lists the latest, under a line counting the older ones, which
- *  name them on hover. The band's and another team's page's. */
+ *  has one. Past AWARDS_SHOWN it lists the newest, over an "and 4 more" that opens the full list
+ *  in place. The band's and another team's page's. */
 export function AwardsMeter({ months }: { months: readonly string[] | undefined }) {
+  const [open, setOpen] = useState(false);
   if (months === undefined || months.length === 0) return null;
-  const older = months.slice(0, -AWARDS_SHOWN);
-  const shown = months.slice(-AWARDS_SHOWN);
+  const more = open ? 0 : Math.max(months.length - AWARDS_SHOWN, 0);
   return (
     <Meter head={awardsHead}>
       <span className="flex flex-col">
-        {older.length > 0 && (
-          <span title={older.map(awardLong).join("\n")} className="text-soft">
-            {olderAwardsWords(older.length)}
-          </span>
-        )}
-        {shown.map((month) => (
+        {months.slice(more).map((month) => (
           <span key={month} title={awardLong(month)}>
             {awardWords(month)}
           </span>
         ))}
+        {more > 0 && (
+          <button type="button" onClick={() => setOpen(true)} className="min-h-tap text-left text-soft one-ink:text-inherit lg:min-h-0">
+            {moreAwardsWords(more)}
+          </button>
+        )}
       </span>
     </Meter>
   );
@@ -124,21 +119,17 @@ function TeamMeters({ league, teamName, seam }: { league: LeagueSummary; teamNam
       {open !== null && (
         <Meter head={deadlineHead(open.gameweek)}>
           {open.deadline === null ? (
-            <span title={noDeadlineWords(open.gameweek)} className="text-muted">
+            <span title={noDeadlineWords(open.gameweek)} className="text-muted one-ink:text-inherit">
               {noFigureWords}
             </span>
           ) : (
             <>
-              {whenWords(open.deadline)} <span className="text-derived">{countdownWords(open.deadline - now)}</span>
+              {whenWords(open.deadline)} <span className="text-derived one-ink:text-inherit">{countdownWords(open.deadline - now)}</span>
             </>
           )}
         </Meter>
       )}
-      {open !== null && headToHead && standing !== null && (
-        <Meter head={versusWords}>
-          <Opponents games={next} teamId={standing.teamId} />
-        </Meter>
-      )}
+      {open !== null && headToHead && standing !== null && table && <OpponentMeter games={next} teamId={standing.teamId} table={table} />}
       {standing !== null && mode !== null && <LastMeter standing={standing} mode={mode} />}
       {standing !== null && headToHead && (
         <Meter head={formHead}>
@@ -147,37 +138,77 @@ function TeamMeters({ league, teamName, seam }: { league: LeagueSummary; teamNam
       )}
       {standing !== null && (
         <Meter head={tableHead}>
-          {placeWords(standing.place)}, <span className="text-figure">{pointsShort(standing.points)}</span>
+          {placeWords(standing.place)}, <span className="text-figure one-ink:text-inherit">{pointsShort(standing.points)}</span>
         </Meter>
       )}
       <AwardsMeter months={awards} />
-      <Meter head={autoTeamHead}>
+      {/* To the band's edge, past its padding, and lit while its panel hangs from it. */}
+      <Meter head={autoTeamHead} className="relative -mr-4 pr-7 pl-3 has-aria-expanded:bg-current/10">
         <AutoTeamSwitch league={league} seam={seam} />
       </Meter>
     </dl>
   );
 }
 
-/** The team's opponents in the gameweek, each opening its own matchup: both in a gameweek of two
- *  games (#849; Craig, 6 Nov 2026), and "—" where it has none, before the fixtures are drawn. */
-function Opponents({ games, teamId }: { games: readonly TeamGame[]; teamId: Standing["teamId"] }) {
-  if (games.length === 0) return <span className="text-muted">{noFigureWords}</span>;
+/** The team's opponent in the gameweek, its name opening the matchup, with its place, points and
+ *  form (the approved Tactics picture; spec/05, What the pitch shows): "—" where it has none, before
+ *  the fixtures are drawn. In a gameweek of two games "v, 1 of 2" picks which one shows (Craig,
+ *  2 Dec 2026: "we can use a dropdown"). */
+function OpponentMeter({ games, teamId, table }: { games: readonly TeamGame[]; teamId: Standing["teamId"]; table: LeagueTable }) {
+  const [chosen, setChosen] = useState(0);
+  const shown = chosen < games.length ? chosen : 0;
+  const game = games[shown];
+  if (game === undefined) {
+    return (
+      <Meter head={versusWords}>
+        <span className="text-muted one-ink:text-inherit">{noFigureWords}</span>
+      </Meter>
+    );
+  }
+  const opponent = game.against.kind === "team" ? standingOf(table, game.against.team) : null;
   return (
-    <span className="flex flex-wrap gap-x-3">
-      {games.map((game, index) => (
-        <OpponentLink key={index} game={game} teamId={teamId} />
-      ))}
+    <Meter head={games.length === 1 ? versusWords : <OpponentPicker games={games} shown={shown} onPick={setChosen} />}>
+      <span className="flex flex-wrap items-center gap-x-3">
+        <OpponentLink game={game} teamId={teamId} />
+        {opponent !== null && (
+          <>
+            <span>
+              {placeWords(opponent.place)}, <span className="text-figure one-ink:text-inherit">{pointsShort(opponent.points)}</span>
+            </span>
+            <FormChips form={opponent.form} />
+          </>
+        )}
+      </span>
+    </Meter>
+  );
+}
+
+/** "v, 1 of 2 ▾": the browser's own list of the gameweek's opponents, laid clear over the words. */
+function OpponentPicker({ games, shown, onPick }: { games: readonly TeamGame[]; shown: number; onPick(index: number): void }) {
+  const words = opponentOfWords(shown + 1, games.length);
+  return (
+    <span className="relative inline-flex min-h-tap items-center gap-1 has-focus-visible:[outline:var(--focus-ring)] has-focus-visible:outline-offset-(--focus-ring-offset) lg:min-h-0">
+      <span aria-hidden="true">
+        {words} {menuGlyph}
+      </span>
+      <select aria-label={pickOpponentLabel(words)} value={shown} onChange={(event) => onPick(Number(event.target.value))} className="absolute inset-0 w-full cursor-pointer bg-panel-solid text-fact opacity-0">
+        {games.map(({ against }, index) => (
+          <option key={index} value={index}>
+            {againstWords(against)}
+          </option>
+        ))}
+      </select>
     </span>
   );
 }
 
 /** The opponent in the gameweek, as a link to the team's matchup, in the second face (plate.md,
- *  Type); a bye has none. The band's and the Tactics tab's GW opponent widget's. */
-export function OpponentLink({ game, teamId }: { game: TeamGame; teamId: Standing["teamId"] }) {
+ *  Type); a bye has none. */
+function OpponentLink({ game, teamId }: { game: TeamGame; teamId: Standing["teamId"] }) {
   const name = againstWords(game.against);
-  if (game.against.kind === BYE) return <span className="text-muted">{name}</span>;
+  if (game.against.kind === BYE) return <span className="text-muted one-ink:text-inherit">{name}</span>;
   return (
-    <Link {...matchupLink(teamId, game.gameweek, game.game)} className="inline-flex min-h-tap items-center gap-1 display-face lg:min-h-0">
+    <Link {...matchupLink(teamId, game.gameweek, game.game)} className="inline-flex min-h-tap items-center gap-1 display-face one-ink:text-inherit lg:min-h-0">
       {name}
       <NextGlyph />
     </Link>
@@ -191,15 +222,15 @@ function LastMeter({ standing: { last, lastPoints }, mode }: { standing: Standin
     return (
       <Meter head={gameweekShort(last.gameweek)}>
         {lastGameWords({ ...last, score: last.score }, mode)}
-        {last.score.provisional && <span className="ml-1 text-derived">{liveWords}</span>}
+        {last.score.provisional && <span className="ml-1 text-derived one-ink:text-inherit">{liveWords}</span>}
       </Meter>
     );
   }
   if (lastPoints === null) return null;
   return (
     <Meter head={gameweekShort(lastPoints.gameweek)}>
-      <span className="text-figure">{pointsShort(lastPoints.points)}</span>
-      {lastPoints.provisional && <span className="ml-1 text-derived">{liveWords}</span>}
+      <span className="text-figure one-ink:text-inherit">{pointsShort(lastPoints.points)}</span>
+      {lastPoints.provisional && <span className="ml-1 text-derived one-ink:text-inherit">{liveWords}</span>}
     </Meter>
   );
 }

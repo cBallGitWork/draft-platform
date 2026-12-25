@@ -10,7 +10,7 @@ import { failedWords } from "../shared/words";
 /** "Your leagues" (spec/12), which says so when there are none (spec/02). */
 export const LEAGUES_TITLE = "Your leagues";
 /** When there are more leagues than "Your leagues" lists, so some are missing from it. */
-export const leaguesCutWords = `More leagues exist than this list can show (it stops at ${LEAGUES_SHOWN}), so some are missing from it.`;
+export const leaguesCutWords = `Showing ${LEAGUES_SHOWN} of your leagues. The rest aren't listed.`;
 /** The admin's "Create a league". */
 export const NEW_LEAGUE_TITLE = "Create a league";
 
@@ -42,11 +42,10 @@ export const leagueColumns = {
   league: { short: "League", long: "League" },
   you: { short: "You", long: "What you are in the league" },
   team: { short: "Your team", long: "The team you run" },
-  teams: { short: "Teams", long: "Teams in the league, of the most it takes" },
+  teams: { short: "Teams", long: "Teams in the league, and the most it can have" },
 } as const;
-/** A league with no commissioner (spec/01 S01.1), on "Your leagues" and the join page. */
+/** A league with no commissioner (spec/01 S01.1), on the join page. */
 export const noCommissionerWords = "No commissioner";
-export const commissionerLine = (email: string | null) => (email === null ? noCommissionerWords : `Commissioner: ${email}`);
 export const noTeamCellWords = "None";
 /** Between a league's teams and its most, each its own figure: "6 of 8". */
 export const teamsOfMostWords = " of ";
@@ -58,7 +57,7 @@ export const newLeagueLabels = {
   commissionerEmail: "Commissioner's email",
   /** With no commissioner (spec/01 S01.1), the email field names the set-up manager. */
   setUpEmail: "Set-up manager's email",
-  noCommissioner: "No commissioner: the set-up manager runs the league until the draft starts, then the settings lock",
+  noCommissioner: "No commissioner. The set-up manager runs the league until the draft starts, then the settings lock.",
   create: "Create the league",
 } as const;
 
@@ -72,7 +71,7 @@ export const unsentLinkWords: Record<NoLinkReply, string> = {
 export const unsentLink = (email: string, reason: string) =>
   `No sign-in link went to ${email}: ${reason}. They can ask for one on the sign-in page.`;
 
-export const maxTeamsHint = `${FEWEST_TEAMS} to ${MOST_TEAMS}. The commissioner can change it later, never below the teams already there.`;
+export const maxTeamsHint = `${FEWEST_TEAMS} to ${MOST_TEAMS}. The commissioner can change it later, but never below the teams already in.`;
 export const leagueNameHint = `Up to ${LEAGUE_NAME_MAX} characters.`;
 /** Under Create the league, true for a commissioner new to the site or not (Craig, 11 Nov 2026, #1498). */
 export const createLeagueHint = "New to the site? We email a link.";
@@ -81,25 +80,26 @@ export const createLeagueHint = "New to the site? We email a link.";
 export const createFailedWords = failedWords("the league wasn't made");
 
 /** When switching league failed before the server could say why. */
-export const switchFailedWords = failedWords("you're still in this league");
+export const switchFailedWords = failedWords("your league wasn't switched");
 
 /** When leaving a league failed before the server could say why. */
-export const leaveFailedWords = failedWords("you're still in the league, running your team");
+export const leaveFailedWords = failedWords("you haven't left the league");
 
 // Deleting a league (#75, spec/13, Deleting).
 
 export const deleteLeagueWords = "Delete league";
+export const deleteLeagueHint = `Hides it from every manager at once. You can undo it from ${LEAGUES_TITLE} for ${DELETION_UNDO_HOURS} hours, then it's gone for good.`;
 export { confirmDeleteWords } from "../shared/controls/words";
 export const confirmDelete = (leagueName: string) =>
-  `Delete ${leagueName}? At once it's frozen and hidden from everyone but its commissioner and the admin, and everyone else in it is emailed. ` +
-  `You can undo it for ${DELETION_UNDO_HOURS} hours; then it's gone for good, with its teams, Mail and history.`;
+  `Delete ${leagueName}? It's frozen at once and hidden from everyone but its commissioner and the admin. ` +
+  `You can undo it for ${DELETION_UNDO_HOURS} hours. After that it's gone for good, with its teams, Mail and history, and everyone else in it is emailed.`;
 
 /** After the league's name, on its strip under Your leagues: when it goes, in the viewer's own zone
  *  (convex/shared/moments.ts, #442). */
 export const beingDeleted = (deletesAt: number) =>
-  `is being deleted, and is frozen and hidden from everyone but its commissioner and the admin. It goes for good on ${screenMoment(deletesAt)}.`;
+  `is being deleted. It's frozen, and only its commissioner and the admin can see it. It goes for good on ${screenMoment(deletesAt)}.`;
 export const undoWords = "Undo";
 
 /** When deleting a league, or undoing it, failed before the server could say why. */
 export const deleteFailedWords = failedWords("the league wasn't deleted");
-export const undoFailedWords = failedWords("the league is still being deleted");
+export const undoFailedWords = failedWords("the deletion wasn't undone");

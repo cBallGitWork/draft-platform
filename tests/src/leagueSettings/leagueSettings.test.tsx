@@ -1,5 +1,5 @@
-// League settings (Craig, 22 Oct 2026): reached from "Your leagues" by whoever runs the league,
-// beside Player scoring; the double gameweek rule and games a gameweek, saved from the next gameweek, or
+// League settings (Craig, 22 Oct 2026): edited on Commissioner > Settings by whoever runs the league,
+// and read on the league's Rules by everyone in it (S03.12); the double gameweek rule and games a gameweek, saved from the next gameweek, or
 // the reason they weren't; and never over someone else's save. The squad's make-up (#341) is in
 // leagueSettings.squad.test.tsx.
 
@@ -12,32 +12,30 @@ import type { SettingsView } from "../../../src/leagueSettings/seam";
 import {
   blankGamesWords,
   draftTitle,
+  editGameweeksWords,
   fixturesTitle,
-  gamesHint,
   gamesLabel,
   loadingWords,
   doubleGameweekWords,
-  redrawWords,
   savedWords,
-  SETTINGS_TABS,
-  SETTINGS_TITLE,
+  RULES_TABS,
+  RULES_TITLE,
   settingsTabsLabel,
   settingsTabWords,
   squadMaximumLabel,
   squadTitle,
   teamOrderTitle,
+  tradesTitle,
 } from "../../../src/leagueSettings/words";
-import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { WAIVER_ORDER_TITLE } from "../../../src/myTeam/claims/words";
 import type { Revision } from "../../../src/rules/rulesEdits";
 import { discardWords, gameweekWords, loadLatestWords, notSavedWords, overtakenWords, saveWords, unchangedWords } from "../../../src/rules/words";
-import { SCORING_TITLE } from "../../../src/scoring/words";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { REVISION } from "../../support/src/leagueSettings.harness";
-import { box, fill, FIRST_SETTINGS, openedOn, openedSettings, openSettings, openTab, save, saveButton, savedSettings, SETTINGS_PAGE } from "../../support/src/leagueSettingsScreen.harness";
+import { box, fill, FIRST_SETTINGS, openedOn, openedSettings, openSettings, openTab, save, saveButton, savedSettings, RULES_PAGE, SETTINGS_PAGE } from "../../support/src/leagueSettingsScreen.harness";
 import { CHANGES_FROM } from "../../support/src/scoring.harness";
 import { descriptionOf, refusalBeside } from "../../support/src/describedBy";
-import { adminSeeing, coCommissioned, commissioner, expectNotOffered, expectSentToLeagues, league, managerIn, openApp, withNoPart } from "../../support/src/shell.harness";
+import { adminSeeing, coCommissioned, commissioner, expectSentToLeagues, league, managerIn, miniBeta, openApp, withNoPart } from "../../support/src/shell.harness";
 
 const gamesBox = () => box(gamesLabel);
 const option = (rule: keyof typeof doubleGameweekWords) => screen.getByRole("radio", { name: doubleGameweekWords[rule] }) as HTMLInputElement;
@@ -48,19 +46,35 @@ describe("reaching it", () => {
     ["the commissioner", commissioner],
     ["the co-commissioner", managerIn(coCommissioned)],
     ["the admin, with no part in the league", adminSeeing(withNoPart(league))],
-  ])("%s opens it from the league's row on Your leagues, beside Player scoring", async (_, session) => {
-    const app = openApp(LEAGUES_PATH, session);
-    expect(await screen.findByRole("link", { name: SCORING_TITLE })).toBeTruthy();
-    await userEvent.click(screen.getByRole("link", { name: SETTINGS_TITLE }));
-
-    expect(await screen.findByRole("heading", { level: 1, name: SETTINGS_TITLE })).toBeTruthy();
-    expect(app.path()).toBe(SETTINGS_PAGE);
+    ["a manager who doesn't run the league", managerIn(league)],
+  ])("S03.12: %s reads the league's Rules at their own address, every tab with nothing to edit or save", async (_, session) => {
+    const app = openApp(RULES_PAGE, session);
+    expect(await screen.findByRole("heading", { level: 1, name: RULES_TITLE })).toBeTruthy();
+    expect(app.path()).toBe(RULES_PAGE);
     expect(app.leagueSettings.useSettings).toHaveBeenCalledWith(league.leagueId);
+    expect(gamesBox().matches(":disabled")).toBe(true);
+    expect(option("bestMatch").matches(":disabled")).toBe(true);
+    // The gameweeks are edited in the Commissioner section, so Rules links nobody there.
+    expect(screen.queryByRole("link", { name: editGameweeksWords })).toBeNull();
+    for (const tab of RULES_TABS) {
+      await openTab(tab);
+      const controls = ["textbox", "radio", "combobox", "checkbox", "spinbutton"].flatMap((role) => screen.queryAllByRole(role));
+      expect(controls.filter((control) => !control.matches(":disabled"))).toEqual([]);
+      expect(screen.queryByRole("button", { name: saveWords })).toBeNull();
+    }
+    expect(app.leagueSettings.useTradesInReview).not.toHaveBeenCalled();
+    expect(app.leagueSettings.save).not.toHaveBeenCalled();
   });
 
-  it("a manager isn't offered it, and is sent back to Your leagues if they go there", async () => {
-    await expectNotOffered(SETTINGS_TITLE, managerIn(league));
-    await expectSentToLeagues(SETTINGS_PAGE, managerIn(league));
+  it("S03.12: someone with no part in the league is sent back to Your leagues", async () => {
+    await expectSentToLeagues(RULES_PAGE, managerIn(miniBeta));
+  });
+
+  it("S03.12: the commissioner still edits and saves it, on Commissioner > Settings", async () => {
+    const app = await openedSettings();
+    await setGames("2");
+    await save();
+    expect(savedSettings(app).gamesPerGameweek).toBe(2);
   });
 });
 
@@ -68,10 +82,11 @@ describe("its tabs (#1034, the approved pictures)", () => {
   const tabs = () => within(screen.getByRole("group", { name: settingsTabsLabel })).getAllByRole("button");
   const region = (name: string) => screen.queryByRole("region", { name });
 
-  it("shows Fixtures, Squad, Draft, Waivers, Trades and Draft order on the title plate, opening on Fixtures, with the league's name", async () => {
-    await openedSettings();
+  it("S03.12: Rules shows Matchups, Squad, Draft, Waivers, Trades and Draft order on the title plate, opening on Matchups, with the league's name", async () => {
+    openApp(RULES_PAGE, commissioner);
+    await screen.findByRole("heading", { level: 1, name: RULES_TITLE });
 
-    expect(tabs().map((tab) => tab.textContent)).toEqual(SETTINGS_TABS.map((tab) => settingsTabWords[tab]));
+    expect(tabs().map((tab) => tab.textContent)).toEqual(RULES_TABS.map((tab) => settingsTabWords[tab]));
     expect(tabs().filter((tab) => tab.getAttribute("aria-pressed") === "true").map((tab) => tab.textContent)).toEqual([settingsTabWords.fixtures]);
     expect(region(fixturesTitle)).toBeTruthy();
     expect(region(squadTitle)).toBeNull();
@@ -106,6 +121,13 @@ describe("its tabs (#1034, the approved pictures)", () => {
     expect(await screen.findByRole("region", { name: draftTitle })).toBeTruthy();
     expect(region(fixturesTitle)).toBeNull();
   });
+
+  it("S16.10: opens on the tab a rule change's letter links to (#3798)", async () => {
+    openApp(`${SETTINGS_PAGE}#trades`, commissioner);
+
+    expect(await screen.findByRole("region", { name: tradesTitle })).toBeTruthy();
+    expect(region(fixturesTitle)).toBeNull();
+  });
 });
 
 describe("editing them", () => {
@@ -131,11 +153,6 @@ describe("editing them", () => {
   it("S03.4: offers no bye, as the team left over always plays the league average", async () => {
     await openedSettings();
     expect(screen.queryByRole("radio", { name: /bye/i })).toBeNull();
-  });
-
-  it("says saving redraws the fixtures only from the gameweek it applies from (#266)", async () => {
-    openSettings();
-    expect(await screen.findByText(redrawWords)).toBeTruthy();
   });
 
   it("saves both changed, with the rules they were made from, and says from when", async () => {
@@ -184,7 +201,7 @@ describe("editing them", () => {
     await screen.findByRole("alert");
     await setGames("2");
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(descriptionOf(gamesBox())).toBe(gamesHint);
+    expect(descriptionOf(gamesBox())).toBe("");
 
     await setGames("");
     await save();

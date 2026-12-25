@@ -1,13 +1,14 @@
 import { v, type Infer } from "convex/values";
 import { clubRecord } from "../schema";
 import { roleLine, roleLineOf } from "../scoring/breakdownShape";
-import { categoryName } from "../scoring/categories";
 import { scoreMatch } from "../scoring/scoring";
 import type { ScoringSet } from "../scoring/scoringSet";
 import { MINUTES_STAT } from "../stats/matchRecords";
 import type { Position } from "../positions/positionTables";
+import type { Line } from "../shared/lineNames";
 import type { Cell } from "./pitch";
 import { rolesFor, type Formation } from "./roles";
+import { roleStatName } from "./roleStatWords";
 
 // The role card's shape and pricing (spec/05 Roles; #848), apart from its query (roleCard.ts) so the
 // preview and the screen's tests build a card as the server does. Every match is priced at the
@@ -38,7 +39,8 @@ const cardMatch = v.object({
   gameweek: v.union(v.number(), v.null()),
   /** The season by the year it starts, for one of last season's; null for this season's. */
   pastSeason: v.union(v.number(), v.null()),
-  /** Who he played and whether at home; null for last season's, whose copy holds neither. */
+  /** Who he played and whether at home; null for last season's, which the card
+   *  shows as "Last season" alone. */
   opponent: v.union(v.object({ club: clubRecord, home: v.boolean() }), v.null()),
   minutes: v.number(),
   /** His base points at the slot: what he did, with no role (SPEC.md, base points). */
@@ -62,7 +64,7 @@ export type MatchToPrice = Pick<CardMatch, "gameweek" | "pastSeason" | "opponent
 /** The slot's roles a player with these positions may take (spec/05 `S05.29`) as the card lists
  *  them, what each rewards and punishes read from `set`. */
 export function cardRolesOf(cell: Cell, formation: Formation, positions: readonly Position[], set: ScoringSet): RoleCard["roles"] {
-  const named = (parts: readonly { stat: string }[]) => parts.map(({ stat }) => categoryName(stat, set.ownStats));
+  const named = (parts: readonly { stat: string }[]) => parts.map(({ stat }) => roleStatName(stat, set.ownStats));
   return rolesFor(cell, formation, positions).map(({ key, name, description, rewards, costs, notTested }) => {
     const scored = set.roles?.find((each) => each.role === key);
     return {
@@ -76,16 +78,17 @@ export function cardRolesOf(cell: Cell, formation: Formation, positions: readonl
   });
 }
 
-/** One match priced at `cell` with no role and under each of `roles`: the totals scoreMatch gives. */
-export function pricedMatch({ stats, set, gameweek, pastSeason, opponent }: MatchToPrice, cell: Cell, roles: readonly string[]): CardMatch {
+/** One match priced `at` a cell, or a line in a classic league, with no role and under each of
+ *  `roles`: the totals scoreMatch gives. */
+export function pricedMatch({ stats, set, gameweek, pastSeason, opponent }: MatchToPrice, at: Cell | Line, roles: readonly string[]): CardMatch {
   return {
     gameweek,
     pastSeason,
     opponent,
     minutes: stats[MINUTES_STAT] ?? 0,
-    base: scoreMatch(stats, set, cell).total!,
+    base: scoreMatch(stats, set, at).total!,
     roles: roles.map((role) => {
-      const scored = scoreMatch(stats, set, cell, role);
+      const scored = scoreMatch(stats, set, at, role);
       const line = scored.role === undefined || scored.role.sides.length === 0 ? null : roleLineOf(scored.role, set.ownStats);
       return { role, points: scored.role?.points ?? 0, total: scored.total!, line };
     }),

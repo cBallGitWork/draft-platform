@@ -3,13 +3,14 @@
 // changes to a team's lineup or squad the tests make. How the match's records land is in
 // gameweekScoresMatch.harness.ts; the site's scoring-set fixes in gameweekScoresFixes.harness.ts.
 
-import { api } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { positionOfSlot, type Cell } from "../../../convex/lineup/pitch";
 import type { MatchupSide, MatchupSlot } from "../../../convex/matchup/matchupShape";
 import type { Position } from "../../../convex/positions/positionTables";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { firstLineup } from "../../../convex/lineup/firstLineup";
+import { NOT_CLASSIC } from "../../../convex/lineup/lineup";
 import { scoreMatch } from "../../../convex/scoring/scoring";
 import { inTenths } from "../../../convex/scoring/values";
 import type { PlayerMatchRecord } from "../../../convex/stats/matchRecords";
@@ -112,7 +113,7 @@ export interface ScoresLeague {
  *  `setLines` gives them. */
 export async function scoresLeague({ bobSaves = true, catToo = false, atConvexLimits = false, classic = false } = {}): Promise<ScoresLeague> {
   const { t, leagueId, teams: [annsTeam, bobsTeam, catsTeam] } = await freshLeague({ managers: catToo ? [ANN, BOB, CAT] : [ANN, BOB], atConvexLimits, classic });
-  const elements = new Map(recordedGw6().fpl.bootstrap.elements.map((element) => [element.code, element]));
+  const names = new Map(recordedGw6().season.teams.flatMap(({ players = [] }) => players.map(({ player_id, player }) => [player_id, player!.display_name!])));
   await t.run(async (ctx) => {
     await insertSeasonGameweeks(ctx);
     await ctx.db.insert("fixtures", { code: HULL_EVERTON, gameweek: GAMEWEEK, homeClubCode: HULL, awayClubCode: EVERTON, kickoff: LEAGUE_KICKOFF });
@@ -126,12 +127,12 @@ export async function scoresLeague({ bobSaves = true, catToo = false, atConvexLi
         ...bench.map((code) => [code, BENCH_POSITION.get(code)!] as const),
       ]);
       for (const [code, position] of positionOf) {
-        const name = elements.get(code)!.web_name;
+        const name = names.get(code)!;
         await insertPlayers(ctx, [{ code, name, fullName: name, clubCode, positions: [position] }]);
         await ctx.db.insert("squadPlayers", { leagueId, teamId, playerCode: code });
       }
       const saves = teamId === annsTeam || bobSaves;
-      const first = () => firstLineup([...positionOf.keys()], new Map([...positionOf].map(([code, position]) => [code, [position]])), FIRST_RULES);
+      const first = () => firstLineup([...positionOf.keys()], new Map([...positionOf].map(([code, position]) => [code, [position]])), { ...FIRST_RULES, mode: NOT_CLASSIC });
       const lineup = saves ? { starters, bench } : { ...first(), firstLineup: true as const };
       await ctx.db.insert("lineups", { leagueId, teamId, fromGameweek: GAMEWEEK, ...lineup });
     }
@@ -150,6 +151,9 @@ export async function scoresLeague({ bobSaves = true, catToo = false, atConvexLi
   });
   return { t, leagueId, annsTeam, bobsTeam, catsTeam };
 }
+
+/** The league's deadline recording keeps each team's lineup as it stood (deadlineStars.ts). */
+export const keepDeadline = ({ t, leagueId }: ScoresLeague) => t.mutation(internal.stars.deadlineStars.storeLeague, { leagueId, gameweek: GAMEWEEK });
 
 /** Hull's and Everton's club rows, which scoresLeague doesn't hold, as the football sync holds them. */
 export const holdHullAndEverton = ({ t }: ScoresLeague) => t.run((ctx) => insertClubs(ctx, [HULL_CITY, EVERTON_CLUB]));
@@ -205,7 +209,7 @@ export function sideTotal(records: readonly PlayerMatchRecord[], counting: reado
 }
 
 /** Hull's points once the match is over, their keeper on for Phillips, and Everton's: each the sum
- *  of its eleven's FPL lines in golden/hull-everton.scores.json, area by area. Pinned as well as
+ *  of its eleven's lines in golden/hull-everton.scores.json, area by area. Pinned as well as
  *  worked out player by player (gameweekScores.test.ts), so a change in how a match scores shows. */
 export const HULL_POINTS = 24;
 export const EVERTON_POINTS = 32;
@@ -251,7 +255,7 @@ export function annsSquadAndEvery({ t, leagueId, annsTeam }: ScoresLeague, gamew
     const held = (await ctx.db.get("leagues", leagueId))!;
     const reads = await leagueReads(ctx, held, (await seasonRules(ctx, leagueId))!);
     const rowsOf = async (playerCode: number): Promise<PlayerRows> => {
-      const records = await ctx.db.query("playerMatchStats").withIndex("by_playerCode", (q) => q.eq("playerCode", playerCode)).collect();
+      const records = await ctx.db.query("playerMatchStats").withIndex("by_playerCode_and_competition_and_season", (q) => q.eq("playerCode", playerCode)).collect();
       const overrides = await ctx.db
         .query("pointsOverrides")
         .withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode))

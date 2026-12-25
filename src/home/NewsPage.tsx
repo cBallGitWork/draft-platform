@@ -1,13 +1,17 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { MAIL_PATH } from "../frame/menu";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { Loading, PageSection, Panel, PANEL_LIST_ROW, PanelNote } from "../ui/Panel";
-import type { HomeSeam, LeagueNews, NewsAsked, NewsMove } from "./seam";
+import { Loading, Panel, PANEL_LIST_ROW, PanelNote } from "../ui/Panel";
+import { useMinute } from "../shared/useMinute";
+import { KindChip } from "../ui/KindChip";
+import { HomeSection } from "./HomeSection";
+import { NewsPlayer } from "./NewsPlayer";
+import type { HomeSeam, LeagueNews, NewsAsked, NewsMove, NewsPlayer as Player } from "./seam";
 import {
-  andListWords,
+  dateWords,
   everyKindWords,
   everyTeamWords,
   fromTeamWords,
@@ -16,6 +20,9 @@ import {
   leftToWords,
   LETTER_TITLE,
   letGoWords,
+  lostLabelWords,
+  lostNoteWords,
+  moveDayWords,
   newestFirstWords,
   newsColumns,
   newsKindWords,
@@ -24,18 +31,23 @@ import {
   NEWS_TITLE,
   noNewsWords,
   olderMovesWords,
+  stillOnTeamWords,
+  swapWords,
   teamFilterLabel,
   tradedNames,
+  tradeTeamsWords,
   whenWords,
-  withTeamWords,
 } from "./words";
 
+type TradedPicks = Extract<NewsMove, { kind: "tradeMade" }>["gets"]["picks"];
 type Filter = Pick<NewsAsked, "teamId" | "kind">;
 type Column = keyof typeof newsColumns;
 const COLUMNS: readonly Column[] = ["when", "kind", "team", "joined", "left", "note"];
 const CELL = cellClassOf(true);
 /** Columns a phone leaves out, for room: the detail says what they would. */
 const DESK_ONLY: readonly Column[] = ["when", "note"];
+/** A trade's one line runs its two teams over the Team, In and Out columns. */
+const TRADE_COLUMNS = ["team", "joined", "left"] as const satisfies readonly Column[];
 const cellClasses = (column: Column) => cellClassOf(true, DESK_ONLY.includes(column));
 /** The Kind filter's options, in the words' order. */
 const KINDS = Object.keys(newsKindWords) as NewsMove["kind"][];
@@ -61,6 +73,7 @@ export function NewsPage({ league, seam }: { league: LeagueSummary; seam: HomeSe
   const [filter, setFilter] = useState<Filter>({ teamId: null, kind: null });
   const [opened, open] = useState(0);
   const [chosen, choose] = useState<NewsMove | null>(null);
+  const gameweek = seam.useGameweek(league.leagueId, useMinute());
   const first = seam.useLeagueNews(league.leagueId, { before: null, ...filter });
   const filterBy = (next: Filter) => {
     setFilter(next);
@@ -69,33 +82,35 @@ export function NewsPage({ league, seam }: { league: LeagueSummary; seam: HomeSe
   };
   const selected = chosen ?? first?.moves[0] ?? null;
   return (
-    <PageSection title={NEWS_TITLE} aside={<span className="text-soft">{newestFirstWords}</span>} className="grid items-start gap-2 lg:grid-cols-news">
-      <div className="bg-panel lg:col-start-1">
-        {first === undefined ? (
-          <Loading className="px-3 py-2">{newsLoadingWords}</Loading>
-        ) : (
-          <>
-            <PinnedLetter letter={first.pinnedLetter} />
-            <Filters teams={first.teams} filter={filter} filterBy={filterBy} />
-            {first.moves.length === 0 && first.older === null ? (
-              <PanelNote>{noNewsWords}</PanelNote>
-            ) : (
-              <table aria-label={newsTableLabel} className="w-full border-collapse">
-                <ColumnHeads columns={newsColumns} shown={COLUMNS} classOf={cellClasses} />
-                <tbody>
-                  <PageRows
-                    page={first}
-                    depth={0}
-                    shared={{ leagueId: league.leagueId, seam, filter, selected: selected && keyOf(selected), select: choose, opened, open }}
-                  />
-                </tbody>
-              </table>
-            )}
-          </>
-        )}
+    <HomeSection league={league} gameweek={gameweek}>
+      <div className="grid items-start gap-2 lg:grid-cols-news">
+        <Panel title={NEWS_TITLE} aside={<span className="text-soft">{newestFirstWords}</span>}>
+          {first === undefined ? (
+            <Loading className="px-3 py-2">{newsLoadingWords}</Loading>
+          ) : (
+            <>
+              <PinnedLetter letter={first.pinnedLetter} />
+              <Filters teams={first.teams} filter={filter} filterBy={filterBy} />
+              {first.moves.length === 0 && first.older === null ? (
+                <PanelNote>{noNewsWords}</PanelNote>
+              ) : (
+                <table aria-label={newsTableLabel} className="w-full border-collapse">
+                  <ColumnHeads columns={newsColumns} shown={COLUMNS} classOf={cellClasses} />
+                  <tbody>
+                    <PageRows
+                      page={first}
+                      depth={0}
+                      shared={{ leagueId: league.leagueId, seam, filter, selected: selected && keyOf(selected), select: choose, opened, open }}
+                    />
+                  </tbody>
+                </table>
+              )}
+            </>
+          )}
+        </Panel>
+        {selected !== null && <Detail move={selected} leagueId={league.leagueId} />}
       </div>
-      {selected !== null && <Detail move={selected} />}
-    </PageSection>
+    </HomeSection>
   );
 }
 
@@ -103,10 +118,12 @@ export function NewsPage({ league, seam }: { league: LeagueSummary; seam: HomeSe
 function PinnedLetter({ letter }: { letter: LeagueNews["pinnedLetter"] }) {
   if (letter === null) return null;
   return (
-    <Link to={MAIL_PATH} className="flex min-h-tap flex-wrap items-center gap-3 border-b border-panel-rule px-3 shadow-current-edge">
-      <span className="bg-plate px-1 font-semibold">{LETTER_TITLE}</span>
+    <Link to={MAIL_PATH} className="flex min-h-tap flex-wrap items-center gap-3 border-b border-panel-rule bg-row-lit px-3 shadow-event-edge hover:bg-stepper lg:min-h-9">
+      <span>
+        <KindChip>{LETTER_TITLE}</KindChip>
+      </span>
       <span className="grow font-bold">{letter.subject}</span>
-      <span className="text-soft">{whenWords(letter.at)}</span>
+      <span className="text-soft">{dateWords(letter.at)}</span>
     </Link>
   );
 }
@@ -161,7 +178,7 @@ function PageRows({ page, depth, shared }: { page: LeagueNews; depth: number; sh
         ) : (
           <tr>
             <td colSpan={COLUMNS.length} className="px-2">
-              <button type="button" onClick={() => shared.open(depth + 1)} className="min-h-tap">
+              <button type="button" onClick={() => shared.open(depth + 1)} className="min-h-tap lg:min-h-9">
                 {olderMovesWords}
               </button>
             </td>
@@ -185,84 +202,82 @@ function OlderPage({ before, depth, shared }: { before: NonNullable<LeagueNews["
   return <PageRows page={page} depth={depth} shared={shared} />;
 }
 
+/** One move on one line; a press anywhere on it opens its detail. */
 function MoveRow({ move, shared }: { move: NewsMove; shared: Shared }) {
   const current = shared.selected === keyOf(move);
+  const open = (words: string) => (
+    <button type="button" aria-pressed={current} onClick={() => shared.select(move)} className="min-h-tap min-w-tap text-left align-middle font-semibold after:absolute after:inset-0 lg:min-h-row">
+      {words}
+    </button>
+  );
   return (
-    <tr aria-current={current || undefined} className="border-t border-panel-rule aria-current:shadow-current-edge">
-      <td className={`${cellClasses("when")} whitespace-nowrap`}>{whenWords(move.at)}</td>
-      <td className={CELL}>
-        <span className="bg-plate px-1 font-semibold">{newsKindWords[move.kind]}</span>
+    <tr aria-current={current || undefined} className="relative h-row border-t border-panel-rule hover:bg-stepper aria-current:bg-name-plate aria-current:shadow-current-edge">
+      <td className={`${cellClasses("when")} whitespace-nowrap text-soft`}>{whenWords(move.at)}</td>
+      <td className={`${CELL} sm:whitespace-nowrap`}>
+        <KindChip>{newsKindWords[move.kind]}</KindChip>
       </td>
-      <th scope="row" className={CELL}>
-        <button type="button" aria-pressed={current} onClick={() => shared.select(move)} className="min-h-tap min-w-tap text-left font-semibold">
-          {move.teamName}
-        </button>
-      </th>
       {move.kind === "tradeMade" ? (
         <>
-          <td className={CELL}>
-            <Lines names={tradedNames(move.gets)} />
-          </td>
-          <td className={CELL}>
-            <Lines names={tradedNames(move.gives)} />
-          </td>
-          <td className={`${cellClasses("note")} text-soft`}>{withTeamWords(move.otherTeamName)}</td>
+          <th scope="row" colSpan={TRADE_COLUMNS.length} className={CELL}>
+            {open(tradeTeamsWords(move.teamName, move.otherTeamName))}
+          </th>
+          <td className={`${cellClasses("note")} text-soft`}>{swapWords(move)}</td>
         </>
       ) : (
         <>
-          <td className={CELL}>{move.joined?.playerName}</td>
-          <td className={CELL}>{move.left?.playerName}</td>
-          <td className={`${cellClasses("note")} text-soft`}>{move.fromTeamName !== null && fromTeamWords(move.fromTeamName)}</td>
+          <th scope="row" className={CELL}>
+            {open(move.teamName)}
+          </th>
+          <td className={CELL}>{move.joined !== null && <NewsPlayer player={move.joined} />}</td>
+          <td className={CELL}>{move.left !== null && <NewsPlayer player={move.left} />}</td>
+          <td className={`${cellClasses("note")} text-soft`}>
+            {move.kind === "playerLostFromData" ? stillOnTeamWords : move.fromTeamName !== null && fromTeamWords(move.fromTeamName)}
+          </td>
         </>
       )}
     </tr>
   );
 }
 
-/** A trade's players and picks in a cell, one line each. */
-function Lines({ names }: { names: readonly string[] }) {
-  return names.map((name) => (
-    <span key={name} className="block">
-      {name}
-    </span>
-  ));
-}
-
 /** The selected move: who joined the team, who left it and where he went, and who made it; for a
  *  trade, what each side got. */
-function Detail({ move }: { move: NewsMove }) {
-  const frame = { title: newsKindWords[move.kind], aside: <span>{whenWords(move.at)}</span>, className: "lg:col-start-2 lg:row-span-2 lg:row-start-1" };
+function Detail({ move, leagueId }: { move: NewsMove; leagueId: Id<"leagues"> }) {
+  const frame = { title: newsKindWords[move.kind], aside: <span className="text-soft">{moveDayWords(move)}</span> };
   if (move.kind === "tradeMade") {
     return (
       <Panel {...frame}>
-        <DetailLine label={gotWords(move.teamName)}>{andListWords(tradedNames(move.gets))}</DetailLine>
-        <DetailLine label={gotWords(move.otherTeamName)}>{andListWords(tradedNames(move.gives))}</DetailLine>
+        <DetailSide label={gotWords(move.teamName)} leagueId={leagueId} {...move.gets} />
+        <DetailSide label={gotWords(move.otherTeamName)} leagueId={leagueId} {...move.gives} />
       </Panel>
     );
   }
+  const { joined, left, teamName, fromTeamName, toWaivers } = move;
+  if (move.kind === "playerLostFromData") {
+    return <Panel {...frame}>{left !== null && <DetailSide label={lostLabelWords(teamName)} leagueId={leagueId} players={[left]} note={lostNoteWords} />}</Panel>;
+  }
   return (
     <Panel {...frame}>
-      {move.joined !== null && (
-        <DetailLine label={gotWords(move.teamName)}>
-          {move.joined.playerName}
-          {move.fromTeamName !== null && <span className="text-soft"> {fromTeamWords(move.fromTeamName)}</span>}
-        </DetailLine>
-      )}
-      {move.left !== null && (
-        <DetailLine label={letGoWords(move.teamName)}>
-          {move.left.playerName}
-          {move.toWaivers !== null && <span className="text-soft"> {leftToWords(move.toWaivers)}</span>}
-        </DetailLine>
-      )}
+      {joined !== null && <DetailSide label={gotWords(teamName)} leagueId={leagueId} players={[joined]} note={fromTeamName === null ? undefined : fromTeamWords(fromTeamName)} />}
+      {left !== null && <DetailSide label={letGoWords(teamName)} leagueId={leagueId} players={[left]} note={toWaivers === null ? undefined : leftToWords(toWaivers)} />}
     </Panel>
   );
 }
 
-function DetailLine({ label, children }: { label: string; children: ReactNode }) {
+/** One side of the detail: its label, then each player, and any pick, on a line of its own. */
+function DetailSide({ label, leagueId, players, picks = [], note }: { label: string; leagueId: Id<"leagues">; players: readonly Player[]; picks?: TradedPicks; note?: string }) {
   return (
     <div className={PANEL_LIST_ROW}>
       <span className="text-soft">{label}</span>
-      <span className="font-semibold">{children}</span>
+      {players.map((player) => (
+        <span key={player.playerCode} className="flex min-h-row flex-wrap items-center gap-x-3">
+          <NewsPlayer player={player} cardIn={leagueId} /> {note !== undefined && <span className="text-soft">{note}</span>}
+        </span>
+      ))}
+      {tradedNames({ players: [], picks }).map((pick) => (
+        <span key={pick} className="flex min-h-row items-center font-semibold">
+          {pick}
+        </span>
+      ))}
     </div>
   );
 }

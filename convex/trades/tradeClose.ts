@@ -18,7 +18,7 @@ import { OFFERS_PER_TEAM_MOST } from "./tradeLimits";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
 import { tradeDeadlineInForce, tradesShut } from "./tradeShut";
 import type { TradesShut } from "./tradeShutWords";
-import { leagueOf, managersOf, tradedName, tradeWordsOf } from "./tradeWords";
+import { isInTrade, leagueOf, managersOf, playersIn, tradedName, tradeSenderOf, tradeWordsOf } from "./tradeWords";
 
 // Closing trade offers (spec/08 Trades; #383). An open offer closes, with a letter to both
 // managers saying why, when it is withdrawn, rejected or countered; at the next deadline if nobody
@@ -73,22 +73,32 @@ export async function endOffer(ctx: MutationCtx, offer: Doc<"tradeOffers">, why:
 export async function closeOffer(ctx: MutationCtx, offer: Doc<"tradeOffers">, closed: OfferClosed, by?: string): Promise<void> {
   const words = await tradeWordsOf(ctx, offer);
   await endOffer(ctx, offer, closed.why);
-  await fileLetter(ctx, await leagueOf(ctx, offer.leagueId), "trade", await managersOf(ctx, offer), offerClosedLetter(words, closed), by);
+  const league = await leagueOf(ctx, offer.leagueId);
+  const sender = await tradeSenderOf(ctx, league, offer, by);
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerClosedLetter(words, closed), { readBy: by, sender });
 }
 
 /** Whether a deadline of the league's has passed since the offer was made: unanswered, it is closed. */
 export const deadlinePassed = (offer: Doc<"tradeOffers">, deadlines: LeagueDeadlines, now: number) =>
   deadlinePassedSince(deadlines, offer.madeAt, now);
 
-/** Closes each open offer holding a player who just left `teamId`'s squad. */
-export async function closeOffersHolding(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, playerCodes: readonly number[]): Promise<void> {
+/** Closes each open offer holding a player who just left `teamId`'s squad. `offers` is the league's,
+ *  read once by a caller that closes many times (the waiver run): each closed here is taken out of it. */
+export async function closeOffersHolding(
+  ctx: MutationCtx,
+  leagueId: Id<"leagues">,
+  teamId: Id<"teams">,
+  playerCodes: readonly number[],
+  offers?: Set<Doc<"tradeOffers">>,
+): Promise<void> {
   const left = new Set(playerCodes);
   const { name: teamName } = await teamIn(ctx, leagueId, teamId);
-  for (const offer of await leagueOffers(ctx, leagueId)) {
+  for (const offer of offers ?? (await leagueOffers(ctx, leagueId))) {
     if (offer.review !== undefined) continue;
-    const gone = [...offer.gives, ...offer.gets].find((code) => left.has(code));
+    const gone = playersIn(offer).find((code) => left.has(code));
     if (gone === undefined) continue;
     await closeOffer(ctx, offer, { why: "playerLeft", playerName: await tradedName(ctx, gone), teamName });
+    offers?.delete(offer);
   }
 }
 
@@ -97,7 +107,7 @@ export async function closeOffersHolding(ctx: MutationCtx, leagueId: Id<"leagues
  *  Craig, 14 Nov 2026, on #2200). */
 export async function cancelOffersHoldingLeavers(ctx: MutationCtx, leagueId: Id<"leagues">, left: ReadonlySet<number>): Promise<void> {
   for (const offer of await leagueOffers(ctx, leagueId)) {
-    const gone = [...offer.gives, ...offer.gets].find((code) => left.has(code));
+    const gone = playersIn(offer).find((code) => left.has(code));
     if (gone === undefined) continue;
     if (offer.review !== undefined) await ctx.scheduler.cancel(offer.review.scheduledId);
     await closeOffer(ctx, offer, { why: "leftPremierLeague", playerName: await tradedName(ctx, gone) });
@@ -107,21 +117,25 @@ export async function cancelOffersHoldingLeavers(ctx: MutationCtx, leagueId: Id<
 /** Closes each open offer to or from the team, which just went on the auto team. */
 export async function closeOffersOfTeam(ctx: MutationCtx, team: Doc<"teams">): Promise<void> {
   for (const offer of await leagueOffers(ctx, team.leagueId)) {
-    if (offer.review === undefined && (offer.fromTeamId === team._id || offer.toTeamId === team._id)) {
+    if (offer.review === undefined && isInTrade(offer, team._id)) {
       await closeOffer(ctx, offer, { why: "autoTeam", teamName: team.name });
     }
   }
 }
 
-/** The players, by code, in a trade in review in the league: each is held until it finishes. Read
- *  once and checked per player, so the league's offers aren't read again for each (#1539). */
+/** The players, by code, in a trade in review among `offers`: each is held until it finishes. */
+export function heldAmong(offers: readonly Doc<"tradeOffers">[]): Set<number> {
+  return new Set(offers.flatMap((offer) => (offer.review === undefined ? [] : playersIn(offer))));
+}
+
+/** The players held in the league (`heldAmong`). Read once and checked per player, so the league's
+ *  offers aren't read again for each (#1539). */
 export async function heldInReview(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Set<number>> {
-  const offers = await leagueOffers(ctx, leagueId);
-  return new Set(offers.flatMap((offer) => (offer.review === undefined ? [] : [...offer.gives, ...offer.gets])));
+  return heldAmong(await leagueOffers(ctx, leagueId));
 }
 
 /** Why an open offer should be closed at `now`, if it should: the deadline has passed since it was
- *  made, the trade deadline has passed, a break has started, or a team in it is on the auto team. */
+ *  made, the trade deadline has passed, or a team in it is on the auto team. */
 async function closingReason(
   ctx: QueryCtx,
   offer: Doc<"tradeOffers">,
@@ -129,7 +143,7 @@ async function closingReason(
   deadlines: LeagueDeadlines,
   now: number,
 ): Promise<OfferClosed | null> {
-  if (shut === "tradeDeadline" || shut === "unusedGameweek") return { why: shut };
+  if (shut === "tradeDeadline") return { why: shut };
   if (deadlinePassed(offer, deadlines, now)) return { why: "deadline" };
   for (const teamId of [offer.fromTeamId, offer.toTeamId]) {
     const team = await ctx.db.get("teams", teamId);

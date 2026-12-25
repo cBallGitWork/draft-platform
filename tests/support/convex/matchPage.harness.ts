@@ -3,8 +3,8 @@
 
 import { api } from "../../../convex/_generated/api";
 import type { Doc } from "../../../convex/_generated/dataModel";
-import { writeChunks } from "../../../convex/football/commentaryChunks";
-import { STREAM_BEHIND } from "../../../convex/football/matchCommentary";
+import { writeChunks } from "../../../convex/football/matches/commentaryChunks";
+import { STREAM_BEHIND } from "../../../convex/football/matches/matchCommentary";
 import type { MatchMan } from "../../../convex/match/matchPage";
 import { matchPageAt } from "../../../convex/matchup/commentaryAt";
 import { holdHullAndEverton, HULL_SCORER, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "./gameweekScores.harness";
@@ -13,8 +13,8 @@ import { actingAs, ANN } from "./leagues.harness";
 import { HULL_EVERTON } from "./matchStats.harness";
 
 /** The scores league, with both clubs held, as the football sync holds them. */
-export async function matchLeague(): Promise<ScoresLeague> {
-  const league = await scoresLeague();
+export async function matchLeague(classic = false): Promise<ScoresLeague> {
+  const league = await scoresLeague({ classic });
   await holdHullAndEverton(league);
   return league;
 }
@@ -56,8 +56,8 @@ export const notYetBegun = ({ t }: ScoresLeague) =>
 
 /** The match at full time, Hull's scorer taken out of every squad, so no lineup holds him at the
  *  deadline: a free agent. */
-export async function scorerFreeLeague(): Promise<ScoresLeague> {
-  const league = await matchLeague();
+export async function scorerFreeLeague(classic = false): Promise<ScoresLeague> {
+  const league = await matchLeague(classic);
   await fullTimeRecords(league);
   await league.t.run(async (ctx) => {
     const owned = (await ctx.db.query("squadPlayers").collect()).find((row) => row.playerCode === HULL_SCORER)!;

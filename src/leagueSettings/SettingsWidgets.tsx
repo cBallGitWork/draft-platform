@@ -1,15 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueGameweek } from "../../convex/gameweeks/leagueGameweeks";
-import { isLocked } from "../../convex/gameweeks/deadline";
+import { nextByDeadlines } from "../../convex/gameweeks/nextGameweek";
 import { snakeOrder } from "../../convex/draft/snakeOrder";
 import { DRAFT_PATH, TRADES_PATH } from "../frame/menu";
 import { offerLink } from "../trades/paths";
-import { gameweeksPath } from "../gameweeks/paths";
 import { gameweekShort, whenWords } from "../shared/when/words";
 import { noFigureWords, notSetWords } from "../shared/words";
 import { useNowEachMinute } from "../shared/useMinute";
-import { Loading, Panel } from "../ui/Panel";
+import { Loading, Panel, PANEL_FACT_ROW } from "../ui/Panel";
 import type { LeagueSettingsSeam } from "./seam";
 import {
   draftBegunWords,
@@ -42,19 +41,19 @@ import {
 // League settings' right-hand widgets (docs/design/approved/settings/, README "Interaction notes"):
 // read-only, each showing what its tab's rules lead to.
 
-const ROW = "flex items-baseline gap-3 border-t border-panel-rule px-3 py-1 first:border-t-0";
 /** As many gameweeks as the approved picture shows. */
 export const GAMEWEEKS_SHOWN = 7;
 
 /** The league's next gameweeks from the first not begun (the season's last ones once every one
  *  has), the scoring start marked in cyan, a ticked gameweek before it scoring nothing and an
- *  unticked one muted; Edit › opens the Gameweeks screen. */
-export function GameweeksWidget({ leagueId, seam }: { leagueId: Id<"leagues">; seam: LeagueSettingsSeam }) {
+ *  unticked one muted; Edit › opens the Gameweeks screen at `editPath`, offered only to those who run the league
+ *  (`editable`), as only they can open it (S03.12). */
+export function GameweeksWidget({ leagueId, seam, editable, editPath }: { leagueId: Id<"leagues">; seam: LeagueSettingsSeam; editable: boolean; editPath: string }) {
   const gameweeks = seam.useGameweeks(leagueId);
   const scoring = seam.useScoringStart(leagueId);
   const now = useNowEachMinute();
-  const aside = (
-    <Link to={gameweeksPath(leagueId)} className="inline-flex min-h-tap min-w-tap items-center justify-end lg:min-h-0 lg:min-w-0">
+  const aside = editable && (
+    <Link to={editPath} className="inline-flex min-h-tap min-w-tap items-center justify-end lg:min-h-0 lg:min-w-0">
       {editGameweeksWords}
     </Link>
   );
@@ -78,7 +77,7 @@ function GameweekRow({ gameweek: { gameweek, used, deadline }, start }: { gamewe
   const note = !used ? notUsedWords : starts ? scoringStartsWords : start !== null && gameweek < start ? noScoresWords : null;
   const marks = !used ? "text-muted" : starts ? "bg-row-lit shadow-current-edge" : "";
   return (
-    <li className={`${ROW} ${marks}`}>
+    <li className={`${PANEL_FACT_ROW} ${marks}`}>
       <span className="font-bold">{gameweekShort(gameweek)}</span>
       <span className="grow">{deadline === null ? noFigureWords : whenWords(deadline)}</span>
       {note !== null && <span className={starts ? "text-derived" : undefined}>{note}</span>}
@@ -86,10 +85,10 @@ function GameweekRow({ gameweek: { gameweek, used, deadline }, start }: { gamewe
   );
 }
 
-/** GAMEWEEKS_SHOWN gameweeks from the first whose deadline hasn't passed. */
+/** GAMEWEEKS_SHOWN gameweeks from the next not begun, or the last ones once every one has. */
 function shownOf(gameweeks: readonly LeagueGameweek[], now: number): readonly LeagueGameweek[] {
-  const next = gameweeks.findIndex(({ deadline }) => !isLocked(deadline, now));
-  const from = next === -1 ? gameweeks.length - GAMEWEEKS_SHOWN : next;
+  const next = nextByDeadlines(gameweeks, ({ deadline }) => deadline, now);
+  const from = next === undefined ? gameweeks.length - GAMEWEEKS_SHOWN : gameweeks.indexOf(next);
   return gameweeks.slice(Math.max(0, from), Math.max(0, from) + GAMEWEEKS_SHOWN);
 }
 
@@ -119,13 +118,13 @@ export function DraftWidget({
     <Panel title={draftWidgetTitle}>
       <dl>
         {facts.map(([label, value]) => (
-          <div key={label} className={ROW}>
+          <div key={label} className={PANEL_FACT_ROW}>
             <dt className="grow font-bold">{label}</dt>
             <dd>{value}</dd>
           </div>
         ))}
       </dl>
-      <p className={ROW}>
+      <p className={PANEL_FACT_ROW}>
         {inCurrentLeague && (
           <Link to={DRAFT_PATH} className="inline-flex min-h-tap items-center lg:min-h-0">
             {draftRoomWords}
@@ -148,11 +147,11 @@ export function InReviewWidget({ leagueId, seam, inCurrentLeague }: { leagueId: 
   return (
     <Panel title={inReviewWidgetTitle}>
       <ul>
-        {trades.length === 0 && <li className={`${ROW} text-muted`}>{noneInReviewWords}</li>}
+        {trades.length === 0 && <li className={`${PANEL_FACT_ROW} text-muted`}>{noneInReviewWords}</li>}
         {trades.map(({ offerId, fromTeamName, toTeamName, reviewEndsAt, opens }) => {
           const between = tradeInReviewWords(fromTeamName, toTeamName);
           return (
-            <li key={offerId} className={ROW}>
+            <li key={offerId} className={PANEL_FACT_ROW}>
               <span className="grow font-bold">
                 {opens && inCurrentLeague ? (
                   <Link {...offerLink(offerId)} className="inline-flex min-h-tap items-center lg:min-h-0">
@@ -168,7 +167,7 @@ export function InReviewWidget({ leagueId, seam, inCurrentLeague }: { leagueId: 
         })}
       </ul>
       {inCurrentLeague && (
-        <p className={ROW}>
+        <p className={PANEL_FACT_ROW}>
           <Link to={TRADES_PATH} className="inline-flex min-h-tap items-center lg:min-h-0">
             {tradesLinkWords}
           </Link>
@@ -188,7 +187,7 @@ export function RoundTwoWidget({ leagueId, seam }: { leagueId: Id<"leagues">; se
         {snakeOrder(order.teams, 2)
           .slice(order.teams.length)
           .map(({ teamId, name }, place) => (
-            <li key={teamId} className={ROW}>
+            <li key={teamId} className={PANEL_FACT_ROW}>
               <span className="w-4 tabular-nums">{place + 1}</span>
               <span className="font-bold">{name}</span>
             </li>

@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
 import { slotPosition } from "../lineup/pitchShape";
+import { cardLinesIn } from "../positions/playerLines";
 import { positionListFrom } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
 import { rankOfPlayer } from "./cardPoints";
@@ -8,7 +9,7 @@ import { currentScoutingPlayersOf } from "../scouting/playersList";
 import { checkScoutingPlayersHeld } from "../scouting/scoutingPlayers";
 import { shownSeasonPoints } from "../scouting/shownSeasonPoints";
 import { memberOf } from "../shared/leagueAccess";
-import { currentClubs } from "../shared/players";
+import { currentClubs } from "../football/clubs/players";
 
 // His rank at the position the card's switch is on (spec/12 S12.1; Craig, 9 Nov 2026, on #1027:
 // "ranked by base points this season against every player holding that position (owned or free),
@@ -38,9 +39,12 @@ export const atPosition = query({
     if (players.length === 0) await checkScoutingPlayersHeld(ctx);
     const how = await howPositionsCount(ctx, leagueId);
     const { pointsOf } = await shownSeasonPoints(ctx, leagueId);
-    const points = players
-      .filter((player) => positionListFrom(player.positions, how).includes(position))
-      .map(({ code }) => ({ code, points: pointsOf(code, [position]) }));
+    const lineOf = await cardLinesIn(ctx, leagueId);
+    const points = await Promise.all(
+      players
+        .filter((player) => positionListFrom(player.positions, how).includes(position))
+        .map(async ({ code }) => ({ code, points: pointsOf(code, [position], await lineOf(code)) })),
+    );
     return { place: rankOfPlayer(points, playerCode), of: points.length };
   },
 });

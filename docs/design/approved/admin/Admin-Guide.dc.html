@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin, Guide: Admin-Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;600;700&amp;family=Archivo:wdth,wght@125,800&amp;display=swap">
+<style>
+body{margin:0;background:#111214}
+a{color:#ffffff;text-decoration:none}a:hover{text-decoration:underline;text-decoration-color:#6bfdfa}
+button,select,input{font-family:inherit;font-size:13px;border-radius:0}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #6bfdfa;outline-offset:2px}
+.disp{font-family:'Archivo','Archivo Narrow',sans-serif;font-weight:800;font-stretch:125%}
+.fig{color:#ffe600;font-weight:700}
+.soft{color:#caced4}
+.muted{color:#a1a5ab}
+.ev{color:#ff9b3d}
+.chip{display:inline-block;min-width:30px;padding:0 3px;box-sizing:border-box;text-align:center;font-size:11px;line-height:16px;font-weight:700}
+.panel{background:rgba(26,27,31,0.84);box-shadow:inset 0 1px 0 #34363c}
+.plate{background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;height:36px;display:flex;align-items:center;gap:8px;padding:0 12px}
+.plate h2{margin:0;font-size:15px;font-weight:700}
+.plate .aside{margin-left:auto;color:#caced4}
+.tb{width:100%;border-collapse:collapse;table-layout:fixed}
+.tb th{text-align:left;font-weight:600;padding:0 12px;height:24px;background:#caced4;color:#111214;white-space:nowrap}
+.tb td{padding:0 12px;height:28px;box-shadow:inset 0 -1px 0 #111214;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.line{display:flex;align-items:center;gap:12px;min-height:28px;padding:0 12px;box-shadow:inset 0 -1px 0 #111214}
+.body{padding:12px;display:flex;flex-direction:column;gap:8px}
+.well{display:inline-flex;align-items:center;height:32px;padding:0 10px;box-sizing:border-box;background:#050608;box-shadow:inset 0 2px 0 #050608,inset 0 -2px 0 #34363c,0 0 0 1px #caced4;color:#ffffff;border:0}
+.num{width:56px;text-align:right}
+.sec{height:32px;padding:0 12px;background:#2a1f86;border:1px solid #caced4;color:#ffffff}
+.act{height:32px;padding:0 16px;background:#ffffff;color:#111214;border:0;box-shadow:inset 0 2px 0 #ffffff,inset 0 -2px 0 #b9bcc4;font-weight:600}
+.x{width:28px;height:28px;background:none;border:0;color:#caced4;font-size:15px}
+.field{display:flex;align-items:center;gap:8px}
+.field label{flex:1 1 auto;color:#caced4}
+.seg{display:flex}
+.seg button{height:44px;padding:0 12px;border:0;border-left:1px solid #110a4a;background:#2a1f86;box-shadow:inset 0 2px 0 #6a5fe0,inset 0 -2px 0 #110a4a;color:#caced4}
+.seg button[aria-checked="true"]{background:#111214;box-shadow:inset 0 2px 0 #110a4a,inset 0 -2px 0 #6a5fe0;color:#ffffff;font-weight:600}
+.flt{display:flex;box-shadow:inset 0 -1px 0 #34363c}.flt a{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;color:#caced4;border-right:1px solid #111214}.flt a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
+.flt{display:flex;box-shadow:inset 0 -1px 0 #34363c}.flt a{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;color:#caced4;border-right:1px solid #111214}.flt a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
+.swatch{width:20px;height:20px;display:inline-block;box-shadow:0 0 0 1px #caced4}
+</style>
+</helmet>
+<div style="width: 1440px; box-sizing: border-box; background-color: #111214; background-image: radial-gradient(ellipse 90% 60% at 50% 0%, rgba(70, 96, 84, 0.22), rgba(70, 96, 84, 0) 70%); font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 13px; line-height: 20px; color: #ffffff; font-variant-numeric: tabular-nums; padding-bottom: 16px">
+
+<header style="background: #173a94; box-shadow: inset 0 2px 0 #4a6cc8, inset 0 -2px 0 #001a5e; display: flex; align-items: stretch; min-height: 44px; padding: 0 16px">
+  <div class="disp" style="display: flex; align-items: center; font-size: 15px; padding-right: 16px">Draft Manager</div>
+  <button style="display: flex; align-items: center; gap: 8px; background: none; border: 0; border-left: 1px solid #001a5e; border-right: 1px solid #001a5e; color: #ffffff; padding: 0 12px"><span class="soft">League:</span><span style="font-weight: 600">Tim Hortons Pro League</span></button>
+  <nav aria-label="Main" style="display: flex; align-items: stretch">
+    <sc-for list="{{ menu }}" as="m" hint-placeholder-count="8">
+      <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #caced4; border-right: 1px solid #001a5e; font-size: 15px">{{m.name}}<sc-if value="{{ m.count }}" hint-placeholder-val="{{ false }}"><span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-size: 13px; font-weight: 700; padding: 0 5px; line-height: 18px">{{m.count}}</span></sc-if></a>
+    </sc-for>
+  </nav>
+  <div style="margin-left: auto; display: flex; align-items: center; gap: 12px">
+    <button style="height: 32px; padding: 0 16px; background: #ffffff; color: #111214; border: 0; box-shadow: inset 0 2px 0 #ffffff, inset 0 -2px 0 #b9bcc4; font-size: 15px; font-weight: 600">Continue</button>
+    <button style="background: none; border: 0; color: #ffffff">Sign out</button>
+  </div>
+</header>
+
+<main style="padding: 8px 16px 0">
+  <div style="background: #2a1f86; box-shadow: inset 0 2px 0 #6a5fe0, inset 0 -2px 0 #110a4a; display: flex; align-items: stretch; min-height: 52px; padding-left: 16px">
+    <h1 class="disp" style="margin: 0 24px 0 0; font-size: 26px; line-height: 32px; align-self: center">Admin dashboard</h1>
+    <nav aria-label="Admin dashboard" style="display: flex">
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Positions <span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">7</span></a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Clubs <span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">1</span></a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Matches</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Dubious goals <span style="margin-left: 6px; background: #ff9b3d; color: #111214; font-weight: 700; padding: 0 5px; line-height: 18px">6</span></a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Feeds</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Feedback</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a">Availability</a>
+      <a href="#" aria-current="page" style="display: flex; align-items: center; padding: 0 16px; font-weight: 600; border-left: 1px solid #110a4a; box-shadow: inset 0 -3px 0 #6bfdfa">Guide</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 16px; color: #caced4; border-left: 1px solid #110a4a; border-right: 1px solid #110a4a">Settings</a>
+    </nav>
+  </div>
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) 520px; column-gap: 8px; align-items: start; margin-top: 8px">
+    <section aria-label="Sections and entries" style="background: rgba(26, 27, 31, 0.84); box-shadow: inset 0 1px 0 #34363c">
+      <div class="plate"><h2>Sections and entries</h2><span class="aside">What managers see in the Guide, in this order</span></div>
+      <div style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; background: #1f2026; box-shadow: inset 0 -1px 0 #111214"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M1 0 L7 4 L1 8 Z" fill="#caced4"></path></svg><span style="font-weight: 700">The basics</span><span style="color: #a1a5ab">4 entries</span><span style="margin-left: auto; display: flex; gap: 6px; align-items: center"><button style="height: 26px; padding: 0 8px; background: none; border: 1px solid #6b6e75; color: #6b6e75; font-size: 12px" disabled>Up</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Down</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Rename</button><span style="color: #a1a5ab; width: 210px; text-align: right">Remove or move its entries first</span></span></div><div style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; background: #1f2026; box-shadow: inset 0 -1px 0 #111214"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M0 1 L8 1 L4 7 Z" fill="#caced4"></path></svg><span style="font-weight: 700">Tactics</span><span style="color: #a1a5ab">7 entries</span><span style="margin-left: auto; display: flex; gap: 6px; align-items: center"><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Up</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Down</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Rename</button><span style="color: #a1a5ab; width: 210px; text-align: right">Holds the formations, so it stays</span></span></div><div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 32px; background: #050608; box-shadow: inset 3px 0 0 #6bfdfa, inset 0 -1px 0 #111214"><a href="#" style="font-weight: 600">Roles</a><span style="color: #a1a5ab"></span><span style="margin-left: auto; display: flex; gap: 6px; align-items: center"><button style="height: 26px; padding: 0 8px; background: none; border: 1px solid #6b6e75; color: #6b6e75; font-size: 12px" disabled>Up</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Down</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Move to ▾</button></span></div><div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 32px; background: transparent; box-shadow: inset 0 -1px 0 #111214"><a href="#" style="font-weight: 400">Runs</a><span style="color: #a1a5ab"></span><span style="margin-left: auto; display: flex; gap: 6px; align-items: center"><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Up</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Down</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Move to ▾</button></span></div><div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 32px; background: transparent; box-shadow: inset 0 -1px 0 #111214"><a href="#" style="font-weight: 400">Stars</a><span style="color: #a1a5ab"></span><span style="margin-left: auto; display: flex; gap: 6px; align-items: center"><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Up</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Down</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Move to ▾</button></span></div><div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 32px; background: transparent; box-shadow: inset 0 -1px 0 #111214"><a href="#" style="font-weight: 400">Team instructions</a><span style="color: #a1a5ab"></span><span style="margin-left: auto; display: flex; gap: 6px; align-items: center"><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Up</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Down</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Move to ▾</button></span></div><div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 32px; background: transparent; box-shadow: inset 0 -1px 0 #111214"><a href="#" style="font-weight: 400">Quick Pick</a><span style="color: #a1a5ab"></span><span style="margin-left: auto; display: flex; gap: 6px; align-items: center"><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Up</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Down</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Move to ▾</button></span></div><div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 32px; background: transparent; box-shadow: inset 0 -1px 0 #111214"><a href="#" style="font-weight: 400">Formations</a><span style="color: #a1a5ab">24 entries</span><span style="margin-left: auto; display: flex; gap: 6px; align-items: center"><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Up</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Down</button><span style="color: #a1a5ab; width: 118px; text-align: right">Follows formations</span></span></div><div style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px 0 32px; background: transparent; box-shadow: inset 0 -1px 0 #111214"><a href="#" style="font-weight: 400">Classic sides</a><span style="color: #a1a5ab">7 entries</span><span style="margin-left: auto; display: flex; gap: 6px; align-items: center"><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Up</button><button style="height: 26px; padding: 0 8px; background: none; border: 1px solid #6b6e75; color: #6b6e75; font-size: 12px" disabled>Down</button><span style="color: #a1a5ab; width: 118px; text-align: right">Follows formations</span></span></div><div style="padding: 6px 12px 6px 32px; box-shadow: inset 0 -1px 0 #111214"><button style="background: none; border: 0; padding: 0; color: #ffffff; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer">+ Add an entry to Tactics</button></div><div style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; background: #1f2026; box-shadow: inset 0 -1px 0 #111214"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M1 0 L7 4 L1 8 Z" fill="#caced4"></path></svg><span style="font-weight: 700">Matchday</span><span style="color: #a1a5ab">5 entries</span><span style="margin-left: auto; display: flex; gap: 6px; align-items: center"><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Up</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Down</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Rename</button><span style="color: #a1a5ab; width: 210px; text-align: right">Remove or move its entries first</span></span></div><div style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; background: #1f2026; box-shadow: inset 0 -1px 0 #111214"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M1 0 L7 4 L1 8 Z" fill="#caced4"></path></svg><span style="font-weight: 700">Between gameweeks</span><span style="color: #a1a5ab">6 entries</span><span style="margin-left: auto; display: flex; gap: 6px; align-items: center"><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Up</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Down</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Rename</button><span style="color: #a1a5ab; width: 210px; text-align: right">Remove or move its entries first</span></span></div><div style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; background: #1f2026; box-shadow: inset 0 -1px 0 #111214"><svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M1 0 L7 4 L1 8 Z" fill="#caced4"></path></svg><span style="font-weight: 700">Draft day</span><span style="color: #a1a5ab">empty</span><span style="margin-left: auto; display: flex; gap: 6px; align-items: center"><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Up</button><button style="height: 26px; padding: 0 8px; background: none; border: 1px solid #6b6e75; color: #6b6e75; font-size: 12px" disabled>Down</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Rename</button><button style="height: 26px; padding: 0 8px; background: #2a1f86; border: 1px solid #caced4; color: #ffffff; font-size: 12px">Remove section</button></span></div>
+      <div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px"><span class="well" style="width: 280px; color: #a1a5ab">New section's name</span><button class="sec">Add a section</button></div>
+    </section>
+    <section aria-label="Roles" style="background: rgba(26, 27, 31, 0.84); box-shadow: inset 0 1px 0 #34363c">
+      <div class="plate"><h2>Roles</h2><span class="aside">Tactics</span></div>
+      <div class="body">
+        <div class="field"><label>Title</label><span class="well" style="width: 360px">Roles</span></div>
+        <div class="field"><label>Section</label><span class="well" style="width: 360px; justify-content: space-between">Tactics<span>▾</span></span></div>
+        <span style="color: #caced4">Text</span>
+        <div class="well" style="display: block; height: 260px; padding: 8px 10px; line-height: 20px; white-space: pre-wrap; overflow: hidden">A role is what you tell a starter to do in his slot. It moves his points on top of his base points: +1 at each of up to three bars of the role's bonus stats, and −1 at each of up to three bars of its one bad action, so 3 points either way at most, a match. A role never costs points for doing something good.
+
+Each slot offers only the roles that fit it, and a player dropped into a slot starts on the role he has the most stars for. Change a starter's role on his role card: tap his role on the pitch or in the squad list.
+
+Every role has a run, where he goes on the pitch. A run never changes points.</div>
+        <span style="color: #a1a5ab">Plain text. Wrap a word in [Rules] to link the reader's league rules.</span>
+        <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px"><button class="act">Save</button><span style="color: #a1a5ab">Managers see it as soon as you save</span><button class="sec" style="margin-left: auto">Remove entry</button></div>
+      </div>
+    </section>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":420}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const menu = ['Home', 'My team', 'Matchup', 'Table', 'Scouting', 'Trades', 'Football', 'Mail'].map((name) => ({ name, count: name === 'Mail' ? 3 : false }));
+    const AREA = { GK: ['#e3cf98', '#111214'], CB: ['#2f6bd8', '#ffffff'], FB: ['#2f6bd8', '#ffffff'], WB: ['#2f6bd8', '#ffffff'], CDM: ['#4e6b45', '#ffffff'], CM: ['#41c3ae', '#111214'], WM: ['#41c3ae', '#111214'], CAM: ['#9a3db8', '#ffffff'], W: ['#9a3db8', '#ffffff'], SS: ['#f28c8c', '#111214'], ST: ['#f28c8c', '#111214'] };
+    const chips = (list) => list ? list.split('/').map((pos) => ({ pos, bg: AREA[pos][0], ink: AREA[pos][1] })) : [];
+const settings = [
+      { label: 'Stat corrections, hours after full time', value: '1' },
+      { label: 'Dubious goals lock, hours after full time', value: '3' },
+      { label: 'Scouts per team', value: '3' },
+      { label: 'Matchday mode, hours before the first kick-off', value: '3' },
+      { label: 'Matchday mode, hours after the last whistle', value: '2' }
+    ];
+    return { menu, settings };
+  }
+}
+</script>
+</body>
+</html>

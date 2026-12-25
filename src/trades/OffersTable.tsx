@@ -1,13 +1,16 @@
 import { Fragment, type ReactNode } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
+import { TERM_ENTRIES } from "../guide/paths";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
-import { noTimeYet } from "./OfferParts";
+import { GuideTerm } from "../ui/GuideTerm";
+import { noTimeYet } from "../ui/OfferParts";
+import { TradedSide } from "../ui/TradedPlayer";
 import { closesOf, OFFER_GROUPS, type OfferSides } from "./offerSides";
 import type { ScreenOffer, TradeToReview } from "./seam";
-import { TradedSide } from "./TradedPlayer";
 import {
   betweenWords,
   groupWords,
+  inReviewGroupWords,
   offersColumns,
   offersTableLabel,
   reviewerWords,
@@ -17,8 +20,9 @@ import {
   youWords,
 } from "./words";
 
-// The Offers tab's table (#383; docs/design/approved/trades): the trades the manager reviews To
-// review first (Craig, 10 Nov 2026), then his offers To you, From you and In review. Split from
+// The Offers tab's table (#383; docs/design/approved/trades): the trades the manager checks first
+// (Craig, 10 Nov 2026), then his offers in Your reply, Sent and With the commissioner (or With the
+// league, under a league vote). Split from
 // OffersPage.tsx.
 
 type Column = keyof typeof offersColumns;
@@ -65,7 +69,15 @@ export function OffersTable({
             if (inGroup.length === 0) return null;
             return (
               <Fragment key={group}>
-                <GroupHead>{groupWords[group]}</GroupHead>
+                <GroupHead>
+                  {group === "inReview" ? (
+                    <GuideTerm entry={TERM_ENTRIES.tradeReview} className="text-inherit">
+                      {inReviewGroupWords(inGroup[0].offer.reviewer)}
+                    </GuideTerm>
+                  ) : (
+                    groupWords[group]
+                  )}
+                </GroupHead>
                 {inGroup.map((row) => (
                   <OfferRow
                     key={row.offer.offerId}
@@ -83,7 +95,7 @@ export function OffersTable({
   );
 }
 
-function GroupHead({ children }: { children: string }) {
+function GroupHead({ children }: { children: ReactNode }) {
   return (
     <tr className="border-t border-panel-rule">
       <th

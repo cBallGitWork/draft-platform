@@ -1,11 +1,19 @@
 import { v, type Infer } from "convex/values";
+import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
-import { mutation, query, type MutationCtx } from "../_generated/server";
-import { matchWords } from "../mail/letterWords";
+import { internalMutation, mutation, query, type MutationCtx } from "../_generated/server";
+import { hasBegun } from "../gameweekScorer/gameweekScores";
+import { checkEveryLeagueSoon } from "../leagues/leagueChecks";
+import { lineupsInGameweek } from "../lineup/lineups";
+import { recordEvent } from "../mail/letters";
+import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague, takeShown } from "../shared/cappedRead";
-import { byKickoff, fixtureByCode, gameweekFixtures } from "../shared/fixtures";
-import { adminOf, refuse } from "../shared/leagueAccess";
-import { clubsByCode, type Clubs } from "../shared/players";
+import { byKickoff, fixtureByCode, gameweekFixtures, matchName } from "../football/matches/fixtures";
+import { adminOf, refuse, teamsOf } from "../shared/leagueAccess";
+import { clubsByCode } from "../football/clubs/players";
+import { refuseTestGameweeks } from "../shared/testGameweeks";
+import { askToStoreFinalGameweeks } from "../stats/gameweekFinals";
+import { matchRecordsOf } from "../stats/matchRecordReads";
 import { repriceMatches } from "../stats/seasonPointsMoves";
 import { followKickoffs } from "../scoring/patchKickoffs";
 import { recordPassedDeadlines } from "./deadlineRecorder";
@@ -24,8 +32,9 @@ import { isGameweek, noSuchGameweek } from "./usedGameweeks";
 // The deadline follows the gameweek's first kickoff as it stands (Craig, 12 Nov 2026, on #1417:
 // "Deadline follows the match"), and a passed one stays where it fell (S05.25); the admin is
 // warned when the move puts a deadline in the past or before the gameweek before ends. His moves
-// are logged where only he sees them (spec/15). He does both on his dashboard's Move a match panel
-// (src/admin/MatchMovePanels.tsx), or from the CLI (docs/setup.md).
+// are logged where only he sees them, and a league whose points one changes gets a Mail letter
+// (spec/15). He does both on his dashboard's Move a match panel
+// (src/admin/matchesTab/MatchesTab.tsx), or from the CLI (docs/setup.md).
 
 /** Why a move is refused, as the admin is told it. */
 export const matchMoveRefusals = {
@@ -46,41 +55,92 @@ export const MATCH_MOVE_LOG_SHOWN = 100;
 /** Moves the match to `gameweek` and keeps it there whatever the feed then says, or, with
  *  `gameweek` null, clears his move, so it goes back to the gameweek the window rule gives it:
  *  none for a postponed match the feed puts in no round.
+ *  Refused into or out of a gameweek test mode has finished (spec/20 S20.47).
  *  Returns any warnings about the deadline the match is now the first kickoff of. */
 export const move = mutation({
   args: { fixtureCode: v.number(), gameweek: v.union(v.number(), v.null()) },
   returns: v.object({ warnings: v.array(v.string()) }),
   handler: async (ctx, { fixtureCode, gameweek }) => {
-    await adminOf(ctx);
+    const by = await adminOf(ctx);
     const match = (await fixtureByCode(ctx, fixtureCode)) ?? refuse(matchMoveRefusals.noMatch);
     if (match.droppedAt !== undefined) refuse(matchMoveRefusals.dropped);
     if (gameweek !== null) {
       const count = await seasonGameweekCount(ctx);
       if (!isGameweek(gameweek, count)) refuse(noSuchGameweek(gameweek, count));
     }
-    // Before any deadline moves, as the football sync does (deadlineRecorder.ts, #150).
-    await recordPassedDeadlines(ctx);
-    const now = Date.now();
     const held = await moveOf(ctx, fixtureCode);
     // Unmoved, the match sits where the last sync's window rule put it; moved, his move keeps that.
     const unmoved = held === null ? match.gameweek : held.unmoved;
     const to = gameweek ?? unmoved;
+    await refuseTestGameweeks(ctx, [match.gameweek, to]);
+    // Before any deadline moves, as the football sync does (deadlineRecorder.ts, #150).
+    await recordPassedDeadlines(ctx);
+    const now = Date.now();
     const before = await scheduledMatches(ctx);
     if (held !== null) await ctx.db.delete("matchMoves", held._id);
-    if (gameweek !== null) await ctx.db.insert("matchMoves", { fixtureCode, gameweek, unmoved, movedAt: now });
+    if (gameweek !== null) await ctx.db.insert("matchMoves", { competition: PREMIER_LEAGUE, fixtureCode, gameweek, unmoved, movedAt: now });
     await ctx.db.insert("matchMoveLog", { fixtureCode, from: match.gameweek, to: gameweek, at: now });
-    if (to !== match.gameweek) {
-      await ctx.db.patch("fixtures", match._id, { gameweek: to });
-      await keepGameweekKickoffs(ctx, [match.gameweek, to]);
-      await repriceMatches(ctx, [match]);
-      // A waiting patch follows its gameweek's first kickoff (patchKickoffs.ts, #901).
-      await followKickoffs(ctx, now);
-    }
-    return { warnings: to === null ? [] : await deadlineWarnings(ctx, to, before, now) };
+    if (to === match.gameweek) return { warnings: [] };
+    await ctx.db.patch("fixtures", match._id, { gameweek: to });
+    await keepGameweekKickoffs(ctx, [match.gameweek, to]);
+    await repriceMatches(ctx, [match]);
+    // A waiting patch follows its gameweek's first kickoff (patchKickoffs.ts, #901).
+    await followKickoffs(ctx, now);
+    // Before a deadline the move puts in the past is recorded, when it would no longer read as moved.
+    const warnings = to === null ? [] : await deadlineWarnings(ctx, to, before, now);
+    // Recorded again, so the deadline alarm is set for the deadline moved, or it is recorded now
+    // where it is already past; and every league's waivers and offers are looked at again (#2417).
+    await recordPassedDeadlines(ctx);
+    await checkEveryLeagueSoon(ctx);
+    // The gameweek he takes the last unlocked match from is now final (S05.54).
+    await askToStoreFinalGameweeks(ctx, [match.gameweek, to]);
+    await tellLeagues(ctx, match, to, by);
+    return { warnings };
   },
 });
 
 const gameweekOrNone = v.union(v.number(), v.null());
+
+/** Asks each league to file its letter on a played match's move from its gameweek to `to`, each in
+ *  its own transaction (#1558). One with no records has no points to move. */
+async function tellLeagues(ctx: MutationCtx, match: Doc<"fixtures">, to: number | null, by: string): Promise<void> {
+  const playerCodes = (await matchRecordsOf(ctx, match.code, "whose points its move changes")).map(({ playerCode }) => playerCode);
+  if (playerCodes.length === 0) return;
+  const args = { fixtureCode: match.code, matchName: await matchName(clubsByCode(ctx), match), from: match.gameweek, to, by, playerCodes };
+  for (const league of await everyLeague(ctx, "so some wouldn't hear that a match's points moved")) {
+    await ctx.scheduler.runAfter(0, internal.gameweeks.matchMoves.tellLeague, { leagueId: league._id, ...args });
+  }
+}
+
+/** The league's letter on a match moved `from` one gameweek `to` another (spec/15): filed only where
+ *  its points change, one of the match's players being in a team's lineup in either, once begun. */
+export const tellLeague = internalMutation({
+  args: {
+    leagueId: v.id("leagues"),
+    fixtureCode: v.number(),
+    matchName: v.string(),
+    from: gameweekOrNone,
+    to: gameweekOrNone,
+    /** The admin, by email. */
+    by: v.string(),
+    playerCodes: v.array(v.number()),
+  },
+  returns: v.null(),
+  handler: async (ctx, { leagueId, fixtureCode, matchName, from, to, by, playerCodes }) => {
+    const league = await ctx.db.get("leagues", leagueId);
+    if (league === null) return null;
+    const played = new Set(playerCodes);
+    const teamIds = (await teamsOf(ctx, leagueId)).map(({ _id }) => _id);
+    for (const gameweek of [from, to]) {
+      if (gameweek === null || !(await hasBegun(ctx, league, gameweek))) continue;
+      const lineups = [...(await lineupsInGameweek(ctx, leagueId, teamIds, gameweek)).values()];
+      if (!lineups.some(({ starters, bench }) => bench.some((code) => played.has(code)) || starters.some(({ playerCode }) => played.has(playerCode)))) continue;
+      await recordEvent(ctx, leagueId, by, { kind: "matchMoved", fixtureCode, matchName, from, to });
+      break;
+    }
+    return null;
+  },
+});
 
 const gameweekMatch = v.object({
   fixtureCode: v.number(),
@@ -106,7 +166,7 @@ export const gameweekMatches = query({
     return Promise.all(
       matches.map(async (fixture) => {
         const held = await moveOf(ctx, fixture.code);
-        return { fixtureCode: fixture.code, match: await nameOf(clubs, fixture), kickoff: fixture.kickoff, move: held === null ? null : { unmoved: held.unmoved } };
+        return { fixtureCode: fixture.code, match: await matchName(clubs, fixture), kickoff: fixture.kickoff, move: held === null ? null : { unmoved: held.unmoved } };
       }),
     );
   },
@@ -126,21 +186,15 @@ export const log = query({
     const { rows, more } = await takeShown(ctx.db.query("matchMoveLog").withIndex("by_at").order("desc"), MATCH_MOVE_LOG_SHOWN);
     const named = await Promise.all(
       rows.map(async ({ fixtureCode, from, to, at }) => {
-        // A logged match was held when he moved it, and a match is never deleted (shared/fixtures.ts).
+        // A logged match was held when he moved it, and a match is never deleted (football/matches/fixtures.ts).
         const fixture = await fixtureByCode(ctx, fixtureCode);
         if (fixture === null) throw new Error(`Logged match ${fixtureCode} is no longer held`);
-        return { fixtureCode, match: await nameOf(clubs, fixture), from, to, at };
+        return { fixtureCode, match: await matchName(clubs, fixture), from, to, at };
       }),
     );
     return { rows: named, more };
   },
 });
-
-/** "Home v Away", by the clubs' names. */
-async function nameOf(clubs: Clubs, fixture: Doc<"fixtures">): Promise<string> {
-  const [home, away] = await Promise.all([clubs(fixture.homeClubCode), clubs(fixture.awayClubCode)]);
-  return matchWords(home.name, away.name);
-}
 
 /** The warnings for `gameweek`'s deadline in each league where the move changed it: now already
  *  past, or before the gameweek before's last kickoff. */

@@ -1,16 +1,18 @@
-import { Placeholder } from "../ui/Placeholder";
+import type { HisFlag } from "../shared/words";
+import { StatusChip } from "../ui/StatusChip";
 import type { TeamSquad } from "./seam";
 import {
   difficultyNotRatedWords,
+  chipWords,
   figureWords,
   nextFixtureLong,
   nextFixtureShort,
   noFigureWords,
   noKickoffWords,
   noNextFixtureWords,
-  noPointsWords,
+  notPlayingLabel,
+  notPlayingWords,
   shortThenLongName,
-  statusNotSettledLabel,
   whenWords,
 } from "./words";
 
@@ -18,26 +20,29 @@ import {
 
 type Row = TeamSquad["players"][number];
 
-/** Whether FPL holds a doubt about him, as his row has it: only then does he get a status chip. */
-export const inDoubt = (player: Doubted) => player?.chanceOfPlaying != null;
-
-/** His row, where one is held, for whether FPL doubts him. */
-type Doubted = Pick<Row, "chanceOfPlaying"> | null | undefined;
-
-/** His status chip's placeholder while FPL holds a doubt about him, until it is settled which
- *  statuses each chip reads (to-grill: Status chips' data); `className` sizes and places it. */
-export function StatusMark({ player, className }: { player: Doubted; className: string }) {
-  return inDoubt(player) ? <Placeholder label={statusNotSettledLabel} className={className} /> : null;
+/** A player panel's line on a man out, doubtful or with no game, his chip and its words (S12.8,
+ *  S05.58); none for one who can play. */
+export function StatusLine({ player }: { player: HisFlag }) {
+  const words = chipWords(player);
+  if (words === null) return null;
+  return (
+    <p className="flex items-center gap-2 px-3 py-1">
+      {/* A doubt's chip is a word, so it needs the room; a cross or a card is square. */}
+      <StatusChip flag={player} className={`h-5 shrink-0 ${player.availability === "doubtful" ? "w-10" : "w-5"}`} />
+      <span>{words}</span>
+    </p>
+  );
 }
 
-/** A points figure in bold; none yet is a muted dash, saying why on hover. */
-export function PointsCell({ className, points }: { className: string; points: number | null }) {
-  return points === null ? (
-    <td title={noPointsWords} className={`${className} text-muted`}>
-      {noFigureWords}
-    </td>
-  ) : (
-    <td className={`${className} font-bold text-figure`}>{figureWords(points)}</td>
+/** The tag after the name of a man with no recent minutes (spec/05 `S05.83`): a square solid chip
+ *  in the no-game grey, its long words on hover and for screen readers; none for one playing. */
+export function NotPlayingTag({ player }: { player: { notPlaying: boolean } }) {
+  if (!player.notPlaying) return null;
+  return (
+    <span title={notPlayingLabel} className="ml-1 inline-block bg-form-drawn px-1 font-bold whitespace-nowrap text-ground">
+      <span aria-hidden="true">{notPlayingWords}</span>
+      <span className="sr-only">{notPlayingLabel}</span>
+    </span>
   );
 }
 
@@ -49,19 +54,22 @@ export function Figure({ points, words = figureWords }: { points: number | null 
 }
 
 /** His club's next matches, each a cell whose fill waits for fixture difficulty (the README's
- *  placeholders), so it is the placeholder's outline round the match. */
-export function NextMatches({ matches }: { matches: Row["nextFixtures"] }) {
+ *  placeholders), so it is the placeholder's outline round the match. `none` says why there are
+ *  none, on hover; `fills` draws each the height of its table row on the desk (the approved Tactics
+ *  picture). */
+export function NextMatches({ matches, none = noNextFixtureWords, fills = false }: { matches: readonly MarkedMatch[]; none?: string; fills?: boolean }) {
   if (matches.length === 0) {
     return (
-      <span title={noNextFixtureWords} className="text-muted">
+      <span title={none} className={`text-muted ${fills ? "lg:px-2" : ""}`}>
         {noFigureWords}
       </span>
     );
   }
   return (
     <span className="flex gap-px">
-      {matches.map((match) => (
-        <MatchMark key={match.kickoff} match={match} />
+      {/* By place, as neither match of a double gameweek may have a kickoff yet. */}
+      {matches.map((match, index) => (
+        <MatchMark key={index} match={match} fills={fills} />
       ))}
     </span>
   );
@@ -69,15 +77,15 @@ export function NextMatches({ matches }: { matches: Row["nextFixtures"] }) {
 
 type MarkedMatch = { opponent: Row["club"]; home: boolean; kickoff: number | null };
 /** The words a match mark shows: "IPS (A)". */
-export const matchMarkShort = (match: Pick<MarkedMatch, "opponent" | "home">) => nextFixtureShort(match.opponent.shortName, match.home);
+const matchMarkShort = (match: Pick<MarkedMatch, "opponent" | "home">) => nextFixtureShort(match.opponent.shortName, match.home);
 
 /** One of his club's matches: the opponent's code and where, named in full in its hover. */
-export function MatchMark({ match }: { match: MarkedMatch }) {
+export function MatchMark({ match, fills = false }: { match: MarkedMatch; fills?: boolean }) {
   const short = matchMarkShort(match);
   const when = match.kickoff === null ? noKickoffWords : whenWords(match.kickoff);
   const long = `${nextFixtureLong(match.opponent.name, match.home, when)}, ${difficultyNotRatedWords}`;
   return (
-    <abbr title={long} aria-label={shortThenLongName({ short, long })} className="grow basis-0 border border-muted px-1 text-center whitespace-nowrap no-underline">
+    <abbr title={long} aria-label={shortThenLongName({ short, long })} className={`grow basis-0 border border-muted whitespace-nowrap no-underline ${fills ? "px-1.5 text-left font-semibold lg:py-0.5" : "px-1 text-center"}`}>
       {short}
     </abbr>
   );

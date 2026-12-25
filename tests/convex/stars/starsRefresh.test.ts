@@ -1,5 +1,6 @@
-import { beforeEach, expect, test, vi } from "vitest";
-import { internal } from "../../../convex/_generated/api";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { api, internal } from "../../../convex/_generated/api";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { DEFAULT_ROLES } from "../../../convex/lineup/roles";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { HOUR_MS } from "../../../convex/shared/time";
@@ -7,9 +8,12 @@ import { MATCH_RECORDS_MOST } from "../../../convex/stats/matchRecordReads";
 import { REFRESH_COMMAND } from "../../../convex/stars/starsRefresh";
 import { PLAYERS_PAGE } from "../../../convex/stats/matchRecords";
 import { UNSURE } from "../../../convex/stars/starsShape";
+import type { Position } from "../../../convex/positions/positionTables";
 import { pricedRole } from "../../support/convex/scoring.example";
 import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
 import { everyJobRuns, freshConvex, pendingJobs, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
+import { asAdmin } from "../../support/convex/positionsSync.harness";
+import { CENTRE_BACK, HOLDING, played, times } from "../../support/convex/positionStarts.harness";
 import { ARSENAL, insertPlayers } from "../../support/convex/footballRows.harness";
 import {
   BLANK,
@@ -30,6 +34,8 @@ import {
 
 // Stars kept up to date (#11, starsRefresh.ts): each player's points per match under each role
 // stored, then everyone ranked, as matches lock and as the site's scoring changes.
+
+type Admin = Awaited<ReturnType<typeof asAdmin>>;
 
 beforeEach(() => vi.useFakeTimers());
 
@@ -160,6 +166,48 @@ test("a player who loses every position drops his row on the next refresh", asyn
   expect((await starsRows(t)).has(STEADY.code)).toBe(false);
 });
 
+/** His positions as the admin's set, all he has. */
+const setPositions = (t: TestConvex, code: number, set: Position[]) =>
+  t.run(async (ctx) => {
+    const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+    await ctx.db.patch("playerPositions", row._id, { set });
+  });
+
+/** A good positions sync's run logged, and every job it starts run. */
+async function positionsSynced(t: TestConvex) {
+  await t.mutation(internal.football.feed.sportmonksPositionsSync.record, {
+    competition: PREMIER_LEAGUE,
+    trigger: "cron",
+    ranAt: Date.now(),
+    outcome: { ok: true, matchesRead: 0, matchesLeft: 0, startsAdded: 0, labelsReceived: 0, labelsChanged: 0, unknownFormations: [], unknownLabels: [] },
+  });
+  await everyJobRuns(t);
+}
+
+test("S05.67: a player placed only after his two matches locked shows “?” once the positions sync runs, never “—” (#2953)", async () => {
+  const t = freshConvex();
+  await holdStarsPlayers(t);
+  await setPositions(t, NEWCOMER.code, []);
+  await refreshEveryone(t);
+  expect((await starsRows(t)).has(NEWCOMER.code)).toBe(false);
+
+  await setPositions(t, NEWCOMER.code, ["ST"]);
+  await positionsSynced(t);
+
+  expect(await asOne(t, NEWCOMER.code)).toBe(UNSURE);
+});
+
+test("S05.67: a striker given centre-back after his matches locked is rated in defence too once the positions sync runs (#2953)", async () => {
+  const t = await rated();
+  await setPositions(t, STEADY.code, ["CB", "ST"]);
+
+  await positionsSynced(t);
+
+  const stars = await starsOf(t, STEADY.code);
+  expect([...stars.keys()]).toEqual(expect.arrayContaining([...DEFAULT_ROLES.CB.map((role) => `defence/${role.key}`), ...STRIKER_ROLES]));
+  expect([...stars.values()].every((each) => typeof each === "number")).toBe(true);
+});
+
 test("a match with records but no kickoff held is left out, said, and everyone else is still rated", async () => {
   const logged = silenceConsoleError();
   const t = freshConvex();
@@ -226,4 +274,73 @@ test("a refresh of everyone stopped part-way loses no row", async () => {
   await t.mutation(internal.stars.starsRefresh.refreshAll, { cursor: null });
 
   expect([...(await starsRows(t)).keys()].sort()).toEqual([...before.keys()].sort());
+});
+
+describe("S05.67 the admin changing positions has the stars follow at once, never the next morning's sync", () => {
+  const DEFENCE_ROLES = [...DEFAULT_ROLES.FB, ...DEFAULT_ROLES.CB].map((role) => `defence/${role.key}`);
+  const rolesOf = async (t: TestConvex, code: number) => [...(await starsOf(t, code)).keys()];
+
+  test("a position he sets is rated, and one he removes no longer is", async () => {
+    const t = await rated();
+    const admin = await asAdmin(t);
+
+    await admin.mutation(api.positions.playerPositions.setPosition, { code: STEADY.code, position: "CB" });
+    await everyJobRuns(t);
+    expect(await rolesOf(t, STEADY.code)).toEqual(expect.arrayContaining([...STRIKER_ROLES, ...DEFENCE_ROLES]));
+
+    await admin.mutation(api.positions.playerPositions.removePosition, { code: STEADY.code, position: "CB" });
+    await everyJobRuns(t);
+    expect(await rolesOf(t, STEADY.code)).toEqual(STRIKER_ROLES);
+  });
+
+  /** Steady's starts give him CB, waiting for the admin. */
+  const waitingAtCentreBack = (t: TestConvex) =>
+    t.run(async (ctx) => {
+      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", STEADY.code)).unique())!;
+      await ctx.db.patch("playerPositions", row._id, { starts: played(...times(CENTRE_BACK, 5)) });
+    });
+
+  test.each([
+    ["approving him", (admin: Admin) => admin.mutation(api.positions.playerPositions.approvePlayer, { code: STEADY.code })],
+    ["approving his club", (admin: Admin) => admin.mutation(api.positions.playerPositions.approveClub, { clubCode: ARSENAL.code })],
+    ["having starts count at once", (admin: Admin) => admin.mutation(api.positions.positionSettings.setApproveMode, { approveMode: "countAtOnce" })],
+  ])("%s rates the position his starts give him", async (_, act) => {
+    const t = await rated();
+    await waitingAtCentreBack(t);
+
+    await act(await asAdmin(t));
+    await everyJobRuns(t);
+
+    expect(await rolesOf(t, STEADY.code)).toEqual(expect.arrayContaining(DEFENCE_ROLES));
+  });
+
+  test("a shorter run elsewhere taking a position drops its roles", async () => {
+    const t = await rated();
+    const admin = await asAdmin(t);
+    await t.run(async (ctx) => {
+      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", STEADY.code)).unique())!;
+      await ctx.db.patch("playerPositions", row._id, { starts: played(...times(CENTRE_BACK, 5), ...times(HOLDING, 4)), approved: ["CB"] });
+    });
+    await refreshEveryone(t);
+    expect(await rolesOf(t, STEADY.code)).toEqual(expect.arrayContaining(DEFENCE_ROLES));
+
+    await admin.mutation(api.positions.positionSettings.setChangeThresholds, { flagAfter: 2, removeAfter: 4 });
+    await everyJobRuns(t);
+
+    expect(await rolesOf(t, STEADY.code)).toEqual(STRIKER_ROLES);
+  });
+
+  test("with no stars held yet it writes none, so the first lock still fills everyone's", async () => {
+    const t = freshConvex();
+    await holdStarsPlayers(t);
+    await (await asAdmin(t)).mutation(api.positions.playerPositions.setPosition, { code: STEADY.code, position: "CB" });
+    await everyJobRuns(t);
+
+    await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureCode: MATCHES[0] });
+    await everyJobRuns(t);
+
+    expect(await asOne(t, SCORER.code)).toBe(5);
+    // Not in that match: only everyone's refresh gives him a row.
+    expect((await starsRows(t)).has(NEWCOMER.code)).toBe(true);
+  });
 });

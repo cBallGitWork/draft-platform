@@ -10,7 +10,7 @@
 //
 // sportmonks-season.json and sportmonks-fixture.json (SM_REAL, sportmonksRealSeason,
 // sportmonksRealLiveRead) are real reads on the dev deployment on 10 Nov 2026 by
-// football/sportmonks/sportmonksRecording:read, during the international break, so no match was
+// football/feed/sportmonksRecording:read, during the international break, so no match was
 // live, and before the venue, coaches and sidelined includes were asked for. The season is cut to
 // three clubs (Celtic, Kilmarnock, St. Mirren), a few men of each squad, and rounds 13 to 15's
 // matches between them; the fixture is one whole `fixtures/multi` read with its includes, of
@@ -18,12 +18,14 @@
 //
 // Each set's season holds the three six-hourly reads' `data`; its fixture one whole live read.
 
-import type { RawFixture, SportmonksPayloads } from "../../../convex/football/sportmonks/sportmonksRaw";
+import type { RawFixture, RawStanding, SportmonksPayloads } from "../../../convex/football/feed/sportmonksRaw";
 import liveRead from "./sportmonks-docs-fixture.json";
 import season from "./sportmonks-docs-season.json";
 import realLiveRead from "./sportmonks-fixture.json";
 import realSeason from "./sportmonks-season.json";
 import plSeason from "./sportmonks-pl-season.json";
+import standings from "./sportmonks-docs-standings.json";
+import liveStandings from "./sportmonks-docs-live-standings.json";
 
 /** The ids the tests name. */
 export const SM = {
@@ -88,17 +90,34 @@ export function sportmonksRealLiveRead(): { data: RawFixture[] } {
 
 /** The Premier League ids the tests name. */
 export const SM_PL = {
-  arsenal: 19,
-  manCity: 9,
   saka: 32982,
-  haaland: 154421,
-  /** The two men FPL doesn't list. */
-  wrenfield: 90000001,
+  /** Sent with no date of birth. */
   oyelaran: 90000002,
-  arsenalCoventry: 19400001,
 } as const;
 
 /** The Premier League's six-hourly read's three bodies' `data`, a fresh copy each call. */
 export function sportmonksPremierLeague(): SportmonksPayloads {
   return structuredClone(plSeason) as unknown as SportmonksPayloads;
 }
+
+// sportmonks-docs-standings.json (#3824, spec/18 S18.2): the Scottish Premiership's table, the
+// `standings/seasons` read's `data` with `details`, shaped from Sportmonks' v3 docs, not read, and cut
+// to the three clubs of sportmonks-docs-season.json. Swap it for a real read once one is made.
+
+/** The six-hourly read's table body's `data`, a fresh copy each call. */
+export function sportmonksStandings(): RawStanding[] {
+  return structuredClone(standings) as RawStanding[];
+}
+
+// sportmonks-docs-live-standings.json (#3825, spec/18 S18.4): the same table read live
+// (`standings/live/leagues`) at 67 minutes of the Old Firm, Celtic 2-1 up, shaped from Sportmonks'
+// v3 docs, not read. Swap it for a real read once one is made.
+
+/** The live tick's table body's `data`, a fresh copy each call. */
+export function sportmonksLiveStandings(): RawStanding[] {
+  return structuredClone(liveStandings) as RawStanding[];
+}
+
+// sportmonks-docs-player-search.json, Sportmonks' player search shaped from its v3 docs, not read,
+// was for the link to FPL's codes. Nothing reads it now that link has gone (#3458); it stays, as
+// files here are add-only.
