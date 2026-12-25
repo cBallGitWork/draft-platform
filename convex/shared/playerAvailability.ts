@@ -121,7 +121,7 @@ export function markFrom(
 
 /** Whether his mark is no game (S05.57): able to play, by the availability that counts, and his club
  *  with no match in the gameweek `clubsPlaying` is for. Never with no gameweek to judge (null). Pure. */
-export function noGameOf({ availability }: Pick<PlayerAvailability, "availability">, clubCode: number, clubsPlaying: ReadonlySet<number> | null): boolean {
+function noGameOf({ availability }: Pick<PlayerAvailability, "availability">, clubCode: number, clubsPlaying: ReadonlySet<number> | null): boolean {
   return clubsPlaying !== null && availability === UNFLAGGED && !clubsPlaying.has(clubCode);
 }
 
