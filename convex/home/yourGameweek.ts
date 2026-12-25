@@ -11,6 +11,7 @@ import type { LeagueDeadlines } from "../gameweeks/deadline";
 import type { SeasonRules } from "../rules/rulesHistory";
 import { scoreOf, scoreOnly } from "../football/matches/matchScores";
 import { clubRecord, scoreRead } from "../schema";
+import { inNewsOrder } from "./squadNewsOrder";
 import { byKickoff, clubsKickoffs, gameweekFixtures } from "../football/matches/fixtures";
 import { clubsByCode, playerByCode } from "../football/clubs/players";
 import { heldOrNot, squadOf } from "../squads/squadPlace";
@@ -88,9 +89,8 @@ export type ThisGameweek = { gameweek: number; opponents: readonly Id<"teams">[]
 /** The man as a list of the flagged holds him: none for one who is available. */
 const flaggedOf = ({ player, flag: { availability, availabilityReason } }: SquadMan): FlaggedPlayer[] =>
   availability === "available" ? [] : [{ playerCode: player.code, name: player.name, availability, availabilityReason }];
-/** His squad's news: the flagged first, then the men with no game, `clubsPlaying` from
- *  `chipReadsNow`, then those with nothing on them but a booking to go before a ban, each with his
- *  yellow card chip where he is one away (S12.8, S12.61, S12.63, S05.60). */
+/** His squad's news, in its order, each with his yellow card chip where he is one booking away
+ *  (S05.60); `clubsPlaying` and `bookingLinesOf` come from `chipReadsNow`. */
 async function squadNewsOf(squad: readonly SquadMan[], { clubsPlaying, bookingLinesOf }: ChipReads): Promise<NewsLine[]> {
   const lines = await Promise.all(
     squad.map(async ({ player, flag }) => ({
@@ -99,11 +99,7 @@ async function squadNewsOf(squad: readonly SquadMan[], { clubsPlaying, bookingLi
       ...chipFlagFrom(flag, player.clubCode, clubsPlaying, oneBookingAwayOf(await bookingLinesOf(player))),
     })),
   );
-  return [
-    ...lines.filter(({ availability }) => availability !== "available"),
-    ...lines.filter(({ noGame }) => noGame),
-    ...lines.filter(({ availability, noGame, oneBookingAway }) => availability === "available" && !noGame && oneBookingAway !== null),
-  ];
+  return inNewsOrder(lines);
 }
 const withFlag = async (ctx: QueryCtx, player: HeldPlayer): Promise<SquadMan> => ({ player, flag: await flagOf(ctx, player) });
 

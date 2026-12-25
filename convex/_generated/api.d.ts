@@ -181,6 +181,7 @@ import type * as home_matchday from "../home/matchday.js";
 import type * as home_recapWords from "../home/recapWords.js";
 import type * as home_recaps from "../home/recaps.js";
 import type * as home_runLeague from "../home/runLeague.js";
+import type * as home_squadNewsOrder from "../home/squadNewsOrder.js";
 import type * as home_yourGameweek from "../home/yourGameweek.js";
 import type * as http from "../http.js";
 import type * as joining_endedInvite from "../joining/endedInvite.js";
@@ -752,6 +753,7 @@ declare const fullApi: ApiFromModules<{
   "home/recapWords": typeof home_recapWords;
   "home/recaps": typeof home_recaps;
   "home/runLeague": typeof home_runLeague;
+  "home/squadNewsOrder": typeof home_squadNewsOrder;
   "home/yourGameweek": typeof home_yourGameweek;
   http: typeof http;
   "joining/endedInvite": typeof joining_endedInvite;
