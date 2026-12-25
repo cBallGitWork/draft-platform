@@ -1,11 +1,37 @@
 // The live draft on an e2e run (tests/e2e/): a seed of the test's own whose commissioner starts the
 // draft from the draft room, and the room's header read as a manager sees it (src/draft/DraftPage.tsx).
 
-import { expect, type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
-import { DRAFT_PATH } from "../../src/frame/menu";
-import { clockHead, draftPlayerWords, onTheClockHead, pickOfHead, selectLabel, startNowWords, yourTeamWords } from "../../src/draft/words";
+import { BOARD_TITLE, clockHead, draftPlayerWords, onTheClockHead, pickOfHead, selectLabel, startNowWords, yourTeamWords } from "../../src/draft/words";
+import { COMMISSIONER_SETTINGS_PATH, DRAFT_PATH } from "../../src/frame/menu";
+import { SETTINGS_DRAFT_HASH } from "../../src/leagueSettings/paths";
+import { pickClockLabel } from "../../src/leagueSettings/words";
+import { saveWords } from "../../src/rules/words";
 import { freshPage, newSeed, signInByCaughtEmail, WAIT_MS, type E2ESeed } from "./e2eSignIn";
+
+/** A browser of its own for `email`, signed in, on the draft room. */
+export async function inDraftRoom(browser: Browser, baseURL: string, email: string): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext({ baseURL });
+  const page = await context.newPage();
+  await signInByCaughtEmail(page, context.request, baseURL, email);
+  await page.goto(DRAFT_PATH);
+  return { context, page };
+}
+
+/** The commissioner, signed in on `page`, sets the league's pick clock to `seconds` in League
+ *  settings' draft panel, and goes back to the draft room. */
+export async function setPickClock(page: Page, seconds: number) {
+  await page.goto(`${COMMISSIONER_SETTINGS_PATH}#${SETTINGS_DRAFT_HASH}`);
+  const panel = page.locator(`#${SETTINGS_DRAFT_HASH}`);
+  await panel.getByLabel(pickClockLabel, { exact: true }).fill(String(seconds));
+  await panel.getByRole("button", { name: saveWords, exact: true }).click();
+  await expect(panel.getByText(/^Saved/)).toBeVisible({ timeout: WAIT_MS });
+  await page.goto(DRAFT_PATH);
+}
+
+/** The draft room's board on `page`. */
+export const boardOn = (page: Page) => page.getByRole("region", { name: BOARD_TITLE });
 
 /** A seed of the test's own with its draft started by its commissioner, pick 1, its first
  *  manager's, on the clock (the order is the order the teams joined, spec/04). */
