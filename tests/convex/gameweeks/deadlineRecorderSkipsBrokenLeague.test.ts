@@ -4,6 +4,7 @@ import { LEAGUE_SKIPPED } from "../../../convex/gameweeks/deadlineRecorder";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { HOUR_MS } from "../../../convex/shared/time";
+import { feedsAt } from "../../support/convex/feeds.harness";
 import { adminCreatesLeague, TEST_LEAGUE_TEAMS } from "../../support/convex/leagues.harness";
 import { syncWith } from "../../support/convex/seasonSync.harness";
 import { sentToday } from "../../support/convex/signIn.harness";
@@ -15,6 +16,7 @@ import {
   OPENER,
   openerPostponed,
   passedRows,
+  recordPassed,
   shownDeadline,
   t,
   useDeadlineRecorderDeployment,
@@ -58,6 +60,18 @@ test("a league whose deadlines can't be worked out is skipped, logged and emaile
     expect.objectContaining({ feed: "sportmonks", about: { failure: FEED_ERROR } }),
   ]);
   expect(await sentToday(t)).toBe(2);
+});
+
+test("the feeds page lists a league while the feed skips it, and not once its rules read again", async () => {
+  silenceConsoleError();
+  const broken = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Broken");
+  const rules = await t.run((ctx) => ctx.db.insert("leagueRules", { leagueId: broken, fromGameweek: 1, rules: { ...FIRST_RULES, deadline: { minutesBeforeFirstKickoff: -1 } } }));
+  await recordPassed();
+  expect((await feedsAt(t, Date.now())).skippedLeagues).toEqual([{ leagueId: broken, name: "Broken", skippedAt: Date.now() }]);
+
+  await t.run((ctx) => ctx.db.patch("leagueRules", rules, { rules: FIRST_RULES }));
+  await recordPassed();
+  expect((await feedsAt(t, Date.now())).skippedLeagues).toEqual([]);
 });
 
 const FEED_ERROR = "https://api.sportmonks.com/v3/football/leagues/8 answered 503";

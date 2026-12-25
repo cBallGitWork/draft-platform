@@ -20,9 +20,22 @@ test("a match still provisional when its window closes is behind, and not before
 
   expect((await feedsAt(t, T0 + WINDOW)).behind).toEqual([]);
   expect(await feedsAt(t, T0 + WINDOW + 1)).toMatchObject({
-    behind: [{ fixtureCode: 1, match: { home: "Hull City", away: "Everton" }, fullTimeAt: T0 }],
+    behind: [{ fixtureCode: 1, match: { home: "Hull City", away: "Everton" }, fullTimeAt: T0, missing: [] }],
     moreBehind: false,
   });
+});
+
+test("a match behind names the men who played and have no stats, and no one else", async () => {
+  const t = freshConvex();
+  await holdStatus(t, 1, T0);
+  await t.run(async (ctx) => {
+    for (const [playerCode, played, arrived] of [[7, true, false], [8, true, true], [9, false, false]] as const) {
+      await ctx.db.insert("players", { code: playerCode, name: `Player${playerCode}`, fullName: `Player${playerCode}`, clubCode: 1 });
+      await ctx.db.insert("playerMatchStats", { fixtureCode: 1, playerCode, started: played, played, arrived, stats: {}, state: "provisional", competition: PREMIER_LEAGUE, season: 2026 });
+    }
+  });
+
+  expect((await feedsAt(t, T0 + WINDOW + 1)).behind[0].missing).toEqual(["Player7"]);
 });
 
 test("a match behind is judged by the admin's own window", async () => {
@@ -39,7 +52,7 @@ test("a complete match is not behind, and one the football sync doesn't hold is 
   await holdStatus(t, 1, T0, "complete");
   await holdStatus(t, 2, T0);
 
-  expect((await feedsAt(t, T0 + 2 * HOUR_MS)).behind).toEqual([{ fixtureCode: 2, match: null, fullTimeAt: T0 }]);
+  expect((await feedsAt(t, T0 + 2 * HOUR_MS)).behind).toEqual([{ fixtureCode: 2, match: null, fullTimeAt: T0, missing: [] }]);
 });
 
 test("S20.39: another competition's match past its window is not behind, as no league scores it", async () => {

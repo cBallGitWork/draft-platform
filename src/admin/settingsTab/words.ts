@@ -1,6 +1,6 @@
 import type { SettingName } from "../../../convex/admin/platformSettingDefaults";
 import type { ApproveMode } from "../../../convex/positions/positions";
-import { FEED_NAMES, type Feed, type LateAfterSetting } from "../../../convex/football/feed/feedSchedule";
+import { DAILY_RUN_UK_HOUR, FEED_NAMES, FEED_SCHEDULES, type Every, type Feed, type LateAfterSetting } from "../../../convex/football/feed/feedSchedule";
 import { MINUTES_PER_HOUR } from "../../../convex/shared/time";
 import { feedColumns } from "../feedsTab/words";
 
@@ -15,7 +15,8 @@ export const switchModeWords: Record<ApproveMode, string> = {
   proposals: "I check them first",
   countAtOnce: "Use them straight away",
 };
-export const modeWords = "Straight away also uses every position now waiting, in every league.";
+export const modeWords =
+  "We work out positions from where each player starts. Check first: they're used once you OK them. Straight away: they're used at once, and only changes come to you.";
 /** Asked before the switch to straight away, which settles the whole queue at once. */
 export const countAtOnceAsked = { question: "Use every position now waiting, in every league?", yes: "Use them" };
 
@@ -26,7 +27,7 @@ export const removeAfterLabel = "Remove after, starts in a row elsewhere";
 export const siteSettingsTitle = "Site settings";
 /** The settings Site settings holds; each feed's own is on Late feeds. */
 export const siteSettingLabels: Record<Exclude<SettingName, LateAfterSetting>, string> = {
-  statCorrectionWindowMinutes: "Stat corrections, minutes after full time",
+  statCorrectionWindowMinutes: "Stat corrections, hours after full time",
   dubiousGoalsLockHours: "Dubious goals lock, hours after full time",
   scoutsPerTeam: "Scouts per team",
   matchdayHoursBefore: "Matchday mode, hours before the first kick-off",
@@ -40,9 +41,23 @@ export const lateFeedsHint = "With no data for this long, you get an email";
 export const lateFeedColumns = {
   feed: { short: "Feed", long: "Feed" },
   source: { short: "From", long: feedColumns.source.long },
+  runs: { short: "Runs", long: "How often it runs" },
   minutes: { short: "Late after, minutes", long: "Minutes with no data before it's late" },
   length: { short: "That's", long: "The same time in hours" },
 } as const;
+const inMatchesWords = "Each minute, during matches";
+const everyWords = (every: Every) => `Every ${"hours" in every ? `${every.hours} hours` : `${every.minutes} minutes`}`;
+/** How often each feed runs, its schedule in convex/football/feed/feedSchedule.ts. */
+export const feedRunsWords: Record<Feed, string> = {
+  matchStats: everyWords(FEED_SCHEDULES.matchStats.every),
+  teamSheets: "Each minute, the hour before a match",
+  teamStats: inMatchesWords,
+  thresholdSteps: inMatchesWords,
+  sportmonks: everyWords(FEED_SCHEDULES.sportmonks.every),
+  sportmonksLive: inMatchesWords,
+  sportmonksPositions: `Daily, ${DAILY_RUN_UK_HOUR}am`,
+};
+
 /** A feed's box, named for screen readers as its row and column say it. */
 export const lateAfterLabel = (feed: Feed) => `${FEED_NAMES[feed].name}: ${lateFeedColumns.minutes.short.toLowerCase()}`;
 

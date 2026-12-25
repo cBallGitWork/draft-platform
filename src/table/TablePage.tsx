@@ -168,7 +168,7 @@ function TableCell({ column, row, position, mine, leagueTable }: { column: Colum
     case "pointsAgainst":
       return <td className={className}>{tenthsFigure(row[column])}</td>;
     case "points":
-      return <td className={`${className} bg-row-lit font-bold text-figure`}>{figureWords(row.points)}</td>;
+      return <td className={`${className} bg-row-lit font-bold text-figure`}>{leagueTable.format === "totalPoints" ? tenthsFigure(row.points) : figureWords(row.points)}</td>;
     case "form": {
       const standing = standingOf(leagueTable, row.teamName);
       return (

@@ -7,6 +7,7 @@ import { capitalised, LOCALE } from "../../../convex/shared/moments";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { versusWords } from "../../shared/match/words";
 import { whenWords } from "../../shared/when/words";
+import { listSeparator, noFigureWords } from "../../shared/words";
 import { fullTimeWords } from "../testGameweek/words";
 
 export const feedsLoadingWords = "Loading the feeds…";
@@ -46,6 +47,10 @@ export const agoWords = (at: number, now: number) => {
 
 /** The picked feed's panel. */
 export const pickedFeedWords = { state: feedColumns.state.short, arrived: feedColumns.arrived.short, emailed: "Emailed you" };
+/** The picked feed's state and, late or failing, since when: "Failing since Sun 30 Nov, 4.11pm". */
+export const stateSinceWords = (state: FeedState, since: number | null) => (since === null ? feedStateWords[state] : `${feedStateWords[state]} since ${whenWords(since)}`);
+/** The way from a score problem to its match's page. */
+export const toMatchPageWords = (match: string) => `${match}, match page`;
 export const lastErrorWords = (at: number) => `Last error, ${whenWords(at)}:`;
 
 /** A match by its clubs, or by the feed's number for it while the football sync holds no such match. */
@@ -61,8 +66,15 @@ export const behindColumns = {
   fullTime: { short: fullTimeWords, long: fullTimeWords },
 } as const;
 export const noneBehindWords = "No match is overdue.";
-/** Who holds a match up isn't read yet (#2194). */
-export const missingToComeLabel = "Players with no stats: not shown yet";
+/** How many of the players a match waits on are named before "and 5 more". */
+const MISSING_NAMED = 3;
+/** The players with no stats, or the dash for none: the match waits on something else. */
+export const missingWords = (names: readonly string[]) => {
+  if (names.length === 0) return noFigureWords;
+  const more = names.length - MISSING_NAMED;
+  const named = names.slice(0, MISSING_NAMED).join(listSeparator);
+  return more > 0 ? `${named} and ${more} more` : named;
+};
 
 export const correctionsTitle = "Corrections after the lock";
 export const correctionColumns = {
@@ -78,5 +90,4 @@ export const changeWords = ({ locked, sent }: { locked: number; sent: number }) 
 export const correctedStatWords = (stat: string) => categoryName(stat);
 
 export const leaguesSkippedTitle = "Leagues skipped";
-/** Which leagues a feed skipped isn't kept yet; he is emailed each one (S15.6). */
-export const leaguesSkippedToCome = "Leagues a feed skipped: not shown yet";
+export const noneSkippedWords = "None";

@@ -82,11 +82,43 @@ test("a feed whose last run failed is failing, with its error, and keeps its las
     feed: "sportmonks",
     competition: "Scottish Premiership",
     state: "failing",
+    stateSince: T0 + HOUR_MS,
     lastRunAt: T0 + HOUR_MS,
     lastSuccessAt: T0,
-    lastError: { at: T0 + HOUR_MS, error: "Sportmonks answered 503" },
+    lastError: { at: T0 + HOUR_MS, error: "Sportmonks answered 503", matches: [] },
     emailedAt: null,
   });
+});
+
+test("a feed failing run after run says since the first, and one failing before that was kept says none", async () => {
+  const t = freshConvex();
+  await recordRun(t, "sportmonks", T0);
+  await recordRun(t, "sportmonks", T0 + HOUR_MS, { error: "Sportmonks answered 503" });
+  await recordRun(t, "sportmonks", T0 + 2 * HOUR_MS, { error: "Sportmonks answered 503" });
+  expect(await feedAt(t, "sportmonks", T0 + 2 * HOUR_MS)).toMatchObject({ state: "failing", stateSince: T0 + HOUR_MS });
+
+  await t.run(async (ctx) => {
+    for (const row of await ctx.db.query("feedStatuses").collect()) await ctx.db.patch("feedStatuses", row._id, { failingSince: undefined });
+  });
+  await recordRun(t, "sportmonks", T0 + 3 * HOUR_MS, { error: "Sportmonks answered 503" });
+  expect(await feedAt(t, "sportmonks", T0 + 3 * HOUR_MS)).toMatchObject({ state: "failing", stateSince: null });
+});
+
+test("a late feed says since when it was due", async () => {
+  const t = freshConvex();
+  await recordRun(t, "sportmonks", T0);
+  const due = T0 + lateAfterMs(FEED_SCHEDULES.sportmonks);
+  expect(await feedAt(t, "sportmonks", due)).toMatchObject({ state: "fine", stateSince: null });
+  expect(await feedAt(t, "sportmonks", due + 1)).toMatchObject({ state: "late", stateSince: due });
+});
+
+test("S15.5: a failed match's error names the match, for its link", async () => {
+  const t = freshConvex();
+  // The match page shows only the Premier League's, so another competition's gets no link.
+  await holdMatch(t, 1, T0, PREMIER_LEAGUE);
+  await recordRun(t, "sportmonksLive", T0, { matchError: "the goals sent for Hull City add up to 1" });
+
+  expect((await feedAt(t, "sportmonksLive", T0)).lastError).toMatchObject({ matches: [{ fixtureCode: 1, match: { home: "Hull City", away: "Everton" } }] });
 });
 
 test("a feed fine again after a failure still shows the error", async () => {

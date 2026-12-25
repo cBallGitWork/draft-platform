@@ -26,8 +26,8 @@ export type FeedState = Infer<typeof feedState>;
 export type RunOutcome =
   | {
       ok: true;
-      matches?: readonly ({ ok: true } | { ok: false; error: string })[];
-      scores?: { problems: readonly { problem: string }[] };
+      matches?: readonly ({ ok: true } | { ok: false; error: string; fixtureCode?: number })[];
+      scores?: { problems: readonly { problem: string; fixtureCode?: number }[] };
       betweenSeasons?: true;
     }
   | { ok: false; error: string };
@@ -42,6 +42,15 @@ export function failureOf(outcome: RunOutcome): string | null {
   if (failed !== undefined && !failed.ok) return failed.error;
   const problems = outcome.scores?.problems ?? [];
   return problems.length === 0 ? null : problems.map(({ problem }) => problem).join(" and ");
+}
+
+/** The matches a failed run's reason is about, so the feeds page links to each (S15.5): the match
+ *  that failed, or each whose score couldn't be read. None when the run failed whole. */
+export function failedMatchesOf(outcome: RunOutcome): number[] {
+  if (!outcome.ok) return [];
+  const failed = outcome.matches?.find((match) => !match.ok);
+  const about = failed === undefined ? (outcome.scores?.problems ?? []) : [failed];
+  return about.flatMap((each) => ("fixtureCode" in each && each.fixtureCode !== undefined ? [each.fixtureCode] : []));
 }
 
 /** `judgeFeed`'s `owedSince` for a feed that always owes a success. Otherwise it is when the feed
@@ -65,9 +74,23 @@ export function judgeFeed(
 ): FeedState {
   if (lastRun !== null && lastRun.failure !== null) return "failing";
   if (lastRun?.betweenSeasons === true) return "betweenSeasons";
-  const since = owedSince === null ? null : Math.max(lastSuccessAt ?? owedSince, owedSince);
-  if (since !== null && since !== ALWAYS_OWED && now - since > lateAfterMs) return "late";
+  const from = lateFrom(lastSuccessAt, lateAfterMs, owedSince);
+  if (from !== null && now > from) return "late";
   return lastRun === null ? "notRunningYet" : "fine";
+}
+
+/** The moment a feed becomes late with no success before it, or null while it owes none. */
+function lateFrom(lastSuccessAt: number | null, lateAfterMs: number, owedSince: number | null): number | null {
+  if (owedSince === null) return null;
+  const since = Math.max(lastSuccessAt ?? owedSince, owedSince);
+  return since === ALWAYS_OWED ? null : since + lateAfterMs;
+}
+
+/** Since when a feed that needs the admin has been in `state`: failing, from the first run that failed
+ *  after its last success; late, from when it was due. Null for any other, or where that isn't held. */
+function stateSinceOf(row: FeedsRead["feeds"][number], state: FeedState, owed: FeedsOwed): number | null {
+  if (state === "failing") return row.failingSince;
+  return state === "late" ? lateFrom(row.lastSuccessAt, row.lateAfterMs, owedSinceOf(row.feed, row.competitionId, owed)) : null;
 }
 
 /** One feed's row judged at `owed.now`, against its expected gap: the page's, and the late email's
@@ -97,19 +120,24 @@ export function feedsReportAt({ feeds, ...read }: FeedsRead, owed: FeedsOwed): F
   const corrections = read.corrections.filter(({ seenAt }) => seenAt > now - CORRECTION_LISTED_MS);
   return {
     corrections,
+    skippedLeagues: read.skippedLeagues,
     // Newest first, so once one read is too old, every one past them is too.
     moreCorrections: read.moreCorrections && corrections.length === read.corrections.length,
     now,
     behind,
     moreBehind,
-    feeds: feeds.map((row) => ({
-      feed: row.feed,
-      ...(row.competition === undefined ? {} : { competition: row.competition }),
-      state: stateOfRow(row, owed),
-      lastRunAt: row.lastRun?.ranAt ?? null,
-      lastSuccessAt: row.lastSuccessAt,
-      lastError: row.lastError,
-      emailedAt: row.emailedAt,
-    })),
+    feeds: feeds.map((row) => {
+      const state = stateOfRow(row, owed);
+      return {
+        feed: row.feed,
+        ...(row.competition === undefined ? {} : { competition: row.competition }),
+        state,
+        stateSince: stateSinceOf(row, state, owed),
+        lastRunAt: row.lastRun?.ranAt ?? null,
+        lastSuccessAt: row.lastSuccessAt,
+        lastError: row.lastError,
+        emailedAt: row.emailedAt,
+      };
+    }),
   };
 }

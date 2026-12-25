@@ -7,7 +7,6 @@ import type { LetterSummary } from "../../convex/mail/mail";
 import { LATEST_LETTERS, UNREAD_COUNTED } from "../../convex/mail/mailLimits";
 import { pickColoursLetter, startingName } from "../../convex/mail/letterWords";
 import { doubtLetter } from "../../convex/availability/doubtLetterWords";
-import { reasonHeld } from "../../convex/shared/playerAvailability";
 import { deadlineLetter } from "../../convex/mail/deadlineLetterWords";
 import { resultLetter } from "../../convex/mail/resultLetterWords";
 import { screenMoment } from "../../convex/shared/moments";
@@ -15,7 +14,7 @@ import { HOUR_MS } from "../../convex/shared/time";
 import type { LetterOffer } from "../../convex/trades/letterOffer";
 import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
 import { manager, previewChristmasBreak, previewAtLimits, previewGameweek, previewManagerNames, previewSays, previewTeamNames, proLeague } from "../shared/preview";
-import { previewIdOf } from "../shared/previewDraw";
+import { previewIdOf, previewOpponent } from "../shared/previewDraw";
 import { previewOfferToYou } from "../trades/preview";
 import type { MailSeam } from "./seam";
 
@@ -92,7 +91,7 @@ const previewLetters: LetterSummary[] = [
     read: true,
   }),
   letter(10, 28, {
-    ...doubtLetter({ playerName: "Gvardiol", availability: "out", reason: reasonHeld("Hamstring Injury", "22 Nov"), setKind: null }, previewGameweek, { teamName: previewTeamNames[3], gameweek: previewGameweek }),
+    ...doubtLetter({ playerName: "Saliba", availability: "out", reason: "Back Injury", setKind: null }, previewGameweek, { teamName: previewOpponent, gameweek: previewGameweek }),
     kind: "doubt",
     sender: { by: "league" },
     link: { to: "matchup", teamId: previewIdOf(previewTeamNames[0]), gameweek: previewGameweek },

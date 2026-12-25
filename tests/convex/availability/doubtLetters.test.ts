@@ -120,9 +120,9 @@ test("a player nobody owns, or in a league being deleted, is told to nobody", as
 test("S16.5: a doubt with no reason names the gameweek he may miss", () => {
   expect(doubtLetter({ playerName: "Saka", availability: "doubtful", reason: null, setKind: null }, NEXT, null)).toEqual({
     subject: "Saka is doubtful",
-    body: `He's a doubt for gameweek ${NEXT}.`,
+    body: `He's a doubt for gameweek ${NEXT}.`, // one-home-ok: pins the exact words a manager reads
   });
   const theirs = (gameweek: number) => doubtLetter({ playerName: "Saka", availability: "doubtful", reason: null, setKind: null }, NEXT, { teamName: TEAM_1, gameweek }).body;
   expect(theirs(NEXT)).toBe(`You play ${TEAM_1} in gameweek ${NEXT}.`);
-  expect(theirs(NEXT + 1)).toBe(`He's a doubt for gameweek ${NEXT}. You play ${TEAM_1} in gameweek ${NEXT + 1}.`);
+  expect(theirs(NEXT + 1)).toBe(`He's a doubt for gameweek ${NEXT}. You play ${TEAM_1} in gameweek ${NEXT + 1}.`); // one-home-ok: pins the exact words a manager reads
 });

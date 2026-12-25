@@ -73,6 +73,7 @@ export async function aRowInEveryTable(t: TestConvex, leagueId: Id<"leagues">): 
       vidiprinter: { kind: "read", lines: [], delays: [] },
     });
     await ctx.db.insert("leagueJobFailureEmails", { leagueId, job: "waiverRun", emailedAt: 0 });
+    await ctx.db.insert("skippedLeagues", { leagueId, skippedAt: 0 });
     await ctx.db.insert("fixtureEdits", { leagueId, gameweek, fixtures: [], byes: [teamId], drawn: { fixtures: [], byes: [teamId] }, editedAt: 0 });
     await ctx.db.insert("pointsOverrides", { leagueId, gameweek, fixtureCode: A_FIXTURE, playerCode, points: 0, reason: WORDS, by: ADMIN, at: 0 });
     await ctx.db.insert("teamOverrides", { leagueId, gameweek, teamId, points: 0, reason: WORDS, by: ADMIN, at: 0 });
