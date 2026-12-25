@@ -22,7 +22,14 @@ export const platformSettingName = v.union(
 /** How many starts in a row elsewhere flag a position from starts, and remove it (spec/06). */
 const positionsThresholdName = v.union(v.literal("positionsFlagAfter"), v.literal("positionsRemoveAfter"));
 
+/** One of a competition's booking limits (spec/05 S05.60): `bookings` bring a ban of `banMatches`
+ *  when reached by the club's `byClubMatch`th league match, or at any point in the season with none. */
+export const bookingLimit = v.object({ bookings: v.number(), banMatches: v.number(), byClubMatch: v.optional(v.number()) });
+
 export const platformTables = {
+  /** Each competition's booking limits as the admin saved them, a row a competition; one with no
+   *  row has its defaults (admin/bookingLimitDefaults.ts). */
+  bookingLimits: defineTable({ competition: v.number(), limits: v.array(bookingLimit) }).index("by_competition", ["competition"]),
   platformSettings: defineTable(
     v.union(
       v.object({ name: v.union(platformSettingName, positionsThresholdName), value: v.number() }),

@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as admin_bookingLimitDefaults from "../admin/bookingLimitDefaults.js";
+import type * as admin_bookingLimits from "../admin/bookingLimits.js";
 import type * as admin_feedFailureEmails from "../admin/feedFailureEmails.js";
 import type * as admin_feedState from "../admin/feedState.js";
 import type * as admin_feedStatuses from "../admin/feedStatuses.js";
@@ -569,6 +571,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  "admin/bookingLimitDefaults": typeof admin_bookingLimitDefaults;
+  "admin/bookingLimits": typeof admin_bookingLimits;
   "admin/feedFailureEmails": typeof admin_feedFailureEmails;
   "admin/feedState": typeof admin_feedState;
   "admin/feedStatuses": typeof admin_feedStatuses;
