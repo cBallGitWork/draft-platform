@@ -122,4 +122,5 @@ export type AdminSeam = {
 export type TestLeagues = FunctionReturnType<typeof api.admin.testMode.leagues>;
 export type MatchMarks = FunctionReturnType<typeof api.admin.matchStatReads.tabMarks>;
 export type PlayedMatch = FunctionReturnType<typeof api.admin.matchStatReads.matchOf>;
+export type { FigureSource } from "../../convex/admin/matchStatReads";
 export type PlayerMatchStats = FunctionReturnType<typeof api.admin.matchStatReads.playerStatsOf>;

@@ -11,7 +11,7 @@ import { statColumns as sharedStatColumns } from "../../../src/shared/words";
 import type { GameweekMatch, PlayedMatch, PlayerMatchStats } from "../../../src/admin/seam";
 import { admin, openApp } from "../../support/src/shell.harness";
 
-const FULHAM_BURNLEY: GameweekMatch = { fixtureCode: 141, match: "Fulham v Burnley", kickoff: Date.parse("2026-12-06T15:00:00Z"), move: null };
+const FULHAM_BURNLEY: GameweekMatch = { fixtureCode: 141, match: "Fulham v Burnley", kickoff: Date.parse("2026-12-06T15:00:00Z"), score: null, move: null };
 const FOSTER = 21;
 const YELLOWS = sharedStatColumns.yellowCards.long;
 const REDS = sharedStatColumns.redCards.long;
@@ -26,7 +26,7 @@ const fulhamBurnley = (locked: boolean): PlayedMatch => ({
       clubCode: 2,
       name: "Burnley",
       marks: { noStats: 1, newer: 0 },
-      men: [{ playerCode: FOSTER, name: "Lyle Foster", position: "ST", started: true, minutes: 78, goals: 1, assists: null, noStats: true, newer: false }],
+      men: [{ playerCode: FOSTER, name: "Lyle Foster", position: "ST", started: true, minutes: 78, goals: 1, assists: null, sources: { minutes: "workedOut", goals: "workedOut", assists: "sportmonks" }, noStats: true, newer: false }],
     },
   ],
 });

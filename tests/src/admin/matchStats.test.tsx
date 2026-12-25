@@ -12,11 +12,11 @@ import type { GameweekMatch, PlayedMatch } from "../../../src/admin/seam";
 import type { AdminData } from "../../support/src/admin.harness";
 import { admin, openApp } from "../../support/src/shell.harness";
 
-const FULHAM_BURNLEY: GameweekMatch = { fixtureCode: 141, match: "Fulham v Burnley", kickoff: Date.parse("2026-12-06T15:00:00Z"), move: null };
-const MAN_CITY_EVERTON: GameweekMatch = { fixtureCode: 142, match: "Man City v Everton", kickoff: Date.parse("2026-12-06T17:30:00Z"), move: null };
+const FULHAM_BURNLEY: GameweekMatch = { fixtureCode: 141, match: "Fulham v Burnley", kickoff: Date.parse("2026-12-06T15:00:00Z"), score: null, move: null };
+const MAN_CITY_EVERTON: GameweekMatch = { fixtureCode: 142, match: "Man City v Everton", kickoff: Date.parse("2026-12-06T17:30:00Z"), score: null, move: null };
 
 /** A man who played all 90, with no goal, no assist and no mark. */
-const FULL_MATCH = { position: "CM" as const, started: true, minutes: 90, goals: 0, assists: 0, noStats: false, newer: false };
+const FULL_MATCH = { position: "CM" as const, started: true, minutes: 90, goals: 0, assists: 0, sources: { minutes: "sportmonks", goals: "sportmonks", assists: "sportmonks" } as const, noStats: false, newer: false };
 /** When Fulham 1–1 Burnley locks: 3 hours after full time, Foster's stats worked out (S07.16). */
 const LOCKS_AT = Date.parse("2026-12-06T19:56:00Z");
 /** Fulham 1–1 Burnley: Sportmonks sent nothing for Foster, and Walker's minutes differ from the admin's.
@@ -99,5 +99,27 @@ describe("a played match on the Matches tab", () => {
     await userEvent.click(await screen.findByRole("button", { name: pickMatchLabel(MAN_CITY_EVERTON.match) }));
     expect(await screen.findByText(notPlayedWords)).toBeTruthy();
     expect(screen.queryByRole("group", { name: clubTabsLabel })).toBeNull();
+  });
+
+  it("S07.13 S07.17: a figure's ink says whose it is, a nought muted unless the admin typed it", async () => {
+    const [fulham, burnley] = PLAYED.sides;
+    const [foster, walker] = burnley.men;
+    const men = [
+      { ...foster, sources: { minutes: "workedOut", goals: "workedOut", assists: "sportmonks" } as const },
+      { ...walker, sources: { minutes: "yours", goals: "yours", assists: "sportmonks" } as const },
+    ];
+    openMatches({ playedMatches: { [FULHAM_BURNLEY.fixtureCode]: { ...PLAYED, sides: [fulham, { ...burnley, men }] } } });
+    const rows = (await matchPanel()).getByRole("table", { name: "Burnley" }).querySelectorAll("tbody tr");
+    const inksOf = (row: Element) => [...row.querySelectorAll("td")].slice(-3).map((cell) => cell.className.match(/text-(overridden|derived|figure|muted)/)?.[1]);
+    expect(inksOf(rows[0])).toEqual(["derived", "derived", "muted"]);
+    expect(inksOf(rows[1])).toEqual(["overridden", "overridden", "muted"]);
+  });
+
+  it("S07.13: a fixture shows its score once it has kicked off, and both clubs before", async () => {
+    const score = { home: "Fulham", homeGoals: 1, away: "Burnley", awayGoals: 1 };
+    openMatches({ gameweekMatches: [{ ...FULHAM_BURNLEY, score }, MAN_CITY_EVERTON] });
+    const fixtures = within(await screen.findByRole("table", { name: fixturesTitle }));
+    expect(fixtures.getByRole("button", { name: pickMatchLabel("Fulham 1–1 Burnley") })).toBeTruthy();
+    expect(fixtures.getByRole("button", { name: pickMatchLabel("Man City v Everton") })).toBeTruthy();
   });
 });

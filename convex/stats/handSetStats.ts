@@ -71,7 +71,7 @@ export async function movedGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<
 }
 
 /** The goals and own goals the admin's moves give him, less than none where they take his away. */
-function movedTo(moves: readonly MovedGoal[], playerCode: number): Record<string, number> {
+export function movedTo(moves: readonly MovedGoal[], playerCode: number): Record<string, number> {
   const moved = { [GOALS]: 0, [OWN_GOALS]: 0 };
   for (const { sent, to, ownGoal } of moves) {
     if (sent?.playerCode === playerCode) moved[sent.ownGoal ? OWN_GOALS : GOALS] -= 1;

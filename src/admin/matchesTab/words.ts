@@ -1,6 +1,7 @@
 import { ownGoalWords, scoreWords, versusWords } from "../../shared/match/words";
 import { gameweekShort, timeOfDayWords } from "../../shared/when/words";
 import { figureOrNone, noFigureWords, STAT_WORD } from "../../shared/words";
+import type { GameweekMatch } from "../seam";
 
 // The Matches tab's words (#1417; spec/07 S07.9; docs/design/approved/admin/1440-matches.png), and its
 // match's (#3880; S07.13, S07.17; docs/design/approved/admin-matches/1440.png).
@@ -43,6 +44,9 @@ export const manMarkWords = ({ noStats, newer }: { noStats: boolean; newer: bool
 
 export const unplayedMatchTitle = (home: string, away: string) => `${home} ${versusWords} ${away}`;
 export const playedMatchTitle = (home: string, homeGoals: number, awayGoals: number, away: string) => `${home} ${scoreWords(homeGoals, awayGoals)} ${away}`;
+/** A fixture in the list: its score once it has kicked off, as the match beside it says it. */
+export const fixtureWords = ({ match, score }: Pick<GameweekMatch, "match" | "score">) =>
+  score === null ? match : playedMatchTitle(score.home, score.homeGoals, score.awayGoals, score.away);
 export const notPlayedWords = "Not played yet.";
 /** The match's stats, the picture's words: the admin's own state word, not the managers' "Not final",
  *  and when it locks once that is set (S07.16): "Provisional, locks 7.56pm", or "Locks 7.06pm" once

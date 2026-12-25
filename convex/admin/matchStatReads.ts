@@ -16,7 +16,7 @@ import { DOUBLED_STATS, STAT_CATALOGUE } from "../scoring/statCatalogueList";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { inPremierLeague } from "../shared/competitions";
 import { adminOf } from "../shared/leagueAccess";
-import { handSetOf, movedGoalsOf, winningGoalTickOf } from "../stats/handSetStats";
+import { handSetOf, movedGoalsOf, movedTo, winningGoalTickOf } from "../stats/handSetStats";
 import { ASSISTS, GOALS, MINUTES_STAT } from "../stats/matchRecords";
 import { matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { lockAtNow } from "../stats/matchStats";
@@ -37,6 +37,10 @@ const UNLOCKED_MOST = 60;
 const marks = v.object({ noStats: v.number(), newer: v.number() });
 type Marks = Infer<typeof marks>;
 
+/** Whose figure one is: the admin's own, a goal he moved counted, full time's work-out, or Sportmonks'. */
+const figureSource = v.union(v.literal("yours"), v.literal("workedOut"), v.literal("sportmonks"));
+export type FigureSource = Infer<typeof figureSource>;
+
 const man = v.object({
   playerCode: v.number(),
   name: v.string(),
@@ -47,6 +51,7 @@ const man = v.object({
   minutes: v.union(v.number(), v.null()),
   goals: v.union(v.number(), v.null()),
   assists: v.union(v.number(), v.null()),
+  sources: v.object({ minutes: figureSource, goals: figureSource, assists: figureSource }),
   noStats: v.boolean(),
   newer: v.boolean(),
 });
@@ -174,21 +179,27 @@ interface HeldMan {
   row: Doc<"playerMatchStats">;
   clubCode: number | undefined;
   marked: Marks;
+  /** The stats whose figure is the admin's: those he typed, and goals where he moved one. */
+  yours: ReadonlySet<string>;
 }
 
 /** The match's men who played, each with his marks. */
 async function menOf(ctx: QueryCtx, fixtureCode: number): Promise<HeldMan[]> {
   const edits = await handSetOf(ctx, fixtureCode);
+  const moves = await movedGoalsOf(ctx, fixtureCode);
   const rows = (await matchRecordsOf(ctx, fixtureCode, "the Matches tab's men")).filter(({ played }) => played === true);
   return rows.map((row) => {
     const his = edits.filter(({ playerCode }) => playerCode === row.playerCode);
     const newer = his.some((edit) => statRowOf(row, edit.stat, edit).newer);
-    return { row, clubCode: row.clubCode, marked: { noStats: row.arrived ? 0 : 1, newer: newer ? 1 : 0 } };
+    const movedStats = Object.entries(movedTo(moves, row.playerCode)).filter(([, by]) => by !== 0);
+    const yours = new Set([...his.map(({ stat }) => stat), ...movedStats.map(([stat]) => stat)]);
+    return { row, clubCode: row.clubCode, marked: { noStats: row.arrived ? 0 : 1, newer: newer ? 1 : 0 }, yours };
   });
 }
 
-async function manOf(ctx: QueryCtx, { row, marked }: HeldMan, positionsOf: PositionsNow): Promise<Infer<typeof man>> {
+async function manOf(ctx: QueryCtx, { row, marked, yours }: HeldMan, positionsOf: PositionsNow): Promise<Infer<typeof man>> {
   const figure = (stat: string) => row.stats[stat] ?? (row.arrived ? 0 : null);
+  const sourceOf = (stat: string): FigureSource => (yours.has(stat) ? "yours" : row.workedOut?.includes(stat) === true ? "workedOut" : "sportmonks");
   return {
     playerCode: row.playerCode,
     name: await playerNameOf(ctx, row.playerCode),
@@ -197,6 +208,7 @@ async function manOf(ctx: QueryCtx, { row, marked }: HeldMan, positionsOf: Posit
     minutes: figure(MINUTES_STAT),
     goals: figure(GOALS),
     assists: figure(ASSISTS),
+    sources: { minutes: sourceOf(MINUTES_STAT), goals: sourceOf(GOALS), assists: sourceOf(ASSISTS) },
     noStats: marked.noStats > 0,
     newer: marked.newer > 0,
   };

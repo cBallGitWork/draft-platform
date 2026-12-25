@@ -26,8 +26,8 @@ import { admin, openApp } from "../../support/src/shell.harness";
 
 const openMatches = (data: AdminData = {}) => openApp(ADMIN_MATCHES_PATH, admin, { admin: data });
 
-const ARSENAL_SPURS: GameweekMatch = { fixtureCode: 141, match: "Arsenal v Spurs", kickoff: Date.parse("2026-12-05T15:00:00Z"), move: null };
-const CHELSEA_FULHAM: GameweekMatch = { fixtureCode: 142, match: "Chelsea v Fulham", kickoff: null, move: { unmoved: 13 } };
+const ARSENAL_SPURS: GameweekMatch = { fixtureCode: 141, match: "Arsenal v Spurs", kickoff: Date.parse("2026-12-05T15:00:00Z"), score: null, move: null };
+const CHELSEA_FULHAM: GameweekMatch = { fixtureCode: 142, match: "Chelsea v Fulham", kickoff: null, score: null, move: { unmoved: 13 } };
 
 /** Each match's row, without the column heads. */
 const fixtureRows = async () => within(await screen.findByRole("table", { name: fixturesTitle })).getAllByRole("row").slice(1);

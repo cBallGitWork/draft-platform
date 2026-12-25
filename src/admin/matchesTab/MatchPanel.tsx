@@ -4,6 +4,7 @@ import { Loading, Panel, PanelNote } from "../../ui/Panel";
 import { PickButton, PickRow } from "../../ui/PickRow";
 import { PositionChip } from "../../ui/PositionChip";
 import { CountBadge, subTabClasses } from "../../ui/SectionTabs";
+import { figureInk } from "./figureInk";
 import { GoalPanel } from "./GoalPanel";
 import { PlayerStatsPanel } from "./PlayerStatsPanel";
 import type { AdminSeam, PlayedMatch } from "../seam";
@@ -31,6 +32,8 @@ import {
 
 type Side = PlayedMatch["sides"][number];
 type Goal = PlayedMatch["goals"][number];
+
+const MAN_FIGURES = ["minutes", "goals", "assists"] as const;
 
 const classOfGoal = (column: keyof typeof goalColumns) => cellClassOf(column !== "winner", column === "club" || column === "winner");
 const classOfMan = (column: keyof typeof manColumns) => cellClassOf(column === "position" || column === "player");
@@ -157,9 +160,11 @@ function Sides({ sides, picked, pick }: { sides: readonly Side[]; picked: number
                   </span>
                 ))}
               </th>
-              <td className={`${classOfMan("minutes")} text-figure`}>{figureOrNone(man.minutes)}</td>
-              <td className={classOfMan("goals")}>{figureOrNone(man.goals)}</td>
-              <td className={classOfMan("assists")}>{figureOrNone(man.assists)}</td>
+              {MAN_FIGURES.map((stat) => (
+                <td key={stat} className={`${classOfMan(stat)} ${figureInk(man[stat], man.sources[stat])}`}>
+                  {figureOrNone(man[stat])}
+                </td>
+              ))}
             </PickRow>
           ))}
         </tbody>
