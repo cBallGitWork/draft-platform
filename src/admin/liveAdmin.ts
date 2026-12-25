@@ -27,6 +27,8 @@ const useSetByHand: AdminSeam["useSetByHand"] = () => useQuery(api.availability.
 
 const usePlatformSettings: AdminSeam["usePlatformSettings"] = () => useQuery(api.admin.platformSettings.settings, {});
 
+const useBookingLimits: AdminSeam["useBookingLimits"] = () => useQuery(api.admin.bookingLimits.limits, {});
+
 const useGameweeks: AdminSeam["useGameweeks"] = () => useQuery(api.football.competitionTable.rounds.firstKickoffs, {});
 
 const useGameweekMatches: AdminSeam["useGameweekMatches"] = (gameweek) => useQuery(api.gameweeks.matchMoves.gameweekMatches, { gameweek });
@@ -69,6 +71,7 @@ export function useLiveAdmin(): AdminSeam {
   const setClubPoints = useMutation(api.football.competitionTable.clubPointsOverrides.set);
   const setAvailability = useMutation(api.availability.availability.set);
   const savePlatformSettings = useMutation(api.admin.platformSettings.save);
+  const saveBookingLimits = useMutation(api.admin.bookingLimits.save);
   const moveMatch = useMutation(api.gameweeks.matchMoves.move);
   const setMatchStat = useMutation(api.admin.matchStatEdits.setStat);
   const clearMatchStat = useMutation(api.admin.matchStatEdits.clearStat);
@@ -112,6 +115,8 @@ export function useLiveAdmin(): AdminSeam {
       setClubPoints: (clubCode, points) => refusalOf(() => setClubPoints({ clubCode, points }), "Setting a club's points", changeFailedWords),
       setAvailability: (code, availability, sidelineKind) => refusalOf(() => setAvailability({ code, availability, sidelineKind }), "Setting a player's availability", changeFailedWords),
       savePlatformSettings: (settings) => refusalOf(() => savePlatformSettings(settings), "Saving the site's settings", changeFailedWords),
+      useBookingLimits,
+      saveBookingLimits: (competition, limits) => refusalOf(() => saveBookingLimits({ competition, limits: [...limits] }), "Saving the booking limits", changeFailedWords),
       moveMatch: (fixtureCode, gameweek) => answerOf(() => moveMatch({ fixtureCode, gameweek }), "Moving a match", changeFailedWords),
       setMatchStat: (fixtureCode, playerCode, stat, value) => refusalOf(() => setMatchStat({ fixtureCode, playerCode, stat, value }), "Setting a match stat", changeFailedWords),
       clearMatchStat: (fixtureCode, playerCode, stat) => refusalOf(() => clearMatchStat({ fixtureCode, playerCode, stat }), "Clearing a match stat", changeFailedWords),
@@ -146,6 +151,7 @@ export function useLiveAdmin(): AdminSeam {
       setClubPoints,
       setAvailability,
       savePlatformSettings,
+      saveBookingLimits,
       moveMatch,
       setMatchStat,
       clearMatchStat,

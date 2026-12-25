@@ -26,7 +26,7 @@ and Feedback have no picture yet. Each tab is its own file under `src/admin/`
   including the dubious goals lock (3 hours, `S24.22`), and Late feeds: how long each feed can
   go without data before it's late (`S15.10`, #2870).
   Under them, Draft ranking just uploaded with two players skipped (`S04.8`, `S04.40`, #3989) and
-  Booking limits (`S05.60`, `S05.86`, #4002).
+  Booking limits (`S05.60`, #4002).
 - `1440-settings-ranking-refused.png`: a ranking file refused, its bad lines listed (source
   `Admin-Settings-RankingRefused.dc.html`).
 - `1440-clubs-points.png`: Clubs with each club's league points, Everton's set by hand (`spec/18`,

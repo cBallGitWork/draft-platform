@@ -181,12 +181,16 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026).
 - A player one booking from a ban carries a yellow card chip wherever the other chips show, and
   his card says how many bookings he has and where the ban falls ("4 bookings, ban at 5 before
   GW19"). Each competition's booking limits are held as data, which the admin can edit; built for
-  the beta (Craig, 18 Nov 2026: "Now, for the beta"; "Yes, all four"). `S05.60`
-- A booking limit is a number of bookings, the matches it bans him for, and the club's league match
-  he must reach it by, or none for any time in the season. It counts his club's own league matches,
-  not gameweeks, so a postponed match moves the cut-off for that club: the Premier League's 5
-  bookings count up to his club's 19th match (Craig, 25 Dec 2026: "Club's 19th match", on #4002).
-  `S05.86`
+  the beta (Craig, 18 Nov 2026: "Now, for the beta"; "Yes, all four"). The Premier League starts on
+  its real limits until the admin edits them: 5 bookings by the club's 19th league match (a
+  one-match ban), 10 by its 32nd (two matches), 15 at any point in the season (three). Each limit
+  runs to the club's own league match, so a postponed match moves the cut-off, and the card names
+  the gameweek that match falls in. An injured man one booking away shows both marks, the red
+  cross first. The card shows his count all season while a limit is still to come; the yellow chip
+  shows when he is one away from any limit, 15 included. Two yellows in one match are left out of
+  the count, as the league does (Craig, 25 Dec 2026, on #2671: "yes build it"; "Club's 19th match", on
+  #4002). `S05.60`
+- Said twice, so kept as `S05.60`. `S05.86 withdrawn`
 - Everything settled here is built on the desk first, then cut from the real page: "show ALL
   info first and then refactor from there... I need the context of our full pages built so we can
   then see what's needed".

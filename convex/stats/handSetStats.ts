@@ -49,23 +49,32 @@ export function goalMovesOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"mo
 
 /** Whether Sportmonks' newest read gives the goal (`event`) to the man the admin moved it to, the same
  *  way: his move then drops away (`S07.21`). */
-export const sportmonksAgrees = (event: SportmonksEvent | undefined, { to, ownGoal }: Pick<Doc<"movedGoals">, "to" | "ownGoal">): boolean =>
-  event?.playerId === to && (event.typeId === SM_EVENT_TYPE.ownGoal) === (ownGoal === true);
+export const sportmonksAgrees = (event: SportmonksEvent, { to, ownGoal }: Pick<Doc<"movedGoals">, "to" | "ownGoal">): boolean =>
+  event.playerId === to && (event.typeId === SM_EVENT_TYPE.ownGoal) === (ownGoal === true);
+
+/** A goal the admin gave to `to`, off the man Sportmonks' newest read names (`sent`), null with none. */
+type MovedGoal = Pick<Doc<"movedGoals">, "eventId" | "to" | "ownGoal"> & { sent: { playerCode: number; ownGoal: boolean } | null };
 
 /** Every goal the admin gave to another man in the match that still counts (`S07.18`): never one
- *  Sportmonks has since given to his man too (`S07.21`). */
-export async function movedGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"movedGoals">[]> {
+ *  Sportmonks has since given to his man too (`S07.21`), nor one its newest read no longer has, ruled out. */
+export async function movedGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<MovedGoal[]> {
   const moves = await goalMovesOf(ctx, fixtureCode);
-  if (moves.length === 0) return moves;
+  if (moves.length === 0) return [];
   const events = (await readMatchOf(ctx, fixtureCode))?.events ?? [];
-  return moves.filter((move) => !sportmonksAgrees(events.find(({ id }) => id === move.eventId), move));
+  return moves.flatMap((move) => {
+    const event = events.find(({ id }) => id === move.eventId);
+    if (event === undefined || sportmonksAgrees(event, move)) return [];
+    const { eventId, to, ownGoal } = move;
+    const sent = event.playerId === null ? null : { playerCode: event.playerId, ownGoal: event.typeId === SM_EVENT_TYPE.ownGoal };
+    return [{ eventId, to, ownGoal, sent }];
+  });
 }
 
 /** The goals and own goals the admin's moves give him, less than none where they take his away. */
-function movedTo(moves: readonly Doc<"movedGoals">[], playerCode: number): Record<string, number> {
+function movedTo(moves: readonly MovedGoal[], playerCode: number): Record<string, number> {
   const moved = { [GOALS]: 0, [OWN_GOALS]: 0 };
-  for (const { from, to, ownGoal } of moves) {
-    if (from === playerCode) moved[GOALS] -= 1;
+  for (const { sent, to, ownGoal } of moves) {
+    if (sent?.playerCode === playerCode) moved[sent.ownGoal ? OWN_GOALS : GOALS] -= 1;
     if (to === playerCode) moved[ownGoal === true ? OWN_GOALS : GOALS] += 1;
   }
   return moved;

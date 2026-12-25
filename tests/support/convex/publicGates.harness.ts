@@ -66,6 +66,8 @@ export const gates: Record<string, Gate> = {
   "admin/matchStatReads:matchOf": "admin",
   "admin/matchStatReads:playerStatsOf": "admin",
   "admin/matchStatReads:tabMarks": "admin",
+  "admin/bookingLimits:limits": "admin",
+  "admin/bookingLimits:save": "admin",
   "admin/platformSettings:save": "admin",
   "admin/platformSettings:settings": "admin",
   "admin/testLeague:bots": "admin",
