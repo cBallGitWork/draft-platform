@@ -13,6 +13,7 @@ import { TickBox } from "../../ui/TickBox";
 import { FieldRefusal, FieldRow, refusalIdOf } from "../fields";
 import type { AdminSeam, PlatformSettings, PositionsQueue } from "../seam";
 import { loadingWords } from "../words";
+import { DraftRankingPanel } from "./DraftRankingPanel";
 import {
   countAtOnceAsked,
   flagAfterLabel,
@@ -34,8 +35,8 @@ import {
 } from "./words";
 
 // The dashboard's Settings tab (docs/design/approved/admin/1440-settings.png): positions from starts
-// and when positions change (spec/06), the site's own settings and how long each feed may go
-// without data (spec/15, S15.10). Each panel saves on its own and answers beside its own button.
+// and when positions change (spec/06), the draft ranking (spec/04), the site's own settings and how
+// long each feed may go without data (spec/15, S15.10). Each panel saves on its own and answers beside its own button.
 
 const APPROVE_MODES: readonly ApproveMode[] = ["proposals", "countAtOnce"];
 const SITE_SETTINGS = Object.keys(siteSettingLabels) as (keyof typeof siteSettingLabels)[];
@@ -50,7 +51,10 @@ export function SettingsTab({ seam }: { seam: AdminSeam }) {
       ) : (
         <>
           <div className="grid items-start gap-2 lg:grid-cols-3">
-            <ApproveModePanel queue={queue} seam={seam} />
+            <div className={PAGE_STACK}>
+              <ApproveModePanel queue={queue} seam={seam} />
+              <DraftRankingPanel seam={seam} />
+            </div>
             <Thresholds queue={queue} seam={seam} />
             <SiteSettings settings={settings} seam={seam} />
           </div>

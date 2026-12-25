@@ -240,6 +240,12 @@ export const previewAdmin: AdminSeam = {
   useTestLeagues: () => ({ leagues: [miniBeta, proLeague].map(({ leagueId, name }) => ({ leagueId, name })), more: false }),
   resetLeague: previewSays("no league was reset"),
   nextWaiverRun: previewSays("no bids settled"),
+  useDraftRanking: () => ({ ranked: 412, uploadedAt: now - 30 * DAY_MS }),
+  uploadRanking: previewSays("the ranking didn't change"),
+  playersToRank: async () => [
+    { player: 1, name: "Bukayo Saka", club: "Arsenal" },
+    { player: 3, name: "Nick Woltemade", club: "Newcastle" },
+  ],
   dubiousGoals: previewDubiousGoals,
   testLeague: previewTestLeague,
   testGameweek: previewTestGameweek,

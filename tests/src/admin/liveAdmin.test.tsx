@@ -35,6 +35,9 @@ const convex = vi.hoisted(() => ({
   nextDeadline: vi.fn(),
   resetLeague: vi.fn(),
   nextWaiverRun: vi.fn(),
+  draftRanking: vi.fn(),
+  uploadRanking: vi.fn(),
+  playersToRank: vi.fn(),
   seedTestLeague: vi.fn(),
   testLeagueBots: vi.fn(),
   signInAs: vi.fn(),
@@ -59,6 +62,8 @@ vi.mock("convex/react", async () =>
       "admin/testGameweek:latest": convex.latestTestGameweek,
       "stats/dubiousGoals:waiting": convex.dubiousGoals,
       "stats/dubiousGoals:waitingCount": convex.dubiousGoalsCount,
+      "draft/draftRanking:view": convex.draftRanking,
+      "draft/draftRanking:players": convex.playersToRank,
     },
     mutations: {
       "stats/dubiousGoals:settle": convex.settleDubiousGoal,
@@ -87,6 +92,7 @@ vi.mock("convex/react", async () =>
       "admin/testLeague:signInAs": convex.signInAs,
       "admin/testGameweek:play": convex.playGameweek,
       "admin/testGameweek:fullTime": convex.fullTime,
+      "draft/draftRanking:upload": convex.uploadRanking,
     },
   }),
 );
@@ -159,6 +165,22 @@ test("S20.26: next waiver run asks admin/testMode:nextWaiverRun for the league, 
   const leagueId = "mini-beta" as Id<"leagues">;
   expect(await seam().nextWaiverRun(leagueId)).toBe(NEXT_WAIVER_RUN);
   expect(convex.nextWaiverRun).toHaveBeenCalledWith({ leagueId });
+});
+
+test("S04.8, S04.40: the ranking is asked of draft/draftRanking:view, uploaded by its upload, and the players to rank read once of its players", async () => {
+  convex.draftRanking.mockReturnValue({ players: [{ code: 1001, rank: 1 }], uploadedAt: 5 });
+  expect(renderHook(() => useLiveAdmin().useDraftRanking()).result.current).toEqual({ ranked: 1, uploadedAt: 5 });
+  convex.draftRanking.mockReturnValue(null);
+  expect(renderHook(() => useLiveAdmin().useDraftRanking()).result.current).toBeNull();
+
+  convex.uploadRanking.mockResolvedValue({ ok: true, ranked: 1, skipped: [] });
+  expect(await seam().uploadRanking("1001,1")).toEqual({ ok: true, ranked: 1, skipped: [] });
+  expect(convex.uploadRanking).toHaveBeenCalledWith({ file: "1001,1" });
+
+  const players = [{ player: 1001, name: "Bukayo Saka", club: "Arsenal" }];
+  convex.playersToRank.mockReturnValue(players);
+  expect(await seam().playersToRank()).toBe(players);
+  expect(convex.playersToRank).toHaveBeenCalledWith({});
 });
 
 test("S20.48, S20.50: playing a gameweek, ending one and how far it has got ask admin/testGameweek", async () => {

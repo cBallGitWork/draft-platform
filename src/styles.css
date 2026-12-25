@@ -205,6 +205,8 @@
   /* My team's Settings tab: the settings, and their Preview (approved/team/1440-settings.png) */
   --grid-template-columns-team-settings: minmax(0, 1fr) 25rem;
   --spacing-fixtures-list: calc(var(--spacing-row) * 21);
+  /* Settings' Draft ranking: a refused file's lines scroll past six and their head (approved/admin/1440-settings-ranking-refused.png) */
+  --spacing-ranking-problems: calc(var(--spacing-row) * 7);
   /* Commissioner's Squads: the teams, the picked one's squad, and the picked player's panel
      (approved/commissioner-squads/1440.png) */
   --grid-template-columns-commissioner-squads: minmax(0, 320fr) minmax(0, 676fr) minmax(0, 396fr);

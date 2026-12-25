@@ -46,7 +46,35 @@ export const lateFeedColumns = {
 /** A feed's box, named for screen readers as its row and column say it. */
 export const lateAfterLabel = (feed: Feed) => `${FEED_NAMES[feed].name}: ${lateFeedColumns.minutes.short.toLowerCase()}`;
 
-const countOf = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
+export const rankingTitle = "Draft ranking";
+export const rankingAside = "Every league's auto-pick";
+export const playersRankedLabel = "Players ranked";
+export const uploadedLabel = "Uploaded";
+export const neverUploadedWords = "Never";
+export const rankingHint = "Download the players, type in the ranks and upload the same file. Anyone without a rank goes by last season's points.";
+export const downloadPlayersWords = "Download the players";
+/** The upload button's words, before the first ranking and after. */
+export const uploadRankingWords = (held: boolean) => (held ? "Upload a new ranking" : "Upload a ranking");
+/** The name the file of every player saves as. */
+export const playersFileName = "players-to-rank.csv";
+
+const linesWords = (lines: readonly number[]) =>
+  lines.length === 1 ? `line ${lines[0]}` : `lines ${lines.slice(0, -1).join(", ")} and ${lines[lines.length - 1]}`;
+/** Said once a ranking is uploaded, with the lines skipped for players who have left (S04.9). */
+export const rankingUploadedWords = (skippedLines: readonly number[]) =>
+  skippedLines.length === 0 ? "Uploaded." : `Uploaded. ${countOf(skippedLines.length, "line")} skipped, no longer in the Premier League: ${linesWords(skippedLines)}.`;
+/** Said when a file is refused for its bad lines, which are listed under it (S04.8). */
+export const rankingRefusedWords = (fileName: string, count: number, held: boolean) =>
+  `${fileName} refused, ${countOf(count, "line")} to fix.${held ? " The ranking above stays." : ""}`;
+export const rankingProblemsLabel = "Lines to fix";
+export const rankingProblemColumns = {
+  line: { short: "Line", long: "Line in the file" },
+  problem: { short: "Problem", long: "What to fix on it" },
+} as const;
+
+function countOf(count: number, one: string) {
+  return `${count} ${count === 1 ? one : `${one}s`}`;
+}
 /** Minutes typed, as hours and minutes: "6 hours 30 minutes"; nothing for no whole number. */
 export function lengthWords(typed: string): string {
   const minutes = Number(typed);

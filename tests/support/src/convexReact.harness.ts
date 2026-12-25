@@ -55,6 +55,8 @@ export function fakeConvexReact({ queries = {}, mutations = {}, actions = {} }: 
     /** Each query asked for answered by its fake, under the same key. */
     useQueries: (asked: Record<string, { query: FunctionReference<"query">; args: unknown }>) =>
       Object.fromEntries(Object.entries(asked).map(([key, { query: fn, args }]) => [key, query(fn)(args)])),
+    /** A client whose one-off read is answered by the query's fake. */
+    useConvex: () => ({ query: async (fn: FunctionReference<"query">, args: unknown) => query(fn)(args) }),
     useMutation: pick("mutation", mutations),
     useAction: pick("action", actions),
   };

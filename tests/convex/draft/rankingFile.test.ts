@@ -58,7 +58,7 @@ describe("the file of every player (S04.40)", () => {
   ];
 
   test("S04.40: names each player's Sportmonks id, name and club, with his rank empty", () => {
-    expect(writePlayersFile(PLAYERS.slice(0, 1))).toBe("player,name,club,rank\r\n1001,Bukayo Saka,Arsenal,\r\n");
+    expect(writePlayersFile(PLAYERS.slice(0, 1))).toBe(`${BYTE_ORDER_MARK}player,name,club,rank\r\n1001,Bukayo Saka,Arsenal,\r\n`);
   });
 
   test("S04.40: uploads as it is, every player left out until a rank is typed", () => {

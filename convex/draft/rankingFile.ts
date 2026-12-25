@@ -33,18 +33,19 @@ export type PlayerToRank = { player: number; name: string; club: string };
  *  quote, so a name like "Son, Heung-min" stays one value. */
 const csvValue = (text: string) => (/[",;]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text);
 
+/** Excel's byte-order mark, which it writes at the start of a CSV it saves as UTF-8 (S04.23). */
+export const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
+
 /** The file of every player for the admin to type the ranks into (S04.40): the columns' names, then
- *  a line a player, his rank empty. It uploads as it is. */
+ *  a line a player, his rank empty. It starts with the byte-order mark, so Excel reads a name like
+ *  Ødegaard right, and uploads as it is. */
 export function writePlayersFile(players: readonly PlayerToRank[]): string {
   const lines = players.map(({ player, name, club }) => [String(player), name, club, ""].map(csvValue).join(","));
-  return [PLAYERS_FILE_COLUMNS.join(","), ...lines].map((line) => `${line}\r\n`).join("");
+  return BYTE_ORDER_MARK + [PLAYERS_FILE_COLUMNS.join(","), ...lines].map((line) => `${line}\r\n`).join("");
 }
 
 /** Digits a number holds exactly: past 2^53 two different ranks could read as the same. */
 const isWhole = (text: string) => /^\d+$/.test(text) && Number.isSafeInteger(Number(text));
-
-/** Excel's byte-order mark, which it writes at the start of a CSV it saves as UTF-8 (S04.23). */
-export const BYTE_ORDER_MARK = String.fromCharCode(0xfeff);
 
 /** What divides a line's values: ";" when the whole file uses it outside quotes, as Excel saves a
  *  CSV where the decimal point is a comma, otherwise "," (S04.23). */
