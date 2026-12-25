@@ -196,7 +196,8 @@ moves up to live. A key of the wrong kind stops the build too (`scripts/release.
 
 To move live up by hand, or see what the 07:00 run would do: the Actions tab, `promote`, Run
 workflow (tick `dry_run` to only see). To undo a bad release at once, run `promote` by hand
-with `back_to` set to the commit live was on before; then revert the merge on `main`, so the next
+with `back_to` set to the commit live was on before (the `release-before` branch is on it; GitHub
+can refuse an older one if a workflow has changed since); then revert the merge on `main`, so the next
 move up doesn't bring it back.
 
 To sign in to staging as the admin: `npm run staging`. It opens Chrome already signed in, for 30

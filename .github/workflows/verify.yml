@@ -291,6 +291,22 @@ jobs:
             test-results/
           retention-days: 7
 
+  # `tested` is put on each commit a full run on main passed on, so the morning's move can take it live after a later
+  # merge changes a workflow: GitHub refuses a job's own token a workflow file no branch's newest commit holds
+  # (scripts/promote.mjs). Main still holds this one's as the run ends, so this push is allowed. It runs only when every
+  # job passed, as promote.mjs wants (off a pull request `changes` always runs them all), and never fails the run.
+  mark-tested:
+    if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+    needs: [verify, smoke, nightly, clicker]
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - run: git push --force origin "$GITHUB_SHA:refs/heads/tested" || echo "::warning::couldn't put the tested branch on $GITHUB_SHA"
+
   # a failed nightly run says so in an issue, beside the red mark on main, so nobody has to open the Actions tab
   nightly-alert:
     if: >-
