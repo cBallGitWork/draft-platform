@@ -86,6 +86,7 @@ export const SAKA: PlayerCard = {
   clubNumber: 7,
   photo: null,
   gone: false,
+  bookings: null,
   positions: ["W", "CAM"],
   pricedAt: ["CAM", "W"],
   ownerTeamName: "Saka Potatoes",

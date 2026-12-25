@@ -12,6 +12,7 @@ import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { siteScoringAt, siteVersionByGameweek } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
+import { bookingLine, bookingLinesIn } from "../shared/bookings";
 import { premierLeagueOnly } from "../shared/competitions";
 import { memberOf } from "../shared/leagueAccess";
 import { chipFlagOf, chipFlagShape, clubsPlayingNext } from "../shared/playerAvailability";
@@ -122,6 +123,9 @@ const playerCard = v.object({
   ownerTeamId: v.union(v.id("teams"), v.null()),
   /** Whether he can play, and why not (spec/06, Availability; S12.2), and whether he has no game. */
   ...chipFlagShape.fields,
+  /** His bookings this season and the next booking limit still to come (spec/05 S05.60), or null
+   *  once every limit is past. */
+  bookings: v.union(bookingLine, v.null()),
   /** This season's matches he was in, newest first. */
   matches: v.array(playedMatch),
   /** His club's matches postponed and waiting for a new date, each keeping its row in the game log
@@ -168,6 +172,7 @@ export const card = query({
       ownerTeamName: owner?.name ?? null,
       ownerTeamId: owner?._id ?? null,
       ...(await chipFlagOf(ctx, player, await clubsPlayingNext(ctx))),
+      bookings: await (await bookingLinesIn(ctx))(player),
       matches: await seasonMatches(ctx, league, player, positions, clubs, line),
       postponed: await postponedFixtures(ctx, player.clubCode, clubs),
       categories: logCategories(await siteScoringAt(ctx, now), pricedAt, line),

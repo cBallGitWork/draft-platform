@@ -4,7 +4,8 @@ import { assistWords } from "../../convex/football/matches/commentary";
 import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import { shownPosition } from "../../convex/positions/positionTables";
 import type { FirstRun } from "../myTeam/claims/words";
-import { bottomBidsFirstWords, figureWords, notHeldLabel, notHeldShown, SEASON_POINTS_WORDS, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
+import type { BookingLine } from "../../convex/shared/bookings";
+import { bottomBidsFirstWords, figureWords, notHeldLabel, notHeldShown, placeWords, SEASON_POINTS_WORDS, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
 import { versusWords } from "../shared/match/words";
 import { afterLastMatchWords, gameweekColumn, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
 
@@ -32,13 +33,21 @@ const settleWords = (run: NonNullable<FirstRun>) => (run.skippedIf !== null ? af
 /** On his shirt in the head, so it is plain the number is his club's, never his owner's squad
  *  number (Craig, 12 Nov 2026, on #1496). */
 export const clubNumberLabel = (number: number) => `Club number ${figureWords(number)}`;
+/** His bookings this season against the next limit still to come (spec/05 S05.60): "4 bookings,
+ *  ban at 5 before GW19", "14 bookings, ban at 15" for one that runs all season, and the club's
+ *  match while that match has no gameweek. */
+export function bookingsWords({ bookings, banAt, byClubMatch, gameweek }: BookingLine): string {
+  const count = `${bookings} ${bookings === 1 ? "booking" : "bookings"}, ban at ${banAt}`;
+  if (byClubMatch === null) return count;
+  return gameweek === null ? `${count} by his club's ${placeWords(byClubMatch)} match` : `${count} before ${gameweekShort(gameweek)}`;
+}
 /** His figures beside his name, at the position the switch is on (spec/12 S12.1; #1027). */
 export const figureLabels = { seasonPoints: SEASON_POINTS_WORDS, aMatch: "Pts per game", minutes: "Minutes", lastFive: "Form" } as const;
 /** His rank among every player holding the position the switch is on (Craig, 9 Nov 2026, on
  *  #1027): "Rank at AM", "4th of 38". */
 export const rankLabel = (position: string | null) => (position === null ? "Rank" : `Rank at ${shownPosition(position)}`);
 export const rankOfWords = (of: number) => `of ${figureWords(of)}`;
-export { placeWords } from "../shared/words";
+export { placeWords };
 /** The placeholders the card keeps in their places until their data comes (the README's table). */
 /** Opens Trades' New offer with his owner chosen and him asked for (Craig, 9 Nov 2026, on #1027). */
 export const offerTradeWords = "Offer a trade";

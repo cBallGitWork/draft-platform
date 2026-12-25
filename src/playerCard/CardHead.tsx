@@ -19,6 +19,7 @@ import { ShortlistAction } from "../scouting/shortlist/ShortlistAction";
 import { WaiverAction } from "./WaiverAction";
 import {
   backWords,
+  bookingsWords,
   clubNumberLabel,
   figureLabels,
   figureWords,
@@ -60,6 +61,7 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
           </span>
           <Owner leagueId={league.leagueId} card={card} seam={seam} />
         </span>
+        {card.bookings !== null && <span className="text-muted">{bookingsWords(card.bookings)}</span>}
       </div>
       <Figures leagueId={league.leagueId} card={card} shown={shown} seam={seam} />
       <div className="ml-auto flex flex-wrap items-start gap-2 desk-controls-filter">
