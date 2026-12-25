@@ -13,9 +13,9 @@
 // whatever the reason, so the move up can't stall unseen (2 Dec 2026: it stalled 16 days, from 16 Nov,
 // on GitHub starting its runs after noon and a staging search that never found a build).
 //
-// GitHub refuses the job's own token a push that changes a workflow file, unless some branch already holds
-// that very file. So a commit main has since changed a workflow on can't be pushed to `release` by itself: live
-// was held on 25 Dec 2026 by a merge the evening before. Two branches keep the way open: verify.yml puts TESTED_BRANCH on
+// GitHub refuses the job's own token a push that changes a workflow file, unless the newest commit of some branch
+// holds that very file (tried both ways, 25 Dec 2026). Being in main's history isn't enough: once main has changed a
+// workflow, a commit from before it can't be pushed to `release`, which held live that morning. Two branches keep the way open: verify.yml puts TESTED_BRANCH on
 // each commit its full run passes on, and a move up leaves BEFORE_BRANCH on the commit live was on, for BACK_TO.
 //
 // Needs GITHUB_TOKEN (contents: write, to push `release`) and GITHUB_REPOSITORY, both from Actions.
