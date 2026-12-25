@@ -14,6 +14,15 @@ export type Position = (typeof POSITIONS)[number];
  *  which on screen is his position (spec/22 `S22.22`). */
 export type LeaguePosition = Position | Line;
 
+/** `positions` as ours, where only a league that isn't classic reaches. A classic line that isn't
+ *  one of ours (DEF, AM, FWD) there is a bug, so it throws rather than price him at a line. GK and
+ *  CM are both, so membership of POSITIONS, never `isLine`, is the test. */
+export function ourPositions(positions: readonly LeaguePosition[]): Position[] {
+  const notOurs = positions.filter((position) => !(POSITIONS as readonly string[]).includes(position));
+  if (notOurs.length > 0) throw new Error(`Expected our positions, got the classic line ${notOurs.join(", ")}`);
+  return positions as Position[];
+}
+
 /** The stored codes a manager reads otherwise (spec/06 `S06.13`): DM and AM, never CDM and CAM.
  *  Saved data keeps the codes; only what a screen, a letter or a brief prints changes. */
 const SAID_AS: Partial<Record<string, string>> = { CDM: "DM", CAM: "AM" };

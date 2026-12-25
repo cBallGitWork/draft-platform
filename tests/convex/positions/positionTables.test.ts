@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { matchStarts } from "../../../convex/football/feed/sportmonksPositions";
-import { FORMATION_PLACES, formationPosition, isDrawn, labelPositions, placePosition, POSITIONS, positionRank, type Position } from "../../../convex/positions/positionTables";
+import { cardOpensAt } from "../../../convex/gameweekScorer/cardPoints";
+import { FORMATION_PLACES, formationPosition, isDrawn, labelPositions, ourPositions, placePosition, POSITIONS, positionRank, type Position } from "../../../convex/positions/positionTables";
 import { LINE_NAMES } from "../../../convex/shared/lineNames";
 import { PLAYER, recordedPositions } from "../../support/recorded/positions.payloads";
 
@@ -16,6 +17,12 @@ test("positions rank in POSITIONS' order, and none ranks last", () => {
 
 test("S22.22 a classic league's positions rank back to front too", () => {
   expect(LINE_NAMES.toSorted((one, other) => positionRank(one) - positionRank(other))).toEqual([...LINE_NAMES]);
+});
+
+test("S22.22 a classic line that isn't one of our positions never passes as one", () => {
+  expect(ourPositions(["GK", "CM", "ST"])).toEqual(["GK", "CM", "ST"]);
+  for (const line of ["DEF", "AM", "FWD"] as const) expect(() => ourPositions(["CB", line])).toThrow(line);
+  expect(() => cardOpensAt(["CB", "DEF"])).toThrow("DEF");
 });
 
 test("spec/06's two fixed rows: a 4-2-3-1's deepest two are CDM, a 4-3-3's three are CM", () => {
