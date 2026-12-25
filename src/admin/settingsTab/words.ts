@@ -47,6 +47,26 @@ export const lateFeedColumns = {
 export const lateAfterLabel = (feed: Feed) => `${FEED_NAMES[feed].name}: ${lateFeedColumns.minutes.short.toLowerCase()}`;
 
 const countOf = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
+
+/** Each competition's booking limits (S05.60): how many bookings bring a ban, and by when. */
+export const bookingLimitsTitle = "Booking limits";
+export const bookingLimitColumns = {
+  bookings: { short: "Bookings", long: "Bookings that bring a ban" },
+  banMatches: { short: "Matches banned", long: "Matches the ban lasts" },
+  byClubMatch: { short: "By their league match", long: "By the club's league match" },
+  remove: { short: "", long: "Remove the limit" },
+} as const;
+export const noBookingLimitsWords = "No limits set";
+/** In a limit's match box left empty: it holds at any time in the season. */
+export const anyMatchWords = "Any";
+export const addBookingLimitWords = "Add a limit";
+/** The ✕ that takes a limit off: "Remove Premier League, 5 bookings", or its row while its bookings are blank. */
+export const removeBookingLimitLabel = (competition: string, row: number, bookings: string) =>
+  `Remove ${competition}, ${bookings.trim() === "" ? `limit ${row + 1}` : countOf(Number(bookings), "booking")}`;
+/** A limit's box, named for screen readers by its competition, row and column. */
+export const bookingLimitLabel = (competition: string, row: number, column: Exclude<keyof typeof bookingLimitColumns, "remove">) =>
+  `${competition}, limit ${row + 1}: ${bookingLimitColumns[column].long.toLowerCase()}`;
+
 /** Minutes typed, as hours and minutes: "6 hours 30 minutes"; nothing for no whole number. */
 export function lengthWords(typed: string): string {
   const minutes = Number(typed);

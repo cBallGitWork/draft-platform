@@ -4,8 +4,10 @@
 // failing, a match behind and a correction after the lock. On the Availability tab, three players
 // set by hand over the feed, and the one a search finds, set by none (the approved auto-team picture).
 
+import { firstBookingLimits } from "../../convex/admin/bookingLimitDefaults";
 import { FIRST_PLATFORM_SETTINGS } from "../../convex/admin/platformSettingDefaults";
 import { FIRST_THRESHOLDS } from "../../convex/positions/positionChanges";
+import { PREMIER_LEAGUE } from "../../convex/shared/competitions";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../convex/shared/time";
 import { miniBeta, previewSays, previewSeasonGameweeks, proLeague } from "../shared/preview";
 import { ASSISTS, CLEAN_SHEETS, GOALS_CONCEDED, MINUTES_STAT, SAVES, YELLOW_CARDS } from "../../convex/stats/matchRecords";
@@ -222,6 +224,8 @@ export const previewAdmin: AdminSeam = {
   setAvailability: previewSays("no player's availability changed"),
   usePlatformSettings: () => FIRST_PLATFORM_SETTINGS,
   savePlatformSettings: previewSays("the site's settings didn't change"),
+  useBookingLimits: () => [{ competition: PREMIER_LEAGUE, name: "Premier League", limits: [...firstBookingLimits(PREMIER_LEAGUE)] }],
+  saveBookingLimits: previewSays("the booking limits didn't change"),
   useGameweeks: () => ({ seasonGameweeks: previewSeasonGameweeks, firstKickoffs: [{ gameweek: 14, firstKickoff: now - DAY_MS }] }),
   useGameweekMatches: () => gameweekMatches,
   useMatchMoveLog: () => ({ rows: moveLog, more: false }),

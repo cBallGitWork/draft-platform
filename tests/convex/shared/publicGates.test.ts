@@ -4,6 +4,7 @@ import { api } from "../../../convex/_generated/api";
 import { FIRST_PLATFORM_SETTINGS } from "../../../convex/admin/platformSettingDefaults";
 import { RECORDED_SEASON } from "../../support/recorded/season.payloads";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { LONDON_ZONE } from "../../../convex/shared/moments";
 import { deletes, leagueWithPeople } from "../../support/convex/leagueDeletion.harness";
 import { changesTo, rowsToChange } from "../../support/convex/leagueMutations.harness";
@@ -73,6 +74,8 @@ beforeEach(async () => {
       "admin/matchStatReads:playerStatsOf": () =>
         caller.query(api.admin.matchStatReads.playerStatsOf, { fixtureCode: SOME_CODE, playerCode: SOME_CODE }),
       "admin/matchStatReads:tabMarks": () => caller.query(api.admin.matchStatReads.tabMarks, {}),
+      "admin/bookingLimits:limits": () => caller.query(api.admin.bookingLimits.limits, {}),
+      "admin/bookingLimits:save": () => caller.mutation(api.admin.bookingLimits.save, { competition: PREMIER_LEAGUE, limits: [] }),
       "admin/platformSettings:save": () =>
         caller.mutation(api.admin.platformSettings.save, FIRST_PLATFORM_SETTINGS),
       "admin/platformSettings:settings": () => caller.query(api.admin.platformSettings.settings, {}),

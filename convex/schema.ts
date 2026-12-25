@@ -43,7 +43,7 @@ export { placementShape, planSlotShape } from "./schema/lineup";
 export { rankedPlayer, tradedPick } from "./schema/draft";
 export { testGameweekHow, testGameweekState } from "./schema/gameweeks";
 export { SWITCHABLE_EMAILS, switchableEmail } from "./schema/signIn";
-export { platformSettingName } from "./schema/platform";
+export { bookingLimit, platformSettingName } from "./schema/platform";
 export { recapTeamPoints } from "./schema/recaps";
 export { scoutState } from "./schema/scouting";
 export { tradePick, closedWhy } from "./schema/trades";

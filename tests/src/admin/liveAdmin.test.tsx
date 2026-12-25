@@ -72,6 +72,7 @@ vi.mock("convex/react", async () =>
       "football/clubs/clubKits:set": convex.setClubColours,
       "availability/availability:set": convex.setAvailability,
       "admin/platformSettings:save": convex.savePlatformSettings,
+      "admin/bookingLimits:save": vi.fn(),
       "gameweeks/matchMoves:move": convex.moveMatch,
       "admin/matchStatEdits:setStat": vi.fn(),
       "admin/matchStatEdits:clearStat": vi.fn(),
