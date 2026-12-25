@@ -43,6 +43,10 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .flt{display:flex;box-shadow:inset 0 -1px 0 #34363c}.flt a{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;color:#caced4;border-right:1px solid #111214}.flt a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
 .flt{display:flex;box-shadow:inset 0 -1px 0 #34363c}.flt a{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;color:#caced4;border-right:1px solid #111214}.flt a[aria-current="page"]{color:#ffffff;font-weight:600;box-shadow:inset 0 -2px 0 #6bfdfa}
 .swatch{width:20px;height:20px;display:inline-block;box-shadow:0 0 0 1px #caced4}
+.stack{display:flex;flex-direction:column;gap:8px}
+.sub{display:flex;align-items:center;height:32px;padding:0 12px;font-weight:600;box-shadow:inset 0 -1px 0 #111214}
+.idle{height:32px;padding:0 16px;background:none;border:1px solid #a1a5ab;color:#a1a5ab;font-weight:600}
+.foot{display:flex;justify-content:flex-end;gap:8px;padding:10px 12px}
 </style>
 </helmet>
 <div style="width: 1440px; box-sizing: border-box; background-color: #111214; background-image: radial-gradient(ellipse 90% 60% at 50% 0%, rgba(70, 96, 84, 0.22), rgba(70, 96, 84, 0) 70%); font-family: 'Archivo Narrow', 'Arial Narrow', sans-serif; font-size: 13px; line-height: 20px; color: #ffffff; font-variant-numeric: tabular-nums; padding-bottom: 16px">
@@ -77,6 +81,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
   </div>
 
   <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; align-items: start; margin-top: 8px">
+    <div class="stack">
     <section class="panel" aria-labelledby="ad-mode">
       <div class="plate"><h2 id="ad-mode">Positions from starts</h2></div>
       <div class="body">
@@ -84,6 +89,18 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         <div class="soft">We work out positions from where each player starts. Check first: they're used once you OK them. Straight away: they're used at once, and only changes come to you.</div>
       </div>
     </section>
+    <section class="panel" aria-labelledby="ad-rank">
+      <div class="plate"><h2 id="ad-rank">Draft ranking</h2><span class="aside">Every league's auto-pick</span></div>
+      <div class="body">
+        <div class="field"><span class="soft" style="flex: 1 1 auto">Players ranked</span><span class="fig">412</span></div>
+        <div class="field"><span class="soft" style="flex: 1 1 auto">Uploaded</span><span>4 Aug 2026, 9.15am</span></div>
+        <div class="soft">Download the players, type in the ranks and upload the same file. Anyone without a rank goes by last season's points.</div>
+        <div role="status">Uploaded. 2 skipped, no longer in the Premier League: lines 41 and 377.</div>
+      </div>
+      <div class="foot"><button class="sec">Download the players</button><button class="act">Upload a new ranking</button></div>
+    </section>
+    </div>
+    <div class="stack">
     <section class="panel" aria-labelledby="ad-thr">
       <div class="plate"><h2 id="ad-thr">When positions change</h2></div>
       <div class="body">
@@ -92,6 +109,19 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
         <div style="display: flex; justify-content: flex-end"><button class="act">Save</button></div>
       </div>
     </section>
+    <section class="panel" aria-labelledby="ad-book">
+      <div class="plate"><h2 id="ad-book">Booking limits</h2></div>
+      <div class="sub">Premier League</div>
+      <table class="tb" aria-label="Premier League booking limits">
+        <colgroup><col style="width: 110px"><col style="width: 130px"><col style="width: 160px"><col></colgroup>
+        <thead><tr><th style="text-align: right">Bookings</th><th style="text-align: right">Matches banned</th><th style="text-align: right">By their league match</th><th></th></tr></thead>
+        <tbody><tr style="height: 40px"><td style="text-align: right"><input class="well num" style="width: 72px" value="5" aria-label="Premier League, bookings"></td><td style="text-align: right"><input class="well num" style="width: 72px" value="1" aria-label="Premier League, matches banned"></td><td style="text-align: right"><input class="well num" style="width: 72px" value="19" aria-label="Premier League, by the club's league match" placeholder="Any"></td><td style="text-align: right; padding: 0 8px"><button class="x" aria-label="Remove Premier League, 5 bookings">✕</button></td></tr><tr style="height: 40px"><td style="text-align: right"><input class="well num" style="width: 72px" value="10" aria-label="Premier League, bookings"></td><td style="text-align: right"><input class="well num" style="width: 72px" value="2" aria-label="Premier League, matches banned"></td><td style="text-align: right"><input class="well num" style="width: 72px" value="32" aria-label="Premier League, by the club's league match" placeholder="Any"></td><td style="text-align: right; padding: 0 8px"><button class="x" aria-label="Remove Premier League, 10 bookings">✕</button></td></tr><tr style="height: 40px"><td style="text-align: right"><input class="well num" style="width: 72px" value="15" aria-label="Premier League, bookings"></td><td style="text-align: right"><input class="well num" style="width: 72px" value="3" aria-label="Premier League, matches banned"></td><td style="text-align: right"><input class="well num" style="width: 72px" value="" aria-label="Premier League, by the club's league match" placeholder="Any"></td><td style="text-align: right; padding: 0 8px"><button class="x" aria-label="Remove Premier League, 15 bookings">✕</button></td></tr></tbody>
+      </table>
+      <div class="foot"><button class="sec">Add a limit</button><button class="idle">Save</button></div>
+      <div class="sub">Scottish Premiership</div>
+      <div class="foot" style="align-items: center"><span class="soft" style="margin-right: auto">No limits set</span><button class="sec">Add a limit</button></div>
+    </section>
+    </div>
     <section class="panel" aria-labelledby="ad-site">
       <div class="plate"><h2 id="ad-site">Site settings</h2></div>
       <div class="body">
@@ -114,7 +144,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":420}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1140}}'>
 class Component extends DCLogic {
   renderVals() {
     const menu = ['Home', 'My team', 'Matchup', 'Table', 'Scouting', 'Trades', 'Football', 'Mail'].map((name) => ({ name, count: name === 'Mail' ? 3 : false }));

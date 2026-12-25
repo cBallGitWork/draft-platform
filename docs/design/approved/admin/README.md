@@ -25,6 +25,12 @@ and Feedback have no picture yet. Each tab is its own file under `src/admin/`
 - `1440-settings.png`: positions from starts, when positions change, and the site's settings,
   including the dubious goals lock (3 hours, `S24.22`), and Late feeds: how long each feed can
   go without data before it's late (`S15.10`, #2870).
+  Under them, Draft ranking just uploaded with two players skipped (`S04.8`, `S04.40`, #3989) and
+  Booking limits (`S05.60`, `S05.86`, #4002).
+- `1440-settings-ranking-refused.png`: a ranking file refused, its bad lines listed (source
+  `Admin-Settings-RankingRefused.dc.html`).
+- `1440-clubs-points.png`: Clubs with each club's league points, Everton's set by hand (`spec/18`,
+  #3991; source `Admin-Clubs-Points.dc.html`).
 - `1440-dubious-goals.png`: the goals waiting, Mitoma's 34' open: the commentary around it, the
   rules' pick and why, Brighton's players plus No assist, and where to check (`S24.19`, `S24.29`;
   source `Admin-DubiousGoals.dc.html`).
@@ -64,6 +70,12 @@ asked for "a tab just for the stage/debug stuff" the day before. The four review
 he saw it: one league list for every job, in place of three pickers; each note beside its button;
 Settle bids on one press; Reset offered on every league, bots or not.
 
+25 Dec 2026: Craig, "Yes, build them", of Draft ranking, Booking limits and League points. With it,
+"Yes, add it", to downloading the players with their ids: Download the players was drawn in after
+his yes. The four reviewers' fixes, before he saw them: the players skipped are listed; the refusal
+sits above the button; a set total in lilac, and it says it stays put; Save greyed until something
+changes; the booking headings over their figures.
+
 ## The Football Manager idea
 
 FM's inbox: the list on the left, the picked item on the right, one tab per job.
@@ -83,6 +95,17 @@ FM's inbox: the list on the left, the picked item on the right, one tab per job.
 - **Matches gameweek tabs and rows:** pick the match; Move it moves it and adds a log line.
 - **Settings:** each panel saves on its own; Positions from starts saves on click. Late feeds: a
   feed with no data for longer than its time shows Late on the Feeds tab and emails the admin.
+- **Draft ranking:** Download the players saves a file of every player with his name, club and
+  Sportmonks id, to type the ranks into. Upload a new ranking opens the file picker and uploads the
+  file picked, or says which lines to fix and keeps the ranking held. The list of lines scrolls past
+  six. A file refused whole (empty, or too long) shows its reason with no list. With none uploaded,
+  Players ranked is 0, Uploaded says Never, and the button is Upload a ranking.
+- **Booking limits:** a table per competition. Add a limit adds an empty row, ✕ takes one out, and
+  Save, lit once something has changed, saves that competition. "Any" is an empty box: any time in
+  the season.
+- **League points:** opens with the picked club. Save, lit once the number changes, sets the total,
+  which stays until it's changed, whatever the club's results. Go back to 23 (Sportmonks' own
+  number) clears it, and shows only while a total is set.
 - **Dubious goals:** a row opens the goal on the right. Pick the assister or No assist, then
   Settle it: the goal leaves the list and the pick counts in every league. Unsettled, the rules'
   pick stands when it locks. The highlights link opens a YouTube search for the match.
@@ -113,4 +136,4 @@ FM's inbox: the list on the left, the picked item on the right, one tab per job.
 
 <https://claude.ai/artifact/HjawmrL2GPJ3bJzT1m3Cap>, boards `Admin-Positions` (and its `-Starts`,
 `-Flagged`, `-NoPosition`), `Admin-Clubs`, `Admin-Matches`, `Admin-Settings`, `Admin-DubiousGoals`,
-`Admin-Test`.
+`Admin-Test`, `Admin-Settings-RankingRefused`, `Admin-Clubs-Points`.
