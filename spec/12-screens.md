@@ -322,7 +322,8 @@ portraits grill (8 Dec 2026) and Craig's answers on #3052 (9 and 10 Dec 2026).
   Claude's recommendation). `S12.58`
 - The admin can set a club's difficulty by hand, as he can any feed value (Craig's standing answer,
   5 Nov 2026). `S12.59`
-- Before a month's odds exist the cell is the grey placeholder (Craig, 9 Dec 2026). `S12.60`
+- Until the odds are read, every cell is green: "They can all be green for all I care now" (Craig,
+  25 Dec 2026, in place of the grey placeholder of 9 Dec 2026). `S12.60`
 
 ## Data in mock-ups
 

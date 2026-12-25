@@ -8,8 +8,8 @@ import { usePageTabs } from "./pageTabs";
 
 /** The title plates of a page and of a panel: the panel's sits closer in. */
 const PAGE_PLATE_SHAPE = "px-4 shadow-bevel-plate";
-const PAGE_PLATE = `bg-plate py-1 ${PAGE_PLATE_SHAPE}`;
-const PANEL_PLATE = "bg-plate px-3 py-1 shadow-bevel-plate";
+const PAGE_PLATE = `flex min-h-tap flex-wrap items-center justify-between bg-plate lg:min-h-title-plate ${PAGE_PLATE_SHAPE}`;
+const PANEL_PLATE = "flex items-center justify-between gap-2 bg-plate px-3 py-1 shadow-bevel-plate lg:min-h-subtab lg:py-0";
 
 /** The id of a page's heading, which its section is labelled by. */
 const PAGE_TITLE_ID = "page-title";
@@ -78,21 +78,13 @@ export const TEXT_INKS: Record<Ink, string> = { dark: "text-ground", light: "tex
 /** A page's title plate (plate.md, Shape), or a team's header in its first colour, whose ink the
  *  `aside`'s coloured words take where they would be faint on it (styles.css, `one-ink:`). */
 function PageTitle({ children, aside, paint }: { children: ReactNode; aside?: ReactNode; paint?: TeamPaint }) {
-  const plate = paint === undefined ? PAGE_PLATE : `${TEXT_INKS[paint.ink]} ${PAGE_PLATE_SHAPE}`;
   // A team's band holds readings ruled off from each other, which fill its height, each padding
   // itself, so the rules run all the way down; its name sits in the middle (the approved Tactics
-  // picture). Any other page's words share the title's line.
-  const [layout, room] = paint === undefined ? ["items-baseline", ""] : ["items-stretch", "self-center py-1 "];
+  // picture). Any other page's words sit in the middle of the plate, as its title does.
+  const [plate, room] = paint === undefined ? [PAGE_PLATE, ""] : [`flex flex-wrap items-stretch justify-between ${TEXT_INKS[paint.ink]} ${PAGE_PLATE_SHAPE}`, "self-center py-1 "];
   const style = paint === undefined ? undefined : { backgroundColor: paint.header };
-  if (aside === undefined) {
-    return (
-      <h1 id={PAGE_TITLE_ID} className={`${plate} ${room}text-title display-face`} style={style}>
-        {children}
-      </h1>
-    );
-  }
   return (
-    <div className={`flex flex-wrap ${layout} justify-between ${plate}`} style={style} data-ink={paint?.ink} data-one-ink={paint?.oneInk || undefined}>
+    <div className={plate} style={style} data-ink={paint?.ink} data-one-ink={paint?.oneInk || undefined}>
       <h1 id={PAGE_TITLE_ID} className={`${room}text-title display-face`}>
         {children}
       </h1>
@@ -149,7 +141,7 @@ export function Status({ words, className }: { words: string | null; className: 
  *  far end, `className` is the caller's own, such as its share of a row, and `namesTeam` sets a
  *  title that is a team's name in the second face (plate.md, Type). `pageTitle` makes its title the
  *  page's heading, on a page whose approved picture draws its title in a panel's plate (Create a
- *  league's). `level` draws its plate 36px on the desk whatever stands on it, so the plates of panels
+ *  league's). `level` keeps its plate at 36px on the desk whatever stands on it, so the plates of panels
  *  side by side line up (the matchup's approved picture). */
 export function Panel({
   title,
@@ -196,26 +188,9 @@ function PanelTitle({
   children: ReactNode;
 }) {
   const Heading = pageTitle ? "h1" : "h2";
-  if (level) {
-    return (
-      <div className={`flex items-center justify-between gap-2 ${PANEL_PLATE} lg:h-subtab lg:py-0`}>
-        <Heading id={id} className={`flex min-w-0 items-center self-stretch text-lead ${titleClasses}`}>
-          {children}
-        </Heading>
-        {aside}
-      </div>
-    );
-  }
-  if (aside === undefined) {
-    return (
-      <Heading id={id} className={`${PANEL_PLATE} text-lead ${titleClasses}`}>
-        {children}
-      </Heading>
-    );
-  }
   return (
-    <div className={`flex items-baseline justify-between ${PANEL_PLATE}`}>
-      <Heading id={id} className={`text-lead ${titleClasses}`}>
+    <div className={level ? `${PANEL_PLATE} lg:h-subtab` : PANEL_PLATE}>
+      <Heading id={id} className={`text-lead ${titleClasses}${level ? " flex min-w-0 items-center self-stretch" : ""}`}>
         {children}
       </Heading>
       {aside}
@@ -256,6 +231,9 @@ export const MOVE_ACTION = "secondary-action lg:min-h-0 lg:py-1 disabled:border-
  *  11 Nov 2026, #1499: "Fill 1440"), and two panels side by side from `lg` up. */
 export const PAGE_STACK = "flex flex-col gap-2";
 export const PANEL_COLUMNS = "grid items-start gap-2 lg:grid-cols-2";
+
+/** Under the top bar, the page: 8px from it, and 16px from the desk's sides. */
+export const PAGE_MAIN = "p-2 lg:px-4";
 
 /** The top bar every frame opens with: its plate (plate.md, Shape) and the row its parts sit in,
  *  apart because the signed-in frame puts the row inside the bar. */

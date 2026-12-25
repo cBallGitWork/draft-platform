@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 /** One row, 28px on the desk, the picked one marked with the current one's bar (plate.md, Marks). */
 export function PickRow({ picked, children }: { picked: boolean; children: ReactNode }) {
-  return <tr className={`relative h-row border-b border-panel-rule${picked ? " bg-name-plate shadow-current-edge" : ""}`}>{children}</tr>;
+  return <tr className={`relative h-row border-b border-panel-rule${picked ? " bg-row-picked shadow-current-edge" : ""}`}>{children}</tr>;
 }
 
 /** What the row is about, as the button that opens it: a press anywhere on the row is a press on

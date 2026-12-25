@@ -62,6 +62,9 @@
   --color-overridden: #c9a0ff; /* a figure the league overrode (plate.md, Marks: an overridden figure) */
   --color-card-red: #e5332a; /* a red card's mark (plate.md, Marks: match events) */
   --color-row-lit: rgb(255 255 255 / 0.05); /* a row lit on a list: your own men, the next game, a group's head, a Guide section's (plate.md, Marks) */
+  --color-row-picked: rgb(255 255 255 / 0.07); /* the row whose item is open beside the list (approved/trades, admin) */
+  /* a match's cell, green for every club until fixture difficulty is worked out (spec/12 S12.60) */
+  --color-difficulty: #57e08a;
   --color-group-rule: #4a4d55; /* the heavier line between a table's groups, no band row (approved/club) */
   --color-points-column: rgb(255 255 255 / 0.04); /* a Pts column down its table (approved/premier-league) */
 
@@ -79,7 +82,9 @@
      draws it; the other built tables keep their 20px rows until theirs is rebuilt. */
   --spacing-row: 28px;
   --spacing-next-matches: 168px; /* a club's next three matches in a row of Scouting's list */
-  --spacing-filter: 32px; /* a filter's keys and boxes over a list, on the desk (approved/scouting) */
+  --spacing-filter: 32px; /* a button or a box on the desk, and a filter's keys (every approved picture) */
+  --spacing-title-plate: 52px; /* a page's title plate, on the desk */
+  --spacing-head: 24px; /* a table's column heads, on the desk */
   /* A cup tie's box, its two teams' rows (the approved table's cup picture) */
   --spacing-tie: calc(var(--spacing-row) * 2);
 
@@ -304,6 +309,8 @@
     --focus-ring-offset: 2px;
     /* The page's drawn texture (plate.md, Decided: Look B): a floodlit glow from the top over a fine
        grain, drawn, never a photograph. Faint: at its lightest, grain counted, the page is #282e2d. */
+    /* the arrow at the end of a list to pick from, the soft ink (controls.css) */
+    --menu-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23caced4'/%3E%3C/svg%3E");
     --ground-glow: rgb(70 96 84 / 0.22);
     --ground-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   }

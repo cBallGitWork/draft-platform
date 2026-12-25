@@ -211,7 +211,7 @@ function MoveRow({ move, shared }: { move: NewsMove; shared: Shared }) {
     </button>
   );
   return (
-    <tr aria-current={current || undefined} className="relative h-row border-t border-panel-rule hover:bg-stepper aria-current:bg-name-plate aria-current:shadow-current-edge">
+    <tr aria-current={current || undefined} className="relative h-row border-t border-panel-rule hover:bg-stepper aria-current:bg-row-picked aria-current:shadow-current-edge">
       <td className={`${cellClasses("when")} whitespace-nowrap text-soft`}>{whenWords(move.at)}</td>
       <td className={`${CELL} sm:whitespace-nowrap`}>
         <KindChip>{newsKindWords[move.kind]}</KindChip>

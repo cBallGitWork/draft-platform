@@ -111,7 +111,7 @@ export function Editor<Rev>({
                   type="button"
                   aria-current={(index === chosen && !making) || undefined}
                   onClick={() => choose(index)}
-                  className="flex min-h-tap w-full items-center gap-2 px-3 text-left font-semibold hover:bg-stepper aria-current:bg-name-plate aria-current:shadow-current-edge lg:min-h-row"
+                  className="flex min-h-tap w-full items-center gap-2 px-3 text-left font-semibold hover:bg-stepper aria-current:bg-row-picked aria-current:shadow-current-edge lg:min-h-row"
                 >
                   <span className="grow">{nameOf(each.stat)}</span>
                   {compared?.marked && <ChangeMark rule={each} live={comparedRules?.[index]} />}

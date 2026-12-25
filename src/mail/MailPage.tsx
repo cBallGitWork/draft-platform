@@ -213,7 +213,7 @@ function byDay(letters: readonly LetterSummary[]): { day: string; letters: Lette
 /** A letter's row: its kind, who it's from, its subject and the time. Unread, the orange edge and
  *  a bold subject; open, the cyan edge and a tint (plate.md, Marks). */
 function LetterRow({ letter, isOpen, open }: { letter: LetterSummary; isOpen: boolean; open: () => void }) {
-  const edge = isOpen ? "bg-name-plate shadow-current-edge" : letter.read ? "" : "shadow-event-edge";
+  const edge = isOpen ? "bg-row-picked shadow-current-edge" : letter.read ? "" : "shadow-event-edge";
   return (
     <li className="border-b border-panel-rule">
       <button

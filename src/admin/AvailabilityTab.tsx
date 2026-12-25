@@ -90,7 +90,7 @@ function SetByHand({ rows, picked, pick }: { rows: readonly AvailabilityRow[]; p
             {rows.map((row) => {
               const current = row.code === picked;
               return (
-                <tr key={row.code} className={`h-row border-t border-panel-rule${current ? " bg-name-plate shadow-current-edge" : ""}`}>
+                <tr key={row.code} className={`h-row border-t border-panel-rule${current ? " bg-row-picked shadow-current-edge" : ""}`}>
                   <td className="px-2">
                     <span className="flex gap-1">
                       <PositionChips positions={row.positions} />

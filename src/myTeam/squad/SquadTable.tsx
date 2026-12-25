@@ -128,7 +128,7 @@ export function PlayerRow({ code, isSelected, onSelect, children }: { code: numb
     <tr
       onClick={() => onSelect(code)}
       aria-current={isSelected || undefined}
-      className={`${SQUAD_ROW} cursor-pointer aria-current:bg-name-plate aria-current:shadow-current-edge`}
+      className={`${SQUAD_ROW} cursor-pointer aria-current:bg-row-picked aria-current:shadow-current-edge`}
     >
       {children}
     </tr>

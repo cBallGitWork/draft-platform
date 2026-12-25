@@ -101,7 +101,7 @@ export function LeagueSwitcher({
         }}
         className={toggleClasses}
       >
-        <span className="sr-only">{currentLeagueLabel}</span> {name}
+        <span className="sr-only lg:not-sr-only lg:text-data lg:font-normal lg:text-soft">{currentLeagueLabel}</span> {name}
         <svg aria-hidden="true" viewBox="0 0 10 6" className="h-caret-height w-caret-width shrink-0 fill-current">
           <path d="M0 0h10L5 6z" />
         </svg>

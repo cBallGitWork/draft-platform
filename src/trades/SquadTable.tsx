@@ -54,7 +54,7 @@ export function SquadTable({
           return (
             <tr
               key={player.code}
-              className={`h-row border-t border-panel-rule${on ? " bg-name-plate shadow-current-edge" : ""}`}
+              className={`h-row border-t border-panel-rule${on ? " bg-row-picked shadow-current-edge" : ""}`}
             >
               <td className={`px-2${player.held ? ` ${HELD_TICK}` : ""}`}>
                 <TickBox

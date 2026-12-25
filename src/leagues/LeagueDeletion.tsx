@@ -71,7 +71,7 @@ export function DeletedLeagueStrip({
 }) {
   const { busy, problem, run } = useChange();
   return (
-    <div className="rule-controls alert-strip flex flex-col gap-2">
+    <div className="alert-strip flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p>
           <strong>{league.name}</strong> <span>{beingDeleted(deletesAt)}</span>

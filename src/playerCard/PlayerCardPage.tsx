@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
+import { DIFFICULTY_CELL } from "../ui/difficultyCell";
 import { Placeholder } from "../ui/Placeholder";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
@@ -98,8 +99,8 @@ function News({ card }: { card: PlayerCard }) {
   );
 }
 
-/** His club's next fixtures in a single row (Craig, 7 Nov 2026), each cell's fill waiting for
- *  fixture difficulty (spec/12, Fixture difficulty, S12.54-S12.60), so it is the placeholder's outline round the match. */
+/** His club's next fixtures in a single row (Craig, 7 Nov 2026), each cell filled for how
+ *  hard it is (spec/12, Fixture difficulty). */
 function NextFixtures({ card }: { card: PlayerCard }) {
   return (
     <Panel title={nextFixturesTitle(card.club.name)}>
@@ -109,12 +110,13 @@ function NextFixtures({ card }: { card: PlayerCard }) {
         <ul className="flex gap-px p-3">
           {card.nextFixtures.map((fixture) => {
             const opponent = opponentWords(fixture, card.club.code);
+            const label = `${opponent ?? ""} ${difficultyNotRatedWords}`.trim();
             return (
               <li key={fixture.fixtureCode} className="flex min-w-0 grow basis-0 flex-col gap-1">
                 <span className="text-soft">{fixture.gameweek === null ? noFigureWords : gameweekShort(fixture.gameweek)}</span>
-                <Placeholder label={`${opponent ?? ""} ${difficultyNotRatedWords}`.trim()} className="py-1 text-center font-semibold">
+                <span role="img" aria-label={label} title={label} className={`py-1 text-center ${DIFFICULTY_CELL}`}>
                   {opponent ?? <MatchName match={fixture} />}
-                </Placeholder>
+                </span>
                 <span className="text-muted">{fixture.kickoff === null ? noFigureWords : whenWords(fixture.kickoff)}</span>
               </li>
             );

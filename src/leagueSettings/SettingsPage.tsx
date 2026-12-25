@@ -109,7 +109,7 @@ export function SettingsPage({
     );
   if (inSection) {
     return (
-      <div className={`${PAGE_STACK} rule-controls`}>
+      <div className={PAGE_STACK}>
         <SectionTabButtons {...tabs} />
         {body}
       </div>
@@ -167,7 +167,7 @@ function Editor({
   const bar = editable && <SaveBar draft={edits} notSaved savedWords={savedWords} savedNote={start.saved && edits.unchanged ? draftStartSavedWords : null} />;
   return (
     <div ref={rulesEdits.area} className="grid items-start gap-2 lg:grid-cols-table">
-      <fieldset disabled={!editable} className={`${PAGE_STACK} rule-controls min-w-0 ${editable ? "" : "read-only-controls"}`}>
+      <fieldset disabled={!editable} className={`${PAGE_STACK} min-w-0 ${editable ? "" : "read-only-controls"}`}>
         <BoxRefusalContext value={rulesEdits.boxRefusal}>
           {tab === "fixtures" && <FixturesPanels league={league} seam={seam} draft={draft} edit={edit} bar={bar} />}
           {tab === "squad" && <SquadPanel draft={draft} edit={edit} bar={bar} />}
@@ -177,7 +177,7 @@ function Editor({
           {tab === "draftOrder" && <TeamOrderPanel leagueId={league.leagueId} seam={seam} />}
         </BoxRefusalContext>
       </fieldset>
-      <div className={`${PAGE_STACK} rule-controls`}>
+      <div className={PAGE_STACK}>
         {tab === "fixtures" && <GameweeksWidget leagueId={league.leagueId} seam={seam} editable={editable} editPath={COMMISSIONER_PATH} />}
         {tab === "squad" && view.part.lineLimits === undefined && <PresetsWidget presetNames={view.presetNames} />}
         {tab === "trades" && editable && <InReviewWidget leagueId={league.leagueId} seam={seam} inCurrentLeague={inCurrentLeague} />}

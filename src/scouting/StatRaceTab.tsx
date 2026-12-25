@@ -161,7 +161,6 @@ function RaceTable({
             sortable: race.categories,
             sortBy: rankBy,
           }}
-          deskRow
         />
         <tbody>
           {race.teams.map((team) => {
