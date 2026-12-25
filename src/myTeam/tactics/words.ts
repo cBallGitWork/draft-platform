@@ -164,12 +164,6 @@ export const benchWhereWords = (club: string | null, index: number) => {
 export const closeSelectedLabel = (name: string) => `Close ${name}'s panel`;
 export const rolesHead = (slot: string) => `Role, ${shownPosition(slot)} position`;
 export const nowWords = "now";
-/** What a role rewards and costs, in words, never figures (Craig, 2 Dec 2026): "Rewards tackles
- *  won and interceptions; costs dribbled past". */
-export function roleStatsWords({ rewards, costs }: { rewards: readonly string[]; costs: readonly string[] }): string {
-  const listed = (stats: readonly string[]) => andListWords(stats.map((stat) => stat.toLowerCase()));
-  return `Rewards ${listed(rewards)}; costs ${listed(costs)}`;
-}
 export const teamInstructionsPlaceholder = "What the instructions score him: to come";
 export const playsHead = "Can play";
 export const lastFiveHead = "Last 5 in role";

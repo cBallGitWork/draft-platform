@@ -1,7 +1,6 @@
 // What the draft room says (spec/04, The draft room; the approved draft room pictures,
 // docs/design/approved/draft-room/), in one place for Craig to change in the pull request.
 
-import { DRAFT_LIST_MOST } from "../../convex/draft/draftLimits";
 import { shownPosition } from "../../convex/positions/positionTables";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import { failedWords, placeWords, playersCount, statColumns, viaWords } from "../shared/words";
@@ -111,11 +110,7 @@ export const loadingListsWords = "Loading your queue…";
 export const emptyQueueWords = "No one in your queue.";
 export const fromShortlistWords = "Add from your Scouting shortlist";
 export const addWholeShortlistWords = "Add my whole shortlist";
-/** What "Add my whole shortlist" did, as the queue's limit left it (Craig, 4 Nov 2026, on #1137). */
-export function shortlistAddedWords(added: number, leftOut: number): string {
-  const put = `${playersCount(added)} added to your queue.`;
-  return leftOut === 0 ? put : `${put} ${leftOut} left out. A queue holds ${DRAFT_LIST_MOST} at most.`;
-}
+export { shortlistAddedWords } from "../shared/words";
 export const DO_NOT_DRAFT_TITLE = "Do not draft";
 /** In the selected player's panel, beside "Do not draft" (the approved draft room picture), as
  *  Scouting's shortlist says it. */

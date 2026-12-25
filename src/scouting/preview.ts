@@ -18,7 +18,7 @@ import { scoredStats } from "../../convex/scoring/scoringSet";
 import { OWN_STAT_PREFIX } from "../../convex/scoring/statKeys";
 import type { Stats } from "../../convex/stats/statTotals";
 import { DAY_MS } from "../../convex/shared/time";
-import { listedFromScouting, listInPreview, setPreviewPlayers, setPreviewShortlisted } from "../draft/previewLists";
+import { addPreviewShortlist, listedFromScouting, listInPreview, setPreviewPlayers, setPreviewShortlisted } from "../draft/previewLists";
 import { previewScoutsOf } from "./scouts/preview";
 import { previewShortlistOf } from "./shortlist/preview";
 import { previewIdOf, previewOpponent } from "../shared/previewDraw";
@@ -271,6 +271,7 @@ export const previewScouting: Omit<ScoutingSeam, keyof WaiverActionSeam | "usePe
   ...previewShortlist,
   ...previewScouts,
   useAddToQueue: () => addToQueue,
+  useAddShortlistToQueue: () => addPreviewShortlist,
   useDraftNotOver: () => true,
   useComparison: (_leagueId, codes, stat, period) => {
     if (codes === null) return undefined;

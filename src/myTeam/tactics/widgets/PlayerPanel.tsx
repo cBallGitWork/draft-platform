@@ -3,7 +3,7 @@ import type { Id } from "../../../../convex/_generated/dataModel";
 import { positionOfSlot } from "../../../../convex/lineup/pitch";
 import { everyRoleOf, roleIn, rolesFor, starterLabelOf, takesRole } from "../../../../convex/lineup/roles";
 import { playerCardPath } from "../../../playerCard/paths";
-import { playerCardWords } from "../../../shared/words";
+import { playerCardWords, roleStatsWords } from "../../../shared/words";
 import { MoreLink } from "../../../ui/MoreLink";
 import { CloseButton, PANEL_LIST_ROW } from "../../../ui/Panel";
 import { Placeholder } from "../../../ui/Placeholder";
@@ -31,7 +31,6 @@ import {
   playsHead,
   pointsHead,
   rolesHead,
-  roleStatsWords,
   seasonShort,
   teamInstructionsPlaceholder,
   upLabel,

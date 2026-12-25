@@ -61,6 +61,7 @@ export const PERIOD_GAMEWEEKS_SHOWN = { last4: [6, 7, 8, 9], last6: [4, 5, 6, 7,
 
 export function fakeScouting({ clubs = [], ownStats = [], scored = [], players = [], totals = {}, pointsSeason = null, loading = false, comparing = false, shortlist, draftOver = false, scouts, race, actions, claims = [], waivers = NO_WAIVERS, yours = null, beside = {}, per90 }: ScoutingData = {}) {
   const addToQueue = vi.fn<ReturnType<ScoutingSeam["useAddToQueue"]>>(async () => shortlist?.refusal ?? null);
+  const addShortlistToQueue = vi.fn<ReturnType<ScoutingSeam["useAddShortlistToQueue"]>>(async () => shortlist?.refusal ?? { added: 2, leftOut: 1 });
   const playerOf = (playerCode: number) => players.find(({ code }) => code === playerCode)!;
   const weighed = (player: ListedPlayer) => ({ area: mainArea(player.positions), totals: totals[player.code] ?? {} });
   const { useCardAction, useWaiverChanges, waiverChanges } = fakePlayerCard({ actions });
@@ -73,8 +74,10 @@ export function fakeScouting({ clubs = [], ownStats = [], scored = [], players =
     ...fakeShortlist(shortlist),
     ...fakeScouts(scouts),
     useAddToQueue: () => addToQueue,
+    useAddShortlistToQueue: () => addShortlistToQueue,
     useDraftNotOver: vi.fn<ScoutingSeam["useDraftNotOver"]>(() => (draftOver === null ? undefined : !draftOver)),
     addToQueue,
+    addShortlistToQueue,
     // The totals are the same over every period; a test of the period reads what the screen asks.
     // With a `keep` code, his row whatever the filters keep, as the server answers it.
     usePlayersList: vi.fn<ScoutingSeam["usePlayersList"]>((_leagueId, filters, sort, stat, period, keep) => {
