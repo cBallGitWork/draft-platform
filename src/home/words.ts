@@ -73,7 +73,7 @@ export const themWords = "Them";
 export const noMatchesWords = "Neither your players nor your opponent's play this gameweek.";
 export const allFixturesLink = "All fixtures";
 /** Your squad news: each player out or doubtful, with the feed's reason (S12.8), then each with no
- *  game (S12.61). */
+ *  game (S12.61), then each fit man one booking from a ban (S12.63). */
 export const SQUAD_NEWS_TITLE = "Your squad news";
 export const noSquadNewsWords = "No news on your squad.";
 export const RUN_LEAGUE_TITLE = "Run the league";
