@@ -117,7 +117,7 @@ export function SelectionTable({
       <tbody>{startersInOrder(draft).map((starter) => row(starter.playerCode, { starter, formation: slotsSetIn(draft) }))}</tbody>
       <tbody {...dropTarget(pickedStarts, () => moving.onDrop("bench"))}>
         <tr className="bg-plate shadow-bevel-plate">
-          <th scope="rowgroup" colSpan={ON_A_PHONE - 1} className="px-2 text-left font-bold">
+          <th scope="rowgroup" colSpan={ON_A_PHONE - 1} className="px-3 text-left font-bold">
             {BENCH_TITLE}
           </th>
           {COLUMNS.deskOnly.map((column) => (

@@ -66,7 +66,7 @@ export function ClassicSelection({
       <tbody>{classicOrder(draft, lineOf).map(({ playerCode }) => row(playerCode, null))}</tbody>
       <tbody {...dropTarget(pickedStarts, () => moving.onDrop("bench"))}>
         <tr className="bg-plate shadow-bevel-plate">
-          <th scope="rowgroup" colSpan={spanOnAPhone(COLUMNS)} className="px-2 text-left font-bold">
+          <th scope="rowgroup" colSpan={spanOnAPhone(COLUMNS)} className="px-3 text-left font-bold">
             {BENCH_TITLE} <span className="font-normal text-soft">{benchOrderWords}</span>
           </th>
           {/* The desk's last column, under the plate: it takes no width of its own. */}
@@ -74,7 +74,7 @@ export function ClassicSelection({
         </tr>
         {draft.bench.length === 0 ? (
           <tr>
-            <td colSpan={spanOnAPhone(COLUMNS)} className="px-2 text-muted">
+            <td colSpan={spanOnAPhone(COLUMNS)} className="px-3 text-muted">
               {emptyBenchWords}
             </td>
           </tr>

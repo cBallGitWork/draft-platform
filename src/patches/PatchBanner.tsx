@@ -24,7 +24,7 @@ export function PatchBanner({ seam }: { seam: PatchesSeam }) {
   return (
     <div className="mb-2">
       <div role="status" className="alert-strip flex flex-wrap items-center gap-x-3 py-0">
-        <p className="py-2">{bannerWords(waiting.takesEffectAt)}</p>
+        <p className="py-2 font-bold">{bannerWords(waiting.takesEffectAt)}</p>
         <PatchNotesLink />
         <CloseButton label={dismissWords} disabled={busy} close={() => void run(() => seam.dismiss(waiting.versionId))} className="ml-auto text-lead font-bold text-fact" />
       </div>

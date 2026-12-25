@@ -177,7 +177,7 @@ function PageRows({ page, depth, shared }: { page: LeagueNews; depth: number; sh
           <OlderPage before={page.older} depth={depth + 1} shared={shared} />
         ) : (
           <tr>
-            <td colSpan={COLUMNS.length} className="px-2">
+            <td colSpan={COLUMNS.length} className="px-3">
               <button type="button" onClick={() => shared.open(depth + 1)} className="min-h-tap lg:min-h-9">
                 {olderMovesWords}
               </button>
@@ -194,7 +194,7 @@ function OlderPage({ before, depth, shared }: { before: NonNullable<LeagueNews["
     return (
       <tr>
         <td colSpan={COLUMNS.length}>
-          <Loading className="px-2 py-1">{newsLoadingWords}</Loading>
+          <Loading className="px-3 py-1">{newsLoadingWords}</Loading>
         </td>
       </tr>
     );

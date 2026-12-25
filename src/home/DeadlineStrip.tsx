@@ -49,7 +49,7 @@ export function DeadlineStrip({ home, now }: { home: LeagueHome; now: number }) 
 
 function Box({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <li className="flex flex-col justify-center border-r border-panel-rule px-4 py-1.5">
+    <li className="flex flex-col justify-center border-r border-panel-edge px-4 py-1.5">
       <span className="text-soft">{label}</span>
       <span className="text-lead">{children}</span>
     </li>
