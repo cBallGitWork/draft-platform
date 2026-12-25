@@ -60,6 +60,7 @@ const SAKA: PlayerCard = {
   clubNumber: null,
   photo: null,
   gone: false,
+  bookings: null,
   positions: ["W"],
   pricedAt: ["W"],
   ownerTeamName: "Saka Potatoes",

@@ -153,6 +153,8 @@ function cardOf(player: PreviewPlayer): PlayerCard {
     // No photo, so the preview asks no outside host for one.
     photo: null,
     gone: false,
+    // A made-up count against the Premier League's first limit, by his club's 19th match.
+    bookings: { bookings: player.code % 5, banAt: 5, byClubMatch: 19, gameweek: 19 },
     positions: player.positions,
     pricedAt: cardPositions(player.positions),
     ownerTeamName: player.ownerTeamName,
