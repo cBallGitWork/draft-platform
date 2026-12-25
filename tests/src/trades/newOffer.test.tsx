@@ -71,9 +71,9 @@ describe("a new offer", () => {
       within(await screen.findByRole("table", { name: squadTableLabel(team) })).getByRole("row", { name: new RegExp(name) });
     const saka = await rowOf("Team 1", SAKA.name);
     expect(within(saka).getByText("88")).toBeTruthy();
-    expect(within(within(saka).getByRole("list", { name: formLabel(SAKA.name) })).getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(["2", "11", "—"]);
+    expect(within(within(saka).getByRole("list", { name: formLabel(SAKA.name) })).getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(["2", "11", "–"]);
     const palmer = await rowOf("Team 2", PALMER.name);
-    expect(within(palmer).getByTitle(noPointsWords).textContent).toBe("—");
+    expect(within(palmer).getByTitle(noPointsWords).textContent).toBe("–");
     expect(within(palmer).getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual(["6"]);
   });
 

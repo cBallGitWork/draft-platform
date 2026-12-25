@@ -191,12 +191,12 @@ describe("the lineup held", () => {
     expect(squadRows()).toEqual([
       // Each starter's slot chip, then his name, club, next match and points (none held here, so
       // empty), role fit ("—": no stars held here) and Role ▾.
-      "GKRayaARS—Shot-stopper▾",
-      "CBSalibaARS—Stopper▾",
-      "CMRiceARS—Box-to-box▾",
-      "STHavertzARS—Poacher▾",
+      "GKRayaARS–Shot-stopper▾",
+      "CBSalibaARS–Stopper▾",
+      "CMRiceARS–Box-to-box▾",
+      "STHavertzARS–Poacher▾",
       // Each bench player's place and main position, his stars for his best role there, and that role.
-      BENCH_TITLE, "S1GKArrizabalagaARS—Shot-stopper", "S2FBWhiteARS—Overlapping full-back"]);
+      BENCH_TITLE, "S1GKArrizabalagaARS–Shot-stopper", "S2FBWhiteARS–Overlapping full-back"]);
   });
 
   it("says who joined the squad since and sits at the end of the bench", async () => {

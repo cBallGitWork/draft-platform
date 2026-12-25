@@ -100,7 +100,7 @@ describe("the table", () => {
     openHome();
     const [first] = await tableRows();
     expect(screen.getByText(noResultsWords)).toBeTruthy();
-    expect(within(first).getAllByRole("cell")[3].textContent).toBe("—");
+    expect(within(first).getAllByRole("cell")[3].textContent).toBe("–");
   });
 
   it("in total points, has no record or form", async () => {

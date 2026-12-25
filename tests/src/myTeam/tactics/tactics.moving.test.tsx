@@ -262,7 +262,7 @@ describe("the selected player's panel (the approved Tactics picture)", () => {
     await openPanel(SALIBA);
     const roles = within(screen.getByRole("region", { name: SALIBA.name })).getAllByRole("listitem");
     // Each with his stars for it: none here, so "—".
-    expect(roles.slice(0, 2).map((role) => role.textContent)).toEqual(["Stoppernow—Rewards tackles won, blocks and aerials won; costs dribbled past", "Ball-playing centre-back—Rewards accurate long balls and accurate passes; costs failed long balls"]);
+    expect(roles.slice(0, 2).map((role) => role.textContent)).toEqual(["Stoppernow–Rewards tackles won, blocks and aerials won; costs dribbled past", "Ball-playing centre-back–Rewards accurate long balls and accurate passes; costs failed long balls"]);
     expect(roles[0].getAttribute("aria-current")).toBe("true");
   });
 

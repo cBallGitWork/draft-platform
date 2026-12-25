@@ -76,10 +76,10 @@ describe("the Squad tab", () => {
       .map((row) => [...row.children].map((cell) => cell.textContent));
     // The server's order groups them; the position chips mark the groups, with no band rows.
     expect(lines).toEqual([
-      ["GK", "Raya", freeAgentWords, "30", "6", "1", "—", "2", "6", "8", "720"],
-      ["CBCM", "Rice", waiversWords, "25", "—", "—", "—", "—", "—", "0", "0"],
-      ["WST", "Saka", teamAndYouWords("Saka Potatoes"), "42", "—", "—", "—", "—", "—", "0", "0"],
-      ["—", "Trialist", freeAgentWords, "—", "—", "—", "—", "—", "—", "0", "0"],
+      ["GK", "Raya", freeAgentWords, "30", "6", "1", "–", "2", "6", "8", "720"],
+      ["CBCM", "Rice", waiversWords, "25", "–", "–", "–", "–", "–", "0", "0"],
+      ["WST", "Saka", teamAndYouWords("Saka Potatoes"), "42", "–", "–", "–", "–", "–", "0", "0"],
+      ["–", "Trialist", freeAgentWords, "–", "–", "–", "–", "–", "–", "0", "0"],
     ]);
     expect(within(panel).getAllByTitle(POSITION_NAMES.CB)).toHaveLength(1);
     expect(within(panel).getByRole("columnheader", { name: /GW4/ })).toBeTruthy();

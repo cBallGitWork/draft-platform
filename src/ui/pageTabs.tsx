@@ -5,8 +5,9 @@ import { createContext, useContext, type ReactNode } from "react";
 // loading, its "no team" and its error page too, holds its tabs in the one place.
 
 /** The tabs of the section the page is in, and whether they sit inside its title plate (Trades,
- *  Commissioner) or in a row under it (Home, My team). */
-export type PageTabs = { tabs: ReactNode; inPlate: boolean };
+ *  Commissioner) or in a row under it (Home, My team), where `banner`, if one shows, sits between
+ *  the plate and the tabs (the approved Home picture). */
+export type PageTabs = { tabs: ReactNode; inPlate: boolean; banner?: ReactNode };
 
 const PageTabsContext = createContext<PageTabs | null>(null);
 

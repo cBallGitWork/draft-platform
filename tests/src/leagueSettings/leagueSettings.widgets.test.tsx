@@ -86,7 +86,7 @@ describe("The draft widget (#2503)", () => {
   it("S04.18: with no squad size limit, shows no rounds and no picks", async () => {
     await openedOn("draft", { draftStart: { rounds: null, teams: 8 } });
 
-    expect(within(widget(draftWidgetTitle)).getAllByRole("definition").map((value) => value.textContent)).toEqual([notSetWords, "—", "—", "8"]);
+    expect(within(widget(draftWidgetTitle)).getAllByRole("definition").map((value) => value.textContent)).toEqual([notSetWords, "–", "–", "8"]);
   });
 
   it("S04.18: links to the draft room, and Draft order › opens the Draft order tab", async () => {

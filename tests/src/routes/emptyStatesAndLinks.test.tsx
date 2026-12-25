@@ -98,7 +98,7 @@ describe("empty states", () => {
     withHome({ thisGameweek: { ...quietHome.thisGameweek!, fixtures: [homeFixture(MY_TEAM_NAME, THEIR_TEAM_NAME), homeFixture("Cat's", "Dan's")] } });
     const table = await panel(HOME_TABLE_TITLE);
     expect(within(table).getByText(homeNoResultsWords)).toBeTruthy();
-    for (const row of within(table).getAllByRole("row").slice(1)) expect(within(row).getAllByRole("cell")[3].textContent).toBe("—");
+    for (const row of within(table).getAllByRole("row").slice(1)) expect(within(row).getAllByRole("cell")[3].textContent).toBe("–");
     const headToHeads = within(screen.getByRole("list", { name: headToHeadsLabel(gameweekShort(1)) })).getAllByRole("listitem");
     expect(headToHeads.map((headToHead) => headToHead.textContent)).toEqual([expect.stringMatching(/^Cat's\s*v\s*Dan's$/)]);
   });

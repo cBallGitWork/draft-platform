@@ -9,7 +9,7 @@ import { scoutNamedWords } from "./scouts/words";
 import { statFigure } from "../shared/figures";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
-import { CloseButton, Loading, Panel, PanelNote } from "../ui/Panel";
+import { CLOSE_ON_PLATE, CloseButton, Loading, Panel, PanelNote } from "../ui/Panel";
 import { BestRole } from "./BestRole";
 import { PercentileBar, per90StatName } from "./Per90Figures";
 import { PointsFigure } from "../ui/PointsFigure";
@@ -67,7 +67,7 @@ export function ComparePanel({
   clear: () => void;
 }) {
   return (
-    <Panel title={yours ? COMPARE_YOURS_TITLE : COMPARE_TITLE} aside={<CloseButton label={clearComparisonWords} close={clear} className="font-bold lg:min-h-0" />}>
+    <Panel title={yours ? COMPARE_YOURS_TITLE : COMPARE_TITLE} aside={<CloseButton label={clearComparisonWords} close={clear} className={CLOSE_ON_PLATE} />}>
       {comparison === undefined ? (
         <Loading className="px-3 py-2">{comparingWords}</Loading>
       ) : (

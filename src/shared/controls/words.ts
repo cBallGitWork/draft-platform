@@ -11,6 +11,8 @@ export const previousGameweekLabel = "Previous gameweek";
 export const nextGameweekLabel = "Next gameweek";
 export const previousGlyph = "◄";
 export const nextGlyph = "►";
+/** After a way on to another page or window ("All mail ›"), as every approved picture draws it. */
+export const wayOnGlyph = "›";
 /** Under a list shown a page at a time (src/ui/Pager.tsx): which rows are shown, and the pages
  *  either side by how many they hold. */
 export const pageShownWords = (first: number, last: number, total: number) => `${first} to ${last} of ${total}`;

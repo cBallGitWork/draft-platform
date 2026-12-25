@@ -20,7 +20,7 @@ const monthOf = (day: number): CalendarMonth => ({ year: new Date(day).getUTCFul
 const monthAfter = (month: CalendarMonth, by: number) => monthOf(Date.UTC(month.year, month.month - 1 + by, 1));
 const WEEKS = 6;
 /** ◄ and ►: CM's stepper squares (plate.md, Colour roles: stepper). */
-const STEP = "min-h-tap min-w-tap bg-stepper text-lead font-bold hover:bg-plate lg:min-h-0";
+const STEP = "min-h-tap min-w-tap bg-stepper font-bold hover:bg-plate lg:min-h-row lg:min-w-row";
 
 /** The grid's days: from the Monday on or before the month's first, six weeks of them. */
 function daysOf(month: CalendarMonth): number[] {
@@ -55,7 +55,7 @@ export function CalendarPage({ league, seam }: { league: LeagueSummary; seam: Ho
               <button type="button" aria-label={step(-1)} onClick={() => show(monthAfter(shown, -1))} className={STEP}>
                 <span aria-hidden="true">{previousGlyph}</span>
               </button>
-              <button type="button" onClick={() => show(monthOf(today))} className="min-h-tap px-3 lg:min-h-0">
+              <button type="button" onClick={() => show(monthOf(today))} className="min-h-tap px-3 lg:min-h-row">
                 {todayWords}
               </button>
               <button type="button" aria-label={step(1)} onClick={() => show(monthAfter(shown, 1))} className={STEP}>
@@ -99,7 +99,7 @@ function Day({ day, today, inMonth, events }: { day: number; today: number; inMo
     <div
       role="gridcell"
       aria-current={isToday ? "date" : undefined}
-      className={`min-h-28 min-w-28 bg-panel px-2.5 pt-1.5 pb-2 ${isToday ? "shadow-current-edge" : "shadow-panel-top"}`}
+      className={`min-h-28 min-w-28 bg-panel px-2.5 pt-1.5 pb-2 ${isToday ? "shadow-current-day" : "shadow-panel-top"}`}
     >
       <div className="flex items-baseline gap-2 text-lead">
         {/* The day's full name is read out with what it holds, the number alone is seen. */}

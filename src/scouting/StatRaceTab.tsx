@@ -55,7 +55,7 @@ export function StatRaceTab({
       race.teams.find((team) => team.name === league.teamName) ??
       race.teams[0]);
   return (
-    <div className="grid items-start gap-2 lg:grid-cols-scouting">
+    <div className="grid items-start gap-2 lg:grid-cols-scouting lg:items-stretch">
       <Panel title={STAT_RACE_TITLE} className="min-w-0">
         {race === undefined ? (
           <Loading className="px-3 py-2">{raceLoadingWords}</Loading>
@@ -209,7 +209,6 @@ function TeamPanel({ team, race }: { team: RacingTeam; race: StatRace }) {
   return (
     <Panel
       title={team.name}
-      namesTeam
       aside={<span className="text-soft">{everyCategoryWords}</span>}
     >
       <table className="w-full border-collapse">

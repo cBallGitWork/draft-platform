@@ -58,7 +58,7 @@ export function YourEleven({ tactics, players, selected }: { tactics: Tactics | 
       <div className="px-2 pb-2">
         <Link to={MY_TEAM_PATH} className="action justify-center gap-1">
           {setLineupWords}
-          <NextGlyph />
+          <NextGlyph arrow />
         </Link>
       </div>
     </Panel>

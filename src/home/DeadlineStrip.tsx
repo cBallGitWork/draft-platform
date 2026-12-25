@@ -32,7 +32,7 @@ export function DeadlineStrip({ home, now }: { home: LeagueHome; now: number }) 
   if (first === null) return null;
   const [, lineup, claims, table] = stripBoxes(first.label);
   return (
-    <ul aria-label={stripLabel} className="flex flex-wrap bg-panel">
+    <ul aria-label={stripLabel} className="flex flex-wrap border border-panel-edge bg-ground">
       <Box label={first.label}>{first.value}</Box>
       <Box label={lineup}>
         <Lineup lineup={home.yours?.lineup ?? null} />
@@ -49,7 +49,7 @@ export function DeadlineStrip({ home, now }: { home: LeagueHome; now: number }) 
 
 function Box({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <li className="flex flex-col gap-1 border-r border-panel-rule px-4 py-2">
+    <li className="flex flex-col justify-center border-r border-panel-edge px-4 py-1.5">
       <span className="text-soft">{label}</span>
       <span className="text-lead">{children}</span>
     </li>

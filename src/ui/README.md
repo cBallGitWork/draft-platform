@@ -29,14 +29,14 @@ names the [plate.md](../../docs/design/plate.md) section it draws; the values ar
 - `OwnerName.tsx`: a player's owner, or a muted "Free agent" or "Released" (Colour roles: fact, muted).
 - `PositionChip.tsx`: one position's coloured chip.
 - `PositionCodes.tsx`: position codes, each named in full on hover, in a line (Tables and panels: Roles in full).
-- `StarRating.tsx`: a player's stars for a role, in half-star steps, or "?" and "—" unrated (Marks: Stars).
+- `StarRating.tsx`: a player's stars for a role, in half-star steps, or "?" and "–" unrated (Marks: Stars).
 - `ClubName.tsx`: a club's name, or its three letters (`ClubShort`), and its mark (`ClubMark`): a square in its two colours, never a crest image (Marks: A club's mark); the mark and letters together after a player's name (`ClubTag`).
-- `PointsFigure.tsx`: a bold points figure, or a muted "—" saying why on hover, as a table's cell, a fact's value or a span (Colour roles: figure, muted).
+- `PointsFigure.tsx`: a bold points figure, or a muted "–" saying why on hover, as a table's cell, a fact's value or a span (Colour roles: figure, muted).
 - `StatBox.tsx`: the stat box, every stat of the catalogue and the site's own, as a box or a title-bar button (Controls), on Scouting and the draft room.
 - `FormChips.tsx`: a team's or a club's form, its last results as square chips (`FormChips`), and one result's chip (`ResultChip`) (Marks: form), on My team, League home, the table and a club's page.
 - `StatusChip.tsx`: a man's status chip after his name, a red cross out, a red card banned, an orange knock doubtful or a grey bar no game, its hover saying why (Tables and panels: Status chips; Marks: A doubt), on every page that marks one.
 - `AutoTeamChip.tsx`: a team on the auto team, the event chip after its name, its hover saying what it does (Colour roles: event), on the table and the matchup.
-- `MoreLink.tsx`: a panel's way on, "All mail ›", "Player card ›", its words then the hidden glyph at one spacing; `NextGlyph` gives a button or other link the same glyph.
+- `MoreLink.tsx`: a panel's way on, "All mail ›", "Player card ›", its words then the hidden glyph at one spacing; `NextGlyph` gives a button or other link the same glyph, or with `arrow` the solid ► of a button to another view.
 - `OverrideFields.tsx`: an override form's points box, to a tenth, and its reason (Controls), on the player card's override and the matchup's team override.
 - `pitch/`: the pitch (Marks: the pitch), on Tactics, the Squad tab's eleven, a role card and the matchup: its measurements and room (`pitchMarkings.ts`, `pitch.css`), how its rows share its length (`rowLayout.ts`), its grass and markings (`PitchLines.tsx`), the roles' runs (`runs.ts`, `RoleRuns.tsx`), and a player's shirt in his club's colours (`Shirt.tsx`), also on the player card.
 - `Placeholder.tsx`: data not held yet, a 1px muted outline in its place and size, its hover saying what will show (Marks: A placeholder).

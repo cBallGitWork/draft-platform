@@ -94,7 +94,7 @@ function GameweekFixtures({ league, seam, leagueTable: { gameweeks, results } }:
   const aside = (
     <div className="ml-3 flex grow items-center">
       {live && <span className="text-event">{liveWords}</span>}
-      <div className="ml-auto">
+      <div className="-mr-3 ml-auto">
         <GameweekStepper
           gameweek={gameweek}
           hasPrevious={index > 0}

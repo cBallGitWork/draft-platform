@@ -52,7 +52,7 @@ export function openingView(sides: readonly MatchupSide[]): CentreView {
  *  and Pts in the centre column. */
 const STAT_CELL = "px-1 text-right align-middle";
 /** A row's first and last cells, in line with the plate's title over them. */
-const FIRST_CELL = "pl-3";
+const FIRST_CELL = "w-13 pl-3";
 const LAST_CELL = "pr-3";
 /** Pts, pinned at the right of a table scrolled sideways, on its row's ground. */
 const PINNED = "sticky right-0";

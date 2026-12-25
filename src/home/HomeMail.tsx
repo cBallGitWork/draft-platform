@@ -22,8 +22,8 @@ export function HomeMail({ mail, lineup }: { mail: LatestMail | null | undefined
   const letters = mail?.needsYou ?? [];
   const waiting = starters.length + letters.length;
   const controls = (
-    <div className="px-3 py-2">
-      <Choice label={mailViewLabel} name={name} options={MAIL_TABS} words={mailTabWords(mail?.unread ?? 0, waiting)} chosen={view} onChoose={setView} labelShown={false} />
+    <div className="border-b border-panel-rule px-2 py-1.5">
+      <Choice label={mailViewLabel} name={name} options={MAIL_TABS} words={mailTabWords(mail?.unread ?? 0, waiting)} chosen={view} onChoose={setView} labelShown={false} inToolbar />
     </div>
   );
   let shown;

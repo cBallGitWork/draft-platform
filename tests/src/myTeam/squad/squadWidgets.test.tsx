@@ -117,7 +117,7 @@ describe("his season panel", () => {
     expect(within(panel).getByText("ARS, No 7")).toBeTruthy();
     expect(within(within(panel).getByRole("list", { name: formLabel(5) }))
       .getAllByRole("listitem")
-      .map((each) => each.textContent)).toEqual(["3", "7", "—", "12", "7"]);
+      .map((each) => each.textContent)).toEqual(["3", "7", "–", "12", "7"]);
     expect(within(panel).getByTitle("Winger").textContent).toBe("W");
     expect(within(panel).getByText("Starting, W right")).toBeTruthy();
     // Started and Role points (#1005): an adjustment is signed, with the one minus sign.
@@ -128,7 +128,7 @@ describe("his season panel", () => {
     expect(within(panelOf("Palmer")).getByText("Bench, S1")).toBeTruthy();
     // None of his matches priced: no start, and Role points has no figure.
     expect(factOf(panelOf("Palmer"), panelRows.started)).toBe("0");
-    expect(factOf(panelOf("Palmer"), panelRows.rolePoints)).toBe("—");
+    expect(factOf(panelOf("Palmer"), panelRows.rolePoints)).toBe("–");
   });
 
   it("signs a role's gain with a plus", async () => {
@@ -219,7 +219,7 @@ describe("Your eleven", () => {
       elevenPlayerLabel("Raya", "42"),
     ]);
     const bench = screen.getByRole("list", { name: elevenBenchLabel });
-    expect(within(bench).getAllByRole("listitem").map((each) => each.getAttribute("aria-label"))).toEqual([elevenPlayerLabel("Palmer", "—")]);
+    expect(within(bench).getAllByRole("listitem").map((each) => each.getAttribute("aria-label"))).toEqual([elevenPlayerLabel("Palmer", "–")]);
     expect(within(bench).getByText("S1")).toBeTruthy();
   });
 
@@ -241,7 +241,7 @@ describe("Your eleven", () => {
       within(within(scope).getByRole("listitem", { name: elevenPlayerLabel(name, points) })).queryByTitle(/^(Out|Doubtful)$/);
     expect(marked(pitch, "Saka", "42")).toBeTruthy();
     expect(marked(pitch, "Raya", "42")).toBeNull();
-    expect(marked(screen.getByRole("list", { name: elevenBenchLabel }), "Palmer", "—")).toBeTruthy();
+    expect(marked(screen.getByRole("list", { name: elevenBenchLabel }), "Palmer", "–")).toBeTruthy();
   });
 
   it("names the formation when the eleven stand in one of the league's presets", async () => {

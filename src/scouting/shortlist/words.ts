@@ -15,7 +15,7 @@ export const shortlistListLabel = "Your shortlist";
 /** The one action, on his Scouting panel, his report and his card: once he is on it the button says
  *  so with a tick, and pressing it takes him off, which its spoken name and hover say after the
  *  words it shows (WCAG 2.5.3; S12.14). */
-export const addToShortlistWords = "Add to shortlist";
+export const addToShortlistWords = SHORTLIST_TITLE;
 export const shortlistedWords = "Shortlisted";
 export const shortlistedGlyph = "✓";
 export const removeFromShortlistWords = `${shortlistedWords}: take him off`;

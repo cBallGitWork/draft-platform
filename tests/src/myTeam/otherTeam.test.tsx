@@ -58,7 +58,7 @@ describe("the page", () => {
     const rows = (await table()).getAllByRole("row").slice(1);
     expect(rows.map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent))).toEqual([
       ["AM W", "41.5"],
-      ["W", "—"],
+      ["W", "–"],
     ]);
     expect(within(rows[0]).getByRole("rowheader").textContent).toContain("CHE");
     expect(within(rows[1]).getByRole("rowheader").textContent).toContain(goneWords);

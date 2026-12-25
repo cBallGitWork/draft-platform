@@ -122,9 +122,9 @@ function HeadToHeads({ home }: { home: LeagueHome }) {
     <Panel title={THIS_GAMEWEEK_TITLE}>
       <ul aria-label={headToHeadsLabel(gameweekShort(thisGameweek.gameweek))}>
         {others.map(({ teamId, game, team, opponent, points }) => (
-          <li key={`${team} v ${opponent ?? leagueAverageWords}`} className="grid grid-cols-sides items-center gap-3 border-b border-panel-rule px-3 py-1">
+          <li key={`${team} v ${opponent ?? leagueAverageWords}`} className="grid grid-cols-sides items-center gap-3 border-b border-panel-rule px-3 py-1 lg:min-h-8 lg:py-0.5">
             <span className="font-semibold">{team}</span>
-            <span className="flex h-7 w-14 items-center justify-center border border-muted">
+            <span className="flex h-7 w-14 lg:h-6 items-center justify-center border border-muted">
               <MatchupLink teamId={teamId} team={team} opponent={opponent} gameweek={thisGameweek.gameweek} game={game} points={points} />
             </span>
             {opponent === null ? <span className="text-derived">{leagueAverageWords}</span> : <span className="font-semibold">{opponent}</span>}

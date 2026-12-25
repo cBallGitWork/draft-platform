@@ -7,7 +7,7 @@ import { playerCardPath } from "../playerCard/paths";
 import { isShownLine } from "../ui/match/Breakdown";
 import { ClubMark } from "../ui/ClubName";
 import { MoreLink } from "../ui/MoreLink";
-import { CloseButton, Panel, PanelNote } from "../ui/Panel";
+import { CLOSE_ON_PLATE, CloseButton, Panel, PanelNote } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
 import { chipPositionOf, type TileMan } from "./PlayerTile";
 import {
@@ -51,7 +51,7 @@ export function PlayerBreakdown({ leagueId, slot, teamName, version, close }: { 
           <span className="text-data font-normal text-soft">{breakdownRoleWords(slot.role?.name ?? null, teamName)}</span>
         </span>
       }
-      aside={<CloseButton label={closeBreakdownLabel} close={close} className="-mr-3 self-stretch border-l border-plate-rule text-lead lg:min-h-0 lg:min-w-subtab" />}
+      aside={<CloseButton label={closeBreakdownLabel} close={close} className={CLOSE_ON_PLATE} />}
     >
       {slot.breakdown.length === 0 ? (
         <PanelNote>{noMatchBreakdownWords}</PanelNote>

@@ -165,8 +165,9 @@ export const moveWhenWords = ({ at, gameweek }: Pick<LeagueHome["squadMoves"][nu
   gameweek === null ? whenWords(at) : `${gameweekShort(gameweek)}, ${lastSeenWords(at, now)}`;
 /** The selected move's day and gameweek: "Sat 31 Oct, GW8". */
 export const moveDayWords = ({ at, gameweek }: Pick<NewsMove, "at" | "gameweek">) => (gameweek === null ? dateWords(at) : `${dateWords(at)}, ${gameweekShort(gameweek)}`);
-/** A trade on one line of the News table: its two teams, then what the first got for what it gave. */
-export const tradeTeamsWords = (teamName: string, otherTeamName: string) => andListWords([teamName, otherTeamName]);
+/** Between a trade's two teams on its one line of the News table. */
+export const tradeTeamsAndWords = "and";
+/** What a trade's first team got for what it gave. */
 export const swapWords = ({ gets, gives }: Extract<NewsMove, { kind: "tradeMade" }>) => `${andListWords(tradedNames(gets))} for ${andListWords(tradedNames(gives))}`;
 export const fromTeamWords = (teamName: string) => `From ${teamName}`;
 /** The selected move's detail: who got whom, who left whom, and where he went. */

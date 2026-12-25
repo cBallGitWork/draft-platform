@@ -133,9 +133,9 @@ describe("a replayed gameweek plays out on screen", () => {
     const keeper = `GK ${roleOf("goalkeeper").name}`;
     const midfielder = `CM ${roleOf("midfield").name}`;
     expect(lineupRows("Team 1")).toEqual([
-      `Coyle, ${midfielder}, —, ${statusLabels.yetToPlay} ${statusWords.yetToPlay(KICKOFF)}`,
-      `Phillips, ${keeper}, —, ${statusLabels.yetToPlay} ${statusWords.yetToPlay(KICKOFF)}`,
-      `Pandur, —, ${statusLabels.yetToPlay} To play, ${notCountingLabel}`,
+      `Coyle, ${midfielder}, –, ${statusLabels.yetToPlay} ${statusWords.yetToPlay(KICKOFF)}`,
+      `Phillips, ${keeper}, –, ${statusLabels.yetToPlay} ${statusWords.yetToPlay(KICKOFF)}`,
+      `Pandur, –, ${statusLabels.yetToPlay} To play, ${notCountingLabel}`,
     ]);
 
     live.play(stages.live);

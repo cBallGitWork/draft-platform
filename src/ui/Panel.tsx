@@ -9,6 +9,8 @@ import { usePageTabs } from "./pageTabs";
 /** The title plates of a page and of a panel: the panel's sits closer in. */
 const PAGE_PLATE_SHAPE = "px-4 shadow-bevel-plate";
 const PAGE_PLATE = `flex min-h-tap flex-wrap items-center justify-between bg-plate lg:min-h-title-plate ${PAGE_PLATE_SHAPE}`;
+/** Home's, whose pictures draw the league's name in the narrow face on a plate as tall as a tap. */
+const SMALL_PAGE_PLATE = `flex min-h-tap flex-wrap items-center justify-between bg-plate ${PAGE_PLATE_SHAPE}`;
 const PANEL_PLATE = "flex items-center justify-between gap-2 bg-plate px-3 py-1 shadow-bevel-plate lg:min-h-subtab lg:py-0";
 
 /** The id of a page's heading, which its section is labelled by. */
@@ -17,13 +19,15 @@ const PAGE_TITLE_ID = "page-title";
 /** A page's section, labelled by its title plate; `aside`, such as Mail's unread count, sits at the
  *  plate's far end, and `className` is the caller's own (a single panel passes `bg-panel`).
  *  `plate={false}` keeps the title for screen readers only, on a page whose approved picture
- *  draws no title plate (the matchup's: its score band sits straight under the top bar). `paint`
+ *  draws no title plate (the matchup's: its score band sits straight under the top bar). `small`
+ *  is Home's lower plate, its title in the narrow face. `paint`
  *  puts a team's page in its colours (spec/12 S12.25): the plate in its first, over its stripe. The
  *  tabs of the menu's section it is in, if it has any, sit in the plate or under it (pageTabs.tsx). */
 export function PageSection({
   title,
   aside,
   plate = true,
+  small = false,
   paint,
   className,
   children,
@@ -31,6 +35,7 @@ export function PageSection({
   title: ReactNode;
   aside?: ReactNode;
   plate?: boolean;
+  small?: boolean;
   paint?: TeamPaint;
   className?: string;
   children?: ReactNode;
@@ -46,7 +51,7 @@ export function PageSection({
   );
   const head = plate ? (
     <>
-      <PageTitle aside={plateAside} paint={paint}>
+      <PageTitle aside={plateAside} paint={paint} small={small}>
         {title}
       </PageTitle>
       {paint !== undefined && <TeamStripe colours={paint.stripe} />}
@@ -61,7 +66,10 @@ export function PageSection({
       {section?.inPlate === false ? (
         <div className={PAGE_STACK}>
           <div>{head}</div>
-          {section.tabs}
+          <div>
+            {section.banner}
+            {section.tabs}
+          </div>
         </div>
       ) : (
         head
@@ -77,15 +85,15 @@ export const TEXT_INKS: Record<Ink, string> = { dark: "text-ground", light: "tex
 
 /** A page's title plate (plate.md, Shape), or a team's header in its first colour, whose ink the
  *  `aside`'s coloured words take where they would be faint on it (styles.css, `one-ink:`). */
-function PageTitle({ children, aside, paint }: { children: ReactNode; aside?: ReactNode; paint?: TeamPaint }) {
+function PageTitle({ children, aside, paint, small }: { children: ReactNode; aside?: ReactNode; paint?: TeamPaint; small: boolean }) {
   // A team's band holds readings ruled off from each other, which fill its height, each padding
   // itself, so the rules run all the way down; its name sits in the middle (the approved Tactics
   // picture). Any other page's words sit in the middle of the plate, as its title does.
-  const [plate, room] = paint === undefined ? [PAGE_PLATE, ""] : [`flex flex-wrap items-stretch justify-between lg:min-h-title-plate ${TEXT_INKS[paint.ink]} ${PAGE_PLATE_SHAPE}`, "self-center py-1 "];
+  const [plate, room] = paint === undefined ? [small ? SMALL_PAGE_PLATE : PAGE_PLATE, ""] : [`flex flex-wrap items-stretch justify-between lg:min-h-title-plate ${TEXT_INKS[paint.ink]} ${PAGE_PLATE_SHAPE}`, "self-center py-1 "];
   const style = paint === undefined ? undefined : { backgroundColor: paint.header };
   return (
     <div className={plate} style={style} data-ink={paint?.ink} data-one-ink={paint?.oneInk || undefined}>
-      <h1 id={PAGE_TITLE_ID} className={`${room}text-title display-face`}>
+      <h1 id={PAGE_TITLE_ID} className={`${room}${small ? "text-league font-bold" : "text-title display-face"}`}>
         {children}
       </h1>
       {aside}
@@ -205,13 +213,17 @@ function PanelTitle({
 
 /** The cross that closes a panel or drops a row, its full tap area and its label saying what it
  *  closes; `className` is the caller's own, such as its place on the plate or a smaller desktop size. */
-export function CloseButton({ label, close, className }: { label: string; close: () => void; className?: string }) {
+export function CloseButton({ label, close, className, disabled }: { label: string; close: () => void; className?: string; disabled?: boolean }) {
   return (
-    <button type="button" aria-label={label} onClick={close} className={className ? `min-h-tap min-w-tap ${className}` : "min-h-tap min-w-tap"}>
+    <button type="button" aria-label={label} disabled={disabled} onClick={close} className={className ? `min-h-tap min-w-tap ${className}` : "min-h-tap min-w-tap"}>
       <span aria-hidden="true">{closeGlyph}</span>
     </button>
   );
 }
+
+/** The cross ruled off in its own cell at a plate's far end (the approved Matchup and Scouting
+ *  pictures). */
+export const CLOSE_ON_PLATE = "-mr-3 self-stretch border-l border-plate-rule text-lead lg:min-h-0 lg:min-w-subtab";
 
 /** The body under a panel's title plate, as a form or a block: its fields and lines stacked. */
 export const PANEL_BODY = "flex flex-col gap-2 p-3";
