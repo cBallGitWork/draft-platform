@@ -53,6 +53,7 @@ if (/^pr comment/.test(call)) { appendFileSync(process.env.SAID, JSON.stringify(
 const found = Object.entries(JSON.parse(readFileSync(process.env.ANSWERS, "utf8"))).find(([key]) => call.includes(key));
 if (!found) { console.error("no answer for: " + call); process.exit(9); }
 if (found[1] === null) process.exit(1);
+if (typeof found[1] === "string") { process.stdout.write(found[1]); process.exit(0); }  // a run's log
 if (!args.includes("--jq")) { process.stdout.write(JSON.stringify(found[1])); process.exit(0); }
 const { status, stdout, stderr } = spawnSync("jq", ["-r", args[args.indexOf("--jq") + 1]], { input: JSON.stringify(found[1]), encoding: "utf8" });
 process.stderr.write(stderr); process.stdout.write(stdout); process.exit(status);
@@ -78,5 +79,5 @@ export function runLeadStep(name, answers, env = {}, workflow = LEAD) {
     env: { ...workflowEnv, PATH: `${dir}:${process.env.PATH}`, RUNNER_TEMP: dir, ANSWERS: join(dir, "answers.json"), SAID: join(dir, "said"), GH_REPO: "o/r", MAIN: "main", OWNER: "craig", DRY_RUN: "false", ...env },
   });
   const file = (named) => (existsSync(join(dir, named)) ? readFileSync(join(dir, named), "utf8") : "");
-  return { status, stdout, stderr, alarms: file("alarms.md"), changes: file("said").split("\n").filter(Boolean).map((line) => JSON.parse(line)) };
+  return { status, stdout, stderr, alarms: file("alarms.md"), held: file("live-held.md"), changes: file("said").split("\n").filter(Boolean).map((line) => JSON.parse(line)) };
 }
