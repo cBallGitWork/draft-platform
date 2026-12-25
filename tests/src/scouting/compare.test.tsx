@@ -7,6 +7,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useRef } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { categoryName } from "../../../convex/scoring/categories";
 import { per90Stats } from "../../../convex/scouting/per90Figures";
 import { DAY_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { bidsClosedWords } from "../../../src/playerCard/words";
@@ -28,7 +29,6 @@ import {
   noFigureWords,
   onWaiversWords,
   panelMinutesWords,
-  PER90_STAT_NAMES,
   percentileLabel,
   pickSecondWords,
   scoutingTabWords,
@@ -104,10 +104,10 @@ describe("comparing two players", () => {
     expect(cellsOf(columns.seasonPoints.short)).toEqual([noFigureWords, noFigureWords]);
     expect(cellsOf(panelMinutesWords("season", null))).toEqual(["720", "765"]);
     const rows = within(comparisonTable()).getAllByRole("rowheader").slice(3).map((head) => head.textContent);
-    expect(rows).toEqual(per90Stats("attackingMidfield", null).map((stat) => PER90_STAT_NAMES[stat]));
+    expect(rows).toEqual(per90Stats("attackingMidfield", null).map((stat) => categoryName(stat)));
     // Saka's 4 in 720 is 0.5 a match, below Palmer's 6 in 765, so half the ranked are at or below him.
-    expect(cellsOf(PER90_STAT_NAMES.goals_scored)).toEqual(["4", statFigure(0.5), "", "6", statFigure((6 / 765) * 90), ""]);
-    const goalsRow = within(comparisonTable()).getByRole("rowheader", { name: PER90_STAT_NAMES.goals_scored }).closest("tr")!;
+    expect(cellsOf(categoryName("goals_scored"))).toEqual(["4", statFigure(0.5), "", "6", statFigure((6 / 765) * 90), ""]);
+    const goalsRow = within(comparisonTable()).getByRole("rowheader", { name: categoryName("goals_scored") }).closest("tr")!;
     expect(within(goalsRow).getAllByRole("img").map((bar) => bar.getAttribute("aria-label"))).toEqual(
       [50, 100].map((percentile) => percentileLabel(percentile, "attackingMidfield")),
     );

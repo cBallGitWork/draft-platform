@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import { cardOpensAt } from "../../convex/playerCard/cardPoints";
+import { LIST_FIGURES } from "../../convex/scouting/playersOrder";
 import { shownPositions } from "../../convex/positions/positionTables";
 import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { playerCardPath } from "../playerCard/paths";
@@ -65,7 +66,7 @@ const cellClasses = (column: Column) => `${cellClassOf(WORDED.includes(column), 
 /** The players list itself: a head per column, sortable where it can be, and a row per player,
  *  which selects him. The points' head names the season they are from while they are last
  *  season's (`pointsSeason`); over the last few gameweeks, the figures' heads name the gameweeks on
- *  hover. */
+ *  hover. A figure chosen as the shown stat is drawn in the stat's column alone, never twice. */
 export function PlayersTable({
   leagueId,
   players,
@@ -99,7 +100,8 @@ export function PlayersTable({
   selected: number | null;
   select: (player: ListedPlayer) => void;
 }) {
-  const shown: readonly Column[] = ["positions", "name", "nextMatches", ...(withStatus ? (["owner"] as const) : []), ...FIGURES, ...(stat === null ? [] : (["stat"] as const))];
+  const figures = FIGURES.filter((figure) => figure === "points" || LIST_FIGURES[figure] !== stat?.stat);
+  const shown: readonly Column[] = ["positions", "name", "nextMatches", ...(withStatus ? (["owner"] as const) : []), ...figures, ...(stat === null ? [] : (["stat"] as const))];
   const minute = useMinute();
   const noPointsWords = period !== "season" ? noPeriodPointsWords : noSeasonPointsWords(pointsSeason);
   // Too narrow a window for every column scrolls the list in its own panel, never the page (#3475).
