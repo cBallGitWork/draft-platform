@@ -146,7 +146,8 @@ export const matchStatsTables = {
   /** A goal the admin gave to another man on its scorer's side (`S07.18`), kept to its event: each read
    *  replaces the match's stored events whole, so his answer lives here. `from` is Sportmonks' scorer
    *  when he first moved it, `to` the man he gave it; every read's records move a goal from one to the
-   *  other (stats/handSetStats.ts) until he gives it back, which deletes the row (`S07.17`). `ownGoal`
+   *  other (stats/handSetStats.ts) until he gives it back, which deletes the row (`S07.17`), or
+   *  Sportmonks gives it to `to` too, when it counts no more (`S07.21`). `ownGoal`
    *  says he made it an own goal by `to`, a man on the other side. `by` is his email. Written only by
    *  admin/matchStatEdits.ts. */
   movedGoals: defineTable({
