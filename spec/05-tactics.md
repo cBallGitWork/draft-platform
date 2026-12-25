@@ -141,6 +141,10 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
 - After a change of formation, the same line says who came in and who dropped out, in Best XI's
   words, beside anything it says about instructions: a 4-2-3-1 that benches Gross says "Out:
   Gross." (Craig, 24 Dec 2026, on #3799: "file them"). `S05.80`
+- Every other change to the eleven says it in the same words: a swap, an Undo, and a change made
+  while the manager was elsewhere, by a signing, a drop, a trade or Away mode. That last one stays
+  on Tactics until he next changes his line-up: "In: Doku. Out: Eze." Craig, asked whether to say it
+  after any change to the line-up: "Yes" (25 Dec 2026). `S05.88`
 - The eleven a formation leaves is the one its preview showed. Where the squad can't fill the
   shape, the preview marks each slot left empty and says how many men short before it is picked
   (Craig, 24 Dec 2026, on #3799: "file them"). `S05.81`

@@ -6,7 +6,7 @@ import { classicFormationsOf, instructionsOf, lineLimitsOf } from "../rules/firs
 import { gameModeOf, gameModeShape, isClassic } from "../rules/gameMode";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
-import { clubByCode, playerByCode, unheldPlayerWords } from "../football/clubs/players";
+import { clubByCode, playerByCode, playerNameOf, unheldPlayerWords } from "../football/clubs/players";
 import { playerPositionsNow, workedOutNow } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
 import { line, position } from "../schema";
@@ -16,7 +16,7 @@ import { managerOf } from "../shared/leagueAccess";
 import { squadOf } from "../squads/squadPlace";
 import { shirtNumber } from "../squads/squadNumbers";
 import { heldLineupShape, lineupInGameweek } from "./lineups";
-import { rowInForce } from "./lineupRows";
+import { managersElevenOf, rowInForce } from "./lineupRows";
 import { saveGameweeksInHour } from "../gameweeks/saveGameweek";
 import type { SeasonRules } from "../rules/rulesHistory";
 import { starsLookup } from "../stars/playerStars";
@@ -97,6 +97,9 @@ const tacticsShape = v.union(
     /** In the order its players joined it. */
     squad: v.array(squadMember),
     lineup: heldLineupShape,
+    /** Who has come into the eleven and who has dropped out, by name, since its manager last set it:
+     *  by a signing, a drop, a trade or the auto team (spec/05 `S05.88`). */
+    sinceSet: v.object({ cameIn: v.array(v.string()), droppedOut: v.array(v.string()) }),
     /** The `edit` mark of the lineup's row (lineupRows.ts), which a save sends back, and a change to
      *  tells the tab another tab saved (spec/05 `S05.55`); absent for a row not marked. */
     lineupEdit: v.optional(v.string()),
@@ -178,7 +181,11 @@ async function openTactics(
   const { areaLimits, presets } = rules;
   const instructions = [...instructionsOf(rules)];
   const lineup = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
-  const lineupEdit = (await rowInForce(ctx, leagueId, teamId, gameweek))?.edit;
+  const row = await rowInForce(ctx, leagueId, teamId, gameweek);
+  const lineupEdit = row?.edit;
+  const starting = lineup.starters.map(({ playerCode }) => playerCode);
+  const wereStarting = row === null ? starting : managersElevenOf(row);
+  const namesOf = (codes: readonly number[]) => Promise.all(codes.map((playerCode) => playerNameOf(ctx, playerCode)));
   const scoring = await siteScoringInGameweek(ctx, gameweek);
   return {
     kind: "open" as const,
@@ -192,6 +199,10 @@ async function openTactics(
     picked: keptOrSwitched(lineup.instructions, slotsSetIn(lineup), presets, instructions).pair,
     squad,
     lineup,
+    sinceSet: {
+      cameIn: await namesOf(starting.filter((playerCode) => !wereStarting.includes(playerCode))),
+      droppedOut: await namesOf(wereStarting.filter((playerCode) => !starting.includes(playerCode))),
+    },
     ...(lineupEdit !== undefined && { lineupEdit }),
     mode: gameModeOf(rules),
     runs: [...(scoring.runs ?? [])],

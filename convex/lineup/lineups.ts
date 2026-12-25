@@ -22,7 +22,7 @@ import { lineupRefusals, problemWords } from "./lineupWords";
 import { pairRefusal } from "./instructions";
 import { instructionPairShape } from "./instructionsShape";
 import { pairRefusalWords } from "./instructionsWords";
-import { basedOnShape, changedSince, rowInForce, writeRowFor } from "./lineupRows";
+import { basedOnShape, changedSince, managersElevenOf, rowInForce, writeRowFor } from "./lineupRows";
 
 // Each team's lineup, stored (spec/05, The pitch; #8). A save is a row from the next gameweek
 // whose league deadline hasn't passed, and the lineup in a gameweek is the newest row from it or
@@ -225,6 +225,7 @@ export const save = mutation({
       instructions: lineup.instructions,
       keptOutOfPosition: keptOutOfPosition.length > 0 ? keptOutOfPosition : undefined,
       firstLineup: undefined,
+      managersEleven: undefined,
     }), basedOn?.tab);
     return fromGameweek;
   },
@@ -251,8 +252,8 @@ export async function pickFirstLineupAgain(ctx: MutationCtx, leagueId: Id<"leagu
   // Replacing its own row, it picks only the players: the rest of that row is left as it was.
   await writeRowFor(ctx, leagueId, teamId, fromGameweek, row, (replacing) =>
     replacing === null
-      ? { ...picked, classic: undefined, instructions: undefined, keptOutOfPosition: undefined, firstLineup: true }
-      : { ...picked, classic: replacing.classic, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: replacing.firstLineup },
+      ? { ...picked, classic: undefined, instructions: undefined, keptOutOfPosition: undefined, firstLineup: true, managersEleven: undefined }
+      : { ...picked, classic: replacing.classic, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: replacing.firstLineup, managersEleven: undefined },
   );
 }
 
@@ -266,13 +267,14 @@ export async function storeAutoTeamLineup(
   lineup: Pick<Doc<"lineups">, "starters" | "bench">,
 ): Promise<void> {
   const existing = await rowInForce(ctx, leagueId, teamId, fromGameweek);
+  const managersEleven = existing === null ? undefined : managersElevenOf(existing);
   await writeRowFor(ctx, leagueId, teamId, fromGameweek, existing, (replacing) => {
-    if (replacing !== null) return { ...lineup, classic: undefined, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: undefined };
+    if (replacing !== null) return { ...lineup, classic: undefined, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: undefined, managersEleven };
     // A new row carries the team's instructions on: the auto team only ever touches the lineup
     // (spec/09). Who the row in force kept out of position stays kept while he stands where he
     // was: his one gameweek's grace is used (`S06.7`; #1789).
     const kept = existing === null ? [] : stillKept(existing, lineup.starters);
-    return { ...lineup, classic: undefined, instructions: existing?.instructions, keptOutOfPosition: kept.length > 0 ? kept : undefined, firstLineup: undefined };
+    return { ...lineup, classic: undefined, instructions: existing?.instructions, keptOutOfPosition: kept.length > 0 ? kept : undefined, firstLineup: undefined, managersEleven };
   });
 }
 

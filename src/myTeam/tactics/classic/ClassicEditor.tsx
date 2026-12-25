@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { LeagueSummary } from "../../../../convex/leagues/myLeagues";
 import { LINE_NAMES } from "../../../../convex/shared/lineNames";
+import { Status } from "../../../ui/Panel";
 import { LineChip } from "../../../ui/PositionChip";
 import type { MyTeamSeam } from "../../seam";
 import { openingLineup, type SquadMember } from "../lineupEdits";
@@ -76,24 +77,27 @@ export function ClassicEditor({
   const benchIndex = selected === undefined ? -1 : draft.bench.indexOf(selected.playerCode);
   return (
     <div ref={hand.root} className="mt-2 flex flex-col gap-2">
-      <div role="toolbar" aria-label={classicToolbarLabel} className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-panel px-3 py-2">
-        <span className="text-soft">{positionsStripLabel}</span>
-        <ul aria-label={positionsStripLabel} className="flex flex-wrap gap-px">
-          {LINE_NAMES.map((line) => {
-            const { starterCount, above, below } = counts[line];
-            return (
-              <li key={line} className="flex min-h-8 items-center gap-1.5 bg-name-plate px-2.5">
-                <LineChip line={line} />
-                <span className={`text-lead font-bold ${above + below > 0 ? "text-event" : ""}`}>{starterCount}</span>
-                <span className="text-muted">{limitWords(lineLimits[line])}</span>
-              </li>
-            );
-          })}
-        </ul>
-        <ToolbarAlert problem={problem} standing={standing} />
-        <span className="ml-auto">
-          <UndoButton canUndo={edits.canUndo} onUndo={edits.undo} />
-        </span>
+      <div className="bg-panel">
+        <div role="toolbar" aria-label={classicToolbarLabel} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+          <span className="text-soft">{positionsStripLabel}</span>
+          <ul aria-label={positionsStripLabel} className="flex flex-wrap gap-px">
+            {LINE_NAMES.map((line) => {
+              const { starterCount, above, below } = counts[line];
+              return (
+                <li key={line} className="flex min-h-8 items-center gap-1.5 bg-name-plate px-2.5">
+                  <LineChip line={line} />
+                  <span className={`text-lead font-bold ${above + below > 0 ? "text-event" : ""}`}>{starterCount}</span>
+                  <span className="text-muted">{limitWords(lineLimits[line])}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <ToolbarAlert problem={problem} standing={standing} />
+          <span className="ml-auto">
+            <UndoButton canUndo={edits.canUndo} onUndo={edits.undo} />
+          </span>
+        </div>
+        <Status words={edits.note} className="px-3 pb-2" />
       </div>
       <SquadNotices tactics={tactics} squad={squad} />
       <TacticsRoom

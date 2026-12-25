@@ -5,6 +5,7 @@ import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorde
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
 import { displayNameOf } from "../../../convex/mail/letterWords";
 import { autoTeamLetters, autoTeamRefusals, autoTeamSwitchedWords } from "../../../convex/lineup/autoTeamWords";
+import { managersElevenOf, rowInForce } from "../../../convex/lineup/lineupRows";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
 import type { Availability } from "../../../convex/shared/playerAvailability";
 import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
@@ -85,6 +86,15 @@ describe("switched on by a person", () => {
     // He takes the out starter's place on the bench: no one is dropped or added.
     expect(await benchIn(NEXT)).toEqual(FOUR_FOUR_TWO.bench.map((code) => (code === FIRST_SUB ? OUT_MIDFIELDER : code)));
     expect(await switchOf()).toEqual({ by: ANN });
+  });
+
+  test("S05.88 the eleven the manager left is held beside the one Away mode picked, for Tactics to say who changed", async () => {
+    await switches(ANN, true);
+    await setAvailability(OUT_MIDFIELDER, "out");
+    await passDeadline();
+    const row = await t.run((ctx) => rowInForce(ctx, leagueId, annsTeam, NEXT));
+    expect(row!.starters.map(({ playerCode }) => playerCode)).not.toContain(OUT_MIDFIELDER);
+    expect(managersElevenOf(row!)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode }) => playerCode));
   });
 
   test("it stays on: a starter out at the next deadline is swapped too", async () => {

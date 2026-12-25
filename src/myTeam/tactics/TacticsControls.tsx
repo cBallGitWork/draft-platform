@@ -107,7 +107,7 @@ export function TacticsToolbar({
    *  `S05.84`). */
   points: OpenTactics["instructionPoints"];
   onInstruction: (side: Side, key: string) => void;
-  /** What the last move did that the manager didn't pick himself, in words (./useLineupEdits.ts). */
+  /** What the last move did, who came in and who dropped out first, in words (./useLineupEdits.ts). */
   note: string | null;
   windowOpen: boolean;
   onAllFormations: () => void;

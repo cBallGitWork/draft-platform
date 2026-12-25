@@ -86,7 +86,6 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
     inUse: presetKey,
     rules,
     ratingsOf,
-    nameOf,
     putDown: hand.putDown,
   });
   /** His role card closed: picking a role on it gives him that role, as any move does. Either way

@@ -6,7 +6,8 @@ import { lineupRefusals } from "../../../convex/lineup/lineupWords";
 import { sameLineup, shownLineup, type EditedLineup } from "./lineupEdits";
 import type { LineupChanges } from "./seam";
 import { serverNow } from "../../shared/serverClock";
-import { reloadedWords, savedWords } from "./words";
+import { changesIn } from "./quickPick";
+import { inOutWords, reloadedWords, savedWords } from "./words";
 
 /** The lineup the Tactics tab shows and each move to it (spec/05, Moving players): every move saves
  *  itself, with the server's refusal kept in its words; Undo goes back through every move since the
@@ -18,6 +19,7 @@ export function useLineupEdits({
   gameweek,
   lineupEdit,
   squadCodes,
+  nameOf,
   changes,
   onShown,
 }: {
@@ -28,6 +30,8 @@ export function useLineupEdits({
   /** The live mark of the save the lineup was last left by (tactics.ts `lineupEdit`). */
   lineupEdit: string | undefined;
   squadCodes: readonly number[];
+  /** A squad player's name. */
+  nameOf(playerCode: number): string;
   changes: LineupChanges;
   onShown(): void;
 }) {
@@ -52,9 +56,9 @@ export function useLineupEdits({
   // Why the last drop was refused, said where a save's line is (spec/05; Craig, 4 Nov 2026), until
   // the next move.
   const [refused, setRefused] = useState<string | null>(null);
-  // What the last move did that the manager didn't pick himself, said under the toolbar until the
-  // next move: the instruction a preset switched (spec/05, Team instructions: "Park the bus needs 5
-  // at the back: switched to Keep it tight early"), or who Best XI moved (`S05.77`).
+  // What the last move did, said under the toolbar until the next move: who came into the eleven and
+  // who dropped out (`S05.88`), then the instruction a preset switched (spec/05, Team instructions:
+  // "Park the bus needs 5 at the back: switched to Keep it tight early"), or what Best XI says (`S05.77`).
   const [note, setNote] = useState<string | null>(null);
   /** Another tab saved (spec/05 `S05.55`): the live lineup shows, with no move of this tab's left
    *  to undo back over it, and `words` say so where a save's line is. */
@@ -97,6 +101,11 @@ export function useLineupEdits({
     // Saved, the lineup stands as it is: the shape's slots are no longer asked for.
     if (made) setShape("");
   };
+  /** Who a move from the lineup shown brings in and drops out, in words: null for nobody. */
+  const inOut = (next: EditedLineup) => {
+    const { cameIn, droppedOut } = changesIn(draft, next);
+    return inOutWords({ cameIn: cameIn.map(nameOf), droppedOut: droppedOut.map(nameOf) });
+  };
   /** The lineup shown from now on, saved as the pitch shows it, read against the squad as it is now,
    *  so an Undo back past a squad change never sends a player the squad no longer holds (#1562):
    *  the saved line or refusal of the one before no longer stands, so both go (#622). */
@@ -106,7 +115,7 @@ export function useLineupEdits({
     onShown();
     setSaved(null);
     setRefused(null);
-    setNote(null);
+    setNote(inOut(shown));
     clear();
     void save(shown);
   };
@@ -136,7 +145,8 @@ export function useLineupEdits({
   const reshape = (name: string, next: EditedLineup, switched: string | null, said: string | null = null) => {
     setShape(name);
     edit(next);
-    setNote(switched);
+    const lines = [inOut(next), switched].filter((line) => line !== null);
+    setNote(lines.length === 0 ? null : lines.join(" "));
     setRefused(said);
   };
   return { draft, edit, undo, reshape, refuse, canUndo: undoable.length > 0, saved, note, say: setNote, problem: refused ?? problem, shape };
