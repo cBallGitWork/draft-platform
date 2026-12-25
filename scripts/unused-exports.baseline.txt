@@ -30,7 +30,6 @@ convex/football/feed/sportmonksCommentary.ts: SportmonksCommentary
 convex/football/feed/sportmonksLateStats.ts: LATE_STATS_FAILED_LOG
 convex/football/feed/sportmonksLive.ts: SPORTMONKS_TICK_FAILED_LOG
 convex/football/feed/sportmonksLooseLines.ts: LooseLine
-convex/football/feed/sportmonksPlayerStats.ts: winningGoal
 convex/football/feed/sportmonksPositions.ts: SportmonksPositions
 convex/football/feed/sportmonksPositionsSync.ts: SPORTMONKS_POSITIONS_FAILED_LOG
 convex/football/feed/sportmonksRaw.ts: RawCoach

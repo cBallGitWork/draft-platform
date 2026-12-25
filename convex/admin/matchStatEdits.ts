@@ -11,16 +11,8 @@ import { adminOf, refuse } from "../shared/leagueAccess";
 import { rescoreLiveHolding } from "../shared/liveRescore";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { reopenGoal } from "../stats/dubiousGoals";
-import {
-  goalsWithMoves,
-  handSetFigureOf,
-  movedGoalsOf,
-  WINNING_GOAL,
-  winnerOf,
-  winningGoalTickOf,
-  winningScorerOf,
-  withGoalsMoved,
-} from "../stats/handSetStats";
+import { goalsWithMoves, WINNING_GOAL, winnerOf } from "../football/feed/sportmonksWinningGoal";
+import { handSetFigureOf, movedGoalsOf, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
 import { asRecord, GOALS, OWN_GOALS } from "../stats/matchRecords";
 import { matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { writeRecords, writeRows } from "../stats/matchRecordWrites";

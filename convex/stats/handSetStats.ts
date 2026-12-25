@@ -2,12 +2,9 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { readOnce } from "../shared/readOnce";
-import { goalsOf, winningGoal, WORKED_OUT } from "../football/feed/sportmonksPlayerStats";
+import { goalsWithMoves, WINNING_GOAL, winningScorer } from "../football/feed/sportmonksWinningGoal";
 import { GOALS, OWN_GOALS, type PlayerMatchRecord } from "./matchRecords";
 import { readMatchOf } from "./matchRecordReads";
-
-/** The stat the winning goal is kept under. */
-export const WINNING_GOAL = WORKED_OUT.winningGoal;
 
 // The figures the admin sets by hand, the goals he moves and the winning goal he ticks (`S07.11`,
 // `S07.13`, `S07.17`, `S07.18`;
@@ -73,41 +70,13 @@ export function winningGoalTickOf(ctx: QueryCtx, fixtureCode: number): Promise<D
     .unique();
 }
 
-/** The match's goals in the order the score went, each with the admin's move laid over it: its scorer
- *  the man he gave it to, and an own goal where he made it one (`S07.18`). */
-export function goalsWithMoves(events: Doc<"sportmonksMatches">["events"], fixtureCode: number, moves: readonly Doc<"movedGoals">[]) {
-  const moveOf = new Map(moves.map((move) => [move.eventId, move]));
-  // As one still being played: the goals' own results give the score, all that is asked of them here.
-  const score = { fixtureCode, state: "live", homeGoals: null, awayGoals: null, minutes: null } as const;
-  return goalsOf({ score, events }).map((goal) => {
-    const moved = moveOf.get(goal.eventId);
-    return moved === undefined ? goal : { ...goal, playerId: moved.to, ownGoal: moved.ownGoal === true };
-  });
-}
-
-/** The side the goals put ahead at the end, null for a draw. */
-export function winnerOf(goals: readonly { side: "home" | "away" }[]): "home" | "away" | null {
-  const home = goals.filter(({ side }) => side === "home").length;
-  return home * 2 === goals.length ? null : home * 2 > goals.length ? "home" : "away";
-}
-
-/** The man the winning goal goes to with the admin's answers laid over Sportmonks' goals: the goal he
- *  ticked while its side won and it isn't an own goal, else the one that put the winners in front for
- *  good, each scored by the man he gave it to; null in a draw or for an own goal (`S07.11`, `S07.18`,
- *  `S07.20`). */
-function winningScorer(goals: ReturnType<typeof goalsWithMoves>, tick: Doc<"winningGoalTicks"> | null): number | null {
-  const winner = winnerOf(goals);
-  if (winner === null) return null;
-  const ticked = goals.find(({ eventId }) => eventId === tick?.eventId);
-  const goal = ticked !== undefined && ticked.side === winner && !ticked.ownGoal ? ticked : winningGoal(goals, winner);
-  return goal?.playerId ?? null;
-}
-
-/** The man the match's winning goal goes to as `winningScorer` gives it, null before any read. */
+/** The man the match's winning goal goes to with the admin's answers laid over Sportmonks' goals
+ *  (`winningScorer`), null before any read. */
 export async function winningScorerOf(ctx: QueryCtx, fixtureCode: number): Promise<number | null> {
   const match = await readMatchOf(ctx, fixtureCode);
   if (match === null) return null;
-  return winningScorer(goalsWithMoves(match.events, fixtureCode, await movedGoalsOf(ctx, fixtureCode)), await winningGoalTickOf(ctx, fixtureCode));
+  const goals = goalsWithMoves(match.events, fixtureCode, await movedGoalsOf(ctx, fixtureCode));
+  return winningScorer(goals, (await winningGoalTickOf(ctx, fixtureCode))?.eventId ?? null);
 }
 
 /** Each record with the goals the admin moved and the winning goal he ticked (`S07.11`, `S07.18`),
