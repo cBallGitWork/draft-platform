@@ -4,6 +4,8 @@
 // (cardPoints), and his club's next fixtures, Football's too. My team's Squad tab adds up the same
 // season (#2455), and the matchup scores its men by it (#2478). Saka is doubtful, and has an override on one match.
 
+import type { LeaguePosition } from "../../convex/positions/positionTables";
+import type { Line } from "../../convex/shared/lineNames";
 import type { Id } from "../../convex/_generated/dataModel";
 import { ASSIST_REASON } from "../../convex/football/feed/sportmonksAssistRule";
 import { areasOf, type Area, type SlotPosition } from "../../convex/lineup/pitch";
@@ -235,9 +237,11 @@ export function previewMinutesOf(categories: ReturnType<typeof previewCardPriced
 
 /** His rank at a position among the preview's players holding it, by their cards' base points
  *  there, placed by the server's own rule (positionRank.ts). */
-function rankOf(playerCode: number, position: SlotPosition): PositionRank {
-  const holding = [...cards.values()].filter((card) => card.pricedAt.includes(position));
-  const points = holding.map((card) => ({ code: card.code, points: seasonFigures(card.matches, card.pricedAt.indexOf(position)).seasonPoints }));
+function rankOf(playerCode: number, position: SlotPosition | Line): PositionRank {
+  // A classic league's card is priced once, at his line, so its one figure is the first.
+  const pricedAt = (card: PlayerCard): readonly LeaguePosition[] => (previewGameMode.classic ? card.positions : card.pricedAt);
+  const holding = [...cards.values()].filter((card) => pricedAt(card).includes(position));
+  const points = holding.map((card) => ({ code: card.code, points: seasonFigures(card.matches, pricedAt(card).indexOf(position)).seasonPoints }));
   return { place: rankOfPlayer(points, playerCode), of: holding.length };
 }
 

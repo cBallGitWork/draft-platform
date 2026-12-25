@@ -3,7 +3,7 @@
 // and says so. Stars show for the manager's own men and for Wood.
 
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
-import { previewSays, proLeague } from "../../shared/preview";
+import { previewGameMode, previewSays, proLeague } from "../../shared/preview";
 import { ratedRoles } from "../../../convex/stars/stars";
 import type { PreviewPlayer } from "../preview";
 import type { MyScouts, ScoutsSeam, ScoutTrip } from "./seam";
@@ -26,7 +26,9 @@ const TRIPS: readonly ScoutTrip[] = [
     WOOD,
     now - 4 * DAY_MS,
     [
-      "Fit: A natural Poacher for your 4-2-3-1. He lives in the box and your crossers would feed him.",
+      previewGameMode.classic
+        ? "Fit: He lives in the box, and your attacking midfielders would feed him."
+        : "Fit: A natural Poacher for your 4-2-3-1. He lives in the box and your crossers would feed him.",
       "Form: Two goals in his last three after a quiet September, and his shots on target are up.",
       "Job security: Starts every week for Forest. No one behind him has started this season.",
       "Fixtures: Palace away, then Coventry at home and Chelsea away. Two kind ones in three.",
@@ -36,7 +38,9 @@ const TRIPS: readonly ScoutTrip[] = [
     PALMER,
     now - 6 * DAY_MS,
     [
-      "Fit: Strong as a Number 10 in a 4-2-3-1. He creates big chances there and they score well for him.",
+      previewGameMode.classic
+        ? "Fit: He creates big chances, and they score well for an attacking midfielder."
+        : "Fit: Strong as a Number 10 in a 4-2-3-1. He creates big chances there and they score well for him.",
       "Form: Rising, with returns in four of his last five.",
       "Job security: Starts every match he is fit for.",
       "Fixtures: They soften after the next two.",

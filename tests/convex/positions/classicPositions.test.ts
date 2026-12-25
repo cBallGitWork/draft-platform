@@ -2,8 +2,8 @@ import { beforeEach, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { Position } from "../../../convex/positions/positionTables";
-import { ARSENAL, insertClubs, insertPlayers, setLines } from "../../support/convex/footballRows.harness";
-import { ALL, BY_NAME, playersListed } from "../../support/convex/playersList.harness";
+import { ARSENAL, insertClubs, insertPlayers, insertSeasonPoints, setLines } from "../../support/convex/footballRows.harness";
+import { ALL, BY_NAME, keepEveryScoutingPlayer, playersListed } from "../../support/convex/playersList.harness";
 import { teamSquadOf } from "../../support/convex/screenReads.harness";
 import { actingAs, ANN, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 
@@ -12,6 +12,8 @@ import { actingAs, ANN, freshLeague, type TestConvex } from "../../support/conve
 
 const player = (code: number, name: string, positions: Position[]) => ({ code, name, fullName: name, clubCode: ARSENAL.code, positions });
 const WINGER = player(1001, "Winger", ["W", "ST"]);
+const RIVAL = player(1003, "Rival", ["CAM"]);
+const LAST_SEASON = 2025;
 const NEW_MAN = player(1002, "New man", ["CB"]);
 
 async function leagueOf(classic: boolean): Promise<{ t: TestConvex; leagueId: Id<"leagues"> }> {
@@ -54,6 +56,19 @@ test("S22.22 Scouting lists them the same, and finds him under AM, never W", asy
 test("S22.22 his card names his line", async () => {
   const card = await (await actingAs(classic.t, ANN)).query(api.playerCard.playerCard.card, { leagueId: classic.leagueId, playerCode: WINGER.code, now: Date.now() });
   expect(card!.positions).toEqual(["AM"]);
+});
+
+test("S22.22 he ranks among the men who share his line, by his points there", async () => {
+  await classic.t.run(async (ctx) => {
+    await insertPlayers(ctx, [RIVAL]);
+    const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", RIVAL.code)).unique();
+    await ctx.db.patch("playerPositions", row!._id, { line: "AM" });
+    await insertSeasonPoints(ctx, LAST_SEASON, WINGER.code, { W: 200 }, { AM: 80 });
+    await insertSeasonPoints(ctx, LAST_SEASON, RIVAL.code, { CAM: 50 }, { AM: 90 });
+  });
+  await keepEveryScoutingPlayer(classic.t);
+  const rank = await (await actingAs(classic.t, ANN)).query(api.playerCard.positionRank.atPosition, { leagueId: classic.leagueId, playerCode: WINGER.code, position: "AM" });
+  expect(rank).toEqual({ place: 2, of: 2 });
 });
 
 test("a league that isn't classic is sent his real positions, whatever his line", async () => {

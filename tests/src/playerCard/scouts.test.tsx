@@ -10,7 +10,7 @@ import { roleName } from "../../../convex/lineup/roles";
 import { REPORT_HEADS } from "../../../convex/scouting/reportParts";
 import { scoutRefusals } from "../../../convex/scouting/scoutWords";
 import { UNSURE, type RoleStars } from "../../../convex/stars/starsShape";
-import { ROLE_FIT_TITLE } from "../../../src/playerCard/words";
+import { rankLabel, rankOfWords, ROLE_FIT_TITLE } from "../../../src/playerCard/words";
 import { gameModeOf } from "../../../convex/rules/gameMode";
 import { suitsHiddenWords } from "../../../src/shared/words";
 import {
@@ -74,6 +74,13 @@ describe("Send a scout", () => {
     await screen.findByText(RICE.fullName);
     expect(screen.queryByRole("button", { name: SEND })).toBeNull();
   });
+});
+
+it("S22.22 a card in a classic league ranks him at his one position", async () => {
+  const card = { ...RICE, mode: gameModeOf({ format: "headToHead", classic: true }), positions: ["CM" as const], pricedAt: [] };
+  openCard(card, { cards: [card], ranks: new Map([[`${RICE.code} CM`, { place: 2, of: 9 }]]) });
+  expect(await screen.findByText(rankLabel("CM"))).toBeTruthy();
+  expect(screen.getByText(rankOfWords(9))).toBeTruthy();
 });
 
 describe("Suits (spec/19, Role stars)", () => {

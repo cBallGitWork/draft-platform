@@ -1,3 +1,4 @@
+import { isLine } from "../../convex/shared/lineNames";
 import { Link, useCanGoBack, useRouter } from "@tanstack/react-router";
 import { useId, useState, type ReactNode } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
@@ -162,7 +163,8 @@ function Figures({ leagueId, card, shown, seam }: FiguresProps) {
 /** His rank at the position the switch is on, among every player holding it, by Scouting's season
  *  points (Craig, 9 Nov 2026, on #1027): "4th of 38", "—" while it loads or he has no points. */
 function Rank({ leagueId, card, shown, seam }: FiguresProps) {
-  const position = card.pricedAt[shown] ?? null;
+  // A classic league prices him once, with no switch: he ranks at his one position there (spec/22).
+  const position = card.mode.classic ? (card.positions.find(isLine) ?? null) : (card.pricedAt[shown] ?? null);
   const rank = seam.usePositionRank(leagueId, card.code, position);
   return (
     <Figure label={rankLabel(position)}>
