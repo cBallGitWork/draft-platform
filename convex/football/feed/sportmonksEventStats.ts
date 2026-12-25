@@ -1,10 +1,11 @@
 // What a Sportmonks match's events tell of each man: his cards, and, for a man who played with none of
-// his own stats sent at full time, the stats the site works out instead (spec/07 `S07.16`). Pure;
+// his own stats sent at full time, or no longer named at all, the stats the site works out instead
+// (spec/07 `S07.16`). Pure;
 // sportmonksPlayerStats.ts gives them to his record.
 
 import { FULL_MINUTES } from "../../shared/time";
 import { SECOND_YELLOWS } from "../../scoring/statKeys";
-import { ASSISTS, GOALS, GOALS_CONCEDED, MINUTES_STAT, OWN_GOALS, PENALTIES_MISSED, RED_CARDS, YELLOW_CARDS } from "../../stats/matchRecords";
+import { ASSISTS, GOALS, GOALS_CONCEDED, MINUTES_STAT, OWN_GOALS, PENALTIES_MISSED, RED_CARDS, YELLOW_CARDS, type PlayerMatchRecord } from "../../stats/matchRecords";
 import { SM_EVENT_TYPE } from "./sportmonksIds";
 import type { SportmonksEvent, SportmonksMan } from "./sportmonksMatch";
 
@@ -61,4 +62,16 @@ export function toldByEvents(man: Pick<SportmonksMan, "playerId" | "started">, e
     [GOALS_CONCEDED]: beside.conceded,
     [PENALTIES_MISSED]: his([SM_EVENT_TYPE.missedPenalty]).length,
   };
+}
+
+/** A man held as played whom a read's lineups no longer name (`S07.13`): his side and start as last read. */
+export type UnnamedMan = Pick<PlayerMatchRecord, "playerCode" | "started" | "formationPlace"> & { clubCode: number };
+
+/** The men a full-time read no longer names who started for either of its `sides`, or whom its events
+ *  bring on, each as a man of its lineups with none of his stats sent, so his are worked out
+ *  (`S07.16`). Any other keeps his last read, held: the read tells too little of him. */
+export function unnamedMen(unnamed: readonly UnnamedMan[], sides: readonly number[], cameOn: ReadonlySet<number | null>): SportmonksMan[] {
+  return unnamed
+    .filter((man) => sides.includes(man.clubCode) && (man.started || cameOn.has(man.playerCode)))
+    .map((man) => ({ playerId: man.playerCode, teamId: man.clubCode, started: man.started, formationField: null, formationPosition: null, stats: [] }));
 }
