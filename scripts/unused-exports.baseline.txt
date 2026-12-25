@@ -131,7 +131,6 @@ convex/scouting/clubSquad.ts: TopScorer
 convex/scouting/per90Figures.ts: perNinety
 convex/scouting/playersList.ts: heldBy
 convex/scouting/playersList.ts: ownersIn
-convex/scouting/playersOrder.ts: LIST_FIGURES
 convex/scouting/raceOrder.ts: FEWEST_FIRST
 convex/shared/leagueAccess.ts: LeaguePart
 convex/shared/leagueAccess.ts: LeaguePowers

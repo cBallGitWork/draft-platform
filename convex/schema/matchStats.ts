@@ -145,11 +145,11 @@ export const matchStatsTables = {
   }).index("by_fixtureCode_and_playerCode_and_stat", ["fixtureCode", "playerCode", "stat"]),
   /** A goal the admin gave to another man on its scorer's side (`S07.18`), kept to its event: each read
    *  replaces the match's stored events whole, so his answer lives here. `from` is Sportmonks' scorer
-   *  when he first moved it, `to` the man he gave it; every read's records move a goal from one to the
-   *  other (stats/handSetStats.ts) until he gives it back, which deletes the row (`S07.17`), or
-   *  Sportmonks gives it to `to` too, when it counts no more (`S07.21`). `ownGoal`
-   *  says he made it an own goal by `to`, a man on the other side. `by` is his email. Written only by
-   *  admin/matchStatEdits.ts. */
+   *  when he first moved it, kept only as a record; `to` is the man he gave it. Every read's records
+   *  move the goal off the man that read names and onto `to` (stats/handSetStats.ts), until he gives
+   *  it back, which deletes the row (`S07.17`), or Sportmonks gives it to `to` too, when it counts no
+   *  more (`S07.21`). `ownGoal` says he made it an own goal by `to`, a man on the other side. `by` is
+   *  his email. Written only by admin/matchStatEdits.ts. */
   movedGoals: defineTable({
     fixtureCode: v.number(),
     eventId: v.number(),

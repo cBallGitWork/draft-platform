@@ -5,23 +5,9 @@ import { shownPosition } from "../../convex/positions/positionTables";
 import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import { RANKED_MINUTES } from "../../convex/scouting/per90Figures";
 import { PERIOD_GAMEWEEKS } from "../../convex/scouting/periods";
-import {
-  ASSISTS,
-  BIG_CHANCES_CREATED,
-  CLEAN_SHEETS,
-  CLEARANCES,
-  GOALS,
-  GOALS_CONCEDED,
-  INTERCEPTIONS,
-  KEY_PASSES,
-  PASSES,
-  SAVES,
-  SHOTS_ON_TARGET,
-  TACKLES_WON,
-} from "../../convex/scoring/statKeys";
 import { runNameWords, type FirstRun } from "../myTeam/claims/words";
 import { nextMatchesLong, nextMatchesShort } from "../myTeam/words";
-import { AREA_PLAYER_WORDS, bottomBidsFirstWords, freeAgentWords, lastSeasonPointsColumn, placeWords, PLAYERS_TITLE, STAT_WORD, statNames, underSiteScoringWords } from "../shared/words";
+import { AREA_PLAYER_WORDS, bottomBidsFirstWords, freeAgentWords, lastSeasonPointsColumn, placeWords, PLAYERS_TITLE, STAT_WORD, underSiteScoringWords } from "../shared/words";
 import { afterLastMatchWords, gameweekShort, seasonShortWords, weekdayTimeWords } from "../shared/when/words";
 import type { HeldByFilter, ListedPlayer, Period } from "./seam";
 
@@ -166,22 +152,6 @@ export const closePanelLabel = "Close his panel";
 /** His figures per 90 over the period, ranked against the players of his area (the approved
  *  picture: "Per 90, last 6 gameweeks", "vs attacking midfielders"). */
 export const per90Words = (period: Period) => `Per 90, ${periodInLine(period)}`;
-/** The panel's own names for the stats it lists per 90, as the picture names them; a stat not here
- *  goes by its catalogue name. */
-export const PER90_STAT_NAMES: Readonly<Record<string, string>> = {
-  [GOALS]: "Goals",
-  [ASSISTS]: "Assists",
-  [KEY_PASSES]: statNames.keyPasses,
-  [SHOTS_ON_TARGET]: "Shots on target",
-  [BIG_CHANCES_CREATED]: "Big chances created",
-  [TACKLES_WON]: "Tackles won",
-  [SAVES]: "Saves",
-  [GOALS_CONCEDED]: statNames.goalsConceded,
-  [CLEAN_SHEETS]: "Clean sheets",
-  [PASSES]: "Passes",
-  [INTERCEPTIONS]: "Interceptions",
-  [CLEARANCES]: "Clearances",
-};
 export const versusWords = (area: Area) => `vs ${AREA_PLAYER_WORDS[area]}`;
 /** A percentile bar's hover and name: the figure it draws. */
 export const percentileLabel = (percentile: number, area: Area) => `${placeWords(percentile)} percentile ${versusWords(area)}`;
