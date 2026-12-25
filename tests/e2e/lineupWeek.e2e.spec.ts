@@ -11,24 +11,18 @@ import { expect, test, type Page } from "@playwright/test";
 import { STARTER_COUNT } from "../../convex/lineup/lineup";
 import { convex, draftedLeague } from "../../scripts/e2e.mjs";
 import { MINUTE_MS } from "../../convex/shared/time";
-import { COMMISSIONER_SQUADS_PATH, MY_TEAM_PATH } from "../../src/frame/menu";
 import { autoTeamStateWords, deadlineHead } from "../../src/myTeam/header/words";
-import { releaseWords, TEAMS_TITLE } from "../../src/squads/words";
 import { playAsWords } from "../../src/myTeam/tactics/roleCard/words";
 import { planNameLabel, saveWords } from "../../src/myTeam/tactics/formationWindow/words";
-import { gameweekPointsColumn, pitchLabel, presetLabel, presetsWords, savePresetWords, savedWords, selectionTableLabel, whoseRoleWords } from "../../src/myTeam/tactics/words";
+import { gameweekPointsColumn, presetLabel, presetsWords, savePresetWords, savedWords, whoseRoleWords } from "../../src/myTeam/tactics/words";
 import { newVersionWords, reloadWords } from "../../src/shared/words";
 import { timeOfDayWords } from "../../src/shared/when/words";
 import { fakeRelease } from "../support/e2eRelease";
 import { freshPage, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
+import { commissionerReleases, firstStarterName, onTactics, ROLE_BUTTON, squadTable, starters } from "../support/e2eSquads";
 
 /** The line a save leaves, whatever time it landed. */
 const SAVED_START = savedWords(0).split(timeOfDayWords(0))[0];
-/** A starter's Role ▾, its name ending in whose role it is (`roleLabel`). */
-const ROLE_BUTTON = new RegExp(`, .+${whoseRoleWords("")}$`);
-
-const squadTable = (page: Page) => page.getByRole("table", { name: selectionTableLabel });
-const starters = (page: Page) => page.getByRole("group", { name: pitchLabel }).getByRole("button");
 const formationKeys = (page: Page) => page.getByRole("radiogroup", { name: presetLabel, exact: true });
 const presetKeys = (page: Page) => page.getByRole("radiogroup", { name: presetsWords, exact: true });
 const formationOn = (page: Page, formation: string) => formationKeys(page).getByRole("radio", { name: formation, exact: true });
@@ -39,12 +33,6 @@ async function gameweekShown(page: Page): Promise<number> {
   const gameweek = Number((await head.textContent())!.match(/\d+/)![0]);
   expect(await head.textContent()).toBe(deadlineHead(gameweek));
   return gameweek;
-}
-
-async function onTactics(page: Page) {
-  await page.goto(MY_TEAM_PATH);
-  await expect(squadTable(page)).toBeVisible({ timeout: WAIT_MS });
-  await expect(starters(page)).toHaveCount(STARTER_COUNT, { timeout: WAIT_MS });
 }
 
 test("S05.36 S05.12 S05.45 S05.25 S12.13: Bob's formation, preset and role hold on a reload, lock at the deadline, and a release shows the Reload bar", async ({ page, request, baseURL }) => {
@@ -117,25 +105,6 @@ test("S05.36 S05.12 S05.45 S05.25 S12.13: Bob's formation, preset and role hold 
   await expect(starters(page)).toHaveCount(STARTER_COUNT, { timeout: WAIT_MS });
 });
 
-/** The commissioner, signed in on a page of their own, releases `name` from whichever team holds him
- *  (spec/15, Assigning players), on Squads. */
-async function commissionerReleases(page: Page, name: string) {
-  await page.goto(COMMISSIONER_SQUADS_PATH);
-  const teams = page.getByRole("table", { name: TEAMS_TITLE }).getByRole("button");
-  await expect(teams.first()).toBeVisible({ timeout: WAIT_MS });
-  // His row's button reads his name, then his club.
-  const him = page.getByRole("button", { name });
-  for (const team of await teams.all()) {
-    await team.click();
-    const holds = await him.waitFor({ timeout: WAIT_MS / 2 }).then(() => true, () => false);
-    if (holds) break;
-  }
-  await him.click();
-  await page.getByRole("button", { name: releaseWords.button, exact: true }).click();
-  await page.getByRole("button", { name: releaseWords.yes, exact: true }).click();
-  await expect(him).toHaveCount(0, { timeout: WAIT_MS });
-}
-
 test("S09.3: a starter released after Bob saved leaves ten, and at the deadline the auto team fills the eleven and switches off again", async ({ page, browser, request, baseURL }) => {
   test.setTimeout(5 * MINUTE_MS); // a league drafted, two sign-ins, a save, a release and a deadline's minute
   const league = await draftedLeague();
@@ -149,8 +118,7 @@ test("S09.3: a starter released after Bob saved leaves ten, and at the deadline 
 
   // His first starter, the keeper, released: no sub takes a slot a commissioner's release leaves.
   const roles = squadTable(page).getByRole("button", { name: ROLE_BUTTON });
-  const first = (await roles.first().getAttribute("aria-label"))!;
-  const name = first.replace(/^[^,]+, /, "").slice(0, -whoseRoleWords("").length);
+  const name = await firstStarterName(page);
   const commissioner = await freshPage(browser, baseURL!);
   await signInByCaughtEmail(commissioner, request, baseURL!, league.commissioner);
   await commissionerReleases(commissioner, name);

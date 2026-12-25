@@ -20,6 +20,7 @@ import { availabilityLabel, availabilityWords } from "../../src/scouting/words";
 import { needsYouWords } from "../../src/shared/words";
 import { acceptWords, acceptYesWords, reviewerWords, sendOfferWords } from "../../src/trades/words";
 import { e2eSeed, freshPage, newDrafted, signInByCaughtEmail, WAIT_MS, type DraftedSeed } from "../support/e2eSignIn";
+import { commissionerReleases, firstStarterName, onTactics } from "../support/e2eSquads";
 
 /** In a letter's row, after its kind and sender and before its time: the offer letter's subject,
  *  "Lions offered Tigers a trade"; the commissioner's review letter's, "Stop the trade between…?";
@@ -29,7 +30,8 @@ const REVIEW_SUBJECT = /Stop the trade between /;
 const WON_BID_SUBJECT = /won the bid for /;
 /** Asked of every seeded manager, as none has saved his team's colours (S12.33). */
 const PICK_COLOURS = pickColoursLetter("", false).subject;
-/** The deadline letter's, "GW5 locks Sat 2 Jan, 11am": with no lineup set yet, it needs him (S16.9). */
+/** The deadline letter's, "GW5 locks Sat 2 Jan, 11am": in Needs you only while his eleven has an
+ *  empty slot, a doubt or a man out (S16.9). */
 const DEADLINE_SUBJECT = /GW\d+ locks /;
 /** What the Test tab says once the bids are settling, "Bids settling as at Wed 30 Dec, 6pm…". */
 const SETTLING = new RegExp(`^${nextWaiverRunDoneWords(0).split(" as at ")[0]}`);
@@ -140,6 +142,10 @@ test("BG-207 S16.3 S16.9 S12.15: Needs you holds the offer, the deadline letter 
   const page = await signedIn(browser, request, baseURL!, offered);
   await bidOnFirstReleased(page);
   await settleBids(browser, request, baseURL!, league);
+  // The draft left his eleven whole, so his keeper is released: a slot empty, his lineup needs him.
+  await onTactics(page);
+  const commissioner = await signedIn(browser, request, baseURL!, league.commissioner);
+  await commissionerReleases(commissioner, await firstStarterName(page));
 
   await page.goto(MAIL_PATH);
   await expect(lettersOn(page).getByRole("button", { name: WON_BID_SUBJECT })).toBeVisible({ timeout: WAIT_MS });
