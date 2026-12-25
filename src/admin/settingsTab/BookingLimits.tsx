@@ -68,7 +68,7 @@ function CompetitionLimits({ held: { competition, name, limits }, seam }: { held
                 </td>
               ))}
               <td className={columnClass("remove")}>
-                <button type="button" className="secondary-action" onClick={() => setTyped((now) => now.filter((_, i) => i !== row))}>
+                <button type="button" className="secondary-action lg:min-h-0 lg:py-1" onClick={() => setTyped((now) => now.filter((_, i) => i !== row))}>
                   {removeBookingLimitWords}
                 </button>
               </td>

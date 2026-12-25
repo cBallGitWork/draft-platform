@@ -23,7 +23,7 @@ export const bookingLimitRefusals = {
   bookingsNotRising: "Each limit needs more bookings than the one before it.",
   matchesNotRising: "Each limit needs a later match than the one before it.",
   allSeasonNotLast: "Only the last limit can run all season.",
-  noCompetition: "That competition isn't one Sportmonks is read for.",
+  noCompetition: "We don't take that competition from Sportmonks.",
 };
 
 /** Why `limits` can't be saved, or null when they can: listed from fewest bookings, each number

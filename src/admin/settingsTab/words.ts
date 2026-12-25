@@ -48,12 +48,12 @@ export const lateAfterLabel = (feed: Feed) => `${FEED_NAMES[feed].name}: ${lateF
 
 /** Each competition's booking limits (S05.60): how many bookings bring a ban, and by when. */
 export const bookingLimitsTitle = "Booking limits";
-export const bookingLimitsHint = "No match means any time in the season";
+export const bookingLimitsHint = "A blank match means any time in the season.";
 export const bookingLimitColumns = {
   bookings: { short: "Bookings", long: "Bookings that bring a ban" },
   banMatches: { short: "Ban", long: "Matches banned" },
-  byClubMatch: { short: "By match", long: "Reached by the club's league match" },
-  remove: { short: "", long: "Take the limit off" },
+  byClubMatch: { short: "By match", long: "By the club's league match" },
+  remove: { short: "", long: "Remove the limit" },
 } as const;
 export const noBookingLimitsWords = "No limits set.";
 export const addBookingLimitWords = "Add a limit";
