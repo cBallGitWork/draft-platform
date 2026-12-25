@@ -39,6 +39,7 @@ env:
   # test, build or smoke run exercises (Craig, 4 Nov 2026: stop running CI all the time)
   NOT_CODE: '^(docs/|spec/|\.claude/)|\.md$|^\.github/workflows/(claude-build|lead|review|review-gate|drift-pass)\.yml$'
   UNIT_SHARDS: 5  # keep in step with the `shard` matrix below
+  E2E_SHARDS: 2  # likewise, e2e's
   # actionlint checks every workflow, and the shell in its `run:` blocks through shellcheck, at warning and above (an
   # info note like SC2016 is often meant). On 9 Nov 2026 #1371 merged an apostrophe that ended a single-quoted jq
   # program, and every lead pass died until #1372. Pinned, and its download checked against the release's checksum.
@@ -222,6 +223,12 @@ jobs:
     if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Each part has a server and leagues of its own, and a spec file is never split. As one job it reached 13 minutes,
+    # then ran out of time with no test failing (25 Dec 2026).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
@@ -230,7 +237,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install chromium
-      - run: npm run e2e
+      - run: npm run e2e -- --shard=${{ matrix.shard }}/${{ env.E2E_SHARDS }}
 
   # `npm run nightly`: the long suites (scripts/nightly.mjs), never on a pull request; it grows as builds add suites.
   nightly:
