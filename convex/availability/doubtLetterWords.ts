@@ -1,5 +1,6 @@
 import type { Words } from "../mail/letterShape";
-import { reasonAndReturn, type Availability, type SidelineKind } from "../shared/playerAvailability";
+import type { Availability, SidelineKind } from "../shared/playerAvailability";
+import { reasonAndReturn } from "../shared/sidelineReason";
 
 // What the letter about a player newly out or doubtful says (spec/16 S16.5; approved/mail's Doubt
 // letters), in one place for Craig to change. doubtLetters.ts files it.

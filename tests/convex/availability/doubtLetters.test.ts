@@ -94,6 +94,12 @@ test("S16.5: the admin marking him tells them too, by his pick, and the feed und
   expect(await doubtsTo(ANN)).toHaveLength(1);
 });
 
+test("S16.5: a doubt who is then ruled out is told of once", async () => {
+  await adminSets({ availability: "doubtful" });
+  await adminSets({ availability: "out", sidelineKind: "injury" });
+  expect(await doubtsTo(ANN)).toMatchObject([{ subject: "Saka is doubtful" }]);
+});
+
 test("S16.5: clearing the admin's available over a feed that has him out tells them", async () => {
   await adminSets({ availability: "available" });
   await feedSends(HAMSTRING);

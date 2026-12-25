@@ -15,7 +15,8 @@ import { outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
 import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_NO_PHOTO, SPORTMONKS_TOKEN_ENV, SQUAD_INCLUDES } from "./sportmonksUrls";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
-import { reasonHeld, type Availability, type SidelineKind } from "../../shared/playerAvailability";
+import { reasonHeld } from "../../shared/sidelineReason";
+import type { Availability, SidelineKind } from "../../shared/playerAvailability";
 import { SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
 import { AWAY, HOME, SHORT_NAMES, SM_STATE } from "./sportmonksIds";
 
