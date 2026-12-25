@@ -12,7 +12,9 @@ import { bookingLimitsOf } from "../admin/bookingLimits";
 import { EVENT_STATS } from "../stats/matchRecords";
 import { clubsByCode, currentClubs, currentPlayersAt, isCurrent, playerByCode } from "../football/clubs/players";
 import { nextFixture, nextFixturesOf } from "../squads/teamSquad";
+import { heldFixturesSeason } from "../football/matches/fixtures";
 import { currentScoutingPlayersOf, LISTED_PLAYERS_MOST } from "./playersList";
+import type { ScoutingPlayer } from "./scoutingPlayers";
 
 // What Scouting's list shows beside each player's figures (its approved picture): his club's next
 // matches, whether he is out, doubtful or has no game, and, on the title plate, how far into the season the
@@ -98,9 +100,12 @@ export const flagged = query({
     );
     // Every other man who can play and has a game, one booking from a ban (S05.60): only those his
     // season totals leave in reach of a limit have their records read.
+    // Totals from another season hold none of this season's bookings.
     const limits = await bookingLimitsOf(ctx, PREMIER_LEAGUE);
+    const season = await heldFixturesSeason(ctx);
+    const yellowsOf = (totals: ScoutingPlayer["totals"]) => (totals?.season === season ? (totals.stats[EVENT_STATS.yellowCards] ?? 0) : 0);
     const chipped = new Set(withChips.map(({ playerCode }) => playerCode));
-    const inReach = (await currentScoutingPlayersOf(ctx, clubs)).filter(({ code, totals }) => !chipped.has(code) && mayBeOneBookingAway(totals?.stats[EVENT_STATS.yellowCards] ?? 0, limits));
+    const inReach = (await currentScoutingPlayersOf(ctx, clubs)).filter(({ code, totals }) => !chipped.has(code) && mayBeOneBookingAway(yellowsOf(totals), limits));
     const oneAway = await Promise.all(
       inReach.map(async (player) => ({
         playerCode: player.code,
