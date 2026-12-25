@@ -15,7 +15,7 @@ import { outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
 import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_NO_PHOTO, SPORTMONKS_TOKEN_ENV, SQUAD_INCLUDES } from "./sportmonksUrls";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
-import type { Availability, SidelineKind } from "../../shared/playerAvailability";
+import { reasonHeld, type Availability, type SidelineKind } from "../../shared/playerAvailability";
 import { SPORTMONKS, type RawFixture, type RawLeague, type RawPlayer, type RawRound, type RawSeason, type RawSideline, type RawStage, type RawTeam, type RawTeamCoach, type SportmonksPayloads } from "./sportmonksRaw";
 import { AWAY, HOME, SHORT_NAMES, SM_STATE } from "./sportmonksIds";
 
@@ -243,7 +243,7 @@ function availabilityOf(sideline: RawSideline | undefined): Pick<Football["playe
   if (sideline === undefined) return { availability: "available", availabilityReason: "" };
   const reason = sideline.type?.name ?? sideline.category;
   if (!reason) throw new Error(`${SPORTMONKS} sent sideline ${sideline.id} of player ${sideline.player_id} with no type or category`);
-  const availabilityReason = sideline.end_date ? `${reason} - Expected back ${dayMonth(sideline.end_date)}` : reason;
+  const availabilityReason = reasonHeld(reason, sideline.end_date ? dayMonth(sideline.end_date) : null);
   const kind = sideline.category;
   if (!isSidelineKind(kind)) return { availability: "out", availabilityReason };
   return { availability: SIDELINE_AVAILABILITY[kind], availabilityReason, sidelineKind: kind };

@@ -14,6 +14,7 @@ import {
   TRADES_PATH,
 } from "../frame/menu";
 import { recapLink } from "../home/paths";
+import { LEAGUES_PATH } from "../leagues/paths";
 import { rulesPath } from "../leagueSettings/paths";
 import { matchupLink } from "../matchup/paths";
 import { PATCH_NOTES_PATH } from "../patches/paths";
@@ -30,6 +31,7 @@ const placePaths = {
   draft: DRAFT_PATH,
   teamSettings: MY_TEAM_SETTINGS_PATH,
   patchNotes: PATCH_NOTES_PATH,
+  leagues: LEAGUES_PATH,
 } as const satisfies Record<LetterPlace, string>;
 
 /** Where the letter's link goes (a link's `to`, `search` and `hash`, the settings tab it opens on)

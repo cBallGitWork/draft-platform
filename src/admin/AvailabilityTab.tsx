@@ -10,19 +10,18 @@ import { PositionCodes } from "../ui/PositionCodes";
 import { useChange } from "../shared/useChange";
 import type { AdminSeam, AvailabilityRow } from "./seam";
 import {
-  AVAILABILITY_WORDS,
   FEED_CHOICE,
   autoTeamReadsWords,
   availabilityChoiceLabel,
   availabilityChoiceWords,
   availabilityColumns,
   availabilityLoadingWords,
+  availabilityToldWords,
   feedSaysWords,
   noneSetByHandWords,
   pickPlayerLabel,
   searchingWords,
   setByHandTitle,
-  setToWords,
   type AvailabilityChoice,
 } from "./words";
 
@@ -102,8 +101,8 @@ function SetByHand({ rows, picked, pick }: { rows: readonly AvailabilityRow[]; p
                       <span className="font-semibold">{row.name}</span> <span className="text-soft">{row.clubShortName}</span>
                     </button>
                   </th>
-                  <td className={`px-2 ${availabilityClass(row.feed)}`}>{AVAILABILITY_WORDS[row.feed]}</td>
-                  <td className={`px-2 font-semibold ${row.set === null ? "" : availabilityClass(row.set)}`}>{row.set === null ? null : setToWords({ set: row.set, setKind: row.setKind })}</td>
+                  <td className={`px-2 ${availabilityClass(row.feed)}`}>{availabilityToldWords(row.feed, row.feedKind)}</td>
+                  <td className={`px-2 font-semibold ${row.set === null ? "" : availabilityClass(row.set)}`}>{row.set === null ? null : availabilityToldWords(row.set, row.setKind)}</td>
                 </tr>
               );
             })}
@@ -131,7 +130,7 @@ function PlayerAvailability({ code, seam, pick }: { code: number; seam: AdminSea
     >
       <p className="flex justify-between border-b border-panel-rule px-3 py-2">
         <span className="font-semibold">{feedSaysWords}</span>
-        <span className={availabilityClass(row.feed)}>{AVAILABILITY_WORDS[row.feed]}</span>
+        <span className={availabilityClass(row.feed)}>{availabilityToldWords(row.feed, row.feedKind)}</span>
       </p>
       <div className={PANEL_BODY}>
         <Choice

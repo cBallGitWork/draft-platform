@@ -16,6 +16,7 @@ import {
   TRADES_PATH,
 } from "../../../src/frame/menu";
 import { RECAP_PATH } from "../../../src/home/paths";
+import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { rulesPath } from "../../../src/leagueSettings/paths";
 import { matchupLink } from "../../../src/matchup/paths";
 import { letterLinkTarget } from "../../../src/mail/letterLinks";
@@ -39,6 +40,7 @@ describe("letterLinkTarget", () => {
       draft: DRAFT_PATH,
       teamSettings: MY_TEAM_SETTINGS_PATH,
       patchNotes: PATCH_NOTES_PATH,
+      leagues: LEAGUES_PATH,
     };
     for (const place of LETTER_PLACES) {
       expect(letterLinkTarget({ to: place }, inNone)).toEqual({ target: { to: paths[place] }, words: letterLinkWords[place] });

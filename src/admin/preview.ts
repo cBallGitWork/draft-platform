@@ -67,11 +67,11 @@ const feeds: FeedsReport = {
 };
 
 const setByHand: AvailabilityRow[] = [
-  { code: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", set: "available", setKind: null },
-  { code: 6, name: "Tonali", clubShortName: "NEW", positions: ["CM"], feed: "available", set: "out", setKind: "suspension" },
-  { code: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", set: "doubtful", setKind: null },
+  { code: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", feedKind: null, set: "available", setKind: null },
+  { code: 6, name: "Tonali", clubShortName: "NEW", positions: ["CM"], feed: "available", feedKind: null, set: "out", setKind: "suspension" },
+  { code: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", feedKind: "injury", set: "doubtful", setKind: null },
 ];
-const woltemade: AvailabilityRow = { code: 3, name: "Woltemade", clubShortName: "NEW", positions: ["ST", "CAM", "SS"], feed: "available", set: null, setKind: null };
+const woltemade: AvailabilityRow = { code: 3, name: "Woltemade", clubShortName: "NEW", positions: ["ST", "CAM", "SS"], feed: "available", feedKind: null, set: null, setKind: null };
 
 const positionsOfWoltemade: PlayerForAdmin["positions"] = [
   { position: "ST", source: "starts", confirmed: true, flaggedElsewhere: 4 },

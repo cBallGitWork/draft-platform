@@ -7,7 +7,7 @@ import type { LetterKind, LetterLink, SettingsLetterTab } from "./letterShape";
 // where what it reports shows. letters.ts files it; src/mail/letterLinks.ts opens it.
 
 /** Where a letter of `kind` links when its filer names nowhere of its own: a trade's to Trades, a
- *  claim's or a drop's to My team's Transactions, a lineup's to Tactics, a position's to the squad,
+ *  claim's or a drop's to My team's Transactions, a lineup's or an injury doubt's to Tactics, a position's to the squad,
  *  the draft's to the draft room, a join or a team renamed to the table that lists the league's
  *  teams, a result to the table it counts in, picking a team's colours to its settings, a patch to the patch notes. A
  *  commissioner's action, an assignment, a scout's report and a recap have none of their own: the filer names one where it shows, or the letter has no link. */
@@ -19,6 +19,7 @@ export function kindLink(kind: LetterKind): LetterLink | undefined {
       return { to: "transactions" };
     case "lineup":
     case "deadline":
+    case "doubt":
       return { to: "tactics" };
     case "positions":
       return { to: "squad" };
@@ -62,7 +63,7 @@ const changedTab = (changed: readonly string[]) => changed.map((part) => SETTING
 /** Where the letter reporting the event links, when not where its kind's do (`kindLink`): a rule
  *  change to League settings (League rules), a manager added, approved to join or removed to the
  *  table that lists the league's teams, a fixture swap to the table's fixtures, a moved match to the
- *  table its points count in. */
+ *  table its points count in, a new most teams to Your leagues, where every manager sees it. */
 export function eventLink(event: LeagueEvent, league: Doc<"leagues">): LetterLink | undefined {
   switch (event.kind) {
     case "rulesChanged":
@@ -73,6 +74,8 @@ export function eventLink(event: LeagueEvent, league: Doc<"leagues">): LetterLin
     case "fixturesSwapped":
     case "matchMoved":
       return { to: "table" };
+    case "maxTeamsChanged":
+      return { to: "leagues" };
     default:
       return undefined;
   }

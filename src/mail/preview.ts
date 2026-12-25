@@ -6,6 +6,8 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { LetterSummary } from "../../convex/mail/mail";
 import { LATEST_LETTERS, UNREAD_COUNTED } from "../../convex/mail/mailLimits";
 import { pickColoursLetter, startingName } from "../../convex/mail/letterWords";
+import { doubtLetter } from "../../convex/availability/doubtLetterWords";
+import { reasonHeld } from "../../convex/shared/playerAvailability";
 import { deadlineLetter } from "../../convex/mail/deadlineLetterWords";
 import { resultLetter } from "../../convex/mail/resultLetterWords";
 import { screenMoment } from "../../convex/shared/moments";
@@ -81,6 +83,21 @@ const previewLetters: LetterSummary[] = [
     link: { to: "table" },
     read: false,
   }),
+  // One of his own, then one of his next opponent's (S16.5), as on the approved picture.
+  letter(9, 27, {
+    ...doubtLetter({ playerName: "Saka", availability: "doubtful", reason: "Knock", setKind: null }, previewGameweek, null),
+    kind: "doubt",
+    sender: { by: "league" },
+    link: { to: "tactics" },
+    read: true,
+  }),
+  letter(10, 28, {
+    ...doubtLetter({ playerName: "Gvardiol", availability: "out", reason: reasonHeld("Hamstring Injury", "22 Nov"), setKind: null }, previewGameweek, { teamName: previewTeamNames[3], gameweek: previewGameweek }),
+    kind: "doubt",
+    sender: { by: "league" },
+    link: { to: "matchup", teamId: previewIdOf(previewTeamNames[0]), gameweek: previewGameweek },
+    read: true,
+  }),
   // Last gameweek's deadline letter, locked: this one's is filed a day before its deadline, more
   // than a day off in the preview.
   letter(6, 30, {
@@ -100,6 +117,7 @@ const previewLetters: LetterSummary[] = [
   letter(4, 49, {
     subject: "The league now holds up to 12 teams",
     body: `${commissioner} changed the league's team limit from 10 to 12.`,
+    link: { to: "leagues" },
     read: true,
   }),
   letter(5, 72, {

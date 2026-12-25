@@ -6,7 +6,7 @@ import { LEAGUES_SHOWN } from "../../convex/leagues/leagueLimits";
 import type { LetterKind, LetterPlace } from "../../convex/mail/letterShape";
 import type { LetterSummary } from "../../convex/mail/mail";
 import { PRODUCT_NAME } from "../../convex/shared/product";
-import { failedWords, menuWords, notHeldLabel, noUnreadWords, nothingNeedsYouWords, readRecapLink, unreadFigure, type MailTab } from "../shared/words";
+import { doubtKindWords, failedWords, menuWords, notHeldLabel, noUnreadWords, nothingNeedsYouWords, readRecapLink, unreadFigure, type MailTab } from "../shared/words";
 import { countdownWords, dateWords, dayWords, timeOfDayWords } from "../shared/when/words";
 
 export { MAIL_TITLE, doubtKindWords } from "../shared/words";
@@ -77,6 +77,7 @@ export const letterKindWords = {
   draft: "Draft",
   lineup: "Line-up", // literal-ok: a Mail kind, not the matchup panel's title
   deadline: "Deadline",
+  doubt: doubtKindWords,
   positions: "Positions",
   scout: "Scout",
   recap: "Recap",
@@ -96,6 +97,7 @@ export const letterLinkWords = {
   draft: "Open the draft room",
   teamSettings: "Open your Team settings",
   patchNotes: "Read the scoring changes",
+  leagues: "Open Your leagues",
   recap: readRecapLink,
   matchup: "Open your matchup",
   settings: "Open League settings",

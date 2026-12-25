@@ -15,6 +15,7 @@ import { clubRow, fixtureRecord, playerRecord, roundRecord, type tableWrites } f
 import { inPremierLeague, PREMIER_LEAGUE, premierLeagueOnly } from "../../shared/competitions";
 import { heldFixturesSeason } from "./fixtures";
 import { inOneOf, leavingTestGameweeks, testGameweeksHeld } from "../../shared/testGameweeks";
+import { UNFLAGGED } from "../../shared/playerAvailability";
 import { BATCH_SIZE, inBatches } from "../../shared/syncRuns";
 import { seedColours } from "../clubs/clubKits";
 import { heldGameweeksSeason, heldRound } from "../../gameweeks/seasonGameweeks";
@@ -89,17 +90,24 @@ export const upsertPlayers = internalMutation({
     const rows = sent.map((row) => ({ photo: undefined, clubNumber: undefined, ...row }));
     const newcomers: number[] = [];
     const written: number[] = [];
+    const sidelined: number[] = [];
     const upserted = await upsertEach(ctx, "players", rows, competition, async (row) => {
       const held = await heldByCode(ctx, "players", row.code);
       if (held === null || held.droppedAt !== undefined || !inPremierLeague(held)) newcomers.push(row.code);
       if (held === null) written.push(row.code);
       return held;
-    }, ({ code }) => written.push(code));
+    }, (held, row) => {
+      written.push(held.code);
+      if (canPlay(held) && !canPlay(row)) sidelined.push(held.code);
+    });
     // New, or sent again after a gap (#1489); only the rows written move Scouting's (#2010).
-    if (competition === PREMIER_LEAGUE) await afterPlayersSent(ctx, newcomers, written);
+    if (competition === PREMIER_LEAGUE) await afterPlayersSent(ctx, newcomers, written, sidelined);
     return upserted;
   },
 });
+
+/** Whether the feed has him able to play, as one from before it said is. */
+const canPlay = ({ availability = UNFLAGGED }: Pick<Doc<"players">, "availability">) => availability === UNFLAGGED;
 
 export const upsertFixtures = internalMutation({
   args: { competition, rows: v.array(fixtureRecord) },
