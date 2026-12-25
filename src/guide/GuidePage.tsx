@@ -227,9 +227,9 @@ function RoleList() {
       <h3 className="font-semibold">{POSITION_NAMES[position]}</h3>
       <dl>
         {DEFAULT_ROLES[position].map((role) => (
-          <div key={role.key} className="border-b border-panel-rule py-1 lg:grid lg:grid-cols-4">
-            <dt className="font-semibold">{role.name}</dt>
-            <dd className="lg:col-span-3">
+          <div key={role.key} className="border-b border-panel-rule py-1 lg:flex">
+            <dt className="shrink-0 font-semibold lg:w-1/4">{role.name}</dt>
+            <dd>
               {role.description} {roleStatsWords(role)}. {needsBackThree(role.key) && backThreeOnlyWords}
             </dd>
           </div>
