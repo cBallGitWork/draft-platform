@@ -6,14 +6,12 @@
 
 import { expect, test, type Page } from "@playwright/test";
 import { MINUTE_MS } from "../../convex/shared/time";
+import { DRAFT_WAIT_MS } from "../../scripts/e2e.mjs";
 import { ADMIN_TEST_PATH } from "../../src/admin/paths";
 import { leagueResetWords, resetLeagueAsked, resetLeagueWords } from "../../src/admin/testTab/words";
 import { BOARD_TITLE, clockHead, roundsShownWords, startNowWords, stateWords, theOrderRoundsWords } from "../../src/draft/words";
 import { DRAFT_PATH } from "../../src/frame/menu";
 import { e2eSeed, freshPage, newDrafted, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
-
-/** How long the bots' draft, started again, may take to end: as scripts/e2e.mjs waits for it. */
-const DRAFT_WAIT_MS = 2 * MINUTE_MS;
 
 const boardOn = (page: Page) => page.getByRole("region", { name: BOARD_TITLE });
 /** The board's column heads: each team, then its manager. */
