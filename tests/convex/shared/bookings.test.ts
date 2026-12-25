@@ -61,7 +61,8 @@ beforeEach(async () => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
     await insertPlayers(ctx, [SAKA]);
     for (const each of ARSENAL_SEASON) await ctx.db.insert("fixtures", each);
-    for (const [index, stats] of [{ yellow_cards: 1 }, { yellow_cards: 1 }, { yellow_cards: 1, second_yellow: 1 }, { yellow_cards: 1 }, { yellow_cards: 1 }].entries())
+    const records: Record<string, number>[] = [{ yellow_cards: 1 }, { yellow_cards: 1 }, { yellow_cards: 1, second_yellow: 1 }, { yellow_cards: 1 }, { yellow_cards: 1 }];
+    for (const [index, stats] of records.entries())
       await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, ARSENAL_SEASON[index].code, stats));
   });
 });
