@@ -51,7 +51,7 @@ export const mailViewLabel = "Show";
 /** Your matchup: the reader's head-to-head this gameweek. */
 export const MATCHUP_PANEL_TITLE = "Your matchup";
 export const openMatchupLink = "Open the matchup";
-export { flagWords, setLineupLink } from "../shared/words";
+export { chipWords, setLineupLink } from "../shared/words";
 export const standingWords = (place: number, points: number) => `${placeWords(place)}, ${points} ${pointsShortWords}`;
 /** When his matchup starts: the first kickoff with a player of either side. */
 export const startsWords = (kickoff: number) => `starts ${weekdayTimeWords(kickoff)}`;
@@ -69,7 +69,8 @@ export const youWords = "You";
 export const themWords = "Them";
 export const noMatchesWords = "Neither your players nor your opponent's play this gameweek.";
 export const allFixturesLink = "All fixtures";
-/** Your squad news: each player out or doubtful, with the feed's reason (S12.8). */
+/** Your squad news: each player out or doubtful, with the feed's reason (S12.8), then each with no
+ *  game (S12.61). */
 export const SQUAD_NEWS_TITLE = "Your squad news";
 export const noSquadNewsWords = "No news on your squad.";
 export const RUN_LEAGUE_TITLE = "Run the league";

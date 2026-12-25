@@ -42,7 +42,7 @@ import {
 } from "../../../src/home/words";
 import { scoreWords } from "../../../src/matchup/words";
 import { dayWords } from "../../../src/shared/when/words";
-import { doubtKindWords } from "../../../src/shared/words";
+import { doubtKindWords, noGameWords } from "../../../src/shared/words";
 import { clockWords, formLabel, fullTime } from "../../../src/shared/match/words";
 import { gameweekOneRecap, homeFixture, homeRow, man, quietYours } from "../../support/src/home.harness";
 import { chipWords, follows, openHome, withHome } from "../../support/src/homeScreen.harness";
@@ -247,12 +247,19 @@ describe("the right-hand column", () => {
 
   it("S12.8: lists Your squad news, who is out or doubtful and the feed's reason, each name opening his card (#1976)", async () => {
     withHome({ yours: { ...quietYours, squadNews: [
-          { playerCode: 10, name: "Saka", availability: "out", availabilityReason: "Red Card Suspension" },
-          { playerCode: 11, name: "Rice", availability: "doubtful", availabilityReason: null },
+          { playerCode: 10, name: "Saka", availability: "out", availabilityReason: "Red Card Suspension", noGame: false },
+          { playerCode: 11, name: "Rice", availability: "doubtful", availabilityReason: null, noGame: false },
         ] } });
     const news = await panel(SQUAD_NEWS_TITLE);
     expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["SakaOut: Red Card Suspension", `${doubtKindWords}RiceDoubtful`]);
     expect(within(news).getByRole("link", { name: "Saka" }).getAttribute("href")).toBe(playerCardPath(league.leagueId, 10));
+  });
+
+  it("S12.61: lists a man with no game with the grey chip and No game", async () => {
+    withHome({ yours: { ...quietYours, squadNews: [{ playerCode: 7, name: "Saka", availability: "available", availabilityReason: null, noGame: true }] } });
+    const news = await panel(SQUAD_NEWS_TITLE);
+    expect(within(news).getAllByRole("listitem").map((line) => line.textContent)).toEqual([`Saka${noGameWords}`]);
+    expect(within(news).getByRole("img", { hidden: true, name: noGameWords })).toBeTruthy();
   });
 
   it("says when the squad has no news", async () => {

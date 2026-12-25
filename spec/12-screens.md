@@ -87,6 +87,10 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
       ("sorry whole squad"). Tactics has no Lineup check: a starter's doubt or ban is the chip
       after his name, its words on hover and in the player panel (Craig, 2 Dec 2026, redrawing
       Tactics). `S12.8`
+      - A man who can play but whose club has no match in the gameweek still to play is listed
+        too, with the grey no-game chip and "No game", below the injured, suspended and doubtful:
+        if Arsenal have no match, a fit Saka shows as "No game" (Craig, 25 Dec 2026, on #3973:
+        "yes build it"). `S12.61`
     - The deadline strip's Your lineup box names the first flagged starter in the pitch's order,
       "out" or "doubtful" by Tactics' marks from Sportmonks (`spec/05`, S05.57; Craig, 18 Nov
       2026: "Same marks"), with "and 1 more" when there are others; with none flagged it says Set,

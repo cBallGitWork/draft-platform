@@ -28,6 +28,7 @@ import { insertClubs, insertPlayers, insertSeasonGameweeks } from "./footballRow
 import { BELLOUMI, DEWSBURY_HALL, GELHARDT, PHILLIPS, TZOLAKIS } from "./teamPoints.harness";
 import { recordedGw6 } from "../recorded/gw6.payloads";
 import { teamNumbered } from "../../../convex/leagues/teams";
+import { heldGameweeksSeason } from "../../../convex/gameweeks/seasonGameweeks";
 
 export { GAMEWEEK };
 /** Ann's and Bob's teams, as the league names a new team (convex/leagues/teams.ts). */
@@ -151,6 +152,14 @@ export async function scoresLeague({ bobSaves = true, catToo = false, atConvexLi
   });
   return { t, leagueId, annsTeam, bobsTeam, catsTeam };
 }
+
+/** Gameweeks 1 to 5 final, as the football sync records them, so gameweek 6 is the one still to
+ *  play that a no game mark is for (seasonGameweeks.ts's `gameweekStillToPlay`). */
+export const earlierGameweeksFinal = ({ t }: ScoresLeague) =>
+  t.run(async (ctx) => {
+    const season = (await heldGameweeksSeason(ctx))!;
+    for (let gameweek = 1; gameweek < GAMEWEEK; gameweek += 1) await ctx.db.insert("gameweekStarts", { season, gameweek, firstKickoff: 0, recordedAt: 0, finalAt: 0 });
+  });
 
 /** The league's deadline recording keeps each team's lineup as it stood (deadlineStars.ts). */
 export const keepDeadline = ({ t, leagueId }: ScoresLeague) => t.mutation(internal.stars.deadlineStars.storeLeague, { leagueId, gameweek: GAMEWEEK });

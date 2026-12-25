@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { flagOf, playerFlagShape, type PlayerFlag } from "../shared/playerAvailability";
+import { chipFlagFrom, chipFlagShape, clubsPlayingNext, flagOf, playerFlagShape, type PlayerFlag } from "../shared/playerAvailability";
 import { lineupInGameweek } from "../lineup/lineups";
 import { namedMan } from "../matchup/matchupShape";
 import { byPitchOrder, heldCell } from "../lineup/pitch";
@@ -18,8 +18,8 @@ import { homeRunTimesOf, runState, runTimes } from "../waivers/waiverClock";
 // League home's panels on the reader's own team (#1976; Craig, 13 Nov 2026, on #1976): the deadline
 // strip's Your lineup and Claims close, Your squad news, and the Premier League's gameweek with his
 // players and his opponent's. Your squad news is each player out or doubtful, with the feed's reason
-// where it sends one (S12.8), and Your lineup each starter who is, by his availability, as the auto
-// team and the deadline letter judge him.
+// where it sends one (S12.8), then each with no game (S12.61), and Your lineup each starter who is,
+// by his availability, as the auto team and the deadline letter judge him.
 
 /** A player who is out or doubtful. */
 const flaggedPlayer = v.object({
@@ -29,6 +29,11 @@ const flaggedPlayer = v.object({
   availabilityReason: playerFlagShape.fields.availabilityReason,
 });
 type FlaggedPlayer = Infer<typeof flaggedPlayer>;
+
+/** A line of Your squad news: a player out or doubtful, or one who can play with no game in the
+ *  gameweek still to play (S12.61). */
+const newsLine = v.object({ playerCode: v.number(), name: v.string(), ...chipFlagShape.fields });
+type NewsLine = Infer<typeof newsLine>;
 
 /** A starter who is out or doubtful (S12.9), which Mail's Needs you lists too (S16.7). */
 export const flaggedStarter = flaggedPlayer.omit("availabilityReason").extend({
@@ -52,8 +57,9 @@ const premierLeagueMatch = v.object({
 });
 
 export const yourGameweek = v.object({
-  /** His squad's players out or doubtful, in the order they joined it. */
-  squadNews: v.array(flaggedPlayer),
+  /** His squad's players out or doubtful, in the order they joined it, then those with no game, in
+   *  the same order (S12.61). */
+  squadNews: v.array(newsLine),
   /** His lineup in this gameweek: null with no gameweek; `set` false while he has none saved, else
    *  its flagged starters in the pitch's order. */
   lineup: v.union(v.null(), v.object({ set: v.boolean(), flagged: v.array(flaggedStarter) })),
@@ -80,6 +86,12 @@ export type ThisGameweek = { gameweek: number; opponents: readonly Id<"teams">[]
 /** The man as a list of the flagged holds him: none for one who is available. */
 const flaggedOf = ({ player, flag: { availability, availabilityReason } }: SquadMan): FlaggedPlayer[] =>
   availability === "available" ? [] : [{ playerCode: player.code, name: player.name, availability, availabilityReason }];
+/** His squad's news: the flagged first, then the men with no game, `clubsPlaying` from
+ *  `clubsPlayingNext` (S12.8, S12.61). */
+function squadNewsOf(squad: readonly SquadMan[], clubsPlaying: ReadonlySet<number> | null): NewsLine[] {
+  const lines = squad.map(({ player, flag }) => ({ playerCode: player.code, name: player.name, ...chipFlagFrom(flag, player.clubCode, clubsPlaying) }));
+  return [...lines.filter(({ availability }) => availability !== "available"), ...lines.filter(({ noGame }) => noGame)];
+}
 const withFlag = async (ctx: QueryCtx, player: HeldPlayer): Promise<SquadMan> => ({ player, flag: await flagOf(ctx, player) });
 
 async function heldSquad(ctx: QueryCtx, teamId: Id<"teams">): Promise<HeldPlayer[]> {
@@ -99,7 +111,7 @@ export async function yourGameweekOf(
   const squad = await Promise.all((await heldSquad(ctx, team._id)).map((player) => withFlag(ctx, player)));
   const { runs, laterRuns, gameweeks, ...state } = await homeRunTimesOf(ctx, leagueId, season, deadlines);
   return {
-    squadNews: squad.flatMap(flaggedOf),
+    squadNews: squadNewsOf(squad, await clubsPlayingNext(ctx)),
     lineup: current === undefined ? null : await lineupOf(ctx, leagueId, team._id, current.gameweek, squad),
     waiverRuns: runs,
     laterWaiverRuns: laterRuns,
