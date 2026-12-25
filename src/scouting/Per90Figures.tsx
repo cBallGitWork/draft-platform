@@ -1,14 +1,14 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type { Area } from "../../convex/lineup/pitch";
+import { categoryName } from "../../convex/scoring/categories";
 import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { Loading } from "../ui/Panel";
 import { statFigure } from "../shared/figures";
 import type { Period, ScoutingSeam } from "./seam";
-import { loadingPer90Words, noFigureWords, PER90_STAT_NAMES, notRankedWords, per90Words, percentileLabel, versusWords } from "./words";
+import { loadingPer90Words, noFigureWords, notRankedWords, per90Words, percentileLabel, versusWords } from "./words";
 
-/** A per-90 stat's name: an area's stats by the panel's own names; `stat`, the list's, maybe one of
- *  the site's own, by its own. */
-export const per90StatName = (stat: CatalogueStat | null) => (key: string) => PER90_STAT_NAMES[key] ?? (key === stat?.stat ? stat.name : key);
+/** A per-90 stat's name: the catalogue's; `stat`, the list's, maybe one of the site's own, by its own. */
+export const per90StatName = (stat: CatalogueStat | null) => (key: string) => (key === stat?.stat ? stat.name : categoryName(key));
 
 /** A bar as long as a percentile against `area`'s players, the figure on hover; nothing while he
  *  isn't ranked. Compare draws one a player too. */

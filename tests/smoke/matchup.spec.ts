@@ -5,6 +5,7 @@
 // Fails on any console or page error (errorsTest.ts).
 
 import { expect } from "@playwright/test";
+import { categoryName } from "../../convex/scoring/categories";
 import { STARTER_COUNT } from "../../convex/lineup/lineup";
 import { ASSISTS, GOALS, KEY_PASSES, TACKLES_WON } from "../../convex/scoring/statKeys";
 import { ADMIN_SCORING_PATH } from "../../src/admin/paths";
@@ -13,7 +14,6 @@ import { closeBreakdownLabel, everyStatWords, gameweekWords, nextLabel, openBrea
 import { DESK } from "../../scripts/viewports.mjs";
 import { previewGameweek } from "../../src/shared/preview";
 import { addCategoryLabel, draftTabWords } from "../../src/scoring/words";
-import { PER90_STAT_NAMES } from "../../src/scouting/words";
 import { test } from "../support/smoke/errorsTest";
 import { previewUrl } from "../support/smoke/previewUrl";
 
@@ -22,11 +22,11 @@ const OPPONENTS_STRIKER = "Mateta";
 /** Dense tables' short codes and the full name each gives on hover, as spec/14 (On screen) names them;
  *  "Clean sheet" stays singular so "Clean sheets" matches it too. */
 const SHORT_CODES = {
-  G: PER90_STAT_NAMES[GOALS],
-  A: PER90_STAT_NAMES[ASSISTS],
+  G: categoryName(GOALS),
+  A: categoryName(ASSISTS),
   CS: "Clean sheet",
-  KP: PER90_STAT_NAMES[KEY_PASSES],
-  Tkl: PER90_STAT_NAMES[TACKLES_WON],
+  KP: categoryName(KEY_PASSES),
+  Tkl: categoryName(TACKLES_WON),
 };
 /** The codes the preview's matchup has a column for at full time: none of its men scores a clean
  *  sheet, a key pass or a tackle won, so those get no column (S10.18) and CS, KP and Tkl are
