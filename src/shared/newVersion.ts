@@ -3,13 +3,13 @@ import { SITE_VERSION } from "../../convex/shared/siteVersion";
 
 // Whether a release is out that this tab's code can't work with (spec/12, S12.13). Two things
 // say so: the server's version ahead of the one this tab was built with
-// (convex/shared/siteVersion.ts), and, off the live site, a call the server refused for its shape,
-// a function gone or its arguments changed. Once out, it stays out until the page reloads: the bar shows, and
+// (convex/shared/siteVersion.ts), and a call the server refused for its shape, a function gone
+// or its arguments changed. Once out, it stays out until the page reloads: the bar shows, and
 // refusal.ts sends no more saves, so nothing typed in an old tab is saved wrongly.
 
 /** What Convex's server says, in a failed call's message, when the tab called a function it no
- *  longer has or with arguments it no longer takes. A production deployment hides both behind
- *  "Server Error" (checked on live, 25 Dec 2026, #2205), so there only the version says so. */
+ *  longer has or with arguments it no longer takes. Convex words these itself, so a production
+ *  deployment doesn't hide them behind "Server Error" as it does a function's own throw. */
 const OLD_CALL = /Could not find public function|ArgumentValidationError/;
 
 let out = false;
