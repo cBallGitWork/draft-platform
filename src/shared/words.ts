@@ -277,12 +277,22 @@ export const joinRequestsWords = "Join requests";
 /** What a man's availability says of him (spec/06, Availability). */
 export const AVAILABILITY_WORDS: Record<Availability, string> = { out: "Out", doubtful: "Doubtful", available: "Available" };
 /** What a row says of whether he can play: null for one the football sync doesn't hold. */
-export type HisFlag = { availability: Availability | null; availabilityReason: string | null };
+export type HisFlag = {
+  availability: Availability | null;
+  availabilityReason: string | null;
+  /** His club has no match in the gameweek still to play, and he can play (S05.57); absent where a
+   *  read sends only men out or doubtful. */
+  noGame?: boolean;
+};
 /** Whether he can play, out or doubtful with the feed's reason where there is one, "Out: Hamstring
  *  Injury - Expected back 22 Nov" (S12.8); null for a man who is available, or whom the football sync
  *  doesn't hold. */
 export const flagWords = ({ availability, availabilityReason }: HisFlag) =>
   availability === null || availability === "available" ? null : withReasonWords(AVAILABILITY_WORDS[availability], availabilityReason);
+/** A man with no match in the gameweek still to play, on his grey chip's hover (S05.57). */
+export const noGameWords = "No game";
+/** What his status chip says on hover: his flag's words, else no game; null for no chip. */
+export const chipWords = (flag: HisFlag) => flagWords(flag) ?? (flag.noGame === true ? noGameWords : null);
 /** A man out or doubtful in one word: a doubt's status chip where it has room, and the chip on Mail's
  *  letter about a flagged starter (S16.7), as their approved pictures say it. */
 export const doubtKindWords = "Doubt";

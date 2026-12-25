@@ -1,20 +1,22 @@
 import type { ReactNode } from "react";
-import { doubtKindWords, flagWords, type HisFlag } from "../shared/words";
+import { chipWords, doubtKindWords, type HisFlag } from "../shared/words";
 
-type Chip = "injured" | "suspended" | "doubt";
+type Chip = "injured" | "suspended" | "doubt" | "noGame";
 
 /** Every ban in our recorded Sportmonks payloads has one of these words in its name ("Red Card
  *  Suspension", "Suspended"). The flag holds that name, not whether it is an injury or a ban. */
 const BAN = /\bsuspen(sion|ded)\b/i;
 
-/** A man out with no ban named wears the cross, whatever keeps him out: his words say what. */
+/** A man out with no ban named wears the cross, whatever keeps him out: his words say what. Out or
+ *  doubtful beats no game (S05.57); the server sends no game only for a man who can play. */
 function chipOf({ availability, availabilityReason }: HisFlag): Chip {
   if (availability === "doubtful") return "doubt";
+  if (availability !== "out") return "noGame";
   return availabilityReason !== null && BAN.test(availabilityReason) ? "suspended" : "injured";
 }
 
-/** Each chip as the approved Tactics picture draws it: a red cross on white, a red card, an orange
- *  square with a dark bar, so its shape alone tells it apart. */
+/** Each chip as plate.md draws it: a red cross on white, a red card, an orange square with a dark
+ *  upright bar, a grey square with a dark flat bar, so its shape alone tells it apart. */
 const DRAWN: Record<Chip, ReactNode> = {
   injured: (
     <>
@@ -29,13 +31,19 @@ const DRAWN: Record<Chip, ReactNode> = {
       <rect x="5" y="2.5" width="2" height="7" className="fill-ground" />
     </>
   ),
+  noGame: (
+    <>
+      <rect width="12" height="12" className="fill-form-drawn" />
+      <rect x="2.5" y="5" width="7" height="2" className="fill-ground" />
+    </>
+  ),
 };
 
-/** A man's status chip, for one out or doubtful alone (S05.58, S05.59; plate.md, Tables and panels),
- *  saying what he is on hover (S12.8). `className` sizes and places it. A doubt with room for it, as
- *  in a panel, is the word on orange (the approved player card). */
-export function StatusMark({ flag, className }: { flag: HisFlag | undefined; className: string }) {
-  const words = flag === undefined ? null : flagWords(flag);
+/** A man's status chip, his one mark (S05.57, S05.58, S05.59; plate.md, Status chips after the
+ *  name): out, doubtful or no game, saying what he is on hover (S12.8). `className` sizes and places
+ *  it. A doubt with room for it, as in a panel, is the word on orange (the approved player card). */
+export function StatusChip({ flag, className }: { flag: HisFlag | undefined; className: string }) {
+  const words = flag === undefined ? null : chipWords(flag);
   if (flag === undefined || words === null) return null;
   const chip = chipOf(flag);
   return (

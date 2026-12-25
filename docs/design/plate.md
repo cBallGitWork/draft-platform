@@ -280,7 +280,8 @@ Craig's corrections to the Tactics and Squad boards, 1 Nov 2026. They hold on ev
   column/widget design is the play here i think". Each widget is a panel with its title plate;
   selecting a player puts his panel at the top of the column.
 - **Status chips after the name**, CM style, square and solid (Never 2): a red cross injured, a
-  yellow card one booking from a ban, a red card suspended, an orange knock. "could you a chip
+  yellow card one booking from a ban, a red card suspended, an orange knock, and a grey square with
+  a dark flat bar for no game (`--color-form-drawn`; S05.59). "could you a chip
   after the name (i like a CM like red/yellow cross/card for suspension etc)".
 - **No position group rows** (Goalkeepers, Defenders) where the position chips already group the
   table: "the coloured chips do that work, removes clutter".

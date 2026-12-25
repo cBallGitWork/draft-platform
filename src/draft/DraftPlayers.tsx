@@ -6,7 +6,7 @@ import type { CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { BesideLabel } from "../ui/BesideLabel";
 import { ClubShort } from "../ui/ClubName";
 import { StatBox } from "../ui/StatBox";
-import { StatusMark } from "../ui/StatusMark";
+import { StatusChip } from "../ui/StatusChip";
 import { statFigure } from "../shared/figures";
 import type { HisFlag } from "../shared/words";
 import type { ListedPlayer, PlayersFilters, PlayersSort } from "../scouting/seam";
@@ -222,7 +222,7 @@ function PlayerRow({
                   {player.name}
                 </button>
                 <ClubShort club={player.club} className="ml-1 text-muted" />
-                <StatusMark flag={flag} className="ml-1.5 size-3 align-middle" />
+                <StatusChip flag={flag} className="ml-1.5 size-3 align-middle" />
                 {note !== null ? (
                   <span className="ml-2 text-muted">{note}</span>
                 ) : (

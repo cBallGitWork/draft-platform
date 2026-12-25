@@ -9,7 +9,7 @@ import { GuideTerm, useTermHover } from "../../ui/GuideTerm";
 import { TERM_ENTRIES } from "../../guide/paths";
 import { starsIn } from "../../../convex/stars/bestRole";
 import type { SquadRow } from "../../../convex/squads/teamSquad";
-import { StatusMark } from "../../ui/StatusMark";
+import { StatusChip } from "../../ui/StatusChip";
 import { Figure, NextMatches, NotPlayingTag } from "../SquadCells";
 import { markOf } from "./focusMarks";
 import { PositionMarks, positionMarksOf } from "./positionMarks";
@@ -215,7 +215,7 @@ function SelectionRow({
         )}
         {/* A phone leaves out the club and the status, for the role's room (plate.md, The phone). */}
         {player.clubShortName !== null && <span className="ml-1 text-muted max-sm:hidden">{player.clubShortName}</span>}
-        <StatusMark flag={player} className="ml-1 size-3 align-middle max-sm:hidden" />
+        <StatusChip flag={player} className="ml-1 size-3 align-middle max-sm:hidden" />
         <NotPlayingTag player={player} />
         <PositionMarks marks={positionMarksOf(player, "starter" in place ? place.starter : null)} />
       </th>
