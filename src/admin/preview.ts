@@ -83,10 +83,11 @@ const gameweekMatches: GameweekMatch[] = [
   { fixtureCode: 102, match: "Chelsea v Newcastle", kickoff: now + 2 * DAY_MS, move: null },
   { fixtureCode: 103, match: "Brentford v Fulham", kickoff: null, move: null },
 ];
-/** Arsenal 1–1 Spurs, played: Sportmonks sent nothing for Solanke, and Saka's minutes differ from the admin's. */
+/** Arsenal 1–1 Spurs, played: Sportmonks sent nothing for Solanke, Saka's minutes differ from the admin's,
+ *  and the admin gave Saka's goal to Madueke (S07.18). */
 const man = { position: "CB" as const, started: true, minutes: 90, goals: 0, assists: 0, noStats: false, newer: false };
 /** A man the admin can give a goal to. */
-const pickable =(playerCode: number, name: string, position: Position) => ({ playerCode, name, position });
+const pickable = (playerCode: number, name: string, position: Position) => ({ playerCode, name, position });
 const arsenalSpurs: PlayedMatch = {
   state: "provisional",
   locksAt: now + 2 * HOUR_MS,
