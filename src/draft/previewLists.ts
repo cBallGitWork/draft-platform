@@ -96,6 +96,11 @@ export const setPreviewPlayers = (players: readonly ListedPlayer[]) => {
   known = players;
 };
 
+export const addPreviewShortlist: DraftListChanges["addShortlist"] = async () => ({
+  added: listInPreview([...shortlisted].sort((one, other) => one.name.localeCompare(other.name))),
+  leftOut: 0,
+});
+
 const changes: DraftListChanges = {
   add: previewSaves(async (_leagueId: unknown, playerCode: number, list: DraftList) => {
     listInPreview([listedFromScouting(known.find(({ code }) => code === playerCode)!)], list);
@@ -113,7 +118,7 @@ const changes: DraftListChanges = {
     changed();
     return null;
   }),
-  addShortlist: async () => ({ added: listInPreview([...shortlisted].sort((one, other) => one.name.localeCompare(other.name))), leftOut: 0 }),
+  addShortlist: addPreviewShortlist,
   turnOnAutoPick: previewSaves(() => setAutoPick(true)),
   takeControlBack: previewSaves(() => setAutoPick(false)),
 };

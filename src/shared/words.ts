@@ -4,6 +4,7 @@
 
 import type { Availability } from "../../convex/shared/playerAvailability";
 import type { FlaggedStarter } from "../../convex/home/yourGameweek";
+import { DRAFT_LIST_MOST } from "../../convex/draft/draftLimits";
 import { AREA_PLAYER_WORDS, AREA_WORDS } from "../../convex/lineup/pitchWords";
 import type { Position } from "../../convex/positions/positionTables";
 import type { TradedSide } from "../../convex/schema";
@@ -96,6 +97,11 @@ export const PLAYERS_TITLE = "Players";
 export const loadingPlayersWords = "Loading the players…";
 /** The button that puts a player in the draft queue, in Scouting's shortlist and the draft room. */
 export const addToQueueWords = "Add to queue";
+/** What adding the whole shortlist to the draft queue did, as the queue's limit left it (Craig, 4 Nov 2026, on #1137). */
+export function shortlistAddedWords(added: number, leftOut: number): string {
+  const put = `${playersCount(added)} added to your queue.`;
+  return leftOut === 0 ? put : `${put} ${leftOut} left out. A queue holds ${DRAFT_LIST_MOST} at most.`;
+}
 /** Last season's points' head, named by the season they are from; with none priced, "last season"
  *  (the draft list and Scouting). */
 export const lastSeasonPointsColumn = (season: number | null) =>
