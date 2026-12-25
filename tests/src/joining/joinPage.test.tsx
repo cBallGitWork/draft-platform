@@ -14,7 +14,7 @@ import { joinPageWords, signInToJoinWords } from "../../../src/joining/words";
 import { noCommissionerWords } from "../../../src/leagues/words";
 
 const TOKEN = "the-token";
-const SHOWN = { leagueName: LEAGUE_NAME, commissionerEmail: "sam@example.com", teams: 3, maxTeams: 8 };
+const SHOWN = { leagueName: LEAGUE_NAME, commissionerName: "Sam Okafor", teams: 3, maxTeams: 8 };
 const openLink = (joinPage: JoinPageData, session = newcomer) => openApp(joinPath(TOKEN), session, { joining: { joinPage } });
 
 describe("a signed-out visitor opening the invite link", () => {
@@ -57,7 +57,7 @@ describe("someone signed in opening the invite link", () => {
     expect(screen.getByRole("heading", { level: 2, name: LEAGUE_NAME })).toBeTruthy();
     const facts = [...document.querySelectorAll("dt")].map((term) => [term.textContent, term.nextElementSibling?.textContent]);
     expect(facts).toEqual([
-      [joinPageWords.commissioner, "sam@example.com"],
+      [joinPageWords.commissioner, "Sam Okafor"],
       [joinPageWords.teams, "3 of 8 teams"],
     ]);
     expect(screen.getByRole("region", { name: joinPageWords.joiningTitle }).textContent).toContain(joinPageWords.joining);
@@ -66,7 +66,7 @@ describe("someone signed in opening the invite link", () => {
   });
 
   it("S01.1: a league made with no commissioner says so, never a blank row (#2725)", async () => {
-    openLink({ ...SHOWN, commissionerEmail: null, standing: "mayAsk" });
+    openLink({ ...SHOWN, commissionerName: null, standing: "mayAsk" });
     const term = await screen.findByText(joinPageWords.commissioner, { selector: "dt" });
     expect(term.nextElementSibling?.textContent).toBe(noCommissionerWords);
   });

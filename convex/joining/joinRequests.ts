@@ -10,6 +10,7 @@ import { joiningRefusals } from "./joining";
 import { waitingRequestOf } from "./liveInvites";
 import { approvedEmail } from "./joiningEmails";
 import { callerEmail, getLeague, refuse, runnerOf, signedInEmail, teamOf, teamsOf } from "../shared/leagueAccess";
+import { nameOf } from "../shared/displayNames";
 import { recordEvent } from "../mail/letters";
 import { delivery } from "../schema";
 import { putOnTeam } from "../leagues/teams";
@@ -22,9 +23,9 @@ import { LEAGUES_READ_MOST, takeAllOrThrow } from "../shared/cappedRead";
 // person gets an email.
 
 /** The league the invite link's page names, with who runs it and how full it is, as its approved
- *  picture shows (#1497). The commissioner's email goes only to a signed-in caller: the page is
- *  drawn signed in, and a link passed around reaches people who never sign in. */
-const joinPageLeague = { leagueName: v.string(), commissionerEmail: v.union(v.string(), v.null()), teams: v.number(), maxTeams: v.number() };
+ *  picture shows (#1497). The commissioner goes by display name, never their email, and only
+ *  to a signed-in caller: a link passed around reaches people who never sign in. */
+const joinPageLeague = { leagueName: v.string(), commissionerName: v.union(v.string(), v.null()), teams: v.number(), maxTeams: v.number() };
 
 /** What the invite link's page shows: the league, and whether the person may ask, has asked and
  *  waits, or runs a team in the league already; null once the link no longer works, or while the
@@ -46,9 +47,10 @@ export const joinPage = query({
     const league = link && (await ctx.db.get("leagues", link.leagueId));
     if (!league || !leagueOpens(league)) return null;
     const teams = await teamsOf(ctx, league._id);
-    const shown = { leagueName: league.name, commissionerEmail: league.commissionerEmail ?? null, teams: teams.length, maxTeams: league.maxTeams };
     const email = await signedInEmail(ctx);
-    if (email === null) return { ...shown, commissionerEmail: null, standing: "mayAsk" as const };
+    const commissionerName = email === null || league.commissionerEmail === undefined ? null : await nameOf(ctx, league.commissionerEmail);
+    const shown = { leagueName: league.name, commissionerName, teams: teams.length, maxTeams: league.maxTeams };
+    if (email === null) return { ...shown, standing: "mayAsk" as const };
     const team = teams.find((each) => each.managerEmail === email);
     if (team) return { ...shown, standing: "inLeague" as const, teamName: team.name };
     const waiting = await waitingRequestOf(ctx, league._id, email);
