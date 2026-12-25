@@ -1,14 +1,15 @@
 // scripts/function-inputs.mjs, the check that a call queued against main still fits the branch's
 // inputs (#2172): the record it compares matches the code, this branch passes it, and in a scratch
 // repo whose origin/main holds a record, a lost function, a new required argument, a dropped one or
-// a narrowed type fails unless a branch commit carries "Inputs-changed: <function>: <how>" for it.
+// a narrowed type fails unless a branch commit carries "Inputs-changed: <function>: <how>" for it,
+// and a public function's fails until the site's version is raised as well (#2205, `S12.13`).
 
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { v } from "convex/values";
 import { beforeEach, describe, expect, test } from "vitest";
 import { TRAILER_PLACE } from "../../scripts/branchCheck.mjs";
-import { INPUTS_RECORD, recordText } from "../../scripts/function-inputs.mjs";
+import { INPUTS_RECORD, recordText, VERSION_FILE } from "../../scripts/function-inputs.mjs";
 import { registeredFunctions } from "../support/convex/test.harness";
 import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
 import { scratchRepo } from "../support/scripts/gitRepo.harness.mjs";
@@ -53,7 +54,9 @@ test("a one-commit checkout, as CI's unit job has, gets origin/main and the bran
 describe("this checkout", () => {
   test(`${INPUTS_RECORD} holds every callable function's inputs (rewrite it with -u)`, async () => {
     const record = {};
-    for (const [fn, registered] of await registeredFunctions(callable)) record[fn] = JSON.parse(registered.exportArgs());
+    for (const [fn, registered] of await registeredFunctions(callable)) {
+      record[fn] = { ...JSON.parse(registered.exportArgs()), ...(registered.isPublic === true && { public: true }) };
+    }
     await expect(recordText(record)).toMatchFileSnapshot(join(REPO_ROOT, INPUTS_RECORD));
   });
 
@@ -157,6 +160,37 @@ describe("against an origin/main holding a record", () => {
     const { status, said } = check();
     expect(status).toBe(1);
     expect(said).toContain("Run git fetch origin");
+  });
+});
+
+describe("a public function, which a page still open may call", () => {
+  const version = (number) => `export const SITE_VERSION = ${number};\n`;
+  const inputs = (record) => recordText(Object.fromEntries(Object.entries(record).map(([fn, args]) => [fn, { ...args.json, public: true }])));
+
+  /** The branch drops the public MAKE_PICK, with its trailer, at site version `number`. */
+  function dropsAtVersion(number) {
+    repo.write(INPUTS_RECORD, inputs({ [AUTO_PICK]: MAIN[AUTO_PICK] }));
+    repo.write(VERSION_FILE, version(number));
+    repo.commitAll("drop makePick");
+    repo.commitWithTrailer(`Inputs-changed: ${MAKE_PICK}: drain, no draft is under way`);
+  }
+
+  beforeEach(() => {
+    repo = scratchRepo("function-inputs-");
+    repo.write(INPUTS_RECORD, inputs(MAIN));
+    repo.write(VERSION_FILE, version(4));
+    repo.commitAll("base");
+    repo.branchOffOriginMain();
+  });
+
+  test("gone, with its trailer, fails until the site's version is raised, saying so", () => {
+    dropsAtVersion(4);
+    expect(refuses(`${MAKE_PICK}, which`, "is gone")).toContain("Raise SITE_VERSION");
+  });
+
+  test("gone, with its trailer and the version raised, passes", () => {
+    dropsAtVersion(5);
+    passes();
   });
 });
 
