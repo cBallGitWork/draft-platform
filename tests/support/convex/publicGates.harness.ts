@@ -131,6 +131,7 @@ export const gates: Record<string, Gate> = {
   "football/matches/matchScores:ofGameweek": "signedIn",
   "football/competitionTable/rounds:firstKickoffs": "signedIn",
   "football/competitionTable/clubPointsOverrides:set": "admin",
+  "football/competitionTable/standings:clubPoints": "admin",
   "football/competitionTable/standings:ofSeason": "signedIn",
   "gameweeks/leagueGameweeks:ofLeague": "member",
   "gameweeks/leagueGameweeks:setUsed": "runner",

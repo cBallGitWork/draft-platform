@@ -171,6 +171,31 @@ test("a total is refused for a club not in the league now, or one that isn't who
   await expectRefused((await actingAs(t, MANAGER)).mutation(api.football.competitionTable.clubPointsOverrides.set, { clubCode: HULL, points: 4 }), refusals.notAdmin);
 });
 
+const clubPoints = async (t: TestConvex) => (await asAdmin(t)).query(api.football.competitionTable.standings.clubPoints, {});
+
+test("S18.12: the admin reads each club's points, Sportmonks' and the total he set, which stays put whatever its results", async () => {
+  const t = await recordedTable();
+  await setTotal(t, HULL, 7);
+
+  const held = await clubPoints(t);
+  expect(held).toHaveLength(20);
+  expect(held.find(({ clubCode }) => clubCode === HULL)).toEqual({ clubCode: HULL, sportmonks: 10, setTo: 7 });
+  expect(held.filter(({ setTo }) => setTo !== null)).toHaveLength(1);
+
+  // The feed's next read leaves his total as it was.
+  await holdRecordedPlStandings(t);
+  expect((await clubPoints(t)).find(({ clubCode }) => clubCode === HULL)?.setTo).toBe(7);
+
+  await setTotal(t, HULL, null);
+  expect((await clubPoints(t)).find(({ clubCode }) => clubCode === HULL)?.setTo).toBeNull();
+});
+
+test("S18.12: clubs' points are none before the table's first read, and only the admin's", async () => {
+  const t = freshConvex();
+  expect(await clubPoints(t)).toEqual([]);
+  await expectRefused((await actingAs(t, MANAGER)).query(api.football.competitionTable.standings.clubPoints, {}), refusals.notAdmin);
+});
+
 test("with no season's matches held, a total is refused", async () => {
   await expectRefused(setTotal(freshConvex(), 2, 4), pointsOverrideRefusals.noSeason);
 });

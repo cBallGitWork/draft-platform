@@ -25,7 +25,7 @@ fixtures are a different screen (`spec/12`, "table and fixtures").
 - Lines mark the European places and relegation: "League table needs relegation/Europe lines"
   (Craig, 10 Nov 2026, on #1032). How many places each line marks is held per competition. `S18.5`
 - A club's points deduction: the admin overrides its total points (Craig, 1 Nov 2026: "you hard
-  override the total points"; #898).
+  override the total points"; #898). `S18.12`
 - Clubs level on points are split by the real competition's own tie-break order, held per
   competition as data, not built in: "but remember to scale for other leagues" (Craig, 1 Nov
   2026). The Premier League's is its rule C.17: points, goal difference, goals scored, then

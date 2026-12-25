@@ -8,7 +8,8 @@ import { Loading, PAGE_STACK, PANEL_BODY, Panel, Problem } from "../../ui/Panel"
 import { Shirt } from "../../ui/pitch/Shirt";
 import { FieldRow, LIST_AND_PANEL } from "../fields";
 import { PickButton, PickRow } from "../../ui/PickRow";
-import type { AdminSeam, PositionsQueue } from "../seam";
+import type { AdminSeam, ClubPoints, PositionsQueue } from "../seam";
+import { LeaguePointsPanel, shownPoints } from "./LeaguePointsPanel";
 import { loadingWords } from "../words";
 import {
   clubColumns,
@@ -21,6 +22,7 @@ import {
   primaryLabel,
   saveWords,
   secondaryLabel,
+  setByYouWords,
   uncolouredWords,
   whiteUntilSetWords,
 } from "./words";
@@ -30,13 +32,16 @@ import {
 
 type Club = PositionsQueue["clubs"][number];
 
-const LEFT = () => "px-3 text-left";
+/** Words on the left, the points on the right. */
+const headClassOf = (column: keyof typeof clubColumns) => (column === "points" ? "px-3 text-right" : "px-3 text-left");
 
 export function ClubsTab({ seam }: { seam: AdminSeam }) {
   const queue = seam.useQueue();
   const [picked, pick] = useState<number | null>(null);
   const clubs = queue === undefined ? [] : [...queue.clubs.filter((club) => club.colours === null), ...queue.clubs.filter((club) => club.colours !== null)];
   const open = clubs.find((club) => club.code === picked) ?? clubs[0];
+  const pointsOf = new Map((seam.useClubPoints() ?? []).map((row) => [row.clubCode, row]));
+  const openPoints = open === undefined ? undefined : pointsOf.get(open.code);
   return (
     <div className={PAGE_STACK}>
       {queue === undefined ? (
@@ -45,7 +50,7 @@ export function ClubsTab({ seam }: { seam: AdminSeam }) {
         <div className={LIST_AND_PANEL}>
           <Panel title={clubsTitle} className="lg:col-span-2">
             <table aria-label={clubsTitle} className="w-full border-collapse">
-              <ColumnHeads columns={clubColumns} classOf={LEFT} />
+              <ColumnHeads columns={clubColumns} classOf={headClassOf} unseen={["setBy"]} />
               <tbody>
                 {clubs.map((club) => (
                   <PickRow key={club.code} picked={club === open}>
@@ -60,16 +65,34 @@ export function ClubsTab({ seam }: { seam: AdminSeam }) {
                     <ColourCell colour={club.colours?.primary} />
                     <ColourCell colour={club.colours?.secondary} />
                     <td className={club.colours === null ? "px-3 text-event" : "px-3"}>{club.colours === null ? uncolouredWords : patternWords[club.colours.pattern]}</td>
+                    <PointsCells points={pointsOf.get(club.code)} />
                   </PickRow>
                 ))}
               </tbody>
             </table>
           </Panel>
-          {/* Keyed on the club, so picking another starts from its colours. */}
-          {open !== undefined && <ClubPanel key={open.code} club={open} seam={seam} />}
+          {/* Keyed on the club, so picking another starts from its colours and its total. */}
+          {open !== undefined && (
+            <div key={open.code} className={PAGE_STACK}>
+              <ClubPanel club={open} seam={seam} />
+              {openPoints !== undefined && <LeaguePointsPanel points={openPoints} seam={seam} />}
+            </div>
+          )}
         </div>
       )}
     </div>
+  );
+}
+
+/** A club's league points, lilac with Sportmonks' beside them where he set them; empty for a club
+ *  not in the table held. */
+function PointsCells({ points }: { points: ClubPoints | undefined }) {
+  const set = points !== undefined && points.setTo !== null;
+  return (
+    <>
+      <td className={`px-3 text-right ${set ? "text-overridden" : "text-figure"}`}>{points === undefined ? "" : shownPoints(points)}</td>
+      <td className="px-3 text-soft">{set && setByYouWords(points.sportmonks)}</td>
+    </>
   );
 }
 

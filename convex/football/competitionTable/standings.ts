@@ -5,7 +5,7 @@ import { clubRecord } from "../../schema";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
 import { currentFixtures } from "../matches/fixtures";
-import { callerEmail } from "../../shared/leagueAccess";
+import { adminOf, callerEmail } from "../../shared/leagueAccess";
 import { clubsByCode, CURRENT_CLUBS_MOST } from "../clubs/players";
 import { isPlaying, scoreOf } from "../matches/matchScores";
 import { seasonPointsOverrides } from "./clubPointsOverrides";
@@ -72,22 +72,49 @@ export function liveGameweekOf(scored: readonly ScoredFixture[]): number | null 
   return scored.some(({ fixture: { gameweek }, score }) => gameweek === latest && score?.state !== "fullTime") ? latest : null;
 }
 
-/** `competition`'s table as last held, for the latest season held: empty before its first read.
- *  While `liveGameweek` is live, each club's places moved since it began, the feed's places then
- *  and now. A held club missing from `clubs`, or more clubs than any competition has, throws. */
-export async function standingsOf(ctx: QueryCtx, competition: number, liveGameweek: number | null): Promise<Standings> {
+/** `competition`'s rows as last held, and their season: null before its first read. More clubs
+ *  than any competition has throws. */
+async function latestStandings(ctx: QueryCtx, competition: number): Promise<{ season: number; held: Doc<"clubStandings">[] } | null> {
   const latest = await ctx.db
     .query("clubStandings")
     .withIndex("by_competition_and_season_and_clubId", (q) => q.eq("competition", competition))
     .order("desc")
     .first();
-  if (latest === null) return { rows: [], provisional: false, liveGameweek };
+  if (latest === null) return null;
   const held = await takeAllOrThrow(
     ctx.db.query("clubStandings").withIndex("by_competition_and_season_and_clubId", (q) => q.eq("competition", competition).eq("season", latest.season)),
     CURRENT_CLUBS_MOST,
     `More than ${CURRENT_CLUBS_MOST} clubs are held in competition ${competition}'s ${latest.season} table, so some would be left out`,
   );
-  const overrides = competition === PREMIER_LEAGUE ? await seasonPointsOverrides(ctx, latest.season) : new Map<number, number>();
+  return { season: latest.season, held };
+}
+
+/** A Premier League club's points: Sportmonks' own total, and the total the admin set over it. */
+const clubPointsRow = v.object({ clubCode: v.number(), sportmonks: v.number(), setTo: v.union(v.number(), v.null()) });
+export type ClubPoints = Infer<typeof clubPointsRow>;
+
+/** For the admin's Clubs tab (#3991): each club in the Premier League's table as last held, with
+ *  Sportmonks' total and any total he set; none before the table's first read. */
+export const clubPoints = query({
+  args: {},
+  returns: v.array(clubPointsRow),
+  handler: async (ctx) => {
+    await adminOf(ctx);
+    const latest = await latestStandings(ctx, PREMIER_LEAGUE);
+    if (latest === null) return [];
+    const overrides = await seasonPointsOverrides(ctx, latest.season);
+    return latest.held.map(({ clubId, points }) => ({ clubCode: clubId, sportmonks: points, setTo: overrides.get(clubId) ?? null }));
+  },
+});
+
+/** `competition`'s table as last held, for the latest season held: empty before its first read.
+ *  While `liveGameweek` is live, each club's places moved since it began, the feed's places then
+ *  and now. A held club missing from `clubs`, or more clubs than any competition has, throws. */
+export async function standingsOf(ctx: QueryCtx, competition: number, liveGameweek: number | null): Promise<Standings> {
+  const latest = await latestStandings(ctx, competition);
+  if (latest === null) return { rows: [], provisional: false, liveGameweek };
+  const { season, held } = latest;
+  const overrides = competition === PREMIER_LEAGUE ? await seasonPointsOverrides(ctx, season) : new Map<number, number>();
   const clubOf = clubsByCode(ctx);
   // A club with no start for the live gameweek has moved 0: its start is stamped from its held
   // place by the gameweek's first live rewrite (sportmonksStandings.ts), so until that rewrite the

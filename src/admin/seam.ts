@@ -7,6 +7,7 @@ import type { PlatformSettings } from "../../convex/admin/platformSettings";
 import type { AvailabilityRow } from "../../convex/availability/availability";
 import type { Availability, SidelineKind } from "../../convex/shared/playerAvailability";
 import type { Colours } from "../../convex/football/clubs/clubColours";
+import type { ClubPoints } from "../../convex/football/competitionTable/standings";
 import type { GameweekMatch, MatchMoveLogRow } from "../../convex/gameweeks/matchMoves";
 import type { Area } from "../../convex/lineup/pitch";
 import type { FoundPlayerPositions, PlayerForAdmin, PositionsQueue } from "../../convex/positions/playerPositions";
@@ -22,7 +23,7 @@ import type { DubiousGoalsSeam } from "./dubiousGoalsTab/seam";
 import type { TestLeagueSeam } from "./testLeague/seam";
 import type { TestGameweekSeam } from "./testGameweek/seam";
 
-export type { AvailabilityRow, FeedsReport, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PlayerForAdmin, PositionsQueue };
+export type { AvailabilityRow, ClubPoints, FeedsReport, FoundPlayerPositions, GameweekMatch, MatchMoveLogRow, PlatformSettings, PlayerForAdmin, PositionsQueue };
 
 export type AdminSeam = {
   /** The queue, the clubs and the approve mode, live (a hook): undefined while they load. */
@@ -51,6 +52,12 @@ export type AdminSeam = {
   setChangeThresholds(thresholds: ChangeThresholds): Change;
   /** Sets a club's two colours and its shirt's pattern (spec/15, #838). */
   setClubColours(code: number, colours: Colours): Change;
+  /** Each Premier League club's points, Sportmonks' and any total he set, live (a hook): undefined
+   *  while they load (spec/18 S18.12, #3991). */
+  useClubPoints(): readonly ClubPoints[] | undefined;
+  /** Sets a club's total points, standing whatever its results, or null to go back to Sportmonks'
+   *  (spec/18 S18.12). */
+  setClubPoints(clubCode: number, points: number | null): Change;
   /** Sets a player's availability by hand over the feed's, or null to go back to the feed's
    *  (spec/06 Availability, #1209); out with what keeps him out, injured or suspended (S06.16). */
   setAvailability(code: number, availability: Availability | null, sidelineKind?: SidelineKind): Change;

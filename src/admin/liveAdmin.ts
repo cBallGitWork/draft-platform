@@ -21,6 +21,8 @@ const useFeeds: AdminSeam["useFeeds"] = () => {
   return useMemo(() => (read === undefined || owed === undefined ? undefined : feedsReportAt(read, owed)), [read, owed]);
 };
 
+const useClubPoints: AdminSeam["useClubPoints"] = () => useQuery(api.football.competitionTable.standings.clubPoints, {});
+
 const useSetByHand: AdminSeam["useSetByHand"] = () => useQuery(api.availability.availability.setByHand, {});
 
 const usePlatformSettings: AdminSeam["usePlatformSettings"] = () => useQuery(api.admin.platformSettings.settings, {});
@@ -64,6 +66,7 @@ export function useLiveAdmin(): AdminSeam {
   const setApproveMode = useMutation(api.positions.positionSettings.setApproveMode);
   const setChangeThresholds = useMutation(api.positions.positionSettings.setChangeThresholds);
   const setClubColours = useMutation(api.football.clubs.clubKits.set);
+  const setClubPoints = useMutation(api.football.competitionTable.clubPointsOverrides.set);
   const setAvailability = useMutation(api.availability.availability.set);
   const savePlatformSettings = useMutation(api.admin.platformSettings.save);
   const moveMatch = useMutation(api.gameweeks.matchMoves.move);
@@ -105,6 +108,8 @@ export function useLiveAdmin(): AdminSeam {
       setApproveMode: (approveMode) => refusalOf(() => setApproveMode({ approveMode }), "Changing the approve mode", changeFailedWords),
       setChangeThresholds: (thresholds) => refusalOf(() => setChangeThresholds(thresholds), "Changing the thresholds", changeFailedWords),
       setClubColours: (code, colours) => refusalOf(() => setClubColours({ code, ...colours }), "Setting a club's colours", changeFailedWords),
+      useClubPoints,
+      setClubPoints: (clubCode, points) => refusalOf(() => setClubPoints({ clubCode, points }), "Setting a club's points", changeFailedWords),
       setAvailability: (code, availability, sidelineKind) => refusalOf(() => setAvailability({ code, availability, sidelineKind }), "Setting a player's availability", changeFailedWords),
       savePlatformSettings: (settings) => refusalOf(() => savePlatformSettings(settings), "Saving the site's settings", changeFailedWords),
       moveMatch: (fixtureCode, gameweek) => answerOf(() => moveMatch({ fixtureCode, gameweek }), "Moving a match", changeFailedWords),
@@ -138,6 +143,7 @@ export function useLiveAdmin(): AdminSeam {
       setApproveMode,
       setChangeThresholds,
       setClubColours,
+      setClubPoints,
       setAvailability,
       savePlatformSettings,
       moveMatch,
