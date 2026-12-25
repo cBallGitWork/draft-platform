@@ -49,9 +49,16 @@ export function answered(eventId: number, assisterId: number | null, pick: Pick<
 
 /** The men a goal's assist can go to: its scoring side's who had been on by then, never its scorer. One
  *  who had gone off since is among them, as he may have won the penalty (`S24.13`), with `onPitch` false;
- *  so is the rules' own `pick`, whatever the substitutions say, as he can always be confirmed. */
-export function menToPick({ men, events }: Pick<SportmonksMatch, "men" | "events">, goal: SportmonksEvent, pick: number | null): { man: SportmonksMan; onPitch: boolean }[] {
-  const side = scoringSides(men)(goal);
+ *  so is the rules' own `pick`, whatever the substitutions say, as he can always be confirmed. `other`
+ *  asks for the other side's men instead, whom an own goal can go to (`S07.18`). */
+export function menToPick(
+  { men, events }: Pick<SportmonksMatch, "men" | "events">,
+  goal: SportmonksEvent,
+  pick: number | null,
+  other = false,
+): { man: SportmonksMan; onPitch: boolean }[] {
+  const scoring = scoringSides(men)(goal);
+  const side = other ? (men.find(({ teamId }) => teamId !== scoring)?.teamId ?? null) : scoring;
   const on = new Map(men.filter((man) => man.started).map((man) => [man.playerId, true]));
   for (const event of events.slice(0, events.findIndex(({ id }) => id === goal.id))) {
     if (event.typeId === SM_EVENT_TYPE.substitution) {

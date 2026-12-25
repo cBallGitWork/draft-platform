@@ -146,16 +146,22 @@ export const matchStatsTables = {
   /** A goal the admin gave to another man on its scorer's side (`S07.18`), kept to its event: each read
    *  replaces the match's stored events whole, so his answer lives here. `from` is Sportmonks' scorer
    *  when he first moved it, `to` the man he gave it; every read's records move a goal from one to the
-   *  other (stats/handSetStats.ts) until he gives it back, which deletes the row (`S07.17`). `by` is his
-   *  email. Written only by admin/matchStatEdits.ts. */
+   *  other (stats/handSetStats.ts) until he gives it back, which deletes the row (`S07.17`). `ownGoal`
+   *  says he made it an own goal by `to`, a man on the other side. `by` is his email. Written only by
+   *  admin/matchStatEdits.ts. */
   movedGoals: defineTable({
     fixtureCode: v.number(),
     eventId: v.number(),
     from: v.number(),
     to: v.number(),
+    ownGoal: v.optional(v.boolean()),
     by: v.string(),
     at: v.number(),
   }).index("by_fixtureCode_and_eventId", ["fixtureCode", "eventId"]),
+  /** The goal the admin ticked as a match's winning goal (`S07.11`), one a match: it counts over the one
+   *  that put the winners in front for good while its side won and it isn't an own goal (`S07.20`). `by`
+   *  is his email. Written only by admin/matchStatEdits.ts. */
+  winningGoalTicks: defineTable({ fixtureCode: v.number(), eventId: v.number(), by: v.string(), at: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
   matchStatsSyncs: defineTable(matchStatsSyncFields).index("by_competition", ["competition"]),
   /** Each player's records added up for a season (#373, seasonStats.ts), so Scouting sorts every
    *  player by any stat without reading a season of records: one row a player, competition and
