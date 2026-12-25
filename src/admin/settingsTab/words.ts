@@ -48,6 +48,32 @@ export const lateAfterLabel = (feed: Feed) => `${FEED_NAMES[feed].name}: ${lateF
 
 const countOf = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
 
+export const rankingTitle = "Draft ranking";
+export const rankingAside = "Every league's auto-pick";
+export const playersRankedLabel = "Players ranked";
+export const uploadedLabel = "Uploaded";
+export const neverUploadedWords = "Never";
+export const rankingHint = "Download the players, type in the ranks and upload the same file. Anyone without a rank goes by last season's points.";
+export const downloadPlayersWords = "Download the players";
+/** The upload button's words, before the first ranking and after. */
+export const uploadRankingWords = (held: boolean) => (held ? "Upload a new ranking" : "Upload a ranking");
+/** The name the file of every player saves as. */
+export const playersFileName = "players-to-rank.csv";
+
+// A file's lines are its rows, as a spreadsheet numbers them ("line" is the pitch's, SPEC.md Glossary).
+const rowsWords = (rows: readonly number[]) => (rows.length === 1 ? `row ${rows[0]}` : `rows ${rows.slice(0, -1).join(", ")} and ${rows[rows.length - 1]}`);
+/** Said once a ranking is uploaded, with the rows skipped for players who have left (S04.9). */
+export const rankingUploadedWords = (skippedRows: readonly number[]) =>
+  skippedRows.length === 0 ? "Uploaded." : `Uploaded. ${skippedRows.length} skipped, no longer in the Premier League: ${rowsWords(skippedRows)}.`;
+/** Said when a file is refused for its bad rows, which are listed under it (S04.8). */
+export const rankingRefusedWords = (fileName: string, count: number, held: boolean) =>
+  `${fileName} refused, ${countOf(count, "row")} to fix.${held ? " The ranking above stays." : ""}`;
+export const rankingProblemsLabel = "Rows to fix";
+export const rankingProblemColumns = {
+  line: { short: "Row", long: "Row in the file" },
+  problem: { short: "Problem", long: "What to fix" },
+} as const;
+
 /** Each competition's booking limits (S05.60): how many bookings bring a ban, and by when. */
 export const bookingLimitsTitle = "Booking limits";
 export const bookingLimitColumns = {

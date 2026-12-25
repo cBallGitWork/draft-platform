@@ -2,8 +2,8 @@ import { v, type Infer } from "convex/values";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { rankedPlayer } from "../schema";
 import { adminOf, refuse } from "../shared/leagueAccess";
-import { hasLeft, playerByCode } from "../football/clubs/players";
-import { rankingProblems, readRankingFile, type RankingProblem } from "./rankingFile";
+import { currentClubs, currentPlayersAt, hasLeft, playerByCode } from "../football/clubs/players";
+import { rankingProblems, readRankingFile, type PlayerToRank, type RankingProblem } from "./rankingFile";
 
 // The admin's ranking (spec/04, The queue and the ranking; #1093): a file he uploads from his own
 // research, one ranking for the whole platform, which auto-pick takes from when a manager's queue
@@ -14,8 +14,7 @@ import { rankingProblems, readRankingFile, type RankingProblem } from "./ranking
 //   player the file leaves out (spec/04: last season's points);
 // - nothing here asks what part of the season it is.
 // The file names each player by his Sportmonks id (S04.8), the key the site holds him by (S20.39).
-// The admin dashboard's panel for it is a follow-up, waiting on an approved picture (Craig,
-// 4 Nov 2026, on #1093: "Server now, panel later").
+// The admin downloads every player to type the ranks into, and uploads that file as it is (S04.40).
 
 /** The most lines a file may rank: well above the players in the game in a season, those who come
  *  and go among them. Each line reads its player's row, and Convex caps the reads one
@@ -79,5 +78,24 @@ export const view = query({
   handler: async (ctx) => {
     await adminOf(ctx);
     return draftRanking(ctx);
+  },
+});
+
+const playerToRank = v.object({ player: v.number(), name: v.string(), club: v.string() });
+
+/** Every player in the Premier League now, with his full name and club, by club then name: the file
+ *  the admin types the ranks into (S04.40). For the admin. */
+export const players = query({
+  args: {},
+  returns: v.array(playerToRank),
+  handler: async (ctx) => {
+    await adminOf(ctx);
+    const clubs = (await currentClubs(ctx)).toSorted((one, other) => one.name.localeCompare(other.name));
+    const all: PlayerToRank[] = [];
+    for (const club of clubs) {
+      const men = (await currentPlayersAt(ctx, club.code)).toSorted((one, other) => one.fullName.localeCompare(other.fullName));
+      all.push(...men.map(({ code, fullName }) => ({ player: code, name: fullName, club: club.name })));
+    }
+    return all;
   },
 });

@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "convex/react";
+import { useConvex, useMutation, useQuery } from "convex/react";
 import { useMemo } from "react";
 import { api } from "../../convex/_generated/api";
 import { feedsReportAt } from "../../convex/admin/feedState";
@@ -43,6 +43,12 @@ const usePlayerMatchStats: AdminSeam["usePlayerMatchStats"] = (fixtureCode, play
 
 const useTestModeOn: AdminSeam["useTestModeOn"] = () => useQuery(api.admin.testMode.isOn, {});
 
+/** The ranking held, its count and when it went up. */
+const useDraftRanking: AdminSeam["useDraftRanking"] = () => {
+  const ranking = useQuery(api.draft.draftRanking.view, {});
+  return useMemo(() => ranking && { ranked: ranking.players.length, uploadedAt: ranking.uploadedAt }, [ranking]);
+};
+
 const useTestLeagues: AdminSeam["useTestLeagues"] = () => useQuery(api.admin.testMode.leagues, {});
 
 /** No player asks the server nothing. */
@@ -83,6 +89,8 @@ export function useLiveAdmin(): AdminSeam {
   const nextDeadline = useMutation(api.admin.testMode.nextDeadline);
   const resetLeague = useMutation(api.admin.testMode.resetLeague);
   const nextWaiverRun = useMutation(api.admin.testMode.nextWaiverRun);
+  const uploadRanking = useMutation(api.draft.draftRanking.upload);
+  const convex = useConvex();
   const dubiousGoals = useLiveDubiousGoals();
   const testLeague = useLiveTestLeague();
   const testGameweek = useLiveTestGameweek();
@@ -128,6 +136,9 @@ export function useLiveAdmin(): AdminSeam {
       nextDeadline: () => answerOf(() => nextDeadline({}), "Moving on to the next deadline", changeFailedWords),
       resetLeague: (leagueId) => refusalOf(() => resetLeague({ leagueId }), "Resetting a league", changeFailedWords),
       nextWaiverRun: (leagueId) => answerOf(() => nextWaiverRun({ leagueId }), "Settling bids", changeFailedWords),
+      useDraftRanking,
+      uploadRanking: (file) => answerOf(() => uploadRanking({ file }), "Uploading the draft ranking", changeFailedWords),
+      playersToRank: () => answerOf(() => convex.query(api.draft.draftRanking.players, {}), "Reading the players to rank", changeFailedWords),
       dubiousGoals,
       testLeague,
       testGameweek,
@@ -137,6 +148,8 @@ export function useLiveAdmin(): AdminSeam {
       nextDeadline,
       resetLeague,
       nextWaiverRun,
+      uploadRanking,
+      convex,
       dubiousGoals,
       testLeague,
       testGameweek,

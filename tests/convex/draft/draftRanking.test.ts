@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { draftRanking, RANKING_LINES_MOST, rankingRefusals } from "../../../convex/draft/draftRanking";
-import { rankingProblems } from "../../../convex/draft/rankingFile";
+import { rankingProblems, writePlayersFile } from "../../../convex/draft/rankingFile";
 import {
   ARSENAL,
+  CHELSEA,
+  PALMER,
   GONE,
   insertClubs,
   insertDroppedPlayer,
@@ -122,4 +124,30 @@ test("a player now at another competition's club has left the league, so he is s
   });
 
   expect(await upload(`${SAKA.code},1\n${RICE.code},2`)).toEqual({ ok: true, ranked: 1, skipped: [{ line: 2, player: RICE.code }] });
+});
+
+describe("the file of every player (S04.40)", () => {
+  const playersFile = async () => (await actingAs(t, ADMIN)).query(api.draft.draftRanking.players, {});
+
+  test("S04.40: lists every player in the league now with his name and club, by club then name, one who has left out", async () => {
+    await t.run(async (ctx) => {
+      await insertClubs(ctx, [CHELSEA]);
+      await insertPlayers(ctx, [PALMER]);
+    });
+
+    expect(await playersFile()).toEqual([
+      { player: SAKA.code, name: SAKA.fullName, club: ARSENAL.name },
+      { player: RICE.code, name: RICE.fullName, club: ARSENAL.name },
+      { player: ODEGAARD.code, name: ODEGAARD.fullName, club: ARSENAL.name },
+      { player: PALMER.code, name: PALMER.fullName, club: CHELSEA.name },
+    ]);
+  });
+
+  test("S04.40: uploads as it is with the ranks typed in, a player with none left out", async () => {
+    const riceLine = `${RICE.code},${RICE.fullName},${ARSENAL.name},`;
+    const typed = writePlayersFile(await playersFile()).replace(riceLine, `${riceLine}1`);
+
+    expect(await upload(typed)).toEqual({ ok: true, ranked: 1, skipped: [] });
+    expect((await held())?.players).toEqual([{ code: RICE.code, rank: 1 }]);
+  });
 });

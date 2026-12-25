@@ -13,6 +13,7 @@ import { FieldRefusal, FieldRow } from "../fields";
 import type { AdminSeam, PlatformSettings, PositionsQueue } from "../seam";
 import { loadingWords } from "../words";
 import { BookingLimits } from "./BookingLimits";
+import { DraftRankingPanel } from "./DraftRankingPanel";
 import { NumberBox, SaveLine, useSave } from "./controls";
 import {
   countAtOnceAsked,
@@ -33,9 +34,9 @@ import {
 } from "./words";
 
 // The dashboard's Settings tab (docs/design/approved/admin/1440-settings.png): positions from starts
-// and when positions change (spec/06), each competition's booking limits (spec/05, S05.60), the site's
-// own settings and how long each feed may go without data (spec/15, S15.10). Each panel saves on
-// its own and answers beside its own button.
+// and when positions change (spec/06), the draft ranking (spec/04), each competition's booking limits
+// (spec/05, S05.60), the site's own settings and how long each feed may go without data (spec/15,
+// S15.10). Each panel saves on its own and answers beside its own button.
 
 const APPROVE_MODES: readonly ApproveMode[] = ["proposals", "countAtOnce"];
 const SITE_SETTINGS = Object.keys(siteSettingLabels) as (keyof typeof siteSettingLabels)[];
@@ -50,7 +51,10 @@ export function SettingsTab({ seam }: { seam: AdminSeam }) {
       ) : (
         <>
           <div className="grid items-start gap-2 lg:grid-cols-3">
-            <ApproveModePanel queue={queue} seam={seam} />
+            <div className={PAGE_STACK}>
+              <ApproveModePanel queue={queue} seam={seam} />
+              <DraftRankingPanel seam={seam} />
+            </div>
             <div className={PAGE_STACK}>
               <Thresholds queue={queue} seam={seam} />
               <BookingLimits seam={seam} />

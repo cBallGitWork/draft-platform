@@ -75,6 +75,7 @@
   "draft/draftPlayers:figures": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
   "draft/draftPlayers:greyedOnTheClock": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
   "draft/draftPlayers:greyedOut": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}},"public":true},
+  "draft/draftRanking:players": {"type":"object","value":{},"public":true},
   "draft/draftRanking:upload": {"type":"object","value":{"file":{"fieldType":{"type":"string"},"optional":false}},"public":true},
   "draft/draftRanking:view": {"type":"object","value":{},"public":true},
   "draft/draftStart:makeStartOnDate": {"type":"object","value":{"leagueId":{"fieldType":{"type":"id","tableName":"leagues"},"optional":false}}},

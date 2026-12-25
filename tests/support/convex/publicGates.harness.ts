@@ -115,6 +115,7 @@ export const gates: Record<string, Gate> = {
   "draft/draftPlayers:greyedOut": "member",
   "draft/draftRanking:upload": "admin",
   "draft/draftRanking:view": "admin",
+  "draft/draftRanking:players": "admin",
   "draft/draftStart:ofLeague": "member",
   "draft/draftStart:setStart": "runner",
   "draft/draftStart:start": "runner",

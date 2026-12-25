@@ -80,6 +80,8 @@ export type AdminData = {
   useDubiousGoals?: () => readonly DubiousGoal[] | undefined;
   /** Whether more goals wait than the list holds. */
   moreDubiousGoals?: boolean;
+  /** The draft ranking held (S04.8): none unless a test says. */
+  draftRanking?: { ranked: number; uploadedAt: number } | null;
 };
 export const EMPTY_QUEUE: PositionsQueue = {
   newSignings: [],
@@ -126,6 +128,7 @@ export function fakeAdmin({
   testGameweek,
   useDubiousGoals = () => [],
   moreDubiousGoals = false,
+  draftRanking = null,
 }: AdminData = {}) {
   return {
     useQueue: vi.fn<AdminSeam["useQueue"]>(() => (loading ? undefined : queue)),
@@ -170,6 +173,10 @@ export function fakeAdmin({
     resetLeague: vi.fn<AdminSeam["resetLeague"]>(async () => null),
     /** Runs waivers as at NEXT_WAIVER_RUN, unless a test says otherwise. */
     nextWaiverRun: vi.fn<AdminSeam["nextWaiverRun"]>(async () => NEXT_WAIVER_RUN),
+    useDraftRanking: vi.fn<AdminSeam["useDraftRanking"]>(() => draftRanking),
+    /** Stores the file with nothing skipped, unless a test says otherwise. */
+    uploadRanking: vi.fn<AdminSeam["uploadRanking"]>(async () => ({ ok: true as const, ranked: 1, skipped: [] })),
+    playersToRank: vi.fn<AdminSeam["playersToRank"]>(async () => []),
     dubiousGoals: {
       useWaiting: vi.fn<DubiousGoalsSeam["useWaiting"]>(() => {
         const goals = useDubiousGoals();

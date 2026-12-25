@@ -21,6 +21,7 @@ import type { Change } from "../shared/refusal";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "../../convex/_generated/api";
+import type { PlayerToRank } from "../../convex/draft/rankingFile";
 import type { DubiousGoalsSeam } from "./dubiousGoalsTab/seam";
 import type { TestLeagueSeam } from "./testLeague/seam";
 import type { TestGameweekSeam } from "./testGameweek/seam";
@@ -118,6 +119,15 @@ export type AdminSeam = {
   /** Runs the league's waivers as at its next run time (S20.26; #3083): resolves with that run
    *  time, null for a league with none, or with the words saying why it was refused. */
   nextWaiverRun(leagueId: Id<"leagues">): Promise<number | null | string>;
+  /** The admin's draft ranking, how many it ranks and when it went up, live (a hook): undefined
+   *  while it loads, null while none is uploaded (spec/04 S04.8). */
+  useDraftRanking(): { ranked: number; uploadedAt: number } | null | undefined;
+  /** Uploads a ranking file's text: resolves with what was stored or every bad line, or with the
+   *  words saying why the whole file was refused (S04.8, S04.9). */
+  uploadRanking(file: string): Promise<RankingUpload | string>;
+  /** Every player to type a rank against, read once (S04.40): resolves with them, or with the words
+   *  saying why not. */
+  playersToRank(): Promise<PlayerToRank[] | string>;
   /** The goals the assist rules can't be sure of, and settling them (spec/24 S24.16 to S24.21). */
   dubiousGoals: DubiousGoalsSeam;
   /** Seeding a test league and signing in as its bots (S20.27, S20.28). */
@@ -126,6 +136,7 @@ export type AdminSeam = {
   testGameweek: TestGameweekSeam;
 };
 
+type RankingUpload = FunctionReturnType<typeof api.draft.draftRanking.upload>;
 export type TestLeagues = FunctionReturnType<typeof api.admin.testMode.leagues>;
 export type MatchMarks = FunctionReturnType<typeof api.admin.matchStatReads.tabMarks>;
 export type PlayedMatch = FunctionReturnType<typeof api.admin.matchStatReads.matchOf>;
