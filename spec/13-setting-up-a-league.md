@@ -70,6 +70,9 @@ comes to exist, fills, changes and ends.
   Refusing files no Mail letter.
 - Approving a join request, the commissioner gives the person a new team or a team with no
   manager (Craig, 18 Nov 2026: "Pick: new or empty team"). `S13.11`
+- The invite link's page names the commissioner by display name (`S16.11`), never by email (Craig,
+  25 Dec 2026: "Yes, ship both", to showing the commissioner's name instead of their email to
+  someone who isn't in the league yet). `S13.19`
 - In the beta, a sign-in link goes only to emails on the allowed list; the admin adds emails, and
   so do an invite, the live invite link and naming a team's manager (Craig, 22 Oct 2026). The
   invite link lets anyone who opens it sign in to ask to join (`/grill sign-in`): it's a beta,

@@ -20,6 +20,7 @@ Its organisation, never its colours.
 
 - Ask to join: makes a join request for the commissioner to approve or refuse; the page then says
   it is waiting (`spec/13`, Joining).
+- Commissioner: their display name. The picture draws an email, which went on 25 Dec 2026 (`S13.19`).
 
 ## Placeholders
 

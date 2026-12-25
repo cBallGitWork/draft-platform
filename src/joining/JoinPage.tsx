@@ -52,7 +52,7 @@ function League({ page }: { page: NonNullable<JoinPageData> }) {
       <h2 className="text-heading font-bold">{page.leagueName}</h2>
       <dl className="grid grid-cols-facts gap-x-12 gap-y-1">
         <dt className="text-soft">{joinPageWords.commissioner}</dt>
-        <dd className="wrap-anywhere">{page.commissionerEmail ?? noCommissionerWords}</dd>
+        <dd className="wrap-anywhere">{page.commissionerName ?? noCommissionerWords}</dd>
         <dt className="text-soft">{joinPageWords.teams}</dt>
         <dd>
           <span className="text-figure">{page.teams}</span>

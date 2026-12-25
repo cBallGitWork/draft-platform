@@ -4,6 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { asCommissioner, invitesPage, joinPageAs, lastEmailTo, makeLink, openLastLinkTo } from "../../support/convex/joining.harness";
 import { joiningRefusals } from "../../../convex/joining/joining";
 import { joinPath } from "../../../convex/joining/joiningShared";
+import { startingName } from "../../../convex/mail/letterWords";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { EMAIL_MAX } from "../../../convex/signIn/allowedEmails";
 import { COMMISSIONER, LEAGUE_NAME, actingAs, addManagers, eventsIn, onTheList, type TestConvex, ANN, BOB, freshLeague } from "../../support/convex/leagues.harness";
@@ -27,11 +28,18 @@ const joinPageFor = (email: string, linkToken = token) => joinPageAs(t, email, l
 describe("the invite link", () => {
   test("opened signed in, names the league, its commissioner and how full it is, and lets them ask to join", async () => {
     await addManagers(t, leagueId, [BOB]);
-    expect(await joinPageFor(ANN)).toEqual({ leagueName: LEAGUE_NAME, commissionerEmail: COMMISSIONER, teams: 1, maxTeams: 4, standing: "mayAsk" });
+    expect(await joinPageFor(ANN)).toEqual({ leagueName: LEAGUE_NAME, commissionerName: startingName(COMMISSIONER), teams: 1, maxTeams: 4, standing: "mayAsk" });
+  });
+
+  test("S13.19: names the commissioner by the name they chose, and never sends their email", async () => {
+    await (await asCommissioner(t)).mutation(api.signIn.displayName.change, { name: "Sam Okafor" });
+    const page = await joinPageFor(ANN);
+    expect(page?.commissionerName).toBe("Sam Okafor");
+    expect(JSON.stringify(page)).not.toContain(COMMISSIONER);
   });
 
   test("opened signed out, names the league and how full it is, but not the commissioner's email", async () => {
-    expect(await t.query(api.joining.joinRequests.joinPage, { token })).toEqual({ leagueName: LEAGUE_NAME, commissionerEmail: null, teams: 0, maxTeams: 4, standing: "mayAsk" });
+    expect(await t.query(api.joining.joinRequests.joinPage, { token })).toEqual({ leagueName: LEAGUE_NAME, commissionerName: null, teams: 0, maxTeams: 4, standing: "mayAsk" });
   });
 
   test("lets anyone who opens it sign in, on the list or not, with a link back to it", async () => {
