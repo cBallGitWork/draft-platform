@@ -38,8 +38,9 @@ const weighedPlayer = v.object({
 });
 
 /** Every player with totals over `period`, weighed for a per-90 panel, `stat` (the list's, a
- *  catalogue key, an own stat's of the site's latest set, or null) among his totals: asked once however many players are selected. Anyone not in the league is
- *  refused, as is a stat neither the catalogue nor the site's set holds. */
+ *  catalogue key, an own stat's of the site's latest set, or null) among his totals: asked once
+ *  however many players are selected. Anyone not in the league is refused, as is a stat neither
+ *  the catalogue nor the site's set holds. */
 export const everyone = query({
   args: { leagueId: v.id("leagues"), stat: v.union(v.string(), v.null()), period },
   returns: v.array(weighedPlayer),
