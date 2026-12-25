@@ -100,7 +100,7 @@ export function DraftPage({ league, seam }: { league: LeagueSummary; seam: Draft
 /** One reading of the header: its head over it, ruled off from the one before. */
 function Fact({ head, underlined = false, children }: { head: string; underlined?: boolean; children: ReactNode }) {
   return (
-    <div className={`border-l border-plate-rule px-3 py-1 lg:flex lg:flex-col lg:justify-center lg:px-4 lg:py-0 ${underlined ? "shadow-event-under" : ""}`}>
+    <div className={`border-l border-plate-rule px-3 py-1 lg:flex lg:flex-col lg:justify-center lg:px-4 ${underlined ? "shadow-event-under" : ""}`}>
       <dt className="text-soft">{head}</dt>
       <dd className="text-lead font-bold">{children}</dd>
     </div>

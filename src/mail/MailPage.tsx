@@ -257,9 +257,8 @@ function Countdown({ locks }: { locks: number }) {
 function OpenLetter({ letter, inLeague, mail }: { letter: LetterSummary; inLeague: (leagueId: Id<"leagues">) => boolean; mail: MailSeam }) {
   const link = letter.link === null ? null : letterLinkTarget(letter.link, inLeague);
   const from = (
-    <span className="min-w-0">
-      {fromWords(letter.sender)}
-      {letter.sender.by === "team" && <ManagerName name={letter.sender.manager} />}
+    <span className="flex min-w-0 items-baseline gap-1.5">
+      <span className="truncate">{fromWords(letter.sender)}</span> {letter.sender.by === "team" && <ManagerName name={letter.sender.manager} />}
     </span>
   );
   const title = letter.kind === null ? from : (
@@ -270,7 +269,7 @@ function OpenLetter({ letter, inLeague, mail }: { letter: LetterSummary; inLeagu
   );
   return (
     <Panel title={title} aside={<time dateTime={new Date(letter.at).toISOString()}>{letterWhen(letter.at)}</time>} className="min-w-0">
-      <article className="flex flex-col gap-3 p-4">
+      <article className="flex flex-col gap-3 p-3">
         <h3 className="text-heading font-bold text-fact">{letter.subject}</h3>
         {letter.locks !== null && <Countdown locks={letter.locks} />}
         {letter.link !== null && "offer" in letter.link ? (

@@ -93,7 +93,7 @@ export function DraftBoard({
               <tr key={round} className="border-t border-panel-rule">
                 <th scope="row" className="bg-head px-2 py-0.5 text-left align-top font-semibold text-ground">
                   {round}
-                  <span aria-label={roundWayLabel(runsLeftToRight(round))} role="img" className="block">
+                  <span aria-label={roundWayLabel(runsLeftToRight(round))} role="img" className="block text-muted">
                     {roundWayGlyph(runsLeftToRight(round))}
                   </span>
                 </th>

@@ -223,3 +223,6 @@ export const thisSetLabels = { announced: "Announced", from: "In force from", ch
 export const changedWords = (first: string, more: number) => (more === 0 ? first : `${first}, and ${more} more`);
 export { noVersionsWords, patchNotesLinkWords } from "../shared/words";
 export { NOTHING_SCORES_DIFFERENTLY as nothingScoresDifferentlyWords } from "../../convex/scoring/patchChanges";
+
+/** Over what the version still to come changes. */
+export const versionChangesLabel = "Changes";

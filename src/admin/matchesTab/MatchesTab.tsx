@@ -91,7 +91,7 @@ function Matches({ seam, last, opening }: { seam: AdminSeam; last: number; openi
                         <PickButton picked={match === open} label={pickMatchLabel(fixtureWords(match))} onPick={() => pick(match.fixtureCode)}>
                           <span className="font-semibold">{fixtureWords(match)}</span>
                         </PickButton>
-                        {match.move !== null && <span className="ml-3 text-event">{movedFromWords(match.move.unmoved)}</span>}
+                        {match.move !== null && <span className="mx-3 text-event">{movedFromWords(match.move.unmoved)}</span>}
                         {marked !== undefined && <span className="float-right text-event">{matchMarkWords(marked)}</span>}
                       </th>
                     </PickRow>

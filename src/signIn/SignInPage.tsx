@@ -66,8 +66,8 @@ export function SignInPage({
         </Panel>
         <Panel title={signInWords.inviteOnly}>
           <div className={PANEL_BODY}>
-            <p className="font-semibold">{signInWords.inviteOnlyWhy}</p>
-            <p>{signInWords.noInvite}</p>
+            <p>{signInWords.inviteOnlyWhy}</p>
+            <p className="text-soft">{signInWords.noInvite}</p>
             <p className="text-muted">
               {privacyWords.note} <Link to={FEEDBACK_PATH}>{privacyWords.askUs}</Link>
               {privacyWords.askUsEnd}

@@ -19,7 +19,7 @@ export function OfferLetter({ letterId, body, useOffer }: { letterId: Id<"letter
   const closes = offerClosesWords(offer.closes);
   const closesAt = offer.closes?.at ?? null;
   return (
-    <div>
+    <div className="-mx-3">
       <OfferSide label={youGetWords} players={offer.youGet} pick={offer.pickYouGet} />
       <OfferSide label={youGiveWords} players={offer.youGive} pick={offer.pickYouGive} />
       {offer.note !== null && <OfferNote note={offer.note} />}

@@ -170,7 +170,7 @@ function ValuesTable({ rule, pricing, fixed, plain, compared, onChange }: { rule
   const rowHead = pricing === "byPosition" ? columnWords.position : columnWords.area;
   const forEveryone = pricing === "all";
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto lg:px-3">
       <table className="w-full border-collapse max-lg:block lg:w-2/3">
         <thead className={`bg-head text-ground ${forEveryone ? "max-lg:hidden" : "max-lg:block"}`}>
           <tr className="max-lg:block">

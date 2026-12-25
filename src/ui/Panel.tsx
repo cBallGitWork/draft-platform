@@ -145,8 +145,8 @@ export function Status({ words, className }: { words: string | null; className: 
   );
 }
 
-/** A panel, labelled by its title plate; `beside`, such as a player's club, follows the title, `aside`, such as how many are starting, sits at the plate's
- *  far end, `className` is the caller's own, such as its share of a row, and `namesTeam` sets a
+/** A panel, labelled by its title plate; `beside`, such as a player's club, follows the title,
+ *  `aside`, such as how many are starting, sits at the plate's far end, `className` is the caller's own, such as its share of a row, and `namesTeam` sets a
  *  title that is a team's name in the second face (plate.md, Type). `pageTitle` makes its title the
  *  page's heading, on a page whose approved picture draws its title in a panel's plate (Create a
  *  league's). `level` keeps its plate at 36px on the desk whatever stands on it, so the plates of panels

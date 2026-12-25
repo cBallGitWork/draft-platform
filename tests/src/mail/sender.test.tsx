@@ -8,7 +8,7 @@ import { manager, openApp } from "../../support/src/shell.harness";
 import { letterButton, lettersPanel, mailLetter } from "../../support/src/mailScreen.harness";
 
 // Who a letter is from, on its row and its plate: a team, its manager's display name in small
-// type beside it on its row and under it on the plate (spec/25 S25.12; Craig, 10 Dec 2026, on #3130).
+// type beside it (spec/25 S25.12; Craig, 10 Dec 2026, on #3130).
 
 const kroos: LetterSummary["sender"] = { by: "team", name: "Kroos Control", manager: "kroosy" };
 const fromKroos = mailLetter(1, false, kroos, "league");
@@ -24,7 +24,7 @@ it("S25.12: the open letter's plate says it is from the team, its manager's disp
   openApp(MAIL_PATH, manager, { letters: [fromKroos] });
   await lettersPanel();
   await userEvent.click(letterButton("Letter 1"));
-  const open = screen.getByRole("region", { name: new RegExp(`^${letterKindWords.league}:\\s*${fromWords(kroos)}kroosy$`) });
+  const open = screen.getByRole("region", { name: new RegExp(`^${letterKindWords.league}:\\s*${fromWords(kroos)}\\s*kroosy$`) });
   expect(within(open).getByText("kroosy")).toBeTruthy();
 });
 
