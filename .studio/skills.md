@@ -79,3 +79,12 @@ A build on GitHub runs its own check (`build.check`, `.studio/project.json`). An
 - The run's server: the dev deployment, with the test-only functions on and no outside calls; its
   data is what the run makes, with no feeds, so a played gameweek can't be reached yet.
 - The site: `scripts/qa-walk.mjs` walks the preview on made-up data; it can't sign a run's account in.
+- **The draft's own hunters** (S20.30). When an area is the draft, these add to the skill's steps:
+  - *Start the run* with 5 accounts: A goes to the commissioner part, a team each to the other three parts,
+    and the fifth to Kat and Linda for reads.
+  - *The brief* gives the run's 50 writes as 8 to each part and 18 to the Arbiter. Kat and Linda only read.
+    Check first that the server holds players to pick.
+  - *Hunt:* start four `draft-hunter`s beside Kat and Linda, one a part: last-second, no-show, commissioner,
+    one-club. Each part's file is `.spark/runs/<run>/sightings-draft-<part>.jsonl`; inside it `hunter` is
+    `kelly`, the checker's name for this lens.
+  - *Judge:* the Arbiter gets all six sightings files.

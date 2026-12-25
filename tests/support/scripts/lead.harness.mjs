@@ -48,7 +48,7 @@ const { spawnSync } = require("node:child_process");
 const { appendFileSync, readFileSync } = require("node:fs");
 const args = process.argv.slice(2);
 const call = args.join(" ");
-if (/^issue (create|close)/.test(call)) { appendFileSync(process.env.SAID, JSON.stringify(args) + "\\n"); process.exit(0); }
+if (/^(issue (create|close)|workflow run)/.test(call)) { appendFileSync(process.env.SAID, JSON.stringify(args) + "\\n"); process.exit(0); }
 if (/^pr comment/.test(call)) { appendFileSync(process.env.SAID, JSON.stringify([...args, readFileSync(0, "utf8")]) + "\\n"); process.exit(0); }
 const found = Object.entries(JSON.parse(readFileSync(process.env.ANSWERS, "utf8"))).find(([key]) => call.includes(key));
 if (!found) { console.error("no answer for: " + call); process.exit(9); }

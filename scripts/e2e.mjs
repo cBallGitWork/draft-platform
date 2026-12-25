@@ -36,7 +36,7 @@ const FAKE_SPORTMONKS_TOKEN = "sportmonks-e2e-fake";
 /** The reads that load the football, in order: clubs, players and matches, then each man's position. */
 const FOOTBALL_READS = ["football/feed/sportmonksSync:run", "football/feed/sportmonksPositionsSync:run"];
 /** How long the drafted league's draft may take, its bots' picks back to back (S20.49), and how often it is asked. */
-const DRAFT_WAIT_MS = 120_000;
+export const DRAFT_WAIT_MS = 120_000;
 const DRAFT_ASK_MS = 1_000;
 const PLAYWRIGHT_CLI = join(CHECKOUT, "node_modules", "@playwright", "test", "cli.js");
 

@@ -777,6 +777,8 @@ jobs:
           fi
           echo "No nightly run on $MAIN in $NIGHTLY_GAP_HOURS hours (last: ${last:-none}): starting one."
           [ "$DRY_RUN" = true ] || gh workflow run verify.yml --ref "$MAIN" -f alert=true
+          # and the bots' seasons, which start themselves only after a run a person or GitHub's schedule started (season.yml)
+          [ "$DRY_RUN" = true ] || gh workflow run season.yml --ref "$MAIN" || echo "::warning::couldn't start the nightly seasons"
       # The morning move to live (S20.20): GitHub's schedule starts promote.yml eight hours late or more, so from
       # 07:00 to 12:00 London the first pass on main starts it as the timed run, only while live hasn't moved that day, and
       # again only when something changed since the last try: a merge on main, or staging rebuilt (Craig, 10 Dec 2026,
@@ -891,3 +893,34 @@ jobs:
           since=$(date -u -d "$MERGE_CHECK_HOURS hours ago" +%FT%TZ)
           [ -n "$(gh pr list --state merged --search "merged:>=$since" --limit 1 --json number --jq '.[].number')" ] && ping "$MERGE_CHECK" || true
           exit "$failed"
+  # The live site's feedback, filed as issues for Craig (spec/15 S15.17; scripts/feedback-to-issues.mjs), on the half-hourly
+  # passes. Beside the lead's own job, so installing the packages holds up no build. Until Craig adds the secret, the live
+  # deployment's deploy key, it stops at the first step. On main only, dry run or not: a branch's script never gets the key.
+  feedback:
+    if: contains(fromJSON('["schedule","workflow_dispatch"]'), github.event_name) && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: See if the live deployment's key is here
+        id: key
+        env:
+          HERE: ${{ secrets.CONVEX_LIVE_DEPLOY_KEY != '' }}
+        run: |
+          if [ "$HERE" = true ]; then echo "here=true" >> "$GITHUB_OUTPUT"; else echo "No CONVEX_LIVE_DEPLOY_KEY secret, so no feedback is copied."; fi
+      - if: steps.key.outputs.here == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - if: steps.key.outputs.here == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.key.outputs.here == 'true'
+        run: npm ci
+      - name: Copy the feedback
+        if: steps.key.outputs.here == 'true'
+        env:
+          CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_LIVE_DEPLOY_KEY }}
+        run: node scripts/feedback-to-issues.mjs ${{ inputs.dry_run == true && '--dry-run' || '' }}
