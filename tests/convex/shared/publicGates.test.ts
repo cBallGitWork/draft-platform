@@ -119,6 +119,7 @@ beforeEach(async () => {
       "football/matches/matchScores:ofGameweek": () => caller.query(api.football.matches.matchScores.ofGameweek, { gameweek: SOME_CODE }),
       "football/competitionTable/rounds:firstKickoffs": () => caller.query(api.football.competitionTable.rounds.firstKickoffs, {}),
       "football/competitionTable/clubPointsOverrides:set": () => caller.mutation(api.football.competitionTable.clubPointsOverrides.set, { clubCode: SOME_CODE, points: null }),
+      "football/competitionTable/standings:clubPoints": () => caller.query(api.football.competitionTable.standings.clubPoints, {}),
       "football/competitionTable/standings:ofSeason": () => caller.query(api.football.competitionTable.standings.ofSeason, {}),
       "gameweeks/leagueGameweeks:ofLeague": () => caller.query(api.gameweeks.leagueGameweeks.ofLeague, { leagueId }),
       "gameweeks/matchMoves:gameweekMatches": () => caller.query(api.gameweeks.matchMoves.gameweekMatches, { gameweek: 1 }),

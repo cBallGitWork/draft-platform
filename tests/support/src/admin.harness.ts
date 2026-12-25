@@ -7,6 +7,7 @@ import { FIRST_THRESHOLDS } from "../../../convex/positions/positionChanges";
 import type {
   AdminSeam,
   AvailabilityRow,
+  ClubPoints,
   CompetitionBookingLimits,
   FeedsReport,
   FoundPlayerPositions,
@@ -40,6 +41,8 @@ export const SEASON_GAMEWEEKS = 38;
  *  (undefined: still loading), and `players` every one the Availability tab can open. */
 export type AdminData = {
   queue?: PositionsQueue;
+  /** Each Premier League club's points (spec/18 S18.12): none held unless a test says. */
+  clubPoints?: readonly ClubPoints[];
   /** A player's panel, by his code: one with nothing held for him unless a test says. */
   panels?: Record<number, Partial<PlayerForAdmin>>;
   found?: readonly FoundPlayerPositions[];
@@ -100,6 +103,7 @@ const NO_FEED: PlayerForAdmin = { positions: [], proposals: [], removed: [], unk
  *  `loading` keeps the queue, and `searching` a search, still on their way (undefined). */
 export function fakeAdmin({
   queue = EMPTY_QUEUE,
+  clubPoints = [],
   found = [],
   panels = {},
   feeds,
@@ -138,6 +142,8 @@ export function fakeAdmin({
     setApproveMode: vi.fn<AdminSeam["setApproveMode"]>(async () => null),
     setChangeThresholds: vi.fn<AdminSeam["setChangeThresholds"]>(async () => null),
     setClubColours: vi.fn<AdminSeam["setClubColours"]>(async () => null),
+    useClubPoints: vi.fn<AdminSeam["useClubPoints"]>(() => clubPoints),
+    setClubPoints: vi.fn<AdminSeam["setClubPoints"]>(async () => null),
     setAvailability: vi.fn<AdminSeam["setAvailability"]>(async () => null),
     usePlatformSettings: vi.fn<AdminSeam["usePlatformSettings"]>(() => (settingsLoading ? undefined : platformSettings)),
     savePlatformSettings: vi.fn<AdminSeam["savePlatformSettings"]>(async () => null),

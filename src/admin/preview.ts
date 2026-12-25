@@ -221,6 +221,14 @@ export const previewAdmin: AdminSeam = {
   setApproveMode: previewSays("how starts count didn't change"),
   setChangeThresholds: previewSays("the thresholds didn't change"),
   setClubColours: previewSays("no club's colours changed"),
+  // Newcastle's total set by hand over Sportmonks' (the approved Clubs points picture); Wrexham not
+  // in the table yet.
+  useClubPoints: () => [
+    { clubCode: 3, sportmonks: 41, setTo: null },
+    { clubCode: 8, sportmonks: 32, setTo: null },
+    { clubCode: 4, sportmonks: 23, setTo: 17 },
+  ],
+  setClubPoints: previewSays("no club's points changed"),
   setAvailability: previewSays("no player's availability changed"),
   usePlatformSettings: () => FIRST_PLATFORM_SETTINGS,
   savePlatformSettings: previewSays("the site's settings didn't change"),
