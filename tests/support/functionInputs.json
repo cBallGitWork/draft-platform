@@ -134,6 +134,7 @@
   "football/feed/sportmonksPositionsSync:run": {"type":"object","value":{"trigger":{"fieldType":{"type":"union","value":[{"type":"literal","value":"manual"},{"type":"literal","value":"cron"}]},"optional":false},"competitions":{"fieldType":{"type":"array","value":{"type":"number"}},"optional":true}}},
   "football/feed/sportmonksRecording:matches": {"type":"object","value":{"ids":{"fieldType":{"type":"array","value":{"type":"number"}},"optional":false}}},
   "football/feed/sportmonksRecording:read": {"type":"object","value":{"competition":{"fieldType":{"type":"number"},"optional":false}}},
+  "football/feed/sportmonksRecording:tables": {"type":"object","value":{"competition":{"fieldType":{"type":"number"},"optional":false}}},
   "football/feed/sportmonksReload:finish": {"type":"object","value":{"competition":{"fieldType":{"type":"number"},"optional":false},"season":{"fieldType":{"type":"number"},"optional":true}}},
   "football/feed/sportmonksReload:season": {"type":"object","value":{"competition":{"fieldType":{"type":"number"},"optional":false},"season":{"fieldType":{"type":"number"},"optional":true},"after":{"fieldType":{"type":"number"},"optional":true},"atMost":{"fieldType":{"type":"number"},"optional":true}}},
   "football/feed/sportmonksReloadCheck:run": {"type":"object","value":{"competition":{"fieldType":{"type":"number"},"optional":false}}},
