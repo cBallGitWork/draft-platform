@@ -11,18 +11,18 @@ const APPROVED: readonly (readonly [stat: string, name: string, shortCode: strin
   ["expected_goals", "Expected goals", "xG"],
   ["winning_goal", "Winning goals", "WinG"],
   ["total_scoring_att", "Shots", "Sh"],
-  ["ontarget_scoring_att", "Shots on target", "SoT"],
+  ["ontarget_scoring_att", "Shots on target", "SoT"], // one-home-ok: the approved name, held here
   ["shot_off_target", "Shots off target", "SOff"],
-  ["blocked_scoring_att", "Shots blocked by a defender", "ShB"],
-  ["hit_woodwork", "Hit the woodwork", "Wdw"],
-  ["big_chance_missed", "Big chances missed", "BCM"],
+  ["blocked_scoring_att", "Shots blocked by a defender", "ShB"], // one-home-ok: the approved name, held here
+  ["hit_woodwork", "Hit the woodwork", "Wdw"], // one-home-ok: the approved name, held here
+  ["big_chance_missed", "Big chances missed", "BCM"], // one-home-ok: the approved name, held here
   ["total_offside", "Offsides", "Off"],
   ["att_pen_goal", "Penalties scored", "PenG"],
   ["penalties_missed", "Penalties missed", "PenM"],
   ["penalty_won", "Penalties won", "PenW"],
   ["assists", "Assists", "A"],
-  ["total_att_assist", "Key passes", "KP"],
-  ["big_chance_created", "Big chances created", "BCC"],
+  ["total_att_assist", "Key passes", "KP"], // one-home-ok: the approved name, held here
+  ["big_chance_created", "Big chances created", "BCC"], // one-home-ok: the approved name, held here
   ["total_cross", "Crosses", "Crs"],
   ["accurate_cross", "Accurate crosses", "ACrs"],
   ["total_through_ball", "Through balls", "ThB"],
@@ -40,12 +40,12 @@ const APPROVED: readonly (readonly [stat: string, name: string, shortCode: strin
   ["dispossessed", "Dispossessed", "Dis"],
   ["turnover", "Turnovers", "TOv"],
   ["poss_lost_all", "Possession lost", "PosL"],
-  ["clean_sheets", "Clean sheets", "CS"],
+  ["clean_sheets", "Clean sheets", "CS"], // one-home-ok: the approved name, held here
   ["clean_sheet_half_time", "Clean sheet at half-time", "CSHT"],
-  ["goals_conceded", "Goals conceded", "GC"],
+  ["goals_conceded", "Goals conceded", "GC"], // one-home-ok: the approved name, held here
   ["goals_conceded_half_time", "Goals conceded by half-time", "GCHT"],
   ["total_tackle", "Tackles", "Tck"],
-  ["won_tackle", "Tackles won", "Tkl"],
+  ["won_tackle", "Tackles won", "Tkl"], // one-home-ok: the approved name, held here
   ["last_man_tackle", "Last-man tackles", "LMT"],
   ["interception", "Interceptions", "Int"],
   ["outfielder_block", "Blocks", "Blk"],
@@ -68,9 +68,9 @@ const APPROVED: readonly (readonly [stat: string, name: string, shortCode: strin
   ["good_high_claim", "High claims", "HCl"],
   ["punches", "Punches", "Pun"],
   ["fouls", "Fouls", "Fls"],
-  ["yellow_cards", "Yellow cards", "YC"],
+  ["yellow_cards", "Yellow cards", "YC"], // one-home-ok: the approved name, held here
   ["second_yellow", "Second yellows", "2YC"],
-  ["red_cards", "Red cards", "RC"],
+  ["red_cards", "Red cards", "RC"], // one-home-ok: the approved name, held here
   ["appearances", "Appearances", "Apps"],
   ["game_started", "Starts", "St"],
   ["minutes", "Minutes", "Min"],
