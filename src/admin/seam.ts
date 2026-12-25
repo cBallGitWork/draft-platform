@@ -78,6 +78,14 @@ export type AdminSeam = {
   setMatchStat(fixtureCode: number, playerCode: number, stat: string, value: number): Change;
   /** Clears his figure: Sportmonks' or the worked-out one counts again (spec/07 S07.17). */
   clearMatchStat(fixtureCode: number, playerCode: number, stat: string): Change;
+  /** Gives the goal to another man on its side who had been on by then (spec/07 S07.18). */
+  moveGoal(fixtureCode: number, eventId: number, playerCode: number): Change;
+  /** Makes the goal an own goal by a man on the other side who had been on by then (S07.18). */
+  makeOwnGoal(fixtureCode: number, eventId: number, playerCode: number): Change;
+  /** Gives the goal back to Sportmonks' scorer (S07.18). */
+  giveGoalBack(fixtureCode: number, eventId: number): Change;
+  /** Ticks the goal as the winning goal, off the goal that had it (S07.11, S07.20). */
+  tickWinningGoal(fixtureCode: number, eventId: number): Change;
   /** Moves the match to `gameweek`, or with null clears his move (spec/07 `S07.9`): resolves with
    *  the warnings about the deadline it moved, or with the words saying why it was refused. */
   moveMatch(fixtureCode: number, gameweek: number | null): Promise<{ warnings: string[] } | string>;

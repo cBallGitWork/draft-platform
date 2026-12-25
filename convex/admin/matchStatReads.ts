@@ -3,6 +3,8 @@ import type { Doc } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { clubsByCode, playerByCode, playerNameOf } from "../football/clubs/players";
 import { scoringSides } from "../football/feed/sportmonksAssistReader";
+import { menToPick } from "../football/feed/sportmonksDubiousGoals";
+import { answeredScorer, goalsWithMoves, winnerOf, winningGoalOf } from "../football/feed/sportmonksWinningGoal";
 import { eventMinute } from "../football/feed/sportmonksCommentary";
 import { GOAL_TYPES } from "../football/feed/sportmonksEventStats";
 import { SM_EVENT_TYPE } from "../football/feed/sportmonksIds";
@@ -14,7 +16,7 @@ import { STAT_CATALOGUE } from "../scoring/statCatalogueList";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { inPremierLeague } from "../shared/competitions";
 import { adminOf } from "../shared/leagueAccess";
-import { handSetOf } from "../stats/handSetStats";
+import { handSetOf, movedGoalsOf, winningGoalTickOf } from "../stats/handSetStats";
 import { ASSISTS, GOALS, MINUTES_STAT } from "../stats/matchRecords";
 import { matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { lockAtNow } from "../stats/matchStats";
@@ -22,8 +24,9 @@ import { lockAtNow } from "../stats/matchStats";
 // What the admin's Matches tab reads of a played match (spec/07 S07.13, S07.16, S07.17, S07.19; #3878,
 // part of #2194; docs/design/approved/admin-matches/README.md): its goals and each side's men who played,
 // one man's figures (Sportmonks', worked out, his), and the marks on the tab, the fixture, the club and
-// the man for one with no stats or a Sportmonks figure that differs from his. admin/matchStatEdits.ts
-// writes his figures.
+// the man for one with no stats or a Sportmonks figure that differs from his; and each goal with his
+// answer for it and what he can answer (S07.11, S07.18, S07.20; #3967). admin/matchStatEdits.ts writes
+// his figures and answers.
 
 /** The most matches past full time and not yet locked at once: a gameweek's, with room. More throws,
  *  never a silent cut. */
@@ -48,13 +51,28 @@ const man = v.object({
   newer: v.boolean(),
 });
 
+const scorer = v.object({ playerCode: v.number(), name: v.string() });
+const pickMan = v.object({ playerCode: v.number(), name: v.string(), position: v.union(position, v.null()) });
+
 const goal = v.object({
   eventId: v.number(),
   minute: v.union(v.string(), v.null()),
   /** The club it counts for: an own goal's is the other side's. */
   clubCode: v.union(v.number(), v.null()),
-  scorer: v.union(v.object({ playerCode: v.number(), name: v.string() }), v.null()),
+  /** Its scorer and whether it was an own goal, the admin's answer laid over Sportmonks' (`S07.18`). */
+  scorer: v.union(scorer, v.null()),
   ownGoal: v.boolean(),
+  /** Sportmonks' scorer, whom "give it back" returns it to. */
+  sportmonks: v.union(scorer, v.null()),
+  /** The admin gave it to another man or made it an own goal. */
+  moved: v.boolean(),
+  /** The match's winning goal, past full time (`S07.11`). */
+  winner: v.boolean(),
+  /** What he can answer, null for Sportmonks' own goal or a goal with no scorer named: the men on its
+   *  side who had been on by then, Sportmonks' scorer among them, the other side's for an own goal,
+   *  and whether the winning goal tick shows: past full time, on the winners' goal that isn't an own
+   *  goal, never in a draw (`S07.20`). */
+  answer: v.union(v.object({ men: v.array(pickMan), otherMen: v.array(pickMan), canWin: v.boolean() }), v.null()),
 });
 
 const statRow = v.object({
@@ -124,7 +142,7 @@ export const matchOf = query({
     }
     const status = await statusOf(ctx, fixtureCode);
     const locksAt = status === null ? null : await lockAtNow(ctx, status);
-    return { state: status?.state ?? "provisional", locksAt, goals: await goalsOf(ctx, fixtureCode), sides };
+    return { state: status?.state ?? "provisional", locksAt, goals: await goalsOf(ctx, fixtureCode, status !== null, positionsOf), sides };
   },
 });
 
@@ -184,15 +202,43 @@ async function manOf(ctx: QueryCtx, { row, marked }: HeldMan, positionsOf: Posit
   };
 }
 
-/** The match's goals as Sportmonks' newest live read sent them, none before any. */
-async function goalsOf(ctx: QueryCtx, fixtureCode: number): Promise<Infer<typeof goal>[]> {
+/** The match's goals as Sportmonks' newest live read sent them, each with the admin's answer laid over
+ *  it and what he can answer (`S07.18`); the winning goal only past full time (`fullTime`, `S07.11`).
+ *  None before any read. */
+async function goalsOf(ctx: QueryCtx, fixtureCode: number, fullTime: boolean, positionsOf: PositionsNow): Promise<Infer<typeof goal>[]> {
   const match = await readMatchOf(ctx, fixtureCode);
   if (match === null) return [];
   const sideOf = scoringSides(match.men);
+  const answers = await movedGoalsOf(ctx, fixtureCode);
+  const answered = fullTime ? goalsWithMoves(match.events, fixtureCode, answers) : [];
+  const winning = fullTime ? winningGoalOf(answered, (await winningGoalTickOf(ctx, fixtureCode))?.eventId ?? null) : null;
+  const winnerSide = winnerOf(answered);
+  const scorerOf = async (playerCode: number | null) => (playerCode === null ? null : { playerCode, name: await playerNameOf(ctx, playerCode) });
+  const pickOf = async ({ playerId }: { playerId: number }) => ({ playerCode: playerId, name: await playerNameOf(ctx, playerId), position: (await positionsOf(playerId))[0] ?? null });
   const goals = [];
   for (const event of match.events.filter(({ typeId }) => GOAL_TYPES.has(typeId))) {
-    const scorer = event.playerId === null ? null : { playerCode: event.playerId, name: await playerNameOf(ctx, event.playerId) };
-    goals.push({ eventId: event.id, minute: eventMinute(event), clubCode: sideOf(event), scorer, ownGoal: event.typeId === SM_EVENT_TYPE.ownGoal });
+    const sentOwnGoal = event.typeId === SM_EVENT_TYPE.ownGoal;
+    const laid = answeredScorer({ eventId: event.id, playerId: event.playerId, ownGoal: sentOwnGoal }, answers);
+    let answer = null;
+    if (!sentOwnGoal && event.playerId !== null) {
+      // Sportmonks' scorer among the men he can give it to, in the team sheet's order, so he can be picked back.
+      const onBy = new Set(menToPick(match, event, null).map(({ man }) => man.playerId));
+      const men = match.men.filter(({ playerId }) => onBy.has(playerId) || playerId === event.playerId);
+      const side = answered.find(({ eventId }) => eventId === event.id)?.side;
+      const canWin = fullTime && winnerSide !== null && side === winnerSide && !laid.ownGoal;
+      answer = { men: await Promise.all(men.map(pickOf)), otherMen: await Promise.all(menToPick(match, event, null, true).map(({ man }) => pickOf(man))), canWin };
+    }
+    goals.push({
+      eventId: event.id,
+      minute: eventMinute(event),
+      clubCode: sideOf(event),
+      scorer: await scorerOf(laid.playerId),
+      ownGoal: laid.ownGoal,
+      sportmonks: await scorerOf(event.playerId),
+      moved: answers.some((each) => each.eventId === event.id),
+      winner: winning?.eventId === event.id,
+      answer,
+    });
   }
   return goals;
 }

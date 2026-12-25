@@ -57,7 +57,21 @@ export const goalColumns = {
   minute: { short: "Goal", long: "Minute" },
   scorer: { short: "Scorer", long: "Scorer" },
   club: { short: "For", long: "Counts for" },
+  winner: { short: "Winner", long: "Winning goal" },
 } as const;
+
+/** The picked goal (#3967; S07.11, S07.18, S07.20; docs/design/approved/admin-matches/1440-goal.png). */
+export const goalTitle = (scorer: string, minute: string | null) => (minute === null ? `${scorer}'s goal` : `${scorer}'s goal, ${minute}`);
+/** A goal's button in the match's goals, its scorer first as it shows him (WCAG 2.5.3; S12.14). */
+export const pickGoalLabel = (scorer: string, minute: string | null) => `${goalTitle(scorer, minute)}: open it`;
+export const whoScoredWords = "Who scored it";
+export const sportmonksNote = "Sportmonks";
+export const ownGoalChoiceWords = "Own goal";
+/** The own goal's picker, the other side named: "Chelsea player". */
+export const ownGoalPickWords = (club: string) => `${club} player`;
+export const winningGoalWords = goalColumns.winner.long;
+export const giveBackWords = (scorer: string) => `Give it back to ${scorer}`;
+export { saveWords } from "../words";
 /** A goal's scorer, an own goal marked, or none where Sportmonks named nobody. */
 export const scorerWords = ({ scorer, ownGoal }: { scorer: { name: string } | null; ownGoal: boolean }) =>
   scorer === null ? noFigureWords : ownGoal ? `${scorer.name} ${ownGoalWords}` : scorer.name;

@@ -69,6 +69,10 @@ export function useLiveAdmin(): AdminSeam {
   const moveMatch = useMutation(api.gameweeks.matchMoves.move);
   const setMatchStat = useMutation(api.admin.matchStatEdits.setStat);
   const clearMatchStat = useMutation(api.admin.matchStatEdits.clearStat);
+  const moveGoal = useMutation(api.admin.matchStatEdits.moveGoal);
+  const makeOwnGoal = useMutation(api.admin.matchStatEdits.makeOwnGoal);
+  const giveGoalBack = useMutation(api.admin.matchStatEdits.giveGoalBack);
+  const tickWinningGoal = useMutation(api.admin.matchStatEdits.tickWinningGoal);
   const setDeadline = useMutation(api.admin.testMode.setDeadline);
   const nextDeadline = useMutation(api.admin.testMode.nextDeadline);
   const resetLeague = useMutation(api.admin.testMode.resetLeague);
@@ -106,6 +110,10 @@ export function useLiveAdmin(): AdminSeam {
       moveMatch: (fixtureCode, gameweek) => answerOf(() => moveMatch({ fixtureCode, gameweek }), "Moving a match", changeFailedWords),
       setMatchStat: (fixtureCode, playerCode, stat, value) => refusalOf(() => setMatchStat({ fixtureCode, playerCode, stat, value }), "Setting a match stat", changeFailedWords),
       clearMatchStat: (fixtureCode, playerCode, stat) => refusalOf(() => clearMatchStat({ fixtureCode, playerCode, stat }), "Clearing a match stat", changeFailedWords),
+      moveGoal: (fixtureCode, eventId, playerCode) => refusalOf(() => moveGoal({ fixtureCode, eventId, playerCode }), "Giving a goal to another man", changeFailedWords),
+      makeOwnGoal: (fixtureCode, eventId, playerCode) => refusalOf(() => makeOwnGoal({ fixtureCode, eventId, playerCode }), "Making a goal an own goal", changeFailedWords),
+      giveGoalBack: (fixtureCode, eventId) => refusalOf(() => giveGoalBack({ fixtureCode, eventId }), "Giving a goal back", changeFailedWords),
+      tickWinningGoal: (fixtureCode, eventId) => refusalOf(() => tickWinningGoal({ fixtureCode, eventId }), "Ticking the winning goal", changeFailedWords),
       setDeadline: (gameweek, deadline) => refusalOf(() => setDeadline({ gameweek, deadline }), "Setting a deadline", changeFailedWords),
       nextDeadline: () => answerOf(() => nextDeadline({}), "Moving on to the next deadline", changeFailedWords),
       resetLeague: (leagueId) => refusalOf(() => resetLeague({ leagueId }), "Resetting a league", changeFailedWords),
@@ -135,6 +143,10 @@ export function useLiveAdmin(): AdminSeam {
       moveMatch,
       setMatchStat,
       clearMatchStat,
+      moveGoal,
+      makeOwnGoal,
+      giveGoalBack,
+      tickWinningGoal,
     ],
   );
 }
