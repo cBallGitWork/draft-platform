@@ -4,7 +4,6 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { cardOpensAt } from "../../../convex/playerCard/cardPoints";
 import type { Change } from "../../shared/refusal";
 import { Loading, Panel, PanelNote, Problem, Status } from "../../ui/Panel";
-import { DESK_ACTION } from "../../draft/deskAction";
 import { playerCardPath } from "../../playerCard/paths";
 import { closeGlyph } from "../../shared/controls/words";
 import { useChange } from "../../shared/useChange";
@@ -102,7 +101,7 @@ export function ShortlistPanel({ leagueId, ownTeamName, seam }: { leagueId: Id<"
       )}
       {players !== undefined && players.length > 0 && draftNotOver && (
         <div className="flex justify-end border-t border-panel-rule px-3 py-1">
-          <button type="button" disabled={change.busy} onClick={() => void addAll()} className={`${DESK_ACTION} lg:min-h-bar-control`}>
+          <button type="button" disabled={change.busy} onClick={() => void addAll()} className="secondary-action lg:min-h-bar-control lg:px-2.5 lg:text-data">
             {addShortlistToQueueWords}
           </button>
         </div>

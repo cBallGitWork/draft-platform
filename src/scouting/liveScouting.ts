@@ -7,7 +7,7 @@ import { nextFixturesAt } from "../../convex/scouting/nextFixturesAt";
 import { listOf, withFirstRuns } from "../../convex/scouting/playersOrder";
 import { per90PanelOf } from "../../convex/scouting/per90Figures";
 import { mostFirst } from "../../convex/scouting/raceOrder";
-import { useAddShortlist } from "../draft/useAddShortlist";
+import { useAddShortlist } from "../draft/liveAddShortlist";
 import { listChangeFailedWords } from "../draft/words";
 import { liveClaims } from "../myTeam/claims/liveClaims";
 import { livePlayerCard } from "../playerCard/livePlayerCard";

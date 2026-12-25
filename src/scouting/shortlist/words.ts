@@ -27,7 +27,7 @@ export { playersCount as shortlistCountWords } from "../../shared/words";
 export { addToQueueWords };
 /** The whole list at once (S04.26), in the approved picture's words, and what it did. */
 export const addShortlistToQueueWords = "Add the whole shortlist to the queue";
-export { shortlistAddedWords } from "../../draft/words";
+export { shortlistAddedWords } from "../../shared/words";
 export const addToQueueNamedLabel = (name: string) => `${addToQueueWords}: ${name}`;
 export const queuedWords = (name: string) => `${name} is in your draft queue.`;
 

@@ -6,7 +6,7 @@ import { refusalOf } from "../shared/refusal";
 import { changeFailedWords as commissionerFailedWords } from "../shared/words";
 import type { CommissionerChanges, DraftChanges, DraftListChanges, DraftSeam } from "./seam";
 import { listChangeFailedWords, pickFailedWords, undoFailedWords } from "./words";
-import { useAddShortlist } from "./useAddShortlist";
+import { useAddShortlist } from "./liveAddShortlist";
 
 /** The draft room seam filled in by Convex. A refusal comes back as the server's own words
  *  (convex/draft/); any other failure is logged and said plainly. */
