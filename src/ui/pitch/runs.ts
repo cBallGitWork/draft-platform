@@ -49,7 +49,7 @@ export function runPath(run: Pick<RoleRun, "path">, cell: Cell, rows: RowLayout 
 }
 
 /** The arrowhead's length and half its width, in metres. */
-const ARROWHEAD = { length: 2.4, halfWidth: 1.3 } as const;
+const ARROWHEAD = { length: 1.2, halfWidth: 0.6 } as const;
 
 /** The arrowhead at the path's end, pointing along its last leg: its tip, then its two barbs. */
 export function arrowheadOf(path: readonly PitchPoint[]): PitchPoint[] {

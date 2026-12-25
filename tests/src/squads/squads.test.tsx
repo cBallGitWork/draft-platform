@@ -97,7 +97,7 @@ describe("each team's squad", () => {
       players: [teamPlayer(palmer, { positions: ["CAM", "W"], next: { opponent: ARSENAL, home: false }, seasonPoints: 63 }), teamPlayer(saka, { positions: ["W"], next: { opponent: CHELSEA, home: true } })],
     });
     const rows = within(await screen.findByRole("table", { name: squadTableLabel("Team 1") })).getAllByRole("row").slice(1);
-    expect(rows.map((row) => row.textContent)).toEqual(["AMWPalmer CHEARS (A)63", "WSaka ARSCHE (H)—"]);
+    expect(rows.map((row) => row.textContent)).toEqual(["AMWPalmer CHEARS (A)63", "WSaka ARSCHE (H)–"]);
     expect(inPanel("Team 1").getByText(`of ${SQUAD_MOST}`, { exact: false }).textContent).toBe(`2 of ${SQUAD_MOST}`);
   });
 

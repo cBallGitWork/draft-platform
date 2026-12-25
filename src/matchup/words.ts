@@ -149,7 +149,7 @@ export { commentaryDelayedWords, livePointsDelayedWords, noCommentaryWords, VIDI
 export const unreadCommentaryWords = (reason: string) => `The commentary can't be shown: ${reason}.`;
 /** Its head row over the lines, and each team's column of what a line is worth to its men (the
  *  approved picture's "Commentary", "Saka P", "Kroos C"): a team's first word and the first
- *  letter of its second, read out in full beside each figure. */
+ *  letter of its second as a capital, so it never reads as a word cut short, read out in full beside each figure. */
 export const commentaryColumnWords = "Commentary";
 /** The column before it, each line's minute in its own cell (the approved picture's "Min", "67'",
  *  "~61'", "45+1'", "KO", "FT"). */
@@ -183,7 +183,7 @@ export const fullTimeMen = (text: string): { score: string; men: { name: string;
 };
 export const columnHeadWords = (teamName: string) => {
   const [first = "", second] = teamName.trim().split(/\s+/);
-  return second === undefined ? first : `${first} ${[...second][0]}`;
+  return second === undefined ? first : `${first} ${[...second][0].toUpperCase()}`;
 };
 /** The centre column's tabs (spec/10 S10.14, S10.15; the approved 1440-stats picture). */
 export const STATS_TITLE = "Stats";

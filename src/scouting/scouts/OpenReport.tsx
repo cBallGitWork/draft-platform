@@ -5,7 +5,7 @@ import { ScoutAction } from "./ScoutAction";
 import { ShortlistAction } from "../shortlist/ShortlistAction";
 import { useEscapeCloses } from "../../shared/useEscapeCloses";
 import { useMinute } from "../../shared/useMinute";
-import { CloseButton, Panel, PANEL_ACTIONS } from "../../ui/Panel";
+import { CLOSE_ON_PLATE, CloseButton, Panel, PANEL_ACTIONS } from "../../ui/Panel";
 import { BestRole } from "../BestRole";
 import { PlayerTitle } from "../PlayerTitle";
 import type { ListedPlayer } from "../seam";
@@ -53,7 +53,7 @@ export function OpenReport({
           </PlayerTitle>
         )
       }
-      aside={<CloseButton label={closeReportLabel} close={close} className="font-bold lg:min-h-0" />}
+      aside={<CloseButton label={closeReportLabel} close={close} className={CLOSE_ON_PLATE} />}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-panel-rule px-3 py-2">
         {showsStars && (

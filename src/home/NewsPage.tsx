@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
@@ -35,7 +35,7 @@ import {
   swapWords,
   teamFilterLabel,
   tradedNames,
-  tradeTeamsWords,
+  tradeTeamsAndWords,
   whenWords,
 } from "./words";
 
@@ -205,7 +205,7 @@ function OlderPage({ before, depth, shared }: { before: NonNullable<LeagueNews["
 /** One move on one line; a press anywhere on it opens its detail. */
 function MoveRow({ move, shared }: { move: NewsMove; shared: Shared }) {
   const current = shared.selected === keyOf(move);
-  const open = (words: string) => (
+  const open = (words: ReactNode) => (
     <button type="button" aria-pressed={current} onClick={() => shared.select(move)} className="min-h-tap min-w-tap text-left align-middle font-semibold after:absolute after:inset-0 lg:min-h-row">
       {words}
     </button>
@@ -219,7 +219,11 @@ function MoveRow({ move, shared }: { move: NewsMove; shared: Shared }) {
       {move.kind === "tradeMade" ? (
         <>
           <th scope="row" colSpan={TRADE_COLUMNS.length} className={CELL}>
-            {open(tradeTeamsWords(move.teamName, move.otherTeamName))}
+            {open(
+              <>
+                {move.teamName} <span className="font-normal">{tradeTeamsAndWords}</span> {move.otherTeamName}
+              </>,
+            )}
           </th>
           <td className={`${cellClasses("note")} text-soft`}>{swapWords(move)}</td>
         </>

@@ -12,7 +12,7 @@ import { Per90Figures } from "./Per90Figures";
 import { PointsFigure } from "../ui/PointsFigure";
 import { WaiverAction } from "../playerCard/WaiverAction";
 import { playerCardPath } from "../playerCard/paths";
-import { CloseButton, Panel } from "../ui/Panel";
+import { CLOSE_ON_PLATE, CloseButton, Panel } from "../ui/Panel";
 import { BestRole } from "./BestRole";
 import { PlayerTitle } from "./PlayerTitle";
 import type { ListedPlayer, Period, ScoutingSeam } from "./seam";
@@ -129,7 +129,7 @@ export function SelectedPlayer({
     </>
   );
   return (
-    <Panel title={title} aside={<CloseButton label={closePanelLabel} close={close} className="font-bold lg:min-h-0" />}>
+    <Panel title={title} aside={<CloseButton label={closePanelLabel} close={close} className={CLOSE_ON_PLATE} />}>
       <dl>
         <div className={FACT_ROW}>
           <dt className="text-soft">{panelSeasonPointsWords}</dt>

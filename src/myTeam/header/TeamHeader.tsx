@@ -210,7 +210,7 @@ function OpponentLink({ game, teamId }: { game: TeamGame; teamId: Standing["team
   return (
     <Link {...matchupLink(teamId, game.gameweek, game.game)} className="inline-flex min-h-tap items-center gap-1 display-face one-ink:text-inherit lg:min-h-0">
       {name}
-      <NextGlyph />
+      <NextGlyph arrow />
     </Link>
   );
 }

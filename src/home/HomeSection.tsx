@@ -12,14 +12,14 @@ export function HomeSection({ league, gameweek = null, children }: { league: Lea
       {league.name}
       {/* Said again in the strip's first box, so read once. */}
       {gameweek !== null && (
-        <span aria-hidden="true" className="ml-4 font-sans text-lead font-normal">
+        <span aria-hidden="true" className="ml-4 text-lead font-normal text-soft">
           {gameweekShort(gameweek)}
         </span>
       )}
     </>
   );
   return (
-    <PageSection title={title} className={PAGE_STACK}>
+    <PageSection small title={title} className={PAGE_STACK}>
       {children}
     </PageSection>
   );

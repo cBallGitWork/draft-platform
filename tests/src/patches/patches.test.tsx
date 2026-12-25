@@ -66,20 +66,11 @@ describe("the banner", () => {
     expect(app.path()).toBe(PATCH_NOTES_PATH);
   });
 
-  it("#356 Done: Dismiss asks to dismiss that patch's banner", async () => {
+  it("#356 Done: its cross asks to dismiss that patch's banner", async () => {
     const app = openApp(TABLE_PATH, manager, { patches: { banner: WAITING } });
     await banner();
     await userEvent.click(screen.getByRole("button", { name: dismissWords }));
     expect(app.patches.dismiss).toHaveBeenCalledWith(WAITING.versionId);
-  });
-
-  // Dismiss is a button drawn as a link (plate.md, Colour roles: link). Its underline under the
-  // pointer and with focus is CSS (src/styles.css), which jsdom doesn't apply, so only the class is
-  // checked here; the screenshots check the look.
-  it("draws Dismiss as a link", async () => {
-    openApp(TABLE_PATH, manager, { patches: { banner: WAITING } });
-    await banner();
-    expect(screen.getByRole("button", { name: dismissWords }).classList).toContain("link-look");
   });
 
   it("a refused dismissal says why", async () => {

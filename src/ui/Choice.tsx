@@ -28,7 +28,8 @@ export function Choice<Option extends string>({
   /** True where the keys sit on a panel's title plate (the approved Squad and History pictures): on
    *  the desk they are the plate's height, so it stays as tall as the panel's beside it. */
   onPlate?: boolean;
-  /** True where the keys stand in the Tactics toolbar: on the desk they are its buttons' 32px. */
+  /** True where the keys stand in a toolbar (Tactics) or a panel's own row (Home's Mail): on the
+   *  desk they are the 32px its picture draws. */
   inToolbar?: boolean;
 }) {
   const labelId = `${name}-label`;

@@ -43,6 +43,8 @@ export function AppFrame({
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const section = sectionAt(pathname);
   const inPlate = section?.tabsInPlate === true;
+  /** Under a title plate with its tabs below it, the banner sits between the two. */
+  const underPlate = section !== undefined && section.tabs.length > 0 && !inPlate;
   const tabs = section && section.tabs.length > 0 ? <SectionTabs tabs={section.tabs} inPlate={inPlate} pendingClaims={topBar.pendingClaims ?? 0} /> : null;
 
   return (
@@ -70,8 +72,8 @@ export function AppFrame({
         <SignOut onSignOut={onSignOut} className={TOP_BAR_LINK} />
       </header>
       <main className={PAGE_MAIN}>
-        {banner}
-        <PageTabsProvider held={tabs && { tabs, inPlate }}>
+        {!underPlate && banner}
+        <PageTabsProvider held={tabs && { tabs, inPlate, banner: underPlate ? banner : undefined }}>
           <Outlet />
         </PageTabsProvider>
       </main>

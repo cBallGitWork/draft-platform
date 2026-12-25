@@ -6,10 +6,11 @@ import { ascendingGlyph, columnHeadName, descendingGlyph, sortByLabel } from "..
 /** A column's cells left off a phone, which has no room for them (#424). */
 export const DESK_ONLY_CELL = "hidden sm:table-cell";
 
-/** A data table's cell classes: words on the left, figures on the right, and the desk-only columns
+/** A data table's cell classes: words on the left, figures on the right, the first and last in line
+ *  with the plate's title over them (every approved picture), and the desk-only columns
  *  hidden on a phone. A head and the cells under it share them. */
 export const cellClassOf = (left: boolean, deskOnly = false) =>
-  `px-2 align-middle ${left ? "text-left" : "text-right"}${deskOnly ? ` ${DESK_ONLY_CELL}` : ""}`;
+  `px-2 align-middle first:pl-3 last:pr-3 ${left ? "text-left" : "text-right"}${deskOnly ? ` ${DESK_ONLY_CELL}` : ""}`;
 
 /** The column sorted by, picked out down the table (Scouting's approved pictures): its head a shade
  *  lighter, and its cells lit. */

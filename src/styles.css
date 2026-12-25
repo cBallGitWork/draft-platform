@@ -183,6 +183,8 @@
   /* The matchup's three columns, and its head's over them: a side, the centre, a side (approved/matchup) */
   --grid-template-columns-matchup: minmax(0, 59fr) minmax(0, 56fr) minmax(0, 59fr);
   --grid-template-columns-dated-row: auto minmax(0, 1fr);
+  --grid-template-columns-squad-news: 1.125rem 6rem minmax(0, 1fr); /* his mark, his name, what is wrong (approved/home) */
+  --grid-template-columns-cup: repeat(3, 16.25rem); /* the bracket's rounds (approved/table/1440-cup.png) */
   --grid-template-columns-home: minmax(0, 1fr) minmax(0, 2.1fr) minmax(0, 1fr);
   --grid-template-columns-card: 18.75rem minmax(0, 1fr) 21.25rem;
   /* Sign in beside its Invite only panel (approved/sign-in/1440.png) */
@@ -262,6 +264,8 @@
   /* the formation window's tile names, and its preview's title (the approved formation window) */
   --text-tile: 14px;
   --text-tile--line-height: 20px;
+  --text-league: 17px; /* the league's name on Home's plate (approved/home) */
+  --text-league--line-height: 24px;
   --text-heading: 20px;
   --text-heading--line-height: 24px;
   --text-title: 26px;
@@ -286,6 +290,7 @@
   --shadow-subtab-active: inset 0 -2px 0 var(--color-derived);
   /* the current one of a list (plate.md, Marks) */
   --shadow-current-edge: inset 3px 0 0 var(--color-derived);
+  --shadow-current-day: var(--shadow-current-edge), var(--shadow-panel-top); /* today in the calendar */
   /* the alert strip's orange edge */
   --shadow-event-edge: inset 3px 0 0 var(--color-event);
   /* the draft room's "On the clock" when it is the reader's turn: it needs him (approved draft-room) */

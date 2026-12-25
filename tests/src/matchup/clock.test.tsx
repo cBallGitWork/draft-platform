@@ -30,7 +30,7 @@ describe("his match's clock", () => {
     expect(lineupRows(TEAM)).toEqual([
       `Coyle, CM ${roleOf("midfield").name}, 2, ${statusLabels.playing} 46'`,
       `Phillips, GK ${roleOf("goalkeeper").name}, 0, ${statusLabels.playing} 67'`,
-      `Pandur, —, ${statusLabels.playing} ${liveWords}, ${notCountingLabel}`,
+      `Pandur, –, ${statusLabels.playing} ${liveWords}, ${notCountingLabel}`,
     ]);
     // On his shirt, the clock alone.
     expect(screen.getByText("67'")).toBeTruthy();

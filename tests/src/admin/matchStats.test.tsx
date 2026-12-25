@@ -79,7 +79,7 @@ describe("a played match on the Matches tab", () => {
     expect(panel.getByRole("table", { name: "Fulham" }).textContent).toContain("CMRaúl Jiménez9000");
     await userEvent.click(within(panel.getByRole("group", { name: clubTabsLabel })).getByRole("button", { name: /Burnley/ }));
     const rows = panel.getByRole("table", { name: "Burnley" }).querySelectorAll("tbody tr");
-    expect(rows[0].textContent).toBe("—Lyle FosterNo stats781—");
+    expect(rows[0].textContent).toBe("–Lyle FosterNo stats781–");
     expect(rows[1].textContent).toBe("FBKyle WalkerTo check7100");
   });
 

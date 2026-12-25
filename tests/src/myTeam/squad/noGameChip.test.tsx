@@ -28,7 +28,7 @@ describe("a man with no game", () => {
       within(within(scope).getByRole("listitem", { name: elevenPlayerLabel(name, points) })).queryByTitle(noGameWords);
     expect(marked(pitch, "Saka", "42")).toBeTruthy();
     expect(marked(pitch, "Raya", "42")).toBeNull();
-    expect(marked(screen.getByRole("list", { name: elevenBenchLabel }), "Palmer", "—")).toBeTruthy();
+    expect(marked(screen.getByRole("list", { name: elevenBenchLabel }), "Palmer", "–")).toBeTruthy();
   });
 
   it("S05.57: shows his injury instead when he is out too", async () => {

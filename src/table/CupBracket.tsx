@@ -12,7 +12,7 @@ const TIES = [4, 2, 1] as const;
 export function CupBracket() {
   return (
     <Panel title={CUP_TITLE} aside={<span className="text-soft">{cupTeamsWords}</span>}>
-      <div className="grid grid-cols-3 gap-6 p-6">
+      <div className="grid grid-cols-3 justify-between gap-6 p-6 lg:grid-cols-cup lg:px-10 lg:pt-3 lg:pb-4">
         {cupRounds.map((round, index) => (
           <section key={round} aria-label={round} className="flex flex-col">
             <h3 className="pb-1">{round}</h3>

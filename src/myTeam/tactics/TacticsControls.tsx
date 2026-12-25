@@ -129,7 +129,7 @@ export function TacticsToolbar({
         <Choice inToolbar label={presetLabel} name={FORMATION_KEYS_NAME} options={keyed} words={(name) => name} chosen={inUse} onChoose={onPreset} />
         <button type="button" aria-expanded={windowOpen} onClick={onAllFormations} className={`${TOOLBAR_BUTTON} gap-1`}>
           {allFormationsWords}
-          <NextGlyph />
+          <NextGlyph arrow />
         </button>
         {SIDES.map((side) => (
           <InstructionPicker key={side} side={side} offered={offeredOn(side, cells, instructions)} picked={picked[side]} points={points} onPick={onInstruction} />

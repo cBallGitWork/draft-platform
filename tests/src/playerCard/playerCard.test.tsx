@@ -193,7 +193,7 @@ describe("the card", () => {
     const [next] = fixtures.getAllByRole("listitem");
 
     expect(next.textContent).toContain(gameweekShort(10));
-    // From his club's side, its fill waiting for fixture difficulty.
+    // From his club's side, its fill green until the odds are read.
     expect(within(next).getByRole("img", { name: `${COVENTRY.shortName} (A) ${difficultyNotRatedWords}` }).textContent).toBe(`${COVENTRY.shortName} (A)`);
   });
 
