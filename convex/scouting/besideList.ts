@@ -4,13 +4,13 @@ import { AVAILABILITIES } from "../availability/availabilities";
 import { heldGameweeksSeason } from "../gameweeks/seasonGameweeks";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { memberOf } from "../shared/leagueAccess";
-import { availabilityFrom, flagFrom, playerFlagShape, UNFLAGGED } from "../shared/playerAvailability";
-import { clubsByCode, currentClubs, isCurrent, playerByCode } from "../football/clubs/players";
+import { availabilityFrom, chipFlagFrom, chipFlagShape, clubsPlayingNext, flagFrom, UNFLAGGED } from "../shared/playerAvailability";
+import { clubsByCode, currentClubs, currentPlayersAt, isCurrent, playerByCode } from "../football/clubs/players";
 import { nextFixture, nextFixturesOf } from "../squads/teamSquad";
 import { LISTED_PLAYERS_MOST } from "./playersList";
 
 // What Scouting's list shows beside each player's figures (its approved picture): his club's next
-// matches, whether he is out or doubtful, and, on the title plate, how far into the season the
+// matches, whether he is out, doubtful or has no game, and, on the title plate, how far into the season the
 // figures go. Each is asked for once, never with a page, a filter or a sort, and apart from the
 // list itself, so a kickoff passing or a man's injury never sends the whole list again.
 
@@ -49,11 +49,11 @@ export const clubs = query({
   },
 });
 
-const flaggedPlayer = playerFlagShape.extend({ playerCode: v.number() });
+const flaggedPlayer = chipFlagShape.extend({ playerCode: v.number() });
 const FLAGS = AVAILABILITIES.filter((each) => each !== UNFLAGGED);
 
-/** Every current player who is out or doubtful, by the admin's setting over the feed's: only they
- *  are read, off the index, never every player. */
+/** Every current player who is out or doubtful, by the admin's setting over the feed's, or has no
+ *  game (S05.57): only they are read, off the index and by club, never every player. */
 export const flagged = query({
   args: { leagueId: v.id("leagues") },
   returns: v.array(flaggedPlayer),
@@ -77,9 +77,18 @@ export const flagged = query({
     const read = new Set(byFeed.map(({ code }) => code));
     // One the admin has ruled out himself, whom the feed says can play.
     const byAdmin = await Promise.all([...settings.keys()].filter((code) => !read.has(code)).map((code) => playerByCode(ctx, code)));
-    return [...byFeed, ...byAdmin.filter((player) => player !== null)]
+    const flaggedRead = [...byFeed, ...byAdmin.filter((player) => player !== null)];
+    // Every man at a club with no match in the gameweek still to play, who has no game if he can play.
+    const clubsPlaying = await clubsPlayingNext(ctx);
+    const idle = clubsPlaying === null ? [] : (await currentClubs(ctx)).filter(({ code }) => !clubsPlaying.has(code));
+    const listed = new Set(flaggedRead.map(({ code }) => code));
+    const atIdleClubs = (await Promise.all(idle.map(({ code }) => currentPlayersAt(ctx, code)))).flat().filter(({ code }) => !listed.has(code));
+    return [...flaggedRead, ...atIdleClubs]
       .filter(isCurrent)
-      .map((player) => ({ playerCode: player.code, ...flagFrom(player, availabilityFrom(player, settings.get(player.code) ?? null)) }))
-      .filter((flag) => flag.availability !== UNFLAGGED);
+      .map((player) => ({
+        playerCode: player.code,
+        ...chipFlagFrom(flagFrom(player, availabilityFrom(player, settings.get(player.code) ?? null)), player.clubCode, clubsPlaying),
+      }))
+      .filter((flag) => flag.availability !== UNFLAGGED || flag.noGame);
   },
 });

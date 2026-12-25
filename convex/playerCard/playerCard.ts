@@ -14,7 +14,7 @@ import { siteScoringAt, siteVersionByGameweek } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { premierLeagueOnly } from "../shared/competitions";
 import { memberOf } from "../shared/leagueAccess";
-import { flagOf, playerFlagShape } from "../shared/playerAvailability";
+import { chipFlagOf, chipFlagShape, clubsPlayingNext } from "../shared/playerAvailability";
 import { clubsByCode, hasLeft, playerByCode, type Clubs } from "../football/clubs/players";
 import { showPlayerPhotos } from "../admin/platformSettings";
 import { ownerOf, placeOf } from "../squads/squadPlace";
@@ -120,8 +120,8 @@ const playerCard = v.object({
   ownerTeamName: v.union(v.string(), v.null()),
   /** That team's id, which his owner's name opens (#1027), or null for a free agent. */
   ownerTeamId: v.union(v.id("teams"), v.null()),
-  /** Whether he can play, and why not (spec/06, Availability; S12.2). */
-  ...playerFlagShape.fields,
+  /** Whether he can play, and why not (spec/06, Availability; S12.2), and whether he has no game. */
+  ...chipFlagShape.fields,
   /** This season's matches he was in, newest first. */
   matches: v.array(playedMatch),
   /** His club's matches postponed and waiting for a new date, each keeping its row in the game log
@@ -167,7 +167,7 @@ export const card = query({
       pricedAt,
       ownerTeamName: owner?.name ?? null,
       ownerTeamId: owner?._id ?? null,
-      ...(await flagOf(ctx, player)),
+      ...(await chipFlagOf(ctx, player, await clubsPlayingNext(ctx))),
       matches: await seasonMatches(ctx, league, player, positions, clubs, line),
       postponed: await postponedFixtures(ctx, player.clubCode, clubs),
       categories: logCategories(await siteScoringAt(ctx, now), pricedAt, line),

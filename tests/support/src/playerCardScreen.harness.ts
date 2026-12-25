@@ -92,6 +92,7 @@ export const SAKA: PlayerCard = {
   ownerTeamId: SAKA_POTATOES,
   availability: "out",
   availabilityReason: "Hamstring Injury - Expected back 22 Nov",
+  noGame: false,
   matches: [NOT_ARRIVED, PRICED],
   postponed: [],
   categories: LOG_CATEGORIES,

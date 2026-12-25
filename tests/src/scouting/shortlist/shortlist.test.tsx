@@ -147,6 +147,7 @@ const card = (code: number, name: string, gone = false): PlayerCard => ({
   ownerTeamId: null,
   availability: "available",
   availabilityReason: null,
+  noGame: false,
   matches: [],
   postponed: [],
   categories: [],

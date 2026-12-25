@@ -44,6 +44,7 @@ export const SAKA: Row = {
   stats: { ...NO_STATS, appearances: 8, minutes: 590, goals: 3, assists: 4, cleanSheets: 3, yellowCards: 1 },
   availability: "available",
   availabilityReason: null,
+  noGame: false,
   notPlaying: false,
 };
 export const PALMER: Row = {
@@ -86,6 +87,7 @@ const memberOf = ({ code, name, club, positions, number, notPlaying }: Row): Squ
   stars: [],
   availability: "available",
   availabilityReason: null,
+  noGame: false,
   notPlaying,
 });
 

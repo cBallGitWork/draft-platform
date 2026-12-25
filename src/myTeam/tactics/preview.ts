@@ -15,7 +15,7 @@ import { CLUB_COLOURS } from "../../../convex/football/clubs/clubColours";
 import { areasOf, cellsOf, LANES, type Cell } from "../../../convex/lineup/pitch";
 import { everyRoleOf } from "../../../convex/lineup/roles";
 import { NO_DATA, UNSURE, type RoleStars } from "../../../convex/stars/starsShape";
-import type { PlayerFlag } from "../../../convex/shared/playerAvailability";
+import type { ChipFlag } from "../../../convex/shared/playerAvailability";
 import type { Position } from "../../../convex/positions/positionTables";
 import { classicFormationsOf, FIRST_RULES, instructionsOf } from "../../../convex/rules/firstRules";
 import { keptOrSwitched } from "../../../convex/lineup/instructions";
@@ -92,17 +92,18 @@ function previewStars(playerCode: number, positions: readonly Position[]): RoleS
   }));
 }
 
-const AVAILABLE: PlayerFlag = { availability: "available", availabilityReason: null };
-/** Two of them flagged, made up: Saka, a starter the admin has doubtful, and Watkins, on the bench,
- *  out as Sportmonks says it. */
-const FLAGS = new Map<number, PlayerFlag>([
-  [1, { availability: "doubtful", availabilityReason: "Hamstring Injury" }],
-  [PREVIEW_UNPLAYED, { availability: "out", availabilityReason: "Knee Injury - Expected back 22 Nov" }],
+const AVAILABLE: ChipFlag = { availability: "available", availabilityReason: null, noGame: false };
+/** Three of them flagged, made up: Saka, a starter the admin has doubtful, Watkins, on the bench,
+ *  out as Sportmonks says it, and Mbeumo, on the bench, with no game (S05.57). */
+const FLAGS = new Map<number, ChipFlag>([
+  [1, { availability: "doubtful", availabilityReason: "Hamstring Injury", noGame: false }],
+  [PREVIEW_UNPLAYED, { availability: "out", availabilityReason: "Knee Injury - Expected back 22 Nov", noGame: false }],
+  [17, { ...AVAILABLE, noGame: true }],
 ]);
 /** The first lineup's starters, in the pitch's order, for League home's preview. */
 export const previewStarterCodes = PLAYERS.flatMap(([playerCode, , , , cell]) => (cell === null ? [] : [playerCode]));
-/** Whether a preview player can play, and why not, the same on every screen. */
-export const previewFlagOf = (playerCode: number): PlayerFlag => FLAGS.get(playerCode) ?? AVAILABLE;
+/** Whether a preview player can play, and why not, or has no game, the same on every screen. */
+export const previewFlagOf = (playerCode: number): ChipFlag => FLAGS.get(playerCode) ?? AVAILABLE;
 
 // Squad numbers are made up too: each player wears his place in the list, Watkins none yet (#13).
 const squad = PLAYERS.map(([playerCode, name, clubShortName, positions], index) => ({
