@@ -8,7 +8,7 @@ import { AREA_PLAYER_WORDS, AREA_WORDS } from "../../convex/lineup/pitchWords";
 import type { Position } from "../../convex/positions/positionTables";
 import type { TradedSide } from "../../convex/schema";
 import { UNREAD_COUNTED } from "../../convex/mail/mailLimits";
-import { LOCALE } from "../../convex/shared/moments";
+import { andListWords, LOCALE } from "../../convex/shared/moments";
 import { countInWords, figureWords } from "../../convex/shared/numberWords";
 import type { SquadWarning } from "../../convex/squads/squads";
 import { FEWEST_TO_DRAW } from "../../convex/table/roundRobin";
@@ -41,6 +41,13 @@ export const POSITION_NAMES: Record<Position, string> = {
   SS: "Second striker",
   ST: "Striker",
 };
+
+/** What a role rewards and costs, in words, never figures (Craig, 2 Dec 2026): "Rewards tackles
+ *  won and interceptions; costs dribbled past", on Tactics and in the Guide alike. */
+export function roleStatsWords({ rewards, costs }: { rewards: readonly string[]; costs: readonly string[] }): string {
+  const listed = (stats: readonly string[]) => andListWords(stats.map((stat) => stat.toLowerCase()));
+  return `Rewards ${listed(rewards)}; costs ${listed(costs)}`;
+}
 
 /** What a screen says when a change or a read failed for any reason but the server's refusal (src/shared/refusal.ts):
  *  `outcome` is what that left, such as "nothing changed", in small letters as the preview says it mid-sentence. */
