@@ -92,7 +92,8 @@ function Side({ leagueId, fixtureCode, label, men }: { leagueId: Id<"leagues">; 
 }
 
 /** Each of his squad's players out or doubtful, his mark first and the feed's reason where it sends
- *  one (S12.8), then each with no game (S12.61); a name opens his card. The words beside it say what the mark does, so it is drawn only. */
+ *  one (S12.8), then each with no game (S12.61); a name opens his card. The words beside it say
+ *  what the mark does, so it is drawn only. */
 export function SquadNewsPanel({ leagueId, news }: { leagueId: Id<"leagues">; news: Yours["squadNews"] }) {
   return (
     <FoldingPanel title={SQUAD_NEWS_TITLE}>

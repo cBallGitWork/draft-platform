@@ -18,8 +18,8 @@ import { homeRunTimesOf, runState, runTimes } from "../waivers/waiverClock";
 // League home's panels on the reader's own team (#1976; Craig, 13 Nov 2026, on #1976): the deadline
 // strip's Your lineup and Claims close, Your squad news, and the Premier League's gameweek with his
 // players and his opponent's. Your squad news is each player out or doubtful, with the feed's reason
-// where it sends one (S12.8), then each with no game (S12.61), and Your lineup each starter who is, by his availability, as the auto
-// team and the deadline letter judge him.
+// where it sends one (S12.8), then each with no game (S12.61), and Your lineup each starter who is,
+// by his availability, as the auto team and the deadline letter judge him.
 
 /** A player who is out or doubtful. */
 const flaggedPlayer = v.object({
