@@ -8,7 +8,7 @@
 // convex/playerCard/cardPoints.ts re-exports it.
 
 import { LINE_CELL, ALL_CELLS, playsCell, positionOfSlot, SLOT_POSITIONS, type Cell, type SlotPosition } from "../lineup/pitch";
-import { POSITIONS, positionRank, type LeaguePosition, type Position } from "../positions/positionTables";
+import { ourPositions, POSITIONS, positionRank, type LeaguePosition, type Position } from "../positions/positionTables";
 import { scoreMatch, type MatchPoints } from "../scoring/scoring";
 import { inTenths, type MatchStats } from "../scoring/values";
 import { statColumnOf } from "../scoring/categories";
@@ -135,7 +135,7 @@ export function cardOpensAt(positions: readonly Position[]): Position | null;
 export function cardOpensAt(positions: readonly LeaguePosition[]): LeaguePosition | null;
 export function cardOpensAt(positions: readonly LeaguePosition[]): LeaguePosition | null {
   // One of one opens at it: only a player of several of our positions, never a line, has a first priced one to find.
-  return positions.length > 1 ? (cardPositions(positions as readonly Position[])[0] ?? positions[0]!) : (positions[0] ?? null);
+  return positions.length > 1 ? (cardPositions(ourPositions(positions))[0] ?? positions[0]!) : (positions[0] ?? null);
 }
 
 /** Whether `rule` gives points at `position` at all: a value, a count's points or a band that isn't

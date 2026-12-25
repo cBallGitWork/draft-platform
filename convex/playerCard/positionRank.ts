@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
 import { slotPosition } from "../lineup/pitchShape";
 import { cardLinesIn } from "../positions/playerLines";
-import { leaguePositions, type LeaguePosition, type Position } from "../positions/positionTables";
+import { leaguePositions, ourPositions, type LeaguePosition } from "../positions/positionTables";
 import { line } from "../schema";
 import { positionListFrom } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
@@ -47,7 +47,7 @@ export const atPosition = query({
         const at = await lineOf(code);
         const shown: readonly LeaguePosition[] = leaguePositions(positionListFrom(positions, how), at);
         // A classic league totals him by his line alone (`S22.19`), so pointsOf reads no position there.
-        return shown.includes(position) ? [{ code, points: pointsOf(code, at === undefined ? [position as Position] : [], at) }] : [];
+        return shown.includes(position) ? [{ code, points: pointsOf(code, at === undefined ? ourPositions([position]) : [], at) }] : [];
       }),
     );
     const points = playing.flat();
