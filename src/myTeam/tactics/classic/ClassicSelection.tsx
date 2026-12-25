@@ -65,8 +65,9 @@ export function ClassicSelection({
           <th scope="rowgroup" colSpan={COLUMNS.length - DESK_ONLY.length} className="px-2 text-left font-bold">
             {BENCH_TITLE} <span className="font-normal text-soft">{benchOrderWords}</span>
           </th>
+          {/* It fills the row under Season on the desk, so it takes no width of its own. */}
           {DESK_ONLY.map((column) => (
-            <td key={column} className={cellClasses(column)} />
+            <td key={column} className={cellClassOf(true, true)} />
           ))}
         </tr>
         {draft.bench.length === 0 ? (
