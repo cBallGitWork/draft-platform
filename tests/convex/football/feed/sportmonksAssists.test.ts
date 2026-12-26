@@ -19,8 +19,8 @@ const GOAL_ID = 900;
 /** The men of an example: a name, his side, and his assists stat where he has one. */
 type Man = [id: number, name: string, side: number, assists?: number];
 
-function match(men: Man[], teams: [string, string], goal: Partial<SportmonksEvent>, lines: [minute: number, text: string, goal?: boolean][]): AssistMatchRead {
-  const comments = lines.map(([minute, comment, isGoal], order): SportmonksComment => ({ id: 1000 - order, comment, minute, extraMinute: null, isGoal: isGoal === true, order }));
+function match(men: Man[], teams: [string, string], goal: Partial<SportmonksEvent>, lines: [minute: number, text: string, goal?: boolean, id?: number][]): AssistMatchRead {
+  const comments = lines.map(([minute, comment, isGoal, id], order): SportmonksComment => ({ id: id ?? 1000 + order, comment, minute, extraMinute: null, isGoal: isGoal === true, order }));
   return {
     events: [{ id: GOAL_ID, typeId: SM_EVENT_TYPE.goal, minute: 0, extraMinute: null, teamId: HOME, playerId: null, relatedPlayerId: null, result: "1-0", info: null, addition: null, ...goal }],
     comments,
@@ -88,6 +88,58 @@ describe("spec/24's assist rules, one example each", () => {
       [88, "Attempt missed. Harvey Barnes (Newcastle) right footed shot from the left side of the box."],
     ]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.rebound, settled: false });
+  });
+
+  describe("a scramble Sportmonks posts under its goal line (S24.4, S24.8)", () => {
+    test("goes to the last shot of it (Solanke, not Kudus, for Maddison, Spurs v Bournemouth, 26 Dec 2026)", () => {
+      const read = match([[10, "James Maddison", HOME], [11, "Mohammed Kudus", HOME], [12, "Dominic Solanke", HOME], [20, "Pedro Porro", HOME]], ["Tottenham Hotspur", "AFC Bournemouth"], { minute: 12, playerId: 10 }, [
+        [11, "Bournemouth wins a corner after Pedro Porro concedes.", false, 566],
+        [12, "Goal! Tottenham Hotspur lead Bournemouth 1-0. James Maddison scores for Tottenham Hotspur with a right-footed shot from the center of the box into the bottom right corner.", true, 614],
+        [12, "Attempt blocked. Mohammed Kudus from Tottenham Hotspur has a left-footed shot from outside the box that is blocked.", false, 615],
+        [12, "Dominic Solanke's right-footed shot from the center of the box is blocked.", false, 620],
+        [14, "Pedro Porro of Tottenham Hotspur commits a foul.", false, 660],
+      ]);
+      expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 12, rule: ASSIST_RULE.rebound, settled: false });
+    });
+
+    test("leaves out a shot posted with the next minute's lines, which came after the goal (Mbeumo, not Mainoo, for Fernandes, gameweek 2)", () => {
+      const read = match([[10, "Bruno Fernandes", HOME], [11, "Bryan Mbeumo", HOME], [12, "Kobbie Mainoo", HOME]], ["Manchester United", "Ipswich Town"], { minute: 68, playerId: 10 }, [
+        [68, "Goal! Bruno Fernandes scores for Manchester United with a right-footed shot from the center of the box into the bottom right corner.", true, 545],
+        [68, "Attempt blocked. Bryan Mbeumo from Manchester United has a left-footed shot from the center of the box that is blocked.", false, 547],
+        [68, "Kobbie Mainoo from Manchester United has a right-footed shot from outside the box, but it is blocked.", false, 581],
+        [69, "Attempt missed. Bruno Fernandes from Manchester United takes a right-footed shot from over 35 yards.", false, 582],
+      ]);
+      expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.rebound, settled: false });
+    });
+
+    const scramble = (...under: string[]) =>
+      only(match([[10, "Kevin Nisbet", HOME], [11, "Findlay Marshall", HOME]], ["Aberdeen", "Dundee"], { minute: 51, playerId: 10 }, [[51, "Goal! Kevin Nisbet scores, making it 2-0.", true], ...under.map((text): [number, string] => [51, text])]));
+    const HIS_OWN = "Kevin Nisbet takes a right-footed shot, but it hits the post.";
+    const HIS_MATES = "Findlay Marshall's left-footed shot is saved.";
+    const SCORED = "Kevin Nisbet takes a shot with his head and scores a goal.";
+
+    test("goes to a team-mate's shot after the scorer's own (Marshall for Nisbet, Aberdeen v Dundee, 28 Nov 2026)", () => {
+      expect(scramble(HIS_OWN, HIS_MATES, SCORED)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.rebound, settled: false });
+    });
+
+    test("goes to the team-mate whose shot gave the scorer his own first chance", () => {
+      expect(scramble(HIS_MATES, HIS_OWN, SCORED)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.firstChance, settled: false });
+    });
+
+    test("ends at the goal's own shot, and goes back no further than a corner", () => {
+      expect(scramble(HIS_OWN, SCORED, HIS_MATES)).toMatchObject({ assisterId: null, rule: ASSIST_RULE.firstChance });
+      expect(scramble(HIS_MATES, "Corner awarded.", HIS_OWN, SCORED)).toMatchObject({ assisterId: null, rule: ASSIST_RULE.firstChance });
+    });
+
+    test("wins over a shot from the minute before", () => {
+      const read = match([[10, "Nicolas Raskin", HOME], [11, "Djeidi Gassama", HOME], [12, "Ryan Naderi", HOME]], ["Rangers", "Dundee United"], { minute: 41, playerId: 10 }, [
+        [40, "Djeidi Gassama takes a right-footed shot, but it is blocked."],
+        [41, "Goal! Nicolas Raskin scores to make it 1-0.", true],
+        [41, "Ryan Naderi takes a shot with his right foot, but it's blocked."],
+        [41, "Nicolas Raskin takes a shot with his right foot and scores."],
+      ]);
+      expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 12, rule: ASSIST_RULE.rebound, settled: false });
+    });
   });
 
   test("S24.5, S24.13: a penalty the fouled man won gives him it, settled", () => {
