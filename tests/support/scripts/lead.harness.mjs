@@ -28,14 +28,16 @@ export const workflowEnv = Object.fromEntries(
 );
 
 // The stand-in for GNU `date`, which the lead's runner has and a Mac doesn't: -u, a -d of "<n> days|hours|minutes ago" or
-// an ISO time, and the formats the lead asks for.
+// an ISO time, and the formats the lead asks for. NOW, an ISO time, is the moment it tells the time from; +%-H is London's hour.
 const FAKE_DATE = `#!/usr/bin/env node
 const args = process.argv.slice(2);
 const given = args.includes("-d") ? args[args.indexOf("-d") + 1] : null;
 const [, count, unit] = given?.match(/^(\\d+) (day|hour|minute)s? ago$/) ?? [];
-const at = new Date(count ? Date.now() - count * { day: 86400000, hour: 3600000, minute: 60000 }[unit] : (given ?? Date.now()));
+const now = process.env.NOW ? Date.parse(process.env.NOW) : Date.now();
+const at = new Date(count ? now - count * { day: 86400000, hour: 3600000, minute: 60000 }[unit] : (given ?? now));
 const iso = at.toISOString();
-const formats = { "+%F": iso.slice(0, 10), "+%Y-%m-%d": iso.slice(0, 10), "+%H:%M": iso.slice(11, 16), "+%s": Math.floor(at / 1000), "+%FT%TZ": iso.slice(0, 19) + "Z" };
+const formats = { "+%F": iso.slice(0, 10), "+%Y-%m-%d": iso.slice(0, 10), "+%H:%M": iso.slice(11, 16), "+%s": Math.floor(at / 1000), "+%FT%TZ": iso.slice(0, 19) + "Z",
+  "+%-H": Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/London" }).format(at)) };
 const format = args.find((arg) => arg.startsWith("+"));
 if (!(format in formats)) { console.error("no such format here: " + format); process.exit(9); }
 console.log(formats[format]);
