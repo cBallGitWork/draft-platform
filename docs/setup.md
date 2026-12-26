@@ -71,7 +71,7 @@ The admin alone names a team's manager directly, the same way with the admin's `
 `npx convex run leagues/teams:addManager '{"leagueId":"…","email":"someone@example.com"}' --identity '{"subject":"<admin's _id>|cli"}'`
 (add `"teamId"` to hand them a vacated team).
 A Premier League club's points deduction has no screen yet either: the admin sets the club's total
-points this season, by FPL's club `code`, the same way, and `"points":null` goes back to its
+points this season, by the club's `code`, the same way, and `"points":null` goes back to its
 results' total:
 `npx convex run football/competitionTable/clubPointsOverrides:set '{"clubId":11,"points":4}' --identity '{"subject":"<admin's _id>|cli"}'`.
 

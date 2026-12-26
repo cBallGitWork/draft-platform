@@ -12,7 +12,7 @@ import { BYE } from "../table/teamGames";
 
 // What the matchup query sends (matchup.ts; #34): one team's head-to-head in one gameweek.
 
-// Each status but noMatch names the match it is about by FPL's fixture code, so it opens that
+// Each status but noMatch names the match it is about by its `fixtureId`, so it opens that
 // match's page (spec/10, The match page).
 const slotStatus = v.union(
   /** His match is still to come: its kickoff, null while it has no time. */
@@ -199,7 +199,7 @@ export type MatchupCommentary = Infer<typeof commentary>;
 export const heldCommentary = heldCommentaryOf(commentaryLine);
 export type HeldCommentary = Infer<typeof heldCommentary>;
 
-/** One of the lineups' men a line names, by FPL's code and as the line names him ("Saka"). */
+/** One of the lineups' men a line names, by his `playerId` and as the line names him ("Saka"). */
 export const namedMan = v.object({ playerId: v.number(), name: v.string() });
 export type NamedMan = Infer<typeof namedMan>;
 
