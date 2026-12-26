@@ -1,6 +1,6 @@
 // Each competition's real table stored by the six-hourly read (spec/18 S18.2, #3824), from the
-// recorded Scottish table (sportmonks-docs-standings.json), and rewritten live by the live tick
-// while its match is on (S18.4, #3825), from the recorded live one (sportmonks-docs-live-standings.json).
+// recorded Scottish table (sportmonks-standings.json), and rewritten live by the live tick
+// while its match is on (S18.4, #3825), from the recorded live one (sportmonks-live-standings.json).
 
 import { expect, test } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
@@ -13,6 +13,9 @@ import { SM, sportmonksLiveRead, sportmonksLiveStandings, sportmonksStandings } 
 import { fullTimeRead, SCOTTISH, stubSportmonks, sync, syncs, ticks, useSportmonks } from "../../../support/convex/sportmonks.harness";
 
 useSportmonks();
+
+/** A club's row in a table as sent. */
+const rowOf = (table: RawStanding[], clubId: number) => table.find((row) => row.participant_id === clubId)!;
 
 /** Each club's row held: competition, season, club, place, P W D L GF GA GD Pts. */
 const tableHeld = (t: TestConvex) =>
@@ -40,9 +43,9 @@ test("S18.2: a run stores each club's place and P W D L GF GA GD Pts as Sportmon
   const [row] = await syncs(t);
   expect(row.outcome).toMatchObject({ ok: true, standings: { received: 3, inserted: 3, updated: 0 } });
   expect(await tableHeld(t)).toEqual([
-    [SCOTTISH, 2026, SM.celtic, 1, 11, 9, 1, 1, 28, 8, 20, 28],
-    [SCOTTISH, 2026, SM.rangers, 2, 11, 6, 3, 2, 20, 11, 9, 21],
-    [SCOTTISH, 2026, SM.hearts, 3, 11, 5, 2, 4, 15, 14, 1, 17],
+    [SCOTTISH, 2026, SM.rangers, 1, 18, 14, 3, 1, 37, 15, 22, 45],
+    [SCOTTISH, 2026, SM.celtic, 2, 18, 14, 1, 3, 44, 16, 28, 43],
+    [SCOTTISH, 2026, SM.hearts, 11, 19, 5, 3, 11, 22, 32, -10, 18],
   ]);
 });
 
@@ -50,16 +53,16 @@ test("S18.2: a run again rewrites only the clubs whose row in the table changed"
   const t = freshConvex();
   await sync(t);
   const standings = sportmonksStandings();
-  Object.assign(standings[2], { position: 2, points: 30 });
-  Object.assign(standings[1], { position: 3 });
+  Object.assign(rowOf(standings, SM.hearts), { position: 10, points: 19 });
+  Object.assign(rowOf(standings, SM.celtic), { points: 46 });
   await sync(t, { standings });
 
   const [, second] = await syncs(t);
   expect(second.outcome).toMatchObject({ ok: true, standings: { received: 3, inserted: 0, updated: 2 } });
   expect((await tableHeld(t)).map((held) => [held[2], held[3], held[11]])).toEqual([
-    [SM.celtic, 1, 28],
-    [SM.rangers, 3, 21],
-    [SM.hearts, 2, 30],
+    [SM.rangers, 1, 45],
+    [SM.celtic, 2, 46],
+    [SM.hearts, 10, 19],
   ]);
 });
 
@@ -74,11 +77,11 @@ async function tickWith(t: TestConvex, table: RawStanding[], read = sportmonksLi
 const liveHeld = (t: TestConvex) =>
   t.run(async (ctx) => (await ctx.db.query("clubStandings").collect()).map((row) => [row.clubId, row.position, row.points, row.provisional, row.gameweekStart]));
 
-/** The recorded live table with Hearts and Rangers swapped: Hearts 2nd, Rangers 3rd. */
-function heartsAboveRangers(): RawStanding[] {
+/** The recorded live table with Celtic and Rangers swapped: Celtic 1st, Rangers 2nd. */
+function celticAboveRangers(): RawStanding[] {
   const table = sportmonksLiveStandings();
-  Object.assign(table[1], { position: 3 });
-  Object.assign(table[2], { position: 2 });
+  Object.assign(rowOf(table, SM.rangers), { position: 2 });
+  Object.assign(rowOf(table, SM.celtic), { position: 1 });
   return table;
 }
 
@@ -92,21 +95,21 @@ test("S18.4: during a match the tick rewrites its competition's table from Sport
 
   await tickWith(t, sportmonksLiveStandings());
   expect((await tableHeld(t)).map((held) => held.slice(2))).toEqual([
-    [SM.celtic, 1, 12, 10, 1, 1, 30, 9, 21, 31],
-    [SM.rangers, 2, 12, 6, 3, 3, 21, 13, 8, 21],
-    [SM.hearts, 3, 11, 5, 2, 4, 15, 14, 1, 17],
+    [SM.rangers, 1, 18, 14, 3, 1, 37, 15, 22, 45],
+    [SM.celtic, 2, 19, 14, 2, 3, 44, 16, 28, 44],
+    [SM.hearts, 9, 20, 6, 3, 11, 23, 32, -9, 21],
   ]);
   const began = (position: number) => ({ gameweek, position });
   expect(await liveHeld(t)).toEqual([
-    [SM.celtic, 1, 31, true, began(1)],
-    [SM.rangers, 2, 21, true, began(2)],
-    [SM.hearts, 3, 17, true, began(3)],
+    [SM.rangers, 1, 45, true, began(1)],
+    [SM.celtic, 2, 44, true, began(2)],
+    [SM.hearts, 9, 21, true, began(11)],
   ]);
 
   await tickWith(t, sportmonksLiveStandings(), fullTimeRead());
   expect((await liveHeld(t)).map(([clubId, , , provisional]) => [clubId, provisional])).toEqual([
-    [SM.celtic, false],
     [SM.rangers, false],
+    [SM.celtic, false],
     [SM.hearts, false],
   ]);
 });
@@ -116,13 +119,13 @@ test("S18.4: each club keeps its place as the gameweek began through every live 
   await sync(t);
   const gameweek = await oldFirmGameweek(t);
 
-  await tickWith(t, heartsAboveRangers());
+  await tickWith(t, celticAboveRangers());
   await tickWith(t, sportmonksLiveStandings());
-  await tickWith(t, heartsAboveRangers());
+  await tickWith(t, celticAboveRangers());
   expect(await liveHeld(t)).toEqual([
-    [SM.celtic, 1, 31, true, { gameweek, position: 1 }],
-    [SM.rangers, 3, 21, true, { gameweek, position: 2 }],
-    [SM.hearts, 2, 17, true, { gameweek, position: 3 }],
+    [SM.rangers, 2, 45, true, { gameweek, position: 1 }],
+    [SM.celtic, 1, 44, true, { gameweek, position: 2 }],
+    [SM.hearts, 9, 21, true, { gameweek, position: 11 }],
   ]);
 
   // The match moved to the next gameweek: its first read keeps the table as the last one left it.
@@ -132,9 +135,9 @@ test("S18.4: each club keeps its place as the gameweek began through every live 
   });
   await tickWith(t, sportmonksLiveStandings());
   expect((await liveHeld(t)).map(([clubId, position, , , began]) => [clubId, position, began])).toEqual([
-    [SM.celtic, 1, { gameweek: gameweek + 1, position: 1 }],
-    [SM.rangers, 2, { gameweek: gameweek + 1, position: 3 }],
-    [SM.hearts, 3, { gameweek: gameweek + 1, position: 2 }],
+    [SM.rangers, 1, { gameweek: gameweek + 1, position: 2 }],
+    [SM.celtic, 2, { gameweek: gameweek + 1, position: 1 }],
+    [SM.hearts, 9, { gameweek: gameweek + 1, position: 9 }],
   ]);
 });
 
@@ -146,18 +149,18 @@ test("S18.2, S18.4: the Scottish table held gives the competition's table in the
 
   const before = await shown(null);
   expect(before.rows.map(({ club, position, played, points, moved }) => [club.code, position, played, points, moved])).toEqual([
-    [SM.celtic, 1, 11, 28, null],
-    [SM.rangers, 2, 11, 21, null],
-    [SM.hearts, 3, 11, 17, null],
+    [SM.rangers, 1, 18, 45, null],
+    [SM.celtic, 2, 18, 43, null],
+    [SM.hearts, 11, 19, 18, null],
   ]);
   expect(before.provisional).toBe(false);
 
-  await tickWith(t, heartsAboveRangers());
+  await tickWith(t, celticAboveRangers());
   const live = await shown(gameweek);
   expect(live.rows.map(({ club, position, moved }) => [club.code, position, moved])).toEqual([
-    [SM.celtic, 1, 0],
-    [SM.hearts, 2, 1],
-    [SM.rangers, 3, -1],
+    [SM.celtic, 1, 1],
+    [SM.rangers, 2, -1],
+    [SM.hearts, 9, 2],
   ]);
   expect(live.provisional).toBe(true);
 });
@@ -168,7 +171,7 @@ test("S18.4: a live table the tick can't read fails its competition's row, namin
   await sync(t);
   const before = await tableHeld(t);
   const missing = sportmonksLiveStandings();
-  missing[0].details = missing[0].details!.filter(({ type_id }) => type_id !== SM_STANDING.played);
+  rowOf(missing, SM.celtic).details = rowOf(missing, SM.celtic).details!.filter(({ type_id }) => type_id !== SM_STANDING.played);
 
   await tickWith(t, missing);
   const [row] = await ticks(t);
@@ -182,10 +185,10 @@ test("S18.2: a table row missing a figure, or a club sent twice, fails the run a
   silenceConsoleError();
   const t = freshConvex();
   const missing = sportmonksStandings();
-  missing[0].details = missing[0].details!.filter(({ type_id }) => type_id !== SM_STANDING.goalsAgainst);
+  rowOf(missing, SM.celtic).details = rowOf(missing, SM.celtic).details!.filter(({ type_id }) => type_id !== SM_STANDING.goalsAgainst);
   await sync(t, { standings: missing });
   const twice = sportmonksStandings();
-  await sync(t, { standings: [...twice, twice[0]] });
+  await sync(t, { standings: [...twice, rowOf(twice, SM.celtic)] });
 
   const [first, second] = await syncs(t);
   expect(first.outcome).toEqual({ ok: false, error: expect.stringContaining(`club ${SM.celtic}'s table row with no goalsAgainst`) });
