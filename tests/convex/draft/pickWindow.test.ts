@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import { api } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
 import { pickRefusals } from "../../../convex/draft/draftPicks";
@@ -202,5 +202,80 @@ describe("the last pick", () => {
     await firstThree();
     await pick(ANN, A4);
     await expectRefused(pickFor(teams[0], A5), pickRefusals.allPicked);
+  });
+});
+
+describe("a job of the clock's that runs when it shouldn't", () => {
+  const clockStarts = async (turn: number) => {
+    await t.mutation(internal.draft.pickWindow.clockStarts, { leagueId, pick: turn });
+    await pass(0);
+  };
+  const endDraft = async () => {
+    await t.mutation(internal.draft.pickWindow.endDraft, { leagueId });
+    await pass(0);
+  };
+  const clockHeld = () => t.run(async (ctx) => (await ctx.db.query("drafts").unique())!.clock);
+  const upNextSince = async (before: number) => (await subjectsSince(before)).filter(({ subject }) => subject === UP_NEXT);
+
+  test("a clock's start before the 10 seconds are up tells no one yet, and its manager is told once, on time", async () => {
+    await start();
+    const before = await letterCount();
+    await pick(ANN, A1);
+    await pass(PICK_GAP_MS / 2);
+    await clockStarts(2);
+    expect(await upNextSince(before)).toEqual([]);
+
+    await pass(PICK_GAP_MS / 2);
+    expect(await upNextSince(before)).toEqual([{ to: BOB, subject: UP_NEXT }]);
+  });
+
+  test("a clock's start run again, or for a pick already made, tells no one and leaves the clock as it was", async () => {
+    await start();
+    await pick(ANN, A1);
+    await pass(PICK_GAP_MS);
+    const [before, clock] = [await letterCount(), await clockHeld()];
+    await clockStarts(2);
+    await clockStarts(1);
+    expect(await upNextSince(before)).toEqual([]);
+    expect(await clockHeld()).toEqual(clock);
+
+    await pick(BOB, A2);
+    await clockStarts(2);
+    expect(await upNextSince(before)).toEqual([]);
+  });
+
+  test("a clock's start while the draft is paused tells no one until the commissioner resumes", async () => {
+    await start();
+    const before = await letterCount();
+    await pick(ANN, A1);
+    await pause();
+    await pass(PICK_GAP_MS);
+    await clockStarts(2);
+    expect(await upNextSince(before)).toEqual([]);
+    expect(await read()).toMatchObject({ onTheClock: { pick: 2 }, clock: { pausedAt: expect.any(Number) } });
+  });
+
+  test("the draft's end runs only once its last pick's 10 seconds are up, and never while it is paused or a pick is left", async () => {
+    await start();
+    await endDraft();
+    expect(await read()).toMatchObject({ status: "live", onTheClock: { pick: 1 } });
+
+    for (const [email, code] of [[ANN, A1], [BOB, A2], [BOB, A3], [ANN, A4]] as const) {
+      await pass(PICK_GAP_MS);
+      await pick(email, code);
+    }
+    await endDraft();
+    expect(await read()).toMatchObject({ status: "ending" });
+    await pause();
+    await pass(PICK_GAP_MS);
+    await endDraft();
+    expect(await read()).toMatchObject({ status: "ending" });
+
+    const before = await letterCount();
+    await resume();
+    await pass(PICK_GAP_MS);
+    await endDraft();
+    expect(await read()).toMatchObject({ status: "over", picksMade: 4 });
+    expect((await subjectsSince(before)).filter(({ to, subject }) => to === ANN && subject === OVER)).toHaveLength(1);
   });
 });

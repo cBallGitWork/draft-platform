@@ -246,6 +246,18 @@ describe("a player another team needs (S04.35)", () => {
     expect(await read()).toMatchObject({ status: "over" });
   });
 
+  test("S04.35: is refused to a manager still short somewhere else himself, whose own need is counted once", async () => {
+    const [D1, D2, D3] = [401, 402, 403];
+    await t.run((ctx) => insertPlayers(ctx, [D1, D2, D3].map((code) => player(code, ARSENAL, "CB"))));
+    await setSquadRules({ size: { minimum: 1, maximum: 4 }, minimumByArea: { ...NO_AREA_MINIMUMS, goalkeeper: 1, defence: 1 } });
+    await start();
+    for (const [email, code] of [[ANN, D1], [BOB, A1], [CAT, A2], [CAT, A3], [BOB, A4]] as const) await pick(email, code);
+
+    // Three keepers for three teams and two defenders for Bob and Cat: Ann can take her keeper, never a second defender.
+    await expectRefused(pick(ANN, D2), pickRefusals.leavesOthersShort(`Player ${D2}`));
+    await pick(ANN, K1);
+  });
+
   test("S04.35: is passed over by auto-pick, though he tops the queue", async () => {
     await spareKeeperTaken();
     await t.run((ctx) => ctx.db.insert("draftLists", { leagueId, teamId: teams[0], queue: [K2, A5], doNotDraft: [] }));
