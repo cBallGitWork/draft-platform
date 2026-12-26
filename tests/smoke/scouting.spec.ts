@@ -4,6 +4,7 @@
 // on any console or page error (errorsTest.ts).
 
 import { expect } from "@playwright/test";
+import { JUST_PAST_PHONE, NARROWEST_DESK } from "../../scripts/viewports.mjs";
 import { SCOUTING_PATH } from "../../src/frame/menu";
 import { previousPageWords } from "../../src/shared/controls/words";
 import { COMPARE_YOURS_TITLE, compareTakeWords, compareWithYourWords, nameLabel, PLAYERS_TITLE, selectPlayerLabel } from "../../src/scouting/words";
@@ -13,10 +14,6 @@ import { previewUrl } from "../support/smoke/previewUrl";
 
 /** How many players a page holds. */
 const PLAYERS_PAGE = 17;
-/** The narrowest window with Scouting's two columns side by side (Tailwind's lg), so its narrowest panel. */
-const NARROWEST_DESK = { width: 1024, height: 900 };
-/** Tailwind's sm, where the list's figures come back, so its widest list in the narrowest window. */
-const JUST_PAST_PHONE = { width: 640, height: 900 };
 
 test.describe("Scouting's Players tab, on the dev server's preview", { tag: "@dev" }, () => {
   test("opens on free agents, finds by name, opens a player's panel and compares him with yours", async ({ page }) => {

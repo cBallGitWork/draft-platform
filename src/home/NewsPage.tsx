@@ -83,7 +83,7 @@ export function NewsPage({ league, seam }: { league: LeagueSummary; seam: HomeSe
   const selected = chosen ?? first?.moves[0] ?? null;
   return (
     <HomeSection league={league} gameweek={gameweek}>
-      <div className="grid items-start gap-2 lg:grid-cols-news">
+      <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-news">
         <Panel title={NEWS_TITLE} aside={<span className="text-soft">{newestFirstWords}</span>}>
           {first === undefined ? (
             <Loading className="px-3 py-2">{newsLoadingWords}</Loading>
@@ -94,16 +94,18 @@ export function NewsPage({ league, seam }: { league: LeagueSummary; seam: HomeSe
               {first.moves.length === 0 && first.older === null ? (
                 <PanelNote>{noNewsWords}</PanelNote>
               ) : (
-                <table aria-label={newsTableLabel} className="w-full border-collapse">
-                  <ColumnHeads columns={newsColumns} shown={COLUMNS} classOf={cellClasses} />
-                  <tbody>
-                    <PageRows
-                      page={first}
-                      depth={0}
-                      shared={{ leagueId: league.leagueId, seam, filter, selected: selected && keyOf(selected), select: choose, opened, open }}
-                    />
-                  </tbody>
-                </table>
+                <div className="overflow-x-auto">
+                  <table aria-label={newsTableLabel} className="w-full border-collapse">
+                    <ColumnHeads columns={newsColumns} shown={COLUMNS} classOf={cellClasses} />
+                    <tbody>
+                      <PageRows
+                        page={first}
+                        depth={0}
+                        shared={{ leagueId: league.leagueId, seam, filter, selected: selected && keyOf(selected), select: choose, opened, open }}
+                      />
+                    </tbody>
+                  </table>
+                </div>
               )}
             </>
           )}
