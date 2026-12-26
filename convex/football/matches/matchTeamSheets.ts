@@ -19,9 +19,9 @@ export function heldTeamSheetsOf(ctx: QueryCtx, fixtureCode: number): Promise<Do
     .unique();
 }
 
-/** One read's sheets over the match's row. A man the football sync doesn't hold yet (a signing
- *  made since its last run) is logged and left out until a later read, as the page names
- *  only held men. A read that changes nothing is not written, so a screen reading the row is not
+/** One read's sheets over the match's row. A man not held even so, whom Sportmonks sent
+ *  with no name (`holdLineupMen` holds the rest first), is logged and left out until a later read, as
+ *  the page names only held men. A read that changes nothing is not written, so a screen reading the row is not
  *  woken each minute. */
 export const store = internalMutation({
   args: { fixtureCode: v.number(), men: v.array(teamSheetMan) },

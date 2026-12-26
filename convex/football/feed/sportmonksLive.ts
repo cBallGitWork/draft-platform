@@ -14,6 +14,7 @@ import { getData, sportmonksToken } from "./sportmonks";
 import { liveFixturesUrl, MULTI_FIXTURES_MAX } from "./sportmonksUrls";
 import { saidOfGoal } from "./sportmonksDubiousGoals";
 import { SPORTMONKS, type RawFixture } from "./sportmonksRaw";
+import { holdLineupMen } from "../matches/footballRows";
 import { delayCommentary } from "../matches/matchCommentary";
 import { stillPlaying, upsertScore } from "../matches/matchScores";
 import { competitionNamed, competitionsHeld } from "./sportmonksSync";
@@ -234,6 +235,9 @@ export const writeMatch = internalMutation({
       .query("sportmonksMatches")
       .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
       .unique();
+    // The first read of a match being played, for a man its team sheets' read missed (S20.52). One read
+    // only once it is over is a season's load or late stats, whose men may have left since.
+    if (held === null && score.state !== "fullTime" && inPremierLeague({ competition })) await holdLineupMen(ctx, fixtureCode, men);
     const ruledAssists = await ruleGoals(ctx, { fixtureCode, competition, men, events, ruledNow, commentary, said, readAt }, held?.ruledAssists ?? []);
     const row = { fixtureCode, men, events, ruledAssists, readAt };
     if (held === null) await ctx.db.insert("sportmonksMatches", row);

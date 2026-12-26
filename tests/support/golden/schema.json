@@ -926,6 +926,12 @@
               "type": "number"
             },
             "optional": true
+          },
+          "lineupSeason": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
           }
         }
       }
