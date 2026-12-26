@@ -12,7 +12,7 @@
 # request (scripts/nightly.mjs, where builds add them), the rule tests at 10,000 runs a property among them; `clicker` runs the random clicker (`npm run clicker`, #2180), in smoke's
 # Playwright image, and a red night's issue names its seed and the screens that failed. A manual run from a branch
 # runs both too, which is how a change to them is tested. GitHub skips or delays scheduled runs (every one, 5-13 Nov 2026), so the lead starts one, with
-# `alert`, when 26 hours pass with none (lead.yml, "The nightly backstop").
+# `alert`, when 26 hours pass with none, or before the morning's move to live when main's newest commit has had none (lead.yml, "The nightly backstop").
 name: verify
 
 on:

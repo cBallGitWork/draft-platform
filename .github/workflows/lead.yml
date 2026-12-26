@@ -173,8 +173,14 @@ env:
   TRIP_PATHS: "^(\\.github/|\\.claude/|CLAUDE\\.md$)"
   # The nightly backstop: GitHub skipped or delayed every scheduled nightly run, 5-13 Nov 2026, so when no nightly or
   # manual verify.yml run on main started in the last NIGHTLY_GAP_HOURS, the lead starts one with `alert`, so a
-  # failure still reaches the nightly-ci issue (testing plan v3, 14 Nov 2026).
+  # failure still reaches the nightly-ci issue (testing plan v3, 14 Nov 2026). It also starts one between these London
+  # hours when main's newest commit has had none, so the 07:00 move to live has it: on 26 Dec 2026 a run by hand the
+  # lunchtime before held the 26 hours off past the morning, and live missed that evening's merges. At most one such
+  # run a night: none while another started in the last NIGHT_REST_HOURS, the whole of that window.
   NIGHTLY_GAP_HOURS: 26
+  NIGHT_FROM_HOUR: 4  # after GitHub's own 03:30 UTC run, when it fires in winter
+  NIGHT_TO_HOUR: 7
+  NIGHT_REST_HOURS: 3
 
 jobs:
   lead:
@@ -793,12 +799,20 @@ jobs:
         run: |
           set -euo pipefail
           since=$(date -u -d "$NIGHTLY_GAP_HOURS hours ago" +%FT%TZ)
-          last=$(gh run list --workflow verify.yml --branch "$MAIN" --limit 50 --json event,createdAt \
-                   --jq '[.[] | select(.event == "schedule" or .event == "workflow_dispatch")][0].createdAt // ""')
+          run=$(gh run list --workflow verify.yml --branch "$MAIN" --limit 50 --json event,createdAt,headSha \
+                  --jq '[.[] | select(.event == "schedule" or .event == "workflow_dispatch")][0] // empty | "\(.createdAt) \(.headSha)"')
+          read -r last tested <<<"$run"
           if [ -n "$last" ] && [[ "$last" > "$since" ]]; then
-            echo "A nightly run on $MAIN started at $last: nothing to do."; exit 0
+            hour=$(TZ=Europe/London date +%-H)
+            if [ "$hour" -lt "$NIGHT_FROM_HOUR" ] || [ "$hour" -ge "$NIGHT_TO_HOUR" ] || [[ "$last" > "$(date -u -d "$NIGHT_REST_HOURS hours ago" +%FT%TZ)" ]]; then
+              echo "A nightly run on $MAIN started at $last: nothing to do."; exit 0
+            fi
+            newest=$(gh api "repos/$GH_REPO/commits/$MAIN" --jq .sha)
+            if [ "$newest" = "$tested" ]; then echo "$MAIN's newest commit had its full run at $last: nothing to do."; exit 0; fi
+            echo "$MAIN has moved on since its last full run ($last), and live moves this morning: starting one."
+          else
+            echo "No nightly run on $MAIN in $NIGHTLY_GAP_HOURS hours (last: ${last:-none}): starting one."
           fi
-          echo "No nightly run on $MAIN in $NIGHTLY_GAP_HOURS hours (last: ${last:-none}): starting one."
           [ "$DRY_RUN" = true ] || gh workflow run verify.yml --ref "$MAIN" -f alert=true
           # and the bots' seasons, which start themselves only after a run a person or GitHub's schedule started (season.yml)
           [ "$DRY_RUN" = true ] || gh workflow run season.yml --ref "$MAIN" || echo "::warning::couldn't start the nightly seasons"
