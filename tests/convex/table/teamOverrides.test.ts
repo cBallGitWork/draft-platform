@@ -72,8 +72,8 @@ test("a team's override stands over a player override in its gameweek (S14.4)", 
   await overridesTeam(league, COMMISSIONER);
   await (await actingAs(league.t, COMMISSIONER)).mutation(api.table.pointsOverrides.override, {
     leagueId: league.leagueId,
-    fixtureCode: HULL_EVERTON,
-    playerCode: HULL_SCORER,
+    fixtureId: HULL_EVERTON,
+    playerId: HULL_SCORER,
     points: 50,
     reason: "A hat-trick the feed missed",
   });

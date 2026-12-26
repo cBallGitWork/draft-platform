@@ -39,18 +39,18 @@ import { writeRecords, writeRows } from "./matchRecordWrites";
  *  window locks the match there and then. Refused for a goal Sportmonks has given its assister, a man
  *  who can't have made it, and a match in a gameweek test mode has finished (spec/20 S20.47). */
 export const settle = mutation({
-  args: { fixtureCode: v.number(), eventId: v.number(), assisterId: v.union(v.number(), v.null()) },
+  args: { fixtureId: v.number(), eventId: v.number(), assisterId: v.union(v.number(), v.null()) },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode, eventId, assisterId }) => {
+  handler: async (ctx, { fixtureId, eventId, assisterId }) => {
     await adminOf(ctx);
     // Only a Premier League gameweek is ever one of test mode's.
-    await refuseTestGameweeks(ctx, [(await fixtureByCode(ctx, fixtureCode))?.gameweek]);
+    await refuseTestGameweeks(ctx, [(await fixtureByCode(ctx, fixtureId))?.gameweek]);
     const now = Date.now();
-    const status = await statusOf(ctx, fixtureCode);
+    const status = await statusOf(ctx, fixtureId);
     if (await goalsClosed(ctx, status, now)) refuse(dubiousGoalRefusals.closed);
-    const row = (await dubiousGoalsOf(ctx, fixtureCode)).find((each) => each.eventId === eventId) ?? refuse(dubiousGoalRefusals.notDubious);
+    const row = (await dubiousGoalsOf(ctx, fixtureId)).find((each) => each.eventId === eventId) ?? refuse(dubiousGoalRefusals.notDubious);
     const { competition, pick } = row;
-    const match = await readMatchOf(ctx, fixtureCode);
+    const match = await readMatchOf(ctx, fixtureId);
     const before = match?.ruledAssists ?? [];
     const goal = match?.events.find(({ id }) => id === eventId);
     const ruling = before.find((one) => one.eventId === eventId);
@@ -62,7 +62,7 @@ export const settle = mutation({
     await ctx.db.patch("sportmonksMatches", match._id, { ruledAssists: after });
     await moveAssists(ctx, match, competition, { before, after }, now);
     await rewriteGoals(ctx, { ...match, ruledAssists: after }, [eventId]);
-    await lockIfDue(ctx, fixtureCode, now);
+    await lockIfDue(ctx, fixtureId, now);
     return null;
   },
 });
@@ -70,10 +70,10 @@ export const settle = mutation({
 /** The admin's answer to the goal's assist, given with another scorer in mind, taken back once he
  *  moves the goal (`S07.18`, `S24.16`): the rules' pick counts again and the goal waits for him, until
  *  the match's goals close (`S24.22`), when his answer stands. Nothing for a goal he hasn't settled. */
-export async function reopenGoal(ctx: MutationCtx, fixtureCode: number, eventId: number, now: number): Promise<void> {
-  const row = (await dubiousGoalsOf(ctx, fixtureCode)).find((each) => each.eventId === eventId);
-  const match = await readMatchOf(ctx, fixtureCode);
-  if (row?.settled === undefined || match === null || (await goalsClosed(ctx, await statusOf(ctx, fixtureCode), now))) return;
+export async function reopenGoal(ctx: MutationCtx, fixtureId: number, eventId: number, now: number): Promise<void> {
+  const row = (await dubiousGoalsOf(ctx, fixtureId)).find((each) => each.eventId === eventId);
+  const match = await readMatchOf(ctx, fixtureId);
+  if (row?.settled === undefined || match === null || (await goalsClosed(ctx, await statusOf(ctx, fixtureId), now))) return;
   const before = match.ruledAssists ?? [];
   const after = before.map((one) => (one.eventId === eventId ? { eventId, ...row.pick, settled: false } : one));
   await ctx.db.patch("dubiousGoals", row._id, { waiting: true, settled: undefined });
@@ -92,14 +92,14 @@ async function moveAssists(
   { before, after }: Record<"before" | "after", RuledAssist[]>,
   now: number,
 ): Promise<void> {
-  const { fixtureCode } = match;
+  const { fixtureId } = match;
   const [was, is] = [assistsToAdd(match, before), assistsToAdd(match, after)];
   const held = new Map<number, Doc<"playerMatchStats">>();
   const records: PlayerMatchRecord[] = [];
   for (const man of match.men) {
     const [added, adds] = [was.get(man.playerId) ?? 0, is.get(man.playerId) ?? 0];
     if (added === adds) continue;
-    const row = await matchRecordOf(ctx, fixtureCode, man.playerId);
+    const row = await matchRecordOf(ctx, fixtureId, man.playerId);
     // One whose record isn't written yet has it from the match's next read, which has the answer.
     if (row === null) continue;
     held.set(man.playerId, row);
@@ -107,8 +107,8 @@ async function moveAssists(
     const assists = man.stats.length > 0 ? assistsSent(man) + adds : (row.stats[ASSISTS] ?? 0) + adds - added;
     records.push({ ...asRecord(row), stats: { ...row.stats, [ASSISTS]: assists } });
   }
-  const status = await statusOf(ctx, fixtureCode);
-  const prints = await livePrintsOf(ctx, fixtureCode);
+  const status = await statusOf(ctx, fixtureId);
+  const prints = await livePrintsOf(ctx, fixtureId);
   if (status !== null) {
     // Built on his held stats, the admin's hand-set figures among them, so none is taken as the feed's (S07.17).
     await writeRecords(ctx, { competition, records, held, state: status.state, byHand: true });
@@ -116,8 +116,8 @@ async function moveAssists(
   } else if (prints !== null) {
     // Still being played: no season row counts its records yet (livePrints.ts).
     await writeRows(ctx, { competition, records, held, state: "provisional", byHand: true });
-    const moved = new Map(records.map((record) => [record.playerCode, recordPrint(record)]));
-    const next = prints.prints.map(({ playerCode, print }) => ({ playerCode, print: moved.get(playerCode) ?? print }));
+    const moved = new Map(records.map((record) => [record.playerId, recordPrint(record)]));
+    const next = prints.prints.map(({ playerId, print }) => ({ playerId, print: moved.get(playerId) ?? print }));
     await ctx.db.patch("liveMatchPrints", prints._id, { prints: next, readAt: now });
   }
   if (records.length > 0 && inPremierLeague({ competition })) await rescoreEveryLive(ctx);
@@ -143,7 +143,7 @@ const sheetMan = v.object({ playerId: v.number(), name: v.string(), number: v.un
 const clubAndGoals = clubRecord.pick("code", "name", "shortName").extend({ goals: v.union(v.number(), v.null()) });
 
 const dubiousGoal = v.object({
-  fixtureCode: v.number(),
+  fixtureId: v.number(),
   eventId: v.number(),
   /** The competition's name, and its id at Sportmonks, which its reading list goes by (`S24.19`). */
   competition: v.string(),
@@ -179,18 +179,18 @@ export const waiting = query({
     const { rows, more } = await waitingRows(ctx);
     const clubs = clubsByCode(ctx);
     const goals = await Promise.all(rows.map((row) => dubiousGoalOf(ctx, clubs, row)));
-    goals.sort((one, other) => (one.closesAt ?? Infinity) - (other.closesAt ?? Infinity) || one.fixtureCode - other.fixtureCode || (one.minute ?? 0) - (other.minute ?? 0));
+    goals.sort((one, other) => (one.closesAt ?? Infinity) - (other.closesAt ?? Infinity) || one.fixtureId - other.fixtureId || (one.minute ?? 0) - (other.minute ?? 0));
     return { goals, more };
   },
 });
 
-async function dubiousGoalOf(ctx: QueryCtx, clubs: Clubs, { fixtureCode, competition, eventId, pick, said }: Doc<"dubiousGoals">): Promise<DubiousGoal> {
-  const fixture = await fixtureByCode(ctx, fixtureCode, competition);
-  const match = await readMatchOf(ctx, fixtureCode);
+async function dubiousGoalOf(ctx: QueryCtx, clubs: Clubs, { fixtureId, competition, eventId, pick, said }: Doc<"dubiousGoals">): Promise<DubiousGoal> {
+  const fixture = await fixtureByCode(ctx, fixtureId, competition);
+  const match = await readMatchOf(ctx, fixtureId);
   const goal = match?.events.find(({ id }) => id === eventId);
   // A waiting goal is kept only from its match's own read, and goes with it.
-  if (fixture === null || match === null || goal === undefined) throw new Error(`Dubious goal ${eventId} waits in match ${fixtureCode}, which holds no such goal`);
-  const [status, score, home, away] = [await statusOf(ctx, fixtureCode), await scoreOf(ctx, fixtureCode), await clubs(fixture.homeClubCode), await clubs(fixture.awayClubCode)];
+  if (fixture === null || match === null || goal === undefined) throw new Error(`Dubious goal ${eventId} waits in match ${fixtureId}, which holds no such goal`);
+  const [status, score, home, away] = [await statusOf(ctx, fixtureId), await scoreOf(ctx, fixtureId), await clubs(fixture.homeClubId), await clubs(fixture.awayClubId)];
   const side = scoringSides(match.men)(goal);
   const manOf = (id: number | null) => {
     if (id === null) return null;
@@ -198,7 +198,7 @@ async function dubiousGoalOf(ctx: QueryCtx, clubs: Clubs, { fixtureCode, competi
     return { playerId: id, name: man?.name ?? lostPlayerName(id), number: man?.number ?? null };
   };
   return {
-    fixtureCode,
+    fixtureId,
     eventId,
     competition: (await competitionNamed(ctx, competition))!.name,
     competitionId: competition,
@@ -225,19 +225,19 @@ export type RuledGoal = Infer<typeof ruledGoal>;
  *  anyone in the league. Read apart from the card, for the one match open on it: the card is read
  *  again each minute, and a match's stored read is large. */
 export const ruledGoalsOf = query({
-  args: { leagueId: v.id("leagues"), playerCode: v.number(), fixtureCode: v.number() },
+  args: { leagueId: v.id("leagues"), playerId: v.number(), fixtureId: v.number() },
   returns: v.array(ruledGoal),
-  handler: async (ctx, { leagueId, playerCode, fixtureCode }) => {
+  handler: async (ctx, { leagueId, playerId, fixtureId }) => {
     await memberOf(ctx, leagueId);
-    const match = await readMatchOf(ctx, fixtureCode);
-    const answers = await movedGoalsOf(ctx, fixtureCode);
+    const match = await readMatchOf(ctx, fixtureId);
+    const answers = await movedGoalsOf(ctx, fixtureId);
     const goals: RuledGoal[] = [];
     for (const event of match?.events ?? []) {
       const ruled = match?.ruledAssists?.find(({ eventId }) => eventId === event.id);
       const minute = eventMinute(event);
       // Scored as the admin's answer says, where he gave one (`S07.18`).
       const scored = answeredScorer({ eventId: event.id, playerId: event.playerId, ownGoal: event.typeId === SM_EVENT_TYPE.ownGoal }, answers);
-      if (scored.playerId !== playerCode || scored.ownGoal || minute === null || ruled === undefined) continue;
+      if (scored.playerId !== playerId || scored.ownGoal || minute === null || ruled === undefined) continue;
       const assister = ruled.settled && ruled.assisterId !== null ? await playerNameOf(ctx, ruled.assisterId) : null;
       goals.push({ minute, assist: { ...standingOf(ruled), assister } });
     }

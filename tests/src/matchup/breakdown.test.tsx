@@ -19,8 +19,8 @@ import { TWELVE_HOUR } from "../../support/src/twelveHour";
 const ALL = { by: "all" } as const;
 
 /** One match of his: goals at 4 each, and his role's line. */
-const match = (fixtureCode: number, kickoff: number, goals: number, rolePoints: number, counted = true): MatchBreakdown => ({
-  fixtureCode,
+const match = (fixtureId: number, kickoff: number, goals: number, rolePoints: number, counted = true): MatchBreakdown => ({
+  fixtureId,
   kickoff,
   home: "NFO",
   away: "BRE",
@@ -61,7 +61,7 @@ describe("a player's breakdown", () => {
     expect(within(panel).getAllByText(notCountedWords)).toHaveLength(1);
     // One scoring set for the gameweek, said once however many matches he has in it.
     expect(within(panel).getAllByText("Scored under version 26_27.1")).toHaveLength(1);
-    expect(within(panel).getByRole("link", { name: playerCardWords }).getAttribute("href")).toBe(playerCardPath(league.leagueId, DELAP.playerCode));
+    expect(within(panel).getByRole("link", { name: playerCardWords }).getAttribute("href")).toBe(playerCardPath(league.leagueId, DELAP.playerId));
   });
 
   it("names each match by its clubs and score with its clock, or its kickoff before it starts, each opening its page", async () => {
@@ -78,8 +78,8 @@ describe("a player's breakdown", () => {
   });
 
   it("marks his club beside the match, its score in the figure colour and a live clock in cyan, a finished one plain", async () => {
-    const at = (fixtureCode: number, state: "live" | "fullTime") => ({ ...match(fixtureCode, 0, 1, 0), score: { state, homeGoals: 1, awayGoals: 0, minutes: 67 } });
-    const wood = slot("Wood", { area: "attack", clubCode: 17, breakdown: [at(201, "live"), at(202, "fullTime")] });
+    const at = (fixtureId: number, state: "live" | "fullTime") => ({ ...match(fixtureId, 0, 1, 0), score: { state, homeGoals: 1, awayGoals: 0, minutes: 67 } });
+    const wood = slot("Wood", { area: "attack", clubId: 17, breakdown: [at(201, "live"), at(202, "fullTime")] });
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team: teamSide("Team 1", [wood], []), opponent: teamSide("Team 2", [], []) }) } });
     fireEvent.click(await screen.findByRole("button", { name: tileOf("Wood") }));
 

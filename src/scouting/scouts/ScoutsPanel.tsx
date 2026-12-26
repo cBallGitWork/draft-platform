@@ -64,17 +64,17 @@ export function ScoutsPanel({ leagueId, seam, read }: { leagueId: Id<"leagues">;
               <span className="w-14 shrink-0 text-soft">{scoutNumberWords(index + 1)}</span>
               {out !== undefined ? (
                 <>
-                  <AboutHim leagueId={leagueId} playerCode={out.playerCode} name={out.name} words={outOnWords(out.name)} />
+                  <AboutHim leagueId={leagueId} playerId={out.playerId} name={out.name} words={outOnWords(out.name)} />
                   <span className="ml-auto text-right font-semibold text-derived">{reportInSoonWords(minutesLeftWords(out.dueAt - now))}</span>
                 </>
               ) : returned !== undefined && "report" in returned ? (
                 <>
-                  <AboutHim leagueId={leagueId} playerCode={returned.report.playerCode} name={returned.report.name} words={reportInOnWords(returned.report.name)} />
+                  <AboutHim leagueId={leagueId} playerId={returned.report.playerId} name={returned.report.name} words={reportInOnWords(returned.report.name)} />
                   <ReadButton report={returned.report} read={read} />
                 </>
               ) : returned !== undefined ? (
                 <>
-                  <AboutHim leagueId={leagueId} playerCode={returned.left.playerCode} name={returned.left.name} words={backFromWords(returned.left.name)} />
+                  <AboutHim leagueId={leagueId} playerId={returned.left.playerId} name={returned.left.name} words={backFromWords(returned.left.name)} />
                   <span className="ml-auto text-right text-soft">{playerLeftWords}</span>
                 </>
               ) : (
@@ -87,8 +87,8 @@ export function ScoutsPanel({ leagueId, seam, read }: { leagueId: Id<"leagues">;
       {earlier.length > 0 && (
         <ul aria-label={reportsListLabel}>
           {earlier.map((report) => (
-            <li key={`${report.playerCode}-${report.writtenAt}`} className={ROW}>
-              <AboutHim leagueId={leagueId} playerCode={report.playerCode} name={report.name} words={earlierReportWords(report.name, report.writtenAt)} />
+            <li key={`${report.playerId}-${report.writtenAt}`} className={ROW}>
+              <AboutHim leagueId={leagueId} playerId={report.playerId} name={report.name} words={earlierReportWords(report.name, report.writtenAt)} />
               <ReadButton report={report} read={read} />
             </li>
           ))}
@@ -100,12 +100,12 @@ export function ScoutsPanel({ leagueId, seam, read }: { leagueId: Id<"leagues">;
 
 /** A line about a player (`words`, which say his `name` once), his name in it opening his card. On a
  *  phone a short name still takes a full tap, its room reaching over the words either side. */
-function AboutHim({ leagueId, playerCode, name, words }: { leagueId: Id<"leagues">; playerCode: number; name: string; words: string }) {
+function AboutHim({ leagueId, playerId, name, words }: { leagueId: Id<"leagues">; playerId: number; name: string; words: string }) {
   const at = words.indexOf(name);
   return (
     <span>
       {words.slice(0, at)}
-      <Link to={playerCardPath(leagueId, playerCode)} className="-mx-3 inline-flex min-h-tap items-center px-3 font-semibold lg:mx-0 lg:min-h-0 lg:px-0">
+      <Link to={playerCardPath(leagueId, playerId)} className="-mx-3 inline-flex min-h-tap items-center px-3 font-semibold lg:mx-0 lg:min-h-0 lg:px-0">
         {name}
       </Link>
       {words.slice(at + name.length)}

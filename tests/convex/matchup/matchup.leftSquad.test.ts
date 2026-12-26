@@ -18,8 +18,8 @@ test("a sub into a slot left empty by a starter who left the squad shows as on f
   const slots = [...lineupOf(game.team).starters, ...lineupOf(game.team).bench];
   const scorersName = await nameOf(league, HULL_SCORER);
 
-  expect(slots.find((slot) => slot.playerCode === BELLOUMI)).toMatchObject({ counts: true, area: "midfield", autoSub: { kind: "on", playerName: scorersName } });
-  expect(slots.some((slot) => slot.playerCode === HULL_SCORER)).toBe(false);
+  expect(slots.find((slot) => slot.playerId === BELLOUMI)).toMatchObject({ counts: true, area: "midfield", autoSub: { kind: "on", playerName: scorersName } });
+  expect(slots.some((slot) => slot.playerId === HULL_SCORER)).toBe(false);
   const table = await readTable(league);
   expect(table!.gameweeks.find((each) => each.gameweek === GAMEWEEK)!.fixtures[0].points!.team).toBe(game.team.points);
 });

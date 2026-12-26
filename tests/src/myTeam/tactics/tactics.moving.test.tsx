@@ -129,14 +129,14 @@ describe("moving a player", () => {
     expect(document.activeElement).toBe(blockOf(ARRIZABALAGA, { area: "goalkeeper", lane: "centre" }));
     expect(app.myTeam.lineupChanges.save).toHaveBeenLastCalledWith(league.leagueId, {
       starters: [at(ARRIZABALAGA, { area: "goalkeeper", lane: "centre" }), ...STARTERS.slice(1)],
-      bench: [RAYA.playerCode, WHITE.playerCode],
+      bench: [RAYA.playerId, WHITE.playerId],
       instructions: OPEN_PICKED,
     });
   });
 
   it("swaps two starters, each into the other's cell on its first role, by a drop of one on the other", async () => {
     const LEFT_BACK = { area: "defence", lane: "left" } as const;
-    const withWhite = openTactics({ ...SAVED, lineup: { ...SAVED.lineup, starters: [...STARTERS, at(WHITE, LEFT_BACK)], bench: [ARRIZABALAGA.playerCode] } });
+    const withWhite = openTactics({ ...SAVED, lineup: { ...SAVED.lineup, starters: [...STARTERS, at(WHITE, LEFT_BACK)], bench: [ARRIZABALAGA.playerId] } });
     await openedPitch({ tactics: withWhite });
     await pickRole(SALIBA.name, "Ball-playing centre-back");
     drag(blockOf(SALIBA, SALIBAS_CELL), cellOn(LEFT_BACK));
@@ -225,7 +225,7 @@ describe("the bench order (spec/05 Auto-subs; Craig, 26 Oct 2026)", () => {
   });
 
   it("in the middle of the bench the button pressed keeps the focus", async () => {
-    const threeOnTheBench = openTactics({ ...SAVED, lineup: { ...SAVED.lineup, starters: STARTERS.slice(0, 3), bench: [ARRIZABALAGA.playerCode, WHITE.playerCode, HAVERTZ.playerCode] } });
+    const threeOnTheBench = openTactics({ ...SAVED, lineup: { ...SAVED.lineup, starters: STARTERS.slice(0, 3), bench: [ARRIZABALAGA.playerId, WHITE.playerId, HAVERTZ.playerId] } });
     await openedPitch({ tactics: threeOnTheBench });
     await openPanel(ARRIZABALAGA);
     await userEvent.click(down(ARRIZABALAGA));
@@ -237,7 +237,7 @@ describe("the bench order (spec/05 Auto-subs; Craig, 26 Oct 2026)", () => {
     const app = await openedPitch();
     await openPanel(WHITE);
     await userEvent.click(up(WHITE));
-    expect(app.myTeam.lineupChanges.save).toHaveBeenCalledWith(league.leagueId, { starters: STARTERS, bench: [WHITE.playerCode, ARRIZABALAGA.playerCode], instructions: OPEN_PICKED });
+    expect(app.myTeam.lineupChanges.save).toHaveBeenCalledWith(league.leagueId, { starters: STARTERS, bench: [WHITE.playerId, ARRIZABALAGA.playerId], instructions: OPEN_PICKED });
   });
 });
 

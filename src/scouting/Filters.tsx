@@ -111,8 +111,8 @@ export function Filters({
         <BesideLabel id={CLUB_ID} label={clubLabel}>
           <select
             id={CLUB_ID}
-            value={filters.clubCode ?? EVERY}
-            onChange={(event) => filterBy({ clubCode: event.target.value === EVERY ? null : Number(event.target.value) })}
+            value={filters.clubId ?? EVERY}
+            onChange={(event) => filterBy({ clubId: event.target.value === EVERY ? null : Number(event.target.value) })}
             className="text-box"
           >
             <option value={EVERY}>{everyClubWords}</option>

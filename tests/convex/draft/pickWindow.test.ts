@@ -24,9 +24,9 @@ const [A1, A2, A3, A4, A5] = MIDS.map(({ code }) => code);
 
 const { as, read, start, pick, pause, resume, pass, setSquadSize, commissionerUndo, pickFor } = draftSteps(() => ({ t, leagueId }));
 const undo = async (email: string) => (await as(email)).mutation(api.draft.pickWindow.undoMyPick, { leagueId });
-const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerCode }) => playerCode));
+const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerId }) => playerId));
 const squadOf = (teamId: Id<"teams">) =>
-  t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).filter((row) => row.teamId === teamId).map(({ playerCode }) => playerCode));
+  t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).filter((row) => row.teamId === teamId).map(({ playerId }) => playerId));
 const subjectsSince = async (before: number) => (await t.run((ctx) => ctx.db.query("letters").collect())).slice(before).map(({ to, subject }) => ({ to, subject }));
 const letterCount = () => lettersCount(t);
 
@@ -52,7 +52,7 @@ describe("a manager's undo of his own pick", () => {
     expect(await picked()).toEqual([]);
     expect(await squadOf(teams[0])).toEqual([]);
     expect(await read()).toMatchObject({ onTheClock: { pick: 1, teamId: teams[0] }, clock: { startsAt: now, endsAt: now + (FIRST_PICK_MS * 3) / 4 } });
-    expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerReleased")).toMatchObject([{ by: ANN, playerCode: A1, teamId: teams[0] }]);
+    expect((await eventsIn(t, leagueId)).filter(({ kind }) => kind === "playerReleased")).toMatchObject([{ by: ANN, playerId: A1, teamId: teams[0] }]);
     // He picks again, and the draft runs on.
     await pick(ANN, A2);
     expect(await picked()).toEqual([A2]);

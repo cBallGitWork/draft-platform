@@ -16,11 +16,11 @@ import { draftSteps } from "../../support/convex/draft.harness";
 let t: TestConvex;
 let leagueId: Id<"leagues">;
 
-const player = (code: number, clubCode: number, position: HeldPlayer["positions"][number]): HeldPlayer => ({
+const player = (code: number, clubId: number, position: HeldPlayer["positions"][number]): HeldPlayer => ({
   code,
   name: `Player ${code}`,
   fullName: `Player ${code}`,
-  clubCode,
+  clubId,
   positions: [position],
 });
 const ARSENAL_MID = player(101, ARSENAL.code, "CM");
@@ -155,7 +155,7 @@ describe("the draft room's figures", () => {
       await insertSeasonPoints(ctx, 2025, ARSENAL_MID.code, { CM: 120 });
       await insertSeasonPoints(ctx, 2025, CHELSEA_MID.code, { CM: 150 });
       await insertSeasonPoints(ctx, 2025, CHELSEA_KEEPER.code, { GK: 90 });
-      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2025, playerCode: ARSENAL_MID.code, stats: { appearances: 30, goals_scored: 4, assists: 6 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2025, playerId: ARSENAL_MID.code, stats: { appearances: 30, goals_scored: 4, assists: 6 } });
     });
     const figures = await figuresOf(ANN);
     const of = byCodeOf(figures);

@@ -12,15 +12,15 @@ import { useTacticsHand } from "./useTacticsHand";
  *  two moves alike in both. `opening` is the lineup it opens on, and `opened` the player whose panel
  *  the address opens. */
 export function useTacticsDesk({ league, tactics, seam, opening, opened }: { league: LeagueSummary; tactics: OpenTactics; seam: MyTeamSeam; opening: EditedLineup; opened: number | undefined }) {
-  const squad = useMemo(() => new Map(tactics.squad.map((member) => [member.playerCode, member])), [tactics.squad]);
+  const squad = useMemo(() => new Map(tactics.squad.map((member) => [member.playerId, member])), [tactics.squad]);
   // Matches and points, from the Squad tab's read.
   const teamSquad = seam.useTeamSquad(league.leagueId);
   const season = useMemo(() => (teamSquad === undefined ? undefined : new Map(teamSquad.players.map((row) => [row.code, row]))), [teamSquad]);
   // The player the address names has his panel open at first, unless he isn't in the squad.
   const hand = useTacticsHand(opened !== undefined && squad.has(opened) ? opened : null);
   const lastGameweek = seam.useLastGameweek(league.leagueId, hand.selectedCode);
-  const squadCodes = useMemo(() => tactics.squad.map(({ playerCode }) => playerCode), [tactics.squad]);
-  const nameOf = (playerCode: number) => squad.get(playerCode)!.name;
+  const squadCodes = useMemo(() => tactics.squad.map(({ playerId }) => playerId), [tactics.squad]);
+  const nameOf = (playerId: number) => squad.get(playerId)!.name;
   const edits = useLineupEdits({ leagueId: league.leagueId, gameweek: tactics.gameweek, opening, lineupEdit: tactics.lineupEdit, squadCodes, nameOf, changes: seam.useLineupChanges(), onShown: hand.putDown });
 
   /** Any move that changes the lineup, which Undo can take back; it puts down the player in hand. */
@@ -31,10 +31,10 @@ export function useTacticsDesk({ league, tactics, seam, opening, opened }: { lea
   };
   /** Up, down, or a drop on a bench row: the player at that place in the bench order. Up or Down
    *  keeps the focus on the button pressed. */
-  const toBenchAt = (playerCode: number, index: number, pressed?: "up" | "down") => {
+  const toBenchAt = (playerId: number, index: number, pressed?: "up" | "down") => {
     const other = pressed === "up" ? "down" : "up";
-    const focus = pressed && [markedBy(`bench-${pressed}`, playerCode), markedBy(`bench-${other}`, playerCode), markedBy("player", playerCode)];
-    change(benchedAt(edits.draft, playerCode, index), playerCode, focus || undefined);
+    const focus = pressed && [markedBy(`bench-${pressed}`, playerId), markedBy(`bench-${other}`, playerId), markedBy("player", playerId)];
+    change(benchedAt(edits.draft, playerId, index), playerId, focus || undefined);
   };
   return {
     squad,

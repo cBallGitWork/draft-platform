@@ -252,7 +252,7 @@ describe("the card's head (#1027)", () => {
   });
 
   it("his figures beside his name are at the position the switch is on: base points, a match, minutes and his last five", async () => {
-    const overridden = { ...PRICED, fixtureCode: 3, gameweek: 1, minutes: 45, override: { points: 2, reason: "A goal given to another" } };
+    const overridden = { ...PRICED, fixtureId: 3, gameweek: 1, minutes: 45, override: { points: 2, reason: "A goal given to another" } };
     openCard(SAKA, { cards: [{ ...SAKA, matches: [...SAKA.matches, overridden] }] });
     const head = await headOf();
     const figure = (label: string) => head.getByText(label).nextElementSibling!.textContent;

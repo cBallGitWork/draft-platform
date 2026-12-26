@@ -107,17 +107,17 @@ export const addPreviewShortlist: DraftListChanges["addShortlist"] = async () =>
 });
 
 const changes: DraftListChanges = {
-  add: previewSaves(async (_leagueId: unknown, playerCode: number, list: DraftList) => {
-    listInPreview([listedFromScouting(known.find(({ code }) => code === playerCode)!)], list);
+  add: previewSaves(async (_leagueId: unknown, playerId: number, list: DraftList) => {
+    listInPreview([listedFromScouting(known.find(({ code }) => code === playerId)!)], list);
     return null;
   }),
-  remove: previewSaves(async (_leagueId: unknown, playerCode: number, list: DraftList) => {
-    lists = { ...lists, [list]: lists[list].filter(({ code }) => code !== playerCode) };
+  remove: previewSaves(async (_leagueId: unknown, playerId: number, list: DraftList) => {
+    lists = { ...lists, [list]: lists[list].filter(({ code }) => code !== playerId) };
     changed();
     return null;
   }),
-  move: previewSaves(async (_leagueId: unknown, playerCode: number, place: number) => {
-    const moving = lists.queue.find(({ code }) => code === playerCode)!;
+  move: previewSaves(async (_leagueId: unknown, playerId: number, place: number) => {
+    const moving = lists.queue.find(({ code }) => code === playerId)!;
     const rest = lists.queue.filter((each) => each !== moving);
     lists = { ...lists, queue: [...rest.slice(0, place - 1), moving, ...rest.slice(place - 1)] };
     changed();

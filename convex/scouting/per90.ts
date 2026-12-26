@@ -54,11 +54,11 @@ export const everyone = query({
 /** The area of the player's main position now, or null with none: for a player `everyone` gives no
  *  area. Anyone not in the league is refused. */
 export const areaOf = query({
-  args: { leagueId: v.id("leagues"), playerCode: v.number() },
+  args: { leagueId: v.id("leagues"), playerId: v.number() },
   returns: v.union(areaShape, v.null()),
-  handler: async (ctx, { leagueId, playerCode }) => {
+  handler: async (ctx, { leagueId, playerId }) => {
     await memberOf(ctx, leagueId);
-    return mainArea(await (await leaguePositionsNow(ctx, leagueId))(playerCode));
+    return mainArea(await (await leaguePositionsNow(ctx, leagueId))(playerId));
   },
 });
 

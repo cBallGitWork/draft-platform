@@ -20,9 +20,9 @@ export type SquadsSeam = {
   /** The players whose name matches `text`, live (a hook): undefined while they load, and none
    *  for blank text. */
   useFoundPlayers(leagueId: Id<"leagues">, text: string): readonly FoundPlayer[] | undefined;
-  assign(leagueId: Id<"leagues">, playerCode: number, teamId: Id<"teams">): Change;
-  move(leagueId: Id<"leagues">, playerCode: number, teamId: Id<"teams">): Change;
-  release(leagueId: Id<"leagues">, playerCode: number): Change;
+  assign(leagueId: Id<"leagues">, playerId: number, teamId: Id<"teams">): Change;
+  move(leagueId: Id<"leagues">, playerId: number, teamId: Id<"teams">): Change;
+  release(leagueId: Id<"leagues">, playerId: number): Change;
   /** Switches a team's auto team on or off (spec/09): the commissioner names no gameweek it ends after. */
   switchAutoTeam(leagueId: Id<"leagues">, teamId: Id<"teams">, on: boolean): Change;
   /** Removes the manager of a team in the league (spec/13, Leaving), `email`, whom the person was

@@ -44,10 +44,10 @@ export function inOneOf(held: TestGameweeks, match: Match): boolean {
 }
 
 /** Whether the match is in a gameweek test mode has played or ended. */
-export async function inTestGameweek(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
+export async function inTestGameweek(ctx: QueryCtx, fixtureId: number): Promise<boolean> {
   const held = await testGameweeksHeld(ctx);
   if (held.size === 0) return false;
-  const match = await fixtureByCode(ctx, fixtureCode);
+  const match = await fixtureByCode(ctx, fixtureId);
   return match !== null && inOneOf(held, match);
 }
 

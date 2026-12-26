@@ -33,16 +33,16 @@ export const sheetsOpenAt = (kickoff: number) => kickoff - LINEUPS_OUT_BEFORE_KI
  *  sheets' lateness by: kicking off within the hour, not yet kicked off. The Premier League's alone,
  *  while it is on, as the match page shows no other's (S20.39). A row from before rows named a
  *  competition is left out: its code may not be Sportmonks', which would take it for another match's. */
-export async function dueSheetsAt(ctx: QueryCtx, now: number): Promise<{ fixtureCode: number; kickoff: number }[]> {
+export async function dueSheetsAt(ctx: QueryCtx, now: number): Promise<{ fixtureId: number; kickoff: number }[]> {
   if (!(await competitionsHeld(ctx)).some(({ competition, on }) => on && competition === PREMIER_LEAGUE)) return [];
   const upcoming = ctx.db
     .query("fixtures")
     .withIndex("by_kickoff", (q) => q.gt("kickoff", now).lte("kickoff", now + LINEUPS_OUT_BEFORE_KICKOFF_MS))
     .filter((q) => q.eq(q.field("competition"), PREMIER_LEAGUE));
-  const found: { fixtureCode: number; kickoff: number }[] = [];
+  const found: { fixtureId: number; kickoff: number }[] = [];
   // Uncapped, as it stays small: matches kicking off within one hour, at most the ten a final day plays at once.
   for await (const { code, kickoff, droppedAt } of upcoming) {
-    if (droppedAt === undefined && kickoff !== null) found.push({ fixtureCode: code, kickoff });
+    if (droppedAt === undefined && kickoff !== null) found.push({ fixtureId: code, kickoff });
   }
   return found;
 }
@@ -63,15 +63,15 @@ async function readTeamSheets(ctx: ActionCtx, token: string, due: number[]): Pro
     return { ok: false, error: logFailure("the team sheets before kickoff failed", error) };
   }
   const matches: SideMatchOutcome[] = [];
-  for (const fixtureCode of due) {
+  for (const fixtureId of due) {
     try {
-      const raw = read.find((match) => match.id === fixtureCode);
-      if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureCode}`);
+      const raw = read.find((match) => match.id === fixtureId);
+      if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureId}`);
       const men = isConfirmed(raw) ? sheetMen(raw) : [];
-      if (men.length > 0) await ctx.runMutation(internal.football.matches.matchTeamSheets.store, { fixtureCode, men });
-      matches.push({ fixtureCode, ok: true });
+      if (men.length > 0) await ctx.runMutation(internal.football.matches.matchTeamSheets.store, { fixtureId, men });
+      matches.push({ fixtureId, ok: true });
     } catch (error: unknown) {
-      matches.push({ fixtureCode, ok: false, error: logFailure(`match ${fixtureCode}'s team sheets failed`, error) });
+      matches.push({ fixtureId, ok: false, error: logFailure(`match ${fixtureId}'s team sheets failed`, error) });
     }
   }
   return { ok: true, matches };
@@ -94,7 +94,7 @@ export function sheetMen(match: RawFixture): TeamSheetMan[] {
     const places = placesOf(match, side, theirs);
     return theirs.map(({ playerId, started }) => {
       const place = places.get(playerId);
-      return { playerCode: playerId, started, ...(place && { formationPlace: place }) };
+      return { playerId, started, ...(place && { formationPlace: place }) };
     });
   });
 }

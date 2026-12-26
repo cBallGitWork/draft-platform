@@ -88,9 +88,9 @@ describe("S20.50: one press", () => {
 
   test("shows a match nobody recorded played in as 0-0, with no stats read for it", async () => {
     const [{ code }] = matchesOf(1);
-    await t.mutation(internal.e2e.matchSteps.goLive, { match: { fixtureCode: code, homeGoals: 0, awayGoals: 0, records: [] } });
+    await t.mutation(internal.e2e.matchSteps.goLive, { match: { fixtureId: code, homeGoals: 0, awayGoals: 0, records: [] } });
     const { matchScores, liveMatchPrints } = await everyRow(t);
-    expect(matchScores).toMatchObject([{ fixtureCode: code, state: "live", homeGoals: 0, awayGoals: 0 }]);
+    expect(matchScores).toMatchObject([{ fixtureId: code, state: "live", homeGoals: 0, awayGoals: 0 }]);
     expect(liveMatchPrints).toEqual([]);
   });
 
@@ -117,8 +117,8 @@ describe("S20.50: one press", () => {
     const [annsTeam, bobsTeam] = league.teams;
     const [wanted] = league.squads[1];
     const [goes] = league.squads[0];
-    await (await actingAs(t, BOB)).mutation(api.waivers.waivers.drop, { leagueId: league.leagueId, playerCode: wanted });
-    await (await actingAs(t, ANN)).mutation(api.waivers.waiverClaims.putIn, { leagueId: league.leagueId, playerCode: wanted, dropCode: goes });
+    await (await actingAs(t, BOB)).mutation(api.waivers.waivers.drop, { leagueId: league.leagueId, playerId: wanted });
+    await (await actingAs(t, ANN)).mutation(api.waivers.waiverClaims.putIn, { leagueId: league.leagueId, playerId: wanted, dropCode: goes });
     await play();
     expect(await squadHeld(t, annsTeam)).toContain(wanted);
     expect(await squadHeld(t, annsTeam)).not.toContain(goes);
@@ -168,13 +168,13 @@ test("S20.46: each player's record is the one he had last season, in his own clu
   await play();
   const recorded = await recordedStats(t, 1);
   const matches = new Map(matchesOf(1).map((match) => [match.code, match]));
-  const played = await t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).filter(({ fixtureCode }) => matches.has(fixtureCode)));
+  const played = await t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).filter(({ fixtureId }) => matches.has(fixtureId)));
   expect(played).toHaveLength(recorded.size);
-  for (const { playerCode, fixtureCode, started, played: cameOn, stats, clubCode, state } of played) {
-    const then = recorded.get(playerCode)!;
+  for (const { playerId, fixtureId, started, played: cameOn, stats, clubId, state } of played) {
+    const then = recorded.get(playerId)!;
     expect({ started, cameOn, stats }).toEqual({ started: then.started, cameOn: then.played, stats: then.stats });
-    const { homeClubCode, awayClubCode } = matches.get(fixtureCode)!;
-    expect([homeClubCode, awayClubCode]).toContain(clubCode);
+    const { homeClubId, awayClubId } = matches.get(fixtureId)!;
+    expect([homeClubId, awayClubId]).toContain(clubId);
     expect(state).toBe("locked");
   }
 });
@@ -182,16 +182,16 @@ test("S20.46: each player's record is the one he had last season, in his own clu
 test("S20.46: a man whose club plays twice does what he did in the match that was to kick off first", async () => {
   // The match stored first now kicks off second, and the club at home in it plays in both.
   const [second, first] = matchesOf(1);
-  const club = second.homeClubCode;
+  const club = second.homeClubId;
   await t.run(async (ctx) => {
     for (const { _id, code } of await ctx.db.query("fixtures").collect()) {
       if (code === second.code) await ctx.db.patch("fixtures", _id, { kickoff: first.kickoff });
-      if (code === first.code) await ctx.db.patch("fixtures", _id, { kickoff: second.kickoff, homeClubCode: club });
+      if (code === first.code) await ctx.db.patch("fixtures", _id, { kickoff: second.kickoff, homeClubId: club });
     }
   });
   await play();
-  const played = (await rowsIn("playerMatchStats")).filter(({ fixtureCode, clubCode }) => clubCode === club && [first.code, second.code].includes(fixtureCode));
-  expect(new Set(played.map(({ fixtureCode }) => fixtureCode))).toEqual(new Set([first.code]));
+  const played = (await rowsIn("playerMatchStats")).filter(({ fixtureId, clubId }) => clubId === club && [first.code, second.code].includes(fixtureId));
+  expect(new Set(played.map(({ fixtureId }) => fixtureId))).toEqual(new Set([first.code]));
 });
 
 test("S20.47: no recap is asked for, as each is a paid call", async () => {
@@ -217,10 +217,10 @@ test("S20.47: the test-only setting turned off part-way stops the run, with no m
 describe("S20.50: a run that stops part-way", () => {
   /** A man no recording has, said to have played, so his match can't be finished. */
   const STRAY = 999_999;
-  const strayIn = (fixtureCode: number) => t.run((ctx) => ctx.db.insert("playerMatchStats", { ...completeRecord(STRAY, fixtureCode, { [GOALS]: 1 }), state: "provisional" }));
+  const strayIn = (fixtureId: number) => t.run((ctx) => ctx.db.insert("playerMatchStats", { ...completeRecord(STRAY, fixtureId, { [GOALS]: 1 }), state: "provisional" }));
   const strayGoes = () =>
     t.run(async (ctx) => {
-      for (const row of await ctx.db.query("playerMatchStats").collect()) if (row.playerCode === STRAY) await ctx.db.delete("playerMatchStats", row._id);
+      for (const row of await ctx.db.query("playerMatchStats").collect()) if (row.playerId === STRAY) await ctx.db.delete("playerMatchStats", row._id);
     });
 
   test("says so, and pressing again carries it on, scoring nobody twice", async () => {
@@ -238,7 +238,7 @@ describe("S20.50: a run that stops part-way", () => {
     expect(await autoTeamRuns()).toBe(1);
     const totals = await t.run((ctx) => ctx.db.query("playerSeasonStats").collect());
     const recorded = await recordedStats(t, 1);
-    for (const { playerCode, season, stats } of totals) if (season === RECORDED_SEASON + 1) expect(stats[GOALS] ?? 0).toBe(recorded.get(playerCode)!.stats[GOALS] ?? 0);
+    for (const { playerId, season, stats } of totals) if (season === RECORDED_SEASON + 1) expect(stats[GOALS] ?? 0).toBe(recorded.get(playerId)!.stats[GOALS] ?? 0);
   });
 
   /** Pressed, its job lost, as when a deploy kills it, so a test takes its steps itself. */
@@ -322,7 +322,7 @@ describe("S20.50: it refuses, and nothing moves", () => {
   }
   const nextDeadline = async () => (await asAdmin(t)).mutation(api.admin.testMode.nextDeadline, {});
   const recordedMatches = matchesOf(1, seasonBefore).map(({ code }) => code);
-  const statusOfMatches = (codes: number[]) => t.run(async (ctx) => (await ctx.db.query("matchStatsStatus").collect()).filter(({ fixtureCode }) => codes.includes(fixtureCode)));
+  const statusOfMatches = (codes: number[]) => t.run(async (ctx) => (await ctx.db.query("matchStatsStatus").collect()).filter(({ fixtureId }) => codes.includes(fixtureId)));
 
   test("with a gameweek under way", async () => {
     await nextDeadline();

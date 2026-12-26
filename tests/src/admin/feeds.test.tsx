@@ -191,7 +191,7 @@ describe("the feeds table", () => {
 
 describe("corrections", () => {
   it("says so when more came than it shows, never cutting them silently", async () => {
-    const correction = { fixtureCode: 1, match: { home: "Hull City", away: "Everton" }, playerCode: 7, player: "Saka", seenAt: NOW, changes: [{ stat: "assists", locked: 0, sent: 1 }] };
+    const correction = { fixtureId: 1, match: { home: "Hull City", away: "Everton" }, playerId: 7, player: "Saka", seenAt: NOW, changes: [{ stat: "assists", locked: 0, sent: 1 }] };
     openFeeds({ ...QUIET, corrections: [correction], moreCorrections: true });
 
     expect(within(await screen.findByRole("region", { name: correctionsTitle })).getByText(listedWords(1, true))).toBeTruthy();
@@ -201,7 +201,7 @@ describe("corrections", () => {
 describe("scoring", () => {
   it("says how many matches are behind, as a figure, and names each with its full time", async () => {
     const fullTimeAt = NOW - 3 * HOUR_MS;
-    openFeeds({ ...QUIET, behind: [{ fixtureCode: 1, match: { home: "Hull City", away: "Everton" }, fullTimeAt, missing: ["Pickford", "Tarkowski", "Mykolenko", "Beto"] }], moreBehind: true });
+    openFeeds({ ...QUIET, behind: [{ fixtureId: 1, match: { home: "Hull City", away: "Everton" }, fullTimeAt, missing: ["Pickford", "Tarkowski", "Mykolenko", "Beto"] }], moreBehind: true });
 
     expect(within(await screen.findByRole("region", { name: behindTitle })).getByText("1+")).toBeTruthy();
     const table = await screen.findByRole("table", { name: behindTitle });
@@ -214,7 +214,7 @@ describe("scoring", () => {
   it("a correction after the lock shows the player, the match and the stat as locked and as sent", async () => {
     const seenAt = NOW - HOUR_MS;
     const changes = [{ stat: "assists", locked: 1, sent: 0 }, { stat: "saves", locked: 2, sent: 3 }];
-    openFeeds({ ...QUIET, corrections: [{ fixtureCode: 1, match: null, playerCode: 7, player: "Ndiaye", seenAt, changes }] });
+    openFeeds({ ...QUIET, corrections: [{ fixtureId: 1, match: null, playerId: 7, player: "Ndiaye", seenAt, changes }] });
 
     const table = await screen.findByRole("table", { name: correctionsTitle });
     expectColumnHeads(table, Object.values(correctionColumns));
@@ -245,7 +245,7 @@ describe("scoring", () => {
 
   it("S15.5: a failing feed says since when, and a score problem links to its match's page", async () => {
     const since = NOW - HOUR_MS;
-    const lastError = { at: NOW, error: "the goals sent for Newcastle add up to 1", matches: [{ fixtureCode: 7, match: { home: "Newcastle", away: "Chelsea" } }] };
+    const lastError = { at: NOW, error: "the goals sent for Newcastle add up to 1", matches: [{ fixtureId: 7, match: { home: "Newcastle", away: "Chelsea" } }] };
     openFeeds(withFeed(QUIET, { feed: "sportmonksLive", ...NONE_ON_RECORD, state: "failing", stateSince: since, lastError }));
     const panel = await picked(FEED_NAMES.sportmonksLive.name);
     expect(panel.getByText(stateSinceWords("failing", since))).toBeTruthy();

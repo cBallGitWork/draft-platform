@@ -47,7 +47,7 @@ export function bookingLineOf(bookings: number, limits: readonly BookingLimit[],
 export const mayBeOneBookingAway = (yellows: number, limits: readonly BookingLimit[]): boolean => limits.some(({ bookings }) => yellows >= bookings - 1);
 
 /** Each player's booking line, as `bookingLinesIn` reads it. */
-export type BookingLinesOf = (player: Pick<Doc<"players">, "code" | "clubCode">) => Promise<BookingLine | null>;
+export type BookingLinesOf = (player: Pick<Doc<"players">, "code" | "clubId">) => Promise<BookingLine | null>;
 
 /** What a read's status chips need besides each man's own flag (playerAvailability.ts `chipFlagOf`),
  *  read once for all of them: the clubs playing in the gameweek still to play and each man's line. */
@@ -56,8 +56,8 @@ export async function chipReadsNow(ctx: QueryCtx): Promise<ChipReads> {
 }
 
 /** A club's league matches this season the feed still sends, in kickoff order, any with no date yet last. */
-const clubLeagueMatches = (fixtures: readonly Doc<"fixtures">[], clubCode: number): Doc<"fixtures">[] =>
-  fixtures.filter((fixture) => fixture.droppedAt === undefined && playsIn(fixture, clubCode)).toSorted(byKickoffOrder);
+const clubLeagueMatches = (fixtures: readonly Doc<"fixtures">[], clubId: number): Doc<"fixtures">[] =>
+  fixtures.filter((fixture) => fixture.droppedAt === undefined && playsIn(fixture, clubId)).toSorted(byKickoffOrder);
 
 /** Reads each player's booking line: the season's matches and the Premier League's limits once,
  *  each club's cut-off matches once. Null for a player while no season is held. */
@@ -68,14 +68,14 @@ export async function bookingLinesIn(ctx: QueryCtx): Promise<BookingLinesOf> {
   const held = new Set(fixtures.flatMap((fixture) => (fixture.droppedAt === undefined ? [fixture.code] : [])));
   const limits = await bookingLimitsOf(ctx, PREMIER_LEAGUE);
   const cutOffs = new Map<number, Promise<Map<number, ClubCutOff>>>();
-  const cutOffsOf = (clubCode: number) => {
-    const known = cutOffs.get(clubCode) ?? clubCutOffs(ctx, clubLeagueMatches(fixtures, clubCode), limits);
-    cutOffs.set(clubCode, known);
+  const cutOffsOf = (clubId: number) => {
+    const known = cutOffs.get(clubId) ?? clubCutOffs(ctx, clubLeagueMatches(fixtures, clubId), limits);
+    cutOffs.set(clubId, known);
     return known;
   };
-  return async ({ code, clubCode }) => {
-    const records = (await playerRecords(ctx, code, season, "bookings")).filter(({ fixtureCode }) => held.has(fixtureCode));
-    const clubs = await cutOffsOf(clubCode);
+  return async ({ code, clubId }) => {
+    const records = (await playerRecords(ctx, code, season, "bookings")).filter(({ fixtureId }) => held.has(fixtureId));
+    const clubs = await cutOffsOf(clubId);
     return bookingLineOf(seasonBookings(records), limits, (clubMatch) => clubs.get(clubMatch));
   };
 }

@@ -11,7 +11,7 @@ import { quickPick } from "../../../../src/myTeam/tactics/quickPick";
 import { FIRST_CLASSIC_FORMATIONS } from "../../../../convex/lineup/classicFormations";
 import { presetCells } from "../../../support/convex/lineup.harness";
 
-const PLAYS = { positionsOf: (playerCode: number) => (playerCode === 1 ? (["GK"] as const) : (["CB"] as const)) };
+const PLAYS = { positionsOf: (playerId: number) => (playerId === 1 ? (["GK"] as const) : (["CB"] as const)) };
 const LIBERO_BEST: RatingsOf = () => [
   { area: "defence", role: "libero", stars: 5 },
   { area: "defence", role: "ballPlayingDefender", stars: 4 },
@@ -20,10 +20,10 @@ const LIBERO_BEST: RatingsOf = () => [
 /** A keeper, and a back three with its middle man on libero. */
 const BACK_THREE = {
   starters: [
-    { playerCode: 1, area: "goalkeeper", lane: "centre" },
-    { playerCode: 2, area: "defence", lane: "leftCentre" },
-    { playerCode: 3, area: "defence", lane: "centre", role: "libero" },
-    { playerCode: 4, area: "defence", lane: "rightCentre" },
+    { playerId: 1, area: "goalkeeper", lane: "centre" },
+    { playerId: 2, area: "defence", lane: "leftCentre" },
+    { playerId: 3, area: "defence", lane: "centre", role: "libero" },
+    { playerId: 4, area: "defence", lane: "rightCentre" },
   ] as const,
   bench: [],
 };
@@ -31,12 +31,12 @@ const BACK_THREE = {
 describe("a libero when the shape changes", () => {
   it("keeps it in another back three", () => {
     const after = reshaped(BACK_THREE, presetCells("5-3-2"), PLAYS, LIBERO_BEST);
-    expect(after.starters.find((starter) => starter.playerCode === 3)?.role).toBe("libero");
+    expect(after.starters.find((starter) => starter.playerId === 3)?.role).toBe("libero");
   });
 
   it("starts on his best centre-back role in a back four", () => {
     const after = reshaped(BACK_THREE, presetCells("4-4-2"), PLAYS, LIBERO_BEST);
-    const moved = after.starters.find((starter) => starter.playerCode === 3)!;
+    const moved = after.starters.find((starter) => starter.playerId === 3)!;
     expect(positionOfSlot(moved)).toBe("CB");
     expect(moved.role).toBe("ballPlayingDefender");
   });
@@ -61,7 +61,7 @@ describe("a libero when the squad can't fill the back three", () => {
   });
 
   it("is given none by Quick Pick", () => {
-    const squad = [1, 2, 3].map((playerCode) => ({ playerCode, positions: [...PLAYS.positionsOf(playerCode)], stars: [...LIBERO_BEST(playerCode)], availability: null, unheld: false, notPlaying: false }));
+    const squad = [1, 2, 3].map((playerId) => ({ playerId, positions: [...PLAYS.positionsOf(playerId)], stars: [...LIBERO_BEST(playerId)], availability: null, unheld: false, notPlaying: false }));
     const bench = { starters: [], bench: [1, 2, 3] };
     expect(onLibero(quickPick(bench, presetCells("3-5-2"), squad).starters)).toEqual([]);
   });

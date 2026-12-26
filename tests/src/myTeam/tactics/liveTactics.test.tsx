@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 
 const NOW = Date.parse("2026-10-24T10:00:00Z");
-const LINEUP = { starters: [{ playerCode: 1, area: "goalkeeper", lane: "centre" }] as const, bench: [2] };
+const LINEUP = { starters: [{ playerId: 1, area: "goalkeeper", lane: "centre" }] as const, bench: [2] };
 /** What the save was made from (spec/05 `S05.55`): the tab's mark and the row's it loaded. */
 const BASED_ON = { tab: "tab", seen: "tab:1" };
 const changes = () => renderHook(() => liveTactics.useLineupChanges()).result.current;
@@ -59,7 +59,7 @@ test("S14.1: an open role card asks for the same hour each minute, and a patch t
   rerender({ now: patchAt });
   expect(result.current).toBe(after);
   expect(new Set(convex.forSlot.mock.calls.map(([args]) => JSON.stringify(args)))).toEqual(
-    new Set([JSON.stringify({ leagueId: A_LEAGUE_ID, playerCode: 7, cell, formation: [cell], hour: NOW })]),
+    new Set([JSON.stringify({ leagueId: A_LEAGUE_ID, playerId: 7, cell, formation: [cell], hour: NOW })]),
   );
 });
 

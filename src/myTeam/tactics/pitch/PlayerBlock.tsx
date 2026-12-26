@@ -24,7 +24,7 @@ export function PlayerBlock({
   label,
   lit,
   moving,
-  onTap = () => moving.onSelect(player.playerCode),
+  onTap = () => moving.onSelect(player.playerId),
   children,
 }: {
   player: SquadMember;
@@ -43,25 +43,25 @@ export function PlayerBlock({
   children: ReactNode;
 }) {
   const { picked } = moving;
-  const isSelected = moving.selected === player.playerCode;
-  const isPicked = picked?.playerCode === player.playerCode;
+  const isSelected = moving.selected === player.playerId;
+  const isPicked = picked?.playerId === player.playerId;
   const swapsWith = lit && picked !== null;
   return (
     <button
       type="button"
       draggable
-      {...markOf("player", player.playerCode)}
+      {...markOf("player", player.playerId)}
       aria-pressed={isSelected}
       aria-label={swapsWith ? swapOnPitchLabel(shown, picked.name, player.name) : label}
-      onClick={(event) => (swapsWith ? moving.onSwap(player.playerCode) : onTap(event))}
-      onDragStart={(event) => startDrag(event, player.playerCode, moving)}
+      onClick={(event) => (swapsWith ? moving.onSwap(player.playerId) : onTap(event))}
+      onDragStart={(event) => startDrag(event, player.playerId, moving)}
       onDragEnd={moving.onDragEnd}
       className={`flex w-full min-w-0 cursor-grab flex-col items-stretch ${swapsWith ? LIT_EDGE : isSelected || isPicked ? SELECTED_EDGE : ""}`}
     >
       {/* A space between each bit of text, so none runs into the next as one word (WCAG 2.5.3). */}
       <span className="flex justify-center">
         <span className="relative flex">
-          <Shirt number={player.number} clubCode={player.clubCode} goalkeeper={goalkeeper} size="size-pitch-shirt" />
+          <Shirt number={player.number} clubId={player.clubId} goalkeeper={goalkeeper} size="size-pitch-shirt" />
           <StatusChip flag={player} className="absolute top-0 left-full size-3" stacked />
         </span>
       </span>{" "}

@@ -28,9 +28,9 @@ export type LastGameweek = Infer<typeof lastGameweek>;
 
 /** The caller's player's last gameweek: the latest begun, as the Squad tab's Last column counts it. */
 export const ofPlayer = query({
-  args: { leagueId: v.id("leagues"), playerCode: v.number() },
+  args: { leagueId: v.id("leagues"), playerId: v.number() },
   returns: lastGameweek,
-  handler: async (ctx, { leagueId, playerCode }): Promise<LastGameweek> => {
+  handler: async (ctx, { leagueId, playerId }): Promise<LastGameweek> => {
     const { league, team } = await managerOf(ctx, leagueId);
     const gameweek = (await begunGameweeks(ctx, league)).at(-1);
     if (gameweek === undefined) return { kind: "notBegun" };
@@ -39,13 +39,13 @@ export const ofPlayer = query({
       const season = await seasonRules(ctx, leagueId);
       const inGameweek = await tableGameweek(ctx, await leagueReads(ctx, league, season, (each) => versionIn(each).set), gameweek, [team._id]);
       const scored = await inGameweek.slotsOf(team._id);
-      const slot = [...scored.team.starters, ...scored.team.bench].find((each) => each.playerCode === playerCode);
+      const slot = [...scored.team.starters, ...scored.team.bench].find((each) => each.playerId === playerId);
       if (slot === undefined) return { kind: "notInLineup", gameweek };
-      const reads = { club: readOnce((code: number) => findClubByCode(ctx, code)), score: readOnce((fixtureCode: number) => scoreOf(ctx, fixtureCode)) };
-      const breakdown = await breakdownOf(ctx, leagueId, inGameweek.set, reads, slot, scored.matchesOf.get(playerCode) ?? [], scored.instructions);
+      const reads = { club: readOnce((code: number) => findClubByCode(ctx, code)), score: readOnce((fixtureId: number) => scoreOf(ctx, fixtureId)) };
+      const breakdown = await breakdownOf(ctx, leagueId, inGameweek.set, reads, slot, scored.matchesOf.get(playerId) ?? [], scored.instructions);
       return { kind: "scored", gameweek, version: versionIn(gameweek).name, breakdown };
     } catch (error) {
-      return { kind: "unscored", gameweek, reason: logFailure(`${leagueLabel(league)} can't score ${team.name}'s player ${playerCode} in gameweek ${gameweek}`, error) };
+      return { kind: "unscored", gameweek, reason: logFailure(`${leagueLabel(league)} can't score ${team.name}'s player ${playerId} in gameweek ${gameweek}`, error) };
     }
   },
 });

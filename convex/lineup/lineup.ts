@@ -10,7 +10,7 @@ import { AREAS, cellKey, cellOf, playsCell, sameCell, type Area, type Cell, type
 import { BACK_THREE, centreBacksIn, everyRoleOf, isRole, needsBackThree, roleIn, takesRole } from "./roles";
 import { LINE_NAMES, type Line } from "../shared/lineNames";
 import type { Position } from "../positions/positionTables";
-import type { PlayerCode } from "../football/clubs/players";
+import type { PlayerId } from "../football/clubs/players";
 import { gameModeOf } from "../rules/gameMode";
 import { lineLimitsOf } from "../rules/firstRules";
 import type { LeagueRules } from "../rules/leagueRulesShape";
@@ -25,7 +25,7 @@ export const STARTER_COUNT = 11;
 /** Where a starter stands. Area and lane are plain strings here because a lineup arrives from a
  *  manager's browser: this check is what refuses a cell that doesn't exist. */
 export interface Placement {
-  playerCode: PlayerCode;
+  playerId: PlayerId;
   area: string;
   lane: string;
   /** The role he plays there (roles.ts), or none yet: the slot's first, as for a role removed
@@ -36,7 +36,7 @@ export interface Placement {
 export interface Lineup {
   starters: readonly Placement[];
   /** In the order auto-subs use. How many sit on it isn't a rule: it is the squad's rest. */
-  bench: readonly PlayerCode[];
+  bench: readonly PlayerId[];
 }
 
 /** The league's rules this check reads: each area's minimum and maximum on the pitch (spec/03).
@@ -53,7 +53,7 @@ export type LineupMode = { classic: false } | ({ classic: true } & ClassicLineup
  *  league's limits on each (`S22.8`, `S22.9`). Auto-subs read the bench's lines too.
  *  Null is a player with no line; one missing is one the caller never read. */
 export interface ClassicLineup {
-  lines: ReadonlyMap<PlayerCode, Line | null>;
+  lines: ReadonlyMap<PlayerId, Line | null>;
   lineLimits: Record<Line, AreaLimit>;
 }
 
@@ -66,40 +66,40 @@ export const NOT_CLASSIC: LineupMode = { classic: false };
 
 /** The mode a league with these rules judges lineups in, each player's line as `lines` gives it,
  *  null for one with none, whom the check names (`lineUnknown`). */
-export function lineupModeOf(rules: Pick<LeagueRules, "format" | "classic" | "lineLimits">, lines: ReadonlyMap<PlayerCode, Line | null>): LineupMode {
+export function lineupModeOf(rules: Pick<LeagueRules, "format" | "classic" | "lineLimits">, lines: ReadonlyMap<PlayerId, Line | null>): LineupMode {
   if (!gameModeOf(rules).classic) return NOT_CLASSIC;
   return { classic: true, lines, lineLimits: lineLimitsOf(rules) };
 }
 
 /** Each starter's positions. An unconfirmed position is passed like any other: it counts
  *  (spec/06). The bench's aren't read: where a sub may come on is the auto-subs' question. */
-export type PlayerPositions = ReadonlyMap<PlayerCode, readonly Position[]>;
+export type PlayerPositions = ReadonlyMap<PlayerId, readonly Position[]>;
 
 /** Who stands in one cell: more than one is a problem. */
-type CellStanding = Cell & { playerCodes: PlayerCode[] };
+type CellStanding = Cell & { playerIds: PlayerId[] };
 
 export type LineupProblem =
   | { kind: "wrongStarterCount"; starterCount: number }
-  | { kind: "playerTwice"; playerCode: PlayerCode }
-  | { kind: "noSuchCell"; playerCode: PlayerCode; area: string; lane: string }
+  | { kind: "playerTwice"; playerId: PlayerId }
+  | { kind: "noSuchCell"; playerId: PlayerId; area: string; lane: string }
   | ({ kind: "cellShared" } & CellStanding)
-  | { kind: "positionsUnknown"; playerCode: PlayerCode }
-  | { kind: "outsideHisAreas"; playerCode: PlayerCode; area: Area; lane: Lane; positions: readonly Position[] }
+  | { kind: "positionsUnknown"; playerId: PlayerId }
+  | { kind: "outsideHisAreas"; playerId: PlayerId; area: Area; lane: Lane; positions: readonly Position[] }
   | { kind: "aboveMaximum"; area: Area; starterCount: number; maximum: number }
   | { kind: "belowMinimum"; area: Area; starterCount: number; minimum: number }
-  | { kind: "roleNotOffered"; playerCode: PlayerCode; area: Area; lane: Lane; role: string }
+  | { kind: "roleNotOffered"; playerId: PlayerId; area: Area; lane: Lane; role: string }
   /** A sweeper or libero with fewer than three centre-backs (spec/05 The pitch). */
-  | { kind: "noBackThree"; playerCode: PlayerCode; role: string; centreBacks: number }
+  | { kind: "noBackThree"; playerId: PlayerId; role: string; centreBacks: number }
   /** A role his positions can't take, such as a striker's for a CAM up front (spec/05 `S05.29`). */
-  | { kind: "roleNotHis"; playerCode: PlayerCode; role: string; positions: readonly Position[] }
+  | { kind: "roleNotHis"; playerId: PlayerId; role: string; positions: readonly Position[] }
   /** Classic mode's (spec/22): a starter with no line yet, and a line's limits missed. */
-  | { kind: "lineUnknown"; playerCode: PlayerCode }
+  | { kind: "lineUnknown"; playerId: PlayerId }
   | { kind: "lineAboveMaximum"; line: Line; starterCount: number; maximum: number }
   | { kind: "lineBelowMinimum"; line: Line; starterCount: number; minimum: number };
 
 /** Every player the lineup names: the starters' codes in order, then the bench. */
-export function namedCodes(lineup: { starters: readonly Pick<Placement, "playerCode">[]; bench: readonly PlayerCode[] }): PlayerCode[] {
-  return [...lineup.starters.map(({ playerCode }) => playerCode), ...lineup.bench];
+export function namedCodes(lineup: { starters: readonly Pick<Placement, "playerId">[]; bench: readonly PlayerId[] }): PlayerId[] {
+  return [...lineup.starters.map(({ playerId }) => playerId), ...lineup.bench];
 }
 
 /** Every reason the lineup can't stand under these rules, in the league's game mode; none means it
@@ -111,20 +111,20 @@ export function lineupProblems(lineup: Lineup, positions: PlayerPositions, { are
     problems.push({ kind: "wrongStarterCount", starterCount: lineup.starters.length });
   }
 
-  const named = new Set<PlayerCode>();
-  for (const playerCode of namedCodes(lineup)) {
-    if (named.has(playerCode)) problems.push({ kind: "playerTwice", playerCode });
-    named.add(playerCode);
+  const named = new Set<PlayerId>();
+  for (const playerId of namedCodes(lineup)) {
+    if (named.has(playerId)) problems.push({ kind: "playerTwice", playerId });
+    named.add(playerId);
   }
   if (mode.classic) return [...problems, ...lineProblems(lineup.starters, mode)];
 
   const centreBacks = centreBacksIn(lineup.starters.flatMap((starter) => cellOf(starter) ?? []));
   const standing = new Map<string, CellStanding>();
   for (const starter of lineup.starters) {
-    const { playerCode, role } = starter;
+    const { playerId, role } = starter;
     const cell = cellOf(starter);
     if (cell === null) {
-      problems.push({ kind: "noSuchCell", playerCode, area: starter.area, lane: starter.lane });
+      problems.push({ kind: "noSuchCell", playerId, area: starter.area, lane: starter.lane });
       continue;
     }
     const { area, lane } = cell;
@@ -132,29 +132,29 @@ export function lineupProblems(lineup: Lineup, positions: PlayerPositions, { are
     // his slot on and is never refused for it (spec/05 `S05.53`; lineups.ts). One another slot
     // offers is the manager's mistake.
     if (role !== undefined && isRole(role) && !everyRoleOf(cell).some(({ key }) => key === role)) {
-      problems.push({ kind: "roleNotOffered", playerCode, area, lane, role });
+      problems.push({ kind: "roleNotOffered", playerId, area, lane, role });
     } else if (role !== undefined && needsBackThree(role) && centreBacks < BACK_THREE) {
-      problems.push({ kind: "noBackThree", playerCode, role, centreBacks });
+      problems.push({ kind: "noBackThree", playerId, role, centreBacks });
     }
     const key = cellKey(cell);
-    const stood = standing.get(key) ?? { area, lane, playerCodes: [] };
-    stood.playerCodes.push(playerCode);
+    const stood = standing.get(key) ?? { area, lane, playerIds: [] };
+    stood.playerIds.push(playerId);
     standing.set(key, stood);
 
-    const playerPositions = positions.get(playerCode);
-    if (playerPositions === undefined) problems.push({ kind: "positionsUnknown", playerCode });
+    const playerPositions = positions.get(playerId);
+    if (playerPositions === undefined) problems.push({ kind: "positionsUnknown", playerId });
     else if (!playsCell(playerPositions, cell)) {
-      problems.push({ kind: "outsideHisAreas", playerCode, area, lane, positions: playerPositions });
+      problems.push({ kind: "outsideHisAreas", playerId, area, lane, positions: playerPositions });
     } else if (!takesRole(playerPositions, roleIn(cell, role).key)) {
-      problems.push({ kind: "roleNotHis", playerCode, role: roleIn(cell, role).key, positions: playerPositions });
+      problems.push({ kind: "roleNotHis", playerId, role: roleIn(cell, role).key, positions: playerPositions });
     }
   }
   for (const cell of standing.values()) {
-    if (cell.playerCodes.length > 1) problems.push({ kind: "cellShared", ...cell });
+    if (cell.playerIds.length > 1) problems.push({ kind: "cellShared", ...cell });
   }
 
   const counts = new Map<Area, number>();
-  for (const { area, playerCodes } of standing.values()) counts.set(area, (counts.get(area) ?? 0) + playerCodes.length);
+  for (const { area, playerIds } of standing.values()) counts.set(area, (counts.get(area) ?? 0) + playerIds.length);
   const breached = limitsBreached(counts, areaLimits);
   for (const area of AREAS) {
     const { starterCount, above, below } = breached[area];
@@ -171,9 +171,9 @@ function lineProblems(starters: readonly Placement[], { lines, lineLimits }: Cla
   throwOnInvalidLimits(lineLimits);
   const problems: LineupProblem[] = [];
   const counts = new Map<Line, number>();
-  for (const { playerCode } of starters) {
-    const line = lines.get(playerCode) ?? null;
-    if (line === null) problems.push({ kind: "lineUnknown", playerCode });
+  for (const { playerId } of starters) {
+    const line = lines.get(playerId) ?? null;
+    if (line === null) problems.push({ kind: "lineUnknown", playerId });
     else counts.set(line, (counts.get(line) ?? 0) + 1);
   }
   const breached = limitsBreached(counts, lineLimits);
@@ -194,7 +194,7 @@ export const OUT_OF_POSITION: readonly LineupProblem["kind"][] = ["outsideHisAre
 interface LineupInForce {
   fromGameweek: number;
   starters: readonly Placement[];
-  keptOutOfPosition?: readonly PlayerCode[];
+  keptOutOfPosition?: readonly PlayerId[];
 }
 
 /** A save's problems with each starter left out of position where he stood set aside (spec/06,
@@ -209,16 +209,16 @@ export function withUnmovedSetAside(
   starters: readonly Placement[],
   inForce: LineupInForce | null,
   gameweek: number,
-): { problems: LineupProblem[]; kept: PlayerCode[] } {
-  const kept: PlayerCode[] = [];
+): { problems: LineupProblem[]; kept: PlayerId[] } {
+  const kept: PlayerId[] = [];
   const left = problems.filter((problem) => {
-    if (!OUT_OF_POSITION.includes(problem.kind) || !("playerCode" in problem) || inForce === null) return true;
+    if (!OUT_OF_POSITION.includes(problem.kind) || !("playerId" in problem) || inForce === null) return true;
     // One left with no position at all can't be started (spec/05 `S05.69`).
     if ("positions" in problem && problem.positions.length === 0) return true;
-    const { playerCode } = problem;
-    if (inForce.fromGameweek < gameweek && inForce.keptOutOfPosition?.includes(playerCode)) return true;
-    if (!standsWhereHeWas(playerCode, starters, inForce.starters)) return true;
-    kept.push(playerCode);
+    const { playerId } = problem;
+    if (inForce.fromGameweek < gameweek && inForce.keptOutOfPosition?.includes(playerId)) return true;
+    if (!standsWhereHeWas(playerId, starters, inForce.starters)) return true;
+    kept.push(playerId);
     return false;
   });
   return { problems: left, kept };
@@ -227,14 +227,14 @@ export function withUnmovedSetAside(
 /** Who `inForce` kept out of position and `starters` still has in the same slot: a lineup the auto
  *  team sets carries them on, so its gameweek gives him no second gameweek's grace (#1789; Craig,
  *  11 Nov 2026). */
-export function stillKept(inForce: LineupInForce, starters: readonly Placement[]): PlayerCode[] {
-  return (inForce.keptOutOfPosition ?? []).filter((playerCode) => standsWhereHeWas(playerCode, starters, inForce.starters));
+export function stillKept(inForce: LineupInForce, starters: readonly Placement[]): PlayerId[] {
+  return (inForce.keptOutOfPosition ?? []).filter((playerId) => standsWhereHeWas(playerId, starters, inForce.starters));
 }
 
 /** He starts in both lineups, in the same slot. */
-function standsWhereHeWas(playerCode: PlayerCode, starters: readonly Placement[], before: readonly Placement[]): boolean {
-  const nowAt = starters.find((starter) => starter.playerCode === playerCode);
-  const beforeAt = before.find((starter) => starter.playerCode === playerCode);
+function standsWhereHeWas(playerId: PlayerId, starters: readonly Placement[], before: readonly Placement[]): boolean {
+  const nowAt = starters.find((starter) => starter.playerId === playerId);
+  const beforeAt = before.find((starter) => starter.playerId === playerId);
   return nowAt !== undefined && beforeAt !== undefined && sameSlot(nowAt, beforeAt);
 }
 
@@ -247,12 +247,12 @@ function sameSlot(now: Placement, before: Placement): boolean {
 
 /** A lineup read against the squad (spec/05, The deadline and Auto-subs): the server's for a saved
  *  one (lineups.ts), and the Tactics screen's for the manager's edit, so the two never differ. */
-interface Reconciled<Starter extends Pick<Placement, "playerCode">> {
-  lineup: { starters: Starter[]; bench: PlayerCode[] };
+interface Reconciled<Starter extends Pick<Placement, "playerId">> {
+  lineup: { starters: Starter[]; bench: PlayerId[] };
   /** Who dropped out of it for leaving the squad, starters and bench alike. */
-  leftSquad: PlayerCode[];
+  leftSquad: PlayerId[];
   /** Who joined the squad since and was put at the end of the bench. */
-  joinedBench: PlayerCode[];
+  joinedBench: PlayerId[];
   /** The starters who left, each in the slot he left empty: the bench fills it as auto-subs fill
    *  a starter who didn't play (autoSubs.ts). */
   vacated: Starter[];
@@ -260,21 +260,21 @@ interface Reconciled<Starter extends Pick<Placement, "playerCode">> {
 
 /** Who has left drops out, leaving his cell empty, and who has joined goes to the end of the bench,
  *  in the order he joined, until the manager moves him. */
-export function reconciled<Starter extends Pick<Placement, "playerCode">>(
-  lineup: { starters: readonly Starter[]; bench: readonly PlayerCode[] },
-  squadCodes: readonly PlayerCode[],
+export function reconciled<Starter extends Pick<Placement, "playerId">>(
+  lineup: { starters: readonly Starter[]; bench: readonly PlayerId[] },
+  squadCodes: readonly PlayerId[],
 ): Reconciled<Starter> {
   const inSquad = new Set(squadCodes);
   const named = new Set(namedCodes(lineup));
-  const joinedBench = squadCodes.filter((playerCode) => !named.has(playerCode));
+  const joinedBench = squadCodes.filter((playerId) => !named.has(playerId));
   return {
     lineup: {
-      starters: lineup.starters.filter(({ playerCode }) => inSquad.has(playerCode)),
-      bench: [...lineup.bench.filter((playerCode) => inSquad.has(playerCode)), ...joinedBench],
+      starters: lineup.starters.filter(({ playerId }) => inSquad.has(playerId)),
+      bench: [...lineup.bench.filter((playerId) => inSquad.has(playerId)), ...joinedBench],
     },
-    leftSquad: [...named].filter((playerCode) => !inSquad.has(playerCode)),
+    leftSquad: [...named].filter((playerId) => !inSquad.has(playerId)),
     joinedBench,
-    vacated: lineup.starters.filter(({ playerCode }) => !inSquad.has(playerCode)),
+    vacated: lineup.starters.filter(({ playerId }) => !inSquad.has(playerId)),
   };
 }
 

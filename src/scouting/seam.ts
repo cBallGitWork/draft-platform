@@ -44,10 +44,10 @@ export type ScoutingSeam = ShortlistSeam & QueueFromShortlist & ScoutsSeam & Wai
   /** The manager's own player at the main position of the player with this code, to compare him
    *  with, and whether the squad is full, as of `now` (a minute's), live (a hook): undefined while
    *  it loads, null for someone running no team. */
-  useYourPlayer(leagueId: Id<"leagues">, playerCode: number, now: number): YourPlayer | undefined;
+  useYourPlayer(leagueId: Id<"leagues">, playerId: number, now: number): YourPlayer | undefined;
   /** The selected player's per-90 figures and percentiles over the list's period, the list's stat
    *  (or null) among them, live (a hook): undefined while they load. */
-  usePer90(leagueId: Id<"leagues">, playerCode: number, stat: string | null, period: Period): Per90Panel | undefined;
+  usePer90(leagueId: Id<"leagues">, playerId: number, stat: string | null, period: Period): Per90Panel | undefined;
   /** Keeps what `usePer90` ranks a player among open while `open` (a hook): called above his panel,
    *  which is drawn afresh for each player, so the next one selected isn't sent it all again. */
   useKeepPer90(leagueId: Id<"leagues">, stat: string | null, period: Period, open: boolean): void;

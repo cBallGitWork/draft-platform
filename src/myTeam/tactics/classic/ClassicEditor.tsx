@@ -53,27 +53,27 @@ export function ClassicEditor({
   };
   const moving: Moving = {
     picked,
-    reach: picked === null ? null : { players: classicReach(draft, picked.playerCode, rules) },
+    reach: picked === null ? null : { players: classicReach(draft, picked.playerId, rules) },
     selected: hand.selectedCode,
     onSelect: hand.tap,
     onGrab: hand.pickUp,
     onSwap: (other) => {
-      if (picked !== null) swapWith(picked.playerCode, other);
+      if (picked !== null) swapWith(picked.playerId, other);
     },
     onDrop: (target) => {
       if (target === "bench") edits.refuse(refusalWords({ kind: "offThePitch" }, nameOf));
-      else if (picked !== null && "playerCode" in target) swapWith(picked.playerCode, target.playerCode);
+      else if (picked !== null && "playerId" in target) swapWith(picked.playerId, target.playerId);
     },
     onDragEnd: hand.putDown,
   };
   const bringOn = (player: SquadMember) => () => {
-    const next = broughtOn(draft, player.playerCode);
-    if (next !== null) change(next, player.playerCode);
+    const next = broughtOn(draft, player.playerId);
+    if (next !== null) change(next, player.playerId);
   };
 
   const counts = lineCounts(draft, rules);
   const { standing, problem } = classicAlerts(draft, squad, tactics, lineLimits, edits.problem);
-  const benchIndex = selected === undefined ? -1 : draft.bench.indexOf(selected.playerCode);
+  const benchIndex = selected === undefined ? -1 : draft.bench.indexOf(selected.playerId);
   return (
     <div ref={hand.root} className="mt-2 flex flex-col gap-2">
       <div className="bg-panel">
@@ -103,7 +103,7 @@ export function ClassicEditor({
         title={pitchTitle(null)}
         saved={edits.saved}
         hint={picked === null ? pickHintWords : classicMovingHintWords(picked.name, picked.line ?? null)}
-        pitch={<ClassicPitch draft={draft} squad={squad} moving={moving} onBringOn={picked !== null && canComeOn(draft, picked.playerCode, rules) ? bringOn(picked) : null} />}
+        pitch={<ClassicPitch draft={draft} squad={squad} moving={moving} onBringOn={picked !== null && canComeOn(draft, picked.playerId, rules) ? bringOn(picked) : null} />}
         starting={draft.starters.length}
         selection={
           <ClassicSelection draft={draft} squad={squad} season={desk.season} gameweek={tactics.gameweek} lastGameweek={desk.pointsGameweek} moving={moving} onBenchAt={desk.toBenchAt} />
@@ -114,7 +114,7 @@ export function ClassicEditor({
             leagueId={league.leagueId}
             player={selected}
             benchPlace={benchIndex === -1 ? null : { benchIndex, benchLast: draft.bench.length - 1 }}
-            row={desk.season?.get(selected.playerCode)}
+            row={desk.season?.get(selected.playerId)}
             gameweek={tactics.gameweek}
             lastGameweek={desk.lastGameweek}
             onClose={() => hand.showPanel(null)}

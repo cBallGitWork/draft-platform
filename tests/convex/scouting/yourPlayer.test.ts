@@ -25,7 +25,7 @@ beforeEach(async () => {
   ({ t, leagueId } = await freshLeague({ before: (t) => holdGameweeks(t, { next: 9 }) }));
   const [annsTeam] = await addManagers(t, leagueId, [ANN]);
   await holdSquad(t, leagueId, annsTeam, SQUAD);
-  await t.run((ctx) => ctx.db.insert("players", { code: SCOUTED, name: "Scouted", fullName: "Scouted", clubCode: 1 }));
+  await t.run((ctx) => ctx.db.insert("players", { code: SCOUTED, name: "Scouted", fullName: "Scouted", clubId: 1 }));
 });
 
 /** `code`'s positions set to `positions` alone. */
@@ -36,12 +36,12 @@ const setPositions = (code: number, positions: Position[]) =>
     else await ctx.db.patch("playerPositions", row._id, { set: positions });
   });
 
-const yoursAs = async (email: string, playerCode = SCOUTED) => (await actingAs(t, email)).query(api.scouting.yourPlayer.at, { leagueId, playerCode, now: Date.now() });
+const yoursAs = async (email: string, playerId = SCOUTED) => (await actingAs(t, email)).query(api.scouting.yourPlayer.at, { leagueId, playerId, now: Date.now() });
 
 /** The 4-4-2's starters, each with his slot's position. */
-const starters = FOUR_FOUR_TWO.starters.map((each) => ({ playerCode: each.playerCode, slot: positionOfSlot(each as Cell) }));
+const starters = FOUR_FOUR_TWO.starters.map((each) => ({ playerId: each.playerId, slot: positionOfSlot(each as Cell) }));
 /** The first 4-4-2 starter standing in a `position` slot. */
-const starterAt = (position: Position) => starters.find(({ slot }) => slot === position)!.playerCode;
+const starterAt = (position: Position) => starters.find(({ slot }) => slot === position)!.playerId;
 
 test("your starter in a slot of his main position, whatever that starter's own positions", async () => {
   await setPositions(SCOUTED, ["WM", "W"]);
@@ -65,7 +65,7 @@ test("with nobody at his position, or no position held for him, no player", asyn
 
 test("your own player is never compared with himself", async () => {
   const striker = starterAt("ST");
-  const other = starters.find(({ slot, playerCode }) => slot === "ST" && playerCode !== striker)!.playerCode;
+  const other = starters.find(({ slot, playerId }) => slot === "ST" && playerId !== striker)!.playerId;
   expect((await yoursAs(ANN, striker))?.player?.code).toBe(other);
 });
 

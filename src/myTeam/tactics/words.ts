@@ -106,7 +106,7 @@ export const rolesLostWords = (name: string, lost: number) =>
   `${name}: ${lost === 1 ? "1 role is" : `${lost} roles are`} no longer allowed. ${lost === 1 ? "That player now plays his" : "Those players now play their"} best role by stars.`;
 /** Why a drop was refused, said in the toolbar's row (spec/05, The pitch; Craig, 4 Nov
  *  2026): presets only, so the formation changes only by picking one. `nameOf` names a squad player. */
-export function refusalWords(refusal: MoveRefusal, nameOf: (playerCode: number) => string): string {
+export function refusalWords(refusal: MoveRefusal, nameOf: (playerId: number) => string): string {
   switch (refusal.kind) {
     case "emptyCell":
       return "You can't move a player into an empty space. Pick a formation instead.";
@@ -115,7 +115,7 @@ export function refusalWords(refusal: MoveRefusal, nameOf: (playerCode: number) 
     case "goal":
       return "A keeper can only swap with another keeper.";
     case "doesNotPlay":
-      return `${nameOf(refusal.playerCode)} doesn't play ${LANE_WORDS[refusal.cell.lane]} ${AREA_IN_WORDS[refusal.cell.area]}.`;
+      return `${nameOf(refusal.playerId)} doesn't play ${LANE_WORDS[refusal.cell.lane]} ${AREA_IN_WORDS[refusal.cell.area]}.`;
     case "areaLimits":
       return "That breaks the league's limits for defence, midfield or attack.";
   }

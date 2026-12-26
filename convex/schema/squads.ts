@@ -5,7 +5,7 @@ import { v, type Infer } from "convex/values";
 // season-stable code. A player is on one team in a league at most; any other is a free agent.
 
 /** A player as a squad letter names him, and the team concerned. */
-const playerOnTeam = { playerCode: v.number(), playerName: v.string(), teamId: v.id("teams"), teamName: v.string() };
+const playerOnTeam = { playerId: v.number(), playerName: v.string(), teamId: v.id("teams"), teamName: v.string() };
 
 /** Set when a player leaving a squad had left the Premier League by then (S15.3), as nobody can bid
  *  for or sign him. */
@@ -15,10 +15,10 @@ const gone = v.optional(v.literal(true));
 const dropFields = { toWaivers: v.boolean(), gone };
 
 /** Who went for a player joining a team, if anyone. */
-const droppedFor = v.union(v.object({ playerCode: v.number(), playerName: v.string(), ...dropFields }), v.null());
+const droppedFor = v.union(v.object({ playerId: v.number(), playerName: v.string(), ...dropFields }), v.null());
 
 /** A player by code and name, as a letter, a claim or a screen names him. */
-export const namedPlayer = v.object({ playerCode: v.number(), playerName: v.string() });
+export const namedPlayer = v.object({ playerId: v.number(), playerName: v.string() });
 
 /** One side of a trade that went through: its players, and its draft pick, each named by the team
  *  whose pick in the round it is, even once another team holds it (#1096). */
@@ -76,7 +76,7 @@ export const squadTables = {
   squadPlayers: defineTable({
     leagueId: v.id("leagues"),
     teamId: v.id("teams"),
-    playerCode: v.number(),
+    playerId: v.number(),
     /** The number his manager gave him (#13, spec/05 Squad numbers): absent until given, and gone
      *  when he moves, so he starts afresh on another team. */
     number: v.optional(v.number()),
@@ -85,14 +85,14 @@ export const squadTables = {
      *  other way of joining, and cleared when a trade or move takes him to another team (#1479). */
     pickedUpAt: v.optional(v.number()),
   })
-    .index("by_leagueId_and_playerCode", ["leagueId", "playerCode"])
+    .index("by_leagueId_and_playerId", ["leagueId", "playerId"])
     .index("by_teamId", ["teamId"]),
 };
 
 // The shortlist (#374, spec/19 The shortlist): each team's own list of players for the season, by
 // FPL's season-stable code. Private to the team: only its manager reads or changes it.
 export const shortlistTables = {
-  shortlistPlayers: defineTable({ leagueId: v.id("leagues"), teamId: v.id("teams"), playerCode: v.number() })
-    .index("by_teamId_and_playerCode", ["teamId", "playerCode"])
-    .index("by_leagueId_and_playerCode", ["leagueId", "playerCode"]),
+  shortlistPlayers: defineTable({ leagueId: v.id("leagues"), teamId: v.id("teams"), playerId: v.number() })
+    .index("by_teamId_and_playerId", ["teamId", "playerId"])
+    .index("by_leagueId_and_playerId", ["leagueId", "playerId"]),
 };

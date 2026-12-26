@@ -73,7 +73,7 @@ const sourceIdOf = (comment: SportmonksComment) => -comment.id;
  *  `commentLines` gives them. */
 export function heldCommentLines(stored: StoredCommentary["lines"]): WrittenLine[] {
   const held = stored.filter(({ sourceId }) => sourceId < 0).toReversed();
-  return held.map(({ sourceId, text, minute = null, addedMinute = null, type = "", playerCodes = [] }) => ({ sourceId, text, minute, addedMinute, type, playerCodes }));
+  return held.map(({ sourceId, text, minute = null, addedMinute = null, type = "", playerIds = [] }) => ({ sourceId, text, minute, addedMinute, type, playerIds }));
 }
 
 /** A match's comments as lines, oldest first by Sportmonks' own `order`; one sent twice is one line,
@@ -96,8 +96,8 @@ export function commentLines(comments: readonly SportmonksComment[], nameById: R
     const { minute, extraMinute: addedMinute } = comment;
     const named = name === null ? [] : [idNamed(name, nameById)];
     // An offside's first man is the one who played the ball, whom the words don't name.
-    const playerCodes = type === FEED_TYPE.offside ? [null, ...named] : named;
-    const line = { minute, addedMinute, type, playerCodes };
+    const playerIds = type === FEED_TYPE.offside ? [null, ...named] : named;
+    const line = { minute, addedMinute, type, playerIds };
     // Every type above is one `lineWords` words, which the tests hold.
     lines.push({ sourceId: sourceIdOf(comment), text: lineWords(line, () => name!)!, ...line });
   }

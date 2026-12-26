@@ -127,9 +127,9 @@ async function moveOffCutRoles(ctx: MutationCtx, gameweek: number): Promise<numb
   // Each team's moves, one a player however many of its rows held him there.
   const changesOf = new Map<Id<"teams">, { leagueId: Id<"leagues">; moves: Map<number, { from: string; to: string }> }>();
   for (const row of reached.filter((each) => each.starters.some(onCutRole))) {
-    const codes = row.starters.filter(onCutRole).map(({ playerCode }) => playerCode);
+    const codes = row.starters.filter(onCutRole).map(({ playerId }) => playerId);
     const stars = await starsOfPlayers(ctx, codes);
-    const starters = withCutRolesDropped(row.starters, await heldPositionsOf(ctx, row.leagueId, codes), (playerCode) => stars.get(playerCode) ?? []);
+    const starters = withCutRolesDropped(row.starters, await heldPositionsOf(ctx, row.leagueId, codes), (playerId) => stars.get(playerId) ?? []);
     moved += codes.length;
     if (row.fromGameweek >= gameweek) await ctx.db.patch("lineups", row._id, { starters });
     else {
@@ -139,7 +139,7 @@ async function moveOffCutRoles(ctx: MutationCtx, gameweek: number): Promise<numb
     const team = changesOf.get(row.teamId) ?? { leagueId: row.leagueId, moves: new Map() };
     changesOf.set(row.teamId, team);
     row.starters.forEach((before, index) => {
-      if (before.role !== undefined && onCutRole(before)) team.moves.set(before.playerCode, { from: before.role, to: roleIn(starters[index], starters[index].role).key });
+      if (before.role !== undefined && onCutRole(before)) team.moves.set(before.playerId, { from: before.role, to: roleIn(starters[index], starters[index].role).key });
     });
   }
   for (const [teamId, { leagueId, moves }] of changesOf) await tellManager(ctx, leagueId, teamId, moves);
@@ -153,7 +153,7 @@ async function tellManager(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id
   const team = await ctx.db.get("teams", teamId);
   if (league === null || !leagueOpens(league) || team?.managerEmail === undefined) return;
   const changes = await Promise.all(
-    [...moves].map(async ([playerCode, move]) => ({ name: (await playerByCode(ctx, playerCode))?.name ?? lostPlayerName(playerCode), ...move })),
+    [...moves].map(async ([playerId, move]) => ({ name: (await playerByCode(ctx, playerId))?.name ?? lostPlayerName(playerId), ...move })),
   );
   await fileLetter(ctx, league, "lineup", [team.managerEmail], changedRolesLetter(changes));
 }

@@ -37,8 +37,8 @@ export const WEEK_BEFORE_GW6 = Date.parse("2026-10-05T09:00:00Z");
 export const DEADLINE = KICKOFF - FIRST_RULES.deadline.minutesBeforeFirstKickoff * MINUTE_MS;
 
 /** A starter and the cell he stands in, as a lineup is saved. */
-type Starter = Cell & { playerCode: number };
-const at = (playerCode: number, area: Cell["area"], lane: Cell["lane"]): Starter => ({ playerCode, area, lane });
+type Starter = Cell & { playerId: number };
+const at = (playerId: number, area: Cell["area"], lane: Cell["lane"]): Starter => ({ playerId, area, lane });
 
 /** The season's others: Arsenal's Saliba, Saka and Ødegaard, and Man City's Haaland. */
 const SALIBA = 462424;
@@ -147,8 +147,8 @@ export async function miniBetaLeague(payloads: Gw6Payloads): Promise<MiniBeta> {
   for (const [email, eleven] of Object.entries(ELEVENS)) {
     const teamId = teams.get(email)!;
     for (const starter of eleven) {
-      await admin.mutation(api.positions.playerPositions.setPosition, { code: starter.playerCode, position: positionOfSlot(starter) });
-      await commissioner.mutation(api.squads.squads.assign, { leagueId, playerCode: starter.playerCode, teamId });
+      await admin.mutation(api.positions.playerPositions.setPosition, { code: starter.playerId, position: positionOfSlot(starter) });
+      await commissioner.mutation(api.squads.squads.assign, { leagueId, playerId: starter.playerId, teamId });
     }
   }
   const savedFrom = [];

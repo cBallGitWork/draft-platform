@@ -29,7 +29,7 @@ test("matches locked past their watch are not read again: past a season's cap of
   const holdLocked = (count: number, firstCode: number) =>
     t.run(async (ctx) => {
       for (let code = firstCode; code < firstCode + count; code += 1) {
-        await ctx.db.insert("fixtures", { code, gameweek: GAMEWEEK, homeClubCode: 1, awayClubCode: 2, kickoff: KICKOFF });
+        await ctx.db.insert("fixtures", { code, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF });
         await insertLockedStatus(ctx, code, FULL_TIME_READ);
       }
     });
@@ -54,7 +54,7 @@ test("a match that stays provisional for weeks is still read, after the fixtures
   expect((await heldMatch(t)).status).toMatchObject({ state: "provisional" });
   expect(await storedUnseenFrom(t)).toBeGreaterThan(KICKOFF);
 
-  expect(await dueAt(t, FULL_TIME_READ + 3 * WEEK_MS)).toEqual([{ fixtureCode: HULL_EVERTON, gameweek: GAMEWEEK }]);
+  expect(await dueAt(t, FULL_TIME_READ + 3 * WEEK_MS)).toEqual([{ fixtureId: HULL_EVERTON, gameweek: GAMEWEEK }]);
 });
 
 test("a match the feed never calls full time is still tried weeks on, and holds the fixtures' read at its kickoff", async () => {
@@ -66,7 +66,7 @@ test("a match the feed never calls full time is still tried weeks on, and holds 
   expect((await heldMatch(t)).status).toBeNull();
   expect(await storedUnseenFrom(t)).toBe(KICKOFF);
 
-  expect(await dueAt(t, FULL_TIME_READ + 3 * WEEK_MS)).toEqual([{ fixtureCode: HULL_EVERTON, gameweek: GAMEWEEK }]);
+  expect(await dueAt(t, FULL_TIME_READ + 3 * WEEK_MS)).toEqual([{ fixtureId: HULL_EVERTON, gameweek: GAMEWEEK }]);
 });
 
 test("a kickoff the six-hourly read learns late, before the last run but within the lookback, is still read", async () => {
@@ -74,9 +74,9 @@ test("a kickoff the six-hourly read learns late, before the last run but within 
   const lastRun = FULL_TIME_READ;
   await syncAt(t, lastRun, recordedGw6());
   const learnedLate = lastRun - UNSEEN_LOOKBACK_MS + 1;
-  await t.run((ctx) => ctx.db.insert("fixtures", { code: HULL_EVERTON, gameweek: GAMEWEEK, homeClubCode: 1, awayClubCode: 2, kickoff: learnedLate }));
+  await t.run((ctx) => ctx.db.insert("fixtures", { code: HULL_EVERTON, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: learnedLate }));
 
-  expect(await dueAt(t, lastRun)).toEqual([{ fixtureCode: HULL_EVERTON, gameweek: GAMEWEEK }]);
+  expect(await dueAt(t, lastRun)).toEqual([{ fixtureId: HULL_EVERTON, gameweek: GAMEWEEK }]);
 });
 
 // #2002, the Convex quota: a cron run with no match due writes nothing but, once a day, the kickoff
@@ -102,7 +102,7 @@ test("a cron run with nothing due writes no run row, and stores the kickoff to r
 test("a cron run with a match due still writes its row", async () => {
   const t = await withHullEverton();
   const run = await syncAt(t, FULL_TIME_READ, recordedGw6(), undefined, "cron");
-  expect(run).toMatchObject({ trigger: "cron", outcome: { ok: true, matches: [{ fixtureCode: HULL_EVERTON }] } });
+  expect(run).toMatchObject({ trigger: "cron", outcome: { ok: true, matches: [{ fixtureId: HULL_EVERTON }] } });
 });
 
 test("a locked match is watched for late corrections for 6 hours (#2002)", () => {
@@ -131,9 +131,9 @@ test("S20.39: due gives only the asked competition's matches, unread, unlocked o
   await t.run(async (ctx) => {
     const hold = (competition: number, codes: Partial<typeof SCOTTISH_CODES>) =>
       Promise.all(
-        Object.entries(codes).map(async ([place, fixtureCode]) => {
-          await ctx.db.insert("fixtures", { code: fixtureCode, competition, gameweek: GAMEWEEK, homeClubCode: 1, awayClubCode: 2, kickoff: KICKOFF });
-          const status = { fixtureCode, competition, fullTimeAt: KICKOFF, lastReadAt: KICKOFF };
+        Object.entries(codes).map(async ([place, fixtureId]) => {
+          await ctx.db.insert("fixtures", { code: fixtureId, competition, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF });
+          const status = { fixtureId, competition, fullTimeAt: KICKOFF, lastReadAt: KICKOFF };
           if (place === "provisional" || place === "complete") await ctx.db.insert("matchStatsStatus", { ...status, state: place });
           if (place === "watched") await ctx.db.insert("matchStatsStatus", { ...status, state: "locked", lockedAt: FULL_TIME_READ });
           if (place === "past") await ctx.db.insert("matchStatsStatus", { ...status, state: "locked", lockedAt: FULL_TIME_READ - LATE_CORRECTION_WATCH_MS });
@@ -142,7 +142,7 @@ test("S20.39: due gives only the asked competition's matches, unread, unlocked o
     await hold(SCOTTISH, SCOTTISH_CODES);
     await hold(PREMIER_LEAGUE, OURS);
   });
-  const dueOf = async (competition: number, now = FULL_TIME_READ + HOUR_MS) => (await t.query(internal.stats.matchStatsDue.due, { now, competition })).matches.map(({ fixtureCode }) => fixtureCode).toSorted((a, b) => a - b);
+  const dueOf = async (competition: number, now = FULL_TIME_READ + HOUR_MS) => (await t.query(internal.stats.matchStatsDue.due, { now, competition })).matches.map(({ fixtureId }) => fixtureId).toSorted((a, b) => a - b);
 
   expect(await dueOf(SCOTTISH)).toEqual([SCOTTISH_CODES.unread, SCOTTISH_CODES.provisional, SCOTTISH_CODES.complete, SCOTTISH_CODES.watched]);
   expect(await dueOf(PREMIER_LEAGUE)).toEqual([OURS.unread, OURS.provisional]);

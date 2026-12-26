@@ -21,7 +21,7 @@ const PICKED = man(2, "Saka", "home", {
   statPoints: { ...NONE, minutes: 2, goals: 5, assists: 3 },
   formationPlace: { formation: "4-3-3", line: 3, place: 0 },
 });
-const PICKED_MATCH = matchOf({ men: MEN.map((each) => (each.playerCode === PICKED.playerCode ? PICKED : each)) });
+const PICKED_MATCH = matchOf({ men: MEN.map((each) => (each.playerId === PICKED.playerId ? PICKED : each)) });
 
 const panelOf = () => screen.queryByRole("table", { name: manPanelLabel(PICKED.name) });
 
@@ -41,7 +41,7 @@ test("S10.9: clicking a man's name on a sheet opens his panel, his stats' points
     [manPanelWords.total, `${provWords}10`],
   ]);
   expect(panelOf()!.closest("section")!.textContent).toContain(THEIR_TEAM_NAME);
-  expect(screen.getByRole("link", { name: manPanelWords.hisCard }).getAttribute("href")).toMatch(new RegExp(`/players/${PICKED.playerCode}$`));
+  expect(screen.getByRole("link", { name: manPanelWords.hisCard }).getAttribute("href")).toMatch(new RegExp(`/players/${PICKED.playerId}$`));
 });
 
 test("S10.9: his other stats', role's and instructions' points have a row each, so the rows make his total", async () => {
@@ -50,8 +50,8 @@ test("S10.9: his other stats', role's and instructions' points have a row each, 
     { from: "role", name: "Poacher", points: 2 },
     { from: "instruction", name: "Press high", points: -1 },
   ] as const;
-  const men = MEN.map((each) => (each.playerCode === PICKED.playerCode ? { ...PICKED, otherPoints: [...otherPoints], points: 12 } : each));
-  openMatch({ match: matchOf({ men }) }, `${matchPath(FIXTURE)}?player=${PICKED.playerCode}`);
+  const men = MEN.map((each) => (each.playerId === PICKED.playerId ? { ...PICKED, otherPoints: [...otherPoints], points: 12 } : each));
+  openMatch({ match: matchOf({ men }) }, `${matchPath(FIXTURE)}?player=${PICKED.playerId}`);
   const table = await screen.findByRole("table", { name: manPanelLabel(PICKED.name) });
   const pointsOf = (name: string) => within(within(table).getByRole("row", { name: new RegExp(`^${name}`) })).getAllByRole("cell").at(-1)!.textContent;
   expect(otherPoints.map((each) => pointsOf(otherPointsLabel(each)))).toEqual(["+1", "+2", "−1"]);
@@ -59,7 +59,7 @@ test("S10.9: his other stats', role's and instructions' points have a row each, 
 });
 
 test("S10.9: the picked man's row has the cyan bar, and the address keeps him, so a reload opens his panel again", async () => {
-  openMatch({ match: PICKED_MATCH }, `${matchPath(FIXTURE)}?player=${PICKED.playerCode}`);
+  openMatch({ match: PICKED_MATCH }, `${matchPath(FIXTURE)}?player=${PICKED.playerId}`);
   const arsenal = await screen.findByRole("table", { name: sheetLabel(ARSENAL.name) });
   expect(panelOf()).toBeTruthy();
   expect(within(arsenal).getByRole("button", { name: "Saka" }).getAttribute("aria-expanded")).toBe("true");
@@ -74,7 +74,7 @@ test("S10.9: the picked man's row has the cyan bar, and the address keeps him, s
 });
 
 test("S10.9: the open man's name again closes his panel, and so does its X (Craig, on #2607)", async () => {
-  openMatch({ match: PICKED_MATCH }, `${matchPath(FIXTURE)}?player=${PICKED.playerCode}`);
+  openMatch({ match: PICKED_MATCH }, `${matchPath(FIXTURE)}?player=${PICKED.playerId}`);
   const arsenal = await screen.findByRole("table", { name: sheetLabel(ARSENAL.name) });
   expect(panelOf()).toBeTruthy();
   await userEvent.click(within(arsenal).getByRole("button", { name: "Saka" }));

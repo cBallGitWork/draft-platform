@@ -17,7 +17,7 @@ test("the matchup and the match page say a match's live points are delayed until
   expect((await annsScoredGame(league, GAMEWEEK)).pointsDelayed).toBe(false);
   expect((await matchAs(league, ANN))!.pointsDelayed).toBe(false);
 
-  await league.t.mutation(internal.stats.liveStats.delayLivePoints, { fixtureCodes: [HULL_EVERTON], readAt: LEAGUE_KICKOFF });
+  await league.t.mutation(internal.stats.liveStats.delayLivePoints, { fixtureIds: [HULL_EVERTON], readAt: LEAGUE_KICKOFF });
   expect((await annsScoredGame(league, GAMEWEEK)).pointsDelayed).toBe(true);
   expect((await matchAs(league, ANN))!.pointsDelayed).toBe(true);
 
@@ -27,7 +27,7 @@ test("the matchup and the match page say a match's live points are delayed until
 });
 
 /** The match's records with nothing sent of Hull's scorer, as a read names a man before his stats. */
-const scorerUnsent = () => mergedHullEverton().map((record) => (record.playerCode === HULL_SCORER ? { ...record, arrived: false, stats: {} } : record));
+const scorerUnsent = () => mergedHullEverton().map((record) => (record.playerId === HULL_SCORER ? { ...record, arrived: false, stats: {} } : record));
 
 test("a man whose record hasn't arrived shows no points, never 0, and his team the points of those whose have (S20.39, S07.10)", async () => {
   const league = await scoresLeague();
@@ -48,7 +48,7 @@ test("points hold when a read brings only part of a match: his stay as last read
   await liveRecords(league, mergedHullEverton());
   const before = await annsScoredGame(league, GAMEWEEK);
 
-  await liveRecords(league, scorerUnsent().map((record) => (record.playerCode === GREALISH ? { ...record, stats: { ...record.stats, goals_scored: 1 } } : record)));
+  await liveRecords(league, scorerUnsent().map((record) => (record.playerId === GREALISH ? { ...record, stats: { ...record.stats, goals_scored: 1 } } : record)));
   const after = await annsScoredGame(league, GAMEWEEK);
   expect(slotOf(after.team, HULL_SCORER).points).toBe(slotOf(before.team, HULL_SCORER).points);
   expect(after.team.points).toBe(before.team.points);

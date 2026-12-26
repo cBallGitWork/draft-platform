@@ -34,24 +34,24 @@ import { expectRefused } from "../../support/convex/test.harness";
 // the club's top three scorers. Season points' league (seasonPoints.harness.ts): Ann holds Saka;
 // Rice (CM, CB) goes on waivers here, and Raya, a keeper with no match, is a free agent.
 
-const ARSENAL_KEEPER = { code: 1005, name: "Raya", fullName: "David Raya", clubCode: ARSENAL.code, positions: ["GK" as const] };
+const ARSENAL_KEEPER = { code: 1005, name: "Raya", fullName: "David Raya", clubId: ARSENAL.code, positions: ["GK" as const] };
 
 let league: PointsLeague;
 beforeEach(async () => {
   league = await seasonPointsLeague();
   await league.t.run(async (ctx) => {
     await insertPlayers(ctx, [ARSENAL_KEEPER]);
-    await ctx.db.insert("waiverPlayers", { leagueId: league.leagueId, playerCode: RICE.code, claimableFrom: KICKOFF });
+    await ctx.db.insert("waiverPlayers", { leagueId: league.leagueId, playerId: RICE.code, claimableFrom: KICKOFF });
     // Gameweeks 1 and 2 are read at full time; Saka started both.
     for (const { code } of [GW1, GW2]) await insertLockedStatus(ctx, code, KICKOFF);
     await insertGameweekStarts(ctx, Math.max(GW1.kickoff, GW2.kickoff));
-    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: SAKA.code, stats: { [MINUTES_STAT]: 154, [STARTS_STAT]: 2, appearances: 2 } });
+    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerId: SAKA.code, stats: { [MINUTES_STAT]: 154, [STARTS_STAT]: 2, appearances: 2 } });
   });
   await refresh(league, [SAKA.code, RICE.code, PALMER.code]);
   await keepEveryScoutingPlayer(league.t);
 });
 
-const clubSquadOf = async (clubCode = ARSENAL.code) => (await actingAs(league.t, ANN)).query(api.scouting.clubSquad.ofClub, { leagueId: league.leagueId, clubCode });
+const clubSquadOf = async (clubId = ARSENAL.code) => (await actingAs(league.t, ANN)).query(api.scouting.clubSquad.ofClub, { leagueId: league.leagueId, clubId });
 const squadRowOf = async (code: number) => (await clubSquadOf())!.players.find((player) => player.code === code)!;
 
 test("every current player at the club, by group: GK, then DEF (Rice goes by CB, his first back to front), then AM", async () => {
@@ -118,7 +118,7 @@ test("a club not in the Premier League now has no squad", async () => {
 });
 
 test("someone not in the league is refused", async () => {
-  await expectRefused((await actingAs(league.t, "stranger@example.com")).query(api.scouting.clubSquad.ofClub, { leagueId: league.leagueId, clubCode: ARSENAL.code }), refusals.notInLeague);
+  await expectRefused((await actingAs(league.t, "stranger@example.com")).query(api.scouting.clubSquad.ofClub, { leagueId: league.leagueId, clubId: ARSENAL.code }), refusals.notInLeague);
 });
 
 describe("the order", () => {

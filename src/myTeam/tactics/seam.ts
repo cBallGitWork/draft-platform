@@ -45,10 +45,10 @@ export type TacticsSeam = {
   useLineupChanges(): LineupChanges;
   /** A starter's role card for his slot `cell` in `formation` (the eleven's cells), at `now`, live
    *  (a hook; #848): undefined while it loads. */
-  useRoleCard(leagueId: Id<"leagues">, playerCode: number, cell: Cell, formation: Formation, now: number): RoleCard | undefined;
+  useRoleCard(leagueId: Id<"leagues">, playerId: number, cell: Cell, formation: Formation, now: number): RoleCard | undefined;
   /** His season per 90 for the stats his roles in `area` score, ranked, live (a hook; S05.87):
    *  undefined while it loads. */
-  useRoleSeason(leagueId: Id<"leagues">, playerCode: number, area: Area): RoleSeason | undefined;
+  useRoleSeason(leagueId: Id<"leagues">, playerId: number, area: Area): RoleSeason | undefined;
   /** The admin's edits to the formation descriptions, live (a hook; spec/23 S23.7, spec/05 S05.61):
    *  undefined while they load, when the window shows Claude's. */
   useFormationDescriptions(): readonly HeldDescription[] | undefined;

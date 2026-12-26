@@ -52,7 +52,7 @@ async function holdGameweeks(missing: number[] = []) {
     for (let number = 1; number <= PL_GAMEWEEKS; number += 1) {
       if (missing.includes(number)) continue;
       await insertRound(ctx, { number, deadline: deadlineOf(number) });
-      await ctx.db.insert("fixtures", { code: number, gameweek: number, homeClubCode: 1, awayClubCode: 2, kickoff: kickoffOf(number) });
+      await ctx.db.insert("fixtures", { code: number, gameweek: number, homeClubId: 1, awayClubId: 2, kickoff: kickoffOf(number) });
     }
   });
 }

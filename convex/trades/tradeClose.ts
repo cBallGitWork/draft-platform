@@ -88,10 +88,10 @@ export async function closeOffersHolding(
   ctx: MutationCtx,
   leagueId: Id<"leagues">,
   teamId: Id<"teams">,
-  playerCodes: readonly number[],
+  playerIds: readonly number[],
   offers?: Set<Doc<"tradeOffers">>,
 ): Promise<void> {
-  const left = new Set(playerCodes);
+  const left = new Set(playerIds);
   const { name: teamName } = await teamIn(ctx, leagueId, teamId);
   for (const offer of offers ?? (await leagueOffers(ctx, leagueId))) {
     if (offer.review !== undefined) continue;

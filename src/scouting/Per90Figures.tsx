@@ -27,18 +27,18 @@ export function PercentileBar({ percentile, area }: { percentile: number | null;
  *  minutes to be ranked. `stat` is the list's, which joins them. */
 export function Per90Figures({
   leagueId,
-  playerCode,
+  playerId,
   stat,
   period,
   seam,
 }: {
   leagueId: Id<"leagues">;
-  playerCode: number;
+  playerId: number;
   stat: CatalogueStat | null;
   period: Period;
   seam: ScoutingSeam;
 }) {
-  const panel = seam.usePer90(leagueId, playerCode, stat?.stat ?? null, period);
+  const panel = seam.usePer90(leagueId, playerId, stat?.stat ?? null, period);
   const nameOf = per90StatName(stat);
   if (panel === undefined) return <Loading className="px-3 py-1">{loadingPer90Words}</Loading>;
   const { area, ranked, figures } = panel;

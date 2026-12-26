@@ -12,7 +12,7 @@ const WHY = "they would be cut short";
 
 /** A match Hull play at home to Everton, with `code`, in `gameweek`, dropped at `droppedAt` if given. */
 const holdMatch = (ctx: MutationCtx, code: number, gameweek: number | null, droppedAt?: number) =>
-  ctx.db.insert("fixtures", { code, gameweek, homeClubCode: HULL, awayClubCode: EVERTON, kickoff: KICKOFF, droppedAt });
+  ctx.db.insert("fixtures", { code, gameweek, homeClubId: HULL, awayClubId: EVERTON, kickoff: KICKOFF, droppedAt });
 
 test("a match is found by its code, dropped or not, and a code not held finds nothing", async () => {
   const t = await withHullEverton();

@@ -17,18 +17,18 @@ import season from "./sportmonks-gw6-season.json";
 export const RECORDED_SEASON = 2026;
 
 /** Clubs the tests name, by their ids in the recording. */
-export const CLUB_CODE = { arsenal: 3, coventry: 9, manCity: 43 } as const;
+export const CLUB_ID = { arsenal: 3, coventry: 9, manCity: 43 } as const;
 
 /** Players the tests name, by their ids in the recording. */
-export const PLAYER_CODE = { haaland: 223094, raya: 154561, saka: 223340, saliba: 462424, sessegnon: 184349 } as const;
+export const PLAYER_ID = { haaland: 223094, raya: 154561, saka: 223340, saliba: 462424, sessegnon: 184349 } as const;
 
 /** Matches the tests name, by their ids in the recording: Arsenal v Coventry opened the season,
  *  Spurs v Coventry was gameweek 7's last, and Ipswich v Forest gameweek 8's first. */
-export const FIXTURE_CODE = { arsenalVCoventry: 2645195, spursVCoventry: 2645264, ipswichVForest: 2645271 } as const;
+export const FIXTURE_ID = { arsenalVCoventry: 2645195, spursVCoventry: 2645264, ipswichVForest: 2645271 } as const;
 
 /** How many of each the first cut holds (`recordedOpening`). */
 export const RECORDED_COUNT = { clubs: 20, players: 6, fixtures: 3, rounds: 3 } as const;
-const OPENING_PLAYERS: ReadonlySet<number> = new Set([...Object.values(PLAYER_CODE), 184029]);
+const OPENING_PLAYERS: ReadonlySet<number> = new Set([...Object.values(PLAYER_ID), 184029]);
 
 /** A fresh copy of the whole season, its results so far with it, safe to change for one test. */
 export function recordedSeason(): SportmonksPayloads {
@@ -81,13 +81,13 @@ export function notStarted(match: RawFixture): void {
 /** The season cut small, as it stood on the Monday night of gameweek 7: all 20 clubs, six players, and a
  *  finished match, a live one (Spurs 2-1 up on Coventry) and one to come, a fresh copy. */
 export function recordedOpening(): SportmonksPayloads {
-  const payloads = cutTo(recordedSeason(), ({ id }) => (Object.values(FIXTURE_CODE) as number[]).includes(id));
+  const payloads = cutTo(recordedSeason(), ({ id }) => (Object.values(FIXTURE_ID) as number[]).includes(id));
   for (const team of payloads.teams) {
     team.players = team.players?.filter(({ player_id }) => OPENING_PLAYERS.has(player_id));
     team.sidelined = team.sidelined?.filter(({ player_id }) => OPENING_PLAYERS.has(player_id));
   }
-  withScore(matchIn(payloads, FIXTURE_CODE.spursVCoventry), SM_STATE.secondHalf, 2, 1);
-  notStarted(matchIn(payloads, FIXTURE_CODE.ipswichVForest));
+  withScore(matchIn(payloads, FIXTURE_ID.spursVCoventry), SM_STATE.secondHalf, 2, 1);
+  notStarted(matchIn(payloads, FIXTURE_ID.ipswichVForest));
   return payloads;
 }
 

@@ -17,9 +17,9 @@ export function classicAlerts(
   lineLimits: LineLimits,
   refusal: string | null,
 ): { standing: string | null; problem: string | null } {
-  const lines = new Map([...squad].map(([playerCode, { line }]) => [playerCode, line ?? null]));
+  const lines = new Map([...squad].map(([playerId, { line }]) => [playerId, line ?? null]));
   const problems = lineupProblems(draft, new Map(), { areaLimits, mode: { classic: true, lines, lineLimits } });
-  const nameOf = (playerCode: number) => squad.get(playerCode)!.name;
+  const nameOf = (playerId: number) => squad.get(playerId)!.name;
   const short = Math.max(0, STARTER_COUNT - draft.starters.length);
   const isShort = (problem: LineupProblem) => problem.kind === "wrongStarterCount" && short > 0;
   const lineWords = problems.filter((problem) => !isShort(problem)).map((problem) => problemWords(problem, nameOf));

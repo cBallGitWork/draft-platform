@@ -45,8 +45,8 @@ async function gameweekPoints(league: MiniBeta) {
 async function expectedPoints(league: MiniBeta): Promise<Map<string, number>> {
   const { records } = await heldMatch(league.t);
   const points = (eleven: (typeof ELEVENS)[string]) =>
-    eleven.reduce((sum, { playerCode, area, lane }) => {
-      const record = records.get(playerCode);
+    eleven.reduce((sum, { playerId, area, lane }) => {
+      const record = records.get(playerId);
       return record === undefined ? sum : sum + scoreMatch(record.stats, FIRST_SCORING, { area, lane }).total!;
     }, 0);
   return new Map(Object.entries(ELEVENS).map(([email, eleven]) => [email, inTenths(points(eleven))]));
@@ -83,7 +83,7 @@ test("the four-team league plays gameweek 6 end to end: live, provisional, then 
   const pointsAt = new Map<number, Map<string, number>>();
   for (const minute of [FIRST_HALF, REPLAY_MINUTES]) {
     const tick = await liveTickAt(t, stageTime(minute), world(stagedGw6(minute)));
-    expect(tick.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] });
+    expect(tick.outcome).toMatchObject({ ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: true }] });
     const live = await gameweekPoints(league);
     expect(live.every((team) => team.provisional)).toBe(true);
     pointsAt.set(minute, new Map(live.map((team) => [emailOf.get(team.teamId)!, team.points])));
@@ -93,7 +93,7 @@ test("the four-team league plays gameweek 6 end to end: live, provisional, then 
 
   // Full time: every man's record whole, the match complete, its points still open an hour.
   const fullTime = await liveTickAt(t, FULL_TIME_READ, world());
-  expect(fullTime.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] });
+  expect(fullTime.outcome).toMatchObject({ ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: true }] });
   const expected = await expectedPoints(league);
   expect(expected.get(ANN)).toBe(HULL_POINTS);
   expect(expected.get(BOB)).toBe(EVERTON_POINTS);

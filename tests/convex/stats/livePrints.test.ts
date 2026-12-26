@@ -19,7 +19,7 @@ beforeEach(() => vi.useFakeTimers());
 const FULL_TIME = stageTime(REPLAY_MINUTES + 1);
 
 const totalsHeld = async (t: TestConvex) =>
-  new Map((await t.run((ctx) => ctx.db.query("playerSeasonStats").collect())).map((row) => [row.playerCode, row.stats] as const));
+  new Map((await t.run((ctx) => ctx.db.query("playerSeasonStats").collect())).map((row) => [row.playerId, row.stats] as const));
 const printRows = (t: TestConvex) => t.run((ctx) => ctx.db.query("liveMatchPrints").collect());
 /** Season points' re-pricing queued: a refresh, or the rebuild where none are kept yet (seasonPointsQueue.ts). */
 const refreshJobs = async (t: TestConvex) => [
@@ -69,7 +69,7 @@ test("a tick reading nobody moved writes no record and leaves the compact row's 
 
   const { latest } = await tickAt(t, stageTime(30) + 1, stagedGw6(30));
 
-  expect(latest!.outcome).toEqual({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] });
+  expect(latest!.outcome).toEqual({ ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: true }] });
   expect(await printRows(t)).toEqual([{ ...before, readAt: stageTime(30) + 1 }]);
   expect((await heldMatch(t)).records).toEqual(records);
 });
@@ -81,7 +81,7 @@ test("a match read live before the compact row, its records already in the total
   const counted = await countedOnce(t);
   await t.run(async (ctx) => {
     for (const row of await ctx.db.query("liveMatchPrints").collect()) await ctx.db.delete("liveMatchPrints", row._id);
-    for (const [playerCode, stats] of counted) await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: seasonStartYear(KICKOFF), playerCode, stats });
+    for (const [playerId, stats] of counted) await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: seasonStartYear(KICKOFF), playerId, stats });
   });
 
   await tickAt(t, stageTime(60), stagedGw6(60));

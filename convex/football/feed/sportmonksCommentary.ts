@@ -100,7 +100,7 @@ export function sportmonksCommentary(
       minute: event.minute,
       addedMinute: event.extraMinute,
       type: wording.type,
-      playerCodes: menOf(event.playerId, event.relatedPlayerId ?? ruled?.assisterId ?? null),
+      playerIds: menOf(event.playerId, event.relatedPlayerId ?? ruled?.assisterId ?? null),
       ...(standing !== undefined && { ruled: standing }),
     });
   }
@@ -165,7 +165,7 @@ export interface SportmonksCommentaryInput {
  *  `COMMENTARY_BEHIND_MINUTES` (`S10.5`). */
 export function sportmonksCommentaryRead({ events, comments, score, clubs, nameById, ruledAssists }: SportmonksCommentaryInput): CommentaryRead {
   const { lines: eventLines, unworded } = sportmonksCommentary(events, nameById, ruledAssists);
-  const untimed = { addedMinute: null, playerCodes: [] };
+  const untimed = { addedMinute: null, playerIds: [] };
   const kickOff: WrittenLine = { sourceId: KICK_OFF_LINE_ID, text: kickOffWords(clubs), minute: 0, type: FEED_TYPE.start, ...untimed };
   const lines = inOrder(kickOff, comments, eventLines);
   if (score.state === "fullTime") {

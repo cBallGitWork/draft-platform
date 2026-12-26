@@ -123,10 +123,10 @@ function Chipped({ position, children }: { position?: Player["position"]; childr
 
 /** A player: his chip, his name as it was then, opening his card, and his club now; his name alone
  *  once the football data has lost him. */
-function PlayerLine({ leagueId, playerCode, playerName, player }: { leagueId: Id<"leagues">; playerCode: number; playerName: string; player: Player | undefined }) {
+function PlayerLine({ leagueId, playerId, playerName, player }: { leagueId: Id<"leagues">; playerId: number; playerName: string; player: Player | undefined }) {
   return (
     <Chipped position={player?.position}>
-      <Link to={playerCardPath(leagueId, playerCode)} className="inline-flex min-h-tap min-w-tap items-center lg:min-h-0 lg:min-w-0">
+      <Link to={playerCardPath(leagueId, playerId)} className="inline-flex min-h-tap min-w-tap items-center lg:min-h-0 lg:min-w-0">
         {playerName}
       </Link>
       {player !== undefined && <ClubTag club={player.club} className="ml-1.5 text-data font-normal whitespace-nowrap text-soft" />}
@@ -137,18 +137,18 @@ function PlayerLine({ leagueId, playerCode, playerName, player }: { leagueId: Id
 /** What a transaction brought in and what it sent: a player by a link to his card, a traded pick in
  *  plain text, named by the team whose pick it is (#1491). */
 function linesOf(leagueId: Id<"leagues">, transaction: Transaction, players: Players): { inLines: Line[]; outLines: Line[] } {
-  const player = (playerCode: number, playerName: string): Line => ({
-    key: `player-${playerCode}`,
-    name: <PlayerLine leagueId={leagueId} playerCode={playerCode} playerName={playerName} player={players.get(playerCode)} />,
+  const player = (playerId: number, playerName: string): Line => ({
+    key: `player-${playerId}`,
+    name: <PlayerLine leagueId={leagueId} playerId={playerId} playerName={playerName} player={players.get(playerId)} />,
   });
   if (transaction.kind === "traded") {
     const side = ({ players, picks }: typeof transaction.in): Line[] => [
-      ...players.map(({ playerCode, playerName }) => player(playerCode, playerName)),
+      ...players.map(({ playerId, playerName }) => player(playerId, playerName)),
       ...picks.map(({ round, teamId, teamName }) => ({ key: `pick-${teamId}-${round}`, name: <Chipped>{tradedPickWords(round, teamName)}</Chipped> })),
     ];
     return { inLines: side(transaction.in), outLines: side(transaction.out) };
   }
-  const him = [player(transaction.playerCode, transaction.playerName)];
+  const him = [player(transaction.playerId, transaction.playerName)];
   switch (transaction.kind) {
     case "assigned":
     case "drafted":
@@ -161,6 +161,6 @@ function linesOf(leagueId: Id<"leagues">, transaction: Transaction, players: Pla
       return { inLines: [], outLines: him };
     case "claimed":
     case "pickedUp":
-      return { inLines: him, outLines: transaction.dropped === null ? [] : [player(transaction.dropped.playerCode, transaction.dropped.playerName)] };
+      return { inLines: him, outLines: transaction.dropped === null ? [] : [player(transaction.dropped.playerId, transaction.dropped.playerName)] };
   }
 }

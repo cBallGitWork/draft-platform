@@ -22,24 +22,24 @@ const SAKA = {
   code: 1001,
   name: "Saka",
   fullName: "Bukayo Saka",
-  clubCode: ARSENAL.code,
+  clubId: ARSENAL.code,
   availability: "out" as const,
   availabilityReason: "Red Card Suspension",
   positions: ["W"] as Position[],
 };
 /** A centre-back who is available, and played for Arsenal in gameweek 1 and has since joined Chelsea. */
-const MOVER = { code: 1002, name: "Mover", fullName: "Moving Man", clubCode: CHELSEA.code, availability: "available" as const, availabilityReason: "", positions: ["CB"] as Position[] };
+const MOVER = { code: 1002, name: "Mover", fullName: "Moving Man", clubId: CHELSEA.code, availability: "available" as const, availabilityReason: "", positions: ["CB"] as Position[] };
 /** An Arsenal forward with two positions, held front first, who scored and assisted in gameweek 1. */
-const FORWARD = { ...MOVER, code: 1003, name: "Forward", fullName: "Two Positions", clubCode: ARSENAL.code, positions: ["ST", "W"] as Position[] };
+const FORWARD = { ...MOVER, code: 1003, name: "Forward", fullName: "Two Positions", clubId: ARSENAL.code, positions: ["ST", "W"] as Position[] };
 /** An Arsenal second striker, a position no slot prices yet (spec/14), who scored and assisted in gameweek 1. */
-const SUPPORT = { ...MOVER, code: 1004, name: "Support", fullName: "Second Striker", clubCode: ARSENAL.code, positions: ["SS"] as Position[] };
+const SUPPORT = { ...MOVER, code: 1004, name: "Support", fullName: "Second Striker", clubId: ARSENAL.code, positions: ["SS"] as Position[] };
 
 const NOW = Date.parse("2026-09-01T12:00:00Z");
 const fixture = (code: number, gameweek: number | null, home: number, away: number, kickoff: number | null, dropped = false) => ({
   code,
   gameweek,
-  homeClubCode: home,
-  awayClubCode: away,
+  homeClubId: home,
+  awayClubId: away,
   kickoff,
   ...(dropped ? { droppedAt: NOW } : {}),
 });
@@ -65,7 +65,7 @@ beforeEach(async () => {
     await insertDroppedPlayer(ctx, GONE, NOW);
     for (const each of [ARS_COV, CHE_ARS, LAST_SEASON, COV_CHE, ...ARSENAL_AHEAD, NO_KICKOFF_YET]) await ctx.db.insert("fixtures", each);
     await holdExampleScoring(ctx);
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerCode: SAKA.code, number: 4 });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: SAKA.code, number: 4 });
     for (const each of [
       completeRecord(SAKA.code, ARS_COV.code, GOAL_AND_ASSIST),
       completeRecord(FORWARD.code, ARS_COV.code, GOAL_AND_ASSIST),
@@ -82,7 +82,7 @@ beforeEach(async () => {
   });
 });
 
-const cardAs = async (email: string, playerCode: number) => (await actingAs(t, email)).query(api.playerCard.playerCard.card, { leagueId, playerCode, now: NOW });
+const cardAs = async (email: string, playerId: number) => (await actingAs(t, email)).query(api.playerCard.playerCard.card, { leagueId, playerId, now: NOW });
 
 test("the card names him, his club, his club number (never his owner's squad number, #1496), his positions, his owner in the league and why he is out", async () => {
   expect(await cardAs(BOB, SAKA.code)).toMatchObject({
@@ -112,7 +112,7 @@ test("this season's matches are newest first, at his base points, by category", 
   const { pricedAt, matches } = (await cardAs(ANN, SAKA.code))!;
 
   expect(pricedAt).toEqual(["W"]);
-  expect(matches.map((match) => match.fixtureCode)).toEqual([CHE_ARS.code, ARS_COV.code]);
+  expect(matches.map((match) => match.fixtureId)).toEqual([CHE_ARS.code, ARS_COV.code]);
   const [unarrived, priced] = matches;
   expect(priced).toMatchObject({ gameweek: 1, kickoff: ARS_COV.kickoff, home: ARSENAL, away: COVENTRY, minutes: 90 });
   // As a winger in attacking midfield: goal 5, assist 4, minutes 2.
@@ -132,7 +132,7 @@ test("this season's matches are newest first, at his base points, by category", 
 
 test("each match carries its score and every stat his record holds, for the game log; neither while they haven't come (#1027)", async () => {
   await t.run((ctx) =>
-    ctx.db.insert("matchScores", { fixtureCode: ARS_COV.code, state: "fullTime", homeGoals: 2, awayGoals: 1, minutes: 90, readBy: "sixHourly", readAt: NOW }),
+    ctx.db.insert("matchScores", { fixtureId: ARS_COV.code, state: "fullTime", homeGoals: 2, awayGoals: 1, minutes: 90, readBy: "sixHourly", readAt: NOW }),
   );
   const [unarrived, priced] = (await cardAs(ANN, SAKA.code))!.matches;
 
@@ -160,7 +160,7 @@ test("the game log's columns are the site's categories but minutes, each saying 
 });
 
 test("his club's matches postponed with no new date keep their rows in the game log; another club's don't (#1027)", async () => {
-  expect((await cardAs(ANN, SAKA.code))!.postponed).toEqual([{ fixtureCode: NO_KICKOFF_YET.code, gameweek: null, kickoff: null, home: ARSENAL, away: COVENTRY }]);
+  expect((await cardAs(ANN, SAKA.code))!.postponed).toEqual([{ fixtureId: NO_KICKOFF_YET.code, gameweek: null, kickoff: null, home: ARSENAL, away: COVENTRY }]);
   expect((await cardAs(ANN, MOVER.code))!.postponed).toEqual([]);
 });
 
@@ -212,7 +212,7 @@ async function annFieldsSaka(where: "started" | "benched") {
     const row = (await ctx.db.query("siteScoring").first())!;
     const scoring = { ...row.scoring, roles: [pricedRole("insideForward", "goals_scored", 2)] };
     await ctx.db.patch("siteScoring", row._id, { scoring });
-    const slot = { playerCode: SAKA.code, area: "attackingMidfield" as const, lane: "left" as const, role: "insideForward" };
+    const slot = { playerId: SAKA.code, area: "attackingMidfield" as const, lane: "left" as const, role: "insideForward" };
     await ctx.db.insert("lineups", {
       leagueId,
       teamId: teams[0],
@@ -221,7 +221,7 @@ async function annFieldsSaka(where: "started" | "benched") {
       bench: where === "benched" ? [SAKA.code] : [],
     });
   });
-  return (await cardAs(ANN, SAKA.code))!.matches.find((match) => match.fixtureCode === ARS_COV.code)!;
+  return (await cardAs(ANN, SAKA.code))!.matches.find((match) => match.fixtureId === ARS_COV.code)!;
 }
 
 test("a match his team started him in shows his base points, and his role's line apart from them (#10)", async () => {
@@ -244,14 +244,14 @@ test("a free agent's matches show his base points, for a club he has left too, a
 
   // For Arsenal in gameweek 1, as a centre-back: minutes 2, four conceded -2.
   expect(matches).toHaveLength(1);
-  expect(matches[0]).toMatchObject({ fixtureCode: ARS_COV.code, home: ARSENAL, points: [{ position: "CB", total: 0 }] });
+  expect(matches[0]).toMatchObject({ fixtureId: ARS_COV.code, home: ARSENAL, points: [{ position: "CB", total: 0 }] });
 });
 
 test("his club's next fixtures after now, soonest first, are the few the card shows", async () => {
   const { nextFixtures } = (await cardAs(ANN, SAKA.code))!;
 
-  expect(nextFixtures.map((each) => each.fixtureCode)).toEqual(ARSENAL_AHEAD.slice(0, NEXT_FIXTURES_SHOWN).map((each) => each.code));
-  expect(nextFixtures[0]).toEqual({ fixtureCode: ARSENAL_AHEAD[0].code, gameweek: 3, kickoff: ARSENAL_AHEAD[0].kickoff, home: ARSENAL, away: CHELSEA });
+  expect(nextFixtures.map((each) => each.fixtureId)).toEqual(ARSENAL_AHEAD.slice(0, NEXT_FIXTURES_SHOWN).map((each) => each.code));
+  expect(nextFixtures[0]).toEqual({ fixtureId: ARSENAL_AHEAD[0].code, gameweek: 3, kickoff: ARSENAL_AHEAD[0].kickoff, home: ARSENAL, away: CHELSEA });
 });
 
 test("a player who has left the Premier League still has a card, marked gone", async () => {
@@ -274,7 +274,7 @@ async function holdLastSeason(forwards: readonly Record<string, number>[] = [GOA
   await t.run(async (ctx) => {
     for (const [index, code] of PAST_MATCHES.entries()) {
       const kickoff = Date.UTC(SEASON_BEFORE, 8, 1 + index);
-      await ctx.db.insert("fixtures", { code, gameweek: 1 + index, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff, droppedAt: kickoff });
+      await ctx.db.insert("fixtures", { code, gameweek: 1 + index, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff, droppedAt: kickoff });
       await ctx.db.insert("playerMatchStats", { ...completeRecord(FORWARD.code, code, { appearances: 1, ...forwards[index] }, { season: SEASON_BEFORE }), state: "locked" });
     }
     await ctx.db.insert("playerMatchStats", { ...completeRecord(SUPPORT.code, PAST_MATCHES[0], {}, { season: SEASON_BEFORE, started: false, played: false }), state: "locked" });

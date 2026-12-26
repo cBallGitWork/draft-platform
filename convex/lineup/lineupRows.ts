@@ -25,7 +25,7 @@ export type RowFields = Pick<Doc<"lineups">, "starters" | "bench"> & {
 
 /** Who started when the manager last set the row's lineup (schema/lineup.ts `managersEleven`). */
 export const managersElevenOf = ({ managersEleven, starters }: Pick<Doc<"lineups">, "managersEleven" | "starters">): number[] =>
-  managersEleven ?? starters.map(({ playerCode }) => playerCode);
+  managersEleven ?? starters.map(({ playerId }) => playerId);
 
 /** Between a tab's own mark and the rest of a row's `edit`. */
 const EDIT_JOIN = ":";

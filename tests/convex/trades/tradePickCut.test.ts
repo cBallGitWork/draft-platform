@@ -19,7 +19,7 @@ const PLAYERS: HeldPlayer[] = [101, 102, 103].map((code) => ({
   code,
   name: `Player ${code}`,
   fullName: `Player ${code}`,
-  clubCode: ARSENAL.code,
+  clubId: ARSENAL.code,
   positions: ["CM"],
 }));
 

@@ -71,15 +71,15 @@ export const gameweekTables = {
    *  clear puts the match straight back there. */
   matchMoves: defineTable({
     competition,
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     gameweek: v.number(),
     unmoved: v.union(v.number(), v.null()),
     movedAt: v.number(),
-  }).index("by_fixtureCode", ["fixtureCode"]),
+  }).index("by_fixtureId", ["fixtureId"]),
   /** Each move and clear the admin makes (#1417), seen only by him (spec/15: "His actions are
    *  logged where only he sees them"). `to` is null for a clear. Never changed once written. */
   matchMoveLog: defineTable({
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     from: v.union(v.number(), v.null()),
     to: v.union(v.number(), v.null()),
     at: v.number(),
@@ -102,7 +102,7 @@ export const gameweekTables = {
     how: testGameweekHow,
     state: testGameweekState,
     /** The matches ended so far. */
-    fixtureCodes: v.array(v.number()),
+    fixtureIds: v.array(v.number()),
     /** When it was started: the deadlines its start recorded carry the same moment. */
     startedAt: v.number(),
     /** When its last step finished, so a run whose job died can be told from one still going. */

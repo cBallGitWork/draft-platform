@@ -12,8 +12,8 @@ import type { GameweekMatch, PlayedMatch } from "../../../src/admin/seam";
 import type { AdminData } from "../../support/src/admin.harness";
 import { admin, openApp } from "../../support/src/shell.harness";
 
-const FULHAM_BURNLEY: GameweekMatch = { fixtureCode: 141, match: "Fulham v Burnley", kickoff: Date.parse("2026-12-06T15:00:00Z"), score: null, move: null };
-const MAN_CITY_EVERTON: GameweekMatch = { fixtureCode: 142, match: "Man City v Everton", kickoff: Date.parse("2026-12-06T17:30:00Z"), score: null, move: null };
+const FULHAM_BURNLEY: GameweekMatch = { fixtureId: 141, match: "Fulham v Burnley", kickoff: Date.parse("2026-12-06T15:00:00Z"), score: null, move: null };
+const MAN_CITY_EVERTON: GameweekMatch = { fixtureId: 142, match: "Man City v Everton", kickoff: Date.parse("2026-12-06T17:30:00Z"), score: null, move: null };
 
 /** A man who played all 90, with no goal, no assist and no mark. */
 const FULL_MATCH = { position: "CM" as const, started: true, minutes: 90, goals: 0, assists: 0, sources: { minutes: "sportmonks", goals: "sportmonks", assists: "sportmonks" } as const, noStats: false, newer: false };
@@ -25,18 +25,18 @@ const PLAYED: PlayedMatch = {
   state: "provisional",
   locksAt: LOCKS_AT,
   goals: [
-    { eventId: 1, minute: "41'", clubCode: 2, scorer: { playerCode: 21, name: "Lyle Foster" }, ownGoal: false, sportmonks: { playerCode: 21, name: "Lyle Foster" }, moved: false, winner: false, answer: null },
-    { eventId: 2, minute: "63'", clubCode: 1, scorer: { playerCode: 22, name: "Kyle Walker" }, ownGoal: true, sportmonks: { playerCode: 22, name: "Kyle Walker" }, moved: false, winner: false, answer: null },
+    { eventId: 1, minute: "41'", clubId: 2, scorer: { playerId: 21, name: "Lyle Foster" }, ownGoal: false, sportmonks: { playerId: 21, name: "Lyle Foster" }, moved: false, winner: false, answer: null },
+    { eventId: 2, minute: "63'", clubId: 1, scorer: { playerId: 22, name: "Kyle Walker" }, ownGoal: true, sportmonks: { playerId: 22, name: "Kyle Walker" }, moved: false, winner: false, answer: null },
   ],
   sides: [
-    { clubCode: 1, name: "Fulham", marks: { noStats: 0, newer: 0 }, men: [{ ...FULL_MATCH,playerCode: 11, name: "Raúl Jiménez" }] },
+    { clubId: 1, name: "Fulham", marks: { noStats: 0, newer: 0 }, men: [{ ...FULL_MATCH,playerId: 11, name: "Raúl Jiménez" }] },
     {
-      clubCode: 2,
+      clubId: 2,
       name: "Burnley",
       marks: { noStats: 1, newer: 1 },
       men: [
-        { ...FULL_MATCH,playerCode: 21, name: "Lyle Foster", position: null, minutes: 78, goals: 1, assists: null, noStats: true },
-        { ...FULL_MATCH,playerCode: 22, name: "Kyle Walker", position: "FB", minutes: 71, newer: true },
+        { ...FULL_MATCH,playerId: 21, name: "Lyle Foster", position: null, minutes: 78, goals: 1, assists: null, noStats: true },
+        { ...FULL_MATCH,playerId: 22, name: "Kyle Walker", position: "FB", minutes: 71, newer: true },
       ],
     },
   ],
@@ -46,8 +46,8 @@ const openMatches = (data: AdminData = {}) =>
   openApp(ADMIN_MATCHES_PATH, admin, {
     admin: {
       gameweekMatches: [FULHAM_BURNLEY, MAN_CITY_EVERTON],
-      playedMatches: { [FULHAM_BURNLEY.fixtureCode]: PLAYED },
-      matchMarks: { total: { noStats: 1, newer: 1 }, matches: [{ fixtureCode: FULHAM_BURNLEY.fixtureCode, marks: { noStats: 1, newer: 1 } }] },
+      playedMatches: { [FULHAM_BURNLEY.fixtureId]: PLAYED },
+      matchMarks: { total: { noStats: 1, newer: 1 }, matches: [{ fixtureId: FULHAM_BURNLEY.fixtureId, marks: { noStats: 1, newer: 1 } }] },
       ...data,
     },
   });
@@ -108,7 +108,7 @@ describe("a played match on the Matches tab", () => {
       { ...foster, sources: { minutes: "workedOut", goals: "workedOut", assists: "sportmonks" } as const },
       { ...walker, sources: { minutes: "yours", goals: "yours", assists: "sportmonks" } as const },
     ];
-    openMatches({ playedMatches: { [FULHAM_BURNLEY.fixtureCode]: { ...PLAYED, sides: [fulham, { ...burnley, men }] } } });
+    openMatches({ playedMatches: { [FULHAM_BURNLEY.fixtureId]: { ...PLAYED, sides: [fulham, { ...burnley, men }] } } });
     const rows = (await matchPanel()).getByRole("table", { name: "Burnley" }).querySelectorAll("tbody tr");
     const inksOf = (row: Element) => [...row.querySelectorAll("td")].slice(-3).map((cell) => cell.className.match(/text-(overridden|derived|figure|muted)/)?.[1]);
     expect(inksOf(rows[0])).toEqual(["derived", "derived", "muted"]);

@@ -108,7 +108,7 @@ test("S20.27: once its draft starts, the bots pick at once from the rankings, an
   const adminsTeam = (await teamsIn(t, leagueId)).find(({ managerEmail }) => managerEmail === ADMIN)!;
   const adminsTurn = order.indexOf(adminsTeam._id);
   const picks = await t.run((ctx) => ctx.db.query("draftPicks").collect());
-  expect(picks.map(({ playerCode, at }) => [playerCode, at])).toEqual(PLAYERS.toReversed().slice(0, adminsTurn).map((code) => [code, SEEDED_AT]));
+  expect(picks.map(({ playerId, at }) => [playerId, at])).toEqual(PLAYERS.toReversed().slice(0, adminsTurn).map((code) => [code, SEEDED_AT]));
   expect((await draftRows())[0]!.clock).toMatchObject({ pick: adminsTurn + 1, startsAt: SEEDED_AT });
 }, SLOW_TEST.timeout);
 
@@ -152,7 +152,7 @@ describe("resetting a league", () => {
     const teams = await botTeams(leagueId);
     // More rows than one run deletes, so the reset takes a second.
     await t.run(async (ctx) => {
-      for (let pick = 1; pick <= ROWS_PER_RUN + 1; pick += 1) await ctx.db.insert("draftPicks", { leagueId, pick, teamId: teams[0]!._id, playerCode: pick, at: SEEDED_AT, positions: ["CM"] });
+      for (let pick = 1; pick <= ROWS_PER_RUN + 1; pick += 1) await ctx.db.insert("draftPicks", { leagueId, pick, teamId: teams[0]!._id, playerId: pick, at: SEEDED_AT, positions: ["CM"] });
     });
     await resetLeague(leagueId);
     expect(await draftRows()).toEqual([]);

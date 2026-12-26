@@ -118,7 +118,7 @@ test("S15.5: a failed match's error names the match, for its link", async () => 
   await holdMatch(t, 1, T0, PREMIER_LEAGUE);
   await recordRun(t, "sportmonksLive", T0, { matchError: "the goals sent for Hull City add up to 1" });
 
-  expect((await feedAt(t, "sportmonksLive", T0)).lastError).toMatchObject({ matches: [{ fixtureCode: 1, match: { home: "Hull City", away: "Everton" } }] });
+  expect((await feedAt(t, "sportmonksLive", T0)).lastError).toMatchObject({ matches: [{ fixtureId: 1, match: { home: "Hull City", away: "Everton" } }] });
 });
 
 test("a feed fine again after a failure still shows the error", async () => {
@@ -143,7 +143,7 @@ test("a run whose every match failed is a failure, though the run itself finishe
 test("a run with matches' score problems is failing, every problem in its last error, as a failed match is (S15.1, S15.5, #904)", async () => {
   const t = freshConvex();
   const problems = ["Sportmonks sent no home score for match 1 at fullTime", "Sportmonks sent state 99 for match 2"];
-  const scores = { received: 2, written: 0, problems: problems.map((problem, fixtureCode) => ({ fixtureCode, problem })) };
+  const scores = { received: 2, written: 0, problems: problems.map((problem, fixtureId) => ({ fixtureId, problem })) };
   const none = { received: 0, inserted: 0, updated: 0 };
   const writes = { clubs: none, players: none, fixtures: none, rounds: none };
   await t.run((ctx) => ctx.db.insert("sportmonksSyncs", { competition: SCOTTISH, trigger: "cron", ranAt: T0, outcome: { ok: true, ...writes, scores } }));

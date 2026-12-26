@@ -84,7 +84,7 @@ const sameFields = ({ _id, _creationTime, ...held }: Doc<"liveScores">, fields: 
  *  emails the admin, at most once a day in the league (S15.15). */
 async function scoredLive(ctx: MutationCtx, league: Doc<"leagues">, teamIds: Id<"teams">[], gameweek: number): Promise<LiveFields | null> {
   const season = await seasonRules(ctx, league._id);
-  const fixtureCodes = (await heldFixtures(ctx, gameweek)).map((fixture) => fixture.code);
+  const fixtureIds = (await heldFixtures(ctx, gameweek)).map((fixture) => fixture.code);
   let reads: LeagueReads;
   try {
     reads = await leagueReads(ctx, league, season);
@@ -103,7 +103,7 @@ async function scoredLive(ctx: MutationCtx, league: Doc<"leagues">, teamIds: Id<
     teams = { kind: "unscored", reason: logFailure(cantScoreGameweek(league, gameweek), error) };
     await emailLeagueJobFailed(ctx, "liveScores", league, { at: Date.now(), failure: `Gameweek ${gameweek}: ${teams.reason}` });
   }
-  return { leagueId: league._id, gameweek, teamIds, fixtureCodes, teams, vidiprinter: await gameweekVidiprinter(ctx, league, season, teamIds, gameweek, inGameweek) };
+  return { leagueId: league._id, gameweek, teamIds, fixtureIds, teams, vidiprinter: await gameweekVidiprinter(ctx, league, season, teamIds, gameweek, inGameweek) };
 }
 
 /** The lines of every match of a begun gameweek that move a head-to-head, priced for each lineup's
@@ -121,21 +121,21 @@ export async function gameweekVidiprinter(
   try {
     const inGameweek = await (worked ?? tableGameweek(ctx, await leagueReads(ctx, league, season), gameweek, teamIds));
     const { lines, delays } = await commentaryByMatch(ctx, inGameweek, teamIds, commentaryReads(ctx), { countingOnly: true });
-    return { kind: "read", lines: lines.filter((line) => line.points !== null).map((line) => ({ fixtureCode: line.fixtureCode, men: line.men, ...shownLine(line) })), delays };
+    return { kind: "read", lines: lines.filter((line) => line.points !== null).map((line) => ({ fixtureId: line.fixtureId, men: line.men, ...shownLine(line) })), delays };
   } catch (error) {
     return { kind: "unread", reason: logFailure(`${leagueLabel(league)} can't read gameweek ${gameweek}'s Vidiprinter`, error) };
   }
 }
 
-/** The matchday's Vidiprinter, of its matches `fixtureCodes`, from the gameweek's: their lines,
+/** The matchday's Vidiprinter, of its matches `fixtureIds`, from the gameweek's: their lines,
  *  newest first, each with its match and the men it names (`S12.37`), and the earliest of their
  *  delays, as `matchdayOf` (home/leagueHome.ts) returns them: its validator checks the shape, so
  *  this file needs no Matchup import. */
-export function matchdayOfLines(priced: LiveVidiprinter, fixtureCodes: ReadonlySet<number>) {
+export function matchdayOfLines(priced: LiveVidiprinter, fixtureIds: ReadonlySet<number>) {
   if (priced.kind === "unread") return priced;
   return {
     kind: "read" as const,
-    lines: priced.lines.filter((line) => fixtureCodes.has(line.fixtureCode)).map((line) => ({ ...shownLine(line), fixtureCode: line.fixtureCode, men: line.men ?? [] })),
-    delayedFrom: earliestDelay(priced.delays.filter((delay) => fixtureCodes.has(delay.fixtureCode)).map(({ delayedFrom }) => delayedFrom)),
+    lines: priced.lines.filter((line) => fixtureIds.has(line.fixtureId)).map((line) => ({ ...shownLine(line), fixtureId: line.fixtureId, men: line.men ?? [] })),
+    delayedFrom: earliestDelay(priced.delays.filter((delay) => fixtureIds.has(delay.fixtureId)).map(({ delayedFrom }) => delayedFrom)),
   };
 }

@@ -64,10 +64,10 @@ const proSquads = new Map(previewTeamNames.map((team) => [previewIdOf(team), { t
 /** A man's season points: his card's, or for one with no card made up from his code. */
 const pointsOf = (code: number) => (previewPlayers.some((player) => player.code === code) ? previewSeasonOf(code).seasonPoints : 12 + ((code * 17) % 48));
 /** His club's next match in Football's preview (#2455). */
-function nextOf(clubCode: number): TeamPlayer["next"] {
-  const match = previewClubUpcoming(clubCode)[0];
+function nextOf(clubId: number): TeamPlayer["next"] {
+  const match = previewClubUpcoming(clubId)[0];
   if (match === undefined) return null;
-  const home = match.home.code === clubCode;
+  const home = match.home.code === clubId;
   return { opponent: home ? match.away : match.home, home };
 }
 const teamPlayer = ({ code, name, fullName, positions, club }: Man): TeamPlayer => ({ code, name, fullName, positions, club, gone: false, next: nextOf(club.code), seasonPoints: pointsOf(code) });

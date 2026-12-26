@@ -240,12 +240,12 @@ const opponentsIn = (drawn: Parameters<typeof scoredFixtures>[0], teamId: Id<"te
   ...new Set(gamesOf([drawn], teamId).flatMap(({ against }) => (against.kind === "team" ? [against.team] : []))),
 ];
 
-/** The Vidiprinter of the matchday open in `gameweek`, of its matches `fixtureCodes`: homeAt.ts's
+/** The Vidiprinter of the matchday open in `gameweek`, of its matches `fixtureIds`: homeAt.ts's
  *  `clockAt` says which. Its delay is a moment (commentaryAt.ts). */
 export const matchdayOf = query({
-  args: { leagueId: v.id("leagues"), gameweek: v.number(), fixtureCodes: v.array(v.number()) },
+  args: { leagueId: v.id("leagues"), gameweek: v.number(), fixtureIds: v.array(v.number()) },
   returns: heldHomeCommentary,
-  handler: async (ctx, { leagueId, gameweek, fixtureCodes }) => {
+  handler: async (ctx, { leagueId, gameweek, fixtureIds }) => {
     const { league } = await memberOf(ctx, leagueId);
     const season = await seasonRules(ctx, leagueId);
     const teamIds = (await teamsOf(ctx, leagueId)).map((team) => team._id);
@@ -255,6 +255,6 @@ export const matchdayOf = query({
     // (#2007); otherwise they are priced here, alike.
     const live = await liveScoresIn(ctx, leagueId, gameweek, teamIds);
     const priced = live?.vidiprinter ?? (await gameweekVidiprinter(ctx, league, season, teamIds, gameweek));
-    return matchdayOfLines(priced, new Set(fixtureCodes));
+    return matchdayOfLines(priced, new Set(fixtureIds));
   },
 });

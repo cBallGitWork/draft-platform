@@ -177,13 +177,13 @@ export const ofMyTeam = query({
         const line = await lineOf(player.code);
         const stats = season === null ? null : squadStats(await playerSeasonTotals(ctx, season, player.code));
         const seasonPoints = seasonPointsOf(player.code, positions, line);
-        return { player, number: shirtNumber(row.number, player), positions: leaguePositions(positions, line), club: await clubs(player.clubCode), matches: await price(player.code, positions), stats, seasonPoints, flag: await chipFlagOf(ctx, player, chipReads) };
+        return { player, number: shirtNumber(row.number, player), positions: leaguePositions(positions, line), club: await clubs(player.clubId), matches: await price(player.code, positions), stats, seasonPoints, flag: await chipFlagOf(ctx, player, chipReads) };
       }),
     );
-    const clubCodes = new Set(players.map(({ player }) => player.clubCode));
-    const next = await nextFixturesOf(ctx, clubCodes, hour, clubs);
+    const clubIds = new Set(players.map(({ player }) => player.clubId));
+    const next = await nextFixturesOf(ctx, clubIds, hour, clubs);
     const saves = await saveGameweeksInHour(ctx, leagueId, hour);
-    const schedule = await squadSchedule(ctx, leagueId, saves, clubCodes, clubs);
+    const schedule = await squadSchedule(ctx, leagueId, saves, clubIds, clubs);
     const rows = players.map(({ player, number, positions, club, matches, stats, seasonPoints, flag }) => ({
       code: player.code,
       name: player.name,
@@ -192,8 +192,8 @@ export const ofMyTeam = query({
       club,
       gone: hasLeft(player),
       number,
-      nextFixtures: next.get(player.clubCode) ?? [],
-      schedule: schedule.byClub.get(player.clubCode) ?? [],
+      nextFixtures: next.get(player.clubId) ?? [],
+      schedule: schedule.byClub.get(player.clubId) ?? [],
       seasonPoints,
       lastGameweekPoints: gameweekPoints(matches, lastGameweek),
       form: squadForm(matches, begun),
@@ -227,26 +227,26 @@ export const ofMyTeam = query({
  *  matches ahead are read soonest first until every club has all of them or none is left. */
 export async function nextFixturesOf(
   ctx: QueryCtx,
-  clubCodes: ReadonlySet<number>,
+  clubIds: ReadonlySet<number>,
   hour: number,
   clubs: Clubs,
   shown = NEXT_MATCHES_SHOWN,
 ): Promise<Map<number, NextFixture[]>> {
   const next = new Map<number, NextFixture[]>();
-  if (clubCodes.size === 0) return next;
+  if (clubIds.size === 0) return next;
   const afterHour = (held: readonly NextFixture[]) => held.filter(({ kickoff }) => kickoff >= hour + HOUR_MS).length;
   let full = 0;
   const ahead = ctx.db.query("fixtures").withIndex("by_droppedAt_and_kickoff", (q) => q.eq("droppedAt", undefined).gt("kickoff", hour)).filter(premierLeagueOnly);
   for await (const fixture of ahead) {
-    for (const [clubCode, opponentCode, home] of sidesOf(fixture)) {
-      const held = next.get(clubCode) ?? [];
-      if (!clubCodes.has(clubCode) || afterHour(held) === shown) continue;
+    for (const [clubId, opponentCode, home] of sidesOf(fixture)) {
+      const held = next.get(clubId) ?? [];
+      if (!clubIds.has(clubId) || afterHour(held) === shown) continue;
       // The index reads only matches kicking off after `hour`, so each has a kickoff time.
       const added = [...held, { gameweek: fixture.gameweek, kickoff: fixture.kickoff!, opponent: await clubs(opponentCode), home }];
-      next.set(clubCode, added);
+      next.set(clubId, added);
       if (afterHour(added) === shown) full += 1;
     }
-    if (full === clubCodes.size) break;
+    if (full === clubIds.size) break;
   }
   return next;
 }

@@ -157,7 +157,7 @@ function LiveActions({
   paused: boolean;
   pause: () => void;
   undo: (pick: number) => void;
-  pickFor: (playerCode: number) => void;
+  pickFor: (playerId: number) => void;
 }) {
   const greyed = seam.useGreyedOnTheClock(leagueId);
   // No team is on the clock in the 10 seconds after the last pick, so there is no one to pick for.

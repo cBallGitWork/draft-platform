@@ -86,7 +86,7 @@ describe("his goals the site ruled the assist of", () => {
   const card: PlayerCard = { ...AT_ONE, matches: [AT_W] };
   const ruledGoals = new Map([
     [
-      AT_W.fixtureCode,
+      AT_W.fixtureId,
       [
         { minute: "13'", assist: { underReview: true, assister: null, reason: null } },
         { minute: "60'", assist: { underReview: false, assister: "Muñoz", reason: "last pass" } },

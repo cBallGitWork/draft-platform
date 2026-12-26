@@ -27,7 +27,7 @@ export type Ran = "ok" | { error: string } | { matchError: string };
 export function recordRun(t: TestConvex, feed: Feed, ranAt: number, ran: Ran = "ok") {
   const failed = typeof ran === "object" && "error" in ran ? { ok: false as const, error: ran.error } : null;
   const matches =
-    typeof ran === "object" && "matchError" in ran ? [{ fixtureCode: 1, ok: false as const, error: ran.matchError }] : [];
+    typeof ran === "object" && "matchError" in ran ? [{ fixtureId: 1, ok: false as const, error: ran.matchError }] : [];
   return t.run(async (ctx) => {
     if (feed === "matchStats") {
       await ctx.db.insert("matchStatsSyncs", { competition: SCOTTISH_PREMIERSHIP, trigger: "manual", ranAt, outcome: failed ?? { ok: true, matches, waiting: [] } });
@@ -80,12 +80,12 @@ export function holdMatch(t: TestConvex, code: number, kickoff: number, competit
   return t.run(async (ctx) => {
     await ctx.db.insert("clubs", { code: code * 10, name: "Hull City", shortName: "HOM" });
     await ctx.db.insert("clubs", { code: code * 10 + 1, name: "Everton", shortName: "AWA" });
-    await ctx.db.insert("fixtures", { code, gameweek: 8, homeClubCode: code * 10, awayClubCode: code * 10 + 1, kickoff, competition });
+    await ctx.db.insert("fixtures", { code, gameweek: 8, homeClubId: code * 10, awayClubId: code * 10 + 1, kickoff, competition });
   });
 }
 
 /** A match late stats read at full time at `fullTimeAt`, still in `state`: the Premier League's
  *  unless `competition` says otherwise. */
-export function holdStatus(t: TestConvex, fixtureCode: number, fullTimeAt: number, state: "provisional" | "complete" = "provisional", competition?: number) {
-  return t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode, competition, state, fullTimeAt, lastReadAt: fullTimeAt }));
+export function holdStatus(t: TestConvex, fixtureId: number, fullTimeAt: number, state: "provisional" | "complete" = "provisional", competition?: number) {
+  return t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureId, competition, state, fullTimeAt, lastReadAt: fullTimeAt }));
 }

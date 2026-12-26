@@ -84,7 +84,7 @@ export function WaiverAction({
   const kind = action.kind;
   const setWhoGoes = (code: number | null) => setChoice({ kind, code });
   // Nobody goes in place of one who has left the squad, as when he is dropped in another tab.
-  const inSquad = (code: number | null | undefined) => action.kind !== "drop" && action.squad.some(({ playerCode }) => playerCode === code);
+  const inSquad = (code: number | null | undefined) => action.kind !== "drop" && action.squad.some(({ playerId }) => playerId === code);
   const fixedDrops = inSquad(fixed?.drops?.code) ? (fixed?.drops ?? null) : null;
   const whoGoes = fixed !== undefined ? (fixedDrops?.code ?? null) : choice.kind === kind && inSquad(choice.code) ? choice.code : null;
 
@@ -178,8 +178,8 @@ function WhoGoes({ squad, full, whoGoes, choose }: { squad: Squad; full: boolean
         <option value="" disabled={full}>
           {full ? chooseDropWords : dropNobodyWords}
         </option>
-        {squad.map(({ playerCode, playerName }) => (
-          <option key={playerCode} value={playerCode}>
+        {squad.map(({ playerId, playerName }) => (
+          <option key={playerId} value={playerId}>
             {playerName}
           </option>
         ))}

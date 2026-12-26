@@ -20,14 +20,14 @@ import { scoreOnly } from "../matches/matchScores";
 const form = v.array(v.union(...RESULTS.map((result) => v.literal(result))));
 
 const clubFixture = v.object({
-  fixtureCode: v.number(),
+  fixtureId: v.number(),
   /** Null while a postponed match waits for a new date. */
   gameweek: v.union(v.number(), v.null()),
   kickoff: v.union(v.number(), v.null()),
   atHome: v.boolean(),
   opponent: clubRecord,
   /** Null until a feed's read has given its score; home's goals first. */
-  score: v.union(scoreRead.omit("fixtureCode"), v.null()),
+  score: v.union(scoreRead.omit("fixtureId"), v.null()),
 });
 
 const clubPage = v.object({
@@ -44,14 +44,14 @@ const clubPage = v.object({
   fixtures: v.array(clubFixture),
 });
 
-/** The club with `clubCode` as its page shows it; null while no club with the code is held in the
+/** The club with `clubId` as its page shows it; null while no club with the code is held in the
  *  Premier League. */
 export const ofClub = query({
-  args: { leagueId: v.id("leagues"), clubCode: v.number() },
+  args: { leagueId: v.id("leagues"), clubId: v.number() },
   returns: v.union(clubPage, v.null()),
-  handler: async (ctx, { leagueId, clubCode }) => {
+  handler: async (ctx, { leagueId, clubId }) => {
     await memberOf(ctx, leagueId);
-    const held = await findClubByCode(ctx, clubCode);
+    const held = await findClubByCode(ctx, clubId);
     if (held === null || !inPremierLeague(held)) return null;
     const scored = await scoredFixtures(ctx);
     const { rows } = await standingsOf(ctx, PREMIER_LEAGUE, null);
@@ -64,11 +64,11 @@ export const ofClub = query({
     };
     const markedAt = await abandonedAt(ctx);
     const matches: HeldMatch[] = scored.map(({ fixture, score }) => ({
-      fixtureCode: fixture.code,
+      fixtureId: fixture.code,
       gameweek: fixture.gameweek,
       kickoff: fixture.kickoff,
-      home: clubIn(fixture.homeClubCode),
-      away: clubIn(fixture.awayClubCode),
+      home: clubIn(fixture.homeClubId),
+      away: clubIn(fixture.awayClubId),
       score: score === null ? null : scoreOnly(score),
       // A kickoff after the mark is a new date, so the match is to come again.
       abandoned: fixture.kickoff !== null && fixture.kickoff <= (markedAt.get(fixture.code) ?? Number.NEGATIVE_INFINITY),
@@ -87,7 +87,7 @@ async function abandonedAt(ctx: QueryCtx): Promise<Map<number, number>> {
     ABANDONED_MOST,
     `More than ${ABANDONED_MOST} matches are marked abandoned, so one could show as a club's next`,
   );
-  return new Map(marks.map(({ fixtureCode, at }) => [fixtureCode, at]));
+  return new Map(marks.map(({ fixtureId, at }) => [fixtureId, at]));
 }
 
 /** The club as its header names it (`S18.7`): with its stadium, capacity and manager, each left off

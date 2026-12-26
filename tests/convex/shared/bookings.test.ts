@@ -80,8 +80,8 @@ const START = Date.parse("2026-08-22T14:00:00Z");
 const ARSENAL_SEASON = Array.from({ length: 20 }, (_, index) => ({
   code: 100 + index,
   gameweek: index + 1,
-  homeClubCode: ARSENAL.code,
-  awayClubCode: CHELSEA.code,
+  homeClubId: ARSENAL.code,
+  awayClubId: CHELSEA.code,
   kickoff: index === 4 ? START + 21 * WEEK_MS : START + index * WEEK_MS,
 }));
 const GAMEWEEK_20 = ARSENAL_SEASON[19];
@@ -100,7 +100,7 @@ beforeEach(async () => {
       await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, ARSENAL_SEASON[index].code, stats));
   });
 });
-const bookingsOnCard = async () => (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerCode: SAKA.code, now: NOW }))!.bookings;
+const bookingsOnCard = async () => (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerId: SAKA.code, now: NOW }))!.bookings;
 
 test("S05.60: his card counts 4, leaves out the two-yellow match, and a postponed match moves the cut-off to GW20", async () => {
   expect(await bookingsOnCard()).toEqual({ bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 20 });

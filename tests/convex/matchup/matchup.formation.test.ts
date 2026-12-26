@@ -12,7 +12,7 @@ const annEditsHerShape = ({ t, leagueId, annsTeam }: ScoresLeague) =>
       .query("lineups")
       .withIndex("by_leagueId_and_teamId_and_fromGameweek", (q) => q.eq("leagueId", leagueId).eq("teamId", annsTeam))
       .unique())!;
-    const starters = row.starters.map((starter) => (starter.playerCode === HULL_STRIKER ? { ...starter, lane: "leftCentre" as const } : starter));
+    const starters = row.starters.map((starter) => (starter.playerId === HULL_STRIKER ? { ...starter, lane: "leftCentre" as const } : starter));
     await ctx.db.patch("lineups", row._id, { starters });
   });
 

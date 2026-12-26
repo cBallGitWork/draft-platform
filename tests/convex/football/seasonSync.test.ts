@@ -3,12 +3,12 @@ import { SPORTMONKS_SYNC_FAILED_LOG } from "../../../convex/football/feed/sportm
 import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { crowdedSeason, held, heldCounts, losesItsHomeClub, NOTHING_CHANGED, sideOf, syncRun, syncWith, TEAMS_READ } from "../../support/convex/seasonSync.harness";
-import { clubIn, CLUB_CODE, FIXTURE_CODE, matchesOf, matchIn, PLAYER_CODE, recordedOpening, RECORDED_COUNT, seasonRounds } from "../../support/recorded/season.payloads";
+import { clubIn, CLUB_ID, FIXTURE_ID, matchesOf, matchIn, PLAYER_ID, recordedOpening, RECORDED_COUNT, seasonRounds } from "../../support/recorded/season.payloads";
 import { freshConvex, refusedError, silenceConsoleError } from "../../support/convex/test.harness";
 
 // The six-hourly read (sportmonksSync.ts) on the Premier League's recorded season.
 
-const { saka: SAKA } = PLAYER_CODE;
+const { saka: SAKA } = PLAYER_ID;
 const NEXT_SEASON_ROUND_IDS = 1000;
 const all = (count: number) => ({ received: count, inserted: count, updated: 0, marked: 0, unmarked: 0 });
 
@@ -85,16 +85,16 @@ test("a player who changes clubs is updated in his own row, not added again", as
   await syncWith(t, recordedOpening());
 
   const transfer = recordedOpening();
-  const arsenal = clubIn(transfer, CLUB_CODE.arsenal);
+  const arsenal = clubIn(transfer, CLUB_ID.arsenal);
   const saka = arsenal.players!.find(({ player_id }) => player_id === SAKA)!;
   arsenal.players = arsenal.players!.filter((man) => man !== saka);
-  clubIn(transfer, CLUB_CODE.manCity).players!.push(saka);
+  clubIn(transfer, CLUB_ID.manCity).players!.push(saka);
   const outcome = await syncWith(t, transfer);
 
   expect(outcome).toMatchObject({ ok: true, players: { received: RECORDED_COUNT.players, inserted: 0, updated: 1 } });
   const sakas = (await held(t)).players.filter((player) => player.code === SAKA);
   expect(sakas).toHaveLength(1);
-  expect(sakas[0].clubCode).toBe(CLUB_CODE.manCity);
+  expect(sakas[0].clubId).toBe(CLUB_ID.manCity);
 });
 
 test("a player's new injury updates his row, out with its name and his expected return (#381, #1420)", async () => {
@@ -102,7 +102,7 @@ test("a player's new injury updates his row, out with its name and his expected 
   await syncWith(t, recordedOpening());
 
   const injured = recordedOpening();
-  clubIn(injured, CLUB_CODE.arsenal).sidelined!.push({ id: 1, player_id: SAKA, category: "injury", completed: false, end_date: "2026-11-22", type: { id: 1, name: "Hamstring injury" } });
+  clubIn(injured, CLUB_ID.arsenal).sidelined!.push({ id: 1, player_id: SAKA, category: "injury", completed: false, end_date: "2026-11-22", type: { id: 1, name: "Hamstring injury" } });
   const outcome = await syncWith(t, injured);
 
   expect(outcome).toMatchObject({ ok: true, players: { inserted: 0, updated: 1 } });
@@ -116,7 +116,7 @@ test("a rescheduled match and its moved deadline are updated in their own rows",
   // Gameweek 8's opener moves back a day, and its round's first kickoff with it.
   const newKickoff = Date.parse("2026-10-24T19:00:00Z");
   const moved = recordedOpening();
-  Object.assign(matchIn(moved, FIXTURE_CODE.ipswichVForest), { starting_at: "2026-10-24 19:00:00", starting_at_timestamp: newKickoff / 1000 });
+  Object.assign(matchIn(moved, FIXTURE_ID.ipswichVForest), { starting_at: "2026-10-24 19:00:00", starting_at_timestamp: newKickoff / 1000 });
   const outcome = await syncWith(t, moved);
 
   expect(outcome).toMatchObject({
@@ -125,7 +125,7 @@ test("a rescheduled match and its moved deadline are updated in their own rows",
     rounds: { received: RECORDED_COUNT.rounds, inserted: 0, updated: 1 },
   });
   const rows = await held(t);
-  expect(rows.fixtures.find(({ code }) => code === FIXTURE_CODE.ipswichVForest)?.kickoff).toBe(newKickoff);
+  expect(rows.fixtures.find(({ code }) => code === FIXTURE_ID.ipswichVForest)?.kickoff).toBe(newKickoff);
   expect(rows.rounds.find(({ number }) => number === 8)?.deadline).toBe(newKickoff);
 });
 

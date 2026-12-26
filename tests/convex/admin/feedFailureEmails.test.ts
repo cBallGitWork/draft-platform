@@ -31,7 +31,7 @@ async function tick(ranAt: number, ran: "ok" | "failed" | "matchFailed" = "faile
   const outcome =
     ran === "failed"
       ? { ok: false as const, error: ERROR }
-      : { ok: true as const, matches: ran === "ok" ? [] : [{ fixtureCode: 1, ok: false as const, error: MATCH_ERROR }] };
+      : { ok: true as const, matches: ran === "ok" ? [] : [{ fixtureId: 1, ok: false as const, error: MATCH_ERROR }] };
   await t.mutation(internal.football.feed.sportmonksLive.recordTick, { ranAt, outcome });
   await everyJobRuns(t);
 }
@@ -69,7 +69,7 @@ describe("a feed that fails", () => {
       players: writes,
       fixtures: writes,
       rounds: writes,
-      scores: { received: 1, written: 0, problems: [{ fixtureCode: 7, problem }] },
+      scores: { received: 1, written: 0, problems: [{ fixtureId: 7, problem }] },
     };
     for (const ranAt of [now, now + HOUR_MS]) {
       await t.mutation(internal.football.feed.sportmonksSync.record, { competition: 8, trigger: "cron", ranAt, outcome });

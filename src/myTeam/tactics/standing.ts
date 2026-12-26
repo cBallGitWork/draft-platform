@@ -7,7 +7,7 @@ import { areaLimitLineWords, standingLineWords } from "./words";
 type Limits = LineupRules["areaLimits"];
 
 const problemsIn = (draft: EditedLineup, squad: ReadonlyMap<number, SquadMember>, areaLimits: Limits): LineupProblem[] =>
-  lineupProblems(draft, new Map([...squad].map(([playerCode, member]) => [playerCode, member.positions])), { areaLimits, mode: NOT_CLASSIC });
+  lineupProblems(draft, new Map([...squad].map(([playerId, member]) => [playerId, member.positions])), { areaLimits, mode: NOT_CLASSIC });
 
 /** What stops the eleven on the pitch standing before the deadline, in words, from the check the
  *  save makes (convex/lineup/lineup.ts): short of men or a keeper, and each area a changed league
@@ -38,7 +38,7 @@ export function refusalBesides(refusal: string | null, draft: EditedLineup, squa
 
 /** A refusal less the words for each of `problems`, which the screen says already; null with
  *  nothing else in it. */
-export function refusalWithout(refusal: string, problems: readonly LineupProblem[], nameOf: (playerCode: number) => string): string | null {
+export function refusalWithout(refusal: string, problems: readonly LineupProblem[], nameOf: (playerId: number) => string): string | null {
   const said = problems.map((problem) => problemWords(problem, nameOf));
   return said.reduce((left, words) => left.replace(words, ""), refusal).replace(/\s+/g, " ").trim() || null;
 }

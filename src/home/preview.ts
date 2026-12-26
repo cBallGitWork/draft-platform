@@ -50,9 +50,9 @@ const MOVED_MEN: Record<string, readonly [number, Position, Parameters<typeof pr
 /** A man in a move, as Scouting's list has him, or MOVED_MEN. */
 function moved(name: string): NewsPlayer {
   const listed = previewPlayers.find((player) => player.name === name);
-  if (listed !== undefined) return { playerCode: listed.code, playerName: name, position: listed.positions[0], club: listed.club };
-  const [playerCode, position, club] = MOVED_MEN[name];
-  return { playerCode, playerName: name, position: previewPositions([position])[0]!, club: previewClub(club) };
+  if (listed !== undefined) return { playerId: listed.code, playerName: name, position: listed.positions[0], club: listed.club };
+  const [playerId, position, club] = MOVED_MEN[name];
+  return { playerId, playerName: name, position: previewPositions([position])[0]!, club: previewClub(club) };
 }
 
 const [MINE] = previewTeamNames;
@@ -98,26 +98,26 @@ const nextDeadline = following === undefined ? null : { gameweek: following.game
 /** The reader's own panels (#1976): Tactics' squad, who of it is flagged and its lineup, made-up claims, and
  *  Football's matches this gameweek with one of his players or his opponent's, Scouting's, by the
  *  server's rule (yourGameweek.ts; #2450, #2455). */
-const newsLines = previewSquad.map(({ playerCode, name, availability, availabilityReason, noGame, oneBookingAway }) => ({ playerCode, name, availability, availabilityReason, noGame, oneBookingAway }));
+const newsLines = previewSquad.map(({ playerId, name, availability, availabilityReason, noGame, oneBookingAway }) => ({ playerId, name, availability, availabilityReason, noGame, oneBookingAway }));
 const squadNews = inNewsOrder(newsLines);
 const startersOf = new Set(previewStarterCodes);
 /** Its flagged starters, each with his club's Football match this gameweek, which leaves him out of
  *  Your lineup once it has kicked off, as the server's (#2466). */
-const flaggedStarters = previewSquad.flatMap(({ playerCode, name, clubCode, availability }) =>
-  availability === "available" || !startersOf.has(playerCode) ? [] : [{ playerCode, name, availability, kickoff: previewClubMatch(current.gameweek, clubCode)?.kickoff ?? null }],
+const flaggedStarters = previewSquad.flatMap(({ playerId, name, clubId, availability }) =>
+  availability === "available" || !startersOf.has(playerId) ? [] : [{ playerId, name, availability, kickoff: previewClubMatch(current.gameweek, clubId)?.kickoff ?? null }],
 );
 const flaggedNow = flaggedStartersAt(flaggedStarters, Date.now());
 /** The first of them as the top bar names him; null with none. */
 export const previewStarterNeedingYou = flaggedNow.length > 0 ? starterOnContinueWords(flaggedNow[0]) : null;
 const theirs = previewPlayers.filter(({ ownerTeamName }) => ownerTeamName === previewOpponent);
 const premierLeague = previewGameweekMatches(current.gameweek)
-  .map(({ fixtureCode, kickoff, home, away, score }) => ({
-    fixtureCode,
+  .map(({ fixtureId, kickoff, home, away, score }) => ({
+    fixtureId,
     kickoff,
     home,
     away,
-    you: previewSquad.filter(({ clubCode }) => playsIn(clubCode, { home, away })).map(({ playerCode, name }) => ({ playerCode, name })),
-    them: theirs.filter(({ club }) => playsIn(club.code, { home, away })).map(({ code, name }) => ({ playerCode: code, name })),
+    you: previewSquad.filter(({ clubId }) => playsIn(clubId, { home, away })).map(({ playerId, name }) => ({ playerId, name })),
+    them: theirs.filter(({ club }) => playsIn(club.code, { home, away })).map(({ code, name }) => ({ playerId: code, name })),
     score,
   }))
   .filter(({ you, them }) => you.length > 0 || them.length > 0)
@@ -197,7 +197,7 @@ function recapText(): string {
       const points = previewSeasonOf(code).pointsIn(SCORED);
       return points === null ? [] : [{ name, points }];
     });
-  const mine = pointsOf(previewSquad.filter(({ playerCode }) => startersOf.has(playerCode)).map(({ playerCode, name }) => ({ code: playerCode, name }))).toSorted((one, other) => other.points - one.points);
+  const mine = pointsOf(previewSquad.filter(({ playerId }) => startersOf.has(playerId)).map(({ playerId, name }) => ({ code: playerId, name }))).toSorted((one, other) => other.points - one.points);
   const [lowest] = pointsOf(previewPlayers.filter(({ ownerTeamName }) => ownerTeamName === opponent)).toSorted((one, other) => one.points - other.points);
   const [top, ...next] = mine.slice(0, RECAP_PLAYERS);
   const ahead = next.map(({ name, points }) => `${name}'s ${points}`).join(" and ");

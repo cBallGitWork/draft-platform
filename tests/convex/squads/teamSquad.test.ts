@@ -27,7 +27,7 @@ import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 // card shows at his slot, never one labelled not counted or at his best position (#595). The site
 // plays EXAMPLE_SET throughout.
 
-const player = (code: number, name: string, clubCode: number, positions: Position[]) => ({ code, name, fullName: `${name} in full`, clubCode, positions });
+const player = (code: number, name: string, clubId: number, positions: Position[]) => ({ code, name, fullName: `${name} in full`, clubId, positions });
 const SAKA = player(1001, "Saka", ARSENAL.code, ["W"]);
 const RAYA = player(1002, "Raya", ARSENAL.code, ["GK"]);
 const PALMER = player(1003, "Palmer", CHELSEA.code, ["CAM"]);
@@ -37,7 +37,7 @@ const NOBODY = player(1005, "Nobody", COVENTRY.code, []);
 const NOW = Date.parse("2026-09-01T12:00:00Z");
 /** When the league is made: before gameweek 1's deadline, so it plays both gameweeks begun. */
 const MADE = NOW - 3 * WEEK_MS;
-const fixture = (code: number, gameweek: number, home: number, away: number, kickoff: number) => ({ code, gameweek, homeClubCode: home, awayClubCode: away, kickoff });
+const fixture = (code: number, gameweek: number, home: number, away: number, kickoff: number) => ({ code, gameweek, homeClubId: home, awayClubId: away, kickoff });
 const GW1 = fixture(1, 1, ARSENAL.code, COVENTRY.code, NOW - 2 * WEEK_MS);
 const GW2 = fixture(2, 2, CHELSEA.code, ARSENAL.code, NOW - WEEK_MS);
 const NEXT_ARS = fixture(3, 3, ARSENAL.code, CHELSEA.code, NOW + DAY_MS);
@@ -59,11 +59,11 @@ beforeEach(async () => {
     await insertClubs(ctx, [ARSENAL, CHELSEA, COVENTRY]);
     const players = [SAKA, RAYA, PALMER, BENCHED, NOBODY];
     await insertPlayers(ctx, players);
-    for (const each of players) if (each.code !== BENCHED.code) await ctx.db.insert("squadPlayers", { leagueId, teamId: annTeam, playerCode: each.code });
+    for (const each of players) if (each.code !== BENCHED.code) await ctx.db.insert("squadPlayers", { leagueId, teamId: annTeam, playerId: each.code });
     for (const each of [GW1, GW2, NEXT_ARS, LATER_ARS]) await ctx.db.insert("fixtures", each);
     await holdExampleScoring(ctx);
     for (const gameweek of [1, 2]) await ctx.db.insert("passedDeadlines", { leagueId, gameweek, deadline: NOW - (3 - gameweek) * WEEK_MS, recordedAt: NOW });
-    await ctx.db.insert("lineups", { leagueId, teamId: annTeam, fromGameweek: 1, starters: [{ playerCode: SAKA.code, ...SAKA_SLOT }], bench: [] });
+    await ctx.db.insert("lineups", { leagueId, teamId: annTeam, fromGameweek: 1, starters: [{ playerId: SAKA.code, ...SAKA_SLOT }], bench: [] });
     await ctx.db.insert("lineups", { leagueId, teamId: annTeam, fromGameweek: 2, starters: [], bench: [SAKA.code] });
     await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, GW1.code, SAKA_GW1));
     await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, GW2.code, SAKA_GW2));
@@ -71,7 +71,7 @@ beforeEach(async () => {
 });
 
 /** Prices the squad's season points afresh, as the queued refresh does (seasonPointsQueue.ts). */
-const priceSeasons = () => t.mutation(internal.stats.seasonPoints.refresh, { playerCodes: [SAKA, RAYA, PALMER, NOBODY].map(({ code }) => code) });
+const priceSeasons = () => t.mutation(internal.stats.seasonPoints.refresh, { playerIds: [SAKA, RAYA, PALMER, NOBODY].map(({ code }) => code) });
 const read = async (email = ANN) => {
   await priceSeasons();
   return teamSquadOf(await actingAs(t, email), leagueId, NOW);
@@ -87,9 +87,9 @@ const sakaGw2 = () => priced(SAKA_GW2, ["W"], null);
 const sakaSeason = (gw1 = priced(SAKA_GW1, ["W"], null)) => inTenths(gw1 + sakaGw2());
 
 /** A commissioner's override of the player's points in the match (#32), in `league`. */
-const overrides = (playerCode: number, { code: fixtureCode, gameweek }: { code: number; gameweek: number }, points: number, league = leagueId) =>
+const overrides = (playerId: number, { code: fixtureId, gameweek }: { code: number; gameweek: number }, points: number, league = leagueId) =>
   t.run(async (ctx) => {
-    await ctx.db.insert("pointsOverrides", { leagueId: league, gameweek, fixtureCode, playerCode, points, reason: "The feed was wrong", by: COMMISSIONER, at: NOW });
+    await ctx.db.insert("pointsOverrides", { leagueId: league, gameweek, fixtureId, playerId, points, reason: "The feed was wrong", by: COMMISSIONER, at: NOW });
   });
 
 test("someone running no team in the league is refused", async () => {
@@ -117,14 +117,14 @@ describe("the rows", () => {
   // rest of her squad keeps its points; before #812 this read threw.
   test("keep one whose player the football sync doesn't hold as his code, after the rest, the rest's points kept (#323)", async () => {
     const before = await read();
-    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: annTeam, playerCode: UNHELD }));
+    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: annTeam, playerId: UNHELD }));
     const { players, unheld } = await read();
     expect(players).toEqual(before.players);
     expect(unheld).toEqual([UNHELD]);
   });
 
   test("keep one for a team with no lineup yet (#323)", async () => {
-    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: bobTeam, playerCode: UNHELD }));
+    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: bobTeam, playerId: UNHELD }));
     expect(await read(BOB)).toMatchObject({ players: [], unheld: [UNHELD] });
   });
 
@@ -171,7 +171,7 @@ describe("the rows", () => {
 describe("the season's stats", () => {
   test("are his totals in the newest season held, the rest 0, as Scouting reads them", async () => {
     await t.run(async (ctx) => {
-      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: SAKA.code, stats: { appearances: 2, minutes: 180, goals_scored: 3, assists: 1, yellow_cards: 1, tackles: 4 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerId: SAKA.code, stats: { appearances: 2, minutes: 180, goals_scored: 3, assists: 1, yellow_cards: 1, tackles: 4 } });
     });
     expect((await rowOf(SAKA.code)).stats).toEqual({ appearances: 2, minutes: 180, goals: 3, assists: 1, cleanSheets: 0, saves: 0, yellowCards: 1, redCards: 0 });
     expect((await rowOf(RAYA.code)).stats).toEqual(squadStats({}));
@@ -179,7 +179,7 @@ describe("the season's stats", () => {
 
   test("come from his own totals row alone, so one with none counted shows no goals beside no minutes", async () => {
     await t.run(async (ctx) => {
-      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: SAKA.code, stats: { appearances: 2, minutes: 180, goals_scored: 3, clean_sheets: 1 } });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerId: SAKA.code, stats: { appearances: 2, minutes: 180, goals_scored: 3, clean_sheets: 1 } });
     });
     const { players } = await read();
     for (const { stats } of players.filter(({ code }) => code !== SAKA.code)) expect(stats).toEqual(squadStats({}));

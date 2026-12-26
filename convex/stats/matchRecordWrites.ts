@@ -39,24 +39,24 @@ export async function writeRecords(
   const written = await writeLaidRows(ctx, { ...write, records });
   for (const row of gone) await ctx.db.delete("playerMatchStats", row._id);
   if (!inPremierLeague({ competition })) return written;
-  const sent = new Set([...records, ...gone].map(({ playerCode }) => playerCode));
-  const leftOut = [...held.values()].filter(({ playerCode }) => !sent.has(playerCode) && !counted.has(playerCode));
+  const sent = new Set([...records, ...gone].map(({ playerId }) => playerId));
+  const leftOut = [...held.values()].filter(({ playerId }) => !sent.has(playerId) && !counted.has(playerId));
   const moved: RecordChange[] = [...records, ...leftOut].flatMap((record) => {
-    const row = counted.get(record.playerCode);
+    const row = counted.get(record.playerId);
     if (row !== undefined && sameRecord(row, record)) return [];
-    return [{ playerCode: record.playerCode, fixtureCode: record.fixtureCode, before: row && countedStats(row), after: countedStats(record) }];
+    return [{ playerId: record.playerId, fixtureId: record.fixtureId, before: row && countedStats(row), after: countedStats(record) }];
   });
   // One gone never played, so only what he did unused (a booking, say) comes off, and no points.
-  for (const row of gone) if (counted.has(row.playerCode)) moved.push({ playerCode: row.playerCode, fixtureCode: row.fixtureCode, before: countedStats(row), after: {} });
+  for (const row of gone) if (counted.has(row.playerId)) moved.push({ playerId: row.playerId, fixtureId: row.fixtureId, before: countedStats(row), after: {} });
   if (loading) {
     const unheld: RecordChange[] = [];
-    for (const change of moved) if ((await playerByCode(ctx, change.playerCode)) === null) unheld.push(change);
+    for (const change of moved) if ((await playerByCode(ctx, change.playerId)) === null) unheld.push(change);
     await moveSeasonTotals(ctx, unheld);
     return written;
   }
   // Before any totals move, as their rows would hide a deployment whose older records have none.
   // Its rebuild sets every total afresh and then re-prices every season, so nobody is re-priced here.
-  const rebuilding = records.length > 0 && (await rebuildTotalsIfNoneKept(ctx, records[0].fixtureCode));
+  const rebuilding = records.length > 0 && (await rebuildTotalsIfNoneKept(ctx, records[0].fixtureId));
   await moveSeasonTotals(ctx, moved);
   if (!rebuilding) await repriceChanged(ctx, [...records, ...leftOut], counted);
   return written;
@@ -75,33 +75,33 @@ async function writeLaidRows(
 ): Promise<{ inserted: number; updated: number; changed: number[] }> {
   let inserted = 0;
   const changed: number[] = [];
-  const seasonOf = readOnce((fixtureCode: number) => seasonOfMatch(ctx, fixtureCode, competition));
+  const seasonOf = readOnce((fixtureId: number) => seasonOfMatch(ctx, fixtureId, competition));
   for (const record of records) {
-    const row = held.get(record.playerCode);
+    const row = held.get(record.playerId);
     if (row === undefined) {
       await ctx.db.insert("playerMatchStats", {
         ...record,
         state,
         competition,
-        season: await seasonOf(record.fixtureCode),
-        clubCode: record.clubCode ?? (await clubThatDay(ctx, record.playerCode)),
+        season: await seasonOf(record.fixtureId),
+        clubId: record.clubId ?? (await clubThatDay(ctx, record.playerId)),
       });
       inserted += 1;
-      changed.push(record.playerCode);
+      changed.push(record.playerId);
       continue;
     }
     const differs = !sameRecord(row, record);
-    if (differs) changed.push(record.playerCode);
+    if (differs) changed.push(record.playerId);
     if (!differs && row.state === state) continue;
     // A starter sent with no place keeps the one held, as a man sent with no club does.
     const formationPlace = record.formationPlace ?? (record.started ? row.formationPlace : undefined);
-    await ctx.db.replace("playerMatchStats", row._id, { ...record, state, competition, season: row.season, clubCode: record.clubCode ?? row.clubCode, formationPlace });
+    await ctx.db.replace("playerMatchStats", row._id, { ...record, state, competition, season: row.season, clubId: record.clubId ?? row.clubId, formationPlace });
   }
   return { inserted, updated: changed.length - inserted, changed };
 }
 
 /** His club now, as his record is first written while the match is played or just after: the club
  *  he played it for (#502), where the feed sends none. None for a man the football sync doesn't hold. */
-async function clubThatDay(ctx: QueryCtx, playerCode: number): Promise<number | undefined> {
-  return (await playerByCode(ctx, playerCode))?.clubCode;
+async function clubThatDay(ctx: QueryCtx, playerId: number): Promise<number | undefined> {
+  return (await playerByCode(ctx, playerId))?.clubId;
 }

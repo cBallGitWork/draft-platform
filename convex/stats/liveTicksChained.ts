@@ -22,10 +22,10 @@ export async function chainedTick(ctx: ActionCtx, feed: Infer<typeof liveTickFee
 
 /** Each live match's points marked delayed, its read having failed (spec/10 `S10.12`). Never
  *  throws: a failure is logged, and stops neither the tick nor another match. */
-export async function delayLivePoints(ctx: ActionCtx, fixtureCodes: number[], readAt: number): Promise<void> {
+export async function delayLivePoints(ctx: ActionCtx, fixtureIds: number[], readAt: number): Promise<void> {
   try {
-    await ctx.runMutation(internal.stats.liveStats.delayLivePoints, { fixtureCodes, readAt });
+    await ctx.runMutation(internal.stats.liveStats.delayLivePoints, { fixtureIds, readAt });
   } catch (error: unknown) {
-    logFailure(`marking match ${fixtureCodes.join(", ")}'s live points delayed failed`, error);
+    logFailure(`marking match ${fixtureIds.join(", ")}'s live points delayed failed`, error);
   }
 }

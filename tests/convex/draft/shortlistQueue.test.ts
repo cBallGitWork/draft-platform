@@ -88,7 +88,7 @@ describe("either way", () => {
 
   test("a player already on a team never goes in: one at a time says he's taken, the whole list skips him", async () => {
     const ann = await annShortlisting([SAKA.code, PALMER.code]);
-    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerCode: SAKA.code }));
+    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: SAKA.code }));
     await expectRefused(ann.queueFromShortlist(SAKA.code), draftListRefusals.taken("Saka", teamNumbered(2)));
     expect(await ann.queueShortlist()).toEqual({ added: 1, leftOut: 0 });
     expect((await namesOn(ANN))?.queue).toEqual(["Palmer"]);

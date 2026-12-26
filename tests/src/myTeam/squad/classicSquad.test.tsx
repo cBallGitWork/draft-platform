@@ -18,7 +18,7 @@ it("S22.8 says he starts, without a slot, a role or a link to set one", async ()
   const tactics = tacticsWith(PLAYERS, [[PLAYERS[0]!, { area: "goalkeeper", lane: "centre" }], [PLAYERS[1]!, { area: "attack", lane: "right" }]]);
   openSquad({
     squad: { ...squadOf(PLAYERS), mode },
-    tactics: { ...tactics, mode, squad: tactics.squad.map((member) => ({ ...member, line: LINES.get(member.playerCode)! })) },
+    tactics: { ...tactics, mode, squad: tactics.squad.map((member) => ({ ...member, line: LINES.get(member.playerId)! })) },
   });
   const pitch = await screen.findByRole("group", { name: elevenPitchLabel });
   // Saka's cell is in attack; his row is AM's, between the empty forwards' and Raya's.

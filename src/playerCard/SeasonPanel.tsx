@@ -98,7 +98,7 @@ export function Season({
   card: PlayerCard;
   pricedAt: PricedAt;
   selected: number | null;
-  select: (fixtureCode: number) => void;
+  select: (fixtureId: number) => void;
 }) {
   const [view, setView] = useState<LogView>("scoring");
   const statColumns = statColumnsOf(card, view, shown);
@@ -127,7 +127,7 @@ export function Season({
             <ColumnHeads columns={heads} shown={shownHeads} classOf={(column) => cellClasses(column === "opponent")} />
             <tbody>
               {rows.map((row) => (
-                <LogLine key={row.fixtureCode} row={row} card={card} view={view} shown={shown} statColumns={statColumns} selected={selected} select={select} />
+                <LogLine key={row.fixtureId} row={row} card={card} view={view} shown={shown} statColumns={statColumns} selected={selected} select={select} />
               ))}
             </tbody>
           </table>
@@ -154,10 +154,10 @@ function LogLine({
   shown: number;
   statColumns: readonly StatColumn[];
   selected: number | null;
-  select: (fixtureCode: number) => void;
+  select: (fixtureId: number) => void;
 }) {
   const opponent = opponentWords(row, card.club.code);
-  const isSelected = row.kind === "played" && row.fixtureCode === selected;
+  const isSelected = row.kind === "played" && row.fixtureId === selected;
   return (
     <tr aria-current={isSelected || undefined} className="border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge lg:h-row">
       <td className={cellClasses(false)}>{row.gameweek ?? noFigureWords}</td>
@@ -165,7 +165,7 @@ function LogLine({
         {row.kind === "postponed" ? (
           opponent ?? <MatchName match={row} />
         ) : (
-          <button type="button" aria-pressed={isSelected} onClick={() => select(row.fixtureCode)} className="min-h-tap min-w-tap text-align-inherit lg:min-h-0 lg:min-w-0">
+          <button type="button" aria-pressed={isSelected} onClick={() => select(row.fixtureId)} className="min-h-tap min-w-tap text-align-inherit lg:min-h-0 lg:min-w-0">
             {opponent ?? <MatchName match={row} />}
           </button>
         )}

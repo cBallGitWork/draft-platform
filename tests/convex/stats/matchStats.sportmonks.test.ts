@@ -23,7 +23,7 @@ import { mcCowanSent, SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { clockRunsTo, everyRow, pendingJobs, type TestConvex } from "../../support/convex/test.harness";
 import { SM, sportmonksLiveRead } from "../../support/recorded/sportmonks.payloads";
 
-const OLD_FIRM = { code: SM.oldFirm, gameweek: 1, homeClubCode: SM.celtic, awayClubCode: SM.rangers, kickoff: KICKOFF + HOUR_MS };
+const OLD_FIRM = { code: SM.oldFirm, gameweek: 1, homeClubId: SM.celtic, awayClubId: SM.rangers, kickoff: KICKOFF + HOUR_MS };
 /** The recorded read, 67 minutes in, and the first at full time. */
 const LIVE_READ = OLD_FIRM.kickoff + 82 * MINUTE_MS;
 const FULL_TIME = OLD_FIRM.kickoff + 2 * HOUR_MS;
@@ -57,22 +57,22 @@ const without = (player: number) => (raw: RawFixture) => void (raw.lineups = raw
 const noSubs = (raw: RawFixture) => void (raw.events = raw.events!.filter((event) => event.player_id !== SM.mcCowan));
 
 const writeLive = (records: PlayerMatchRecord[], readAt = LIVE_READ, competition = SCOTTISH) =>
-  t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: SM.oldFirm, competition, readAt, minute: 67, records });
+  t.mutation(internal.stats.liveStats.upsertLive, { fixtureId: SM.oldFirm, competition, readAt, minute: 67, records });
 const writeFullTime = (records: PlayerMatchRecord[], readAt = FULL_TIME, competition = SCOTTISH) =>
-  t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: SM.oldFirm, competition, readAt, records });
+  t.mutation(internal.stats.matchStats.upsertMatch, { fixtureId: SM.oldFirm, competition, readAt, records });
 
 const rowsHeld = async () =>
   new Map(
-    (await t.run((ctx) => ctx.db.query("playerMatchStats").withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", SM.oldFirm)).collect())).map(
-      (row): [number, Doc<"playerMatchStats">] => [row.playerCode, row],
+    (await t.run((ctx) => ctx.db.query("playerMatchStats").withIndex("by_fixtureId_and_playerId", (q) => q.eq("fixtureId", SM.oldFirm)).collect())).map(
+      (row): [number, Doc<"playerMatchStats">] => [row.playerId, row],
     ),
   );
 const delayedFrom = () => t.run(async (ctx) => (await ctx.db.query("livePointsDelays").unique())?.delayedFrom ?? null);
-const stateHeld = () => t.run(async (ctx) => (await ctx.db.query("matchStatsStatus").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", SM.oldFirm)).unique())?.state ?? null);
+const stateHeld = () => t.run(async (ctx) => (await ctx.db.query("matchStatsStatus").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM.oldFirm)).unique())?.state ?? null);
 
 describe("a match outside the Premier League (S20.39)", () => {
   /** Saka in the Old Firm's records too, as a man who plays in both competitions. */
-  const withSaka = (records: PlayerMatchRecord[]) => [...records, { ...records[0], playerCode: SAKA.code, clubCode: SM.celtic }];
+  const withSaka = (records: PlayerMatchRecord[]) => [...records, { ...records[0], playerId: SAKA.code, clubId: SM.celtic }];
   /** The tables a match's own rows are in. */
   const ITS_OWN = ["playerMatchStats", "matchStatsStatus", "liveMatchPrints", "livePointsDelays"];
   const others = async () => Object.fromEntries(Object.entries(await everyRow(t)).filter(([table]) => !ITS_OWN.includes(table)));
@@ -81,7 +81,7 @@ describe("a match outside the Premier League (S20.39)", () => {
     // A league's live scores are held, which a Premier League match's write would ask for again.
     await t.run(async (ctx) => {
       const league = (await ctx.db.query("leagues").first())!;
-      await ctx.db.insert("liveScores", { leagueId: league._id, gameweek: 1, teamIds: [], fixtureCodes: [GW1.code], teams: { kind: "unscored", reason: "none" }, vidiprinter: { kind: "unread", reason: "none" } });
+      await ctx.db.insert("liveScores", { leagueId: league._id, gameweek: 1, teamIds: [], fixtureIds: [GW1.code], teams: { kind: "unscored", reason: "none" }, vidiprinter: { kind: "unread", reason: "none" } });
     });
     const before = await others();
     const jobsBefore = (await pendingJobs(t)).length;
@@ -93,7 +93,7 @@ describe("a match outside the Premier League (S20.39)", () => {
     await clockRunsTo(t, FULL_TIME + HOUR_MS);
 
     expect(await stateHeld()).toBe("locked");
-    expect([...(await rowsHeld()).values()].map(({ playerCode, clubCode, competition, season, state }) => [playerCode, clubCode, competition, season, state])).toEqual([
+    expect([...(await rowsHeld()).values()].map(({ playerId, clubId, competition, season, state }) => [playerId, clubId, competition, season, state])).toEqual([
       [SAKA.code, SM.celtic, SCOTTISH, seasonStartYear(OLD_FIRM.kickoff), "locked"],
       ...[[SM.schmeichel, SM.celtic], [SM.kyogo, SM.celtic], [SM.mcCowan, SM.celtic], [SM.tavernier, SM.rangers]].toSorted(([a], [b]) => a - b).map(([man, club]) => [man, club, SCOTTISH, seasonStartYear(OLD_FIRM.kickoff), "locked"]),
     ]);
@@ -125,7 +125,7 @@ describe("a match outside the Premier League (S20.39)", () => {
     await clockRunsTo(t, Date.now() + MINUTE_MS);
 
     const { playerSeasonStats, playerSeasonPoints } = await everyRow(t);
-    const his = (rows: unknown[]) => (rows as { playerCode: number; season: number; stats?: unknown }[]).filter((row) => row.playerCode === SAKA.code && row.season === seasonStartYear(KICKOFF));
+    const his = (rows: unknown[]) => (rows as { playerId: number; season: number; stats?: unknown }[]).filter((row) => row.playerId === SAKA.code && row.season === seasonStartYear(KICKOFF));
     expect(his(playerSeasonStats).map(({ stats }) => stats)).toEqual([addStats(SAKA_GW1, SAKA_GW2)]);
     expect(his(playerSeasonPoints)).toHaveLength(1);
   });
@@ -133,7 +133,7 @@ describe("a match outside the Premier League (S20.39)", () => {
   test("newer Scottish matches never hide the Premier League match that starts a missing totals rebuild", async () => {
     await holdStatus(t, GW1.code, GW1.kickoff, "complete");
     for (const code of [SM.oldFirm, SM.rangersHearts]) {
-      await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode: code, competition: SCOTTISH, state: "complete", fullTimeAt: GW1.kickoff + HOUR_MS, lastReadAt: GW1.kickoff + HOUR_MS }));
+      await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureId: code, competition: SCOTTISH, state: "complete", fullTimeAt: GW1.kickoff + HOUR_MS, lastReadAt: GW1.kickoff + HOUR_MS }));
     }
     await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [] });
     expect(await pendingJobs(t, internal.stats.seasonStats.rebuild)).toHaveLength(1);
@@ -190,7 +190,7 @@ describe("a read thinner than the last", () => {
   test("a man sent with no stats keeps the clean sheet his last read gave him, until his side lets one in (S10.12)", () => {
     const cleanSheetOf = (change: (raw: RawFixture) => void) => {
       const kept = oldFirm(SM_STATE.secondHalf, (raw) => (change(raw), delete raw.lineups!.find((man) => man.player_id === SM.schmeichel)!.details));
-      return kept.find(({ playerCode }) => playerCode === SM.schmeichel)!.stats[WORKED_OUT.cleanSheet];
+      return kept.find(({ playerId }) => playerId === SM.schmeichel)!.stats[WORKED_OUT.cleanSheet];
     };
     expect(cleanSheetOf((raw) => (raw.events = raw.events!.filter((event) => event.participant_id !== SM.rangers)))).toBeUndefined();
     expect(cleanSheetOf(() => {})).toBe(0);
@@ -278,22 +278,22 @@ test("a Premier League bench man booked, then dropped from the sheet, takes his 
     const match = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique())!;
     await ctx.db.patch("fixtures", match._id, { competition: PREMIER_LEAGUE });
   });
-  const booked = fullTime(noSubs).map((record) => (record.playerCode === SM.mcCowan ? { ...record, stats: { yellow_cards: 1 } } : record));
-  const bookings = async () => ((await everyRow(t)).playerSeasonStats as Doc<"playerSeasonStats">[]).find((row) => row.playerCode === SM.mcCowan)?.stats.yellow_cards ?? 0;
+  const booked = fullTime(noSubs).map((record) => (record.playerId === SM.mcCowan ? { ...record, stats: { yellow_cards: 1 } } : record));
+  const bookings = async () => ((await everyRow(t)).playerSeasonStats as Doc<"playerSeasonStats">[]).find((row) => row.playerId === SM.mcCowan)?.stats.yellow_cards ?? 0;
   await writeFullTime(booked, FULL_TIME, PREMIER_LEAGUE);
   expect(await bookings()).toBe(1);
 
-  await writeFullTime(booked.filter(({ playerCode }) => playerCode !== SM.mcCowan), FULL_TIME + MINUTE_MS, PREMIER_LEAGUE);
+  await writeFullTime(booked.filter(({ playerId }) => playerId !== SM.mcCowan), FULL_TIME + MINUTE_MS, PREMIER_LEAGUE);
   expect(await bookings()).toBe(0);
 });
 
 test("a starter whose place in the formation comes after his stats has it kept, and a read without it never takes it away (S14.8)", async () => {
   const noPlaces = (raw: RawFixture) => raw.lineups!.forEach((man) => { man.formation_field = null; });
   const inFull = (raw: RawFixture) => { noSubs(raw); };
-  const placeOf = async () => (await t.run((ctx) => ctx.db.query("playerMatchStats").collect())).find(({ fixtureCode, playerCode }) => fixtureCode === SM.oldFirm && playerCode === SM.kyogo)!.formationPlace;
+  const placeOf = async () => (await t.run((ctx) => ctx.db.query("playerMatchStats").collect())).find(({ fixtureId, playerId }) => fixtureId === SM.oldFirm && playerId === SM.kyogo)!.formationPlace;
   const read = (change: (raw: RawFixture) => void, minutes: number) =>
-    t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: SM.oldFirm, competition: SCOTTISH, readAt: FULL_TIME + minutes * MINUTE_MS, records: fullTime((raw) => { inFull(raw); change(raw); }) });
-  const placed = fullTime(inFull).find(({ playerCode }) => playerCode === SM.kyogo)!.formationPlace;
+    t.mutation(internal.stats.matchStats.upsertMatch, { fixtureId: SM.oldFirm, competition: SCOTTISH, readAt: FULL_TIME + minutes * MINUTE_MS, records: fullTime((raw) => { inFull(raw); change(raw); }) });
+  const placed = fullTime(inFull).find(({ playerId }) => playerId === SM.kyogo)!.formationPlace;
   expect(placed).toBeDefined();
 
   await read(noPlaces, 0);

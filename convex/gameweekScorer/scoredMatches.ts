@@ -100,8 +100,8 @@ interface HeldRows {
 }
 
 /** `season` is the one the matches held are for, null while none has a kickoff, so none is played. */
-async function heldRows(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number, season: number | null): Promise<HeldRows> {
-  return { records: season === null ? [] : await playerRecords(ctx, playerCode, season), overrides: await overridesOf(ctx, leagueId, playerCode) };
+async function heldRows(ctx: QueryCtx, leagueId: Id<"leagues">, playerId: number, season: number | null): Promise<HeldRows> {
+  return { records: season === null ? [] : await playerRecords(ctx, playerId, season), overrides: await overridesOf(ctx, leagueId, playerId) };
 }
 
 /** The team's scoring in each gameweek the league has begun, read once a gameweek; null for a
@@ -119,8 +119,8 @@ async function teamGameweeks(ctx: QueryCtx, league: Doc<"leagues">, teamId: Id<"
   const rowsByMatch = async (code: number): Promise<PlayerRows> => {
     const { records, overrides } = await heldRowsOf(code);
     return {
-      records: new Map(records.map((record) => [record.fixtureCode, record])),
-      overrides: new Map([...overrides].map(([fixtureCode, override]) => [fixtureCode, override.points])),
+      records: new Map(records.map((record) => [record.fixtureId, record])),
+      overrides: new Map([...overrides].map(([fixtureId, override]) => [fixtureId, override.points])),
     };
   };
   const scoredIn = readOnce((gameweek: number) => squadGameweek(ctx, reads, gameweek, teamId, rowsByMatch, movesSinceOf).then(({ slotsOf }) => slotsOf(teamId)));
@@ -130,12 +130,12 @@ async function teamGameweeks(ctx: QueryCtx, league: Doc<"leagues">, teamId: Id<"
 /** His match in the team's gameweek: whether his slot counted, whether his slot's points count the
  *  match, its points at the cell he was scored in, labelled not counted where his slot's points
  *  leave it out, and whether they may still move; null when the lineup doesn't name him. */
-function asScored(scored: TeamInGameweek, playerCode: number, fixtureCode: number) {
-  const found = slotInMatch(scored, playerCode, fixtureCode);
+function asScored(scored: TeamInGameweek, playerId: number, fixtureId: number) {
+  const found = slotInMatch(scored, playerId, fixtureId);
   if (found === null) return null;
   const { slot, inMatch } = found;
   // teamInGameweek takes every match he has a record in, so one missing is data gone wrong.
-  if (inMatch === null) throw new Error(`Player ${playerCode}'s match ${fixtureCode} isn't among his team's matches that gameweek`);
+  if (inMatch === null) throw new Error(`Player ${playerId}'s match ${fixtureId} isn't among his team's matches that gameweek`);
   const points: CardPoints = { scoredAs: inMatch.counted ? "slot" : "notCounted", position: positionOfSlot(slot.cell), ...inMatch.points };
   // A man's points are final once his matches lock (teamPoints.ts), but who counts only once every man's are.
   const { team } = scored;
@@ -143,11 +143,11 @@ function asScored(scored: TeamInGameweek, playerCode: number, fixtureCode: numbe
 }
 
 /** The league's overrides of his points, by match. */
-async function overridesOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: number): Promise<Map<number, Doc<"pointsOverrides">>> {
+async function overridesOf(ctx: QueryCtx, leagueId: Id<"leagues">, playerId: number): Promise<Map<number, Doc<"pointsOverrides">>> {
   const rows = await takeAllOrThrow(
-    ctx.db.query("pointsOverrides").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode)),
+    ctx.db.query("pointsOverrides").withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId).eq("playerId", playerId)),
     PLAYER_OVERRIDES_MOST,
-    `League ${leagueId} holds more than ${PLAYER_OVERRIDES_MOST} overrides for player ${playerCode}, so his season would be cut short`,
+    `League ${leagueId} holds more than ${PLAYER_OVERRIDES_MOST} overrides for player ${playerId}, so his season would be cut short`,
   );
-  return new Map(rows.map((row) => [row.fixtureCode, row]));
+  return new Map(rows.map((row) => [row.fixtureId, row]));
 }

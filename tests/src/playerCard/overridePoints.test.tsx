@@ -32,7 +32,7 @@ import { adminSeeing, coCommissioned, commissioned, league, manager, managerIn, 
 import type { Session } from "../../../src/signIn/seam";
 
 const MATCH: PlayedMatch = {
-  fixtureCode: 41,
+  fixtureId: 41,
   gameweek: 4,
   kickoff: Date.parse("2026-09-12T14:00:00Z"),
   home: ARSENAL,
@@ -51,7 +51,7 @@ const MATCH: PlayedMatch = {
   override: null,
   provisional: false,
 };
-const EARLIER: PlayedMatch = { ...MATCH, fixtureCode: 31, gameweek: 3, home: COVENTRY, away: ARSENAL };
+const EARLIER: PlayedMatch = { ...MATCH, fixtureId: 31, gameweek: 3, home: COVENTRY, away: ARSENAL };
 const SAKA: PlayerCard = {
   code: 1001,
   name: "Saka",
@@ -136,7 +136,7 @@ describe("overriding", () => {
     const statusesBefore = screen.getAllByRole("status");
     await userEvent.click(form.getByRole("button", { name: overrideWords }));
 
-    expect(app.playerCard.override).toHaveBeenCalledWith(league.leagueId, { fixtureCode: EARLIER.fixtureCode, playerCode: SAKA.code, points: 12.5, reason: REASON });
+    expect(app.playerCard.override).toHaveBeenCalledWith(league.leagueId, { fixtureId: EARLIER.fixtureId, playerId: SAKA.code, points: 12.5, reason: REASON });
     const done = await screen.findByText(overriddenDoneWords);
     expect(done.getAttribute("role")).toBe("status");
     // The live region was in the page, empty, before the save, so the words are announced.
@@ -151,23 +151,23 @@ describe("overriding", () => {
     await userEvent.click(screen.getByRole("button", { name: OVERRIDE_TITLE }));
     const form = within(screen.getByRole("form", { name: OVERRIDE_TITLE }));
 
-    expect((form.getByLabelText(overrideLabels.match) as HTMLSelectElement).value).toBe(String(EARLIER.fixtureCode));
+    expect((form.getByLabelText(overrideLabels.match) as HTMLSelectElement).value).toBe(String(EARLIER.fixtureId));
     await userEvent.type(form.getByLabelText(overrideLabels.points), "2");
     await userEvent.type(form.getByLabelText(overrideLabels.reason), REASON);
     await userEvent.click(form.getByRole("button", { name: overrideWords }));
-    expect(app.playerCard.override).toHaveBeenCalledWith(league.leagueId, { fixtureCode: EARLIER.fixtureCode, playerCode: SAKA.code, points: 2, reason: REASON });
+    expect(app.playerCard.override).toHaveBeenCalledWith(league.leagueId, { fixtureId: EARLIER.fixtureId, playerId: SAKA.code, points: 2, reason: REASON });
   });
 
   it("follows the match pressed in the game log, opening afresh on it", async () => {
     openCard(managerIn(commissioned));
     const season = within(await screen.findByRole("region", { name: SEASON_TITLE }));
     await userEvent.click(screen.getByRole("button", { name: OVERRIDE_TITLE }));
-    expect((screen.getByLabelText(overrideLabels.match) as HTMLSelectElement).value).toBe(String(MATCH.fixtureCode));
+    expect((screen.getByLabelText(overrideLabels.match) as HTMLSelectElement).value).toBe(String(MATCH.fixtureId));
 
     await userEvent.click(within(season.getAllByRole("rowheader")[1]).getByRole("button"));
     expect(screen.queryByRole("form", { name: OVERRIDE_TITLE })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: OVERRIDE_TITLE }));
-    expect((screen.getByLabelText(overrideLabels.match) as HTMLSelectElement).value).toBe(String(EARLIER.fixtureCode));
+    expect((screen.getByLabelText(overrideLabels.match) as HTMLSelectElement).value).toBe(String(EARLIER.fixtureId));
   });
 
   it("describes the points box by the hint, for screen readers", async () => {
@@ -203,7 +203,7 @@ describe("removing an override (S14.5)", () => {
     const form = within(screen.getByRole("form", { name: OVERRIDE_TITLE }));
     await userEvent.selectOptions(form.getByLabelText(overrideLabels.match), overrideMatchWords(3, "COV", "ARS"));
     await userEvent.click(removeButton()!);
-    expect(app.playerCard.removeOverride).toHaveBeenCalledWith(league.leagueId, { fixtureCode: EARLIER.fixtureCode, playerCode: SAKA.code });
+    expect(app.playerCard.removeOverride).toHaveBeenCalledWith(league.leagueId, { fixtureId: EARLIER.fixtureId, playerId: SAKA.code });
     expect((await screen.findByText(overrideRemovedWords)).getAttribute("role")).toBe("status");
     expect(app.playerCard.override).not.toHaveBeenCalled();
   });
@@ -234,9 +234,9 @@ it("a match the league overrode shows the override's points, and why, to everyon
 // The card is live (livePlayerCard.ts), so its matches can change while it is open: the form keeps
 // to one still on the card.
 describe("as the open card changes", () => {
-  const LATER: PlayedMatch = { ...MATCH, fixtureCode: 51, gameweek: 5 };
+  const LATER: PlayedMatch = { ...MATCH, fixtureId: 51, gameweek: 5 };
   const seam = fakePlayerCard();
-  const form = (card: PlayerCard) => <OverridePoints leagueId={league.leagueId} card={card} selected={MATCH.fixtureCode} seam={seam} />;
+  const form = (card: PlayerCard) => <OverridePoints leagueId={league.leagueId} card={card} selected={MATCH.fixtureId} seam={seam} />;
 
   it("is offered once his first match appears", () => {
     const view = render(form({ ...SAKA, matches: [] }));
@@ -252,11 +252,11 @@ describe("as the open card changes", () => {
     await userEvent.selectOptions(screen.getByLabelText(overrideLabels.match), overrideMatchWords(3, "COV", "ARS"));
 
     view.rerender(form({ ...SAKA, matches: [LATER, MATCH] }));
-    expect((screen.getByLabelText(overrideLabels.match) as HTMLSelectElement).value).toBe(String(LATER.fixtureCode));
+    expect((screen.getByLabelText(overrideLabels.match) as HTMLSelectElement).value).toBe(String(LATER.fixtureId));
     await userEvent.type(screen.getByLabelText(overrideLabels.points), "3");
     await userEvent.type(screen.getByLabelText(overrideLabels.reason), REASON);
     await userEvent.click(screen.getByRole("button", { name: overrideWords }));
 
-    expect(seam.override).toHaveBeenCalledWith(league.leagueId, { fixtureCode: LATER.fixtureCode, playerCode: SAKA.code, points: 3, reason: REASON });
+    expect(seam.override).toHaveBeenCalledWith(league.leagueId, { fixtureId: LATER.fixtureId, playerId: SAKA.code, points: 3, reason: REASON });
   });
 });

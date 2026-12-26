@@ -29,24 +29,24 @@ let w: WaiverLeague;
 beforeEach(async () => {
   w = await waiverLeague();
   await w.t.run(async (ctx) => {
-    await ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId: w.bobsTeam, playerCode: PALMER });
+    await ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId: w.bobsTeam, playerId: PALMER });
     // The held fixtures' away club, which the card names among his next matches.
     await ctx.db.insert("clubs", { code: 2, name: "Chelsea", shortName: "CHE" });
   });
 });
 
-type Note = { playerCode: number; kind: "match" | "news"; at: number; source: string; text: string };
-/** A note on `playerCode`, `hoursAgo` old, as the news job writes it. */
-const writeNote = (playerCode: number, hoursAgo: number, kind: Note["kind"] = "news") =>
+type Note = { playerId: number; kind: "match" | "news"; at: number; source: string; text: string };
+/** A note on `playerId`, `hoursAgo` old, as the news job writes it. */
+const writeNote = (playerId: number, hoursAgo: number, kind: Note["kind"] = "news") =>
   w.t.run((ctx) =>
-    ctx.db.insert("playerNotes" as never, { playerCode, kind, at: Date.now() - hoursAgo * HOUR_MS, source: `https://news.example.com/${playerCode}/${hoursAgo}`, text: `Note ${hoursAgo}` } as never),
+    ctx.db.insert("playerNotes" as never, { playerId, kind, at: Date.now() - hoursAgo * HOUR_MS, source: `https://news.example.com/${playerId}/${hoursAgo}`, text: `Note ${hoursAgo}` } as never),
   );
 /** `person` presses Hide on the note. */
 const hideNote = (person: Awaited<ReturnType<typeof actingAs>>, noteId: string) => person.mutation(anyApi.playerNews.notes.hide, { noteId });
 
-/** `playerCode`'s card as `email` reads it now, with the notes its build adds. */
-const cardOf = async (email: string, playerCode: number) => {
-  const card = await (await actingAs(w.t, email)).query(api.playerCard.playerCard.card, { leagueId: w.leagueId, playerCode, now: Date.now() });
+/** `playerId`'s card as `email` reads it now, with the notes its build adds. */
+const cardOf = async (email: string, playerId: number) => {
+  const card = await (await actingAs(w.t, email)).query(api.playerCard.playerCard.card, { leagueId: w.leagueId, playerId, now: Date.now() });
   return card as typeof card & { notes?: Note[] };
 };
 

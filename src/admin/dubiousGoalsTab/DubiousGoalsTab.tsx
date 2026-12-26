@@ -28,7 +28,7 @@ import {
 // docs/design/approved/admin/1440-dubious-goals.png): the goals whose assist the rules can't be sure
 // of, soonest to lock first, and the open one beside them to settle, once for every league.
 
-const keyOf = ({ fixtureCode, eventId }: DubiousGoal) => `${fixtureCode}-${eventId}`;
+const keyOf = ({ fixtureId, eventId }: DubiousGoal) => `${fixtureId}-${eventId}`;
 
 export function DubiousGoalsTab({ seam }: { seam: AdminSeam }) {
   const held = seam.dubiousGoals.useWaiting();
@@ -76,8 +76,8 @@ function WaitingGoals({ goals, more, settle }: { goals: readonly DubiousGoal[]; 
     if (change.busy) return;
     ask(answered);
     say(null);
-    const { fixtureCode, eventId } = answered;
-    if (await change.run(() => settle({ fixtureCode, eventId, assisterId: assister?.playerId ?? null }))) say(settledWords(answered, assister?.name ?? null));
+    const { fixtureId, eventId } = answered;
+    if (await change.run(() => settle({ fixtureId, eventId, assisterId: assister?.playerId ?? null }))) say(settledWords(answered, assister?.name ?? null));
   }
 
   return (

@@ -25,9 +25,9 @@ const NEXT_WEEK = 181;
 /** Last season's gameweek 17's match: numbered the same, and still the feed's to load. */
 const YEAR_BEFORE = 90;
 const SYNCED = [
-  { code: PLAYED, gameweek: 17, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff: KICKED_OFF },
-  { code: ALSO_PLAYED, gameweek: 17, homeClubCode: COVENTRY.code, awayClubCode: HULL_CITY.code, kickoff: KICKED_OFF },
-  { code: NEXT_WEEK, gameweek: 18, homeClubCode: CHELSEA.code, awayClubCode: ARSENAL.code, kickoff: KICKED_OFF + WEEK_MS },
+  { code: PLAYED, gameweek: 17, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff: KICKED_OFF },
+  { code: ALSO_PLAYED, gameweek: 17, homeClubId: COVENTRY.code, awayClubId: HULL_CITY.code, kickoff: KICKED_OFF },
+  { code: NEXT_WEEK, gameweek: 18, homeClubId: CHELSEA.code, awayClubId: ARSENAL.code, kickoff: KICKED_OFF + WEEK_MS },
 ];
 
 let t: TestConvex;
@@ -44,7 +44,7 @@ beforeEach(async () => {
     }
     for (const fixture of SYNCED) await ctx.db.insert("fixtures", { ...fixture, competition: PREMIER_LEAGUE });
     await ctx.db.insert("fixtures", { ...SYNCED[0], code: YEAR_BEFORE, kickoff: Date.parse("2025-12-20T15:00:00Z"), droppedAt: NOW });
-    await ctx.db.insert("testGameweeks", { season: TESTS_SEASON, gameweek: 17, how: "recording", state: "playing", fixtureCodes: [], startedAt: NOW, movedAt: NOW });
+    await ctx.db.insert("testGameweeks", { season: TESTS_SEASON, gameweek: 17, how: "recording", state: "playing", fixtureIds: [], startedAt: NOW, movedAt: NOW });
   });
 });
 
@@ -52,16 +52,16 @@ const footballNow = async () => {
   const { fixtures, matchScores, matchStatsStatus, playerMatchStats, liveMatchPrints, abandonedMatches, abandonedMarksTakenBack } = await everyRow(t);
   return { fixtures, matchScores, matchStatsStatus, playerMatchStats, liveMatchPrints, abandonedMatches, abandonedMarksTakenBack };
 };
-const goalIn = (fixtureCode: number) => ({ playerCode: SAKA.code, fixtureCode, started: true, played: true, arrived: true, stats: { [GOALS]: 1 } });
-const score = (fixtureCode: number) => ({ fixtureCode, state: "live" as const, homeGoals: 1, awayGoals: 0, minutes: 60 });
-const readIn = (fixtureCode: number) => ({ fixtureCode, competition: PREMIER_LEAGUE, readAt: NOW, records: [goalIn(fixtureCode)] });
-const send = (rows: { code: number; gameweek: number | null; homeClubCode: number; awayClubCode: number; kickoff: number | null }[]) =>
+const goalIn = (fixtureId: number) => ({ playerId: SAKA.code, fixtureId, started: true, played: true, arrived: true, stats: { [GOALS]: 1 } });
+const score = (fixtureId: number) => ({ fixtureId, state: "live" as const, homeGoals: 1, awayGoals: 0, minutes: 60 });
+const readIn = (fixtureId: number) => ({ fixtureId, competition: PREMIER_LEAGUE, readAt: NOW, records: [goalIn(fixtureId)] });
+const send = (rows: { code: number; gameweek: number | null; homeClubId: number; awayClubId: number; kickoff: number | null }[]) =>
   t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows });
 const markDropped = (sentKeys: number[]) =>
   t.mutation(internal.football.matches.footballRows.markDropped, { table: "fixtures", competition: PREMIER_LEAGUE, sentKeys, droppedAt: NOW, paginationOpts: { cursor: null, numItems: 100 } });
 
 /** Everything the feed can do to a match. */
-const FEED: Record<string, (fixtureCode: number) => Promise<unknown>> = {
+const FEED: Record<string, (fixtureId: number) => Promise<unknown>> = {
   "a new kickoff": (code) => send([{ ...SYNCED.find((each) => each.code === code)!, kickoff: KICKED_OFF + 2 * HOUR_MS }]),
   "a postponement": (code) => send([{ ...SYNCED.find((each) => each.code === code)!, kickoff: null }]),
   "a match no longer sent": (code) => markDropped(SYNCED.map((each) => each.code).filter((each) => each !== code)),
@@ -69,7 +69,7 @@ const FEED: Record<string, (fixtureCode: number) => Promise<unknown>> = {
   "live stats": (code) => t.mutation(internal.stats.liveStats.upsertLive, { ...readIn(code), minute: 60 }),
   "full-time stats": (code) => t.mutation(internal.stats.matchStats.upsertMatch, readIn(code)),
   "a season's load": (code) => t.mutation(internal.stats.matchStats.upsertMatch, { ...readIn(code), loading: true }),
-  "an abandoned call": (code) => t.mutation(internal.match.abandonedMatches.calledByFeed, { fixtureCode: code, called: "abandoned" }),
+  "an abandoned call": (code) => t.mutation(internal.match.abandonedMatches.calledByFeed, { fixtureId: code, called: "abandoned" }),
 };
 
 describe("S20.47: the real feed changes nothing in a gameweek from the moment test mode starts it", () => {
@@ -86,8 +86,8 @@ describe("S20.47: the real feed changes nothing in a gameweek from the moment te
 
   test("a mark is not taken back for a replay", async () => {
     await t.run(async (ctx) => {
-      await ctx.db.insert("abandonedMatches", { fixtureCode: PLAYED, at: KICKED_OFF - WEEK_MS, teamSheet: [] });
-      await ctx.db.insert("abandonedMarksTakenBack", { fixtureCode: ALSO_PLAYED, at: KICKED_OFF - WEEK_MS });
+      await ctx.db.insert("abandonedMatches", { fixtureId: PLAYED, at: KICKED_OFF - WEEK_MS, teamSheet: [] });
+      await ctx.db.insert("abandonedMarksTakenBack", { fixtureId: ALSO_PLAYED, at: KICKED_OFF - WEEK_MS });
     });
     const before = await footballNow();
     await t.mutation(internal.match.abandonedMatches.takeBackForReplays, {});
@@ -122,14 +122,14 @@ describe("S20.47: the admin can't change one by hand either", () => {
   const admin = async () => asAdmin(t);
   const refusal = testGameweekRefusal(17);
   test.each([
-    ["moving its match out", async () => (await admin()).mutation(api.gameweeks.matchMoves.move, { fixtureCode: PLAYED, gameweek: 18 })],
-    ["moving a match in", async () => (await admin()).mutation(api.gameweeks.matchMoves.move, { fixtureCode: NEXT_WEEK, gameweek: 17 })],
-    ["marking a match abandoned", async () => (await admin()).mutation(api.match.abandonedMatches.mark, { fixtureCode: PLAYED })],
-    ["taking a mark back", async () => (await admin()).mutation(api.match.abandonedMatches.unmark, { fixtureCode: ALSO_PLAYED })],
-    ["settling a dubious goal", async () => (await admin()).mutation(api.stats.dubiousGoals.settle, { fixtureCode: PLAYED, eventId: 1, assisterId: null })],
+    ["moving its match out", async () => (await admin()).mutation(api.gameweeks.matchMoves.move, { fixtureId: PLAYED, gameweek: 18 })],
+    ["moving a match in", async () => (await admin()).mutation(api.gameweeks.matchMoves.move, { fixtureId: NEXT_WEEK, gameweek: 17 })],
+    ["marking a match abandoned", async () => (await admin()).mutation(api.match.abandonedMatches.mark, { fixtureId: PLAYED })],
+    ["taking a mark back", async () => (await admin()).mutation(api.match.abandonedMatches.unmark, { fixtureId: ALSO_PLAYED })],
+    ["settling a dubious goal", async () => (await admin()).mutation(api.stats.dubiousGoals.settle, { fixtureId: PLAYED, eventId: 1, assisterId: null })],
     ["setting its deadline", async () => (await admin()).mutation(api.admin.testMode.setDeadline, { gameweek: 17, deadline: NOW + MINUTE_MS })],
   ])("%s", async (_, attempt) => {
-    await t.run((ctx) => ctx.db.insert("abandonedMatches", { fixtureCode: ALSO_PLAYED, at: KICKED_OFF, teamSheet: [] }));
+    await t.run((ctx) => ctx.db.insert("abandonedMatches", { fixtureId: ALSO_PLAYED, at: KICKED_OFF, teamSheet: [] }));
     await admin();
     const before = await everyRow(t);
     await expectRefused(attempt(), refusal);
@@ -137,8 +137,8 @@ describe("S20.47: the admin can't change one by hand either", () => {
   });
 
   test("a move he made into it can't be cleared, nor one out of it", async () => {
-    await t.run((ctx) => ctx.db.insert("matchMoves", { competition: PREMIER_LEAGUE, fixtureCode: NEXT_WEEK, gameweek: 18, unmoved: 17, movedAt: NOW }));
-    await expectRefused((await admin()).mutation(api.gameweeks.matchMoves.move, { fixtureCode: NEXT_WEEK, gameweek: null }), refusal);
+    await t.run((ctx) => ctx.db.insert("matchMoves", { competition: PREMIER_LEAGUE, fixtureId: NEXT_WEEK, gameweek: 18, unmoved: 17, movedAt: NOW }));
+    await expectRefused((await admin()).mutation(api.gameweeks.matchMoves.move, { fixtureId: NEXT_WEEK, gameweek: null }), refusal);
   });
 });
 
@@ -164,7 +164,7 @@ describe("with the test-only setting off, as on the live site", () => {
 
   test("S20.47: late stats read its matches", async () => {
     const { matches } = await t.query(internal.stats.matchStatsDue.due, { now: NOW, competition: PREMIER_LEAGUE });
-    expect(matches.map(({ fixtureCode }) => fixtureCode).sort()).toEqual([PLAYED, ALSO_PLAYED]);
+    expect(matches.map(({ fixtureId }) => fixtureId).sort()).toEqual([PLAYED, ALSO_PLAYED]);
     expect(NOW - KICKED_OFF).toBeLessThan(LIVE_WINDOW_MS);
   });
 });

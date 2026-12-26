@@ -102,7 +102,7 @@ function ClubStats({ club, men, aside, view }: { club: MatchPageData["home"] | n
             <ColumnHeads<Column> columns={matchPointsColumns} shown={view === "stats" ? STATS_VIEW_COLUMNS : undefined} classOf={(column: Column) => `py-0.5 ${cellClassOf(column)}`} />
             <tbody>
               {shown.map((man) => (
-                <tr key={man.playerCode} className={`border-t border-panel-rule lg:h-row ${man.mine ? "bg-row-lit" : ""}`}>
+                <tr key={man.playerId} className={`border-t border-panel-rule lg:h-row ${man.mine ? "bg-row-lit" : ""}`}>
                   <td className={cellClassOf("position")}>{man.position === null ? noFigureWords : <PositionChip label={man.position} />}</td>
                   <th scope="row" className={`${cellClassOf("player")} font-semibold whitespace-nowrap`}>
                     {man.name}

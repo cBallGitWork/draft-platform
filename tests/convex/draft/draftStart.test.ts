@@ -123,7 +123,7 @@ describe("pressing start", () => {
   });
 
   test("is refused while any squad holds a player", async () => {
-    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerCode: SAKA.code }));
+    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: SAKA.code }));
     await expectRefused(start(), draftStartRefusals.squadsNotEmpty);
     expect(await status()).toBe("waiting");
   });
@@ -234,7 +234,7 @@ describe("a start date", () => {
   });
 
   describe("set while a squad holds a player (Craig, 11 Nov 2026, on #1459, S04.13)", () => {
-    const holdSaka = () => t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerCode: SAKA.code }));
+    const holdSaka = () => t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: SAKA.code }));
 
     test("is accepted, and starts the draft if the squads are empty when it comes", async () => {
       const held = await holdSaka();

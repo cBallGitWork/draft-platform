@@ -38,8 +38,8 @@ const MAN_FIGURES = ["minutes", "goals", "assists"] as const;
 const classOfGoal = (column: keyof typeof goalColumns) => cellClassOf(column !== "winner", column === "club" || column === "winner");
 const classOfMan = (column: keyof typeof manColumns) => cellClassOf(column === "position" || column === "player");
 
-export function MatchPanel({ seam, fixtureCode }: { seam: AdminSeam; fixtureCode: number }) {
-  const match = seam.useMatch(fixtureCode);
+export function MatchPanel({ seam, fixtureId }: { seam: AdminSeam; fixtureId: number }) {
+  const match = seam.useMatch(fixtureId);
   const [picked, pickMan] = useState<number | null>(null);
   /** The goal picked, its event id: it shows beside the match in place of a man's stats. */
   const [pickedGoal, pickGoal] = useState<number | null>(null);
@@ -47,8 +47,8 @@ export function MatchPanel({ seam, fixtureCode }: { seam: AdminSeam; fixtureCode
   const [home, away] = match.sides;
   const shown = shownMan(match.sides, picked);
   const goal = answerable(match.goals.find(({ eventId }) => eventId === pickedGoal));
-  const pick = (playerCode: number) => {
-    pickMan(playerCode);
+  const pick = (playerId: number) => {
+    pickMan(playerId);
     pickGoal(null);
   };
   const played = match.sides.some(({ men }) => men.length > 0) || match.goals.length > 0;
@@ -59,28 +59,28 @@ export function MatchPanel({ seam, fixtureCode }: { seam: AdminSeam; fixtureCode
       </Panel>
     );
   }
-  const clubOf = (clubCode: number | null) => match.sides.find((side) => side.clubCode === clubCode)?.name ?? noFigureWords;
-  const goalsFor = (side: Side) => match.goals.filter(({ clubCode }) => clubCode === side.clubCode).length;
+  const clubOf = (clubId: number | null) => match.sides.find((side) => side.clubId === clubId)?.name ?? noFigureWords;
+  const goalsFor = (side: Side) => match.goals.filter(({ clubId }) => clubId === side.clubId).length;
   const title = playedMatchTitle(home.name, goalsFor(home), goalsFor(away), away.name);
   return (
     <>
       <Panel title={title} aside={<span className="text-soft">{matchStateWords(match.state, match.locksAt)}</span>}>
         {match.goals.length > 0 && <Goals match={match} title={title} picked={goal?.eventId ?? null} pick={pickGoal} clubOf={clubOf} />}
-        <Sides sides={match.sides} picked={goal === undefined ? (shown?.man.playerCode ?? null) : null} pick={pick} />
+        <Sides sides={match.sides} picked={goal === undefined ? (shown?.man.playerId ?? null) : null} pick={pick} />
       </Panel>
       {goal !== undefined ? (
         <GoalPanel
           key={goal.eventId}
           seam={seam}
-          fixtureCode={fixtureCode}
+          fixtureId={fixtureId}
           goal={goal}
           answer={goal.answer}
           clubOf={clubOf}
-          otherClub={match.sides.find(({ clubCode }) => clubCode !== goal.clubCode)?.name ?? noFigureWords}
+          otherClub={match.sides.find(({ clubId }) => clubId !== goal.clubId)?.name ?? noFigureWords}
           locked={match.state === "locked"}
         />
       ) : shown !== undefined && (
-        <PlayerStatsPanel key={shown.man.playerCode} seam={seam} fixtureCode={fixtureCode} playerCode={shown.man.playerCode} name={shown.man.name} club={shown.side.name} />
+        <PlayerStatsPanel key={shown.man.playerId} seam={seam} fixtureId={fixtureId} playerId={shown.man.playerId} name={shown.man.name} club={shown.side.name} />
       )}
     </>
   );
@@ -89,7 +89,7 @@ export function MatchPanel({ seam, fixtureCode }: { seam: AdminSeam; fixtureCode
 /** The man whose stats show: the one picked, or else the first marked. */
 function shownMan(sides: readonly Side[], picked: number | null) {
   const all = sides.flatMap((side) => side.men.map((man) => ({ side, man })));
-  return all.find(({ man }) => man.playerCode === picked) ?? all.find(({ man }) => man.noStats || man.newer);
+  return all.find(({ man }) => man.playerId === picked) ?? all.find(({ man }) => man.noStats || man.newer);
 }
 
 /** The goal, where the admin can answer it: a scorer named and not Sportmonks' own goal (S07.18). */
@@ -100,7 +100,7 @@ function answerable(goal: Goal | undefined) {
 
 /** The goals, each one the admin can answer a button that opens it, his answer's scorer in his ink
  *  (S07.18), and the winning goal marked (S07.11). */
-function Goals({ match, title, picked, pick, clubOf }: { match: PlayedMatch; title: string; picked: number | null; pick: (eventId: number) => void; clubOf: (clubCode: number | null) => string }) {
+function Goals({ match, title, picked, pick, clubOf }: { match: PlayedMatch; title: string; picked: number | null; pick: (eventId: number) => void; clubOf: (clubId: number | null) => string }) {
   return (
     <table aria-label={title} className="w-full border-collapse">
       <ColumnHeads columns={goalColumns} classOf={classOfGoal} unseen={["winner"]} />
@@ -117,7 +117,7 @@ function Goals({ match, title, picked, pick, clubOf }: { match: PlayedMatch; tit
                 </PickButton>
               )}
             </td>
-            <td className={classOfGoal("club")}>{clubOf(goal.clubCode)}</td>
+            <td className={classOfGoal("club")}>{clubOf(goal.clubId)}</td>
             <td className={`${classOfGoal("winner")} text-soft`}>{goal.winner && goalColumns.winner.short}</td>
           </PickRow>
         ))}
@@ -128,8 +128,8 @@ function Goals({ match, title, picked, pick, clubOf }: { match: PlayedMatch; tit
 
 /** A tab for each club, its marks counted on it, and the picked club's men who played, the man whose
  *  stats show marked (`picked`). It opens on that man's club. */
-function Sides({ sides, picked, pick }: { sides: readonly Side[]; picked: number | null; pick: (playerCode: number) => void }) {
-  const [club, pickClub] = useState(() => Math.max(0, sides.findIndex(({ men }) => men.some(({ playerCode }) => playerCode === picked))));
+function Sides({ sides, picked, pick }: { sides: readonly Side[]; picked: number | null; pick: (playerId: number) => void }) {
+  const [club, pickClub] = useState(() => Math.max(0, sides.findIndex(({ men }) => men.some(({ playerId }) => playerId === picked))));
   const side = sides[club];
   return (
     <>
@@ -137,7 +137,7 @@ function Sides({ sides, picked, pick }: { sides: readonly Side[]; picked: number
         {sides.map((each, index) => {
           const count = each.marks.noStats + each.marks.newer;
           return (
-            <button key={each.clubCode} type="button" aria-pressed={index === club} onClick={() => pickClub(index)} className={subTabClasses}>
+            <button key={each.clubId} type="button" aria-pressed={index === club} onClick={() => pickClub(index)} className={subTabClasses}>
               {each.name}
               {count > 0 && <CountBadge>{count}</CountBadge>}
             </button>
@@ -148,10 +148,10 @@ function Sides({ sides, picked, pick }: { sides: readonly Side[]; picked: number
         <ColumnHeads columns={manColumns} classOf={classOfMan} />
         <tbody>
           {side.men.map((man) => (
-            <PickRow key={man.playerCode} picked={man.playerCode === picked}>
+            <PickRow key={man.playerId} picked={man.playerId === picked}>
               <td className={`${classOfMan("position")} w-14`}>{man.position === null ? noFigureWords : <PositionChip label={man.position} />}</td>
               <th scope="row" className={`${classOfMan("player")} font-semibold`}>
-                <PickButton picked={man.playerCode === picked} onPick={() => pick(man.playerCode)}>
+                <PickButton picked={man.playerId === picked} onPick={() => pick(man.playerId)}>
                   {man.name}
                 </PickButton>
                 {manMarkWords(man).map((words) => (

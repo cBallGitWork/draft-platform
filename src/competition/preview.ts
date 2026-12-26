@@ -44,7 +44,7 @@ const POSTPONED = { gameweek: CURRENT - 2, index: 0 } as const;
 const goals = (gameweek: number, index: number, side: number) => (gameweek * 3 + index * 5 + side * 7) % 4;
 
 /** The preview's code for a gameweek's match, by its place in the gameweek. */
-const previewFixtureCode = (gameweek: number, index: number) => gameweek * 100 + index;
+const previewFixtureId = (gameweek: number, index: number) => gameweek * 100 + index;
 
 function matchesOf(gameweek: number): GameweekMatch[] {
   // Each gameweek pairs the clubs afresh: a rotation, so no club meets itself. The sides swap every
@@ -53,8 +53,8 @@ function matchesOf(gameweek: number): GameweekMatch[] {
   return KICKOFF_OFFSETS.map((offset, index) => {
     const pair = [CLUBS[index], CLUBS[10 + ((index + gameweek) % 10)]];
     const [home, away] = gameweek % 2 === 0 ? pair.toReversed() : pair;
-    const fixtureCode = previewFixtureCode(gameweek, index);
-    if (gameweek === POSTPONED.gameweek && index === POSTPONED.index) return { fixtureCode, kickoff: null, home, away, score: null };
+    const fixtureId = previewFixtureId(gameweek, index);
+    if (gameweek === POSTPONED.gameweek && index === POSTPONED.index) return { fixtureId, kickoff: null, home, away, score: null };
     const kickoff = startOf(gameweek) + offset;
     const finished = gameweek < CURRENT;
     const current = gameweek === CURRENT ? CURRENT_STATES[index] : undefined;
@@ -67,7 +67,7 @@ function matchesOf(gameweek: number): GameweekMatch[] {
             minutes: current?.minutes ?? 90,
           }
         : { state: "upcoming" as const, homeGoals: null, awayGoals: null, minutes: null };
-    return { fixtureCode, kickoff, home, away, score };
+    return { fixtureId, kickoff, home, away, score };
   });
 }
 
@@ -82,23 +82,23 @@ const matches = new Map(SEASON.map((gameweek) => [gameweek, matchesOf(gameweek)]
  *  matches here, so a club's match is the same on every screen (#2455). */
 export const previewGameweekMatches = (gameweek: number): readonly GameweekMatch[] => matches.get(gameweek) ?? [];
 /** Whether `match` is one of the club's. */
-export const playsIn = (clubCode: number, { home, away }: Pick<GameweekMatch, "home" | "away">) => home.code === clubCode || away.code === clubCode;
+export const playsIn = (clubId: number, { home, away }: Pick<GameweekMatch, "home" | "away">) => home.code === clubId || away.code === clubId;
 /** A club's match in a gameweek: every club plays once in each. */
-export const previewClubMatch = (gameweek: number, clubCode: number): GameweekMatch | undefined =>
-  previewGameweekMatches(gameweek).find((match) => playsIn(clubCode, match));
+export const previewClubMatch = (gameweek: number, clubId: number): GameweekMatch | undefined =>
+  previewGameweekMatches(gameweek).find((match) => playsIn(clubId, match));
 /** A club's matches still to come, soonest first, each with its gameweek. */
-export const previewClubUpcoming = (clubCode: number) =>
+export const previewClubUpcoming = (clubId: number) =>
   [...matches].flatMap(([gameweek, gameweekMatches]) =>
-    gameweekMatches.filter((match) => match.score?.state === "upcoming" && playsIn(clubCode, match)).map((match) => ({ ...match, gameweek, kickoff: match.kickoff ?? 0 })),
+    gameweekMatches.filter((match) => match.score?.state === "upcoming" && playsIn(clubId, match)).map((match) => ({ ...match, gameweek, kickoff: match.kickoff ?? 0 })),
   );
 /** A club's matches postponed and waiting for a new date, each with its gameweek: held with no
  *  kickoff time, as the player card reads them (playerCard.ts, `postponedFixtures`). */
-export const previewClubPostponed = (clubCode: number) =>
-  [...matches].flatMap(([gameweek, gameweekMatches]) => gameweekMatches.filter((match) => match.kickoff === null && playsIn(clubCode, match)).map((match) => ({ ...match, gameweek })));
+export const previewClubPostponed = (clubId: number) =>
+  [...matches].flatMap(([gameweek, gameweekMatches]) => gameweekMatches.filter((match) => match.kickoff === null && playsIn(clubId, match)).map((match) => ({ ...match, gameweek })));
 /** A match's goals at full time, home side first: its score once over, the made-up result it is
  *  heading for before then, which the matchup's replay plays it to. */
-export function previewFullTimeGoals({ fixtureCode }: Pick<GameweekMatch, "fixtureCode">): readonly [number, number] {
-  const [gameweek, index] = [Math.floor(fixtureCode / 100), fixtureCode % 100];
+export function previewFullTimeGoals({ fixtureId }: Pick<GameweekMatch, "fixtureId">): readonly [number, number] {
+  const [gameweek, index] = [Math.floor(fixtureId / 100), fixtureId % 100];
   return [goals(gameweek, index, 0), goals(gameweek, index, 1)];
 }
 
@@ -107,9 +107,9 @@ export function previewFullTimeGoals({ fixtureCode }: Pick<GameweekMatch, "fixtu
  *  alone, so none here. */
 const pages = new Map(
   [...matches].flatMap(([gameweek, gameweekMatches]) =>
-    gameweekMatches.map(({ fixtureCode, kickoff, home, away, score }) => {
-      const page: MatchPageData = { ...previewMatchBeforeKickoff, men: [], fixtureCode, gameweek, kickoff, home, away, score: score?.state === "upcoming" ? null : score };
-      return [fixtureCode, page] as const;
+    gameweekMatches.map(({ fixtureId, kickoff, home, away, score }) => {
+      const page: MatchPageData = { ...previewMatchBeforeKickoff, men: [], fixtureId, gameweek, kickoff, home, away, score: score?.state === "upcoming" ? null : score };
+      return [fixtureId, page] as const;
     }),
   ),
 );
@@ -140,10 +140,10 @@ export const previewCompetition: CompetitionSeam = {
   useGameweeks: () => ({ seasonGameweeks: previewSeasonGameweeks, firstKickoffs }),
   useGameweekMatches: (gameweek) => matches.get(gameweek) ?? [],
   // Each fixture opens its own page; the recorded match (matchPreview.ts) opens by its own code.
-  useMatch: (_leagueId, _now, fixtureCode) => pages.get(fixtureCode) ?? (fixtureCode === previewMatch.fixtureCode ? previewMatch : null),
+  useMatch: (_leagueId, _now, fixtureId) => pages.get(fixtureId) ?? (fixtureId === previewMatch.fixtureId ? previewMatch : null),
   useStandings: () => standings,
-  useClub: (_leagueId, clubCode) => previewClub(clubCode),
-  useClubSquad: (_leagueId, clubCode) => previewClubSquad(clubCode),
+  useClub: (_leagueId, clubId) => previewClub(clubId),
+  useClubSquad: (_leagueId, clubId) => previewClubSquad(clubId),
   // The preview changes nothing: the mark goes through as if saved.
   useAbandonedMark: () => previewDone,
 };
@@ -168,10 +168,10 @@ const madeUpRow = (code: number): (typeof SQUAD_ROWS)[number] => ({
 
 /** A club's Squad tab from Scouting's preview players at it: his season points the five gameweeks
  *  added up, Waivers where Scouting has him on them. */
-function previewClubSquad(clubCode: number): ClubSquad | null {
-  if (!CLUBS.some(({ code }) => code === clubCode)) return null;
+function previewClubSquad(clubId: number): ClubSquad | null {
+  if (!CLUBS.some(({ code }) => code === clubId)) return null;
   const players: SquadPlayer[] = previewPlayers
-    .filter(({ club }) => club.code === clubCode)
+    .filter(({ club }) => club.code === clubId)
     .map(({ code, name, fullName, positions, ownerTeamName, onWaivers }) => {
       const row = SQUAD_ROWS[code] ?? madeUpRow(code);
       return { code, name, fullName, positions, group: squadGroupOf(positions), ownerTeamName, ownerTeamId: ownerTeamName === null ? null : previewIdOf(ownerTeamName), mine: ownerTeamName === proLeague.teamName, onWaivers: onWaivers !== null, seasonPoints: row.lastGameweeks.reduce<number>((sum, points) => sum + (points ?? 0), 0), ...row, ...previewFlagOf(code) };
@@ -189,7 +189,7 @@ function previewClubSquad(clubCode: number): ClubSquad | null {
 /** A club's page from the made-up season, by the server's own rules (clubFixtures.ts). */
 const heldMatches: HeldMatch[] = [...matches].flatMap(([gameweek, gameweekMatches]) => gameweekMatches.map((match) => ({ ...match, gameweek })));
 const placeOf = (code: number) => standings.rows.find(({ club }) => club.code === code) ?? null;
-function previewClub(clubCode: number): ClubPageData | null {
-  const club = CLUBS.find(({ code }) => code === clubCode);
+function previewClub(clubId: number): ClubPageData | null {
+  const club = CLUBS.find(({ code }) => code === clubId);
   return club === undefined ? null : clubPageOf(club, heldMatches, placeOf);
 }

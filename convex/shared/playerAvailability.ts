@@ -91,16 +91,16 @@ export type ChipReads = { clubsPlaying: ReadonlySet<number> | null; bookingLines
 /** His chip's flag now, `reads` from `chipReadsNow`, read once by the caller. */
 export async function chipFlagOf(
   ctx: QueryCtx,
-  player: Pick<Doc<"players">, "code" | "clubCode" | "availability" | "availabilityReason" | "sidelineKind">,
+  player: Pick<Doc<"players">, "code" | "clubId" | "availability" | "availabilityReason" | "sidelineKind">,
   reads: ChipReads,
 ): Promise<ChipFlag> {
-  return chipFlagFrom(await flagOf(ctx, player), player.clubCode, reads.clubsPlaying, oneBookingAwayOf(await reads.bookingLinesOf(player)));
+  return chipFlagFrom(await flagOf(ctx, player), player.clubId, reads.clubsPlaying, oneBookingAwayOf(await reads.bookingLinesOf(player)));
 }
 
 /** His chip's flag from his flag and his line one booking away, for a read that holds them already. Pure. */
-export const chipFlagFrom = (flag: PlayerFlag, clubCode: number, clubsPlaying: ReadonlySet<number> | null, oneBookingAway: BookingLine | null): ChipFlag => ({
+export const chipFlagFrom = (flag: PlayerFlag, clubId: number, clubsPlaying: ReadonlySet<number> | null, oneBookingAway: BookingLine | null): ChipFlag => ({
   ...flag,
-  noGame: noGameOf(flag, clubCode, clubsPlaying),
+  noGame: noGameOf(flag, clubId, clubsPlaying),
   oneBookingAway,
 });
 
@@ -125,7 +125,7 @@ export type PlayerMark = Infer<typeof playerMarkShape>;
  *  beats no game when both apply (Craig, 24 Dec 2026, on #2669: "The injury"). One the admin has out
  *  is injured or suspended as he picked, whatever the feed says (S06.16). Pure. */
 export function markFrom(
-  player: Pick<Doc<"players">, "clubCode" | "availabilityReason" | "sidelineKind">,
+  player: Pick<Doc<"players">, "clubId" | "availabilityReason" | "sidelineKind">,
   counting: Counting,
   clubsPlaying: ReadonlySet<number>,
 ): PlayerMark {
@@ -133,13 +133,13 @@ export function markFrom(
   const { availabilityReason: reason } = flagFrom(player, counting);
   if (availability === "out") return { mark: (setKind ?? feedKindOf(player)) === "suspension" ? "suspended" : "injured", reason };
   if (availability === "doubtful") return { mark: "doubtful", reason };
-  return { mark: noGameOf(counting, player.clubCode, clubsPlaying) ? "noGame" : null, reason: null };
+  return { mark: noGameOf(counting, player.clubId, clubsPlaying) ? "noGame" : null, reason: null };
 }
 
 /** Whether his mark is no game (S05.57): able to play, by the availability that counts, and his club
  *  with no match in the gameweek `clubsPlaying` is for. Never with no gameweek to judge (null). Pure. */
-function noGameOf({ availability }: Pick<PlayerAvailability, "availability">, clubCode: number, clubsPlaying: ReadonlySet<number> | null): boolean {
-  return clubsPlaying !== null && availability === UNFLAGGED && !clubsPlaying.has(clubCode);
+function noGameOf({ availability }: Pick<PlayerAvailability, "availability">, clubId: number, clubsPlaying: ReadonlySet<number> | null): boolean {
+  return clubsPlaying !== null && availability === UNFLAGGED && !clubsPlaying.has(clubId);
 }
 
 /** The clubs with a match in the gameweek still to play (seasonGameweeks.ts), the one every no game
@@ -150,7 +150,7 @@ export async function clubsPlayingNext(ctx: QueryCtx): Promise<ReadonlySet<numbe
 }
 
 /** His mark now, reading the admin's setting for him. */
-export async function markOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" | "clubCode" | "availability" | "availabilityReason" | "sidelineKind">, clubsPlaying: ReadonlySet<number>): Promise<PlayerMark> {
+export async function markOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" | "clubId" | "availability" | "availabilityReason" | "sidelineKind">, clubsPlaying: ReadonlySet<number>): Promise<PlayerMark> {
   return markFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)), clubsPlaying);
 }
 

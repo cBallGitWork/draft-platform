@@ -37,8 +37,8 @@ import { adminSeeing, expectSentToLeagues, league, manager, newcomer, openApp } 
 const fullTimeScore = (homeGoals: number, awayGoals: number) => ({ state: "fullTime" as const, homeGoals, awayGoals, minutes: 90 });
 
 /** A match of Arsenal's from their side. */
-const arsenalMatch = (fixtureCode: number, gameweek: number, atHome: boolean, opponent: ClubPageFixture["opponent"], kickoff: number, score: ClubPageFixture["score"] = null): ClubPageFixture => ({
-  fixtureCode,
+const arsenalMatch = (fixtureId: number, gameweek: number, atHome: boolean, opponent: ClubPageFixture["opponent"], kickoff: number, score: ClubPageFixture["score"] = null): ClubPageFixture => ({
+  fixtureId,
   gameweek,
   kickoff,
   atHome,

@@ -27,7 +27,7 @@ export interface WrittenLine {
   minute: number | null;
   addedMinute: number | null;
   type: string;
-  playerCodes: (number | null)[];
+  playerIds: (number | null)[];
   /** How a goal's ruled assist stands (spec/24 `S24.18`), on a goal sent with no assister. */
   ruled?: Infer<typeof ruledLine>;
 }

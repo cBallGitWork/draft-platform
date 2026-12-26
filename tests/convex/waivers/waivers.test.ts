@@ -47,13 +47,13 @@ describe("a drop", () => {
 
     expect(await w.stateOf(DROPPED)).toEqual({ kind: "onWaivers", claimableFrom: at + WAIVER_MS });
     expect(WAIVER_MS).toBe(DAY_MS);
-    expect(await lastEvent()).toMatchObject({ kind: "playerDropped", playerCode: DROPPED, teamId: annsTeam, toWaivers: true, by: ANN });
+    expect(await lastEvent()).toMatchObject({ kind: "playerDropped", playerId: DROPPED, teamId: annsTeam, toWaivers: true, by: ANN });
     expect(await w.lettersTo(BOB)).toContainEqual({
       subject: `${TEAM_1} dropped ${nameOf(DROPPED)}`,
       body: `${displayNameOf(ANN)} dropped ${nameOf(DROPPED)} from ${TEAM_1}. He's released, and bids on him settle in at least 24 hours.`, // one-home-ok: pins the whole letter a manager reads
     });
     const squad = await t.run((ctx) => ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", annsTeam)).collect());
-    expect(squad.map(({ playerCode }) => playerCode)).not.toContain(DROPPED);
+    expect(squad.map(({ playerId }) => playerId)).not.toContain(DROPPED);
   });
 
   test("S15.3: of a player who has left the Premier League says so in the letter, never that bids on him settle", async () => {
@@ -77,7 +77,7 @@ describe("the churn rule", () => {
   /** FREE_AGENT on Bob's team as a free agent pickup makes him, now. */
   const pickedUp = async () => {
     await holdPlayers(t, [FREE_AGENT]);
-    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: bobsTeam, playerCode: FREE_AGENT, pickedUpAt: Date.now() }));
+    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: bobsTeam, playerId: FREE_AGENT, pickedUpAt: Date.now() }));
   };
 
   test("a free agent picked up and dropped before the next deadline goes straight back to the free agents", async () => {
@@ -85,7 +85,7 @@ describe("the churn rule", () => {
     await w.drop(BOB, FREE_AGENT);
 
     expect(await w.stateOf(FREE_AGENT)).toEqual({ kind: "freeAgent" });
-    expect(await lastEvent()).toMatchObject({ kind: "playerDropped", playerCode: FREE_AGENT, toWaivers: false });
+    expect(await lastEvent()).toMatchObject({ kind: "playerDropped", playerId: FREE_AGENT, toWaivers: false });
   });
 
   test("covers only the team that picked him up: moved by the commissioner, his new team's drop sends him to waivers (#1479, S08.6)", async () => {
@@ -128,17 +128,17 @@ describe("players no team holds", () => {
 
   test("a player new to the Premier League once the draft is over goes on waivers for the next run", async () => {
     const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Still to draft");
-    await t.mutation(internal.football.matches.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ code: FREE_AGENT, name: "New", fullName: "New Man", clubCode: 1 }] });
+    await t.mutation(internal.football.matches.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ code: FREE_AGENT, name: "New", fullName: "New Man", clubId: 1 }] });
 
     expect(await w.stateOf(FREE_AGENT)).toEqual({ kind: "onWaivers", claimableFrom: Date.now() });
     const elsewhere = await t.run((ctx) =>
-      ctx.db.query("waiverPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", otherLeague).eq("playerCode", FREE_AGENT)).unique(),
+      ctx.db.query("waiverPlayers").withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", otherLeague).eq("playerId", FREE_AGENT)).unique(),
     );
     expect(elsewhere).toBeNull();
   });
 
   describe("a player coming back to the Premier League (#1489, S08.8)", () => {
-    const row = (code: number) => ({ code, name: "Back", fullName: "Back Again", clubCode: 1 });
+    const row = (code: number) => ({ code, name: "Back", fullName: "Back Again", clubId: 1 });
     /** The feed stops sending the player, then sends him again. */
     const leavesAndComesBack = async (code: number) => {
       await t.run(async (ctx) => {
@@ -187,8 +187,8 @@ describe("players no team holds", () => {
 });
 
 describe("the player card's action (#1200)", () => {
-  const actionOn = async (email: string, playerCode: number, now = Date.now()) => cardActionOf(await actingAs(t, email), leagueId, playerCode, now);
-  const annsSquad = () => [...SQUAD].map((playerCode) => ({ playerCode, playerName: nameOf(playerCode) })).sort((one, other) => one.playerName.localeCompare(other.playerName));
+  const actionOn = async (email: string, playerId: number, now = Date.now()) => cardActionOf(await actingAs(t, email), leagueId, playerId, now);
+  const annsSquad = () => [...SQUAD].map((playerId) => ({ playerId, playerName: nameOf(playerId) })).sort((one, other) => one.playerName.localeCompare(other.playerName));
 
   test("is a drop for the manager's own player, and nothing for another team's", async () => {
     expect(await actionOn(ANN, DROPPED)).toEqual({ kind: "drop" });

@@ -4,20 +4,20 @@ import { planRefusals, problemWords } from "../../../convex/lineup/lineupWords";
 
 // Each of lineup.ts's problems as a manager is told it when a save is refused (#8).
 
-const nameOf = (playerCode: number) => `Player ${playerCode}`;
+const nameOf = (playerId: number) => `Player ${playerId}`;
 
 test.each<[LineupProblem, string]>([
   [{ kind: "wrongStarterCount", starterCount: 10 }, "A line-up starts 11. This one starts 10."],
-  [{ kind: "playerTwice", playerCode: 7 }, "Player 7 is in the line-up twice."],
-  [{ kind: "noSuchCell", playerCode: 7, area: "bench", lane: "middle" }, "Player 7's spot isn't on the pitch."],
-  [{ kind: "cellShared", area: "midfield", lane: "rightCentre", playerCodes: [1, 2, 3] }, "Player 1, Player 2 and Player 3 are in the same spot, right-centre in midfield. Only one player fits there."], // one-home-ok: pins the exact words a manager reads
-  [{ kind: "positionsUnknown", playerCode: 7 }, "Player 7 has no positions yet, so he can't start."],
+  [{ kind: "playerTwice", playerId: 7 }, "Player 7 is in the line-up twice."],
+  [{ kind: "noSuchCell", playerId: 7, area: "bench", lane: "middle" }, "Player 7's spot isn't on the pitch."],
+  [{ kind: "cellShared", area: "midfield", lane: "rightCentre", playerIds: [1, 2, 3] }, "Player 1, Player 2 and Player 3 are in the same spot, right-centre in midfield. Only one player fits there."], // one-home-ok: pins the exact words a manager reads
+  [{ kind: "positionsUnknown", playerId: 7 }, "Player 7 has no positions yet, so he can't start."],
   [
-    { kind: "outsideHisAreas", playerCode: 7, area: "attack", lane: "centre", positions: ["CB", "FB"] },
+    { kind: "outsideHisAreas", playerId: 7, area: "attack", lane: "centre", positions: ["CB", "FB"] },
     "Player 7 plays CB, FB, so he can't play centre in attack.",
   ],
   [
-    { kind: "outsideHisAreas", playerCode: 7, area: "midfield", lane: "centre", positions: [] },
+    { kind: "outsideHisAreas", playerId: 7, area: "midfield", lane: "centre", positions: [] },
     "Player 7 has no positions, so he can't play centre in midfield.",
   ],
   [{ kind: "aboveMaximum", area: "defence", starterCount: 6, maximum: 5 }, "The league allows at most 5 in defence. You have 6."], // one-home-ok: pins the exact words a manager reads

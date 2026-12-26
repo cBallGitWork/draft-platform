@@ -32,7 +32,7 @@ export function ClassicPlayerPanel({
   gameweek: number;
   lastGameweek: LastGameweek | undefined;
   onClose(): void;
-  onBenchAt(playerCode: number, index: number, pressed: "up" | "down"): void;
+  onBenchAt(playerId: number, index: number, pressed: "up" | "down"): void;
 }) {
   const titleId = useId();
   const line = player.line ?? null;

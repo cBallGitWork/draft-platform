@@ -27,14 +27,14 @@ export const squadNumberRefusals = {
  *  for anyone who runs no team in the league, for a player not in his squad, and for a number
  *  that isn't a whole number from 1 to 99. */
 export const set = mutation({
-  args: { leagueId: v.id("leagues"), playerCode: v.number(), number: v.union(v.number(), v.null()) },
+  args: { leagueId: v.id("leagues"), playerId: v.number(), number: v.union(v.number(), v.null()) },
   returns: v.null(),
-  handler: async (ctx, { leagueId, playerCode, number }) => {
+  handler: async (ctx, { leagueId, playerId, number }) => {
     const { team } = await managerOf(ctx, leagueId);
     if (number !== null && !(Number.isInteger(number) && number >= LOWEST_NUMBER && number <= HIGHEST_NUMBER)) {
       refuse(squadNumberRefusals.outOfRange);
     }
-    const place = await placeOf(ctx, leagueId, playerCode);
+    const place = await placeOf(ctx, leagueId, playerId);
     if (place === null || place.teamId !== team._id) refuse(squadNumberRefusals.notInSquad);
     await ctx.db.patch("squadPlayers", place._id, { number: number ?? undefined });
     return null;

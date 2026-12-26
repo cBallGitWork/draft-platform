@@ -156,7 +156,7 @@ const STILL_TWINNED: string[] = [
   "tests/src/myTeam/tactics/savedPlans.test.ts defines IN_A_442",
   "tests/src/myTeam/tactics/tactics.swapping.test.tsx defines nameOf",
   "tests/src/myTeam/transactions.test.tsx defines SAKA, rows",
-  "tests/src/playerCard/livePlayerCard.test.tsx defines PLAYER_CODE",
+  "tests/src/playerCard/livePlayerCard.test.tsx defines PLAYER_ID",
   "tests/src/playerCard/overridePoints.test.tsx defines MATCH, SAKA, openCard",
   "tests/src/playerCard/waiverAction.test.tsx defines SQUAD",
   "tests/src/rules/rulesEdits.test.ts defines CHANGES_FROM, SAVED",

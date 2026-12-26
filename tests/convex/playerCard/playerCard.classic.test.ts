@@ -14,9 +14,9 @@ import { ARSENAL, COVENTRY, completeRecord, insertClubs, insertPlayers, setLines
 // A player's card in a classic league (spec/22, Scoring): his base points come from classic's own
 // set at his line's row, once, never the site's set at each of his positions.
 
-const WINGER = { code: 1001, name: "Saka", fullName: "Bukayo Saka", clubCode: ARSENAL.code, positions: ["W", "ST"] as Position[] };
+const WINGER = { code: 1001, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL.code, positions: ["W", "ST"] as Position[] };
 const NOW = Date.parse("2026-09-01T12:00:00Z");
-const ARS_COV = { code: 1, gameweek: 1, homeClubCode: ARSENAL.code, awayClubCode: COVENTRY.code, kickoff: Date.parse("2026-08-22T14:00:00Z") };
+const ARS_COV = { code: 1, gameweek: 1, homeClubId: ARSENAL.code, awayClubId: COVENTRY.code, kickoff: Date.parse("2026-08-22T14:00:00Z") };
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -33,7 +33,7 @@ beforeEach(async () => {
 
 const cardWithLine = async (line: Line) => {
   await t.run((ctx) => setLines(ctx, new Map([[WINGER.code, line]])));
-  return (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerCode: WINGER.code, now: NOW });
+  return (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerId: WINGER.code, now: NOW });
 };
 
 test("S22.19 his card prices each match once, by his line's row of classic's set, with no switch between his positions", async () => {

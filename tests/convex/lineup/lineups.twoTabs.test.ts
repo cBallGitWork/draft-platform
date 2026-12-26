@@ -80,7 +80,7 @@ test("TC-058 (S05.55): tab B, not reloaded, never replaces tab A's swap; after i
   expect(await tabB.save(lastSubUp(SWAPPED))).toBe(NEXT);
   const final = await annsLineup();
   expect(final).toEqual(saved(lastSubUp(SWAPPED), NEXT));
-  expect([...final!.starters.map((starter) => starter.playerCode), ...final!.bench].toSorted()).toEqual(SQUAD.toSorted());
+  expect([...final!.starters.map((starter) => starter.playerId), ...final!.bench].toSorted()).toEqual(SQUAD.toSorted());
 });
 
 test("S05.55: a tab's own saves one after another all land, before its read catches up with them", async () => {

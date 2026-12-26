@@ -15,7 +15,7 @@ export const leaguePosition = v.union(position, line);
 
 /** One match a player started, where he lined up: `Start` in positions.ts. */
 export const startRecord = v.object({
-  fixtureCode: v.number(),
+  fixtureId: v.number(),
   kickoff: v.number(),
   formation: v.union(v.string(), v.null()),
   line: v.union(v.number(), v.null()),
@@ -73,7 +73,7 @@ const positionSettingsFields = { approveMode, ...changeThresholds.partial().fiel
  *  moved there. */
 const positionWarningFields = {
   teamId: v.id("teams"),
-  playerCode: v.number(),
+  playerId: v.number(),
   position: leaguePosition,
   step: v.union(v.literal("flagged"), v.literal("lost"), v.literal("lineFlagged"), v.literal("lineMoved")),
 };

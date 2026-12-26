@@ -76,17 +76,17 @@ const clubSquad = v.object({
 export type ClubSquad = Infer<typeof clubSquad>;
 
 /** The club's Squad tab in the league, or null while the football sync holds no club with
- *  `clubCode` in the Premier League now. Anyone not in the league is refused. */
+ *  `clubId` in the Premier League now. Anyone not in the league is refused. */
 export const ofClub = query({
-  args: { leagueId: v.id("leagues"), clubCode: v.number() },
+  args: { leagueId: v.id("leagues"), clubId: v.number() },
   returns: v.union(clubSquad, v.null()),
-  handler: async (ctx, { leagueId, clubCode }): Promise<ClubSquad | null> => {
+  handler: async (ctx, { leagueId, clubId }): Promise<ClubSquad | null> => {
     const { team: viewerTeam } = await memberOf(ctx, leagueId);
-    const club = await findClubByCode(ctx, clubCode);
+    const club = await findClubByCode(ctx, clubId);
     if (club === null || !isCurrent(club)) return null;
-    const players = await currentScoutingPlayersAt(ctx, clubCode);
+    const players = await currentScoutingPlayersAt(ctx, clubId);
     const chipReads = await chipReadsNow(ctx);
-    const flags = new Map(await Promise.all((await currentPlayersAt(ctx, clubCode)).map(async (player) => [player.code, await chipFlagOf(ctx, player, chipReads)] as const)));
+    const flags = new Map(await Promise.all((await currentPlayersAt(ctx, clubId)).map(async (player) => [player.code, await chipFlagOf(ctx, player, chipReads)] as const)));
     const codes = players.map(({ code }) => code);
     const ownerOf = await ownerTeamsIn(ctx, leagueId);
     const onWaiversOf = await onWaiversIn(ctx, leagueId, ownerOf);
@@ -117,7 +117,7 @@ export const ofClub = query({
         lastGameweeks: pointsIn.map((of) => of(player.code, pricedAt, line)),
         starts: totals[STARTS_STAT] ?? 0,
         minutes: totals[MINUTES_STAT] ?? 0,
-        ...(flags.get(player.code) ?? chipFlagFrom({ availability: UNFLAGGED, availabilityReason: null }, clubCode, chipReads.clubsPlaying, null)),
+        ...(flags.get(player.code) ?? chipFlagFrom({ availability: UNFLAGGED, availabilityReason: null }, clubId, chipReads.clubsPlaying, null)),
       };
     };
     const appearancesOf = new Map(players.map((player) => [player.code, player.totals?.season === season ? (player.totals.stats.appearances ?? 0) : 0]));

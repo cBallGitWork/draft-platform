@@ -70,7 +70,7 @@ async function readCompetition(ctx: ActionCtx, token: string, competition: numbe
   const outcome: Outcome = await outcomeOf(LATE_STATS_FAILED_LOG, async () => {
     const due = await ctx.runQuery(internal.stats.matchStatsDue.due, { now: ranAt, competition });
     ({ unseenFrom, unseenMoved } = due);
-    codes = due.matches.map(({ fixtureCode }) => fixtureCode);
+    codes = due.matches.map(({ fixtureId }) => fixtureId);
     const { teamStats: stored, ...read } = await readMatches(ctx, token, competition, codes, ranAt);
     teamStats = stored;
     return { ok: true as const, ...read };
@@ -79,7 +79,7 @@ async function readCompetition(ctx: ActionCtx, token: string, competition: numbe
     if (unseenFrom !== undefined && unseenMoved) await ctx.runMutation(internal.stats.matchStats.recordUnseenFrom, { competition, kickoff: unseenFrom });
     return;
   }
-  const failed = outcome.ok ? outcome.matches.filter((match) => !match.ok).map(({ fixtureCode }) => fixtureCode) : codes;
+  const failed = outcome.ok ? outcome.matches.filter((match) => !match.ok).map(({ fixtureId }) => fixtureId) : codes;
   if (failed.length > 0) await delayLivePoints(ctx, failed, ranAt);
   await ctx.runMutation(internal.football.feed.sportmonksLateStats.record, { competition, trigger, ranAt, outcome, unseenFrom });
   // The matches' team stats are their own feed's row (#1426), which owes none between matches.
@@ -95,21 +95,21 @@ async function readMatches(ctx: ActionCtx, token: string, competition: number, c
   const teamStats: SideMatchOutcome[] = [];
   if (codes.length === 0) return { matches, waiting, teamStats };
   const { data } = await getData<RawFixture[]>(liveFixturesUrl(codes), token);
-  for (const fixtureCode of codes) {
+  for (const fixtureId of codes) {
     try {
-      const { score, records, teamStats: teamStatsRead } = await storeMatch(ctx, competition, fixtureCode, data, readAt);
+      const { score, records, teamStats: teamStatsRead } = await storeMatch(ctx, competition, fixtureId, data, readAt);
       if (teamStatsRead !== null) teamStats.push(teamStatsRead);
       if (records === null || score.state !== "fullTime") {
-        waiting.push(fixtureCode);
+        waiting.push(fixtureId);
         continue;
       }
       const written = await onPlayerStats(async () => {
         const read = records();
-        return { players: read.length, ...(await ctx.runMutation(internal.stats.matchStats.upsertMatch, { fixtureCode, competition, readAt, records: read })) };
+        return { players: read.length, ...(await ctx.runMutation(internal.stats.matchStats.upsertMatch, { fixtureId, competition, readAt, records: read })) };
       });
-      matches.push({ fixtureCode, ok: true, ...written });
+      matches.push({ fixtureId, ok: true, ...written });
     } catch (error: unknown) {
-      matches.push({ fixtureCode, ok: false, error: logFailure(`match ${fixtureCode}'s late stats failed`, error) });
+      matches.push({ fixtureId, ok: false, error: logFailure(`match ${fixtureId}'s late stats failed`, error) });
     }
   }
   return { matches, waiting, teamStats };

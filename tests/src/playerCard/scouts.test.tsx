@@ -37,21 +37,21 @@ const reportPanel = () => screen.getByRole("region", { name: SCOUT_REPORT_TITLE 
 
 describe("Send a scout", () => {
   it("sends one to him, saying how many of the team's scouts are free", async () => {
-    const app = openCard(RICE, withScouts({ mine: { ...NO_SCOUTS_OUT, out: [{ playerCode: SAKA.code, name: SAKA.name, sentAt: 0, dueAt: DUE }] } }));
+    const app = openCard(RICE, withScouts({ mine: { ...NO_SCOUTS_OUT, out: [{ playerId: SAKA.code, name: SAKA.name, sentAt: 0, dueAt: DUE }] } }));
     expect(await screen.findByText(freeScoutsWords(2, 3))).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: SEND }));
     expect(app.playerCard.sendScout).toHaveBeenCalledWith(league.leagueId, RICE.code);
   });
 
   it("can't be pressed with every scout out", async () => {
-    const out = (playerCode: number) => ({ playerCode, name: "", sentAt: 0, dueAt: DUE });
+    const out = (playerId: number) => ({ playerId, name: "", sentAt: 0, dueAt: DUE });
     openCard(RICE, withScouts({ mine: { ...NO_SCOUTS_OUT, out: [out(1), out(2), out(3)] } }));
     expect(await screen.findByText(freeScoutsWords(0, 3))).toBeTruthy();
     expect((screen.getByRole("button", { name: SEND }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("can't be pressed with a scout already on him", async () => {
-    openCard(RICE, withScouts({ mine: { ...NO_SCOUTS_OUT, out: [{ playerCode: RICE.code, name: RICE.name, sentAt: 0, dueAt: DUE }] } }));
+    openCard(RICE, withScouts({ mine: { ...NO_SCOUTS_OUT, out: [{ playerId: RICE.code, name: RICE.name, sentAt: 0, dueAt: DUE }] } }));
     expect((await screen.findByRole("button", { name: SEND }) as HTMLButtonElement).disabled).toBe(true);
   });
 

@@ -55,7 +55,7 @@ test("S22.19 his line, not his position, picks the row: Saka moved to FWD scores
 test("S22.19 the league's override takes his match's place at his line", async () => {
   const OVERRIDDEN = 20;
   await league.t.run(async (ctx) => {
-    await ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GW1.gameweek!, fixtureCode: GW1.code, playerCode: SAKA.code, points: OVERRIDDEN, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF });
+    await ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GW1.gameweek!, fixtureId: GW1.code, playerId: SAKA.code, points: OVERRIDDEN, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF });
   });
   expect((await pointsListed(league)).get(SAKA.code)).toBe(OVERRIDDEN + (SAKA_AT_AM - (2 + 5)));
 });

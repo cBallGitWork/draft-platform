@@ -15,7 +15,7 @@ test("the admin sets an unplaced player's area, finds him with it, and clears it
   const t = await synced();
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);
-    await ctx.db.insert("players", { code: UNPLACED, name: "Unplaced", fullName: "Ned Unplaced", clubCode: ARSENAL.code });
+    await ctx.db.insert("players", { code: UNPLACED, name: "Unplaced", fullName: "Ned Unplaced", clubId: ARSENAL.code });
   });
   const admin = await asAdmin(t);
   const found = async () => (await admin.query(api.positions.playerPositions.find, { text: "Unplaced" })).map(({ positions, unplacedArea }) => ({ positions, unplacedArea }));

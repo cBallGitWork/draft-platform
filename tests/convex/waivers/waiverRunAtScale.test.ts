@@ -27,7 +27,7 @@ const player = (code: number, index: number): HeldPlayer => ({
   code,
   name: `Player ${code}`,
   fullName: `Player ${code}`,
-  clubCode: CLUBS[index % CLUBS.length].code,
+  clubId: CLUBS[index % CLUBS.length].code,
   positions: [index === 0 ? "GK" : "CM"],
 });
 const squadCodes = (team: number) => Array.from({ length: SQUAD_SIZE }, (_, index) => 20_000 + team * 100 + index);
@@ -50,15 +50,15 @@ test(`a run of ${TEAMS} teams with ${CLAIMS} claims each tries every claim and l
     for (const [team, teamId] of teams.entries()) {
       const codes = squadCodes(team);
       await insertPlayers(ctx, codes.map(player));
-      for (const playerCode of codes) await ctx.db.insert("squadPlayers", { leagueId, teamId, playerCode });
+      for (const playerId of codes) await ctx.db.insert("squadPlayers", { leagueId, teamId, playerId });
       // Each team wants a run of the pool, overlapping its neighbours', every other claim with a drop.
       for (let rank = 0; rank < CLAIMS; rank++) {
-        const playerCode = poolCodes[(team * 4 + rank) % POOL];
+        const playerId = poolCodes[(team * 4 + rank) % POOL];
         const dropCode = rank % 2 === 0 ? null : codes[1 + (rank % (SQUAD_SIZE - 1))];
-        await ctx.db.insert("waiverClaims", { leagueId, teamId, playerCode, dropCode, rank, by: emails[team] });
+        await ctx.db.insert("waiverClaims", { leagueId, teamId, playerId, dropCode, rank, by: emails[team] });
       }
     }
-    for (const playerCode of poolCodes) await ctx.db.insert("waiverPlayers", { leagueId, playerCode, claimableFrom: Date.now() });
+    for (const playerId of poolCodes) await ctx.db.insert("waiverPlayers", { leagueId, playerId, claimableFrom: Date.now() });
   });
   await draftStarted(t, leagueId, teams);
   // Each team's first offer gives the player its first claim with a drop lets go, and the rest a
@@ -87,10 +87,10 @@ test(`a run of ${TEAMS} teams with ${CLAIMS} claims each tries every claim and l
   expect(claims).toEqual([]);
   expect(ran).toHaveLength(1);
   // Every pool player claimed is held by one team; the rest are free agents, and the dropped wait.
-  const held = new Set(squads.map(({ playerCode }) => playerCode));
+  const held = new Set(squads.map(({ playerId }) => playerId));
   const claimed = poolCodes.filter((code) => held.has(code));
   expect(claimed.length).toBeGreaterThan(TEAMS);
-  expect(onWaivers.every(({ playerCode }) => !poolCodes.includes(playerCode))).toBe(true);
+  expect(onWaivers.every(({ playerId }) => !poolCodes.includes(playerId))).toBe(true);
   for (const teamId of teams) expect(squads.filter((row) => row.teamId === teamId).length).toBeLessThanOrEqual(18);
   // An offer closes only if the player it gives was dropped.
   expect(closed.length).toBeGreaterThan(0);

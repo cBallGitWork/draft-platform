@@ -58,7 +58,7 @@ export function PositionsTab({ seam }: { seam: AdminSeam }) {
   const rows = searching ? found?.map((player) => foundRow(player, waiting)) : waiting.filter((row) => kind === null || row.kind === kind);
   const open = rows?.find((row) => row.key === picked?.key) ?? rows?.[Math.min(picked?.index ?? 0, rows.length - 1)];
   const clubNames = new Map(queue.clubs.map((club) => [club.code, club.name]));
-  const clubOf = (row: PlayerRow) => clubNames.get(row.clubCode) ?? "";
+  const clubOf = (row: PlayerRow) => clubNames.get(row.clubId) ?? "";
   return (
     <div className={PAGE_STACK}>
       <div className={LIST_AND_PANEL}>
@@ -152,15 +152,15 @@ function ApproveClub({ queue, waiting, seam }: { queue: PositionsQueue; waiting:
   const change = useChange();
   const approvable = waiting.filter((row) => row.kind === "newSigning" || row.kind === "starts");
   const clubs = queue.clubs
-    .map((club) => ({ ...club, count: new Set(approvable.filter((row) => row.clubCode === club.code).map((row) => row.code)).size }))
+    .map((club) => ({ ...club, count: new Set(approvable.filter((row) => row.clubId === club.code).map((row) => row.code)).size }))
     .sort((a, b) => b.count - a.count);
-  const [clubCode, choose] = useChoiceAmong(clubs.map((club) => club.code));
-  const chosen = clubs.find((club) => club.code === clubCode);
+  const [clubId, choose] = useChoiceAmong(clubs.map((club) => club.code));
+  const chosen = clubs.find((club) => club.code === clubId);
   return (
     <Panel title={clubTitle}>
       <div className={PANEL_BODY}>
         <span className="flex flex-wrap items-center gap-2">
-          <select aria-label={clubLabel} value={clubCode} onChange={(event) => choose(Number(event.target.value))} className="text-box min-w-0 flex-1">
+          <select aria-label={clubLabel} value={clubId} onChange={(event) => choose(Number(event.target.value))} className="text-box min-w-0 flex-1">
             {clubs.map((club) => (
               <option key={club.code} value={club.code}>
                 {clubWaitingWords(club.name, club.count)}

@@ -33,7 +33,7 @@ vi.mock("../../../convex/mail/letters", async (actual) => {
 // handed on. Switching it files a letter (spec/16).
 
 /** The 4-4-2's midfielders, each of whom the first bench player, a CM, can stand in for. */
-const [OUT_MIDFIELDER, DOUBTFUL_MIDFIELDER] = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "midfield").map(({ playerCode }) => playerCode);
+const [OUT_MIDFIELDER, DOUBTFUL_MIDFIELDER] = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "midfield").map(({ playerId }) => playerId);
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -67,7 +67,7 @@ const passWeekOn = async () => {
   await runDue();
 };
 
-const startersIn = async (gameweek: number) => (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, gameweek))).starters.map(({ playerCode }) => playerCode);
+const startersIn = async (gameweek: number) => (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, gameweek))).starters.map(({ playerId }) => playerId);
 const benchIn = async (gameweek: number) => (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, gameweek))).bench;
 const switchOf = () => t.run(async (ctx) => (await ctx.db.get("teams", annsTeam))!.autoTeam ?? null);
 const subjectsTo = async (email: string) => (await lettersTo(t, email)).map((letter) => letter.subject);
@@ -93,8 +93,8 @@ describe("switched on by a person", () => {
     await setAvailability(OUT_MIDFIELDER, "out");
     await passDeadline();
     const row = await t.run((ctx) => rowInForce(ctx, leagueId, annsTeam, NEXT));
-    expect(row!.starters.map(({ playerCode }) => playerCode)).not.toContain(OUT_MIDFIELDER);
-    expect(managersElevenOf(row!)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode }) => playerCode));
+    expect(row!.starters.map(({ playerId }) => playerId)).not.toContain(OUT_MIDFIELDER);
+    expect(managersElevenOf(row!)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerId }) => playerId));
   });
 
   test("it stays on: a starter out at the next deadline is swapped too", async () => {
@@ -108,7 +108,7 @@ describe("switched on by a person", () => {
   test("off, an out starter stays in the lineup", async () => {
     await setAvailability(OUT_MIDFIELDER, "out");
     await passDeadline();
-    expect(await startersIn(NEXT)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerCode }) => playerCode));
+    expect(await startersIn(NEXT)).toEqual(FOUR_FOUR_TWO.starters.map(({ playerId }) => playerId));
   });
 
   test("a holiday ends after its gameweek: on through it, off from the next, with a letter", async () => {
@@ -268,7 +268,7 @@ describe("an illegal lineup", () => {
   test("a slot no bench player fits is left empty, and the rest of the lineup stays (#1437, S09.2)", async () => {
     // The bench holds no keeper, so no one can come on for the keeper released.
     const error = silenceConsoleError();
-    const keeper = FOUR_FOUR_TWO.starters.find(({ area }) => area === "goalkeeper")!.playerCode;
+    const keeper = FOUR_FOUR_TWO.starters.find(({ area }) => area === "goalkeeper")!.playerId;
     await (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: sent(REVERSED_BENCH) });
     await (await squadMoves(t, leagueId, COMMISSIONER)).release(keeper);
     await setAvailability(OUT_MIDFIELDER, "out");

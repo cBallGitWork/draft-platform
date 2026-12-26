@@ -16,7 +16,7 @@ vi.mock("convex/react", async () =>
   }),
 );
 
-const CLAIM = { claimId: "claim", teamId: "team", teamName: "Team 1", yours: true, claim: { playerCode: 7 }, drop: null };
+const CLAIM = { claimId: "claim", teamId: "team", teamName: "Team 1", yours: true, claim: { playerId: 7 }, drop: null };
 
 test("pending claims are read with no minute, each with the run that can first take its player judged at the minute, or once he is off waivers the next run, which fails it (S08.14)", () => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });

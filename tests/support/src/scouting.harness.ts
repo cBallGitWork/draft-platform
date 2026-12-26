@@ -65,7 +65,7 @@ export const PERIOD_GAMEWEEKS_SHOWN = { last4: [6, 7, 8, 9], last6: [4, 5, 6, 7,
 export function fakeScouting({ clubs = [], ownStats = [], scored = [], players = [], totals = {}, pointsSeason = null, loading = false, comparing = false, shortlist, draftOver = false, scouts, race, actions, claims = [], waivers = NO_WAIVERS, yours = null, beside = {}, per90, mode = previewGameMode }: ScoutingData = {}) {
   const addToQueue = vi.fn<ReturnType<ScoutingSeam["useAddToQueue"]>>(async () => shortlist?.refusal ?? null);
   const addShortlistToQueue = vi.fn<ReturnType<ScoutingSeam["useAddShortlistToQueue"]>>(async () => shortlist?.refusal ?? { added: 2, leftOut: 1 });
-  const playerOf = (playerCode: number) => players.find(({ code }) => code === playerCode)!;
+  const playerOf = (playerId: number) => players.find(({ code }) => code === playerId)!;
   const weighed = (player: ListedPlayer) => ({ area: mainArea(player.positions), totals: totals[player.code] ?? {} });
   const { useCardAction, useWaiverChanges, waiverChanges } = fakePlayerCard({ actions });
   return {
@@ -108,7 +108,7 @@ export function fakeScouting({ clubs = [], ownStats = [], scored = [], players =
       });
     }),
     // Each player's per-90 panel from his season totals, by the server's own rule (per90PanelOf).
-    usePer90: vi.fn<ScoutingSeam["usePer90"]>((_leagueId, playerCode, stat) => per90PanelOf(weighed(playerOf(playerCode)), players.map(weighed), stat)),
+    usePer90: vi.fn<ScoutingSeam["usePer90"]>((_leagueId, playerId, stat) => per90PanelOf(weighed(playerOf(playerId)), players.map(weighed), stat)),
     useKeepPer90: vi.fn<ScoutingSeam["useKeepPer90"]>(),
     ...(per90 && { usePer90: vi.fn(per90.usePer90), useKeepPer90: vi.fn(per90.useKeepPer90) }),
     useYourPlayer: vi.fn<ScoutingSeam["useYourPlayer"]>(() => yours),

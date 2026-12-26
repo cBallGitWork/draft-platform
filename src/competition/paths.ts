@@ -18,10 +18,10 @@ export function footballSearchOf({ gameweek }: Record<string, unknown>): Footbal
 }
 
 /** The match page's route, as the router matches it. */
-export const MATCH_ROUTE = `${PREMIER_LEAGUE_PATH}/match/$fixtureCode`;
+export const MATCH_ROUTE = `${PREMIER_LEAGUE_PATH}/match/$fixtureId`;
 
 /** One match's page, by FPL's season-stable fixture code. */
-export const matchPath = (fixtureCode: number) => MATCH_ROUTE.replace("$fixtureCode", String(fixtureCode));
+export const matchPath = (fixtureId: number) => MATCH_ROUTE.replace("$fixtureId", String(fixtureId));
 
 /** The match page's search: the man whose panel is open (S10.9), so Back and a reload keep him. */
 export type MatchSearch = { player?: number };
@@ -32,10 +32,10 @@ export function matchSearchOf({ player }: Record<string, unknown>): MatchSearch 
 }
 
 /** A club's page's route, as the router matches it. */
-export const CLUB_ROUTE = `${PREMIER_LEAGUE_PATH}/club/$clubCode`;
+export const CLUB_ROUTE = `${PREMIER_LEAGUE_PATH}/club/$clubId`;
 
 /** One club's page, by its code. */
-export const clubPath = (clubCode: number) => CLUB_ROUTE.replace("$clubCode", String(clubCode));
+export const clubPath = (clubId: number) => CLUB_ROUTE.replace("$clubId", String(clubId));
 
 /** The club page's search: the league whose numbers it reads, as a page under a league's own
  *  address (a player's card) names it, so someone in no league, the admin, reaches it too (S18.6);

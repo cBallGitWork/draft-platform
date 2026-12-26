@@ -17,10 +17,10 @@ const BENCH_BACK = 99;
 /** A keeper and `backs` centre-backs across the back, codes 2 on, and a centre-back on the bench. */
 function withBacks(backs: number) {
   const starters: (Placement & Cell)[] = [
-    { playerCode: 1, ...KEEPER_CELL },
-    ...LANES.slice(0, backs).map((lane, index) => ({ playerCode: index + 2, area: "defence" as const, lane })),
+    { playerId: 1, ...KEEPER_CELL },
+    ...LANES.slice(0, backs).map((lane, index) => ({ playerId: index + 2, area: "defence" as const, lane })),
   ];
-  const positions = new Map(starters.map(({ playerCode, area }) => [playerCode, [area === "defence" ? "CB" : "GK"] as const]));
+  const positions = new Map(starters.map(({ playerId, area }) => [playerId, [area === "defence" ? "CB" : "GK"] as const]));
   positions.set(BENCH_BACK, ["CB"]);
   return { lineup: { starters, bench: [BENCH_BACK] }, positions };
 }
@@ -44,8 +44,8 @@ describe("one count of the limits", () => {
 
   test.each([0, 1, 2, 3, 4])("S22.9 %i up front in a classic league: the shared count and the save's problems agree", (forwards) => {
     const lineLimits = lineLimitsOf({});
-    const starters: Placement[] = Array.from({ length: forwards }, (_, index) => ({ playerCode: index + 1, area: "attack", lane: "centre" }));
-    const lines = new Map<number, Line | null>(starters.map(({ playerCode }) => [playerCode, "FWD"]));
+    const starters: Placement[] = Array.from({ length: forwards }, (_, index) => ({ playerId: index + 1, area: "attack", lane: "centre" }));
+    const lines = new Map<number, Line | null>(starters.map(({ playerId }) => [playerId, "FWD"]));
     const breached = limitsBreached(new Map<Line, number>([["FWD", forwards]]), lineLimits);
     const problems = lineupProblems({ starters, bench: [] }, new Map(), { ...openLimits(), mode: { classic: true, lines, lineLimits } })
       .filter(({ kind }) => limitKinds.has(kind));

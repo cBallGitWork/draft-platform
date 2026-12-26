@@ -21,7 +21,7 @@ let t: TestConvex;
 let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
-const player = (code: number, name: string, club = ARSENAL): HeldPlayer => ({ code, name, fullName: name, clubCode: club.code, positions: ["CM"] });
+const player = (code: number, name: string, club = ARSENAL): HeldPlayer => ({ code, name, fullName: name, clubId: club.code, positions: ["CM"] });
 const TOP = 118748;
 const SECOND = 223340;
 const THIRD = 209244;
@@ -49,7 +49,7 @@ const setRules = (squad: Partial<LeagueRules["squad"]>, timeouts = 2) =>
 const { as, start, pick: pickNow, pickAndWait: pick, pass } = draftSteps(() => ({ t, leagueId }));
 /** `email` picks, and the pick's 10 seconds to undo it pass. */
 const takeBack = async (email: string) => (await as(email)).mutation(api.draft.autoPickSwitch.takeControlBack, { leagueId });
-const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerCode }) => playerCode));
+const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerId }) => playerId));
 const timeouts = () => t.run(async (ctx) => (await ctx.db.query("drafts").unique())?.timeouts);
 const lists = (team: Id<"teams">, queue: number[], doNotDraft: number[] = []) => t.run((ctx) => ctx.db.insert("draftLists", { leagueId, teamId: team, queue, doNotDraft }));
 const ranking = (codes: number[]) =>
@@ -60,12 +60,12 @@ beforeEach(async () => {
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
     await insertPlayers(ctx, PLAYERS);
-    for (const [playerCode, points] of [
+    for (const [playerId, points] of [
       [TOP, 231],
       [SECOND, 224],
       [THIRD, 210],
     ])
-      await insertSeasonPoints(ctx, 2025, playerCode, { CM: points });
+      await insertSeasonPoints(ctx, 2025, playerId, { CM: points });
   });
   await setRules({});
 });

@@ -89,14 +89,14 @@ async function storeNext(ctx: MutationCtx, league: Doc<"leagues">): Promise<numb
   let reads: LeagueReads | null = null;
   for (const gameweek of await begunGameweeks(ctx, league)) {
     const fixtures = await heldFixtures(ctx, gameweek);
-    const fixtureCodes = datedCodes(fixtures);
+    const fixtureIds = datedCodes(fixtures);
     const shares = await sharesIn(ctx, league._id, gameweek);
     const stale = teamIds.filter((teamId) => {
       const share = shares.get(teamId);
-      return share === undefined || !sameCodes(share.fixtureCodes, fixtureCodes);
+      return share === undefined || !sameCodes(share.fixtureIds, fixtureIds);
     });
     if (stale.length === 0) continue;
-    if (!(await allLocked(ctx, fixtureCodes))) {
+    if (!(await allLocked(ctx, fixtureIds))) {
       if (await takeAway(ctx, stale.flatMap((teamId) => shares.get(teamId) ?? []))) moved.push(gameweek);
       continue;
     }
@@ -113,7 +113,7 @@ async function storeNext(ctx: MutationCtx, league: Doc<"leagues">): Promise<numb
       continue;
     }
     for (const [index, teamId] of stale.entries()) {
-      await storeShare(ctx, { leagueId: league._id, gameweek, teamId, fixtureCodes, stats: countedTeamStats(scored[index]) }, shares.get(teamId));
+      await storeShare(ctx, { leagueId: league._id, gameweek, teamId, fixtureIds, stats: countedTeamStats(scored[index]) }, shares.get(teamId));
     }
     moved.push(gameweek);
     await ctx.scheduler.runAfter(0, internal.stats.teamSeasonStats.storeLeague, { leagueId: league._id });

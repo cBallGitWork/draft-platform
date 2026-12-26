@@ -80,8 +80,8 @@ function isCutOff(held: Pick<PlayerMatchRecord, "arrived" | "stats">, sent: Pick
 }
 
 /** His record as held, in a read's shape: a stored row's own fields left out. */
-export function asRecord({ playerCode, fixtureCode, started, played, arrived, stats, clubCode, formationPlace, held, workedOut }: PlayerMatchRecord): PlayerMatchRecord {
-  return { playerCode, fixtureCode, started, played, arrived, stats, clubCode, formationPlace, held, workedOut };
+export function asRecord({ playerId, fixtureId, started, played, arrived, stats, clubId, formationPlace, held, workedOut }: PlayerMatchRecord): PlayerMatchRecord {
+  return { playerId, fixtureId, started, played, arrived, stats, clubId, formationPlace, held, workedOut };
 }
 
 /** His last read, marked held (`S07.13`), for a full-time read that no longer names him. */
@@ -96,7 +96,7 @@ function lastReadOf(row: PlayerMatchRecord, sent: PlayerMatchRecord): PlayerMatc
   const workedOut = new Set(sent.workedOut);
   const [fills, said] = [true, false].map((worked) => Object.fromEntries(Object.entries(sent.stats).filter(([stat]) => workedOut.has(stat) === worked)));
   const stats = { ...fills, ...row.stats, ...said };
-  return { ...asHeld(row), started: sent.started, played: sent.played ?? row.played, clubCode: sent.clubCode ?? row.clubCode, stats, workedOut: sent.workedOut };
+  return { ...asHeld(row), started: sent.started, played: sent.played ?? row.played, clubId: sent.clubId ?? row.clubId, stats, workedOut: sent.workedOut };
 }
 
 /** A read's records with each man it is cut off for (`isCutOff`) keeping his last read
@@ -107,7 +107,7 @@ export function withCutOffHeld(
 ): { records: PlayerMatchRecord[]; cutOff: boolean } {
   let cutOff = false;
   const kept = records.map((record) => {
-    const row = held.get(record.playerCode);
+    const row = held.get(record.playerId);
     if (row === undefined || !isCutOff(row, record)) return record;
     cutOff = true;
     return lastReadOf(row, record);

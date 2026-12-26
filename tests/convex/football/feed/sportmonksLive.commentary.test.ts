@@ -37,7 +37,7 @@ async function tickReading(t: TestConvex, at: number, read: { data: RawFixture[]
   await t.action(tick, {});
   await elapse(t, 0);
 }
-const commentaryOf = (t: TestConvex, fixtureCode: number = HULL_EVERTON) => t.run((ctx) => heldOf(ctx, fixtureCode));
+const commentaryOf = (t: TestConvex, fixtureId: number = HULL_EVERTON) => t.run((ctx) => heldOf(ctx, fixtureId));
 const texts = async (t: TestConvex) => (await commentaryOf(t))!.lines.map((line) => line.text);
 /** A comment as Sportmonks sends one, after every one recorded. */
 const comment = (id: number, minute: number, words: string): RawComment => ({ id, comment: words, minute, extra_minute: null, is_goal: false, order: id });
@@ -174,7 +174,7 @@ describe("in a league's match", () => {
     const changed = fullTimeRead((raw) => void (raw.events!.find(({ id }) => id === 506)!.player_id = SM.mcCowan));
     vi.stubGlobal("fetch", vi.fn(async () => Response.json(asHullEverton(changed))));
     await t.action(internal.football.feed.sportmonksLateStats.run, { trigger: "manual" });
-    expect((await commentaryOf(t))!.lines.find(({ sourceId }) => sourceId === 506)!.playerCodes).toEqual([BELLOUMI]);
+    expect((await commentaryOf(t))!.lines.find(({ sourceId }) => sourceId === 506)!.playerIds).toEqual([BELLOUMI]);
   });
 });
 
@@ -185,26 +185,26 @@ test("S10.7, S10.9: a whole recorded match gives the match page its scorer and e
   const raw = sportmonksRealLiveRead().data[0];
   const code = SM_REAL.celticKilmarnock;
   await t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code, gameweek: 13, homeClubCode: SM_REAL.celtic, awayClubCode: SM_REAL.kilmarnock, kickoff, competition: PREMIER_LEAGUE });
+    await ctx.db.insert("fixtures", { code, gameweek: 13, homeClubId: SM_REAL.celtic, awayClubId: SM_REAL.kilmarnock, kickoff, competition: PREMIER_LEAGUE });
     await insertClubs(ctx, [
       { code: SM_REAL.celtic, name: "Celtic", shortName: "CEL" },
       { code: SM_REAL.kilmarnock, name: "Kilmarnock", shortName: "KIL" },
     ].map((club) => ({ ...club, competition: PREMIER_LEAGUE })));
     for (const { player_id, team_id, player_name } of raw.lineups!) {
-      await ctx.db.insert("players", { code: player_id!, name: player_name!, fullName: player_name!, clubCode: team_id, competition: PREMIER_LEAGUE });
+      await ctx.db.insert("players", { code: player_id!, name: player_name!, fullName: player_name!, clubId: team_id, competition: PREMIER_LEAGUE });
     }
   });
   vi.setSystemTime(kickoff + 2 * HOUR_MS);
   stubSportmonks(async () => Response.json({ data: [raw] }));
   await t.action(tick, {});
 
-  const page = (await (await actingAs(t, ANN)).query(api.match.matchPage.ofMatch, { leagueId, fixtureCode: code }))!;
+  const page = (await (await actingAs(t, ANN)).query(api.match.matchPage.ofMatch, { leagueId, fixtureId: code }))!;
   expect(page.scorers).toEqual({ home: [{ name: "Liam Scales", minute: "26'", ownGoal: false }], away: [] });
   const subs = page.men.flatMap(({ name, sub: { cameOn } }) => (cameOn === null ? [] : [`${cameOn.minute} ${name} for ${cameOn.replaced}`]));
   expect(subs).toHaveLength(raw.events!.filter((event) => event.type_id === SM_EVENT_TYPE.substitution).length);
   const nygren = SM_REAL.nygren;
   expect(subs).toContain(`82' Luke McCowan for ${nygren}`);
-  expect(page.men.find((man) => man.playerCode === nygren)!.sub.wentOff).toEqual({ minute: "82'" });
+  expect(page.men.find((man) => man.playerId === nygren)!.sub.wentOff).toEqual({ minute: "82'" });
   const lines = await commentaryOf(t, code);
   expect(lines!.delayed).toBeNull();
   expect(lines!.lines[0].text).toBe("FT CEL 1–0 KIL");

@@ -11,7 +11,7 @@ import { FOUR_FOUR_TWO, holdSquad, NEXT, passNextDeadline, sent } from "../../su
 // out is swapped for the first bench player, in bench order, whose line keeps the lineup inside
 // the league's line limits, as an auto-sub comes on.
 
-const [OUT_DEFENDER] = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "defence").map(({ playerCode }) => playerCode);
+const [OUT_DEFENDER] = FOUR_FOUR_TWO.starters.filter(({ area }) => area === "defence").map(({ playerId }) => playerId);
 /** First on the bench, but a second GK would pass GK's limit of exactly one. */
 const BENCH_KEEPER = FIRST_SUB;
 /** Next on the bench, a CM: a fifth CM is inside CM's limit of five. */
@@ -34,7 +34,7 @@ test("S22.11 an out defender is swapped for the first bench player whose line ke
   await t.finishInProgressScheduledFunctions();
 
   const { starters, bench } = await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT));
-  const codes = starters.map(({ playerCode }) => playerCode);
+  const codes = starters.map(({ playerId }) => playerId);
   expect(codes).toContain(BENCH_MIDFIELDER);
   expect(codes).not.toContain(OUT_DEFENDER);
   expect(bench).toContain(BENCH_KEEPER);

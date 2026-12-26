@@ -20,13 +20,13 @@ export type FixtureReader = (code: number) => Promise<Doc<"fixtures"> | null>;
  *  totals, points and stars added up from them are that competition's alone, whatever others he has
  *  played in (S20.42), and his past seasons cost nothing. `cutShort` names what reading only some of
  *  them would cut short. */
-export function playerRecords(ctx: QueryCtx, playerCode: number, season: number, cutShort = "season"): Promise<Doc<"playerMatchStats">[]> {
+export function playerRecords(ctx: QueryCtx, playerId: number, season: number, cutShort = "season"): Promise<Doc<"playerMatchStats">[]> {
   return takeAllOrThrow(
     ctx.db
       .query("playerMatchStats")
-      .withIndex("by_playerCode_and_competition_and_season", (q) => q.eq("playerCode", playerCode).eq("competition", PREMIER_LEAGUE).eq("season", season)),
+      .withIndex("by_playerId_and_competition_and_season", (q) => q.eq("playerId", playerId).eq("competition", PREMIER_LEAGUE).eq("season", season)),
     PLAYER_RECORDS_MOST,
-    `More than ${PLAYER_RECORDS_MOST} match records are held for player ${playerCode} in the ${season} season, so his ${cutShort} would be cut short`,
+    `More than ${PLAYER_RECORDS_MOST} match records are held for player ${playerId} in the ${season} season, so his ${cutShort} would be cut short`,
   );
 }
 
@@ -39,14 +39,14 @@ export const isPlayedThisSeason = (fixture: Doc<"fixtures">): fixture is Doc<"fi
  *  `heldFixturesSeason`), for whichever club, each with its match: only a match the feed still sends
  *  counts (isPlayedThisSeason). An unused substitute's match is left out, as one he
  *  wasn't named for is. */
-export async function seasonRecords(ctx: QueryCtx, playerCode: number, season: number, fixtureOf?: FixtureReader): Promise<SeasonRecord[]> {
-  return seasonRecordsOf(ctx, playerCode, await playerRecords(ctx, playerCode, season), fixtureOf);
+export async function seasonRecords(ctx: QueryCtx, playerId: number, season: number, fixtureOf?: FixtureReader): Promise<SeasonRecord[]> {
+  return seasonRecordsOf(ctx, playerId, await playerRecords(ctx, playerId, season), fixtureOf);
 }
 
 /** `seasonRecords` from his records already read. */
 export async function seasonRecordsOf(
   ctx: QueryCtx,
-  playerCode: number,
+  playerId: number,
   records: readonly Doc<"playerMatchStats">[],
   fixtureOf: FixtureReader = (code) => fixtureByCode(ctx, code),
 ): Promise<SeasonRecord[]> {
@@ -54,9 +54,9 @@ export async function seasonRecordsOf(
     records
       .filter((record) => record.played !== false)
       .map(async (record) => {
-        const fixture = await fixtureOf(record.fixtureCode);
+        const fixture = await fixtureOf(record.fixtureId);
         // A record is filed only for a match the sync holds, so one missing is bad data.
-        if (fixture === null) throw new Error(`Player ${playerCode} has a record for match ${record.fixtureCode}, which isn't held`);
+        if (fixture === null) throw new Error(`Player ${playerId} has a record for match ${record.fixtureId}, which isn't held`);
         return isPlayedThisSeason(fixture) ? [{ record, fixture, gameweek: fixture.gameweek }] : [];
       }),
   );

@@ -22,11 +22,11 @@ beforeEach(async () => {
 
 const shortlist = async (email: string, codes: readonly number[]) => {
   const manager = await actingAs(w.t, email);
-  for (const playerCode of codes) await manager.mutation(api.scouting.shortlist.add, { leagueId: w.leagueId, playerCode });
+  for (const playerId of codes) await manager.mutation(api.scouting.shortlist.add, { leagueId: w.leagueId, playerId });
 };
-const drop = (email: string, playerCode: number) => w.drop(email, playerCode);
-const dropped = (toWaivers: boolean, who: string, playerCode = ANNS_FIRST_DROP, teamName = teamNumbered(1)) =>
-  shortlistedDroppedLetter({ playerName: nameOf(playerCode), teamName, toWaivers }, displayNameOf(who));
+const drop = (email: string, playerId: number) => w.drop(email, playerId);
+const dropped = (toWaivers: boolean, who: string, playerId = ANNS_FIRST_DROP, teamName = teamNumbered(1)) =>
+  shortlistedDroppedLetter({ playerName: nameOf(playerId), teamName, toWaivers }, displayNameOf(who));
 const shortlistLettersTo = async (email: string) => (await w.lettersTo(email)).filter(({ subject }) => subject.includes("on your shortlist"));
 
 describe("a shortlisted player dropped", () => {
@@ -46,7 +46,7 @@ describe("a shortlisted player dropped", () => {
   });
 
   test("under the churn rule: he is told the player is a free agent again", async () => {
-    await w.t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId: w.bobsTeam, playerCode: SAKA, pickedUpAt: Date.now() }));
+    await w.t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId: w.bobsTeam, playerId: SAKA, pickedUpAt: Date.now() }));
     await shortlist(CAT, [SAKA]);
     await drop(BOB, SAKA);
 
@@ -56,7 +56,7 @@ describe("a shortlisted player dropped", () => {
   });
 
   test("S15.3: once he has left the Premier League, the letter says so, and never that bids on him settle or that he is a free agent", async () => {
-    await w.t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId: w.annsTeam, playerCode: SAKA, pickedUpAt: Date.now() }));
+    await w.t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId: w.annsTeam, playerId: SAKA, pickedUpAt: Date.now() }));
     await shortlist(BOB, [ANNS_FIRST_DROP, SAKA]);
     for (const code of [ANNS_FIRST_DROP, SAKA]) {
       await playerLeaves(w.t, code);
@@ -86,7 +86,7 @@ describe("a shortlisted player released by the commissioner", () => {
   test("S15.3: once he has left the Premier League, neither letter calls him a free agent", async () => {
     await shortlist(BOB, [ANNS_FIRST_DROP]);
     await playerLeaves(w.t, ANNS_FIRST_DROP);
-    await (await actingAs(w.t, COMMISSIONER)).mutation(api.squads.squads.release, { leagueId: w.leagueId, playerCode: ANNS_FIRST_DROP });
+    await (await actingAs(w.t, COMMISSIONER)).mutation(api.squads.squads.release, { leagueId: w.leagueId, playerId: ANNS_FIRST_DROP });
 
     const name = nameOf(ANNS_FIRST_DROP);
     const body = `${displayNameOf(COMMISSIONER)} took ${name} off ${TEAM_1}. He has left the Premier League.`; // one-home-ok: pins the whole letter a manager reads
@@ -159,7 +159,7 @@ describe("shortlisted players clearing waivers", () => {
     // More rows than the league-wide read may take, so reading them all would throw.
     const rows = otherCodes(MOST_TEAMS * SHORTLIST_MOST + 1);
     await w.t.run(async (ctx) => {
-      for (const playerCode of rows) await ctx.db.insert("shortlistPlayers", { leagueId: w.leagueId, teamId: w.bobsTeam, playerCode });
+      for (const playerId of rows) await ctx.db.insert("shortlistPlayers", { leagueId: w.leagueId, teamId: w.bobsTeam, playerId });
     });
     await w.onWaivers([SAKA]);
     await shortlist(CAT, [SAKA]);

@@ -110,7 +110,7 @@ test("S20.39: every table in the schema has one rule, so a new one can't be left
 
 test("S20.39: no table kept on staging holds a player, club or match key, which the fresh start leaves on FPL's codes", () => {
   const emptied = new Set(emptiedOn(STAGING));
-  const keyed = schemaTables.filter(({ documentType }) => /"(playerCode|clubCode|fixtureCode)s?"/.test(JSON.stringify(documentType)));
+  const keyed = schemaTables.filter(({ documentType }) => /"(playerId|clubId|fixtureId)s?"/.test(JSON.stringify(documentType)));
   expect(keyed.length).toBeGreaterThan(20);
   expect(keyed.map(({ tableName }) => tableName).filter((table) => !emptied.has(table))).toEqual([]);
 });

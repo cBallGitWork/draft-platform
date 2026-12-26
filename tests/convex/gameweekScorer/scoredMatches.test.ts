@@ -52,9 +52,9 @@ const UNUSED_CENTRE_BACK = 496181;
 /** Hull midfielders off the bench in the match: the first comes on for Ann, the second doesn't. */
 const [ON_IN_HIS_OWN_AREA, LEFT_ON_THE_BENCH] = [BELLOUMI, 608227];
 
-const ANNS_STARTERS = HULL_STARTERS.map((starter) => (starter.playerCode === PLAYED_CENTRE_BACK ? { ...starter, playerCode: UNUSED_CENTRE_BACK } : starter));
+const ANNS_STARTERS = HULL_STARTERS.map((starter) => (starter.playerId === PLAYED_CENTRE_BACK ? { ...starter, playerId: UNUSED_CENTRE_BACK } : starter));
 const ANNS_BENCH = HULL_BENCH.filter((code) => code !== UNUSED_CENTRE_BACK);
-const ANNS_MEN = [...ANNS_STARTERS.map(({ playerCode }) => playerCode), ...ANNS_BENCH];
+const ANNS_MEN = [...ANNS_STARTERS.map(({ playerId }) => playerId), ...ANNS_BENCH];
 
 /** Ann's midfielder in midfield's left-centre slot, who played the match. */
 const LEFT_CENTRE_MIDFIELDER = 243413;
@@ -67,8 +67,8 @@ async function annsLeague({ bobSaves = true, departed = [] as number[] } = {}): 
   await league.t.run(async (ctx) => {
     const lineup = (await ctx.db.query("lineups").withIndex("by_leagueId_and_teamId_and_fromGameweek", (q) => q.eq("leagueId", league.leagueId).eq("teamId", league.annsTeam)).unique())!;
     await ctx.db.patch("lineups", lineup._id, { starters: ANNS_STARTERS, bench: ANNS_BENCH });
-    for (const playerCode of [PLAYED_CENTRE_BACK, ...departed]) {
-      const owned = (await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", league.leagueId).eq("playerCode", playerCode)).unique())!;
+    for (const playerId of [PLAYED_CENTRE_BACK, ...departed]) {
+      const owned = (await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", league.leagueId).eq("playerId", playerId)).unique())!;
       await ctx.db.delete("squadPlayers", owned._id);
     }
   });
@@ -76,7 +76,7 @@ async function annsLeague({ bobSaves = true, departed = [] as number[] } = {}): 
 }
 
 /** One of his matches in the gameweek as his team scored it. */
-type Scored = { fixtureCode: number; points: CardPoints; provisional: boolean };
+type Scored = { fixtureId: number; points: CardPoints; provisional: boolean };
 
 /** Each of `men`'s matches in the gameweek as `teamId` scored them (scoredMatches.ts). */
 async function scoredBy(league: ScoresLeague, teamId: Id<"teams">, men: readonly number[]): Promise<Map<number, Scored[]>> {
@@ -87,7 +87,7 @@ async function scoredBy(league: ScoresLeague, teamId: Id<"teams">, men: readonly
     const each = [];
     for (const code of men) {
       const matches = (await of({ code, positions: await positionsOf(code) })).filter((match) => match.gameweek === GAMEWEEK);
-      each.push({ code, matches: matches.map(({ fixture, points, provisional }) => ({ fixtureCode: fixture.code, points, provisional })) });
+      each.push({ code, matches: matches.map(({ fixture, points, provisional }) => ({ fixtureId: fixture.code, points, provisional })) });
     }
     return each;
   });
@@ -113,13 +113,13 @@ async function expectCardsAddUpToTheTable(league: ScoresLeague, provisional: boo
   expect(sum([...cards.values()].flatMap(credited))).toBe(table.points);
   expect(table.provisional).toBe(provisional);
   const lineup = lineupOf((await annsScoredGame(league, GAMEWEEK)).team);
-  const onMatchup = new Map([...lineup.starters, ...lineup.bench].map((man) => [man.playerCode, man.points]));
-  for (const [playerCode, matches] of cards) {
-    const row = squad.players.find((each) => each.code === playerCode)!;
+  const onMatchup = new Map([...lineup.starters, ...lineup.bench].map((man) => [man.playerId, man.points]));
+  for (const [playerId, matches] of cards) {
+    const row = squad.players.find((each) => each.code === playerId)!;
     // A man with no match priced is '—' here, 0 on the matchup.
     const priced = matches.some((match) => match.points.total !== null);
-    expect(row.lastGameweekPoints, `player ${playerCode}`).toBe(priced ? onMatchup.get(playerCode) : null);
-    expect(matches.every((match) => match.provisional === provisional), `player ${playerCode}`).toBe(true);
+    expect(row.lastGameweekPoints, `player ${playerId}`).toBe(priced ? onMatchup.get(playerId) : null);
+    expect(matches.every((match) => match.provisional === provisional), `player ${playerId}`).toBe(true);
   }
   return cards;
 }
@@ -128,7 +128,7 @@ const RECORDS = mergedHullEverton();
 
 test("live, before full time, nobody is subbed yet and the cards add up to the table, provisionally", async () => {
   const league = await annsLeague();
-  const beforeTheGoal = RECORDS.map((record) => (record.playerCode === HULL_SCORER ? { ...record, stats: { ...record.stats, goals_scored: 0 } } : record));
+  const beforeTheGoal = RECORDS.map((record) => (record.playerId === HULL_SCORER ? { ...record, stats: { ...record.stats, goals_scored: 0 } } : record));
   await liveRecords(league, beforeTheGoal);
   const cards = await expectCardsAddUpToTheTable(league, true);
   expect(cards.get(HULL_KEEPER)![0].points.scoredAs).toBe("notCounted");
@@ -175,7 +175,7 @@ test("the league's override of a sub's points counts on his card as in the table
   await fullTimeRecords(league);
   await league.t.run(async (ctx) => {
     const fixture = (await ctx.db.query("fixtures").first())!;
-    await ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureCode: fixture.code, playerCode: ON_IN_HIS_OWN_AREA, points: OVERRIDDEN, reason: "The feed was wrong", by: ANN, at: LEAGUE_FULL_TIME_READ });
+    await ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureId: fixture.code, playerId: ON_IN_HIS_OWN_AREA, points: OVERRIDDEN, reason: "The feed was wrong", by: ANN, at: LEAGUE_FULL_TIME_READ });
   });
   const cards = await expectCardsAddUpToTheTable(league, true);
   expect(cards.get(ON_IN_HIS_OWN_AREA)![0].points).toMatchObject({ scoredAs: "slot", total: OVERRIDDEN });
@@ -184,8 +184,8 @@ test("the league's override of a sub's points counts on his card as in the table
 test("a team on the lineup it got after the draft scores its men from it (#637, #836, #1040): its keeper and Grealish in their slots, its bench centre back not counted", async () => {
   const league = await annsLeague({ bobSaves: false });
   await fullTimeRecords(league);
-  const [{ playerCode: evertonKeeper }] = EVERTON_STARTERS;
-  const cardOf = async (playerCode: number) => ({ matches: (await scoredBy(league, league.bobsTeam, [playerCode])).get(playerCode)! });
+  const [{ playerId: evertonKeeper }] = EVERTON_STARTERS;
+  const cardOf = async (playerId: number) => ({ matches: (await scoredBy(league, league.bobsTeam, [playerId])).get(playerId)! });
   const bobs = (await readTable(league))!.results.find((each) => each.gameweek === GAMEWEEK)!.teams.find((team) => team.teamId === league.bobsTeam)!;
   expect(bobs).toMatchObject({ points: BOBS_FIRST_POINTS });
   expect((await cardOf(evertonKeeper)).matches[0].points.scoredAs).toBe("slot");
@@ -208,28 +208,28 @@ type TwoMatches = Record<"first" | "second", Pick<CardPoints, "scoredAs" | "tota
 async function doubleGameweek(rule: DoubleGameweekRule, second: (first: Record<string, number>) => Record<string, number>): Promise<TwoMatches & { squad: { seasonPoints: number | null; lastGameweekPoints: number | null } }> {
   const league = await annsLeague();
   const records = mergedHullEverton();
-  const hisFirst = records.find((record) => record.playerCode === HULL_SCORER)!;
+  const hisFirst = records.find((record) => record.playerId === HULL_SCORER)!;
   const rulesId = (await rulesRevision(league.t, league.leagueId))!;
   await league.t.run(async (ctx) => {
     const held = (await ctx.db.get("leagueRules", rulesId))!;
     await ctx.db.patch("leagueRules", rulesId, { rules: { ...held.rules!, doubleGameweek: rule } });
     await ctx.db.insert("clubs", { code: SECOND_OPPONENT, name: "Arsenal", shortName: "ARS" });
-    await ctx.db.insert("fixtures", { code: SECOND_MATCH, gameweek: GAMEWEEK, homeClubCode: HULL, awayClubCode: SECOND_OPPONENT, kickoff: LEAGUE_KICKOFF + HOUR_MS });
+    await ctx.db.insert("fixtures", { code: SECOND_MATCH, gameweek: GAMEWEEK, homeClubId: HULL, awayClubId: SECOND_OPPONENT, kickoff: LEAGUE_KICKOFF + HOUR_MS });
   });
   await fullTimeRecords(league, records);
   await league.t.mutation(internal.stats.matchStats.upsertMatch, {
-    fixtureCode: SECOND_MATCH,
+    fixtureId: SECOND_MATCH,
     competition: PREMIER_LEAGUE,
     readAt: LEAGUE_FULL_TIME_READ,
-    records: [{ ...hisFirst, fixtureCode: SECOND_MATCH, stats: second(hisFirst.stats) }],
+    records: [{ ...hisFirst, fixtureId: SECOND_MATCH, stats: second(hisFirst.stats) }],
   });
   const cards = await expectCardsAddUpToTheTable(league, true);
-  const shown = (fixtureCode: number) => {
-    const { scoredAs, total } = cards.get(HULL_SCORER)!.find((match) => match.fixtureCode === fixtureCode)!.points;
+  const shown = (fixtureId: number) => {
+    const { scoredAs, total } = cards.get(HULL_SCORER)!.find((match) => match.fixtureId === fixtureId)!.points;
     return { scoredAs, total };
   };
   // His season points priced afresh, as the queued refresh does (seasonPointsQueue.ts).
-  await league.t.mutation(internal.stats.seasonPoints.refresh, { playerCodes: [HULL_SCORER] });
+  await league.t.mutation(internal.stats.seasonPoints.refresh, { playerIds: [HULL_SCORER] });
   const { squad } = await annsGameweek(league, [HULL_SCORER]);
   const { seasonPoints, lastGameweekPoints } = squad.players.find((each) => each.code === HULL_SCORER)!;
   return { first: shown(HULL_EVERTON), second: shown(SECOND_MATCH), squad: { seasonPoints, lastGameweekPoints } };

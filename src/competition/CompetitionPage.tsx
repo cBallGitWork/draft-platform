@@ -98,7 +98,7 @@ function GameweekMatches({ seam, opening, last }: { seam: CompetitionSeam; openi
               <h4 className="bg-plate px-3 py-0.5 font-semibold shadow-bevel-plate">{day}</h4>
               <ul>
                 {dayMatches.map((match) => (
-                  <MatchRow key={match.fixtureCode} match={match} />
+                  <MatchRow key={match.fixtureId} match={match} />
                 ))}
               </ul>
             </section>
@@ -125,7 +125,7 @@ function byDay(matches: readonly GameweekMatch[]): { day: string; dayMatches: Ga
 /** A match: where it stands (its kickoff, the clock, half-time or full time), the home club, the
  *  score or "v" before kickoff as a link to its match page (spec/18), and the away club, each
  *  club's mark on the score's side. */
-function MatchRow({ match: { fixtureCode, kickoff, home, away, score } }: { match: GameweekMatch }) {
+function MatchRow({ match: { fixtureId, kickoff, home, away, score } }: { match: GameweekMatch }) {
   const goals = goalsWords(score);
   return (
     <li className="grid grid-cols-match-row items-center gap-3 border-b border-panel-rule px-3 pt-1 pb-0.75">
@@ -135,7 +135,7 @@ function MatchRow({ match: { fixtureCode, kickoff, home, away, score } }: { matc
         <ClubMark code={home.code} />
       </span>
       <Link
-        to={matchPath(fixtureCode)}
+        to={matchPath(fixtureId)}
         aria-label={matchLinkLabel(home.name, away.name, goals)}
         className={`flex min-h-tap items-center justify-center lg:min-h-0 ${goals === null ? "text-muted" : "whitespace-nowrap font-bold text-figure"}`}
       >

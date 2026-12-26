@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { FEED_TYPE, minuteOf } from "../football/matches/commentary";
 import type { StoredCommentary } from "../football/matches/matchCommentary";
-import type { PlayerCode } from "../football/clubs/players";
+import type { PlayerId } from "../football/clubs/players";
 
 // Who came on for whom, and when, for the match page's pitch (#2525; spec/10 S10.9; the approved
 // picture `1440-pitch.png`): a substitute who came on stands in the place of the man he replaced,
@@ -21,12 +21,12 @@ export const NO_SUB: MatchSub = { cameOn: null, wentOff: null };
 /** Each man the substitution lines name, from the stored lines (newest first, as the feed's). A line
  *  naming fewer than two men or with no minute is left out rather than guessed, and logged under
  *  `match` ("Match 7"). */
-export function subsOf(lines: StoredCommentary["lines"], match: string): Map<PlayerCode, MatchSub> {
-  const subs = new Map<PlayerCode, MatchSub>();
-  const subOf = (code: PlayerCode) => subs.get(code) ?? NO_SUB;
+export function subsOf(lines: StoredCommentary["lines"], match: string): Map<PlayerId, MatchSub> {
+  const subs = new Map<PlayerId, MatchSub>();
+  const subOf = (code: PlayerId) => subs.get(code) ?? NO_SUB;
   for (const line of lines.toReversed()) {
     if (line.type !== FEED_TYPE.substitution) continue;
-    const [on = null, off = null] = line.playerCodes ?? [];
+    const [on = null, off = null] = line.playerIds ?? [];
     if (on === null || off === null || line.minute === undefined || line.minute === null) {
       console.warn(`${match}'s substitution at line ${line.sourceId} is left off the pitch: it names no minute or not both men`);
       continue;

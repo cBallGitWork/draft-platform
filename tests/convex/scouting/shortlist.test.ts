@@ -30,8 +30,8 @@ beforeEach(async () => {
 const as = async (email: string, league = leagueId) => {
   const person = await actingAs(t, email);
   return {
-    add: (playerCode: number) => person.mutation(api.scouting.shortlist.add, { leagueId: league, playerCode }),
-    remove: (playerCode: number) => person.mutation(api.scouting.shortlist.remove, { leagueId: league, playerCode }),
+    add: (playerId: number) => person.mutation(api.scouting.shortlist.add, { leagueId: league, playerId }),
+    remove: (playerId: number) => person.mutation(api.scouting.shortlist.remove, { leagueId: league, playerId }),
     mine: () => person.query(api.scouting.shortlist.mine, { leagueId: league }),
     letters: () => person.query(api.mail.mail.letters, {}),
   };
@@ -44,7 +44,7 @@ describe("a manager's own shortlist", () => {
   });
 
   test("a player added is on it, by name, with his club and who owns him", async () => {
-    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerCode: PALMER.code }));
+    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: PALMER.code }));
     const ann = await as(ANN);
     await ann.add(SAKA.code);
     await ann.add(PALMER.code);
@@ -57,8 +57,8 @@ describe("a manager's own shortlist", () => {
   test("a released player on it is on waivers, from when a run may take him; an owned one isn't", async () => {
     const claimableFrom = Date.UTC(2026, 10, 11, 14);
     await t.run(async (ctx) => {
-      await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerCode: PALMER.code });
-      await ctx.db.insert("waiverPlayers", { leagueId, playerCode: SAKA.code, claimableFrom });
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: PALMER.code });
+      await ctx.db.insert("waiverPlayers", { leagueId, playerId: SAKA.code, claimableFrom });
     });
     const ann = await as(ANN);
     await ann.add(SAKA.code);
@@ -97,8 +97,8 @@ describe("a manager's own shortlist", () => {
   test(`holds at most ${SHORTLIST_MOST}`, async () => {
     await t.run(async (ctx) => {
       for (let code = 1; code <= SHORTLIST_MOST; code++) {
-        await ctx.db.insert("players", { code, name: `Player ${code}`, fullName: `Player ${code}`, clubCode: ARSENAL.code });
-        await ctx.db.insert("shortlistPlayers", { leagueId, teamId: teams[0], playerCode: code });
+        await ctx.db.insert("players", { code, name: `Player ${code}`, fullName: `Player ${code}`, clubId: ARSENAL.code });
+        await ctx.db.insert("shortlistPlayers", { leagueId, teamId: teams[0], playerId: code });
       }
     });
     await expectRefused((await as(ANN)).add(SAKA.code), shortlistRefusals.full(SHORTLIST_MOST));
@@ -161,8 +161,8 @@ describe("private to the team", () => {
 
 describe("a shortlisted player released", () => {
   const release = async (by = COMMISSIONER) => {
-    await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerCode: SAKA.code, teamId: teams[2] });
-    await (await actingAs(t, by)).mutation(api.squads.squads.release, { leagueId, playerCode: SAKA.code });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerId: SAKA.code, teamId: teams[2] });
+    await (await actingAs(t, by)).mutation(api.squads.squads.release, { leagueId, playerId: SAKA.code });
   };
   const subject = shortlistedReleasedLetter("Saka", teamNumbered(3), COMMISSIONER).subject;
   const shortlistLetters = async (email: string) => (await (await as(email)).letters()).filter((letter) => letter.subject === subject);

@@ -61,9 +61,9 @@ test("a starter leaving the squad leaves the pair the lineup was set on in force
   const pair = { attacking: "getItWide", defensive: "pressHigh" };
   await manager.save(FOUR_FOUR_TWO, pair);
   // Press high needs two up front: his empty slot still counts as one.
-  const striker = FOUR_FOUR_TWO.starters.find(({ area }) => area === "attack")!.playerCode;
+  const striker = FOUR_FOUR_TWO.starters.find(({ area }) => area === "attack")!.playerId;
   await t.run(async (ctx) => {
-    const row = (await ctx.db.query("squadPlayers").collect()).find(({ playerCode }) => playerCode === striker)!;
+    const row = (await ctx.db.query("squadPlayers").collect()).find(({ playerId }) => playerId === striker)!;
     await ctx.db.delete("squadPlayers", row._id);
   });
   expect(await manager.picked()).toEqual(pair);

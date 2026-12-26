@@ -49,7 +49,7 @@ const sakasTeam = otherTeamPath(L1, previewIdOf(SAKA.ownerTeamName!));
 /** Whether the address is Saka's owner's team page's. */
 const onSakasTeam = (url: URL) => decodeURIComponent(url.pathname) === sakasTeam;
 /** Whether the address is a match page's. */
-const onMatchPage = (url: URL) => new RegExp(`^${MATCH_ROUTE.replace("$fixtureCode", "\\d+")}$`).test(url.pathname);
+const onMatchPage = (url: URL) => new RegExp(`^${MATCH_ROUTE.replace("$fixtureId", "\\d+")}$`).test(url.pathname);
 
 test.use({ viewport: DESK });
 
@@ -160,7 +160,7 @@ test.describe("links and routes, on the dev server's preview", { tag: "@dev" }, 
   // selection the address names comes back after a refresh: the one Set his role opens (spec/12).
   test(`UI-105 (spec/12 My team, ${setRoleWords}): a refresh of Tactics opened with Saka selected reopens it with him selected and the lineup unchanged`, async ({ page }) => {
     const saka = previewSquad.find(({ name }) => name === SAKA.name)!;
-    await page.goto(previewUrl(`${MY_TEAM_PATH}?player=${saka.playerCode}`, "manager"));
+    await page.goto(previewUrl(`${MY_TEAM_PATH}?player=${saka.playerId}`, "manager"));
     const close = page.getByRole("button", { name: closeSelectedLabel(SAKA.name) });
     // The preview's 4-2-3-1 starts him on the right of the attacking midfield (src/myTeam/tactics/preview.ts);
     // his block's name is what it shows, then his positions and cell (playerOnPitchLabel).

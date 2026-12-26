@@ -60,7 +60,7 @@ test("a live read that changes nothing writes no match row and no man's stats ag
   const { home, away } = sides(raw);
   const records = sportmonksPlayerStats({ score, homeTeamId: home, awayTeamId: away, halfTime: halfTimeReached(raw.state_id), men, events, ruledAssists });
   await t.mutation(live.writeMatch, { competition: SCOTTISH, score, men, events, ruledAssists, commentary: true, readAt: READ_AT });
-  const stats = { fixtureCode: SM.oldFirm, competition: SCOTTISH, minute: score.minutes, records };
+  const stats = { fixtureId: SM.oldFirm, competition: SCOTTISH, minute: score.minutes, records };
   await t.mutation(internal.stats.liveStats.upsertLive, { ...stats, readAt: READ_AT });
 
   // The same read a minute on: the score, the match row and every man's stats left as they were,
@@ -112,7 +112,7 @@ test("S24.2: a goal the live tick gave a man from his stats stays his when his s
     answers(read);
     await t.action(live.tick, {});
     const [match] = await t.run((ctx) => ctx.db.query("sportmonksMatches").collect());
-    const assists = await t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).filter(({ stats }) => stats.assists).map(({ playerCode, stats }) => [playerCode, stats.assists]));
+    const assists = await t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).filter(({ stats }) => stats.assists).map(({ playerId, stats }) => [playerId, stats.assists]));
     return { first: match.ruledAssists!.find(({ eventId }) => eventId === 502), assists };
   };
   const his = { first: { eventId: 502, assisterId: SM.schmeichel, rule: ASSIST_RULE.statsAssist, settled: true }, assists: [[SM.schmeichel, 1]] };
@@ -175,36 +175,36 @@ test("a full-time match whose stats never come is read no longer than the live w
   await t.action(live.tick, {});
   const matchesAt = async (now: number) => (await t.query(live.live, { now })).matches;
   const [{ kickoff }] = await matchesAt(Date.now());
-  expect(await matchesAt(kickoff + LIVE_WINDOW_MS - 1)).toMatchObject([{ fixtureCode: SM.oldFirm, kickoff, competition: SCOTTISH }]);
+  expect(await matchesAt(kickoff + LIVE_WINDOW_MS - 1)).toMatchObject([{ fixtureId: SM.oldFirm, kickoff, competition: SCOTTISH }]);
   expect(await matchesAt(kickoff + LIVE_WINDOW_MS)).toEqual([]);
 });
 
 describe("S20.39: the live tick writes each man's stats to the site's one table", () => {
   const men = (t: TestConvex) => t.run((ctx) => ctx.db.query("playerMatchStats").collect());
-  const statusHeld = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("matchStatsStatus").collect()).map(({ fixtureCode, competition, state }) => ({ fixtureCode, competition, state })));
+  const statusHeld = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("matchStatsStatus").collect()).map(({ fixtureId, competition, state }) => ({ fixtureId, competition, state })));
 
   test("the recorded match goes live to full time, each row its competition's, and is counted at full time", async () => {
     const t = freshConvex();
     await sync(t);
     answers(sportmonksLiveRead());
     await t.action(live.tick, {});
-    expect((await men(t)).map(({ playerCode, clubCode, competition, state }) => [playerCode, clubCode, competition, state])).toEqual([
+    expect((await men(t)).map(({ playerId, clubId, competition, state }) => [playerId, clubId, competition, state])).toEqual([
       [SM.schmeichel, SM.celtic, SCOTTISH, "provisional"],
       [SM.kyogo, SM.celtic, SCOTTISH, "provisional"],
       [SM.mcCowan, SM.celtic, SCOTTISH, "provisional"],
       [SM.tavernier, SM.rangers, SCOTTISH, "provisional"],
     ]);
-    expect((await men(t)).find(({ playerCode }) => playerCode === SM.kyogo)?.stats).toMatchObject({ minutes: 67, goals_scored: 2 });
+    expect((await men(t)).find(({ playerId }) => playerId === SM.kyogo)?.stats).toMatchObject({ minutes: 67, goals_scored: 2 });
     // Live, it has its compact row and no place in the stats window yet (#2006).
     expect(await statusHeld(t)).toEqual([]);
-    expect(await t.run((ctx) => ctx.db.query("liveMatchPrints").collect())).toMatchObject([{ fixtureCode: SM.oldFirm }]);
+    expect(await t.run((ctx) => ctx.db.query("liveMatchPrints").collect())).toMatchObject([{ fixtureId: SM.oldFirm }]);
 
     vi.setSystemTime(Date.now() + MINUTE);
     answers(fullTimeRead());
     await t.action(live.tick, {});
-    expect(await statusHeld(t)).toEqual([{ fixtureCode: SM.oldFirm, competition: SCOTTISH, state: "complete" }]);
+    expect(await statusHeld(t)).toEqual([{ fixtureId: SM.oldFirm, competition: SCOTTISH, state: "complete" }]);
     expect(await t.run((ctx) => ctx.db.query("liveMatchPrints").collect())).toEqual([]);
-    const kyogo = (await men(t)).find(({ playerCode }) => playerCode === SM.kyogo)!;
+    const kyogo = (await men(t)).find(({ playerId }) => playerId === SM.kyogo)!;
     expect(kyogo).toMatchObject({ competition: SCOTTISH, state: "complete", stats: { goals_scored: 2, wins: 1, winning_goal: 1 } });
   });
 
@@ -215,12 +215,12 @@ describe("S20.39: the live tick writes each man's stats to the site's one table"
     answers(sportmonksLiveRead());
     await t.action(live.tick, {});
     // A second compact row for the match, so its write throws; the score is written before it.
-    const doubled = await t.run((ctx) => ctx.db.insert("liveMatchPrints", { fixtureCode: SM.oldFirm, prints: [] }));
+    const doubled = await t.run((ctx) => ctx.db.insert("liveMatchPrints", { fixtureId: SM.oldFirm, prints: [] }));
     answers(fullTimeRead());
     await t.action(live.tick, {});
     expect(await t.run(async (ctx) => (await scoreOf(ctx, SM.oldFirm))?.state)).toBe("fullTime");
     expect(await statusHeld(t)).toEqual([]);
-    expect((await ticks(t)).at(-1)?.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: SM.oldFirm, ok: false, error: expect.stringContaining(PLAYER_STATS_FAILED) }] });
+    expect((await ticks(t)).at(-1)?.outcome).toMatchObject({ ok: true, matches: [{ fixtureId: SM.oldFirm, ok: false, error: expect.stringContaining(PLAYER_STATS_FAILED) }] });
 
     await t.run((ctx) => ctx.db.delete("liveMatchPrints", doubled));
     await t.action(live.tick, {});
@@ -234,7 +234,7 @@ describe("S20.39: the live tick writes each man's stats to the site's one table"
     Object.assign(late.data[0], { state_id: SM_STATE.notStarted, events: [] });
     answers(late);
     await t.action(live.tick, {});
-    expect((await ticks(t)).at(-1)?.outcome).toEqual({ ok: true, matches: [{ fixtureCode: SM.oldFirm, ok: true }] });
+    expect((await ticks(t)).at(-1)?.outcome).toEqual({ ok: true, matches: [{ fixtureId: SM.oldFirm, ok: true }] });
     expect((await t.run((ctx) => ctx.db.query("sportmonksMatches").unique()))?.men).toHaveLength(4);
     expect(await men(t)).toEqual([]);
     expect(await t.run((ctx) => ctx.db.query("liveMatchPrints").collect())).toEqual([]);
@@ -254,7 +254,7 @@ describe("S20.39: the live tick writes each man's stats to the site's one table"
     const [broken] = fullTimeRead(missingGoal).data;
     answers({ data: [{ ...broken, id: SM.heartsCeltic }, ...fullTimeRead().data] });
     await t.action(live.tick, {});
-    expect((await ticks(t)).at(-1)?.outcome).toMatchObject({ ok: true, matches: [{ fixtureCode: SM.heartsCeltic, ok: false }, { fixtureCode: SM.oldFirm, ok: true }] });
-    expect(await statusHeld(t)).toEqual([{ fixtureCode: SM.oldFirm, competition: SCOTTISH, state: "complete" }]);
+    expect((await ticks(t)).at(-1)?.outcome).toMatchObject({ ok: true, matches: [{ fixtureId: SM.heartsCeltic, ok: false }, { fixtureId: SM.oldFirm, ok: true }] });
+    expect(await statusHeld(t)).toEqual([{ fixtureId: SM.oldFirm, competition: SCOTTISH, state: "complete" }]);
   });
 });

@@ -63,8 +63,8 @@ export function TacticsPlayerPanel({
   gameweek: number;
   lastGameweek: LastGameweek | undefined;
   onClose(): void;
-  onBenchAt(playerCode: number, index: number, pressed: "up" | "down"): void;
-  onRoleCard(playerCode: number): void;
+  onBenchAt(playerId: number, index: number, pressed: "up" | "down"): void;
+  onRoleCard(playerId: number): void;
   /** The two team instructions picked, and what each scores a man by his slot. */
   instructions: readonly { name: string; points: OpenTactics["instructionPoints"][number] | undefined }[];
 }) {
@@ -81,7 +81,7 @@ export function TacticsPlayerPanel({
     const lines = points?.bySlot.find((each) => each.position === position)?.lines;
     return lines === undefined ? [] : [instructionForHimWords(name, lines)];
   });
-  const row = season?.get(player.playerCode);
+  const row = season?.get(player.playerId);
   const where = "starter" in place ? player.clubShortName : benchWhereWords(player.clubShortName, place.benchIndex);
   return (
     <section aria-labelledby={titleId} className="bg-panel">
@@ -112,7 +112,7 @@ export function TacticsPlayerPanel({
         </p>
       ))}
       {starter !== null && (
-        <button type="button" aria-haspopup="dialog" onClick={() => onRoleCard(player.playerCode)} className="flex min-h-tap w-full items-center border-b border-panel-rule px-3 text-left font-semibold lg:min-h-row">
+        <button type="button" aria-haspopup="dialog" onClick={() => onRoleCard(player.playerId)} className="flex min-h-tap w-full items-center border-b border-panel-rule px-3 text-left font-semibold lg:min-h-row">
           {moreAboutRolesWords}
         </button>
       )}

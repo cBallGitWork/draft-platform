@@ -129,8 +129,8 @@ describe("the table", () => {
 
 describe("matchday mode", () => {
   const lines = [
-    { key: "a", fixtureCode: 501, text: "78' GOAL Haaland", points: "+9", men: [man(9, "Haaland")] },
-    { key: "b", fixtureCode: 502, text: "71' YELLOW Rice", points: "−1", men: [man(12, "Rice")] },
+    { key: "a", fixtureId: 501, text: "78' GOAL Haaland", points: "+9", men: [man(9, "Haaland")] },
+    { key: "b", fixtureId: 502, text: "71' YELLOW Rice", points: "−1", men: [man(12, "Rice")] },
   ];
 
   it("while a matchday is open, the Vidiprinter tops the right-hand column, each line with what it moves", async () => {
@@ -143,7 +143,7 @@ describe("matchday mode", () => {
   it("S12.37: each man a line names opens his player card on that match; a name inside another word, or one the line doesn't say, opens nothing", async () => {
     const named = [
       ...lines,
-      { key: "c", fixtureCode: 503, text: "64' GOAL Price, assist Saka", points: "Saka +3", men: [man(12, "Rice"), man(7, "Saka"), man(4, "Palmer")] },
+      { key: "c", fixtureId: 503, text: "64' GOAL Price, assist Saka", points: "Saka +3", men: [man(12, "Rice"), man(7, "Saka"), man(4, "Palmer")] },
     ];
     const app = withHome({ matchday: { gameweek: 1, commentary: { kind: "read", delayed: false, lines: named } } });
     const vidiprinter = await panel(VIDIPRINTER_TITLE);

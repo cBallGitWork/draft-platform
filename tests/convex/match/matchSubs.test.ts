@@ -17,13 +17,13 @@ const SECOND_SUB = 3;
 const LOGGED_AS = "Match 7";
 
 let sourceId = 0;
-const line = (type: string, minute: number | null, playerCodes: (number | null)[], addedMinute: number | null = null) => ({
+const line = (type: string, minute: number | null, playerIds: (number | null)[], addedMinute: number | null = null) => ({
   sourceId: ++sourceId,
   text: type,
   minute,
   addedMinute,
   type,
-  playerCodes,
+  playerIds,
 });
 
 test("S10.9: a substitute came on for the man he replaced at its minute, who went off then; a sub taken off again goes off too", () => {
@@ -45,11 +45,11 @@ test("S10.9: the match page carries each man's substitution from its stored line
   const league = await matchLeague();
   await fullTimeRecords(league);
   const before = (await matchAs(league, ANN))!;
-  const other = before.men.find((man) => man.playerCode !== HULL_SCORER && man.side === manOf(before.men, HULL_SCORER).side)!;
-  await holdLines(league, [storedLine(1, "62' SUB", 62, FEED_TYPE.substitution, [other.playerCode, HULL_SCORER])]);
+  const other = before.men.find((man) => man.playerId !== HULL_SCORER && man.side === manOf(before.men, HULL_SCORER).side)!;
+  await holdLines(league, [storedLine(1, "62' SUB", 62, FEED_TYPE.substitution, [other.playerId, HULL_SCORER])]);
   const page = (await matchAs(league, ANN))!;
   expect(manOf(page.men, HULL_SCORER).sub).toEqual({ cameOn: null, wentOff: { minute: "62'" } });
-  expect(manOf(page.men, other.playerCode).sub).toEqual({ cameOn: { minute: "62'", replaced: HULL_SCORER }, wentOff: null });
-  const stayedOn = page.men.filter((man) => man.playerCode !== HULL_SCORER && man.playerCode !== other.playerCode);
+  expect(manOf(page.men, other.playerId).sub).toEqual({ cameOn: { minute: "62'", replaced: HULL_SCORER }, wentOff: null });
+  const stayedOn = page.men.filter((man) => man.playerId !== HULL_SCORER && man.playerId !== other.playerId);
   expect(stayedOn.map((man) => man.sub)).toEqual(stayedOn.map(() => NO_SUB));
 });

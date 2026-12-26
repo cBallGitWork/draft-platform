@@ -55,7 +55,7 @@ test("a match's lock asks for its players' stars to be worked out again (#11)", 
   vi.advanceTimersByTime(HOUR_MS);
   await t.finishInProgressScheduledFunctions();
 
-  expect((await pendingJobs(t, internal.stars.starsRefresh.refreshMatch)).map((job) => job.args[0])).toEqual([{ fixtureCode: HULL_EVERTON }]);
+  expect((await pendingJobs(t, internal.stars.starsRefresh.refreshMatch)).map((job) => job.args[0])).toEqual([{ fixtureId: HULL_EVERTON }]);
 });
 
 /** Another match in Hull v Everton's gameweek, locked or still to play: added after the full-time
@@ -63,7 +63,7 @@ test("a match's lock asks for its players' stars to be worked out again (#11)", 
 const OTHER_MATCH = 999_002;
 async function withOtherMatch(t: TestConvex, locked: boolean) {
   await t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code: OTHER_MATCH, gameweek: GAMEWEEK, homeClubCode: 901, awayClubCode: 902, kickoff: KICKOFF });
+    await ctx.db.insert("fixtures", { code: OTHER_MATCH, gameweek: GAMEWEEK, homeClubId: 901, awayClubId: 902, kickoff: KICKOFF });
     if (locked) await insertLockedStatus(ctx, OTHER_MATCH, KICKOFF);
   });
 }
@@ -179,7 +179,7 @@ test("a match is due 105 minutes after kickoff, the soonest it can reach full ti
   const due = async (now: number) => (await t.query(internal.stats.matchStatsDue.due, { now, competition: PREMIER_LEAGUE })).matches;
 
   expect(await due(KICKOFF + 105 * MINUTE_MS - 1)).toEqual([]);
-  expect(await due(KICKOFF + 105 * MINUTE_MS)).toEqual([{ fixtureCode: HULL_EVERTON, gameweek: GAMEWEEK }]);
+  expect(await due(KICKOFF + 105 * MINUTE_MS)).toEqual([{ fixtureId: HULL_EVERTON, gameweek: GAMEWEEK }]);
 });
 
 test("a match the six-hourly read has marked dropped is not due", async () => {
@@ -213,13 +213,13 @@ test("a run takes due matches never tried oldest first, a gameweek's worth at mo
   await t.run(async (ctx) => {
     for (let index = 0; index < count; index += 1) {
       const kickoff = KICKOFF + (count - index) * MINUTE_MS;
-      await ctx.db.insert("fixtures", { code: index + 1, gameweek: GAMEWEEK, homeClubCode: 1, awayClubCode: 2, kickoff });
+      await ctx.db.insert("fixtures", { code: index + 1, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff });
     }
   });
 
   const { matches: due } = await t.query(internal.stats.matchStatsDue.due, { now: FULL_TIME_READ + HOUR_MS, competition: PREMIER_LEAGUE });
 
-  expect(due.map((match) => match.fixtureCode)).toEqual(
+  expect(due.map((match) => match.fixtureId)).toEqual(
     Array.from({ length: MATCHES_PER_RUN }, (_, index) => count - index),
   );
 });
@@ -230,7 +230,7 @@ test(`past seasons' dropped matches aren't read, and more than ${CURRENT_FIXTURE
   const holdPastMatches = (count: number, firstCode: number, droppedAt?: number) =>
     t.run(async (ctx) => {
       for (let index = 0; index < count; index += 1) {
-        await ctx.db.insert("fixtures", { code: firstCode + index, gameweek: GAMEWEEK, homeClubCode: 1, awayClubCode: 2, kickoff: KICKOFF, droppedAt });
+        await ctx.db.insert("fixtures", { code: firstCode + index, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF, droppedAt });
       }
     });
   const dueCount = async () => (await t.query(internal.stats.matchStatsDue.due, { now: FULL_TIME_READ, competition: PREMIER_LEAGUE })).matches.length;
@@ -257,15 +257,15 @@ test.each([
   const stuck = Array.from({ length: MATCHES_PER_RUN + 1 }, (_, index) => index + 1);
   await t.run(async (ctx) => {
     for (const code of stuck) {
-      await ctx.db.insert("fixtures", { code, gameweek: GAMEWEEK, homeClubCode: 1, awayClubCode: 2, kickoff: KICKOFF - code * MINUTE_MS });
+      await ctx.db.insert("fixtures", { code, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF - code * MINUTE_MS });
     }
   });
   const tried = new Map<number, string>();
   const run = async (time: number) => {
     const { outcome } = await lateRunAnswering(t, time, [recordedGw6().match, ...sentFor(stuck)]);
     if (!outcome.ok) throw new Error(outcome.error);
-    for (const match of outcome.matches) tried.set(match.fixtureCode, match.ok ? match.state : "failed");
-    for (const fixtureCode of outcome.waiting) tried.set(fixtureCode, "waiting");
+    for (const match of outcome.matches) tried.set(match.fixtureId, match.ok ? match.state : "failed");
+    for (const fixtureId of outcome.waiting) tried.set(fixtureId, "waiting");
   };
 
   const secondRun = FULL_TIME_READ + 10 * MINUTE_MS;

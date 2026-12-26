@@ -40,7 +40,7 @@ export const feedStatusTables = {
     lastRun: v.union(v.object({ ranAt: v.number(), failure: v.union(v.string(), v.null()), betweenSeasons: v.boolean() }), v.null()),
     lastSuccessAt: v.union(v.number(), v.null()),
     /** With the matches it is about, for the page's links (S15.5); absent on a row kept before they were. */
-    lastError: v.union(v.object({ at: v.number(), error: v.string(), fixtureCodes: v.optional(v.array(v.number())) }), v.null()),
+    lastError: v.union(v.object({ at: v.number(), error: v.string(), fixtureIds: v.optional(v.array(v.number())) }), v.null()),
     /** The first run to fail after the last success, while the last run failed; absent on a row kept
      *  before it was. */
     failingSince: v.optional(v.union(v.number(), v.null())),

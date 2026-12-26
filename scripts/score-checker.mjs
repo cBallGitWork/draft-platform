@@ -26,7 +26,7 @@ const all = (table) => ctx.db.query(table).collect();
 return {
   leagues: (await all("leagues")).map(({ _id, name, scoringStart, competition }) => ({ _id, name, scoringStart, competition })),
   siteScoring: (await all("siteScoring")).map(({ kind, takesEffectAt, scoring }) => ({ kind, takesEffectAt, scoring })),
-  abandonedMatches: (await all("abandonedMatches")).map(({ fixtureCode }) => ({ fixtureCode })),
+  abandonedMatches: (await all("abandonedMatches")).map(({ fixtureId }) => ({ fixtureId })),
   gameweekStarts: await all("gameweekStarts"),
 };`;
 
@@ -39,7 +39,7 @@ return {
   lineups: await of("lineups", "by_leagueId_and_teamId_and_fromGameweek"),
   finalScores: await of("finalScores", "by_leagueId_and_gameweek"),
   playedFixtures: await of("playedFixtures", "by_leagueId_and_gameweek"),
-  pointsOverrides: (await of("pointsOverrides", "by_leagueId_and_playerCode")).map(({ fixtureCode, playerCode, points }) => ({ fixtureCode, playerCode, points })),
+  pointsOverrides: (await of("pointsOverrides", "by_leagueId_and_playerId")).map(({ fixtureId, playerId, points }) => ({ fixtureId, playerId, points })),
   teamOverrides: (await of("teamOverrides", "by_leagueId_and_gameweek_and_teamId")).map(({ gameweek, teamId, points }) => ({ gameweek, teamId, points })),
 };`;
 
@@ -49,11 +49,11 @@ const deadlineStars = await ctx.db.query("deadlineStars")
 const matches = (await ctx.db.query("fixtures")
   .withIndex("by_gameweek_and_droppedAt", (q) => q.eq("gameweek", ${gameweek}).eq("droppedAt", undefined)).collect())
   .filter((match) => (match.competition ?? ${competition}) === ${competition});
-const men = new Set(deadlineStars.flatMap(({ players = [] }) => players.map(({ playerCode }) => playerCode)));
+const men = new Set(deadlineStars.flatMap(({ players = [] }) => players.map(({ playerId }) => playerId)));
 const records = [];
 for (const { code } of matches) {
-  const rows = await ctx.db.query("playerMatchStats").withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", code)).collect();
-  for (const { fixtureCode, playerCode, played, started, stats } of rows) if (men.has(playerCode)) records.push({ fixtureCode, playerCode, played, started, stats });
+  const rows = await ctx.db.query("playerMatchStats").withIndex("by_fixtureId_and_playerId", (q) => q.eq("fixtureId", code)).collect();
+  for (const { fixtureId, playerId, played, started, stats } of rows) if (men.has(playerId)) records.push({ fixtureId, playerId, played, started, stats });
 }
 const codes = [...men];
 const players = await Promise.all(codes.map((code) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).first()));
@@ -67,8 +67,8 @@ async function each(items, work) {
 }
 
 const manLine = (names) => (man) => {
-  if (man.playerCode === null) return `      ${man.slot.area}/${man.slot.lane}: nobody, 0`;
-  return `      ${man.slot.area}/${man.slot.lane}: ${names.get(man.playerCode)}${man.cameOn ? " (came on)" : ""}, ${man.points}`;
+  if (man.playerId === null) return `      ${man.slot.area}/${man.slot.lane}: nobody, 0`;
+  return `      ${man.slot.area}/${man.slot.lane}: ${names.get(man.playerId)}${man.cameOn ? " (came on)" : ""}, ${man.points}`;
 };
 
 function report({ gameweek, teams, wrong, unknown, faults, worked }, names, { workings }) {

@@ -32,7 +32,7 @@ test("a club as a screen names it is exactly its code, name and short name", asy
 test("heldPlayerByCode returns the held player, and throws exactly the caller's words for a code the sync doesn't hold", async () => {
   const t = await withHullEverton();
   const { held, found } = await t.run(async (ctx) => {
-    const id = await ctx.db.insert("players", { code: HELD_PLAYER, name: "Ndiaye", fullName: "Iliman Ndiaye", clubCode: HULL });
+    const id = await ctx.db.insert("players", { code: HELD_PLAYER, name: "Ndiaye", fullName: "Iliman Ndiaye", clubId: HULL });
     const held = (await ctx.db.get("players", id))!;
     return { held, found: await heldPlayerByCode(ctx, HELD_PLAYER, "unused") };
   });

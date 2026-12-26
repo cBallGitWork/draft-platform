@@ -11,7 +11,7 @@ import {
   syncWith,
   TEAMS_READ,
 } from "../../support/convex/seasonSync.harness";
-import { matchesOf, PLAYER_CODE, RECORDED_COUNT, recordedOpening, seasonRounds } from "../../support/recorded/season.payloads";
+import { matchesOf, PLAYER_ID, RECORDED_COUNT, recordedOpening, seasonRounds } from "../../support/recorded/season.payloads";
 import { freshConvex, refusedError, silenceConsoleError, type TestConvex } from "../../support/convex/test.harness";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
 
@@ -34,10 +34,10 @@ function withOneOfEachDropped() {
   const playing = new Set(matchesOf(payloads).flatMap((match) => match.participants!.map(({ id }) => id)));
   const club = payloads.teams.find((team) => !playing.has(team.id) && team.players!.length === 0)!;
   payloads.teams = payloads.teams.filter((team) => team !== club);
-  for (const team of payloads.teams) team.players = team.players!.filter(({ player_id }) => player_id !== PLAYER_CODE.raya);
+  for (const team of payloads.teams) team.players = team.players!.filter(({ player_id }) => player_id !== PLAYER_ID.raya);
   const round = seasonRounds(payloads).at(-1)!;
   for (const stage of payloads.schedule) stage.rounds = stage.rounds!.filter((each) => each !== round);
-  return { payloads, dropped: { club: club.id, player: PLAYER_CODE.raya, fixture: round.fixtures![0].id, gameweek: Number(round.name) } };
+  return { payloads, dropped: { club: club.id, player: PLAYER_ID.raya, fixture: round.fixtures![0].id, gameweek: Number(round.name) } };
 }
 
 /** Each held row's key with its mark, only for the rows that are marked. */

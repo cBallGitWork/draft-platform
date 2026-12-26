@@ -16,7 +16,7 @@ import { scoreMatch } from "../../../convex/scoring/scoring";
 /** Every man either lineup on Ann's matchup names. */
 async function lineupMen(league: ScoresLeague): Promise<number[]> {
   const game = await annsScoredGame(league);
-  return [game.team, game.opponent].flatMap((side) => [...lineupOf(side).starters, ...lineupOf(side).bench]).map((slot) => slot.playerCode);
+  return [game.team, game.opponent].flatMap((side) => [...lineupOf(side).starters, ...lineupOf(side).bench]).map((slot) => slot.playerId);
 }
 
 // "I need to stress that players who don't have a team still have their scores show. Just because
@@ -37,7 +37,7 @@ test("S10.22 a man up for bids says so in place of a team, and one a lineup held
   const scorer = async () => manOf((await matchAs(league, ANN))!.men, HULL_SCORER);
   expect(await scorer()).toMatchObject({ ownerTeamName: null, onWaivers: false });
 
-  const release = (playerCode: number) => league.t.run((ctx) => ctx.db.insert("waiverPlayers", { leagueId: league.leagueId, playerCode, claimableFrom: Date.now() }));
+  const release = (playerId: number) => league.t.run((ctx) => ctx.db.insert("waiverPlayers", { leagueId: league.leagueId, playerId, claimableFrom: Date.now() }));
   await release(HULL_SCORER);
   await release(HULL_KEEPER);
   expect(await scorer()).toMatchObject({ ownerTeamName: null, onWaivers: true, counts: false });
@@ -48,7 +48,7 @@ test("a man picked up after the deadline shows no team and the points his card o
   const league = await scorerFreeLeague();
   const table = await readTable(league);
   const game = await annsScoredGame(league);
-  await (await actingAs(league.t, ADMIN)).mutation(api.squads.squads.assign, { leagueId: league.leagueId, playerCode: HULL_SCORER, teamId: league.bobsTeam });
+  await (await actingAs(league.t, ADMIN)).mutation(api.squads.squads.assign, { leagueId: league.leagueId, playerId: HULL_SCORER, teamId: league.bobsTeam });
   const page = (await matchAs(league, ANN))!;
   const card = await pointsOnCard(league, HULL_SCORER);
   expect(card.position).toBe(card.opening);
@@ -62,7 +62,7 @@ test("a free agent's points are the league's override of them where it holds one
   const league = await scorerFreeLeague();
   const OVERRIDE = 17;
   await league.t.run((ctx) =>
-    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, points: OVERRIDE, reason: "", by: ADMIN, at: 0 }),
+    ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureId: HULL_EVERTON, playerId: HULL_SCORER, points: OVERRIDE, reason: "", by: ADMIN, at: 0 }),
   );
   expect((await pointsOnCard(league, HULL_SCORER)).total).toBe(OVERRIDE);
   expect(manOf((await matchAs(league, ANN))!.men, HULL_SCORER)).toMatchObject({ ownerTeamName: null, points: OVERRIDE, counts: false });
@@ -85,7 +85,7 @@ test("S22.19 in a classic league a free agent's points and goal are priced by hi
   await league.t.run((ctx) => setLines(ctx, new Map([[HULL_SCORER, "FWD"]])));
   const goal = storedLine(1, "64' GOAL Scorer", 64, "goal", [HULL_SCORER]);
   await holdLines(league, [goal]);
-  const record = mergedHullEverton().find(({ playerCode }) => playerCode === HULL_SCORER)!.stats;
+  const record = mergedHullEverton().find(({ playerId }) => playerId === HULL_SCORER)!.stats;
   const asForward = scoreMatch(record, CLASSIC_SCORING, "FWD").total;
 
   const page = (await matchAs(league, ANN))!;

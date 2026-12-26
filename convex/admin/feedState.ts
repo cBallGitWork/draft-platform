@@ -26,8 +26,8 @@ export type FeedState = Infer<typeof feedState>;
 export type RunOutcome =
   | {
       ok: true;
-      matches?: readonly ({ ok: true } | { ok: false; error: string; fixtureCode?: number })[];
-      scores?: { problems: readonly { problem: string; fixtureCode?: number }[] };
+      matches?: readonly ({ ok: true } | { ok: false; error: string; fixtureId?: number })[];
+      scores?: { problems: readonly { problem: string; fixtureId?: number }[] };
       betweenSeasons?: true;
     }
   | { ok: false; error: string };
@@ -50,7 +50,7 @@ export function failedMatchesOf(outcome: RunOutcome): number[] {
   if (!outcome.ok) return [];
   const failed = outcome.matches?.find((match) => !match.ok);
   const about = failed === undefined ? (outcome.scores?.problems ?? []) : [failed];
-  return about.flatMap((each) => ("fixtureCode" in each && each.fixtureCode !== undefined ? [each.fixtureCode] : []));
+  return about.flatMap((each) => ("fixtureId" in each && each.fixtureId !== undefined ? [each.fixtureId] : []));
 }
 
 /** `judgeFeed`'s `owedSince` for a feed that always owes a success. Otherwise it is when the feed

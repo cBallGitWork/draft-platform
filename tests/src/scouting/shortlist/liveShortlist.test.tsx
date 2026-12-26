@@ -44,8 +44,8 @@ test("add and remove ask their mutations with the league and the player", async 
   convex.remove.mockResolvedValue(null);
   expect(await changes().add(A_LEAGUE_ID, 7)).toBeNull();
   expect(await changes().remove(A_LEAGUE_ID, 7)).toBeNull();
-  expect(convex.add).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerCode: 7 });
-  expect(convex.remove).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerCode: 7 });
+  expect(convex.add).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerId: 7 });
+  expect(convex.remove).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerId: 7 });
 });
 
 test("a refusal comes back as the server's words; any other failure is said plainly", async () => {

@@ -36,7 +36,7 @@ import { EMOJI, expectRefused } from "../../support/convex/test.harness";
 
 const RECORDS = mergedHullEverton();
 /** Hull's scorer's own points in the match, at the cell he starts in. */
-const SCORERS_POINTS = sideTotal(RECORDS, HULL_STARTERS.filter((starter) => starter.playerCode === HULL_SCORER));
+const SCORERS_POINTS = sideTotal(RECORDS, HULL_STARTERS.filter((starter) => starter.playerId === HULL_SCORER));
 const OVERRIDDEN = 12.5;
 const REASON = "The feed gave his second goal to an Everton defender";
 const MATCH_NAME = matchWords(HULL_CITY.name, EVERTON_CLUB.name);
@@ -44,9 +44,9 @@ const ANNS_AFTER = inTenths(HULL_POINTS - SCORERS_POINTS + OVERRIDDEN);
 /** A code no feed holds. */
 const NOBODY = 999_999;
 
-type Override = { playerCode?: number; points?: number; reason?: string; fixtureCode?: number };
-const overrides = async ({ t, leagueId }: ScoresLeague, by: string, { playerCode = HULL_SCORER, points = OVERRIDDEN, reason = REASON, fixtureCode = HULL_EVERTON }: Override = {}) =>
-  (await actingAs(t, by)).mutation(api.table.pointsOverrides.override, { leagueId, fixtureCode, playerCode, points, reason });
+type Override = { playerId?: number; points?: number; reason?: string; fixtureId?: number };
+const overrides = async ({ t, leagueId }: ScoresLeague, by: string, { playerId = HULL_SCORER, points = OVERRIDDEN, reason = REASON, fixtureId = HULL_EVERTON }: Override = {}) =>
+  (await actingAs(t, by)).mutation(api.table.pointsOverrides.override, { leagueId, fixtureId, playerId, points, reason });
 
 /** Each team's points in gameweek 6, as the table has them. */
 const tablePoints = async (league: ScoresLeague) =>
@@ -56,7 +56,7 @@ const storedPoints = ({ t }: ScoresLeague) => t.run(async (ctx) => (await ctx.db
 async function annsMatchup(league: ScoresLeague) {
   const { team, opponent } = await annsScoredGame(league);
   if (team.kind !== "team") throw new Error("Ann's side is the league's average");
-  return { team: team.points, opponent: opponent.points, scorer: team.lineup!.starters.find((slot) => slot.playerCode === HULL_SCORER)!.points };
+  return { team: team.points, opponent: opponent.points, scorer: team.lineup!.starters.find((slot) => slot.playerId === HULL_SCORER)!.points };
 }
 const lettersOf = ({ t }: ScoresLeague) => t.run((ctx) => ctx.db.query("letters").collect());
 
@@ -118,7 +118,7 @@ test("a second override of the same man in the same match replaces the first, an
 test("overriding a man whose points don't count moves no total, and the letter says so", async () => {
   const league = await storedLeague();
   // Phillips started but didn't play: Hull's keeper came on for him.
-  await overrides(league, ADMIN, { playerCode: PHILLIPS, points: 3 });
+  await overrides(league, ADMIN, { playerId: PHILLIPS, points: 3 });
 
   expect(await tablePoints(league)).toEqual([
     { teamId: league.annsTeam, points: HULL_POINTS },
@@ -143,16 +143,16 @@ test("an override is refused with a reason when it can't be sound", async () => 
 
   await expectRefused(attempt({ reason: "  " }), overrideRefusals.blankReason);
   await expectRefused(attempt({ reason: "x".repeat(OVERRIDE_REASON_MAX + 1) }), overrideRefusals.reasonTooLong);
-  await expectRefused(attempt({ fixtureCode: NOBODY }), overrideRefusals.noMatch);
-  await expectRefused(attempt({ playerCode: NOBODY }), refusals.noPlayer);
+  await expectRefused(attempt({ fixtureId: NOBODY }), overrideRefusals.noMatch);
+  await expectRefused(attempt({ playerId: NOBODY }), refusals.noPlayer);
   await expectRefused(attempt({ points: 0.05 }), overrideRefusals.notPoints);
   await expectRefused(attempt({ points: Number.POSITIVE_INFINITY }), overrideRefusals.notPoints);
   await expectRefused(attempt({ points: OVERRIDE_POINTS_MOST + 1 }), overrideRefusals.outOfRange);
   await expectRefused(attempt({ points: -OVERRIDE_POINTS_MOST - 1 }), overrideRefusals.outOfRange);
   expect(overrideRefusals.outOfRange).toBe(`An override is from −${OVERRIDE_POINTS_MOST} to ${OVERRIDE_POINTS_MOST} points.`);
   // A man of a club not in the match, and named on neither sheet.
-  await league.t.run((ctx) => ctx.db.insert("players", { code: NOBODY, name: "Elsewhere", fullName: "Elsewhere", clubCode: 1 }));
-  await expectRefused(attempt({ playerCode: NOBODY }), overrideRefusals.notInMatch("Elsewhere"));
+  await league.t.run((ctx) => ctx.db.insert("players", { code: NOBODY, name: "Elsewhere", fullName: "Elsewhere", clubId: 1 }));
+  await expectRefused(attempt({ playerId: NOBODY }), overrideRefusals.notInMatch("Elsewhere"));
   expect(await league.t.run((ctx) => ctx.db.query("pointsOverrides").collect())).toEqual([]);
 });
 
@@ -183,7 +183,7 @@ test("a match still inside its corrections window can be overridden, and the ove
   expect((await annsMatchup(league)).scorer).toBe(OVERRIDDEN);
 
   // The feed takes his goal away: everything but his minutes goes.
-  await fullTimeRecords(league, RECORDS.map((record) => (record.playerCode === HULL_SCORER ? { ...record, stats: { [MINUTES_STAT]: record.stats[MINUTES_STAT] } } : record)));
+  await fullTimeRecords(league, RECORDS.map((record) => (record.playerId === HULL_SCORER ? { ...record, stats: { [MINUTES_STAT]: record.stats[MINUTES_STAT] } } : record)));
   expect(await annsMatchup(league)).toEqual({ team: ANNS_AFTER, opponent: EVERTON_POINTS, scorer: OVERRIDDEN });
   await lockMatch(league);
   await storeLeague(league);
@@ -193,8 +193,8 @@ test("a match still inside its corrections window can be overridden, and the ove
   ]);
 });
 
-const removes = async ({ t, leagueId }: ScoresLeague, by: string, playerCode = HULL_SCORER) =>
-  (await actingAs(t, by)).mutation(api.table.pointsOverrides.removeOverride, { leagueId, fixtureCode: HULL_EVERTON, playerCode });
+const removes = async ({ t, leagueId }: ScoresLeague, by: string, playerId = HULL_SCORER) =>
+  (await actingAs(t, by)).mutation(api.table.pointsOverrides.removeOverride, { leagueId, fixtureId: HULL_EVERTON, playerId });
 
 test("removing an override puts his scored points back everywhere, and the league is told (S14.5)", async () => {
   const league = await storedLeague();
@@ -254,8 +254,8 @@ test("his card shows the override on the match, with why, to anyone in the leagu
   const league = await storedLeague();
   await overrides(league, COMMISSIONER);
 
-  const card = await (await actingAs(league.t, BOB)).query(api.playerCard.playerCard.card, { leagueId: league.leagueId, playerCode: HULL_SCORER, now: Date.now() });
-  expect(card!.matches.map(({ fixtureCode, override }) => ({ fixtureCode, override }))).toEqual([
-    { fixtureCode: HULL_EVERTON, override: { points: OVERRIDDEN, reason: REASON } },
+  const card = await (await actingAs(league.t, BOB)).query(api.playerCard.playerCard.card, { leagueId: league.leagueId, playerId: HULL_SCORER, now: Date.now() });
+  expect(card!.matches.map(({ fixtureId, override }) => ({ fixtureId, override }))).toEqual([
+    { fixtureId: HULL_EVERTON, override: { points: OVERRIDDEN, reason: REASON } },
   ]);
 });

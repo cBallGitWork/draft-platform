@@ -32,7 +32,7 @@ import { BELLOUMI, PHILLIPS } from "../../support/convex/teamPoints.harness";
 
 test("a sub into the empty slot plays its role, and a bench player not on plays none", async () => {
   const league = await scoresLeague();
-  const keepersSlot = HULL_STARTERS.find((starter) => starter.playerCode === PHILLIPS)!;
+  const keepersSlot = HULL_STARTERS.find((starter) => starter.playerId === PHILLIPS)!;
   const [first, given] = everyRoleOf(keepersSlot);
   await giveAnnsStarterRole(league, PHILLIPS, given.key);
   // Full time: Phillips didn't play, so Hull's keeper comes on for him.
@@ -48,7 +48,7 @@ test("a sub into the empty slot plays its role, and a bench player not on plays 
 // run; Saka shows no run". The sub stands in the slot he came on in; the man off keeps his own.
 test("a sub who came on carries the slot he came on in, its lane and label", async () => {
   const league = await scoresLeague();
-  const keepersSlot = HULL_STARTERS.find((starter) => starter.playerCode === PHILLIPS)!;
+  const keepersSlot = HULL_STARTERS.find((starter) => starter.playerId === PHILLIPS)!;
   await fullTimeRecords(league);
 
   const game = await annsScoredGame(league, GAMEWEEK);
@@ -70,10 +70,10 @@ test("a sub who can't play the empty slot's area comes on in his own, on his new
   expect(slotOf(game.team, HULL_BENCH_STRIKER)).toMatchObject({ counts: false, role: null });
 });
 
-/** `playerCode` plays only centre midfield, as his positions are set. */
-const playsOnlyCentreMidfield = ({ t }: ScoresLeague, playerCode: number) =>
+/** `playerId` plays only centre midfield, as his positions are set. */
+const playsOnlyCentreMidfield = ({ t }: ScoresLeague, playerId: number) =>
   t.run(async (ctx) => {
-    const positions = (await ctx.db.query("playerPositions").collect()).find((each) => each.code === playerCode)!;
+    const positions = (await ctx.db.query("playerPositions").collect()).find((each) => each.code === playerId)!;
     await ctx.db.patch("playerPositions", positions._id, { set: ["CM"] });
   });
 
@@ -101,7 +101,7 @@ test("a sub coming on in his own area plays his best-star role at the deadline: 
       leagueId,
       gameweek: GAMEWEEK,
       teamId: annsTeam,
-      bench: [{ playerCode: BELLOUMI, stars: [{ area: "midfield", role: "ballWinner", stars: 2 }, { area: "midfield", role: "attackingEight", stars: 4 }] }],
+      bench: [{ playerId: BELLOUMI, stars: [{ area: "midfield", role: "ballWinner", stars: 2 }, { area: "midfield", role: "attackingEight", stars: 4 }] }],
     });
   });
   await belloumiOnInMidfield(league);
@@ -111,7 +111,7 @@ test("a sub coming on in his own area plays his best-star role at the deadline: 
 
   // After the deadline his stars say ball-winner.
   await t.run((ctx) =>
-    ctx.db.insert("playerRoleStars", { playerCode: BELLOUMI, matches: 3, ratings: [{ area: "midfield", role: "ballWinner", perMatch: 9, stars: 5 }] }),
+    ctx.db.insert("playerRoleStars", { playerId: BELLOUMI, matches: 3, ratings: [{ area: "midfield", role: "ballWinner", perMatch: 9, stars: 5 }] }),
   );
   await lockMatch(league);
   const final = slotOf((await annsScoredGame(league, GAMEWEEK)).team, BELLOUMI);
@@ -126,13 +126,13 @@ test("a player's card and the Squad tab, reading one team, give a sub the same k
   // missed the kept stars would put him on another.
   expect(roleIn({ area: "midfield", lane: "centre" }, undefined)).not.toBe("ballWinner");
   await t.run((ctx) =>
-    ctx.db.insert("deadlineStars", { leagueId, gameweek: GAMEWEEK, teamId: annsTeam, bench: [{ playerCode: BELLOUMI, stars: [{ area: "midfield", role: "ballWinner", stars: 4 }] }] }),
+    ctx.db.insert("deadlineStars", { leagueId, gameweek: GAMEWEEK, teamId: annsTeam, bench: [{ playerId: BELLOUMI, stars: [{ area: "midfield", role: "ballWinner", stars: 4 }] }] }),
   );
   await belloumiOnInMidfield(league);
   await fullTimeRecords(league);
 
   const { squad, every } = await annsSquadAndEvery(league);
 
-  expect([...squad.starters, ...squad.bench].find((slot) => slot.playerCode === BELLOUMI)).toMatchObject({ role: "ballWinner" });
+  expect([...squad.starters, ...squad.bench].find((slot) => slot.playerId === BELLOUMI)).toMatchObject({ role: "ballWinner" });
   expect(squad).toEqual(every);
 });

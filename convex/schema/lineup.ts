@@ -9,7 +9,7 @@ import { cellShape } from "../lineup/pitchShape";
 
 /** A starter and the cell he stands in: lineup.ts's Placement, its cell checked. */
 export const placementShape = cellShape.extend({
-  playerCode: v.number(),
+  playerId: v.number(),
   /** The role he plays (lineup/roles.ts), absent until given: the slot's first (#10). */
   role: v.optional(v.string()),
 });

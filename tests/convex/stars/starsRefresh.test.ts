@@ -41,8 +41,8 @@ beforeEach(() => vi.useFakeTimers());
 
 const STRIKER_ROLES = DEFAULT_ROLES.ST.map((role) => `attack/${role.key}`);
 /** His stars, the same for every striker's role while no role adjustment is in force. */
-async function asOne(t: TestConvex, playerCode: number) {
-  const stars = await starsOf(t, playerCode);
+async function asOne(t: TestConvex, playerId: number) {
+  const stars = await starsOf(t, playerId);
   const values = new Set(STRIKER_ROLES.map((key) => stars.get(key)));
   expect(values.size).toBe(1);
   return [...values][0];
@@ -82,7 +82,7 @@ test("a centre-back is rated for every defence role, against the defence alone",
 test("a match locking with no stars held yet refreshes every player", async () => {
   const t = freshConvex();
   await holdStarsPlayers(t);
-  await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureCode: MATCHES[0] });
+  await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureId: MATCHES[0] });
   await everyJobRuns(t);
   expect(await asOne(t, SCORER.code)).toBe(5);
   expect(await asOne(t, CAMEO.code)).toBe(1);
@@ -96,7 +96,7 @@ test("a later lock works out its own players again and ranks everyone: Blank's f
     await ctx.db.insert("playerMatchStats", lockedRecord(BLANK.code, LATE, { minutes: 90, goals_scored: 5 }));
   });
 
-  await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureCode: LATE });
+  await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureId: LATE });
   await everyJobRuns(t);
 
   // Blank: (2 + 2 + 2 + 22) / 4 = 7 a match, now above Steady's 6.
@@ -143,7 +143,7 @@ test("matches are priced under today's scoring: a role's adjustment in force lif
 
 test(`a refresh of everyone goes a page of ${PLAYERS_PAGE} players at a time`, async () => {
   const t = freshConvex();
-  const many = Array.from({ length: PLAYERS_PAGE + 1 }, (_, index) => ({ code: 3000 + index, name: `P${index}`, fullName: `P${index}`, clubCode: ARSENAL.code, positions: ["ST" as const] }));
+  const many = Array.from({ length: PLAYERS_PAGE + 1 }, (_, index) => ({ code: 3000 + index, name: `P${index}`, fullName: `P${index}`, clubId: ARSENAL.code, positions: ["ST" as const] }));
   await t.run((ctx) => insertPlayers(ctx, many));
 
   await t.mutation(internal.stars.starsRefresh.refreshAll, { cursor: null });
@@ -214,7 +214,7 @@ test("a match with records but no kickoff held is left out, said, and everyone e
   await holdStarsPlayers(t);
   const UNDATED = 509;
   await t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code: UNDATED, gameweek: null, homeClubCode: ARSENAL.code, awayClubCode: ARSENAL.code, kickoff: null });
+    await ctx.db.insert("fixtures", { code: UNDATED, gameweek: null, homeClubId: ARSENAL.code, awayClubId: ARSENAL.code, kickoff: null });
     await ctx.db.insert("playerMatchStats", lockedRecord(SCORER.code, UNDATED, { minutes: 90 }));
   });
 
@@ -237,7 +237,7 @@ test("a player whose record can't be priced keeps the stars he had, said, and th
     await ctx.db.insert("playerMatchStats", lockedRecord(BLANK.code, LATE, { minutes: 90, goals_scored: 5 }));
   });
 
-  await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureCode: LATE });
+  await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureId: LATE });
   await everyJobRuns(t);
 
   expect((await starsRows(t)).get(STEADY.code)?.matches).toBe(before?.matches);
@@ -255,7 +255,7 @@ test("a lock whose records can't be read is said, naming the repair, and leaves 
     for (let index = 0; index <= MATCH_RECORDS_MOST; index += 1) await ctx.db.insert("playerMatchStats", lockedRecord(9000 + index, CROWDED, { minutes: 90 }));
   });
 
-  await expect(t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureCode: CROWDED })).resolves.toBeNull();
+  await expect(t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureId: CROWDED })).resolves.toBeNull();
 
   expect(logged).toHaveBeenCalledWith(expect.stringContaining(`match ${CROWDED}'s players' stars weren't worked out again; run ${REFRESH_COMMAND}`));
   expect(await pendingJobs(t, internal.stars.starsRefresh.rank)).toHaveLength(0);
@@ -264,7 +264,7 @@ test("a lock whose records can't be read is said, naming the repair, and leaves 
 
 test("a refresh of everyone stopped part-way loses no row", async () => {
   const t = freshConvex();
-  const many = Array.from({ length: PLAYERS_PAGE + 1 }, (_, index) => ({ code: 3000 + index, name: `P${index}`, fullName: `P${index}`, clubCode: ARSENAL.code, positions: ["ST" as const] }));
+  const many = Array.from({ length: PLAYERS_PAGE + 1 }, (_, index) => ({ code: 3000 + index, name: `P${index}`, fullName: `P${index}`, clubId: ARSENAL.code, positions: ["ST" as const] }));
   await holdStarsPlayers(t);
   await t.run((ctx) => insertPlayers(ctx, many));
   await refreshEveryone(t);
@@ -302,7 +302,7 @@ describe("S05.67 the admin changing positions has the stars follow at once, neve
 
   test.each([
     ["approving him", (admin: Admin) => admin.mutation(api.positions.playerPositions.approvePlayer, { code: STEADY.code })],
-    ["approving his club", (admin: Admin) => admin.mutation(api.positions.playerPositions.approveClub, { clubCode: ARSENAL.code })],
+    ["approving his club", (admin: Admin) => admin.mutation(api.positions.playerPositions.approveClub, { clubId: ARSENAL.code })],
     ["having starts count at once", (admin: Admin) => admin.mutation(api.positions.positionSettings.setApproveMode, { approveMode: "countAtOnce" })],
   ])("%s rates the position his starts give him", async (_, act) => {
     const t = await rated();
@@ -336,7 +336,7 @@ describe("S05.67 the admin changing positions has the stars follow at once, neve
     await (await asAdmin(t)).mutation(api.positions.playerPositions.setPosition, { code: STEADY.code, position: "CB" });
     await everyJobRuns(t);
 
-    await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureCode: MATCHES[0] });
+    await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureId: MATCHES[0] });
     await everyJobRuns(t);
 
     expect(await asOne(t, SCORER.code)).toBe(5);

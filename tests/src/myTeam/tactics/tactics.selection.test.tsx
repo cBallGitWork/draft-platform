@@ -31,7 +31,7 @@ import { openTactics, TACTICS_GAMEWEEK } from "../../../support/src/tactics.harn
 import { ARRIZABALAGA, HAVERTZ, RAYA, RICE, SALIBA, SAVED, SQUAD, STARTERS, WHITE, member, openPanel, openedPitch, rowOf, type Member } from "../../../support/src/tacticsScreen.harness";
 
 /** The Squad tab's read for Raya and White: his match this gameweek and points (squadTab.harness.ts's rows). */
-const seasonRow = (player: Member, seasonPoints: number | null, last: number | null) => ({ ...SAKA, schedule: [{ ...SAKA.schedule[0], gameweek: TACTICS_GAMEWEEK }], code: player.playerCode, name: player.name, positions: player.positions, seasonPoints, lastGameweekPoints: last });
+const seasonRow = (player: Member, seasonPoints: number | null, last: number | null) => ({ ...SAKA, schedule: [{ ...SAKA.schedule[0], gameweek: TACTICS_GAMEWEEK }], code: player.playerId, name: player.name, positions: player.positions, seasonPoints, lastGameweekPoints: last });
 const TEAM_SQUAD = squadOf([seasonRow(RAYA, 41, 6), seasonRow(WHITE, 12, null)]);
 
 /** Saliba 4.5 stars for the role he plays, White 4 as a defensive full-back, Rice too few matches
@@ -136,15 +136,15 @@ describe("the bench's best role", () => {
 
 describe("where a player stands, for his panel", () => {
   it("is his slot, his place on the bench, or nowhere", () => {
-    const draft = { starters: STARTERS, bench: [ARRIZABALAGA.playerCode, WHITE.playerCode] };
-    expect(placeOf(draft, RAYA.playerCode)).toEqual({ starter: STARTERS[0], formation: STARTERS });
-    expect(placeOf(draft, WHITE.playerCode)).toEqual({ benchIndex: 1, benchLast: 1 });
+    const draft = { starters: STARTERS, bench: [ARRIZABALAGA.playerId, WHITE.playerId] };
+    expect(placeOf(draft, RAYA.playerId)).toEqual({ starter: STARTERS[0], formation: STARTERS });
+    expect(placeOf(draft, WHITE.playerId)).toEqual({ benchIndex: 1, benchLast: 1 });
     expect(placeOf(draft, 99)).toBeNull();
   });
 });
 
 describe("the Formation keys", () => {
-  const ELEVEN = FIRST_RULES.presets[6].cells.map((cell, index) => ({ playerCode: index + 1, ...cell }));
+  const ELEVEN = FIRST_RULES.presets[6].cells.map((cell, index) => ({ playerId: index + 1, ...cell }));
 
   it("name the preset the eleven stand in, cell for cell, and none for a shape that is no preset", () => {
     expect(presetInUse({ starters: ELEVEN, bench: [] }, FIRST_RULES.presets)?.name).toBe(FIRST_RULES.presets[6].name);
@@ -159,7 +159,7 @@ describe("the Formation keys", () => {
   });
 
   it("press in the one the eleven stand in, which heads the pitch", async () => {
-    const squad = ELEVEN.map(({ playerCode, area }) => member(playerCode, `Player ${playerCode}`, area === "goalkeeper" ? ["GK"] : area === "defence" ? ["CB", "FB"] : area === "attack" ? ["ST"] : ["CDM", "CM", "WB"]));
+    const squad = ELEVEN.map(({ playerId, area }) => member(playerId, `Player ${playerId}`, area === "goalkeeper" ? ["GK"] : area === "defence" ? ["CB", "FB"] : area === "attack" ? ["ST"] : ["CDM", "CM", "WB"]));
     await openedPitch({ tactics: openTactics({ squad, lineup: { ...SAVED.lineup, starters: ELEVEN, bench: [] } }) });
     const name = FIRST_RULES.presets[6].name;
     expect((within(screen.getByRole("radiogroup", { name: presetLabel })).getByRole("radio", { name }) as HTMLInputElement).checked).toBe(true);

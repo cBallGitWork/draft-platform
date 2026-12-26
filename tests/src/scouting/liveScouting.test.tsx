@@ -25,7 +25,7 @@ vi.mock("convex/react", async () =>
   }),
 );
 
-const filters: PlayersFilters = { availability: "freeAgents", position: "CB", clubCode: 3 };
+const filters: PlayersFilters = { availability: "freeAgents", position: "CB", clubId: 3 };
 const sort: PlayersSort = { by: "club", descending: true };
 
 const stat = "goals_scored";
@@ -34,7 +34,7 @@ test("it asks scouting/playersList:list with the league, the club and the shown 
   const list = { clubs: [], players: [] };
   convex.list.mockReturnValue(list);
   expect(renderHook(() => liveScouting.usePlayersList(A_LEAGUE_ID, filters, sort, stat)).result.current).toEqual(list);
-  expect(convex.list).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, clubCode: 3, stat });
+  expect(convex.list).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, clubId: 3, stat });
 });
 
 test("it is undefined while loading", () => {
@@ -44,17 +44,17 @@ test("it is undefined while loading", () => {
 
 test("it keeps the players the filters keep, in the sort's order, and a new sort or filter asks the server the same", () => {
   convex.list.mockClear().mockReturnValue({ clubs: [], players: [SAKA, RICE, PALMER] });
-  const ask = { leagueId: A_LEAGUE_ID, clubCode: null, stat: null };
+  const ask = { leagueId: A_LEAGUE_ID, clubId: null, stat: null };
   const { result, rerender } = renderHook(({ filters, sort }: { filters: PlayersFilters; sort: PlayersSort }) => liveScouting.usePlayersList(A_LEAGUE_ID, filters, sort, null), {
-    initialProps: { filters: { availability: "all", position: null, clubCode: null }, sort: { by: "name", descending: false } },
+    initialProps: { filters: { availability: "all", position: null, clubId: null }, sort: { by: "name", descending: false } },
   });
   expect(result.current!.players.map(({ name }) => name)).toEqual(["Palmer", "Rice", "Saka"]);
-  rerender({ filters: { availability: "owned", position: null, clubCode: null }, sort: { by: "club", descending: true } });
+  rerender({ filters: { availability: "owned", position: null, clubId: null }, sort: { by: "club", descending: true } });
   expect(result.current!.players.map(({ name }) => name)).toEqual(["Palmer", "Saka"]);
   for (const [asked] of convex.list.mock.calls) expect(asked).toEqual(ask);
 });
 
-const onWaivers = { availability: "onWaivers", position: null, clubCode: null } as const;
+const onWaivers = { availability: "onWaivers", position: null, clubId: null } as const;
 
 test("a player on waivers gets the run that can first take him, judged at the minute from waivers/waiverClock:clockOf asked for the hour, so the list isn't asked again (S08.14)", () => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
@@ -108,8 +108,8 @@ describe("the selected player's per-90 figures", () => {
     { code: SECOND, area: "midfield", totals: { minutes: 900, goals_scored: 10 } },
     { code: BARELY_PLAYED, area: null, totals: { minutes: 90, goals_scored: 1 } },
   ];
-  const per90Of = (playerCode: number) =>
-    renderHook(({ code }: { code: number }) => liveScouting.usePer90(A_LEAGUE_ID, code, null, "last4"), { initialProps: { code: playerCode } });
+  const per90Of = (playerId: number) =>
+    renderHook(({ code }: { code: number }) => liveScouting.usePer90(A_LEAGUE_ID, code, null, "last4"), { initialProps: { code: playerId } });
   const GOALS = { stat: "goals_scored" };
 
   beforeEach(() => {
@@ -129,7 +129,7 @@ describe("the selected player's per-90 figures", () => {
 
   test("of a player too few minutes to be ranked, or with none, ask for his area alone, and load until it comes", () => {
     const { result, rerender } = per90Of(BARELY_PLAYED);
-    expect(convex.areaOf).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerCode: BARELY_PLAYED });
+    expect(convex.areaOf).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerId: BARELY_PLAYED });
     expect(result.current).toMatchObject({ area: "defence", ranked: false });
     rerender({ code: NEVER_PLAYED });
     expect(result.current).toMatchObject({ area: "defence", ranked: false });
@@ -148,7 +148,7 @@ describe("the selected player's per-90 figures", () => {
     convex.everyone.mockReturnValue(undefined);
     const { result, rerender } = per90Of(BARELY_PLAYED);
     expect(result.current).toBeUndefined();
-    expect(convex.areaOf).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerCode: BARELY_PLAYED });
+    expect(convex.areaOf).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerId: BARELY_PLAYED });
     convex.everyone.mockReturnValue(everyone);
     rerender({ code: BARELY_PLAYED });
     expect(result.current).toMatchObject({ area: "defence", ranked: false });
@@ -159,8 +159,8 @@ test("what stands beside the list is asked for the hour, never the minute, and a
   const at = (minutes: number) => WEDNESDAY_NOON + minutes * MINUTE_MS;
   const nextFixtures = [{ gameweek: 1, kickoff: at(30) }, { gameweek: 2, kickoff: at(600) }];
   const season = { startYear: 2026, latest: null };
-  convex.clubs.mockReturnValue({ season, clubs: [{ clubCode: 3, nextFixtures }] });
-  convex.flagged.mockReturnValue([{ playerCode: 7, availability: "out", availabilityReason: "Knee" }]);
+  convex.clubs.mockReturnValue({ season, clubs: [{ clubId: 3, nextFixtures }] });
+  convex.flagged.mockReturnValue([{ playerId: 7, availability: "out", availabilityReason: "Knee" }]);
   const { result, rerender } = renderHook(({ now }: { now: number }) => liveScouting.useBesideList(A_LEAGUE_ID, now), { initialProps: { now: at(29) } });
   expect(result.current.nextFixtures!.get(3)).toEqual(nextFixtures);
   expect(result.current.flags).toEqual(new Map([[7, { availability: "out", availabilityReason: "Knee" }]]));

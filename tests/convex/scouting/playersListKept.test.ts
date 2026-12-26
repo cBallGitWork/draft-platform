@@ -18,13 +18,13 @@ beforeEach(async () => {
   ({ t, leagueId, teams } = await scoutingLeague([SAKA, RICE, PALMER]));
   await t.run(async (ctx) => {
     await insertDroppedPlayer(ctx, GONE, Date.now());
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerCode: SAKA.code });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: SAKA.code });
   });
 });
 
 /** The list as Ann reads it for one club (null for every club), keeping the player with `keep` when given. */
-const listAs = async (clubCode: number | null, keep?: number) =>
-  serverList(await actingAs(t, ANN), { leagueId, clubCode, stat: null, keep });
+const listAs = async (clubId: number | null, keep?: number) =>
+  serverList(await actingAs(t, ANN), { leagueId, clubId, stat: null, keep });
 const rowIn = async (code: number) => (await listAs(null)).players.find((player) => player.code === code);
 
 test("none is asked: there is no kept row", async () => {
@@ -37,7 +37,7 @@ test("one at the chosen club is his row in the list", async () => {
 });
 
 test("one picked up comes back with his new owner", async () => {
-  await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerCode: RICE.code }));
+  await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: RICE.code }));
   const { kept } = await listAs(ARSENAL.code, RICE.code);
   expect(kept?.ownerTeamName).toBe(await teamName(t, teams[0]));
 });

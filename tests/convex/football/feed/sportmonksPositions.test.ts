@@ -9,7 +9,7 @@ import { LINEUPS, sportmonksLineupsMatch } from "../../../support/recorded/sport
 
 const positionsIn = (team: readonly number[]) => {
   const starts = matchStarts(sportmonksLineupsMatch());
-  return team.map((player) => startPosition(starts.find((each) => each.playerCode === player)!.start));
+  return team.map((player) => startPosition(starts.find((each) => each.playerId === player)!.start));
 };
 
 test("a 4-3-3's three midfielders are CM, its wide forwards W", () => {
@@ -21,7 +21,7 @@ test("a 4-2-3-1's two deepest midfielders are CDM, the one behind the striker CA
 });
 
 test("only the starters start: the bench gives no start", () => {
-  const starters = matchStarts(sportmonksLineupsMatch()).map((each) => each.playerCode);
+  const starters = matchStarts(sportmonksLineupsMatch()).map((each) => each.playerId);
   expect(starters).toHaveLength(22);
   expect(starters).not.toContain(LINEUPS.celticBench);
   expect(starters).not.toContain(LINEUPS.rangersBench);
@@ -30,8 +30,8 @@ test("only the starters start: the bench gives no start", () => {
 test("a start keeps its match, kickoff, formation place and detailed position", () => {
   const [keeper] = matchStarts(sportmonksLineupsMatch());
   expect(keeper).toEqual({
-    playerCode: LINEUPS.celtic433[0],
-    start: { fixtureCode: LINEUPS.match, kickoff: Date.parse("2025-09-01T11:30:00Z"), formation: "4-3-3", line: 0, place: 0, detailedPosition: "Goalkeeper" },
+    playerId: LINEUPS.celtic433[0],
+    start: { fixtureId: LINEUPS.match, kickoff: Date.parse("2025-09-01T11:30:00Z"), formation: "4-3-3", line: 0, place: 0, detailedPosition: "Goalkeeper" },
   });
 });
 
@@ -39,7 +39,7 @@ test("a side with no formation places its men by their detailed position, where 
   const match = sportmonksLineupsMatch();
   match.formations = [];
   const starts = matchStarts(match);
-  const of = (player: number) => startPosition(starts.find((each) => each.playerCode === player)!.start);
+  const of = (player: number) => startPosition(starts.find((each) => each.playerId === player)!.start);
   expect(of(LINEUPS.celtic433[1])).toBe("FB");
   expect(of(LINEUPS.rangers4231[5])).toBe("CDM");
 });
@@ -54,9 +54,9 @@ test("each row of the formation table reads the same from either flank, so Sport
   for (const lines of Object.values(FORMATION_PLACES)) for (const line of lines) expect([...line].reverse()).toEqual(line);
 });
 
-const start = (fixtureCode: number, formation: string | null, line: number | null, place: number | null, detailedPosition: string | null = null): Start => ({
-  fixtureCode,
-  kickoff: fixtureCode,
+const start = (fixtureId: number, formation: string | null, line: number | null, place: number | null, detailedPosition: string | null = null): Start => ({
+  fixtureId,
+  kickoff: fixtureId,
  
   formation,
   line,

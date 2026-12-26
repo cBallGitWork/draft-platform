@@ -93,8 +93,8 @@ Tactics pitch are built with no package, and components, motion, forms and chart
 - Players, clubs and matches are keyed on Sportmonks' ids, named `playerId`, `clubId` and
   `fixtureId`, with no FPL code kept: a fresh start empties every table holding one and reloads
   from Sportmonks, past seasons too (spec/20 S20.39 to S20.44; Craig, 12 Dec 2026). It must run on a
-  deployment before this code does, as the code reads no other feed. Until the fields are renamed,
-  each key keeps FPL's name for it (`code`, `playerCode`, `clubCode`, `fixtureCode`).
+  deployment before this code does, as the code reads no other feed. A row pointing at a player, club or match
+  names it `playerId`, `clubId` or `fixtureId` (S20.43); the football tables' own key is still `code` (#3719).
 - Every football row (`clubs`, `players`, `fixtures`, `rounds`, `matchScores`), league, round
   table (`gameweekStarts`, `gameweekKickoffs`, `roundStarts`, `matchMoves`), match record
   (`playerMatchStats`) and match's place in the stats window (`matchStatsStatus`) carries its `competition`, Sportmonks' league id (`competition` in `convex/schema/footballData.ts`;
@@ -328,7 +328,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
 - The league each person used last is a row in `lastLeagues`, by email, not in the browser, so
   the app opens it on any device they sign in on (#76).
 - Squads (#122): a `squadPlayers` row (league, team, FPL `code`) for each player on a team, one
-  team per player per league (index `by_leagueId_and_playerCode`). Assigning, moving and
+  team per player per league (index `by_leagueId_and_playerId`). Assigning, moving and
   releasing a player are filed as `leagueEvents` for Mail, and so is a draft pick, as an
   assignment; each pick is also a `draftPicks` row (league, pick number, team, `code`), and the
   draft's row in `drafts` (#1089, one a league at most) keeps the squad rules its picks follow

@@ -33,12 +33,12 @@ export const liveTactics: TacticsSeam = {
   useFormationDescriptions: () => useQuery(api.guide.guide.formationDescriptions, {}),
   // By the hour too (#2008): the card's roles and last season's prices turn when a scoring version
   // takes effect, so the hour's cards are picked from at the minute, the last held at the hour's turn.
-  useRoleCard: function useRoleCard(leagueId, playerCode, cell, formation, now) {
+  useRoleCard: function useRoleCard(leagueId, playerId, cell, formation, now) {
     const cells = formation.map(({ area, lane }) => ({ area, lane }));
-    const loaded = useQuery(api.lineup.roleCard.forSlot, { leagueId, playerCode, cell, formation: cells, hour: clockHourOf(now) });
-    return useLastLoaded(loaded && answerAt(loaded, now)?.card, JSON.stringify([leagueId, playerCode, cell, cells]));
+    const loaded = useQuery(api.lineup.roleCard.forSlot, { leagueId, playerId, cell, formation: cells, hour: clockHourOf(now) });
+    return useLastLoaded(loaded && answerAt(loaded, now)?.card, JSON.stringify([leagueId, playerId, cell, cells]));
   },
-  useRoleSeason: (leagueId, playerCode, area) => useQuery(api.lineup.roleSeason.inArea, { leagueId, playerCode, area }),
+  useRoleSeason: (leagueId, playerId, area) => useQuery(api.lineup.roleSeason.inArea, { leagueId, playerId, area }),
   usePlanChanges: () => {
     const save = useMutation(api.lineup.savedPlans.save);
     const remove = useMutation(api.lineup.savedPlans.remove);

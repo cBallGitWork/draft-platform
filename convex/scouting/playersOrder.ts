@@ -42,7 +42,7 @@ export function listOf<Row extends OrderedRow>(players: readonly Row[], filters:
     (player) =>
       keptByHolder(filters.availability, player) &&
       (filters.position === null || player.positions.includes(filters.position)) &&
-      (filters.clubCode === null || player.club.code === filters.clubCode),
+      (filters.clubId === null || player.club.code === filters.clubId),
   );
   return sortedPlayers(kept, sort);
 }

@@ -39,19 +39,19 @@ export function fakePlayerCard({ cards = [], loading = false, shortlist, scouts,
   const answer = () => Promise.resolve(waiverRefusal);
   const heldActions = serverStore(actions);
   /** Changes the manager's bids on a player on waivers. */
-  const changeBids = (playerCode: number, change: (bids: Claim["bids"], squad: Claim["squad"]) => Claim["bids"]) => {
-    const action = heldActions.get().get(playerCode);
-    if (action?.kind === "claim") heldActions.set(new Map([...heldActions.get(), [playerCode, { ...action, bids: change(action.bids, action.squad) }]]));
+  const changeBids = (playerId: number, change: (bids: Claim["bids"], squad: Claim["squad"]) => Claim["bids"]) => {
+    const action = heldActions.get().get(playerId);
+    if (action?.kind === "claim") heldActions.set(new Map([...heldActions.get(), [playerId, { ...action, bids: change(action.bids, action.squad) }]]));
   };
   const waiverChanges = {
     drop: vi.fn<WaiverChanges["drop"]>(answer),
     // As the server does: the card's action then holds the bid, until it is withdrawn.
-    claim: vi.fn<WaiverChanges["claim"]>((_leagueId, playerCode, dropCode) => {
-      if (waiverRefusal === null) changeBids(playerCode, (bids, squad) => [...bids, { claimId: A_CLAIM_ID, dropName: squad.find((held) => held.playerCode === dropCode)?.playerName ?? null }]);
+    claim: vi.fn<WaiverChanges["claim"]>((_leagueId, playerId, dropCode) => {
+      if (waiverRefusal === null) changeBids(playerId, (bids, squad) => [...bids, { claimId: A_CLAIM_ID, dropName: squad.find((held) => held.playerId === dropCode)?.playerName ?? null }]);
       return answer();
     }),
     withdraw: vi.fn<WaiverChanges["withdraw"]>((_leagueId, claimId) => {
-      if (waiverRefusal === null) for (const playerCode of heldActions.get().keys()) changeBids(playerCode, (bids) => bids.filter((bid) => bid.claimId !== claimId));
+      if (waiverRefusal === null) for (const playerId of heldActions.get().keys()) changeBids(playerId, (bids) => bids.filter((bid) => bid.claimId !== claimId));
       return answer();
     }),
     pickUp: vi.fn<WaiverChanges["pickUp"]>(answer),
@@ -64,16 +64,16 @@ export function fakePlayerCard({ cards = [], loading = false, shortlist, scouts,
     useRemoveOverride: () => removeOverride,
     waiverChanges,
     useWaiverChanges: () => waiverChanges,
-    useCardAction: (_leagueId: unknown, playerCode: number): CardAction => heldActions.use((held) => held.get(playerCode) ?? NO_ACTION),
+    useCardAction: (_leagueId: unknown, playerId: number): CardAction => heldActions.use((held) => held.get(playerId) ?? NO_ACTION),
     /** The waiver actions change while a card is open, as when a player is dropped in another tab. */
     showActions: heldActions.set,
-    useReleased: (_leagueId: unknown, playerCode: number): Released | null => released.get(playerCode) ?? null,
-    usePositionRank: vi.fn<PlayerCardSeam["usePositionRank"]>((_leagueId, playerCode, position) => ranks.get(`${playerCode} ${position}`)),
-    useRuledGoals: vi.fn<PlayerCardSeam["useRuledGoals"]>((_leagueId, _playerCode, fixtureCode) => ruledGoals.get(fixtureCode) ?? []),
+    useReleased: (_leagueId: unknown, playerId: number): Released | null => released.get(playerId) ?? null,
+    usePositionRank: vi.fn<PlayerCardSeam["usePositionRank"]>((_leagueId, playerId, position) => ranks.get(`${playerId} ${position}`)),
+    useRuledGoals: vi.fn<PlayerCardSeam["useRuledGoals"]>((_leagueId, _playerId, fixtureId) => ruledGoals.get(fixtureId) ?? []),
     ...fakeShortlist(shortlist),
     ...fakeScouts(scouts),
-    usePlayerCard: vi.fn<PlayerCardSeam["usePlayerCard"]>((_leagueId, playerCode) =>
-      loading ? undefined : (cards.find((card) => card.code === playerCode) ?? null),
+    usePlayerCard: vi.fn<PlayerCardSeam["usePlayerCard"]>((_leagueId, playerId) =>
+      loading ? undefined : (cards.find((card) => card.code === playerId) ?? null),
     ),
   };
 }

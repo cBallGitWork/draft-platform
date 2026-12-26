@@ -35,7 +35,7 @@ beforeEach(async () => {
   await holdSquad(t, leagueId, annsTeam);
   await (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: { starters: [...FOUR_FOUR_TWO.starters], bench: [...FOUR_FOUR_TWO.bench] } });
   const ratings = [RATED, UNSURE_RATING].map((rating) => ({ ...rating, perMatch: 5 }));
-  await t.run((ctx) => ctx.db.insert("playerRoleStars", { playerCode: FIRST_ON, matches: 3, ratings }));
+  await t.run((ctx) => ctx.db.insert("playerRoleStars", { playerId: FIRST_ON, matches: 3, ratings }));
 });
 
 /** What auto-subs read for gameweek NEXT: each team's bench players' kept stars. */
@@ -78,9 +78,9 @@ test("each man the lineup names is kept with his club and positions at the deadl
   await t.mutation(internal.stars.deadlineStars.storeLeague, { leagueId, gameweek: NEXT });
 
   const players = new Map(await t.run(async (ctx) => [...(await keptAtDeadline(ctx, leagueId, NEXT, annsTeam)).get(annsTeam)!.players]));
-  expect([...players.keys()]).toEqual([...FOUR_FOUR_TWO.starters.map(({ playerCode }) => playerCode), ...FOUR_FOUR_TWO.bench]);
+  expect([...players.keys()]).toEqual([...FOUR_FOUR_TWO.starters.map(({ playerId }) => playerId), ...FOUR_FOUR_TWO.bench]);
   const firstOn = await t.run(async (ctx) => (await ctx.db.query("players").collect()).find((each) => each.code === FIRST_ON) ?? null);
-  expect(players.get(FIRST_ON)).toMatchObject({ clubCode: firstOn?.clubCode ?? null });
+  expect(players.get(FIRST_ON)).toMatchObject({ clubId: firstOn?.clubId ?? null });
   expect(players.get(FIRST_ON)!.positions).not.toHaveLength(0);
 });
 
@@ -88,7 +88,7 @@ test("kept once: stars changed after the deadline don't reach a second keeping",
   await passNextDeadline(t);
   await t.mutation(internal.stars.deadlineStars.storeLeague, { leagueId, gameweek: NEXT });
   await t.run(async (ctx) => {
-    const row = (await ctx.db.query("playerRoleStars").withIndex("by_playerCode", (q) => q.eq("playerCode", FIRST_ON)).unique())!;
+    const row = (await ctx.db.query("playerRoleStars").withIndex("by_playerId", (q) => q.eq("playerId", FIRST_ON)).unique())!;
     await ctx.db.patch("playerRoleStars", row._id, { ratings: [{ ...RATED, stars: 1, perMatch: 1 }] });
   });
 
@@ -101,7 +101,7 @@ test("a keeping that fails is logged, keeps none, and the next try keeps the ben
   const consoleError = silenceConsoleError();
   await passNextDeadline(t);
   // A second stored row for one bench player: reading his stars throws, as any bad row would.
-  const twin = await t.run((ctx) => ctx.db.insert("playerRoleStars", { playerCode: FIRST_ON, matches: 3, ratings: [] }));
+  const twin = await t.run((ctx) => ctx.db.insert("playerRoleStars", { playerId: FIRST_ON, matches: 3, ratings: [] }));
 
   await t.mutation(internal.stars.deadlineStars.storeLeague, { leagueId, gameweek: NEXT });
 
@@ -223,7 +223,7 @@ async function playMatches(firstCode: number, count: number, kickoff: number, fi
     for (let index = 0; index < count; index++) {
       const code = firstCode + index;
       const at = kickoff + index * HOUR_MS;
-      await ctx.db.insert("fixtures", { code, gameweek: NEXT, homeClubCode: 1, awayClubCode: 2, kickoff: at });
+      await ctx.db.insert("fixtures", { code, gameweek: NEXT, homeClubId: 1, awayClubId: 2, kickoff: at });
       await insertLockedStatus(ctx, code, at + HOUR_MS);
       await ctx.db.insert("playerMatchStats", lockedRecord(FIRST_ON, code, firstOn));
       await ctx.db.insert("playerMatchStats", lockedRecord(RIVAL, code, rival));
@@ -269,6 +269,6 @@ test("S05.66: a rebuild that finds the stars kept keeps no second copy", async (
 // the answer.
 test("a bench is kept with its rated stars, and with none where the league shows no stars", () => {
   const stars = new Map([[FIRST_ON, [RATED, UNSURE_RATING]]]);
-  expect(keptBench([FIRST_ON], stars, { showsStars: true })).toEqual([{ playerCode: FIRST_ON, stars: [RATED] }]);
-  expect(keptBench([FIRST_ON], new Map(), { showsStars: false })).toEqual([{ playerCode: FIRST_ON, stars: [] }]);
+  expect(keptBench([FIRST_ON], stars, { showsStars: true })).toEqual([{ playerId: FIRST_ON, stars: [RATED] }]);
+  expect(keptBench([FIRST_ON], new Map(), { showsStars: false })).toEqual([{ playerId: FIRST_ON, stars: [] }]);
 });

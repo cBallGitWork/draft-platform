@@ -54,7 +54,7 @@ export async function afterPlayersDropped(ctx: MutationCtx, dropped: readonly nu
   await keepScoutingPlayers(ctx, dropped);
   if (dropped.length === 0) return;
   for (const league of await everyLeague(ctx, "so some would keep claims and trades for players who have left")) {
-    await ctx.scheduler.runAfter(0, internal.football.matches.afterFootballSync.playersLeftIn, { leagueId: league._id, playerCodes: [...dropped] });
+    await ctx.scheduler.runAfter(0, internal.football.matches.afterFootballSync.playersLeftIn, { leagueId: league._id, playerIds: [...dropped] });
   }
 }
 
@@ -64,12 +64,12 @@ export async function afterPlayersDropped(ctx: MutationCtx, dropped: readonly nu
  *  auto-pick skips him (S04.25), so nothing is done to it here. A league deleted or frozen for
  *  deletion since is left alone, as its claims and offers are (#1493). */
 export const playersLeftIn = internalMutation({
-  args: { leagueId: v.id("leagues"), playerCodes: v.array(v.number()) },
+  args: { leagueId: v.id("leagues"), playerIds: v.array(v.number()) },
   returns: v.null(),
-  handler: async (ctx, { leagueId, playerCodes }) => {
+  handler: async (ctx, { leagueId, playerIds }) => {
     const league = await ctx.db.get("leagues", leagueId);
     if (league === null || !leagueOpens(league)) return null;
-    const left = new Set(playerCodes);
+    const left = new Set(playerIds);
     await withdrawClaimsForLeavers(ctx, league, left);
     await cancelOffersHoldingLeavers(ctx, leagueId, left);
     return null;

@@ -29,17 +29,17 @@ export const noDraft = (t: TestConvex, leagueId: Id<"leagues">) =>
     if (draft !== null) await ctx.db.delete("drafts", draft._id);
   });
 
-/** `email` drops `playerCode` from his squad (../../../convex/waivers/waivers.ts). */
-export const dropPlayer = async (t: TestConvex, leagueId: Id<"leagues">, email: string, playerCode: number) =>
-  (await actingAs(t, email)).mutation(api.waivers.waivers.drop, { leagueId, playerCode });
+/** `email` drops `playerId` from his squad (../../../convex/waivers/waivers.ts). */
+export const dropPlayer = async (t: TestConvex, leagueId: Id<"leagues">, email: string, playerId: number) =>
+  (await actingAs(t, email)).mutation(api.waivers.waivers.drop, { leagueId, playerId });
 
-/** `email` picks up the free agent `playerCode`, `dropCode` going for him if anyone. */
-export const pickUpPlayer = async (t: TestConvex, leagueId: Id<"leagues">, email: string, playerCode: number, dropCode: number | null = null) =>
-  (await actingAs(t, email)).mutation(api.waivers.freeAgents.pickUp, { leagueId, playerCode, dropCode });
+/** `email` picks up the free agent `playerId`, `dropCode` going for him if anyone. */
+export const pickUpPlayer = async (t: TestConvex, leagueId: Id<"leagues">, email: string, playerId: number, dropCode: number | null = null) =>
+  (await actingAs(t, email)).mutation(api.waivers.freeAgents.pickUp, { leagueId, playerId, dropCode });
 
 /** The player's waiver state in the league, as `email` reads it. */
-export const waiverStateOf = async (t: TestConvex, leagueId: Id<"leagues">, playerCode: number, email = BOB) =>
-  (await actingAs(t, email)).query(api.waivers.waivers.stateOf, { leagueId, playerCode });
+export const waiverStateOf = async (t: TestConvex, leagueId: Id<"leagues">, playerId: number, email = BOB) =>
+  (await actingAs(t, email)).query(api.waivers.waivers.stateOf, { leagueId, playerId });
 
 /** Held to Convex's own limits with `atConvexLimits` (freshConvex). */
 export async function waiverLeague(atConvexLimits = false) {
@@ -87,17 +87,17 @@ export async function waiverLeague(atConvexLimits = false) {
     /** `codes` on waivers, a run able to take them from `from` (now unless given). */
     onWaivers: (codes: readonly number[], from = Date.now()) =>
       t.run(async (ctx) => {
-        for (const playerCode of codes) await ctx.db.insert("waiverPlayers", { leagueId, playerCode, claimableFrom: from });
+        for (const playerId of codes) await ctx.db.insert("waiverPlayers", { leagueId, playerId, claimableFrom: from });
       }),
-    claim: async (email: string, playerCode: number, dropCode: number | null = null) =>
-      (await actingAs(t, email)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerCode, dropCode }),
+    claim: async (email: string, playerId: number, dropCode: number | null = null) =>
+      (await actingAs(t, email)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId, dropCode }),
     /** `email`'s pending claims, as at `now` (the test's clock unless given). */
     pending: async (email: string, now = Date.now()) => pendingClaimsOf(await actingAs(t, email), leagueId, now),
-    stateOf: (playerCode: number) => waiverStateOf(t, leagueId, playerCode),
-    drop: (email: string, playerCode: number) => dropPlayer(t, leagueId, email, playerCode),
-    pickUp: (email: string, playerCode: number, dropCode: number | null = null) => pickUpPlayer(t, leagueId, email, playerCode, dropCode),
+    stateOf: (playerId: number) => waiverStateOf(t, leagueId, playerId),
+    drop: (email: string, playerId: number) => dropPlayer(t, leagueId, email, playerId),
+    pickUp: (email: string, playerId: number, dropCode: number | null = null) => pickUpPlayer(t, leagueId, email, playerId, dropCode),
     squadCodes: (teamId: Id<"teams">) =>
-      t.run(async (ctx) => (await ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", teamId)).collect()).map(({ playerCode }) => playerCode)),
+      t.run(async (ctx) => (await ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", teamId)).collect()).map(({ playerId }) => playerId)),
     lettersTo: (email: string) => lettersTo(t, email),
     /** A minute on, then the league's waivers run for now, as the cron starts them. The clock is
      *  set, never advanced, so no scheduled timer fires. */

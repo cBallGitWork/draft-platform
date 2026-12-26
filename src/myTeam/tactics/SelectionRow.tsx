@@ -36,7 +36,7 @@ export const spanOnAPhone = ({ shown, deskOnly }: TableColumns) => shown.length 
 export type SeasonOf = ReadonlyMap<number, SquadRow> | undefined;
 /** His row on it: undefined while it loads, null where he has none (one the football sync doesn't
  *  hold). */
-export const seasonRowIn = (season: SeasonOf, playerCode: number) => season?.get(playerCode) ?? (season === undefined ? undefined : null);
+export const seasonRowIn = (season: SeasonOf, playerId: number) => season?.get(playerId) ?? (season === undefined ? undefined : null);
 
 /** His club's matches in the gameweek being picked for, any with no kickoff time too: two in a
  *  double gameweek, none in a blank one (spec/05 What the pitch shows, `S05.63`). */
@@ -75,23 +75,23 @@ export function SelectionRow({
   moving: Moving;
   /** Whether the player picked up is on the bench. */
   pickedOnBench: boolean;
-  onBenchAt(playerCode: number, index: number): void;
+  onBenchAt(playerId: number, index: number): void;
   children?: ReactNode;
 }) {
   const { picked } = moving;
-  const shown = moving.selected === player.playerCode || picked?.playerCode === player.playerCode;
-  const swapsWith = (moving.reach?.players.includes(player.playerCode) ?? false) && picked !== null;
+  const shown = moving.selected === player.playerId || picked?.playerId === player.playerId;
+  const swapsWith = (moving.reach?.players.includes(player.playerId) ?? false) && picked !== null;
   const drop = () => {
-    if (picked !== null && pickedOnBench && benchIndex !== null) onBenchAt(picked.playerCode, benchIndex);
-    else moving.onDrop({ playerCode: player.playerCode });
+    if (picked !== null && pickedOnBench && benchIndex !== null) onBenchAt(picked.playerId, benchIndex);
+    else moving.onDrop({ playerId: player.playerId });
   };
   const cellClasses = (column: Column) => cellClassesIn(columns, column);
   return (
     <tr
       draggable
-      onDragStart={(event) => startDrag(event, player.playerCode, moving)}
+      onDragStart={(event) => startDrag(event, player.playerId, moving)}
       onDragEnd={moving.onDragEnd}
-      {...dropTarget(picked !== null && picked.playerCode !== player.playerCode, drop)}
+      {...dropTarget(picked !== null && picked.playerId !== player.playerId, drop)}
       aria-current={shown || undefined}
       className={`border-t border-panel-rule aria-current:bg-row-picked aria-current:shadow-current-edge lg:h-row ${swapsWith ? "outline-2 -outline-offset-2 outline-dashed outline-pitch-line" : ""}`}
     >
@@ -111,10 +111,10 @@ export function SelectionRow({
       <th scope="row" className={`${cellClasses("player")} font-normal whitespace-nowrap`}>
         <button
           type="button"
-          {...(benchIndex !== null ? markOf("player", player.playerCode) : {})}
-          aria-pressed={swapsWith ? undefined : moving.selected === player.playerCode}
+          {...(benchIndex !== null ? markOf("player", player.playerId) : {})}
+          aria-pressed={swapsWith ? undefined : moving.selected === player.playerId}
           aria-label={swapsWith ? swapInTableLabel(picked.name, player.name) : undefined}
-          onClick={() => (swapsWith ? moving.onSwap(player.playerCode) : moving.onSelect(player.playerCode))}
+          onClick={() => (swapsWith ? moving.onSwap(player.playerId) : moving.onSelect(player.playerId))}
           className={`inline-flex min-h-tap min-w-tap items-center text-lead font-semibold lg:min-h-0 lg:min-w-0 ${player.unheld ? "max-w-error-name text-event lg:max-w-none" : benchIndex !== null ? "text-muted" : ""}`}
         >
           {player.name}

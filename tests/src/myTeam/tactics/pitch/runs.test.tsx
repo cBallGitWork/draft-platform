@@ -28,30 +28,30 @@ describe("the runs on the pitch", () => {
     await openedPitch();
     // Saliba a stopper, Rice box-to-box and Havertz a poacher, the slots' first roles, all move;
     // Raya, a shot-stopper, holds.
-    expect(codes()).toEqual([SALIBA, RICE, HAVERTZ].map(({ playerCode }) => playerCode).toSorted());
+    expect(codes()).toEqual([SALIBA, RICE, HAVERTZ].map(({ playerId }) => playerId).toSorted());
     expect(drawnRuns().every(({ hidden }) => hidden === PHONE_HIDES)).toBe(true);
   });
 
   it("a role that holds its place draws nothing", async () => {
-    const holding = STARTERS.map((starter) => (starter.playerCode === SALIBA.playerCode ? { ...starter, role: "ballPlayingDefender" } : starter));
+    const holding = STARTERS.map((starter) => (starter.playerId === SALIBA.playerId ? { ...starter, role: "ballPlayingDefender" } : starter));
     await openedPitch({ tactics: { ...SAVED, lineup: { ...SAVED.lineup, starters: holding } } });
-    expect(codes()).not.toContain(SALIBA.playerCode);
+    expect(codes()).not.toContain(SALIBA.playerId);
     expect(codes()).toHaveLength(2);
   });
 
   it("draws the runs the site's scoring set holds, so a patch that changes them changes the pitch (S05.8)", async () => {
     // A patch gives the ball-playing centre-back a run and takes the poacher's away.
     const runs = [...SAVED.runs.filter(({ role }) => role !== "poacher"), { role: "ballPlayingDefender", path: [{ forward: 9, across: 0 }] }];
-    const holding = STARTERS.map((starter) => (starter.playerCode === SALIBA.playerCode ? { ...starter, role: "ballPlayingDefender" } : starter));
+    const holding = STARTERS.map((starter) => (starter.playerId === SALIBA.playerId ? { ...starter, role: "ballPlayingDefender" } : starter));
     await openedPitch({ tactics: { ...SAVED, runs, lineup: { ...SAVED.lineup, starters: holding } } });
-    expect(codes()).toEqual([SALIBA, RICE].map(({ playerCode }) => playerCode).toSorted());
+    expect(codes()).toEqual([SALIBA, RICE].map(({ playerId }) => playerId).toSorted());
   });
 
   it("the tapped player's run shows on the phone too, and only his", async () => {
     await openedPitch();
     await userEvent.click(blockOf(RICE, { area: "midfield", lane: "centre" }));
     const shown = drawnRuns().filter(({ hidden }) => !hidden.split(" ").includes(PHONE_HIDES));
-    expect(shown).toEqual([{ code: RICE.playerCode, hidden: "" }]);
+    expect(shown).toEqual([{ code: RICE.playerId, hidden: "" }]);
   });
 
   it("the switch hides every run on the desk, the tapped player's included, and shows them again", async () => {
@@ -62,7 +62,7 @@ describe("the runs on the pitch", () => {
     expect(drawnRuns()).toEqual([]);
     // Tapped, his run stays the phone's, where the switch isn't.
     await userEvent.click(blockOf(RICE, { area: "midfield", lane: "centre" }));
-    expect(drawnRuns()).toEqual([{ code: RICE.playerCode, hidden: DESK_HIDES }]);
+    expect(drawnRuns()).toEqual([{ code: RICE.playerId, hidden: DESK_HIDES }]);
     await userEvent.click(runsSwitch);
     expect(codes()).toHaveLength(3);
   });

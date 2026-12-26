@@ -31,8 +31,8 @@ export function HomeMail({ mail, lineup }: { mail: LatestMail | null | undefined
   else if (view === "needsYou" && waiting > 0) {
     shown = (
       <ol>
-        {starters.map(({ playerCode, words }) => (
-          <StarterLine key={playerCode} words={words} />
+        {starters.map(({ playerId, words }) => (
+          <StarterLine key={playerId} words={words} />
         ))}
         {letters.map((letter) => (
           <HomeMailLine key={letter.letterId} letter={letter} />

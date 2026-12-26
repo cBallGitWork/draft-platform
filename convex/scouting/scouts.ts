@@ -63,27 +63,27 @@ export async function scoutedThisSeason(ctx: QueryCtx, teamId: Id<"teams">, seas
     SEASON_SCOUTS_READ_MOST,
     `Team ${teamId} has sent more than ${SEASON_SCOUTS_READ_MOST} scouts this season`,
   );
-  return new Set(rows.filter(isReported).map((row) => row.playerCode));
+  return new Set(rows.filter(isReported).map((row) => row.playerId));
 }
 
-const nameOf = async (ctx: QueryCtx, playerCode: number) => (await playerByCode(ctx, playerCode))?.name ?? unheldPlayerWords(playerCode);
+const nameOf = async (ctx: QueryCtx, playerId: number) => (await playerByCode(ctx, playerId))?.name ?? unheldPlayerWords(playerId);
 
 /** Sends one of the caller's scouts to the player. Refused when every scout is out, when one is
  *  already on him, and for a player who has left the Premier League. */
 export const send = mutation({
-  args: { leagueId: v.id("leagues"), playerCode: v.number() },
+  args: { leagueId: v.id("leagues"), playerId: v.number() },
   returns: v.null(),
-  handler: async (ctx, { leagueId, playerCode }) => {
+  handler: async (ctx, { leagueId, playerId }) => {
     const team = await ownTeam(ctx, leagueId);
-    const player = await playerOrRefuse(ctx, playerCode);
+    const player = await playerOrRefuse(ctx, playerId);
     if (hasLeft(player)) refuse(scoutRefusals.playerGone(player.name));
     const out = await scoutsOut(ctx, team._id);
-    if (out.some((scout) => scout.playerCode === playerCode)) refuse(scoutRefusals.alreadyOut(player.name));
+    if (out.some((scout) => scout.playerId === playerId)) refuse(scoutRefusals.alreadyOut(player.name));
     const scouts = await scoutsPerTeam(ctx);
     if (out.length >= scouts) refuse(scoutRefusals.allOut(scouts));
     const sentAt = Date.now();
     const dueAt = sentAt + SCOUT_TRIP_MS;
-    const scoutId = await ctx.db.insert("scouts", { leagueId, teamId: team._id, playerCode, sentAt, dueAt, state: "out" });
+    const scoutId = await ctx.db.insert("scouts", { leagueId, teamId: team._id, playerId, sentAt, dueAt, state: "out" });
     await ctx.scheduler.runAt(dueAt, internal.scouting.scoutReports.write, { scoutId });
     // Convex may drop an action but always runs a mutation, so this brings him back if a try's job dies.
     await ctx.scheduler.runAt(dueAt + REPORT_TRIES_MS, internal.scouting.scoutReports.giveUp, { scoutId });
@@ -91,17 +91,17 @@ export const send = mutation({
   },
 });
 
-const outScout = v.object({ playerCode: v.number(), name: v.string(), sentAt: v.number(), dueAt: v.number() });
-const report = v.object({ playerCode: v.number(), name: v.string(), sentAt: v.number(), writtenAt: v.number(), text: v.string() });
+const outScout = v.object({ playerId: v.number(), name: v.string(), sentAt: v.number(), dueAt: v.number() });
+const report = v.object({ playerId: v.number(), name: v.string(), sentAt: v.number(), writtenAt: v.number(), text: v.string() });
 const trip = v.object({
-  playerCode: v.number(),
+  playerId: v.number(),
   sentAt: v.number(),
   dueAt: v.number(),
   state: scoutState,
   report: v.union(v.object({ text: v.string(), writtenAt: v.number() }), v.null()),
 });
 /** A scout back with no report, as his player left the Premier League while he was out (BG-220). */
-const leftScout = v.object({ playerCode: v.number(), name: v.string(), sentAt: v.number() });
+const leftScout = v.object({ playerId: v.number(), name: v.string(), sentAt: v.number() });
 const myScouts = v.object({ scouts: v.number(), out: v.array(outScout), reports: v.array(report), left: v.array(leftScout) });
 
 /** The team's scouts, as `mine` reads them. */
@@ -132,14 +132,14 @@ export const mine = query({
     return {
       scouts: await scoutsPerTeam(ctx),
       out: await Promise.all(
-        out.map(async ({ playerCode, sentAt, dueAt }) => ({ playerCode, name: await nameOf(ctx, playerCode), sentAt, dueAt })),
+        out.map(async ({ playerId, sentAt, dueAt }) => ({ playerId, name: await nameOf(ctx, playerId), sentAt, dueAt })),
       ),
       reports: (
         await Promise.all(
-          reported.map(async ({ playerCode, sentAt, report }) => ({ playerCode, name: await nameOf(ctx, playerCode), sentAt, ...report })),
+          reported.map(async ({ playerId, sentAt, report }) => ({ playerId, name: await nameOf(ctx, playerId), sentAt, ...report })),
         )
       ).toSorted((one, other) => other.writtenAt - one.writtenAt),
-      left: await Promise.all(left.map(async ({ playerCode, sentAt }) => ({ playerCode, name: await nameOf(ctx, playerCode), sentAt }))),
+      left: await Promise.all(left.map(async ({ playerId, sentAt }) => ({ playerId, name: await nameOf(ctx, playerId), sentAt }))),
     };
   },
 });
@@ -147,16 +147,16 @@ export const mine = query({
 /** The caller's scouts' trips to one player (his card's), newest first: one out on him now, and each
  *  report on him, dated. Null for someone in the league who runs no team. */
 export const onPlayer = query({
-  args: { leagueId: v.id("leagues"), playerCode: v.number() },
+  args: { leagueId: v.id("leagues"), playerId: v.number() },
   returns: v.union(v.array(trip), v.null()),
-  handler: async (ctx, { leagueId, playerCode }) => {
+  handler: async (ctx, { leagueId, playerId }) => {
     const { team } = await memberOf(ctx, leagueId);
     if (!team) return null;
     const rows = await ctx.db
       .query("scouts")
-      .withIndex("by_teamId_and_playerCode_and_sentAt", (q) => q.eq("teamId", team._id).eq("playerCode", playerCode))
+      .withIndex("by_teamId_and_playerId_and_sentAt", (q) => q.eq("teamId", team._id).eq("playerId", playerId))
       .order("desc")
       .take(PLAYER_TRIPS_SHOWN);
-    return rows.map(({ playerCode, sentAt, dueAt, state, report }) => ({ playerCode, sentAt, dueAt, state, report: report ?? null }));
+    return rows.map(({ playerId, sentAt, dueAt, state, report }) => ({ playerId, sentAt, dueAt, state, report: report ?? null }));
   },
 });

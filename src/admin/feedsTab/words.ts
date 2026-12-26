@@ -54,8 +54,8 @@ export const toMatchPageWords = (match: string) => `${match}, match page`;
 export const lastErrorWords = (at: number) => `Last error, ${whenWords(at)}:`;
 
 /** A match by its clubs, or by the feed's number for it while the football sync holds no such match. */
-export const matchWords = (match: { home: string; away: string } | null, fixtureCode: number) =>
-  match === null ? `Match ${fixtureCode}` : `${match.home} ${versusWords} ${match.away}`;
+export const matchWords = (match: { home: string; away: string } | null, fixtureId: number) =>
+  match === null ? `Match ${fixtureId}` : `${match.home} ${versusWords} ${match.away}`;
 /** How many a panel lists, on its plate: "20+" once there are more. */
 export const listedWords = (count: number, more: boolean) => (more ? `${count}+` : `${count}`);
 
@@ -85,7 +85,7 @@ export const correctionColumns = {
   seen: { short: "Seen", long: "When the feed changed it" },
 } as const;
 export const noCorrectionsWords = "No corrections in the last 7 days.";
-export const correctedPlayerWords = (player: string | null, playerCode: number) => player ?? `Player ${playerCode}`;
+export const correctedPlayerWords = (player: string | null, playerId: number) => player ?? `Player ${playerId}`;
 export const changeWords = ({ locked, sent }: { locked: number; sent: number }) => `${locked} to ${sent}`;
 export const correctedStatWords = (stat: string) => categoryName(stat);
 

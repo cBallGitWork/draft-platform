@@ -57,17 +57,17 @@ type AutoTeamLineup = FirstLineup & Pick<HeldLineup, "vacated">;
 function autoTeamLineup(
   held: Pick<HeldLineup, "starters" | "bench" | "vacated">,
   positions: PlayerPositions,
-  isOut: (playerCode: number) => boolean,
+  isOut: (playerId: number) => boolean,
   rules: FirstLineupRules,
-  ratingsOf: (playerCode: number) => readonly RoleStars[],
+  ratingsOf: (playerId: number) => readonly RoleStars[],
 ): AutoTeamLineup {
   const squad = namedCodes(held);
-  const plays = new Map<number, GameweekPlay>(squad.map((playerCode) => [playerCode, isOut(playerCode) ? "didNotPlay" : "played"]));
+  const plays = new Map<number, GameweekPlay>(squad.map((playerId) => [playerId, isOut(playerId) ? "didNotPlay" : "played"]));
   const { lineup: subbed, unfilled } = autoSubs(held, positions, plays, rules, held.vacated, ratingsOf);
   const kept = {
     starters: subbed.starters.map(onThePitch),
     bench: [...subbed.bench],
-    vacated: held.vacated.filter(({ playerCode }) => unfilled.includes(playerCode)),
+    vacated: held.vacated.filter(({ playerId }) => unfilled.includes(playerId)),
   };
   const saved = problemsAsSaved(held, positions, rules);
   // A slot no bench player can fill is left empty, as auto-subs leave it, and the rest of the
@@ -97,14 +97,14 @@ function onlyEmptySlots(problems: readonly LineupProblem[]): boolean {
  *  as auto-subs weigh it: with nothing, only a gap no bench player fits keeps it from standing now. */
 function problemsAsSaved(held: Pick<HeldLineup, "starters" | "bench" | "vacated">, positions: PlayerPositions, rules: RulesInMode): LineupProblem[] {
   const asSaved = { starters: [...held.starters, ...held.vacated], bench: held.bench };
-  const weighed: PlayerPositions = new Map([...positions, ...held.vacated.map(({ playerCode }) => [playerCode, []] as const)]);
+  const weighed: PlayerPositions = new Map([...positions, ...held.vacated.map(({ playerId }) => [playerId, []] as const)]);
   return standingProblems(asSaved, weighed, rules);
 }
 
 /** A starter auto-subs placed: every cell they hand back is on the pitch (lineupProblems refused
  *  any other before a sub). */
-const onThePitch = ({ playerCode, area, lane, role }: Placement) => ({
-  playerCode,
+const onThePitch = ({ playerId, area, lane, role }: Placement) => ({
+  playerId,
   ...heldCell({ area, lane }),
   ...(role === undefined ? {} : { role }),
 });
@@ -183,7 +183,7 @@ async function runTeam(
   const noManager = team.managerEmail === undefined;
   const squad = namedCodes(held);
   // Who left the squad stands in his slot again for auto-subs, so his line is read too.
-  const { positions, mode: lineupMode } = await lineupPlayersIn(ctx, league._id, rules, [...squad, ...held.vacated.map(({ playerCode }) => playerCode)]);
+  const { positions, mode: lineupMode } = await lineupPlayersIn(ctx, league._id, rules, [...squad, ...held.vacated.map(({ playerId }) => playerId)]);
   const rulesInMode = { ...rules, mode: lineupMode };
   const problems = standingProblems(held, positions, rulesInMode);
   // With nobody gone from the lineup, an empty slot is one the first lineup left: never illegal (`S05.49`).
@@ -192,13 +192,13 @@ async function runTeam(
   let lineup: AutoTeamLineup | null = null;
   if (played && (byPerson || noManager || illegal)) {
     const outs = new Set<number>();
-    for (const playerCode of squad) {
-      const playing = await availabilityOf(ctx, playerCode);
+    for (const playerId of squad) {
+      const playing = await availabilityOf(ctx, playerId);
       // One the football data has lost is out, as scoring takes him not to have played (spec/05, #810).
-      if (playing === null || playing.availability === "out") outs.add(playerCode);
+      if (playing === null || playing.availability === "out") outs.add(playerId);
     }
     const starsOf = await starsLookupIn(ctx, squad, mode);
-    const set = autoTeamLineup(held, positions, (playerCode) => outs.has(playerCode), rulesInMode, starsOf);
+    const set = autoTeamLineup(held, positions, (playerId) => outs.has(playerId), rulesInMode, starsOf);
     if (!sameLineup(set, held)) lineup = set;
   }
 

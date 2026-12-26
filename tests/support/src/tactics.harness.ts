@@ -117,10 +117,10 @@ export function fakeTactics(
     },
     useLineupChanges: vi.fn<TacticsSeam["useLineupChanges"]>(() => changes),
     useTacticsOpened: vi.fn<TacticsSeam["useTacticsOpened"]>(),
-    useRoleCard: vi.fn<TacticsSeam["useRoleCard"]>((_leagueId, playerCode, cell, formation) => {
+    useRoleCard: vi.fn<TacticsSeam["useRoleCard"]>((_leagueId, playerId, cell, formation) => {
       if (loading) return undefined;
       const now = held.get();
-      const positions = (now.kind === "open" ? now.squad : []).find((member) => member.playerCode === playerCode)?.positions ?? [];
+      const positions = (now.kind === "open" ? now.squad : []).find((member) => member.playerId === playerId)?.positions ?? [];
       const roles = cardRolesOf(cell, formation, positions, FIRST_SCORING_WITH_ROLES);
       return { roles, matches: cardMatches.map((match) => pricedMatch(match, cell, roles.map(({ key }) => key))) };
     }),

@@ -33,15 +33,15 @@ export function setIn(versions, start) {
 
 /** The bench in the manager's order, then anyone who joined since, as the deadline kept them. */
 function benchOf(lineup, kept) {
-  const starting = lineup.starters.map(({ playerCode }) => playerCode);
-  const since = kept.bench.map(({ playerCode }) => playerCode).filter((code) => !lineup.bench.includes(code) && !starting.includes(code));
+  const starting = lineup.starters.map(({ playerId }) => playerId);
+  const since = kept.bench.map(({ playerId }) => playerId).filter((code) => !lineup.bench.includes(code) && !starting.includes(code));
   return [...lineup.bench, ...since];
 }
 
 /** Each man's matches in the gameweek that weren't called off: an abandoned one never happened (S05.7). */
 function recordsByMan(records, abandoned) {
-  const called = new Set(abandoned.map(({ fixtureCode }) => fixtureCode));
-  return Map.groupBy(records.filter(({ fixtureCode }) => !called.has(fixtureCode)), ({ playerCode }) => playerCode);
+  const called = new Set(abandoned.map(({ fixtureId }) => fixtureId));
+  return Map.groupBy(records.filter(({ fixtureId }) => !called.has(fixtureId)), ({ playerId }) => playerId);
 }
 
 /** Why a team's gameweek can't be worked out, or null when it can. */
@@ -72,8 +72,8 @@ function workedOut(league, week, teamId) {
     team: {
       slots: lineup.starters,
       bench: benchOf(lineup, kept),
-      men: new Map(kept.players.map((man) => [man.playerCode, man])),
-      stars: new Map(kept.bench.map(({ playerCode, stars }) => [playerCode, stars])),
+      men: new Map(kept.players.map((man) => [man.playerId, man])),
+      stars: new Map(kept.bench.map(({ playerId, stars }) => [playerId, stars])),
       limits: rules.classic ? (rules.lineLimits ?? FIRST_LINE_LIMITS) : rules.areaLimits,
       classic: rules.classic,
       instructions: formation.instructions,
@@ -83,7 +83,7 @@ function workedOut(league, week, teamId) {
     records: recordsByMan(week.records, league.abandonedMatches),
     set,
     doubleGameweek: rules.doubleGameweek,
-    overrides: new Map(league.pointsOverrides.map(({ fixtureCode, playerCode, points }) => [`${fixtureCode}/${playerCode}`, points])),
+    overrides: new Map(league.pointsOverrides.map(({ fixtureId, playerId, points }) => [`${fixtureId}/${playerId}`, points])),
     teamOverride: league.teamOverrides.find((row) => row.gameweek === week.gameweek && row.teamId === teamId)?.points,
   });
 }
@@ -121,7 +121,7 @@ export function checkGameweek(league, week) {
     if (saved !== working.total) wrong.push(working);
     totals.set(teamId, working.total);
   }
-  const scoredFrom = new Set(week.finalScores.flatMap(({ fixtureCodes }) => fixtureCodes));
+  const scoredFrom = new Set(week.finalScores.flatMap(({ fixtureIds }) => fixtureIds));
   const matches = new Set(week.matches.map(({ code }) => code));
   const faults = fixtureFaults(league, week);
   if (scoredFrom.symmetricDifference(matches).size > 0) faults.push(`it was scored from ${scoredFrom.size} matches, and it has ${matches.size}`);

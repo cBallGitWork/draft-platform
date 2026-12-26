@@ -55,12 +55,12 @@ export const CLUB_COLOURS: Readonly<Record<number, SeedColours>> = {
 export const UNSET_COLOURS: Colours = { primary: "#FFFFFF", secondary: "#FFFFFF", pattern: "plain" };
 
 /** Each club's colours by its code: white for a club with none held or no club (null, #323). */
-export type ColoursOf = (clubCode: number | null) => Colours;
+export type ColoursOf = (clubId: number | null) => Colours;
 
 /** The one read of a club's colours (#838), from the rows the `clubColours` table holds. */
 export function coloursFrom(held: readonly HeldColours[]): ColoursOf {
   const byCode = new Map(held.map(({ code, primary, secondary, pattern }) => [code, { primary, secondary, pattern }]));
-  return (clubCode) => (clubCode === null ? undefined : byCode.get(clubCode)) ?? UNSET_COLOURS;
+  return (clubId) => (clubId === null ? undefined : byCode.get(clubId)) ?? UNSET_COLOURS;
 }
 
 /** Every club's first colours as held rows: what the table holds once the football sync has

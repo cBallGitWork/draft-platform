@@ -68,7 +68,7 @@ test("S22.9 a classic league brings on the same men", () => {
   for (let round = 0; round < 200; round++) {
     const lineOf = new Map();
     const signed = (line) => lineOf.set(lineOf.size + 1, line).size;
-    const slots = FIRST_PRESETS[0].cells.map((cell) => ({ ...cell, playerCode: signed(LINES.find((line) => LINE_CELL[line].area === cell.area) ?? "CM") }));
+    const slots = FIRST_PRESETS[0].cells.map((cell) => ({ ...cell, playerId: signed(LINES.find((line) => LINE_CELL[line].area === cell.area) ?? "CM") }));
     const bench = Array.from({ length: 5 }, () => signed(random() < 0.1 ? null : pick(LINES)));
     const playing = new Set([...lineOf.keys()].filter(() => random() < 0.75));
     const plays = new Map([...lineOf.keys()].map((code) => [code, playing.has(code) ? "played" : "didNotPlay"]));
@@ -76,7 +76,7 @@ test("S22.9 a classic league brings on the same men", () => {
     const { substitutions } = autoSubs({ starters: slots, bench }, new Map([...lineOf.keys()].map((code) => [code, []])), plays, { areaLimits: {}, mode }, [], () => []);
     const men = new Map([...lineOf].map(([code, line]) => [code, { positions: [], ...(line && { line }) }]));
     const eleven = afterAutoSubs({ slots, bench, men, stars: new Map(), played: (code) => playing.has(code), limits: FIRST_LINE_LIMITS, classic: true });
-    const cameOn = eleven.flatMap((place) => (place.cameOn ? [place.playerCode] : []));
+    const cameOn = eleven.flatMap((place) => (place.cameOn ? [place.playerId] : []));
     expect(cameOn.toSorted()).toEqual(substitutions.map(({ on }) => on).toSorted());
   }
 });

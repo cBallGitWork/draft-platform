@@ -26,7 +26,7 @@ describe("with no substitutions, the starters count", () => {
   const scored = team();
 
   test("each slot's points, and the total of the starters' alone", () => {
-    expect(scored.starters.map((slot) => [slot.playerCode, slot.points, slot.counts])).toEqual([
+    expect(scored.starters.map((slot) => [slot.playerId, slot.points, slot.counts])).toEqual([
       [TZOLAKIS, 2, true],
       [DEWSBURY_HALL, 10, true],
       [GELHARDT, 6, true],
@@ -42,7 +42,7 @@ describe("with no substitutions, the starters count", () => {
       [scored.starters[2], ATTACK],
     ] as const) {
       expect(slot.cell).toEqual(cell);
-      expect(slot.matches).toEqual([scoreMatch(recordedLineOf(slot.playerCode), EXAMPLE_SET, cell)]);
+      expect(slot.matches).toEqual([scoreMatch(recordedLineOf(slot.playerId), EXAMPLE_SET, cell)]);
     }
   });
 
@@ -68,7 +68,7 @@ describe("with no substitutions, the starters count", () => {
     const atTheBack = team({
       lineup: {
         ...LINEUP,
-        starters: [LINEUP.starters[0]!, { playerCode: DEWSBURY_HALL, ...RIGHT_BACK }, LINEUP.starters[2]!],
+        starters: [LINEUP.starters[0]!, { playerId: DEWSBURY_HALL, ...RIGHT_BACK }, LINEUP.starters[2]!],
       },
     });
     expect(atTheBack.starters[1]?.matches[0]?.categories).toContainEqual(expect.objectContaining({
@@ -81,7 +81,7 @@ describe("with no substitutions, the starters count", () => {
     const upFront = team({
       lineup: {
         ...LINEUP,
-        starters: [LINEUP.starters[0]!, { playerCode: DEWSBURY_HALL, ...ATTACK }, { playerCode: GELHARDT, ...MIDFIELD }],
+        starters: [LINEUP.starters[0]!, { playerId: DEWSBURY_HALL, ...ATTACK }, { playerId: GELHARDT, ...MIDFIELD }],
       },
     });
     expect(upFront.starters[1]?.points).toBe(9);
@@ -93,15 +93,15 @@ describe("with no substitutions, the starters count", () => {
 });
 
 test("a cell left empty, as a stored lineup leaves one when a starter leaves the squad, scores nothing and isn't refused", () => {
-  const oneLeft = team({ lineup: { ...LINEUP, starters: LINEUP.starters.filter((starter) => starter.playerCode !== GELHARDT) } });
-  expect(oneLeft.starters.map((slot) => slot.playerCode)).toEqual([TZOLAKIS, DEWSBURY_HALL]);
+  const oneLeft = team({ lineup: { ...LINEUP, starters: LINEUP.starters.filter((starter) => starter.playerId !== GELHARDT) } });
+  expect(oneLeft.starters.map((slot) => slot.playerId)).toEqual([TZOLAKIS, DEWSBURY_HALL]);
   expect(oneLeft).toMatchObject({ total: 2 + 10, provisional: false });
 });
 
 describe("the bench: points shown, counted only if subbed on", () => {
   test("bench points show in bench order but don't count", () => {
     const scored = team();
-    expect(scored.bench.map((slot) => [slot.playerCode, slot.points, slot.counts])).toEqual([
+    expect(scored.bench.map((slot) => [slot.playerId, slot.points, slot.counts])).toEqual([
       [BELLOUMI, 6, false],
       [PHILLIPS, 0, false],
     ]);
@@ -114,12 +114,12 @@ describe("the bench: points shown, counted only if subbed on", () => {
     });
 
     expect(scored.starters[2]).toMatchObject({
-      playerCode: GELHARDT,
+      playerId: GELHARDT,
       counts: false,
       points: 6,
     });
     expect(scored.bench[0]).toMatchObject({
-      playerCode: BELLOUMI,
+      playerId: BELLOUMI,
       counts: true,
       cell: ATTACK,
     });
@@ -128,10 +128,10 @@ describe("the bench: points shown, counted only if subbed on", () => {
   });
 
   test("a sub into a slot left empty by a starter who left the squad counts there, off for no one (#597)", () => {
-    const withoutGelhardt: Lineup = { ...LINEUP, starters: LINEUP.starters.filter((starter) => starter.playerCode !== GELHARDT) };
+    const withoutGelhardt: Lineup = { ...LINEUP, starters: LINEUP.starters.filter((starter) => starter.playerId !== GELHARDT) };
     const scored = team({ lineup: withoutGelhardt, substitutions: [{ off: null, on: BELLOUMI, cell: ATTACK }] });
 
-    expect(scored.bench[0]).toMatchObject({ playerCode: BELLOUMI, counts: true, cell: ATTACK, points: 5 });
+    expect(scored.bench[0]).toMatchObject({ playerId: BELLOUMI, counts: true, cell: ATTACK, points: 5 });
     expect(scored.total).toBe(2 + 10 + 5);
   });
 
@@ -218,9 +218,9 @@ describe("fractions add up in tenths, never drifting", () => {
   const minutesPlayed = (minutes: number): PlayerMatch => ({ record: { minutes }, final: true });
   const threeMen: Lineup = {
     starters: [
-      { playerCode: 1, ...KEEPER },
-      { playerCode: 2, ...MIDFIELD },
-      { playerCode: 3, ...ATTACK },
+      { playerId: 1, ...KEEPER },
+      { playerId: 2, ...MIDFIELD },
+      { playerId: 3, ...ATTACK },
     ],
     bench: [],
   };

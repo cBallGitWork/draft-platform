@@ -20,8 +20,8 @@ test("a starter the football data has lost shows the error words in his row, eve
   expect(manOf(page.men, HULL_SCORER)).toMatchObject({ name: unheldPlayerWords(HULL_SCORER), side: "home", ownerTeamName: ANNS_TEAM });
   expect(page.pointsProblem).toBeNull();
   const { starters, bench } = lineupOf((await annsScoredGame(league)).team);
-  for (const slot of [...starters, ...bench].filter(({ playerCode }) => playerCode !== HULL_SCORER)) {
-    expect(manOf(page.men, slot.playerCode)).toMatchObject({ points: slot.points, counts: slot.counts });
+  for (const slot of [...starters, ...bench].filter(({ playerId }) => playerId !== HULL_SCORER)) {
+    expect(manOf(page.men, slot.playerId)).toMatchObject({ points: slot.points, counts: slot.counts });
   }
 });
 
@@ -34,7 +34,7 @@ test("a man in no lineup the football data has lost shows the error words in his
   const page = (await matchAs(league, ANN))!;
   expect(manOf(page.men, HULL_SCORER)).toEqual({ ...manOf(before.men, HULL_SCORER), name: unheldPlayerWords(HULL_SCORER) });
   expect(manOf(page.men, HULL_SCORER)).toMatchObject({ side: "home", ownerTeamName: null, points: expect.any(Number) });
-  const others = (men: readonly MatchMan[]) => men.filter(({ playerCode }) => playerCode !== HULL_SCORER);
+  const others = (men: readonly MatchMan[]) => men.filter(({ playerId }) => playerId !== HULL_SCORER);
   expect(others(page.men)).toEqual(others(before.men));
   expect(page.commentary).toEqual(before.commentary);
 });

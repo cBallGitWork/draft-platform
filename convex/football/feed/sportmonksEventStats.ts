@@ -65,13 +65,13 @@ export function toldByEvents(man: Pick<SportmonksMan, "playerId" | "started">, e
 }
 
 /** A man held as played whom a read's lineups no longer name (`S07.13`): his side and start as last read. */
-export type UnnamedMan = Pick<PlayerMatchRecord, "playerCode" | "started" | "formationPlace"> & { clubCode: number };
+export type UnnamedMan = Pick<PlayerMatchRecord, "playerId" | "started" | "formationPlace"> & { clubId: number };
 
 /** The men a full-time read no longer names who started for either of its `sides`, or whom its events
  *  bring on, each as a man of its lineups with none of his stats sent, so his are worked out
  *  (`S07.16`). Any other keeps his last read, held: the read tells too little of him. */
 export function unnamedMen(unnamed: readonly UnnamedMan[], sides: readonly number[], cameOn: ReadonlySet<number | null>): SportmonksMan[] {
   return unnamed
-    .filter((man) => sides.includes(man.clubCode) && (man.started || cameOn.has(man.playerCode)))
-    .map((man) => ({ playerId: man.playerCode, teamId: man.clubCode, started: man.started, formationField: null, formationPosition: null, stats: [] }));
+    .filter((man) => sides.includes(man.clubId) && (man.started || cameOn.has(man.playerId)))
+    .map((man) => ({ playerId: man.playerId, teamId: man.clubId, started: man.started, formationField: null, formationPosition: null, stats: [] }));
 }

@@ -71,7 +71,7 @@ const FULL_NAMES: Record<string, string> = {
 /** The preview manager's men: My team's squad (../myTeam/tactics/preview.ts), his own team's, by
  *  code, so Saka is his first winger (#2450). */
 const MINE = previewSquad
-  .map(({ playerCode, name, clubShortName, positions }) => player(playerCode, name, FULL_NAMES[name] ?? name, clubOf(clubShortName), positions, proLeague.teamName))
+  .map(({ playerId, name, clubShortName, positions }) => player(playerId, name, FULL_NAMES[name] ?? name, clubOf(clubShortName), positions, proLeague.teamName))
   .toSorted((one, other) => one.code - other.code);
 
 type Man = readonly [number, string, string, readonly Position[]];
@@ -212,7 +212,7 @@ const PREVIEW_SET = {
   wholePointsOnly: false,
   ownStats: [{ stat: `${OWN_STAT_PREFIX}goal_involvements`, name: "Goal involvements", shortCode: "GI", parts: [{ stat: "goals_scored", weight: 1 }, { stat: "assists", weight: 1 }] }],
 };
-const previewPlayer = (playerCode: number) => previewPlayers.find(({ code }) => code === playerCode)!;
+const previewPlayer = (playerId: number) => previewPlayers.find(({ code }) => code === playerId)!;
 /** A preview player as the per-90 figures weigh him over `period` (per90Figures.ts). */
 const weigher = (period: Period) => (player: ListedPlayer) => ({ area: mainArea(player.positions), totals: withOwnStats(totalsOf(period, player), PREVIEW_SET) });
 
@@ -225,8 +225,8 @@ setPreviewShortlisted(previewPlayers.filter(({ code }) => SHORTLISTED.includes(c
 setPreviewPlayers(previewPlayers);
 
 /** "Add to queue" on a shortlisted player: into the preview's draft queue (../draft/previewLists.ts). */
-const addToQueue = previewSaves(async (_leagueId: unknown, playerCode: number) => {
-  listInPreview([listedFromScouting(previewPlayers.find(({ code }) => code === playerCode)!)]);
+const addToQueue = previewSaves(async (_leagueId: unknown, playerId: number) => {
+  listInPreview([listedFromScouting(previewPlayers.find(({ code }) => code === playerId)!)]);
   return null;
 });
 
@@ -289,12 +289,12 @@ export const previewScouting: Omit<ScoutingSeam, keyof WaiverActionSeam | "usePe
       return { ...previewPlayer(code), minutes: totalOf(totals, MINUTES_STAT), figures };
     });
   },
-  usePer90: (_leagueId, playerCode, stat, period) => per90PanelOf(weigher(period)(previewPlayer(playerCode)), previewPlayers.map(weigher(period)), stat),
+  usePer90: (_leagueId, playerId, stat, period) => per90PanelOf(weigher(period)(previewPlayer(playerId)), previewPlayers.map(weigher(period)), stat),
   useKeepPer90: () => {},
   // The preview manager's player at the same main position, as the server picks him with no lineup to read.
-  useYourPlayer: (_leagueId, playerCode) => {
-    const main = cardOpensAt(previewPlayer(playerCode).positions);
-    const yours = previewPlayers.find((each) => each.ownerTeamName === proLeague.teamName && each.code !== playerCode && main !== null && cardOpensAt(each.positions) === main);
+  useYourPlayer: (_leagueId, playerId) => {
+    const main = cardOpensAt(previewPlayer(playerId).positions);
+    const yours = previewPlayers.find((each) => each.ownerTeamName === proLeague.teamName && each.code !== playerId && main !== null && cardOpensAt(each.positions) === main);
     return { player: yours === undefined || main === null ? null : { position: main, code: yours.code, name: yours.name }, squadFull: false };
   },
   useStatRace: (_leagueId, stat) => previewRace(stat),

@@ -32,14 +32,14 @@ async function previewed(name: string) {
 /** A side in a 4-3-3 whose midfielders play centre or wide midfield: on 4-4-2, Player 8 goes from
  *  centre midfield out wide, where no ball-winner plays, and Player 7 to another centre slot. */
 const IN_A_433 = (() => {
-  const starters = FIRST_RULES.presets.find(({ name }) => name === "4-3-3")!.cells.map((cell, index) => ({ playerCode: index + 1, ...cell }));
+  const starters = FIRST_RULES.presets.find(({ name }) => name === "4-3-3")!.cells.map((cell, index) => ({ playerId: index + 1, ...cell }));
   const positionsIn = (area: string): Position[] =>
     area === "goalkeeper" ? ["GK"] : area === "defence" ? ["CB", "FB"] : area === "attack" ? ["ST"] : area === "attackingMidfield" ? ["W"] : ["CM", "WM"];
-  const squad = starters.map(({ playerCode, area }) => member(playerCode, `Player ${playerCode}`, positionsIn(area)));
+  const squad = starters.map(({ playerId, area }) => member(playerId, `Player ${playerId}`, positionsIn(area)));
   return { tactics: openTactics({ squad, lineup: { ...SAVED.lineup, starters, bench: [] } }) };
 })();
-const savedRoleOf = (app: Awaited<ReturnType<typeof openedPitch>>, playerCode: number) =>
-  savedOf(app).starters.find((starter: { playerCode: number }) => starter.playerCode === playerCode)?.role;
+const savedRoleOf = (app: Awaited<ReturnType<typeof openedPitch>>, playerId: number) =>
+  savedOf(app).starters.find((starter: { playerId: number }) => starter.playerId === playerId)?.role;
 
 describe("a change of formation and back", () => {
   it("S05.85 gives back the role picked once his slot offers it again", async () => {

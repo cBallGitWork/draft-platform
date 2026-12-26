@@ -32,11 +32,11 @@ import {
 
 /** Where the manager's own pending claim on him stands, ranked within its run as My team's
  *  Transactions tab ranks it (claimGroups.ts), linking there; nothing with none. */
-function YourClaim({ leagueId, playerCode, seam }: { leagueId: Id<"leagues">; playerCode: number; seam: ScoutingSeam }) {
+function YourClaim({ leagueId, playerId, seam }: { leagueId: Id<"leagues">; playerId: number; seam: ScoutingSeam }) {
   const yours = (seam.usePendingClaims(leagueId) ?? []).filter((claim) => claim.yours);
-  const group = byRun(yours).find(({ claims }) => claims.some(({ claim }) => claim.playerCode === playerCode));
+  const group = byRun(yours).find(({ claims }) => claims.some(({ claim }) => claim.playerId === playerId));
   if (group === undefined) return null;
-  const rank = group.claims.findIndex(({ claim }) => claim.playerCode === playerCode) + 1;
+  const rank = group.claims.findIndex(({ claim }) => claim.playerId === playerId) + 1;
   return (
     <Link to={MY_TEAM_TRANSACTIONS_PATH} className="inline-flex min-h-tap items-center text-event lg:min-h-0">
       {yourClaimWords(rank, group.run)}
@@ -49,16 +49,16 @@ function YourClaim({ leagueId, playerCode, seam }: { leagueId: Id<"leagues">; pl
  *  holds as the minute turns, so the button doesn't blink out (#1777). */
 function CompareWithYours({
   leagueId,
-  playerCode,
+  playerId,
   seam,
   compareWith,
 }: {
   leagueId: Id<"leagues">;
-  playerCode: number;
+  playerId: number;
   seam: ScoutingSeam;
-  compareWith: (playerCode: number) => void;
+  compareWith: (playerId: number) => void;
 }) {
-  const yours = useLastLoaded(seam.useYourPlayer(leagueId, playerCode, useMinute()), `${leagueId}/${playerCode}`)?.player;
+  const yours = useLastLoaded(seam.useYourPlayer(leagueId, playerId, useMinute()), `${leagueId}/${playerId}`)?.player;
   if (yours === undefined || yours === null) return null;
   return (
     <button type="button" onClick={() => compareWith(yours.code)} className="secondary-action">
@@ -102,7 +102,7 @@ export function SelectedPlayer({
   seam: ScoutingSeam;
   compare: () => void;
   /** Compares him with the manager's own player with this code. */
-  compareWith: (playerCode: number) => void;
+  compareWith: (playerId: number) => void;
   /** Whether the league shows role stars, and so his best role (gameMode.ts). */
   showsStars: boolean;
   close: () => void;
@@ -117,9 +117,9 @@ export function SelectedPlayer({
   );
   const others = (
     <>
-      <ScoutAction leagueId={leagueId} playerCode={player.code} gone={false} seam={seam} showsStars={showsStars} />
-      <ShortlistAction leagueId={leagueId} playerCode={player.code} gone={false} seam={seam} />
-      <CompareWithYours leagueId={leagueId} playerCode={player.code} seam={seam} compareWith={compareWith} />
+      <ScoutAction leagueId={leagueId} playerId={player.code} gone={false} seam={seam} showsStars={showsStars} />
+      <ShortlistAction leagueId={leagueId} playerId={player.code} gone={false} seam={seam} />
+      <CompareWithYours leagueId={leagueId} playerId={player.code} seam={seam} compareWith={compareWith} />
       <button type="button" aria-pressed={comparing} onClick={compare} className="secondary-action">
         {compareWithAnotherWords}
       </button>
@@ -148,9 +148,9 @@ export function SelectedPlayer({
           </div>
         )}
       </dl>
-      <Per90Figures leagueId={leagueId} playerCode={player.code} stat={stat} period={period} seam={seam} />
+      <Per90Figures leagueId={leagueId} playerId={player.code} stat={stat} period={period} seam={seam} />
       <div className="flex flex-col gap-1 border-t border-panel-rule px-3 py-2 desk-controls-row">
-        <YourClaim leagueId={leagueId} playerCode={player.code} seam={seam} />
+        <YourClaim leagueId={leagueId} playerId={player.code} seam={seam} />
         {comparing && <p className="text-soft">{pickSecondWords(player.name)}</p>}
         <WaiverAction leagueId={leagueId} card={player} seam={seam} beside={others} bidSaid />
       </div>

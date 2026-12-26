@@ -29,7 +29,7 @@ beforeEach(async () => {
   w = await waiverLeague();
 });
 
-const pickUp = (email: string, playerCode: number, dropCode: number | null = null) => w.pickUp(email, playerCode, dropCode);
+const pickUp = (email: string, playerId: number, dropCode: number | null = null) => w.pickUp(email, playerId, dropCode);
 
 /** The waiver cron's check, and what it starts now: never a later timer, so the clock stays put. */
 const cronRuns = async () => {
@@ -73,13 +73,13 @@ describe("in the window", () => {
     await pickUp(BOB, SAKA);
 
     expect(await w.stateOf(SAKA)).toEqual({ kind: "owned", teamId: w.bobsTeam, teamName: teamNumbered(2) });
-    expect((await eventsIn(w.t, w.leagueId)).at(-1)).toMatchObject({ kind: "playerPickedUp", playerCode: SAKA, teamId: w.bobsTeam, dropped: null, by: BOB });
+    expect((await eventsIn(w.t, w.leagueId)).at(-1)).toMatchObject({ kind: "playerPickedUp", playerId: SAKA, teamId: w.bobsTeam, dropped: null, by: BOB });
     expect(await w.lettersTo(CAT)).toContainEqual({
       subject: `${TEAM_2} signed ${nameOf(SAKA)}`,
       body: `${displayNameOf(BOB)} signed ${nameOf(SAKA)} for ${TEAM_2} as a free agent.`, // one-home-ok: pins the exact words a manager reads
     });
     const { transactions } = await (await actingAs(w.t, BOB)).query(api.squads.teamTransactions.ofMyTeam, { leagueId: w.leagueId });
-    expect(transactions).toContainEqual(expect.objectContaining({ kind: "pickedUp", playerCode: SAKA }));
+    expect(transactions).toContainEqual(expect.objectContaining({ kind: "pickedUp", playerId: SAKA }));
   });
 
   test("a player who has left the Premier League can't be picked up", async () => {
@@ -129,8 +129,8 @@ describe("in the window", () => {
     expect(squad).not.toContain(ANNS_FIRST_DROP);
     expect(await w.stateOf(ANNS_FIRST_DROP)).toMatchObject({ kind: "onWaivers", claimableFrom: Date.now() + WAIVER_MS });
     expect((await eventsIn(w.t, w.leagueId)).slice(-2)).toMatchObject([
-      { kind: "playerDropped", playerCode: ANNS_FIRST_DROP, teamId: w.annsTeam, toWaivers: true },
-      { kind: "playerPickedUp", playerCode: SAKA, dropped: { playerCode: ANNS_FIRST_DROP, toWaivers: true } },
+      { kind: "playerDropped", playerId: ANNS_FIRST_DROP, teamId: w.annsTeam, toWaivers: true },
+      { kind: "playerPickedUp", playerId: SAKA, dropped: { playerId: ANNS_FIRST_DROP, toWaivers: true } },
     ]);
     expect(await w.lettersTo(BOB)).toContainEqual({
       subject: `${TEAM_1} signed ${nameOf(SAKA)}`,
@@ -155,7 +155,7 @@ describe("in the window", () => {
   });
 
   test("a pickup refused on a club's or an area's limit says which, and how many it would leave", async () => {
-    const keeper = FOUR_FOUR_TWO.starters.find(({ area }) => area === "goalkeeper")!.playerCode;
+    const keeper = FOUR_FOUR_TWO.starters.find(({ area }) => area === "goalkeeper")!.playerId;
     const needs = (minimums: Partial<typeof NO_AREA_MINIMUMS>) =>
       changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: { ...NO_AREA_MINIMUMS, ...minimums } } }));
     await needs({ goalkeeper: 1 });
@@ -240,7 +240,7 @@ describe("outside the window", () => {
 
   test("a player dropped onto waivers before the deadline keeps his own time on them (#1478, S08.13)", async () => {
     await w.runWaivers();
-    await (await actingAs(w.t, ANN)).mutation(api.waivers.waivers.drop, { leagueId: w.leagueId, playerCode: ANNS_FIRST_DROP });
+    await (await actingAs(w.t, ANN)).mutation(api.waivers.waivers.drop, { leagueId: w.leagueId, playerId: ANNS_FIRST_DROP });
     const claimableFrom = Date.now() + WAIVER_MS;
     await passNextDeadline(w.t);
     await cronRuns();

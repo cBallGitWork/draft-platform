@@ -13,7 +13,7 @@ import { columnHeadWords, commentaryColumnWords, commentaryDelayedWords, fullTim
  *  and the man whose breakdown is open, whose lines are marked. */
 export interface VidiprinterTeams {
   names: readonly string[];
-  marked: { playerCode: number; name: string } | null;
+  marked: { playerId: number; name: string } | null;
 }
 
 /** On the desk, a panel of the matchup's centre column taking the room the column has left, never
@@ -113,7 +113,7 @@ type LineOf = Extract<MatchupCommentary | HomeCommentary | TeamsCommentary, { ki
 /** One line: on the matchup, its figure in each team's column and, when it is about the tapped man,
  *  his cyan edge; elsewhere, its one figure, and on league home each man it names a link. */
 function Line({ line, teams, minutes, leagueId }: { line: LineOf; teams: VidiprinterTeams | undefined; minutes: boolean; leagueId: Id<"leagues"> | undefined }) {
-  const marked = teams?.marked != null && "about" in line && line.about.includes(teams.marked.playerCode) ? teams.marked : null;
+  const marked = teams?.marked != null && "about" in line && line.about.includes(teams.marked.playerId) ? teams.marked : null;
   // The matchup and the match page give each line's minute its own column; on league home it leads the line.
   const minuteApart = teams !== undefined || minutes;
   const { minute, rest } = minuteApart ? splitMinute(line.text) : { minute: null, rest: line.text };
@@ -128,7 +128,7 @@ function Line({ line, teams, minutes, leagueId }: { line: LineOf; teams: Vidipri
       )}
       <span className="grow">
         {leagueId !== undefined && "men" in line ? (
-          <NamedWords text={rest} men={line.men} leagueId={leagueId} fixtureCode={line.fixtureCode} />
+          <NamedWords text={rest} men={line.men} leagueId={leagueId} fixtureId={line.fixtureId} />
         ) : minuteApart && line.points !== null ? (
           <PricedWords text={rest} points={line.points} />
         ) : teams !== undefined ? (
@@ -208,7 +208,7 @@ function LineWorth({ before, points }: { before: string; points: string }) {
 
 /** A line's words with each man it names a link to his player card on its match (S12.37), where
  *  the words first say his name; a name they don't say has nothing to link. */
-function NamedWords({ text, men, leagueId, fixtureCode }: { text: string; men: readonly NamedMan[]; leagueId: Id<"leagues">; fixtureCode: number }) {
+function NamedWords({ text, men, leagueId, fixtureId }: { text: string; men: readonly NamedMan[]; leagueId: Id<"leagues">; fixtureId: number }) {
   const named = men
     .map((man) => ({ man, at: wordAt(text, man.name) }))
     .filter(({ at }) => at !== -1)
@@ -220,7 +220,7 @@ function NamedWords({ text, men, leagueId, fixtureCode }: { text: string; men: r
     if (at < from) continue;
     parts.push(text.slice(from, at));
     parts.push(
-      <Link key={man.playerCode} {...playerCardOnMatch(leagueId, man.playerCode, fixtureCode)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
+      <Link key={man.playerId} {...playerCardOnMatch(leagueId, man.playerId, fixtureId)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
         {man.name}
       </Link>,
     );

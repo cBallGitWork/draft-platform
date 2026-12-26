@@ -93,7 +93,7 @@ test("S16.8 S16.15: once the deadline passes it reads locked, leaves Needs you, 
 
 test("S16.15: the locked letter tells the lineup Away mode locked, kept only once it has set it (#2041)", async () => {
   // The bench's first man is a CM, so he comes on for a midfielder.
-  const out = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerCode;
+  const out = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerId;
   await (await actingAs(w.t, ANN)).mutation(api.lineup.autoTeam.set, { leagueId: w.leagueId, teamId: w.annsTeam, on: true });
   await w.playerIs(out, "out");
   await w.deadlineLettersDue();

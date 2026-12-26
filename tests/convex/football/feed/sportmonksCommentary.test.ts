@@ -53,8 +53,8 @@ test("a match's events give its lines, newest first, each keyed on the event's i
   ]);
   expect(unworded).toEqual([]);
   // The Premier League's line types and men, so the matchup prices either feed's goal alike.
-  expect(lines[1]).toMatchObject({ minute: 74, addedMinute: null, type: "goal", playerCodes: [SM.kyogo, SM.mcCowan] });
-  expect(lines[0]).toMatchObject({ minute: 90, addedMinute: 3, type: "secondyellow card", playerCodes: [SM.tavernier] });
+  expect(lines[1]).toMatchObject({ minute: 74, addedMinute: null, type: "goal", playerIds: [SM.kyogo, SM.mcCowan] });
+  expect(lines[0]).toMatchObject({ minute: 90, addedMinute: 3, type: "secondyellow card", playerIds: [SM.tavernier] });
 });
 
 test("reading the same events again gives no new line, and a resent event replaces its line", () => {
@@ -232,11 +232,11 @@ test("the text commentary's lines fall among the events by half and minute, what
 test("S24.15: a goal's line names the ruled assister as its second man, so his points show on it", () => {
   const match = oldFirm();
   const lines = readOf(match, { ruledAssists: [{ eventId: 502, assisterId: SM.mcCowan, rule: ASSIST_RULE.rebound, settled: false }] }).lines!;
-  expect(lines.find((line) => line.sourceId === 502)).toMatchObject({ playerCodes: [SM.kyogo, SM.mcCowan] });
-  expect(lines.find((line) => line.sourceId === 506)).toMatchObject({ playerCodes: [SM.kyogo] });
+  expect(lines.find((line) => line.sourceId === 502)).toMatchObject({ playerIds: [SM.kyogo, SM.mcCowan] });
+  expect(lines.find((line) => line.sourceId === 506)).toMatchObject({ playerIds: [SM.kyogo] });
 });
 
 test("a man Sportmonks doesn't name keeps his place, so the next isn't taken for him", () => {
   const { lines } = sportmonksCommentary([event({ id: 1, typeId: SM_EVENT_TYPE.goal, minute: 30, relatedPlayerId: SM.mcCowan })], NAMES);
-  expect(lines[0]).toMatchObject({ text: "30' GOAL unknown, assist McCowan", playerCodes: [null, SM.mcCowan] });
+  expect(lines[0]).toMatchObject({ text: "30' GOAL unknown, assist McCowan", playerIds: [null, SM.mcCowan] });
 });

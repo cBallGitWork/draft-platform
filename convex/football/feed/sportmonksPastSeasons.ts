@@ -71,8 +71,8 @@ export async function holdMen(ctx: ActionCtx, competition: number, match: RawFix
 }
 
 /** A man of a match as a player's row, under the club he played it for. */
-function manOf({ player_id, team_id, player, player_name }: KnownLineup, fixtureCode: number): Football["players"][number] {
-  if (player) return { code: player_id, ...namesOf(player), ...photoOf(player), clubCode: team_id };
-  if (!player_name) throw new Error(`${SPORTMONKS} sent player ${player_id} of match ${fixtureCode} with no name`);
-  return { code: player_id, name: player_name, fullName: player_name, clubCode: team_id };
+function manOf({ player_id, team_id, player, player_name }: KnownLineup, fixtureId: number): Football["players"][number] {
+  if (player) return { code: player_id, ...namesOf(player), ...photoOf(player), clubId: team_id };
+  if (!player_name) throw new Error(`${SPORTMONKS} sent player ${player_id} of match ${fixtureId} with no name`);
+  return { code: player_id, name: player_name, fullName: player_name, clubId: team_id };
 }

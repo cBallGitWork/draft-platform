@@ -27,15 +27,15 @@ export function logRowsOf(card: Pick<PlayerCard, "matches" | "postponed">): LogR
 
 /** The match from his club's side: "LIV (A)"; null when neither side is his club now, as for a
  *  match from before he moved, which then names both. */
-export function opponentWords(match: Pick<Fixture, "home" | "away">, clubCode: number): string | null {
-  const opponent = opponentOf(match, clubCode);
+export function opponentWords(match: Pick<Fixture, "home" | "away">, clubId: number): string | null {
+  const opponent = opponentOf(match, clubId);
   return opponent === null ? null : nextFixtureShort(opponent.shortName, opponent === match.away);
 }
 
 /** The side his club meets in the match, or null when neither side is his club now. */
-export function opponentOf(match: Pick<Fixture, "home" | "away">, clubCode: number): Fixture["home"] | null {
-  if (match.home.code === clubCode) return match.away;
-  if (match.away.code === clubCode) return match.home;
+export function opponentOf(match: Pick<Fixture, "home" | "away">, clubId: number): Fixture["home"] | null {
+  if (match.home.code === clubId) return match.away;
+  if (match.away.code === clubId) return match.home;
   return null;
 }
 
@@ -63,6 +63,6 @@ export function seasonFigures(matches: readonly PlayedMatch[], shown: number) {
     seasonPoints: priced.length === 0 ? null : total,
     aMatch: priced.length === 0 ? null : inTenths(total / priced.length),
     minutes: minutesOf(matches),
-    lastFive: priced.slice(0, LAST_MATCHES_SHOWN).map(({ match, points }) => ({ fixtureCode: match.fixtureCode, points })).toReversed(),
+    lastFive: priced.slice(0, LAST_MATCHES_SHOWN).map(({ match, points }) => ({ fixtureId: match.fixtureId, points })).toReversed(),
   };
 }

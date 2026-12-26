@@ -14,22 +14,22 @@ test("each man carries his goals, assists and cards from his record, and whether
   const league = await matchLeague();
   await fullTimeRecords(league);
   const page = (await matchAs(league, ANN))!;
-  const { stats } = mergedHullEverton().find((each) => each.playerCode === HULL_SCORER)!;
+  const { stats } = mergedHullEverton().find((each) => each.playerId === HULL_SCORER)!;
   expect(stats.goals_scored).toBeGreaterThan(0);
   expect(manOf(page.men, HULL_SCORER)).toMatchObject({
     mine: true,
     marks: { goals: stats.goals_scored, assists: stats.assists ?? 0, yellowCards: stats.yellow_cards ?? 0, redCards: stats.red_cards ?? 0 },
   });
-  expect(manOf(page.men, EVERTON_STARTERS[0].playerCode)).toMatchObject({ ownerTeamName: BOBS_TEAM, mine: false });
-  expect(manOf((await matchAs(league, BOB))!.men, EVERTON_STARTERS[0].playerCode).mine).toBe(true);
+  expect(manOf(page.men, EVERTON_STARTERS[0].playerId)).toMatchObject({ ownerTeamName: BOBS_TEAM, mine: false });
+  expect(manOf((await matchAs(league, BOB))!.men, EVERTON_STARTERS[0].playerId).mine).toBe(true);
   // The admin runs no team here, so lights none.
   expect((await matchAs(league, ADMIN))!.men.some((man) => man.mine)).toBe(false);
 });
 
 test("before kickoff, from the sheets, no man has a mark", async () => {
   const league = await matchLeague();
-  const sheets = mergedHullEverton().map(({ playerCode, started }) => ({ playerCode, started }));
-  await league.t.mutation(internal.football.matches.matchTeamSheets.store, { fixtureCode: HULL_EVERTON, men: sheets });
+  const sheets = mergedHullEverton().map(({ playerId, started }) => ({ playerId, started }));
+  await league.t.mutation(internal.football.matches.matchTeamSheets.store, { fixtureId: HULL_EVERTON, men: sheets });
   const page = (await matchAs(league, ANN))!;
   expect(page.men.length).toBeGreaterThan(0);
   expect(page.men.every(({ marks }) => Object.values(marks).every((count) => count === 0))).toBe(true);

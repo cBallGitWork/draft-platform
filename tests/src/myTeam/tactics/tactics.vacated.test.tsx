@@ -15,18 +15,18 @@ const GONE_LEFT_BACK = lineup.starters.find(({ area }) => area === "defence")!;
 const NEW = member(99, "Newman", ["CB", "FB"]);
 const PRESS_HIGH = { attacking: "playOutFromTheBack", defensive: "pressHigh" };
 const ONE_LEFT = openTactics({
-  squad: [...squad.filter(({ playerCode }) => playerCode !== GONE_LEFT_BACK.playerCode), NEW],
+  squad: [...squad.filter(({ playerId }) => playerId !== GONE_LEFT_BACK.playerId), NEW],
   lineup: {
     ...lineup,
     starters: lineup.starters.filter((each) => each !== GONE_LEFT_BACK),
-    bench: [NEW.playerCode],
-    leftSquad: [GONE_LEFT_BACK.playerCode],
-    joinedBench: [NEW.playerCode],
+    bench: [NEW.playerId],
+    leftSquad: [GONE_LEFT_BACK.playerId],
+    joinedBench: [NEW.playerId],
     vacated: [GONE_LEFT_BACK],
   },
   picked: PRESS_HIGH,
 });
-const MIDFIELDERS = lineup.starters.filter(({ area }) => area === "midfield").map(({ playerCode }) => squad.find((each) => each.playerCode === playerCode)!);
+const MIDFIELDERS = lineup.starters.filter(({ area }) => area === "midfield").map(({ playerId }) => squad.find((each) => each.playerId === playerId)!);
 const [ONE_MIDFIELDER, OTHER_MIDFIELDER] = MIDFIELDERS;
 
 const formationKey = () => screen.getByRole<HTMLInputElement>("radio", { name: "4-4-2" });
@@ -61,7 +61,7 @@ describe("a starter gone from the squad", () => {
 
   it("Best XI keeps the slot marked when nobody left can fill it", async () => {
     const noDefender = { ...NEW, positions: ["ST" as const] };
-    await openedPitch({ tactics: { ...ONE_LEFT, squad: ONE_LEFT.squad.map((each) => (each.playerCode === NEW.playerCode ? noDefender : each)) } });
+    await openedPitch({ tactics: { ...ONE_LEFT, squad: ONE_LEFT.squad.map((each) => (each.playerId === NEW.playerId ? noDefender : each)) } });
     await userEvent.click(screen.getByRole("button", { name: quickPickWords }));
     expect(emptySlot()).toBeTruthy();
     expect(formationKey().checked).toBe(true);
@@ -80,8 +80,8 @@ describe("a starter gone from the squad", () => {
     const strikerGone = lineup.starters.find(({ area }) => area === "attack")!;
     await openedPitch({
       tactics: openTactics({
-        squad: squad.filter(({ playerCode }) => playerCode !== strikerGone.playerCode),
-        lineup: { ...lineup, starters: lineup.starters.filter((each) => each !== strikerGone), leftSquad: [strikerGone.playerCode], vacated: [strikerGone] },
+        squad: squad.filter(({ playerId }) => playerId !== strikerGone.playerId),
+        lineup: { ...lineup, starters: lineup.starters.filter((each) => each !== strikerGone), leftSquad: [strikerGone.playerId], vacated: [strikerGone] },
         picked: PRESS_HIGH,
       }),
     });

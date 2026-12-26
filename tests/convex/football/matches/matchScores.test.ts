@@ -9,23 +9,23 @@ import { MINUTE_MS } from "../../../../convex/shared/time";
 import { actingAs } from "../../../support/convex/leagues.harness";
 import { syncRun, syncWith } from "../../../support/convex/seasonSync.harness";
 import { expectRefused, freshConvex, type TestConvex } from "../../../support/convex/test.harness";
-import { CLUB_CODE, FIXTURE_CODE, matchIn, recordedOpening } from "../../../support/recorded/season.payloads";
+import { CLUB_ID, FIXTURE_ID, matchIn, recordedOpening } from "../../../support/recorded/season.payloads";
 
 // Each match's score and clock, stored (#49): written by the six-hourly sync,
 // kept fresh by the live tick (tests/convex/stats/liveStats.scores.test.ts), and read a gameweek
 // at a time. Where two reads disagree, the newest wins, unless it moves the other read's state back.
 
-const FINISHED = FIXTURE_CODE.arsenalVCoventry;
-const LIVE = FIXTURE_CODE.spursVCoventry;
-const UPCOMING = FIXTURE_CODE.ipswichVForest;
+const FINISHED = FIXTURE_ID.arsenalVCoventry;
+const LIVE = FIXTURE_ID.spursVCoventry;
+const UPCOMING = FIXTURE_ID.ipswichVForest;
 const SPURS = { code: 6, name: "Spurs", shortName: "TOT" };
-const COVENTRY = { code: CLUB_CODE.coventry, name: "Coventry City", shortName: "COV" };
+const COVENTRY = { code: CLUB_ID.coventry, name: "Coventry City", shortName: "COV" };
 
 const MANAGER = "manager@example.com";
 
 async function heldScores(t: TestConvex) {
   const rows = await t.run((ctx) => ctx.db.query("matchScores").collect());
-  return new Map(rows.map(({ _id, _creationTime, competition, ...row }) => [row.fixtureCode, row]));
+  return new Map(rows.map(({ _id, _creationTime, competition, ...row }) => [row.fixtureId, row]));
 }
 
 test("S20.39 every score the sync writes, and every one a later read writes over, is the Premier League's", async () => {
@@ -44,9 +44,9 @@ test("the six-hourly sync stores each match's score, with no minute as it reads 
   const read = { readBy: "sixHourly", readAt: run.ranAt };
   expect(await heldScores(t)).toEqual(
     new Map([
-      [FINISHED, { fixtureCode: FINISHED, state: "fullTime", homeGoals: 3, awayGoals: 0, minutes: null, ...read }],
-      [LIVE, { fixtureCode: LIVE, state: "live", homeGoals: 2, awayGoals: 1, minutes: null, ...read }],
-      [UPCOMING, { fixtureCode: UPCOMING, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, ...read }],
+      [FINISHED, { fixtureId: FINISHED, state: "fullTime", homeGoals: 3, awayGoals: 0, minutes: null, ...read }],
+      [LIVE, { fixtureId: LIVE, state: "live", homeGoals: 2, awayGoals: 1, minutes: null, ...read }],
+      [UPCOMING, { fixtureId: UPCOMING, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null, ...read }],
     ]),
   );
 });
@@ -75,7 +75,7 @@ test("a finished match Sportmonks sends no score for is on the run row, and the 
 
   expect(outcome).toMatchObject({
     ok: true,
-    scores: { received: 3, written: 1, problems: [{ fixtureCode: FINISHED, problem: `Sportmonks sent no away score for match ${FINISHED} at fullTime` }] },
+    scores: { received: 3, written: 1, problems: [{ fixtureId: FINISHED, problem: `Sportmonks sent no away score for match ${FINISHED} at fullTime` }] },
   });
   const after = await heldScores(t);
   expect(after.get(FINISHED)).toEqual(before.get(FINISHED));
@@ -86,14 +86,14 @@ test("a finished match Sportmonks sends no score for is on the run row, and the 
 
 const AT = Date.parse("2026-10-19T20:15:00Z");
 const live = (homeGoals: number, awayGoals: number, minutes: number): ScoreRead => ({
-  fixtureCode: LIVE,
+  fixtureId: LIVE,
   state: "live",
   homeGoals,
   awayGoals,
   minutes,
 });
 const fullTime: ScoreRead = { ...live(2, 1, 96), state: "fullTime" };
-const upcoming: ScoreRead = { fixtureCode: LIVE, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null };
+const upcoming: ScoreRead = { fixtureId: LIVE, state: "upcoming", homeGoals: null, awayGoals: null, minutes: null };
 
 function write(t: TestConvex, readBy: Infer<typeof scoreReader>, readAt: number, read: ScoreRead) {
   return t.mutation(internal.football.matches.matchScores.upsertScores, { readBy, competition: PREMIER_LEAGUE, readAt, reads: [read] });
@@ -168,20 +168,20 @@ test("a gameweek's matches come in kickoff order with their clubs and scores, a 
   await syncWith(t, recordedOpening());
   const later = Date.parse("2026-10-20T19:00:00Z");
   await t.run((ctx) =>
-    ctx.db.insert("fixtures", { code: 1, gameweek: 7, homeClubCode: COVENTRY.code, awayClubCode: SPURS.code, kickoff: later }),
+    ctx.db.insert("fixtures", { code: 1, gameweek: 7, homeClubId: COVENTRY.code, awayClubId: SPURS.code, kickoff: later }),
   );
 
   const matches = await (await actingAs(t, MANAGER)).query(api.football.matches.matchScores.ofGameweek, { gameweek: 7 });
 
   expect(matches).toEqual([
     {
-      fixtureCode: LIVE,
+      fixtureId: LIVE,
       kickoff: Date.parse("2026-10-19T19:00:00Z"),
       home: SPURS,
       away: COVENTRY,
       score: { state: "live", homeGoals: 2, awayGoals: 1, minutes: null },
     },
-    { fixtureCode: 1, kickoff: later, home: COVENTRY, away: SPURS, score: null },
+    { fixtureId: 1, kickoff: later, home: COVENTRY, away: SPURS, score: null },
   ]);
 });
 

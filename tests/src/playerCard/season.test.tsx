@@ -189,8 +189,8 @@ describe("this season", () => {
 
 describe("the game log (#1027)", () => {
   it("names each match from his club's side, at home or away, and one from before he moved by both clubs", async () => {
-    const away = { ...PRICED, fixtureCode: 5, gameweek: 4, home: CHELSEA, away: ARSENAL };
-    const elsewhere = { ...PRICED, fixtureCode: 6, gameweek: 1, home: CHELSEA, away: COVENTRY };
+    const away = { ...PRICED, fixtureId: 5, gameweek: 4, home: CHELSEA, away: ARSENAL };
+    const elsewhere = { ...PRICED, fixtureId: 6, gameweek: 1, home: CHELSEA, away: COVENTRY };
     openCard(SAKA, { cards: [{ ...SAKA, matches: [away, PRICED, elsewhere] }] });
     const { season } = await seasonOf();
 
@@ -230,8 +230,8 @@ describe("the game log (#1027)", () => {
   });
 
   it("a postponed match keeps its row by its gameweek, saying so and naming the side he'd have met (#1496)", async () => {
-    const postponed = { fixtureCode: 70, gameweek: 3, kickoff: null, home: CHELSEA, away: ARSENAL };
-    const later = { ...PRICED, fixtureCode: 8, gameweek: 4 };
+    const postponed = { fixtureId: 70, gameweek: 3, kickoff: null, home: CHELSEA, away: ARSENAL };
+    const later = { ...PRICED, fixtureId: 8, gameweek: 4 };
     openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [later, AT_W], postponed: [postponed] }] });
     const { season } = await seasonOf();
 
@@ -241,7 +241,7 @@ describe("the game log (#1027)", () => {
   });
 
   it("a postponed match from before he moved, his club on neither side, says only that it was postponed (#1496)", async () => {
-    const postponed = { fixtureCode: 70, gameweek: 3, kickoff: null, home: CHELSEA, away: COVENTRY };
+    const postponed = { fixtureId: 70, gameweek: 3, kickoff: null, home: CHELSEA, away: COVENTRY };
     openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [AT_W], postponed: [postponed] }] });
     const { season } = await seasonOf();
 
@@ -251,7 +251,7 @@ describe("the game log (#1027)", () => {
   });
 
   it("the newest match is selected as the card opens, and selecting another shows its breakdown instead", async () => {
-    const newest = { ...PRICED, fixtureCode: 8, gameweek: 3, home: CHELSEA, away: ARSENAL };
+    const newest = { ...PRICED, fixtureId: 8, gameweek: 3, home: CHELSEA, away: ARSENAL };
     openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [newest, AT_W] }] });
     const newestButton = await screen.findByRole("button", { name: `${CHELSEA.shortName} (A)` });
     expect(newestButton.getAttribute("aria-pressed")).toBe("true");
@@ -264,8 +264,8 @@ describe("the game log (#1027)", () => {
   });
 
   it("S12.37: a link naming one of his matches, as league home's names do, opens the card on that match's breakdown", async () => {
-    const newest = { ...PRICED, fixtureCode: 8, gameweek: 3, home: CHELSEA, away: ARSENAL };
-    openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [newest, AT_W] }] }, AT_W.fixtureCode);
+    const newest = { ...PRICED, fixtureId: 8, gameweek: 3, home: CHELSEA, away: ARSENAL };
+    openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [newest, AT_W] }] }, AT_W.fixtureId);
     expect((await screen.findByRole("button", { name: PRICED_OPPONENT })).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("region", { name: `GW2, ${PRICED_OPPONENT} 2–1` })).toBeTruthy();
   });

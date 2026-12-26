@@ -25,7 +25,7 @@ const CLUBS = [
   { code: 14, name: "Liverpool", shortName: "LIV" },
 ];
 /** Sixty players, numbered from 1001, spread over the three clubs. */
-const PLAYER_CODES = Array.from({ length: 60 }, (_, i) => 1001 + i);
+const PLAYER_IDS = Array.from({ length: 60 }, (_, i) => 1001 + i);
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -34,9 +34,9 @@ beforeEach(async () => {
   ({ t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB, CAT, DAN] }));
   await t.run(async (ctx) => {
     await insertClubs(ctx, CLUBS);
-    for (const [i, code] of PLAYER_CODES.entries()) {
+    for (const [i, code] of PLAYER_IDS.entries()) {
       const name = code === SAKA ? "Saka" : `Player ${code}`;
-      await ctx.db.insert("players", { code, name, fullName: code === SAKA ? "Bukayo Saka" : name, clubCode: CLUBS[i % 3].code });
+      await ctx.db.insert("players", { code, name, fullName: code === SAKA ? "Bukayo Saka" : name, clubId: CLUBS[i % 3].code });
     }
     await insertDroppedPlayer(ctx, GONE, Date.now());
   });
@@ -68,7 +68,7 @@ const setSquadRules = async (squad: typeof FIRST_RULES.squad) => {
 test("#31 Done: four teams of 15 can be filled, and each squad says it's over the league's 14", async () => {
   await setSquadRules({ size: { minimum: 11, maximum: 14 }, minimumByArea: null, maxPerClub: null });
   const commissioner = await as(COMMISSIONER);
-  for (const [i, code] of PLAYER_CODES.entries()) await commissioner.assign(code, teams[i % 4]);
+  for (const [i, code] of PLAYER_IDS.entries()) await commissioner.assign(code, teams[i % 4]);
 
   const squads = await commissioner.squads();
   expect(squads.map((team) => team.players.length)).toEqual([15, 15, 15, 15]);
@@ -141,7 +141,7 @@ describe("a player is on one team in a league at most", () => {
     const other = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Another league");
     const [othersTeam] = await addManagers(t, other, [ANN]);
     await (await as(COMMISSIONER)).assign(SAKA, teams[0]);
-    await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId: other, playerCode: SAKA, teamId: othersTeam });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId: other, playerId: SAKA, teamId: othersTeam });
     expect(await squadCodes()).toEqual([[SAKA], [], [], []]);
   });
 });
@@ -157,7 +157,7 @@ describe("each change files one letter to the league", () => {
     const before = (await eventsIn(t, leagueId)).length;
     await change(commissioner);
     expect((await eventsIn(t, leagueId)).length - before).toBe(1);
-    expect(await lastEvent()).toMatchObject({ by: COMMISSIONER, playerCode: SAKA, playerName: "Saka", ...event });
+    expect(await lastEvent()).toMatchObject({ by: COMMISSIONER, playerId: SAKA, playerName: "Saka", ...event });
   });
 
   test("Ann, managing a team, gets the letter", async () => {
@@ -211,7 +211,7 @@ describe("refused, saying why, and nothing changes", () => {
 
   test(`a team already holding ${MOST_IN_SQUAD}, the most any can`, async () => {
     await t.run(async (ctx) => {
-      for (let i = 0; i < MOST_IN_SQUAD; i += 1) await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerCode: 5000 + i });
+      for (let i = 0; i < MOST_IN_SQUAD; i += 1) await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: 5000 + i });
     });
     await expectRefused((await as(COMMISSIONER)).assign(SAKA, teams[0]), squadRefusals.squadFull);
   });
@@ -269,7 +269,7 @@ describe("finding a player", () => {
     const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Another league");
     const outsider = await addManager(t, otherLeague, ANN);
     await t.run(async (ctx) => {
-      await ctx.db.insert("squadPlayers", { leagueId, teamId: outsider, playerCode: SAKA });
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: outsider, playerId: SAKA });
     });
     await expect((await as(COMMISSIONER)).find("Saka")).rejects.toThrow(`player ${SAKA} is owned by team ${outsider}, which isn't in league ${leagueId}`);
   });
@@ -277,9 +277,9 @@ describe("finding a player", () => {
   test("those who have left never crowd out one still here", async () => {
     await t.run(async (ctx) => {
       for (let i = 0; i < 30; i += 1) {
-        await ctx.db.insert("players", { code: 3000 + i, name: "Smith", fullName: `Gone Smith ${i}`, clubCode: ARSENAL.code, droppedAt: Date.now() });
+        await ctx.db.insert("players", { code: 3000 + i, name: "Smith", fullName: `Gone Smith ${i}`, clubId: ARSENAL.code, droppedAt: Date.now() });
       }
-      await ctx.db.insert("players", { code: 4000, name: "Smith", fullName: "Here Smith", clubCode: ARSENAL.code });
+      await ctx.db.insert("players", { code: 4000, name: "Smith", fullName: "Here Smith", clubId: ARSENAL.code });
     });
     expect((await (await as(COMMISSIONER)).find("Smith")).map((player) => player.code)).toEqual([4000]);
   });
@@ -295,7 +295,7 @@ describe("a player's club", () => {
         await ctx.db.insert("clubs", { code: 100 + index, name: `Old ${index}`, shortName: "OLD", droppedAt: Date.now() });
       }
       await ctx.db.insert("clubs", PROMOTED);
-      await ctx.db.insert("players", { code: NEWCOMER, name: "Newcomer", fullName: "New Comer", clubCode: PROMOTED.code });
+      await ctx.db.insert("players", { code: NEWCOMER, name: "Newcomer", fullName: "New Comer", clubId: PROMOTED.code });
     });
     const commissioner = await as(COMMISSIONER);
     await commissioner.assign(NEWCOMER, teams[0]);
@@ -305,7 +305,7 @@ describe("a player's club", () => {
   test("that isn't held fails the squads loudly, never a blank name", async () => {
     const UNKNOWN_CLUB = 999;
     const ORPHAN = 5001;
-    await t.run((ctx) => ctx.db.insert("players", { code: ORPHAN, name: "Orphan", fullName: "Or Phan", clubCode: UNKNOWN_CLUB }));
+    await t.run((ctx) => ctx.db.insert("players", { code: ORPHAN, name: "Orphan", fullName: "Or Phan", clubId: UNKNOWN_CLUB }));
     const commissioner = await as(COMMISSIONER);
     await commissioner.assign(ORPHAN, teams[0]);
     await expect(commissioner.squads()).rejects.toThrow(`No club with code ${UNKNOWN_CLUB} is held`);

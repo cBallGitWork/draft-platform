@@ -9,7 +9,7 @@ import { mergedHullEverton } from "../../support/convex/matchStats.harness";
 // A classic league's gameweek (spec/22, Scoring): each man scores with classic's own set by the
 // row of the line he held at the league's deadline, whatever slot he fills.
 
-const scorersRecord = () => mergedHullEverton().find(({ playerCode }) => playerCode === HULL_SCORER)!.stats;
+const scorersRecord = () => mergedHullEverton().find(({ playerId }) => playerId === HULL_SCORER)!.stats;
 
 test("S22.19 Hull's scorer stands in midfield but held AM at the deadline: he scores AM's row of classic's set, not FWD's he was moved to since", async () => {
   const league = await scoresLeague({ classic: true });

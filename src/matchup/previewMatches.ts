@@ -53,7 +53,7 @@ export function goalsOf(match: ReplayMatch, men: readonly Man[], goalsBy: (man: 
   const [homeMinutes, awayMinutes] = goalMinutes(match);
   const clubGoals = (minutes: number[], club: GameweekMatch["home"]) => {
     const scorers = men
-      .filter((man) => man.clubCode === club.code)
+      .filter((man) => man.clubId === club.code)
       .toSorted((one, other) => forwardsFirst(one) - forwardsFirst(other))
       .flatMap((man) => Array.from({ length: goalsBy(man) }, () => man));
     return minutes.map((minute, goal) => ({ minute, club, scorer: scorers[goal] ?? null }));

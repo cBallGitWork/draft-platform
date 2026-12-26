@@ -23,7 +23,7 @@ import type { FlaggedStarter } from "./yourGameweek";
 export const heldClock = v.object({
   gameweeks: v.array(gameweekDeadline),
   margins: v.object({ beforeMs: v.number(), afterMs: v.number() }),
-  matches: v.array(v.object({ gameweek: v.number(), fixtureCode: v.number(), kickoff: v.number(), fullTimeAt: v.union(v.number(), v.null()) })),
+  matches: v.array(v.object({ gameweek: v.number(), fixtureId: v.number(), kickoff: v.number(), fullTimeAt: v.union(v.number(), v.null()) })),
 });
 export type HeldClock = Infer<typeof heldClock>;
 
@@ -34,7 +34,7 @@ export type HomeClock = {
   gameweek: number | null;
   /** The matchday open, by its gameweek and its matches' codes, smallest first; null while the
    *  home is quiet. */
-  matchday: { gameweek: number; fixtureCodes: number[] } | null;
+  matchday: { gameweek: number; fixtureIds: number[] } | null;
 };
 
 /** How long before a minute, besides `afterMs`, a match kicking off may still hold its matchday
@@ -61,7 +61,7 @@ function matchdayOpen(matches: HeldClock["matches"], margins: HeldClock["margins
   const byGameweek = groupedBy(near, ({ gameweek }) => gameweek);
   for (const [gameweek, fixtures] of [...byGameweek].toSorted(([one], [other]) => one - other)) {
     const open = matchdayAt(fixtures, margins, now);
-    if (open !== null) return { gameweek, fixtureCodes: open.fixtureCodes.toSorted((one, other) => one - other) };
+    if (open !== null) return { gameweek, fixtureIds: open.fixtureIds.toSorted((one, other) => one - other) };
   }
   return null;
 }

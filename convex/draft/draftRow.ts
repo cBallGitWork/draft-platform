@@ -51,7 +51,7 @@ export async function draftedPositionsIn(ctx: QueryCtx, leagueId: Id<"leagues">)
     .query("draftPicks")
     .withIndex("by_leagueId_and_pick", (q) => q.eq("leagueId", leagueId))
     .collect();
-  return new Map(picks.map(({ playerCode, positions }) => [playerCode, positions]));
+  return new Map(picks.map(({ playerId, positions }) => [playerId, positions]));
 }
 
 /** The clock of `draft`, live with a pick on it, which always has one (draftClock.ts). */

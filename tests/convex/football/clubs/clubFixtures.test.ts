@@ -16,12 +16,12 @@ import {
 // match's home and away clubs (#1966).
 
 const clubMatch = (
-  fixtureCode: number,
+  fixtureId: number,
   gameweek: number,
   home: HeldMatch["home"],
   away: HeldMatch["away"],
 ): HeldMatch => ({
-  fixtureCode,
+  fixtureId,
   gameweek,
   kickoff: gameweek * 1000,
   home,
@@ -39,14 +39,14 @@ test("a club is at home where it is the match's home club and away where it is t
     ARSENAL.code,
   );
   expect(
-    fixtures.map(({ fixtureCode, atHome, opponent }) => ({
-      fixtureCode,
+    fixtures.map(({ fixtureId, atHome, opponent }) => ({
+      fixtureId,
       atHome,
       opponent: opponent.code,
     })),
   ).toEqual([
-    { fixtureCode: 10, atHome: true, opponent: CHELSEA.code },
-    { fixtureCode: 20, atHome: false, opponent: SPURS.code },
+    { fixtureId: 10, atHome: true, opponent: CHELSEA.code },
+    { fixtureId: 20, atHome: false, opponent: SPURS.code },
   ]);
 });
 
@@ -57,8 +57,8 @@ test("S18.7: an abandoned match isn't the club's next, though its feed reads it 
   const abandoned: HeldMatch = { ...clubMatch(10, 1, ARSENAL, CHELSEA), abandoned: true };
   const real = clubMatch(20, 2, SPURS, ARSENAL);
   const { next, fixtures } = clubPageOf(ARSENAL, [abandoned, real], () => FIRST);
-  expect(next?.fixtureCode).toBe(20);
-  expect(fixtures.map(({ fixtureCode }) => fixtureCode)).toEqual([10, 20]);
+  expect(next?.fixtureId).toBe(20);
+  expect(fixtures.map(({ fixtureId }) => fixtureId)).toEqual([10, 20]);
   expect(clubPageOf(ARSENAL, [abandoned], () => FIRST).next).toBeNull();
 });
 

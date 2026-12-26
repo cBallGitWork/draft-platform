@@ -59,7 +59,7 @@ interface FinalUnstored {
   /** The teams worked out: every team, or only those added since the rest were stored. */
   teamIds: TeamId[];
   /** The gameweek's matches they were scored from, stored with them. */
-  fixtureCodes: number[];
+  fixtureIds: number[];
   /** Whether the gameweek's stored rows go first: its matches have changed since, or it had none. */
   replace: boolean;
 }
@@ -116,7 +116,7 @@ export async function liveScoresIn(ctx: QueryCtx, leagueId: Id<"leagues">, gamew
  *  holds. A team added or a match moved in or out since sets it aside until the next tick. */
 async function standsFor(ctx: QueryCtx, row: Doc<"liveScores">, teamIds: readonly TeamId[]): Promise<boolean> {
   if (!sameCodes(row.teamIds, teamIds)) return false;
-  return sameCodes(row.fixtureCodes, (await heldFixtures(ctx, row.gameweek)).map((fixture) => fixture.code));
+  return sameCodes(row.fixtureIds, (await heldFixtures(ctx, row.gameweek)).map((fixture) => fixture.code));
 }
 
 /** A live row's teams' points, by team. */
@@ -181,13 +181,13 @@ export async function gameweekScorer(ctx: QueryCtx, league: Doc<"leagues">, seas
   const reads = await leagueReads(ctx, league, season);
   return async (gameweek, teamIds) => {
     const fixtures = await heldFixtures(ctx, gameweek);
-    const fixtureCodes = datedCodes(fixtures);
+    const fixtureIds = datedCodes(fixtures);
     const held = stored.get(gameweek);
-    const storedScores = held !== undefined && sameCodes(held.fixtureCodes, fixtureCodes) ? held.scores : new Map<TeamId, TeamGameweekTotal>();
+    const storedScores = held !== undefined && sameCodes(held.fixtureIds, fixtureIds) ? held.scores : new Map<TeamId, TeamGameweekTotal>();
     const unstored = teamIds.filter((teamId) => !storedScores.has(teamId));
     const worked = unstored.length === 0 ? null : await gameweekScores(ctx, reads, gameweek, fixtures, unstored);
     const scores = new Map(teamIds.map((teamId) => [teamId, storedScores.get(teamId) ?? worked!.scores.get(teamId)!]));
-    const toStore = worked?.final ? { teamIds: unstored, fixtureCodes, replace: storedScores.size === 0 } : null;
+    const toStore = worked?.final ? { teamIds: unstored, fixtureIds, replace: storedScores.size === 0 } : null;
     return { scores, toStore };
   };
 }

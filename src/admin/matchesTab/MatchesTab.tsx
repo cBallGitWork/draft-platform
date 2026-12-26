@@ -63,7 +63,7 @@ function Matches({ seam, last, opening }: { seam: AdminSeam; last: number; openi
   const [warnings, setWarnings] = useState<readonly string[]>([]);
   const matches = seam.useGameweekMatches(gameweek);
   const marks = seam.useMatchMarks();
-  const open = matches?.find((match) => match.fixtureCode === picked) ?? matches?.[0];
+  const open = matches?.find((match) => match.fixtureId === picked) ?? matches?.[0];
   function show(next: number) {
     setGameweek(next);
     pick(null);
@@ -83,12 +83,12 @@ function Matches({ seam, last, opening }: { seam: AdminSeam; last: number; openi
               <ColumnHeads columns={fixtureColumns} classOf={LEFT} />
               <tbody>
                 {matches.map((match) => {
-                  const marked = marks?.matches.find(({ fixtureCode }) => fixtureCode === match.fixtureCode)?.marks;
+                  const marked = marks?.matches.find(({ fixtureId }) => fixtureId === match.fixtureId)?.marks;
                   return (
-                    <PickRow key={match.fixtureCode} picked={match === open}>
+                    <PickRow key={match.fixtureId} picked={match === open}>
                       <td className="w-32 pl-3 whitespace-nowrap text-soft">{match.kickoff === null ? noKickoffWords : whenWords(match.kickoff)}</td>
                       <th scope="row" className="px-3 text-left font-normal">
-                        <PickButton picked={match === open} label={pickMatchLabel(fixtureWords(match))} onPick={() => pick(match.fixtureCode)}>
+                        <PickButton picked={match === open} label={pickMatchLabel(fixtureWords(match))} onPick={() => pick(match.fixtureId)}>
                           <span className="font-semibold">{fixtureWords(match)}</span>
                         </PickButton>
                         {match.move !== null && <span className="mx-2 text-event">{movedFromWords(match.move.unmoved)}</span>}
@@ -104,10 +104,10 @@ function Matches({ seam, last, opening }: { seam: AdminSeam; last: number; openi
         {warnings.map((warning) => (
           <Notice key={warning}>{warning}</Notice>
         ))}
-        {open !== undefined && <MovePanel key={open.fixtureCode} match={open} gameweek={gameweek} last={last} seam={seam} warn={setWarnings} />}
+        {open !== undefined && <MovePanel key={open.fixtureId} match={open} gameweek={gameweek} last={last} seam={seam} warn={setWarnings} />}
         <MoveLog seam={seam} />
       </div>
-      {open !== undefined && <MatchPanel key={open.fixtureCode} seam={seam} fixtureCode={open.fixtureCode} />}
+      {open !== undefined && <MatchPanel key={open.fixtureId} seam={seam} fixtureId={open.fixtureId} />}
     </div>
   );
 }
@@ -154,7 +154,7 @@ function MovePanel({
   function moveTo(chosen: number | null) {
     warn([]);
     void change.run(
-      () => seam.moveMatch(match.fixtureCode, chosen),
+      () => seam.moveMatch(match.fixtureId, chosen),
       (answer) => warn(answer.warnings),
     );
   }
@@ -204,7 +204,7 @@ function MoveLog({ seam }: { seam: AdminSeam }) {
           <ColumnHeads columns={moveLogColumns} classOf={LEFT} />
           <tbody>
             {log.rows.map((row) => (
-              <tr key={`${row.fixtureCode}-${row.at}`} className="h-row border-t border-panel-rule">
+              <tr key={`${row.fixtureId}-${row.at}`} className="h-row border-t border-panel-rule">
                 <td className="px-3 whitespace-nowrap text-soft">{dateWords(row.at)}</td>
                 <td className="px-3 font-semibold">{row.match}</td>
                 <td className="px-3 whitespace-nowrap">{moveLogWords(row)}</td>

@@ -24,7 +24,7 @@ export const liveDraft: DraftSeam = {
     const undoMyPick = useMutation(api.draft.pickWindow.undoMyPick);
     return useMemo<DraftChanges>(
       () => ({
-        makePick: (leagueId, pick, playerCode) => refusalOf(() => makePick({ leagueId, pick, playerCode }),"Making a draft pick", pickFailedWords),
+        makePick: (leagueId, pick, playerId) => refusalOf(() => makePick({ leagueId, pick, playerId }),"Making a draft pick", pickFailedWords),
         undoMyPick: (leagueId) => refusalOf(() => undoMyPick({ leagueId }), "Undoing his own draft pick", undoFailedWords),
       }),
       [makePick, undoMyPick],
@@ -39,9 +39,9 @@ export const liveDraft: DraftSeam = {
     const takeControlBack = useMutation(api.draft.autoPickSwitch.takeControlBack);
     return useMemo<DraftListChanges>(
       () => ({
-        add: (leagueId, playerCode, list) => refusalOf(() => add({ leagueId, playerCode, list }), "Putting a player on a draft list", listChangeFailedWords),
-        remove: (leagueId, playerCode, list) => refusalOf(() => remove({ leagueId, playerCode, list }), "Taking a player off a draft list", listChangeFailedWords),
-        move: (leagueId, playerCode, place) => refusalOf(() => move({ leagueId, playerCode, place }), "Moving a player in the draft queue", listChangeFailedWords),
+        add: (leagueId, playerId, list) => refusalOf(() => add({ leagueId, playerId, list }), "Putting a player on a draft list", listChangeFailedWords),
+        remove: (leagueId, playerId, list) => refusalOf(() => remove({ leagueId, playerId, list }), "Taking a player off a draft list", listChangeFailedWords),
+        move: (leagueId, playerId, place) => refusalOf(() => move({ leagueId, playerId, place }), "Moving a player in the draft queue", listChangeFailedWords),
         addShortlist,
         turnOnAutoPick: (leagueId) => refusalOf(() => turnOn({ leagueId }), "Turning auto-pick on", listChangeFailedWords),
         takeControlBack: (leagueId) => refusalOf(() => takeControlBack({ leagueId }), "Taking control back from auto-pick", listChangeFailedWords),
@@ -67,7 +67,7 @@ export const liveDraft: DraftSeam = {
         undo: (leagueId, pick) => refusalOf(() => undo({ leagueId, pick }), "Undoing the last pick", commissionerFailedWords),
         setPickTime: (leagueId, pickSeconds) => refusalOf(() => setPickTime({ leagueId, pickSeconds }), "Setting the pick time", commissionerFailedWords),
         markForCommissioner: (leagueId, teamId, marked) => refusalOf(() => mark({ leagueId, teamId, marked }), "Marking a team to pick for", commissionerFailedWords),
-        pickFor: (leagueId, teamId, pick, playerCode) => refusalOf(() => pickFor({ leagueId, teamId, pick, playerCode }), "Picking for the team on the clock", pickFailedWords),
+        pickFor: (leagueId, teamId, pick, playerId) => refusalOf(() => pickFor({ leagueId, teamId, pick, playerId }), "Picking for the team on the clock", pickFailedWords),
       }),
       [start, pause, resume, undo, setPickTime, mark, pickFor],
     );

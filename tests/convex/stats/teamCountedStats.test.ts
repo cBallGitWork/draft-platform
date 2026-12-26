@@ -19,18 +19,18 @@ const STAYED_ON_BENCH = 10;
 const NOT_WHOLE = 11;
 
 type Record = Doc<"playerMatchStats">;
-const whole = (playerCode: number, fixtureCode: number, stats: Record["stats"]): Record =>
-  ({ playerCode, fixtureCode, started: true, played: true, arrived: true, stats, state: "locked" }) as Record;
+const whole = (playerId: number, fixtureId: number, stats: Record["stats"]): Record =>
+  ({ playerId, fixtureId, started: true, played: true, arrived: true, stats, state: "locked" }) as Record;
 
 const match = (code: number, records: Record[]): HeldMatch => ({
   fixture: { code } as Doc<"fixtures">,
   status: null,
-  records: new Map(records.map((record) => [record.playerCode, record])),
+  records: new Map(records.map((record) => [record.playerId, record])),
   overrides: new Map(),
 });
 
-const slot = (playerCode: number, counts: boolean, matchesCounted: boolean[]): SlotPoints => ({
-  playerCode,
+const slot = (playerId: number, counts: boolean, matchesCounted: boolean[]): SlotPoints => ({
+  playerId,
   cell: { area: "midfield", lane: "centre" },
   counts,
   matches: matchesCounted.map(() => ({ total: 0, categories: [] })),
@@ -78,7 +78,7 @@ test("in a double gameweek counting his best match only, his other match's stats
 
 test("a record not yet whole adds nothing", () => {
   const notWhole = gameweek([true, true]);
-  notWhole.team.starters = notWhole.team.starters.filter((each) => each.playerCode === NOT_WHOLE);
+  notWhole.team.starters = notWhole.team.starters.filter((each) => each.playerId === NOT_WHOLE);
   notWhole.team.bench = [];
   expect(countedTeamStats(notWhole)).toEqual({});
 });

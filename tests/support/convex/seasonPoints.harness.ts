@@ -25,7 +25,7 @@ export { PALMER };
 export const ALL_CODES = [SAKA.code, RICE.code, PALMER.code];
 
 export const KICKOFF = Date.parse("2026-08-22T14:00:00Z");
-export const fixture = (code: number, gameweek: number | null) => ({ code, gameweek, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff: KICKOFF + code * WEEK_MS });
+export const fixture = (code: number, gameweek: number | null) => ({ code, gameweek, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff: KICKOFF + code * WEEK_MS });
 export const GW1 = fixture(1, 1);
 export const GW2 = fixture(2, 2);
 export const GW3 = fixture(3, 3);
@@ -37,8 +37,8 @@ export const SAKA_GW2 = { minutes: 64, goals_scored: 2, assists: 1 };
 export const RICE_GW1 = { minutes: 90, goals_scored: 1 };
 export const PALMER_GW1 = { minutes: 90, assists: 2 };
 
-export const record = (playerCode: number, fixtureCode: number, stats: Record<string, number>, arrived = true) =>
-  completeRecord(playerCode, fixtureCode, stats, { arrived });
+export const record = (playerId: number, fixtureId: number, stats: Record<string, number>, arrived = true) =>
+  completeRecord(playerId, fixtureId, stats, { arrived });
 
 export interface PointsLeague {
   t: TestConvex;
@@ -54,7 +54,7 @@ export async function seasonPointsLeague({ classic = false } = {}): Promise<Poin
     await insertPlayers(ctx, [SAKA, RICE, PALMER]);
     for (const each of [GW1, GW2, GW3, LAST_SEASON]) await ctx.db.insert("fixtures", each);
     await holdExampleScoring(ctx);
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: annTeam, playerCode: SAKA.code });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: annTeam, playerId: SAKA.code });
     for (const each of [
       record(SAKA.code, GW1.code, SAKA_GW1),
       record(SAKA.code, GW2.code, SAKA_GW2),
@@ -71,7 +71,7 @@ export async function seasonPointsLeague({ classic = false } = {}): Promise<Poin
 }
 
 /** Prices these players' rows now, as a queued refresh does. */
-export const refresh = ({ t }: PointsLeague, playerCodes = ALL_CODES) => t.mutation(internal.stats.seasonPoints.refresh, { playerCodes });
+export const refresh = ({ t }: PointsLeague, playerIds = ALL_CODES) => t.mutation(internal.stats.seasonPoints.refresh, { playerIds });
 
 /** Scouting's players list as Ann reads it in `leagueId`. */
 export const list = async ({ t, leagueId }: PointsLeague, sort: PlayersSort = BY_NAME) => playersListed(await actingAs(t, ANN), leagueId, { sort });
@@ -81,8 +81,8 @@ export const pointsListed = async (league: PointsLeague) => new Map((await list(
 
 /** His card's matches added up as Scouting adds them: each at the card's first position, or the
  *  league's override. */
-export async function cardTotalOf({ t, leagueId }: PointsLeague, playerCode: number) {
-  const card = (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerCode, now: KICKOFF }))!;
+export async function cardTotalOf({ t, leagueId }: PointsLeague, playerId: number) {
+  const card = (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerId, now: KICKOFF }))!;
   return inTenths(card.matches.reduce((total, match) => total + (match.override?.points ?? match.points[0].total ?? 0), 0));
 }
 

@@ -91,7 +91,7 @@ export async function writeLiveTable(
   ctx: ActionCtx,
   token: string,
   competition: number,
-  on: { fixtureCode: number; kickoff: number; gameweek: number | null }[],
+  on: { fixtureId: number; kickoff: number; gameweek: number | null }[],
 ): Promise<void> {
   let rows;
   try {
@@ -104,13 +104,13 @@ export async function writeLiveTable(
     competition,
     season: seasonStartYear(Math.max(...on.map(({ kickoff }) => kickoff))),
     gameweek: gameweeks.length === 0 ? null : Math.max(...gameweeks),
-    fixtureCodes: on.map(({ fixtureCode }) => fixtureCode),
+    fixtureIds: on.map(({ fixtureId }) => fixtureId),
     rows,
   });
 }
 
 /** The live tick's table for a competition with matches on (`S18.4`: "Live during matches,
- *  provisional until they are final"): provisional while one of `fixtureCodes` is still being
+ *  provisional until they are final"): provisional while one of `fixtureIds` is still being
  *  played. The first read of a later `gameweek` keeps each club's place as it stood before it, so
  *  the table can show how many places it has moved since the gameweek began; an earlier
  *  gameweek's match played late keeps the live one's. */
@@ -119,13 +119,13 @@ export const writeLiveStandings = internalMutation({
     competition: v.number(),
     season: v.number(),
     gameweek: v.union(v.number(), v.null()),
-    fixtureCodes: v.array(v.number()),
+    fixtureIds: v.array(v.number()),
     rows: v.array(standingRecord),
   },
   returns: tableWritten,
-  handler: async (ctx, { competition, season, gameweek, fixtureCodes, rows }) => {
+  handler: async (ctx, { competition, season, gameweek, fixtureIds, rows }) => {
     let provisional = false;
-    for (const fixtureCode of fixtureCodes) provisional ||= await stillPlaying(ctx, fixtureCode);
+    for (const fixtureId of fixtureIds) provisional ||= await stillPlaying(ctx, fixtureId);
     return writeTable(ctx, competition, season, rows, (held) => {
       const begins = gameweek !== null && held !== null && (held.gameweekStart?.gameweek ?? -Infinity) < gameweek;
       return { provisional, ...(begins && { gameweekStart: { gameweek, position: held.position } }) };

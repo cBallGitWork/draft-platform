@@ -28,12 +28,12 @@ export function previewShortlistOf(players: readonly ListedPlayer[], openingCode
     return () => void listeners.delete(listener);
   };
   const changes = {
-    add: previewSaves(async (_leagueId: unknown, playerCode: number) => {
-      changeTo(new Set([...codes, playerCode]));
+    add: previewSaves(async (_leagueId: unknown, playerId: number) => {
+      changeTo(new Set([...codes, playerId]));
       return null;
     }),
-    remove: previewSaves(async (_leagueId: unknown, playerCode: number) => {
-      changeTo(new Set([...codes].filter((code) => code !== playerCode)));
+    remove: previewSaves(async (_leagueId: unknown, playerId: number) => {
+      changeTo(new Set([...codes].filter((code) => code !== playerId)));
       return null;
     }),
   };

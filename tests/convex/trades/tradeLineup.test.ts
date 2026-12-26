@@ -16,8 +16,8 @@ const inArea = (area: string) => FOUR_FOUR_TWO.starters.filter((starter) => star
 const centreMids = inArea("midfield").filter(({ lane }) => lane.endsWith("entre"));
 const [striker] = inArea("attack");
 const [firstSub] = FOUR_FOUR_TWO.bench;
-const withoutRoles = (starters: Lineup["starters"]) => starters.map(({ playerCode, area, lane }) => ({ playerCode, area, lane }));
-const codesOf = (starters: Lineup["starters"]) => starters.map(({ playerCode }) => playerCode);
+const withoutRoles = (starters: Lineup["starters"]) => starters.map(({ playerId, area, lane }) => ({ playerId, area, lane }));
+const codesOf = (starters: Lineup["starters"]) => starters.map(({ playerId }) => playerId);
 
 describe("a trade made", () => {
   let w: TradeLeague;
@@ -35,10 +35,10 @@ describe("a trade made", () => {
 
   test("S05.78 the man who came in takes the slot of the starter traded for him, and the rest stay put", async () => {
     const [centreMid] = centreMids;
-    await trade([centreMid.playerCode], [SAKA]);
+    await trade([centreMid.playerId], [SAKA]);
 
     const lineup = await annsLineup();
-    expect(withoutRoles(lineup.starters)).toEqual(withoutRoles(FOUR_FOUR_TWO.starters).map((starter) => (starter.playerCode === centreMid.playerCode ? { ...starter, playerCode: SAKA } : starter)));
+    expect(withoutRoles(lineup.starters)).toEqual(withoutRoles(FOUR_FOUR_TWO.starters).map((starter) => (starter.playerId === centreMid.playerId ? { ...starter, playerId: SAKA } : starter)));
     expect(lineup).toMatchObject({ bench: FOUR_FOUR_TWO.bench, joinedBench: [], vacated: [] });
   });
 
@@ -46,14 +46,14 @@ describe("a trade made", () => {
     // Ann holds only two forwards, a new league's fewest (S03.13).
     await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null } }));
     const [centreMid] = centreMids;
-    await trade([striker.playerCode, centreMid.playerCode], [SAKA, PALMER]);
+    await trade([striker.playerId, centreMid.playerId], [SAKA, PALMER]);
 
     const lineup = await annsLineup();
     const starting = codesOf(lineup.starters);
     expect(starting).toContain(SAKA);
     expect(starting).toContain(firstSub);
-    expect(starting).not.toContain(striker.playerCode);
-    expect(starting).not.toContain(centreMid.playerCode);
+    expect(starting).not.toContain(striker.playerId);
+    expect(starting).not.toContain(centreMid.playerId);
     expect(lineup.bench).toEqual([...FOUR_FOUR_TWO.bench.slice(1), PALMER]);
     expect(lineup.vacated).toEqual([]);
   });
@@ -62,7 +62,7 @@ describe("a trade made", () => {
     await w.gameweekEnds(NEXT);
     const locked = await annsLineup();
     const [centreMid] = centreMids;
-    await trade([centreMid.playerCode], [SAKA]);
+    await trade([centreMid.playerId], [SAKA]);
 
     expect(await annsLineup()).toEqual(locked);
     expect(codesOf((await annsLineup(NEXT + 1)).starters)).toContain(SAKA);

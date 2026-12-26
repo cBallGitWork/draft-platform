@@ -29,8 +29,8 @@ const SENT: Fixture[] = [ROUND_12, ROUND_13, ROUND_14].flatMap((kickoff, index) 
   const round = 12 + index;
   const turned = index % 2 === 1;
   return [
-    { code: round * 10 + 1, gameweek: round, homeClubCode: turned ? 2 : 1, awayClubCode: turned ? 1 : 2, kickoff },
-    { code: round * 10 + 2, gameweek: round, homeClubCode: turned ? 4 : 3, awayClubCode: turned ? 3 : 4, kickoff: kickoff + 2 * HOUR_MS },
+    { code: round * 10 + 1, gameweek: round, homeClubId: turned ? 2 : 1, awayClubId: turned ? 1 : 2, kickoff },
+    { code: round * 10 + 2, gameweek: round, homeClubId: turned ? 4 : 3, awayClubId: turned ? 3 : 4, kickoff: kickoff + 2 * HOUR_MS },
   ];
 });
 /** Round 12's clubs 1 v 2. */
@@ -47,7 +47,7 @@ const heldGameweeks = async () => new Map((await t.run((ctx) => ctx.db.query("fi
 /** The gameweeks a club plays in, a double named twice. */
 const gameweeksOf = async (club: number) =>
   (await t.run((ctx) => ctx.db.query("fixtures").collect()))
-    .filter((row) => row.homeClubCode === club || row.awayClubCode === club)
+    .filter((row) => row.homeClubId === club || row.awayClubId === club)
     .map((row) => row.gameweek);
 const rearranged = (change: Partial<Fixture>) => SENT.map((row) => (row.code === REARRANGED ? { ...row, ...change } : row));
 

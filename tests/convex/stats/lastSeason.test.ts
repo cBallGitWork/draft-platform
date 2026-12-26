@@ -18,7 +18,7 @@ import { everyJobRuns, freshConvex, MADE_UP_CODES, type TestConvex } from "../..
 // each player's main position now, as his card opens on (spec/19), and never this season's.
 
 const LAST = TESTS_SEASON - 1;
-const player = (code: number, positions: HeldPlayer["positions"]): HeldPlayer => ({ code, name: `P${code}`, fullName: `P${code}`, clubCode: ARSENAL.code, positions });
+const player = (code: number, positions: HeldPlayer["positions"]): HeldPlayer => ({ code, name: `P${code}`, fullName: `P${code}`, clubId: ARSENAL.code, positions });
 
 let t: TestConvex;
 /** Every player's last season points, each at `lines`' line as a classic league reads him, or with
@@ -29,10 +29,10 @@ const read = async (lines?: ReadonlyMap<number, Line | null>) =>
       ...(await lastSeasonPoints(ctx, await positionsNow(ctx, EVERY_LEAGUE), async (code) => (lines === undefined ? undefined : (lines.get(code) ?? null)))),
     ]),
   );
-const keep = (season: number, playerCode: number, points: Record<string, number>, lines?: Record<string, number>) =>
-  t.run((ctx) => insertSeasonPoints(ctx, season, playerCode, points, lines));
+const keep = (season: number, playerId: number, points: Record<string, number>, lines?: Record<string, number>) =>
+  t.run((ctx) => insertSeasonPoints(ctx, season, playerId, points, lines));
 /** This season's first match, which says which season is on. */
-const holdThisSeason = () => t.run((ctx) => ctx.db.insert("fixtures", { code: 1, gameweek: 1, homeClubCode: ARSENAL.code, awayClubCode: ARSENAL.code, kickoff: Date.UTC(TESTS_SEASON, 8, 1) }));
+const holdThisSeason = () => t.run((ctx) => ctx.db.insert("fixtures", { code: 1, gameweek: 1, homeClubId: ARSENAL.code, awayClubId: ARSENAL.code, kickoff: Date.UTC(TESTS_SEASON, 8, 1) }));
 
 beforeEach(async () => {
   vi.useFakeTimers();
@@ -100,7 +100,7 @@ test("S19.8 between seasons, while the finished season's matches are still held,
 });
 
 test("S20.42 another competition's points are never last season's", async () => {
-  await t.run((ctx) => ctx.db.insert("playerSeasonPoints", { competition: PREMIER_LEAGUE + 1, season: LAST, playerCode: 1, points: { CAM: 5 } }));
+  await t.run((ctx) => ctx.db.insert("playerSeasonPoints", { competition: PREMIER_LEAGUE + 1, season: LAST, playerId: 1, points: { CAM: 5 } }));
   expect(await read()).toEqual(new Map());
 });
 
@@ -112,8 +112,8 @@ test("with nothing priced, everyone is a newcomer", async () => {
 
 describe("a past season's rows, as they are priced", () => {
   const PLAYED = { minutes: 90, goals_scored: 1 };
-  const hold = (playerCode: number, stats: Record<string, number>, parts = {}) =>
-    t.run((ctx) => ctx.db.insert("playerMatchStats", completeRecord(playerCode, 9, stats, { season: LAST, ...parts })));
+  const hold = (playerId: number, stats: Record<string, number>, parts = {}) =>
+    t.run((ctx) => ctx.db.insert("playerMatchStats", completeRecord(playerId, 9, stats, { season: LAST, ...parts })));
   const price = () => t.mutation(internal.stats.seasonPoints.rebuildPast, { cursor: null, season: LAST });
   const rows = () => t.run((ctx) => ctx.db.query("playerSeasonPoints").collect());
 
@@ -126,7 +126,7 @@ describe("a past season's rows, as they are priced", () => {
     expect(rest).toEqual([]);
     expect(scorer.points).toMatchObject({ CAM: at(PLAYED, "CAM"), CB: at(PLAYED, "CB") });
     expect(scorer.lines).toMatchObject({ FWD: scoreMatch(PLAYED, CLASSIC_SCORING, "FWD").total });
-    expect(unused).toMatchObject({ playerCode: 2, points: {}, lines: {} });
+    expect(unused).toMatchObject({ playerId: 2, points: {}, lines: {} });
   });
 
   test("one with no match left in the season loses his row", async () => {
@@ -143,11 +143,11 @@ describe("a past season's rows, as they are priced", () => {
     for (const code of codes) await hold(code, PLAYED);
     await price();
     await everyJobRuns(t);
-    expect((await rows()).map(({ playerCode, season }) => [playerCode, season]).toSorted(([one], [other]) => one - other)).toEqual(codes.map((code) => [code, LAST]));
+    expect((await rows()).map(({ playerId, season }) => [playerId, season]).toSorted(([one], [other]) => one - other)).toEqual(codes.map((code) => [code, LAST]));
   });
 
   test("between seasons a change of scoring still prices the season just played again", async () => {
-    await t.run((ctx) => ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: LAST, playerCode: 1, stats: PLAYED }));
+    await t.run((ctx) => ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: LAST, playerId: 1, stats: PLAYED }));
     await t.mutation(internal.stats.seasonPoints.rebuildEveryPast, {});
     const jobs = await t.run((ctx) => ctx.db.system.query("_scheduled_functions").collect());
     expect(jobs.map(({ name, args }) => [name, args[0]])).toEqual([["stats/seasonPoints:rebuildPast", { cursor: null, season: LAST }]]);

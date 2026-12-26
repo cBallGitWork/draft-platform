@@ -27,20 +27,20 @@ import { matchStatEditRefusals } from "./matchStatEditWords";
 // admin can, never a commissioner, and nobody once the match has locked: a man's points then change
 // by the override (spec/14 S14.2).
 
-const statArgs = { fixtureCode: v.number(), playerCode: v.number(), stat: v.string() };
+const statArgs = { fixtureId: v.number(), playerId: v.number(), stat: v.string() };
 
 /** The admin sets his `stat` in the match to `value`, standing over every later read (`S07.17`). */
 export const setStat = mutation({
   args: { ...statArgs, value: v.number() },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode, playerCode, stat, value }) => {
+  handler: async (ctx, { fixtureId, playerId, stat, value }) => {
     const by = await adminOf(ctx);
     if (!STAT_CATALOGUE.some((entry) => entry.stat === stat)) refuse(matchStatEditRefusals.notAStat);
     if (!Number.isInteger(value) || value < 0) refuse(matchStatEditRefusals.notAFigure);
-    const row = await editableRecord(ctx, fixtureCode, playerCode);
-    const figure = await handSetFigureOf(ctx, fixtureCode, playerCode, stat);
+    const row = await editableRecord(ctx, fixtureId, playerId);
+    const figure = await handSetFigureOf(ctx, fixtureId, playerId, stat);
     const at = Date.now();
-    if (figure === null) await ctx.db.insert("matchStatEdits", { fixtureCode, playerCode, stat, value, feed: row.stats[stat], by, at });
+    if (figure === null) await ctx.db.insert("matchStatEdits", { fixtureId, playerId, stat, value, feed: row.stats[stat], by, at });
     else await ctx.db.patch("matchStatEdits", figure._id, { value, by, at });
     await writeHisStats(ctx, row, { ...row.stats, [stat]: value });
     return null;
@@ -51,10 +51,10 @@ export const setStat = mutation({
 export const clearStat = mutation({
   args: statArgs,
   returns: v.null(),
-  handler: async (ctx, { fixtureCode, playerCode, stat }) => {
+  handler: async (ctx, { fixtureId, playerId, stat }) => {
     await adminOf(ctx);
-    const row = await editableRecord(ctx, fixtureCode, playerCode);
-    const figure = (await handSetFigureOf(ctx, fixtureCode, playerCode, stat)) ?? refuse(matchStatEditRefusals.notSet);
+    const row = await editableRecord(ctx, fixtureId, playerId);
+    const figure = (await handSetFigureOf(ctx, fixtureId, playerId, stat)) ?? refuse(matchStatEditRefusals.notSet);
     await ctx.db.delete("matchStatEdits", figure._id);
     const stats = { ...row.stats };
     if (figure.feed === undefined) delete stats[stat];
@@ -64,36 +64,36 @@ export const clearStat = mutation({
   },
 });
 
-const goalArgs = { fixtureCode: v.number(), eventId: v.number() };
+const goalArgs = { fixtureId: v.number(), eventId: v.number() };
 
-/** The admin gives the goal to `playerCode`, on its scorer's side and on by then, so a goal moves
+/** The admin gives the goal to `playerId`, on its scorer's side and on by then, so a goal moves
  *  from the man who has it to him; it stands over every later read until he gives it back (`S07.17`,
  *  `S07.18`). An own goal isn't one he can give so. */
 export const moveGoal = mutation({
-  args: { ...goalArgs, playerCode: v.number() },
+  args: { ...goalArgs, playerId: v.number() },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode, eventId, playerCode }) => {
+  handler: async (ctx, { fixtureId, eventId, playerId }) => {
     const by = await adminOf(ctx);
-    const answer = await editableGoal(ctx, fixtureCode, eventId);
-    if (!menToPick(answer.match, answer.goal, null).some(({ man }) => man.playerId === playerCode)) refuse(matchStatEditRefusals.notOnBySide);
-    await answerGoal(ctx, answer, { to: playerCode, ownGoal: false, by });
+    const answer = await editableGoal(ctx, fixtureId, eventId);
+    if (!menToPick(answer.match, answer.goal, null).some(({ man }) => man.playerId === playerId)) refuse(matchStatEditRefusals.notOnBySide);
+    await answerGoal(ctx, answer, { to: playerId, ownGoal: false, by });
     return null;
   },
 });
 
-/** The admin makes the goal an own goal by `playerCode`, a man on the other side who had been on by
+/** The admin makes the goal an own goal by `playerId`, a man on the other side who had been on by
  *  then, standing over every later read until he gives it back or gives it to a scorer again
  *  (`S07.17`, `S07.18`). An own goal is never the winning goal, so his tick comes off it (`S07.20`). */
 export const makeOwnGoal = mutation({
-  args: { ...goalArgs, playerCode: v.number() },
+  args: { ...goalArgs, playerId: v.number() },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode, eventId, playerCode }) => {
+  handler: async (ctx, { fixtureId, eventId, playerId }) => {
     const by = await adminOf(ctx);
-    const answer = await editableGoal(ctx, fixtureCode, eventId);
-    if (!menToPick(answer.match, answer.goal, null, true).some(({ man }) => man.playerId === playerCode)) refuse(matchStatEditRefusals.notOnByOtherSide);
-    const tick = await winningGoalTickOf(ctx, fixtureCode);
+    const answer = await editableGoal(ctx, fixtureId, eventId);
+    if (!menToPick(answer.match, answer.goal, null, true).some(({ man }) => man.playerId === playerId)) refuse(matchStatEditRefusals.notOnByOtherSide);
+    const tick = await winningGoalTickOf(ctx, fixtureId);
     if (tick?.eventId === eventId) await ctx.db.delete("winningGoalTicks", tick._id);
-    await answerGoal(ctx, answer, { to: playerCode, ownGoal: true, by });
+    await answerGoal(ctx, answer, { to: playerId, ownGoal: true, by });
     return null;
   },
 });
@@ -103,14 +103,14 @@ export const makeOwnGoal = mutation({
 export const giveGoalBack = mutation({
   args: goalArgs,
   returns: v.null(),
-  handler: async (ctx, { fixtureCode, eventId }) => {
+  handler: async (ctx, { fixtureId, eventId }) => {
     await adminOf(ctx);
-    const { goal, moved } = await editableGoal(ctx, fixtureCode, eventId);
+    const { goal, moved } = await editableGoal(ctx, fixtureId, eventId);
     if (moved === null) return refuse(matchStatEditRefusals.notMoved);
     await ctx.db.delete("movedGoals", moved._id);
-    await moveAGoal(ctx, fixtureCode, { playerCode: moved.to, stat: statOf(moved) }, { playerCode: goal.playerId!, stat: GOALS });
-    await reopenGoal(ctx, fixtureCode, eventId, Date.now());
-    await giveWinningGoal(ctx, fixtureCode);
+    await moveAGoal(ctx, fixtureId, { playerId: moved.to, stat: statOf(moved) }, { playerId: goal.playerId!, stat: GOALS });
+    await reopenGoal(ctx, fixtureId, eventId, Date.now());
+    await giveWinningGoal(ctx, fixtureId);
     return null;
   },
 });
@@ -121,22 +121,22 @@ export const giveGoalBack = mutation({
 export const tickWinningGoal = mutation({
   args: goalArgs,
   returns: v.null(),
-  handler: async (ctx, { fixtureCode, eventId }) => {
+  handler: async (ctx, { fixtureId, eventId }) => {
     const by = await adminOf(ctx);
-    await refuseUneditable(ctx, fixtureCode);
-    const match = await readMatchOf(ctx, fixtureCode);
-    if (match === null || (await statusOf(ctx, fixtureCode)) === null) return refuse(matchStatEditRefusals.notFullTime);
-    const goals = goalsWithMoves(match.events, fixtureCode, await movedGoalsOf(ctx, fixtureCode));
+    await refuseUneditable(ctx, fixtureId);
+    const match = await readMatchOf(ctx, fixtureId);
+    if (match === null || (await statusOf(ctx, fixtureId)) === null) return refuse(matchStatEditRefusals.notFullTime);
+    const goals = goalsWithMoves(match.events, fixtureId, await movedGoalsOf(ctx, fixtureId));
     const goal = goals.find((each) => each.eventId === eventId);
     const winner = winnerOf(goals);
     if (goal === undefined || goal.playerId === null) refuse(matchStatEditRefusals.notAWinner);
     if (winner === null) refuse(matchStatEditRefusals.drawn);
     if (goal.ownGoal) refuse(matchStatEditRefusals.ownGoalWinner);
     if (goal.side !== winner) refuse(matchStatEditRefusals.losersGoal);
-    const tick = await winningGoalTickOf(ctx, fixtureCode);
-    if (tick === null) await ctx.db.insert("winningGoalTicks", { fixtureCode, eventId, by, at: Date.now() });
+    const tick = await winningGoalTickOf(ctx, fixtureId);
+    if (tick === null) await ctx.db.insert("winningGoalTicks", { fixtureId, eventId, by, at: Date.now() });
     else await ctx.db.patch("winningGoalTicks", tick._id, { eventId, by, at: Date.now() });
-    await giveWinningGoal(ctx, fixtureCode);
+    await giveWinningGoal(ctx, fixtureId);
     return null;
   },
 });
@@ -148,73 +148,73 @@ const statOf = ({ ownGoal }: Pick<Doc<"movedGoals">, "ownGoal">) => (ownGoal ===
  *  goals now give it. Giving it him the same way again changes nothing. */
 async function answerGoal(
   ctx: MutationCtx,
-  { match: { fixtureCode }, goal, moved }: Awaited<ReturnType<typeof editableGoal>>,
+  { match: { fixtureId }, goal, moved }: Awaited<ReturnType<typeof editableGoal>>,
   { to, ownGoal, by }: { to: number; ownGoal: boolean; by: string },
 ): Promise<void> {
   const eventId = goal.id;
   if (moved?.to === to && (moved.ownGoal === true) === ownGoal) return;
   const at = Date.now();
   const answer = { to, ownGoal: ownGoal || undefined, by, at };
-  if (moved === null) await ctx.db.insert("movedGoals", { fixtureCode, eventId, from: goal.playerId!, ...answer });
+  if (moved === null) await ctx.db.insert("movedGoals", { fixtureId, eventId, from: goal.playerId!, ...answer });
   else await ctx.db.patch("movedGoals", moved._id, answer);
-  const from = moved === null ? { playerCode: goal.playerId!, stat: GOALS } : { playerCode: moved.to, stat: statOf(moved) };
-  await moveAGoal(ctx, fixtureCode, from, { playerCode: to, stat: statOf({ ownGoal }) });
-  await reopenGoal(ctx, fixtureCode, eventId, at);
-  await giveWinningGoal(ctx, fixtureCode);
+  const from = moved === null ? { playerId: goal.playerId!, stat: GOALS } : { playerId: moved.to, stat: statOf(moved) };
+  await moveAGoal(ctx, fixtureId, from, { playerId: to, stat: statOf({ ownGoal }) });
+  await reopenGoal(ctx, fixtureId, eventId, at);
+  await giveWinningGoal(ctx, fixtureId);
 }
 
 /** Each record of the match holding a winning goal, from full time, written with it as the admin's
  *  answers give it, so it moves from the man who had it to the one who has it now (`S07.11`). */
-async function giveWinningGoal(ctx: MutationCtx, fixtureCode: number): Promise<void> {
-  const winning = await winningScorerOf(ctx, fixtureCode);
-  for (const row of await matchRecordsOf(ctx, fixtureCode, "the winning goal's move")) {
-    const given = row.playerCode === winning ? 1 : 0;
+async function giveWinningGoal(ctx: MutationCtx, fixtureId: number): Promise<void> {
+  const winning = await winningScorerOf(ctx, fixtureId);
+  for (const row of await matchRecordsOf(ctx, fixtureId, "the winning goal's move")) {
+    const given = row.playerId === winning ? 1 : 0;
     if (row.stats[WINNING_GOAL] !== undefined && row.stats[WINNING_GOAL] !== given) await writeHisStats(ctx, row, { ...row.stats, [WINNING_GOAL]: given });
   }
 }
 
 /** Refused where the match has locked (`S07.19`) or is in a gameweek test mode has finished (spec/20
  *  S20.47). */
-async function refuseUneditable(ctx: MutationCtx, fixtureCode: number): Promise<void> {
+async function refuseUneditable(ctx: MutationCtx, fixtureId: number): Promise<void> {
   // Only a Premier League gameweek is ever one of test mode's.
-  await refuseTestGameweeks(ctx, [(await fixtureByCode(ctx, fixtureCode))?.gameweek]);
-  if ((await statusOf(ctx, fixtureCode))?.state === "locked") refuse(matchStatEditRefusals.locked);
+  await refuseTestGameweeks(ctx, [(await fixtureByCode(ctx, fixtureId))?.gameweek]);
+  if ((await statusOf(ctx, fixtureId))?.state === "locked") refuse(matchStatEditRefusals.locked);
 }
 
 /** His record in the match, refused where he has none or it can't be changed. */
-async function editableRecord(ctx: MutationCtx, fixtureCode: number, playerCode: number): Promise<Doc<"playerMatchStats">> {
-  await refuseUneditable(ctx, fixtureCode);
-  return (await matchRecordOf(ctx, fixtureCode, playerCode)) ?? refuse(matchStatEditRefusals.noRecord);
+async function editableRecord(ctx: MutationCtx, fixtureId: number, playerId: number): Promise<Doc<"playerMatchStats">> {
+  await refuseUneditable(ctx, fixtureId);
+  return (await matchRecordOf(ctx, fixtureId, playerId)) ?? refuse(matchStatEditRefusals.noRecord);
 }
 
 /** The goal as Sportmonks' newest read sent it, with the admin's move of it, null with none or one
  *  dropped away; refused
  *  for an own goal, a goal with no scorer named and a match that can't be changed. */
-async function editableGoal(ctx: MutationCtx, fixtureCode: number, eventId: number) {
-  await refuseUneditable(ctx, fixtureCode);
-  const match = await readMatchOf(ctx, fixtureCode);
+async function editableGoal(ctx: MutationCtx, fixtureId: number, eventId: number) {
+  await refuseUneditable(ctx, fixtureId);
+  const match = await readMatchOf(ctx, fixtureId);
   const goal = match?.events.find(({ id }) => id === eventId);
   if (match === null || goal === undefined || !GOAL_TYPES.has(goal.typeId) || goal.typeId === SM_EVENT_TYPE.ownGoal || goal.playerId === null) {
     return refuse(matchStatEditRefusals.notAGoal);
   }
-  const moved = (await goalMovesOf(ctx, fixtureCode)).find((each) => each.eventId === eventId) ?? null;
+  const moved = (await goalMovesOf(ctx, fixtureId)).find((each) => each.eventId === eventId) ?? null;
   if (moved === null || !sportmonksAgrees(goal, moved)) return { match, goal, moved };
   // Sportmonks gives it to his man too, so his move counts no more and his next answer starts afresh (`S07.21`).
   await ctx.db.delete("movedGoals", moved._id);
   return { match, goal, moved: null };
 }
 
-type Scored = { playerCode: number; stat: string };
+type Scored = { playerId: number; stat: string };
 
 /** A goal, or an own goal (`stat`), off `from`'s record and onto `to`'s. A hand-set figure of either's
  *  for it stands, as every write lays it over his record, and only its `feed` moves, so clearing it
  *  later gives the feed's figure with the move (`S07.17`). One with no record yet has the move from the
  *  match's next read. */
-async function moveAGoal(ctx: MutationCtx, fixtureCode: number, from: Scored, to: Scored): Promise<void> {
-  for (const [{ playerCode, stat }, by] of [[from, -1], [to, 1]] as const) {
-    const row = await matchRecordOf(ctx, fixtureCode, playerCode);
+async function moveAGoal(ctx: MutationCtx, fixtureId: number, from: Scored, to: Scored): Promise<void> {
+  for (const [{ playerId, stat }, by] of [[from, -1], [to, 1]] as const) {
+    const row = await matchRecordOf(ctx, fixtureId, playerId);
     if (row === null) continue;
-    const figure = await handSetFigureOf(ctx, fixtureCode, playerCode, stat);
+    const figure = await handSetFigureOf(ctx, fixtureId, playerId, stat);
     if (figure !== null) await ctx.db.patch("matchStatEdits", figure._id, { feed: withGoalsMoved({ [stat]: figure.feed ?? 0 }, { [stat]: by })[stat] });
     await writeHisStats(ctx, row, withGoalsMoved(row.stats, { [stat]: by }));
   }
@@ -223,9 +223,9 @@ async function moveAGoal(ctx: MutationCtx, fixtureCode: number, from: Scored, to
 /** His record written with `stats`, his season rows moved where the match is past full time, and the
  *  live scores of each league holding him asked for again: no other team's points move. */
 async function writeHisStats(ctx: MutationCtx, row: Doc<"playerMatchStats">, stats: Record<string, number>): Promise<void> {
-  const write = { competition: row.competition, records: [{ ...asRecord(row), stats }], held: new Map([[row.playerCode, row]]), state: row.state, byHand: true };
+  const write = { competition: row.competition, records: [{ ...asRecord(row), stats }], held: new Map([[row.playerId, row]]), state: row.state, byHand: true };
   // Still being played, no season row counts its records yet (livePrints.ts).
-  if ((await statusOf(ctx, row.fixtureCode)) === null) await writeRows(ctx, write);
+  if ((await statusOf(ctx, row.fixtureId)) === null) await writeRows(ctx, write);
   else await writeRecords(ctx, write);
-  if (inPremierLeague(row)) await rescoreLiveHolding(ctx, row.playerCode);
+  if (inPremierLeague(row)) await rescoreLiveHolding(ctx, row.playerId);
 }

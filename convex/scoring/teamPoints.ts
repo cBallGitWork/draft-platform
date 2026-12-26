@@ -8,7 +8,7 @@ import type { Lineup } from "../lineup/lineup";
 import { cellKey, cellOf, type Cell } from "../lineup/pitch";
 import { roleIn } from "../lineup/roles";
 import type { Line } from "../shared/lineNames";
-import type { PlayerCode } from "../football/clubs/players";
+import type { PlayerId } from "../football/clubs/players";
 import type { ScoringSet } from "./scoringSet";
 import { inTenths, type DoubleGameweekRule, type MatchStats } from "./values";
 import { countedMatches, scoreGameweek, scoreMatch, type MatchPoints, type TeamScoring } from "./scoring";
@@ -26,15 +26,15 @@ export interface PlayerMatch {
 
 /** Each player's matches in the gameweek, one per fixture his club plays: none in a blank
  *  gameweek, two in a double. Every player the lineup names must have an entry. */
-export type GameweekMatches = ReadonlyMap<PlayerCode, readonly PlayerMatch[]>;
+export type GameweekMatches = ReadonlyMap<PlayerId, readonly PlayerMatch[]>;
 
 /** A bench player who came on for a starter, or into a slot left empty, and the cell he plays: the
  *  slot's own, or his own area's when no one could take that slot and the formation changed
  *  (spec/05, Auto-subs). */
 export interface Substitution {
   /** Null for a slot left empty by a starter who left the squad (spec/05, Auto-subs). */
-  off: PlayerCode | null;
-  on: PlayerCode;
+  off: PlayerId | null;
+  on: PlayerId;
   cell: Cell;
   /** The role he plays there: the empty slot's, into it, else none given (the slot's first). */
   role?: string;
@@ -49,22 +49,22 @@ export interface TeamPointsInput {
   substitutions: readonly Substitution[];
   /** Starters with no position (in a classic league no line), who count as not playing (`S05.71`):
    *  a sub covers each, or his slot scores nothing. None means there are none. */
-  positionless?: readonly PlayerCode[];
+  positionless?: readonly PlayerId[];
   /** The cell each bench player's greyed points are priced at while he hasn't come on: he has no
    *  slot of his own, so the caller says which (#29, Left for later). */
-  benchCells: ReadonlyMap<PlayerCode, Cell>;
+  benchCells: ReadonlyMap<PlayerId, Cell>;
   /** Its two team instructions and its formation's back line (spec/05, Team instructions; #990),
    *  which score its starters and the bench players who come on. None scores neither. */
   team?: TeamScoring;
   /** A classic league's men by the line each held at the deadline (spec/22): each is priced by his
    *  line's row whatever slot he fills (`S22.19`), with no role, instructions or back line (`S22.8`).
    *  None in any other league. */
-  lines?: ReadonlyMap<PlayerCode, Line | null>;
+  lines?: ReadonlyMap<PlayerId, Line | null>;
 }
 
 /** One player's gameweek in the team. */
 export interface SlotPoints {
-  playerCode: PlayerCode;
+  playerId: PlayerId;
   /** The cell he is priced at: his slot, the one he came on in, or his bench cell. */
   cell: Cell;
   /** The role he is priced in at `cell`: the one he was given, else the slot's first (spec/05
@@ -112,15 +112,15 @@ export function scoreTeam(input: TeamPointsInput): TeamPoints {
 
   const starters = lineup.starters.map((starter) => {
     const cell = { area: starter.area, lane: starter.lane } as Cell;
-    const counts = !substituted.subbedOff.has(starter.playerCode) && !positionless.includes(starter.playerCode);
-    return slotPoints(input, starter.playerCode, cell, counts, starter.role, input.team);
+    const counts = !substituted.subbedOff.has(starter.playerId) && !positionless.includes(starter.playerId);
+    return slotPoints(input, starter.playerId, cell, counts, starter.role, input.team);
   });
-  const bench = lineup.bench.map((playerCode) => {
-    const substitution = substituted.subbedOn.get(playerCode);
-    if (substitution !== undefined) return slotPoints(input, playerCode, substitution.cell, true, substitution.role, input.team);
-    const cell = benchCells.get(playerCode);
-    if (cell === undefined) throw new Error(`bench player ${playerCode} has no cell to price his points at`);
-    return slotPoints(input, playerCode, cell, false);
+  const bench = lineup.bench.map((playerId) => {
+    const substitution = substituted.subbedOn.get(playerId);
+    if (substitution !== undefined) return slotPoints(input, playerId, substitution.cell, true, substitution.role, input.team);
+    const cell = benchCells.get(playerId);
+    if (cell === undefined) throw new Error(`bench player ${playerId} has no cell to price his points at`);
+    return slotPoints(input, playerId, cell, false);
   });
 
   const counting = [...starters, ...bench].filter((slot) => slot.counts);
@@ -136,27 +136,27 @@ export function scoreTeam(input: TeamPointsInput): TeamPoints {
 /** His points at `cell`, his role adjustment included: the role he was given, or the slot's first
  *  (spec/05 Roles). A bench player who hasn't come on is priced the same way, greyed, but without
  *  the team's instructions and back line, which score starters and those who come on (spec/05). */
-function slotPoints(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, counts: boolean, role?: string, team?: TeamScoring): SlotPoints {
+function slotPoints(input: TeamPointsInput, playerId: PlayerId, cell: Cell, counts: boolean, role?: string, team?: TeamScoring): SlotPoints {
   // A cell off the pitch has no roles: scoreMatch refuses it, with the reason.
   const playing = cellOf(cell) === null ? undefined : roleIn(cell, role).key;
-  if (input.lines !== undefined) return { ...classicSlotPoints(input, input.lines, playerCode, cell, counts), role: playing };
-  return { ...pricedAt(input, playerCode, cell, cell, counts, playing, team), role: playing };
+  if (input.lines !== undefined) return { ...classicSlotPoints(input, input.lines, playerId, cell, counts), role: playing };
+  return { ...pricedAt(input, playerId, cell, cell, counts, playing, team), role: playing };
 }
 
 /** His points in a classic league: by his line's row, with no role or team scoring (`S22.8`,
  *  `S22.19`). A man with no line never counts (`S22.23`: he never comes on, and a starter counts as
  *  not playing, `S05.71`; `autoSubs` works both out from the same deadline lines), so one on the bench is
  *  greyed at his bench cell; one who counts without a line throws, never a guess. */
-function classicSlotPoints(input: TeamPointsInput, lines: ReadonlyMap<PlayerCode, Line | null>, playerCode: PlayerCode, cell: Cell, counts: boolean): Omit<SlotPoints, "role"> {
-  const line = lines.get(playerCode) ?? null;
-  if (line === null && counts) throw new Error(`player ${playerCode} counts in a classic league but held no line at the deadline`);
-  return { ...pricedAt(input, playerCode, cell, line ?? cell, counts), ...(line !== null && { line }) };
+function classicSlotPoints(input: TeamPointsInput, lines: ReadonlyMap<PlayerId, Line | null>, playerId: PlayerId, cell: Cell, counts: boolean): Omit<SlotPoints, "role"> {
+  const line = lines.get(playerId) ?? null;
+  if (line === null && counts) throw new Error(`player ${playerId} counts in a classic league but held no line at the deadline`);
+  return { ...pricedAt(input, playerId, cell, line ?? cell, counts), ...(line !== null && { line }) };
 }
 
 /** His points priced `at` a cell or a line, standing in `cell`. */
-function pricedAt(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, at: Cell | Line, counts: boolean, playing?: string, team?: TeamScoring): SlotPoints {
-  const playerMatches = input.matches.get(playerCode);
-  if (playerMatches === undefined) throw new Error(`player ${playerCode} has no entry in the gameweek's matches`);
+function pricedAt(input: TeamPointsInput, playerId: PlayerId, cell: Cell, at: Cell | Line, counts: boolean, playing?: string, team?: TeamScoring): SlotPoints {
+  const playerMatches = input.matches.get(playerId);
+  if (playerMatches === undefined) throw new Error(`player ${playerId} has no entry in the gameweek's matches`);
   const matches = playerMatches.map((match) => {
     const scored = scoreMatch(match.record, input.set, at, playing, team);
     // An override is the match's whole score: no role or instruction line shows beside a total it isn't in.
@@ -167,7 +167,7 @@ function pricedAt(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, at
   const gameweek = scoreGameweek(matches, input.doubleGameweekRule);
   const provisional = gameweek.provisional || playerMatches.some((match) => !match.final);
   return {
-    playerCode,
+    playerId,
     cell,
     counts,
     matches,
@@ -178,15 +178,15 @@ function pricedAt(input: TeamPointsInput, playerCode: PlayerCode, cell: Cell, at
 }
 
 interface SubstitutionsByPlayer {
-  subbedOff: Set<PlayerCode>;
-  subbedOn: Map<PlayerCode, Substitution>;
+  subbedOff: Set<PlayerId>;
+  subbedOn: Map<PlayerId, Substitution>;
 }
 
 function substitutionsByPlayer(lineup: Lineup, substitutions: readonly Substitution[]): SubstitutionsByPlayer {
-  const starters = new Set(lineup.starters.map((starter) => starter.playerCode));
+  const starters = new Set(lineup.starters.map((starter) => starter.playerId));
   const bench = new Set(lineup.bench);
-  const subbedOff = new Set<PlayerCode>();
-  const subbedOn = new Map<PlayerCode, Substitution>();
+  const subbedOff = new Set<PlayerId>();
+  const subbedOn = new Map<PlayerId, Substitution>();
   for (const substitution of substitutions) {
     const { off, on } = substitution;
     if (off !== null) {
@@ -203,11 +203,11 @@ function substitutionsByPlayer(lineup: Lineup, substitutions: readonly Substitut
 
 /** Two who count in one cell is a substitution into a slot still filled. */
 function throwOnSharedCell(counting: readonly SlotPoints[]): void {
-  const standing = new Map<string, PlayerCode>();
-  for (const { playerCode, cell } of counting) {
+  const standing = new Map<string, PlayerId>();
+  for (const { playerId, cell } of counting) {
     const key = cellKey(cell);
     const other = standing.get(key);
-    if (other !== undefined) throw new Error(`players ${other} and ${playerCode} both count in ${key}`);
-    standing.set(key, playerCode);
+    if (other !== undefined) throw new Error(`players ${other} and ${playerId} both count in ${key}`);
+    standing.set(key, playerId);
   }
 }

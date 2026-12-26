@@ -90,7 +90,7 @@ async function latestStandings(ctx: QueryCtx, competition: number): Promise<{ se
 }
 
 /** A Premier League club's points: Sportmonks' own total, and the total the admin set over it. */
-const clubPointsRow = v.object({ clubCode: v.number(), sportmonks: v.number(), setTo: v.union(v.number(), v.null()) });
+const clubPointsRow = v.object({ clubId: v.number(), sportmonks: v.number(), setTo: v.union(v.number(), v.null()) });
 export type ClubPoints = Infer<typeof clubPointsRow>;
 
 /** For the admin's Clubs tab (#3991): each club in the Premier League's table as last held, with
@@ -103,7 +103,7 @@ export const clubPoints = query({
     const latest = await latestStandings(ctx, PREMIER_LEAGUE);
     if (latest === null) return [];
     const overrides = await seasonPointsOverrides(ctx, latest.season);
-    return latest.held.map(({ clubId, points }) => ({ clubCode: clubId, sportmonks: points, setTo: overrides.get(clubId) ?? null }));
+    return latest.held.map(({ clubId, points }) => ({ clubId, sportmonks: points, setTo: overrides.get(clubId) ?? null }));
   },
 });
 

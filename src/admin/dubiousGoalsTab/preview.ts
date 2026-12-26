@@ -27,7 +27,7 @@ const iwobi = man(21, 17, "Alex Iwobi");
 
 const goals: readonly DubiousGoal[] = [
   goalOf(sideOf("BHA", 2), sideOf("FUL", 1), 40 * MINUTE_MS, {
-    fixtureCode: 1,
+    fixtureId: 1,
     eventId: 1,
     minute: 34,
     scorer: { playerId: 2, name: "Kaoru Mitoma", number: 22 },
@@ -44,7 +44,7 @@ const goals: readonly DubiousGoal[] = [
     ],
   }),
   goalOf(sideOf("NEW", 1), sideOf("EVE", 1), 37 * MINUTE_MS, {
-    fixtureCode: 2,
+    fixtureId: 2,
     eventId: 2,
     minute: 61,
     scorer: { playerId: 7, name: "Yoane Wissa", number: 9 },
@@ -55,7 +55,7 @@ const goals: readonly DubiousGoal[] = [
     said: [said(60, "Penalty won by Yoane Wissa."), said(61, "Goal! Newcastle 1, Everton 1. Yoane Wissa (Newcastle) converts the penalty.", true)],
   }),
   goalOf(sideOf("NFO", 3), sideOf("WOL", 0), 30 * MINUTE_MS, {
-    fixtureCode: 3,
+    fixtureId: 3,
     eventId: 3,
     minute: 12,
     scorer: { playerId: 10, name: "Morgan Gibbs-White", number: 10 },
@@ -66,7 +66,7 @@ const goals: readonly DubiousGoal[] = [
     said: [said(12, "Goal! Nottingham Forest 1, Wolves 0. Morgan Gibbs-White (Nottingham Forest) header from the centre of the box.", true)],
   }),
   goalOf(sideOf("FUL", 1), sideOf("TOT", 0), null, {
-    fixtureCode: 4,
+    fixtureId: 4,
     eventId: 4,
     minute: 51,
     scorer: { playerId: 20, name: "Cristian Romero", number: 17 },
@@ -77,7 +77,7 @@ const goals: readonly DubiousGoal[] = [
     said: [said(50, "Attempt saved. Alex Iwobi (Fulham) right footed shot."), said(51, "Own Goal by Cristian Romero, Spurs. Fulham 1, Spurs 0.", true)],
   }),
   goalOf(sideOf("LEE", 0), sideOf("COV", 1), null, {
-    fixtureCode: 5,
+    fixtureId: 5,
     eventId: 5,
     minute: 74,
     scorer: null,

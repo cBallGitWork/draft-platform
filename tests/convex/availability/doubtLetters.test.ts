@@ -28,7 +28,7 @@ beforeEach(async () => {
   annsTeam = teams[0];
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: SAKA.code });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: SAKA.code });
   });
   await feedSends(FIT);
 });
@@ -130,7 +130,7 @@ test("a player nobody owns, or in a league being deleted, is told to nobody", as
   expect(await doubtsTo(ANN)).toEqual([]);
 
   await feedSends(FIT);
-  await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: SAKA.code }));
+  await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: SAKA.code }));
   await deletes(t, ADMIN, leagueId);
   await feedSends(HAMSTRING);
   expect(await doubtsTo(ANN)).toEqual([]);

@@ -35,12 +35,12 @@ export type MatchClubs = Infer<typeof matchClubs>;
 
 /** Both clubs' short names ("ARS") for the match's header, as the football sync holds them. */
 export const clubsOf = internalQuery({
-  args: { fixtureCode: v.number() },
+  args: { fixtureId: v.number() },
   returns: matchClubs,
-  handler: async (ctx, { fixtureCode }): Promise<MatchClubs> => {
-    const fixture = await fixtureByCode(ctx, fixtureCode);
-    if (fixture === null) throw new Error(`No match with code ${fixtureCode} is held`);
-    const [home, away] = await Promise.all([clubByCode(ctx, fixture.homeClubCode), clubByCode(ctx, fixture.awayClubCode)]);
+  handler: async (ctx, { fixtureId }): Promise<MatchClubs> => {
+    const fixture = await fixtureByCode(ctx, fixtureId);
+    if (fixture === null) throw new Error(`No match with code ${fixtureId} is held`);
+    const [home, away] = await Promise.all([clubByCode(ctx, fixture.homeClubId), clubByCode(ctx, fixture.awayClubId)]);
     return { home: home.shortName, away: away.shortName };
   },
 });
@@ -57,31 +57,31 @@ export interface CommentaryRead {
  *  match's commentary. */
 export async function syncCommentary(
   ctx: ActionCtx,
-  fixtureCode: number,
+  fixtureId: number,
   readAt: number,
   write: (clubs: MatchClubs) => CommentaryRead | Promise<CommentaryRead>,
 ): Promise<void> {
   let read: CommentaryRead;
   try {
-    const clubs = await ctx.runQuery(internal.football.matches.matchCommentary.clubsOf, { fixtureCode });
+    const clubs = await ctx.runQuery(internal.football.matches.matchCommentary.clubsOf, { fixtureId });
     read = await write(clubs);
-    if (read.delayed !== null) logDelay(fixtureCode, read.delayed);
+    if (read.delayed !== null) logDelay(fixtureId, read.delayed);
   } catch (error: unknown) {
-    read = { lines: null, delayed: logFailure(`match ${fixtureCode}'s commentary failed`, error) };
+    read = { lines: null, delayed: logFailure(`match ${fixtureId}'s commentary failed`, error) };
   }
-  await storeOrLog(ctx, fixtureCode, readAt, read);
+  await storeOrLog(ctx, fixtureId, readAt, read);
 }
 
 /** Each match's commentary marked delayed with no read, as when its gameweek's reads failed. */
-export async function delayCommentary(ctx: ActionCtx, fixtureCodes: number[], reason: string, readAt: number): Promise<void> {
-  for (const fixtureCode of fixtureCodes) await storeOrLog(ctx, fixtureCode, readAt, { lines: null, delayed: reason });
+export async function delayCommentary(ctx: ActionCtx, fixtureIds: number[], reason: string, readAt: number): Promise<void> {
+  for (const fixtureId of fixtureIds) await storeOrLog(ctx, fixtureId, readAt, { lines: null, delayed: reason });
 }
 
-async function storeOrLog(ctx: ActionCtx, fixtureCode: number, readAt: number, read: CommentaryRead): Promise<void> {
+async function storeOrLog(ctx: ActionCtx, fixtureId: number, readAt: number, read: CommentaryRead): Promise<void> {
   try {
-    await ctx.runMutation(internal.football.matches.matchCommentary.store, { fixtureCode, readAt, ...read });
+    await ctx.runMutation(internal.football.matches.matchCommentary.store, { fixtureId, readAt, ...read });
   } catch (error: unknown) {
-    logFailure(`storing match ${fixtureCode}'s commentary failed`, error);
+    logFailure(`storing match ${fixtureId}'s commentary failed`, error);
   }
 }
 
@@ -138,32 +138,32 @@ export function joinedReasons(reasons: (string | null)[]): string | null {
 }
 
 /** A delay that is not a thrown failure, logged as `logFailure` logs one. */
-function logDelay(fixtureCode: number, reason: string): void {
-  console.error(`match ${fixtureCode}'s commentary is delayed: ${reason}`);
+function logDelay(fixtureId: number, reason: string): void {
+  console.error(`match ${fixtureId}'s commentary is delayed: ${reason}`);
 }
 
 /** A match's commentary as stored: its lines, newest first, and its delay. */
 export type StoredCommentary = Pick<Doc<"matchCommentary">, "delayed"> & { lines: CommentaryLineRow[] };
 
 /** A match's commentary row, which holds its delay; null before its first read. */
-function headOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchCommentary"> | null> {
+function headOf(ctx: QueryCtx, fixtureId: number): Promise<Doc<"matchCommentary"> | null> {
   return ctx.db
     .query("matchCommentary")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
     .unique();
 }
 
 /** A match's stored commentary; null before its first read. */
-export async function heldOf(ctx: QueryCtx, fixtureCode: number): Promise<StoredCommentary | null> {
-  const [head, chunks] = await Promise.all([headOf(ctx, fixtureCode), heldChunks(ctx, fixtureCode)]);
+export async function heldOf(ctx: QueryCtx, fixtureId: number): Promise<StoredCommentary | null> {
+  const [head, chunks] = await Promise.all([headOf(ctx, fixtureId), heldChunks(ctx, fixtureId)]);
   return head === null ? null : { lines: linesOf(chunks), delayed: head.delayed };
 }
 
 /** The lines held for a match, newest first; none before its first read. */
 export const linesHeldFor = internalQuery({
-  args: { fixtureCode: v.number() },
+  args: { fixtureId: v.number() },
   returns: v.array(commentaryLine),
-  handler: async (ctx, { fixtureCode }) => (await heldOf(ctx, fixtureCode))?.lines ?? [],
+  handler: async (ctx, { fixtureId }) => (await heldOf(ctx, fixtureId))?.lines ?? [],
 });
 
 /** What an empty stream delays the commentary with, while lines are held: a feed that drops every
@@ -176,17 +176,17 @@ export const EMPTY_STREAM = "the stream sent no lines";
  *  does, so a read that changes nothing wakes
  *  no screen and a new line rewrites one chunk, not every line the match has had. */
 export const store = internalMutation({
-  args: { fixtureCode: v.number(), readAt: v.number(), lines: v.union(v.array(commentaryLine), v.null()), delayed: v.union(v.string(), v.null()) },
+  args: { fixtureId: v.number(), readAt: v.number(), lines: v.union(v.array(commentaryLine), v.null()), delayed: v.union(v.string(), v.null()) },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode, readAt, lines, delayed }) => {
-    const [head, chunks] = await Promise.all([headOf(ctx, fixtureCode), heldChunks(ctx, fixtureCode)]);
+  handler: async (ctx, { fixtureId, readAt, lines, delayed }) => {
+    const [head, chunks] = await Promise.all([headOf(ctx, fixtureId), heldChunks(ctx, fixtureId)]);
     const heldLines = linesOf(chunks);
     const wipes = lines !== null && lines.length === 0 && heldLines.length > 0;
     const reason = joinedReasons([wipes ? EMPTY_STREAM : null, delayed]);
-    if (wipes) logDelay(fixtureCode, EMPTY_STREAM);
+    if (wipes) logDelay(fixtureId, EMPTY_STREAM);
     const nextDelayed = reason === null ? null : { reason, since: head?.delayed?.since ?? readAt };
-    await writeChunks(ctx, fixtureCode, chunks, lines === null || wipes ? heldLines : lines);
-    if (head === null) await ctx.db.insert("matchCommentary", { fixtureCode, delayed: nextDelayed });
+    await writeChunks(ctx, fixtureId, chunks, lines === null || wipes ? heldLines : lines);
+    if (head === null) await ctx.db.insert("matchCommentary", { fixtureId, delayed: nextDelayed });
     else if (nextDelayed?.reason !== head.delayed?.reason) await ctx.db.patch("matchCommentary", head._id, { delayed: nextDelayed });
     return null;
   },

@@ -74,8 +74,8 @@ export async function finishedTradesOf(
         fromTeamName: event.fromTeamName,
         toTeamId: event.toTeamId,
         toTeamName: event.toTeamName,
-        gives: await Promise.all(event.gives.players.map(({ playerCode }) => shown(playerCode))),
-        gets: await Promise.all(event.gets.players.map(({ playerCode }) => shown(playerCode))),
+        gives: await Promise.all(event.gives.players.map(({ playerId }) => shown(playerId))),
+        gets: await Promise.all(event.gets.players.map(({ playerId }) => shown(playerId))),
         picks: gives === null || gets === null ? null : { gives, gets },
         at,
       };

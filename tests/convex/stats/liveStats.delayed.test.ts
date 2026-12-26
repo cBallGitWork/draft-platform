@@ -25,7 +25,7 @@ beforeEach(() => vi.useFakeTimers());
 
 /** When Hull v Everton's live points are delayed from, or null while they keep up. */
 const delayedFrom = (t: TestConvex) =>
-  t.run(async (ctx) => (await ctx.db.query("livePointsDelays").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", HULL_EVERTON)).unique())?.delayedFrom ?? null);
+  t.run(async (ctx) => (await ctx.db.query("livePointsDelays").withIndex("by_fixtureId", (q) => q.eq("fixtureId", HULL_EVERTON)).unique())?.delayedFrom ?? null);
 
 const { mcBurnie, belloumi } = FULL_STATS;
 
@@ -50,9 +50,9 @@ test("a read that leaves out a man it named before keeps his record and flags th
   const t = await withHullEverton();
   await tickAt(t, stageTime(30), stagedGw6(30));
   const before = await heldRecords(t);
-  const others = mergedHullEverton(stagedGw6(31)).filter((record) => record.playerCode !== mcBurnie.code);
+  const others = mergedHullEverton(stagedGw6(31)).filter((record) => record.playerId !== mcBurnie.code);
 
-  await t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: stageTime(31), minute: 31, records: others });
+  await t.mutation(internal.stats.liveStats.upsertLive, { fixtureId: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: stageTime(31), minute: 31, records: others });
 
   expect((await heldRecords(t)).get(mcBurnie.code)).toEqual(before.get(mcBurnie.code));
   expect(await delayedFrom(t)).toBe(stageTime(31));
@@ -66,11 +66,11 @@ test("a man every later read leaves out keeps the points delayed from the first 
   const before = await heldRecords(t);
   const readWithout = (minute: number) =>
     t.mutation(internal.stats.liveStats.upsertLive, {
-      fixtureCode: HULL_EVERTON,
+      fixtureId: HULL_EVERTON,
       competition: PREMIER_LEAGUE,
       readAt: stageTime(minute),
       minute,
-      records: mergedHullEverton(stagedGw6(minute)).filter((record) => record.playerCode !== mcBurnie.code),
+      records: mergedHullEverton(stagedGw6(minute)).filter((record) => record.playerId !== mcBurnie.code),
     });
 
   for (const minute of [31, 32, 33]) await readWithout(minute);
@@ -92,7 +92,7 @@ test("a repeated read, or a man sent twice in one, never doubles anyone's points
   twice.match.lineups!.push(structuredClone(manIn(twice.match, belloumi.code)));
   const { latest } = await tickAt(t, stageTime(81), twice);
 
-  expect(latest!.outcome).toMatchObject({ matches: [{ fixtureCode: HULL_EVERTON, ok: true }] });
+  expect(latest!.outcome).toMatchObject({ matches: [{ fixtureId: HULL_EVERTON, ok: true }] });
   expect(await heldRecords(t)).toEqual(once);
   expect(await delayedFrom(t)).toBeNull();
 });
@@ -117,7 +117,7 @@ test("an older live read never overwrites a newer one (S10.12)", async () => {
   await tickAt(t, stageTime(40), stagedGw6(40));
 
   const written = await t.mutation(internal.stats.liveStats.upsertLive, {
-    fixtureCode: HULL_EVERTON,
+    fixtureId: HULL_EVERTON,
     competition: PREMIER_LEAGUE,
     readAt: stageTime(39),
     minute: 39,
@@ -133,7 +133,7 @@ test("a full-time read older than the newest live read writes nothing, and the n
   await tickAt(t, stageTime(80), stagedGw6(80));
 
   const written = await t.mutation(internal.stats.matchStats.upsertMatch, {
-    fixtureCode: HULL_EVERTON,
+    fixtureId: HULL_EVERTON,
     competition: PREMIER_LEAGUE,
     readAt: stageTime(79),
     records: mergedHullEverton(recordedGw6()),

@@ -24,23 +24,23 @@ const [SAKA, PALMER, HAALAND] = [1, 2, 3];
 describe("the season's winner", () => {
   test("S09.5: the player with the most points wins", () => {
     const tallies = [
-      { playerCode: SAKA, points: 231.5, games: 34 },
-      { playerCode: PALMER, points: 240, games: 36 },
-      { playerCode: HAALAND, points: 199, games: 30 },
+      { playerId: SAKA, points: 231.5, games: 34 },
+      { playerId: PALMER, points: 240, games: 36 },
+      { playerId: HAALAND, points: 199, games: 30 },
     ];
     expect(playersOfTheSeason(tallies)).toEqual([tallies[1]]);
   });
 
   test("S09.5: players level on points are split by the best points per game", () => {
-    const saka = { playerCode: SAKA, points: 231.5, games: 34 };
-    const palmer = { playerCode: PALMER, points: 231.5, games: 30 };
+    const saka = { playerId: SAKA, points: 231.5, games: 34 };
+    const palmer = { playerId: PALMER, points: 231.5, games: 30 };
     expect(playersOfTheSeason([saka, palmer])).toEqual([palmer]);
   });
 
   test("S09.5: players still level after points per game share it", () => {
-    const saka = { playerCode: SAKA, points: 231.5, games: 34 };
-    const palmer = { playerCode: PALMER, points: 231.5, games: 34 };
-    expect(playersOfTheSeason([saka, palmer, { playerCode: HAALAND, points: 100, games: 20 }])).toEqual([saka, palmer]);
+    const saka = { playerId: SAKA, points: 231.5, games: 34 };
+    const palmer = { playerId: PALMER, points: 231.5, games: 34 };
+    expect(playersOfTheSeason([saka, palmer, { playerId: HAALAND, points: 100, games: 20 }])).toEqual([saka, palmer]);
   });
 
   test("S09.5: a season no player has played in has no winner", () => {
@@ -66,7 +66,7 @@ async function lastGameweekLeague({ classic = false } = {}) {
   await fullTimeRecords(league);
   await lockMatch(league);
   fakeClaude();
-  const awards = () => league.t.run(async (ctx) => (await ctx.db.query("awards").collect()).filter((award) => "playerCode" in award));
+  const awards = () => league.t.run(async (ctx) => (await ctx.db.query("awards").collect()).filter((award) => "playerId" in award));
   return { league, awards };
 }
 
@@ -82,7 +82,7 @@ test("S09.5: once the league's last gameweek is final, its Player of the Season 
   expect(award).toMatchObject({ leagueId: league.leagueId, games: 1 });
   const told = await awardLetters();
   expect(told.length).toBeGreaterThan(0);
-  const name = await nameOf(league, "playerCode" in award ? award.playerCode : 0);
+  const name = await nameOf(league, "playerId" in award ? award.playerId : 0);
   expect(told.every((letter) => letter.subject.includes(name) && letter.body.includes(`${award.points}`))).toBe(true);
 
   // Stored again, it is awarded and Mailed no more.
@@ -92,14 +92,14 @@ test("S09.5: once the league's last gameweek is final, its Player of the Season 
   expect(await awardLetters()).toHaveLength(told.length);
 });
 
-/** The commissioner overrides `playerCode`'s points in the match to `points`. */
-const overridePoints = ({ t, leagueId }: ScoresLeague, playerCode: number, points: number) =>
+/** The commissioner overrides `playerId`'s points in the match to `points`. */
+const overridePoints = ({ t, leagueId }: ScoresLeague, playerId: number, points: number) =>
   t.run((ctx) =>
     ctx.db.insert("pointsOverrides", {
       leagueId,
       gameweek: GAMEWEEK,
-      fixtureCode: HULL_EVERTON,
-      playerCode,
+      fixtureId: HULL_EVERTON,
+      playerId,
       points,
       reason: "The feed was wrong",
       by: "commissioner@example.com",
@@ -109,26 +109,26 @@ const overridePoints = ({ t, leagueId }: ScoresLeague, playerCode: number, point
 
 test("S09.5: a match's points override counts in the league's Player of the Season", async () => {
   const { league, awards } = await lastGameweekLeague();
-  const [{ playerCode }] = mergedHullEverton().filter((record) => record.played !== false).slice(-1);
-  await overridePoints(league, playerCode, 99);
+  const [{ playerId }] = mergedHullEverton().filter((record) => record.played !== false).slice(-1);
+  await overridePoints(league, playerId, 99);
 
   await storeLeague(league);
   await everyJobRuns(league.t);
-  expect(await awards()).toEqual([expect.objectContaining({ playerCode, points: 99, games: 1 })]);
+  expect(await awards()).toEqual([expect.objectContaining({ playerId, points: 99, games: 1 })]);
 });
 
 test("S09.5, S14.2: an override counts where the player's record isn't whole, as in his season points", async () => {
   const { league, awards } = await lastGameweekLeague();
   // A live tick's record the full-time read left out: still not whole after the lock (#805).
   await league.t.run(async (ctx) => {
-    const record = (await ctx.db.query("playerMatchStats").collect()).find(({ playerCode }) => playerCode === HULL_SCORER)!;
+    const record = (await ctx.db.query("playerMatchStats").collect()).find(({ playerId }) => playerId === HULL_SCORER)!;
     await ctx.db.patch("playerMatchStats", record._id, { arrived: false });
   });
   await overridePoints(league, HULL_SCORER, 99);
 
   await storeLeague(league);
   await everyJobRuns(league.t);
-  expect(await awards()).toEqual([expect.objectContaining({ playerCode: HULL_SCORER, points: 99, games: 1 })]);
+  expect(await awards()).toEqual([expect.objectContaining({ playerId: HULL_SCORER, points: 99, games: 1 })]);
 });
 
 test("S09.5: an overridden player with no position counts for nothing, as his season points show none", async () => {
@@ -142,7 +142,7 @@ test("S09.5: an overridden player with no position counts for nothing, as his se
   await storeLeague(league);
   await everyJobRuns(league.t);
   const [award] = await awards();
-  expect("playerCode" in award && award.playerCode).not.toBe(HULL_SCORER);
+  expect("playerId" in award && award.playerId).not.toBe(HULL_SCORER);
 });
 
 test("S22.26: in a classic league each match counts classic's points at his line", async () => {
@@ -152,7 +152,7 @@ test("S22.26: in a classic league each match counts classic's points at his line
     await setLines(ctx, new Map([[DEWSBURY_HALL, "GK"]]));
     const lineOf = new Map((await ctx.db.query("playerPositions").collect()).map(({ code, line }) => [code, line]));
     const priced = (await ctx.db.query("playerMatchStats").collect()).flatMap((record) => {
-      const line = lineOf.get(record.playerCode);
+      const line = lineOf.get(record.playerId);
       const points = record.played === false || line === undefined ? null : scoreMatch(statsIfWhole(record), CLASSIC_SCORING, line).total;
       return points === null ? [] : [points];
     });

@@ -11,7 +11,7 @@ import { scoutingLeague } from "../../support/convex/scouting.harness";
 // not counting, and nobody tagged before his club has played three.
 
 const FIRST_KICKOFF = Date.parse("2026-08-15T14:00:00Z");
-const COVENTRY_MAN: HeldPlayer = { code: 1005, name: "Simms", fullName: "Ellis Simms", clubCode: COVENTRY.code, positions: ["ST"] };
+const COVENTRY_MAN: HeldPlayer = { code: 1005, name: "Simms", fullName: "Ellis Simms", clubId: COVENTRY.code, positions: ["ST"] };
 
 /** Each gameweek's one match, home and away: Arsenal blank in gameweek 4, Coventry's only one. */
 const SIDES: Record<number, [number, number]> = {
@@ -35,8 +35,8 @@ beforeEach(async () => {
 const playedTo = (last: number, minutesIn: Record<number, number[]>) =>
   t.run(async (ctx: MutationCtx) => {
     for (let gameweek = 1; gameweek <= last; gameweek++) {
-      const [homeClubCode, awayClubCode] = SIDES[gameweek];
-      await ctx.db.insert("fixtures", { code: gameweek, gameweek, homeClubCode, awayClubCode, kickoff: FIRST_KICKOFF + (gameweek - 1) * WEEK_MS });
+      const [homeClubId, awayClubId] = SIDES[gameweek];
+      await ctx.db.insert("fixtures", { code: gameweek, gameweek, homeClubId, awayClubId, kickoff: FIRST_KICKOFF + (gameweek - 1) * WEEK_MS });
       await insertLockedStatus(ctx, gameweek, FIRST_KICKOFF);
     }
     await insertGameweekStarts(ctx, FIRST_KICKOFF + (last - 1) * WEEK_MS);

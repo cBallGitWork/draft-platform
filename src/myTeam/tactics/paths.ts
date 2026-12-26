@@ -8,7 +8,7 @@ import { wholeNumber } from "../../shared/search";
 type TacticsSearch = { player?: number };
 
 /** A link's `to` and `search` for Tactics with a player selected, by his season-stable code. */
-export const tacticsLink = (playerCode: number) => ({ to: MY_TEAM_PATH, search: { player: playerCode } satisfies TacticsSearch });
+export const tacticsLink = (playerId: number) => ({ to: MY_TEAM_PATH, search: { player: playerId } satisfies TacticsSearch });
 
 /** The search as the address holds it, anything else dropped: a player is a whole number. */
 export function tacticsSearchOf(search: Record<string, unknown>): TacticsSearch {

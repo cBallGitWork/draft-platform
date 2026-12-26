@@ -31,7 +31,7 @@ export function useLineupEdits({
   lineupEdit: string | undefined;
   squadCodes: readonly number[];
   /** A squad player's name. */
-  nameOf(playerCode: number): string;
+  nameOf(playerId: number): string;
   changes: LineupChanges;
   onShown(): void;
 }) {

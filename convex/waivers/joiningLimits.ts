@@ -16,17 +16,17 @@ export async function limitsJoiningBreaks(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   teamId: Id<"teams">,
-  playerCode: number,
+  playerId: number,
   dropCode: number | null,
   squadRules: LeagueRules["squad"] | null,
 ): Promise<JoinLimit[]> {
   const squad = await squadCodes(ctx, teamId);
-  return joinBreaks(squad, playerCode, dropCode, await limitsReader(ctx, leagueId, squadRules));
+  return joinBreaks(squad, playerId, dropCode, await limitsReader(ctx, leagueId, squadRules));
 }
 
 /** `limitsJoiningBreaks` for the squad `squad`, its limits read by `limits`. */
-export async function joinBreaks(squad: readonly number[], playerCode: number, dropCode: number | null, limits: LimitsBroken): Promise<JoinLimit[]> {
-  const after = [...squad.filter((code) => code !== dropCode), playerCode];
+export async function joinBreaks(squad: readonly number[], playerId: number, dropCode: number | null, limits: LimitsBroken): Promise<JoinLimit[]> {
+  const after = [...squad.filter((code) => code !== dropCode), playerId];
   if (overMostInSquad(after)) return [{ kind: "overMaximum", players: after.length, maximum: MOST_IN_SQUAD }];
   const [before, broken] = await Promise.all([limits(squad), limits(after)]);
   return brokenByJoining(before, broken);

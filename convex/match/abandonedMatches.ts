@@ -46,12 +46,12 @@ export const abandonRefusals = {
 
 /** The admin marks the match abandoned. */
 export const mark = mutation({
-  args: { fixtureCode: v.number() },
+  args: { fixtureId: v.number() },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode }) => {
+  handler: async (ctx, { fixtureId }) => {
     const by = await adminOf(ctx);
-    const fixture = await markable(ctx, fixtureCode);
-    if ((await abandonedOf(ctx, fixtureCode)) !== null) refuse(abandonRefusals.alreadyMarked);
+    const fixture = await markable(ctx, fixtureId);
+    if ((await abandonedOf(ctx, fixtureId)) !== null) refuse(abandonRefusals.alreadyMarked);
     await markUnplayed(ctx, fixture, { by }, Date.now());
     return null;
   },
@@ -67,18 +67,18 @@ const feedCallResult = v.union(v.literal("marked"), v.literal("kept"), v.literal
  *  gameweek, is left for a later read, and one in a gameweek test mode has finished is left for good
  *  (spec/20 S20.47). */
 export const calledByFeed = internalMutation({
-  args: { fixtureCode: v.number(), called: feedCalled },
+  args: { fixtureId: v.number(), called: feedCalled },
   returns: feedCallResult,
-  handler: async (ctx, { fixtureCode, called }): Promise<Infer<typeof feedCallResult>> => {
-    if ((await abandonedOf(ctx, fixtureCode)) !== null) return "marked";
-    if (await inTestGameweek(ctx, fixtureCode)) return "left";
+  handler: async (ctx, { fixtureId, called }): Promise<Infer<typeof feedCallResult>> => {
+    if ((await abandonedOf(ctx, fixtureId)) !== null) return "marked";
+    if (await inTestGameweek(ctx, fixtureId)) return "left";
     const now = Date.now();
-    const fixture = await fixtureByCode(ctx, fixtureCode);
+    const fixture = await fixtureByCode(ctx, fixtureId);
     if (fixture === null || !isCurrent(fixture) || !hasKickedOff(fixture, now)) return "left";
-    const takenBack = await takenBackOf(ctx, fixtureCode);
+    const takenBack = await takenBackOf(ctx, fixtureId);
     if (takenBack !== null && fixture.kickoff <= takenBack.at) return "kept";
     // One first read long after it was played was over then, not at this read, as its gameweek was.
-    await markUnplayed(ctx, fixture, { called }, (await longOverBy(ctx, fixtureCode, now)) ?? now);
+    await markUnplayed(ctx, fixture, { called }, (await longOverBy(ctx, fixtureId, now)) ?? now);
     return "marked";
   },
 });
@@ -111,10 +111,10 @@ export const takeBackForReplays = internalMutation({
 
 /** The match, where it has been given a kickoff after `at`: that is its replay's. Null otherwise, and
  *  in a gameweek test mode has finished, whose kickoffs it moved (spec/20 S20.47). */
-async function replayOf(ctx: MutationCtx, { fixtureCode, at }: { fixtureCode: number; at: number }): Promise<MarkedMatch | null> {
-  const fixture = await fixtureByCode(ctx, fixtureCode);
+async function replayOf(ctx: MutationCtx, { fixtureId, at }: { fixtureId: number; at: number }): Promise<MarkedMatch | null> {
+  const fixture = await fixtureByCode(ctx, fixtureId);
   const replayed = fixture !== null && isCurrent(fixture) && fixture.kickoff !== null && fixture.kickoff > at;
-  return replayed && !(await inTestGameweek(ctx, fixtureCode)) ? fixture : null;
+  return replayed && !(await inTestGameweek(ctx, fixtureId)) ? fixture : null;
 }
 
 /** The mark goes, and the match is one never read. Test mode ends a match marked but still to be
@@ -126,13 +126,13 @@ export async function clearMark(ctx: MutationCtx, mark: Doc<"abandonedMatches">,
 
 /** The match one never read, its records already gone: no status, no score, and each league's
  *  gameweek holding it scored without its first game. */
-async function startAfresh(ctx: MutationCtx, { code: fixtureCode, gameweek }: MarkedMatch): Promise<void> {
-  const status = await statusOf(ctx, fixtureCode);
+async function startAfresh(ctx: MutationCtx, { code: fixtureId, gameweek }: MarkedMatch): Promise<void> {
+  const status = await statusOf(ctx, fixtureId);
   if (status !== null) await ctx.db.delete("matchStatsStatus", status._id);
-  await dropDubiousGoals(ctx, fixtureCode);
-  await resetScore(ctx, fixtureCode);
+  await dropDubiousGoals(ctx, fixtureId);
+  await resetScore(ctx, fixtureId);
   for (const league of await everyLeague(ctx, "so some would keep points from a match to be replayed")) {
-    await ctx.scheduler.runAfter(0, internal.match.abandonedMatches.replayInLeague, { leagueId: league._id, fixtureCode, gameweek });
+    await ctx.scheduler.runAfter(0, internal.match.abandonedMatches.replayInLeague, { leagueId: league._id, fixtureId, gameweek });
   }
 }
 
@@ -140,12 +140,12 @@ async function startAfresh(ctx: MutationCtx, { code: fixtureCode, gameweek }: Ma
  *  and its gameweek's stored points, final without the match or with its first game, dropped, so
  *  the gameweek is stored again once the replay locks (S05.54). */
 export const replayInLeague = internalMutation({
-  args: { leagueId: v.id("leagues"), fixtureCode: v.number(), gameweek: v.number() },
+  args: { leagueId: v.id("leagues"), fixtureId: v.number(), gameweek: v.number() },
   returns: v.null(),
-  handler: async (ctx, { leagueId, fixtureCode, gameweek }) => {
+  handler: async (ctx, { leagueId, fixtureId, gameweek }) => {
     const league = await ctx.db.get("leagues", leagueId);
     if (league === null) return null;
-    await dropOverrides(ctx, league, fixtureCode);
+    await dropOverrides(ctx, league, fixtureId);
     await rescoreGameweek(ctx, league, gameweek);
     await recountGameweek(ctx, leagueId, gameweek);
     return null;
@@ -153,10 +153,10 @@ export const replayInLeague = internalMutation({
 });
 
 /** When the admin took the mark off the match, or null while he hasn't. */
-function takenBackOf(ctx: MutationCtx, fixtureCode: number): Promise<Doc<"abandonedMarksTakenBack"> | null> {
+function takenBackOf(ctx: MutationCtx, fixtureId: number): Promise<Doc<"abandonedMarksTakenBack"> | null> {
   return ctx.db
     .query("abandonedMarksTakenBack")
-    .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
     .unique();
 }
 
@@ -169,7 +169,7 @@ async function markUnplayed(ctx: MutationCtx, fixture: MarkedMatch, who: MarkedB
   const takenBack = await takenBackOf(ctx, fixture.code);
   if (takenBack !== null) await ctx.db.delete("abandonedMarksTakenBack", takenBack._id);
   const teamSheet = await dropRecords(ctx, fixture.code);
-  await ctx.db.insert("abandonedMatches", { fixtureCode: fixture.code, by: who.by, at, teamSheet });
+  await ctx.db.insert("abandonedMatches", { fixtureId: fixture.code, by: who.by, at, teamSheet });
   await lockUnplayed(ctx, fixture.code, at);
   await tellLeagues(ctx, fixture, who, true, teamSheet);
   // Its gameweek may now be final, every other match in it locked (matchStats.ts).
@@ -178,15 +178,15 @@ async function markUnplayed(ctx: MutationCtx, fixture: MarkedMatch, who: MarkedB
 
 /** The admin takes the mark back: the match is read again from the feeds. */
 export const unmark = mutation({
-  args: { fixtureCode: v.number() },
+  args: { fixtureId: v.number() },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode }) => {
+  handler: async (ctx, { fixtureId }) => {
     const by = await adminOf(ctx);
-    const fixture = await markable(ctx, fixtureCode);
-    const held = (await abandonedOf(ctx, fixtureCode)) ?? refuse(abandonRefusals.notMarked);
+    const fixture = await markable(ctx, fixtureId);
+    const held = (await abandonedOf(ctx, fixtureId)) ?? refuse(abandonRefusals.notMarked);
     await ctx.db.delete("abandonedMatches", held._id);
-    await ctx.db.insert("abandonedMarksTakenBack", { fixtureCode, at: Date.now() });
-    await reopenForRead(ctx, fixtureCode);
+    await ctx.db.insert("abandonedMarksTakenBack", { fixtureId, at: Date.now() });
+    await reopenForRead(ctx, fixtureId);
     await tellLeagues(ctx, fixture, { by }, false, held.teamSheet ?? []);
     return null;
   },
@@ -199,8 +199,8 @@ const hasKickedOff = <Match extends Doc<"fixtures">>(fixture: Match, now: number
 
 /** The match, if it is this season's, has kicked off and isn't in a gameweek test mode has finished;
  *  refused otherwise. */
-async function markable(ctx: MutationCtx, fixtureCode: number): Promise<MarkedMatch> {
-  const fixture = await fixtureByCode(ctx, fixtureCode);
+async function markable(ctx: MutationCtx, fixtureId: number): Promise<MarkedMatch> {
+  const fixture = await fixtureByCode(ctx, fixtureId);
   if (fixture === null || !isCurrent(fixture)) return refuse(abandonRefusals.noMatch);
   if (!hasKickedOff(fixture, Date.now())) refuse(abandonRefusals.notKickedOff);
   await refuseTestGameweeks(ctx, [fixture.gameweek]);
@@ -210,33 +210,33 @@ async function markable(ctx: MutationCtx, fixtureCode: number): Promise<MarkedMa
 /** Deletes the match's records, taking what they added off each man's season totals, season
  *  points and stars; returns its team sheets, whose they were and any live print's. Records written
  *  live and counted nowhere yet (livePrints.ts) have nothing to take off. */
-async function dropRecords(ctx: MutationCtx, fixtureCode: number): Promise<number[]> {
-  const rows = await matchRecordsOf(ctx, fixtureCode, "its abandonment");
+async function dropRecords(ctx: MutationCtx, fixtureId: number): Promise<number[]> {
+  const rows = await matchRecordsOf(ctx, fixtureId, "its abandonment");
   for (const row of rows) await ctx.db.delete("playerMatchStats", row._id);
-  const playerCodes = rows.map((row) => row.playerCode);
-  const prints = await livePrintsOf(ctx, fixtureCode);
+  const playerIds = rows.map((row) => row.playerId);
+  const prints = await livePrintsOf(ctx, fixtureId);
   if (prints !== null) {
     await ctx.db.delete("liveMatchPrints", prints._id);
-    return [...new Set([...playerCodes, ...prints.prints.map((print) => print.playerCode)])];
+    return [...new Set([...playerIds, ...prints.prints.map((print) => print.playerId)])];
   }
   await moveSeasonTotals(
     ctx,
-    rows.map((row) => ({ playerCode: row.playerCode, fixtureCode, before: countedStats(row), after: {} })),
+    rows.map((row) => ({ playerId: row.playerId, fixtureId, before: countedStats(row), after: {} })),
   );
-  await queueRefresh(ctx, playerCodes);
+  await queueRefresh(ctx, playerIds);
   // Named here: with the records gone, a lock's refresh of the match finds no one.
-  await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerCodes });
-  return playerCodes;
+  await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerIds });
+  return playerIds;
 }
 
 /** Holds the match locked with no records from `at`, when it was over: final, with no one having
  *  played in it. One first read long after isn't locked at the read, or its gameweek would seem to
  *  have gone final then (stats/gameweekFinals.ts). */
-export async function lockUnplayed(ctx: MutationCtx, fixtureCode: number, at: number): Promise<void> {
-  await dropWaiting(ctx, fixtureCode);
-  const status = await statusOf(ctx, fixtureCode);
+export async function lockUnplayed(ctx: MutationCtx, fixtureId: number, at: number): Promise<void> {
+  await dropWaiting(ctx, fixtureId);
+  const status = await statusOf(ctx, fixtureId);
   if (status === null) {
-    await ctx.db.insert("matchStatsStatus", { fixtureCode, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: at, completeAt: at, lockedAt: at, lastReadAt: at });
+    await ctx.db.insert("matchStatsStatus", { fixtureId, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: at, completeAt: at, lockedAt: at, lastReadAt: at });
     return;
   }
   await ctx.db.patch("matchStatsStatus", status._id, { state: "locked", completeAt: status.completeAt ?? at, lockedAt: status.lockedAt ?? at });
@@ -246,8 +246,8 @@ export async function lockUnplayed(ctx: MutationCtx, fixtureCode: number, at: nu
  *  league's fault leaves the rest (cappedRead.ts's scheduleEveryLeague, #1558). `teamSheet` names
  *  the men whose records the mark deleted: the match's players, and only theirs (S05.56). */
 async function tellLeagues(ctx: MutationCtx, fixture: MarkedMatch, { by, called }: MarkedBy, abandoned: boolean, teamSheet: readonly number[]) {
-  const playerCodes = [...new Set(teamSheet)];
-  const args = { fixtureCode: fixture.code, matchName: await matchName(clubsByCode(ctx), fixture), gameweek: fixture.gameweek, by, called, abandoned, playerCodes };
+  const playerIds = [...new Set(teamSheet)];
+  const args = { fixtureId: fixture.code, matchName: await matchName(clubsByCode(ctx), fixture), gameweek: fixture.gameweek, by, called, abandoned, playerIds };
   for (const league of await everyLeague(ctx, "so some would keep points from an abandoned match")) {
     await ctx.scheduler.runAfter(0, internal.match.abandonedMatches.inLeague, { leagueId: league._id, ...args });
   }
@@ -259,7 +259,7 @@ async function tellLeagues(ctx: MutationCtx, fixture: MarkedMatch, { by, called 
 export const inLeague = internalMutation({
   args: {
     leagueId: v.id("leagues"),
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     matchName: v.string(),
     gameweek: v.number(),
     /** The admin, by email; absent where the feed marked it. */
@@ -267,38 +267,38 @@ export const inLeague = internalMutation({
     /** What the feed called it, where the feed marked it. */
     called: v.optional(feedCalled),
     abandoned: v.boolean(),
-    playerCodes: v.array(v.number()),
+    playerIds: v.array(v.number()),
   },
   returns: v.null(),
-  handler: async (ctx, { leagueId, fixtureCode, matchName, gameweek, by, called, abandoned, playerCodes }) => {
+  handler: async (ctx, { leagueId, fixtureId, matchName, gameweek, by, called, abandoned, playerIds }) => {
     const league = await ctx.db.get("leagues", leagueId);
     if (league === null) return null;
-    const overridesRemoved = abandoned ? await dropOverrides(ctx, league, fixtureCode) : [];
+    const overridesRemoved = abandoned ? await dropOverrides(ctx, league, fixtureId) : [];
     await rescoreGameweek(ctx, league, gameweek);
     await recountGameweek(ctx, leagueId, gameweek);
-    if (overridesRemoved.length === 0 && !(await holdsAny(ctx, league, playerCodes))) return null;
+    if (overridesRemoved.length === 0 && !(await holdsAny(ctx, league, playerIds))) return null;
     // The feed's own is on no one's name, so the admin hasn't seen it either.
-    const event = { kind: "matchAbandoned" as const, fixtureCode, matchName, gameweek, abandoned, overridesRemoved, ...(called && { called }) };
+    const event = { kind: "matchAbandoned" as const, fixtureId, matchName, gameweek, abandoned, overridesRemoved, ...(called && { called }) };
     await recordEvent(ctx, leagueId, by ?? adminEmail(), event, { unread: called !== undefined });
     return null;
   },
 });
 
 /** Deletes the league's overrides of men's points in the match; returns each man's name. */
-async function dropOverrides(ctx: MutationCtx, league: Doc<"leagues">, fixtureCode: number): Promise<string[]> {
-  const rows = await overrideRowsIn(ctx, league._id, fixtureCode, "some would outlive its abandonment");
+async function dropOverrides(ctx: MutationCtx, league: Doc<"leagues">, fixtureId: number): Promise<string[]> {
+  const rows = await overrideRowsIn(ctx, league._id, fixtureId, "some would outlive its abandonment");
   const names: string[] = [];
   for (const row of rows) {
     await ctx.db.delete("pointsOverrides", row._id);
-    names.push(await playerNameOf(ctx, row.playerCode));
+    names.push(await playerNameOf(ctx, row.playerId));
   }
   return names;
 }
 
 /** Whether a squad in the league holds any of the men. */
-async function holdsAny(ctx: MutationCtx, league: Doc<"leagues">, playerCodes: readonly number[]): Promise<boolean> {
-  for (const playerCode of playerCodes) {
-    if ((await placeOf(ctx, league._id, playerCode)) !== null) return true;
+async function holdsAny(ctx: MutationCtx, league: Doc<"leagues">, playerIds: readonly number[]): Promise<boolean> {
+  for (const playerId of playerIds) {
+    if ((await placeOf(ctx, league._id, playerId)) !== null) return true;
   }
   return false;
 }

@@ -11,7 +11,7 @@ import { LINE_NAMES } from "../shared/lineNames";
 import { shownPositions } from "../positions/positionTables";
 
 /** A player's name, by his code. */
-type NameOf = (playerCode: number) => string;
+type NameOf = (playerId: number) => string;
 
 const isNot = (names: readonly string[]) => (names.length === 1 ? "isn't" : "aren't");
 
@@ -46,30 +46,30 @@ export function problemWords(problem: LineupProblem, nameOf: NameOf): string {
     case "wrongStarterCount":
       return `A line-up starts ${STARTER_COUNT}. This one starts ${problem.starterCount}.`;
     case "playerTwice":
-      return `${nameOf(problem.playerCode)} is in the line-up twice.`;
+      return `${nameOf(problem.playerId)} is in the line-up twice.`;
     case "noSuchCell":
-      return `${nameOf(problem.playerCode)}'s spot isn't on the pitch.`;
+      return `${nameOf(problem.playerId)}'s spot isn't on the pitch.`;
     case "cellShared":
-      return `${andListWords(problem.playerCodes.map(nameOf))} are in the same spot, ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}. Only one player fits there.`;
+      return `${andListWords(problem.playerIds.map(nameOf))} are in the same spot, ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}. Only one player fits there.`;
     case "positionsUnknown":
-      return `${nameOf(problem.playerCode)} has no positions yet, so he can't start.`;
+      return `${nameOf(problem.playerId)} has no positions yet, so he can't start.`;
     case "outsideHisAreas": {
       // A starter with no positions row is held with none (lineupPlayersIn), so he is refused here.
       const plays = problem.positions.length === 0 ? "has no positions" : `plays ${shownPositions(problem.positions)}`;
-      return `${nameOf(problem.playerCode)} ${plays}, so he can't play ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}.`;
+      return `${nameOf(problem.playerId)} ${plays}, so he can't play ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}.`;
     }
     case "aboveMaximum":
       return `The league allows at most ${problem.maximum} ${AREA_COUNT_WORDS[problem.area]}. You have ${problem.starterCount}.`;
     case "roleNotOffered":
-      return `${roleName(problem.role)} isn't a role for ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}, so ${nameOf(problem.playerCode)} can't play it.`;
+      return `${roleName(problem.role)} isn't a role for ${LANE_WORDS[problem.lane]} ${AREA_IN_WORDS[problem.area]}, so ${nameOf(problem.playerId)} can't play it.`;
     case "belowMinimum":
       return `The league needs at least ${problem.minimum} ${AREA_COUNT_WORDS[problem.area]}. You have ${problem.starterCount}.`;
     case "noBackThree":
-      return `${nameOf(problem.playerCode)} can only play ${roleName(problem.role)} with ${BACK_THREE} or more centre-backs. You have ${problem.centreBacks}.`;
+      return `${nameOf(problem.playerId)} can only play ${roleName(problem.role)} with ${BACK_THREE} or more centre-backs. You have ${problem.centreBacks}.`;
     case "roleNotHis":
-      return `${nameOf(problem.playerCode)} plays ${shownPositions(problem.positions)}, so he can't play ${roleName(problem.role)}.`;
+      return `${nameOf(problem.playerId)} plays ${shownPositions(problem.positions)}, so he can't play ${roleName(problem.role)}.`;
     case "lineUnknown":
-      return `${nameOf(problem.playerCode)} plays none of ${LINE_NAMES.join(", ")} yet, so he can't start.`;
+      return `${nameOf(problem.playerId)} plays none of ${LINE_NAMES.join(", ")} yet, so he can't start.`;
     case "lineAboveMaximum":
       return `The league allows at most ${problem.maximum} ${problem.line}. You have ${problem.starterCount}.`;
     case "lineBelowMinimum":

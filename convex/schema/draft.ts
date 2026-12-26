@@ -133,7 +133,7 @@ export const draftTables = {
     leagueId: v.id("leagues"),
     pick: v.number(),
     teamId: v.id("teams"),
-    playerCode: v.number(),
+    playerId: v.number(),
     at: v.number(),
     timeout: v.optional(v.object({ putOnAutoPick: v.boolean(), movedToAtOnce: v.optional(v.literal(true)) })),
     auto: v.optional(v.literal(true)),

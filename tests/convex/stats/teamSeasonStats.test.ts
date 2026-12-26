@@ -32,10 +32,10 @@ const RECORDS = mergedHullEverton();
 
 /** The stats of these men's records added up, as the test works them out by hand. */
 function statsOf(records: readonly PlayerMatchRecord[], codes: readonly number[]): Stats {
-  const byCode = new Map(records.map((record) => [record.playerCode, record]));
+  const byCode = new Map(records.map((record) => [record.playerId, record]));
   return sumStats(codes.map((code) => byCode.get(code)!.stats));
 }
-const codesOf = (starters: readonly { playerCode: number }[]) => starters.map((starter) => starter.playerCode);
+const codesOf = (starters: readonly { playerId: number }[]) => starters.map((starter) => starter.playerId);
 
 const storeStats = ({ t, leagueId }: ScoresLeague) => t.mutation(internal.stats.teamSeasonStats.storeLeague, { leagueId });
 const totalsOf = async ({ t }: ScoresLeague, teamId: Id<"teams">) =>
@@ -43,7 +43,7 @@ const totalsOf = async ({ t }: ScoresLeague, teamId: Id<"teams">) =>
 /** Hull's scorer's held record marked not arrived, by hand. */
 const unsendScorer = ({ t }: ScoresLeague) =>
   t.run(async (ctx) => {
-    const scorer = (await ctx.db.query("playerMatchStats").collect()).find((row) => row.playerCode === HULL_SCORER)!;
+    const scorer = (await ctx.db.query("playerMatchStats").collect()).find((row) => row.playerId === HULL_SCORER)!;
     await ctx.db.patch("playerMatchStats", scorer._id, { arrived: false });
   });
 const shares = ({ t }: ScoresLeague) => t.run((ctx) => ctx.db.query("teamGameweekStats").collect());
@@ -72,7 +72,7 @@ test("inside the corrections window nothing is added, and a correction made in i
   expect(await storeStats(league)).toEqual([]);
   expect(await shares(league)).toEqual([]);
 
-  const corrected = RECORDS.map((record) => (record.playerCode === HULL_SCORER ? { ...record, stats: { ...record.stats, goals_scored: 0 } } : record));
+  const corrected = RECORDS.map((record) => (record.playerId === HULL_SCORER ? { ...record, stats: { ...record.stats, goals_scored: 0 } } : record));
   await fullTimeRecords(league, corrected);
   await lockMatch(league);
   await storeStats(league);
@@ -116,7 +116,7 @@ test("a match moved into a stored gameweek takes its share away until the gamewe
   await lockMovedIn(league);
   expect(await storeStats(league)).toEqual([GAMEWEEK]);
   expect(await totalsOf(league, league.annsTeam)).toEqual(statsOf(RECORDS, codesOf(HULL_AFTER_SUB)));
-  expect((await shares(league)).map((share) => share.fixtureCodes.toSorted())).toEqual([
+  expect((await shares(league)).map((share) => share.fixtureIds.toSorted())).toEqual([
     [HULL_EVERTON, MOVED_IN].toSorted(),
     [HULL_EVERTON, MOVED_IN].toSorted(),
   ]);
@@ -129,7 +129,7 @@ test("a share stored from other matches is stored again, the totals moved by the
   await storeStats(league);
   await league.t.run(async (ctx) => {
     const anns = (await ctx.db.query("teamGameweekStats").collect()).find((row) => row.teamId === league.annsTeam)!;
-    await ctx.db.patch("teamGameweekStats", anns._id, { fixtureCodes: [MOVED_IN] });
+    await ctx.db.patch("teamGameweekStats", anns._id, { fixtureIds: [MOVED_IN] });
   });
 
   expect(await storeStats(league)).toEqual([GAMEWEEK]);
@@ -161,7 +161,7 @@ test("a gameweek left provisional after the lock by a feed's gap stores nothing,
   await storeStats(league);
   await league.t.run(async (ctx) => {
     const anns = (await ctx.db.query("teamGameweekStats").collect()).find((row) => row.teamId === league.annsTeam)!;
-    await ctx.db.patch("teamGameweekStats", anns._id, { fixtureCodes: [MOVED_IN] });
+    await ctx.db.patch("teamGameweekStats", anns._id, { fixtureIds: [MOVED_IN] });
   });
   await unsendScorer(league);
 
@@ -212,11 +212,11 @@ test("a read after the lock sending that record whole fills the gap: it is writt
   const league = await lockedWithScorerGap();
   fakeClaude();
 
-  const writes = await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: Date.now(), records: RECORDS });
+  const writes = await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureId: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: Date.now(), records: RECORDS });
   expect(writes).toMatchObject({ state: "locked", inserted: 0, changed: [HULL_SCORER], lateCorrections: 0 });
   await everyJobRuns(league.t);
 
-  const scorer = await league.t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).find((row) => row.playerCode === HULL_SCORER)!);
+  const scorer = await league.t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).find((row) => row.playerId === HULL_SCORER)!);
   expect(scorer).toMatchObject({ state: "locked", arrived: true });
   expect(await league.t.run((ctx) => ctx.db.query("lateStatCorrections").collect())).toEqual([]);
   expect(await totalsOf(league, league.annsTeam)).toEqual(statsOf(RECORDS, codesOf(HULL_AFTER_SUB)));

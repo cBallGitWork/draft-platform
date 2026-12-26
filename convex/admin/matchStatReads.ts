@@ -42,7 +42,7 @@ const figureSource = v.union(v.literal("yours"), v.literal("workedOut"), v.liter
 export type FigureSource = Infer<typeof figureSource>;
 
 const man = v.object({
-  playerCode: v.number(),
+  playerId: v.number(),
   name: v.string(),
   /** His first position now, as every league's screens show him; none before a feed names him. */
   position: v.union(position, v.null()),
@@ -56,14 +56,14 @@ const man = v.object({
   newer: v.boolean(),
 });
 
-const scorer = v.object({ playerCode: v.number(), name: v.string() });
-const pickMan = v.object({ playerCode: v.number(), name: v.string(), position: v.union(position, v.null()) });
+const scorer = v.object({ playerId: v.number(), name: v.string() });
+const pickMan = v.object({ playerId: v.number(), name: v.string(), position: v.union(position, v.null()) });
 
 const goal = v.object({
   eventId: v.number(),
   minute: v.union(v.string(), v.null()),
   /** The club it counts for: an own goal's is the other side's. */
-  clubCode: v.union(v.number(), v.null()),
+  clubId: v.union(v.number(), v.null()),
   /** Its scorer and whether it was an own goal, the admin's answer laid over Sportmonks' (`S07.18`). */
   scorer: v.union(scorer, v.null()),
   ownGoal: v.boolean(),
@@ -93,7 +93,7 @@ const statRow = v.object({
 /** The tab's marks, and each match's past full time and not yet locked that has any. */
 export const tabMarks = query({
   args: {},
-  returns: v.object({ total: marks, matches: v.array(v.object({ fixtureCode: v.number(), marks })) }),
+  returns: v.object({ total: marks, matches: v.array(v.object({ fixtureId: v.number(), marks })) }),
   handler: async (ctx) => {
     await adminOf(ctx);
     const total = { noStats: 0, newer: 0 };
@@ -104,10 +104,10 @@ export const tabMarks = query({
         UNLOCKED_MOST,
         `More than ${UNLOCKED_MOST} matches are ${state}, so the Matches tab's count would be cut short`,
       );
-      for (const { fixtureCode } of rows.filter(inPremierLeague)) {
-        const counted = sumMarks((await menOf(ctx, fixtureCode)).map(({ marked }) => marked));
+      for (const { fixtureId } of rows.filter(inPremierLeague)) {
+        const counted = sumMarks((await menOf(ctx, fixtureId)).map(({ marked }) => marked));
         if (counted.noStats + counted.newer === 0) continue;
-        matches.push({ fixtureCode, marks: counted });
+        matches.push({ fixtureId, marks: counted });
         total.noStats += counted.noStats;
         total.newer += counted.newer;
       }
@@ -120,49 +120,49 @@ export const tabMarks = query({
  *  stats' state, locked when the tab only shows it (`S07.19`), and when it locks where that is set
  *  (`S07.16`). */
 export const matchOf = query({
-  args: { fixtureCode: v.number() },
+  args: { fixtureId: v.number() },
   returns: v.object({
     state: matchStatsState,
     locksAt: v.union(v.number(), v.null()),
     goals: v.array(goal),
-    sides: v.array(v.object({ clubCode: v.number(), name: v.string(), marks, men: v.array(man) })),
+    sides: v.array(v.object({ clubId: v.number(), name: v.string(), marks, men: v.array(man) })),
   }),
-  handler: async (ctx, { fixtureCode }) => {
+  handler: async (ctx, { fixtureId }) => {
     await adminOf(ctx);
-    const fixture = await fixtureByCode(ctx, fixtureCode);
-    if (fixture === null) throw new Error(`The Matches tab asked for match ${fixtureCode}, which the football data doesn't hold`);
-    const men = await menOf(ctx, fixtureCode);
+    const fixture = await fixtureByCode(ctx, fixtureId);
+    if (fixture === null) throw new Error(`The Matches tab asked for match ${fixtureId}, which the football data doesn't hold`);
+    const men = await menOf(ctx, fixtureId);
     for (const each of men) {
-      each.clubCode ??= (await playerByCode(ctx, each.row.playerCode))?.clubCode;
-      if (each.clubCode !== fixture.homeClubCode && each.clubCode !== fixture.awayClubCode) {
-        throw new Error(`Player ${each.row.playerCode} played in match ${fixtureCode} for club ${each.clubCode}, neither of its sides`);
+      each.clubId ??= (await playerByCode(ctx, each.row.playerId))?.clubId;
+      if (each.clubId !== fixture.homeClubId && each.clubId !== fixture.awayClubId) {
+        throw new Error(`Player ${each.row.playerId} played in match ${fixtureId} for club ${each.clubId}, neither of its sides`);
       }
     }
     const clubs = clubsByCode(ctx);
     const positionsOf = await positionsNow(ctx, EVERY_LEAGUE);
     const sides = [];
-    for (const clubCode of [fixture.homeClubCode, fixture.awayClubCode]) {
-      const his = men.filter((each) => each.clubCode === clubCode);
-      sides.push({ clubCode, name: (await clubs(clubCode)).name, marks: sumMarks(his.map(({ marked }) => marked)), men: await Promise.all(his.map((each) => manOf(ctx, each, positionsOf))) });
+    for (const clubId of [fixture.homeClubId, fixture.awayClubId]) {
+      const his = men.filter((each) => each.clubId === clubId);
+      sides.push({ clubId, name: (await clubs(clubId)).name, marks: sumMarks(his.map(({ marked }) => marked)), men: await Promise.all(his.map((each) => manOf(ctx, each, positionsOf))) });
     }
-    const status = await statusOf(ctx, fixtureCode);
+    const status = await statusOf(ctx, fixtureId);
     const locksAt = status === null ? null : await lockAtNow(ctx, status);
-    return { state: status?.state ?? "provisional", locksAt, goals: await goalsOf(ctx, fixtureCode, status !== null, positionsOf), sides };
+    return { state: status?.state ?? "provisional", locksAt, goals: await goalsOf(ctx, fixtureId, status !== null, positionsOf), sides };
   },
 });
 
 /** One man's figures in the match, stat by stat in the catalogue's order, each he holds or the admin set. */
 export const playerStatsOf = query({
-  args: { fixtureCode: v.number(), playerCode: v.number() },
+  args: { fixtureId: v.number(), playerId: v.number() },
   returns: v.object({ locked: v.boolean(), stats: v.array(statRow) }),
-  handler: async (ctx, { fixtureCode, playerCode }) => {
+  handler: async (ctx, { fixtureId, playerId }) => {
     await adminOf(ctx);
-    const row = await matchRecordOf(ctx, fixtureCode, playerCode);
-    if (row === null) throw new Error(`The Matches tab asked for player ${playerCode} in match ${fixtureCode}, who has no record there`);
-    const edits = (await handSetOf(ctx, fixtureCode)).filter((edit) => edit.playerCode === playerCode);
+    const row = await matchRecordOf(ctx, fixtureId, playerId);
+    if (row === null) throw new Error(`The Matches tab asked for player ${playerId} in match ${fixtureId}, who has no record there`);
+    const edits = (await handSetOf(ctx, fixtureId)).filter((edit) => edit.playerId === playerId);
     const held = new Set([...Object.keys(row.stats).filter((stat) => !DOUBLED_STATS.has(stat)), ...edits.map(({ stat }) => stat)]);
     const stats = STAT_CATALOGUE.filter(({ stat }) => held.has(stat)).map(({ stat }) => statRowOf(row, stat, edits.find((edit) => edit.stat === stat)));
-    return { locked: await isLocked(ctx, fixtureCode), stats };
+    return { locked: await isLocked(ctx, fixtureId), stats };
   },
 });
 
@@ -177,23 +177,23 @@ function statRowOf(row: Doc<"playerMatchStats">, stat: string, edit: Doc<"matchS
 
 interface HeldMan {
   row: Doc<"playerMatchStats">;
-  clubCode: number | undefined;
+  clubId: number | undefined;
   marked: Marks;
   /** The stats whose figure is the admin's: those he typed, and goals where he moved one. */
   yours: ReadonlySet<string>;
 }
 
 /** The match's men who played, each with his marks. */
-async function menOf(ctx: QueryCtx, fixtureCode: number): Promise<HeldMan[]> {
-  const edits = await handSetOf(ctx, fixtureCode);
-  const moves = await movedGoalsOf(ctx, fixtureCode);
-  const rows = (await matchRecordsOf(ctx, fixtureCode, "the Matches tab's men")).filter(({ played }) => played === true);
+async function menOf(ctx: QueryCtx, fixtureId: number): Promise<HeldMan[]> {
+  const edits = await handSetOf(ctx, fixtureId);
+  const moves = await movedGoalsOf(ctx, fixtureId);
+  const rows = (await matchRecordsOf(ctx, fixtureId, "the Matches tab's men")).filter(({ played }) => played === true);
   return rows.map((row) => {
-    const his = edits.filter(({ playerCode }) => playerCode === row.playerCode);
+    const his = edits.filter(({ playerId }) => playerId === row.playerId);
     const newer = his.some((edit) => statRowOf(row, edit.stat, edit).newer);
-    const movedStats = Object.entries(movedTo(moves, row.playerCode)).filter(([, by]) => by !== 0);
+    const movedStats = Object.entries(movedTo(moves, row.playerId)).filter(([, by]) => by !== 0);
     const yours = new Set([...his.map(({ stat }) => stat), ...movedStats.map(([stat]) => stat)]);
-    return { row, clubCode: row.clubCode, marked: { noStats: row.arrived ? 0 : 1, newer: newer ? 1 : 0 }, yours };
+    return { row, clubId: row.clubId, marked: { noStats: row.arrived ? 0 : 1, newer: newer ? 1 : 0 }, yours };
   });
 }
 
@@ -201,9 +201,9 @@ async function manOf(ctx: QueryCtx, { row, marked, yours }: HeldMan, positionsOf
   const figure = (stat: string) => row.stats[stat] ?? (row.arrived ? 0 : null);
   const sourceOf = (stat: string): FigureSource => (yours.has(stat) ? "yours" : row.workedOut?.includes(stat) === true ? "workedOut" : "sportmonks");
   return {
-    playerCode: row.playerCode,
-    name: await playerNameOf(ctx, row.playerCode),
-    position: (await positionsOf(row.playerCode))[0] ?? null,
+    playerId: row.playerId,
+    name: await playerNameOf(ctx, row.playerId),
+    position: (await positionsOf(row.playerId))[0] ?? null,
     started: row.started,
     minutes: figure(MINUTES_STAT),
     goals: figure(GOALS),
@@ -217,16 +217,16 @@ async function manOf(ctx: QueryCtx, { row, marked, yours }: HeldMan, positionsOf
 /** The match's goals as Sportmonks' newest live read sent them, each with the admin's answer laid over
  *  it and what he can answer (`S07.18`); the winning goal only past full time (`fullTime`, `S07.11`).
  *  None before any read. */
-async function goalsOf(ctx: QueryCtx, fixtureCode: number, fullTime: boolean, positionsOf: PositionsNow): Promise<Infer<typeof goal>[]> {
-  const match = await readMatchOf(ctx, fixtureCode);
+async function goalsOf(ctx: QueryCtx, fixtureId: number, fullTime: boolean, positionsOf: PositionsNow): Promise<Infer<typeof goal>[]> {
+  const match = await readMatchOf(ctx, fixtureId);
   if (match === null) return [];
   const sideOf = scoringSides(match.men);
-  const answers = await movedGoalsOf(ctx, fixtureCode);
-  const answered = fullTime ? goalsWithMoves(match.events, fixtureCode, answers) : [];
-  const winning = fullTime ? winningGoalOf(answered, (await winningGoalTickOf(ctx, fixtureCode))?.eventId ?? null) : null;
+  const answers = await movedGoalsOf(ctx, fixtureId);
+  const answered = fullTime ? goalsWithMoves(match.events, fixtureId, answers) : [];
+  const winning = fullTime ? winningGoalOf(answered, (await winningGoalTickOf(ctx, fixtureId))?.eventId ?? null) : null;
   const winnerSide = winnerOf(answered);
-  const scorerOf = async (playerCode: number | null) => (playerCode === null ? null : { playerCode, name: await playerNameOf(ctx, playerCode) });
-  const pickOf = async ({ playerId }: { playerId: number }) => ({ playerCode: playerId, name: await playerNameOf(ctx, playerId), position: (await positionsOf(playerId))[0] ?? null });
+  const scorerOf = async (playerId: number | null) => (playerId === null ? null : { playerId, name: await playerNameOf(ctx, playerId) });
+  const pickOf = async ({ playerId }: { playerId: number }) => ({ playerId, name: await playerNameOf(ctx, playerId), position: (await positionsOf(playerId))[0] ?? null });
   const goals = [];
   for (const event of match.events.filter(({ typeId }) => GOAL_TYPES.has(typeId))) {
     const sentOwnGoal = event.typeId === SM_EVENT_TYPE.ownGoal;
@@ -243,7 +243,7 @@ async function goalsOf(ctx: QueryCtx, fixtureCode: number, fullTime: boolean, po
     goals.push({
       eventId: event.id,
       minute: eventMinute(event),
-      clubCode: sideOf(event),
+      clubId: sideOf(event),
       scorer: await scorerOf(laid.playerId),
       ownGoal: laid.ownGoal,
       sportmonks: await scorerOf(event.playerId),
@@ -257,4 +257,4 @@ async function goalsOf(ctx: QueryCtx, fixtureCode: number, fullTime: boolean, po
 
 const sumMarks = (each: readonly Marks[]): Marks => ({ noStats: each.reduce((sum, { noStats }) => sum + noStats, 0), newer: each.reduce((sum, { newer }) => sum + newer, 0) });
 
-const isLocked = async (ctx: QueryCtx, fixtureCode: number) => (await statusOf(ctx, fixtureCode))?.state === "locked";
+const isLocked = async (ctx: QueryCtx, fixtureId: number) => (await statusOf(ctx, fixtureId))?.state === "locked";

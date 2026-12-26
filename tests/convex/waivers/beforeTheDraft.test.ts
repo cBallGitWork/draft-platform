@@ -25,8 +25,8 @@ const draftIs = async (state: "notStarted" | "live") => {
   if (state === "live") await draftStarted(w.t, w.leagueId, w.teams, LIVE_DRAFT_ROUNDS);
 };
 
-const pickUp = (email: string, playerCode: number) => w.pickUp(email, playerCode);
-const drop = (email: string, playerCode: number) => w.drop(email, playerCode);
+const pickUp = (email: string, playerId: number) => w.pickUp(email, playerId);
+const drop = (email: string, playerId: number) => w.drop(email, playerId);
 
 describe.each(["notStarted", "live"] as const)("with the draft %s", (state) => {
   beforeEach(() => draftIs(state));
@@ -61,7 +61,7 @@ test("a free agent pickup before the draft is refused, so the draft still starts
   const { t, leagueId } = await freshLeague({ managers: MANAGERS.slice(0, 3), maxTeams: 5 });
   await holdPlayers(t, [9100]);
 
-  await expect((await actingAs(t, MANAGERS[0])).mutation(api.waivers.freeAgents.pickUp, { leagueId, playerCode: 9100, dropCode: null })).rejects.toThrow(
+  await expect((await actingAs(t, MANAGERS[0])).mutation(api.waivers.freeAgents.pickUp, { leagueId, playerId: 9100, dropCode: null })).rejects.toThrow(
     pickUpRefusals.notDrafted,
   );
   await (await actingAs(t, COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });

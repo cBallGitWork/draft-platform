@@ -17,8 +17,8 @@ const MAN = "w-full max-w-20 min-w-0";
 export function ClassicPitch({ draft, squad, moving, onBringOn }: { draft: EditedLineup; squad: ReadonlyMap<number, SquadMember>; moving: Moving; onBringOn: (() => void) | null }) {
   const lineOf = linesIn(squad);
   const order = classicOrder(draft, lineOf);
-  const plates = plateNamesOf(order.map(({ playerCode }) => squad.get(playerCode)!.name));
-  const plateNames = new Map(order.map(({ playerCode }, index) => [playerCode, plates[index]!]));
+  const plates = plateNamesOf(order.map(({ playerId }) => squad.get(playerId)!.name));
+  const plateNames = new Map(order.map(({ playerId }, index) => [playerId, plates[index]!]));
   const { picked, reach } = moving;
   return (
     <LinePitch
@@ -28,16 +28,16 @@ export function ClassicPitch({ draft, squad, moving, onBringOn }: { draft: Edite
         <>
           {order
             .filter((starter) => rowOf(starter, lineOf) === line)
-            .map(({ playerCode }) => {
-              const player = squad.get(playerCode)!;
-              const plateName = plateNames.get(playerCode)!;
-              const position = lineOf(playerCode);
-              const lit = reach?.players.includes(playerCode) ?? false;
+            .map(({ playerId }) => {
+              const player = squad.get(playerId)!;
+              const plateName = plateNames.get(playerId)!;
+              const position = lineOf(playerId);
+              const lit = reach?.players.includes(playerId) ?? false;
               // One a limit keeps the player in hand from: a tap says which, and leaves him in hand.
-              const refused = !lit && picked !== null && swapOf(draft, picked.playerCode, playerCode) !== null;
+              const refused = !lit && picked !== null && swapOf(draft, picked.playerId, playerId) !== null;
               const shown = [player.number, plateName, plateName === player.name ? null : player.name].filter((bit) => bit !== null).join(" ");
               return (
-                <div key={playerCode} {...dropTarget(picked !== null && picked.playerCode !== playerCode, () => moving.onDrop({ playerCode }))} className={LINE_PLACE}>
+                <div key={playerId} {...dropTarget(picked !== null && picked.playerId !== playerId, () => moving.onDrop({ playerId }))} className={LINE_PLACE}>
                   <div className={MAN}>
                     <PlayerBlock
                       player={player}
@@ -47,7 +47,7 @@ export function ClassicPitch({ draft, squad, moving, onBringOn }: { draft: Edite
                       label={refused ? cantSwapLabel(shown, picked.name) : classicOnPitchLabel(shown, position)}
                       lit={lit}
                       moving={moving}
-                      onTap={refused ? () => moving.onSwap(playerCode) : undefined}
+                      onTap={refused ? () => moving.onSwap(playerId) : undefined}
                     >
                       <LineRule line={position} />
                     </PlayerBlock>

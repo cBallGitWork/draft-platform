@@ -59,7 +59,7 @@ describe("the formation window", () => {
 
   it("says a preset holds both team instructions wherever it says what one holds, but for one saved before they were (S05.12)", async () => {
     const [{ name: formation, cells }] = IN_A_442.tactics.presets;
-    const slots = planSlotsOf({ starters: cells.map((cell, index) => ({ playerCode: index + 1, ...cell })), bench: [] });
+    const slots = planSlotsOf({ starters: cells.map((cell, index) => ({ playerId: index + 1, ...cell })), bench: [] });
     await openedPitch({ ...IN_A_442, plans: [{ name: "Safe", slots, instructions: OPEN_PICKED }, { name: "Old", slots }] });
     await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
     const window = within(screen.getByRole("region", { name: WINDOW_TITLE }));

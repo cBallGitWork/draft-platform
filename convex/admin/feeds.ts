@@ -49,7 +49,7 @@ const feedRead = v.object({
       error: v.string(),
       /** The Premier League matches it is about that the football sync holds, each linked to its
        *  page (S15.5), which shows no other competition's. */
-      matches: v.array(v.object({ fixtureCode: v.number(), match: v.object({ home: v.string(), away: v.string() }) })),
+      matches: v.array(v.object({ fixtureId: v.number(), match: v.object({ home: v.string(), away: v.string() }) })),
     }),
     v.null(),
   ),
@@ -73,9 +73,9 @@ const feedsRead = v.object({
   skippedLeagues: v.array(v.object({ leagueId: v.id("leagues"), name: v.string(), skippedAt: v.number() })),
   corrections: v.array(
     v.object({
-      fixtureCode: v.number(),
+      fixtureId: v.number(),
       match: matchNamed,
-      playerCode: v.number(),
+      playerId: v.number(),
       player: v.union(v.string(), v.null()),
       seenAt: v.number(),
       changes: v.array(lateStatChange),
@@ -100,7 +100,7 @@ const feedsOwed = v.object({
   /** Matches at full time still provisional when their correction window closed (spec/07):
    *  a feed's record is missing, so their points can't lock. `missing` names each man who played
    *  with no stats. Longest behind first. */
-  behind: v.array(v.object({ fixtureCode: v.number(), match: matchNamed, fullTimeAt: v.number(), missing: v.array(v.string()) })),
+  behind: v.array(v.object({ fixtureId: v.number(), match: matchNamed, fullTimeAt: v.number(), missing: v.array(v.string()) })),
   /** Whether more are behind than `behind` lists. */
   moreBehind: v.boolean(),
 });
@@ -130,9 +130,9 @@ export const feeds = query({
     const feeds = await feedRows(ctx);
     const corrections = [];
     const latestCorrections = await takeShown(ctx.db.query("lateStatCorrections").order("desc"), CORRECTIONS_SHOWN);
-    for (const { fixtureCode, playerCode, seenAt, changes } of latestCorrections.rows) {
-      const player = await playerByCode(ctx, playerCode);
-      corrections.push({ fixtureCode, match: await matchName(ctx, fixtureCode), playerCode, player: player?.name ?? null, seenAt, changes });
+    for (const { fixtureId, playerId, seenAt, changes } of latestCorrections.rows) {
+      const player = await playerByCode(ctx, playerId);
+      corrections.push({ fixtureId, match: await matchName(ctx, fixtureId), playerId, player: player?.name ?? null, seenAt, changes });
     }
     return { feeds, moreCorrections: latestCorrections.more, corrections, skippedLeagues: await skippedLeaguesNow(ctx) };
   },
@@ -163,9 +163,9 @@ async function shownStatusOf(ctx: QueryCtx, feed: Feed, competition?: number) {
   const { lastError, ...status } = await feedStatusOf(ctx, feed, competition);
   if (lastError === null) return { ...status, lastError };
   const matches = [];
-  for (const fixtureCode of lastError.fixtureCodes) {
-    const match = await matchName(ctx, fixtureCode);
-    if (match !== null) matches.push({ fixtureCode, match });
+  for (const fixtureId of lastError.fixtureIds) {
+    const match = await matchName(ctx, fixtureId);
+    if (match !== null) matches.push({ fixtureId, match });
   }
   return { ...status, lastError: { at: lastError.at, error: lastError.error, matches } };
 }
@@ -225,8 +225,8 @@ async function owedAt(ctx: QueryCtx, now: number): Promise<FeedsOwed> {
     BEHIND_SHOWN,
   );
   const behind = [];
-  for (const { fixtureCode, fullTimeAt } of provisional.rows) {
-    behind.push({ fixtureCode, match: await matchName(ctx, fixtureCode), fullTimeAt, missing: await menWithNoStats(ctx, fixtureCode) });
+  for (const { fixtureId, fullTimeAt } of provisional.rows) {
+    behind.push({ fixtureId, match: await matchName(ctx, fixtureId), fullTimeAt, missing: await menWithNoStats(ctx, fixtureId) });
   }
   return {
     now,
@@ -265,15 +265,15 @@ async function unlockedFromAt(ctx: QueryCtx, now: number): Promise<FeedsOwed["un
 }
 
 /** The men who played in a match whose own stats haven't arrived, by name. */
-async function menWithNoStats(ctx: QueryCtx, fixtureCode: number): Promise<string[]> {
-  const rows = await matchRecordsOf(ctx, fixtureCode, "the men with no stats");
-  return await Promise.all(rows.filter(({ played, arrived }) => played === true && !arrived).map(({ playerCode }) => playerNameOf(ctx, playerCode)));
+async function menWithNoStats(ctx: QueryCtx, fixtureId: number): Promise<string[]> {
+  const rows = await matchRecordsOf(ctx, fixtureId, "the men with no stats");
+  return await Promise.all(rows.filter(({ played, arrived }) => played === true && !arrived).map(({ playerId }) => playerNameOf(ctx, playerId)));
 }
 
-async function matchName(ctx: QueryCtx, fixtureCode: number): Promise<Infer<typeof matchNamed>> {
-  const fixture = await fixtureByCode(ctx, fixtureCode);
+async function matchName(ctx: QueryCtx, fixtureId: number): Promise<Infer<typeof matchNamed>> {
+  const fixture = await fixtureByCode(ctx, fixtureId);
   if (fixture === null) return null;
-  const [home, away] = await Promise.all([clubName(ctx, fixture.homeClubCode), clubName(ctx, fixture.awayClubCode)]);
+  const [home, away] = await Promise.all([clubName(ctx, fixture.homeClubId), clubName(ctx, fixture.awayClubId)]);
   return home === null || away === null ? null : { home, away };
 }
 

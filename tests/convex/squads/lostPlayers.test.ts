@@ -19,10 +19,10 @@ beforeEach(async () => {
   ({ t, leagueId, teams: [annTeam] } = await freshLeague({ managers: [ANN, BOB] }));
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);
-    await ctx.db.insert("players", { code: SAKA, name: "Saka", fullName: "Bukayo Saka", clubCode: ARSENAL.code });
-    await ctx.db.insert("players", { code: RICE, name: "Rice", fullName: "Declan Rice", clubCode: ARSENAL.code });
+    await ctx.db.insert("players", { code: SAKA, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL.code });
+    await ctx.db.insert("players", { code: RICE, name: "Rice", fullName: "Declan Rice", clubId: ARSENAL.code });
     // On the team with no squad move naming him.
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: annTeam, playerCode: UNHELD });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: annTeam, playerId: UNHELD });
   });
   const commissioner = await squadMoves(t, leagueId, COMMISSIONER);
   await commissioner.assign(SAKA, annTeam);
@@ -33,7 +33,7 @@ const check = () => t.mutation(internal.squads.lostPlayers.lineLostPlayersIn, { 
 const lose = (code: number) => t.run(async (ctx) => ctx.db.delete("players", (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!._id));
 const lines = () =>
   t.run(async (ctx) =>
-    (await ctx.db.query("leagueEvents").collect()).flatMap(({ event }) => (event.kind === LOST_FROM_DATA ? [[event.playerCode, event.playerName, event.teamId]] : [])),
+    (await ctx.db.query("leagueEvents").collect()).flatMap(({ event }) => (event.kind === LOST_FROM_DATA ? [[event.playerId, event.playerName, event.teamId]] : [])),
   );
 const letters = () => t.run(async (ctx) => (await ctx.db.query("letters").collect()).length);
 
@@ -59,7 +59,7 @@ test("S15.22: the line is written once, however often the check runs or a page i
 test("S15.22: his return writes nothing, and losing him again writes no second line", async () => {
   await lose(SAKA);
   await check();
-  await t.run((ctx) => ctx.db.insert("players", { code: SAKA, name: "Saka", fullName: "Bukayo Saka", clubCode: ARSENAL.code }));
+  await t.run((ctx) => ctx.db.insert("players", { code: SAKA, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL.code }));
   await check();
   await lose(SAKA);
   await check();
@@ -91,7 +91,7 @@ test("S15.22: the line shows on the league's News and on his team's Transactions
   );
   const { transactions } = await ann.query(api.squads.teamTransactions.ofMyTeam, { leagueId });
   expect(transactions.filter(({ kind }) => kind === "lostFromData")).toHaveLength(2);
-  const held = await t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).map(({ playerCode }) => playerCode));
+  const held = await t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).map(({ playerId }) => playerId));
   expect(held).toContain(SAKA);
 });
 

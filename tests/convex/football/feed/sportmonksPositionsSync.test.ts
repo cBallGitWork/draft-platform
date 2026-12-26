@@ -84,8 +84,8 @@ afterEach(() => {
 });
 
 const runs = (t: TestConvex) => t.run((ctx) => ctx.db.query("sportmonksPositionsSyncs").collect());
-const rowOf = (t: TestConvex, playerCode: number) =>
-  t.run((ctx) => ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", playerCode)).unique());
+const rowOf = (t: TestConvex, playerId: number) =>
+  t.run((ctx) => ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", playerId)).unique());
 
 async function read(t: TestConvex, fake = fakeSportmonks()) {
   vi.stubGlobal("fetch", fake);
@@ -105,7 +105,7 @@ test("a run files every starter's starts from last season's played matches, each
   });
   const cb = await rowOf(t, LINEUPS.celtic433[2]);
   expect(cb?.plLabel).toBe("Centre Back");
-  expect(cb?.starts.map((each) => [each.fixtureCode, each.formation, each.line, each.place])).toEqual([
+  expect(cb?.starts.map((each) => [each.fixtureId, each.formation, each.line, each.place])).toEqual([
     [LINEUPS.match + 2, "4-3-3", 1, 1],
     [LINEUPS.match + 1, "4-3-3", 1, 1],
     [LINEUPS.match, "4-3-3", 1, 1],
@@ -127,8 +127,8 @@ test("a run again reads no match it has filed, and adds nothing", async () => {
 
 test("a match filed twice, as by two runs at once, is filed once", async () => {
   const t = freshConvex();
-  const start = { fixtureCode: LINEUPS.match, kickoff: KICKOFF, formation: "4-3-3", line: 1, place: 0 };
-  const matches = [{ fixtureCode: LINEUPS.match, season: 2025, starts: [{ playerCode: NEW_SIGNING, start }] }];
+  const start = { fixtureId: LINEUPS.match, kickoff: KICKOFF, formation: "4-3-3", line: 1, place: 0 };
+  const matches = [{ fixtureId: LINEUPS.match, season: 2025, starts: [{ playerId: NEW_SIGNING, start }] }];
   const file = () => t.mutation(internal.football.feed.sportmonksPositionsSync.recordStarts, { matches });
 
   expect(await file()).toBe(1);
@@ -136,7 +136,7 @@ test("a match filed twice, as by two runs at once, is filed once", async () => {
   expect(await rowOf(t, NEW_SIGNING)).toMatchObject({ starts: [start], startsBySeason: [{ season: 2025, starts: 1 }] });
 });
 
-const lineupsRead = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("sportmonksLineupsRead").collect()).map((each) => each.fixtureCode).sort());
+const lineupsRead = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.query("sportmonksLineupsRead").collect()).map((each) => each.fixtureId).sort());
 
 test("a played match whose lineups come back with no starters is logged and left to read again", async () => {
   vi.setSystemTime(KICKOFF + (LINEUPS_WAIT_DAYS - 1) * DAY_MS);
@@ -208,19 +208,19 @@ test("S06.3 last season's regulars list each man with enough starts, his club an
   const RASKIN = LINEUPS.rangers4231[5];
   await t.run(async (ctx) => {
     await ctx.db.insert("clubs", { code: LINEUPS.rangers, name: "Rangers", shortName: "RAN" });
-    await ctx.db.insert("players", { code: RASKIN, name: "Raskin", fullName: "Nicolas Raskin", clubCode: LINEUPS.rangers });
+    await ctx.db.insert("players", { code: RASKIN, name: "Raskin", fullName: "Nicolas Raskin", clubId: LINEUPS.rangers });
   });
   const { starts } = (await rowOf(t, RASKIN))!;
   const thisSeason = Array.from({ length: START_WINDOW }, (_, n) => ({
-    fixtureCode: n,
+    fixtureId: n,
     season: 2026,
-    starts: [{ playerCode: RASKIN, start: { ...starts[0], fixtureCode: n, kickoff: NOW + n } }],
+    starts: [{ playerId: RASKIN, start: { ...starts[0], fixtureId: n, kickoff: NOW + n } }],
   }));
   await t.mutation(internal.football.feed.sportmonksPositionsSync.recordStarts, { matches: thisSeason });
 
   const regulars = await t.query(internal.football.feed.sportmonksPositionsSync.regulars, { season: 2025 });
   expect(regulars).toHaveLength(22);
-  expect(regulars).toContainEqual({ playerCode: RASKIN, name: "Raskin", club: "Rangers", starts: REGULAR_STARTS, positions: ["CDM"], label: null });
+  expect(regulars).toContainEqual({ playerId: RASKIN, name: "Raskin", club: "Rangers", starts: REGULAR_STARTS, positions: ["CDM"], label: null });
 });
 
 // What the site makes of the read (spec/06), the admin's say beside it.
@@ -310,7 +310,7 @@ test("S06.8 a run with matches left carries on straight away, by hand too, only 
   // One man a match, so the matches of a whole run are filed quickly.
   const matches = seasonOf(MATCHES_PER_RUN + 1).map((match) => ({ ...match, lineups: match.lineups!.slice(0, 1) }));
   await t.run(async (ctx) => {
-    for (const { id } of matches) await ctx.db.insert("sportmonksLineupsRead", { fixtureCode: id });
+    for (const { id } of matches) await ctx.db.insert("sportmonksLineupsRead", { fixtureId: id });
   });
   await read(t, fakeSportmonks({ matches }));
 
@@ -334,7 +334,7 @@ test("a run reads the oldest matches first, and only the cron's last run schedul
 
   await byCron();
   const newest = matches.at(-1)!.id;
-  expect(await t.query(internal.football.feed.sportmonksPositionsSync.unreadMatches, { fixtureCodes: matches.map(({ id }) => id) })).toEqual([newest]);
+  expect(await t.query(internal.football.feed.sportmonksPositionsSync.unreadMatches, { fixtureIds: matches.map(({ id }) => id) })).toEqual([newest]);
   expect(await pendingJobs(t, beat)).toEqual([]);
   await byCron();
   expect((await pendingJobs(t, beat)).map((job) => job.args)).toEqual([[{ check: "sportmonksPositions" }]]);

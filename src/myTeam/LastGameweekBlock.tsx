@@ -49,7 +49,7 @@ function Lines({ lastGameweek }: { lastGameweek: Exclude<LastGameweek, { kind: "
       return lastGameweek.breakdown.length === 0 ? (
         <PanelNote>{noMatchBreakdownWords}</PanelNote>
       ) : (
-        lastGameweek.breakdown.map((match) => <MatchRows key={match.fixtureCode} match={match} version={lastGameweek.version} />)
+        lastGameweek.breakdown.map((match) => <MatchRows key={match.fixtureId} match={match} version={lastGameweek.version} />)
       );
   }
 }
@@ -64,7 +64,7 @@ function MatchRows({ match, version }: { match: MatchBreakdown; version: string 
   return (
     <section className={counted ? "" : "text-muted"}>
       <div className={`flex items-center justify-between gap-2 ${ROW}`}>
-        <Link to={matchPath(match.fixtureCode)} className="flex min-h-tap shrink-0 items-center font-semibold text-inherit lg:min-h-0">
+        <Link to={matchPath(match.fixtureId)} className="flex min-h-tap shrink-0 items-center font-semibold text-inherit lg:min-h-0">
           {breakdownMatchWords(match)}
         </Link>
         <span className={counted && points !== null ? "font-bold text-figure" : ""} title={points === null ? notArrivedWords : undefined}>

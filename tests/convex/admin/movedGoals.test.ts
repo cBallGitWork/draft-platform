@@ -25,7 +25,7 @@ const FULL_TIME = LEAGUE_KICKOFF + 2 * HOUR_MS;
 const { moveGoal, giveGoalBack } = api.admin.matchStatEdits;
 const { settle, waiting } = api.stats.dubiousGoals;
 const REBOUND = 502;
-const GOAL = { fixtureCode: HULL_EVERTON, eventId: REBOUND };
+const GOAL = { fixtureId: HULL_EVERTON, eventId: REBOUND };
 
 let league: ScoresLeague;
 let t: TestConvex;
@@ -39,10 +39,10 @@ beforeEach(async () => {
   await tickReads(t, FULL_TIME, fullTimeRead());
 });
 
-const moveTo = async (playerCode: number) => (await asAdmin(t)).mutation(moveGoal, { ...GOAL, playerCode });
+const moveTo = async (playerId: number) => (await asAdmin(t)).mutation(moveGoal, { ...GOAL, playerId });
 const giveBack = async () => (await asAdmin(t)).mutation(giveGoalBack, GOAL);
-const statsOf = async (playerCode: number) =>
-  (await t.run((ctx) => ctx.db.query("playerMatchStats").collect())).find((row) => row.playerCode === playerCode)!.stats;
+const statsOf = async (playerId: number) =>
+  (await t.run((ctx) => ctx.db.query("playerMatchStats").collect())).find((row) => row.playerId === playerId)!.stats;
 /** The scorer's goals and the keeper's. */
 const goals = async () => [(await statsOf(HULL_SCORER)).goals_scored ?? 0, (await statsOf(HULL_KEEPER)).goals_scored ?? 0];
 const annsPoints = async () => (await readTable(league))!.results.find((each) => each.gameweek === GAMEWEEK)!.teams[0].points!;
@@ -77,7 +77,7 @@ test("S07.17, S07.18: his move stands through every later read, and giving it ba
 
 test("S07.17, S07.18: a goal moved off a man whose goals the admin typed leaves his typed figure standing through the next read, and the goal still reaches the other man", async () => {
   const [scorer, keeper] = await goals();
-  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.setStat, { fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, stat: "goals_scored", value: scorer! + 2 });
+  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.setStat, { fixtureId: HULL_EVERTON, playerId: HULL_SCORER, stat: "goals_scored", value: scorer! + 2 });
   await moveTo(HULL_KEEPER);
   await elapse(t, 0);
   expect(await goals()).toEqual([scorer! + 2, keeper! + 1]);
@@ -86,7 +86,7 @@ test("S07.17, S07.18: a goal moved off a man whose goals the admin typed leaves 
   expect(await goals()).toEqual([scorer! + 2, keeper! + 1]);
 
   // Clearing his figure gives him the feed's goals less the one moved, so the match's tally holds.
-  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.clearStat, { fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, stat: "goals_scored" });
+  await (await asAdmin(t)).mutation(api.admin.matchStatEdits.clearStat, { fixtureId: HULL_EVERTON, playerId: HULL_SCORER, stat: "goals_scored" });
   expect(await goals()).toEqual([scorer! - 1, keeper! + 1]);
 });
 
@@ -153,9 +153,9 @@ test("S07.18: a goal can't go to a man not yet on by then, to the other side, or
   const before = await goals();
   await expectRefused(moveTo(BELLOUMI), matchStatEditRefusals.notOnBySide);
   await expectRefused(moveTo(DEWSBURY_HALL), matchStatEditRefusals.notOnBySide);
-  await expectRefused((await actingAs(t, COMMISSIONER)).mutation(moveGoal, { ...GOAL, playerCode: HULL_KEEPER }), refusals.notAdmin);
+  await expectRefused((await actingAs(t, COMMISSIONER)).mutation(moveGoal, { ...GOAL, playerId: HULL_KEEPER }), refusals.notAdmin);
   // Event 503 is Everton's yellow card.
-  await expectRefused((await asAdmin(t)).mutation(moveGoal, { ...GOAL, eventId: 503, playerCode: HULL_KEEPER }), matchStatEditRefusals.notAGoal);
+  await expectRefused((await asAdmin(t)).mutation(moveGoal, { ...GOAL, eventId: 503, playerId: HULL_KEEPER }), matchStatEditRefusals.notAGoal);
   expect(await goals()).toEqual(before);
 });
 
@@ -182,10 +182,10 @@ test("S07.19: once the match has locked, its goals can't be moved or given back"
 
 // Event 506 is the scorer's second, on 45 minutes, for 2-0; 504 is Everton's penalty, Dewsbury-Hall's,
 // for 2-1. The 12th-minute goal put Hull in front for good, so it is the winning goal.
-const SECOND = { fixtureCode: HULL_EVERTON, eventId: 506 };
-const PENALTY = { fixtureCode: HULL_EVERTON, eventId: 504 };
+const SECOND = { fixtureId: HULL_EVERTON, eventId: 506 };
+const PENALTY = { fixtureId: HULL_EVERTON, eventId: 504 };
 const { makeOwnGoal, tickWinningGoal } = api.admin.matchStatEdits;
-const ownGoalBy = async (playerCode: number, goal = SECOND) => (await asAdmin(t)).mutation(makeOwnGoal, { ...goal, playerCode });
+const ownGoalBy = async (playerId: number, goal = SECOND) => (await asAdmin(t)).mutation(makeOwnGoal, { ...goal, playerId });
 const tick = async (goal: typeof GOAL) => (await asAdmin(t)).mutation(tickWinningGoal, goal);
 /** The scorer's goals and Dewsbury-Hall's own goals. */
 const ownGoals = async () => [(await statsOf(HULL_SCORER)).goals_scored ?? 0, (await statsOf(DEWSBURY_HALL)).own_goals ?? 0];
@@ -211,7 +211,7 @@ test("S07.18: the admin makes a goal an own goal by a man on the other side; the
 test("S07.18: an own goal turned back into a goal for a man on the scoring side takes the own goal off the other side's man", async () => {
   const [[scorer, own], keeper] = [await ownGoals(), (await statsOf(HULL_KEEPER)).goals_scored ?? 0];
   await ownGoalBy(DEWSBURY_HALL);
-  await (await asAdmin(t)).mutation(moveGoal, { ...SECOND, playerCode: HULL_KEEPER });
+  await (await asAdmin(t)).mutation(moveGoal, { ...SECOND, playerId: HULL_KEEPER });
   expect([...(await ownGoals()), (await statsOf(HULL_KEEPER)).goals_scored]).toEqual([scorer! - 1, own, keeper + 1]);
 });
 
@@ -231,7 +231,7 @@ test("S07.11, S07.18: the winning goal goes with its goal to the man the admin g
 });
 
 test("S07.11: the admin ticks another goal as the winner; it comes off the one that had it, the points move, and it stands through a later read", async () => {
-  await (await asAdmin(t)).mutation(moveGoal, { ...SECOND, playerCode: HULL_KEEPER });
+  await (await asAdmin(t)).mutation(moveGoal, { ...SECOND, playerId: HULL_KEEPER });
   const points = await annsPoints();
 
   await tick(SECOND);

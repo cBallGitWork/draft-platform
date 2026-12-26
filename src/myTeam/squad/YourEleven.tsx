@@ -66,16 +66,16 @@ export function YourEleven({ tactics, players, selected }: { tactics: Tactics | 
 }
 
 function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; players: ReadonlyMap<number, Row>; selected: number | null }) {
-  const members = new Map(tactics.squad.map((member) => [member.playerCode, member]));
-  const standing = tactics.lineup.starters.map(({ playerCode }) => members.get(playerCode)?.name ?? "");
-  const plates = new Map(plateNamesOf(standing).map((plate, index) => [tactics.lineup.starters[index]!.playerCode, plate]));
-  const tileOf = (playerCode: number) => {
-    const member = members.get(playerCode)!;
-    return { member, plate: plates.get(playerCode)!, row: players.get(playerCode), current: selected === playerCode };
+  const members = new Map(tactics.squad.map((member) => [member.playerId, member]));
+  const standing = tactics.lineup.starters.map(({ playerId }) => members.get(playerId)?.name ?? "");
+  const plates = new Map(plateNamesOf(standing).map((plate, index) => [tactics.lineup.starters[index]!.playerId, plate]));
+  const tileOf = (playerId: number) => {
+    const member = members.get(playerId)!;
+    return { member, plate: plates.get(playerId)!, row: players.get(playerId), current: selected === playerId };
   };
   if (tactics.mode.classic) {
     const lineOf = linesIn(members);
-    const standingOrder = classicOrder(tactics.lineup, lineOf).filter(({ playerCode }) => members.has(playerCode));
+    const standingOrder = classicOrder(tactics.lineup, lineOf).filter(({ playerId }) => members.has(playerId));
     return (
       <LinePitch
         label={elevenPitchLabel}
@@ -85,8 +85,8 @@ function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; pla
           <LineList>
             {standingOrder
               .filter((starter) => rowOf(starter, lineOf) === line)
-              .map(({ playerCode }) => (
-                <ElevenTile key={playerCode} {...tileOf(playerCode)} goalkeeper={line === "GK"} className="grow basis-0" />
+              .map(({ playerId }) => (
+                <ElevenTile key={playerId} {...tileOf(playerId)} goalkeeper={line === "GK"} className="grow basis-0" />
               ))}
           </LineList>
         )}
@@ -103,8 +103,8 @@ function ElevenPitch({ tactics, players, selected }: { tactics: OpenTactics; pla
         LANES.map((lane) => {
           const cell = { area, lane };
           const starter = tactics.lineup.starters.find((each) => sameCell(each, cell));
-          if (starter === undefined || !members.has(starter.playerCode)) return <li key={cellKey(cell)} aria-hidden="true" />;
-          return <ElevenTile key={cellKey(cell)} {...tileOf(starter.playerCode)} goalkeeper={area === GOALKEEPER_AREA} />;
+          if (starter === undefined || !members.has(starter.playerId)) return <li key={cellKey(cell)} aria-hidden="true" />;
+          return <ElevenTile key={cellKey(cell)} {...tileOf(starter.playerId)} goalkeeper={area === GOALKEEPER_AREA} />;
         }),
       )}
       </ul>
@@ -119,7 +119,7 @@ function ElevenTile({ member, plate, row, current, goalkeeper, className = "" }:
   return (
     <li aria-label={elevenPlayerLabel(member.name, points)} aria-current={current || undefined} className={`group flex min-w-0 items-center justify-center ${className}`}>
       <span className="relative flex max-w-full flex-col items-center py-0.5 group-aria-current:outline-2 group-aria-current:outline-solid group-aria-current:outline-fact">
-        <Shirt number={member.number} clubCode={member.clubCode} goalkeeper={goalkeeper} />
+        <Shirt number={member.number} clubId={member.clubId} goalkeeper={goalkeeper} />
         <span aria-hidden="true" className="flex max-w-full flex-col items-center bg-name-plate px-0.5">
           <span className="max-w-full text-center text-small wrap-break-word font-semibold">{plate}</span>
           <span className="font-bold text-figure">{points}</span>
@@ -131,7 +131,7 @@ function ElevenTile({ member, plate, row, current, goalkeeper, className = "" }:
 }
 
 function ElevenBench({ tactics, players }: { tactics: OpenTactics; players: ReadonlyMap<number, Row> }) {
-  const members = new Map(tactics.squad.map((member) => [member.playerCode, member]));
+  const members = new Map(tactics.squad.map((member) => [member.playerId, member]));
   const plates = plateNamesOf(tactics.lineup.bench.map((code) => members.get(code)?.name ?? ""));
   return (
     <ol aria-label={elevenBenchLabel} className="grid grid-cols-4 gap-px">

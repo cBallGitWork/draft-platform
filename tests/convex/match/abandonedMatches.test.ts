@@ -22,21 +22,21 @@ import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 
 const MATCH_NAME = matchWords(HULL_CITY.name, EVERTON_CLUB.name);
 
-const marks = async ({ t }: ScoresLeague, by = ADMIN, fixtureCode: number = HULL_EVERTON) => {
+const marks = async ({ t }: ScoresLeague, by = ADMIN, fixtureId: number = HULL_EVERTON) => {
   // A final gameweek scored again asks for its recap (home/recaps.ts).
   fakeClaude();
-  await (await actingAs(t, by)).mutation(api.match.abandonedMatches.mark, { fixtureCode });
+  await (await actingAs(t, by)).mutation(api.match.abandonedMatches.mark, { fixtureId });
   await clockRunsTo(t, Date.now());
 };
 const unmarks = async ({ t }: ScoresLeague, by = ADMIN) => {
-  await (await actingAs(t, by)).mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
+  await (await actingAs(t, by)).mutation(api.match.abandonedMatches.unmark, { fixtureId: HULL_EVERTON });
   await clockRunsTo(t, Date.now());
 };
 const overridesScorer = async ({ t, leagueId }: ScoresLeague) =>
   (await actingAs(t, COMMISSIONER)).mutation(api.table.pointsOverrides.override, {
     leagueId,
-    fixtureCode: HULL_EVERTON,
-    playerCode: HULL_SCORER,
+    fixtureId: HULL_EVERTON,
+    playerId: HULL_SCORER,
     points: 12,
     reason: "A goal the feed missed",
   });
@@ -65,7 +65,7 @@ test("a match marked abandoned counts as never played: its records and overrides
 
   expect(await recordsOf(league)).toEqual([]);
   expect(await league.t.run((ctx) => ctx.db.query("pointsOverrides").collect())).toEqual([]);
-  const page = await (await actingAs(league.t, ANN)).query(api.match.matchPage.ofMatch, { leagueId: league.leagueId, fixtureCode: HULL_EVERTON });
+  const page = await (await actingAs(league.t, ANN)).query(api.match.matchPage.ofMatch, { leagueId: league.leagueId, fixtureId: HULL_EVERTON });
   expect(page?.abandoned).toBe(true);
   // Every man fielded played in it, so every slot is empty and the bench can't fill one.
   expect(await gameweekPoints(league)).toEqual({ table: [0, 0], stored: [0, 0] });
@@ -85,7 +85,7 @@ test("while the mark stands the feeds write nothing for the match", async () => 
   const league = await storedLeague();
   await marks(league);
 
-  await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: Date.now(), records: mergedHullEverton() });
+  await league.t.mutation(internal.stats.matchStats.upsertMatch, { fixtureId: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: Date.now(), records: mergedHullEverton() });
   expect(await recordsOf(league)).toEqual([]);
   const due = await league.t.query(internal.stats.matchStatsDue.due, { now: Date.now(), competition: PREMIER_LEAGUE });
   expect(due.matches).toEqual([]);
@@ -98,7 +98,7 @@ test("taking the mark back has the next read write the match again, the deleted 
 
   await unmarks(league);
   const due = await league.t.query(internal.stats.matchStatsDue.due, { now: Date.now(), competition: PREMIER_LEAGUE });
-  expect(due.matches.map((match) => match.fixtureCode)).toEqual([HULL_EVERTON]);
+  expect(due.matches.map((match) => match.fixtureId)).toEqual([HULL_EVERTON]);
   await fullTimeRecords(league);
   await lockMatch(league);
   await storeLeague(league);
@@ -139,7 +139,7 @@ test("S05.7 a match marked abandoned comes out of its players' stars, and everyo
   await refreshEveryone(t);
   vi.setSystemTime(Date.parse("2026-09-20T12:00:00Z"));
 
-  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureCode: MATCHES[0] });
+  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureId: MATCHES[0] });
   await clockRunsTo(t, Date.now());
 
   const scorer = (await starsRows(t)).get(SCORER.code)!;
@@ -154,8 +154,8 @@ test("S05.56 a league whose squads hold a man of either club on neither team she
   const unpicked = 990_001;
   await t.run(async (ctx) => {
     for (const row of await ctx.db.query("squadPlayers").collect()) await ctx.db.delete("squadPlayers", row._id);
-    await insertPlayerRows(ctx, [{ code: unpicked, name: "Unpicked", fullName: "Hull's Unpicked", clubCode: HULL, positions: ["ST"] }]);
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: unpicked });
+    await insertPlayerRows(ctx, [{ code: unpicked, name: "Unpicked", fullName: "Hull's Unpicked", clubId: HULL, positions: ["ST"] }]);
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: unpicked });
   });
 
   await marks(league);
@@ -170,9 +170,9 @@ test("S05.56 a match abandoned while live writes to a league whose squad holds a
   const printed = 990_002;
   await t.run(async (ctx) => {
     for (const row of await ctx.db.query("squadPlayers").collect()) await ctx.db.delete("squadPlayers", row._id);
-    await insertPlayerRows(ctx, [{ code: printed, name: "Printed", fullName: "Hull's Printed", clubCode: HULL, positions: ["ST"] }]);
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: printed });
-    await ctx.db.insert("liveMatchPrints", { fixtureCode: HULL_EVERTON, prints: [{ playerCode: printed, print: 1 }] });
+    await insertPlayerRows(ctx, [{ code: printed, name: "Printed", fullName: "Hull's Printed", clubId: HULL, positions: ["ST"] }]);
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: printed });
+    await ctx.db.insert("liveMatchPrints", { fixtureId: HULL_EVERTON, prints: [{ playerId: printed, print: 1 }] });
   });
 
   await marks(league);
@@ -212,7 +212,7 @@ test("only the admin marks a match, once, and only one that has kicked off", asy
   await expectRefused(unmarks(league), abandonRefusals.notMarked);
   await expectRefused(marks(league, ADMIN, 424_242), abandonRefusals.noMatch);
   await league.t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code: 424_243, gameweek: GAMEWEEK + 1, homeClubCode: HULL_CITY.code, awayClubCode: EVERTON_CLUB.code, kickoff: Date.now() + 60_000 });
+    await ctx.db.insert("fixtures", { code: 424_243, gameweek: GAMEWEEK + 1, homeClubId: HULL_CITY.code, awayClubId: EVERTON_CLUB.code, kickoff: Date.now() + 60_000 });
   });
   await expectRefused(marks(league, ADMIN, 424_243), abandonRefusals.notKickedOff);
 

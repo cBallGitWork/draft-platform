@@ -43,11 +43,11 @@ describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", 
     expect(await lineupOf(bobsTeam, NEXT)).toEqual(saved({ starters: [], bench: [BOBS] }, NEXT));
     expect(await lineupOf(annsTeam, NEXT + 1)).toEqual({
       fromGameweek: NEXT,
-      starters: FOUR_FOUR_TWO.starters.filter(({ playerCode }) => playerCode !== released && playerCode !== moved),
+      starters: FOUR_FOUR_TWO.starters.filter(({ playerId }) => playerId !== released && playerId !== moved),
       bench: [...FOUR_FOUR_TWO.bench, FREE_AGENT],
       leftSquad: [released, moved],
       joinedBench: [FREE_AGENT],
-      vacated: FOUR_FOUR_TWO.starters.filter(({ playerCode }) => playerCode === released || playerCode === moved),
+      vacated: FOUR_FOUR_TWO.starters.filter(({ playerId }) => playerId === released || playerId === moved),
     });
     expect(await lineupOf(bobsTeam, NEXT + 1)).toEqual({ ...saved({ starters: [], bench: [BOBS] }, NEXT), bench: [BOBS, moved], joinedBench: [moved] });
   });
@@ -84,7 +84,7 @@ describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", 
 
     expect(await lineupOf(annsTeam, NEXT)).toEqual({
       ...saved(FOUR_FOUR_TWO, NEXT),
-      bench: FOUR_FOUR_TWO.bench.filter((playerCode) => playerCode !== FIRST_SUB),
+      bench: FOUR_FOUR_TWO.bench.filter((playerId) => playerId !== FIRST_SUB),
       leftSquad: [FIRST_SUB],
     });
   });
@@ -105,7 +105,7 @@ describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", 
     await (await commissioner()).assign(FREE_AGENT, annsTeam);
     // His row taken away by hand, with no event saying so.
     await t.run(async (ctx) => {
-      const row = await ctx.db.query("squadPlayers").filter((q) => q.eq(q.field("playerCode"), FREE_AGENT)).unique();
+      const row = await ctx.db.query("squadPlayers").filter((q) => q.eq(q.field("playerId"), FREE_AGENT)).unique();
       if (row !== null) await ctx.db.delete("squadPlayers", row._id);
     });
 
@@ -142,7 +142,7 @@ describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", 
   test(`more than ${SQUAD_MOVES_READ_MOST} moves of a kind since the deadline throws, never a cut`, async () => {
     await (await as(ANN)).save(FOUR_FOUR_TWO);
     await passNextDeadline(t);
-    const event = { kind: "playerReleased" as const, playerCode: FREE_AGENT, playerName: nameOf(FREE_AGENT), teamId: bobsTeam, teamName: "Bob's" };
+    const event = { kind: "playerReleased" as const, playerId: FREE_AGENT, playerName: nameOf(FREE_AGENT), teamId: bobsTeam, teamName: "Bob's" };
     await t.run(async (ctx) => {
       for (let n = 0; n <= SQUAD_MOVES_READ_MOST; n += 1) await ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: COMMISSIONER, event });
     });

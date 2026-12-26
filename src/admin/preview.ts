@@ -17,13 +17,13 @@ import { previewDubiousGoals } from "./dubiousGoalsTab/preview";
 import { previewTestLeague } from "./testLeague/preview";
 import { previewTestGameweek } from "./testGameweek/preview";
 
-const okafor = { code: 9, name: "Okafor", fullName: "Chidi Okafor", clubCode: 4 };
+const okafor = { code: 9, name: "Okafor", fullName: "Chidi Okafor", clubId: 4 };
 const queue: PositionsQueue = {
-  newSignings: [{ code: 1, name: "Steur", fullName: "Jacob Steur", clubCode: 4, positions: ["CM"], label: "Central Midfield" }],
+  newSignings: [{ code: 1, name: "Steur", fullName: "Jacob Steur", clubId: 4, positions: ["CM"], label: "Central Midfield" }],
   unplaced: [{ ...okafor, positions: [] }],
-  waiting: [{ code: 2, name: "Barnes", fullName: "Harvey Barnes", clubCode: 4, positions: ["W"], proposals: [{ position: "ST", starts: 4 }] }],
-  flagged: [{ code: 3, name: "Woltemade", fullName: "Nick Woltemade", clubCode: 4, positions: ["CAM", "SS", "ST"], position: "ST", startsElsewhere: 4 }],
-  removed: [{ code: 4, name: "Joelinton", fullName: "Joelinton Cássio Apolinário de Lira", clubCode: 4, positions: ["CM"], position: "ST" }],
+  waiting: [{ code: 2, name: "Barnes", fullName: "Harvey Barnes", clubId: 4, positions: ["W"], proposals: [{ position: "ST", starts: 4 }] }],
+  flagged: [{ code: 3, name: "Woltemade", fullName: "Nick Woltemade", clubId: 4, positions: ["CAM", "SS", "ST"], position: "ST", startsElsewhere: 4 }],
+  removed: [{ code: 4, name: "Joelinton", fullName: "Joelinton Cássio Apolinário de Lira", clubId: 4, positions: ["CM"], position: "ST" }],
   clubs: [
     { code: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" } },
     { code: 8, name: "Chelsea", colours: { primary: "#034694", secondary: "#FFFFFF", pattern: "plain" } },
@@ -35,7 +35,7 @@ const queue: PositionsQueue = {
 };
 
 const now = Date.now();
-const hullEverton = { fixtureCode: 2561902, match: { home: "Hull City", away: "Everton" } };
+const hullEverton = { fixtureId: 2561902, match: { home: "Hull City", away: "Everton" } };
 const feeds: FeedsReport = {
   now,
   feeds: [
@@ -60,7 +60,7 @@ const feeds: FeedsReport = {
   corrections: [
     {
       ...hullEverton,
-      playerCode: 7,
+      playerId: 7,
       player: "Ndiaye",
       seenAt: now - 2 * HOUR_MS,
       changes: [{ stat: "assists", locked: 1, sent: 0 }],
@@ -83,16 +83,16 @@ const positionsOfWoltemade: PlayerForAdmin["positions"] = [
 
 /** Any gameweek shows these: Arsenal v Spurs moved in from the gameweek before. */
 const gameweekMatches: GameweekMatch[] = [
-  { fixtureCode: 101, match: "Arsenal v Spurs", kickoff: now - DAY_MS, score: { home: "Arsenal", homeGoals: 1, away: "Spurs", awayGoals: 1 }, move: { unmoved: 13 } },
-  { fixtureCode: 102, match: "Chelsea v Newcastle", kickoff: now + 2 * DAY_MS, score: null, move: null },
-  { fixtureCode: 103, match: "Brentford v Fulham", kickoff: null, score: null, move: null },
+  { fixtureId: 101, match: "Arsenal v Spurs", kickoff: now - DAY_MS, score: { home: "Arsenal", homeGoals: 1, away: "Spurs", awayGoals: 1 }, move: { unmoved: 13 } },
+  { fixtureId: 102, match: "Chelsea v Newcastle", kickoff: now + 2 * DAY_MS, score: null, move: null },
+  { fixtureId: 103, match: "Brentford v Fulham", kickoff: null, score: null, move: null },
 ];
 /** Arsenal 1–1 Spurs, played: Sportmonks sent nothing for Solanke, Saka's minutes differ from the admin's,
  *  and the admin gave Saka's goal to Madueke (S07.18). */
 const sentBySportmonks = { minutes: "sportmonks", goals: "sportmonks", assists: "sportmonks" } as const;
 const man = { position: "CB" as const, started: true, minutes: 90, goals: 0, assists: 0, sources: sentBySportmonks, noStats: false, newer: false };
 /** A man the admin can give a goal to. */
-const pickable = (playerCode: number, name: string, position: Position) => ({ playerCode, name, position });
+const pickable = (playerId: number, name: string, position: Position) => ({ playerId, name, position });
 const arsenalSpurs: PlayedMatch = {
   state: "provisional",
   locksAt: now + 2 * HOUR_MS,
@@ -100,10 +100,10 @@ const arsenalSpurs: PlayedMatch = {
     {
       eventId: 1,
       minute: "41'",
-      clubCode: 1,
-      scorer: { playerCode: 22, name: "Madueke" },
+      clubId: 1,
+      scorer: { playerId: 22, name: "Madueke" },
       ownGoal: false,
-      sportmonks: { playerCode: 21, name: "Saka" },
+      sportmonks: { playerId: 21, name: "Saka" },
       moved: true,
       winner: false,
       answer: { men: [pickable(20, "Raya", "GK"), pickable(21, "Saka", "W"), pickable(22, "Madueke", "W")], otherMen: [pickable(30, "Kinsky", "GK")], canWin: false },
@@ -111,10 +111,10 @@ const arsenalSpurs: PlayedMatch = {
     {
       eventId: 2,
       minute: "63'",
-      clubCode: 6,
-      scorer: { playerCode: 31, name: "Solanke" },
+      clubId: 6,
+      scorer: { playerId: 31, name: "Solanke" },
       ownGoal: false,
-      sportmonks: { playerCode: 31, name: "Solanke" },
+      sportmonks: { playerId: 31, name: "Solanke" },
       moved: false,
       winner: false,
       answer: { men: [pickable(30, "Kinsky", "GK"), pickable(31, "Solanke", "ST")], otherMen: [pickable(20, "Raya", "GK"), pickable(21, "Saka", "W")], canWin: false },
@@ -122,22 +122,22 @@ const arsenalSpurs: PlayedMatch = {
   ],
   sides: [
     {
-      clubCode: 1,
+      clubId: 1,
       name: "Arsenal",
       marks: { noStats: 0, newer: 1 },
       men: [
-        { ...man, playerCode: 20, name: "Raya", position: "GK" },
-        { ...man, playerCode: 21, name: "Saka", position: "W", minutes: 78, goals: 0, sources: { ...sentBySportmonks, minutes: "yours", goals: "yours" }, newer: true },
-        { ...man, playerCode: 22, name: "Madueke", position: "W", started: false, minutes: 12, goals: 1, sources: { ...sentBySportmonks, goals: "yours" } },
+        { ...man, playerId: 20, name: "Raya", position: "GK" },
+        { ...man, playerId: 21, name: "Saka", position: "W", minutes: 78, goals: 0, sources: { ...sentBySportmonks, minutes: "yours", goals: "yours" }, newer: true },
+        { ...man, playerId: 22, name: "Madueke", position: "W", started: false, minutes: 12, goals: 1, sources: { ...sentBySportmonks, goals: "yours" } },
       ],
     },
     {
-      clubCode: 6,
+      clubId: 6,
       name: "Spurs",
       marks: { noStats: 1, newer: 0 },
       men: [
-        { ...man, playerCode: 30, name: "Kinsky", position: "GK" },
-        { ...man, playerCode: 31, name: "Solanke", position: "ST", minutes: 88, goals: 1, assists: null, sources: { ...sentBySportmonks, minutes: "workedOut", goals: "workedOut" }, noStats: true },
+        { ...man, playerId: 30, name: "Kinsky", position: "GK" },
+        { ...man, playerId: 31, name: "Solanke", position: "ST", minutes: 88, goals: 1, assists: null, sources: { ...sentBySportmonks, minutes: "workedOut", goals: "workedOut" }, noStats: true },
       ],
     },
   ],
@@ -146,7 +146,7 @@ const notPlayed = (home: string, away: string): PlayedMatch => ({
   state: "provisional",
   locksAt: null,
   goals: [],
-  sides: [home, away].map((name, clubCode) => ({ clubCode, name, marks: { noStats: 0, newer: 0 }, men: [] })),
+  sides: [home, away].map((name, clubId) => ({ clubId, name, marks: { noStats: 0, newer: 0 }, men: [] })),
 });
 /** Solanke's figures worked out at full time, and Saka's: Sportmonks' newer 79 minutes and no yellow
  *  beside the admin's 78 and 1 (the approved pictures). */
@@ -172,7 +172,7 @@ const saka: PlayerMatchStats = {
 };
 const playerMatchStats: Record<number, PlayerMatchStats> = { 21: saka, 31: solanke };
 const playedMatches: Record<number, PlayedMatch> = { 101: arsenalSpurs, 102: notPlayed("Chelsea", "Newcastle"), 103: notPlayed("Brentford", "Fulham") };
-const moveLog: MatchMoveLogRow[] =[{ fixtureCode: 101, match: "Arsenal v Spurs", from: 13, to: 14, at: now - 3 * HOUR_MS }];
+const moveLog: MatchMoveLogRow[] =[{ fixtureId: 101, match: "Arsenal v Spurs", from: 13, to: 14, at: now - 3 * HOUR_MS }];
 
 const NO_FEED: PlayerForAdmin = { positions: [], proposals: [], removed: [], unknownFormations: [], unknownLabel: null, label: null, unplacedArea: null, starts: [] };
 const last = (gameweek: number) => ({ kickoff: now - DAY_MS, gameweek });
@@ -204,7 +204,7 @@ export const previewAdmin: AdminSeam = {
             code: 3,
             name: "Woltemade",
             fullName: "Nick Woltemade",
-            clubCode: 4,
+            clubId: 4,
             positions: positionsOfWoltemade,
             unplacedArea: null,
           },
@@ -226,9 +226,9 @@ export const previewAdmin: AdminSeam = {
   // Newcastle's total set by hand over Sportmonks' (the approved Clubs points picture); Wrexham not
   // in the table yet.
   useClubPoints: () => [
-    { clubCode: 3, sportmonks: 41, setTo: null },
-    { clubCode: 8, sportmonks: 32, setTo: null },
-    { clubCode: 4, sportmonks: 23, setTo: 17 },
+    { clubId: 3, sportmonks: 41, setTo: null },
+    { clubId: 8, sportmonks: 32, setTo: null },
+    { clubId: 4, sportmonks: 23, setTo: 17 },
   ],
   setClubPoints: previewSays("no club's points changed"),
   setAvailability: previewSays("no player's availability changed"),
@@ -239,9 +239,9 @@ export const previewAdmin: AdminSeam = {
   useGameweeks: () => ({ seasonGameweeks: previewSeasonGameweeks, firstKickoffs: [{ gameweek: 14, firstKickoff: now - DAY_MS }] }),
   useGameweekMatches: () => gameweekMatches,
   useMatchMoveLog: () => ({ rows: moveLog, more: false }),
-  useMatchMarks: () => ({ total: { noStats: 1, newer: 1 }, matches: [{ fixtureCode: 101, marks: { noStats: 1, newer: 1 } }] }),
-  useMatch: (fixtureCode) => (fixtureCode === null ? undefined : playedMatches[fixtureCode]),
-  usePlayerMatchStats: (_fixtureCode, playerCode) => playerMatchStats[playerCode] ?? { locked: false, stats: [figure(MINUTES_STAT, { sportmonks: 90 })] },
+  useMatchMarks: () => ({ total: { noStats: 1, newer: 1 }, matches: [{ fixtureId: 101, marks: { noStats: 1, newer: 1 } }] }),
+  useMatch: (fixtureId) => (fixtureId === null ? undefined : playedMatches[fixtureId]),
+  usePlayerMatchStats: (_fixtureId, playerId) => playerMatchStats[playerId] ?? { locked: false, stats: [figure(MINUTES_STAT, { sportmonks: 90 })] },
   setMatchStat: previewSays("no stat was set"),
   clearMatchStat: previewSays("no stat was cleared"),
   moveGoal: previewSays("no goal was moved"),

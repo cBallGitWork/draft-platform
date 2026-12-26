@@ -14,10 +14,10 @@ export function countedTeamStats(scored: TeamInGameweek): Stats {
   const counted: Stats[] = [];
   for (const slot of [...scored.team.starters, ...scored.team.bench]) {
     if (!slot.counts) continue;
-    const matches = scored.matchesOf.get(slot.playerCode);
-    if (matches === undefined) throw new Error(`player ${slot.playerCode} has a slot but no matches in the gameweek`);
+    const matches = scored.matchesOf.get(slot.playerId);
+    if (matches === undefined) throw new Error(`player ${slot.playerId} has a slot but no matches in the gameweek`);
     for (const { match, counted: matchCounts } of scoredByMatch(slot, matches)) {
-      const record = match.records.get(slot.playerCode);
+      const record = match.records.get(slot.playerId);
       if (matchCounts && record !== undefined) counted.push(countedStats(record));
     }
   }

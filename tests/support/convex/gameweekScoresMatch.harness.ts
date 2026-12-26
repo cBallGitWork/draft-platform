@@ -18,23 +18,23 @@ import { elapse } from "./test.harness";
 export async function liveRecords({ t }: ScoresLeague, records: PlayerMatchRecord[], minute: number | null = null) {
   const readAt = LEAGUE_KICKOFF + HOUR_MS;
   vi.setSystemTime(readAt);
-  return t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt, minute, records });
+  return t.mutation(internal.stats.liveStats.upsertLive, { fixtureId: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt, minute, records });
 }
 
 /** The match's records as the full-time read lands them: complete, its corrections window open. */
 export async function fullTimeRecords({ t }: ScoresLeague, records: PlayerMatchRecord[] = mergedHullEverton()) {
   vi.setSystemTime(LEAGUE_FULL_TIME_READ);
-  await t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: LEAGUE_FULL_TIME_READ, records });
+  await t.mutation(internal.stats.matchStats.upsertMatch, { fixtureId: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: LEAGUE_FULL_TIME_READ, records });
 }
 
 type MatchState = Infer<typeof matchState>;
 /** The match's score as the live read gives it: `state`, and the minute on its clock. */
-export async function scoreRead({ t }: ScoresLeague, state: MatchState, minutes: number, fixtureCode: number = HULL_EVERTON, stoppage?: number) {
+export async function scoreRead({ t }: ScoresLeague, state: MatchState, minutes: number, fixtureId: number = HULL_EVERTON, stoppage?: number) {
   await t.mutation(internal.football.matches.matchScores.upsertScores, {
     readBy: "live",
     competition: PREMIER_LEAGUE,
     readAt: Date.now(),
-    reads: [{ fixtureCode, state, homeGoals: 1, awayGoals: 2, minutes, stoppage }],
+    reads: [{ fixtureId, state, homeGoals: 1, awayGoals: 2, minutes, stoppage }],
   });
 }
 
@@ -71,7 +71,7 @@ const MOVED_IN_CLUBS = [901, 902] as const;
 /** The moved-in match held in gameweek 6, as the football sync would put it there: with no
  *  `kickoff`, postponed there and waiting for a new date (#2040). */
 export const holdMovedIn = ({ t }: ScoresLeague, kickoff: number | null = Date.now()) =>
-  t.run((ctx) => ctx.db.insert("fixtures", { code: MOVED_IN, gameweek: GAMEWEEK, homeClubCode: MOVED_IN_CLUBS[0], awayClubCode: MOVED_IN_CLUBS[1], kickoff }));
+  t.run((ctx) => ctx.db.insert("fixtures", { code: MOVED_IN, gameweek: GAMEWEEK, homeClubId: MOVED_IN_CLUBS[0], awayClubId: MOVED_IN_CLUBS[1], kickoff }));
 /** The postponed match given a new date inside gameweek 6, as the football sync would. */
 export const rearrangeMovedIn = ({ t }: ScoresLeague) =>
   t.run(async (ctx) => {

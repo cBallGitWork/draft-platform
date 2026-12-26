@@ -38,7 +38,7 @@ const heldHome = { ...quietRead, recap: null };
 const timesAt = (gameweek: number, open: number[] = []) => ({
   gameweeks: [{ gameweek, deadline: 0 }],
   margins: { beforeMs: 0, afterMs: 0 },
-  matches: open.map((fixtureCode) => ({ gameweek, fixtureCode, kickoff: now, fullTimeAt: null })),
+  matches: open.map((fixtureId) => ({ gameweek, fixtureId, kickoff: now, fullTimeAt: null })),
 });
 
 // No read takes the minute (#1550, #2005): the clock query takes the hour and sends its times,
@@ -64,7 +64,7 @@ test("while a matchday is open it asks home/leagueHome:matchdayOf for its matche
   convex.ofLeague.mockReturnValue(heldHome);
   convex.matchdayOf.mockReturnValue({ kind: "read", lines: [], delayedFrom: now + 1 });
   const { result, rerender } = renderHook(({ minute }) => liveHome.useLeagueHome(A_LEAGUE_ID, minute), { initialProps: { minute: now } });
-  expect(convex.matchdayOf).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, gameweek: 1, fixtureCodes: [7, 9] });
+  expect(convex.matchdayOf).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, gameweek: 1, fixtureIds: [7, 9] });
   expect(result.current?.matchday).toEqual({ gameweek: 1, commentary: { kind: "read", lines: [], delayed: false } });
   rerender({ minute: now + 1 });
   expect(result.current?.matchday).toEqual({ gameweek: 1, commentary: { kind: "read", lines: [], delayed: true } });
@@ -99,7 +99,7 @@ test("the home keeps its place while a new gameweek's read or the matchday's new
 });
 
 describe("Mail's flagged starters (S16.7)", () => {
-  const saka: FlaggedStarter = { playerCode: 1, name: "Saka", availability: "doubtful", kickoff: now + 1 };
+  const saka: FlaggedStarter = { playerId: 1, name: "Saka", availability: "doubtful", kickoff: now + 1 };
   const flaggedFrom = () => renderHook(({ minute }) => liveHome.useFlaggedStarters(A_LEAGUE_ID, minute), { initialProps: { minute: now } });
 
   test("asks home/leagueHome:flaggedStarters alone, with the clock's gameweek, and drops each at his kickoff with nothing new asked", () => {

@@ -31,7 +31,7 @@ describe("a team's first lineup, stored as its squad is made (#637)", () => {
       for (const row of await ctx.db.query("lineups").collect()) if (row.teamId === annsTeam) await ctx.db.delete("lineups", row._id);
     });
     const by = await squadMoves(t, leagueId, COMMISSIONER);
-    for (const playerCode of SQUAD) await by.assign(playerCode, annsTeam);
+    for (const playerId of SQUAD) await by.assign(playerId, annsTeam);
     return by;
   };
   const lineupOf = (gameweek: number) => t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, gameweek));
@@ -51,13 +51,13 @@ describe("a team's first lineup, stored as its squad is made (#637)", () => {
           { area: "goalkeeper" as const, role: "shotStopper", perMatch: 2, stars: 3 },
           { area: "goalkeeper" as const, role: "sweeperKeeper", perMatch: 2, stars: sweeperKeeper },
         ];
-        const row = await ctx.db.query("playerRoleStars").withIndex("by_playerCode", (q) => q.eq("playerCode", keeper.playerCode)).unique();
-        if (row === null) await ctx.db.insert("playerRoleStars", { playerCode: keeper.playerCode, matches: 3, ratings });
+        const row = await ctx.db.query("playerRoleStars").withIndex("by_playerId", (q) => q.eq("playerId", keeper.playerId)).unique();
+        if (row === null) await ctx.db.insert("playerRoleStars", { playerId: keeper.playerId, matches: 3, ratings });
         else await ctx.db.patch("playerRoleStars", row._id, { ratings });
       });
     await keeperStars(5);
     const by = await buildAnnsSquad();
-    const keeperIn = async () => (await annsRows())[0].starters.find((starter) => starter.playerCode === keeper.playerCode);
+    const keeperIn = async () => (await annsRows())[0].starters.find((starter) => starter.playerId === keeper.playerId);
     expect(await keeperIn()).toEqual({ ...keeper, role: "sweeperKeeper" });
 
     // His stars change, then the squad does: still in his cell, he keeps the role he went on in.
@@ -71,22 +71,22 @@ describe("a team's first lineup, stored as its squad is made (#637)", () => {
     const [keeper, ...outfield] = FOUR_FOUR_TWO.starters;
     // A second keeper joins: the bench is the only place for him while the first plays.
     await t.run((ctx) =>
-      insertPlayers(ctx, [{ code: SECOND_KEEPER, name: nameOf(SECOND_KEEPER), fullName: nameOf(SECOND_KEEPER), clubCode: 1, positions: ["GK"] }]),
+      insertPlayers(ctx, [{ code: SECOND_KEEPER, name: nameOf(SECOND_KEEPER), fullName: nameOf(SECOND_KEEPER), clubId: 1, positions: ["GK"] }]),
     );
     await by.assign(SECOND_KEEPER, annsTeam);
     expect((await (await as(ANN)).mine(NEXT)).bench).toEqual([...FOUR_FOUR_TWO.bench, SECOND_KEEPER]);
-    await by.release(keeper.playerCode);
-    expect(await (await as(ANN)).mine(NEXT)).toEqual(saved({ starters: [{ ...keeper, playerCode: SECOND_KEEPER }, ...outfield], bench: FOUR_FOUR_TWO.bench }, NEXT));
+    await by.release(keeper.playerId);
+    expect(await (await as(ANN)).mine(NEXT)).toEqual(saved({ starters: [{ ...keeper, playerId: SECOND_KEEPER }, ...outfield], bench: FOUR_FOUR_TWO.bench }, NEXT));
   });
 
   test("a player moved between teams is picked again in both: out of the one, into the other", async () => {
     const by = await buildAnnsSquad();
     const [keeper, ...outfield] = FOUR_FOUR_TWO.starters;
-    await by.move(keeper.playerCode, bobsTeam);
+    await by.move(keeper.playerId, bobsTeam);
     // Ann has no keeper left, so her goal stands empty; Bob's new keeper goes in his.
     expect(await (await as(ANN)).mine(NEXT)).toEqual(saved({ starters: outfield, bench: FOUR_FOUR_TWO.bench }, NEXT));
     expect(await (await as(BOB)).mine(NEXT)).toEqual(
-      saved({ starters: [{ ...keeper }, { playerCode: BOBS, area: "midfield", lane: "left" }], bench: [] }, NEXT),
+      saved({ starters: [{ ...keeper }, { playerId: BOBS, area: "midfield", lane: "left" }], bench: [] }, NEXT),
     );
   });
 
@@ -135,7 +135,7 @@ describe("a team's first lineup, stored as its squad is made (#637)", () => {
     // FREE_AGENT plays midfield as BOBS now does: he takes the slot BOBS was kept out of.
     await by.assign(FREE_AGENT, bobsTeam);
     expect(await (await as(BOB)).mine(NEXT)).toEqual(
-      saved({ starters: [{ playerCode: FREE_AGENT, area: "midfield", lane: "left" }], bench: [BOBS] }, NEXT),
+      saved({ starters: [{ playerId: FREE_AGENT, area: "midfield", lane: "left" }], bench: [BOBS] }, NEXT),
     );
   });
 

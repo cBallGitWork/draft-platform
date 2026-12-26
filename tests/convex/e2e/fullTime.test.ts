@@ -47,26 +47,26 @@ async function runNeverStarts() {
 const runsHeld = async () => (await t.run((ctx) => ctx.db.query("testGameweeks").collect())).length;
 const done = { how: "fullTime", state: "done", problem: null, leaguesLeft: [], recordedSeason: null, matches: 3, matchesEnded: 3 };
 const scoresIn = async (gameweek: number) => {
-  const { matchScores } = (await everyRow(t)) as { matchScores: { fixtureCode: number; state: string; homeGoals: number; awayGoals: number }[] };
-  const of = new Map(matchScores.map((row) => [row.fixtureCode, row]));
+  const { matchScores } = (await everyRow(t)) as { matchScores: { fixtureId: number; state: string; homeGoals: number; awayGoals: number }[] };
+  const of = new Map(matchScores.map((row) => [row.fixtureId, row]));
   return matchesOf(gameweek).map(({ code }) => {
     const row = of.get(code);
     return row === undefined ? null : [row.state, row.homeGoals, row.awayGoals];
   });
 };
-const statsHeldIn = (fixtureCode: number) =>
-  t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).filter((row) => row.fixtureCode === fixtureCode).map(({ playerCode, played, arrived, stats, state, held }) => ({ playerCode, played, arrived, stats, state, held })));
+const statsHeldIn = (fixtureId: number) =>
+  t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).filter((row) => row.fixtureId === fixtureId).map(({ playerId, played, arrived, stats, state, held }) => ({ playerId, played, arrived, stats, state, held })));
 /** The first match of the gameweek as a live tick left it: 2-1, one man's goal in, one man still awaited. */
 async function firstMatchLive(gameweek = 1) {
-  const [{ code, homeClubCode }] = matchesOf(gameweek);
-  const [scorer, awaited] = WORLD_PLAYERS.filter(({ clubCode }) => clubCode === homeClubCode).map((player) => player.code);
+  const [{ code, homeClubId }] = matchesOf(gameweek);
+  const [scorer, awaited] = WORLD_PLAYERS.filter(({ clubId }) => clubId === homeClubId).map((player) => player.code);
   await t.mutation(internal.football.matches.matchScores.upsertScores, {
-    readBy: "live", competition: PREMIER_LEAGUE, readAt: Date.now(), reads: [{ fixtureCode: code, state: "live", homeGoals: 2, awayGoals: 1, minutes: 60 }],
+    readBy: "live", competition: PREMIER_LEAGUE, readAt: Date.now(), reads: [{ fixtureId: code, state: "live", homeGoals: 2, awayGoals: 1, minutes: 60 }],
   });
   const { state: _state, competition: _competition, season: _season, ...record } = completeRecord(scorer, code, { [GOALS]: 2, minutes: 60 });
   await t.mutation(internal.stats.liveStats.upsertLive, {
-    fixtureCode: code, competition: PREMIER_LEAGUE, readAt: Date.now(), minute: 60,
-    records: [record, { ...record, playerCode: awaited, played: null, arrived: false, stats: {} }],
+    fixtureId: code, competition: PREMIER_LEAGUE, readAt: Date.now(), minute: 60,
+    records: [record, { ...record, playerId: awaited, played: null, arrived: false, stats: {} }],
   });
   return { code, scorer, awaited };
 }
@@ -90,8 +90,8 @@ describe("S20.48: Full time", () => {
     await fullTime();
     expect((await scoresIn(1))[0]).toEqual(["fullTime", 2, 1]);
     expect(await statsHeldIn(code)).toEqual([
-      { playerCode: scorer, played: true, arrived: true, stats: { [GOALS]: 2, minutes: 60 }, state: "locked", held: undefined },
-      { playerCode: awaited, played: false, arrived: true, stats: {}, state: "locked", held: undefined },
+      { playerId: scorer, played: true, arrived: true, stats: { [GOALS]: 2, minutes: 60 }, state: "locked", held: undefined },
+      { playerId: awaited, played: false, arrived: true, stats: {}, state: "locked", held: undefined },
     ]);
   });
 
@@ -172,7 +172,7 @@ describe("S20.48: Full time", () => {
 describe("S20.48: a match marked abandoned", () => {
   const markFirst = async (at: number) => {
     const [{ code }] = matchesOf(1);
-    await t.run((ctx) => ctx.db.insert("abandonedMatches", { fixtureCode: code, by: "craig@example.com", at, teamSheet: [] }));
+    await t.run((ctx) => ctx.db.insert("abandonedMatches", { fixtureId: code, by: "craig@example.com", at, teamSheet: [] }));
     return code;
   };
   const marks = () => t.run((ctx) => ctx.db.query("abandonedMatches").collect());
@@ -181,7 +181,7 @@ describe("S20.48: a match marked abandoned", () => {
     await nextDeadline();
     await clockRunsTo(t, Date.now() + HOUR_MS);
     const [{ code }] = matchesOf(1);
-    await (await asAdmin(t)).mutation(api.match.abandonedMatches.mark, { fixtureCode: code });
+    await (await asAdmin(t)).mutation(api.match.abandonedMatches.mark, { fixtureId: code });
     await runsOut(t);
     await fullTime();
     expect(await latestRun(t)).toEqual({ gameweek: 1, ...done });
@@ -191,7 +191,7 @@ describe("S20.48: a match marked abandoned", () => {
 
   test("with a new date since loses the mark and ends like any other", async () => {
     const code = await markFirst(Date.now() - DAY_MS);
-    await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureCode: code, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: Date.now() - DAY_MS, lastReadAt: Date.now() - DAY_MS }));
+    await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureId: code, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: Date.now() - DAY_MS, lastReadAt: Date.now() - DAY_MS }));
     await nextDeadline();
     await fullTime();
     expect(await latestRun(t)).toEqual({ gameweek: 1, ...done });

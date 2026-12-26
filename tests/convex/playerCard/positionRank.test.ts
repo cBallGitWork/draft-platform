@@ -19,10 +19,10 @@ import { SCOUTING_REBUILD_COMMAND } from "../../../convex/scouting/scoutingPlaye
 const LAST_SEASON = 2025;
 const everywhere = (points: number) => Object.fromEntries(POSITIONS.map((position) => [position, points]));
 /** Two more Chelsea attacking midfielders, one with no points held. */
-const ENZO = { code: 1010, name: "Enzo", fullName: "Enzo Fernandez", clubCode: CHELSEA.code, positions: ["CAM"] as Position[] };
-const NEWCOMER = { code: 1011, name: "New", fullName: "New Comer", clubCode: CHELSEA.code, positions: ["CAM", "W"] as Position[] };
+const ENZO = { code: 1010, name: "Enzo", fullName: "Enzo Fernandez", clubId: CHELSEA.code, positions: ["CAM"] as Position[] };
+const NEWCOMER = { code: 1011, name: "New", fullName: "New Comer", clubId: CHELSEA.code, positions: ["CAM", "W"] as Position[] };
 /** A Chelsea centre-back and centre-mid, between Rice's two figures. */
-const STONES = { code: 1012, name: "Stones", fullName: "John Stones", clubCode: CHELSEA.code, positions: ["CB", "CM"] as Position[] };
+const STONES = { code: 1012, name: "Stones", fullName: "John Stones", clubId: CHELSEA.code, positions: ["CB", "CM"] as Position[] };
 
 let league: PointsLeague;
 beforeEach(async () => {
@@ -38,9 +38,9 @@ beforeEach(async () => {
   });
 });
 
-const rank = async (playerCode: number, position: SlotPosition) => {
+const rank = async (playerId: number, position: SlotPosition) => {
   await keepEveryScoutingPlayer(league.t);
-  return (await actingAs(league.t, ANN)).query(api.playerCard.positionRank.atPosition, { leagueId: league.leagueId, playerCode, position });
+  return (await actingAs(league.t, ANN)).query(api.playerCard.positionRank.atPosition, { leagueId: league.leagueId, playerId, position });
 };
 
 test("he is ranked among every player holding the position, owned or free, ties sharing the higher place", async () => {
@@ -63,13 +63,13 @@ test("a two-position player is ranked on his points at the position asked", asyn
 
 test("with no Scouting row held, the rank says to copy them rather than show none of a position", async () => {
   const asAnn = await actingAs(league.t, ANN);
-  await expect(asAnn.query(api.playerCard.positionRank.atPosition, { leagueId: league.leagueId, playerCode: PALMER.code, position: "CAM" })).rejects.toThrow(
+  await expect(asAnn.query(api.playerCard.positionRank.atPosition, { leagueId: league.leagueId, playerId: PALMER.code, position: "CAM" })).rejects.toThrow(
     SCOUTING_REBUILD_COMMAND,
   );
 });
 
 test("anyone not in the league is refused", async () => {
-  await expectRefused((await actingAs(league.t, OUTSIDER)).query(api.playerCard.positionRank.atPosition, { leagueId: league.leagueId, playerCode: PALMER.code, position: "CAM" }), refusals.notInLeague);
+  await expectRefused((await actingAs(league.t, OUTSIDER)).query(api.playerCard.positionRank.atPosition, { leagueId: league.leagueId, playerId: PALMER.code, position: "CAM" }), refusals.notInLeague);
 });
 
 test("a place is one more than how many have more points", () => {

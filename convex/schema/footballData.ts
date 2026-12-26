@@ -46,7 +46,7 @@ export const playerRecord = v.object({
   /** His short display name, e.g. "Saka". */
   name: v.string(),
   fullName: v.string(),
-  clubCode: v.number(),
+  clubId: v.number(),
   /** Whether the feed says he can play (spec/06, Availability): with none sent, he can. */
   availability: v.optional(availability),
   /** Why the feed says he can't, and when he is due back where it says, "" for one who can (S12.8). */
@@ -66,8 +66,8 @@ export const fixtureRecord = v.object({
   code: v.number(),
   /** Null while a postponed match waits for a new date. */
   gameweek: v.union(v.number(), v.null()),
-  homeClubCode: v.number(),
-  awayClubCode: v.number(),
+  homeClubId: v.number(),
+  awayClubId: v.number(),
   /** Null while a match has no kickoff time. */
   kickoff: v.union(v.number(), v.null()),
 });
@@ -111,7 +111,7 @@ export const scoreReader = v.union(v.literal("sixHourly"), v.literal("live"));
 
 /** One match's score as one read gives it. */
 export const scoreRead = v.object({
-  fixtureCode: v.number(),
+  fixtureId: v.number(),
   state: matchState,
   /** Null before kickoff, when there is no score yet (Sportmonks can send 0-0 then). */
   homeGoals: v.union(v.number(), v.null()),
@@ -126,7 +126,7 @@ export const scoreRead = v.object({
 });
 
 /** A match whose score a read could not give, and why: kept on the run row, never written. */
-export const scoreProblem = v.object({ fixtureCode: v.number(), problem: v.string() });
+export const scoreProblem = v.object({ fixtureId: v.number(), problem: v.string() });
 
 /** One run's share of the scores: the matches read, how many rows changed, and the problems. */
 export const scoreWrites = v.object({ received: v.number(), written: v.number(), problems: v.array(scoreProblem) });
@@ -159,7 +159,7 @@ export const tableWrites = v.object({
 export const failure = v.object({ ok: v.literal(false), error: v.string() });
 
 /** A match a run or read failed on, and why. */
-export const matchFailure = v.object({ fixtureCode: v.number(), ...failure.fields });
+export const matchFailure = v.object({ fixtureId: v.number(), ...failure.fields });
 
 /** Who started a sync: someone by hand, or its cron. */
 export const syncTrigger = v.union(v.literal("manual"), v.literal("cron"));
@@ -171,7 +171,7 @@ export const footballTables = {
     .index("by_competition", ["competition"]),
   players: defineTable(playerRecord.extend({ droppedAt, competition }))
     .index("by_code", ["code"])
-    .index("by_clubCode_and_droppedAt", ["clubCode", "droppedAt"])
+    .index("by_clubId_and_droppedAt", ["clubId", "droppedAt"])
     .index("by_droppedAt", ["droppedAt"])
     // Only the men out or doubtful, for the marks on Scouting's list (scouting/besideList.ts).
     .index("by_droppedAt_and_availability", ["droppedAt", "availability"])
@@ -213,9 +213,9 @@ export const footballTables = {
   /** A club's total points in a season's Premier League table, set by the admin for a points
    *  deduction in place of what its results earn (spec/18, The table: "you hard override the total
    *  points", Craig, 1 Nov 2026; #898). `season` is the year it starts. No row: its results' total. */
-  clubPointsOverrides: defineTable({ season: v.number(), clubCode: v.number(), points: v.number() }).index("by_season_and_clubCode", [
+  clubPointsOverrides: defineTable({ season: v.number(), clubId: v.number(), points: v.number() }).index("by_season_and_clubId", [
     "season",
-    "clubCode",
+    "clubId",
   ]),
   /** Each club's colours and shirt pattern, by FPL's season-stable club `code` (#838): the admin
    *  sets them on his dashboard (spec/15). No row while none are set: the club's shirt and mark
@@ -225,8 +225,8 @@ export const footballTables = {
    *  made. `fullTimeAt`: when it was first read at full time, kept while it stays there, so when a
    *  gameweek's last match ended can be told afterwards (#1470); none for a match not at full time,
    *  one already there before it was kept, or one first read long after it was played. */
-  matchScores: defineTable(scoreRead.extend({ readBy: scoreReader, readAt: v.number(), fullTimeAt: v.optional(v.number()), competition })).index("by_fixtureCode", [
-    "fixtureCode",
+  matchScores: defineTable(scoreRead.extend({ readBy: scoreReader, readAt: v.number(), fullTimeAt: v.optional(v.number()), competition })).index("by_fixtureId", [
+    "fixtureId",
   ]),
 };
 
@@ -352,20 +352,20 @@ export const sportmonksTables = {
   /** Each match's lineups and events as the newest live read gave them, replaced whole by each
    *  that changes them, `readAt` that read's (#2000). */
   sportmonksMatches: defineTable({
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     men: v.array(sportmonksLineupMan),
     /** By minute, then extra minute, as Sportmonks orders them. */
     events: v.array(sportmonksEvent),
     /** Its goals sent with no assister, each ruled (spec/24); absent on a row read before the rules ran. */
     ruledAssists: v.optional(v.array(ruledAssist)),
     readAt: v.number(),
-  }).index("by_fixtureCode", ["fixtureCode"]),
+  }).index("by_fixtureId", ["fixtureId"]),
   /** Each dubious goal waiting for the admin (spec/24 `S24.14`), and each he has settled, once for
    *  every league (`S24.16`): his answer is kept apart from the match row, so every later read lays it
    *  over the rules' pick. A waiting one goes once it is settled some other way: named by Sportmonks,
    *  struck off, or its match locked. Written by stats/dubiousGoalRows.ts and stats/dubiousGoals.ts. */
   dubiousGoals: defineTable({
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     competition: v.number(),
     /** The goal's Sportmonks event id. */
     eventId: v.number(),
@@ -378,10 +378,10 @@ export const sportmonksTables = {
      *  kind the feed then changes is another goal, and waits again. */
     settled: v.optional(v.object({ assisterId: v.union(v.number(), v.null()), at: v.number(), goal: goalAnswered })),
   })
-    .index("by_fixtureCode", ["fixtureCode"])
+    .index("by_fixtureId", ["fixtureId"])
     .index("by_waiting", ["waiting"]),
   sportmonksSyncs: defineTable(sportmonksSyncFields).index("by_competition", ["competition"]),
   /** Each played match whose lineups the positions read has filed, so none is filed twice. */
-  sportmonksLineupsRead: defineTable({ fixtureCode: v.number() }).index("by_fixtureCode", ["fixtureCode"]),
+  sportmonksLineupsRead: defineTable({ fixtureId: v.number() }).index("by_fixtureId", ["fixtureId"]),
   sportmonksPositionsSyncs: defineTable(sportmonksPositionsSyncFields).index("by_competition", ["competition"]),
 };

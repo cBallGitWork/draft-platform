@@ -50,7 +50,7 @@ beforeEach(() => {
 async function emptied(): Promise<TestConvex> {
   const { t } = await readLeague();
   await t.run(async (ctx) => {
-    for (const match of EARLIER) await ctx.db.insert("fixtures", { ...match, competition: PREMIER_LEAGUE, homeClubCode: HULL, awayClubCode: EVERTON });
+    for (const match of EARLIER) await ctx.db.insert("fixtures", { ...match, competition: PREMIER_LEAGUE, homeClubId: HULL, awayClubId: EVERTON });
   });
   vi.setSystemTime(LOADED_AT);
   return t;
@@ -83,7 +83,7 @@ async function load(t: TestConvex, args: { competition?: number; atMost?: number
 }
 
 const statuses = (t: TestConvex) => t.run((ctx) => ctx.db.query("matchStatsStatus").collect());
-const statusOf = async (t: TestConvex, code: number) => (await statuses(t)).find(({ fixtureCode }) => fixtureCode === code);
+const statusOf = async (t: TestConvex, code: number) => (await statuses(t)).find(({ fixtureId }) => fixtureId === code);
 const recordsHeld = (t: TestConvex) => t.run((ctx) => ctx.db.query("playerMatchStats").collect());
 const finals = async (t: TestConvex) => new Map((await t.run((ctx) => ctx.db.query("gameweekStarts").collect())).map(({ gameweek, finalAt }) => [gameweek, finalAt]));
 /** The names of the jobs asked for at the load, not in making the league. */
@@ -110,7 +110,7 @@ test("S20.39: every played match is loaded ten a call and locked, its full time 
   const held = await statuses(t);
   expect(held).toHaveLength(PLAYED_MATCHES);
   for (const { code, kickoff } of EARLIER) {
-    expect(held.find(({ fixtureCode }) => fixtureCode === code)).toMatchObject({ state: "locked", fullTimeAt: kickoff + LIVE_WINDOW_MS, lockedAt: kickoff + LOCKED_AFTER });
+    expect(held.find(({ fixtureId }) => fixtureId === code)).toMatchObject({ state: "locked", fullTimeAt: kickoff + LIVE_WINDOW_MS, lockedAt: kickoff + LOCKED_AFTER });
   }
   expect(new Set((await recordsHeld(t)).map(({ state }) => state))).toEqual(new Set(["locked"]));
   expect(logged).toHaveBeenLastCalledWith(`Season load, competition ${PREMIER_LEAGUE}: done, every match locked`);
@@ -123,14 +123,14 @@ test("S20.42: each man's season totals are his matches added up, and his points 
 
   const records = await recordsHeld(t);
   const totals = await t.run((ctx) => ctx.db.query("playerSeasonStats").collect());
-  const men = new Set(records.map(({ playerCode }) => playerCode));
+  const men = new Set(records.map(({ playerId }) => playerId));
   expect(men.size).toBe(4);
-  expect(new Set(totals.map(({ playerCode }) => playerCode))).toEqual(men);
-  for (const { playerCode, stats } of totals) expect(stats).toEqual(sumStats(records.filter((record) => record.playerCode === playerCode).map((record) => record.stats)));
-  expect(totals.find(({ playerCode }) => playerCode === HULL_SCORER)!.stats.goals_scored).toBe(2 * PLAYED_MATCHES);
-  expect(new Set(await t.run(async (ctx) => (await ctx.db.query("playerSeasonPoints").collect()).map(({ playerCode }) => playerCode)))).toEqual(men);
+  expect(new Set(totals.map(({ playerId }) => playerId))).toEqual(men);
+  for (const { playerId, stats } of totals) expect(stats).toEqual(sumStats(records.filter((record) => record.playerId === playerId).map((record) => record.stats)));
+  expect(totals.find(({ playerId }) => playerId === HULL_SCORER)!.stats.goals_scored).toBe(2 * PLAYED_MATCHES);
+  expect(new Set(await t.run(async (ctx) => (await ctx.db.query("playerSeasonPoints").collect()).map(({ playerId }) => playerId)))).toEqual(men);
   const rated = await t.run(async (ctx) => (await ctx.db.query("playerRoleStars").collect()).filter(({ matches }) => matches > 0));
-  expect(new Set(rated.map(({ playerCode }) => playerCode))).toEqual(men);
+  expect(new Set(rated.map(({ playerId }) => playerId))).toEqual(men);
 });
 
 test("a man who has left the league since has his matches added up too, so he isn't short of them if he comes back", SLOW_TEST, async () => {
@@ -139,7 +139,7 @@ test("a man who has left the league since has his matches added up too, so he is
   sending();
   await load(t);
   await load(t);
-  const his = (await t.run((ctx) => ctx.db.query("playerSeasonStats").collect())).filter(({ playerCode }) => playerCode === HULL_SCORER);
+  const his = (await t.run((ctx) => ctx.db.query("playerSeasonStats").collect())).filter(({ playerId }) => playerId === HULL_SCORER);
   expect(his.map(({ stats }) => stats.goals_scored)).toEqual([2 * PLAYED_MATCHES]);
 });
 
@@ -159,10 +159,10 @@ test("S20.39: a man in no squad now is held as dropped from his matches, his tot
 
   const held = await t.run(async (ctx) => ({
     man: (await ctx.db.query("players").collect()).filter(({ code }) => code === gone),
-    totals: (await ctx.db.query("playerSeasonStats").collect()).filter(({ playerCode }) => playerCode === gone),
-    points: (await ctx.db.query("playerSeasonPoints").collect()).filter(({ playerCode }) => playerCode === gone),
+    totals: (await ctx.db.query("playerSeasonStats").collect()).filter(({ playerId }) => playerId === gone),
+    points: (await ctx.db.query("playerSeasonPoints").collect()).filter(({ playerId }) => playerId === gone),
   }));
-  expect(held.man).toMatchObject([{ name: "Gone Man", clubCode: HULL, droppedAt: LOADED_AT }]);
+  expect(held.man).toMatchObject([{ name: "Gone Man", clubId: HULL, droppedAt: LOADED_AT }]);
   expect(held.totals).toHaveLength(1);
   expect(held.points).toHaveLength(1);
   expect(await statusOf(t, unknownIn)).toMatchObject({ state: "locked" });
@@ -290,7 +290,7 @@ test("S20.39: another competition's matches are loaded and nothing of the Premie
   vi.setSystemTime(LOADED_AT);
   sending();
   await load(t, { competition: SCOTTISH });
-  expect(await statuses(t)).toMatchObject([{ fixtureCode: HULL_EVERTON, competition: SCOTTISH, state: "locked" }]);
+  expect(await statuses(t)).toMatchObject([{ fixtureId: HULL_EVERTON, competition: SCOTTISH, state: "locked" }]);
   expect(await jobsAsked(t)).toEqual(new Set());
   expect(await finals(t)).toEqual(new Map());
 

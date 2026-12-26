@@ -9,7 +9,7 @@ import { groupedBy } from "../shared/groupedBy";
 import { londonDay } from "../shared/moments";
 
 export interface MatchdayMatch {
-  fixtureCode: number;
+  fixtureId: number;
   /** Null while the match has no time: it is on no matchday. */
   kickoff: number | null;
   /** When a read first found it at full time; null before. */
@@ -20,7 +20,7 @@ export interface Matchday {
   start: number;
   end: number;
   /** The matches it holds, whose lines the home's Vidiprinter shows. */
-  fixtureCodes: number[];
+  fixtureIds: number[];
 }
 
 /** The matchday mode open at `now` among the matches, or null while the home is quiet. */
@@ -36,7 +36,7 @@ export function matchdays(matches: readonly MatchdayMatch[], { beforeMs, afterMs
     .map((day) => ({
       start: Math.min(...day.map(({ kickoff }) => kickoff)) - beforeMs,
       end: Math.max(...day.map(finalWhistle)) + afterMs,
-      fixtureCodes: day.map(({ fixtureCode }) => fixtureCode),
+      fixtureIds: day.map(({ fixtureId }) => fixtureId),
     }))
     .toSorted((one, other) => one.start - other.start);
   const joined: Matchday[] = [];
@@ -44,8 +44,8 @@ export function matchdays(matches: readonly MatchdayMatch[], { beforeMs, afterMs
     const last = joined.at(-1);
     if (last !== undefined && window.start <= last.end) {
       last.end = Math.max(last.end, window.end);
-      last.fixtureCodes.push(...window.fixtureCodes);
-    } else joined.push({ ...window, fixtureCodes: [...window.fixtureCodes] });
+      last.fixtureIds.push(...window.fixtureIds);
+    } else joined.push({ ...window, fixtureIds: [...window.fixtureIds] });
   }
   return joined;
 }

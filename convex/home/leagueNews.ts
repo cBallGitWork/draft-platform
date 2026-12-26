@@ -141,7 +141,7 @@ function moveOf({ _id, _creationTime, at, event }: Row): FiledMove {
     const { kind, fromTeamId, fromTeamName, toTeamId, toTeamName, gives, gets } = event;
     return { at, filed: _creationTime, kind, teamId: fromTeamId, teamName: fromTeamName, otherTeamId: toTeamId, otherTeamName: toTeamName, gives, gets };
   }
-  const player = { playerCode: event.playerCode, playerName: event.playerName };
+  const player = { playerId: event.playerId, playerName: event.playerName };
   const done = { at, filed: _creationTime, kind: event.kind, teamId: event.teamId, teamName: event.teamName, fromTeamId: null, fromTeamName: null };
   switch (event.kind) {
     case "playerAssigned":
@@ -161,7 +161,7 @@ function moveOf({ _id, _creationTime, at, event }: Row): FiledMove {
       return {
         ...done,
         joined: player,
-        left: dropped && { playerCode: dropped.playerCode, playerName: dropped.playerName },
+        left: dropped && { playerId: dropped.playerId, playerName: dropped.playerName },
         toWaivers: dropped && dropped.toWaivers,
       };
     }
@@ -172,7 +172,7 @@ function moveOf({ _id, _creationTime, at, event }: Row): FiledMove {
  *  move's row already names him, so his drop has no row of its own, as it has no letter. */
 const madeFor = (drop: FiledMove, joining: readonly FiledMove[]) =>
   drop.kind === "playerDropped" &&
-  joining.some((move) => (move.kind === "playerClaimed" || move.kind === "playerPickedUp") && move.at === drop.at && move.teamId === drop.teamId && move.left?.playerCode === drop.left?.playerCode);
+  joining.some((move) => (move.kind === "playerClaimed" || move.kind === "playerPickedUp") && move.at === drop.at && move.teamId === drop.teamId && move.left?.playerId === drop.left?.playerId);
 
 /** Whether the move names the team: the one a player joined or left, the one a move took him from,
  *  or either side of a trade. */
@@ -194,7 +194,7 @@ async function listed(ctx: QueryCtx, league: Doc<"leagues">, moves: readonly Fil
   const clubOf = clubsByCode(ctx);
   const heldNow = readOnce((code: number) => shownPlayer(ctx, code, positionsOf, clubOf));
   const named = async (player: Infer<typeof namedPlayer>): Promise<NewsPlayer> => {
-    const held = await heldNow(player.playerCode);
+    const held = await heldNow(player.playerId);
     return { ...player, position: held?.position ?? null, club: held?.club ?? null };
   };
   const side = async ({ players, picks }: Infer<typeof tradedSide>) => ({ players: await Promise.all(players.map(named)), picks });

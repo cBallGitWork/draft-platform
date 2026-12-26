@@ -48,7 +48,7 @@ const status = () => t.run((ctx) => ctx.db.query("matchStatsStatus").unique());
 const score = () => t.run((ctx) => ctx.db.query("matchScores").unique());
 const lateCorrections = () => t.run((ctx) => ctx.db.query("lateStatCorrections").collect());
 const records = () => t.run((ctx) => ctx.db.query("playerMatchStats").collect());
-const goalsHeld = async () => (await records()).find(({ playerCode }) => playerCode === HULL_SCORER)?.stats.goals_scored;
+const goalsHeld = async () => (await records()).find(({ playerId }) => playerId === HULL_SCORER)?.stats.goals_scored;
 const annsPoints = async () => (await readTable(league))!.results.find((each) => each.gameweek === GAMEWEEK)!.teams[0].points!;
 
 /** What the site's first scoring set gives for an assist. */
@@ -69,7 +69,7 @@ test("S07.2: a correction inside the window moves the points; one after the lock
   expect(await goalsHeld()).toBe(1);
   const corrected = await annsPoints();
   expect(corrected).toBeLessThan(before);
-  expect(await runs()).toMatchObject([{ competition: PREMIER_LEAGUE, trigger: "cron", outcome: { ok: true, waiting: [], matches: [{ fixtureCode: HULL_EVERTON, ok: true, state: "complete", players: 4, changed: [HULL_SCORER] }] } }]);
+  expect(await runs()).toMatchObject([{ competition: PREMIER_LEAGUE, trigger: "cron", outcome: { ok: true, waiting: [], matches: [{ fixtureId: HULL_EVERTON, ok: true, state: "complete", players: 4, changed: [HULL_SCORER] }] } }]);
   expect(await lateCorrections()).toEqual([]);
 
   // Its lock makes the gameweek final, which asks for its recap, and Claude isn't set up here.
@@ -79,11 +79,11 @@ test("S07.2: a correction inside the window moves the points; one after the lock
   await lateRunAt(Date.now() + HOUR_MS, fullTimeRead(everyGoalNamed));
   expect(await goalsHeld()).toBe(1);
   expect(await annsPoints()).toBe(corrected);
-  expect(await lateCorrections()).toMatchObject([{ fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, changes: [{ stat: "goals_scored", locked: 1, sent: 2 }] }]);
+  expect(await lateCorrections()).toMatchObject([{ fixtureId: HULL_EVERTON, playerId: HULL_SCORER, changes: [{ stat: "goals_scored", locked: 1, sent: 2 }] }]);
 });
 
 /** Belloumi, on Ann's bench and on for her for a man with no match, whose saved shot Hull's first goal was scored from: the rules' assist, as Sportmonks names none. */
-const ruledMan = async () => (await records()).find(({ playerCode }) => playerCode === BELLOUMI)!.stats;
+const ruledMan = async () => (await records()).find(({ playerId }) => playerId === BELLOUMI)!.stats;
 const goalOf = (raw: RawFixture) => raw.events!.find((event) => event.id === 502)!;
 const mcCowanAssists = (raw: RawFixture) => void raw.lineups!.find((man) => man.player_id === SM.mcCowan)!.details!.push({ type_id: SPORTMONKS_STAT_IDS.assists, data: { value: 1 } });
 const noShotLine = (raw: RawFixture) => void (raw.comments = raw.comments!.filter(({ comment }) => !comment.startsWith("Attempt saved")));
@@ -129,7 +129,7 @@ test("a match whose live tick died is finished by the next run past its window, 
   await minuteTickAt(LEAGUE_LIVE_READ, liveRead());
   await t.run(async (ctx) => {
     for (const { scheduledId } of await ctx.db.query("liveTickChains").collect()) await ctx.scheduler.cancel(scheduledId);
-    await ctx.db.insert("fixtures", { code: 1, competition: PREMIER_LEAGUE, gameweek: 7, homeClubCode: 1, awayClubCode: 2, kickoff: PAST_WINDOW + DAY_MS });
+    await ctx.db.insert("fixtures", { code: 1, competition: PREMIER_LEAGUE, gameweek: 7, homeClubId: 1, awayClubId: 2, kickoff: PAST_WINDOW + DAY_MS });
   });
   expect(await pendingJobs(t, tick)).toEqual([]);
 
@@ -167,7 +167,7 @@ test("a match Sportmonks doesn't yet have at full time waits: its score is writt
 
 test.each([
   ["Sportmonks answers nothing", null, { ok: false }],
-  ["the match is left out", { data: [] }, { ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: false, error: `Sportmonks sent no match ${HULL_EVERTON}` }] }],
+  ["the match is left out", { data: [] }, { ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: false, error: `Sportmonks sent no match ${HULL_EVERTON}` }] }],
 ])("S10.12: a run where %s keeps the points as last read, delayed, and its row says why", async (_, badRead, outcome) => {
   silenceConsoleError();
   await minuteTickAt(LEAGUE_LIVE_READ, liveRead());
@@ -181,7 +181,7 @@ test.each([
 test("S20.39: each competition is read in its own call with its own row, so one refused fails alone, under its own name", async () => {
   silenceConsoleError();
   const scottishMatch = 77;
-  await t.run((ctx) => ctx.db.insert("fixtures", { code: scottishMatch, competition: SCOTTISH, gameweek: 6, homeClubCode: 1, awayClubCode: 2, kickoff: LEAGUE_KICKOFF }));
+  await t.run((ctx) => ctx.db.insert("fixtures", { code: scottishMatch, competition: SCOTTISH, gameweek: 6, homeClubId: 1, awayClubId: 2, kickoff: LEAGUE_KICKOFF }));
   vi.setSystemTime(PAST_WINDOW);
   vi.stubGlobal("fetch", vi.fn(async (url: string) => (url === liveFixturesUrl([scottishMatch]) ? new Response(null, { status: 403 }) : Response.json(asHullEverton(fullTimeRead())))));
   await t.action(run, { trigger: CRON_TRIGGER });
@@ -207,7 +207,7 @@ test("S05.7: a match marked abandoned whose score is still live past the tick's 
   await minuteTickAt(LEAGUE_LIVE_READ, liveRead());
   // The mark makes the gameweek final, which asks for its recap, and Claude isn't set up here.
   silenceConsoleError();
-  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureId: HULL_EVERTON });
   await elapse(t, 0);
 
   const dayOn = LEAGUE_LIVE_READ + DAY_MS;
@@ -223,8 +223,8 @@ test("S05.46: a match whose abandoned mark is taken back is read again, and its 
   await minuteTickAt(FULL_TIME, fullTimeRead());
   silenceConsoleError();
   const admin = await actingAs(t, ADMIN);
-  await admin.mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
-  await admin.mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
+  await admin.mutation(api.match.abandonedMatches.mark, { fixtureId: HULL_EVERTON });
+  await admin.mutation(api.match.abandonedMatches.unmark, { fixtureId: HULL_EVERTON });
   expect(await records()).toEqual([]);
 
   await lateRunAt(FULL_TIME + DAY_MS, fullTimeRead());

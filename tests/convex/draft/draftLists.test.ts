@@ -34,7 +34,7 @@ describe("a manager's own queue", () => {
     const ann = await as(ANN);
     await ann.queue(SAKA.code);
     await ann.queue(PALMER.code);
-    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerCode: PALMER.code }));
+    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: PALMER.code }));
     expect((await ann.mine())?.queue).toEqual([
       { code: SAKA.code, name: "Saka", fullName: "Bukayo Saka", club: ARSENAL, ownerTeamName: null, gone: false, position: "W" },
       { code: PALMER.code, name: "Palmer", fullName: "Cole Palmer", club: CHELSEA, ownerTeamName: teamNumbered(2), gone: false, position: "CAM" },
@@ -97,7 +97,7 @@ describe("a manager's own queue", () => {
   });
 
   test("refuses a player added by hand who is already on a team, saying he's taken (S04.26)", async () => {
-    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerCode: PALMER.code }));
+    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: PALMER.code }));
     await expectRefused((await as(ANN)).queue(PALMER.code), draftListRefusals.taken("Palmer", teamNumbered(2)));
     expect((await namesOn(ANN))?.queue).toEqual([]);
   });
@@ -136,7 +136,7 @@ describe("both lists", () => {
     const ann = await as(ANN);
     await ann.queue(SAKA.code);
     await draftStarted(t, leagueId, teams, LIVE_DRAFT_ROUNDS);
-    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerCode: SAKA.code }));
+    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: SAKA.code }));
     await ann.queue(PALMER.code);
     await ann.queue(ODEGAARD.code);
     await ann.move(ODEGAARD.code, 1);

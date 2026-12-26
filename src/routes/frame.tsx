@@ -169,17 +169,17 @@ const matchRoute = createRoute({
   head: titled(MATCH_TITLE),
   validateSearch: matchSearchOf,
   beforeLoad: ({ params }) => {
-    if (!CODE_DIGITS.test(params.fixtureCode)) throw redirect({ to: PREMIER_LEAGUE_PATH });
+    if (!CODE_DIGITS.test(params.fixtureId)) throw redirect({ to: PREMIER_LEAGUE_PATH });
   },
   component: function Match() {
     const { session, competition } = matchRoute.useRouteContext();
-    const { fixtureCode } = matchRoute.useParams();
+    const { fixtureId } = matchRoute.useParams();
     const { player } = matchRoute.useSearch();
-    const code = Number(fixtureCode);
+    const code = Number(fixtureId);
     return (
       <CurrentLeague
         session={session}
-        page={(league) => <MatchPage league={league} seam={competition} fixtureCode={code} picked={player} isAdmin={session.signedIn && session.isAdmin} />}
+        page={(league) => <MatchPage league={league} seam={competition} fixtureId={code} picked={player} isAdmin={session.signedIn && session.isAdmin} />}
         // Keyed by the match as well as the league, so going to another match starts afresh too.
         keyOf={(league) => `${league.leagueId}/${code}`}
       />

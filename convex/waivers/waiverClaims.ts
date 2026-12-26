@@ -59,9 +59,9 @@ export async function withdrawClaimsOfTeam(ctx: MutationCtx, team: Doc<"teams">)
  *  Premier League, telling its manager (S08.24, Craig, 14 Nov 2026, on #2200). */
 export async function withdrawClaimsForLeavers(ctx: MutationCtx, league: Doc<"leagues">, left: ReadonlySet<number>): Promise<void> {
   for (const claim of await leagueClaims(ctx, league._id)) {
-    if (!left.has(claim.playerCode)) continue;
+    if (!left.has(claim.playerId)) continue;
     await ctx.db.delete("waiverClaims", claim._id);
-    await fileLetter(ctx, league, "waivers", [claim.by], claimWithdrawnLetter(await claimedName(ctx, claim.playerCode)));
+    await fileLetter(ctx, league, "waivers", [claim.by], claimWithdrawnLetter(await claimedName(ctx, claim.playerId)));
   }
 }
 
@@ -69,27 +69,27 @@ export async function withdrawClaimsForLeavers(ctx: MutationCtx, league: Doc<"le
  *  if anyone; never one with no position yet (`S08.36`), nor one whose run's minute has passed but
  *  is still to be made (`S08.39`). Its id. Refused while his team has CLAIMS_PER_TEAM_MOST in (Craig, 11 Nov 2026, #1609). */
 export const putIn = mutation({
-  args: { leagueId: v.id("leagues"), playerCode: v.number(), dropCode: v.union(v.number(), v.null()) },
+  args: { leagueId: v.id("leagues"), playerId: v.number(), dropCode: v.union(v.number(), v.null()) },
   returns: v.id("waiverClaims"),
-  handler: async (ctx, { leagueId, playerCode, dropCode }) => {
+  handler: async (ctx, { leagueId, playerId, dropCode }) => {
     const { email, team } = await managerOf(ctx, leagueId);
     const { deadlines, now } = await waiversOpenFor(ctx, leagueId, claimRefusals);
-    const player = await playerOrRefuse(ctx, playerCode);
-    const onWaivers = await waiverRowOf(ctx, leagueId, playerCode);
+    const player = await playerOrRefuse(ctx, playerId);
+    const onWaivers = await waiverRowOf(ctx, leagueId, playerId);
     if (onWaivers === null) {
-      const held = (await placeOf(ctx, leagueId, playerCode)) === null && (await undraftedDueIn(ctx, leagueId)) !== null;
+      const held = (await placeOf(ctx, leagueId, playerId)) === null && (await undraftedDueIn(ctx, leagueId)) !== null;
       refuse(held ? undraftedHeldWords(player.name) : claimRefusals.notOnWaivers(player.name));
     }
     if (hasLeft(player)) refuse(claimRefusals.playerGone(player.name));
-    if (!(await (await positionedIn(ctx, leagueId))(playerCode))) refuse(claimRefusals.noPosition(player.name));
+    if (!(await (await positionedIn(ctx, leagueId))(playerId))) refuse(claimRefusals.noPosition(player.name));
     const clock = await waiverClockOf(ctx, leagueId, await seasonRules(ctx, leagueId), deadlines, now);
     if (bidsClosedAt(firstRunsAt(clock, now)(onWaivers.claimableFrom), now)) refuse(claimRefusals.closed(player.name));
     await checkDrop(ctx, leagueId, team._id, dropCode);
     const claims = await claimsOf(ctx, leagueId, team._id);
-    if (claims.some((claim) => claim.playerCode === playerCode && claim.dropCode === dropCode)) refuse(claimRefusals.twice);
+    if (claims.some((claim) => claim.playerId === playerId && claim.dropCode === dropCode)) refuse(claimRefusals.twice);
     if (claims.length >= CLAIMS_PER_TEAM_MOST) refuse(claimRefusals.tooMany);
     const rank = (claims.at(-1)?.rank ?? -1) + 1;
-    return await ctx.db.insert("waiverClaims", { leagueId, teamId: team._id, playerCode, dropCode, rank, by: email });
+    return await ctx.db.insert("waiverClaims", { leagueId, teamId: team._id, playerId, dropCode, rank, by: email });
   },
 });
 
@@ -134,7 +134,7 @@ export const changeDrop = mutation({
     await outOfLockFor(ctx, leagueId, claimRefusals.locked);
     await checkDrop(ctx, leagueId, claim.teamId, dropCode);
     const others = (await claimsOf(ctx, leagueId, claim.teamId)).filter(({ _id }) => _id !== claimId);
-    if (others.some((other) => other.playerCode === claim.playerCode && other.dropCode === dropCode)) refuse(claimRefusals.twice);
+    if (others.some((other) => other.playerId === claim.playerId && other.dropCode === dropCode)) refuse(claimRefusals.twice);
     await ctx.db.patch("waiverClaims", claimId, { dropCode });
     return null;
   },
@@ -170,7 +170,7 @@ export const countMine = query({
 
 /** A player a pending claim names, to claim or to drop, as the Transactions tab lists him. */
 const claimedPlayer = v.object({
-  playerCode: v.number(),
+  playerId: v.number(),
   playerName: v.string(),
   positions: v.array(leaguePosition),
   club: clubRecord,
@@ -210,27 +210,27 @@ export const pending = query({
     const teams = await teamsOf(ctx, leagueId);
     const shown = powersIn(league, email).runs ? teams : teams.filter(({ _id }) => _id === team?._id);
     const claims = (await Promise.all(shown.map(async (owner) => (await claimsOf(ctx, leagueId, owner._id)).map((claim) => ({ owner, claim }))))).flat();
-    const codes = [...new Set(claims.flatMap(({ claim }) => (claim.dropCode === null ? [claim.playerCode] : [claim.playerCode, claim.dropCode])))];
+    const codes = [...new Set(claims.flatMap(({ claim }) => (claim.dropCode === null ? [claim.playerId] : [claim.playerId, claim.dropCode])))];
     const positionsOf = await positionsNow(ctx, leagueId);
     // The last 6 gameweeks' matches and each named man's records in them, so opening it costs a team
     // its own few bids however many teams the site holds.
     const recentPointsOf = await periodPointsIn(ctx, leagueId, await lastGameweeksTotals(ctx, PERIOD_GAMEWEEKS.last6, codes));
     const lineOf = await cardLinesIn(ctx, leagueId);
-    const described = async (playerCode: number) => {
-      const player = await heldPlayerByCode(ctx, playerCode, unheldClaimWords(playerCode));
-      const positions = await positionsOf(playerCode);
-      const line = await lineOf(playerCode);
-      return { playerCode, playerName: player.name, positions: leaguePositions(positions, line), club: clubOf(await clubByCode(ctx, player.clubCode)), recentPoints: recentPointsOf(playerCode, positions, line) };
+    const described = async (playerId: number) => {
+      const player = await heldPlayerByCode(ctx, playerId, unheldClaimWords(playerId));
+      const positions = await positionsOf(playerId);
+      const line = await lineOf(playerId);
+      return { playerId, playerName: player.name, positions: leaguePositions(positions, line), club: clubOf(await clubByCode(ctx, player.clubId)), recentPoints: recentPointsOf(playerId, positions, line) };
     };
     return Promise.all(
       claims.map(async ({ owner, claim }) => {
-        const onWaivers = await waiverRowOf(ctx, leagueId, claim.playerCode);
+        const onWaivers = await waiverRowOf(ctx, leagueId, claim.playerId);
         return {
           claimId: claim._id,
           teamId: owner._id,
           teamName: owner.name,
           yours: owner._id === team?._id,
-          claim: await described(claim.playerCode),
+          claim: await described(claim.playerId),
           drop: claim.dropCode === null ? null : await described(claim.dropCode),
           claimableFrom: onWaivers?.claimableFrom ?? null,
         };

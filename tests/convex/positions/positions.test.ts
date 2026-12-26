@@ -21,7 +21,7 @@ const SPEC_WINDOW = 38;
 
 /** `count` starts at `place`: the newest kicks off at `newest`, each next one a millisecond earlier. */
 function startsAt(place: Place, count: number, newest = 1_000_000): Start[] {
-  return Array.from({ length: count }, (_, index) => ({ ...place, fixtureCode: newest - index, kickoff: newest - index }));
+  return Array.from({ length: count }, (_, index) => ({ ...place, fixtureId: newest - index, kickoff: newest - index }));
 }
 
 function inputs(changes: Omit<Partial<PositionInputs>, "admin"> & { admin?: Partial<AdminPositions> } = {}): PositionInputs {

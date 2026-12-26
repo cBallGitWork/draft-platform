@@ -33,8 +33,8 @@ const saveOf = (panel: ReturnType<typeof within>) => panel.getByRole("button", {
 describe("league points", () => {
   it("S18.12: lists each club's points, and beside one he set, Sportmonks' own", async () => {
     openClubs([
-      { clubCode: ARSENAL_KIT.code, sportmonks: 41, setTo: null },
-      { clubCode: EVERTON_KIT.code, sportmonks: 23, setTo: 17 },
+      { clubId: ARSENAL_KIT.code, sportmonks: 41, setTo: null },
+      { clubId: EVERTON_KIT.code, sportmonks: 23, setTo: 17 },
     ]);
     await screen.findByRole("table", { name: clubsTitle });
     expect((await clubRow(ARSENAL_KIT.name)).textContent).toContain("Plain41");
@@ -42,7 +42,7 @@ describe("league points", () => {
   });
 
   it("S18.12: sets a total once it changes, and says it stays put", async () => {
-    const app = openClubs([{ clubCode: ARSENAL_KIT.code, sportmonks: 41, setTo: null }]);
+    const app = openClubs([{ clubId: ARSENAL_KIT.code, sportmonks: 41, setTo: null }]);
     const panel = await pointsPanel();
     expect(setTo(panel).value).toBe("41");
     expect(saveOf(panel).disabled).toBe(true);
@@ -57,8 +57,8 @@ describe("league points", () => {
 
   it("S18.12: a total he set says it stays, and going back to Sportmonks' clears it", async () => {
     const app = openClubs([
-      { clubCode: ARSENAL_KIT.code, sportmonks: 41, setTo: null },
-      { clubCode: EVERTON_KIT.code, sportmonks: 23, setTo: 17 },
+      { clubId: ARSENAL_KIT.code, sportmonks: 41, setTo: null },
+      { clubId: EVERTON_KIT.code, sportmonks: 23, setTo: 17 },
     ]);
     await userEvent.click(await screen.findByRole("button", { name: pickClubLabel(EVERTON_KIT.name) }));
     const panel = await pointsPanel();
@@ -69,7 +69,7 @@ describe("league points", () => {
   });
 
   it("S18.12: a total that isn't whole can't be saved, and a refusal is said in the panel", async () => {
-    const app = openClubs([{ clubCode: ARSENAL_KIT.code, sportmonks: 41, setTo: null }]);
+    const app = openClubs([{ clubId: ARSENAL_KIT.code, sportmonks: 41, setTo: null }]);
     app.admin.setClubPoints.mockResolvedValueOnce(pointsOverrideRefusals.noSeason);
     const panel = await pointsPanel();
     await userEvent.clear(setTo(panel));
@@ -82,7 +82,7 @@ describe("league points", () => {
   });
 
   it("S18.12: a club not in the table held has no points to set", async () => {
-    openClubs([{ clubCode: ARSENAL_KIT.code, sportmonks: 41, setTo: null }]);
+    openClubs([{ clubId: ARSENAL_KIT.code, sportmonks: 41, setTo: null }]);
     await userEvent.click(await screen.findByRole("button", { name: pickClubLabel(EVERTON_KIT.name) }));
     await screen.findByRole("region", { name: EVERTON_KIT.name });
     expect(screen.queryByRole("region", { name: leaguePointsTitle })).toBeNull();

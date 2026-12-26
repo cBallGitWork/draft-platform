@@ -35,7 +35,7 @@ test("approving a club approves each of its men and no other club's, and one wit
   const t = await synced();
   expect(await heldPositions(t, PLAYER.kelleher)).toEqual({ GK: "label?" });
 
-  const approved = await (await asAdmin(t)).mutation(api.positions.playerPositions.approveClub, { clubCode: NEWCASTLE.code });
+  const approved = await (await asAdmin(t)).mutation(api.positions.playerPositions.approveClub, { clubId: NEWCASTLE.code });
 
   expect(approved).toBe(newcastleMen().length);
   expect(await heldPositions(t, PLAYER.barnes)).toEqual({ W: "starts" });
@@ -50,7 +50,7 @@ test("the admin's panel on a man says where his starts put him, the most first, 
   await t.run(async (ctx) => {
     const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", PLAYER.barnes)).unique();
     await ctx.db.patch("playerPositions", row!._id, { starts });
-    const newest = { homeClubCode: NEWCASTLE.code, awayClubCode: BRENTFORD_CODE, kickoff: 8 * DAY_MS };
+    const newest = { homeClubId: NEWCASTLE.code, awayClubId: BRENTFORD_CODE, kickoff: 8 * DAY_MS };
     await ctx.db.insert("fixtures", { ...newest, code: 8, gameweek: 13, competition: PREMIER_LEAGUE });
   });
   const barnes = await (await asAdmin(t)).query(api.positions.playerPositions.ofPlayer, { code: PLAYER.barnes });
@@ -128,7 +128,7 @@ describe("the admin's queue (#87)", () => {
       code: PLAYER.steur,
       name: expect.any(String),
       fullName: expect.any(String),
-      clubCode: NEWCASTLE.code,
+      clubId: NEWCASTLE.code,
       positions: ["CM"],
       label: "Central Midfield",
     });
@@ -236,7 +236,7 @@ test("everything here is the admin's alone: anyone else signed in is refused", a
     () => someone.query(api.positions.playerPositions.queue, {}),
     () => someone.query(api.positions.playerPositions.find, { text: "Barnes" }),
     () => someone.mutation(api.positions.playerPositions.approvePlayer, { code }),
-    () => someone.mutation(api.positions.playerPositions.approveClub, { clubCode: NEWCASTLE.code }),
+    () => someone.mutation(api.positions.playerPositions.approveClub, { clubId: NEWCASTLE.code }),
     () => someone.mutation(api.positions.playerPositions.setPosition, { code, position: "SS" }),
     () => someone.mutation(api.positions.playerPositions.removePosition, { code, position: "W" }),
     () => someone.mutation(api.positions.unplacedAreas.setUnplacedArea, { code, area: "defence" }),

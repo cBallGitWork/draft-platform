@@ -18,7 +18,7 @@ import type { RoleStars, Stars } from "../../../convex/stars/starsShape";
 
 export type SquadMember = OpenTactics["squad"][number];
 /** A starter, his cell and the role he plays there (roles.ts), none given meaning the slot's first. */
-export type Starter = Cell & { playerCode: number; role?: string };
+export type Starter = Cell & { playerId: number; role?: string };
 
 export interface EditedLineup {
   starters: readonly Starter[];
@@ -37,21 +37,21 @@ export interface EditedLineup {
 
 /** Each squad player's stars, which pick the role he starts on when dropped into a slot (spec/05
  *  Roles). */
-export type RatingsOf = (playerCode: number) => readonly RoleStars[];
+export type RatingsOf = (playerId: number) => readonly RoleStars[];
 
 /** Each squad player's positions, which pick the roles he may take (spec/05 `S05.29`). */
-export type PositionsOf = (playerCode: number) => readonly Position[];
+export type PositionsOf = (playerId: number) => readonly Position[];
 
 /** Each player's positions as the squad holds them. */
 export const positionsIn =
   (squad: ReadonlyMap<number, Pick<SquadMember, "positions">>): PositionsOf =>
-  (playerCode) =>
-    squad.get(playerCode)?.positions ?? [];
+  (playerId) =>
+    squad.get(playerId)?.positions ?? [];
 
 /** A player dropped into `cell` of `formation` (the cells the eleven stand in once he is there), on
  *  the role he has the most stars for there among those he may take (spec/05 Roles). */
-export const droppedInto = (playerCode: number, cell: Cell, formation: Formation, ratingsOf: RatingsOf, positionsOf: PositionsOf): Starter =>
-  droppedStarter(playerCode, cell, formation, ratingsOf(playerCode), positionsOf(playerCode));
+export const droppedInto = (playerId: number, cell: Cell, formation: Formation, ratingsOf: RatingsOf, positionsOf: PositionsOf): Starter =>
+  droppedStarter(playerId, cell, formation, ratingsOf(playerId), positionsOf(playerId));
 
 /** The starters, each on a role the cells they stand in offer: a shape the squad can't fill stands
  *  on fewer cells than its preset, and the save's check counts only those (lineup.ts `noBackThree`:
@@ -59,14 +59,14 @@ export const droppedInto = (playerCode: number, cell: Cell, formation: Formation
  *  offered starts on his best-star role where they don't. */
 export const onStandingCells = (starters: readonly Starter[], ratingsOf: RatingsOf, positionsOf: PositionsOf): Starter[] =>
   starters.map((starter) =>
-    offersRole(starter, roleIn(starter, starter.role).key, starters) ? starter : droppedInto(starter.playerCode, starter, starters, ratingsOf, positionsOf),
+    offersRole(starter, roleIn(starter, starter.role).key, starters) ? starter : droppedInto(starter.playerId, starter, starters, ratingsOf, positionsOf),
   );
 
 /** A starter put on the role a classic formation or a saved plan sets for his slot of `formation`, where he
  *  may take it (spec/05 `S05.29`), else dropped into the slot on his best-star role, as one with no
  *  role set there is. */
 export const onSetRole = (starter: Starter, role: string | undefined, formation: Formation, ratingsOf: RatingsOf, positionsOf: PositionsOf): Starter =>
-  role !== undefined && takesRole(positionsOf(starter.playerCode), role) ? { ...starter, role } : droppedInto(starter.playerCode, starter, formation, ratingsOf, positionsOf);
+  role !== undefined && takesRole(positionsOf(starter.playerId), role) ? { ...starter, role } : droppedInto(starter.playerId, starter, formation, ratingsOf, positionsOf);
 
 /** The lineup the screen opens on: the one held for the gameweek, its first until the manager
  *  saves one (spec/05), with its instructions in force, on its classic formation while the league
@@ -99,13 +99,13 @@ export function shownLineup(edited: EditedLineup | null, opening: EditedLineup, 
 /** Who stands in the cell, if anyone. */
 export const standingIn = (draft: EditedLineup, cell: Cell) => draft.starters.find((starter) => sameCell(starter, cell));
 
-const without = (draft: EditedLineup, playerCode: number): EditedLineup => ({
-  starters: draft.starters.filter((starter) => starter.playerCode !== playerCode),
-  bench: draft.bench.filter((code) => code !== playerCode),
+const without = (draft: EditedLineup, playerId: number): EditedLineup => ({
+  starters: draft.starters.filter((starter) => starter.playerId !== playerId),
+  bench: draft.bench.filter((code) => code !== playerId),
 });
 
 /** Whether the player is in the eleven. */
-export const starts = (draft: EditedLineup, playerCode: number) => draft.starters.some((starter) => starter.playerCode === playerCode);
+export const starts = (draft: EditedLineup, playerId: number) => draft.starters.some((starter) => starter.playerId === playerId);
 
 /** Two players swapped (spec/05, Moving players): starter for starter, each in the other's cell, or
  *  a bench player for a starter, the starter taking his place in the bench order. Each lands on the
@@ -113,11 +113,11 @@ export const starts = (draft: EditedLineup, playerCode: number) => draft.starter
  *  bench throws: the bench is put in order, not swapped. */
 export function swapped(draft: EditedLineup, one: number, other: number, ratingsOf: RatingsOf, positionsOf: PositionsOf): EditedLineup {
   if (!starts(draft, one) && !starts(draft, other)) throw new Error(`Players ${one} and ${other} are both on the bench: a swap takes a starter`);
-  const swap = (playerCode: number) => (playerCode === one ? other : playerCode === other ? one : playerCode);
+  const swap = (playerId: number) => (playerId === one ? other : playerId === other ? one : playerId);
   return {
     ...draft,
     starters: draft.starters.map((starter) =>
-      swap(starter.playerCode) === starter.playerCode ? starter : droppedInto(swap(starter.playerCode), starter, slotsSetIn(draft), ratingsOf, positionsOf),
+      swap(starter.playerId) === starter.playerId ? starter : droppedInto(swap(starter.playerId), starter, slotsSetIn(draft), ratingsOf, positionsOf),
     ),
     bench: draft.bench.map(swap),
   };
@@ -125,12 +125,12 @@ export function swapped(draft: EditedLineup, one: number, other: number, ratings
 
 /** What a move is judged by: each squad player's positions, and the league's area limits. */
 export interface MoveRules extends LineupRules {
-  positionsOf(playerCode: number): readonly Position[];
+  positionsOf(playerId: number): readonly Position[];
 }
 
 /** Who comes onto the pitch in a swap, the role he lands on there and his stars for it. */
 export interface Landing {
-  playerCode: number;
+  playerId: number;
   role: Role;
   stars: Stars;
 }
@@ -142,24 +142,24 @@ export interface Landing {
 export function landingOf(draft: EditedLineup, picked: number, other: number, ratingsOf: RatingsOf, positionsOf: PositionsOf): Landing | null {
   const lander = starts(draft, other) ? picked : starts(draft, picked) ? other : null;
   if (lander === null) return null;
-  const landed = swapped(draft, picked, other, ratingsOf, positionsOf).starters.find((starter) => starter.playerCode === lander)!;
+  const landed = swapped(draft, picked, other, ratingsOf, positionsOf).starters.find((starter) => starter.playerId === lander)!;
   const role = roleIn(landed, landed.role);
-  return { playerCode: lander, role, stars: starsIn(landed, role.key, ratingsOf(lander)) };
+  return { playerId: lander, role, stars: starsIn(landed, role.key, ratingsOf(lander)) };
 }
 
 /** The starter given a role his slot offers (spec/05 Roles). */
-export function withRole(draft: EditedLineup, playerCode: number, role: string): EditedLineup {
-  return { ...draft, starters: draft.starters.map((starter) => (starter.playerCode === playerCode ? { ...starter, role } : starter)) };
+export function withRole(draft: EditedLineup, playerId: number, role: string): EditedLineup {
+  return { ...draft, starters: draft.starters.map((starter) => (starter.playerId === playerId ? { ...starter, role } : starter)) };
 }
 
 /** The bench player put at `index` in the bench order, 0 being first on (spec/05 Auto-subs: the
  *  manager's bench order). Past either end is that end. A starter throws: he leaves the pitch only
  *  by a swap, so the eleven stay eleven (spec/05; Craig, 4 Nov 2026). */
-export function benchedAt(draft: EditedLineup, playerCode: number, index: number): EditedLineup {
-  if (starts(draft, playerCode)) throw new Error(`Player ${playerCode} starts: a starter leaves the pitch only by a swap`);
-  const rest = without(draft, playerCode);
+export function benchedAt(draft: EditedLineup, playerId: number, index: number): EditedLineup {
+  if (starts(draft, playerId)) throw new Error(`Player ${playerId} starts: a starter leaves the pitch only by a swap`);
+  const rest = without(draft, playerId);
   const at = Math.max(0, Math.min(index, rest.bench.length));
-  return { ...draft, starters: rest.starters, bench: [...rest.bench.slice(0, at), playerCode, ...rest.bench.slice(at)] };
+  return { ...draft, starters: rest.starters, bench: [...rest.bench.slice(0, at), playerId, ...rest.bench.slice(at)] };
 }
 
 /** Back to front, left to right: the order the squad lists the eleven. */
@@ -170,7 +170,7 @@ export const startersInOrder = (draft: EditedLineup): Starter[] => draft.starter
 export function sameLineup(one: EditedLineup, other: EditedLineup): boolean {
   const key = (draft: EditedLineup) =>
     [
-      ...startersInOrder(draft).map(({ playerCode, area, lane, role }) => `${playerCode}@${cellKey({ area, lane })}:${role ?? ""}`),
+      ...startersInOrder(draft).map(({ playerId, area, lane, role }) => `${playerId}@${cellKey({ area, lane })}:${role ?? ""}`),
       "bench",
       ...draft.bench,
       "instructions",
@@ -209,9 +209,9 @@ export function benchBestRole({ positions, stars }: Pick<SquadMember, "positions
 /** Where a player stands in the lineup, for his panel: his slot and the cells the lineup is set in
  *  (which pick the roles it offers), or his place on the bench and how long it is; null for one in
  *  neither (gone from the squad since he was tapped). */
-export function placeOf(draft: EditedLineup, playerCode: number): { starter: Starter; formation: Formation } | { benchIndex: number; benchLast: number } | null {
-  const starter = draft.starters.find((each) => each.playerCode === playerCode);
+export function placeOf(draft: EditedLineup, playerId: number): { starter: Starter; formation: Formation } | { benchIndex: number; benchLast: number } | null {
+  const starter = draft.starters.find((each) => each.playerId === playerId);
   if (starter !== undefined) return { starter, formation: slotsSetIn(draft) };
-  const benchIndex = draft.bench.indexOf(playerCode);
+  const benchIndex = draft.bench.indexOf(playerId);
   return benchIndex === -1 ? null : { benchIndex, benchLast: draft.bench.length - 1 };
 }

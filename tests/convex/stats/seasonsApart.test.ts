@@ -59,7 +59,7 @@ test("S20.42: a man's totals and points in two competitions in one season are ke
   const theirs = [TESTS_SEASON, TESTS_SEASON + 1];
   await league.t.run(async (ctx) => {
     for (const season of theirs) {
-      const his = { competition: SCOTTISH, season, playerCode: SAKA.code };
+      const his = { competition: SCOTTISH, season, playerId: SAKA.code };
       await ctx.db.insert("playerMatchStats", { ...completeRecord(SAKA.code, MADE_UP_CODES + season, { goals_scored: 50 }), competition: SCOTTISH, season });
       await ctx.db.insert("playerSeasonStats", { ...his, stats: { goals_scored: 50 } });
       await ctx.db.insert("playerSeasonPoints", { ...his, points: { W: 200 } });
@@ -85,7 +85,7 @@ test("S20.42: a man's totals and points in two competitions in one season are ke
 });
 
 test("S20.42: another competition's points alone are not the Premier League season begun", async () => {
-  await league.t.run((ctx) => ctx.db.insert("playerSeasonPoints", { competition: SCOTTISH, season: TESTS_SEASON, playerCode: SAKA.code, points: { W: 200 } }));
+  await league.t.run((ctx) => ctx.db.insert("playerSeasonPoints", { competition: SCOTTISH, season: TESTS_SEASON, playerId: SAKA.code, points: { W: 200 } }));
   expect(await sakaPoints()).toBeNull();
 });
 
@@ -107,7 +107,7 @@ test("a rebuild asked for an earlier season sets that season's totals, page afte
 test("a rebuild sets a man whose records have all gone to nothing, so his totals are never more than his matches", async () => {
   await rebuildTotals();
   await league.t.run(async (ctx) => {
-    for (const row of await ctx.db.query("playerMatchStats").collect()) if (row.playerCode === SAKA.code) await ctx.db.delete("playerMatchStats", row._id);
+    for (const row of await ctx.db.query("playerMatchStats").collect()) if (row.playerId === SAKA.code) await ctx.db.delete("playerMatchStats", row._id);
   });
   await rebuildTotals();
   expect(await sakaTotals()).toEqual({});

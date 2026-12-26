@@ -11,7 +11,7 @@ import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { heldFixturesSeason } from "../../../convex/football/matches/fixtures";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
 import { matchesOf, recordedOpening } from "../recorded/season.payloads";
-import { clubCodeOfPlTeam, recordedStandings } from "../recorded/standings.payloads";
+import { clubIdOfPlTeam, recordedStandings } from "../recorded/standings.payloads";
 import { TOKEN } from "./sportmonks.harness";
 import { fakeFetch, type TestConvex } from "./test.harness";
 
@@ -64,7 +64,7 @@ export async function syncRun(t: TestConvex, payloads: SportmonksPayloads, refus
 export async function holdRecordedPlStandings(t: TestConvex) {
   const season = (await t.run(heldFixturesSeason))!;
   const rows = recordedStandings.map(({ team, position, overall }) => ({
-    clubId: clubCodeOfPlTeam.get(team.id)!,
+    clubId: clubIdOfPlTeam.get(team.id)!,
     position,
     played: overall.played,
     won: overall.won,

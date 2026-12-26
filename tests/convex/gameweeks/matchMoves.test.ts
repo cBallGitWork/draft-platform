@@ -25,8 +25,8 @@ const startOf = (round: number) => ROUND_12 + (round - 12) * WEEK_MS;
 
 /** Two matches a round, one at its start and one two hours on: `round * 10 + 1` and `+ 2`. */
 const SENT: Fixture[] = ROUNDS.flatMap((round) => [
-  { code: round * 10 + 1, gameweek: round, homeClubCode: 1, awayClubCode: 2, kickoff: startOf(round) },
-  { code: round * 10 + 2, gameweek: round, homeClubCode: 3, awayClubCode: 4, kickoff: startOf(round) + 2 * HOUR_MS },
+  { code: round * 10 + 1, gameweek: round, homeClubId: 1, awayClubId: 2, kickoff: startOf(round) },
+  { code: round * 10 + 2, gameweek: round, homeClubId: 3, awayClubId: 4, kickoff: startOf(round) + 2 * HOUR_MS },
 ]);
 /** Round 14's later match. */
 const LATER_14 = 142;
@@ -50,8 +50,8 @@ beforeEach(async () => {
 });
 
 const upsertSent = () => t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: SENT });
-const move = async (fixtureCode: number, gameweek: number | null) =>
-  (await asAdmin(t)).mutation(api.gameweeks.matchMoves.move, { fixtureCode, gameweek });
+const move = async (fixtureId: number, gameweek: number | null) =>
+  (await asAdmin(t)).mutation(api.gameweeks.matchMoves.move, { fixtureId, gameweek });
 const gameweekOf = async (code: number) =>
   t.run(async (ctx) => (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", code)).unique())!.gameweek);
 
@@ -96,7 +96,7 @@ test("a match no longer in the feed can't be moved", async () => {
 
 test("only the admin moves a match or reads his log", async () => {
   const outsider = await actingAs(t, OUTSIDER);
-  await expectRefused(outsider.mutation(api.gameweeks.matchMoves.move, { fixtureCode: LATER_14, gameweek: 15 }), refusals.notAdmin);
+  await expectRefused(outsider.mutation(api.gameweeks.matchMoves.move, { fixtureId: LATER_14, gameweek: 15 }), refusals.notAdmin);
   await expectRefused(outsider.query(api.gameweeks.matchMoves.log, {}), refusals.notAdmin);
   await expectRefused(outsider.query(api.gameweeks.matchMoves.gameweekMatches, { gameweek: 14 }), refusals.notAdmin);
   expect(await gameweekOf(LATER_14)).toBe(14);
@@ -107,11 +107,11 @@ test("a gameweek's matches, in kickoff order and named, mark the one he moved in
   const matches = (gameweek: number) => asAdmin(t).then((admin) => admin.query(api.gameweeks.matchMoves.gameweekMatches, { gameweek }));
 
   expect(await matches(15)).toEqual([
-    { fixtureCode: LATER_14, match: "Chelsea v Fulham", kickoff: startOf(14) + 2 * HOUR_MS, score: null, move: { unmoved: 14 } },
-    { fixtureCode: 151, match: "Arsenal v Spurs", kickoff: startOf(15), score: null, move: null },
-    { fixtureCode: 152, match: "Chelsea v Fulham", kickoff: startOf(15) + 2 * HOUR_MS, score: null, move: null },
+    { fixtureId: LATER_14, match: "Chelsea v Fulham", kickoff: startOf(14) + 2 * HOUR_MS, score: null, move: { unmoved: 14 } },
+    { fixtureId: 151, match: "Arsenal v Spurs", kickoff: startOf(15), score: null, move: null },
+    { fixtureId: 152, match: "Chelsea v Fulham", kickoff: startOf(15) + 2 * HOUR_MS, score: null, move: null },
   ]);
-  expect((await matches(14)).map(({ fixtureCode }) => fixtureCode)).toEqual([141]);
+  expect((await matches(14)).map(({ fixtureId }) => fixtureId)).toEqual([141]);
 });
 
 test("a match not held, or a gameweek the season doesn't have, is refused", async () => {
@@ -125,9 +125,9 @@ test("his moves and clears are logged, newest first", async () => {
   await move(LATER_14, null);
 
   const { rows, more } = await (await asAdmin(t)).query(api.gameweeks.matchMoves.log, {});
-  expect(rows.map(({ fixtureCode, match, from, to }) => ({ fixtureCode, match, from, to }))).toEqual([
-    { fixtureCode: LATER_14, match: "Chelsea v Fulham", from: 15, to: null },
-    { fixtureCode: LATER_14, match: "Chelsea v Fulham", from: 14, to: 15 },
+  expect(rows.map(({ fixtureId, match, from, to }) => ({ fixtureId, match, from, to }))).toEqual([
+    { fixtureId: LATER_14, match: "Chelsea v Fulham", from: 15, to: null },
+    { fixtureId: LATER_14, match: "Chelsea v Fulham", from: 14, to: 15 },
   ]);
   expect(more).toBe(false);
 });
@@ -150,7 +150,7 @@ test("a played match moved to a gameweek not yet begun warns that its deadline i
 test("a move that brings the next deadline forward brings its alarm forward too", async () => {
   await adminCreatesLeague(t);
   // Played midweek in gameweek 12's window, three days before gameweek 13's first match.
-  const midweek = { code: 123, gameweek: 12, homeClubCode: 1, awayClubCode: 3, kickoff: startOf(13) - 3 * DAY_MS };
+  const midweek = { code: 123, gameweek: 12, homeClubId: 1, awayClubId: 3, kickoff: startOf(13) - 3 * DAY_MS };
   vi.setSystemTime(startOf(12) + DAY_MS);
   await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [...SENT, midweek] });
   const alarms = async () => (await pendingJobs(t, internal.gameweeks.deadlineRecorder.recordDueDeadlines)).map((job) => job.scheduledTime);
@@ -190,7 +190,7 @@ test("S20.39 a league, its matches, their rounds, kickoffs and starts, and a mov
 });
 
 test("a gameweek's match that has kicked off is listed with its clubs and score", async () => {
-  await t.run((ctx) => writeScore(ctx, { fixtureCode: 151, competition: PREMIER_LEAGUE, readBy: "live", readAt: startOf(15) + HOUR_MS, state: "live", homeGoals: 2, awayGoals: 1, minutes: 60 }));
+  await t.run((ctx) => writeScore(ctx, { fixtureId: 151, competition: PREMIER_LEAGUE, readBy: "live", readAt: startOf(15) + HOUR_MS, state: "live", homeGoals: 2, awayGoals: 1, minutes: 60 }));
   const matches = await (await asAdmin(t)).query(api.gameweeks.matchMoves.gameweekMatches, { gameweek: 15 });
   expect(matches.map(({ score }) => score)).toEqual([{ home: "Arsenal", homeGoals: 2, away: "Spurs", awayGoals: 1 }, null]);
 });

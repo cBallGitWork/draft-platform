@@ -19,7 +19,7 @@ import { elapse } from "../../support/convex/test.harness";
 // filling the pitch whatever deadline passes. One left by a man who has gone stays empty while no
 // one fits it, the rest of the lineup kept, week after week (`S09.2`).
 
-const MIDFIELDER = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerCode;
+const MIDFIELDER = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerId;
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -46,7 +46,7 @@ const nextDeadlinePasses = async () => {
 /** Each starter in the gameweek by the cell he stands in. */
 const cellsIn = async (gameweek: number) => {
   const { starters } = await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, gameweek));
-  return new Map(starters.map(({ playerCode, area, lane }) => [`${area}/${lane}`, playerCode]));
+  return new Map(starters.map(({ playerId, area, lane }) => [`${area}/${lane}`, playerId]));
 };
 const awayModeLetters = async () => (await lettersTo(t, ANN)).map(({ subject }) => subject).filter((subject) => subject.startsWith("Away mode set"));
 
@@ -109,7 +109,7 @@ describe("a deadline passing while the squad is still filling", () => {
 
   test("leaves a team on Away mode alone too while the draft is live (S05.49)", async () => {
     // Four midfielders on the pitch and one on the bench, who could come on for the man out.
-    const drafted = [...FOUR_FOUR_TWO.starters.filter(({ area }) => area === "midfield").map(({ playerCode }) => playerCode), FIRST_SUB];
+    const drafted = [...FOUR_FOUR_TWO.starters.filter(({ area }) => area === "midfield").map(({ playerId }) => playerId), FIRST_SUB];
     await annsAwayModeOn();
     await draftStarted(t, leagueId, [annsTeam], LIVE_DRAFT_ROUNDS);
     await holdSquad(t, leagueId, annsTeam, drafted);
@@ -138,12 +138,12 @@ test("a slot left by a man who has gone stays empty and the manager's formation 
   // A 4-3-3 saved, its men given positions its cells take.
   const { cells } = presetNamed("4-3-3");
   const plays: Record<string, Position[]> = { goalkeeper: ["GK"], defence: ["CB", "FB"], midfield: ["CM", "WM"], attackingMidfield: ["W", "WM"], attack: ["ST"] };
-  const starters = cells.map((cell, index) => ({ playerCode: STARTERS[index], ...cell }));
-  const [keeper, midfielder] = ["goalkeeper", "midfield"].map((area) => starters.find((starter) => starter.area === area)!.playerCode);
+  const starters = cells.map((cell, index) => ({ playerId: STARTERS[index], ...cell }));
+  const [keeper, midfielder] = ["goalkeeper", "midfield"].map((area) => starters.find((starter) => starter.area === area)!.playerId);
   await holdSquad(t, leagueId, annsTeam);
   await t.run(async (ctx) => {
-    for (const { playerCode, area } of starters) {
-      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", playerCode)).unique())!;
+    for (const { playerId, area } of starters) {
+      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", playerId)).unique())!;
       await ctx.db.patch("playerPositions", row._id, { set: plays[area] });
     }
   });

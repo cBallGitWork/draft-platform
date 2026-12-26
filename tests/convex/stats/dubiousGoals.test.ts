@@ -47,13 +47,13 @@ beforeEach(async () => {
 const atFullTime = (change?: (raw: RawFixture) => void) => tickReads(t, FULL_TIME, fullTimeRead(change));
 /** The admin settles a goal, and what that asks for at once. */
 async function settles(eventId: number, assisterId: number | null) {
-  await (await actingAs(t, ADMIN)).mutation(settle, { fixtureCode: HULL_EVERTON, eventId, assisterId });
+  await (await actingAs(t, ADMIN)).mutation(settle, { fixtureId: HULL_EVERTON, eventId, assisterId });
   await elapse(t, 0);
 }
 const goalsWaiting = async () => (await (await actingAs(t, ADMIN)).query(waiting, {})).goals;
 const waitingIds = async () => (await goalsWaiting()).map(({ eventId }) => eventId);
-const assistsOf = async (playerCode: number) =>
-  (await t.run((ctx) => ctx.db.query("playerMatchStats").collect())).find((row) => row.playerCode === playerCode)?.stats.assists ?? 0;
+const assistsOf = async (playerId: number) =>
+  (await t.run((ctx) => ctx.db.query("playerMatchStats").collect())).find((row) => row.playerId === playerId)?.stats.assists ?? 0;
 const pointsIn = async (of: ScoresLeague) => (await readTable(of))!.results.find((each) => each.gameweek === GAMEWEEK)!.teams[0].points!;
 const lineOf = async (eventId: number) =>
   (await t.run((ctx) => ctx.db.query("commentaryChunks").collect())).flatMap(({ lines }) => lines).find(({ sourceId }) => sourceId === eventId);
@@ -113,14 +113,14 @@ test("S24.18: the goal's line says under review, then the man and why, or that t
   await settles(HEADER, TZOLAKIS);
   expect(await lineOf(HEADER)).toMatchObject({
     text: "45+1' GOAL Kyogo Furuhashi, assist Kasper Schmeichel (after review)",
-    playerCodes: [HULL_SCORER, TZOLAKIS],
+    playerIds: [HULL_SCORER, TZOLAKIS],
     ruled: { underReview: false, reason: "after review" },
   });
 });
 
 test("S24.18: the match page's scorers say how each goal's assist stands, naming nobody while it is under review", async () => {
   await atFullTime();
-  const scorers = async () => (await (await actingAs(t, ANN)).query(api.match.matchPage.ofMatch, { leagueId: league.leagueId, fixtureCode: HULL_EVERTON }))!.scorers.home;
+  const scorers = async () => (await (await actingAs(t, ANN)).query(api.match.matchPage.ofMatch, { leagueId: league.leagueId, fixtureId: HULL_EVERTON }))!.scorers.home;
   expect((await scorers()).map(({ assist }) => assist)).toEqual(Array(2).fill({ underReview: true, assister: null, reason: null }));
   await settles(REBOUND, null);
   expect((await scorers())[0]!.assist).toEqual({ underReview: false, assister: null, reason: "after review" });
@@ -130,8 +130,8 @@ test("S24.18: the match page's scorers say how each goal's assist stands, naming
 
 test("S24.18: his card says how the assist of each of his goals the site ruled stands, and nothing of another man's", async () => {
   await atFullTime();
-  const goalsOf = async (playerCode: number, email = ANN) =>
-    (await actingAs(t, email)).query(ruledGoalsOf, { leagueId: league.leagueId, playerCode, fixtureCode: HULL_EVERTON });
+  const goalsOf = async (playerId: number, email = ANN) =>
+    (await actingAs(t, email)).query(ruledGoalsOf, { leagueId: league.leagueId, playerId, fixtureId: HULL_EVERTON });
   const underReview = { underReview: true, assister: null, reason: null };
   expect(await goalsOf(HULL_SCORER)).toEqual([
     { minute: "12'", assist: underReview },
@@ -228,7 +228,7 @@ test("S05.54, S16.5: each league's gameweek goes final once, after the lock, and
   const finalAt = async () => (await rowsOf("gameweekStarts")).filter((row) => row.finalAt !== undefined).map((row) => [row.gameweek, row.finalAt]);
   expect(await finalAt()).toEqual([[GAMEWEEK, FULL_TIME + 2 * HOUR_MS]]);
 
-  await t.mutation(lock, { fixtureCode: HULL_EVERTON });
+  await t.mutation(lock, { fixtureId: HULL_EVERTON });
   await clockRunsTo(t, FULL_TIME + 4 * HOUR_MS);
   expect(await rowsOf("finalScores")).toEqual(stored);
   expect(await annsResults()).toBe(2);
@@ -287,7 +287,7 @@ test("S24.2: Sportmonks' own assist, coming after the admin's answer, is the one
 test("S24.17: settling leaves a commissioner's override of the man's points as he set it, before the lock and after", async () => {
   await atFullTime();
   const override = async (points: number) => {
-    await (await actingAs(t, COMMISSIONER)).mutation(api.table.pointsOverrides.override, { leagueId: league.leagueId, fixtureCode: HULL_EVERTON, playerCode: BELLOUMI, points, reason: "Agreed" });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.table.pointsOverrides.override, { leagueId: league.leagueId, fixtureId: HULL_EVERTON, playerId: BELLOUMI, points, reason: "Agreed" });
     await elapse(t, 0);
   };
   await override(20);
@@ -304,17 +304,17 @@ test("S24.17: settling leaves a commissioner's override of the man's points as h
 
 /** The men's records as a read already under way would write them. */
 const recordsAsRead = async () =>
-  (await rowsOf("playerMatchStats")).map(({ playerCode, fixtureCode, started, played, arrived, stats, clubCode }) => ({ playerCode, fixtureCode, started, played, arrived, stats, clubCode }));
+  (await rowsOf("playerMatchStats")).map(({ playerId, fixtureId, started, played, arrived, stats, clubId }) => ({ playerId, fixtureId, started, played, arrived, stats, clubId }));
 
 test("S24.16: after full time his answer moves the man's season assists too, and a read already under way can't put them back", async () => {
-  const seasonAssists = async () => (await rowsOf("playerSeasonStats")).find(({ playerCode }) => playerCode === BELLOUMI)?.stats.assists ?? 0;
+  const seasonAssists = async () => (await rowsOf("playerSeasonStats")).find(({ playerId }) => playerId === BELLOUMI)?.stats.assists ?? 0;
   await atFullTime();
   expect(await seasonAssists()).toBe(1);
   const older = await recordsAsRead();
   vi.setSystemTime(FULL_TIME + 2_000);
   await settles(REBOUND, null);
   expect(await seasonAssists()).toBe(0);
-  await t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: FULL_TIME, records: older });
+  await t.mutation(internal.stats.matchStats.upsertMatch, { fixtureId: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: FULL_TIME, records: older });
   expect([await assistsOf(BELLOUMI), await seasonAssists()]).toEqual([0, 0]);
 });
 
@@ -325,7 +325,7 @@ test("S24.16: a goal is settled while the match is still on, and a read already 
   vi.setSystemTime(LEAGUE_LIVE_READ + 2_000);
   await settles(REBOUND, null);
   expect(await assistsOf(BELLOUMI)).toBe(0);
-  await t.mutation(internal.stats.liveStats.upsertLive, { fixtureCode: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: LEAGUE_LIVE_READ, minute: 67, records: older });
+  await t.mutation(internal.stats.liveStats.upsertLive, { fixtureId: HULL_EVERTON, competition: PREMIER_LEAGUE, readAt: LEAGUE_LIVE_READ, minute: 67, records: older });
   expect(await assistsOf(BELLOUMI)).toBe(0);
   await tickReads(t, LEAGUE_LIVE_READ + MINUTE_MS, liveRead());
   expect(await assistsOf(BELLOUMI)).toBe(0);
@@ -338,7 +338,7 @@ test("S24.19, S24.21, S24.29: the list gives each goal waiting, with its men, th
   const scorer = { playerId: HULL_SCORER, name: "Kyogo Furuhashi", number: 8 };
   const belloumi = { playerId: BELLOUMI, name: "Luke McCowan", number: 14 };
   expect(first).toMatchObject({
-    fixtureCode: HULL_EVERTON,
+    fixtureId: HULL_EVERTON,
     eventId: REBOUND,
     competition: PREMIER_LEAGUE_TITLE,
     competitionId: PREMIER_LEAGUE,
@@ -387,7 +387,7 @@ test("S20.39: another competition's goal waits and is settled as the Premier Lea
 
 test("S05.7: a match marked abandoned holds no goal for the admin", async () => {
   await tickReads(t, LEAGUE_LIVE_READ, liveRead());
-  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+  await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureId: HULL_EVERTON });
   expect(await waitingIds()).toEqual([]);
   await expectRefused(settles(REBOUND, null), dubiousGoalRefusals.closed);
 });

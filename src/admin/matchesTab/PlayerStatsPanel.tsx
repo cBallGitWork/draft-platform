@@ -27,16 +27,16 @@ const textOf = (figure: number | null) => (figure === null ? "" : String(figure)
 
 const classOf = (column: "stat" | "figure" | "take" | "yours") => cellClassOf(column === "stat");
 
-export function PlayerStatsPanel({ seam, fixtureCode, playerCode, name, club }: { seam: AdminSeam; fixtureCode: number; playerCode: number; name: string; club: string }) {
-  const figures = seam.usePlayerMatchStats(fixtureCode, playerCode);
+export function PlayerStatsPanel({ seam, fixtureId, playerId, name, club }: { seam: AdminSeam; fixtureId: number; playerId: number; name: string; club: string }) {
+  const figures = seam.usePlayerMatchStats(fixtureId, playerId);
   return (
     <Panel title={name} aside={<span className="text-soft">{club}</span>}>
-      {figures === undefined ? <Loading className="p-3">{loadingWords}</Loading> : <Stats seam={seam} fixtureCode={fixtureCode} playerCode={playerCode} name={name} figures={figures} />}
+      {figures === undefined ? <Loading className="p-3">{loadingWords}</Loading> : <Stats seam={seam} fixtureId={fixtureId} playerId={playerId} name={name} figures={figures} />}
     </Panel>
   );
 }
 
-function Stats({ seam, fixtureCode, playerCode, name, figures }: { seam: AdminSeam; fixtureCode: number; playerCode: number; name: string; figures: PlayerMatchStats }) {
+function Stats({ seam, fixtureId, playerId, name, figures }: { seam: AdminSeam; fixtureId: number; playerId: number; name: string; figures: PlayerMatchStats }) {
   const change = useChange();
   /** What he has typed, by stat, and the stats he added a row for. */
   const [typed, setTyped] = useState<Record<string, string>>({});
@@ -51,7 +51,7 @@ function Stats({ seam, fixtureCode, playerCode, name, figures }: { seam: AdminSe
   async function save() {
     for (const { stat } of changed) {
       const text = typed[stat].trim();
-      const refused = text === "" ? await seam.clearMatchStat(fixtureCode, playerCode, stat) : await seam.setMatchStat(fixtureCode, playerCode, stat, Number(text));
+      const refused = text === "" ? await seam.clearMatchStat(fixtureId, playerId, stat) : await seam.setMatchStat(fixtureId, playerId, stat, Number(text));
       if (refused !== null) return refused;
     }
     return null;
@@ -64,7 +64,7 @@ function Stats({ seam, fixtureCode, playerCode, name, figures }: { seam: AdminSe
   }
   /** Sportmonks' figure taken in one press: his is cleared (S07.17). */
   function take(stat: string) {
-    void change.run(() => seam.clearMatchStat(fixtureCode, playerCode, stat)).then((made) => {
+    void change.run(() => seam.clearMatchStat(fixtureId, playerId, stat)).then((made) => {
       if (made) setTyped(({ [stat]: _taken, ...rest }) => rest);
     });
   }

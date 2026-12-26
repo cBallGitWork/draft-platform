@@ -29,7 +29,7 @@ import { HOUR_MS, MINUTE_MS } from "../../convex/shared/time.ts";
 import { DEADLINE_BEFORE_KICKOFF_MS, FAKE_PATH, RECORDED_GAMEWEEK, shiftTimes, startFakeWorld } from "../../scripts/fake-world.mjs";
 import { MATCH, recordedMatch } from "../support/recorded/gw6.payloads.ts";
 import { SHEET } from "../support/recorded/positions.payloads.ts";
-import { FIXTURE_CODE, recordedSeason } from "../support/recorded/season.payloads.ts";
+import { FIXTURE_ID, recordedSeason } from "../support/recorded/season.payloads.ts";
 import { linkIn, newestMatch } from "../../scripts/sign-in-inbox.mjs";
 
 // Arsenal v Leeds, gameweek 6's first kickoff in the recording.
@@ -109,7 +109,7 @@ test("S20.17, S03.13: the squads hold enough men in each area for a seeded leagu
 
 test("S20.17: a line-ups read answers with the matches asked for that are recorded whole, and misses nothing", async () => {
   await started();
-  const unrecorded = FIXTURE_CODE.arsenalVCoventry;
+  const unrecorded = FIXTURE_ID.arsenalVCoventry;
   const { status, body } = await read(lineupsUrl([unrecorded, HULL_EVERTON, SHEET.newcastleOct]));
   expect(status).toBe(200);
   expect(body.data.map(({ id }) => id)).toEqual([HULL_EVERTON, SHEET.newcastleOct]);

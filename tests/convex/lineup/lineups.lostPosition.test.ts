@@ -19,8 +19,8 @@ import { BENCH_POSITION, FOUR_FOUR_TWO, holdSquad, nameOf, NEXT, passNextDeadlin
 const STRIKER = STARTERS[9];
 const OTHER_STRIKER = STARTERS[10];
 /** A midfielder the first bench player, a CM, can stand in for. */
-const OUT_MIDFIELDER = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerCode;
-const strikerAt = FOUR_FOUR_TWO.starters.find(({ playerCode }) => playerCode === STRIKER)!;
+const OUT_MIDFIELDER = FOUR_FOUR_TWO.starters.find(({ area }) => area === "midfield")!.playerId;
+const strikerAt = FOUR_FOUR_TWO.starters.find(({ playerId }) => playerId === STRIKER)!;
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -40,13 +40,13 @@ const save = async (lineup: Lineup) => (await actingAs(t, ANN)).mutation(api.lin
 const SWAPPED: Lineup = {
   ...FOUR_FOUR_TWO,
   starters: FOUR_FOUR_TWO.starters.map((starter) => {
-    const other = FOUR_FOUR_TWO.starters.find(({ playerCode }) => playerCode === (starter.playerCode === STRIKER ? OTHER_STRIKER : starter.playerCode === OTHER_STRIKER ? STRIKER : 0));
+    const other = FOUR_FOUR_TWO.starters.find(({ playerId }) => playerId === (starter.playerId === STRIKER ? OTHER_STRIKER : starter.playerId === OTHER_STRIKER ? STRIKER : 0));
     return other === undefined ? starter : { ...starter, area: other.area, lane: other.lane };
   }),
 };
 const outOfPosition = (lineup: Lineup) => {
-  const { area, lane } = lineup.starters.find(({ playerCode }) => playerCode === STRIKER)!;
-  return problemWords({ kind: "outsideHisAreas", playerCode: STRIKER, area: area as Area, lane: lane as Lane, positions: [BENCH_POSITION] }, nameOf);
+  const { area, lane } = lineup.starters.find(({ playerId }) => playerId === STRIKER)!;
+  return problemWords({ kind: "outsideHisAreas", playerId: STRIKER, area: area as Area, lane: lane as Lane, positions: [BENCH_POSITION] }, nameOf);
 };
 /** Runs the jobs due now, the auto team's among them. */
 const runDue = async () => {
@@ -62,7 +62,7 @@ describe("a starter who lost a position, left where he stands", () => {
     expect(await save(FOUR_FOUR_TWO)).toBe(NEXT);
 
     const row = await rowFor(NEXT);
-    expect(row?.starters.find(({ playerCode }) => playerCode === STRIKER)).toMatchObject({ area: strikerAt.area, lane: strikerAt.lane });
+    expect(row?.starters.find(({ playerId }) => playerId === STRIKER)).toMatchObject({ area: strikerAt.area, lane: strikerAt.lane });
     expect(row?.keptOutOfPosition).toEqual([STRIKER]);
   });
 
@@ -86,7 +86,7 @@ describe("a starter who lost a position, left where he stands", () => {
     // A 4-5-1, the striker dropped into centre midfield, which his CM plays.
     const dropped: Lineup = {
       ...FOUR_FOUR_TWO,
-      starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerCode === STRIKER ? { playerCode: STRIKER, area: "midfield", lane: "centre" } : starter)),
+      starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerId === STRIKER ? { playerId: STRIKER, area: "midfield", lane: "centre" } : starter)),
     };
     expect(await save(dropped)).toBe(NEXT + 1);
     expect((await rowFor(NEXT + 1))?.keptOutOfPosition).toBeUndefined();
@@ -107,7 +107,7 @@ describe("a starter who lost a position, left where he stands", () => {
     await t.run((ctx) => recordPassedDeadlines(ctx));
     await runDue();
     const autoRow = await rowFor(NEXT + 1);
-    expect(autoRow?.starters.map(({ playerCode }) => playerCode)).not.toContain(OUT_MIDFIELDER);
+    expect(autoRow?.starters.map(({ playerId }) => playerId)).not.toContain(OUT_MIDFIELDER);
     expect(autoRow?.keptOutOfPosition).toEqual([STRIKER]);
 
     await expectRefused(save(FOUR_FOUR_TWO), outOfPosition(FOUR_FOUR_TWO));
@@ -123,13 +123,13 @@ describe("a starter who lost a position, left where he stands", () => {
       const row = (await ctx.db.query("playerPositions").collect()).find(({ code }) => code === STRIKER)!;
       await ctx.db.patch("playerPositions", row._id, { set: [], approved: [], starts: [], removed: ["ST", BENCH_POSITION] });
     });
-    const words = problemWords({ kind: "outsideHisAreas", playerCode: STRIKER, area: strikerAt.area as Area, lane: strikerAt.lane as Lane, positions: [] }, nameOf);
+    const words = problemWords({ kind: "outsideHisAreas", playerId: STRIKER, area: strikerAt.area as Area, lane: strikerAt.lane as Lane, positions: [] }, nameOf);
     await expectRefused(save(FOUR_FOUR_TWO), words);
 
     // Benched for the first bench player, a CM, who stands in centre midfield's free cell: a 4-5-1.
     const [sub, ...rest] = FOUR_FOUR_TWO.bench;
     const benched: Lineup = {
-      starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerCode === STRIKER ? { playerCode: sub, area: "midfield", lane: "centre" } : starter)),
+      starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerId === STRIKER ? { playerId: sub, area: "midfield", lane: "centre" } : starter)),
       bench: [STRIKER, ...rest],
     };
     expect(await save(benched)).toBe(NEXT);

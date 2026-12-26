@@ -55,7 +55,7 @@ describe("a manager's claims", () => {
     // Ann's team holds one short of the ceiling.
     await w.t.run(async (ctx) => {
       for (let rank = 0; rank < CLAIMS_PER_TEAM_MOST - 1; rank++) {
-        await ctx.db.insert("waiverClaims", { leagueId: w.leagueId, teamId: w.annsTeam, playerCode: SAKA, dropCode: 900_000 + rank, rank, by: ANN });
+        await ctx.db.insert("waiverClaims", { leagueId: w.leagueId, teamId: w.annsTeam, playerId: SAKA, dropCode: 900_000 + rank, rank, by: ANN });
       }
     });
     const palmerClaim = await w.claim(ANN, PALMER);
@@ -95,12 +95,12 @@ describe("a manager's claims", () => {
     const ann = await actingAs(w.t, ANN);
     const leagueId = w.leagueId;
     await ann.mutation(api.waivers.waiverClaims.rank, { leagueId, claimIds: [palmerClaim, sakaClaim] });
-    expect((await w.pending(ANN)).map(({ claim }) => claim.playerCode)).toEqual([PALMER, SAKA]);
+    expect((await w.pending(ANN)).map(({ claim }) => claim.playerId)).toEqual([PALMER, SAKA]);
     await expectRefused(ann.mutation(api.waivers.waiverClaims.rank, { leagueId, claimIds: [palmerClaim] }), claimRefusals.claimsChanged);
     await expectRefused((await actingAs(w.t, BOB)).mutation(api.waivers.waiverClaims.withdraw, { leagueId, claimId: sakaClaim }), claimRefusals.notYours);
 
     await ann.mutation(api.waivers.waiverClaims.withdraw, { leagueId, claimId: palmerClaim });
-    expect((await w.pending(ANN)).map(({ claim }) => claim.playerCode)).toEqual([SAKA]);
+    expect((await w.pending(ANN)).map(({ claim }) => claim.playerId)).toEqual([SAKA]);
   });
 
   test("change who they drop, keeping their rank (Craig, 6 Nov 2026, on #1200), by their manager alone", async () => {
@@ -111,7 +111,7 @@ describe("a manager's claims", () => {
     const changeDrop = (dropCode: number | null, by = ann) => by.mutation(api.waivers.waiverClaims.changeDrop, { leagueId: w.leagueId, claimId: sakaClaim, dropCode });
     await changeDrop(ANNS_SECOND_DROP);
 
-    expect((await w.pending(ANN)).map(({ claim, drop }) => [claim.playerCode, drop?.playerCode])).toEqual([
+    expect((await w.pending(ANN)).map(({ claim, drop }) => [claim.playerId, drop?.playerId])).toEqual([
       [SAKA, ANNS_SECOND_DROP],
       [PALMER, ANNS_FIRST_DROP],
     ]);
@@ -188,8 +188,8 @@ describe("a manager's claims", () => {
         teamId: w.annsTeam,
         teamName: teamNumbered(1),
         yours: true,
-        claim: expect.objectContaining({ playerCode: SAKA, playerName: nameOf(SAKA) }),
-        drop: expect.objectContaining({ playerCode: ANNS_FIRST_DROP, playerName: nameOf(ANNS_FIRST_DROP) }),
+        claim: expect.objectContaining({ playerId: SAKA, playerName: nameOf(SAKA) }),
+        drop: expect.objectContaining({ playerId: ANNS_FIRST_DROP, playerName: nameOf(ANNS_FIRST_DROP) }),
         run: { at: expect.any(Number), skippedIf: null },
       },
     ]);
@@ -243,9 +243,9 @@ describe("the lock", () => {
     await expectRefused(ann.mutation(api.waivers.waiverClaims.changeDrop, { leagueId, claimId: sakaClaim, dropCode: ANNS_SECOND_DROP }), claimRefusals.locked);
 
     await ann.mutation(api.waivers.waiverClaims.rank, { leagueId, claimIds: [palmerClaim, sakaClaim] });
-    expect((await w.pending(ANN)).map(({ claim }) => claim.playerCode)).toEqual([PALMER, SAKA]);
+    expect((await w.pending(ANN)).map(({ claim }) => claim.playerId)).toEqual([PALMER, SAKA]);
     await ann.mutation(api.waivers.waiverClaims.withdraw, { leagueId, claimId: palmerClaim });
-    expect((await w.pending(ANN)).map(({ claim }) => claim.playerCode)).toEqual([SAKA]);
+    expect((await w.pending(ANN)).map(({ claim }) => claim.playerId)).toEqual([SAKA]);
   });
 
   test("holds through a gameweek the league doesn't play, claims and the run alike (spec/13)", async () => {

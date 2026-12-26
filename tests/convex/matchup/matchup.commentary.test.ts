@@ -48,11 +48,11 @@ test("the commentary is the match's stored lines, the goal priced for its scorer
   // The kick-off line names both lineups' men in the match, the scorer among them.
   expect(commentary.lines[2].text).toMatch(/^KO HUL v EVE: /);
   expect(commentary.lines[2].text).toContain(scorer);
-  expect(commentary.lines[2].about).toEqual(expect.arrayContaining([HULL_SCORER, EVERTON_STARTERS[0].playerCode]));
+  expect(commentary.lines[2].about).toEqual(expect.arrayContaining([HULL_SCORER, EVERTON_STARTERS[0].playerId]));
   expect(commentary.lines[1].points).toBe(`+${MIDFIELD_GOAL}`);
   expect(commentary.lines[0].text).toMatch(/^FT HUL 1–2 EVE: /);
   expect(commentary.lines[0].text).toContain(`${scorer} ${scorerSlot.points}`);
-  const evertonKeeper = EVERTON_STARTERS[0].playerCode;
+  const evertonKeeper = EVERTON_STARTERS[0].playerId;
   expect(commentary.lines[0].text).toContain(`${await nameOf(league, evertonKeeper)} ${slotOf(opponent, evertonKeeper).points}`);
   // Phillips, Hull's unused keeper, didn't play, so isn't listed.
   expect(commentary.lines[0].text).not.toContain(await nameOf(league, PHILLIPS));
@@ -96,7 +96,7 @@ test("spec/10:94 a line naming a man on a lineup's bench shows his points in his
   const booked = storedLine(1, "80' YELLOW Bench", 80, "yellow card", [benchMan]); // one-home-ok: the feed's event type, not words on screen
   await holdLines(league, [booked]);
   const { commentary, team } = await annsScoredGame(league, GAMEWEEK);
-  expect(lineupOf(team).bench.map((slot) => slot.playerCode)).toContain(benchMan);
+  expect(lineupOf(team).bench.map((slot) => slot.playerId)).toContain(benchMan);
   const line = { key: `${HULL_EVERTON}:1`, text: booked.text, points: "−1", about: [benchMan], columns: ["−1", null] };
   expect(commentary).toEqual({ kind: "read", lines: [line], delayed: false });
   // Hull's score still counts only the men whose points count: the booking takes nothing off it.

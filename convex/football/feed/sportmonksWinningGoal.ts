@@ -21,9 +21,9 @@ export function answeredScorer<Goal extends { eventId: number; playerId: number 
 
 /** The match's goals in the order the score went, each with the admin's answer laid over it
  *  (`answeredScorer`). */
-export function goalsWithMoves(events: readonly SportmonksEvent[], fixtureCode: number, moves: readonly GoalAnswer[]) {
+export function goalsWithMoves(events: readonly SportmonksEvent[], fixtureId: number, moves: readonly GoalAnswer[]) {
   // As one still being played: the goals' own results give the score, all that is asked of them here.
-  const score = { fixtureCode, state: "live", homeGoals: null, awayGoals: null, minutes: null } as const;
+  const score = { fixtureId, state: "live", homeGoals: null, awayGoals: null, minutes: null } as const;
   return goalsOf({ score, events }).map((goal) => answeredScorer(goal, moves));
 }
 

@@ -23,7 +23,7 @@ export const NEXT = 9;
 export const [SAKA, RICE, PALMER] = [SAKA_ROW.code, RICE_ROW.code, PALMER_ROW.code];
 
 export const { lineup: FOUR_FOUR_TWO, positions: STARTER_POSITIONS } = filledLineup(presetNamed("4-4-2"));
-export const STARTERS = FOUR_FOUR_TWO.starters.map(({ playerCode }) => playerCode);
+export const STARTERS = FOUR_FOUR_TWO.starters.map(({ playerId }) => playerId);
 export const SQUAD = [...STARTERS, ...FOUR_FOUR_TWO.bench];
 /** The lineup with its bench reversed: another lineup of the same squad. */
 export const REVERSED_BENCH: Lineup = { ...FOUR_FOUR_TWO, bench: FOUR_FOUR_TWO.bench.toReversed() };
@@ -45,9 +45,9 @@ export const saved = (lineup: Lineup, fromGameweek: number | null) => ({
 /** The position of every player who starts in no slot. */
 export const BENCH_POSITION: Position = "CM";
 /** The club every test player is at. */
-const CLUB_CODE = 1;
+const CLUB_ID = 1;
 /** That club's row, for a test reading the Tactics tab, which names each player's club. */
-export const SQUAD_CLUB = { code: CLUB_CODE, name: "Arsenal", shortName: "ARS" };
+export const SQUAD_CLUB = { code: CLUB_ID, name: "Arsenal", shortName: "ARS" };
 /** Each test player is named for his code. */
 export const nameOf = (code: number) => `Player ${code}`;
 
@@ -56,7 +56,7 @@ export const holdPlayers = (t: TestConvex, codes: readonly number[]) =>
   t.run((ctx) =>
     insertPlayers(
       ctx,
-      codes.map((code) => ({ code, name: nameOf(code), fullName: nameOf(code), clubCode: CLUB_CODE, positions: [...(STARTER_POSITIONS.get(code) ?? [BENCH_POSITION])] })),
+      codes.map((code) => ({ code, name: nameOf(code), fullName: nameOf(code), clubId: CLUB_ID, positions: [...(STARTER_POSITIONS.get(code) ?? [BENCH_POSITION])] })),
     ),
   );
 
@@ -74,7 +74,7 @@ export const holdSquad = async (
 ) => {
   await holdPlayers(t, codes);
   await t.run(async (ctx) => {
-    for (const playerCode of codes) await ctx.db.insert("squadPlayers", { leagueId, teamId, playerCode });
+    for (const playerId of codes) await ctx.db.insert("squadPlayers", { leagueId, teamId, playerId });
     if (!withoutLineup) await pickFirstLineupAgain(ctx, leagueId, teamId);
   });
 };
@@ -118,7 +118,7 @@ export const availabilityIs = (t: TestConvex, code: number, availability: Availa
 export const breakHistory = (t: TestConvex, leagueId: Id<"leagues">, teamId: Id<"teams">) =>
   t.run(async (ctx) => {
     const { name } = (await ctx.db.get("teams", teamId))!;
-    const event = { kind: "playerAssigned", playerCode: FREE_AGENT, playerName: nameOf(FREE_AGENT), teamId, teamName: name } as const;
+    const event = { kind: "playerAssigned", playerId: FREE_AGENT, playerName: nameOf(FREE_AGENT), teamId, teamName: name } as const;
     return ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: COMMISSIONER, event });
   });
 
@@ -139,8 +139,8 @@ export const squadMoves = async (t: TestConvex, leagueId: Id<"leagues">, email: 
     if (minuteApart) vi.setSystemTime(Date.now() + MINUTE_MS);
   };
   return {
-    assign: async (playerCode: number, teamId: Id<"teams">) => (later(), person.mutation(api.squads.squads.assign, { leagueId, playerCode, teamId })),
-    move: async (playerCode: number, teamId: Id<"teams">) => (later(), person.mutation(api.squads.squads.move, { leagueId, playerCode, teamId })),
-    release: async (playerCode: number) => (later(), person.mutation(api.squads.squads.release, { leagueId, playerCode })),
+    assign: async (playerId: number, teamId: Id<"teams">) => (later(), person.mutation(api.squads.squads.assign, { leagueId, playerId, teamId })),
+    move: async (playerId: number, teamId: Id<"teams">) => (later(), person.mutation(api.squads.squads.move, { leagueId, playerId, teamId })),
+    release: async (playerId: number) => (later(), person.mutation(api.squads.squads.release, { leagueId, playerId })),
   };
 };

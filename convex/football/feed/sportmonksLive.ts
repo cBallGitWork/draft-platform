@@ -45,7 +45,7 @@ type MatchOutcome = Infer<typeof sideMatchOutcome>;
 /** What the log says, before the error, when a tick fails whole. */
 export const SPORTMONKS_TICK_FAILED_LOG = "Sportmonks live tick failed";
 
-const liveMatch = v.object({ fixtureCode: v.number(), kickoff: v.number(), competition: v.number(), gameweek: v.union(v.number(), v.null()) });
+const liveMatch = v.object({ fixtureId: v.number(), kickoff: v.number(), competition: v.number(), gameweek: v.union(v.number(), v.null()) });
 type LiveMatch = Infer<typeof liveMatch>;
 
 /** What the tick reads at its start, in one query: the matches live, those whose team sheets are due
@@ -71,15 +71,15 @@ export async function sportmonksLiveMatches(ctx: QueryCtx, now: number): Promise
   for await (const { code, kickoff, droppedAt, competition, gameweek } of kickedOff) {
     if (droppedAt !== undefined || kickoff === null || competition === undefined || !on.has(competition)) continue;
     if (!(await stillPlaying(ctx, code)) && (await statsWhole(ctx, code))) continue;
-    found.push({ fixtureCode: code, kickoff, competition, gameweek });
+    found.push({ fixtureId: code, kickoff, competition, gameweek });
   }
   return found;
 }
 
 /** Whether the match's players' stats are written at full time with every man who played sent: a
  *  match whose full-time write failed has no status row, so it is read, and written, again. */
-async function statsWhole(ctx: QueryCtx, fixtureCode: number): Promise<boolean> {
-  const status = await statusOf(ctx, fixtureCode);
+async function statsWhole(ctx: QueryCtx, fixtureId: number): Promise<boolean> {
+  const status = await statusOf(ctx, fixtureId);
   return status !== null && status.state !== "provisional";
 }
 
@@ -88,7 +88,7 @@ export const live = internalQuery({
   returns: liveNow,
   handler: async (ctx, { now }) => ({
     matches: await sportmonksLiveMatches(ctx, now),
-    sheets: (await dueSheetsAt(ctx, now)).map(({ fixtureCode }) => fixtureCode),
+    sheets: (await dueSheetsAt(ctx, now)).map(({ fixtureId }) => fixtureId),
     liveScoresHeld: await anyLiveScores(ctx),
   }),
 });
@@ -153,7 +153,7 @@ async function tickCompetition(
   on: LiveMatch[],
   ranAt: number,
 ): Promise<{ outcome: Infer<typeof sideRunFields.outcome> } & SideMatches> {
-  const live = on.map(({ fixtureCode }) => fixtureCode);
+  const live = on.map(({ fixtureId }) => fixtureId);
   const matches: MatchOutcome[] = [];
   const thresholdSteps: SideMatchOutcome[] = [];
   const teamStats: SideMatchOutcome[] = [];
@@ -163,10 +163,10 @@ async function tickCompetition(
     for (let start = 0; start < live.length; start += MULTI_FIXTURES_MAX) {
       const codes = live.slice(start, start + MULTI_FIXTURES_MAX);
       const { data } = await getData<RawFixture[]>(liveFixturesUrl(codes), token);
-      for (const fixtureCode of codes) {
-        const written = await writeLiveMatch(ctx, competition, fixtureCode, data, ranAt);
+      for (const fixtureId of codes) {
+        const written = await writeLiveMatch(ctx, competition, fixtureId, data, ranAt);
         matches.push(written.outcome);
-        if (written.stored) stored.add(fixtureCode);
+        if (written.stored) stored.add(fixtureId);
         if (written.thresholdSteps !== null) thresholdSteps.push(written.thresholdSteps);
         if (written.teamStats !== null) teamStats.push(written.teamStats);
       }
@@ -176,11 +176,11 @@ async function tickCompetition(
   } catch (error: unknown) {
     outcome = { ok: false, error: logFailure(SPORTMONKS_TICK_FAILED_LOG, error) };
   }
-  const written = new Set(matches.filter((match) => match.ok).map(({ fixtureCode }) => fixtureCode));
-  const unwritten = live.filter((fixtureCode) => !written.has(fixtureCode));
+  const written = new Set(matches.filter((match) => match.ok).map(({ fixtureId }) => fixtureId));
+  const unwritten = live.filter((fixtureId) => !written.has(fixtureId));
   if (unwritten.length > 0) await delayLivePoints(ctx, unwritten, ranAt);
   // A match whose players' stats alone failed has its commentary, written before them.
-  const unread = live.filter((fixtureCode) => !stored.has(fixtureCode));
+  const unread = live.filter((fixtureId) => !stored.has(fixtureId));
   if (inPremierLeague({ competition })) await delayCommentary(ctx, unread, MATCH_NOT_READ, ranAt);
   return { outcome, thresholdSteps, teamStats };
 }
@@ -195,18 +195,18 @@ type MatchWritten = { outcome: MatchOutcome; stored: boolean; teamStats: SideMat
 
 /** One match from a live read, written; a match the read left out, or one it couldn't map, is
  *  that match's failure on the row, and the rest go on. */
-async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: number, read: RawFixture[], readAt: number): Promise<MatchWritten> {
+async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureId: number, read: RawFixture[], readAt: number): Promise<MatchWritten> {
   let stored = false;
   let teamStats: SideMatchOutcome | null = null;
   try {
-    const { score, records, teamStats: teamStatsRead } = await storeMatch(ctx, competition, fixtureCode, read, readAt);
+    const { score, records, teamStats: teamStatsRead } = await storeMatch(ctx, competition, fixtureId, read, readAt);
     stored = true;
     teamStats = teamStatsRead;
-    if (records === null) return { outcome: { fixtureCode, ok: true }, stored, teamStats, thresholdSteps: null };
+    if (records === null) return { outcome: { fixtureId, ok: true }, stored, teamStats, thresholdSteps: null };
     const thresholdSteps = await onPlayerStats(() => writePlayerStats(ctx, { competition, score, records: records(), readAt }));
-    return { outcome: { fixtureCode, ok: true }, stored, teamStats, thresholdSteps };
+    return { outcome: { fixtureId, ok: true }, stored, teamStats, thresholdSteps };
   } catch (error: unknown) {
-    return { outcome: { fixtureCode, ok: false, error: errorMessage(error) }, stored, teamStats, thresholdSteps: null };
+    return { outcome: { fixtureId, ok: false, error: errorMessage(error) }, stored, teamStats, thresholdSteps: null };
   }
 }
 
@@ -229,13 +229,13 @@ export const writeMatch = internalMutation({
   returns: v.array(ruledAssist),
   handler: async (ctx, { competition, score, men, events, ruledAssists: ruledNow, commentary, said = [], readAt }) => {
     await upsertScore(ctx, { ...score, readBy: "live", competition, readAt });
-    const { fixtureCode } = score;
+    const { fixtureId } = score;
     const held = await ctx.db
       .query("sportmonksMatches")
-      .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
+      .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
       .unique();
-    const ruledAssists = await ruleGoals(ctx, { fixtureCode, competition, men, events, ruledNow, commentary, said, readAt }, held?.ruledAssists ?? []);
-    const row = { fixtureCode, men, events, ruledAssists, readAt };
+    const ruledAssists = await ruleGoals(ctx, { fixtureId, competition, men, events, ruledNow, commentary, said, readAt }, held?.ruledAssists ?? []);
+    const row = { fixtureId, men, events, ruledAssists, readAt };
     if (held === null) await ctx.db.insert("sportmonksMatches", row);
     else if (!sameValue({ men: held.men, events: held.events, ruledAssists: held.ruledAssists }, { men, events, ruledAssists })) {
       await ctx.db.replace("sportmonksMatches", held._id, row);

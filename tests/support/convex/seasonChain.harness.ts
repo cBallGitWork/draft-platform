@@ -40,11 +40,11 @@ const RETURN_KICKOFF = KICKOFF + WEEK_MS;
 /** The Wednesday after gameweek 6, 18:00 UK time: the first waiver run by the league's default. */
 const WEDNESDAY_RUN = Date.parse("2026-10-14T17:00:00Z");
 /** Each manager's squad, in the order he drafts it: his eleven as the mini beta assigns it. */
-const PICKS = new Map([ANN, BOB, CAT, DAN].map((email) => [email, ELEVENS[email].map(({ playerCode }) => playerCode)]));
+const PICKS = new Map([ANN, BOB, CAT, DAN].map((email) => [email, ELEVENS[email].map(({ playerId }) => playerId)]));
 
 /** The team's squad, by code. */
 export const heldSquad = (t: TestConvex, teamId: Id<"teams">) =>
-  t.run(async (ctx) => (await ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", teamId)).collect()).map(({ playerCode }) => playerCode));
+  t.run(async (ctx) => (await ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", teamId)).collect()).map(({ playerId }) => playerId));
 const teamLineups = (t: TestConvex, teamId: Id<"teams">) => t.run(async (ctx) => (await ctx.db.query("lineups").collect()).filter((row) => row.teamId === teamId));
 const storedIn = async (t: TestConvex, gameweek: number, emailOf: Map<Id<"teams">, string>) =>
   new Map((await t.run((ctx) => ctx.db.query("finalScores").collect())).filter((row) => row.gameweek === gameweek).map((row) => [emailOf.get(row.teamId)!, row.points]));
@@ -56,7 +56,7 @@ export const firstRulesDeadline =(kickoff: number) => kickoff - FIRST_RULES.dead
  *  with no `kickoff`, postponed there. */
 export const holdHullEverton = (t: TestConvex, gameweek: number, code: number, kickoff: number | null) =>
   t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code, gameweek, homeClubCode: HULL, awayClubCode: EVERTON, kickoff });
+    await ctx.db.insert("fixtures", { code, gameweek, homeClubId: HULL, awayClubId: EVERTON, kickoff });
     await keepGameweekKickoffs(ctx, [gameweek]);
   });
 
@@ -65,9 +65,9 @@ export const holdHullEverton = (t: TestConvex, gameweek: number, code: number, k
 export async function playedAndLocked(t: TestConvex, code: number, kickoff: number) {
   const fullTime = kickoff + 2 * HOUR_MS;
   await clockRunsTo(t, fullTime);
-  const records = mergedHullEverton().map((record) => ({ ...record, fixtureCode: code }));
-  await t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode: code, competition: PREMIER_LEAGUE, readAt: fullTime, records });
-  const score = { fixtureCode: code, state: "fullTime" as const, homeGoals: 2, awayGoals: 2, minutes: 90 };
+  const records = mergedHullEverton().map((record) => ({ ...record, fixtureId: code }));
+  await t.mutation(internal.stats.matchStats.upsertMatch, { fixtureId: code, competition: PREMIER_LEAGUE, readAt: fullTime, records });
+  const score = { fixtureId: code, state: "fullTime" as const, homeGoals: 2, awayGoals: 2, minutes: 90 };
   await t.mutation(internal.football.matches.matchScores.upsertScores, { readBy: "live", competition: PREMIER_LEAGUE, readAt: fullTime, reads: [score] });
   await clockRunsTo(t, fullTime + HOUR_MS + MINUTE_MS);
   return records;
@@ -86,7 +86,7 @@ export async function chainToGameweekSeven() {
   const emailOf = new Map(teamIds.map((teamId, index) => [teamId, managers[index]]));
   const admin = await actingAs(t, ADMIN);
   for (const starter of Object.values(ELEVENS).flat()) {
-    await admin.mutation(api.positions.playerPositions.setPosition, { code: starter.playerCode, position: positionOfSlot(starter) });
+    await admin.mutation(api.positions.playerPositions.setPosition, { code: starter.playerId, position: positionOfSlot(starter) });
   }
 
   // The draft, run to its end: each manager picks his eleven when the room puts him on the clock.
@@ -107,7 +107,7 @@ export async function chainToGameweekSeven() {
     const [first] = await teamLineups(t, teamId);
     expect(first).toMatchObject({ fromGameweek: FIRST_GAMEWEEK });
     expect(first.firstLineup).toBeUndefined();
-    expect([...first.starters.map(({ playerCode }) => playerCode), ...first.bench].sort()).toEqual([...PICKS.get(emailOf.get(teamId)!)!].sort());
+    expect([...first.starters.map(({ playerId }) => playerId), ...first.bench].sort()).toEqual([...PICKS.get(emailOf.get(teamId)!)!].sort());
   }
 
   // Ann, Bob and Cat save their elevens. Dan switches the auto team on and plays no more; one of
@@ -116,17 +116,17 @@ export async function chainToGameweekSeven() {
   await (await actingAs(t, DAN)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: dansTeam, on: true });
   const [dansFirst] = await teamLineups(t, dansTeam);
   const ruledOut = dansFirst.starters.find(({ area }) => area === "midfield")!;
-  await admin.mutation(api.availability.availability.set, { code: ruledOut.playerCode, availability: "out" });
+  await admin.mutation(api.availability.availability.set, { code: ruledOut.playerId, availability: "out" });
 
   // The deadline (S03.3) passes and the football sync records it. The auto team keeps Dan's lineup
   // and swaps the man who is out for the first bench player who fits, from gameweek 6 (S09.3).
   expect((await seasonSyncAt(t, DEADLINE + MINUTE_MS, beforeKickoff())).outcome.ok).toBe(true);
   await clockRunsTo(t, Date.now());
   const dansSix = (await teamLineups(t, dansTeam)).find((row) => row.fromGameweek === GAMEWEEK)!;
-  const startersOf = (row: typeof dansFirst) => row.starters.map(({ playerCode }) => playerCode).sort();
-  const swapped = startersOf(dansFirst).map((code) => (code === ruledOut.playerCode ? dansFirst.bench[0] : code)).sort();
+  const startersOf = (row: typeof dansFirst) => row.starters.map(({ playerId }) => playerId).sort();
+  const swapped = startersOf(dansFirst).map((code) => (code === ruledOut.playerId ? dansFirst.bench[0] : code)).sort();
   expect(startersOf(dansSix)).toEqual(swapped);
-  expect(dansSix.bench).toContain(ruledOut.playerCode);
+  expect(dansSix.bench).toContain(ruledOut.playerId);
 
   // Gameweek 6 is played and read at full time; an hour on it locks (S07.2) and each team's score
   // is stored. Ann fields Hull and Bob Everton, as the whole-gameweek golden prices them.
@@ -163,20 +163,20 @@ export async function chainToGameweekSeven() {
   const bobsDrop = ELEVENS[BOB].find(({ area }) => area === "midfield")!;
   await dropPlayer(t, leagueId, CAT, BELLOUMI);
   vi.setSystemTime(Date.now() + MINUTE_MS);
-  await (await actingAs(t, BOB)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerCode: BELLOUMI, dropCode: bobsDrop.playerCode });
+  await (await actingAs(t, BOB)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: BELLOUMI, dropCode: bobsDrop.playerId });
   vi.setSystemTime(Date.now() + MINUTE_MS);
-  await (await actingAs(t, ANN)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerCode: BELLOUMI, dropCode: annsDrop.playerCode });
+  await (await actingAs(t, ANN)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: BELLOUMI, dropCode: annsDrop.playerId });
   vi.setSystemTime(WEDNESDAY_RUN);
   await t.mutation(internal.waivers.waiverRun.run, { leagueId, at: WEDNESDAY_RUN });
   expect(await heldSquad(t, annsTeam)).toContain(BELLOUMI);
-  expect(await heldSquad(t, annsTeam)).not.toContain(annsDrop.playerCode);
-  expect(await heldSquad(t, bobsTeam)).toContain(bobsDrop.playerCode);
+  expect(await heldSquad(t, annsTeam)).not.toContain(annsDrop.playerId);
+  expect(await heldSquad(t, bobsTeam)).toContain(bobsDrop.playerId);
   expect(await heldSquad(t, bobsTeam)).not.toContain(BELLOUMI);
   expect(await heldSquad(t, catsTeam)).not.toContain(BELLOUMI);
   expect((await lettersTo(t, BOB)).map(({ subject }) => subject)).toContain("Your bid for Belloumi failed");
 
   // Ann puts Belloumi in her dropped man's place from gameweek 7, the next not yet begun.
-  const annsSeven = ELEVENS[ANN].map((starter) => (starter.playerCode === annsDrop.playerCode ? { ...starter, playerCode: BELLOUMI } : starter));
+  const annsSeven = ELEVENS[ANN].map((starter) => (starter.playerId === annsDrop.playerId ? { ...starter, playerId: BELLOUMI } : starter));
   expect(await (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: { starters: annsSeven, bench: [] } })).toBe(NEXT_GAMEWEEK);
 
   // Gameweek 7: its deadline passes, the match is read at full time, and an hour on it locks. A
@@ -186,7 +186,7 @@ export async function chainToGameweekSeven() {
   await t.run((ctx) => recordPassedDeadlines(ctx));
   const records = await playedAndLocked(t, RETURN_MATCH, RETURN_KICKOFF);
 
-  const belloumi = records.find(({ playerCode }) => playerCode === BELLOUMI)!;
+  const belloumi = records.find(({ playerId }) => playerId === BELLOUMI)!;
   const hisPoints = inTenths(scoreMatch(belloumi.stats, FIRST_SCORING, annsDrop).total!);
   expect(hisPoints).toBeGreaterThan(0);
   const game = await annsScoredGame({ t, leagueId, annsTeam, bobsTeam }, NEXT_GAMEWEEK);

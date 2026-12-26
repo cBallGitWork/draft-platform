@@ -27,13 +27,13 @@ const KICKOFF = Date.parse("2026-08-15T14:00:00Z");
 const match = (gameweek: number, first = KICKOFF, droppedAt?: number) => ({
   code: first === KICKOFF ? gameweek : 100 + gameweek,
   gameweek,
-  homeClubCode: ARSENAL.code,
-  awayClubCode: CHELSEA.code,
+  homeClubId: ARSENAL.code,
+  awayClubId: CHELSEA.code,
   kickoff: first + (gameweek - 1) * WEEK_MS,
   ...(droppedAt === undefined ? {} : { droppedAt }),
 });
 /** A match read at full time. */
-const fullTime = (ctx: MutationCtx, fixtureCode: number) => insertLockedStatus(ctx, fixtureCode, KICKOFF);
+const fullTime = (ctx: MutationCtx, fixtureId: number) => insertLockedStatus(ctx, fixtureId, KICKOFF);
 /** Saka's stats in a gameweek: a goal in each from the third. */
 const sakaIn = (gameweek: number): Record<string, number> => (gameweek >= 3 ?{ minutes: 90, goals_scored: 1 } : { minutes: 90 });
 
@@ -95,7 +95,7 @@ const wholeSeason = () =>
     for (let gameweek = 1; gameweek <= PL_GAMEWEEKS; gameweek++) {
       for (let game = 0; game < 10; game++) {
         const code = gameweek * 100 + game;
-        const clubs = game === 0 ? {} : { homeClubCode: 500 + game, awayClubCode: 600 + game };
+        const clubs = game === 0 ? {} : { homeClubId: 500 + game, awayClubId: 600 + game };
         await ctx.db.insert("fixtures", { ...match(gameweek), code, ...clubs });
         await fullTime(ctx, code);
       }
@@ -121,7 +121,7 @@ test("a man who changed clubs in the last 6 gameweeks keeps his matches for the 
   await thisSeason();
   await t.run(async (ctx) => {
     const saka = (await ctx.db.query("players").collect()).find(({ code }) => code === SAKA.code)!;
-    await ctx.db.patch("players", saka._id, { clubCode: ARSENAL.code + 1000 });
+    await ctx.db.patch("players", saka._id, { clubId: ARSENAL.code + 1000 });
   });
   expect((await lastSixOf(SAKA.code)).output).toMatchObject([{ minutes: 540, goals_scored: 4 }]);
 });
@@ -139,7 +139,7 @@ test("his points over the period are his matches there at his main position, a l
   const lastFour = [3, 4, 5, 6].map((gameweek) => at(sakaIn(gameweek), "W"));
   expect((await rowOf("last4", SAKA.code)).points).toBe(inTenths(lastFour.reduce((sum, points) => sum + points, 0)));
   await t.run((ctx) =>
-    ctx.db.insert("pointsOverrides", { leagueId, gameweek: 6, fixtureCode: 6, playerCode: SAKA.code, points: 20, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF }),
+    ctx.db.insert("pointsOverrides", { leagueId, gameweek: 6, fixtureId: 6, playerId: SAKA.code, points: 20, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF }),
   );
   expect((await rowOf("last4", SAKA.code)).points).toBe(inTenths(lastFour.slice(0, 3).reduce((sum, points) => sum + points, 0) + 20));
 });
@@ -183,7 +183,7 @@ const LAST_FOUR_POINTS = inTenths(4 * at({ minutes: 90, goals_scored: 1 }, "W"))
 test("before the season's first match, they are last season's final gameweeks, under the site's set as it stands, with no override", async () => {
   await beforeTheSeason();
   await t.run((ctx) =>
-    ctx.db.insert("pointsOverrides", { leagueId, gameweek: 38, fixtureCode: 138, playerCode: SAKA.code, points: 20, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF }),
+    ctx.db.insert("pointsOverrides", { leagueId, gameweek: 38, fixtureId: 138, playerId: SAKA.code, points: 20, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF }),
   );
   expect((await listOver("last4")).periodGameweeks).toEqual([35, 36, 37, 38]);
   const saka = await rowOf("last4", SAKA.code);

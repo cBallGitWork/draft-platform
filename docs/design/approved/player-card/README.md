@@ -1,6 +1,6 @@
 # The player card
 
-Route: `/leagues/$leagueId/players/$playerCode`, checked on
+Route: `/leagues/$leagueId/players/$playerId`, checked on
 `/leagues/preview-pro-league/players/1?preview=manager`.
 
 ## The picture

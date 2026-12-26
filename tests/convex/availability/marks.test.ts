@@ -7,13 +7,13 @@ import { flagOf, markOf } from "../../../convex/shared/playerAvailability";
 import { syncWith } from "../../support/convex/seasonSync.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { freshConvex, type TestConvex } from "../../support/convex/test.harness";
-import { FIXTURE_CODE, matchIn, PLAYER_CODE, recordedOpening } from "../../support/recorded/season.payloads";
+import { FIXTURE_ID, matchIn, PLAYER_ID, recordedOpening } from "../../support/recorded/season.payloads";
 
 // The one mark a player carries (S05.57), split by reason (S05.59): read from the recorded season's
 // feed rows and fixtures, the admin's setting over the feed's. In the recorded gameweek Arsenal play
 // Coventry; Manchester City and Sessegnon's Fulham have no match.
 
-const { saka: SAKA, haaland: HAALAND, saliba: SALIBA, sessegnon: SESSEGNON } = PLAYER_CODE;
+const { saka: SAKA, haaland: HAALAND, saliba: SALIBA, sessegnon: SESSEGNON } = PLAYER_ID;
 
 async function openingSynced(): Promise<TestConvex> {
   const t = freshConvex();
@@ -24,7 +24,7 @@ async function openingSynced(): Promise<TestConvex> {
 /** His mark in the gameweek Arsenal v Coventry is in. */
 const markIn = (t: TestConvex, code: number) =>
   t.run(async (ctx) => {
-    const { gameweek } = (await fixtureByCode(ctx, FIXTURE_CODE.arsenalVCoventry))!;
+    const { gameweek } = (await fixtureByCode(ctx, FIXTURE_ID.arsenalVCoventry))!;
     return markOf(ctx, await heldPlayerByCode(ctx, code, `no player ${code}`), await clubsPlayingIn(ctx, gameweek!));
   });
 
@@ -84,8 +84,8 @@ test("S06.16: a man set plain out before the admin could pick reads injured, wit
 test("S05.57: a match called off turns his club's men to no game at once", async () => {
   const t = await openingSynced();
   const calledOff = recordedOpening();
-  matchIn(calledOff, FIXTURE_CODE.arsenalVCoventry).state_id = SM_STATE.postponed;
-  const gameweek = await t.run(async (ctx) => (await fixtureByCode(ctx, FIXTURE_CODE.arsenalVCoventry))!.gameweek!);
+  matchIn(calledOff, FIXTURE_ID.arsenalVCoventry).state_id = SM_STATE.postponed;
+  const gameweek = await t.run(async (ctx) => (await fixtureByCode(ctx, FIXTURE_ID.arsenalVCoventry))!.gameweek!);
   await syncWith(t, calledOff);
 
   expect(await t.run(async (ctx) => markOf(ctx, await heldPlayerByCode(ctx, SAKA, "no Saka"), await clubsPlayingIn(ctx, gameweek)))).toEqual({ mark: "noGame", reason: null });

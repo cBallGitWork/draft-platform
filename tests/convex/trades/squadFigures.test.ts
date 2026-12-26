@@ -21,9 +21,9 @@ beforeEach(async () => {
     for (const { code } of [GW1, GW2]) await insertLockedStatus(ctx, code, KICKOFF);
     await insertGameweekStarts(ctx, Math.max(GW1.kickoff, GW2.kickoff));
     // A season with totals is what the last gameweeks are counted in.
-    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerCode: SAKA.code, stats: { [MINUTES_STAT]: 154 } });
+    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2026, playerId: SAKA.code, stats: { [MINUTES_STAT]: 154 } });
     const { teamId, leagueId } = (await ctx.db.query("squadPlayers").first())!;
-    await ctx.db.insert("squadPlayers", { leagueId, teamId, playerCode: PALMER.code });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId, playerId: PALMER.code });
     return teamId;
   });
   await refresh(league);

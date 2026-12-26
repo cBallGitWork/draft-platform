@@ -14,7 +14,7 @@ import { firstRunsOf } from "./screenReads.harness";
 // take the players on waivers added from the hour's waiver clock (#1467, #2008), as liveScouting.ts does.
 
 /** All players, by name. */
-export const ALL: PlayersFilters = { availability: "all", position: null, clubCode: null };
+export const ALL: PlayersFilters = { availability: "all", position: null, clubId: null };
 export const BY_NAME: PlayersSort = { by: "name", descending: false };
 
 type Reader = Awaited<ReturnType<typeof actingAs>>;
@@ -25,7 +25,7 @@ export async function playersListed(
   leagueId: Id<"leagues">,
   { filters = ALL, sort = BY_NAME, stat = null, period }: { filters?: PlayersFilters; sort?: PlayersSort; stat?: string | null; period?: Period },
 ): Promise<PlayersList> {
-  const list = await serverList(as, { leagueId, clubCode: filters.clubCode, stat, period });
+  const list = await serverList(as, { leagueId, clubId: filters.clubId, stat, period });
   const runs = await firstRunsOf(as, leagueId);
   return { ...list, players: withFirstRuns(listOf(list.players, filters, sort), runs), kept: undefined };
 }

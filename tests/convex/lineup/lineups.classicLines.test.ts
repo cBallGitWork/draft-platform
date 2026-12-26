@@ -36,8 +36,8 @@ test("S22.8 any eleven whose lines sit inside the limits stand: a defender and a
   const swapped: Lineup = {
     ...FOUR_FOUR_TWO,
     starters: FOUR_FOUR_TWO.starters.map((starter) => {
-      if (starter === striker) return { ...striker, playerCode: defender.playerCode };
-      if (starter === defender) return { ...defender, playerCode: striker.playerCode };
+      if (starter === striker) return { ...striker, playerId: defender.playerId };
+      if (starter === defender) return { ...defender, playerId: striker.playerId };
       return starter;
     }),
   };
@@ -47,7 +47,7 @@ test("S22.8 any eleven whose lines sit inside the limits stand: a defender and a
 
 test("S22.9, S22.21 the Tactics tab is sent each player's line, none for one without it, and the league's limits on each", async () => {
   await t.run(async (ctx) => {
-    const row = await ctx.db.query("playerPositions").filter((q) => q.eq(q.field("code"), striker.playerCode)).unique();
+    const row = await ctx.db.query("playerPositions").filter((q) => q.eq(q.field("code"), striker.playerId)).unique();
     await ctx.db.patch("playerPositions", row!._id, { line: undefined, set: [], starts: [] });
   });
   // The club holdSquad puts every player at.
@@ -55,13 +55,13 @@ test("S22.9, S22.21 the Tactics tab is sent each player's line, none for one wit
   const tactics = await tacticsOf(await actingAs(t, ANN), leagueId);
   if (tactics.kind !== "open") throw new Error("expected an open gameweek");
   expect(tactics.lineLimits).toEqual(lineLimitsOf({}));
-  const lineOf = new Map(tactics.squad.map(({ playerCode, line }) => [playerCode, line]));
-  expect(lineOf.get(defender.playerCode)).toBe("DEF");
-  expect(lineOf.get(striker.playerCode)).toBeNull();
+  const lineOf = new Map(tactics.squad.map(({ playerId, line }) => [playerId, line]));
+  expect(lineOf.get(defender.playerId)).toBe("DEF");
+  expect(lineOf.get(striker.playerId)).toBeNull();
 });
 
 test("S22.9 a lineup starting more of a line than its limit is refused: two midfielders moved to FWD make four up front, past the first limit of three", async () => {
-  await t.run((ctx) => setLines(ctx, new Map([[oneMidfielder.playerCode, "FWD"], [otherMidfielder.playerCode, "FWD"]])));
+  await t.run((ctx) => setLines(ctx, new Map([[oneMidfielder.playerId, "FWD"], [otherMidfielder.playerId, "FWD"]])));
   const reason = problemWords({ kind: "lineAboveMaximum", line: "FWD", starterCount: 4, maximum: 3 }, nameOf);
   await expectRefused(annSaves(FOUR_FOUR_TWO), reason);
 });

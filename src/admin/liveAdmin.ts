@@ -38,8 +38,8 @@ const useMatchMoveLog: AdminSeam["useMatchMoveLog"] = () => useQuery(api.gamewee
 const useMatchMarks: AdminSeam["useMatchMarks"] = () => useQuery(api.admin.matchStatReads.tabMarks, {});
 
 /** No match asks the server nothing. */
-const useMatch: AdminSeam["useMatch"] = (fixtureCode) => useQuery(api.admin.matchStatReads.matchOf, fixtureCode === null ? "skip" : { fixtureCode });
-const usePlayerMatchStats: AdminSeam["usePlayerMatchStats"] = (fixtureCode, playerCode) => useQuery(api.admin.matchStatReads.playerStatsOf, { fixtureCode, playerCode });
+const useMatch: AdminSeam["useMatch"] = (fixtureId) => useQuery(api.admin.matchStatReads.matchOf, fixtureId === null ? "skip" : { fixtureId });
+const usePlayerMatchStats: AdminSeam["usePlayerMatchStats"] = (fixtureId, playerId) => useQuery(api.admin.matchStatReads.playerStatsOf, { fixtureId, playerId });
 
 const useTestModeOn: AdminSeam["useTestModeOn"] = () => useQuery(api.admin.testMode.isOn, {});
 
@@ -112,7 +112,7 @@ export function useLiveAdmin(): AdminSeam {
       useAvailabilityOf,
       usePlatformSettings,
       approvePlayer: (code) => refusalOf(() => approvePlayer({ code }), "Approving a player", changeFailedWords),
-      approveClub: (clubCode) => refusalOf(() => approveClub({ clubCode }), "Approving a club", changeFailedWords),
+      approveClub: (clubId) => refusalOf(() => approveClub({ clubId }), "Approving a club", changeFailedWords),
       setPosition: (code, position) => refusalOf(() => setPosition({ code, position }), "Setting a position", changeFailedWords),
       removePosition: (code, position) => refusalOf(() => removePosition({ code, position }), "Removing a position", changeFailedWords),
       setUnplacedArea: (code, area) => refusalOf(() => setUnplacedArea({ code, area }), "Setting a player's area", changeFailedWords),
@@ -120,18 +120,18 @@ export function useLiveAdmin(): AdminSeam {
       setChangeThresholds: (thresholds) => refusalOf(() => setChangeThresholds(thresholds), "Changing the thresholds", changeFailedWords),
       setClubColours: (code, colours) => refusalOf(() => setClubColours({ code, ...colours }), "Setting a club's colours", changeFailedWords),
       useClubPoints,
-      setClubPoints: (clubCode, points) => refusalOf(() => setClubPoints({ clubCode, points }), "Setting a club's points", changeFailedWords),
+      setClubPoints: (clubId, points) => refusalOf(() => setClubPoints({ clubId, points }), "Setting a club's points", changeFailedWords),
       setAvailability: (code, availability, sidelineKind) => refusalOf(() => setAvailability({ code, availability, sidelineKind }), "Setting a player's availability", changeFailedWords),
       savePlatformSettings: (settings) => refusalOf(() => savePlatformSettings(settings), "Saving the site's settings", changeFailedWords),
       useBookingLimits,
       saveBookingLimits: (competition, limits) => refusalOf(() => saveBookingLimits({ competition, limits: [...limits] }), "Saving the booking limits", changeFailedWords),
-      moveMatch: (fixtureCode, gameweek) => answerOf(() => moveMatch({ fixtureCode, gameweek }), "Moving a match", changeFailedWords),
-      setMatchStat: (fixtureCode, playerCode, stat, value) => refusalOf(() => setMatchStat({ fixtureCode, playerCode, stat, value }), "Setting a match stat", changeFailedWords),
-      clearMatchStat: (fixtureCode, playerCode, stat) => refusalOf(() => clearMatchStat({ fixtureCode, playerCode, stat }), "Clearing a match stat", changeFailedWords),
-      moveGoal: (fixtureCode, eventId, playerCode) => refusalOf(() => moveGoal({ fixtureCode, eventId, playerCode }), "Giving a goal to another man", changeFailedWords),
-      makeOwnGoal: (fixtureCode, eventId, playerCode) => refusalOf(() => makeOwnGoal({ fixtureCode, eventId, playerCode }), "Making a goal an own goal", changeFailedWords),
-      giveGoalBack: (fixtureCode, eventId) => refusalOf(() => giveGoalBack({ fixtureCode, eventId }), "Giving a goal back", changeFailedWords),
-      tickWinningGoal: (fixtureCode, eventId) => refusalOf(() => tickWinningGoal({ fixtureCode, eventId }), "Ticking the winning goal", changeFailedWords),
+      moveMatch: (fixtureId, gameweek) => answerOf(() => moveMatch({ fixtureId, gameweek }), "Moving a match", changeFailedWords),
+      setMatchStat: (fixtureId, playerId, stat, value) => refusalOf(() => setMatchStat({ fixtureId, playerId, stat, value }), "Setting a match stat", changeFailedWords),
+      clearMatchStat: (fixtureId, playerId, stat) => refusalOf(() => clearMatchStat({ fixtureId, playerId, stat }), "Clearing a match stat", changeFailedWords),
+      moveGoal: (fixtureId, eventId, playerId) => refusalOf(() => moveGoal({ fixtureId, eventId, playerId }), "Giving a goal to another man", changeFailedWords),
+      makeOwnGoal: (fixtureId, eventId, playerId) => refusalOf(() => makeOwnGoal({ fixtureId, eventId, playerId }), "Making a goal an own goal", changeFailedWords),
+      giveGoalBack: (fixtureId, eventId) => refusalOf(() => giveGoalBack({ fixtureId, eventId }), "Giving a goal back", changeFailedWords),
+      tickWinningGoal: (fixtureId, eventId) => refusalOf(() => tickWinningGoal({ fixtureId, eventId }), "Ticking the winning goal", changeFailedWords),
       setDeadline: (gameweek, deadline) => refusalOf(() => setDeadline({ gameweek, deadline }), "Setting a deadline", changeFailedWords),
       nextDeadline: () => answerOf(() => nextDeadline({}), "Moving on to the next deadline", changeFailedWords),
       resetLeague: (leagueId) => refusalOf(() => resetLeague({ leagueId }), "Resetting a league", changeFailedWords),

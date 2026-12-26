@@ -133,7 +133,7 @@ test("two cells are the same only when both their area and their lane are, and a
   expect(sameCell({ area: "midfield", lane: "centre" }, { area: "midfield", lane: "centre" })).toBe(true);
   expect(sameCell({ area: "midfield", lane: "centre" }, { area: "attack", lane: "centre" })).toBe(false);
   expect(sameCell({ area: "midfield", lane: "centre" }, { area: "midfield", lane: "left" })).toBe(false);
-  const placement: Placement = { playerCode: 7, area: "midfield", lane: "centre" };
+  const placement: Placement = { playerId: 7, area: "midfield", lane: "centre" };
   expect(sameCell(placement, { area: "midfield", lane: "centre" })).toBe(true);
 });
 

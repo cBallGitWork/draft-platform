@@ -27,7 +27,7 @@ const [P1, P2, P3] = MIDS.map(({ code }) => code);
 
 const { as, read, start, pause, resume, pick, pass, setSquadSize, commissionerUndo: undo, pickFor: pickForTeam } = draftSteps(() => ({ t, leagueId }));
 /** The commissioner picks for the team on the clock as the draft room shows it. */
-const pickFor = async (playerCode: number, email = COMMISSIONER) => pickForTeam(await onTheClock(), playerCode, undefined, email);
+const pickFor = async (playerId: number, email = COMMISSIONER) => pickForTeam(await onTheClock(), playerId, undefined, email);
 const onTheClock = async () => {
   const draft = await read();
   if (draft?.status !== "live") throw new Error("No team is on the clock");
@@ -37,9 +37,9 @@ const setPickTime = async (pickSeconds: number, email = COMMISSIONER) =>
   (await as(email)).mutation(api.draft.draftCommissioner.setPickTime, { leagueId, pickSeconds });
 const mark = async (teamId: Id<"teams">, marked = true, email = COMMISSIONER) =>
   (await as(email)).mutation(api.draft.draftCommissioner.markForCommissioner, { leagueId, teamId, marked });
-const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ pick, teamId, playerCode }) => ({ pick, teamId, playerCode })));
+const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ pick, teamId, playerId }) => ({ pick, teamId, playerId })));
 const squad = (teamId: Id<"teams">) =>
-  t.run(async (ctx) => (await ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", teamId)).collect()).map(({ playerCode }) => playerCode));
+  t.run(async (ctx) => (await ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", teamId)).collect()).map(({ playerId }) => playerId));
 const timeouts = () => t.run(async (ctx) => (await ctx.db.query("drafts").unique())?.timeouts ?? null);
 const isMarked = (teamId: Id<"teams">) => t.run(async (ctx) => (await ctx.db.get("teams", teamId))?.commissionerPicks === true);
 /** The squad holds 11, enough for the rules a League settings save checks. */
@@ -86,7 +86,7 @@ describe("the commissioner's undo", () => {
 
     expect(await picked()).toEqual([]);
     expect(await read()).toMatchObject({ onTheClock: { pick: 1, teamId: teams[0] } });
-    expect(await eventsIn(t, leagueId)).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "playerReleased", playerCode: P2, by: COMMISSIONER })]));
+    expect(await eventsIn(t, leagueId)).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "playerReleased", playerId: P2, by: COMMISSIONER })]));
   });
 
   test("gives the pick put back the pick time now, the new one if he changed it", async () => {
@@ -200,7 +200,7 @@ describe("the commissioner's undo", () => {
     await pick(BOB, P2);
     await undo(2);
     await expectRefused(undo(2), commissionerRefusals.notLastPick);
-    expect(await picked()).toEqual([{ pick: 1, teamId: teams[0], playerCode: P1 }]);
+    expect(await picked()).toEqual([{ pick: 1, teamId: teams[0], playerId: P1 }]);
   });
 });
 
@@ -211,7 +211,7 @@ describe("the commissioner's pick for a team", () => {
 
     expect(await squad(teams[0])).toEqual([P1]);
     expect(await timeouts()).toBeNull();
-    expect(await eventsIn(t, leagueId)).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "playerDrafted", playerCode: P1, by: COMMISSIONER })]));
+    expect(await eventsIn(t, leagueId)).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "playerDrafted", playerId: P1, by: COMMISSIONER })]));
     expect(await subjects()).toContain(`Player ${P1} was picked for ${(await read())?.order?.[0]?.name}`);
     expect(await read()).toMatchObject({ onTheClock: { pick: 2, teamId: teams[1] } });
   });

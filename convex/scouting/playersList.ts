@@ -69,7 +69,7 @@ const filters = v.object({
   /** Only players with this position among theirs; null for every position. */
   position: v.union(leaguePosition, v.null()),
   /** Only this club's players, by its code; null for every club. */
-  clubCode: v.union(v.number(), v.null()),
+  clubId: v.union(v.number(), v.null()),
 });
 export type PlayersFilters = Infer<typeof filters>;
 
@@ -136,7 +136,7 @@ export type ListedRows = Infer<typeof playersList>;
 /** The list as the screens show it, each on waivers with the run that can first take him. */
 export type PlayersList = Omit<ListedRows, "players" | "kept"> & { players: ListedPlayer[]; kept?: ListedPlayer | null };
 
-/** Every club now, and every current player (only `clubCode`'s when one is chosen, null for every
+/** Every club now, and every current player (only `clubId`'s when one is chosen, null for every
  *  club), each with his figures over `period` (the season when left out) and his total there of
  *  `stat` when one is shown (a catalogue stat's key, an own stat's of the site's latest set, or
  *  null), and that set's own stats, and the row of the player `keep` names (`kept`) whether the
@@ -145,15 +145,15 @@ export type PlayersList = Omit<ListedRows, "players" | "kept"> & { players: List
  *  a sort or one of those filters never reads the list again (#1552). Anyone not in the league is
  *  refused, as is a stat neither holds. */
 export const list = query({
-  args: { leagueId: v.id("leagues"), clubCode: v.union(v.number(), v.null()), stat: v.union(v.string(), v.null()), period: v.optional(period), keep: v.optional(v.number()) },
+  args: { leagueId: v.id("leagues"), clubId: v.union(v.number(), v.null()), stat: v.union(v.string(), v.null()), period: v.optional(period), keep: v.optional(v.number()) },
   returns: playersList,
-  handler: async (ctx, { leagueId, clubCode, stat, period = DEFAULT_PERIOD, keep }): Promise<ListedRows> => {
+  handler: async (ctx, { leagueId, clubId, stat, period = DEFAULT_PERIOD, keep }): Promise<ListedRows> => {
     await memberOf(ctx, leagueId);
     const set = await latestSiteScoring(ctx);
     const ownStats = (set.ownStats ?? []).map(({ stat, name, shortCode }) => ({ stat, name, shortCode }));
     if (stat !== null) checkShownStat(stat, ownStats);
     const clubs = (await currentClubs(ctx)).sort((one, other) => one.name.localeCompare(other.name));
-    const listedClubs = clubCode === null ? clubs : clubs.filter((each) => each.code === clubCode);
+    const listedClubs = clubId === null ? clubs : clubs.filter((each) => each.code === clubId);
     const players = await currentScoutingPlayersOf(ctx, listedClubs);
     if (players.length === 0) await checkScoutingPlayersHeld(ctx);
     const ownerOf = await ownersIn(ctx, leagueId);
@@ -179,7 +179,7 @@ export const list = query({
         code: player.code,
         name: player.name,
         fullName: player.fullName,
-        club: listedClubOf.get(player.clubCode)!,
+        club: listedClubOf.get(player.clubId)!,
         positions: leaguePositions(positions, line),
         ownerTeamName: ownerOf.get(player.code) ?? null,
         onWaivers: onWaiversOf(player.code),
@@ -208,7 +208,7 @@ async function keptOutside(
   rowOf: (player: ScoutingPlayer) => Promise<ListedRow>,
 ): Promise<ListedRow | null> {
   const player = await scoutingPlayerByCode(ctx, code);
-  if (player === null || player.droppedAt !== undefined || !clubs.has(player.clubCode)) return null;
+  if (player === null || player.droppedAt !== undefined || !clubs.has(player.clubId)) return null;
   return rowOf(player);
 }
 
@@ -244,14 +244,14 @@ export async function ownersIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<
 export async function ownerTeamsIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Map<number, Doc<"teams">>> {
   const teamOf = new Map((await teamsOf(ctx, leagueId)).map((team) => [team._id, team]));
   const owned = await squadRowsIn(ctx, leagueId);
-  return new Map(owned.map((row) => [row.playerCode, teamOf.get(row.teamId)!]));
+  return new Map(owned.map((row) => [row.playerId, teamOf.get(row.teamId)!]));
 }
 
 /** From when a run may take a player on the league's waivers, by his code, or null for one who isn't
  *  on them. One nobody drafted, so with no team in `ownerOf`, reads as on them from the draft's end,
  *  before the job that puts him there has run (S08.38). */
 export async function onWaiversIn(ctx: QueryCtx, leagueId: Id<"leagues">, ownerOf: ReadonlyMap<number, unknown>): Promise<(code: number) => { claimableFrom: number } | null> {
-  const fromOf = new Map((await waiverRowsIn(ctx, leagueId)).map((row) => [row.playerCode, row.claimableFrom]));
+  const fromOf = new Map((await waiverRowsIn(ctx, leagueId)).map((row) => [row.playerId, row.claimableFrom]));
   const undraftedDue = await undraftedDueIn(ctx, leagueId);
   return (code) => {
     const claimableFrom = fromOf.get(code) ?? (ownerOf.has(code) ? null : undraftedDue);

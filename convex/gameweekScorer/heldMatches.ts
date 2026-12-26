@@ -3,7 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { gameweekFixtures, isPostponedFixture } from "../football/matches/fixtures";
-import type { PlayerCode } from "../football/clubs/players";
+import type { PlayerId } from "../football/clubs/players";
 import { MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 
 // The gameweek's matches as held, for the scorer (teamGameweek.ts) and the screens that read them:
@@ -15,8 +15,8 @@ import { MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchReco
 export interface HeldMatch {
   fixture: Doc<"fixtures">;
   status: Doc<"matchStatsStatus"> | null;
-  records: Map<PlayerCode, Doc<"playerMatchStats">>;
-  overrides: Map<PlayerCode, number>;
+  records: Map<PlayerId, Doc<"playerMatchStats">>;
+  overrides: Map<PlayerId, number>;
 }
 
 /** The gameweek's fixtures the feed still sends. */
@@ -32,7 +32,7 @@ export async function heldMatches(ctx: QueryCtx, leagueId: Id<"leagues">, fixtur
       return {
         fixture,
         status: await statusOf(ctx, fixture.code),
-        records: new Map(rows.map((row) => [row.playerCode, row])),
+        records: new Map(rows.map((row) => [row.playerId, row])),
         overrides: await overridesIn(ctx, leagueId, fixture.code),
       };
     }),
@@ -45,27 +45,27 @@ export const MATCH_OVERRIDES_MOST = MATCH_RECORDS_MOST;
 
 /** The league's overrides of men's points in the match (#32), as held. Past MATCH_OVERRIDES_MOST it
  *  throws, its message ending in `why`: what the caller would cut short. */
-export function overrideRowsIn(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureCode: number, why: string): Promise<Doc<"pointsOverrides">[]> {
+export function overrideRowsIn(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureId: number, why: string): Promise<Doc<"pointsOverrides">[]> {
   return takeAllOrThrow(
     ctx.db
       .query("pointsOverrides")
-      .withIndex("by_leagueId_and_fixtureCode_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("fixtureCode", fixtureCode)),
+      .withIndex("by_leagueId_and_fixtureId_and_playerId", (q) => q.eq("leagueId", leagueId).eq("fixtureId", fixtureId)),
     MATCH_OVERRIDES_MOST,
-    `League ${leagueId} holds more than ${MATCH_OVERRIDES_MOST} overrides in match ${fixtureCode}, so ${why}`,
+    `League ${leagueId} holds more than ${MATCH_OVERRIDES_MOST} overrides in match ${fixtureId}, so ${why}`,
   );
 }
 
 /** The league's overrides of men's points in the match, by player. */
-export async function overridesIn(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureCode: number): Promise<Map<PlayerCode, number>> {
-  const rows = await overrideRowsIn(ctx, leagueId, fixtureCode, "its points would be cut short");
-  return new Map(rows.map((row) => [row.playerCode, row.points]));
+export async function overridesIn(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureId: number): Promise<Map<PlayerId, number>> {
+  const rows = await overrideRowsIn(ctx, leagueId, fixtureId, "its points would be cut short");
+  return new Map(rows.map((row) => [row.playerId, row.points]));
 }
 
 /** The league's override of one man's points in one match, with its reason, or null with none. */
-export function overrideOf(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureCode: number, playerCode: PlayerCode): Promise<Doc<"pointsOverrides"> | null> {
+export function overrideOf(ctx: QueryCtx, leagueId: Id<"leagues">, fixtureId: number, playerId: PlayerId): Promise<Doc<"pointsOverrides"> | null> {
   return ctx.db
     .query("pointsOverrides")
-    .withIndex("by_leagueId_and_fixtureCode_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("fixtureCode", fixtureCode).eq("playerCode", playerCode))
+    .withIndex("by_leagueId_and_fixtureId_and_playerId", (q) => q.eq("leagueId", leagueId).eq("fixtureId", fixtureId).eq("playerId", playerId))
     .unique();
 }
 
@@ -81,7 +81,7 @@ export async function teamOverridesIn(ctx: QueryCtx, leagueId: Id<"leagues">, ga
   return new Map(rows.map((row) => [row.teamId, row]));
 }
 
-export const playsIn = (fixture: Doc<"fixtures">, clubCode: number) => fixture.homeClubCode === clubCode || fixture.awayClubCode === clubCode;
+export const playsIn = (fixture: Doc<"fixtures">, clubId: number) => fixture.homeClubId === clubId || fixture.awayClubId === clubId;
 
 /** A match read at full time has a state; one still live has none (liveStats.ts). */
 export const isFinished = (match: HeldMatch) => match.status !== null;

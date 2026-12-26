@@ -32,7 +32,7 @@ export function fixtureByCode(ctx: QueryCtx, code: number, competition = PREMIER
 
 /** The match as letters and the admin's lists name it, "Home v Away", by the clubs' names. */
 export async function matchName(clubs: Clubs, fixture: Doc<"fixtures">): Promise<string> {
-  const [home, away] = await Promise.all([clubs(fixture.homeClubCode), clubs(fixture.awayClubCode)]);
+  const [home, away] = await Promise.all([clubs(fixture.homeClubId), clubs(fixture.awayClubId)]);
   return matchWords(home.name, away.name);
 }
 
@@ -91,11 +91,11 @@ export function gameweekFixtures(ctx: QueryCtx, gameweek: number, why: string): 
 }
 
 /** Each club's soonest match among `matches` by its kickoff, a postponed one left out. Pure. */
-export function clubsKickoffs(matches: readonly Pick<Doc<"fixtures">, "homeClubCode" | "awayClubCode" | "kickoff">[]): Map<number, number> {
+export function clubsKickoffs(matches: readonly Pick<Doc<"fixtures">, "homeClubId" | "awayClubId" | "kickoff">[]): Map<number, number> {
   const soonest = new Map<number, number>();
-  for (const { homeClubCode, awayClubCode, kickoff } of byKickoff(matches)) {
+  for (const { homeClubId, awayClubId, kickoff } of byKickoff(matches)) {
     if (kickoff === null) continue;
-    for (const club of [homeClubCode, awayClubCode]) if (!soonest.has(club)) soonest.set(club, kickoff);
+    for (const club of [homeClubId, awayClubId]) if (!soonest.has(club)) soonest.set(club, kickoff);
   }
   return soonest;
 }

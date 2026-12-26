@@ -12,8 +12,8 @@ const isReported = (trip: ScoutTrip): trip is Reported => trip.report !== null;
  *  dated, and under it each older one, which opens in place (the approved card's "Older report").
  *  A scout out on him says when his report is in. Only his own team's, so nothing for someone who
  *  runs no team, nor while it loads. */
-export function ScoutReport({ leagueId, playerCode, seam }: { leagueId: Id<"leagues">; playerCode: number; seam: ScoutsSeam }) {
-  const trips = seam.useScoutsOn(leagueId, playerCode);
+export function ScoutReport({ leagueId, playerId, seam }: { leagueId: Id<"leagues">; playerId: number; seam: ScoutsSeam }) {
+  const trips = seam.useScoutsOn(leagueId, playerId);
   if (trips === null || trips === undefined) return null;
   const out = trips.find((trip) => trip.state === "out");
   const [newest, ...older] = trips.filter(isReported).toSorted((one, other) => other.report.writtenAt - one.report.writtenAt);

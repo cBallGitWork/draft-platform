@@ -11,7 +11,7 @@ import { statColumns as sharedStatColumns } from "../../../src/shared/words";
 import type { GameweekMatch, PlayedMatch, PlayerMatchStats } from "../../../src/admin/seam";
 import { admin, openApp } from "../../support/src/shell.harness";
 
-const FULHAM_BURNLEY: GameweekMatch = { fixtureCode: 141, match: "Fulham v Burnley", kickoff: Date.parse("2026-12-06T15:00:00Z"), score: null, move: null };
+const FULHAM_BURNLEY: GameweekMatch = { fixtureId: 141, match: "Fulham v Burnley", kickoff: Date.parse("2026-12-06T15:00:00Z"), score: null, move: null };
 const FOSTER = 21;
 const YELLOWS = sharedStatColumns.yellowCards.long;
 const REDS = sharedStatColumns.redCards.long;
@@ -21,12 +21,12 @@ const fulhamBurnley = (locked: boolean): PlayedMatch => ({
   locksAt: null,
   goals: [],
   sides: [
-    { clubCode: 1, name: "Fulham", marks: { noStats: 0, newer: 0 }, men: [] },
+    { clubId: 1, name: "Fulham", marks: { noStats: 0, newer: 0 }, men: [] },
     {
-      clubCode: 2,
+      clubId: 2,
       name: "Burnley",
       marks: { noStats: 1, newer: 0 },
-      men: [{ playerCode: FOSTER, name: "Lyle Foster", position: "ST", started: true, minutes: 78, goals: 1, assists: null, sources: { minutes: "workedOut", goals: "workedOut", assists: "sportmonks" }, noStats: true, newer: false }],
+      men: [{ playerId: FOSTER, name: "Lyle Foster", position: "ST", started: true, minutes: 78, goals: 1, assists: null, sources: { minutes: "workedOut", goals: "workedOut", assists: "sportmonks" }, noStats: true, newer: false }],
     },
   ],
 });
@@ -41,7 +41,7 @@ const NEWER: PlayerMatchStats = {
 
 function openStats(figures: PlayerMatchStats, locked = false) {
   return openApp(ADMIN_MATCHES_PATH, admin, {
-    admin: { gameweekMatches: [FULHAM_BURNLEY], playedMatches: { [FULHAM_BURNLEY.fixtureCode]: fulhamBurnley(locked) }, playerMatchStats: { [FOSTER]: { ...figures, locked } } },
+    admin: { gameweekMatches: [FULHAM_BURNLEY], playedMatches: { [FULHAM_BURNLEY.fixtureId]: fulhamBurnley(locked) }, playerMatchStats: { [FOSTER]: { ...figures, locked } } },
   }).admin;
 }
 const statsPanel = async () => within(await screen.findByRole("region", { name: "Lyle Foster" }));
@@ -63,8 +63,8 @@ describe("a man's stats on the Matches tab", () => {
     await userEvent.type(panel.getByRole("spinbutton", { name: yoursLabel("Assists") }), "2");
     await userEvent.clear(panel.getByRole("spinbutton", { name: yoursLabel(YELLOWS) }));
     await userEvent.click(panel.getByRole("button", { name: saveStatsWords }));
-    expect(seam.setMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureCode, FOSTER, ASSISTS, 2);
-    expect(seam.clearMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureCode, FOSTER, YELLOW_CARDS);
+    expect(seam.setMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureId, FOSTER, ASSISTS, 2);
+    expect(seam.clearMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureId, FOSTER, YELLOW_CARDS);
     expect(seam.setMatchStat).toHaveBeenCalledTimes(1);
   });
 
@@ -73,7 +73,7 @@ describe("a man's stats on the Matches tab", () => {
     const panel = await statsPanel();
     expect(panel.getByRole("columnheader", { name: new RegExp(`^${statColumns(false).figure.short}`) })).toBeTruthy();
     await userEvent.click(panel.getByRole("button", { name: takeLabel(79, "Minutes") }));
-    expect(seam.clearMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureCode, FOSTER, MINUTES_STAT);
+    expect(seam.clearMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureId, FOSTER, MINUTES_STAT);
     expect(seam.setMatchStat).not.toHaveBeenCalled();
   });
 
@@ -85,7 +85,7 @@ describe("a man's stats on the Matches tab", () => {
     await userEvent.selectOptions(another, REDS);
     await userEvent.type(panel.getByRole("spinbutton", { name: yoursLabel(REDS) }), "1");
     await userEvent.click(panel.getByRole("button", { name: saveStatsWords }));
-    expect(seam.setMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureCode, FOSTER, RED_CARDS, 1);
+    expect(seam.setMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureId, FOSTER, RED_CARDS, 1);
   });
 
   it("S07.19: once the match locks the panel only shows his figures", async () => {

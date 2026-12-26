@@ -9,7 +9,7 @@ import type { ScoringSet } from "../scoring/scoringSet";
 import { instructionPoints } from "../scoring/teamScoring";
 import { inTenths, statIn, type MatchStats } from "../scoring/values";
 import { signedWords } from "../shared/numberWords";
-import type { PlayerCode } from "../football/clubs/players";
+import type { PlayerId } from "../football/clubs/players";
 import { MINUTES_STAT } from "../stats/matchRecords";
 import type { TeamInGameweek } from "../gameweekScorer/teamGameweek";
 import type { PricedLine, StoredStep, VidiprinterPlayer, VidiprinterTeam } from "./vidiprinter";
@@ -24,8 +24,8 @@ export function vidiprinterTeam({ scoring, instructions }: Pick<TeamInGameweek, 
 interface MovedBy {
   key: string;
   when: string;
-  fixtureCode: number;
-  playerCode: PlayerCode;
+  fixtureId: number;
+  playerId: PlayerId;
 }
 
 /** Each of his team's instructions a threshold step moved, as its own line: his record with the
@@ -33,7 +33,7 @@ interface MovedBy {
  *  prices a rule's (a step whose count didn't move is from no minutes). Nothing while his record
  *  isn't whole. */
 export function instructionStep(step: StoredStep, line: MovedBy, player: VidiprinterPlayer, set: ScoringSet): PricedLine[] {
-  const stats = player.inMatch.get(line.fixtureCode)?.stats ?? null;
+  const stats = player.inMatch.get(line.fixtureId)?.stats ?? null;
   if (stats === null) return [];
   const minutesBefore = step.from === step.to ? 0 : step.minutes;
   const before = { ...stats, [MINUTES_STAT]: minutesBefore, [step.stat]: step.from };
@@ -46,7 +46,7 @@ export function instructionStep(step: StoredStep, line: MovedBy, player: Vidipri
  *  it, which each of these extends; `when` is how the line says the minute ("~71' ", or none). */
 export function instructionLines(
   { before, after }: { before: MatchStats; after: MatchStats },
-  { key, when, fixtureCode, playerCode }: MovedBy,
+  { key, when, fixtureId, playerId }: MovedBy,
   player: Pick<VidiprinterPlayer, "name" | "cell" | "team">,
   set: ScoringSet,
 ): PricedLine[] {
@@ -67,7 +67,7 @@ export function instructionLines(
         key: `${key}:${instruction}`,
         text: `${when}${player.name}: ${named.name}`,
         points: signedWords(points),
-        priced: { fixtureCode, about: [playerCode], moves: [{ playerCode, points }] },
+        priced: { fixtureId, about: [playerId], moves: [{ playerId, points }] },
       },
     ];
   });

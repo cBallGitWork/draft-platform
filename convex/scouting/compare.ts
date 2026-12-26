@@ -75,7 +75,7 @@ export const players = query({
           code,
           name: player.name,
           fullName: player.fullName,
-          club: clubOf(await clubByCode(ctx, player.clubCode)),
+          club: clubOf(await clubByCode(ctx, player.clubId)),
           positions: leaguePositions(positions, line),
           ownerTeamName: owner?.name ?? null,
           onWaivers: owner === null ? await onWaiversOf(code) : null,

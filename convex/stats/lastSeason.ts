@@ -22,10 +22,10 @@ export async function lastSeasonPoints(
   const season = await lastPricedSeason(ctx);
   if (season === null) return new Map();
   const points = new Map<number, number>();
-  for (const [playerCode, row] of await sumsIn(ctx, season)) {
-    const at = pricedAtOf(await positionsOf(playerCode), await lineOf(playerCode));
+  for (const [playerId, row] of await sumsIn(ctx, season)) {
+    const at = pricedAtOf(await positionsOf(playerId), await lineOf(playerId));
     const sum = at === null ? 0 : sumAt(row, at);
-    if (sum !== null) points.set(playerCode, sum);
+    if (sum !== null) points.set(playerId, sum);
   }
   return points;
 }

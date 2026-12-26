@@ -33,9 +33,9 @@ export type PositionRank = Infer<typeof positionRank>;
  *  shows (shownSeasonPoints.ts: last season's before the new season's first match is priced),
  *  totalled at that position; in a classic league its position is a line (spec/22 `S22.22`). Anyone not in the league is refused. */
 export const atPosition = query({
-  args: { leagueId: v.id("leagues"), playerCode: v.number(), position: v.union(slotPosition, line) },
+  args: { leagueId: v.id("leagues"), playerId: v.number(), position: v.union(slotPosition, line) },
   returns: positionRank,
-  handler: async (ctx, { leagueId, playerCode, position }) => {
+  handler: async (ctx, { leagueId, playerId, position }) => {
     await memberOf(ctx, leagueId);
     const players = await currentScoutingPlayersOf(ctx, await currentClubs(ctx));
     if (players.length === 0) await checkScoutingPlayersHeld(ctx);
@@ -51,6 +51,6 @@ export const atPosition = query({
       }),
     );
     const points = playing.flat();
-    return { place: rankOfPlayer(points, playerCode), of: points.length };
+    return { place: rankOfPlayer(points, playerId), of: points.length };
   },
 });

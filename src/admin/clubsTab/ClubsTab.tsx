@@ -46,7 +46,7 @@ export function ClubsTab({ seam }: { seam: AdminSeam }) {
   const [picked, pick] = useState<number | null>(null);
   const clubs = queue === undefined ? [] : [...queue.clubs.filter((club) => club.colours === null), ...queue.clubs.filter((club) => club.colours !== null)];
   const open = clubs.find((club) => club.code === picked) ?? clubs[0];
-  const pointsOf = new Map((seam.useClubPoints() ?? []).map((row) => [row.clubCode, row]));
+  const pointsOf = new Map((seam.useClubPoints() ?? []).map((row) => [row.clubId, row]));
   const openPoints = open === undefined ? undefined : pointsOf.get(open.code);
   return (
     <div className={PAGE_STACK}>
@@ -63,7 +63,7 @@ export function ClubsTab({ seam }: { seam: AdminSeam }) {
                     <th scope="row" className={`${SIDES} text-left font-normal`}>
                       <PickButton picked={club === open} label={pickClubLabel(club.name)} onPick={() => pick(club.code)}>
                         <span className="flex items-center gap-3 font-semibold">
-                          <Shirt number={null} clubCode={club.code} goalkeeper={false} size="size-5" />
+                          <Shirt number={null} clubId={club.code} goalkeeper={false} size="size-5" />
                           {club.name}
                         </span>
                       </PickButton>
@@ -135,7 +135,7 @@ function ClubPanel({ club, seam }: { club: Club; seam: AdminSeam }) {
         </FieldRow>
         <span className="flex items-center justify-between">
           <ClubColoursProvider held={drawn}>
-            <Shirt number={null} clubCode={club.code} goalkeeper={false} size="size-16" />
+            <Shirt number={null} clubId={club.code} goalkeeper={false} size="size-16" />
           </ClubColoursProvider>
           <button type="submit" disabled={change.busy || !isColour(primary) || !isColour(secondary)} className="action">
             {saveWords}

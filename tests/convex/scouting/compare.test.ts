@@ -16,7 +16,7 @@ import { expectRefused } from "../../support/convex/test.harness";
 
 const PALMER: HeldPlayer = { ...CAM_PALMER, positions: ["CAM", "W"] };
 /** Held by the football sync, with no match yet. */
-const NEW_BOY: HeldPlayer = { code: 1005, name: "New", fullName: "New Boy", clubCode: CHELSEA.code, positions: [] };
+const NEW_BOY: HeldPlayer = { code: 1005, name: "New", fullName: "New Boy", clubId: CHELSEA.code, positions: [] };
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -24,7 +24,7 @@ let teams: Id<"teams">[];
 beforeEach(async () => {
   ({ t, leagueId, teams } = await scoutingLeague([SAKA, PALMER, NEW_BOY], [ANN, BOB]));
   await t.run(async (ctx) => {
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerCode: SAKA.code });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: SAKA.code });
     await holdSeasonTotals(ctx, SAKA.code, { minutes: 180, goals_scored: 3, assists: 1 });
     await holdSeasonTotals(ctx, PALMER.code, { minutes: 90, assists: 3 });
   });
@@ -43,7 +43,7 @@ test("two players side by side, in the order asked: who each is, his minutes and
 
 test("a released player is on waivers, from when a run may take him; an owned one and a free agent aren't", async () => {
   const claimableFrom = Date.UTC(2026, 10, 11, 14);
-  await t.run((ctx) => ctx.db.insert("waiverPlayers", { leagueId, playerCode: PALMER.code, claimableFrom }));
+  await t.run((ctx) => ctx.db.insert("waiverPlayers", { leagueId, playerId: PALMER.code, claimableFrom }));
   expect((await compareAs(ANN, [PALMER.code, SAKA.code])).map(({ onWaivers }) => onWaivers)).toEqual([{ claimableFrom }, null]);
   expect((await compareAs(ANN, [NEW_BOY.code, SAKA.code]))[0].onWaivers).toBeNull();
 });

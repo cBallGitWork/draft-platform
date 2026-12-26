@@ -85,8 +85,8 @@ function SquadBody({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }
  *  league, whose limits are by position alone (spec/22 `S22.8`). */
 function marksByCode(tactics: Tactics | undefined): ReadonlyMap<number, readonly PositionMark[]> {
   if (tactics?.kind !== "open" || tactics.mode.classic) return new Map();
-  const cellOf = new Map(tactics.lineup.starters.map((starter) => [starter.playerCode, starter]));
-  return new Map(tactics.squad.map((member) => [member.playerCode, positionMarksOf(member, cellOf.get(member.playerCode) ?? null)]));
+  const cellOf = new Map(tactics.lineup.starters.map((starter) => [starter.playerId, starter]));
+  return new Map(tactics.squad.map((member) => [member.playerId, positionMarksOf(member, cellOf.get(member.playerId) ?? null)]));
 }
 
 /** The table's panel: its plate holds the title, the view picker and how full the squad is. Its
@@ -95,7 +95,7 @@ function marksByCode(tactics: Tactics | undefined): ReadonlyMap<number, readonly
 function SquadPanel({ squad, tactics, selected, onSelect }: { squad: TeamSquad; tactics: Tactics | undefined; selected: number | null; onSelect(code: number): void }) {
   const [view, setView] = useState<SquadView>("stats");
   const titleId = useId();
-  const starting = useMemo(() => (tactics?.kind === "open" ? new Set(tactics.lineup.starters.map(({ playerCode }) => playerCode)) : null), [tactics]);
+  const starting = useMemo(() => (tactics?.kind === "open" ? new Set(tactics.lineup.starters.map(({ playerId }) => playerId)) : null), [tactics]);
   const rows = useMemo(() => squadOrder(squad.players, starting ?? new Set()), [squad.players, starting]);
   const marks = useMemo(() => marksByCode(tactics), [tactics]);
   return (

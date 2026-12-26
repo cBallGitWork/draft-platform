@@ -40,7 +40,7 @@ async function draftLeaving(goTo: UndraftedGoTo, beforeStart?: () => Promise<voi
   await pickAndWait(BOB, A2);
 }
 
-const stateOf = (playerCode: number) => waiverStateOf(t, leagueId, playerCode, ANN);
+const stateOf = (playerId: number) => waiverStateOf(t, leagueId, playerId, ANN);
 
 test("go on waivers for the next run when the league's setting says waivers", async () => {
   await draftLeaving("waivers");

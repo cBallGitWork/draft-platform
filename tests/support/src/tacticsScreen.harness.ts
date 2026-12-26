@@ -20,11 +20,11 @@ import { TACTICS_GAMEWEEK, openTactics } from "./tactics.harness";
 import { TWELVE_HOUR } from "./twelveHour";
 
 export type Member = OpenTactics["squad"][number];
-export const member = (playerCode: number, name: string, positions: Position[], number: number | null = null): Member => ({
-  playerCode,
+export const member = (playerId: number, name: string, positions: Position[], number: number | null = null): Member => ({
+  playerId,
   name,
   clubShortName: ARSENAL.shortName,
-  clubCode: ARSENAL.code,
+  clubId: ARSENAL.code,
   unheld: false,
   positions,
   flagged: [],
@@ -45,7 +45,7 @@ export const ARRIZABALAGA = member(5, "Arrizabalaga", ["GK"]);
 export const WHITE = member(6, "White", ["FB", "WB"]);
 export const SQUAD = [RAYA, SALIBA, RICE, HAVERTZ, ARRIZABALAGA, WHITE];
 
-export const at = (player: Member, cell: Cell) => ({ playerCode: player.playerCode, ...cell });
+export const at = (player: Member, cell: Cell) => ({ playerId: player.playerId, ...cell });
 /** Saliba's cell in the saved lineup, left-centre of defence. */
 export const SALIBAS_CELL = { area: "defence", lane: "leftCentre" } as const satisfies Cell;
 /** Havertz's cell in the saved lineup, centre of attack. */
@@ -59,7 +59,7 @@ export const STARTERS = [
 ];
 export const SAVED = openTactics({
   squad: SQUAD,
-  lineup: { fromGameweek: TACTICS_GAMEWEEK, starters: STARTERS, bench: [ARRIZABALAGA.playerCode, WHITE.playerCode], leftSquad: [], joinedBench: [], vacated: [] },
+  lineup: { fromGameweek: TACTICS_GAMEWEEK, starters: STARTERS, bench: [ARRIZABALAGA.playerId, WHITE.playerId], leftSquad: [], joinedBench: [], vacated: [] },
 });
 
 export const openTacticsTab = (myTeam: MyTeamData = { tactics: SAVED }, session = manager) => openApp(MY_TEAM_PATH, session, { myTeam });
@@ -172,8 +172,8 @@ export const REFUSAL = problemWords({ kind: "wrongStarterCount", starterCount: 5
 export const SAVED_LINE = new RegExp(`^Line-up saved ${TWELVE_HOUR}$`);
 /** Eleven standing in the 4-4-2, each playing his cell's area, none on the bench. */
 export const IN_A_442 = (() => {
-  const starters = FIRST_RULES.presets.find(({ name }) => name === "4-4-2")!.cells.map((cell, index) => ({ playerCode: index + 1, ...cell }));
-  const squad = starters.map(({ playerCode, area }) => member(playerCode, `Player ${playerCode}`, area === "goalkeeper" ? ["GK"] : area === "defence" ? ["CB", "FB"] : area === "attack" ? ["ST"] : ["CM", "WM"]));
+  const starters = FIRST_RULES.presets.find(({ name }) => name === "4-4-2")!.cells.map((cell, index) => ({ playerId: index + 1, ...cell }));
+  const squad = starters.map(({ playerId, area }) => member(playerId, `Player ${playerId}`, area === "goalkeeper" ? ["GK"] : area === "defence" ? ["CB", "FB"] : area === "attack" ? ["ST"] : ["CM", "WM"]));
   return { tactics: openTactics({ squad, lineup: { ...SAVED.lineup, starters, bench: [] } }) };
 })();
 

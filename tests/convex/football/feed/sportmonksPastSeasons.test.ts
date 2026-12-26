@@ -126,10 +126,10 @@ async function playedLeague() {
 }
 
 const rowsOf = <Table extends TableNames>(t: TestConvex, table: Table) => t.run((ctx) => ctx.db.query(table).collect());
-const statuses = async (t: TestConvex) => new Map((await rowsOf(t, "matchStatsStatus")).map((row) => [row.fixtureCode, row]));
-const recordsOf = async (t: TestConvex, code: number) => (await rowsOf(t, "playerMatchStats")).filter(({ playerCode }) => playerCode === code);
+const statuses = async (t: TestConvex) => new Map((await rowsOf(t, "matchStatsStatus")).map((row) => [row.fixtureId, row]));
+const recordsOf = async (t: TestConvex, code: number) => (await rowsOf(t, "playerMatchStats")).filter(({ playerId }) => playerId === code);
 const pastPoints = async (t: TestConvex, code: number, season: number) =>
-  (await rowsOf(t, "playerSeasonPoints")).find((row) => row.playerCode === code && row.season === season)?.points;
+  (await rowsOf(t, "playerSeasonPoints")).find((row) => row.playerId === code && row.season === season)?.points;
 /** Each table's rows as text, in no order, less `_id` and when each was written. */
 const rowsHeld = async (t: TestConvex) =>
   Object.fromEntries((Object.entries(await everyRow(t)) as [string, Record<string, unknown>[]][]).map(([table, rows]) => [table, rows.map(({ _creationTime, ...row }) => JSON.stringify(row)).sort()]));
@@ -148,9 +148,9 @@ test("S20.40: a past season's matches load ten a call, newest first, locked from
   expect(new Set(records.map(({ season, competition }) => `${season} ${competition}`))).toEqual(new Set([`${SEASON_BEFORE} ${PREMIER_LEAGUE}`]));
   const past = { competition: PREMIER_LEAGUE, droppedAt: LOADED_AT };
   expect((await rowsOf(t, "clubs")).find(({ code }) => code === LEEDS.id)).toMatchObject({ name: "Leeds United", shortName: "LEE", ...past });
-  expect((await rowsOf(t, "players")).find(({ code }) => code === PAST_MAN)).toMatchObject({ name: `Name ${PAST_MAN}`, fullName: `Full Name ${PAST_MAN}`, clubCode: HULL, ...past });
+  expect((await rowsOf(t, "players")).find(({ code }) => code === PAST_MAN)).toMatchObject({ name: `Name ${PAST_MAN}`, fullName: `Full Name ${PAST_MAN}`, clubId: HULL, ...past });
   const [newest] = pastMatches(SEASON_BEFORE);
-  expect((await rowsOf(t, "fixtures")).find(({ code }) => code === newest.id)).toMatchObject({ gameweek: LAST_ROUND, homeClubCode: HULL, awayClubCode: LEEDS.id, kickoff: newest.kickoff, ...past });
+  expect((await rowsOf(t, "fixtures")).find(({ code }) => code === newest.id)).toMatchObject({ gameweek: LAST_ROUND, homeClubId: HULL, awayClubId: LEEDS.id, kickoff: newest.kickoff, ...past });
   expect(logged).toHaveBeenLastCalledWith(`Season load, competition ${PREMIER_LEAGUE}, 2025/26: done, every match locked`);
 });
 
@@ -165,8 +165,8 @@ test("S20.40: this season's clubs, players, matches and gameweek count don't cha
   await load(t, SEASON_BEFORE);
 
   expect(await now()).toEqual(before);
-  expect((await rowsOf(t, "players")).find(({ code }) => code === DEWSBURY_HALL)!.clubCode).toBe(EVERTON);
-  expect(new Set((await recordsOf(t, DEWSBURY_HALL)).map(({ clubCode }) => clubCode))).toEqual(new Set([LEEDS.id]));
+  expect((await rowsOf(t, "players")).find(({ code }) => code === DEWSBURY_HALL)!.clubId).toBe(EVERTON);
+  expect(new Set((await recordsOf(t, DEWSBURY_HALL)).map(({ clubId }) => clubId))).toEqual(new Set([LEEDS.id]));
 });
 
 test("S20.40: a man only in a past season is in no draft, free agent pickup, search or Scouting list", SLOW_TEST, async () => {
@@ -195,7 +195,7 @@ test("S20.40: past points count every match played, on today's scoring, and are 
   sending();
   await load(t, SEASON_BEFORE);
 
-  const totals = (await rowsOf(t, "playerSeasonStats")).find((row) => row.playerCode === HULL_SCORER)!;
+  const totals = (await rowsOf(t, "playerSeasonStats")).find((row) => row.playerId === HULL_SCORER)!;
   expect(totals).toMatchObject({ season: SEASON_BEFORE, stats: { goals_scored: 2 * PAST_MATCHES } });
   const under = async (set = GOALS_AT_9) => inTenths((await recordsOf(t, HULL_SCORER)).reduce((sum, { stats }) => sum + at(stats, "CM", set), 0));
   expect((await pastPoints(t, HULL_SCORER, SEASON_BEFORE))!.CM).toBe(await under());
@@ -245,7 +245,7 @@ test("S20.40: his card shows a loaded season as last season, the newest once a l
   const { t, leagueId } = await playedLeague();
   sending();
   await load(t, OLD_SEASON);
-  const lastSeason = async () => (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerCode: HULL_SCORER, now: LOADED_AT }))!.lastSeason;
+  const lastSeason = async () => (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerId: HULL_SCORER, now: LOADED_AT }))!.lastSeason;
   expect(await lastSeason()).toMatchObject({ season: OLD_SEASON, played: { appearances: PAST_MATCHES } });
   await load(t, SEASON_BEFORE);
   expect(await lastSeason()).toMatchObject({ season: SEASON_BEFORE, played: { appearances: PAST_MATCHES } });
@@ -308,7 +308,7 @@ test("one season refused half way leaves the others whole, and run again it is c
   await load(t, OLD_SEASON);
   expect(asked).toEqual([codesOf(OLD_SEASON).slice(MATCHES_A_CALL)]);
   for (const season of [OLD_SEASON, SEASON_BEFORE]) {
-    expect((await rowsOf(t, "playerSeasonStats")).find((row) => row.season === season && row.playerCode === HULL_SCORER)?.stats.goals_scored).toBe(2 * PAST_MATCHES);
+    expect((await rowsOf(t, "playerSeasonStats")).find((row) => row.season === season && row.playerId === HULL_SCORER)?.stats.goals_scored).toBe(2 * PAST_MATCHES);
   }
 });
 
@@ -338,7 +338,7 @@ test("a stat a past season never sends is left out of a man's match and his tota
   sending();
   await load(t, OLD_SEASON);
   const [record] = await recordsOf(t, HULL_SCORER);
-  const totals = (await rowsOf(t, "playerSeasonStats")).find(({ playerCode }) => playerCode === HULL_SCORER)!;
+  const totals = (await rowsOf(t, "playerSeasonStats")).find(({ playerId }) => playerId === HULL_SCORER)!;
   for (const stats of [record.stats, totals.stats]) for (const never of ["ball_recovery", "recoveries", "expected_goals"]) expect(stats).not.toHaveProperty(never);
 });
 
@@ -361,7 +361,7 @@ test("S07.16: a match never played is left out and one with a man's stats missin
   expect((await rowsOf(t, "fixtures")).map(({ code }) => code)).not.toContain(awarded);
   expect(failures.mock.calls.flat().find((line) => String(line).startsWith(`match ${unsent} wasn't loaded and locked`))).toBeUndefined();
   expect([...(await statuses(t)).values()].filter(({ state }) => state === "locked")).toHaveLength(PAST_MATCHES - 1);
-  expect((await recordsOf(t, HULL_SCORER)).find(({ fixtureCode }) => fixtureCode === unsent)).toMatchObject({ arrived: false, workedOut: expect.arrayContaining(["minutes"]) });
+  expect((await recordsOf(t, HULL_SCORER)).find(({ fixtureId }) => fixtureId === unsent)).toMatchObject({ arrived: false, workedOut: expect.arrayContaining(["minutes"]) });
   expect((await rowsOf(t, "players")).find(({ code }) => code === PAST_MAN)).toMatchObject({ name: "Mohamed Belloumi", fullName: "Mohamed Belloumi" });
   expect(await rowsOf(t, "abandonedMatches")).toEqual([]);
 });

@@ -64,7 +64,7 @@ const besidesPlayers = (row: Partial<Doc<"lineups">> | undefined) => {
 /** The fields naming the row: Ann's, from the next gameweek. */
 const rowKeys = () => ({ leagueId, teamId: annsTeam, fromGameweek: NEXT });
 /** Every player in the row, sorted: the whole squad, starting or benched. */
-const playersOf = (row: Partial<Doc<"lineups">> | undefined) => [...(row?.starters ?? []).map(({ playerCode }) => playerCode), ...(row?.bench ?? [])].toSorted();
+const playersOf = (row: Partial<Doc<"lineups">> | undefined) => [...(row?.starters ?? []).map(({ playerId }) => playerId), ...(row?.bench ?? [])].toSorted();
 
 describe("a manager's save", () => {
   const save = async () =>
@@ -111,12 +111,12 @@ describe("the auto team's lineup", () => {
   test("adds a row carrying on the instructions and who stays kept out of position", async () => {
     await seedRow(BEFORE, { firstLineup: true });
     await store();
-    expect(await nextRow()).toEqual({ ...rowKeys(), ...AUTO, instructions: EXTRAS.instructions, keptOutOfPosition: EXTRAS.keptOutOfPosition, managersEleven: ROW_STARTERS.map(({ playerCode }) => playerCode) });
+    expect(await nextRow()).toEqual({ ...rowKeys(), ...AUTO, instructions: EXTRAS.instructions, keptOutOfPosition: EXTRAS.keptOutOfPosition, managersEleven: ROW_STARTERS.map(({ playerId }) => playerId) });
   });
 
   test("replaces the gameweek's row, keeping its instructions and out-of-position list", async () => {
     await seedRow(NEXT, { firstLineup: true });
     await store();
-    expect(await nextRow()).toEqual({ ...rowKeys(), ...AUTO, instructions: EXTRAS.instructions, keptOutOfPosition: EXTRAS.keptOutOfPosition, managersEleven: ROW_STARTERS.map(({ playerCode }) => playerCode) });
+    expect(await nextRow()).toEqual({ ...rowKeys(), ...AUTO, instructions: EXTRAS.instructions, keptOutOfPosition: EXTRAS.keptOutOfPosition, managersEleven: ROW_STARTERS.map(({ playerId }) => playerId) });
   });
 });

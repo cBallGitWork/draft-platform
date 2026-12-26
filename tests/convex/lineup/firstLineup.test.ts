@@ -30,7 +30,7 @@ const STRIKE_PAIR = (["leftCentre", "rightCentre"] as const).map((lane) => ({ ar
 
 /** Each code in the cells, in order. */
 const standing = (codes: number[], cells: readonly { area: string; lane: string }[]) =>
-  codes.map((playerCode, index) => ({ playerCode, ...cells[index] }));
+  codes.map((playerId, index) => ({ playerId, ...cells[index] }));
 
 describe("each pick goes onto the 4-4-2 as it is made", () => {
   test("a full squad fills the 4-4-2 in the order it was picked, the rest on the bench in that order", () => {
@@ -40,7 +40,7 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
     );
     expect(firstLineup(order, positions, RULES)).toEqual({
       starters: [
-        { playerCode: 2, ...KEEPER_CELL },
+        { playerId: 2, ...KEEPER_CELL },
         ...standing([3, 4, 6, 10], BACK_FOUR),
         ...standing([5, 7, 11, 12], FLAT_FOUR),
         ...standing([1, 8], STRIKE_PAIR),
@@ -52,7 +52,7 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
   test("a player who plays two areas goes into the deepest he can: a wing back the back four", () => {
     const { order, positions } = picked([1, ["WB"]], [2, ["WM"]]);
     expect(firstLineup(order, positions, RULES)).toEqual({
-      starters: [{ playerCode: 1, ...BACK_FOUR[0] }, { playerCode: 2, ...FLAT_FOUR[0] }],
+      starters: [{ playerId: 1, ...BACK_FOUR[0] }, { playerId: 2, ...FLAT_FOUR[0] }],
       bench: [],
     });
   });
@@ -88,11 +88,11 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
       const players = Array.from({ length: SQUAD_SIZE }, (_, index) => [index + 1, random.oneOf(DRAWN_POSITIONS)] as [number, Position[]]);
       const { order, positions } = picked(...players);
       let before: FirstLineup = { starters: [], bench: [] };
-      order.forEach((playerCode, index) => {
+      order.forEach((playerId, index) => {
         const after = firstLineup(order.slice(0, index + 1), positions, NO_FALLBACK);
-        const added = after.starters.filter((starter) => starter.playerCode === playerCode);
-        expect(after.starters.filter((starter) => starter.playerCode !== playerCode), `seed ${seed}, pick ${index + 1}`).toEqual(before.starters);
-        expect(after.bench).toEqual(added.length === 0 ? [...before.bench, playerCode] : before.bench);
+        const added = after.starters.filter((starter) => starter.playerId === playerId);
+        expect(after.starters.filter((starter) => starter.playerId !== playerId), `seed ${seed}, pick ${index + 1}`).toEqual(before.starters);
+        expect(after.bench).toEqual(added.length === 0 ? [...before.bench, playerId] : before.bench);
         before = after;
       });
       expect(before).toEqual(firstLineup(order, positions, NO_FALLBACK));
@@ -108,7 +108,7 @@ describe("a squad that leaves a 4-4-2 slot empty takes the first preset it fills
     expect(firstLineup(order, positions, NO_FALLBACK).starters).toHaveLength(10);
     expect(firstLineup(order, positions, RULES)).toEqual({
       starters: [
-        { playerCode: 1, ...KEEPER_CELL },
+        { playerId: 1, ...KEEPER_CELL },
         ...standing([3, 4, 5, 6], BACK_FOUR),
         ...standing([2, 7, 8, 9], FLAT_FOUR),
         ...standing([10, 11], STRIKE_PAIR),
@@ -212,7 +212,7 @@ describe("a pick benched for having no positions stays there once he has some", 
     const kept = keptOnBenchOf(held, after.order, after.positions);
     expect(kept).toEqual(new Set([2]));
     expect(firstLineup(after.order, after.positions, RULES, kept)).toEqual({
-      starters: [{ playerCode: 1, ...KEEPER_CELL }, ...standing([3, 4], BACK_FOUR)],
+      starters: [{ playerId: 1, ...KEEPER_CELL }, ...standing([3, 4], BACK_FOUR)],
       bench: [2],
     });
     // Kept again on the next change, now a later pick holds a slot he could have had.
@@ -244,11 +244,11 @@ describe("a pick benched for having no positions stays there once he has some", 
 });
 
 describe("each pick goes onto the pitch on his best-star role (spec/05 Roles; #11)", () => {
-  const KEEPER = { playerCode: 1, ...KEEPER_CELL } as const;
-  const BACK = { playerCode: 2, area: "defence", lane: "left" } as const;
+  const KEEPER = { playerId: 1, ...KEEPER_CELL } as const;
+  const BACK = { playerId: 2, area: "defence", lane: "left" } as const;
   const SWEEPING: RoleStars[] = [{ area: "goalkeeper", role: "sweeperKeeper", stars: 4 }];
   const ATTACKING: RoleStars[] = [{ area: "defence", role: "defensiveFullBack", stars: 4 }];
-  const ratingsOf = (playerCode: number) => (playerCode === KEEPER.playerCode ? SWEEPING : ATTACKING);
+  const ratingsOf = (playerId: number) => (playerId === KEEPER.playerId ? SWEEPING : ATTACKING);
 
   test("placed anew, he is saved on his best role; on the slot's first, none is saved", () => {
     expect(withDroppedRoles({ starters: [KEEPER, BACK], bench: [3] }, ratingsOf, new Map())).toEqual({

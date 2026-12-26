@@ -11,8 +11,8 @@ import { noPositionWords, ROLE_FIT_TITLE } from "./words";
 /** Suits (the approved card): every role he can play, the one he suits best first, with its
  *  position's chip and his stars in it, for a player who is yours or your scout has reported on
  *  (spec/19, Role stars); for anyone else, what shows them. */
-export function Suits({ leagueId, playerCode, seam }: { leagueId: Id<"leagues">; playerCode: number; seam: ScoutsSeam }) {
-  const stars = seam.useStarsOf(leagueId, playerCode);
+export function Suits({ leagueId, playerId, seam }: { leagueId: Id<"leagues">; playerId: number; seam: ScoutsSeam }) {
+  const stars = seam.useStarsOf(leagueId, playerId);
   return (
     <Panel title={ROLE_FIT_TITLE}>
       {stars === null && <PanelNote>{suitsHiddenWords}</PanelNote>}

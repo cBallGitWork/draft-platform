@@ -34,7 +34,7 @@ const toPlayShape = v.object({
   /** The leagues left behind before it stopped, by name, where a step that failed isn't taken again. */
   alreadyLeft: v.array(v.string()),
   leagues: v.array(v.object({ leagueId: v.id("leagues"), name: v.string() })),
-  matches: v.array(v.object({ fixtureCode: v.number(), recorded: v.optional(castMatch) })),
+  matches: v.array(v.object({ fixtureId: v.number(), recorded: v.optional(castMatch) })),
 });
 type ToPlay = Infer<typeof toPlayShape>;
 
@@ -43,14 +43,14 @@ export const toPlay = internalQuery({
   returns: toPlayShape,
   handler: async (ctx, { runId }): Promise<ToPlay> => {
     refuseUnlessE2E();
-    const { gameweek, how, fixtureCodes, leaguesLeft = [] } = await runOf(ctx, runId);
+    const { gameweek, how, fixtureIds, leaguesLeft = [] } = await runOf(ctx, runId);
     const leagues: ToPlay["leagues"] = [];
     for (const { _id: leagueId, name } of await openLeagues(ctx)) if ((await teamsOf(ctx, leagueId)).length > 0) leagues.push({ leagueId, name });
     const matches =
       how === "recording"
-        ? (await recordingFor(ctx, gameweek)).matches.map((recorded) => ({ fixtureCode: recorded.fixtureCode, recorded }))
-        : datedCodes(await gameweekFixtures(ctx, gameweek, "some wouldn't end")).map((fixtureCode) => ({ fixtureCode }));
-    const anyEnded = fixtureCodes.length > 0;
+        ? (await recordingFor(ctx, gameweek)).matches.map((recorded) => ({ fixtureId: recorded.fixtureId, recorded }))
+        : datedCodes(await gameweekFixtures(ctx, gameweek, "some wouldn't end")).map((fixtureId) => ({ fixtureId }));
+    const anyEnded = fixtureIds.length > 0;
     return { gameweek, how, anyEnded, alreadyLeft: anyEnded ? leaguesLeft : [], leagues, matches };
   },
 });

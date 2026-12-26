@@ -64,22 +64,22 @@ async function squadInRun(ctx: QueryCtx, run: Run, teamId: Id<"teams">): Promise
 export async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverClaims">): Promise<Tried> {
   const { league, limits, deadlines, now, at, claimable, held } = run;
   const squad = await squadInRun(ctx, run, claim.teamId);
-  const onWaivers = claimable.get(claim.playerCode);
-  if (onWaivers === undefined) return { won: false, why: squad.includes(claim.playerCode) ? null : "ahead" };
-  const player = await run.playerOf(claim.playerCode);
+  const onWaivers = claimable.get(claim.playerId);
+  if (onWaivers === undefined) return { won: false, why: squad.includes(claim.playerId) ? null : "ahead" };
+  const player = await run.playerOf(claim.playerId);
   if (player !== null && hasLeft(player)) return { won: false, why: "playerGone" };
-  if (!(await run.positioned(claim.playerCode))) return { won: false, why: "noPosition" };
+  if (!(await run.positioned(claim.playerId))) return { won: false, why: "noPosition" };
   if (claim.dropCode !== null && !squad.includes(claim.dropCode)) return { won: false, why: "dropGone" };
   if (claim.dropCode !== null && held.has(claim.dropCode)) return { won: false, why: "dropHeld" };
-  if ((await joinBreaks(squad, claim.playerCode, claim.dropCode, limits)).length > 0) return { won: false, why: "limits" };
+  if ((await joinBreaks(squad, claim.playerId, claim.dropCode, limits)).length > 0) return { won: false, why: "limits" };
 
-  claimable.delete(claim.playerCode);
+  claimable.delete(claim.playerId);
   await ctx.db.delete("waiverPlayers", onWaivers._id);
   const drop = claim.dropCode === null ? null : await placeOf(ctx, league._id, claim.dropCode);
   if (claim.dropCode !== null && drop?.teamId !== claim.teamId) throw new Error(`The run has ${claim.dropCode} in team ${claim.teamId}'s squad, but he isn't there`);
   // The claim's own letter, from `report`, carries the drop: the run made it, so its copies go unread.
   const told = { deadlines, now, waiversFrom: at, letter: false, unread: true, offers: run.offers };
-  const going = drop === null ? null : await run.playerOf(drop.playerCode);
+  const going = drop === null ? null : await run.playerOf(drop.playerId);
   const went =
     drop === null
       ? null
@@ -88,12 +88,12 @@ export async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverCla
           league,
           await teamIn(ctx, league._id, claim.teamId),
           drop,
-          { code: drop.playerCode, name: await run.nameOf(drop.playerCode), gone: going !== null && hasLeft(going) },
+          { code: drop.playerId, name: await run.nameOf(drop.playerId), gone: going !== null && hasLeft(going) },
           claim.by,
           told,
         );
-  await joinSquad(ctx, { leagueId: league._id, teamId: claim.teamId, playerCode: claim.playerCode });
-  run.squads.set(claim.teamId, [...squad.filter((code) => code !== claim.dropCode), claim.playerCode]);
+  await joinSquad(ctx, { leagueId: league._id, teamId: claim.teamId, playerId: claim.playerId });
+  run.squads.set(claim.teamId, [...squad.filter((code) => code !== claim.dropCode), claim.playerId]);
   return { won: true, went };
 }
 
@@ -101,7 +101,7 @@ export async function tryClaim(ctx: MutationCtx, run: Run, claim: Doc<"waiverCla
  *  league's letter for one that won, and its manager's alone for one that failed, unless it failed quietly.
  *  Returns how it went, for his waiver results email (waiverEmails.ts): null where it failed quietly. */
 export async function report(ctx: MutationCtx, { league, nameOf }: Run, claim: Doc<"waiverClaims">, tried: Tried): Promise<BidResult | null> {
-  const playerName = await nameOf(claim.playerCode);
+  const playerName = await nameOf(claim.playerId);
   const dropName = claim.dropCode === null ? null : await nameOf(claim.dropCode);
   if (!tried.won) {
     if (tried.why === null) return null;
@@ -112,7 +112,7 @@ export async function report(ctx: MutationCtx, { league, nameOf }: Run, claim: D
   const team = await teamIn(ctx, league._id, claim.teamId);
   const onTeam = { teamId: team._id, teamName: team.name };
   const dropped =
-    claim.dropCode === null || dropName === null || tried.went === null ? null : { playerCode: claim.dropCode, playerName: dropName, ...tried.went };
-  await recordEvent(ctx, league._id, claim.by, { kind: "playerClaimed", playerCode: claim.playerCode, playerName, ...onTeam, dropped }, { unread: true });
+    claim.dropCode === null || dropName === null || tried.went === null ? null : { playerId: claim.dropCode, playerName: dropName, ...tried.went };
+  await recordEvent(ctx, league._id, claim.by, { kind: "playerClaimed", playerId: claim.playerId, playerName, ...onTeam, dropped }, { unread: true });
   return { playerName, dropName, why: null };
 }

@@ -34,7 +34,7 @@ const FAULTS = {
   "a sub's stars don't pick his role": withTeam(() => ({ stars: new Map() })),
   "only the better match of a double counts": (each) => ({ ...each, doubleGameweek: "bestMatch" }),
   "a double's second match is missed": (each) => ({ ...each, records: new Map([...each.records].map(([code, matches]) => [code, matches.slice(0, 1)])) }),
-  "a man who left the squad still scores": withTeam(({ slots, men }) => ({ men: new Map([...men, ...slots.filter(({ playerCode }) => !men.has(playerCode)).map(({ playerCode }) => [playerCode, { positions: ["CB"] }])]) })),
+  "a man who left the squad still scores": withTeam(({ slots, men }) => ({ men: new Map([...men, ...slots.filter(({ playerId }) => !men.has(playerId)).map(({ playerId }) => [playerId, { positions: ["CB"] }])]) })),
 };
 
 const flagged = (fault) => {

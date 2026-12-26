@@ -159,9 +159,9 @@ export const leagueEvent = v.union(
    *  each team whose gameweek total it moved. */
   v.object({
     kind: v.literal("pointsOverridden"),
-    playerCode: v.number(),
+    playerId: v.number(),
     playerName: v.string(),
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     matchName: v.string(),
     gameweek: v.number(),
     from: v.union(v.number(), v.null()),
@@ -174,9 +174,9 @@ export const leagueEvent = v.union(
    *  `teams` each team whose gameweek total it moved. */
   v.object({
     kind: v.literal("pointsOverrideRemoved"),
-    playerCode: v.number(),
+    playerId: v.number(),
     playerName: v.string(),
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     matchName: v.string(),
     gameweek: v.number(),
     from: v.number(),
@@ -200,7 +200,7 @@ export const leagueEvent = v.union(
    *  the mark deleted in this league, none on taking it back. */
   v.object({
     kind: v.literal("matchAbandoned"),
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     matchName: v.string(),
     gameweek: v.number(),
     abandoned: v.boolean(),
@@ -211,7 +211,7 @@ export const leagueEvent = v.union(
    *  changes points in this league: null for no gameweek. */
   v.object({
     kind: v.literal("matchMoved"),
-    fixtureCode: v.number(),
+    fixtureId: v.number(),
     matchName: v.string(),
     from: v.union(v.number(), v.null()),
     to: v.union(v.number(), v.null()),

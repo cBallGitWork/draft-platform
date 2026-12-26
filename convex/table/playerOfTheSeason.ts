@@ -26,7 +26,7 @@ import { playerOfTheSeasonLetter } from "./awardWords";
 // it is awarded and Mailed once.
 
 /** One player's count over the league's gameweeks: his points and the matches he played in. */
-const seasonTally = v.object({ playerCode: v.number(), points: v.number(), games: v.number() });
+const seasonTally = v.object({ playerId: v.number(), points: v.number(), games: v.number() });
 export type SeasonTally = Infer<typeof seasonTally>;
 
 const perGame = ({ points, games }: SeasonTally) => points / games;
@@ -62,7 +62,7 @@ const seasonAwardOf = (ctx: MutationCtx, leagueId: Id<"leagues">, season: number
 
 /** `tallies` with each match of the gameweek its players played in added. */
 async function tallyGameweek(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number, tallies: readonly SeasonTally[]): Promise<SeasonTally[]> {
-  const byPlayer = new Map(tallies.map((tally) => [tally.playerCode, tally]));
+  const byPlayer = new Map(tallies.map((tally) => [tally.playerId, tally]));
   const set = (await siteScoringByGameweek(ctx))(gameweek);
   const lookup = await playerPositionsNow(ctx, leagueId);
   const lineOf = await cardLinesIn(ctx, leagueId, lookup);
@@ -71,14 +71,14 @@ async function tallyGameweek(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek
     const overrides = await overridesIn(ctx, leagueId, fixture.code);
     for (const record of await matchRecordsOf(ctx, fixture.code, why)) {
       if (record.played === false) continue;
-      const at = pricedAtOf(await lookup.positionsOf(record.playerCode), await lineOf(record.playerCode));
+      const at = pricedAtOf(await lookup.positionsOf(record.playerId), await lineOf(record.playerId));
       // With no position, or no line in a classic league, his season points show "—"
       // (seasonPoints.ts), overridden or not.
       if (at === null) continue;
-      const points = overrides.get(record.playerCode) ?? matchPointsAt(record, set, at);
+      const points = overrides.get(record.playerId) ?? matchPointsAt(record, set, at);
       if (points === null) continue;
-      const before = byPlayer.get(record.playerCode) ?? { playerCode: record.playerCode, points: 0, games: 0 };
-      byPlayer.set(record.playerCode, { ...before, points: inTenths(before.points + points), games: before.games + 1 });
+      const before = byPlayer.get(record.playerId) ?? { playerId: record.playerId, points: 0, games: 0 };
+      byPlayer.set(record.playerId, { ...before, points: inTenths(before.points + points), games: before.games + 1 });
     }
   }
   return [...byPlayer.values()];
@@ -104,8 +104,8 @@ export const tallySeason = internalMutation({
       return null;
     }
     const awardedAt = Date.now();
-    for (const { playerCode, points, games } of winners) await ctx.db.insert("awards", { leagueId, season, playerCode, points, games, awardedAt });
-    const names = await Promise.all(winners.map(({ playerCode }) => playerNameOf(ctx, playerCode)));
+    for (const { playerId, points, games } of winners) await ctx.db.insert("awards", { leagueId, season, playerId, points, games, awardedAt });
+    const names = await Promise.all(winners.map(({ playerId }) => playerNameOf(ctx, playerId)));
     const [{ points, games }] = winners;
     await fileLetter(ctx, league, "league", await wholeLeague(ctx, league), playerOfTheSeasonLetter(names, points, games));
     return null;

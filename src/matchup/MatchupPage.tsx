@@ -105,7 +105,7 @@ function HeadToHeadMatchup({ league, seam, matchup }: { league: LeagueSummary; s
 function pickedMan(sides: readonly MatchupSide[], picked: number | null) {
   for (const side of sides) {
     if (side.kind !== "team") continue;
-    const found = [...side.lineup.starters, ...side.lineup.bench].find((slot) => slot.playerCode === picked);
+    const found = [...side.lineup.starters, ...side.lineup.bench].find((slot) => slot.playerId === picked);
     if (found !== undefined) return { slot: found, teamName: sideName(side) };
   }
   return undefined;
@@ -128,7 +128,7 @@ function ScoredMatchup({
 }) {
   const [picked, setPicked] = useState<number | null>(null);
   // Tapping the man whose breakdown is open closes it.
-  const picking = { picked, pick: (playerCode: number) => setPicked((current) => (current === playerCode ? null : playerCode)) };
+  const picking = { picked, pick: (playerId: number) => setPicked((current) => (current === playerId ? null : playerId)) };
   const open = pickedMan([team, opponent], picked);
   // The view opening first follows the gameweek until the manager picks one (S10.15).
   const [view, setView] = useState<CentreView | null>(null);
@@ -162,7 +162,7 @@ function ScoredMatchup({
                 // A column for each team, the league's average having none (readCommentary.ts).
                 teams={{
                   names: [team, opponent].flatMap((side) => (side.kind === "team" ? [side.teamName] : [])),
-                  marked: open === undefined ? null : { playerCode: open.slot.playerCode, name: open.slot.name },
+                  marked: open === undefined ? null : { playerId: open.slot.playerId, name: open.slot.name },
                 }}
               />
             )}

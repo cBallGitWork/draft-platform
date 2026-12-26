@@ -61,7 +61,7 @@ describe("saving", () => {
 
     expect(app.myTeam.lineupChanges.save).toHaveBeenCalledWith(league.leagueId, {
       starters: [at(ARRIZABALAGA, { area: "goalkeeper", lane: "centre" }), ...STARTERS.slice(1)],
-      bench: [RAYA.playerCode, WHITE.playerCode],
+      bench: [RAYA.playerId, WHITE.playerId],
       instructions: OPEN_PICKED,
     });
     const saved = await screen.findByText(SAVED_LINE);
@@ -227,7 +227,7 @@ describe("Undo (spec/05, Moving players)", () => {
     expect(app.myTeam.lineupChanges.save).toHaveBeenLastCalledWith(league.leagueId, afterOne);
     await userEvent.click(undo());
     expect(onPitchNamed(WHITE.name)).toBeNull();
-    expect(app.myTeam.lineupChanges.save).toHaveBeenLastCalledWith(league.leagueId, { starters: STARTERS, bench: [ARRIZABALAGA.playerCode, WHITE.playerCode], instructions: OPEN_PICKED });
+    expect(app.myTeam.lineupChanges.save).toHaveBeenLastCalledWith(league.leagueId, { starters: STARTERS, bench: [ARRIZABALAGA.playerId, WHITE.playerId], instructions: OPEN_PICKED });
     expect(nothingToUndo()).toBe(true);
   });
 });
@@ -296,9 +296,9 @@ describe("the squad changing under an edit", () => {
     await userEvent.click(undo());
 
     const sent = app.myTeam.lineupChanges.save.mock.lastCall?.[1];
-    const named = [...(sent?.starters.map((starter) => starter.playerCode) ?? []), ...(sent?.bench ?? [])];
-    expect(named).not.toContain(WHITE.playerCode);
-    expect(sent?.bench.at(-1)).toBe(SAKA.playerCode);
+    const named = [...(sent?.starters.map((starter) => starter.playerId) ?? []), ...(sent?.bench ?? [])];
+    expect(named).not.toContain(WHITE.playerId);
+    expect(sent?.bench.at(-1)).toBe(SAKA.playerId);
     expect(onPitchNamed(WHITE.name)).toBeNull();
   });
 });

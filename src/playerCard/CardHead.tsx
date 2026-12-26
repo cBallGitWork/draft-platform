@@ -85,7 +85,7 @@ function Portrait({ card }: { card: PlayerCard }) {
  *  rival never takes it for his owner's squad number (Craig, 12 Nov 2026, on #1496); a blank shirt
  *  while no number is held. */
 function ClubShirt({ card }: { card: PlayerCard }) {
-  const shirt = <Shirt number={card.clubNumber} clubCode={card.club.code} goalkeeper={card.positions.includes("GK")} size="size-shirt-portrait" />;
+  const shirt = <Shirt number={card.clubNumber} clubId={card.club.code} goalkeeper={card.positions.includes("GK")} size="size-shirt-portrait" />;
   if (card.clubNumber === null) return shirt;
   const label = clubNumberLabel(card.clubNumber);
   return (
@@ -148,8 +148,8 @@ function Figures({ leagueId, card, shown, seam }: FiguresProps) {
           noFigureWords
         ) : (
           <span className="flex gap-px">
-            {lastFive.map(({ fixtureCode, points }) => (
-              <span key={fixtureCode} className="min-w-chip bg-name-plate px-1 text-center text-data">
+            {lastFive.map(({ fixtureId, points }) => (
+              <span key={fixtureId} className="min-w-chip bg-name-plate px-1 text-center text-data">
                 {figureWords(points)}
               </span>
             ))}
@@ -196,8 +196,8 @@ function Actions({ league, card, seam }: { league: LeagueSummary; card: PlayerCa
   if (action?.kind === "drop") return <WaiverAction leagueId={league.leagueId} card={card} seam={seam} />;
   return (
     <>
-      <ShortlistAction leagueId={league.leagueId} playerCode={card.code} gone={card.gone} seam={seam} />
-      <ScoutAction leagueId={league.leagueId} playerCode={card.code} gone={card.gone} seam={seam} showsStars={card.mode.showsStars} />
+      <ShortlistAction leagueId={league.leagueId} playerId={card.code} gone={card.gone} seam={seam} />
+      <ScoutAction leagueId={league.leagueId} playerId={card.code} gone={card.gone} seam={seam} showsStars={card.mode.showsStars} />
       {card.ownerTeamId !== null ? (
         <Link {...offerForLink(card.ownerTeamId, card.code)} className="secondary-action">
           {offerTradeWords}

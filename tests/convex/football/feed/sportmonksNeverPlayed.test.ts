@@ -85,7 +85,7 @@ describe("a match read as it is played", () => {
     for (const letter of letters) expect([letter.sender, letter.readAt]).toEqual([undefined, undefined]);
 
     // Said again, by the six-hourly read say, nothing more happens; and the match is read no more.
-    expect(await t.mutation(calledByFeed, { fixtureCode: HULL_EVERTON, called: "abandoned" })).toBe("marked");
+    expect(await t.mutation(calledByFeed, { fixtureId: HULL_EVERTON, called: "abandoned" })).toBe("marked");
     await elapse(t, 0);
     expect(await marksOf(t)).toHaveLength(1);
     expect(await lettersAbout(t, `${MATCH_NAME} was abandoned`)).toHaveLength(letters.length);
@@ -97,7 +97,7 @@ describe("a match read as it is played", () => {
     await runAt("tick", next, liveRead(awarded));
 
     // The goals played don't come to the score given, which is no fault in the read.
-    expect((await ticks(t)).at(-1)?.outcome).toEqual({ ok: true, matches: [{ fixtureCode: HULL_EVERTON, ok: true }] });
+    expect((await ticks(t)).at(-1)?.outcome).toEqual({ ok: true, matches: [{ fixtureId: HULL_EVERTON, ok: true }] });
     expect(await recordsOf(t)).toEqual([]);
     expect(await statusOfMatch(t)).toBe("locked");
     expect(await scoreOf(t)).toMatchObject({ state: "fullTime", homeGoals: 0, awayGoals: 3 });
@@ -110,7 +110,7 @@ describe("a match read as it is played", () => {
   test("S05.6: a match late stats first find abandoned is marked too, as over when it must have ended", async () => {
     await runAt("late", LEAGUE_KICKOFF + DAY_MS, liveRead(abandoned));
     const over = LEAGUE_KICKOFF + LIVE_WINDOW_MS;
-    expect(await marksOf(t)).toMatchObject([{ fixtureCode: HULL_EVERTON, at: over }]);
+    expect(await marksOf(t)).toMatchObject([{ fixtureId: HULL_EVERTON, at: over }]);
     // Locked then too, so a season's load dates its gameweek by it and not by the read (S14.39).
     expect(await t.run((ctx) => ctx.db.query("matchStatsStatus").unique())).toMatchObject({ state: "locked", fullTimeAt: over, lockedAt: over });
   });
@@ -119,19 +119,19 @@ describe("a match read as it is played", () => {
     await runAt("tick", LEAGUE_LIVE_READ, liveRead());
     await runAt("tick", next, liveRead(change));
     const admin = await actingAs(t, ADMIN);
-    await admin.mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
+    await admin.mutation(api.match.abandonedMatches.unmark, { fixtureId: HULL_EVERTON });
 
     await runAt("tick", next + MINUTE_MS, liveRead(change));
     expect(await marksOf(t)).toEqual([]);
     expect(await scoreOf(t)).toMatchObject({ state: "fullTime", ...score });
-    expect((await recordsOf(t)).find(({ playerCode }) => playerCode === HULL_SCORER)?.stats.goals_scored).toBe(2);
+    expect((await recordsOf(t)).find(({ playerId }) => playerId === HULL_SCORER)?.stats.goals_scored).toBe(2);
     expect(await statusOfMatch(t)).toBe("complete");
     // Its two dubious goals wait for the admin first (S24.22).
     await elapse(t, 3 * HOUR_MS);
     expect(await statusOfMatch(t)).toBe("locked");
 
     // Marked by him again, his newest say is what the feed's then agrees with.
-    await admin.mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+    await admin.mutation(api.match.abandonedMatches.mark, { fixtureId: HULL_EVERTON });
     expect(await t.run((ctx) => ctx.db.query("abandonedMarksTakenBack").collect())).toEqual([]);
   });
 
@@ -151,11 +151,11 @@ describe("a match read as it is played", () => {
   ])("S05.46: unmarked, a match stopped %s gives its men no result or winning goal, and half-time's stats only once the second half began", async (_, change, score, given) => {
     await runAt("tick", LEAGUE_LIVE_READ, liveRead());
     await runAt("tick", next, liveRead(change));
-    await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
+    await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.unmark, { fixtureId: HULL_EVERTON });
     await runAt("late", next + LIVE_WINDOW_MS, liveRead(change));
 
     const starters = (await recordsOf(t)).filter(({ started }) => started);
-    expect(starters.find(({ playerCode }) => playerCode === HULL_SCORER)?.stats).toMatchObject({ appearances: 1, minutes: 67 });
+    expect(starters.find(({ playerId }) => playerId === HULL_SCORER)?.stats).toMatchObject({ appearances: 1, minutes: 67 });
     expect(await scoreOf(t)).toMatchObject({ state: "fullTime", ...score });
     for (const { stats } of starters) expect([...RESULT, ...HALF_TIME].filter((stat) => stat in stats)).toEqual(given);
   });
@@ -179,7 +179,7 @@ describe("a match read as it is played", () => {
     expect(await marksOf(t)).toEqual([]);
     expect(await statusOfMatch(t)).toBeNull();
     // Still called abandoned before it kicks off again, it isn't marked.
-    expect(await t.mutation(calledByFeed, { fixtureCode: HULL_EVERTON, called: "abandoned" })).toBe("left");
+    expect(await t.mutation(calledByFeed, { fixtureId: HULL_EVERTON, called: "abandoned" })).toBe("left");
     expect(await lettersAbout(t, unabandonedSubject(MATCH_NAME))).toEqual([]);
 
     await runAt("tick", replay + HOUR_MS, liveRead());
@@ -195,14 +195,14 @@ describe("a match read as it is played", () => {
   test.each(UNMARKED)("S05.7 S05.46: an %s match the admin counted as played is one to come once it has a new date: its first game's stats and overrides go, and its gameweek waits for the replay, read live", async (_, change) => {
     await runAt("tick", LEAGUE_LIVE_READ, liveRead());
     await runAt("tick", next, liveRead(change));
-    await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
+    await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.unmark, { fixtureId: HULL_EVERTON });
     await runAt("tick", next + MINUTE_MS, liveRead(change));
     // Its two dubious goals wait for the admin first (S24.22).
     await elapse(t, 3 * HOUR_MS);
     expect(await statusOfMatch(t)).toBe("locked");
     await clockRunsTo(t, Date.now()); // The lock asks each league to store, a job after a job.
     expect(await storedScores()).not.toEqual([]);
-    await (await actingAs(t, COMMISSIONER)).mutation(api.table.pointsOverrides.override, { leagueId: league.leagueId, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, points: 12, reason: "A goal the feed missed" });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.table.pointsOverrides.override, { leagueId: league.leagueId, fixtureId: HULL_EVERTON, playerId: HULL_SCORER, points: 12, reason: "A goal the feed missed" });
     // With no new date yet, it goes on counting.
     await t.mutation(internal.match.abandonedMatches.takeBackForReplays, {});
     expect(await recordsOf(t)).not.toEqual([]);
@@ -237,20 +237,20 @@ describe("a match read as it is played", () => {
   test("the admin's own mark stays on through a new date, and his undo doesn't stop the replay being marked", async () => {
     await runAt("tick", LEAGUE_LIVE_READ, liveRead());
     const admin = await actingAs(t, ADMIN);
-    await admin.mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+    await admin.mutation(api.match.abandonedMatches.mark, { fixtureId: HULL_EVERTON });
     const replay = await replayedIn(3);
     expect(await marksOf(t)).toMatchObject([{ by: ADMIN }]);
 
     vi.setSystemTime(replay - DAY_MS);
     await t.run(async (ctx) => {
       await ctx.db.delete("abandonedMatches", (await ctx.db.query("abandonedMatches").unique())!._id);
-      await ctx.db.insert("abandonedMarksTakenBack", { fixtureCode: HULL_EVERTON, at: Date.now() });
+      await ctx.db.insert("abandonedMarksTakenBack", { fixtureId: HULL_EVERTON, at: Date.now() });
     });
     vi.setSystemTime(replay + HOUR_MS);
-    expect(await t.mutation(calledByFeed, { fixtureCode: HULL_EVERTON, called: "abandoned" })).toBe("marked");
+    expect(await t.mutation(calledByFeed, { fixtureId: HULL_EVERTON, called: "abandoned" })).toBe("marked");
     // And his undo of that one holds in its turn.
-    await admin.mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
-    expect(await t.mutation(calledByFeed, { fixtureCode: HULL_EVERTON, called: "abandoned" })).toBe("kept");
+    await admin.mutation(api.match.abandonedMatches.unmark, { fixtureId: HULL_EVERTON });
+    expect(await t.mutation(calledByFeed, { fixtureId: HULL_EVERTON, called: "abandoned" })).toBe("kept");
   });
 });
 
@@ -297,23 +297,23 @@ describe("the six-hourly read", () => {
     const called = season(SM.oldFirm, abandoned);
     await sync(t, { season: season(SM.oldFirm, abandoned), premierLeague: called });
     expect((await syncs(t)).map(({ outcome }) => outcome.ok)).toEqual([true, true]);
-    expect((await marksOf(t)).map(({ fixtureCode, by, at }) => ({ fixtureCode, by, at }))).toEqual([{ fixtureCode: SM.oldFirm + PL_SHIFT, by: undefined, at: LIVE_NOW }]);
+    expect((await marksOf(t)).map(({ fixtureId, by, at }) => ({ fixtureId, by, at }))).toEqual([{ fixtureId: SM.oldFirm + PL_SHIFT, by: undefined, at: LIVE_NOW }]);
   });
 
   test.each(UNMARKED)("S05.46: once the admin takes the mark off an %s match, the live read and this one agree on its score", async (_, change, score) => {
     vi.stubEnv("ADMIN_EMAIL", ADMIN);
     const t = freshConvex();
-    const fixtureCode = SM.oldFirm + PL_SHIFT;
+    const fixtureId = SM.oldFirm + PL_SHIFT;
     const premierLeague = season(SM.oldFirm, change);
-    const held = () => t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode)).unique());
+    const held = () => t.run((ctx) => ctx.db.query("matchScores").withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId)).unique());
     await premierLeagueOn(t);
     await sync(t, { premierLeague });
     await elapse(t, 0);
-    await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.unmark, { fixtureCode });
+    await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.unmark, { fixtureId });
 
     vi.advanceTimersByTime(MINUTE_MS);
     const [scottish] = fullTimeRead().data;
-    stubSportmonks(async () => Response.json({ data: [scottish, { ...liveRead(change).data[0], id: fixtureCode }] }));
+    stubSportmonks(async () => Response.json({ data: [scottish, { ...liveRead(change).data[0], id: fixtureId }] }));
     await t.action(internal.football.feed.sportmonksLive.tick, {});
     expect(await held()).toMatchObject({ state: "fullTime", ...score });
 

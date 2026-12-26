@@ -56,11 +56,11 @@ export function PlayerBreakdown({ leagueId, slot, teamName, version, close }: { 
       {slot.breakdown.length === 0 ? (
         <PanelNote>{noMatchBreakdownWords}</PanelNote>
       ) : (
-        slot.breakdown.map((match) => <MatchTable key={match.fixtureCode} match={match} clubCode={slot.clubCode} />)
+        slot.breakdown.map((match) => <MatchTable key={match.fixtureId} match={match} clubId={slot.clubId} />)
       )}
       <div className="flex items-center justify-between gap-2 px-3">
         <span className="text-muted">{priced && scoredUnderWords(version)}</span>
-        <MoreLink to={playerCardPath(leagueId, slot.playerCode)} className="lg:min-h-filter">
+        <MoreLink to={playerCardPath(leagueId, slot.playerId)} className="lg:min-h-filter">
           {playerCardWords}
         </MoreLink>
       </div>
@@ -72,15 +72,15 @@ const PART_INKS = { words: "", score: "font-bold text-figure", clock: "font-semi
 
 /** One match: his club's mark, then its clubs, score and clock, opening its page, and his points
  *  there; then a row for each thing that made them, or the league's override in their place. */
-function MatchTable({ match, clubCode }: { match: MatchBreakdown; clubCode: number | null }) {
-  const { fixtureCode, points, counted, categories, role, instructions = [], override } = match;
+function MatchTable({ match, clubId }: { match: MatchBreakdown; clubId: number | null }) {
+  const { fixtureId, points, counted, categories, role, instructions = [], override } = match;
   const figure = counted ? "font-bold text-figure" : "";
   const shownLines = categories.filter(isShownLine);
   return (
     <section className={counted ? "" : "text-muted"}>
       <p className="flex items-center justify-between gap-2 border-b border-panel-rule px-3 lg:h-filter">
-        <Link to={matchPath(fixtureCode)} className="flex min-h-tap items-center gap-1 text-inherit lg:min-h-0">
-          {clubCode !== null && <ClubMark code={clubCode} />}
+        <Link to={matchPath(fixtureId)} className="flex min-h-tap items-center gap-1 text-inherit lg:min-h-0">
+          {clubId !== null && <ClubMark code={clubId} />}
           <span>
             {breakdownMatchParts(match).map(({ kind, words }, index) => (
               <Fragment key={index}>

@@ -68,7 +68,7 @@ it("tells the same table on League home, the table screen and the waiver order (
 it("lists every player on the draft queue and the do-not-draft list among the draft room's undrafted players (#1969)", () => {
   window.history.replaceState(null, "", "/?preview=manager");
   const { queue, doNotDraft } = renderHook(() => previewDraft.useLists(leagueId)).result.current!;
-  const undrafted = previewDraft.usePlayersList(leagueId, { availability: "freeAgents", position: null, clubCode: null }, { by: "name", descending: false }, null)!;
+  const undrafted = previewDraft.usePlayersList(leagueId, { availability: "freeAgents", position: null, clubId: null }, { by: "name", descending: false }, null)!;
   const listed = undrafted.players.map(({ code }) => code);
 
   expect(queue.length + doNotDraft.length).toBeGreaterThan(0);
@@ -130,25 +130,25 @@ it("names the same opponent and score for the manager's game on League home and 
 
 it("plays My team's lineup in the matchup, his squad his own on Scouting, the player card and Trades (#2450)", () => {
   const game = openedHeadToHead();
-  const squad = previewSquad.map(({ playerCode }) => playerCode).toSorted();
+  const squad = previewSquad.map(({ playerId }) => playerId).toSorted();
   const owners = new Map(previewPlayers.map(({ code, ownerTeamName }) => [code, ownerTeamName]));
   const traded = previewTrades.useTrades(leagueId)!.teams.find(({ teamName }) => teamName === proLeague.teamName)!;
 
-  expect(game.team.lineup.starters.map(({ playerCode }) => playerCode)).toEqual(previewFirstLineup.starters.map(({ playerCode }) => playerCode));
-  expect(game.team.lineup.bench.map(({ playerCode }) => playerCode)).toEqual(previewFirstLineup.bench);
+  expect(game.team.lineup.starters.map(({ playerId }) => playerId)).toEqual(previewFirstLineup.starters.map(({ playerId }) => playerId));
+  expect(game.team.lineup.bench.map(({ playerId }) => playerId)).toEqual(previewFirstLineup.bench);
   for (const code of squad) {
     expect(owners.get(code)).toBe(proLeague.teamName);
     expect(previewPlayerCard.usePlayerCard(leagueId, code, now)?.ownerTeamName).toBe(proLeague.teamName);
   }
   expect(traded.players.map(({ code }) => code).toSorted()).toEqual(squad);
   // The opponent's men are his on Scouting too.
-  for (const { playerCode } of [...game.opponent.lineup.starters, ...game.opponent.lineup.bench]) expect(owners.get(playerCode)).toBe(game.opponent.teamName);
+  for (const { playerId } of [...game.opponent.lineup.starters, ...game.opponent.lineup.bench]) expect(owners.get(playerId)).toBe(game.opponent.teamName);
 });
 
 it("opens each Premier League match pressed on its own clubs, gameweek and score (#2450)", () => {
   for (const gameweek of [previewGameweek - 1, previewGameweek, previewGameweek + 1]) {
-    for (const { fixtureCode, home, away, score } of previewCompetition.useGameweekMatches(gameweek)!) {
-      const page = previewCompetition.useMatch(leagueId, now, fixtureCode)!;
+    for (const { fixtureId, home, away, score } of previewCompetition.useGameweekMatches(gameweek)!) {
+      const page = previewCompetition.useMatch(leagueId, now, fixtureId)!;
       expect({ gameweek: page.gameweek, home: page.home, away: page.away, score: page.score }).toEqual({ gameweek, home, away, score: score?.state === "upcoming" ? null : score });
     }
   }
@@ -164,18 +164,18 @@ it("plays Football's gameweek matches on League home's Premier League panel and 
   const football = previewCompetition.useGameweekMatches(previewGameweek)!;
   const panel = previewHome.useLeagueHome(leagueId, now)!.yours!.premierLeague;
   expect(panel.length).toBeGreaterThan(0);
-  for (const { fixtureCode, kickoff, home, away } of panel) {
-    const match = football.find((each) => each.fixtureCode === fixtureCode)!;
+  for (const { fixtureId, kickoff, home, away } of panel) {
+    const match = football.find((each) => each.fixtureId === fixtureId)!;
     expect({ kickoff, home, away }).toEqual({ kickoff: match.kickoff, home: match.home, away: match.away });
   }
 
   const { team, opponent } = openedHeadToHead();
   const kinds = new Set<string>();
-  for (const { clubCode, status, breakdown } of [team, opponent].flatMap(({ lineup }) => [...lineup.starters, ...lineup.bench])) {
-    const match = football.find(({ home, away }) => home.code === clubCode || away.code === clubCode)!;
+  for (const { clubId, status, breakdown } of [team, opponent].flatMap(({ lineup }) => [...lineup.starters, ...lineup.bench])) {
+    const match = football.find(({ home, away }) => home.code === clubId || away.code === clubId)!;
     const state = match.score!.state;
-    expect(breakdown[0]).toMatchObject({ fixtureCode: match.fixtureCode, home: match.home.shortName, away: match.away.shortName, score: state === "upcoming" ? null : match.score });
-    expect(status).toMatchObject({ kind: STATUS_OF[state], fixtureCode: match.fixtureCode });
+    expect(breakdown[0]).toMatchObject({ fixtureId: match.fixtureId, home: match.home.shortName, away: match.away.shortName, score: state === "upcoming" ? null : match.score });
+    expect(status).toMatchObject({ kind: STATUS_OF[state], fixtureId: match.fixtureId });
     kinds.add(status.kind);
   }
   // Football's gameweek is under way, so the matchup's is too.
@@ -191,7 +191,7 @@ it("reads League home's matchday Vidiprinter from the matchup's lines as Footbal
 
 it("prices each matchup goal line by a counting man in his own side's column (#2466)", () => {
   const { team, opponent, lines } = openedHeadToHead();
-  const counting = [team, opponent].map(({ lineup }) => new Set([...lineup.starters, ...lineup.bench].filter((slot) => slot.counts).map((slot) => slot.playerCode)));
+  const counting = [team, opponent].map(({ lineup }) => new Set([...lineup.starters, ...lineup.bench].filter((slot) => slot.counts).map((slot) => slot.playerId)));
 
   expect(lines.some(({ columns }) => columns.some((column) => column !== null))).toBe(true);
   // The kick-off and full-time lines name men too, and move nobody's score.
@@ -203,19 +203,19 @@ it("prices each matchup goal line by a counting man in his own side's column (#2
 it("S12.16: names in League home's Your lineup only flagged starters whose Football match is still to kick off (#2466)", () => {
   const { lineup, squadNews } = previewHome.useLeagueHome(leagueId, now)!.yours!;
   const football = previewCompetition.useGameweekMatches(previewGameweek)!;
-  const kickoffOf = (playerCode: number) => {
-    const { clubCode } = previewSquad.find((each) => each.playerCode === playerCode)!;
-    return football.find(({ home, away }) => home.code === clubCode || away.code === clubCode)?.kickoff ?? null;
+  const kickoffOf = (playerId: number) => {
+    const { clubId } = previewSquad.find((each) => each.playerId === playerId)!;
+    return football.find(({ home, away }) => home.code === clubId || away.code === clubId)?.kickoff ?? null;
   };
 
-  for (const { playerCode, kickoff } of lineup!.flagged) {
-    expect(kickoff).toBe(kickoffOf(playerCode));
+  for (const { playerId, kickoff } of lineup!.flagged) {
+    expect(kickoff).toBe(kickoffOf(playerId));
     expect(kickoff === null || kickoff > now).toBe(true);
   }
   // Saka's Arsenal have played, so his note stays in Your squad news and leaves Your lineup.
   const saka = squadNews.find(({ name }) => name === "Saka")!;
-  expect(kickoffOf(saka.playerCode)!).toBeLessThanOrEqual(now);
-  expect(lineup!.flagged.map(({ playerCode }) => playerCode)).not.toContain(saka.playerCode);
+  expect(kickoffOf(saka.playerId)!).toBeLessThanOrEqual(now);
+  expect(lineup!.flagged.map(({ playerId }) => playerId)).not.toContain(saka.playerId);
 });
 
 it("recaps a gameweek Football has over, not the one it plays now (#2466)", () => {
@@ -230,11 +230,11 @@ it("puts each card's postponed match among Football's own, held with no kickoff,
   const postponedFor = previewPlayers.map(({ code, club }) => ({ club, postponed: previewPlayerCard.usePlayerCard(leagueId, code, now)!.postponed }));
   expect(postponedFor.some(({ postponed }) => postponed.length > 0)).toBe(true);
   for (const { club, postponed } of postponedFor) {
-    for (const { fixtureCode, gameweek, home, away } of postponed) {
+    for (const { fixtureId, gameweek, home, away } of postponed) {
       expect(gameweek).not.toBeNull();
       const theirs = previewCompetition.useGameweekMatches(gameweek!)!.filter((match) => match.home.code === club.code || match.away.code === club.code);
-      expect(theirs.map((match) => ({ fixtureCode: match.fixtureCode, home: match.home, away: match.away, kickoff: match.kickoff, score: match.score }))).toEqual([
-        { fixtureCode, home, away, kickoff: null, score: null },
+      expect(theirs.map((match) => ({ fixtureId: match.fixtureId, home: match.home, away: match.away, kickoff: match.kickoff, score: match.score }))).toEqual([
+        { fixtureId, home, away, kickoff: null, score: null },
       ]);
     }
   }
@@ -254,8 +254,8 @@ it("scores each matchup man his player card's points in the last two gameweeks, 
   const results = previewTable.useLeagueTable(leagueId)!.results;
   for (const gameweek of [previewGameweek - 1, previewGameweek]) {
     const sides = sidesIn(gameweek);
-    for (const { playerCode, points, status } of sides.flatMap(({ lineup }) => [...lineup.starters, ...lineup.bench])) {
-      const onCard = previewPlayerCard.usePlayerCard(leagueId, playerCode, now)!.matches.find((match) => match.gameweek === gameweek);
+    for (const { playerId, points, status } of sides.flatMap(({ lineup }) => [...lineup.starters, ...lineup.bench])) {
+      const onCard = previewPlayerCard.usePlayerCard(leagueId, playerId, now)!.matches.find((match) => match.gameweek === gameweek);
       // A man yet to play has no points; one who sat his match out scores nothing.
       expect(points).toBe(onCard === undefined ? (status.kind === "yetToPlay" ? null : 0) : pointsOf(onCard, 0));
     }
@@ -274,10 +274,10 @@ it("names each matchup goal line for a man whose card has that goal, and gives e
     if (team.kind !== "team" || opponent.kind !== "team") throw new Error("the matchup preview plays two teams");
     const goalLines = commentary.lines.filter(({ text }) => text.includes(" GOAL "));
     const men = [team, opponent].flatMap(({ lineup }) => [...lineup.starters, ...lineup.bench]);
-    for (const { about } of goalLines) expect(about.every((code) => men.some(({ playerCode }) => playerCode === code))).toBe(true);
-    for (const { playerCode, name } of men) {
-      const onCard = previewPlayerCard.usePlayerCard(leagueId, playerCode, now)!.matches.find((match) => match.gameweek === gameweek);
-      const lines = goalLines.filter(({ about }) => about.includes(playerCode));
+    for (const { about } of goalLines) expect(about.every((code) => men.some(({ playerId }) => playerId === code))).toBe(true);
+    for (const { playerId, name } of men) {
+      const onCard = previewPlayerCard.usePlayerCard(leagueId, playerId, now)!.matches.find((match) => match.gameweek === gameweek);
+      const lines = goalLines.filter(({ about }) => about.includes(playerId));
       named += lines.length;
       expect({ name, gameweek, goals: lines.length }).toEqual({ name, gameweek, goals: onCard?.stats?.goals_scored ?? 0 });
     }

@@ -14,17 +14,17 @@ import { roleSeasonOf, roleSeasonShape } from "./roleSeasonFigures";
  *  spec/05 `S05.87`). Refused for anyone who runs no team in the league. It reads every stars row and
  *  the area's players' season totals, so its cost grows with players, never with teams. */
 export const inArea = query({
-  args: { leagueId: v.id("leagues"), playerCode: v.number(), area: areaShape },
+  args: { leagueId: v.id("leagues"), playerId: v.number(), area: areaShape },
   returns: roleSeasonShape,
-  handler: async (ctx, { leagueId, playerCode, area }) => {
+  handler: async (ctx, { leagueId, playerId, area }) => {
     await managerOf(ctx, leagueId);
     const set = await siteScoringInForce(ctx);
     const season = await newestSeasonWithTotals(ctx);
     const totalsOf = async (code: number) => (season === null ? {} : withOwnStats(await playerSeasonTotals(ctx, season, code), set));
     const rows = await starsRows(ctx);
-    const ranked = rows.filter((row) => row.matches >= LEAST_MATCHES_RATED && row.ratings.some((rating) => rating.area === area)).map((row) => row.playerCode);
-    const roles = (rows.find((row) => row.playerCode === playerCode)?.ratings ?? []).filter((rating) => rating.area === area).map(({ role }) => role);
+    const ranked = rows.filter((row) => row.matches >= LEAST_MATCHES_RATED && row.ratings.some((rating) => rating.area === area)).map((row) => row.playerId);
+    const roles = (rows.find((row) => row.playerId === playerId)?.ratings ?? []).filter((rating) => rating.area === area).map(({ role }) => role);
     const peers = await Promise.all(ranked.map(totalsOf));
-    return roleSeasonOf({ totals: await totalsOf(playerCode), ranked: ranked.includes(playerCode) }, peers, roles, set);
+    return roleSeasonOf({ totals: await totalsOf(playerId), ranked: ranked.includes(playerId) }, peers, roles, set);
   },
 });

@@ -22,7 +22,7 @@ import { CENTRE_BACK, HOLDING, movedToFullBack, played, RIGHT_BACK, startsFrom, 
 import { elapse, pendingJobs } from "../../support/convex/test.harness";
 import { NEXT } from "../../support/convex/lineupSquad.harness";
 
-const BARNES = { code: 1, name: "Barnes", fullName: "Harvey Barnes", clubCode: 4 };
+const BARNES = { code: 1, name: "Barnes", fullName: "Harvey Barnes", clubId: 4 };
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -31,7 +31,7 @@ beforeEach(async () => {
   ({ t, leagueId } = await freshLeague({ before: (t) => holdGameweeks(t, { next: NEXT }) }));
   annsTeam = await addManager(t, leagueId, ANN);
   await t.run(async (ctx) => {
-    await ctx.db.insert("clubs", { code: BARNES.clubCode, name: "Newcastle", shortName: "NEW" });
+    await ctx.db.insert("clubs", { code: BARNES.clubId, name: "Newcastle", shortName: "NEW" });
     await ctx.db.insert("players", BARNES);
   });
 });
@@ -40,7 +40,7 @@ beforeEach(async () => {
 async function barnesOn(teamId: Id<"teams">, starts: Start[]) {
   await t.run(async (ctx) => {
     const team = (await ctx.db.get("teams", teamId))!;
-    await ctx.db.insert("squadPlayers", { leagueId: team.leagueId, teamId, playerCode: BARNES.code });
+    await ctx.db.insert("squadPlayers", { leagueId: team.leagueId, teamId, playerId: BARNES.code });
   });
   await barnesPlays(starts);
 }
@@ -229,7 +229,7 @@ describe("each league warned in a step of its own (#1545)", () => {
     await barnesOn(annsTeam, movedToFullBack(3));
     await t.run(async (ctx) => {
       for (let n = 0; n <= MOST_WARNINGS_A_TEAM; n++) {
-        await ctx.db.insert("positionWarnings", { teamId: annsTeam, playerCode: BARNES.code + 1 + n, position: "ST", step: "flagged" });
+        await ctx.db.insert("positionWarnings", { teamId: annsTeam, playerId: BARNES.code + 1 + n, position: "ST", step: "flagged" });
       }
     });
 
@@ -264,7 +264,7 @@ describe("the admin removing a position by hand", () => {
     await barnesOn(annsTeam, played(...times(CENTRE_BACK, 5)));
     await t.run((ctx) => pickFirstLineupAgain(ctx, leagueId, annsTeam));
     const before = await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT));
-    expect(before.starters.map(({ playerCode }) => playerCode)).toContain(BARNES.code);
+    expect(before.starters.map(({ playerId }) => playerId)).toContain(BARNES.code);
 
     await (await asAdmin(t)).mutation(api.positions.playerPositions.removePosition, { code: BARNES.code, position: "CB" });
     await elapse(t, 0);
@@ -314,7 +314,7 @@ describe("a player joining a team (#1615; Craig, 11 Nov 2026: no letter for what
   test("tells his new manager nothing of a position he had already lost", async () => {
     await barnesPlays(movedToFullBack(6));
 
-    await (await asAdmin(t)).mutation(api.squads.squads.assign, { leagueId, playerCode: BARNES.code, teamId: annsTeam });
+    await (await asAdmin(t)).mutation(api.squads.squads.assign, { leagueId, playerId: BARNES.code, teamId: annsTeam });
     await syncRecorded();
 
     expect(await lettersTo(ANN)).toEqual([]);
@@ -325,7 +325,7 @@ describe("a player joining a team (#1615; Craig, 11 Nov 2026: no letter for what
     await barnesOn(annsTeam, movedToFullBack(3));
     await syncRecorded();
 
-    await (await asAdmin(t)).mutation(api.squads.squads.move, { leagueId, playerCode: BARNES.code, teamId: bobsTeam });
+    await (await asAdmin(t)).mutation(api.squads.squads.move, { leagueId, playerId: BARNES.code, teamId: bobsTeam });
     await syncRecorded();
 
     expect(await lettersTo(BOB)).toEqual([]);
@@ -333,7 +333,7 @@ describe("a player joining a team (#1615; Craig, 11 Nov 2026: no letter for what
 
   test("tells his new manager of a step that comes after he joined", async () => {
     await barnesPlays(movedToFullBack(3));
-    await (await asAdmin(t)).mutation(api.squads.squads.assign, { leagueId, playerCode: BARNES.code, teamId: annsTeam });
+    await (await asAdmin(t)).mutation(api.squads.squads.assign, { leagueId, playerId: BARNES.code, teamId: annsTeam });
     await syncRecorded();
     expect(await lettersTo(ANN)).toEqual([]);
 

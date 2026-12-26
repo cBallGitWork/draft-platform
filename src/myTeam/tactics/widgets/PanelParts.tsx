@@ -60,7 +60,7 @@ export function PanelFoot({
   leagueId: Id<"leagues">;
   player: SquadMember;
   benchPlace: { benchIndex: number; benchLast: number } | null;
-  onBenchAt(playerCode: number, index: number, pressed: "up" | "down"): void;
+  onBenchAt(playerId: number, index: number, pressed: "up" | "down"): void;
 }): ReactNode {
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-panel-rule px-3 py-2">
@@ -69,9 +69,9 @@ export function PanelFoot({
           <button
             type="button"
             aria-label={upLabel(player.name)}
-            {...markOf("bench-up", player.playerCode)}
+            {...markOf("bench-up", player.playerId)}
             disabled={benchPlace.benchIndex === 0}
-            onClick={() => onBenchAt(player.playerCode, benchPlace.benchIndex - 1, "up")}
+            onClick={() => onBenchAt(player.playerId, benchPlace.benchIndex - 1, "up")}
             className={BENCH_ORDER_ACTION}
           >
             {upWords}
@@ -79,9 +79,9 @@ export function PanelFoot({
           <button
             type="button"
             aria-label={downLabel(player.name)}
-            {...markOf("bench-down", player.playerCode)}
+            {...markOf("bench-down", player.playerId)}
             disabled={benchPlace.benchIndex === benchPlace.benchLast}
-            onClick={() => onBenchAt(player.playerCode, benchPlace.benchIndex + 1, "down")}
+            onClick={() => onBenchAt(player.playerId, benchPlace.benchIndex + 1, "down")}
             className={BENCH_ORDER_ACTION}
           >
             {downWords}
@@ -90,7 +90,7 @@ export function PanelFoot({
       )}
       {/* One the football sync doesn't hold has no card to open (#323). */}
       {!player.unheld && (
-        <MoreLink to={playerCardPath(leagueId, player.playerCode)} aria-label={playerCardLabel(player.name)} className="ml-auto lg:min-h-0">
+        <MoreLink to={playerCardPath(leagueId, player.playerId)} aria-label={playerCardLabel(player.name)} className="ml-auto lg:min-h-0">
           {playerCardWords}
         </MoreLink>
       )}

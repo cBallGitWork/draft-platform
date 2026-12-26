@@ -38,7 +38,7 @@ test("S05.6: a match marked abandoned is over, from when it was marked, so the w
   expect(await waiversLocked()).toBe(true);
 
   const markedAt = Date.now();
-  await (await asAdmin(league.t)).mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+  await (await asAdmin(league.t)).mutation(api.match.abandonedMatches.mark, { fixtureId: HULL_EVERTON });
   vi.setSystemTime(LEAGUE_KICKOFF + DAY_MS);
 
   expect(await end()).toEqual({ underWay: false, endedAt: markedAt });
@@ -48,8 +48,8 @@ test("S05.6: a match marked abandoned is over, from when it was marked, so the w
 test("S05.46: taking the abandoned mark back puts the gameweek under way again", async () => {
   await abandonedByTheFeed();
   const admin = await asAdmin(league.t);
-  await admin.mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
-  await admin.mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
+  await admin.mutation(api.match.abandonedMatches.mark, { fixtureId: HULL_EVERTON });
+  await admin.mutation(api.match.abandonedMatches.unmark, { fixtureId: HULL_EVERTON });
 
   expect(await end()).toEqual({ underWay: true });
   expect(await waiversLocked()).toBe(true);
@@ -57,7 +57,7 @@ test("S05.46: taking the abandoned mark back puts the gameweek under way again",
 
 test("S05.7: an abandoned match's replay holds its gameweek open until it is over, the old mark still on it", async () => {
   await abandonedByTheFeed();
-  await (await asAdmin(league.t)).mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+  await (await asAdmin(league.t)).mutation(api.match.abandonedMatches.mark, { fixtureId: HULL_EVERTON });
   expect(await end()).toMatchObject({ underWay: false });
 
   const replayAt = LEAGUE_KICKOFF + 3 * DAY_MS;

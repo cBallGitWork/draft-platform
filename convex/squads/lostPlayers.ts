@@ -25,23 +25,23 @@ async function linedCodes(ctx: QueryCtx, teamId: Id<"teams">): Promise<Set<numbe
     LOST_LINES_MOST,
     `Team ${teamId} has more than ${LOST_LINES_MOST} lines for players lost from the football data`,
   );
-  return new Set(lines.flatMap(({ event }) => (event.kind === LOST_FROM_DATA ? [event.playerCode] : [])));
+  return new Set(lines.flatMap(({ event }) => (event.kind === LOST_FROM_DATA ? [event.playerId] : [])));
 }
 
 /** The name the team's latest squad move gave him, or his number where none did. */
-async function lastNameOf(ctx: QueryCtx, teamId: Id<"teams">, playerCode: number): Promise<string> {
+async function lastNameOf(ctx: QueryCtx, teamId: Id<"teams">, playerId: number): Promise<string> {
   const named = await Promise.all(
     SQUAD_MOVES.map((kind) =>
       ctx.db
         .query("leagueEvents")
         .withIndex("by_teamId_and_kind_and_at", (q) => q.eq("event.teamId", teamId).eq("event.kind", kind))
         .order("desc")
-        .filter((q) => q.eq(q.field("event.playerCode"), playerCode))
+        .filter((q) => q.eq(q.field("event.playerId"), playerId))
         .first(),
     ),
   );
   const [latest] = named.filter((row) => row !== null).toSorted(newestFirst);
-  return latest !== undefined && "playerName" in latest.event ? latest.event.playerName : lostPlayerName(playerCode);
+  return latest !== undefined && "playerName" in latest.event ? latest.event.playerName : lostPlayerName(playerId);
 }
 
 /** One league's squads checked: each player on a team whom the football data doesn't hold gets his
@@ -55,15 +55,15 @@ export const lineLostPlayersIn = internalMutation({
     if (league === null || !leagueOpens(league)) return null;
     const rows = await squadRowsIn(ctx, leagueId);
     const lost: Doc<"squadPlayers">[] = [];
-    for (const row of rows) if ((await playerByCode(ctx, row.playerCode)) === null) lost.push(row);
+    for (const row of rows) if ((await playerByCode(ctx, row.playerId)) === null) lost.push(row);
     if (lost.length === 0) return null;
     const teams = new Map((await teamsOf(ctx, leagueId)).map((team) => [team._id, team]));
-    for (const { teamId, playerCode } of lost) {
+    for (const { teamId, playerId } of lost) {
       const team = teams.get(teamId);
-      if (team === undefined) throw new Error(`Player ${playerCode} is held by team ${teamId}, which isn't in league ${leagueId}`);
-      if ((await linedCodes(ctx, teamId)).has(playerCode)) continue;
-      const playerName = await lastNameOf(ctx, teamId, playerCode);
-      await fileEvent(ctx, leagueId, adminEmail(), { kind: LOST_FROM_DATA, playerCode, playerName, teamId, teamName: team.name });
+      if (team === undefined) throw new Error(`Player ${playerId} is held by team ${teamId}, which isn't in league ${leagueId}`);
+      if ((await linedCodes(ctx, teamId)).has(playerId)) continue;
+      const playerName = await lastNameOf(ctx, teamId, playerId);
+      await fileEvent(ctx, leagueId, adminEmail(), { kind: LOST_FROM_DATA, playerId, playerName, teamId, teamName: team.name });
     }
     return null;
   },

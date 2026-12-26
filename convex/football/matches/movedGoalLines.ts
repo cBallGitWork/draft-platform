@@ -19,31 +19,31 @@ const ANSWERABLE = new Set<string>([FEED_TYPE.goal, FEED_TYPE.penaltyGoal]);
 
 /** The lines, each goal line the admin answered scored by the man he gave it to, an own goal by him
  *  where he made it one, and worded afresh with `nameOf`'s names; its assister stays. */
-export function withGoalAnswers(lines: readonly Line[], answers: readonly GoalAnswer[], nameOf: (playerCode: number) => string): Line[] {
+export function withGoalAnswers(lines: readonly Line[], answers: readonly GoalAnswer[], nameOf: (playerId: number) => string): Line[] {
   return lines.map((line) => {
     if (line.type === undefined || !ANSWERABLE.has(line.type) || !answers.some(({ eventId }) => eventId === line.sourceId)) return line;
-    const scorerCode = line.playerCodes?.[0] ?? null;
+    const scorerCode = line.playerIds?.[0] ?? null;
     const scored = answeredScorer({ eventId: line.sourceId, playerId: scorerCode, ownGoal: false }, answers);
     const scorer = scored.playerId!;
     const type = scored.ownGoal ? FEED_TYPE.ownGoal : (line.type as typeof FEED_TYPE.goal | typeof FEED_TYPE.penaltyGoal);
-    const assisterCode = line.playerCodes?.[1] ?? null;
+    const assisterCode = line.playerIds?.[1] ?? null;
     const assister = assisterCode === null ? null : nameOf(assisterCode);
     const minute = line.minute === undefined || line.minute === null ? null : minuteOf(line.minute, line.addedMinute ?? null);
     // A ruled assist is told after the words, never in them (sportmonksCommentary.ts).
     const said = GOAL_WORDS[type](nameOf(scorer), line.ruled === undefined ? assister : null);
-    const playerCodes = assisterCode === null ? [scorer] : [scorer, assisterCode];
-    return { ...line, type, playerCodes, text: eventLineText(minute, said, line.ruled, assister) };
+    const playerIds = assisterCode === null ? [scorer] : [scorer, assisterCode];
+    return { ...line, type, playerIds, text: eventLineText(minute, said, line.ruled, assister) };
   });
 }
 
 /** The match's stored commentary with the admin's goal answers laid over it (`withGoalAnswers`), each
  *  man named as the match's team sheet names him, as its lines are; null before its first read. */
-export async function heldWithGoalAnswers(ctx: QueryCtx, fixtureCode: number): Promise<StoredCommentary | null> {
-  const held = await heldOf(ctx, fixtureCode);
+export async function heldWithGoalAnswers(ctx: QueryCtx, fixtureId: number): Promise<StoredCommentary | null> {
+  const held = await heldOf(ctx, fixtureId);
   if (held === null) return null;
-  const answers = await movedGoalsOf(ctx, fixtureCode);
+  const answers = await movedGoalsOf(ctx, fixtureId);
   if (answers.length === 0) return held;
-  const men = (await readMatchOf(ctx, fixtureCode))?.men ?? [];
-  const nameOf = (playerCode: number) => men.find(({ playerId }) => playerId === playerCode)?.name ?? UNLISTED_NAME;
+  const men = (await readMatchOf(ctx, fixtureId))?.men ?? [];
+  const nameOf = (playerId: number) => men.find((man) => man.playerId === playerId)?.name ?? UNLISTED_NAME;
   return { ...held, lines: withGoalAnswers(held.lines, answers, nameOf) };
 }

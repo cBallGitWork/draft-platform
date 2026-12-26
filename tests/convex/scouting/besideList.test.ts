@@ -19,7 +19,7 @@ import { expectRefused } from "../../support/convex/test.harness";
 // whether he is out or doubtful, and how far the season has gone.
 
 const HOUR = Date.parse("2026-09-01T12:00:00Z");
-const arsenalHostChelsea = (code: number, kickoff: number) => ({ code, gameweek: code, homeClubCode: ARSENAL.code, awayClubCode: CHELSEA.code, kickoff });
+const arsenalHostChelsea = (code: number, kickoff: number) => ({ code, gameweek: code, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff });
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -65,7 +65,7 @@ describe("who is out or doubtful", () => {
   test("only they are sent, with why", async () => {
     expect(await flagged()).toEqual([]);
     await availabilityIs(t, SAKA.code, "out", "Hamstring");
-    expect(await flagged()).toEqual([{ playerCode: SAKA.code, availability: "out", availabilityReason: "Hamstring", noGame: false, oneBookingAway: null }]);
+    expect(await flagged()).toEqual([{ playerId: SAKA.code, availability: "out", availabilityReason: "Hamstring", noGame: false, oneBookingAway: null }]);
   });
 
   test("the admin's setting beats the feed's, either way", async () => {
@@ -73,7 +73,7 @@ describe("who is out or doubtful", () => {
     await availabilityIs(t, SAKA.code, "out", "Hamstring");
     await setByAdmin(SAKA.code, "available");
     await setByAdmin(PALMER.code, "doubtful");
-    expect((await flagged()).map(({ playerCode, availability }) => [playerCode, availability])).toEqual([[PALMER.code, "doubtful"]]);
+    expect((await flagged()).map(({ playerId, availability }) => [playerId, availability])).toEqual([[PALMER.code, "doubtful"]]);
   });
 });
 
@@ -87,7 +87,7 @@ test("S05.60: a man who can play and has a game is sent one booking from a ban, 
   });
   await keepEveryScoutingPlayer(t);
   expect(await flagged()).toEqual([
-    { playerCode: SAKA.code, availability: "available", availabilityReason: null, noGame: false, oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: null } },
+    { playerId: SAKA.code, availability: "available", availabilityReason: null, noGame: false, oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: null } },
   ]);
 });
 
@@ -97,11 +97,11 @@ describe("who has no game", () => {
   beforeEach(() =>
     t.run(async (ctx) => {
       for (const number of [1, 2]) await ctx.db.insert("rounds", { competition: PREMIER_LEAGUE, season: startYear, number, deadline: 0 });
-      await ctx.db.insert("fixtures", { code: 1, gameweek: 1, homeClubCode: ARSENAL.code, awayClubCode: COVENTRY.code, kickoff: HOUR + DAY_MS });
+      await ctx.db.insert("fixtures", { code: 1, gameweek: 1, homeClubId: ARSENAL.code, awayClubId: COVENTRY.code, kickoff: HOUR + DAY_MS });
       await ctx.db.insert("fixtures", arsenalHostChelsea(2, HOUR + 8 * DAY_MS));
     }),
   );
-  const noGame = async () => (await flagged()).flatMap(({ playerCode, noGame }) => (noGame ? [playerCode] : []));
+  const noGame = async () => (await flagged()).flatMap(({ playerId, noGame }) => (noGame ? [playerId] : []));
 
   test("S05.57 S05.58: a man whose club has no match in the gameweek still to play has no game", async () => {
     expect(await noGame()).toEqual([PALMER.code]);
@@ -111,7 +111,7 @@ describe("who has no game", () => {
 
   test("S05.57: out or doubtful beats no game", async () => {
     await availabilityIs(t, PALMER.code, "out", "Red Card Suspension");
-    expect(await flagged()).toEqual([{ playerCode: PALMER.code, availability: "out", availabilityReason: "Red Card Suspension", noGame: false, oneBookingAway: null }]);
+    expect(await flagged()).toEqual([{ playerId: PALMER.code, availability: "out", availabilityReason: "Red Card Suspension", noGame: false, oneBookingAway: null }]);
   });
 
   test("S05.57: a match called off turns its clubs to no game at once", async () => {

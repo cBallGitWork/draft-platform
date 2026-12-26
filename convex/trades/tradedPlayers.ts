@@ -43,7 +43,7 @@ export async function shownPlayer(
     code,
     name: player.name,
     position: (await positionsOf(code))[0] ?? null,
-    club: await clubOf(player.clubCode),
+    club: await clubOf(player.clubId),
   };
 }
 

@@ -10,7 +10,7 @@ import { actingAs, ANN, freshLeague, type TestConvex } from "../../support/conve
 // What a classic league's screens are sent as a player's position (spec/22 S22.22): his line, never
 // his real positions, and nothing for one with no line yet.
 
-const player = (code: number, name: string, positions: Position[]) => ({ code, name, fullName: name, clubCode: ARSENAL.code, positions });
+const player = (code: number, name: string, positions: Position[]) => ({ code, name, fullName: name, clubId: ARSENAL.code, positions });
 const WINGER = player(1001, "Winger", ["W", "ST"]);
 const RIVAL = player(1003, "Rival", ["CAM"]);
 const SEASON_BEFORE = 2025;
@@ -25,7 +25,7 @@ async function leagueOf(classic: boolean): Promise<{ t: TestConvex; leagueId: Id
     // The new man has no line: no admin's, no starts and no label.
     const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", NEW_MAN.code)).unique();
     await ctx.db.patch("playerPositions", row!._id, { line: undefined });
-    for (const { code } of [WINGER, NEW_MAN]) await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerCode: code });
+    for (const { code } of [WINGER, NEW_MAN]) await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: code });
   });
   return { t, leagueId };
 }
@@ -54,7 +54,7 @@ test("S22.22 Scouting lists them the same, and finds him under AM, never W", asy
 });
 
 test("S22.22 his card names his line", async () => {
-  const card = await (await actingAs(classic.t, ANN)).query(api.playerCard.playerCard.card, { leagueId: classic.leagueId, playerCode: WINGER.code, now: Date.now() });
+  const card = await (await actingAs(classic.t, ANN)).query(api.playerCard.playerCard.card, { leagueId: classic.leagueId, playerId: WINGER.code, now: Date.now() });
   expect(card!.positions).toEqual(["AM"]);
 });
 
@@ -67,7 +67,7 @@ test("S22.22 he ranks among the men who share his line, by his points there", as
     await insertSeasonPoints(ctx, SEASON_BEFORE, RIVAL.code, { CAM: 50 }, { AM: 90 });
   });
   await keepEveryScoutingPlayer(classic.t);
-  const rank = await (await actingAs(classic.t, ANN)).query(api.playerCard.positionRank.atPosition, { leagueId: classic.leagueId, playerCode: WINGER.code, position: "AM" });
+  const rank = await (await actingAs(classic.t, ANN)).query(api.playerCard.positionRank.atPosition, { leagueId: classic.leagueId, playerId: WINGER.code, position: "AM" });
   expect(rank).toEqual({ place: 2, of: 2 });
 });
 

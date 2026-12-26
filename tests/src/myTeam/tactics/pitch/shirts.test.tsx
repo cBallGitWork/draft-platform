@@ -61,8 +61,8 @@ describe("the shirts", () => {
     const held = [{ code: ARSENAL.code, primary: "#000000", secondary: "#FFD700", pattern: "stripes" as const }];
     const { container } = render(
       <ClubColoursProvider held={held}>
-        <Shirt number={9} clubCode={ARSENAL.code} goalkeeper={false} />
-        <Shirt number={9} clubCode={NEWCASTLE_CODE} goalkeeper={false} />
+        <Shirt number={9} clubId={ARSENAL.code} goalkeeper={false} />
+        <Shirt number={9} clubId={NEWCASTLE_CODE} goalkeeper={false} />
       </ClubColoursProvider>,
     );
     const [arsenal, newcastle] = container.querySelectorAll("svg");
@@ -75,8 +75,8 @@ describe("the shirts", () => {
 const NEWCASTLE_CODE = 4;
 
 /** One shirt alone, numbered, as the pitch draws it. */
-function drawnShirt(clubCode: number, goalkeeper: boolean): SVGSVGElement {
-  const { container } = render(<Shirt number={9} clubCode={clubCode} goalkeeper={goalkeeper} />);
+function drawnShirt(clubId: number, goalkeeper: boolean): SVGSVGElement {
+  const { container } = render(<Shirt number={9} clubId={clubId} goalkeeper={goalkeeper} />);
   return container.querySelector("svg")!;
 }
 

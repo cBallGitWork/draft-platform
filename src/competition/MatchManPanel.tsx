@@ -25,9 +25,9 @@ const STATS = Object.keys(MATCH_STAT_KEYS) as MatchStat[];
 /** The panel's cells: his figures at the far right, the last wide enough for a total not final. */
 const CELLS: Record<keyof typeof manPanelColumns, string> = { stat: "px-3 text-left", count: "w-18 px-3 text-right", points: "w-25 px-3 text-right" };
 
-/** `clubCode` is the club he played the match for; null when it is neither side. `prov` is "not
+/** `clubId` is the club he played the match for; null when it is neither side. `prov` is "not
  *  final" while the points are live (S10.10). `close` is the X at the plate's right, which shuts it. */
-export function MatchManPanel({ man, clubCode, leagueId, prov, close }: { man: MatchMan; clubCode: number | null; leagueId: string; prov: ReactNode; close: () => void }) {
+export function MatchManPanel({ man, clubId, leagueId, prov, close }: { man: MatchMan; clubId: number | null; leagueId: string; prov: ReactNode; close: () => void }) {
   const { name, position, marks, ownerTeamName, onWaivers, statLine, statPoints, otherPoints } = man;
   const shown = STATS.filter((stat) => (statLine?.[stat] ?? 0) !== 0 || (statPoints?.[stat] ?? 0) !== 0);
   return (
@@ -35,7 +35,7 @@ export function MatchManPanel({ man, clubCode, leagueId, prov, close }: { man: M
       title={
         <span className="flex items-center gap-2">
           <span className="flex items-center">
-            {clubCode !== null && <ClubMark code={clubCode} />}
+            {clubId !== null && <ClubMark code={clubId} />}
             {name}
           </span>
           {position !== null && <PositionChip label={position} />}
@@ -79,7 +79,7 @@ export function MatchManPanel({ man, clubCode, leagueId, prov, close }: { man: M
         </tbody>
       </table>
       <div className="flex px-3 py-2">
-        <Link to={playerCardPath(leagueId, man.playerCode)} className="secondary-action lg:min-h-8 lg:px-3 lg:text-data">
+        <Link to={playerCardPath(leagueId, man.playerId)} className="secondary-action lg:min-h-8 lg:px-3 lg:text-data">
           {manPanelWords.hisCard}
         </Link>
       </div>

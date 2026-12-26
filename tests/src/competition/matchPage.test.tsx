@@ -60,7 +60,7 @@ describe("reaching it", () => {
 
   /** His match on the matchup, as his breakdown names it: "ARS 1–0 CHE 67'". */
   const HIS_MATCH = {
-    fixtureCode: FIXTURE,
+    fixtureId: FIXTURE,
     kickoff: null,
     minutes: null,
     home: "ARS",

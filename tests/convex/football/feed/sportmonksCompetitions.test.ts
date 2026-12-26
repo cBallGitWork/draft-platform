@@ -116,7 +116,7 @@ test("during matches in two competitions the tick writes a row for each, one ref
   await clockRunsTo(t, Date.now());
 
   expect((await ticks(t)).map(({ competition, outcome }) => ({ competition, outcome }))).toEqual([
-    { competition: SCOTTISH, outcome: { ok: true, matches: [{ fixtureCode: SM.oldFirm, ok: true }] } },
+    { competition: SCOTTISH, outcome: { ok: true, matches: [{ fixtureId: SM.oldFirm, ok: true }] } },
     { competition: PREMIER_LEAGUE, outcome: { ok: false, error: `${refused} answered 403: ${REFUSED}` } },
   ]);
 });

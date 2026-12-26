@@ -93,9 +93,9 @@ const pricedAt = (player: PreviewPlayer, record: MatchStats | null): PlayedMatch
 /** His club's match with his record in it, priced as his card prices it, with no role or override:
  *  the one match his card and the matchup read (#2478). */
 function playedOf(player: PreviewPlayer, gameweek: number, match: GameweekMatch, record: MatchStats): PlayedMatch {
-  const { fixtureCode, kickoff, home, away, score } = match;
+  const { fixtureId, kickoff, home, away, score } = match;
   return {
-    fixtureCode,
+    fixtureId,
     gameweek,
     kickoff,
     home,
@@ -167,13 +167,13 @@ function cardOf(player: PreviewPlayer): PlayerCard {
     ...previewFlagOf(player.code),
     matches: matchesOf(player),
     // His club's matches Football's preview has postponed, waiting for a new date (#2466).
-    postponed: previewClubPostponed(player.club.code).map(({ fixtureCode, gameweek, kickoff, home, away }) => ({ fixtureCode, gameweek, kickoff, home, away })),
+    postponed: previewClubPostponed(player.club.code).map(({ fixtureId, gameweek, kickoff, home, away }) => ({ fixtureId, gameweek, kickoff, home, away })),
     categories: logCategories(CARD_SET, cardPricedAt(player), previewLineOf(player.ownPositions)),
     lastSeason: lastSeasonOf(player),
     // His club's next matches in Football's preview, as My team's Squad tab has them.
     nextFixtures: previewClubUpcoming(player.club.code)
       .slice(0, NEXT_FIXTURES_SHOWN)
-      .map(({ fixtureCode, gameweek, kickoff, home, away }) => ({ fixtureCode, gameweek, kickoff, home, away })),
+      .map(({ fixtureId, gameweek, kickoff, home, away }) => ({ fixtureId, gameweek, kickoff, home, away })),
     mode: previewGameMode,
   };
 }
@@ -183,8 +183,8 @@ const cards = new Map(previewPlayers.map((player) => [player.code, cardOf(player
  *  his matches, his season points as the card totals them at his first position, and his points
  *  in a gameweek, null ("—") with no match there, and his form, the last gameweeks before the one
  *  under way. */
-export function previewSeasonOf(playerCode: number) {
-  const matches = cards.get(playerCode)?.matches ?? [];
+export function previewSeasonOf(playerId: number) {
+  const matches = cards.get(playerId)?.matches ?? [];
   const pointsIn = (gameweek: number) => {
     const there = matches.filter((match) => match.gameweek === gameweek);
     return there.length === 0 ? null : there.reduce((sum, match) => sum + (pointsOf(match, 0) ?? 0), 0);
@@ -193,15 +193,15 @@ export function previewSeasonOf(playerCode: number) {
   return { matches, seasonPoints: seasonFigures(matches, 0).seasonPoints, pointsIn, form };
 }
 
-const playerOf = (playerCode: number) => previewPlayers.find(({ code }) => code === playerCode);
+const playerOf = (playerId: number) => previewPlayers.find(({ code }) => code === playerId);
 
 /** A preview player's match in `gameweek` on his card, an override in, null where it has none (he
  *  sat it out, or it is to come): the matchup's men score it (#2478). `atFullTime` asks for it as
  *  his card will have it once over, for the matchup's replay: a match still being played or to
  *  come plays to Football's made-up result. */
-export function previewCardMatchIn(playerCode: number, gameweek: number, atFullTime: boolean): PlayedMatch | null {
-  const onCard = cards.get(playerCode)?.matches.find((match) => match.gameweek === gameweek) ?? null;
-  const player = playerOf(playerCode);
+export function previewCardMatchIn(playerId: number, gameweek: number, atFullTime: boolean): PlayedMatch | null {
+  const onCard = cards.get(playerId)?.matches.find((match) => match.gameweek === gameweek) ?? null;
+  const player = playerOf(playerId);
   const match = player === undefined ? undefined : previewClubMatch(gameweek, player.club.code);
   if (!atFullTime || onCard?.provisional === false || player === undefined || match === undefined || match.score === null) return onCard;
   const [homeGoals, awayGoals] = previewFullTimeGoals(match);
@@ -221,8 +221,8 @@ export function previewCardGoalWorth(match: PlayedMatch | null): number | null {
 }
 /** A record's base points at a preview player's first position, as his card prices it, with no
  *  override: the matchup's replay prices his record so far with it (#2478). */
-export function previewCardPriced(playerCode: number, record: MatchStats | null) {
-  const { total, categories } = pricedAt(playerOf(playerCode)!, record)[0];
+export function previewCardPriced(playerId: number, record: MatchStats | null) {
+  const { total, categories } = pricedAt(playerOf(playerId)!, record)[0];
   return { points: total, categories, override: null };
 }
 
@@ -237,12 +237,12 @@ export function previewMinutesOf(categories: ReturnType<typeof previewCardPriced
 
 /** His rank at a position among the preview's players holding it, by their cards' base points
  *  there, placed by the server's own rule (positionRank.ts). */
-function rankOf(playerCode: number, position: SlotPosition | Line): PositionRank {
+function rankOf(playerId: number, position: SlotPosition | Line): PositionRank {
   // A classic league's card is priced once, at his line, so its one figure is the first.
   const pricedAt = (card: PlayerCard): readonly LeaguePosition[] => (previewGameMode.classic ? card.positions : card.pricedAt);
   const holding = [...cards.values()].filter((card) => pricedAt(card).includes(position));
   const points = holding.map((card) => ({ code: card.code, points: seasonFigures(card.matches, pricedAt(card).indexOf(position)).seasonPoints }));
-  return { place: rankOfPlayer(points, playerCode), of: holding.length };
+  return { place: rankOfPlayer(points, playerId), of: holding.length };
 }
 
 /** The preview saves nothing: an override is taken and forgotten, and a drop, a claim or a pickup
@@ -264,12 +264,12 @@ const waiverChanges: WaiverChanges = {
 /** The preview manager's own team, which holds Saka. */
 const OWN_TEAM = proLeague.teamName;
 /** The preview manager's squad, to name who goes with a claim or a pickup. */
-const PREVIEW_SQUAD = previewPlayers.filter((player) => player.ownerTeamName === OWN_TEAM).map(({ code, name }) => ({ playerCode: code, playerName: name }));
+const PREVIEW_SQUAD = previewPlayers.filter((player) => player.ownerTeamName === OWN_TEAM).map(({ code, name }) => ({ playerId: code, playerName: name }));
 
 /** In the preview the manager drops his own team's player, has nothing on another team's, has a bid
  *  in for the one on Scouting's preview waivers and picks up any other. */
-function cardActionOf(playerCode: number): CardAction {
-  const player = playerOf(playerCode);
+function cardActionOf(playerId: number): CardAction {
+  const player = playerOf(playerId);
   if (player === undefined) return { kind: "none" };
   if (player.ownerTeamName !== null) return { kind: player.ownerTeamName === OWN_TEAM ? "drop" : "none" };
   return player.onWaivers === null ? { kind: "pickUp", squad: PREVIEW_SQUAD, full: false } : { kind: "claim", firstRun: player.onWaivers.firstRun, squad: PREVIEW_SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [{ claimId: "preview-card-claim" as Id<"waiverClaims">, dropName: null }] };
@@ -277,9 +277,9 @@ function cardActionOf(playerCode: number): CardAction {
 
 /** A made-up goal whose assist the site ruled in each match he scored in (spec/24 S24.18): under
  *  review in his newest, and none in the rest. */
-function ruledGoalsOf(playerCode: number, fixtureCode: number): RuledGoal[] {
-  const scoredIn = cards.get(playerCode)?.matches.filter((match) => (match.stats?.[GOALS] ?? 0) > 0) ?? [];
-  const at = scoredIn.findIndex((match) => match.fixtureCode === fixtureCode);
+function ruledGoalsOf(playerId: number, fixtureId: number): RuledGoal[] {
+  const scoredIn = cards.get(playerId)?.matches.filter((match) => (match.stats?.[GOALS] ?? 0) > 0) ?? [];
+  const at = scoredIn.findIndex((match) => match.fixtureId === fixtureId);
   if (at === -1) return [];
   const underReview = at === 0;
   return [{ minute: "41'", assist: { underReview, assister: null, reason: underReview ? null : ASSIST_REASON.none } }];
@@ -288,14 +288,14 @@ function ruledGoalsOf(playerCode: number, fixtureCode: number): RuledGoal[] {
 export const previewPlayerCard: PlayerCardSeam = {
   ...previewShortlist,
   ...previewScouts,
-  usePlayerCard: (_leagueId, playerCode) => cards.get(playerCode) ?? null,
-  useRuledGoals: (_leagueId, playerCode, fixtureCode) => ruledGoalsOf(playerCode, fixtureCode),
-  useCardAction: (_leagueId, playerCode) => cardActionOf(playerCode),
-  useReleased: (_leagueId, playerCode) => {
-    const onWaivers = playerOf(playerCode)?.onWaivers ?? null;
+  usePlayerCard: (_leagueId, playerId) => cards.get(playerId) ?? null,
+  useRuledGoals: (_leagueId, playerId, fixtureId) => ruledGoalsOf(playerId, fixtureId),
+  useCardAction: (_leagueId, playerId) => cardActionOf(playerId),
+  useReleased: (_leagueId, playerId) => {
+    const onWaivers = playerOf(playerId)?.onWaivers ?? null;
     return onWaivers === null ? null : { firstRun: onWaivers.firstRun };
   },
-  usePositionRank: (_leagueId, playerCode, position) => (position === null ? undefined : rankOf(playerCode, position)),
+  usePositionRank: (_leagueId, playerId, position) => (position === null ? undefined : rankOf(playerId, position)),
   useWaiverChanges: () => waiverChanges,
   useOverride: () => overrideNothing,
   useRemoveOverride: () => overrideNothing,

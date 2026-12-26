@@ -26,13 +26,13 @@ import { countedNowhere } from "./livePrints";
 
 /** One player's record in a match: its counted stats as held before a write (undefined for a new
  *  one) and as written. */
-export type RecordChange = { playerCode: number; fixtureCode: number; before: Stats | undefined; after: Stats };
+export type RecordChange = { playerId: number; fixtureId: number; before: Stats | undefined; after: Stats };
 
 /** The season a match falls in, by its kickoff. A record is only filed for a match the sync holds
  *  that has kicked off, so one missing either is bad data. */
-export async function seasonOfMatch(ctx: QueryCtx, fixtureCode: number, competition = PREMIER_LEAGUE): Promise<number> {
-  const fixture = await fixtureByCode(ctx, fixtureCode, competition);
-  if (fixture === null) throw new Error(`Match ${fixtureCode} has records but isn't held`);
+export async function seasonOfMatch(ctx: QueryCtx, fixtureId: number, competition = PREMIER_LEAGUE): Promise<number> {
+  const fixture = await fixtureByCode(ctx, fixtureId, competition);
+  if (fixture === null) throw new Error(`Match ${fixtureId} has records but isn't held`);
   return seasonOfFixture(fixture);
 }
 
@@ -51,36 +51,36 @@ export const countedStats = (record: Pick<PlayerMatchRecord, "played" | "arrived
  *  already written. One that counted nothing yet (not whole) has nothing to take away, so its new
  *  stats are added alone, never re-reading his season on each write (#1565). */
 export async function moveSeasonTotals(ctx: MutationCtx, changes: readonly RecordChange[]): Promise<void> {
-  const seasonOf = readOnce((fixtureCode: number) => seasonOfMatch(ctx, fixtureCode));
+  const seasonOf = readOnce((fixtureId: number) => seasonOfMatch(ctx, fixtureId));
   const live = liveReader(ctx);
-  for (const { playerCode, fixtureCode, before, after } of changes) {
-    const season = await seasonOf(fixtureCode);
-    const row = await seasonRowOf(ctx, "playerSeasonStats", season, playerCode);
+  for (const { playerId, fixtureId, before, after } of changes) {
+    const season = await seasonOf(fixtureId);
+    const row = await seasonRowOf(ctx, "playerSeasonStats", season, playerId);
     if (row === null && before !== undefined && Object.keys(before).length > 0) {
-      await rebuildPlayer(ctx, playerCode, season, live);
+      await rebuildPlayer(ctx, playerId, season, live);
       continue;
     }
     const stats = addStats(addStats(row?.stats ?? {}, before ?? {}, -1), after);
     if (row !== null) await ctx.db.patch("playerSeasonStats", row._id, { stats });
-    else if (Object.keys(stats).length > 0) await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season, playerCode, stats });
+    else if (Object.keys(stats).length > 0) await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season, playerId, stats });
   }
-  await keepScoutingPlayers(ctx, changes.map(({ playerCode }) => playerCode));
+  await keepScoutingPlayers(ctx, changes.map(({ playerId }) => playerId));
 }
 
 /** Every player's Premier League totals for `season`, by his code. One with none held has nothing counted in it:
  *  a row is only made once he has a stat to count. */
 export async function seasonTotals(ctx: QueryCtx, season: number): Promise<Map<number, Stats>> {
   const rows = await takeAllOrThrow(
-    ctx.db.query("playerSeasonStats").withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE).eq("season", season)),
+    ctx.db.query("playerSeasonStats").withIndex("by_competition_and_season_and_playerId", (q) => q.eq("competition", PREMIER_LEAGUE).eq("season", season)),
     SEASON_PLAYERS_MOST,
     `More than ${SEASON_PLAYERS_MOST} players have totals for the ${season} season, so they would be cut short`,
   );
-  return new Map(rows.map((row) => [row.playerCode, row.stats]));
+  return new Map(rows.map((row) => [row.playerId, row.stats]));
 }
 
 /** One player's totals for `season`: nothing counted while he has no row. */
-export async function playerSeasonTotals(ctx: QueryCtx, season: number, playerCode: number): Promise<Stats> {
-  return (await seasonRowOf(ctx, "playerSeasonStats", season, playerCode))?.stats ?? {};
+export async function playerSeasonTotals(ctx: QueryCtx, season: number, playerId: number): Promise<Stats> {
+  return (await seasonRowOf(ctx, "playerSeasonStats", season, playerId))?.stats ?? {};
 }
 
 /** The newest Premier League season any player has totals in, or null with none held. A season's first row is
@@ -90,7 +90,7 @@ export async function playerSeasonTotals(ctx: QueryCtx, season: number, playerCo
 export async function newestSeasonWithTotals(ctx: QueryCtx): Promise<number | null> {
   const newest = await ctx.db
     .query("playerSeasonStats")
-    .withIndex("by_competition_and_season_and_playerCode", (q) => q.eq("competition", PREMIER_LEAGUE))
+    .withIndex("by_competition_and_season_and_playerId", (q) => q.eq("competition", PREMIER_LEAGUE))
     .order("desc")
     .first();
   return newest?.season ?? null;
@@ -111,8 +111,8 @@ export const rebuild = internalMutation({
     const season = asked ?? held;
     if (season === null) return null;
     const live = liveReader(ctx);
-    const rebuildPage = async (playerCodes: number[]) => {
-      for (const playerCode of playerCodes) await rebuildPlayer(ctx, playerCode, season, live);
+    const rebuildPage = async (playerIds: number[]) => {
+      for (const playerId of playerIds) await rebuildPlayer(ctx, playerId, season, live);
     };
     const lastPage = await eachPlayerPage(ctx, cursor, rebuildPage, internal.stats.seasonStats.rebuild, asked);
     if (!lastPage) return null;
@@ -123,20 +123,20 @@ export const rebuild = internalMutation({
 });
 
 /** Whether a match is still live, so counted nowhere yet (#2006, livePrints.ts), each read once. */
-type LiveReader = (fixtureCode: number) => Promise<boolean>;
+type LiveReader = (fixtureId: number) => Promise<boolean>;
 
-const liveReader = (ctx: QueryCtx): LiveReader => readOnce((fixtureCode: number) => countedNowhere(ctx, fixtureCode));
+const liveReader = (ctx: QueryCtx): LiveReader => readOnce((fixtureId: number) => countedNowhere(ctx, fixtureId));
 
 /** One player's totals for `season`, set to his records in it added up, a match still live left for
  *  its full time to count. His other seasons are neither read nor moved. */
-async function rebuildPlayer(ctx: MutationCtx, playerCode: number, season: number, live: LiveReader): Promise<void> {
+async function rebuildPlayer(ctx: MutationCtx, playerId: number, season: number, live: LiveReader): Promise<void> {
   const counted: Stats[] = [];
-  for (const record of await playerRecords(ctx, playerCode, season, "totals")) {
-    if (!(await live(record.fixtureCode))) counted.push(countedStats(record));
+  for (const record of await playerRecords(ctx, playerId, season, "totals")) {
+    if (!(await live(record.fixtureId))) counted.push(countedStats(record));
   }
   const stats = sumStats(counted);
-  const row = await seasonRowOf(ctx, "playerSeasonStats", season, playerCode);
+  const row = await seasonRowOf(ctx, "playerSeasonStats", season, playerId);
   if (row !== null) await ctx.db.patch("playerSeasonStats", row._id, { stats });
-  else if (Object.keys(stats).length > 0) await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season, playerCode, stats });
-  await keepScoutingPlayer(ctx, playerCode);
+  else if (Object.keys(stats).length > 0) await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season, playerId, stats });
+  await keepScoutingPlayer(ctx, playerId);
 }

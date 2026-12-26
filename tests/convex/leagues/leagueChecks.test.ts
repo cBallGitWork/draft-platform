@@ -92,7 +92,7 @@ describe("the waiver cron", () => {
 
   test("a match the admin moves to another gameweek wakes every league (#2417)", async () => {
     const leagueIds = await twoLeaguesLookedAt();
-    await (await asAdmin(w.t)).mutation(api.gameweeks.matchMoves.move, { fixtureCode: NEXT + 1, gameweek: NEXT });
+    await (await asAdmin(w.t)).mutation(api.gameweeks.matchMoves.move, { fixtureId: NEXT + 1, gameweek: NEXT });
     expect(await waiverPass()).toEqual(leagueIds);
   });
 

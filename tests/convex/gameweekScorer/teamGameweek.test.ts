@@ -23,8 +23,8 @@ const held = (code: number): HeldMatch => ({
   overrides: new Map(),
 });
 
-const slot = (playerCode: number, totals: (number | null)[], counts = true): SlotPoints => ({
-  playerCode,
+const slot = (playerId: number, totals: (number | null)[], counts = true): SlotPoints => ({
+  playerId,
   cell: { area: "midfield", lane: "centre" },
   counts,
   matches: totals.map((total) => ({ total, categories: [] })),

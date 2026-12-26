@@ -19,23 +19,23 @@ import { doubtLetter } from "./doubtLetterWords";
 
 /** Tells every league that these players are newly a doubt, or ruled out: each league in its
  *  own transaction once the caller's has saved, so one league's fault stays its own (#1558). */
-export async function tellOfDoubts(ctx: MutationCtx, playerCodes: readonly number[]): Promise<void> {
-  if (playerCodes.length === 0) return;
+export async function tellOfDoubts(ctx: MutationCtx, playerIds: readonly number[]): Promise<void> {
+  if (playerIds.length === 0) return;
   for (const league of await everyLeague(ctx, "so some managers would go untold of an injury")) {
-    if (leagueOpens(league)) await ctx.scheduler.runAfter(0, internal.availability.doubtLetters.fileLeague, { leagueId: league._id, playerCodes: [...playerCodes] });
+    if (leagueOpens(league)) await ctx.scheduler.runAfter(0, internal.availability.doubtLetters.fileLeague, { leagueId: league._id, playerIds: [...playerIds] });
   }
 }
 
 /** One league's letters about these players: none for one nobody owns or who can play again by now,
  *  and none once the league's season is over. */
 export const fileLeague = internalMutation({
-  args: { leagueId: v.id("leagues"), playerCodes: v.array(v.number()) },
+  args: { leagueId: v.id("leagues"), playerIds: v.array(v.number()) },
   returns: v.null(),
-  handler: async (ctx, { leagueId, playerCodes }) => {
+  handler: async (ctx, { leagueId, playerIds }) => {
     const league = await ctx.db.get("leagues", leagueId);
     if (league === null || !leagueOpens(league)) return null;
     const owned = [];
-    for (const code of playerCodes) {
+    for (const code of playerIds) {
       const [player, place] = [await playerByCode(ctx, code), await placeOf(ctx, leagueId, code)];
       if (player === null || place === null) continue;
       const counting = availabilityFrom(player, await settingOf(ctx, code));

@@ -38,17 +38,17 @@ export function droppedRole(cell: Cell, formation: Formation, ratings: readonly 
 /** The starter he is, dropped into this slot of this formation: its cell, and the role droppedRole
  *  saves, if any. */
 export function droppedStarter(
-  playerCode: number,
+  playerId: number,
   { area, lane }: Cell,
   formation: Formation,
   ratings: readonly RoleStars[],
   positions: readonly Position[],
-): Cell & { playerCode: number; role?: string } {
+): Cell & { playerId: number; role?: string } {
   const role = droppedRole({ area, lane }, formation, ratings, positions);
-  return { playerCode, area, lane, ...(role !== undefined && { role }) };
+  return { playerId, area, lane, ...(role !== undefined && { role }) };
 }
 
-type Starter = Cell & { playerCode: number; role?: string };
+type Starter = Cell & { playerId: number; role?: string };
 
 /** Whether the starter holds a role no slot offers: one removed from the set (spec/05 `S05.53`). */
 export const onCutRole = ({ role }: { role?: string }): boolean => role !== undefined && !isRole(role);
@@ -59,9 +59,9 @@ export const onCutRole = ({ role }: { role?: string }): boolean => role !== unde
 export function withCutRolesDropped(
   starters: readonly Starter[],
   positions: PlayerPositions,
-  ratingsOf: (playerCode: number) => readonly RoleStars[],
+  ratingsOf: (playerId: number) => readonly RoleStars[],
 ): Starter[] {
   return starters.map((starter) =>
-    onCutRole(starter) ? droppedStarter(starter.playerCode, starter, starters, ratingsOf(starter.playerCode), positions.get(starter.playerCode) ?? []) : starter,
+    onCutRole(starter) ? droppedStarter(starter.playerId, starter, starters, ratingsOf(starter.playerId), positions.get(starter.playerId) ?? []) : starter,
   );
 }

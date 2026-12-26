@@ -27,7 +27,7 @@ export const CELL_GRID: CSSProperties = cellGridOf(EVEN_ROWS);
 
 /** The pitch's moves, and a starter's role, on the pitch or in his row, opening his role card
  *  (spec/05 Roles; #848). */
-export type RoleMoving = Moving & { onRoleCard(playerCode: number): void };
+export type RoleMoving = Moving & { onRoleCard(playerId: number): void };
 
 /** `slots` are the cells of the preset last picked, if any: those still empty are marked, the
  *  shape's slots nobody fills (spec/05). `runs` are the roles' runs in the site's scoring set, and
@@ -53,38 +53,38 @@ export function Pitch({
   const { picked, reach } = moving;
   const isSlot = (cell: Cell) => slots.some((slot) => sameCell(slot, cell));
   /** The swap a lit player shows; null on one who isn't lit. */
-  const landingOn = (playerCode: number) =>
-    picked === null || reach === null || !reach.players.includes(playerCode) ? null : landingOf(draft, picked.playerCode, playerCode, ratingsOf, positionsIn(squad));
+  const landingOn = (playerId: number) =>
+    picked === null || reach === null || !reach.players.includes(playerId) ? null : landingOf(draft, picked.playerId, playerId, ratingsOf, positionsIn(squad));
   const rows = rowLayoutOf([...draft.starters, ...slots]);
-  const starters = draft.starters.flatMap(({ playerCode }) => squad.get(playerCode) ?? []);
+  const starters = draft.starters.flatMap(({ playerId }) => squad.get(playerId) ?? []);
   const plates = plateNamesOf(starters.map(({ name }) => name));
-  const plateNames = new Map(starters.map(({ playerCode }, index) => [playerCode, plates[index]!]));
+  const plateNames = new Map(starters.map(({ playerId }, index) => [playerId, plates[index]!]));
   // A starter picked up has his name on his plate already; a bench player's stands on no other.
-  const pickedPlate = picked === null ? null : (plateNames.get(picked.playerCode) ?? plateNamesOf([picked.name])[0]!);
+  const pickedPlate = picked === null ? null : (plateNames.get(picked.playerId) ?? plateNamesOf([picked.name])[0]!);
   return (
     <div role="group" aria-label={pitchLabel} style={cellGridOf(rows)} className="pitch relative mx-auto grid">
       <PitchLines rows={rows} />
-      <RoleRuns starters={draft.starters} runs={runs} rows={rows} tapped={picked?.playerCode ?? moving.selected} switchedOn={runsShown} />
+      <RoleRuns starters={draft.starters} runs={runs} rows={rows} tapped={picked?.playerId ?? moving.selected} switchedOn={runsShown} />
       {ROWS_DRAWN.flatMap((area) =>
         LANES.map((lane) => {
           const cell = { area, lane };
           const standing = standingIn(draft, cell);
-          const player = standing && squad.get(standing.playerCode);
+          const player = standing && squad.get(standing.playerId);
           // A starter missing from his squad is a broken lineup: say so, never draw an empty cell.
-          if (standing !== undefined && player === undefined) throw new Error(`Starter ${standing.playerCode} is not in the squad`);
+          if (standing !== undefined && player === undefined) throw new Error(`Starter ${standing.playerId} is not in the squad`);
           // Any cell takes the drop of the player picked up, so a refused one can say why (#1022);
           // his own cell is no move.
-          const takesDrop = picked !== null && standing?.playerCode !== picked.playerCode;
+          const takesDrop = picked !== null && standing?.playerId !== picked.playerId;
           return (
             <div key={cellKey(cell)} {...dropTarget(takesDrop, () => moving.onDrop({ cell }))} className="relative flex min-h-0 min-w-0 items-center justify-center p-0.5">
               {standing !== undefined && player !== undefined ? (
                 <StarterBlock
                   player={player}
-                  plateName={plateNames.get(player.playerCode)!}
+                  plateName={plateNames.get(player.playerId)!}
                   pickedPlate={pickedPlate}
                   cell={cell}
                   chip={pitchChipOf(cell, standing.role)}
-                  landing={landingOn(standing.playerCode)}
+                  landing={landingOn(standing.playerId)}
                   moving={moving}
                 />
               ) : (
@@ -142,8 +142,8 @@ function StarterBlock({
       onTap={(event) => {
         // His role's chip opens his role card; the rest of him, his panel. A keyboard reaches the
         // card by his Role ▾ in the Selection table, as a block holds one button.
-        if (event.target instanceof Element && event.target.closest(`[${ROLE_CHIP_MARK}]`) !== null) moving.onRoleCard(player.playerCode);
-        else moving.onSelect(player.playerCode);
+        if (event.target instanceof Element && event.target.closest(`[${ROLE_CHIP_MARK}]`) !== null) moving.onRoleCard(player.playerId);
+        else moving.onSelect(player.playerId);
       }}
     >
       {swapsWith ? (

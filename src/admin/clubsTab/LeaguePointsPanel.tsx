@@ -20,10 +20,10 @@ export function LeaguePointsPanel({ points, seam }: { points: ClubPoints; seam: 
   const savable = typed.trim() !== "" && Number.isInteger(total) && total !== shownPoints(points);
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void change.run(() => seam.setClubPoints(points.clubCode, total));
+    void change.run(() => seam.setClubPoints(points.clubId, total));
   }
   function goBack() {
-    void change.run(() => seam.setClubPoints(points.clubCode, null)).then((made) => {
+    void change.run(() => seam.setClubPoints(points.clubId, null)).then((made) => {
       if (made) setTyped(String(points.sportmonks));
     });
   }

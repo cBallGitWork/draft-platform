@@ -23,10 +23,10 @@ import { PHILLIPS } from "../../support/convex/teamPoints.harness";
 // a position he loses or a club he joins weeks later never re-works its auto-subs: the table's
 // stored total, the matchup, a player's card and the Squad tab keep agreeing.
 
-/** `playerCode`'s positions become `positions`, as the admin or the feeds move them. */
-const nowPlays = ({ t }: ScoresLeague, playerCode: number, positions: Position[]) =>
+/** `playerId`'s positions become `positions`, as the admin or the feeds move them. */
+const nowPlays = ({ t }: ScoresLeague, playerId: number, positions: Position[]) =>
   t.run(async (ctx) => {
-    const row = (await ctx.db.query("playerPositions").collect()).find((each) => each.code === playerCode)!;
+    const row = (await ctx.db.query("playerPositions").collect()).find((each) => each.code === playerId)!;
     await ctx.db.patch("playerPositions", row._id, { set: positions });
   });
 
@@ -40,7 +40,7 @@ test("a bench keeper who loses GK after the deadline still came on for the keepe
   expect(slotOf(game.team, HULL_KEEPER)).toMatchObject({ autoSub: { kind: "on" }, counts: true });
   expect(slotOf(game.team, PHILLIPS)).toMatchObject({ autoSub: { kind: "off" } });
   const { squad, every } = await annsSquadAndEvery(league);
-  expect([...squad.starters, ...squad.bench].find((slot) => slot.playerCode === HULL_KEEPER)).toMatchObject({ counts: true });
+  expect([...squad.starters, ...squad.bench].find((slot) => slot.playerId === HULL_KEEPER)).toMatchObject({ counts: true });
   expect(squad).toEqual(every);
 });
 
@@ -56,22 +56,22 @@ test("with nothing kept at the deadline, a gameweek reads him as he is now: no k
 const NEW_CLUB = 9001;
 const NEW_CLUBS_MATCH = 9_900_001;
 
-/** `playerCode` joins NEW_CLUB, which has a match of its own in the gameweek. */
-const joinsNewClub = ({ t }: ScoresLeague, playerCode: number) =>
+/** `playerId` joins NEW_CLUB, which has a match of its own in the gameweek. */
+const joinsNewClub = ({ t }: ScoresLeague, playerId: number) =>
   t.run(async (ctx) => {
     const [hull] = await ctx.db.query("fixtures").collect();
-    await ctx.db.insert("fixtures", { code: NEW_CLUBS_MATCH, gameweek: GAMEWEEK, homeClubCode: NEW_CLUB, awayClubCode: NEW_CLUB + 1, kickoff: hull.kickoff });
-    const row = (await ctx.db.query("players").collect()).find((each) => each.code === playerCode)!;
-    await ctx.db.patch("players", row._id, { clubCode: NEW_CLUB });
+    await ctx.db.insert("fixtures", { code: NEW_CLUBS_MATCH, gameweek: GAMEWEEK, homeClubId: NEW_CLUB, awayClubId: NEW_CLUB + 1, kickoff: hull.kickoff });
+    const row = (await ctx.db.query("players").collect()).find((each) => each.code === playerId)!;
+    await ctx.db.patch("players", row._id, { clubId: NEW_CLUB });
   });
 
-/** The codes of `playerCode`'s matches in Ann's gameweek, as the scorer reads them. */
-const matchCodesOf = ({ t, leagueId, annsTeam }: ScoresLeague, playerCode: number) =>
+/** The codes of `playerId`'s matches in Ann's gameweek, as the scorer reads them. */
+const matchCodesOf = ({ t, leagueId, annsTeam }: ScoresLeague, playerId: number) =>
   t.run(async (ctx) => {
     const held = (await ctx.db.get("leagues", leagueId))!;
     const reads = await leagueReads(ctx, held, (await seasonRules(ctx, leagueId))!);
     const scored = await (await workedOutGameweek(ctx, reads, GAMEWEEK, [annsTeam])).slotsOf(annsTeam);
-    return scored.matchesOf.get(playerCode)!.map((match) => match.fixture.code);
+    return scored.matchesOf.get(playerId)!.map((match) => match.fixture.code);
   });
 
 test("a man who joins another club after the deadline never gains that club's match in the gameweek", async () => {
@@ -79,9 +79,9 @@ test("a man who joins another club after the deadline never gains that club's ma
   await keepDeadline(league);
   await joinsNewClub(league, HULL_STRIKER);
 
-  const fixtureCodes = await matchCodesOf(league, HULL_STRIKER);
-  expect(fixtureCodes).not.toContain(NEW_CLUBS_MATCH);
-  expect(fixtureCodes).toHaveLength(1);
+  const fixtureIds = await matchCodesOf(league, HULL_STRIKER);
+  expect(fixtureIds).not.toContain(NEW_CLUBS_MATCH);
+  expect(fixtureIds).toHaveLength(1);
 });
 
 test("with nothing kept at the deadline, a man who has since joined another club scores the match he played then, not his new club's (#2039)", async () => {

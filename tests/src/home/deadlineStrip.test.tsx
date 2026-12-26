@@ -17,7 +17,7 @@ const gameweekNine = { gameweek: 9, fixtures: [homeFixture("Team 1", "Team 2")],
 /** League home in gameweek 9's head-to-heads, the gameweek the strip shows. */
 const inNine = { stage: { kind: "season", gameweek: 9 }, thisGameweek: gameweekNine } as const;
 const MONDAY_EIGHT = [{ day: "monday", hour: 20, minute: 0 }] as const;
-const flagged = (name: string, availability: FlaggedStarter["availability"], playerCode = name.length) => ({ playerCode, name, availability, kickoff: null });
+const flagged = (name: string, availability: FlaggedStarter["availability"], playerId = name.length) => ({ playerId, name, availability, kickoff: null });
 const boxes = async () => within(await screen.findByRole("list", { name: stripLabel })).getAllByRole("listitem").map((box) => box.textContent);
 
 describe("the title plate and the deadline strip", () => {

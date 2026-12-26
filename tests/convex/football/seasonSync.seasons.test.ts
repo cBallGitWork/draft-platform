@@ -108,7 +108,7 @@ describe("the season just played is last season from then on, priced whole under
   async function playedSeason() {
     const t = freshConvex();
     await syncWith(t, recordedOpening());
-    await t.run((ctx) => ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: PLAYED, playerCode: 1, stats: { minutes: 90 } }));
+    await t.run((ctx) => ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: PLAYED, playerId: 1, stats: { minutes: 90 } }));
     return t;
   }
 

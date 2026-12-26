@@ -107,7 +107,7 @@ export function startsByPosition(starts: Start[]): { position: Position; starts:
 
 /** His newest `START_WINDOW` starts with `start` among them, newest first: what his row keeps. */
 export function withStart(starts: Start[], start: Start): Start[] {
-  return newestStarts([...starts.filter((held) => held.fixtureCode !== start.fixtureCode), start]);
+  return newestStarts([...starts.filter((held) => held.fixtureId !== start.fixtureId), start]);
 }
 
 /** His newest `START_WINDOW` starts, newest first. */

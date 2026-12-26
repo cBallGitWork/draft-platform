@@ -92,7 +92,7 @@ describe("the letters", () => {
     await w.claim(ANN, PALMER, ANNS_FIRST_DROP);
     await w.claim(BOB, SAKA);
     // Ann drops the player she named before the run.
-    await (await actingAs(w.t, ANN)).mutation(api.waivers.waivers.drop, { leagueId: w.leagueId, playerCode: ANNS_FIRST_DROP });
+    await (await actingAs(w.t, ANN)).mutation(api.waivers.waivers.drop, { leagueId: w.leagueId, playerId: ANNS_FIRST_DROP });
     await w.runWaivers();
 
     const won = { subject: `${TEAM_2} won the bid for ${nameOf(SAKA)}`, body: `${displayNameOf(BOB)} won ${nameOf(SAKA)} for ${TEAM_2} with a bid.` }; // one-home-ok: pins the exact words a manager reads
@@ -107,7 +107,7 @@ describe("the letters", () => {
   });
 
   const assignSaka = async (teamId: Id<"teams">) =>
-    (await actingAs(w.t, ADMIN)).mutation(api.squads.squads.assign, { leagueId: w.leagueId, playerCode: SAKA, teamId });
+    (await actingAs(w.t, ADMIN)).mutation(api.squads.squads.assign, { leagueId: w.leagueId, playerId: SAKA, teamId });
 
   test("a claim for a player his own earlier claim won goes quietly, with no letter (#1465, S08.5)", async () => {
     await w.onWaivers([SAKA]);
@@ -151,12 +151,12 @@ describe("the letters", () => {
       body: `${displayNameOf(ANN)} won ${nameOf(SAKA)} for ${TEAM_1} with a bid and dropped ${nameOf(ANNS_FIRST_DROP)}. He's released, and bids on him settle in at least 24 hours.`, // one-home-ok: pins the exact words a manager reads
     });
     expect((await eventsIn(w.t, w.leagueId)).slice(-2)).toMatchObject([
-      { kind: "playerDropped", playerCode: ANNS_FIRST_DROP, teamId: w.annsTeam, toWaivers: true },
-      { kind: "playerClaimed", playerCode: SAKA, teamId: w.annsTeam, by: ANN },
+      { kind: "playerDropped", playerId: ANNS_FIRST_DROP, teamId: w.annsTeam, toWaivers: true },
+      { kind: "playerClaimed", playerId: SAKA, teamId: w.annsTeam, by: ANN },
     ]);
     const { transactions } = await (await actingAs(w.t, ANN)).query(api.squads.teamTransactions.ofMyTeam, { leagueId: w.leagueId });
     // The team's tab lists the claim as one row, naming who went under Out (#1031).
-    expect(transactions).toContainEqual(expect.objectContaining({ kind: "claimed", playerCode: SAKA, dropped: expect.objectContaining({ playerCode: ANNS_FIRST_DROP }) }));
+    expect(transactions).toContainEqual(expect.objectContaining({ kind: "claimed", playerId: SAKA, dropped: expect.objectContaining({ playerId: ANNS_FIRST_DROP }) }));
     expect(transactions.some((move) => move.kind === "dropped")).toBe(false);
   });
 
@@ -186,7 +186,7 @@ describe("reverse table order", () => {
     ]);
     await w.t.run(async (ctx) => {
       for (const teamId of w.teams) {
-        await ctx.db.insert("finalScores", { leagueId: w.leagueId, gameweek: NEXT, teamId, points: points.get(teamId) ?? 60, fixtureCodes: [NEXT], storedAt: Date.now() });
+        await ctx.db.insert("finalScores", { leagueId: w.leagueId, gameweek: NEXT, teamId, points: points.get(teamId) ?? 60, fixtureIds: [NEXT], storedAt: Date.now() });
       }
     });
   });

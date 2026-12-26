@@ -19,11 +19,11 @@ beforeEach(() => vi.useFakeTimers());
 const SEASON = seasonStartYear(KICKOFF);
 
 const totalsHeld = async (t: TestConvex) =>
-  new Map((await t.run((ctx) => ctx.db.query("playerSeasonStats").collect())).map((row) => [row.playerCode, row] as const));
+  new Map((await t.run((ctx) => ctx.db.query("playerSeasonStats").collect())).map((row) => [row.playerId, row] as const));
 
 /** One match's records read at full time, where totals move: a live read moves none (#2006). */
-const writeAtFullTime = (t: TestConvex, fixtureCode: number, records: PlayerMatchRecord[]) =>
-  t.mutation(internal.stats.matchStats.upsertMatch, { fixtureCode, competition: PREMIER_LEAGUE, readAt: FULL_TIME_READ, records });
+const writeAtFullTime = (t: TestConvex, fixtureId: number, records: PlayerMatchRecord[]) =>
+  t.mutation(internal.stats.matchStats.upsertMatch, { fixtureId, competition: PREMIER_LEAGUE, readAt: FULL_TIME_READ, records });
 
 /** Each player's held records at Hull v Everton, added up: what his totals should be. */
 async function recordsAddedUp(t: TestConvex) {
@@ -81,20 +81,20 @@ test("a record turning whole with no totals row adds its stats alone, never re-r
   const { _id, _creationTime, state: _state, ...held } = (await heldMatch(t)).records.get(FULL_STATS.coyle.code)!;
   const LAST_SEASON = 9002;
   await t.run((ctx) =>
-    ctx.db.insert("fixtures", { code: LAST_SEASON, gameweek: GAMEWEEK, homeClubCode: 1, awayClubCode: 2, kickoff: KICKOFF - 365 * 24 * HOUR_MS }),
+    ctx.db.insert("fixtures", { code: LAST_SEASON, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF - 365 * 24 * HOUR_MS }),
   );
   // A whole record last season, with a last-season row set wrong: a rebuild would put it right.
   await t.run(async (ctx) => {
-    await ctx.db.insert("playerMatchStats", { ...held, fixtureCode: LAST_SEASON, arrived: true, state: "locked", season: SEASON - 1 });
-    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: SEASON - 1, playerCode: FULL_STATS.coyle.code, stats: { goals_scored: 99 } });
+    await ctx.db.insert("playerMatchStats", { ...held, fixtureId: LAST_SEASON, arrived: true, state: "locked", season: SEASON - 1 });
+    await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: SEASON - 1, playerId: FULL_STATS.coyle.code, stats: { goals_scored: 99 } });
   });
   expect((await totalsHeld(t)).get(FULL_STATS.coyle.code)?.season).toBe(SEASON - 1);
 
   await syncAt(t, FULL_TIME_READ + HOUR_MS / 2, recordedGw6());
 
-  const his = (await t.run((ctx) => ctx.db.query("playerSeasonStats").collect())).filter((row) => row.playerCode === FULL_STATS.coyle.code);
+  const his = (await t.run((ctx) => ctx.db.query("playerSeasonStats").collect())).filter((row) => row.playerId === FULL_STATS.coyle.code);
   const whole = (await t.run((ctx) => ctx.db.query("playerMatchStats").collect())).find(
-    (row) => row.playerCode === FULL_STATS.coyle.code && row.fixtureCode === held.fixtureCode,
+    (row) => row.playerId === FULL_STATS.coyle.code && row.fixtureId === held.fixtureId,
   )!;
   expect(his.find((row) => row.season === SEASON)!.stats).toEqual(sumStats([countedStats(whole)]));
   expect(his.find((row) => row.season === SEASON - 1)!.stats).toEqual({ goals_scored: 99 });
@@ -120,17 +120,17 @@ test("two matches in a season add up; one in another season is kept apart", asyn
   const LATER = 9001;
   const LAST_SEASON = 9002;
   await t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code: LATER, gameweek: GAMEWEEK + 1, homeClubCode: 1, awayClubCode: 2, kickoff: KICKOFF + 7 * 24 * HOUR_MS });
-    await ctx.db.insert("fixtures", { code: LAST_SEASON, gameweek: GAMEWEEK, homeClubCode: 1, awayClubCode: 2, kickoff: KICKOFF - 365 * 24 * HOUR_MS });
+    await ctx.db.insert("fixtures", { code: LATER, gameweek: GAMEWEEK + 1, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF + 7 * 24 * HOUR_MS });
+    await ctx.db.insert("fixtures", { code: LAST_SEASON, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF - 365 * 24 * HOUR_MS });
   });
   const { _id, _creationTime, state: _state, competition: _competition, season: _season, ...again } = record;
 
-  for (const fixtureCode of [LATER, LAST_SEASON]) {
-    await writeAtFullTime(t, fixtureCode, [{ ...again, fixtureCode }]);
+  for (const fixtureId of [LATER, LAST_SEASON]) {
+    await writeAtFullTime(t, fixtureId, [{ ...again, fixtureId }]);
   }
 
   const rows = await t.run((ctx) => ctx.db.query("playerSeasonStats").collect());
-  const his = rows.filter((row) => row.playerCode === FULL_STATS.belloumi.code);
+  const his = rows.filter((row) => row.playerId === FULL_STATS.belloumi.code);
   expect(his.find((row) => row.season === SEASON)!.stats).toEqual(addStats(once, record.stats));
   expect(his.find((row) => row.season === SEASON - 1)!.stats).toEqual(sumStats([record.stats]));
 });
@@ -140,7 +140,7 @@ test("a record for a match that isn't held throws rather than going uncounted", 
   await syncAt(t, FULL_TIME_READ, recordedGw6());
   const { _id, _creationTime, state: _state, competition: _competition, season: _season, ...record } = (await heldMatch(t)).records.get(FULL_STATS.belloumi.code)!;
 
-  await expect(writeAtFullTime(t, 404, [{ ...record, fixtureCode: 404 }])).rejects.toThrow(
+  await expect(writeAtFullTime(t, 404, [{ ...record, fixtureId: 404 }])).rejects.toThrow(
     "Match 404 has records but isn't held",
   );
 });
@@ -154,7 +154,7 @@ test("rebuild sets every player's totals to his records added up, however wrong 
   expect(codes.length).toBeGreaterThan(PLAYERS_PAGE);
   await t.run(async (ctx) => {
     // The football sync's players, so the rebuild has someone to page through; one row wrong and one gone.
-    for (const code of codes) await ctx.db.insert("players", { code, name: `P${code}`, fullName: `Player ${code}`, clubCode: 1 });
+    for (const code of codes) await ctx.db.insert("players", { code, name: `P${code}`, fullName: `Player ${code}`, clubId: 1 });
     await ctx.db.patch("playerSeasonStats", right.get(codes[0])!._id, { stats: { goals_scored: 99 } });
     await ctx.db.delete("playerSeasonStats", right.get(codes[1])!._id);
   });

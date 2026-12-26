@@ -24,8 +24,8 @@ const SENT: Fixture[] = GAMEWEEKS.flatMap((gameweek) =>
   Array.from({ length: 10 }, (_, index) => ({
     code: gameweek * 100 + index,
     gameweek,
-    homeClubCode: 1,
-    awayClubCode: 2,
+    homeClubId: 1,
+    awayClubId: 2,
     kickoff: FIRST + (gameweek - 12) * WEEK_MS + index * HOUR_MS,
   })),
 );

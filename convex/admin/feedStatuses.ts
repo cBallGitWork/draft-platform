@@ -18,7 +18,7 @@ type Run = { ranAt: number; outcome: RunOutcome };
 
 /** What the feeds page shows of a feed: its runs, and its newest error. */
 export type FeedStatus = FeedRuns & {
-  lastError: { at: number; error: string; fixtureCodes: number[] } | null;
+  lastError: { at: number; error: string; fixtureIds: number[] } | null;
   /** The first run to fail after the last success, while the last run failed. */
   failingSince: number | null;
 };
@@ -45,7 +45,7 @@ export async function keepFeedStatus(ctx: MutationCtx, feed: Feed, { ranAt, outc
     competition,
     lastRun: lastRunOf({ ranAt, outcome }),
     lastSuccessAt: failure === null ? ranAt : held.lastSuccessAt,
-    lastError: failure === null ? held.lastError : { at: ranAt, error: failure, fixtureCodes: failedMatchesOf(outcome) },
+    lastError: failure === null ? held.lastError : { at: ranAt, error: failure, fixtureIds: failedMatchesOf(outcome) },
     // A row already failing before this was kept doesn't know since when, so says none until it recovers.
     failingSince: failure === null ? null : typeof held.lastRun?.failure === "string" ? (held.failingSince ?? null) : ranAt,
     runsSinceSuccess: failure === null ? 0 : held.runsSinceSuccess + 1,
@@ -59,7 +59,7 @@ export async function feedStatusOf(ctx: QueryCtx, feed: Feed, competition?: numb
   return {
     lastRun: status.lastRun,
     lastSuccessAt: status.runsSinceSuccess < RUNS_READ ? status.lastSuccessAt : null,
-    lastError: status.lastError !== null && status.runsSinceError < RUNS_READ ? { ...status.lastError, fixtureCodes: status.lastError.fixtureCodes ?? [] } : null,
+    lastError: status.lastError !== null && status.runsSinceError < RUNS_READ ? { ...status.lastError, fixtureIds: status.lastError.fixtureIds ?? [] } : null,
     failingSince: status.failingSince ?? null,
   };
 }
@@ -100,7 +100,7 @@ async function statusFromRuns(runs: AsyncIterable<Run>): Promise<Omit<Status, "f
     const failure = failureOf(outcome);
     status.lastRun ??= lastRunOf({ ranAt, outcome });
     if (failure === null && status.lastSuccessAt === null) Object.assign(status, { lastSuccessAt: ranAt, runsSinceSuccess: count });
-    if (failure !== null && status.lastError === null) Object.assign(status, { lastError: { at: ranAt, error: failure, fixtureCodes: failedMatchesOf(outcome) }, runsSinceError: count });
+    if (failure !== null && status.lastError === null) Object.assign(status, { lastError: { at: ranAt, error: failure, fixtureIds: failedMatchesOf(outcome) }, runsSinceError: count });
     // Newest first, so each failure before the last success is met pushes it back.
     if (failure !== null && status.lastSuccessAt === null) status.failingSince = ranAt;
     count += 1;
