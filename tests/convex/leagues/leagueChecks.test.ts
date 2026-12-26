@@ -12,7 +12,8 @@ import { WAIVER_CHECK_EVERY } from "../../../convex/waivers/waiverTimes";
 import { firstRunFrom } from "../../../convex/waivers/waiverTimes";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { changeRules, HELD_FIRST_RULES, rulesWith } from "../../support/convex/leagueRules.harness";
-import { adminCreatesLeague, ANN, BOB } from "../../support/convex/leagues.harness";
+import { undoes } from "../../support/convex/leagueDeletion.harness";
+import { ADMIN, adminCreatesLeague, ANN, BOB } from "../../support/convex/leagues.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { pendingJobs } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
@@ -66,6 +67,19 @@ describe("the waiver cron", () => {
 
     // A pass before then reads no league.
     expect(await waiverPass()).toEqual([]);
+  });
+
+  test("a league frozen for deletion is left alone until an undo wakes it, and one gone is forgotten", async () => {
+    await (await asAdmin(w.t)).mutation(api.leagues.leagueDeletion.deleteLeague, { leagueId: w.leagueId });
+    await w.t.mutation(internal.waivers.waiverRun.runLeagueDue, { leagueId: w.leagueId });
+    expect((await row())?.waiversAt).toBe(NEVER_DUE);
+    expect(await pendingJobs(w.t, internal.waivers.backOnWaivers.putBackOnWaivers)).toEqual([]);
+    await undoes(w.t, ADMIN, w.leagueId);
+    expect(await waiverPass()).toEqual([w.leagueId]);
+
+    await w.t.run((ctx) => ctx.db.delete("leagues", w.leagueId));
+    await w.t.mutation(internal.waivers.waiverRun.runLeagueDue, { leagueId: w.leagueId });
+    expect(await row()).toBeNull();
   });
 
   test("a rules save wakes the league for the next pass", async () => {

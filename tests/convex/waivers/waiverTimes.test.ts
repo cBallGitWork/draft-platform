@@ -1,9 +1,10 @@
 import { describe, expect, test } from "vitest";
+import { NEVER_DUE } from "../../../convex/leagues/leagueChecks";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { DAY_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { RulesRow } from "../../../convex/rules/rulesHistory";
-import { firstRunFrom, latestRunAt, wasRunTime } from "../../../convex/waivers/waiverTimes";
+import { firstRunFrom, latestRunAt, nextWaiverCheck, wasRunTime } from "../../../convex/waivers/waiverTimes";
 
 // When waivers run (#1198; spec/03, spec/08): Wednesday and Thursday at 18:00 UK time by default,
 // whatever the clocks say, winter or summer.
@@ -100,5 +101,26 @@ describe("whether a moment was a run time", () => {
 
   test("S08.34 none before the league's rules were saved", () => {
     expect(wasRun(Date.UTC(2026, 11, 30, 18, 0))).toBe(false);
+  });
+});
+
+describe("when a league with nothing waiting is next looked at (#1998)", () => {
+  // A Tuesday at noon: Wednesday's run is next.
+  const NOW = Date.UTC(2026, 11, 29, 12, 0);
+  const WEDNESDAYS_RUN = Date.UTC(2026, 11, 30, 18, 0);
+
+  test("its next run time, or its next deadline where that comes first", () => {
+    expect(nextWaiverCheck(RUNS, new Map([[19, WEDNESDAYS_RUN + DAY_MS]]), NOW)).toBe(WEDNESDAYS_RUN);
+    expect(nextWaiverCheck(RUNS, new Map([[19, NOW + MINUTE_MS]]), NOW)).toBe(NOW + MINUTE_MS);
+  });
+
+  test("a run time that is now is behind it: the one after", () => {
+    expect(nextWaiverCheck(RUNS, new Map(), WEDNESDAYS_RUN)).toBe(WEDNESDAYS_RUN + DAY_MS);
+  });
+
+  test("with only one of the two, that one; with neither, never", () => {
+    expect(nextWaiverCheck(RUNS, new Map(), NOW)).toBe(WEDNESDAYS_RUN);
+    expect(nextWaiverCheck([], new Map([[19, NOW + DAY_MS]]), NOW)).toBe(NOW + DAY_MS);
+    expect(nextWaiverCheck([], new Map(), NOW)).toBe(NEVER_DUE);
   });
 });

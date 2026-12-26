@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PING_URL_ENV } from "../../../convex/heartbeats/heartbeat";
+import { TIMED_JOBS_SETTING } from "../../../convex/outbound/deploymentSettings";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
-import { DATE_DAYS, latestRunAt } from "../../../convex/waivers/waiverTimes";
+import { DATE_DAYS, latestRunAt, WAIVER_CHECK_EVERY } from "../../../convex/waivers/waiverTimes";
 import { changeRules, HELD_FIRST_RULES, rulesWith } from "../../support/convex/leagueRules.harness";
 import { adminCreatesLeague, TEST_LEAGUE_TEAMS, BOB } from "../../support/convex/leagues.harness";
 import { NEXT, PALMER, SAKA, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
@@ -67,6 +68,21 @@ describe("the cron", () => {
     await runDue();
     expect(await ranAt()).toBe(runTime);
     expect(await w.stateOf(PALMER)).toMatchObject({ kind: "onWaivers" });
+  });
+
+  test("starts nothing where the site's timed jobs are off", async () => {
+    vi.stubEnv(TIMED_JOBS_SETTING, "");
+    vi.setSystemTime(runTime + 2 * MINUTE_MS);
+    await w.t.mutation(internal.waivers.waiverRun.runDue, {});
+    expect(await pendingJobs(w.t, internal.waivers.waiverRun.runLeagueDue)).toEqual([]);
+  });
+
+  test("a league whose run it starts is looked at again on the next pass, in case it fails", async () => {
+    vi.setSystemTime(runTime + 2 * MINUTE_MS);
+    await w.t.mutation(internal.waivers.waiverRun.runLeagueDue, { leagueId: w.leagueId });
+    expect(await pendingJobs(w.t, internal.waivers.waiverRunRetries.runWithRetries)).toHaveLength(1);
+    const checks = await w.t.run((ctx) => ctx.db.query("leagueChecks").withIndex("by_leagueId", (q) => q.eq("leagueId", w.leagueId)).unique());
+    expect(checks?.waiversAt).toBe(Date.now() + WAIVER_CHECK_EVERY.minutes * MINUTE_MS);
   });
 
   test("each league is checked in its own transaction, so one league's fault stops no other's run (#1762)", async () => {

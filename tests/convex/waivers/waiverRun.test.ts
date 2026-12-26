@@ -62,6 +62,31 @@ describe("a run", () => {
     expect(await w.lettersTo(ANN)).toContainEqual(claimFailedLetter({ playerName: nameOf(SAKA), dropName: null, why: "limits" }));
   });
 
+  test("each claim a team makes in one run is judged on the squad its earlier ones left, the men dropped gone from it", async () => {
+    await w.onWaivers([SAKA, PALMER, RICE]);
+    await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
+    await w.claim(ANN, PALMER);
+    await w.claim(ANN, RICE, ANNS_SECOND_DROP);
+    // Her squad is full only since she put them in.
+    await changeEveryRules(w.t, w.leagueId, () => rulesWith({ squad: { ...HELD_FIRST_RULES.squad, size: { minimum: 11, maximum: SQUAD.length } } }));
+    await w.runWaivers();
+
+    const kept = SQUAD.filter((code) => code !== ANNS_FIRST_DROP && code !== ANNS_SECOND_DROP);
+    expect((await w.squadCodes(w.annsTeam)).sort()).toEqual([...kept, SAKA, RICE].sort());
+    expect(await w.lettersTo(ANN)).toContainEqual(claimFailedLetter({ playerName: nameOf(PALMER), dropName: null, why: "limits" }));
+  });
+
+  test("a team gone from the league takes its claims with it, and the player it bid for is a free agent", async () => {
+    await w.onWaivers([SAKA]);
+    await w.claim(BOB, SAKA);
+    await w.t.run((ctx) => ctx.db.delete("teams", w.bobsTeam));
+    await w.runWaivers();
+
+    expect(await w.t.run((ctx) => ctx.db.query("waiverClaims").collect())).toEqual([]);
+    expect(await w.t.run((ctx) => ctx.db.query("waiverPlayers").collect())).toEqual([]);
+    expect(await w.squadCodes(w.bobsTeam)).toEqual([]);
+  });
+
   test("a claim for a player who has left the Premier League since fails, saying so", async () => {
     await w.onWaivers([SAKA]);
     await w.claim(BOB, SAKA);
@@ -160,6 +185,19 @@ describe("the letters", () => {
     expect(transactions.some((move) => move.kind === "dropped")).toBe(false);
   });
 
+  test("a claim with a drop is one letter to each, unread by the manager who won it too, as the run made it", async () => {
+    await w.onWaivers([SAKA]);
+    await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
+    const before = new Set((await w.t.run((ctx) => ctx.db.query("letters").collect())).map(({ _id }) => _id));
+    await w.runWaivers();
+
+    const filed = (await w.t.run((ctx) => ctx.db.query("letters").collect())).filter(({ _id }) => !before.has(_id));
+    const hers = filed.filter(({ to }) => to === ANN);
+    expect(hers).toHaveLength(1);
+    expect(hers[0]).not.toHaveProperty("readAt");
+    expect(filed.filter(({ to }) => to === CAT)).toHaveLength(1);
+  });
+
   test("S15.3: a claim's letter says the player dropped has left the Premier League, never that bids on him settle", async () => {
     await w.onWaivers([SAKA]);
     await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
@@ -201,6 +239,32 @@ describe("reverse table order", () => {
 
     expect(await w.stateOf(SAKA)).toMatchObject({ kind: "owned", teamId: w.annsTeam });
     expect(await w.stateOf(PALMER)).toMatchObject({ kind: "owned", teamId: w.bobsTeam });
+  });
+
+  const orderNow = async () => (await waiversOf(await actingAs(w.t, BOB), w.leagueId)).teams.map(({ teamId }) => teamId);
+  const byTable = () => [w.annsTeam, w.catsTeam, w.bobsTeam, ...w.teams.filter((team) => ![w.annsTeam, w.catsTeam, w.bobsTeam].includes(team))];
+
+  test("S03.11 a switch to rotating starts from the table's order as it stood at the deadline, and a run keeps it for good", async () => {
+    await changeRules(w.t, w.leagueId, { ...TOTAL_POINTS, waivers: { ...TOTAL_POINTS.waivers, order: "rotating" } });
+    await w.gameweekEnds(NEXT + 1);
+    // Claims reads the order by the hour, so it shows the switch an hour on.
+    vi.setSystemTime(Date.now() + HOUR_MS);
+    expect(await orderNow()).toEqual(byTable());
+
+    // Cat wins, so Ann stays above Bob only by the table: the reverse of the draft order has Bob first.
+    await w.onWaivers([SAKA]);
+    await w.claim(CAT, SAKA);
+    await w.runWaivers();
+    const catLast = [...byTable().filter((team) => team !== w.catsTeam), w.catsTeam];
+    expect(await orderNow()).toEqual(catLast);
+    await w.gameweekEnds(NEXT + 2);
+    vi.setSystemTime(Date.now() + HOUR_MS);
+    expect(await orderNow()).toEqual(catLast);
+  });
+
+  test("rotating from the start never looks at the table: the reverse of the draft order", async () => {
+    await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, waivers: { ...rules.waivers, order: "rotating" } }));
+    expect(await orderNow()).toEqual(w.teams.toReversed());
   });
 
   test("a winner stays at the bottom until the next gameweek ends", async () => {
