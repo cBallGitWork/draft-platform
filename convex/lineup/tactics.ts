@@ -6,7 +6,7 @@ import { classicFormationsOf, instructionsOf, lineLimitsOf } from "../rules/firs
 import { gameModeOf, gameModeShape, isClassic } from "../rules/gameMode";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { shownDeadline } from "../gameweeks/usedGameweeks";
-import { clubByCode, playerByCode, playerNameOf, unheldPlayerWords } from "../football/clubs/players";
+import { clubById, playerById, playerNameOf, unheldPlayerWords } from "../football/clubs/players";
 import { playerPositionsNow, workedOutNow } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
 import { line, position } from "../schema";
@@ -41,7 +41,7 @@ const squadMember = v.object({
   name: v.string(),
   /** Null for one the football sync doesn't hold. */
   clubShortName: v.union(v.string(), v.null()),
-  /** His club's code, which his shirt's colours are found by (clubColours.ts); null
+  /** His club's id, which his shirt's colours are found by (clubColours.ts); null
    *  for one the football sync doesn't hold, who wears the shirt of a club with no colours. */
   clubId: v.union(v.number(), v.null()),
   /** The football sync doesn't hold him: data gone wrong, kept so it shows (#323). */
@@ -159,13 +159,13 @@ async function openTactics(
   const squad = await Promise.all(
     members.map(async (member) => {
       const { playerId } = member;
-      const player = await playerByCode(ctx, playerId);
+      const player = await playerById(ctx, playerId);
       // His positions are read as for any other player: the lineup's check says where he may stand.
       const { positions } = await workedOutNow(ctx, playerId, how);
       return {
         playerId,
         name: player === null ? unheldPlayerWords(playerId) : player.name,
-        clubShortName: player === null ? null : (await clubByCode(ctx, player.clubId)).shortName,
+        clubShortName: player === null ? null : (await clubById(ctx, player.clubId)).shortName,
         clubId: player?.clubId ?? null,
         unheld: player === null,
         positions: positions.map(({ position }) => position),

@@ -18,8 +18,8 @@ import { CLUB_ID, FIXTURE_ID, matchIn, recordedOpening } from "../../../support/
 const FINISHED = FIXTURE_ID.arsenalVCoventry;
 const LIVE = FIXTURE_ID.spursVCoventry;
 const UPCOMING = FIXTURE_ID.ipswichVForest;
-const SPURS = { code: 6, name: "Spurs", shortName: "TOT" };
-const COVENTRY = { code: CLUB_ID.coventry, name: "Coventry City", shortName: "COV" };
+const SPURS = { clubId: 6, name: "Spurs", shortName: "TOT" };
+const COVENTRY = { clubId: CLUB_ID.coventry, name: "Coventry City", shortName: "COV" };
 
 const MANAGER = "manager@example.com";
 
@@ -168,7 +168,7 @@ test("a gameweek's matches come in kickoff order with their clubs and scores, a 
   await syncWith(t, recordedOpening());
   const later = Date.parse("2026-10-20T19:00:00Z");
   await t.run((ctx) =>
-    ctx.db.insert("fixtures", { code: 1, gameweek: 7, homeClubId: COVENTRY.code, awayClubId: SPURS.code, kickoff: later }),
+    ctx.db.insert("fixtures", { fixtureId: 1, gameweek: 7, homeClubId: COVENTRY.clubId, awayClubId: SPURS.clubId, kickoff: later }),
   );
 
   const matches = await (await actingAs(t, MANAGER)).query(api.football.matches.matchScores.ofGameweek, { gameweek: 7 });
@@ -189,7 +189,7 @@ test("a match the feed has dropped is left out of its gameweek", async () => {
   const t = freshConvex();
   await syncWith(t, recordedOpening());
   await t.run(async (ctx) => {
-    const fixture = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", LIVE)).unique())!;
+    const fixture = (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", LIVE)).unique())!;
     await ctx.db.patch("fixtures", fixture._id, { droppedAt: AT });
   });
 

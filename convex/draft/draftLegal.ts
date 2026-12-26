@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { MinimumAreasNow } from "../positions/playerPositions";
 import type { Position } from "../positions/positionTables";
-import { heldPlayerByCode } from "../football/clubs/players";
+import { heldPlayerById } from "../football/clubs/players";
 import { squadOf } from "../squads/squadPlace";
 import { draftedPositionsIn, picksLeftOf, type StartedDraft, type Turn } from "./draftRow";
 import { whyNotLegal, type DraftPlayer, type NotLegal } from "./legalPlayers";
@@ -25,16 +25,16 @@ export async function whyNotLegalFor(
   undrafted: readonly Doc<"players">[],
   minimumAreasOf: MinimumAreasNow,
 ): Promise<(player: Doc<"players">) => Promise<NotLegal | null>> {
-  const asDraftPlayer = async ({ clubId, code }: Doc<"players">, positions?: Position[]): Promise<DraftPlayer> => ({
+  const asDraftPlayer = async ({ clubId, playerId }: Doc<"players">, positions?: Position[]): Promise<DraftPlayer> => ({
     clubId,
-    areas: await minimumAreasOf(code, positions),
+    areas: await minimumAreasOf(playerId, positions),
   });
   // His squad counts each player it drafted at the positions he had then (#1484).
   const drafted = await draftedPositionsIn(ctx, leagueId);
   const squadNow = async (of: Id<"teams">) =>
     Promise.all(
       (await squadOf(ctx, of)).map(async ({ playerId }) =>
-        asDraftPlayer(await heldPlayerByCode(ctx, playerId, `Player ${playerId}, drafted by team ${of}, isn't in the football data`), drafted.get(playerId)),
+        asDraftPlayer(await heldPlayerById(ctx, playerId, `Player ${playerId}, drafted by team ${of}, isn't in the football data`), drafted.get(playerId)),
       ),
     );
   // With no area minimums the other teams need no one, so their squads aren't read.

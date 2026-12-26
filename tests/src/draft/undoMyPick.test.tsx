@@ -20,7 +20,7 @@ import { draftOrder, liveDraft, YOUR_TEAM, type DraftData } from "../../support/
 import { manager, openApp } from "../../support/src/shell.harness";
 
 const SAKA: ListedPlayer = {
-  code: 1,
+  playerId: 1,
   name: "Saka",
   fullName: "Saka",
   club: ARSENAL,

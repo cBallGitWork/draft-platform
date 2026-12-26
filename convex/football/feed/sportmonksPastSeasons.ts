@@ -51,7 +51,7 @@ function playedIn(schedule: RawStage[]): PastFootball {
     for (const { id, name, short_code = null } of match.participants ?? []) {
       if (clubs.has(id)) continue;
       if (!name) throw new Error(`${SPORTMONKS} sent club ${id} of match ${match.id} with no name`);
-      clubs.set(id, { code: id, name, shortName: shortNameOf({ id, name, short_code }) });
+      clubs.set(id, { clubId: id, name, shortName: shortNameOf({ id, name, short_code }) });
     }
   }
   if (unplayed.length > 0) console.warn(`Past season: matches never played, left out: ${unplayed.join(", ")}`);
@@ -72,7 +72,7 @@ export async function holdMen(ctx: ActionCtx, competition: number, match: RawFix
 
 /** A man of a match as a player's row, under the club he played it for. */
 function manOf({ player_id, team_id, player, player_name }: KnownLineup, fixtureId: number): Football["players"][number] {
-  if (player) return { code: player_id, ...namesOf(player), ...photoOf(player), clubId: team_id };
+  if (player) return { playerId: player_id, ...namesOf(player), ...photoOf(player), clubId: team_id };
   if (!player_name) throw new Error(`${SPORTMONKS} sent player ${player_id} of match ${fixtureId} with no name`);
-  return { code: player_id, name: player_name, fullName: player_name, clubId: team_id };
+  return { playerId: player_id, name: player_name, fullName: player_name, clubId: team_id };
 }

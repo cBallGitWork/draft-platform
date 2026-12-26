@@ -133,7 +133,7 @@ test("opening it reads the saved totals, never the gameweek's match records; a g
 test("League home shows it until the next gameweek's first matchday mode begins, 3 hours before its first kickoff", async () => {
   const { league } = await finalLeague();
   const nextKickoff = LEAGUE_FULL_TIME_READ + WEEK_MS;
-  await league.t.run((ctx) => ctx.db.insert("fixtures", { code: 900_001, gameweek: GAMEWEEK + 1, homeClubId: 1, awayClubId: 2, kickoff: nextKickoff }));
+  await league.t.run((ctx) => ctx.db.insert("fixtures", { fixtureId: 900_001, gameweek: GAMEWEEK + 1, homeClubId: 1, awayClubId: 2, kickoff: nextKickoff }));
 
   expect((await homeAt(league, nextKickoff - 3 * HOUR_MS - MINUTE_MS))!.recap).not.toBeNull();
   expect((await homeAt(league, nextKickoff - 3 * HOUR_MS))!.recap).toBeNull();
@@ -147,7 +147,7 @@ const latestRecapOf = async ({ t, leagueId }: ScoresLeague) => (await actingAs(t
 test("with no gameweek named, the recap page opens the latest written, even once League home no longer shows it", async () => {
   const { league } = await finalLeague();
   const nextKickoff = LEAGUE_FULL_TIME_READ + WEEK_MS;
-  await league.t.run((ctx) => ctx.db.insert("fixtures", { code: 900_001, gameweek: GAMEWEEK + 1, homeClubId: 1, awayClubId: 2, kickoff: nextKickoff }));
+  await league.t.run((ctx) => ctx.db.insert("fixtures", { fixtureId: 900_001, gameweek: GAMEWEEK + 1, homeClubId: 1, awayClubId: 2, kickoff: nextKickoff }));
 
   expect((await homeAt(league, nextKickoff))!.recap).toBeNull();
   expect(await latestRecapOf(league)).toEqual(await recapOf(league));

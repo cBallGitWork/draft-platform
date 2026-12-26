@@ -25,17 +25,17 @@ const startOf = (round: number) => ROUND_12 + (round - 12) * WEEK_MS;
 
 /** Two matches a round, one at its start and one two hours on: `round * 10 + 1` and `+ 2`. */
 const SENT: Fixture[] = ROUNDS.flatMap((round) => [
-  { code: round * 10 + 1, gameweek: round, homeClubId: 1, awayClubId: 2, kickoff: startOf(round) },
-  { code: round * 10 + 2, gameweek: round, homeClubId: 3, awayClubId: 4, kickoff: startOf(round) + 2 * HOUR_MS },
+  { fixtureId: round * 10 + 1, gameweek: round, homeClubId: 1, awayClubId: 2, kickoff: startOf(round) },
+  { fixtureId: round * 10 + 2, gameweek: round, homeClubId: 3, awayClubId: 4, kickoff: startOf(round) + 2 * HOUR_MS },
 ]);
 /** Round 14's later match. */
 const LATER_14 = 142;
 /** The clubs SENT's matches are between, by code 1 to 4. */
 const CLUBS = [
-  { code: 1, name: "Arsenal", shortName: "ARS" },
-  { code: 2, name: "Spurs", shortName: "TOT" },
-  { code: 3, name: "Chelsea", shortName: "CHE" },
-  { code: 4, name: "Fulham", shortName: "FUL" },
+  { clubId: 1, name: "Arsenal", shortName: "ARS" },
+  { clubId: 2, name: "Spurs", shortName: "TOT" },
+  { clubId: 3, name: "Chelsea", shortName: "CHE" },
+  { clubId: 4, name: "Fulham", shortName: "FUL" },
 ];
 
 let t: TestConvex;
@@ -53,7 +53,7 @@ const upsertSent = () => t.mutation(internal.football.matches.footballRows.upser
 const move = async (fixtureId: number, gameweek: number | null) =>
   (await asAdmin(t)).mutation(api.gameweeks.matchMoves.move, { fixtureId, gameweek });
 const gameweekOf = async (code: number) =>
-  t.run(async (ctx) => (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", code)).unique())!.gameweek);
+  t.run(async (ctx) => (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", code)).unique())!.gameweek);
 
 test("a match moved from gameweek 14 to 15 is in 15, and back in 14 once the move is cleared", async () => {
   expect(await move(LATER_14, 15)).toEqual({ warnings: [] });
@@ -77,7 +77,7 @@ test("the window rule yields to a move: the next sync leaves the match where the
 test("a moved match the feed then postpones goes to no gameweek once the move is cleared, as the sync would put it", async () => {
   await move(LATER_14, 15);
   await t.mutation(internal.football.matches.footballRows.upsertFixtures, {
-    competition: PREMIER_LEAGUE, rows: SENT.map((match) => (match.code === LATER_14 ? { ...match, gameweek: null } : match)),
+    competition: PREMIER_LEAGUE, rows: SENT.map((match) => (match.fixtureId === LATER_14 ? { ...match, gameweek: null } : match)),
   });
   expect(await gameweekOf(LATER_14)).toBe(15);
 
@@ -87,7 +87,7 @@ test("a moved match the feed then postpones goes to no gameweek once the move is
 
 test("a match no longer in the feed can't be moved", async () => {
   await t.run(async (ctx) => {
-    const match = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", LATER_14)).unique())!;
+    const match = (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", LATER_14)).unique())!;
     await ctx.db.patch("fixtures", match._id, { droppedAt: Date.now() });
   });
 
@@ -150,13 +150,13 @@ test("a played match moved to a gameweek not yet begun warns that its deadline i
 test("a move that brings the next deadline forward brings its alarm forward too", async () => {
   await adminCreatesLeague(t);
   // Played midweek in gameweek 12's window, three days before gameweek 13's first match.
-  const midweek = { code: 123, gameweek: 12, homeClubId: 1, awayClubId: 3, kickoff: startOf(13) - 3 * DAY_MS };
+  const midweek = { fixtureId: 123, gameweek: 12, homeClubId: 1, awayClubId: 3, kickoff: startOf(13) - 3 * DAY_MS };
   vi.setSystemTime(startOf(12) + DAY_MS);
   await t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [...SENT, midweek] });
   const alarms = async () => (await pendingJobs(t, internal.gameweeks.deadlineRecorder.recordDueDeadlines)).map((job) => job.scheduledTime);
   expect(await alarms()).toEqual([deadlineBefore(startOf(13))]);
 
-  await move(midweek.code, 13);
+  await move(midweek.fixtureId, 13);
   expect(await alarms()).toEqual([deadlineBefore(midweek.kickoff)]);
 });
 

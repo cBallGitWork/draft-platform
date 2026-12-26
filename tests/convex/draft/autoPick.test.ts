@@ -21,7 +21,7 @@ let t: TestConvex;
 let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
-const player = (code: number, name: string, club = ARSENAL): HeldPlayer => ({ code, name, fullName: name, clubId: club.code, positions: ["CM"] });
+const player = (code: number, name: string, club = ARSENAL): HeldPlayer => ({ playerId: code, name, fullName: name, clubId: club.clubId, positions: ["CM"] });
 const TOP = 118748;
 const SECOND = 223340;
 const THIRD = 209244;
@@ -53,7 +53,7 @@ const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").coll
 const timeouts = () => t.run(async (ctx) => (await ctx.db.query("drafts").unique())?.timeouts);
 const lists = (team: Id<"teams">, queue: number[], doNotDraft: number[] = []) => t.run((ctx) => ctx.db.insert("draftLists", { leagueId, teamId: team, queue, doNotDraft }));
 const ranking = (codes: number[]) =>
-  t.run((ctx) => ctx.db.insert("draftRanking", { players: codes.map((code, index) => ({ code, rank: index + 1 })), uploadedAt: Date.now() }));
+  t.run((ctx) => ctx.db.insert("draftRanking", { players: codes.map((code, index) => ({ playerId: code, rank: index + 1 })), uploadedAt: Date.now() }));
 
 beforeEach(async () => {
   ({ t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5 }));
@@ -137,7 +137,7 @@ describe("auto-pick takes", () => {
     await lists(
       teams[0],
       [],
-      PLAYERS.map(({ code }) => code),
+      PLAYERS.map(({ playerId }) => playerId),
     );
     await start();
     await pass(FIRST_PICK_MS);

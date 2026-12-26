@@ -61,7 +61,7 @@ function CompareWithYours({
   const yours = useLastLoaded(seam.useYourPlayer(leagueId, playerId, useMinute()), `${leagueId}/${playerId}`)?.player;
   if (yours === undefined || yours === null) return null;
   return (
-    <button type="button" onClick={() => compareWith(yours.code)} className="secondary-action">
+    <button type="button" onClick={() => compareWith(yours.playerId)} className="secondary-action">
       {compareWithYourWords(yours.position, yours.name)}
     </button>
   );
@@ -107,7 +107,7 @@ export function SelectedPlayer({
   showsStars: boolean;
   close: () => void;
 }) {
-  const stars = seam.useStarsOf(leagueId, player.code);
+  const stars = seam.useStarsOf(leagueId, player.playerId);
   const minute = useMinute();
   useEscapeCloses(close);
   const title = (
@@ -117,13 +117,13 @@ export function SelectedPlayer({
   );
   const others = (
     <>
-      <ScoutAction leagueId={leagueId} playerId={player.code} gone={false} seam={seam} showsStars={showsStars} />
-      <ShortlistAction leagueId={leagueId} playerId={player.code} gone={false} seam={seam} />
-      <CompareWithYours leagueId={leagueId} playerId={player.code} seam={seam} compareWith={compareWith} />
+      <ScoutAction leagueId={leagueId} playerId={player.playerId} gone={false} seam={seam} showsStars={showsStars} />
+      <ShortlistAction leagueId={leagueId} playerId={player.playerId} gone={false} seam={seam} />
+      <CompareWithYours leagueId={leagueId} playerId={player.playerId} seam={seam} compareWith={compareWith} />
       <button type="button" aria-pressed={comparing} onClick={compare} className="secondary-action">
         {compareWithAnotherWords}
       </button>
-      <Link to={playerCardPath(leagueId, player.code)} className="ml-auto inline-flex min-h-tap items-center lg:min-h-row">
+      <Link to={playerCardPath(leagueId, player.playerId)} className="ml-auto inline-flex min-h-tap items-center lg:min-h-row">
         {playerCardLinkWords}
       </Link>
     </>
@@ -148,9 +148,9 @@ export function SelectedPlayer({
           </div>
         )}
       </dl>
-      <Per90Figures leagueId={leagueId} playerId={player.code} stat={stat} period={period} seam={seam} />
+      <Per90Figures leagueId={leagueId} playerId={player.playerId} stat={stat} period={period} seam={seam} />
       <div className="flex flex-col gap-1 border-t border-panel-rule px-3 py-2 desk-controls-row">
-        <YourClaim leagueId={leagueId} playerId={player.code} seam={seam} />
+        <YourClaim leagueId={leagueId} playerId={player.playerId} seam={seam} />
         {comparing && <p className="text-soft">{pickSecondWords(player.name)}</p>}
         <WaiverAction leagueId={leagueId} card={player} seam={seam} beside={others} bidSaid />
       </div>

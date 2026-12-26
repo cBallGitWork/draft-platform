@@ -15,20 +15,20 @@ test("the admin sets an unplaced player's area, finds him with it, and clears it
   const t = await synced();
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);
-    await ctx.db.insert("players", { code: UNPLACED, name: "Unplaced", fullName: "Ned Unplaced", clubId: ARSENAL.code });
+    await ctx.db.insert("players", { playerId: UNPLACED, name: "Unplaced", fullName: "Ned Unplaced", clubId: ARSENAL.clubId });
   });
   const admin = await asAdmin(t);
   const found = async () => (await admin.query(api.positions.playerPositions.find, { text: "Unplaced" })).map(({ positions, unplacedArea }) => ({ positions, unplacedArea }));
   expect(await found()).toEqual([{ positions: [], unplacedArea: null }]);
 
-  await admin.mutation(api.positions.unplacedAreas.setUnplacedArea, { code: UNPLACED, area: "defence" });
+  await admin.mutation(api.positions.unplacedAreas.setUnplacedArea, { playerId: UNPLACED, area: "defence" });
   expect(await found()).toEqual([{ positions: [], unplacedArea: "defence" }]);
 
-  await admin.mutation(api.positions.unplacedAreas.setUnplacedArea, { code: UNPLACED, area: null });
+  await admin.mutation(api.positions.unplacedAreas.setUnplacedArea, { playerId: UNPLACED, area: null });
   expect(await found()).toEqual([{ positions: [], unplacedArea: null }]);
 });
 
 test("a player a feed has placed takes no area: his positions count", async () => {
   const t = await synced();
-  await expectRefused((await asAdmin(t)).mutation(api.positions.unplacedAreas.setUnplacedArea, { code: PLAYER.barnes, area: "defence" }), unplacedAreaRefusals.placed);
+  await expectRefused((await asAdmin(t)).mutation(api.positions.unplacedAreas.setUnplacedArea, { playerId: PLAYER.barnes, area: "defence" }), unplacedAreaRefusals.placed);
 });

@@ -26,7 +26,7 @@ import { PHILLIPS } from "../../support/convex/teamPoints.harness";
 /** `playerId`'s positions become `positions`, as the admin or the feeds move them. */
 const nowPlays = ({ t }: ScoresLeague, playerId: number, positions: Position[]) =>
   t.run(async (ctx) => {
-    const row = (await ctx.db.query("playerPositions").collect()).find((each) => each.code === playerId)!;
+    const row = (await ctx.db.query("playerPositions").collect()).find((each) => each.playerId === playerId)!;
     await ctx.db.patch("playerPositions", row._id, { set: positions });
   });
 
@@ -60,8 +60,8 @@ const NEW_CLUBS_MATCH = 9_900_001;
 const joinsNewClub = ({ t }: ScoresLeague, playerId: number) =>
   t.run(async (ctx) => {
     const [hull] = await ctx.db.query("fixtures").collect();
-    await ctx.db.insert("fixtures", { code: NEW_CLUBS_MATCH, gameweek: GAMEWEEK, homeClubId: NEW_CLUB, awayClubId: NEW_CLUB + 1, kickoff: hull.kickoff });
-    const row = (await ctx.db.query("players").collect()).find((each) => each.code === playerId)!;
+    await ctx.db.insert("fixtures", { fixtureId: NEW_CLUBS_MATCH, gameweek: GAMEWEEK, homeClubId: NEW_CLUB, awayClubId: NEW_CLUB + 1, kickoff: hull.kickoff });
+    const row = (await ctx.db.query("players").collect()).find((each) => each.playerId === playerId)!;
     await ctx.db.patch("players", row._id, { clubId: NEW_CLUB });
   });
 
@@ -71,7 +71,7 @@ const matchCodesOf = ({ t, leagueId, annsTeam }: ScoresLeague, playerId: number)
     const held = (await ctx.db.get("leagues", leagueId))!;
     const reads = await leagueReads(ctx, held, (await seasonRules(ctx, leagueId))!);
     const scored = await (await workedOutGameweek(ctx, reads, GAMEWEEK, [annsTeam])).slotsOf(annsTeam);
-    return scored.matchesOf.get(playerId)!.map((match) => match.fixture.code);
+    return scored.matchesOf.get(playerId)!.map((match) => match.fixture.fixtureId);
   });
 
 test("a man who joins another club after the deadline never gains that club's match in the gameweek", async () => {

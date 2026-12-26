@@ -57,7 +57,7 @@ test("S20.50: a seeded league drafts, plays three gameweeks, settles a bid, is r
   const [wanted] = await squadHeld(t, botsTeam);
   const [goes] = (await squadHeld(t, myTeam)).filter((code) => lineOf(code) === lineOf(wanted));
   await (await actingAs(t, bot!)).mutation(api.waivers.waivers.drop, { leagueId, playerId: wanted });
-  await (await asAdmin(t)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: wanted, dropCode: goes });
+  await (await asAdmin(t)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: wanted, dropPlayerId: goes });
   await played(2);
   expect(await squadHeld(t, myTeam)).toContain(wanted);
   expect(await squadHeld(t, myTeam)).not.toContain(goes);

@@ -97,8 +97,8 @@ export type LineupProblem =
   | { kind: "lineAboveMaximum"; line: Line; starterCount: number; maximum: number }
   | { kind: "lineBelowMinimum"; line: Line; starterCount: number; minimum: number };
 
-/** Every player the lineup names: the starters' codes in order, then the bench. */
-export function namedCodes(lineup: { starters: readonly Pick<Placement, "playerId">[]; bench: readonly PlayerId[] }): PlayerId[] {
+/** Every player the lineup names: the starters' ids in order, then the bench. */
+export function namedIds(lineup: { starters: readonly Pick<Placement, "playerId">[]; bench: readonly PlayerId[] }): PlayerId[] {
   return [...lineup.starters.map(({ playerId }) => playerId), ...lineup.bench];
 }
 
@@ -112,7 +112,7 @@ export function lineupProblems(lineup: Lineup, positions: PlayerPositions, { are
   }
 
   const named = new Set<PlayerId>();
-  for (const playerId of namedCodes(lineup)) {
+  for (const playerId of namedIds(lineup)) {
     if (named.has(playerId)) problems.push({ kind: "playerTwice", playerId });
     named.add(playerId);
   }
@@ -262,11 +262,11 @@ interface Reconciled<Starter extends Pick<Placement, "playerId">> {
  *  in the order he joined, until the manager moves him. */
 export function reconciled<Starter extends Pick<Placement, "playerId">>(
   lineup: { starters: readonly Starter[]; bench: readonly PlayerId[] },
-  squadCodes: readonly PlayerId[],
+  squadIds: readonly PlayerId[],
 ): Reconciled<Starter> {
-  const inSquad = new Set(squadCodes);
-  const named = new Set(namedCodes(lineup));
-  const joinedBench = squadCodes.filter((playerId) => !named.has(playerId));
+  const inSquad = new Set(squadIds);
+  const named = new Set(namedIds(lineup));
+  const joinedBench = squadIds.filter((playerId) => !named.has(playerId));
   return {
     lineup: {
       starters: lineup.starters.filter(({ playerId }) => inSquad.has(playerId)),

@@ -45,7 +45,7 @@ test.describe("the weekly jobs on a phone, on the dev server's preview", { tag: 
 
   // S08.32: the player card's bid, with the line saying when bids settle beside it.
   test("S08.32 S12.14: claims a player off waivers on the phone", async ({ page }) => {
-    const james = previewPlayers.find((player) => player.name === "James")!.code;
+    const james = previewPlayers.find((player) => player.name === "James")!.playerId;
     await page.goto(previewUrl(playerCardPath(proLeague.leagueId, james), "manager"));
     await expectFitsThePhone(page);
     await page.getByLabel(whoGoesLabel).selectOption({ label: "Saka" });

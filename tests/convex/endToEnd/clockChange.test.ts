@@ -39,8 +39,8 @@ test("the season chain across the clocks going back on 25 Oct 2026: waivers run 
     await t.mutation(internal.waivers.waiverRun.runDue, {});
     await clockRunsTo(t, time);
   };
-  const claim = async (email: string, playerId: number, dropCode: number) =>
-    (await actingAs(t, email)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId, dropCode });
+  const claim = async (email: string, playerId: number, dropPlayerId: number) =>
+    (await actingAs(t, email)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId, dropPlayerId });
 
   // Gameweek 8 is held, kicking off on the Sunday the clocks go back. The cron's first look after
   // gameweek 7 makes Thursday 15 Oct's run, which the chain went past.

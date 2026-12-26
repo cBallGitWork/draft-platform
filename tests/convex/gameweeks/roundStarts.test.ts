@@ -29,8 +29,8 @@ const SENT: Fixture[] = [ROUND_12, ROUND_13, ROUND_14].flatMap((kickoff, index) 
   const round = 12 + index;
   const turned = index % 2 === 1;
   return [
-    { code: round * 10 + 1, gameweek: round, homeClubId: turned ? 2 : 1, awayClubId: turned ? 1 : 2, kickoff },
-    { code: round * 10 + 2, gameweek: round, homeClubId: turned ? 4 : 3, awayClubId: turned ? 3 : 4, kickoff: kickoff + 2 * HOUR_MS },
+    { fixtureId: round * 10 + 1, gameweek: round, homeClubId: turned ? 2 : 1, awayClubId: turned ? 1 : 2, kickoff },
+    { fixtureId: round * 10 + 2, gameweek: round, homeClubId: turned ? 4 : 3, awayClubId: turned ? 3 : 4, kickoff: kickoff + 2 * HOUR_MS },
   ];
 });
 /** Round 12's clubs 1 v 2. */
@@ -43,18 +43,18 @@ beforeEach(() => {
 
 const sync = (rows: Fixture[]) => t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows });
 /** Each held match's gameweek, by its code. */
-const heldGameweeks = async () => new Map((await t.run((ctx) => ctx.db.query("fixtures").collect())).map((row) => [row.code, row.gameweek]));
+const heldGameweeks = async () => new Map((await t.run((ctx) => ctx.db.query("fixtures").collect())).map((row) => [row.fixtureId, row.gameweek]));
 /** The gameweeks a club plays in, a double named twice. */
 const gameweeksOf = async (club: number) =>
   (await t.run((ctx) => ctx.db.query("fixtures").collect()))
     .filter((row) => row.homeClubId === club || row.awayClubId === club)
     .map((row) => row.gameweek);
-const rearranged = (change: Partial<Fixture>) => SENT.map((row) => (row.code === REARRANGED ? { ...row, ...change } : row));
+const rearranged = (change: Partial<Fixture>) => SENT.map((row) => (row.fixtureId === REARRANGED ? { ...row, ...change } : row));
 
 test("each match is held in the gameweek its round makes, while nothing has moved", async () => {
   await sync(SENT);
 
-  expect(await heldGameweeks()).toEqual(new Map(SENT.map((row) => [row.code, row.gameweek])));
+  expect(await heldGameweeks()).toEqual(new Map(SENT.map((row) => [row.fixtureId, row.gameweek])));
 });
 
 test("a round 12 match moved to a midweek after round 14 starts counts in gameweek 14: a double for both clubs, a blank in 12", async () => {
@@ -119,13 +119,13 @@ test("a kickoff before the season's first round starts is in no gameweek; one af
 test("the sync hands its matches over earliest first, those with no kickoff time last", () => {
   const unordered: Fixture[] = [{ ...SENT[3], kickoff: null }, SENT[2], SENT[0]];
 
-  expect(inKickoffOrder(unordered).map(({ code }) => code)).toEqual([SENT[0].code, SENT[2].code, SENT[3].code]);
+  expect(inKickoffOrder(unordered).map(({ fixtureId }) => fixtureId)).toEqual([SENT[0].fixtureId, SENT[2].fixtureId, SENT[3].fixtureId]);
 });
 
 /** Round 13 starts Saturday 28 November at 3pm: the night before, and the days before that. */
 const FRIDAY_BEFORE_13 = ROUND_13 - DAY_MS + 5 * HOUR_MS;
 const OF_ROUND_13 = 131;
-const movedTo = (code: number, kickoff: number) => SENT.map((row) => (row.code === code ? { ...row, kickoff } : row));
+const movedTo = (code: number, kickoff: number) => SENT.map((row) => (row.fixtureId === code ? { ...row, kickoff } : row));
 const heldDeadline = async (gameweek: number) =>
   leagueDeadline(gameweek, await t.run((ctx) => ctx.db.query("fixtures").collect()), DEFAULT_DEADLINE_RULE, null);
 

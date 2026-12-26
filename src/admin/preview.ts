@@ -17,18 +17,18 @@ import { previewDubiousGoals } from "./dubiousGoalsTab/preview";
 import { previewTestLeague } from "./testLeague/preview";
 import { previewTestGameweek } from "./testGameweek/preview";
 
-const okafor = { code: 9, name: "Okafor", fullName: "Chidi Okafor", clubId: 4 };
+const okafor = { playerId: 9, name: "Okafor", fullName: "Chidi Okafor", clubId: 4 };
 const queue: PositionsQueue = {
-  newSignings: [{ code: 1, name: "Steur", fullName: "Jacob Steur", clubId: 4, positions: ["CM"], label: "Central Midfield" }],
+  newSignings: [{ playerId: 1, name: "Steur", fullName: "Jacob Steur", clubId: 4, positions: ["CM"], label: "Central Midfield" }],
   unplaced: [{ ...okafor, positions: [] }],
-  waiting: [{ code: 2, name: "Barnes", fullName: "Harvey Barnes", clubId: 4, positions: ["W"], proposals: [{ position: "ST", starts: 4 }] }],
-  flagged: [{ code: 3, name: "Woltemade", fullName: "Nick Woltemade", clubId: 4, positions: ["CAM", "SS", "ST"], position: "ST", startsElsewhere: 4 }],
-  removed: [{ code: 4, name: "Joelinton", fullName: "Joelinton Cássio Apolinário de Lira", clubId: 4, positions: ["CM"], position: "ST" }],
+  waiting: [{ playerId: 2, name: "Barnes", fullName: "Harvey Barnes", clubId: 4, positions: ["W"], proposals: [{ position: "ST", starts: 4 }] }],
+  flagged: [{ playerId: 3, name: "Woltemade", fullName: "Nick Woltemade", clubId: 4, positions: ["CAM", "SS", "ST"], position: "ST", startsElsewhere: 4 }],
+  removed: [{ playerId: 4, name: "Joelinton", fullName: "Joelinton Cássio Apolinário de Lira", clubId: 4, positions: ["CM"], position: "ST" }],
   clubs: [
-    { code: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" } },
-    { code: 8, name: "Chelsea", colours: { primary: "#034694", secondary: "#FFFFFF", pattern: "plain" } },
-    { code: 4, name: "Newcastle", colours: { primary: "#241F20", secondary: "#FFFFFF", pattern: "stripes" } },
-    { code: 999, name: "Wrexham", colours: null },
+    { clubId: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" } },
+    { clubId: 8, name: "Chelsea", colours: { primary: "#034694", secondary: "#FFFFFF", pattern: "plain" } },
+    { clubId: 4, name: "Newcastle", colours: { primary: "#241F20", secondary: "#FFFFFF", pattern: "stripes" } },
+    { clubId: 999, name: "Wrexham", colours: null },
   ],
   approveMode: "proposals",
   thresholds: FIRST_THRESHOLDS,
@@ -69,11 +69,11 @@ const feeds: FeedsReport = {
 };
 
 const setByHand: AvailabilityRow[] = [
-  { code: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", feedKind: null, set: "available", setKind: null },
-  { code: 6, name: "Tonali", clubShortName: "NEW", positions: ["CM"], feed: "available", feedKind: null, set: "out", setKind: "suspension" },
-  { code: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", feedKind: "injury", set: "doubtful", setKind: null },
+  { playerId: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", feedKind: null, set: "available", setKind: null },
+  { playerId: 6, name: "Tonali", clubShortName: "NEW", positions: ["CM"], feed: "available", feedKind: null, set: "out", setKind: "suspension" },
+  { playerId: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", feedKind: "injury", set: "doubtful", setKind: null },
 ];
-const woltemade: AvailabilityRow = { code: 3, name: "Woltemade", clubShortName: "NEW", positions: ["ST", "CAM", "SS"], feed: "available", feedKind: null, set: null, setKind: null };
+const woltemade: AvailabilityRow = { playerId: 3, name: "Woltemade", clubShortName: "NEW", positions: ["ST", "CAM", "SS"], feed: "available", feedKind: null, set: null, setKind: null };
 
 const positionsOfWoltemade: PlayerForAdmin["positions"] = [
   { position: "ST", source: "starts", confirmed: true, flaggedElsewhere: 4 },
@@ -201,7 +201,7 @@ export const previewAdmin: AdminSeam = {
     text.trim()
       ? [
           {
-            code: 3,
+            playerId: 3,
             name: "Woltemade",
             fullName: "Nick Woltemade",
             clubId: 4,
@@ -214,7 +214,7 @@ export const previewAdmin: AdminSeam = {
   usePlayer: (code) => players[code] ?? NO_FEED,
   useFeeds: () => feeds,
   useSetByHand: () => setByHand,
-  useAvailabilityOf: (code) => [...setByHand, woltemade].find((row) => row.code === code),
+  useAvailabilityOf: (code) => [...setByHand, woltemade].find((row) => row.playerId === code),
   approvePlayer: previewSays("nobody was approved"),
   approveClub: previewSays("no club was approved"),
   setPosition: previewSays("no position was set"),

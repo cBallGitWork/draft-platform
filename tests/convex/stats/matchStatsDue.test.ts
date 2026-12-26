@@ -29,7 +29,7 @@ test("matches locked past their watch are not read again: past a season's cap of
   const holdLocked = (count: number, firstCode: number) =>
     t.run(async (ctx) => {
       for (let code = firstCode; code < firstCode + count; code += 1) {
-        await ctx.db.insert("fixtures", { code, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF });
+        await ctx.db.insert("fixtures", { fixtureId: code, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF });
         await insertLockedStatus(ctx, code, FULL_TIME_READ);
       }
     });
@@ -74,7 +74,7 @@ test("a kickoff the six-hourly read learns late, before the last run but within 
   const lastRun = FULL_TIME_READ;
   await syncAt(t, lastRun, recordedGw6());
   const learnedLate = lastRun - UNSEEN_LOOKBACK_MS + 1;
-  await t.run((ctx) => ctx.db.insert("fixtures", { code: HULL_EVERTON, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: learnedLate }));
+  await t.run((ctx) => ctx.db.insert("fixtures", { fixtureId: HULL_EVERTON, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: learnedLate }));
 
   expect(await dueAt(t, lastRun)).toEqual([{ fixtureId: HULL_EVERTON, gameweek: GAMEWEEK }]);
 });
@@ -132,7 +132,7 @@ test("S20.39: due gives only the asked competition's matches, unread, unlocked o
     const hold = (competition: number, codes: Partial<typeof SCOTTISH_CODES>) =>
       Promise.all(
         Object.entries(codes).map(async ([place, fixtureId]) => {
-          await ctx.db.insert("fixtures", { code: fixtureId, competition, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF });
+          await ctx.db.insert("fixtures", { fixtureId, competition, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF });
           const status = { fixtureId, competition, fullTimeAt: KICKOFF, lastReadAt: KICKOFF };
           if (place === "provisional" || place === "complete") await ctx.db.insert("matchStatsStatus", { ...status, state: place });
           if (place === "watched") await ctx.db.insert("matchStatsStatus", { ...status, state: "locked", lockedAt: FULL_TIME_READ });

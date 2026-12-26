@@ -53,8 +53,8 @@ const NO_COMPARE: Compare = { kind: "none" };
  *  player's list loads the last one, kept for whoever was selected before, stays up. */
 function liveSelected(selected: ListedPlayer | null, list: PlayersList | undefined): ListedPlayer | null {
   if (selected === null) return null;
-  if (list?.kept?.code === selected.code) return list.kept;
-  const listed = list?.players.find(({ code }) => code === selected.code);
+  if (list?.kept?.playerId === selected.playerId) return list.kept;
+  const listed = list?.players.find(({ playerId }) => playerId === selected.playerId);
   if (listed !== undefined) return listed;
   return list?.kept === null ? null : selected;
 }
@@ -113,7 +113,7 @@ function PlayersTab({
   // The player clicked, as his row read then; his panel draws him live (`shownSelected`).
   const [selected, setSelected] = useState<ListedPlayer | null>(null);
   // The player at the top of the right column, whom the list sends whatever its filters keep.
-  const kept = reading?.playerId ?? selected?.code;
+  const kept = reading?.playerId ?? selected?.playerId;
   const list = useLastLoaded(seam.usePlayersList(league.leagueId, filters, sort, stat?.stat ?? null, period, kept));
   // Once, when the first list lands and he hasn't filtered it himself.
   const [opened, setOpened] = useState(false);
@@ -126,7 +126,7 @@ function PlayersTab({
   const minute = useMinute();
   // Nothing on who bids first while bids have closed and not settled (S08.39).
   const bidOrder = waivers === undefined || bidsClosedAt(waivers.runs[0] ?? null, minute) ? undefined : waivers.type;
-  const shortlisted = new Set((shortlist ?? []).map(({ code }) => code));
+  const shortlisted = new Set((shortlist ?? []).map(({ playerId }) => playerId));
   const [compare, setCompare] = useState(NO_COMPARE);
   const comparing = compare.kind === "pickingSecond";
   const comparison = seam.useComparison(league.leagueId, compare.kind === "two" ? compare.codes : null, stat?.stat ?? null, period);
@@ -142,12 +142,12 @@ function PlayersTab({
     if (listTop.current !== null && listTop.current.getBoundingClientRect().top < 0) listTop.current.scrollIntoView();
   };
 
-  const reported = reading === null ? undefined : [...(list?.kept ? [list.kept] : []), ...(list?.players ?? [])].find(({ code }) => code === reading.playerId);
+  const reported = reading === null ? undefined : [...(list?.kept ? [list.kept] : []), ...(list?.players ?? [])].find(({ playerId }) => playerId === reading.playerId);
 
   const select = (player: ListedPlayer) => {
     read(null);
-    if (comparing && selected !== null && player.code !== selected.code) {
-      compareTwo(selected.code, player.code, false);
+    if (comparing && selected !== null && player.playerId !== selected.playerId) {
+      compareTwo(selected.playerId, player.playerId, false);
       return;
     }
     setSelected(player);
@@ -198,7 +198,7 @@ function PlayersTab({
               shortlisted={shortlisted}
               sort={sort}
               sortBy={sortBy}
-              selected={reading?.playerId ?? shownSelected?.code ?? null}
+              selected={reading?.playerId ?? shownSelected?.playerId ?? null}
               select={select}
             />
             <Pager pages={pages} turned={backToTop} />
@@ -212,18 +212,18 @@ function PlayersTab({
         )}
         {reading === null && shownSelected !== null && compare.kind !== "two" && (
           <SelectedPlayer
-            key={shownSelected.code}
+            key={shownSelected.playerId}
             showsStars={showsStars}
             leagueId={league.leagueId}
             player={shownSelected}
             pointsSeason={list?.pointsSeason ?? null}
             period={period}
             stat={stat}
-            shortlisted={shortlisted.has(shownSelected.code)}
+            shortlisted={shortlisted.has(shownSelected.playerId)}
             comparing={comparing}
             seam={seam}
             compare={() => setCompare(comparing ? NO_COMPARE : { kind: "pickingSecond" })}
-            compareWith={(yours) => compareTwo(shownSelected.code, yours, true)}
+            compareWith={(yours) => compareTwo(shownSelected.playerId, yours, true)}
             close={() => {
               setSelected(null);
               setCompare(NO_COMPARE);

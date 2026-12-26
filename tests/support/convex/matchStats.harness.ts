@@ -26,8 +26,8 @@ export const GAMEWEEK = 6;
 export const HULL = 88;
 export const EVERTON = 11;
 /** Both clubs' rows, as the six-hourly read holds them. */
-export const HULL_CITY: Club = { code: HULL, name: "Hull City", shortName: "HUL" };
-export const EVERTON_CLUB: Club = { code: EVERTON, name: "Everton", shortName: "EVE" };
+export const HULL_CITY: Club = { clubId: HULL, name: "Hull City", shortName: "HUL" };
+export const EVERTON_CLUB: Club = { clubId: EVERTON, name: "Everton", shortName: "EVE" };
 
 export const HULL_EVERTON = MATCH.hullEverton.code;
 /** Hull v Everton's kickoff, as recorded, and when the tests first read it at full time. */
@@ -64,7 +64,7 @@ export async function withHullEverton() {
   await premierLeagueAlone(t);
   await t.run(async (ctx) => {
     await ctx.db.insert("fixtures", {
-      code: HULL_EVERTON,
+      fixtureId: HULL_EVERTON,
       competition: PREMIER_LEAGUE,
       gameweek: GAMEWEEK,
       homeClubId: HULL,

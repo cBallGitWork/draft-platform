@@ -21,9 +21,9 @@ import type { PositionsQueue } from "../../../src/admin/seam";
 import { EMPTY_QUEUE } from "../../support/src/admin.harness";
 import { admin, openApp } from "../../support/src/shell.harness";
 
-const ARSENAL = { code: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" as const } };
+const ARSENAL = { clubId: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" as const } };
 /** Promoted, with no colours held yet. */
-const WREXHAM = { code: 999, name: "Wrexham", colours: null };
+const WREXHAM = { clubId: 999, name: "Wrexham", colours: null };
 
 const openClubs = (clubs: PositionsQueue["clubs"]) => openApp(ADMIN_CLUBS_PATH, admin, { admin: { queue: { ...EMPTY_QUEUE, clubs } } });
 /** Each club's row, without the column heads. */
@@ -47,7 +47,7 @@ describe("club colours", () => {
     fireEvent.input(colour(secondaryLabel), { target: { value: "#000000" } });
     await userEvent.click(screen.getByRole("radio", { name: patternWords.stripes }));
     await userEvent.click(save);
-    expect(app.admin.setClubColours).toHaveBeenCalledExactlyOnceWith(WREXHAM.code, { primary: "#d71920", secondary: "#000000", pattern: "stripes" });
+    expect(app.admin.setClubColours).toHaveBeenCalledExactlyOnceWith(WREXHAM.clubId, { primary: "#d71920", secondary: "#000000", pattern: "stripes" });
   });
 
   it("starts from a chosen club's colours as held", async () => {
@@ -55,7 +55,7 @@ describe("club colours", () => {
     await userEvent.click(await screen.findByRole("button", { name: pickClubLabel(ARSENAL.name) }));
     expect(colour(primaryLabel).value).toBe("#e50107");
     await userEvent.click(screen.getByRole("button", { name: saveWords }));
-    expect(app.admin.setClubColours).toHaveBeenCalledExactlyOnceWith(ARSENAL.code, ARSENAL.colours);
+    expect(app.admin.setClubColours).toHaveBeenCalledExactlyOnceWith(ARSENAL.clubId, ARSENAL.colours);
   });
 
   it("takes a colour typed as its code, saving only a whole one, and says beside Save why one was refused", async () => {
@@ -69,7 +69,7 @@ describe("club colours", () => {
     expect(save.disabled).toBe(true);
     await userEvent.type(code, "56");
     await userEvent.click(save);
-    expect(app.admin.setClubColours).toHaveBeenCalledExactlyOnceWith(ARSENAL.code, { ...ARSENAL.colours, primary: "#123456" });
+    expect(app.admin.setClubColours).toHaveBeenCalledExactlyOnceWith(ARSENAL.clubId, { ...ARSENAL.colours, primary: "#123456" });
     expect((await panel.findByRole("alert")).textContent).toBe(clubColourRefusals.notAColour);
   });
 });

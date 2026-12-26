@@ -68,10 +68,10 @@ export async function sportmonksLiveMatches(ctx: QueryCtx, now: number): Promise
     .withIndex("by_kickoff", (q) => q.gt("kickoff", now - LIVE_WINDOW_MS).lte("kickoff", now));
   const found: LiveMatch[] = [];
   // Uncapped: matches kicked off within one window, at most a round's few in each competition.
-  for await (const { code, kickoff, droppedAt, competition, gameweek } of kickedOff) {
+  for await (const { fixtureId, kickoff, droppedAt, competition, gameweek } of kickedOff) {
     if (droppedAt !== undefined || kickoff === null || competition === undefined || !on.has(competition)) continue;
-    if (!(await stillPlaying(ctx, code)) && (await statsWhole(ctx, code))) continue;
-    found.push({ fixtureId: code, kickoff, competition, gameweek });
+    if (!(await stillPlaying(ctx, fixtureId)) && (await statsWhole(ctx, fixtureId))) continue;
+    found.push({ fixtureId, kickoff, competition, gameweek });
   }
   return found;
 }

@@ -32,13 +32,13 @@ describe("the shirts", () => {
     const outfield = shirtOf(blockOf(SALIBA, SALIBAS_CELL));
     const keeper = shirtOf(blockOf(RAYA, { area: "goalkeeper", lane: "centre" }));
 
-    expect(outfield.querySelector("path")!.style.fill).toBe(hexToRgb(CLUB_COLOURS[ARSENAL.code].primary));
-    expect(keeper.querySelector("path")!.style.fill).toBe(hexToRgb(CLUB_COLOURS[ARSENAL.code].secondary));
+    expect(outfield.querySelector("path")!.style.fill).toBe(hexToRgb(CLUB_COLOURS[ARSENAL.clubId].primary));
+    expect(keeper.querySelector("path")!.style.fill).toBe(hexToRgb(CLUB_COLOURS[ARSENAL.clubId].secondary));
     expect(outfield.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("draws Arsenal's shirt plain, its number without an outline", () => {
-    const shirt = drawnShirt(ARSENAL.code, false);
+    const shirt = drawnShirt(ARSENAL.clubId, false);
     expect(shirt.querySelectorAll("rect")).toHaveLength(0);
     expect(shirt.querySelector("text")!.getAttribute("class")).toContain("stroke-none");
   });
@@ -58,10 +58,10 @@ describe("the shirts", () => {
   });
 
   it("#838 draws the colours the admin set, and a club with none held in white", () => {
-    const held = [{ code: ARSENAL.code, primary: "#000000", secondary: "#FFD700", pattern: "stripes" as const }];
+    const held = [{ clubId: ARSENAL.clubId, primary: "#000000", secondary: "#FFD700", pattern: "stripes" as const }];
     const { container } = render(
       <ClubColoursProvider held={held}>
-        <Shirt number={9} clubId={ARSENAL.code} goalkeeper={false} />
+        <Shirt number={9} clubId={ARSENAL.clubId} goalkeeper={false} />
         <Shirt number={9} clubId={NEWCASTLE_CODE} goalkeeper={false} />
       </ClubColoursProvider>,
     );

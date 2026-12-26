@@ -69,14 +69,14 @@ it("lists every player on the draft queue and the do-not-draft list among the dr
   window.history.replaceState(null, "", "/?preview=manager");
   const { queue, doNotDraft } = renderHook(() => previewDraft.useLists(leagueId)).result.current!;
   const undrafted = previewDraft.usePlayersList(leagueId, { availability: "freeAgents", position: null, clubId: null }, { by: "name", descending: false }, null)!;
-  const listed = undrafted.players.map(({ code }) => code);
+  const listed = undrafted.players.map(({ playerId }) => playerId);
 
   expect(queue.length + doNotDraft.length).toBeGreaterThan(0);
-  for (const { code } of [...queue, ...doNotDraft]) expect(listed).toContain(code);
+  for (const { playerId } of [...queue, ...doNotDraft]) expect(listed).toContain(playerId);
 });
 
 it("puts League home, the table, the matchup, the Premier League and the player card on the same gameweek", () => {
-  const card = previewPlayerCard.usePlayerCard(leagueId, previewPlayers[0].code, now)!;
+  const card = previewPlayerCard.usePlayerCard(leagueId, previewPlayers[0].playerId, now)!;
 
   expect(previewHome.useLeagueHome(leagueId, now)!.thisGameweek!.gameweek).toBe(previewGameweek);
   expect(previewTable.useLeagueTable(leagueId)!.results.at(-1)!.gameweek).toBe(previewGameweek);
@@ -131,7 +131,7 @@ it("names the same opponent and score for the manager's game on League home and 
 it("plays My team's lineup in the matchup, his squad his own on Scouting, the player card and Trades (#2450)", () => {
   const game = openedHeadToHead();
   const squad = previewSquad.map(({ playerId }) => playerId).toSorted();
-  const owners = new Map(previewPlayers.map(({ code, ownerTeamName }) => [code, ownerTeamName]));
+  const owners = new Map(previewPlayers.map(({ playerId, ownerTeamName }) => [playerId, ownerTeamName]));
   const traded = previewTrades.useTrades(leagueId)!.teams.find(({ teamName }) => teamName === proLeague.teamName)!;
 
   expect(game.team.lineup.starters.map(({ playerId }) => playerId)).toEqual(previewFirstLineup.starters.map(({ playerId }) => playerId));
@@ -140,7 +140,7 @@ it("plays My team's lineup in the matchup, his squad his own on Scouting, the pl
     expect(owners.get(code)).toBe(proLeague.teamName);
     expect(previewPlayerCard.usePlayerCard(leagueId, code, now)?.ownerTeamName).toBe(proLeague.teamName);
   }
-  expect(traded.players.map(({ code }) => code).toSorted()).toEqual(squad);
+  expect(traded.players.map(({ playerId }) => playerId).toSorted()).toEqual(squad);
   // The opponent's men are his on Scouting too.
   for (const { playerId } of [...game.opponent.lineup.starters, ...game.opponent.lineup.bench]) expect(owners.get(playerId)).toBe(game.opponent.teamName);
 });
@@ -172,7 +172,7 @@ it("plays Football's gameweek matches on League home's Premier League panel and 
   const { team, opponent } = openedHeadToHead();
   const kinds = new Set<string>();
   for (const { clubId, status, breakdown } of [team, opponent].flatMap(({ lineup }) => [...lineup.starters, ...lineup.bench])) {
-    const match = football.find(({ home, away }) => home.code === clubId || away.code === clubId)!;
+    const match = football.find(({ home, away }) => home.clubId === clubId || away.clubId === clubId)!;
     const state = match.score!.state;
     expect(breakdown[0]).toMatchObject({ fixtureId: match.fixtureId, home: match.home.shortName, away: match.away.shortName, score: state === "upcoming" ? null : match.score });
     expect(status).toMatchObject({ kind: STATUS_OF[state], fixtureId: match.fixtureId });
@@ -205,7 +205,7 @@ it("S12.16: names in League home's Your lineup only flagged starters whose Footb
   const football = previewCompetition.useGameweekMatches(previewGameweek)!;
   const kickoffOf = (playerId: number) => {
     const { clubId } = previewSquad.find((each) => each.playerId === playerId)!;
-    return football.find(({ home, away }) => home.code === clubId || away.code === clubId)?.kickoff ?? null;
+    return football.find(({ home, away }) => home.clubId === clubId || away.clubId === clubId)?.kickoff ?? null;
   };
 
   for (const { playerId, kickoff } of lineup!.flagged) {
@@ -227,12 +227,12 @@ it("recaps a gameweek Football has over, not the one it plays now (#2466)", () =
 });
 
 it("puts each card's postponed match among Football's own, held with no kickoff, and no match of his club's in its gameweek played (#2466)", () => {
-  const postponedFor = previewPlayers.map(({ code, club }) => ({ club, postponed: previewPlayerCard.usePlayerCard(leagueId, code, now)!.postponed }));
+  const postponedFor = previewPlayers.map(({ playerId, club }) => ({ club, postponed: previewPlayerCard.usePlayerCard(leagueId, playerId, now)!.postponed }));
   expect(postponedFor.some(({ postponed }) => postponed.length > 0)).toBe(true);
   for (const { club, postponed } of postponedFor) {
     for (const { fixtureId, gameweek, home, away } of postponed) {
       expect(gameweek).not.toBeNull();
-      const theirs = previewCompetition.useGameweekMatches(gameweek!)!.filter((match) => match.home.code === club.code || match.away.code === club.code);
+      const theirs = previewCompetition.useGameweekMatches(gameweek!)!.filter((match) => match.home.clubId === club.clubId || match.away.clubId === club.clubId);
       expect(theirs.map((match) => ({ fixtureId: match.fixtureId, home: match.home, away: match.away, kickoff: match.kickoff, score: match.score }))).toEqual([
         { fixtureId, home, away, kickoff: null, score: null },
       ]);
@@ -290,11 +290,11 @@ const STATUS_OF = { upcoming: "yetToPlay", live: "playing", halfTime: "playing",
 
 it("tells each squad player's minutes, points and next matches the same on his card and My team's Squad tab (#2455)", () => {
   for (const row of previewMyTeam.useTeamSquad(leagueId)!.players) {
-    const card = previewPlayerCard.usePlayerCard(leagueId, row.code, now)!;
+    const card = previewPlayerCard.usePlayerCard(leagueId, row.playerId, now)!;
     const figures = seasonFigures(card.matches, 0);
     expect([row.stats!.appearances, row.stats!.minutes, row.seasonPoints]).toEqual([card.matches.length, figures.minutes ?? 0, figures.seasonPoints]);
-    const opponentOf = (home: { code: number }, away: { code: number }) => (home.code === row.club.code ? away.code : home.code);
-    expect(row.nextFixtures.map(({ gameweek, opponent }) => ({ gameweek, opponent: opponent.code }))).toEqual(
+    const opponentOf = (home: { clubId: number }, away: { clubId: number }) => (home.clubId === row.club.clubId ? away.clubId : home.clubId);
+    expect(row.nextFixtures.map(({ gameweek, opponent }) => ({ gameweek, opponent: opponent.clubId }))).toEqual(
       card.nextFixtures.slice(0, row.nextFixtures.length).map(({ gameweek, home, away }) => ({ gameweek, opponent: opponentOf(home, away) })),
     );
   }

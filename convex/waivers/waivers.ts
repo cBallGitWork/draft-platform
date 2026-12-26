@@ -8,7 +8,7 @@ import { squadIsFull } from "../leagues/leagueLimits";
 import type { WaiverOrderType } from "../rules/leagueRulesShape";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
-import { hasLeft, playerByCode } from "../football/clubs/players";
+import { hasLeft, playerById } from "../football/clubs/players";
 import { namedPlayer } from "../schema";
 import { heldOrNot, placeOf, squadOf } from "../squads/squadPlace";
 import { heldInReview } from "../trades/tradeClose";
@@ -49,17 +49,17 @@ export const drop = mutation({
     const player = await playerOrRefuse(ctx, playerId);
     const place = await placeToDrop(ctx, leagueId, team._id, player);
     await dropAndTell(ctx, league, team, place, { ...player, gone: hasLeft(player) }, email, { deadlines, now, letter: true });
-    await lineupAfterDrop(ctx, leagueId, team._id, player.code);
+    await lineupAfterDrop(ctx, leagueId, team._id, player.playerId);
     return null;
   },
 });
 
 /** The squad place of the player the manager's team drops, by itself or for a pickup: refused
  *  unless he is in its squad and not held in a trade under review. */
-export async function placeToDrop(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, player: { code: number; name: string }): Promise<Doc<"squadPlayers">> {
-  const place = await placeOf(ctx, leagueId, player.code);
+export async function placeToDrop(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, player: { playerId: number; name: string }): Promise<Doc<"squadPlayers">> {
+  const place = await placeOf(ctx, leagueId, player.playerId);
   if (place === null || place.teamId !== teamId) refuse(dropRefusals.notYours(player.name));
-  if ((await heldInReview(ctx, leagueId)).has(player.code)) refuse(dropRefusals.held(player.name));
+  if ((await heldInReview(ctx, leagueId)).has(player.playerId)) refuse(dropRefusals.held(player.name));
   return place;
 }
 
@@ -79,7 +79,7 @@ export const stateOf = query({
   returns: waiverState,
   handler: async (ctx, { leagueId, playerId }): Promise<WaiverState> => {
     await memberOf(ctx, leagueId);
-    if ((await playerByCode(ctx, playerId)) === null) refuse(refusals.noPlayer);
+    if ((await playerById(ctx, playerId)) === null) refuse(refusals.noPlayer);
     const place = await placeOf(ctx, leagueId, playerId);
     if (place !== null) return { kind: "owned", teamId: place.teamId, teamName: (await teamIn(ctx, leagueId, place.teamId)).name };
     const onWaivers = await unownedOnWaivers(ctx, leagueId)(playerId);
@@ -130,7 +130,7 @@ export const cardActionOn = query({
   returns: cardAction,
   handler: async (ctx, { leagueId, playerId }): Promise<HeldCardAction> => {
     const { team } = await memberOf(ctx, leagueId);
-    const player = await playerByCode(ctx, playerId);
+    const player = await playerById(ctx, playerId);
     if (!team || player === null) return { kind: "none" };
     const place = await placeOf(ctx, leagueId, playerId);
     if (place !== null) return { kind: place.teamId === team._id ? "drop" : "none" };
@@ -142,12 +142,12 @@ export const cardActionOn = query({
     const places = await squadOf(ctx, team._id);
     const full = squadIsFull(places.length, squadMaximumOf(await rulesInForceNow(ctx, leagueId)));
     const { held } = await heldOrNot(ctx, places);
-    const squad = held.map(({ player }) => ({ playerId: player.code, playerName: player.name })).sort((one, other) => one.playerName.localeCompare(other.playerName));
+    const squad = held.map(({ player }) => ({ playerId: player.playerId, playerName: player.name })).sort((one, other) => one.playerName.localeCompare(other.playerName));
     if (onWaivers === null) return { kind: "pickUp", squad, full };
     const orderRow = await waiverOrderRow(ctx, leagueId);
     const won = orderRow !== null && orderRow.winners.includes(team._id) ? { gameweek: orderRow.gameweek } : null;
     const onHim = (await claimsOf(ctx, leagueId, team._id)).filter((claim) => claim.playerId === playerId);
-    const bids = await Promise.all(onHim.map(async ({ _id, dropCode }) => ({ claimId: _id, dropName: dropCode === null ? null : await claimedName(ctx, dropCode) })));
+    const bids = await Promise.all(onHim.map(async ({ _id, dropPlayerId }) => ({ claimId: _id, dropName: dropPlayerId === null ? null : await claimedName(ctx, dropPlayerId) })));
     return { kind: "claim", claimableFrom: onWaivers.claimableFrom, squad, full, won, bids };
   },
 });

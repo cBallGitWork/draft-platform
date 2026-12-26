@@ -45,7 +45,7 @@ export function asAdmin(t: TestConvex) {
 
 /** A player's positions, as `{position: source}` with "?" on each unconfirmed, e.g. `{W: "label?"}`. */
 export async function heldPositions(t: TestConvex, code: number): Promise<Record<string, string>> {
-  const { positions } = await (await asAdmin(t)).query(api.positions.playerPositions.ofPlayer, { code });
+  const { positions } = await (await asAdmin(t)).query(api.positions.playerPositions.ofPlayer, { playerId: code });
   return Object.fromEntries(positions.map((held) => [held.position, held.source + (held.confirmed ? "" : "?")]));
 }
 
@@ -54,8 +54,8 @@ export const newcastleMen = () => recordedPositions().teams.find(({ id }) => id 
 
 /** The clubs `synced` holds, as the six-hourly read names them (#21). */
 export const SYNCED_CLUBS = [
-  { code: NEWCASTLE.code, name: "Newcastle", shortName: "NEW" },
-  { code: BRENTFORD_CODE, name: "Brentford", shortName: "BRE" },
+  { clubId: NEWCASTLE.code, name: "Newcastle", shortName: "NEW" },
+  { clubId: BRENTFORD_CODE, name: "Brentford", shortName: "BRE" },
 ];
 
 /** Synced from the recorded payloads, with Newcastle's men, Brentford's keeper and their clubs
@@ -67,9 +67,9 @@ export async function synced(): Promise<TestConvex> {
     for (const club of SYNCED_CLUBS) await ctx.db.insert("clubs", club);
     for (const { player_id, player } of newcastleMen()) {
       const name = player!.display_name!;
-      await ctx.db.insert("players", { code: player_id, name, fullName: name, clubId: NEWCASTLE.code });
+      await ctx.db.insert("players", { playerId: player_id, name, fullName: name, clubId: NEWCASTLE.code });
     }
-    await ctx.db.insert("players", { code: PLAYER.kelleher, name: "Kelleher", fullName: "Caoimhín Kelleher", clubId: BRENTFORD_CODE });
+    await ctx.db.insert("players", { playerId: PLAYER.kelleher, name: "Kelleher", fullName: "Caoimhín Kelleher", clubId: BRENTFORD_CODE });
   });
   return t;
 }

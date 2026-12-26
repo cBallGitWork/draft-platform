@@ -79,7 +79,7 @@ export const LOG_CATEGORIES: PlayerCard["categories"] = [
   { stat: "yellow_cards", shortCode: "YC", name: "Yellow cards", scoresAt: [true, true] },
 ];
 export const SAKA: PlayerCard = {
-  code: 1001,
+  playerId: 1001,
   name: "Saka",
   fullName: "Bukayo Saka",
   club: ARSENAL,
@@ -105,10 +105,10 @@ export const SAKA: PlayerCard = {
 };
 /** Saka priced at one position, so with no switch. */
 export const AT_ONE: PlayerCard = { ...SAKA, pricedAt: ["W"] };
-export const RICE: PlayerCard = { ...SAKA, code: 1002, name: "Rice", fullName: "Declan Rice", ownerTeamName: null, ownerTeamId: null, availability: "available", availabilityReason: null, matches: [], nextFixtures: [] };
+export const RICE: PlayerCard = { ...SAKA, playerId: 1002, name: "Rice", fullName: "Declan Rice", ownerTeamName: null, ownerTeamId: null, availability: "available", availabilityReason: null, matches: [], nextFixtures: [] };
 export const HELD: PlayerCardData = { cards: [SAKA, RICE] };
 
 /** His card, opened on the match `match` names, as a league home name opens it (S12.37); on his
  *  newest without. */
 export const openCard = (card: PlayerCard = SAKA, playerCard: PlayerCardData = HELD, match?: number) =>
-  openApp(`${playerCardPath(league.leagueId, card.code)}${match === undefined ? "" : `?match=${match}`}`, manager, { playerCard });
+  openApp(`${playerCardPath(league.leagueId, card.playerId)}${match === undefined ? "" : `?match=${match}`}`, manager, { playerCard });

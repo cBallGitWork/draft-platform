@@ -31,7 +31,7 @@ describe("a trade in review while its league is frozen (#1493)", () => {
     // The review's 24 hours are up while the league is frozen: nothing moves.
     await elapse(w.t, acceptedAt + REVIEW_MS + HOUR_MS / 2 - Date.now());
     expect((await w.offers()).map(({ _id }) => _id)).toEqual([offerId]);
-    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
 
     await undo();
     expect((await reviewOf())?.endsAt).toBe(Date.now() + REVIEW_MS - HOUR_MS);
@@ -40,7 +40,7 @@ describe("a trade in review while its league is frozen (#1493)", () => {
     await elapse(w.t, 22 * HOUR_MS);
     await w.block(COMMISSIONER, offerId);
     expect(await w.offers()).toEqual([]);
-    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
   });
 
   test("unblocked, it goes through once the time that was left is up, not before", async () => {
@@ -52,10 +52,10 @@ describe("a trade in review while its league is frozen (#1493)", () => {
     await undo();
 
     await elapse(w.t, REVIEW_MS - 2 * HOUR_MS - 1);
-    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
     await elapse(w.t, 2);
     expect(await w.offers()).toEqual([]);
-    expect(await w.squadCodes(w.annsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.annsTeam)).toContain(SAKA);
   });
 
   test("vote: the votes cast before the freeze still count after the undo", async () => {
@@ -77,8 +77,8 @@ describe("a trade in review while its league is frozen (#1493)", () => {
     vi.setSystemTime(endsAt);
     await w.t.mutation(internal.trades.tradeReview.finish, { offerId });
     expect(await w.offers()).toEqual([]);
-    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
-    expect(await w.squadCodes(w.catsTeam)).toContain(RICE);
+    expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.catsTeam)).toContain(RICE);
   });
 });
 

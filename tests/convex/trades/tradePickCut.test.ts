@@ -16,10 +16,10 @@ let leagueId: Id<"leagues">;
 let ann: Id<"teams">, bob: Id<"teams">, cat: Id<"teams">;
 
 const PLAYERS: HeldPlayer[] = [101, 102, 103].map((code) => ({
-  code,
+  playerId: code,
   name: `Player ${code}`,
   fullName: `Player ${code}`,
-  clubId: ARSENAL.code,
+  clubId: ARSENAL.clubId,
   positions: ["CM"],
 }));
 

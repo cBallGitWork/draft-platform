@@ -84,7 +84,7 @@ describe("the waiver cron", () => {
 
   test("a moved kickoff wakes every league", async () => {
     const leagueIds = await twoLeaguesLookedAt();
-    const kickoff = await w.t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).find(({ code }) => code === NEXT + 1)!);
+    const kickoff = await w.t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).find(({ fixtureId }) => fixtureId === NEXT + 1)!);
     const { _id, _creationTime, ...sent } = kickoff;
     await w.t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...sent, kickoff: kickoff.kickoff! - MINUTE_MS }] });
     expect(await waiverPass()).toEqual(leagueIds);

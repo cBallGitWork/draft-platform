@@ -35,7 +35,7 @@ export type PreviewPlayer = ListedPlayer & { ownPositions: readonly Position[] }
 
 /** A preview player as the players list sends him: no figures yet, and on no waivers. */
 export const previewListedPlayer = (code: number, name: string, fullName: string, club: ListedPlayer["club"], positions: readonly Position[], ownerTeamName: string | null = null): PreviewPlayer => ({
-  code,
+  playerId: code,
   name,
   fullName,
   club,
@@ -72,7 +72,7 @@ const FULL_NAMES: Record<string, string> = {
  *  code, so Saka is his first winger (#2450). */
 const MINE = previewSquad
   .map(({ playerId, name, clubShortName, positions }) => player(playerId, name, FULL_NAMES[name] ?? name, clubOf(clubShortName), positions, proLeague.teamName))
-  .toSorted((one, other) => one.code - other.code);
+  .toSorted((one, other) => one.playerId - other.playerId);
 
 type Man = readonly [number, string, string, readonly Position[]];
 /** The preview manager's opponent this gameweek (previewOpponent): the matchup plays these fifteen,
@@ -157,8 +157,8 @@ export const previewPlayers: readonly PreviewPlayer[] = [
   ...FREE_MEN.map(([code, name, club, positions]) => player(code, name, name, clubOf(club), positions)),
 ];
 
-/** A few of each player's season totals, by his code; a stat left out is 0. One not here has
- *  totals made up from his code (madeUpTotals). */
+/** A few of each player's season totals, by his id; a stat left out is 0. One not here has
+ *  totals made up from his id (madeUpTotals). */
 const previewTotals: Record<number, Stats> = {
   1: { goals_scored: 4, assists: 3, minutes: 720, expected_goals: 3.41 },
   2: { goals_scored: 1, assists: 2, minutes: 810, expected_goals: 0.92 },
@@ -168,8 +168,8 @@ const previewTotals: Record<number, Stats> = {
   6: { goals_scored: 7, assists: 4, minutes: 800, expected_goals: 6.12 },
   7: { goals_scored: 1, clean_sheets: 4, minutes: 810, expected_goals: 0.65 },
 };
-/** A player's made-up totals over `weeks` of the season's 9 gameweeks, from his code: a keeper
- *  saves, the rest score and set up by their code. */
+/** A player's made-up totals over `weeks` of the season's 9 gameweeks, from his id: a keeper
+ *  saves, the rest score and set up by their id. */
 function madeUpTotals(code: number, keeper: boolean, weeks: number): Stats {
   const share = (value: number) => Math.round((value * weeks) / 9);
   const minutes = share(500 + ((code * 37) % 310));
@@ -201,8 +201,8 @@ const previewRecentTotals: Record<Exclude<Period, "season">, Record<number, Stat
 /** How many gameweeks each period adds up. */
 const PERIOD_WEEKS: Record<Period, number> = { season: 9, last6: 6, last4: 4 };
 /** A player's totals over `period` in the preview: his own above, else made up. */
-const totalsOf = (period: Period, { code, positions }: Pick<ListedPlayer, "code" | "positions">): Stats =>
-  (period === "season" ? previewTotals : previewRecentTotals[period])[code] ?? madeUpTotals(code, positions.includes("GK"), PERIOD_WEEKS[period]);
+const totalsOf = (period: Period, { playerId, positions }: Pick<ListedPlayer, "playerId" | "positions">): Stats =>
+  (period === "season" ? previewTotals : previewRecentTotals[period])[playerId] ?? madeUpTotals(playerId, positions.includes("GK"), PERIOD_WEEKS[period]);
 /** The gameweeks each period counts in the preview: 9 have finished. */
 export const PREVIEW_PERIOD_GAMEWEEKS: Record<Period, number[]> = { season: [], last4: [6, 7, 8, 9], last6: [4, 5, 6, 7, 8, 9] };
 
@@ -212,7 +212,7 @@ const PREVIEW_SET = {
   wholePointsOnly: false,
   ownStats: [{ stat: `${OWN_STAT_PREFIX}goal_involvements`, name: "Goal involvements", shortCode: "GI", parts: [{ stat: "goals_scored", weight: 1 }, { stat: "assists", weight: 1 }] }],
 };
-const previewPlayer = (playerId: number) => previewPlayers.find(({ code }) => code === playerId)!;
+const previewPlayer = (playerId: number) => previewPlayers.find(({ playerId: code }) => code === playerId)!;
 /** A preview player as the per-90 figures weigh him over `period` (per90Figures.ts). */
 const weigher = (period: Period) => (player: ListedPlayer) => ({ area: mainArea(player.positions), totals: withOwnStats(totalsOf(period, player), PREVIEW_SET) });
 
@@ -221,12 +221,12 @@ const weigher = (period: Period) => (player: ListedPlayer) => ({ area: mainArea(
 const SHORTLISTED = [3, 6];
 export const previewShortlist = previewShortlistOf(previewPlayers, SHORTLISTED);
 export const previewScouts = previewScoutsOf(previewPlayers);
-setPreviewShortlisted(previewPlayers.filter(({ code }) => SHORTLISTED.includes(code)));
+setPreviewShortlisted(previewPlayers.filter(({ playerId }) => SHORTLISTED.includes(playerId)));
 setPreviewPlayers(previewPlayers);
 
 /** "Add to queue" on a shortlisted player: into the preview's draft queue (../draft/previewLists.ts). */
 const addToQueue = previewSaves(async (_leagueId: unknown, playerId: number) => {
-  listInPreview([listedFromScouting(previewPlayers.find(({ code }) => code === playerId)!)]);
+  listInPreview([listedFromScouting(previewPlayers.find(({ playerId: code }) => code === playerId)!)]);
   return null;
 });
 
@@ -255,17 +255,17 @@ export const previewPlayersListOf =
   (_leagueId, filters, sort, stat, period = DEFAULT_PERIOD, keep) => {
     const rows = players.map((player) => {
       const totals = totalsOf(period, player);
-      return { ...player, seasonPoints: pointsOf(player.code, "season"), points: pointsOf(player.code, period), figures: listFigures(totals), stat: shownStat(withOwnStats(totals, PREVIEW_SET), stat) };
+      return { ...player, seasonPoints: pointsOf(player.playerId, "season"), points: pointsOf(player.playerId, period), figures: listFigures(totals), stat: shownStat(withOwnStats(totals, PREVIEW_SET), stat) };
     });
     return {
-      clubs: [...new Map(players.map(({ club }) => [club.code, club])).values()],
+      clubs: [...new Map(players.map(({ club }) => [club.clubId, club])).values()],
       ownStats: PREVIEW_SET.ownStats.map(({ stat, name, shortCode }) => ({ stat, name, shortCode })),
       scored: scoredStats(FIRST_SCORING),
       players: listOf(rows, filters, sort),
       pointsSeason: null,
       periodGameweeks: PREVIEW_PERIOD_GAMEWEEKS[period],
       mode: previewGameMode,
-      ...(keep === undefined ? {} : { kept: rows.find(({ code }) => code === keep) ?? null }),
+      ...(keep === undefined ? {} : { kept: rows.find(({ playerId }) => playerId === keep) ?? null }),
     };
   };
 
@@ -294,8 +294,8 @@ export const previewScouting: Omit<ScoutingSeam, keyof WaiverActionSeam | "usePe
   // The preview manager's player at the same main position, as the server picks him with no lineup to read.
   useYourPlayer: (_leagueId, playerId) => {
     const main = cardOpensAt(previewPlayer(playerId).positions);
-    const yours = previewPlayers.find((each) => each.ownerTeamName === proLeague.teamName && each.code !== playerId && main !== null && cardOpensAt(each.positions) === main);
-    return { player: yours === undefined || main === null ? null : { position: main, code: yours.code, name: yours.name }, squadFull: false };
+    const yours = previewPlayers.find((each) => each.ownerTeamName === proLeague.teamName && each.playerId !== playerId && main !== null && cardOpensAt(each.positions) === main);
+    return { player: yours === undefined || main === null ? null : { position: main, playerId: yours.playerId, name: yours.name }, squadFull: false };
   },
   useStatRace: (_leagueId, stat) => previewRace(stat),
 };

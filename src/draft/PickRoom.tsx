@@ -53,7 +53,7 @@ function yourSquad(board: DraftBoard, player: ListedPlayer): YourSquad {
  *  up, for the Undo after the reader's own pick (#1458). */
 function selectedNow(selected: ListedPlayer, draft: DraftState, board: DraftBoard): ListedPlayer {
   if (selected.ownerTeamName !== null) return selected;
-  const teamId = board.picks.find(({ player }) => player?.code === selected.code)?.teamId;
+  const teamId = board.picks.find(({ player }) => player?.playerId === selected.playerId)?.teamId;
   const team = draft.order.find((each) => each.teamId === teamId);
   return team === undefined ? selected : { ...selected, ownerTeamName: team.name };
 }
@@ -83,9 +83,9 @@ export function PickRoom({
   const listChanges = seam.useListChanges();
   const [chosen, setSelected] = useState<ListedPlayer | null>(null);
   const selected = chosen === null ? null : selectedNow(chosen, draft, board);
-  const whyNot: WhyNot = useMemo(() => new Map((greyed ?? []).map(({ code, reason }) => [code, reason])), [greyed]);
-  const queue = useMemo(() => (lists?.queue ?? []).map(({ code }) => code), [lists]);
-  const figureOf = useMemo(() => new Map((figures?.players ?? []).map((figure) => [figure.code, figure])), [figures]);
+  const whyNot: WhyNot = useMemo(() => new Map((greyed ?? []).map(({ playerId, reason }) => [playerId, reason])), [greyed]);
+  const queue = useMemo(() => (lists?.queue ?? []).map(({ playerId }) => playerId), [lists]);
+  const figureOf = useMemo(() => new Map((figures?.players ?? []).map((figure) => [figure.playerId, figure])), [figures]);
   return (
     <div className="flex flex-wrap items-start gap-2">
       <DraftPlayers
@@ -102,14 +102,14 @@ export function PickRoom({
       <div className="flex min-w-0 grow basis-draft-widgets flex-col gap-2 lg:shrink-0 lg:grow-0">
         {selected !== null && (
           <PickPanel
-            key={selected.code}
+            key={selected.playerId}
             leagueId={leagueId}
             player={selected}
-            figure={figureOf.get(selected.code) ?? null}
+            figure={figureOf.get(selected.playerId) ?? null}
             lastSeason={figures?.lastSeason ?? null}
             statsSeason={figures?.statsSeason ?? null}
             squad={yourSquad(board, selected)}
-            whyNot={whyNot.get(selected.code)}
+            whyNot={whyNot.get(selected.playerId)}
             turn={yourTurn(draft, board, onTheClock)}
             undo={yourUndo(draft, board)}
             changes={changes}

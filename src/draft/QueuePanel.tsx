@@ -54,7 +54,7 @@ export function QueuePanel({ leagueId, seam }: { leagueId: Id<"leagues">; seam: 
     setAdded(null);
     void change.run(make);
   };
-  const remove = (player: Listed, list: DraftList) => run(() => changes.remove(leagueId, player.code, list));
+  const remove = (player: Listed, list: DraftList) => run(() => changes.remove(leagueId, player.playerId, list));
   const moveTo = (code: number, place: number) => run(() => changes.move(leagueId, code, place));
   const addShortlist = () => {
     setAdded(null);
@@ -77,18 +77,18 @@ export function QueuePanel({ leagueId, seam }: { leagueId: Id<"leagues">; seam: 
             <ol aria-label={queueListLabel}>
               {lists.queue.map((player, index) => (
                 <QueueRow
-                  key={player.code}
+                  key={player.playerId}
                   player={player}
                   place={index + 1}
                   last={index === lists.queue.length - 1}
                   busy={change.busy}
-                  onDragStart={() => setDragging(player.code)}
+                  onDragStart={() => setDragging(player.playerId)}
                   onDragEnd={() => setDragging(null)}
                   onDrop={() => {
-                    if (dragging !== null && dragging !== player.code) moveTo(dragging, index + 1);
+                    if (dragging !== null && dragging !== player.playerId) moveTo(dragging, index + 1);
                     setDragging(null);
                   }}
-                  onMove={(place) => moveTo(player.code, place)}
+                  onMove={(place) => moveTo(player.playerId, place)}
                   onRemove={() => remove(player, "queue")}
                 />
               ))}
@@ -139,7 +139,7 @@ function QueueRow({
   };
   const startDrag = (event: DragEvent) => {
     event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", String(player.code));
+    event.dataTransfer.setData("text/plain", String(player.playerId));
     onDragStart();
   };
   const keyMove = (event: KeyboardEvent) => {
@@ -201,7 +201,7 @@ function DoNotDraft({ players, busy, onRemove }: { players: readonly Listed[]; b
       {players.length > 0 && (
         <ul aria-label={doNotDraftListLabel}>
           {players.map((player) => (
-            <li key={player.code} className="flex items-center gap-2 border-t border-panel-rule pr-1 pl-12">
+            <li key={player.playerId} className="flex items-center gap-2 border-t border-panel-rule pr-1 pl-12">
               <ListedName player={player} quiet />
               <TakeOff name={player.name} list="doNotDraft" busy={busy} onRemove={() => onRemove(player)} />
             </li>

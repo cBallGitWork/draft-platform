@@ -62,7 +62,7 @@ export function SquadTab({ leagueId, squad }: { leagueId: Id<"leagues">; squad: 
           <ColumnHeads columns={squadColumns(squad.gameweeks, squad.pointsSeason)} classOf={(column) => `py-0.5 ${cellClasses(column)}`} />
           <tbody>
             {squad.players.map((player, index) => (
-              <SquadRow key={player.code} leagueId={leagueId} player={player} squad={squad} startsGroup={index > 0 && squad.players[index - 1].group !== player.group} open={() => void navigate({ to: playerCardPath(leagueId, player.code) })} />
+              <SquadRow key={player.playerId} leagueId={leagueId} player={player} squad={squad} startsGroup={index > 0 && squad.players[index - 1].group !== player.group} open={() => void navigate({ to: playerCardPath(leagueId, player.playerId) })} />
             ))}
           </tbody>
         </table>
@@ -86,7 +86,7 @@ function SquadRow({ leagueId, player, squad, startsGroup, open }: { leagueId: Id
       <th scope="row" className={`${cellClasses("player")} font-normal`}>
         <span className="flex items-center gap-2">
           <Link
-            to={playerCardPath(leagueId, player.code)}
+            to={playerCardPath(leagueId, player.playerId)}
             aria-label={openCardLabel(player.fullName)}
             onClick={(event) => event.stopPropagation()}
             className="inline-flex min-h-tap min-w-tap items-center font-semibold text-lead lg:min-h-0 lg:min-w-0"
@@ -144,12 +144,12 @@ export function TopScorers({ leagueId, squad }: { leagueId: Id<"leagues">; squad
       ) : (
         <ol aria-label={topScorersHead}>
           {scorers.map((scorer) => {
-            const player = squad?.players.find(({ code }) => code === scorer.code);
+            const player = squad?.players.find(({ playerId }) => playerId === scorer.playerId);
             const position = player?.positions[0];
             return (
-              <li key={scorer.code} className="flex items-center gap-2 border-t border-panel-rule px-3 first:border-t-0 lg:min-h-row">
+              <li key={scorer.playerId} className="flex items-center gap-2 border-t border-panel-rule px-3 first:border-t-0 lg:min-h-row">
                 {position !== undefined && <PositionChip label={position} />}
-                <Link to={playerCardPath(leagueId, scorer.code)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
+                <Link to={playerCardPath(leagueId, scorer.playerId)} className="inline-flex min-h-tap min-w-tap items-center font-semibold lg:min-h-0 lg:min-w-0">
                   {player?.fullName ?? scorer.name}
                 </Link>
                 <span className="ml-auto text-right text-muted">

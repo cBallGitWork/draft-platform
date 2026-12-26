@@ -17,7 +17,7 @@ import { cardLinesIn } from "../positions/playerLines";
 import { gameModeOf } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { flagOf } from "../shared/playerAvailability";
-import { clubsByCode, hasLeft, playerByCode } from "../football/clubs/players";
+import { clubsById, hasLeft, playerById } from "../football/clubs/players";
 import { starsLookupIn } from "../stars/playerStars";
 import { notFiledLetter, playerLeftLetter, REPORT_MAX_TOKENS, REPORT_SYSTEM, reportInLetter, reportPrompt, type ScoutBrief } from "./scoutWords";
 
@@ -41,21 +41,21 @@ export const brief = internalQuery({
   handler: async (ctx, { scoutId, now }) => {
     const scout = await ctx.db.get("scouts", scoutId);
     if (scout === null || scout.state !== "out") return null;
-    const player = await playerByCode(ctx, scout.playerId);
+    const player = await playerById(ctx, scout.playerId);
     if (player === null || hasLeft(player)) return { kind: "gone" as const };
     const league = await ctx.db.get("leagues", scout.leagueId);
     if (league === null) throw new Error(`Scout ${scoutId}'s league ${scout.leagueId} doesn't exist`);
     const lookup = await playerPositionsNow(ctx, league._id);
     const lineOf = await cardLinesIn(ctx, league._id, lookup);
-    const positions = await lookup.positionsOf(player.code);
-    const line = await lineOf(player.code);
-    const clubs = clubsByCode(ctx);
+    const positions = await lookup.positionsOf(player.playerId);
+    const line = await lineOf(player.playerId);
+    const clubs = clubsById(ctx);
     const club = await clubs(player.clubId);
     const mode = gameModeOf((await seasonRules(ctx, league._id)).latest);
-    const stars = (await starsLookupIn(ctx, [player.code], mode))(player.code);
+    const stars = (await starsLookupIn(ctx, [player.playerId], mode))(player.playerId);
     const lineup = await lineupInGameweek(ctx, league._id, scout.teamId, await shapeGameweek(ctx, league, now));
-    const opponentOf = (match: { home: { code: number; name: string }; away: { code: number; name: string } }) => {
-      const home = match.home.code === player.clubId;
+    const opponentOf = (match: { home: { clubId: number; name: string }; away: { clubId: number; name: string } }) => {
+      const home = match.home.clubId === player.clubId;
       return { opponent: (home ? match.away : match.home).name, home };
     };
     const facts: ScoutBrief = {
@@ -176,9 +176,9 @@ async function backWithNoReport(ctx: MutationCtx, scout: Doc<"scouts">): Promise
   await tellManager(ctx, scout, notFiledLetter(await scoutedName(ctx, scout)));
 }
 
-/** The scouted player's name for a letter, or his code once the football data no longer holds him. */
+/** The scouted player's name for a letter, or his id once the football data no longer holds him. */
 async function scoutedName(ctx: QueryCtx, scout: Doc<"scouts">): Promise<string> {
-  return (await playerByCode(ctx, scout.playerId))?.name ?? `player ${scout.playerId}`;
+  return (await playerById(ctx, scout.playerId))?.name ?? `player ${scout.playerId}`;
 }
 
 /** Files the letter to the team's manager alone: no other team can tell whom it scouts. A team

@@ -46,7 +46,7 @@ import {
 /** One player's panel (spec/06): his positions and where each came from, his starts, what waits on
  *  him, and setting or removing any position. */
 export function PlayerPanel({ row, club, thresholds, seam }: { row: PlayerRow; club: string; thresholds: ChangeThresholds; seam: AdminSeam }) {
-  const player = seam.usePlayer(row.code);
+  const player = seam.usePlayer(row.playerId);
   const change = useChange();
   return (
     <Panel title={row.fullName} aside={<span className="text-soft">{playerAsideWords(club, row.kind)}</span>}>
@@ -64,8 +64,8 @@ export function PlayerPanel({ row, club, thresholds, seam }: { row: PlayerRow; c
           {player.starts.length > 0 && <Starts name={row.name} starts={player.starts} />}
           <div className={PANEL_BODY}>
             <Waiting row={row} thresholds={thresholds} seam={seam} change={change} />
-            {player.positions.length === 0 && <UnplacedArea code={row.code} held={player.unplacedArea} seam={seam} change={change} />}
-            <GivePosition code={row.code} held={player.positions.map((each) => each.position)} seam={seam} change={change} />
+            {player.positions.length === 0 && <UnplacedArea playerId={row.playerId} held={player.unplacedArea} seam={seam} change={change} />}
+            <GivePosition playerId={row.playerId} held={player.positions.map((each) => each.position)} seam={seam} change={change} />
             <Problem problem={change.problem} />
             <p className="text-soft">{staysWords}</p>
             <span className="flex flex-wrap gap-x-4">
@@ -108,7 +108,7 @@ function HeldPositions({ row, player, seam, change }: PlayerProps) {
           <CloseButton
             label={removeLabel(each.position, row.name)}
             close={() => {
-              if (!change.busy) void change.run(() => seam.removePosition(row.code, each.position));
+              if (!change.busy) void change.run(() => seam.removePosition(row.playerId, each.position));
             }}
             className="lg:min-h-0"
           />
@@ -175,10 +175,10 @@ function lastWords({ kickoff, gameweek }: PlayerForAdmin["starts"][number]["last
 
 /** What waits on him, and the one press that settles it. */
 function Waiting({ row, thresholds, seam, change }: Omit<PlayerProps, "player"> & { thresholds: ChangeThresholds }) {
-  const { kind, changing, code } = row;
+  const { kind, changing, playerId } = row;
   if (kind === "newSigning" || kind === "starts") {
     return (
-      <button type="button" disabled={change.busy} onClick={() => void change.run(() => seam.approvePlayer(code))} className="action self-start">
+      <button type="button" disabled={change.busy} onClick={() => void change.run(() => seam.approvePlayer(playerId))} className="action self-start">
         {kind === "starts" ? approveStartsWords(row.name) : confirmLabelWords}
       </button>
     );
@@ -187,7 +187,7 @@ function Waiting({ row, thresholds, seam, change }: Omit<PlayerProps, "player"> 
   return (
     <span className="flex items-center justify-between gap-3">
       <span className="text-soft">{(kind === "flagged" ? goesWords : wentWords)(changing, thresholds)}</span>
-      <button type="button" disabled={change.busy} onClick={() => void change.run(() => seam.setPosition(code, changing))} className="action">
+      <button type="button" disabled={change.busy} onClick={() => void change.run(() => seam.setPosition(playerId, changing))} className="action">
         {keepWords(changing)}
       </button>
     </span>
@@ -199,7 +199,7 @@ const NO_AREA = "";
 
 /** The area a player with no position counts towards for the squad minimums (`S06.1`); none, and he
  *  fills none. */
-function UnplacedArea({ code, held, seam, change }: { code: number; held: Area | null; seam: AdminSeam; change: Changing }) {
+function UnplacedArea({ playerId, held, seam, change }: { playerId: number; held: Area | null; seam: AdminSeam; change: Changing }) {
   const [area, setArea] = useState<Area | null>(held);
   const id = useId();
   return (
@@ -212,7 +212,7 @@ function UnplacedArea({ code, held, seam, change }: { code: number; held: Area |
           </option>
         ))}
       </select>
-      <button type="button" aria-label={setAreaLabel} disabled={change.busy || area === held} onClick={() => void change.run(() => seam.setUnplacedArea(code, area))} className="action">
+      <button type="button" aria-label={setAreaLabel} disabled={change.busy || area === held} onClick={() => void change.run(() => seam.setUnplacedArea(playerId, area))} className="action">
         {setWords}
       </button>
     </FieldRow>
@@ -220,7 +220,7 @@ function UnplacedArea({ code, held, seam, change }: { code: number; held: Area |
 }
 
 /** Any position he hasn't got, SS among them, which stays until the admin removes it. */
-function GivePosition({ code, held, seam, change }: { code: number; held: readonly Position[]; seam: AdminSeam; change: Changing }) {
+function GivePosition({ playerId, held, seam, change }: { playerId: number; held: readonly Position[]; seam: AdminSeam; change: Changing }) {
   const givable = POSITIONS.filter((position) => !held.includes(position));
   const [position, choose] = useChoiceAmong(givable);
   const id = useId();
@@ -234,7 +234,7 @@ function GivePosition({ code, held, seam, change }: { code: number; held: readon
           </option>
         ))}
       </select>
-      <button type="button" aria-label={setPositionLabel} disabled={change.busy} onClick={() => void change.run(() => seam.setPosition(code, position))} className="secondary-action">
+      <button type="button" aria-label={setPositionLabel} disabled={change.busy} onClick={() => void change.run(() => seam.setPosition(playerId, position))} className="secondary-action">
         {setWords}
       </button>
     </FieldRow>

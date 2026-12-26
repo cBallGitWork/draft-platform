@@ -23,7 +23,7 @@ const losesPosition = (code: number) => w.losesPosition(code);
 const namesListed = async (availability: (typeof ALL)["availability"]) => {
   await keepEveryScoutingPlayer(w.t);
   const { players } = await playersListed(await actingAs(w.t, BOB), w.leagueId, { filters: { ...ALL, availability } });
-  return players.map(({ code }) => code);
+  return players.map(({ playerId }) => playerId);
 };
 
 describe("a player with no position (S08.36)", () => {
@@ -47,7 +47,7 @@ describe("a player with no position (S08.36)", () => {
     await w.runWaivers();
     await losesPosition(SAKA);
     await expectRefused(w.pickUp(BOB, SAKA), pickUpRefusals.noPosition(nameOf(SAKA)));
-    expect(await w.squadCodes(w.bobsTeam)).not.toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).not.toContain(SAKA);
   });
 
   test("S08.36: a claim put in before he lost his position fails at the run, its manager told why", async () => {
@@ -55,13 +55,13 @@ describe("a player with no position (S08.36)", () => {
     await w.claim(BOB, SAKA);
     await losesPosition(SAKA);
     await w.runWaivers();
-    expect(await w.squadCodes(w.bobsTeam)).not.toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).not.toContain(SAKA);
     expect(await w.lettersTo(BOB)).toContainEqual(claimFailedLetter({ playerName: nameOf(SAKA), dropName: null, why: "noPosition" }));
   });
 
   test("S08.36: a squad holding him can still drop him", async () => {
     await losesPosition(ANNS_FIRST_DROP);
     await w.drop(ANN, ANNS_FIRST_DROP);
-    expect(await w.squadCodes(w.annsTeam)).not.toContain(ANNS_FIRST_DROP);
+    expect(await w.squadIds(w.annsTeam)).not.toContain(ANNS_FIRST_DROP);
   });
 });

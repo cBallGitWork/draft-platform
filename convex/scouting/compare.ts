@@ -5,7 +5,7 @@ import { cardLinesIn } from "../positions/playerLines";
 import { findRow, positionsNow } from "../positions/playerPositions";
 import { clubRecord, leaguePosition } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
-import { clubByCode, clubOf, heldPlayerByCode } from "../football/clubs/players";
+import { clubById, clubOf, heldPlayerById } from "../football/clubs/players";
 import { ownerOf } from "../squads/squadPlace";
 import { MINUTES_STAT } from "../stats/matchRecords";
 import { onWaiversShape, unownedOnWaivers, type WithFirstRun } from "../waivers/onWaivers";
@@ -22,7 +22,7 @@ import { pointsPositions, shownSeasonPoints } from "./shownSeasonPoints";
 // selected player's panel weighs him (per90.ts). Every stat is open to everyone (spec/19).
 
 const comparedPlayer = v.object({
-  code: v.number(),
+  playerId: v.number(),
   name: v.string(),
   fullName: v.string(),
   club: clubRecord,
@@ -44,7 +44,7 @@ type ComparedRow = Infer<typeof comparedPlayer>;
 export type ComparedPlayer = WithFirstRun<ComparedRow>;
 export type Comparison = ComparedPlayer[];
 
-/** The players with these codes, in that order, side by side, with their minutes and per-90
+/** The players with these ids, in that order, side by side, with their minutes and per-90
  *  figures over `period` (the list's, the season when left out) for the first's area and `stat`
  *  (the list's, or null). Anyone not in the league is refused, as is asking
  *  for other than two players, the same one twice, one the football sync doesn't hold, or a stat
@@ -60,22 +60,22 @@ export const players = query({
     const positionsOfNow = await positionsNow(ctx, leagueId);
     const { pointsOf: seasonPointsOf } = await shownSeasonPoints(ctx, leagueId, codes);
     const lineOf = await cardLinesIn(ctx, leagueId);
-    const ownerOfCode = await ownerOf(ctx, leagueId);
+    const ownerOfId = await ownerOf(ctx, leagueId);
     const onWaiversOf = unownedOnWaivers(ctx, leagueId);
     const { weighed, ranked } = await weigher(ctx, leagueId, stat, period);
     const { area } = await weighed(codes[0]);
     return Promise.all(
       codes.map(async (code) => {
-        const player = await heldPlayerByCode(ctx, code, `No player ${code} is held to compare`);
+        const player = await heldPlayerById(ctx, code, `No player ${code} is held to compare`);
         const positions = await positionsOfNow(code);
         const line = await lineOf(code);
         const { totals } = await weighed(code);
-        const owner = await ownerOfCode(code);
+        const owner = await ownerOfId(code);
         return {
-          code,
+          playerId: code,
           name: player.name,
           fullName: player.fullName,
-          club: clubOf(await clubByCode(ctx, player.clubId)),
+          club: clubOf(await clubById(ctx, player.clubId)),
           positions: leaguePositions(positions, line),
           ownerTeamName: owner?.name ?? null,
           onWaivers: owner === null ? await onWaiversOf(code) : null,

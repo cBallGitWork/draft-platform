@@ -3,7 +3,7 @@ import { mutation, type QueryCtx } from "../../_generated/server";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { heldFixturesSeason } from "../matches/fixtures";
 import { adminOf, refuse } from "../../shared/leagueAccess";
-import { CURRENT_CLUBS_MOST, findClubByCode, isCurrent } from "../clubs/players";
+import { CURRENT_CLUBS_MOST, findClubById, isCurrent } from "../clubs/players";
 
 // A club's points deduction: the admin sets its total points in the Premier League table, in place
 // of what its results earn (spec/18, The table: "you hard override the total points", Craig, 1 Nov
@@ -25,7 +25,7 @@ export const set = mutation({
   handler: async (ctx, { clubId, points }) => {
     await adminOf(ctx);
     const season = (await heldFixturesSeason(ctx)) ?? refuse(pointsOverrideRefusals.noSeason);
-    const club = await findClubByCode(ctx, clubId);
+    const club = await findClubById(ctx, clubId);
     if (club === null || !isCurrent(club)) refuse(pointsOverrideRefusals.notCurrent);
     if (points !== null && !Number.isInteger(points)) refuse(pointsOverrideRefusals.notWhole);
     const held = await ctx.db
@@ -43,7 +43,7 @@ export const set = mutation({
   },
 });
 
-/** The season's set totals, by club code: one a club at most, so never more than there are clubs. */
+/** The season's set totals, by club id: one a club at most, so never more than there are clubs. */
 export async function seasonPointsOverrides(ctx: QueryCtx, season: number): Promise<Map<number, number>> {
   const rows = await takeAllOrThrow(
     ctx.db.query("clubPointsOverrides").withIndex("by_season_and_clubId", (q) => q.eq("season", season)),

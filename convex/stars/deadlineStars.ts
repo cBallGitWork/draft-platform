@@ -4,7 +4,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { heldFixtures } from "../gameweekScorer/heldMatches";
 import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
-import { namedCodes } from "../lineup/lineup";
+import { namedIds } from "../lineup/lineup";
 import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
 import { playerPositionsNow, positionsNow, type PositionsNow } from "../positions/playerPositions";
 import type { Position } from "../positions/positionTables";
@@ -19,7 +19,7 @@ import { heldFixturesSeason } from "../football/matches/fixtures";
 import { teamsOf } from "../shared/leagueAccess";
 import { eachTeam, emailFailures } from "../shared/leagueJobFailures";
 import { squadMovesFrom } from "../squads/squadPlace";
-import { playerByCode } from "../football/clubs/players";
+import { playerById } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { statusOf } from "../stats/matchRecordReads";
@@ -70,7 +70,7 @@ export const storeLeague = internalMutation({
       return async (held) => ({
         bench: keptBench(held.bench, mode.showsStars ? await starsOfPlayers(ctx, held.bench) : new Map(), mode),
         players: await Promise.all(
-          namedCodes(held).map(async (playerId) => {
+          namedIds(held).map(async (playerId) => {
             const { line, ...then } = await playerNow(playerId);
             return { playerId, ...then, ...(mode.classic && line !== null && { line }) };
           }),
@@ -206,7 +206,7 @@ function lockedBy(ctx: QueryCtx, deadline: number): (fixtureId: number, kickoff:
 
 /** Whether any of the gameweek's matches has locked, after which stars may have moved. */
 async function anyLocked(ctx: QueryCtx, gameweek: number): Promise<boolean> {
-  for (const fixture of await heldFixtures(ctx, gameweek)) if ((await statusOf(ctx, fixture.code))?.state === "locked") return true;
+  for (const fixture of await heldFixtures(ctx, gameweek)) if ((await statusOf(ctx, fixture.fixtureId))?.state === "locked") return true;
   return false;
 }
 
@@ -233,7 +233,7 @@ export interface LineupPlayer {
 /** Each player's club, positions and line now, read once however often he is asked for. */
 export function playerReader(ctx: QueryCtx, now: { positionsOf: PositionsNow; lineOf: LineNow }): (code: number) => Promise<LineupPlayer> {
   return readOnce(async (code: number): Promise<LineupPlayer> => {
-    const held = await playerByCode(ctx, code);
+    const held = await playerById(ctx, code);
     return { clubId: held?.clubId ?? null, positions: await now.positionsOf(code), line: await now.lineOf(code) };
   });
 }

@@ -24,7 +24,7 @@ export const member = (playerId: number, name: string, positions: Position[], nu
   playerId,
   name,
   clubShortName: ARSENAL.shortName,
-  clubId: ARSENAL.code,
+  clubId: ARSENAL.clubId,
   unheld: false,
   positions,
   flagged: [],

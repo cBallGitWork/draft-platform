@@ -192,8 +192,8 @@ function slotsFor(positions: readonly Position[]): Cell[] {
 /** His place among these players' season points, for the card's rank at a position
  *  (positionRank.ts; #1027): ties share the higher place (rankAmong). Null when he isn't among them
  *  or has no points. */
-export function rankOfPlayer(players: readonly { code: number; points: number | null }[], playerId: number): number | null {
-  const his = players.find(({ code }) => code === playerId)?.points ?? null;
+export function rankOfPlayer(players: readonly { playerId: number; points: number | null }[], playerId: number): number | null {
+  const his = players.find((man) => man.playerId === playerId)?.points ?? null;
   if (his === null) return null;
   return rankAmong(his, players.flatMap(({ points }) => (points === null ? [] : [points])));
 }

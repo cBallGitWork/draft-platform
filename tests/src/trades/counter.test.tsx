@@ -43,15 +43,15 @@ describe("a counter", () => {
     await userEvent.click(await box("Team 2", JAMES.name));
     await userEvent.click(screen.getByRole("button", { name: sendCounterWords }));
     expect(app.trades.counter).toHaveBeenCalledWith(league.leagueId, "offer-1", {
-      gives: [SAKA.code],
-      gets: [PALMER.code, JAMES.code],
+      gives: [SAKA.playerId],
+      gets: [PALMER.playerId, JAMES.playerId],
       note: null,
     });
   });
 
   it("starts without a player held in another trade under review, greyed and unticked (#1483)", async () => {
     const [mine, theirs] = quietTrades.teams;
-    const held = { ...mine, players: mine.players.map((each) => (each.code === SAKA.code ? { ...each, held: "commissioner" as const } : each)) };
+    const held = { ...mine, players: mine.players.map((each) => (each.playerId === SAKA.playerId ? { ...each, held: "commissioner" as const } : each)) };
     openCounter({ view: { ...quietTrades, teams: [held, theirs], offers: [screenOffer()] } });
     const saka = await box("Team 1", SAKA.name);
     expect(saka.checked).toBe(false);
@@ -65,8 +65,8 @@ describe("a counter", () => {
     app.trades.showView({ ...quietTrades, offers: [] });
     await userEvent.click(screen.getByRole("button", { name: sendCounterWords }));
     expect(app.trades.counter).toHaveBeenCalledWith(league.leagueId, "offer-1", {
-      gives: [SAKA.code],
-      gets: [PALMER.code],
+      gives: [SAKA.playerId],
+      gets: [PALMER.playerId],
       note: null,
     });
     expect(app.trades.offer).not.toHaveBeenCalled();
@@ -134,7 +134,7 @@ describe("a counter", () => {
       await userEvent.click(screen.getByRole("button", { name: sendCounterWords }));
       expect(app.trades.counter).toHaveBeenCalledWith(league.leagueId, "offer-1", {
         gives: [],
-        gets: [PALMER.code],
+        gets: [PALMER.playerId],
         note: null,
       });
     });

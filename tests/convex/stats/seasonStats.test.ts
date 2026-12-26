@@ -81,7 +81,7 @@ test("a record turning whole with no totals row adds its stats alone, never re-r
   const { _id, _creationTime, state: _state, ...held } = (await heldMatch(t)).records.get(FULL_STATS.coyle.code)!;
   const LAST_SEASON = 9002;
   await t.run((ctx) =>
-    ctx.db.insert("fixtures", { code: LAST_SEASON, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF - 365 * 24 * HOUR_MS }),
+    ctx.db.insert("fixtures", { fixtureId: LAST_SEASON, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF - 365 * 24 * HOUR_MS }),
   );
   // A whole record last season, with a last-season row set wrong: a rebuild would put it right.
   await t.run(async (ctx) => {
@@ -120,8 +120,8 @@ test("two matches in a season add up; one in another season is kept apart", asyn
   const LATER = 9001;
   const LAST_SEASON = 9002;
   await t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code: LATER, gameweek: GAMEWEEK + 1, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF + 7 * 24 * HOUR_MS });
-    await ctx.db.insert("fixtures", { code: LAST_SEASON, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF - 365 * 24 * HOUR_MS });
+    await ctx.db.insert("fixtures", { fixtureId: LATER, gameweek: GAMEWEEK + 1, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF + 7 * 24 * HOUR_MS });
+    await ctx.db.insert("fixtures", { fixtureId: LAST_SEASON, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF - 365 * 24 * HOUR_MS });
   });
   const { _id, _creationTime, state: _state, competition: _competition, season: _season, ...again } = record;
 
@@ -154,7 +154,7 @@ test("rebuild sets every player's totals to his records added up, however wrong 
   expect(codes.length).toBeGreaterThan(PLAYERS_PAGE);
   await t.run(async (ctx) => {
     // The football sync's players, so the rebuild has someone to page through; one row wrong and one gone.
-    for (const code of codes) await ctx.db.insert("players", { code, name: `P${code}`, fullName: `Player ${code}`, clubId: 1 });
+    for (const code of codes) await ctx.db.insert("players", { playerId: code, name: `P${code}`, fullName: `Player ${code}`, clubId: 1 });
     await ctx.db.patch("playerSeasonStats", right.get(codes[0])!._id, { stats: { goals_scored: 99 } });
     await ctx.db.delete("playerSeasonStats", right.get(codes[1])!._id);
   });

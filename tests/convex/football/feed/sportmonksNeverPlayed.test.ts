@@ -266,7 +266,7 @@ describe("the six-hourly read", () => {
     change(matches.find(({ id }) => id === match)!);
     return payloads;
   };
-  const kickoffIn = (t: TestConvex, code: number) => t.run(async (ctx) => (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", code + PL_SHIFT)).unique())!);
+  const kickoffIn = (t: TestConvex, code: number) => t.run(async (ctx) => (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", code + PL_SHIFT)).unique())!);
 
   test("S05.4 S05.54: a postponed match, its old date still sent, leaves its gameweek, which is then over; a new date in it puts it back", async () => {
     const t = freshConvex();

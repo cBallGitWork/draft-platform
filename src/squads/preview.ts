@@ -61,23 +61,23 @@ function squadOf(team: string): Man[] {
 }
 const proSquads = new Map(previewTeamNames.map((team) => [previewIdOf(team), { team, men: squadOf(team) }]));
 
-/** A man's season points: his card's, or for one with no card made up from his code. */
-const pointsOf = (code: number) => (previewPlayers.some((player) => player.code === code) ? previewSeasonOf(code).seasonPoints : 12 + ((code * 17) % 48));
+/** A man's season points: his card's, or for one with no card made up from his id. */
+const pointsOf = (code: number) => (previewPlayers.some((player) => player.playerId === code) ? previewSeasonOf(code).seasonPoints : 12 + ((code * 17) % 48));
 /** His club's next match in Football's preview (#2455). */
 function nextOf(clubId: number): TeamPlayer["next"] {
   const match = previewClubUpcoming(clubId)[0];
   if (match === undefined) return null;
-  const home = match.home.code === clubId;
+  const home = match.home.clubId === clubId;
   return { opponent: home ? match.away : match.home, home };
 }
-const teamPlayer = ({ code, name, fullName, positions, club }: Man): TeamPlayer => ({ code, name, fullName, positions, club, gone: false, next: nextOf(club.code), seasonPoints: pointsOf(code) });
+const teamPlayer = ({ playerId, name, fullName, positions, club }: Man): TeamPlayer => ({ playerId, name, fullName, positions, club, gone: false, next: nextOf(club.clubId), seasonPoints: pointsOf(playerId) });
 
 const proLeagueSquads: SquadWithWarnings[] = [...proSquads].map(([teamId, { team, men }]) => {
   const managed = team !== previewAutoTeam;
   return {
     teamId,
     teamName: team,
-    players: men.map(({ code, name, club }) => ({ code, name, clubShortName: club.shortName, gone: false })),
+    players: men.map(({ playerId, name, club }) => ({ playerId, name, clubShortName: club.shortName, gone: false })),
     unheld: [],
     squadMaximum: SIZE.maximum,
     warnings: men.length < SIZE.minimum ? [{ kind: "underMinimum", players: men.length, minimum: SIZE.minimum }] : [],
@@ -90,7 +90,7 @@ const proLeagueSquads: SquadWithWarnings[] = [...proSquads].map(([teamId, { team
 
 /** Mini beta's second team holds one more than its league's most. */
 const BIG_SQUAD = 15;
-const miniPlayer = (code: number, name: string, clubShortName: string, gone = false) => ({ code, name, clubShortName, gone });
+const miniPlayer = (code: number, name: string, clubShortName: string, gone = false) => ({ playerId: code, name, clubShortName, gone });
 const miniBetaSquads: SquadWithWarnings[] = [
   {
     teamId: "preview-team-1" as SquadWithWarnings["teamId"],
@@ -121,13 +121,13 @@ const miniBetaPlayers = (teamId: SquadWithWarnings["teamId"]): TeamPlayer[] =>
   miniBetaSquads
     .filter((squad) => squad.teamId === teamId)
     .flatMap(({ players }) => players)
-    .map(({ code, name, clubShortName, gone }) => {
+    .map(({ playerId, name, clubShortName, gone }) => {
       const club = previewClubs.find(({ shortName }) => shortName === clubShortName)!;
-      return { code, name, fullName: name, positions: previewPositions(["CM"]), club, gone, next: gone ? null : nextOf(club.code), seasonPoints: gone ? null : pointsOf(code) };
+      return { playerId, name, fullName: name, positions: previewPositions(["CM"]), club, gone, next: gone ? null : nextOf(club.clubId), seasonPoints: gone ? null : pointsOf(playerId) };
     });
 
 const everyone = [...previewPlayers, ...dealt];
-const heldIn = new Map([...proSquads.values()].flatMap(({ team, men }) => men.map(({ code }) => [code, team])));
+const heldIn = new Map([...proSquads.values()].flatMap(({ team, men }) => men.map(({ playerId }) => [playerId, team])));
 
 export const previewSquads: SquadsSeam = {
   useSquads: (leagueId) => (leagueId === miniBeta.leagueId ? miniBetaSquads : proLeagueSquads),
@@ -135,7 +135,7 @@ export const previewSquads: SquadsSeam = {
   useFoundPlayers: (_leagueId, text) => {
     const asked = text.trim().toLowerCase();
     if (asked === "") return [];
-    return everyone.filter(({ fullName }) => fullName.toLowerCase().includes(asked)).map(({ code, name, fullName }) => ({ code, name, fullName, teamName: heldIn.get(code) ?? null }));
+    return everyone.filter(({ fullName }) => fullName.toLowerCase().includes(asked)).map(({ playerId, name, fullName }) => ({ playerId, name, fullName, teamName: heldIn.get(playerId) ?? null }));
   },
   assign: previewSays("no player was assigned"),
   move: previewSays("no player was moved"),

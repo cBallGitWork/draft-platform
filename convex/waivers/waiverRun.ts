@@ -14,7 +14,7 @@ import { checkAgainAt, forgetChecks, leaguesDue, NEVER_DUE } from "../leagues/le
 import { tellShortlistersCleared } from "../scouting/shortlist";
 import { orTell } from "../shared/errors";
 import { groupedBy } from "../shared/groupedBy";
-import { hasLeft, playerByCode } from "../football/clubs/players";
+import { hasLeft, playerById } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { limitsReader } from "../squads/squads";
 import { heldAmong, leagueOffers } from "../trades/tradeClose";
@@ -85,7 +85,7 @@ async function playClaims(
       if (tried.won) {
         winners = wonBy(winners, team);
         order = withWinnersLast(order, [team]);
-        const swap = claim.dropCode === null ? [] : [{ signed: claim.playerId, dropped: claim.dropCode }];
+        const swap = claim.dropPlayerId === null ? [] : [{ signed: claim.playerId, dropped: claim.dropPlayerId }];
         wonNow.set(team, [...(wonNow.get(team) ?? []), ...swap]);
         break;
       }
@@ -151,7 +151,7 @@ export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: 
     held: heldAmong(offers),
     offers: new Set(offers),
     squads: new Map(),
-    playerOf: readOnce((code: number) => playerByCode(ctx, code)),
+    playerOf: readOnce((code: number) => playerById(ctx, code)),
     nameOf: readOnce((code: number) => claimedName(ctx, code)),
     positioned: await positionedIn(ctx, leagueId),
   };

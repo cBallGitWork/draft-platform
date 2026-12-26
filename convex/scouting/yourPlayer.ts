@@ -23,7 +23,7 @@ import { shownSeasonPoints } from "./shownSeasonPoints";
 const yourPlayer = v.object({
   /** The selected player's main position, which the button names ("Compare with your AM", its stored CAM shown as S06.13 says). */
   position: leaguePosition,
-  code: v.number(),
+  playerId: v.number(),
   name: v.string(),
 });
 
@@ -58,8 +58,8 @@ export const at = query({
     const lineOf = await cardLinesIn(ctx, leagueId, lookup);
     const main = cardOpensAt(await shownOf(playerId));
     if (main === null) return { player: null, squadFull };
-    const nameOf = new Map(held.map(({ player }) => [player.code, player.name]));
-    const named = (code: number) => ({ position: main, code, name: nameOf.get(code)! });
+    const nameOf = new Map(held.map(({ player }) => [player.playerId, player.name]));
+    const named = (code: number) => ({ position: main, playerId: code, name: nameOf.get(code)! });
 
     const next = await saveGameweekOf(ctx, leagueId, now);
     if (next.kind === "open") {
@@ -73,13 +73,13 @@ export const at = query({
     }
 
     const { pointsOf } = await shownSeasonPoints(ctx, leagueId, [...nameOf.keys()]);
-    let best: { code: number; points: number } | null = null;
+    let best: { playerId: number; points: number } | null = null;
     for (const code of nameOf.keys()) {
       if (code === playerId) continue;
       if (cardOpensAt(await shownOf(code)) !== main) continue;
       const points = pointsOf(code, await lookup.positionsOf(code), await lineOf(code)) ?? 0;
-      if (best === null || points > best.points) best = { code, points };
+      if (best === null || points > best.points) best = { playerId: code, points };
     }
-    return { player: best === null ? null : named(best.code), squadFull };
+    return { player: best === null ? null : named(best.playerId), squadFull };
   },
 });

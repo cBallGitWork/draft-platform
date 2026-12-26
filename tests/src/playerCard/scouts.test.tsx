@@ -37,10 +37,10 @@ const reportPanel = () => screen.getByRole("region", { name: SCOUT_REPORT_TITLE 
 
 describe("Send a scout", () => {
   it("sends one to him, saying how many of the team's scouts are free", async () => {
-    const app = openCard(RICE, withScouts({ mine: { ...NO_SCOUTS_OUT, out: [{ playerId: SAKA.code, name: SAKA.name, sentAt: 0, dueAt: DUE }] } }));
+    const app = openCard(RICE, withScouts({ mine: { ...NO_SCOUTS_OUT, out: [{ playerId: SAKA.playerId, name: SAKA.name, sentAt: 0, dueAt: DUE }] } }));
     expect(await screen.findByText(freeScoutsWords(2, 3))).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: SEND }));
-    expect(app.playerCard.sendScout).toHaveBeenCalledWith(league.leagueId, RICE.code);
+    expect(app.playerCard.sendScout).toHaveBeenCalledWith(league.leagueId, RICE.playerId);
   });
 
   it("can't be pressed with every scout out", async () => {
@@ -51,7 +51,7 @@ describe("Send a scout", () => {
   });
 
   it("can't be pressed with a scout already on him", async () => {
-    openCard(RICE, withScouts({ mine: { ...NO_SCOUTS_OUT, out: [{ playerId: RICE.code, name: RICE.name, sentAt: 0, dueAt: DUE }] } }));
+    openCard(RICE, withScouts({ mine: { ...NO_SCOUTS_OUT, out: [{ playerId: RICE.playerId, name: RICE.name, sentAt: 0, dueAt: DUE }] } }));
     expect((await screen.findByRole("button", { name: SEND }) as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -78,7 +78,7 @@ describe("Send a scout", () => {
 
 it("S22.22 a card in a classic league ranks him at his one position", async () => {
   const card = { ...RICE, mode: gameModeOf({ format: "headToHead", classic: true }), positions: ["CM" as const], pricedAt: [] };
-  openCard(card, { cards: [card], ranks: new Map([[`${RICE.code} CM`, { place: 2, of: 9 }]]) });
+  openCard(card, { cards: [card], ranks: new Map([[`${RICE.playerId} CM`, { place: 2, of: 9 }]]) });
   expect(await screen.findByText(rankLabel("CM"))).toBeTruthy();
   expect(screen.getByText(rankOfWords(9))).toBeTruthy();
 });
@@ -98,7 +98,7 @@ describe("Suits (spec/19, Role stars)", () => {
       { area: "midfield", role: "ballWinner", stars: UNSURE },
       { area: "midfield", role: "boxToBox", stars: 4 },
     ];
-    openCard(RICE, withScouts({ stars: new Map([[RICE.code, stars]]) }));
+    openCard(RICE, withScouts({ stars: new Map([[RICE.playerId, stars]]) }));
     const rows = (await suits()).getAllByRole("listitem");
     expect(rows.map((row) => row.textContent)).toEqual([
       expect.stringContaining(`CM${roleName("boxToBox")}`),
@@ -117,14 +117,14 @@ describe("Suits (spec/19, Role stars)", () => {
 
 describe("the scout report", () => {
   it("reads in its four parts, each under its head", async () => {
-    openCard(RICE, withScouts({ trips: [scoutReported(RICE.code, NEWER, FOUR_PARTS)] }));
+    openCard(RICE, withScouts({ trips: [scoutReported(RICE.playerId, NEWER, FOUR_PARTS)] }));
     const panel = within(await screen.findByRole("region", { name: SCOUT_REPORT_TITLE }));
     expect(panel.getAllByRole("heading", { level: 3 }).map((head) => head.textContent)).toEqual([...REPORT_HEADS]);
     expect(panel.getByText("Starts every week.")).toBeTruthy();
   });
 
   it("shows the newest report, dated, with an older one under it that opens in place", async () => {
-    openCard(RICE, withScouts({ trips: [scoutReported(RICE.code, OLDER, "Plays deeper so far."), scoutReported(RICE.code, NEWER, "A strong fit as a Number 10.")] }));
+    openCard(RICE, withScouts({ trips: [scoutReported(RICE.playerId, OLDER, "Plays deeper so far."), scoutReported(RICE.playerId, NEWER, "A strong fit as a Number 10.")] }));
     const panel = within(await screen.findByRole("region", { name: SCOUT_REPORT_TITLE }));
     expect(panel.getByText(reportDayWords(NEWER))).toBeTruthy();
     expect(panel.getByText("A strong fit as a Number 10.")).toBeTruthy();
@@ -135,7 +135,7 @@ describe("the scout report", () => {
   });
 
   it("says when a scout out on him reports, and that he isn't scouted with none", async () => {
-    openCard(RICE, withScouts({ trips: [scoutOut(RICE.code, DUE)] }));
+    openCard(RICE, withScouts({ trips: [scoutOut(RICE.playerId, DUE)] }));
     expect(await screen.findByText(scoutOutWords(DUE))).toBeTruthy();
     expect(within(reportPanel()).queryByText(noReportWords)).toBeNull();
   });

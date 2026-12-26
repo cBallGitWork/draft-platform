@@ -137,7 +137,7 @@ export function rowsOf(teams, score = (each) => bySite(each).total) {
         players: [...team.men].map(([playerId, man]) => ({ playerId, ...man })),
         bench: team.bench.map((playerId) => ({ playerId, stars: team.stars.get(playerId) })),
       })),
-      matches: FIXTURES.map((code) => ({ code })),
+      matches: FIXTURES.map((code) => ({ fixtureId: code })),
       records: teams.flatMap(({ records }) => [...records].flatMap(([playerId, matches]) => matches.map((match) => ({ playerId, ...match })))),
       finalScores: teams.map((each, number) => ({ teamId: idOf(number), points: score(each), fixtureIds: FIXTURES })),
       start: { firstKickoff: Date.UTC(2026, 11, 26, 15), finalAt: Date.UTC(2026, 11, 28) },

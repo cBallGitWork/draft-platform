@@ -10,7 +10,7 @@ import { seasonStartOf, seasonStartYear } from "../../shared/time";
 // (players.ts), a match is never deleted, only marked dropped when the feed stops sending it, so
 // the table grows by a season's 380 each season: reads here are of the current ones (#214). Each is
 // of the Premier League's alone, whatever other competitions' matches the table holds (S20.39),
-// unless `fixtureByCode` or `currentFixtures` is asked for another's, as late stats do.
+// unless `fixtureById` or `currentFixtures` is asked for another's, as late stats do.
 
 /** The most matches held as current at once: a season's 380, with room. More throws, never a
  *  silent cut. */
@@ -22,10 +22,10 @@ export const GAMEWEEK_MATCHES_MOST = 40;
 
 /** `competition`'s match with `code`, dropped or not, or null while the football sync holds no such
  *  match: each caller says what a missing one means. */
-export function fixtureByCode(ctx: QueryCtx, code: number, competition = PREMIER_LEAGUE): Promise<Doc<"fixtures"> | null> {
+export function fixtureById(ctx: QueryCtx, code: number, competition = PREMIER_LEAGUE): Promise<Doc<"fixtures"> | null> {
   return ctx.db
     .query("fixtures")
-    .withIndex("by_code", (q) => q.eq("code", code))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", code))
     .filter(competitionOnly(competition))
     .unique();
 }
@@ -41,14 +41,14 @@ type KicksOff = { kickoff: number | null };
 /** Postponed and not rearranged into its gameweek: a match with no kickoff time (scoreReads.ts). */
 export const isPostponedFixture = (fixture: KicksOff) => fixture.kickoff === null;
 
-/** The codes of a gameweek's matches its final scores stand on: each with a kickoff. A postponed
+/** The ids of a gameweek's matches its final scores stand on: each with a kickoff. A postponed
  *  one counts as never played (spec/05 S05.4), so the gameweek goes final once the rest lock; one
  *  rearranged into it gets a kickoff, joins these and so reopens it (#2040). */
-export const datedCodes = (fixtures: readonly (KicksOff & { code: number })[]): number[] =>
-  fixtures.flatMap((fixture) => (isPostponedFixture(fixture) ? [] : [fixture.code]));
+export const datedIds = (fixtures: readonly (KicksOff & { fixtureId: number })[]): number[] =>
+  fixtures.flatMap((fixture) => (isPostponedFixture(fixture) ? [] : [fixture.fixtureId]));
 
-/** Whether two lists hold the same match codes (or teams), in any order. */
-export function sameCodes<Code>(one: readonly Code[], other: readonly Code[]): boolean {
+/** Whether two lists hold the same match ids (or teams), in any order. */
+export function sameIds<Code>(one: readonly Code[], other: readonly Code[]): boolean {
   const others = new Set(other);
   return one.length === others.size && one.every((code) => others.has(code));
 }

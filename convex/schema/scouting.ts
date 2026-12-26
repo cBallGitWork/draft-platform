@@ -38,7 +38,7 @@ export const scoutTables = {
    *  season's totals (`playerSeasonStats`), copied onto one row, so the list reads one row a
    *  player, not three. Every write to those rows writes this one too; nothing else writes it. */
   scoutingPlayers: defineTable({
-    code: v.number(),
+    playerId: v.number(),
     name: v.string(),
     fullName: v.string(),
     clubId: v.number(),
@@ -47,6 +47,6 @@ export const scoutTables = {
     /** His newest season's totals and that season, by the year it starts; absent while he has none. */
     totals: v.optional(v.object({ season: v.number(), stats: v.record(v.string(), v.number()) })),
   })
-    .index("by_code", ["code"])
+    .index("by_playerId", ["playerId"])
     .index("by_clubId_and_droppedAt", ["clubId", "droppedAt"]),
 };

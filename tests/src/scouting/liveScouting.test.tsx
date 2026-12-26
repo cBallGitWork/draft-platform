@@ -81,15 +81,15 @@ test("a minute passing asks the waiver clock for the same hour, and a waiver pla
 
 test("a compared player on waivers gets the run that can first take him, as the list has it", () => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
-  convex.compare.mockReturnValue([{ code: 1, onWaivers: { claimableFrom: 0 } }, { code: 2, onWaivers: null }]);
+  convex.compare.mockReturnValue([{ playerId: 1, onWaivers: { claimableFrom: 0 } }, { playerId: 2, onWaivers: null }]);
   convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
   const { result } = renderHook(() => liveScouting.useComparison(A_LEAGUE_ID, [1, 2], null, "season"));
-  expect(result.current).toEqual([{ code: 1, onWaivers: { firstRun: THURSDAYS_RUN } }, { code: 2, onWaivers: null }]);
+  expect(result.current).toEqual([{ playerId: 1, onWaivers: { firstRun: THURSDAYS_RUN } }, { playerId: 2, onWaivers: null }]);
   vi.useRealTimers();
 });
 
 test("it asks scouting/compare:players for the two codes, and hands on what comes back", () => {
-  const comparison = [{ code: 1, onWaivers: null }, { code: 2, onWaivers: null }];
+  const comparison = [{ playerId: 1, onWaivers: null }, { playerId: 2, onWaivers: null }];
   convex.compare.mockReturnValue(comparison);
   expect(renderHook(() => liveScouting.useComparison(A_LEAGUE_ID, [1, 2], stat, "last6")).result.current).toEqual(comparison);
   expect(convex.compare).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, codes: [1, 2], stat, period: "last6" });
@@ -104,12 +104,12 @@ describe("the selected player's per-90 figures", () => {
   // Two ranked midfielders, and one with too few minutes, whose area the server leaves out.
   const [FIRST, SECOND, BARELY_PLAYED, NEVER_PLAYED] = [1, 2, 3, 4];
   const everyone = [
-    { code: FIRST, area: "midfield", totals: { minutes: 900, goals_scored: 5 } },
-    { code: SECOND, area: "midfield", totals: { minutes: 900, goals_scored: 10 } },
-    { code: BARELY_PLAYED, area: null, totals: { minutes: 90, goals_scored: 1 } },
+    { playerId: FIRST, area: "midfield", totals: { minutes: 900, goals_scored: 5 } },
+    { playerId: SECOND, area: "midfield", totals: { minutes: 900, goals_scored: 10 } },
+    { playerId: BARELY_PLAYED, area: null, totals: { minutes: 90, goals_scored: 1 } },
   ];
   const per90Of = (playerId: number) =>
-    renderHook(({ code }: { code: number }) => liveScouting.usePer90(A_LEAGUE_ID, code, null, "last4"), { initialProps: { code: playerId } });
+    renderHook(({ playerId }: { playerId: number }) => liveScouting.usePer90(A_LEAGUE_ID, playerId, null, "last4"), { initialProps: { playerId } });
   const GOALS = { stat: "goals_scored" };
 
   beforeEach(() => {
@@ -121,7 +121,7 @@ describe("the selected player's per-90 figures", () => {
     const { result, rerender } = per90Of(FIRST);
     expect(result.current).toMatchObject({ area: "midfield", ranked: true });
     expect(result.current!.figures[0]).toEqual({ ...GOALS, total: 5, perNinety: 0.5, percentile: 50 });
-    rerender({ code: SECOND });
+    rerender({ playerId: SECOND });
     expect(result.current!.figures[0]).toEqual({ ...GOALS, total: 10, perNinety: 1, percentile: 100 });
     for (const [asked] of convex.everyone.mock.calls) expect(asked).toEqual({ leagueId: A_LEAGUE_ID, stat: null, period: "last4" });
     for (const [asked] of convex.areaOf.mock.calls) expect(asked).toBe("skip");
@@ -131,11 +131,11 @@ describe("the selected player's per-90 figures", () => {
     const { result, rerender } = per90Of(BARELY_PLAYED);
     expect(convex.areaOf).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerId: BARELY_PLAYED });
     expect(result.current).toMatchObject({ area: "defence", ranked: false });
-    rerender({ code: NEVER_PLAYED });
+    rerender({ playerId: NEVER_PLAYED });
     expect(result.current).toMatchObject({ area: "defence", ranked: false });
     expect(result.current!.figures[0]).toMatchObject({ total: 0, perNinety: null, percentile: null });
     convex.areaOf.mockReturnValue(undefined);
-    rerender({ code: BARELY_PLAYED });
+    rerender({ playerId: BARELY_PLAYED });
     expect(result.current).toBeUndefined();
   });
 
@@ -150,7 +150,7 @@ describe("the selected player's per-90 figures", () => {
     expect(result.current).toBeUndefined();
     expect(convex.areaOf).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerId: BARELY_PLAYED });
     convex.everyone.mockReturnValue(everyone);
-    rerender({ code: BARELY_PLAYED });
+    rerender({ playerId: BARELY_PLAYED });
     expect(result.current).toMatchObject({ area: "defence", ranked: false });
   });
 });

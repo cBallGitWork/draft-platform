@@ -78,10 +78,10 @@ const START = Date.parse("2026-08-22T14:00:00Z");
 /** Arsenal's first 20 league matches, a week apart, the nth in gameweek n, but for gameweek 5's,
  *  postponed and played after gameweek 20's: the club's 19th match is then gameweek 20's. */
 const ARSENAL_SEASON = Array.from({ length: 20 }, (_, index) => ({
-  code: 100 + index,
+  fixtureId: 100 + index,
   gameweek: index + 1,
-  homeClubId: ARSENAL.code,
-  awayClubId: CHELSEA.code,
+  homeClubId: ARSENAL.clubId,
+  awayClubId: CHELSEA.clubId,
   kickoff: index === 4 ? START + 21 * WEEK_MS : START + index * WEEK_MS,
 }));
 const GAMEWEEK_20 = ARSENAL_SEASON[19];
@@ -97,16 +97,16 @@ beforeEach(async () => {
     for (const each of ARSENAL_SEASON) await ctx.db.insert("fixtures", each);
     const records: Record<string, number>[] = [{ yellow_cards: 1 }, { yellow_cards: 1 }, { yellow_cards: 1, second_yellow: 1 }, { yellow_cards: 1 }, { yellow_cards: 1 }];
     for (const [index, stats] of records.entries())
-      await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, ARSENAL_SEASON[index].code, stats));
+      await ctx.db.insert("playerMatchStats", completeRecord(SAKA.playerId, ARSENAL_SEASON[index].fixtureId, stats));
   });
 });
-const bookingsOnCard = async () => (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerId: SAKA.code, now: NOW }))!.bookings;
+const bookingsOnCard = async () => (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerId: SAKA.playerId, now: NOW }))!.bookings;
 
 test("S05.60: his card counts 4, leaves out the two-yellow match, and a postponed match moves the cut-off to GW20", async () => {
   expect(await bookingsOnCard()).toEqual({ bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 20 });
 });
 
 test("S05.60: once the club's 19th match is played, his card reads against 10, its 32nd match not yet held", async () => {
-  await t.run((ctx) => insertLockedStatus(ctx, GAMEWEEK_20.code, GAMEWEEK_20.kickoff));
+  await t.run((ctx) => insertLockedStatus(ctx, GAMEWEEK_20.fixtureId, GAMEWEEK_20.kickoff));
   expect(await bookingsOnCard()).toEqual({ bookings: 4, banAt: 10, byClubMatch: 32, gameweek: null });
 });

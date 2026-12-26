@@ -17,12 +17,12 @@ import { clockRunsTo, ROWS_TO_THE_CAP } from "../../support/convex/test.harness"
 
 const POOL = 900;
 /** Ten clubs of 90, a Premier League club holding at most 100 (football/clubs/players.ts). */
-const CLUBS: Club[] = Array.from({ length: 10 }, (_, index) => ({ code: 500 + index, name: `Club ${index}`, shortName: `C${index}` }));
+const CLUBS: Club[] = Array.from({ length: 10 }, (_, index) => ({ clubId: 500 + index, name: `Club ${index}`, shortName: `C${index}` }));
 const player = (index: number): HeldPlayer => ({
-  code: 10_000 + index,
+  playerId: 10_000 + index,
   name: `Player ${index}`,
   fullName: `Player ${index}`,
-  clubId: CLUBS[index % CLUBS.length].code,
+  clubId: CLUBS[index % CLUBS.length].clubId,
   positions: ["CM"],
 });
 const EVERY_MANAGER = managersNamed(MOST_TEAMS);
@@ -37,7 +37,7 @@ test(
     await t.run(async (ctx) => {
       await insertClubs(ctx, CLUBS);
       await insertPlayers(ctx, players);
-      for (const [index, { code }] of players.entries()) await insertSeasonPoints(ctx, 2025, code, { CM: index });
+      for (const [index, { playerId }] of players.entries()) await insertSeasonPoints(ctx, 2025, playerId, { CM: index });
     });
     await changeEveryRules(t, leagueId, (rules) => ({
       ...rules,
@@ -46,7 +46,7 @@ test(
     }));
     await (await actingAs(t, COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
     const [first] = players;
-    await (await actingAs(t, EVERY_MANAGER[0])).mutation(api.draft.draftPicks.makePick, { leagueId, pick: 1, playerId: first.code });
+    await (await actingAs(t, EVERY_MANAGER[0])).mutation(api.draft.draftPicks.makePick, { leagueId, pick: 1, playerId: first.playerId });
     // Every other clock runs out in turn; the draft ends the last pick's 10 seconds later (#1458).
     for (let pick = 1; pick < MOST_TEAMS; pick++) await clockRunsTo(t, Date.now() + PICK_MS);
     await clockRunsTo(t, Date.now() + PICK_GAP_MS);
@@ -56,8 +56,8 @@ test(
       onWaivers: await ctx.db.query("waiverPlayers").collect(),
     }));
     // Each clock that ran out took the most points last season left: the pool's last players, down.
-    const autoPicked = Array.from({ length: MOST_TEAMS - 1 }, (_, index) => ({ playerId: players[POOL - 1 - index].code, auto: true }));
-    expect(picks.map(({ playerId, auto }) => ({ playerId, auto }))).toEqual([{ playerId: first.code, auto: undefined }, ...autoPicked]);
+    const autoPicked = Array.from({ length: MOST_TEAMS - 1 }, (_, index) => ({ playerId: players[POOL - 1 - index].playerId, auto: true }));
+    expect(picks.map(({ playerId, auto }) => ({ playerId, auto }))).toEqual([{ playerId: first.playerId, auto: undefined }, ...autoPicked]);
     expect(onWaivers).toHaveLength(POOL - MOST_TEAMS);
   },
 );
@@ -79,7 +79,7 @@ test(
     await changeEveryRules(t, leagueId, (rules) => ({ ...rules, squad }));
     await (await actingAs(t, COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
     await t.run(async (ctx) => {
-      for (const [index, { code: playerId }] of players.slice(0, drafted).entries()) {
+      for (const [index, { playerId: playerId }] of players.slice(0, drafted).entries()) {
         const teamId = teams[index % MOST_TEAMS];
         await ctx.db.insert("draftPicks", { leagueId, pick: index + 1, teamId, playerId, at: Date.now(), positions: ["CM"] });
         await ctx.db.insert("squadPlayers", { leagueId, teamId, playerId });

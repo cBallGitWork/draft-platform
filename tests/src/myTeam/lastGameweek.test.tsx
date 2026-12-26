@@ -59,7 +59,7 @@ describe("S12.44: the Last GW block", () => {
     expect(within(block).getByText("Goals scored")).toBeTruthy();
     expect(within(block).getByText(new RegExp(roleLineLabel("Inside forward")))).toBeTruthy();
     expect(within(panel).queryByText("Role last GW")).toBeNull();
-    expect(app.myTeam.useLastGameweek).toHaveBeenLastCalledWith(expect.anything(), SAKA.code);
+    expect(app.myTeam.useLastGameweek).toHaveBeenLastCalledWith(expect.anything(), SAKA.playerId);
   });
 
   it("S12.44: gives each line its own row, its points at the end and its rule under it, with no Total to add up again", async () => {

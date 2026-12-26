@@ -94,7 +94,7 @@ function ClubPlate({ nameId, page: { club, position, points, form }, children }:
           <span aria-hidden="true">{previousGlyph}</span>
           {FOOTBALL_TITLE}
         </Link>
-        <ClubMark code={club.code} size="heading" />
+        <ClubMark clubId={club.clubId} size="heading" />
         <div>
           <h1 id={nameId} className="text-title display-face">
             {club.name}
@@ -150,7 +150,7 @@ function NextMatch({ leagueId, next }: { leagueId: LeagueSummary["leagueId"]; ne
       ) : (
         <div className={PANEL_BODY}>
           <div className="flex items-center gap-2">
-            <ClubMark code={next.opponent.code} size="panel" />
+            <ClubMark clubId={next.opponent.clubId} size="panel" />
             <div>
               <p className="text-lead font-semibold">
                 <ClubLink club={next.opponent} leagueId={leagueId} /> {venueWords(next.atHome)}
@@ -205,7 +205,7 @@ function ClubFixtures({ leagueId, club, next, fixtures }: { leagueId: LeagueSumm
                   <td className={`${FIXTURE_CELLS.gameweek} ${isNext ? "font-semibold text-fact" : ""}`}>{fixture.gameweek === null ? "" : gameweekShort(fixture.gameweek)}</td>
                   <td className={FIXTURE_CELLS.date}>{fixture.kickoff === null ? <ToBeConfirmed /> : dayWords(fixture.kickoff)}</td>
                   <th scope="row" className={`${FIXTURE_CELLS.opponent} font-semibold`}>
-                    <ClubMark code={fixture.opponent.code} />
+                    <ClubMark clubId={fixture.opponent.clubId} />
                     <ClubLink club={fixture.opponent} leagueId={leagueId} />
                   </th>
                   <td className={FIXTURE_CELLS.venue}>

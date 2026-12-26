@@ -15,10 +15,10 @@ import { runsWords } from "../../../../../src/myTeam/tactics/words";
 import { firstRunOf } from "../../../../support/src/tactics.harness";
 import { blockOf, HAVERTZ, openedPitch, pitch, RICE, SALIBA, SAVED, STARTERS } from "../../../../support/src/tacticsScreen.harness";
 
-/** The players whose runs are drawn, by code, each with the utility hiding it where it doesn't show. */
+/** The players whose runs are drawn, by his id, each with the utility hiding it where it doesn't show. */
 const drawnRuns = () =>
-  Array.from(pitch().querySelectorAll(`[${RUN_MARK}]`)).map((run) => ({ code: Number(run.getAttribute(RUN_MARK)), hidden: run.getAttribute("class") ?? "" }));
-const codes = () => drawnRuns().map(({ code }) => code).toSorted();
+  Array.from(pitch().querySelectorAll(`[${RUN_MARK}]`)).map((run) => ({ playerId: Number(run.getAttribute(RUN_MARK)), hidden: run.getAttribute("class") ?? "" }));
+const codes = () => drawnRuns().map(({ playerId }) => playerId).toSorted();
 
 const PHONE_HIDES = "max-lg:hidden";
 const DESK_HIDES = "lg:hidden";
@@ -51,7 +51,7 @@ describe("the runs on the pitch", () => {
     await openedPitch();
     await userEvent.click(blockOf(RICE, { area: "midfield", lane: "centre" }));
     const shown = drawnRuns().filter(({ hidden }) => !hidden.split(" ").includes(PHONE_HIDES));
-    expect(shown).toEqual([{ code: RICE.playerId, hidden: "" }]);
+    expect(shown).toEqual([{ playerId: RICE.playerId, hidden: "" }]);
   });
 
   it("the switch hides every run on the desk, the tapped player's included, and shows them again", async () => {
@@ -62,7 +62,7 @@ describe("the runs on the pitch", () => {
     expect(drawnRuns()).toEqual([]);
     // Tapped, his run stays the phone's, where the switch isn't.
     await userEvent.click(blockOf(RICE, { area: "midfield", lane: "centre" }));
-    expect(drawnRuns()).toEqual([{ code: RICE.playerId, hidden: DESK_HIDES }]);
+    expect(drawnRuns()).toEqual([{ playerId: RICE.playerId, hidden: DESK_HIDES }]);
     await userEvent.click(runsSwitch);
     expect(codes()).toHaveLength(3);
   });

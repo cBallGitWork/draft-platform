@@ -12,7 +12,7 @@ import { siteScoringAt, siteScoringByGameweek } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../shared/competitions";
-import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
+import { fixtureById, heldFixturesSeason } from "../football/matches/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import { readOnce } from "../shared/readOnce";
 import { matchRecordOf } from "./matchRecordReads";
@@ -75,7 +75,7 @@ async function refreshSeasonPoints(ctx: MutationCtx, playerIds: Iterable<number>
   const season = await heldFixturesSeason(ctx);
   if (codes.length === 0 || season === null) return;
   const setIn = await siteScoringByGameweek(ctx);
-  const fixtureOf = readOnce((code: number) => fixtureByCode(ctx, code));
+  const fixtureOf = readOnce((code: number) => fixtureById(ctx, code));
   for (const playerId of codes) {
     const inSeason = await seasonRecords(ctx, playerId, season, fixtureOf);
     const row = await seasonRowOf(ctx, "playerSeasonPoints", season, playerId);
@@ -129,11 +129,11 @@ export async function seasonPriced(ctx: QueryCtx, season: number): Promise<boole
   return (await seasonRows(ctx, season).first()) !== null;
 }
 
-/** A player's season points, by his code, his positions now and, in a classic league, his line now
+/** A player's season points, by his id, his positions now and, in a classic league, his line now
  *  (positions/playerLines.ts `cardLinesIn`), which then prices him in their place. */
 export type SeasonPointsOf = (playerId: number, positions: readonly Position[], line: SeasonLine) => number | null;
 
-/** Each player's season points in the league: a reader taking his code, his positions now and his
+/** Each player's season points in the league: a reader taking his id, his positions now and his
  *  line, which gives the sum of his card's matches this season at `pricedAtOf`, overrides in, to
  *  tenths as the table keeps them, or null ("—") while none of his matches is priced or
  *  overridden. `only` reads just those players' rows; without it, every player's, as the list
@@ -190,7 +190,7 @@ async function overridesIn(ctx: QueryCtx, leagueId: Id<"leagues">, season: numbe
   const rows = wanted === null ? held : held.filter((row) => wanted.has(row.playerId));
   if (rows.length === 0) return new Map();
   const setIn = await siteScoringByGameweek(ctx);
-  const fixtureOf = readOnce((code: number) => fixtureByCode(ctx, code));
+  const fixtureOf = readOnce((code: number) => fixtureById(ctx, code));
   const counted = (await Promise.all(rows.map((row) => heldOverride(ctx, row, season, setIn, fixtureOf)))).filter((each) => each !== null);
   return groupedBy(counted, ({ playerId }) => playerId);
 }

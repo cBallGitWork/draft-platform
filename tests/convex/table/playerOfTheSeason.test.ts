@@ -134,7 +134,7 @@ test("S09.5, S14.2: an override counts where the player's record isn't whole, as
 test("S09.5: an overridden player with no position counts for nothing, as his season points show none", async () => {
   const { league, awards } = await lastGameweekLeague();
   await league.t.run(async (ctx) => {
-    const positions = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", HULL_SCORER)).unique())!;
+    const positions = (await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", HULL_SCORER)).unique())!;
     await ctx.db.delete("playerPositions", positions._id);
   });
   await overridePoints(league, HULL_SCORER, 99);
@@ -150,7 +150,7 @@ test("S22.26: in a classic league each match counts classic's points at his line
   const best = await league.t.run(async (ctx) => {
     // Everton's midfielder set at keeper, whose goal and assist classic prices apart from the site's.
     await setLines(ctx, new Map([[DEWSBURY_HALL, "GK"]]));
-    const lineOf = new Map((await ctx.db.query("playerPositions").collect()).map(({ code, line }) => [code, line]));
+    const lineOf = new Map((await ctx.db.query("playerPositions").collect()).map(({ playerId, line }) => [playerId, line]));
     const priced = (await ctx.db.query("playerMatchStats").collect()).flatMap((record) => {
       const line = lineOf.get(record.playerId);
       const points = record.played === false || line === undefined ? null : scoreMatch(statsIfWhole(record), CLASSIC_SCORING, line).total;

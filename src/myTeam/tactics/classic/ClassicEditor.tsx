@@ -42,19 +42,19 @@ export function ClassicEditor({
   const rules: ClassicRules = useMemo(() => ({ lineLimits, lineOf: linesIn(squad) }), [lineLimits, squad]);
 
   /** The player in hand swapped with `other`, or refused, saying which limit stops it. */
-  const swapWith = (hisCode: number, other: number) => {
-    const swap = swapOf(draft, hisCode, other);
+  const swapWith = (hisId: number, other: number) => {
+    const swap = swapOf(draft, hisId, other);
     if (swap === null) return;
     const refusal = swapRefusal(draft, swap, rules);
-    if (refusal === null) return change(classicSwapped(draft, swap), hisCode);
+    if (refusal === null) return change(classicSwapped(draft, swap), hisId);
     edits.refuse(classicRefusalWords(refusal, nameOf(swap.on), nameOf(swap.off)));
     // He stays in hand after a refusal, so the ones he can swap with stay lit (the approved picture).
-    hand.pickUp(hisCode);
+    hand.pickUp(hisId);
   };
   const moving: Moving = {
     picked,
     reach: picked === null ? null : { players: classicReach(draft, picked.playerId, rules) },
-    selected: hand.selectedCode,
+    selected: hand.selectedPlayerId,
     onSelect: hand.tap,
     onGrab: hand.pickUp,
     onSwap: (other) => {

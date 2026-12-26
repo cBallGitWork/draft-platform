@@ -29,10 +29,10 @@ export const draftStarted = (t: TestConvex, leagueId: Id<"leagues">, teamIds: Id
 
 /** A central midfielder named for his code, at Arsenal unless a test says. */
 export const midfielder = (code: number, club: Club = ARSENAL): HeldPlayer => ({
-  code,
+  playerId: code,
   name: `Player ${code}`,
   fullName: `Player ${code}`,
-  clubId: club.code,
+  clubId: club.clubId,
   positions: ["CM"],
 });
 

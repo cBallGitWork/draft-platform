@@ -3,7 +3,7 @@ import type { Doc } from "../../_generated/dataModel";
 import { internalMutation, type QueryCtx } from "../../_generated/server";
 import { teamSheetMan } from "../../schema";
 import { logFailure } from "../../shared/errors";
-import { playerByCode } from "../clubs/players";
+import { playerById } from "../clubs/players";
 
 // Each match's held team sheets (#45; spec/10, The match page), one row a match, read before kickoff
 // by Sportmonks' live tick (feed/sportmonksTeamSheets.ts). A man the site holds no player for
@@ -29,7 +29,7 @@ export const store = internalMutation({
   handler: async (ctx, { fixtureId, men: named }) => {
     const men: TeamSheetMan[] = [];
     for (const man of named) {
-      if ((await playerByCode(ctx, man.playerId)) !== null) men.push(man);
+      if ((await playerById(ctx, man.playerId)) !== null) men.push(man);
       else logFailure(`match ${fixtureId}'s team sheets`, `player ${man.playerId} isn't held by the football sync yet`);
     }
     if (men.length === 0) return null;

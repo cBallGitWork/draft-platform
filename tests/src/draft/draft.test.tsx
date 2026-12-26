@@ -43,7 +43,7 @@ const pickOf = (pick: number, teamIndex: number, name: string): BoardPick => ({
   pick,
   teamId: draftOrder[teamIndex].teamId,
   auto: false,
-  player: { code: pick, name, clubShortName: "ARS", position: "W" },
+  player: { playerId: pick, name, clubShortName: "ARS", position: "W" },
 });
 
 

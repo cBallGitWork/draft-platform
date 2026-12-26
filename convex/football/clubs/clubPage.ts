@@ -5,7 +5,7 @@ import { clubRecord, clubRow, scoreRead } from "../../schema";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { memberOf } from "../../shared/leagueAccess";
 import { inPremierLeague, PREMIER_LEAGUE } from "../../shared/competitions";
-import { clubOf, currentClubs, findClubByCode, type Club } from "./players";
+import { clubOf, currentClubs, findClubById, type Club } from "./players";
 import { RESULTS } from "../../table/standings";
 import { clubPageOf, type HeldMatch } from "./clubFixtures";
 import { scoredFixtures, standingsOf } from "../competitionTable/standings";
@@ -44,19 +44,19 @@ const clubPage = v.object({
   fixtures: v.array(clubFixture),
 });
 
-/** The club with `clubId` as its page shows it; null while no club with the code is held in the
+/** The club with `clubId` as its page shows it; null while no club with the id is held in the
  *  Premier League. */
 export const ofClub = query({
   args: { leagueId: v.id("leagues"), clubId: v.number() },
   returns: v.union(clubPage, v.null()),
   handler: async (ctx, { leagueId, clubId }) => {
     await memberOf(ctx, leagueId);
-    const held = await findClubByCode(ctx, clubId);
+    const held = await findClubById(ctx, clubId);
     if (held === null || !inPremierLeague(held)) return null;
     const scored = await scoredFixtures(ctx);
     const { rows } = await standingsOf(ctx, PREMIER_LEAGUE, null);
-    const tableClubs = new Map(rows.map(({ club, position, points }) => [club.code, { club, position, points }]));
-    const current = new Map((await currentClubs(ctx)).map((each) => [each.code, clubOf(each)]));
+    const tableClubs = new Map(rows.map(({ club, position, points }) => [club.clubId, { club, position, points }]));
+    const current = new Map((await currentClubs(ctx)).map((each) => [each.clubId, clubOf(each)]));
     const clubIn = (code: number): Club => {
       const club = current.get(code);
       if (club === undefined) throw new Error(`A current match names club ${code}, which isn't a current club`);
@@ -64,14 +64,14 @@ export const ofClub = query({
     };
     const markedAt = await abandonedAt(ctx);
     const matches: HeldMatch[] = scored.map(({ fixture, score }) => ({
-      fixtureId: fixture.code,
+      fixtureId: fixture.fixtureId,
       gameweek: fixture.gameweek,
       kickoff: fixture.kickoff,
       home: clubIn(fixture.homeClubId),
       away: clubIn(fixture.awayClubId),
       score: score === null ? null : scoreOnly(score),
       // A kickoff after the mark is a new date, so the match is to come again.
-      abandoned: fixture.kickoff !== null && fixture.kickoff <= (markedAt.get(fixture.code) ?? Number.NEGATIVE_INFINITY),
+      abandoned: fixture.kickoff !== null && fixture.kickoff <= (markedAt.get(fixture.fixtureId) ?? Number.NEGATIVE_INFINITY),
     }));
     return clubPageOf(clubWithDetailsOf(held), matches, (code) => tableClubs.get(code) ?? null);
   },
@@ -80,7 +80,7 @@ export const ofClub = query({
 /** The most abandoned marks held, a handful a season. More throws, never a silent cut. */
 const ABANDONED_MOST = 200;
 
-/** When each abandoned match was marked so, by its code. */
+/** When each abandoned match was marked so, by its id. */
 async function abandonedAt(ctx: QueryCtx): Promise<Map<number, number>> {
   const marks = await takeAllOrThrow(
     ctx.db.query("abandonedMatches"),

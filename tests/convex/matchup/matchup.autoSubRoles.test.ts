@@ -73,7 +73,7 @@ test("a sub who can't play the empty slot's area comes on in his own, on his new
 /** `playerId` plays only centre midfield, as his positions are set. */
 const playsOnlyCentreMidfield = ({ t }: ScoresLeague, playerId: number) =>
   t.run(async (ctx) => {
-    const positions = (await ctx.db.query("playerPositions").collect()).find((each) => each.code === playerId)!;
+    const positions = (await ctx.db.query("playerPositions").collect()).find((each) => each.playerId === playerId)!;
     await ctx.db.patch("playerPositions", positions._id, { set: ["CM"] });
   });
 

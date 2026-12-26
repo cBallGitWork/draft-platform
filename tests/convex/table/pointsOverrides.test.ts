@@ -151,7 +151,7 @@ test("an override is refused with a reason when it can't be sound", async () => 
   await expectRefused(attempt({ points: -OVERRIDE_POINTS_MOST - 1 }), overrideRefusals.outOfRange);
   expect(overrideRefusals.outOfRange).toBe(`An override is from −${OVERRIDE_POINTS_MOST} to ${OVERRIDE_POINTS_MOST} points.`);
   // A man of a club not in the match, and named on neither sheet.
-  await league.t.run((ctx) => ctx.db.insert("players", { code: NOBODY, name: "Elsewhere", fullName: "Elsewhere", clubId: 1 }));
+  await league.t.run((ctx) => ctx.db.insert("players", { playerId: NOBODY, name: "Elsewhere", fullName: "Elsewhere", clubId: 1 }));
   await expectRefused(attempt({ playerId: NOBODY }), overrideRefusals.notInMatch("Elsewhere"));
   expect(await league.t.run((ctx) => ctx.db.query("pointsOverrides").collect())).toEqual([]);
 });

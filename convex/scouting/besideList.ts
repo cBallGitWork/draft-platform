@@ -10,7 +10,7 @@ import { chipReadsNow, mayBeOneBookingAway } from "../shared/bookings";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { bookingLimitsOf } from "../admin/bookingLimits";
 import { EVENT_STATS } from "../stats/matchRecords";
-import { clubsByCode, currentClubs, currentPlayersAt, isCurrent, playerByCode } from "../football/clubs/players";
+import { clubsById, currentClubs, currentPlayersAt, isCurrent, playerById } from "../football/clubs/players";
 import { nextFixture, nextFixturesOf } from "../squads/teamSquad";
 import { heldFixturesSeason } from "../football/matches/fixtures";
 import { currentScoutingPlayersOf, LISTED_PLAYERS_MOST } from "./playersList";
@@ -38,8 +38,8 @@ export const clubs = query({
   returns: clubsAhead,
   handler: async (ctx, { leagueId, hour }): Promise<ClubsAhead> => {
     await memberOf(ctx, leagueId);
-    const codes = new Set((await currentClubs(ctx)).map(({ code }) => code));
-    const next = await nextFixturesOf(ctx, codes, hour, clubsByCode(ctx));
+    const codes = new Set((await currentClubs(ctx)).map(({ clubId }) => clubId));
+    const next = await nextFixturesOf(ctx, codes, hour, clubsById(ctx));
     const startYear = await heldGameweeksSeason(ctx);
     const newest =
       startYear === undefined
@@ -69,7 +69,7 @@ export const flagged = query({
     await memberOf(ctx, leagueId);
     const tooMany = (what: string) => `More than ${LISTED_PLAYERS_MOST} ${what}, so some flags would go missing`;
     const settings = new Map(
-      (await takeAllOrThrow(ctx.db.query("availabilitySettings"), LISTED_PLAYERS_MOST, tooMany("availability settings are held"))).map((row) => [row.code, row]),
+      (await takeAllOrThrow(ctx.db.query("availabilitySettings"), LISTED_PLAYERS_MOST, tooMany("availability settings are held"))).map((row) => [row.playerId, row]),
     );
     const byFeed = (
       await Promise.all(
@@ -82,20 +82,20 @@ export const flagged = query({
         ),
       )
     ).flat();
-    const read = new Set(byFeed.map(({ code }) => code));
+    const read = new Set(byFeed.map(({ playerId }) => playerId));
     // One the admin has ruled out himself, whom the feed says can play.
-    const byAdmin = await Promise.all([...settings.keys()].filter((code) => !read.has(code)).map((code) => playerByCode(ctx, code)));
+    const byAdmin = await Promise.all([...settings.keys()].filter((code) => !read.has(code)).map((code) => playerById(ctx, code)));
     const flaggedRead = [...byFeed, ...byAdmin.filter((player) => player !== null)];
     // Every man at a club with no match in the gameweek still to play, who has no game if he can play.
     const { clubsPlaying, bookingLinesOf } = await chipReadsNow(ctx);
     const clubs = await currentClubs(ctx);
-    const idle = clubsPlaying === null ? [] : clubs.filter(({ code }) => !clubsPlaying.has(code));
-    const listed = new Set(flaggedRead.map(({ code }) => code));
-    const atIdleClubs = (await Promise.all(idle.map(({ code }) => currentPlayersAt(ctx, code)))).flat().filter(({ code }) => !listed.has(code));
+    const idle = clubsPlaying === null ? [] : clubs.filter(({ clubId }) => !clubsPlaying.has(clubId));
+    const listed = new Set(flaggedRead.map(({ playerId }) => playerId));
+    const atIdleClubs = (await Promise.all(idle.map(({ clubId }) => currentPlayersAt(ctx, clubId)))).flat().filter(({ playerId }) => !listed.has(playerId));
     const withChips = await Promise.all(
       [...flaggedRead, ...atIdleClubs].filter(isCurrent).map(async (player) => ({
-        playerId: player.code,
-        ...chipFlagFrom(flagFrom(player, availabilityFrom(player, settings.get(player.code) ?? null)), player.clubId, clubsPlaying, oneBookingAwayOf(await bookingLinesOf(player))),
+        playerId: player.playerId,
+        ...chipFlagFrom(flagFrom(player, availabilityFrom(player, settings.get(player.playerId) ?? null)), player.clubId, clubsPlaying, oneBookingAwayOf(await bookingLinesOf(player))),
       })),
     );
     // Every other man who can play and has a game, one booking from a ban (S05.60): only those his
@@ -105,10 +105,10 @@ export const flagged = query({
     const season = await heldFixturesSeason(ctx);
     const yellowsOf = (totals: ScoutingPlayer["totals"]) => (totals?.season === season ? (totals.stats[EVENT_STATS.yellowCards] ?? 0) : 0);
     const chipped = new Set(withChips.map(({ playerId }) => playerId));
-    const inReach = (await currentScoutingPlayersOf(ctx, clubs)).filter(({ code, totals }) => !chipped.has(code) && mayBeOneBookingAway(yellowsOf(totals), limits));
+    const inReach = (await currentScoutingPlayersOf(ctx, clubs)).filter(({ playerId, totals }) => !chipped.has(playerId) && mayBeOneBookingAway(yellowsOf(totals), limits));
     const oneAway = await Promise.all(
       inReach.map(async (player) => ({
-        playerId: player.code,
+        playerId: player.playerId,
         ...chipFlagFrom({ availability: UNFLAGGED, availabilityReason: null }, player.clubId, clubsPlaying, oneBookingAwayOf(await bookingLinesOf(player))),
       })),
     );

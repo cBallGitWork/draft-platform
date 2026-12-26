@@ -74,8 +74,8 @@ export function quickPick(draft: EditedLineup, shape: readonly Cell[], squad: re
 /** Who starts in `after` and not in `before`, who the other way round, and whether anyone starting
  *  in both stands in another cell, for the line Best XI leaves (spec/05 `S05.77`). */
 export function changesIn(before: EditedLineup, after: EditedLineup) {
-  const codesIn = (lineup: EditedLineup) => startersInOrder(lineup).map(({ playerId }) => playerId);
-  const [were, are] = [codesIn(before), codesIn(after)];
+  const idsIn = (lineup: EditedLineup) => startersInOrder(lineup).map(({ playerId }) => playerId);
+  const [were, are] = [idsIn(before), idsIn(after)];
   return {
     cameIn: are.filter((code) => !were.includes(code)),
     droppedOut: were.filter((code) => !are.includes(code)),

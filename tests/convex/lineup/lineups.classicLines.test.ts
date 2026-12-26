@@ -47,11 +47,11 @@ test("S22.8 any eleven whose lines sit inside the limits stand: a defender and a
 
 test("S22.9, S22.21 the Tactics tab is sent each player's line, none for one without it, and the league's limits on each", async () => {
   await t.run(async (ctx) => {
-    const row = await ctx.db.query("playerPositions").filter((q) => q.eq(q.field("code"), striker.playerId)).unique();
+    const row = await ctx.db.query("playerPositions").filter((q) => q.eq(q.field("playerId"), striker.playerId)).unique();
     await ctx.db.patch("playerPositions", row!._id, { line: undefined, set: [], starts: [] });
   });
   // The club holdSquad puts every player at.
-  await t.run((ctx) => ctx.db.insert("clubs", { code: 1, name: "Arsenal", shortName: "ARS" }));
+  await t.run((ctx) => ctx.db.insert("clubs", { clubId: 1, name: "Arsenal", shortName: "ARS" }));
   const tactics = await tacticsOf(await actingAs(t, ANN), leagueId);
   if (tactics.kind !== "open") throw new Error("expected an open gameweek");
   expect(tactics.lineLimits).toEqual(lineLimitsOf({}));

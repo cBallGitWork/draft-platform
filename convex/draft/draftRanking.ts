@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { rankedPlayer } from "../schema";
 import { adminOf, refuse } from "../shared/leagueAccess";
-import { currentClubs, currentPlayersAt, hasLeft, playerByCode } from "../football/clubs/players";
+import { currentClubs, currentPlayersAt, hasLeft, playerById } from "../football/clubs/players";
 import { rankingProblems, readRankingFile, type PlayerToRank, type RankingProblem } from "./rankingFile";
 
 // The admin's ranking (spec/04, The queue and the ranking; #1093): a file he uploads from his own
@@ -56,10 +56,10 @@ export const upload = mutation({
     const skipped: Infer<typeof skippedLine>[] = [];
     const players: RankedPlayer[] = [];
     for (const { line, player, rank } of ranked) {
-      const found = await playerByCode(ctx, player);
+      const found = await playerById(ctx, player);
       if (found === null) all.push({ line, words: rankingProblems.unknownPlayer(player) });
       else if (hasLeft(found)) skipped.push({ line, player });
-      else players.push({ code: player, rank });
+      else players.push({ playerId: player, rank });
     }
     if (all.length > 0) return { ok: false as const, problems: all.sort((a, b) => a.line - b.line) };
     players.sort((a, b) => a.rank - b.rank);
@@ -93,8 +93,8 @@ export const players = query({
     const clubs = (await currentClubs(ctx)).toSorted((one, other) => one.name.localeCompare(other.name));
     const all: PlayerToRank[] = [];
     for (const club of clubs) {
-      const men = (await currentPlayersAt(ctx, club.code)).toSorted((one, other) => one.fullName.localeCompare(other.fullName));
-      all.push(...men.map(({ code, fullName }) => ({ player: code, name: fullName, club: club.name })));
+      const men = (await currentPlayersAt(ctx, club.clubId)).toSorted((one, other) => one.fullName.localeCompare(other.fullName));
+      all.push(...men.map(({ playerId, fullName }) => ({ player: playerId, name: fullName, club: club.name })));
     }
     return all;
   },

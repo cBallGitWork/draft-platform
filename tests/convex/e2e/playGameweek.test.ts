@@ -87,10 +87,10 @@ describe("S20.50: one press", () => {
   });
 
   test("shows a match nobody recorded played in as 0-0, with no stats read for it", async () => {
-    const [{ code }] = matchesOf(1);
-    await t.mutation(internal.e2e.matchSteps.goLive, { match: { fixtureId: code, homeGoals: 0, awayGoals: 0, records: [] } });
+    const [{ fixtureId }] = matchesOf(1);
+    await t.mutation(internal.e2e.matchSteps.goLive, { match: { fixtureId, homeGoals: 0, awayGoals: 0, records: [] } });
     const { matchScores, liveMatchPrints } = await everyRow(t);
-    expect(matchScores).toMatchObject([{ fixtureId: code, state: "live", homeGoals: 0, awayGoals: 0 }]);
+    expect(matchScores).toMatchObject([{ fixtureId, state: "live", homeGoals: 0, awayGoals: 0 }]);
     expect(liveMatchPrints).toEqual([]);
   });
 
@@ -118,7 +118,7 @@ describe("S20.50: one press", () => {
     const [wanted] = league.squads[1];
     const [goes] = league.squads[0];
     await (await actingAs(t, BOB)).mutation(api.waivers.waivers.drop, { leagueId: league.leagueId, playerId: wanted });
-    await (await actingAs(t, ANN)).mutation(api.waivers.waiverClaims.putIn, { leagueId: league.leagueId, playerId: wanted, dropCode: goes });
+    await (await actingAs(t, ANN)).mutation(api.waivers.waiverClaims.putIn, { leagueId: league.leagueId, playerId: wanted, dropPlayerId: goes });
     await play();
     expect(await squadHeld(t, annsTeam)).toContain(wanted);
     expect(await squadHeld(t, annsTeam)).not.toContain(goes);
@@ -167,7 +167,7 @@ const autoTeamRuns = () => t.run(async (ctx) => (await ctx.db.system.query("_sch
 test("S20.46: each player's record is the one he had last season, in his own club's match, and nobody else has one", async () => {
   await play();
   const recorded = await recordedStats(t, 1);
-  const matches = new Map(matchesOf(1).map((match) => [match.code, match]));
+  const matches = new Map(matchesOf(1).map((match) => [match.fixtureId, match]));
   const played = await t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).filter(({ fixtureId }) => matches.has(fixtureId)));
   expect(played).toHaveLength(recorded.size);
   for (const { playerId, fixtureId, started, played: cameOn, stats, clubId, state } of played) {
@@ -184,14 +184,14 @@ test("S20.46: a man whose club plays twice does what he did in the match that wa
   const [second, first] = matchesOf(1);
   const club = second.homeClubId;
   await t.run(async (ctx) => {
-    for (const { _id, code } of await ctx.db.query("fixtures").collect()) {
-      if (code === second.code) await ctx.db.patch("fixtures", _id, { kickoff: first.kickoff });
-      if (code === first.code) await ctx.db.patch("fixtures", _id, { kickoff: second.kickoff, homeClubId: club });
+    for (const { _id, fixtureId } of await ctx.db.query("fixtures").collect()) {
+      if (fixtureId === second.fixtureId) await ctx.db.patch("fixtures", _id, { kickoff: first.kickoff });
+      if (fixtureId === first.fixtureId) await ctx.db.patch("fixtures", _id, { kickoff: second.kickoff, homeClubId: club });
     }
   });
   await play();
-  const played = (await rowsIn("playerMatchStats")).filter(({ fixtureId, clubId }) => clubId === club && [first.code, second.code].includes(fixtureId));
-  expect(new Set(played.map(({ fixtureId }) => fixtureId))).toEqual(new Set([first.code]));
+  const played = (await rowsIn("playerMatchStats")).filter(({ fixtureId, clubId }) => clubId === club && [first.fixtureId, second.fixtureId].includes(fixtureId));
+  expect(new Set(played.map(({ fixtureId }) => fixtureId))).toEqual(new Set([first.fixtureId]));
 });
 
 test("S20.47: no recap is asked for, as each is a paid call", async () => {
@@ -225,7 +225,7 @@ describe("S20.50: a run that stops part-way", () => {
 
   test("says so, and pressing again carries it on, scoring nobody twice", async () => {
     silenceConsoleError();
-    const second = matchesOf(1)[1].code;
+    const second = matchesOf(1)[1].fixtureId;
     await strayIn(second);
     await play();
     expect(await latestRun(t)).toMatchObject({ gameweek: 1, state: "stopped", matchesEnded: 1, problem: expect.stringContaining("couldn't be finished") });
@@ -271,7 +271,7 @@ describe("S20.50: a run that stops part-way", () => {
 
   test("still names, once carried on, a league whose deadline step failed before it stopped", async () => {
     silenceConsoleError();
-    const second = matchesOf(1)[1].code;
+    const second = matchesOf(1)[1].fixtureId;
     await strayIn(second);
     await pressPlay(t);
     // A second row for its deadline, as only one written by hand can be: it can't be read.
@@ -321,7 +321,7 @@ describe("S20.50: it refuses, and nothing moves", () => {
     expect(await everyRow(t)).toEqual(before);
   }
   const nextDeadline = async () => (await asAdmin(t)).mutation(api.admin.testMode.nextDeadline, {});
-  const recordedMatches = matchesOf(1, seasonBefore).map(({ code }) => code);
+  const recordedMatches = matchesOf(1, seasonBefore).map(({ fixtureId }) => fixtureId);
   const statusOfMatches = (codes: number[]) => t.run(async (ctx) => (await ctx.db.query("matchStatsStatus").collect()).filter(({ fixtureId }) => codes.includes(fixtureId)));
 
   test("with a gameweek under way", async () => {

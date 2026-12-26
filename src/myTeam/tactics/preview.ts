@@ -61,8 +61,8 @@ export const PREVIEW_UNPLAYED = 18;
 /** The player with no match to rate, so his stars all say so: Murillo. */
 const PREVIEW_UNRATED = 16;
 
-/** Each player: his code, name, club and positions, and his cell, or none for the bench. One of
- *  Scouting's preview players (../../scouting/preview.ts) keeps his code there, so his Player card
+/** Each player: his id, name, club and positions, and his cell, or none for the bench. One of
+ *  Scouting's preview players (../../scouting/preview.ts) keeps his id there, so his Player card
  *  opens his own card (#2406); the rest take codes Scouting's players don't use. */
 const PLAYERS: readonly PreviewPlayer[] = [
   [8, "Pickford", "EVE", ["GK"], { area: "goalkeeper", lane: "centre" }],
@@ -83,7 +83,7 @@ const PLAYERS: readonly PreviewPlayer[] = [
   ...(previewAtLimits ? LIMITS_BENCH : []),
 ];
 
-/** Made-up stars, as the preview's points are: a half-star step from his code and the role's place,
+/** Made-up stars, as the preview's points are: a half-star step from his id and the role's place,
  *  for every role in every area he plays (as convex/stars/stars.ts's ratedRoles). Murillo has no
  *  match yet ("—") and Watkins too few to be sure ("?"). */
 function previewStars(playerId: number, positions: readonly Position[]): RoleStars[] {
@@ -106,7 +106,7 @@ const FLAGS = new Map<number, ChipFlag>([
   [12, { ...AVAILABLE, oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 19 } }],
 ]);
 /** The first lineup's starters, in the pitch's order, for League home's preview. */
-export const previewStarterCodes = PLAYERS.flatMap(([playerId, , , , cell]) => (cell === null ? [] : [playerId]));
+export const previewStarterIds = PLAYERS.flatMap(([playerId, , , , cell]) => (cell === null ? [] : [playerId]));
 /** Whether a preview player can play, and why not, or has no game, the same on every screen. */
 export const previewFlagOf = (playerId: number): ChipFlag => FLAGS.get(playerId) ?? AVAILABLE;
 
@@ -211,14 +211,14 @@ const ROLE_SET = FIRST_SCORING_WITH_ROLES;
 /** Clubs CLUB_COLOURS holds, for their shirts, and none of the squad's own. */
 const OPPONENTS = ["BOU", "SUN", "BHA", "FUL", "BRE"];
 
-/** Made-up last 5 matches for each player, from his code, as the preview's stars are; Watkins has
+/** Made-up last 5 matches for each player, from his id, as the preview's stars are; Watkins has
  *  none yet, so his card says so. */
 function previewMatches(playerId: number) {
   if (playerId === PREVIEW_UNPLAYED) return [];
   return OPPONENTS.map((shortName, index) => {
     const step = (playerId * 5 + index * 3) % 7;
     const stats = { minutes: index === 4 ? 23 : 90, goals_scored: step === 6 ? 1 : 0, assists: step === 5 ? 1 : 0, accurate_pass: 20 + step * 6, fwd_pass: 8 + step * 2, ball_recovery: step, interception: step % 3, aerial_won: step % 4, won_tackle: step % 3 };
-    const club = { code: clubIdOf(shortName), name: shortName, shortName };
+    const club = { clubId: clubIdOf(shortName), name: shortName, shortName };
     return { stats, set: ROLE_SET, gameweek: previewGameweek - 1 - index - (index >= 2 ? 1 : 0), pastSeason: null, opponent: { club, home: index % 2 === 0 } };
   });
 }

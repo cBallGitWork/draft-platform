@@ -80,7 +80,7 @@ test("S10.9: each man has the shirt number his player row holds, null where the 
   const league = await matchLeague();
   await fullTimeRecords(league);
   await league.t.run(async (ctx) => {
-    const row = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", HULL_SCORER)).unique())!;
+    const row = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", HULL_SCORER)).unique())!;
     await ctx.db.patch("players", row._id, { clubNumber: 9 });
   });
   const { men } = (await matchAs(league, ANN))!;
@@ -155,7 +155,7 @@ test("once the match has records, they are its men, not the sheets", async () =>
 /** `playerId` moved to the club `clubId`, as the football sync would after a transfer. */
 async function moveTo({ t }: ScoresLeague, playerId: number, clubId: number) {
   await t.run(async (ctx) => {
-    const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", playerId)).unique())!;
+    const player = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", playerId)).unique())!;
     await ctx.db.patch("players", player._id, { clubId });
   });
 }
@@ -175,7 +175,7 @@ test("a man who moved from the home club to the away club after the match shows 
   await fullTimeRecords(league);
   const moved = HULL_BENCH[2];
   const before = (await matchAs(league, ANN))!;
-  const everton = before.away.code;
+  const everton = before.away.clubId;
   await moveTo(league, moved, everton);
   const page = (await matchAs(league, ANN))!;
   expect(manOf(page.men, moved).side).toBe("home");
@@ -186,7 +186,7 @@ test("a record keeps the club it was first written with when a later read rewrit
   const league = await matchLeague();
   await fullTimeRecords(league);
   const moved = HULL_BENCH[2];
-  const hull = (await matchAs(league, ANN))!.home.code;
+  const hull = (await matchAs(league, ANN))!.home.clubId;
   await moveTo(league, moved, 999);
   // A correction to his record, read after he moved.
   await fullTimeRecords(league, mergedHullEverton().map((record) => (record.playerId === moved ? { ...record, stats: { ...record.stats, fouls: 9 } } : record)));

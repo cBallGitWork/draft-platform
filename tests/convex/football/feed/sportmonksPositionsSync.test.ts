@@ -85,7 +85,7 @@ afterEach(() => {
 
 const runs = (t: TestConvex) => t.run((ctx) => ctx.db.query("sportmonksPositionsSyncs").collect());
 const rowOf = (t: TestConvex, playerId: number) =>
-  t.run((ctx) => ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", playerId)).unique());
+  t.run((ctx) => ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", playerId)).unique());
 
 async function read(t: TestConvex, fake = fakeSportmonks()) {
   vi.stubGlobal("fetch", fake);
@@ -207,8 +207,8 @@ test("S06.3 last season's regulars list each man with enough starts, his club an
   await read(t, fakeSportmonks({ matches: seasonOf(REGULAR_STARTS) }));
   const RASKIN = LINEUPS.rangers4231[5];
   await t.run(async (ctx) => {
-    await ctx.db.insert("clubs", { code: LINEUPS.rangers, name: "Rangers", shortName: "RAN" });
-    await ctx.db.insert("players", { code: RASKIN, name: "Raskin", fullName: "Nicolas Raskin", clubId: LINEUPS.rangers });
+    await ctx.db.insert("clubs", { clubId: LINEUPS.rangers, name: "Rangers", shortName: "RAN" });
+    await ctx.db.insert("players", { playerId: RASKIN, name: "Raskin", fullName: "Nicolas Raskin", clubId: LINEUPS.rangers });
   });
   const { starts } = (await rowOf(t, RASKIN))!;
   const thisSeason = Array.from({ length: START_WINDOW }, (_, n) => ({
@@ -235,7 +235,7 @@ test("S06.2 S06.3 S06.4 each man plays on Sportmonks' label until the admin appr
   expect(await heldPositions(t, CB)).toEqual({ CB: "label?" });
   expect(await heldPositions(t, NEW_SIGNING)).toEqual({ CB: "label?", FB: "label?" });
   expect(await heldPositions(t, CDM)).toEqual({});
-  for (const code of [CDM, LINEUPS.celtic433[5]]) await admin.mutation(api.positions.playerPositions.approvePlayer, { code });
+  for (const code of [CDM, LINEUPS.celtic433[5]]) await admin.mutation(api.positions.playerPositions.approvePlayer, { playerId: code });
   expect(await heldPositions(t, CDM)).toEqual({ CDM: "starts" });
   expect(await heldPositions(t, LINEUPS.celtic433[5])).toEqual({ CM: "starts" });
 });
@@ -243,7 +243,7 @@ test("S06.2 S06.3 S06.4 each man plays on Sportmonks' label until the admin appr
 test("S06.2 where Sportmonks sends no formation, a start counts at the detailed position it sends for him in the match", async () => {
   const t = freshConvex();
   await read(t, fakeSportmonks({ matches: playedMatches().map((match) => ({ ...match, formations: [] })) }));
-  await (await asAdmin(t)).mutation(api.positions.playerPositions.approvePlayer, { code: CDM });
+  await (await asAdmin(t)).mutation(api.positions.playerPositions.approvePlayer, { playerId: CDM });
   expect(await heldPositions(t, CDM)).toEqual({ CDM: "starts" });
 });
 
@@ -251,9 +251,9 @@ test("a position the admin set, one he removed and his line stay through every r
   const t = freshConvex();
   await read(t);
   const admin = await asAdmin(t);
-  await admin.mutation(api.positions.playerPositions.setPosition, { code: CB, position: "SS" });
-  await admin.mutation(api.positions.playerPositions.removePosition, { code: CB, position: "CB" });
-  await admin.mutation(api.positions.playerLines.setLine, { code: CB, line: "AM" });
+  await admin.mutation(api.positions.playerPositions.setPosition, { playerId: CB, position: "SS" });
+  await admin.mutation(api.positions.playerPositions.removePosition, { playerId: CB, position: "CB" });
+  await admin.mutation(api.positions.playerLines.setLine, { playerId: CB, line: "AM" });
 
   await read(t, fakeSportmonks({ matches: [...playedMatches(), { ...sportmonksLineupsMatch(), id: LINEUPS.match + 9 }], label: "Right Back" }));
 

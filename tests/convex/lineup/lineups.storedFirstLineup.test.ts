@@ -71,7 +71,7 @@ describe("a team's first lineup, stored as its squad is made (#637)", () => {
     const [keeper, ...outfield] = FOUR_FOUR_TWO.starters;
     // A second keeper joins: the bench is the only place for him while the first plays.
     await t.run((ctx) =>
-      insertPlayers(ctx, [{ code: SECOND_KEEPER, name: nameOf(SECOND_KEEPER), fullName: nameOf(SECOND_KEEPER), clubId: 1, positions: ["GK"] }]),
+      insertPlayers(ctx, [{ playerId: SECOND_KEEPER, name: nameOf(SECOND_KEEPER), fullName: nameOf(SECOND_KEEPER), clubId: 1, positions: ["GK"] }]),
     );
     await by.assign(SECOND_KEEPER, annsTeam);
     expect((await (await as(ANN)).mine(NEXT)).bench).toEqual([...FOUR_FOUR_TWO.bench, SECOND_KEEPER]);
@@ -110,7 +110,7 @@ describe("a team's first lineup, stored as its squad is made (#637)", () => {
 
   test("a squad with nobody placed yet, for want of positions, holds an empty first lineup, stored like any other", async () => {
     await t.run(async (ctx) => {
-      const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", BOBS)).unique();
+      const row = await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", BOBS)).unique();
       await ctx.db.patch("playerPositions", row!._id, { set: [] });
     });
     const by = await squadMoves(t, leagueId, COMMISSIONER);
@@ -123,7 +123,7 @@ describe("a team's first lineup, stored as its squad is made (#637)", () => {
   test("a pick benched for having no positions stays on the bench once he has some and the squad changes again (#836)", async () => {
     const setBobsPositions = (set: "CM"[]) =>
       t.run(async (ctx) => {
-        const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", BOBS)).unique();
+        const row = await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", BOBS)).unique();
         await ctx.db.patch("playerPositions", row!._id, { set });
       });
     const by = await squadMoves(t, leagueId, COMMISSIONER);

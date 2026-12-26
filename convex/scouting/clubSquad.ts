@@ -8,7 +8,7 @@ import { positionListFrom } from "../positions/playerPositions";
 import { howPositionsCount } from "../positions/positionSettings";
 import { leaguePosition } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
-import { currentPlayersAt, findClubByCode, isCurrent } from "../football/clubs/players";
+import { currentPlayersAt, findClubById, isCurrent } from "../football/clubs/players";
 import { MINUTES_STAT, STARTS_STAT } from "../stats/matchRecords";
 import { newestSeasonWithTotals } from "../stats/seasonStats";
 import { FORM_GAMEWEEKS } from "../squads/squadLimits";
@@ -34,7 +34,7 @@ const TOP_SCORERS = 3;
 const squadGroup = v.union(...Object.keys(SQUAD_GROUPS).map((group) => v.literal(group as SquadGroup)));
 
 const squadPlayer = v.object({
-  code: v.number(),
+  playerId: v.number(),
   name: v.string(),
   fullName: v.string(),
   positions: v.array(leaguePosition),
@@ -59,7 +59,7 @@ const squadPlayer = v.object({
 });
 export type SquadPlayer = Infer<typeof squadPlayer>;
 
-const topScorer = v.object({ code: v.number(), name: v.string(), seasonPoints: v.number() });
+const topScorer = v.object({ playerId: v.number(), name: v.string(), seasonPoints: v.number() });
 export type TopScorer = Infer<typeof topScorer>;
 
 const clubSquad = v.object({
@@ -82,12 +82,12 @@ export const ofClub = query({
   returns: v.union(clubSquad, v.null()),
   handler: async (ctx, { leagueId, clubId }): Promise<ClubSquad | null> => {
     const { team: viewerTeam } = await memberOf(ctx, leagueId);
-    const club = await findClubByCode(ctx, clubId);
+    const club = await findClubById(ctx, clubId);
     if (club === null || !isCurrent(club)) return null;
     const players = await currentScoutingPlayersAt(ctx, clubId);
     const chipReads = await chipReadsNow(ctx);
-    const flags = new Map(await Promise.all((await currentPlayersAt(ctx, clubId)).map(async (player) => [player.code, await chipFlagOf(ctx, player, chipReads)] as const)));
-    const codes = players.map(({ code }) => code);
+    const flags = new Map(await Promise.all((await currentPlayersAt(ctx, clubId)).map(async (player) => [player.playerId, await chipFlagOf(ctx, player, chipReads)] as const)));
+    const codes = players.map(({ playerId }) => playerId);
     const ownerOf = await ownerTeamsIn(ctx, leagueId);
     const onWaiversOf = await onWaiversIn(ctx, leagueId, ownerOf);
     const how = await howPositionsCount(ctx, leagueId);
@@ -99,12 +99,12 @@ export const ofClub = query({
     const rowOf = async (player: ScoutingPlayer): Promise<SquadPlayer> => {
       const positions = positionListFrom(player.positions, how);
       const pricedAt = pointsPositions(positions, player.positions.starts);
-      const line = await lineOf(player.code);
+      const line = await lineOf(player.playerId);
       const shown = leaguePositions(positions, line);
       const totals = player.totals?.season === season ? player.totals.stats : {};
-      const owner = ownerOf.get(player.code);
+      const owner = ownerOf.get(player.playerId);
       return {
-        code: player.code,
+        playerId: player.playerId,
         name: player.name,
         fullName: player.fullName,
         positions: shown,
@@ -112,15 +112,15 @@ export const ofClub = query({
         ownerTeamName: owner?.name ?? null,
         ownerTeamId: owner?._id ?? null,
         mine: owner !== undefined && owner._id === viewerTeam?._id,
-        onWaivers: onWaiversOf(player.code) !== null,
-        seasonPoints: pointsOf(player.code, pricedAt, line),
-        lastGameweeks: pointsIn.map((of) => of(player.code, pricedAt, line)),
+        onWaivers: onWaiversOf(player.playerId) !== null,
+        seasonPoints: pointsOf(player.playerId, pricedAt, line),
+        lastGameweeks: pointsIn.map((of) => of(player.playerId, pricedAt, line)),
         starts: totals[STARTS_STAT] ?? 0,
         minutes: totals[MINUTES_STAT] ?? 0,
-        ...(flags.get(player.code) ?? chipFlagFrom({ availability: UNFLAGGED, availabilityReason: null }, clubId, chipReads.clubsPlaying, null)),
+        ...(flags.get(player.playerId) ?? chipFlagFrom({ availability: UNFLAGGED, availabilityReason: null }, clubId, chipReads.clubsPlaying, null)),
       };
     };
-    const appearancesOf = new Map(players.map((player) => [player.code, player.totals?.season === season ? (player.totals.stats.appearances ?? 0) : 0]));
+    const appearancesOf = new Map(players.map((player) => [player.playerId, player.totals?.season === season ? (player.totals.stats.appearances ?? 0) : 0]));
     const rows = await Promise.all(players.map(rowOf));
     return {
       gameweeks,
@@ -135,12 +135,12 @@ export const ofClub = query({
  *  Nov 2026), then to the name, so the order never wavers; a player with none ("—") is left out. */
 export function topScorersOf(rows: readonly SquadPlayer[], appearancesOf: (code: number) => number): TopScorer[] {
   const perGame = (row: SquadPlayer & { seasonPoints: number }) => {
-    const appearances = appearancesOf(row.code);
+    const appearances = appearancesOf(row.playerId);
     return appearances === 0 ? 0 : row.seasonPoints / appearances;
   };
   return rows
     .filter((row): row is SquadPlayer & { seasonPoints: number } => row.seasonPoints !== null)
     .toSorted((one, other) => other.seasonPoints - one.seasonPoints || perGame(other) - perGame(one) || one.name.localeCompare(other.name))
     .slice(0, TOP_SCORERS)
-    .map(({ code, name, seasonPoints }) => ({ code, name, seasonPoints }));
+    .map(({ playerId, name, seasonPoints }) => ({ playerId, name, seasonPoints }));
 }

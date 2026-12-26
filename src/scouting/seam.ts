@@ -23,8 +23,8 @@ export type { HeldByFilter, ListedPlayer, SortColumn } from "../../convex/scouti
 /** The player card's pickup, claim and drop, which the selected player's panel offers too. */
 export type WaiverActionSeam = Pick<PlayerCardSeam, "useCardAction" | "useWaiverChanges">;
 
-/** What the list shows beside its players' own rows: each club's next matches by its code, undefined
- *  while they load; the flag of every man out or doubtful, by his code, none while they load; and
+/** What the list shows beside its players' own rows: each club's next matches by its id, undefined
+ *  while they load; the flag of every man out or doubtful, by his id, none while they load; and
  *  the season with its newest gameweek, undefined while it loads and null with none held. */
 export type BesideList = {
   nextFixtures: ReadonlyMap<number, ClubsAhead["clubs"][number]["nextFixtures"]> | undefined;

@@ -98,7 +98,7 @@ test("S20.27: once its draft starts, the bots pick at once from the rankings, an
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);
     await insertPlayers(ctx, PLAYERS.map((code) => midfielder(code)));
-    await ctx.db.insert("draftRanking", { players: PLAYERS.map((code, index) => ({ code, rank: PLAYERS.length - index })), uploadedAt: SEEDED_AT });
+    await ctx.db.insert("draftRanking", { players: PLAYERS.map((code, index) => ({ playerId: code, rank: PLAYERS.length - index })), uploadedAt: SEEDED_AT });
   });
   await setSquadSize(1);
   await start(ADMIN);

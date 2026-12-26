@@ -64,7 +64,7 @@ export async function markOpenerDropped() {
   return t.mutation(internal.football.matches.footballRows.markDropped, {
     competition: PREMIER_LEAGUE,
     table: "fixtures",
-    sentKeys: matchesOf(payloads).map(({ id }) => id).filter((code) => code !== opener.code),
+    sentKeys: matchesOf(payloads).map(({ id }) => id).filter((code) => code !== opener.fixtureId),
     droppedAt: Date.now(),
     paginationOpts: { cursor: null, numItems: matchesOf(payloads).length },
   });

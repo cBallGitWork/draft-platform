@@ -56,7 +56,7 @@ export const firstRulesDeadline =(kickoff: number) => kickoff - FIRST_RULES.dead
  *  with no `kickoff`, postponed there. */
 export const holdHullEverton = (t: TestConvex, gameweek: number, code: number, kickoff: number | null) =>
   t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code, gameweek, homeClubId: HULL, awayClubId: EVERTON, kickoff });
+    await ctx.db.insert("fixtures", { fixtureId: code, gameweek, homeClubId: HULL, awayClubId: EVERTON, kickoff });
     await keepGameweekKickoffs(ctx, [gameweek]);
   });
 
@@ -86,7 +86,7 @@ export async function chainToGameweekSeven() {
   const emailOf = new Map(teamIds.map((teamId, index) => [teamId, managers[index]]));
   const admin = await actingAs(t, ADMIN);
   for (const starter of Object.values(ELEVENS).flat()) {
-    await admin.mutation(api.positions.playerPositions.setPosition, { code: starter.playerId, position: positionOfSlot(starter) });
+    await admin.mutation(api.positions.playerPositions.setPosition, { playerId: starter.playerId, position: positionOfSlot(starter) });
   }
 
   // The draft, run to its end: each manager picks his eleven when the room puts him on the clock.
@@ -116,7 +116,7 @@ export async function chainToGameweekSeven() {
   await (await actingAs(t, DAN)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: dansTeam, on: true });
   const [dansFirst] = await teamLineups(t, dansTeam);
   const ruledOut = dansFirst.starters.find(({ area }) => area === "midfield")!;
-  await admin.mutation(api.availability.availability.set, { code: ruledOut.playerId, availability: "out" });
+  await admin.mutation(api.availability.availability.set, { playerId: ruledOut.playerId, availability: "out" });
 
   // The deadline (S03.3) passes and the football sync records it. The auto team keeps Dan's lineup
   // and swaps the man who is out for the first bench player who fits, from gameweek 6 (S09.3).
@@ -163,9 +163,9 @@ export async function chainToGameweekSeven() {
   const bobsDrop = ELEVENS[BOB].find(({ area }) => area === "midfield")!;
   await dropPlayer(t, leagueId, CAT, BELLOUMI);
   vi.setSystemTime(Date.now() + MINUTE_MS);
-  await (await actingAs(t, BOB)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: BELLOUMI, dropCode: bobsDrop.playerId });
+  await (await actingAs(t, BOB)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: BELLOUMI, dropPlayerId: bobsDrop.playerId });
   vi.setSystemTime(Date.now() + MINUTE_MS);
-  await (await actingAs(t, ANN)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: BELLOUMI, dropCode: annsDrop.playerId });
+  await (await actingAs(t, ANN)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: BELLOUMI, dropPlayerId: annsDrop.playerId });
   vi.setSystemTime(WEDNESDAY_RUN);
   await t.mutation(internal.waivers.waiverRun.run, { leagueId, at: WEDNESDAY_RUN });
   expect(await heldSquad(t, annsTeam)).toContain(BELLOUMI);

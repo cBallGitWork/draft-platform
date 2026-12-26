@@ -58,6 +58,6 @@ describe("a pending trade holding him", () => {
     expect(await w.offers()).toEqual([]);
     expect(await pendingJobs(w.t, internal.trades.tradeReview.finish)).toEqual([]);
     for (const email of [ANN, BOB]) expect(await w.lettersTo(email)).toContainEqual(cancelled);
-    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
   });
 });

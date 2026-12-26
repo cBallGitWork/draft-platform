@@ -34,7 +34,7 @@ describe("a manager's claims", () => {
     // Level in the table, the reverse of the draft order puts Bob first: he takes Saka.
     expect(await w.stateOf(SAKA)).toMatchObject({ kind: "owned", teamId: w.bobsTeam });
     expect(await w.stateOf(PALMER)).toMatchObject({ kind: "owned", teamId: w.annsTeam });
-    const annsSquad = await w.squadCodes(w.annsTeam);
+    const annsSquad = await w.squadIds(w.annsTeam);
     expect(annsSquad).toContain(ANNS_FIRST_DROP);
     expect(annsSquad).not.toContain(ANNS_SECOND_DROP);
     expect(await w.stateOf(ANNS_SECOND_DROP)).toEqual({ kind: "onWaivers", claimableFrom: Date.now() + WAIVER_MS });
@@ -55,7 +55,7 @@ describe("a manager's claims", () => {
     // Ann's team holds one short of the ceiling.
     await w.t.run(async (ctx) => {
       for (let rank = 0; rank < CLAIMS_PER_TEAM_MOST - 1; rank++) {
-        await ctx.db.insert("waiverClaims", { leagueId: w.leagueId, teamId: w.annsTeam, playerId: SAKA, dropCode: 900_000 + rank, rank, by: ANN });
+        await ctx.db.insert("waiverClaims", { leagueId: w.leagueId, teamId: w.annsTeam, playerId: SAKA, dropPlayerId: 900_000 + rank, rank, by: ANN });
       }
     });
     const palmerClaim = await w.claim(ANN, PALMER);
@@ -69,13 +69,13 @@ describe("a manager's claims", () => {
   test("name who goes once the squad is full, as does changing the drop (S08.19)", async () => {
     await w.onWaivers([SAKA, PALMER]);
     const withRoom = await w.claim(ANN, SAKA);
-    const squadOfAnn = await w.squadCodes(w.annsTeam);
+    const squadOfAnn = await w.squadIds(w.annsTeam);
     await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, size: { minimum: 1, maximum: squadOfAnn.length } } }));
 
     await expectRefused(w.claim(ANN, PALMER), claimRefusals.mustDrop);
     await w.claim(ANN, PALMER, ANNS_FIRST_DROP);
-    const changeDrop = async (dropCode: number | null) =>
-      (await actingAs(w.t, ANN)).mutation(api.waivers.waiverClaims.changeDrop, { leagueId: w.leagueId, claimId: withRoom, dropCode });
+    const changeDrop = async (dropPlayerId: number | null) =>
+      (await actingAs(w.t, ANN)).mutation(api.waivers.waiverClaims.changeDrop, { leagueId: w.leagueId, claimId: withRoom, dropPlayerId });
     await changeDrop(ANNS_SECOND_DROP);
     await expectRefused(changeDrop(null), claimRefusals.mustDrop);
     // Bob has room, so he names nobody.
@@ -108,7 +108,7 @@ describe("a manager's claims", () => {
     const sakaClaim = await w.claim(ANN, SAKA, ANNS_FIRST_DROP);
     await w.claim(ANN, PALMER, ANNS_FIRST_DROP);
     const ann = await actingAs(w.t, ANN);
-    const changeDrop = (dropCode: number | null, by = ann) => by.mutation(api.waivers.waiverClaims.changeDrop, { leagueId: w.leagueId, claimId: sakaClaim, dropCode });
+    const changeDrop = (dropPlayerId: number | null, by = ann) => by.mutation(api.waivers.waiverClaims.changeDrop, { leagueId: w.leagueId, claimId: sakaClaim, dropPlayerId });
     await changeDrop(ANNS_SECOND_DROP);
 
     expect((await w.pending(ANN)).map(({ claim, drop }) => [claim.playerId, drop?.playerId])).toEqual([
@@ -212,7 +212,7 @@ describe("a manager's claims", () => {
     expect(await w.pending(dan)).toEqual([]);
     await w.runWaivers();
     expect(await w.stateOf(SAKA)).toEqual({ kind: "freeAgent" });
-    expect(await w.squadCodes(w.annsTeam)).toEqual(expect.arrayContaining([ANNS_FIRST_DROP, ANNS_SECOND_DROP]));
+    expect(await w.squadIds(w.annsTeam)).toEqual(expect.arrayContaining([ANNS_FIRST_DROP, ANNS_SECOND_DROP]));
     expect(await w.stateOf(PALMER)).toMatchObject({ kind: "owned", teamId: w.bobsTeam });
   });
 });
@@ -240,7 +240,7 @@ describe("the lock", () => {
     await passNextDeadline(w.t);
     const ann = await actingAs(w.t, ANN);
     const leagueId = w.leagueId;
-    await expectRefused(ann.mutation(api.waivers.waiverClaims.changeDrop, { leagueId, claimId: sakaClaim, dropCode: ANNS_SECOND_DROP }), claimRefusals.locked);
+    await expectRefused(ann.mutation(api.waivers.waiverClaims.changeDrop, { leagueId, claimId: sakaClaim, dropPlayerId: ANNS_SECOND_DROP }), claimRefusals.locked);
 
     await ann.mutation(api.waivers.waiverClaims.rank, { leagueId, claimIds: [palmerClaim, sakaClaim] });
     expect((await w.pending(ANN)).map(({ claim }) => claim.playerId)).toEqual([PALMER, SAKA]);

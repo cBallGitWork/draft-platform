@@ -142,7 +142,7 @@ test("S05.7 a match marked abandoned comes out of its players' stars, and everyo
   await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureId: MATCHES[0] });
   await clockRunsTo(t, Date.now());
 
-  const scorer = (await starsRows(t)).get(SCORER.code)!;
+  const scorer = (await starsRows(t)).get(SCORER.playerId)!;
   expect(scorer.matches).toBe(MATCHES.length - 1);
   // Two matches are too few to rate.
   expect(new Set(scorer.ratings.map(({ stars }) => stars))).toEqual(new Set([UNSURE]));
@@ -154,7 +154,7 @@ test("S05.56 a league whose squads hold a man of either club on neither team she
   const unpicked = 990_001;
   await t.run(async (ctx) => {
     for (const row of await ctx.db.query("squadPlayers").collect()) await ctx.db.delete("squadPlayers", row._id);
-    await insertPlayerRows(ctx, [{ code: unpicked, name: "Unpicked", fullName: "Hull's Unpicked", clubId: HULL, positions: ["ST"] }]);
+    await insertPlayerRows(ctx, [{ playerId: unpicked, name: "Unpicked", fullName: "Hull's Unpicked", clubId: HULL, positions: ["ST"] }]);
     await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: unpicked });
   });
 
@@ -170,7 +170,7 @@ test("S05.56 a match abandoned while live writes to a league whose squad holds a
   const printed = 990_002;
   await t.run(async (ctx) => {
     for (const row of await ctx.db.query("squadPlayers").collect()) await ctx.db.delete("squadPlayers", row._id);
-    await insertPlayerRows(ctx, [{ code: printed, name: "Printed", fullName: "Hull's Printed", clubId: HULL, positions: ["ST"] }]);
+    await insertPlayerRows(ctx, [{ playerId: printed, name: "Printed", fullName: "Hull's Printed", clubId: HULL, positions: ["ST"] }]);
     await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: printed });
     await ctx.db.insert("liveMatchPrints", { fixtureId: HULL_EVERTON, prints: [{ playerId: printed, print: 1 }] });
   });
@@ -212,7 +212,7 @@ test("only the admin marks a match, once, and only one that has kicked off", asy
   await expectRefused(unmarks(league), abandonRefusals.notMarked);
   await expectRefused(marks(league, ADMIN, 424_242), abandonRefusals.noMatch);
   await league.t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code: 424_243, gameweek: GAMEWEEK + 1, homeClubId: HULL_CITY.code, awayClubId: EVERTON_CLUB.code, kickoff: Date.now() + 60_000 });
+    await ctx.db.insert("fixtures", { fixtureId: 424_243, gameweek: GAMEWEEK + 1, homeClubId: HULL_CITY.clubId, awayClubId: EVERTON_CLUB.clubId, kickoff: Date.now() + 60_000 });
   });
   await expectRefused(marks(league, ADMIN, 424_243), abandonRefusals.notKickedOff);
 

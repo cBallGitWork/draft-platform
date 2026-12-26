@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { heldPlayerByCode } from "../football/clubs/players";
+import { heldPlayerById } from "../football/clubs/players";
 import { CLAIMS_PER_TEAM_MOST } from "./waiverLimits";
 
 // Pending waiver claims as they are held (#1198), read by whatever changes them (waiverClaims.ts),
@@ -36,5 +36,5 @@ export const unheldClaimWords = (playerId: number) => `A waiver claim names play
 /** The name of a player a claim names, to claim or to drop: one is put in only for players the
  *  football sync holds, and it never deletes one. */
 export async function claimedName(ctx: QueryCtx, playerId: number): Promise<string> {
-  return (await heldPlayerByCode(ctx, playerId, unheldClaimWords(playerId))).name;
+  return (await heldPlayerById(ctx, playerId, unheldClaimWords(playerId))).name;
 }

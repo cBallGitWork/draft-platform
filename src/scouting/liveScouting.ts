@@ -18,7 +18,7 @@ import { liveScouts } from "./scouts/liveScouts";
 import { liveShortlist } from "./shortlist/liveShortlist";
 import type { BesideList, ScoutingSeam } from "./seam";
 
-/** Every man out or doubtful, by his code, none while they load: Scouting's list and the draft
+/** Every man out or doubtful, by his id, none while they load: Scouting's list and the draft
  *  room's mark them. */
 export function useFlags(leagueId: Id<"leagues">): BesideList["flags"] {
   const flagged = useQuery(api.scouting.besideList.flagged, { leagueId });
@@ -56,11 +56,11 @@ export const liveScouting: ScoutingSeam = {
   // The players he is ranked among are asked of the server without naming him, and his panel is
   // worked out here. Each player's panel is mounted afresh, which alone would drop them and be sent
   // them again: useKeepPer90, held by the page, is what keeps them from one player to the next. Only
-  // the area of one they don't place is asked for by his code, and alongside them while they load,
+  // the area of one they don't place is asked for by his id, and alongside them while they load,
   // so his panel never waits for one answer to ask for the other.
   usePer90: (leagueId, playerId, stat, period) => {
     const everyone = useQuery(api.scouting.per90.everyone, { leagueId, stat, period });
-    const his = useMemo(() => everyone?.find(({ code }) => code === playerId), [everyone, playerId]);
+    const his = useMemo(() => everyone?.find(({ playerId: code }) => code === playerId), [everyone, playerId]);
     const placed = his?.area ?? null;
     const asked = useQuery(api.scouting.per90.areaOf, placed !== null ? "skip" : { leagueId, playerId });
     const area = placed ?? asked;
@@ -86,7 +86,7 @@ export const liveScouting: ScoutingSeam = {
       if (loaded === undefined) return undefined;
       const listed = { ...loaded, players: withFirstRuns(listOf(loaded.players, filters, sort), runs), kept: undefined };
       if (keep === undefined) return listed;
-      const kept = loaded.kept ?? loaded.players.find(({ code }) => code === keep) ?? null;
+      const kept = loaded.kept ?? loaded.players.find(({ playerId }) => playerId === keep) ?? null;
       return { ...listed, kept: kept === null ? null : withFirstRuns([kept], runs)[0] };
     }, [loaded, runs, filters, sort, keep]);
   },

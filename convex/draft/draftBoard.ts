@@ -7,7 +7,7 @@ import { leaguePositions } from "../positions/positionTables";
 import { cardLinesIn } from "../positions/playerLines";
 import { leaguePosition, tradedPick } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
-import { clubsByCode, playerByCode } from "../football/clubs/players";
+import { clubsById, playerById } from "../football/clubs/players";
 import { pickSecondsOf } from "./draftPickTime";
 import { draftIsOver, draftOf } from "./draftRow";
 import { isOnAutoPick, timeoutCountOf } from "./draftTimeouts";
@@ -27,7 +27,7 @@ const boardPick = v.object({
   pick: v.number(),
   teamId: v.id("teams"),
   auto: v.boolean(),
-  player: v.union(v.object({ code: v.number(), name: v.string(), clubShortName: v.string(), position: v.union(leaguePosition, v.null()) }), v.null()),
+  player: v.union(v.object({ playerId: v.number(), name: v.string(), clubShortName: v.string(), position: v.union(leaguePosition, v.null()) }), v.null()),
 });
 export type BoardPick = Infer<typeof boardPick>;
 
@@ -69,15 +69,15 @@ export const ofLeague = query({
       .query("draftPicks")
       .withIndex("by_leagueId_and_pick", (q) => q.eq("leagueId", leagueId))
       .collect();
-    const clubs = clubsByCode(ctx);
+    const clubs = clubsById(ctx);
     const lineOf = await cardLinesIn(ctx, leagueId);
     const picks = await Promise.all(
       rows.map(async ({ pick, teamId, playerId, auto, positions }) => {
         const made = { pick, teamId, auto: auto === true };
-        const player = await playerByCode(ctx, playerId);
+        const player = await playerById(ctx, playerId);
         if (player === null) return { ...made, player: null };
         const club = await clubs(player.clubId);
-        return { ...made, player: { code: player.code, name: player.name, clubShortName: club.shortName, position: cardOpensAt(leaguePositions(positions, await lineOf(playerId))) } };
+        return { ...made, player: { playerId: player.playerId, name: player.name, clubShortName: club.shortName, position: cardOpensAt(leaguePositions(positions, await lineOf(playerId))) } };
       }),
     );
     // The draft's rules, the league's latest (#1439), and its own pick time once it has one.

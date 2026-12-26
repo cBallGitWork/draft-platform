@@ -46,21 +46,21 @@ export function WaiverAction({
   className = "",
 }: {
   leagueId: Id<"leagues">;
-  card: Pick<PlayerCard, "code" | "name">;
+  card: Pick<PlayerCard, "playerId" | "name">;
   seam: Pick<PlayerCardSeam, "useCardAction" | "useWaiverChanges">;
   /** Who goes, fixed rather than chosen: `drops` when he is in the manager's squad, else nobody;
    *  the button says it (`label`), and Drop isn't offered. */
-  fixed?: { drops: { code: number; name: string } | null; label: (kind: "claim" | "pickUp", dropName: string | null) => string };
+  fixed?: { drops: { playerId: number; name: string } | null; label: (kind: "claim" | "pickUp", dropName: string | null) => string };
   beside?: ReactNode;
   /** Whether the screen says itself where his bid stands, so only Withdraw shows here. */
   bidSaid?: boolean;
   className?: string;
 }) {
-  const action = seam.useCardAction(leagueId, card.code);
+  const action = seam.useCardAction(leagueId, card.playerId);
   const changes = seam.useWaiverChanges();
   const change = useChange();
   const [confirming, setConfirming] = useState(false);
-  const [choice, setChoice] = useState<{ kind: CardAction["kind"]; code: number | null }>({ kind: "none", code: null });
+  const [choice, setChoice] = useState<{ kind: CardAction["kind"]; playerId: number | null }>({ kind: "none", playerId: null });
   // Once he has gone (or left by a trade), Drop asks again the next time he is in the squad (#1437).
   if (confirming && action?.kind !== "drop") setConfirming(false);
   const buttonRow = (own: ReactNode) => (
@@ -82,11 +82,11 @@ export function WaiverAction({
   }
   // A choice made for a claim is dropped once the player turns free agent, and the other way round.
   const kind = action.kind;
-  const setWhoGoes = (code: number | null) => setChoice({ kind, code });
+  const setWhoGoes = (playerId: number | null) => setChoice({ kind, playerId });
   // Nobody goes in place of one who has left the squad, as when he is dropped in another tab.
   const inSquad = (code: number | null | undefined) => action.kind !== "drop" && action.squad.some(({ playerId }) => playerId === code);
-  const fixedDrops = inSquad(fixed?.drops?.code) ? (fixed?.drops ?? null) : null;
-  const whoGoes = fixed !== undefined ? (fixedDrops?.code ?? null) : choice.kind === kind && inSquad(choice.code) ? choice.code : null;
+  const fixedDrops = inSquad(fixed?.drops?.playerId) ? (fixed?.drops ?? null) : null;
+  const whoGoes = fixed !== undefined ? (fixedDrops?.playerId ?? null) : choice.kind === kind && inSquad(choice.playerId) ? choice.playerId : null;
 
   // A full squad names who goes before the button can be pressed (S08.19).
   const mustChoose = fixed === undefined && action.kind !== "drop" && action.full && whoGoes === null;
@@ -97,7 +97,7 @@ export function WaiverAction({
   }
 
   async function claimOrPickUp(kind: "claim" | "pickUp") {
-    if (await change.run(() => changes[kind](leagueId, card.code, whoGoes))) setWhoGoes(null);
+    if (await change.run(() => changes[kind](leagueId, card.playerId, whoGoes))) setWhoGoes(null);
   }
 
   if (action.kind === "drop") {
@@ -112,7 +112,7 @@ export function WaiverAction({
           ) : (
             <>
               <span>{confirmDropWords(card.name)}</span>
-              <button type="button" disabled={change.busy} onClick={() => void change.run(() => changes.drop(leagueId, card.code))} className="action">
+              <button type="button" disabled={change.busy} onClick={() => void change.run(() => changes.drop(leagueId, card.playerId))} className="action">
                 {dropWords}
               </button>
               <button type="button" onClick={keep} className="secondary-action">

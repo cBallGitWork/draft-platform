@@ -36,10 +36,10 @@ describe("an offer", () => {
           offerId,
           fromTeamId: w.annsTeam,
           toTeamId: w.bobsTeam,
-          gives: [expect.objectContaining({ code: ANNS_FIRST_DROP, name: nameOf(ANNS_FIRST_DROP) })],
+          gives: [expect.objectContaining({ playerId: ANNS_FIRST_DROP, name: nameOf(ANNS_FIRST_DROP) })],
           gets: [
-            expect.objectContaining({ code: SAKA, name: nameOf(SAKA) }),
-            expect.objectContaining({ code: PALMER, name: nameOf(PALMER) }),
+            expect.objectContaining({ playerId: SAKA, name: nameOf(SAKA) }),
+            expect.objectContaining({ playerId: PALMER, name: nameOf(PALMER) }),
           ],
           note: "Fancy a swap?",
           reviewEndsAt: null,

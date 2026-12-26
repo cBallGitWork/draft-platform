@@ -30,7 +30,7 @@ test("a match behind names the men who played and have no stats, and no one else
   await holdStatus(t, 1, T0);
   await t.run(async (ctx) => {
     for (const [playerId, played, arrived] of [[7, true, false], [8, true, true], [9, false, false]] as const) {
-      await ctx.db.insert("players", { code: playerId, name: `Player${playerId}`, fullName: `Player${playerId}`, clubId: 1 });
+      await ctx.db.insert("players", { playerId, name: `Player${playerId}`, fullName: `Player${playerId}`, clubId: 1 });
       await ctx.db.insert("playerMatchStats", { fixtureId: 1, playerId, started: played, played, arrived, stats: {}, state: "provisional", competition: PREMIER_LEAGUE, season: 2026 });
     }
   });
@@ -89,7 +89,7 @@ function recordCorrection(t: TestConvex, fixtureId: number, playerId: number, se
 test("a correction after the lock shows the player, the match, and the stat as locked and as sent", async () => {
   const t = freshConvex();
   await holdMatch(t, 1, T0 - 4 * HOUR_MS, PREMIER_LEAGUE);
-  await t.run((ctx) => ctx.db.insert("players", { code: 7, name: "Ndiaye", fullName: "Iliman Ndiaye", clubId: 11 }));
+  await t.run((ctx) => ctx.db.insert("players", { playerId: 7, name: "Ndiaye", fullName: "Iliman Ndiaye", clubId: 11 }));
   await recordCorrection(t, 1, 7, T0);
 
   expect((await feedsAt(t, T0)).corrections).toEqual([

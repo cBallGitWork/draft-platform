@@ -5,7 +5,7 @@ import { leagueOpens } from "../leagues/leagueOpens";
 import { fileEvent } from "../mail/letters";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
-import { lostPlayerName, playerByCode } from "../football/clubs/players";
+import { lostPlayerName, playerById } from "../football/clubs/players";
 import { adminEmail } from "../signIn/allowedEmails";
 import { LOST_FROM_DATA, newestFirst, SQUAD_MOVES, squadRowsIn } from "./squadPlace";
 
@@ -18,8 +18,8 @@ import { LOST_FROM_DATA, newestFirst, SQUAD_MOVES, squadRowsIn } from "./squadPl
  *  throws rather than file a second line for a man. */
 const LOST_LINES_MOST = 500;
 
-/** The codes a team's history already has a line for. */
-async function linedCodes(ctx: QueryCtx, teamId: Id<"teams">): Promise<Set<number>> {
+/** The ids a team's history already has a line for. */
+async function linedIds(ctx: QueryCtx, teamId: Id<"teams">): Promise<Set<number>> {
   const lines = await takeAllOrThrow(
     ctx.db.query("leagueEvents").withIndex("by_teamId_and_kind_and_at", (q) => q.eq("event.teamId", teamId).eq("event.kind", LOST_FROM_DATA)),
     LOST_LINES_MOST,
@@ -55,13 +55,13 @@ export const lineLostPlayersIn = internalMutation({
     if (league === null || !leagueOpens(league)) return null;
     const rows = await squadRowsIn(ctx, leagueId);
     const lost: Doc<"squadPlayers">[] = [];
-    for (const row of rows) if ((await playerByCode(ctx, row.playerId)) === null) lost.push(row);
+    for (const row of rows) if ((await playerById(ctx, row.playerId)) === null) lost.push(row);
     if (lost.length === 0) return null;
     const teams = new Map((await teamsOf(ctx, leagueId)).map((team) => [team._id, team]));
     for (const { teamId, playerId } of lost) {
       const team = teams.get(teamId);
       if (team === undefined) throw new Error(`Player ${playerId} is held by team ${teamId}, which isn't in league ${leagueId}`);
-      if ((await linedCodes(ctx, teamId)).has(playerId)) continue;
+      if ((await linedIds(ctx, teamId)).has(playerId)) continue;
       const playerName = await lastNameOf(ctx, teamId, playerId);
       await fileEvent(ctx, leagueId, adminEmail(), { kind: LOST_FROM_DATA, playerId, playerName, teamId, teamName: team.name });
     }

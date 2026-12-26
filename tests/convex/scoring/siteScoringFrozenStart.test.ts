@@ -15,9 +15,9 @@ useSiteScoringDeployment();
 
 const GAMEWEEK = 9;
 /** holdGameweeks codes each gameweek's one match with its number. */
-const OPENER = { code: GAMEWEEK, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: kickoffOf(GAMEWEEK) };
+const OPENER = { fixtureId: GAMEWEEK, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: kickoffOf(GAMEWEEK) };
 /** Gameweek 9's second match, two hours after the opener. */
-const SECOND = { code: 100, gameweek: GAMEWEEK, homeClubId: 3, awayClubId: 4, kickoff: OPENER.kickoff + 2 * HOUR_MS };
+const SECOND = { fixtureId: 100, gameweek: GAMEWEEK, homeClubId: 3, awayClubId: 4, kickoff: OPENER.kickoff + 2 * HOUR_MS };
 /** Half an hour after the opener's kickoff time. */
 const AFTER_OPENER_KICKOFF = OPENER.kickoff + 30 * MINUTE_MS;
 /** The opener postponed, as the feed sends one: no gameweek, no kickoff. */
@@ -43,11 +43,11 @@ test("a first match dropped from the feed after kickoff leaves the gameweek's ve
   vi.setSystemTime(AFTER_OPENER_KICKOFF);
   await fixAs(ADMIN, EDITED);
 
-  const heldCodes = await t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).map(({ code }) => code));
+  const heldCodes = await t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).map(({ fixtureId }) => fixtureId));
   await t.mutation(internal.football.matches.footballRows.markDropped, {
     competition: PREMIER_LEAGUE,
     table: "fixtures",
-    sentKeys: heldCodes.filter((code) => code !== OPENER.code),
+    sentKeys: heldCodes.filter((code) => code !== OPENER.fixtureId),
     droppedAt: Date.now(),
     paginationOpts: { numItems: heldCodes.length, cursor: null },
   });

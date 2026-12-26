@@ -132,7 +132,7 @@ function MatchRow({ match: { fixtureId, kickoff, home, away, score } }: { match:
       <MatchState kickoff={kickoff} score={score} />
       <span className="flex items-center justify-end gap-1 font-semibold">
         <ClubLink club={home} />
-        <ClubMark code={home.code} />
+        <ClubMark clubId={home.clubId} />
       </span>
       <Link
         to={matchPath(fixtureId)}
@@ -142,7 +142,7 @@ function MatchRow({ match: { fixtureId, kickoff, home, away, score } }: { match:
         {goals ?? versusWords}
       </Link>
       <span className="flex items-center font-semibold">
-        <ClubMark code={away.code} />
+        <ClubMark clubId={away.clubId} />
         <ClubLink club={away} />
       </span>
     </li>

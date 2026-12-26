@@ -35,7 +35,7 @@ const picks: BoardPick[] = TAKEN.map(([name, clubShortName, position], index) =>
   pick: index + 1,
   teamId: snake[index].teamId,
   auto: false,
-  player: { code: 9000 + index, name, clubShortName, position: previewPositions([position])[0]! },
+  player: { playerId: 9000 + index, name, clubShortName, position: previewPositions([position])[0]! },
 }));
 
 /** When the preview's live draft started: League home's Calendar shows the draft then (#2993). */
@@ -93,7 +93,7 @@ const UNDRAFTED = [
  *  player on a list is in the list (#1969). His panel's Add to queue finds any of them. */
 const ROOM_PLAYERS = [
   ...UNDRAFTED,
-  ...previewListsPlayers.map(({ code, name, fullName, club, ownPosition }) => previewListedPlayer(code, name, fullName, club, [ownPosition])),
+  ...previewListsPlayers.map(({ playerId, name, fullName, club, ownPosition }) => previewListedPlayer(playerId, name, fullName, club, [ownPosition])),
 ];
 setPreviewPlayers(ROOM_PLAYERS);
 
@@ -102,8 +102,8 @@ const done = previewDone;
 const COMMISSIONER_CHANGES: CommissionerChanges = { start: done, pause: done, resume: done, undo: done, setPickTime: done, markForCommissioner: done, pickFor: done };
 
 const GREYED: readonly GreyedPlayer[] = [
-  { code: 2, reason: "clubFull" },
-  { code: 3, reason: "clubFull" },
+  { playerId: 2, reason: "clubFull" },
+  { playerId: 3, reason: "clubFull" },
 ];
 /** James is out, and Pope and Senesi of the queue doubtful, as the pictures have the last two. */
 const FLAGS: ReadonlyMap<number, HisFlag> = new Map([
@@ -114,7 +114,7 @@ const FLAGS: ReadonlyMap<number, HisFlag> = new Map([
 /** The preview's pick is made at once, and changes nothing. */
 const PREVIEW_CHANGES: DraftChanges = { makePick: done, undoMyPick: done };
 
-/** Scouting's preview players' figures, by code: rank, 25/26's points, and MP, G, A and CS. */
+/** Scouting's preview players' figures, by id: rank, 25/26's points, and MP, G, A and CS. */
 const FIGURES: readonly [number, number, number | null, number, number, number, number][] = [
   [1, 5, 212, 38, 12, 9, 0],
   [2, 31, 164, 36, 4, 6, 0],
@@ -127,14 +127,14 @@ const FIGURES: readonly [number, number, number | null, number, number, number, 
 const figures: RoomFigures = {
   players: [
     ...FIGURES.map(([code, rank, lastSeasonPoints, appearances, goals, assists, cleanSheets]) => ({
-      code,
+      playerId: code,
       rank,
       lastSeasonPoints,
       overview: { appearances, goals, assists, cleanSheets },
     })),
     // The lists' players, ranked after the seven and unpriced: each has a position, so the list
     // shows him (S04.34).
-    ...previewListsPlayers.map(({ code }, index) => ({ code, rank: Math.max(...FIGURES.map(([, rank]) => rank)) + index + 1, lastSeasonPoints: null, overview: { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 } })),
+    ...previewListsPlayers.map(({ playerId }, index) => ({ playerId, rank: Math.max(...FIGURES.map(([, rank]) => rank)) + index + 1, lastSeasonPoints: null, overview: { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 } })),
   ],
   lastSeason: 2025,
   statsSeason: 2025,

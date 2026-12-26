@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { PlayerId } from "../football/clubs/players";
 import { autoSubs, gameweekPlay, type AutoSubs, type GameweekPlay } from "../lineup/autoSubs";
-import { lineupModeOf, namedCodes, slotsSetIn } from "../lineup/lineup";
+import { lineupModeOf, namedIds, slotsSetIn } from "../lineup/lineup";
 import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
 import { ALL_CELLS, playsCell, type Cell } from "../lineup/pitch";
 import { keptOrSwitched, type Instruction } from "../lineup/instructions";
@@ -128,7 +128,7 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
   const held = lineups.get(teamId);
   if (held === undefined) throw new Error(`team ${teamId} isn't one of the teams this gameweek's lineups were read for`);
   const lineup = { starters: held.starters, bench: held.bench };
-  const codes = namedCodes(lineup);
+  const codes = namedIds(lineup);
   const positions = new Map<PlayerId, Position[]>();
   const playerMatches = new Map<PlayerId, PlayerMatch[]>();
   const plays = new Map<PlayerId, GameweekPlay>();
@@ -233,7 +233,7 @@ export function slotInMatch(scored: TeamInGameweek, playerId: PlayerId, fixtureI
   if (slot === undefined) return null;
   const his = scored.matchesOf.get(playerId);
   if (his === undefined) throw new Error(`player ${playerId} has a slot but no matches in the gameweek`);
-  return { slot, inMatch: scoredByMatch(slot, his).find(({ match }) => match.fixture.code === fixtureId) ?? null };
+  return { slot, inMatch: scoredByMatch(slot, his).find(({ match }) => match.fixture.fixtureId === fixtureId) ?? null };
 }
 
 /** A man's slot in the team and his points in one match, with each category's: null when the
@@ -244,7 +244,7 @@ export function pointsInMatch(scored: TeamInGameweek, playerId: PlayerId, fixtur
   return { slot: found.slot, points: found.inMatch.points.total, categories: found.inMatch.points.categories };
 }
 
-/** A man's part in each match he has a record in, by match code: his record once whole, whether he
+/** A man's part in each match he has a record in, by match id: his record once whole, whether he
  *  played, and his points there. The commentary (vidiprinter.ts) prices from it. */
 export type InMatch = ReadonlyMap<number, { stats: MatchStats | null; played: boolean; points: number | null }>;
 
@@ -256,7 +256,7 @@ export function inMatchOf(slot: SlotPoints, matches: readonly HeldMatch[]): InMa
     pointsByMatch(slot, matches).flatMap(({ match, points }) => {
       const record = match.records.get(slot.playerId);
       if (record === undefined) return [];
-      return [[match.fixture.code, { stats: statsIfWhole(record), played: record.played === true, points }] as const];
+      return [[match.fixture.fixtureId, { stats: statsIfWhole(record), played: record.played === true, points }] as const];
     }),
   );
 }

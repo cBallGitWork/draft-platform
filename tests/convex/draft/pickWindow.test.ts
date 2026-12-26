@@ -20,7 +20,7 @@ let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
 const MIDS = [101, 102, 103, 104, 105].map((code) => midfielder(code));
-const [A1, A2, A3, A4, A5] = MIDS.map(({ code }) => code);
+const [A1, A2, A3, A4, A5] = MIDS.map(({ playerId }) => playerId);
 
 const { as, read, start, pick, pause, resume, pass, setSquadSize, commissionerUndo, pickFor } = draftSteps(() => ({ t, leagueId }));
 const undo = async (email: string) => (await as(email)).mutation(api.draft.pickWindow.undoMyPick, { leagueId });

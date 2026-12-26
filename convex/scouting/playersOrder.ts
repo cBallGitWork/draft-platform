@@ -42,7 +42,7 @@ export function listOf<Row extends OrderedRow>(players: readonly Row[], filters:
     (player) =>
       keptByHolder(filters.availability, player) &&
       (filters.position === null || player.positions.includes(filters.position)) &&
-      (filters.clubId === null || player.club.code === filters.clubId),
+      (filters.clubId === null || player.club.clubId === filters.clubId),
   );
   return sortedPlayers(kept, sort);
 }
@@ -63,10 +63,10 @@ function keptByHolder(chosen: HeldByFilter, { ownerTeamName, onWaivers, position
   }
 }
 
-type Named = Pick<OrderedRow, "name" | "code">;
-/** Two players by name, then code, so two of one name never swap between reads: every players
+type Named = Pick<OrderedRow, "name" | "playerId">;
+/** Two players by name, then id, so two of one name never swap between reads: every players
  *  list's tie-break, the draft room's too. */
-export const byName = (one: Named, other: Named) => one.name.localeCompare(other.name) || one.code - other.code;
+export const byName = (one: Named, other: Named) => one.name.localeCompare(other.name) || one.playerId - other.playerId;
 
 /** The players in the sort's order. A null figure sorts last whichever way, and ties fall back to
  *  the name, so the order never shifts between reads. */

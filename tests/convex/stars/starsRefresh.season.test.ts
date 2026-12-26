@@ -30,7 +30,7 @@ test(
       await insertClubs(ctx, [ARSENAL, CHELSEA]);
       await insertPlayers(
         ctx,
-        codes.map((code) => ({ code, name: `P${code}`, fullName: `P${code}`, clubId: ARSENAL.code, positions: EVERY_OUTFIELD_AREA })),
+        codes.map((code) => ({ playerId: code, name: `P${code}`, fullName: `P${code}`, clubId: ARSENAL.clubId, positions: EVERY_OUTFIELD_AREA })),
       );
       for (let index = 0; index < STARS_WINDOW; index += 1) {
         const fixtureId = 600 + index;
@@ -64,15 +64,15 @@ describe("S05.67, S20.42: which seasons' matches he is rated on", () => {
       for (let index = 0; index < count; index += 1) {
         const code = 600 + ago * 100 + index;
         const dropped = ago > 0 && { droppedAt: seasonStartOf(TESTS_SEASON) };
-        await ctx.db.insert("fixtures", { code, gameweek: index + 1, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff: seasonStartOf(season) + (index + 6) * WEEK_MS, ...dropped });
-        await ctx.db.insert("playerMatchStats", lockedRecord(SCORER.code, code, { minutes: 90, goals_scored: ago }, { season }));
+        await ctx.db.insert("fixtures", { fixtureId: code, gameweek: index + 1, homeClubId: ARSENAL.clubId, awayClubId: CHELSEA.clubId, kickoff: seasonStartOf(season) + (index + 6) * WEEK_MS, ...dropped });
+        await ctx.db.insert("playerMatchStats", lockedRecord(SCORER.playerId, code, { minutes: 90, goals_scored: ago }, { season }));
       }
     });
   };
   const ratedOn = async (t: TestConvex) => {
     await t.mutation(internal.stars.starsRefresh.refreshAll, { cursor: null });
     await everyJobRuns(t);
-    return (await starsRows(t)).get(SCORER.code)?.matches;
+    return (await starsRows(t)).get(SCORER.playerId)?.matches;
   };
   const withScorer = async () => {
     const t = freshConvex();
@@ -96,7 +96,7 @@ describe("S05.67, S20.42: which seasons' matches he is rated on", () => {
     const t = await withScorer();
     await held(t, 0, STARS_WINDOW);
     // Reading it would be logged: its match isn't held.
-    await t.run((ctx) => ctx.db.insert("playerMatchStats", lockedRecord(SCORER.code, 999, { minutes: 90 }, { season: TESTS_SEASON - 1 })));
+    await t.run((ctx) => ctx.db.insert("playerMatchStats", lockedRecord(SCORER.playerId, 999, { minutes: 90 }, { season: TESTS_SEASON - 1 })));
     expect(await ratedOn(t)).toBe(STARS_WINDOW);
     expect(logged).not.toHaveBeenCalled();
   });

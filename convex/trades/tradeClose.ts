@@ -123,7 +123,7 @@ export async function closeOffersOfTeam(ctx: MutationCtx, team: Doc<"teams">): P
   }
 }
 
-/** The players, by code, in a trade in review among `offers`: each is held until it finishes. */
+/** The players, by id, in a trade in review among `offers`: each is held until it finishes. */
 export function heldAmong(offers: readonly Doc<"tradeOffers">[]): Set<number> {
   return new Set(offers.flatMap((offer) => (offer.review === undefined ? [] : playersIn(offer))));
 }

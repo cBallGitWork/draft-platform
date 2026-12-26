@@ -35,7 +35,7 @@ export async function playersListed(
  *  (scoutingPlayers.ts, #1559; scoutingPlayers.test.ts checks the writers). A page of PLAYERS_PAGE
  *  a transaction, as `rebuild` copies them, so a full-size pool stays inside Convex's own limits. */
 export async function keepEveryScoutingPlayer(as: Pick<Reader, "run">): Promise<void> {
-  const codes = await as.run(async (ctx) => (await ctx.db.query("players").collect()).map(({ code }) => code));
+  const codes = await as.run(async (ctx) => (await ctx.db.query("players").collect()).map(({ playerId }) => playerId));
   for (let from = 0; from < codes.length; from += PLAYERS_PAGE) {
     await as.run((ctx) => keepScoutingPlayers(ctx, codes.slice(from, from + PLAYERS_PAGE)));
   }

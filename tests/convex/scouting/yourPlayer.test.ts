@@ -25,13 +25,13 @@ beforeEach(async () => {
   ({ t, leagueId } = await freshLeague({ before: (t) => holdGameweeks(t, { next: 9 }) }));
   const [annsTeam] = await addManagers(t, leagueId, [ANN]);
   await holdSquad(t, leagueId, annsTeam, SQUAD);
-  await t.run((ctx) => ctx.db.insert("players", { code: SCOUTED, name: "Scouted", fullName: "Scouted", clubId: 1 }));
+  await t.run((ctx) => ctx.db.insert("players", { playerId: SCOUTED, name: "Scouted", fullName: "Scouted", clubId: 1 }));
 });
 
 /** `code`'s positions set to `positions` alone. */
 const setPositions = (code: number, positions: Position[]) =>
   t.run(async (ctx) => {
-    const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique();
+    const row = await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique();
     if (row === null) await insertSetPositions(ctx, code, positions);
     else await ctx.db.patch("playerPositions", row._id, { set: positions });
   });
@@ -46,14 +46,14 @@ const starterAt = (position: Position) => starters.find(({ slot }) => slot === p
 test("your starter in a slot of his main position, whatever that starter's own positions", async () => {
   await setPositions(SCOUTED, ["WM", "W"]);
   const code = starterAt("WM");
-  expect(await yoursAs(ANN)).toEqual({ player: { position: "WM", code, name: nameOf(code) }, squadFull: false });
+  expect(await yoursAs(ANN)).toEqual({ player: { position: "WM", playerId: code, name: nameOf(code) }, squadFull: false });
 });
 
 test("with none starting there, the squad player whose main position it is", async () => {
   await setPositions(SCOUTED, ["CAM"]);
   const benched = FOUR_FOUR_TWO.bench[0];
   await setPositions(benched, ["CAM"]);
-  expect((await yoursAs(ANN))?.player).toEqual({ position: "CAM", code: benched, name: nameOf(benched) });
+  expect((await yoursAs(ANN))?.player).toEqual({ position: "CAM", playerId: benched, name: nameOf(benched) });
 });
 
 test("with nobody at his position, or no position held for him, no player", async () => {
@@ -66,7 +66,7 @@ test("with nobody at his position, or no position held for him, no player", asyn
 test("your own player is never compared with himself", async () => {
   const striker = starterAt("ST");
   const other = starters.find(({ slot, playerId }) => slot === "ST" && playerId !== striker)!.playerId;
-  expect((await yoursAs(ANN, striker))?.player?.code).toBe(other);
+  expect((await yoursAs(ANN, striker))?.player?.playerId).toBe(other);
 });
 
 test("the squad is full at the league's maximum", async () => {

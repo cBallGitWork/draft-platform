@@ -21,7 +21,7 @@ export type Pattern = Infer<typeof shirtPattern>;
 export type Colours = Infer<typeof clubColoursRecord>;
 
 /** One club's colours as the `clubColours` table holds them. */
-export type HeldColours = Colours & { code: number };
+export type HeldColours = Colours & { clubId: number };
 
 /** A club's FPL short name, besides its first colours. */
 type SeedColours = Colours & { shortName: string };
@@ -54,19 +54,19 @@ export const CLUB_COLOURS: Readonly<Record<number, SeedColours>> = {
 /** A club with no colours held: white and white, plain, until the admin sets them (spec/15). */
 export const UNSET_COLOURS: Colours = { primary: "#FFFFFF", secondary: "#FFFFFF", pattern: "plain" };
 
-/** Each club's colours by its code: white for a club with none held or no club (null, #323). */
+/** Each club's colours by its id: white for a club with none held or no club (null, #323). */
 export type ColoursOf = (clubId: number | null) => Colours;
 
 /** The one read of a club's colours (#838), from the rows the `clubColours` table holds. */
 export function coloursFrom(held: readonly HeldColours[]): ColoursOf {
-  const byCode = new Map(held.map(({ code, primary, secondary, pattern }) => [code, { primary, secondary, pattern }]));
+  const byCode = new Map(held.map(({ clubId, primary, secondary, pattern }) => [clubId, { primary, secondary, pattern }]));
   return (clubId) => (clubId === null ? undefined : byCode.get(clubId)) ?? UNSET_COLOURS;
 }
 
 /** Every club's first colours as held rows: what the table holds once the football sync has
  *  seeded it and before the admin changes any, and what the preview and the tests draw from. */
 export const SEEDED_COLOURS: readonly HeldColours[] = Object.entries(CLUB_COLOURS).map(([code, { primary, secondary, pattern }]) => ({
-  code: Number(code),
+  clubId: Number(code),
   primary,
   secondary,
   pattern,

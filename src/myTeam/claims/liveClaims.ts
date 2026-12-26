@@ -36,7 +36,7 @@ export const liveClaims: ClaimsSeam = {
       () => ({
         rank: (leagueId, claimIds) => refusalOf(() => rank({ leagueId, claimIds }), "Ranking waiver claims", claimFailedWords),
         withdraw: (leagueId, claimId) => refusalOf(() => withdraw({ leagueId, claimId }), "Withdrawing a waiver claim", claimFailedWords),
-        changeDrop: (leagueId, claimId, dropCode) => refusalOf(() => changeDrop({ leagueId, claimId, dropCode }), "Changing a claim's drop", claimFailedWords),
+        changeDrop: (leagueId, claimId, dropPlayerId) => refusalOf(() => changeDrop({ leagueId, claimId, dropPlayerId }), "Changing a claim's drop", claimFailedWords),
       }),
       [rank, withdraw, changeDrop],
     );

@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { matchStatsState } from "../schema";
 import { inPremierLeague } from "../shared/competitions";
-import { playerByCode } from "../football/clubs/players";
+import { playerById } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { withHandSet } from "./handSetStats";
 import { sameRecord } from "./livePrints";
@@ -50,7 +50,7 @@ export async function writeRecords(
   for (const row of gone) if (counted.has(row.playerId)) moved.push({ playerId: row.playerId, fixtureId: row.fixtureId, before: countedStats(row), after: {} });
   if (loading) {
     const unheld: RecordChange[] = [];
-    for (const change of moved) if ((await playerByCode(ctx, change.playerId)) === null) unheld.push(change);
+    for (const change of moved) if ((await playerById(ctx, change.playerId)) === null) unheld.push(change);
     await moveSeasonTotals(ctx, unheld);
     return written;
   }
@@ -103,5 +103,5 @@ async function writeLaidRows(
 /** His club now, as his record is first written while the match is played or just after: the club
  *  he played it for (#502), where the feed sends none. None for a man the football sync doesn't hold. */
 async function clubThatDay(ctx: QueryCtx, playerId: number): Promise<number | undefined> {
-  return (await playerByCode(ctx, playerId))?.clubId;
+  return (await playerById(ctx, playerId))?.clubId;
 }

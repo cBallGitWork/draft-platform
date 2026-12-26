@@ -28,12 +28,12 @@ export function heldFixtures(ctx: QueryCtx, gameweek: number): Promise<Doc<"fixt
 export async function heldMatches(ctx: QueryCtx, leagueId: Id<"leagues">, fixtures: readonly Doc<"fixtures">[]): Promise<HeldMatch[]> {
   return Promise.all(
     fixtures.map(async (fixture) => {
-      const rows = await matchRecordsOf(ctx, fixture.code, "its points");
+      const rows = await matchRecordsOf(ctx, fixture.fixtureId, "its points");
       return {
         fixture,
-        status: await statusOf(ctx, fixture.code),
+        status: await statusOf(ctx, fixture.fixtureId),
         records: new Map(rows.map((row) => [row.playerId, row])),
-        overrides: await overridesIn(ctx, leagueId, fixture.code),
+        overrides: await overridesIn(ctx, leagueId, fixture.fixtureId),
       };
     }),
   );

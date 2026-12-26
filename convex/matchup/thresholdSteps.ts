@@ -10,7 +10,7 @@ import { checkedOnce, type ScoringRule, type ScoringSet } from "../scoring/scori
 import { siteScoringInGameweek } from "../scoring/siteVersions";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { logFailure } from "../shared/errors";
-import { fixtureByCode } from "../football/matches/fixtures";
+import { fixtureById } from "../football/matches/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import type { PlayerId } from "../football/clubs/players";
 import { EVENT_STATS, isWhole, MINUTES_STAT, type PlayerMatchRecord } from "../stats/matchRecords";
@@ -144,7 +144,7 @@ export async function storeThresholdSteps(
 ): Promise<SideMatchOutcome> {
   let steps: Doc<"thresholdStepReads">["steps"];
   try {
-    const fixture = await fixtureByCode(ctx, fixtureId);
+    const fixture = await fixtureById(ctx, fixtureId);
     // A match not held, or with no gameweek, has no set to price by; the records' own write says so.
     if (fixture === null || fixture.gameweek === null) return { fixtureId, ok: true };
     const set = await siteScoringInGameweek(ctx, fixture.gameweek);

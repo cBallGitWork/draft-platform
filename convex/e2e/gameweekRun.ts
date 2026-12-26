@@ -6,7 +6,7 @@ import { hasBegun } from "../gameweekScorer/gameweekScores";
 import { openLeagues } from "../gameweeks/beginNow";
 import { testGameweekHow } from "../schema";
 import { refuseUnlessE2E } from "../shared/e2eGate";
-import { datedCodes, gameweekFixtures } from "../football/matches/fixtures";
+import { datedIds, gameweekFixtures } from "../football/matches/fixtures";
 import { logFailure } from "../shared/errors";
 import { teamsOf } from "../shared/leagueAccess";
 import { castMatch } from "./matchSteps";
@@ -49,7 +49,7 @@ export const toPlay = internalQuery({
     const matches =
       how === "recording"
         ? (await recordingFor(ctx, gameweek)).matches.map((recorded) => ({ fixtureId: recorded.fixtureId, recorded }))
-        : datedCodes(await gameweekFixtures(ctx, gameweek, "some wouldn't end")).map((fixtureId) => ({ fixtureId }));
+        : datedIds(await gameweekFixtures(ctx, gameweek, "some wouldn't end")).map((fixtureId) => ({ fixtureId }));
     const anyEnded = fixtureIds.length > 0;
     return { gameweek, how, anyEnded, alreadyLeft: anyEnded ? leaguesLeft : [], leagues, matches };
   },

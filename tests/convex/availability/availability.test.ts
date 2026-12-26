@@ -4,7 +4,7 @@ import { availabilityOf, flagOf } from "../../../convex/shared/playerAvailabilit
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { syncWith } from "../../support/convex/seasonSync.harness";
 import { actingAs } from "../../support/convex/leagues.harness";
-import { heldPlayerByCode } from "../../../convex/football/clubs/players";
+import { heldPlayerById } from "../../../convex/football/clubs/players";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { clubIn, CLUB_ID, PLAYER_ID, recordedOpening } from "../../support/recorded/season.payloads";
 import { expectRefused, freshConvex, type TestConvex } from "../../support/convex/test.harness";
@@ -37,19 +37,19 @@ test("the admin's setting wins over the feed's, through the next sync, and clear
   const t = await synced();
   const admin = await asAdmin(t);
 
-  await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: "available" });
+  await admin.mutation(api.availability.availability.set, { playerId: SALIBA, availability: "available" });
   await syncWith(t, recordedOpening());
   expect(await heldAvailability(t, SALIBA)).toEqual({ availability: "available", feed: "out", set: "available", setKind: null });
 
-  await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: "doubtful" });
+  await admin.mutation(api.availability.availability.set, { playerId: SALIBA, availability: "doubtful" });
   expect((await heldAvailability(t, SALIBA))?.availability).toBe("doubtful");
 
-  await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: null });
+  await admin.mutation(api.availability.availability.set, { playerId: SALIBA, availability: null });
   expect(await heldAvailability(t, SALIBA)).toEqual({ availability: "out", feed: "out", set: null, setKind: null });
 });
 
 /** What every screen shows of him (S12.8). */
-const flagShown = (t: TestConvex, code: number) => t.run(async (ctx) => flagOf(ctx, await heldPlayerByCode(ctx, code, `no player ${code}`)));
+const flagShown = (t: TestConvex, code: number) => t.run(async (ctx) => flagOf(ctx, await heldPlayerById(ctx, code, `no player ${code}`)));
 
 test.each([
   ["available, with no reason", SAKA, { availability: "available", availabilityReason: null }],
@@ -63,7 +63,7 @@ test("S12.8: the admin's doubtful shows, with the feed's reason where it has one
   const t = await synced();
   const admin = await asAdmin(t);
   const { availabilityReason } = await flagShown(t, SALIBA);
-  for (const code of [SAKA, SALIBA]) await admin.mutation(api.availability.availability.set, { code, availability: "doubtful" });
+  for (const code of [SAKA, SALIBA]) await admin.mutation(api.availability.availability.set, { playerId: code, availability: "doubtful" });
   await syncWith(t, recordedOpening());
 
   expect(await flagShown(t, SAKA)).toEqual({ availability: "doubtful", availabilityReason: null });
@@ -72,13 +72,13 @@ test("S12.8: the admin's doubtful shows, with the feed's reason where it has one
 
 test("S12.8: a man the admin sets available carries no reason, though the feed still has him out", async () => {
   const t = await synced();
-  await (await asAdmin(t)).mutation(api.availability.availability.set, { code: SALIBA, availability: "available" });
+  await (await asAdmin(t)).mutation(api.availability.availability.set, { playerId: SALIBA, availability: "available" });
   expect(await flagShown(t, SALIBA)).toEqual({ availability: "available", availabilityReason: null });
 });
 
 test("the feed's availability moves under the admin's setting, which still wins", async () => {
   const t = await synced();
-  await (await asAdmin(t)).mutation(api.availability.availability.set, { code: SAKA, availability: "doubtful" });
+  await (await asAdmin(t)).mutation(api.availability.availability.set, { playerId: SAKA, availability: "doubtful" });
 
   const injured = recordedOpening();
   clubIn(injured, CLUB_ID.arsenal).sidelined!.push({ id: 1, player_id: SAKA, category: "injury", completed: false });
@@ -90,25 +90,25 @@ test("the feed's availability moves under the admin's setting, which still wins"
 test("the Availability tab lists every player set by hand, by name, with his club, positions, the feed's and the admin's", async () => {
   const t = await synced();
   const admin = await asAdmin(t);
-  await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: "doubtful" });
-  await admin.mutation(api.availability.availability.set, { code: HAALAND, availability: "out" });
+  await admin.mutation(api.availability.availability.set, { playerId: SALIBA, availability: "doubtful" });
+  await admin.mutation(api.availability.availability.set, { playerId: HAALAND, availability: "out" });
 
   const rows = await admin.query(api.availability.availability.setByHand, {});
-  expect(rows.map(({ code, feed, set }) => [code, feed, set])).toEqual([
+  expect(rows.map(({ playerId, feed, set }) => [playerId, feed, set])).toEqual([
     [HAALAND, "available", "out"],
     [SALIBA, "out", "doubtful"],
   ]);
   expect(rows[0]).toMatchObject({ name: "Haaland", clubShortName: "MCI" });
   expect(rows[0].positions).toEqual([]);
-  await admin.mutation(api.positions.playerPositions.setPosition, { code: HAALAND, position: "ST" });
+  await admin.mutation(api.positions.playerPositions.setPosition, { playerId: HAALAND, position: "ST" });
   expect((await admin.query(api.availability.availability.setByHand, {}))[0].positions).toEqual(["ST"]);
-  expect(await admin.query(api.availability.availability.forAdmin, { code: SAKA })).toMatchObject({ code: SAKA, name: "Saka", clubShortName: "ARS", feed: "available", set: null });
+  expect(await admin.query(api.availability.availability.forAdmin, { playerId: SAKA })).toMatchObject({ playerId: SAKA, name: "Saka", clubShortName: "ARS", feed: "available", set: null });
 });
 
 test("the Availability tab says what the feed has keeping a man out, and nothing for one it has fit", async () => {
   const t = await synced();
   const admin = await asAdmin(t);
-  const feedKind = async (code: number) => (await admin.query(api.availability.availability.forAdmin, { code })).feedKind;
+  const feedKind = async (code: number) => (await admin.query(api.availability.availability.forAdmin, { playerId: code })).feedKind;
   expect(await feedKind(SALIBA)).toBe("injury");
   expect(await feedKind(SESSEGNON)).toBe("suspension");
   expect(await feedKind(SAKA)).toBeNull();
@@ -117,7 +117,7 @@ test("the Availability tab says what the feed has keeping a man out, and nothing
 test("clearing a player the admin never set changes nothing", async () => {
   const t = await synced();
 
-  await (await asAdmin(t)).mutation(api.availability.availability.set, { code: HAALAND, availability: null });
+  await (await asAdmin(t)).mutation(api.availability.availability.set, { playerId: HAALAND, availability: null });
 
   expect(await heldAvailability(t, HAALAND)).toEqual({ availability: "available", feed: "available", set: null, setKind: null });
 });
@@ -125,14 +125,14 @@ test("clearing a player the admin never set changes nothing", async () => {
 test("S06.16: the auto team reads a man the admin marks injured or suspended as out, and a kind goes with out alone", async () => {
   const t = await synced();
   const admin = await asAdmin(t);
-  await admin.mutation(api.availability.availability.set, { code: SAKA, availability: "out", sidelineKind: "injury" });
-  await admin.mutation(api.availability.availability.set, { code: HAALAND, availability: "out", sidelineKind: "suspension" });
+  await admin.mutation(api.availability.availability.set, { playerId: SAKA, availability: "out", sidelineKind: "injury" });
+  await admin.mutation(api.availability.availability.set, { playerId: HAALAND, availability: "out", sidelineKind: "suspension" });
 
   expect(await heldAvailability(t, SAKA)).toEqual({ availability: "out", feed: "available", set: "out", setKind: "injury" });
   expect(await heldAvailability(t, HAALAND)).toEqual({ availability: "out", feed: "available", set: "out", setKind: "suspension" });
-  await expect(admin.mutation(api.availability.availability.set, { code: SAKA, availability: "doubtful", sidelineKind: "injury" })).rejects.toThrow("Only a player set out has an injury or suspension");
+  await expect(admin.mutation(api.availability.availability.set, { playerId: SAKA, availability: "doubtful", sidelineKind: "injury" })).rejects.toThrow("Only a player set out has an injury or suspension");
 
-  await admin.mutation(api.availability.availability.set, { code: HAALAND, availability: "doubtful" });
+  await admin.mutation(api.availability.availability.set, { playerId: HAALAND, availability: "doubtful" });
   expect(await heldAvailability(t, HAALAND)).toEqual({ availability: "doubtful", feed: "available", set: "doubtful", setKind: null });
 });
 
@@ -141,13 +141,13 @@ test("a player the site doesn't hold has no availability to read or set", async 
   const admin = await asAdmin(t);
 
   expect(await heldAvailability(t, 1)).toBeNull();
-  await expect(admin.mutation(api.availability.availability.set, { code: 1, availability: "out" })).rejects.toThrow("No player with code 1 is held");
+  await expect(admin.mutation(api.availability.availability.set, { playerId: 1, availability: "out" })).rejects.toThrow("No player with id 1 is held");
 });
 
 test("only the admin sets a player's availability", async () => {
   const t = await synced();
   await asAdmin(t);
 
-  await expectRefused((await actingAs(t, "manager@example.com")).mutation(api.availability.availability.set, { code: SAKA, availability: "out" }), refusals.notAdmin);
+  await expectRefused((await actingAs(t, "manager@example.com")).mutation(api.availability.availability.set, { playerId: SAKA, availability: "out" }), refusals.notAdmin);
   expect((await heldAvailability(t, SAKA))?.set).toBeNull();
 });

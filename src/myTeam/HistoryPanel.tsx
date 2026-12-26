@@ -61,7 +61,7 @@ export function HistoryPanel({ leagueId, teamName, found }: { leagueId: Id<"leag
           ) : shown.length === 0 ? (
             <PanelNote>{noneShownWords}</PanelNote>
           ) : (
-            <HistoryTable leagueId={leagueId} teamName={teamName} transactions={shown} players={new Map(found.players.map((player) => [player.code, player]))} />
+            <HistoryTable leagueId={leagueId} teamName={teamName} transactions={shown} players={new Map(found.players.map((player) => [player.playerId, player]))} />
           )}
           {found.cut && <PanelNote>{transactionsCutWords}</PanelNote>}
         </>

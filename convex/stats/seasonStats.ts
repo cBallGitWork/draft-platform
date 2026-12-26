@@ -5,7 +5,7 @@ import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated
 import { seasonStartYear } from "../shared/time";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../shared/competitions";
-import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
+import { fixtureById, heldFixturesSeason } from "../football/matches/fixtures";
 import { isWhole, SEASON_PLAYERS_MOST, type PlayerMatchRecord } from "./matchRecords";
 import { eachPlayerPage, seasonRowOf } from "./seasonRebuilds";
 import { playerRecords } from "./seasonRecords";
@@ -31,14 +31,14 @@ export type RecordChange = { playerId: number; fixtureId: number; before: Stats 
 /** The season a match falls in, by its kickoff. A record is only filed for a match the sync holds
  *  that has kicked off, so one missing either is bad data. */
 export async function seasonOfMatch(ctx: QueryCtx, fixtureId: number, competition = PREMIER_LEAGUE): Promise<number> {
-  const fixture = await fixtureByCode(ctx, fixtureId, competition);
+  const fixture = await fixtureById(ctx, fixtureId, competition);
   if (fixture === null) throw new Error(`Match ${fixtureId} has records but isn't held`);
   return seasonOfFixture(fixture);
 }
 
 /** The season a held match with records falls in, by its kickoff; one with none is bad data. */
-export function seasonOfFixture({ code, kickoff }: Pick<Doc<"fixtures">, "code" | "kickoff">): number {
-  if (kickoff === null) throw new Error(`Match ${code} has records but no kickoff`);
+export function seasonOfFixture({ fixtureId, kickoff }: Pick<Doc<"fixtures">, "fixtureId" | "kickoff">): number {
+  if (kickoff === null) throw new Error(`Match ${fixtureId} has records but no kickoff`);
   return seasonStartYear(kickoff);
 }
 
@@ -67,7 +67,7 @@ export async function moveSeasonTotals(ctx: MutationCtx, changes: readonly Recor
   await keepScoutingPlayers(ctx, changes.map(({ playerId }) => playerId));
 }
 
-/** Every player's Premier League totals for `season`, by his code. One with none held has nothing counted in it:
+/** Every player's Premier League totals for `season`, by his id. One with none held has nothing counted in it:
  *  a row is only made once he has a stat to count. */
 export async function seasonTotals(ctx: QueryCtx, season: number): Promise<Map<number, Stats>> {
   const rows = await takeAllOrThrow(

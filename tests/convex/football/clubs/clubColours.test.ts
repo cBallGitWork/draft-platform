@@ -58,7 +58,7 @@ describe("a club's colours as held (#838)", () => {
   });
 
   it("reads the admin's colours where he has set them, and white for a club with none held, file or not", () => {
-    const coloursOf = coloursFrom([{ code: NEWCASTLE_CODE, primary: "#000000", secondary: "#FFD700", pattern: "plain" }]);
+    const coloursOf = coloursFrom([{ clubId: NEWCASTLE_CODE, primary: "#000000", secondary: "#FFD700", pattern: "plain" }]);
     expect(coloursOf(NEWCASTLE_CODE)).toEqual({ primary: "#000000", secondary: "#FFD700", pattern: "plain" });
     expect(coloursOf(ARSENAL_CODE)).toEqual(UNSET_COLOURS);
     expect(coloursOf(null)).toEqual(UNSET_COLOURS);

@@ -267,7 +267,7 @@ describe("switching on a page whose address names a league (S16.1)", () => {
     ["Invites", invitesPath, () => screen.findByRole("textbox", { name: emailWord })],
     [
       "a player's card",
-      (leagueId: string) => playerCardPath(leagueId, SAKA.code),
+      (leagueId: string) => playerCardPath(leagueId, SAKA.playerId),
       async () => {
         // Shut until pressed, so a card kept from the old league has no button to press.
         await userEvent.click(await screen.findByRole("button", { name: OVERRIDE_TITLE }));

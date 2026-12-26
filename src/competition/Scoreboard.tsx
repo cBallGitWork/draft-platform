@@ -64,10 +64,10 @@ function Scorers({ club, goals, className }: { club: Club; goals: MatchPageData[
  *  (spec/10, The match page; spec/12, Club colours), inked in whichever of the two inks reads on it.
  *  Its three letters below lg, where a side is too narrow for "Wolverhampton" (#3942). */
 function ScoreboardSide({ club, className }: { club: Club; className: string }) {
-  const { primary } = useClubColours()(club.code);
+  const { primary } = useClubColours()(club.clubId);
   return (
     <div data-club-side={club.shortName} className={`display-face flex items-center justify-start gap-2 px-3 text-title sm:px-5 ${TEXT_INKS[inkOn(primary)]} ${className}`} style={{ backgroundColor: primary }}>
-      <ClubMark code={club.code} size="heading" />
+      <ClubMark clubId={club.clubId} size="heading" />
       <ClubLink club={club} className="text-inherit">
         <ClubName club={club} fullFrom="lg" />
       </ClubLink>

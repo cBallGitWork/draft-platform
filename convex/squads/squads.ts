@@ -5,7 +5,7 @@ import { mutation, query, type QueryCtx } from "../_generated/server";
 import { memberOf, playerOrRefuse, powersIn, refuse, refusals, runnerOf, teamIn, teamsOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
 import { tellShortlisters } from "../scouting/shortlist";
-import { clubByCode, hasLeft, playerByCode, playersNamed } from "../football/clubs/players";
+import { clubById, hasLeft, playerById, playersNamed } from "../football/clubs/players";
 import { MOST_IN_SQUAD } from "../leagues/leagueLimits";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
@@ -17,7 +17,7 @@ import { playerPositionsNow } from "../positions/playerPositions";
 import { areasShort } from "./areaMinimums";
 import { readOnce } from "../shared/readOnce";
 import { joinAnother, joinSquad } from "./joinSquad";
-import { heldOrNot, ownerOf, placeOf, squadOf, unheldCodes } from "./squadPlace";
+import { heldOrNot, ownerOf, placeOf, squadOf, unheldIds } from "./squadPlace";
 import { pickFirstLineupAgain } from "../lineup/lineups";
 import { offWaivers, putOnWaivers } from "../waivers/waiverPlayers";
 import { WAIVER_MS } from "../waivers/waiverLimits";
@@ -142,7 +142,7 @@ export const release = mutation({
   },
 });
 
-const squadPlayer = v.object({ code: v.number(), name: v.string(), clubShortName: v.string(), gone: v.boolean() });
+const squadPlayer = v.object({ playerId: v.number(), name: v.string(), clubShortName: v.string(), gone: v.boolean() });
 
 /** Where a squad stands against the league's squad limits (spec/03): each one it breaks. */
 export const squadWarning = v.union(
@@ -157,7 +157,7 @@ const squadWithWarnings = v.object({
   teamId: v.id("teams"),
   teamName: v.string(),
   players: v.array(squadPlayer),
-  unheld: unheldCodes,
+  unheld: unheldIds,
   /** The most players the league's rules let a squad hold; null with no limit, or no rules. */
   squadMaximum: v.union(v.number(), v.null()),
   warnings: v.array(squadWarning),
@@ -182,7 +182,7 @@ export const squads = query({
     const seesEmails = powersIn(league, email).runs;
     const rules = await rulesInForceNow(ctx, leagueId);
     const { minimumAreasOf } = await playerPositionsNow(ctx, leagueId);
-    const shortNameOf = readOnce(async (clubId: number) => (await clubByCode(ctx, clubId)).shortName);
+    const shortNameOf = readOnce(async (clubId: number) => (await clubById(ctx, clubId)).shortName);
     const squadMaximum = squadMaximumOf(rules);
     const teams = await teamsOf(ctx, leagueId);
     const managerNames = await managerNamesOf(ctx, teams);
@@ -192,7 +192,7 @@ export const squads = query({
         const { held, unheld } = await heldOrNot(ctx, squad);
         const players = await Promise.all(
           held.map(async ({ player }) => ({
-            code: player.code,
+            playerId: player.playerId,
             name: player.name,
             clubShortName: await shortNameOf(player.clubId),
             gone: hasLeft(player),
@@ -224,10 +224,10 @@ export type LimitsBroken = (playerIds: readonly number[]) => Promise<SquadWarnin
 export async function limitsReader(ctx: QueryCtx, leagueId: Id<"leagues">, squad: LeagueRules["squad"] | null): Promise<LimitsBroken> {
   if (squad === null) return async () => [];
   const { minimumAreasOf } = await playerPositionsNow(ctx, leagueId);
-  const shortNameOf = readOnce(async (clubId: number) => (await clubByCode(ctx, clubId)).shortName);
+  const shortNameOf = readOnce(async (clubId: number) => (await clubById(ctx, clubId)).shortName);
   // A player the football sync doesn't hold has no club.
   const clubOf = readOnce(async (code: number) => {
-    const player = await playerByCode(ctx, code);
+    const player = await playerById(ctx, code);
     return player === null ? null : { clubShortName: await shortNameOf(player.clubId) };
   });
   return async (playerIds) => {
@@ -265,7 +265,7 @@ function squadWarnings(
   return warnings;
 }
 
-const foundPlayer = v.object({ code: v.number(), name: v.string(), fullName: v.string(), teamName: v.union(v.string(), v.null()) });
+const foundPlayer = v.object({ playerId: v.number(), name: v.string(), fullName: v.string(), teamName: v.union(v.string(), v.null()) });
 export type FoundPlayer = Infer<typeof foundPlayer>;
 
 /** Players whose name matches, for picking one to assign: each with his team in this league, if
@@ -281,10 +281,10 @@ export const findPlayers = query({
     return Promise.all(
       found.map(async (player) => {
         return {
-          code: player.code,
+          playerId: player.playerId,
           name: player.name,
           fullName: player.fullName,
-          teamName: (await owner(player.code))?.name ?? null,
+          teamName: (await owner(player.playerId))?.name ?? null,
         };
       }),
     );

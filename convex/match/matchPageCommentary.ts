@@ -24,14 +24,14 @@ export async function commentaryOf(
   score: Doc<"matchScores"> | null,
 ): Promise<{ commentary: HeldCommentary; lines: StoredCommentary["lines"] }> {
   try {
-    const row = await heldWithGoalAnswers(ctx, fixture.code);
+    const row = await heldWithGoalAnswers(ctx, fixture.fixtureId);
     if (row === null) return { commentary: { kind: "read", lines: [], delayedFrom: null }, lines: [] };
     const lines =
       set === null
-        ? row.lines.map((line) => ({ key: storedLineKey(fixture.code, line.sourceId), text: line.text, points: null }))
-        : vidiprinter([{ fixtureId: fixture.code, kickoff: fixture.kickoff, lines: row.lines, steps: await thresholdStepsOf(ctx, fixture.code) }], players, set).map(shownLine);
+        ? row.lines.map((line) => ({ key: storedLineKey(fixture.fixtureId, line.sourceId), text: line.text, points: null }))
+        : vidiprinter([{ fixtureId: fixture.fixtureId, kickoff: fixture.kickoff, lines: row.lines, steps: await thresholdStepsOf(ctx, fixture.fixtureId) }], players, set).map(shownLine);
     return { commentary: { kind: "read", lines, delayedFrom: delayedFrom(row, score) }, lines: row.lines };
   } catch (error) {
-    return { commentary: { kind: "unread", reason: logFailure(`Match ${fixture.code}'s commentary can't be read`, error) }, lines: [] };
+    return { commentary: { kind: "unread", reason: logFailure(`Match ${fixture.fixtureId}'s commentary can't be read`, error) }, lines: [] };
   }
 }

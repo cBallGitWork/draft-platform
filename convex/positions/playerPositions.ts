@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { adminOf } from "../shared/leagueAccess";
-import { fixtureByCode } from "../football/matches/fixtures";
+import { fixtureById } from "../football/matches/fixtures";
 import { currentClubs, currentPlayersAt, playersNamed } from "../football/clubs/players";
 import { EVERY_LEAGUE, howPositionsCount, type HowPositionsCount, type PositionsFor } from "./positionSettings";
 import { positionsFromStarts, positionsOf, startsByPosition, type WorkedOutPositions } from "./positions";
@@ -23,7 +23,7 @@ import { lineFrom, type LineNow } from "./lines";
 
 type Row = Doc<"playerPositions">;
 /** What a row holds about a player, without what identifies it. */
-type RowFields = Omit<Row, "_id" | "_creationTime" | "code">;
+type RowFields = Omit<Row, "_id" | "_creationTime" | "playerId">;
 
 /** A player's row before any feed or the admin has written to it. */
 const EMPTY_ROW: RowFields = { starts: [], approved: [], set: [], removed: [] };
@@ -56,13 +56,13 @@ export type PlayerForAdmin = Infer<typeof playerForAdmin>;
 /** His positions, worked out now, and what they come from, for the admin's panel on him; a player
  *  no feed has named yet has none. */
 export const ofPlayer = query({
-  args: { code: v.number() },
+  args: { playerId: v.number() },
   returns: playerForAdmin,
-  handler: async (ctx, { code }): Promise<PlayerForAdmin> => {
+  handler: async (ctx, { playerId }): Promise<PlayerForAdmin> => {
     await adminOf(ctx);
-    const row = (await findRow(ctx, code)) ?? EMPTY_ROW;
+    const row = (await findRow(ctx, playerId)) ?? EMPTY_ROW;
     const starts = startsByPosition(row.starts).map(async ({ position: startedAt, starts: count, newest }) => {
-      const fixture = await fixtureByCode(ctx, newest.fixtureId);
+      const fixture = await fixtureById(ctx, newest.fixtureId);
       return { position: startedAt, starts: count, last: { kickoff: newest.kickoff, gameweek: fixture?.gameweek ?? null } };
     });
     return {
@@ -91,13 +91,13 @@ export function positionListFrom(row: RowFields, how: HowPositionsCount): Positi
 
 /** Approves the positions his starts have waiting in the queue, and his label as it stands. */
 export const approvePlayer = mutation({
-  args: { code: v.number() },
+  args: { playerId: v.number() },
   returns: v.null(),
-  handler: async (ctx, { code }) => {
+  handler: async (ctx, { playerId }) => {
     await adminOf(ctx);
-    await approve(ctx, await heldRow(ctx, code));
+    await approve(ctx, await heldRow(ctx, playerId));
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
-    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerIds: [code] });
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerIds: [playerId] });
     return null;
   },
 });
@@ -110,7 +110,7 @@ export const approveClub = mutation({
   handler: async (ctx, { clubId }): Promise<number> => {
     await adminOf(ctx);
     const players = await currentPlayersAt(ctx, clubId);
-    for (const player of players) await approve(ctx, await heldRow(ctx, player.code));
+    for (const player of players) await approve(ctx, await heldRow(ctx, player.playerId));
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
     await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMoved, { cursor: null });
     return players.length;
@@ -119,34 +119,34 @@ export const approveClub = mutation({
 
 /** Gives him `position` until the admin removes it: support striker is set this way (spec/06). */
 export const setPosition = mutation({
-  args: { code: v.number(), position },
+  args: { playerId: v.number(), position },
   returns: v.null(),
-  handler: async (ctx, { code, position: given }) => {
+  handler: async (ctx, { playerId, position: given }) => {
     await adminOf(ctx);
-    const row = await heldRow(ctx, code);
+    const row = await heldRow(ctx, playerId);
     await patchRow(ctx, row, { set: withOne(row.set, given), removed: withoutOne(row.removed, given) });
-    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerIds: [code] });
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerIds: [playerId] });
     return null;
   },
 });
 
 /** Takes `position` from him, wherever it came from, and keeps it off through every recount. */
 export const removePosition = mutation({
-  args: { code: v.number(), position },
+  args: { playerId: v.number(), position },
   returns: v.null(),
-  handler: async (ctx, { code, position: taken }) => {
+  handler: async (ctx, { playerId, position: taken }) => {
     await adminOf(ctx);
-    const row = await heldRow(ctx, code);
-    await ctx.runMutation(internal.positions.positionWarnings.warnOfAdminRemovalNow, { code, position: taken });
+    const row = await heldRow(ctx, playerId);
+    await ctx.runMutation(internal.positions.positionWarnings.warnOfAdminRemovalNow, { playerId, position: taken });
     await patchRow(ctx, row, { set: withoutOne(row.set, taken), removed: withOne(row.removed, taken) });
     await ctx.runMutation(internal.positions.positionWarnings.warnEveryLeagueSoon, {});
-    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerIds: [code] });
+    await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerIds: [playerId] });
     return null;
   },
 });
 
 /** A player as the dashboard names him (spec/06): his full name for the links it gives. */
-const queuedPlayer = { code: v.number(), name: v.string(), fullName: v.string(), clubId: v.number() };
+const queuedPlayer = { playerId: v.number(), name: v.string(), fullName: v.string(), clubId: v.number() };
 
 /** A player in the queue, with the positions he has now. */
 const waitingPlayer = { ...queuedPlayer, positions: v.array(position) };
@@ -161,7 +161,7 @@ const positionsQueue = v.object({
   removed: v.array(v.object({ ...waitingPlayer, position })),
   /** The clubs, by name, for approving one whole and setting its colours (spec/15): null for a club
    *  with none held, which waits in the queue (#838). */
-  clubs: v.array(v.object({ code: v.number(), name: v.string(), colours: v.union(clubColoursRecord, v.null()) })),
+  clubs: v.array(v.object({ clubId: v.number(), name: v.string(), colours: v.union(clubColoursRecord, v.null()) })),
   approveMode,
   thresholds: changeThresholds,
 });
@@ -186,12 +186,12 @@ export const queue = query({
     const flagged = [];
     const removed = [];
     const currentClubsHeld = await currentClubs(ctx);
-    const currentPlayers = (await Promise.all(currentClubsHeld.map((club) => currentPlayersAt(ctx, club.code)))).flat();
+    const currentPlayers = (await Promise.all(currentClubsHeld.map((club) => currentPlayersAt(ctx, club.clubId)))).flat();
     for (const player of currentPlayers) {
-      const row = (await findRow(ctx, player.code)) ?? EMPTY_ROW;
+      const row = (await findRow(ctx, player.playerId)) ?? EMPTY_ROW;
       const positionsNow = positionsFrom(row, how);
       const who = {
-        code: player.code,
+        playerId: player.playerId,
         name: player.name,
         fullName: player.fullName,
         clubId: player.clubId,
@@ -215,9 +215,9 @@ export const queue = query({
       for (const lost of positionsNow.removed) removed.push({ ...who, position: lost });
     }
     const byName = (one: { name: string }, other: { name: string }) => one.name.localeCompare(other.name);
-    const colours = new Map((await heldColours(ctx)).map(({ code, ...held }) => [code, held]));
+    const colours = new Map((await heldColours(ctx)).map(({ clubId, ...held }) => [clubId, held]));
     const clubs = currentClubsHeld
-      .map(({ code, name }) => ({ code, name, colours: colours.get(code) ?? null }))
+      .map(({ clubId, name }) => ({ clubId, name, colours: colours.get(clubId) ?? null }))
       .sort(byName);
     return {
       newSignings: newSignings.sort(byName),
@@ -253,9 +253,9 @@ export const find = query({
     const found = await playersNamed(ctx, text);
     return Promise.all(
       found.map(async (player) => {
-        const row = (await findRow(ctx, player.code)) ?? EMPTY_ROW;
+        const row = (await findRow(ctx, player.playerId)) ?? EMPTY_ROW;
         return {
-          code: player.code,
+          playerId: player.playerId,
           name: player.name,
           fullName: player.fullName,
           clubId: player.clubId,
@@ -267,10 +267,10 @@ export const find = query({
   },
 });
 
-/** A player's positions now, by his code. */
+/** A player's positions now, by his id. */
 export type PositionsNow = (code: number) => Promise<Position[]>;
 
-/** The areas whose squad minimums a player can fill now, by his code (areaMinimums.ts's
+/** The areas whose squad minimums a player can fill now, by his id (areaMinimums.ts's
  *  `minimumAreas`): `positionsThen` counts him at positions he had before (a drafted player's,
  *  #1484) in place of his positions now; one who had none then counts as he stands now. */
 export type MinimumAreasNow = (code: number, positionsThen?: readonly Position[]) => Promise<Area[]>;
@@ -313,13 +313,13 @@ export async function workedOutNow(ctx: QueryCtx, code: number, how: HowPosition
 export async function heldRow(ctx: MutationCtx, code: number): Promise<Row> {
   const row = await findRow(ctx, code);
   if (row !== null) return row;
-  const id = await ctx.db.insert("playerPositions", { code, ...EMPTY_ROW });
+  const id = await ctx.db.insert("playerPositions", { playerId: code, ...EMPTY_ROW });
   await keepScoutingPlayer(ctx, code);
   return (await ctx.db.get("playerPositions", id))!;
 }
 
 export function findRow(ctx: QueryCtx, code: number): Promise<Row | null> {
-  return ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique();
+  return ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique();
 }
 
 /** Adds the positions waiting in the admin's queue to what he approved before, and confirms his
@@ -335,7 +335,7 @@ async function approve(ctx: MutationCtx, row: Row): Promise<void> {
  *  write to a positions row is made here. */
 export async function patchRow(ctx: MutationCtx, row: Row, fields: Partial<RowFields>): Promise<void> {
   await ctx.db.patch("playerPositions", row._id, fields);
-  await keepScoutingPlayer(ctx, row.code);
+  await keepScoutingPlayer(ctx, row.playerId);
 }
 
 function withOne(positions: Position[], added: Position): Position[] {

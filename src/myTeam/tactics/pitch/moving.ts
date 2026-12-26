@@ -25,7 +25,7 @@ export type Moving = {
   onDragEnd(): void;
 };
 
-/** Every drag carries the player's code, as some browsers start no drag without data. */
+/** Every drag carries the player's id, as some browsers start no drag without data. */
 export function startDrag(event: DragEvent, playerId: number, moving: Moving) {
   event.dataTransfer.setData("text/plain", String(playerId));
   event.dataTransfer.effectAllowed = "move";

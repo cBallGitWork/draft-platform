@@ -3,7 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import { delayedFrom, earliestDelay } from "../football/matches/matchCommentary";
 import { heldWithGoalAnswers } from "../football/matches/movedGoalLines";
 import { scoreOf } from "../football/matches/matchScores";
-import { playerByCode, unheldPlayerWords, type PlayerId } from "../football/clubs/players";
+import { playerById, unheldPlayerWords, type PlayerId } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import type { GameweekTeams } from "../gameweekScorer/gameweekScores";
 import type { HeldMatch } from "../gameweekScorer/heldMatches";
@@ -32,7 +32,7 @@ export interface CommentaryReads {
 
 /** Each man and each match's score, each read once however many lines ask. */
 export function commentaryReads(ctx: QueryCtx): CommentaryReads {
-  const player = readOnce((playerId: PlayerId) => playerByCode(ctx, playerId));
+  const player = readOnce((playerId: PlayerId) => playerById(ctx, playerId));
   return {
     player,
     name: (playerId) => player(playerId).then((held) => held?.name ?? unheldPlayerWords(playerId)),
@@ -91,22 +91,22 @@ export async function commentaryByMatch(
     for (const slot of [...scored.team.starters, ...scored.team.bench]) {
       if (countingOnly && !slot.counts) continue;
       const his = scored.matchesOf.get(slot.playerId) ?? [];
-      for (const match of his) matches.set(match.fixture.code, match);
+      for (const match of his) matches.set(match.fixture.fixtureId, match);
       players.set(slot.playerId, lineupMan(await reads.name(slot.playerId), slot, his, scored));
       const shown = slot.counts ? scoredByMatch(slot, his).flatMap(({ match, counted }) => (counted ? [match] : [])) : his;
-      counts.set(slot.playerId, new Set(shown.map((match) => match.fixture.code)));
+      counts.set(slot.playerId, new Set(shown.map((match) => match.fixture.fixtureId)));
     }
   }
   const held = await Promise.all(
     [...matches.values()].map(async ({ fixture }) => ({
       fixture,
-      row: await heldWithGoalAnswers(ctx, fixture.code),
-      score: await reads.score(fixture.code),
-      steps: await thresholdStepsOf(ctx, fixture.code),
+      row: await heldWithGoalAnswers(ctx, fixture.fixtureId),
+      score: await reads.score(fixture.fixtureId),
+      steps: await thresholdStepsOf(ctx, fixture.fixtureId),
     })),
   );
   const read: VidiprinterMatch[] = held.flatMap(({ fixture, row, steps }) =>
-    row === null ? [] : [{ fixtureId: fixture.code, kickoff: fixture.kickoff, lines: row.lines, steps }],
+    row === null ? [] : [{ fixtureId: fixture.fixtureId, kickoff: fixture.kickoff, lines: row.lines, steps }],
   );
   const lines = vidiprinter(read, players, inGameweek.set).map((line) => ({
     ...shownLine(line),
@@ -118,7 +118,7 @@ export async function commentaryByMatch(
     }),
     columns: counting.map((counts) => columnOf(line, counts)),
   }));
-  return { lines, delays: held.map(({ fixture, row, score }) => ({ fixtureId: fixture.code, delayedFrom: row === null ? null : delayedFrom(row, score) })) };
+  return { lines, delays: held.map(({ fixture, row, score }) => ({ fixtureId: fixture.fixtureId, delayedFrom: row === null ? null : delayedFrom(row, score) })) };
 }
 
 /** A lineup's man as his lines are priced, on the matchup and the match page (match/matchPage.ts),

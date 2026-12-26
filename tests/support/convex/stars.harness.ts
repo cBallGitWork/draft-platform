@@ -8,7 +8,7 @@ import { HOUR_MS } from "../../../convex/shared/time";
 import { ARSENAL, CHELSEA, completeRecord, insertClubs, insertPlayers, type HeldPlayer } from "./footballRows.harness";
 import { everyJobRuns, type TestConvex } from "./test.harness";
 
-const striker = (code: number, name: string): HeldPlayer => ({ code, name, fullName: name, clubId: ARSENAL.code, positions: ["ST"] });
+const striker = (code: number, name: string): HeldPlayer => ({ playerId: code, name, fullName: name, clubId: ARSENAL.clubId, positions: ["ST"] });
 
 /** Under the first scoring a striker gets 2 for 60 minutes or more, 1 for fewer, and 4 a goal. */
 export const SCORER = striker(1101, "Scorer"); // 2 goals a match: 10 a match
@@ -17,7 +17,7 @@ export const BLANK = striker(1103, "Blank"); // 90 minutes, no goal: 2
 export const CAMEO = striker(1104, "Cameo"); // ten minutes off the bench: 1
 export const NEWCOMER = striker(1105, "Newcomer"); // two matches only: "?"
 export const UNUSED = striker(1106, "Unused"); // on the bench, never on: "—"
-export const STOPPER: HeldPlayer = { code: 1107, name: "Stopper", fullName: "Stopper", clubId: ARSENAL.code, positions: ["CB"] };
+export const STOPPER: HeldPlayer = { playerId: 1107, name: "Stopper", fullName: "Stopper", clubId: ARSENAL.clubId, positions: ["CB"] };
 const STARS_PLAYERS = [SCORER, STEADY, BLANK, CAMEO, NEWCOMER, UNUSED, STOPPER];
 
 /** Each held match: its code, and its kickoff an hour apart, the oldest first. */
@@ -27,7 +27,7 @@ const kickoffOf = (index: number) => FIRST_KICKOFF + index * HOUR_MS;
 
 /** A held match between the two clubs, kicked off `index` hours after the first. */
 export const insertMatch = (ctx: MutationCtx, code: number, index: number) =>
-  ctx.db.insert("fixtures", { code, gameweek: 1, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff: kickoffOf(index) });
+  ctx.db.insert("fixtures", { fixtureId: code, gameweek: 1, homeClubId: ARSENAL.clubId, awayClubId: CHELSEA.clubId, kickoff: kickoffOf(index) });
 
 /** His final record of a match. */
 export const lockedRecord = (playerId: number, fixtureId: number, stats: Record<string, number>, parts: Parameters<typeof completeRecord>[3] = {}) => ({
@@ -43,14 +43,14 @@ export async function holdStarsPlayers(t: TestConvex): Promise<void> {
     for (const [index, fixtureId] of MATCHES.entries()) {
       await insertMatch(ctx, fixtureId, index);
       const records = [
-        lockedRecord(SCORER.code, fixtureId, { minutes: 90, goals_scored: 2 }),
-        lockedRecord(STEADY.code, fixtureId, { minutes: 90, goals_scored: 1 }),
-        lockedRecord(BLANK.code, fixtureId, { minutes: 90 }),
-        lockedRecord(CAMEO.code, fixtureId, { minutes: 10 }, { started: false }),
-        lockedRecord(STOPPER.code, fixtureId, { minutes: 90 }),
+        lockedRecord(SCORER.playerId, fixtureId, { minutes: 90, goals_scored: 2 }),
+        lockedRecord(STEADY.playerId, fixtureId, { minutes: 90, goals_scored: 1 }),
+        lockedRecord(BLANK.playerId, fixtureId, { minutes: 90 }),
+        lockedRecord(CAMEO.playerId, fixtureId, { minutes: 10 }, { started: false }),
+        lockedRecord(STOPPER.playerId, fixtureId, { minutes: 90 }),
       ];
-      if (index < 2) records.push(lockedRecord(NEWCOMER.code, fixtureId, { minutes: 90 }));
-      if (index === 0) records.push(lockedRecord(UNUSED.code, fixtureId, {}, { started: false, played: false }));
+      if (index < 2) records.push(lockedRecord(NEWCOMER.playerId, fixtureId, { minutes: 90 }));
+      if (index === 0) records.push(lockedRecord(UNUSED.playerId, fixtureId, {}, { started: false, played: false }));
       for (const record of records) await ctx.db.insert("playerMatchStats", record);
     }
   });

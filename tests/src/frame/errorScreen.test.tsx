@@ -196,7 +196,7 @@ const runner = managerIn(commissioned);
 type Failing = { setUp?: (error: unknown) => AppSetUp; fail?: (app: App, error: unknown) => void; ask?: () => Promise<void> };
 
 /** One player waiting for the admin, whose panel opens. */
-const ONE_WAITING = { ...EMPTY_QUEUE, unplaced: [{ code: 9, name: "Okafor", fullName: "Chidi Okafor", clubId: 4, positions: [] }] };
+const ONE_WAITING = { ...EMPTY_QUEUE, unplaced: [{ playerId: 9, name: "Okafor", fullName: "Chidi Okafor", clubId: 4, positions: [] }] };
 
 /** Types a name into the search box named `label`, which reads the players found. */
 const searchIn = (label: string) => async () => userEvent.type(await screen.findByRole("searchbox", { name: label }), "Saka");

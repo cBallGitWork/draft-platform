@@ -37,8 +37,8 @@ describe.each(["notStarted", "live"] as const)("with the draft %s", (state) => {
     await w.onWaivers([PALMER]);
     await expectRefused(w.claim(BOB, PALMER), claimRefusals.notDrafted, "the claim");
 
-    expect(await w.squadCodes(w.bobsTeam)).toEqual([]);
-    expect(await w.squadCodes(w.annsTeam)).toContain(ANNS_FIRST_DROP);
+    expect(await w.squadIds(w.bobsTeam)).toEqual([]);
+    expect(await w.squadIds(w.annsTeam)).toContain(ANNS_FIRST_DROP);
   });
 
   test("a waiver run is skipped: nobody on waivers moves, and the window stays shut", async () => {
@@ -54,14 +54,14 @@ describe.each(["notStarted", "live"] as const)("with the draft %s", (state) => {
 test("once the draft is over, a free agent can be picked up", async () => {
   await w.runWaivers();
   await pickUp(BOB, SAKA);
-  expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+  expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
 });
 
 test("a free agent pickup before the draft is refused, so the draft still starts", async () => {
   const { t, leagueId } = await freshLeague({ managers: MANAGERS.slice(0, 3), maxTeams: 5 });
   await holdPlayers(t, [9100]);
 
-  await expect((await actingAs(t, MANAGERS[0])).mutation(api.waivers.freeAgents.pickUp, { leagueId, playerId: 9100, dropCode: null })).rejects.toThrow(
+  await expect((await actingAs(t, MANAGERS[0])).mutation(api.waivers.freeAgents.pickUp, { leagueId, playerId: 9100, dropPlayerId: null })).rejects.toThrow(
     pickUpRefusals.notDrafted,
   );
   await (await actingAs(t, COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });

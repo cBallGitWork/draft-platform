@@ -23,7 +23,7 @@ import { mcCowanSent, SCOTTISH } from "../../support/convex/sportmonks.harness";
 import { clockRunsTo, everyRow, pendingJobs, type TestConvex } from "../../support/convex/test.harness";
 import { SM, sportmonksLiveRead } from "../../support/recorded/sportmonks.payloads";
 
-const OLD_FIRM = { code: SM.oldFirm, gameweek: 1, homeClubId: SM.celtic, awayClubId: SM.rangers, kickoff: KICKOFF + HOUR_MS };
+const OLD_FIRM = { fixtureId: SM.oldFirm, gameweek: 1, homeClubId: SM.celtic, awayClubId: SM.rangers, kickoff: KICKOFF + HOUR_MS };
 /** The recorded read, 67 minutes in, and the first at full time. */
 const LIVE_READ = OLD_FIRM.kickoff + 82 * MINUTE_MS;
 const FULL_TIME = OLD_FIRM.kickoff + 2 * HOUR_MS;
@@ -72,7 +72,7 @@ const stateHeld = () => t.run(async (ctx) => (await ctx.db.query("matchStatsStat
 
 describe("a match outside the Premier League (S20.39)", () => {
   /** Saka in the Old Firm's records too, as a man who plays in both competitions. */
-  const withSaka = (records: PlayerMatchRecord[]) => [...records, { ...records[0], playerId: SAKA.code, clubId: SM.celtic }];
+  const withSaka = (records: PlayerMatchRecord[]) => [...records, { ...records[0], playerId: SAKA.playerId, clubId: SM.celtic }];
   /** The tables a match's own rows are in. */
   const ITS_OWN = ["playerMatchStats", "matchStatsStatus", "liveMatchPrints", "livePointsDelays"];
   const others = async () => Object.fromEntries(Object.entries(await everyRow(t)).filter(([table]) => !ITS_OWN.includes(table)));
@@ -81,7 +81,7 @@ describe("a match outside the Premier League (S20.39)", () => {
     // A league's live scores are held, which a Premier League match's write would ask for again.
     await t.run(async (ctx) => {
       const league = (await ctx.db.query("leagues").first())!;
-      await ctx.db.insert("liveScores", { leagueId: league._id, gameweek: 1, teamIds: [], fixtureIds: [GW1.code], teams: { kind: "unscored", reason: "none" }, vidiprinter: { kind: "unread", reason: "none" } });
+      await ctx.db.insert("liveScores", { leagueId: league._id, gameweek: 1, teamIds: [], fixtureIds: [GW1.fixtureId], teams: { kind: "unscored", reason: "none" }, vidiprinter: { kind: "unread", reason: "none" } });
     });
     const before = await others();
     const jobsBefore = (await pendingJobs(t)).length;
@@ -94,7 +94,7 @@ describe("a match outside the Premier League (S20.39)", () => {
 
     expect(await stateHeld()).toBe("locked");
     expect([...(await rowsHeld()).values()].map(({ playerId, clubId, competition, season, state }) => [playerId, clubId, competition, season, state])).toEqual([
-      [SAKA.code, SM.celtic, SCOTTISH, seasonStartYear(OLD_FIRM.kickoff), "locked"],
+      [SAKA.playerId, SM.celtic, SCOTTISH, seasonStartYear(OLD_FIRM.kickoff), "locked"],
       ...[[SM.schmeichel, SM.celtic], [SM.kyogo, SM.celtic], [SM.mcCowan, SM.celtic], [SM.tavernier, SM.rangers]].toSorted(([a], [b]) => a - b).map(([man, club]) => [man, club, SCOTTISH, seasonStartYear(OLD_FIRM.kickoff), "locked"]),
     ]);
     expect(await others()).toEqual(before);
@@ -125,13 +125,13 @@ describe("a match outside the Premier League (S20.39)", () => {
     await clockRunsTo(t, Date.now() + MINUTE_MS);
 
     const { playerSeasonStats, playerSeasonPoints } = await everyRow(t);
-    const his = (rows: unknown[]) => (rows as { playerId: number; season: number; stats?: unknown }[]).filter((row) => row.playerId === SAKA.code && row.season === seasonStartYear(KICKOFF));
+    const his = (rows: unknown[]) => (rows as { playerId: number; season: number; stats?: unknown }[]).filter((row) => row.playerId === SAKA.playerId && row.season === seasonStartYear(KICKOFF));
     expect(his(playerSeasonStats).map(({ stats }) => stats)).toEqual([addStats(SAKA_GW1, SAKA_GW2)]);
     expect(his(playerSeasonPoints)).toHaveLength(1);
   });
 
   test("newer Scottish matches never hide the Premier League match that starts a missing totals rebuild", async () => {
-    await holdStatus(t, GW1.code, GW1.kickoff, "complete");
+    await holdStatus(t, GW1.fixtureId, GW1.kickoff, "complete");
     for (const code of [SM.oldFirm, SM.rangersHearts]) {
       await t.run((ctx) => ctx.db.insert("matchStatsStatus", { fixtureId: code, competition: SCOTTISH, state: "complete", fullTimeAt: GW1.kickoff + HOUR_MS, lastReadAt: GW1.kickoff + HOUR_MS }));
     }
@@ -275,7 +275,7 @@ test.each([
 
 test("a Premier League bench man booked, then dropped from the sheet, takes his booking off his season (S07.4)", async () => {
   await t.run(async (ctx) => {
-    const match = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique())!;
+    const match = (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM.oldFirm)).unique())!;
     await ctx.db.patch("fixtures", match._id, { competition: PREMIER_LEAGUE });
   });
   const booked = fullTime(noSubs).map((record) => (record.playerId === SM.mcCowan ? { ...record, stats: { yellow_cards: 1 } } : record));

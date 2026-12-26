@@ -49,15 +49,15 @@ import { AREA_WORDS, noneFoundWords } from "../../../src/shared/words";
 import { dayWords } from "../../../src/shared/when/words";
 import { refusals } from "../../../convex/shared/leagueAccess";
 
-const ARSENAL_CLUB = { code: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" as const } };
-const NEWCASTLE_CLUB = { code: 4, name: "Newcastle", colours: { primary: "#241F20", secondary: "#FFFFFF", pattern: "stripes" as const } };
-const LEEDS = { code: 7, name: "Leeds", colours: { primary: "#FFFFFF", secondary: "#1D428A", pattern: "plain" as const } };
-const STEUR = { code: 1, name: "Steur", fullName: "Jacob Steur", clubId: NEWCASTLE_CLUB.code };
-const BARNES = { code: 2, name: "Barnes", fullName: "Harvey Barnes", clubId: NEWCASTLE_CLUB.code };
-const WOLTEMADE = { code: 3, name: "Woltemade", fullName: "Nick Woltemade", clubId: NEWCASTLE_CLUB.code };
-const GORDON = { code: 5, name: "Gordon", fullName: "Anthony Gordon", clubId: NEWCASTLE_CLUB.code };
-const NOT_WAITING = { code: 6, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL_CLUB.code };
-const OKAFOR = { code: 9, name: "Okafor", fullName: "Chidi Okafor", clubId: NEWCASTLE_CLUB.code };
+const ARSENAL_CLUB = { clubId: 3, name: "Arsenal", colours: { primary: "#E50107", secondary: "#FFFFFF", pattern: "plain" as const } };
+const NEWCASTLE_CLUB = { clubId: 4, name: "Newcastle", colours: { primary: "#241F20", secondary: "#FFFFFF", pattern: "stripes" as const } };
+const LEEDS = { clubId: 7, name: "Leeds", colours: { primary: "#FFFFFF", secondary: "#1D428A", pattern: "plain" as const } };
+const STEUR = { playerId: 1, name: "Steur", fullName: "Jacob Steur", clubId: NEWCASTLE_CLUB.clubId };
+const BARNES = { playerId: 2, name: "Barnes", fullName: "Harvey Barnes", clubId: NEWCASTLE_CLUB.clubId };
+const WOLTEMADE = { playerId: 3, name: "Woltemade", fullName: "Nick Woltemade", clubId: NEWCASTLE_CLUB.clubId };
+const GORDON = { playerId: 5, name: "Gordon", fullName: "Anthony Gordon", clubId: NEWCASTLE_CLUB.clubId };
+const NOT_WAITING = { playerId: 6, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL_CLUB.clubId };
+const OKAFOR = { playerId: 9, name: "Okafor", fullName: "Chidi Okafor", clubId: NEWCASTLE_CLUB.clubId };
 const LABEL = "Centre Central Midfielder";
 const THRESHOLDS = { flagAfter: 3, removeAfter: 6 };
 const PROPOSED = [{ position: "ST" as const, starts: 4 }];
@@ -75,8 +75,8 @@ const DATA = {
   },
   found: [{ ...NOT_WAITING, positions: [{ position: "W", source: "starts", confirmed: true, flaggedElsewhere: null }], unplacedArea: null }],
   panels: {
-    [STEUR.code]: { label: LABEL, positions: [{ position: "CM", source: "label", confirmed: false, flaggedElsewhere: null }] },
-    [BARNES.code]: {
+    [STEUR.playerId]: { label: LABEL, positions: [{ position: "CM", source: "label", confirmed: false, flaggedElsewhere: null }] },
+    [BARNES.playerId]: {
       positions: [{ position: "W", source: "starts", confirmed: true, flaggedElsewhere: null }],
       proposals: ["ST"],
       starts: [
@@ -84,14 +84,14 @@ const DATA = {
         { position: "ST", starts: 4, last: { kickoff: Date.UTC(2020, 4, 5, 12), gameweek: 30 } },
       ],
     },
-    [WOLTEMADE.code]: {
+    [WOLTEMADE.playerId]: {
       positions: [
         { position: "ST", source: "starts", confirmed: true, flaggedElsewhere: 4 },
         { position: "CAM", source: "label", confirmed: false, flaggedElsewhere: null },
       ],
     },
-    [GORDON.code]: { positions: [{ position: "CM", source: "admin", confirmed: true, flaggedElsewhere: null }], removed: ["W"] },
-    [NOT_WAITING.code]: { positions: [{ position: "W", source: "starts", confirmed: true, flaggedElsewhere: null }] },
+    [GORDON.playerId]: { positions: [{ position: "CM", source: "admin", confirmed: true, flaggedElsewhere: null }], removed: ["W"] },
+    [NOT_WAITING.playerId]: { positions: [{ position: "W", source: "starts", confirmed: true, flaggedElsewhere: null }] },
   },
 } satisfies AdminData;
 const openDashboard = (data: AdminData = DATA) => openApp(ADMIN_PATH, admin, { admin: data });
@@ -117,7 +117,7 @@ describe("the tabs", () => {
   const tabs = async () => within(await screen.findByRole("navigation", { name: adminTabsLabel }));
 
   it("#2271: count what waits on Positions and on Clubs, and say nothing on a tab with nothing", async () => {
-    openDashboard({ queue: { ...DATA.queue, clubs: [ARSENAL_CLUB, { code: 999, name: "Wrexham", colours: null }] } });
+    openDashboard({ queue: { ...DATA.queue, clubs: [ARSENAL_CLUB, { clubId: 999, name: "Wrexham", colours: null }] } });
     const nav = await tabs();
     expect(nav.getByRole("link", { name: tabWaitingLabel(positionsTabWords, 5) })).toBeTruthy();
     expect(nav.getByRole("link", { name: tabWaitingLabel(clubsTabWords, 1) })).toBeTruthy();
@@ -191,7 +191,7 @@ describe("a player's panel", () => {
     expect(links[0].getAttribute("href")).toContain(encodeURIComponent("site:transfermarkt.co.uk Jacob Steur"));
 
     await userEvent.click(steur.getByRole("button", { name: confirmLabelWords }));
-    expect(app.admin.approvePlayer).toHaveBeenCalledExactlyOnceWith(STEUR.code);
+    expect(app.admin.approvePlayer).toHaveBeenCalledExactlyOnceWith(STEUR.playerId);
   });
 
   it("one whose starts wait shows them, a last one from another season by its day, and Approve approves him", async () => {
@@ -204,7 +204,7 @@ describe("a player's panel", () => {
       "STfrom his startsProposed",
     ]);
     await userEvent.click(barnes.getByRole("button", { name: approveStartsWords(BARNES.name) }));
-    expect(app.admin.approvePlayer).toHaveBeenCalledExactlyOnceWith(BARNES.code);
+    expect(app.admin.approvePlayer).toHaveBeenCalledExactlyOnceWith(BARNES.playerId);
   });
 
   it("shows each position, where it came from, and whether it's flagged or unconfirmed; Keep sets the flagged one", async () => {
@@ -215,26 +215,26 @@ describe("a player's panel", () => {
       "AMfrom his labelUnconfirmed✕",
     ]);
     await userEvent.click(woltemade.getByRole("button", { name: keepWords("ST") }));
-    expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.code, "ST");
+    expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.playerId, "ST");
   });
 
   it("Keep gives a removed position back", async () => {
     const app = openDashboard();
     await userEvent.click((await openPlayer(GORDON)).getByRole("button", { name: keepWords("W") }));
-    expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(GORDON.code, "W");
+    expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(GORDON.playerId, "W");
   });
 
   it("removes a position, and sets one he hasn't got, SS among them", async () => {
     const app = openDashboard();
     const woltemade = await openPlayer(WOLTEMADE);
     await userEvent.click(woltemade.getByRole("button", { name: removeLabel("CAM", WOLTEMADE.name) }));
-    expect(app.admin.removePosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.code, "CAM");
+    expect(app.admin.removePosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.playerId, "CAM");
 
     const give = woltemade.getByRole("combobox", { name: giveLabel });
     expect(within(give).queryByRole("option", { name: "ST" })).toBeNull();
     await userEvent.selectOptions(give, "SS");
     await userEvent.click(woltemade.getByRole("button", { name: setPositionLabel }));
-    expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.code, "SS");
+    expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.playerId, "SS");
     expect(woltemade.queryByRole("combobox", { name: areaLabel })).toBeNull();
   });
 
@@ -245,11 +245,11 @@ describe("a player's panel", () => {
     expect(within(give).queryByRole("option", { name: "CDM" })).toBeNull();
     await userEvent.selectOptions(give, within(give).getByRole("option", { name: "DM" }));
     await userEvent.click(woltemade.getByRole("button", { name: setPositionLabel }));
-    expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.code, "CDM");
+    expect(app.admin.setPosition).toHaveBeenCalledExactlyOnceWith(WOLTEMADE.playerId, "CDM");
   });
 
   it("#911: sets the area a player no feed has placed counts towards, and clears it", async () => {
-    const app = openDashboard({ ...DATA, panels: { [OKAFOR.code]: { unplacedArea: "defence" } } });
+    const app = openDashboard({ ...DATA, panels: { [OKAFOR.playerId]: { unplacedArea: "defence" } } });
     const okafor = await openPlayer(OKAFOR);
     const area = okafor.getByRole("combobox", { name: areaLabel });
     expect((area as HTMLSelectElement).value).toBe("defence");
@@ -258,8 +258,8 @@ describe("a player's panel", () => {
       await userEvent.click(okafor.getByRole("button", { name: setAreaLabel }));
     }
     expect(app.admin.setUnplacedArea.mock.calls).toEqual([
-      [OKAFOR.code, "midfield"],
-      [OKAFOR.code, null],
+      [OKAFOR.playerId, "midfield"],
+      [OKAFOR.playerId, null],
     ]);
   });
 
@@ -279,7 +279,7 @@ describe("approving a club", () => {
     expect([...menu.options].map((option) => option.textContent)).toEqual([clubWaitingWords(NEWCASTLE_CLUB.name, 2), clubWaitingWords(ARSENAL_CLUB.name, 0)]);
     await userEvent.selectOptions(menu, ARSENAL_CLUB.name);
     await pressAndSayYes(approveClubWords, approveClubAsked(ARSENAL_CLUB.name));
-    expect(app.admin.approveClub).toHaveBeenCalledExactlyOnceWith(ARSENAL_CLUB.code);
+    expect(app.admin.approveClub).toHaveBeenCalledExactlyOnceWith(ARSENAL_CLUB.clubId);
   });
 
   it("#649 when the club chosen leaves the list, approves the club the menu shows instead", async () => {
@@ -294,7 +294,7 @@ describe("approving a club", () => {
     const menu = screen.getByRole("combobox", { name: clubLabel }) as HTMLSelectElement;
     expect(menu.selectedOptions[0].textContent).toBe(LEEDS.name);
     await pressAndSayYes(approveClubWords, approveClubAsked(LEEDS.name));
-    expect(app.admin.approveClub).toHaveBeenCalledExactlyOnceWith(LEEDS.code);
+    expect(app.admin.approveClub).toHaveBeenCalledExactlyOnceWith(LEEDS.clubId);
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lineupProblems, namedCodes, withUnmovedSetAside, type Lineup, type LineupProblem, type Placement } from "../../../convex/lineup/lineup";
+import { lineupProblems, namedIds, withUnmovedSetAside, type Lineup, type LineupProblem, type Placement } from "../../../convex/lineup/lineup";
 import { everyRoleOf } from "../../../convex/lineup/roles";
 import { fourFourTwo, KEEPER, LEFT_BACK, LEFT_MIDFIELDER, OTHER_STRIKER, startersPositions as positions, STRIKER } from "../../support/convex/autoSubs.harness";
 import { FIRST_SUB, openLimits, withPositions } from "../../support/convex/lineup.harness";
@@ -207,7 +207,7 @@ test("a lineup names its starters' codes in order, then the bench", () => {
     ],
     bench: [9, 1],
   };
-  expect(namedCodes(lineup)).toStrictEqual([7, 3, 9, 1]);
+  expect(namedIds(lineup)).toStrictEqual([7, 3, 9, 1]);
 });
 
 describe("a save sets aside a starter who lost a position, left where he stood (#1589)", () => {

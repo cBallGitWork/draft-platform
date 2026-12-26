@@ -15,12 +15,12 @@ import { POINTS_REBUILD_COMMAND } from "./seasonRebuilds";
 
 /** Queues a re-pricing job for each of these matches of the season held, as refresh sets no other
  *  season's row: so a rollover dropping last season's matches queues nothing. */
-export async function repriceMatches(ctx: MutationCtx, fixtures: readonly Pick<Doc<"fixtures">, "code" | "kickoff">[]): Promise<void> {
+export async function repriceMatches(ctx: MutationCtx, fixtures: readonly Pick<Doc<"fixtures">, "fixtureId" | "kickoff">[]): Promise<void> {
   if (fixtures.length === 0) return;
   const season = await heldFixturesSeason(ctx);
-  for (const { code, kickoff } of fixtures) {
+  for (const { fixtureId, kickoff } of fixtures) {
     if (kickoff === null || seasonStartYear(kickoff) !== season) continue;
-    await ctx.scheduler.runAfter(0, internal.stats.seasonPointsMoves.repriceMatch, { fixtureId: code });
+    await ctx.scheduler.runAfter(0, internal.stats.seasonPointsMoves.repriceMatch, { fixtureId });
   }
 }
 

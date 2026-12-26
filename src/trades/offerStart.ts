@@ -36,8 +36,8 @@ export function counterOf(view: TradesView, offerId: Id<"tradeOffers"> | undefin
   if (offer === undefined) return null;
   const sides = sidesOf(offer, view.myTeamId);
   if (sides.group !== "toYou") return null;
-  const held = new Set(view.teams.flatMap((team) => team.players.filter((each) => each.held).map(({ code }) => code)));
-  const free = (players: { code: number }[]) => players.map(({ code }) => code).filter((code) => !held.has(code));
+  const held = new Set(view.teams.flatMap((team) => team.players.filter((each) => each.held).map(({ playerId }) => playerId)));
+  const free = (players: { playerId: number }[]) => players.map(({ playerId }) => playerId).filter((code) => !held.has(code));
   const freePick = (pick: TradePick | undefined) =>
     pick !== undefined &&
     view.teams.some((team) => team.picks.some((each) => samePick(each, pick) && !each.held))
@@ -58,6 +58,6 @@ export function counterOf(view: TradesView, offerId: Id<"tradeOffers"> | undefin
 export function askedOf(view: TradesView, { team, player }: Asked): Start | null {
   const partner = partnersOf(view).find((each) => each.teamId === team);
   if (partner === undefined) return null;
-  const his = partner.players.find((each) => each.code === player && !each.held);
-  return { teamId: partner.teamId, gives: [], gets: his === undefined ? [] : [his.code] };
+  const his = partner.players.find((each) => each.playerId === player && !each.held);
+  return { teamId: partner.teamId, gives: [], gets: his === undefined ? [] : [his.playerId] };
 }

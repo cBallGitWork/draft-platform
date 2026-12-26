@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import type { Doc } from "../../../convex/_generated/dataModel";
-import { scoutingPlayerByCode } from "../../../convex/scouting/scoutingPlayers";
+import { scoutingPlayerById } from "../../../convex/scouting/scoutingPlayers";
 import { inTenths } from "../../../convex/scoring/values";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { PLAYER_RECORDS_MOST, PLAYERS_PAGE } from "../../../convex/stats/matchRecords";
@@ -29,8 +29,8 @@ const rebuildTotals = async (season?: number) => {
   await league.t.mutation(internal.stats.seasonStats.rebuild, { cursor: null, season });
   await everyJobRuns(league.t);
 };
-const sakaTotals = (season = TESTS_SEASON) => league.t.run((ctx) => playerSeasonTotals(ctx, season, SAKA.code));
-const sakaPoints = async () => (await pointsListed(league)).get(SAKA.code);
+const sakaTotals = (season = TESTS_SEASON) => league.t.run((ctx) => playerSeasonTotals(ctx, season, SAKA.playerId));
+const sakaPoints = async () => (await pointsListed(league)).get(SAKA.playerId);
 
 /** Saka's whole records of the five seasons before this one, in matches not held, so reading any
  *  one of them for this season's figures throws, as would reading them all past the cap. */
@@ -38,7 +38,7 @@ const holdEarlierSeasons = () =>
   league.t.run(async (ctx) => {
     for (let index = 0; index < EARLIER_SEASONS * PL_GAMEWEEKS; index += 1) {
       const season = TESTS_SEASON - 1 - Math.floor(index / PL_GAMEWEEKS);
-      await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, MADE_UP_CODES + index, { minutes: 90, goals_scored: 1 }, { season }));
+      await ctx.db.insert("playerMatchStats", completeRecord(SAKA.playerId, MADE_UP_CODES + index, { minutes: 90, goals_scored: 1 }, { season }));
     }
   });
 
@@ -51,7 +51,7 @@ test("S20.42: a man with six seasons held costs one season's read: his card, tot
 
   expect(await sakaTotals()).toEqual(THIS_SEASON_TOTALS);
   expect(await sakaPoints()).toBe(THIS_SEASON_POINTS);
-  expect(await cardTotalOf(league, SAKA.code)).toBe(THIS_SEASON_POINTS);
+  expect(await cardTotalOf(league, SAKA.playerId)).toBe(THIS_SEASON_POINTS);
 });
 
 test("S20.42: a man's totals and points in two competitions in one season are kept apart, and the Premier League's are the only ones shown", async () => {
@@ -59,8 +59,8 @@ test("S20.42: a man's totals and points in two competitions in one season are ke
   const theirs = [TESTS_SEASON, TESTS_SEASON + 1];
   await league.t.run(async (ctx) => {
     for (const season of theirs) {
-      const his = { competition: SCOTTISH, season, playerId: SAKA.code };
-      await ctx.db.insert("playerMatchStats", { ...completeRecord(SAKA.code, MADE_UP_CODES + season, { goals_scored: 50 }), competition: SCOTTISH, season });
+      const his = { competition: SCOTTISH, season, playerId: SAKA.playerId };
+      await ctx.db.insert("playerMatchStats", { ...completeRecord(SAKA.playerId, MADE_UP_CODES + season, { goals_scored: 50 }), competition: SCOTTISH, season });
       await ctx.db.insert("playerSeasonStats", { ...his, stats: { goals_scored: 50 } });
       await ctx.db.insert("playerSeasonPoints", { ...his, points: { W: 200 } });
     }
@@ -77,15 +77,15 @@ test("S20.42: a man's totals and points in two competitions in one season are ke
   await refresh(league);
 
   expect(await sakaTotals()).toEqual(THIS_SEASON_TOTALS);
-  expect((await league.t.run(async (ctx) => [...(await seasonTotals(ctx, TESTS_SEASON))])).find(([code]) => code === SAKA.code)?.[1]).toEqual(THIS_SEASON_TOTALS);
+  expect((await league.t.run(async (ctx) => [...(await seasonTotals(ctx, TESTS_SEASON))])).find(([code]) => code === SAKA.playerId)?.[1]).toEqual(THIS_SEASON_TOTALS);
   expect(await league.t.run((ctx) => newestSeasonWithTotals(ctx))).toBe(TESTS_SEASON);
-  expect((await league.t.run((ctx) => scoutingPlayerByCode(ctx, SAKA.code)))?.totals).toEqual({ season: TESTS_SEASON, stats: THIS_SEASON_TOTALS });
+  expect((await league.t.run((ctx) => scoutingPlayerById(ctx, SAKA.playerId)))?.totals).toEqual({ season: TESTS_SEASON, stats: THIS_SEASON_TOTALS });
   expect(await sakaPoints()).toBe(THIS_SEASON_POINTS);
   expect(await theirRows()).toEqual(before);
 });
 
 test("S20.42: another competition's points alone are not the Premier League season begun", async () => {
-  await league.t.run((ctx) => ctx.db.insert("playerSeasonPoints", { competition: SCOTTISH, season: TESTS_SEASON, playerId: SAKA.code, points: { W: 200 } }));
+  await league.t.run((ctx) => ctx.db.insert("playerSeasonPoints", { competition: SCOTTISH, season: TESTS_SEASON, playerId: SAKA.playerId, points: { W: 200 } }));
   expect(await sakaPoints()).toBeNull();
 });
 
@@ -93,8 +93,8 @@ test("a rebuild asked for an earlier season sets that season's totals, page afte
   // A page's worth of men after the league's, so the last of them is on the next page.
   const lastMan = MADE_UP_CODES + PLAYERS_PAGE;
   await league.t.run(async (ctx) => {
-    for (let code = MADE_UP_CODES; code <= lastMan; code += 1) await ctx.db.insert("players", { ...GONE, code });
-    await ctx.db.insert("playerMatchStats", completeRecord(lastMan, LAST_SEASON.code, { minutes: 45 }, { season: TESTS_SEASON - 1 }));
+    for (let code = MADE_UP_CODES; code <= lastMan; code += 1) await ctx.db.insert("players", { ...GONE, playerId: code });
+    await ctx.db.insert("playerMatchStats", completeRecord(lastMan, LAST_SEASON.fixtureId, { minutes: 45 }, { season: TESTS_SEASON - 1 }));
   });
 
   await rebuildTotals(TESTS_SEASON - 1);
@@ -107,7 +107,7 @@ test("a rebuild asked for an earlier season sets that season's totals, page afte
 test("a rebuild sets a man whose records have all gone to nothing, so his totals are never more than his matches", async () => {
   await rebuildTotals();
   await league.t.run(async (ctx) => {
-    for (const row of await ctx.db.query("playerMatchStats").collect()) if (row.playerId === SAKA.code) await ctx.db.delete("playerMatchStats", row._id);
+    for (const row of await ctx.db.query("playerMatchStats").collect()) if (row.playerId === SAKA.playerId) await ctx.db.delete("playerMatchStats", row._id);
   });
   await rebuildTotals();
   expect(await sakaTotals()).toEqual({});

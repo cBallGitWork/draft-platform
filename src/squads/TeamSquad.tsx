@@ -31,7 +31,7 @@ export function TeamSquad({ squad, players, picked, onPick }: { squad: SquadWith
             <ColumnHeads columns={playerColumns} classOf={cellOf} />
             <tbody>
               {players.map((player) => (
-                <PlayerRow key={player.code} player={player} picked={player.code === picked} onPick={() => onPick(player.code)} />
+                <PlayerRow key={player.playerId} player={player} picked={player.playerId === picked} onPick={() => onPick(player.playerId)} />
               ))}
               {/* Data gone wrong, kept so it shows (#323): there's no player to open or release. */}
               {squad.unheld.map((code) => (

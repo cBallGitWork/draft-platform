@@ -42,7 +42,7 @@ const availabilityClass = (availability: Availability) => (availability === "ava
 export function AvailabilityTab({ seam }: { seam: AdminSeam }) {
   const setByHand = seam.useSetByHand();
   const [picked, pick] = useState<number | null>(null);
-  const shown = picked ?? setByHand?.[0]?.code ?? null;
+  const shown = picked ?? setByHand?.[0]?.playerId ?? null;
   return (
     <div className={PAGE_STACK}>
       {setByHand === undefined ? (
@@ -53,7 +53,7 @@ export function AvailabilityTab({ seam }: { seam: AdminSeam }) {
             <FindPlayer seam={seam} picked={shown} pick={pick} />
             <SetByHand rows={setByHand} picked={shown} pick={pick} />
           </div>
-          {shown !== null && <PlayerAvailability key={shown} code={shown} seam={seam} pick={pick} />}
+          {shown !== null && <PlayerAvailability key={shown} playerId={shown} seam={seam} pick={pick} />}
         </div>
       )}
     </div>
@@ -67,8 +67,8 @@ function FindPlayer({ seam, picked, pick }: { seam: AdminSeam; picked: number | 
   return (
     <FindPlayerPanel text={text} onText={setText} found={found}>
       {(player) => (
-        <li key={player.code} className="border-b border-panel-rule px-3">
-          <button type="button" aria-pressed={picked === player.code} onClick={() => pick(player.code)} className="min-h-tap text-left font-semibold lg:min-h-row">
+        <li key={player.playerId} className="border-b border-panel-rule px-3">
+          <button type="button" aria-pressed={picked === player.playerId} onClick={() => pick(player.playerId)} className="min-h-tap text-left font-semibold lg:min-h-row">
             {player.fullName}
           </button>
         </li>
@@ -88,16 +88,16 @@ function SetByHand({ rows, picked, pick }: { rows: readonly AvailabilityRow[]; p
           <ColumnHeads columns={availabilityColumns} classOf={LEFT} />
           <tbody>
             {rows.map((row) => {
-              const current = row.code === picked;
+              const current = row.playerId === picked;
               return (
-                <tr key={row.code} className={`h-row border-t border-panel-rule${current ? " bg-row-picked shadow-current-edge" : ""}`}>
+                <tr key={row.playerId} className={`h-row border-t border-panel-rule${current ? " bg-row-picked shadow-current-edge" : ""}`}>
                   <td className="px-2">
                     <span className="flex gap-1">
                       <PositionChips positions={row.positions} />
                     </span>
                   </td>
                   <th scope="row" className="px-2 text-left font-normal">
-                    <button type="button" aria-pressed={current} aria-label={pickPlayerLabel(row.name, row.clubShortName)} onClick={() => pick(row.code)} className="min-h-tap text-left lg:min-h-0">
+                    <button type="button" aria-pressed={current} aria-label={pickPlayerLabel(row.name, row.clubShortName)} onClick={() => pick(row.playerId)} className="min-h-tap text-left lg:min-h-0">
                       <span className="font-semibold">{row.name}</span> <span className="text-soft">{row.clubShortName}</span>
                     </button>
                   </th>
@@ -114,9 +114,9 @@ function SetByHand({ rows, picked, pick }: { rows: readonly AvailabilityRow[]; p
 }
 
 /** The picked player's panel: what the feed says, and his availability, the feed's or one set by hand. */
-function PlayerAvailability({ code, seam, pick }: { code: number; seam: AdminSeam; pick: (code: number) => void }) {
+function PlayerAvailability({ playerId, seam, pick }: { playerId: number; seam: AdminSeam; pick: (code: number) => void }) {
   const change = useChange();
-  const row = seam.useAvailabilityOf(code);
+  const row = seam.useAvailabilityOf(playerId);
   const name = useId();
   if (row === undefined) return <Loading>{searchingWords}</Loading>;
   return (
@@ -142,9 +142,9 @@ function PlayerAvailability({ code, seam, pick }: { code: number; seam: AdminSea
           disabled={change.busy}
           onChoose={(choice) => {
             // Picked, so his panel stays up once he is off the list of those set by hand.
-            pick(code);
+            pick(playerId);
             void change.run(() =>
-              choice === FEED_CHOICE ? seam.setAvailability(code, null) : isSidelineKind(choice) ? seam.setAvailability(code, "out", choice) : seam.setAvailability(code, choice),
+              choice === FEED_CHOICE ? seam.setAvailability(playerId, null) : isSidelineKind(choice) ? seam.setAvailability(playerId, "out", choice) : seam.setAvailability(playerId, choice),
             );
           }}
         />

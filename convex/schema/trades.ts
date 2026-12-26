@@ -44,7 +44,7 @@ export const tradeTables = {
     /** The team whose manager made the offer, and the team it is to. */
     fromTeamId: v.id("teams"),
     toTeamId: v.id("teams"),
-    /** The players going from `fromTeamId` to `toTeamId`, by FPL's season-stable code. */
+    /** The players going from `fromTeamId` to `toTeamId`, by id. */
     gives: v.array(v.number()),
     /** The players coming from `toTeamId` to `fromTeamId`. */
     gets: v.array(v.number()),

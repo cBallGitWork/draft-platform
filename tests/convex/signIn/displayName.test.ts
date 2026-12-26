@@ -169,7 +169,7 @@ describe("S25.13: a changed name shows everywhere, old letters included", () => 
       await insertClubs(ctx, [ARSENAL]);
       await insertPlayerRows(ctx, [SAKA]);
     });
-    await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerId: SAKA.code, teamId: teams[0] });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerId: SAKA.playerId, teamId: teams[0] });
     await changes(t, COMMISSIONER, "The Gaffer");
     const { transactions } = await (await actingAs(t, ANN)).query(api.squads.teamTransactions.ofMyTeam, { leagueId });
     expect(transactions.map(({ by }) => by)).toEqual(["The Gaffer"]);

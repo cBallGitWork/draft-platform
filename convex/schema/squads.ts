@@ -1,8 +1,8 @@
 import { defineTable } from "convex/server";
 import { v, type Infer } from "convex/values";
 
-// Squads (#31, spec/15 Assigning players): which team in a league owns each player, by FPL's
-// season-stable code. A player is on one team in a league at most; any other is a free agent.
+// Squads (#31, spec/15 Assigning players): which team in a league owns each player, by
+// his id. A player is on one team in a league at most; any other is a free agent.
 
 /** A player as a squad letter names him, and the team concerned. */
 const playerOnTeam = { playerId: v.number(), playerName: v.string(), teamId: v.id("teams"), teamName: v.string() };
@@ -17,7 +17,7 @@ const dropFields = { toWaivers: v.boolean(), gone };
 /** Who went for a player joining a team, if anyone. */
 const droppedFor = v.union(v.object({ playerId: v.number(), playerName: v.string(), ...dropFields }), v.null());
 
-/** A player by code and name, as a letter, a claim or a screen names him. */
+/** A player by id and name, as a letter, a claim or a screen names him. */
 export const namedPlayer = v.object({ playerId: v.number(), playerName: v.string() });
 
 /** One side of a trade that went through: its players, and its draft pick, each named by the team
@@ -90,7 +90,7 @@ export const squadTables = {
 };
 
 // The shortlist (#374, spec/19 The shortlist): each team's own list of players for the season, by
-// FPL's season-stable code. Private to the team: only its manager reads or changes it.
+// Sportmonks' id. Private to the team: only its manager reads or changes it.
 export const shortlistTables = {
   shortlistPlayers: defineTable({ leagueId: v.id("leagues"), teamId: v.id("teams"), playerId: v.number() })
     .index("by_teamId_and_playerId", ["teamId", "playerId"])

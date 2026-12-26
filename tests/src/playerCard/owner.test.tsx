@@ -27,7 +27,7 @@ describe("who holds him", () => {
 
   it("S12.2 a released player says Released and when the bids on him settle, never a free agent", async () => {
     const firstRun = { at: Date.now() + DAY_MS, skippedIf: null };
-    openCard(RICE, { ...HELD, released: new Map([[RICE.code, { firstRun }]]) });
+    openCard(RICE, { ...HELD, released: new Map([[RICE.playerId, { firstRun }]]) });
     const head = await headOf(RICE);
     expect([head.getByText(releasedWords(firstRun, false)).textContent, head.queryByText(freeAgentWords), head.queryByText(ownedByWords)]).toEqual([
       expect.stringMatching(/^Released: bids settle \S/),
@@ -38,7 +38,7 @@ describe("who holds him", () => {
 
   it("S08.39: once bids on him have closed and until they settle, it says they closed, never a past time as still to come", async () => {
     const firstRun = { at: Date.now() - 2 * MINUTE_MS, skippedIf: null };
-    openCard(RICE, { ...HELD, released: new Map([[RICE.code, { firstRun }]]) });
+    openCard(RICE, { ...HELD, released: new Map([[RICE.playerId, { firstRun }]]) });
     const head = await headOf(RICE);
     expect([head.getByText(releasedWords(firstRun, true)).textContent, head.queryByText(releasedWords(firstRun, false))]).toEqual([
       expect.stringMatching(/^Released: bids closed \S/),
@@ -47,7 +47,7 @@ describe("who holds him", () => {
   });
 
   it("S12.2 a released player with no run times says Released alone", async () => {
-    openCard(RICE, { ...HELD, released: new Map([[RICE.code, { firstRun: null }]]) });
+    openCard(RICE, { ...HELD, released: new Map([[RICE.playerId, { firstRun: null }]]) });
     expect((await headOf(RICE)).getByText("Released")).toBeTruthy();
   });
 });

@@ -10,8 +10,8 @@ import { playerMatchRecord } from "../schema";
 import { MATCH_MINUTES } from "../scouting/per90Figures";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { refuseUnlessE2E } from "../shared/e2eGate";
-import { fixtureByCode, matchName } from "../football/matches/fixtures";
-import { clubsByCode } from "../football/clubs/players";
+import { fixtureById, matchName } from "../football/matches/fixtures";
+import { clubsById } from "../football/clubs/players";
 import { askToStoreFinalGameweeks } from "../stats/gameweekFinals";
 import { abandonedOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 import type { PlayerMatchRecord } from "../stats/matchRecords";
@@ -49,23 +49,23 @@ export const endMatch = internalMutation({
     refuseUnlessE2E();
     const run = await ctx.db.get("testGameweeks", runId);
     if (run === null || run.fixtureIds.includes(fixtureId)) return null;
-    const match = await fixtureByCode(ctx, fixtureId);
+    const match = await fixtureById(ctx, fixtureId);
     if (match === null || !isCurrent(match)) throw new Error(`Match ${fixtureId} isn't in a gameweek this season`);
     if (!(await isFinished(ctx, match))) {
       const mark = await abandonedOf(ctx, fixtureId);
       // Marked, yet not over: it has kicked off again since, so it is played like any other.
       if (mark !== null) await clearMark(ctx, mark, match);
       await finish(ctx, match, recorded);
-      if (!(await isFinished(ctx, match))) throw new Error(`${await matchName(clubsByCode(ctx), match)} couldn't be finished, as some of its stats aren't whole`);
+      if (!(await isFinished(ctx, match))) throw new Error(`${await matchName(clubsById(ctx), match)} couldn't be finished, as some of its stats aren't whole`);
     }
     await ctx.db.patch("testGameweeks", runId, { fixtureIds: [...run.fixtureIds, fixtureId], movedAt: Date.now() });
     return null;
   },
 });
 
-const isFinished = async (ctx: QueryCtx, match: Doc<"fixtures">) => (await statusOf(ctx, match.code))?.state === "locked" && (await matchOver(ctx, match)) !== null;
+const isFinished = async (ctx: QueryCtx, match: Doc<"fixtures">) => (await statusOf(ctx, match.fixtureId))?.state === "locked" && (await matchOver(ctx, match)) !== null;
 
-async function finish(ctx: MutationCtx, { code: fixtureId, gameweek }: Doc<"fixtures">, recorded: CastMatch | undefined): Promise<void> {
+async function finish(ctx: MutationCtx, { fixtureId: fixtureId, gameweek }: Doc<"fixtures">, recorded: CastMatch | undefined): Promise<void> {
   const { homeGoals, awayGoals } = recorded ?? (await scoreOf(ctx, fixtureId)) ?? { homeGoals: null, awayGoals: null };
   await writeScore(ctx, { fixtureId, ...asLive(), readBy: "live", state: "fullTime", homeGoals: homeGoals ?? 0, awayGoals: awayGoals ?? 0, minutes: MATCH_MINUTES });
   if ((await statusOf(ctx, fixtureId))?.state === "locked") return;

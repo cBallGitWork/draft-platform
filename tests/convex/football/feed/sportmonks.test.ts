@@ -18,26 +18,26 @@ test("the season maps to the seam: clubs, each squad's men by Sportmonks' id, ro
   const football = mapSportmonks(sportmonksSeason());
 
   expect(football.clubs).toEqual([
-    { code: SM.celtic, name: "Celtic", shortName: "CEL", stadium: "Celtic Park", capacity: 60411, manager: "Martin O'Neill" },
-    { code: SM.rangers, name: "Rangers", shortName: "RAN", stadium: "Ibrox Stadium" },
+    { clubId: SM.celtic, name: "Celtic", shortName: "CEL", stadium: "Celtic Park", capacity: 60411, manager: "Martin O'Neill" },
+    { clubId: SM.rangers, name: "Rangers", shortName: "RAN", stadium: "Ibrox Stadium" },
     // Sportmonks sends no short code for Hearts: its name's first three letters stand in.
-    { code: SM.hearts, name: "Heart of Midlothian", shortName: "HEA" },
+    { clubId: SM.hearts, name: "Heart of Midlothian", shortName: "HEA" },
   ]);
   expect(football.players).toEqual([
-    { code: SM.schmeichel, name: "Kasper Schmeichel", fullName: "Kasper Schmeichel", clubId: SM.celtic, clubNumber: 1, availability: "out", availabilityReason: "Hamstring Injury - Expected back 22 Nov", sidelineKind: "injury" },
+    { playerId: SM.schmeichel, name: "Kasper Schmeichel", fullName: "Kasper Schmeichel", clubId: SM.celtic, clubNumber: 1, availability: "out", availabilityReason: "Hamstring Injury - Expected back 22 Nov", sidelineKind: "injury" },
     // No display name: the common one stands in.
-    { code: SM.kyogo, name: "Kyogo", fullName: "Kyogo Furuhashi", clubId: SM.celtic, clubNumber: 8, availability: "available", availabilityReason: "" },
-    { code: SM.tavernier, name: "James Tavernier", fullName: "James Tavernier", clubId: SM.rangers, clubNumber: 2, availability: "out", availabilityReason: "Red Card Suspension", sidelineKind: "suspension" },
+    { playerId: SM.kyogo, name: "Kyogo", fullName: "Kyogo Furuhashi", clubId: SM.celtic, clubNumber: 8, availability: "available", availabilityReason: "" },
+    { playerId: SM.tavernier, name: "James Tavernier", fullName: "James Tavernier", clubId: SM.rangers, clubNumber: 2, availability: "out", availabilityReason: "Red Card Suspension", sidelineKind: "suspension" },
   ]);
   expect(football.gameweeks).toEqual([
     { season: 2026, number: 11, deadline: Date.parse("2026-11-01T15:00:00Z") },
     { season: 2026, number: 12, deadline: Date.parse("2026-11-08T12:00:00Z") },
   ]);
   expect(football.fixtures).toEqual([
-    { code: SM.rangersHearts, gameweek: 11, homeClubId: SM.rangers, awayClubId: SM.hearts, kickoff: Date.parse("2026-11-01T15:00:00Z") },
-    { code: SM.oldFirm, gameweek: 12, homeClubId: SM.celtic, awayClubId: SM.rangers, kickoff: Date.parse("2026-11-08T12:00:00Z") },
+    { fixtureId: SM.rangersHearts, gameweek: 11, homeClubId: SM.rangers, awayClubId: SM.hearts, kickoff: Date.parse("2026-11-01T15:00:00Z") },
+    { fixtureId: SM.oldFirm, gameweek: 12, homeClubId: SM.celtic, awayClubId: SM.rangers, kickoff: Date.parse("2026-11-08T12:00:00Z") },
     // No timestamp: its UTC `starting_at` is read instead.
-    { code: SM.heartsCeltic, gameweek: 12, homeClubId: SM.hearts, awayClubId: SM.celtic, kickoff: Date.parse("2026-11-09T15:00:00Z") },
+    { fixtureId: SM.heartsCeltic, gameweek: 12, homeClubId: SM.hearts, awayClubId: SM.celtic, kickoff: Date.parse("2026-11-09T15:00:00Z") },
   ]);
   expect(football.betweenSeasons).toBe(false);
   expect(football.scores).toEqual({
@@ -52,7 +52,7 @@ test("the season maps to the seam: clubs, each squad's men by Sportmonks' id, ro
 
 // The club page's header names its stadium, capacity and manager (spec/18 `S18.7`).
 test("a club's stadium, capacity and manager come from its venue and active coach; one Sportmonks doesn't send is left out (#1938)", () => {
-  const byCode = new Map(mapSportmonks(sportmonksSeason()).clubs.map((club) => [club.code, club]));
+  const byCode = new Map(mapSportmonks(sportmonksSeason()).clubs.map((club) => [club.clubId, club]));
 
   // The active spell's coach, a caretaker, never the past manager.
   expect(byCode.get(SM.celtic)).toMatchObject({ stadium: "Celtic Park", capacity: 60411, manager: "Martin O'Neill" });
@@ -60,7 +60,7 @@ test("a club's stadium, capacity and manager come from its venue and active coac
   expect(byCode.get(SM.rangers)).not.toHaveProperty("capacity");
   expect(byCode.get(SM.rangers)).not.toHaveProperty("manager");
   // No venue or coaches at all.
-  expect(byCode.get(SM.hearts)).toEqual({ code: SM.hearts, name: "Heart of Midlothian", shortName: "HEA" });
+  expect(byCode.get(SM.hearts)).toEqual({ clubId: SM.hearts, name: "Heart of Midlothian", shortName: "HEA" });
 
   // Of two active spells, the one started last names the manager.
   const payloads = sportmonksSeason();
@@ -78,7 +78,7 @@ test("a man in two squads, moved mid-window, is filed under the club he joined l
   // He joined Celtic in September; Rangers, listed after, still lists his old spell.
   kyogo.start = "2026-09-01";
   rangers.players = [...(rangers.players ?? []), { ...kyogo, start: "2024-07-01" }];
-  const byCode = () => new Map(mapSportmonks(payloads).players.map((man) => [man.code, man]));
+  const byCode = () => new Map(mapSportmonks(payloads).players.map((man) => [man.playerId, man]));
   expect(byCode().get(SM.kyogo)).toMatchObject({ clubId: SM.celtic });
 
   // The other way round: his Rangers spell is the newer one.
@@ -87,7 +87,7 @@ test("a man in two squads, moved mid-window, is filed under the club he joined l
 });
 
 test("a man's date of birth is held where Sportmonks sends one, and left out where it doesn't", () => {
-  const men = new Map(mapSportmonks(sportmonksPremierLeague()).players.map((man) => [man.code, man]));
+  const men = new Map(mapSportmonks(sportmonksPremierLeague()).players.map((man) => [man.playerId, man]));
   expect(men.get(SM_PL.saka)).toMatchObject({ birthDate: "2001-09-05" });
   expect(men.get(SM_PL.oyelaran)).not.toHaveProperty("birthDate");
 });
@@ -97,7 +97,7 @@ test("S05.68: a man wears the number of the club he joined last, and none until 
   const [celtic, rangers] = payloads.teams;
   const kyogo = celtic.players!.find((man) => man.player_id === SM.kyogo)!;
   Object.assign(kyogo, { start: "2024-07-01", jersey_number: 8 });
-  const numberOf = () => mapSportmonks(payloads).players.find(({ code }) => code === SM.kyogo)?.clubNumber;
+  const numberOf = () => mapSportmonks(payloads).players.find(({ playerId }) => playerId === SM.kyogo)?.clubNumber;
   expect(numberOf()).toBe(8);
 
   const atRangers = { ...kyogo, start: "2026-09-01", jersey_number: 19 as number | null };

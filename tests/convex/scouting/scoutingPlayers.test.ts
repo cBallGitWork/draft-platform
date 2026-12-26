@@ -5,7 +5,7 @@ import {
   keepScoutingPlayers,
   sameValue,
   SCOUTING_REBUILD_COMMAND,
-  scoutingPlayerByCode,
+  scoutingPlayerById,
 } from "../../../convex/scouting/scoutingPlayers";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
 import { moveSeasonTotals } from "../../../convex/stats/seasonStats";
@@ -28,14 +28,14 @@ async function withClubs(): Promise<TestConvex> {
   const t = freshConvex();
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
-    await ctx.db.insert("fixtures", { code: 1, gameweek: 8, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff: KICKOFF });
-    await ctx.db.insert("fixtures", { code: 2, gameweek: 4, homeClubId: CHELSEA.code, awayClubId: ARSENAL.code, kickoff: NEXT_SEASON_KICKOFF });
+    await ctx.db.insert("fixtures", { fixtureId: 1, gameweek: 8, homeClubId: ARSENAL.clubId, awayClubId: CHELSEA.clubId, kickoff: KICKOFF });
+    await ctx.db.insert("fixtures", { fixtureId: 2, gameweek: 4, homeClubId: CHELSEA.clubId, awayClubId: ARSENAL.clubId, kickoff: NEXT_SEASON_KICKOFF });
   });
   return t;
 }
 
 const sent = (t: TestConvex, ...rows: (typeof SAKA_ROW)[]) => t.mutation(internal.football.matches.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows });
-const rowOf = (t: TestConvex, code = SAKA.code) => t.run((ctx) => scoutingPlayerByCode(ctx, code));
+const rowOf = (t: TestConvex, code = SAKA.playerId) => t.run((ctx) => scoutingPlayerById(ctx, code));
 
 test("a player the football sync sends gets his row: his name and club, no positions and no totals yet", async () => {
   const t = await withClubs();
@@ -50,8 +50,8 @@ test("a player the football sync sends gets his row: his name and club, no posit
 test("a move to another club the sync sends moves his row with him", async () => {
   const t = await withClubs();
   await sent(t, SAKA_ROW);
-  await sent(t, { ...SAKA_ROW, clubId: CHELSEA.code });
-  expect((await rowOf(t))?.clubId).toBe(CHELSEA.code);
+  await sent(t, { ...SAKA_ROW, clubId: CHELSEA.clubId });
+  expect((await rowOf(t))?.clubId).toBe(CHELSEA.clubId);
 });
 
 test("one the sync stops sending is marked dropped on his row too, and unmarked when sent again", async () => {
@@ -67,7 +67,7 @@ test("one the sync stops sending is marked dropped on his row too, and unmarked 
 test("his label from the positions read is copied onto his row", async () => {
   const t = await withClubs();
   await sent(t, SAKA_ROW);
-  await t.mutation(internal.football.feed.sportmonksPositionsSync.recordLabels, { labels: [{ playerId: SAKA.code, label: "Midfielder" }] });
+  await t.mutation(internal.football.feed.sportmonksPositionsSync.recordLabels, { labels: [{ playerId: SAKA.playerId, label: "Midfielder" }] });
   expect((await rowOf(t))?.positions.plLabel).toBe("Midfielder");
 });
 
@@ -75,7 +75,7 @@ test("his season totals as his records move them are copied: the newest season's
   const t = await withClubs();
   await sent(t, SAKA_ROW);
   const move = (fixtureId: number, goals: number) =>
-    t.run((ctx) => moveSeasonTotals(ctx, [{ playerId: SAKA.code, fixtureId, before: undefined, after: { goals_scored: goals } }]));
+    t.run((ctx) => moveSeasonTotals(ctx, [{ playerId: SAKA.playerId, fixtureId, before: undefined, after: { goals_scored: goals } }]));
 
   await move(1, 2);
   expect((await rowOf(t))?.totals).toEqual({ season: seasonStartYear(KICKOFF), stats: { goals_scored: 2 } });
@@ -91,7 +91,7 @@ test("the rebuild copies every held player's row, a player who has left with his
   });
   await t.mutation(internal.scouting.scoutingPlayers.rebuild, { cursor: null });
   expect((await rowOf(t))?.positions.set).toEqual(SAKA.positions);
-  expect((await rowOf(t, GONE.code))?.droppedAt).toBe(1);
+  expect((await rowOf(t, GONE.playerId))?.droppedAt).toBe(1);
 });
 
 test("players held with no row at all is refused, naming the rebuild, never an empty list", async () => {
@@ -106,23 +106,23 @@ test("players held with no row at all is refused, naming the rebuild, never an e
 const STALE_NAME = "Stale";
 const stale = (t: TestConvex, code: number) =>
   t.run(async (ctx) => {
-    const row = await scoutingPlayerByCode(ctx, code);
+    const row = await scoutingPlayerById(ctx, code);
     await ctx.db.patch("scoutingPlayers", row!._id, { name: STALE_NAME });
   });
 
 test("a sync sending players unchanged leaves their Scouting rows alone; one changed has just his kept (#2010)", async () => {
   const t = await withClubs();
   await sent(t, SAKA_ROW, PALMER_ROW);
-  await stale(t, SAKA.code);
-  await stale(t, PALMER.code);
+  await stale(t, SAKA.playerId);
+  await stale(t, PALMER.playerId);
 
   await sent(t, SAKA_ROW, PALMER_ROW);
   expect((await rowOf(t))?.name).toBe(STALE_NAME);
-  expect((await rowOf(t, PALMER.code))?.name).toBe(STALE_NAME);
+  expect((await rowOf(t, PALMER.playerId))?.name).toBe(STALE_NAME);
 
-  await sent(t, { ...SAKA_ROW, clubId: CHELSEA.code }, PALMER_ROW);
-  expect(await rowOf(t)).toMatchObject({ name: SAKA.name, clubId: CHELSEA.code });
-  expect((await rowOf(t, PALMER.code))?.name).toBe(STALE_NAME);
+  await sent(t, { ...SAKA_ROW, clubId: CHELSEA.clubId }, PALMER_ROW);
+  expect(await rowOf(t)).toMatchObject({ name: SAKA.name, clubId: CHELSEA.clubId });
+  expect((await rowOf(t, PALMER.playerId))?.name).toBe(STALE_NAME);
 });
 
 const WRITE_METHODS: ReadonlySet<PropertyKey> = new Set(["insert", "patch", "replace", "delete"]);
@@ -148,16 +148,16 @@ const keptWritesOf = (t: TestConvex, codes: number[]) =>
 test("a keep with nothing changed writes nothing; a changed value writes just that player's row (#2010)", async () => {
   const t = await withClubs();
   await t.run((ctx) => insertPlayers(ctx, [SAKA, PALMER]));
-  expect(await keptWritesOf(t, [SAKA.code, PALMER.code])).toEqual(["scoutingPlayers", "scoutingPlayers"]);
+  expect(await keptWritesOf(t, [SAKA.playerId, PALMER.playerId])).toEqual(["scoutingPlayers", "scoutingPlayers"]);
 
-  expect(await keptWritesOf(t, [SAKA.code, PALMER.code])).toEqual([]);
+  expect(await keptWritesOf(t, [SAKA.playerId, PALMER.playerId])).toEqual([]);
 
   await t.run(async (ctx) => {
-    const saka = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SAKA.code)).unique();
-    await ctx.db.patch("players", saka!._id, { clubId: CHELSEA.code });
+    const saka = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", SAKA.playerId)).unique();
+    await ctx.db.patch("players", saka!._id, { clubId: CHELSEA.clubId });
   });
-  expect(await keptWritesOf(t, [SAKA.code, PALMER.code])).toEqual(["scoutingPlayers"]);
-  expect((await rowOf(t))?.clubId).toBe(CHELSEA.code);
+  expect(await keptWritesOf(t, [SAKA.playerId, PALMER.playerId])).toEqual(["scoutingPlayers"]);
+  expect((await rowOf(t))?.clubId).toBe(CHELSEA.clubId);
 });
 
 test("two rows are the same whatever their fields' order, an absent field and an undefined one alike", () => {

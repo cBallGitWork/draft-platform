@@ -6,6 +6,7 @@ import { expect, test, vi } from "vitest";
 import { internal } from "../../../../convex/_generated/api";
 import { SEEDED_COMPETITIONS } from "../../../../convex/football/feed/sportmonks";
 import { leagueUrl, liveFixturesUrl } from "../../../../convex/football/feed/sportmonksUrls";
+import { rowIdOf } from "../../../support/convex/footballRows.harness";
 import { freshConvex, silenceConsoleError, everyJobRuns, clockRunsTo, type TestConvex } from "../../../support/convex/test.harness";
 import { SM, sportmonksLiveRead } from "../../../support/recorded/sportmonks.payloads";
 import {
@@ -56,7 +57,7 @@ test("with two competitions on, a run reads each, and every club, player, fixtur
     ...(await ctx.db.query("fixtures").collect()),
   ]);
   expect(tagged).toHaveLength(2 * 9);
-  for (const { code, competition } of tagged) expect(competition).toBe(competitionOf(code));
+  for (const row of tagged) expect(row.competition).toBe(competitionOf(rowIdOf(row)));
   // Both competitions have a round 11 and 12 of the same season: four rounds, two each.
   expect(await roundsHeld(t)).toEqual([
     [SCOTTISH, 11],

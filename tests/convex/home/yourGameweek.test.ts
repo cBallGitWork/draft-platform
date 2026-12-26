@@ -48,7 +48,7 @@ async function homeLeague(): Promise<ScoresLeague> {
 
 /** The admin's availability for the player with `code`, set by hand over the feed's. */
 const setByHand = async ({ t }: ScoresLeague, code: number, availability: Availability) =>
-  (await actingAs(t, ADMIN)).mutation(api.availability.availability.set, { code, availability });
+  (await actingAs(t, ADMIN)).mutation(api.availability.availability.set, { playerId: code, availability });
 
 test("S12.8, S12.9: lists his squad's players out or doubtful, with the feed's reason, and his flagged starters in the pitch's order", async () => {
   const league = await homeLeague();
@@ -120,7 +120,7 @@ test("S12.61: lists a fit man whose club has no match in the gameweek still to p
   // Both move to a club with no match in gameweek 6; the injured one's injury wins (S05.57).
   await league.t.run(async (ctx) => {
     for (const code of [noGameMan, injuredNoGame]) {
-      const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique();
+      const player = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique();
       await ctx.db.patch("players", player!._id, { clubId: NO_MATCH_CLUB });
     }
   });
@@ -142,11 +142,11 @@ test("S12.63: lists a fit man one booking from a ban last, below a man with no g
   const league = await homeLeague();
   const [noGameMan] = HULL_BENCH.filter((code) => code !== HULL_KEEPER);
   await league.t.run(async (ctx) => {
-    const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", noGameMan)).unique();
+    const player = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", noGameMan)).unique();
     await ctx.db.patch("players", player!._id, { clubId: NO_MATCH_CLUB });
     for (const gameweek of [1, 2, 3, 4]) {
       const code = MADE_UP_CODES + gameweek;
-      await ctx.db.insert("fixtures", { code, gameweek, homeClubId: HULL_CITY.code, awayClubId: EVERTON_CLUB.code, kickoff: LEAGUE_KICKOFF - (GAMEWEEK - gameweek) * WEEK_MS });
+      await ctx.db.insert("fixtures", { fixtureId: code, gameweek, homeClubId: HULL_CITY.clubId, awayClubId: EVERTON_CLUB.clubId, kickoff: LEAGUE_KICKOFF - (GAMEWEEK - gameweek) * WEEK_MS });
       await ctx.db.insert("playerMatchStats", completeRecord(HULL_SCORER, code, { yellow_cards: 1 }));
     }
   });
@@ -164,7 +164,7 @@ test("S12.16: keeps a flagged starter in Your lineup while his club has no match
   await setByHand(league, HULL_SCORER, "doubtful");
   // Hull v Everton is postponed: still in gameweek 6, with no kickoff.
   await league.t.run(async (ctx) => {
-    const match = await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", HULL_EVERTON)).unique();
+    const match = await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", HULL_EVERTON)).unique();
     await ctx.db.patch("fixtures", match!._id, { kickoff: null });
   });
   const scorer = { playerId: HULL_SCORER, name: await nameOf(league, HULL_SCORER) };

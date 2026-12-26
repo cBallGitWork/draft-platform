@@ -26,8 +26,8 @@ const POTATOES: OtherSquad = {
   teamName: "Saka Potatoes",
   colours: [],
   players: [
-    { code: 2001, name: "Palmer", fullName: "Cole Palmer", positions: ["CAM", "W"], club: CHELSEA, gone: false, seasonPoints: 41.5 },
-    { code: SAKA.code, name: "Saka", fullName: "Bukayo Saka", positions: ["W"], club: ARSENAL, gone: true, seasonPoints: null },
+    { playerId: 2001, name: "Palmer", fullName: "Cole Palmer", positions: ["CAM", "W"], club: CHELSEA, gone: false, seasonPoints: 41.5 },
+    { playerId: SAKA.playerId, name: "Saka", fullName: "Bukayo Saka", positions: ["W"], club: ARSENAL, gone: true, seasonPoints: null },
   ],
   awards: [],
 };
@@ -37,7 +37,7 @@ const table = async () => within(await screen.findByRole("table", { name: squadT
 
 describe("from the card", () => {
   it("the owner's name opens his team's squad", async () => {
-    const app = openApp(playerCardPath(league.leagueId, SAKA.code), manager, { myTeam: { otherSquad: POTATOES }, playerCard: HELD });
+    const app = openApp(playerCardPath(league.leagueId, SAKA.playerId), manager, { myTeam: { otherSquad: POTATOES }, playerCard: HELD });
     await userEvent.click(await screen.findByRole("link", { name: "Saka Potatoes" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: POTATOES.teamName })).toBeTruthy();
@@ -46,7 +46,7 @@ describe("from the card", () => {
   });
 
   it("a free agent's says so, and opens nothing", async () => {
-    openApp(playerCardPath(league.leagueId, RICE.code), manager, { playerCard: HELD });
+    openApp(playerCardPath(league.leagueId, RICE.playerId), manager, { playerCard: HELD });
     const head = within(await screen.findByRole("region", { name: RICE.fullName }));
     expect(head.getByText("Free agent").closest("a")).toBeNull();
   });

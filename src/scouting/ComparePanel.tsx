@@ -136,7 +136,7 @@ function SideBySide({
             <tr className="h-row bg-head text-ground">
               <td />
               {comparison.map((player) => (
-                <th key={player.code} scope="colgroup" colSpan={3} title={player.fullName} className="px-2 text-center">
+                <th key={player.playerId} scope="colgroup" colSpan={3} title={player.fullName} className="px-2 text-center">
                   {player.name} ({heldBy(player)})
                 </th>
               ))}
@@ -144,18 +144,18 @@ function SideBySide({
             <tr>
               <td />
               {comparison.map((player) => [
-                <th key={`${player.code}-total`} scope="col" className={`${CELL} font-normal text-soft`}>
+                <th key={`${player.playerId}-total`} scope="col" className={`${CELL} font-normal text-soft`}>
                   {totalWords}
                 </th>,
-                <th key={`${player.code}-per90`} scope="col" className={`${CELL} font-normal text-soft`}>
+                <th key={`${player.playerId}-per90`} scope="col" className={`${CELL} font-normal text-soft`}>
                   {perNinetyWords}
                 </th>,
-                <td key={`${player.code}-bar`} />,
+                <td key={`${player.playerId}-bar`} />,
               ])}
             </tr>
           </thead>
           <tbody>
-            {showsStars && row(columns.roleFit.long, undefined, (player, at) => totalOnly(<HisStars leagueId={leagueId} playerId={player.code} seam={seam} />, at))}
+            {showsStars && row(columns.roleFit.long, undefined, (player, at) => totalOnly(<HisStars leagueId={leagueId} playerId={player.playerId} seam={seam} />, at))}
             {row(pointsHead.short, pointsHead.long, (player, at) => totalOnly(<PointsFigure points={player.seasonPoints} why={noSeasonPointsWords(pointsSeason)} />, at))}
             {row(panelMinutesWords(period, pointsSeason), undefined, (player, at) => totalOnly(<span className="font-bold text-figure">{figureWords(player.minutes)}</span>, at))}
             {area !== null &&
@@ -163,13 +163,13 @@ function SideBySide({
                 row(nameOf(each), undefined, (player) => {
                   const { total, perNinety, percentile } = player.figures[index];
                   return [
-                    <td key={`${player.code}-total`} className={`${CELL} font-bold text-figure`}>
+                    <td key={`${player.playerId}-total`} className={`${CELL} font-bold text-figure`}>
                       {statFigure(total)}
                     </td>,
-                    <td key={`${player.code}-per90`} className={CELL}>
+                    <td key={`${player.playerId}-per90`} className={CELL}>
                       {perNinety === null ? noFigureWords : statFigure(perNinety)}
                     </td>,
-                    <td key={`${player.code}-bar`} className="w-16 px-2">
+                    <td key={`${player.playerId}-bar`} className="w-16 px-2">
                       <PercentileBar percentile={percentile} area={area} />
                     </td>,
                   ];
@@ -189,9 +189,9 @@ function SideBySide({
  *  still hidden (the approved picture). Nothing when there is neither. */
 function TakeFirst({ leagueId, first, second, showsStars, seam }: { leagueId: Id<"leagues">; first: ComparedPlayer; second: ComparedPlayer; showsStars: boolean; seam: ScoutingSeam }) {
   // Held as the minute turns, so "drop Y" never falls off the button for a moment (#1777).
-  const squadFull = useLastLoaded(seam.useYourPlayer(leagueId, first.code, useMinute()), `${leagueId}/${first.code}`)?.squadFull ?? false;
+  const squadFull = useLastLoaded(seam.useYourPlayer(leagueId, first.playerId, useMinute()), `${leagueId}/${first.playerId}`)?.squadFull ?? false;
   // His stars are only ever hidden from someone with no team, too, who has no scouts to send.
-  const stars = seam.useStarsOf(leagueId, first.code);
+  const stars = seam.useStarsOf(leagueId, first.playerId);
   const scouts = seam.useMyScouts(leagueId);
   const unscouted = showsStars && stars === null && scouts != null;
   return (
@@ -200,7 +200,7 @@ function TakeFirst({ leagueId, first, second, showsStars, seam }: { leagueId: Id
       card={first}
       seam={seam}
       fixed={{ drops: squadFull ? second : null, label: (kind, dropName) => compareTakeWords(kind, first.name, dropName) }}
-      beside={unscouted ? <ScoutAction leagueId={leagueId} playerId={first.code} gone={false} seam={seam} label={scoutNamedWords(first.name)} /> : undefined}
+      beside={unscouted ? <ScoutAction leagueId={leagueId} playerId={first.playerId} gone={false} seam={seam} label={scoutNamedWords(first.name)} /> : undefined}
       className="border-t border-panel-rule px-3 py-2 desk-controls-row"
     />
   );

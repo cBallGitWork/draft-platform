@@ -22,17 +22,17 @@ const [ANY_KEEPER, OTHER_KEEPER, SUB, SWEEPER, UNPLACED, UNSENT] = [1, 2, 3, 4, 
 const holdPastSeason = () =>
   t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
-    await insertPlayers(ctx, [{ code: SWEEPER, name: "Sweeper", fullName: "Sam Sweeper", clubId: CHELSEA.code, positions: ["CB"] }]);
-    await insertDroppedPlayer(ctx, { code: UNPLACED, name: "Morris", fullName: "Carlton Morris", clubId: CHELSEA.code }, 1);
+    await insertPlayers(ctx, [{ playerId: SWEEPER, name: "Sweeper", fullName: "Sam Sweeper", clubId: CHELSEA.clubId, positions: ["CB"] }]);
+    await insertDroppedPlayer(ctx, { playerId: UNPLACED, name: "Morris", fullName: "Carlton Morris", clubId: CHELSEA.clubId }, 1);
     await holdPastMatch(ctx, 1, [
-      { player: ANY_KEEPER, club: ARSENAL.code, at: KEEPER, stats: { saves: 2, goals_conceded: 0 } },
-      { player: OTHER_KEEPER, club: CHELSEA.code, at: KEEPER, stats: { saves: 6, goals_conceded: 1 } },
+      { player: ANY_KEEPER, club: ARSENAL.clubId, at: KEEPER, stats: { saves: 2, goals_conceded: 0 } },
+      { player: OTHER_KEEPER, club: CHELSEA.clubId, at: KEEPER, stats: { saves: 6, goals_conceded: 1 } },
     ]);
     await holdPastMatch(ctx, 2, [
-      { player: SUB, club: ARSENAL.code, started: false, stats: { saves: 9, goals_conceded: 0 } },
-      { player: SWEEPER, club: ARSENAL.code, at: UNDRAWN, stats: { saves: 9, goals_conceded: 0 } },
-      { player: UNPLACED, club: CHELSEA.code, stats: { saves: 9 } },
-      { player: UNSENT, club: ARSENAL.code, at: KEEPER, arrived: false, stats: {} },
+      { player: SUB, club: ARSENAL.clubId, started: false, stats: { saves: 9, goals_conceded: 0 } },
+      { player: SWEEPER, club: ARSENAL.clubId, at: UNDRAWN, stats: { saves: 9, goals_conceded: 0 } },
+      { player: UNPLACED, club: CHELSEA.clubId, stats: { saves: 9 } },
+      { player: UNSENT, club: ARSENAL.clubId, at: KEEPER, arrived: false, stats: {} },
     ]);
   });
 
@@ -90,8 +90,8 @@ test("S20.40 this season's starts, and another competition's, are never tested o
   await holdPastSeason();
   await t.run(async (ctx) => {
     const kickoff = Date.UTC(TESTS_SEASON, 8, 1);
-    await ctx.db.insert("fixtures", { code: 3, gameweek: 1, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff });
-    const start = { ...completeRecord(ANY_KEEPER, 3, { saves: 9 }), clubId: ARSENAL.code, formationPlace: KEEPER };
+    await ctx.db.insert("fixtures", { fixtureId: 3, gameweek: 1, homeClubId: ARSENAL.clubId, awayClubId: CHELSEA.clubId, kickoff });
+    const start = { ...completeRecord(ANY_KEEPER, 3, { saves: 9 }), clubId: ARSENAL.clubId, formationPlace: KEEPER };
     await ctx.db.insert("playerMatchStats", start);
     await ctx.db.insert("playerMatchStats", { ...start, fixtureId: 4, competition: PREMIER_LEAGUE + 1, season: PAST_SEASON });
   });

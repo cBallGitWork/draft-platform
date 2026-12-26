@@ -6,7 +6,7 @@ import { cardLinesIn } from "../positions/playerLines";
 import { positionsNow } from "../positions/playerPositions";
 import { clubRecord, leaguePosition } from "../schema";
 import { memberOf, teamIn } from "../shared/leagueAccess";
-import { clubsByCode, hasLeft } from "../football/clubs/players";
+import { clubsById, hasLeft } from "../football/clubs/players";
 import { heldOrNot, squadOf } from "./squadPlace";
 import { seasonPointsIn } from "../stats/seasonPoints";
 import { awardsOfTeam } from "../table/awards";
@@ -21,7 +21,7 @@ import { bySquadOrder, nextFixture, nextFixturesOf } from "./teamSquad";
 const NEXT_SHOWN = 1;
 
 const otherSquadRow = v.object({
-  code: v.number(),
+  playerId: v.number(),
   name: v.string(),
   fullName: v.string(),
   positions: v.array(leaguePosition),
@@ -50,24 +50,24 @@ export const ofTeam = query({
     await memberOf(ctx, leagueId);
     const team = await teamIn(ctx, leagueId, teamId);
     const positionsOfNow = await positionsNow(ctx, leagueId);
-    const clubs = clubsByCode(ctx);
+    const clubs = clubsById(ctx);
     const { held } = await heldOrNot(ctx, await squadOf(ctx, team._id));
-    const seasonPointsOf = await seasonPointsIn(ctx, leagueId, held.map(({ player }) => player.code));
+    const seasonPointsOf = await seasonPointsIn(ctx, leagueId, held.map(({ player }) => player.playerId));
     const lineOf = await cardLinesIn(ctx, leagueId);
     const clubIds = new Set(held.filter(({ player }) => !hasLeft(player)).map(({ player }) => player.clubId));
     const next = hour === undefined ? null : await nextFixturesOf(ctx, clubIds, hour, clubs, NEXT_SHOWN);
     const players = await Promise.all(
       held.map(async ({ player }) => {
-        const positions = await positionsOfNow(player.code);
-        const line = await lineOf(player.code);
+        const positions = await positionsOfNow(player.playerId);
+        const line = await lineOf(player.playerId);
         return {
-          code: player.code,
+          playerId: player.playerId,
           name: player.name,
           fullName: player.fullName,
           positions: leaguePositions(positions, line),
           club: await clubs(player.clubId),
           gone: hasLeft(player),
-          seasonPoints: seasonPointsOf(player.code, positions, line),
+          seasonPoints: seasonPointsOf(player.playerId, positions, line),
           ...(next === null ? {} : { nextFixtures: hasLeft(player) ? [] : (next.get(player.clubId) ?? []) }),
         };
       }),

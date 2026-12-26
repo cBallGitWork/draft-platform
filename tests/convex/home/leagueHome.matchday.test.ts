@@ -102,7 +102,7 @@ test("S20.26: gameweeks played one after another in a day, as test mode plays th
   const [earlier, played] = [GAMEWEEK - 1, GAMEWEEK_MATCHES_MOST + 10];
   await league.t.run(async (ctx) => {
     for (let index = 0; index < played; index += 1)
-      await ctx.db.insert("fixtures", { code: MADE_UP_CODES + index, gameweek: earlier - (index % earlier), homeClubId: HULL, awayClubId: EVERTON, kickoff: LEAGUE_KICKOFF - HOUR_MS });
+      await ctx.db.insert("fixtures", { fixtureId: MADE_UP_CODES + index, gameweek: earlier - (index % earlier), homeClubId: HULL, awayClubId: EVERTON, kickoff: LEAGUE_KICKOFF - HOUR_MS });
   });
   expect((await homeAt(league, LEAGUE_FULL_TIME_READ))?.thisGameweek?.gameweek).toBe(GAMEWEEK);
 });

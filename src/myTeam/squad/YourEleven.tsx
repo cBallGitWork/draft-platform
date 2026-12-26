@@ -40,7 +40,7 @@ function formationOf({ lineup: { starters, vacated }, presets, mode }: Pick<Open
 /** A status mark's size on a tile. */
 const ELEVEN_MARK = "size-3";
 
-/** `players` are the squad's rows by code, for each one's season points; `selected` is the player
+/** `players` are the squad's rows by id, for each one's season points; `selected` is the player
  *  whose panel is open, his tile outlined in white. */
 export function YourEleven({ tactics, players, selected }: { tactics: Tactics | undefined; players: ReadonlyMap<number, Row>; selected: number | null }) {
   const open = tactics?.kind === "open" ? tactics : null;

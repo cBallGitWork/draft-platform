@@ -147,7 +147,7 @@ export async function miniBetaLeague(payloads: Gw6Payloads): Promise<MiniBeta> {
   for (const [email, eleven] of Object.entries(ELEVENS)) {
     const teamId = teams.get(email)!;
     for (const starter of eleven) {
-      await admin.mutation(api.positions.playerPositions.setPosition, { code: starter.playerId, position: positionOfSlot(starter) });
+      await admin.mutation(api.positions.playerPositions.setPosition, { playerId: starter.playerId, position: positionOfSlot(starter) });
       await commissioner.mutation(api.squads.squads.assign, { leagueId, playerId: starter.playerId, teamId });
     }
   }

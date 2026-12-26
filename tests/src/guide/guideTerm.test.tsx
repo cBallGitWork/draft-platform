@@ -122,7 +122,7 @@ const SPOTS: [string, Spot][] = [
   ["the matchup score's Not final", { path: MATCHUP_PATH, setUp: { matchup: { matchup: matchupInPlay } }, entry: notFinal, name: provisionalWords, times: 1 }],
   ["the Premier League table's Not final", { path: PREMIER_LEAGUE_PATH, setUp: { competition: { standings: { rows: [], provisional: true, liveGameweek: null } } }, entry: notFinal, name: provisionalWords, times: 1 }],
   ["both a match's team sheets' not final", { path: matchPath(FIXTURE), setUp: { competition: { match: matchOf() } }, entry: notFinal, name: provWords, times: 2 }],
-  ["the player card's Live, in his game log and the match's breakdown", { path: playerCardPath(league.leagueId, liveCard.code), setUp: { playerCard: { cards: [liveCard] } }, entry: notFinal, name: liveWords, times: 2 }],
+  ["the player card's Live, in his game log and the match's breakdown", { path: playerCardPath(league.leagueId, liveCard.playerId), setUp: { playerCard: { cards: [liveCard] } }, entry: notFinal, name: liveWords, times: 2 }],
   ["the Selection table's Best role head", { path: MY_TEAM_PATH, setUp: { myTeam: { tactics: SAVED } }, entry: bestRole, name: BEST_ROLE_HEAD, times: 1 }],
 ];
 

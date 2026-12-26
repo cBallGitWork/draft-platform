@@ -32,7 +32,7 @@ const storedNow = () =>
 const NOTHING_STORED = { scores: [], shares: 0, recaps: [], recordedFinal: false };
 const STORED = { scores: [[HULL_EVERTON], [HULL_EVERTON]], shares: 2, recaps: [GAMEWEEK], recordedFinal: true };
 
-const movedInRow = { code: MOVED_IN, gameweek: GAMEWEEK, homeClubId: 901, awayClubId: 902 };
+const movedInRow = { fixtureId: MOVED_IN, gameweek: GAMEWEEK, homeClubId: 901, awayClubId: 902 };
 const leaves = {
   "the feed postpones": () => league.t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...movedInRow, gameweek: null, kickoff: null }] }),
   "the feed drops": () =>

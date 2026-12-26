@@ -63,7 +63,7 @@ const arsenal: ClubPageData = {
   ],
 };
 
-const openClub = (competition: CompetitionData) => openApp(clubPath(ARSENAL.code), manager, { competition });
+const openClub = (competition: CompetitionData) => openApp(clubPath(ARSENAL.clubId), manager, { competition });
 /** Presses the Fixtures tab on the title plate (the Squad tab shows first) and finds its panel. */
 async function showFixtures() {
   await userEvent.click(await screen.findByRole("button", { name: clubTabWords.fixtures }));
@@ -83,9 +83,9 @@ describe("reaching it", () => {
     expect(row.querySelector("[data-club-mark]")!.closest("a")).toBeNull();
     await userEvent.click(link);
 
-    expect(app.path()).toBe(clubPath(ARSENAL.code));
+    expect(app.path()).toBe(clubPath(ARSENAL.clubId));
     expect(await screen.findByRole("heading", { level: 1, name: ARSENAL.name })).toBeTruthy();
-    expect(app.competition.useClub).toHaveBeenLastCalledWith(expect.anything(), ARSENAL.code);
+    expect(app.competition.useClub).toHaveBeenLastCalledWith(expect.anything(), ARSENAL.clubId);
 
     const fixtures = await showFixtures();
     await userEvent.click(within(fixtures).getAllByRole("row")[1].querySelector(`a[href="${matchPath(10)}"]`)!);
@@ -99,21 +99,21 @@ describe("reaching it", () => {
     });
     const names = await screen.findAllByRole("link", { name: new RegExp(`^${ARSENAL.name}`) });
     await userEvent.click(names[0]);
-    expect(app.path()).toBe(clubPath(ARSENAL.code));
+    expect(app.path()).toBe(clubPath(ARSENAL.clubId));
   });
 
   it("S18.6: opens from a player card's club name for the admin, who is in no league, reading the card's league", async () => {
-    const app = openApp(playerCardPath(league.leagueId, SAKA.code), adminSeeing(league), { playerCard: HELD, competition: { club: arsenal } });
+    const app = openApp(playerCardPath(league.leagueId, SAKA.playerId), adminSeeing(league), { playerCard: HELD, competition: { club: arsenal } });
     const head = within(await screen.findByRole("region", { name: SAKA.fullName }));
     await userEvent.click(head.getByRole("link", { name: SAKA.club.name }));
 
     expect(await screen.findByRole("heading", { level: 1, name: ARSENAL.name })).toBeTruthy();
-    expect(app.path()).toBe(clubPath(ARSENAL.code));
-    expect(app.competition.useClub).toHaveBeenLastCalledWith(league.leagueId, ARSENAL.code);
+    expect(app.path()).toBe(clubPath(ARSENAL.clubId));
+    expect(app.competition.useClub).toHaveBeenLastCalledWith(league.leagueId, ARSENAL.clubId);
   });
 
   it("S18.6: sends someone in no league, its address naming none of theirs, back to their leagues", async () => {
-    await expectSentToLeagues(clubPath(ARSENAL.code), newcomer);
+    await expectSentToLeagues(clubPath(ARSENAL.clubId), newcomer);
   });
 
   it("says when no club with the code is held", async () => {
@@ -130,7 +130,7 @@ describe("the header", () => {
     expect(screen.getAllByRole("img", { name: formLabel(["won", "drawn"]) })).toHaveLength(1);
 
     const card = screen.getByRole("region", { name: NEXT_MATCH_TITLE });
-    expect(within(card).getByRole("link", { name: new RegExp(SPURS.name) }).getAttribute("href")).toBe(`${clubPath(SPURS.code)}?league=${league.leagueId}`);
+    expect(within(card).getByRole("link", { name: new RegExp(SPURS.name) }).getAttribute("href")).toBe(`${clubPath(SPURS.clubId)}?league=${league.leagueId}`);
     expect(within(card).getByText("4th")).toBeTruthy();
     expect(within(card).getByRole("img", { name: formLabel(["lost"]) })).toBeTruthy();
     expect(within(card).getByRole("link", { name: kickoffDayWords(inThreeDays) }).getAttribute("href")).toBe(matchPath(30));

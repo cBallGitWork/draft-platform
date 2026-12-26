@@ -94,7 +94,7 @@ describe("the queue", () => {
     fireEvent.dragStart(rows[0], { dataTransfer: { setData: () => undefined, effectAllowed: "" } });
     fireEvent.dragOver(rows[2]);
     fireEvent.drop(rows[2]);
-    expect(app.draft.listChanges.move).toHaveBeenCalledWith(league.leagueId, FERNANDES.code, 3);
+    expect(app.draft.listChanges.move).toHaveBeenCalledWith(league.leagueId, FERNANDES.playerId, 3);
   });
 
   it("the arrow keys on a row's handle move him a place, never past either end", async () => {
@@ -102,7 +102,7 @@ describe("the queue", () => {
     const panel = await queuePanel();
     within(panel).getByRole("button", { name: moveLabel("Mitoma", 2) }).focus();
     await userEvent.keyboard("{ArrowUp}");
-    expect(app.draft.listChanges.move).toHaveBeenLastCalledWith(league.leagueId, MITOMA.code, 1);
+    expect(app.draft.listChanges.move).toHaveBeenLastCalledWith(league.leagueId, MITOMA.playerId, 1);
 
     within(panel).getByRole("button", { name: moveLabel("Kudus", 3) }).focus();
     await userEvent.keyboard("{ArrowDown}");
@@ -112,7 +112,7 @@ describe("the queue", () => {
   it("the cross takes him off the queue", async () => {
     const app = openDraft();
     await userEvent.click(within(await queuePanel()).getByRole("button", { name: takeOffLabel("Mitoma", "queue") }));
-    expect(app.draft.listChanges.remove).toHaveBeenCalledWith(league.leagueId, MITOMA.code, "queue");
+    expect(app.draft.listChanges.remove).toHaveBeenCalledWith(league.leagueId, MITOMA.playerId, "queue");
   });
 
   it("links to Scouting's shortlist", async () => {
@@ -149,7 +149,7 @@ describe("the do-not-draft list", () => {
   it("the cross takes him off it", async () => {
     const app = openDraft();
     await userEvent.click(within(await queuePanel()).getByRole("button", { name: takeOffLabel("Rodon", "doNotDraft") }));
-    expect(app.draft.listChanges.remove).toHaveBeenCalledWith(league.leagueId, RODON.code, "doNotDraft");
+    expect(app.draft.listChanges.remove).toHaveBeenCalledWith(league.leagueId, RODON.playerId, "doNotDraft");
   });
 });
 
@@ -181,8 +181,8 @@ describe("auto-pick", () => {
 
   it("on it, after auto-pick took his last pick: says which, and Take control back takes it back", async () => {
     const picks = [
-      { pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: 10, name: "Saka", clubShortName: "ARS", position: "W" as const } },
-      { pick: 2, teamId: YOUR_TEAM, auto: true, player: { code: 11, name: "Salah", clubShortName: "LIV", position: "W" as const } },
+      { pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { playerId: 10, name: "Saka", clubShortName: "ARS", position: "W" as const } },
+      { pick: 2, teamId: YOUR_TEAM, auto: true, player: { playerId: 11, name: "Salah", clubShortName: "LIV", position: "W" as const } },
     ];
     const app = openDraft({ draft: { ...live, picksMade: 2, onTheClock: { pick: 3, round: 1, teamId: draftOrder[2].teamId, name: "Team 3" } }, board: { ...emptyBoard, picks, yourAutoPick: { on: true, timeouts: 2, limit: 2 } } });
     const panel = await autoPickPanel();

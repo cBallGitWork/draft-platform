@@ -19,8 +19,8 @@ beforeEach(async () => {
   ({ t, leagueId, teams: [annTeam] } = await freshLeague({ managers: [ANN, BOB] }));
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);
-    await ctx.db.insert("players", { code: SAKA, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL.code });
-    await ctx.db.insert("players", { code: RICE, name: "Rice", fullName: "Declan Rice", clubId: ARSENAL.code });
+    await ctx.db.insert("players", { playerId: SAKA, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL.clubId });
+    await ctx.db.insert("players", { playerId: RICE, name: "Rice", fullName: "Declan Rice", clubId: ARSENAL.clubId });
     // On the team with no squad move naming him.
     await ctx.db.insert("squadPlayers", { leagueId, teamId: annTeam, playerId: UNHELD });
   });
@@ -30,7 +30,7 @@ beforeEach(async () => {
 });
 
 const check = () => t.mutation(internal.squads.lostPlayers.lineLostPlayersIn, { leagueId });
-const lose = (code: number) => t.run(async (ctx) => ctx.db.delete("players", (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!._id));
+const lose = (code: number) => t.run(async (ctx) => ctx.db.delete("players", (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique())!._id));
 const lines = () =>
   t.run(async (ctx) =>
     (await ctx.db.query("leagueEvents").collect()).flatMap(({ event }) => (event.kind === LOST_FROM_DATA ? [[event.playerId, event.playerName, event.teamId]] : [])),
@@ -59,7 +59,7 @@ test("S15.22: the line is written once, however often the check runs or a page i
 test("S15.22: his return writes nothing, and losing him again writes no second line", async () => {
   await lose(SAKA);
   await check();
-  await t.run((ctx) => ctx.db.insert("players", { code: SAKA, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL.code }));
+  await t.run((ctx) => ctx.db.insert("players", { playerId: SAKA, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL.clubId }));
   await check();
   await lose(SAKA);
   await check();

@@ -8,7 +8,7 @@ import { NO_AREA_MINIMUMS, rulesWith } from "../../support/convex/leagueRules.ha
 import { ADMIN, COMMISSIONER, CO_COMMISSIONER, actingAs, addManager, addManagers, adminCreatesLeague, eventsIn, TEST_LEAGUE_TEAMS, type TestConvex, ANN, BOB, CAT, DAN, TEAM_2, freshLeague } from "../../support/convex/leagues.harness";
 import { ARSENAL, CHELSEA, GONE, UNHELD, insertClubs, insertDroppedPlayer, insertSetPositions } from "../../support/convex/footballRows.harness";
 import { squadRefusals } from "../../../convex/squads/squads";
-import { squadCodes as joinOrder } from "../../../convex/squads/squadPlace";
+import { squadIds as joinOrder } from "../../../convex/squads/squadPlace";
 import { CURRENT_CLUBS_MOST } from "../../../convex/football/clubs/players";
 import { expectRefused } from "../../support/convex/test.harness";
 import { SAKA, squadMoves } from "../../support/convex/lineupSquad.harness";
@@ -22,7 +22,7 @@ import { teamNumbered } from "../../../convex/leagues/teams";
 const CLUBS = [
   ARSENAL,
   CHELSEA,
-  { code: 14, name: "Liverpool", shortName: "LIV" },
+  { clubId: 14, name: "Liverpool", shortName: "LIV" },
 ];
 /** Sixty players, numbered from 1001, spread over the three clubs. */
 const PLAYER_IDS = Array.from({ length: 60 }, (_, i) => 1001 + i);
@@ -36,7 +36,7 @@ beforeEach(async () => {
     await insertClubs(ctx, CLUBS);
     for (const [i, code] of PLAYER_IDS.entries()) {
       const name = code === SAKA ? "Saka" : `Player ${code}`;
-      await ctx.db.insert("players", { code, name, fullName: code === SAKA ? "Bukayo Saka" : name, clubId: CLUBS[i % 3].code });
+      await ctx.db.insert("players", { playerId: code, name, fullName: code === SAKA ? "Bukayo Saka" : name, clubId: CLUBS[i % 3].clubId });
     }
     await insertDroppedPlayer(ctx, GONE, Date.now());
   });
@@ -51,7 +51,7 @@ const as = async (email: string) => {
   };
 };
 type Commissioner = Awaited<ReturnType<typeof as>>;
-const squadCodes = async () => (await (await as(COMMISSIONER)).squads()).map((team) => team.players.map((player) => player.code));
+const squadIds = async () => (await (await as(COMMISSIONER)).squads()).map((team) => team.players.map((player) => player.playerId));
 const lastEvent = async () => (await eventsIn(t, leagueId)).at(-1);
 
 /** Gives the league these squad limits, written straight into its rules. */
@@ -111,14 +111,14 @@ describe("a player is on one team in a league at most", () => {
     const commissioner = await as(COMMISSIONER);
     await commissioner.assign(SAKA, teams[0]);
     await expectRefused(commissioner.assign(SAKA, teams[1]), squadRefusals.alreadyOwned("Saka", teamNumbered(1)));
-    expect(await squadCodes()).toEqual([[SAKA], [], [], []]);
+    expect(await squadIds()).toEqual([[SAKA], [], [], []]);
   });
 
   test("moving him takes him off his old team", async () => {
     const commissioner = await as(COMMISSIONER);
     await commissioner.assign(SAKA, teams[0]);
     await commissioner.move(SAKA, teams[2]);
-    expect(await squadCodes()).toEqual([[], [], [SAKA], []]);
+    expect(await squadIds()).toEqual([[], [], [SAKA], []]);
   });
 
   test("moved, he joins his new team last, never in his old row's place (#2037)", async () => {
@@ -132,9 +132,9 @@ describe("a player is on one team in a league at most", () => {
     const commissioner = await as(COMMISSIONER);
     await commissioner.assign(SAKA, teams[0]);
     await commissioner.release(SAKA);
-    expect(await squadCodes()).toEqual([[], [], [], []]);
+    expect(await squadIds()).toEqual([[], [], [], []]);
     await commissioner.assign(SAKA, teams[3]);
-    expect(await squadCodes()).toEqual([[], [], [], [SAKA]]);
+    expect(await squadIds()).toEqual([[], [], [], [SAKA]]);
   });
 
   test("another league can have him too", async () => {
@@ -142,7 +142,7 @@ describe("a player is on one team in a league at most", () => {
     const [othersTeam] = await addManagers(t, other, [ANN]);
     await (await as(COMMISSIONER)).assign(SAKA, teams[0]);
     await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId: other, playerId: SAKA, teamId: othersTeam });
-    expect(await squadCodes()).toEqual([[SAKA], [], [], []]);
+    expect(await squadIds()).toEqual([[SAKA], [], [], []]);
   });
 });
 
@@ -171,7 +171,7 @@ describe("who may", () => {
   test.each([CO_COMMISSIONER, ADMIN])("%s may", async (email) => {
     await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: CO_COMMISSIONER });
     await (await as(email)).assign(SAKA, teams[0]);
-    expect(await squadCodes()).toEqual([[SAKA], [], [], []]);
+    expect(await squadIds()).toEqual([[SAKA], [], [], []]);
   });
 
   test("a manager may not, nor search", async () => {
@@ -189,12 +189,12 @@ describe("who may", () => {
 describe("refused, saying why, and nothing changes", () => {
   test.each([
     ["a player who doesn't exist", (c: Commissioner) => c.assign(UNHELD, teams[0]), squadRefusals.noPlayer],
-    ["a player who has left the Premier League", (c: Commissioner) => c.assign(GONE.code, teams[0]), squadRefusals.playerGone("Gone")],
+    ["a player who has left the Premier League", (c: Commissioner) => c.assign(GONE.playerId, teams[0]), squadRefusals.playerGone("Gone")],
     ["moving a free agent", (c: Commissioner) => c.move(SAKA, teams[0]), squadRefusals.freeAgent("Saka")],
     ["releasing a free agent", (c: Commissioner) => c.release(SAKA), squadRefusals.freeAgent("Saka")],
   ])("%s", async (_what, change, reason) => {
     await expectRefused(change(await as(COMMISSIONER)), reason);
-    expect(await squadCodes()).toEqual([[], [], [], []]);
+    expect(await squadIds()).toEqual([[], [], [], []]);
   });
 
   test("moving him to the team he's on", async () => {
@@ -245,7 +245,7 @@ describe("squad limits warn, never block", () => {
     const short = [{ kind: "underAreaMinimum", area: "defence", players: 0, minimum: 1 }];
     expect((await (await as(COMMISSIONER)).squads())[0].warnings).toEqual(short);
 
-    await (await actingAs(t, ADMIN)).mutation(api.positions.unplacedAreas.setUnplacedArea, { code: SAKA, area: "defence" });
+    await (await actingAs(t, ADMIN)).mutation(api.positions.unplacedAreas.setUnplacedArea, { playerId: SAKA, area: "defence" });
     expect((await (await as(COMMISSIONER)).squads())[0].warnings).toEqual([]);
   });
 
@@ -260,7 +260,7 @@ describe("finding a player", () => {
   test("by name, with his team in this league, never one who has left", async () => {
     const commissioner = await as(COMMISSIONER);
     await commissioner.assign(SAKA, teams[0]);
-    expect(await commissioner.find("Saka")).toEqual([{ code: SAKA, name: "Saka", fullName: "Bukayo Saka", teamName: teamNumbered(1) }]);
+    expect(await commissioner.find("Saka")).toEqual([{ playerId: SAKA, name: "Saka", fullName: "Bukayo Saka", teamName: teamNumbered(1) }]);
     expect(await commissioner.find("Gone")).toEqual([]);
     expect(await commissioner.find("  ")).toEqual([]);
   });
@@ -277,37 +277,37 @@ describe("finding a player", () => {
   test("those who have left never crowd out one still here", async () => {
     await t.run(async (ctx) => {
       for (let i = 0; i < 30; i += 1) {
-        await ctx.db.insert("players", { code: 3000 + i, name: "Smith", fullName: `Gone Smith ${i}`, clubId: ARSENAL.code, droppedAt: Date.now() });
+        await ctx.db.insert("players", { playerId: 3000 + i, name: "Smith", fullName: `Gone Smith ${i}`, clubId: ARSENAL.clubId, droppedAt: Date.now() });
       }
-      await ctx.db.insert("players", { code: 4000, name: "Smith", fullName: "Here Smith", clubId: ARSENAL.code });
+      await ctx.db.insert("players", { playerId: 4000, name: "Smith", fullName: "Here Smith", clubId: ARSENAL.clubId });
     });
-    expect((await (await as(COMMISSIONER)).find("Smith")).map((player) => player.code)).toEqual([4000]);
+    expect((await (await as(COMMISSIONER)).find("Smith")).map((player) => player.playerId)).toEqual([4000]);
   });
 });
 
 // Clubs are never deleted, only marked dropped, so seasons pile up (#142).
 describe("a player's club", () => {
   test(`is named however many clubs were held before his, past ${CURRENT_CLUBS_MOST}`, async () => {
-    const PROMOTED = { code: 90, name: "Promoted", shortName: "PRO" };
+    const PROMOTED = { clubId: 90, name: "Promoted", shortName: "PRO" };
     const NEWCOMER = 5000;
     await t.run(async (ctx) => {
       for (let index = 0; index < CURRENT_CLUBS_MOST; index += 1) {
-        await ctx.db.insert("clubs", { code: 100 + index, name: `Old ${index}`, shortName: "OLD", droppedAt: Date.now() });
+        await ctx.db.insert("clubs", { clubId: 100 + index, name: `Old ${index}`, shortName: "OLD", droppedAt: Date.now() });
       }
       await ctx.db.insert("clubs", PROMOTED);
-      await ctx.db.insert("players", { code: NEWCOMER, name: "Newcomer", fullName: "New Comer", clubId: PROMOTED.code });
+      await ctx.db.insert("players", { playerId: NEWCOMER, name: "Newcomer", fullName: "New Comer", clubId: PROMOTED.clubId });
     });
     const commissioner = await as(COMMISSIONER);
     await commissioner.assign(NEWCOMER, teams[0]);
-    expect((await commissioner.squads())[0].players).toEqual([{ code: NEWCOMER, name: "Newcomer", clubShortName: PROMOTED.shortName, gone: false }]);
+    expect((await commissioner.squads())[0].players).toEqual([{ playerId: NEWCOMER, name: "Newcomer", clubShortName: PROMOTED.shortName, gone: false }]);
   });
 
   test("that isn't held fails the squads loudly, never a blank name", async () => {
     const UNKNOWN_CLUB = 999;
     const ORPHAN = 5001;
-    await t.run((ctx) => ctx.db.insert("players", { code: ORPHAN, name: "Orphan", fullName: "Or Phan", clubId: UNKNOWN_CLUB }));
+    await t.run((ctx) => ctx.db.insert("players", { playerId: ORPHAN, name: "Orphan", fullName: "Or Phan", clubId: UNKNOWN_CLUB }));
     const commissioner = await as(COMMISSIONER);
     await commissioner.assign(ORPHAN, teams[0]);
-    await expect(commissioner.squads()).rejects.toThrow(`No club with code ${UNKNOWN_CLUB} is held`);
+    await expect(commissioner.squads()).rejects.toThrow(`No club with id ${UNKNOWN_CLUB} is held`);
   });
 });

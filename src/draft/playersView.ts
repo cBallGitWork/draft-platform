@@ -36,12 +36,12 @@ export const FIRST_DESCENDING: Record<RoomSortColumn, boolean> = {
   stat: true,
 };
 
-/** Each player with his figure, by his code. One the figures leave out has no position yet, so he
+/** Each player with his figure, by his id. One the figures leave out has no position yet, so he
  *  isn't listed, never greyed out (`S04.34`); one who joined since they were read waits for them. */
 export function withFigures(players: readonly ListedPlayer[], figures: readonly RoomFigure[]): RoomPlayer[] {
-  const byCode = new Map(figures.map((figure) => [figure.code, figure]));
+  const byCode = new Map(figures.map((figure) => [figure.playerId, figure]));
   return players.flatMap((player) => {
-    const figure = byCode.get(player.code);
+    const figure = byCode.get(player.playerId);
     return figure === undefined ? [] : [{ ...player, figure }];
   });
 }

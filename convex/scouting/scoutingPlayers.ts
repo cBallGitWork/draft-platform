@@ -31,14 +31,14 @@ const NO_POSITION_INPUTS: ScoutingFields["positions"] = { starts: [], approved: 
  *  holds in another competition, has no row. Four reads. */
 export async function keepScoutingPlayer(ctx: MutationCtx, code: number): Promise<void> {
   const [player, positions, totals, held] = await Promise.all([
-    ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).filter(premierLeagueOnly).unique(),
-    ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique(),
+    ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", code)).filter(premierLeagueOnly).unique(),
+    ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique(),
     ctx.db
       .query("playerSeasonStats")
       .withIndex("by_playerId_and_competition_and_season", (q) => q.eq("playerId", code).eq("competition", PREMIER_LEAGUE))
       .order("desc")
       .first(),
-    scoutingPlayerByCode(ctx, code),
+    scoutingPlayerById(ctx, code),
   ]);
   if (player === null) {
     if (held !== null) await ctx.db.delete("scoutingPlayers", held._id);
@@ -55,12 +55,12 @@ export async function keepScoutingPlayers(ctx: MutationCtx, codes: Iterable<numb
 }
 
 function scoutingFields(
-  { code, name, fullName, clubId, droppedAt }: Doc<"players">,
+  { playerId, name, fullName, clubId, droppedAt }: Doc<"players">,
   positions: Doc<"playerPositions"> | null,
   totals: Doc<"playerSeasonStats"> | null,
 ): ScoutingFields {
   return {
-    code,
+    playerId,
     name,
     fullName,
     clubId,
@@ -70,7 +70,7 @@ function scoutingFields(
   };
 }
 
-function positionInputsOf({ _id, _creationTime, code, unplacedArea, line, startsBySeason, ...inputs }: Doc<"playerPositions">): ScoutingFields["positions"] {
+function positionInputsOf({ _id, _creationTime, playerId, unplacedArea, line, startsBySeason, ...inputs }: Doc<"playerPositions">): ScoutingFields["positions"] {
   return inputs;
 }
 
@@ -93,10 +93,10 @@ export function sameValue(one: unknown, other: unknown): boolean {
 }
 
 /** His Scouting row, dropped or not, or null while none is held. */
-export function scoutingPlayerByCode(ctx: QueryCtx, code: number): Promise<ScoutingPlayer | null> {
+export function scoutingPlayerById(ctx: QueryCtx, code: number): Promise<ScoutingPlayer | null> {
   return ctx.db
     .query("scoutingPlayers")
-    .withIndex("by_code", (q) => q.eq("code", code))
+    .withIndex("by_playerId", (q) => q.eq("playerId", code))
     .unique();
 }
 

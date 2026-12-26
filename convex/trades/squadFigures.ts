@@ -5,7 +5,7 @@ import { playerPositionsNow } from "../positions/playerPositions";
 import { gameweeksPointsIn } from "../scouting/period";
 import { memberOf, teamIn } from "../shared/leagueAccess";
 import { FORM_GAMEWEEKS } from "../squads/squadLimits";
-import { squadCodes } from "../squads/squadPlace";
+import { squadIds } from "../squads/squadPlace";
 import { seasonPointsIn } from "../stats/seasonPoints";
 
 // What a squad's men have scored, for Trades' New offer tab (spec/08 `S08.41`): each one's season
@@ -13,7 +13,7 @@ import { seasonPointsIn } from "../stats/seasonPoints";
 // time, the two on screen, so the Trades screen's own read never prices the whole league.
 
 const playerFigures = v.object({
-  code: v.number(),
+  playerId: v.number(),
   /** His season points in the league, as his card adds them up; null ("—") while none is priced. */
   seasonPoints: v.union(v.number(), v.null()),
   /** His points in each of the last FORM_GAMEWEEKS finished gameweeks, oldest first, fewer while
@@ -29,7 +29,7 @@ export const ofTeam = query({
   handler: async (ctx, { leagueId, teamId }): Promise<PlayerFigures[]> => {
     await memberOf(ctx, leagueId);
     await teamIn(ctx, leagueId, teamId);
-    const codes = await squadCodes(ctx, teamId);
+    const codes = await squadIds(ctx, teamId);
     const { positionsOf } = await playerPositionsNow(ctx, leagueId);
     const lineOf = await cardLinesIn(ctx, leagueId);
     const seasonPointsOf = await seasonPointsIn(ctx, leagueId, codes);
@@ -37,7 +37,7 @@ export const ofTeam = query({
     return Promise.all(
       codes.map(async (code) => {
         const [positions, line] = await Promise.all([positionsOf(code), lineOf(code)]);
-        return { code, seasonPoints: seasonPointsOf(code, positions, line), form: pointsIn.map((of) => of(code, positions, line)) };
+        return { playerId: code, seasonPoints: seasonPointsOf(code, positions, line), form: pointsIn.map((of) => of(code, positions, line)) };
       }),
     );
   },

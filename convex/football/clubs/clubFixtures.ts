@@ -8,7 +8,7 @@ import type { ScoreRead } from "../matches/scoreReads";
 // from the club's side, its form and its next match, pure so the query (clubPage.ts) and the
 // preview read them alike.
 
-/** A match's newest score as held, without its match's code (matchScores.ts, `scoreOnly`). */
+/** A match's newest score as held, without its match's id (matchScores.ts, `scoreOnly`). */
 type Score = Omit<ScoreRead, "fixtureId">;
 
 /** A match as the Football page holds it, with its gameweek: null while a postponed one waits.
@@ -24,8 +24,8 @@ export type ClubFixture = { fixtureId: number; gameweek: number | null; kickoff:
 export function fixturesOf(matches: readonly HeldMatch[], clubId: number): ClubFixture[] {
   return byKickoff(
     matches.flatMap(({ fixtureId, gameweek, kickoff, home, away, score }) => {
-      if (home.code !== clubId && away.code !== clubId) return [];
-      const atHome = home.code === clubId;
+      if (home.clubId !== clubId && away.clubId !== clubId) return [];
+      const atHome = home.clubId === clubId;
       return [{ fixtureId, gameweek, kickoff, atHome, opponent: atHome ? away : home, score }];
     }),
   );
@@ -60,9 +60,9 @@ type TablePlace = { position: number; points: number };
  *  for one not in it: its place, points, form, next match with the opponent's place and form, and
  *  its matches; `club` as the header names it, its stadium, capacity and manager where held. */
 export function clubPageOf<C extends Club>(club: C, matches: readonly HeldMatch[], placeOf: (code: number) => TablePlace | null) {
-  const fixtures = fixturesOf(matches, club.code);
-  const place = placeOf(club.code);
-  const next = nextFixtureOf(fixturesOf(matches.filter(({ abandoned }) => !abandoned), club.code));
+  const fixtures = fixturesOf(matches, club.clubId);
+  const place = placeOf(club.clubId);
+  const next = nextFixtureOf(fixturesOf(matches.filter(({ abandoned }) => !abandoned), club.clubId));
   return {
     club,
     position: place?.position ?? null,
@@ -71,7 +71,7 @@ export function clubPageOf<C extends Club>(club: C, matches: readonly HeldMatch[
     next:
       next === null
         ? null
-        : { ...next, opponentPosition: placeOf(next.opponent.code)?.position ?? null, opponentForm: clubFormOf(fixturesOf(matches, next.opponent.code)) },
+        : { ...next, opponentPosition: placeOf(next.opponent.clubId)?.position ?? null, opponentForm: clubFormOf(fixturesOf(matches, next.opponent.clubId)) },
     fixtures,
   };
 }

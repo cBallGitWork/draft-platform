@@ -28,7 +28,7 @@ beforeEach(async () => {
 /** The teams holding `code`. */
 const teamsHolding = async (code: number) => {
   const holding = [];
-  for (const teamId of [w.annsTeam, w.bobsTeam, w.catsTeam]) if ((await w.squadCodes(teamId)).includes(code)) holding.push(teamId);
+  for (const teamId of [w.annsTeam, w.bobsTeam, w.catsTeam]) if ((await w.squadIds(teamId)).includes(code)) holding.push(teamId);
   return holding;
 };
 
@@ -37,7 +37,7 @@ const bobsOffer = () => w.offer(BOB, w.annsTeam, [SAKA], [TRADED]);
 
 describe("BG-091: a claim's drop and an accepted trade of the same player both commit (S08.20)", () => {
   test("BG-091 S08.20: the trade accepted first holds Rice, so the claim fails dropHeld and the trade goes through", async () => {
-    const before = (await w.squadCodes(w.annsTeam)).length;
+    const before = (await w.squadIds(w.annsTeam)).length;
     const { offerId } = await bobsOffer();
     await w.accept(ANN, offerId);
     await w.runWaivers();
@@ -46,7 +46,7 @@ describe("BG-091: a claim's drop and an accepted trade of the same player both c
     await w.reviewEnds(offerId);
     expect(await teamsHolding(TRADED)).toEqual([w.bobsTeam]);
     expect(await teamsHolding(CLAIMED)).toEqual([]);
-    expect((await w.squadCodes(w.annsTeam)).length).toBe(before);
+    expect((await w.squadIds(w.annsTeam)).length).toBe(before);
   });
 
   test("BG-091 S08.20: the run first drops Rice, so the offer closes and can't be accepted", async () => {
@@ -56,6 +56,6 @@ describe("BG-091: a claim's drop and an accepted trade of the same player both c
     await expectRefused(w.accept(ANN, offerId), offerRefusals.closed);
     expect(await teamsHolding(TRADED)).toEqual([]);
     expect(await teamsHolding(CLAIMED)).toEqual([w.annsTeam]);
-    expect((await w.squadCodes(w.annsTeam)).length).toBeLessThanOrEqual(MOST_IN_SQUAD);
+    expect((await w.squadIds(w.annsTeam)).length).toBeLessThanOrEqual(MOST_IN_SQUAD);
   });
 });

@@ -38,7 +38,7 @@ test("S05.68: a man his manager hasn't numbered wears his club's number, and non
   expect(await numberNow()).toBeNull();
 
   await league.t.run(async (ctx) => {
-    const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", HULL_SCORER)).unique();
+    const player = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", HULL_SCORER)).unique();
     await ctx.db.patch("players", player!._id, { clubNumber: 9 });
   });
   expect(await numberNow()).toBe(9);

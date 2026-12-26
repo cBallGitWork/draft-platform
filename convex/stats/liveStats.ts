@@ -53,7 +53,7 @@ export const upsertLive = internalMutation({
     const state = "provisional" as const;
     if (prints.readAt !== undefined && readAt < prints.readAt) return { state, ...UNWRITTEN };
     const printed = new Map(prints.prints.map(({ playerId, print }) => [playerId, print]));
-    const sentCodes = new Set(records.map(({ playerId }) => playerId));
+    const sentIds = new Set(records.map(({ playerId }) => playerId));
     const isMoved = (record: PlayerMatchRecord) => printed.get(record.playerId) !== recordPrint(record);
     const changed = records.filter(isMoved);
     const held = new Map<number, Doc<"playerMatchStats">>();
@@ -68,7 +68,7 @@ export const upsertLive = internalMutation({
     const written = await writeRows(ctx, { competition, records: moved, held, state });
     for (const record of moved) printed.set(record.playerId, recordPrint(record));
     let missing = false;
-    for (const playerId of [...printed.keys()].filter((code) => !sentCodes.has(code))) {
+    for (const playerId of [...printed.keys()].filter((code) => !sentIds.has(code))) {
       const row = await matchRecordOf(ctx, fixtureId, playerId);
       if (row?.played === true) missing = true;
       else {

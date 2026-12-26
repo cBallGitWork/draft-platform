@@ -26,20 +26,20 @@ export function AddPlayer({
   const [picked, pick] = useState<number | null>(null);
   const { busy, problem, run } = useChange();
   const found = seam.useFoundPlayers(leagueId, text);
-  const free = found?.find(({ code, teamName }) => code === picked && teamName === null);
+  const free = found?.find(({ playerId, teamName }) => playerId === picked && teamName === null);
   const boxId = useId();
   const box = useRef<HTMLInputElement>(null);
 
   function press(player: FoundPlayer) {
     const team = squads.find(({ teamName }) => teamName === player.teamName);
-    if (team === undefined) pick(player.code);
-    else open(team.teamId, player.code);
+    if (team === undefined) pick(player.playerId);
+    else open(team.teamId, player.playerId);
   }
   /** With nobody picked there is no one to add, so the press goes to the box to find him. */
   async function add(event: FormEvent) {
     event.preventDefault();
     if (free === undefined) return box.current?.focus();
-    if (!(await run(() => seam.assign(leagueId, free.code, squad.teamId)))) return;
+    if (!(await run(() => seam.assign(leagueId, free.playerId, squad.teamId)))) return;
     setText("");
     pick(null);
   }
@@ -74,7 +74,7 @@ export function AddPlayer({
         ) : (
           <ul aria-label={foundListLabel} className="border-t border-panel-rule">
             {found.map((player) => (
-              <FoundRow key={player.code} leagueId={leagueId} player={player} picked={player.code === free?.code} onPress={() => press(player)} />
+              <FoundRow key={player.playerId} leagueId={leagueId} player={player} picked={player.playerId === free?.playerId} onPress={() => press(player)} />
             ))}
           </ul>
         ))}
@@ -90,7 +90,7 @@ function FoundRow({ leagueId, player, picked, onPress }: { leagueId: Id<"leagues
       <button type="button" aria-pressed={free ? picked : undefined} onClick={onPress} className="min-h-tap text-left font-semibold after:absolute after:inset-0 lg:min-h-0">
         {player.fullName} <span className="ml-1 font-normal text-soft">{free ? freeAgentWords : onTeamWords(player.teamName!)}</span>
       </button>
-      <Link to={playerCardPath(leagueId, player.code)} aria-label={`${playerCardWords}, ${player.fullName}`} className="relative ml-auto flex min-h-tap items-center lg:min-h-0">
+      <Link to={playerCardPath(leagueId, player.playerId)} aria-label={`${playerCardWords}, ${player.fullName}`} className="relative ml-auto flex min-h-tap items-center lg:min-h-0">
         {playerCardWords}
       </Link>
     </li>

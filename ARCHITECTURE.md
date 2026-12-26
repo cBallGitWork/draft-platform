@@ -103,9 +103,9 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   alone (`premierLeagueOnly` there), as those tables can hold another competition's rows, and so is
   every read of a player's own match records: a match outside it is written by the same
   `upsertLive` and `upsertMatch` but moves no season totals, points, stars or final gameweek (#3470); a man or
-  club found by code can be in any, so a squad still names one who moved, and `hasLeft` says he left.
+  club found by id can be in any, so a squad still names one who moved, and `hasLeft` says he left.
   Three readers of `clubs`, `players` or `fixtures` read every competition's rows on purpose: the
-  balance lab names a past starter and his club by code, wherever they are held
+  balance lab names a past starter and his club by id, wherever they are held
   (`convex/balanceLab/balanceLabRun.ts`); a season rebuild pages through every player
   (`convex/stats/seasonRebuilds.ts`), and what it rebuilds reads only his Premier League match
   records, as above; and the Sportmonks readers in `convex/football/feed/` read the rows of

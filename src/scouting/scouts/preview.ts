@@ -58,13 +58,13 @@ const MINE: MyScouts = {
 
 const send = previewSays("no scout was sent");
 
-/** Made-up stars, half a star to five from his code and the role's place, for every role he plays. */
-const starsOf = ({ code, ownPositions }: PreviewPlayer) => ratedRoles(ownPositions).map(({ area, role }, index) => ({ area, role, stars: 0.5 + ((code * 7 + index * 3) % 10) / 2 }));
+/** Made-up stars, half a star to five from his id and the role's place, for every role he plays. */
+const starsOf = ({ playerId, ownPositions }: PreviewPlayer) => ratedRoles(ownPositions).map(({ area, role }, index) => ({ area, role, stars: 0.5 + ((playerId * 7 + index * 3) % 10) / 2 }));
 
 /** A scouts seam over `players`. */
 export function previewScoutsOf(players: readonly PreviewPlayer[]): ScoutsSeam {
   const scouted = new Set(TRIPS.filter((trip) => trip.report !== null).map(({ playerId }) => playerId));
-  const stars = new Map(players.filter(({ code, ownerTeamName }) => ownerTeamName === proLeague.teamName || scouted.has(code)).map((player) => [player.code, starsOf(player)]));
+  const stars = new Map(players.filter(({ playerId, ownerTeamName }) => ownerTeamName === proLeague.teamName || scouted.has(playerId)).map((player) => [player.playerId, starsOf(player)]));
   return {
     useMyScouts: () => MINE,
     useScoutsOn: (_leagueId, playerId) => TRIPS.filter((trip) => trip.playerId === playerId),

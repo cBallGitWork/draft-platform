@@ -122,7 +122,7 @@ export function checkGameweek(league, week) {
     totals.set(teamId, working.total);
   }
   const scoredFrom = new Set(week.finalScores.flatMap(({ fixtureIds }) => fixtureIds));
-  const matches = new Set(week.matches.map(({ code }) => code));
+  const matches = new Set(week.matches.map(({ fixtureId }) => fixtureId));
   const faults = fixtureFaults(league, week);
   if (scoredFrom.symmetricDifference(matches).size > 0) faults.push(`it was scored from ${scoredFrom.size} matches, and it has ${matches.size}`);
   return { gameweek: week.gameweek, teams: league.teams.length, wrong, unknown, faults, worked, totals };

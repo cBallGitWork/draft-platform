@@ -25,13 +25,13 @@ beforeEach(async () => {
   // The trade league holds only the squad's club; the screen shows each player's club, so the rest
   // are added.
   await w.t.run(async (ctx) => {
-    const held = new Set((await ctx.db.query("clubs").collect()).map(({ code }) => code));
+    const held = new Set((await ctx.db.query("clubs").collect()).map(({ clubId }) => clubId));
     const codes = new Set(
       (await ctx.db.query("players").collect()).map(({ clubId }) => clubId).filter((code) => !held.has(code)),
     );
     for (const code of codes)
       await ctx.db.insert("clubs", {
-        code,
+        clubId: code,
         name: `Club ${code}`,
         shortName: `C${code}`,
       });
@@ -50,7 +50,7 @@ describe("the Trades screen", () => {
       teamName: teamNumbered(2),
       onAutoTeam: false,
     });
-    expect(view.teams[0].players.map(({ code }) => code).sort()).toEqual(
+    expect(view.teams[0].players.map(({ playerId }) => playerId).sort()).toEqual(
       [SAKA, PALMER].sort(),
     );
     expect(view.teams.map(({ teamId }) => teamId)).toContain(w.annsTeam);
@@ -61,13 +61,13 @@ describe("the Trades screen", () => {
     await w.t.run(async (ctx) => {
       const player = await ctx.db
         .query("players")
-        .filter((q) => q.eq(q.field("code"), PALMER))
+        .filter((q) => q.eq(q.field("playerId"), PALMER))
         .unique();
       await ctx.db.delete(player!._id);
     });
     const warn = silenceConsoleWarn();
     const view = await viewOf(BOB);
-    expect(view.teams[0].players.map(({ code }) => code)).toEqual([SAKA]);
+    expect(view.teams[0].players.map(({ playerId }) => playerId)).toEqual([SAKA]);
     expect(warn).toHaveBeenCalledWith(missingPlayerLog(teamNumbered(2), PALMER));
   });
 
@@ -87,11 +87,11 @@ describe("the Trades screen", () => {
         toTeamName: teamNumbered(2),
         gives: [
           expect.objectContaining({
-            code: ANNS_FIRST_DROP,
+            playerId: ANNS_FIRST_DROP,
             name: nameOf(ANNS_FIRST_DROP),
           }),
         ],
-        gets: [expect.objectContaining({ code: SAKA, name: nameOf(SAKA) })],
+        gets: [expect.objectContaining({ playerId: SAKA, name: nameOf(SAKA) })],
         note: "Fancy it?",
         closes: expect.objectContaining({ gameweek: NEXT }),
         reviewer: "commissioner",
@@ -110,7 +110,7 @@ describe("the Trades screen", () => {
   });
 
   const heldOf = async (code: number) =>
-    (await viewOf(CAT)).teams.find(({ teamId }) => teamId === w.bobsTeam)?.players.find((each) => each.code === code)?.held;
+    (await viewOf(CAT)).teams.find(({ teamId }) => teamId === w.bobsTeam)?.players.find((each) => each.playerId === code)?.held;
 
   test("once accepted, shows when its review ends, and holds its players", async () => {
     const { offerId } = await w.offer(

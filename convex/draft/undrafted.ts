@@ -7,7 +7,7 @@ import { orTell } from "../shared/errors";
 import { LEAGUE_JOB_FAILED } from "../football/feed/feedSchedule";
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { currentClubs, currentPlayersAt } from "../football/clubs/players";
-import { heldCodesIn } from "../squads/squadPlace";
+import { heldIdsIn } from "../squads/squadPlace";
 import { waiverRowsIn } from "../waivers/waiverPlayers";
 import { undraftedDone } from "./draftRow";
 
@@ -17,15 +17,15 @@ import { undraftedDone } from "./draftRow";
 
 /** Every Premier League player now. */
 export async function everyPlayerNow(ctx: QueryCtx): Promise<Doc<"players">[]> {
-  return (await Promise.all((await currentClubs(ctx)).map(({ code }) => currentPlayersAt(ctx, code)))).flat();
+  return (await Promise.all((await currentClubs(ctx)).map(({ clubId }) => currentPlayersAt(ctx, clubId)))).flat();
 }
 
 /** The players still undrafted in the league: in the Premier League now and held by no team. The
  *  league's squads are read once, never a read per player (#1532). A caller that has already read
  *  `everyPlayerNow` passes them in, so one function never reads them twice. */
 export async function undraftedIn(ctx: QueryCtx, leagueId: Id<"leagues">, players?: Doc<"players">[]): Promise<Doc<"players">[]> {
-  const held = await heldCodesIn(ctx, leagueId);
-  return (players ?? (await everyPlayerNow(ctx))).filter(({ code }) => !held.has(code));
+  const held = await heldIdsIn(ctx, leagueId);
+  return (players ?? (await everyPlayerNow(ctx))).filter(({ playerId }) => !held.has(playerId));
 }
 
 /** The players a pick chooses from: undrafted (`undraftedIn`), each with a position (`S04.34`). */
@@ -34,8 +34,8 @@ export async function pickableIn(ctx: QueryCtx, leagueId: Id<"leagues">, positio
 }
 
 /** Those of `players` with a position now (`S04.34`). */
-export async function withAPosition<Player extends { code: number }>(players: readonly Player[], positioned: PositionedNow): Promise<Player[]> {
-  const kept = await Promise.all(players.map(({ code }) => positioned(code)));
+export async function withAPosition<Player extends { playerId: number }>(players: readonly Player[], positioned: PositionedNow): Promise<Player[]> {
+  const kept = await Promise.all(players.map(({ playerId }) => positioned(playerId)));
   return players.filter((_, index) => kept[index]);
 }
 
@@ -67,9 +67,9 @@ export const makeUndraftedClaimable = internalMutation({
   handler: async (ctx, { leagueId, claimableFrom }) => {
     if ((await ctx.db.get("leagues", leagueId)) === null) return null;
     const onWaivers = new Map((await waiverRowsIn(ctx, leagueId)).map((row) => [row.playerId, row]));
-    for (const { code } of await undraftedIn(ctx, leagueId)) {
-      const held = onWaivers.get(code);
-      if (held === undefined) await ctx.db.insert("waiverPlayers", { leagueId, playerId: code, claimableFrom });
+    for (const { playerId } of await undraftedIn(ctx, leagueId)) {
+      const held = onWaivers.get(playerId);
+      if (held === undefined) await ctx.db.insert("waiverPlayers", { leagueId, playerId, claimableFrom });
       else if (held.claimableFrom < claimableFrom) await ctx.db.patch("waiverPlayers", held._id, { claimableFrom });
     }
     await undraftedDone(ctx, leagueId);

@@ -8,9 +8,9 @@ import { recordEvent } from "../mail/letters";
 import { feedCalled, type FeedCalled } from "../schema";
 import { everyLeague } from "../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../shared/competitions";
-import { fixtureByCode, matchName } from "../football/matches/fixtures";
+import { fixtureById, matchName } from "../football/matches/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
-import { clubsByCode, playerNameOf } from "../football/clubs/players";
+import { clubsById, playerNameOf } from "../football/clubs/players";
 import { inTestGameweek, refuseTestGameweeks } from "../shared/testGameweeks";
 import { placeOf } from "../squads/squadPlace";
 import { adminEmail } from "../signIn/allowedEmails";
@@ -73,7 +73,7 @@ export const calledByFeed = internalMutation({
     if ((await abandonedOf(ctx, fixtureId)) !== null) return "marked";
     if (await inTestGameweek(ctx, fixtureId)) return "left";
     const now = Date.now();
-    const fixture = await fixtureByCode(ctx, fixtureId);
+    const fixture = await fixtureById(ctx, fixtureId);
     if (fixture === null || !isCurrent(fixture) || !hasKickedOff(fixture, now)) return "left";
     const takenBack = await takenBackOf(ctx, fixtureId);
     if (takenBack !== null && fixture.kickoff <= takenBack.at) return "kept";
@@ -102,7 +102,7 @@ export const takeBackForReplays = internalMutation({
       if (replay === null) continue;
       await ctx.db.delete("abandonedMarksTakenBack", takenBack._id);
       // Unmarked, its first game counted as played, so it has records to take back out.
-      await dropRecords(ctx, replay.code);
+      await dropRecords(ctx, replay.fixtureId);
       await startAfresh(ctx, replay);
     }
     return null;
@@ -112,7 +112,7 @@ export const takeBackForReplays = internalMutation({
 /** The match, where it has been given a kickoff after `at`: that is its replay's. Null otherwise, and
  *  in a gameweek test mode has finished, whose kickoffs it moved (spec/20 S20.47). */
 async function replayOf(ctx: MutationCtx, { fixtureId, at }: { fixtureId: number; at: number }): Promise<MarkedMatch | null> {
-  const fixture = await fixtureByCode(ctx, fixtureId);
+  const fixture = await fixtureById(ctx, fixtureId);
   const replayed = fixture !== null && isCurrent(fixture) && fixture.kickoff !== null && fixture.kickoff > at;
   return replayed && !(await inTestGameweek(ctx, fixtureId)) ? fixture : null;
 }
@@ -126,7 +126,7 @@ export async function clearMark(ctx: MutationCtx, mark: Doc<"abandonedMatches">,
 
 /** The match one never read, its records already gone: no status, no score, and each league's
  *  gameweek holding it scored without its first game. */
-async function startAfresh(ctx: MutationCtx, { code: fixtureId, gameweek }: MarkedMatch): Promise<void> {
+async function startAfresh(ctx: MutationCtx, { fixtureId: fixtureId, gameweek }: MarkedMatch): Promise<void> {
   const status = await statusOf(ctx, fixtureId);
   if (status !== null) await ctx.db.delete("matchStatsStatus", status._id);
   await dropDubiousGoals(ctx, fixtureId);
@@ -166,14 +166,14 @@ type MarkedBy = { by: string; called?: undefined } | { by?: undefined; called: F
 /** Marks the match never played from `at`: its records deleted, it held locked with none, each
  *  league's share asked for, and any earlier undo of the admin's gone, as this mark is newer. */
 async function markUnplayed(ctx: MutationCtx, fixture: MarkedMatch, who: MarkedBy, at: number): Promise<void> {
-  const takenBack = await takenBackOf(ctx, fixture.code);
+  const takenBack = await takenBackOf(ctx, fixture.fixtureId);
   if (takenBack !== null) await ctx.db.delete("abandonedMarksTakenBack", takenBack._id);
-  const teamSheet = await dropRecords(ctx, fixture.code);
-  await ctx.db.insert("abandonedMatches", { fixtureId: fixture.code, by: who.by, at, teamSheet });
-  await lockUnplayed(ctx, fixture.code, at);
+  const teamSheet = await dropRecords(ctx, fixture.fixtureId);
+  await ctx.db.insert("abandonedMatches", { fixtureId: fixture.fixtureId, by: who.by, at, teamSheet });
+  await lockUnplayed(ctx, fixture.fixtureId, at);
   await tellLeagues(ctx, fixture, who, true, teamSheet);
   // Its gameweek may now be final, every other match in it locked (matchStats.ts).
-  await askToStoreFinal(ctx, fixture.code, { onlyIfGameweekFinal: true });
+  await askToStoreFinal(ctx, fixture.fixtureId, { onlyIfGameweekFinal: true });
 }
 
 /** The admin takes the mark back: the match is read again from the feeds. */
@@ -200,7 +200,7 @@ const hasKickedOff = <Match extends Doc<"fixtures">>(fixture: Match, now: number
 /** The match, if it is this season's, has kicked off and isn't in a gameweek test mode has finished;
  *  refused otherwise. */
 async function markable(ctx: MutationCtx, fixtureId: number): Promise<MarkedMatch> {
-  const fixture = await fixtureByCode(ctx, fixtureId);
+  const fixture = await fixtureById(ctx, fixtureId);
   if (fixture === null || !isCurrent(fixture)) return refuse(abandonRefusals.noMatch);
   if (!hasKickedOff(fixture, Date.now())) refuse(abandonRefusals.notKickedOff);
   await refuseTestGameweeks(ctx, [fixture.gameweek]);
@@ -247,7 +247,7 @@ export async function lockUnplayed(ctx: MutationCtx, fixtureId: number, at: numb
  *  the men whose records the mark deleted: the match's players, and only theirs (S05.56). */
 async function tellLeagues(ctx: MutationCtx, fixture: MarkedMatch, { by, called }: MarkedBy, abandoned: boolean, teamSheet: readonly number[]) {
   const playerIds = [...new Set(teamSheet)];
-  const args = { fixtureId: fixture.code, matchName: await matchName(clubsByCode(ctx), fixture), gameweek: fixture.gameweek, by, called, abandoned, playerIds };
+  const args = { fixtureId: fixture.fixtureId, matchName: await matchName(clubsById(ctx), fixture), gameweek: fixture.gameweek, by, called, abandoned, playerIds };
   for (const league of await everyLeague(ctx, "so some would keep points from an abandoned match")) {
     await ctx.scheduler.runAfter(0, internal.match.abandonedMatches.inLeague, { leagueId: league._id, ...args });
   }

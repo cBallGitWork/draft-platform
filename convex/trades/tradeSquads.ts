@@ -3,7 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import { MOST_IN_SQUAD, overMostInSquad } from "../leagues/leagueLimits";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { refuse, teamIn } from "../shared/leagueAccess";
-import { squadCodes } from "../squads/squadPlace";
+import { squadIds } from "../squads/squadPlace";
 import { limitsReader } from "../squads/squads";
 import { newlyBroken } from "../squads/limitsCompare";
 
@@ -12,10 +12,10 @@ import { newlyBroken } from "../squads/limitsCompare";
 
 export const squadFullRefusal = `A team holds at most ${MOST_IN_SQUAD} players.`;
 
-/** Each team's squad as it would be once the trade is made, by code. */
+/** Each team's squad as it would be once the trade is made, by id. */
 export async function squadsAfter(ctx: QueryCtx, offer: Pick<Doc<"tradeOffers">, "fromTeamId" | "toTeamId" | "gives" | "gets">) {
   const after = async (teamId: Id<"teams">, out: readonly number[], into: readonly number[]) => [
-    ...(await squadCodes(ctx, teamId)).filter((code) => !out.includes(code)),
+    ...(await squadIds(ctx, teamId)).filter((code) => !out.includes(code)),
     ...into,
   ];
   return [
@@ -33,7 +33,7 @@ export async function tradeWarnings(ctx: QueryCtx, leagueId: Id<"leagues">, offe
     (await squadsAfter(ctx, offer)).map(async ({ teamId, codes }) => {
       if (overMostInSquad(codes)) refuse(squadFullRefusal);
       const team = await teamIn(ctx, leagueId, teamId);
-      const now = await squadCodes(ctx, teamId);
+      const now = await squadIds(ctx, teamId);
       const [before, after] = await Promise.all([limitsBroken(now), limitsBroken(codes)]);
       return { teamId, teamName: team.name, warnings: newlyBroken(before, after) };
     }),

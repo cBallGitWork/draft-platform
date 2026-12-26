@@ -58,7 +58,7 @@ export function OverridePoints({ leagueId, card, selected, seam }: { leagueId: I
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setDone(null);
-    const made = await change.run(() => override(leagueId, { fixtureId: picked, playerId: card.code, points: Number(points), reason }));
+    const made = await change.run(() => override(leagueId, { fixtureId: picked, playerId: card.playerId, points: Number(points), reason }));
     if (!made) return;
     setDone(overriddenDoneWords);
     setPoints("");
@@ -67,7 +67,7 @@ export function OverridePoints({ leagueId, card, selected, seam }: { leagueId: I
 
   async function remove() {
     setDone(null);
-    if (await change.run(() => removeOverride(leagueId, { fixtureId: picked, playerId: card.code }))) setDone(overrideRemovedWords);
+    if (await change.run(() => removeOverride(leagueId, { fixtureId: picked, playerId: card.playerId }))) setDone(overrideRemovedWords);
   }
 
   return (

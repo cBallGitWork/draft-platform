@@ -147,7 +147,7 @@ export function ClubPlateWords({ club }: { club: MatchPageData["home"] | null })
   if (club === null) return MOVED_TITLE;
   return (
     <>
-      <ClubMark code={club.code} />
+      <ClubMark clubId={club.clubId} />
       {club.name}
     </>
   );

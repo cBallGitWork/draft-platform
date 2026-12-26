@@ -51,7 +51,7 @@ export function SquadTable({
   lastGameweek: number | null;
   /** The eleven's codes; null while no lineup is open to set, when nobody is benched. */
   starting: ReadonlySet<number> | null;
-  /** Each player's position marks, by his code (tactics/positionMarks.ts). */
+  /** Each player's position marks, by his id (tactics/positionMarks.ts). */
   marks: ReadonlyMap<number, readonly PositionMark[]>;
   selected: number | null;
   onSelect(code: number): void;
@@ -68,7 +68,7 @@ export function SquadTable({
         <ColumnHeads columns={heads} shown={COLUMNS} classOf={cellClasses} />
         <tbody>
           {rows.map((player, index) => (
-            <SquadRow startsGroup={startsGroup(rows, index)} key={player.code} player={player} starts={starting === null || starting.has(player.code)} marks={marks.get(player.code) ?? []} isSelected={selected === player.code} onSelect={onSelect} />
+            <SquadRow startsGroup={startsGroup(rows, index)} key={player.playerId} player={player} starts={starting === null || starting.has(player.playerId)} marks={marks.get(player.playerId) ?? []} isSelected={selected === player.playerId} onSelect={onSelect} />
           ))}
           {/* Data gone wrong, kept so it shows (#323): there's no player to fill the columns. */}
           {unheld.map((code) => (
@@ -86,7 +86,7 @@ export function SquadTable({
 
 function SquadRow({ player, startsGroup, starts, marks, isSelected, onSelect }: { player: Row; startsGroup: boolean; starts: boolean; marks: readonly PositionMark[]; isSelected: boolean; onSelect(code: number): void }) {
   return (
-    <PlayerRow startsGroup={startsGroup} code={player.code} isSelected={isSelected} onSelect={onSelect}>
+    <PlayerRow startsGroup={startsGroup} playerId={player.playerId} isSelected={isSelected} onSelect={onSelect}>
       {COLUMNS.map((column) => (
         <SquadCell key={column} column={column} player={player} starts={starts} marks={marks} isSelected={isSelected} onSelect={onSelect} />
       ))}
@@ -126,10 +126,10 @@ function SquadCell({ column, player, starts, marks, isSelected, onSelect }: { co
 
 /** A player's row in any of the table's views: a tap on it opens his season panel. The first of a
  *  position group has a heavier rule over it. */
-export function PlayerRow({ code, startsGroup, isSelected, onSelect, children }: { code: number; startsGroup: boolean; isSelected: boolean; onSelect(code: number): void; children: ReactNode }) {
+export function PlayerRow({ playerId, startsGroup, isSelected, onSelect, children }: { playerId: number; startsGroup: boolean; isSelected: boolean; onSelect(code: number): void; children: ReactNode }) {
   return (
     <tr
-      onClick={() => onSelect(code)}
+      onClick={() => onSelect(playerId)}
       aria-current={isSelected || undefined}
       className={`${startsGroup ? GROUP_START : SQUAD_ROW} cursor-pointer aria-current:bg-row-picked aria-current:shadow-current-edge`}
     >
@@ -150,7 +150,7 @@ export function PlayerCell({ className, player, starts, marks, isSelected, onSel
         onClick={(event) => {
           // The row's own tap would select him a second time.
           event.stopPropagation();
-          onSelect(player.code);
+          onSelect(player.playerId);
         }}
         className={`inline-flex min-h-tap min-w-tap items-center text-lead font-semibold lg:min-h-0 lg:min-w-0 ${starts ? "text-fact" : "text-muted"}`}
       >

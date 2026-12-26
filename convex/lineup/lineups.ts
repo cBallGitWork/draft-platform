@@ -6,10 +6,10 @@ import type { LeagueRules } from "../rules/leagueRulesShape";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { passedDeadlineOf } from "../gameweeks/passedDeadlines";
 import { GAMEWEEKS_MOST } from "../gameweeks/usedGameweeks";
-import { squadAt, squadCodes, squadMovesSince, type MovesSinceOf, type SquadMovesSince } from "../squads/squadPlace";
+import { squadAt, squadIds, squadMovesSince, type MovesSinceOf, type SquadMovesSince } from "../squads/squadPlace";
 import { lostPlayerName, playerNameOf } from "../football/clubs/players";
 import { placementShape } from "../schema";
-import { lineupProblems, namedCodes, reconciled, stillKept, withUnmovedSetAside, type PlayerPositions } from "./lineup";
+import { lineupProblems, namedIds, reconciled, stillKept, withUnmovedSetAside, type PlayerPositions } from "./lineup";
 import { firstLineup, keptOnBenchOf, withDroppedRoles } from "./firstLineup";
 import { lineupPlayersIn } from "./lineupPlayers";
 import { gameModeOf } from "../rules/gameMode";
@@ -96,7 +96,7 @@ export async function lineupsInGameweek(
   for (const teamId of teamIds) {
     const row = await rowInForce(ctx, leagueId, teamId, gameweek);
     let squad: number[];
-    if (deadline === null) squad = await squadCodes(ctx, teamId);
+    if (deadline === null) squad = await squadIds(ctx, teamId);
     else {
       movesSince ??= movesSinceOf(deadline);
       squad = await squadAt(ctx, teamId, await movesSince);
@@ -117,7 +117,7 @@ export async function lineupInGameweek(ctx: QueryCtx, leagueId: Id<"leagues">, t
   return (await lineupsInGameweek(ctx, leagueId, [teamId], gameweek)).get(teamId)!;
 }
 
-/** Players' names by code, for the refusals. */
+/** Players' names by id, for the refusals. */
 async function namesOf(ctx: QueryCtx, playerIds: Iterable<number>): Promise<Map<number, string>> {
   const names = new Map<number, string>();
   for (const playerId of playerIds) {
@@ -140,8 +140,8 @@ async function openSaveGameweek(ctx: QueryCtx, leagueId: Id<"leagues">, now: num
 /** Refused if the lineup names a player outside the squad, or leaves a squad player out. Returns
  *  each player's name, for the refusals after it. */
 async function checkedSquad(ctx: QueryCtx, teamId: Id<"teams">, lineup: SentLineup): Promise<NameOf> {
-  const squad = await squadCodes(ctx, teamId);
-  const named = namedCodes(lineup);
+  const squad = await squadIds(ctx, teamId);
+  const named = namedIds(lineup);
   const names = await namesOf(ctx, new Set([...squad, ...named]));
   const nameOf = (playerId: number) => names.get(playerId) ?? lostPlayerName(playerId);
   const outsiders = [...new Set(named.filter((playerId) => !squad.includes(playerId)))];
@@ -163,7 +163,7 @@ async function checkedPositions(
   fromGameweek: number,
   nameOf: NameOf,
 ): Promise<{ kept: number[]; positions: PlayerPositions }> {
-  const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, namedCodes(lineup));
+  const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, namedIds(lineup));
   const { problems, kept } = withUnmovedSetAside(lineupProblems(lineup, positions, { ...rules, mode }), lineup.starters, existing, fromGameweek);
   if (problems.length > 0) refuse(problems.map((problem) => problemWords(problem, nameOf)).join(" "));
   return { kept, positions };
@@ -243,7 +243,7 @@ export async function pickFirstLineupAgain(ctx: MutationCtx, leagueId: Id<"leagu
   const { season, gameweek: fromGameweek } = next;
   const row = await rowInForce(ctx, leagueId, teamId, fromGameweek);
   if (row !== null && row.firstLineup !== true) return;
-  const squad = await squadCodes(ctx, teamId);
+  const squad = await squadIds(ctx, teamId);
   const rules = season.inGameweek(fromGameweek);
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, squad);
   const keptOnBench = row === null ? new Set<number>() : keptOnBenchOf(row, squad, positions);

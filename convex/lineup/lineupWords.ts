@@ -10,7 +10,7 @@ import { BACK_THREE, roleName } from "./roles";
 import { LINE_NAMES } from "../shared/lineNames";
 import { shownPositions } from "../positions/positionTables";
 
-/** A player's name, by his code. */
+/** A player's name, by his id. */
 type NameOf = (playerId: number) => string;
 
 const isNot = (names: readonly string[]) => (names.length === 1 ? "isn't" : "aren't");

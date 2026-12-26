@@ -22,7 +22,7 @@ export function TradedPlayer({
       )}
       <span className="font-semibold">{player.name}</span>
       <span className="inline-flex items-center text-soft">
-        {withMark && <ClubMark code={player.club.code} />}
+        {withMark && <ClubMark clubId={player.club.clubId} />}
         <ClubShort club={player.club} />
       </span>
     </span>
@@ -43,7 +43,7 @@ export function TradedSide({
   return (
     <span className="inline-flex flex-wrap gap-x-3">
       {players.map((player) => (
-        <TradedPlayer key={player.code} player={player} />
+        <TradedPlayer key={player.playerId} player={player} />
       ))}
     </span>
   );

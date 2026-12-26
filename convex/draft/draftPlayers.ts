@@ -26,7 +26,7 @@ import { draftOf, picksLeftOf, turnNow, type Turn } from "./draftRow";
 // - each player's place on the site's ranking, last season's points and the overview's stats, as
 //   the approved draft room picture's columns have them.
 
-const greyedPlayer = v.object({ code: v.number(), reason: notLegal });
+const greyedPlayer = v.object({ playerId: v.number(), reason: notLegal });
 export type GreyedPlayer = Infer<typeof greyedPlayer>;
 
 /** Every Premier League player now whom the caller's team may not take as its next pick, with why,
@@ -72,8 +72,8 @@ async function greyedFor(ctx: QueryCtx, leagueId: Id<"leagues">, teamOf: (turn: 
   const lookup = await playerPositionsNow(ctx, leagueId);
   const pickable = await pickableIn(ctx, leagueId, await positionedIn(ctx, leagueId, lookup), players);
   const why = await whyNotLegalFor(ctx, leagueId, started, teamId, picksLeft, pickable, lookup.minimumAreasOf);
-  const greyed = await Promise.all(players.map(async (player) => ({ code: player.code, reason: await why(player) })));
-  return greyed.flatMap(({ code, reason }) => (reason === null ? [] : [{ code, reason }]));
+  const greyed = await Promise.all(players.map(async (player) => ({ playerId: player.playerId, reason: await why(player) })));
+  return greyed.flatMap(({ playerId, reason }) => (reason === null ? [] : [{ playerId, reason }]));
 }
 
 /** The draft room's overview (spec/04, The draft room: "a easy to see view first"; the approved
@@ -84,7 +84,7 @@ export type OverviewStat = keyof typeof OVERVIEW_STATS;
 const overview = v.object({ appearances: v.number(), goals: v.number(), assists: v.number(), cleanSheets: v.number() });
 
 const roomFigure = v.object({
-  code: v.number(),
+  playerId: v.number(),
   /** Where he stands on the site's ranking, 1 the best: the admin's ranking, then last season's
    *  points, then newcomers by name, as auto-pick takes them (autoPickOrder.ts). */
   rank: v.number(),
@@ -128,16 +128,16 @@ export const figures = query({
     const lookup = await playerPositionsNow(ctx, leagueId);
     const players = await withAPosition(await everyPlayerNow(ctx), await positionedIn(ctx, leagueId, lookup));
     const points = await lastSeasonPoints(ctx, lookup.positionsOf, await cardLinesIn(ctx, leagueId, lookup));
-    const ranked = (await draftRanking(ctx))?.players.map(({ code }) => code) ?? [];
+    const ranked = (await draftRanking(ctx))?.players.map(({ playerId }) => playerId) ?? [];
     const rankOf = new Map(autoPickOrder(players, NO_LISTS, ranked, points).map((code, index) => [code, index + 1]));
     const season = await newestSeasonWithTotals(ctx);
     const totals = season === null ? new Map<number, Stats>() : await seasonTotals(ctx, season);
     return {
-      players: players.map(({ code }) => ({
-        code,
-        rank: rankOf.get(code)!,
-        lastSeasonPoints: points.get(code) ?? null,
-        overview: overviewOf(totals.get(code) ?? {}),
+      players: players.map(({ playerId }) => ({
+        playerId,
+        rank: rankOf.get(playerId)!,
+        lastSeasonPoints: points.get(playerId) ?? null,
+        overview: overviewOf(totals.get(playerId) ?? {}),
       })),
       lastSeason: await lastPricedSeason(ctx),
       statsSeason: season,

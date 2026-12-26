@@ -8,9 +8,9 @@ import { earliestOf } from "../gameweeks/deadline";
 import { feedStatusOf } from "./feedStatuses";
 import { takeShown } from "../shared/cappedRead";
 import { competitionOnly, premierLeagueOnly } from "../shared/competitions";
-import { fixtureByCode } from "../football/matches/fixtures";
+import { fixtureById } from "../football/matches/fixtures";
 import { adminOf } from "../shared/leagueAccess";
-import { findClubByCode, playerByCode, playerNameOf } from "../football/clubs/players";
+import { findClubById, playerById, playerNameOf } from "../football/clubs/players";
 import { FEED_SCHEDULES, FEEDS, feedValidator, isPerCompetition, lateAfterMs, type Feed } from "../football/feed/feedSchedule";
 import { sportmonksLiveMatches } from "../football/feed/sportmonksLive";
 import { dueSheetsAt, sheetsOpenAt } from "../football/feed/sportmonksTeamSheets";
@@ -131,7 +131,7 @@ export const feeds = query({
     const corrections = [];
     const latestCorrections = await takeShown(ctx.db.query("lateStatCorrections").order("desc"), CORRECTIONS_SHOWN);
     for (const { fixtureId, playerId, seenAt, changes } of latestCorrections.rows) {
-      const player = await playerByCode(ctx, playerId);
+      const player = await playerById(ctx, playerId);
       corrections.push({ fixtureId, match: await matchName(ctx, fixtureId), playerId, player: player?.name ?? null, seenAt, changes });
     }
     return { feeds, moreCorrections: latestCorrections.more, corrections, skippedLeagues: await skippedLeaguesNow(ctx) };
@@ -271,12 +271,12 @@ async function menWithNoStats(ctx: QueryCtx, fixtureId: number): Promise<string[
 }
 
 async function matchName(ctx: QueryCtx, fixtureId: number): Promise<Infer<typeof matchNamed>> {
-  const fixture = await fixtureByCode(ctx, fixtureId);
+  const fixture = await fixtureById(ctx, fixtureId);
   if (fixture === null) return null;
   const [home, away] = await Promise.all([clubName(ctx, fixture.homeClubId), clubName(ctx, fixture.awayClubId)]);
   return home === null || away === null ? null : { home, away };
 }
 
 async function clubName(ctx: QueryCtx, code: number): Promise<string | null> {
-  return (await findClubByCode(ctx, code))?.name ?? null;
+  return (await findClubById(ctx, code))?.name ?? null;
 }

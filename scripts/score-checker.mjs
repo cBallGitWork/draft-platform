@@ -51,13 +51,13 @@ const matches = (await ctx.db.query("fixtures")
   .filter((match) => (match.competition ?? ${competition}) === ${competition});
 const men = new Set(deadlineStars.flatMap(({ players = [] }) => players.map(({ playerId }) => playerId)));
 const records = [];
-for (const { code } of matches) {
-  const rows = await ctx.db.query("playerMatchStats").withIndex("by_fixtureId_and_playerId", (q) => q.eq("fixtureId", code)).collect();
+for (const match of matches) {
+  const rows = await ctx.db.query("playerMatchStats").withIndex("by_fixtureId_and_playerId", (q) => q.eq("fixtureId", match.fixtureId)).collect();
   for (const { fixtureId, playerId, played, started, stats } of rows) if (men.has(playerId)) records.push({ fixtureId, playerId, played, started, stats });
 }
-const codes = [...men];
-const players = await Promise.all(codes.map((code) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).first()));
-return { deadlineStars, matches: matches.map(({ code }) => ({ code })), records, names: codes.map((code, at) => [code, players[at]?.name ?? String(code)]) };`;
+const ids = [...men];
+const players = await Promise.all(ids.map((playerId) => ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", playerId)).first()));
+return { deadlineStars, matches: matches.map(({ fixtureId }) => ({ fixtureId })), records, names: ids.map((playerId, at) => [playerId, players[at]?.name ?? String(playerId)]) };`;
 
 /** `work` on each item, a few at a time, its answers in the items' order. */
 async function each(items, work) {

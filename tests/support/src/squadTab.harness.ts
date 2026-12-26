@@ -30,7 +30,7 @@ export const cells = (row: HTMLTableRowElement) => Array.from(row.cells, (cell) 
 export const KICKOFF = Date.parse("2026-10-31T15:00:00Z");
 const NO_STATS = { appearances: 0, minutes: 0, goals: 0, assists: 0, cleanSheets: 0, saves: 0, yellowCards: 0, redCards: 0 };
 export const SAKA: Row = {
-  code: 1001,
+  playerId: 1001,
   name: "Saka",
   fullName: "Bukayo Saka",
   positions: ["W", "CAM"],
@@ -53,7 +53,7 @@ export const SAKA: Row = {
 };
 export const PALMER: Row = {
   ...SAKA,
-  code: 1002,
+  playerId: 1002,
   name: "Palmer",
   fullName: "Cole Palmer",
   number: null,
@@ -66,7 +66,7 @@ export const PALMER: Row = {
   started: 0,
   rolePoints: null,
 };
-export const RAYA: Row = { ...SAKA, code: 1003, name: "Raya", fullName: "David Raya", positions: ["GK"], number: 1, stats: { ...NO_STATS, appearances: 8, minutes: 720, saves: 24 } };
+export const RAYA: Row = { ...SAKA, playerId: 1003, name: "Raya", fullName: "David Raya", positions: ["GK"], number: 1, stats: { ...NO_STATS, appearances: 8, minutes: 720, saves: 24 } };
 
 export const squadOf = (players: Row[], lastGameweek: number | null = 9, unheld: number[] = [], squadMaximum: number | null = null): TeamSquad => ({
   teamName: MY_TEAM_NAME,
@@ -80,11 +80,11 @@ export const squadOf = (players: Row[], lastGameweek: number | null = 9, unheld:
 });
 
 /** A squad member as the Tactics tab's read holds him. */
-const memberOf = ({ code, name, club, positions, number, notPlaying }: Row): SquadMember => ({
-  playerId: code,
+const memberOf = ({ playerId, name, club, positions, number, notPlaying }: Row): SquadMember => ({
+  playerId,
   name,
   clubShortName: club.shortName,
-  clubId: club.code,
+  clubId: club.clubId,
   unheld: false,
   // No test here makes the league a classic one, so they are ours.
   positions: positions as Position[],
@@ -101,8 +101,8 @@ const memberOf = ({ code, name, club, positions, number, notPlaying }: Row): Squ
 /** The Tactics read with these players starting in these cells, and the rest of `players` on the
  *  bench in their order. */
 export function tacticsWith(players: readonly Row[], starting: readonly [Row, Cell][]) {
-  const starters = starting.map(([player, cell]) => ({ playerId: player.code, ...cell }));
-  const bench = players.filter((player) => !starting.some(([starter]) => starter.code === player.code)).map(({ code }) => code);
+  const starters = starting.map(([player, cell]) => ({ playerId: player.playerId, ...cell }));
+  const bench = players.filter((player) => !starting.some(([starter]) => starter.playerId === player.playerId)).map(({ playerId }) => playerId);
   const base = openTactics();
   return openTactics({ squad: players.map(memberOf), lineup: { ...base.lineup, starters, bench } });
 }

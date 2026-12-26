@@ -13,7 +13,7 @@ import { scoreOf, scoreOnly } from "../football/matches/matchScores";
 import { clubRecord, scoreRead } from "../schema";
 import { inNewsOrder } from "./squadNewsOrder";
 import { byKickoff, clubsKickoffs, gameweekFixtures } from "../football/matches/fixtures";
-import { clubsByCode, playerByCode } from "../football/clubs/players";
+import { clubsById, playerById } from "../football/clubs/players";
 import { heldOrNot, squadOf } from "../squads/squadPlace";
 import { claimsOf } from "../waivers/claimRows";
 import { homeRunTimesOf, runState, runTimes } from "../waivers/waiverClock";
@@ -88,13 +88,13 @@ type SquadMan = { player: HeldPlayer; flag: PlayerFlag };
 export type ThisGameweek = { gameweek: number; opponents: readonly Id<"teams">[] };
 /** The man as a list of the flagged holds him: none for one who is available. */
 const flaggedOf = ({ player, flag: { availability, availabilityReason } }: SquadMan): FlaggedPlayer[] =>
-  availability === "available" ? [] : [{ playerId: player.code, name: player.name, availability, availabilityReason }];
+  availability === "available" ? [] : [{ playerId: player.playerId, name: player.name, availability, availabilityReason }];
 /** His squad's news, in its order, each with his yellow card chip where he is one booking away
  *  (S05.60); `clubsPlaying` and `bookingLinesOf` come from `chipReadsNow`. */
 async function squadNewsOf(squad: readonly SquadMan[], { clubsPlaying, bookingLinesOf }: ChipReads): Promise<NewsLine[]> {
   const lines = await Promise.all(
     squad.map(async ({ player, flag }) => ({
-      playerId: player.code,
+      playerId: player.playerId,
       name: player.name,
       ...chipFlagFrom(flag, player.clubId, clubsPlaying, oneBookingAwayOf(await bookingLinesOf(player))),
     })),
@@ -136,7 +136,7 @@ export async function yourGameweekOf(
 export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, gameweek: number, squad: readonly SquadMan[] = []) {
   const lineup = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
   if (lineup.fromGameweek === null) return { set: false, flagged: [] };
-  const byCode = new Map(squad.map((man) => [man.player.code, man]));
+  const byCode = new Map(squad.map((man) => [man.player.playerId, man]));
   const starters = lineup.starters.toSorted((one, other) => byPitchOrder(heldCell(one), heldCell(other)));
   // A begun gameweek's lineup is its squad at the deadline, so a starter who has left since still
   // starts and is read on his own; one the football sync doesn't hold has no availability to flag.
@@ -144,7 +144,7 @@ export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: I
     starters.map(async ({ playerId }) => {
       const inSquad = byCode.get(playerId);
       if (inSquad !== undefined) return [inSquad];
-      const gone = await playerByCode(ctx, playerId);
+      const gone = await playerById(ctx, playerId);
       return gone === null ? [] : [await withFlag(ctx, gone)];
     }),
   );
@@ -157,16 +157,16 @@ export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: I
 
 async function premierLeagueOf(ctx: QueryCtx, current: ThisGameweek, squad: readonly HeldPlayer[]) {
   const theirs = (await Promise.all(current.opponents.map((opponent) => heldSquad(ctx, opponent)))).flat();
-  const clubs = clubsByCode(ctx);
+  const clubs = clubsById(ctx);
   const playing = (players: readonly HeldPlayer[], fixture: Doc<"fixtures">) =>
-    players.filter(({ clubId }) => clubId === fixture.homeClubId || clubId === fixture.awayClubId).map(({ code, name }) => ({ playerId: code, name }));
+    players.filter(({ clubId }) => clubId === fixture.homeClubId || clubId === fixture.awayClubId).map(({ playerId, name }) => ({ playerId, name }));
   const matches = byKickoff(await gameweekFixtures(ctx, current.gameweek, "league home's Premier League panel would be cut short"));
   const shown = matches.map((fixture) => ({ fixture, you: playing(squad, fixture), them: playing(theirs, fixture) })).filter(({ you, them }) => you.length > 0 || them.length > 0);
   return Promise.all(
     shown.map(async ({ fixture, you, them }) => {
-      const held = await scoreOf(ctx, fixture.code);
+      const held = await scoreOf(ctx, fixture.fixtureId);
       return {
-        fixtureId: fixture.code,
+        fixtureId: fixture.fixtureId,
         kickoff: fixture.kickoff,
         home: await clubs(fixture.homeClubId),
         away: await clubs(fixture.awayClubId),

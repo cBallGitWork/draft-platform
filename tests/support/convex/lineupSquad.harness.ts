@@ -20,7 +20,7 @@ import { filledLineup, presetNamed } from "./lineup.harness";
 export const NEXT = 9;
 /** Players the squad, waiver and trade tests assign, release and trade, by code alone: the codes
  *  of footballRows.harness's named players, so each name has one code. */
-export const [SAKA, RICE, PALMER] = [SAKA_ROW.code, RICE_ROW.code, PALMER_ROW.code];
+export const [SAKA, RICE, PALMER] = [SAKA_ROW.playerId, RICE_ROW.playerId, PALMER_ROW.playerId];
 
 export const { lineup: FOUR_FOUR_TWO, positions: STARTER_POSITIONS } = filledLineup(presetNamed("4-4-2"));
 export const STARTERS = FOUR_FOUR_TWO.starters.map(({ playerId }) => playerId);
@@ -47,7 +47,7 @@ export const BENCH_POSITION: Position = "CM";
 /** The club every test player is at. */
 const CLUB_ID = 1;
 /** That club's row, for a test reading the Tactics tab, which names each player's club. */
-export const SQUAD_CLUB = { code: CLUB_ID, name: "Arsenal", shortName: "ARS" };
+export const SQUAD_CLUB = { clubId: CLUB_ID, name: "Arsenal", shortName: "ARS" };
 /** Each test player is named for his code. */
 export const nameOf = (code: number) => `Player ${code}`;
 
@@ -56,7 +56,7 @@ export const holdPlayers = (t: TestConvex, codes: readonly number[]) =>
   t.run((ctx) =>
     insertPlayers(
       ctx,
-      codes.map((code) => ({ code, name: nameOf(code), fullName: nameOf(code), clubId: CLUB_ID, positions: [...(STARTER_POSITIONS.get(code) ?? [BENCH_POSITION])] })),
+      codes.map((code) => ({ playerId: code, name: nameOf(code), fullName: nameOf(code), clubId: CLUB_ID, positions: [...(STARTER_POSITIONS.get(code) ?? [BENCH_POSITION])] })),
     ),
   );
 
@@ -109,7 +109,7 @@ export type LineupsLeague = Awaited<ReturnType<typeof lineupsLeague>>;
 /** The player's availability as the feed sends it, with its reason where it gives one. */
 export const availabilityIs = (t: TestConvex, code: number, availability: Availability, availabilityReason = "") =>
   t.run(async (ctx) => {
-    const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+    const player = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique())!;
     await ctx.db.patch("players", player._id, { availability, availabilityReason });
   });
 

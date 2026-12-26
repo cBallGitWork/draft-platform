@@ -37,11 +37,11 @@ describe("finished trades", () => {
     expect(finished[0]).toMatchObject({
       fromTeamId: w.annsTeam,
       toTeamId: w.bobsTeam,
-      gives: [expect.objectContaining({ code: SAKA })],
-      gets: [expect.objectContaining({ code: PALMER })],
+      gives: [expect.objectContaining({ playerId: SAKA })],
+      gets: [expect.objectContaining({ playerId: PALMER })],
       picks: null,
     });
-    expect(finished[1]).toMatchObject({ gives: [expect.objectContaining({ code: ANNS_FIRST_DROP })], gets: [expect.objectContaining({ code: SAKA })] });
+    expect(finished[1]).toMatchObject({ gives: [expect.objectContaining({ playerId: ANNS_FIRST_DROP })], gets: [expect.objectContaining({ playerId: SAKA })] });
     expect(finished[0].at).toBeGreaterThan(finished[1].at);
     expect((await tradesFor(BOB)).finished).toEqual(finished);
     expect((await tradesFor(CAT)).finished).toEqual([]);

@@ -83,7 +83,7 @@ function heartsAboveRangers(): RawStanding[] {
 }
 
 const oldFirmGameweek = (t: TestConvex) =>
-  t.run(async (ctx) => (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique())!.gameweek!);
+  t.run(async (ctx) => (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM.oldFirm)).unique())!.gameweek!);
 
 test("S18.4: during a match the tick rewrites its competition's table from Sportmonks' live one, provisional until the match is at full time", async () => {
   const t = freshConvex();
@@ -127,7 +127,7 @@ test("S18.4: each club keeps its place as the gameweek began through every live 
 
   // The match moved to the next gameweek: its first read keeps the table as the last one left it.
   await t.run(async (ctx) => {
-    const fixture = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique())!;
+    const fixture = (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM.oldFirm)).unique())!;
     await ctx.db.patch(fixture._id, { gameweek: gameweek + 1 });
   });
   await tickWith(t, sportmonksLiveStandings());
@@ -145,7 +145,7 @@ test("S18.2, S18.4: the Scottish table held gives the competition's table in the
   const shown = (liveGameweek: number | null) => t.run((ctx) => standingsOf(ctx, SCOTTISH, liveGameweek));
 
   const before = await shown(null);
-  expect(before.rows.map(({ club, position, played, points, moved }) => [club.code, position, played, points, moved])).toEqual([
+  expect(before.rows.map(({ club, position, played, points, moved }) => [club.clubId, position, played, points, moved])).toEqual([
     [SM.celtic, 1, 11, 28, null],
     [SM.rangers, 2, 11, 21, null],
     [SM.hearts, 3, 11, 17, null],
@@ -154,7 +154,7 @@ test("S18.2, S18.4: the Scottish table held gives the competition's table in the
 
   await tickWith(t, heartsAboveRangers());
   const live = await shown(gameweek);
-  expect(live.rows.map(({ club, position, moved }) => [club.code, position, moved])).toEqual([
+  expect(live.rows.map(({ club, position, moved }) => [club.clubId, position, moved])).toEqual([
     [SM.celtic, 1, 0],
     [SM.hearts, 2, 1],
     [SM.rangers, 3, -1],

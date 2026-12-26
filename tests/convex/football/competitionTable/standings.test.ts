@@ -28,7 +28,7 @@ type Line = [number, number, number, number, number, number, number, number, num
 async function lines(t: TestConvex): Promise<Line[]> {
   return (await shownTable(t)).rows.map((row) => [
     row.position,
-    row.club.code,
+    row.club.clubId,
     row.played,
     row.won,
     row.drawn,
@@ -79,9 +79,9 @@ test("S18.2: before the competition's first standings are read, the table is emp
 // Small seasons held by hand: three clubs, and their standings as the live tick leaves them.
 
 const CLUBS = [
-  { code: 1, name: "Arsenal", shortName: "ARS" },
-  { code: 2, name: "Burnley", shortName: "BUR" },
-  { code: 3, name: "Chelsea", shortName: "CHE" },
+  { clubId: 1, name: "Arsenal", shortName: "ARS" },
+  { clubId: 2, name: "Burnley", shortName: "BUR" },
+  { clubId: 3, name: "Chelsea", shortName: "CHE" },
 ];
 
 function read(t: TestConvex, readAt: number, score: Omit<ScoreRead, "fixtureId">, fixtureId: number) {
@@ -95,8 +95,8 @@ test("while a gameweek is live, each club shows its places moved since it began;
   // it kept from gameweek 2, 3rd.
   await t.run(async (ctx) => {
     for (const club of CLUBS) await ctx.db.insert("clubs", club);
-    await ctx.db.insert("fixtures", { code: 3, gameweek: 3, homeClubId: 1, awayClubId: 2, kickoff: 3 * HOUR_MS });
-    await ctx.db.insert("fixtures", { code: 4, gameweek: 3, homeClubId: 3, awayClubId: 1, kickoff: 4 * HOUR_MS });
+    await ctx.db.insert("fixtures", { fixtureId: 3, gameweek: 3, homeClubId: 1, awayClubId: 2, kickoff: 3 * HOUR_MS });
+    await ctx.db.insert("fixtures", { fixtureId: 4, gameweek: 3, homeClubId: 3, awayClubId: 1, kickoff: 4 * HOUR_MS });
     const standing = { competition: PREMIER_LEAGUE, season: 1969, played: 3, won: 1, drawn: 0, lost: 2, goalsFor: 3, goalsAgainst: 3, goalDifference: 0, points: 3 };
     await ctx.db.insert("clubStandings", { ...standing, clubId: 1, position: 1, provisional: true, gameweekStart: { gameweek: 3, position: 3 } });
     await ctx.db.insert("clubStandings", { ...standing, clubId: 2, position: 2, provisional: true, gameweekStart: { gameweek: 3, position: 1 } });
@@ -109,7 +109,7 @@ test("while a gameweek is live, each club shows its places moved since it began;
   await read(t, 0, { state: "live", homeGoals: 3, awayGoals: 0, minutes: 60 }, 3);
   const live = await shownTable(t);
   expect({ liveGameweek: live.liveGameweek, provisional: live.provisional }).toEqual({ liveGameweek: 3, provisional: true });
-  expect(live.rows.map(({ club, position, moved }) => [club.code, position, moved])).toEqual([
+  expect(live.rows.map(({ club, position, moved }) => [club.clubId, position, moved])).toEqual([
     [1, 1, 2],
     [2, 2, -1],
     [3, 3, 0],

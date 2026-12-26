@@ -12,7 +12,7 @@ import { expectRefused, freshConvex, type TestConvex } from "../../../support/co
 const MANAGER = "manager@example.com";
 const SATURDAY = Date.parse("2026-10-17T11:30:00Z");
 
-function holdFixtures(t: TestConvex, fixtures: { code: number; gameweek: number | null; kickoff: number | null; droppedAt?: number }[]) {
+function holdFixtures(t: TestConvex, fixtures: { fixtureId: number; gameweek: number | null; kickoff: number | null; droppedAt?: number }[]) {
   return t.run(async (ctx) => {
     for (const fixture of fixtures) await ctx.db.insert("fixtures", { homeClubId: 1, awayClubId: 2, ...fixture });
   });
@@ -21,13 +21,13 @@ function holdFixtures(t: TestConvex, fixtures: { code: number; gameweek: number 
 test("each gameweek's earliest kickoff, in gameweek order, leaving out matches with no time, no gameweek or dropped", async () => {
   const t = freshConvex();
   await holdFixtures(t, [
-    { code: 1, gameweek: 9, kickoff: SATURDAY + WEEK_MS },
-    { code: 2, gameweek: 8, kickoff: SATURDAY + 2 * HOUR_MS },
-    { code: 3, gameweek: 8, kickoff: SATURDAY },
-    { code: 4, gameweek: 8, kickoff: null },
-    { code: 5, gameweek: null, kickoff: null },
-    { code: 6, gameweek: 10, kickoff: null },
-    { code: 7, gameweek: 8, kickoff: SATURDAY - HOUR_MS, droppedAt: SATURDAY },
+    { fixtureId: 1, gameweek: 9, kickoff: SATURDAY + WEEK_MS },
+    { fixtureId: 2, gameweek: 8, kickoff: SATURDAY + 2 * HOUR_MS },
+    { fixtureId: 3, gameweek: 8, kickoff: SATURDAY },
+    { fixtureId: 4, gameweek: 8, kickoff: null },
+    { fixtureId: 5, gameweek: null, kickoff: null },
+    { fixtureId: 6, gameweek: 10, kickoff: null },
+    { fixtureId: 7, gameweek: 8, kickoff: SATURDAY - HOUR_MS, droppedAt: SATURDAY },
   ]);
 
   expect(await (await actingAs(t, MANAGER)).query(api.football.competitionTable.rounds.firstKickoffs, {})).toEqual({

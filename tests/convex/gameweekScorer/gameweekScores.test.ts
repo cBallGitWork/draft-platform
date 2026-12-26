@@ -204,7 +204,7 @@ test("another league passing its later deadline with a position change leaves th
   // Six starts at centre back long ago, then six at right back after this league's deadline.
   const starts = [...played(...times(CENTRE_BACK, 6)), ...startsFrom(dayAfterDeadline, ...times(RIGHT_BACK, 6))];
   const other = await league.t.run(async (ctx) => {
-    const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", centreBack)).unique())!;
+    const row = (await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", centreBack)).unique())!;
     await ctx.db.patch("playerPositions", row._id, { starts, approved: ["CB"], set: [] });
     const otherId = await ctx.db.insert("leagues", { name: "Other", maxTeams: 4, commissionerEmail: COMMISSIONER });
     await ctx.db.insert("passedDeadlines", { leagueId: otherId, gameweek: GAMEWEEK - 1, deadline: 7 * DAY_MS, recordedAt: 7 * DAY_MS });

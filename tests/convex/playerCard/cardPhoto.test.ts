@@ -24,10 +24,10 @@ beforeEach(async () => {
 const sendPhoto = (photo?: string) =>
   t.mutation(internal.football.matches.footballRows.upsertPlayers, {
     competition: PREMIER_LEAGUE,
-    rows: [{ code: SAKA.code, name: SAKA.name, fullName: SAKA.fullName, clubId: ARSENAL.code, ...(photo && { photo }) }],
+    rows: [{ playerId: SAKA.playerId, name: SAKA.name, fullName: SAKA.fullName, clubId: ARSENAL.clubId, ...(photo && { photo }) }],
   });
 const photoOnCard = async () =>
-  (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerId: SAKA.code, now: NOW }))!.photo;
+  (await (await actingAs(t, ANN)).query(api.playerCard.playerCard.card, { leagueId, playerId: SAKA.playerId, now: NOW }))!.photo;
 
 test("S12.7: the card carries the photo Sportmonks sends of him", async () => {
   await sendPhoto(PHOTO);

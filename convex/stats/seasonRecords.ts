@@ -2,7 +2,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../shared/competitions";
-import { fixtureByCode } from "../football/matches/fixtures";
+import { fixtureById } from "../football/matches/fixtures";
 import { PLAYER_RECORDS_MOST } from "./matchRecords";
 
 // A player's match records this season, each with its match: the matches his card lists
@@ -12,7 +12,7 @@ import { PLAYER_RECORDS_MOST } from "./matchRecords";
 /** One of his records this season, with its match and the gameweek it was played in. */
 export type SeasonRecord = { record: Doc<"playerMatchStats">; fixture: Doc<"fixtures">; gameweek: number };
 
-/** Reads a match by its code, or null while the football sync holds none: `fixtureByCode`, or one
+/** Reads a match by its id, or null while the football sync holds none: `fixtureById`, or one
  *  that reads each match once across many players. */
 export type FixtureReader = (code: number) => Promise<Doc<"fixtures"> | null>;
 
@@ -48,7 +48,7 @@ export async function seasonRecordsOf(
   ctx: QueryCtx,
   playerId: number,
   records: readonly Doc<"playerMatchStats">[],
-  fixtureOf: FixtureReader = (code) => fixtureByCode(ctx, code),
+  fixtureOf: FixtureReader = (code) => fixtureById(ctx, code),
 ): Promise<SeasonRecord[]> {
   const withMatches = await Promise.all(
     records

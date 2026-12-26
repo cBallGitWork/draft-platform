@@ -11,7 +11,7 @@ import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { clubOf, currentClubs } from "../football/clubs/players";
 import { newestSeasonWithTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
-import { checkScoutingPlayersHeld, currentScoutingPlayersAt, scoutingPlayerByCode, type ScoutingPlayer } from "./scoutingPlayers";
+import { checkScoutingPlayersHeld, currentScoutingPlayersAt, scoutingPlayerById, type ScoutingPlayer } from "./scoutingPlayers";
 import { periodPointsIn, periodTotals } from "./period";
 import { DEFAULT_PERIOD, period } from "./periods";
 import { listFigures, shownStat } from "./playersOrder";
@@ -68,7 +68,7 @@ const filters = v.object({
   availability: heldBy,
   /** Only players with this position among theirs; null for every position. */
   position: v.union(leaguePosition, v.null()),
-  /** Only this club's players, by its code; null for every club. */
+  /** Only this club's players, by its id; null for every club. */
   clubId: v.union(v.number(), v.null()),
 });
 export type PlayersFilters = Infer<typeof filters>;
@@ -77,7 +77,7 @@ const sort = v.object({ by: sortColumn, descending: v.boolean() });
 export type PlayersSort = Infer<typeof sort>;
 
 const listedPlayer = v.object({
-  code: v.number(),
+  playerId: v.number(),
   name: v.string(),
   fullName: v.string(),
   club: clubRecord,
@@ -153,7 +153,7 @@ export const list = query({
     const ownStats = (set.ownStats ?? []).map(({ stat, name, shortCode }) => ({ stat, name, shortCode }));
     if (stat !== null) checkShownStat(stat, ownStats);
     const clubs = (await currentClubs(ctx)).sort((one, other) => one.name.localeCompare(other.name));
-    const listedClubs = clubId === null ? clubs : clubs.filter((each) => each.code === clubId);
+    const listedClubs = clubId === null ? clubs : clubs.filter((each) => each.clubId === clubId);
     const players = await currentScoutingPlayersOf(ctx, listedClubs);
     if (players.length === 0) await checkScoutingPlayersHeld(ctx);
     const ownerOf = await ownersIn(ctx, leagueId);
@@ -164,28 +164,28 @@ export const list = query({
     const over = period === "season" ? null : await periodTotals(ctx, period);
     const season = over === null ? await newestSeasonWithTotals(ctx) : null;
     const totalsOf = (player: ScoutingPlayer): Stats | undefined =>
-      over === null ? (player.totals?.season === season ? player.totals.stats : undefined) : over.totals.get(player.code);
+      over === null ? (player.totals?.season === season ? player.totals.stats : undefined) : over.totals.get(player.playerId);
     const periodPointsOf = over === null ? pointsOf : await periodPointsIn(ctx, leagueId, over);
-    const listedClubOf = new Map(clubs.map((each) => [each.code, clubOf(each)]));
+    const listedClubOf = new Map(clubs.map((each) => [each.clubId, clubOf(each)]));
 
     const positionedOf = await positionedFromRows(ctx, leagueId, how);
     const lineOf = await cardLinesIn(ctx, leagueId);
     const rowOf = async (player: ScoutingPlayer): Promise<ListedRow> => {
       const positions = positionListFrom(player.positions, how);
       const pricedAt = pointsPositions(positions, player.positions.starts);
-      const line = await lineOf(player.code);
+      const line = await lineOf(player.playerId);
       const totals = totalsOf(player);
       return {
-        code: player.code,
+        playerId: player.playerId,
         name: player.name,
         fullName: player.fullName,
         club: listedClubOf.get(player.clubId)!,
         positions: leaguePositions(positions, line),
-        ownerTeamName: ownerOf.get(player.code) ?? null,
-        onWaivers: onWaiversOf(player.code),
-        positioned: await positionedOf(player.code, player.positions, positions),
-        seasonPoints: pointsOf(player.code, pricedAt, line),
-        points: periodPointsOf(player.code, pricedAt, line),
+        ownerTeamName: ownerOf.get(player.playerId) ?? null,
+        onWaivers: onWaiversOf(player.playerId),
+        positioned: await positionedOf(player.playerId, player.positions, positions),
+        seasonPoints: pointsOf(player.playerId, pricedAt, line),
+        points: periodPointsOf(player.playerId, pricedAt, line),
         figures: listFigures(totals),
         stat: shownStat(withOwnTotals(totals, stat, set), stat),
       };
@@ -194,7 +194,7 @@ export const list = query({
     const mode = gameModeOf((await seasonRules(ctx, leagueId)).latest);
     const listed = { clubs: [...listedClubOf.values()], ownStats, scored: scoredStats(set), players: rows, pointsSeason: lastSeason, periodGameweeks: over?.gameweeks ?? [], mode };
     if (keep === undefined) return listed;
-    const kept = rows.find(({ code }) => code === keep) ?? (await keptOutside(ctx, keep, listedClubOf, rowOf));
+    const kept = rows.find(({ playerId }) => playerId === keep) ?? (await keptOutside(ctx, keep, listedClubOf, rowOf));
     return { ...listed, kept };
   },
 });
@@ -207,7 +207,7 @@ async function keptOutside(
   clubs: ReadonlyMap<number, unknown>,
   rowOf: (player: ScoutingPlayer) => Promise<ListedRow>,
 ): Promise<ListedRow | null> {
-  const player = await scoutingPlayerByCode(ctx, code);
+  const player = await scoutingPlayerById(ctx, code);
   if (player === null || player.droppedAt !== undefined || !clubs.has(player.clubId)) return null;
   return rowOf(player);
 }
@@ -228,26 +228,26 @@ export function withOwnTotals(totals: Stats | undefined, stat: string | null, se
 
 /** The Scouting rows of the current players at these clubs, at most LISTED_PLAYERS_MOST of them. */
 export async function currentScoutingPlayersOf(ctx: QueryCtx, clubs: readonly Doc<"clubs">[]): Promise<ScoutingPlayer[]> {
-  const players = (await Promise.all(clubs.map((each) => currentScoutingPlayersAt(ctx, each.code)))).flat();
+  const players = (await Promise.all(clubs.map((each) => currentScoutingPlayersAt(ctx, each.clubId)))).flat();
   if (players.length > LISTED_PLAYERS_MOST) {
     throw new Error(`More than ${LISTED_PLAYERS_MOST} players are held as current, so the list would be cut short`);
   }
   return players;
 }
 
-/** Each owned player's team name in the league, by his code. */
+/** Each owned player's team name in the league, by his id. */
 export async function ownersIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Map<number, string>> {
   return new Map([...(await ownerTeamsIn(ctx, leagueId))].map(([code, { name }]) => [code, name]));
 }
 
-/** The team in the league that owns each owned player, by his code. */
+/** The team in the league that owns each owned player, by his id. */
 export async function ownerTeamsIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Map<number, Doc<"teams">>> {
   const teamOf = new Map((await teamsOf(ctx, leagueId)).map((team) => [team._id, team]));
   const owned = await squadRowsIn(ctx, leagueId);
   return new Map(owned.map((row) => [row.playerId, teamOf.get(row.teamId)!]));
 }
 
-/** From when a run may take a player on the league's waivers, by his code, or null for one who isn't
+/** From when a run may take a player on the league's waivers, by his id, or null for one who isn't
  *  on them. One nobody drafted, so with no team in `ownerOf`, reads as on them from the draft's end,
  *  before the job that puts him there has run (S08.38). */
 export async function onWaiversIn(ctx: QueryCtx, leagueId: Id<"leagues">, ownerOf: ReadonlyMap<number, unknown>): Promise<(code: number) => { claimableFrom: number } | null> {

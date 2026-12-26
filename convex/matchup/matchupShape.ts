@@ -36,7 +36,7 @@ export type SlotStatus = Infer<typeof slotStatus>;
 /** What the auto-subs did with him (spec/05, Auto-subs). */
 const autoSub = v.union(
   v.null(),
-  /** A starter who didn't play, and who came on for him: that man's code, which finds him (two men
+  /** A starter who didn't play, and who came on for him: that man's id, which finds him (two men
    *  can share a name; #1778), and his name, which the words say. */
   v.object({ kind: v.literal("off"), playerId: v.number(), playerName: v.string() }),
   /** A bench player who came on, and for whom, the same way. */

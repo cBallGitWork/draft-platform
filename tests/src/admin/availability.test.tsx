@@ -27,10 +27,10 @@ import type { AdminData } from "../../support/src/admin.harness";
 import { expectColumnHeads } from "../../support/src/columnHeads";
 import { admin, commissioner, expectSentToLeagues, openApp } from "../../support/src/shell.harness";
 
-const SAKA: AvailabilityRow = { code: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", feedKind: null, set: "available", setKind: null };
-const WATKINS: AvailabilityRow = { code: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", feedKind: "injury", set: "doubtful", setKind: null };
-const ISAK: AvailabilityRow = { code: 9, name: "Isak", clubShortName: "LIV", positions: ["ST"], feed: "available", feedKind: null, set: null, setKind: null };
-const TONALI: AvailabilityRow = { code: 6, name: "Tonali", clubShortName: "NEW", positions: ["CM"], feed: "out", feedKind: "suspension", set: "out", setKind: "suspension" };
+const SAKA: AvailabilityRow = { playerId: 5, name: "Saka", clubShortName: "ARS", positions: ["W"], feed: "doubtful", feedKind: null, set: "available", setKind: null };
+const WATKINS: AvailabilityRow = { playerId: 8, name: "Watkins", clubShortName: "AVL", positions: ["ST"], feed: "out", feedKind: "injury", set: "doubtful", setKind: null };
+const ISAK: AvailabilityRow = { playerId: 9, name: "Isak", clubShortName: "LIV", positions: ["ST"], feed: "available", feedKind: null, set: null, setKind: null };
+const TONALI: AvailabilityRow = { playerId: 6, name: "Tonali", clubShortName: "NEW", positions: ["CM"], feed: "out", feedKind: "suspension", set: "out", setKind: "suspension" };
 
 const openAvailability = (data: AdminData = { setByHand: [SAKA, WATKINS], players: [SAKA, WATKINS, ISAK] }) =>
   openApp(ADMIN_AVAILABILITY_PATH, admin, { admin: data });
@@ -100,28 +100,28 @@ describe("a player's panel", () => {
   });
 
   it("#1209 story 4: the admin finds a player on the feed's and sets him out by hand", async () => {
-    const app = openAvailability({ setByHand: [SAKA], players: [SAKA, ISAK], found: [{ code: ISAK.code, name: "Isak", fullName: "Alexander Isak", clubId: 14, positions: [], unplacedArea: null }] });
+    const app = openAvailability({ setByHand: [SAKA], players: [SAKA, ISAK], found: [{ playerId: ISAK.playerId, name: "Isak", fullName: "Alexander Isak", clubId: 14, positions: [], unplacedArea: null }] });
     await userEvent.type(await screen.findByRole("searchbox", { name: findLabel }), "Isak");
     await userEvent.click(within(screen.getByRole("list", { name: foundListLabel })).getByRole("button", { name: "Alexander Isak" }));
     const isak = await panelOf(ISAK.name);
     expect(keyOf(isak, FEED_CHOICE).checked).toBe(true);
 
     await userEvent.click(keyOf(isak, "injury"));
-    expect(app.admin.setAvailability).toHaveBeenCalledWith(ISAK.code, "out", "injury");
+    expect(app.admin.setAvailability).toHaveBeenCalledWith(ISAK.playerId, "out", "injury");
   });
 
   it("S06.16: marking him out, the admin picks suspended, and doubtful takes no kind", async () => {
     const app = openAvailability();
     await userEvent.click(keyOf(await panelOf(SAKA.name), "suspension"));
-    expect(app.admin.setAvailability).toHaveBeenLastCalledWith(SAKA.code, "out", "suspension");
+    expect(app.admin.setAvailability).toHaveBeenLastCalledWith(SAKA.playerId, "out", "suspension");
     await userEvent.click(keyOf(await panelOf(SAKA.name), "doubtful"));
-    expect(app.admin.setAvailability).toHaveBeenLastCalledWith(SAKA.code, "doubtful");
+    expect(app.admin.setAvailability).toHaveBeenLastCalledWith(SAKA.playerId, "doubtful");
   });
 
   it("The feed gives him back to the feed's", async () => {
     const app = openAvailability();
     await userEvent.click(keyOf(await panelOf(SAKA.name), FEED_CHOICE));
-    expect(app.admin.setAvailability).toHaveBeenCalledWith(SAKA.code, null);
+    expect(app.admin.setAvailability).toHaveBeenCalledWith(SAKA.playerId, null);
   });
 
   it("keeps the panel on a player given back to the feed, never the next one set by hand", async () => {
@@ -129,7 +129,7 @@ describe("a player's panel", () => {
     // The server's answer: he leaves the list of those set by hand, reading the feed's.
     app.admin.setAvailability.mockImplementationOnce(async () => {
       app.admin.useSetByHand.mockReturnValue([WATKINS]);
-      app.admin.useAvailabilityOf.mockImplementation((code) => [{ ...SAKA, set: null }, WATKINS].find((row) => row.code === code));
+      app.admin.useAvailabilityOf.mockImplementation((code) => [{ ...SAKA, set: null }, WATKINS].find((row) => row.playerId === code));
       return null;
     });
     await userEvent.click(keyOf(await panelOf(SAKA.name), FEED_CHOICE));

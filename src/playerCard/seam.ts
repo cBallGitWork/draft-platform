@@ -18,13 +18,13 @@ export type { CardAction, PlayedMatch, PlayerCard, PositionRank, RuledGoal };
 /** One player's points in one match, set by whoever runs the league (#32). */
 export type PointsOverride = { fixtureId: number; playerId: number; points: number; reason: string };
 
-/** The card's waiver changes (#1200, spec/08): `dropCode` is who goes with a claim or a pickup, or
+/** The card's waiver changes (#1200, spec/08): `dropPlayerId` is who goes with a claim or a pickup, or
  *  null for nobody. */
 export type WaiverChanges = {
   drop(leagueId: Id<"leagues">, playerId: number): Change;
-  claim(leagueId: Id<"leagues">, playerId: number, dropCode: number | null): Change;
+  claim(leagueId: Id<"leagues">, playerId: number, dropPlayerId: number | null): Change;
   withdraw(leagueId: Id<"leagues">, claimId: Id<"waiverClaims">): Change;
-  pickUp(leagueId: Id<"leagues">, playerId: number, dropCode: number | null): Change;
+  pickUp(leagueId: Id<"leagues">, playerId: number, dropPlayerId: number | null): Change;
 };
 
 /** His card, the manager's shortlist for the card's shortlist action, his scouts for the card's

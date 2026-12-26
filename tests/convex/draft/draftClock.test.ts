@@ -24,8 +24,8 @@ let teams: Id<"teams">[];
 
 const ARSENAL_MIDS = [101, 102, 103, 104].map((code) => midfielder(code));
 const CHELSEA_MIDS = [201, 202].map((code) => midfielder(code, CHELSEA));
-const [A1, A2] =ARSENAL_MIDS.map(({ code }) => code);
-const [C1] = CHELSEA_MIDS.map(({ code }) => code);
+const [A1, A2] =ARSENAL_MIDS.map(({ playerId }) => playerId);
+const [C1] = CHELSEA_MIDS.map(({ playerId }) => playerId);
 
 const setSquadRules = (squad: Partial<LeagueRules["squad"]>) =>
   changeEveryRules(t, leagueId, (rules) => ({ ...rules, squad: { size: { minimum: 1, maximum: 2 }, minimumByArea: null, maxPerClub: null, ...squad } }));

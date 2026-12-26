@@ -22,7 +22,7 @@ const GAMEWEEKS = [12, 13, 14];
 /** Ten matches a gameweek, an hour apart from its first: `gameweek * 100 + 0` to `+ 9`. */
 const SENT: Fixture[] = GAMEWEEKS.flatMap((gameweek) =>
   Array.from({ length: 10 }, (_, index) => ({
-    code: gameweek * 100 + index,
+    fixtureId: gameweek * 100 + index,
     gameweek,
     homeClubId: 1,
     awayClubId: 2,
@@ -75,7 +75,7 @@ test("a first match re-timed later in its gameweek, or into the next one's windo
     { gameweek: 13, firstKickoff: startOf(13) + HOUR_MS, lastKickoff: startOf(13) + 9 * HOUR_MS },
     { gameweek: 14, firstKickoff: startOf(14), lastKickoff: startOf(14) + 9 * HOUR_MS },
   ]);
-  expect(await t.run(async (ctx) => (await currentFixtures(ctx)).find(({ code }) => code === SENT[10].code)?.gameweek)).toBe(14);
+  expect(await t.run(async (ctx) => (await currentFixtures(ctx)).find(({ fixtureId }) => fixtureId === SENT[10].fixtureId)?.gameweek)).toBe(14);
 });
 
 test("a gameweek whose matches are all dropped has no row, and its deadline goes with them", async () => {
@@ -84,7 +84,7 @@ test("a gameweek whose matches are all dropped has no row, and its deadline goes
   await t.mutation(internal.football.matches.footballRows.markDropped, {
     competition: PREMIER_LEAGUE,
     table: "fixtures",
-    sentKeys: SENT.filter(({ gameweek }) => gameweek !== 13).map(({ code }) => code),
+    sentKeys: SENT.filter(({ gameweek }) => gameweek !== 13).map(({ fixtureId }) => fixtureId),
     droppedAt: FIRST,
     paginationOpts: { numItems: 100, cursor: null },
   });

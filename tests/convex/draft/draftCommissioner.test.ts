@@ -23,7 +23,7 @@ let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
 const MIDS = [101, 102, 103, 104, 105, 106].map((code) => midfielder(code));
-const [P1, P2, P3] = MIDS.map(({ code }) => code);
+const [P1, P2, P3] = MIDS.map(({ playerId }) => playerId);
 
 const { as, read, start, pause, resume, pick, pass, setSquadSize, commissionerUndo: undo, pickFor: pickForTeam } = draftSteps(() => ({ t, leagueId }));
 /** The commissioner picks for the team on the clock as the draft room shows it. */
@@ -282,7 +282,7 @@ describe("the pick time", () => {
 
   test("is refused once the draft is over", async () => {
     await start();
-    for (const [email, code] of [[ANN, P1], [BOB, P2], [BOB, P3], [ANN, MIDS[3].code], [ANN, MIDS[4].code], [BOB, MIDS[5].code]] as const) {
+    for (const [email, code] of [[ANN, P1], [BOB, P2], [BOB, P3], [ANN, MIDS[3].playerId], [ANN, MIDS[4].playerId], [BOB, MIDS[5].playerId]] as const) {
       await pick(email, code);
       await pass(PICK_GAP_MS);
     }

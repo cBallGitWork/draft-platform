@@ -27,7 +27,7 @@ export function starsRow(ctx: QueryCtx, playerId: number) {
     .unique();
 }
 
-/** Each player's stars, by his code: his stored ratings, or, with no row (no counted match yet, or
+/** Each player's stars, by his id: his stored ratings, or, with no row (no counted match yet, or
  *  a row not yet worked out), "—" for every role in every area his positions play now. */
 export async function starsOfPlayers(ctx: QueryCtx, playerIds: readonly number[]): Promise<Map<number, RoleStars[]>> {
   const positionsOf = await positionsNow(ctx, EVERY_LEAGUE);
@@ -48,7 +48,7 @@ export const starsLookupErrors = {
   notAsked: (playerId: number) => `Stars were not read for player ${playerId}: ask starsLookup for him first.`,
 };
 
-/** starsOfPlayers as a lookup: each asked player's stars by his code. Asking after a player it was
+/** starsOfPlayers as a lookup: each asked player's stars by his id. Asking after a player it was
  *  not given throws, never a silent "no stars" (#1732). */
 export async function starsLookup(ctx: QueryCtx, playerIds: readonly number[]): Promise<(playerId: number) => RoleStars[]> {
   const stars = await starsOfPlayers(ctx, playerIds);

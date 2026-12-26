@@ -6,7 +6,7 @@ import { offerOf } from "../mail/letterShape";
 import { mailRefusals } from "../mail/mail";
 import { leaguePositionsNow } from "../positions/playerLines";
 import { callerEmail, refuse, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode } from "../football/clubs/players";
+import { clubsById } from "../football/clubs/players";
 import { termsShown, tradedPlayer } from "./tradedPlayers";
 import { managersAmong, namedReviewer, reviewUnder, screenReviewer } from "./tradeReviewers";
 import { offerCloses, tradeRulesOnceBegun } from "./tradeShut";
@@ -52,7 +52,7 @@ export const offer = query({
     const deadlines = await leagueDeadlines(ctx, offer.leagueId);
     const { deadline, review } = await tradeRulesOnceBegun(ctx, offer.leagueId, latestBegun(deadlines, offer.madeAt));
     const reviewWords = reviewUnder(review, league, managersAmong(teams, offer));
-    const { gives, gets, picks } = await termsShown(ctx, offer, await leaguePositionsNow(ctx, offer.leagueId), clubsByCode(ctx));
+    const { gives, gets, picks } = await termsShown(ctx, offer, await leaguePositionsNow(ctx, offer.leagueId), clubsById(ctx));
     const toYou = mine._id === offer.toTeamId;
     return {
       youGet: toYou ? gives : gets,

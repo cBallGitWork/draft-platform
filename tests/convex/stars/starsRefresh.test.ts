@@ -58,23 +58,23 @@ async function rated(): Promise<TestConvex> {
 test("every striker is ranked against the others on points per match: 10, 6, 2 and 1 make 5, 3.5, 2.5 and 1 stars", async () => {
   const t = await rated();
   // A pool of four: one above Steady is 25%, past 4's cut; two above Blank, 50%; three above Cameo.
-  expect(await asOne(t, SCORER.code)).toBe(5);
-  expect(await asOne(t, STEADY.code)).toBe(3.5);
-  expect(await asOne(t, BLANK.code)).toBe(2.5);
-  expect(await asOne(t, CAMEO.code)).toBe(1);
-  expect((await starsRows(t)).get(SCORER.code)).toMatchObject({ matches: MATCHES.length });
+  expect(await asOne(t, SCORER.playerId)).toBe(5);
+  expect(await asOne(t, STEADY.playerId)).toBe(3.5);
+  expect(await asOne(t, BLANK.playerId)).toBe(2.5);
+  expect(await asOne(t, CAMEO.playerId)).toBe(1);
+  expect((await starsRows(t)).get(SCORER.playerId)).toMatchObject({ matches: MATCHES.length });
 });
 
 test("two matches show “?”, and one who never came on holds no row", async () => {
   const t = await rated();
-  expect(await asOne(t, NEWCOMER.code)).toBe(UNSURE);
-  expect((await starsRows(t)).get(NEWCOMER.code)).toMatchObject({ matches: 2 });
-  expect((await starsRows(t)).has(UNUSED.code)).toBe(false);
+  expect(await asOne(t, NEWCOMER.playerId)).toBe(UNSURE);
+  expect((await starsRows(t)).get(NEWCOMER.playerId)).toMatchObject({ matches: 2 });
+  expect((await starsRows(t)).has(UNUSED.playerId)).toBe(false);
 });
 
 test("a centre-back is rated for every defence role, against the defence alone", async () => {
   const t = await rated();
-  const stars = await starsOf(t, STOPPER.code);
+  const stars = await starsOf(t, STOPPER.playerId);
   expect([...stars.keys()]).toEqual([...DEFAULT_ROLES.FB, ...DEFAULT_ROLES.CB].map((role) => `defence/${role.key}`));
   expect(new Set(stars.values())).toEqual(new Set([5]));
 });
@@ -84,8 +84,8 @@ test("a match locking with no stars held yet refreshes every player", async () =
   await holdStarsPlayers(t);
   await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureId: MATCHES[0] });
   await everyJobRuns(t);
-  expect(await asOne(t, SCORER.code)).toBe(5);
-  expect(await asOne(t, CAMEO.code)).toBe(1);
+  expect(await asOne(t, SCORER.playerId)).toBe(5);
+  expect(await asOne(t, CAMEO.playerId)).toBe(1);
 });
 
 test("a later lock works out its own players again and ranks everyone: Blank's five goals move Steady down", async () => {
@@ -93,37 +93,37 @@ test("a later lock works out its own players again and ranks everyone: Blank's f
   const LATE = 504;
   await t.run(async (ctx) => {
     await insertMatch(ctx, LATE, MATCHES.length);
-    await ctx.db.insert("playerMatchStats", lockedRecord(BLANK.code, LATE, { minutes: 90, goals_scored: 5 }));
+    await ctx.db.insert("playerMatchStats", lockedRecord(BLANK.playerId, LATE, { minutes: 90, goals_scored: 5 }));
   });
 
   await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureId: LATE });
   await everyJobRuns(t);
 
   // Blank: (2 + 2 + 2 + 22) / 4 = 7 a match, now above Steady's 6.
-  expect((await starsRows(t)).get(BLANK.code)).toMatchObject({ matches: 4 });
-  expect(await asOne(t, BLANK.code)).toBe(3.5);
-  expect(await asOne(t, STEADY.code)).toBe(2.5);
+  expect((await starsRows(t)).get(BLANK.playerId)).toMatchObject({ matches: 4 });
+  expect(await asOne(t, BLANK.playerId)).toBe(3.5);
+  expect(await asOne(t, STEADY.playerId)).toBe(2.5);
 });
 
 test("a player who has left the Premier League, on no squad, drops out on the next refresh of everyone", async () => {
   const t = await rated();
   await t.run(async (ctx) => {
-    const cameo = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", CAMEO.code)).unique())!;
+    const cameo = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", CAMEO.playerId)).unique())!;
     await ctx.db.patch("players", cameo._id, { droppedAt: Date.now() });
   });
   vi.advanceTimersByTime(HOUR_MS);
 
   await refreshEveryone(t);
 
-  expect((await starsRows(t)).has(CAMEO.code)).toBe(false);
+  expect((await starsRows(t)).has(CAMEO.playerId)).toBe(false);
   // Of three, two above Blank is 67%, past 2's cut (65%): 1.5 stars.
-  expect(await asOne(t, BLANK.code)).toBe(1.5);
+  expect(await asOne(t, BLANK.playerId)).toBe(1.5);
 });
 
 test("matches are priced under today's scoring: a role's adjustment in force lifts his points per match under it", async () => {
   const t = await rated();
   const poacher = DEFAULT_ROLES.ST[0].key;
-  const ratingOf = async (role: string) => (await starsRows(t)).get(SCORER.code)!.ratings.find((rating) => rating.role === role)!.perMatch;
+  const ratingOf = async (role: string) => (await starsRows(t)).get(SCORER.playerId)!.ratings.find((rating) => rating.role === role)!.perMatch;
   const before = await ratingOf(poacher);
   await t.run((ctx) =>
     holdSiteScoring(ctx, {
@@ -143,7 +143,7 @@ test("matches are priced under today's scoring: a role's adjustment in force lif
 
 test(`a refresh of everyone goes a page of ${PLAYERS_PAGE} players at a time`, async () => {
   const t = freshConvex();
-  const many = Array.from({ length: PLAYERS_PAGE + 1 }, (_, index) => ({ code: 3000 + index, name: `P${index}`, fullName: `P${index}`, clubId: ARSENAL.code, positions: ["ST" as const] }));
+  const many = Array.from({ length: PLAYERS_PAGE + 1 }, (_, index) => ({ playerId: 3000 + index, name: `P${index}`, fullName: `P${index}`, clubId: ARSENAL.clubId, positions: ["ST" as const] }));
   await t.run((ctx) => insertPlayers(ctx, many));
 
   await t.mutation(internal.stars.starsRefresh.refreshAll, { cursor: null });
@@ -157,19 +157,19 @@ test(`a refresh of everyone goes a page of ${PLAYERS_PAGE} players at a time`, a
 test("a player who loses every position drops his row on the next refresh", async () => {
   const t = await rated();
   await t.run(async (ctx) => {
-    const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", STEADY.code)).unique())!;
+    const row = (await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", STEADY.playerId)).unique())!;
     await ctx.db.patch("playerPositions", row._id, { set: [] });
   });
 
   await refreshEveryone(t);
 
-  expect((await starsRows(t)).has(STEADY.code)).toBe(false);
+  expect((await starsRows(t)).has(STEADY.playerId)).toBe(false);
 });
 
 /** His positions as the admin's set, all he has. */
 const setPositions = (t: TestConvex, code: number, set: Position[]) =>
   t.run(async (ctx) => {
-    const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+    const row = (await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique())!;
     await ctx.db.patch("playerPositions", row._id, { set });
   });
 
@@ -187,23 +187,23 @@ async function positionsSynced(t: TestConvex) {
 test("S05.67: a player placed only after his two matches locked shows “?” once the positions sync runs, never “—” (#2953)", async () => {
   const t = freshConvex();
   await holdStarsPlayers(t);
-  await setPositions(t, NEWCOMER.code, []);
+  await setPositions(t, NEWCOMER.playerId, []);
   await refreshEveryone(t);
-  expect((await starsRows(t)).has(NEWCOMER.code)).toBe(false);
+  expect((await starsRows(t)).has(NEWCOMER.playerId)).toBe(false);
 
-  await setPositions(t, NEWCOMER.code, ["ST"]);
+  await setPositions(t, NEWCOMER.playerId, ["ST"]);
   await positionsSynced(t);
 
-  expect(await asOne(t, NEWCOMER.code)).toBe(UNSURE);
+  expect(await asOne(t, NEWCOMER.playerId)).toBe(UNSURE);
 });
 
 test("S05.67: a striker given centre-back after his matches locked is rated in defence too once the positions sync runs (#2953)", async () => {
   const t = await rated();
-  await setPositions(t, STEADY.code, ["CB", "ST"]);
+  await setPositions(t, STEADY.playerId, ["CB", "ST"]);
 
   await positionsSynced(t);
 
-  const stars = await starsOf(t, STEADY.code);
+  const stars = await starsOf(t, STEADY.playerId);
   expect([...stars.keys()]).toEqual(expect.arrayContaining([...DEFAULT_ROLES.CB.map((role) => `defence/${role.key}`), ...STRIKER_ROLES]));
   expect([...stars.values()].every((each) => typeof each === "number")).toBe(true);
 });
@@ -214,35 +214,35 @@ test("a match with records but no kickoff held is left out, said, and everyone e
   await holdStarsPlayers(t);
   const UNDATED = 509;
   await t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code: UNDATED, gameweek: null, homeClubId: ARSENAL.code, awayClubId: ARSENAL.code, kickoff: null });
-    await ctx.db.insert("playerMatchStats", lockedRecord(SCORER.code, UNDATED, { minutes: 90 }));
+    await ctx.db.insert("fixtures", { fixtureId: UNDATED, gameweek: null, homeClubId: ARSENAL.clubId, awayClubId: ARSENAL.clubId, kickoff: null });
+    await ctx.db.insert("playerMatchStats", lockedRecord(SCORER.playerId, UNDATED, { minutes: 90 }));
   });
 
   await refreshEveryone(t);
 
-  expect((await starsRows(t)).get(SCORER.code)).toMatchObject({ matches: MATCHES.length });
-  expect(await asOne(t, SCORER.code)).toBe(5);
-  expect(await asOne(t, CAMEO.code)).toBe(1);
+  expect((await starsRows(t)).get(SCORER.playerId)).toMatchObject({ matches: MATCHES.length });
+  expect(await asOne(t, SCORER.playerId)).toBe(5);
+  expect(await asOne(t, CAMEO.playerId)).toBe(1);
   expect(logged).toHaveBeenCalledWith(expect.stringContaining(`match ${UNDATED}`));
 });
 
 test("a player whose record can't be priced keeps the stars he had, said, and the rest are rated again", async () => {
   const logged = silenceConsoleError();
   const t = await rated();
-  const before = (await starsRows(t)).get(STEADY.code);
+  const before = (await starsRows(t)).get(STEADY.playerId);
   const LATE = 504;
   await t.run(async (ctx) => {
     await insertMatch(ctx, LATE, MATCHES.length);
-    await ctx.db.insert("playerMatchStats", lockedRecord(STEADY.code, LATE, { minutes: 90, goals_scored: Number.POSITIVE_INFINITY }));
-    await ctx.db.insert("playerMatchStats", lockedRecord(BLANK.code, LATE, { minutes: 90, goals_scored: 5 }));
+    await ctx.db.insert("playerMatchStats", lockedRecord(STEADY.playerId, LATE, { minutes: 90, goals_scored: Number.POSITIVE_INFINITY }));
+    await ctx.db.insert("playerMatchStats", lockedRecord(BLANK.playerId, LATE, { minutes: 90, goals_scored: 5 }));
   });
 
   await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureId: LATE });
   await everyJobRuns(t);
 
-  expect((await starsRows(t)).get(STEADY.code)?.matches).toBe(before?.matches);
-  expect((await starsRows(t)).get(BLANK.code)).toMatchObject({ matches: 4 });
-  expect(logged).toHaveBeenCalledWith(expect.stringContaining(`Player ${STEADY.code}'s stars`));
+  expect((await starsRows(t)).get(STEADY.playerId)?.matches).toBe(before?.matches);
+  expect((await starsRows(t)).get(BLANK.playerId)).toMatchObject({ matches: 4 });
+  expect(logged).toHaveBeenCalledWith(expect.stringContaining(`Player ${STEADY.playerId}'s stars`));
 });
 
 test("a lock whose records can't be read is said, naming the repair, and leaves every row as it was", async () => {
@@ -264,7 +264,7 @@ test("a lock whose records can't be read is said, naming the repair, and leaves 
 
 test("a refresh of everyone stopped part-way loses no row", async () => {
   const t = freshConvex();
-  const many = Array.from({ length: PLAYERS_PAGE + 1 }, (_, index) => ({ code: 3000 + index, name: `P${index}`, fullName: `P${index}`, clubId: ARSENAL.code, positions: ["ST" as const] }));
+  const many = Array.from({ length: PLAYERS_PAGE + 1 }, (_, index) => ({ playerId: 3000 + index, name: `P${index}`, fullName: `P${index}`, clubId: ARSENAL.clubId, positions: ["ST" as const] }));
   await holdStarsPlayers(t);
   await t.run((ctx) => insertPlayers(ctx, many));
   await refreshEveryone(t);
@@ -284,25 +284,25 @@ describe("S05.67 the admin changing positions has the stars follow at once, neve
     const t = await rated();
     const admin = await asAdmin(t);
 
-    await admin.mutation(api.positions.playerPositions.setPosition, { code: STEADY.code, position: "CB" });
+    await admin.mutation(api.positions.playerPositions.setPosition, { playerId: STEADY.playerId, position: "CB" });
     await everyJobRuns(t);
-    expect(await rolesOf(t, STEADY.code)).toEqual(expect.arrayContaining([...STRIKER_ROLES, ...DEFENCE_ROLES]));
+    expect(await rolesOf(t, STEADY.playerId)).toEqual(expect.arrayContaining([...STRIKER_ROLES, ...DEFENCE_ROLES]));
 
-    await admin.mutation(api.positions.playerPositions.removePosition, { code: STEADY.code, position: "CB" });
+    await admin.mutation(api.positions.playerPositions.removePosition, { playerId: STEADY.playerId, position: "CB" });
     await everyJobRuns(t);
-    expect(await rolesOf(t, STEADY.code)).toEqual(STRIKER_ROLES);
+    expect(await rolesOf(t, STEADY.playerId)).toEqual(STRIKER_ROLES);
   });
 
   /** Steady's starts give him CB, waiting for the admin. */
   const waitingAtCentreBack = (t: TestConvex) =>
     t.run(async (ctx) => {
-      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", STEADY.code)).unique())!;
+      const row = (await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", STEADY.playerId)).unique())!;
       await ctx.db.patch("playerPositions", row._id, { starts: played(...times(CENTRE_BACK, 5)) });
     });
 
   test.each([
-    ["approving him", (admin: Admin) => admin.mutation(api.positions.playerPositions.approvePlayer, { code: STEADY.code })],
-    ["approving his club", (admin: Admin) => admin.mutation(api.positions.playerPositions.approveClub, { clubId: ARSENAL.code })],
+    ["approving him", (admin: Admin) => admin.mutation(api.positions.playerPositions.approvePlayer, { playerId: STEADY.playerId })],
+    ["approving his club", (admin: Admin) => admin.mutation(api.positions.playerPositions.approveClub, { clubId: ARSENAL.clubId })],
     ["having starts count at once", (admin: Admin) => admin.mutation(api.positions.positionSettings.setApproveMode, { approveMode: "countAtOnce" })],
   ])("%s rates the position his starts give him", async (_, act) => {
     const t = await rated();
@@ -311,36 +311,36 @@ describe("S05.67 the admin changing positions has the stars follow at once, neve
     await act(await asAdmin(t));
     await everyJobRuns(t);
 
-    expect(await rolesOf(t, STEADY.code)).toEqual(expect.arrayContaining(DEFENCE_ROLES));
+    expect(await rolesOf(t, STEADY.playerId)).toEqual(expect.arrayContaining(DEFENCE_ROLES));
   });
 
   test("a shorter run elsewhere taking a position drops its roles", async () => {
     const t = await rated();
     const admin = await asAdmin(t);
     await t.run(async (ctx) => {
-      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", STEADY.code)).unique())!;
+      const row = (await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", STEADY.playerId)).unique())!;
       await ctx.db.patch("playerPositions", row._id, { starts: played(...times(CENTRE_BACK, 5), ...times(HOLDING, 4)), approved: ["CB"] });
     });
     await refreshEveryone(t);
-    expect(await rolesOf(t, STEADY.code)).toEqual(expect.arrayContaining(DEFENCE_ROLES));
+    expect(await rolesOf(t, STEADY.playerId)).toEqual(expect.arrayContaining(DEFENCE_ROLES));
 
     await admin.mutation(api.positions.positionSettings.setChangeThresholds, { flagAfter: 2, removeAfter: 4 });
     await everyJobRuns(t);
 
-    expect(await rolesOf(t, STEADY.code)).toEqual(STRIKER_ROLES);
+    expect(await rolesOf(t, STEADY.playerId)).toEqual(STRIKER_ROLES);
   });
 
   test("with no stars held yet it writes none, so the first lock still fills everyone's", async () => {
     const t = freshConvex();
     await holdStarsPlayers(t);
-    await (await asAdmin(t)).mutation(api.positions.playerPositions.setPosition, { code: STEADY.code, position: "CB" });
+    await (await asAdmin(t)).mutation(api.positions.playerPositions.setPosition, { playerId: STEADY.playerId, position: "CB" });
     await everyJobRuns(t);
 
     await t.mutation(internal.stars.starsRefresh.refreshMatch, { fixtureId: MATCHES[0] });
     await everyJobRuns(t);
 
-    expect(await asOne(t, SCORER.code)).toBe(5);
+    expect(await asOne(t, SCORER.playerId)).toBe(5);
     // Not in that match: only everyone's refresh gives him a row.
-    expect((await starsRows(t)).has(NEWCOMER.code)).toBe(true);
+    expect((await starsRows(t)).has(NEWCOMER.playerId)).toBe(true);
   });
 });

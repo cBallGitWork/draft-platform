@@ -14,19 +14,19 @@ describe("as seasons pile up, nothing is cut short silently", () => {
   const holdClubs = (t: TestConvex, count: number, current = false) =>
     t.run(async (ctx) => {
       for (let index = 0; index < count; index += 1) {
-        await ctx.db.insert("clubs", { code: 1000 + index, name: `Club ${index}`, shortName: "OLD", ...(current ? {} : { droppedAt: Date.now() }) });
+        await ctx.db.insert("clubs", { clubId: 1000 + index, name: `Club ${index}`, shortName: "OLD", ...(current ? {} : { droppedAt: Date.now() }) });
       }
     });
 
   test("approving a club leaves out a player who has left it, and gives him no row", async () => {
     const t = await synced();
     const LEFT = 777;
-    await t.run((ctx) => ctx.db.insert("players", { code: LEFT, name: "Left", fullName: "Long Left", clubId: NEWCASTLE.code, droppedAt: Date.now() }));
+    await t.run((ctx) => ctx.db.insert("players", { playerId: LEFT, name: "Left", fullName: "Long Left", clubId: NEWCASTLE.code, droppedAt: Date.now() }));
 
     const approved = await (await asAdmin(t)).mutation(api.positions.playerPositions.approveClub, { clubId: NEWCASTLE.code });
 
     expect(approved).toBe(newcastleMen().length);
-    expect(await t.run((ctx) => ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", LEFT)).unique())).toBeNull();
+    expect(await t.run((ctx) => ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", LEFT)).unique())).toBeNull();
   });
 
   test(`a club with more than ${CLUB_PLAYERS_MOST} current players can't be approved, and says why`, async () => {
@@ -34,7 +34,7 @@ describe("as seasons pile up, nothing is cut short silently", () => {
     const CROWDED = 55;
     await t.run(async (ctx) => {
       for (let index = 0; index <= CLUB_PLAYERS_MOST; index += 1) {
-        await ctx.db.insert("players", { code: 50_000 + index, name: `P${index}`, fullName: `P${index}`, clubId: CROWDED });
+        await ctx.db.insert("players", { playerId: 50_000 + index, name: `P${index}`, fullName: `P${index}`, clubId: CROWDED });
       }
     });
     await expect((await asAdmin(t)).mutation(api.positions.playerPositions.approveClub, { clubId: CROWDED })).rejects.toThrow(
@@ -46,8 +46,8 @@ describe("as seasons pile up, nothing is cut short silently", () => {
     const t = await synced();
     await holdClubs(t, CURRENT_CLUBS_MOST + 5);
     const { clubs } = await (await asAdmin(t)).query(api.positions.playerPositions.queue, {});
-    expect(clubs.map(({ code, name }) => ({ code, name }))).toEqual(
-      SYNCED_CLUBS.map(({ code, name }) => ({ code, name })).sort((one, other) => one.name.localeCompare(other.name)),
+    expect(clubs.map(({ clubId, name }) => ({ clubId, name }))).toEqual(
+      SYNCED_CLUBS.map(({ clubId, name }) => ({ clubId, name })).sort((one, other) => one.name.localeCompare(other.name)),
     );
   });
 
@@ -56,13 +56,13 @@ describe("as seasons pile up, nothing is cut short silently", () => {
     const RELEGATED = 99;
     const STAYED = 778;
     await t.run(async (ctx) => {
-      await ctx.db.insert("clubs", { code: RELEGATED, name: "Relegated", shortName: "REL", droppedAt: Date.now() });
-      await ctx.db.insert("players", { code: STAYED, name: "Stayed", fullName: "Stayed Behind", clubId: RELEGATED });
-      await ctx.db.insert("playerPositions", { code: STAYED, plLabel: "Defender", starts: [], approved: [], set: [], removed: [] });
+      await ctx.db.insert("clubs", { clubId: RELEGATED, name: "Relegated", shortName: "REL", droppedAt: Date.now() });
+      await ctx.db.insert("players", { playerId: STAYED, name: "Stayed", fullName: "Stayed Behind", clubId: RELEGATED });
+      await ctx.db.insert("playerPositions", { playerId: STAYED, plLabel: "Defender", starts: [], approved: [], set: [], removed: [] });
     });
 
     const { newSignings } = await (await asAdmin(t)).query(api.positions.playerPositions.queue, {});
-    expect(newSignings.map((signing) => signing.code)).not.toContain(STAYED);
+    expect(newSignings.map((signing) => signing.playerId)).not.toContain(STAYED);
   });
 
   test(`more than ${CURRENT_CLUBS_MOST} current clubs fail the queue loudly, never a list cut short`, async () => {

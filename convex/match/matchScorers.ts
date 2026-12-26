@@ -26,7 +26,7 @@ const SCORING = new Set<string>([FEED_TYPE.goal, FEED_TYPE.penaltyGoal, FEED_TYP
 /** Each side's goals from the stored lines (newest first, as the feed's). A goal line naming no
  *  scorer, with no minute, or whose man the page can't place on a side is left off the line rather
  *  than guessed, and logged under `match` ("Match 7"). */
-export function scorersOf(lines: StoredCommentary["lines"], menByCode: ReadonlyMap<PlayerId, ScorerMan>, match: string): MatchScorers {
+export function scorersOf(lines: StoredCommentary["lines"], menById: ReadonlyMap<PlayerId, ScorerMan>, match: string): MatchScorers {
   const leftOff = (goal: string, why: string) => console.warn(`${match}'s goal${goal} is left off the scorers: ${why}`);
   const goals: { scorer: PlayerId; minute: string; ownGoal: boolean; line: StoredCommentary["lines"][number] }[] = [];
   for (const line of lines.toReversed()) {
@@ -44,13 +44,13 @@ export function scorersOf(lines: StoredCommentary["lines"], menByCode: ReadonlyM
   }
   const scorers: MatchScorers = { home: [], away: [] };
   for (const { scorer, minute, ownGoal, line } of goals) {
-    const man = menByCode.get(scorer);
+    const man = menById.get(scorer);
     if (man === undefined || man.side === null) {
       leftOff(` at ${minute} by player ${scorer}`, "he is on neither side");
       continue;
     }
     const countsFor = ownGoal ? (man.side === "home" ? "away" : "home") : man.side;
-    const assist = assistOf(line, menByCode);
+    const assist = assistOf(line, menById);
     scorers[countsFor].push({ name: man.name, minute, ownGoal, ...(assist !== null && { assist }) });
   }
   return scorers;
@@ -58,8 +58,8 @@ export function scorersOf(lines: StoredCommentary["lines"], menByCode: ReadonlyM
 
 /** How a goal line's ruled assist stands, the pick unnamed while it is under review; null for a goal
  *  Sportmonks gave the assister of. */
-function assistOf({ ruled, playerIds }: StoredCommentary["lines"][number], menByCode: ReadonlyMap<PlayerId, ScorerMan>): Infer<typeof goalAssist> | null {
+function assistOf({ ruled, playerIds }: StoredCommentary["lines"][number], menById: ReadonlyMap<PlayerId, ScorerMan>): Infer<typeof goalAssist> | null {
   if (ruled === undefined) return null;
   const assister = playerIds?.[1] ?? null;
-  return { ...ruled, assister: ruled.underReview || assister === null ? null : (menByCode.get(assister)?.name ?? UNLISTED_NAME) };
+  return { ...ruled, assister: ruled.underReview || assister === null ? null : (menById.get(assister)?.name ?? UNLISTED_NAME) };
 }

@@ -28,7 +28,7 @@ let teams: Id<"teams">[];
 let sent: SentEmail[];
 
 const MIDS = [101, 102, 103, 104].map((code) => midfielder(code));
-const [A1, A2, A3, A4] = MIDS.map(({ code }) => code);
+const [A1, A2, A3, A4] = MIDS.map(({ playerId }) => playerId);
 
 const { as, start, pick, pause, resume, pass, read, setPickSeconds, setSquadSize, commissionerUndo, pickFor } = draftSteps(() => ({ t, leagueId }));
 const letters = () => lettersAsRead(t);

@@ -55,7 +55,7 @@ describe("on Scouting", () => {
     expect(app.scouting.useShortlist.mock.lastCall).toEqual([league.leagueId]);
 
     await userEvent.click(within(rows[1]).getByRole("link", { name: "Saka" }));
-    expect(app.path()).toBe(playerCardPath(league.leagueId, SAKA.code));
+    expect(app.path()).toBe(playerCardPath(league.leagueId, SAKA.playerId));
   });
 
   it.each([
@@ -76,7 +76,7 @@ describe("on Scouting", () => {
   it("Take off takes him off, asking for this league", async () => {
     const app = openScouting({ players: [RICE, SAKA] });
     await userEvent.click(within(await shortlistPanel()).getByRole("button", { name: removeNamedLabel("Saka") }));
-    expect(app.scouting.shortlistChanges.remove).toHaveBeenCalledWith(league.leagueId, SAKA.code);
+    expect(app.scouting.shortlistChanges.remove).toHaveBeenCalledWith(league.leagueId, SAKA.playerId);
   });
 
   it("says the server's refusal", async () => {
@@ -89,7 +89,7 @@ describe("on Scouting", () => {
     const app = openScouting({ players: [RICE, SAKA] });
     const panel = await shortlistPanel();
     await userEvent.click(within(panel).getByRole("button", { name: addToQueueNamedLabel("Rice") }));
-    expect(app.scouting.addToQueue).toHaveBeenCalledWith(league.leagueId, RICE.code);
+    expect(app.scouting.addToQueue).toHaveBeenCalledWith(league.leagueId, RICE.playerId);
     expect(within(panel).getByRole("status").textContent).toBe(queuedWords("Rice"));
   });
 
@@ -152,7 +152,7 @@ describe("on Scouting", () => {
 });
 
 const card = (code: number, name: string, gone = false): PlayerCard => ({
-  code,
+  playerId: code,
   name,
   fullName: name,
   club: ARSENAL,
@@ -177,38 +177,38 @@ const card = (code: number, name: string, gone = false): PlayerCard => ({
 });
 
 const openCard = (cardShown: PlayerCard, shortlist: ShortlistData, session = manager) =>
-  openApp(playerCardPath(league.leagueId, cardShown.code), session, { playerCard: { cards: [cardShown], shortlist } });
+  openApp(playerCardPath(league.leagueId, cardShown.playerId), session, { playerCard: { cards: [cardShown], shortlist } });
 
 describe("on the player card", () => {
   it("adds a player not on it, asking for this league", async () => {
-    const app = openCard(card(SAKA.code, "Saka"), { players: [RICE] });
+    const app = openCard(card(SAKA.playerId, "Saka"), { players: [RICE] });
     await userEvent.click(await screen.findByRole("button", { name: addToShortlistWords }));
-    expect(app.playerCard.shortlistChanges.add).toHaveBeenCalledWith(league.leagueId, SAKA.code);
+    expect(app.playerCard.shortlistChanges.add).toHaveBeenCalledWith(league.leagueId, SAKA.playerId);
     expect(screen.queryByRole("button", { name: removeFromShortlistWords })).toBeNull();
   });
 
   it("says a player is on it, and takes him off", async () => {
-    const app = openCard(card(SAKA.code, "Saka"), { players: [SAKA] });
+    const app = openCard(card(SAKA.playerId, "Saka"), { players: [SAKA] });
     const button = await screen.findByRole("button", { name: removeFromShortlistWords });
     expect(button.textContent).toContain(shortlistedWords);
     await userEvent.click(button);
-    expect(app.playerCard.shortlistChanges.remove).toHaveBeenCalledWith(league.leagueId, SAKA.code);
+    expect(app.playerCard.shortlistChanges.remove).toHaveBeenCalledWith(league.leagueId, SAKA.playerId);
   });
 
   it("says the server's refusal", async () => {
-    openCard(card(SAKA.code, "Saka"), { players: [], refusal: REFUSAL });
+    openCard(card(SAKA.playerId, "Saka"), { players: [], refusal: REFUSAL });
     await userEvent.click(await screen.findByRole("button", { name: addToShortlistWords }));
     expect((await screen.findByRole("alert")).textContent).toBe(REFUSAL);
   });
 
   it("offers no adding a player who has left the Premier League", async () => {
-    openCard(card(SAKA.code, "Saka", true), { players: [] });
+    openCard(card(SAKA.playerId, "Saka", true), { players: [] });
     await screen.findByRole("heading", { level: 1, name: "Saka" });
     expect(screen.queryByRole("button", { name: addToShortlistWords })).toBeNull();
   });
 
   it("takes off a player on it who has since left the Premier League", async () => {
-    openCard(card(SAKA.code, "Saka", true), { players: [{ ...SAKA, gone: true }] });
+    openCard(card(SAKA.playerId, "Saka", true), { players: [{ ...SAKA, gone: true }] });
     expect(await screen.findByRole("button", { name: removeFromShortlistWords })).toBeTruthy();
   });
 
@@ -216,7 +216,7 @@ describe("on the player card", () => {
     ["for a commissioner running no team", { players: null }],
     ["while the shortlist loads", { loading: true }],
   ])("offers nothing %s", async (_what, shortlist: ShortlistData) => {
-    openCard(card(SAKA.code, "Saka"), shortlist, commissioner);
+    openCard(card(SAKA.playerId, "Saka"), shortlist, commissioner);
     await screen.findByRole("heading", { level: 1, name: "Saka" });
     expect(screen.queryByRole("button", { name: addToShortlistWords })).toBeNull();
     expect(screen.queryByRole("button", { name: removeFromShortlistWords })).toBeNull();

@@ -71,16 +71,16 @@ export async function dropAndTell(
   league: Doc<"leagues">,
   team: Doc<"teams">,
   place: Doc<"squadPlayers">,
-  player: { code: number; name: string; gone: boolean },
+  player: { playerId: number; name: string; gone: boolean },
   by: string,
   { deadlines, now, waiversFrom = now, letter, unread = false, offers }: DropTold,
 ): Promise<DropWent> {
   const toWaivers = await dropFromSquad(ctx, place, deadlines, now, waiversFrom);
   const went: DropWent = player.gone ? { toWaivers, gone: true } : { toWaivers };
-  const event = { kind: "playerDropped", playerId: player.code, playerName: player.name, teamId: team._id, teamName: team.name, ...went } as const;
+  const event = { kind: "playerDropped", playerId: player.playerId, playerName: player.name, teamId: team._id, teamName: team.name, ...went } as const;
   if (letter) await recordEvent(ctx, league._id, by, event);
   else await fileEvent(ctx, league._id, by, event);
-  await closeOffersHolding(ctx, league._id, team._id, [player.code], offers);
+  await closeOffersHolding(ctx, league._id, team._id, [player.playerId], offers);
   await tellShortlisters(ctx, league, player, team, by, { released: false, ...went }, { unread });
   return went;
 }

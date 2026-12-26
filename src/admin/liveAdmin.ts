@@ -52,9 +52,9 @@ const useDraftRanking: AdminSeam["useDraftRanking"] = () => {
 const useTestLeagues: AdminSeam["useTestLeagues"] = () => useQuery(api.admin.testMode.leagues, {});
 
 /** No player asks the server nothing. */
-const useAvailabilityOf: AdminSeam["useAvailabilityOf"] = (code) => useQuery(api.availability.availability.forAdmin, code === null ? "skip" : { code });
+const useAvailabilityOf: AdminSeam["useAvailabilityOf"] = (code) => useQuery(api.availability.availability.forAdmin, code === null ? "skip" : { playerId: code });
 
-const usePlayer: AdminSeam["usePlayer"] = (code) => useQuery(api.positions.playerPositions.ofPlayer, { code });
+const usePlayer: AdminSeam["usePlayer"] = (code) => useQuery(api.positions.playerPositions.ofPlayer, { playerId: code });
 
 /** Blank text asks the server nothing, and finds no one. */
 const useFoundPlayers: AdminSeam["useFoundPlayers"] = (text) => {
@@ -111,17 +111,17 @@ export function useLiveAdmin(): AdminSeam {
       useSetByHand,
       useAvailabilityOf,
       usePlatformSettings,
-      approvePlayer: (code) => refusalOf(() => approvePlayer({ code }), "Approving a player", changeFailedWords),
+      approvePlayer: (code) => refusalOf(() => approvePlayer({ playerId: code }), "Approving a player", changeFailedWords),
       approveClub: (clubId) => refusalOf(() => approveClub({ clubId }), "Approving a club", changeFailedWords),
-      setPosition: (code, position) => refusalOf(() => setPosition({ code, position }), "Setting a position", changeFailedWords),
-      removePosition: (code, position) => refusalOf(() => removePosition({ code, position }), "Removing a position", changeFailedWords),
-      setUnplacedArea: (code, area) => refusalOf(() => setUnplacedArea({ code, area }), "Setting a player's area", changeFailedWords),
+      setPosition: (code, position) => refusalOf(() => setPosition({ playerId: code, position }), "Setting a position", changeFailedWords),
+      removePosition: (code, position) => refusalOf(() => removePosition({ playerId: code, position }), "Removing a position", changeFailedWords),
+      setUnplacedArea: (code, area) => refusalOf(() => setUnplacedArea({ playerId: code, area }), "Setting a player's area", changeFailedWords),
       setApproveMode: (approveMode) => refusalOf(() => setApproveMode({ approveMode }), "Changing the approve mode", changeFailedWords),
       setChangeThresholds: (thresholds) => refusalOf(() => setChangeThresholds(thresholds), "Changing the thresholds", changeFailedWords),
-      setClubColours: (code, colours) => refusalOf(() => setClubColours({ code, ...colours }), "Setting a club's colours", changeFailedWords),
+      setClubColours: (code, colours) => refusalOf(() => setClubColours({ clubId: code, ...colours }), "Setting a club's colours", changeFailedWords),
       useClubPoints,
       setClubPoints: (clubId, points) => refusalOf(() => setClubPoints({ clubId, points }), "Setting a club's points", changeFailedWords),
-      setAvailability: (code, availability, sidelineKind) => refusalOf(() => setAvailability({ code, availability, sidelineKind }), "Setting a player's availability", changeFailedWords),
+      setAvailability: (code, availability, sidelineKind) => refusalOf(() => setAvailability({ playerId: code, availability, sidelineKind }), "Setting a player's availability", changeFailedWords),
       savePlatformSettings: (settings) => refusalOf(() => savePlatformSettings(settings), "Saving the site's settings", changeFailedWords),
       useBookingLimits,
       saveBookingLimits: (competition, limits) => refusalOf(() => saveBookingLimits({ competition, limits: [...limits] }), "Saving the booking limits", changeFailedWords),

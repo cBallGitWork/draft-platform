@@ -166,7 +166,7 @@ test("S08.28: the admin sees a vetoed trade in To review and blocks it as its re
   expect(await w.toReview(ADMIN)).toEqual([expect.objectContaining({ offerId, yours: "block" })]);
   await w.block(ADMIN, offerId);
 
-  expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+  expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
   expect(await w.offers()).toEqual([]);
   expect(await w.lettersTo(CAT)).toContainEqual({
     subject: `The trade between ${TEAM_1} and ${TEAM_2} was stopped`,

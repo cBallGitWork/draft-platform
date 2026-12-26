@@ -79,7 +79,7 @@ test("each man the lineup names is kept with his club and positions at the deadl
 
   const players = new Map(await t.run(async (ctx) => [...(await keptAtDeadline(ctx, leagueId, NEXT, annsTeam)).get(annsTeam)!.players]));
   expect([...players.keys()]).toEqual([...FOUR_FOUR_TWO.starters.map(({ playerId }) => playerId), ...FOUR_FOUR_TWO.bench]);
-  const firstOn = await t.run(async (ctx) => (await ctx.db.query("players").collect()).find((each) => each.code === FIRST_ON) ?? null);
+  const firstOn = await t.run(async (ctx) => (await ctx.db.query("players").collect()).find((each) => each.playerId === FIRST_ON) ?? null);
   expect(players.get(FIRST_ON)).toMatchObject({ clubId: firstOn?.clubId ?? null });
   expect(players.get(FIRST_ON)!.positions).not.toHaveLength(0);
 });
@@ -189,7 +189,7 @@ test("not asked for again once kept", async () => {
 const lockOneOfNext = () =>
   t.run(async (ctx) => {
     const [fixture] = await ctx.db.query("fixtures").withIndex("by_gameweek_and_droppedAt", (q) => q.eq("gameweek", NEXT)).collect();
-    await insertLockedStatus(ctx, fixture.code, Date.now());
+    await insertLockedStatus(ctx, fixture.fixtureId, Date.now());
   });
 
 test("not asked for again once one of the gameweek's matches has locked, after which stars may have moved", async () => {
@@ -223,7 +223,7 @@ async function playMatches(firstCode: number, count: number, kickoff: number, fi
     for (let index = 0; index < count; index++) {
       const code = firstCode + index;
       const at = kickoff + index * HOUR_MS;
-      await ctx.db.insert("fixtures", { code, gameweek: NEXT, homeClubId: 1, awayClubId: 2, kickoff: at });
+      await ctx.db.insert("fixtures", { fixtureId: code, gameweek: NEXT, homeClubId: 1, awayClubId: 2, kickoff: at });
       await insertLockedStatus(ctx, code, at + HOUR_MS);
       await ctx.db.insert("playerMatchStats", lockedRecord(FIRST_ON, code, firstOn));
       await ctx.db.insert("playerMatchStats", lockedRecord(RIVAL, code, rival));

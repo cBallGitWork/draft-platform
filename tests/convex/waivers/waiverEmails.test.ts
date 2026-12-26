@@ -77,7 +77,7 @@ test("S11.2: with the day's emails gone none is sent today, and that is logged; 
   expect(await runAndSend()).toEqual([]);
 
   expect(logged).toHaveBeenCalledWith(waitingLog(LEAGUE_NAME, 1));
-  expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+  expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
   expect((await w.lettersTo(BOB)).some(({ subject }) => subject.includes(nameOf(SAKA)))).toBe(true);
 });
 
@@ -128,5 +128,5 @@ test("S11.1: one the email provider refuses is logged and not sent again; the ru
   await runAndSend(500);
 
   expect(logged).toHaveBeenCalledWith(expect.stringContaining(`The email telling ${BOB} how their bids went in ${LEAGUE_NAME} wasn't sent`), expect.any(Error));
-  expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+  expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
 });

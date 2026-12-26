@@ -24,25 +24,25 @@ import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "./teams.harness";
 export { ARSENAL, CHELSEA } from "../convex/footballRows.harness";
 
 export const SAKA: TradedPlayer = {
-  code: 1001,
+  playerId: 1001,
   name: "Saka",
   position: "W",
   club: ARSENAL,
 };
 export const RICE: TradedPlayer = {
-  code: 1002,
+  playerId: 1002,
   name: "Rice",
   position: "CDM",
   club: ARSENAL,
 };
 export const PALMER: TradedPlayer = {
-  code: 1003,
+  playerId: 1003,
   name: "Palmer",
   position: "CAM",
   club: CHELSEA,
 };
 export const JAMES: TradedPlayer = {
-  code: 1004,
+  playerId: 1004,
   name: "James",
   position: "FB",
   club: CHELSEA,

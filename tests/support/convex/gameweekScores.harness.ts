@@ -117,7 +117,7 @@ export async function scoresLeague({ bobSaves = true, catToo = false, atConvexLi
   const names = new Map(recordedGw6().season.teams.flatMap(({ players = [] }) => players.map(({ player_id, player }) => [player_id, player!.display_name!])));
   await t.run(async (ctx) => {
     await insertSeasonGameweeks(ctx);
-    await ctx.db.insert("fixtures", { code: HULL_EVERTON, gameweek: GAMEWEEK, homeClubId: HULL, awayClubId: EVERTON, kickoff: LEAGUE_KICKOFF });
+    await ctx.db.insert("fixtures", { fixtureId: HULL_EVERTON, gameweek: GAMEWEEK, homeClubId: HULL, awayClubId: EVERTON, kickoff: LEAGUE_KICKOFF });
     const squads: [Id<"teams">, number, Starter[], number[]][] = [
       [annsTeam, HULL, HULL_STARTERS, HULL_BENCH],
       [bobsTeam, EVERTON, EVERTON_STARTERS, EVERTON_BENCH],
@@ -129,7 +129,7 @@ export async function scoresLeague({ bobSaves = true, catToo = false, atConvexLi
       ]);
       for (const [code, position] of positionOf) {
         const name = names.get(code)!;
-        await insertPlayers(ctx, [{ code, name, fullName: name, clubId, positions: [position] }]);
+        await insertPlayers(ctx, [{ playerId: code, name, fullName: name, clubId, positions: [position] }]);
         await ctx.db.insert("squadPlayers", { leagueId, teamId, playerId: code });
       }
       const saves = teamId === annsTeam || bobSaves;
@@ -170,7 +170,7 @@ export const holdHullAndEverton = ({ t }: ScoresLeague) => t.run((ctx) => insert
 /** League home at `now`, as Ann reads it: its Premier League panel names Hull's and Everton's
  *  match, so their clubs are held first, where a test hasn't held them already. */
 export const homeAt = async (league: ScoresLeague, now: number) => {
-  const held = await league.t.run((ctx) => ctx.db.query("clubs").withIndex("by_code", (q) => q.eq("code", HULL)).unique());
+  const held = await league.t.run((ctx) => ctx.db.query("clubs").withIndex("by_clubId", (q) => q.eq("clubId", HULL)).unique());
   if (held === null) await holdHullAndEverton(league);
   return leagueHomeOf(await actingAs(league.t, ANN), league.leagueId, now);
 };
@@ -191,12 +191,12 @@ export async function annsScoredGame(league: ScoresLeague, gameweek?: number) {
 
 /** A player's name, as the football sync holds it. */
 export const nameOf = ({ t }: ScoresLeague, code: number) =>
-  t.run(async (ctx) => (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!.name);
+  t.run(async (ctx) => (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique())!.name);
 
 /** The football sync loses `code`'s player row (#810), any match records of his still held. */
 export const losePlayer = ({ t }: Pick<ScoresLeague, "t">, code: number) =>
   t.run(async (ctx) => {
-    const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+    const player = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique())!;
     await ctx.db.delete("players", player._id);
   });
 

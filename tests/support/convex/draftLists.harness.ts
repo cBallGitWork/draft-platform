@@ -47,7 +47,7 @@ export const playerLeaves = (t: TestConvex, code: number) =>
   t.run(async (ctx) => {
     const player = await ctx.db
       .query("players")
-      .withIndex("by_code", (q) => q.eq("code", code))
+      .withIndex("by_playerId", (q) => q.eq("playerId", code))
       .unique();
     await ctx.db.patch("players", player!._id, { droppedAt: Date.now() });
   });
@@ -68,7 +68,7 @@ export async function manyPlayers(t: TestConvex, count: number): Promise<number[
   const codes = Array.from({ length: count }, (_, index) => index + 1);
   await t.run(async (ctx) => {
     for (const code of codes) {
-      await ctx.db.insert("players", { code, name: `Player ${code}`, fullName: `Player ${code}`, clubId: ARSENAL.code });
+      await ctx.db.insert("players", { playerId: code, name: `Player ${code}`, fullName: `Player ${code}`, clubId: ARSENAL.clubId });
       await insertSetPositions(ctx, code, ["CM"]);
     }
   });

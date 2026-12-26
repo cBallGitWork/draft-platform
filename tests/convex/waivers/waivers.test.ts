@@ -128,7 +128,7 @@ describe("players no team holds", () => {
 
   test("a player new to the Premier League once the draft is over goes on waivers for the next run", async () => {
     const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Still to draft");
-    await t.mutation(internal.football.matches.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ code: FREE_AGENT, name: "New", fullName: "New Man", clubId: 1 }] });
+    await t.mutation(internal.football.matches.footballRows.upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ playerId: FREE_AGENT, name: "New", fullName: "New Man", clubId: 1 }] });
 
     expect(await w.stateOf(FREE_AGENT)).toEqual({ kind: "onWaivers", claimableFrom: Date.now() });
     const elsewhere = await t.run((ctx) =>
@@ -138,11 +138,11 @@ describe("players no team holds", () => {
   });
 
   describe("a player coming back to the Premier League (#1489, S08.8)", () => {
-    const row = (code: number) => ({ code, name: "Back", fullName: "Back Again", clubId: 1 });
+    const row = (code: number) => ({ playerId: code, name: "Back", fullName: "Back Again", clubId: 1 });
     /** The feed stops sending the player, then sends him again. */
     const leavesAndComesBack = async (code: number) => {
       await t.run(async (ctx) => {
-        const held = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique();
+        const held = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique();
         if (held === null) throw new Error(`player ${code} isn't held`);
         await ctx.db.patch("players", held._id, { droppedAt: Date.now() - DAY_MS });
       });

@@ -34,7 +34,7 @@ import { tacticsOf } from "../../support/convex/screenReads.harness";
 
 /** A player with no counted match yet: "—" for every role his positions play (#11). */
 const noStarsYet = (positions: readonly Position[]) => ratedRoles(positions).map(({ area, role }) => ({ area, role, stars: NO_DATA }));
-const CLUB = { code: 1, name: "Arsenal", shortName: "ARS" };
+const CLUB = { clubId: 1, name: "Arsenal", shortName: "ARS" };
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -68,7 +68,7 @@ describe("the lineup to set", () => {
     });
     if (tactics.kind !== "open") throw new Error("expected an open gameweek");
     expect(tactics.squad).toEqual(
-      SQUAD.map((code) => ({ playerId: code, name: nameOf(code), clubShortName: CLUB.shortName, clubId: CLUB.code, unheld: false, positions: STARTER_POSITIONS.get(code) ?? [BENCH_POSITION], flagged: [], number: null, stars: noStarsYet(STARTER_POSITIONS.get(code) ?? [BENCH_POSITION]), availability: "available", availabilityReason: null, noGame: false, oneBookingAway: null, notPlaying: false })),
+      SQUAD.map((code) => ({ playerId: code, name: nameOf(code), clubShortName: CLUB.shortName, clubId: CLUB.clubId, unheld: false, positions: STARTER_POSITIONS.get(code) ?? [BENCH_POSITION], flagged: [], number: null, stars: noStarsYet(STARTER_POSITIONS.get(code) ?? [BENCH_POSITION]), availability: "available", availabilityReason: null, noGame: false, oneBookingAway: null, notPlaying: false })),
     );
   });
 
@@ -101,7 +101,7 @@ describe("the lineup to set", () => {
   test("sends each player's positions flagged by a run elsewhere, with its length, for the mark after his name (#23)", async () => {
     const [benched] = FOUR_FOUR_TWO.bench;
     await t.run(async (ctx) => {
-      const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", benched)).unique();
+      const row = await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", benched)).unique();
       await ctx.db.patch("playerPositions", row!._id, { starts: movedToFullBack(3), approved: ["CB", "FB"], set: [] });
     });
     const tactics = await tacticsAs(ANN);
@@ -131,9 +131,9 @@ describe("the lineup to set", () => {
   test("sends each player's availability, the admin's over the feed's, which Quick Pick reads (#849)", async () => {
     const [keeper, back] = FOUR_FOUR_TWO.starters;
     await t.run(async (ctx) => {
-      const row = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", keeper.playerId)).unique();
+      const row = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", keeper.playerId)).unique();
       await ctx.db.patch("players", row!._id, { availability: "doubtful" });
-      await ctx.db.insert("availabilitySettings", { code: back.playerId, availability: "out" });
+      await ctx.db.insert("availabilitySettings", { playerId: back.playerId, availability: "out" });
     });
     const tactics = await tacticsAs(ANN);
     if (tactics.kind !== "open") throw new Error("expected an open gameweek");
@@ -145,7 +145,7 @@ describe("the lineup to set", () => {
     const [keeper, back, midfielder] = FOUR_FOUR_TWO.starters;
     await availabilityIs(t, keeper.playerId, "out", "Hamstring Injury - Expected back 22 Nov"); // one-home-ok: a reason the feed sends, not the preview's
     await availabilityIs(t, back.playerId, "out", "Red Card Suspension");
-    await t.run((ctx) => ctx.db.insert("availabilitySettings", { code: midfielder.playerId, availability: "doubtful" }));
+    await t.run((ctx) => ctx.db.insert("availabilitySettings", { playerId: midfielder.playerId, availability: "doubtful" }));
     const tactics = await tacticsAs(ANN);
     if (tactics.kind !== "open") throw new Error("expected an open gameweek");
     expect(tactics.squad.filter(({ availability }) => availability !== "available").map(({ playerId, availability, availabilityReason }) => [playerId, availability, availabilityReason])).toEqual([

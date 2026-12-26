@@ -20,7 +20,7 @@ export type { ClosedOffer, FinishedTrade, PlayerFigures, Reviewer, ScreenOffer, 
 /** A draft pick in an offer (#1096): `teamId`'s pick in `round`, whoever holds it now. */
 export type TradePick = { round: number; teamId: Id<"teams"> };
 
-/** An offer's players, by code, from the manager's side: what he gives and what he gets, and its
+/** An offer's players, by id, from the manager's side: what he gives and what he gets, and its
  *  one-line note. A pick trade's `picks` are one each way, its `gives` and `gets` then empty. */
 type OfferTerms = {
   gives: number[];

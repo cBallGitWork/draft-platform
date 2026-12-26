@@ -18,7 +18,7 @@ const nameAt = (place: number) => `P${String(place).padStart(2, "0")}`;
 const namesFrom = (first: number, last: number) => Array.from({ length: last - first + 1 }, (_, at) => nameAt(first + at));
 const PLAYERS = Array.from({ length: EVERYONE }, (_, at) => ({
   ...(at % 4 === 0 ? SAKA : RICE),
-  code: at + 1,
+  playerId: at + 1,
   name: nameAt(at + 1),
   fullName: `${nameAt(at + 1)} in full`,
   points: EVERYONE - at,

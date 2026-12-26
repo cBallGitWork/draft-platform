@@ -138,8 +138,8 @@ const SWEPT: Record<string, Sweep<World>> = {
   }),
   "squads/squads:assign": sweep({
     world: seasonLeague,
-    first: ({ t }) => t.run((ctx) => insertPlayers(ctx, [midfielder(DRAFTABLE[0].code)])),
-    change: ({ leagueId, annsTeam }, by) => by.mutation(api.squads.squads.assign, { leagueId, playerId: DRAFTABLE[0].code, teamId: annsTeam }),
+    first: ({ t }) => t.run((ctx) => insertPlayers(ctx, [midfielder(DRAFTABLE[0].playerId)])),
+    change: ({ leagueId, annsTeam }, by) => by.mutation(api.squads.squads.assign, { leagueId, playerId: DRAFTABLE[0].playerId, teamId: annsTeam }),
   }),
   "squads/squads:move": sweep({ world: seasonLeague, change: ({ leagueId, annsTeam }, by) => by.mutation(api.squads.squads.move, { leagueId, playerId: SAKA, teamId: annsTeam }) }),
   "squads/squads:release": sweep({ world: seasonLeague, change: ({ leagueId }, by) => by.mutation(api.squads.squads.release, { leagueId, playerId: PALMER }) }),
@@ -170,13 +170,13 @@ const SWEPT: Record<string, Sweep<World>> = {
   "draft/draftPicks:pickFor": sweep({
     world: draftLeague,
     first: ({ steps }) => steps.start(),
-    change: ({ leagueId, teams }, by) => by.mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: teams[0], pick: 1, playerId: DRAFTABLE[0].code }),
+    change: ({ leagueId, teams }, by) => by.mutation(api.draft.draftPicks.pickFor, { leagueId, teamId: teams[0], pick: 1, playerId: DRAFTABLE[0].playerId }),
   }),
   "draft/draftCommissioner:undoPick": sweep({
     world: draftLeague,
     first: async ({ steps }) => {
       await steps.start();
-      await steps.pick(ANN, DRAFTABLE[0].code);
+      await steps.pick(ANN, DRAFTABLE[0].playerId);
     },
     change: ({ leagueId }, by) => by.mutation(api.draft.draftCommissioner.undoPick, { leagueId, pick: 1 }),
   }),

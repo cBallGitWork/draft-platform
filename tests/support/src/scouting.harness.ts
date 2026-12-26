@@ -65,8 +65,8 @@ export const PERIOD_GAMEWEEKS_SHOWN = { last4: [6, 7, 8, 9], last6: [4, 5, 6, 7,
 export function fakeScouting({ clubs = [], ownStats = [], scored = [], players = [], totals = {}, pointsSeason = null, loading = false, comparing = false, shortlist, draftOver = false, scouts, race, actions, claims = [], waivers = NO_WAIVERS, yours = null, beside = {}, per90, mode = previewGameMode }: ScoutingData = {}) {
   const addToQueue = vi.fn<ReturnType<ScoutingSeam["useAddToQueue"]>>(async () => shortlist?.refusal ?? null);
   const addShortlistToQueue = vi.fn<ReturnType<ScoutingSeam["useAddShortlistToQueue"]>>(async () => shortlist?.refusal ?? { added: 2, leftOut: 1 });
-  const playerOf = (playerId: number) => players.find(({ code }) => code === playerId)!;
-  const weighed = (player: ListedPlayer) => ({ area: mainArea(player.positions), totals: totals[player.code] ?? {} });
+  const playerOf = (playerId: number) => players.find(({ playerId: code }) => code === playerId)!;
+  const weighed = (player: ListedPlayer) => ({ area: mainArea(player.positions), totals: totals[player.playerId] ?? {} });
   const { useCardAction, useWaiverChanges, waiverChanges } = fakePlayerCard({ actions });
   return {
     useCardAction,
@@ -85,7 +85,7 @@ export function fakeScouting({ clubs = [], ownStats = [], scored = [], players =
     // With a `keep` code, his row whatever the filters keep, as the server answers it.
     usePlayersList: vi.fn<ScoutingSeam["usePlayersList"]>((_leagueId, filters, sort, stat, period, keep) => {
       if (loading) return undefined;
-      const rows = players.map((player) => ({ ...player, stat: shownStat(totals[player.code], stat) }));
+      const rows = players.map((player) => ({ ...player, stat: shownStat(totals[player.playerId], stat) }));
       return {
         clubs,
         ownStats,
@@ -94,7 +94,7 @@ export function fakeScouting({ clubs = [], ownStats = [], scored = [], players =
         pointsSeason,
         periodGameweeks: period === undefined || period === "season" ? [] : PERIOD_GAMEWEEKS_SHOWN[period],
         mode,
-        ...(keep === undefined ? {} : { kept: rows.find(({ code }) => code === keep) ?? null }),
+        ...(keep === undefined ? {} : { kept: rows.find(({ playerId }) => playerId === keep) ?? null }),
       };
     }),
     // Both players' per-90 figures by the first's area, as the server weighs them (per90FiguresIn).

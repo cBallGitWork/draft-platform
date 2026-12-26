@@ -82,7 +82,7 @@ export function SquadPlayerPanel({
       <Problem problem={change.problem} />
       <dl className="grid grid-cols-facts items-center gap-x-4 gap-y-1 px-3 py-2">
         <Fact term={panelRows.number}>
-          <SquadNumberBox player={player} change={change} save={(number) => numbers.set(leagueId, player.code, number)} />
+          <SquadNumberBox player={player} change={change} save={(number) => numbers.set(leagueId, player.playerId, number)} />
         </Fact>
         <Fact term={panelRows.points}>
           <span className="text-muted">{seasonWords}</span> <Figure points={player.seasonPoints} /> {scoresRoles && <span className="text-muted">{seasonNoteWords} </span>}
@@ -105,23 +105,23 @@ export function SquadPlayerPanel({
         </Fact>
         {scoresRoles && (
           <Fact term={panelRows.bestRole}>
-            <BestRole tactics={tactics} code={player.code} />
+            <BestRole tactics={tactics} playerId={player.playerId} />
           </Fact>
         )}
         <Fact term={panelRows.next}>
           <NextMatches matches={player.nextFixtures} />
         </Fact>
-        <GameweekPlace tactics={tactics} code={player.code} />
+        <GameweekPlace tactics={tactics} playerId={player.playerId} />
       </dl>
       <LastGameweekBlock lastGameweek={lastGameweek} />
       <div className="flex items-center justify-between gap-2 px-3 pb-2">
         {/* Set his role opens Tactics with him selected (the README, Answered; #1008). */}
         {scoresRoles && (
-          <Link {...tacticsLink(player.code)} className="secondary-action lg:min-h-0 lg:py-1">
+          <Link {...tacticsLink(player.playerId)} className="secondary-action lg:min-h-0 lg:py-1">
             {setRoleWords}
           </Link>
         )}
-        <MoreLink to={playerCardPath(leagueId, player.code)}>{playerCardWords}</MoreLink>
+        <MoreLink to={playerCardPath(leagueId, player.playerId)}>{playerCardWords}</MoreLink>
       </div>
     </Panel>
   );
@@ -139,8 +139,8 @@ function Fact({ term, children }: { term: string; children: ReactNode }) {
 /** The role he has the most stars for at his main position's slot, with his stars for it, as the
  *  Tactics bench's Best role (spec/05 Roles). His stars come with the lineup being set, so with
  *  none open to set (the season over) it stays the placeholder. */
-function BestRole({ tactics, code }: { tactics: Tactics | undefined; code: number }) {
-  const member = tactics?.kind === "open" ? tactics.squad.find((each) => each.playerId === code) : undefined;
+function BestRole({ tactics, playerId }: { tactics: Tactics | undefined; playerId: number }) {
+  const member = tactics?.kind === "open" ? tactics.squad.find((each) => each.playerId === playerId) : undefined;
   const best = member === undefined ? undefined : benchBestRole(member);
   if (member === undefined || best === undefined) return <Placeholder label={bestRoleNotRatedLabel} className={ROW_PLACEHOLDER} />;
   return (
@@ -153,9 +153,9 @@ function BestRole({ tactics, code }: { tactics: Tactics | undefined; code: numbe
 
 /** Where he stands in the gameweek being set: his slot (none in a classic league), or his place on the bench. Nothing while
  *  no lineup is open to set. */
-function GameweekPlace({ tactics, code }: { tactics: Tactics | undefined; code: number }) {
+function GameweekPlace({ tactics, playerId }: { tactics: Tactics | undefined; playerId: number }) {
   if (tactics?.kind !== "open") return null;
-  const place = placeOf(tactics.lineup, code);
+  const place = placeOf(tactics.lineup, playerId);
   if (place === null) return null;
   const where = !("starter" in place) ? benchedInWords(place.benchIndex + 1) : tactics.mode.classic ? startingWords : startingInWords(starterLabelOf(place.starter), place.starter.lane);
   return (

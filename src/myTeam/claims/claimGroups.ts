@@ -28,9 +28,9 @@ export function byRun(claims: readonly PendingClaim[]): RunGroup[] {
 /** The rank in its run of the earlier claim there that drops the same player as the claim at
  *  `index`, or null: the claim fails if that one wins. */
 export function clashOf(group: RunGroup, index: number): number | null {
-  const dropCode = group.claims[index].drop?.playerId;
-  if (dropCode === undefined) return null;
-  const earlier = group.claims.slice(0, index).findIndex((claim) => claim.drop?.playerId === dropCode);
+  const dropPlayerId = group.claims[index].drop?.playerId;
+  if (dropPlayerId === undefined) return null;
+  const earlier = group.claims.slice(0, index).findIndex((claim) => claim.drop?.playerId === dropPlayerId);
   return earlier === -1 ? null : earlier + 1;
 }
 

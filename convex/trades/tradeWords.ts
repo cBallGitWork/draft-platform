@@ -4,7 +4,7 @@ import { pickWords, type TradeWords } from "../mail/tradeLetterWords";
 import { runnerSender } from "../mail/letters";
 import type { LetterSender } from "../mail/letterShape";
 import type { TradedSide } from "../schema";
-import { heldPlayerByCode } from "../football/clubs/players";
+import { heldPlayerById } from "../football/clubs/players";
 import type { TradePick } from "./tradePicks";
 
 // A trade as its letters name it (spec/08 Trades; #383): its teams, players and picks by name, and
@@ -17,7 +17,7 @@ export const unheldTradedWords = (playerId: number) => `A trade offer names play
 /** A player's name, as a trade's letters name him: an offer names only players the football sync
  *  holds, and it never deletes one. */
 export async function tradedName(ctx: QueryCtx, playerId: number): Promise<string> {
-  return (await heldPlayerByCode(ctx, playerId, unheldTradedWords(playerId))).name;
+  return (await heldPlayerById(ctx, playerId, unheldTradedWords(playerId))).name;
 }
 
 /** A trade as its letters read it: an offer, or a pick trade that went through (tradePicks.ts). */
@@ -26,7 +26,7 @@ type TradeTerms = Pick<Doc<"tradeOffers">, "fromTeamId" | "toTeamId" | "gives" |
 /** The two teams a trade is between. */
 export type TradeTeams = Pick<TradeTerms, "fromTeamId" | "toTeamId">;
 
-/** Every player in the trade, by code, those the offering team gives first. */
+/** Every player in the trade, by id, those the offering team gives first. */
 export const playersIn = (offer: Pick<TradeTerms, "gives" | "gets">): number[] => [...offer.gives, ...offer.gets];
 
 /** Whether the team is one of the trade's two; never for a caller with no team. */

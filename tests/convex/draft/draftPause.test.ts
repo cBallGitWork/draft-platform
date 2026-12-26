@@ -21,7 +21,7 @@ let leagueId: Id<"leagues">;
 let teams: Id<"teams">[];
 
 const MIDS = [101, 102, 103, 104].map((code) => midfielder(code));
-const [A1] = MIDS.map(({ code }) => code);
+const [A1] = MIDS.map(({ playerId }) => playerId);
 
 const { as, read, start, pause, resume, pick, pass, setPickSeconds, setSquadSize } = draftSteps(() => ({ t, leagueId }));
 const pickCount = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).length);

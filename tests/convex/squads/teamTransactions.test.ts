@@ -22,8 +22,8 @@ beforeEach(async () => {
   ({ t, leagueId, teams: [annTeam, bobTeam] } = await freshLeague({ managers: [ANN, BOB] }));
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);
-    await ctx.db.insert("players", { code: SAKA, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL.code });
-    await ctx.db.insert("players", { code: RICE, name: "Rice", fullName: "Declan Rice", clubId: ARSENAL.code });
+    await ctx.db.insert("players", { playerId: SAKA, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL.clubId });
+    await ctx.db.insert("players", { playerId: RICE, name: "Rice", fullName: "Declan Rice", clubId: ARSENAL.clubId });
   });
 });
 
@@ -110,20 +110,20 @@ describe("the transactions", () => {
   test("name each player once, with his main position and club now, whoever went for whom, leaving out one the data has lost", async () => {
     const LOST = 987_654;
     await t.run(async (ctx) => {
-      await ctx.db.insert("playerPositions", { code: SAKA, starts: [], approved: [], set: ["W", "ST"], removed: [] });
+      await ctx.db.insert("playerPositions", { playerId: SAKA, starts: [], approved: [], set: ["W", "ST"], removed: [] });
       const onTeam = { teamId: annTeam, teamName: teamNumbered(1) };
       const filed = (event: Doc<"leagueEvents">["event"]) => ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: ANN, event });
       await filed({ kind: "playerAssigned", playerId: SAKA, playerName: "Saka", ...onTeam });
       await filed({ kind: "playerClaimed", playerId: SAKA, playerName: "Saka", ...onTeam, dropped: { playerId: RICE, playerName: "Rice", toWaivers: true } });
       await filed({ kind: "playerAssigned", playerId: LOST, playerName: "Lost", ...onTeam });
     });
-    const club = { code: ARSENAL.code, name: ARSENAL.name, shortName: ARSENAL.shortName };
+    const club = { clubId: ARSENAL.clubId, name: ARSENAL.name, shortName: ARSENAL.shortName };
 
     const { players } = await read();
     expect(players).toHaveLength(2);
     expect(players).toEqual(expect.arrayContaining([
-      { code: SAKA, name: "Saka", position: "W", club },
-      { code: RICE, name: "Rice", position: null, club },
+      { playerId: SAKA, name: "Saka", position: "W", club },
+      { playerId: RICE, name: "Rice", position: null, club },
     ]));
   });
 
@@ -150,7 +150,7 @@ describe("what is read", () => {
   test(`only squad moves: ${TRANSACTIONS_READ_OF_EACH_KIND}+ newer events of other kinds don't hide the team's`, async () => {
     await (await squadsAs(COMMISSIONER)).assign(SAKA, annTeam);
     await file(TRANSACTIONS_READ_OF_EACH_KIND + 1, { kind: "gameweekUsed", gameweek: 1, used: true });
-    expect(await read()).toEqual({ transactions: [expect.objectContaining({ kind: "assigned", playerName: "Saka" })], players: [expect.objectContaining({ code: SAKA })], cut: false });
+    expect(await read()).toEqual({ transactions: [expect.objectContaining({ kind: "assigned", playerName: "Saka" })], players: [expect.objectContaining({ playerId: SAKA })], cut: false });
   });
 
   test(`only the team's own (#1544): another team's ${TRANSACTIONS_READ_OF_EACH_KIND}+ newer moves of a kind neither hide the team's nor cut them`, async () => {
@@ -158,7 +158,7 @@ describe("what is read", () => {
     const annsRelease = { ...bobsRelease, teamId: annTeam, teamName: teamNumbered(1) } as const;
     await file(1, annsRelease);
     await file(TRANSACTIONS_READ_OF_EACH_KIND + 1, bobsRelease);
-    expect(await read()).toEqual({ transactions: [expect.objectContaining({ kind: "released", playerName: "Rice" })], players: [expect.objectContaining({ code: RICE })], cut: false });
+    expect(await read()).toEqual({ transactions: [expect.objectContaining({ kind: "released", playerName: "Rice" })], players: [expect.objectContaining({ playerId: RICE })], cut: false });
   });
 
   test(`the team's latest ${TRANSACTIONS_READ_OF_EACH_KIND} of each kind, and says when a kind has older ones left out`, async () => {

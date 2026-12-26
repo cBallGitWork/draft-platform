@@ -25,10 +25,10 @@ import { expectRefused, type TestConvex } from "../../support/convex/test.harnes
 const GAMEWEEK_14 = Date.parse("2026-12-05T15:00:00Z");
 /** Gameweek 14's two matches, two hours apart, and one with no kickoff time yet in gameweek 15. */
 const SENT = [
-  { code: 141, gameweek: 14, homeClubId: 1, awayClubId: 2, kickoff: GAMEWEEK_14 },
-  { code: 142, gameweek: 14, homeClubId: 3, awayClubId: 4, kickoff: GAMEWEEK_14 + 2 * HOUR_MS },
-  { code: 151, gameweek: 15, homeClubId: 1, awayClubId: 3, kickoff: null },
-  { code: 161, gameweek: 16, homeClubId: 2, awayClubId: 4, kickoff: GAMEWEEK_14 + 14 * DAY_MS },
+  { fixtureId: 141, gameweek: 14, homeClubId: 1, awayClubId: 2, kickoff: GAMEWEEK_14 },
+  { fixtureId: 142, gameweek: 14, homeClubId: 3, awayClubId: 4, kickoff: GAMEWEEK_14 + 2 * HOUR_MS },
+  { fixtureId: 151, gameweek: 15, homeClubId: 1, awayClubId: 3, kickoff: null },
+  { fixtureId: 161, gameweek: 16, homeClubId: 2, awayClubId: 4, kickoff: GAMEWEEK_14 + 14 * DAY_MS },
 ];
 /** The season these hold: gameweeks 1 to 16. */
 const GAMEWEEKS = 16;
@@ -44,7 +44,7 @@ beforeEach(async () => {
 });
 
 const setDeadline = async (gameweek: number, deadline: number) => (await asAdmin(t)).mutation(api.admin.testMode.setDeadline, { gameweek, deadline });
-const kickoffs = () => t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).map(({ code, kickoff }) => [code, kickoff]));
+const kickoffs = () => t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).map(({ fixtureId, kickoff }) => [fixtureId, kickoff]));
 const deadlineOf14 = () => t.run(async (ctx) => (await leagueDeadlines(ctx, leagueId)).get(14));
 
 test("S20.24: without the test-only setting the admin is refused and no kickoff moves", async () => {

@@ -35,7 +35,7 @@ const byPositionThenName = (one: TradedPlayer, other: TradedPlayer) =>
   one.name.localeCompare(other.name);
 
 interface HeldNow extends NamesPlayers {
-  /** Each team's squad, by code. */
+  /** Each team's squad, by id. */
   squads: ReadonlyMap<Id<"teams">, readonly number[]>;
   /** Who reviews the trade each player in one under review is in. */
   heldBy: ReadonlyMap<number, Reviewer>;
@@ -75,8 +75,8 @@ export function teamsShown(
 }
 
 interface MySquadNow extends NamesPlayers {
-  /** The manager's squad, by code, and the limits it breaks as it stands. */
-  myCodes: readonly number[];
+  /** The manager's squad, by id, and the limits it breaks as it stands. */
+  myIds: readonly number[];
   myLimitsNow: readonly SquadWarning[];
   limitsBroken: LimitsBroken;
 }
@@ -87,14 +87,14 @@ export function offersShown(
   mine: Doc<"teams">,
   teams: readonly Doc<"teams">[],
   myOffers: readonly Doc<"tradeOffers">[],
-  { myCodes, myLimitsNow, limitsBroken, positionsOf, clubOf }: MySquadNow,
+  { myIds, myLimitsNow, limitsBroken, positionsOf, clubOf }: MySquadNow,
 ): Promise<HeldTrades["offers"]> {
   return Promise.all(
     myOffers.map(async (offer) => {
       const nameOf = (teamId: Id<"teams">) => teamNameIn(teams, teamId, `Trade offer ${offer._id}`);
       const out = offer.fromTeamId === mine._id ? offer.gives : offer.gets;
       const into = offer.fromTeamId === mine._id ? offer.gets : offer.gives;
-      const after = [...myCodes.filter((code) => !out.includes(code)), ...into];
+      const after = [...myIds.filter((code) => !out.includes(code)), ...into];
       return {
         offerId: offer._id,
         fromTeamId: offer.fromTeamId,

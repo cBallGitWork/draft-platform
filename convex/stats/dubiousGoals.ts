@@ -14,10 +14,10 @@ import { goalAssist } from "../match/matchScorers";
 import { clubRecord, saidLine } from "../schema";
 import { takeShown } from "../shared/cappedRead";
 import { inPremierLeague } from "../shared/competitions";
-import { fixtureByCode } from "../football/matches/fixtures";
+import { fixtureById } from "../football/matches/fixtures";
 import { adminOf, memberOf, refuse } from "../shared/leagueAccess";
 import { rescoreEveryLive } from "../shared/liveRescore";
-import { clubsByCode, lostPlayerName, playerNameOf, type Clubs } from "../football/clubs/players";
+import { clubsById, lostPlayerName, playerNameOf, type Clubs } from "../football/clubs/players";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { dubiousGoalRefusals } from "./dubiousGoalWords";
 import { dubiousGoalsOf, goalsClosed, goalsCloseAt, rewriteGoals } from "./dubiousGoalRows";
@@ -44,7 +44,7 @@ export const settle = mutation({
   handler: async (ctx, { fixtureId, eventId, assisterId }) => {
     await adminOf(ctx);
     // Only a Premier League gameweek is ever one of test mode's.
-    await refuseTestGameweeks(ctx, [(await fixtureByCode(ctx, fixtureId))?.gameweek]);
+    await refuseTestGameweeks(ctx, [(await fixtureById(ctx, fixtureId))?.gameweek]);
     const now = Date.now();
     const status = await statusOf(ctx, fixtureId);
     if (await goalsClosed(ctx, status, now)) refuse(dubiousGoalRefusals.closed);
@@ -140,7 +140,7 @@ export const waitingCount = query({
 
 /** A man as the match's team sheet names him, with his club number, null where it sent none (`S24.29`). */
 const sheetMan = v.object({ playerId: v.number(), name: v.string(), number: v.union(v.number(), v.null()) });
-const clubAndGoals = clubRecord.pick("code", "name", "shortName").extend({ goals: v.union(v.number(), v.null()) });
+const clubAndGoals = clubRecord.pick("clubId", "name", "shortName").extend({ goals: v.union(v.number(), v.null()) });
 
 const dubiousGoal = v.object({
   fixtureId: v.number(),
@@ -177,7 +177,7 @@ export const waiting = query({
   handler: async (ctx) => {
     await adminOf(ctx);
     const { rows, more } = await waitingRows(ctx);
-    const clubs = clubsByCode(ctx);
+    const clubs = clubsById(ctx);
     const goals = await Promise.all(rows.map((row) => dubiousGoalOf(ctx, clubs, row)));
     goals.sort((one, other) => (one.closesAt ?? Infinity) - (other.closesAt ?? Infinity) || one.fixtureId - other.fixtureId || (one.minute ?? 0) - (other.minute ?? 0));
     return { goals, more };
@@ -185,7 +185,7 @@ export const waiting = query({
 });
 
 async function dubiousGoalOf(ctx: QueryCtx, clubs: Clubs, { fixtureId, competition, eventId, pick, said }: Doc<"dubiousGoals">): Promise<DubiousGoal> {
-  const fixture = await fixtureByCode(ctx, fixtureId, competition);
+  const fixture = await fixtureById(ctx, fixtureId, competition);
   const match = await readMatchOf(ctx, fixtureId);
   const goal = match?.events.find(({ id }) => id === eventId);
   // A waiting goal is kept only from its match's own read, and goes with it.
@@ -208,7 +208,7 @@ async function dubiousGoalOf(ctx: QueryCtx, clubs: Clubs, { fixtureId, competiti
     extraMinute: goal.extraMinute,
     scorer: manOf(goal.playerId),
     ownGoal: goal.typeId === SM_EVENT_TYPE.ownGoal,
-    club: [home, away].find(({ code }) => code === side)?.name ?? null,
+    club: [home, away].find(({ clubId }) => clubId === side)?.name ?? null,
     pick: { assister: manOf(pick.assisterId), reason: ASSIST_REASON[pick.rule] },
     men: menToPick(match, goal, pick.assisterId).map(({ man, onPitch }) => ({ ...manOf(man.playerId)!, onPitch })),
     said,

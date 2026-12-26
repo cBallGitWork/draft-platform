@@ -47,7 +47,7 @@ import { clockWords, formLabel, fullTime } from "../../../src/shared/match/words
 import { gameweekOneRecap, homeFixture, homeRow, man, quietYours } from "../../support/src/home.harness";
 import { chipWords, follows, openHome, withHome } from "../../support/src/homeScreen.harness";
 import { commissioner, league, openApp, panel } from "../../support/src/shell.harness";
-const club = (code: number, shortName: string) => ({ code, name: shortName, shortName });
+const club = (code: number, shortName: string) => ({ clubId: code, name: shortName, shortName });
 
 describe("News", () => {
   it("pins the commissioner's latest letter on top, opening Mail", async () => {

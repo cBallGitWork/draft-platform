@@ -52,11 +52,11 @@ export const pickUpRefusals = {
   limits: limitWords,
 };
 
-/** The manager picks up a free agent, `dropCode` going for him at once, or nobody when null. */
+/** The manager picks up a free agent, `dropPlayerId` going for him at once, or nobody when null. */
 export const pickUp = mutation({
-  args: { leagueId: v.id("leagues"), playerId: v.number(), dropCode: v.union(v.number(), v.null()) },
+  args: { leagueId: v.id("leagues"), playerId: v.number(), dropPlayerId: v.union(v.number(), v.null()) },
   returns: v.null(),
-  handler: async (ctx, { leagueId, playerId, dropCode }) => {
+  handler: async (ctx, { leagueId, playerId, dropPlayerId }) => {
     const { email, league, team } = await managerOf(ctx, leagueId);
     const { deadlines, now } = await waiversOpenFor(ctx, leagueId, pickUpRefusals);
     if (!(await windowOpen(ctx, leagueId, deadlines, now))) refuse(pickUpRefusals.notOpen);
@@ -67,21 +67,21 @@ export const pickUp = mutation({
     if ((await undraftedDueIn(ctx, leagueId)) !== null) refuse(undraftedHeldWords(player.name));
     if (hasLeft(player)) refuse(pickUpRefusals.playerGone(player.name));
     if (!(await (await positionedIn(ctx, leagueId))(playerId))) refuse(pickUpRefusals.noPosition(player.name));
-    const dropPlayer = dropCode === null ? null : (await playerOrRefuse(ctx, dropCode));
+    const dropPlayer = dropPlayerId === null ? null : (await playerOrRefuse(ctx, dropPlayerId));
     const dropPlace = dropPlayer === null ? null : await placeToDrop(ctx, leagueId, team._id, dropPlayer);
     const squadRules = (await rulesInForceNow(ctx, leagueId)).squad;
-    const [broken] = await limitsJoiningBreaks(ctx, leagueId, team._id, playerId, dropCode, squadRules);
+    const [broken] = await limitsJoiningBreaks(ctx, leagueId, team._id, playerId, dropPlayerId, squadRules);
     if (broken !== undefined) refuse(pickUpRefusals.limits(player.name, broken));
 
     const onTeam = { teamId: team._id, teamName: team.name };
     let dropped = null;
     if (dropPlayer !== null && dropPlace !== null) {
       const went = await dropAndTell(ctx, league, team, dropPlace, { ...dropPlayer, gone: hasLeft(dropPlayer) }, email, { deadlines, now, letter: false });
-      dropped = { playerId: dropPlayer.code, playerName: dropPlayer.name, ...went };
+      dropped = { playerId: dropPlayer.playerId, playerName: dropPlayer.name, ...went };
     }
     await joinSquad(ctx, { leagueId, teamId: team._id, playerId, pickedUpAt: now });
     await recordEvent(ctx, leagueId, email, { kind: "playerPickedUp", playerId, playerName: player.name, ...onTeam, dropped });
-    await lineupAfterSigning(ctx, leagueId, team._id, dropCode === null ? [] : [{ signed: playerId, dropped: dropCode }]);
+    await lineupAfterSigning(ctx, leagueId, team._id, dropPlayerId === null ? [] : [{ signed: playerId, dropped: dropPlayerId }]);
     return null;
   },
 });

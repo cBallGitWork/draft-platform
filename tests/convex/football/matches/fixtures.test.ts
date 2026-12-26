@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { MutationCtx } from "../../../../convex/_generated/server";
-import { fixtureByCode, gameweekFixtures, GAMEWEEK_MATCHES_MOST } from "../../../../convex/football/matches/fixtures";
+import { fixtureById, gameweekFixtures, GAMEWEEK_MATCHES_MOST } from "../../../../convex/football/matches/fixtures";
 import { EVERTON, GAMEWEEK, HULL, HULL_EVERTON, KICKOFF, withHullEverton } from "../../../support/convex/matchStats.harness";
 import { MADE_UP_CODES } from "../../../support/convex/test.harness";
 
@@ -12,19 +12,19 @@ const WHY = "they would be cut short";
 
 /** A match Hull play at home to Everton, with `code`, in `gameweek`, dropped at `droppedAt` if given. */
 const holdMatch = (ctx: MutationCtx, code: number, gameweek: number | null, droppedAt?: number) =>
-  ctx.db.insert("fixtures", { code, gameweek, homeClubId: HULL, awayClubId: EVERTON, kickoff: KICKOFF, droppedAt });
+  ctx.db.insert("fixtures", { fixtureId: code, gameweek, homeClubId: HULL, awayClubId: EVERTON, kickoff: KICKOFF, droppedAt });
 
 test("a match is found by its code, dropped or not, and a code not held finds nothing", async () => {
   const t = await withHullEverton();
   const dropped = MADE_UP_CODES;
   await t.run((ctx) => holdMatch(ctx, dropped, GAMEWEEK, KICKOFF));
   const found = await t.run(async (ctx) => ({
-    held: await fixtureByCode(ctx, HULL_EVERTON),
-    dropped: await fixtureByCode(ctx, dropped),
-    missing: await fixtureByCode(ctx, dropped + 1),
+    held: await fixtureById(ctx, HULL_EVERTON),
+    dropped: await fixtureById(ctx, dropped),
+    missing: await fixtureById(ctx, dropped + 1),
   }));
-  expect(found.held).toMatchObject({ code: HULL_EVERTON, gameweek: GAMEWEEK });
-  expect(found.dropped).toMatchObject({ code: dropped, droppedAt: KICKOFF });
+  expect(found.held).toMatchObject({ fixtureId: HULL_EVERTON, gameweek: GAMEWEEK });
+  expect(found.dropped).toMatchObject({ fixtureId: dropped, droppedAt: KICKOFF });
   expect(found.missing).toBeNull();
 });
 
@@ -35,7 +35,7 @@ test("a gameweek's matches are its current ones: dropped ones and other gameweek
     await holdMatch(ctx, MADE_UP_CODES + 1, GAMEWEEK + 1);
     await holdMatch(ctx, MADE_UP_CODES + 2, null);
   });
-  const codes = await t.run(async (ctx) => (await gameweekFixtures(ctx, GAMEWEEK, WHY)).map((fixture) => fixture.code));
+  const codes = await t.run(async (ctx) => (await gameweekFixtures(ctx, GAMEWEEK, WHY)).map((fixture) => fixture.fixtureId));
   expect(codes).toEqual([HULL_EVERTON]);
 });
 

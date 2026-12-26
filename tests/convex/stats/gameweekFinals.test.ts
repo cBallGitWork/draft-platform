@@ -34,7 +34,7 @@ test("S14.41: a gameweek that reopens and goes final again keeps the moment it f
   // A match rearranged into it, then locked later.
   const rearranged = 999_003;
   await t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code: rearranged, gameweek: GAMEWEEK, homeClubId: 901, awayClubId: 902, kickoff: KICKOFF + 2 * HOUR_MS });
+    await ctx.db.insert("fixtures", { fixtureId: rearranged, gameweek: GAMEWEEK, homeClubId: 901, awayClubId: 902, kickoff: KICKOFF + 2 * HOUR_MS });
     await insertLockedStatus(ctx, rearranged, Date.now());
   });
 

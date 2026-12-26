@@ -63,7 +63,7 @@ interface ScoredMatch extends SeasonRecord {
  *  in force each gameweek, which they were priced under. */
 interface ScoredMatches {
   setIn: (gameweek: number) => StoredScoringSet;
-  of: (player: { code: number; positions: readonly Position[] }) => Promise<ScoredMatch[]>;
+  of: (player: { playerId: number; positions: readonly Position[] }) => Promise<ScoredMatch[]>;
 }
 
 /** His matches as `teamId` scored them: his team in the league now, or null for a free agent. Each
@@ -74,18 +74,18 @@ export async function scoredMatches(ctx: QueryCtx, league: Doc<"leagues">, teamI
   const heldRowsOf = readOnce((code: number) => heldRows(ctx, league._id, code, season));
   const teamGameweekOf = teamId === null ? null : await teamGameweeks(ctx, league, teamId, heldRowsOf, setIn);
   const lineOf = await cardLinesIn(ctx, league._id);
-  const of = async ({ code, positions }: { code: number; positions: readonly Position[] }) => {
-    const { records, overrides } = await heldRowsOf(code);
-    const line = await lineOf(code);
+  const of = async ({ playerId, positions }: { playerId: number; positions: readonly Position[] }) => {
+    const { records, overrides } = await heldRowsOf(playerId);
+    const line = await lineOf(playerId);
     return Promise.all(
-      (await seasonRecordsOf(ctx, code, records)).map(async (held) => {
-        const override = overrides.get(held.fixture.code) ?? null;
+      (await seasonRecordsOf(ctx, playerId, records)).map(async (held) => {
+        const override = overrides.get(held.fixture.fixtureId) ?? null;
         const team = teamGameweekOf === null ? null : await teamGameweekOf(held.gameweek);
-        const fromTeam = team === null ? null : asScored(team, code, held.fixture.code);
+        const fromTeam = team === null ? null : asScored(team, playerId, held.fixture.fixtureId);
         if (fromTeam?.counts) return { ...held, points: fromTeam.points, counted: fromTeam.counted, inGameweek: fromTeam.inGameweek, inEleven: true, override, provisional: fromTeam.provisional };
         const best = cardPoints(statsIfWhole(held.record), setIn(held.gameweek), positions, line);
         const points = { ...best, total: override?.points ?? best.total, ...(fromTeam === null ? {} : { scoredAs: "notCounted" as const }) };
-        const provisional = fromTeam?.provisional ?? (!isWhole(held.record) || !isMatchFinal({ status: await statusOf(ctx, held.fixture.code) }));
+        const provisional = fromTeam?.provisional ?? (!isWhole(held.record) || !isMatchFinal({ status: await statusOf(ctx, held.fixture.fixtureId) }));
         return { ...held, points, counted: false, inGameweek: fromTeam === null ? points.total : fromTeam.inGameweek, inEleven: false, override, provisional };
       }),
     );

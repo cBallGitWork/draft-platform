@@ -158,7 +158,7 @@ export const teamStatsTables = {
  *  along it from the side's right. The match page's pitch stands him there (spec/10 S10.9). */
 export const formationPlace = v.object({ formation: v.string(), line: v.number(), place: v.number() });
 
-/** One man the sheets name, by his player code: a starter, or a substitute. `formationPlace` only for a
+/** One man the sheets name, by his player id: a starter, or a substitute. `formationPlace` only for a
  *  starter on a sheet that draws its formation; absent on sheets held before it was kept. */
 export const teamSheetMan = v.object({ playerId: v.number(), started: v.boolean(), formationPlace: v.optional(formationPlace) });
 

@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { namedCodes, reconciled } from "../../../convex/lineup/lineup";
+import { namedIds, reconciled } from "../../../convex/lineup/lineup";
 import { lineupPlayersIn } from "../../../convex/lineup/lineupPlayers";
 import { latestRules } from "../../../convex/rules/rulesHistory";
 import { setLines } from "../../support/convex/footballRows.harness";
@@ -36,5 +36,5 @@ test("a lineup held names the squad and no one else, once a starter and a bench 
   const squad = [...starters, ...bench, joined];
   const saved = { starters: [starterGone!, ...starters].map((playerId) => ({ playerId })), bench: [benchGone!, ...bench] };
 
-  expect([...namedCodes(reconciled(saved, squad).lineup)].sort()).toEqual([...squad].sort());
+  expect([...namedIds(reconciled(saved, squad).lineup)].sort()).toEqual([...squad].sort());
 });

@@ -30,7 +30,7 @@ beforeEach(async () => {
   await holdSquad(t, leagueId, annsTeam);
   await save(FOUR_FOUR_TWO);
   await t.run(async (ctx) => {
-    const row = (await ctx.db.query("playerPositions").collect()).find(({ code }) => code === STRIKER)!;
+    const row = (await ctx.db.query("playerPositions").collect()).find(({ playerId }) => playerId === STRIKER)!;
     await ctx.db.patch("playerPositions", row._id, { set: [BENCH_POSITION], removed: ["ST"] });
   });
 });
@@ -72,7 +72,7 @@ describe("a starter who lost a position, left where he stands", () => {
 
   test("is refused in words once moved with no positions row at all (#1757)", async () => {
     await t.run(async (ctx) => {
-      const row = (await ctx.db.query("playerPositions").collect()).find(({ code }) => code === STRIKER)!;
+      const row = (await ctx.db.query("playerPositions").collect()).find(({ playerId }) => playerId === STRIKER)!;
       await ctx.db.delete("playerPositions", row._id);
     });
     await expectRefused(save(SWAPPED), `${nameOf(STRIKER)} has no positions, so he can't play right-centre in attack.`);
@@ -100,7 +100,7 @@ describe("a starter who lost a position, left where he stands", () => {
     await (await actingAs(t, ANN)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: annsTeam, on: true });
     // An out midfielder, so the auto team sets gameweek NEXT + 1's lineup, the striker where he stands.
     await t.run(async (ctx) => {
-      const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", OUT_MIDFIELDER)).unique())!;
+      const player = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", OUT_MIDFIELDER)).unique())!;
       await ctx.db.patch("players", player._id, { availability: "out" });
     });
     vi.advanceTimersByTime(WEEK_MS);
@@ -120,7 +120,7 @@ describe("a starter who lost a position, left where he stands", () => {
 
   test("S05.69 is refused even where he stands once he has lost his last position, and saves once benched", async () => {
     await t.run(async (ctx) => {
-      const row = (await ctx.db.query("playerPositions").collect()).find(({ code }) => code === STRIKER)!;
+      const row = (await ctx.db.query("playerPositions").collect()).find(({ playerId }) => playerId === STRIKER)!;
       await ctx.db.patch("playerPositions", row._id, { set: [], approved: [], starts: [], removed: ["ST", BENCH_POSITION] });
     });
     const words = problemWords({ kind: "outsideHisAreas", playerId: STRIKER, area: strikerAt.area as Area, lane: strikerAt.lane as Lane, positions: [] }, nameOf);

@@ -101,7 +101,7 @@ vi.mock("convex/react", async () =>
 const seam = () => renderHook(() => useLiveAdmin()).result.current;
 
 test("a search asks positions/playerPositions:find, and blank text asks nothing and finds no one", () => {
-  const found = [{ code: 3, name: "Woltemade", fullName: "Nick Woltemade", clubId: 4, positions: [] }];
+  const found = [{ playerId: 3, name: "Woltemade", fullName: "Nick Woltemade", clubId: 4, positions: [] }];
   convex.find.mockReturnValue(found);
   expect(renderHook(() => useLiveAdmin().useFoundPlayers("Woltemade")).result.current).toBe(found);
   expect(convex.find).toHaveBeenLastCalledWith({ text: "Woltemade" });
@@ -169,7 +169,7 @@ test("S20.26: next waiver run asks admin/testMode:nextWaiverRun for the league, 
 });
 
 test("S04.8, S04.40: the ranking is asked of draft/draftRanking:view, uploaded by its upload, and the players to rank read once of its players", async () => {
-  convex.draftRanking.mockReturnValue({ players: [{ code: 1001, rank: 1 }], uploadedAt: 5 });
+  convex.draftRanking.mockReturnValue({ players: [{ playerId: 1001, rank: 1 }], uploadedAt: 5 });
   expect(renderHook(() => useLiveAdmin().useDraftRanking()).result.current).toEqual({ ranked: 1, uploadedAt: 5 });
   convex.draftRanking.mockReturnValue(null);
   expect(renderHook(() => useLiveAdmin().useDraftRanking()).result.current).toBeNull();
@@ -198,14 +198,14 @@ test("S20.48, S20.50: playing a gameweek, ending one and how far it has got ask 
 test("a change positions/playerPositions:setPosition makes resolves with no problem", async () => {
   convex.setPosition.mockResolvedValue(null);
   expect(await seam().setPosition(3, "SS")).toBeNull();
-  expect(convex.setPosition).toHaveBeenCalledWith({ code: 3, position: "SS" });
+  expect(convex.setPosition).toHaveBeenCalledWith({ playerId: 3, position: "SS" });
 });
 
 test("#911: an unplaced player's area goes to positions/unplacedAreas:setUnplacedArea, null clearing it", async () => {
   convex.setUnplacedArea.mockResolvedValue(null);
   expect(await seam().setUnplacedArea(9, "defence")).toBeNull();
   expect(await seam().setUnplacedArea(9, null)).toBeNull();
-  expect(convex.setUnplacedArea.mock.calls).toEqual([[{ code: 9, area: "defence" }], [{ code: 9, area: null }]]);
+  expect(convex.setUnplacedArea.mock.calls).toEqual([[{ playerId: 9, area: "defence" }], [{ playerId: 9, area: null }]]);
 });
 
 test("new thresholds go to positions/positionSettings:setChangeThresholds", async () => {
@@ -241,12 +241,12 @@ test("a club's colours go to football/clubs/clubKits:set", async () => {
   convex.setClubColours.mockResolvedValue(null);
   const colours = { primary: "#D71920", secondary: "#FFFFFF", pattern: "stripes" as const };
   expect(await seam().setClubColours(999, colours)).toBeNull();
-  expect(convex.setClubColours).toHaveBeenCalledWith({ code: 999, ...colours });
+  expect(convex.setClubColours).toHaveBeenCalledWith({ clubId: 999, ...colours });
 });
 
 test("a player's availability is asked of availability/availability:forAdmin, and no player asks nothing", () => {
   renderHook(() => useLiveAdmin().useAvailabilityOf(5));
-  expect(convex.forAdmin).toHaveBeenLastCalledWith({ code: 5 });
+  expect(convex.forAdmin).toHaveBeenLastCalledWith({ playerId: 5 });
   renderHook(() => useLiveAdmin().useAvailabilityOf(null));
   expect(convex.forAdmin).toHaveBeenLastCalledWith("skip");
 });
@@ -254,9 +254,9 @@ test("a player's availability is asked of availability/availability:forAdmin, an
 test("an availability set by hand, or given back to the feed, goes to availability/availability:set", async () => {
   convex.setAvailability.mockResolvedValue(null);
   expect(await seam().setAvailability(5, "out")).toBeNull();
-  expect(convex.setAvailability).toHaveBeenLastCalledWith({ code: 5, availability: "out" });
+  expect(convex.setAvailability).toHaveBeenLastCalledWith({ playerId: 5, availability: "out" });
   expect(await seam().setAvailability(5, null)).toBeNull();
-  expect(convex.setAvailability).toHaveBeenLastCalledWith({ code: 5, availability: null });
+  expect(convex.setAvailability).toHaveBeenLastCalledWith({ playerId: 5, availability: null });
 });
 
 test("a change the server refuses resolves with the server's own words", async () => {

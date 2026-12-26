@@ -45,9 +45,9 @@ export function ClubsTab({ seam }: { seam: AdminSeam }) {
   const queue = seam.useQueue();
   const [picked, pick] = useState<number | null>(null);
   const clubs = queue === undefined ? [] : [...queue.clubs.filter((club) => club.colours === null), ...queue.clubs.filter((club) => club.colours !== null)];
-  const open = clubs.find((club) => club.code === picked) ?? clubs[0];
+  const open = clubs.find((club) => club.clubId === picked) ?? clubs[0];
   const pointsOf = new Map((seam.useClubPoints() ?? []).map((row) => [row.clubId, row]));
-  const openPoints = open === undefined ? undefined : pointsOf.get(open.code);
+  const openPoints = open === undefined ? undefined : pointsOf.get(open.clubId);
   return (
     <div className={PAGE_STACK}>
       {queue === undefined ? (
@@ -59,11 +59,11 @@ export function ClubsTab({ seam }: { seam: AdminSeam }) {
               <ColumnHeads columns={clubColumns} classOf={headClassOf} unseen={["setBy"]} />
               <tbody>
                 {clubs.map((club) => (
-                  <PickRow key={club.code} picked={club === open}>
+                  <PickRow key={club.clubId} picked={club === open}>
                     <th scope="row" className={`${SIDES} text-left font-normal`}>
-                      <PickButton picked={club === open} label={pickClubLabel(club.name)} onPick={() => pick(club.code)}>
+                      <PickButton picked={club === open} label={pickClubLabel(club.name)} onPick={() => pick(club.clubId)}>
                         <span className="flex items-center gap-3 font-semibold">
-                          <Shirt number={null} clubId={club.code} goalkeeper={false} size="size-5" />
+                          <Shirt number={null} clubId={club.clubId} goalkeeper={false} size="size-5" />
                           {club.name}
                         </span>
                       </PickButton>
@@ -71,7 +71,7 @@ export function ClubsTab({ seam }: { seam: AdminSeam }) {
                     <ColourCell colour={club.colours?.primary} />
                     <ColourCell colour={club.colours?.secondary} />
                     <td className={club.colours === null ? `${SIDES} text-event` : SIDES}>{club.colours === null ? uncolouredWords : patternWords[club.colours.pattern]}</td>
-                    <PointsCells points={pointsOf.get(club.code)} />
+                    <PointsCells points={pointsOf.get(club.clubId)} />
                   </PickRow>
                 ))}
               </tbody>
@@ -79,7 +79,7 @@ export function ClubsTab({ seam }: { seam: AdminSeam }) {
           </Panel>
           {/* Keyed on the club, so picking another starts from its colours and its total. */}
           {open !== undefined && (
-            <div key={open.code} className={PAGE_STACK}>
+            <div key={open.clubId} className={PAGE_STACK}>
               <ClubPanel club={open} seam={seam} />
               {openPoints !== undefined && <LeaguePointsPanel points={openPoints} seam={seam} />}
             </div>
@@ -120,10 +120,10 @@ function ClubPanel({ club, seam }: { club: Club; seam: AdminSeam }) {
   const [primary, setPrimary] = useState(club.colours?.primary ?? "");
   const [secondary, setSecondary] = useState(club.colours?.secondary ?? "");
   const [pattern, setPattern] = useState<Pattern>(club.colours?.pattern ?? UNSET_COLOURS.pattern);
-  const drawn = [{ code: club.code, primary: colourOr(primary, UNSET_COLOURS.primary), secondary: colourOr(secondary, UNSET_COLOURS.secondary), pattern }];
+  const drawn = [{ clubId: club.clubId, primary: colourOr(primary, UNSET_COLOURS.primary), secondary: colourOr(secondary, UNSET_COLOURS.secondary), pattern }];
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void change.run(() => seam.setClubColours(club.code, { primary, secondary, pattern }));
+    void change.run(() => seam.setClubColours(club.clubId, { primary, secondary, pattern }));
   }
   return (
     <Panel title={club.name} aside={club.colours === null && <span className="text-event">{uncolouredWords}</span>}>
@@ -135,7 +135,7 @@ function ClubPanel({ club, seam }: { club: Club; seam: AdminSeam }) {
         </FieldRow>
         <span className="flex items-center justify-between">
           <ClubColoursProvider held={drawn}>
-            <Shirt number={null} clubId={club.code} goalkeeper={false} size="size-16" />
+            <Shirt number={null} clubId={club.clubId} goalkeeper={false} size="size-16" />
           </ClubColoursProvider>
           <button type="submit" disabled={change.busy || !isColour(primary) || !isColour(secondary)} className="action">
             {saveWords}

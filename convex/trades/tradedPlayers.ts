@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { LeaguePositionsNow } from "../positions/playerLines";
 import { clubRecord, leaguePosition } from "../schema";
-import { playerByCode, type Clubs } from "../football/clubs/players";
+import { playerById, type Clubs } from "../football/clubs/players";
 import { pickName, unheldTradedWords } from "./tradeWords";
 
 // A player in a trade as the Trades screen shows him (#383; docs/design/approved/trades): name,
@@ -11,7 +11,7 @@ import { pickName, unheldTradedWords } from "./tradeWords";
 // closed ones show him alike; My team's History shows its players so too (squads/teamTransactions.ts).
 
 export const tradedPlayer = v.object({
-  code: v.number(),
+  playerId: v.number(),
   name: v.string(),
   /** His main position now; null while no feed has named one. */
   position: v.union(leaguePosition, v.null()),
@@ -37,10 +37,10 @@ export async function shownPlayer(
   positionsOf: LeaguePositionsNow,
   clubOf: Clubs,
 ): Promise<TradedPlayer | null> {
-  const player = await playerByCode(ctx, code);
+  const player = await playerById(ctx, code);
   if (player === null) return null;
   return {
-    code,
+    playerId: code,
     name: player.name,
     position: (await positionsOf(code))[0] ?? null,
     club: await clubOf(player.clubId),

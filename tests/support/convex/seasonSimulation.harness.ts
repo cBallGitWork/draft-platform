@@ -42,7 +42,7 @@ const PLAYER_IDS = 40_000;
 const FIXTURE_IDS = 60_000;
 
 export const SEASON_CLUBS: Club[] = Array.from({ length: CLUB_COUNT }, (_, index) => ({
-  code: CLUB_IDS + index,
+  clubId: CLUB_IDS + index,
   name: `Sim Club ${index + 1}`,
   shortName: `S${String(index + 1).padStart(2, "0")}`,
 }));
@@ -64,7 +64,7 @@ const CLUB_POSITIONS: Position[] = [
 export const SEASON_PLAYERS: HeldPlayer[] = SEASON_CLUBS.flatMap((club, clubIndex) =>
   CLUB_POSITIONS.map((position, index) => {
     const code = PLAYER_IDS + clubIndex * 100 + index;
-    return { code, name: `Player ${code}`, fullName: `Sim Player ${code}`, clubId: club.code, positions: [position] };
+    return { playerId: code, name: `Player ${code}`, fullName: `Sim Player ${code}`, clubId: club.clubId, positions: [position] };
   }),
 );
 
@@ -83,7 +83,7 @@ export const squadLineOf = (player: HeldPlayer): SquadLine => {
 export const SQUAD_SHAPE: Record<SquadLine, number> = { goalkeeper: 2, defence: 4, midfield: 5, attack: 3 };
 
 export interface SeasonFixture {
-  code: number;
+  fixtureId: number;
   gameweek: number;
   homeClubId: number;
   awayClubId: number;
@@ -123,10 +123,10 @@ export const FIXTURES: SeasonFixture[] = (() => {
     if (gameweek === DOUBLE_GAMEWEEK) pairs.push([1, 0]);
     pairs.forEach(([home, away], slot) =>
       fixtures.push({
-        code: FIXTURE_IDS + fixtures.length,
+        fixtureId: FIXTURE_IDS + fixtures.length,
         gameweek,
-        homeClubId: SEASON_CLUBS[home].code,
-        awayClubId: SEASON_CLUBS[away].code,
+        homeClubId: SEASON_CLUBS[home].clubId,
+        awayClubId: SEASON_CLUBS[away].clubId,
         kickoff: kickoffAt(gameweek, slot),
       }),
     );
@@ -174,7 +174,7 @@ function clubRecords(random: Random, fixtureId: number, clubId: number, conceded
         if (conceded > 0) stats[GOALS_CONCEDED] = conceded;
       }
     }
-    return { playerId: player.code, fixtureId, started, played, arrived: true, stats };
+    return { playerId: player.playerId, fixtureId, started, played, arrived: true, stats };
   });
 }
 
@@ -183,7 +183,7 @@ function clubRecords(random: Random, fixtureId: number, clubId: number, conceded
 export function matchRecords(random: Random, fixture: SeasonFixture): MatchRecord[] {
   const homeConceded = below(random, 4);
   const awayConceded = below(random, 4);
-  return [...clubRecords(random, fixture.code, fixture.homeClubId, homeConceded), ...clubRecords(random, fixture.code, fixture.awayClubId, awayConceded)];
+  return [...clubRecords(random, fixture.fixtureId, fixture.homeClubId, homeConceded), ...clubRecords(random, fixture.fixtureId, fixture.awayClubId, awayConceded)];
 }
 
 /** The six leagues, 80 teams in all: odd sizes among them, so the team left over plays. */
@@ -238,7 +238,7 @@ export function changedMidSeason(rules: LeagueRules): LeagueRules {
 export function dealSquads(random: Random, teams: number): number[][] {
   const squads: number[][] = Array.from({ length: teams }, () => []);
   for (const [line, each] of Object.entries(SQUAD_SHAPE) as [SquadLine, number][]) {
-    const pool = SEASON_PLAYERS.filter((player) => squadLineOf(player) === line).map((player) => player.code);
+    const pool = SEASON_PLAYERS.filter((player) => squadLineOf(player) === line).map((player) => player.playerId);
     for (let index = pool.length - 1; index > 0; index -= 1) {
       const other = below(random, index + 1);
       [pool[index], pool[other]] = [pool[other], pool[index]];

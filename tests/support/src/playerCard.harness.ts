@@ -46,8 +46,8 @@ export function fakePlayerCard({ cards = [], loading = false, shortlist, scouts,
   const waiverChanges = {
     drop: vi.fn<WaiverChanges["drop"]>(answer),
     // As the server does: the card's action then holds the bid, until it is withdrawn.
-    claim: vi.fn<WaiverChanges["claim"]>((_leagueId, playerId, dropCode) => {
-      if (waiverRefusal === null) changeBids(playerId, (bids, squad) => [...bids, { claimId: A_CLAIM_ID, dropName: squad.find((held) => held.playerId === dropCode)?.playerName ?? null }]);
+    claim: vi.fn<WaiverChanges["claim"]>((_leagueId, playerId, dropPlayerId) => {
+      if (waiverRefusal === null) changeBids(playerId, (bids, squad) => [...bids, { claimId: A_CLAIM_ID, dropName: squad.find((held) => held.playerId === dropPlayerId)?.playerName ?? null }]);
       return answer();
     }),
     withdraw: vi.fn<WaiverChanges["withdraw"]>((_leagueId, claimId) => {
@@ -73,7 +73,7 @@ export function fakePlayerCard({ cards = [], loading = false, shortlist, scouts,
     ...fakeShortlist(shortlist),
     ...fakeScouts(scouts),
     usePlayerCard: vi.fn<PlayerCardSeam["usePlayerCard"]>((_leagueId, playerId) =>
-      loading ? undefined : (cards.find((card) => card.code === playerId) ?? null),
+      loading ? undefined : (cards.find((card) => card.playerId === playerId) ?? null),
     ),
   };
 }

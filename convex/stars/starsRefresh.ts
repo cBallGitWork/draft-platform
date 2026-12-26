@@ -9,8 +9,8 @@ import { siteScoringAt } from "../scoring/siteVersions";
 import { everyLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { logFailure } from "../shared/errors";
 import { premierLeagueOnly } from "../shared/competitions";
-import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
-import { isCurrent, playerByCode } from "../football/clubs/players";
+import { fixtureById, heldFixturesSeason } from "../football/matches/fixtures";
+import { isCurrent, playerById } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { sortedJson } from "../shared/sortedJson";
 import { placeOf } from "../squads/squadPlace";
@@ -111,7 +111,7 @@ export const refreshAll = internalMutation({
     const page = await currentPlayers(ctx, cursor);
     await refreshPlayers(
       ctx,
-      page.page.map((player) => player.code),
+      page.page.map((player) => player.playerId),
     );
     if (page.isDone) await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshGone, { cursor: null });
     else await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshAll, { cursor: page.continueCursor });
@@ -129,7 +129,7 @@ export const refreshMoved = internalMutation({
     const page = await currentPlayers(ctx, cursor);
     const positionsOf = await positionsNow(ctx, EVERY_LEAGUE);
     const moved: number[] = [];
-    for (const { code } of page.page) if (!ratesRoles(await starsRow(ctx, code), ratedRoles(await positionsOf(code)))) moved.push(code);
+    for (const { playerId } of page.page) if (!ratesRoles(await starsRow(ctx, playerId), ratedRoles(await positionsOf(playerId)))) moved.push(playerId);
     await refreshPlayers(ctx, moved);
     if (page.isDone) await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.rank, {});
     else await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshMoved, { cursor: page.continueCursor });
@@ -218,7 +218,7 @@ export function starsRows(ctx: QueryCtx): Promise<Doc<"playerRoleStars">[]> {
 
 /** Whether the football sync has dropped him, or holds no such player. */
 async function isGone(ctx: QueryCtx, playerId: number): Promise<boolean> {
-  const player = await playerByCode(ctx, playerId);
+  const player = await playerById(ctx, playerId);
   return player === null || !isCurrent(player);
 }
 
@@ -276,7 +276,7 @@ async function refreshPlayers(ctx: MutationCtx, playerIds: readonly number[]): P
 /** Each match's kickoff, read once: null, logged, for one with none held, which stars leave out. */
 export function kickoffReader(ctx: QueryCtx): (fixtureId: number) => Promise<number | null> {
   return readOnce(async (fixtureId: number) => {
-    const kickoff = (await fixtureByCode(ctx, fixtureId))?.kickoff ?? null;
+    const kickoff = (await fixtureById(ctx, fixtureId))?.kickoff ?? null;
     if (kickoff === null) logFailure(`Stars leave out match ${fixtureId}`, "it has records but no kickoff held");
     return kickoff;
   });

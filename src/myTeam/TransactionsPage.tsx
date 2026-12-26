@@ -89,7 +89,7 @@ function TransactionsBody({ league, teamName, seam, claimsView }: { league: Leag
               if (ids !== null) void change.run(() => changes.rank(leagueId, ids));
             }}
             onWithdraw={() => void change.run(() => changes.withdraw(leagueId, selected.claimId))}
-            onChangeDrop={(dropCode) => void change.run(() => changes.changeDrop(leagueId, selected.claimId, dropCode))}
+            onChangeDrop={(dropPlayerId) => void change.run(() => changes.changeDrop(leagueId, selected.claimId, dropPlayerId))}
           />
         )}
         {waivers === undefined ? (

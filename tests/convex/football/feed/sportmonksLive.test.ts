@@ -247,9 +247,9 @@ describe("S20.39: the live tick writes each man's stats to the site's one table"
     await sync(t);
     // Hearts v Celtic kicks off with the Old Firm, read first and a goal short of its score.
     await t.run(async (ctx) => {
-      const held = (await ctx.db.query("fixtures").collect()).filter(({ code }) => code === SM.oldFirm || code === SM.heartsCeltic);
-      const { kickoff } = held.find(({ code }) => code === SM.oldFirm)!;
-      await ctx.db.patch("fixtures", held.find(({ code }) => code === SM.heartsCeltic)!._id, { kickoff: kickoff! - MINUTE });
+      const held = (await ctx.db.query("fixtures").collect()).filter(({ fixtureId }) => fixtureId === SM.oldFirm || fixtureId === SM.heartsCeltic);
+      const { kickoff } = held.find(({ fixtureId }) => fixtureId === SM.oldFirm)!;
+      await ctx.db.patch("fixtures", held.find(({ fixtureId }) => fixtureId === SM.heartsCeltic)!._id, { kickoff: kickoff! - MINUTE });
     });
     const [broken] = fullTimeRead(missingGoal).data;
     answers({ data: [{ ...broken, id: SM.heartsCeltic }, ...fullTimeRead().data] });

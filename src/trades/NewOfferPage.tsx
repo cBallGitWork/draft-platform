@@ -174,7 +174,7 @@ function NewOffer({
   };
 
   const picked = (team: ScreenTeam | null, codes: readonly number[]) =>
-    (team?.players ?? []).filter((player) => codes.includes(player.code));
+    (team?.players ?? []).filter((player) => codes.includes(player.playerId));
   const { gives, gets, ready: ticked } = ticks;
   const canSend = ticked && partner !== null && view.shut === null && !mine.onAutoTeam;
   return (

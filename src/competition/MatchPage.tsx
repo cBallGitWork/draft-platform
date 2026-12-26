@@ -118,7 +118,7 @@ function Overview({ match: { home, away, men, teamStats, commentary }, prov, vie
   const sideMen = { home: men.filter((man) => man.side === "home"), away: men.filter((man) => man.side === "away") };
   const sheets = ([home, away] as const).map((club, index) => {
     const his = index === 0 ? sideMen.home : sideMen.away;
-    return <TeamSheet key={club.code} club={club} men={view === "pitch" ? offPitch(his) : his} beside={view === "pitch"} aside={prov} picking={picking} />;
+    return <TeamSheet key={club.clubId} club={club} men={view === "pitch" ? offPitch(his) : his} beside={view === "pitch"} aside={prov} picking={picking} />;
   });
   return (
     <div className={`grid items-start gap-2 lg:grid-cols-2 ${view === "pitch" ? "xl:grid-cols-match-pitch" : "xl:grid-cols-match-list"}`}>
@@ -133,7 +133,7 @@ function Overview({ match: { home, away, men, teamStats, commentary }, prov, vie
       {/* Side by side under the lineups on the desk, stacked in the third column on a wide one. */}
       <div className="grid items-start gap-2 lg:col-span-2 lg:grid-cols-2 xl:col-span-1 xl:grid-cols-1">
         {pickedMan !== undefined && (
-          <MatchManPanel man={pickedMan} clubId={pickedMan.side === null ? null : { home, away }[pickedMan.side].code} leagueId={picking.leagueId} prov={prov} close={picking.close} />
+          <MatchManPanel man={pickedMan} clubId={pickedMan.side === null ? null : { home, away }[pickedMan.side].clubId} leagueId={picking.leagueId} prov={prov} close={picking.close} />
         )}
         <TeamStats home={home} away={away} stats={teamStats} />
         <Vidiprinter commentary={commentary} title={COMMENTARY_TITLE} noLinesWords={noLinesWords} minutes className={TALL_PLATE} />

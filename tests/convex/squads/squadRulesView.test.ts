@@ -10,7 +10,7 @@ import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
 // row only with a club maximum, an area row only for an area with a minimum, and a player who
 // plays two areas named once, in whichever minimum helps (Craig, 6 Nov 2026; spec/03).
 
-const player = (code: number, club: LimitPlayer["club"], ...positions: Position[]): LimitPlayer => ({ code, club, positions });
+const player = (code: number, club: LimitPlayer["club"], ...positions: Position[]): LimitPlayer => ({ playerId: code, club, positions });
 const KEEPER = player(1, ARSENAL, "GK");
 const WING_BACK = player(2, ARSENAL, "WB");
 const CENTRE_MID = player(3, CHELSEA, "CM");

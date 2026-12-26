@@ -34,7 +34,7 @@ export const offerForLink = (teamId: Id<"teams">, playerId: number) => ({
 });
 
 /** The search as the address holds it: a counter names an offer by its id, a team by its id and a
- *  player by his code; any other is dropped. */
+ *  player by his id; any other is dropped. */
 export function newOfferSearchOf({ counter, team, player }: Record<string, unknown>): NewOfferSearch {
   return { counter: idOf<"tradeOffers">(counter), team: idOf<"teams">(team), player: wholeNumber(player) };
 }

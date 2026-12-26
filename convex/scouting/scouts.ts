@@ -7,7 +7,7 @@ import { CLAUDE_RETRY_MS, CLAUDE_TRIES_MOST } from "../outbound/claude";
 import { scoutState } from "../schema";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { memberOf, ownTeam, playerOrRefuse, refuse } from "../shared/leagueAccess";
-import { hasLeft, playerByCode, unheldPlayerWords } from "../football/clubs/players";
+import { hasLeft, playerById, unheldPlayerWords } from "../football/clubs/players";
 import { DAY_MS } from "../shared/time";
 import { scoutRefusals } from "./scoutWords";
 
@@ -66,7 +66,7 @@ export async function scoutedThisSeason(ctx: QueryCtx, teamId: Id<"teams">, seas
   return new Set(rows.filter(isReported).map((row) => row.playerId));
 }
 
-const nameOf = async (ctx: QueryCtx, playerId: number) => (await playerByCode(ctx, playerId))?.name ?? unheldPlayerWords(playerId);
+const nameOf = async (ctx: QueryCtx, playerId: number) => (await playerById(ctx, playerId))?.name ?? unheldPlayerWords(playerId);
 
 /** Sends one of the caller's scouts to the player. Refused when every scout is out, when one is
  *  already on him, and for a player who has left the Premier League. */

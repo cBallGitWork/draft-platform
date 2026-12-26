@@ -22,15 +22,15 @@ const TEAMS = MOST_TEAMS;
 const CLAIMS = 30;
 const SQUAD_SIZE = 15;
 const POOL = 60;
-const CLUBS: Club[] = Array.from({ length: 10 }, (_, index) => ({ code: 500 + index, name: `Club ${index}`, shortName: `C${index}` }));
+const CLUBS: Club[] = Array.from({ length: 10 }, (_, index) => ({ clubId: 500 + index, name: `Club ${index}`, shortName: `C${index}` }));
 const player = (code: number, index: number): HeldPlayer => ({
-  code,
+  playerId: code,
   name: `Player ${code}`,
   fullName: `Player ${code}`,
-  clubId: CLUBS[index % CLUBS.length].code,
+  clubId: CLUBS[index % CLUBS.length].clubId,
   positions: [index === 0 ? "GK" : "CM"],
 });
-const squadCodes = (team: number) => Array.from({ length: SQUAD_SIZE }, (_, index) => 20_000 + team * 100 + index);
+const squadIds = (team: number) => Array.from({ length: SQUAD_SIZE }, (_, index) => 20_000 + team * 100 + index);
 const poolCodes = Array.from({ length: POOL }, (_, index) => 30_000 + index);
 
 test(`a run of ${TEAMS} teams with ${CLAIMS} claims each tries every claim and lands`, ROWS_TO_THE_CAP, async () => {
@@ -48,14 +48,14 @@ test(`a run of ${TEAMS} teams with ${CLAIMS} claims each tries every claim and l
     await insertClubs(ctx, CLUBS);
     await insertPlayers(ctx, poolCodes.map(player));
     for (const [team, teamId] of teams.entries()) {
-      const codes = squadCodes(team);
+      const codes = squadIds(team);
       await insertPlayers(ctx, codes.map(player));
       for (const playerId of codes) await ctx.db.insert("squadPlayers", { leagueId, teamId, playerId });
       // Each team wants a run of the pool, overlapping its neighbours', every other claim with a drop.
       for (let rank = 0; rank < CLAIMS; rank++) {
         const playerId = poolCodes[(team * 4 + rank) % POOL];
-        const dropCode = rank % 2 === 0 ? null : codes[1 + (rank % (SQUAD_SIZE - 1))];
-        await ctx.db.insert("waiverClaims", { leagueId, teamId, playerId, dropCode, rank, by: emails[team] });
+        const dropPlayerId = rank % 2 === 0 ? null : codes[1 + (rank % (SQUAD_SIZE - 1))];
+        await ctx.db.insert("waiverClaims", { leagueId, teamId, playerId, dropPlayerId, rank, by: emails[team] });
       }
     }
     for (const playerId of poolCodes) await ctx.db.insert("waiverPlayers", { leagueId, playerId, claimableFrom: Date.now() });
@@ -67,8 +67,8 @@ test(`a run of ${TEAMS} teams with ${CLAIMS} claims each tries every claim and l
     for (const [team, fromTeamId] of teams.entries()) {
       for (let each = 0; each < OFFERS_PER_TEAM_MOST; each++) {
         const to = (team + 1) % TEAMS;
-        const gives = [squadCodes(team)[each === 0 ? 2 : 0]];
-        await ctx.db.insert("tradeOffers", { leagueId, fromTeamId, toTeamId: teams[to], gives, gets: [squadCodes(to)[0]], by: emails[team], madeAt: Date.now() });
+        const gives = [squadIds(team)[each === 0 ? 2 : 0]];
+        await ctx.db.insert("tradeOffers", { leagueId, fromTeamId, toTeamId: teams[to], gives, gets: [squadIds(to)[0]], by: emails[team], madeAt: Date.now() });
       }
     }
   });

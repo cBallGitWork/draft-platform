@@ -208,7 +208,7 @@ export const matchStatsTables = {
   /** A match the admin, or the feed (#2164), marked abandoned (#904; spec/05 S05.6, S05.7, S05.46), or
    *  the feed called awarded (S05.70): it counts as never played, so its records are gone and the
    *  feeds' reads of it write none, until he takes the mark back, which deletes the row. `by` is his
-   *  email, absent on the feed's. `teamSheet` is the codes of the men whose
+   *  email, absent on the feed's. `teamSheet` is the ids of the men whose
    *  records the mark deleted, so taking it back writes to the leagues the mark wrote to (S05.56);
    *  absent on a row marked before it was kept. Written only by convex/match/abandonedMatches.ts. */
   abandonedMatches: defineTable({ fixtureId: v.number(), by: v.optional(v.string()), at: v.number(), teamSheet: v.optional(v.array(v.number())) }).index(

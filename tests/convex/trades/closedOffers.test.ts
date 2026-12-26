@@ -44,12 +44,12 @@ describe("closed offers", () => {
       fromTeamName: teamNumbered(1),
       toTeamId: w.bobsTeam,
       toTeamName: teamNumbered(2),
-      gives: [expect.objectContaining({ code: ANNS_FIRST_DROP })],
-      gets: [expect.objectContaining({ code: SAKA })],
+      gives: [expect.objectContaining({ playerId: ANNS_FIRST_DROP })],
+      gets: [expect.objectContaining({ playerId: SAKA })],
       picks: null,
       closedAt: expect.any(Number),
     });
-    expect(closed[0]).toMatchObject({ fromTeamId: w.bobsTeam, gives: [expect.objectContaining({ code: SAKA })] });
+    expect(closed[0]).toMatchObject({ fromTeamId: w.bobsTeam, gives: [expect.objectContaining({ playerId: SAKA })] });
     expect(await closedFor(BOB)).toEqual(closed);
     expect(await closedFor(CAT)).toEqual([]);
   });
@@ -81,7 +81,7 @@ describe("closed offers", () => {
     await w.offer(CAT, w.bobsTeam, [RICE], [SAKA]);
     await holdPlayers(w.t, FREE);
     await w.onWaivers(FREE);
-    for (const [index, dropCode] of both.entries()) await w.claim(ANN, FREE[index], dropCode);
+    for (const [index, dropPlayerId] of both.entries()) await w.claim(ANN, FREE[index], dropPlayerId);
     await w.runWaivers();
 
     const closed = (await w.lettersTo(BOB)).filter(({ subject }) => subject.endsWith("is closed")).map(({ body }) => body);

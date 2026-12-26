@@ -140,10 +140,10 @@ export const warnLeagueSoon = internalMutation({
 
 /** `warnOfAdminRemoval`, for `removePosition` to run before it saves the removal. */
 export const warnOfAdminRemovalNow = internalMutation({
-  args: { code: v.number(), position: positionArg },
+  args: { playerId: v.number(), position: positionArg },
   returns: v.null(),
-  handler: async (ctx, { code, position }) => {
-    await warnOfAdminRemoval(ctx, code, position);
+  handler: async (ctx, { playerId, position }) => {
+    await warnOfAdminRemoval(ctx, playerId, position);
     return null;
   },
 });

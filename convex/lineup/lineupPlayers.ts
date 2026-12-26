@@ -28,7 +28,7 @@ export async function lineupPlayersIn(
   return { positions: await ofEach(codes, positionsOf), mode: lineupModeOf(rules, await ofEach(codes, lineOf)) };
 }
 
-/** What `read` gives of each player, by his code. */
+/** What `read` gives of each player, by his id. */
 async function ofEach<Held>(codes: readonly PlayerId[], read: (code: PlayerId) => Promise<Held>): Promise<Map<PlayerId, Held>> {
   return new Map(await Promise.all(codes.map(async (code) => [code, await read(code)] as const)));
 }

@@ -77,7 +77,7 @@ async function leagueWith(managers: readonly string[], players: readonly HeldPla
 const squadsOf = async (t: TestConvex, leagueId: Id<"leagues">) =>
   (await (await actingAs(t, COMMISSIONER)).query(api.squads.squads.squads, { leagueId })).map(({ teamId, players, warnings }) => ({
     teamId,
-    codes: players.map(({ code }) => code),
+    codes: players.map(({ playerId }) => playerId),
     warnings,
   }));
 
@@ -90,14 +90,14 @@ describe.each([1, 2, 3, 4, 5, 6])("a draft under the rules seed %i draws", (seed
     const managers = MANAGERS.slice(0, teamCount);
     const { t, leagueId, teams, read, start, pick } = await leagueWith(managers, players, squad);
     const managerOf = new Map(teams.map((teamId, index) => [teamId, managers[index]]));
-    const nameOf = new Map(players.map(({ code, name }) => [code, name]));
+    const nameOf = new Map(players.map(({ playerId, name }) => [playerId, name]));
     await start();
 
     const drafted = new Set<number>();
     for (let draft = await read(); draft.status === "live"; draft = await read()) {
       const email = managerOf.get(draft.onTheClock.teamId)!;
-      const greyed = new Set((await (await actingAs(t, COMMISSIONER)).query(api.draft.draftPlayers.greyedOnTheClock, { leagueId })).map(({ code }) => code));
-      const undrafted = players.map(({ code }) => code).filter((code) => !drafted.has(code));
+      const greyed = new Set((await (await actingAs(t, COMMISSIONER)).query(api.draft.draftPlayers.greyedOnTheClock, { leagueId })).map(({ playerId }) => playerId));
+      const undrafted = players.map(({ playerId }) => playerId).filter((code) => !drafted.has(code));
       const refused = undrafted.filter((code) => greyed.has(code));
       if (refused.length > 0) {
         const code = random.oneOf(refused);

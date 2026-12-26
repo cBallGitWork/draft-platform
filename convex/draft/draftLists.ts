@@ -7,7 +7,7 @@ import { playerPositionsNow } from "../positions/playerPositions";
 import { leaguePosition } from "../schema";
 import { listedPlayers, ownListPlayer, shortlistOf } from "../scouting/shortlist";
 import { memberOf, ownTeam, playerOrRefuse, refuse, teamIn } from "../shared/leagueAccess";
-import { hasLeft, heldPlayerByCode } from "../football/clubs/players";
+import { hasLeft, heldPlayerById } from "../football/clubs/players";
 import { placeOf } from "../squads/squadPlace";
 import { DRAFT_LIST_MOST } from "./draftLimits";
 import { withAPosition } from "./undrafted";
@@ -87,7 +87,7 @@ export const mine = query({
     const positionsOf = await leaguePositionsNow(ctx, leagueId, lookup);
     const withPositions = async (codes: readonly number[]) => {
       const shown = await withAPosition(await listedPlayers(ctx, leagueId, codes), positioned);
-      return Promise.all(shown.map(async (player) => ({ ...player, position: cardOpensAt(await positionsOf(player.code)) })));
+      return Promise.all(shown.map(async (player) => ({ ...player, position: cardOpensAt(await positionsOf(player.playerId)) })));
     };
     const doNotDraft = await withPositions(lists.doNotDraft);
     return {
@@ -118,9 +118,9 @@ export const add = mutation({
 /** Refuses `player` for a queue when he is already on a team in the league: a drafted player never
  *  goes in by hand (S04.26; Craig, 4 Nov 2026, on #1137); nor does one with no position yet (S04.34). */
 async function refuseForQueue(ctx: QueryCtx, leagueId: Id<"leagues">, player: Doc<"players">): Promise<void> {
-  const place = await placeOf(ctx, leagueId, player.code);
+  const place = await placeOf(ctx, leagueId, player.playerId);
   if (place !== null) refuse(draftListRefusals.taken(player.name, (await teamIn(ctx, leagueId, place.teamId)).name));
-  if (!(await (await positionedIn(ctx, leagueId))(player.code))) refuse(draftListRefusals.noPosition(player.name));
+  if (!(await (await positionedIn(ctx, leagueId))(player.playerId))) refuse(draftListRefusals.noPosition(player.name));
 }
 
 /** Puts `codes` at the bottom of the team's `list`, in their order, taking each off the other list;
@@ -146,7 +146,7 @@ async function shortlistedToQueue(ctx: QueryCtx, team: Doc<"teams">): Promise<Do
   const players = await Promise.all(
     (await shortlistOf(ctx, team._id)).map(async ({ playerId }) =>
       (await placeOf(ctx, team.leagueId, playerId)) === null
-        ? [await heldPlayerByCode(ctx, playerId, `Shortlisted player ${playerId} isn't held`)]
+        ? [await heldPlayerById(ctx, playerId, `Shortlisted player ${playerId} isn't held`)]
         : [],
     ),
   );
@@ -183,7 +183,7 @@ export const addShortlist = mutation({
   handler: async (ctx, { leagueId }) => {
     const team = await ownTeam(ctx, leagueId);
     const queued = new Set((await heldListsOf(ctx, team._id)).queue);
-    const adding = (await shortlistedToQueue(ctx, team)).map(({ code }) => code).filter((code) => !queued.has(code));
+    const adding = (await shortlistedToQueue(ctx, team)).map(({ playerId }) => playerId).filter((code) => !queued.has(code));
     const fitting = adding.slice(0, Math.max(0, DRAFT_LIST_MOST - queued.size));
     await putOn(ctx, team, "queue", fitting);
     return { added: fitting.length, leftOut: adding.length - fitting.length };
@@ -217,13 +217,13 @@ export const move = mutation({
       return refuse(draftListRefusals.notQueued(player.name));
     }
     const positioned = await positionedIn(ctx, leagueId);
-    const seen = await withAPosition(lists.queue.map((code) => ({ code })), positioned);
+    const seen = await withAPosition(lists.queue.map((code) => ({ playerId: code })), positioned);
     const count = seen.length;
     if (!Number.isInteger(place) || place < 1 || place > count) refuse(draftListRefusals.noPlace(count));
     const rest = lists.queue.filter((code) => code !== playerId);
     // Right after the player he sees above that place, or at the top.
-    const above = seen.filter(({ code }) => code !== playerId)[place - 2];
-    const index = above === undefined ? 0 : rest.indexOf(above.code) + 1;
+    const above = seen.filter(({ playerId: code }) => code !== playerId)[place - 2];
+    const index = above === undefined ? 0 : rest.indexOf(above.playerId) + 1;
     await ctx.db.patch("draftLists", lists._id, { queue: [...rest.slice(0, index), playerId, ...rest.slice(index)] });
     return null;
   },

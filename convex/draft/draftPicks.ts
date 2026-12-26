@@ -94,12 +94,12 @@ type Placed = { auto?: true; timeout?: Doc<"draftPicks">["timeout"]; pausedAt?: 
 async function placePick(ctx: MutationCtx, league: Doc<"leagues">, turn: Turn, team: Doc<"teams">, player: Doc<"players">, by: string, { auto, timeout, pausedAt, own }: Placed = {}): Promise<void> {
   const leagueId = league._id;
   const now = Date.now();
-  const positions = await (await positionsNow(ctx, leagueId))(player.code);
-  await ctx.db.insert("draftPicks", { leagueId, pick: turn.pick, teamId: team._id, playerId: player.code, at: now, positions, ...(auto && { auto }), ...(timeout && { timeout }), ...(own && { own }) });
-  await ctx.db.insert("squadPlayers", { leagueId, teamId: team._id, playerId: player.code });
-  await knownOnJoining(ctx, leagueId, team._id, player.code);
-  await offWaivers(ctx, leagueId, player.code);
-  await fileEvent(ctx, leagueId, by, { kind: "playerDrafted", playerId: player.code, playerName: player.name, teamId: team._id, teamName: team.name });
+  const positions = await (await positionsNow(ctx, leagueId))(player.playerId);
+  await ctx.db.insert("draftPicks", { leagueId, pick: turn.pick, teamId: team._id, playerId: player.playerId, at: now, positions, ...(auto && { auto }), ...(timeout && { timeout }), ...(own && { own }) });
+  await ctx.db.insert("squadPlayers", { leagueId, teamId: team._id, playerId: player.playerId });
+  await knownOnJoining(ctx, leagueId, team._id, player.playerId);
+  await offWaivers(ctx, leagueId, player.playerId);
+  await fileEvent(ctx, leagueId, by, { kind: "playerDrafted", playerId: player.playerId, playerName: player.name, teamId: team._id, teamName: team.name });
   await pickFirstLineupAgain(ctx, leagueId, team._id);
   const gap = auto && isTestManager(team.managerEmail) ? 0 : PICK_GAP_MS;
   const next = await startClock(ctx, leagueId, turn.pick, now + gap, await pickSecondsNow(ctx, leagueId), { pausedAt, ...(own && { upNext: true as const }) });
@@ -169,7 +169,7 @@ async function legalPick(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"dra
   const player = await pickable(ctx, leagueId, playerId);
   const lookup = await playerPositionsNow(ctx, leagueId);
   const positioned = await positionedIn(ctx, leagueId, lookup);
-  if (!(await positioned(player.code))) refuse(pickRefusals.noPosition(player.name));
+  if (!(await positioned(player.playerId))) refuse(pickRefusals.noPosition(player.name));
   const whyNot = await whyNotForTurn(ctx, leagueId, draft, started, turn, await pickableIn(ctx, leagueId, positioned), lookup.minimumAreasOf);
   const why = await whyNot(player);
   if (why !== null) refuse(why === "othersShort" ? pickRefusals.leavesOthersShort(player.name) : pickRefusals.breaksSquadRules(player.name));
@@ -214,10 +214,10 @@ async function autoPickFor(ctx: QueryCtx, leagueId: Id<"leagues">, draft: Doc<"d
   const order = autoPickOrder(
     players,
     await heldListsOf(ctx, turn.team),
-    (await draftRanking(ctx))?.players.map(({ code }) => code) ?? [],
+    (await draftRanking(ctx))?.players.map(({ playerId }) => playerId) ?? [],
     await lastSeasonPoints(ctx, positionsOf, await cardLinesIn(ctx, leagueId, lookup)),
   );
-  const byCode = new Map(players.map((player) => [player.code, player]));
+  const byCode = new Map(players.map((player) => [player.playerId, player]));
   for (const code of order) {
     const player = byCode.get(code)!;
     if ((await whyNot(player)) === null) return player;

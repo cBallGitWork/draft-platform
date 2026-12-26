@@ -57,7 +57,7 @@ import { squadWithWarnings } from "../../support/src/squads.harness";
 const headOf = async (card: PlayerCard = SAKA) => within(await screen.findByRole("region", { name: card.fullName }));
 
 /** His row on Scouting's list. */
-const listed = ({ code, name, fullName, club, positions, ownerTeamName }: PlayerCard): ListedPlayer => ({ code, name, fullName, club, positions, ownerTeamName, onWaivers: null, positioned: true, seasonPoints: null, points: null, figures: NO_FIGURES, stat: null });
+const listed = ({ playerId, name, fullName, club, positions, ownerTeamName }: PlayerCard): ListedPlayer => ({ playerId, name, fullName, club, positions, ownerTeamName, onWaivers: null, positioned: true, seasonPoints: null, points: null, figures: NO_FIGURES, stat: null });
 
 describe("reaching it", () => {
   it("a player's name on Scouting opens his card, and Back returns to Scouting", async () => {
@@ -66,8 +66,8 @@ describe("reaching it", () => {
     await userEvent.click(await screen.findByRole("link", { name: "Saka" }));
 
     expect(await screen.findByRole("heading", { level: 1, name: SAKA.fullName })).toBeTruthy();
-    expect(app.path()).toBe(playerCardPath(league.leagueId, SAKA.code));
-    expect(app.playerCard.usePlayerCard.mock.lastCall!.slice(0, 2)).toEqual([league.leagueId, SAKA.code]);
+    expect(app.path()).toBe(playerCardPath(league.leagueId, SAKA.playerId));
+    expect(app.playerCard.usePlayerCard.mock.lastCall!.slice(0, 2)).toEqual([league.leagueId, SAKA.playerId]);
 
     await userEvent.click(screen.getByRole("button", { name: backWords }));
     expect(app.path()).toBe(SCOUTING_PATH);
@@ -76,7 +76,7 @@ describe("reaching it", () => {
   it("a player's name on the squads page opens his card, and Back returns there", async () => {
     const squads = COMMISSIONER_SQUADS_PATH;
     const app = openApp(squads, managerIn(commissioned), {
-      squads: { squads: [squadWithWarnings("team-1", "Team 1", [{ code: SAKA.code, name: "Saka", clubShortName: "ARS", gone: false }])] },
+      squads: { squads: [squadWithWarnings("team-1", "Team 1", [{ playerId: SAKA.playerId, name: "Saka", clubShortName: "ARS", gone: false }])] },
       playerCard: HELD,
     });
     await userEvent.click(await screen.findByRole("button", { name: "Saka ARS" }));
@@ -94,13 +94,13 @@ describe("reaching it", () => {
   });
 
   it("someone not in the league is sent to their leagues", async () => {
-    const app = openApp(playerCardPath(league.leagueId, SAKA.code), managerIn(miniBeta), { playerCard: HELD });
+    const app = openApp(playerCardPath(league.leagueId, SAKA.playerId), managerIn(miniBeta), { playerCard: HELD });
     await screen.findByRole("heading", { level: 1 });
     expect(app.path()).toBe(LEAGUES_PATH);
   });
 
   it("an address whose code isn't a number goes to Scouting", async () => {
-    const app = openApp(playerCardPath(league.leagueId, SAKA.code).replace(String(SAKA.code), "saka"), manager, { playerCard: HELD });
+    const app = openApp(playerCardPath(league.leagueId, SAKA.playerId).replace(String(SAKA.playerId), "saka"), manager, { playerCard: HELD });
     await screen.findByRole("heading", { level: 1 });
     expect(app.path()).toBe(SCOUTING_PATH);
   });
@@ -111,7 +111,7 @@ describe("reaching it", () => {
   });
 
   it("says so when no player has the code", async () => {
-    openCard({ ...SAKA, code: 999 });
+    openCard({ ...SAKA, playerId: 999 });
     expect(await screen.findByText(noSuchPlayerWords)).toBeTruthy();
   });
 });
@@ -122,7 +122,7 @@ describe("the card", () => {
     const head = await headOf();
 
     const club = head.getByRole("link", { name: ARSENAL.name }); // His club's page; the mark before it isn't a link (S18.6).
-    expect([club.getAttribute("href"), club.parentElement!.querySelector('[data-club-mark="drawn"]') !== null]).toEqual([`${clubPath(ARSENAL.code)}?league=${league.leagueId}`, true]);
+    expect([club.getAttribute("href"), club.parentElement!.querySelector('[data-club-mark="drawn"]') !== null]).toEqual([`${clubPath(ARSENAL.clubId)}?league=${league.leagueId}`, true]);
     expect(head.getByTitle("Winger").textContent).toBe("W");
     expect(head.getByTitle("Attacking midfielder").textContent).toBe("AM");
     expect(head.getByText("Saka Potatoes")).toBeTruthy();
@@ -211,11 +211,11 @@ describe("the card's head (#1027)", () => {
     const app = openCard();
     await userEvent.click((await headOf()).getByRole("link", { name: offerTradeWords }));
     expect(app.path()).toBe(TRADES_NEW_PATH);
-    expect(Object.fromEntries(new URLSearchParams(app.search()))).toEqual({ team: SAKA_POTATOES, player: String(SAKA.code) });
+    expect(Object.fromEntries(new URLSearchParams(app.search()))).toEqual({ team: SAKA_POTATOES, player: String(SAKA.playerId) });
   });
 
   it("a free agent offers Pick up in place of a trade", async () => {
-    openCard(RICE, { ...HELD, actions: new Map([[RICE.code, { kind: "pickUp", squad: [], full: false }]]) });
+    openCard(RICE, { ...HELD, actions: new Map([[RICE.playerId, { kind: "pickUp", squad: [], full: false }]]) });
     const head = await headOf(RICE);
     expect(head.getAllByRole("button").map((button) => button.textContent)).toEqual([backWords, addToShortlistWords, `${sendScoutWords} ${freeScoutsWords(3, 3)}`, pickUpWords]);
     expect(head.queryByRole("link", { name: offerTradeWords })).toBeNull();
@@ -225,13 +225,13 @@ describe("the card's head (#1027)", () => {
     const app = openCard(SAKA, {
       ...HELD,
       ranks: new Map([
-        [`${SAKA.code} CAM`, { place: 4, of: 38 }],
-        [`${SAKA.code} W`, { place: null, of: 52 }],
+        [`${SAKA.playerId} CAM`, { place: 4, of: 38 }],
+        [`${SAKA.playerId} W`, { place: null, of: 52 }],
       ]),
     });
     const head = await headOf();
     expect(head.getByText("Rank at AM").nextElementSibling!.textContent).toBe("4th of 38");
-    expect(app.playerCard.usePositionRank.mock.lastCall).toEqual([league.leagueId, SAKA.code, "CAM"]);
+    expect(app.playerCard.usePositionRank.mock.lastCall).toEqual([league.leagueId, SAKA.playerId, "CAM"]);
 
     await userEvent.click(within(screen.getByRole("region", { name: SEASON_TITLE })).getByRole("radio", { name: "W" }));
     expect(head.getByText(rankLabel("W")).nextElementSibling!.textContent).toBe(noFigureWords);
@@ -246,7 +246,7 @@ describe("the card's head (#1027)", () => {
   });
 
   it("the manager's own player offers Drop alone", async () => {
-    openCard(SAKA, { ...HELD, actions: new Map([[SAKA.code, { kind: "drop" }]]) });
+    openCard(SAKA, { ...HELD, actions: new Map([[SAKA.playerId, { kind: "drop" }]]) });
     const head = await headOf();
     expect(head.getAllByRole("button").map((button) => button.textContent)).toEqual([backWords, dropWords]);
   });
@@ -284,7 +284,7 @@ describe("the card's head (#1027)", () => {
   it("S12.7: with no photo, his portrait is his club's shirt as the site draws it, in its colours", async () => {
     openCard();
     const shirt = (await headOf()).getByRole("img", { name: clubNumberLabel(7) }).querySelector<SVGPathElement>("svg path")!;
-    expect([shirt.style.fill, screen.getByRole("region", { name: SAKA.fullName }).querySelector("img")]).toEqual([styledColour(CLUB_COLOURS[ARSENAL.code].primary), null]);
+    expect([shirt.style.fill, screen.getByRole("region", { name: SAKA.fullName }).querySelector("img")]).toEqual([styledColour(CLUB_COLOURS[ARSENAL.clubId].primary), null]);
   });
 
   it("keeps a news note and the club captain hint (S17.7) in their places as placeholders", async () => {

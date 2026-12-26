@@ -45,79 +45,79 @@ const ofPlayer = async (playerId: number, email = ANN) =>
 // Each shown test's players are in Ann's squad, so shown to her.
 
 test("a player's stars for each role in each area he plays", async () => {
-  await inAnnsSquad(SCORER.code, NEWCOMER.code);
-  expect(await ofPlayer(SCORER.code)).toEqual(everyStrikerRole(5));
-  expect(await ofPlayer(NEWCOMER.code)).toEqual(everyStrikerRole(UNSURE));
+  await inAnnsSquad(SCORER.playerId, NEWCOMER.playerId);
+  expect(await ofPlayer(SCORER.playerId)).toEqual(everyStrikerRole(5));
+  expect(await ofPlayer(NEWCOMER.playerId)).toEqual(everyStrikerRole(UNSURE));
 });
 
 test("one with no counted match shows “—” for every role his positions play", async () => {
-  await inAnnsSquad(UNUSED.code);
-  expect(await ofPlayer(UNUSED.code)).toEqual(everyStrikerRole(NO_DATA));
+  await inAnnsSquad(UNUSED.playerId);
+  expect(await ofPlayer(UNUSED.playerId)).toEqual(everyStrikerRole(NO_DATA));
 });
 
 test("the stars lookup gives an asked player's stars and throws for one it was not asked for (#1732)", async () => {
   await t.run(async (ctx) => {
-    const starsOf = await starsLookup(ctx, [SCORER.code]);
-    expect(starsOf(SCORER.code)).toEqual(everyStrikerRole(5));
-    expect(() => starsOf(STEADY.code)).toThrow(starsLookupErrors.notAsked(STEADY.code));
+    const starsOf = await starsLookup(ctx, [SCORER.playerId]);
+    expect(starsOf(SCORER.playerId)).toEqual(everyStrikerRole(5));
+    expect(() => starsOf(STEADY.playerId)).toThrow(starsLookupErrors.notAsked(STEADY.playerId));
   });
 });
 
 test("a league that shows no stars reads none, so the auto team and a first lineup drop each man on the slot's first role (#1582)", async () => {
   await t.run(async (ctx) => {
-    expect((await starsLookupIn(ctx, [SCORER.code], { showsStars: true }))(SCORER.code)).toEqual(everyStrikerRole(5));
-    expect((await starsLookupIn(ctx, [SCORER.code], { showsStars: false }))(SCORER.code)).toEqual([]);
+    expect((await starsLookupIn(ctx, [SCORER.playerId], { showsStars: true }))(SCORER.playerId)).toEqual(everyStrikerRole(5));
+    expect((await starsLookupIn(ctx, [SCORER.playerId], { showsStars: false }))(SCORER.playerId)).toEqual([]);
   });
 });
 
 describe("who is shown whose stars (spec/19, Role stars)", () => {
   test("hidden for a player neither in his squad nor scouted, another team's or a free agent", async () => {
-    await inAnnsSquad(STEADY.code);
-    expect(await ofPlayer(SCORER.code)).toBeNull();
-    expect(await ofPlayer(STEADY.code)).toEqual(everyStrikerRole(3.5));
+    await inAnnsSquad(STEADY.playerId);
+    expect(await ofPlayer(SCORER.playerId)).toBeNull();
+    expect(await ofPlayer(STEADY.playerId)).toEqual(everyStrikerRole(3.5));
   });
 
   test("hidden, then shown once his scout's report is in, for him alone", async () => {
-    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerId: SCORER.code });
-    expect(await ofPlayer(SCORER.code)).toBeNull();
+    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerId: SCORER.playerId });
+    expect(await ofPlayer(SCORER.playerId)).toBeNull();
     await elapse(t, SCOUT_TRIP_MS);
-    expect(await ofPlayer(SCORER.code)).toEqual(everyStrikerRole(5));
-    expect(await ofPlayer(SCORER.code, BOB)).toBeNull();
+    expect(await ofPlayer(SCORER.playerId)).toEqual(everyStrikerRole(5));
+    expect(await ofPlayer(SCORER.playerId, BOB)).toBeNull();
   });
 
   test("a player his team let go this season stays shown", async () => {
     const commissioner = await actingAs(t, COMMISSIONER);
-    await commissioner.mutation(api.squads.squads.assign, { leagueId, playerId: BLANK.code, teamId: annsTeam });
-    await commissioner.mutation(api.squads.squads.release, { leagueId, playerId: BLANK.code });
-    expect(await ofPlayer(BLANK.code)).toEqual(everyStrikerRole(2.5));
+    await commissioner.mutation(api.squads.squads.assign, { leagueId, playerId: BLANK.playerId, teamId: annsTeam });
+    await commissioner.mutation(api.squads.squads.release, { leagueId, playerId: BLANK.playerId });
+    expect(await ofPlayer(BLANK.playerId)).toEqual(everyStrikerRole(2.5));
   });
 
   test("a scouted player is hidden again once a new season starts", async () => {
-    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerId: SCORER.code });
+    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerId: SCORER.playerId });
     await elapse(t, SCOUT_TRIP_MS);
     await holdSeason(seasonStartYear(Date.now()) + 1);
-    expect(await ofPlayer(SCORER.code)).toBeNull();
+    expect(await ofPlayer(SCORER.playerId)).toBeNull();
   });
 
   test("the season is the one the server holds, so a clock already in the next one changes nothing (#2046)", async () => {
-    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerId: SCORER.code });
+    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerId: SCORER.playerId });
     await elapse(t, SCOUT_TRIP_MS);
     vi.setSystemTime(Date.UTC(seasonStartYear(Date.now()) + 1, JULY, 1));
-    expect(await ofPlayer(SCORER.code)).toEqual(everyStrikerRole(5));
+    expect(await ofPlayer(SCORER.playerId)).toEqual(everyStrikerRole(5));
   });
 
   test("with no season held yet, only his squad's are shown", async () => {
     await t.run(async (ctx) => {
       for (const { _id } of await ctx.db.query("rounds").collect()) await ctx.db.delete("rounds", _id);
     });
-    await inAnnsSquad(STEADY.code);
-    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerId: SCORER.code });
+    await inAnnsSquad(STEADY.playerId);
+    await (await actingAs(t, ANN)).mutation(api.scouting.scouts.send, { leagueId, playerId: SCORER.playerId });
     await elapse(t, SCOUT_TRIP_MS);
-    expect(await ofPlayer(SCORER.code)).toBeNull();
-    expect(await ofPlayer(STEADY.code)).toEqual(everyStrikerRole(3.5));
+    expect(await ofPlayer(SCORER.playerId)).toBeNull();
+    expect(await ofPlayer(STEADY.playerId)).toEqual(everyStrikerRole(3.5));
   });
 
   test("a commissioner who runs no team is shown none", async () => {
-    expect(await ofPlayer(SCORER.code, COMMISSIONER)).toBeNull();
+    expect(await ofPlayer(SCORER.playerId, COMMISSIONER)).toBeNull();
   });
 });

@@ -10,17 +10,17 @@ import { SM_REAL, sportmonksRealLiveRead, sportmonksRealSeason } from "../../../
 test("a real season read maps to the seam: clubs, each squad's men by Sportmonks' id, rounds as gameweeks and matches under them", () => {
   const football = mapSportmonks(sportmonksRealSeason());
 
-  expect(football.clubs.map(({ code, name, shortName }) => ({ code, name, shortName }))).toEqual([
-    { code: SM_REAL.kilmarnock, name: "Kilmarnock", shortName: "KIL" },
-    { code: SM_REAL.celtic, name: "Celtic", shortName: "CEL" },
-    { code: SM_REAL.stMirren, name: "St. Mirren", shortName: "STM" },
+  expect(football.clubs.map(({ clubId, name, shortName }) => ({ clubId, name, shortName }))).toEqual([
+    { clubId: SM_REAL.kilmarnock, name: "Kilmarnock", shortName: "KIL" },
+    { clubId: SM_REAL.celtic, name: "Celtic", shortName: "CEL" },
+    { clubId: SM_REAL.stMirren, name: "St. Mirren", shortName: "STM" },
   ]);
-  expect(football.players.map(({ code, name, fullName, clubId }) => ({ code, name, fullName, clubId }))).toEqual([
-    { code: SM_REAL.owen, name: "Ieuan Owen", fullName: "Ieuan Gwyn Owen", clubId: SM_REAL.kilmarnock },
-    { code: SM_REAL.trusty, name: "Auston Trusty", fullName: "Auston Trusty", clubId: SM_REAL.celtic },
-    { code: SM_REAL.donovan, name: "Colby Donovan", fullName: "Colby Donovan", clubId: SM_REAL.celtic },
+  expect(football.players.map(({ playerId, name, fullName, clubId }) => ({ playerId, name, fullName, clubId }))).toEqual([
+    { playerId: SM_REAL.owen, name: "Ieuan Owen", fullName: "Ieuan Gwyn Owen", clubId: SM_REAL.kilmarnock },
+    { playerId: SM_REAL.trusty, name: "Auston Trusty", fullName: "Auston Trusty", clubId: SM_REAL.celtic },
+    { playerId: SM_REAL.donovan, name: "Colby Donovan", fullName: "Colby Donovan", clubId: SM_REAL.celtic },
     // Sportmonks spells his display name and full name differently: the display name shows.
-    { code: SM_REAL.ramsey, name: "Calvin Ramsay", fullName: "Calvin Ramsey", clubId: SM_REAL.stMirren },
+    { playerId: SM_REAL.ramsey, name: "Calvin Ramsay", fullName: "Calvin Ramsey", clubId: SM_REAL.stMirren },
   ]);
   expect(football.gameweeks).toEqual([
     { season: 2026, number: 13, deadline: Date.parse("2026-11-08T16:00:00Z") },
@@ -28,9 +28,9 @@ test("a real season read maps to the seam: clubs, each squad's men by Sportmonks
     { season: 2026, number: 15, deadline: Date.parse("2026-11-28T15:00:00Z") },
   ]);
   expect(football.fixtures).toEqual([
-    { code: SM_REAL.celticKilmarnock, gameweek: 13, homeClubId: SM_REAL.celtic, awayClubId: SM_REAL.kilmarnock, kickoff: Date.parse("2026-11-08T16:00:00Z") },
-    { code: SM_REAL.celticStMirren, gameweek: 14, homeClubId: SM_REAL.celtic, awayClubId: SM_REAL.stMirren, kickoff: Date.parse("2026-11-21T15:00:00Z") },
-    { code: SM_REAL.stMirrenKilmarnock, gameweek: 15, homeClubId: SM_REAL.stMirren, awayClubId: SM_REAL.kilmarnock, kickoff: Date.parse("2026-11-28T15:00:00Z") },
+    { fixtureId: SM_REAL.celticKilmarnock, gameweek: 13, homeClubId: SM_REAL.celtic, awayClubId: SM_REAL.kilmarnock, kickoff: Date.parse("2026-11-08T16:00:00Z") },
+    { fixtureId: SM_REAL.celticStMirren, gameweek: 14, homeClubId: SM_REAL.celtic, awayClubId: SM_REAL.stMirren, kickoff: Date.parse("2026-11-21T15:00:00Z") },
+    { fixtureId: SM_REAL.stMirrenKilmarnock, gameweek: 15, homeClubId: SM_REAL.stMirren, awayClubId: SM_REAL.kilmarnock, kickoff: Date.parse("2026-11-28T15:00:00Z") },
   ]);
   expect(football.betweenSeasons).toBe(false);
   expect(football.scores).toEqual({
@@ -45,12 +45,12 @@ test("a real season read maps to the seam: clubs, each squad's men by Sportmonks
 
 test("S12.7: each man's photo is held from the real read; Sportmonks' stand-in counts as none, and so does an empty path", () => {
   const payloads = sportmonksRealSeason();
-  const photos = () => mapSportmonks(payloads).players.map(({ code, photo }) => ({ code, photo }));
+  const photos = () => mapSportmonks(payloads).players.map(({ playerId, photo }) => ({ playerId, photo }));
   expect(photos()).toEqual([
-    { code: SM_REAL.owen, photo: undefined },
-    { code: SM_REAL.trusty, photo: "https://cdn.sportmonks.com/images/soccer/players/8/262280.png" },
-    { code: SM_REAL.donovan, photo: "https://cdn.sportmonks.com/images/soccer/players/29/37732189.png" },
-    { code: SM_REAL.ramsey, photo: "https://cdn.sportmonks.com/images/soccer/players/14/37260590.png" },
+    { playerId: SM_REAL.owen, photo: undefined },
+    { playerId: SM_REAL.trusty, photo: "https://cdn.sportmonks.com/images/soccer/players/8/262280.png" },
+    { playerId: SM_REAL.donovan, photo: "https://cdn.sportmonks.com/images/soccer/players/29/37732189.png" },
+    { playerId: SM_REAL.ramsey, photo: "https://cdn.sportmonks.com/images/soccer/players/14/37260590.png" },
   ]);
 
   for (const man of payloads.teams.flatMap((team) => team.players ?? [])) man.player!.image_path = "";
@@ -58,7 +58,7 @@ test("S12.7: each man's photo is held from the real read; Sportmonks' stand-in c
 });
 
 test("S05.68: each man's shirt number is held from the real read of his squad", () => {
-  expect(mapSportmonks(sportmonksRealSeason()).players.map(({ code, clubNumber }) => [code, clubNumber])).toEqual([
+  expect(mapSportmonks(sportmonksRealSeason()).players.map(({ playerId, clubNumber }) => [playerId, clubNumber])).toEqual([
     [SM_REAL.owen, 27],
     [SM_REAL.trusty, 6],
     [SM_REAL.donovan, 51],

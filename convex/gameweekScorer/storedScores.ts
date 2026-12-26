@@ -3,7 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import { GAMEWEEKS_MOST } from "../gameweeks/usedGameweeks";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { datedCodes, sameCodes } from "../football/matches/fixtures";
+import { datedIds, sameIds } from "../football/matches/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import type { TeamGameweekTotal, TeamScores } from "./gameweekScores";
 
@@ -36,7 +36,7 @@ export async function storedFinalScores(ctx: QueryCtx, leagueId: Id<"leagues">):
 
 /** One gameweek's stored rows, which are never none: scores for none when they disagree on its matches. */
 function storedGameweekOf([first, ...rest]: Doc<"finalScores">[]): StoredGameweek {
-  const agree = rest.every((row) => sameCodes(row.fixtureIds, first.fixtureIds));
+  const agree = rest.every((row) => sameIds(row.fixtureIds, first.fixtureIds));
   const scores = new Map<TeamId, TeamGameweekTotal>(
     agree ? [first, ...rest].map(({ teamId, points }) => [teamId, { points, provisional: false }]) : [],
   );
@@ -58,5 +58,5 @@ export async function storedScoresIn(
   );
   if (rows.length === 0) return new Map();
   const held = storedGameweekOf(rows);
-  return sameCodes(held.fixtureIds, datedCodes(fixtures)) ? held.scores : new Map();
+  return sameIds(held.fixtureIds, datedIds(fixtures)) ? held.scores : new Map();
 }

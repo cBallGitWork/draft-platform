@@ -5,7 +5,7 @@ import { matchStatsState } from "../schema";
 import { competitionOnly } from "../shared/competitions";
 import { stillPlaying } from "../football/matches/matchScores";
 import { DAY_MS, HOUR_MS, MINUTE_MS, seasonStartAt, WEEK_MS } from "../shared/time";
-import { CURRENT_FIXTURES_MOST, currentFixtures, fixtureByCode } from "../football/matches/fixtures";
+import { CURRENT_FIXTURES_MOST, currentFixtures, fixtureById } from "../football/matches/fixtures";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { dueMatch, type DueMatch } from "../football/feed/dueMatches";
 import { rescoreEveryLive } from "../shared/liveRescore";
@@ -63,26 +63,26 @@ export const due = internalQuery({
     const candidates = new Map<number, Doc<"fixtures">>();
     for (const fixtureId of [...(await statusesDue(ctx, now, competition)).map((status) => status.fixtureId), ...(await abandonedPlaying(ctx))]) {
       // Only the current season's (#214): a dropped match is passed over.
-      const fixture = await fixtureByCode(ctx, fixtureId, competition);
+      const fixture = await fixtureById(ctx, fixtureId, competition);
       if (fixture !== null && fixture.droppedAt === undefined) candidates.set(fixtureId, fixture);
     }
     // The next run reads from the oldest kickoff here with no status row, or a lookback ago.
     let unseenFrom = now - UNSEEN_LOOKBACK_MS;
     const stored = await storedUnseenFrom(ctx, competition);
     for (const fixture of await currentFixtures(ctx, fullTimeBy, stored, competition)) {
-      if (fixture.kickoff === null || (await statusOf(ctx, fixture.code)) !== null) continue;
+      if (fixture.kickoff === null || (await statusOf(ctx, fixture.fixtureId)) !== null) continue;
       unseenFrom = Math.min(unseenFrom, fixture.kickoff);
-      candidates.set(fixture.code, fixture);
+      candidates.set(fixture.fixtureId, fixture);
     }
     const found: (DueMatch & { kickoff: number; triedAt: number })[] = [];
     const testPlayed = await testGameweeksHeld(ctx);
     for (const match of candidates.values()) {
-      const { code, gameweek, kickoff } = match;
+      const { fixtureId, gameweek, kickoff } = match;
       if (gameweek === null || kickoff === null || kickoff > fullTimeBy || inOneOf(testPlayed, match)) continue;
       // A match marked abandoned counts as never played: nothing is read for it once its score ends (#904).
-      if ((await isAbandoned(ctx, code)) && !(await stillPlaying(ctx, code))) continue;
-      const triedAt = (await triedOf(ctx, code))?.triedAt ?? Number.NEGATIVE_INFINITY;
-      found.push({ fixtureId: code, gameweek, kickoff, triedAt });
+      if ((await isAbandoned(ctx, fixtureId)) && !(await stillPlaying(ctx, fixtureId))) continue;
+      const triedAt = (await triedOf(ctx, fixtureId))?.triedAt ?? Number.NEGATIVE_INFINITY;
+      found.push({ fixtureId, gameweek, kickoff, triedAt });
     }
     const matches = found
       .sort((a, b) => a.triedAt - b.triedAt || a.kickoff - b.kickoff)

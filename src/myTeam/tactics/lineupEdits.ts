@@ -90,9 +90,9 @@ export function withInstruction(draft: EditedLineup, inForce: InstructionPair, s
  *  is now by the server's own rule (lineup.ts `reconciled`), so an edit made before a squad change
  *  never names a player the squad no longer holds and stands as the server would read it. A starter
  *  gone since leaves his slot empty, beside any empty before. */
-export function shownLineup(edited: EditedLineup | null, opening: EditedLineup, squadCodes: readonly number[]): EditedLineup {
+export function shownLineup(edited: EditedLineup | null, opening: EditedLineup, squadIds: readonly number[]): EditedLineup {
   if (edited === null) return opening;
-  const { lineup, vacated } = reconciled(edited, squadCodes);
+  const { lineup, vacated } = reconciled(edited, squadIds);
   return { ...edited, ...lineup, ...vacatedIn([...(edited.vacated ?? []), ...vacated]) };
 }
 

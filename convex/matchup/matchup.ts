@@ -22,7 +22,7 @@ import { matchupTeam } from "./matchupGameweek";
 import { heldMatchup, type HeldGame, type HeldTeamsCommentary, type MatchBreakdown, type MatchupBenchSlot, type MatchupSide, type MatchupSlot, type MatchupStarter } from "./matchupShape";
 import { commentaryReads, readCommentary, type CommentaryReads } from "./readCommentary";
 import { breakdownOf, placeOf, pricedRole, shirtOf, statusOf } from "./slotParts";
-import { findClubByCode } from "../football/clubs/players";
+import { findClubById } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
 import { managerNameOf } from "../shared/displayNames";
@@ -185,7 +185,7 @@ class SideScorer {
     this.reads = commentaryReads(ctx);
     this.name = this.reads.name;
     this.score = this.reads.score;
-    this.club = readOnce((code: number) => findClubByCode(ctx, code));
+    this.club = readOnce((code: number) => findClubById(ctx, code));
   }
 
   async team(team: Doc<"teams">): Promise<MatchupSide> {

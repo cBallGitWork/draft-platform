@@ -143,7 +143,7 @@ test("a slot left by a man who has gone stays empty and the manager's formation 
   await holdSquad(t, leagueId, annsTeam);
   await t.run(async (ctx) => {
     for (const { playerId, area } of starters) {
-      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", playerId)).unique())!;
+      const row = (await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", playerId)).unique())!;
       await ctx.db.patch("playerPositions", row._id, { set: plays[area] });
     }
   });
@@ -165,7 +165,7 @@ test("a slot left by a man who has gone stays empty and the manager's formation 
   const NEW_KEEPER = 500;
   await holdPlayers(t, [NEW_KEEPER]);
   await t.run(async (ctx) => {
-    const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", NEW_KEEPER)).unique())!;
+    const row = (await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", NEW_KEEPER)).unique())!;
     await ctx.db.patch("playerPositions", row._id, { set: ["GK"] });
   });
   await moves.assign(NEW_KEEPER, annsTeam);

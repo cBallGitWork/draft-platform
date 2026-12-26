@@ -3,9 +3,9 @@ import type { Doc } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { turnsInHour } from "../gameweeks/hourAnswers";
 import { inForceAt, setOf, siteScoringByGameweek, siteVersions } from "../scoring/siteVersions";
-import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
+import { fixtureById, heldFixturesSeason } from "../football/matches/fixtures";
 import { managerOf } from "../shared/leagueAccess";
-import { clubsByCode, playerByCode } from "../football/clubs/players";
+import { clubsById, playerById } from "../football/clubs/players";
 import { isWhole, MINUTES_STAT, statValue } from "../stats/matchRecords";
 import { lastPricedSeason } from "../stats/seasonPoints";
 import { playerRecords, seasonRecords } from "../stats/seasonRecords";
@@ -61,8 +61,8 @@ export const forSlot = query({
  *  matches to fill, still to be given the set in force. */
 async function lastMatchesPlayed(ctx: QueryCtx, playerId: number): Promise<{ thisSeason: MatchToPrice[]; past: Omit<MatchToPrice, "set">[] }> {
   const setIn = await siteScoringByGameweek(ctx);
-  const clubs = clubsByCode(ctx);
-  const currentClub = (await playerByCode(ctx, playerId))?.clubId ?? null;
+  const clubs = clubsById(ctx);
+  const currentClub = (await playerById(ctx, playerId))?.clubId ?? null;
   const heldSeason = await heldFixturesSeason(ctx);
   const played = (heldSeason === null ? [] : await seasonRecords(ctx, playerId, heldSeason))
     .filter(({ record }) => record.state !== "provisional" && isWhole(record) && (statValue(record, MINUTES_STAT) ?? 0) > 0)
@@ -86,6 +86,6 @@ async function lastMatchesPlayed(ctx: QueryCtx, playerId: number): Promise<{ thi
 /** His records in a past season he got minutes in, newest first. */
 async function datedRecords(ctx: QueryCtx, playerId: number, season: number): Promise<Doc<"playerMatchStats">[]> {
   const played = (await playerRecords(ctx, playerId, season)).filter((record) => (statValue(record, MINUTES_STAT) ?? 0) > 0);
-  const dated = await Promise.all(played.map(async (record) => ({ record, kickoff: (await fixtureByCode(ctx, record.fixtureId))?.kickoff ?? 0 })));
+  const dated = await Promise.all(played.map(async (record) => ({ record, kickoff: (await fixtureById(ctx, record.fixtureId))?.kickoff ?? 0 })));
   return dated.toSorted((one, other) => other.kickoff - one.kickoff).map(({ record }) => record);
 }

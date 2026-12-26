@@ -702,9 +702,9 @@
       "tableName": "clubs",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_clubId",
           "fields": [
-            "code"
+            "clubId"
           ]
         },
         {
@@ -728,7 +728,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "code": {
+          "clubId": {
             "fieldType": {
               "type": "number"
             },
@@ -783,9 +783,9 @@
       "tableName": "players",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_playerId",
           "fields": [
-            "code"
+            "playerId"
           ]
         },
         {
@@ -831,7 +831,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "code": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -934,9 +934,9 @@
       "tableName": "fixtures",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_fixtureId",
           "fields": [
-            "code"
+            "fixtureId"
           ]
         },
         {
@@ -974,7 +974,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "code": {
+          "fixtureId": {
             "fieldType": {
               "type": "number"
             },
@@ -1261,9 +1261,9 @@
       "tableName": "clubColours",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_clubId",
           "fields": [
-            "code"
+            "clubId"
           ]
         }
       ],
@@ -1303,7 +1303,7 @@
             },
             "optional": false
           },
-          "code": {
+          "clubId": {
             "fieldType": {
               "type": "number"
             },
@@ -1449,9 +1449,9 @@
       "tableName": "playerPositions",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_playerId",
           "fields": [
-            "code"
+            "playerId"
           ]
         }
       ],
@@ -1463,7 +1463,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "code": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -30075,7 +30075,7 @@
               "value": {
                 "type": "object",
                 "value": {
-                  "code": {
+                  "playerId": {
                     "fieldType": {
                       "type": "number"
                     },
@@ -30731,9 +30731,9 @@
       "tableName": "availabilitySettings",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_playerId",
           "fields": [
-            "code"
+            "playerId"
           ]
         }
       ],
@@ -30745,7 +30745,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "code": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },
@@ -30871,7 +30871,7 @@
             },
             "optional": false
           },
-          "dropCode": {
+          "dropPlayerId": {
             "fieldType": {
               "type": "union",
               "value": [
@@ -31163,9 +31163,9 @@
       "tableName": "scoutingPlayers",
       "indexes": [
         {
-          "indexDescriptor": "by_code",
+          "indexDescriptor": "by_playerId",
           "fields": [
-            "code"
+            "playerId"
           ]
         },
         {
@@ -31184,7 +31184,7 @@
       "documentType": {
         "type": "object",
         "value": {
-          "code": {
+          "playerId": {
             "fieldType": {
               "type": "number"
             },

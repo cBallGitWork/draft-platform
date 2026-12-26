@@ -35,7 +35,7 @@ import {
 // The one writer of the site's clubs, players, fixtures and rounds (#21, #3467, #3468): what the feed
 // sent for a competition upserted in batches, then every row of that competition it did not send
 // marked `droppedAt`, never deleted, and only by a sync that read the whole list (#64). Rows are
-// matched on their stable key, a player on his `code`, so one sent again is unmarked in his own
+// matched on their stable key, a player on his `playerId`, so one sent again is unmarked in his own
 // row. Sportmonks' sync (feed/sportmonksSync.ts) sends all four, a competition at a time
 // (S20.39); a past season's are added by hand (`addPast`). A sync only ever marks its own
 // competition's rows. What follows the Premier League's, in the deadlines, stats, scoring, waivers
@@ -49,9 +49,9 @@ type Upserted = Infer<typeof upserted>;
 
 const footballTable = v.union(v.literal("clubs"), v.literal("players"), v.literal("fixtures"), v.literal("rounds"));
 type FootballTable = Infer<typeof footballTable>;
-type CodedTable = Exclude<FootballTable, "rounds">;
+type KeyedTable = Exclude<FootballTable, "rounds">;
 /** A record or a held row, by the key it is matched on within its competition. */
-type Keyed = { code: number } | { season: number; number: number };
+type Keyed = { playerId: number } | { fixtureId: number } | { clubId: number } | { season: number; number: number };
 /** A round's key's step a season: past any round number. */
 const SEASON_KEY_STEP = 100;
 /** A table's share of a sync that read none of it. */
@@ -66,7 +66,7 @@ export const upsertClubs = internalMutation({
   args: { competition, rows: v.array(clubRow) },
   returns: upserted,
   handler: async (ctx, { competition, rows }): Promise<Upserted> => {
-    const upserted = await upsertEach(ctx, "clubs", rows.map(withDetailsSent), competition, (row) => heldByCode(ctx, "clubs", row.code));
+    const upserted = await upsertEach(ctx, "clubs", rows.map(withDetailsSent), competition, (row) => heldById(ctx, "clubs", row.clubId));
     // A club with no colours held gets its first from the file (clubKits.ts, #838).
     if (competition === PREMIER_LEAGUE) await seedColours(ctx, rows);
     return upserted;
@@ -92,13 +92,13 @@ export const upsertPlayers = internalMutation({
     const written: number[] = [];
     const sidelined: number[] = [];
     const upserted = await upsertEach(ctx, "players", rows, competition, async (row) => {
-      const held = await heldByCode(ctx, "players", row.code);
-      if (held === null || held.droppedAt !== undefined || !inPremierLeague(held)) newcomers.push(row.code);
-      if (held === null) written.push(row.code);
+      const held = await heldById(ctx, "players", row.playerId);
+      if (held === null || held.droppedAt !== undefined || !inPremierLeague(held)) newcomers.push(row.playerId);
+      if (held === null) written.push(row.playerId);
       return held;
     }, (held, row) => {
-      written.push(held.code);
-      if (isLikelierToMiss(held.availability, row.availability)) sidelined.push(held.code);
+      written.push(held.playerId);
+      if (isLikelierToMiss(held.availability, row.availability)) sidelined.push(held.playerId);
     });
     // New, or sent again after a gap (#1489); only the rows written move Scouting's (#2010).
     if (competition === PREMIER_LEAGUE) await afterPlayersSent(ctx, newcomers, written, sidelined);
@@ -111,7 +111,7 @@ export const upsertFixtures = internalMutation({
   returns: upserted,
   handler: async (ctx, { competition, rows: sent }): Promise<Upserted> => {
     // Another competition's matches keep their feed's round: the windows are the Premier League's.
-    if (competition !== PREMIER_LEAGUE) return await upsertEach(ctx, "fixtures", sent, competition, (row) => heldByCode(ctx, "fixtures", row.code));
+    if (competition !== PREMIER_LEAGUE) return await upsertEach(ctx, "fixtures", sent, competition, (row) => heldById(ctx, "fixtures", row.fixtureId));
     // In the same transaction as the kickoffs it may move (#150).
     await beforeMatchesWritten(ctx);
     const season = await heldFixturesSeason(ctx);
@@ -122,7 +122,7 @@ export const upsertFixtures = internalMutation({
     let kickoffsChanged = false;
     const touched: (number | null)[] = [];
     const held = async (row: WithoutSystemFields<Doc<"fixtures">>) => {
-      const fixture = await heldByCode(ctx, "fixtures", row.code);
+      const fixture = await heldById(ctx, "fixtures", row.fixtureId);
       kickoffsChanged ||= fixture === null || fixture.kickoff !== row.kickoff;
       // Where each match new, moved, re-timed or sent again was and now is.
       if (fixture?.kickoff !== row.kickoff || fixture.gameweek !== row.gameweek || fixture.droppedAt !== undefined) touched.push(fixture?.gameweek ?? null, row.gameweek);
@@ -158,9 +158,9 @@ export const addPast = internalMutation({
   returns: v.null(),
   handler: async (ctx, { competition, addedAt, clubs = [], players = [], fixtures = [] }) => {
     const past = { competition, droppedAt: addedAt };
-    for (const row of clubs) if ((await heldByCode(ctx, "clubs", row.code)) === null) await ctx.db.insert("clubs", { ...row, ...past });
-    for (const row of players) if ((await heldByCode(ctx, "players", row.code)) === null) await ctx.db.insert("players", { ...row, ...past });
-    for (const row of fixtures) if ((await heldByCode(ctx, "fixtures", row.code)) === null) await ctx.db.insert("fixtures", { ...row, ...past });
+    for (const row of clubs) if ((await heldById(ctx, "clubs", row.clubId)) === null) await ctx.db.insert("clubs", { ...row, ...past });
+    for (const row of players) if ((await heldById(ctx, "players", row.playerId)) === null) await ctx.db.insert("players", { ...row, ...past });
+    for (const row of fixtures) if ((await heldById(ctx, "fixtures", row.fixtureId)) === null) await ctx.db.insert("fixtures", { ...row, ...past });
     return null;
   },
 });
@@ -196,7 +196,7 @@ export const markDropped = internalMutation({
     }
     await Promise.all(dropped.map((held) => ctx.db.patch(table, held._id, { droppedAt })));
     // On the players table, its page holds players: each leaves Scouting's list with his row (#1559).
-    if (isSite && table === "players") await afterPlayersDropped(ctx, (dropped as Doc<"players">[]).map(({ code }) => code));
+    if (isSite && table === "players") await afterPlayersDropped(ctx, (dropped as Doc<"players">[]).map(({ playerId }) => playerId));
     if (isSite && table === "fixtures") {
       await afterMatchesDropped(ctx, dropped as Doc<"fixtures">[]); // Its page holds fixtures.
       await afterSeasonMoved(ctx, season);
@@ -238,10 +238,16 @@ function unmarkedPage(
   }
 }
 
-/** A row's stable key within its competition: a club's, player's or match's season-stable code, or
+/** A row's stable key within its competition: a club's, player's or match's own id, or
  *  a round's season and number, 202605 for 2026/27's round 5, so last season's is never taken for
  *  this one's (#66). */
-const keyOf = (row: Keyed): number => ("code" in row ? row.code : row.season * SEASON_KEY_STEP + row.number);
+function keyOf(row: Keyed): number {
+  // A player's row names his club too, so his own id is looked for first.
+  if ("playerId" in row) return row.playerId;
+  if ("fixtureId" in row) return row.fixtureId;
+  if ("clubId" in row) return row.clubId;
+  return row.season * SEASON_KEY_STEP + row.number;
+}
 
 /** Every match of the competition the feed sent, written as `syncTable` writes: earliest first, so
  *  each round's first kickoff is in the first batch naming it (#1416). */
@@ -285,12 +291,18 @@ export async function syncTable<Row extends Keyed>(
 
 /** The club, player or match held under `code`, dropped or not and in any competition: Sportmonks'
  *  ids are one across its leagues. */
-async function heldByCode<Table extends CodedTable>(ctx: MutationCtx, table: Table, code: number): Promise<Doc<Table> | null> {
-  const held = await ctx.db
-    .query(table as CodedTable)
-    .withIndex("by_code", (q) => q.eq("code", code))
-    .unique();
-  return held as Doc<Table> | null;
+async function heldById<Table extends KeyedTable>(ctx: MutationCtx, table: Table, code: number): Promise<Doc<Table> | null> {
+  const held = async (): Promise<Doc<KeyedTable> | null> => {
+    switch (table as KeyedTable) {
+      case "clubs":
+        return ctx.db.query("clubs").withIndex("by_clubId", (q) => q.eq("clubId", code)).unique();
+      case "players":
+        return ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique();
+      case "fixtures":
+        return ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", code)).unique();
+    }
+  };
+  return (await held()) as Doc<Table> | null;
 }
 
 /** Inserts each row new to its table and patches each that changed or was marked dropped, found

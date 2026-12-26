@@ -39,7 +39,7 @@ const page = async () => (await (await actingAs(t, ANN)).query(api.match.matchPa
 /** His name on the team sheet, as the commentary names him, and as the site holds him, as the scorers do. */
 const namesOf = async (playerId: number) => {
   const sheet = (await t.run((ctx) => ctx.db.query("sportmonksMatches").unique()))!.men.find((man) => man.playerId === playerId)!.name!;
-  const site = (await t.run((ctx) => ctx.db.query("players").collect())).find(({ code }) => code === playerId)!.name;
+  const site = (await t.run((ctx) => ctx.db.query("players").collect())).find(({ playerId: code }) => code === playerId)!.name;
   return { sheet, site };
 };
 /** The 12th minute's line on the match page. */

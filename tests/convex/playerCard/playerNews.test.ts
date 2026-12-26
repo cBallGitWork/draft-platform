@@ -31,7 +31,7 @@ beforeEach(async () => {
   await w.t.run(async (ctx) => {
     await ctx.db.insert("squadPlayers", { leagueId: w.leagueId, teamId: w.bobsTeam, playerId: PALMER });
     // The held fixtures' away club, which the card names among his next matches.
-    await ctx.db.insert("clubs", { code: 2, name: "Chelsea", shortName: "CHE" });
+    await ctx.db.insert("clubs", { clubId: 2, name: "Chelsea", shortName: "CHE" });
   });
 });
 

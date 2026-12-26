@@ -55,7 +55,7 @@ test("S16.4 S16.9: with nobody in his eleven, the letter says so and needs him (
 test("S16.9: a starter gone from the football data counts as an empty slot, and the letter needs him (#3380)", async () => {
   await w.deadlineLettersDue();
   await w.t.run(async (ctx) => {
-    const gone = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", STARTERS[0])).unique())!;
+    const gone = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", STARTERS[0])).unique())!;
     await ctx.db.delete("players", gone._id);
   });
 
@@ -172,7 +172,7 @@ test("a fault in Mail's deadline letter that isn't a broken squad history is nev
   await w.deadlineLettersDue();
   await passNextDeadline(w.t);
   await w.t.run(async (ctx) => {
-    const { _id, _creationTime, ...starter } = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", STARTERS[0])).unique())!;
+    const { _id, _creationTime, ...starter } = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", STARTERS[0])).unique())!;
     await ctx.db.insert("players", starter);
   });
 

@@ -17,16 +17,16 @@ let t: TestConvex;
 let leagueId: Id<"leagues">;
 
 const player = (code: number, clubId: number, position: HeldPlayer["positions"][number]): HeldPlayer => ({
-  code,
+  playerId: code,
   name: `Player ${code}`,
   fullName: `Player ${code}`,
   clubId,
   positions: [position],
 });
-const ARSENAL_MID = player(101, ARSENAL.code, "CM");
-const ARSENAL_STRIKER = player(102, ARSENAL.code, "ST");
-const CHELSEA_MID = player(201, CHELSEA.code, "CM");
-const CHELSEA_KEEPER = player(202, CHELSEA.code, "GK");
+const ARSENAL_MID = player(101, ARSENAL.clubId, "CM");
+const ARSENAL_STRIKER = player(102, ARSENAL.clubId, "ST");
+const CHELSEA_MID = player(201, CHELSEA.clubId, "CM");
+const CHELSEA_KEEPER = player(202, CHELSEA.clubId, "GK");
 
 const setSquadRules = (squad: Partial<LeagueRules["squad"]>) =>
   t.run(async (ctx) => {
@@ -39,7 +39,7 @@ const setSquadRules = (squad: Partial<LeagueRules["squad"]>) =>
 
 const { as, start, pickAndWait: pick } = draftSteps(() => ({ t, leagueId }));
 const greyedOut = async (email: string) => (await as(email)).query(api.draft.draftPlayers.greyedOut, { leagueId });
-const byCode = (greyed: { code: number }[]) => [...greyed].sort((one, other) => one.code - other.code);
+const byCode = (greyed: { playerId: number }[]) => [...greyed].sort((one, other) => one.playerId - other.playerId);
 
 beforeEach(async () => {
   ({ t, leagueId } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5 }));
@@ -58,11 +58,11 @@ describe("the players a team can't take", () => {
   test("are those of a club the team is at the maximum for, whoever is on the clock", async () => {
     await setSquadRules({ maxPerClub: 1 });
     await start();
-    await pick(ANN, ARSENAL_MID.code);
+    await pick(ANN, ARSENAL_MID.playerId);
 
     expect(byCode(await greyedOut(ANN))).toEqual([
-      { code: ARSENAL_MID.code, reason: "clubFull" },
-      { code: ARSENAL_STRIKER.code, reason: "clubFull" },
+      { playerId: ARSENAL_MID.playerId, reason: "clubFull" },
+      { playerId: ARSENAL_STRIKER.playerId, reason: "clubFull" },
     ]);
     expect(await greyedOut(BOB)).toEqual([]);
   });
@@ -70,34 +70,34 @@ describe("the players a team can't take", () => {
   test("are every outfielder when the last pick must fill an area's minimum", async () => {
     await setSquadRules({ minimumByArea: { ...NO_AREA_MINIMUMS, goalkeeper: 1 } });
     await start();
-    await pick(ANN, ARSENAL_MID.code);
+    await pick(ANN, ARSENAL_MID.playerId);
 
     expect(byCode(await greyedOut(ANN))).toEqual([
-      { code: ARSENAL_MID.code, reason: "areasShort" },
-      { code: ARSENAL_STRIKER.code, reason: "areasShort" },
-      { code: CHELSEA_MID.code, reason: "areasShort" },
+      { playerId: ARSENAL_MID.playerId, reason: "areasShort" },
+      { playerId: ARSENAL_STRIKER.playerId, reason: "areasShort" },
+      { playerId: CHELSEA_MID.playerId, reason: "areasShort" },
     ]);
   });
 
   test("are none with no club maximum and no area minimum, and no player is read to say so", async () => {
     await setSquadRules({ maxPerClub: null, minimumByArea: null });
     await start();
-    await pick(ANN, ARSENAL_MID.code);
+    await pick(ANN, ARSENAL_MID.playerId);
 
     const reads = async () => documentsReadBy(await as(BOB), (ctx) => ctx.runQuery(api.draft.draftPlayers.greyedOut, { leagueId }));
     const before = await reads();
     expect(before.output).toEqual([]);
     // Two more players held, and the read is no bigger.
-    await t.run((ctx) => insertPlayers(ctx, [player(301, ARSENAL.code, "ST"), player(302, CHELSEA.code, "ST")]));
+    await t.run((ctx) => insertPlayers(ctx, [player(301, ARSENAL.clubId, "ST"), player(302, CHELSEA.clubId, "ST")]));
     expect(await reads()).toEqual(before);
   });
 
   test("are every player for a team with no picks left, with no club maximum or area minimum too", async () => {
     await setSquadRules({ size: { minimum: 1, maximum: 1 } });
     await start();
-    await pick(ANN, ARSENAL_MID.code);
+    await pick(ANN, ARSENAL_MID.playerId);
 
-    const everyone = [ARSENAL_MID, ARSENAL_STRIKER, CHELSEA_MID, CHELSEA_KEEPER].map(({ code }) => ({ code, reason: "squadFull" }));
+    const everyone = [ARSENAL_MID, ARSENAL_STRIKER, CHELSEA_MID, CHELSEA_KEEPER].map(({ playerId }) => ({ playerId, reason: "squadFull" }));
     expect(byCode(await greyedOut(ANN))).toEqual(everyone);
     expect(await greyedOut(BOB)).toEqual([]);
   });
@@ -106,8 +106,8 @@ describe("the players a team can't take", () => {
     await setSquadRules({ maxPerClub: 1, size: { minimum: 1, maximum: 1 } });
     await start();
     expect(await greyedOut(COMMISSIONER)).toEqual([]);
-    await pick(ANN, ARSENAL_MID.code);
-    await pick(BOB, CHELSEA_MID.code);
+    await pick(ANN, ARSENAL_MID.playerId);
+    await pick(BOB, CHELSEA_MID.playerId);
     expect(await greyedOut(ANN)).toEqual([]);
   });
 
@@ -127,13 +127,13 @@ describe("the players the team on the clock can't take, for the commissioner's P
   test("follow the team on the clock's squad rules, not the commissioner's", async () => {
     await setSquadRules({ maxPerClub: 1 });
     await start();
-    await pick(ANN, ARSENAL_MID.code);
+    await pick(ANN, ARSENAL_MID.playerId);
     // Bob is on the clock, twice by the snake: his squad, not Ann's, greys the list.
     expect(await greyedOnTheClock(COMMISSIONER)).toEqual([]);
-    await pick(BOB, CHELSEA_MID.code);
+    await pick(BOB, CHELSEA_MID.playerId);
     expect(byCode(await greyedOnTheClock(COMMISSIONER))).toEqual([
-      { code: CHELSEA_MID.code, reason: "clubFull" },
-      { code: CHELSEA_KEEPER.code, reason: "clubFull" },
+      { playerId: CHELSEA_MID.playerId, reason: "clubFull" },
+      { playerId: CHELSEA_KEEPER.playerId, reason: "clubFull" },
     ]);
   });
 
@@ -147,22 +147,22 @@ describe("the draft room's figures", () => {
   /** The club maximum is the board's, which already reads the draft's row, so a pick never reruns
    *  the figures (#1537). */
   const clubMaximumOf = async (email: string) => (await (await as(email)).query(api.draft.draftBoard.ofLeague, { leagueId })).maxPerClub;
-  const byCodeOf = <Figure extends { code: number }>(figures: { players: Figure[] }) => new Map(figures.players.map((each) => [each.code, each]));
+  const byCodeOf = <Figure extends { playerId: number }>(figures: { players: Figure[] }) => new Map(figures.players.map((each) => [each.playerId, each]));
 
   test("rank the admin's ranking first, then last season's points, newcomers last, with each one's overview", async () => {
     await t.run(async (ctx) => {
-      await ctx.db.insert("draftRanking", { players: [{ code: CHELSEA_KEEPER.code, rank: 1 }], uploadedAt: Date.now() });
-      await insertSeasonPoints(ctx, 2025, ARSENAL_MID.code, { CM: 120 });
-      await insertSeasonPoints(ctx, 2025, CHELSEA_MID.code, { CM: 150 });
-      await insertSeasonPoints(ctx, 2025, CHELSEA_KEEPER.code, { GK: 90 });
-      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2025, playerId: ARSENAL_MID.code, stats: { appearances: 30, goals_scored: 4, assists: 6 } });
+      await ctx.db.insert("draftRanking", { players: [{ playerId: CHELSEA_KEEPER.playerId, rank: 1 }], uploadedAt: Date.now() });
+      await insertSeasonPoints(ctx, 2025, ARSENAL_MID.playerId, { CM: 120 });
+      await insertSeasonPoints(ctx, 2025, CHELSEA_MID.playerId, { CM: 150 });
+      await insertSeasonPoints(ctx, 2025, CHELSEA_KEEPER.playerId, { GK: 90 });
+      await ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season: 2025, playerId: ARSENAL_MID.playerId, stats: { appearances: 30, goals_scored: 4, assists: 6 } });
     });
     const figures = await figuresOf(ANN);
     const of = byCodeOf(figures);
-    expect([CHELSEA_KEEPER, CHELSEA_MID, ARSENAL_MID, ARSENAL_STRIKER].map(({ code }) => of.get(code)?.rank)).toEqual([1, 2, 3, 4]);
-    expect(of.get(CHELSEA_MID.code)?.lastSeasonPoints).toBe(150);
-    expect(of.get(ARSENAL_STRIKER.code)?.lastSeasonPoints).toBeNull();
-    expect(of.get(ARSENAL_MID.code)?.overview).toEqual({ appearances: 30, goals: 4, assists: 6, cleanSheets: 0 });
+    expect([CHELSEA_KEEPER, CHELSEA_MID, ARSENAL_MID, ARSENAL_STRIKER].map(({ playerId }) => of.get(playerId)?.rank)).toEqual([1, 2, 3, 4]);
+    expect(of.get(CHELSEA_MID.playerId)?.lastSeasonPoints).toBe(150);
+    expect(of.get(ARSENAL_STRIKER.playerId)?.lastSeasonPoints).toBeNull();
+    expect(of.get(ARSENAL_MID.playerId)?.overview).toEqual({ appearances: 30, goals: 4, assists: 6, cleanSheets: 0 });
     expect(figures).toMatchObject({ lastSeason: 2025, statsSeason: 2025 });
   });
 

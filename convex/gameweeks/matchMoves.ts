@@ -8,9 +8,9 @@ import { lineupsInGameweek } from "../lineup/lineups";
 import { recordEvent } from "../mail/letters";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague, takeShown } from "../shared/cappedRead";
-import { byKickoff, fixtureByCode, gameweekFixtures, matchName } from "../football/matches/fixtures";
+import { byKickoff, fixtureById, gameweekFixtures, matchName } from "../football/matches/fixtures";
 import { adminOf, refuse, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode, type Clubs } from "../football/clubs/players";
+import { clubsById, type Clubs } from "../football/clubs/players";
 import { scoreOf } from "../football/matches/matchScores";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { askToStoreFinalGameweeks } from "../stats/gameweekFinals";
@@ -63,7 +63,7 @@ export const move = mutation({
   returns: v.object({ warnings: v.array(v.string()) }),
   handler: async (ctx, { fixtureId, gameweek }) => {
     const by = await adminOf(ctx);
-    const match = (await fixtureByCode(ctx, fixtureId)) ?? refuse(matchMoveRefusals.noMatch);
+    const match = (await fixtureById(ctx, fixtureId)) ?? refuse(matchMoveRefusals.noMatch);
     if (match.droppedAt !== undefined) refuse(matchMoveRefusals.dropped);
     if (gameweek !== null) {
       const count = await seasonGameweekCount(ctx);
@@ -105,9 +105,9 @@ const gameweekOrNone = v.union(v.number(), v.null());
 /** Asks each league to file its letter on a played match's move from its gameweek to `to`, each in
  *  its own transaction (#1558). One with no records has no points to move. */
 async function tellLeagues(ctx: MutationCtx, match: Doc<"fixtures">, to: number | null, by: string): Promise<void> {
-  const playerIds = (await matchRecordsOf(ctx, match.code, "whose points its move changes")).map(({ playerId }) => playerId);
+  const playerIds = (await matchRecordsOf(ctx, match.fixtureId, "whose points its move changes")).map(({ playerId }) => playerId);
   if (playerIds.length === 0) return;
-  const args = { fixtureId: match.code, matchName: await matchName(clubsByCode(ctx), match), from: match.gameweek, to, by, playerIds };
+  const args = { fixtureId: match.fixtureId, matchName: await matchName(clubsById(ctx), match), from: match.gameweek, to, by, playerIds };
   for (const league of await everyLeague(ctx, "so some wouldn't hear that a match's points moved")) {
     await ctx.scheduler.runAfter(0, internal.gameweeks.matchMoves.tellLeague, { leagueId: league._id, ...args });
   }
@@ -158,7 +158,7 @@ const gameweekMatch = v.object({
 export type GameweekMatch = Infer<typeof gameweekMatch>;
 
 async function scoreLine(ctx: QueryCtx, clubs: Clubs, fixture: Doc<"fixtures">): Promise<GameweekMatch["score"]> {
-  const score = await scoreOf(ctx, fixture.code);
+  const score = await scoreOf(ctx, fixture.fixtureId);
   if (score === null || score.homeGoals === null || score.awayGoals === null) return null;
   const [home, away] = await Promise.all([clubs(fixture.homeClubId), clubs(fixture.awayClubId)]);
   return { home: home.name, homeGoals: score.homeGoals, away: away.name, awayGoals: score.awayGoals };
@@ -171,12 +171,12 @@ export const gameweekMatches = query({
   returns: v.array(gameweekMatch),
   handler: async (ctx, { gameweek }) => {
     await adminOf(ctx);
-    const clubs = clubsByCode(ctx);
+    const clubs = clubsById(ctx);
     const matches = byKickoff(await gameweekFixtures(ctx, gameweek, "the admin's list of them would be cut short"));
     return Promise.all(
       matches.map(async (fixture) => {
-        const held = await moveOf(ctx, fixture.code);
-        return { fixtureId: fixture.code, match: await matchName(clubs, fixture), kickoff: fixture.kickoff, score: await scoreLine(ctx, clubs, fixture), move: held === null ? null : { unmoved: held.unmoved } };
+        const held = await moveOf(ctx, fixture.fixtureId);
+        return { fixtureId: fixture.fixtureId, match: await matchName(clubs, fixture), kickoff: fixture.kickoff, score: await scoreLine(ctx, clubs, fixture), move: held === null ? null : { unmoved: held.unmoved } };
       }),
     );
   },
@@ -192,12 +192,12 @@ export const log = query({
   returns: v.object({ rows: v.array(logRow), more: v.boolean() }),
   handler: async (ctx) => {
     await adminOf(ctx);
-    const clubs = clubsByCode(ctx);
+    const clubs = clubsById(ctx);
     const { rows, more } = await takeShown(ctx.db.query("matchMoveLog").withIndex("by_at").order("desc"), MATCH_MOVE_LOG_SHOWN);
     const named = await Promise.all(
       rows.map(async ({ fixtureId, from, to, at }) => {
         // A logged match was held when he moved it, and a match is never deleted (football/matches/fixtures.ts).
-        const fixture = await fixtureByCode(ctx, fixtureId);
+        const fixture = await fixtureById(ctx, fixtureId);
         if (fixture === null) throw new Error(`Logged match ${fixtureId} is no longer held`);
         return { fixtureId, match: await matchName(clubs, fixture), from, to, at };
       }),

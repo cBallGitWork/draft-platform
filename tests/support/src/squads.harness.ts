@@ -18,9 +18,9 @@ export type SquadsData = {
 
 /** A squad's player as the picked team sends him: no positions, next match or points unless given. */
 export const teamPlayer = (
-  { code, name, clubShortName, gone }: SquadWithWarnings["players"][number],
+  { playerId, name, clubShortName, gone }: SquadWithWarnings["players"][number],
   more: Partial<Pick<TeamPlayer, "positions" | "next" | "seasonPoints">> = {},
-): TeamPlayer => ({ code, name, fullName: name, positions: [], club: { code: 0, name: clubShortName, shortName: clubShortName }, gone, next: null, seasonPoints: null, ...more });
+): TeamPlayer => ({ playerId, name, fullName: name, positions: [], club: { clubId: 0, name: clubShortName, shortName: clubShortName }, gone, next: null, seasonPoints: null, ...more });
 
 /** Who a blank search finds: one list, so asking again hands back the same value. */
 const NO_ONE: readonly FoundPlayer[] = [];

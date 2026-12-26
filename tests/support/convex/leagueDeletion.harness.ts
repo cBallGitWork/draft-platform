@@ -83,7 +83,7 @@ export async function aRowInEveryTable(t: TestConvex, leagueId: Id<"leagues">): 
     await ctx.db.insert("scouts", { leagueId, teamId, playerId, sentAt: 0, dueAt: 0, state: "reported", report: { text: WORDS, writtenAt: 0 } });
     await ctx.db.insert("recaps", { leagueId, gameweek, state: "written", text: WORDS, writtenAt: 0, teamPoints: [{ teamId, points: 0 }] });
     await ctx.db.insert("waiverPlayers", { leagueId, playerId: playerId + 1, claimableFrom: 0 });
-    await ctx.db.insert("waiverClaims", { leagueId, teamId, playerId: playerId + 1, dropCode: playerId, rank: 0, by: ANN });
+    await ctx.db.insert("waiverClaims", { leagueId, teamId, playerId: playerId + 1, dropPlayerId: playerId, rank: 0, by: ANN });
     await ctx.db.insert("tradeOffers", { leagueId, fromTeamId: teamId, toTeamId: teamId, gives: [playerId], gets: [], by: ANN, madeAt: 0 });
     await ctx.db.insert("closedTradeOffers", { leagueId, fromTeamId: teamId, toTeamId: teamId, gives: [playerId], gets: [], by: ANN, madeAt: 0, closedAt: 0, why: "withdrawn" });
     await ctx.db.insert("waiverOrders",{ leagueId, winners: [teamId], gameweek: null, ranAt: 0 });

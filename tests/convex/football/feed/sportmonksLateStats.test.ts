@@ -129,7 +129,7 @@ test("a match whose live tick died is finished by the next run past its window, 
   await minuteTickAt(LEAGUE_LIVE_READ, liveRead());
   await t.run(async (ctx) => {
     for (const { scheduledId } of await ctx.db.query("liveTickChains").collect()) await ctx.scheduler.cancel(scheduledId);
-    await ctx.db.insert("fixtures", { code: 1, competition: PREMIER_LEAGUE, gameweek: 7, homeClubId: 1, awayClubId: 2, kickoff: PAST_WINDOW + DAY_MS });
+    await ctx.db.insert("fixtures", { fixtureId: 1, competition: PREMIER_LEAGUE, gameweek: 7, homeClubId: 1, awayClubId: 2, kickoff: PAST_WINDOW + DAY_MS });
   });
   expect(await pendingJobs(t, tick)).toEqual([]);
 
@@ -181,7 +181,7 @@ test.each([
 test("S20.39: each competition is read in its own call with its own row, so one refused fails alone, under its own name", async () => {
   silenceConsoleError();
   const scottishMatch = 77;
-  await t.run((ctx) => ctx.db.insert("fixtures", { code: scottishMatch, competition: SCOTTISH, gameweek: 6, homeClubId: 1, awayClubId: 2, kickoff: LEAGUE_KICKOFF }));
+  await t.run((ctx) => ctx.db.insert("fixtures", { fixtureId: scottishMatch, competition: SCOTTISH, gameweek: 6, homeClubId: 1, awayClubId: 2, kickoff: LEAGUE_KICKOFF }));
   vi.setSystemTime(PAST_WINDOW);
   vi.stubGlobal("fetch", vi.fn(async (url: string) => (url === liveFixturesUrl([scottishMatch]) ? new Response(null, { status: 403 }) : Response.json(asHullEverton(fullTimeRead())))));
   await t.action(run, { trigger: CRON_TRIGGER });

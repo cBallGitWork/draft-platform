@@ -57,7 +57,7 @@ interface League {
   mine: Id<"teams">;
 }
 
-const lineOf = new Map(SEASON_PLAYERS.filter(({ clubId }) => WORLD.clubs.some(({ code }) => code === clubId)).map((player) => [player.code, squadLineOf(player)]));
+const lineOf = new Map(SEASON_PLAYERS.filter(({ clubId }) => WORLD.clubs.some(({ clubId: code }) => code === clubId)).map((player) => [player.playerId, squadLineOf(player)]));
 
 async function seeded(t: TestConvex, classic: boolean): Promise<League> {
   const { leagueId } = await (await asAdmin(t)).mutation(api.admin.testLeague.seed, {});
@@ -77,7 +77,7 @@ async function drafts(t: TestConvex, random: Random, { leagueId, mine }: League,
     if (look > LOOKS_MOST) throw new Error(`The draft isn't over after ${LOOKS_MOST} looks: ${JSON.stringify(read)}`);
     if (byHand && read.status === "live" && read.onTheClock.teamId === mine) {
       const greyed = await (await asAdmin(t)).query(api.draft.draftPlayers.greyedOut, { leagueId });
-      const gone = new Set([...greyed.map(({ code }) => code), ...(await squads(t, leagueId)).values()].flat());
+      const gone = new Set([...greyed.map(({ playerId }) => playerId), ...(await squads(t, leagueId)).values()].flat());
       await pick(ADMIN, random.oneOf([...lineOf.keys()].filter((code) => !gone.has(code))));
     }
     await pass(BETWEEN_LOOKS_MS);
@@ -160,9 +160,9 @@ async function moves(t: TestConvex, random: Random, league: League): Promise<{ s
   const bidders: string[] = [];
   for (let bid = 0; bid < BIDDERS; bid += 1) {
     const [bidder] = others.splice(random.between(0, others.length - 1), 1);
-    const [dropCode] = held.get(bidder._id)!.filter((code) => lineOf.get(code) === lineOf.get(wanted));
-    if (dropCode === undefined) continue;
-    if (await allowed((await actingAs(t, bidder.managerEmail)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: wanted, dropCode }))) bidders.push(bidder.managerEmail);
+    const [dropPlayerId] = held.get(bidder._id)!.filter((code) => lineOf.get(code) === lineOf.get(wanted));
+    if (dropPlayerId === undefined) continue;
+    if (await allowed((await actingAs(t, bidder.managerEmail)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: wanted, dropPlayerId }))) bidders.push(bidder.managerEmail);
   }
   return { signed, bidFor: bidders.length > 0 ? { wanted, bidders, since } : null };
 }

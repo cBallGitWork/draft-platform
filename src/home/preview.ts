@@ -14,7 +14,7 @@ import { formOf, teamsInGameweek } from "../../convex/table/standings";
 import { gameNumberAt, gameScore } from "../../convex/table/teamGames";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { previewLatestMail, previewMail } from "../mail/preview";
-import { previewSquad, previewStarterCodes } from "../myTeam/tactics/preview";
+import { previewSquad, previewStarterIds } from "../myTeam/tactics/preview";
 import { previewClub, previewGameweek, previewPositions, previewTeamNames } from "../shared/preview";
 import { starterOnContinueWords } from "../shared/words";
 import { previewLeagueTable, previewScored } from "../table/preview";
@@ -50,7 +50,7 @@ const MOVED_MEN: Record<string, readonly [number, Position, Parameters<typeof pr
 /** A man in a move, as Scouting's list has him, or MOVED_MEN. */
 function moved(name: string): NewsPlayer {
   const listed = previewPlayers.find((player) => player.name === name);
-  if (listed !== undefined) return { playerId: listed.code, playerName: name, position: listed.positions[0], club: listed.club };
+  if (listed !== undefined) return { playerId: listed.playerId, playerName: name, position: listed.positions[0], club: listed.club };
   const [playerId, position, club] = MOVED_MEN[name];
   return { playerId, playerName: name, position: previewPositions([position])[0]!, club: previewClub(club) };
 }
@@ -100,7 +100,7 @@ const nextDeadline = following === undefined ? null : { gameweek: following.game
  *  server's rule (yourGameweek.ts; #2450, #2455). */
 const newsLines = previewSquad.map(({ playerId, name, availability, availabilityReason, noGame, oneBookingAway }) => ({ playerId, name, availability, availabilityReason, noGame, oneBookingAway }));
 const squadNews = inNewsOrder(newsLines);
-const startersOf = new Set(previewStarterCodes);
+const startersOf = new Set(previewStarterIds);
 /** Its flagged starters, each with his club's Football match this gameweek, which leaves him out of
  *  Your lineup once it has kicked off, as the server's (#2466). */
 const flaggedStarters = previewSquad.flatMap(({ playerId, name, clubId, availability }) =>
@@ -117,7 +117,7 @@ const premierLeague = previewGameweekMatches(current.gameweek)
     home,
     away,
     you: previewSquad.filter(({ clubId }) => playsIn(clubId, { home, away })).map(({ playerId, name }) => ({ playerId, name })),
-    them: theirs.filter(({ club }) => playsIn(club.code, { home, away })).map(({ code, name }) => ({ playerId: code, name })),
+    them: theirs.filter(({ club }) => playsIn(club.clubId, { home, away })).map(({ playerId, name }) => ({ playerId, name })),
     score,
   }))
   .filter(({ you, them }) => you.length > 0 || them.length > 0)
@@ -192,12 +192,12 @@ const home: LeagueHome = {
  *  top starters, and his opponent's man who scored least. The bench line is made up. */
 function recapText(): string {
   const opponent = previewOpponentOf(SCORED) ?? previewOpponent;
-  const pointsOf = (codes: readonly { code: number; name: string }[]) =>
-    codes.flatMap(({ code, name }) => {
-      const points = previewSeasonOf(code).pointsIn(SCORED);
+  const pointsOf = (codes: readonly { playerId: number; name: string }[]) =>
+    codes.flatMap(({ playerId, name }) => {
+      const points = previewSeasonOf(playerId).pointsIn(SCORED);
       return points === null ? [] : [{ name, points }];
     });
-  const mine = pointsOf(previewSquad.filter(({ playerId }) => startersOf.has(playerId)).map(({ playerId, name }) => ({ code: playerId, name }))).toSorted((one, other) => other.points - one.points);
+  const mine = pointsOf(previewSquad.filter(({ playerId }) => startersOf.has(playerId)).map(({ playerId, name }) => ({ playerId, name }))).toSorted((one, other) => other.points - one.points);
   const [lowest] = pointsOf(previewPlayers.filter(({ ownerTeamName }) => ownerTeamName === opponent)).toSorted((one, other) => one.points - other.points);
   const [top, ...next] = mine.slice(0, RECAP_PLAYERS);
   const ahead = next.map(({ name, points }) => `${name}'s ${points}`).join(" and ");

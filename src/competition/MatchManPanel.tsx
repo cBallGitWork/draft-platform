@@ -35,7 +35,7 @@ export function MatchManPanel({ man, clubId, leagueId, prov, close }: { man: Mat
       title={
         <span className="flex items-center gap-2">
           <span className="flex items-center">
-            {clubId !== null && <ClubMark code={clubId} />}
+            {clubId !== null && <ClubMark clubId={clubId} />}
             {name}
           </span>
           {position !== null && <PositionChip label={position} />}

@@ -15,7 +15,7 @@ import type { ScoutingData } from "./scouting.harness";
 import { manager, openApp } from "./shell.harness";
 
 const player = (code: number, name: string, club: ListedPlayer["club"], positions: ListedPlayer["positions"], ownerTeamName: string | null): ListedPlayer => ({
-  code,
+  playerId: code,
   name,
   fullName: `${name} in full`,
   club,

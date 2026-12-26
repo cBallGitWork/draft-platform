@@ -41,7 +41,7 @@ test("each gameweek every club plays once, and twice in the double gameweek", ()
 
 test("each team of the biggest league gets its squad's shape, no player twice", () => {
   const squads = dealSquads(seededRandom(1), Math.max(...LEAGUE_SIZES));
-  const byCode = new Map(SEASON_PLAYERS.map((player) => [player.code, player]));
+  const byCode = new Map(SEASON_PLAYERS.map((player) => [player.playerId, player]));
   expect(new Set(squads.flat()).size).toBe(squads.flat().length);
   for (const squad of squads) {
     const lines = Object.fromEntries(Object.keys(SQUAD_SHAPE).map((line) => [line, squad.filter((code) => squadLineOf(byCode.get(code)!) === line).length]));

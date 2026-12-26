@@ -29,7 +29,7 @@ beforeEach(async () => {
   w = await waiverLeague();
 });
 
-const pickUp = (email: string, playerId: number, dropCode: number | null = null) => w.pickUp(email, playerId, dropCode);
+const pickUp = (email: string, playerId: number, dropPlayerId: number | null = null) => w.pickUp(email, playerId, dropPlayerId);
 
 /** The waiver cron's check, and what it starts now: never a later timer, so the clock stays put. */
 const cronRuns = async () => {
@@ -49,7 +49,7 @@ const syncSends = async (codes: readonly number[]) => {
   const players = codes.map((code) => ({ player_id: code, player: { id: code, name: nameOf(code) } }));
   const { ranAt, outcome } = await syncRun(w.t, {
     league: { id: PREMIER_LEAGUE, currentseason: { ...recordedOpening().league.currentseason!, name: String(new Date().getUTCFullYear() + 1) } },
-    teams: [{ id: SQUAD_CLUB.code, name: SQUAD_CLUB.name, short_code: SQUAD_CLUB.shortName, players }],
+    teams: [{ id: SQUAD_CLUB.clubId, name: SQUAD_CLUB.name, short_code: SQUAD_CLUB.shortName, players }],
     schedule: [],
   });
   expect(outcome).toMatchObject({ ok: true, betweenSeasons: true });
@@ -88,8 +88,8 @@ describe("in the window", () => {
   });
 
   test("S20.39: a man the feed stops sending is refused by his droppedAt mark alone; sent again, he is on waivers until the next run, then can be signed (S08.8)", async () => {
-    const sakasRow = () => w.t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SAKA)).unique());
-    const everyone = (await held(w.t)).players.map(({ code }) => code);
+    const sakasRow = () => w.t.run((ctx) => ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", SAKA)).unique());
+    const everyone = (await held(w.t)).players.map(({ playerId }) => playerId);
     await syncSends(everyone);
     const before = await sakasRow();
     expect(before).not.toHaveProperty("droppedAt");
@@ -103,28 +103,28 @@ describe("in the window", () => {
     await expectRefused(pickUp(BOB, SAKA), pickUpRefusals.notFreeAgent(nameOf(SAKA)), "on waivers");
     await w.runWaivers();
     await pickUp(BOB, SAKA);
-    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
   });
 
   test("his new manager hears nothing of a position he lost before he joined (#1615)", async () => {
     await w.hasLostCentreBack(SAKA);
     await pickUp(BOB, SAKA);
 
-    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
     expect(await w.positionWarningsTo(BOB)).toEqual([]);
   });
 
   test("two managers picking up the same free agent: the first wins", async () => {
     await pickUp(BOB, SAKA);
     await expectRefused(pickUp(CAT, SAKA), pickUpRefusals.notFreeAgent(nameOf(SAKA)));
-    expect(await w.squadCodes(w.catsTeam)).not.toContain(SAKA);
+    expect(await w.squadIds(w.catsTeam)).not.toContain(SAKA);
   });
 
   test("with a full squad he names who goes, and both happen at once", async () => {
     await annsSquadFull();
     await pickUp(ANN, SAKA, ANNS_FIRST_DROP);
 
-    const squad = await w.squadCodes(w.annsTeam);
+    const squad = await w.squadIds(w.annsTeam);
     expect(squad).toContain(SAKA);
     expect(squad).not.toContain(ANNS_FIRST_DROP);
     expect(await w.stateOf(ANNS_FIRST_DROP)).toMatchObject({ kind: "onWaivers", claimableFrom: Date.now() + WAIVER_MS });
@@ -151,7 +151,7 @@ describe("in the window", () => {
   test("a pickup that would break the squad's limits is refused", async () => {
     await annsSquadFull();
     await expectRefused(pickUp(ANN, SAKA), `Your squad is full. Drop someone to sign ${nameOf(SAKA)}.`);
-    expect(await w.squadCodes(w.annsTeam)).not.toContain(SAKA);
+    expect(await w.squadIds(w.annsTeam)).not.toContain(SAKA);
   });
 
   test("a pickup refused on a club's or an area's limit says which, and how many it would leave", async () => {
@@ -196,7 +196,7 @@ describe("outside the window", () => {
     await expectRefused(pickUp(BOB, SAKA), pickUpRefusals.notOpen, "after the last match, before the run");
     await w.runWaivers();
     await pickUp(BOB, SAKA);
-    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
   });
 
   test("a free agent nobody picks up goes back on waivers at the deadline, and the next run hands him out by the waiver order (#1478, S08.13)", async () => {
@@ -213,14 +213,14 @@ describe("outside the window", () => {
     await w.claim(BOB, SAKA);
     await w.claim(CAT, SAKA);
     await w.runWaivers();
-    expect(await w.squadCodes(w.catsTeam)).toContain(SAKA);
-    expect(await w.squadCodes(w.bobsTeam)).not.toContain(SAKA);
+    expect(await w.squadIds(w.catsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).not.toContain(SAKA);
 
     // Rice, claimed by nobody, is a free agent again through the window, never put back twice.
     await cronRuns();
     expect(await w.stateOf(RICE)).toEqual({ kind: "freeAgent" });
     await pickUp(BOB, RICE);
-    expect(await w.squadCodes(w.bobsTeam)).toContain(RICE);
+    expect(await w.squadIds(w.bobsTeam)).toContain(RICE);
   });
 
   test("S08.38: a deadline putting every free agent on waivers ends the hold on a draft's undrafted, with their own job never run", async () => {
@@ -235,7 +235,7 @@ describe("outside the window", () => {
     await w.matchIs(NEXT, "fullTime");
     await w.runWaivers();
     await pickUp(BOB, SAKA);
-    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
   });
 
   test("a player dropped onto waivers before the deadline keeps his own time on them (#1478, S08.13)", async () => {
@@ -257,6 +257,6 @@ describe("outside the window", () => {
     await w.matchIs(NEXT, "fullTime");
     await w.runWaivers();
     await pickUp(BOB, SAKA);
-    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
   });
 });

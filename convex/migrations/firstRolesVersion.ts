@@ -6,7 +6,7 @@ import { heldPositionsOf } from "../lineup/lineupPlayers";
 import { changedRolesLetter } from "../lineup/lineupWords";
 import { roleIn } from "../lineup/roles";
 import { fileLetter } from "../mail/letters";
-import { lostPlayerName, playerByCode } from "../football/clubs/players";
+import { lostPlayerName, playerById } from "../football/clubs/players";
 import { onCutRole, withCutRolesDropped } from "../stars/bestRole";
 import { starsOfPlayers } from "../stars/playerStars";
 import { sortedJson } from "../shared/sortedJson";
@@ -153,7 +153,7 @@ async function tellManager(ctx: MutationCtx, leagueId: Id<"leagues">, teamId: Id
   const team = await ctx.db.get("teams", teamId);
   if (league === null || !leagueOpens(league) || team?.managerEmail === undefined) return;
   const changes = await Promise.all(
-    [...moves].map(async ([playerId, move]) => ({ name: (await playerByCode(ctx, playerId))?.name ?? lostPlayerName(playerId), ...move })),
+    [...moves].map(async ([playerId, move]) => ({ name: (await playerById(ctx, playerId))?.name ?? lostPlayerName(playerId), ...move })),
   );
   await fileLetter(ctx, league, "lineup", [team.managerEmail], changedRolesLetter(changes));
 }

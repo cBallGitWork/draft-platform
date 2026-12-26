@@ -68,7 +68,7 @@ describe("a run", () => {
     await playerLeaves(w.t, SAKA);
     await w.runWaivers();
 
-    expect(await w.squadCodes(w.bobsTeam)).not.toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).not.toContain(SAKA);
     const gone = claimFailedLetter({ playerName: nameOf(SAKA), dropName: null, why: "playerGone" });
     expect(await w.lettersTo(BOB)).toContainEqual(gone);
     expect(gone.body).toContain("He has left the Premier League, so he couldn't join your squad."); // one-home-ok: pins the exact words a manager reads
@@ -82,7 +82,7 @@ describe("the letters", () => {
     await w.claim(BOB, SAKA);
     await w.runWaivers();
 
-    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadIds(w.bobsTeam)).toContain(SAKA);
     expect(await w.positionWarningsTo(BOB)).toEqual([]);
   });
 
@@ -115,7 +115,7 @@ describe("the letters", () => {
     await w.claim(ANN, SAKA, ANNS_SECOND_DROP);
     await w.runWaivers();
 
-    const squad = await w.squadCodes(w.annsTeam);
+    const squad = await w.squadIds(w.annsTeam);
     expect(squad).toEqual(expect.arrayContaining([SAKA, ANNS_SECOND_DROP]));
     expect(squad).not.toContain(ANNS_FIRST_DROP);
     expect(await w.pending(ANN)).toEqual([]);
@@ -263,7 +263,7 @@ describe("a run the cron starts late", () => {
     await makeRun(Date.now());
     await w.onWaivers([SAKA]);
     // League home names each match's two clubs.
-    await w.t.run((ctx) => ctx.db.insert("clubs", { code: 2, name: "Chelsea", shortName: "CHE" }));
+    await w.t.run((ctx) => ctx.db.insert("clubs", { clubId: 2, name: "Chelsea", shortName: "CHE" }));
     return { at, after: firstRunFrom(runs, at + 1)! };
   };
   const makeRun = (at: number) => w.t.mutation(internal.waivers.waiverRun.run, { leagueId: w.leagueId, at });
@@ -345,14 +345,14 @@ describe("a run the cron starts late", () => {
     const second = await w.claim(ANN, PALMER, ANNS_FIRST_DROP);
     vi.setSystemTime(at + 3 * MINUTE_MS);
     const ann = await actingAs(w.t, ANN);
-    await ann.mutation(api.waivers.waiverClaims.changeDrop, { leagueId, claimId: second, dropCode: ANNS_SECOND_DROP });
+    await ann.mutation(api.waivers.waiverClaims.changeDrop, { leagueId, claimId: second, dropPlayerId: ANNS_SECOND_DROP });
     await ann.mutation(api.waivers.waiverClaims.rank, { leagueId, claimIds: [second, first] });
     await ann.mutation(api.waivers.waiverClaims.withdraw, { leagueId, claimId: first });
     await makeRun(at);
 
     expect(await w.stateOf(PALMER)).toMatchObject({ kind: "owned", teamId: w.annsTeam });
     expect(await w.stateOf(SAKA)).toEqual({ kind: "freeAgent" });
-    expect(await w.squadCodes(w.annsTeam)).toContain(ANNS_FIRST_DROP);
+    expect(await w.squadIds(w.annsTeam)).toContain(ANNS_FIRST_DROP);
   });
 
   test("S08.39 a run made within its own minute is past at once: a player due in it takes no more bids, and one still waiting is told the next run", async () => {

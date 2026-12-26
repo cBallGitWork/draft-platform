@@ -26,7 +26,7 @@ const arsenal: ClubPageData = { club: ARSENAL, position: 1, points: 20, form: []
 
 /** A row of Arsenal's squad, held by nobody and doubted by nobody unless `rest` says. */
 const squadPlayer = (code: number, name: string, group: SquadPlayer["group"], positions: SquadPlayer["positions"], rest: Partial<SquadPlayer> = {}): SquadPlayer => ({
-  code,
+  playerId: code,
   name,
   fullName: name,
   positions,
@@ -56,20 +56,20 @@ const squad: ClubSquad = {
     squadPlayer(9, "Trialist", null, []),
   ],
   topScorers: [
-    { code: 1, name: "Saka", seasonPoints: 42 },
-    { code: 3, name: "Raya", seasonPoints: 30 },
-    { code: 2, name: "Rice", seasonPoints: 25 },
+    { playerId: 1, name: "Saka", seasonPoints: 42 },
+    { playerId: 3, name: "Raya", seasonPoints: 30 },
+    { playerId: 2, name: "Rice", seasonPoints: 25 },
   ],
 };
 
-const openClub = (competition: CompetitionData) => openApp(clubPath(ARSENAL.code), manager, { competition: { club: arsenal, ...competition } });
+const openClub = (competition: CompetitionData) => openApp(clubPath(ARSENAL.clubId), manager, { competition: { club: arsenal, ...competition } });
 const squadPanel = () => screen.findByRole("region", { name: clubTabWords.squad });
 
 describe("the Squad tab", () => {
   it("shows first, its players grouped GK, DEF, MID, AM, FWD with no position last, each row's owner, points, last five, starts and minutes", async () => {
     const app = openClub({ squad });
     const panel = await squadPanel();
-    expect(app.competition.useClubSquad).toHaveBeenLastCalledWith(league.leagueId, ARSENAL.code);
+    expect(app.competition.useClubSquad).toHaveBeenLastCalledWith(league.leagueId, ARSENAL.clubId);
     const lines = within(panel)
       .getAllByRole("row")
       .slice(1)

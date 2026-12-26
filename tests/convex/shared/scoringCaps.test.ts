@@ -60,7 +60,7 @@ const gameweekFixtures = (ctx: QueryCtx, gameweek: number) =>
 /** EMPTY_GAMEWEEK's matches up to `count`, Hull at home to Everton in each. */
 const holdGameweekMatches = holdRows(
   async (ctx) => (await gameweekFixtures(ctx, EMPTY_GAMEWEEK)).length,
-  (ctx, index) => ctx.db.insert("fixtures", { code: MADE_UP_CODES + index, gameweek: EMPTY_GAMEWEEK, homeClubId: HULL, awayClubId: EVERTON, kickoff: 0 }),
+  (ctx, index) => ctx.db.insert("fixtures", { fixtureId: MADE_UP_CODES + index, gameweek: EMPTY_GAMEWEEK, homeClubId: HULL, awayClubId: EVERTON, kickoff: 0 }),
 );
 
 /** A whole record with no stats, of a man who played or an unused substitute. */

@@ -33,11 +33,11 @@ const EARLIER_MATCHES = 22;
 const PLAYED_MATCHES = EARLIER_MATCHES + 1;
 /** Earlier matches a day apart, five to a gameweek, back from the league's own. */
 const EARLIER = Array.from({ length: EARLIER_MATCHES }, (_, index) => ({
-  code: MADE_UP_CODES + index,
+  fixtureId: MADE_UP_CODES + index,
   gameweek: GAMEWEEK - 1 - Math.floor(index / 5),
   kickoff: LEAGUE_KICKOFF - (index + 1) * DAY_MS,
 }));
-const FIRST_CALL = EARLIER.slice(0, MATCHES_A_CALL).map(({ code }) => code);
+const FIRST_CALL = EARLIER.slice(0, MATCHES_A_CALL).map(({ fixtureId }) => fixtureId);
 
 let logged: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
@@ -109,7 +109,7 @@ test("S20.39: every played match is loaded ten a call and locked, its full time 
   expect(new Set(asked.flat()).size).toBe(PLAYED_MATCHES);
   const held = await statuses(t);
   expect(held).toHaveLength(PLAYED_MATCHES);
-  for (const { code, kickoff } of EARLIER) {
+  for (const { fixtureId: code, kickoff } of EARLIER) {
     expect(held.find(({ fixtureId }) => fixtureId === code)).toMatchObject({ state: "locked", fullTimeAt: kickoff + LIVE_WINDOW_MS, lockedAt: kickoff + LOCKED_AFTER });
   }
   expect(new Set((await recordsHeld(t)).map(({ state }) => state))).toEqual(new Set(["locked"]));
@@ -158,7 +158,7 @@ test("S20.39: a man in no squad now is held as dropped from his matches, his tot
   await load(t);
 
   const held = await t.run(async (ctx) => ({
-    man: (await ctx.db.query("players").collect()).filter(({ code }) => code === gone),
+    man: (await ctx.db.query("players").collect()).filter(({ playerId }) => playerId === gone),
     totals: (await ctx.db.query("playerSeasonStats").collect()).filter(({ playerId }) => playerId === gone),
     points: (await ctx.db.query("playerSeasonPoints").collect()).filter(({ playerId }) => playerId === gone),
   }));

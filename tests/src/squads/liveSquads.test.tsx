@@ -49,18 +49,18 @@ test("a league's squads are read from squads/squads:squads", () => {
 
 test("the picked team's players are read from squads/otherSquad:ofTeam at the hour, each with his club's next match after now", () => {
   const hour = clockHourOf(Date.now());
-  const saka = { code: 1001, name: "Saka", fullName: "Bukayo Saka", positions: ["W"], club: ARSENAL, gone: false, seasonPoints: 12 };
+  const saka = { playerId: 1001, name: "Saka", fullName: "Bukayo Saka", positions: ["W"], club: ARSENAL, gone: false, seasonPoints: 12 };
   const later = { gameweek: 9, kickoff: Date.now() + HOUR_MS, opponent: CHELSEA, home: true };
-  convex.ofTeam.mockReturnValue({ teamName: "Team 2", players: [{ ...saka, nextFixtures: [{ ...later, kickoff: hour - 1 }, later] }, { ...saka, code: 1002, nextFixtures: [] }] });
+  convex.ofTeam.mockReturnValue({ teamName: "Team 2", players: [{ ...saka, nextFixtures: [{ ...later, kickoff: hour - 1 }, later] }, { ...saka, playerId: 1002, nextFixtures: [] }] });
   expect(renderHook(() => useLiveSquads().useTeamPlayers(A_LEAGUE_ID, teamId)).result.current).toEqual([
     { ...saka, next: later },
-    { ...saka, code: 1002, next: null },
+    { ...saka, playerId: 1002, next: null },
   ]);
   expect(convex.ofTeam).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, teamId, hour });
 });
 
 test("a search asks squads/squads:findPlayers, and blank text asks nothing and finds no one", () => {
-  const found = [{ code: 1, name: "Saka", fullName: "Bukayo Saka", teamName: null }];
+  const found = [{ playerId: 1, name: "Saka", fullName: "Bukayo Saka", teamName: null }];
   convex.findPlayers.mockReturnValue(found);
   expect(renderHook(() => useLiveSquads().useFoundPlayers(A_LEAGUE_ID, "Saka")).result.current).toBe(found);
   expect(convex.findPlayers).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, text: "Saka" });

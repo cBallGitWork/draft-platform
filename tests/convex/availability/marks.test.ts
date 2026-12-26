@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { SM_STATE } from "../../../convex/football/feed/sportmonksIds";
-import { heldPlayerByCode } from "../../../convex/football/clubs/players";
-import { clubsPlayingIn, fixtureByCode } from "../../../convex/football/matches/fixtures";
+import { heldPlayerById } from "../../../convex/football/clubs/players";
+import { clubsPlayingIn, fixtureById } from "../../../convex/football/matches/fixtures";
 import { flagOf, markOf } from "../../../convex/shared/playerAvailability";
 import { syncWith } from "../../support/convex/seasonSync.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
@@ -24,8 +24,8 @@ async function openingSynced(): Promise<TestConvex> {
 /** His mark in the gameweek Arsenal v Coventry is in. */
 const markIn = (t: TestConvex, code: number) =>
   t.run(async (ctx) => {
-    const { gameweek } = (await fixtureByCode(ctx, FIXTURE_ID.arsenalVCoventry))!;
-    return markOf(ctx, await heldPlayerByCode(ctx, code, `no player ${code}`), await clubsPlayingIn(ctx, gameweek!));
+    const { gameweek } = (await fixtureById(ctx, FIXTURE_ID.arsenalVCoventry))!;
+    return markOf(ctx, await heldPlayerById(ctx, code, `no player ${code}`), await clubsPlayingIn(ctx, gameweek!));
   });
 
 test.each([
@@ -40,10 +40,10 @@ test.each([
 test("S05.57: the admin's setting wins over the feed's, and his out or doubt beats no game", async () => {
   const t = await openingSynced();
   const admin = await asAdmin(t);
-  await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: "available" });
-  await admin.mutation(api.availability.availability.set, { code: SAKA, availability: "doubtful" });
-  await admin.mutation(api.availability.availability.set, { code: HAALAND, availability: "out" });
-  await admin.mutation(api.availability.availability.set, { code: SESSEGNON, availability: "doubtful" });
+  await admin.mutation(api.availability.availability.set, { playerId: SALIBA, availability: "available" });
+  await admin.mutation(api.availability.availability.set, { playerId: SAKA, availability: "doubtful" });
+  await admin.mutation(api.availability.availability.set, { playerId: HAALAND, availability: "out" });
+  await admin.mutation(api.availability.availability.set, { playerId: SESSEGNON, availability: "doubtful" });
 
   expect(await markIn(t, SALIBA)).toEqual({ mark: null, reason: null });
   expect(await markIn(t, SAKA)).toEqual({ mark: "doubtful", reason: null });
@@ -54,27 +54,27 @@ test("S05.57: the admin's setting wins over the feed's, and his out or doubt bea
 test("S06.16: the admin's pick gives his mark whatever the feed says, and the feed's reason only where it is for the same thing", async () => {
   const t = await openingSynced();
   const admin = await asAdmin(t);
-  await admin.mutation(api.availability.availability.set, { code: SALIBA, availability: "out", sidelineKind: "suspension" });
-  await admin.mutation(api.availability.availability.set, { code: SESSEGNON, availability: "out", sidelineKind: "injury" });
-  await admin.mutation(api.availability.availability.set, { code: HAALAND, availability: "out", sidelineKind: "suspension" });
-  await admin.mutation(api.availability.availability.set, { code: SAKA, availability: "out", sidelineKind: "injury" });
+  await admin.mutation(api.availability.availability.set, { playerId: SALIBA, availability: "out", sidelineKind: "suspension" });
+  await admin.mutation(api.availability.availability.set, { playerId: SESSEGNON, availability: "out", sidelineKind: "injury" });
+  await admin.mutation(api.availability.availability.set, { playerId: HAALAND, availability: "out", sidelineKind: "suspension" });
+  await admin.mutation(api.availability.availability.set, { playerId: SAKA, availability: "out", sidelineKind: "injury" });
 
   // Saliba is injured by the feed, Sessegnon suspended: each reads the admin's pick, never the feed's other reason.
   expect(await markIn(t, SALIBA)).toEqual({ mark: "suspended", reason: null });
   expect(await markIn(t, SESSEGNON)).toEqual({ mark: "injured", reason: null });
   expect(await markIn(t, HAALAND)).toEqual({ mark: "suspended", reason: null });
   expect(await markIn(t, SAKA)).toEqual({ mark: "injured", reason: null });
-  expect(await t.run(async (ctx) => flagOf(ctx, await heldPlayerByCode(ctx, SALIBA, "no Saliba")))).toEqual({ availability: "out", availabilityReason: null });
+  expect(await t.run(async (ctx) => flagOf(ctx, await heldPlayerById(ctx, SALIBA, "no Saliba")))).toEqual({ availability: "out", availabilityReason: null });
 
-  await admin.mutation(api.availability.availability.set, { code: SESSEGNON, availability: "out", sidelineKind: "suspension" });
+  await admin.mutation(api.availability.availability.set, { playerId: SESSEGNON, availability: "out", sidelineKind: "suspension" });
   expect(await markIn(t, SESSEGNON)).toEqual({ mark: "suspended", reason: "Suspended - Expected back 7 Nov" });
 });
 
 test("S06.16: a man set plain out before the admin could pick reads injured, without a ban's reason", async () => {
   const t = await openingSynced();
   await t.run(async (ctx) => {
-    await ctx.db.insert("availabilitySettings", { code: SESSEGNON, availability: "out" });
-    await ctx.db.insert("availabilitySettings", { code: SALIBA, availability: "out" });
+    await ctx.db.insert("availabilitySettings", { playerId: SESSEGNON, availability: "out" });
+    await ctx.db.insert("availabilitySettings", { playerId: SALIBA, availability: "out" });
   });
 
   expect(await markIn(t, SESSEGNON)).toEqual({ mark: "injured", reason: null });
@@ -85,8 +85,8 @@ test("S05.57: a match called off turns his club's men to no game at once", async
   const t = await openingSynced();
   const calledOff = recordedOpening();
   matchIn(calledOff, FIXTURE_ID.arsenalVCoventry).state_id = SM_STATE.postponed;
-  const gameweek = await t.run(async (ctx) => (await fixtureByCode(ctx, FIXTURE_ID.arsenalVCoventry))!.gameweek!);
+  const gameweek = await t.run(async (ctx) => (await fixtureById(ctx, FIXTURE_ID.arsenalVCoventry))!.gameweek!);
   await syncWith(t, calledOff);
 
-  expect(await t.run(async (ctx) => markOf(ctx, await heldPlayerByCode(ctx, SAKA, "no Saka"), await clubsPlayingIn(ctx, gameweek)))).toEqual({ mark: "noGame", reason: null });
+  expect(await t.run(async (ctx) => markOf(ctx, await heldPlayerById(ctx, SAKA, "no Saka"), await clubsPlayingIn(ctx, gameweek)))).toEqual({ mark: "noGame", reason: null });
 });

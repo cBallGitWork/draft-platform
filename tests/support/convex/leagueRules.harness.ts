@@ -123,7 +123,7 @@ export async function holdGameweeks(
       const kickoff = kickoffOf(number);
       const deadline = kickoff - FPL_DEADLINE_MINUTES * MINUTE_MS;
       await insertRound(ctx, { season, number, deadline });
-      await ctx.db.insert("fixtures", { code: number, gameweek: number, homeClubId: 1, awayClubId: 2, kickoff });
+      await ctx.db.insert("fixtures", { fixtureId: number, gameweek: number, homeClubId: 1, awayClubId: 2, kickoff });
       if (number < next && kickoff <= now) {
         await ctx.db.insert("gameweekStarts", { season, gameweek: number, firstKickoff: kickoff, recordedAt: now, finalAt: Math.min(kickoff + FINAL_AFTER, now) });
       }

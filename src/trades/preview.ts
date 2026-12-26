@@ -26,8 +26,8 @@ import type {
 /** A Pro League player as Trades names him: Scouting's (../scouting/preview.ts), at his first
  *  position, so each team holds the men it holds on every other screen (#2450). Trades has always
  *  named Man City in full. */
-const traded = ({ code, name, positions, club }: ListedPlayer): TradedPlayer => ({
-  code,
+const traded = ({ playerId, name, positions, club }: ListedPlayer): TradedPlayer => ({
+  playerId,
   name,
   position: positions[0],
   club: club.shortName === "MCI" ? { ...club, name: "Manchester City" } : club,
@@ -167,9 +167,9 @@ export const previewOfferToYou = view.offers[0]!;
 
 export const previewTrades: TradesSeam = {
   useTrades: () => view,
-  useSquadFigures: (_, teamId) => view.teams.find((each) => each.teamId === teamId)?.players.map(({ code }) => {
-    const { seasonPoints, form } = previewSeasonOf(code);
-    return { code, seasonPoints, form };
+  useSquadFigures: (_, teamId) => view.teams.find((each) => each.teamId === teamId)?.players.map(({ playerId }) => {
+    const { seasonPoints, form } = previewSeasonOf(playerId);
+    return { playerId, seasonPoints, form };
   }),
   useReviews: () => toReview,
   useTradeChanges: () => ({

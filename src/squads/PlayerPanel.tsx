@@ -42,7 +42,7 @@ export function PlayerPanel({
   return (
     <Panel
       title={
-        <Link to={playerCardPath(leagueId, player.code)} className="inline-flex min-h-tap min-w-tap items-center lg:min-h-0">
+        <Link to={playerCardPath(leagueId, player.playerId)} className="inline-flex min-h-tap min-w-tap items-center lg:min-h-0">
           {player.name}
         </Link>
       }
@@ -72,7 +72,7 @@ export function PlayerPanel({
                   </option>
                 ))}
               </select>
-              <button type="button" disabled={busy} onClick={() => void leave(() => seam.move(leagueId, player.code, teamId))} className="secondary-action lg:min-h-row lg:px-3">
+              <button type="button" disabled={busy} onClick={() => void leave(() => seam.move(leagueId, player.playerId, teamId))} className="secondary-action lg:min-h-row lg:px-3">
                 {moveWords}
               </button>
             </span>
@@ -84,7 +84,7 @@ export function PlayerPanel({
             yes={releaseWords.yes}
             no={releaseWords.no}
             busy={busy}
-            onYes={() => void leave(() => seam.release(leagueId, player.code))}
+            onYes={() => void leave(() => seam.release(leagueId, player.playerId))}
             onNo={() => setConfirming(false)}
           />
         ) : (

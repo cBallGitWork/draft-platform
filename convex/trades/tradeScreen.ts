@@ -7,12 +7,12 @@ import { playerPositionsNow } from "../positions/playerPositions";
 import { rulesInForceNow } from "../rules/rulesHistory";
 import { squadMaximumOf } from "../rules/squadMaximums";
 import { managerOf, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode } from "../football/clubs/players";
+import { clubsById } from "../football/clubs/players";
 import { closedOffer, closedOffersOf, type ClosedOffer } from "./closedOffers";
 import { finishedTrade, finishedTradesOf, type FinishedTrade } from "./finishedTrades";
 import { namedPicks, tradedPlayer, tradedShown, type TradedPlayer } from "./tradedPlayers";
 import { tradesShutReason } from "./tradeShutWords";
-import { squadCodes } from "../squads/squadPlace";
+import { squadIds } from "../squads/squadPlace";
 import { limitsReader, squadWarning } from "../squads/squads";
 import { leagueOffers } from "./tradeClose";
 import { isInTrade, playersIn } from "./tradeWords";
@@ -127,7 +127,7 @@ export const ofMyTeam = query({
     const lookup = await playerPositionsNow(ctx, leagueId);
     const positionsOf = await leaguePositionsNow(ctx, leagueId, lookup);
     const positioned = await positionedIn(ctx, leagueId, lookup);
-    const clubOf = clubsByCode(ctx);
+    const clubOf = clubsById(ctx);
     const offers = await leagueOffers(ctx, leagueId);
     const inReview = inReviewAmong(league, offers);
     const heldBy = new Map(
@@ -138,14 +138,14 @@ export const ofMyTeam = query({
     const teams = await teamsOf(ctx, leagueId);
     const picksOf = await pickHolders(ctx, leagueId, teams, inReview);
     const squads = new Map<Id<"teams">, number[]>();
-    for (const team of teams) squads.set(team._id, await squadCodes(ctx, team._id));
-    const myCodes = squads.get(mine._id) ?? [];
+    for (const team of teams) squads.set(team._id, await squadIds(ctx, team._id));
+    const myIds = squads.get(mine._id) ?? [];
     const limitsBroken = await limitsReader(ctx, leagueId, rules.squad);
-    const myLimitsNow = await limitsBroken(myCodes);
+    const myLimitsNow = await limitsBroken(myIds);
 
     const shownTeams = await teamsShown(ctx, mine, teams, { squads, heldBy, picksOf, positioned, positionsOf, clubOf });
     const myOffers = offers.filter((offer) => isInTrade(offer, mine._id));
-    const shownOffers = await offersShown(ctx, mine, teams, myOffers, { myCodes, myLimitsNow, limitsBroken, positionsOf, clubOf });
+    const shownOffers = await offersShown(ctx, mine, teams, myOffers, { myIds, myLimitsNow, limitsBroken, positionsOf, clubOf });
     const phases = await phasesShown(ctx, league, teams, myOffers, deadlines, hour);
     const shown = (code: number) => tradedShown(ctx, code, positionsOf, clubOf);
 

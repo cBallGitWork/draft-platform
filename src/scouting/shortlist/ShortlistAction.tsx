@@ -13,7 +13,7 @@ export function ShortlistAction({ leagueId, playerId, gone, seam }: { leagueId: 
   const changes = seam.useShortlistChanges();
   const change = useChange();
   if (players === null || players === undefined) return null;
-  const onIt = players.some((player) => player.code === playerId);
+  const onIt = players.some((player) => player.playerId === playerId);
   if (!onIt && gone) return null;
   return (
     <>

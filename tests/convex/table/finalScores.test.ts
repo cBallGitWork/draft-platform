@@ -205,7 +205,7 @@ test("a match moved out of a stored gameweek reopens it, and it is stored afresh
   await storeLeague(league);
   await writeOverAnns(league);
   await league.t.run(async (ctx) => {
-    const moved = (await ctx.db.query("fixtures").collect()).find((fixture) => fixture.code === MOVED_IN)!;
+    const moved = (await ctx.db.query("fixtures").collect()).find((fixture) => fixture.fixtureId === MOVED_IN)!;
     await ctx.db.patch("fixtures", moved._id, { gameweek: GAMEWEEK + 1 });
   });
 

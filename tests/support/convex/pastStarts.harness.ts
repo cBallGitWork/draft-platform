@@ -32,7 +32,7 @@ export async function holdPastMatch(
   match: number,
   men: readonly { player: number; club: number; at?: StartPlace; stats: Record<string, number>; started?: boolean; arrived?: boolean }[],
 ): Promise<void> {
-  await ctx.db.insert("fixtures", { code: pastCode(match), gameweek: match, homeClubId: men[0].club, awayClubId: men[0].club, kickoff: pastKickoff(match), droppedAt: 1 });
+  await ctx.db.insert("fixtures", { fixtureId: pastCode(match), gameweek: match, homeClubId: men[0].club, awayClubId: men[0].club, kickoff: pastKickoff(match), droppedAt: 1 });
   for (const { player, club, at, stats, started, arrived } of men) {
     const record = completeRecord(player, pastCode(match), stats, { season: PAST_SEASON, started, arrived });
     await ctx.db.insert("playerMatchStats", { ...record, state: "locked", clubId: club, ...(at && { formationPlace: at }) });

@@ -78,9 +78,9 @@ export async function feedAt(t: TestConvex, feed: Feed, now: number) {
  *  unless `competition` says otherwise. */
 export function holdMatch(t: TestConvex, code: number, kickoff: number, competition = SCOTTISH_PREMIERSHIP) {
   return t.run(async (ctx) => {
-    await ctx.db.insert("clubs", { code: code * 10, name: "Hull City", shortName: "HOM" });
-    await ctx.db.insert("clubs", { code: code * 10 + 1, name: "Everton", shortName: "AWA" });
-    await ctx.db.insert("fixtures", { code, gameweek: 8, homeClubId: code * 10, awayClubId: code * 10 + 1, kickoff, competition });
+    await ctx.db.insert("clubs", { clubId: code * 10, name: "Hull City", shortName: "HOM" });
+    await ctx.db.insert("clubs", { clubId: code * 10 + 1, name: "Everton", shortName: "AWA" });
+    await ctx.db.insert("fixtures", { fixtureId: code, gameweek: 8, homeClubId: code * 10, awayClubId: code * 10 + 1, kickoff, competition });
   });
 }
 

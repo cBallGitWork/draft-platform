@@ -4,9 +4,9 @@ import type { Doc } from "../../_generated/dataModel";
 import { internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "../../_generated/server";
 import { commentaryLine } from "../../schema";
 import { logFailure } from "../../shared/errors";
-import { fixtureByCode } from "./fixtures";
+import { fixtureById } from "./fixtures";
 import { FEED_TYPE } from "./commentary";
-import { clubByCode } from "../clubs/players";
+import { clubById } from "../clubs/players";
 import type { ScoreRead } from "./scoreReads";
 import { MINUTE_MS } from "../../shared/time";
 import { earliestOf } from "../../gameweeks/deadline";
@@ -38,9 +38,9 @@ export const clubsOf = internalQuery({
   args: { fixtureId: v.number() },
   returns: matchClubs,
   handler: async (ctx, { fixtureId }): Promise<MatchClubs> => {
-    const fixture = await fixtureByCode(ctx, fixtureId);
-    if (fixture === null) throw new Error(`No match with code ${fixtureId} is held`);
-    const [home, away] = await Promise.all([clubByCode(ctx, fixture.homeClubId), clubByCode(ctx, fixture.awayClubId)]);
+    const fixture = await fixtureById(ctx, fixtureId);
+    if (fixture === null) throw new Error(`No match with id ${fixtureId} is held`);
+    const [home, away] = await Promise.all([clubById(ctx, fixture.homeClubId), clubById(ctx, fixture.awayClubId)]);
     return { home: home.shortName, away: away.shortName };
   },
 });

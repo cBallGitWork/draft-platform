@@ -84,7 +84,7 @@ const sameFields = ({ _id, _creationTime, ...held }: Doc<"liveScores">, fields: 
  *  emails the admin, at most once a day in the league (S15.15). */
 async function scoredLive(ctx: MutationCtx, league: Doc<"leagues">, teamIds: Id<"teams">[], gameweek: number): Promise<LiveFields | null> {
   const season = await seasonRules(ctx, league._id);
-  const fixtureIds = (await heldFixtures(ctx, gameweek)).map((fixture) => fixture.code);
+  const fixtureIds = (await heldFixtures(ctx, gameweek)).map((fixture) => fixture.fixtureId);
   let reads: LeagueReads;
   try {
     reads = await leagueReads(ctx, league, season);

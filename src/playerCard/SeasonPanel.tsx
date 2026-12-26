@@ -156,7 +156,7 @@ function LogLine({
   selected: number | null;
   select: (fixtureId: number) => void;
 }) {
-  const opponent = opponentWords(row, card.club.code);
+  const opponent = opponentWords(row, card.club.clubId);
   const isSelected = row.kind === "played" && row.fixtureId === selected;
   return (
     <tr aria-current={isSelected || undefined} className="border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge lg:h-row">
@@ -172,7 +172,7 @@ function LogLine({
       </th>
       {row.kind === "postponed" ? (
         <td colSpan={FIXED_RIGHT.length + statColumns.length + 1} className={`${cellClasses(true)} text-event`}>
-          {postponedRowWords(opponentOf(row, card.club.code)?.name ?? null)}
+          {postponedRowWords(opponentOf(row, card.club.clubId)?.name ?? null)}
         </td>
       ) : (
         <>

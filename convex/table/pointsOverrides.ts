@@ -4,9 +4,9 @@ import { mutation, type MutationCtx } from "../_generated/server";
 import { recordEvent } from "../mail/letters";
 import { seasonRules } from "../rules/rulesHistory";
 import { inTenths } from "../scoring/values";
-import { fixtureByCode, matchName } from "../football/matches/fixtures";
+import { fixtureById, matchName } from "../football/matches/fixtures";
 import { refuse, refusals, runnerOf, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode, lostPlayerName, playerByCode } from "../football/clubs/players";
+import { clubsById, lostPlayerName, playerById } from "../football/clubs/players";
 import { figureWords } from "../shared/numberWords";
 import { typedText } from "../shared/typedText";
 import { matchRecordOf } from "../stats/matchRecordReads";
@@ -120,12 +120,12 @@ interface OverriddenMatch {
 async function overridable(ctx: MutationCtx, leagueId: Id<"leagues">, fixtureId: number, playerId: number) {
   const { email: by, league } = await runnerOf(ctx, leagueId);
   const season = await seasonRules(ctx, leagueId);
-  const fixture = await fixtureByCode(ctx, fixtureId);
+  const fixture = await fixtureById(ctx, fixtureId);
   if (fixture === null || fixture.droppedAt !== undefined || fixture.gameweek === null) refuse(overrideRefusals.noMatch);
   const { gameweek } = fixture;
   if (!(await hasBegun(ctx, league, gameweek))) refuse(overrideRefusals.notBegun(gameweek));
   const playerName = await nameInMatch(ctx, fixture, playerId);
-  const named = { playerId, playerName, fixtureId, matchName: await matchName(clubsByCode(ctx), fixture), gameweek };
+  const named = { playerId, playerName, fixtureId, matchName: await matchName(clubsById(ctx), fixture), gameweek };
   const match: OverriddenMatch = {
     league,
     gameweek,
@@ -141,8 +141,8 @@ async function overridable(ctx: MutationCtx, leagueId: Id<"leagues">, fixtureId:
 /** His name, if a team sheet named him for the match or his club plays in it; for a man the
  *  football data has lost, `lostPlayerName`, if he has a saved record in it. Refused otherwise. */
 async function nameInMatch(ctx: MutationCtx, fixture: Doc<"fixtures">, playerId: number): Promise<string> {
-  const record = await matchRecordOf(ctx, fixture.code, playerId);
-  const player = await playerByCode(ctx, playerId);
+  const record = await matchRecordOf(ctx, fixture.fixtureId, playerId);
+  const player = await playerById(ctx, playerId);
   if (player === null) return record === null ? refuse(refusals.noPlayer) : lostPlayerName(playerId);
   if (record === null && !playsIn(fixture, player.clubId)) refuse(overrideRefusals.notInMatch(player.name));
   return player.name;

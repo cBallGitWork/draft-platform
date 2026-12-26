@@ -25,7 +25,7 @@ test("S22.11 an out defender is swapped for the first bench player whose line ke
   await ann.mutation(api.lineup.lineups.save, { leagueId, lineup: sent(FOUR_FOUR_TWO) });
   await ann.mutation(api.lineup.autoTeam.set, { leagueId, teamId: annsTeam, on: true });
   await t.run(async (ctx) => {
-    const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", OUT_DEFENDER)).unique())!;
+    const player = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", OUT_DEFENDER)).unique())!;
     await ctx.db.patch("players", player._id, { availability: "out" });
   });
 

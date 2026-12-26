@@ -36,7 +36,7 @@ beforeEach(async () => {
   w = await tradeLeague();
 });
 
-const squadOf = (teamId: Id<"teams">) => w.squadCodes(teamId);
+const squadOf = (teamId: Id<"teams">) => w.squadIds(teamId);
 const annTradesForSaka = () => w.annTradesForSaka();
 
 describe("with no review", () => {

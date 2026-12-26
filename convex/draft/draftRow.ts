@@ -43,7 +43,7 @@ export async function picksMadeIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promi
   return (await lastPickIn(ctx, leagueId))?.pick ?? 0;
 }
 
-/** The positions each player the league's draft has taken had when he was drafted, by his code: the
+/** The positions each player the league's draft has taken had when he was drafted, by his id: the
  *  rest of the draft counts him at them, so a position he loses since can't leave his team with no
  *  legal pick (Craig, 11 Nov 2026, on #1484). */
 export async function draftedPositionsIn(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Map<number, Position[]>> {

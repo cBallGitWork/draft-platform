@@ -6,7 +6,7 @@
 
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { namedCodes } from "../lineup/lineup";
+import { namedIds } from "../lineup/lineup";
 import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
 import { teamsOf } from "../shared/leagueAccess";
 import type { PlayerId } from "../football/clubs/players";
@@ -52,7 +52,7 @@ function deadlineOwnersOf({ teams, lineups }: DeadlineLineups, playerIds: readon
   const inThisMatch = new Set(playerIds);
   const owners = new Map<PlayerId, Doc<"teams">>();
   for (const team of teams) {
-    for (const playerId of namedCodes(lineups.get(team._id)!)) {
+    for (const playerId of namedIds(lineups.get(team._id)!)) {
       if (inThisMatch.has(playerId)) owners.set(playerId, team);
     }
   }

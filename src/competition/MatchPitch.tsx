@@ -96,7 +96,7 @@ function PitchMan({ man, club, style, picked, pick }: { man: MatchMan; club: Clu
   return (
     <li style={style} className="absolute -translate-x-1/2 -translate-y-1/2">
       <button type="button" aria-expanded={picked} onClick={() => pick(playerId)} className="flex min-h-tap min-w-tap flex-col items-center">
-        <Shirt number={clubNumber} clubId={club.code} goalkeeper={formationPlace?.line === 0} size="size-7" />
+        <Shirt number={clubNumber} clubId={club.clubId} goalkeeper={formationPlace?.line === 0} size="size-7" />
         <span className={`flex items-center gap-1 whitespace-nowrap bg-name-plate px-1.5 font-semibold text-fact ${mine ? "shadow-subtab-active" : ""} ${picked ? "outline-2 outline-fact" : ""}`}>
           {name}
           <MatchMarks marks={marks} />

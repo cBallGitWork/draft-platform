@@ -63,8 +63,8 @@ describe("a new offer", () => {
   it("shows each man's season points and form beside him, in both squads (S08.41)", async () => {
     openNewOffer({
       figures: [
-        { code: SAKA.code, seasonPoints: 88, form: [2, 11, null] },
-        { code: PALMER.code, seasonPoints: null, form: [6] },
+        { playerId: SAKA.playerId, seasonPoints: 88, form: [2, 11, null] },
+        { playerId: PALMER.playerId, seasonPoints: null, form: [6] },
       ],
     });
     const rowOf = async (team: string, name: string) =>
@@ -97,8 +97,8 @@ describe("a new offer", () => {
     expect(summary.textContent).toContain("2 of 20 after the trade");
     await userEvent.click(screen.getByRole("button", { name: sendOfferWords }));
     expect(app.trades.offer).toHaveBeenCalledWith(league.leagueId, THEIR_TEAM, {
-      gives: [SAKA.code],
-      gets: [PALMER.code],
+      gives: [SAKA.playerId],
+      gets: [PALMER.playerId],
       note: "Fancy it?",
     });
     expect(app.path()).toBe(TRADES_PATH);
@@ -132,14 +132,14 @@ describe("a new offer", () => {
     app.trades.showView({
       ...quietTrades,
       teams: [
-        { ...mine, players: mine.players.filter(({ code }) => code !== SAKA.code) },
-        { ...theirs, players: theirs.players.filter(({ code }) => code !== PALMER.code) },
+        { ...mine, players: mine.players.filter(({ playerId }) => playerId !== SAKA.playerId) },
+        { ...theirs, players: theirs.players.filter(({ playerId }) => playerId !== PALMER.playerId) },
       ],
     });
     expect(screen.getByRole("region", { name: YOUR_OFFER_TITLE }).textContent).not.toContain(SAKA.name);
     await userEvent.click(screen.getByRole("button", { name: sendOfferWords }));
     expect(app.trades.offer).toHaveBeenCalledWith(league.leagueId, THEIR_TEAM, {
-      gives: [RICE.code],
+      gives: [RICE.playerId],
       gets: [],
       note: null,
     });
@@ -153,7 +153,7 @@ describe("a new offer", () => {
     const [mine, theirs] = quietTrades.teams;
     app.trades.showView({
       ...quietTrades,
-      teams: [mine, { ...theirs, players: theirs.players.map((each) => (each.code === PALMER.code ? { ...each, held: "commissioner" as const } : each)) }],
+      teams: [mine, { ...theirs, players: theirs.players.map((each) => (each.playerId === PALMER.playerId ? { ...each, held: "commissioner" as const } : each)) }],
     });
     expect(screen.getByRole<HTMLInputElement>("checkbox", { name: tickLabel(PALMER.name) }).checked).toBe(false);
     expect(send.disabled).toBe(true);
@@ -376,30 +376,30 @@ describe("from a player card's Offer a trade (#1027)", () => {
   const fromCard = (team: string, player: number, trades: TradesData = {}) =>
     openNewOffer(trades, `${TRADES_NEW_PATH}?team=${team}&player=${player}`);
   /** Team 3's one player, whose card the offer comes from. */
-  const WISSA = { ...JAMES, code: 1009, name: "Wissa" };
+  const WISSA = { ...JAMES, playerId: 1009, name: "Wissa" };
   const third = screenTeam("team-3" as never, "Team 3", [WISSA]);
   const ticked = () => screen.getByRole<HTMLInputElement>("checkbox", { name: tickLabel(WISSA.name) }).checked;
 
   it("opens with his owner chosen and him asked for, so only what you give is added", async () => {
-    const app = fromCard("team-3", WISSA.code, { view: { ...quietTrades, teams: [...quietTrades.teams, third] } });
+    const app = fromCard("team-3", WISSA.playerId, { view: { ...quietTrades, teams: [...quietTrades.teams, third] } });
     const picker = await screen.findByRole<HTMLSelectElement>("combobox", { name: partnerLabel });
     expect(picker.value).toBe("team-3");
     expect(picker.disabled).toBe(false);
     expect(ticked()).toBe(true);
     await tick("Team 1", SAKA.name);
     await userEvent.click(screen.getByRole("button", { name: sendOfferWords }));
-    expect(app.trades.offer).toHaveBeenCalledWith(league.leagueId, "team-3", { gives: [SAKA.code], gets: [WISSA.code], note: null });
+    expect(app.trades.offer).toHaveBeenCalledWith(league.leagueId, "team-3", { gives: [SAKA.playerId], gets: [WISSA.playerId], note: null });
   });
 
   it("chooses his owner but ticks nobody when he is held in a trade under review", async () => {
     const held = { ...third, players: [{ ...WISSA, held: "commissioner" as const }] };
-    fromCard("team-3", WISSA.code, { view: { ...quietTrades, teams: [...quietTrades.teams, held] } });
+    fromCard("team-3", WISSA.playerId, { view: { ...quietTrades, teams: [...quietTrades.teams, held] } });
     expect((await screen.findByRole<HTMLSelectElement>("combobox", { name: partnerLabel })).value).toBe("team-3");
     expect(ticked()).toBe(false);
   });
 
   it("opens as a plain new offer when the team named can't be traded with", async () => {
-    fromCard("team-gone", WISSA.code);
+    fromCard("team-gone", WISSA.playerId);
     expect((await screen.findByRole<HTMLSelectElement>("combobox", { name: partnerLabel })).value).toBe(THEIR_TEAM);
     expect(screen.getAllByRole<HTMLInputElement>("checkbox").every((box) => !box.checked)).toBe(true);
   });

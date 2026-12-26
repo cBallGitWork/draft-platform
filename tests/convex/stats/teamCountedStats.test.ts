@@ -23,7 +23,7 @@ const whole = (playerId: number, fixtureId: number, stats: Record["stats"]): Rec
   ({ playerId, fixtureId, started: true, played: true, arrived: true, stats, state: "locked" }) as Record;
 
 const match = (code: number, records: Record[]): HeldMatch => ({
-  fixture: { code } as Doc<"fixtures">,
+  fixture: { fixtureId: code } as Doc<"fixtures">,
   status: null,
   records: new Map(records.map((record) => [record.playerId, record])),
   overrides: new Map(),

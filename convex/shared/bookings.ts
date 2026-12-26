@@ -47,7 +47,7 @@ export function bookingLineOf(bookings: number, limits: readonly BookingLimit[],
 export const mayBeOneBookingAway = (yellows: number, limits: readonly BookingLimit[]): boolean => limits.some(({ bookings }) => yellows >= bookings - 1);
 
 /** Each player's booking line, as `bookingLinesIn` reads it. */
-export type BookingLinesOf = (player: Pick<Doc<"players">, "code" | "clubId">) => Promise<BookingLine | null>;
+export type BookingLinesOf = (player: Pick<Doc<"players">, "playerId" | "clubId">) => Promise<BookingLine | null>;
 
 /** What a read's status chips need besides each man's own flag (playerAvailability.ts `chipFlagOf`),
  *  read once for all of them: the clubs playing in the gameweek still to play and each man's line. */
@@ -65,7 +65,7 @@ export async function bookingLinesIn(ctx: QueryCtx): Promise<BookingLinesOf> {
   const season = await heldFixturesSeason(ctx);
   if (season === null) return async () => null;
   const fixtures = await seasonFixtures(ctx, season, "a player's bookings would count against the wrong match");
-  const held = new Set(fixtures.flatMap((fixture) => (fixture.droppedAt === undefined ? [fixture.code] : [])));
+  const held = new Set(fixtures.flatMap((fixture) => (fixture.droppedAt === undefined ? [fixture.fixtureId] : [])));
   const limits = await bookingLimitsOf(ctx, PREMIER_LEAGUE);
   const cutOffs = new Map<number, Promise<Map<number, ClubCutOff>>>();
   const cutOffsOf = (clubId: number) => {
@@ -73,8 +73,8 @@ export async function bookingLinesIn(ctx: QueryCtx): Promise<BookingLinesOf> {
     cutOffs.set(clubId, known);
     return known;
   };
-  return async ({ code, clubId }) => {
-    const records = (await playerRecords(ctx, code, season, "bookings")).filter(({ fixtureId }) => held.has(fixtureId));
+  return async ({ playerId, clubId }) => {
+    const records = (await playerRecords(ctx, playerId, season, "bookings")).filter(({ fixtureId }) => held.has(fixtureId));
     const clubs = await cutOffsOf(clubId);
     return bookingLineOf(seasonBookings(records), limits, (clubMatch) => clubs.get(clubMatch));
   };
@@ -87,7 +87,7 @@ async function clubCutOffs(ctx: QueryCtx, matches: readonly Doc<"fixtures">[], l
   for (const { byClubMatch } of limits) {
     const match = byClubMatch === undefined ? undefined : matches[byClubMatch - 1];
     if (byClubMatch === undefined || match === undefined) continue;
-    cutOffs.set(byClubMatch, { gameweek: match.gameweek, played: (await statusOf(ctx, match.code)) !== null });
+    cutOffs.set(byClubMatch, { gameweek: match.gameweek, played: (await statusOf(ctx, match.fixtureId)) !== null });
   }
   return cutOffs;
 }

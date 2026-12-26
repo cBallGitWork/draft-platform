@@ -58,7 +58,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
   const moving: RoleMoving = {
     picked,
     reach,
-    selected: hand.selectedCode,
+    selected: hand.selectedPlayerId,
     onSelect: hand.tap,
     onGrab: hand.pickUp,
     onSwap: (playerId) => {

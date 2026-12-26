@@ -9,7 +9,7 @@ import { takeAllOrThrow } from "../../shared/cappedRead";
 import { inPremierLeague } from "../../shared/competitions";
 import { LIVE_WINDOW_MS } from "./dueMatches";
 import { groupedBy } from "../../shared/groupedBy";
-import { findClubByCode, playerByCode } from "../clubs/players";
+import { findClubById, playerById } from "../clubs/players";
 import { seasonName, seasonStartYear } from "../../shared/time";
 import { SEASON_PLAYERS_MOST } from "../../stats/matchRecords";
 
@@ -38,7 +38,7 @@ const SIDES = 2;
 const MEETINGS = 2;
 
 const heldMatch = v.object({
-  code: v.number(),
+  fixtureId: v.number(),
   /** The year its season starts; the held season's for one waiting for a date. */
   season: v.number(),
   round: v.union(v.number(), v.null()),
@@ -54,8 +54,8 @@ type HeldMatch = Infer<typeof heldMatch>;
 export const football = internalQuery({
   args: { competition: v.number(), now: v.number() },
   returns: v.object({
-    clubs: v.array(v.object({ code: v.number(), current: v.boolean() })),
-    players: v.array(v.object({ code: v.number(), clubId: v.number(), current: v.boolean() })),
+    clubs: v.array(v.object({ clubId: v.number(), current: v.boolean() })),
+    players: v.array(v.object({ playerId: v.number(), clubId: v.number(), current: v.boolean() })),
     matches: v.array(heldMatch),
     /** Matches with a stats row and no match. */
     strayStatuses: v.array(v.number()),
@@ -70,7 +70,7 @@ export const football = internalQuery({
     const statuses = (await takeAllOrThrow(ctx.db.query("matchStatsStatus"), MATCHES_MOST, tooMany("match stats rows"))).filter((row) => row.competition === competition);
     const called = new Set((await takeAllOrThrow(ctx.db.query("abandonedMatches"), MATCHES_MOST, tooMany("abandoned matches"))).map(({ fixtureId }) => fixtureId));
     const stateOf = new Map(statuses.map(({ fixtureId, state }) => [fixtureId, state]));
-    const codes = new Set(fixtures.map(({ code }) => code));
+    const codes = new Set(fixtures.map(({ fixtureId }) => fixtureId));
     const seasons = fixtures.flatMap(({ kickoff }) => (kickoff === null ? [] : [seasonStartYear(kickoff)]));
     const newest = seasons.length === 0 ? seasonStartYear(now) : Math.max(...seasons);
     const unnamed: string[] = [];
@@ -78,15 +78,15 @@ export const football = internalQuery({
       if ((await ctx.db.query(table).withIndex("by_competition", (q) => q.eq("competition", undefined)).first()) !== null) unnamed.push(table);
     }
     return {
-      clubs: clubs.map(({ code, droppedAt }) => ({ code, current: droppedAt === undefined })),
-      players: players.map(({ code, clubId, droppedAt }) => ({ code, clubId, current: droppedAt === undefined })),
-      matches: fixtures.map(({ code, kickoff, gameweek, homeClubId, awayClubId }) => ({
-        code,
+      clubs: clubs.map(({ clubId, droppedAt }) => ({ clubId, current: droppedAt === undefined })),
+      players: players.map(({ playerId, clubId, droppedAt }) => ({ playerId, clubId, current: droppedAt === undefined })),
+      matches: fixtures.map(({ fixtureId, kickoff, gameweek, homeClubId, awayClubId }) => ({
+        fixtureId,
         season: kickoff === null ? newest : seasonStartYear(kickoff),
         round: gameweek,
         clubs: [homeClubId, awayClubId],
-        played: kickoff !== null && kickoff <= now - LIVE_WINDOW_MS && !called.has(code),
-        whole: stateOf.has(code) && stateOf.get(code) !== "provisional",
+        played: kickoff !== null && kickoff <= now - LIVE_WINDOW_MS && !called.has(fixtureId),
+        whole: stateOf.has(fixtureId) && stateOf.get(fixtureId) !== "provisional",
       })),
       strayStatuses: statuses.map(({ fixtureId }) => fixtureId).filter((code) => !codes.has(code)),
       unnamed,
@@ -112,7 +112,7 @@ export const positions = internalQuery({
   handler: async (ctx, { paginationOpts }) => {
     const how = await howPositionsCount(ctx, EVERY_LEAGUE);
     const { page, isDone, continueCursor } = await ctx.db.query("playerPositions").paginate(paginationOpts);
-    return { rows: page.map((row) => ({ code: row.code, placed: positionsFrom(row, how).positions.length > 0, starts: row.starts.length })), isDone, continueCursor };
+    return { rows: page.map((row) => ({ playerId: row.playerId, placed: positionsFrom(row, how).positions.length > 0, starts: row.starts.length })), isDone, continueCursor };
   },
 });
 
@@ -140,7 +140,7 @@ export const unheld = internalQuery({
       for (const code of codes) if ((await held(code)) === null) missing.push(code);
       return missing;
     };
-    return { clubs: await without(clubs, (code) => findClubByCode(ctx, code)), players: await without(players, (code) => playerByCode(ctx, code)) };
+    return { clubs: await without(clubs, (code) => findClubById(ctx, code)), players: await without(players, (code) => playerById(ctx, code)) };
   },
 });
 
@@ -217,14 +217,14 @@ export const run = internalAction({
     }
 
     const placedOf = new Map<number, { placed: boolean; starts: number }>();
-    await everyPage(POSITIONS_PAGE, (paginationOpts) => ctx.runQuery(positions, { paginationOpts }), ({ code, ...row }) => placedOf.set(code, row));
-    const withoutPosition = current.players.filter(({ code }) => !placedOf.get(code)?.placed);
-    const startedUnplaced = withoutPosition.filter(({ code }) => (placedOf.get(code)?.starts ?? 0) > 0);
-    if (startedUnplaced.length > 0) problems.push(`players who have started a match and have no position: ${named(startedUnplaced.map(({ code }) => code))}`);
+    await everyPage(POSITIONS_PAGE, (paginationOpts) => ctx.runQuery(positions, { paginationOpts }), ({ playerId, ...row }) => placedOf.set(playerId, row));
+    const withoutPosition = current.players.filter(({ playerId }) => !placedOf.get(playerId)?.placed);
+    const startedUnplaced = withoutPosition.filter(({ playerId }) => (placedOf.get(playerId)?.starts ?? 0) > 0);
+    if (startedUnplaced.length > 0) problems.push(`players who have started a match and have no position: ${named(startedUnplaced.map(({ playerId }) => playerId))}`);
 
     const inSeason = new Set(bySeason[0][1].flatMap(({ clubs }) => clubs));
-    const idle = current.clubs.filter(({ code }) => !inSeason.has(code));
-    if (idle.length > 0) problems.push(`clubs held as this season's with no match in it: ${named(idle.map(({ code }) => code))}`);
+    const idle = current.clubs.filter(({ clubId }) => !inSeason.has(clubId));
+    if (idle.length > 0) problems.push(`clubs held as this season's with no match in it: ${named(idle.map(({ clubId }) => clubId))}`);
 
     const missing = await missingRows(ctx, held, new Set([...menNamed, ...placedOf.keys()]));
     if (missing.clubs.length > 0) problems.push(`clubs named by a match or a player, and not held: ${named(missing.clubs)}`);
@@ -248,7 +248,7 @@ async function checkSeason(
   const whoPlayed = new Set<number>();
   const starters = new Map<number, number>();
   const strays = new Set<number>();
-  const codes = new Set(matches.map(({ code }) => code));
+  const codes = new Set(matches.map(({ fixtureId }) => fixtureId));
   for (const started of [true, false]) {
     await everyPage(
       RECORDS_PAGE,
@@ -284,9 +284,9 @@ async function checkSeason(
     complain(missingFrom(whoPlayed, totals), "players who played and have no season totals");
     complain(missingFrom(totals, points), "players with season totals and no season points");
   }
-  complain(played.filter((match) => !match.whole).map(({ code }) => code), "matches played without full stats");
-  complain(withStats.filter(({ code }) => unlocked.has(code)).map(({ code }) => code), "matches with full stats and not locked");
-  complain(withStats.filter(({ code }) => starters.get(code) !== SIDES * STARTER_COUNT).map(({ code }) => code), `matches without ${SIDES * STARTER_COUNT} starters`);
+  complain(played.filter((match) => !match.whole).map(({ fixtureId }) => fixtureId), "matches played without full stats");
+  complain(withStats.filter(({ fixtureId }) => unlocked.has(fixtureId)).map(({ fixtureId }) => fixtureId), "matches with full stats and not locked");
+  complain(withStats.filter(({ fixtureId }) => starters.get(fixtureId) !== SIDES * STARTER_COUNT).map(({ fixtureId }) => fixtureId), `matches without ${SIDES * STARTER_COUNT} starters`);
   complain(strays, "players' stats held for matches that aren't in it");
   return {
     counts: {
@@ -296,7 +296,7 @@ async function checkSeason(
       matches: matches.length,
       played: played.length,
       withStats: withStats.length,
-      locked: withStats.filter(({ code }) => !unlocked.has(code)).length,
+      locked: withStats.filter(({ fixtureId }) => !unlocked.has(fixtureId)).length,
       players: men.size,
       totals: totals.length,
       points: points.length,
@@ -310,12 +310,12 @@ async function checkSeason(
  *  competition now still has his. */
 async function missingRows(
   ctx: ActionCtx,
-  held: { clubs: { code: number }[]; players: { code: number; clubId: number }[]; matches: HeldMatch[] },
+  held: { clubs: { clubId: number }[]; players: { playerId: number; clubId: number }[]; matches: HeldMatch[] },
   menNamed: ReadonlySet<number>,
 ): Promise<{ clubs: number[]; players: number[] }> {
   const clubsNamed = new Set([...held.matches.flatMap(({ clubs }) => clubs), ...held.players.map(({ clubId }) => clubId)]);
-  const clubs = missingFrom(clubsNamed, held.clubs.map(({ code }) => code));
-  const players = missingFrom(menNamed, held.players.map(({ code }) => code));
+  const clubs = missingFrom(clubsNamed, held.clubs.map(({ clubId }) => clubId));
+  const players = missingFrom(menNamed, held.players.map(({ playerId }) => playerId));
   // Past the most one read looks up, the rest wait for the first ones to be put right.
   return await ctx.runQuery(internal.football.feed.sportmonksReloadCheck.unheld, { clubs: clubs.slice(0, LOOKED_UP_MOST), players: players.slice(0, LOOKED_UP_MOST) });
 }

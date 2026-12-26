@@ -43,7 +43,7 @@ export const emptyBoard: DraftBoard = { picks: [], yourTeamId: YOUR_TEAM, pickSe
 
 /** A player on the reader's queue or do-not-draft list, as the server sends him. */
 export const draftListed = (code: number, name: string): DraftLists["queue"][number] => ({
-  code,
+  playerId: code,
   name,
   fullName: name,
   club: ARSENAL,
@@ -89,7 +89,7 @@ export const noFigures: RoomFigures = { players: [], lastSeason: null, statsSeas
  *  stats: every one has a position, so the list shows him (S04.34). */
 const blankFigures = (players: readonly ListedPlayer[]): RoomFigures => ({
   ...noFigures,
-  players: players.map(({ code }) => ({ code, rank: 1, lastSeasonPoints: null, overview: { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 } })),
+  players: players.map(({ playerId }) => ({ playerId, rank: 1, lastSeasonPoints: null, overview: { appearances: 0, goals: 0, assists: 0, cleanSheets: 0 } })),
 });
 
 export function fakeDraft({
@@ -135,7 +135,7 @@ export function fakeDraft({
       ? lists
       : {
           queue: queue.map((code) => {
-            const player = players.find((each) => each.code === code)!;
+            const player = players.find((each) => each.playerId === code)!;
             return { ...player, gone: false, position: cardOpensAt(player.positions) };
           }),
           doNotDraft: [],

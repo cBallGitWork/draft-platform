@@ -40,26 +40,26 @@ const SCORES_IN_TEN: Partial<Record<Area, number>> = { attack: 4, attackingMidfi
 const MINUTES_PLAYED = [90, 90, 90, 78, 64, 90, 58, 90];
 
 /** Whether he plays in his club's match in `gameweek`: not where he sits it out. */
-const playsIn = (player: PreviewPlayer, gameweek: number) => player.code !== PREVIEW_UNPLAYED && (player.code * 7 + gameweek * 13) % 6 !== 0;
+const playsIn = (player: PreviewPlayer, gameweek: number) => player.playerId !== PREVIEW_UNPLAYED && (player.playerId * 7 + gameweek * 13) % 6 !== 0;
 /** His furthest forward area, which his goals go by. */
 const goalAreaOf = (player: PreviewPlayer) => areasOf(player.ownPositions).at(-1)!;
 /** Whether he is due a goal in `gameweek`, should his club score. */
-const dueAGoal = (player: PreviewPlayer, gameweek: number) => playsIn(player, gameweek) && (player.code * 31 + gameweek * 17) % 10 < (SCORES_IN_TEN[goalAreaOf(player)] ?? 0);
+const dueAGoal = (player: PreviewPlayer, gameweek: number) => playsIn(player, gameweek) && (player.playerId * 31 + gameweek * 17) % 10 < (SCORES_IN_TEN[goalAreaOf(player)] ?? 0);
 
-/** His made-up record in his club's match, worked out from his code and the gameweek so a reload
+/** His made-up record in his club's match, worked out from his id and the gameweek so a reload
  *  shows the same, his goals and assists never more than his club scored, nor his club's men's
  *  goals together (#2478), and his clean sheet and goals conceded its own: null for a gameweek he
  *  sat out. The one season his card, My team's Squad tab and the matchup read (#2455). */
 function recordIn(player: PreviewPlayer, gameweek: number, match: GameweekMatch): MatchStats | null {
-  const seed = player.code * 7 + gameweek * 13;
+  const seed = player.playerId * 7 + gameweek * 13;
   if (!playsIn(player, gameweek) || match.score === null || match.score.state === "upcoming") return null;
-  const home = match.home.code === player.club.code;
+  const home = match.home.clubId === player.club.clubId;
   const [scored, conceded] = home ? [match.score.homeGoals ?? 0, match.score.awayGoals ?? 0] : [match.score.awayGoals ?? 0, match.score.homeGoals ?? 0];
   const minutes = Math.min(MINUTES_PLAYED[seed % MINUTES_PLAYED.length], match.score.minutes ?? 90);
   const area = goalAreaOf(player);
   const keeper = area === "goalkeeper";
   // The club's men due a goal take its goals in their codes' order, one each.
-  const dueBefore = previewPlayers.filter((each) => each.club.code === player.club.code && each.code < player.code && dueAGoal(each, gameweek)).length;
+  const dueBefore = previewPlayers.filter((each) => each.club.clubId === player.club.clubId && each.playerId < player.playerId && dueAGoal(each, gameweek)).length;
   const goals = dueAGoal(player, gameweek) && dueBefore < scored ? 1 : 0;
   const record: Record<string, number> = { [MINUTES_STAT]: minutes };
   if (goals > 0) record[GOALS] = goals;
@@ -116,7 +116,7 @@ function playedOf(player: PreviewPlayer, gameweek: number, match: GameweekMatch,
  *  preview.ts) he played in, the newest maybe still being played. */
 function matchesOf(player: PreviewPlayer): PlayedMatch[] {
   const played = SO_FAR.flatMap((gameweek) => {
-    const match = previewClubMatch(gameweek, player.club.code);
+    const match = previewClubMatch(gameweek, player.club.clubId);
     const record = match === undefined ? null : recordIn(player, gameweek, match);
     return match === undefined || record === null ? [] : [playedOf(player, gameweek, match, record)];
   });
@@ -149,37 +149,37 @@ function lastSeasonOf(player: PreviewPlayer): PlayerCard["lastSeason"] {
 
 function cardOf(player: PreviewPlayer): PlayerCard {
   return {
-    code: player.code,
+    playerId: player.playerId,
     name: player.name,
     fullName: player.fullName,
     club: player.club,
     // A made-up club number, a different one each.
-    clubNumber: player.code + 6,
+    clubNumber: player.playerId + 6,
     // No photo, so the preview asks no outside host for one.
     photo: null,
     gone: false,
     // A made-up count against the Premier League's first limit, by his club's 19th match.
-    bookings: { bookings: player.code % 5, banAt: 5, byClubMatch: 19, gameweek: 19 },
+    bookings: { bookings: player.playerId % 5, banAt: 5, byClubMatch: 19, gameweek: 19 },
     positions: player.positions,
     pricedAt: cardPricedAt(player),
     ownerTeamName: player.ownerTeamName,
     ownerTeamId: player.ownerTeamName === null ? null : previewIdOf(player.ownerTeamName),
-    ...previewFlagOf(player.code),
+    ...previewFlagOf(player.playerId),
     matches: matchesOf(player),
     // His club's matches Football's preview has postponed, waiting for a new date (#2466).
-    postponed: previewClubPostponed(player.club.code).map(({ fixtureId, gameweek, kickoff, home, away }) => ({ fixtureId, gameweek, kickoff, home, away })),
+    postponed: previewClubPostponed(player.club.clubId).map(({ fixtureId, gameweek, kickoff, home, away }) => ({ fixtureId, gameweek, kickoff, home, away })),
     categories: logCategories(CARD_SET, cardPricedAt(player), previewLineOf(player.ownPositions)),
     lastSeason: lastSeasonOf(player),
     // His club's next matches in Football's preview, as My team's Squad tab has them.
-    nextFixtures: previewClubUpcoming(player.club.code)
+    nextFixtures: previewClubUpcoming(player.club.clubId)
       .slice(0, NEXT_FIXTURES_SHOWN)
       .map(({ fixtureId, gameweek, kickoff, home, away }) => ({ fixtureId, gameweek, kickoff, home, away })),
     mode: previewGameMode,
   };
 }
 
-const cards = new Map(previewPlayers.map((player) => [player.code, cardOf(player)]));
-/** A preview player's season on his card, by his code, for My team's Squad tab to add up (#2455):
+const cards = new Map(previewPlayers.map((player) => [player.playerId, cardOf(player)]));
+/** A preview player's season on his card, by his id, for My team's Squad tab to add up (#2455):
  *  his matches, his season points as the card totals them at his first position, and his points
  *  in a gameweek, null ("—") with no match there, and his form, the last gameweeks before the one
  *  under way. */
@@ -193,7 +193,7 @@ export function previewSeasonOf(playerId: number) {
   return { matches, seasonPoints: seasonFigures(matches, 0).seasonPoints, pointsIn, form };
 }
 
-const playerOf = (playerId: number) => previewPlayers.find(({ code }) => code === playerId);
+const playerOf = (playerId: number) => previewPlayers.find(({ playerId: code }) => code === playerId);
 
 /** A preview player's match in `gameweek` on his card, an override in, null where it has none (he
  *  sat it out, or it is to come): the matchup's men score it (#2478). `atFullTime` asks for it as
@@ -202,7 +202,7 @@ const playerOf = (playerId: number) => previewPlayers.find(({ code }) => code ==
 export function previewCardMatchIn(playerId: number, gameweek: number, atFullTime: boolean): PlayedMatch | null {
   const onCard = cards.get(playerId)?.matches.find((match) => match.gameweek === gameweek) ?? null;
   const player = playerOf(playerId);
-  const match = player === undefined ? undefined : previewClubMatch(gameweek, player.club.code);
+  const match = player === undefined ? undefined : previewClubMatch(gameweek, player.club.clubId);
   if (!atFullTime || onCard?.provisional === false || player === undefined || match === undefined || match.score === null) return onCard;
   const [homeGoals, awayGoals] = previewFullTimeGoals(match);
   const over: GameweekMatch = { ...match, score: { state: "fullTime", homeGoals, awayGoals, minutes: 90 } };
@@ -241,7 +241,7 @@ function rankOf(playerId: number, position: SlotPosition | Line): PositionRank {
   // A classic league's card is priced once, at his line, so its one figure is the first.
   const pricedAt = (card: PlayerCard): readonly LeaguePosition[] => (previewGameMode.classic ? card.positions : card.pricedAt);
   const holding = [...cards.values()].filter((card) => pricedAt(card).includes(position));
-  const points = holding.map((card) => ({ code: card.code, points: seasonFigures(card.matches, pricedAt(card).indexOf(position)).seasonPoints }));
+  const points = holding.map((card) => ({ playerId: card.playerId, points: seasonFigures(card.matches, pricedAt(card).indexOf(position)).seasonPoints }));
   return { place: rankOfPlayer(points, playerId), of: holding.length };
 }
 
@@ -264,7 +264,7 @@ const waiverChanges: WaiverChanges = {
 /** The preview manager's own team, which holds Saka. */
 const OWN_TEAM = proLeague.teamName;
 /** The preview manager's squad, to name who goes with a claim or a pickup. */
-const PREVIEW_SQUAD = previewPlayers.filter((player) => player.ownerTeamName === OWN_TEAM).map(({ code, name }) => ({ playerId: code, playerName: name }));
+const PREVIEW_SQUAD = previewPlayers.filter((player) => player.ownerTeamName === OWN_TEAM).map(({ playerId, name }) => ({ playerId, playerName: name }));
 
 /** In the preview the manager drops his own team's player, has nothing on another team's, has a bid
  *  in for the one on Scouting's preview waivers and picks up any other. */

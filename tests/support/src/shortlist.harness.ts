@@ -23,7 +23,7 @@ export function fakeShortlist({ players = [], loading = false, refusal }: Shortl
 
 /** A shortlisted player, as the server sends him. */
 export const shortlisted = (code: number, name: string, ownerTeamName: string | null = null): ShortlistedPlayer => ({
-  code,
+  playerId: code,
   name,
   fullName: name,
   club: ARSENAL,

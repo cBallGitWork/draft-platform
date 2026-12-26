@@ -17,7 +17,7 @@ import { bookingLinesIn } from "../shared/bookings";
 import { premierLeagueOnly } from "../shared/competitions";
 import { memberOf } from "../shared/leagueAccess";
 import { chipFlagFrom, chipFlagShape, clubsPlayingNext, flagOf } from "../shared/playerAvailability";
-import { clubsByCode, hasLeft, playerByCode, type Clubs } from "../football/clubs/players";
+import { clubsById, hasLeft, playerById, type Clubs } from "../football/clubs/players";
 import { showPlayerPhotos } from "../admin/platformSettings";
 import { ownerOf, placeOf } from "../squads/squadPlace";
 import { FOR_BEING_ON, MINUTES_STAT, statsIfWhole, statValue } from "../stats/matchRecords";
@@ -101,7 +101,7 @@ const lastSeason = v.object({
 export type LastSeason = Infer<typeof lastSeason>;
 
 const playerCard = v.object({
-  code: v.number(),
+  playerId: v.number(),
   name: v.string(),
   fullName: v.string(),
   club: clubRecord,
@@ -146,23 +146,23 @@ const playerCard = v.object({
 export type PlayerCard = Infer<typeof playerCard>;
 
 /** His card as it stands at `now`, the screen's minute (a query may not read the clock), or null
- *  while the football sync holds no player with his code. Anyone not in the league is refused. */
+ *  while the football sync holds no player with his id. Anyone not in the league is refused. */
 export const card = query({
   args: { leagueId: v.id("leagues"), playerId: v.number(), now: v.number() },
   returns: v.union(playerCard, v.null()),
   handler: async (ctx, { leagueId, playerId, now }) => {
     const { league } = await memberOf(ctx, leagueId);
-    const player = await playerByCode(ctx, playerId);
+    const player = await playerById(ctx, playerId);
     if (player === null) return null;
     const positions = await (await positionsNow(ctx, leagueId))(playerId);
-    const clubs = clubsByCode(ctx);
+    const clubs = clubsById(ctx);
     const line = await (await cardLinesIn(ctx, leagueId))(playerId);
     // A classic league prices him once, by his line, his position there (spec/22 `S22.19`, `S22.22`).
     const pricedAt = line === undefined ? cardPositions(positions) : [];
     const owner = await (await ownerOf(ctx, leagueId))(playerId);
     const bookings = await (await bookingLinesIn(ctx))(player);
     return {
-      code: player.code,
+      playerId: player.playerId,
       name: player.name,
       fullName: player.fullName,
       club: await clubs(player.clubId),
@@ -186,7 +186,7 @@ export const card = query({
 });
 
 const asMatch = async (fixture: Doc<"fixtures">, clubs: Clubs) => ({
-  fixtureId: fixture.code,
+  fixtureId: fixture.fixtureId,
   gameweek: fixture.gameweek,
   kickoff: fixture.kickoff,
   home: await clubs(fixture.homeClubId),
@@ -198,11 +198,11 @@ const asMatch = async (fixture: Doc<"fixtures">, clubs: Clubs) => ({
  *  still move come from his team's scoring (scoredMatches.ts); the points his team got are the
  *  Squad tab's, not the card's. In a classic league, once, by his `line` (cardPoints.ts). */
 export async function seasonMatches(ctx: QueryCtx, league: Doc<"leagues">, player: Doc<"players">, positions: readonly Position[], clubs: Clubs, line: CardLine): Promise<PlayedMatch[]> {
-  const owner = await placeOf(ctx, league._id, player.code);
+  const owner = await placeOf(ctx, league._id, player.playerId);
   const { of } = await scoredMatches(ctx, league, owner?.teamId ?? null);
   // Read beside scoredMatches' own, for the version's name: the same versions, so the same set.
   const versionIn = await siteVersionByGameweek(ctx);
-  const scored = await of({ code: player.code, positions });
+  const scored = await of({ playerId: player.playerId, positions });
   const played = await Promise.all(
     scored.map(async ({ record, fixture, gameweek, points: { role }, override, provisional }) => {
       const { set: siteSet, name: version } = versionIn(gameweek);
@@ -212,7 +212,7 @@ export async function seasonMatches(ctx: QueryCtx, league: Doc<"leagues">, playe
         total,
         categories: namedCategoriesOf(categories, set.ownStats),
       }));
-      const score = await scoreOf(ctx, fixture.code);
+      const score = await scoreOf(ctx, fixture.fixtureId);
       return {
         ...(await asMatch(fixture, clubs)),
         minutes: statValue(record, MINUTES_STAT),

@@ -53,7 +53,7 @@ function beforeKickoff({ confirmed = true, change = () => {} }: { confirmed?: bo
 }
 
 const hold = (t: TestConvex, code: number, kickoff: number | null, competition: number | undefined) =>
-  t.run((ctx) => ctx.db.insert("fixtures", { code, gameweek: 13, homeClubId: SM_REAL.celtic, awayClubId: SM_REAL.kilmarnock, kickoff, competition }));
+  t.run((ctx) => ctx.db.insert("fixtures", { fixtureId: code, gameweek: 13, homeClubId: SM_REAL.celtic, awayClubId: SM_REAL.kilmarnock, kickoff, competition }));
 
 let t: TestConvex;
 let leagueId: Awaited<ReturnType<typeof freshLeague>>["leagueId"];
@@ -64,11 +64,11 @@ beforeEach(async () => {
   await hold(t, SM_MATCH, SM_KICKOFF, PREMIER_LEAGUE);
   await t.run(async (ctx) => {
     await insertClubs(ctx, [
-      { code: SM_REAL.celtic, name: "Celtic", shortName: "CEL" },
-      { code: SM_REAL.kilmarnock, name: "Kilmarnock", shortName: "KIL" },
+      { clubId: SM_REAL.celtic, name: "Celtic", shortName: "CEL" },
+      { clubId: SM_REAL.kilmarnock, name: "Kilmarnock", shortName: "KIL" },
     ].map((club) => ({ ...club, competition: PREMIER_LEAGUE })));
     for (const { player_id, team_id, player_name } of sportmonksRealLiveRead().data[0].lineups!) {
-      await ctx.db.insert("players", { code: player_id!, name: player_name!, fullName: player_name!, clubId: team_id, competition: PREMIER_LEAGUE });
+      await ctx.db.insert("players", { playerId: player_id!, name: player_name!, fullName: player_name!, clubId: team_id, competition: PREMIER_LEAGUE });
     }
   });
 });
@@ -190,7 +190,7 @@ test("S10.13: a side sent with no formation keeps its men, off the pitch", async
 
 test("a man the site holds no player for is logged and left out, and the rest kept", async () => {
   const errors = silenceConsoleError();
-  await t.run(async (ctx) => ctx.db.delete("players", (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", DONOVAN)).unique())!._id));
+  await t.run(async (ctx) => ctx.db.delete("players", (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", DONOVAN)).unique())!._id));
   await sheetsTick(SHEETS_OPEN, beforeKickoff());
   expect(errors).toHaveBeenCalledWith(`match ${SM_MATCH}'s team sheets: player ${DONOVAN} isn't held by the football sync yet`);
   expect((await sheetsHeld())!.men).toHaveLength(39);
@@ -219,7 +219,7 @@ test("a sheets read Sportmonks refuses is on the sheets' own row, and another ma
   silenceConsoleError();
   await hold(t, SM.oldFirm, SHEETS_OPEN - LINEUPS_OUT_BEFORE_KICKOFF_MS, SCOTTISH);
   await t.run(async (ctx) => {
-    const oldFirm = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", SM.oldFirm)).unique())!;
+    const oldFirm = (await ctx.db.query("fixtures").withIndex("by_fixtureId", (q) => q.eq("fixtureId", SM.oldFirm)).unique())!;
     await ctx.db.patch("fixtures", oldFirm._id, { awayClubId: SM.rangers });
   });
 

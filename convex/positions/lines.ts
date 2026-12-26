@@ -77,7 +77,7 @@ export function lineOf({ starts, adminLine, labelPositions: fromLabel, threshold
   return { line, source: "starts", movedFrom, flagged };
 }
 
-/** A player's line now, by his code: null while he has none. */
+/** A player's line now, by his id: null while he has none. */
 export type LineNow = (code: number) => Promise<Line | null>;
 
 /** Whether he has a position, in the league's own terms (`S05.69`, `S22.24`): in a classic league his

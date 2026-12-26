@@ -136,7 +136,7 @@ export function fakeAdmin({
     usePlayer: vi.fn<AdminSeam["usePlayer"]>((code) => ({ ...NO_FEED, ...panels[code] })),
     useFeeds: vi.fn<AdminSeam["useFeeds"]>(() => feeds),
     useSetByHand: vi.fn<AdminSeam["useSetByHand"]>(() => setByHand),
-    useAvailabilityOf: vi.fn<AdminSeam["useAvailabilityOf"]>((code) => players.find((row) => row.code === code)),
+    useAvailabilityOf: vi.fn<AdminSeam["useAvailabilityOf"]>((code) => players.find((row) => row.playerId === code)),
     approvePlayer: vi.fn<AdminSeam["approvePlayer"]>(async () => null),
     approveClub: vi.fn<AdminSeam["approveClub"]>(async () => null),
     setPosition: vi.fn<AdminSeam["setPosition"]>(async () => null),

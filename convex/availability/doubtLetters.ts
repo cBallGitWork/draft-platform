@@ -4,7 +4,7 @@ import { internalMutation, type MutationCtx } from "../_generated/server";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { leagueOpens } from "../leagues/leagueOpens";
 import { fileLetter } from "../mail/letters";
-import { playerByCode } from "../football/clubs/players";
+import { playerById } from "../football/clubs/players";
 import { everyLeague } from "../shared/cappedRead";
 import { teamsOf } from "../shared/leagueAccess";
 import { availabilityFrom, flagFrom, settingOf } from "../shared/playerAvailability";
@@ -36,7 +36,7 @@ export const fileLeague = internalMutation({
     if (league === null || !leagueOpens(league)) return null;
     const owned = [];
     for (const code of playerIds) {
-      const [player, place] = [await playerByCode(ctx, code), await placeOf(ctx, leagueId, code)];
+      const [player, place] = [await playerById(ctx, code), await placeOf(ctx, leagueId, code)];
       if (player === null || place === null) continue;
       const counting = availabilityFrom(player, await settingOf(ctx, code));
       const { availability, setKind } = counting;

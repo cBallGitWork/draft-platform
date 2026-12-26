@@ -54,16 +54,16 @@ export async function shirtOf(
  *  the next kickoff. */
 export async function statusOf(matches: readonly HeldMatch[], score: (fixtureId: number) => Promise<Doc<"matchScores"> | null>): Promise<SlotStatus> {
   if (matches.length === 0) return { kind: "noMatch" };
-  const states = await Promise.all(matches.map(async (match) => ({ match, score: await score(match.fixture.code) })));
+  const states = await Promise.all(matches.map(async (match) => ({ match, score: await score(match.fixture.fixtureId) })));
   for (const { match, score } of states) {
     if (!isFinished(match) && score !== null && isPlaying(score.state)) {
-      return { kind: "playing", fixtureId: match.fixture.code, state: score.state, minute: score.minutes, stoppage: score.stoppage };
+      return { kind: "playing", fixtureId: match.fixture.fixtureId, state: score.state, minute: score.minutes, stoppage: score.stoppage };
     }
   }
   const toCome = states.filter(({ match, score }) => !isFinished(match) && score?.state !== "fullTime").map(({ match }) => match.fixture);
-  if (toCome.length === 0) return { kind: "finished", fixtureId: byKickoff(matches.map(({ fixture }) => fixture)).at(-1)!.code };
+  if (toCome.length === 0) return { kind: "finished", fixtureId: byKickoff(matches.map(({ fixture }) => fixture)).at(-1)!.fixtureId };
   const [next] = byKickoff(toCome);
-  return { kind: "yetToPlay", fixtureId: next.code, kickoff: next.kickoff };
+  return { kind: "yetToPlay", fixtureId: next.fixtureId, kickoff: next.kickoff };
 }
 
 /** The log when the football sync doesn't hold a match's club, so his breakdown names it by kickoff. */
@@ -74,14 +74,14 @@ export const missingClubLog = (fixtureId: number, clubId: number) =>
  *  one the football sync doesn't hold (logged, so a missing club is never silent), and its score
  *  and clock as the newest read gives them, null before any. */
 export async function namedMatch(
-  fixture: Pick<Doc<"fixtures">, "code" | "homeClubId" | "awayClubId">,
+  fixture: Pick<Doc<"fixtures">, "fixtureId" | "homeClubId" | "awayClubId">,
   club: (code: number) => Promise<Doc<"clubs"> | null>,
   score: (fixtureId: number) => Promise<Doc<"matchScores"> | null>,
 ): Promise<Pick<MatchBreakdown, "home" | "away" | "score">> {
-  const read = await score(fixture.code);
+  const read = await score(fixture.fixtureId);
   const shortName = async (clubId: number) => {
     const held = await club(clubId);
-    if (held === null) console.warn(missingClubLog(fixture.code, clubId));
+    if (held === null) console.warn(missingClubLog(fixture.fixtureId, clubId));
     return held?.shortName ?? null;
   };
   return {
@@ -115,10 +115,10 @@ export async function breakdownOf(
   const scored = scoredByMatch(slotPoints, matches).toSorted((one, other) => byKickoffOrder(one.match.fixture, other.match.fixture));
   return Promise.all(
     scored.map(async ({ match: { fixture, overrides, records }, points: { total, categories, role, instructions: instructed }, counted }) => {
-      const overridden = overrides.has(playerId) ? await overrideOf(ctx, leagueId, fixture.code, playerId) : null;
+      const overridden = overrides.has(playerId) ? await overrideOf(ctx, leagueId, fixture.fixtureId, playerId) : null;
       const record = records.get(playerId);
       return {
-        fixtureId: fixture.code,
+        fixtureId: fixture.fixtureId,
         kickoff: fixture.kickoff,
         ...(await namedMatch(fixture, club, score)),
         points: total,

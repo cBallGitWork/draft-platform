@@ -3,7 +3,7 @@
 // server's (convex/lineup/lineup.ts), told as each move saves.
 
 import { AREAS, GOALKEEPER_AREA, KEEPER_POSITION, playsCell, type Area, type Cell } from "../../../convex/lineup/pitch";
-import { namedCodes, type LineupRules } from "../../../convex/lineup/lineup";
+import { namedIds, type LineupRules } from "../../../convex/lineup/lineup";
 import { limitsBreached } from "../../../convex/lineup/pitchLimits";
 import type { Position } from "../../../convex/positions/positionTables";
 import { standingIn, starts, swapped, type EditedLineup, type MoveRules, type RatingsOf } from "./lineupEdits";
@@ -81,6 +81,6 @@ export interface Reach {
 }
 
 export function reachOf(draft: EditedLineup, playerId: number, rules: MoveRules): Reach {
-  return { players: namedCodes(draft).filter((other) => canSwap(draft, playerId, other, rules)) };
+  return { players: namedIds(draft).filter((other) => canSwap(draft, playerId, other, rules)) };
 }
 

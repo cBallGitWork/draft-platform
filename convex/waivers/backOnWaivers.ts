@@ -30,8 +30,8 @@ export const putBackOnWaivers = internalMutation({
     const held = await waiverOrderRow(ctx, leagueId);
     if (held?.backOnWaivers === deadline || (await windowShutSince(ctx, leagueId, deadlines, now)) !== deadline) return null;
     const onWaivers = new Set((await waiverRowsIn(ctx, leagueId)).map(({ playerId }) => playerId));
-    for (const { code } of await undraftedIn(ctx, leagueId)) {
-      if (!onWaivers.has(code)) await ctx.db.insert("waiverPlayers", { leagueId, playerId: code, claimableFrom: deadline });
+    for (const { playerId } of await undraftedIn(ctx, leagueId)) {
+      if (!onWaivers.has(playerId)) await ctx.db.insert("waiverPlayers", { leagueId, playerId, claimableFrom: deadline });
     }
     await undraftedDone(ctx, leagueId);
     if (held !== null) await ctx.db.patch("waiverOrders", held._id, { backOnWaivers: deadline });

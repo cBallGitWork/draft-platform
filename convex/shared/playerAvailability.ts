@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { MARKS } from "../availability/availabilities";
 import { availability, type sidelineKind } from "../schema";
-import { playerByCode } from "../football/clubs/players";
+import { playerById } from "../football/clubs/players";
 import { clubsPlayingIn } from "../football/matches/fixtures";
 import { gameweekStillToPlay } from "../gameweeks/seasonGameweeks";
 import { bookingLine, oneBookingAwayOf, type BookingLine } from "./bookingLine";
@@ -40,7 +40,7 @@ interface PlayerAvailability {
 /** His availability now, or null for a player the football sync doesn't hold: data gone wrong, which
  *  each caller says how it takes. */
 export async function availabilityOf(ctx: QueryCtx, code: number): Promise<PlayerAvailability | null> {
-  const player = await playerByCode(ctx, code);
+  const player = await playerById(ctx, code);
   return player === null ? null : availabilityFrom(player, await settingOf(ctx, code));
 }
 
@@ -74,8 +74,8 @@ export const playerFlagShape = v.object({
 export type PlayerFlag = Infer<typeof playerFlagShape>;
 
 /** His flag now: the admin's setting over the feed's, with the feed's reason where he may miss out. */
-export async function flagOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" | "availability" | "availabilityReason" | "sidelineKind">): Promise<PlayerFlag> {
-  return flagFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)));
+export async function flagOf(ctx: QueryCtx, player: Pick<Doc<"players">, "playerId" | "availability" | "availabilityReason" | "sidelineKind">): Promise<PlayerFlag> {
+  return flagFrom(player, availabilityFrom(player, await settingOf(ctx, player.playerId)));
 }
 
 /** His flag as his status chips show it (S05.58, S05.59, S05.60): with whether he has no game, in
@@ -91,7 +91,7 @@ export type ChipReads = { clubsPlaying: ReadonlySet<number> | null; bookingLines
 /** His chip's flag now, `reads` from `chipReadsNow`, read once by the caller. */
 export async function chipFlagOf(
   ctx: QueryCtx,
-  player: Pick<Doc<"players">, "code" | "clubId" | "availability" | "availabilityReason" | "sidelineKind">,
+  player: Pick<Doc<"players">, "playerId" | "clubId" | "availability" | "availabilityReason" | "sidelineKind">,
   reads: ChipReads,
 ): Promise<ChipFlag> {
   return chipFlagFrom(await flagOf(ctx, player), player.clubId, reads.clubsPlaying, oneBookingAwayOf(await reads.bookingLinesOf(player)));
@@ -150,14 +150,14 @@ export async function clubsPlayingNext(ctx: QueryCtx): Promise<ReadonlySet<numbe
 }
 
 /** His mark now, reading the admin's setting for him. */
-export async function markOf(ctx: QueryCtx, player: Pick<Doc<"players">, "code" | "clubId" | "availability" | "availabilityReason" | "sidelineKind">, clubsPlaying: ReadonlySet<number>): Promise<PlayerMark> {
-  return markFrom(player, availabilityFrom(player, await settingOf(ctx, player.code)), clubsPlaying);
+export async function markOf(ctx: QueryCtx, player: Pick<Doc<"players">, "playerId" | "clubId" | "availability" | "availabilityReason" | "sidelineKind">, clubsPlaying: ReadonlySet<number>): Promise<PlayerMark> {
+  return markFrom(player, availabilityFrom(player, await settingOf(ctx, player.playerId)), clubsPlaying);
 }
 
 /** The admin's setting for him, null for none. */
 export function settingOf(ctx: QueryCtx, code: number) {
   return ctx.db
     .query("availabilitySettings")
-    .withIndex("by_code", (q) => q.eq("code", code))
+    .withIndex("by_playerId", (q) => q.eq("playerId", code))
     .unique();
 }

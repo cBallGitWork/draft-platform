@@ -6,7 +6,7 @@ import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { clubRecord, leaguePosition, namedPlayer, pinnedLetter, tradedSide } from "../schema";
 import { takeAllOrThrow, takeShown } from "../shared/cappedRead";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode } from "../football/clubs/players";
+import { clubsById } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { isListedMove, LISTED_MOVES, newestFirst, playerMoveKind } from "../squads/squadPlace";
 import { shownPlayer } from "../trades/tradedPlayers";
@@ -191,7 +191,7 @@ async function joiningAt(ctx: QueryCtx, leagueId: Id<"leagues">, before: NewsCur
 async function listed(ctx: QueryCtx, league: Doc<"leagues">, moves: readonly FiledMove[]): Promise<NewsMove[]> {
   const gameweekOf = moveGameweekOf(league, await leagueDeadlines(ctx, league._id));
   const positionsOf = await leaguePositionsNow(ctx, league._id);
-  const clubOf = clubsByCode(ctx);
+  const clubOf = clubsById(ctx);
   const heldNow = readOnce((code: number) => shownPlayer(ctx, code, positionsOf, clubOf));
   const named = async (player: Infer<typeof namedPlayer>): Promise<NewsPlayer> => {
     const held = await heldNow(player.playerId);

@@ -4,7 +4,7 @@ import { saveGameweeksInHour } from "../../../convex/gameweeks/saveGameweek";
 import { seasonGameweeks } from "../../../convex/gameweeks/usedGameweeks";
 import { clockHourOf } from "../../../convex/home/homeAt";
 import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
-import { clubsByCode } from "../../../convex/football/clubs/players";
+import { clubsById } from "../../../convex/football/clubs/players";
 import { api } from "../../../convex/_generated/api";
 import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
 import { squadSchedule } from "../../../convex/squads/squadSchedule";
@@ -30,9 +30,9 @@ beforeEach(async () => {
 async function holdSeason(next: number) {
   await holdGameweeks(t, { next });
   const kickoffOf = (gameweek: number, days = 0) => Date.now() + KICKS_OFF_IN + (gameweek - next) * WEEK_MS + days * DAY_MS;
-  const match = (code: number, gameweek: number, homeClubId: number, awayClubId: number, days = 0) => ({ code, gameweek, homeClubId, awayClubId, kickoff: kickoffOf(gameweek, days) });
+  const match = (code: number, gameweek: number, homeClubId: number, awayClubId: number, days = 0) => ({ fixtureId: code, gameweek, homeClubId, awayClubId, kickoff: kickoffOf(gameweek, days) });
   await t.run(async (ctx) => {
-    for (const each of [match(101, next, ARSENAL.code, CHELSEA.code), match(102, next + 2, CHELSEA.code, ARSENAL.code, 3), match(103, next + 2, ARSENAL.code, CHELSEA.code)]) {
+    for (const each of [match(101, next, ARSENAL.clubId, CHELSEA.clubId), match(102, next + 2, CHELSEA.clubId, ARSENAL.clubId, 3), match(103, next + 2, ARSENAL.clubId, CHELSEA.clubId)]) {
       if (each.gameweek <= 38) await ctx.db.insert("fixtures", each);
     }
   });
@@ -42,7 +42,7 @@ async function holdSeason(next: number) {
 const scheduleOf = async () => {
   const { gameweeks, byClub } = await t.run(async (ctx) => {
     const saves = await saveGameweeksInHour(ctx, leagueId, clockHourOf(Date.now()));
-    const schedule = await squadSchedule(ctx, leagueId, saves, new Set([ARSENAL.code, CHELSEA.code]), clubsByCode(ctx));
+    const schedule = await squadSchedule(ctx, leagueId, saves, new Set([ARSENAL.clubId, CHELSEA.clubId]), clubsById(ctx));
     return { gameweeks: schedule.gameweeks, byClub: [...schedule.byClub] };
   });
   return { gameweeks, byClub: new Map(byClub) };
@@ -53,12 +53,12 @@ describe("the schedule", () => {
     await holdSeason(10);
     const { gameweeks, byClub } = await scheduleOf();
     expect(gameweeks).toEqual([10, 11, 12, 13, 14, 15]);
-    expect(byClub.get(ARSENAL.code)!.map(({ gameweek, opponent, home }) => [gameweek, opponent.shortName, home])).toEqual([
+    expect(byClub.get(ARSENAL.clubId)!.map(({ gameweek, opponent, home }) => [gameweek, opponent.shortName, home])).toEqual([
       [10, "CHE", true],
       [12, "CHE", true],
       [12, "CHE", false],
     ]);
-    expect(byClub.get(CHELSEA.code)!.map(({ gameweek, home }) => [gameweek, home])).toEqual([
+    expect(byClub.get(CHELSEA.clubId)!.map(({ gameweek, home }) => [gameweek, home])).toEqual([
       [10, false],
       [12, false],
       [12, true],
@@ -75,7 +75,7 @@ describe("the schedule", () => {
     await t.run((ctx) => ctx.db.patch("leagues", leagueId, { unusedGameweeks: [11] }));
     const { gameweeks, byClub } = await scheduleOf();
     expect(gameweeks).toEqual([10, 12, 13, 14, 15, 16]);
-    expect(byClub.get(ARSENAL.code)!.map(({ gameweek }) => gameweek)).toEqual([10, 12, 12]);
+    expect(byClub.get(ARSENAL.clubId)!.map(({ gameweek }) => gameweek)).toEqual([10, 12, 12]);
 
     await t.run((ctx) => ctx.db.patch("leagues", leagueId, { unusedGameweeks: seasonGameweeks(PL_GAMEWEEKS).filter((gameweek) => gameweek > 12) }));
     expect((await scheduleOf()).gameweeks).toEqual([10, 11, 12]);
@@ -93,7 +93,7 @@ describe("through an hour holding the deadline", () => {
     const deadline = Date.now() + KICKS_OFF_IN - DEFAULT_DEADLINE_RULE.minutesBeforeFirstKickoff * MINUTE_MS;
     await holdSeason(10);
     await t.run(async (ctx) => {
-      await insertPlayers(ctx, [{ code: 1001, name: "Saka", fullName: "Saka in full", clubId: ARSENAL.code, positions: ["W"] }]);
+      await insertPlayers(ctx, [{ playerId: 1001, name: "Saka", fullName: "Saka in full", clubId: ARSENAL.clubId, positions: ["W"] }]);
       await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: 1001 });
     });
     const hour = clockHourOf(deadline);
@@ -117,8 +117,8 @@ describe("through an hour holding the deadline", () => {
     const hour = clockHourOf(Date.now() + KICKS_OFF_IN) + HOUR_MS;
     const kickoff = hour + 30 * MINUTE_MS;
     await t.run(async (ctx) => {
-      await ctx.db.insert("fixtures", { code: 104, gameweek: 10, homeClubId: CHELSEA.code, awayClubId: ARSENAL.code, kickoff });
-      await insertPlayers(ctx, [{ code: 1001, name: "Saka", fullName: "Saka in full", clubId: ARSENAL.code, positions: ["W"] }]);
+      await ctx.db.insert("fixtures", { fixtureId: 104, gameweek: 10, homeClubId: CHELSEA.clubId, awayClubId: ARSENAL.clubId, kickoff });
+      await insertPlayers(ctx, [{ playerId: 1001, name: "Saka", fullName: "Saka in full", clubId: ARSENAL.clubId, positions: ["W"] }]);
       await ctx.db.insert("squadPlayers", { leagueId, teamId: annsTeam, playerId: 1001 });
     });
     const held = await (await actingAs(t, ANN)).query(api.squads.teamSquad.ofMyTeam, { leagueId, hour });

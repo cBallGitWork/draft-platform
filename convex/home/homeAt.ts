@@ -32,7 +32,7 @@ export type HomeClock = {
   /** This gameweek (nextGameweek.ts's `thisGameweekOf`) among the league's head-to-heads, or in
    *  total points among the gameweeks it scores; null with none, as with fewer than two teams. */
   gameweek: number | null;
-  /** The matchday open, by its gameweek and its matches' codes, smallest first; null while the
+  /** The matchday open, by its gameweek and its matches' ids, smallest first; null while the
    *  home is quiet. */
   matchday: { gameweek: number; fixtureIds: number[] } | null;
 };

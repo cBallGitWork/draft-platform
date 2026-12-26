@@ -57,7 +57,7 @@ export function PositionsTab({ seam }: { seam: AdminSeam }) {
   const waiting = waitingRows(queue);
   const rows = searching ? found?.map((player) => foundRow(player, waiting)) : waiting.filter((row) => kind === null || row.kind === kind);
   const open = rows?.find((row) => row.key === picked?.key) ?? rows?.[Math.min(picked?.index ?? 0, rows.length - 1)];
-  const clubNames = new Map(queue.clubs.map((club) => [club.code, club.name]));
+  const clubNames = new Map(queue.clubs.map((club) => [club.clubId, club.name]));
   const clubOf = (row: PlayerRow) => clubNames.get(row.clubId) ?? "";
   return (
     <div className={PAGE_STACK}>
@@ -130,7 +130,7 @@ const KIND_CLASSES: Record<WaitingKind, string> = { newSigning: "text-event", un
 
 /** A player found by name: his first row in the queue if he waits, else one saying nothing waits. */
 function foundRow(player: FoundPlayerPositions, waiting: readonly PlayerRow[]): PlayerRow {
-  return waiting.find((row) => row.code === player.code) ?? rowOf({ ...player, positions: player.positions.map((each) => each.position) });
+  return waiting.find((row) => row.playerId === player.playerId) ?? rowOf({ ...player, positions: player.positions.map((each) => each.position) });
 }
 
 /** All, then each kind, with how many wait. */
@@ -152,28 +152,28 @@ function ApproveClub({ queue, waiting, seam }: { queue: PositionsQueue; waiting:
   const change = useChange();
   const approvable = waiting.filter((row) => row.kind === "newSigning" || row.kind === "starts");
   const clubs = queue.clubs
-    .map((club) => ({ ...club, count: new Set(approvable.filter((row) => row.clubId === club.code).map((row) => row.code)).size }))
+    .map((club) => ({ ...club, count: new Set(approvable.filter((row) => row.clubId === club.clubId).map((row) => row.playerId)).size }))
     .sort((a, b) => b.count - a.count);
-  const [clubId, choose] = useChoiceAmong(clubs.map((club) => club.code));
-  const chosen = clubs.find((club) => club.code === clubId);
+  const [clubId, choose] = useChoiceAmong(clubs.map((club) => club.clubId));
+  const chosen = clubs.find((club) => club.clubId === clubId);
   return (
     <Panel title={clubTitle}>
       <div className={PANEL_BODY}>
         <span className="flex flex-wrap items-center gap-2">
           <select aria-label={clubLabel} value={clubId} onChange={(event) => choose(Number(event.target.value))} className="text-box min-w-0 flex-1">
             {clubs.map((club) => (
-              <option key={club.code} value={club.code}>
+              <option key={club.clubId} value={club.clubId}>
                 {clubWaitingWords(club.name, club.count)}
               </option>
             ))}
           </select>
           {chosen && (
             <ConfirmButton
-              key={chosen.code}
+              key={chosen.clubId}
               label={approveClubWords}
               asked={approveClubAsked(chosen.name)}
               disabled={change.busy}
-              onYes={() => void change.run(() => seam.approveClub(chosen.code))}
+              onYes={() => void change.run(() => seam.approveClub(chosen.clubId))}
               plain
             />
           )}

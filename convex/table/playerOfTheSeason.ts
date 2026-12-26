@@ -68,8 +68,8 @@ async function tallyGameweek(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek
   const lineOf = await cardLinesIn(ctx, leagueId, lookup);
   const why = "Player of the Season would be cut short";
   for (const fixture of await gameweekFixtures(ctx, gameweek, why)) {
-    const overrides = await overridesIn(ctx, leagueId, fixture.code);
-    for (const record of await matchRecordsOf(ctx, fixture.code, why)) {
+    const overrides = await overridesIn(ctx, leagueId, fixture.fixtureId);
+    for (const record of await matchRecordsOf(ctx, fixture.fixtureId, why)) {
       if (record.played === false) continue;
       const at = pricedAtOf(await lookup.positionsOf(record.playerId), await lineOf(record.playerId));
       // With no position, or no line in a classic league, his season points show "—"

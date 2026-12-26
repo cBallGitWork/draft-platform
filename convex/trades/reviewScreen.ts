@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { leaguePositionsNow } from "../positions/playerLines";
 import { memberOf, runnerOf, teamsOf } from "../shared/leagueAccess";
-import { clubsByCode } from "../football/clubs/players";
+import { clubsById } from "../football/clubs/players";
 import { leagueOffers } from "./tradeClose";
 import { namedPicks, teamNameIn, termsShown, tradedPlayer } from "./tradedPlayers";
 import { mayBlock, votersAmong } from "./tradeReviewers";
@@ -67,7 +67,7 @@ export const toReview = query({
     const teams = await teamsOf(ctx, leagueId);
     const nameOf = (teamId: Id<"teams">) => teamNameIn(teams, teamId, "A trade in review");
     const positionsOf = await leaguePositionsNow(ctx, leagueId);
-    const clubOf = clubsByCode(ctx);
+    const clubOf = clubsById(ctx);
     const shown: TradeToReview[] = [];
     for (const offer of await leagueOffers(ctx, leagueId)) {
       const yours = yoursOn(teams, offer, email);

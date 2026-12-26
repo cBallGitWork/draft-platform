@@ -30,8 +30,8 @@ export const heldPositions = internalQuery({
   returns: v.array(v.object({ player: v.number(), positions: v.array(position) })),
   handler: async (ctx) => {
     const held = await takeAllOrThrow(ctx.db.query("playerPositions"), POSITIONS_MOST, `More than ${POSITIONS_MOST} men's positions are held`);
-    return held.map(({ code, starts, plLabel }) => ({
-      player: code,
+    return held.map(({ playerId, starts, plLabel }) => ({
+      player: playerId,
       positions: sportmonksPositionsOf(starts, plLabel ?? null).positions.map(({ position }) => position),
     }));
   },

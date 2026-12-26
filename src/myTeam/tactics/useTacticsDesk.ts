@@ -15,13 +15,13 @@ export function useTacticsDesk({ league, tactics, seam, opening, opened }: { lea
   const squad = useMemo(() => new Map(tactics.squad.map((member) => [member.playerId, member])), [tactics.squad]);
   // Matches and points, from the Squad tab's read.
   const teamSquad = seam.useTeamSquad(league.leagueId);
-  const season = useMemo(() => (teamSquad === undefined ? undefined : new Map(teamSquad.players.map((row) => [row.code, row]))), [teamSquad]);
+  const season = useMemo(() => (teamSquad === undefined ? undefined : new Map(teamSquad.players.map((row) => [row.playerId, row]))), [teamSquad]);
   // The player the address names has his panel open at first, unless he isn't in the squad.
   const hand = useTacticsHand(opened !== undefined && squad.has(opened) ? opened : null);
-  const lastGameweek = seam.useLastGameweek(league.leagueId, hand.selectedCode);
-  const squadCodes = useMemo(() => tactics.squad.map(({ playerId }) => playerId), [tactics.squad]);
+  const lastGameweek = seam.useLastGameweek(league.leagueId, hand.selectedPlayerId);
+  const squadIds = useMemo(() => tactics.squad.map(({ playerId }) => playerId), [tactics.squad]);
   const nameOf = (playerId: number) => squad.get(playerId)!.name;
-  const edits = useLineupEdits({ leagueId: league.leagueId, gameweek: tactics.gameweek, opening, lineupEdit: tactics.lineupEdit, squadCodes, nameOf, changes: seam.useLineupChanges(), onShown: hand.putDown });
+  const edits = useLineupEdits({ leagueId: league.leagueId, gameweek: tactics.gameweek, opening, lineupEdit: tactics.lineupEdit, squadIds, nameOf, changes: seam.useLineupChanges(), onShown: hand.putDown });
 
   /** Any move that changes the lineup, which Undo can take back; it puts down the player in hand. */
   const change = (next: EditedLineup, moved: number, focus: readonly string[] = [markedBy("player", moved)]) => {
@@ -47,8 +47,8 @@ export function useTacticsDesk({ league, tactics, seam, opening, opened }: { lea
     edits,
     change,
     toBenchAt,
-    picked: hand.pickedCode === null ? null : (squad.get(hand.pickedCode) ?? null),
-    selected: hand.selectedCode === null ? undefined : squad.get(hand.selectedCode),
+    picked: hand.pickedPlayerId === null ? null : (squad.get(hand.pickedPlayerId) ?? null),
+    selected: hand.selectedPlayerId === null ? undefined : squad.get(hand.selectedPlayerId),
     nameOf,
   };
 }

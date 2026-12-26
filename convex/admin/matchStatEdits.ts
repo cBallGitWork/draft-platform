@@ -5,7 +5,7 @@ import { STAT_CATALOGUE } from "../scoring/statCatalogueList";
 import { GOAL_TYPES } from "../football/feed/sportmonksEventStats";
 import { menToPick } from "../football/feed/sportmonksDubiousGoals";
 import { SM_EVENT_TYPE } from "../football/feed/sportmonksIds";
-import { fixtureByCode } from "../football/matches/fixtures";
+import { fixtureById } from "../football/matches/fixtures";
 import { inPremierLeague } from "../shared/competitions";
 import { adminOf, refuse } from "../shared/leagueAccess";
 import { rescoreLiveHolding } from "../shared/liveRescore";
@@ -177,7 +177,7 @@ async function giveWinningGoal(ctx: MutationCtx, fixtureId: number): Promise<voi
  *  S20.47). */
 async function refuseUneditable(ctx: MutationCtx, fixtureId: number): Promise<void> {
   // Only a Premier League gameweek is ever one of test mode's.
-  await refuseTestGameweeks(ctx, [(await fixtureByCode(ctx, fixtureId))?.gameweek]);
+  await refuseTestGameweeks(ctx, [(await fixtureById(ctx, fixtureId))?.gameweek]);
   if ((await statusOf(ctx, fixtureId))?.state === "locked") refuse(matchStatEditRefusals.locked);
 }
 

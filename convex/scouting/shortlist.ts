@@ -9,7 +9,7 @@ import { leaguePositionsNow } from "../positions/playerLines";
 import { clubRecord, leaguePosition } from "../schema";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { memberOf, ownTeam, playerOrRefuse, refuse, teamsOf } from "../shared/leagueAccess";
-import { clubByCode, clubOf, hasLeft, heldPlayerByCode } from "../football/clubs/players";
+import { clubById, clubOf, hasLeft, heldPlayerById } from "../football/clubs/players";
 import { ownerOf } from "../squads/squadPlace";
 import { onWaiversShape, unownedOnWaivers, type WithFirstRun } from "../waivers/onWaivers";
 
@@ -28,7 +28,7 @@ const shortlistLink = { to: "scouting" } as const;
 
 /** A player on a manager's own list: the shortlist, or the draft queue or do-not-draft list. */
 export const ownListPlayer = v.object({
-  code: v.number(),
+  playerId: v.number(),
   name: v.string(),
   fullName: v.string(),
   club: clubRecord,
@@ -61,7 +61,7 @@ function entryOf(ctx: QueryCtx, teamId: Id<"teams">, playerId: number) {
     .unique();
 }
 
-/** Each player, by FPL code, as a manager's own list shows him: his club, who in the league owns
+/** Each player, by player id, as a manager's own list shows him: his club, who in the league owns
  *  him, and whether he has left the Premier League. The shortlist's, and the draft queue's and
  *  do-not-draft list's (../draft/draftLists.ts). */
 export async function listedPlayers(ctx: QueryCtx, leagueId: Id<"leagues">, codes: readonly number[]): Promise<OwnListPlayer[]> {
@@ -69,10 +69,10 @@ export async function listedPlayers(ctx: QueryCtx, leagueId: Id<"leagues">, code
   return Promise.all(
     codes.map(async (playerId) => {
       // Players are never deleted (football/clubs/players.ts), and only a held one is ever listed.
-      const player = await heldPlayerByCode(ctx, playerId, `Listed player ${playerId} isn't held`);
-      const club = await clubByCode(ctx, player.clubId);
+      const player = await heldPlayerById(ctx, playerId, `Listed player ${playerId} isn't held`);
+      const club = await clubById(ctx, player.clubId);
       return {
-        code: player.code,
+        playerId: player.playerId,
         name: player.name,
         fullName: player.fullName,
         club: clubOf(club),
@@ -100,7 +100,7 @@ export const mine = query({
     const onWaiversOf = unownedOnWaivers(ctx, leagueId);
     const positionsOf = await leaguePositionsNow(ctx, leagueId);
     const listed = await listedPlayers(ctx, leagueId, codes);
-    const players = await Promise.all(listed.map(async (player) => ({ ...player, positions: await positionsOf(player.code), onWaivers: player.ownerTeamName === null ? await onWaiversOf(player.code) : null })));
+    const players = await Promise.all(listed.map(async (player) => ({ ...player, positions: await positionsOf(player.playerId), onWaivers: player.ownerTeamName === null ? await onWaiversOf(player.playerId) : null })));
     return players.sort((one, other) => one.name.localeCompare(other.name));
   },
 });
@@ -135,7 +135,7 @@ export const remove = mutation({
   },
 });
 
-/** The shortlist rows' managers, by email, each with the codes of his rows' players; a team with
+/** The shortlist rows' managers, by email, each with the ids of his rows' players; a team with
  *  no manager has no one to tell. */
 async function managersHolding(ctx: QueryCtx, leagueId: Id<"leagues">, entries: readonly Doc<"shortlistPlayers">[]): Promise<Map<string, number[]>> {
   const managers = new Map((await teamsOf(ctx, leagueId)).map((team) => [team._id, team.managerEmail]));
@@ -152,7 +152,7 @@ async function managersHolding(ctx: QueryCtx, leagueId: Id<"leagues">, entries: 
 export async function tellShortlisters(
   ctx: MutationCtx,
   league: Doc<"leagues">,
-  player: { code: number; name: string },
+  player: { playerId: number; name: string },
   from: { name: string },
   by: string,
   how: { released: boolean } & DropWent,
@@ -162,7 +162,7 @@ export async function tellShortlisters(
   const letter = how.released
     ? shortlistedReleasedLetter(player.name, from.name, who, how)
     : shortlistedDroppedLetter({ playerName: player.name, teamName: from.name, toWaivers: how.toWaivers, gone: how.gone }, who);
-  const entries = await shortlistersOf(ctx, league._id, player.code);
+  const entries = await shortlistersOf(ctx, league._id, player.playerId);
   await fileLetter(ctx, league, "waivers", [...(await managersHolding(ctx, league._id, entries)).keys()], letter, {
     readBy: unread ? undefined : by,
     link: shortlistLink,
@@ -184,7 +184,7 @@ function shortlistersOf(ctx: QueryCtx, leagueId: Id<"leagues">, code: number): P
  *  queries a transaction (#1568). */
 export const CLEARED_READ_ONE_BY_ONE_MOST = SHORTLIST_MOST;
 
-/** Every shortlist row in the league, in player code order. */
+/** Every shortlist row in the league, in player id order. */
 function everyShortlisted(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Doc<"shortlistPlayers">[]> {
   return takeAllOrThrow(
     ctx.db.query("shortlistPlayers").withIndex("by_leagueId_and_playerId", (q) => q.eq("leagueId", leagueId)),
@@ -204,7 +204,7 @@ export async function tellShortlistersCleared(ctx: MutationCtx, league: Doc<"lea
       ? (await Promise.all([...unique].sort((one, other) => one - other).map((code) => shortlistersOf(ctx, league._id, code)))).flat()
       : (await everyShortlisted(ctx, league._id)).filter(({ playerId }) => unique.has(playerId));
   for (const [email, held] of await managersHolding(ctx, league._id, shortlisted)) {
-    const players = await Promise.all(held.map((code) => heldPlayerByCode(ctx, code, `Shortlisted player ${code}, cleared from waivers, isn't held`)));
+    const players = await Promise.all(held.map((code) => heldPlayerById(ctx, code, `Shortlisted player ${code}, cleared from waivers, isn't held`)));
     const names = players.map(({ name }) => name).sort((one, other) => one.localeCompare(other));
     await fileLetter(ctx, league, "waivers", [email], shortlistedClearedLetter(names), { link: shortlistLink });
   }

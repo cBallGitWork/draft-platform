@@ -23,7 +23,7 @@ export const lineupTables = {
     teamId: v.id("teams"),
     fromGameweek: v.number(),
     starters: v.array(placementShape),
-    /** Player codes, in the order auto-subs use. */
+    /** Player ids, in the order auto-subs use. */
     bench: v.array(v.number()),
     /** True while it is the team's first lineup, picked from its squad and picked again as the
      *  squad changes (lineups.ts); absent once its manager has saved one. */

@@ -52,7 +52,7 @@ function minuteTurns(query: typeof convex.card) {
 
 test("a half-typed override stays on the player card", async () => {
   convex.card.mockImplementation(answeredAtFirstMinute({ ...AT_ONE, matches: [AT_W] }));
-  const app = openApp(playerCardPath(league.leagueId, AT_ONE.code), managerIn(commissioned), { playerCard: { cards: [AT_ONE] } });
+  const app = openApp(playerCardPath(league.leagueId, AT_ONE.playerId), managerIn(commissioned), { playerCard: { cards: [AT_ONE] } });
   app.playerCard.usePlayerCard.mockImplementation(livePlayerCard.usePlayerCard);
   await userEvent.click(await screen.findByRole("button", { name: OVERRIDE_TITLE }));
   await userEvent.type(screen.getByRole("textbox", { name: overrideLabels.reason }), "Half a reason");
@@ -68,7 +68,7 @@ test("another player's card loads afresh, never showing the last one's answer", 
   const { rerender } = render(page(NO_ONE));
   expect(screen.queryByText(noSuchPlayerWords)).toBeTruthy();
 
-  rerender(page(AT_ONE.code));
+  rerender(page(AT_ONE.playerId));
   expect(screen.queryByText(noSuchPlayerWords)).toBeNull();
   expect(screen.queryByText(loadingWords)).toBeTruthy();
 });

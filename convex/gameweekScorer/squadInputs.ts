@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { namedCodes } from "../lineup/lineup";
+import { namedIds } from "../lineup/lineup";
 import { lineupsInGameweek } from "../lineup/lineups";
 import { statusOf } from "../stats/matchRecordReads";
 import { teamOverridesIn } from "./heldMatches";
@@ -12,7 +12,7 @@ import type { MovesSinceOf } from "../squads/squadPlace";
 // season of a player's card or the Squad tab can afford (#577). The league's scorer
 // (gameweekScores.ts's squadGameweek) scores the team from them.
 
-/** A player's rows scoring reads, each by match code: his records, and the league's overrides of
+/** A player's rows scoring reads, each by match id: his records, and the league's overrides of
  *  his points. */
 export interface PlayerRows {
   records: ReadonlyMap<number, Doc<"playerMatchStats">>;
@@ -33,16 +33,16 @@ export async function squadInputs(
   const ruled = rulesIn(reads, gameweek);
   const lineups = await lineupsInGameweek(ctx, reads.leagueId, [teamId], gameweek, movesSinceOf);
   const lineup = lineups.get(teamId)!;
-  const codes = namedCodes(lineup);
+  const codes = namedIds(lineup);
   const rows = await Promise.all(codes.map(async (code) => [code, await rowsOf(code)] as const));
   const inMatch = <Row>(fixtureId: number, held: (row: PlayerRows) => ReadonlyMap<number, Row>) =>
     new Map(rows.flatMap(([code, row]) => (held(row).has(fixtureId) ? [[code, held(row).get(fixtureId)!] as const] : [])));
   const matches = await Promise.all(
     fixtures.map(async (fixture) => ({
       fixture,
-      status: await statusOf(ctx, fixture.code),
-      records: inMatch(fixture.code, (row) => row.records),
-      overrides: inMatch(fixture.code, (row) => row.overrides),
+      status: await statusOf(ctx, fixture.fixtureId),
+      records: inMatch(fixture.fixtureId, (row) => row.records),
+      overrides: inMatch(fixture.fixtureId, (row) => row.overrides),
     })),
   );
   return {

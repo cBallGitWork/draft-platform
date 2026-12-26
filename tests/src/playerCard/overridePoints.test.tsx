@@ -53,7 +53,7 @@ const MATCH: PlayedMatch = {
 };
 const EARLIER: PlayedMatch = { ...MATCH, fixtureId: 31, gameweek: 3, home: COVENTRY, away: ARSENAL };
 const SAKA: PlayerCard = {
-  code: 1001,
+  playerId: 1001,
   name: "Saka",
   fullName: "Bukayo Saka",
   club: ARSENAL,
@@ -79,7 +79,7 @@ const SAKA: PlayerCard = {
 const REASON = "The feed gave his goal to Rice";
 
 const openCard = (session: Session, playerCard: PlayerCardData = { cards: [SAKA] }) =>
-  openApp(playerCardPath(league.leagueId, SAKA.code), session, { playerCard });
+  openApp(playerCardPath(league.leagueId, SAKA.playerId), session, { playerCard });
 const overrideButton = () => screen.queryByRole("button", { name: OVERRIDE_TITLE });
 
 describe("who may override", () => {
@@ -136,7 +136,7 @@ describe("overriding", () => {
     const statusesBefore = screen.getAllByRole("status");
     await userEvent.click(form.getByRole("button", { name: overrideWords }));
 
-    expect(app.playerCard.override).toHaveBeenCalledWith(league.leagueId, { fixtureId: EARLIER.fixtureId, playerId: SAKA.code, points: 12.5, reason: REASON });
+    expect(app.playerCard.override).toHaveBeenCalledWith(league.leagueId, { fixtureId: EARLIER.fixtureId, playerId: SAKA.playerId, points: 12.5, reason: REASON });
     const done = await screen.findByText(overriddenDoneWords);
     expect(done.getAttribute("role")).toBe("status");
     // The live region was in the page, empty, before the save, so the words are announced.
@@ -155,7 +155,7 @@ describe("overriding", () => {
     await userEvent.type(form.getByLabelText(overrideLabels.points), "2");
     await userEvent.type(form.getByLabelText(overrideLabels.reason), REASON);
     await userEvent.click(form.getByRole("button", { name: overrideWords }));
-    expect(app.playerCard.override).toHaveBeenCalledWith(league.leagueId, { fixtureId: EARLIER.fixtureId, playerId: SAKA.code, points: 2, reason: REASON });
+    expect(app.playerCard.override).toHaveBeenCalledWith(league.leagueId, { fixtureId: EARLIER.fixtureId, playerId: SAKA.playerId, points: 2, reason: REASON });
   });
 
   it("follows the match pressed in the game log, opening afresh on it", async () => {
@@ -203,7 +203,7 @@ describe("removing an override (S14.5)", () => {
     const form = within(screen.getByRole("form", { name: OVERRIDE_TITLE }));
     await userEvent.selectOptions(form.getByLabelText(overrideLabels.match), overrideMatchWords(3, "COV", "ARS"));
     await userEvent.click(removeButton()!);
-    expect(app.playerCard.removeOverride).toHaveBeenCalledWith(league.leagueId, { fixtureId: EARLIER.fixtureId, playerId: SAKA.code });
+    expect(app.playerCard.removeOverride).toHaveBeenCalledWith(league.leagueId, { fixtureId: EARLIER.fixtureId, playerId: SAKA.playerId });
     expect((await screen.findByText(overrideRemovedWords)).getAttribute("role")).toBe("status");
     expect(app.playerCard.override).not.toHaveBeenCalled();
   });
@@ -257,6 +257,6 @@ describe("as the open card changes", () => {
     await userEvent.type(screen.getByLabelText(overrideLabels.reason), REASON);
     await userEvent.click(screen.getByRole("button", { name: overrideWords }));
 
-    expect(seam.override).toHaveBeenCalledWith(league.leagueId, { fixtureId: LATER.fixtureId, playerId: SAKA.code, points: 3, reason: REASON });
+    expect(seam.override).toHaveBeenCalledWith(league.leagueId, { fixtureId: LATER.fixtureId, playerId: SAKA.playerId, points: 3, reason: REASON });
   });
 });

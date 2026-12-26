@@ -16,6 +16,11 @@ import { seasonStartYear } from "../../../convex/shared/time";
 
 export type Club = WithoutSystemFields<Doc<"clubs">>;
 
+/** A held club's, player's or match's own id, whichever of the three the row is. A player's row
+ *  names his club too, so his own id is looked for first. */
+export type NamedRow = { playerId: number } | { fixtureId: number } | { clubId: number };
+export const rowIdOf = (row: NamedRow): number => ("playerId" in row ? row.playerId : "fixtureId" in row ? row.fixtureId : row.clubId);
+
 /** How many gameweeks the tests' Premier League season holds. The app reads a season's count from
  *  its gameweek rows (seasonGameweeks.ts's `seasonGameweekCount`; #1618), never a constant. */
 export const PL_GAMEWEEKS = 38;
@@ -34,19 +39,19 @@ export const insertSeasonGameweeks = async (ctx: MutationCtx, count = PL_GAMEWEE
   for (let number = 1; number <= count; number += 1) await insertRound(ctx, { number });
 };
 
-export const ARSENAL: Club = { code: 3, name: "Arsenal", shortName: "ARS" };
-export const CHELSEA: Club = { code: 8, name: "Chelsea", shortName: "CHE" };
-export const COVENTRY: Club = { code: 9, name: "Coventry", shortName: "COV" };
+export const ARSENAL: Club = { clubId: 3, name: "Arsenal", shortName: "ARS" };
+export const CHELSEA: Club = { clubId: 8, name: "Chelsea", shortName: "CHE" };
+export const COVENTRY: Club = { clubId: 9, name: "Coventry", shortName: "COV" };
 
 /** A player as a test holds him: his players row, and the positions set for him. */
 export type HeldPlayer = WithoutSystemFields<Doc<"players">> & { positions: Position[] };
 
 // The named players the tests hold, one row and one code each. A test that needs him in another
 // position spreads his row, `{ ...RICE, positions: ["CM", "CB"] }`, and keeps his code.
-export const SAKA: HeldPlayer = { code: 1001, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL.code, positions: ["W"] };
-export const RICE: HeldPlayer = { code: 1002, name: "Rice", fullName: "Declan Rice", clubId: ARSENAL.code, positions: ["CDM"] };
-export const ODEGAARD: HeldPlayer = { code: 1003, name: "Ødegaard", fullName: "Martin Ødegaard", clubId: ARSENAL.code, positions: ["CAM"] };
-export const PALMER: HeldPlayer = { code: 1004, name: "Palmer", fullName: "Cole Palmer", clubId: CHELSEA.code, positions: ["CAM"] };
+export const SAKA: HeldPlayer = { playerId: 1001, name: "Saka", fullName: "Bukayo Saka", clubId: ARSENAL.clubId, positions: ["W"] };
+export const RICE: HeldPlayer = { playerId: 1002, name: "Rice", fullName: "Declan Rice", clubId: ARSENAL.clubId, positions: ["CDM"] };
+export const ODEGAARD: HeldPlayer = { playerId: 1003, name: "Ødegaard", fullName: "Martin Ødegaard", clubId: ARSENAL.clubId, positions: ["CAM"] };
+export const PALMER: HeldPlayer = { playerId: 1004, name: "Palmer", fullName: "Cole Palmer", clubId: CHELSEA.clubId, positions: ["CAM"] };
 
 export const insertClubs = async (ctx: MutationCtx, clubs: readonly Club[]) => {
   for (const club of clubs) await ctx.db.insert("clubs", club);
@@ -55,13 +60,13 @@ export const insertClubs = async (ctx: MutationCtx, clubs: readonly Club[]) => {
 /** A player's positions as the admin set them, with no starts counted, for a test whose players
  *  row is written already or not needed. */
 export const insertSetPositions = (ctx: MutationCtx, code: number, positions: Position[]) =>
-  ctx.db.insert("playerPositions", { code, starts: [], approved: [], set: positions, removed: [] });
+  ctx.db.insert("playerPositions", { playerId: code, starts: [], approved: [], set: positions, removed: [] });
 
 /** In a classic league (spec/22), each held player's line as the admin sets it (`S22.7`): the line
  *  of the first position he was set at, or the one `lines` gives him. */
 export const setLines = async (ctx: MutationCtx, lines: ReadonlyMap<number, Line> = new Map()) => {
   for (const row of await ctx.db.query("playerPositions").collect()) {
-    await ctx.db.patch("playerPositions", row._id, { line: lines.get(row.code) ?? lineOfPosition(row.set[0]) });
+    await ctx.db.patch("playerPositions", row._id, { line: lines.get(row.playerId) ?? lineOfPosition(row.set[0]) });
   }
 };
 
@@ -74,7 +79,7 @@ export const insertPlayerRows = async (ctx: MutationCtx, players: readonly HeldP
 export const insertPlayers = async (ctx: MutationCtx, players: readonly HeldPlayer[]) => {
   for (const { positions, ...player } of players) {
     await ctx.db.insert("players", player);
-    await insertSetPositions(ctx, player.code, positions);
+    await insertSetPositions(ctx, player.playerId, positions);
   }
 };
 
@@ -94,7 +99,7 @@ export const insertGameweekStarts = async (ctx: MutationCtx, now: number) => {
 };
 
 /** A player who has left the Premier League: a players row only, no positions. */
-export const GONE: PlayerRow = { code: 2001, name: "Gone", fullName: "Long Gone", clubId: ARSENAL.code };
+export const GONE: PlayerRow = { playerId: 2001, name: "Gone", fullName: "Long Gone", clubId: ARSENAL.clubId };
 
 /** `player`'s row, dropped at `droppedAt`, with no playerPositions row: positions are only set for
  *  someone still in the league. */

@@ -18,37 +18,37 @@ beforeEach(async () => {
   ({ t, leagueId, teams } = await scoutingLeague([SAKA, RICE, PALMER]));
   await t.run(async (ctx) => {
     await insertDroppedPlayer(ctx, GONE, Date.now());
-    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: SAKA.code });
+    await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: SAKA.playerId });
   });
 });
 
 /** The list as Ann reads it for one club (null for every club), keeping the player with `keep` when given. */
 const listAs = async (clubId: number | null, keep?: number) =>
   serverList(await actingAs(t, ANN), { leagueId, clubId, stat: null, keep });
-const rowIn = async (code: number) => (await listAs(null)).players.find((player) => player.code === code);
+const rowIn = async (code: number) => (await listAs(null)).players.find((player) => player.playerId === code);
 
 test("none is asked: there is no kept row", async () => {
   expect((await listAs(null)).kept).toBeUndefined();
 });
 
 test("one at the chosen club is his row in the list", async () => {
-  const { players, kept } = await listAs(ARSENAL.code, RICE.code);
-  expect(kept).toEqual(players.find((player) => player.code === RICE.code));
+  const { players, kept } = await listAs(ARSENAL.clubId, RICE.playerId);
+  expect(kept).toEqual(players.find((player) => player.playerId === RICE.playerId));
 });
 
 test("one picked up comes back with his new owner", async () => {
-  await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: RICE.code }));
-  const { kept } = await listAs(ARSENAL.code, RICE.code);
+  await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[0], playerId: RICE.playerId }));
+  const { kept } = await listAs(ARSENAL.clubId, RICE.playerId);
   expect(kept?.ownerTeamName).toBe(await teamName(t, teams[0]));
 });
 
 test("one at a club the filter leaves out is read on his own, his row as the list would have it", async () => {
-  const { players, kept } = await listAs(ARSENAL.code, PALMER.code);
+  const { players, kept } = await listAs(ARSENAL.clubId, PALMER.playerId);
   expect(players.map((player) => player.name).sort()).toEqual(["Rice", "Saka"]);
-  expect(kept).toEqual(await rowIn(PALMER.code));
+  expect(kept).toEqual(await rowIn(PALMER.playerId));
 });
 
 test("one who has left the Premier League is null", async () => {
-  expect((await listAs(null, GONE.code)).kept).toBeNull();
-  expect((await listAs(ARSENAL.code, GONE.code)).kept).toBeNull();
+  expect((await listAs(null, GONE.playerId)).kept).toBeNull();
+  expect((await listAs(ARSENAL.clubId, GONE.playerId)).kept).toBeNull();
 });

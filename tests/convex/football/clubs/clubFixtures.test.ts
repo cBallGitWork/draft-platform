@@ -36,17 +36,17 @@ test("a club is at home where it is the match's home club and away where it is t
       clubMatch(20, 2, SPURS, ARSENAL),
       clubMatch(30, 3, CHELSEA, SPURS),
     ],
-    ARSENAL.code,
+    ARSENAL.clubId,
   );
   expect(
     fixtures.map(({ fixtureId, atHome, opponent }) => ({
       fixtureId,
       atHome,
-      opponent: opponent.code,
+      opponent: opponent.clubId,
     })),
   ).toEqual([
-    { fixtureId: 10, atHome: true, opponent: CHELSEA.code },
-    { fixtureId: 20, atHome: false, opponent: SPURS.code },
+    { fixtureId: 10, atHome: true, opponent: CHELSEA.clubId },
+    { fixtureId: 20, atHome: false, opponent: SPURS.clubId },
   ]);
 });
 
@@ -65,7 +65,7 @@ test("S18.7: an abandoned match isn't the club's next, though its feed reads it 
 test("the preview's Arsenal plays half its season at home and half away", () => {
   const { fixtures } = previewCompetition.useClub(
     proLeague.leagueId,
-    previewClub("ARS").code,
+    previewClub("ARS").clubId,
   )!;
   expect(fixtures.filter(({ atHome }) => atHome)).toHaveLength(
     fixtures.length / 2,

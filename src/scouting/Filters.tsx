@@ -30,7 +30,7 @@ const POSITION_ID = "players-position";
 const CLUB_ID = "players-club";
 const STAT_ID = "players-stat";
 const PERIOD_ID = "players-period";
-/** A select's value for "every one": no position or club code is empty. */
+/** A select's value for "every one": no position or club id is empty. */
 const EVERY = "";
 
 const HELD_BY_FILTERS: readonly HeldByFilter[] = ["all", "freeAgents", "onWaivers", "owned"];
@@ -117,7 +117,7 @@ export function Filters({
           >
             <option value={EVERY}>{everyClubWords}</option>
             {(clubs ?? []).map((club) => (
-              <option key={club.code} value={club.code}>
+              <option key={club.clubId} value={club.clubId}>
                 {club.name}
               </option>
             ))}

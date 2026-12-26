@@ -16,18 +16,18 @@ import { asAdmin, positionsSyncRanOnDay } from "../../support/convex/positionsSy
 import { CENTRE_BACK, movedToFullBack, played, RIGHT_BACK, startsFrom, times } from "../../support/convex/positionStarts.harness";
 import { expectRefused, freshConvex, type TestConvex } from "../../support/convex/test.harness";
 
-const BARNES = { code: 1, name: "Barnes", fullName: "Harvey Barnes", clubId: 4 };
-const ALLEN = { code: 2, name: "Allen", fullName: "Rob Allen", clubId: 4 };
-const AARONS = { code: 3, name: "Aarons", fullName: "Max Aarons", clubId: 4 };
-const BURN = { code: 4, name: "Burn", fullName: "Dan Burn", clubId: 4 };
+const BARNES = { playerId: 1, name: "Barnes", fullName: "Harvey Barnes", clubId: 4 };
+const ALLEN = { playerId: 2, name: "Allen", fullName: "Rob Allen", clubId: 4 };
+const AARONS = { playerId: 3, name: "Aarons", fullName: "Max Aarons", clubId: 4 };
+const BURN = { playerId: 4, name: "Burn", fullName: "Dan Burn", clubId: 4 };
 
 /** A Premier League player whose starts are `starts`, CB and FB approved unless `set` says more. */
 async function holdPlayer(t: TestConvex, player: typeof BARNES, starts: Start[], set: Position[] = []) {
   await t.run(async (ctx) => {
-    const clubHeld = await ctx.db.query("clubs").withIndex("by_code", (q) => q.eq("code", player.clubId)).unique();
-    if (clubHeld === null) await ctx.db.insert("clubs", { code: player.clubId, name: "Newcastle", shortName: "NEW" });
+    const clubHeld = await ctx.db.query("clubs").withIndex("by_clubId", (q) => q.eq("clubId", player.clubId)).unique();
+    if (clubHeld === null) await ctx.db.insert("clubs", { clubId: player.clubId, name: "Newcastle", shortName: "NEW" });
     await ctx.db.insert("players", player);
-    await ctx.db.insert("playerPositions", { code: player.code, starts, approved: ["CB", "FB"], set, removed: [] });
+    await ctx.db.insert("playerPositions", { playerId: player.playerId, starts, approved: ["CB", "FB"], set, removed: [] });
   });
 }
 
@@ -43,7 +43,7 @@ describe("the thresholds", () => {
 
     await setThresholds(t, 2, 4);
 
-    expect(await queueOf(t)).toMatchObject({ thresholds: { flagAfter: 2, removeAfter: 4 }, flagged: [{ code: BARNES.code, position: "CB", startsElsewhere: 2 }] });
+    expect(await queueOf(t)).toMatchObject({ thresholds: { flagAfter: 2, removeAfter: 4 }, flagged: [{ playerId: BARNES.playerId, position: "CB", startsElsewhere: 2 }] });
   });
 
   test("are refused, with why, unless whole, flagging after 1 or more and removing after more than that, up to the 38 starts held", async () => {
@@ -108,7 +108,7 @@ describe("the queue's position changes", () => {
     await holdPlayer(t, BARNES, movedToFullBack(6), ["CB"]);
     await holdPlayer(t, ALLEN, movedToFullBack(4));
     await t.run(async (ctx) => {
-      const allen = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", ALLEN.code)).unique();
+      const allen = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", ALLEN.playerId)).unique();
       await ctx.db.patch("players", allen!._id, { droppedAt: Date.now() });
     });
 
@@ -121,7 +121,7 @@ describe("the queue's position changes", () => {
     const admin = await asAdmin(t);
     const flaggedCentreBack = { position: "CB", source: "starts", confirmed: true, flaggedElsewhere: 3 };
 
-    expect((await admin.query(api.positions.playerPositions.ofPlayer, { code: BARNES.code })).positions).toContainEqual(flaggedCentreBack);
+    expect((await admin.query(api.positions.playerPositions.ofPlayer, { playerId: BARNES.playerId })).positions).toContainEqual(flaggedCentreBack);
     const [found] = await admin.query(api.positions.playerPositions.find, { text: "Barnes" });
     expect(found.positions).toContainEqual(flaggedCentreBack);
   });
@@ -215,7 +215,7 @@ describe("only between gameweeks", () => {
     await t.run((ctx) => insertRound(ctx, { number: 1, deadline: 30 * DAY_MS }));
     const early = await leagueWithDeadlines(t, 10);
     const late = await leagueWithDeadlines(t, 5, 13);
-    const positionsIn = (league: PositionsFor) => t.run(async (ctx) => (await positionsNow(ctx, league))(BARNES.code));
+    const positionsIn = (league: PositionsFor) => t.run(async (ctx) => (await positionsNow(ctx, league))(BARNES.playerId));
 
     await positionsSyncRanOnDay(t, 12);
     expect(await positionsIn(early)).toEqual(["CB", "FB"]);

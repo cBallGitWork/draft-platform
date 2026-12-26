@@ -5,9 +5,9 @@ import { siteScoringRefusals } from "../scoring/siteScoring";
 import { formationPlace } from "../schema";
 import { scoringSetShape, type StoredScoringSet } from "../scoring/scoringSetShape";
 import { PREMIER_LEAGUE } from "../shared/competitions";
-import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
+import { fixtureById, heldFixturesSeason } from "../football/matches/fixtures";
 import { adminOf, refuse } from "../shared/leagueAccess";
-import { clubsByCode, playerByCode } from "../football/clubs/players";
+import { clubsById, playerById } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { zoneOf } from "../signIn/timeZone";
 import { isWhole } from "../stats/matchRecords";
@@ -46,7 +46,7 @@ export const startsPage = internalQuery({
       .query("playerMatchStats")
       .withIndex("by_competition_and_started_and_season", (q) => q.eq("competition", PREMIER_LEAGUE).eq("started", true).lt("season", held ?? Infinity))
       .paginate({ numItems: PAST_STARTS_PAGE, cursor });
-    const fixtureOf = readOnce((code: number) => fixtureByCode(ctx, code));
+    const fixtureOf = readOnce((code: number) => fixtureById(ctx, code));
     const starts = await Promise.all(
       page.page.filter(isWhole).map(async ({ season, playerId, fixtureId, clubId, formationPlace: at, stats }) => {
         const kickoff = (await fixtureOf(fixtureId))?.kickoff;
@@ -86,10 +86,10 @@ export const namesOf = internalQuery({
   args: { men: v.array(v.object({ player: v.number(), club: v.number() })) },
   returns: v.array(v.object({ name: v.string(), club: v.string() })),
   handler: (ctx, { men }) => {
-    const clubs = clubsByCode(ctx);
+    const clubs = clubsById(ctx);
     return Promise.all(
       men.map(async ({ player, club }) => {
-        const held = await playerByCode(ctx, player);
+        const held = await playerById(ctx, player);
         if (held === null) throw new Error(`Player ${player} started a past match, but isn't held`);
         return { name: held.fullName, club: (await clubs(club)).name };
       }),

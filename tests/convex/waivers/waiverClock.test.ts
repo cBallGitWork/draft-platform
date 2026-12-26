@@ -54,7 +54,7 @@ test("every minute of the hours around a deadline judges the runs from its hour'
 
 test("S08.11 League home's next run is the one the claims are told: may be skipped from before the gameweek's deadline until its last match is over, the deadline's own minute too", async () => {
   const w = await waiverLeague();
-  await w.t.run((ctx) => ctx.db.insert("clubs", { code: 2, name: "Chelsea", shortName: "CHE" }));
+  await w.t.run((ctx) => ctx.db.insert("clubs", { clubId: 2, name: "Chelsea", shortName: "CHE" }));
   // Gameweek 4's deadline, a day ago, is recorded as the football sync records it.
   await w.t.run((ctx) => recordPassedDeadlines(ctx));
   const caller = await actingAs(w.t, ANN);
@@ -81,7 +81,7 @@ test("S08.11 League home's next run is the one the claims are told: may be skipp
 
 test("S08.11 a league made mid-season, its passed deadlines not recorded yet, is told on League home what the claims are told while a gameweek is under way", async () => {
   const w = await waiverLeague();
-  await w.t.run((ctx) => ctx.db.insert("clubs", { code: 2, name: "Chelsea", shortName: "CHE" }));
+  await w.t.run((ctx) => ctx.db.insert("clubs", { clubId: 2, name: "Chelsea", shortName: "CHE" }));
   await w.matchIs(NEXT - 1, "live");
   const caller = await actingAs(w.t, ANN);
   const now = Date.now();

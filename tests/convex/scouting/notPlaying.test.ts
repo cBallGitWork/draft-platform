@@ -11,15 +11,15 @@ import { scoutingLeague } from "../../support/convex/scouting.harness";
 // not counting, and nobody tagged before his club has played three.
 
 const FIRST_KICKOFF = Date.parse("2026-08-15T14:00:00Z");
-const COVENTRY_MAN: HeldPlayer = { code: 1005, name: "Simms", fullName: "Ellis Simms", clubId: COVENTRY.code, positions: ["ST"] };
+const COVENTRY_MAN: HeldPlayer = { playerId: 1005, name: "Simms", fullName: "Ellis Simms", clubId: COVENTRY.clubId, positions: ["ST"] };
 
 /** Each gameweek's one match, home and away: Arsenal blank in gameweek 4, Coventry's only one. */
 const SIDES: Record<number, [number, number]> = {
-  1: [ARSENAL.code, CHELSEA.code],
-  2: [ARSENAL.code, CHELSEA.code],
-  3: [CHELSEA.code, ARSENAL.code],
-  4: [CHELSEA.code, COVENTRY.code],
-  5: [ARSENAL.code, CHELSEA.code],
+  1: [ARSENAL.clubId, CHELSEA.clubId],
+  2: [ARSENAL.clubId, CHELSEA.clubId],
+  3: [CHELSEA.clubId, ARSENAL.clubId],
+  4: [CHELSEA.clubId, COVENTRY.clubId],
+  5: [ARSENAL.clubId, CHELSEA.clubId],
 };
 
 let t: TestConvex;
@@ -36,7 +36,7 @@ const playedTo = (last: number, minutesIn: Record<number, number[]>) =>
   t.run(async (ctx: MutationCtx) => {
     for (let gameweek = 1; gameweek <= last; gameweek++) {
       const [homeClubId, awayClubId] = SIDES[gameweek];
-      await ctx.db.insert("fixtures", { code: gameweek, gameweek, homeClubId, awayClubId, kickoff: FIRST_KICKOFF + (gameweek - 1) * WEEK_MS });
+      await ctx.db.insert("fixtures", { fixtureId: gameweek, gameweek, homeClubId, awayClubId, kickoff: FIRST_KICKOFF + (gameweek - 1) * WEEK_MS });
       await insertLockedStatus(ctx, gameweek, FIRST_KICKOFF);
     }
     await insertGameweekStarts(ctx, FIRST_KICKOFF + (last - 1) * WEEK_MS);
@@ -45,13 +45,13 @@ const playedTo = (last: number, minutesIn: Record<number, number[]>) =>
     }
   });
 
-const notPlaying = () => t.run(async (ctx) => [...(await notPlayingOf(ctx, [SAKA.code, RICE.code, ODEGAARD.code, PALMER.code, COVENTRY_MAN.code]))].toSorted());
+const notPlaying = () => t.run(async (ctx) => [...(await notPlayingOf(ctx, [SAKA.playerId, RICE.playerId, ODEGAARD.playerId, PALMER.playerId, COVENTRY_MAN.playerId]))].toSorted());
 
 test("S05.83: a man with no minutes in his club's last three finished gameweeks isn't playing, a blank gameweek of his club's not counted", async () => {
   // Arsenal's last three are 5, 3 and 2, as they didn't play in 4: Saka's 2 counts, Rice's 1 doesn't.
-  await playedTo(5, { [SAKA.code]: [2], [RICE.code]: [1], [PALMER.code]: [5] });
-  await t.run((ctx) => ctx.db.insert("playerMatchStats", completeRecord(ODEGAARD.code, 5, {}, { started: false, played: false })));
-  expect(await notPlaying()).toEqual([RICE.code, ODEGAARD.code].toSorted());
+  await playedTo(5, { [SAKA.playerId]: [2], [RICE.playerId]: [1], [PALMER.playerId]: [5] });
+  await t.run((ctx) => ctx.db.insert("playerMatchStats", completeRecord(ODEGAARD.playerId, 5, {}, { started: false, played: false })));
+  expect(await notPlaying()).toEqual([RICE.playerId, ODEGAARD.playerId].toSorted());
 });
 
 test("S05.83: before his club has played three in the season, nobody is tagged", async () => {
@@ -62,5 +62,5 @@ test("S05.83: before his club has played three in the season, nobody is tagged",
 test("S05.83: a man whose club has played fewer than three by now isn't tagged, while the rest are judged", async () => {
   // Coventry have played once by gameweek 5; Arsenal and Chelsea's men played nothing.
   await playedTo(5, {});
-  expect(await notPlaying()).toEqual([SAKA.code, RICE.code, ODEGAARD.code, PALMER.code].toSorted());
+  expect(await notPlaying()).toEqual([SAKA.playerId, RICE.playerId, ODEGAARD.playerId, PALMER.playerId].toSorted());
 });

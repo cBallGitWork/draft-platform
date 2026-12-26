@@ -185,13 +185,13 @@ test("S10.7, S10.9: a whole recorded match gives the match page its scorer and e
   const raw = sportmonksRealLiveRead().data[0];
   const code = SM_REAL.celticKilmarnock;
   await t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code, gameweek: 13, homeClubId: SM_REAL.celtic, awayClubId: SM_REAL.kilmarnock, kickoff, competition: PREMIER_LEAGUE });
+    await ctx.db.insert("fixtures", { fixtureId: code, gameweek: 13, homeClubId: SM_REAL.celtic, awayClubId: SM_REAL.kilmarnock, kickoff, competition: PREMIER_LEAGUE });
     await insertClubs(ctx, [
-      { code: SM_REAL.celtic, name: "Celtic", shortName: "CEL" },
-      { code: SM_REAL.kilmarnock, name: "Kilmarnock", shortName: "KIL" },
+      { clubId: SM_REAL.celtic, name: "Celtic", shortName: "CEL" },
+      { clubId: SM_REAL.kilmarnock, name: "Kilmarnock", shortName: "KIL" },
     ].map((club) => ({ ...club, competition: PREMIER_LEAGUE })));
     for (const { player_id, team_id, player_name } of raw.lineups!) {
-      await ctx.db.insert("players", { code: player_id!, name: player_name!, fullName: player_name!, clubId: team_id, competition: PREMIER_LEAGUE });
+      await ctx.db.insert("players", { playerId: player_id!, name: player_name!, fullName: player_name!, clubId: team_id, competition: PREMIER_LEAGUE });
     }
   });
   vi.setSystemTime(kickoff + 2 * HOUR_MS);

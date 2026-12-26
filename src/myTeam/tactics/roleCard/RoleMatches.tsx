@@ -72,7 +72,7 @@ export function RoleMatches({ card, role }: { card: RoleCard; role: RoleCard["ro
                     <span className="text-muted">{lastSeasonWords}</span>
                   ) : (
                     <span className="inline-flex items-center">
-                      <ClubMark code={match.opponent.club.code} />
+                      <ClubMark clubId={match.opponent.club.clubId} />
                       {nextFixtureShort(match.opponent.club.shortName, match.opponent.home)}
                     </span>
                   )}

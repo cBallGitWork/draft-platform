@@ -63,7 +63,7 @@ test("a match's lock asks for its players' stars to be worked out again (#11)", 
 const OTHER_MATCH = 999_002;
 async function withOtherMatch(t: TestConvex, locked: boolean) {
   await t.run(async (ctx) => {
-    await ctx.db.insert("fixtures", { code: OTHER_MATCH, gameweek: GAMEWEEK, homeClubId: 901, awayClubId: 902, kickoff: KICKOFF });
+    await ctx.db.insert("fixtures", { fixtureId: OTHER_MATCH, gameweek: GAMEWEEK, homeClubId: 901, awayClubId: 902, kickoff: KICKOFF });
     if (locked) await insertLockedStatus(ctx, OTHER_MATCH, KICKOFF);
   });
 }
@@ -213,7 +213,7 @@ test("a run takes due matches never tried oldest first, a gameweek's worth at mo
   await t.run(async (ctx) => {
     for (let index = 0; index < count; index += 1) {
       const kickoff = KICKOFF + (count - index) * MINUTE_MS;
-      await ctx.db.insert("fixtures", { code: index + 1, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff });
+      await ctx.db.insert("fixtures", { fixtureId: index + 1, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff });
     }
   });
 
@@ -230,7 +230,7 @@ test(`past seasons' dropped matches aren't read, and more than ${CURRENT_FIXTURE
   const holdPastMatches = (count: number, firstCode: number, droppedAt?: number) =>
     t.run(async (ctx) => {
       for (let index = 0; index < count; index += 1) {
-        await ctx.db.insert("fixtures", { code: firstCode + index, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF, droppedAt });
+        await ctx.db.insert("fixtures", { fixtureId: firstCode + index, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF, droppedAt });
       }
     });
   const dueCount = async () => (await t.query(internal.stats.matchStatsDue.due, { now: FULL_TIME_READ, competition: PREMIER_LEAGUE })).matches.length;
@@ -257,7 +257,7 @@ test.each([
   const stuck = Array.from({ length: MATCHES_PER_RUN + 1 }, (_, index) => index + 1);
   await t.run(async (ctx) => {
     for (const code of stuck) {
-      await ctx.db.insert("fixtures", { code, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF - code * MINUTE_MS });
+      await ctx.db.insert("fixtures", { fixtureId: code, gameweek: GAMEWEEK, homeClubId: 1, awayClubId: 2, kickoff: KICKOFF - code * MINUTE_MS });
     }
   });
   const tried = new Map<number, string>();

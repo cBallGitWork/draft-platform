@@ -14,7 +14,7 @@ beforeEach(async () => {
   w = await tradeLeague();
 });
 
-const annsSquad = () => w.squadCodes(w.annsTeam);
+const annsSquad = () => w.squadIds(w.annsTeam);
 
 test("a waiting change to no review leaves today's veto: a trade accepted now still waits for it", async () => {
   expect(await w.tradesChange({ review: "none", deadline: null })).toBe(NEXT);

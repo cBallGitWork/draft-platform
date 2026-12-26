@@ -25,7 +25,7 @@ import { checkEveryLeagueSoon } from "../../leagues/leagueChecks";
 // those features by name (footballRows.ts, #1424).
 // Each runs in the transaction that writes its rows.
 
-type Fixture = Pick<Doc<"fixtures">, "code" | "kickoff">;
+type Fixture = Pick<Doc<"fixtures">, "fixtureId" | "kickoff">;
 
 /** Before a sync writes or drops a match: a deadline that has passed is recorded, in the same
  *  transaction as the kickoffs that may move it (#150, deadlineRecorder.ts). */

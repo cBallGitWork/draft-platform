@@ -7,22 +7,22 @@ import { WORLD_CLUBS, seasonBefore, matchesOf, RECORDED_SEASON, twoSeasons } fro
 
 // What a gameweek is played from (spec/20 S20.46): last season's of the same number.
 
-const FULHAM = { code: 54, name: "Fulham", shortName: "FUL" };
+const FULHAM = { clubId: 54, name: "Fulham", shortName: "FUL" };
 const [SCORER, CENTRE_BACK, KEEPER] = [1, 2, 3];
 const THEN = 90;
 const did = (playerId: number, stats: Record<string, number>, parts: { fixtureId?: number; played?: boolean; arrived?: boolean } = {}) => ({
   playerId, fixtureId: THEN, started: parts.played ?? true, played: true as boolean, arrived: true, stats, ...parts,
 });
-const FIRST = { code: 11, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff: DAY_MS };
-const SECOND = { code: 12, homeClubId: COVENTRY.code, awayClubId: ARSENAL.code, kickoff: 2 * DAY_MS };
-const clubNow = new Map([[SCORER, ARSENAL.code], [CENTRE_BACK, CHELSEA.code], [KEEPER, CHELSEA.code]]);
-const codesIn = (cast: ReturnType<typeof castRecording>) => cast.map(({ fixtureId, records }) => [fixtureId, records.map(({ playerId }) => playerId)]);
+const FIRST = { fixtureId: 11, homeClubId: ARSENAL.clubId, awayClubId: CHELSEA.clubId, kickoff: DAY_MS };
+const SECOND = { fixtureId: 12, homeClubId: COVENTRY.clubId, awayClubId: ARSENAL.clubId, kickoff: 2 * DAY_MS };
+const clubNow = new Map([[SCORER, ARSENAL.clubId], [CENTRE_BACK, CHELSEA.clubId], [KEEPER, CHELSEA.clubId]]);
+const idsIn = (cast: ReturnType<typeof castRecording>) => cast.map(({ fixtureId, records }) => [fixtureId, records.map(({ playerId }) => playerId)]);
 
 describe("S20.46: casting last season's gameweek", () => {
   test("gives each player what he did, in his club's match now, whoever he played for then", () => {
-    const [match] = castRecording([[{ ...did(SCORER, { [GOALS]: 2, minutes: 71 }), clubId: FULHAM.code }]], clubNow, [FIRST]);
+    const [match] = castRecording([[{ ...did(SCORER, { [GOALS]: 2, minutes: 71 }), clubId: FULHAM.clubId }]], clubNow, [FIRST]);
     expect(match.records).toEqual([
-      { playerId: SCORER, fixtureId: FIRST.code, clubId: ARSENAL.code, started: true, played: true, arrived: true, stats: { [GOALS]: 2, minutes: 71 } },
+      { playerId: SCORER, fixtureId: FIRST.fixtureId, clubId: ARSENAL.clubId, started: true, played: true, arrived: true, stats: { [GOALS]: 2, minutes: 71 } },
     ]);
   });
 
@@ -32,7 +32,7 @@ describe("S20.46: casting last season's gameweek", () => {
   });
 
   test("plays a man once where his club plays twice, in its first match", () => {
-    expect(codesIn(castRecording([[did(SCORER, { [GOALS]: 1 })]], clubNow, [SECOND, FIRST]))).toEqual([[FIRST.code, [SCORER]], [SECOND.code, []]]);
+    expect(idsIn(castRecording([[did(SCORER, { [GOALS]: 1 })]], clubNow, [SECOND, FIRST]))).toEqual([[FIRST.fixtureId, [SCORER]], [SECOND.fixtureId, []]]);
   });
 
   test("counts a man in two recorded matches once, in the first he played in", () => {
@@ -47,7 +47,7 @@ describe("S20.46: casting last season's gameweek", () => {
     const left = did(99, { [GOALS]: 1 });
     const noMatch = did(SCORER, { [GOALS]: 1 });
     const neverCame = did(CENTRE_BACK, {}, { arrived: false });
-    expect(codesIn(castRecording([[left, noMatch, neverCame]], clubNow, [{ ...FIRST, homeClubId: COVENTRY.code }]))).toEqual([[FIRST.code, []]]);
+    expect(idsIn(castRecording([[left, noMatch, neverCame]], clubNow, [{ ...FIRST, homeClubId: COVENTRY.clubId }]))).toEqual([[FIRST.fixtureId, []]]);
   });
 });
 
@@ -65,10 +65,10 @@ test("S20.46: a match taken back or abandoned last season is no part of the reco
   const t = await twoSeasons();
   const [takenBack, abandoned, played] = matchesOf(1, seasonBefore);
   await t.run(async (ctx) => {
-    for (const row of await ctx.db.query("fixtures").collect()) if (row.code === takenBack.code) await ctx.db.patch("fixtures", row._id, { droppedAt: takenBack.kickoff });
-    await ctx.db.insert("abandonedMatches", { fixtureId: abandoned.code, at: abandoned.kickoff, teamSheet: [] });
+    for (const row of await ctx.db.query("fixtures").collect()) if (row.fixtureId === takenBack.fixtureId) await ctx.db.patch("fixtures", row._id, { droppedAt: takenBack.kickoff });
+    await ctx.db.insert("abandonedMatches", { fixtureId: abandoned.fixtureId, at: abandoned.kickoff, teamSheet: [] });
     // Neither was ever whole, and neither stops the gameweek being played.
-    for (const row of await ctx.db.query("matchStatsStatus").collect()) if (row.fixtureId === takenBack.code) await ctx.db.delete("matchStatsStatus", row._id);
+    for (const row of await ctx.db.query("matchStatsStatus").collect()) if (row.fixtureId === takenBack.fixtureId) await ctx.db.delete("matchStatsStatus", row._id);
   });
   const { recordedSeason, matches } = await t.run((ctx) => recordingFor(ctx, 1));
   expect(recordedSeason).toBe(RECORDED_SEASON);

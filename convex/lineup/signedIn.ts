@@ -3,12 +3,12 @@ import type { MutationCtx } from "../_generated/server";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { gameModeOf } from "../rules/gameMode";
 import type { PlayerId } from "../football/clubs/players";
-import { squadCodes } from "../squads/squadPlace";
+import { squadIds } from "../squads/squadPlace";
 import { droppedStarter } from "../stars/bestRole";
 import { starsLookupIn } from "../stars/playerStars";
 import type { RoleStars } from "../stars/starsShape";
 import { firstSubFor, holdsPositionIn } from "./autoSubs";
-import { namedCodes, stillKept, type Lineup, type PlayerPositions, type RulesInMode } from "./lineup";
+import { namedIds, stillKept, type Lineup, type PlayerPositions, type RulesInMode } from "./lineup";
 import { lineupPlayersIn } from "./lineupPlayers";
 import { managersElevenOf, rowInForce, writeRowFor } from "./lineupRows";
 import { pickFirstLineupAgain } from "./lineups";
@@ -128,13 +128,13 @@ async function lineupAfterArrivals(
   const row = await rowInForce(ctx, leagueId, teamId, fromGameweek);
   if (row === null || row.firstLineup === true) return;
   const rules = season.inGameweek(fromGameweek);
-  const codes = [...new Set([...namedCodes(row), ...arrivals.arriving])];
+  const codes = [...new Set([...namedIds(row), ...arrivals.arriving])];
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, codes);
   const lineup = arrivals.inLineup(row, {
     positions,
     rules: { areaLimits: rules.areaLimits, mode },
     ratingsOf: await starsLookupIn(ctx, codes, gameModeOf(rules)),
-    inSquad: new Set(await squadCodes(ctx, teamId)),
+    inSquad: new Set(await squadIds(ctx, teamId)),
   });
   if (lineup === null) return;
   const kept = stillKept(row, lineup.starters);

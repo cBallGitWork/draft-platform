@@ -20,7 +20,7 @@ import type { RoleStars } from "../stars/starsShape";
 import { autoSubs, type GameweekPlay } from "./autoSubs";
 import { standingProblems } from "./standing";
 import { firstLineup, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "./firstLineup";
-import { namedCodes, STARTER_COUNT, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
+import { namedIds, STARTER_COUNT, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
 import { lineupsInGameweek, storeAutoTeamLineup, type HeldLineup } from "./lineups";
 import { lineupPlayersIn } from "./lineupPlayers";
 import type { LeagueRules } from "../rules/leagueRulesShape";
@@ -61,7 +61,7 @@ function autoTeamLineup(
   rules: FirstLineupRules,
   ratingsOf: (playerId: number) => readonly RoleStars[],
 ): AutoTeamLineup {
-  const squad = namedCodes(held);
+  const squad = namedIds(held);
   const plays = new Map<number, GameweekPlay>(squad.map((playerId) => [playerId, isOut(playerId) ? "didNotPlay" : "played"]));
   const { lineup: subbed, unfilled } = autoSubs(held, positions, plays, rules, held.vacated, ratingsOf);
   const kept = {
@@ -181,7 +181,7 @@ async function runTeam(
   const lapsed = endsAfter !== undefined && endsAfter < gameweek;
   const byPerson = switched !== undefined && !lapsed;
   const noManager = team.managerEmail === undefined;
-  const squad = namedCodes(held);
+  const squad = namedIds(held);
   // Who left the squad stands in his slot again for auto-subs, so his line is read too.
   const { positions, mode: lineupMode } = await lineupPlayersIn(ctx, league._id, rules, [...squad, ...held.vacated.map(({ playerId }) => playerId)]);
   const rulesInMode = { ...rules, mode: lineupMode };

@@ -30,17 +30,17 @@ const fixtures = teamFixturesOf(previewTeamNames, previewTeam, previewScored);
 
 const commissioner = "commish";
 /** The men in the transactions below, each at his own position whatever his league shows. */
-const MOVED: readonly { code: number; name: string; position: Position; club: ReturnType<typeof previewClub> }[] = [
-  { code: 4, name: "Palmer", position: "CAM", club: previewClub("CHE") },
-  { code: 48, name: "Kerkez", position: "FB", club: previewClub("LIV") },
-  { code: 49, name: "Martínez", position: "CB", club: previewClub("MUN") },
-  { code: 47, name: "Wan-Bissaka", position: "FB", club: previewClub("WHU") },
-  { code: 17, name: "Mbeumo", position: "W", club: previewClub("MUN") },
-  { code: 9, name: "Livramento", position: "FB", club: previewClub("NEW") },
-  { code: 10, name: "Konsa", position: "CB", club: previewClub("AVL") },
-  { code: 50, name: "Calvert-Lewin", position: "ST", club: previewClub("LEE") },
-  { code: 11, name: "Kamara", position: "CDM", club: previewClub("AVL") },
-  { code: 3, name: "Martinelli", position: "W", club: previewClub("ARS") },
+const MOVED: readonly { playerId: number; name: string; position: Position; club: ReturnType<typeof previewClub> }[] = [
+  { playerId: 4, name: "Palmer", position: "CAM", club: previewClub("CHE") },
+  { playerId: 48, name: "Kerkez", position: "FB", club: previewClub("LIV") },
+  { playerId: 49, name: "Martínez", position: "CB", club: previewClub("MUN") },
+  { playerId: 47, name: "Wan-Bissaka", position: "FB", club: previewClub("WHU") },
+  { playerId: 17, name: "Mbeumo", position: "W", club: previewClub("MUN") },
+  { playerId: 9, name: "Livramento", position: "FB", club: previewClub("NEW") },
+  { playerId: 10, name: "Konsa", position: "CB", club: previewClub("AVL") },
+  { playerId: 50, name: "Calvert-Lewin", position: "ST", club: previewClub("LEE") },
+  { playerId: 11, name: "Kamara", position: "CDM", club: previewClub("AVL") },
+  { playerId: 3, name: "Martinelli", position: "W", club: previewClub("ARS") },
 ];
 const transactions: TeamTransactions = {
   transactions: [
@@ -77,8 +77,8 @@ const transactions: TeamTransactions = {
 const fromHisSide = (clubId: number, { gameweek, kickoff, home, away }: Pick<GameweekMatch, "kickoff" | "home" | "away"> & { gameweek: number }) => ({
   gameweek,
   kickoff: kickoff ?? 0,
-  opponent: home.code === clubId ? away : home,
-  home: home.code === clubId,
+  opponent: home.clubId === clubId ? away : home,
+  home: home.clubId === clubId,
 });
 /** His club's next three matches in Football's preview, as his card has them (#2455). */
 const nextMatches = (clubId: number) => previewClubUpcoming(clubId).slice(0, NEXT_MATCHES_SHOWN).map((match) => fromHisSide(clubId, match));
@@ -107,14 +107,14 @@ const PREVIEW_SQUAD_RULES = {
  *  the card and this tab tell the same minutes, points and next matches (#2455); the last one has
  *  played nothing yet, and two are flagged. */
 const LAST_GAMEWEEK = previewGameweek - 1;
-const players: TeamSquad["players"] = previewSquad.map(({ playerId: code, name, clubId, clubShortName, positions, number, notPlaying }) => {
-  const { matches, seasonPoints, pointsIn, form } = previewSeasonOf(code);
+const players: TeamSquad["players"] = previewSquad.map(({ playerId, name, clubId, clubShortName, positions, number, notPlaying }) => {
+  const { matches, seasonPoints, pointsIn, form } = previewSeasonOf(playerId);
   return {
-    code,
+    playerId,
     name,
     fullName: name,
     positions: previewPositions(positions),
-    club: { code: clubId, name: clubShortName, shortName: clubShortName },
+    club: { clubId, name: clubShortName, shortName: clubShortName },
     gone: false,
     notPlaying,
     number,
@@ -124,7 +124,7 @@ const players: TeamSquad["players"] = previewSquad.map(({ playerId: code, name, 
     lastGameweekPoints: pointsIn(LAST_GAMEWEEK),
     form,
     started: matches.filter(({ minutes }) => (minutes ?? 0) >= 60).length,
-    rolePoints: matches.length > 0 ? (code % 7) - 2 : null,
+    rolePoints: matches.length > 0 ? (playerId % 7) - 2 : null,
     // One who hasn't played has nothing counted, as his totals row would hold (seasonStats.ts).
     stats: {
       appearances: matches.length,
@@ -136,7 +136,7 @@ const players: TeamSquad["players"] = previewSquad.map(({ playerId: code, name, 
       yellowCards: totalOf(matches, YELLOW_CARDS),
       redCards: totalOf(matches, RED_CARDS),
     },
-    ...previewFlagOf(code),
+    ...previewFlagOf(playerId),
   };
 });
 const squad: TeamSquad = {
@@ -186,7 +186,7 @@ export const previewMyTeam: MyTeamSeam = {
   useOtherSquad: (_leagueId, teamId) => ({
     teamName: previewNameOf(teamId),
     colours: ["yellow", "navy"],
-    players: players.map(({ code, name, fullName, positions, club, gone, seasonPoints }) => ({ code, name, fullName, positions, club, gone, seasonPoints })),
+    players: players.map(({ playerId, name, fullName, positions, club, gone, seasonPoints }) => ({ playerId, name, fullName, positions, club, gone, seasonPoints })),
     awards: [],
   }),
   useLastGameweek: (_leagueId, playerId) => (playerId === null ? undefined : previewLastGameweek(playerId)),

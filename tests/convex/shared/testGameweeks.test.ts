@@ -25,9 +25,9 @@ const NEXT_WEEK = 181;
 /** Last season's gameweek 17's match: numbered the same, and still the feed's to load. */
 const YEAR_BEFORE = 90;
 const SYNCED = [
-  { code: PLAYED, gameweek: 17, homeClubId: ARSENAL.code, awayClubId: CHELSEA.code, kickoff: KICKED_OFF },
-  { code: ALSO_PLAYED, gameweek: 17, homeClubId: COVENTRY.code, awayClubId: HULL_CITY.code, kickoff: KICKED_OFF },
-  { code: NEXT_WEEK, gameweek: 18, homeClubId: CHELSEA.code, awayClubId: ARSENAL.code, kickoff: KICKED_OFF + WEEK_MS },
+  { fixtureId: PLAYED, gameweek: 17, homeClubId: ARSENAL.clubId, awayClubId: CHELSEA.clubId, kickoff: KICKED_OFF },
+  { fixtureId: ALSO_PLAYED, gameweek: 17, homeClubId: COVENTRY.clubId, awayClubId: HULL_CITY.clubId, kickoff: KICKED_OFF },
+  { fixtureId: NEXT_WEEK, gameweek: 18, homeClubId: CHELSEA.clubId, awayClubId: ARSENAL.clubId, kickoff: KICKED_OFF + WEEK_MS },
 ];
 
 let t: TestConvex;
@@ -43,7 +43,7 @@ beforeEach(async () => {
       await ctx.db.insert("roundStarts", { competition: PREMIER_LEAGUE, season: TESTS_SEASON, round: gameweek, firstKickoff: kickoff, recordedAt: NOW });
     }
     for (const fixture of SYNCED) await ctx.db.insert("fixtures", { ...fixture, competition: PREMIER_LEAGUE });
-    await ctx.db.insert("fixtures", { ...SYNCED[0], code: YEAR_BEFORE, kickoff: Date.parse("2025-12-20T15:00:00Z"), droppedAt: NOW });
+    await ctx.db.insert("fixtures", { ...SYNCED[0], fixtureId: YEAR_BEFORE, kickoff: Date.parse("2025-12-20T15:00:00Z"), droppedAt: NOW });
     await ctx.db.insert("testGameweeks", { season: TESTS_SEASON, gameweek: 17, how: "recording", state: "playing", fixtureIds: [], startedAt: NOW, movedAt: NOW });
   });
 });
@@ -52,19 +52,19 @@ const footballNow = async () => {
   const { fixtures, matchScores, matchStatsStatus, playerMatchStats, liveMatchPrints, abandonedMatches, abandonedMarksTakenBack } = await everyRow(t);
   return { fixtures, matchScores, matchStatsStatus, playerMatchStats, liveMatchPrints, abandonedMatches, abandonedMarksTakenBack };
 };
-const goalIn = (fixtureId: number) => ({ playerId: SAKA.code, fixtureId, started: true, played: true, arrived: true, stats: { [GOALS]: 1 } });
+const goalIn = (fixtureId: number) => ({ playerId: SAKA.playerId, fixtureId, started: true, played: true, arrived: true, stats: { [GOALS]: 1 } });
 const score = (fixtureId: number) => ({ fixtureId, state: "live" as const, homeGoals: 1, awayGoals: 0, minutes: 60 });
 const readIn = (fixtureId: number) => ({ fixtureId, competition: PREMIER_LEAGUE, readAt: NOW, records: [goalIn(fixtureId)] });
-const send = (rows: { code: number; gameweek: number | null; homeClubId: number; awayClubId: number; kickoff: number | null }[]) =>
+const send = (rows: { fixtureId: number; gameweek: number | null; homeClubId: number; awayClubId: number; kickoff: number | null }[]) =>
   t.mutation(internal.football.matches.footballRows.upsertFixtures, { competition: PREMIER_LEAGUE, rows });
 const markDropped = (sentKeys: number[]) =>
   t.mutation(internal.football.matches.footballRows.markDropped, { table: "fixtures", competition: PREMIER_LEAGUE, sentKeys, droppedAt: NOW, paginationOpts: { cursor: null, numItems: 100 } });
 
 /** Everything the feed can do to a match. */
 const FEED: Record<string, (fixtureId: number) => Promise<unknown>> = {
-  "a new kickoff": (code) => send([{ ...SYNCED.find((each) => each.code === code)!, kickoff: KICKED_OFF + 2 * HOUR_MS }]),
-  "a postponement": (code) => send([{ ...SYNCED.find((each) => each.code === code)!, kickoff: null }]),
-  "a match no longer sent": (code) => markDropped(SYNCED.map((each) => each.code).filter((each) => each !== code)),
+  "a new kickoff": (code) => send([{ ...SYNCED.find((each) => each.fixtureId === code)!, kickoff: KICKED_OFF + 2 * HOUR_MS }]),
+  "a postponement": (code) => send([{ ...SYNCED.find((each) => each.fixtureId === code)!, kickoff: null }]),
+  "a match no longer sent": (code) => markDropped(SYNCED.map((each) => each.fixtureId).filter((each) => each !== code)),
   "a score": (code) => t.mutation(internal.football.matches.matchScores.upsertScores, { readBy: "live", competition: PREMIER_LEAGUE, readAt: NOW, reads: [score(code)] }),
   "live stats": (code) => t.mutation(internal.stats.liveStats.upsertLive, { ...readIn(code), minute: 60 }),
   "full-time stats": (code) => t.mutation(internal.stats.matchStats.upsertMatch, readIn(code)),
@@ -96,7 +96,7 @@ describe("S20.47: the real feed changes nothing in a gameweek from the moment te
 
   test("a match given a new date in its window is in no gameweek, rather than joining it", async () => {
     await send([{ ...SYNCED[2], kickoff: KICKED_OFF + 2 * HOUR_MS }]);
-    const moved = await t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).find(({ code }) => code === NEXT_WEEK));
+    const moved = await t.run(async (ctx) => (await ctx.db.query("fixtures").collect()).find(({ fixtureId }) => fixtureId === NEXT_WEEK));
     expect(moved).toMatchObject({ kickoff: KICKED_OFF + 2 * HOUR_MS, gameweek: null });
   });
 });
@@ -106,7 +106,7 @@ test("S20.47: every other match is still the feed's: the next gameweek's, and la
   await FEED["full-time stats"](NEXT_WEEK);
   await FEED["a season's load"](YEAR_BEFORE);
   const { fixtures, playerMatchStats } = await everyRow(t);
-  expect(fixtures).toContainEqual(expect.objectContaining({ code: NEXT_WEEK, gameweek: 18, kickoff: SYNCED[2].kickoff + HOUR_MS }));
+  expect(fixtures).toContainEqual(expect.objectContaining({ fixtureId: NEXT_WEEK, gameweek: 18, kickoff: SYNCED[2].kickoff + HOUR_MS }));
   expect(playerMatchStats).toHaveLength(2);
 });
 

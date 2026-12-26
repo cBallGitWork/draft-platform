@@ -154,7 +154,7 @@ describe("his season panel", () => {
 
   it("names his best role at his main position, with his stars for it (#11)", async () => {
     const winger = everyRoleOf(WINGER)[1];
-    const starred = { ...lineup, squad: lineup.squad.map((each) => (each.playerId === SAKA.code ? { ...each, stars: [{ area: WINGER.area, role: winger.key, stars: 4.5 }] } : each)) };
+    const starred = { ...lineup, squad: lineup.squad.map((each) => (each.playerId === SAKA.playerId ? { ...each, stars: [{ area: WINGER.area, role: winger.key, stars: 4.5 }] } : each)) };
     openSquad({ squad: squadOf(players), tactics: starred });
     await screen.findByRole("table");
     await openPanel("Saka");
@@ -178,7 +178,7 @@ describe("his season panel", () => {
     await screen.findByRole("table");
     await openPanel("Saka");
     await userEvent.click(within(panelOf("Saka")).getByRole("link", { name: playerCardWords }));
-    expect(app.path()).toBe(playerCardPath(league.leagueId, SAKA.code));
+    expect(app.path()).toBe(playerCardPath(league.leagueId, SAKA.playerId));
   });
 
   it("opens Tactics with him selected from Set his role (#1008)", async () => {
@@ -187,7 +187,7 @@ describe("his season panel", () => {
     await openPanel("Saka");
     await userEvent.click(within(panelOf("Saka")).getByRole("link", { name: setRoleWords }));
     expect(app.path()).toBe(MY_TEAM_PATH);
-    expect(app.search()).toBe(`?player=${SAKA.code}`);
+    expect(app.search()).toBe(`?player=${SAKA.playerId}`);
     expect(await screen.findByRole("button", { name: closeTacticsPanelLabel("Saka") })).toBeTruthy();
   });
 
@@ -254,7 +254,7 @@ describe("Your eleven", () => {
   it("still names it with a starter gone from the squad, his slot left empty, as the matchup does (#1019)", async () => {
     const preset = { name: "1-0-0-0-0-1", cells: [WINGER, KEEPER_CELL] };
     const keeperGone = tacticsWith([SAKA, PALMER], [[SAKA, WINGER]]);
-    const tactics = { ...keeperGone, presets: [preset], lineup: { ...keeperGone.lineup, vacated: [{ playerId: RAYA.code, ...KEEPER_CELL }] } };
+    const tactics = { ...keeperGone, presets: [preset], lineup: { ...keeperGone.lineup, vacated: [{ playerId: RAYA.playerId, ...KEEPER_CELL }] } };
     openSquad({ squad: squadOf([SAKA, PALMER]), tactics });
     const eleven = await screen.findByRole("region", { name: YOUR_ELEVEN_TITLE });
     expect(within(eleven).getByText(/^1-0-0-0-0-1, /)).toBeTruthy();

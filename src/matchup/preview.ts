@@ -41,7 +41,7 @@ const [MINE] = previewTeamNames;
 /** The manager's men: My team's first lineup (../myTeam/tactics/preview.ts), each in his cell. */
 function myMan(playerId: number, cell: Cell | null): Man {
   const { name, clubId, number, positions } = previewSquad.find((each) => each.playerId === playerId)!;
-  return { code: playerId, name, clubId, number, area: cell?.area ?? areasOf(positions)[0], cell, line: previewLineOf(positions) };
+  return { playerId, name, clubId, number, area: cell?.area ?? areasOf(positions)[0], cell, line: previewLineOf(positions) };
 }
 const MY_MEN: Men = {
   starters: previewFirstLineup.starters.map(({ playerId, area, lane }) => myMan(playerId, { area, lane })),
@@ -51,10 +51,10 @@ const MY_MEN: Men = {
 const THEIR_MEN: Men = (() => {
   const men = previewPlayers
     .filter(({ ownerTeamName }) => ownerTeamName === previewOpponent)
-    .map(({ code, name, club, ownPositions }, index): Man => ({
-      code,
+    .map(({ playerId, name, club, ownPositions }, index): Man => ({
+      playerId,
       name,
-      clubId: club.code,
+      clubId: club.clubId,
       number: index + 1,
       area: THEIR_AREAS[index] ?? areasOf(ownPositions)[0],
       cell: null,
@@ -89,7 +89,7 @@ function gameweekAt(gameweek: number, clock: Clock) {
     clock.kind === "replay" ? kickoffs.indexOf(match.kickoff) * KICKOFF_GAP + minute : (match.kickoff ?? 0) + minute * MINUTE_MS;
   const played = new Map(EVERY_MAN.map(({ clubId }) => matchOf(clubId)).map((match) => [match.fixtureId, match]));
   /** Each match's goals, worked out once from the men's cards at full time (#2478). */
-  const goalsBy = (man: Man) => previewCardMatchIn(man.code, gameweek, true)?.stats?.[GOALS] ?? 0;
+  const goalsBy = (man: Man) => previewCardMatchIn(man.playerId, gameweek, true)?.stats?.[GOALS] ?? 0;
   const goals = new Map([...played.values()].map((match) => [match.fixtureId, goalsOf(match, EVERY_MAN, goalsBy)]));
   const goalsIn = (match: GameweekMatch) => goals.get(match.fixtureId)!;
   return { gameweek, clock, matchOf, playedIn, when, goalsIn, played: [...played.values()] };
@@ -108,7 +108,7 @@ function cardScoreAt(code: number, match: GameweekMatch, played: number, at: Gam
 }
 
 /** A man in his club's match at `at`. */
-function slotAt({ code, name, area, clubId, number, line }: Man, at: GameweekAt, onBench: boolean): MatchupSlot {
+function slotAt({ playerId, name, area, clubId, number, line }: Man, at: GameweekAt, onBench: boolean): MatchupSlot {
   const match = at.matchOf(clubId);
   const { fixtureId, kickoff } = match;
   const played = at.playedIn(match);
@@ -119,12 +119,12 @@ function slotAt({ code, name, area, clubId, number, line }: Man, at: GameweekAt,
       : played <= MATCH_MINUTES
         ? { kind: "playing", fixtureId, state: score?.state === "halfTime" ? "halfTime" : "live", minute: Math.min(played, MATCH_MINUTES) }
         : { kind: "finished", fixtureId };
-  const scored = cardScoreAt(code, match, played, at);
-  const satOut = code === STARTING_KEEPER.code && status.kind === "finished" && previewCardMatchIn(code, at.gameweek, true) === null;
-  const autoSub = satOut ? { kind: "off" as const, playerId: BENCH_KEEPER.code, playerName: BENCH_KEEPER.name } : null;
+  const scored = cardScoreAt(playerId, match, played, at);
+  const satOut = playerId === STARTING_KEEPER.playerId && status.kind === "finished" && previewCardMatchIn(playerId, at.gameweek, true) === null;
+  const autoSub = satOut ? { kind: "off" as const, playerId: BENCH_KEEPER.playerId, playerName: BENCH_KEEPER.name } : null;
   const breakdown: MatchBreakdown = { fixtureId, kickoff, home: match.home.shortName, away: match.away.shortName, score, minutes: previewMinutesOf(scored.categories), counted: true, ...scored };
-  const club = previewClubs.find((each) => each.code === clubId) ?? null;
-  return { playerId: code, name, area: line == null ? area : LINE_CELL[line].area, ...(line !== undefined && { line }), clubId, club, number, points: scored.points, counts: !onBench, provisional: true, overridden: scored.override !== null, status, autoSub, breakdown: [breakdown] };
+  const club = previewClubs.find((each) => each.clubId === clubId) ?? null;
+  return { playerId, name, area: line == null ? area : LINE_CELL[line].area, ...(line !== undefined && { line }), clubId, club, number, points: scored.points, counts: !onBench, provisional: true, overridden: scored.override !== null, status, autoSub, breakdown: [breakdown] };
 }
 
 /** A man in `cell`, in its first role. */
@@ -163,7 +163,7 @@ function sideAt(teamName: string, men: Men, at: GameweekAt): MatchupSide {
   const off = starters.find((slot) => slot.autoSub?.kind === "off");
   if (off !== undefined) {
     off.counts = false;
-    const on = bench.find((slot) => slot.playerId === BENCH_KEEPER.code)!;
+    const on = bench.find((slot) => slot.playerId === BENCH_KEEPER.playerId)!;
     Object.assign(on, { counts: true, autoSub: { kind: "on", playerId: off.playerId, playerName: off.name }, ...slotOf({ area: off.area, lane: off.place.lane }) });
   }
   const counting = slots.filter((slot) => slot.counts);
@@ -189,9 +189,9 @@ const DELAYED_UNTIL = 75;
 
 /** The men in a match, each with his points at full time; null for one who sat it out. */
 const menIn = (match: ReplayMatch, at: GameweekAt) =>
-  EVERY_MAN.filter(({ clubId }) => clubId === match.home.code || clubId === match.away.code).map(({ code, name }) => {
-    const { points, categories } = cardScoreAt(code, match, MATCH_MINUTES + 1, at);
-    return { code, name, points: (previewMinutesOf(categories) ?? 0) === 0 ? null : points };
+  EVERY_MAN.filter(({ clubId }) => clubId === match.home.clubId || clubId === match.away.clubId).map(({ playerId, name }) => {
+    const { points, categories } = cardScoreAt(playerId, match, MATCH_MINUTES + 1, at);
+    return { playerId, name, points: (previewMinutesOf(categories) ?? 0) === 0 ? null : points };
   });
 
 /** The lines of the men's matches so far at `at`, newest first, each with its match (S12.37). A goal
@@ -268,7 +268,7 @@ function matchupAt(clock: Clock, gameweek: number): Matchup {
  *  those men (home/matchday.ts). */
 export function previewMatchdayLines(gameweek: number): HomeCommentary {
   const { commentary } = gameAt({ kind: "now" }, gameweek);
-  const named = (about: readonly number[]) => EVERY_MAN.filter(({ code }) => about.includes(code)).map(({ code, name }) => ({ playerId: code, name }));
+  const named = (about: readonly number[]) => EVERY_MAN.filter(({ playerId }) => about.includes(playerId)).map(({ playerId, name }) => ({ playerId, name }));
   const lines = commentary.lines.map(({ columns, about, ...line }) => ({ ...line, points: columns.some((column) => column !== null) ? line.points : null, men: named(about) }));
   return { ...commentary, lines };
 }

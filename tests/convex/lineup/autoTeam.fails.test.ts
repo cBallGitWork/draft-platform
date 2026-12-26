@@ -37,7 +37,7 @@ beforeEach(async () => {
 
 const footballDataLoses = (code: number) =>
   t.run(async (ctx) => {
-    const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique();
+    const player = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique();
     await ctx.db.delete("players", player!._id);
   });
 /** The jobs due now run, then the emails they ask for. */

@@ -8,8 +8,8 @@ import { tradePick } from "./trades";
  *  `ownerId` holds now and makes. The draft's row keeps them, and the board reads them as kept. */
 export const tradedPick = v.object({ round: v.number(), teamId: v.id("teams"), ownerId: v.id("teams") });
 
-/** A player in the admin's ranking: his FPL code, and his rank, 1 the best. */
-export const rankedPlayer = v.object({ code: v.number(), rank: v.number() });
+/** A player in the admin's ranking: his id, and his rank, 1 the best. */
+export const rankedPlayer = v.object({ playerId: v.number(), rank: v.number() });
 
 export const draftRankingTables = {
   /** One row at most: the admin's ranking, one for the whole platform, which auto-pick takes from
@@ -112,9 +112,9 @@ export const draftTables = {
   draftLists: defineTable({
     leagueId: v.id("leagues"),
     teamId: v.id("teams"),
-    /** The queue, by FPL code, first choice first. */
+    /** The queue, by player id, first choice first. */
     queue: v.array(v.number()),
-    /** The do-not-draft list, by FPL code, in the order they were added. */
+    /** The do-not-draft list, by player id, in the order they were added. */
     doNotDraft: v.array(v.number()),
   })
     .index("by_teamId", ["teamId"])

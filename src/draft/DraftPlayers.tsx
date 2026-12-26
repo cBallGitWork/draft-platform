@@ -75,7 +75,7 @@ const cellClasses = (column: Column) => `${cellClassOf(column === "positions" ||
 const FIND_ID = "draft-players-find";
 const STATS_ID = "draft-players-stats";
 
-/** Why each greyed-out player can't be taken, by his code. */
+/** Why each greyed-out player can't be taken, by his id. */
 export type WhyNot = ReadonlyMap<number, GreyedPlayer["reason"]>;
 
 export function DraftPlayers({
@@ -92,12 +92,12 @@ export function DraftPlayers({
   leagueId: Id<"leagues">;
   usePlayersList: DraftSeam["usePlayersList"];
   figures: RoomFigures | undefined;
-  /** Every man out or doubtful, by his code. */
+  /** Every man out or doubtful, by his id. */
   flags: ReadonlyMap<number, HisFlag>;
   /** Whether the draft has started, so the count is of those left. */
   started: boolean;
   whyNot: WhyNot;
-  /** The reader's queue, by code, first choice first. */
+  /** The reader's queue, by id, first choice first. */
   queue: readonly number[];
   selected: ListedPlayer | null;
   select: (player: RoomPlayer) => void;
@@ -142,13 +142,13 @@ export function DraftPlayers({
             <tbody>
               {players.map((player) => (
                 <PlayerRow
-                  key={player.code}
+                  key={player.playerId}
                   player={player}
-                  flag={flags.get(player.code)}
+                  flag={flags.get(player.playerId)}
                   shown={shown}
-                  whyNot={whyNot.get(player.code)}
-                  queuePlace={queuePlace.get(player.code)}
-                  current={selected?.code === player.code}
+                  whyNot={whyNot.get(player.playerId)}
+                  queuePlace={queuePlace.get(player.playerId)}
+                  current={selected?.playerId === player.playerId}
                   select={select}
                 />
               ))}

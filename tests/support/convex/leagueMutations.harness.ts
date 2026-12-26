@@ -40,7 +40,7 @@ export async function rowsToChange(t: TestConvex, leagueId: Id<"leagues">) {
   /** Its teams in reverse: a draft order its commissioner could set. */
   const reversedTeamIds = teams.map((team) => team._id).reverse();
   /** A pending waiver claim of ANN's, written straight in. */
-  const claimId = await t.run((ctx) => ctx.db.insert("waiverClaims", { leagueId, teamId: annsTeam._id, playerId: 1, dropCode: null, rank: 0, by: ANN }));
+  const claimId = await t.run((ctx) => ctx.db.insert("waiverClaims", { leagueId, teamId: annsTeam._id, playerId: 1, dropPlayerId: null, rank: 0, by: ANN }));
   /** An open trade offer from ANN's team to the next, written straight in. */
   const offerId = await t.run((ctx) =>
     ctx.db.insert("tradeOffers", { leagueId, fromTeamId: annsTeam._id, toTeamId: teams[1]._id, gives: [1], gets: [], by: ANN, madeAt: Date.now() }),
@@ -110,11 +110,11 @@ export function changesTo(
     "squads/squads:move": () => admin.mutation(api.squads.squads.move, { leagueId, playerId: 1, teamId: annsTeam._id }),
     "squads/squads:release": () => admin.mutation(api.squads.squads.release, { leagueId, playerId: 1 }),
     "waivers/waivers:drop": () => ann.mutation(api.waivers.waivers.drop, { leagueId, playerId: 1 }),
-    "waivers/freeAgents:pickUp": () => ann.mutation(api.waivers.freeAgents.pickUp, { leagueId, playerId: 1, dropCode: null }),
-    "waivers/waiverClaims:putIn": () => ann.mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: 1, dropCode: null }),
+    "waivers/freeAgents:pickUp": () => ann.mutation(api.waivers.freeAgents.pickUp, { leagueId, playerId: 1, dropPlayerId: null }),
+    "waivers/waiverClaims:putIn": () => ann.mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId: 1, dropPlayerId: null }),
     "waivers/waiverClaims:withdraw": () => ann.mutation(api.waivers.waiverClaims.withdraw, { leagueId, claimId }),
     "waivers/waiverClaims:rank": () => ann.mutation(api.waivers.waiverClaims.rank, { leagueId, claimIds: [claimId] }),
-    "waivers/waiverClaims:changeDrop": () => ann.mutation(api.waivers.waiverClaims.changeDrop, { leagueId, claimId, dropCode: null }),
+    "waivers/waiverClaims:changeDrop": () => ann.mutation(api.waivers.waiverClaims.changeDrop, { leagueId, claimId, dropPlayerId: null }),
     "waivers/waiverRunNow:runNow": () => commissioner.mutation(api.waivers.waiverRunNow.runNow, { leagueId }),
     "trades/tradeOffers:offer": () =>
       ann.mutation(api.trades.tradeOffers.offer, { leagueId, toTeamId: otherTeam._id, gives: [1], gets: [], note: null }),

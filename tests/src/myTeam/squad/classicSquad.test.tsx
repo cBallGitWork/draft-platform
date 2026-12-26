@@ -11,8 +11,8 @@ import { columnHeadIn } from "../../../support/src/columnHeads";
 import { openSquad, PALMER, RAYA, SAKA, squadOf, tacticsWith, type Row } from "../../../support/src/squadTab.harness";
 
 const mode = gameModeOf({ format: "headToHead", classic: true });
-const LINES = new Map([[SAKA.code, "AM"], [RAYA.code, "GK"], [PALMER.code, "AM"]] as const);
-const PLAYERS: Row[] = [RAYA, SAKA, PALMER].map((row) => ({ ...row, positions: [LINES.get(row.code)!] }));
+const LINES = new Map([[SAKA.playerId, "AM"], [RAYA.playerId, "GK"], [PALMER.playerId, "AM"]] as const);
+const PLAYERS: Row[] = [RAYA, SAKA, PALMER].map((row) => ({ ...row, positions: [LINES.get(row.playerId)!] }));
 
 it("S22.8 says he starts, without a slot, a role or a link to set one", async () => {
   const tactics = tacticsWith(PLAYERS, [[PLAYERS[0]!, { area: "goalkeeper", lane: "centre" }], [PLAYERS[1]!, { area: "attack", lane: "right" }]]);

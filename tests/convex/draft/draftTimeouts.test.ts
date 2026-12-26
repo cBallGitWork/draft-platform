@@ -36,7 +36,7 @@ async function bobPicks() {
   const startsAt = (await t.run((ctx) => ctx.db.query("drafts").unique()))?.clock?.startsAt ?? 0;
   if (startsAt > Date.now()) await clockRunsTo(t, startsAt);
   const taken = new Set(await t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerId }) => playerId)));
-  const code = PLAYERS.find(({ code }) => !taken.has(code))!.code;
+  const code = PLAYERS.find(({ playerId }) => !taken.has(playerId))!.playerId;
   await pick(BOB, code);
 }
 /** The next clock starts after the gap and runs out. */

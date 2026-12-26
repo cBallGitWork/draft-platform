@@ -15,9 +15,9 @@ import { clubRecord, formationPlace, leaguePosition, scoreRead, sideTeamStats } 
 import type { CategoryPoints } from "../scoring/scoring";
 import type { ScoringSet } from "../scoring/scoringSet";
 import { leagueLabel, logFailure } from "../shared/errors";
-import { fixtureByCode } from "../football/matches/fixtures";
+import { fixtureById } from "../football/matches/fixtures";
 import { memberOf } from "../shared/leagueAccess";
-import { clubByCode, clubOf, playerByCode, unheldPlayerWords, type PlayerId } from "../football/clubs/players";
+import { clubById, clubOf, playerById, unheldPlayerWords, type PlayerId } from "../football/clubs/players";
 import { hasBegun, workedOutGameweek } from "../gameweekScorer/gameweekScores";
 import { isAbandoned, matchRecordsOf } from "../stats/matchRecordReads";
 import { livePointsDelayOf } from "../stats/livePrints";
@@ -129,13 +129,13 @@ export type HeldMatchPage = Infer<typeof heldMatchPage>;
 /** The match page as the screen shows it at its minute: its commentary delayed or not. */
 export type MatchPageData = Omit<HeldMatchPage, "commentary"> & { commentary: MatchupCommentary };
 
-/** The match for anyone in the league, or null while no match with its code is held. */
+/** The match for anyone in the league, or null while no match with its id is held. */
 export const ofMatch = query({
   args: { leagueId: v.id("leagues"), fixtureId: v.number() },
   returns: v.union(heldMatchPage, v.null()),
   handler: async (ctx, { leagueId, fixtureId }) => {
     const { league, team } = await memberOf(ctx, leagueId);
-    const fixture = await fixtureByCode(ctx, fixtureId);
+    const fixture = await fixtureById(ctx, fixtureId);
     if (fixture === null) return null;
     const records = await matchRecordsOf(ctx, fixtureId, "its men");
     const sheetMen = (await heldTeamSheetsOf(ctx, fixtureId))?.men ?? [];
@@ -152,17 +152,17 @@ export const ofMatch = query({
     const teamStats = await heldTeamStatsOf(ctx, fixtureId);
     const { men, unowned } = await menOf(ctx, leagueId, fixture, named, { owners, lineupOwners, viewerTeam: team?._id ?? null, places }, priced, unownedPoints);
     const { commentary, lines } = await commentaryOf(ctx, fixture, priced.set, new Map([...unowned, ...priced.players]), held);
-    const subs = subsOf(lines, `Match ${fixture.code}`);
+    const subs = subsOf(lines, `Match ${fixture.fixtureId}`);
     return {
       fixtureId,
       gameweek: fixture.gameweek,
       kickoff: fixture.kickoff,
-      home: clubOf(await clubByCode(ctx, fixture.homeClubId)),
-      away: clubOf(await clubByCode(ctx, fixture.awayClubId)),
+      home: clubOf(await clubById(ctx, fixture.homeClubId)),
+      away: clubOf(await clubById(ctx, fixture.awayClubId)),
       score: held === null ? null : scoreOnly(held),
       men: men.map((man) => ({ ...man, sub: subs.get(man.playerId) ?? NO_SUB })),
       pointsProblem: priced.problem,
-      scorers: scorersOf(lines, new Map(men.map((man) => [man.playerId, man])), `Match ${fixture.code}`),
+      scorers: scorersOf(lines, new Map(men.map((man) => [man.playerId, man])), `Match ${fixture.fixtureId}`),
       teamStats: teamStats === null ? null : { home: teamStats.home, away: teamStats.away },
       commentary,
       abandoned: await isAbandoned(ctx, fixtureId),
@@ -208,7 +208,7 @@ async function pricedOrProblem(
 }
 
 /** What the log says when the match can't be priced, before or after the gameweek begins. */
-const cantPrice = (league: Doc<"leagues">, fixture: Doc<"fixtures">) => `${leagueLabel(league)} can't price match ${fixture.code}`;
+const cantPrice = (league: Doc<"leagues">, fixture: Doc<"fixtures">) => `${leagueLabel(league)} can't price match ${fixture.fixtureId}`;
 
 /** The match before the league has begun its gameweek (#1533; spec/10, The match page: "Every
  *  player shows his live points ... His points are the ones his player card opens on"): no lineup
@@ -237,12 +237,12 @@ async function priced(ctx: QueryCtx, league: Doc<"leagues">, fixture: Doc<"fixtu
     for (const slot of [...scored.team.starters, ...scored.team.bench]) {
       // Only the men the match names. One team owned a man at the deadline, so one lineup holds him.
       if (!inThisMatch.has(slot.playerId)) continue;
-      const inMatch = slotInMatch(scored, slot.playerId, fixture.code)?.inMatch ?? null;
+      const inMatch = slotInMatch(scored, slot.playerId, fixture.fixtureId)?.inMatch ?? null;
       if (inMatch === null) continue;
       const { match, points } = inMatch;
       const other = otherPointsOf(points, { overridden: match.overrides.has(slot.playerId), instructions: scored.instructions, ownStats: set.ownStats });
       result.slots.set(slot.playerId, { points: points.total, categories: points.categories, other, counts: slot.counts });
-      const name = nameOf(await playerByCode(ctx, slot.playerId), slot.playerId);
+      const name = nameOf(await playerById(ctx, slot.playerId), slot.playerId);
       result.players.set(slot.playerId, lineupMan(name, slot, scored.matchesOf.get(slot.playerId) ?? [], scored));
     }
   }
@@ -274,7 +274,7 @@ async function menOf(
   const unowned = new Map<PlayerId, VidiprinterPlayer>();
   const men = await Promise.all(
     named.map(async ({ playerId, started, played, clubId, stats }) => {
-      const player = await playerByCode(ctx, playerId);
+      const player = await playerById(ctx, playerId);
       const name = nameOf(player, playerId);
       const positions = await lookup.positionsOf(playerId);
       const inLineup = lineupOwners.has(playerId);

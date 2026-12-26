@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { lineupProblems, namedCodes, NOT_CLASSIC, STARTER_COUNT, type AreaLimit, type LineupProblem, type RulesInMode } from "../../../../convex/lineup/lineup";
+import { lineupProblems, namedIds, NOT_CLASSIC, STARTER_COUNT, type AreaLimit, type LineupProblem, type RulesInMode } from "../../../../convex/lineup/lineup";
 import { problemWords } from "../../../../convex/lineup/lineupWords";
 import { AREAS, areasOf, cellsOf, LANES, playsCell, positionOfSlot, type Area, type Cell } from "../../../../convex/lineup/pitch";
 import { everyRoleOf } from "../../../../convex/lineup/roles";
@@ -108,7 +108,7 @@ const SHORT_KINDS: readonly LineupProblem["kind"][] = ["wrongStarterCount", "bel
  *  where it can't, it is short only of the slots nobody plays, and every problem has words. Either
  *  way every squad player is named once. */
 function expectStands(after: EditedLineup, cells: readonly Cell[], { rules, squad, positions }: Drawn, label: string) {
-  expect(namedCodes(after).toSorted((one, other) => one - other), label).toEqual(squad.map(({ playerId }) => playerId));
+  expect(namedIds(after).toSorted((one, other) => one - other), label).toEqual(squad.map(({ playerId }) => playerId));
   const problems = lineupProblems(after, positions, rules);
   if (canFill(cells, squad)) {
     expect(problems, label).toEqual([]);
@@ -176,8 +176,8 @@ describe("every reshaper's lineup stands under the league's rules, or its refusa
       let draft = opening;
       for (let drop = 1; drop <= DROPS; drop++) {
         const label = `seed ${seed}, drop ${drop}`;
-        const picked = draw.oneOf(namedCodes(draft));
-        const other = draw.oneOf(namedCodes(draft));
+        const picked = draw.oneOf(namedIds(draft));
+        const other = draw.oneOf(namedIds(draft));
         const onBench = (playerId: number) => !startersInOrder(draft).some((starter) => starter.playerId === playerId);
         // As the screen does (SelectionTable.tsx): a bench player dropped on a bench row is put in
         // order there, never asked as a swap.

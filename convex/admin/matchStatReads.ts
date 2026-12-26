@@ -1,14 +1,14 @@
 import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
-import { clubsByCode, playerByCode, playerNameOf } from "../football/clubs/players";
+import { clubsById, playerById, playerNameOf } from "../football/clubs/players";
 import { scoringSides } from "../football/feed/sportmonksAssistReader";
 import { menToPick } from "../football/feed/sportmonksDubiousGoals";
 import { answeredScorer, goalsWithMoves, winnerOf, winningGoalOf } from "../football/feed/sportmonksWinningGoal";
 import { eventMinute } from "../football/feed/sportmonksCommentary";
 import { GOAL_TYPES } from "../football/feed/sportmonksEventStats";
 import { SM_EVENT_TYPE } from "../football/feed/sportmonksIds";
-import { fixtureByCode } from "../football/matches/fixtures";
+import { fixtureById } from "../football/matches/fixtures";
 import { positionsNow, type PositionsNow } from "../positions/playerPositions";
 import { EVERY_LEAGUE } from "../positions/positionSettings";
 import { matchStatsState, position } from "../schema";
@@ -129,16 +129,16 @@ export const matchOf = query({
   }),
   handler: async (ctx, { fixtureId }) => {
     await adminOf(ctx);
-    const fixture = await fixtureByCode(ctx, fixtureId);
+    const fixture = await fixtureById(ctx, fixtureId);
     if (fixture === null) throw new Error(`The Matches tab asked for match ${fixtureId}, which the football data doesn't hold`);
     const men = await menOf(ctx, fixtureId);
     for (const each of men) {
-      each.clubId ??= (await playerByCode(ctx, each.row.playerId))?.clubId;
+      each.clubId ??= (await playerById(ctx, each.row.playerId))?.clubId;
       if (each.clubId !== fixture.homeClubId && each.clubId !== fixture.awayClubId) {
         throw new Error(`Player ${each.row.playerId} played in match ${fixtureId} for club ${each.clubId}, neither of its sides`);
       }
     }
-    const clubs = clubsByCode(ctx);
+    const clubs = clubsById(ctx);
     const positionsOf = await positionsNow(ctx, EVERY_LEAGUE);
     const sides = [];
     for (const clubId of [fixture.homeClubId, fixture.awayClubId]) {

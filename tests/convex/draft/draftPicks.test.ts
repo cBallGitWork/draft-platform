@@ -25,17 +25,17 @@ let teams: Id<"teams">[];
 
 /** A player named for his code, at `club` in `position`: a central midfielder at Arsenal unless said. */
 const player = (code: number, club = ARSENAL, position: HeldPlayer["positions"][number] = "CM"): HeldPlayer => ({
-  code,
+  playerId: code,
   name: `Player ${code}`,
   fullName: `Player ${code}`,
-  clubId: club.code,
+  clubId: club.clubId,
   positions: [position],
 });
 const ARSENAL_MIDS = [101, 102, 103, 104, 105, 106].map((code) => player(code));
 const CHELSEA_MID = player(201, CHELSEA);
 const KEEPERS = [301, 302, 303].map((code) => player(code, CHELSEA, "GK"));
-const [K1, K2, K3] = KEEPERS.map(({ code }) => code);
-const [A1, A2, A3, A4, A5, A6] = ARSENAL_MIDS.map(({ code }) => code);
+const [K1, K2, K3] = KEEPERS.map(({ playerId }) => playerId);
+const [A1, A2, A3, A4, A5, A6] = ARSENAL_MIDS.map(({ playerId }) => playerId);
 
 /** The league's squad rules become these, squads of 2 players unless said: the rules in force. */
 const setSquadRules = (squad: Partial<LeagueRules["squad"]>) =>
@@ -43,7 +43,7 @@ const setSquadRules = (squad: Partial<LeagueRules["squad"]>) =>
 
 const { as, read, start, pass, pickFor, commissionerUndo, pickAndWait: pick } = draftSteps(() => ({ t, leagueId }));
 const squadsNow = async () =>
-  (await (await as(COMMISSIONER)).query(api.squads.squads.squads, { leagueId })).map(({ teamId, players }) => ({ teamId, players: players.map(({ code, gone }) => ({ code, gone })) }));
+  (await (await as(COMMISSIONER)).query(api.squads.squads.squads, { leagueId })).map(({ teamId, players }) => ({ teamId, players: players.map(({ playerId, gone }) => ({ playerId, gone })) }));
 
 beforeEach(async () => {
   ({ t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB, CAT], maxTeams: 5 }));
@@ -73,11 +73,11 @@ describe("a full draft", () => {
 
     expect(await read()).toMatchObject({ status: "over", picksMade: 6, rounds: 2 });
     expect(await squadsNow()).toEqual([
-      { teamId: teams[0], players: [{ code: A1, gone: false }, { code: A6, gone: false }] },
-      { teamId: teams[1], players: [{ code: A2, gone: false }, { code: A5, gone: false }] },
-      { teamId: teams[2], players: [{ code: A3, gone: false }, { code: A4, gone: false }] },
+      { teamId: teams[0], players: [{ playerId: A1, gone: false }, { playerId: A6, gone: false }] },
+      { teamId: teams[1], players: [{ playerId: A2, gone: false }, { playerId: A5, gone: false }] },
+      { teamId: teams[2], players: [{ playerId: A3, gone: false }, { playerId: A4, gone: false }] },
     ]);
-    await expectRefused(pick(ANN, CHELSEA_MID.code), pickRefusals.over);
+    await expectRefused(pick(ANN, CHELSEA_MID.playerId), pickRefusals.over);
   });
 
   test("saves each team's lineup as its picks left it once the last pick is made, so a later squad change only joins the bench (#1040)", async () => {
@@ -96,7 +96,7 @@ describe("a full draft", () => {
     const anns = saved.find((row) => row.teamId === teams[0])!;
     expect([...anns.starters.map(({ playerId }) => playerId), ...anns.bench].sort()).toEqual([A1, A6]);
     // A player assigned since joins the end of the bench: the saved lineup isn't picked again.
-    await (await as(COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerId: CHELSEA_MID.code, teamId: teams[0] });
+    await (await as(COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerId: CHELSEA_MID.playerId, teamId: teams[0] });
     expect((await lineupRows()).find((row) => row.teamId === teams[0])).toEqual(anns);
   });
 
@@ -115,18 +115,18 @@ describe("a full draft", () => {
     await pickFor(teams[1], A2);
     await pass(PICK_GAP_MS);
     for (const [email, code] of [[CAT, A3], [CAT, A4], [BOB, A5], [ANN, A6]] as const) await pick(email, code);
-    await (await as(COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerId: CHELSEA_MID.code, teamId: teams[1] });
+    await (await as(COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerId: CHELSEA_MID.playerId, teamId: teams[1] });
 
     const bob = await as(BOB);
     const newsOf = async (kind: "playerDrafted" | "playerAssigned") =>
       (await bob.query(api.home.leagueNews.ofLeague, { leagueId, before: null, teamId: null, kind })).moves.map((move) => move.kind !== "tradeMade" && move.joined?.playerId);
     expect(await newsOf("playerDrafted")).toEqual([A6, A5, A4, A3, A2, A1]);
-    expect(await newsOf("playerAssigned")).toEqual([CHELSEA_MID.code]);
+    expect(await newsOf("playerAssigned")).toEqual([CHELSEA_MID.playerId]);
     const { squadMoves } = (await bob.query(api.home.leagueHome.ofLeague, { leagueId, gameweek: null }))!;
     expect(squadMoves.slice(0, 2).map(({ kind }) => kind)).toEqual(["playerAssigned", "playerDrafted"]);
     const { transactions } = await bob.query(api.squads.teamTransactions.ofMyTeam, { leagueId });
     expect(transactions.map((move) => move.kind !== "traded" && [move.kind, move.playerId])).toEqual([
-      ["assigned", CHELSEA_MID.code],
+      ["assigned", CHELSEA_MID.playerId],
       ["drafted", A5],
       ["drafted", A2],
     ]);
@@ -173,14 +173,14 @@ describe("a pick is refused", () => {
 
   test("for a player who has left the Premier League, or none at all", async () => {
     await start();
-    await expectRefused(pick(ANN, GONE.code), squadRefusals.playerGone(GONE.name));
+    await expectRefused(pick(ANN, GONE.playerId), squadRefusals.playerGone(GONE.name));
     await expectRefused(pick(ANN, UNHELD), refusals.noPlayer);
   });
 
   test("past the league's most players from one club", async () => {
     await setSquadRules({ maxPerClub: 1 });
     await start();
-    for (const [email, code] of [[ANN, A1], [BOB, A2], [CAT, A3], [CAT, CHELSEA_MID.code]] as const) await pick(email, code);
+    for (const [email, code] of [[ANN, A1], [BOB, A2], [CAT, A3], [CAT, CHELSEA_MID.playerId]] as const) await pick(email, code);
     await pick(BOB, K1);
 
     await expectRefused(pick(ANN, A4), pickRefusals.breaksSquadRules("Player 104"));
@@ -225,7 +225,7 @@ describe("a pick is refused", () => {
     await setSquadRules({ maxPerClub: 1, minimumByArea: { ...NO_AREA_MINIMUMS, goalkeeper: 1 } });
     await start();
 
-    await expectRefused(pick(ANN, CHELSEA_MID.code), pickRefusals.breaksSquadRules("Player 201"));
+    await expectRefused(pick(ANN, CHELSEA_MID.playerId), pickRefusals.breaksSquadRules("Player 201"));
     await pick(ANN, A1);
   });
 });
@@ -250,7 +250,7 @@ describe("a player another team needs (S04.35)", () => {
     await spareKeeperTaken();
     await t.run((ctx) => ctx.db.insert("draftLists", { leagueId, teamId: teams[0], queue: [K2, A5], doNotDraft: [] }));
     await pass(FIRST_PICK_MS);
-    expect((await squadsNow())[0].players.map(({ code }) => code).sort()).toEqual([A5, K1]);
+    expect((await squadsNow())[0].players.map(({ playerId }) => playerId).sort()).toEqual([A5, K1]);
   });
 });
 
@@ -259,7 +259,7 @@ test("picks follow the squad rules the draft started under, not a change made si
   await setSquadRules({ maxPerClub: 1 });
   for (const [email, code] of [[ANN, A1], [BOB, A2], [CAT, A3], [CAT, A4]] as const) await pick(email, code);
 
-  expect((await squadsNow())[2]).toEqual({ teamId: teams[2], players: [{ code: A3, gone: false }, { code: A4, gone: false }] });
+  expect((await squadsNow())[2]).toEqual({ teamId: teams[2], players: [{ playerId: A3, gone: false }, { playerId: A4, gone: false }] });
 });
 
 describe("a drafted player who loses a position mid-draft (#1484)", () => {
@@ -267,7 +267,7 @@ describe("a drafted player who loses a position mid-draft (#1484)", () => {
   const DEFENDER: HeldPlayer = { ...player(401), positions: ["CB", "CM"] };
   const [D2, D3] = [402, 403].map((code) => player(code, CHELSEA, "CB"));
   const removeCentreBack = async () =>
-    (await as(ADMIN)).mutation(api.positions.playerPositions.removePosition, { code: DEFENDER.code, position: "CB" });
+    (await as(ADMIN)).mutation(api.positions.playerPositions.removePosition, { playerId: DEFENDER.playerId, position: "CB" });
 
   beforeEach(async () => {
     await t.run((ctx) => insertPlayers(ctx, [DEFENDER, D2, D3]));
@@ -276,9 +276,9 @@ describe("a drafted player who loses a position mid-draft (#1484)", () => {
   });
 
   test("still counts at the positions he had when drafted, so his team's last pick is never left with none legal", async () => {
-    await pick(ANN, DEFENDER.code);
+    await pick(ANN, DEFENDER.playerId);
     await removeCentreBack();
-    for (const [email, code] of [[BOB, K1], [CAT, K2], [CAT, D2.code], [BOB, D3.code]] as const) await pick(email, code);
+    for (const [email, code] of [[BOB, K1], [CAT, K2], [CAT, D2.playerId], [BOB, D3.playerId]] as const) await pick(email, code);
 
     await expectRefused(pick(ANN, A3), pickRefusals.breaksSquadRules("Player 103"));
     await pick(ANN, K3);
@@ -286,11 +286,11 @@ describe("a drafted player who loses a position mid-draft (#1484)", () => {
   });
 
   test("keeps them on his pick", async () => {
-    await pick(ANN, DEFENDER.code);
+    await pick(ANN, DEFENDER.playerId);
     await removeCentreBack();
 
     const held = await t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerId, positions }) => ({ playerId, positions })));
-    expect(held).toEqual([{ playerId: DEFENDER.code, positions: ["CB", "CM"] }]);
+    expect(held).toEqual([{ playerId: DEFENDER.playerId, positions: ["CB", "CM"] }]);
   });
 });
 
@@ -307,7 +307,7 @@ describe("the commissioner's assign, move and release", () => {
     await expectRefused(assign(A2, teams[1]), squadRefusals.draftLive);
     await expectRefused(move(A1, teams[1]), squadRefusals.draftLive);
     await expectRefused(release(A1), squadRefusals.draftLive);
-    expect((await squadsNow()).flatMap(({ players }) => players)).toEqual([{ code: A1, gone: false }]);
+    expect((await squadsNow()).flatMap(({ players }) => players)).toEqual([{ playerId: A1, gone: false }]);
   });
 
   test("work again once the draft is over", async () => {
@@ -317,7 +317,7 @@ describe("the commissioner's assign, move and release", () => {
     await release(A1);
     await move(A2, teams[0]);
     await assign(A1, teams[1]);
-    expect((await squadsNow()).map(({ players }) => players.map(({ code }) => code).sort())).toEqual([[A2, A6], [A1, A5], [A3, A4]]);
+    expect((await squadsNow()).map(({ players }) => players.map(({ playerId }) => playerId).sort())).toEqual([[A2, A6], [A1, A5], [A3, A4]]);
   });
 });
 
@@ -325,9 +325,9 @@ test("a drafted player who leaves the Premier League keeps his place, shown gone
   await start();
   await pick(ANN, A1);
   await t.run(async (ctx) => {
-    const row = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", A1)).unique())!;
+    const row = (await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", A1)).unique())!;
     await ctx.db.patch("players", row._id, { droppedAt: Date.now() });
   });
 
-  expect((await squadsNow())[0]).toEqual({ teamId: teams[0], players: [{ code: A1, gone: true }] });
+  expect((await squadsNow())[0]).toEqual({ teamId: teams[0], players: [{ playerId: A1, gone: true }] });
 });

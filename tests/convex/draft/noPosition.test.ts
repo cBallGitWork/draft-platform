@@ -34,7 +34,7 @@ async function noPositionLeague({ classic = false, squad = TWO_EACH, players = P
 }
 
 const figureCodes = async (t: TestConvex, leagueId: Id<"leagues">) =>
-  (await (await draftSteps(() => ({ t, leagueId })).as(ANN)).query(api.draft.draftPlayers.figures, { leagueId })).players.map(({ code }) => code).sort();
+  (await (await draftSteps(() => ({ t, leagueId })).as(ANN)).query(api.draft.draftPlayers.figures, { leagueId })).players.map(({ playerId }) => playerId).sort();
 
 describe("a player with no position (S04.34)", () => {
   test("S04.34: has no draft room figures, so the room's list hides him rather than greying him out", async () => {
@@ -65,11 +65,11 @@ describe("a player with no position (S04.34)", () => {
     const newKeeper: HeldPlayer = { ...midfielder(NEW, CHELSEA), positions: [] };
     const { t, leagueId, as, start } = await noPositionLeague({ squad, players: [...PLAYERS.slice(0, 3), newKeeper] });
     await t.run(async (ctx) => {
-      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", NEW)).unique())!;
+      const row = (await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", NEW)).unique())!;
       await ctx.db.patch("playerPositions", row._id, { unplacedArea: "goalkeeper" });
     });
     await start();
-    const greyed = (await (await as(ANN)).query(api.draft.draftPlayers.greyedOut, { leagueId })).map(({ code }) => code);
+    const greyed = (await (await as(ANN)).query(api.draft.draftPlayers.greyedOut, { leagueId })).map(({ playerId }) => playerId);
     expect(greyed).toContain(M1);
   });
 
@@ -77,7 +77,7 @@ describe("a player with no position (S04.34)", () => {
     const { t, leagueId, teams, as } = await noPositionLeague();
     await t.run((ctx) => ctx.db.insert("draftLists", { leagueId, teamId: teams[0], queue: [NEW, M1], doNotDraft: [NEW] }));
     const mine = await (await as(ANN)).query(api.draft.draftLists.mine, { leagueId });
-    expect(mine?.queue.map(({ code }) => code)).toEqual([M1]);
+    expect(mine?.queue.map(({ playerId }) => playerId)).toEqual([M1]);
     expect(mine?.doNotDraft).toEqual([]);
     await expectRefused((await as(BOB)).mutation(api.draft.draftLists.add, { leagueId, playerId: NEW, list: "queue" }), draftListRefusals.noPosition(`Player ${NEW}`));
   });
@@ -86,7 +86,7 @@ describe("a player with no position (S04.34)", () => {
     const { t, leagueId, start, pick } = await noPositionLeague({ classic: true });
     await t.run(async (ctx) => {
       await setLines(ctx);
-      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", M2)).unique())!;
+      const row = (await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", M2)).unique())!;
       await ctx.db.patch("playerPositions", row._id, { line: undefined });
     });
     expect(await figureCodes(t, leagueId)).toEqual([M1, KEEPER]);

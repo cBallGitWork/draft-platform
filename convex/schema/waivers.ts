@@ -2,7 +2,7 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 
 // Waivers (#1197, #1198; spec/08 Waivers and free agency): the players on waivers in a league, by
-// FPL's season-stable code, one row each at most. A player no team holds and with no row is a free
+// id, one row each at most. A player no team holds and with no row is a free
 // agent. At each deadline every free agent goes back on waivers for the next run (#1478). The run (../waivers/waiverRun.ts) takes a row's player for his winning claim, or frees him.
 
 export const waiverTables = {
@@ -20,7 +20,7 @@ export const waiverTables = {
     teamId: v.id("teams"),
     playerId: v.number(),
     /** Who goes if the claim succeeds, or null for nobody. */
-    dropCode: v.union(v.number(), v.null()),
+    dropPlayerId: v.union(v.number(), v.null()),
     /** Its place among the team's claims, lowest first: the first is tried first. */
     rank: v.number(),
     /** Who put it in: the league's letter says it is theirs, and a failed one is told to them. */

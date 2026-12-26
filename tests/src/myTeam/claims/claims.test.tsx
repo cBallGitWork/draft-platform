@@ -61,7 +61,7 @@ const claim = (id: string, claimed: PendingClaim["claim"], drop: PendingClaim["d
   run: typeof run === "number" ? made(run) : run,
 });
 const CLAIMS = [claim("c1", SEMENYO, CALVERT_LEWIN, WED), claim("c2", EZE, CALVERT_LEWIN, WED), claim("c3", KUDUS, MBEUMO, THU)];
-const squad = { teamName: "Team 1", lastGameweek: null, players: [{ code: 4, name: "Calvert-Lewin", positions: ["ST"], club: ARSENAL }, { code: 5, name: "Mbeumo", positions: ["W"], club: ARSENAL }], unheld: [], squadMaximum: null, scheduleGameweeks: [], limits: [] } as unknown as TeamSquad;
+const squad = { teamName: "Team 1", lastGameweek: null, players: [{ playerId: 4, name: "Calvert-Lewin", positions: ["ST"], club: ARSENAL }, { playerId: 5, name: "Mbeumo", positions: ["W"], club: ARSENAL }], unheld: [], squadMaximum: null, scheduleGameweeks: [], limits: [] } as unknown as TeamSquad;
 
 const open = (data: MyTeamData = {}, session = manager) => openApp(MY_TEAM_TRANSACTIONS_PATH, session, { myTeam: { claims: CLAIMS, squad, ...data } });
 const claimRows = async (label = claimsTableLabel) =>

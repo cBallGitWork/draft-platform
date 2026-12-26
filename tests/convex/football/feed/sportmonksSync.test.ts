@@ -26,9 +26,9 @@ test("a run fills the Scottish clubs, players, fixtures and rounds by Sportmonks
     outcome: { ok: true, clubs: WRITES(3), players: WRITES(3), fixtures: WRITES(3), rounds: WRITES(2), scores: { received: 3, written: 3, problems: [] } },
   });
   const held = await t.run(async (ctx) => ({
-    clubs: (await ctx.db.query("clubs").collect()).map(({ code, stadium, capacity, manager }) => [code, stadium ?? null, capacity ?? null, manager ?? null]),
-    players: (await ctx.db.query("players").collect()).map(({ code, clubId }) => [code, clubId]),
-    fixtures: (await ctx.db.query("fixtures").collect()).map(({ code, gameweek }) => [code, gameweek]),
+    clubs: (await ctx.db.query("clubs").collect()).map(({ clubId, stadium, capacity, manager }) => [clubId, stadium ?? null, capacity ?? null, manager ?? null]),
+    players: (await ctx.db.query("players").collect()).map(({ playerId, clubId }) => [playerId, clubId]),
+    fixtures: (await ctx.db.query("fixtures").collect()).map(({ fixtureId, gameweek }) => [fixtureId, gameweek]),
     scores: (await ctx.db.query("matchScores").withIndex("by_fixtureId").collect()).map(({ fixtureId, state }) => [fixtureId, state]),
   }));
   expect(held).toEqual({
@@ -54,7 +54,7 @@ test("a run again changes nothing held, and marks a man no squad sends any more 
 
   const [, second] = await syncs(t);
   expect(second.outcome).toMatchObject({ ok: true, clubs: { ...WRITES(3), inserted: 0 }, players: { received: 2, inserted: 0, updated: 0, marked: 1, unmarked: 0 } });
-  const kyogo = await t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SM.kyogo)).unique());
+  const kyogo = await t.run((ctx) => ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", SM.kyogo)).unique());
   expect(kyogo?.droppedAt).toBe(LIVE_NOW);
 });
 
@@ -85,7 +85,7 @@ test("a run that no longer sends a club's ground, capacity or manager clears the
 
   const [, second] = await syncs(t);
   expect(second.outcome).toMatchObject({ ok: true, clubs: { received: 3, inserted: 0, updated: 1 } });
-  const held = await t.run((ctx) => ctx.db.query("clubs").withIndex("by_code", (q) => q.eq("code", SM.celtic)).unique());
+  const held = await t.run((ctx) => ctx.db.query("clubs").withIndex("by_clubId", (q) => q.eq("clubId", SM.celtic)).unique());
   expect([held?.stadium, held?.capacity, held?.manager]).toEqual([undefined, undefined, undefined]);
 });
 
@@ -95,7 +95,7 @@ test("S05.68: a run holds each man's shirt number, follows a change at his club,
     const season = sportmonksSeason();
     season.teams.find((team) => team.id === SM.celtic)!.players!.find((man) => man.player_id === SM.kyogo)!.jersey_number = jersey_number;
     await sync(t, { season });
-    return (await t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", SM.kyogo)).unique()))?.clubNumber;
+    return (await t.run((ctx) => ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", SM.kyogo)).unique()))?.clubNumber;
   };
   expect(await syncedWith(8)).toBe(8);
   expect(await syncedWith(10)).toBe(10);

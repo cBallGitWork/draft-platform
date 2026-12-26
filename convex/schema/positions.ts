@@ -5,7 +5,7 @@ import { POSITIONS } from "../positions/positionTables";
 import { areaShape } from "../lineup/pitchShape";
 
 // Positions (#22). Kept apart from `players`, which the football sync rewrites every six hours, so
-// no feed read touches the admin's say. Each row is keyed on the player's `code`.
+// no feed read touches the admin's say. Each row is keyed on the player's `playerId`.
 
 export const position = v.union(...POSITIONS.map((each) => v.literal(each)));
 /** A classic league's line (spec/22, `S22.3`): `Line` in lines.ts. */
@@ -26,7 +26,7 @@ export const startRecord = v.object({
 });
 
 /** What a player's positions are worked out from (`positionsOf` in positions.ts): his row without
- *  the code it is keyed on. Scouting keeps a copy on his list row (schema/scouting.ts, #1559). */
+ *  the id it is keyed on. Scouting keeps a copy on his list row (schema/scouting.ts, #1559). */
 export const positionInputs = v.object({
   /** Sportmonks' label for him, his detailed position or else his broad one, as this season's squads
    *  give it; absent until one names him. */
@@ -41,7 +41,7 @@ export const positionInputs = v.object({
 });
 
 const playerPositionFields = {
-  code: v.number(),
+  playerId: v.number(),
   ...positionInputs.fields,
   /** How many matches he started in each season, by the year it starts: a season's regulars, for
    *  Craig's check (spec/06 `S06.3`), whom the newest starts alone lose as the next season goes on. */
@@ -79,7 +79,7 @@ const positionWarningFields = {
 };
 
 export const positionsTables = {
-  playerPositions: defineTable(playerPositionFields).index("by_code", ["code"]),
+  playerPositions: defineTable(playerPositionFields).index("by_playerId", ["playerId"]),
   positionSettings: defineTable(positionSettingsFields),
   positionWarnings: defineTable(positionWarningFields).index("by_teamId", ["teamId"]),
 };

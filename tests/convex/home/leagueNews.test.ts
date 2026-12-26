@@ -121,7 +121,7 @@ describe("what each move carries", () => {
     });
     await file(1, { kind: "playerClaimed", ...onTeam(0), dropped: { ...RICE, toWaivers: false } });
     expect((await read()).moves[0]).toMatchObject({
-      joined: { ...SAKA, position: "W", club: { code: ARSENAL.code, shortName: ARSENAL.shortName } },
+      joined: { ...SAKA, position: "W", club: { clubId: ARSENAL.clubId, shortName: ARSENAL.shortName } },
       left: { ...RICE, position: null, club: null },
     });
   });

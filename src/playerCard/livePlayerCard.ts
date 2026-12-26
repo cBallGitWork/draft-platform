@@ -47,9 +47,9 @@ export const livePlayerCard: PlayerCardSeam = {
     return useMemo<WaiverChanges>(
       () => ({
         drop: (leagueId, playerId) => refusalOf(() => drop({ leagueId, playerId }), "Dropping a player", waiverFailedWords),
-        claim: (leagueId, playerId, dropCode) => refusalOf(() => putIn({ leagueId, playerId, dropCode }), "Claiming a player", waiverFailedWords),
+        claim: (leagueId, playerId, dropPlayerId) => refusalOf(() => putIn({ leagueId, playerId, dropPlayerId }), "Claiming a player", waiverFailedWords),
         withdraw: (leagueId, claimId) => refusalOf(() => withdraw({ leagueId, claimId }), "Withdrawing a claim", waiverFailedWords),
-        pickUp: (leagueId, playerId, dropCode) => refusalOf(() => pickUp({ leagueId, playerId, dropCode }), "Picking up a free agent", waiverFailedWords),
+        pickUp: (leagueId, playerId, dropPlayerId) => refusalOf(() => pickUp({ leagueId, playerId, dropPlayerId }), "Picking up a free agent", waiverFailedWords),
       }),
       [drop, putIn, withdraw, pickUp],
     );

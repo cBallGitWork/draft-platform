@@ -127,7 +127,7 @@ describe("the transactions", () => {
       by: "bob@example.com",
       yours: false,
     };
-    openTransactions({ transactions: { transactions: [trade], players: [{ code: SAKA, name: "Saka", position: "W", club: ARSENAL }], cut: false } });
+    openTransactions({ transactions: { transactions: [trade], players: [{ playerId: SAKA, name: "Saka", position: "W", club: ARSENAL }], cut: false } });
     await screen.findByRole("table");
 
     const [row] = rows();

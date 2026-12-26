@@ -52,7 +52,7 @@ function world({ saved = BY_HAND, league = {}, week = {} } = {}) {
     {
       gameweek: 17,
       deadlineStars: [{ teamId: "a", players: TEAM.map(({ playerId, positions }) => ({ playerId, positions })), bench: [] }],
-      matches: [{ code: MATCH }, { code: SECOND_MATCH }],
+      matches: [{ fixtureId: MATCH }, { fixtureId: SECOND_MATCH }],
       records: TEAM.flatMap(({ playerId, stats, second }) => [recordOf(MATCH, playerId, stats), ...(second ? [recordOf(SECOND_MATCH, playerId, second)] : [])]),
       finalScores: [{ teamId: "a", points: saved, fixtureIds: [MATCH, SECOND_MATCH] }],
       start: { firstKickoff: FIRST_KICKOFF, finalAt: FINAL_AT },
@@ -96,7 +96,7 @@ test("the commissioner's points for a man's match, and for a team, are what coun
 test("a missing score, a squad never kept and matches left out are each named", () => {
   expect(checkGameweek(...world({ week: { finalScores: [] } })).unknown).toEqual([{ name: "Team A", why: "no score saved" }]);
   expect(checkGameweek(...world({ week: { deadlineStars: [] } })).unknown).toEqual([{ name: "Team A", why: "its squad wasn't kept at the deadline" }]);
-  expect(checkGameweek(...world({ week: { matches: [{ code: MATCH }] } })).faults).toEqual(["it was scored from 2 matches, and it has 1"]);
+  expect(checkGameweek(...world({ week: { matches: [{ fixtureId: MATCH }] } })).faults).toEqual(["it was scored from 2 matches, and it has 1"]);
   expect(checkGameweek(...world({ week: { fixtures: [{ team: "a", opponent: "a" }] } })).faults).toHaveLength(1);
 });
 

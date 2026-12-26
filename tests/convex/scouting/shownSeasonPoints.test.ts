@@ -37,13 +37,13 @@ beforeEach(async () => {
   league = await seasonPointsLeague();
   // Saka was on 0 at every position, Rice is a CB now (his card opens there); Palmer is a newcomer.
   await league.t.run(async (ctx) => {
-    await insertSeasonPoints(ctx, LAST_SEASON, SAKA.code, everywhere(0));
-    await insertSeasonPoints(ctx, LAST_SEASON, RICE.code, { ...everywhere(150), CB: 180 });
+    await insertSeasonPoints(ctx, LAST_SEASON, SAKA.playerId, everywhere(0));
+    await insertSeasonPoints(ctx, LAST_SEASON, RICE.playerId, { ...everywhere(150), CB: 180 });
   });
 });
 
 test("before the first match is priced, each player's points are last season's at his main position now, null for a newcomer", async () => {
-  expect(Object.fromEntries(await pointsListed(league))).toEqual({ [SAKA.code]: 0, [RICE.code]: 180, [PALMER.code]: null });
+  expect(Object.fromEntries(await pointsListed(league))).toEqual({ [SAKA.playerId]: 0, [RICE.playerId]: 180, [PALMER.playerId]: null });
   expect((await list(league)).pointsSeason).toBe(LAST_SEASON);
 });
 
@@ -58,22 +58,22 @@ test("a league's override doesn't count in last season's points: every league se
     await ctx.db.insert("pointsOverrides", {
       leagueId: league.leagueId,
       gameweek: GW1.gameweek!,
-      fixtureId: GW1.code,
-      playerId: RICE.code,
+      fixtureId: GW1.fixtureId,
+      playerId: RICE.playerId,
       points: 20,
       reason: "The feed was wrong",
       by: COMMISSIONER,
       at: KICKOFF,
     });
   });
-  expect((await pointsListed(league)).get(RICE.code)).toBe(180);
+  expect((await pointsListed(league)).get(RICE.playerId)).toBe(180);
 });
 
 test("once the new season's first match is priced, they are this season's, and the list no longer names a season", async () => {
   await refresh(league);
   const points = await pointsListed(league);
-  expect(points.get(RICE.code)).not.toBe(180);
-  expect(points.get(RICE.code)).not.toBeNull();
+  expect(points.get(RICE.playerId)).not.toBe(180);
+  expect(points.get(RICE.playerId)).not.toBeNull();
   expect((await list(league)).pointsSeason).toBeNull();
 });
 
@@ -88,7 +88,7 @@ test("with no past season priced, the list shows this season's, all null before 
 test("compare shows the same last-season figures", async () => {
   const compared = await (await actingAs(league.t, ANN)).query(api.scouting.compare.players, {
     leagueId: league.leagueId,
-    codes: [RICE.code, PALMER.code],
+    codes: [RICE.playerId, PALMER.playerId],
     stat: null,
   });
   expect(compared.map((player) => player.seasonPoints)).toEqual([180, null]);
@@ -98,23 +98,23 @@ describe("a player with no position (spec/19)", () => {
   /** Takes Rice's positions away and gives him `starts`, too few anywhere to give one. */
   async function noPositionAfter(starts: Start[]) {
     await league.t.run(async (ctx) => {
-      const row = (await findRow(ctx, RICE.code))!;
+      const row = (await findRow(ctx, RICE.playerId))!;
       await ctx.db.patch("playerPositions", row._id, { set: [], starts });
-      await keepScoutingPlayer(ctx, RICE.code);
+      await keepScoutingPlayer(ctx, RICE.playerId);
     });
   }
 
   test("S19.6: his points are at the position his starts give most, approved or not", async () => {
     await noPositionAfter(played(CENTRE_BACK, HOLDING, HOLDING));
-    expect((await pointsListed(league)).get(RICE.code)).toBe(150);
-    expect((await list(league)).players.find((player) => player.code === RICE.code)!.positions).toEqual([]);
+    expect((await pointsListed(league)).get(RICE.playerId)).toBe(150);
+    expect((await list(league)).players.find((player) => player.playerId === RICE.playerId)!.positions).toEqual([]);
   });
 
   test("S19.6: compare prices him there too", async () => {
     await noPositionAfter(played(HOLDING, CENTRE_BACK, CENTRE_BACK));
     const compared = await (await actingAs(league.t, ANN)).query(api.scouting.compare.players, {
       leagueId: league.leagueId,
-      codes: [RICE.code, PALMER.code],
+      codes: [RICE.playerId, PALMER.playerId],
       stat: null,
     });
     expect(compared.map((player) => player.seasonPoints)).toEqual([180, null]);
@@ -123,8 +123,8 @@ describe("a player with no position (spec/19)", () => {
   test("S19.6: this season, one no start places reads '—', and one his starts place has his points there", async () => {
     await refresh(league);
     await noPositionAfter([]);
-    expect((await pointsListed(league)).get(RICE.code)).toBeNull();
+    expect((await pointsListed(league)).get(RICE.playerId)).toBeNull();
     await noPositionAfter(played(CENTRE_BACK));
-    expect((await pointsListed(league)).get(RICE.code)).toBe(at(RICE_GW1, "CB"));
+    expect((await pointsListed(league)).get(RICE.playerId)).toBe(at(RICE_GW1, "CB"));
   });
 });

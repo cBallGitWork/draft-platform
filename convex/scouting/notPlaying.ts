@@ -1,7 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { heldFixturesSeason } from "../football/matches/fixtures";
-import { isCurrent, playerByCode } from "../football/clubs/players";
+import { isCurrent, playerById } from "../football/clubs/players";
 import { MINUTES_STAT, statValue } from "../stats/matchRecords";
 import { finishedGameweeks, recordsOf, type FinishedGameweek } from "./period";
 import { NOT_PLAYING_GAMEWEEKS } from "./periods";
@@ -18,15 +18,15 @@ import { NOT_PLAYING_GAMEWEEKS } from "./periods";
  *  isn't walked. */
 export async function notPlayingOf(ctx: QueryCtx, playerIds: readonly number[]): Promise<Set<number>> {
   const season = await heldFixturesSeason(ctx);
-  const players = (await Promise.all(playerIds.map((code) => playerByCode(ctx, code)))).filter((player): player is Doc<"players"> => player !== null && isCurrent(player));
+  const players = (await Promise.all(playerIds.map((code) => playerById(ctx, code)))).filter((player): player is Doc<"players"> => player !== null && isCurrent(player));
   if (season === null || players.length === 0) return new Set();
   const plays = (fixtures: readonly Doc<"fixtures">[], clubId: number) => fixtures.some((fixture) => fixture.homeClubId === clubId || fixture.awayClubId === clubId);
   const clubsGameweeks = (finished: readonly FinishedGameweek[], clubId: number) =>
     finished.filter(([, fixtures]) => plays(fixtures, clubId)).slice(0, NOT_PLAYING_GAMEWEEKS).map(([gameweek]) => gameweek);
   const clubIds = [...new Set(players.map(({ clubId }) => clubId))];
   const finished = await finishedGameweeks(ctx, season, (sofar) => clubIds.every((clubId) => clubsGameweeks(sofar, clubId).length === NOT_PLAYING_GAMEWEEKS));
-  const gameweekOf = new Map(finished.flatMap(([gameweek, fixtures]) => fixtures.map(({ code }) => [code, gameweek] as const)));
-  const records = await recordsOf(ctx, season, finished.flatMap(([, fixtures]) => fixtures), players.map(({ code }) => code));
+  const gameweekOf = new Map(finished.flatMap(([gameweek, fixtures]) => fixtures.map(({ fixtureId }) => [fixtureId, gameweek] as const)));
+  const records = await recordsOf(ctx, season, finished.flatMap(([, fixtures]) => fixtures), players.map(({ playerId }) => playerId));
   const playedIn = new Map<number, Set<number>>();
   for (const record of [...records.values()].flat()) {
     const gameweek = gameweekOf.get(record.fixtureId);
@@ -35,10 +35,10 @@ export async function notPlayingOf(ctx: QueryCtx, playerIds: readonly number[]):
   }
   return new Set(
     players
-      .filter(({ code, clubId }) => {
+      .filter(({ playerId, clubId }) => {
         const counted = clubsGameweeks(finished, clubId);
-        return counted.length === NOT_PLAYING_GAMEWEEKS && !counted.some((gameweek) => playedIn.get(code)?.has(gameweek));
+        return counted.length === NOT_PLAYING_GAMEWEEKS && !counted.some((gameweek) => playedIn.get(playerId)?.has(gameweek));
       })
-      .map(({ code }) => code),
+      .map(({ playerId }) => playerId),
   );
 }

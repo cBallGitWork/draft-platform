@@ -16,7 +16,7 @@ export type ClaimChanges = {
   rank(leagueId: Id<"leagues">, claimIds: Id<"waiverClaims">[]): Change;
   withdraw(leagueId: Id<"leagues">, claimId: Id<"waiverClaims">): Change;
   /** Who goes if it succeeds, or null for nobody; the claim keeps its rank. */
-  changeDrop(leagueId: Id<"leagues">, claimId: Id<"waiverClaims">, dropCode: number | null): Change;
+  changeDrop(leagueId: Id<"leagues">, claimId: Id<"waiverClaims">, dropPlayerId: number | null): Change;
 };
 
 export type ClaimsSeam = {

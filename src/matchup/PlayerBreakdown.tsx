@@ -80,7 +80,7 @@ function MatchTable({ match, clubId }: { match: MatchBreakdown; clubId: number |
     <section className={counted ? "" : "text-muted"}>
       <p className="flex items-center justify-between gap-2 border-b border-panel-rule px-3 lg:h-filter">
         <Link to={matchPath(fixtureId)} className="flex min-h-tap items-center gap-1 text-inherit lg:min-h-0">
-          {clubId !== null && <ClubMark code={clubId} />}
+          {clubId !== null && <ClubMark clubId={clubId} />}
           <span>
             {breakdownMatchParts(match).map(({ kind, words }, index) => (
               <Fragment key={index}>

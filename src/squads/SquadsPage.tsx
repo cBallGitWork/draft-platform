@@ -82,7 +82,7 @@ function PickedTeam({
   invitesAt: string;
 }) {
   const players = seam.useTeamPlayers(leagueId, squad.teamId);
-  const player = players?.find(({ code }) => code === playerId);
+  const player = players?.find(({ playerId: code }) => code === playerId);
   const table = useRef<HTMLDivElement>(null);
   /** A player moved or released takes his panel with him, so the focus goes back to the squad. */
   function gone() {
@@ -110,7 +110,7 @@ function PickedTeam({
         <AddPlayer key={squad.teamId} leagueId={leagueId} seam={seam} squad={squad} squads={squads} open={openFound} />
       </div>
       <div className="flex min-w-0 flex-col gap-2">
-        {player !== undefined && <PlayerPanel key={player.code} leagueId={leagueId} seam={seam} player={player} squad={squad} squads={squads} onGone={gone} />}
+        {player !== undefined && <PlayerPanel key={player.playerId} leagueId={leagueId} seam={seam} player={player} squad={squad} squads={squads} onGone={gone} />}
         {/* Keyed on its manager too, so a question asked about one closes once the team has another. */}
         <ManagerPanel key={`${squad.teamId} ${squad.managerEmail}`} leagueId={leagueId} seam={seam} squad={squad} invite={inviteToTeam(invitesAt, squad.teamId)} />
       </div>

@@ -41,8 +41,8 @@ export async function dueSheetsAt(ctx: QueryCtx, now: number): Promise<{ fixture
     .filter((q) => q.eq(q.field("competition"), PREMIER_LEAGUE));
   const found: { fixtureId: number; kickoff: number }[] = [];
   // Uncapped, as it stays small: matches kicking off within one hour, at most the ten a final day plays at once.
-  for await (const { code, kickoff, droppedAt } of upcoming) {
-    if (droppedAt === undefined && kickoff !== null) found.push({ fixtureId: code, kickoff });
+  for await (const { fixtureId, kickoff, droppedAt } of upcoming) {
+    if (droppedAt === undefined && kickoff !== null) found.push({ fixtureId, kickoff });
   }
   return found;
 }

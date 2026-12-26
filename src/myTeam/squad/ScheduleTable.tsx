@@ -41,16 +41,16 @@ export function ScheduleTable({
         <ColumnHeads columns={heads} classOf={classOf} />
         <tbody>
           {rows.map((player, index) => (
-            <PlayerRow startsGroup={startsGroup(rows, index)} key={player.code} code={player.code} isSelected={selected === player.code} onSelect={onSelect}>
+            <PlayerRow startsGroup={startsGroup(rows, index)} key={player.playerId} playerId={player.playerId} isSelected={selected === player.playerId} onSelect={onSelect}>
               <td className={`${classOf("positions")} whitespace-nowrap`}>
                 <PositionChipRow positions={player.positions} />
               </td>
               <PlayerCell
                 className={classOf("player")}
                 player={player}
-                starts={starting === null || starting.has(player.code)}
-                marks={marks.get(player.code) ?? []}
-                isSelected={selected === player.code}
+                starts={starting === null || starting.has(player.playerId)}
+                marks={marks.get(player.playerId) ?? []}
+                isSelected={selected === player.playerId}
                 onSelect={onSelect}
               />
               {gameweeks.map((gameweek) => (

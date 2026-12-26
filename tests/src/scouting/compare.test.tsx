@@ -42,8 +42,8 @@ import { league } from "../../support/src/shell.harness";
 describe("comparing two players", () => {
   /** Saka 4 goals in 720 minutes, Palmer 6 in 765: both attacking midfielders, ranked. */
   const TOTALS: ScoutingData["totals"] = {
-    [SAKA.code]: { goals_scored: 4, assists: 2, minutes: 720 },
-    [PALMER.code]: { goals_scored: 6, minutes: 765 },
+    [SAKA.playerId]: { goals_scored: 4, assists: 2, minutes: 720 },
+    [PALMER.playerId]: { goals_scored: 6, minutes: 765 },
   };
   const openToCompare = (data: Partial<ScoutingData> = {}) => openOnAll({ ...HELD, totals: TOTALS, ...data });
   /** Selects `first`, presses Compare with another… on his panel, then picks `second`'s row. */
@@ -98,7 +98,7 @@ describe("comparing two players", () => {
     const app = await openToCompare();
     await compare("Saka", "Palmer");
 
-    expect(app.scouting.useComparison.mock.lastCall!).toEqual([league.leagueId, [SAKA.code, PALMER.code], null, "season"]);
+    expect(app.scouting.useComparison.mock.lastCall!).toEqual([league.leagueId, [SAKA.playerId, PALMER.playerId], null, "season"]);
     expect(playerHeads()).toEqual(["Saka (Saka Potatoes)", "Palmer (Kroos Control)"]);
     expect(cellsOf(columns.roleFit.long)).toEqual([noFigureWords, noFigureWords]);
     expect(cellsOf(columns.seasonPoints.short)).toEqual([noFigureWords, noFigureWords]);
@@ -115,12 +115,12 @@ describe("comparing two players", () => {
   });
 
   it("gives each one's stars in the role he suits best once they show, and offers a scout on the first while his are hidden", async () => {
-    const app = await openToCompare({ scouts: { stars: new Map([[PALMER.code, [{ area: "attackingMidfield", role: "number10", stars: 4 }]]]) } });
+    const app = await openToCompare({ scouts: { stars: new Map([[PALMER.playerId, [{ area: "attackingMidfield", role: "number10", stars: 4 }]]]) } });
     await compare("Saka", "Palmer");
     const suits = within(comparisonTable()).getByRole("rowheader", { name: columns.roleFit.long }).closest("tr")!;
     expect(within(suits).getAllByRole("img")).toHaveLength(1);
     await userEvent.click(within(panel()).getByRole("button", { name: scoutNamedWords("Saka") }));
-    expect(app.scouting.sendScout).toHaveBeenCalledWith(league.leagueId, SAKA.code);
+    expect(app.scouting.sendScout).toHaveBeenCalledWith(league.leagueId, SAKA.playerId);
   });
 
   it("a free agent is said to be one, and the manager's own player his", async () => {
@@ -166,17 +166,17 @@ describe("comparing two players", () => {
     const app = await openToCompare();
     await compare("Saka", "Palmer");
     await userEvent.selectOptions(screen.getByRole("combobox", { name: clubLabel }), "Arsenal");
-    expect(app.scouting.useComparison.mock.lastCall![1]).toEqual([SAKA.code, PALMER.code]);
+    expect(app.scouting.useComparison.mock.lastCall![1]).toEqual([SAKA.playerId, PALMER.playerId]);
     expect(playerHeads()).toEqual(["Saka (Saka Potatoes)", "Palmer (Kroos Control)"]);
   });
 });
 
 describe("compare with your player (Craig, 9 Nov 2026, on #1028, answers 1 and 4)", () => {
   /** The manager holds Saka; Rice, a free agent, is compared with him. */
-  const YOURS: ScoutingData["yours"] = { player: { position: "CM", code: SAKA.code, name: "Saka" }, squadFull: false };
-  const SQUAD = [{ playerId: SAKA.code, playerName: "Saka" }];
+  const YOURS: ScoutingData["yours"] = { player: { position: "CM", playerId: SAKA.playerId, name: "Saka" }, squadFull: false };
+  const SQUAD = [{ playerId: SAKA.playerId, playerName: "Saka" }];
   const open = (data: Partial<ScoutingData> = {}) =>
-    openOnAll({ ...HELD, yours: YOURS, actions: new Map([[RICE.code, { kind: "pickUp", squad: SQUAD, full: false }]]), ...data });
+    openOnAll({ ...HELD, yours: YOURS, actions: new Map([[RICE.playerId, { kind: "pickUp", squad: SQUAD, full: false }]]), ...data });
   const compareWithYours = async () => {
     await userEvent.click(rowOf("Rice"));
     await userEvent.click(screen.getByRole("button", { name: compareWithYourWords("CM", "Saka") }));
@@ -185,7 +185,7 @@ describe("compare with your player (Craig, 9 Nov 2026, on #1028, answers 1 and 4
   it("his panel names your player at his position, and pressing it compares the two", async () => {
     const app = await open();
     await compareWithYours();
-    expect(app.scouting.useComparison.mock.lastCall![1]).toEqual([RICE.code, SAKA.code]);
+    expect(app.scouting.useComparison.mock.lastCall![1]).toEqual([RICE.playerId, SAKA.playerId]);
     expect(screen.getByRole("region", { name: COMPARE_YOURS_TITLE })).toBeTruthy();
   });
 
@@ -218,14 +218,14 @@ describe("compare with your player (Craig, 9 Nov 2026, on #1028, answers 1 and 4
     const app = await open();
     await compareWithYours();
     await userEvent.click(within(screen.getByRole("region", { name: COMPARE_YOURS_TITLE })).getByRole("button", { name: compareTakeWords("pickUp", "Rice", null) }));
-    expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.code, null);
+    expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.playerId, null);
   });
 
   it("with the squad full, it drops your player", async () => {
     const app = await open({ yours: { ...YOURS, squadFull: true } });
     await compareWithYours();
     await userEvent.click(screen.getByRole("button", { name: compareTakeWords("pickUp", "Rice", "Saka") }));
-    expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.code, SAKA.code);
+    expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.playerId, SAKA.playerId);
   });
 
   it("with the squad full, the drop stays on the button as the minute turns and his answer reloads (#1777)", async () => {
@@ -234,19 +234,19 @@ describe("compare with your player (Craig, 9 Nov 2026, on #1028, answers 1 and 4
     await compareWithYours();
     turnTheMinute(app);
     await userEvent.click(screen.getByRole("button", { name: compareTakeWords("pickUp", "Rice", "Saka") }));
-    expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.code, SAKA.code);
+    expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.playerId, SAKA.playerId);
   });
 
   it("a player on waivers is claimed the same way", async () => {
-    const app = await open({ yours: { ...YOURS, squadFull: true }, actions: new Map([[RICE.code, { kind: "claim", firstRun: null, squad: SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [] }]]) });
+    const app = await open({ yours: { ...YOURS, squadFull: true }, actions: new Map([[RICE.playerId, { kind: "claim", firstRun: null, squad: SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [] }]]) });
     await compareWithYours();
     await userEvent.click(screen.getByRole("button", { name: compareTakeWords("claim", "Rice", "Saka") }));
-    expect(app.scouting.waiverChanges.claim).toHaveBeenCalledWith(league.leagueId, RICE.code, SAKA.code);
+    expect(app.scouting.waiverChanges.claim).toHaveBeenCalledWith(league.leagueId, RICE.playerId, SAKA.playerId);
   });
 
   it("S08.39: a player whose bids have closed offers no bid, and says so", async () => {
     const firstRun = { at: Date.now() - 2 * MINUTE_MS, skippedIf: null };
-    await open({ actions: new Map([[RICE.code, { kind: "claim", firstRun, squad: SQUAD, full: false, closed: true, order: "reverseStandings", wonBid: false, bids: [] }]]) });
+    await open({ actions: new Map([[RICE.playerId, { kind: "claim", firstRun, squad: SQUAD, full: false, closed: true, order: "reverseStandings", wonBid: false, bids: [] }]]) });
     await compareWithYours();
     expect(screen.getByText(bidsClosedWords("Rice"))).toBeTruthy();
     expect(screen.queryByRole("button", { name: compareTakeWords("claim", "Rice", null) })).toBeNull();

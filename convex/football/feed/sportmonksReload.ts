@@ -6,7 +6,7 @@ import { longestLockWaitMs } from "../../admin/platformSettings";
 import { inPremierLeague } from "../../shared/competitions";
 import { LIVE_WINDOW_MS } from "./dueMatches";
 import { logFailure } from "../../shared/errors";
-import { byKickoffOrder, currentFixtures, fixtureByCode, heldFixturesSeason, seasonFixtures } from "../matches/fixtures";
+import { byKickoffOrder, currentFixtures, fixtureById, heldFixturesSeason, seasonFixtures } from "../matches/fixtures";
 import { seasonName } from "../../shared/time";
 import { recordHeldFinals } from "../../stats/gameweekFinals";
 import { statusOf } from "../../stats/matchRecordReads";
@@ -81,9 +81,9 @@ export const toLoad = internalQuery({
   handler: (ctx, { now, after, ...load }) => matchesToLoad(ctx, load, now, after),
 });
 
-type Match = Pick<Doc<"fixtures">, "code" | "kickoff">;
+type Match = Pick<Doc<"fixtures">, "fixtureId" | "kickoff">;
 /** This season's matches by id, whatever kickoff the six-hourly read moves meanwhile. */
-const byId = (one: Match, other: Match) => one.code - other.code;
+const byId = (one: Match, other: Match) => one.fixtureId - other.fixtureId;
 /** A past season's newest first, matches kicking off together by id. */
 const newestFirst = (one: Match, other: Match) => byKickoffOrder(other, one) || byId(one, other);
 
@@ -95,13 +95,13 @@ async function matchesToLoad(ctx: QueryCtx, { competition, season: past }: LoadO
     past === undefined ? await currentFixtures(ctx, undefined, undefined, competition) : await seasonFixtures(ctx, past, "the load would leave some out", competition);
   if (held.length === 0) throw new Error(`Competition ${competition} holds no matches, so none can be loaded`);
   const inOrder = past === undefined ? byId : newestFirst;
-  const last = after === undefined ? null : await fixtureByCode(ctx, after, competition);
+  const last = after === undefined ? null : await fixtureById(ctx, after, competition);
   const overBy = now - LIVE_WINDOW_MS - (await longestLockWaitMs(ctx));
   const found: number[] = [];
   for (const match of held.toSorted(inOrder)) {
     if (last !== null && inOrder(match, last) <= 0) continue;
     if (match.gameweek === null || match.kickoff === null || match.kickoff > overBy) continue;
-    if ((await statusOf(ctx, match.code))?.state !== "locked") found.push(match.code);
+    if ((await statusOf(ctx, match.fixtureId))?.state !== "locked") found.push(match.fixtureId);
   }
   return found;
 }

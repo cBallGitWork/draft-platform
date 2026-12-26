@@ -6,7 +6,7 @@ import { clubRecord, scoreReader, scoreRead, type matchState, type scoreWrites }
 import { LIVE_WINDOW_MS } from "../feed/dueMatches";
 import { byKickoff, gameweekFixtures } from "./fixtures";
 import { callerEmail } from "../../shared/leagueAccess";
-import { clubByCode, clubOf } from "../clubs/players";
+import { clubById, clubOf } from "../clubs/players";
 import { inBatches } from "../../shared/syncRuns";
 import { inTestGameweek } from "../../shared/testGameweeks";
 import type { ScoreRead, ScoreReads } from "./scoreReads";
@@ -114,7 +114,7 @@ export async function longOverBy(ctx: QueryCtx, fixtureId: number, readAt: numbe
   // Of any competition, where football/matches/fixtures.ts's reads are the Premier League's alone.
   const match = await ctx.db
     .query("fixtures")
-    .withIndex("by_code", (q) => q.eq("code", fixtureId))
+    .withIndex("by_fixtureId", (q) => q.eq("fixtureId", fixtureId))
     .unique();
   const kickoff = match?.kickoff ?? null;
   return kickoff !== null && kickoff < readAt - LIVE_WINDOW_MS ? kickoff + LIVE_WINDOW_MS : null;
@@ -163,13 +163,13 @@ export const ofGameweek = query({
     const fixtures = await gameweekFixtures(ctx, gameweek, "they would be cut short");
     const inOrder = byKickoff(fixtures);
     return Promise.all(
-      inOrder.map(async ({ code, kickoff, homeClubId, awayClubId }) => {
-        const held = await scoreOf(ctx, code);
+      inOrder.map(async ({ fixtureId, kickoff, homeClubId, awayClubId }) => {
+        const held = await scoreOf(ctx, fixtureId);
         return {
-          fixtureId: code,
+          fixtureId,
           kickoff,
-          home: clubOf(await clubByCode(ctx, homeClubId)),
-          away: clubOf(await clubByCode(ctx, awayClubId)),
+          home: clubOf(await clubById(ctx, homeClubId)),
+          away: clubOf(await clubById(ctx, awayClubId)),
           score: held === null ? null : scoreOnly(held),
         };
       }),

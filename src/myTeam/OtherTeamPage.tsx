@@ -63,12 +63,12 @@ function OtherSquadTable({ leagueId, squad }: { leagueId: Id<"leagues">; squad: 
         <ColumnHeads columns={squadColumns} shown={COLUMNS} classOf={cellClasses} />
         <tbody>
           {squad.players.map((player) => (
-            <tr key={player.code} className={SQUAD_ROW}>
+            <tr key={player.playerId} className={SQUAD_ROW}>
               <td className={`${cellClasses("positions")} whitespace-nowrap`}>
                 <PositionChipRow positions={player.positions} />
               </td>
               <th scope="row" title={player.fullName} className={`${cellClasses("player")} whitespace-nowrap`}>
-                <Link to={playerCardPath(leagueId, player.code)} className="inline-flex min-h-tap min-w-tap items-center text-lead font-semibold text-fact lg:min-h-0 lg:min-w-0">
+                <Link to={playerCardPath(leagueId, player.playerId)} className="inline-flex min-h-tap min-w-tap items-center text-lead font-semibold text-fact lg:min-h-0 lg:min-w-0">
                   {player.name}
                 </Link>{" "}
                 <ClubTag club={player.club} className="font-normal text-muted" />

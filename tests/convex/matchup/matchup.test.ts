@@ -111,7 +111,7 @@ test("a final gameweek whose matches have changed since it was stored is worked 
   await storeLeague(league);
   await league.t.run(async (ctx) => {
     for (const row of await ctx.db.query("finalScores").collect()) await ctx.db.patch("finalScores", row._id, { points: WRITTEN_OVER });
-    await ctx.db.insert("fixtures", { code: HULL_EVERTON + 1, gameweek: GAMEWEEK, homeClubId: ARSENAL, awayClubId: ARSENAL + 1, kickoff: LEAGUE_KICKOFF });
+    await ctx.db.insert("fixtures", { fixtureId: HULL_EVERTON + 1, gameweek: GAMEWEEK, homeClubId: ARSENAL, awayClubId: ARSENAL + 1, kickoff: LEAGUE_KICKOFF });
   });
   const game = await annsScoredGame(league, GAMEWEEK);
   expect([game.team.points, game.opponent.points]).toEqual([HULL_POINTS, EVERTON_POINTS]);
@@ -121,7 +121,7 @@ test("in a double gameweek a man is yet to play while his second match is to com
   const league = await scoresLeague();
   const secondKickoff = LEAGUE_KICKOFF + 3 * DAY_MS;
   await league.t.run((ctx) =>
-    ctx.db.insert("fixtures", { code: HULL_EVERTON + 1, gameweek: GAMEWEEK, homeClubId: HULL, awayClubId: ARSENAL, kickoff: secondKickoff }),
+    ctx.db.insert("fixtures", { fixtureId: HULL_EVERTON + 1, gameweek: GAMEWEEK, homeClubId: HULL, awayClubId: ARSENAL, kickoff: secondKickoff }),
   );
   await fullTimeRecords(league);
   await scoreRead(league, "fullTime", 90);
@@ -136,7 +136,7 @@ test("in a double gameweek, once both his matches are over, his status opens the
   const league = await scoresLeague();
   const secondKickoff = LEAGUE_KICKOFF + 3 * DAY_MS;
   await league.t.run((ctx) =>
-    ctx.db.insert("fixtures", { code: HULL_EVERTON + 1, gameweek: GAMEWEEK, homeClubId: HULL, awayClubId: ARSENAL, kickoff: secondKickoff }),
+    ctx.db.insert("fixtures", { fixtureId: HULL_EVERTON + 1, gameweek: GAMEWEEK, homeClubId: HULL, awayClubId: ARSENAL, kickoff: secondKickoff }),
   );
   await fullTimeRecords(league);
   await scoreRead(league, "fullTime", 90);

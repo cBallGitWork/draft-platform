@@ -163,7 +163,7 @@ function LiveActions({
   // No team is on the clock in the 10 seconds after the last pick, so there is no one to pick for.
   const team = draft.status === "live" ? draft.onTheClock.name : null;
   const last = board.picks.at(-1);
-  const whyNot = selected === null ? null : whyNotWords(selected, greyed?.find(({ code }) => code === selected.code)?.reason);
+  const whyNot = selected === null ? null : whyNotWords(selected, greyed?.find(({ playerId }) => playerId === selected.playerId)?.reason);
   return (
     <>
       <div className="flex flex-wrap gap-2">
@@ -174,7 +174,7 @@ function LiveActions({
           {undoLastWords}
         </Action>
         {team !== null && (
-          <Action disabled={busy || selected === null || greyed === undefined || whyNot !== null} onClick={() => selected !== null && pickFor(selected.code)}>
+          <Action disabled={busy || selected === null || greyed === undefined || whyNot !== null} onClick={() => selected !== null && pickFor(selected.playerId)}>
             {pickForWords(team)}
           </Action>
         )}

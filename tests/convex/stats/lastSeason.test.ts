@@ -18,7 +18,7 @@ import { everyJobRuns, freshConvex, MADE_UP_CODES, type TestConvex } from "../..
 // each player's main position now, as his card opens on (spec/19), and never this season's.
 
 const LAST = TESTS_SEASON - 1;
-const player = (code: number, positions: HeldPlayer["positions"]): HeldPlayer => ({ code, name: `P${code}`, fullName: `P${code}`, clubId: ARSENAL.code, positions });
+const player = (code: number, positions: HeldPlayer["positions"]): HeldPlayer => ({ playerId: code, name: `P${code}`, fullName: `P${code}`, clubId: ARSENAL.clubId, positions });
 
 let t: TestConvex;
 /** Every player's last season points, each at `lines`' line as a classic league reads him, or with
@@ -32,7 +32,7 @@ const read = async (lines?: ReadonlyMap<number, Line | null>) =>
 const keep = (season: number, playerId: number, points: Record<string, number>, lines?: Record<string, number>) =>
   t.run((ctx) => insertSeasonPoints(ctx, season, playerId, points, lines));
 /** This season's first match, which says which season is on. */
-const holdThisSeason = () => t.run((ctx) => ctx.db.insert("fixtures", { code: 1, gameweek: 1, homeClubId: ARSENAL.code, awayClubId: ARSENAL.code, kickoff: Date.UTC(TESTS_SEASON, 8, 1) }));
+const holdThisSeason = () => t.run((ctx) => ctx.db.insert("fixtures", { fixtureId: 1, gameweek: 1, homeClubId: ARSENAL.clubId, awayClubId: ARSENAL.clubId, kickoff: Date.UTC(TESTS_SEASON, 8, 1) }));
 
 beforeEach(async () => {
   vi.useFakeTimers();

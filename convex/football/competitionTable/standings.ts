@@ -6,7 +6,7 @@ import { takeAllOrThrow } from "../../shared/cappedRead";
 import { PREMIER_LEAGUE } from "../../shared/competitions";
 import { currentFixtures } from "../matches/fixtures";
 import { adminOf, callerEmail } from "../../shared/leagueAccess";
-import { clubsByCode, CURRENT_CLUBS_MOST } from "../clubs/players";
+import { clubsById, CURRENT_CLUBS_MOST } from "../clubs/players";
 import { isPlaying, scoreOf } from "../matches/matchScores";
 import { seasonPointsOverrides } from "./clubPointsOverrides";
 
@@ -56,7 +56,7 @@ export type ScoredFixture = { fixture: Doc<"fixtures">; score: Doc<"matchScores"
  *  from, and what a club's page reads its matches from (clubPage.ts). */
 export async function scoredFixtures(ctx: QueryCtx): Promise<ScoredFixture[]> {
   const fixtures = await currentFixtures(ctx);
-  const scores = await Promise.all(fixtures.map(({ code }) => scoreOf(ctx, code)));
+  const scores = await Promise.all(fixtures.map(({ fixtureId }) => scoreOf(ctx, fixtureId)));
   return fixtures.map((fixture, index) => ({ fixture, score: scores[index] }));
 }
 
@@ -115,7 +115,7 @@ export async function standingsOf(ctx: QueryCtx, competition: number, liveGamewe
   if (latest === null) return { rows: [], provisional: false, liveGameweek };
   const { season, held } = latest;
   const overrides = competition === PREMIER_LEAGUE ? await seasonPointsOverrides(ctx, season) : new Map<number, number>();
-  const clubOf = clubsByCode(ctx);
+  const clubOf = clubsById(ctx);
   // A club with no start for the live gameweek has moved 0: its start is stamped from its held
   // place by the gameweek's first live rewrite (sportmonksStandings.ts), so until that rewrite the
   // held place still is the place the gameweek began with.

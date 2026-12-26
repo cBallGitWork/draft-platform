@@ -44,7 +44,7 @@ const CHANGE: PointsOverride = { fixtureId: 101, playerId: PLAYER_ID, points: 4,
 const overrideOf = () => renderHook(() => livePlayerCard.useOverride()).result.current;
 
 test("the card is read from playerCard/playerCard:card with the league, the player and the minute", () => {
-  const card = { code: PLAYER_ID };
+  const card = { playerId: PLAYER_ID };
   convex.card.mockReturnValue(card);
   expect(renderHook(() => livePlayerCard.usePlayerCard(A_LEAGUE_ID, PLAYER_ID, NOW)).result.current).toBe(card);
   expect(convex.card).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerId: PLAYER_ID, now: NOW });
@@ -163,9 +163,9 @@ test("a drop, a claim and a pickup ask their own mutations, and a refusal comes 
   expect(await changes.drop(A_LEAGUE_ID, PLAYER_ID)).toBeNull();
   expect(convex.drop).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerId: PLAYER_ID });
   expect(await changes.claim(A_LEAGUE_ID, PLAYER_ID, 8)).toBeNull();
-  expect(convex.putIn).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerId: PLAYER_ID, dropCode: 8 });
+  expect(convex.putIn).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerId: PLAYER_ID, dropPlayerId: 8 });
   expect(await changes.pickUp(A_LEAGUE_ID, PLAYER_ID, null)).toBe(dropRefusals.locked);
-  expect(convex.pickUp).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerId: PLAYER_ID, dropCode: null });
+  expect(convex.pickUp).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID, playerId: PLAYER_ID, dropPlayerId: null });
 });
 
 test("any other waiver failure is logged and said plainly", async () => {

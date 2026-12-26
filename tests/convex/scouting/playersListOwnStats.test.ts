@@ -24,8 +24,8 @@ let leagueId: Id<"leagues">;
 beforeEach(async () => {
   ({ t, leagueId } = await scoutingLeague([SAKA, RICE, PALMER]));
   await t.run(async (ctx) => {
-    await holdSeasonTotals(ctx, SAKA.code, { goals_scored: 3, expected_goals: 2.5 });
-    await holdSeasonTotals(ctx, PALMER.code, { expected_goals: 0.5 });
+    await holdSeasonTotals(ctx, SAKA.playerId, { goals_scored: 3, expected_goals: 2.5 });
+    await holdSeasonTotals(ctx, PALMER.playerId, { expected_goals: 0.5 });
   });
 });
 

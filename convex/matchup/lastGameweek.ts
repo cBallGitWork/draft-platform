@@ -7,7 +7,7 @@ import { seasonRules } from "../rules/rulesHistory";
 import { siteVersionByGameweek } from "../scoring/siteVersions";
 import { leagueLabel, logFailure } from "../shared/errors";
 import { managerOf } from "../shared/leagueAccess";
-import { findClubByCode } from "../football/clubs/players";
+import { findClubById } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { matchBreakdown } from "./matchupShape";
 import { breakdownOf } from "./slotParts";
@@ -41,7 +41,7 @@ export const ofPlayer = query({
       const scored = await inGameweek.slotsOf(team._id);
       const slot = [...scored.team.starters, ...scored.team.bench].find((each) => each.playerId === playerId);
       if (slot === undefined) return { kind: "notInLineup", gameweek };
-      const reads = { club: readOnce((code: number) => findClubByCode(ctx, code)), score: readOnce((fixtureId: number) => scoreOf(ctx, fixtureId)) };
+      const reads = { club: readOnce((code: number) => findClubById(ctx, code)), score: readOnce((fixtureId: number) => scoreOf(ctx, fixtureId)) };
       const breakdown = await breakdownOf(ctx, leagueId, inGameweek.set, reads, slot, scored.matchesOf.get(playerId) ?? [], scored.instructions);
       return { kind: "scored", gameweek, version: versionIn(gameweek).name, breakdown };
     } catch (error) {

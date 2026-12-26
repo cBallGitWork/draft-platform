@@ -17,7 +17,7 @@ import { chooseDropWords, claimInLabel, claimPanelTitle, dropLabel, dropNobodyWo
 // the lock, going only before the draft is over (Craig, 11 Nov 2026, on #1590).
 
 /** A player the Drop picker offers: one of the manager's squad. */
-type SquadPlayer = Pick<TeamSquad["players"][number], "code" | "name" | "positions" | "club">;
+type SquadPlayer = Pick<TeamSquad["players"][number], "playerId" | "name" | "positions" | "club">;
 /** Under the In and Out words' column. */
 const UNDER_PLAYERS = "pl-15";
 const ACTION = `${MOVE_ACTION} px-3`;
@@ -55,12 +55,12 @@ export function ClaimPanel({
   canMove: { up: boolean; down: boolean };
   onMove(step: -1 | 1): void;
   onWithdraw(): void;
-  onChangeDrop(dropCode: number | null): void;
+  onChangeDrop(dropPlayerId: number | null): void;
 }) {
   const dropId = useId();
   // The drop he names is offered even if he has left the squad since, so the picker shows it.
   const { drop } = claim;
-  const offered = drop === null || squad.some(({ code }) => code === drop.playerId) ? squad : [...squad, { ...drop, code: drop.playerId, name: drop.playerName }];
+  const offered = drop === null || squad.some(({ playerId }) => playerId === drop.playerId) ? squad : [...squad, { ...drop, name: drop.playerName }];
   const nobodyWords = full ? chooseDropWords : dropNobodyWords;
   return (
     <Panel title={claimPanelTitle(rank)} aside={<span className="text-soft">{runGroupWords(claim.run)}</span>}>
@@ -101,7 +101,7 @@ export function ClaimPanel({
                 {nobodyWords}
               </option>
               {offered.map((player) => (
-                <option key={player.code} value={player.code}>
+                <option key={player.playerId} value={player.playerId}>
                   {dropOptionWords(player)}
                 </option>
               ))}

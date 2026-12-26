@@ -219,12 +219,12 @@ export const regulars = internalQuery({
     for (const row of rows) {
       const starts = row.startsBySeason?.find((each) => each.season === season)?.starts ?? 0;
       if (starts < REGULAR_STARTS) continue;
-      const player = await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", row.code)).unique();
-      const club = player === null ? null : await ctx.db.query("clubs").withIndex("by_code", (q) => q.eq("code", player.clubId)).unique();
+      const player = await ctx.db.query("players").withIndex("by_playerId", (q) => q.eq("playerId", row.playerId)).unique();
+      const club = player === null ? null : await ctx.db.query("clubs").withIndex("by_clubId", (q) => q.eq("clubId", player.clubId)).unique();
       const { positions } = sportmonksPositionsOf(row.starts, row.plLabel ?? null);
       found.push({
-        playerId: row.code,
-        name: player?.name ?? `${SPORTMONKS} player ${row.code}`,
+        playerId: row.playerId,
+        name: player?.name ?? `${SPORTMONKS} player ${row.playerId}`,
         club: club?.name ?? "no club held",
         starts,
         positions: positions.map((each) => each.position),

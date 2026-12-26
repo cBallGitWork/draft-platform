@@ -6,17 +6,17 @@ import type { ListedPlayer } from "../../../convex/scouting/playersList";
 import { previewSaves } from "../../shared/preview";
 import type { ShortlistedPlayer, ShortlistSeam } from "./seam";
 
-/** A shortlist seam over `players`, holding those with `openingCodes` to begin with. */
-export function previewShortlistOf(players: readonly ListedPlayer[], openingCodes: readonly number[]): ShortlistSeam {
+/** A shortlist seam over `players`, holding those with `openingIds` to begin with. */
+export function previewShortlistOf(players: readonly ListedPlayer[], openingIds: readonly number[]): ShortlistSeam {
   const listeners = new Set<() => void>();
   const shortlisted = (code: number): ShortlistedPlayer => {
-    const player = players.find((each) => each.code === code)!;
-    return { code, name: player.name, fullName: player.fullName, club: player.club, positions: player.positions, ownerTeamName: player.ownerTeamName, onWaivers: player.onWaivers, gone: false };
+    const player = players.find((each) => each.playerId === code)!;
+    return { playerId: code, name: player.name, fullName: player.fullName, club: player.club, positions: player.positions, ownerTeamName: player.ownerTeamName, onWaivers: player.onWaivers, gone: false };
   };
   const sortedPlayers = (codes: Iterable<number>) => [...codes].map(shortlisted).sort((one, other) => one.name.localeCompare(other.name));
 
   // A new array only when it changes, as useSyncExternalStore needs.
-  let codes = new Set(openingCodes);
+  let codes = new Set(openingIds);
   let list = sortedPlayers(codes);
   const changeTo = (next: Set<number>) => {
     codes = next;

@@ -33,9 +33,9 @@ export const noDraft = (t: TestConvex, leagueId: Id<"leagues">) =>
 export const dropPlayer = async (t: TestConvex, leagueId: Id<"leagues">, email: string, playerId: number) =>
   (await actingAs(t, email)).mutation(api.waivers.waivers.drop, { leagueId, playerId });
 
-/** `email` picks up the free agent `playerId`, `dropCode` going for him if anyone. */
-export const pickUpPlayer = async (t: TestConvex, leagueId: Id<"leagues">, email: string, playerId: number, dropCode: number | null = null) =>
-  (await actingAs(t, email)).mutation(api.waivers.freeAgents.pickUp, { leagueId, playerId, dropCode });
+/** `email` picks up the free agent `playerId`, `dropPlayerId` going for him if anyone. */
+export const pickUpPlayer = async (t: TestConvex, leagueId: Id<"leagues">, email: string, playerId: number, dropPlayerId: number | null = null) =>
+  (await actingAs(t, email)).mutation(api.waivers.freeAgents.pickUp, { leagueId, playerId, dropPlayerId });
 
 /** The player's waiver state in the league, as `email` reads it. */
 export const waiverStateOf = async (t: TestConvex, leagueId: Id<"leagues">, playerId: number, email = BOB) =>
@@ -69,13 +69,13 @@ export async function waiverLeague(atConvexLimits = false) {
     /** The player's positions taken away, as a new signing no start or label has placed has none. */
     losesPosition: (code: number) =>
       t.run(async (ctx) => {
-        const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+        const row = (await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique())!;
         await ctx.db.patch("playerPositions", row._id, { set: [] });
       }),
     /** The player, CB and FB, has lost CB to six starts in a row at FB. */
     hasLostCentreBack: (code: number) =>
       t.run(async (ctx) => {
-        const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+        const row = (await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", code)).unique())!;
         await ctx.db.patch("playerPositions", row._id, { starts: movedToFullBack(6), approved: ["CB", "FB"], set: [] });
       }),
     /** The league's position warnings go out, as after a positions sync: the subjects `email` gets. */
@@ -89,14 +89,14 @@ export async function waiverLeague(atConvexLimits = false) {
       t.run(async (ctx) => {
         for (const playerId of codes) await ctx.db.insert("waiverPlayers", { leagueId, playerId, claimableFrom: from });
       }),
-    claim: async (email: string, playerId: number, dropCode: number | null = null) =>
-      (await actingAs(t, email)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId, dropCode }),
+    claim: async (email: string, playerId: number, dropPlayerId: number | null = null) =>
+      (await actingAs(t, email)).mutation(api.waivers.waiverClaims.putIn, { leagueId, playerId, dropPlayerId }),
     /** `email`'s pending claims, as at `now` (the test's clock unless given). */
     pending: async (email: string, now = Date.now()) => pendingClaimsOf(await actingAs(t, email), leagueId, now),
     stateOf: (playerId: number) => waiverStateOf(t, leagueId, playerId),
     drop: (email: string, playerId: number) => dropPlayer(t, leagueId, email, playerId),
-    pickUp: (email: string, playerId: number, dropCode: number | null = null) => pickUpPlayer(t, leagueId, email, playerId, dropCode),
-    squadCodes: (teamId: Id<"teams">) =>
+    pickUp: (email: string, playerId: number, dropPlayerId: number | null = null) => pickUpPlayer(t, leagueId, email, playerId, dropPlayerId),
+    squadIds: (teamId: Id<"teams">) =>
       t.run(async (ctx) => (await ctx.db.query("squadPlayers").withIndex("by_teamId", (q) => q.eq("teamId", teamId)).collect()).map(({ playerId }) => playerId)),
     lettersTo: (email: string) => lettersTo(t, email),
     /** A minute on, then the league's waivers run for now, as the cron starts them. The clock is

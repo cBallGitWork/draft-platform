@@ -31,7 +31,7 @@ import { openTactics, TACTICS_GAMEWEEK } from "../../../support/src/tactics.harn
 import { ARRIZABALAGA, HAVERTZ, RAYA, RICE, SALIBA, SAVED, SQUAD, STARTERS, WHITE, member, openPanel, openedPitch, rowOf, type Member } from "../../../support/src/tacticsScreen.harness";
 
 /** The Squad tab's read for Raya and White: his match this gameweek and points (squadTab.harness.ts's rows). */
-const seasonRow = (player: Member, seasonPoints: number | null, last: number | null) => ({ ...SAKA, schedule: [{ ...SAKA.schedule[0], gameweek: TACTICS_GAMEWEEK }], code: player.playerId, name: player.name, positions: player.positions, seasonPoints, lastGameweekPoints: last });
+const seasonRow = (player: Member, seasonPoints: number | null, last: number | null) => ({ ...SAKA, schedule: [{ ...SAKA.schedule[0], gameweek: TACTICS_GAMEWEEK }], playerId: player.playerId, name: player.name, positions: player.positions, seasonPoints, lastGameweekPoints: last });
 const TEAM_SQUAD = squadOf([seasonRow(RAYA, 41, 6), seasonRow(WHITE, 12, null)]);
 
 /** Saliba 4.5 stars for the role he plays, White 4 as a defensive full-back, Rice too few matches

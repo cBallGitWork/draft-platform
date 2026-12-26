@@ -34,8 +34,8 @@ test("a queued player who leaves stays listed, gone, and auto-pick takes the nex
   const picked = await t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerId }) => playerId));
   expect(picked).toEqual([KEPT]);
   const queue = (await (await as(ANN)).query(api.draft.draftLists.mine, { leagueId }))?.queue;
-  expect(queue?.map(({ code, gone }) => ({ code, gone }))).toEqual([
-    { code: SOLD, gone: true },
-    { code: KEPT, gone: false },
+  expect(queue?.map(({ playerId, gone }) => ({ playerId, gone }))).toEqual([
+    { playerId: SOLD, gone: true },
+    { playerId: KEPT, gone: false },
   ]);
 });

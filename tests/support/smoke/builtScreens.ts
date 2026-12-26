@@ -115,7 +115,7 @@ export const BUILT_SCREENS: readonly BuiltScreen[] = [
   ["manager", MAIL_PATH, MAIL_TITLE],
   ["manager", LEAGUES_PATH, LEAGUES_TITLE],
   // A card is titled with the player's full name.
-  ["manager", playerCardPath(proLeague.leagueId, cardPlayer.code), cardPlayer.fullName],
+  ["manager", playerCardPath(proLeague.leagueId, cardPlayer.playerId), cardPlayer.fullName],
   // Another team's squad, read-only, is titled with that team's name.
   ["manager", otherTeamPath(proLeague.leagueId, previewIdOf(otherTeam)), otherTeam],
   // Its settings, for the admin alone (spec/15), titled the same.

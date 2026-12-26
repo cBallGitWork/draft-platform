@@ -26,7 +26,7 @@ beforeEach(async () => {
   [annsTeam, bobsTeam] = await addManagers(t, leagueId, [ANN, BOB]);
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);
-    for (const [code, name] of [[SAKA, "Saka"], [RICE, "Rice"]] as const) await ctx.db.insert("players", { code, name, fullName: name, clubId: ARSENAL.code });
+    for (const [code, name] of [[SAKA, "Saka"], [RICE, "Rice"]] as const) await ctx.db.insert("players", { playerId: code, name, fullName: name, clubId: ARSENAL.clubId });
   });
   const commissioner = await actingAs(t, COMMISSIONER);
   for (const playerId of [SAKA, RICE]) await commissioner.mutation(api.squads.squads.assign, { leagueId, playerId, teamId: annsTeam });
@@ -44,7 +44,7 @@ describe("a manager numbers his players", () => {
     await setAs(ANN, SAKA, 7);
     const ann = await actingAs(t, ANN);
     const squad = await teamSquadOf(ann, leagueId);
-    expect(squad.players.map(({ code, number }) => [code, number])).toEqual(expect.arrayContaining([[SAKA, 7], [RICE, null]]));
+    expect(squad.players.map(({ playerId, number }) => [playerId, number])).toEqual(expect.arrayContaining([[SAKA, 7], [RICE, null]]));
     const tactics = await tacticsOf(ann, leagueId);
     expect(tactics.kind === "open" && tactics.squad.find((each) => each.playerId === SAKA)?.number).toBe(7);
   });
@@ -80,7 +80,7 @@ describe("only his own", () => {
   });
 
   test("a free agent is no one's to number", async () => {
-    await t.run((ctx) => ctx.db.insert("players", { code: 3000, name: "Free", fullName: "Free", clubId: ARSENAL.code }));
+    await t.run((ctx) => ctx.db.insert("players", { playerId: 3000, name: "Free", fullName: "Free", clubId: ARSENAL.clubId }));
     await expectRefused(setAs(ANN, 3000, 9), squadNumberRefusals.notInSquad);
   });
 });
@@ -103,62 +103,62 @@ describe("a player who moves starts afresh (Craig, 26 Oct 2026)", () => {
 
 describe("his shirt wears his club's number until his manager gives one (Craig, 5 Nov 2026)", () => {
   /** The six-hourly read's players as it stores them, each with his club's number, null for none sent. */
-  const clubLists = (men: { code: number; number: number | null; clubId?: number }[]) =>
+  const clubLists = (men: { playerId: number; number: number | null; clubId?: number }[]) =>
     t.mutation(internal.football.matches.footballRows.upsertPlayers, {
       competition: PREMIER_LEAGUE,
-      rows: men.map(({ code, number, clubId = ARSENAL.code }) => ({ code, name: `${code}`, fullName: `${code}`, clubId, ...(number !== null && { clubNumber: number }) })),
+      rows: men.map(({ playerId, number, clubId = ARSENAL.clubId }) => ({ playerId, name: `${playerId}`, fullName: `${playerId}`, clubId, ...(number !== null && { clubNumber: number }) })),
     });
   /** A player's shirt on Ann's Squad tab, checked against her pitch, which always agrees. */
   const shirtOf = async (playerId: number) => {
     const ann = await actingAs(t, ANN);
     const squad = await teamSquadOf(ann, leagueId);
     const tactics = await tacticsOf(ann, leagueId);
-    const onSquadTab = squad.players.find((each) => each.code === playerId)?.number;
+    const onSquadTab = squad.players.find((each) => each.playerId === playerId)?.number;
     expect(tactics.kind === "open" && tactics.squad.find((each) => each.playerId === playerId)?.number).toBe(onSquadTab);
     return onSquadTab;
   };
 
   test("#13 Done: a new team shows real club numbers, and his manager's change shows instead", async () => {
-    await clubLists([{ code: SAKA, number: 7 }]);
+    await clubLists([{ playerId: SAKA, number: 7 }]);
     expect(await shirtOf(SAKA)).toBe(7);
     await setAs(ANN, SAKA, 10);
     expect(await shirtOf(SAKA)).toBe(10);
   });
 
   test("an emptied number goes back to his club's", async () => {
-    await clubLists([{ code: SAKA, number: 7 }]);
+    await clubLists([{ playerId: SAKA, number: 7 }]);
     await setAs(ANN, SAKA, 10);
     await setAs(ANN, SAKA, null);
     expect(await shirtOf(SAKA)).toBe(7);
   });
 
   test("his club changing his number, or a move to another club, changes an untouched one and keeps his manager's", async () => {
-    await clubLists([{ code: SAKA, number: 32 }, { code: RICE, number: 41 }]);
+    await clubLists([{ playerId: SAKA, number: 32 }, { playerId: RICE, number: 41 }]);
     await setAs(ANN, RICE, 4);
-    expect(await clubLists([{ code: SAKA, number: 9 }, { code: RICE, number: 20 }])).toMatchObject({ updated: 2 });
+    expect(await clubLists([{ playerId: SAKA, number: 9 }, { playerId: RICE, number: 20 }])).toMatchObject({ updated: 2 });
     expect([await shirtOf(SAKA), await shirtOf(RICE)]).toEqual([9, 4]);
   });
 
   test("S05.68: a move to another club gives him its number, or a blank shirt until it has one for him", async () => {
     await t.run((ctx) => insertClubs(ctx, [CHELSEA]));
-    await clubLists([{ code: SAKA, number: 7 }, { code: RICE, number: 41 }]);
-    await clubLists([{ code: SAKA, number: 11, clubId: CHELSEA.code }, { code: RICE, number: null, clubId: CHELSEA.code }]);
+    await clubLists([{ playerId: SAKA, number: 7 }, { playerId: RICE, number: 41 }]);
+    await clubLists([{ playerId: SAKA, number: 11, clubId: CHELSEA.clubId }, { playerId: RICE, number: null, clubId: CHELSEA.clubId }]);
     expect([await shirtOf(SAKA), await shirtOf(RICE)]).toEqual([11, null]);
   });
 
   test("a signing his club hasn't numbered is blank, then fills in by itself", async () => {
     expect(await shirtOf(SAKA)).toBeNull();
-    await clubLists([{ code: SAKA, number: null }]);
+    await clubLists([{ playerId: SAKA, number: null }]);
     expect(await shirtOf(SAKA)).toBeNull();
-    await clubLists([{ code: SAKA, number: 7 }]);
+    await clubLists([{ playerId: SAKA, number: 7 }]);
     expect(await shirtOf(SAKA)).toBe(7);
     // A number his club takes away leaves him blank again.
-    await clubLists([{ code: SAKA, number: null }]);
+    await clubLists([{ playerId: SAKA, number: null }]);
     expect(await shirtOf(SAKA)).toBeNull();
   });
 
   test("a club number already held changes nothing", async () => {
-    await clubLists([{ code: SAKA, number: 7 }, { code: RICE, number: null }]);
-    expect(await clubLists([{ code: SAKA, number: 7 }, { code: RICE, number: null }])).toMatchObject({ updated: 0 });
+    await clubLists([{ playerId: SAKA, number: 7 }, { playerId: RICE, number: null }]);
+    expect(await clubLists([{ playerId: SAKA, number: 7 }, { playerId: RICE, number: null }])).toMatchObject({ updated: 0 });
   });
 });

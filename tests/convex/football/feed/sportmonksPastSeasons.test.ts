@@ -147,10 +147,10 @@ test("S20.40: a past season's matches load ten a call, newest first, locked from
   const records = await rowsOf(t, "playerMatchStats");
   expect(new Set(records.map(({ season, competition }) => `${season} ${competition}`))).toEqual(new Set([`${SEASON_BEFORE} ${PREMIER_LEAGUE}`]));
   const past = { competition: PREMIER_LEAGUE, droppedAt: LOADED_AT };
-  expect((await rowsOf(t, "clubs")).find(({ code }) => code === LEEDS.id)).toMatchObject({ name: "Leeds United", shortName: "LEE", ...past });
-  expect((await rowsOf(t, "players")).find(({ code }) => code === PAST_MAN)).toMatchObject({ name: `Name ${PAST_MAN}`, fullName: `Full Name ${PAST_MAN}`, clubId: HULL, ...past });
+  expect((await rowsOf(t, "clubs")).find(({ clubId }) => clubId === LEEDS.id)).toMatchObject({ name: "Leeds United", shortName: "LEE", ...past });
+  expect((await rowsOf(t, "players")).find(({ playerId }) => playerId === PAST_MAN)).toMatchObject({ name: `Name ${PAST_MAN}`, fullName: `Full Name ${PAST_MAN}`, clubId: HULL, ...past });
   const [newest] = pastMatches(SEASON_BEFORE);
-  expect((await rowsOf(t, "fixtures")).find(({ code }) => code === newest.id)).toMatchObject({ gameweek: LAST_ROUND, homeClubId: HULL, awayClubId: LEEDS.id, kickoff: newest.kickoff, ...past });
+  expect((await rowsOf(t, "fixtures")).find(({ fixtureId }) => fixtureId === newest.id)).toMatchObject({ gameweek: LAST_ROUND, homeClubId: HULL, awayClubId: LEEDS.id, kickoff: newest.kickoff, ...past });
   expect(logged).toHaveBeenLastCalledWith(`Season load, competition ${PREMIER_LEAGUE}, 2025/26: done, every match locked`);
 });
 
@@ -165,7 +165,7 @@ test("S20.40: this season's clubs, players, matches and gameweek count don't cha
   await load(t, SEASON_BEFORE);
 
   expect(await now()).toEqual(before);
-  expect((await rowsOf(t, "players")).find(({ code }) => code === DEWSBURY_HALL)!.clubId).toBe(EVERTON);
+  expect((await rowsOf(t, "players")).find(({ playerId }) => playerId === DEWSBURY_HALL)!.clubId).toBe(EVERTON);
   expect(new Set((await recordsOf(t, DEWSBURY_HALL)).map(({ clubId }) => clubId))).toEqual(new Set([LEEDS.id]));
 });
 
@@ -177,7 +177,7 @@ test("S20.40: a man only in a past season is in no draft, free agent pickup, sea
   await t.run((ctx) => insertSetPositions(ctx, PAST_MAN, ["CM"]));
 
   const pickable = await t.run(async (ctx) => pickableIn(ctx, leagueId, await positionedIn(ctx, leagueId)));
-  expect(pickable.map(({ code }) => code)).not.toContain(PAST_MAN);
+  expect(pickable.map(({ playerId }) => playerId)).not.toContain(PAST_MAN);
   // The draft over, as it has no rounds, the league's match too, and a waiver run made since, so free
   // agents can be picked up.
   await draftStarted(t, leagueId, [annsTeam, bobsTeam]);
@@ -186,8 +186,8 @@ test("S20.40: a man only in a past season is in no draft, free agent pickup, sea
   await expectRefused(pickUpPlayer(t, leagueId, ANN, PAST_MAN), pickUpRefusals.playerGone(`Name ${PAST_MAN}`));
   expect(await t.run((ctx) => playersNamed(ctx, `Full Name ${PAST_MAN}`))).toEqual([]);
   const list = await playersListed(await actingAs(t, ANN), leagueId, {});
-  expect(list.players.map(({ code }) => code)).toContain(HULL_SCORER);
-  expect(list.players.map(({ code }) => code)).not.toContain(PAST_MAN);
+  expect(list.players.map(({ playerId }) => playerId)).toContain(HULL_SCORER);
+  expect(list.players.map(({ playerId }) => playerId)).not.toContain(PAST_MAN);
 });
 
 test("S20.40: past points count every match played, on today's scoring, and are priced again when it changes", SLOW_TEST, async () => {
@@ -358,11 +358,11 @@ test("S07.16: a match never played is left out and one with a man's stats missin
   await load(t, SEASON_BEFORE);
 
   expect(warned.mock.calls.flat()).toContain(`Past season: matches never played, left out: ${awarded}`);
-  expect((await rowsOf(t, "fixtures")).map(({ code }) => code)).not.toContain(awarded);
+  expect((await rowsOf(t, "fixtures")).map(({ fixtureId }) => fixtureId)).not.toContain(awarded);
   expect(failures.mock.calls.flat().find((line) => String(line).startsWith(`match ${unsent} wasn't loaded and locked`))).toBeUndefined();
   expect([...(await statuses(t)).values()].filter(({ state }) => state === "locked")).toHaveLength(PAST_MATCHES - 1);
   expect((await recordsOf(t, HULL_SCORER)).find(({ fixtureId }) => fixtureId === unsent)).toMatchObject({ arrived: false, workedOut: expect.arrayContaining(["minutes"]) });
-  expect((await rowsOf(t, "players")).find(({ code }) => code === PAST_MAN)).toMatchObject({ name: "Mohamed Belloumi", fullName: "Mohamed Belloumi" });
+  expect((await rowsOf(t, "players")).find(({ playerId }) => playerId === PAST_MAN)).toMatchObject({ name: "Mohamed Belloumi", fullName: "Mohamed Belloumi" });
   expect(await rowsOf(t, "abandonedMatches")).toEqual([]);
 });
 

@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { gameweekEnd } from "../../../convex/gameweeks/gameweekEnd";
 import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
-import { fixtureByCode } from "../../../convex/football/matches/fixtures";
+import { fixtureById } from "../../../convex/football/matches/fixtures";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { inWaiverLock, runInWaiverLock } from "../../../convex/waivers/waiverLock";
 import { GAMEWEEK, holdHullAndEverton, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
@@ -62,7 +62,7 @@ test("S05.7: an abandoned match's replay holds its gameweek open until it is ove
 
   const replayAt = LEAGUE_KICKOFF + 3 * DAY_MS;
   await league.t.run(async (ctx) => {
-    const match = await fixtureByCode(ctx, HULL_EVERTON);
+    const match = await fixtureById(ctx, HULL_EVERTON);
     await ctx.db.patch("fixtures", match!._id, { kickoff: replayAt });
   });
   expect(await end()).toEqual({ underWay: true });

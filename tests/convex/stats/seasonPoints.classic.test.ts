@@ -39,42 +39,42 @@ const SAKA_AT_FWD = 2 + 4 + (2 + 2 * 4 + 3);
 test("S22.13 S22.19 the players list prices each man with classic's set at his line, not the site's at his position", async () => {
   const listed = await pointsListed(league);
   expect(SAKA_AT_AM).not.toBe(inTenths(at(SAKA_GW1, "W") + at(SAKA_GW2, "W")));
-  expect(listed.get(SAKA.code)).toBe(SAKA_AT_AM);
+  expect(listed.get(SAKA.playerId)).toBe(SAKA_AT_AM);
   // Rice's goal in 90 minutes at CM, whose row his CB position never reaches.
   expect(at(RICE_GW1, "CB")).not.toBe(2 + 5);
-  expect(listed.get(RICE.code)).toBe(2 + 5);
+  expect(listed.get(RICE.playerId)).toBe(2 + 5);
   // Palmer's two assists in 90 minutes.
-  expect(listed.get(PALMER.code)).toBe(2 + 2 * 3);
+  expect(listed.get(PALMER.playerId)).toBe(2 + 2 * 3);
 });
 
 test("S22.19 his line, not his position, picks the row: Saka moved to FWD scores a goal 4", async () => {
-  await league.t.run((ctx) => setLines(ctx, new Map([[SAKA.code, "FWD"]])));
-  expect((await pointsListed(league)).get(SAKA.code)).toBe(SAKA_AT_FWD);
+  await league.t.run((ctx) => setLines(ctx, new Map([[SAKA.playerId, "FWD"]])));
+  expect((await pointsListed(league)).get(SAKA.playerId)).toBe(SAKA_AT_FWD);
 });
 
 test("S22.19 the league's override takes his match's place at his line", async () => {
   const OVERRIDDEN = 20;
   await league.t.run(async (ctx) => {
-    await ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GW1.gameweek!, fixtureId: GW1.code, playerId: SAKA.code, points: OVERRIDDEN, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF });
+    await ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GW1.gameweek!, fixtureId: GW1.fixtureId, playerId: SAKA.playerId, points: OVERRIDDEN, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF });
   });
-  expect((await pointsListed(league)).get(SAKA.code)).toBe(OVERRIDDEN + (SAKA_AT_AM - (2 + 5)));
+  expect((await pointsListed(league)).get(SAKA.playerId)).toBe(OVERRIDDEN + (SAKA_AT_AM - (2 + 5)));
 });
 
 test("S22.19 before the season's first match is priced, last season's points are read at his line", async () => {
   await league.t.run(async (ctx) => {
     for (const row of await ctx.db.query("playerSeasonPoints").collect()) await ctx.db.delete(row._id);
-    await insertSeasonPoints(ctx, 2025, SAKA.code, { W: 100 }, { AM: 120, FWD: 90 });
+    await insertSeasonPoints(ctx, 2025, SAKA.playerId, { W: 100 }, { AM: 120, FWD: 90 });
   });
-  expect((await pointsListed(league)).get(SAKA.code)).toBe(120);
+  expect((await pointsListed(league)).get(SAKA.playerId)).toBe(120);
 });
 
 test("S22.25 the draft room's last season points, auto-pick's fallback, are read at his line", async () => {
-  await league.t.run((ctx) => insertSeasonPoints(ctx, 2025, SAKA.code, { W: 100 }, { AM: 120, FWD: 90 }));
+  await league.t.run((ctx) => insertSeasonPoints(ctx, 2025, SAKA.playerId, { W: 100 }, { AM: 120, FWD: 90 }));
   const { players } = await (await actingAs(league.t, ANN)).query(api.draft.draftPlayers.figures, { leagueId: league.leagueId });
-  expect(players.find(({ code }) => code === SAKA.code)?.lastSeasonPoints).toBe(120);
+  expect(players.find(({ playerId }) => playerId === SAKA.playerId)?.lastSeasonPoints).toBe(120);
 });
 
 test("S22.19 the Squad tab shows his season points at his line, as the list does", async () => {
   const squad = await (await actingAs(league.t, ANN)).query(api.squads.teamSquad.ofMyTeam, { leagueId: league.leagueId, hour: clockHourOf(KICKOFF) });
-  expect(squad.players.find(({ code }) => code === SAKA.code)?.seasonPoints).toBe(SAKA_AT_AM);
+  expect(squad.players.find(({ playerId }) => playerId === SAKA.playerId)?.seasonPoints).toBe(SAKA_AT_AM);
 });

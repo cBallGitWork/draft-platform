@@ -85,13 +85,13 @@ async function scoredBy(league: ScoresLeague, teamId: Id<"teams">, men: readonly
     const positionsOf = await positionsNow(ctx, league.leagueId);
     const { of } = await scoredMatches(ctx, held, teamId);
     const each = [];
-    for (const code of men) {
-      const matches = (await of({ code, positions: await positionsOf(code) })).filter((match) => match.gameweek === GAMEWEEK);
-      each.push({ code, matches: matches.map(({ fixture, points, provisional }) => ({ fixtureId: fixture.code, points, provisional })) });
+    for (const playerId of men) {
+      const matches = (await of({ playerId, positions: await positionsOf(playerId) })).filter((match) => match.gameweek === GAMEWEEK);
+      each.push({ playerId, matches: matches.map(({ fixture, points, provisional }) => ({ fixtureId: fixture.fixtureId, points, provisional })) });
     }
     return each;
   });
-  return new Map(rows.map(({ code, matches }) => [code, matches]));
+  return new Map(rows.map(({ playerId, matches }) => [playerId, matches]));
 }
 
 async function annsGameweek(league: ScoresLeague, men: readonly number[]) {
@@ -115,7 +115,7 @@ async function expectCardsAddUpToTheTable(league: ScoresLeague, provisional: boo
   const lineup = lineupOf((await annsScoredGame(league, GAMEWEEK)).team);
   const onMatchup = new Map([...lineup.starters, ...lineup.bench].map((man) => [man.playerId, man.points]));
   for (const [playerId, matches] of cards) {
-    const row = squad.players.find((each) => each.code === playerId)!;
+    const row = squad.players.find((each) => each.playerId === playerId)!;
     // A man with no match priced is '—' here, 0 on the matchup.
     const priced = matches.some((match) => match.points.total !== null);
     expect(row.lastGameweekPoints, `player ${playerId}`).toBe(priced ? onMatchup.get(playerId) : null);
@@ -175,7 +175,7 @@ test("the league's override of a sub's points counts on his card as in the table
   await fullTimeRecords(league);
   await league.t.run(async (ctx) => {
     const fixture = (await ctx.db.query("fixtures").first())!;
-    await ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureId: fixture.code, playerId: ON_IN_HIS_OWN_AREA, points: OVERRIDDEN, reason: "The feed was wrong", by: ANN, at: LEAGUE_FULL_TIME_READ });
+    await ctx.db.insert("pointsOverrides", { leagueId: league.leagueId, gameweek: GAMEWEEK, fixtureId: fixture.fixtureId, playerId: ON_IN_HIS_OWN_AREA, points: OVERRIDDEN, reason: "The feed was wrong", by: ANN, at: LEAGUE_FULL_TIME_READ });
   });
   const cards = await expectCardsAddUpToTheTable(league, true);
   expect(cards.get(ON_IN_HIS_OWN_AREA)![0].points).toMatchObject({ scoredAs: "slot", total: OVERRIDDEN });
@@ -213,8 +213,8 @@ async function doubleGameweek(rule: DoubleGameweekRule, second: (first: Record<s
   await league.t.run(async (ctx) => {
     const held = (await ctx.db.get("leagueRules", rulesId))!;
     await ctx.db.patch("leagueRules", rulesId, { rules: { ...held.rules!, doubleGameweek: rule } });
-    await ctx.db.insert("clubs", { code: SECOND_OPPONENT, name: "Arsenal", shortName: "ARS" });
-    await ctx.db.insert("fixtures", { code: SECOND_MATCH, gameweek: GAMEWEEK, homeClubId: HULL, awayClubId: SECOND_OPPONENT, kickoff: LEAGUE_KICKOFF + HOUR_MS });
+    await ctx.db.insert("clubs", { clubId: SECOND_OPPONENT, name: "Arsenal", shortName: "ARS" });
+    await ctx.db.insert("fixtures", { fixtureId: SECOND_MATCH, gameweek: GAMEWEEK, homeClubId: HULL, awayClubId: SECOND_OPPONENT, kickoff: LEAGUE_KICKOFF + HOUR_MS });
   });
   await fullTimeRecords(league, records);
   await league.t.mutation(internal.stats.matchStats.upsertMatch, {
@@ -231,7 +231,7 @@ async function doubleGameweek(rule: DoubleGameweekRule, second: (first: Record<s
   // His season points priced afresh, as the queued refresh does (seasonPointsQueue.ts).
   await league.t.mutation(internal.stats.seasonPoints.refresh, { playerIds: [HULL_SCORER] });
   const { squad } = await annsGameweek(league, [HULL_SCORER]);
-  const { seasonPoints, lastGameweekPoints } = squad.players.find((each) => each.code === HULL_SCORER)!;
+  const { seasonPoints, lastGameweekPoints } = squad.players.find((each) => each.playerId === HULL_SCORER)!;
   return { first: shown(HULL_EVERTON), second: shown(SECOND_MATCH), squad: { seasonPoints, lastGameweekPoints } };
 }
 

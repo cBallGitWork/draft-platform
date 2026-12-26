@@ -27,7 +27,7 @@ const ROLE_GOAL = 2;
 async function annsSquad(league: ScoresLeague) {
   const ann = await actingAs(league.t, ANN);
   const squad = await teamSquadOf(ann, league.leagueId, LEAGUE_FULL_TIME_READ);
-  return (code: number) => squad.players.find((each) => each.code === code)!;
+  return (code: number) => squad.players.find((each) => each.playerId === code)!;
 }
 
 async function annsLeague() {

@@ -6,7 +6,7 @@ import { adminEmail } from "../signIn/allowedEmails";
 import { isEmailAddress, normaliseEmail } from "../signIn/emailAddress";
 import { FEWEST_TEAMS, LEAGUE_NAME_MAX, MOST_TEAMS, TEAM_COLOURS_MOST, TEAM_NAME_MAX } from "../leagues/leagueLimits";
 import { leagueOpens } from "../leagues/leagueOpens";
-import { playerByCode } from "../football/clubs/players";
+import { playerById } from "../football/clubs/players";
 import { refuse } from "./refuse";
 
 // Who may do what in a league (spec/13, Who runs it), checked on the server for every change.
@@ -59,7 +59,7 @@ export { refuse };
  *  player: here a missing one is a request gone wrong, not data. It lives here, not in players.ts,
  *  because the browser reads players.ts's words and must not load this file's server code. */
 export async function playerOrRefuse(ctx: QueryCtx, code: number): Promise<Doc<"players">> {
-  return (await playerByCode(ctx, code)) ?? refuse(refusals.noPlayer);
+  return (await playerById(ctx, code)) ?? refuse(refusals.noPlayer);
 }
 
 /** A typed email, as every email is stored (`normaliseEmail`), or a refusal when it is no address

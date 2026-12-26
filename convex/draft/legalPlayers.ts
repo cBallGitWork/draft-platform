@@ -13,7 +13,7 @@ import { areasShort } from "../squads/areaMinimums";
 // leave the teams, counted together, unable to meet them from who is left is greyed out, unless
 // every pick would (Craig, 22 Dec 2026: "Stop Ann taking him"; S04.35). Pure: no I/O.
 
-/** A player in a squad, or one who might be picked: his club's season-stable code and the areas
+/** A player in a squad, or one who might be picked: his club's id and the areas
  *  he plays (../lineup/pitch.ts's `areasOf`). */
 export interface DraftPlayer {
   clubId: number;

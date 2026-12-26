@@ -45,7 +45,7 @@ import { shortlisted } from "../../support/src/shortlist.harness";
 import { league } from "../../support/src/shell.harness";
 
 /** Rice has played 540 minutes and has 42 points. */
-const WITH_FIGURES = { ...HELD, players: HELD.players!.map((player) => (player.code === RICE.code ? { ...player, seasonPoints: 42, figures: { ...NO_FIGURES, minutes: 540 } } : player)) };
+const WITH_FIGURES = { ...HELD, players: HELD.players!.map((player) => (player.playerId === RICE.playerId ? { ...player, seasonPoints: 42, figures: { ...NO_FIGURES, minutes: 540 } } : player)) };
 const panelOf = (name: string) => screen.getByRole("region", { name: new RegExp(`^${name}`) });
 const factIn = (panel: HTMLElement, label: string) => within(panel).getByText(label).nextElementSibling!;
 
@@ -76,33 +76,33 @@ describe("selecting a player", () => {
   });
 
   it("offers the player card's pickup and shortlist, and asks the server for each", async () => {
-    const app = openScouting({ ...WITH_FIGURES, actions: new Map([[RICE.code, { kind: "pickUp", squad: [], full: false }]]) });
+    const app = openScouting({ ...WITH_FIGURES, actions: new Map([[RICE.playerId, { kind: "pickUp", squad: [], full: false }]]) });
     await userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel("Rice", "CDM") }));
     const panel = panelOf("DM");
     await userEvent.click(within(panel).getByRole("button", { name: pickUpWords }));
-    expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.code, null);
+    expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledWith(league.leagueId, RICE.playerId, null);
     await userEvent.click(within(panel).getByRole("button", { name: addToShortlistWords }));
-    expect(app.scouting.shortlistChanges.add).toHaveBeenCalledWith(league.leagueId, RICE.code);
+    expect(app.scouting.shortlistChanges.add).toHaveBeenCalledWith(league.leagueId, RICE.playerId);
   });
 
   it("offers a scout on him, and shows the role he suits best once his stars show", async () => {
-    const app = openScouting({ ...WITH_FIGURES, scouts: { stars: new Map([[RICE.code, [{ area: "midfield", role: "ballWinner", stars: 2 }, { area: "midfield", role: "boxToBox", stars: 4 }]]]) } });
+    const app = openScouting({ ...WITH_FIGURES, scouts: { stars: new Map([[RICE.playerId, [{ area: "midfield", role: "ballWinner", stars: 2 }, { area: "midfield", role: "boxToBox", stars: 4 }]]]) } });
     await userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel("Rice", "CDM") }));
     const panel = panelOf("DM");
     expect(factIn(panel, columns.roleFit.long).textContent).toContain(roleName("boxToBox"));
     await userEvent.click(within(panel).getByRole("button", { name: new RegExp(`^${sendScoutWords}`) }));
-    expect(app.scouting.sendScout).toHaveBeenCalledWith(league.leagueId, RICE.code);
+    expect(app.scouting.sendScout).toHaveBeenCalledWith(league.leagueId, RICE.playerId);
   });
 
   it("links to his card, and ✕ closes the panel", async () => {
     const app = openScouting();
     await userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel("Rice", "CDM") }));
     const card = within(panelOf("DM")).getByRole("link", { name: playerCardLinkWords });
-    expect(card.getAttribute("href")).toBe(playerCardPath(league.leagueId, RICE.code));
+    expect(card.getAttribute("href")).toBe(playerCardPath(league.leagueId, RICE.playerId));
 
     await userEvent.click(within(panelOf("DM")).getByRole("button", { name: closePanelLabel }));
     expect(screen.queryByRole("region", { name: /^DM/ })).toBeNull();
-    expect(app.path()).not.toBe(playerCardPath(league.leagueId, RICE.code));
+    expect(app.path()).not.toBe(playerCardPath(league.leagueId, RICE.playerId));
   });
 
   it("UI-165 (spec/12 The frame: keyboard): Escape closes the panel, as ✕ does", async () => {
@@ -116,11 +116,11 @@ describe("selecting a player", () => {
   it("a pickup that takes him out of the free agents still shows on his panel, with the period's minutes (#1551)", async () => {
     const app = openScouting(WITH_FIGURES);
     await userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel("Rice", "CDM") }));
-    expect(lastAsk(app)[5]).toBe(RICE.code);
+    expect(lastAsk(app)[5]).toBe(RICE.playerId);
     expect(within(panelOf("DM")).getByText(freeAgentWords)).toBeTruthy();
 
     // The server now has Rice on Saka Potatoes, with 90 minutes over the last 4: the free agents list drops him.
-    const pickedUp = WITH_FIGURES.players!.map((player) => (player.code === RICE.code ? { ...player, ownerTeamName: "Saka Potatoes", figures: { ...NO_FIGURES, minutes: 90 } } : player));
+    const pickedUp = WITH_FIGURES.players!.map((player) => (player.playerId === RICE.playerId ? { ...player, ownerTeamName: "Saka Potatoes", figures: { ...NO_FIGURES, minutes: 90 } } : player));
     app.scouting.usePlayersList.mockImplementation(fakeScouting({ ...WITH_FIGURES, players: pickedUp }).usePlayersList);
     await userEvent.selectOptions(screen.getByRole("combobox", { name: periodLabel }), periodWords.last4);
     expect(screen.queryByRole("button", { name: selectPlayerLabel("Rice", "CDM") })).toBeNull();
@@ -134,20 +134,20 @@ describe("selecting a player", () => {
     const app = await openOnAll(WITH_FIGURES);
     await userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel("Rice", "CDM") }));
     // Rice leaves the Premier League: the server keeps nobody and the list drops him.
-    const gone = fakeScouting({ ...WITH_FIGURES, players: WITH_FIGURES.players!.filter(({ code }) => code !== RICE.code) }).usePlayersList;
+    const gone = fakeScouting({ ...WITH_FIGURES, players: WITH_FIGURES.players!.filter(({ playerId }) => playerId !== RICE.playerId) }).usePlayersList;
     app.scouting.usePlayersList.mockImplementation(gone);
     await userEvent.selectOptions(screen.getByRole("combobox", { name: periodLabel }), periodWords.last4);
     expect(screen.queryByRole("region", { name: /^DM/ })).toBeNull();
 
     // Saka's list is still loading, so the last one, kept null for Rice, stays up.
-    app.scouting.usePlayersList.mockImplementation((...args) => (args[5] === SAKA.code ? undefined : gone(...args)));
+    app.scouting.usePlayersList.mockImplementation((...args) => (args[5] === SAKA.playerId ? undefined : gone(...args)));
     await userEvent.click(screen.getByRole("button", { name: selectPlayerLabel("Saka", "W") }));
     expect(panelOf("W")).toBeTruthy();
   });
 
   it("Compare with your player stays as the minute turns and his answer reloads (#1777)", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const app = await openOnAll({ ...HELD, yours: { player: { position: "CM", code: SAKA.code, name: "Saka" }, squadFull: false } });
+    const app = await openOnAll({ ...HELD, yours: { player: { position: "CM", playerId: SAKA.playerId, name: "Saka" }, squadFull: false } });
     await userEvent.click(rowOf("Rice"));
     turnTheMinute(app);
     expect(screen.getByRole("button", { name: compareWithYourWords("CM", "Saka") })).toBeTruthy();
@@ -157,16 +157,16 @@ describe("selecting a player", () => {
     const app = openScouting();
     await screen.findByRole("table");
     await userEvent.click(within(rowOf("Rice")).getByRole("link", { name: "Rice" }));
-    expect(app.path()).toBe(playerCardPath(league.leagueId, RICE.code));
+    expect(app.path()).toBe(playerCardPath(league.leagueId, RICE.playerId));
   });
 });
 
 describe("his figures per 90", () => {
   // Palmer (CAM) and Saka (W) are both attacking mids with 900 minutes; Palmer has scored twice as often.
   const TOTALS: Record<number, Stats> = {
-    [PALMER.code]: { minutes: 900, goals_scored: 10, total_att_assist: 9 },
-    [SAKA.code]: { minutes: 900, goals_scored: 5, total_att_assist: 18 },
-    [RICE.code]: { minutes: 180, goals_scored: 1 },
+    [PALMER.playerId]: { minutes: 900, goals_scored: 10, total_att_assist: 9 },
+    [SAKA.playerId]: { minutes: 900, goals_scored: 5, total_att_assist: 18 },
+    [RICE.playerId]: { minutes: 180, goals_scored: 1 },
   };
   const rowIn = (panel: HTMLElement, name: string) => within(panel).getByRole("rowheader", { name }).closest("tr")!;
 
@@ -206,7 +206,7 @@ describe("his figures per 90", () => {
     const app = await openOnAll({ ...HELD, totals: TOTALS });
     await userEvent.selectOptions(screen.getByRole("combobox", { name: statLabel }), "Saves");
     await userEvent.click(rowOf("Palmer"));
-    expect(app.scouting.usePer90.mock.lastCall).toEqual([league.leagueId, PALMER.code, "saves", "season"]);
+    expect(app.scouting.usePer90.mock.lastCall).toEqual([league.leagueId, PALMER.playerId, "saves", "season"]);
     expect(within(panelOf("AM")).getByRole("rowheader", { name: categoryName("saves") })).toBeTruthy();
   });
 });
@@ -214,12 +214,12 @@ describe("his figures per 90", () => {
 describe("a pending claim on him", () => {
   const WED = Date.parse("2026-11-11T18:00:00Z");
   const THU = WED + 24 * 60 * 60 * 1000;
-  const claimOn = (id: string, { code, name, positions, club }: ListedPlayer, at: number, yours = true): PendingClaim => ({
+  const claimOn = (id: string, { playerId, name, positions, club }: ListedPlayer, at: number, yours = true): PendingClaim => ({
     claimId: id as Id<"waiverClaims">,
     teamId: id as unknown as Id<"teams">,
     teamName: yours ? "Kroos Control" : "Saka Potatoes",
     yours,
-    claim: { playerId: code, playerName: name, positions, club, recentPoints: null },
+    claim: { playerId, playerName: name, positions, club, recentPoints: null },
     drop: null,
     run: { at, skippedIf: null },
   });
@@ -239,7 +239,7 @@ describe("a pending claim on him", () => {
   it("S08.32: a bid he has in is said once, with Withdraw beside his other buttons", async () => {
     const bids = [{ claimId: "c1" as Id<"waiverClaims">, dropName: null }];
     const action: CardAction = { kind: "claim", firstRun: { at: WED, skippedIf: null }, squad: [], full: false, closed: false, order: "reverseStandings", wonBid: false, bids };
-    await openOnAll({ ...HELD, claims: [claimOn("c1", RICE, WED)], actions: new Map([[RICE.code, action]]) });
+    await openOnAll({ ...HELD, claims: [claimOn("c1", RICE, WED)], actions: new Map([[RICE.playerId, action]]) });
     await userEvent.click(rowOf("Rice"));
     const panel = within(panelOf("DM"));
     expect(panel.getByRole("link", { name: yourClaimWords(1, { at: WED, skippedIf: null }) })).toBeTruthy();
@@ -256,7 +256,7 @@ describe("a pending claim on him", () => {
 
 describe("the shortlist in the list", () => {
   it("a shortlisted player is starred after his name, and in his panel", async () => {
-    await openOnAll({ ...HELD, shortlist: { players: [shortlisted(PALMER.code, "Palmer")] } });
+    await openOnAll({ ...HELD, shortlist: { players: [shortlisted(PALMER.playerId, "Palmer")] } });
     expect(within(rowOf("Palmer")).getByRole("img", { name: shortlistedLabel })).toBeTruthy();
     expect(within(rowOf("Rice")).queryByRole("img", { name: shortlistedLabel })).toBeNull();
     await userEvent.click(rowOf("Palmer"));

@@ -15,7 +15,7 @@ type Listed = DraftLists["queue"][number];
 type StartingListed = Listed & { ownPosition: Position };
 
 const listed = (code: number, name: string, fullName: string, playerClub: Listed["club"], position: Position): StartingListed => ({
-  code,
+  playerId: code,
   name,
   fullName,
   club: playerClub,
@@ -56,9 +56,9 @@ const changed = () => {
  *  the server keeps it), taking them off the other; one already on it keeps his place. Returns how
  *  many went in. */
 export function listInPreview(players: readonly Listed[], list: DraftList = "queue"): number {
-  const adding = players.filter((player) => !lists[list].some((each) => each.code === player.code));
-  const codes = new Set(adding.map(({ code }) => code));
-  const notAdding = ({ code }: Listed) => !codes.has(code);
+  const adding = players.filter((player) => !lists[list].some((each) => each.playerId === player.playerId));
+  const codes = new Set(adding.map(({ playerId }) => playerId));
+  const notAdding = ({ playerId }: Listed) => !codes.has(playerId);
   lists =
     list === "queue"
       ? { queue: [...lists.queue, ...adding], doNotDraft: lists.doNotDraft.filter(notAdding) }
@@ -77,8 +77,8 @@ const setAutoPick = (on: boolean) => {
 };
 
 /** A Scouting player as the queue lists him. */
-export const listedFromScouting = ({ code, name, fullName, club: playerClub, ownerTeamName, positions }: ListedPlayer): Listed => ({
-  code,
+export const listedFromScouting = ({ playerId, name, fullName, club: playerClub, ownerTeamName, positions }: ListedPlayer): Listed => ({
+  playerId,
   name,
   fullName,
   club: playerClub,
@@ -108,16 +108,16 @@ export const addPreviewShortlist: DraftListChanges["addShortlist"] = async () =>
 
 const changes: DraftListChanges = {
   add: previewSaves(async (_leagueId: unknown, playerId: number, list: DraftList) => {
-    listInPreview([listedFromScouting(known.find(({ code }) => code === playerId)!)], list);
+    listInPreview([listedFromScouting(known.find(({ playerId: code }) => code === playerId)!)], list);
     return null;
   }),
   remove: previewSaves(async (_leagueId: unknown, playerId: number, list: DraftList) => {
-    lists = { ...lists, [list]: lists[list].filter(({ code }) => code !== playerId) };
+    lists = { ...lists, [list]: lists[list].filter(({ playerId: code }) => code !== playerId) };
     changed();
     return null;
   }),
   move: previewSaves(async (_leagueId: unknown, playerId: number, place: number) => {
-    const moving = lists.queue.find(({ code }) => code === playerId)!;
+    const moving = lists.queue.find(({ playerId: code }) => code === playerId)!;
     const rest = lists.queue.filter((each) => each !== moving);
     lists = { ...lists, queue: [...rest.slice(0, place - 1), moving, ...rest.slice(place - 1)] };
     changed();

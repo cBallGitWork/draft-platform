@@ -22,7 +22,7 @@ import { CENTRE_BACK, HOLDING, movedToFullBack, played, RIGHT_BACK, startsFrom, 
 import { elapse, pendingJobs } from "../../support/convex/test.harness";
 import { NEXT } from "../../support/convex/lineupSquad.harness";
 
-const BARNES = { code: 1, name: "Barnes", fullName: "Harvey Barnes", clubId: 4 };
+const BARNES = { playerId: 1, name: "Barnes", fullName: "Harvey Barnes", clubId: 4 };
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -31,7 +31,7 @@ beforeEach(async () => {
   ({ t, leagueId } = await freshLeague({ before: (t) => holdGameweeks(t, { next: NEXT }) }));
   annsTeam = await addManager(t, leagueId, ANN);
   await t.run(async (ctx) => {
-    await ctx.db.insert("clubs", { code: BARNES.clubId, name: "Newcastle", shortName: "NEW" });
+    await ctx.db.insert("clubs", { clubId: BARNES.clubId, name: "Newcastle", shortName: "NEW" });
     await ctx.db.insert("players", BARNES);
   });
 });
@@ -40,7 +40,7 @@ beforeEach(async () => {
 async function barnesOn(teamId: Id<"teams">, starts: Start[]) {
   await t.run(async (ctx) => {
     const team = (await ctx.db.get("teams", teamId))!;
-    await ctx.db.insert("squadPlayers", { leagueId: team.leagueId, teamId, playerId: BARNES.code });
+    await ctx.db.insert("squadPlayers", { leagueId: team.leagueId, teamId, playerId: BARNES.playerId });
   });
   await barnesPlays(starts);
 }
@@ -48,13 +48,13 @@ async function barnesOn(teamId: Id<"teams">, starts: Start[]) {
 /** Barnes, CB and FB approved, having started `starts`, unless he has a positions row already. */
 const barnesPlays = (starts: Start[]) =>
   t.run(async (ctx) => {
-    const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", BARNES.code)).unique();
-    if (row === null) await ctx.db.insert("playerPositions", { code: BARNES.code, starts, approved: ["CB", "FB"], set: [], removed: [] });
+    const row = await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", BARNES.playerId)).unique();
+    if (row === null) await ctx.db.insert("playerPositions", { playerId: BARNES.playerId, starts, approved: ["CB", "FB"], set: [], removed: [] });
   });
 
 const barnesStarted = (starts: Start[]) =>
   t.run(async (ctx) => {
-    const row = await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", BARNES.code)).unique();
+    const row = await ctx.db.query("playerPositions").withIndex("by_playerId", (q) => q.eq("playerId", BARNES.playerId)).unique();
     await ctx.db.patch("playerPositions", row!._id, { starts });
   });
 
@@ -130,7 +130,7 @@ describe("a run elsewhere", () => {
 
     await syncRecorded();
 
-    const lostName = lostPlayerName(BARNES.code);
+    const lostName = lostPlayerName(BARNES.playerId);
     expect(await lettersTo(ANN, lostName)).toEqual([{ ...flagged(3, NEXT, lostName), leagueId }]);
     expect(flagged(3, NEXT, lostName).subject).toBe("Player 1 may lose CB");
   });
@@ -229,7 +229,7 @@ describe("each league warned in a step of its own (#1545)", () => {
     await barnesOn(annsTeam, movedToFullBack(3));
     await t.run(async (ctx) => {
       for (let n = 0; n <= MOST_WARNINGS_A_TEAM; n++) {
-        await ctx.db.insert("positionWarnings", { teamId: annsTeam, playerId: BARNES.code + 1 + n, position: "ST", step: "flagged" });
+        await ctx.db.insert("positionWarnings", { teamId: annsTeam, playerId: BARNES.playerId + 1 + n, position: "ST", step: "flagged" });
       }
     });
 
@@ -264,9 +264,9 @@ describe("the admin removing a position by hand", () => {
     await barnesOn(annsTeam, played(...times(CENTRE_BACK, 5)));
     await t.run((ctx) => pickFirstLineupAgain(ctx, leagueId, annsTeam));
     const before = await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT));
-    expect(before.starters.map(({ playerId }) => playerId)).toContain(BARNES.code);
+    expect(before.starters.map(({ playerId }) => playerId)).toContain(BARNES.playerId);
 
-    await (await asAdmin(t)).mutation(api.positions.playerPositions.removePosition, { code: BARNES.code, position: "CB" });
+    await (await asAdmin(t)).mutation(api.positions.playerPositions.removePosition, { playerId: BARNES.playerId, position: "CB" });
     await elapse(t, 0);
 
     expect(await lettersTo(ANN)).toEqual([{ ...positionLetter({ step: "takenByAdmin", playerName: "Barnes", position: "CB", fromGameweek: NEXT }), leagueId }]);
@@ -276,7 +276,7 @@ describe("the admin removing a position by hand", () => {
   test("tells nobody in a league being deleted, which they can't see", async () => {
     await barnesOn(annsTeam, played(...times(CENTRE_BACK, 5)));
     await deletes(t, COMMISSIONER, leagueId);
-    await (await asAdmin(t)).mutation(api.positions.playerPositions.removePosition, { code: BARNES.code, position: "CB" });
+    await (await asAdmin(t)).mutation(api.positions.playerPositions.removePosition, { playerId: BARNES.playerId, position: "CB" });
     await elapse(t, 0);
     expect(await lettersTo(ANN)).toEqual([]);
   });
@@ -284,7 +284,7 @@ describe("the admin removing a position by hand", () => {
   test("tells nobody when he didn't hold it", async () => {
     await barnesOn(annsTeam, played(...times(CENTRE_BACK, 5)));
 
-    await (await asAdmin(t)).mutation(api.positions.playerPositions.removePosition, { code: BARNES.code, position: "ST" });
+    await (await asAdmin(t)).mutation(api.positions.playerPositions.removePosition, { playerId: BARNES.playerId, position: "ST" });
     await elapse(t, 0);
 
     expect(await lettersTo(ANN)).toEqual([]);
@@ -302,7 +302,7 @@ describe("the admin approving a player", () => {
     const admin = await asAdmin(t);
     expect((await admin.query(api.positions.playerPositions.queue, {})).waiting.map(({ proposals }) => proposals.map((each) => each.position))).toEqual([["FB"]]);
 
-    await admin.mutation(api.positions.playerPositions.approvePlayer, { code: BARNES.code });
+    await admin.mutation(api.positions.playerPositions.approvePlayer, { playerId: BARNES.playerId });
     await elapse(t, 0);
 
     expect(await lettersTo(ANN)).toEqual([]);
@@ -314,7 +314,7 @@ describe("a player joining a team (#1615; Craig, 11 Nov 2026: no letter for what
   test("tells his new manager nothing of a position he had already lost", async () => {
     await barnesPlays(movedToFullBack(6));
 
-    await (await asAdmin(t)).mutation(api.squads.squads.assign, { leagueId, playerId: BARNES.code, teamId: annsTeam });
+    await (await asAdmin(t)).mutation(api.squads.squads.assign, { leagueId, playerId: BARNES.playerId, teamId: annsTeam });
     await syncRecorded();
 
     expect(await lettersTo(ANN)).toEqual([]);
@@ -325,7 +325,7 @@ describe("a player joining a team (#1615; Craig, 11 Nov 2026: no letter for what
     await barnesOn(annsTeam, movedToFullBack(3));
     await syncRecorded();
 
-    await (await asAdmin(t)).mutation(api.squads.squads.move, { leagueId, playerId: BARNES.code, teamId: bobsTeam });
+    await (await asAdmin(t)).mutation(api.squads.squads.move, { leagueId, playerId: BARNES.playerId, teamId: bobsTeam });
     await syncRecorded();
 
     expect(await lettersTo(BOB)).toEqual([]);
@@ -333,7 +333,7 @@ describe("a player joining a team (#1615; Craig, 11 Nov 2026: no letter for what
 
   test("tells his new manager of a step that comes after he joined", async () => {
     await barnesPlays(movedToFullBack(3));
-    await (await asAdmin(t)).mutation(api.squads.squads.assign, { leagueId, playerId: BARNES.code, teamId: annsTeam });
+    await (await asAdmin(t)).mutation(api.squads.squads.assign, { leagueId, playerId: BARNES.playerId, teamId: annsTeam });
     await syncRecorded();
     expect(await lettersTo(ANN)).toEqual([]);
 
@@ -387,7 +387,7 @@ describe("S22.6 a classic league's lines", () => {
     await barnesOn(annsTeam, played(...times(CENTRE_BACK, 5)));
     await barnesOn(bobsTeam, played(...times(CENTRE_BACK, 5)));
 
-    await (await asAdmin(t)).mutation(api.positions.playerPositions.removePosition, { code: BARNES.code, position: "CB" });
+    await (await asAdmin(t)).mutation(api.positions.playerPositions.removePosition, { playerId: BARNES.playerId, position: "CB" });
     await elapse(t, 0);
 
     expect(await barnesLettersTo(BOB)).toEqual([]);
@@ -409,14 +409,14 @@ describe("S22.6 a classic league's lines", () => {
   test("S22.7 the admin's line stands over his starts, so no run warns of a move, and clearing it hands him back to them", async () => {
     const admin = await asAdmin(t);
     await barnesOn(bobsTeam, fromDefence(3));
-    await admin.mutation(api.positions.playerLines.setLine, { code: BARNES.code, line: "FWD" });
+    await admin.mutation(api.positions.playerLines.setLine, { playerId: BARNES.playerId, line: "FWD" });
     await elapse(t, 0);
     const how = { thresholds: FIRST_THRESHOLDS, judgedBefore: null, approveMode: "proposals" } as const;
-    expect(await t.run((ctx) => lineNow(ctx, BARNES.code, how))).toMatchObject({ line: "FWD", source: "admin" });
+    expect(await t.run((ctx) => lineNow(ctx, BARNES.playerId, how))).toMatchObject({ line: "FWD", source: "admin" });
     await syncRecorded();
     expect(await barnesLettersTo(BOB)).toEqual([]);
 
-    await admin.mutation(api.positions.playerLines.setLine, { code: BARNES.code, line: null });
+    await admin.mutation(api.positions.playerLines.setLine, { playerId: BARNES.playerId, line: null });
     await elapse(t, 0);
 
     expect(await barnesLettersTo(BOB)).toEqual(["Barnes may move to CM"]);

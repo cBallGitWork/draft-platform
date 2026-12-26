@@ -117,13 +117,13 @@ export function PlayersTable({
         <tbody>
           {players.map((player) => (
             <tr
-              key={player.code}
-              aria-current={selected === player.code || undefined}
+              key={player.playerId}
+              aria-current={selected === player.playerId || undefined}
               onClick={() => select(player)}
               className="cursor-pointer border-t border-panel-rule aria-current:bg-row-lit aria-current:shadow-current-edge lg:h-row"
             >
               {shown.map((column) => (
-                <PlayerCell key={column} column={column} sorted={column === sort.by} player={player} noPointsWords={noPointsWords} leagueId={leagueId} beside={beside} shortlisted={shortlisted.has(player.code)} minute={minute} />
+                <PlayerCell key={column} column={column} sorted={column === sort.by} player={player} noPointsWords={noPointsWords} leagueId={leagueId} beside={beside} shortlisted={shortlisted.has(player.playerId)} minute={minute} />
               ))}
             </tr>
           ))}
@@ -178,17 +178,17 @@ function PlayerCell({
       return (
         <th scope="row" title={player.fullName} className={`${className} font-normal`}>
           <span className="flex items-center gap-2">
-            <Link to={playerCardPath(leagueId, player.code)} onClick={(event) => event.stopPropagation()} className="inline-flex min-h-tap min-w-tap items-center font-semibold text-lead lg:min-h-0 lg:min-w-0">
+            <Link to={playerCardPath(leagueId, player.playerId)} onClick={(event) => event.stopPropagation()} className="inline-flex min-h-tap min-w-tap items-center font-semibold text-lead lg:min-h-0 lg:min-w-0">
               {player.name}
             </Link>
-            <StatusChip flag={beside.flags.get(player.code)} className="size-3 shrink-0" />
+            <StatusChip flag={beside.flags.get(player.playerId)} className="size-3 shrink-0" />
             {shortlisted && <ShortlistStar label={shortlistedLabel} />}
             <ClubTag club={player.club} className="text-soft" />
           </span>
         </th>
       );
     case "nextMatches": {
-      const matches = beside.nextFixtures?.get(player.club.code);
+      const matches = beside.nextFixtures?.get(player.club.clubId);
       return <td className={className}>{matches !== undefined && <div className="w-next-matches"><NextMatches matches={matches} /></div>}</td>;
     }
     case "owner":

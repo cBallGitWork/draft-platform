@@ -17,7 +17,7 @@ import { holdPlayers, holdSquad, NEXT, SQUAD_CLUB, STARTERS } from "../../suppor
 /** The free agent the scout is sent to watch. */
 const SCOUTED = 999;
 /** The other club in holdGameweeks' matches. */
-const OPPONENT = { code: 2, name: "Chelsea", shortName: "CHE" };
+const OPPONENT = { clubId: 2, name: "Chelsea", shortName: "CHE" };
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;

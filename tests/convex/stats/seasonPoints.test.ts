@@ -44,57 +44,57 @@ beforeEach(async () => {
 
 const cardTotal = (playerId: number) => cardTotalOf(league, playerId);
 
-const overrides = (playerId: number, { code: fixtureId, gameweek }: { code: number; gameweek: number | null }, points: number, leagueId = league.leagueId) =>
+const overrides = (playerId: number, { fixtureId: fixtureId, gameweek }: { fixtureId: number; gameweek: number | null }, points: number, leagueId = league.leagueId) =>
   league.t.run(async (ctx) => {
     await ctx.db.insert("pointsOverrides", { leagueId, gameweek: gameweek!, fixtureId, playerId, points, reason: "The feed was wrong", by: COMMISSIONER, at: KICKOFF });
   });
 
-const sakaPoints = async () => (await pointsListed(league)).get(SAKA.code);
+const sakaPoints = async () => (await pointsListed(league)).get(SAKA.playerId);
 
 describe("what a player's season points are", () => {
   beforeEach(() => refresh(league));
 
   test("his card's matches this season added up: not last season's, not one whose record isn't whole", async () => {
     expect(await sakaPoints()).toBe(inTenths(at(SAKA_GW1, "W") + at(SAKA_GW2, "W")));
-    expect(await sakaPoints()).toBe(await cardTotal(SAKA.code));
+    expect(await sakaPoints()).toBe(await cardTotal(SAKA.playerId));
   });
 
   test("a player with more than one position is priced at his main one, where his card opens", async () => {
     expect(at(RICE_GW1, "CB")).not.toBe(at(RICE_GW1, "CM"));
-    expect((await pointsListed(league)).get(RICE.code)).toBe(at(RICE_GW1, "CB"));
-    expect((await pointsListed(league)).get(RICE.code)).toBe(await cardTotal(RICE.code));
+    expect((await pointsListed(league)).get(RICE.playerId)).toBe(at(RICE_GW1, "CB"));
+    expect((await pointsListed(league)).get(RICE.playerId)).toBe(await cardTotal(RICE.playerId));
   });
 
   test("a free agent's show as an owned player's do", async () => {
-    expect((await pointsListed(league)).get(PALMER.code)).toBe(at(PALMER_GW1, "CAM"));
+    expect((await pointsListed(league)).get(PALMER.playerId)).toBe(at(PALMER_GW1, "CAM"));
   });
 
   test("the league's override takes the match's place; another league's doesn't count", async () => {
     const OVERRIDDEN = 20;
     const otherLeague: Id<"leagues"> = await adminCreatesLeague(league.t);
-    await overrides(SAKA.code, GW1, OVERRIDDEN);
-    await overrides(SAKA.code, GW2, 0, otherLeague);
+    await overrides(SAKA.playerId, GW1, OVERRIDDEN);
+    await overrides(SAKA.playerId, GW2, 0, otherLeague);
 
     expect(await sakaPoints()).toBe(inTenths(OVERRIDDEN + at(SAKA_GW2, "W")));
-    expect(await sakaPoints()).toBe(await cardTotal(SAKA.code));
+    expect(await sakaPoints()).toBe(await cardTotal(SAKA.playerId));
   });
 
   test("an override of last season's match changes nothing", async () => {
-    await overrides(SAKA.code, LAST_SEASON, 99);
+    await overrides(SAKA.playerId, LAST_SEASON, 99);
     expect(await sakaPoints()).toBe(inTenths(at(SAKA_GW1, "W") + at(SAKA_GW2, "W")));
   });
 
   test("the list sorts by them, most first", async () => {
-    const order = (await list(league, { by: "points", descending: true })).players.map((player) => player.code);
+    const order = (await list(league, { by: "points", descending: true })).players.map((player) => player.playerId);
     const expected = [...(await pointsListed(league)).entries()].toSorted(([, one], [, other]) => other! - one!).map(([code]) => code);
     expect(order).toEqual(expected);
   });
 
   test("the two compared show the same figures as the list", async () => {
     const { t, leagueId } = league;
-    const compared = await (await actingAs(t, ANN)).query(api.scouting.compare.players, { leagueId, codes: [SAKA.code, RICE.code], stat: null });
+    const compared = await (await actingAs(t, ANN)).query(api.scouting.compare.players, { leagueId, codes: [SAKA.playerId, RICE.playerId], stat: null });
     const listed = await pointsListed(league);
-    expect(compared.map((player) => player.seasonPoints)).toEqual([listed.get(SAKA.code), listed.get(RICE.code)]);
+    expect(compared.map((player) => player.seasonPoints)).toEqual([listed.get(SAKA.playerId), listed.get(RICE.playerId)]);
   });
 
   test("before the new season's first match is priced, the season just played is shown as last season's (#956, S20.40)", async () => {
@@ -118,7 +118,7 @@ test("each match is priced under the site's set in force in its gameweek: a patc
 
   expect(at(SAKA_GW2, "W", GOALS_AT_9)).not.toBe(at(SAKA_GW2, "W"));
   expect(await sakaPoints()).toBe(inTenths(at(SAKA_GW1, "W") + at(SAKA_GW2, "W", GOALS_AT_9)));
-  expect(await sakaPoints()).toBe(await cardTotal(SAKA.code));
+  expect(await sakaPoints()).toBe(await cardTotal(SAKA.playerId));
 });
 
 test("rebuild sets every player's row afresh, however wrong, paging through, and again changes nothing", async () => {
@@ -126,7 +126,7 @@ test("rebuild sets every player's row afresh, however wrong, paging through, and
   await t.run(async (ctx) => {
     // More than a page of players with nothing priced, so the rebuild runs on to the next page.
     for (let count = 0; count < PLAYERS_PAGE; count += 1) {
-      await ctx.db.insert("players", { code: 60_000 + count, name: `P${count}`, fullName: `Player ${count}`, clubId: CHELSEA.code });
+      await ctx.db.insert("players", { playerId: 60_000 + count, name: `P${count}`, fullName: `Player ${count}`, clubId: CHELSEA.clubId });
     }
   });
   await refresh(league);

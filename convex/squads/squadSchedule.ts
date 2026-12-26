@@ -27,7 +27,7 @@ export type ScheduledMatch = Infer<typeof scheduledMatch>;
 
 /** The gameweeks shown through an hour, the next six the league plays from the one being set at
  *  each of `saves` (saveGameweek.ts's `saveGameweeksInHour`), each start's one more, and each of
- *  these clubs' matches in them by club code, kickoff order, those with no kickoff time last;
+ *  these clubs' matches in them by club id, kickoff order, those with no kickoff time last;
  *  teamSquadAt.ts keeps a minute's six. No gameweeks once the season is over or while the league
  *  has no rules to date a deadline by. */
 export async function squadSchedule(

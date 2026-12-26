@@ -41,8 +41,8 @@ const h1 = (page: Page, name: string) => page.getByRole("heading", { level: 1, n
  *  team page's preview names its squad from Tactics' preview, which numbers its players apart from
  *  the card's, so the name on that link is another's. */
 async function opensSakasCard(page: Page) {
-  await page.getByRole("main").locator(`a[href="${playerCardPath(L1, SAKA.code)}"]`).click();
-  await expect(page).toHaveURL((url) => url.pathname === playerCardPath(L1, SAKA.code));
+  await page.getByRole("main").locator(`a[href="${playerCardPath(L1, SAKA.playerId)}"]`).click();
+  await expect(page).toHaveURL((url) => url.pathname === playerCardPath(L1, SAKA.playerId));
   await expect(h1(page, SAKA.fullName)).toBeVisible();
 }
 const sakasTeam = otherTeamPath(L1, previewIdOf(SAKA.ownerTeamName!));
@@ -107,12 +107,12 @@ test.describe("links and routes, on the dev server's preview", { tag: "@dev" }, 
     await page.getByText(availabilityWords.all, { exact: true }).click();
     await page.getByLabel(nameLabel).fill(SAKA.name);
     await page.getByRole("link", { name: SAKA.name, exact: true }).click();
-    await expect(page).toHaveURL((url) => url.pathname === playerCardPath(L1, SAKA.code));
+    await expect(page).toHaveURL((url) => url.pathname === playerCardPath(L1, SAKA.playerId));
     await expect(h1(page, SAKA.fullName)).toBeVisible();
   });
 
   test("UI-099 (flow.md:129-130): a manager on Saka's card clicks his owner's name, then a player's name on that team", async ({ page }) => {
-    await page.goto(previewUrl(playerCardPath(L1, SAKA.code), "manager"));
+    await page.goto(previewUrl(playerCardPath(L1, SAKA.playerId), "manager"));
     await page.getByRole("link", { name: SAKA.ownerTeamName!, exact: true }).click();
     await expect(page).toHaveURL(onSakasTeam);
     await opensSakasCard(page);
@@ -138,7 +138,7 @@ test.describe("links and routes, on the dev server's preview", { tag: "@dev" }, 
     await page.getByRole("button", { name: backWords, exact: true }).click();
     await expect(page).toHaveURL(onSakasTeam);
 
-    await page.goto(previewUrl(playerCardPath(L1, SAKA.code), "manager"));
+    await page.goto(previewUrl(playerCardPath(L1, SAKA.playerId), "manager"));
     await page.getByRole("button", { name: backWords, exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === SCOUTING_PATH);
   });

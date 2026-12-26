@@ -92,7 +92,7 @@ test("a player who changes clubs is updated in his own row, not added again", as
   const outcome = await syncWith(t, transfer);
 
   expect(outcome).toMatchObject({ ok: true, players: { received: RECORDED_COUNT.players, inserted: 0, updated: 1 } });
-  const sakas = (await held(t)).players.filter((player) => player.code === SAKA);
+  const sakas = (await held(t)).players.filter((player) => player.playerId === SAKA);
   expect(sakas).toHaveLength(1);
   expect(sakas[0].clubId).toBe(CLUB_ID.manCity);
 });
@@ -106,7 +106,7 @@ test("a player's new injury updates his row, out with its name and his expected 
   const outcome = await syncWith(t, injured);
 
   expect(outcome).toMatchObject({ ok: true, players: { inserted: 0, updated: 1 } });
-  expect((await held(t)).players.find((player) => player.code === SAKA)).toMatchObject({ availabilityReason: "Hamstring injury - Expected back 22 Nov", availability: "out" }); // one-home-ok: worked out from the feed, not the preview's
+  expect((await held(t)).players.find((player) => player.playerId === SAKA)).toMatchObject({ availabilityReason: "Hamstring injury - Expected back 22 Nov", availability: "out" }); // one-home-ok: worked out from the feed, not the preview's
 });
 
 test("a rescheduled match and its moved deadline are updated in their own rows", async () => {
@@ -125,7 +125,7 @@ test("a rescheduled match and its moved deadline are updated in their own rows",
     rounds: { received: RECORDED_COUNT.rounds, inserted: 0, updated: 1 },
   });
   const rows = await held(t);
-  expect(rows.fixtures.find(({ code }) => code === FIXTURE_ID.ipswichVForest)?.kickoff).toBe(newKickoff);
+  expect(rows.fixtures.find(({ fixtureId }) => fixtureId === FIXTURE_ID.ipswichVForest)?.kickoff).toBe(newKickoff);
   expect(rows.rounds.find(({ number }) => number === 8)?.deadline).toBe(newKickoff);
 });
 
@@ -155,7 +155,7 @@ test("a corrected name, a postponed match and a changed club are each updated on
     players: { inserted: 0, updated: 2 },
     fixtures: { inserted: 0, updated: 3 },
   });
-  expect((await held(t)).fixtures.find(({ code }) => code === postponed.id)?.kickoff).toBeNull();
+  expect((await held(t)).fixtures.find(({ fixtureId }) => fixtureId === postponed.id)?.kickoff).toBeNull();
 });
 
 test("a failed fetch is recorded and logged, and nothing is written", async () => {
@@ -188,7 +188,7 @@ test("more players than one batch holds are all written, each once", async () =>
   const outcome = await syncWith(t, crowded);
 
   expect(outcome).toMatchObject({ ok: true, players: { received: count, inserted: count, updated: 0 } });
-  const codes = (await held(t)).players.map((player) => player.code);
+  const codes = (await held(t)).players.map((player) => player.playerId);
   expect(new Set(codes).size).toBe(count);
   expect(codes).toHaveLength(count);
 });

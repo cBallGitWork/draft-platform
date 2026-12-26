@@ -31,7 +31,7 @@ export const cellClassesIn = ({ deskOnly, takesTheRest }: TableColumns, column: 
  *  empty column. */
 export const spanOnAPhone = ({ shown, deskOnly }: TableColumns) => shown.length - deskOnly.length;
 
-/** Each squad player's row on the Squad tab's read (convex/squads/teamSquad.ts), by his code: his
+/** Each squad player's row on the Squad tab's read (convex/squads/teamSquad.ts), by his id: his
  *  matches and points; undefined while it loads. */
 export type SeasonOf = ReadonlyMap<number, SquadRow> | undefined;
 /** His row on it: undefined while it loads, null where he has none (one the football sync doesn't

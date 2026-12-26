@@ -57,7 +57,7 @@ export function CardHead({ league, card, shown, seam }: { league: LeagueSummary;
             {card.positions.length === 0 ? <span className="text-muted">{noPositionWords}</span> : <PositionChips positions={card.positions} />}
           </span>
           <span className="flex items-center gap-1">
-            <ClubMark code={card.club.code} />
+            <ClubMark clubId={card.club.clubId} />
             <ClubLink club={card.club} leagueId={league.leagueId}>{card.club.name}</ClubLink>
           </span>
           <Owner leagueId={league.leagueId} card={card} seam={seam} />
@@ -85,7 +85,7 @@ function Portrait({ card }: { card: PlayerCard }) {
  *  rival never takes it for his owner's squad number (Craig, 12 Nov 2026, on #1496); a blank shirt
  *  while no number is held. */
 function ClubShirt({ card }: { card: PlayerCard }) {
-  const shirt = <Shirt number={card.clubNumber} clubId={card.club.code} goalkeeper={card.positions.includes("GK")} size="size-shirt-portrait" />;
+  const shirt = <Shirt number={card.clubNumber} clubId={card.club.clubId} goalkeeper={card.positions.includes("GK")} size="size-shirt-portrait" />;
   if (card.clubNumber === null) return shirt;
   const label = clubNumberLabel(card.clubNumber);
   return (
@@ -99,7 +99,7 @@ function ClubShirt({ card }: { card: PlayerCard }) {
  *  squad, read-only (#1027); "Released" with when the bids on him settle, or that they have
  *  closed (S08.39), while he is on waivers; a muted "Free agent" for one nobody owns; nothing while it loads. */
 function Owner({ leagueId, card, seam }: { leagueId: LeagueSummary["leagueId"]; card: PlayerCard; seam: PlayerCardSeam }) {
-  const released = seam.useReleased(leagueId, card.code);
+  const released = seam.useReleased(leagueId, card.playerId);
   const minute = useMinute();
   if (card.ownerTeamId !== null)
     return (
@@ -165,7 +165,7 @@ function Figures({ leagueId, card, shown, seam }: FiguresProps) {
 function Rank({ leagueId, card, shown, seam }: FiguresProps) {
   // A classic league prices him once, with no switch: he ranks at his one position there (spec/22).
   const position = card.mode.classic ? (card.positions.find(isLine) ?? null) : (card.pricedAt[shown] ?? null);
-  const rank = seam.usePositionRank(leagueId, card.code, position);
+  const rank = seam.usePositionRank(leagueId, card.playerId, position);
   return (
     <Figure label={rankLabel(position)}>
       {rank === undefined || rank.place === null ? (
@@ -192,14 +192,14 @@ function Figure({ label, children }: { label: string; children: ReactNode }) {
  *  trade, which opens New offer with his owner chosen and him asked for (Craig, 9 Nov 2026); a free
  *  agent's, Claim or Pick up in place of the trade; the manager's own, Drop alone. */
 function Actions({ league, card, seam }: { league: LeagueSummary; card: PlayerCard; seam: PlayerCardSeam }) {
-  const action = seam.useCardAction(league.leagueId, card.code);
+  const action = seam.useCardAction(league.leagueId, card.playerId);
   if (action?.kind === "drop") return <WaiverAction leagueId={league.leagueId} card={card} seam={seam} />;
   return (
     <>
-      <ShortlistAction leagueId={league.leagueId} playerId={card.code} gone={card.gone} seam={seam} />
-      <ScoutAction leagueId={league.leagueId} playerId={card.code} gone={card.gone} seam={seam} showsStars={card.mode.showsStars} />
+      <ShortlistAction leagueId={league.leagueId} playerId={card.playerId} gone={card.gone} seam={seam} />
+      <ScoutAction leagueId={league.leagueId} playerId={card.playerId} gone={card.gone} seam={seam} showsStars={card.mode.showsStars} />
       {card.ownerTeamId !== null ? (
-        <Link {...offerForLink(card.ownerTeamId, card.code)} className="secondary-action">
+        <Link {...offerForLink(card.ownerTeamId, card.playerId)} className="secondary-action">
           {offerTradeWords}
         </Link>
       ) : (

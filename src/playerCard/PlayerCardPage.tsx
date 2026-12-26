@@ -49,7 +49,7 @@ export function PlayerCardPage({ league, runs, playerId, match, seam }: { league
       </PageSection>
     );
   }
-  return <Card key={card.code} league={league} runs={runs} card={card} opensOn={match} seam={seam} />;
+  return <Card key={card.playerId} league={league} runs={runs} card={card} opensOn={match} seam={seam} />;
 }
 
 function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; runs: boolean; card: PlayerCard; opensOn: number | undefined; seam: PlayerCardSeam }) {
@@ -64,7 +64,7 @@ function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; ru
       <div className="grid items-start gap-2 lg:grid-cols-card">
         <div className="flex flex-col gap-2">
           <News card={card} />
-          {card.mode.showsStars && <Suits leagueId={league.leagueId} playerId={card.code} seam={seam} />}
+          {card.mode.showsStars && <Suits leagueId={league.leagueId} playerId={card.playerId} seam={seam} />}
         </div>
         <div className="flex min-w-0 flex-col gap-2">
           <Season card={card} pricedAt={pricedAt} selected={selected?.fixtureId ?? null} select={pick} />
@@ -73,12 +73,12 @@ function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; ru
         </div>
         <div className="flex flex-col gap-2">
           {selected !== undefined && (
-            <MatchBreakdown match={selected} shown={pricedAt.shown} clubId={card.club.code} leagueId={league.leagueId} playerId={card.code} seam={seam}>
+            <MatchBreakdown match={selected} shown={pricedAt.shown} clubId={card.club.clubId} leagueId={league.leagueId} playerId={card.playerId} seam={seam}>
               {/* Keyed on the match, so the form opens afresh on each match pressed (#1535). */}
               {runs && <OverridePoints key={selected.fixtureId} leagueId={league.leagueId} card={card} selected={selected.fixtureId} seam={seam} />}
             </MatchBreakdown>
           )}
-          <ScoutReport leagueId={league.leagueId} playerId={card.code} seam={seam} />
+          <ScoutReport leagueId={league.leagueId} playerId={card.playerId} seam={seam} />
         </div>
       </div>
     </div>
@@ -109,7 +109,7 @@ function NextFixtures({ card }: { card: PlayerCard }) {
       ) : (
         <ul className="flex gap-px p-3">
           {card.nextFixtures.map((fixture) => {
-            const opponent = opponentWords(fixture, card.club.code);
+            const opponent = opponentWords(fixture, card.club.clubId);
             const label = `${opponent ?? ""} ${difficultyNotRatedWords}`.trim();
             return (
               <li key={fixture.fixtureId} className="flex min-w-0 grow basis-0 flex-col gap-1">

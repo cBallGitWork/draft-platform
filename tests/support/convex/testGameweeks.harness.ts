@@ -24,7 +24,7 @@ export const HELD_GAMEWEEKS = 4;
 export const RECORDED_SEASON = TESTS_SEASON - 1;
 /** Few enough clubs to play a gameweek in a second or two. */
 export const WORLD_CLUBS = SEASON_CLUBS.slice(0, 6);
-const playersAt = (clubs: readonly Club[]) => SEASON_PLAYERS.filter(({ clubId }) => clubs.some(({ code }) => code === clubId));
+const playersAt = (clubs: readonly Club[]) => SEASON_PLAYERS.filter(({ clubId }) => clubs.some(({ clubId: code }) => code === clubId));
 export const WORLD_PLAYERS = playersAt(WORLD_CLUBS);
 /** The clubs a world plays, whose men are its players, and how many gameweeks it holds. */
 export interface HeldWorld {
@@ -50,7 +50,7 @@ function pairs(clubs: Club[], round: number): [Club, Club][] {
 const season = ({ clubs, gameweeks }: HeldWorld, codes: number, from: number, back: number): SeasonFixture[] =>
   Array.from({ length: gameweeks }, (_, index) => index + 1).flatMap((gameweek) =>
     pairs(clubs, gameweek - 1 + from).map(([home, away], match) => ({
-      code: codes + gameweek * 10 + match, gameweek, homeClubId: home.code, awayClubId: away.code, kickoff: kickoffIn(gameweek, match) - back,
+      fixtureId: codes + gameweek * 10 + match, gameweek, homeClubId: home.clubId, awayClubId: away.clubId, kickoff: kickoffIn(gameweek, match) - back,
     })),
   );
 /** A world's matches this season, and last season's: a round on from this season's, so no club meets
@@ -81,7 +81,7 @@ export async function recordingHeld(t: TestConvex, random: Random, matches: Seas
   for (const match of matches) {
     const at = match.kickoff + 3 * HOUR_MS;
     await t.run(async (ctx) => {
-      await ctx.db.insert("matchStatsStatus", { fixtureId: match.code, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: at, completeAt: at, lockedAt: at, lastReadAt: at });
+      await ctx.db.insert("matchStatsStatus", { fixtureId: match.fixtureId, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: at, completeAt: at, lockedAt: at, lastReadAt: at });
       for (const record of matchRecords(random, match)) {
         await ctx.db.insert("playerMatchStats", { ...record, state: "locked", competition: PREMIER_LEAGUE, season: RECORDED_SEASON, clubId: clubOfPlayer(record.playerId) });
       }
@@ -95,7 +95,7 @@ export async function twoSeasons(atConvexLimits = false): Promise<TestConvex> {
   await recordingHeld(t, seededRandom(SEED), before);
   return t;
 }
-export const clubOfPlayer = (playerId: number) => SEASON_PLAYERS.find(({ code }) => code === playerId)!.clubId;
+export const clubOfPlayer = (playerId: number) => SEASON_PLAYERS.find(({ playerId: code }) => code === playerId)!.clubId;
 
 export interface DraftedLeague {
   leagueId: Id<"leagues">;
@@ -104,7 +104,7 @@ export interface DraftedLeague {
 }
 
 /** The men who can be drafted for one of SQUAD_SHAPE's lines. */
-export const menOf = (line: SquadLine) => WORLD_PLAYERS.filter((player) => squadLineOf(player) === line).map(({ code }) => code);
+export const menOf = (line: SquadLine) => WORLD_PLAYERS.filter((player) => squadLineOf(player) === line).map(({ playerId }) => playerId);
 
 /** The squad dealt to the league's `team`th team: SQUAD_SHAPE, no man in two. */
 const squadDealt = (team: number): number[] =>
@@ -150,7 +150,7 @@ export const storedScores = async (t: TestConvex, leagueId: Id<"leagues">, gamew
 
 /** What a man did in last season's gameweek, as his record then has it; undefined if it has none. */
 export async function recordedStats(t: TestConvex, gameweek: number) {
-  const codes = new Set(matchesOf(gameweek, seasonBefore).map(({ code }) => code));
+  const codes = new Set(matchesOf(gameweek, seasonBefore).map(({ fixtureId }) => fixtureId));
   const rows = await t.run((ctx) => ctx.db.query("playerMatchStats").collect());
   return new Map(rows.filter(({ fixtureId }) => codes.has(fixtureId)).map((row) => [row.playerId, row]));
 }

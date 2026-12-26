@@ -1,4 +1,4 @@
-// Where Tactics opens with a player selected: his code in the address's search, so another page can
+// Where Tactics opens with a player selected: his id in the address's search, so another page can
 // link to him there (#1008; the Squad tab's Set his role).
 
 import { MY_TEAM_PATH } from "../../frame/menu";

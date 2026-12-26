@@ -82,7 +82,7 @@ const matches = new Map(SEASON.map((gameweek) => [gameweek, matchesOf(gameweek)]
  *  matches here, so a club's match is the same on every screen (#2455). */
 export const previewGameweekMatches = (gameweek: number): readonly GameweekMatch[] => matches.get(gameweek) ?? [];
 /** Whether `match` is one of the club's. */
-export const playsIn = (clubId: number, { home, away }: Pick<GameweekMatch, "home" | "away">) => home.code === clubId || away.code === clubId;
+export const playsIn = (clubId: number, { home, away }: Pick<GameweekMatch, "home" | "away">) => home.clubId === clubId || away.clubId === clubId;
 /** A club's match in a gameweek: every club plays once in each. */
 export const previewClubMatch = (gameweek: number, clubId: number): GameweekMatch | undefined =>
   previewGameweekMatches(gameweek).find((match) => playsIn(clubId, match));
@@ -148,7 +148,7 @@ export const previewCompetition: CompetitionSeam = {
   useAbandonedMark: () => previewDone,
 };
 
-/** Each preview player's made-up row on his club's Squad tab, by his code (Scouting's preview
+/** Each preview player's made-up row on his club's Squad tab, by his id (Scouting's preview
  *  players): his points in the last five gameweeks, his starts and minutes. */
 const SQUAD_ROWS: Record<number, Pick<SquadPlayer, "lastGameweeks" | "starts" | "minutes">> = {
   1: { lastGameweeks: [8, 2, null, 12, 5], starts: 8, minutes: 720 },
@@ -159,7 +159,7 @@ const SQUAD_ROWS: Record<number, Pick<SquadPlayer, "lastGameweeks" | "starts" | 
   6: { lastGameweeks: [13, 2, 8, 9, 2], starts: 9, minutes: 800 },
   7: { lastGameweeks: [6, 1, 2, 6, 1], starts: 9, minutes: 810 },
 };
-/** A row for a preview player SQUAD_ROWS leaves out, made up from his code. */
+/** A row for a preview player SQUAD_ROWS leaves out, made up from his id. */
 const madeUpRow = (code: number): (typeof SQUAD_ROWS)[number] => ({
   lastGameweeks: [0, 1, 2, 3, 4].map((week) => (code * 5 + week * 3) % 13),
   starts: 4 + (code % 6),
@@ -169,18 +169,18 @@ const madeUpRow = (code: number): (typeof SQUAD_ROWS)[number] => ({
 /** A club's Squad tab from Scouting's preview players at it: his season points the five gameweeks
  *  added up, Waivers where Scouting has him on them. */
 function previewClubSquad(clubId: number): ClubSquad | null {
-  if (!CLUBS.some(({ code }) => code === clubId)) return null;
+  if (!CLUBS.some(({ clubId: code }) => code === clubId)) return null;
   const players: SquadPlayer[] = previewPlayers
-    .filter(({ club }) => club.code === clubId)
-    .map(({ code, name, fullName, positions, ownerTeamName, onWaivers }) => {
-      const row = SQUAD_ROWS[code] ?? madeUpRow(code);
-      return { code, name, fullName, positions, group: squadGroupOf(positions), ownerTeamName, ownerTeamId: ownerTeamName === null ? null : previewIdOf(ownerTeamName), mine: ownerTeamName === proLeague.teamName, onWaivers: onWaivers !== null, seasonPoints: row.lastGameweeks.reduce<number>((sum, points) => sum + (points ?? 0), 0), ...row, ...previewFlagOf(code) };
+    .filter(({ club }) => club.clubId === clubId)
+    .map(({ playerId, name, fullName, positions, ownerTeamName, onWaivers }) => {
+      const row = SQUAD_ROWS[playerId] ?? madeUpRow(playerId);
+      return { playerId, name, fullName, positions, group: squadGroupOf(positions), ownerTeamName, ownerTeamId: ownerTeamName === null ? null : previewIdOf(ownerTeamName), mine: ownerTeamName === proLeague.teamName, onWaivers: onWaivers !== null, seasonPoints: row.lastGameweeks.reduce<number>((sum, points) => sum + (points ?? 0), 0), ...row, ...previewFlagOf(playerId) };
     })
     .toSorted(bySquadOrder);
   const topScorers = players
     .toSorted((one, other) => (other.seasonPoints ?? 0) - (one.seasonPoints ?? 0))
     .slice(0, 3)
-    .map(({ code, name, seasonPoints }) => ({ code, name, seasonPoints: seasonPoints ?? 0 }));
+    .map(({ playerId, name, seasonPoints }) => ({ playerId, name, seasonPoints: seasonPoints ?? 0 }));
   // The current gameweek is under way, so the five before it are the last finished.
   const gameweeks = [5, 4, 3, 2, 1].map((back) => CURRENT - back);
   return { gameweeks, pointsSeason: null, players, topScorers };
@@ -188,8 +188,8 @@ function previewClubSquad(clubId: number): ClubSquad | null {
 
 /** A club's page from the made-up season, by the server's own rules (clubFixtures.ts). */
 const heldMatches: HeldMatch[] = [...matches].flatMap(([gameweek, gameweekMatches]) => gameweekMatches.map((match) => ({ ...match, gameweek })));
-const placeOf = (code: number) => standings.rows.find(({ club }) => club.code === code) ?? null;
+const placeOf = (code: number) => standings.rows.find(({ club }) => club.clubId === code) ?? null;
 function previewClub(clubId: number): ClubPageData | null {
-  const club = CLUBS.find(({ code }) => code === clubId);
+  const club = CLUBS.find(({ clubId: code }) => code === clubId);
   return club === undefined ? null : clubPageOf(club, heldMatches, placeOf);
 }

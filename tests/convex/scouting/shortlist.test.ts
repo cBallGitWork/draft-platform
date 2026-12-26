@@ -44,50 +44,50 @@ describe("a manager's own shortlist", () => {
   });
 
   test("a player added is on it, by name, with his club and who owns him", async () => {
-    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: PALMER.code }));
+    await t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: PALMER.playerId }));
     const ann = await as(ANN);
-    await ann.add(SAKA.code);
-    await ann.add(PALMER.code);
+    await ann.add(SAKA.playerId);
+    await ann.add(PALMER.playerId);
     expect(await ann.mine()).toEqual([
-      { code: PALMER.code, name: "Palmer", fullName: "Cole Palmer", club: CHELSEA, positions: ["CAM"], ownerTeamName: teamNumbered(2), gone: false, onWaivers: null },
-      { code: SAKA.code, name: "Saka", fullName: "Bukayo Saka", club: ARSENAL, positions: ["W"], ownerTeamName: null, gone: false, onWaivers: null },
+      { playerId: PALMER.playerId, name: "Palmer", fullName: "Cole Palmer", club: CHELSEA, positions: ["CAM"], ownerTeamName: teamNumbered(2), gone: false, onWaivers: null },
+      { playerId: SAKA.playerId, name: "Saka", fullName: "Bukayo Saka", club: ARSENAL, positions: ["W"], ownerTeamName: null, gone: false, onWaivers: null },
     ]);
   });
 
   test("a released player on it is on waivers, from when a run may take him; an owned one isn't", async () => {
     const claimableFrom = Date.UTC(2026, 10, 11, 14);
     await t.run(async (ctx) => {
-      await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: PALMER.code });
-      await ctx.db.insert("waiverPlayers", { leagueId, playerId: SAKA.code, claimableFrom });
+      await ctx.db.insert("squadPlayers", { leagueId, teamId: teams[1], playerId: PALMER.playerId });
+      await ctx.db.insert("waiverPlayers", { leagueId, playerId: SAKA.playerId, claimableFrom });
     });
     const ann = await as(ANN);
-    await ann.add(SAKA.code);
-    await ann.add(PALMER.code);
+    await ann.add(SAKA.playerId);
+    await ann.add(PALMER.playerId);
     expect((await ann.mine())?.map(({ name, onWaivers }) => [name, onWaivers])).toEqual([["Palmer", null], ["Saka", { claimableFrom }]]);
   });
 
   test("a player added twice is on it once", async () => {
     const ann = await as(ANN);
-    await ann.add(SAKA.code);
-    await ann.add(SAKA.code);
+    await ann.add(SAKA.playerId);
+    await ann.add(SAKA.playerId);
     expect(await namesOn(ANN)).toEqual(["Saka"]);
   });
 
   test("a player removed is off it; removing one not on it changes nothing", async () => {
     const ann = await as(ANN);
-    await ann.add(SAKA.code);
-    await ann.add(PALMER.code);
-    await ann.remove(SAKA.code);
-    await ann.remove(SAKA.code);
+    await ann.add(SAKA.playerId);
+    await ann.add(PALMER.playerId);
+    await ann.remove(SAKA.playerId);
+    await ann.remove(SAKA.playerId);
     expect(await namesOn(ANN)).toEqual(["Palmer"]);
   });
 
   test("a player who leaves the Premier League after he was added stays on it, marked gone", async () => {
-    await (await as(ANN)).add(SAKA.code);
+    await (await as(ANN)).add(SAKA.playerId);
     await t.run(async (ctx) => {
       const saka = await ctx.db
         .query("players")
-        .withIndex("by_code", (q) => q.eq("code", SAKA.code))
+        .withIndex("by_playerId", (q) => q.eq("playerId", SAKA.playerId))
         .unique();
       await ctx.db.patch("players", saka!._id, { droppedAt: Date.now() });
     });
@@ -97,16 +97,16 @@ describe("a manager's own shortlist", () => {
   test(`holds at most ${SHORTLIST_MOST}`, async () => {
     await t.run(async (ctx) => {
       for (let code = 1; code <= SHORTLIST_MOST; code++) {
-        await ctx.db.insert("players", { code, name: `Player ${code}`, fullName: `Player ${code}`, clubId: ARSENAL.code });
+        await ctx.db.insert("players", { playerId: code, name: `Player ${code}`, fullName: `Player ${code}`, clubId: ARSENAL.clubId });
         await ctx.db.insert("shortlistPlayers", { leagueId, teamId: teams[0], playerId: code });
       }
     });
-    await expectRefused((await as(ANN)).add(SAKA.code), shortlistRefusals.full(SHORTLIST_MOST));
+    await expectRefused((await as(ANN)).add(SAKA.playerId), shortlistRefusals.full(SHORTLIST_MOST));
   });
 
   test.each([
     ["no such player", UNHELD, refusals.noPlayer],
-    ["a player who has left the Premier League", GONE.code, shortlistRefusals.playerGone("Gone")],
+    ["a player who has left the Premier League", GONE.playerId, shortlistRefusals.playerGone("Gone")],
   ])("refuses %s", async (_what, code, refusal) => {
     await expectRefused((await as(ANN)).add(code), refusal);
   });
@@ -114,17 +114,17 @@ describe("a manager's own shortlist", () => {
 
 describe("private to the team", () => {
   test("another manager can't see it: each team's is its own", async () => {
-    await (await as(ANN)).add(SAKA.code);
-    await (await as(BOB)).add(PALMER.code);
+    await (await as(ANN)).add(SAKA.playerId);
+    await (await as(BOB)).add(PALMER.playerId);
     expect(await namesOn(ANN)).toEqual(["Saka"]);
     expect(await namesOn(BOB)).toEqual(["Palmer"]);
     expect(await namesOn(CAT)).toEqual([]);
   });
 
   test("Bob removing Saka takes him off only Bob's", async () => {
-    await (await as(ANN)).add(SAKA.code);
-    await (await as(BOB)).add(SAKA.code);
-    await (await as(BOB)).remove(SAKA.code);
+    await (await as(ANN)).add(SAKA.playerId);
+    await (await as(BOB)).add(SAKA.playerId);
+    await (await as(BOB)).remove(SAKA.playerId);
     expect(await namesOn(ANN)).toEqual(["Saka"]);
     expect(await namesOn(BOB)).toEqual([]);
   });
@@ -132,13 +132,13 @@ describe("private to the team", () => {
   test("it is per league: Ann's in another league is a different list", async () => {
     const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Another League");
     await addManagers(t, otherLeague, [ANN]);
-    await (await as(ANN)).add(SAKA.code);
+    await (await as(ANN)).add(SAKA.playerId);
     expect(await namesOn(ANN, otherLeague)).toEqual([]);
   });
 
   test("a new manager taking the team starts with it empty, and never sees the old one (S19.7)", async () => {
-    await (await as(ANN)).add(SAKA.code);
-    await (await as(BOB)).add(SAKA.code);
+    await (await as(ANN)).add(SAKA.playerId);
+    await (await as(BOB)).add(SAKA.playerId);
     await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
     await addManager(t, leagueId, MANAGERS[3], teams[0]);
 
@@ -148,28 +148,28 @@ describe("private to the team", () => {
 
   test.each([COMMISSIONER, ADMIN])("%s, running no team, has none, and can't add to one", async (email) => {
     expect(await (await as(email)).mine()).toBeNull();
-    await expectRefused((await as(email)).add(SAKA.code), refusals.runsNoTeam);
-    await expectRefused((await as(email)).remove(SAKA.code), refusals.runsNoTeam);
+    await expectRefused((await as(email)).add(SAKA.playerId), refusals.runsNoTeam);
+    await expectRefused((await as(email)).remove(SAKA.playerId), refusals.runsNoTeam);
   });
 
   test("someone outside the league is refused", async () => {
     const outsider = MANAGERS[4];
     await expectRefused((await as(outsider)).mine(), refusals.notInLeague);
-    await expectRefused((await as(outsider)).add(SAKA.code), refusals.notInLeague);
+    await expectRefused((await as(outsider)).add(SAKA.playerId), refusals.notInLeague);
   });
 });
 
 describe("a shortlisted player released", () => {
   const release = async (by = COMMISSIONER) => {
-    await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerId: SAKA.code, teamId: teams[2] });
-    await (await actingAs(t, by)).mutation(api.squads.squads.release, { leagueId, playerId: SAKA.code });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerId: SAKA.playerId, teamId: teams[2] });
+    await (await actingAs(t, by)).mutation(api.squads.squads.release, { leagueId, playerId: SAKA.playerId });
   };
   const subject = shortlistedReleasedLetter("Saka", teamNumbered(3), COMMISSIONER).subject;
   const shortlistLetters = async (email: string) => (await (await as(email)).letters()).filter((letter) => letter.subject === subject);
 
   test("files a letter to each manager whose shortlist holds him, and to no one else", async () => {
-    await (await as(ANN)).add(SAKA.code);
-    await (await as(BOB)).add(SAKA.code);
+    await (await as(ANN)).add(SAKA.playerId);
+    await (await as(BOB)).add(SAKA.playerId);
     await release();
     expect(await shortlistLetters(ANN)).toEqual([
       expect.objectContaining({ ...shortlistedReleasedLetter("Saka", teamNumbered(3), startingName(COMMISSIONER)),leagueName: expect.any(String), read: false }),
@@ -180,14 +180,14 @@ describe("a shortlisted player released", () => {
   });
 
   test("names the admin as the admin", async () => {
-    await (await as(ANN)).add(SAKA.code);
+    await (await as(ANN)).add(SAKA.playerId);
     await release(ADMIN);
     const adminSubject = shortlistedReleasedLetter("Saka", teamNumbered(3), "The admin");
     expect((await (await as(ANN)).letters()).find((letter) => letter.subject === adminSubject.subject)).toMatchObject(adminSubject);
   });
 
   test("he stays on the shortlist", async () => {
-    await (await as(ANN)).add(SAKA.code);
+    await (await as(ANN)).add(SAKA.playerId);
     await release();
     expect(await namesOn(ANN)).toEqual(["Saka"]);
   });

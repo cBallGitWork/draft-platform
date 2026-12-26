@@ -30,12 +30,12 @@ export async function gameweekEnd(ctx: QueryCtx, gameweek: number): Promise<{ un
 
 /** When the match was over, at full time or as it was marked abandoned, or null while it isn't.
  *  An abandoned match never reaches full time: the feeds read it as not started. Its replay keeps
- *  its code, and a match is only marked once kicked off, so a kickoff after the mark is the
+ *  its id, and a match is only marked once kicked off, so a kickoff after the mark is the
  *  replay's: that has to be played, whether or not the mark has been taken back (S05.7). */
-export async function matchOver(ctx: QueryCtx, { code, kickoff }: Doc<"fixtures">): Promise<{ at: number | null } | null> {
-  const score = await scoreOf(ctx, code);
+export async function matchOver(ctx: QueryCtx, { fixtureId, kickoff }: Doc<"fixtures">): Promise<{ at: number | null } | null> {
+  const score = await scoreOf(ctx, fixtureId);
   if (score?.state === "fullTime") return { at: score.fullTimeAt ?? null };
-  const abandoned = await abandonedOf(ctx, code);
+  const abandoned = await abandonedOf(ctx, fixtureId);
   if (abandoned === null || (kickoff !== null && kickoff > abandoned.at)) return null;
   return { at: abandoned.at };
 }

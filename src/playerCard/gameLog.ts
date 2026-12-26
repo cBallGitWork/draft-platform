@@ -34,8 +34,8 @@ export function opponentWords(match: Pick<Fixture, "home" | "away">, clubId: num
 
 /** The side his club meets in the match, or null when neither side is his club now. */
 export function opponentOf(match: Pick<Fixture, "home" | "away">, clubId: number): Fixture["home"] | null {
-  if (match.home.code === clubId) return match.away;
-  if (match.away.code === clubId) return match.home;
+  if (match.home.clubId === clubId) return match.away;
+  if (match.away.clubId === clubId) return match.home;
   return null;
 }
 

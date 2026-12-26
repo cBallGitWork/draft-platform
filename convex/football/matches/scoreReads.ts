@@ -15,14 +15,14 @@ export interface ScoreReads {
 }
 
 /** Each match's score from one read, by `read`; one that throws becomes a problem, the rest go on. */
-export function readEach<Match>(matches: Match[], codeOf: (match: Match) => number, read: (match: Match) => ScoreRead): ScoreReads {
+export function readEach<Match>(matches: Match[], idOf: (match: Match) => number, read: (match: Match) => ScoreRead): ScoreReads {
   const scores: ScoreReads = { reads: [], problems: [] };
   for (const match of matches) {
     try {
       scores.reads.push(read(match));
     } catch (error: unknown) {
       if (!(error instanceof Error)) throw error;
-      scores.problems.push({ fixtureId: codeOf(match), problem: error.message });
+      scores.problems.push({ fixtureId: idOf(match), problem: error.message });
     }
   }
   return scores;

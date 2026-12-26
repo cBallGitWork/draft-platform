@@ -63,7 +63,7 @@ export function livePointsDelayOf(ctx: QueryCtx, fixtureId: number): Promise<Doc
 export async function lineupPointsDelayed(ctx: QueryCtx, inGameweek: GameweekTeams, teamIds: readonly Id<"teams">[]): Promise<boolean> {
   const codes = new Set<number>();
   for (const teamId of teamIds) {
-    for (const matches of (await inGameweek.slotsOf(teamId)).matchesOf.values()) for (const { fixture } of matches) codes.add(fixture.code);
+    for (const matches of (await inGameweek.slotsOf(teamId)).matchesOf.values()) for (const { fixture } of matches) codes.add(fixture.fixtureId);
   }
   for (const code of codes) if ((await livePointsDelayOf(ctx, code)) !== null) return true;
   return false;

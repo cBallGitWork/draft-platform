@@ -6,14 +6,13 @@ import { ASSIST_RULE } from "../football/feed/sportmonksAssistRule";
 
 // The football the site holds: its own tables first, then Sportmonks' reads beside them.
 //
-// The real Premier League, as the football layer hands it over (#21). Each row is keyed on a
-// season-stable code, Sportmonks' id for it, and names its clubs by their codes too, so a
-// new season's ids change nothing. A round is keyed on its competition, season and number, as each
+// The real Premier League, as the football layer hands it over (#21). Each row is keyed on
+// Sportmonks' id for it, and names its clubs by theirs, so a new season changes no key. A round is keyed on its competition, season and number, as each
 // competition numbers its own afresh each season, so last season's are kept beside this one's (#66).
 // Times are epoch milliseconds.
 
 export const clubRecord = v.object({
-  code: v.number(),
+  clubId: v.number(),
   name: v.string(),
   /** Three letters, e.g. "ARS". */
   shortName: v.string(),
@@ -42,7 +41,7 @@ export const availability = v.union(...AVAILABILITIES.map((name) => v.literal(na
 export const sidelineKind = v.union(...SIDELINE_KINDS.map((name) => v.literal(name)));
 
 export const playerRecord = v.object({
-  code: v.number(),
+  playerId: v.number(),
   /** His short display name, e.g. "Saka". */
   name: v.string(),
   fullName: v.string(),
@@ -63,7 +62,7 @@ export const playerRecord = v.object({
 });
 
 export const fixtureRecord = v.object({
-  code: v.number(),
+  fixtureId: v.number(),
   /** Null while a postponed match waits for a new date. */
   gameweek: v.union(v.number(), v.null()),
   homeClubId: v.number(),
@@ -137,7 +136,7 @@ export const scoreWrites = v.object({ received: v.number(), written: v.number(),
 
 /** When the feed stopped sending a held row: the `ranAt` of the first sync without it. Absent
  *  while the row is sent. The row is kept, never deleted, and unmarked when sent again, found by
- *  its key as ever: a player by his `code` (#64). */
+ *  its key as ever: a player by his `playerId` (#64). */
 export const droppedAt = v.optional(v.number());
 
 /** The competition a row is for, by Sportmonks' league id: the Premier League's, 8, on every
@@ -166,11 +165,11 @@ export const syncTrigger = v.union(v.literal("manual"), v.literal("cron"));
 
 export const footballTables = {
   clubs: defineTable(clubRow.extend({ droppedAt, competition }))
-    .index("by_code", ["code"])
+    .index("by_clubId", ["clubId"])
     .index("by_droppedAt", ["droppedAt"])
     .index("by_competition", ["competition"]),
   players: defineTable(playerRecord.extend({ droppedAt, competition }))
-    .index("by_code", ["code"])
+    .index("by_playerId", ["playerId"])
     .index("by_clubId_and_droppedAt", ["clubId", "droppedAt"])
     .index("by_droppedAt", ["droppedAt"])
     // Only the men out or doubtful, for the marks on Scouting's list (scouting/besideList.ts).
@@ -178,7 +177,7 @@ export const footballTables = {
     .index("by_competition", ["competition"])
     .searchIndex("search_fullName", { searchField: "fullName", filterFields: ["droppedAt"] }),
   fixtures: defineTable(fixtureRecord.extend({ droppedAt, competition }))
-    .index("by_code", ["code"])
+    .index("by_fixtureId", ["fixtureId"])
     .index("by_kickoff", ["kickoff"])
     .index("by_droppedAt_and_kickoff", ["droppedAt", "kickoff"])
     // A gameweek's matches, for the Premier League's fixtures and results (#49).
@@ -220,7 +219,7 @@ export const footballTables = {
   /** Each club's colours and shirt pattern, by FPL's season-stable club `code` (#838): the admin
    *  sets them on his dashboard (spec/15). No row while none are set: the club's shirt and mark
    *  are white, and it waits in the dashboard's queue. */
-  clubColours: defineTable(clubColoursRecord.extend({ code: v.number() })).index("by_code", ["code"]),
+  clubColours: defineTable(clubColoursRecord.extend({ clubId: v.number() })).index("by_clubId", ["clubId"]),
   /** Each match's newest score, in every competition read, which read gave it and when that was
    *  made. `fullTimeAt`: when it was first read at full time, kept while it stays there, so when a
    *  gameweek's last match ended can be told afterwards (#1470); none for a match not at full time,

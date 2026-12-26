@@ -4,7 +4,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { logFailure } from "../shared/errors";
 import { PREMIER_LEAGUE, premierLeagueOnly } from "../shared/competitions";
-import { fixtureByCode, heldFixturesSeason } from "../football/matches/fixtures";
+import { fixtureById, heldFixturesSeason } from "../football/matches/fixtures";
 import { seasonStartYear } from "../shared/time";
 import { PLAYERS_PAGE } from "./matchRecords";
 
@@ -51,7 +51,7 @@ export async function eachPlayerPage(
   season?: number,
 ): Promise<boolean> {
   const page = await ctx.db.query("players").paginate({ numItems: PLAYERS_PAGE, cursor });
-  await work(page.page.map(({ code }) => code));
+  await work(page.page.map(({ playerId }) => playerId));
   if (!page.isDone) await ctx.scheduler.runAfter(0, next, { cursor: page.continueCursor, ...(season !== undefined && { season }) });
   return page.isDone;
 }
@@ -82,7 +82,7 @@ async function wholeRecordsIn(ctx: QueryCtx, season: number, writing: number | n
         .take(NEWEST_AND_ONE_BEFORE)
     ).find(({ fixtureId }) => fixtureId !== writing);
     if (newest === undefined) continue;
-    const fixture = await fixtureByCode(ctx, newest.fixtureId);
+    const fixture = await fixtureById(ctx, newest.fixtureId);
     if (fixture?.kickoff != null && seasonStartYear(fixture.kickoff) === season) return true;
   }
   return false;

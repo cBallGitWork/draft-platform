@@ -34,7 +34,7 @@ export function matchSearchOf({ player }: Record<string, unknown>): MatchSearch 
 /** A club's page's route, as the router matches it. */
 export const CLUB_ROUTE = `${PREMIER_LEAGUE_PATH}/club/$clubId`;
 
-/** One club's page, by its code. */
+/** One club's page, by its id. */
 export const clubPath = (clubId: number) => CLUB_ROUTE.replace("$clubId", String(clubId));
 
 /** The club page's search: the league whose numbers it reads, as a page under a league's own

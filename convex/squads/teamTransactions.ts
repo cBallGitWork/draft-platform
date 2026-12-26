@@ -7,7 +7,7 @@ import { leaguePositionsNow } from "../positions/playerLines";
 import { tradedSide } from "../schema";
 import { takeShown } from "../shared/cappedRead";
 import { managerOf } from "../shared/leagueAccess";
-import { clubsByCode } from "../football/clubs/players";
+import { clubsById } from "../football/clubs/players";
 import { shownPlayer, tradedPlayer } from "../trades/tradedPlayers";
 import { isListedMove, type ListedKind, LOST_FROM_DATA, newestFirst, PLAYER_MOVES } from "./squadPlace";
 
@@ -134,7 +134,7 @@ const madeFor = (drop: Transaction, all: readonly Transaction[]) =>
   drop.kind === "dropped" && all.some((other) => other.kind !== "traded" && other.at === drop.at && other.dropped?.playerId === drop.playerId);
 
 /** Every player a transaction names. */
-function codesIn(transaction: Transaction): number[] {
+function idsIn(transaction: Transaction): number[] {
   if (transaction.kind === "traded") return [...transaction.in.players, ...transaction.out.players].map(({ playerId }) => playerId);
   return transaction.dropped === null ? [transaction.playerId] : [transaction.playerId, transaction.dropped.playerId];
 }
@@ -166,8 +166,8 @@ export const ofMyTeam = query({
     const all = moves.flatMap((row) => transactionOf(row, team._id, email, bylines) ?? []);
     const transactions = all.filter((transaction) => !madeFor(transaction, all));
     const positionsOf = await leaguePositionsNow(ctx, leagueId);
-    const clubOf = clubsByCode(ctx);
-    const players = await Promise.all([...new Set(transactions.flatMap(codesIn))].map((code) => shownPlayer(ctx, code, positionsOf, clubOf)));
+    const clubOf = clubsById(ctx);
+    const players = await Promise.all([...new Set(transactions.flatMap(idsIn))].map((code) => shownPlayer(ctx, code, positionsOf, clubOf)));
     return {
       transactions,
       players: players.filter((player) => player !== null),

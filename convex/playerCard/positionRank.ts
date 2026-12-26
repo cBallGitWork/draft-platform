@@ -43,11 +43,11 @@ export const atPosition = query({
     const { pointsOf } = await shownSeasonPoints(ctx, leagueId);
     const lineOf = await cardLinesIn(ctx, leagueId);
     const playing = await Promise.all(
-      players.map(async ({ code, positions }) => {
-        const at = await lineOf(code);
+      players.map(async ({ playerId, positions }) => {
+        const at = await lineOf(playerId);
         const shown: readonly LeaguePosition[] = leaguePositions(positionListFrom(positions, how), at);
         // A classic league totals him by his line alone (`S22.19`), so pointsOf reads no position there.
-        return shown.includes(position) ? [{ code, points: pointsOf(code, at === undefined ? ourPositions([position]) : [], at) }] : [];
+        return shown.includes(position) ? [{ playerId, points: pointsOf(playerId, at === undefined ? ourPositions([position]) : [], at) }] : [];
       }),
     );
     const points = playing.flat();
