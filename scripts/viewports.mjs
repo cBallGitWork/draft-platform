@@ -3,3 +3,9 @@
 
 export const PHONE = { width: 390, height: 844 };
 export const DESK = { width: 1440, height: 900 };
+
+// The two widths between them where a page is likeliest to outgrow its window, which the browser
+// tests check too: Tailwind's sm, where a table's figures come back, and its lg, where the desk's
+// columns first sit side by side.
+export const JUST_PAST_PHONE = { width: 640, height: 900 };
+export const NARROWEST_DESK = { width: 1024, height: 900 };

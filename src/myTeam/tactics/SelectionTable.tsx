@@ -170,7 +170,7 @@ function RoleButton({ player, starter, onRoleCard }: { player: SquadMember; star
       title={hover}
       {...markOf("role", player.playerCode)}
       onClick={() => onRoleCard(player.playerCode)}
-      className="flex min-h-tap max-w-full items-center gap-1.5 text-left text-lead lg:min-h-0 lg:whitespace-nowrap"
+      className="flex min-h-tap max-w-full items-center gap-1.5 text-left text-lead lg:min-h-0 xl:whitespace-nowrap"
     >
       {role}
       <span aria-hidden="true" className="text-soft">
