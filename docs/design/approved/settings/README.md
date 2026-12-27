@@ -110,7 +110,9 @@ organisation, never its colours.
 
 ## Placeholders
 
-- **Play-off teams** and **Play-off legs** (spec/03): no held rule yet.
+- **Play-off teams** and **Play-off legs** (spec/03): no held rule yet. Built, both rows are hidden
+  until play-offs are, with no gap where they were (spec/12 S12.64; Craig, 27 Dec 2026). The
+  picture still draws them: that difference is approved.
 - **Carry-over** (spec/03: redraft, keeper or dynasty): no held rule yet; keeping waits for its own
   grill (spec/04).
 

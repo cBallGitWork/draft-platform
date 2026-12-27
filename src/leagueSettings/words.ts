@@ -45,9 +45,6 @@ export const blankDeadlineWords = noNumberWords(deadlineLabel);
 export const tableTitle = "Table";
 export const tieBreaksLabel = "Tie-breaks, in order";
 export const tieBreakWords: Record<TieBreak, string> = { pointsFor: pointsForWords, headToHead: formatWords.headToHead, pointsAgainst: pointsAgainstWords };
-/** spec/03's play-offs, which no rule holds yet: placeholders in their place (the approved picture). */
-export const playOffTeamsLabel = "Play-off teams";
-export const playOffLegsLabel = "Play-off legs";
 
 export const squadTitle = "Squad";
 export const squadMaximumLabel = "Most players in a squad";

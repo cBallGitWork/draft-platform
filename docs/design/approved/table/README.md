@@ -65,5 +65,7 @@ for splitting teams level on points. Their organisation, never their colours.
 
 ## Placeholders
 
-- The Cup tab, until cups are grilled and built: an empty bracket of outlined boxes.
+- The Cup tab, until cups are grilled and built: an empty bracket of outlined boxes. Built, the tab
+  is hidden until cups are, and its old address opens League (spec/12 S12.64; Craig, 27 Dec 2026).
+  The pictures still draw it: that difference is approved.
 - Team crests are not drawn (SPEC.md, Later). They go before the team's name once they exist.

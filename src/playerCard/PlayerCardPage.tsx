@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { Loading, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { DIFFICULTY_CELL } from "../ui/difficultyCell";
-import { Placeholder } from "../ui/Placeholder";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
 import { gameweekShort, whenWords } from "../shared/when/words";
@@ -16,16 +15,10 @@ import { ScoutReport } from "./ScoutReport";
 import { Season, usePricedAt } from "./SeasonPanel";
 import { Suits } from "./Suits";
 import {
-  CAPTAIN_TITLE,
-  captainLabel,
   difficultyNotRatedWords,
-  hintNotHeldLabel,
-  hintNotHeldShown,
   loadingWords,
   flagWords,
   NEWS_TITLE,
-  newsNotesLabel,
-  newsNotesShown,
   nextFixturesTitle,
   noFigureWords,
   noFixturesWords,
@@ -36,7 +29,8 @@ import {
 
 /** A player's card (spec/12, The player card), its own page, for anyone in the league, laid out to
  *  its approved picture: his head across the top; down the left, whether he can play and his Suits stars; in the
- *  middle, this season's game log, his club's next fixtures and the club captain hint;
+ *  middle, this season's game log and his club's next fixtures, the club captain hint hidden until
+ *  it is built (S12.64);
  *  down the right, the selected match's breakdown and his team's scout reports (#375). Whoever
  *  `runs` the league overrides a match's points from the breakdown (#32). */
 export function PlayerCardPage({ league, runs, playerCode, match, seam }: { league: LeagueSummary; runs: boolean; playerCode: number; match?: number; seam: PlayerCardSeam }) {
@@ -69,7 +63,6 @@ function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; ru
         <div className="flex min-w-0 flex-col gap-2">
           <Season card={card} pricedAt={pricedAt} selected={selected?.fixtureCode ?? null} select={pick} />
           <NextFixtures card={card} />
-          <ClubCaptain />
         </div>
         <div className="flex flex-col gap-2">
           {selected !== undefined && (
@@ -85,18 +78,11 @@ function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; ru
   );
 }
 
-/** Whether he is out or doubtful, and why (S12.2); then his news notes (spec/21), a placeholder until
- *  the news job is built. */
+/** Whether he is out or doubtful, and why (S12.2). His news notes (spec/21) are hidden until the
+ *  news job is built (S12.64). */
 function News({ card }: { card: PlayerCard }) {
   const news = flagWords(card);
-  return (
-    <Panel title={NEWS_TITLE}>
-      {news === null ? <PanelNote>{noNewsWords}</PanelNote> : <p className="px-3 py-2 text-event">{news}</p>}
-      <div className="border-t border-panel-rule p-3">
-        <Placeholder label={newsNotesLabel} className="h-16 w-full" written={newsNotesShown} />
-      </div>
-    </Panel>
-  );
+  return <Panel title={NEWS_TITLE}>{news === null ? <PanelNote>{noNewsWords}</PanelNote> : <p className="px-3 py-2 text-event">{news}</p>}</Panel>;
 }
 
 /** His club's next fixtures in a single row (Craig, 7 Nov 2026), each cell filled for how
@@ -123,20 +109,6 @@ function NextFixtures({ card }: { card: PlayerCard }) {
           })}
         </ul>
       )}
-    </Panel>
-  );
-}
-
-/** The club captain hint (spec/17 `S17.7`), a placeholder until it comes after the mini beta. */
-function ClubCaptain() {
-  return (
-    <Panel title={CAPTAIN_TITLE}>
-      <dl className="grid grid-cols-facts items-center gap-x-6 gap-y-2 p-3">
-        <dt className="text-soft">{captainLabel}</dt>
-        <dd>
-          <Placeholder label={hintNotHeldLabel(captainLabel)} className="w-fit" written={hintNotHeldShown(captainLabel)} />
-        </dd>
-      </dl>
     </Panel>
   );
 }

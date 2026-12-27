@@ -6,7 +6,7 @@ import type { Area, Lane } from "../../../convex/lineup/pitch";
 import type { Side } from "../../../convex/lineup/instructions";
 import type { AreaLimit } from "../../../convex/lineup/lineup";
 import { AREA_IN_WORDS, AREA_WORDS, LANE_WORDS } from "../../../convex/lineup/pitchWords";
-import { failedWords, menuWords, notHeldLabel } from "../../shared/words";
+import { failedWords, menuWords } from "../../shared/words";
 import { shownPosition, shownPositions } from "../../../convex/positions/positionTables";
 import { bestRoleExplained, roleFitExplained } from "../../shared/match/words";
 import { timeOfDayWords } from "../../shared/when/words";
@@ -169,8 +169,6 @@ export const nowWords = "now";
 export const instructionForHimWords = (name: string, lines: readonly string[]) => `${name}: ${pointsLine(lines)}`;
 export const moreAboutRolesWords = "More about roles";
 export const playsHead = "Can play";
-export const lastFiveHead = "Last 5 in role";
-export const lastFivePlaceholder = notHeldLabel("His points in the role in one of his last 5 gameweeks");
 /** His points, in the selected player's panel on a phone and on the role card. */
 export const pointsHead = "Points";
 /** Marks the formation or the role in use now (the formation window, the role card). */

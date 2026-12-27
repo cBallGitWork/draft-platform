@@ -1,8 +1,8 @@
 // A player's card (#381, #1027; spec/12 The player card, laid out to its approved picture): its own
 // page with Back, opened from a player's name on Scouting and the squads page, by anyone in the
 // league; his head with who he is, who owns him, his figures and the actions that follow who he
-// is, whether he can play, last season's line and his club's next fixtures, and the placeholders that keep
-// their places. This season's matches are season.test.tsx's; the shortlist's own tests are in
+// is, whether he can play, last season's line and his club's next fixtures, and what is hidden until
+// it is built (S12.64). This season's matches are season.test.tsx's; the shortlist's own tests are in
 // tests/src/scouting/shortlist/shortlist.test.tsx.
 
 import { screen, within } from "@testing-library/react";
@@ -17,9 +17,6 @@ import { playerCardPath } from "../../../src/playerCard/paths";
 import type { PlayerCard } from "../../../src/playerCard/seam";
 import {
   backWords,
-  CAPTAIN_TITLE,
-  captainLabel,
-  hintNotHeldShown,
   clubNumberLabel,
   dropWords,
   figureLabels,
@@ -28,8 +25,6 @@ import {
   lastSeasonNotHeldWords,
   loadingWords,
   NEWS_TITLE,
-  newsNotesLabel,
-  newsNotesShown,
   nextFixturesTitle,
   noFigureWords,
   noNewsWords,
@@ -287,13 +282,14 @@ describe("the card's head (#1027)", () => {
     expect([shirt.style.fill, screen.getByRole("region", { name: SAKA.fullName }).querySelector("img")]).toEqual([styledColour(CLUB_COLOURS[ARSENAL.code].primary), null]);
   });
 
-  it("keeps a news note and the club captain hint (S17.7) in their places as placeholders", async () => {
+  it("S12.64: hides the news notes and the club captain hint until they are built, and keeps whether he can play", async () => {
     openCard();
     await headOf();
-    expect(within(screen.getByRole("region", { name: NEWS_TITLE })).getByRole("img", { name: newsNotesLabel }).textContent).toBe(newsNotesShown);
-    const captain = within(screen.getByRole("region", { name: CAPTAIN_TITLE }));
-    expect(captain.getByText(captainLabel)).toBeTruthy();
-    expect(captain.getAllByRole("img").map((img) => img.textContent)).toEqual([hintNotHeldShown(captainLabel)]);
+    const news = within(screen.getByRole("region", { name: NEWS_TITLE }));
+    expect(news.getByText(/^Out: /)).toBeTruthy();
+    expect(news.queryByRole("img")).toBeNull();
+    expect(screen.queryByRole("region", { name: "Captain" })).toBeNull();
+    expect(screen.queryByText(/news notes|club captain/i)).toBeNull();
   });
 
   it("shows no set-piece hint: set-piece duties come back only as roles (S05.24)", async () => {

@@ -9,7 +9,7 @@ import { Choice } from "../ui/Choice";
 import { MOVE_ACTION, Panel } from "../ui/Panel";
 import { ScoringStartRow } from "./ScoringStartRow";
 import type { LeagueSettingsSeam } from "./seam";
-import { PLACEHOLDER_BOX, SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
+import { SETTING_LINE, SETTING_ROWS, SettingRow } from "../ui/SettingRow";
 import {
   deadlineLabel,
   deadlineUnit,
@@ -25,8 +25,6 @@ import {
   moveDownWords,
   moveUpLabel,
   moveUpWords,
-  playOffLegsLabel,
-  playOffTeamsLabel,
   tableTitle,
   tieBreaksLabel,
   tieBreakWords,
@@ -41,7 +39,8 @@ type Edit = { draft: LeagueSettings; edit: (settings: LeagueSettings) => void };
  *  has begun, which the server refuses with why (spec/03, S03.1); the scoring start, saved at once;
  *  the round robin's games a gameweek (spec/09; the odd team out always plays the league's
  *  average, S03.4, so it is no setting); double gameweeks; the deadline (S03.3); and the table's
- *  tie-breaks (S03.2), with the Save `bar` its last row. */
+ *  tie-breaks (S03.2), with the Save `bar` its last row. The picture's play-off rows are hidden
+ *  until play-offs are built (S12.64). */
 export function FixturesPanels({ league, seam, draft, edit, bar }: Edit & { league: LeagueSummary; seam: LeagueSettingsSeam; bar: ReactNode }) {
   return (
     <>
@@ -80,11 +79,6 @@ export function FixturesPanels({ league, seam, draft, edit, bar }: Edit & { leag
           <SettingRow label={tieBreaksLabel} labelId={TIE_BREAKS_LABEL_ID}>
             <TieBreaks tieBreaks={draft.tieBreaks} reorder={(tieBreaks) => edit({ ...draft, tieBreaks })} />
           </SettingRow>
-          {[playOffTeamsLabel, playOffLegsLabel].map((label) => (
-            <SettingRow key={label} label={label} muted>
-              <input type="text" disabled aria-label={label} className={`${PLACEHOLDER_BOX} min-w-number-box`} />
-            </SettingRow>
-          ))}
         </div>
         {bar}
       </Panel>

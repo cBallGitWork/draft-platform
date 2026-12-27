@@ -1,20 +1,17 @@
 // The table and fixtures (#1029), in a real browser on the dev server's preview: the League tab's
-// table, a score in Fixtures opening its matchup, and the Cup tab's empty eight-team bracket. Fails
+// table, with no Cup tab until cups are built, and a score in Fixtures opening its matchup. Fails
 // on any console or page error (errorsTest.ts).
 
 import { expect } from "@playwright/test";
 import { MATCHUP_PATH, TABLE_PATH } from "../../src/frame/menu";
 import { SCORING_TAB_TITLE } from "../../src/scoring/words";
 import { tableTabLink } from "../../src/table/paths";
-import { CUP_TITLE, cupRounds, FIXTURES_TITLE, TABLE_PAGE_TITLE, TABLE_TITLE, tableTabsLabel, tableTabWords, type TableTab } from "../../src/table/words";
+import { FIXTURES_TITLE, TABLE_PAGE_TITLE, TABLE_TITLE, tableTabsLabel, tableTabWords, type TableTab } from "../../src/table/words";
 import { test } from "../support/smoke/errorsTest";
 import { previewUrl } from "../support/smoke/previewUrl";
 
-/** A knockout's ties: one fewer than its teams, two to the power of its rounds (7 for eight teams). */
-const CUP_TIES = 2 ** cupRounds.length - 1;
-
 test.describe("the table and fixtures, on the dev server's preview", { tag: "@dev" }, () => {
-  test("shows the League tab's table, opens a score's matchup, and shows the Cup tab's empty bracket", async ({ page }) => {
+  test("S12.64: shows the League tab's table with no Cup tab, and opens a score's matchup", async ({ page }) => {
     const tab = (which: TableTab) =>
       page.getByRole("group", { name: tableTabsLabel }).getByRole("button", { name: tableTabWords[which], exact: true });
 
@@ -24,13 +21,8 @@ test.describe("the table and fixtures, on the dev server's preview", { tag: "@de
     const region = (name: string) => page.getByRole("region", { name, exact: true });
     await expect(region(TABLE_TITLE).getByRole("row")).not.toHaveCount(0);
 
-    await tab("cup").click();
-    const cup = region(CUP_TITLE);
-    await expect(cup.getByRole("img")).toHaveCount(CUP_TIES);
-    for (const round of cupRounds) await expect(cup.getByRole("heading", { name: round, exact: true })).toBeVisible();
-    await expect(region(TABLE_TITLE)).toHaveCount(0);
+    await expect(page.getByRole("group", { name: tableTabsLabel }).getByRole("button", { name: "Cup", exact: true })).toHaveCount(0);
 
-    await tab("league").click();
     const fixtures = region(FIXTURES_TITLE);
     // The preview's matchups open on the gameweek being played, which has scores.
     const score = fixtures.getByRole("listitem").first().getByRole("link");

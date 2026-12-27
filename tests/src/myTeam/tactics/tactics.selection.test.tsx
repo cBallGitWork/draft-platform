@@ -118,6 +118,12 @@ describe("the selected player's panel (#11)", () => {
     expect(panel.getByRole("img", { name: starsLabel(playing.name, 4.5) })).toBeTruthy();
     expect(panel.getByRole("img", { name: noDataLabel(other.name) })).toBeTruthy();
   });
+
+  it("S12.64: shows no Last 5 in role until it is built", async () => {
+    await openedPitch({ tactics: SAVED, squad: TEAM_SQUAD });
+    await openPanel(SALIBA);
+    expect(within(screen.getByRole("region", { name: SALIBA.name })).queryByText(/last 5/i)).toBeNull();
+  });
 });
 
 describe("the bench's best role", () => {
