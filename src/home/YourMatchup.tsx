@@ -2,29 +2,16 @@ import { Link } from "@tanstack/react-router";
 import { MY_TEAM_PATH } from "../frame/menu";
 import { matchupLink } from "../matchup/paths";
 import { matchupLinkLabel } from "../matchup/words";
-import { FormChips } from "../ui/FormChips";
 import { Panel } from "../ui/Panel";
 import { Placeholder } from "../ui/Placeholder";
 import { ownMatchupOf } from "./ownMatchup";
 import type { LeagueHome } from "./seam";
-import { gameweekShort, leagueAverageWords, MATCHUP_PANEL_TITLE, openMatchupLink, scoreToComeLabel, scoreWords, setLineupLink, standingWords, startsWords } from "./words";
+import { gameweekShort, leagueAverageWords, MATCHUP_PANEL_TITLE, openMatchupLink, scoreToComeLabel, scoreWords, setLineupLink, startsWords } from "./words";
 
-type Row = LeagueHome["table"][number];
-
-/** One side of the head-to-head: its name, and its place, points and form where the table shows
- *  its row. */
-function Side({ name, row, end }: { name: string; row: Row | undefined; end: boolean }) {
-  return (
-    <div className={`flex flex-col gap-1 ${end ? "items-end text-right" : "items-start"}`}>
-      <span className="display-face text-lead">{name}</span>
-      {row !== undefined && (
-        <>
-          <span className="text-soft">{standingWords(row.position, row.points)}</span>
-          <FormChips form={row.form} />
-        </>
-      )}
-    </div>
-  );
+/** One side of the head-to-head: its name only, as the table panel shows its place and form
+ *  (`spec/12` S12.65). */
+function Side({ name, end }: { name: string; end: boolean }) {
+  return <span className={`display-face text-lead ${end ? "text-right" : ""}`}>{name}</span>;
 }
 
 /** Your matchup (docs/design/approved/home/1440.png): the reader's head-to-head this gameweek, his
@@ -56,7 +43,7 @@ export function YourMatchup({ home: { thisGameweek, table, yours } }: { home: Le
       }
     >
       <div className="grid grid-cols-sides items-center gap-4 border-b border-panel-rule px-4 py-3">
-        <Side name={mine.teamName} row={mine} end={false} />
+        <Side name={mine.teamName} end={false} />
         {points === null ? (
           <Placeholder label={scoreToComeLabel} className="h-11 w-30" />
         ) : (
@@ -64,7 +51,7 @@ export function YourMatchup({ home: { thisGameweek, table, yours } }: { home: Le
             {scoreWords(points.team, points.opponent)}
           </Link>
         )}
-        <Side name={opponent ?? leagueAverageWords} row={opponent === null ? undefined : table.find((row) => row.teamName === opponent)} end />
+        <Side name={opponent ?? leagueAverageWords} end />
       </div>
       {points === null && (
         <div className="flex items-center gap-3 px-4 py-2">

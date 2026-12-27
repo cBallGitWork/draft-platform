@@ -5,7 +5,7 @@ import type { FlaggedStarter } from "../../convex/home/yourGameweek";
 import { YOUR_LINEUP } from "../../convex/lineup/instructionsWords";
 import { andListWords, LOCALE } from "../../convex/shared/moments";
 import { wonBidWords } from "../../convex/mail/waiverLetterWords";
-import { BIDS_SETTLE_TITLE, DRAFT_TITLE, fewestTeamsWords, lostKindWords, noHeadToHeadsTotalPointsWords, notSetWords, placeWords, TABLE_TITLE, tradedNames } from "../shared/words";
+import { BIDS_SETTLE_TITLE, DRAFT_TITLE, fewestTeamsWords, lostKindWords, noHeadToHeadsTotalPointsWords, notSetWords, TABLE_TITLE, tradedNames } from "../shared/words";
 import { dateWords, gameweekShort, lastSeenWords, weekdayTimeWords, whenWords } from "../shared/when/words";
 import { columns as tableColumns } from "../table/words";
 import type { LeagueHome, NewsMove, RunLeagueJobs } from "./seam";
@@ -52,7 +52,6 @@ export const mailViewLabel = "Show";
 export const MATCHUP_PANEL_TITLE = "Your matchup";
 export const openMatchupLink = "Open the matchup";
 export { setLineupLink, statusLineWords } from "../shared/words";
-export const standingWords = (place: number, points: number) => `${placeWords(place)}, ${points} ${pointsShortWords}`;
 /** When his matchup starts: the first kickoff with a player of either side. */
 export const startsWords = (kickoff: number) => `starts ${weekdayTimeWords(kickoff)}`;
 export const scoreToComeLabel = toComeLabel("The score");
