@@ -188,11 +188,70 @@ test("S10.13: a side sent with no formation keeps its men, off the pitch", async
   expect(await heldMan(BRANDON)).toEqual({ playerCode: BRANDON, started: true });
 });
 
-test("a man the site holds no player for is logged and left out, and the rest kept", async () => {
-  const errors = silenceConsoleError();
-  await t.run(async (ctx) => ctx.db.delete("players", (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", DONOVAN)).unique())!._id));
+const donovanHeld = () => t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", DONOVAN)).unique());
+/** Donovan as an academy man: in no squad Sportmonks has sent, so not held. */
+const forgetDonovan = () => t.run(async (ctx) => ctx.db.delete("players", (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", DONOVAN)).unique())!._id));
+const { markDropped, upsertPlayers } = internal.football.matches.footballRows;
+/** The six-hourly read at `droppedAt`, whose squads name nobody held. */
+const squadsWithoutHim = (droppedAt: number) =>
+  t.mutation(markDropped, { table: "players", competition: PREMIER_LEAGUE, sentKeys: [], droppedAt, paginationOpts: { cursor: null, numItems: 100 } });
+
+test("S20.52: a man the line-ups name whom no squad has sent is held at his club, on the sheets with his team-mates and in Scouting", async () => {
+  await forgetDonovan();
   await sheetsTick(SHEETS_OPEN, beforeKickoff());
-  expect(errors).toHaveBeenCalledWith(`match ${SM_MATCH}'s team sheets: player ${DONOVAN} isn't held by the football sync yet`);
+  const { player_name, jersey_number } = beforeKickoff().lineups!.find((man) => man.player_id === DONOVAN)!;
+  expect(await donovanHeld()).toMatchObject({ name: player_name, fullName: player_name, clubNumber: jersey_number, clubCode: SM_REAL.celtic, competition: PREMIER_LEAGUE, availability: "available" });
+  expect((await sheetsHeld())!.men).toHaveLength(40);
+  expect(await heldMan(DONOVAN)).toMatchObject({ started: true });
+  expect(await t.run(async (ctx) => (await ctx.db.query("scoutingPlayers").collect()).map(({ code }) => code))).toEqual([DONOVAN]);
+});
+
+test("S20.52: squads that still leave him out keep him until the season ends, and one that sends him later makes him like any other", async () => {
+  await forgetDonovan();
+  await sheetsTick(SHEETS_OPEN, beforeKickoff());
+  await squadsWithoutHim(SM_KICKOFF);
+  expect((await donovanHeld())!.droppedAt).toBeUndefined();
+  // A man the squads had sent goes as ever.
+  expect((await t.run((ctx) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", TIERNEY)).unique()))!.droppedAt).toBe(SM_KICKOFF);
+
+  const nextSeason = Date.parse("2027-07-01T06:00:00Z");
+  await squadsWithoutHim(nextSeason);
+  expect((await donovanHeld())!.droppedAt).toBe(nextSeason);
+
+  await t.mutation(upsertPlayers, { competition: PREMIER_LEAGUE, rows: [{ code: DONOVAN, name: "C. Donovan", fullName: "Colby Donovan", clubCode: SM_REAL.celtic }] });
+  const sent = (await donovanHeld())!;
+  expect(sent).toMatchObject({ name: "C. Donovan" });
+  expect([sent.droppedAt, sent.lineupSeason]).toEqual([undefined, undefined]);
+});
+
+test("S20.52: a man who had left the league, named in a line-up, is back in his own row at the club he is named for", async () => {
+  const before = (await donovanHeld())!;
+  await t.run((ctx) => ctx.db.patch("players", before._id, { droppedAt: 1, clubCode: SM_REAL.kilmarnock, fullName: "Colby Donovan", photo: "https://example.test/donovan.png" }));
+  await sheetsTick(SHEETS_OPEN, beforeKickoff());
+  const back = (await donovanHeld())!;
+  expect(back).toMatchObject({ _id: before._id, clubCode: SM_REAL.celtic, fullName: "Colby Donovan", photo: "https://example.test/donovan.png" });
+  expect(back.droppedAt).toBeUndefined();
+});
+
+test("S20.52: a match whose sheets were never read holds him at its first read once it is being played", async () => {
+  await forgetDonovan();
+  const live = sportmonksRealLiveRead().data[0];
+  live.state_id = SM_STATE.firstHalf;
+  await smTickAt(SM_KICKOFF + MINUTE_MS, { [liveFixturesUrl([SM_MATCH])]: [live] });
+  expect(await donovanHeld()).toMatchObject({ clubCode: SM_REAL.celtic });
+});
+
+test("S20.52: a match first read once it is over, as a season's load reads one, brings nobody back", async () => {
+  await forgetDonovan();
+  await smTickAt(SM_KICKOFF + 2 * 60 * MINUTE_MS, { [liveFixturesUrl([SM_MATCH])]: sportmonksRealLiveRead().data });
+  expect(await donovanHeld()).toBeNull();
+});
+
+test("a man sent with no name whom the site doesn't hold is logged and left out, and the rest kept", async () => {
+  const errors = silenceConsoleError();
+  await forgetDonovan();
+  await sheetsTick(SHEETS_OPEN, beforeKickoff({ change: (raw) => void (raw.lineups!.find((man) => man.player_id === DONOVAN)!.player_name = null) }));
+  expect(errors).toHaveBeenCalledWith(`match ${SM_MATCH}'s line-ups: player ${DONOVAN} was sent with no name, and isn't held`);
   expect((await sheetsHeld())!.men).toHaveLength(39);
 });
 

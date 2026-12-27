@@ -68,7 +68,12 @@ async function readTeamSheets(ctx: ActionCtx, token: string, due: number[]): Pro
       const raw = read.find((match) => match.id === fixtureCode);
       if (raw === undefined) throw new Error(`${SPORTMONKS} sent no match ${fixtureCode}`);
       const men = isConfirmed(raw) ? sheetMen(raw) : [];
-      if (men.length > 0) await ctx.runMutation(internal.football.matches.matchTeamSheets.store, { fixtureCode, men });
+      if (men.length > 0) {
+        // First, so a man no squad has sent is held when the sheets are stored (S20.52).
+        const named = lineupMen(raw).map(({ playerId, teamId, name, number }) => ({ playerId, teamId, name, number }));
+        await ctx.runMutation(internal.football.matches.footballRows.holdTeamSheetMen, { fixtureCode, men: named });
+        await ctx.runMutation(internal.football.matches.matchTeamSheets.store, { fixtureCode, men });
+      }
       matches.push({ fixtureCode, ok: true });
     } catch (error: unknown) {
       matches.push({ fixtureCode, ok: false, error: logFailure(`match ${fixtureCode}'s team sheets failed`, error) });
