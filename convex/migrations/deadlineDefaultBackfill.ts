@@ -11,13 +11,16 @@ import { RULES_CHANGES_MOST } from "../rules/rulesHistory";
 // where it fell (S05.25): every league's passed deadlines are recorded first, as the football sync
 // records them, and a recorded deadline is the deadline whatever the rule now says (deadline.ts).
 // Every rules row holding 90 moves, past ones included, as a passed gameweek reads its recorded
-// deadline, never its rule; a row holding any other time is a commissioner's and stays. Running
-// it again does nothing. Run it once on each deployment:
+// deadline, never its rule; a row holding any other time is a commissioner's and stays. It saves
+// that it ran, so running it again does nothing and a 90 picked since stays (#4082). Run it once
+// on each deployment:
 //   npx convex run migrations/deadlineDefaultBackfill:moveDeadlinesToDefault
 //   npx convex run --prod migrations/deadlineDefaultBackfill:moveDeadlinesToDefault
 
 /** The old default: FPL's own timing, which leagues were made with before #1412. */
 const OLD_DEFAULT_MINUTES = 90;
+/** Its row in oneOffsRun once it has run. */
+const RUN_NAME = "deadlineDefaultBackfill";
 
 /** Whether rules, or a row's changes (#1617), hold the old default; changes leaving the deadline as it was don't. */
 const holdsOldDefault = (rules: { deadline?: { minutesBeforeFirstKickoff: number } }) =>
@@ -30,6 +33,8 @@ export const moveDeadlinesToDefault = internalMutation({
   args: {},
   returns: v.object({ rowsMoved: v.number(), defaultsMoved: v.boolean() }),
   handler: async (ctx) => {
+    const ran = await ctx.db.query("oneOffsRun").withIndex("by_name", (q) => q.eq("name", RUN_NAME)).unique();
+    if (ran !== null) return { rowsMoved: 0, defaultsMoved: false };
     await recordPassedDeadlines(ctx);
     const deadline = { ...DEFAULT_DEADLINE_RULE };
     const leagues = await everyLeague(ctx, "so some would keep FPL's deadline");
@@ -50,6 +55,7 @@ export const moveDeadlinesToDefault = internalMutation({
     const defaults = await ctx.db.query("defaultLeagueRules").unique();
     const defaultsMoved = defaults !== null && holdsOldDefault(defaults.rules);
     if (defaultsMoved) await ctx.db.patch("defaultLeagueRules", defaults._id, { rules: { ...defaults.rules, deadline } });
+    await ctx.db.insert("oneOffsRun", { name: RUN_NAME });
     return { rowsMoved, defaultsMoved };
   },
 });

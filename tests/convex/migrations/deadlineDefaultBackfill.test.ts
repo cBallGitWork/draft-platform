@@ -81,6 +81,21 @@ test("a league whose commissioner chose another time keeps it, and running it ag
   expect(await minutesOf(alpha, NEXT)).toBe(15);
 });
 
+test("S05.20: a 90 a commissioner, or the admin, picks after the move stays when it runs again (#4082)", async () => {
+  await alphaLeague();
+  await migrate();
+  const chosen = await adminCreatesLeague(t, undefined, "Chosen League");
+  await giveDeadlineRule(t, chosen, 90);
+  await t.run(async (ctx) => {
+    const row = (await ctx.db.query("defaultLeagueRules").unique())!;
+    await ctx.db.patch("defaultLeagueRules", row._id, { rules: { ...row.rules, deadline: { minutesBeforeFirstKickoff: 90 } } });
+  });
+
+  expect(await migrate()).toEqual({ rowsMoved: 0, defaultsMoved: false });
+  expect(await minutesOf(chosen, NEXT)).toBe(90);
+  expect((await t.run((ctx) => ctx.db.query("defaultLeagueRules").unique()))!.rules.deadline?.minutesBeforeFirstKickoff).toBe(90);
+});
+
 test("a rules row holding only its changes moves only when they set 90 (#1617)", async () => {
   const leagueId = await alphaLeague();
   const changeTo = async (change: Partial<LeagueRules>) => changeRules(t, leagueId, { ...(await latestRules(t, leagueId))!.rules, ...change });

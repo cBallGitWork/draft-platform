@@ -26,6 +26,7 @@ import { waiverTables } from "./schema/waivers";
 import { scoutTables } from "./schema/scouting";
 import { tradeTables } from "./schema/trades";
 import { recapTables } from "./schema/recaps";
+import { oneOffTables } from "./schema/oneOffs";
 
 // The database, one group of tables a feature, each in its own file in convex/schema/ with the
 // shapes it is made of. Everything the features read from the schema is re-exported here.
@@ -92,4 +93,5 @@ export default defineSchema({
   ...recapTables,
   ...sportmonksTables,
   ...liveTickTables,
+  ...oneOffTables,
 });
