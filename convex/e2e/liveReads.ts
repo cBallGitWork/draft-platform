@@ -10,6 +10,7 @@ import { beginNow, openLeagues } from "../gameweeks/beginNow";
 import { nextToBegin, noDeadlineToComeRefusal } from "../gameweeks/setDeadline";
 import { STARTER_COUNT } from "../lineup/lineup";
 import { MATCH_MINUTES } from "../scouting/per90Figures";
+import { keepScoutingPlayer } from "../scouting/scoutingPlayers";
 import { refuseUnlessE2E } from "../shared/e2eGate";
 import { getLeague, refuse } from "../shared/leagueAccess";
 import { botEmail, SEEDED_DOMAIN } from "../shared/testManagers";
@@ -56,6 +57,7 @@ export const fillSquads = internalMutation({
           const { _id: positionId, _creationTime: positionMade, ...fields } = position;
           await ctx.db.insert("playerPositions", { ...fields, code });
         }
+        await keepScoutingPlayer(ctx, code);
         made += 1;
       }
     }
