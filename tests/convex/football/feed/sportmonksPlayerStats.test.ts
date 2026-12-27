@@ -224,7 +224,7 @@ test("the live tick stores each man's stats, and a match whose stats can't be wo
   const [, row] = await ticks(t);
   expect(row.outcome).toEqual({
     ok: true,
-    matches: [{ fixtureCode: SM.oldFirm, ok: false, error: `players' stats: Sportmonks sent goal 504 in match ${SM.oldFirm} with result null` }],
+    matches: [{ fixtureCode: SM.oldFirm, ok: false, error: `players' stats: Sportmonks sent goal 504 in match ${SM.oldFirm} with result null`, waiting: true }],
   });
 });
 

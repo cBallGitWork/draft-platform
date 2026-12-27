@@ -58,6 +58,9 @@ each league's **commissioner**.
   on #904). `S15.5`
 - A score problem's email is that feed's failure, under its limit of one a day: the same match
   failing every sync for a day sends one email (Craig, 13 Nov 2026, on #904). `S15.6`
+- A goal Sportmonks sends without its score yet, as while VAR checks it, emails the admin only once
+  it has gone 5 minutes without one; until then the match's players' points stay as last read, and
+  any other failure emails at once (Craig, 27 Dec 2026: "Yes, build it"). `S15.23`
 - A feed with no data for longer than its expected gap is Late, and emails the admin as a failing
   one does. The admin sets each feed's expected gap on Settings: "Late, limits I set" (Craig,
   30 Nov 2026). `S15.10`

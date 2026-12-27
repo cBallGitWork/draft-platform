@@ -112,12 +112,12 @@ function scoreWhenStopped({ score, events }: SportmonksMatch): ScoreRead {
   return { ...score, state: "fullTime", homeGoals: scoredBy("home"), awayGoals: scoredBy("away") };
 }
 
-/** Works out and writes a match's players' stats, a failure saying it was theirs. */
+/** Works out and writes a match's players' stats, a failure saying it was theirs, its cause kept. */
 export async function onPlayerStats<Written>(work: () => Promise<Written>): Promise<Written> {
   try {
     return await work();
   } catch (error: unknown) {
-    throw new Error(`${PLAYER_STATS_FAILED}: ${errorMessage(error)}`);
+    throw new Error(`${PLAYER_STATS_FAILED}: ${errorMessage(error)}`, { cause: error });
   }
 }
 

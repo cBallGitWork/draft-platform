@@ -3,8 +3,11 @@ import { internal } from "../../../convex/_generated/api";
 import { FAILURE_EMAIL_GAP_MS, emailsNow } from "../../../convex/admin/feedFailureEmails";
 import { EMAILS_PER_DAY } from "../../../convex/outbound/emailLimit";
 import { FEED_NAMES, FEEDS, SIDE_FEEDS, type Feed } from "../../../convex/football/feed/feedSchedule";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { PRODUCT_NAME } from "../../../convex/shared/product";
-import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
+import { GOAL_SCORE_WAIT_MS } from "../../../convex/admin/feedState";
+import type { SideRunOutcome } from "../../../convex/admin/sideRuns";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { ADMIN, fakeResend, sentToday, setSentToday, signInDeployment, type SentEmail } from "../../support/convex/signIn.harness";
 import { silenceConsoleError, type TestConvex, everyJobRuns } from "../../support/convex/test.harness";
 
@@ -58,6 +61,34 @@ describe("a feed that fails", () => {
   test("with one failed match emails too, as the feeds page counts it failing", async () => {
     await tick(now, "matchFailed");
     expect(sent.map((email) => email.text.includes(MATCH_ERROR))).toEqual([true]);
+  });
+
+  describe("a goal sent without its score yet (S15.23, Mason-Clark's while VAR checked it, Coventry v Chelsea, 27 Dec 2026)", () => {
+    const WAITING = { fixtureCode: 1, ok: false as const, error: "players' stats: Sportmonks sent goal 159063261 in match 1 with result null", waiting: true as const };
+    const reads = async (ranAt: number, ...matches: Extract<SideRunOutcome, { ok: true }>["matches"]) => {
+      await t.mutation(internal.football.feed.sportmonksLive.recordTick, { competition: PREMIER_LEAGUE, ranAt, outcome: { ok: true, matches } });
+      await everyJobRuns(t);
+    };
+
+    test("emails nobody when the next read brings it, and the wait starts again for the next one", async () => {
+      await reads(now, WAITING);
+      await reads(now + MINUTE_MS, { fixtureCode: 1, ok: true });
+      await reads(now + GOAL_SCORE_WAIT_MS, WAITING);
+      expect(sent).toEqual([]);
+    });
+
+    test("emails once it has gone 5 minutes without one", async () => {
+      await reads(now, WAITING);
+      await reads(now + GOAL_SCORE_WAIT_MS - 1, WAITING);
+      expect(sent).toEqual([]);
+      await reads(now + GOAL_SCORE_WAIT_MS, WAITING);
+      expect(sent.map((email) => email.text.includes(WAITING.error))).toEqual([true]);
+    });
+
+    test("never holds back another match's failure, which emails at once and names it", async () => {
+      await reads(now, WAITING, { fixtureCode: 2, ok: false, error: MATCH_ERROR });
+      expect(sent.map((email) => [email.text.includes(MATCH_ERROR), email.text.includes(WAITING.error)])).toEqual([[true, false]]);
+    });
   });
 
   test("with a match's score problem emails too, once a day like any failure (S15.1, S15.6, #904)", async () => {
