@@ -56,6 +56,19 @@ test("they score from the next gameweek not begun, in place of the set's, the ga
   expect(await versions()).toBe(2);
 });
 
+// S05.3: later changes go by patch, so running it again never undoes one (#4074).
+test("S05.3 run again after a patch changes a role, it changes nothing and the patch stands", async () => {
+  await holdLeague();
+  await addRedrawnRoles();
+  const [first, ...rest] = FIRST_ROLES;
+  const patched: StoredScoringSet = { ...(await inGameweek(NEXT)), roles: [{ ...first, bonus: { ...first.bonus, bars: [9, 10, 11] } }, ...rest] };
+  await t.run((ctx) => holdSiteScoring(ctx, { scoring: patched, kind: "fix", number: 3, at: Date.now() }));
+
+  expect(await addRedrawnRoles()).toBeNull();
+  expect(await inGameweek(NEXT)).toEqual(patched);
+  expect(await versions()).toBe(3);
+});
+
 test("a starter on a cut role moves to the role he'd be dropped on from that gameweek, the begun ones untouched", async () => {
   const { annsTeam, bobsTeam } = await holdLeague();
   await addRedrawnRoles();

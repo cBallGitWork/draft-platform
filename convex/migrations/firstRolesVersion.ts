@@ -4,12 +4,11 @@ import { internalMutation, type MutationCtx } from "../_generated/server";
 import { leagueOpens } from "../leagues/leagueOpens";
 import { heldPositionsOf } from "../lineup/lineupPlayers";
 import { changedRolesLetter } from "../lineup/lineupWords";
-import { roleIn } from "../lineup/roles";
+import { isRole, roleIn } from "../lineup/roles";
 import { fileLetter } from "../mail/letters";
 import { lostPlayerName, playerByCode } from "../football/clubs/players";
 import { onCutRole, withCutRolesDropped } from "../stars/bestRole";
 import { starsOfPlayers } from "../stars/playerStars";
-import { sortedJson } from "../shared/sortedJson";
 import { FIRST_ROLE_OWN_STATS, FIRST_ROLES } from "../scoring/draftedRoleAdjustments";
 import { FIRST_RUNS } from "../scoring/draftedRoleRuns";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
@@ -26,7 +25,8 @@ import { isWaiting, setOf, siteVersions, versionName } from "../scoring/siteVers
 // - addRedrawnRoles (#1445; spec/05 `S05.27`, `S05.3`): the mixes redrawn around Sportmonks' stats
 //   (#1196), in place of the set's, from the next gameweek not begun. Every starter on a role the
 //   set no longer holds moves to the role he'd get dropped into that slot, his lineup never refused,
-//   and his manager gets a Mail naming who moved (spec/05 `S05.53`). Run it again and it does nothing.
+//   and his manager gets a Mail naming who moved (spec/05 `S05.53`). It redraws only a set holding no
+//   roles or a role #1196 cut, so run it again, after a patch too, and it does nothing (#4074).
 //     npx convex run migrations/firstRolesVersion:addRedrawnRoles
 // - addFirstRuns (#886; spec/05 `S05.8`): each moving role's run (draftedRoleRuns.ts) into the
 //   set, beside the roles, so the pitch draws them and a patch can change one. It adds only the runs
@@ -51,7 +51,7 @@ export const addFirstRoles = internalMutation({
 });
 
 /** Adds the version with the redrawn roles, returning its name, the first gameweek it reaches and
- *  how many starters moved off a cut role, or null when the site's set already scores them. Throws
+ *  how many starters moved off a cut role, or null when the site's set already scores them, a patch since included. Throws
  *  while a patch waits to take effect, as addFirstRoles does. */
 export const addRedrawnRoles = internalMutation({
   args: {},
@@ -59,7 +59,7 @@ export const addRedrawnRoles = internalMutation({
   handler: async (ctx) => {
     const latest = await latestInForce(ctx, "the redrawn roles");
     const set = setOf(latest.version);
-    if (sortedJson(set.roles ?? []) === sortedJson(FIRST_ROLES) && missingOwnStats(set).length === 0) return null;
+    if (isRedrawn(set)) return null;
     const { name, fromGameweek } = await addRoles(ctx, latest);
     return { name, fromGameweek, moved: await moveOffCutRoles(ctx, fromGameweek) };
   },
@@ -94,6 +94,13 @@ export async function latestInForce(ctx: MutationCtx, what: string) {
   }
   return { history, version };
 }
+
+/** Whether the set holds the redrawn roles: some roles, none of them one #1196 cut, whatever a patch
+ *  has made of their values since. A set from before the redraw held every role, the cut ones too. */
+const isRedrawn = (set: StoredScoringSet) => {
+  const roles = set.roles ?? [];
+  return roles.length > 0 && roles.every(({ role }) => isRole(role));
+};
 
 const missingOwnStats = (set: StoredScoringSet) => {
   const held = new Set((set.ownStats ?? []).map(({ stat }) => stat));
