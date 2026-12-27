@@ -18,6 +18,14 @@ import { slotWords } from "./words";
 // panel, passed in as `children`, sits at its foot (#1101), its Pick for taking the selected player
 // for the team on the clock (#1475).
 
+/** Below the desk the column wraps under the whole list, hundreds of rows down, so there the selected
+ *  player's panel sits along the foot of the screen, its Draft and Undo where the tap was (#4072);
+ *  on the desk it stays at the column's top, as drawn. It scrolls past its most, and while it is up
+ *  the page leaves that much room under the list, so the last rows scroll clear of it. */
+const PHONE_SHEET =
+  "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:max-h-phone-sheet max-lg:overflow-y-auto max-lg:bg-panel-solid max-lg:shadow-bevel-panel";
+const UNDER_PHONE_SHEET = "max-lg:pb-phone-sheet";
+
 /** The reader's turn; null off the clock, before the start and once every pick is made. */
 function yourTurn(draft: DraftState, board: DraftBoard, onTheClock: OnTheClock | null): YourTurn | null {
   if (draft.status !== "live" || onTheClock === null) return null;
@@ -87,7 +95,7 @@ export function PickRoom({
   const queue = useMemo(() => (lists?.queue ?? []).map(({ code }) => code), [lists]);
   const figureOf = useMemo(() => new Map((figures?.players ?? []).map((figure) => [figure.code, figure])), [figures]);
   return (
-    <div className="flex flex-wrap items-start gap-2">
+    <div className={`flex flex-wrap items-start gap-2${selected === null ? "" : ` ${UNDER_PHONE_SHEET}`}`}>
       <DraftPlayers
         leagueId={leagueId}
         usePlayersList={seam.usePlayersList}
@@ -101,22 +109,24 @@ export function PickRoom({
       />
       <div className="flex min-w-0 grow basis-draft-widgets flex-col gap-2 lg:shrink-0 lg:grow-0">
         {selected !== null && (
-          <PickPanel
-            key={selected.code}
-            leagueId={leagueId}
-            player={selected}
-            figure={figureOf.get(selected.code) ?? null}
-            lastSeason={figures?.lastSeason ?? null}
-            statsSeason={figures?.statsSeason ?? null}
-            squad={yourSquad(board, selected)}
-            whyNot={whyNot.get(selected.code)}
-            turn={yourTurn(draft, board, onTheClock)}
-            undo={yourUndo(draft, board)}
-            changes={changes}
-            lists={draft.status === "over" ? null : lists}
-            listChanges={listChanges}
-            close={() => setSelected(null)}
-          />
+          <div className={PHONE_SHEET}>
+            <PickPanel
+              key={selected.code}
+              leagueId={leagueId}
+              player={selected}
+              figure={figureOf.get(selected.code) ?? null}
+              lastSeason={figures?.lastSeason ?? null}
+              statsSeason={figures?.statsSeason ?? null}
+              squad={yourSquad(board, selected)}
+              whyNot={whyNot.get(selected.code)}
+              turn={yourTurn(draft, board, onTheClock)}
+              undo={yourUndo(draft, board)}
+              changes={changes}
+              lists={draft.status === "over" ? null : lists}
+              listChanges={listChanges}
+              close={() => setSelected(null)}
+            />
+          </div>
         )}
         {draft.status !== "over" && (
           <>
