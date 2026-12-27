@@ -29,8 +29,8 @@ const PLAYED_MEN = STARTER_COUNT + 3;
 const SQUAD_HELD = 28;
 
 /** Each club's squad filled to `SQUAD_HELD` with made-up men, copies of its own in their positions,
- *  or of anyone's for a club with none: the recorded world holds only a few men a club at most, too few to draft six big leagues or to make a
- *  match's records as many as a real one's. */
+ *  or of anyone's for a club with none: the recorded world holds a few men at some clubs and none
+ *  at the rest, too few to draft six big leagues or to give a match as many records as a real one. */
 export const fillSquads = internalMutation({
   args: {},
   returns: v.number(),
