@@ -8,7 +8,7 @@ import { E2E_FUNCTIONS_SETTING } from "../../../convex/outbound/deploymentSettin
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { DAY_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { latestRunAt } from "../../../convex/waivers/waiverTimes";
-import { actingAs, ANN, BOB } from "../../support/convex/leagues.harness";
+import { actingAs, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { pendingJobs } from "../../support/convex/test.harness";
 import { ANNS_FIRST_DROP, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 import { NEXT } from "../../support/convex/waivers.harness";
@@ -91,4 +91,25 @@ test("S20.17 S16.14: filing the deadline letters files each manager's as a day b
   expect(letter.subject).toMatch(new RegExp(`^GW${NEXT} locks `));
   expect(letter.needsYou).toBe(true);
   expect(Date.now()).toBeLessThan(deadline - DAY_MS);
+});
+
+test("S20.17 S08.42: ending the league's reviews makes a trade nobody stopped, as its timer would, and cancels the timer", async () => {
+  const offerId = await w.annTradesForSaka();
+  expect(await pendingJobs(w.t, internal.trades.tradeReview.finish)).toHaveLength(1);
+
+  await w.t.mutation(internal.e2e.runJobNow.endTradeReviews, { leagueId: w.leagueId });
+  expect((await w.offers()).map(({ _id }) => _id)).not.toContain(offerId);
+  expect(await w.squadCodes(w.annsTeam)).toContain(SAKA);
+  expect(await pendingJobs(w.t, internal.trades.tradeReview.finish)).toEqual([]);
+});
+
+test("S20.17 S08.4: ending the league's reviews stops a trade most voted against, and nobody moves", async () => {
+  await w.tradesAre({ review: "vote", deadline: null });
+  const offerId = await w.annTradesForSaka();
+  await w.against(CAT, offerId);
+
+  await w.t.mutation(internal.e2e.runJobNow.endTradeReviews, { leagueId: w.leagueId });
+  expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+  expect(await w.squadCodes(w.annsTeam)).not.toContain(SAKA);
+  expect(await w.subjectsTo(ANN)).toContain(`The trade between ${TEAM_1} and ${TEAM_2} was stopped`);
 });

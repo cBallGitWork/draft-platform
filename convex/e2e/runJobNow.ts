@@ -6,6 +6,7 @@ import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { LINEUP_DUE_BEFORE_DEADLINE_MS } from "../lineup/lineupLimits";
 import { refuseUnlessE2E } from "../shared/e2eGate";
+import { leagueOffers } from "../trades/tradeClose";
 
 // "Run this timed job now" (spec/20, S20.17; #2288): an e2e run's throwaway server has its timed
 // jobs off, so a test passes a deadline, a waiver run or its trade offers' closing by asking for the
@@ -24,6 +25,23 @@ export const runJobNow = internalMutation({
     if (job === "deadlines") await ctx.runMutation(internal.gameweeks.deadlineRecorder.recordDueDeadlines, { now });
     else if (job === "waivers") await ctx.runMutation(internal.waivers.waiverRun.runLeagueDue, { leagueId, now });
     else await ctx.runMutation(internal.trades.tradeClose.closeLeagueDue, { leagueId, now });
+    return null;
+  },
+});
+
+/** Ends each of the league's trades in review now, as its timer does 24 hours after the accept
+ *  (`tradeReview.finish`), which an e2e run can't wait for: blocked under a vote most voted
+ *  against, otherwise made. The timer is cancelled, so it never fires as well. */
+export const endTradeReviews = internalMutation({
+  args: { leagueId: v.id("leagues") },
+  returns: v.null(),
+  handler: async (ctx, { leagueId }) => {
+    refuseUnlessE2E();
+    for (const { _id: offerId, review } of await leagueOffers(ctx, leagueId)) {
+      if (review === undefined) continue;
+      await ctx.scheduler.cancel(review.scheduledId);
+      await ctx.runMutation(internal.trades.tradeReview.finish, { offerId });
+    }
     return null;
   },
 });
