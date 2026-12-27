@@ -1,7 +1,7 @@
 // The live draft on an e2e run (tests/e2e/): a seed of the test's own whose commissioner starts the
 // draft from the draft room, and the room's header read as a manager sees it (src/draft/DraftPage.tsx).
 
-import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page, type ViewportSize } from "@playwright/test";
 import { MINUTE_MS, SECOND_MS } from "../../convex/shared/time";
 import { BOARD_TITLE, clockHead, draftPlayerWords, onTheClockHead, pickOfHead, selectLabel, startNowWords, yourTeamWords } from "../../src/draft/words";
 import { COMMISSIONER_SETTINGS_PATH, DRAFT_PATH } from "../../src/frame/menu";
@@ -10,9 +10,9 @@ import { pickClockLabel } from "../../src/leagueSettings/words";
 import { saveWords } from "../../src/rules/words";
 import { freshPage, newSeed, signInByCaughtEmail, WAIT_MS, type E2ESeed } from "./e2eSignIn";
 
-/** A browser of its own for `email`, signed in, on the draft room. */
-export async function inDraftRoom(browser: Browser, baseURL: string, email: string): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browser.newContext({ baseURL });
+/** A browser of its own for `email`, signed in, on the draft room; `viewport` its window, the desk's by default. */
+export async function inDraftRoom(browser: Browser, baseURL: string, email: string, viewport?: ViewportSize): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext({ baseURL, viewport });
   const page = await context.newPage();
   await signInByCaughtEmail(page, context.request, baseURL, email);
   await page.goto(DRAFT_PATH);
