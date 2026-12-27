@@ -30,7 +30,6 @@ import {
   scoreToComeLabel,
   setLineupLink,
   SQUAD_NEWS_TITLE,
-  standingWords,
   startsWords,
   TABLE_TITLE,
   THIS_GAMEWEEK_TITLE,
@@ -43,7 +42,7 @@ import {
 import { scoreWords } from "../../../src/matchup/words";
 import { dayWords } from "../../../src/shared/when/words";
 import { bookingsWords, doubtKindWords, noGameWords } from "../../../src/shared/words";
-import { clockWords, formLabel, fullTime } from "../../../src/shared/match/words";
+import { clockWords, fullTime } from "../../../src/shared/match/words";
 import { gameweekOneRecap, homeFixture, homeRow, man, quietYours } from "../../support/src/home.harness";
 import { chipWords, follows, openHome, withHome } from "../../support/src/homeScreen.harness";
 import { commissioner, league, openApp, panel } from "../../support/src/shell.harness";
@@ -140,8 +139,6 @@ describe("Your matchup", () => {
     const app = withHome({ table, thisGameweek: { gameweek: 4, fixtures: [homeFixture("Ann's", "Bob's")], byes: [] } });
     const matchup = await yourMatchup();
     expect(follows(within(matchup).getByText("Bob's"), within(matchup).getByText("Ann's"))).toBe(true);
-    expect(within(matchup).getByText(standingWords(2, 6))).toBeTruthy();
-    expect(within(matchup).getByLabelText(formLabel(["won", "won", "lost"]))).toBeTruthy();
     expect(within(matchup).getByRole("img", { name: scoreToComeLabel })).toBeTruthy();
 
     await userEvent.click(within(matchup).getByRole("link", { name: setLineupLink }));

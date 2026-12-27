@@ -18,6 +18,7 @@ import {
   noMatchdayLinesWords,
   noResultsWords,
   partTableWords,
+  placeWords,
   premierLeagueTitle,
   TABLE_TITLE,
   THIS_GAMEWEEK_TITLE,
@@ -78,6 +79,18 @@ describe("this gameweek's head-to-heads", () => {
 });
 
 describe("the table", () => {
+  it("S12.64: holds each side's place and form, which Your matchup doesn't show again", async () => {
+    const table = [homeRow(1, "Ann's", { points: 9, form: ["won", "won", "won"] }), homeRow(2, "Bob's", { points: 6, form: ["won", "won", "lost"], mine: true })];
+    withHome({ table, thisGameweek: { gameweek: 4, fixtures: [homeFixture("Ann's", "Bob's")], byes: [] } });
+    const [matchup, rows] = [await panel(/^Your matchup/), await tableRows()];
+    table.forEach(({ position, form }, i) => {
+      expect(within(rows[i]).getAllByRole("cell")[0].textContent).toBe(String(position));
+      expect(within(rows[i]).getByLabelText(formLabel(form))).toBeTruthy();
+      expect(within(matchup).queryByText(placeWords(position), { exact: false })).toBeNull();
+      expect(within(matchup).queryByLabelText(formLabel(form))).toBeNull();
+    });
+  });
+
   it("shows each row's place, name, won-drawn-lost, points and form, the reader's row marked, and leads to the whole table", async () => {
     const app = withHome({
       table: [homeRow(1, "Ann's", { played: 3, won: 2, drawn: 1, points: 7, form: ["won", "drawn", "won"] }), homeRow(2, "Bob's", { played: 3, lost: 3, form: ["lost", "lost", "lost"], mine: true })],
