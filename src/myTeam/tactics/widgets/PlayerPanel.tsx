@@ -4,7 +4,6 @@ import { positionOfSlot } from "../../../../convex/lineup/pitch";
 import { everyRoleOf, roleIn, rolesFor, starterLabelOf, takesRole } from "../../../../convex/lineup/roles";
 import { roleStatsWords } from "../../../shared/words";
 import { PANEL_LIST_ROW } from "../../../ui/Panel";
-import { Placeholder } from "../../../ui/Placeholder";
 import { PositionChips } from "../../../ui/PositionChip";
 import { StarRating } from "../../../ui/StarRating";
 import { starsIn } from "../../../../convex/stars/bestRole";
@@ -17,8 +16,6 @@ import { LastGameweekBlock } from "../../LastGameweekBlock";
 import type { LastGameweek } from "../../seam";
 import {
   benchWhereWords,
-  lastFiveHead,
-  lastFivePlaceholder,
   lastShort,
   nowWords,
   playsHead,
@@ -29,8 +26,6 @@ import {
   moreAboutRolesWords,
 } from "../words";
 
-/** How many of his gameweeks in the role the panel shows. */
-const GAMEWEEKS_BACK = 5;
 const FACTS = "grid grid-cols-facts items-center gap-x-3 gap-y-2 px-3 py-2";
 /** Where he stands: his starter's slot, or his place on the bench and how long it is. */
 type PanelPlace = NonNullable<ReturnType<typeof placeOf>>;
@@ -123,16 +118,10 @@ export function TacticsPlayerPanel({
         </dd>
       </dl>
       {row !== undefined && <MatchesAhead schedule={row.schedule} gameweek={gameweek} />}
-      <dl className={FACTS}>
-        <dt className="text-muted">{lastFiveHead}</dt>
-        <dd className="grid grid-cols-5 gap-1">
-          {Array.from({ length: GAMEWEEKS_BACK }, (_, index) => (
-            <Placeholder key={index} label={lastFivePlaceholder} className="h-5" />
-          ))}
-        </dd>
-        {/* On the desk the Selection table has them. */}
-        <dt className="text-muted lg:hidden">{pointsHead}</dt>
-        <dd className="flex gap-3 lg:hidden">
+      {/* On the desk the Selection table has them. Last 5 in role is hidden until it is built (S12.64). */}
+      <dl className={`${FACTS} lg:hidden`}>
+        <dt className="text-muted">{pointsHead}</dt>
+        <dd className="flex gap-3">
           <span>
             {lastShort} <Figure points={row?.lastGameweekPoints} />
           </span>

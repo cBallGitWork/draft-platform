@@ -85,8 +85,6 @@
   --spacing-filter: 32px; /* a button or a box on the desk, and a filter's keys (every approved picture) */
   --spacing-title-plate: 52px; /* a page's title plate, on the desk */
   --spacing-head: 24px; /* a table's column heads, on the desk */
-  /* A cup tie's box, its two teams' rows (the approved table's cup picture) */
-  --spacing-tie: calc(var(--spacing-row) * 2);
 
   /* The rules editor's list of categories, beside the one chosen on the desk */
   --flex-basis-categories: 340px;
@@ -187,7 +185,6 @@
   --grid-template-columns-matchup: minmax(0, 59fr) minmax(0, 56fr) minmax(0, 59fr);
   --grid-template-columns-dated-row: auto minmax(0, 1fr);
   --grid-template-columns-squad-news: 1.125rem 6rem minmax(0, 1fr); /* his mark, his name, what is wrong (approved/home) */
-  --grid-template-columns-cup: repeat(3, 16.25rem); /* the bracket's rounds (approved/table/1440-cup.png) */
   --grid-template-columns-home: minmax(0, 1fr) minmax(0, 2.1fr) minmax(0, 1fr);
   --grid-template-columns-card: 18.75rem minmax(0, 1fr) 21.25rem;
   /* Sign in beside its Invite only panel (approved/sign-in/1440.png) */

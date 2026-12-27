@@ -60,7 +60,7 @@ describe("S12.19 the Scoring tab", () => {
   ])("%s opens it from the tabs, on its own address, with nothing to edit", async (_, session) => {
     const app = openApp(TABLE_PATH, session);
     await userEvent.click(await screen.findByRole("button", { name: tableTabWords.scoring }));
-    expect(tabNames()).toEqual([tableTabWords.league, tableTabWords.cup, tableTabWords.scoring]);
+    expect(tabNames()).toEqual([tableTabWords.league, tableTabWords.scoring]);
     expect(screen.getByRole("button", { name: tableTabWords.scoring }).getAttribute("aria-pressed")).toBe("true");
     expect(app.path()).toBe(TABLE_PATH);
     expectColumnHeads(region(SCORING_TAB_TITLE).getByRole("table"), Object.values(scoringColumns));

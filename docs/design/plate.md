@@ -173,6 +173,10 @@ name (the score).
   in muted words; a tiny one, a status chip or stars, stays an empty outline (Craig, 13 Nov 2026, on
   #1976). Never a made-up figure (Craig, 1 Nov 2026: "placeholders, always placeholders, dont
   design a page with missing info when info is to come").
+  Five whole features not built yet are hidden instead, with no gap where they were: the Cup tab,
+  the player card's news notes and club captain hint, Tactics' "Last 5 in role", and League
+  settings' Play-off teams and Play-off legs (spec/12 S12.64; Craig, 27 Dec 2026: "Yes, hide them
+  all"). Their pictures still draw them.
 - **The pitch**: portrait, a real pitch's 68 m wide by 105 m long, attack at the top, its markings
   to scale: penalty area 40.32 × 16.5 m, goal area 18.32 × 5.5 m, penalty spot 11 m out (its dot drawn bigger, to show), the D
   9.15 m from the spot, centre circle 9.15 m round, the halfway line and 1 m corner arcs. The

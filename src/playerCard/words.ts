@@ -4,7 +4,7 @@ import { assistWords } from "../../convex/football/matches/commentary";
 import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import { shownPosition } from "../../convex/positions/positionTables";
 import type { FirstRun } from "../myTeam/claims/words";
-import { bottomBidsFirstWords, figureWords, notHeldLabel, notHeldShown, placeWords, SEASON_POINTS_WORDS, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
+import { bottomBidsFirstWords, figureWords, placeWords, SEASON_POINTS_WORDS, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
 import { versusWords } from "../shared/match/words";
 import { afterLastMatchWords, gameweekColumn, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
 
@@ -43,21 +43,10 @@ export { placeWords };
 /** Opens Trades' New offer with his owner chosen and him asked for (Craig, 9 Nov 2026, on #1027). */
 export const offerTradeWords = "Offer a trade";
 
-/** The left column: whether he can play, his news notes, and Suits, his stars in his role. */
+/** The left column: whether he can play, and Suits, his stars in his role. */
 export const NEWS_TITLE = "News";
 export const noNewsWords = "No news on him.";
-/** Each placeholder's name, and what it writes inside it: its heading and the empty-figure mark
- *  (Craig, 13 Nov 2026, on #1976; 18 Nov 2026). */
-const NEWS_NOTES_HEAD = "News notes";
-export const newsNotesLabel = notHeldLabel(NEWS_NOTES_HEAD);
-export const newsNotesShown = notHeldShown(NEWS_NOTES_HEAD);
 export const ROLE_FIT_TITLE = "Suits";
-/** Under the game log: the club captain hint (spec/17 `S17.7`, after the mini beta). Set-piece
- *  hints are dropped (`S05.24`). */
-export const CAPTAIN_TITLE = "Captain";
-export const captainLabel = "Club captain";
-export const hintNotHeldLabel = notHeldLabel;
-export const hintNotHeldShown = notHeldShown;
 
 /** This season's matches, as a game log. */
 export { THIS_SEASON as SEASON_TITLE } from "../shared/when/words";

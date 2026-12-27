@@ -137,6 +137,9 @@ Each shows in its place and size until its data comes.
 | The formation window's group counts (Back 3 5, Back 4 12, Back 5 4, Classics 6) | the league's presets and the classics listed; the picture's counts are sample | `spec/05`, The pitch |
 | The formation window's Modern row ("to come") | the modern sides to list, drafted by Claude as S05.61 has it | `spec/05` S05.61 |
 
+"Last 5 in role" is hidden in the built panel until it is built, with no gap where it was (spec/12
+S12.64; Craig, 27 Dec 2026). The picture still draws its boxes: that difference is approved.
+
 The issues that build the rest of the screen: #845 (the pitch's chips), #847 (the squad list),
 #848 (the role card), #849 (Quick Pick and the next opponent), #857 (position labels).
 

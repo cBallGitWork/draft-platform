@@ -43,9 +43,9 @@ export const TOTAL_POINTS_COLUMNS = ["position", "team", "played", "points"] as 
 
 /** The page's title plate: its tabs, and a total-points league's title, which has no matchups (the
  *  approved total-points picture). */
-export const TABLE_TABS = ["league", "cup", "scoring"] as const;
+export const TABLE_TABS = ["league", "scoring"] as const;
 export type TableTab = (typeof TABLE_TABS)[number];
-export const tableTabWords: Record<TableTab, string> = { league: "League", cup: "Cup", scoring: "Scoring" };
+export const tableTabWords: Record<TableTab, string> = { league: "League", scoring: "Scoring" };
 export const tableTabsLabel = "Table tabs";
 export const TOTAL_POINTS_PAGE_TITLE = TABLE_TITLE;
 
@@ -55,13 +55,6 @@ export const afterWords = (gameweek: number) => `After ${gameweekShort(gameweek)
 /** Over a gameweek's league games in Matchups (the approved picture); a cup's games follow under
  *  their own head once cups are built. */
 export const leagueGamesHead = tableTabWords.league;
-
-/** The Cup tab until cups are grilled and built (SPEC.md, Later): an empty eight-team bracket. */
-export const CUP_TITLE = tableTabWords.cup;
-export const cupTeamsWords = "Eight teams";
-export const cupRounds = ["Quarter-finals", "Semi-finals", "Final"] as const;
-/** On a placeholder tie's hover: what will show there. */
-export const cupTieLabel = (round: string, tie: number) => `${round}, tie ${tie}: drawn once the league has a cup`;
 
 /** The teams with a bye in a gameweek: one a game, so several when a league plays more than one. */
 export const byeWords = (teamNames: readonly string[]) => `${andListWords(teamNames)} ${teamNames.length === 1 ? "has" : "have"} a bye.`;

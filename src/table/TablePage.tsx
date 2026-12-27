@@ -13,7 +13,6 @@ import { ManagerName } from "../ui/ManagerName";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, PAGE_STACK, PageSection, Panel, PANEL_COLUMNS, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
-import { CupBracket } from "./CupBracket";
 import { FixturesPanel } from "./FixturesPanel";
 import { FIRST_TAB, tableTabLink } from "./paths";
 import type { LeagueTable, TableScreenSeam } from "./seam";
@@ -54,27 +53,20 @@ const DESK_ONLY: readonly Column[] = ["won", "drawn", "lost", "pointsFor", "poin
  *  leaves out what it has no room for. */
 const cellClasses = (column: Column) => cellClassOf(column === "team" || column === "form", DESK_ONLY.includes(column));
 
-/** Each format's tabs: total points has no cup. */
-const TABS_OF: Record<LeagueTable["format"], readonly TableTab[]> = {
-  headToHead: TABLE_TABS,
-  totalPoints: ["league", "scoring"],
-};
-
 /** The league's table and fixtures (spec/12, spec/09; docs/design/approved/table/), for anyone in
- *  it, `asked` the tab its address names. Head-to-head: League and Cup tabs on the title plate, the
- *  competition on the left and the fixtures of one gameweek at a time on the right, kept on theirs
+ *  it, `asked` the tab its address names. The picture's Cup tab is hidden until cups are built
+ *  (S12.64), so its old address opens League. Head-to-head: the competition on the left and the fixtures of one gameweek at a time on the right, kept on theirs
  *  as the tabs switch. Total points: the table alone, titled Table. In both, the Scoring tab (S12.19)
  *  shows `scoring`, the scoring feature's own panels, which read nothing until it is open. */
 export function TablePage({ league, seam, scoring, asked = FIRST_TAB }: { league: LeagueSummary; seam: TableScreenSeam; scoring: ReactNode; asked?: TableTab }) {
   const leagueTable = seam.useLeagueTable(league.leagueId);
   const navigate = useNavigate();
   const totalPoints = leagueTable !== undefined && !gameModeOf(leagueTable).hasMatchups;
-  const tabs = leagueTable === undefined ? TABLE_TABS : TABS_OF[leagueTable.format];
-  const tab = tabs.includes(asked) ? asked : FIRST_TAB;
+  const tab = TABLE_TABS.includes(asked) ? asked : FIRST_TAB;
   const onScoring = tab === "scoring";
   const aside = leagueTable && (
     <>
-      <PlateTabs label={tableTabsLabel} tabs={tabs} words={tableTabWords} chosen={tab} choose={(to) => void navigate(tableTabLink(to))} />
+      <PlateTabs label={tableTabsLabel} tabs={TABLE_TABS} words={tableTabWords} chosen={tab} choose={(to) => void navigate(tableTabLink(to))} />
       {leagueTable.season !== null && !onScoring && (
         <span className="self-center text-soft">{seasonLineWords(leagueTable.season, latestOf(leagueTable.results))}</span>
       )}
@@ -89,7 +81,7 @@ export function TablePage({ league, seam, scoring, asked = FIRST_TAB }: { league
           {onScoring && scoring}
           {/* Hidden, not gone, under Scoring, so the fixtures stay on their gameweek. */}
           <div hidden={onScoring} className={totalPoints ? PANEL_COLUMNS : "grid items-start gap-2 lg:grid-cols-table"}>
-            {tab === "cup" ? <CupBracket /> : <StandingsPanel leagueTable={leagueTable} mine={league.teamName} />}
+            <StandingsPanel leagueTable={leagueTable} mine={league.teamName} />
             {!totalPoints && <FixturesPanel league={league} seam={seam} leagueTable={leagueTable} />}
           </div>
         </>

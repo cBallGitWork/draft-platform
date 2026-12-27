@@ -30,7 +30,8 @@ Route: `/table`, checked on `/table?preview=manager`.
 - Fixture edits wait for the commissioner screens (spec/09, by August per spec/15).
 - A team row doesn't open a team panel. Position-change arrows are not wanted.
 - Until a league has a cup, the Cup tab is an empty bracket of outlined placeholders, with no made-up
-  teams or scores.
+  teams or scores. Since 27 Dec 2026 the built site hides the tab instead (see Placeholders; spec/12
+  S12.64).
 
 The cup's rules stay open for the cups grill (SPEC.md, Later; `docs/to-grill.md`, Cups and a
 plate): seeding, legs, a level tie, and who plays the plate. The picture draws one leg a round and
@@ -65,5 +66,7 @@ for splitting teams level on points. Their organisation, never their colours.
 
 ## Placeholders
 
-- The Cup tab, until cups are grilled and built: an empty bracket of outlined boxes.
+- The Cup tab, until cups are grilled and built: an empty bracket of outlined boxes. Built, the tab
+  is hidden until cups are, and its old address opens League (spec/12 S12.64; Craig, 27 Dec 2026).
+  The pictures still draw it: that difference is approved.
 - Team crests are not drawn (SPEC.md, Later). They go before the team's name once they exist.

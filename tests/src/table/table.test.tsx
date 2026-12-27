@@ -28,10 +28,8 @@ import {
   TABLE_PAGE_TITLE,
   TABLE_TITLE,
   afterWords,
+  tableTabsLabel,
   tableTabWords,
-  CUP_TITLE,
-  cupRounds,
-  cupTieLabel,
   FIXTURES_TITLE,
   liveWords,
   tooFewTeamsWords,
@@ -133,9 +131,8 @@ describe("the table", () => {
     const heads = within(await screen.findByRole("table")).getAllByRole("columnheader");
     expect(heads.map((head) => head.textContent)).toEqual(["", "Team", "P", "Pts"]);
     expect(screen.getAllByRole("cell", { name: "0.0" })).toHaveLength(FIVE.length);
-    // Titled Table, with no Cup and no Fixtures panel (the approved total-points picture).
+    // Titled Table, with no Fixtures panel (the approved total-points picture).
     expect(screen.getByRole("heading", { level: 1, name: TABLE_TITLE })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: tableTabWords.cup })).toBeNull();
     expect(screen.queryByRole("region", { name: FIXTURES_TITLE })).toBeNull();
     expect(screen.queryByRole("button", { name: nextGameweekLabel })).toBeNull();
   });
@@ -276,22 +273,17 @@ describe("the fixtures", () => {
 });
 
 describe("the tabs", () => {
-  it("open on League, and Cup is an empty eight-team bracket with no teams or scores, the fixtures kept on their gameweek", async () => {
-    openTable({ leagueTable: leagueTableOf(FIVE, { gameweeks: [1, 2, 3] }) });
+  it("S12.64: open on League, with no Cup tab or bracket until cups are built", async () => {
+    openTable({ leagueTable: leagueTableOf(FIVE) });
     expect((await screen.findByRole("button", { name: tableTabWords.league })).getAttribute("aria-pressed")).toBe("true");
-    await userEvent.click(screen.getByRole("button", { name: nextGameweekLabel }));
+    expect(within(screen.getByRole("group", { name: tableTabsLabel })).getAllByRole("button").map((tab) => tab.textContent)).toEqual([tableTabWords.league, tableTabWords.scoring]);
+    expect(screen.queryByRole("button", { name: "Cup" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Cup" })).toBeNull();
+  });
 
-    await userEvent.click(screen.getByRole("button", { name: tableTabWords.cup }));
-    const cup = screen.getByRole("region", { name: CUP_TITLE });
-    expect(screen.queryByRole("table")).toBeNull();
-    const ties = within(cup).getAllByRole("img");
-    expect(cupRounds.map((round) => ties.filter((tie) => tie.getAttribute("aria-label")!.startsWith(round)).length)).toEqual([4, 2, 1]);
-    expect(within(cup).getByRole("img", { name: cupTieLabel(cupRounds[2], 1) }).textContent).toBe("");
-    FIVE.forEach((team) => expect(within(cup).queryByText(team)).toBeNull());
-    expect(screen.getByRole("heading", { level: 3, name: gameweekWords(2) })).toBeTruthy();
-
-    await userEvent.click(screen.getByRole("button", { name: tableTabWords.league }));
+  it("S12.64: the Cup tab's old address opens League", async () => {
+    openApp(`${TABLE_PATH}?tab=cup`, manager, { table: { leagueTable: leagueTableOf(FIVE) } });
+    expect((await screen.findByRole("button", { name: tableTabWords.league })).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("table")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 3, name: gameweekWords(2) })).toBeTruthy();
   });
 });

@@ -55,6 +55,12 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
   fixtures (the draft league's), Premier League (`spec/18`), Scouting (`spec/19`: the players list,
   free agents, waivers, stats), player card, trades, draft room (with the queue before it), Mail,
   Commissioner (Gameweeks, Invites, Squads, Settings), admin (Craig). `S12.20`
+- Five things not built yet are hidden, not shown as empty boxes, each until its feature is built:
+  the Cup tab on Table (its old address opens the League tab), the news notes and the club captain
+  hint on the player card (whether he is out or doubtful, and why, stays), "Last 5 in role" on
+  Tactics, and Play-off teams and Play-off legs in League settings. Nothing leaves a gap where it
+  was, and every other placeholder stays (Craig, 27 Dec 2026, on the drift check: "Yes, hide them
+  all", #4077). `S12.64`
 
 ## The look: Plate
 

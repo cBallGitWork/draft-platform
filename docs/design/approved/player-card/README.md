@@ -72,6 +72,10 @@ Each shows in its place and size until its data comes.
 | News notes | the news job | `spec/21` |
 | The fixtures' colours | where fixture difficulty comes from | to-grill: Where fixture difficulty comes from |
 
+The club captain hint and the news notes are hidden on the built card until they are built, with
+no gap where they were; whether he is out or doubtful, and why, stays (spec/12 S12.64; Craig,
+27 Dec 2026). The picture still draws both boxes: that difference is approved.
+
 ## The four calls
 
 Drawn as Claude recommended; Craig's "looks good", 7 Nov 2026:
