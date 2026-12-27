@@ -81,6 +81,27 @@ test("S22.9 a classic league brings on the same men", () => {
   }
 });
 
+test("S22.11 a man gone from a classic side counts in his own line, not his slot's, when his sub is picked", () => {
+  // Four at the back, a midfielder at right-back among them, and two more defenders further up: he goes, and a
+  // sixth defender can't come on for him.
+  const lines = ["GK", "DEF", "DEF", "DEF", "CM", "CM", "DEF", "AM", "CM", "DEF", "FWD", "DEF"];
+  const lineOf = new Map(lines.map((line, at) => [at + 1, line]));
+  const slots = FIRST_PRESETS[0].cells.map((cell, at) => ({ ...cell, playerCode: at + 1 }));
+  const [gone, bench] = [5, [12]];
+  expect(slots[gone - 1].area).toBe("defence");
+  const plays = new Map([...lineOf.keys()].map((code) => [code, "played"]));
+  const mode = { classic: true, lines: lineOf, lineLimits: FIRST_LINE_LIMITS };
+  const isHim = ({ playerCode }) => playerCode === gone;
+  const noPositions = new Map([...lineOf.keys()].map((code) => [code, []]));
+  const site = autoSubs({ starters: slots.filter((slot) => !isHim(slot)), bench }, noPositions, plays, { areaLimits: {}, mode }, slots.filter(isHim), () => []);
+  expect(site.unfilled).toEqual([gone]);
+
+  const men = new Map([...lineOf].filter(([code]) => code !== gone).map(([code, line]) => [code, { positions: [], line }]));
+  const eleven = afterAutoSubs({ slots, bench, men, stars: new Map(), played: () => true, limits: FIRST_LINE_LIMITS, classic: true, leftLines: new Map([[gone, "CM"]]) });
+  expect(eleven.filter(({ playerCode }) => playerCode === null)).toHaveLength(1);
+  expect(eleven.some(({ cameOn }) => cameOn)).toBe(false);
+});
+
 test("the table comes out in the same order with the same points, whichever order the tie-breaks are in", () => {
   const random = seededRandom("tables");
   for (let round = 0; round < 60; round++) {

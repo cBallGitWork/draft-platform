@@ -13,7 +13,7 @@
 
 import { parseArgs } from "node:util";
 import { bin, captured, cli } from "./live-setup/tools.mjs";
-import { checkGameweek, tableAfter } from "./score-checker/check.mjs";
+import { checkGameweek, classicStarters, tableAfter } from "./score-checker/check.mjs";
 import { PREMIER_LEAGUE } from "./score-checker/values.mjs";
 import { CHECKOUT, ranDirectly } from "./thisScript.mjs";
 
@@ -43,7 +43,9 @@ return {
   teamOverrides: (await of("teamOverrides", "by_leagueId_and_gameweek_and_teamId")).map(({ gameweek, teamId, points }) => ({ gameweek, teamId, points })),
 };`;
 
-const weekQuery = (leagueId, competition, gameweek) => `
+/** `starters` is a classic league's by team: one who left his squad before the deadline isn't kept with it, so
+ *  his line is another team's kept one, or the one set by hand. */
+const weekQuery = (leagueId, competition, gameweek, starters) => `
 const deadlineStars = await ctx.db.query("deadlineStars")
   .withIndex("by_leagueId_and_gameweek_and_teamId", (q) => q.eq("leagueId", ${JSON.stringify(leagueId)}).eq("gameweek", ${gameweek})).collect();
 const matches = (await ctx.db.query("fixtures")
@@ -55,9 +57,18 @@ for (const { code } of matches) {
   const rows = await ctx.db.query("playerMatchStats").withIndex("by_fixtureCode_and_playerCode", (q) => q.eq("fixtureCode", code)).collect();
   for (const { fixtureCode, playerCode, played, started, stats } of rows) if (men.has(playerCode)) records.push({ fixtureCode, playerCode, played, started, stats });
 }
+const leftLines = [];
+for (const { teamId, codes } of ${JSON.stringify(starters)}) {
+  const his = new Set((deadlineStars.find((row) => row.teamId === teamId)?.players ?? []).map(({ playerCode }) => playerCode));
+  for (const code of codes.filter((each) => !his.has(each))) {
+    const kept = deadlineStars.flatMap(({ players = [] }) => players).find(({ playerCode }) => playerCode === code)?.line;
+    const line = kept ?? (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).first())?.line;
+    if (line !== undefined) leftLines.push([code, line]);
+  }
+}
 const codes = [...men];
 const players = await Promise.all(codes.map((code) => ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).first()));
-return { deadlineStars, matches: matches.map(({ code }) => ({ code })), records, names: codes.map((code, at) => [code, players[at]?.name ?? String(code)]) };`;
+return { deadlineStars, leftLines, matches: matches.map(({ code }) => ({ code })), records, names: codes.map((code, at) => [code, players[at]?.name ?? String(code)]) };`;
 
 /** `work` on each item, a few at a time, its answers in the items' order. */
 async function each(items, work) {
@@ -106,7 +117,7 @@ export async function checkScores({ prod = false, league: named, gameweek: only,
     }
     const weeks = await each(final, async (gameweek) => ({
       gameweek,
-      ...(await read(weekQuery(_id, competition, gameweek))),
+      ...(await read(weekQuery(_id, competition, gameweek, classicStarters(league, gameweek)))),
       finalScores: league.finalScores.filter((row) => row.gameweek === gameweek),
       fixtures: league.playedFixtures.find((row) => row.gameweek === gameweek)?.fixtures,
       start: startOf(site.gameweekStarts, competition, gameweek),
