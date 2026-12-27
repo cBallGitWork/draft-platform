@@ -85,6 +85,15 @@ describe("a man is found by his lineup name", () => {
     expect(looseLine("Andy Robertson from Tottenham Hotspur commits a foul.", two)).toBeNull();
   });
 
+  // Naderi for Rangers and Borchgrevink for Dundee, this season (read 26 Dec 2026, #4061).
+  test("S24.3: with a middle name his lineup name leaves out, where one man's first and last words are those", () => {
+    const men = new Map([[1, "Ryan Naderi"], [2, "Christian Borchgrevink"], [3, "Andrew Robertson"], [4, "Kai Havertz"]]);
+    expect(firstNamed("Ryan Don Naderi from Rangers commits a foul.", men)).toBe(1);
+    expect(firstNamed("Christian Dahle Borchgrevink's right-footed shot from outside the box is saved.", men)).toBe(2);
+    expect(firstNamed("Andy Robertson Kai Havertz commits a foul.", men)).toBe(3);
+    expect(firstNamed("Ryan Don Naderi from Rangers commits a foul.", new Map([[1, "Ryan Naderi"], [2, "Ryan Dean Naderi"]]))).toBeNull();
+  });
+
   test("never by part of another's, nor where two share it", () => {
     expect(firstNamed("João Pedro from Chelsea commits a foul.", new Map([[1, "Pedro"], [2, "João Pedro"]]))).toBe(2);
     expect(firstNamed("João Pedro from Chelsea commits a foul.", new Map([[1, "João Pedro"], [2, "João Pedro"]]))).toBeNull();

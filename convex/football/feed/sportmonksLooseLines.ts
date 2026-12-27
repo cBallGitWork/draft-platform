@@ -93,18 +93,31 @@ const SHOT = /\b(?:shot|header|headed|heads|head the ball|attempt|effort|volley|
 const plain = (words: string) => folded(words.replace(/[’ʼ`]/g, "'"));
 const isLetter = (letter: string | undefined) => letter !== undefined && /[a-z0-9]/.test(letter);
 
-/** Two words of a name, each with its capital. */
-const TWO_NAMES = /(\p{Lu}[\p{L}'’.-]*) (\p{Lu}[\p{L}'’-]*)/gu;
+/** Two or three words of a name, each with its capital: a first, maybe a middle, and a last. */
+const NAME_WORDS = /(\p{Lu}[\p{L}'’.-]*)(?: (\p{Lu}[\p{L}'’-]*))? (\p{Lu}[\p{L}'’-]*)/gu;
+/** A last word's "'s". */
+const POSSESSIVE = /['’]s$/;
 
-/** The words with a man called by another first name given his own: "Andy Robertson" for "Andrew
- *  Robertson". Only where one man in the match has that surname, and the first letters agree. */
+/** The words with a man called by another first name given his own, "Andy Robertson" for "Andrew
+ *  Robertson", only where one man in the match has that surname and the first letters agree; or with
+ *  a middle name his own leaves out, "Ryan Don Naderi" for "Ryan Naderi", only where one man's first
+ *  and last words are those. */
 function ownNames(text: string, names: ReadonlyMap<number, string>): string {
   const all = [...names.values()];
-  return text.replace(TWO_NAMES, (both: string, first: string, last: string) => {
+  const calledBy = (first: string, last: string): string | undefined => {
     const alike = all.filter((name) => plain(name).endsWith(` ${plain(last)}`));
-    const [one] = alike;
-    return alike.length === 1 && plain(one!)[0] === plain(first)[0] ? one! : both;
-  });
+    return alike.length === 1 && plain(alike[0]!)[0] === plain(first)[0] ? alike[0] : undefined;
+  };
+  const middleLeftOut = (first: string, last: string): string | undefined => {
+    const alike = all.filter((name) => {
+      const its = plain(name).split(" ");
+      return its.length > 1 && its[0] === plain(first) && its.at(-1) === plain(last.replace(POSSESSIVE, ""));
+    });
+    return alike.length === 1 ? `${alike[0]}${POSSESSIVE.exec(last)?.[0] ?? ""}` : undefined;
+  };
+  return text.replace(NAME_WORDS, (words: string, first: string, middle: string | undefined, last: string) =>
+    middle === undefined ? (calledBy(first, last) ?? words) : (middleLeftOut(first, last) ?? `${calledBy(first, middle) ?? `${first} ${middle}`} ${last}`),
+  );
 }
 
 /** The words with each man's name written as his place among those found, `<0>` first. The longest
