@@ -168,8 +168,6 @@ export const figureOrNone = (points: number | null) => (points === null ? noFigu
 export const notYetWords = "not yet available";
 /** A placeholder's name, for screen readers and the hover: "News notes: not yet available". */
 export const notHeldLabel = (what: string) => `${what}: ${notYetWords}`;
-/** What a placeholder writes inside it: its heading and the empty-figure mark, "News notes —". */
-export const notHeldShown = (what: string) => `${what} ${noFigureWords}`;
 /** A player no team in the league owns. */
 export const freeAgentWords = "Free agent";
 /** One up for bids, where only his state shows, not when the bids settle. */
