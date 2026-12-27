@@ -24,8 +24,8 @@ import season from "./sportmonks-docs-season.json";
 import realLiveRead from "./sportmonks-fixture.json";
 import realSeason from "./sportmonks-season.json";
 import plSeason from "./sportmonks-pl-season.json";
-import standings from "./sportmonks-docs-standings.json";
-import liveStandings from "./sportmonks-docs-live-standings.json";
+import standings from "./sportmonks-standings.json";
+import liveStandings from "./sportmonks-live-standings.json";
 
 /** The ids the tests name. */
 export const SM = {
@@ -100,18 +100,20 @@ export function sportmonksPremierLeague(): SportmonksPayloads {
   return structuredClone(plSeason) as unknown as SportmonksPayloads;
 }
 
-// sportmonks-docs-standings.json (#3824, spec/18 S18.2): the Scottish Premiership's table, the
-// `standings/seasons` read's `data` with `details`, shaped from Sportmonks' v3 docs, not read, and cut
-// to the three clubs of sportmonks-docs-season.json. Swap it for a real read once one is made.
+// sportmonks-standings.json (#3842, spec/18 S18.2): the Scottish Premiership's table, the
+// `standings/seasons` read's `data` with `details`, read on the dev deployment at 15:12 on 26 Dec 2026
+// by football/feed/sportmonksRecording:tables, and cut to the three clubs of sportmonks-docs-season.json,
+// so its places run 1st, 2nd and 11th. Fields are as sent: only whole rows were left out. Club 273 is
+// Aberdeen: that made-up season calls it Hearts, so its tests do too.
 
 /** The six-hourly read's table body's `data`, a fresh copy each call. */
 export function sportmonksStandings(): RawStanding[] {
   return structuredClone(standings) as RawStanding[];
 }
 
-// sportmonks-docs-live-standings.json (#3825, spec/18 S18.4): the same table read live
-// (`standings/live/leagues`) at 67 minutes of the Old Firm, Celtic 2-1 up, shaped from Sportmonks'
-// v3 docs, not read. Swap it for a real read once one is made.
+// sportmonks-live-standings.json (#3842, spec/18 S18.4): the same table read live
+// (`standings/live/leagues`) in the same read, cut to the same clubs, 12 minutes into Celtic v Motherwell
+// at 0-0 and with Aberdeen (273) winning: a match being played counts as it stands, Celtic's as a draw.
 
 /** The live tick's table body's `data`, a fresh copy each call. */
 export function sportmonksLiveStandings(): RawStanding[] {
