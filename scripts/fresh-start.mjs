@@ -92,7 +92,7 @@ export const KEPT = [
   // The site's own.
   "siteScoring", "siteScoringDraft", "bookingLimits", "patchBannerDismissals", "defaultLeagueRules", "squadMaximums", "positionSettings",
   "guideSections", "guideEntries", "guideEntryTexts", "guideFormationEntries", "feedback", "emailSends", "unemailedDeletions",
-  ...ROUND_DATES,
+  "oneOffsRun", ...ROUND_DATES,
 ];
 
 const ofKeptFeed = ({ feed }) => FEEDS_KEPT.includes(feed);
