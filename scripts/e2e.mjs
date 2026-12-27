@@ -86,6 +86,16 @@ async function loadFootball(fake) {
   if (misses.length > 0) throw new Error(`loading the football asked the fake outside world for what it has no recording of:\n${misses.join("\n")}`);
 }
 
+/** The throwaway server set up as an e2e run's is, its sign-in links to `siteUrl`, and the recorded
+ *  Premier League loaded on it through the `fake` world. Shared with scripts/live-minute-reads.mjs. */
+export async function serverWithFootball(fake, siteUrl) {
+  await setCompetitions();
+  const settings = serverSettings({ fakeUrl: fake.url, siteUrl, keys: signInKeys() });
+  // On stdin, as a value read from the arguments could be taken for a flag (a key starts "-----").
+  for (const [name, value] of Object.entries(settings)) await convex(["env", "set", name], value);
+  await loadFootball(fake);
+}
+
 /** Makes a league of bots and waits for its draft to end, so every bot has a squad and a lineup;
  *  says who they are. The run makes one before Playwright; a test may make one of its own, as one
  *  whose deadline would lock the run's does (tests/e2e/lineupWeek.e2e.spec.ts). */
@@ -114,11 +124,7 @@ async function e2e(args) {
   const fake = await startFakeWorld();
   try {
     const [appPort] = await freePorts();
-    await setCompetitions();
-    const settings = serverSettings({ fakeUrl: fake.url, siteUrl: localUrl(appPort), keys: signInKeys() });
-    // On stdin, as a value read from the arguments could be taken for a flag (a key starts "-----").
-    for (const [name, value] of Object.entries(settings)) await convex(["env", "set", name], value);
-    await loadFootball(fake);
+    await serverWithFootball(fake, localUrl(appPort));
     const seed = { ...JSON.parse(await convex(["run", "e2e/seed:seed"])), drafted: await draftedLeague() };
     return await playwright(args, {
       ...process.env,
