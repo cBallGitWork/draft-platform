@@ -69,6 +69,7 @@ permissions:
   issues: write  # the lead's labels, on issues and pull requests
   pull-requests: write  # labelling a pull request (FIXED_LABEL, RESUMED_LABEL) needs it: issues: write alone got 403 on 5 Nov 2026
   contents: read
+  statuses: read  # Vercel's result for the live site's newest build
 
 # One pass at a time. GitHub keeps one pass waiting in a group and drops the one it replaces, so an event the job's
 # `if` drops (a skipped build, any other label) runs in a group of its own: in the lead's group it replaced the real
@@ -144,6 +145,8 @@ env:
   ALARM_DAYS: 7  # how far back a workflow that couldn't start is looked for: it is an alarm until its newest run starts
   # the runs GitHub makes from main's copy of a workflow; any other's is its branch's, and a session's own to fix
   MAINS_EVENTS: "pull_request_target workflow_run issues issue_comment schedule repository_dispatch"
+  LIVE_BRANCH: "release"  # the branch promote.yml moves, which Vercel builds the live site from
+  LIVE_BUILD: "Vercel"  # the name Vercel's build result goes by on a commit
   OTHER_SITE: "release-check on another site"  # how release-check.yml names a run that didn't check the live site (keep in step)
   DRY_RUN: ${{ inputs.dry_run == true }}
   CLOSE_DAYS: 2  # how far back the lead looks for a merged pull request whose issue stayed open
@@ -274,10 +277,10 @@ jobs:
           elif [ -z "$problem" ] && [ -n "$told" ]; then
             gh issue close "$told" --reason completed --comment "The token works again${ends:+, until $ends}." > /dev/null || echo "::warning::couldn't close #$told"
           fi
-      # Three things that stop the site or the pipeline and turn nothing red: a workflow GitHub won't start, merges that
-      # stop while green pull requests wait, and a failed sign-in to the live site. ALARMS holds the board's lines, which
-      # "Fill the builders" puts first. An issue opened is how Craig is told, once an alarm: a mention in an edited board
-      # notifies nobody. What can't be read is said, and closes nothing.
+      # Four things that stop the site or the pipeline and turn nothing red: a workflow GitHub won't start, merges that
+      # stop while green pull requests wait, a failed sign-in to the live site and a failed live build. ALARMS holds the
+      # board's lines, which "Fill the builders" puts first. An issue opened is how Craig is told, once an alarm: a
+      # mention in an edited board notifies nobody. What can't be read is said, and closes nothing.
       - name: Look for alarms
         env:
           MAIN: ${{ github.event.repository.default_branch }}
@@ -327,6 +330,13 @@ jobs:
               break
             done < <(printf '%s\n%s\n' "$passed" "$broke" | sort -r)
           else unread "the live site's sign-in checks"; fi
+
+          # the newest live build: release-check.yml only runs once one succeeds, so a failed one started nothing (#4079)
+          if build=$(gh api "repos/$GH_REPO/commits/$LIVE_BRANCH/status" \
+              --jq '.sha[:9] as $sha | .statuses[] | select(.context == env.LIVE_BUILD) | "\(.state) \($sha) \(.target_url)"'); then
+            read -r built sha url <<<"$build"
+            case "$built" in failure | error) alarm "The live site's build failed" "Live stays on the build before $sha: $url" ;; esac
+          else unread "the live site's newest build"; fi
 
           # one issue an alarm, open for as long as it lasts
           open=$(gh issue list --state open --label "$ALARM_LABEL" --limit 50 --json number,title --jq '.[] | "\(.number) \(.title)"') \
