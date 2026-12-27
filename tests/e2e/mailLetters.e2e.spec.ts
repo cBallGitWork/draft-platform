@@ -11,13 +11,14 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { STARTER_COUNT } from "../../convex/lineup/lineup";
 import { pickColoursLetter } from "../../convex/mail/letterWords";
 import { convex } from "../../scripts/e2e.mjs";
-import { HOME_PATH, MAIL_PATH, MY_TEAM_TRANSACTIONS_PATH, TRADES_NEW_PATH, TRADES_PATH } from "../../src/frame/menu";
+import { HOME_PATH, MAIL_PATH, MY_TEAM_TRANSACTIONS_PATH, TRADES_PATH } from "../../src/frame/menu";
 import { mailViewLabel } from "../../src/home/words";
 import { letterLinkWords, LETTERS_TITLE, MAIL_TITLE, mailTabsLabel, openOfferWords, unreadWords } from "../../src/mail/words";
 import { needsYouWords } from "../../src/shared/words";
-import { acceptWords, acceptYesWords, reviewerWords, sendOfferWords } from "../../src/trades/words";
+import { acceptWords, acceptYesWords, reviewerWords } from "../../src/trades/words";
 import { newDrafted, WAIT_MS } from "../support/e2eSignIn";
 import { commissionerReleases, onTactics, starterName } from "../support/e2eSquads";
+import { offerFirstPlayers } from "../support/e2eTrades";
 import { bidOnFirstReleased, settleBids, signedInPage } from "../support/e2eWaivers";
 
 /** In a letter's row, after its kind and sender and before its time: the offer letter's subject,
@@ -31,18 +32,6 @@ const PICK_COLOURS = pickColoursLetter("", false).subject;
 /** The deadline letter's, "GW5 locks Sat 2 Jan, 11am": in Needs you only while his eleven has an
  *  empty slot, a doubt or a man out (S16.9). */
 const DEADLINE_SUBJECT = /GW\d+ locks /;
-
-/** On New offer, the first player of each squad ticked and the offer sent to the first team it
- *  offers, the league's next team after his own: the second manager's (the order the teams joined). */
-async function offerFirstPlayers(page: Page): Promise<void> {
-  await page.goto(TRADES_NEW_PATH);
-  await expect(page.getByRole("checkbox").first()).toBeVisible({ timeout: WAIT_MS });
-  const [mine, theirs] = await page.getByRole("table").all();
-  await mine.getByRole("checkbox").first().check();
-  await theirs.getByRole("checkbox").first().check();
-  await page.getByRole("button", { name: sendOfferWords }).click();
-  await expect(page).toHaveURL(new RegExp(`${TRADES_PATH}$`), { timeout: WAIT_MS });
-}
 
 /** Mail's letters list, in the tab open: each letter a button naming who sent it and its subject. */
 const lettersOn = (page: Page) => page.getByRole("region", { name: LETTERS_TITLE });
