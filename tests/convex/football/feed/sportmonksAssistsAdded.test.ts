@@ -5,12 +5,12 @@ import { describe, expect, test } from "vitest";
 import type { AssistMatchRead } from "../../../../convex/football/feed/sportmonksAssistReader";
 import { assistsToAdd, blankGoalAssists, settledByStats } from "../../../../convex/football/feed/sportmonksAssists";
 import { ASSIST_RULE } from "../../../../convex/football/feed/sportmonksAssistRule";
-import { GOAL_ID, HOME, match, type Man } from "../../../support/convex/sportmonksAssists.harness";
+import { assistMatch, GOAL_ID, HOME, type Man } from "../../../support/convex/sportmonksAssists.harness";
 
 /** Two Chelsea goals sent with no assister, Alysson's saved shot scored on the rebound in each named minute,
  *  the men's assists as his side's stats have them. */
 function chelseaGoals(men: Man[], reboundAt: number[]): AssistMatchRead {
-  const read = match(men, ["Chelsea", "Fulham"], { minute: 20, playerId: 10 }, [20, 61].flatMap((minute): [number, string, boolean?][] => [
+  const read = assistMatch(men, ["Chelsea", "Fulham"], { minute: 20, playerId: 10 }, [20, 61].flatMap((minute): [number, string, boolean?][] => [
     ...(reboundAt.includes(minute) ? [[minute, "Attempt saved. Alysson (Chelsea) right footed shot from outside the box is saved."] as [number, string]] : []),
     [minute, "Goal! Chelsea 1, Fulham 0. Nicolas Jackson (Chelsea) right footed shot from very close range.", true],
   ]));
@@ -27,7 +27,7 @@ describe("what the rules' assists add to Sportmonks' own count of a man's (S24.1
   });
 
   test("an assist his stats already carry for the goal is not added again", () => {
-    const read = match([[10, "Erling Haaland", HOME], [11, "Josko Gvardiol", HOME, 1]], ["Manchester City", "Wolves"], { minute: 30, playerId: 10 }, []);
+    const read = assistMatch([[10, "Erling Haaland", HOME], [11, "Josko Gvardiol", HOME, 1]], ["Manchester City", "Wolves"], { minute: 30, playerId: 10 }, []);
     expect(blankGoalAssists(read)).toMatchObject([{ assisterId: 11, rule: ASSIST_RULE.statsAssist }]);
     expect(added(read)).toEqual([]);
   });

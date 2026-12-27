@@ -6,32 +6,32 @@ import { describe, expect, test } from "vitest";
 import { blankGoalAssists } from "../../../../convex/football/feed/sportmonksAssists";
 import { ASSIST_RULE } from "../../../../convex/football/feed/sportmonksAssistRule";
 import { SM_EVENT_TYPE } from "../../../../convex/football/feed/sportmonksIds";
-import { AWAY, GOAL_ID, HOME, match, only } from "../../../support/convex/sportmonksAssists.harness";
+import { assistMatch, AWAY, GOAL_ID, HOME, only } from "../../../support/convex/sportmonksAssists.harness";
 
 describe("spec/24's assist rules, one example each", () => {
   test("S24.2: a goal with an official assist keeps it, and the rules leave it alone", () => {
-    const read = match([[10, "Kyogo Furuhashi", HOME], [11, "Luke McCowan", HOME]], ["Celtic", "Rangers"], { minute: 12, playerId: 10, relatedPlayerId: 11 }, [
+    const read = assistMatch([[10, "Kyogo Furuhashi", HOME], [11, "Luke McCowan", HOME]], ["Celtic", "Rangers"], { minute: 12, playerId: 10, relatedPlayerId: 11 }, [
       [12, "Goal! Celtic 1, Rangers 0. Kyogo Furuhashi (Celtic) right footed shot from the centre of the box.", true],
     ]);
     expect(blankGoalAssists(read)).toEqual([]);
   });
 
   test("S24.2: a man whose stats carry an assist no goal names is the blank goal's assister (Gvardiol, gameweek 4)", () => {
-    const read = match([[10, "Erling Haaland", HOME], [11, "Josko Gvardiol", HOME, 1]], ["Manchester City", "Wolves"], { minute: 30, playerId: 10 }, [
+    const read = assistMatch([[10, "Erling Haaland", HOME], [11, "Josko Gvardiol", HOME, 1]], ["Manchester City", "Wolves"], { minute: 30, playerId: 10 }, [
       [30, "Goal! Manchester City 1, Wolves 0. Erling Haaland (Manchester City) header from very close range.", true],
     ]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.statsAssist, settled: true });
   });
 
   test("S24.3, S24.7: the goal line's last pass gets it, a small deflection off an opponent kept; dubious (S24.14)", () => {
-    const read = match([[10, "Bukayo Saka", HOME], [11, "Martin Ødegaard", HOME], [20, "Reece James", AWAY]], ["Arsenal", "Chelsea"], { minute: 40, playerId: 10 }, [
+    const read = assistMatch([[10, "Bukayo Saka", HOME], [11, "Martin Ødegaard", HOME], [20, "Reece James", AWAY]], ["Arsenal", "Chelsea"], { minute: 40, playerId: 10 }, [
       [40, "Goal! Arsenal 1, Chelsea 0. Bukayo Saka (Arsenal) left footed shot, deflected. Assisted by Martin Odegaard with a through ball.", true],
     ]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.lastPass, settled: false });
   });
 
   test("S24.4: a team-mate's saved shot scored on the rebound gives the shooter it (Jackson after Alysson, gameweek 10)", () => {
-    const read = match([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], ["Chelsea", "Fulham"], { minute: 61, playerId: 10 }, [
+    const read = assistMatch([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], ["Chelsea", "Fulham"], { minute: 61, playerId: 10 }, [
       [60, "Attempt saved. Alysson (Chelsea) right footed shot from outside the box is saved in the centre of the goal."],
       [61, "Goal! Chelsea 1, Fulham 0. Nicolas Jackson (Chelsea) right footed shot from very close range to the bottom left corner.", true],
     ]);
@@ -39,7 +39,7 @@ describe("spec/24's assist rules, one example each", () => {
   });
 
   test("S24.4: a shot a later corner followed is skipped", () => {
-    const read = match([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], ["Chelsea", "Fulham"], { minute: 61, playerId: 10 }, [
+    const read = assistMatch([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], ["Chelsea", "Fulham"], { minute: 61, playerId: 10 }, [
       [60, "Attempt blocked. Alysson (Chelsea) right footed shot from outside the box is blocked."],
       [60, "Corner, Chelsea. Conceded by Calvin Bassey."],
       [61, "Goal! Chelsea 1, Fulham 0. Nicolas Jackson (Chelsea) header from very close range.", true],
@@ -48,7 +48,7 @@ describe("spec/24's assist rules, one example each", () => {
   });
 
   test("S24.4: a team-mate's miss posted straight after the goal line counts as the rebound shot (Barnes for Ramsey 88', gameweek 3)", () => {
-    const read = match([[10, "Jacob Ramsey", HOME], [11, "Harvey Barnes", HOME]], ["Newcastle United", "Leeds United"], { minute: 88, playerId: 10 }, [
+    const read = assistMatch([[10, "Jacob Ramsey", HOME], [11, "Harvey Barnes", HOME]], ["Newcastle United", "Leeds United"], { minute: 88, playerId: 10 }, [
       [88, "Goal! Newcastle United 2, Leeds United 1. Jacob Ramsey (Newcastle United) left footed shot from the centre of the box.", true],
       [88, "Attempt missed. Harvey Barnes (Newcastle) right footed shot from the left side of the box."],
     ]);
@@ -56,7 +56,7 @@ describe("spec/24's assist rules, one example each", () => {
   });
 
   test("S24.5, S24.13: a penalty the fouled man won gives him it, settled", () => {
-    const read = match([[10, "Cole Palmer", HOME], [11, "Pedro Neto", HOME]], ["Chelsea", "Brentford"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 70, playerId: 10 }, [
+    const read = assistMatch([[10, "Cole Palmer", HOME], [11, "Pedro Neto", HOME]], ["Chelsea", "Brentford"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 70, playerId: 10 }, [
       [68, "Penalty Chelsea. Pedro Neto draws a foul in the penalty area."],
       [70, "Goal! Chelsea 1, Brentford 0. Cole Palmer (Chelsea) converts the penalty with a left footed shot.", true],
     ]);
@@ -64,7 +64,7 @@ describe("spec/24's assist rules, one example each", () => {
   });
 
   test("S24.6, S24.13: a handball penalty gives the man whose shot hit the hand it (O'Nien's handball, gameweek 9)", () => {
-    const read = match([[10, "Bruno Fernandes", HOME], [11, "Amad Diallo", HOME], [20, "Luke O'Nien", AWAY]], ["Manchester United", "Sunderland"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 33, playerId: 10 }, [
+    const read = assistMatch([[10, "Bruno Fernandes", HOME], [11, "Amad Diallo", HOME], [20, "Luke O'Nien", AWAY]], ["Manchester United", "Sunderland"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 33, playerId: 10 }, [
       [31, "Attempt blocked. Amad Diallo (Manchester United) left footed shot from the right side of the box is blocked."],
       [31, "Penalty conceded by Luke O'Nien (Sunderland) with a hand ball in the penalty area."],
       [33, "Goal! Manchester United 1, Sunderland 0. Bruno Fernandes (Manchester United) converts the penalty with a right footed shot.", true],
@@ -73,7 +73,7 @@ describe("spec/24's assist rules, one example each", () => {
   });
 
   test("S24.10: a man who wins a penalty and takes it himself gets no assist, settled", () => {
-    const read = match([[10, "Mohamed Salah", HOME]], ["Liverpool", "Everton"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 50, playerId: 10 }, [
+    const read = assistMatch([[10, "Mohamed Salah", HOME]], ["Liverpool", "Everton"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 50, playerId: 10 }, [
       [49, "Penalty Liverpool. Mohamed Salah draws a foul in the penalty area."],
       [50, "Goal! Liverpool 1, Everton 0. Mohamed Salah (Liverpool) converts the penalty with a left footed shot.", true],
     ]);
@@ -81,14 +81,14 @@ describe("spec/24's assist rules, one example each", () => {
   });
 
   test("S24.14: a penalty the commentary doesn't name the winner of is dubious", () => {
-    const read = match([[10, "Mohamed Salah", HOME]], ["Liverpool", "Everton"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 50, playerId: 10 }, [
+    const read = assistMatch([[10, "Mohamed Salah", HOME]], ["Liverpool", "Everton"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 50, playerId: 10 }, [
       [50, "Goal! Liverpool 1, Everton 0. Mohamed Salah (Liverpool) converts the penalty with a left footed shot.", true],
     ]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
   });
 
   test("S24.8: the scorer's own first chance saved gives whoever set it up it (George for Barry, Everton v Coventry, gameweek 10)", () => {
-    const read = match([[10, "Thierno Barry", HOME], [11, "Tyler George", HOME]], ["Everton", "Coventry City"], { minute: 22, playerId: 10 }, [
+    const read = assistMatch([[10, "Thierno Barry", HOME], [11, "Tyler George", HOME]], ["Everton", "Coventry City"], { minute: 22, playerId: 10 }, [
       [22, "Attempt saved. Thierno Barry (Everton) header from the centre of the box is saved. Assisted by Tyler George with a cross."],
       [22, "Goal! Everton 1, Coventry City 0. Thierno Barry (Everton) right footed shot from very close range.", true],
     ]);
@@ -96,14 +96,14 @@ describe("spec/24's assist rules, one example each", () => {
   });
 
   test("S24.9: a long ball an opponent flicks on to the scorer gives no assist (Füllkrug's 90+2', Bremen v Gladbach); a dubious goal (S24.12, S24.14)", () => {
-    const read = match([[10, "Niclas Füllkrug", HOME], [20, "Nico Elvedi", AWAY]], ["Werder Bremen", "Borussia Mönchengladbach"], { minute: 92, playerId: 10 }, [
+    const read = assistMatch([[10, "Niclas Füllkrug", HOME], [20, "Nico Elvedi", AWAY]], ["Werder Bremen", "Borussia Mönchengladbach"], { minute: 92, playerId: 10 }, [
       [92, "Goal! Werder Bremen 2, Borussia Mönchengladbach 1. Niclas Füllkrug (Werder Bremen) right footed shot from the centre of the box.", true],
     ]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
   });
 
   test("S24.11: a team-mate's shot turned in as an own goal gives the shooter it; dubious (S24.14)", () => {
-    const read = match([[10, "Antoine Semenyo", HOME], [20, "Dan Burn", AWAY]], ["AFC Bournemouth", "Newcastle United"], { typeId: SM_EVENT_TYPE.ownGoal, minute: 15, playerId: 20, teamId: AWAY }, [
+    const read = assistMatch([[10, "Antoine Semenyo", HOME], [20, "Dan Burn", AWAY]], ["AFC Bournemouth", "Newcastle United"], { typeId: SM_EVENT_TYPE.ownGoal, minute: 15, playerId: 20, teamId: AWAY }, [
       [15, "Attempt saved. Antoine Semenyo (Bournemouth) right footed shot from the right side of the box is saved."],
       [15, "Own Goal by Dan Burn (Newcastle United), AFC Bournemouth 1, Newcastle United 0.", true],
     ]);
@@ -111,7 +111,7 @@ describe("spec/24's assist rules, one example each", () => {
   });
 
   test("S24.13: an opponent's mistake before the goal is an obvious no-assist, settled", () => {
-    const read = match([[10, "Ollie Watkins", HOME], [20, "Jordan Pickford", AWAY]], ["Aston Villa", "Everton"], { minute: 77, playerId: 10 }, [
+    const read = assistMatch([[10, "Ollie Watkins", HOME], [20, "Jordan Pickford", AWAY]], ["Aston Villa", "Everton"], { minute: 77, playerId: 10 }, [
       [77, "Jordan Pickford (Everton) makes an error leading to a goal."],
       [77, "Goal! Aston Villa 1, Everton 0. Ollie Watkins (Aston Villa) right footed shot into an empty net.", true],
     ]);
@@ -119,7 +119,7 @@ describe("spec/24's assist rules, one example each", () => {
   });
 
   test("S24.25, S24.13: a free kick scored directly gives the fouled man it, settled (Nisbet's 12' for Aberdeen at Kilmarnock, 21 Nov 2026)", () => {
-    const read = match([[20, "Kevin Nisbet", AWAY], [21, "Leighton Clarkson", AWAY], [10, "Robbie Deas", HOME]], ["Kilmarnock", "Aberdeen"], { minute: 12, playerId: 20, teamId: AWAY }, [
+    const read = assistMatch([[20, "Kevin Nisbet", AWAY], [21, "Leighton Clarkson", AWAY], [10, "Robbie Deas", HOME]], ["Kilmarnock", "Aberdeen"], { minute: 12, playerId: 20, teamId: AWAY }, [
       [11, "Foul by Robbie Deas (Kilmarnock)."],
       [11, "Leighton Clarkson (Aberdeen) wins a free kick in the attacking half."],
       [12, "Goal! Kilmarnock 0, Aberdeen 1. Kevin Nisbet (Aberdeen) right footed shot from outside the box to the top left corner from a direct free kick.", true],
@@ -128,7 +128,7 @@ describe("spec/24's assist rules, one example each", () => {
   });
 
   test("S24.3, S24.25: a free kick played short before the goal still follows the last pass", () => {
-    const read = match([[20, "Kevin Nisbet", AWAY], [21, "Leighton Clarkson", AWAY], [22, "Jamie McGrath", AWAY]], ["Kilmarnock", "Aberdeen"], { minute: 12, playerId: 20, teamId: AWAY }, [
+    const read = assistMatch([[20, "Kevin Nisbet", AWAY], [21, "Leighton Clarkson", AWAY], [22, "Jamie McGrath", AWAY]], ["Kilmarnock", "Aberdeen"], { minute: 12, playerId: 20, teamId: AWAY }, [
       [11, "Leighton Clarkson (Aberdeen) wins a free kick in the attacking half."],
       [12, "Goal! Kilmarnock 0, Aberdeen 1. Kevin Nisbet (Aberdeen) right footed shot from outside the box. Assisted by Jamie McGrath following a set piece situation.", true],
     ]);
@@ -136,7 +136,7 @@ describe("spec/24's assist rules, one example each", () => {
   });
 
   test("S24.25, S24.14: a direct free kick whose foul the commentary doesn't name is dubious", () => {
-    const read = match([[20, "Kevin Nisbet", AWAY], [10, "Robbie Deas", HOME]], ["Kilmarnock", "Aberdeen"], { minute: 12, playerId: 20, teamId: AWAY }, [
+    const read = assistMatch([[20, "Kevin Nisbet", AWAY], [10, "Robbie Deas", HOME]], ["Kilmarnock", "Aberdeen"], { minute: 12, playerId: 20, teamId: AWAY }, [
       [11, "Foul by Robbie Deas (Kilmarnock)."],
       [12, "Goal! Kilmarnock 0, Aberdeen 1. Kevin Nisbet (Aberdeen) right footed shot from outside the box to the top left corner from a direct free kick.", true],
     ]);
@@ -145,7 +145,7 @@ describe("spec/24's assist rules, one example each", () => {
 
   test("S24.1: the same goal gets the same assist read twice: the rules hold no league's settings", () => {
     const read = () =>
-      match([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], ["Chelsea", "Fulham"], { minute: 61, playerId: 10 }, [
+      assistMatch([[10, "Nicolas Jackson", HOME], [11, "Alysson", HOME]], ["Chelsea", "Fulham"], { minute: 61, playerId: 10 }, [
         [61, "Attempt saved. Alysson (Chelsea) right footed shot is saved."],
         [61, "Goal! Chelsea 1, Fulham 0. Nicolas Jackson (Chelsea) right footed shot.", true],
       ]);
@@ -155,7 +155,7 @@ describe("spec/24's assist rules, one example each", () => {
 
 describe("names fold as nameWords folds them (#2827)", () => {
   test("S24.4: a side Sportmonks names with & is the side commentary names with \"and\"", () => {
-    const read = match([[10, "Danny Welbeck", HOME], [11, "Kaoru Mitoma", HOME]], ["Brighton & Hove Albion", "Fulham"], { minute: 61, playerId: 10 }, [
+    const read = assistMatch([[10, "Danny Welbeck", HOME], [11, "Kaoru Mitoma", HOME]], ["Brighton & Hove Albion", "Fulham"], { minute: 61, playerId: 10 }, [
       [60, "Attempt saved. Kaoru Mitoma (Brighton and Hove Albion) right footed shot from outside the box is saved."],
       [61, "Goal! Brighton and Hove Albion 1, Fulham 0. Danny Welbeck (Brighton and Hove Albion) right footed shot from very close range.", true],
     ]);
@@ -163,28 +163,28 @@ describe("names fold as nameWords folds them (#2827)", () => {
   });
 
   test("S24.3: a surname whose apostrophe the commentary writes curly is still the man (O’Brien for O'Brien)", () => {
-    const read = match([[10, "Ollie Watkins", HOME], [11, "Jake O'Brien", HOME]], ["Aston Villa", "Everton"], { minute: 40, playerId: 10 }, [
+    const read = assistMatch([[10, "Ollie Watkins", HOME], [11, "Jake O'Brien", HOME]], ["Aston Villa", "Everton"], { minute: 40, playerId: 10 }, [
       [40, "Goal! Aston Villa 1, Everton 0. Ollie Watkins (Aston Villa) header. Assisted by Jake O’Brien with a cross.", true],
     ]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.lastPass, settled: false });
   });
 
   test("S24.3: an apostrophe stays inside the surname, so O'Brien is never a Brien on his side", () => {
-    const read = match([[10, "Ollie Watkins", HOME], [11, "Jake O'Brien", HOME], [12, "Sam Brien", HOME]], ["Aston Villa", "Everton"], { minute: 40, playerId: 10 }, [
+    const read = assistMatch([[10, "Ollie Watkins", HOME], [11, "Jake O'Brien", HOME], [12, "Sam Brien", HOME]], ["Aston Villa", "Everton"], { minute: 40, playerId: 10 }, [
       [40, "Goal! Aston Villa 1, Everton 0. Ollie Watkins (Aston Villa) header. Assisted by Jake O’Brien with a cross.", true],
     ]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.lastPass, settled: false });
   });
 
   test("S24.3: a surname differing only by an apostrophe prefix is its own man, so Brien is never O'Brien on his side", () => {
-    const read = match([[10, "Ollie Watkins", HOME], [11, "Jake O'Brien", HOME], [12, "Sam Brien", HOME]], ["Aston Villa", "Everton"], { minute: 40, playerId: 10 }, [
+    const read = assistMatch([[10, "Ollie Watkins", HOME], [11, "Jake O'Brien", HOME], [12, "Sam Brien", HOME]], ["Aston Villa", "Everton"], { minute: 40, playerId: 10 }, [
       [40, "Goal! Aston Villa 1, Everton 0. Ollie Watkins (Aston Villa) header. Assisted by Brien with a cross.", true],
     ]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 12, rule: ASSIST_RULE.lastPass, settled: false });
   });
 
   test("S24.3: a surname with ß or æ is the man the commentary spells with ss or ae", () => {
-    const read = match([[10, "Ollie Watkins", HOME], [11, "Pascal Groß", HOME], [12, "Mads Bækgaard", HOME]], ["Aston Villa", "Everton"], { minute: 40, playerId: 10 }, [
+    const read = assistMatch([[10, "Ollie Watkins", HOME], [11, "Pascal Groß", HOME], [12, "Mads Bækgaard", HOME]], ["Aston Villa", "Everton"], { minute: 40, playerId: 10 }, [
       [40, "Goal! Aston Villa 1, Everton 0. Ollie Watkins (Aston Villa) header. Assisted by Pascal Gross with a cross.", true],
       [50, "Goal! Aston Villa 2, Everton 0. Ollie Watkins (Aston Villa) header. Assisted by Mads Baekgaard with a cross.", true],
     ]);
