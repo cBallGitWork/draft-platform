@@ -11,6 +11,7 @@ import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
 const run = (id, title, at) => ({ id, display_title: title, created_at: at, html_url: `https://runs/${id}` });
 const RELEASE = "release-check";
 const signIn = (conclusion) => ({ jobs: [{ name: "ready", conclusion: "success" }, { name: "sign-in", conclusion }] });
+const liveBuild = (state) => ({ sha: "53b867a18fed", statuses: [{ context: "Other", state: "failure" }, { context: "Vercel", state, target_url: "https://builds/1" }] });
 const green = { isDraft: false, mergeable: "MERGEABLE", autoMergeRequest: {}, labels: [], statusCheckRollup: [{ conclusion: "SUCCESS" }, { state: "SUCCESS" }, { conclusion: "SKIPPED" }] };
 
 /** GitHub on a day with nothing wrong: a merge today, no run that never started, and a sign-in that passed. */
@@ -20,6 +21,7 @@ const CLEAR = {
   "status=success": { workflow_runs: [run(10, RELEASE, "2026-12-23T07:20:00Z")] },
   "status=failure": { workflow_runs: [] },
   "runs/10/jobs": signIn("success"),
+  "commits/release/status": liveBuild("success"),
   "issue list": [],
 };
 
@@ -100,6 +102,23 @@ describe("the lead's alarms", () => {
     expect(readFileSync(join(REPO_ROOT, ".github/workflows/release-check.yml"), "utf8")).toContain(
       `run-name: "${RELEASE}\${{ inputs.site != '' && '${workflowEnv.OTHER_SITE.slice(RELEASE.length)}' || '' }}"`,
     );
+  });
+
+  test.each(["failure", "error"])("a live build that ended in %s is an alarm, naming its commit and build", (state) => {
+    const { board, opened } = pass({ "commits/release/status": liveBuild(state) });
+    expect(board).toBe("- **The live site's build failed.** Live stays on the build before 53b867a18: https://builds/1\n");
+    expect(opened.map(({ title }) => title)).toEqual(["The live site's build failed"]);
+  });
+
+  test("a live build still running, or not begun, is no alarm", () => {
+    expect(pass({ "commits/release/status": liveBuild("pending") }).board).toBe("");
+    expect(pass({ "commits/release/status": { sha: "53b867a18fed", statuses: [] } }).board).toBe("");
+  });
+
+  test("the live build's alarm closes once a later build succeeds, and not while it can't be read", () => {
+    const open = { "issue list": [{ number: 91, title: "The live site's build failed" }] };
+    expect(pass(open).closed).toEqual(["91"]);
+    expect(pass({ ...open, "commits/release/status": null }).closed).toEqual([]);
   });
 
   test("Craig is told once an alarm, and its issue closes once it is over", () => {

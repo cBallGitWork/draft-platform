@@ -78,7 +78,7 @@ How it runs on its own:
 3. **Merge.** A build's pull request has auto-merge turned on by the build's workflow (a step, not the agent) and merges when `verify`, `smoke` and the visual diff are green. The branch need not hold all of `main`: the nightly CI run on `main` catches two pull requests that clash, and a red one opens the `nightly-ci` issue (Craig, 3 and 4 Nov 2026). A pull request that touches a code-owner path cannot merge without Craig's review, so the lane label is not the only guard.
 4. **Digest.** What merged, what failed and what waits on Craig goes in one daily message.
 
-The board opens with the alarms, the stops that turn nothing red (`lead.yml`, "Look for alarms"): a workflow GitHub won't start, no merge for a day while green pull requests wait, and a failed sign-in to the live site. Each also opens a `lead:alarm` issue that mentions Craig, and the lead closes it once it is over.
+The board opens with the alarms, the stops that turn nothing red (`lead.yml`, "Look for alarms"): a workflow GitHub won't start, no merge for a day while green pull requests wait, a failed sign-in to the live site, and a failed live build. Each also opens a `lead:alarm` issue that mentions Craig, and the lead closes it once it is over.
 
 Approvals need one GitHub setting that isn't in this repo: the Actions policy "lane-auto may use pull_request_target" (id 27227, 8 Dec 2026), which allows that event for `.github/workflows/lane-auto.yml` alone. On 2 Dec 2026 GitHub began blocking it in public repositories by default, so `lane-auto` never started, nothing was approved and nothing merged for five days (#3060). It is safe there: the event runs `main`'s copy of the file, and `lane-auto` never checks out a pull request's code.
 
