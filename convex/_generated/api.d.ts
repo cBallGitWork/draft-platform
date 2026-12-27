@@ -341,6 +341,7 @@ import type * as schema_lineup from "../schema/lineup.js";
 import type * as schema_live from "../schema/live.js";
 import type * as schema_mail from "../schema/mail.js";
 import type * as schema_matchStats from "../schema/matchStats.js";
+import type * as schema_oneOffs from "../schema/oneOffs.js";
 import type * as schema_outbound from "../schema/outbound.js";
 import type * as schema_people from "../schema/people.js";
 import type * as schema_platform from "../schema/platform.js";
@@ -915,6 +916,7 @@ declare const fullApi: ApiFromModules<{
   "schema/live": typeof schema_live;
   "schema/mail": typeof schema_mail;
   "schema/matchStats": typeof schema_matchStats;
+  "schema/oneOffs": typeof schema_oneOffs;
   "schema/outbound": typeof schema_outbound;
   "schema/people": typeof schema_people;
   "schema/platform": typeof schema_platform;
