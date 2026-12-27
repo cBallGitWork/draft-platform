@@ -28,10 +28,11 @@ export const liveStatsTables = {
 // The live tick's side reads, each its own feed (#522, admin/sideRuns.ts): one row per run with a
 // match to work on, so a failure is on record, never only a line in the logs.
 
-/** One match a side read worked on: done, or why not. */
+/** One match a side read worked on: done, or why not. `waiting` marks a failure that is only a goal
+ *  sent without its score yet, which emails nobody at first (`S15.23`, admin/feedState.ts). */
 export const sideMatchOutcome = v.union(
   v.object({ fixtureCode: v.number(), ok: v.literal(true) }),
-  matchFailure,
+  v.object({ ...matchFailure.fields, waiting: v.optional(v.literal(true)) }),
 );
 
 export const sideRunFields = {

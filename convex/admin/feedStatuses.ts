@@ -1,7 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import { emailIfFailed, type FailedCompetition } from "./feedFailureEmails";
-import { failedMatchesOf, failureOf, type FeedRuns, type RunOutcome } from "./feedState";
+import { anyWaiting, failedMatchesOf, failureOf, GOAL_SCORE_WAIT_MS, withoutWaiting, type FeedRuns, type RunOutcome } from "./feedState";
 import { FEED_RUN_TABLES, isPerCompetition, type Feed } from "../football/feed/feedSchedule";
 
 // Each feed's status row (#2500): its last run, last success and last error, kept as each run is
@@ -27,7 +27,15 @@ export type FeedStatus = FeedRuns & {
  *  and the admin emailed if it failed (`of`, a Sportmonks feed's competition, for the email). */
 export async function afterRunLogged(ctx: MutationCtx, feed: Feed, row: Run & { competition?: number }, of: FailedCompetition | null = null): Promise<void> {
   await keepFeedStatus(ctx, feed, row);
-  await emailIfFailed(ctx, feed, row, of);
+  await emailIfFailed(ctx, feed, (await quietFor(ctx, feed, row)) ? { ...row, outcome: withoutWaiting(row.outcome) } : row, of);
+}
+
+/** Whether a run's goals with no score yet are still too new to email about (`S15.23`): the feed
+ *  has failed for less than `GOAL_SCORE_WAIT_MS`. One failing since nobody knows when isn't. */
+async function quietFor(ctx: QueryCtx, feed: Feed, { ranAt, outcome, competition }: Run & { competition?: number }): Promise<boolean> {
+  if (!anyWaiting(outcome)) return false;
+  const failingSince = (await statusRowOf(ctx, feed, competition))?.failingSince ?? null;
+  return failingSince !== null && ranAt - failingSince < GOAL_SCORE_WAIT_MS;
 }
 
 /** Keeps `feed`'s status row (for a feed run a competition at a time, `competition`'s) after a run is logged. */

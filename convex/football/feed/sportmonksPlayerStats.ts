@@ -94,6 +94,10 @@ interface Goal {
   minute: number | null;
 }
 
+/** A goal Sportmonks sent without the score it made, as it does for a minute while VAR checks one
+ *  (Mason-Clark's for Coventry v Chelsea, 27 Dec 2026): the next reads bring it. */
+export class GoalWithoutScore extends Error {}
+
 /** The match's goals in the order the score went, each side's read off its `result` ("2-1", home
  *  first), so an own goal counts for the side it went to whichever team Sportmonks files it under.
  *  A goal with no result, a result that isn't one goal on from the last, or, at full time, goals
@@ -103,7 +107,10 @@ export function goalsOf(match: Pick<SportmonksMatchRead, "score" | "events">): G
   const scored = match.events.filter((event) => GOAL_TYPES.has(event.typeId));
   const parsed = scored.map((event) => {
     const found = /^(\d+)-(\d+)$/.exec(event.result ?? "");
-    if (found === null) throw new Error(`${SPORTMONKS} sent goal ${event.id} in match ${fixtureCode} with result ${JSON.stringify(event.result)}`);
+    if (found === null) {
+      const Failure = event.result === null ? GoalWithoutScore : Error;
+      throw new Failure(`${SPORTMONKS} sent goal ${event.id} in match ${fixtureCode} with result ${JSON.stringify(event.result)}`);
+    }
     return { event, home: Number(found[1]), away: Number(found[2]) };
   });
   // By the score itself: two goals in one minute can come in either order.

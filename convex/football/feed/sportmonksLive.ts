@@ -22,6 +22,7 @@ import { sameValue } from "../../scouting/scoutingPlayers";
 import { dueSheetsAt, syncTeamSheets } from "./sportmonksTeamSheets";
 import { writeLiveTable } from "./sportmonksStandings";
 import { chainedTick, delayLivePoints } from "../../stats/liveTicksChained";
+import { GoalWithoutScore } from "./sportmonksPlayerStats";
 import { onPlayerStats, storeMatch, writePlayerStats } from "./sportmonksStoreMatch";
 
 // Sportmonks' live tick (#1391), run every minute from kickoff while a match
@@ -207,7 +208,8 @@ async function writeLiveMatch(ctx: ActionCtx, competition: number, fixtureCode: 
     const thresholdSteps = await onPlayerStats(() => writePlayerStats(ctx, { competition, score, records: records(), readAt }));
     return { outcome: { fixtureCode, ok: true }, stored, teamStats, thresholdSteps };
   } catch (error: unknown) {
-    return { outcome: { fixtureCode, ok: false, error: errorMessage(error) }, stored, teamStats, thresholdSteps: null };
+    const waiting = error instanceof Error && error.cause instanceof GoalWithoutScore ? { waiting: true as const } : {};
+    return { outcome: { fixtureCode, ok: false, error: errorMessage(error), ...waiting }, stored, teamStats, thresholdSteps: null };
   }
 }
 

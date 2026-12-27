@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { inPremierLeague } from "../shared/competitions";
 import type { Feed } from "../football/feed/feedSchedule";
 import { earliestOf } from "../gameweeks/deadline";
-import { WEEK_MS } from "../shared/time";
+import { MINUTE_MS, WEEK_MS } from "../shared/time";
 import type { FeedsOwed, FeedsRead, FeedsReport } from "./feeds";
 
 // How the feeds page (spec/15) judges one feed from its runs: a feed that stops silently is the
@@ -26,7 +26,7 @@ export type FeedState = Infer<typeof feedState>;
 export type RunOutcome =
   | {
       ok: true;
-      matches?: readonly ({ ok: true } | { ok: false; error: string; fixtureCode?: number })[];
+      matches?: readonly ({ ok: true } | { ok: false; error: string; fixtureCode?: number; waiting?: true })[];
       scores?: { problems: readonly { problem: string; fixtureCode?: number }[] };
       betweenSeasons?: true;
     }
@@ -42,6 +42,17 @@ export function failureOf(outcome: RunOutcome): string | null {
   if (failed !== undefined && !failed.ok) return failed.error;
   const problems = outcome.scores?.problems ?? [];
   return problems.length === 0 ? null : problems.map(({ problem }) => problem).join(" and ");
+}
+
+/** How long a goal can go without its score before the admin is emailed (`S15.23`). */
+export const GOAL_SCORE_WAIT_MS = 5 * MINUTE_MS;
+
+/** Whether a run has a match failing only because a goal has no score yet (`S15.23`). */
+export const anyWaiting = (outcome: RunOutcome): boolean => outcome.ok && (outcome.matches ?? []).some((match) => !match.ok && match.waiting === true);
+
+/** A run without its waiting matches, so only its other failures email the admin (`S15.23`). */
+export function withoutWaiting(outcome: RunOutcome): RunOutcome {
+  return outcome.ok && outcome.matches !== undefined ? { ...outcome, matches: outcome.matches.filter((match) => match.ok || match.waiting !== true) } : outcome;
 }
 
 /** The matches a failed run's reason is about, so the feeds page links to each (S15.5): the match

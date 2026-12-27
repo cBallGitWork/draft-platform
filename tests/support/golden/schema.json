@@ -3682,6 +3682,13 @@
                                     "type": "string"
                                   },
                                   "optional": false
+                                },
+                                "waiting": {
+                                  "fieldType": {
+                                    "type": "literal",
+                                    "value": true
+                                  },
+                                  "optional": true
                                 }
                               }
                             }
@@ -3793,6 +3800,13 @@
                                     "type": "string"
                                   },
                                   "optional": false
+                                },
+                                "waiting": {
+                                  "fieldType": {
+                                    "type": "literal",
+                                    "value": true
+                                  },
+                                  "optional": true
                                 }
                               }
                             }
@@ -3904,6 +3918,13 @@
                                     "type": "string"
                                   },
                                   "optional": false
+                                },
+                                "waiting": {
+                                  "fieldType": {
+                                    "type": "literal",
+                                    "value": true
+                                  },
+                                  "optional": true
                                 }
                               }
                             }
@@ -33267,6 +33288,13 @@
                                     "type": "string"
                                   },
                                   "optional": false
+                                },
+                                "waiting": {
+                                  "fieldType": {
+                                    "type": "literal",
+                                    "value": true
+                                  },
+                                  "optional": true
                                 }
                               }
                             }
