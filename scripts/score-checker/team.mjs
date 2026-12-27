@@ -37,10 +37,10 @@ function bestStarRole(roles, stars) {
  *
  * `slots` are the lineup's, in its order, `{ area, lane, playerCode, role? }`; `bench` the bench in the
  * manager's order; `men` each squad player's `{ positions, line? }` at the deadline, so a man missing
- * from it has left; `played` whether a man got on the pitch; `stars` each bench man's stars by role at the
+ * from it has left, and `leftLines` has the line of each who did, where a classic league's is known; `played` whether a man got on the pitch; `stars` each bench man's stars by role at the
  * deadline; `limits` the league's by area, or by line with `classic`.
  */
-export function afterAutoSubs({ slots, bench, men, played, stars, limits, classic = false }) {
+export function afterAutoSubs({ slots, bench, men, played, stars, limits, classic = false, leftLines = new Map() }) {
   const canCount = (code) => {
     const man = men.get(code);
     return man !== undefined && played(code) && (classic ? Boolean(man.line) : man.positions.length > 0);
@@ -49,7 +49,8 @@ export function afterAutoSubs({ slots, bench, men, played, stars, limits, classi
     slot: { area: slot.area, lane: slot.lane },
     role: slot.role ?? firstRoleAt(slot),
     playerCode: canCount(slot.playerCode) ? slot.playerCode : null,
-    line: men.get(slot.playerCode)?.line ?? LINE_OF_AREA[slot.area],
+    // In classic a man may stand in another line's slot, so the slot says his line only when nothing else does.
+    line: men.get(slot.playerCode)?.line ?? leftLines.get(slot.playerCode) ?? LINE_OF_AREA[slot.area],
     cameOn: false,
   }));
   const waiting = bench.filter(canCount);

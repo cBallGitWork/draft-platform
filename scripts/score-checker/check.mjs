@@ -60,6 +60,13 @@ const lineupIn = (league, week, teamId) =>
     .toSorted((one, other) => one.fromGameweek - other.fromGameweek)
     .at(-1);
 
+/** A classic league's starters by team in the gameweek, whose lines are read where one has left his
+ *  squad (score-checker.mjs); none in any other league. */
+export function classicStarters(league, gameweek) {
+  if (!rulesIn(league.leagueRules, gameweek).classic) return [];
+  return league.teams.map(({ _id }) => ({ teamId: _id, codes: (lineupIn(league, { gameweek }, _id)?.starters ?? []).map(({ playerCode }) => playerCode) }));
+}
+
 /** One team's gameweek by the rules: a team with no lineup, its squad not drafted yet, has nobody to score. */
 function workedOut(league, week, teamId) {
   const lineup = lineupIn(league, week, teamId);
@@ -76,6 +83,7 @@ function workedOut(league, week, teamId) {
       stars: new Map(kept.bench.map(({ playerCode, stars }) => [playerCode, stars])),
       limits: rules.classic ? (rules.lineLimits ?? FIRST_LINE_LIMITS) : rules.areaLimits,
       classic: rules.classic,
+      leftLines: new Map(week.leftLines),
       instructions: formation.instructions,
       // Two at the back's prices came in with the instructions' own values (Craig, 9 Nov 2026, on #990).
       backLine: set.instructions === undefined ? null : formation.backLine,
