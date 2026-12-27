@@ -11,6 +11,7 @@ import { nameWords } from "../../shared/foldedLetters";
 import { FEED_TYPE } from "../matches/commentary";
 import { ASSIST_RULE, type AssistRule } from "./sportmonksAssistRule";
 import { FREE_KICK_WON_LINE, MISS_LINE, WOODWORK_LINE } from "./sportmonksCommentLines";
+import { GOAL_TYPES } from "./sportmonksEventStats";
 import { SM_EVENT_TYPE, VAR_PENALTY_GIVEN } from "./sportmonksIds";
 import { firstNamed, looseAssister, looseReader, saysGoal } from "./sportmonksLooseLines";
 import type { SportmonksComment, SportmonksEvent, SportmonksMan } from "./sportmonksMatch";
@@ -81,6 +82,7 @@ export function commentaryReader(match: AssistMatchRead) {
     .sort((a, b) => a.order - b.order);
   const goalLines = new Set(match.comments.filter((comment) => comment.isGoal).map((comment) => comment.order));
   const sides = [...new Set(match.men.map((man) => man.teamId))];
+  const oneGoal = match.events.filter((event) => GOAL_TYPES.has(event.typeId)).length === 1;
 
   /** The side a commentary team name means: Sportmonks' name holding all its words ("Bournemouth"
    *  for "AFC Bournemouth"). */
@@ -120,16 +122,16 @@ export function commentaryReader(match: AssistMatchRead) {
 
   return {
     scoringSide: scoringSides(match.men),
-    /** The goal's own line: a goal line in its minute naming its scorer, else the only one there, else
-     *  one naming him a minute off. A goal line is one Sportmonks marks, or one that says a goal, as it
-     *  marks not every one. */
+    /** The goal's own line: a goal line in its minute naming its scorer, else the only one there (the
+     *  first there, in a match of one goal), else one naming him a minute off. A goal line is one
+     *  Sportmonks marks, or one that says a goal, as it marks not every one. */
     goalLine(goal: SportmonksEvent): Line | undefined {
       const clock = clockOf(goal);
       const near = lines.filter((line) => Math.abs(line.clock - clock) <= GOAL_LINE_MINUTES && (goalLines.has(line.order) || saysGoal(line.text)));
       const there = near.filter((line) => line.clock === clock);
       const scorerIn = (some: readonly Line[]) =>
         some.find((line) => manOf(GOAL_LINE.exec(line.text) ?? OWN_GOAL_LINE.exec(line.text))?.man === goal.playerId) ?? some.find((line) => firstNamed(line.text, match.nameById) === goal.playerId);
-      return scorerIn(there) ?? (there.length === 1 ? there[0] : scorerIn(near));
+      return scorerIn(there) ?? (there.length === 1 || oneGoal ? there[0] : undefined) ?? scorerIn(near);
     },
     /** Where a goal with no line of its own falls: after its minute's last line. Near enough for a
      *  penalty, whose award is minutes before; never for a shot, which hangs on the order in the minute. */

@@ -432,6 +432,16 @@ describe("the same rules read in Sportmonks' loose words", () => {
     expect(goalAt(58)).toMatchObject({ assisterId: null, rule: ASSIST_RULE.none });
   });
 
+  // Naderi's goals for Rangers v St Johnstone, 24 Oct, and v Aberdeen, 24 Nov (read 26 Dec 2026, #4061).
+  test("S24.4: of two goal lines in its minute naming no one known, a match's only goal takes the first", () => {
+    const lines: [number, string, boolean?][] = [[60, SAVED], [61, "Goal! Arsenal 1, Brighton and Hove Albion 0.", true], [61, "The striker scores for Arsenal!"]];
+    const read = match(MEN, ["Arsenal", "Brighton & Hove Albion"], { minute: 61, playerId: 10 }, lines);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.rebound, settled: false });
+    const another = { ...read.events[0]!, id: GOAL_ID + 1, minute: 80 };
+    const [first] = blankGoalAssists({ ...read, events: [...read.events, another] });
+    expect(first).toMatchObject({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none });
+  });
+
   test("S24.3: a goal line that names who set it up gives him it", () => {
     const read = match(MEN, ["Arsenal", "Brighton & Hove Albion"], { minute: 61, playerId: 10 }, [[61, "Viktor Gyökeres scores for Arsenal. Noni Madueke provided the assist.", true]]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 12, rule: ASSIST_RULE.lastPass, settled: false });
