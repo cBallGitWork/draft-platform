@@ -1,6 +1,5 @@
 // The most of a shape's cells its players can fill between them, each in a cell he plays: a
-// preset's best fit (./reshape.ts `reshaped`) and Quick Pick's count (./quickPick.ts) both
-// read it. The matching itself is convex/shared/matching.ts's. Pure.
+// preset's best fit (./reshape.ts `reshaped`) reads it. The matching itself is convex/shared/matching.ts's. Pure.
 
 import { cellKey, type Cell } from "../../../convex/lineup/pitch";
 import { matched } from "../../../convex/shared/matching";

@@ -143,3 +143,34 @@ describe("S05.77 what Best XI changed", () => {
     expect(changesIn(before, lineupOf([[KEEPER, GOAL], [back, UP_FRONT]], [striker]))).toEqual({ cameIn: [], droppedOut: [], moved: true });
   });
 });
+
+describe("S05.89 Best XI puts a man's own position before his stars", () => {
+  const [LEFT, CENTRE]: Cell[] = [{ area: "defence", lane: "left" }, { area: "defence", lane: "leftCentre" }];
+  /** A defender with these stars in every full-back and centre-back role. */
+  const defender = (playerCode: number, positions: Position[], stars: Stars, availability: PickedFrom["availability"] = "available"): PickedFrom => ({
+    playerCode,
+    positions,
+    availability,
+    unheld: false,
+    notPlaying: false,
+    stars: ["overlappingFullBack", "stopper"].map((role) => ({ area: "defence", role, stars })),
+  });
+  const inThe = (left: PickedFrom, centre: PickedFrom, bench: PickedFrom[] = []) =>
+    standing(quickPick(lineupOf([[left, LEFT], [centre, CENTRE]], bench), [LEFT, CENTRE], [left, centre, ...bench]));
+
+  it("turns a centre-back and a full-back stood the wrong way round", () => {
+    const [vanDijk, kadioglu] = [defender(1, ["CB"], 5), defender(2, ["FB"], 4.5)];
+    expect(inThe(vanDijk, kadioglu)).toEqual({ [cellKey(LEFT)]: 2, [cellKey(CENTRE)]: 1 });
+  });
+
+  it("moves the best man wide where he plays both, so the other keeps his own position", () => {
+    const [both, back] = [defender(1, ["CB", "FB"], 5), defender(2, ["CB"], 3)];
+    expect(inThe(back, both)).toEqual({ [cellKey(LEFT)]: 1, [cellKey(CENTRE)]: 2 });
+  });
+
+  it("starts a full-back with fewer stars over a centre-back filling in, but not one who is out", () => {
+    const [stopper, fillingIn] = [defender(1, ["CB"], 5), defender(2, ["CB"], 5)];
+    expect(inThe(fillingIn, stopper, [defender(3, ["FB"], 1)])[cellKey(LEFT)]).toBe(3);
+    expect(inThe(fillingIn, stopper, [defender(3, ["FB"], 1, "out")])[cellKey(LEFT)]).not.toBe(3);
+  });
+});

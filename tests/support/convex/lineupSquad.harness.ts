@@ -9,6 +9,7 @@ import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import type { Lineup } from "../../../convex/lineup/lineup";
 import { lineupInGameweek, pickFirstLineupAgain } from "../../../convex/lineup/lineups";
+import { heldCell, positionOfSlot } from "../../../convex/lineup/pitch";
 import type { Position } from "../../../convex/positions/positionTables";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { insertPlayers, PALMER as PALMER_ROW, RICE as RICE_ROW, SAKA as SAKA_ROW } from "./footballRows.harness";
@@ -22,7 +23,9 @@ export const NEXT = 9;
  *  of footballRows.harness's named players, so each name has one code. */
 export const [SAKA, RICE, PALMER] = [SAKA_ROW.code, RICE_ROW.code, PALMER_ROW.code];
 
-export const { lineup: FOUR_FOUR_TWO, positions: STARTER_POSITIONS } = filledLineup(presetNamed("4-4-2"));
+export const { lineup: FOUR_FOUR_TWO } = filledLineup(presetNamed("4-4-2"));
+/** Each starter plays his own slot's position, so the squad's first lineup is this one (spec/05 `S05.89`). */
+export const STARTER_POSITIONS = new Map<number, Position[]>(FOUR_FOUR_TWO.starters.map((starter) => [starter.playerCode, [positionOfSlot(heldCell(starter))]]));
 export const STARTERS = FOUR_FOUR_TWO.starters.map(({ playerCode }) => playerCode);
 export const SQUAD = [...STARTERS, ...FOUR_FOUR_TWO.bench];
 /** The lineup with its bench reversed: another lineup of the same squad. */

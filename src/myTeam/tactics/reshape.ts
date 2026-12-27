@@ -2,14 +2,14 @@
 // own area first, and best fit where that leaves a starter out or a slot empty. Pure; a preset,
 // a classic formation and a saved plan all reshape the pitch through it.
 
-import { AREAS, byPitchOrder, LANES, playsCell, type Cell } from "../../../convex/lineup/pitch";
+import { AREAS, byPitchOrder, LANES, playsCell, playsOwnPosition, sameCell, type Cell } from "../../../convex/lineup/pitch";
 import { offersRole, roleIn, rolesOfSlot, takesRole } from "../../../convex/lineup/roles";
 import { droppedInto, onStandingCells, starts, startersInOrder, type EditedLineup, type MoveRules, type PositionsOf, type RatingsOf, type Starter } from "./lineupEdits";
 import { matchedCells } from "./matching";
 
 /** The lineup reshaped to a preset's cells (spec/05; Craig, 26 Oct and 1 Nov 2026): each starter,
- *  back to front, moves to a free cell of the shape he plays in his own area, the nearest lane to
- *  his own first. Anyone the shape has no room for there then takes the free cell he plays in the
+ *  back to front, moves to a free cell of the shape he plays in his own area: the one he stands in,
+ *  else one of his own position (`S05.89`), else the nearest lane to his own. Anyone the shape has no room for there then takes the free cell he plays in the
  *  nearest area, the deeper on a tie; anyone left over goes to the front of the bench, in that
  *  order. Then each bench player, in bench order, takes the first free cell he plays, back to
  *  front (Craig, 1 Nov 2026; #1025); cells still empty are the shape's slots to fill. Only when
@@ -62,8 +62,20 @@ function movedInto(starter: Starter, cell: Cell, cells: readonly Cell[], ratings
   return { playerCode: starter.playerCode, area: cell.area, lane: cell.lane, ...(role !== undefined && { role }) };
 }
 
+/** Cells by how he'd rather have them (spec/05 `S05.89`): the one he stands in, then his own area,
+ *  a slot of his own position there first, then the nearest. */
+const byChoice = (starter: Starter, positionsOf: PositionsOf) => (one: Cell, other: Cell) => {
+  const last = (is: (cell: Cell) => boolean) => Number(!is(one)) - Number(!is(other));
+  return (
+    last((cell) => sameCell(cell, starter)) ||
+    last((cell) => cell.area === starter.area) ||
+    last((cell) => playsOwnPosition(positionsOf(starter.playerCode), cell)) ||
+    byNearness(starter)(one, other)
+  );
+};
+
 /** The lineup on a preset's cells by best fit (Craig, 10 Nov 2026; #1025): the most cells filled,
- *  the starters, back to front, surest of a place, each the nearest cell to his own he can have,
+ *  the starters, back to front, surest of a place, each the cell he'd rather have (`byChoice`),
  *  then the bench in bench order, each the first free cell he plays, back to front. Anyone left
  *  over goes to the bench, starters first, back to front, then the bench as it was. */
 function bestFit(draft: EditedLineup, cells: readonly Cell[], { positionsOf }: Pick<MoveRules, "positionsOf">, ratingsOf: RatingsOf): EditedLineup {
@@ -72,7 +84,7 @@ function bestFit(draft: EditedLineup, cells: readonly Cell[], { positionsOf }: P
     ...startersInOrder(draft).map((starter) => ({ playerCode: starter.playerCode, starter })),
     ...draft.bench.map((playerCode) => ({ playerCode })),
   ];
-  const cellOf = matchedCells(players, ({ playerCode, starter }) => plays(playerCode).toSorted(starter === undefined ? byPitchOrder : byNearness(starter)));
+  const cellOf = matchedCells(players, ({ playerCode, starter }) => plays(playerCode).toSorted(starter === undefined ? byPitchOrder : byChoice(starter, positionsOf)));
   const starters = players.flatMap((player) => {
     const cell = cellOf.get(player);
     if (cell === undefined) return [];
@@ -81,39 +93,40 @@ function bestFit(draft: EditedLineup, cells: readonly Cell[], { positionsOf }: P
   return { starters, bench: players.filter((player) => !cellOf.has(player)).map(({ playerCode }) => playerCode) };
 }
 
-/** Each starter in his own area first, then the nearest he plays, then the bench into what's free. */
+/** Each starter in his own area first, then the nearest he plays, then the bench into what's free.
+ *  One whose own cell the shape keeps stays in it, and of the rest, a man in his own position goes
+ *  before one filling in (spec/05 `S05.89`). */
 function ownAreaFirst(draft: EditedLineup, cells: readonly Cell[], { positionsOf }: Pick<MoveRules, "positionsOf">, ratingsOf: RatingsOf): EditedLineup {
   const free = [...cells];
   const starters: Starter[] = [];
-  const nearestFree = (starter: Starter, inHisArea: boolean) =>
-    free
-      .filter((cell) => (!inHisArea || cell.area === starter.area) && playsCell(positionsOf(starter.playerCode), cell))
-      .toSorted(byNearness(starter))[0];
-  const moveInto = (starter: Starter, cell: Cell) => {
-    free.splice(free.indexOf(cell), 1);
-    starters.push(movedInto(starter, cell, cells, ratingsOf, positionsOf));
+  const own = (playerCode: number, cell: Cell) => playsOwnPosition(positionsOf(playerCode), cell);
+  let unplaced = startersInOrder(draft);
+  /** Each starter still unplaced into the nearest free cell he plays that `fits` him. */
+  const place = (fits: (starter: Starter, cell: Cell) => boolean) => {
+    unplaced = unplaced.filter((starter) => {
+      const cell = free.filter((each) => playsCell(positionsOf(starter.playerCode), each) && fits(starter, each)).toSorted(byNearness(starter))[0];
+      if (cell === undefined) return true;
+      free.splice(free.indexOf(cell), 1);
+      starters.push(movedInto(starter, cell, cells, ratingsOf, positionsOf));
+      return false;
+    });
   };
+  const inHisArea = (starter: Starter, cell: Cell) => cell.area === starter.area;
+  place(sameCell);
   // His own area first for everyone, so no one moved across takes a cell its own player needed.
-  const unplaced: Starter[] = [];
-  for (const starter of startersInOrder(draft)) {
-    const cell = nearestFree(starter, true);
-    if (cell === undefined) unplaced.push(starter);
-    else moveInto(starter, cell);
-  }
-  const leftOver: number[] = [];
-  for (const starter of unplaced) {
-    const cell = nearestFree(starter, false);
-    if (cell === undefined) leftOver.push(starter.playerCode);
-    else moveInto(starter, cell);
-  }
-  const bench: number[] = [];
-  for (const playerCode of [...leftOver, ...draft.bench]) {
-    const cell = free.toSorted(byPitchOrder).find((each) => playsCell(positionsOf(playerCode), each));
-    if (cell === undefined) bench.push(playerCode);
-    else {
+  place((starter, cell) => inHisArea(starter, cell) && own(starter.playerCode, cell));
+  place(inHisArea);
+  place((starter, cell) => own(starter.playerCode, cell));
+  place(() => true);
+  let bench = [...unplaced.map(({ playerCode }) => playerCode), ...draft.bench];
+  for (const fits of [own, () => true]) {
+    bench = bench.filter((playerCode) => {
+      const cell = free.toSorted(byPitchOrder).find((each) => playsCell(positionsOf(playerCode), each) && fits(playerCode, each));
+      if (cell === undefined) return true;
       free.splice(free.indexOf(cell), 1);
       starters.push(droppedInto(playerCode, cell, cells, ratingsOf, positionsOf));
-    }
+      return false;
+    });
   }
   return { starters, bench };
 }

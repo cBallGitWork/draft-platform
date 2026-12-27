@@ -29,8 +29,8 @@ async function previewed(name: string) {
   throw new Error(`No formation called ${name}`);
 }
 
-/** A side in a 4-3-3 whose midfielders play centre or wide midfield: on 4-4-2, Player 8 goes from
- *  centre midfield out wide, where no ball-winner plays, and Player 7 to another centre slot. */
+/** A side in a 4-3-3 whose midfielders play centre or wide midfield: on 4-4-2, Player 7 goes from
+ *  the middle of the three out wide, where no ball-winner plays, and Player 8 keeps his centre slot. */
 const IN_A_433 = (() => {
   const starters = FIRST_RULES.presets.find(({ name }) => name === "4-3-3")!.cells.map((cell, index) => ({ playerCode: index + 1, ...cell }));
   const positionsIn = (area: string): Position[] =>
@@ -44,22 +44,22 @@ const savedRoleOf = (app: Awaited<ReturnType<typeof openedPitch>>, playerCode: n
 describe("a change of formation and back", () => {
   it("S05.85 gives back the role picked once his slot offers it again", async () => {
     const app = await openedPitch(IN_A_433);
-    await pickRole("Player 8", "Ball-winner");
+    await pickRole("Player 7", "Ball-winner");
     await pickFormation("4-4-2");
-    expect(savedRoleOf(app, 8)).not.toBe("ballWinner");
+    expect(savedRoleOf(app, 7)).not.toBe("ballWinner");
     await pickFormation("4-3-3");
-    expect(savedRoleOf(app, 8)).toBe("ballWinner");
+    expect(savedRoleOf(app, 7)).toBe("ballWinner");
   });
 
   it("S05.85 keeps a role picked in between over the one remembered", async () => {
     const app = await openedPitch(IN_A_433);
-    await pickRole("Player 7", "Ball-winner");
+    await pickRole("Player 8", "Ball-winner");
     await pickFormation("4-4-2");
     // His slot offered it all along, so he kept it, as before.
-    expect(savedRoleOf(app, 7)).toBe("ballWinner");
-    await pickRole("Player 7", "Attacking 8");
+    expect(savedRoleOf(app, 8)).toBe("ballWinner");
+    await pickRole("Player 8", "Attacking 8");
     await pickFormation("4-3-3");
-    expect(savedRoleOf(app, 7)).toBe("attackingEight");
+    expect(savedRoleOf(app, 8)).toBe("attackingEight");
   });
 });
 
