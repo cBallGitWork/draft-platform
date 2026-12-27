@@ -96,7 +96,7 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
         #4023: "Yes, at the end"). `S12.63`
     - Your matchup holds the two teams, the score, when it starts and Set lineup, never either
       side's place or form: the table panel shows those, so each shows once (Craig, 27 Dec 2026,
-      on #4078: "Yes, drop them"). `S12.64`
+      on #4078: "Yes, drop them"). `S12.65`
     - The deadline strip's Your lineup box names the first flagged starter in the pitch's order,
       "out" or "doubtful" by Tactics' marks from Sportmonks (`spec/05`, S05.57; Craig, 18 Nov
       2026: "Same marks"), with "and 1 more" when there are others; with none flagged it says Set,

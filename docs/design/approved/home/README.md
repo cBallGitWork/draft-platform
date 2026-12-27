@@ -55,7 +55,7 @@ the only way in: the panel has no link of its own, as the top menu has Commissio
 
 27 Dec 2026, Craig, "Yes, drop them", on #4078: Your matchup loses each side's place and form,
 which `1440.png` draws under the team names, so each shows once, in the table panel. The panel
-keeps the two teams, the score, when it starts and Set lineup (`spec/12` S12.64).
+keeps the two teams, the score, when it starts and Set lineup (`spec/12` S12.65).
 
 ## The Calendar tab
 

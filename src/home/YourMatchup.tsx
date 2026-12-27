@@ -9,7 +9,7 @@ import type { LeagueHome } from "./seam";
 import { gameweekShort, leagueAverageWords, MATCHUP_PANEL_TITLE, openMatchupLink, scoreToComeLabel, scoreWords, setLineupLink, startsWords } from "./words";
 
 /** One side of the head-to-head: its name only, as the table panel shows its place and form
- *  (`spec/12` S12.64). */
+ *  (`spec/12` S12.65). */
 function Side({ name, end }: { name: string; end: boolean }) {
   return <span className={`display-face text-lead ${end ? "text-right" : ""}`}>{name}</span>;
 }
