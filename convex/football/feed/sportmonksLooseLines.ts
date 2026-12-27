@@ -115,9 +115,23 @@ function ownNames(text: string, names: ReadonlyMap<number, string>): string {
     });
     return alike.length === 1 ? `${alike[0]}${POSSESSIVE.exec(last)?.[0] ?? ""}` : undefined;
   };
-  return text.replace(NAME_WORDS, (words: string, first: string, middle: string | undefined, last: string) =>
-    middle === undefined ? (calledBy(first, last) ?? words) : (middleLeftOut(first, last) ?? `${calledBy(first, middle) ?? `${first} ${middle}`} ${last}`),
-  );
+  // Where three words aren't one man's, the third is given back, as it may start the next man's name.
+  const found = new RegExp(NAME_WORDS);
+  let own = "";
+  let from = 0;
+  for (let at = found.exec(text); at !== null; at = found.exec(text)) {
+    const [all, first, middle, last] = at as unknown as [string, string, string | undefined, string];
+    let used = all;
+    let said = middle === undefined ? (calledBy(first, last) ?? all) : middleLeftOut(first, last);
+    if (said === undefined) {
+      used = `${first} ${middle}`;
+      said = calledBy(first, middle!) ?? used;
+    }
+    own += text.slice(from, at.index) + said;
+    from = at.index + used.length;
+    found.lastIndex = from;
+  }
+  return own + text.slice(from);
 }
 
 /** The words with each man's name written as his place among those found, `<0>` first. The longest

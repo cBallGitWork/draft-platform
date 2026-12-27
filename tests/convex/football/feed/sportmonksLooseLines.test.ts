@@ -91,6 +91,8 @@ describe("a man is found by his lineup name", () => {
     expect(firstNamed("Ryan Don Naderi from Rangers commits a foul.", men)).toBe(1);
     expect(firstNamed("Christian Dahle Borchgrevink's right-footed shot from outside the box is saved.", men)).toBe(2);
     expect(firstNamed("Andy Robertson Kai Havertz commits a foul.", men)).toBe(3);
+    // The next man's first word is never taken for a middle name, so he is still found by his own.
+    expect(firstNamed("Kai Havertz Andy Robertson commits a foul.", new Map([[3, "Andrew Robertson"]]))).toBe(3);
     expect(firstNamed("Ryan Don Naderi from Rangers commits a foul.", new Map([[1, "Ryan Naderi"], [2, "Ryan Dean Naderi"]]))).toBeNull();
   });
 
