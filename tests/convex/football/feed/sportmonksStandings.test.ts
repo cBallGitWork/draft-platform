@@ -15,7 +15,7 @@ import { fullTimeRead, SCOTTISH, stubSportmonks, sync, syncs, ticks, useSportmon
 useSportmonks();
 
 /** A club's row in a table as sent. */
-const rowOf = (table: RawStanding[], clubId: number) => table.find((row) => row.participant_id === clubId)!;
+const clubRow = (table: RawStanding[], clubId: number) => table.find((row) => row.participant_id === clubId)!;
 
 /** Each club's row held: competition, season, club, place, P W D L GF GA GD Pts. */
 const tableHeld = (t: TestConvex) =>
@@ -53,8 +53,8 @@ test("S18.2: a run again rewrites only the clubs whose row in the table changed"
   const t = freshConvex();
   await sync(t);
   const standings = sportmonksStandings();
-  Object.assign(rowOf(standings, SM.hearts), { position: 10, points: 19 });
-  Object.assign(rowOf(standings, SM.celtic), { points: 46 });
+  Object.assign(clubRow(standings, SM.hearts), { position: 10, points: 19 });
+  Object.assign(clubRow(standings, SM.celtic), { points: 46 });
   await sync(t, { standings });
 
   const [, second] = await syncs(t);
@@ -80,8 +80,8 @@ const liveHeld = (t: TestConvex) =>
 /** The recorded live table with Celtic and Rangers swapped: Celtic 1st, Rangers 2nd. */
 function celticAboveRangers(): RawStanding[] {
   const table = sportmonksLiveStandings();
-  Object.assign(rowOf(table, SM.rangers), { position: 2 });
-  Object.assign(rowOf(table, SM.celtic), { position: 1 });
+  Object.assign(clubRow(table, SM.rangers), { position: 2 });
+  Object.assign(clubRow(table, SM.celtic), { position: 1 });
   return table;
 }
 
@@ -171,7 +171,7 @@ test("S18.4: a live table the tick can't read fails its competition's row, namin
   await sync(t);
   const before = await tableHeld(t);
   const missing = sportmonksLiveStandings();
-  rowOf(missing, SM.celtic).details = rowOf(missing, SM.celtic).details!.filter(({ type_id }) => type_id !== SM_STANDING.played);
+  clubRow(missing, SM.celtic).details = clubRow(missing, SM.celtic).details!.filter(({ type_id }) => type_id !== SM_STANDING.played);
 
   await tickWith(t, missing);
   const [row] = await ticks(t);
@@ -185,10 +185,10 @@ test("S18.2: a table row missing a figure, or a club sent twice, fails the run a
   silenceConsoleError();
   const t = freshConvex();
   const missing = sportmonksStandings();
-  rowOf(missing, SM.celtic).details = rowOf(missing, SM.celtic).details!.filter(({ type_id }) => type_id !== SM_STANDING.goalsAgainst);
+  clubRow(missing, SM.celtic).details = clubRow(missing, SM.celtic).details!.filter(({ type_id }) => type_id !== SM_STANDING.goalsAgainst);
   await sync(t, { standings: missing });
   const twice = sportmonksStandings();
-  await sync(t, { standings: [...twice, rowOf(twice, SM.celtic)] });
+  await sync(t, { standings: [...twice, clubRow(twice, SM.celtic)] });
 
   const [first, second] = await syncs(t);
   expect(first.outcome).toEqual({ ok: false, error: expect.stringContaining(`club ${SM.celtic}'s table row with no goalsAgainst`) });
