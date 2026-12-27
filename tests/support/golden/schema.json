@@ -33329,6 +33329,33 @@
           }
         }
       }
+    },
+    {
+      "tableName": "oneOffsRun",
+      "indexes": [
+        {
+          "indexDescriptor": "by_name",
+          "fields": [
+            "name"
+          ]
+        }
+      ],
+      "stagedDbIndexes": [],
+      "searchIndexes": [],
+      "stagedSearchIndexes": [],
+      "vectorIndexes": [],
+      "stagedVectorIndexes": [],
+      "documentType": {
+        "type": "object",
+        "value": {
+          "name": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": false
+          }
+        }
+      }
     }
   ],
   "schemaValidation": true
