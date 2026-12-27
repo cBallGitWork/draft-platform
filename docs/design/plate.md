@@ -237,6 +237,12 @@ with its count); the deadline and Continue in a 48px bar at the top; every targe
 keeps the player column fixed and drops Club, Role and Suits; Mail collapses to an "N unread"
 bar above the pitch; the pitch's player blocks narrow to a fifth of its width. The app needs a viewport meta.
 
+Built so far: in the draft room, a selected player's panel (his Draft button, or Undo after your own pick)
+is a sheet pinned to the foot of the screen below 1024px, so it shows without scrolling the list (#4072). It is
+at most 60% of the screen's height and scrolls inside past that (`--spacing-phone-sheet`); while it shows,
+the page gets the same padding at its foot, so the list's last rows scroll clear of it (`src/draft/PickRoom.tsx`).
+At 1440 the panel stays at the top of the right-hand column, as drawn.
+
 ## Decided
 
 - **Yellow is a figure only.** Continue is white, orange when the deadline is near, and the active
