@@ -20,8 +20,11 @@ import { slotWords } from "./words";
 
 /** Below the desk the column wraps under the whole list, hundreds of rows down, so there the selected
  *  player's panel sits along the foot of the screen, its Draft and Undo where the tap was (#4072);
- *  on the desk it stays at the column's top, as drawn. */
-const PHONE_SHEET = "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:bg-panel-solid max-lg:shadow-bevel-panel";
+ *  on the desk it stays at the column's top, as drawn. It scrolls past its most, and while it is up
+ *  the page leaves that much room under the list, so the last rows scroll clear of it. */
+const PHONE_SHEET =
+  "max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:max-h-phone-sheet max-lg:overflow-y-auto max-lg:bg-panel-solid max-lg:shadow-bevel-panel";
+const UNDER_PHONE_SHEET = "max-lg:pb-phone-sheet";
 
 /** The reader's turn; null off the clock, before the start and once every pick is made. */
 function yourTurn(draft: DraftState, board: DraftBoard, onTheClock: OnTheClock | null): YourTurn | null {
@@ -92,7 +95,7 @@ export function PickRoom({
   const queue = useMemo(() => (lists?.queue ?? []).map(({ code }) => code), [lists]);
   const figureOf = useMemo(() => new Map((figures?.players ?? []).map((figure) => [figure.code, figure])), [figures]);
   return (
-    <div className="flex flex-wrap items-start gap-2">
+    <div className={`flex flex-wrap items-start gap-2${selected === null ? "" : ` ${UNDER_PHONE_SHEET}`}`}>
       <DraftPlayers
         leagueId={leagueId}
         usePlayersList={seam.usePlayersList}
