@@ -65,6 +65,7 @@ import type * as e2e_clockChange from "../e2e/clockChange.js";
 import type * as e2e_draftedLeague from "../e2e/draftedLeague.js";
 import type * as e2e_expireSignInLinks from "../e2e/expireSignInLinks.js";
 import type * as e2e_gameweekRun from "../e2e/gameweekRun.js";
+import type * as e2e_liveReads from "../e2e/liveReads.js";
 import type * as e2e_matchSteps from "../e2e/matchSteps.js";
 import type * as e2e_recording from "../e2e/recording.js";
 import type * as e2e_resetDraft from "../e2e/resetDraft.js";
@@ -640,6 +641,7 @@ declare const fullApi: ApiFromModules<{
   "e2e/draftedLeague": typeof e2e_draftedLeague;
   "e2e/expireSignInLinks": typeof e2e_expireSignInLinks;
   "e2e/gameweekRun": typeof e2e_gameweekRun;
+  "e2e/liveReads": typeof e2e_liveReads;
   "e2e/matchSteps": typeof e2e_matchSteps;
   "e2e/recording": typeof e2e_recording;
   "e2e/resetDraft": typeof e2e_resetDraft;
