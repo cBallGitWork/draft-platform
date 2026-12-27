@@ -40,7 +40,9 @@ test("the site's scoring is read from scoring/siteScoring:view, at the start of 
 });
 
 test("an unsaved edit stays in the rules editor while the next minute's read loads", async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
+  // The clock starts at a minute's first second, so the real time choosing and typing take can't
+  // turn a minute of its own before the test turns one (#4067).
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: Date.parse("2026-10-22T09:30:00Z") });
   convex.view.mockImplementation(answeredAtFirstMinute(ADMINS_VIEW));
   const live = seam();
   openScoring().scoring.useScoring.mockImplementation(live.useScoring);
