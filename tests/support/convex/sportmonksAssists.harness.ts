@@ -16,8 +16,8 @@ export const GOAL_ID = 900;
 /** The men of an example: a name, his side, and his assists stat where he has one. */
 export type Man = [id: number, name: string, side: number, assists?: number];
 
-export function assistMatch(men: Man[], teams: [string, string], goal: Partial<SportmonksEvent>, lines: [minute: number, text: string, goal?: boolean][]): AssistMatchRead {
-  const comments = lines.map(([minute, comment, isGoal], order): SportmonksComment => ({ id: 1000 - order, comment, minute, extraMinute: null, isGoal: isGoal === true, order }));
+export function assistMatch(men: Man[], teams: [string, string], goal: Partial<SportmonksEvent>, lines: [minute: number, text: string, goal?: boolean, id?: number][]): AssistMatchRead {
+  const comments = lines.map(([minute, comment, isGoal, id], order): SportmonksComment => ({ id: id ?? 1000 + order, comment, minute, extraMinute: null, isGoal: isGoal === true, order }));
   return {
     events: [{ id: GOAL_ID, typeId: SM_EVENT_TYPE.goal, minute: 0, extraMinute: null, teamId: HOME, playerId: null, relatedPlayerId: null, result: "1-0", info: null, addition: null, ...goal }],
     comments,

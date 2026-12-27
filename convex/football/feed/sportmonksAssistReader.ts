@@ -2,9 +2,10 @@
 // spec/24): the goal's own line, the shots, corners, fouls and penalties round it, and the man each
 // names, matched to the match's lineups. Pure.
 // How it is read was set by the back-test of 28 Nov 2026, on Opta's lines alone (257 of 271 FPL
-// assists, PL gameweeks 1 to 11, run before names were folded with `nameWords`; #2832 re-runs it):
-// look back a minute from the goal line for the nearest shot line by the commentary's `order`, the
-// line before the goal on a tie, skipping a shot a later corner followed. Each line is read in Opta's
+// assists, PL gameweeks 1 to 11, run before names were folded with `nameWords`): look back a minute from
+// the goal line for the nearest shot line by the commentary's `order`, the line before the goal on a tie,
+// skipping a shot a later corner followed. A scramble posted under its goal gives its last shot, set by
+// the 271 matches played by 26 Dec 2026. Each line is read in Opta's
 // words first, then in Sportmonks' loose ones (sportmonksLooseLines.ts).
 
 import { nameWords } from "../../shared/foldedLetters";
@@ -65,9 +66,17 @@ export function scoringSides(men: readonly SportmonksMan[]): (goal: SportmonksEv
 
 /** One commentary line, its clock a single number (45+2' is 47). */
 export interface Line {
+  /** Sportmonks' own number for it, counted up as lines are posted. */
+  id: number;
   order: number;
   clock: number;
   text: string;
+}
+
+/** A side's shot, and the line that tells it. */
+export interface Shot {
+  man: number;
+  line: Line;
 }
 
 export type CommentaryReader = ReturnType<typeof commentaryReader>;
@@ -78,7 +87,7 @@ const clockOf = ({ minute, extraMinute }: SportmonksEvent): number => (minute ??
 export function commentaryReader(match: AssistMatchRead) {
   const lines: Line[] = match.comments
     .filter((comment) => comment.minute !== null && comment.order !== null)
-    .map((comment) => ({ order: comment.order!, clock: comment.minute! + (comment.extraMinute ?? 0), text: comment.comment }))
+    .map((comment) => ({ id: comment.id, order: comment.order!, clock: comment.minute! + (comment.extraMinute ?? 0), text: comment.comment }))
     .sort((a, b) => a.order - b.order);
   const goalLines = new Set(match.comments.filter((comment) => comment.isGoal).map((comment) => comment.order));
   const sides = [...new Set(match.men.map((man) => man.teamId))];
@@ -120,6 +129,29 @@ export function commentaryReader(match: AssistMatchRead) {
   const isCorner = (line: Line) => CORNER_LINE.test(line.text) || loose(line.text)?.type === FEED_TYPE.corner;
   const within = (line: Line, from: Line, minutes: number) => line.clock >= from.clock - minutes && line.clock <= from.clock;
 
+  const shotsIn = (some: readonly Line[], side: number): Shot[] =>
+    some.flatMap((line) => {
+      const shot = shotOf(line);
+      return shot === null || shot.side !== side || shot.man === null ? [] : [{ man: shot.man, line }];
+    });
+  /** The side's shots posted under a goal line in its minute that came before the goal, latest first,
+   *  back to a corner between them. The goal's own shot, where it is posted too, ends them; else a shot
+   *  posted nearer the next line than the shot before it came after the goal (Mainoo's, Manchester
+   *  United v Ipswich Town, gameweek 2). */
+  const scrambleUnder = (goal: Line, side: number): Shot[] => {
+    const under = lines.filter((line) => line.order > goal.order && line.clock === goal.clock);
+    const scored = under.findIndex((line) => goalLines.has(line.order) || saysGoal(line.text));
+    const shots = shotsIn(scored === -1 ? under : under.slice(0, scored), side);
+    const later = shots.findIndex(({ line }, at) => {
+      const next = lines.find((one) => one.order > line.order);
+      return at > 0 && scored === -1 && next !== undefined && line.id - shots[at - 1]!.line.id > next.id - line.id;
+    });
+    const led = later === -1 ? shots : shots.slice(0, later);
+    const last = led.at(-1);
+    const corner = last && under.findLast((line) => line.order < last.line.order && isCorner(line));
+    return led.filter(({ line }) => corner === undefined || line.order > corner.order).reverse();
+  };
+
   return {
     scoringSide: scoringSides(match.men),
     /** The goal's own line: a goal line in its minute naming its scorer, else the only one there (the
@@ -137,7 +169,7 @@ export function commentaryReader(match: AssistMatchRead) {
      *  penalty, whose award is minutes before; never for a shot, which hangs on the order in the minute. */
     placeOf(goal: SportmonksEvent): Line | undefined {
       const last = lines.findLast((line) => line.clock <= clockOf(goal));
-      return last && { order: last.order + 1, clock: clockOf(goal), text: "" };
+      return last && { id: last.id, order: last.order + 1, clock: clockOf(goal), text: "" };
     },
     /** The team-mate a line says set it up, never the scorer himself. */
     assistedBy(line: Line, side: number, scorer: number | null): number | null {
@@ -149,19 +181,18 @@ export function commentaryReader(match: AssistMatchRead) {
       const man = looseAssister(line.text, match.nameById);
       return man === null || man === scorer || sideOfMan.get(man) !== side ? null : man;
     },
-    /** The side's shot nearest the goal line by `order` within the lookback, the line before the
-     *  goal on a tie; a shot a corner followed before the goal is skipped. */
-    nearestShot(goal: Line, side: number): { man: number | null; line: Line } | undefined {
-      let best: { man: number | null; line: Line; gap: number } | undefined;
-      for (const line of lines) {
-        if (line.order === goal.order || !within(line, goal, SHOT_LOOKBACK_MINUTES)) continue;
-        const shot = shotOf(line);
-        if (shot === null || shot.side !== side || shot.man === null) continue;
-        if (lines.some((corner) => isCorner(corner) && corner.order > line.order && corner.order < goal.order)) continue;
-        const gap = Math.abs(line.order - goal.order);
-        if (best === undefined || gap < best.gap || (gap === best.gap && line.order < goal.order)) best = { man: shot.man, line, gap };
-      }
-      return best;
+    /** The side's shots that led to the goal, latest first. Sportmonks posts a scramble's shots under
+     *  its goal line, in the order they came. Those win over a shot before the goal, unless it is in the
+     *  goal's minute and as near; that one is the nearest in the lookback no corner followed. */
+    shotsLeadingTo(goal: Line, side: number): Shot[] {
+      const before = lines.filter((line) => line.order < goal.order && within(line, goal, SHOT_LOOKBACK_MINUTES)).reverse();
+      const corner = before.findIndex(isCorner);
+      const nearest = shotsIn(corner === -1 ? before : before.slice(0, corner), side)[0];
+      const scramble = scrambleUnder(goal, side);
+      const first = scramble.at(-1);
+      if (nearest === undefined || first === undefined) return nearest === undefined ? scramble : [nearest];
+      const nearer = nearest.line.clock === goal.clock && goal.order - nearest.line.order <= first.line.order - goal.order;
+      return nearer ? [nearest] : scramble;
     },
     /** A team-mate's miss posted straight after the goal line, in its minute. */
     missStraightAfter(goal: Line, side: number): number | null {

@@ -6,7 +6,7 @@
 
 import type { Infer } from "convex/values";
 import type { ruledAssist } from "../../schema";
-import { commentaryReader, scoringSides, type AssistMatchRead, type CommentaryReader, type Line } from "./sportmonksAssistReader";
+import { commentaryReader, scoringSides, type AssistMatchRead, type CommentaryReader, type Line, type Shot } from "./sportmonksAssistReader";
 import { ASSIST_RULE, type AssistRule } from "./sportmonksAssistRule";
 import { SM_EVENT_TYPE } from "./sportmonksIds";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
@@ -75,13 +75,25 @@ function openPlay(goal: SportmonksEvent, side: number | null, line: Line | undef
   const passer = read.assistedBy(line, side, goal.playerId);
   if (passer !== null) return ruled(goal, passer, ASSIST_RULE.lastPass, false);
   if (goal.info === FREE_KICK_INFO || DIRECT_FREE_KICK.test(line.text)) return directFreeKick(goal, side, line, read);
-  const shot = read.nearestShot(line, side);
-  if (shot !== undefined && shot.man !== goal.playerId) return ruled(goal, shot.man, ASSIST_RULE.rebound, false);
-  if (shot !== undefined) return ruled(goal, read.assistedBy(shot.line, side, goal.playerId), ASSIST_RULE.firstChance, false);
+  const shots = read.shotsLeadingTo(line, side);
+  const [last] = shots;
+  if (last !== undefined && last.man !== goal.playerId) return ruled(goal, last.man, ASSIST_RULE.rebound, false);
+  if (last !== undefined) return ruled(goal, firstChanceFrom(shots, goal.playerId, side, read), ASSIST_RULE.firstChance, false);
   const miss = read.missStraightAfter(line, side);
   if (miss !== null && miss !== goal.playerId) return ruled(goal, miss, ASSIST_RULE.rebound, false);
   if (read.obviousNone(line, side, goal.playerId)) return ruled(goal, null, ASSIST_RULE.obviousNone, true);
   return none;
+}
+
+/** Who set up the scorer's own first chance (`S24.8`): the man its line names, else the team-mate whose
+ *  shot it was the rebound of (Solanke for Maddison, Spurs v Bournemouth, 26 Dec 2026). */
+function firstChanceFrom(shots: readonly Shot[], scorer: number | null, side: number, read: CommentaryReader): number | null {
+  for (const { man, line } of shots) {
+    if (man !== scorer) return man;
+    const passer = read.assistedBy(line, side, scorer);
+    if (passer !== null) return passer;
+  }
+  return null;
 }
 
 /** A penalty: the fouled man, or the man whose shot hit the hand, settled once the commentary names
@@ -105,9 +117,9 @@ function directFreeKick(goal: SportmonksEvent, side: number, line: Line, read: C
   return ruled(goal, fouled, ASSIST_RULE.freeKickWon, true);
 }
 
-/** An own goal: the scoring side's nearest shot, its shooter; dubious either way (`S24.14`). */
+/** An own goal: the scoring side's last shot before it, its shooter; dubious either way (`S24.14`). */
 function ownGoal(goal: SportmonksEvent, side: number | null, line: Line | undefined, read: CommentaryReader): RuledAssist {
-  const shot = line === undefined || side === null ? undefined : read.nearestShot(line, side);
+  const [shot] = line === undefined || side === null ? [] : read.shotsLeadingTo(line, side);
   return ruled(goal, shot?.man ?? null, shot === undefined ? ASSIST_RULE.none : ASSIST_RULE.ownGoal, false);
 }
 
