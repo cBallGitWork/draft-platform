@@ -23,8 +23,8 @@ const withAnyTeam = (words: string) => new RegExp(words.split(ANY_TEAM).map(esca
 export const TRADED_SUBJECT = withAnyTeam(tradeMadeLetter(anyTeams, []).subject);
 export const STOPPED_SUBJECT = withAnyTeam(tradeBlockedLetter(anyTeams, { kind: "vote" }).subject);
 
-/** On New offer, the names of the first `count` players of a squad table: the manager's own the
- *  first table, the team he trades with the second. Each row's name is its header's first word block. */
+/** On New offer, a squad table's rows and the name in the `nth`: the manager's own squad is table
+ *  0, the team he trades with table 1. A row's header holds the name, then the club. */
 const tables = (page: Page) => page.getByRole("table");
 const playerRows = (page: Page, table: number) => tables(page).nth(table).getByRole("row").filter({ has: page.getByRole("checkbox") });
 const nameIn = async (page: Page, table: number, nth: number) =>
