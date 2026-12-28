@@ -93,11 +93,11 @@ export const setScoringStart = mutation({
 });
 
 /** The scoring start once `gameweek` is unticked, in a season of `count`: the next ticked gameweek
- *  when it was the start, else the start as it is. With no ticked gameweek after it, it stays:
- *  nothing is scored either way. */
-export function startAfterUntick(league: Pick<Doc<"leagues">, "unusedGameweeks" | "scoringStart">, gameweek: number, count: number): number | undefined {
+ *  when it was the start, else the start as it is. Null when it was the start and no ticked
+ *  gameweek comes after it: the league would never score, so the untick is refused (#4115). */
+export function startAfterUntick(league: Pick<Doc<"leagues">, "unusedGameweeks" | "scoringStart">, gameweek: number, count: number): number | undefined | null {
   if (league.scoringStart !== gameweek) return league.scoringStart;
-  return usedGameweeksOf(league, count).find((each) => each > gameweek) ?? gameweek;
+  return usedGameweeksOf(league, count).find((each) => each > gameweek) ?? null;
 }
 
 /** A scoring start the draft's end moved, because the draft was still running at its deadline. */
