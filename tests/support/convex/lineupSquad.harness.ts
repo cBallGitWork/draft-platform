@@ -126,9 +126,13 @@ export const breakHistory = (t: TestConvex, leagueId: Id<"leagues">, teamId: Id<
     return ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: COMMISSIONER, event });
   });
 
-/** Past gameweek NEXT's deadline, as holdGameweeks sets it, recorded as the football sync records it. */
-export const passNextDeadline = async (t: TestConvex) => {
-  vi.advanceTimersByTime(KICKS_OFF_IN - DEFAULT_DEADLINE_RULE.minutesBeforeFirstKickoff * MINUTE_MS);
+/** Past gameweek NEXT's deadline, as holdGameweeks sets it, recorded as the football sync records it.
+ *  With `firingTimers` false the clock is set, never advanced, so no scheduled timer fires, such as
+ *  a trade's review ending. */
+export const passNextDeadline = async (t: TestConvex, { firingTimers = true } = {}) => {
+  const untilDeadline = KICKS_OFF_IN - DEFAULT_DEADLINE_RULE.minutesBeforeFirstKickoff * MINUTE_MS;
+  if (firingTimers) vi.advanceTimersByTime(untilDeadline);
+  else vi.setSystemTime(Date.now() + untilDeadline);
   await t.run((ctx) => recordPassedDeadlines(ctx));
 };
 

@@ -3,6 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { mailRefusals } from "../../../convex/mail/mail";
 import { actingAs, ANN, BOB, CAT } from "../../support/convex/leagues.harness";
+import { passNextDeadline } from "../../support/convex/lineupSquad.harness";
 import { ANNS_FIRST_DROP, RICE, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 
 // A trade offer letter's offer (#2970; docs/design/approved/mail, The open letter): while it is
@@ -54,6 +55,17 @@ describe("a trade offer letter shows the offer while it is open (S16.2, S16.5)",
     const { offerId: next } = await w.offer(ANN, w.catsTeam, [], [RICE]);
     await w.reject(CAT, next);
     expect((await offerLetterOf(CAT, next)).offer).toBeNull();
+  });
+
+  test("S16.2 S16.8: once a deadline passes on an unanswered offer, before the timed job clears it, the letter keeps only its own words (#4197)", async () => {
+    const { offerId } = await w.offer(ANN, w.bobsTeam, [ANNS_FIRST_DROP], [SAKA]);
+    expect((await offerLetterOf(BOB, offerId)).offer).not.toBeNull();
+
+    await passNextDeadline(w.t);
+
+    expect((await w.offers()).map(({ _id }) => _id)).toContain(offerId);
+    expect((await offerLetterOf(BOB, offerId)).offer).toBeNull();
+    expect((await offerLetterOf(ANN, offerId)).offer).toBeNull();
   });
 
   test("S16.2: nobody reads the offer through a letter that isn't theirs", async () => {

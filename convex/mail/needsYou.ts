@@ -3,10 +3,14 @@ import type { QueryCtx } from "../_generated/server";
 import { lineupNeedsYou, type DeadlineNow } from "./deadlineLetter";
 import { offerOf } from "./letterShape";
 import { teamOf } from "../shared/leagueAccess";
+import type { LeagueDeadlines } from "../gameweeks/deadline";
+import { passedDeadlinesOf } from "../gameweeks/passedDeadlines";
+import { deadlinePassedAsRecorded } from "../trades/tradeClose";
 
 /** Which of `rows`, someone's letters newest first, wait on them (S16.3; Craig, 14 Nov 2026, on
  *  #1030: a letter leaves Needs you once nothing waits on him, and stays in All): the newest letter
- *  about an offer still open to their team, or about a trade in review under their veto; each
+ *  about an offer still open to their team, never one a deadline has passed since it was made though
+ *  the cron hasn't cleared it yet (#4197), or about a trade in review under their veto; each
  *  of `deadlines` whose lineup needs something before the deadline (S16.9); and the newest asking
  *  them to pick their team's colours in a league, until they save them (S12.33). */
 export async function waitingOn(
@@ -18,6 +22,12 @@ export async function waitingOn(
   const waiting = new Set([...deadlines].flatMap(([letterId, { locked, standing }]) => (!locked && lineupNeedsYou(standing) ? [letterId] : [])));
   const seen = new Set<Id<"tradeOffers">>();
   const coloursAsked = new Set<Id<"leagues">>();
+  // Each league's passed deadlines, read once however many of its offers are listed.
+  const passed = new Map<Id<"leagues">, LeagueDeadlines>();
+  const passedIn = async (leagueId: Id<"leagues">) => {
+    if (!passed.has(leagueId)) passed.set(leagueId, await passedDeadlinesOf(ctx, leagueId));
+    return passed.get(leagueId)!;
+  };
   for (const row of rows) {
     if (row.kind === "colours" && row.leagueId !== undefined && !coloursAsked.has(row.leagueId)) {
       coloursAsked.add(row.leagueId);
@@ -33,7 +43,7 @@ export async function waitingOn(
     const reviewer = offer.review?.reviewer;
     const waits =
       reviewer === undefined
-        ? (await ctx.db.get("teams", offer.toTeamId))?.managerEmail === email
+        ? (await ctx.db.get("teams", offer.toTeamId))?.managerEmail === email && !deadlinePassedAsRecorded(offer, await passedIn(offer.leagueId))
         : reviewer.kind === "veto" && reviewer.by === email;
     if (waits) waiting.add(row._id);
   }

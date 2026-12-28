@@ -82,6 +82,12 @@ export async function closeOffer(ctx: MutationCtx, offer: Doc<"tradeOffers">, cl
 export const deadlinePassed = (offer: Doc<"tradeOffers">, deadlines: LeagueDeadlines, now: number) =>
   deadlinePassedSince(deadlines, offer.madeAt, now);
 
+/** `deadlinePassed` for a read, which can't take the clock: whether a deadline recorded as passed
+ *  (../gameweeks/passedDeadlines.ts, recorded as it passes) falls since the offer was made, so Mail
+ *  stops showing it as open before the cron clears it (S16.8, #4197). */
+export const deadlinePassedAsRecorded = (offer: Doc<"tradeOffers">, passed: LeagueDeadlines) =>
+  deadlinePassed(offer, passed, Number.POSITIVE_INFINITY);
+
 /** Closes each open offer holding a player who just left `teamId`'s squad. `offers` is the league's,
  *  read once by a caller that closes many times (the waiver run): each closed here is taken out of it. */
 export async function closeOffersHolding(
