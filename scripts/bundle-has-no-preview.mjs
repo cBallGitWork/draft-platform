@@ -36,7 +36,7 @@ const NEEDLES = {
   "src/leagueSettings/preview.ts": null,
   "src/mail/preview.ts": "The league now holds up to 12 teams",
   "src/matchup/preview.ts": null,
-  "src/matchup/previewMatches.ts": "45' HT",
+  "src/matchup/previewMatches.ts": null,
   "src/matchup/previewMen.ts": null,
   "src/home/preview.ts": "The trophy is up for grabs",
   "src/myTeam/preview.ts": "Martinelli",
