@@ -5,7 +5,7 @@ import { heldChunks, linesOf, writeChunks } from "../football/matches/commentary
 import { settledByStats, type RuledAssist } from "../football/feed/sportmonksAssists";
 import { sportmonksCommentary } from "../football/feed/sportmonksCommentary";
 import { ASSIST_RULE } from "../football/feed/sportmonksAssistRule";
-import { answered, besideScorer, goalAnswered, scoredAsAnswered, type SaidOfGoal } from "../football/feed/sportmonksDubiousGoals";
+import { answered, besideScorer, goalAnswered, type SaidOfGoal } from "../football/feed/sportmonksDubiousGoals";
 import { GOAL_TYPES } from "../football/feed/sportmonksEventStats";
 import type { SportmonksEvent, SportmonksMan } from "../football/feed/sportmonksMatch";
 import { sameValue } from "../scouting/scoutingPlayers";
@@ -75,7 +75,8 @@ export async function ruleGoals(ctx: MutationCtx, read: GoalsRead, held: readonl
   const closed = await goalsClosed(ctx, await statusOf(ctx, fixtureCode), readAt);
   const eventOf = new Map(events.map((event) => [event.id, event]));
   const answers = await answersStanding(ctx, fixtureCode, eventOf);
-  const scorerOf = (eventId: number) => scoredAsAnswered(eventOf.get(eventId)!, answers).playerId;
+  // The rules never pick Sportmonks' scorer, so only the admin's man for a goal is laid over its pick.
+  const scorerOf = (eventId: number) => answers.find((answer) => answer.eventId === eventId)?.to ?? null;
   const ruledNow = [...read.ruledNow, ...assistsTaken(events, answers)];
   const goals = ruledNow.map((now) => {
     const row = rows.get(now.eventId);

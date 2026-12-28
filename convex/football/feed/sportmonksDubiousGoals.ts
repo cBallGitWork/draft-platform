@@ -6,7 +6,8 @@ import { v, type Infer } from "convex/values";
 import { saidLine } from "../../schema";
 import { ASSIST_RULE } from "./sportmonksAssistRule";
 import { scoringSides } from "./sportmonksAssistReader";
-import { isBlankGoal, type RuledAssist } from "./sportmonksAssists";
+import type { RuledAssist } from "./sportmonksAssists";
+import { GOAL_TYPES } from "./sportmonksEventStats";
 import { SM_EVENT_TYPE } from "./sportmonksIds";
 import type { SportmonksEvent, SportmonksMan, SportmonksMatch } from "./sportmonksMatch";
 import type { GoalAnswer } from "./sportmonksWinningGoal";
@@ -24,10 +25,11 @@ export type SaidOfGoal = Infer<typeof saidOfGoal>;
 type Timed = { minute: number | null; extraMinute: number | null };
 const clockOf = ({ minute, extraMinute }: Timed) => (minute ?? 0) + (extraMinute ?? 0);
 
-/** What a read's commentary says around each goal sent with no assister. */
+/** What a read's commentary says around each goal: one sent with its assister comes to the admin too,
+ *  once he gives it to that man (#4158). */
 export function saidAroundGoals({ events, comments }: Pick<SportmonksMatch, "events" | "comments">): SaidOfGoal[] {
   const inOrder = comments.toSorted((one, other) => (one.order ?? 0) - (other.order ?? 0));
-  return events.filter(isBlankGoal).map((goal) => {
+  return events.filter(({ typeId }) => GOAL_TYPES.has(typeId)).map((goal) => {
     const from = clockOf(goal) - (goal.typeId === SM_EVENT_TYPE.penaltyGoal ? SAID_BEFORE_PENALTY_MINUTES : SAID_MINUTES);
     const to = clockOf(goal) + SAID_MINUTES;
     const lines = inOrder.flatMap(({ minute, extraMinute, comment, isGoal }) => {

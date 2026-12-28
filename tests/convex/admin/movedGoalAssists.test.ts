@@ -92,6 +92,13 @@ test("S24.14, S24.16, S24.19: a goal given to its official assister waits on the
   expect([await assistsOf(HULL_SCORER), await assistsOf(HULL_KEEPER)]).toEqual([scorers + 1, 0]);
 });
 
+test("S24.19: a goal given to its official assister shows the admin the commentary around it from the next read", async () => {
+  await lateRunReads(t, FULL_TIME + 10 * MINUTE_MS, keeperAssistsSecond());
+  await keeperGetsSecond();
+  await lateRunReads(t, FULL_TIME + 20 * MINUTE_MS, keeperAssistsSecond());
+  expect((await onPanel(SECOND.eventId))?.said.some(({ isGoal, minute }) => isGoal && minute === 45)).toBe(true);
+});
+
 test("S24.3, S24.15, S07.18: the admin gives a goal to the rules' pick for its assist; the pick goes, the goal waits with no assist through a later read, and the pick counts again once it is given back", async () => {
   await lateRunReads(t, FULL_TIME + 10 * MINUTE_MS, commentaryGivesKeeperTheSecond());
   const picked = await assistsOf(HULL_KEEPER);
