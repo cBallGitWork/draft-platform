@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, type FormEvent, type ReactNode } from "react";
 import { GUIDE_TEXT_MAX, GUIDE_TITLE_MAX } from "../../../convex/guide/guideLimits";
 import type { GuideSection } from "../../guide/seam";
 import type { Changing } from "../../shared/useChange";
@@ -21,13 +21,17 @@ function SideField({ id, label, children }: { id: string; label: string; childre
   );
 }
 
+/** An entry's title and text as typed so far. */
+export type EntryDraft = { title: string; text: string };
+
 type FormProps = {
   heading: string;
   section: GuideSection;
-  heldTitle: string;
+  /** Held by the tab, so it outlives the form while another entry is open (#4168). */
+  draft: EntryDraft;
+  setDraft: (draft: EntryDraft) => void;
   /** A formation's or classic side's entry is titled by its name (S23.16). */
   titleFixed: boolean;
-  heldText: string;
   save: (title: string, text: string) => unknown;
   change: Changing;
   /** Remove entry, beside Save, where the entry can go. */
@@ -35,9 +39,8 @@ type FormProps = {
 };
 
 /** An entry's title, section and text, saved together. The section is shown, not changed, here. */
-export function EntryForm({ heading, section, heldTitle, titleFixed, heldText, save, change, remove }: FormProps) {
-  const [title, setTitle] = useState(heldTitle);
-  const [text, setText] = useState(heldText);
+export function EntryForm({ heading, section, draft, setDraft, titleFixed, save, change, remove }: FormProps) {
+  const { title, text } = draft;
   const titleId = useId();
   const sectionId = useId();
   const textId = useId();
@@ -50,7 +53,7 @@ export function EntryForm({ heading, section, heldTitle, titleFixed, heldText, s
     <Panel title={heading} aside={<span className="text-soft">{section.title}</span>}>
       <form onSubmit={submit} className={PANEL_BODY}>
         <SideField id={titleId} label={words.title}>
-          <input id={titleId} required readOnly={titleFixed} maxLength={GUIDE_TITLE_MAX} value={title} onChange={(event) => setTitle(event.target.value)} className="text-box" />
+          <input id={titleId} required readOnly={titleFixed} maxLength={GUIDE_TITLE_MAX} value={title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} className="text-box" />
         </SideField>
         <SideField id={sectionId} label={words.section}>
           <input id={sectionId} readOnly value={section.title} className="text-box" />
@@ -63,7 +66,7 @@ export function EntryForm({ heading, section, heldTitle, titleFixed, heldText, s
           rows={TEXT_ROWS}
           value={text}
           aria-describedby={hintId}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => setDraft({ ...draft, text: event.target.value })}
           className="text-box py-1"
         />
         <p id={hintId} className="text-soft">

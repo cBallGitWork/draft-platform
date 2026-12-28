@@ -150,6 +150,37 @@ describe("the Guide tab", () => {
     expect(await entryPanel("The table")).toBeTruthy();
   });
 
+  it("S23.13: a new entry half-written keeps its text while another entry is open (#4168)", async () => {
+    const app = openGuideTab();
+    await userEvent.click(await fold("Tactics"));
+    await userEvent.click(screen.getByRole("button", { name: guideEditWords.addEntry("Tactics") }));
+    const panel = await entryPanel(guideEditWords.newEntry);
+    await userEvent.type(within(panel).getByLabelText(guideEditWords.title), "Waivers");
+    await userEvent.type(within(panel).getByLabelText(guideEditWords.text), "They run on Tuesdays.");
+    await userEvent.click(screen.getByRole("button", { name: "Roles" }));
+    await entryPanel("Roles");
+    await userEvent.click(screen.getByRole("button", { name: guideEditWords.addEntry("Tactics") }));
+
+    const back = await entryPanel(guideEditWords.newEntry);
+    expect((within(back).getByLabelText(guideEditWords.title) as HTMLInputElement).value).toBe("Waivers");
+    expect((within(back).getByLabelText(guideEditWords.text) as HTMLTextAreaElement).value).toBe("They run on Tuesdays.");
+    await userEvent.click(within(back).getByRole("button", { name: guideEditWords.save }));
+    expect(app.guide.edits.addEntry).toHaveBeenCalledWith("section-Tactics", "Waivers", "They run on Tuesdays.");
+  });
+
+  it("S23.13: an edit not saved to an entry stays while another entry is open (#4168)", async () => {
+    openGuideTab();
+    await userEvent.click(await fold("Tactics"));
+    await userEvent.click(screen.getByRole("button", { name: "Roles" }));
+    const text = within(await entryPanel("Roles")).getByLabelText(guideEditWords.text);
+    await userEvent.type(text, " Or not.");
+    await userEvent.click(screen.getByRole("button", { name: "The table" }));
+    await entryPanel("The table");
+    await userEvent.click(screen.getByRole("button", { name: "Roles" }));
+
+    expect((within(await entryPanel("Roles")).getByLabelText(guideEditWords.text) as HTMLTextAreaElement).value).toBe("A role is what you tell a starter to do. Or not.");
+  });
+
   it("S23.13: the admin removes an added entry", async () => {
     const app = openGuideTab();
     await pressAndSayYes(guideEditWords.removeEntry, guideEditWords.removeEntryAsked("The table"), await entryPanel("The table"));
