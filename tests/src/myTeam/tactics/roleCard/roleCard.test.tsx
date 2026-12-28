@@ -25,8 +25,9 @@ import {
   SAVED,
   STARTERS,
   blockOf,
+  moreAboutRoles,
   openedPitch,
-  roleButton,
+  openRoleCard,
   roleCard,
   rolesOnCard,
   roleShown,
@@ -49,7 +50,7 @@ describe("the role card (#848)", () => {
   it("shows his season for the previewed role, per 90 and ranked, and no figures while it loads", async () => {
     const stopper = { role: "stopper", rewards: [{ name: "Tackles won", perNinety: 2, place: 8 }], punishes: [{ name: "Fouls", perNinety: 1.14, place: null }] };
     await openedPitch({ tactics: SAVED, roleSeason: { of: 84, roles: [stopper] } });
-    await userEvent.click(roleButton(SALIBA.name));
+    await openRoleCard(SALIBA.name);
     const rows = () => [...(within(roleCard(SALIBA.name)).getByRole("table", { name: seasonHeads.season }) as HTMLTableElement).rows].map((row) => [...row.cells].map((cell) => cell.textContent));
     expect(rows()).toEqual([
       [seasonHeads.season, seasonHeads.perNinety, seasonRankHead(84)],
@@ -67,7 +68,7 @@ describe("the role card (#848)", () => {
 
   it("opens from a starter's Role ▾ on exactly his slot's roles, the one in use marked", async () => {
     await openedPitch();
-    await userEvent.click(roleButton(SALIBA.name));
+    await openRoleCard(SALIBA.name);
     expect(rolesOnCard(SALIBA.name)).toEqual(rolesOfSlot(SALIBAS_CELL, STARTERS).map(({ name }) => name));
     expect(roleRow(SALIBA.name, "Stopper").getAttribute("aria-current")).toBe("true");
     expect(within(roleCard(SALIBA.name)).getByRole("button", { name: playAsWords("Stopper") })).toBeTruthy();
@@ -77,14 +78,14 @@ describe("the role card (#848)", () => {
   it("offers only the roles he may take: a CAM up front, the false 9 alone", async () => {
     const cam = { ...HAVERTZ, positions: ["CAM" as const] };
     await openedPitch({ tactics: { ...SAVED, squad: SAVED.squad.map((each) => (each.playerCode === HAVERTZ.playerCode ? cam : each)) } });
-    await userEvent.click(roleButton(HAVERTZ.name));
+    await openRoleCard(HAVERTZ.name);
     expect(rolesOnCard(HAVERTZ.name)).toEqual(["False 9"]);
   });
 
   // S05.30
   it("marks the sweeper keeper not tested, and no role a real read has shown", async () => {
     await openedPitch();
-    await userEvent.click(roleButton(RAYA.name));
+    await openRoleCard(RAYA.name);
     expect(roleRow(RAYA.name, "Sweeper keeper").textContent).toContain(notTestedWords);
     expect(roleRow(RAYA.name, "Shot-stopper").textContent).not.toContain(notTestedWords);
   });
@@ -92,12 +93,13 @@ describe("the role card (#848)", () => {
   it("opens from his role on the pitch, while a tap on the rest of him opens his panel", async () => {
     await openedPitch();
     await userEvent.click(blockOf(SALIBA, SALIBAS_CELL).querySelector(`[${ROLE_CHIP_MARK}]`)!);
+    await moreAboutRoles(SALIBA.name);
     expect(roleCard(SALIBA.name)).toBeTruthy();
   });
 
   it("says what each role rewards and punishes as the site's set scores it", async () => {
     await openedPitch();
-    await userEvent.click(roleButton(SALIBA.name));
+    await openRoleCard(SALIBA.name);
     const cells = roleRow(SALIBA.name, "Stopper").cells;
     expect(cells[2].textContent).toBe("Tackles won, Blocks, Aerials won");
     expect(cells[3].textContent).toBe("Dribbled past");
@@ -105,7 +107,7 @@ describe("the role card (#848)", () => {
 
   it("shows the role's description, and its matches under it: what the scoring gives each, against his base points", async () => {
     await openedPitch({ tactics: SAVED, cardMatches: MATCHES });
-    await userEvent.click(roleButton(HAVERTZ.name));
+    await openRoleCard(HAVERTZ.name);
     await userEvent.click(within(roleCard(HAVERTZ.name)).getByRole("button", { name: "Poacher" }));
     const preview = within(roleCard(HAVERTZ.name)).getByRole("region", { name: "Poacher" });
     expect(within(preview).getByText(rolesOfSlot(HAVERTZS_CELL, STARTERS)[0].description)).toBeTruthy();
@@ -120,7 +122,7 @@ describe("the role card (#848)", () => {
 
   it("a match tapped shows what earned the role's points", async () => {
     await openedPitch({ tactics: SAVED, cardMatches: MATCHES });
-    await userEvent.click(roleButton(HAVERTZ.name));
+    await openRoleCard(HAVERTZ.name);
     // S05.2: the role's line, with the net and each side that moved him.
     await userEvent.click(within(roleCard(HAVERTZ.name)).getByRole("button", { name: showMatchLabel("GW8") }));
     expect(within(roleCard(HAVERTZ.name)).getByText(/^Poacher:/)).toBeTruthy();
@@ -132,6 +134,7 @@ describe("the role card (#848)", () => {
     const guide = { sections: [{ sectionId: "section-scoring" as Id<"guideSections">, title: "Scoring", entries }], texts: { "Scoring's own": text } };
     openApp(MY_TEAM_PATH, manager, { myTeam: { tactics: SAVED, cardMatches: MATCHES }, guide });
     await userEvent.click(await screen.findByRole("button", { name: whoseRole(HAVERTZ.name) }));
+    await moreAboutRoles(HAVERTZ.name);
     const links = within(roleCard(HAVERTZ.name)).getAllByRole("link", { name: new RegExp(`^${STAT_POINTS_WORDS}`) });
     expect(links.map((link) => link.textContent)).toEqual([basePointsHead(MATCHES.length), STAT_POINTS_WORDS]);
     for (const link of links) expect(link.getAttribute("title")).toBe(text);
@@ -145,13 +148,13 @@ describe("the role card (#848)", () => {
 
   it("says when he has no matches yet", async () => {
     await openedPitch();
-    await userEvent.click(roleButton(SALIBA.name));
+    await openRoleCard(SALIBA.name);
     expect(within(roleCard(SALIBA.name)).getByText(noMatchesWords)).toBeTruthy();
   });
 
   it("previewing a role saves nothing, and Cancel closes it with nothing changed", async () => {
     const app = await openedPitch();
-    await userEvent.click(roleButton(SALIBA.name));
+    await openRoleCard(SALIBA.name);
     await userEvent.click(within(roleCard(SALIBA.name)).getByRole("button", { name: "Ball-playing centre-back" }));
     await userEvent.click(within(roleCard(SALIBA.name)).getByRole("button", { name: cancelWords }));
     expect(screen.queryByRole("region", { name: /his role$/ })).toBeNull();
@@ -161,7 +164,7 @@ describe("the role card (#848)", () => {
 
   it("picking a role on it changes his role and saves, and closes it", async () => {
     const app = await openedPitch();
-    await userEvent.click(roleButton(SALIBA.name));
+    await openRoleCard(SALIBA.name);
     await userEvent.click(within(roleCard(SALIBA.name)).getByRole("button", { name: "Ball-playing centre-back" }));
     await userEvent.click(within(roleCard(SALIBA.name)).getByRole("button", { name: playAsWords("Ball-playing centre-back") }));
     expect(roleShown(SALIBA.name)).toBe("Ball-playing centre-back");

@@ -3,10 +3,9 @@
 // the slot shows"): the Selection table's chip, the player panel and the role card.
 
 import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { rolesHead } from "../../../../src/myTeam/tactics/words";
-import { at, member, openedPitch, openPanel, roleButton, roleCard, rowOf, SAVED, SQUAD, STARTERS } from "../../../support/src/tacticsScreen.harness";
+import { at, member, openedPitch, openRoleCard, openPanel, roleCard, rowOf, SAVED, SQUAD, STARTERS } from "../../../support/src/tacticsScreen.harness";
 
 const TEN = member(7, "Odegaard", ["CAM"]);
 const BEHIND_STRIKER = { area: "attackingMidfield", lane: "centre" } as const;
@@ -38,7 +37,7 @@ describe.each([
 
   it(`reads ${label} on his role card`, async () => {
     await openedPitch(tenOn(role));
-    await userEvent.click(roleButton(TEN.name));
+    await openRoleCard(TEN.name);
     expect(within(roleCard(TEN.name)).getByText(label, { selector: "abbr" })).toBeTruthy();
   });
 });

@@ -29,6 +29,7 @@ import {
   WHITE,
   blockOf,
   openedPitch,
+  openRoleCard,
   pickFormation,
   pickRole,
   pitch,
@@ -111,7 +112,7 @@ describe("roles (spec/05 Roles; #10; Craig, 26 Oct 2026)", () => {
   it("each starter has a picker of his slot's roles, on its first until he is given one; the bench has none", async () => {
     await openedPitch();
     expect(roleShown(SALIBA.name)).toBe("Stopper");
-    await userEvent.click(roleButton(SALIBA.name));
+    await openRoleCard(SALIBA.name);
     expect(rolesOnCard(SALIBA.name)).toEqual(["Stopper", "Ball-playing centre-back", "No-nonsense centre-back", "Attacking centre-back"]);
     expect(screen.queryByRole("button", { name: whoseRole(WHITE.name) })).toBeNull();
   });

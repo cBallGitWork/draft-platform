@@ -6,3 +6,4 @@ export const ARROW_UP_KEY = "ArrowUp";
 export const ARROW_DOWN_KEY = "ArrowDown";
 export const KEY_DOWN = "keydown";
 export const POINTER_DOWN = "pointerdown";
+export const RESIZE = "resize";

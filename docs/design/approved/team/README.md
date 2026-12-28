@@ -16,7 +16,9 @@ Route: `/team`, the Tactics tab, checked on `/team?preview=manager`.
   picked and previewed (Formation card A8).
 - `1440-formations-presets.png`: the same window on Your presets, with 4-3-3 press picked and
   previewed, and the Save preset… tile (Formation card A8, presets).
-- `1440-role-card.png`: the role card opened from Caicedo's Role ▾, Metronome in use, Engine
+- `1440-role-menu.png` and `390-role-menu.png`: the role menu dropped from Rice's Role ▾, drawn over
+  the built page (Craig, 28 Dec 2026: "Yes, build and ship").
+- `1440-role-card.png`: the role card, opened by More about roles for Caicedo, Metronome in use, Engine
   previewed, GW4 tapped (Role card B1, source `RoleCardB1.dc.html`).
 
 On 1 Nov 2026 Craig floated that the slot behind the striker could read SS, the support striker,
@@ -89,7 +91,10 @@ opponent, last gameweek, form, the table). Its organisation, never its colours.
 - Up and Down, on a bench player's panel: move him one place along the bench.
 - A role in a starter's panel: one press plays him in it, and the panel stays open (Craig, 27 Dec 2026:
   "I'd do it all"; `spec/05` S05.45). More about roles still opens the role card.
-- The Role ▾, on the pitch or in a row: opens the role card (`spec/05`, Roles).
+- The Role ▾, on the pitch or in a row: drops the role menu (`1440-role-menu.png`,
+  `390-role-menu.png`; `spec/05` S05.45): the slot's roles with his stars, the one he plays lit. One
+  press plays him in it and closes the menu; More about roles opens the role card. A press anywhere
+  else, Escape, or the role again closes it.
 - The Formation keys (4-4-2, 4-3-3 …): reshape the pitch to that formation.
 - All formations: opens the formation window (below).
 - The Team tactic ▾: opens the team tactics the formation unlocks.
