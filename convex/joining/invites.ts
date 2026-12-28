@@ -35,10 +35,10 @@ async function teamNameOf(ctx: QueryCtx, invite: Doc<"invites">): Promise<string
  *  event says. */
 async function inviteToRun(ctx: QueryCtx, inviteId: Id<"invites">) {
   const invite = (await ctx.db.get("invites", inviteId)) ?? refuse(joiningRefusals.noInvite);
-  const { email: by } = await runnerOf(ctx, invite.leagueId);
+  const { email: by, league } = await runnerOf(ctx, invite.leagueId);
   if (hasEnded(invite)) refuse(joiningRefusals.inviteEnded);
   const invitedTo = { email: invite.email, teamId: invite.teamId ?? null, teamName: await teamNameOf(ctx, invite) };
-  return { by, invite, invitedTo };
+  return { by, league, invite, invitedTo };
 }
 
 /** Refuses a second live invite to this email for this league, besides `except`. */
@@ -87,8 +87,9 @@ export const send = mutation({
 });
 
 /** For the league's commissioners and the admin: sends an invite that hasn't ended again, but not
- *  while it waits for tomorrow's emails, and not an expired one while a newer invite to the same
- *  email is live, so one stays live (#2045). It is live again at once, so `send` refuses a second
+ *  while it waits for tomorrow's emails, not one for a new team that sending would refuse, such as
+ *  in a full league (#4117), and not an expired one while a newer invite to the same email is live,
+ *  so one stays live (#2045). It is live again at once, so `send` refuses a second
  *  meanwhile, and its lifetime restarts again once it goes (recordDelivery). Pressed again while
  *  its email is still going, it does nothing, so one email goes (#2045); an email lost on the way
  *  goes again once `SENDING_MOST_MS` is up. */
@@ -96,12 +97,15 @@ export const resend = mutation({
   args: { inviteId: v.id("invites") },
   returns: v.null(),
   handler: async (ctx, { inviteId }) => {
-    const { by, invite, invitedTo } = await inviteToRun(ctx, inviteId);
+    const { by, league, invite, invitedTo } = await inviteToRun(ctx, inviteId);
     if (invite.delivery === "waiting") refuse(joiningRefusals.inviteWaiting);
     const now = Date.now();
     // Each send sets the expiry a lifetime on from when it was asked for.
     const askedAt = invite.expiresAt - INVITE_LIFETIME_MS;
     if (invite.delivery === "sending" && now < askedAt + SENDING_MOST_MS) return null;
+    if (invite.teamId === undefined) {
+      checkCanJoin(await teamsOf(ctx, league._id), league, invite.email, undefined, await draftHasStarted(ctx, league._id));
+    }
     await refuseIfInvited(ctx, invite.leagueId, invite.email, now, inviteId);
     await ctx.db.patch("invites", inviteId, { delivery: "sending", expiresAt: now + INVITE_LIFETIME_MS });
     await recordEvent(ctx, invite.leagueId, by, { kind: "inviteResent", ...invitedTo });
