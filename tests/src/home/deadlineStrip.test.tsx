@@ -17,6 +17,8 @@ const gameweekNine = { gameweek: 9, fixtures: [homeFixture("Team 1", "Team 2")],
 /** League home in gameweek 9's head-to-heads, the gameweek the strip shows. */
 const inNine = { stage: { kind: "season", gameweek: 9 }, thisGameweek: gameweekNine } as const;
 const MONDAY_EIGHT = [{ day: "monday", hour: 20, minute: 0 }] as const;
+/** Monday's latest 20:00 run made, so none is due when a test runs in the minutes after one (S08.39). */
+const mondayMade = { ...quietYours.runState, ranAt: latestRunAt([...MONDAY_EIGHT], Date.now()) };
 const flagged = (name: string, availability: FlaggedStarter["availability"], playerCode = name.length) => ({ playerCode, name, availability, kickoff: null });
 const boxes = async () => within(await screen.findByRole("list", { name: stripLabel })).getAllByRole("listitem").map((box) => box.textContent);
 
@@ -60,7 +62,7 @@ describe("the title plate and the deadline strip", () => {
     withHome({
       ...inNine,
       deadline,
-      yours: { ...quietYours, waiverRuns: [...MONDAY_EIGHT], laterWaiverRuns: [{ since: 9, runs: [] }], deadlines: [{ gameweek: 9, deadline }], claims: 2 },
+      yours: { ...quietYours, waiverRuns: [...MONDAY_EIGHT], laterWaiverRuns: [{ since: 9, runs: [] }], deadlines: [{ gameweek: 9, deadline }], runState: mondayMade, claims: 2 },
     });
     expect((await boxes())[2]).toBe(`${stripBoxes(locksLabel(9))[2]}${noFigureWords}`);
   });
@@ -81,7 +83,7 @@ describe("the title plate and the deadline strip", () => {
     ["is under way", () => Date.now() - DAY_MS, [9]],
   ])("S08.11 while the gameweek %s, bids settle after its last match, as Claims says", async (_, deadlineNow, underWay) => {
     const deadline = deadlineNow();
-    withHome({ ...inNine, deadline, yours: { ...quietYours, waiverRuns: [...MONDAY_EIGHT], deadlines: [{ gameweek: 9, deadline }], runState: { ...quietYours.runState, underWay }, claims: 2 } });
+    withHome({ ...inNine, deadline, yours: { ...quietYours, waiverRuns: [...MONDAY_EIGHT], deadlines: [{ gameweek: 9, deadline }], runState: { ...mondayMade, underWay }, claims: 2 } });
     expect((await boxes())[2]).toBe(`${stripBoxes(locksLabel(9))[2]}After GW9's last match, 2 bids`); // one-home-ok: pins the exact words a manager reads
   });
 
