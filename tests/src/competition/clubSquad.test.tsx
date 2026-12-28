@@ -41,6 +41,7 @@ const squadPlayer = (code: number, name: string, group: SquadPlayer["group"], po
   minutes: 0,
   availability: "available",
   availabilityReason: null,
+  sidelineKind: null,
   noGame: false,
   oneBookingAway: null,
   ...rest,
@@ -52,7 +53,7 @@ const squad: ClubSquad = {
   players: [
     squadPlayer(3, "Raya", "GK", ["GK"], { seasonPoints: 30, lastGameweeks: [6, 1, null, 2, 6], starts: 8, minutes: 720 }),
     squadPlayer(2, "Rice", "DEF", ["CB", "CM"], { onWaivers: true, seasonPoints: 25 }),
-    squadPlayer(1, "Saka", "AM", ["W", "ST"], { ownerTeamName: "Saka Potatoes", ownerTeamId: "potatoes" as Id<"teams">, mine: true, seasonPoints: 42, availability: "out", availabilityReason: "Red Card Suspension" }),
+    squadPlayer(1, "Saka", "AM", ["W", "ST"], { ownerTeamName: "Saka Potatoes", ownerTeamId: "potatoes" as Id<"teams">, mine: true, seasonPoints: 42, availability: "out", availabilityReason: "Red Card Suspension", sidelineKind: "suspension" }),
     squadPlayer(9, "Trialist", null, []),
   ],
   topScorers: [

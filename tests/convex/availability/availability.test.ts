@@ -52,9 +52,9 @@ test("the admin's setting wins over the feed's, through the next sync, and clear
 const flagShown = (t: TestConvex, code: number) => t.run(async (ctx) => flagOf(ctx, await heldPlayerByCode(ctx, code, `no player ${code}`)));
 
 test.each([
-  ["available, with no reason", SAKA, { availability: "available", availabilityReason: null }],
-  ["out, with his injury", SALIBA, { availability: "out", availabilityReason: "Back injury" }],
-  ["out, with his ban", SESSEGNON, { availability: "out", availabilityReason: "Suspended - Expected back 7 Nov" }],
+  ["available, with no reason", SAKA, { availability: "available", availabilityReason: null, sidelineKind: null }],
+  ["out, with his injury", SALIBA, { availability: "out", availabilityReason: "Back injury", sidelineKind: "injury" }],
+  ["out, with his ban", SESSEGNON, { availability: "out", availabilityReason: "Suspended - Expected back 7 Nov", sidelineKind: "suspension" }],
 ] as const)("S12.8: a screen shows a man %s", async (_what, code, expected) => {
   expect(await flagShown(await synced(), code)).toEqual(expected);
 });
@@ -66,14 +66,14 @@ test("S12.8: the admin's doubtful shows, with the feed's reason where it has one
   for (const code of [SAKA, SALIBA]) await admin.mutation(api.availability.availability.set, { code, availability: "doubtful" });
   await syncWith(t, recordedOpening());
 
-  expect(await flagShown(t, SAKA)).toEqual({ availability: "doubtful", availabilityReason: null });
-  expect(await flagShown(t, SALIBA)).toEqual({ availability: "doubtful", availabilityReason });
+  expect(await flagShown(t, SAKA)).toEqual({ availability: "doubtful", availabilityReason: null, sidelineKind: null });
+  expect(await flagShown(t, SALIBA)).toEqual({ availability: "doubtful", availabilityReason, sidelineKind: null });
 });
 
 test("S12.8: a man the admin sets available carries no reason, though the feed still has him out", async () => {
   const t = await synced();
   await (await asAdmin(t)).mutation(api.availability.availability.set, { code: SALIBA, availability: "available" });
-  expect(await flagShown(t, SALIBA)).toEqual({ availability: "available", availabilityReason: null });
+  expect(await flagShown(t, SALIBA)).toEqual({ availability: "available", availabilityReason: null, sidelineKind: null });
 });
 
 test("the feed's availability moves under the admin's setting, which still wins", async () => {
