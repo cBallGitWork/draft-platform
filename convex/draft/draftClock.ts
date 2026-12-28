@@ -36,7 +36,7 @@ export type Clocked = { pick: number; round: number; team: Doc<"teams">; startsA
 /** How a clock starts besides its time: `fullClock` for a pick the commissioner's undo put back,
  *  which the draft makes only when its clock runs out; `pausedAt` for one put on the clock while
  *  the draft is paused, which schedules nothing until he resumes (draftPause.ts; #1095), and
- *  `pausedOn` for the pick time that pause began on, when an undo puts a pick back in it, so a
+ *  `pausedOn` for the pick time that pause began on, when a manager's own undo puts a pick back in it, so a
  *  change of pick time in the pause still gives the full new time on resume (#4125); `upNext`
  *  for one after a manager's own pick, whose manager is told he is up next only as it starts, once
  *  the 10 seconds to undo are up; and `leftMs` for a pick a manager's own undo put back, which runs
