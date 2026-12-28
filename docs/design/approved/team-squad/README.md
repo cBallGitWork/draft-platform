@@ -24,6 +24,15 @@ per category with its rule under it, his role's line last.
 Drop and Replace him, 28 Dec 2026: Craig, "Yes, build and ship", to a picture of the panel's foot:
 Set his role, Drop and Replace him in one row, Player card at the right of the line under them.
 
+## Two marks, 28 Dec 2026
+
+The table draws one mark a man: the yellow card, one booking from a ban, is Caicedo's (`spec/05`
+S05.60). Your XI shows the yellow card too, as it shows every mark (`spec/05` S05.58). A man with
+two marks wears both, the other mark first and the yellow card after it, as S05.60 orders them
+(the red cross, then the yellow card). In the table's rows the second sits beside the first; in
+Your XI it sits below the first at the shirt's corner. No picture draws a man with two; this is
+Claude's call on a small look detail under Craig's standing answers (#4024), not a new approval.
+
 ## The Football Manager idea
 
 FM's Squad › First Team: the whole squad in one table, with a picker for the table's view. With it,

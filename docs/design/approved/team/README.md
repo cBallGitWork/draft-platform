@@ -1,7 +1,7 @@
 # My team: Tactics
 
 **Contents:** [The pictures](#the-pictures) · [Approved](#approved) · [The Football Manager idea](#the-football-manager-idea) ·
-[Tap to swap, 10 Dec 2026](#tap-to-swap-10-dec-2026) · [Last GW, 10 Dec 2026](#last-gw-10-dec-2026) · [Redrawn 2 Dec 2026](#redrawn-2-dec-2026) · [Interaction notes](#interaction-notes) · [Placeholders](#placeholders) ·
+[Tap to swap, 10 Dec 2026](#tap-to-swap-10-dec-2026) · [Last GW, 10 Dec 2026](#last-gw-10-dec-2026) · [Two marks, 28 Dec 2026](#two-marks-28-dec-2026) · [Redrawn 2 Dec 2026](#redrawn-2-dec-2026) · [Interaction notes](#interaction-notes) · [Placeholders](#placeholders) ·
 [Classic mode](#classic-mode) · [Settings](#settings) · [Canvas](#canvas)
 
 Route: `/team`, the Tactics tab, checked on `/team?preview=manager`.
@@ -53,6 +53,15 @@ Craig, "Approve", of the Last GW block in Caicedo's panel (#3180, for #2445; `sp
 a grey "Last GW" bar with the gameweek, the match ("CHE 2–0 WOL FT", which opens its match page)
 and his total, then a line per category with its rule under it in muted ink, as the matchup's
 breakdown has them, his role's line last, and the scoring set's version. The lines are a sample.
+
+## Two marks, 28 Dec 2026
+
+The pictures draw one mark a man: the yellow card, one booking from a ban, is Caicedo's (`spec/05`
+S05.60). A man with two marks wears both, the other mark first and the yellow card after it, as
+S05.60 orders them (the red cross, then the yellow card). On the pitch the second sits below the
+first at the shirt's corner; in the table's rows it sits beside the first. No picture draws a man
+with two; this is Claude's call on a small look detail under Craig's standing answers (#4024), not
+a new approval.
 
 ## Redrawn 2 Dec 2026
 
