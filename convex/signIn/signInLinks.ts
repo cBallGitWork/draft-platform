@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { api, internal } from "../_generated/api";
 import { action, internalMutation, type ActionCtx, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { EMAIL_PROVIDER } from "./adminLink";
 import { isAllowed, userByEmail } from "./allowedEmails";
 import { isEmailAddress, normaliseEmail } from "./emailAddress";
 import { appPathOrNone } from "./nextPath";
@@ -68,7 +69,7 @@ export async function askForLink(ctx: ActionCtx, typedEmail: string, redirectTo?
     case "send":
       try {
         // Convex Auth's own action makes the link and sends it: only it holds its config.
-        await ctx.runAction(api.auth.signIn, { provider: "resend", params: { email, redirectTo } });
+        await ctx.runAction(api.auth.signIn, { provider: EMAIL_PROVIDER, params: { email, redirectTo } });
         return "checkYourEmail";
       } catch (error) {
         const sendError = logFailure(`The sign-in link to ${email} wasn't sent`, error);

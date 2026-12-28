@@ -6,7 +6,7 @@ import { SM_EVENT_TYPE } from "../football/feed/sportmonksIds";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
 import { goalsWithMoves, WINNING_GOAL, winningScorer } from "../football/feed/sportmonksWinningGoal";
 import { GOALS, OWN_GOALS, type PlayerMatchRecord } from "./matchRecords";
-import { readMatchOf } from "./matchRecordReads";
+import { MATCH_GOALS_MOST, readMatchOf } from "./matchRecordReads";
 
 // The figures the admin sets by hand, the goals he moves and the winning goal he ticks (`S07.11`,
 // `S07.13`, `S07.17`, `S07.18`, `S07.21`;
@@ -34,16 +34,12 @@ export function handSetFigureOf(ctx: QueryCtx, fixtureCode: number, playerCode: 
     .unique();
 }
 
-/** The most goals of one match the admin can have moved: far past any match's. More throws, never a
- *  silent cut. */
-const MOVED_GOALS_MOST = 40;
-
 /** Every goal the admin gave to another man in the match (`S07.18`), standing or dropped. */
 export function goalMovesOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"movedGoals">[]> {
   return takeAllOrThrow(
     ctx.db.query("movedGoals").withIndex("by_fixtureCode_and_eventId", (q) => q.eq("fixtureCode", fixtureCode)),
-    MOVED_GOALS_MOST,
-    `Match ${fixtureCode} holds more than ${MOVED_GOALS_MOST} moved goals, so some would be lost`,
+    MATCH_GOALS_MOST,
+    `Match ${fixtureCode} holds more than ${MATCH_GOALS_MOST} moved goals, so some would be lost`,
   );
 }
 

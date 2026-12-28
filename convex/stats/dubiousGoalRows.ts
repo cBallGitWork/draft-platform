@@ -8,22 +8,19 @@ import { answered, goalAnswered, type SaidOfGoal } from "../football/feed/sportm
 import type { SportmonksEvent, SportmonksMan } from "../football/feed/sportmonksMatch";
 import { sameValue } from "../scouting/scoutingPlayers";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { readMatchOf, statusOf } from "./matchRecordReads";
+import { MATCH_GOALS_MOST, readMatchOf, statusOf } from "./matchRecordReads";
 import { lockTime } from "./matchRecords";
 
 // The dubious goals waiting for the admin, and his answers (spec/24, #2812): kept in step with each
 // read of the match, and closed when its time comes. dubiousGoals.ts lists and settles them. Plain
 // helpers: no Convex function lives here.
 
-/** The most goals of one match kept: far past any match's. More throws, never a silent cut. */
-const MATCH_DUBIOUS_MOST = 40;
-
 /** The match's goals waiting for the admin, and those he has settled. */
 export function dubiousGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"dubiousGoals">[]> {
   return takeAllOrThrow(
     ctx.db.query("dubiousGoals").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode)),
-    MATCH_DUBIOUS_MOST,
-    `Match ${fixtureCode} holds more than ${MATCH_DUBIOUS_MOST} dubious goals, so its lock can't be told`,
+    MATCH_GOALS_MOST,
+    `Match ${fixtureCode} holds more than ${MATCH_GOALS_MOST} dubious goals, so its lock can't be told`,
   );
 }
 

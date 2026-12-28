@@ -13,7 +13,7 @@ import { refuseUnlessE2E } from "../shared/e2eGate";
 import { fixtureByCode, matchName } from "../football/matches/fixtures";
 import { clubsByCode } from "../football/clubs/players";
 import { askToStoreFinalGameweeks } from "../stats/gameweekFinals";
-import { abandonedOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
+import { abandonedOf, isLocked, matchRecordsOf } from "../stats/matchRecordReads";
 import type { PlayerMatchRecord } from "../stats/matchRecords";
 import type { CastMatch } from "./recording";
 
@@ -63,12 +63,12 @@ export const endMatch = internalMutation({
   },
 });
 
-const isFinished = async (ctx: QueryCtx, match: Doc<"fixtures">) => (await statusOf(ctx, match.code))?.state === "locked" && (await matchOver(ctx, match)) !== null;
+const isFinished = async (ctx: QueryCtx, match: Doc<"fixtures">) => (await isLocked(ctx, match.code)) && (await matchOver(ctx, match)) !== null;
 
 async function finish(ctx: MutationCtx, { code: fixtureCode, gameweek }: Doc<"fixtures">, recorded: CastMatch | undefined): Promise<void> {
   const { homeGoals, awayGoals } = recorded ?? (await scoreOf(ctx, fixtureCode)) ?? { homeGoals: null, awayGoals: null };
   await writeScore(ctx, { fixtureCode, ...asLive(), readBy: "live", state: "fullTime", homeGoals: homeGoals ?? 0, awayGoals: awayGoals ?? 0, minutes: MATCH_MINUTES });
-  if ((await statusOf(ctx, fixtureCode))?.state === "locked") return;
+  if (await isLocked(ctx, fixtureCode)) return;
   const records = recorded?.records ?? (await heldWhole(ctx, fixtureCode));
   const now = Date.now();
   if (records.length === 0) {

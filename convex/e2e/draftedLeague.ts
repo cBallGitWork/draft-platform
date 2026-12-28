@@ -7,7 +7,7 @@ import { STARTER_COUNT } from "../lineup/lineup";
 import { lineupsInGameweek } from "../lineup/lineups";
 import { refuseUnlessE2E } from "../shared/e2eGate";
 import { getLeague, teamsOf } from "../shared/leagueAccess";
-import { botEmail, SEEDED_DOMAIN } from "../shared/testManagers";
+import { botEmail, seededCommissioner } from "../shared/testManagers";
 import { openedUser, SEEDED_MANAGERS, seededLeague, seedTag } from "./seed";
 import { botsOnAutoPick } from "./testLeague";
 import { BOT_NAMES } from "./testLeagueLimits";
@@ -28,7 +28,7 @@ export const seedDrafted = internalMutation({
   handler: async (ctx) => {
     refuseUnlessE2E();
     const tag = seedTag();
-    const commissioner = `commissioner-${tag}@${SEEDED_DOMAIN}`;
+    const commissioner = seededCommissioner(tag);
     const managers = BOT_NAMES.slice(0, SEEDED_MANAGERS).map((name) => botEmail(name, tag));
     for (const email of managers) await openedUser(ctx, email);
     const leagueName = `E2E drafted ${tag}`;

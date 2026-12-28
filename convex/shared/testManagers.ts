@@ -5,6 +5,8 @@ import { testModeOn } from "./e2eGate";
 
 /** The seeded people's emails' domain: example.com's, which never receives mail. */
 export const SEEDED_DOMAIN = "e2e.example.com";
+/** The email of the commissioner of the seeded league tagged `tag`. */
+export const seededCommissioner = (tag: string) => `commissioner-${tag}@${SEEDED_DOMAIN}`;
 /** The domain under which each test league has one of its own for its bots. */
 const BOTS_DOMAIN = `bots.${SEEDED_DOMAIN}`;
 const BOT_EMAIL = new RegExp(`^[^@]+@[a-z0-9]+\\.${BOTS_DOMAIN.replaceAll(".", "\\.")}$`);

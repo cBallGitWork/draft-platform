@@ -9,11 +9,12 @@ import { byKickoff, fixtureByCode, gameweekFixtures } from "../football/matches/
 import { beginNow, openLeagues } from "../gameweeks/beginNow";
 import { nextToBegin, noDeadlineToComeRefusal } from "../gameweeks/setDeadline";
 import { STARTER_COUNT } from "../lineup/lineup";
+import { findRow } from "../positions/playerPositions";
 import { MATCH_MINUTES } from "../scouting/per90Figures";
 import { keepScoutingPlayer } from "../scouting/scoutingPlayers";
 import { refuseUnlessE2E } from "../shared/e2eGate";
 import { getLeague, refuse } from "../shared/leagueAccess";
-import { botEmail, SEEDED_DOMAIN } from "../shared/testManagers";
+import { botEmail, seededCommissioner } from "../shared/testManagers";
 import { GOALS, MINUTES_STAT, type PlayerMatchRecord } from "../stats/matchRecords";
 import { botsOnAutoPick } from "./testLeague";
 import { openedUser, seededLeague, seedTag } from "./seed";
@@ -49,10 +50,7 @@ export const fillSquads = internalMutation({
         const { _id, _creationTime, ...copied } = from[index % from.length];
         code += 1;
         await ctx.db.insert("players", { ...copied, code, clubCode: club.code, name: `${copied.name} ${index}`, fullName: `${copied.fullName} ${index}` });
-        const position = await ctx.db
-          .query("playerPositions")
-          .withIndex("by_code", (q) => q.eq("code", copied.code))
-          .unique();
+        const position = await findRow(ctx, copied.code);
         if (position !== null) {
           const { _id: positionId, _creationTime: positionMade, ...fields } = position;
           await ctx.db.insert("playerPositions", { ...fields, code });
@@ -74,7 +72,7 @@ export const seedLeague = internalMutation({
     const tag = seedTag();
     const managers = Array.from({ length: teams }, (_, i) => botEmail(`bot${i + 1}`, tag));
     for (const email of managers) await openedUser(ctx, email);
-    const leagueId = await seededLeague(ctx, { leagueName: `Live reads ${tag}`, maxTeams: teams, commissioner: `commissioner-${tag}@${SEEDED_DOMAIN}`, managers });
+    const leagueId = await seededLeague(ctx, { leagueName: `Live reads ${tag}`, maxTeams: teams, commissioner: seededCommissioner(tag), managers });
     await botsOnAutoPick(ctx, leagueId);
     const refusal = await begin(ctx, await getLeague(ctx, leagueId), await draftOf(ctx, leagueId));
     if (refusal !== null) throw new Error(`The league's draft couldn't start: ${refusal}`);
