@@ -15,6 +15,7 @@ import { LEAGUE_AVERAGE, type GameweekFixtures } from "../table/roundRobin";
 import { teamsInGameweek } from "../table/standings";
 import { averageScore, BYE, FIRST_GAME, gamesOf, type Against } from "../table/teamGames";
 import type { SlotPoints } from "../scoring/teamPoints";
+import { scoredUnderName } from "../scoring/classicScoring";
 import { siteVersionByGameweek } from "../scoring/siteVersions";
 import { statColumnOf } from "../scoring/categories";
 import { MINUTES_STAT } from "../stats/matchRecords";
@@ -119,14 +120,15 @@ async function gameOf(
     const live = await liveScoresIn(ctx, league._id, gameweek, teamIds);
     const averaged = live?.teams.kind === "scored" ? liveTeamScores(live.teams.scores) : null;
     const inGameweek = await tableGameweek(ctx, await leagueReads(ctx, league, season, (each) => versionIn(each).set), gameweek, averaged === null ? teamIds : sides);
-    const scorer = new SideScorer(ctx, league._id, inGameweek, teamsInGameweek(drawn), gameweek, teams, averaged, gameModeOf(season.inGameweek(gameweek)));
+    const mode = gameModeOf(season.inGameweek(gameweek));
+    const scorer = new SideScorer(ctx, league._id, inGameweek, teamsInGameweek(drawn), gameweek, teams, averaged, mode);
     return {
       kind: "scored",
       team: await scorer.team(team),
       opponent: await scorer.opponent(against),
       commentary: await scorer.commentary(sides, `${leagueLabel(league)} can't read ${team.name}'s commentary in gameweek ${gameweek}`),
       pointsDelayed: await lineupPointsDelayed(ctx, inGameweek, sides),
-      version: versionIn(gameweek).name,
+      version: scoredUnderName(mode.classic, versionIn(gameweek).name),
       stats: inGameweek.set.rules.filter(({ stat }) => stat !== MINUTES_STAT).map(({ stat }) => statColumnOf(stat, inGameweek.set.ownStats)),
     };
   } catch (error) {

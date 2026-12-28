@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { Position } from "../../../convex/positions/positionTables";
-import { CLASSIC_SCORING } from "../../../convex/scoring/classicScoring";
+import { CLASSIC_SCORING, CLASSIC_SET_NAME } from "../../../convex/scoring/classicScoring";
 import { scoreMatch } from "../../../convex/scoring/scoring";
 import { SAVES } from "../../../convex/scoring/statKeys";
 import type { Line } from "../../../convex/shared/lineNames";
@@ -41,6 +41,12 @@ test("S22.19 his card prices each match once, by his line's row of classic's set
 
   expect(card.pricedAt).toEqual([]);
   expect(card.matches[0].points).toEqual([expect.objectContaining({ position: null, total: scoreMatch(GOAL_AND_ASSIST, CLASSIC_SCORING, "AM").total })]);
+});
+
+test("S22.13 his card's matches say classic's own set scored them, never the site version held", async () => {
+  const card = (await cardWithLine("AM"))!;
+
+  expect(card.matches.map((match) => match.version)).toEqual([CLASSIC_SET_NAME]);
 });
 
 test("S22.13 a goal is worth a forward less than an attacking midfielder, so his line sets what his card shows", async () => {
