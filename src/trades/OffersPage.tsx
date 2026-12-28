@@ -4,6 +4,7 @@ import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { NoTeam } from "../ui/NoTeam";
 import { Loading, Notice, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
 import { ClosedOffers, FinishedTrades } from "./ClosedOffers";
+import { shutTo } from "../../convex/trades/tradeShutWords";
 import { OfferPanel } from "./OfferPanel";
 import { OFFER_GROUPS, sidesOf } from "./offerSides";
 import { myTeamOf } from "./offerStart";
@@ -167,7 +168,7 @@ function OffersBody({
             sides={selected.sides}
             squadCount={myTeamOf(view).players.length}
             squadMaximum={view.squadMaximum}
-            open={view.shut === null}
+            open={!shutTo(view.shut, selected.offer.pickTerms !== null)}
             changes={changes}
           />
         )}
