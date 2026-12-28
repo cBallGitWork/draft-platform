@@ -48,6 +48,7 @@ const NEEDLES = {
   "src/competition/preview.ts": null,
   "src/rules/preview.ts": "preview-rules",
   "src/scoring/preview.ts": null,
+  "src/scouting/movedMen/preview.ts": "add him to MOVED_MEN",
   "src/scouting/preview.ts": "Vicario",
   "src/scouting/scouts/preview.ts": "Two kind ones in three",
   "src/scouting/shortlist/preview.ts": null,

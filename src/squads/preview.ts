@@ -7,6 +7,7 @@ import { MOST_IN_SQUAD } from "../../convex/leagues/leagueLimits";
 import { positionRank, type Position } from "../../convex/positions/positionTables";
 import { previewSeasonOf } from "../playerCard/preview";
 import { previewClubUpcoming } from "../competition/preview";
+import { previewSquad } from "../myTeam/tactics/preview";
 import { previewListedPlayer, previewPlayers } from "../scouting/preview";
 import { limitsTeamNames, miniBeta, previewAtLimits, previewClubs, previewManagerNames, previewPositions, previewSays, previewTeamNames } from "../shared/preview";
 import { previewIdOf } from "../shared/previewDraw";
@@ -34,10 +35,17 @@ const FILL_MEN: Partial<Record<Position, string>> = {
 const FIRST_FILL_CODE = 200;
 
 const owned = new Map(previewTeamNames.map((team) => [team, previewPlayers.filter(({ ownerTeamName }) => ownerTeamName === team)]));
-/** The teams Scouting gives only a few men or none, dealt the men above in turn. */
+/** The teams Scouting gives only a few men or none, dealt the men above in turn, but for those in
+ *  the preview manager's squad, who are his on every screen (#4242). */
 const filled = previewTeamNames.filter((team) => owned.get(team)!.length < SIZE.minimum);
+const his = new Set(previewSquad.map(({ name, clubShortName }) => `${name} ${clubShortName}`));
 const dealt: Man[] = Object.entries(FILL_MEN)
-  .flatMap(([position, men]) => men.split(",").map((man, index) => ({ man, position: position as Position, team: filled[index % filled.length] })))
+  .flatMap(([position, men]) =>
+    men
+      .split(",")
+      .filter((man) => !his.has(man))
+      .map((man, index) => ({ man, position: position as Position, team: filled[index % filled.length] })),
+  )
   .map(({ man, position, team }, index) => {
     const [, name, shortName] = /^(.*) (\w{3})$/.exec(man)!;
     return previewListedPlayer(FIRST_FILL_CODE + index, name, name, previewClubs.find((club) => club.shortName === shortName)!, [position], team);

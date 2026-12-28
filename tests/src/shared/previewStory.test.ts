@@ -4,7 +4,11 @@ import { previewHome } from "../../../src/home/preview";
 import { previewMail } from "../../../src/mail/preview";
 import { previewMyTeam } from "../../../src/myTeam/preview";
 import { previewTactics } from "../../../src/myTeam/tactics/preview";
-import { proLeague } from "../../../src/shared/preview";
+import { firstRunsAt } from "../../../convex/waivers/runsAhead";
+import { previewPlayers } from "../../../src/scouting/preview";
+import { previewTeamNames, proLeague } from "../../../src/shared/preview";
+import { previewIdOf } from "../../../src/shared/previewDraw";
+import { previewSquads } from "../../../src/squads/preview";
 import { previewOfferToYou, previewTrades } from "../../../src/trades/preview";
 
 // The preview tells one story (#4176): its trade offers, their deadline and Mail's Needs you agree
@@ -12,6 +16,7 @@ import { previewOfferToYou, previewTrades } from "../../../src/trades/preview";
 // visit, so the test that presses one runs last.
 
 const { leagueId } = proLeague;
+const [MINE] = previewTeamNames;
 const now = Date.now();
 const trades = () => renderHook(() => previewTrades.useTrades(leagueId)!).result.current;
 const letters = () => renderHook(() => previewMail.useLetters(leagueId)!.letters).result.current;
@@ -41,6 +46,62 @@ it("S08.29: never shows a man the rival offers the manager in another trade unde
   for (const { gives, gets } of offers) for (const { code } of [...gives, ...gets]) expect(reviewed).not.toContain(code);
   const open = new Set(offers.map(deal));
   for (const each of closed) expect(open.has(deal(each))).toBe(false);
+});
+
+it("S12.5: keeps one squad on My team's Squad tab, Tactics and Squads, holding every man Signings has him take on and none he let go (#4242)", () => {
+  const signings = previewMyTeam.useTeamTransactions(leagueId)!.transactions;
+  const taken = signings.flatMap((move) => (move.kind === "traded" ? move.in.players : move.kind === "movedOut" || move.kind === "dropped" ? [] : [move])).map(({ playerCode }) => playerCode);
+  const letGo =signings.flatMap((move) => (move.kind === "traded" ? move.out.players : move.kind === "movedOut" || move.kind === "dropped" ? [move] : "dropped" in move && move.dropped !== null ? [move.dropped] : [])).map(({ playerCode }) => playerCode);
+  const squadTab = previewMyTeam.useTeamSquad(leagueId)!.players.map(({ code }) => code).toSorted();
+  const tactics = renderHook(() => previewTactics.useTactics(leagueId, now)!).result.current;
+  if (!("squad" in tactics)) throw new Error("the preview's season is over");
+  const squads = previewSquads.useTeamPlayers(leagueId, previewIdOf(MINE))!.map(({ code }) => code).toSorted();
+
+  expect(tactics.squad.map(({ playerCode }) => playerCode).toSorted()).toEqual(squadTab);
+  expect(squads).toEqual(squadTab);
+  expect(taken.length).toBeGreaterThan(0);
+  for (const code of taken) expect(squadTab).toContain(code);
+  for (const code of letGo) expect(squadTab).not.toContain(code);
+  // No other team on Squads holds one of his men.
+  const others = previewSquads.useSquads(leagueId)!.filter(({ teamName }) => teamName !== MINE);
+  for (const { players } of others) for (const { code } of players) expect(squadTab).not.toContain(code);
+});
+
+it("S12.5: names each man Signings moves as Scouting and News do, one Martínez, and News tells his team's moves as Signings does (#4242)", () => {
+  const signings = previewMyTeam.useTeamTransactions(leagueId)!;
+  for (const { code, name, club } of signings.players) {
+    const inScouting = previewPlayers.filter((man) => man.name === name);
+    if (inScouting.length > 0) expect(inScouting.map((man) => [man.code, man.club.shortName])).toEqual([[code, club.shortName]]);
+  }
+
+  const news = previewHome.useLeagueNews(leagueId, { before: null, teamId: previewIdOf(MINE), kind: null })!.moves;
+  for (const move of signings.transactions) {
+    if (move.kind === "traded") continue;
+    const told = news.find((each) => each.at === move.at);
+    expect(told, `${move.kind} ${move.playerName}`).toBeDefined();
+    if (told?.kind === "tradeMade") throw new Error("a signing is told as a trade");
+    expect([told?.joined?.playerCode, told?.left?.playerCode]).toContain(move.playerCode);
+  }
+  // League home's squad moves never have him take on a man he already holds.
+  const squad = previewMyTeam.useTeamSquad(leagueId)!.players.map(({ name }) => name);
+  const home = previewHome.useLeagueHome(leagueId, now)!;
+  for (const move of home.squadMoves) if (move.kind === "playerAssigned" && move.teamName === MINE) expect(squad).not.toContain(move.playerName);
+});
+
+it("S12.10, S12.24: settles the bids at one time with one count on League home's strip, the Transactions tab and the Calendar (#4242)", () => {
+  const { yours } = previewHome.useLeagueHome(leagueId, now)!;
+  const bids = previewMyTeam.usePendingClaims(leagueId)!;
+  const runs = previewMyTeam.useWaivers(leagueId)!.runs.map(({ at }) => at);
+  const firstRun = Math.min(...bids.map(({ run }) => run!.at));
+
+  expect(yours!.claims).toBe(bids.filter(({ yours: mine }) => mine).length);
+  expect(firstRunsAt({ runs: yours!.waiverRuns, laterRuns: yours!.laterWaiverRuns, gameweeks: yours!.deadlines, ...yours!.runState }, now)(-Infinity)?.at).toBe(firstRun);
+  for (const at of runs) {
+    const day = new Date(at);
+    const months = [0, 1].map((ahead) => ({ year: day.getUTCFullYear(), month: day.getUTCMonth() + 1 + ahead }));
+    const calendar = months.flatMap((month) => previewHome.useCalendarMonth(leagueId, month)!);
+    expect(calendar).toContainEqual({ kind: "waiverRun", at });
+  }
 });
 
 it("S16.3: counts the offer waiting on him in Needs you, in Mail, on League home and on My team", () => {
