@@ -44,10 +44,11 @@ it("holds a squad at the most players, on My team and on Squads", async () => {
   expect(Math.max(...preview.previewSquads.useSquads(leagueId)!.map((squad) => squad.players.length))).toBe(MOST_IN_SQUAD);
 });
 
-it("without the switch, keeps the preview's own nine teams and fifteen-man squad", async () => {
+it("without the switch, keeps the preview's own nine teams and seventeen-man squad", async () => {
   const preview = await previewAt("?preview=manager");
 
   expect(preview.previewAtLimits).toBe(false);
   expect(preview.previewTeamNames).toHaveLength(9);
-  expect(preview.previewMyTeam.useTeamSquad(leagueId)!.players).toHaveLength(15);
+  // Fifteen and the two men Signings has him take on (#4242).
+  expect(preview.previewMyTeam.useTeamSquad(leagueId)!.players).toHaveLength(17);
 });

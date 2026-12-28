@@ -100,20 +100,21 @@ test.describe("dev server, signed out of Convex", { tag: "@dev" }, () => {
   test("the News tab shows the newest move, narrows by Team, and opens a row's detail", async ({ page }) => {
     await page.goto(previewUrl(HOME_NEWS_PATH, "manager"));
     const moves = page.getByRole("table", { name: newsTableLabel });
+    // His trade with Kroos Control, Signings' newest move (#4242), then Kroos Control's drop.
     await expect(moves.getByRole("row").nth(1)).toContainText("Kroos Control");
-    await expect(moves.getByRole("row").nth(1)).toContainText("Kudus");
+    await expect(moves.getByRole("row").nth(1)).toContainText("Palmer");
+    await expect(moves.getByRole("row").nth(2)).toContainText("Kudus");
 
     await page.getByRole("combobox", { name: teamFilterLabel }).selectOption({ label: "Lingard Franca" });
-    // The preview's trade (#1491) names Lingard Franca too, and is its newest move: one row.
-    await expect(moves.getByRole("row")).toHaveCount(4);
+    // The preview's trade (#1491) is Lingard Franca's one move: one row, then Older moves.
+    await expect(moves.getByRole("row")).toHaveCount(3);
     await expect(moves.getByRole("row").nth(1)).toContainText("Strand Larsen");
-    await expect(moves.getByRole("row").nth(2)).toContainText("Calvert-Lewin");
 
     await page.getByRole("combobox", { name: teamFilterLabel }).selectOption({ label: everyTeamWords });
-    await moves.getByRole("button", { name: "Haaland Oates" }).click();
+    await moves.getByRole("row").filter({ hasText: "Wan-Bissaka" }).getByRole("button", { name: "Kroos Control", exact: true }).click();
     const detail = page.getByRole("region", { name: newsKindWords.playerMoved });
-    await expect(detail).toContainText(gotWords("Haaland Oates"));
-    await expect(detail).toContainText("Konsa");
+    await expect(detail).toContainText(gotWords("Kroos Control"));
+    await expect(detail).toContainText("Wan-Bissaka");
   });
 
   test("?preview=visitor shows the sign-in page", async ({ page }) => {
