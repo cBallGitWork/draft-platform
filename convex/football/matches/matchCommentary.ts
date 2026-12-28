@@ -1,7 +1,7 @@
 import { v, type Infer } from "convex/values";
 import { internal } from "../../_generated/api";
 import type { Doc } from "../../_generated/dataModel";
-import { internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "../../_generated/server";
+import { internalMutation, internalQuery, type ActionCtx, type MutationCtx, type QueryCtx } from "../../_generated/server";
 import { commentaryLine } from "../../schema";
 import { logFailure } from "../../shared/errors";
 import { fixtureByCode } from "./fixtures";
@@ -151,6 +151,13 @@ function headOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchCommentar
     .query("matchCommentary")
     .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
     .unique();
+}
+
+/** Deletes a match's stored commentary, its row and its lines: it is to be replayed (match/abandonedMatches.ts, S05.7). */
+export async function dropCommentary(ctx: MutationCtx, fixtureCode: number): Promise<void> {
+  const head = await headOf(ctx, fixtureCode);
+  if (head !== null) await ctx.db.delete("matchCommentary", head._id);
+  for (const chunk of await heldChunks(ctx, fixtureCode)) await ctx.db.delete("commentaryChunks", chunk._id);
 }
 
 /** A match's stored commentary; null before its first read. */

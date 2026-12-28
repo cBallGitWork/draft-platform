@@ -2,22 +2,21 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx } from "../_generated/server";
-import { longOverBy, resetScore } from "../football/matches/matchScores";
+import { longOverBy } from "../football/matches/matchScores";
 import { overrideRowsIn } from "../gameweekScorer/heldMatches";
 import { recordEvent } from "../mail/letters";
 import { feedCalled, type FeedCalled } from "../schema";
 import { everyLeague } from "../shared/cappedRead";
-import { PREMIER_LEAGUE } from "../shared/competitions";
 import { fixtureByCode, matchName } from "../football/matches/fixtures";
+import { dropFirstGame, lockUnplayed } from "./firstGame";
 import { adminOf, refuse } from "../shared/leagueAccess";
 import { clubsByCode, playerNameOf } from "../football/clubs/players";
 import { inTestGameweek, refuseTestGameweeks } from "../shared/testGameweeks";
 import { placeOf } from "../squads/squadPlace";
 import { adminEmail } from "../signIn/allowedEmails";
-import { dropDubiousGoals, dropWaiting } from "../stats/dubiousGoalRows";
 import { askToStoreFinal } from "../stats/gameweekFinals";
 import { livePrintsOf } from "../stats/livePrints";
-import { abandonedOf, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
+import { abandonedOf, matchRecordsOf } from "../stats/matchRecordReads";
 import { reopenForRead } from "../stats/matchStatsDue";
 import { queueRefresh } from "../stats/seasonPointsQueue";
 import { countedStats, moveSeasonTotals } from "../stats/seasonStats";
@@ -28,13 +27,14 @@ import { rescoreGameweek } from "../table/finalScores";
 // S05.47), and the feed marks one it calls abandoned or awarded the same way (#2164, S05.70). An
 // abandoned match counts as never played: its records are deleted, and their stats taken off each
 // man's season, and it is held locked with none, so every man in it reads as not having played and
-// is auto-subbed, and its gameweek can still end; the feeds' reads of it write nothing while the mark stands (matchStats.ts, matchStatsDue.ts). Each league's overrides of men's
-// points in it are deleted too, and every league whose squads hold a man on its team sheets (one
-// with a record in it), or whose override went, gets a Mail letter (Craig, 15 Nov 2026, #2166).
+// is auto-subbed, and its gameweek can still end; the feeds' reads of it write nothing while the
+// mark stands (matchStats.ts, matchStatsDue.ts). Each league's overrides in it are deleted too, and
+// every league whose squads hold a man on its team sheets, or whose override went, gets a Mail
+// letter (Craig, 15 Nov 2026, #2166).
 //
 // Taking the mark back opens the match again, provisional and never read, so the next read of the
 // feeds writes its records afresh; the overrides deleted with it stay deleted. The feed never marks
-// it again: the admin's say stands until the match has a new date (`abandonedMarksTakenBack`).
+// it again: his say, a mark or its undo, stands until the match has a new date (#4134).
 
 /** Why a mark was refused, as the admin is told it. */
 export const abandonRefusals = {
@@ -83,18 +83,18 @@ export const calledByFeed = internalMutation({
   },
 });
 
-/** Each match with a new date since the feed marked it, or since the admin took a mark off it, is one
- *  to come: only its replay counts (S05.7), so the mark, or his undo, goes with all its first game
- *  left, and its stats are written as any other's. No letter goes: the mark's said the replay
- *  counts, and whether one is due where his undo had brought the points back is Craig's to say. The
- *  admin's own mark stays until he takes it back. */
+/** Each match with a new date since it was marked, by the feed or the admin, or since the admin took
+ *  a mark off it, is one to come: only its replay counts (S05.7), so the mark, or his undo, goes with
+ *  all its first game left, and its stats are written as any other's. No letter goes: the mark's
+ *  said the replay counts, and whether one is due where his undo had brought the points back is
+ *  Craig's to say. */
 export const takeBackForReplays = internalMutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
     // Uncapped, both: a few marks a season.
     for await (const held of ctx.db.query("abandonedMatches")) {
-      const replay = held.by === undefined ? await replayOf(ctx, held) : null;
+      const replay = await replayOf(ctx, held);
       if (replay !== null) await clearMark(ctx, held, replay);
     }
     for await (const takenBack of ctx.db.query("abandonedMarksTakenBack")) {
@@ -124,13 +124,9 @@ export async function clearMark(ctx: MutationCtx, mark: Doc<"abandonedMatches">,
   await startAfresh(ctx, match);
 }
 
-/** The match one never read, its records already gone: no status, no score, and each league's
- *  gameweek holding it scored without its first game. */
+/** The match one never read, its records and first game gone, each league's gameweek scored without it. */
 async function startAfresh(ctx: MutationCtx, { code: fixtureCode, gameweek }: MarkedMatch): Promise<void> {
-  const status = await statusOf(ctx, fixtureCode);
-  if (status !== null) await ctx.db.delete("matchStatsStatus", status._id);
-  await dropDubiousGoals(ctx, fixtureCode);
-  await resetScore(ctx, fixtureCode);
+  await dropFirstGame(ctx, fixtureCode);
   for (const league of await everyLeague(ctx, "so some would keep points from a match to be replayed")) {
     await ctx.scheduler.runAfter(0, internal.match.abandonedMatches.replayInLeague, { leagueId: league._id, fixtureCode, gameweek });
   }
@@ -227,19 +223,6 @@ async function dropRecords(ctx: MutationCtx, fixtureCode: number): Promise<numbe
   // Named here: with the records gone, a lock's refresh of the match finds no one.
   await ctx.scheduler.runAfter(0, internal.stars.starsRefresh.refreshThese, { playerCodes });
   return playerCodes;
-}
-
-/** Holds the match locked with no records from `at`, when it was over: final, with no one having
- *  played in it. One first read long after isn't locked at the read, or its gameweek would seem to
- *  have gone final then (stats/gameweekFinals.ts). */
-export async function lockUnplayed(ctx: MutationCtx, fixtureCode: number, at: number): Promise<void> {
-  await dropWaiting(ctx, fixtureCode);
-  const status = await statusOf(ctx, fixtureCode);
-  if (status === null) {
-    await ctx.db.insert("matchStatsStatus", { fixtureCode, competition: PREMIER_LEAGUE, state: "locked", fullTimeAt: at, completeAt: at, lockedAt: at, lastReadAt: at });
-    return;
-  }
-  await ctx.db.patch("matchStatsStatus", status._id, { state: "locked", completeAt: status.completeAt ?? at, lockedAt: status.lockedAt ?? at });
 }
 
 /** Schedules each league's share of the mark, or of taking it back, in its own transaction, so one

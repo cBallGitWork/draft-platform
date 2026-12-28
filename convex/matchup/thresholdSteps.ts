@@ -167,12 +167,22 @@ export async function storeThresholdSteps(
   return { fixtureCode, ok: true };
 }
 
-/** One match's stored steps, oldest first. */
-export async function thresholdStepsOf(ctx: QueryCtx, fixtureCode: number): Promise<StoredStep[]> {
-  const reads = await takeAllOrThrow(
+/** One match's stored step rows, oldest first. */
+function stepReadsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"thresholdStepReads">[]> {
+  return takeAllOrThrow(
     ctx.db.query("thresholdStepReads").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode)),
     THRESHOLD_STEP_READS_MOST,
     `Match ${fixtureCode} holds more than ${THRESHOLD_STEP_READS_MOST} reads' threshold steps, so some would be left out`,
   );
-  return reads.flatMap(({ minute, steps }) => steps.map((step) => ({ ...step, minute })));
+}
+
+/** One match's stored steps, oldest first. */
+export async function thresholdStepsOf(ctx: QueryCtx, fixtureCode: number): Promise<StoredStep[]> {
+  return (await stepReadsOf(ctx, fixtureCode)).flatMap(({ minute, steps }) => steps.map((step) => ({ ...step, minute })));
+}
+
+/** Deletes a match's stored steps: it is to be replayed, and its first game's points lines go with
+ *  it (match/abandonedMatches.ts, S05.7). */
+export async function dropThresholdSteps(ctx: MutationCtx, fixtureCode: number): Promise<void> {
+  for (const read of await stepReadsOf(ctx, fixtureCode)) await ctx.db.delete("thresholdStepReads", read._id);
 }
