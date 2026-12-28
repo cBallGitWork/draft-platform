@@ -35,6 +35,7 @@ import {
   clearWords,
   noPartnerWords,
   onePickEachWords,
+  tickSomeoneWords,
   partnerCantTradeWords,
   youAreAwayWords,
   pickPartnerWords,
@@ -270,8 +271,10 @@ function NewOffer({
           </dl>
           <div className={PANEL_BODY}>
             <Problem problem={change.problem} />
-            {!ticked && ticks.onePickOnly && (
-              <p className="text-muted">{onePickEachWords}</p>
+            {!ticked && partner !== null && (
+              <p className="text-muted">
+                {ticks.onePickOnly ? onePickEachWords : tickSomeoneWords}
+              </p>
             )}
             {nothingTicked && <p className="text-muted">{tickToOfferWords}</p>}
             <span className="flex flex-wrap gap-2">

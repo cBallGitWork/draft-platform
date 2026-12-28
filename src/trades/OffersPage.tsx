@@ -137,7 +137,7 @@ function OffersBody({
           <Panel
             title={OFFERS_TITLE}
             aside={
-              <span className="text-soft">{openCountWords(rows.length)}</span>
+              <span className="text-soft">{openCountWords(rows.length + reviews.length)}</span>
             }
           >
             {rows.length === 0 && reviews.length === 0 ? (
