@@ -114,14 +114,14 @@ export async function winningScorerOf(ctx: QueryCtx, fixtureCode: number): Promi
  *  (`S07.17`). `fromFeed` says the records are a read's or full time's work-out: only then are the
  *  moves laid, as an admin's change starts from records holding them, and each figure's `feed` kept
  *  as the newest the read gave, moves and all; never for a man held as last read (`S07.13`), whose
- *  stats this read gave nothing new of and already hold them. `keepFeed: false` lays them and keeps
- *  no `feed`: a read after the lock writes nothing, and is laid over only to be compared with the
- *  locked records for its late corrections (`S07.2`). */
+ *  stats this read gave nothing new of and already hold them. `afterLock` lays only the moves and
+ *  the winning goal, writes nothing and leaves his figures off: a read after the lock is compared,
+ *  stat by stat he set, with the `feed` held at the lock (`lockedAsSent`), for its late corrections (`S07.2`). */
 export async function withHandSet(
   ctx: MutationCtx,
   records: readonly PlayerMatchRecord[],
   fromFeed: boolean,
-  { keepFeed = true }: { keepFeed?: boolean } = {},
+  { afterLock = false }: { afterLock?: boolean } = {},
 ): Promise<PlayerMatchRecord[]> {
   const figuresOf = readOnce((fixtureCode: number) => handSetOf(ctx, fixtureCode));
   const movesOf = readOnce((fixtureCode: number) => movedGoalsOf(ctx, fixtureCode));
@@ -141,15 +141,27 @@ export async function withHandSet(
     const fresh = fromFeed && sent.held !== true;
     const record = fresh ? { ...sent, stats: await answersLaid(sent) } : sent;
     const figures = (await figuresOf(record.fixtureCode)).filter(({ playerCode }) => playerCode === record.playerCode);
-    if (figures.length === 0) {
+    if (figures.length === 0 || afterLock) {
       laid.push(record);
       continue;
     }
     for (const figure of figures) {
       const given = record.stats[figure.stat];
-      if (fresh && keepFeed && given !== figure.feed) await ctx.db.patch("matchStatEdits", figure._id, { feed: given });
+      if (fresh && given !== figure.feed) await ctx.db.patch("matchStatEdits", figure._id, { feed: given });
     }
     laid.push({ ...record, stats: { ...record.stats, ...Object.fromEntries(figures.map(({ stat, value }) => [stat, value])) } });
   }
   return laid;
+}
+
+/** His locked stats with each figure the admin set given back as Sportmonks' own, the `feed` held at
+ *  the lock, or none where it never sent one: what a read after the lock is compared with, so a
+ *  change by Sportmonks to a stat he set is listed and his own figure never is (`S07.2`, `S07.17`). */
+export function lockedAsSent(stats: Record<string, number>, figures: readonly Doc<"matchStatEdits">[]): Record<string, number> {
+  const sent = { ...stats };
+  for (const { stat, feed } of figures) {
+    if (feed === undefined) delete sent[stat];
+    else sent[stat] = feed;
+  }
+  return sent;
 }
