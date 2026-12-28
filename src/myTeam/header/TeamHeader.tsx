@@ -143,7 +143,7 @@ function TeamMeters({ league, teamName, seam }: { league: LeagueSummary; teamNam
       )}
       <AwardsMeter months={awards} />
       {/* To the band's edge, past its padding, and lit while its panel hangs from it. */}
-      <Meter head={autoTeamHead} className="-mr-4 lg:relative pr-7 pl-3 has-aria-expanded:bg-current/10">
+      <Meter head={autoTeamHead} className="-mr-4 pr-7 pl-3 has-aria-expanded:bg-current/10">
         <AutoTeamSwitch league={league} seam={seam} />
       </Meter>
     </dl>
