@@ -11,6 +11,7 @@ import { figureWords } from "../shared/numberWords";
 import { typedText } from "../shared/typedText";
 import { matchRecordOf } from "../stats/matchRecordReads";
 import { rescoreGameweek } from "./finalScores";
+import { recountGameweek } from "../stats/teamSeasonStats";
 import { hasBegun, workedOutGameweek } from "../gameweekScorer/gameweekScores";
 import { OVERRIDE_POINTS_MOST, OVERRIDE_REASON_MAX } from "./overrideLimits";
 import { overrideOf } from "../gameweekScorer/heldMatches";
@@ -19,8 +20,8 @@ import { leagueReads, pointsInMatch, type LeagueReads } from "../gameweekScorer/
 // A commissioner overrides one player's points for one match, with a reason (spec/14, Changes and
 // corrections; #32). The override is a row teamGameweek.ts reads with the match's records, so the
 // table, the matchup and the stored scores all score it alike. Setting one re-scores that
-// gameweek's stored scores (finalScores.ts) and files a letter to the whole league saying what
-// changed and why (spec/15: nothing changes quietly).
+// gameweek's stored scores (finalScores.ts), recounts its stat race (teamSeasonStats.ts) and files a
+// letter to the whole league saying what changed and why (spec/15: nothing changes quietly).
 //
 // Any match of a gameweek the league has begun may be overridden, open or locked, back to the
 // start of the season: "b any match any time" (S14.2). An override stands over any later
@@ -148,12 +149,15 @@ async function nameInMatch(ctx: MutationCtx, fixture: Doc<"fixtures">, playerCod
   return player.name;
 }
 
-/** The gameweek worked out before and after `change`, which then re-scores its stored scores. */
+/** The gameweek worked out before and after `change`, which then re-scores its stored scores and
+ *  recounts its stat race: under best match an override can change which of a man's matches counts
+ *  (#4146) while the gameweek's matches stay as they were, which the stat race alone wouldn't see. */
 async function rescored(ctx: MutationCtx, match: OverriddenMatch, change: () => Promise<unknown>) {
   const before = await workedOut(ctx, match);
   await change();
   const after = await workedOut(ctx, match);
   await rescoreGameweek(ctx, match.league, match.gameweek);
+  await recountGameweek(ctx, match.league._id, match.gameweek);
   return { before, after };
 }
 
