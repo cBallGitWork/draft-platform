@@ -14,7 +14,7 @@ import { reopenGoal } from "../stats/dubiousGoals";
 import { goalsWithMoves, WINNING_GOAL, winnerOf } from "../football/feed/sportmonksWinningGoal";
 import { goalMovesOf, handSetFigureOf, movedGoalsOf, sportmonksAgrees, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
 import { asRecord, GOALS, OWN_GOALS } from "../stats/matchRecords";
-import { matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
+import { isLocked, matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { writeRecords, writeRows } from "../stats/matchRecordWrites";
 import { matchStatEditRefusals } from "./matchStatEditWords";
 
@@ -178,7 +178,7 @@ async function giveWinningGoal(ctx: MutationCtx, fixtureCode: number): Promise<v
 async function refuseUneditable(ctx: MutationCtx, fixtureCode: number): Promise<void> {
   // Only a Premier League gameweek is ever one of test mode's.
   await refuseTestGameweeks(ctx, [(await fixtureByCode(ctx, fixtureCode))?.gameweek]);
-  if ((await statusOf(ctx, fixtureCode))?.state === "locked") refuse(matchStatEditRefusals.locked);
+  if (await isLocked(ctx, fixtureCode)) refuse(matchStatEditRefusals.locked);
 }
 
 /** His record in the match, refused where he has none or it can't be changed. */

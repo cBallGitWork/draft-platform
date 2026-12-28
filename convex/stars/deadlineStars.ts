@@ -22,7 +22,7 @@ import { squadMovesFrom } from "../squads/squadPlace";
 import { playerByCode } from "../football/clubs/players";
 import { readOnce } from "../shared/readOnce";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
-import { statusOf } from "../stats/matchRecordReads";
+import { isLocked, statusOf } from "../stats/matchRecordReads";
 import { starsOfPlayers } from "./playerStars";
 import { kickoffReader, pricedRow, rankedRatings } from "./starsRefresh";
 import { areaShape } from "../lineup/pitchShape";
@@ -206,7 +206,7 @@ function lockedBy(ctx: QueryCtx, deadline: number): (fixtureCode: number, kickof
 
 /** Whether any of the gameweek's matches has locked, after which stars may have moved. */
 async function anyLocked(ctx: QueryCtx, gameweek: number): Promise<boolean> {
-  for (const fixture of await heldFixtures(ctx, gameweek)) if ((await statusOf(ctx, fixture.code))?.state === "locked") return true;
+  for (const fixture of await heldFixtures(ctx, gameweek)) if (await isLocked(ctx, fixture.code)) return true;
   return false;
 }
 

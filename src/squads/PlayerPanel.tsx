@@ -4,7 +4,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { playerCardPath } from "../playerCard/paths";
 import { useChange } from "../shared/useChange";
 import { useChoiceAmong } from "../shared/useChoiceAmong";
-import { noPointsYetWords } from "../shared/words";
+import { noPointsWords } from "../shared/words";
 import { ClubShort } from "../ui/ClubName";
 import { Confirm } from "../ui/Confirm";
 import { PANEL_BODY, Panel, Problem } from "../ui/Panel";
@@ -52,7 +52,7 @@ export function PlayerPanel({
         facts={[
           [playerFactLabels.club, <ClubShort club={player.club} />],
           [playerFactLabels.position, <PositionCodes positions={player.positions} />],
-          [playerFactLabels.points, <PointsFigure points={player.seasonPoints} why={noPointsYetWords} />],
+          [playerFactLabels.points, <PointsFigure points={player.seasonPoints} why={noPointsWords} />],
         ]}
       />
       <Problem problem={problem} />

@@ -6,7 +6,7 @@ import { sendInvite } from "../joining/invites";
 import { createLeague } from "../leagues/leagues";
 import { refuseUnlessE2E } from "../shared/e2eGate";
 import { getLeague } from "../shared/leagueAccess";
-import { botEmail, SEEDED_DOMAIN } from "../shared/testManagers";
+import { botEmail, SEEDED_DOMAIN, seededCommissioner } from "../shared/testManagers";
 import { adminEmail } from "../signIn/allowedEmails";
 import { BOT_NAMES } from "./testLeagueLimits";
 
@@ -40,7 +40,7 @@ export const seed = internalMutation({
     refuseUnlessE2E();
     const tag = seedTag();
     const admin = adminEmail();
-    const commissioner = `commissioner-${tag}@${SEEDED_DOMAIN}`;
+    const commissioner = seededCommissioner(tag);
     const managers = Array.from({ length: SEEDED_MANAGERS }, (_, i) => (bots ? botEmail(BOT_NAMES[i], tag) : `manager${i + 1}-${tag}@${SEEDED_DOMAIN}`));
     const leagueName = `E2E ${tag}`;
 

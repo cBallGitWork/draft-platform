@@ -18,7 +18,7 @@ import { inPremierLeague } from "../shared/competitions";
 import { adminOf } from "../shared/leagueAccess";
 import { handSetOf, movedGoalsOf, movedTo, winningGoalTickOf } from "../stats/handSetStats";
 import { ASSISTS, GOALS, MINUTES_STAT } from "../stats/matchRecords";
-import { matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
+import { isLocked, matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { lockAtNow } from "../stats/matchStats";
 
 // What the admin's Matches tab reads of a played match (spec/07 S07.13, S07.16, S07.17, S07.19; #3878,
@@ -257,4 +257,3 @@ async function goalsOf(ctx: QueryCtx, fixtureCode: number, fullTime: boolean, po
 
 const sumMarks = (each: readonly Marks[]): Marks => ({ noStats: each.reduce((sum, { noStats }) => sum + noStats, 0), newer: each.reduce((sum, { newer }) => sum + newer, 0) });
 
-const isLocked = async (ctx: QueryCtx, fixtureCode: number) => (await statusOf(ctx, fixtureCode))?.state === "locked";

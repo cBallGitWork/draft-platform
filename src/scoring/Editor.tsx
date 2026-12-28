@@ -12,7 +12,7 @@ import { useChoiceAmong } from "../shared/useChoiceAmong";
 import type { Asked } from "../ui/ConfirmButton";
 import { NextGlyph } from "../ui/MoreLink";
 import { Panel, PanelNote } from "../ui/Panel";
-import { OFFERED_STATS } from "../ui/offeredStats";
+import { OFFERED_STATS } from "../shared/offeredStats";
 import { StatOptions } from "../ui/StatBox";
 import { CategoryEditor } from "./CategoryEditor";
 import { firstBlankRule, newRule, rulePricing, valueAt, withOwnStat, type OwnStatMade, type PerCount, type Rule, type Scoring } from "./editing";

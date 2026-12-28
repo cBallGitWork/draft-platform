@@ -96,7 +96,7 @@ export const draftStartChangedWords = (setNow: number | null) =>
   `The start date was ${setNow === null ? "cleared" : `set to ${screenMoment(setNow)}`} while you were editing, so your change wasn't saved. Save again to use yours.`;
 export const draftStartLoadingWords = "Loading the draft's start…";
 /** The bar once the date alone is saved (#1780): the settings' words name a gameweek, which a date has none of. */
-export const draftStartSavedWords = "Saved.";
+export { savedNoteWords as draftStartSavedWords } from "../shared/controls/words";
 /** What a failed change leaves, live or in the preview. */
 export const unchangedDraftStartOutcome = "the draft's start didn't change";
 export const draftStartFailedWords = failedWords(unchangedDraftStartOutcome);

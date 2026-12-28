@@ -11,7 +11,7 @@ import type { Stats } from "../../../convex/stats/statTotals";
 import { bidInWords, pickUpWords, withdrawWords } from "../../../src/playerCard/words";
 import { playerCardPath } from "../../../src/playerCard/paths";
 import type { CardAction } from "../../../src/playerCard/seam";
-import { freeAgentWords, noPointsYetWords } from "../../../src/shared/words";
+import { freeAgentWords, noPointsWords } from "../../../src/shared/words";
 import { roleName } from "../../../convex/lineup/roles";
 import { sendScoutWords } from "../../../src/scouting/scouts/words";
 import {
@@ -72,7 +72,7 @@ describe("selecting a player", () => {
     await userEvent.click(rowOf("Palmer"));
     const points = factIn(panelOf("AM"), panelSeasonPointsWords);
     expect(points.textContent).toBe(noFigureWords);
-    expect(points.getAttribute("title")).toBe(noPointsYetWords);
+    expect(points.getAttribute("title")).toBe(noPointsWords);
   });
 
   it("offers the player card's pickup and shortlist, and asks the server for each", async () => {

@@ -284,8 +284,7 @@ export function daysAwayWords(kickoff: number, now: number): string {
 /** The club's top three scorers, in the league's own points. */
 export const topScorersHead = "Top scorers";
 export const inThisLeagueWords = "this league's points";
-export const noTopScorersWords = "No points yet.";
-export const loadingSquadWords = "Loading the squad…";
+export { loadingSquadWords, noPointsWords as noTopScorersWords } from "../shared/words";
 export const noSquadWords = "No players at this club.";
 /** In the Owner column, the viewer's own team. */
 export { teamAndYouWords } from "../shared/words";

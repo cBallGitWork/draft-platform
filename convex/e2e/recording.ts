@@ -4,7 +4,7 @@ import { byKickoff, gameweekFixtures, heldFixturesSeason, isPostponedFixture, se
 import { refuse } from "../shared/leagueAccess";
 import { isCurrent, playerByCode } from "../football/clubs/players";
 import { GOALS, isWhole, OWN_GOALS, type PlayerMatchRecord } from "../stats/matchRecords";
-import { isAbandoned, MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
+import { isAbandoned, isLocked, MATCH_RECORDS_MOST, matchRecordsOf } from "../stats/matchRecordReads";
 
 // The recording "Play a gameweek" plays from (spec/20 S20.46): last season's gameweek of the same
 // number, as the deployment holds it. Each player does exactly what he did then, in his club's match
@@ -61,7 +61,7 @@ export async function recordingFor(ctx: QueryCtx, gameweek: number): Promise<{ r
     // A past season's matches are all marked dropped once it is over, those the feed took back earlier.
     const takenBack = match.droppedAt !== undefined && match.droppedAt < lastKickoff;
     if (match.gameweek !== gameweek || takenBack || (await isAbandoned(ctx, match.code))) continue;
-    if ((await statusOf(ctx, match.code))?.state === "locked") recorded.push(await matchRecordsOf(ctx, match.code, "the recording"));
+    if (await isLocked(ctx, match.code)) recorded.push(await matchRecordsOf(ctx, match.code, "the recording"));
     else missing += 1;
   }
   if (recorded.length === 0) refuse(recordingRefusals.none(gameweek));

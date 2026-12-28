@@ -37,7 +37,6 @@ import {
   proposedWords,
   removedWords,
   removeLabel,
-  setAreaLabel,
   setAreaWords,
   setPositionLabel,
   startsTableLabel,
@@ -255,7 +254,7 @@ describe("a player's panel", () => {
     expect((area as HTMLSelectElement).value).toBe("defence");
     for (const choice of [AREA_WORDS.midfield, noAreaWords]) {
       await userEvent.selectOptions(area, choice);
-      await userEvent.click(okafor.getByRole("button", { name: setAreaLabel }));
+      await userEvent.click(okafor.getByRole("button", { name: setAreaWords }));
     }
     expect(app.admin.setUnplacedArea.mock.calls).toEqual([
       [OKAFOR.code, "midfield"],

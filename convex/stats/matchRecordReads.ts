@@ -11,6 +11,10 @@ import { takeAllOrThrow } from "../shared/cappedRead";
  *  throws, never a silent cut. */
 export const MATCH_RECORDS_MOST = 80;
 
+/** The most goals of one match a table keeps a row for (moved goals, dubious goals): far past any
+ *  match's. More throws, never a silent cut. */
+export const MATCH_GOALS_MOST = 40;
+
 /** The abandoned mark on the match, the admin's or the feed's, or null with none (#904; match/abandonedMatches.ts). */
 export function abandonedOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"abandonedMatches"> | null> {
   return ctx.db
@@ -29,6 +33,9 @@ export function statusOf(ctx: QueryCtx, fixtureCode: number) {
     .withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode))
     .unique();
 }
+
+/** Whether the match's stats are locked: final, no read changes them. */
+export const isLocked = async (ctx: QueryCtx, fixtureCode: number) => (await statusOf(ctx, fixtureCode))?.state === "locked";
 
 /** The match's records, every one: more than MATCH_RECORDS_MOST throws, saying what of the match's
  *  (`why`) would be cut short. */

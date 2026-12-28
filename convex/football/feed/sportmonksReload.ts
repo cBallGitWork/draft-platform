@@ -9,7 +9,7 @@ import { logFailure } from "../../shared/errors";
 import { byKickoffOrder, currentFixtures, fixtureByCode, heldFixturesSeason, seasonFixtures } from "../matches/fixtures";
 import { seasonName } from "../../shared/time";
 import { recordHeldFinals } from "../../stats/gameweekFinals";
-import { statusOf } from "../../stats/matchRecordReads";
+import { isLocked } from "../../stats/matchRecordReads";
 import { getData, sportmonksToken } from "./sportmonks";
 import { onPlayerStats, storeMatch } from "./sportmonksStoreMatch";
 import { calledNeverPlayed } from "./sportmonksMatch";
@@ -101,7 +101,7 @@ async function matchesToLoad(ctx: QueryCtx, { competition, season: past }: LoadO
   for (const match of held.toSorted(inOrder)) {
     if (last !== null && inOrder(match, last) <= 0) continue;
     if (match.gameweek === null || match.kickoff === null || match.kickoff > overBy) continue;
-    if ((await statusOf(ctx, match.code))?.state !== "locked") found.push(match.code);
+    if (!(await isLocked(ctx, match.code))) found.push(match.code);
   }
   return found;
 }

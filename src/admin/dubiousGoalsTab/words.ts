@@ -2,7 +2,7 @@
 // pull request. Why one is refused is the server's to say.
 
 import { minuteOf } from "../../../convex/football/matches/commentary";
-import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
+import { PREMIER_LEAGUE, SCOTTISH_PREMIERSHIP } from "../../../convex/shared/competitions";
 import { capitalised } from "../../../convex/shared/moments";
 import { DAY_MS } from "../../../convex/shared/time";
 import { fullTime, liveWords, ownGoalWords, scoreWords, versusWords } from "../../shared/match/words";
@@ -100,7 +100,6 @@ type ReadingList = {
 };
 
 /** The other competitions' ids at Sportmonks, on the plan we pay for. */
-const SCOTTISH_PREMIERSHIP = 501;
 const BUNDESLIGA = 82;
 const LALIGA = 564;
 const SERIE_A = 384;

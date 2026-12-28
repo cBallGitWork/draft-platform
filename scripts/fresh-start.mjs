@@ -19,7 +19,8 @@ import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { SITE_URL_SETTING, TIMED_JOBS_SETTING } from "../convex/outbound/deploymentSettings.ts";
-import { PREMIER_LEAGUE, inPremierLeague } from "../convex/shared/competitions.ts";
+import { PREMIER_LEAGUE_NAME, SCOTTISH_PREMIERSHIP_NAME } from "../convex/football/competitionNames.ts";
+import { PREMIER_LEAGUE, SCOTTISH_PREMIERSHIP, inPremierLeague } from "../convex/shared/competitions.ts";
 import { londonDay } from "../convex/shared/moments.ts";
 import { LIVE_SITE_URL } from "./live-site.mjs";
 import { zip } from "./qa-pack.mjs";
@@ -111,8 +112,8 @@ const REFILLED = {
 /** The competitions list to start from: the Premier League read, and read for positions; Scotland
  *  off until Craig wants it. Written before the token, or the code seeds its own with Scotland on. */
 export const COMPETITIONS = [
-  { name: "Premier League", competition: PREMIER_LEAGUE, on: true, positionsRead: true },
-  { name: "Scottish Premiership", competition: 501, on: false },
+  { name: PREMIER_LEAGUE_NAME, competition: PREMIER_LEAGUE, on: true, positionsRead: true },
+  { name: SCOTTISH_PREMIERSHIP_NAME, competition: SCOTTISH_PREMIERSHIP, on: false },
 ];
 
 const SITES = [STAGING, LIVE];

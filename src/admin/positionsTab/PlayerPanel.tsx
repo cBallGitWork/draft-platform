@@ -32,7 +32,7 @@ import {
   readingLinks,
   removedChipWords,
   removeLabel,
-  setAreaLabel,
+  setAreaWords,
   setPositionLabel,
   setWords,
   sourceWords,
@@ -212,7 +212,7 @@ function UnplacedArea({ code, held, seam, change }: { code: number; held: Area |
           </option>
         ))}
       </select>
-      <button type="button" aria-label={setAreaLabel} disabled={change.busy || area === held} onClick={() => void change.run(() => seam.setUnplacedArea(code, area))} className="action">
+      <button type="button" aria-label={setAreaWords} disabled={change.busy || area === held} onClick={() => void change.run(() => seam.setUnplacedArea(code, area))} className="action">
         {setWords}
       </button>
     </FieldRow>

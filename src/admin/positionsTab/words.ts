@@ -75,7 +75,6 @@ export const keepWords = (position: Position) => `Keep ${shownPosition(position)
  *  feed places him (spec/06 `S06.1`). */
 export const areaLabel = "His area until a feed places him";
 export const noAreaWords = "None";
-export const setAreaLabel = "Set his area";
 export const giveLabel = "Give him";
 export const setWords = "Set";
 export const setPositionLabel = "Set his position";

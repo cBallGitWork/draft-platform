@@ -3,7 +3,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { gameweeksWithNoFinal, recordFinal } from "../scoring/gameweekFinals";
 import { datedCodes, fixtureByCode, gameweekFixtures } from "../football/matches/fixtures";
 import { rescoreEveryLive } from "../shared/liveRescore";
-import { statusOf } from "./matchRecordReads";
+import { isLocked, statusOf } from "./matchRecordReads";
 
 // Whether a gameweek is final, and what is asked once it is. scoring/gameweekFinals.ts holds the
 // moment each one first was.
@@ -54,7 +54,7 @@ export async function isGameweekFinal(ctx: QueryCtx, gameweek: number, why: stri
  *  say) is never final, as the table has it (gameweekScores.ts). */
 export async function allLocked(ctx: QueryCtx, fixtureCodes: readonly number[]): Promise<boolean> {
   if (fixtureCodes.length === 0) return false;
-  for (const code of fixtureCodes) if ((await statusOf(ctx, code))?.state !== "locked") return false;
+  for (const code of fixtureCodes) if (!(await isLocked(ctx, code))) return false;
   return true;
 }
 

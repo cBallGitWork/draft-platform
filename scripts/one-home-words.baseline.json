@@ -2,12 +2,6 @@
   "convex/mail/letterWords.ts": [
     "Scoring starts in gameweek"
   ],
-  "src/leagueSettings/words.ts": [
-    "Draft order"
-  ],
-  "src/myTeam/squad/words.ts": [
-    "No match this gameweek"
-  ],
   "src/myTeam/tactics/words.ts": [
     "Best role"
   ],
@@ -17,9 +11,6 @@
   "src/scouting/words.ts": [
     "Shots on target"
   ],
-  "tests/convex/admin/feeds.test.ts": [
-    "Premier League"
-  ],
   "tests/convex/draft/draftLetters.test.ts": [
     ", or the draft picks for you.",
     "Scoring starts in gameweek",
@@ -28,9 +19,7 @@
     "The draft is paused",
     "You're on the clock for",
     "You're up next for",
-    "You're up next in the draft",
-    "paused the draft. No pick is made until it resumes.",
-    "picks are made, and every squad is drafted."
+    "You're up next in the draft"
   ],
   "tests/convex/draft/pickWindow.test.ts": [
     "The draft is over"
@@ -133,14 +122,10 @@
     "the first scoring set"
   ],
   "tests/convex/scoring/ownStats.test.ts": [
-    "Off target",
-    "Tackles won"
+    "Off target"
   ],
   "tests/convex/scoring/patchChanges.test.ts": [
     "New own stat: Tackles plus (TP) = Tackles + 0.5 × Clearances blocks interceptions"
-  ],
-  "tests/convex/scoring/siteScoring.test.ts": [
-    "Tackles won"
   ],
   "tests/convex/scoring/teamPoints.refusals.test.ts": [
     "on the bench"
@@ -155,9 +140,6 @@
   ],
   "tests/convex/scouting/shortlist.test.ts": [
     "The admin"
-  ],
-  "tests/convex/stats/matchStats.examples.test.ts": [
-    "Premier League"
   ],
   "tests/convex/table/finalScores.test.ts": [
     "on the bench"
@@ -231,16 +213,7 @@
     ", on your shortlist, was dropped"
   ],
   "tests/convex/waivers/waiverRun.test.ts": [
-    "has left the Premier League, so he couldn't join your squad.",
     "was no longer in your squad to drop."
-  ],
-  "tests/src/admin/admin.test.tsx": [
-    "from his label",
-    "from his starts",
-    "starts in a row elsewhere"
-  ],
-  "tests/src/admin/feeds.test.tsx": [
-    "Premier League"
   ],
   "tests/src/competition/competitionPage.test.tsx": [
     "Date to be confirmed"
@@ -266,7 +239,6 @@
   ],
   "tests/src/frame/errorScreen.test.tsx": [
     "Find a player",
-    "League settings",
     "Player scoring"
   ],
   "tests/src/home/board.test.tsx": [
@@ -284,9 +256,6 @@
   "tests/src/home/recap.test.tsx": [
     "Read the recap",
     "Your squad news"
-  ],
-  "tests/src/joining/invitesPage.test.tsx": [
-    "to the team chosen"
   ],
   "tests/src/leagues/leagueDeletion.test.tsx": [
     "Delete league"
@@ -355,14 +324,10 @@
     "no matches yet"
   ],
   "tests/src/myTeam/tactics/tactics.instructions.test.tsx": [
-    "one up top and no wingers",
     "team instructions"
   ],
   "tests/src/myTeam/tactics/tactics.moving.test.tsx": [
     "on the bench"
-  ],
-  "tests/src/myTeam/tactics/tactics.plans.test.tsx": [
-    "5 at the back"
   ],
   "tests/src/myTeam/tactics/tactics.selection.test.tsx": [
     "on the bench"
@@ -375,7 +340,6 @@
   ],
   "tests/src/playerCard/breakdown.test.tsx": [
     "Clean sheets",
-    "Tackles won",
     "the first scoring set"
   ],
   "tests/src/playerCard/playerCard.test.tsx": [
@@ -387,8 +351,7 @@
     "this season"
   ],
   "tests/src/rules/words.test.ts": [
-    "Games a gameweek",
-    "Timeouts before auto-pick"
+    "Games a gameweek"
   ],
   "tests/src/sameWords.test.ts": [
     "League average"
@@ -416,7 +379,6 @@
     "is invite only while it is in beta. A league's commissioner brings you in."
   ],
   "tests/src/squads/squads.test.tsx": [
-    "on the team chosen",
     "players. The league needs at least",
     "short. The league needs at least"
   ],
