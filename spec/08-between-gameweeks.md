@@ -163,6 +163,9 @@ From `/grill trades` (25 Oct 2026).
   Closed offers, whose table it follows (Craig, 24 Dec 2026, #3796: "Build both"). `S08.43`
 - An offer whose deadline has passed no longer shows as open on Trades, though the timed job that
   closes it may not have run yet (#3796). `S08.44`
+- A man's panel on the Squad tab has Drop, which asks once more, and Replace him, which opens
+  Scouting on his position's free agents with him already named as the man who goes; the manager can
+  still name another (Craig, 28 Dec 2026, on the picture: "Yes, build and ship"). `S08.45`
 - A trade deadline is a league setting, off by default: no trades after a gameweek the
   commissioner picks.
 - An offer made during the trade deadline's gameweek closes once that gameweek's last match is

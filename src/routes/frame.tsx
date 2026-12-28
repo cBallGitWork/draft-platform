@@ -24,6 +24,8 @@ import { TeamSettingsPage } from "../myTeam/SettingsPage";
 import { MatchPage } from "../competition/MatchPage";
 import { footballSearchOf, MATCH_ROUTE, matchSearchOf } from "../competition/paths";
 import { CompetitionPage } from "../competition/CompetitionPage";
+import { replacingSearchOf } from "../scouting/paths";
+import { WaiverAction } from "../playerCard/WaiverAction";
 import { ScoutingPage } from "../scouting/ScoutingPage";
 import { ScoringPanels } from "../scoring/ScoringPanels";
 import { tableSearchOf } from "../table/paths";
@@ -51,7 +53,7 @@ const landingRoute = createRoute({
 });
 
 /** The seams of the current league's pages that take only the league and their seam. */
-type LeaguePageSeams = Pick<ShellContext, "home" | "scouting" | "myTeam" | "draft" | "trades">;
+type LeaguePageSeams = Pick<ShellContext, "home" | "myTeam" | "draft" | "trades">;
 
 /** A page of the current league's at `path`, for anyone in it, named `title` in the browser tab:
  *  `Page` is given the league the app is in and its seam from the context. */
@@ -88,7 +90,18 @@ const tableRoute = createRoute({
 const homeRoute = leaguePage(HOME_PATH, menuWords.home, "home", HomePage); // League home (#387)
 const homeNewsRoute = leaguePage(HOME_NEWS_PATH, NEWS_TITLE, "home", NewsPage); // League home's News tab (#1356)
 const homeCalendarRoute = leaguePage(HOME_CALENDAR_PATH, menuWords.calendar, "home", CalendarPage); // League home's Calendar tab (#2683)
-const scoutingRoute = leaguePage(SCOUTING_PATH, menuWords.scouting, "scouting", ScoutingPage); // Scouting's players list (#373)
+// Scouting's players list (#373), open on a man's position when he is being replaced (S08.45).
+const scoutingRoute = createRoute({
+  getParentRoute: () => frameRoute,
+  path: SCOUTING_PATH,
+  head: titled(menuWords.scouting),
+  validateSearch: replacingSearchOf,
+  component: function Scouting() {
+    const { session, scouting } = scoutingRoute.useRouteContext();
+    const replacing = scoutingRoute.useSearch();
+    return <CurrentLeague session={session} page={(league) => <ScoutingPage league={league} seam={scouting} replacing={replacing} />} />;
+  },
+});
 // The draft room (#1098): its menu tab leaves once the draft is over, and its address still opens it.
 const draftRoute = leaguePage(DRAFT_PATH, menuWords.draft, "draft", DraftPage);
 
@@ -105,7 +118,21 @@ const myTeamTacticsRoute = createRoute({
     return <CurrentLeague session={session} page={(league) => <TacticsPage league={league} seam={myTeam} selected={player} />} />;
   },
 });
-const myTeamSquadRoute = leaguePage(MY_TEAM_SQUAD_PATH, menuWords.squad, "myTeam", SquadPage); // #364
+// My team's Squad tab (#364), its player panel offering the player card's Drop (S08.45).
+const myTeamSquadRoute = createRoute({
+  getParentRoute: () => frameRoute,
+  path: MY_TEAM_SQUAD_PATH,
+  head: titled(menuWords.squad),
+  component: function Squad() {
+    const { session, myTeam, playerCard } = myTeamSquadRoute.useRouteContext();
+    return (
+      <CurrentLeague
+        session={session}
+        page={(league) => <SquadPage league={league} seam={myTeam} dropAction={(player, before, beside) => <WaiverAction leagueId={league.leagueId} card={player} seam={playerCard} before={before} beside={beside} />} />}
+      />
+    );
+  },
+});
 const myTeamFixturesRoute = leaguePage(MY_TEAM_FIXTURES_PATH, menuWords.fixtures, "myTeam", FixturesPage); // #365
 // My team's Transactions tab (#366), open on every team's claims when the address says so (S08.31).
 const myTeamTransactionsRoute = createRoute({

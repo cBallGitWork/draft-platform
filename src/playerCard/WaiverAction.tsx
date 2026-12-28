@@ -41,6 +41,8 @@ export function WaiverAction({
   card,
   seam,
   fixed,
+  dropping,
+  before,
   beside,
   bidSaid = false,
   className = "",
@@ -51,6 +53,10 @@ export function WaiverAction({
   /** Who goes, fixed rather than chosen: `drops` when he is in the manager's squad, else nobody;
    *  the button says it (`label`), and Drop isn't offered. */
   fixed?: { drops: { code: number; name: string } | null; label: (kind: "claim" | "pickUp", dropName: string | null) => string };
+  /** Who the choice of who goes opens on, the manager's own man he came to replace (`S08.45`). */
+  dropping?: number;
+  /** A button before his Drop on its row, which the row's others make way with for "Drop Saka?" (`S08.45`). */
+  before?: ReactNode;
   beside?: ReactNode;
   /** Whether the screen says itself where his bid stands, so only Withdraw shows here. */
   bidSaid?: boolean;
@@ -63,10 +69,12 @@ export function WaiverAction({
   const [choice, setChoice] = useState<{ kind: CardAction["kind"]; code: number | null }>({ kind: "none", code: null });
   // Once he has gone (or left by a trade), Drop asks again the next time he is in the squad (#1437).
   if (confirming && action?.kind !== "drop") setConfirming(false);
+  const alone = confirming && before !== undefined;
   const buttonRow = (own: ReactNode) => (
     <div className="flex flex-wrap items-center gap-2">
+      {!alone && before}
       {own}
-      {beside}
+      {!alone && beside}
     </div>
   );
   if (action === undefined || action.kind === "none" || (fixed !== undefined && action.kind === "drop")) {
@@ -86,7 +94,8 @@ export function WaiverAction({
   // Nobody goes in place of one who has left the squad, as when he is dropped in another tab.
   const inSquad = (code: number | null | undefined) => action.kind !== "drop" && action.squad.some(({ playerCode }) => playerCode === code);
   const fixedDrops = inSquad(fixed?.drops?.code) ? (fixed?.drops ?? null) : null;
-  const whoGoes = fixed !== undefined ? (fixedDrops?.code ?? null) : choice.kind === kind && inSquad(choice.code) ? choice.code : null;
+  const chosen = choice.kind === kind ? choice.code : (dropping ?? null);
+  const whoGoes = fixed !== undefined ? (fixedDrops?.code ?? null) : inSquad(chosen) ? chosen : null;
 
   // A full squad names who goes before the button can be pressed (S08.19).
   const mustChoose = fixed === undefined && action.kind !== "drop" && action.full && whoGoes === null;
@@ -112,7 +121,7 @@ export function WaiverAction({
           ) : (
             <>
               <span>{confirmDropWords(card.name)}</span>
-              <button type="button" disabled={change.busy} onClick={() => void change.run(() => changes.drop(leagueId, card.code))} className="action">
+              <button type="button" disabled={change.busy} onClick={() => void change.run(() => changes.drop(leagueId, card.code))} className="danger-action">
                 {dropWords}
               </button>
               <button type="button" onClick={keep} className="secondary-action">

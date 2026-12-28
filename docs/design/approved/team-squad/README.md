@@ -21,6 +21,9 @@ Last GW, 10 Dec 2026: Craig, "Approve" (#3180, for #2445; `spec/12` S12.44). The
 in Tactics' player panel (`docs/design/approved/team/`, Last GW): the match and his total, a line
 per category with its rule under it, his role's line last.
 
+Drop and Replace him, 28 Dec 2026: Craig, "Yes, build and ship", to a picture of the panel's foot:
+Set his role, Drop and Replace him in one row, Player card at the right of the line under them.
+
 ## The Football Manager idea
 
 FM's Squad › First Team: the whole squad in one table, with a picker for the table's view. With it,
@@ -36,6 +39,8 @@ colours.
 - A row: opens his season panel on top of the right column. The cross closes it.
 - Squad number ▾, in his panel: changes his squad number (`spec/05`, Squad numbers).
 - Set his role, in his panel: opens Tactics with him selected (see Answered).
+- Drop, in his panel: asks "Drop Saka?" with Drop and Keep him, then he goes (`spec/08` S08.45).
+- Replace him, in his panel: opens Scouting on his position, with him named as the man who goes.
 - Player card, in his panel: opens his player card.
 - Your XI: the lineup's pitch and bench, each with his season points. Set lineup opens the
   Tactics tab.

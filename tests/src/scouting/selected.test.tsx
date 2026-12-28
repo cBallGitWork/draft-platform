@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { categoryName } from "../../../convex/scoring/categories";
 import { NO_FIGURES } from "../../../convex/scouting/playersOrder";
 import type { Stats } from "../../../convex/stats/statTotals";
-import { bidInWords, pickUpWords, withdrawWords } from "../../../src/playerCard/words";
+import { bidInWords, pickUpWords, whoGoesLabel, withdrawWords } from "../../../src/playerCard/words";
 import { playerCardPath } from "../../../src/playerCard/paths";
 import type { CardAction } from "../../../src/playerCard/seam";
 import { freeAgentWords, noPointsWords } from "../../../src/shared/words";
@@ -36,13 +36,13 @@ import {
 } from "../../../src/scouting/words";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { ListedPlayer } from "../../../convex/scouting/playersList";
-import { MY_TEAM_TRANSACTIONS_PATH } from "../../../src/frame/menu";
+import { MY_TEAM_TRANSACTIONS_PATH, SCOUTING_PATH } from "../../../src/frame/menu";
 import type { PendingClaim } from "../../../src/myTeam/claims/seam";
 import { addToShortlistWords } from "../../../src/scouting/shortlist/words";
 import { fakeScouting } from "../../support/src/scouting.harness";
 import { HELD, lastAsk, openOnAll, openScouting, PALMER, RICE, rowOf, SAKA, turnTheMinute } from "../../support/src/scoutingScreen.harness";
 import { shortlisted } from "../../support/src/shortlist.harness";
-import { league } from "../../support/src/shell.harness";
+import { league, manager, openApp } from "../../support/src/shell.harness";
 
 /** Rice has played 540 minutes and has 42 points. */
 const WITH_FIGURES = { ...HELD, players: HELD.players!.map((player) => (player.code === RICE.code ? { ...player, seasonPoints: 42, figures: { ...NO_FIGURES, minutes: 540 } } : player)) };
@@ -273,5 +273,40 @@ describe("the tabs", () => {
     await userEvent.click(screen.getByRole("button", { name: scoutingTabWords.statRace }));
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Scouting");
+  });
+});
+
+describe("replacing a man, from the Squad tab's Replace him (S08.45)", () => {
+  const SQUAD = [
+    { playerCode: 11, playerName: "Collins" },
+    { playerCode: 12, playerName: "Keane" },
+  ];
+  const signing = { ...WITH_FIGURES, actions: new Map<number, CardAction>([[RICE.code, { kind: "pickUp", squad: SQUAD, full: true }]]) };
+  const openReplacing = (search: string) => openApp(`${SCOUTING_PATH}${search}`, manager, { scouting: signing });
+  const pickRice = async () => userEvent.click(await screen.findByRole("button", { name: selectPlayerLabel("Rice", "CDM") }));
+  const goes = () => screen.getByRole<HTMLSelectElement>("combobox", { name: whoGoesLabel });
+
+  it("opens on his position's free agents, and signs one with him going", async () => {
+    const app = openReplacing("?replacing=11&position=CDM");
+    await pickRice();
+    expect(lastAsk(app)[1]).toEqual({ availability: "freeAgents", position: "CDM", clubCode: null });
+    expect(goes().value).toBe("11");
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
+    expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledExactlyOnceWith(league.leagueId, RICE.code, 11);
+  });
+
+  it("lets the manager name another instead", async () => {
+    const app = openReplacing("?replacing=11&position=CDM");
+    await pickRice();
+    await userEvent.selectOptions(goes(), "Keane");
+    await userEvent.click(screen.getByRole("button", { name: pickUpWords }));
+    expect(app.scouting.waiverChanges.pickUp).toHaveBeenCalledExactlyOnceWith(league.leagueId, RICE.code, 12);
+  });
+
+  it("names nobody for a man not in the squad, and drops a position no league has", async () => {
+    const app = openReplacing("?replacing=99&position=XX");
+    await pickRice();
+    expect(lastAsk(app)[1].position).toBeNull();
+    expect(goes().value).toBe("");
   });
 });

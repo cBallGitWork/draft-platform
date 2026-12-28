@@ -88,6 +88,7 @@ export function SelectedPlayer({
   compareWith,
   showsStars,
   close,
+  dropping,
 }: {
   leagueId: Id<"leagues">;
   player: ListedPlayer;
@@ -106,6 +107,8 @@ export function SelectedPlayer({
   /** Whether the league shows role stars, and so his best role (gameMode.ts). */
   showsStars: boolean;
   close: () => void;
+  /** The manager's own man he is looking to replace, who goes unless he picks another (`S08.45`). */
+  dropping?: number;
 }) {
   const stars = seam.useStarsOf(leagueId, player.code);
   const minute = useMinute();
@@ -152,7 +155,7 @@ export function SelectedPlayer({
       <div className="flex flex-col gap-1 border-t border-panel-rule px-3 py-2 desk-controls-row">
         <YourClaim leagueId={leagueId} playerCode={player.code} seam={seam} />
         {comparing && <p className="text-soft">{pickSecondWords(player.name)}</p>}
-        <WaiverAction leagueId={leagueId} card={player} seam={seam} beside={others} bidSaid />
+        <WaiverAction leagueId={leagueId} card={player} seam={seam} beside={others} dropping={dropping} bidSaid />
       </div>
     </Panel>
   );

@@ -6,6 +6,7 @@ import { gameModeOf } from "../../../convex/rules/gameMode";
 import type { Position } from "../../../convex/positions/positionTables";
 import { screen, within } from "@testing-library/react";
 import type { Cell } from "../../../convex/lineup/pitch";
+import type { CardAction } from "../../../src/playerCard/seam";
 import type { TeamSquad } from "../../../src/myTeam/seam";
 import type { SquadMember } from "../../../src/myTeam/tactics/lineupEdits";
 import { MY_TEAM_SQUAD_PATH } from "../../../src/frame/menu";
@@ -18,7 +19,8 @@ import { MY_TEAM_NAME } from "./teams.harness";
 
 export type Row = TeamSquad["players"][number];
 
-export const openSquad = (myTeam: MyTeamData = {}, session = manager) => openApp(MY_TEAM_SQUAD_PATH, session, { myTeam });
+/** The Squad tab opened; `actions` is what the player card offers for a player, by his code. */
+export const openSquad = (myTeam: MyTeamData = {}, session = manager, actions?: ReadonlyMap<number, CardAction>) => openApp(MY_TEAM_SQUAD_PATH, session, { myTeam, playerCard: { actions } });
 
 /** The table's rows under its head, and a row's cells' words. */
 export const rows = () =>

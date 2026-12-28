@@ -10,7 +10,7 @@ import { TeamPage } from "./header/TeamHeader";
 import { positionMarksOf, type PositionMark } from "./tactics/positionMarks";
 import type { Tactics } from "./tactics/seam";
 import { MailWidget } from "./squad/MailWidget";
-import { SquadPlayerPanel } from "./squad/PlayerPanel";
+import { SquadPlayerPanel, type DropAction } from "./squad/PlayerPanel";
 import { squadOrder } from "./squad/squadOrder";
 import { RulesTable } from "./squad/RulesTable";
 import { ScheduleTable } from "./squad/ScheduleTable";
@@ -32,16 +32,16 @@ import {
  *  the eleven first in each, beside a right-hand column of widgets: his season panel once a row is
  *  tapped, Your XI, and Mail and news, which moves under the table while a panel is open.
  *  All of it under My team's header band (header/TeamHeader.tsx), as the Tactics tab is. */
-export function SquadPage({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
+export function SquadPage({ league, seam, dropAction }: { league: LeagueSummary; seam: MyTeamSeam; dropAction: DropAction }) {
   if (league.teamName === null) return <NoTeam title={SQUAD_TITLE} />;
   return (
     <TeamPage league={league} teamName={league.teamName} seam={seam}>
-      <SquadBody league={league} seam={seam} />
+      <SquadBody league={league} seam={seam} dropAction={dropAction} />
     </TeamPage>
   );
 }
 
-function SquadBody({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
+function SquadBody({ league, seam, dropAction }: { league: LeagueSummary; seam: MyTeamSeam; dropAction: DropAction }) {
   const squad = seam.useTeamSquad(league.leagueId);
   const tactics = seam.useTactics(league.leagueId, useMinute());
   const mail = seam.useLatestMail(league.leagueId);
@@ -72,7 +72,7 @@ function SquadBody({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }
         {picked !== null && mailWidget}
       </div>
       <div className="flex min-w-0 grow basis-widgets flex-col gap-2 lg:grow-0">
-        {picked !== null && <SquadPlayerPanel key={picked.code} leagueId={league.leagueId} player={picked} scoresRoles={squad.mode.scoresRoles} tactics={tactics} numbers={numbers} lastGameweek={lastGameweek} onClose={() => setSelected(null)} />}
+        {picked !== null && <SquadPlayerPanel key={picked.code} leagueId={league.leagueId} player={picked} scoresRoles={squad.mode.scoresRoles} tactics={tactics} numbers={numbers} lastGameweek={lastGameweek} dropAction={dropAction} onClose={() => setSelected(null)} />}
         <YourEleven tactics={tactics} players={new Map(squad.players.map((player) => [player.code, player]))} selected={picked?.code ?? null} />
         {picked === null && mailWidget}
       </div>
