@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { useId, useState } from "react";
+import { useId } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { playerCardPath } from "../playerCard/paths";
 import { useChange } from "../shared/useChange";
 import { useChoiceAmong } from "../shared/useChoiceAmong";
 import { noPointsWords } from "../shared/words";
 import { ClubShort } from "../ui/ClubName";
-import { Confirm } from "../ui/Confirm";
+import { ConfirmButton } from "../ui/ConfirmButton";
 import { PANEL_BODY, Panel, Problem } from "../ui/Panel";
 import { PanelFacts } from "../ui/PanelFacts";
 import { PointsFigure } from "../ui/PointsFigure";
@@ -34,7 +34,6 @@ export function PlayerPanel({
   const { busy, problem, run } = useChange();
   const others = squads.filter(({ teamId }) => teamId !== squad.teamId);
   const [teamId, choose] = useChoiceAmong(others.map((other) => other.teamId));
-  const [confirming, setConfirming] = useState(false);
   const selectId = useId();
   async function leave(change: () => ReturnType<SquadsSeam["release"]>) {
     if (await run(change)) onGone();
@@ -78,24 +77,20 @@ export function PlayerPanel({
             </span>
           </>
         )}
-        {confirming ? (
-          <Confirm
-            question={releaseWords.confirm(player.name, squad.teamName)}
-            yes={releaseWords.yes}
-            no={releaseWords.no}
-            busy={busy}
-            onYes={() => void leave(() => seam.release(leagueId, player.code))}
-            onNo={() => setConfirming(false)}
-          />
-        ) : (
-          <span className="mt-1 flex items-center gap-2">
-            <button type="button" disabled={busy} onClick={() => setConfirming(true)} className="danger-action lg:min-h-row lg:px-3">
-              {releaseWords.button}
-            </button>
-            {/* One who has left the league goes to nobody. */}
-            {!player.gone && <span className="text-soft">{releaseWords.then}</span>}
-          </span>
-        )}
+        <ConfirmButton
+          label={releaseWords.button}
+          asked={{ question: releaseWords.confirm(player.name, squad.teamName), yes: releaseWords.yes, no: releaseWords.no }}
+          disabled={busy}
+          onYes={() => void leave(() => seam.release(leagueId, player.code))}
+          className="danger-action lg:min-h-row lg:px-3"
+          around={(button) => (
+            <span className="mt-1 flex items-center gap-2">
+              {button}
+              {/* One who has left the league goes to nobody. */}
+              {!player.gone && <span className="text-soft">{releaseWords.then}</span>}
+            </span>
+          )}
+        />
       </div>
     </Panel>
   );
