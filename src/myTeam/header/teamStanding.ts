@@ -30,6 +30,8 @@ export type Standing = {
   lastPoints: { gameweek: number; points: number; provisional: boolean } | null;
   /** Its latest results, oldest first, as League home counts them (standings.ts's formOf). */
   form: Result[];
+  /** Whether the last of its form may still move, its gameweek not final: the chips outline it. */
+  formLive: boolean;
 };
 
 /** The team's games in the league's head-to-head schedule, in gameweek order, each with its score
@@ -91,5 +93,6 @@ export function standingOf(table: LeagueTable, teamName: string): Standing | nul
       scheduleOf(table),
       new Map(table.results.map(({ gameweek, teams }) => [gameweek, new Map(teams.map((side) => [side.teamName, side.points]))])),
     ).get(teamName)!,
+    formLive: scored.at(-1)?.score.provisional ?? false,
   };
 }
