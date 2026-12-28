@@ -244,8 +244,8 @@ describe("a manager in a league", () => {
 
   it("S01.1: says whoever sets up a league with no commissioner runs it, never that he is the admin", () => {
     expect(rolesWords(["setting-up"])).not.toBe(adminWords);
-    expect(rolesWords(["setting-up"])).toBe("Running it until the draft");
-    expect(rolesWords(["manager", "setting-up"])).toBe("Manager and running it until the draft");
+    expect(rolesWords(["setting-up"])).toBe("In charge until the draft");
+    expect(rolesWords(["manager", "setting-up"])).toBe("Manager and in charge until the draft");
   });
 
   it("heads each column of their leagues with its short word, named by its long one", async () => {
