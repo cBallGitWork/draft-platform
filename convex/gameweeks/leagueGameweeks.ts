@@ -25,7 +25,7 @@ import {
 // gameweek still to come can't be unticked, so the league always has one left to play (S13.12); a
 // ticked gameweek with no deadline yet hasn't begun, so it counts. FPL's deadline plays no part
 // (deadline.ts's `leagueDeadline` says why). Unticking the league's scoring start moves it to the
-// next ticked gameweek (scoringStart.ts).
+// next ticked gameweek (scoringStart.ts), and is refused when none comes after it (#4115).
 
 /** Why a change to the league's gameweeks was refused, as the commissioner is told it. */
 export const gameweekRefusals = {
@@ -34,6 +34,8 @@ export const gameweekRefusals = {
   noDeadline: (gameweek: number) => noKickoffRefusal(gameweek, "when its deadline falls or whether it has begun"),
   lastToCome: (gameweek: number) =>
     `Gameweek ${gameweek} is the last one the league has still to play, so it can't be unticked: the league would have no gameweeks left.`,
+  startWithNoneAfter: (gameweek: number) =>
+    `Scoring starts in gameweek ${gameweek} and the league plays no gameweek after it, so it can't be unticked: the league would never score. Move the start back first.`,
 } as const;
 
 const leagueGameweek = v.object({
@@ -78,6 +80,7 @@ export const setUsed = mutation({
     const anotherToCome = usedGameweeksOf(league, count).some((each) => each !== gameweek && !isLocked(deadlineIn(each), now));
     if (!used && !anotherToCome) refuse(gameweekRefusals.lastToCome(gameweek));
     const scoringStart = used ? league.scoringStart : startAfterUntick(league, gameweek, count);
+    if (scoringStart === null) refuse(gameweekRefusals.startWithNoneAfter(gameweek));
     await ctx.db.patch("leagues", leagueId, { unusedGameweeks: unusedAfter(league, gameweek, used), scoringStart });
     const moved = scoringStart === league.scoringStart ? {} : { startMovedTo: scoringStart };
     await recordEvent(ctx, leagueId, email, { kind: "gameweekUsed", gameweek, used, ...moved });

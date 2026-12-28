@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
+import { gameweekRefusals } from "../../../convex/gameweeks/leagueGameweeks";
 import { scoringStartRefusals, startAfterDraft } from "../../../convex/gameweeks/scoringStart";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
@@ -138,6 +139,29 @@ describe("the commissioner sets it", () => {
     await setStart(5);
     await setUsed(t, leagueId, 5, false);
     expect(await scoringStart()).toBe(7);
+  });
+
+  // #4115: with no ticked gameweek after the start, unticking it would leave a league that never scores.
+  test("S04.12: unticking it with no ticked gameweek after it is refused, and nothing is saved", async () => {
+    await setStart(PL_GAMEWEEKS);
+    await expectRefused(setUsed(t, leagueId, PL_GAMEWEEKS, false), gameweekRefusals.startWithNoneAfter(PL_GAMEWEEKS));
+    const row = (await leagueRow(t, leagueId))!;
+    expect(row.scoringStart).toBe(PL_GAMEWEEKS);
+    expect(row.unusedGameweeks ?? []).not.toContain(PL_GAMEWEEKS);
+  });
+
+  test("S04.12: unticking it with the gameweeks after it already unticked is refused too", async () => {
+    await setStart(PL_GAMEWEEKS - 2);
+    await setUsed(t, leagueId, PL_GAMEWEEKS - 1, false);
+    await setUsed(t, leagueId, PL_GAMEWEEKS, false);
+    await expectRefused(setUsed(t, leagueId, PL_GAMEWEEKS - 2, false), gameweekRefusals.startWithNoneAfter(PL_GAMEWEEKS - 2));
+    expect(await scoringStart()).toBe(PL_GAMEWEEKS - 2);
+  });
+
+  test("S04.12: unticking it in the gameweek before the last still moves it on to the last", async () => {
+    await setStart(PL_GAMEWEEKS - 1);
+    await setUsed(t, leagueId, PL_GAMEWEEKS - 1, false);
+    expect(await scoringStart()).toBe(PL_GAMEWEEKS);
   });
 
   test("unticking another gameweek leaves it", async () => {
