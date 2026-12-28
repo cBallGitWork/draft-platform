@@ -13,6 +13,9 @@ export const WEEK_MS = 7 * DAY_MS;
 /** A match's first half ends at 45 minutes and its second at 90, each before its stoppage time. */
 export const HALF_MINUTES = 45;
 export const FULL_MINUTES = 90;
+/** Which half a minute is in, read before its added time: 45+2' is the first half's, 47' the second's,
+ *  so a clock of minute plus added minute alone can't tell them apart. */
+export const halfOf = (minute: number): 1 | 2 => (minute > HALF_MINUTES ? 2 : 1);
 
 /** The start of the minute `at` falls in: what a screen judges the clock by (src/shared/useMinute.ts). */
 export const startOfMinute = (at: number): number => at - (at % MINUTE_MS);
