@@ -3,7 +3,7 @@ import type { StoredStep } from "./vidiprinter";
 import type { SideMatchOutcome } from "../admin/sideRuns";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { ALL_CELLS, type Cell } from "../lineup/pitch";
-import { CLASSIC_SCORING } from "../scoring/classicScoring";
+import { cardSet } from "../playerCard/cardPoints";
 import { rulePointsIn, scoredRecord } from "../scoring/scoring";
 import { ANY_BACK_LINE, rulesAt, withBackLine, type TeamScoring } from "../scoring/teamScoring";
 import { inTenths, statIn, type MatchStats } from "../scoring/values";
@@ -116,7 +116,7 @@ export function thresholdSteps(before: MatchStats, after: MatchStats, set: Scori
 function stepsUnderEither(before: MatchStats, after: MatchStats, set: ScoringSet): ThresholdStep[] {
   const steps = thresholdSteps(before, after, set);
   const stepped = new Set(steps.map(({ stat }) => stat));
-  return [...steps, ...thresholdSteps(before, after, CLASSIC_SCORING).filter(({ stat }) => !stepped.has(stat))];
+  return [...steps, ...thresholdSteps(before, after, cardSet(set, true)).filter(({ stat }) => !stepped.has(stat))];
 }
 
 /** Every stat some role in the set scores, on either side, and every stat some team instruction

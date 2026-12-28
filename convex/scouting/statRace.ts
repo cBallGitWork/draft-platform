@@ -3,8 +3,8 @@ import { query } from "../_generated/server";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
 import { FIRST_GAMEWEEK } from "../gameweeks/usedGameweeks";
 import { isClassic } from "../rules/gameMode";
+import { cardSet } from "../playerCard/cardPoints";
 import { latestRules } from "../rules/rulesHistory";
-import { CLASSIC_SCORING } from "../scoring/classicScoring";
 import { withOwnStats } from "../scoring/ownStats";
 import { CATALOGUE_STATS } from "../scoring/statCatalogue";
 import { scoredStats } from "../scoring/scoringSet";
@@ -17,8 +17,8 @@ import type { Stats } from "../stats/statTotals";
 import { teamTotals } from "../stats/teamSeasonTotals";
 
 // Scouting's stat race (#800, spec/19 The stat race): each of the league's teams with its season
-// total in every stat of the catalogue and of its set's own stats, and the scoring categories the screen races them in,
-// counting only its starters and the bench players who came on (teamSeasonStats.ts), ranked by
+// total in every stat of the catalogue and of its set's own stats, and the scoring categories the
+// screen races them in, counting only its starters and the bench players who came on (teamSeasonStats.ts), ranked by
 // the stat the manager picks. Raw stats, not points. Totals are
 // added once a gameweek is final, so the gameweek in play joins them about an hour after its last
 // match, when that match locks (spec/07).
@@ -60,7 +60,7 @@ export const teams = query({
   returns: statRace,
   handler: async (ctx, { leagueId, stat, descending }) => {
     const { league } = await memberOf(ctx, leagueId);
-    const set = isClassic(await latestRules(ctx, leagueId)) ? CLASSIC_SCORING : await latestSiteScoring(ctx);
+    const set = cardSet(await latestSiteScoring(ctx), isClassic(await latestRules(ctx, leagueId)));
     const ownStats = (set.ownStats ?? []).map(({ stat, name, shortCode }) => ({ stat, name, shortCode }));
     checkShownStat(stat, ownStats);
     const totals = await teamTotals(ctx, leagueId);
