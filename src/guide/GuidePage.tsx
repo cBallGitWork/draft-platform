@@ -265,7 +265,7 @@ function LinkedText({ text, leagueId }: { text: string; leagueId: string | null 
     if (pathOf === undefined) return `[${part}]`;
     if (leagueId === null) return part;
     return (
-      <Link key={index} to={pathOf(leagueId)}>
+      <Link key={index} {...pathOf(leagueId)}>
         {part}
       </Link>
     );
