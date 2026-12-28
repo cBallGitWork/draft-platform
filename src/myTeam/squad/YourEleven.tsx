@@ -146,7 +146,8 @@ function ElevenBench({ tactics, players }: { tactics: OpenTactics; players: Read
               </span>
               <StatusChip flag={players.get(code)} className={ELEVEN_MARK} />
             </span>
-            <span aria-hidden="true" className="block text-small wrap-break-word font-semibold">
+            {/* A long name is cut short with an ellipsis, so every bench cell stands the same height (the approved picture's "Hender…"). */}
+            <span aria-hidden="true" className="block truncate text-small font-semibold">
               {plates[index]}
             </span>
             <span aria-hidden="true" className="block font-bold text-figure">
