@@ -24,9 +24,9 @@ import {
 // until the end of a gameweek, from the next not begun, or until the manager switches it off
 // ("like CM's holiday"); on, it switches it off.
 
-/** The reading's value: a button opening the panel, which hangs from the
- *  band (TeamHeader.tsx) at the page's edge, as the picture draws it; narrower than the desk,
- *  from the band's left edge and no wider than it, so none of it is off the screen. Its drop-down lists the gameweeks the league
+/** The reading's value: a button opening the panel, which hangs from the band (TeamHeader.tsx): on
+ *  the desk from its right edge, as the picture draws it, and narrower from its left edge, no wider
+ *  than the band, so none of it is off the screen. Its drop-down lists the gameweeks the league
  *  plays, from the next not begun to its last (`endGameweeks`), so a league that ends early offers
  *  none after it (spec/13, Gameweeks); with none left, no end can be named. */
 export function AutoTeamSwitch({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {

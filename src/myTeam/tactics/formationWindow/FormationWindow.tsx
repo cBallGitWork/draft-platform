@@ -125,6 +125,8 @@ export function FormationWindow({
   const plan = group === "presets" ? plans.find(({ name }) => name === picked) : undefined;
   const loaded = plan === undefined ? null : loadedPlan(draft, plan, presets, rules, ratingsOf);
   const shape = typeof group === "number" ? (presets.find(({ name }) => name === picked) ?? null) : null;
+  /** The lineup Use this leaves on the formation picked. */
+  const after = shape === null ? null : lineupIn(shape);
   /** What the team would play on in `cells`, as Use this leaves it (spec/05; #990). */
   const playedOn = (cells: Shape["cells"], pair: InstructionPair = inForce) => {
     const kept = keptOrSwitched(pair, cells, presets, instructions).pair;
@@ -203,15 +205,15 @@ export function FormationWindow({
           )}
         </div>
         <div className="flex min-w-0 flex-col">
-          {shape !== null && (
+          {shape !== null && after !== null && (
             <FormationPreview
               shape={shape}
               draft={draft}
               rules={rules}
               ratingsOf={ratingsOf}
-              after={lineupIn(shape)}
+              after={after}
               description={describe.preset(shape.name)}
-              instructions={playedOn(shape.cells, lineupIn(shape).instructions)}
+              instructions={playedOn(shape.cells, after.instructions)}
               backLine={backLineOf(shape.cells, presets)}
             />
           )}

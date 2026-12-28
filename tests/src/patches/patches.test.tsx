@@ -2,6 +2,7 @@
 // from a patch's announcement until it takes effect, which each manager can dismiss and which links
 // to the patch notes; and the notes, every version's changes, for anyone signed in.
 
+import * as Sentry from "@sentry/react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -55,13 +56,17 @@ describe("the banner", () => {
     expect(await banner()).toBeTruthy();
   });
 
-  it("leaves the page up, without the banner, where its read fails, and the failure is logged", async () => {
+  it("S14.44: leaves the page up, without the banner, where its read fails, and the failure is reported", async () => {
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-    const failing = { ...fakePatches(), useBanner: () => { throw new Error("Server Error"); } };
+    const captureException = vi.fn();
+    Sentry.getCurrentScope().setClient({ captureException } as unknown as Sentry.BrowserClient);
+    const failure = new Error("Server Error");
+    const failing = { ...fakePatches(), useBanner: () => { throw failure; } };
     render(<><PatchBanner seam={failing} /><p>The page</p></>);
     expect(screen.getByText("The page")).toBeTruthy();
     expect(screen.queryByRole("button", { name: dismissWords })).toBeNull();
-    expect(logged).toHaveBeenCalled();
+    expect(captureException.mock.calls.map(([reported]) => reported)).toEqual([failure]);
+    Sentry.getCurrentScope().setClient(undefined);
     logged.mockRestore();
   });
 
