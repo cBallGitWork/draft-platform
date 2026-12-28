@@ -108,7 +108,7 @@ export type ListedRow = Infer<typeof listedPlayer>;
 export type ListedPlayer = WithFirstRun<ListedRow>;
 
 /** One of the site set's own stats (spec/14, Own stats), as the stat box offers it. */
-const offeredOwnStat = v.object({ stat: v.string(), name: v.string(), shortCode: v.string() });
+export const offeredOwnStat = v.object({ stat: v.string(), name: v.string(), shortCode: v.string() });
 
 const playersList = v.object({
   /** Every club now, by name, for the club filter. */

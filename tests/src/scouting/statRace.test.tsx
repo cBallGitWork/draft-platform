@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { categoryName, categoryShortCode } from "../../../convex/scoring/categories";
+import { CLASSIC_SCORING, MIDFIELD_STAT } from "../../../convex/scoring/classicScoring";
 import { countsWhatCountedWords, rankByLabel, rankWords, raceLoadingWords, scoutingTabWords, sinceWords, STAT_RACE_TITLE } from "../../../src/scouting/words";
 import { sortLabelOf } from "../../support/src/columnHeads";
 import type { ScoutingData } from "../../support/src/scouting.harness";
@@ -18,6 +19,7 @@ const team = (name: string, stats: Record<string, number>) => ({ teamId: `team-$
 // The manager's own team is league.teamName ("Team 1").
 const RACE: NonNullable<ScoutingData["race"]> = {
   categories: ["goals_scored", "clean_sheets", "red_cards"],
+  ownStats: [],
   since: null,
   teams: [team(league.teamName!, { goals_scored: 3, clean_sheets: 7 }), team("Kroos Control", { goals_scored: 5, clean_sheets: 2 }), team("Rovers XI", { goals_scored: 3 })],
 };
@@ -45,6 +47,16 @@ it("the Stat race tab ranks every team by goals at first, raw counts in every ca
   expect(cellsOf(league.teamName!)).toEqual(["2", "3", "7", "0"]);
   expect(within(racePanel()).getByText(countsWhatCountedWords)).toBeTruthy();
   expect(app.scouting.useStatRace.mock.lastCall!.slice(0, 2)).toEqual([league.leagueId, "goals_scored"]);
+});
+
+it("a classic league's midfield stat is named in Rank by, its column's head and the team's panel (S22.14)", async () => {
+  const midfield = CLASSIC_SCORING.ownStats!.find(({ stat }) => stat === MIDFIELD_STAT)!;
+  await openRace({ ...RACE, categories: [...RACE.categories, midfield.stat], ownStats: [midfield] });
+
+  expect(within(racePanel()).getByRole("option", { name: midfield.name })).toBeTruthy();
+  expect(within(racePanel()).getByRole("button", { name: sortLabelOf({ short: midfield.shortCode, long: midfield.name }) })).toBeTruthy();
+  const mine = screen.getByRole("region", { name: league.teamName! });
+  expect(within(mine).getAllByRole("row").at(-1)!.textContent).toBe(`${midfield.name}0${rankWords(1, 3)}`);
 });
 
 it("Rank by, or a category's head, ranks the teams by that category", async () => {
