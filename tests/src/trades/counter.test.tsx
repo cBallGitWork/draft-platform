@@ -94,6 +94,7 @@ describe("a counter", () => {
     const pick = (round: number, teamId: typeof MY_TEAM, teamName: string, held = false) => ({ round, teamId, teamName, held: held ? ("commissioner" as const) : null });
     const beforeDraft = (held = false) => ({
       ...quietTrades,
+      shut: "beforeDraft" as const,
       teams: [
         { ...mine, picks: [pick(1, MY_TEAM, "Team 1"), pick(3, MY_TEAM, "Team 1", held)] },
         { ...theirs, picks: [pick(1, THEIR_TEAM, "Team 2"), pick(2, THEIR_TEAM, "Team 2")] },
@@ -127,16 +128,14 @@ describe("a counter", () => {
       expect(app.trades.offer).not.toHaveBeenCalled();
     });
 
-    it("can be countered with players only", async () => {
+    it("S08.7: can't be countered with players only before the draft (#4208)", async () => {
       const app = openCounter({ view: beforeDraft() });
       await userEvent.click(await box("Team 2", PALMER.name));
       expect((await pickBox("Team 1", 3)).checked).toBe(false);
-      await userEvent.click(screen.getByRole("button", { name: sendCounterWords }));
-      expect(app.trades.counter).toHaveBeenCalledWith(league.leagueId, "offer-1", {
-        gives: [],
-        gets: [PALMER.code],
-        note: null,
-      });
+      const send = screen.getByRole<HTMLButtonElement>("button", { name: sendCounterWords });
+      expect(send.disabled).toBe(true);
+      await userEvent.click(send);
+      expect(app.trades.counter).not.toHaveBeenCalled();
     });
 
     it("starts without a pick held in another trade under review", async () => {
