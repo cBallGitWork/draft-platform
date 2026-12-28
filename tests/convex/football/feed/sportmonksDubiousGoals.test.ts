@@ -31,6 +31,15 @@ test("S24.19: the lines kept are those within 2 minutes of the goal, and from 5 
   expect(saidAroundGoals({ events: [event(1, SM_EVENT_TYPE.goal, 34, SCORER, { relatedPlayerId: SUB })], comments })).toEqual([]);
 });
 
+test("S24.19: the lines kept are the goal's own half's: 45+1' and 47' share a clock (#4159)", () => {
+  const said = (minute: number, extraMinute: number | null, order: number): SportmonksComment => ({ id: order, comment: "", minute, extraMinute, isGoal: false, order });
+  const comments = [said(45, 1, 0), said(45, 3, 1), said(46, null, 2), said(47, null, 3)];
+  const keptFor = (minute: number, extraMinute: number | null) =>
+    saidAroundGoals({ events: [event(1, SM_EVENT_TYPE.goal, minute, SCORER, { extraMinute })], comments })[0]!.lines.map((line) => [line.minute, line.extraMinute]);
+  expect(keptFor(45, 2)).toEqual([[45, 1], [45, 3]]);
+  expect(keptFor(47, null)).toEqual([[46, null], [47, null]]);
+});
+
 test("S24.18: the rules' pick confirmed keeps the rules' reason; any other is the admin's own", () => {
   const pick = { assisterId: FOULED, rule: "rebound" } as const;
   expect(answered(1, FOULED, pick)).toEqual({ eventId: 1, assisterId: FOULED, rule: "rebound", settled: true });

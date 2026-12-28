@@ -4,6 +4,7 @@
 
 import { v, type Infer } from "convex/values";
 import { saidLine } from "../../schema";
+import { halfOf } from "../../shared/time";
 import { ASSIST_RULE } from "./sportmonksAssistRule";
 import { scoringSides } from "./sportmonksAssistReader";
 import { isBlankGoal, type RuledAssist } from "./sportmonksAssists";
@@ -30,7 +31,8 @@ export function saidAroundGoals({ events, comments }: Pick<SportmonksMatch, "eve
     const from = clockOf(goal) - (goal.typeId === SM_EVENT_TYPE.penaltyGoal ? SAID_BEFORE_PENALTY_MINUTES : SAID_MINUTES);
     const to = clockOf(goal) + SAID_MINUTES;
     const lines = inOrder.flatMap(({ minute, extraMinute, comment, isGoal }) => {
-      if (minute === null) return [];
+      // Only the goal's own half: 45+2' and 47' share a clock.
+      if (minute === null || halfOf(minute) !== halfOf(goal.minute ?? 0)) return [];
       const clock = clockOf({ minute, extraMinute });
       return clock < from || clock > to ? [] : [{ minute, extraMinute, text: comment, isGoal }];
     });
