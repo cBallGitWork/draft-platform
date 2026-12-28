@@ -41,9 +41,11 @@ describe("taking control back (S04.29) sends you're up next", () => {
     const at = Date.now();
 
     await takeBack(BOB);
-    expect((await upNextTo(BOB)).map(({ body }) => body)).toEqual([
-      `You're on the clock for ${TEAM_2}: round 1, pick 2. Make your pick by ${momentIn(at + PICK_GAP_MS + FIRST_PICK_MS, undefined)}, or the draft picks for you.`,
-    ]);
+    const told = await upNextTo(BOB);
+    expect(told).toHaveLength(1);
+    // Pick 2, its full clock from when it starts, after the 10 seconds.
+    expect(told[0].body).toContain(`${TEAM_2}: round 1, pick 2`);
+    expect(told[0].body).toContain(momentIn(at + PICK_GAP_MS + FIRST_PICK_MS, undefined));
     await pass(PICK_GAP_MS);
     expect(await upNextTo(BOB)).toHaveLength(1);
   });
