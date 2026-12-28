@@ -3,6 +3,7 @@ import type { StoredStep } from "./vidiprinter";
 import type { SideMatchOutcome } from "../admin/sideRuns";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { ALL_CELLS, type Cell } from "../lineup/pitch";
+import { cardSet } from "../playerCard/cardPoints";
 import { rulePointsIn, scoredRecord } from "../scoring/scoring";
 import { ANY_BACK_LINE, rulesAt, withBackLine, type TeamScoring } from "../scoring/teamScoring";
 import { inTenths, statIn, type MatchStats } from "../scoring/values";
@@ -24,7 +25,8 @@ import { EVENT_STATS, isWhole, MINUTES_STAT, type PlayerMatchRecord } from "../s
 // taken away by the goal that ends it; and goals conceded. A goal, an assist, a card or an own goal
 // has its own line, priced there (EVENT_STATS), so never a step. Which slot he stands in, and so
 // what the step is worth, is each matchup's to work out on read (matchup/vidiprinter.ts), under
-// the site's set in force that gameweek, so the step is stored for every man, owned or not; and so
+// the site's set in force that gameweek, or classic's own in a classic league (spec/22 `S22.13`),
+// so the step is stored under both, for every man, owned or not; and so
 // is every move of a stat some role or team instruction in that set adjusts, as whether his role
 // or his team's instructions move it is the matchup's to work out too (#868, #990). A read at full time stores none: its records are the sync's
 // (matchStats.ts), and the live reads have shown the match by then.
@@ -107,6 +109,16 @@ export function thresholdSteps(before: MatchStats, after: MatchStats, set: Scori
   return steps;
 }
 
+/** The steps under the site's `set` and under classic's own (spec/22 `S22.13`, `S22.14`), each stat
+ *  once: a classic league prices its steps by classic's set, whose midfield and defender stats,
+ *  and the saves it scores by twos, the site's set may never step (#4161). A step no league's set
+ *  prices is worth 0 there, so it has no line. */
+function stepsUnderEither(before: MatchStats, after: MatchStats, set: ScoringSet): ThresholdStep[] {
+  const steps = thresholdSteps(before, after, set);
+  const stepped = new Set(steps.map(({ stat }) => stat));
+  return [...steps, ...thresholdSteps(before, after, cardSet(set, true)).filter(({ stat }) => !stepped.has(stat))];
+}
+
 /** Every stat some role in the set scores, on either side, and every stat some team instruction
  *  scores (#990: an instruction's move gets its live line as a role's does). */
 function adjustedStats(set: ScoringSet): Set<string> {
@@ -152,7 +164,7 @@ export async function storeThresholdSteps(
     steps = records
       .filter((record) => isWhole(record))
       .flatMap((record) =>
-        thresholdSteps(held.get(record.playerCode)?.stats ?? {}, record.stats, set).map((step) => ({
+        stepsUnderEither(held.get(record.playerCode)?.stats ?? {}, record.stats, set).map((step) => ({
           playerCode: record.playerCode,
           ...step,
           minutes: statIn(record.stats, MINUTES_STAT),

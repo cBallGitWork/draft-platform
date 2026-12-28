@@ -63,6 +63,7 @@ export function StatRaceTab({
           <>
             <RankBy
               categories={race.categories}
+              ownStats={race.ownStats}
               stat={stat}
               rankBy={setStat}
               since={race.since}
@@ -88,11 +89,13 @@ export function StatRaceTab({
 /** Rank by, the line on what counts, and where a mid-season league's totals start. */
 function RankBy({
   categories,
+  ownStats,
   stat,
   rankBy,
   since,
 }: {
   categories: readonly string[];
+  ownStats: StatRace["ownStats"];
   stat: string;
   rankBy: (stat: string) => void;
   since: number | null;
@@ -108,7 +111,7 @@ function RankBy({
         >
           {categories.map((category) => (
             <option key={category} value={category}>
-              {categoryName(category)}
+              {categoryName(category, ownStats)}
             </option>
           ))}
         </select>
@@ -143,7 +146,10 @@ function RaceTable({
   const heads = Object.fromEntries(
     race.categories.map((category) => [
       category,
-      { short: categoryShortCode(category), long: categoryName(category) },
+      {
+        short: categoryShortCode(category, race.ownStats),
+        long: categoryName(category, race.ownStats),
+      },
     ]),
   );
   const totals = race.teams.map((team) => team.stat);
@@ -227,7 +233,7 @@ function TeamPanel({ team, race }: { team: RacingTeam; race: StatRace }) {
                   scope="row"
                   className={`${categoryCells("category")} font-normal`}
                 >
-                  {categoryName(category)}
+                  {categoryName(category, race.ownStats)}
                 </th>
                 <td
                   className={`${categoryCells("total")} font-bold text-figure`}

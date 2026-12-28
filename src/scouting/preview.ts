@@ -237,6 +237,7 @@ const raceTotals = (teamIndex: number): Stats =>
   Object.fromEntries(RACE_CATEGORIES.map((stat, index) => [stat, (teamIndex * 7 + index * 5) % 23]));
 const previewRace = (stat: string): StatRace => ({
   categories: RACE_CATEGORIES,
+  ownStats: [],
   since: null,
   teams: raceOrder(
     previewTeamNames.map((name, index) => {
