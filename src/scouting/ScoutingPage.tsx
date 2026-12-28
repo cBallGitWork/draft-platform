@@ -13,6 +13,7 @@ import { seasonLineWords } from "../shared/when/words";
 import { Pager } from "../ui/Pager";
 import { ComparePanel } from "./ComparePanel";
 import { Filters } from "./Filters";
+import type { ReplacingSearch } from "./paths";
 import { PlayersTable, type ListSort, type ListSortColumn } from "./PlayersTable";
 import { SelectedPlayer } from "./SelectedPlayer";
 import type { BesideList, ListedPlayer, Period, PlayersFilters, PlayersList, ScoutingSeam } from "./seam";
@@ -61,7 +62,7 @@ function liveSelected(selected: ListedPlayer | null, list: PlayersList | undefin
 
 /** Scouting (spec/19), for anyone in the league, under Players and Leaders tabs on its title
  *  plate (the approved picture): the players, or every team's season totals in the stat race. */
-export function ScoutingPage({ league, seam }: { league: LeagueSummary; seam: ScoutingSeam }) {
+export function ScoutingPage({ league, seam, replacing = {} }: { league: LeagueSummary; seam: ScoutingSeam; replacing?: ReplacingSearch }) {
   const [tab, choose] = useState<ScoutingTab>("players");
   const beside = seam.useBesideList(league.leagueId, useMinute());
   // The scout's report opened from the Scouts panel, on either tab, read at the top of the Players
@@ -79,7 +80,7 @@ export function ScoutingPage({ league, seam }: { league: LeagueSummary; seam: Sc
   );
   return (
     <PageSection title={SCOUTING_TITLE} aside={aside} className={PAGE_STACK}>
-      {tab === "players" ? <PlayersTab league={league} seam={seam} beside={beside} reading={reading} read={setReading} /> : <StatRaceTab league={league} seam={seam} read={readFromLeaders} />}
+      {tab === "players" ? <PlayersTab league={league} seam={seam} replacing={replacing} beside={beside} reading={reading} read={setReading} /> : <StatRaceTab league={league} seam={seam} read={readFromLeaders} />}
     </PageSection>
   );
 }
@@ -94,18 +95,22 @@ export function ScoutingPage({ league, seam }: { league: LeagueSummary; seam: Sc
 function PlayersTab({
   league,
   seam,
+  replacing,
   beside,
   reading,
   read,
 }: {
   league: LeagueSummary;
   seam: ScoutingSeam;
+  /** The manager's own man he came to replace, and the position the list opens on for it (`S08.45`). */
+  replacing: ReplacingSearch;
   beside: BesideList;
   reading: TeamReport | null;
   /** Opens a scout's report in place of the selected player's panel, or closes it (null). */
   read: (report: TeamReport | null) => void;
 }) {
-  const [filters, setFilters] = useState(OPENING_FILTERS);
+  const [opening] = useState<PlayersFilters>({ ...OPENING_FILTERS, position: replacing.position ?? null });
+  const [filters, setFilters] = useState(opening);
   const { sort, sortBy, stat, show } = useListSort<ListSortColumn>(OPENING_SORT, FIRST_DESCENDING);
   const [name, find] = useState("");
   // While a changed club, stat or period loads, the last list stays up, so the club filter keeps its clubs.
@@ -119,7 +124,7 @@ function PlayersTab({
   const [opened, setOpened] = useState(false);
   if (!opened && list !== undefined) {
     setOpened(true);
-    if (filters === OPENING_FILTERS && list.players.length === 0) setFilters({ ...OPENING_FILTERS, availability: "onWaivers" });
+    if (filters === opening && list.players.length === 0) setFilters({ ...opening, availability: "onWaivers" });
   }
   const shortlist = seam.useShortlist(league.leagueId);
   const waivers = seam.useWaivers(league.leagueId);
@@ -221,6 +226,7 @@ function PlayersTab({
             stat={stat}
             shortlisted={shortlisted.has(shownSelected.code)}
             comparing={comparing}
+            dropping={replacing.replacing}
             seam={seam}
             compare={() => setCompare(comparing ? NO_COMPARE : { kind: "pickingSecond" })}
             compareWith={(yours) => compareTwo(shownSelected.code, yours, true)}

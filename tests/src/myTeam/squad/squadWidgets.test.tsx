@@ -5,8 +5,9 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { MAIL_PATH, MY_TEAM_PATH } from "../../../../src/frame/menu";
+import { MAIL_PATH, MY_TEAM_PATH, SCOUTING_PATH } from "../../../../src/frame/menu";
 import { MAIL_TITLE, unreadCount } from "../../../../src/mail/words";
+import { confirmDropWords, dropWords, keepWords } from "../../../../src/playerCard/words";
 import { playerCardPath } from "../../../../src/playerCard/paths";
 import {
   allMailWords,
@@ -21,6 +22,7 @@ import {
   openPanelLabel,
   panelRows,
   playerCardWords,
+  replaceWords,
   scheduleTableLabel,
   setLineupWords,
   setRoleWords,
@@ -189,6 +191,29 @@ describe("his season panel", () => {
     expect(app.path()).toBe(MY_TEAM_PATH);
     expect(app.search()).toBe(`?player=${SAKA.code}`);
     expect(await screen.findByRole("button", { name: closeTacticsPanelLabel("Saka") })).toBeTruthy();
+  });
+
+  it("S08.45 drops him from his panel, asked once more first", async () => {
+    const app = openSquad({ squad: squadOf(players), tactics: lineup }, undefined, new Map([[SAKA.code, { kind: "drop" }]]));
+    await screen.findByRole("table");
+    await openPanel("Saka");
+    const panel = within(panelOf("Saka"));
+    await userEvent.click(panel.getByRole("button", { name: dropWords }));
+    expect(panel.getByText(confirmDropWords("Saka"))).toBeTruthy();
+    expect(app.playerCard.waiverChanges.drop).not.toHaveBeenCalled();
+    await userEvent.click(panel.getByRole("button", { name: keepWords }));
+    await userEvent.click(panel.getByRole("button", { name: dropWords }));
+    await userEvent.click(panel.getByRole("button", { name: dropWords }));
+    expect(app.playerCard.waiverChanges.drop).toHaveBeenCalledExactlyOnceWith(league.leagueId, SAKA.code);
+  });
+
+  it("S08.45 opens Scouting on his position from Replace him", async () => {
+    const app = openSquad({ squad: squadOf(players), tactics: lineup });
+    await screen.findByRole("table");
+    await openPanel("Saka");
+    await userEvent.click(within(panelOf("Saka")).getByRole("link", { name: replaceWords }));
+    expect(app.path()).toBe(SCOUTING_PATH);
+    expect(app.search()).toBe(`?replacing=${SAKA.code}&position=W`);
   });
 
   it("moves Mail and news under the table while it is open", async () => {

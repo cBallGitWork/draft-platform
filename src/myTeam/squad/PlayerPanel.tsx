@@ -21,6 +21,7 @@ import { SquadNumberBox } from "./SquadNumberBox";
 import { PositionChipRow } from "../../ui/PositionChip";
 import { Figure, NextMatches, StatusLine } from "../SquadCells";
 import type { Row } from "./SquadTable";
+import { replaceLink } from "../../scouting/paths";
 import {
   benchedInWords,
   bestRoleNotRatedLabel,
@@ -32,6 +33,7 @@ import {
   panelPlateWords,
   panelRows,
   playerCardWords,
+  replaceWords,
   seasonNoteWords,
   seasonWords,
   setRoleWords,
@@ -49,6 +51,10 @@ import {
 /** A placeholder in a panel row: the size of a short box. */
 const ROW_PLACEHOLDER = "h-5 w-24";
 
+/** His Drop, asked once more, with `beside` it on its row: the player card's own, which the route
+ *  hands the tab (`S08.45`). */
+export type DropAction = (player: Pick<Row, "code" | "name">, beside: ReactNode) => ReactNode;
+
 export function SquadPlayerPanel({
   leagueId,
   player,
@@ -56,6 +62,7 @@ export function SquadPlayerPanel({
   tactics,
   numbers,
   lastGameweek,
+  dropAction,
   onClose,
 }: {
   leagueId: Id<"leagues">;
@@ -65,6 +72,7 @@ export function SquadPlayerPanel({
   tactics: Tactics | undefined;
   numbers: SquadNumberChanges;
   lastGameweek: LastGameweek | undefined;
+  dropAction: DropAction;
   onClose(): void;
 }) {
   const change = useChange();
@@ -114,14 +122,22 @@ export function SquadPlayerPanel({
         <GameweekPlace tactics={tactics} code={player.code} />
       </dl>
       <LastGameweekBlock lastGameweek={lastGameweek} />
-      <div className="flex items-center justify-between gap-2 px-3 pb-2">
+      <div className="flex flex-wrap items-start gap-2 px-3 pb-2">
         {/* Set his role opens Tactics with him selected (the README, Answered; #1008). */}
         {scoresRoles && (
           <Link {...tacticsLink(player.code)} className="secondary-action lg:min-h-0 lg:py-1">
             {setRoleWords}
           </Link>
         )}
-        <MoreLink to={playerCardPath(leagueId, player.code)}>{playerCardWords}</MoreLink>
+        {dropAction(
+          player,
+          <Link {...replaceLink(player.code, player.positions[0])} className="secondary-action lg:min-h-0 lg:py-1">
+            {replaceWords}
+          </Link>,
+        )}
+        <span className="ml-auto">
+          <MoreLink to={playerCardPath(leagueId, player.code)}>{playerCardWords}</MoreLink>
+        </span>
       </div>
     </Panel>
   );

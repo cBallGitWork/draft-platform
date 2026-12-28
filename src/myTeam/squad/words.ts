@@ -110,6 +110,8 @@ export const formLabel = (gameweeks: number) => `Points in the league's last ${g
 export const bestRoleNotRatedLabel = notHeldLabel("Best role");
 /** The panel's link to Tactics, with him selected there (#1008). */
 export const setRoleWords = "Set his role";
+/** The panel's link to Scouting, open on his position with him named as the man who goes (spec/08 `S08.45`). */
+export const replaceWords = "Replace him";
 /** Where he stands in the gameweek being set, under its gameweekShort: "Starting, W right"; "Bench, S3". */
 export const startingInWords = (slot: string, lane: Lane) => `Starting, ${shownPosition(slot)} ${LANE_WORDS[lane]}`;
 /** The same in a classic league, which has no slots. */
