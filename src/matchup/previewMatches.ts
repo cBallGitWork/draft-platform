@@ -2,7 +2,8 @@
 // each match's clock, score and lines as the matchup reads them now or in its replay (#2455). Each
 // match comes with its goals at full time, home first, which preview.ts reads from Football's.
 
-import { fullTimeWords, kickOffWords, withFullTimePoints, withKickOffMen } from "../../convex/football/matches/commentary";
+import { FEED_TYPE, fullTimeWords, halfTimeWords, kickOffWords, withFullTimePoints, withKickOffMen } from "../../convex/football/matches/commentary";
+import { HALF_MINUTES } from "../../convex/shared/time";
 import type { MatchBreakdown } from "../../convex/matchup/matchupShape";
 import type { MatchStats } from "../../convex/scoring/values";
 import { CLEAN_SHEETS, GOALS, MINUTES_STAT } from "../../convex/stats/matchRecords";
@@ -81,10 +82,13 @@ export function linesOf(match: ReplayMatch, goals: readonly Goal[], men: readonl
   const { home, away } = match;
   const played = men.flatMap((man) => (man.points === null ? [] : [{ ...man, points: man.points }])).toSorted((one, other) => other.points - one.points);
   const [homeAtFullTime, awayAtFullTime] = match.fullTime;
+  const firstHalf = goals.filter(({ minute }) => minute <= HALF_MINUTES);
+  const homeAtHalfTime = firstHalf.filter(({ club }) => club.code === home.code).length;
+  const atHalfTime = { home: home.shortName, away: away.shortName, homeGoals: homeAtHalfTime, awayGoals: firstHalf.length - homeAtHalfTime };
   return [
     { minute: 0, text: withKickOffMen(kickOffWords({ home: home.shortName, away: away.shortName }), men.map(({ name }) => name)), about: men.map(({ code }) => code), scorer: null },
     ...goals.map(({ minute, club, scorer }) => ({ minute, text: `${minute}' GOAL ${scorer?.name ?? club.shortName}`, about: scorer === null ? [] : [scorer.code], scorer: scorer?.code ?? null })),
-    { minute: 45, text: "45' HT", about: [], scorer: null },
+    { minute: HALF_MINUTES, text: halfTimeWords({ minute: HALF_MINUTES, addedMinute: null, type: FEED_TYPE.end1 }, atHalfTime), about: [], scorer: null },
     {
       minute: MATCH_MINUTES,
       text: withFullTimePoints(fullTimeWords({ home: home.shortName, away: away.shortName, homeGoals: homeAtFullTime, awayGoals: awayAtFullTime }), played),
