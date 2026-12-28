@@ -99,7 +99,7 @@ export const commentaryTables = {
   }).index("by_fixtureCode_and_chunk", ["fixtureCode", "chunk"]),
 };
 
-// The threshold lines' moments (#44, #835, spec/10): each live read that showed a stat move a man's
+// The threshold lines' moments (#44, #835, spec/10): each read until the lock that showed a stat move a man's
 // points, up or down, under some slot's pricing, with the clock then (matchup/thresholdSteps.ts).
 
 /** One man's stat as a read showed it move his points. */
@@ -114,12 +114,14 @@ export const thresholdStep = v.object({
 });
 
 export const thresholdStepTables = {
-  /** A live read's steps, at most THRESHOLD_STEPS_A_ROW a row (#871): a match's rows stay about as
+  /** A read's steps, at most THRESHOLD_STEPS_A_ROW a row (#871): a match's rows stay about as
    *  few as its reads, so a set whose roles adjust every pass fits in one query. */
   thresholdStepReads: defineTable({
     fixtureCode: v.number(),
-    /** The match clock then, null where the read gave none. */
+    /** The match clock then, null where the read gave none, or the read was from full time on. */
     minute: v.union(v.number(), v.null()),
+    /** A read from full time until the lock (#4141): its steps fall at the end of the match. */
+    fullTime: v.optional(v.literal(true)),
     steps: v.array(thresholdStep),
   }).index("by_fixtureCode", ["fixtureCode"]),
 };
