@@ -13,6 +13,7 @@ import type { Plan } from "../../../../src/myTeam/tactics/seam";
 import { planSlotsOf } from "../../../../src/myTeam/tactics/savedPlans";
 import {
   applyWords,
+  cancelWords,
   deletePlanLabel,
   notAllowedWords,
   planNameLabel,
@@ -59,6 +60,16 @@ describe("saving a plan", () => {
     expect(window.getByRole("radio", { name: "Flat four" })).toBeTruthy();
     // The toolbar offers it too, to load.
     expect(within(screen.getByRole("radiogroup", { name: presetsWords })).getByRole("radio", { name: "Flat four" })).toBeTruthy();
+  });
+
+  it("S05.12: each press of Save preset… above the pitch opens the name box, the window still open from the last (#4170)", async () => {
+    await openedPitch(IN_A_442);
+    await userEvent.click(screen.getByRole("button", { name: savePresetWords }));
+    const nameBox = screen.getByLabelText(planNameLabel).closest("form")!;
+    await userEvent.click(within(nameBox).getByRole("button", { name: cancelWords }));
+    expect(screen.queryByLabelText(planNameLabel)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: savePresetWords }));
+    expect(screen.getByLabelText(planNameLabel)).toBeTruthy();
   });
 
   it("under a name he already has, it asks to replace it first", async () => {
