@@ -499,7 +499,9 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   `src/shared/` and convex's pure modules. Among them `AskToRun.tsx`, asking to run a league with no
   commissioner, for Mail and Home alike; `ManagerName.tsx`, the display name under a team's name
   (S25.12); `GuideTerm.tsx`, hover help opening a Guide entry (S23.11); and a trade's
-  `OfferParts.tsx` and `TradedPlayer.tsx`, which Trades and Mail share.
+  `OfferParts.tsx` and `TradedPlayer.tsx`, which Trades and Mail share. Its sub-folders: `pitch/`,
+  the pitch's drawing, shirts and lines (#1948), and `match/`, a match's points breakdown and its
+  played state (#3716).
 - Code one feature owns but others import stays with its owner: `src/matchup/MatchupLink.tsx`,
   `src/leagues/LeagueLinks.tsx`, `src/mail/DateBlock.tsx`.
 - `src/rules/`: the editing kit the two rules screens share, League settings (`src/leagueSettings/`)
@@ -573,7 +575,7 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   points overrides and awards), `trades` (#383) and `waivers` (waivers and free agents, #1197; a
   switch of the order's type in `orderSwitch.ts`, #2773; Run waivers now in `waiverRunNow.ts`,
   S08.31). Screens (`src/`): `account` (the Account page, spec/25), `admin` (the admin's
-  dashboard, its Guide tab in `guideTab/`, S23.13, its Dubious goals tab in `dubiousGoalsTab/`, spec/24, and test mode's panels, the test leagues' in `testLeague/`
+  dashboard, its Feeds tab in `feedsTab/` (#3652), its Positions tab in `positionsTab/` (#3636), its Guide tab in `guideTab/`, S23.13, its Dubious goals tab in `dubiousGoalsTab/`, spec/24, and test mode's panels, the test leagues' in `testLeague/`
   and the played gameweek's in `testGameweek/`), `competition` (the Football section, a club's
   page, a match's page and the competition's table), `draft` (the draft
   room), `feedback`, `gameweeks` (the Commissioner section's Gameweeks tab, #74, S12.18, with its
@@ -616,7 +618,9 @@ The homes the folder pass set (29 Oct 2026), so new code has one place to go:
   (`src/frame/topBar/`, `src/myTeam/header/`, `src/myTeam/squad/`, `src/myTeam/tactics/`,
   `src/scouting/shortlist/`, `src/scouting/scouts/`, `src/myTeam/claims/`, `src/admin/guideTab/`,
   `src/admin/clubsTab/`, `src/admin/matchesTab/`, `src/admin/dubiousGoalsTab/`, `src/admin/settingsTab/`, `src/admin/testTab/`,
-  `src/admin/testLeague/`, `src/admin/testGameweek/`,
+  `src/admin/testLeague/`, `src/admin/testGameweek/`, `src/admin/feedsTab/`, `src/admin/positionsTab/`,
+  `src/leagueSettings/handOn/` and `src/leagueSettings/stepDown/` (the League tab's Hand the league on
+  and Step down words), `src/ui/pitch/`, `src/ui/match/`,
   `src/shared/when/`, `src/shared/match/`, `src/shared/controls/` (#2232) and `src/shared/trade/`,
   and inside Tactics the pitch's drawing in `pitch/`, the formation window
   in `formationWindow/` and its panels in `widgets/`, 1 Nov 2026, the role card in `roleCard/`, and a classic
