@@ -165,7 +165,7 @@ function TableCell({ column, row, position, mine, leagueTable }: { column: Colum
       const standing = standingOf(leagueTable, row.teamName);
       return (
         <td className={className}>
-          <FormChips form={standing?.form ?? []} live={standing?.last?.score?.provisional ?? false} />
+          <FormChips form={standing?.form ?? []} live={standing?.formLive ?? false} />
         </td>
       );
     }

@@ -5,11 +5,12 @@ import { RECAP_SYSTEM, recapPrompt, recapUpLetter } from "../../../convex/home/r
 import { CLAUDE_RETRY_MS, CLAUDE_TRIES_MOST, tryWriting, WRITING_MODEL } from "../../../convex/outbound/claude";
 import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { EVERTON_POINTS, GAMEWEEK, homeAt, HULL_POINTS, LEAGUE_FULL_TIME_READ, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
-import { fullTimeRecords, holdMovedIn, lockMatch, storeLeague, WRITTEN_OVER, writeOverAnns } from "../../support/convex/gameweekScoresMatch.harness";
+import { fullTimeRecords, lockMatch, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
 import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
+import { AFTER, recappedLeague, recapOf } from "../../support/convex/recaps.harness";
 import { actingAs, COMMISSIONER, lettersTo, ANN, BOB, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { fakeClaude, fakeReport } from "../../support/convex/scouts.harness";
-import { documentsReadBy, elapse, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
+import { elapse, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
 // It really runs, but a test can have a writing job die part-way.
@@ -21,26 +22,13 @@ vi.mock("../../../convex/outbound/claude", async (actual) => {
 // League home's weekly recap (#387; spec/12, League home): once every match of the gameweek is
 // final, Claude writes one recap for the league from facts only, Mail says it is up, and League
 // home shows it until the next gameweek's first matchday mode begins. Written once, never again: a
-// score changed since puts a line under it (Craig, 6 Nov 2026). Ann's Team 1 plays Bob's Team 2 in
-// gameweek 6's one match.
+// score changed since puts a line under it (Craig, 6 Nov 2026; recapChanged.test.ts). Ann's Team 1
+// plays Bob's Team 2 in gameweek 6's one match.
 
-/** The scores league, gameweek 6 locked and stored final, with Claude faked. */
-async function finalLeague() {
-  const league = await scoresLeague();
-  await fullTimeRecords(league);
-  await lockMatch(league);
-  const claude = fakeClaude();
-  await storeLeague(league);
-  await elapse(league.t, 0);
-  return { league, claude };
-}
-
-const recapOf = async ({ t, leagueId }: ScoresLeague, gameweek = GAMEWEEK) => (await actingAs(t, BOB)).query(api.home.recaps.ofGameweek, { leagueId, gameweek });
 const recapLettersTo = async ({ t }: ScoresLeague, email: string) => (await lettersTo(t, email)).filter(({ subject }) => subject === recapUpLetter(GAMEWEEK).subject);
-const AFTER = LEAGUE_FULL_TIME_READ + 3 * HOUR_MS;
 
 test("once the gameweek is final, Claude writes the recap from its facts, and Mail tells the whole league it is up", async () => {
-  const { league, claude } = await finalLeague();
+  const { league, claude } = await recappedLeague();
 
   expect(claude.asked).toHaveLength(1);
   const [{ model, system, messages }] = claude.asked;
@@ -64,7 +52,7 @@ test("once the gameweek is final, Claude writes the recap from its facts, and Ma
 });
 
 test("it is written once: the gameweek stored again writes no second recap", async () => {
-  const { league, claude } = await finalLeague();
+  const { league, claude } = await recappedLeague();
   await league.t.mutation(internal.table.finalScores.rescore, { leagueId: league.leagueId, gameweek: GAMEWEEK });
   await elapse(league.t, 0);
 
@@ -89,49 +77,8 @@ test("a gameweek stored final after a newer one gets no recap: only the newest i
   expect(await league.t.run((ctx) => ctx.db.query("recaps").collect())).toEqual([]);
 });
 
-test("a score changed after it is written leaves the recap as written, with a line naming that team's matchup", async () => {
-  const { league } = await finalLeague();
-  const before = await recapOf(league);
-  await writeOverAnns(league);
-
-  expect(WRITTEN_OVER).not.toBe(HULL_POINTS);
-  expect(await recapOf(league)).toEqual({ ...before, changedTeamId: league.annsTeam });
-  expect((await homeAt(league, AFTER))!.recap).toEqual({ ...before, changedTeamId: league.annsTeam });
-});
-
-/** The recap as Bob opens it, and how many documents that reads. */
-const recapReads = async ({ t, leagueId }: ScoresLeague) =>
-  documentsReadBy(await actingAs(t, BOB), (ctx) => ctx.runQuery(api.home.recaps.ofGameweek, { leagueId, gameweek: GAMEWEEK }));
-
-test("a commissioner's override of a team's total since puts the line under it, and taking it away takes the line away (S14.3)", async () => {
-  const { league } = await finalLeague();
-  const before = await recapOf(league);
-  const { leagueId, annsTeam: teamId } = league;
-  const commissioner = await actingAs(league.t, COMMISSIONER);
-  await commissioner.mutation(api.table.teamOverrides.overrideTeam, { leagueId, gameweek: GAMEWEEK, teamId, points: HULL_POINTS + 1, reason: "Scored wrong" });
-  expect(await recapOf(league)).toEqual({ ...before, changedTeamId: teamId });
-
-  await commissioner.mutation(api.table.teamOverrides.removeTeamOverride, { leagueId, gameweek: GAMEWEEK, teamId });
-  expect(await recapOf(league)).toEqual(before);
-});
-
-test("opening it reads the saved totals, never the gameweek's match records; a gameweek reopened since is scored from them", async () => {
-  const { league } = await finalLeague();
-  await writeOverAnns(league);
-  const records = await league.t.run(async (ctx) => (await ctx.db.query("playerMatchStats").collect()).length);
-  const saved = await recapReads(league);
-  expect(saved.output?.changedTeamId).toBe(league.annsTeam);
-  expect(saved.documents).toBeLessThan(records);
-
-  // A match moved in sets the saved totals aside, the one written over among them.
-  await holdMovedIn(league);
-  const reopened = await recapReads(league);
-  expect(reopened.output?.changedTeamId).toBeNull();
-  expect(reopened.documents).toBeGreaterThan(records);
-});
-
 test("League home shows it until the next gameweek's first matchday mode begins, 3 hours before its first kickoff", async () => {
-  const { league } = await finalLeague();
+  const { league } = await recappedLeague();
   const nextKickoff = LEAGUE_FULL_TIME_READ + WEEK_MS;
   await league.t.run((ctx) => ctx.db.insert("fixtures", { code: 900_001, gameweek: GAMEWEEK + 1, homeClubCode: 1, awayClubCode: 2, kickoff: nextKickoff }));
 
@@ -145,7 +92,7 @@ test("League home shows it until the next gameweek's first matchday mode begins,
 const latestRecapOf = async ({ t, leagueId }: ScoresLeague) => (await actingAs(t, BOB)).query(api.home.recaps.ofGameweek, { leagueId });
 
 test("with no gameweek named, the recap page opens the latest written, even once League home no longer shows it", async () => {
-  const { league } = await finalLeague();
+  const { league } = await recappedLeague();
   const nextKickoff = LEAGUE_FULL_TIME_READ + WEEK_MS;
   await league.t.run((ctx) => ctx.db.insert("fixtures", { code: 900_001, gameweek: GAMEWEEK + 1, homeClubCode: 1, awayClubCode: 2, kickoff: nextKickoff }));
 
@@ -159,13 +106,13 @@ test.each([
   ["a gameweek past the season's end", 99],
   ["gameweek 0", 0],
 ])("UI-061 (spec/12 League home: the weekly recap): %s in the address opens the latest written", async (_, asked) => {
-  const { league } = await finalLeague();
+  const { league } = await recappedLeague();
   expect(await recapOf(league, asked)).toEqual(await latestRecapOf(league));
   expect((await recapOf(league, asked))?.gameweek).toBe(GAMEWEEK);
 });
 
 test("UI-061: a played gameweek before the latest, with no recap of its own, still has none to show", async () => {
-  const { league } = await finalLeague();
+  const { league } = await recappedLeague();
   expect(await recapOf(league, GAMEWEEK - 1)).toBeNull();
 });
 
@@ -266,7 +213,7 @@ describe("in a league being deleted", () => {
   });
 
   test("one Claude is writing as the league is deleted isn't told, and is written again once the deletion is undone", async () => {
-    const { league } = await finalLeague();
+    const { league } = await recappedLeague();
     const [recap] = await league.t.run(async (ctx) => {
       const rows = await ctx.db.query("recaps").collect();
       for (const { _id } of rows) await ctx.db.patch("recaps", _id, { state: "writing", text: undefined, writtenAt: undefined });

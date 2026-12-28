@@ -60,7 +60,7 @@ export function NextGamePanel({ teamId, game, table, now }: { teamId: Id<"teams"
         </Fact>
         {standing !== null && (
           <Fact label={theirFormWords}>
-            <FormChips form={standing.form} />
+            <FormChips form={standing.form} live={standing.formLive} />
           </Fact>
         )}
       </dl>

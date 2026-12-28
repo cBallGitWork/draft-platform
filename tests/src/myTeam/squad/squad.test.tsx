@@ -2,7 +2,7 @@
 // docs/design/approved/team-squad): reached from My team's tabs; every player in the squad in one
 // table with his number, positions, name and club, points and season stats and his club's next
 // three matches, by position group with the eleven first; the short codes named in full on hover;
-// why it's empty; and his squad number, changed in his season panel (#13). The panel, Your eleven,
+// and why it's empty. His squad number (#13): squadNumbers.test.tsx. The panel, Your eleven,
 // Mail and the views: squadWidgets.test.tsx.
 
 import { screen, within } from "@testing-library/react";
@@ -15,7 +15,6 @@ import {
   goneWords,
   lastGameweekLong,
   noStatsWords,
-  numberLabel,
   noSquadWords,
   openPanelLabel,
   squadColumns,
@@ -189,105 +188,5 @@ describe("the rows", () => {
     openSquad({ squad: squadOf([{ ...SAKA, gone: true, nextFixtures: [] }]) });
     expect(await screen.findByText(goneWords)).toBeTruthy();
     expect(cells(rows()[0]).at(-1)).toBe(noFigureWords);
-  });
-});
-
-describe("squad numbers (#13)", () => {
-  const box = (name: string) => screen.getByRole<HTMLInputElement>("combobox", { name: numberLabel(name) });
-  /** Opens his season panel, where his number is changed. */
-  const openPanel = (name: string) => userEvent.click(screen.getByRole("button", { name: openPanelLabel(name) }));
-  const retype = async (name: string, typed: string) => {
-    await userEvent.clear(box(name));
-    if (typed !== "") await userEvent.type(box(name), typed);
-  };
-
-  it("each box holds the number his manager gave him, empty while he has none", async () => {
-    openSquad({ squad: squadOf([SAKA, PALMER]) });
-    await screen.findByRole("table");
-    await openPanel("Saka");
-    expect(box("Saka").value).toBe("7");
-    await openPanel("Palmer");
-    expect(box("Palmer").value).toBe("");
-  });
-
-  it("a number changed elsewhere shows in his box at once", async () => {
-    const app = openSquad({ squad: squadOf([SAKA, PALMER]) });
-    await screen.findByRole("table");
-    await openPanel("Saka");
-    app.myTeam.serverHoldsSquad(squadOf([{ ...SAKA, number: 9 }, { ...PALMER, number: 4 }]));
-    expect(box("Saka").value).toBe("9");
-    expect(cells(rows()[1])[0]).toBe("9");
-  });
-
-  it("a number typed is sent when the box is left, or Enter is pressed", async () => {
-    const app = openSquad({ squad: squadOf([SAKA, PALMER]) });
-    await screen.findByRole("table");
-    await openPanel("Palmer");
-    await retype("Palmer", "10");
-    await userEvent.tab();
-    expect(app.myTeam.useSquadNumbers().set).toHaveBeenLastCalledWith(league.leagueId, PALMER.code, 10);
-    await openPanel("Saka");
-    await retype("Saka", "11{Enter}");
-    expect(app.myTeam.useSquadNumbers().set).toHaveBeenLastCalledWith(league.leagueId, SAKA.code, 11);
-  });
-
-  it("an emptied box takes his number away and shows the one his shirt wears then, and one left as it was sends nothing", async () => {
-    const app = openSquad({ squad: squadOf([SAKA, PALMER]) });
-    await screen.findByRole("table");
-    await openPanel("Palmer");
-    await userEvent.click(box("Palmer"));
-    await userEvent.tab();
-    expect(app.myTeam.useSquadNumbers().set).not.toHaveBeenCalled();
-    await openPanel("Saka");
-    await retype("Saka", "");
-    await userEvent.tab();
-    expect(app.myTeam.useSquadNumbers().set).toHaveBeenCalledWith(league.leagueId, SAKA.code, null);
-    // Made, it shows what the squad read holds: still 7, as his club's number was the 7 his
-    // manager gave him (#13: an emptied number goes back to his club's).
-    expect(box("Saka").value).toBe("7");
-  });
-
-  it("an emptied box shows his club's number once the server holds it, or stays empty with none (#13)", async () => {
-    const app = openSquad({ squad: squadOf([SAKA, PALMER]) });
-    await screen.findByRole("table");
-    await openPanel("Saka");
-    await retype("Saka", "");
-    await userEvent.tab();
-    app.myTeam.serverHoldsSquad(squadOf([{ ...SAKA, number: 23 }, PALMER]));
-    expect(box("Saka").value).toBe("23");
-    await retype("Saka", "");
-    await userEvent.tab();
-    app.myTeam.serverHoldsSquad(squadOf([{ ...SAKA, number: null }, PALMER]));
-    expect(box("Saka").value).toBe("");
-  });
-
-  it("a number made shows as it was taken: 07 as 7", async () => {
-    openSquad({ squad: squadOf([PALMER]) });
-    await screen.findByRole("table");
-    await openPanel("Palmer");
-    await retype("Palmer", "07");
-    await userEvent.tab();
-    expect(box("Palmer").value).toBe("7");
-  });
-
-  it("a number refused says why, in the server's words, and the box goes back to the one held", async () => {
-    const refusal = "A squad number is a whole number from 1 to 99.";
-    const app = openSquad({ squad: squadOf([SAKA]), numberAnswer: refusal });
-    await screen.findByRole("table");
-    await openPanel("Saka");
-    await retype("Saka", "100");
-    await userEvent.tab();
-    expect(app.myTeam.useSquadNumbers().set).toHaveBeenCalledWith(league.leagueId, SAKA.code, 100);
-    expect(await screen.findByText(refusal)).toBeTruthy();
-    expect(box("Saka").value).toBe("7");
-  });
-
-  it("the box offers every number a manager can give, 1 to 99", async () => {
-    openSquad({ squad: squadOf([SAKA]) });
-    await screen.findByRole("table");
-    await openPanel("Saka");
-    const list = document.getElementById(box("Saka").getAttribute("list")!)!;
-    const offered = Array.from(list.querySelectorAll("option"), (option) => Number(option.value));
-    expect([offered[0], offered.at(-1), offered.length]).toEqual([1, 99, 99]);
   });
 });

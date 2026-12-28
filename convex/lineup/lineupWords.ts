@@ -26,6 +26,8 @@ export const lineupRefusals = {
   notInClassicFormationShape: (name: string) => `${name}'s formation is fixed. Pick another formation to change it.`,
   /** Another Tactics tab saved since this one loaded (spec/05 `S05.55`): the tab reloads on it. */
   changedElsewhere: "Line-up changed in another tab and reloaded here. Make your move again.",
+  /** The site changed it since this tab loaded it, by a signing, a trade or a draft pick (#4170). */
+  changedBySite: "Line-up changed by a squad move and reloaded here. Make your move again.",
 };
 
 /** How many plans a manager keeps, and how long a plan's name may be (spec/05, Saved plans;

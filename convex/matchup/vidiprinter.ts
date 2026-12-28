@@ -22,8 +22,9 @@ import { FEED_TYPE, isKickOff, withFullTimePoints, withKickOffMen } from "../foo
 import type { InMatch } from "../gameweekScorer/teamGameweek";
 import type { Instruction } from "../lineup/instructions";
 import type { Cell } from "../lineup/pitch";
-import { pricedCell, roleTotal, scoreMatch, type TeamScoring } from "../scoring/scoring";
+import { pricedCell, scoreMatch, type TeamScoring } from "../scoring/scoring";
 import { instructionLines, instructionStep } from "./instructionLines";
+import { inPricingOrder, roleStep, runningRecords } from "./runningRecord";
 import type { ScoringSet } from "../scoring/scoringSet";
 import { inTenths, type MatchStats } from "../scoring/values";
 import { categoryName, countedName } from "../scoring/categories";
@@ -38,8 +39,10 @@ import { HALF_MINUTES, LINEUPS_OUT_BEFORE_KICKOFF_MS, MINUTE_MS } from "../share
 import type { commentaryLine } from "../schema";
 
 type StoredLine = Infer<typeof commentaryLine>;
-/** One step as a live read stored it, with that read's clock. */
-export type StoredStep = Doc<"thresholdStepReads">["steps"][number] & Pick<Doc<"thresholdStepReads">, "minute">;
+/** One step as a read stored it, with that read's clock, or marked as from full time on. */
+export type StoredStep = Doc<"thresholdStepReads">["steps"][number] & Pick<Doc<"thresholdStepReads">, "minute" | "fullTime">;
+/** How far after a match's newest line a step from full time on sorts: just after it. */
+const AFTER_THE_LAST_MS = 1;
 
 export interface VidiprinterMatch {
   fixtureCode: number;
@@ -162,10 +165,14 @@ function placedOf(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode, Vidi
     for (const each of instructed) placed.push({ line: { ...each, key: `${key}${each.key}` }, at, kickoff, order: order - 0.5 });
     placed.push({ line, at, kickoff, order });
   });
-  for (const line of thresholdLines(match, players, set)) {
-    // A step with no clock read sorts at its match's kickoff, never before the lineups.
-    placed.push({ line: line.line, at: line.minute === null ? kickoff : atMinute(kickoff, line.minute, null), kickoff, order: 0 });
+  const steps = thresholdLines(match, players, set);
+  // A step with no clock read sorts at its match's kickoff, never before the lineups.
+  for (const { line, minute } of steps.filter(({ fullTime }) => !fullTime)) {
+    placed.push({ line, at: minute === null ? kickoff : atMinute(kickoff, minute, null), kickoff, order: 0 });
   }
+  // One from full time on sorts at the end of the match, after every other line (#4141).
+  const end = Math.max(at, ...placed.map((each) => each.at)) + AFTER_THE_LAST_MS;
+  for (const { line } of steps.filter(({ fullTime }) => fullTime)) placed.push({ line, at: end, kickoff, order: 0 });
   return placed;
 }
 
@@ -250,15 +257,17 @@ function fullTimePoints(fixtureCode: number, players: ReadonlyMap<PlayerCode, Vi
  *  steps were) is not shown twice. */
 function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode, VidiprinterPlayer>, set: ScoringSet) {
   const lastShown = new Map<string, StoredStep>();
-  return match.steps.flatMap((step, index) => {
+  const running = runningRecords(match.steps, set);
+  return inPricingOrder(match.steps).flatMap(({ step, index }) => {
     const player = players.get(step.playerCode);
     const key = tallyKey(step.playerCode, step.stat);
     const last = lastShown.get(key);
     if (player === undefined || (last !== undefined && last.from === step.from && last.to === step.to)) return [];
-    const points = inTenths(stepPoints(step, set, pricedCell(pricedAt(player)), player.team?.scoring) + roleStep(step, match.fixtureCode, player, set));
+    const moved = running.step(step, player.inMatch.get(match.fixtureCode)?.stats ?? null);
+    const points = inTenths(stepPoints(step, set, pricedCell(pricedAt(player)), player.team?.scoring) + roleStep(moved, player.role, set));
     const when = step.minute === null ? "" : `~${step.minute}' `;
     const lineKey = `${match.fixtureCode}:step:${index}`;
-    const instructed = instructionStep(step, { key: lineKey, when, fixtureCode: match.fixtureCode, playerCode: step.playerCode }, player, set);
+    const instructed = moved === null ? [] : instructionStep(moved, { key: lineKey, when, fixtureCode: match.fixtureCode, playerCode: step.playerCode }, player, set);
     if (points === 0 && instructed.length === 0) return [];
     lastShown.set(key, step);
     const text = `${when}${player.name}: ${step.to} ${statWords(step.stat, step.to, set)}`;
@@ -270,17 +279,8 @@ function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode
     };
     // The step's own line only where it moved his points by its rules or role; each instruction it
     // moved just above it, as a goal's or a card's are.
-    return [...instructed, ...(points === 0 ? [] : [line])].map((each) => ({ line: each, minute: step.minute }));
+    return [...instructed, ...(points === 0 ? [] : [line])].map((each) => ({ line: each, minute: step.minute, fullTime: step.fullTime === true }));
   });
-}
-
-/** What a step moves his role's points by (spec/05 Roles: whole points by bars): his role's points
- *  with the step's stat at its after, less at its before, the rest of his record as it stands, as
- *  a goal's line is priced. Nothing while his record isn't whole. */
-function roleStep(step: StoredStep, fixtureCode: number, player: VidiprinterPlayer, set: ScoringSet): number {
-  const stats = player.inMatch.get(fixtureCode)?.stats ?? null;
-  if (stats === null) return 0;
-  return roleTotal({ ...stats, [step.stat]: step.to }, set, player.role) - roleTotal({ ...stats, [step.stat]: step.from }, set, player.role);
 }
 
 /** "+4" for a line naming one man; "Saka +4, Ødegaard +3" for one naming more. */

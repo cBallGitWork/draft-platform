@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useChange } from "../../shared/useChange";
-import { isOwnEdit } from "../../../convex/lineup/lineupRows";
+import { isOwnEdit, isTabsEdit } from "../../../convex/lineup/lineupRows";
 import { lineupRefusals } from "../../../convex/lineup/lineupWords";
 import { sameLineup, shownLineup, type EditedLineup } from "./lineupEdits";
 import type { RememberedRoles } from "./reshape";
@@ -65,9 +65,10 @@ export function useLineupEdits({
   // who dropped out (`S05.88`), then the instruction a preset switched (spec/05, Team instructions:
   // "Park the bus needs 5 at the back: switched to Keep it tight early"), or what Best XI says (`S05.77`).
   const [note, setNote] = useState<string | null>(null);
-  /** Another tab saved (spec/05 `S05.55`): the live lineup shows, with no move of this tab's left
-   *  to undo back over it, and `words` say so where a save's line is. */
-  const reload = (words: string) => {
+  /** Another tab saved (spec/05 `S05.55`), or the site changed it (`S05.88`): the live lineup shows,
+   *  with no move of this tab's left to undo back over it, and `words`, if any, say so where a
+   *  save's line is. */
+  const reload = (words: string | null) => {
     sent.current = null;
     setEdited(null);
     setUndoable([]);
@@ -81,7 +82,8 @@ export function useLineupEdits({
   };
   if (lineupEdit !== seenEdit) {
     setSeenEdit(lineupEdit);
-    if (!isOwnEdit(lineupEdit, tab)) reload(reloadedWords);
+    // A change the site made says so in the In/Out line over the pitch alone, never as a tab's (#4170).
+    if (!isOwnEdit(lineupEdit, tab)) reload(isTabsEdit(lineupEdit) ? reloadedWords : null);
   }
   const draft = useMemo(() => shownLineup(edited, opening, squadCodes), [edited, opening, squadCodes]);
 
@@ -89,17 +91,17 @@ export function useLineupEdits({
   const save = async (lineup: EditedLineup) => {
     sent.current = lineup;
     const movedSince = () => sent.current !== lineup;
-    let changedElsewhere = false;
+    let changedWords: string | null = null;
     let savedFor = gameweek;
     const made = await run(async () => {
       const answer = await changes.save(leagueId, lineup, { tab, ...(lineupEdit !== undefined && { seen: lineupEdit }) });
-      changedElsewhere = answer === lineupRefusals.changedElsewhere;
+      if (answer === lineupRefusals.changedElsewhere || answer === lineupRefusals.changedBySite) changedWords = answer;
       if (typeof answer === "number") savedFor = answer;
       // run says a refusal itself, so one of a lineup moved since is withheld here; a save, below;
       // and another tab's save, by reloading.
-      return typeof answer === "string" && !movedSince() && !changedElsewhere ? answer : null;
+      return typeof answer === "string" && !movedSince() && changedWords === null ? answer : null;
     });
-    if (changedElsewhere) return reload(lineupRefusals.changedElsewhere);
+    if (changedWords !== null) return reload(changedWords);
     if (movedSince()) return;
     // A refusal leaves no saved line; a save says when it landed ("Line-up saved 2.02pm"; spec/05),
     // and, landing past the deadline, the next gameweek it is saved for (TC-065).

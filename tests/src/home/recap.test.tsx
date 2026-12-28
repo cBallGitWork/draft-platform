@@ -28,6 +28,7 @@ import { league, manager, openApp, panel } from "../../support/src/shell.harness
 const TITLE = recapTitle(gameweekOneRecap.gameweek);
 const openRecap = (gameweek: number, home: HomeData = {}) => openApp(`${RECAP_PATH}?gameweek=${gameweek}`, manager, { home });
 const changed = { ...gameweekOneRecap, changedTeamId: "team-2" as Id<"teams"> };
+const totalPointsChanged = { ...changed, hasMatchups: false };
 
 describe("on League home", () => {
   it("shows its opening lines above Your squad news, and Read the recap opens it whole", async () => {
@@ -58,6 +59,13 @@ describe("on League home", () => {
     await userEvent.click(within(recap).getByRole("link", { name: changedMatchupLink }));
     expect(app.path()).toBe(MATCHUP_PATH);
   });
+
+  it("S03.1: in a total points league, the line says a score has changed, with no matchup to open (#4167)", async () => {
+    openHome({ leagueHome: { ...quietHome, recap: totalPointsChanged } });
+    const recap = await panel(TITLE);
+    expect(within(recap).getByText(scoreChangedWords)).toBeTruthy();
+    expect(within(recap).queryByRole("link", { name: changedMatchupLink })).toBeNull();
+  });
 });
 
 describe("Read the recap's page", () => {
@@ -74,6 +82,12 @@ describe("Read the recap's page", () => {
     openRecap(1, { recaps: [changed] });
     expect(await screen.findByText(scoreChangedWords)).toBeTruthy();
     expect(screen.getByRole("link", { name: changedMatchupLink })).toBeTruthy();
+  });
+
+  it("S03.1: in a total points league, says a score has changed, with no matchup to open (#4167)", async () => {
+    openRecap(1, { recaps: [totalPointsChanged] });
+    expect(await screen.findByText(scoreChangedWords)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: changedMatchupLink })).toBeNull();
   });
 
   it("says so while it loads", async () => {

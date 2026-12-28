@@ -17,7 +17,7 @@ import { BoxRefusalContext } from "../rules/blank";
 import { DraftPanel } from "./DraftPanel";
 import { DraftWidget, GameweeksWidget, InReviewWidget, PresetsWidget, RoundTwoWidget } from "./SettingsWidgets";
 import { FixturesPanels } from "./FixturesPanel";
-import { LeagueTab } from "./LeaguePanel";
+import { LeagueTab, useLeagueDraft } from "./LeaguePanel";
 import type { LeagueSettingsSeam, SettingsView } from "./seam";
 import { SquadPanel } from "./SquadPanel";
 import { TeamOrderPanel } from "./TeamOrderPanel";
@@ -160,10 +160,12 @@ function Editor({
   const { draft, edit } = rulesEdits;
   const start = useDraftStartEdit(league.leagueId, seam);
   const edits = withDraftStart(rulesEdits, start);
+  const leagueDraft = useLeagueDraft();
   // Read-only, every setting shows with nothing to edit, its controls muted (S03.12; Craig, 10 Dec
   // 2026, on #3149).
-  // The League tab saves through its own changes, and lays out its own two columns (LeaguePanel.tsx).
-  if (tab === "league") return <LeagueTab league={league} seam={seam} foot={foot} />;
+  // The League tab saves through its own changes, and lays out its own two columns (LeaguePanel.tsx);
+  // its draft is held here too, so it is kept as the tabs switch (#4168).
+  if (tab === "league") return <LeagueTab league={league} seam={seam} draft={leagueDraft} foot={foot} />;
   const bar = editable && <SaveBar draft={edits} notSaved savedWords={savedWords} savedNote={start.saved && edits.unchanged ? draftStartSavedWords : null} />;
   return (
     <div ref={rulesEdits.area} className="grid items-start gap-2 lg:grid-cols-table">

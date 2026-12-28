@@ -36,8 +36,8 @@ import {
 // positions beside it, any other player a search away; and approving a club whole. Managers asking to
 // be commissioner (spec/01 S01.3) wait here too until a league votes on it (#3179).
 
-/** The row opened, and where it was in the list: once it is dealt with and gone, the one that takes
- *  its place opens. */
+/** The row open, picked or opened for him, and where it is in the list: once it is dealt with and
+ *  gone, the one that takes its place opens. */
 type Picked = { key: string; index: number };
 
 export function PositionsTab({ seam }: { seam: AdminSeam }) {
@@ -56,7 +56,11 @@ export function PositionsTab({ seam }: { seam: AdminSeam }) {
   }
   const waiting = waitingRows(queue);
   const rows = searching ? found?.map((player) => foundRow(player, waiting)) : waiting.filter((row) => kind === null || row.kind === kind);
-  const open = rows?.find((row) => row.key === picked?.key) ?? rows?.[Math.min(picked?.index ?? 0, rows.length - 1)];
+  const stillAt = rows?.findIndex((row) => row.key === picked?.key) ?? -1;
+  const index = stillAt === -1 ? Math.min(picked?.index ?? 0, (rows?.length ?? 0) - 1) : stillAt;
+  const open = rows?.[index];
+  // Held, so a player arriving above never swaps the one he is reading up on (as Dubious goals does).
+  if (open !== undefined && (picked?.key !== open.key || picked.index !== index)) pick({ key: open.key, index });
   const clubNames = new Map(queue.clubs.map((club) => [club.code, club.name]));
   const clubOf = (row: PlayerRow) => clubNames.get(row.clubCode) ?? "";
   return (

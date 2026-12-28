@@ -19,6 +19,9 @@ export function useTacticsHand(opened: number | null) {
   // The formation window: opened by All formations, or by Save preset… on Your presets, its form
   // open; or a starter's role card, by his code (#848). One at a time, in the same place.
   const [windowOpen, setWindowOpen] = useState<"formations" | "saving" | { roleCard: number } | null>(null);
+  // How many times the formation window has been opened, so each press opens it afresh: a second
+  // Save preset… while it is open shows the name box again (#4170).
+  const [windowOpenings, setWindowOpenings] = useState(0);
 
   // The starter whose role menu is open, and the role it dropped from, on the pitch or in his row.
   const [roleMenu, setRoleMenu] = useState<{ playerCode: number; anchor: HTMLElement } | null>(null);
@@ -67,6 +70,8 @@ export function useTacticsHand(opened: number | null) {
     pickedCode,
     selectedCode,
     windowOpen,
+    /** Changes on each opening of the formation window: its key, so each press rebuilds it. */
+    windowOpenings,
     roleMenu,
     pickUp: (playerCode: number) => setPickedCode(playerCode),
     putDown,
@@ -78,7 +83,10 @@ export function useTacticsHand(opened: number | null) {
       setSelectedCode(playerCode);
     },
     showPanel,
-    openWindow: (which: "formations" | "saving") => setWindowOpen(which),
+    openWindow: (which: "formations" | "saving") => {
+      setWindowOpen(which);
+      setWindowOpenings((openings) => openings + 1);
+    },
     /** A press on a starter's role: its menu under it, or closed by a second press. */
     toggleRoleMenu: (playerCode: number, anchor: HTMLElement) => {
       putDown();

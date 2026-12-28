@@ -1,14 +1,38 @@
 import { useState } from "react";
 import { HIGHEST_NUMBER, LOWEST_NUMBER } from "../../../convex/squads/squadNumberRange";
 import { ENTER_KEY } from "../../shared/browserEvents";
-import type { Changing } from "../../shared/useChange";
+import { useChange, type Changing } from "../../shared/useChange";
 import type { SquadNumberChanges } from "../seam";
 import type { Row } from "./SquadTable";
-import { numberLabel } from "./words";
+import { numberLabel, numberRefusedWords } from "./words";
 
 /** The numbers a manager can give, offered in the box's list. */
 const NUMBERS = Array.from({ length: HIGHEST_NUMBER - LOWEST_NUMBER + 1 }, (_, index) => LOWEST_NUMBER + index);
 const NUMBERS_LIST_ID = "squad-numbers";
+
+type Sent = Pick<Row, "code" | "name">;
+
+/** The Squad tab's squad number change, held by the tab rather than his panel: leaving his box for
+ *  another man's row sends his number and closes his panel at once, and the refusal must still be
+ *  said, naming him (#4169). */
+export function useNumbering() {
+  const change = useChange();
+  const [sent, setSent] = useState<Sent | null>(null);
+  const problem = change.problem === null || sent === null ? null : numberRefusedWords(sent.name, change.problem);
+  return {
+    change,
+    /** Sends his number, remembering whose it is. */
+    send: (player: Sent, save: () => ReturnType<SquadNumberChanges["set"]>) => {
+      setSent(player);
+      return save();
+    },
+    /** What his panel says: the refusal of his own number only. */
+    problemOf: (code: number) => (sent?.code === code ? problem : null),
+    /** What the tab says while the panel open, if any, isn't his. */
+    problemBesides: (open: number | null) => (sent?.code === open ? null : problem),
+  };
+}
+export type Numbering = ReturnType<typeof useNumbering>;
 
 /** His number, in his season panel (#13): typed, or picked from the box's list of 1 to 99. It is
  *  sent when the box is left or Enter is pressed, and goes back to the one held if refused. An

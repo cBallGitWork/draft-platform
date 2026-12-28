@@ -2,14 +2,15 @@
 // admin alone; the queue of new signings and starts waiting; approving a club; how starts count;
 // the tabs and what waits on each; and correcting any player's positions.
 
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { admin, commissioner, expectNotOffered, expectSentToLeagues, openApp } from "../../support/src/shell.harness";
 import { pressAndSayYes } from "../../support/src/confirm";
 import type { AdminData } from "../../support/src/admin.harness";
-import { EMPTY_QUEUE } from "../../support/src/admin.harness";
+import { EMPTY_QUEUE, fakeAdmin } from "../../support/src/admin.harness";
+import { PositionsTab } from "../../../src/admin/positionsTab/PositionsTab";
 
 import { ADMIN_PATH, ADMIN_SETTINGS_PATH } from "../../../src/admin/paths";
 import { thresholdRefusals } from "../../../convex/positions/positionSettings";
@@ -177,6 +178,24 @@ describe("the list of who waits", () => {
     // The fake queue isn't live, so another press on his row has the tab read it again.
     await openRow(BARNES);
     expect(await panelOf(WOLTEMADE)).toBeTruthy();
+  });
+
+  it("#4171 Done: the player open stays open as another arrives above him, with none pressed and after one is dealt with", async () => {
+    const signing = (code: number, fullName: string) => ({ code, name: fullName, fullName, clubCode: NEWCASTLE_CLUB.code, positions: ["CM" as const], label: LABEL });
+    const seam = fakeAdmin(DATA);
+    const tab = render(<PositionsTab seam={seam} />);
+    /** The queue becomes `newSignings`, Okafor placed, and the rest as before, as the live queue would. */
+    const signingsBecome = (newSignings: ReturnType<typeof signing>[]) => {
+      seam.useQueue.mockReturnValue({ ...DATA.queue, newSignings, unplaced: [] });
+      tab.rerender(<PositionsTab seam={seam} />);
+    };
+    expect(await panelOf(STEUR)).toBeTruthy(); // the first waiting is open, none pressed
+    signingsBecome([signing(10, "Adams"), ...DATA.queue.newSignings]);
+    expect(await panelOf(STEUR)).toBeTruthy();
+    signingsBecome([signing(10, "Adams")]); // Steur dealt with: the one in his place opens
+    expect(await panelOf(BARNES)).toBeTruthy();
+    signingsBecome([signing(11, "Abbott"), signing(10, "Adams")]);
+    expect(await panelOf(BARNES)).toBeTruthy();
   });
 });
 

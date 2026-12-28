@@ -32,7 +32,7 @@ const RIGHT_COLUMN = PAGE_STACK;
  *  league: the League panel on the left, and Hand the league on (HandOnPanel.tsx), or the
  *  co-commissioner's Step down (StepDownPanel.tsx), with `foot` (Delete league) on the right,
  *  Hand it on waiting while the panel has a change not saved. */
-export function LeagueTab({ league, seam, foot }: { league: LeagueSummary; seam: LeagueSettingsSeam; foot: ReactNode }) {
+export function LeagueTab({ league, seam, draft, foot }: { league: LeagueSummary; seam: LeagueSettingsSeam; draft: LeagueDraft; foot: ReactNode }) {
   const runners = seam.useRunners(league.leagueId);
   return (
     <div className="grid items-start gap-2 lg:grid-cols-table">
@@ -42,14 +42,14 @@ export function LeagueTab({ league, seam, foot }: { league: LeagueSummary; seam:
           <div className={RIGHT_COLUMN}>{foot}</div>
         </>
       ) : (
-        <LeagueColumns league={league} seam={seam} runners={runners} foot={foot} />
+        <LeagueColumns league={league} seam={seam} runners={runners} draft={draft} foot={foot} />
       )}
     </div>
   );
 }
 
-function LeagueColumns({ league, seam, runners, foot }: { league: LeagueSummary; seam: LeagueSettingsSeam; runners: Runners; foot: ReactNode }) {
-  const edits = useLeagueEdits(league, seam, runners);
+function LeagueColumns({ league, seam, runners, draft, foot }: { league: LeagueSummary; seam: LeagueSettingsSeam; runners: Runners; draft: LeagueDraft; foot: ReactNode }) {
+  const edits = useLeagueEdits(league, seam, runners, draft);
   return (
     <>
       <div className={LEFT_COLUMN}>
@@ -116,12 +116,19 @@ function LeaguePanel({ league, runners, edits }: { league: LeagueSummary; runner
 }
 
 type LeagueEdits = ReturnType<typeof useLeagueEdits>;
+export type LeagueDraft = ReturnType<typeof useLeagueDraft>;
 
-/** The tab's draft of the most teams and the co-commissioner: until edited, each as the league
- *  holds it. Save makes each change that differs, apart, and keeps one refused to try again. */
-function useLeagueEdits(league: LeagueSummary, seam: LeagueSettingsSeam, runners: Runners) {
+/** The tab's draft of the most teams and the co-commissioner, null until edited. Held above the
+ *  tabs, as the rules edits are, so opening another tab part-way loses nothing (#4168). */
+export function useLeagueDraft() {
   const [maxTeams, setMaxTeams] = useState<number | null>(null);
   const [co, setCo] = useState<PersonPick | null>(null);
+  return { maxTeams, setMaxTeams, co, setCo };
+}
+
+/** The tab's edits of its `draft`: until edited, each as the league holds it. Save makes each
+ *  change that differs, apart, and keeps one refused to try again. */
+function useLeagueEdits(league: LeagueSummary, seam: LeagueSettingsSeam, runners: Runners, { maxTeams, setMaxTeams, co, setCo }: LeagueDraft) {
   const [saved, setSaved] = useState(false);
   const maxSaving = useChange();
   const coSaving = useChange();

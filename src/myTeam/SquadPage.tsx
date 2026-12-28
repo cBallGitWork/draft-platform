@@ -4,13 +4,14 @@ import { unheldNoticeWords } from "../shared/words";
 import { useMinute } from "../shared/useMinute";
 import { Choice } from "../ui/Choice";
 import { NoTeam } from "../ui/NoTeam";
-import { Loading, Notice, PanelNote } from "../ui/Panel";
+import { Loading, Notice, PanelNote, Problem } from "../ui/Panel";
 import type { MyTeamSeam, TeamSquad } from "./seam";
 import { TeamPage } from "./header/TeamHeader";
 import { positionMarksOf, type PositionMark } from "./tactics/positionMarks";
 import type { Tactics } from "./tactics/seam";
 import { MailWidget } from "./squad/MailWidget";
 import { SquadPlayerPanel, type DropAction } from "./squad/PlayerPanel";
+import { useNumbering } from "./squad/SquadNumberBox";
 import { squadOrder } from "./squad/squadOrder";
 import { RulesTable } from "./squad/RulesTable";
 import { ScheduleTable } from "./squad/ScheduleTable";
@@ -46,6 +47,7 @@ function SquadBody({ league, seam, dropAction }: { league: LeagueSummary; seam: 
   const tactics = seam.useTactics(league.leagueId, useMinute());
   const mail = seam.useLatestMail(league.leagueId);
   const numbers = seam.useSquadNumbers();
+  const numbering = useNumbering();
   const [selected, setSelected] = useState<number | null>(null);
   const lastGameweek = seam.useLastGameweek(league.leagueId, selected);
   if (squad === undefined) {
@@ -72,7 +74,9 @@ function SquadBody({ league, seam, dropAction }: { league: LeagueSummary; seam: 
         {picked !== null && mailWidget}
       </div>
       <div className="flex min-w-0 grow basis-widgets flex-col gap-2 lg:grow-0">
-        {picked !== null && <SquadPlayerPanel key={picked.code} leagueId={league.leagueId} player={picked} scoresRoles={squad.mode.scoresRoles} tactics={tactics} numbers={numbers} lastGameweek={lastGameweek} dropAction={dropAction} onClose={() => setSelected(null)} />}
+        {/* A number refused as his panel closed (#4169); his own panel says it while open. */}
+        <Problem problem={numbering.problemBesides(picked?.code ?? null)} />
+        {picked !== null && <SquadPlayerPanel key={picked.code} leagueId={league.leagueId} player={picked} scoresRoles={squad.mode.scoresRoles} tactics={tactics} numbers={numbers} numbering={numbering} lastGameweek={lastGameweek} dropAction={dropAction} onClose={() => setSelected(null)} />}
         <YourEleven tactics={tactics} players={new Map(squad.players.map((player) => [player.code, player]))} selected={picked?.code ?? null} />
         {picked === null && mailWidget}
       </div>
