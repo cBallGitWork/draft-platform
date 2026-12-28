@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { asCommissioner, emailsTo, invite } from "../../support/convex/joining.harness";
+import { asCommissioner, emailsTo, invite, openLastLinkTo } from "../../support/convex/joining.harness";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { ANN, BOB, CAT, DAN, EVE, addManagers, eventsIn, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import type { SentEmail } from "../../support/convex/signIn.harness";
@@ -9,7 +9,10 @@ import { MINUTE_MS } from "../../../convex/shared/time";
 import { expectRefused, everyJobRuns } from "../../support/convex/test.harness";
 
 // Resending an invite in a full league (#4117; spec/13, Teams and Joining): a new team is made only
-// up to the maximum, so Resend refuses a new-team invite as Send would.
+// up to the maximum, so Resend refuses a new-team invite as Send would; nor does it resend an
+// invite to a vacated team someone else has since taken over (#4211).
+
+const FAY = "fay@example.com";
 
 let t: TestConvex;
 let sent: SentEmail[];
@@ -42,5 +45,20 @@ describe("resending an invite in a full league", () => {
     await commissioner.mutation(api.joining.invites.resend, { inviteId });
     await everyJobRuns(t);
     expect(emailsTo(sent, EVE)).toHaveLength(before + 1);
+  });
+
+  test("an invite to a team another invitee has since taken over is refused, and no email goes (#4211)", async () => {
+    const [annsTeam] = await addManagers(t, leagueId, [ANN, BOB, CAT, DAN]);
+    const commissioner = await asCommissioner(t);
+    await commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
+    await invite(t, leagueId, EVE, annsTeam);
+    const faysInvite = await invite(t, leagueId, FAY, annsTeam);
+    await openLastLinkTo(t, sent, EVE);
+    vi.advanceTimersByTime(10 * MINUTE_MS);
+    const before = emailsTo(sent, FAY).length;
+
+    await expectRefused(commissioner.mutation(api.joining.invites.resend, { inviteId: faysInvite }), refusals.notVacated);
+    await everyJobRuns(t);
+    expect(emailsTo(sent, FAY)).toHaveLength(before);
   });
 });
