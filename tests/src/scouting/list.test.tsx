@@ -25,7 +25,7 @@ import {
   seasonColumns,
   seasonPointsColumn,
 } from "../../../src/scouting/words";
-import { freeAgentWords, menuWords, noPointsYetWords, notLastSeasonWords, POSITION_NAMES } from "../../../src/shared/words";
+import { freeAgentWords, menuWords, noPointsWords, notLastSeasonWords, POSITION_NAMES } from "../../../src/shared/words";
 import { columnHeadName } from "../../../src/shared/controls/words";
 import { ARSENAL, CHELSEA } from "../../support/convex/footballRows.harness";
 import { columnHeadIn } from "../../support/src/columnHeads";
@@ -113,7 +113,7 @@ describe("the list", () => {
     await openOnAll();
     const points = within(rowOf("Saka")).getAllByRole("cell").at(-4)!;
     expect(points.textContent).toBe(noFigureWords);
-    expect(points.getAttribute("title")).toBe(noPointsYetWords);
+    expect(points.getAttribute("title")).toBe(noPointsWords);
   });
 
   it("before the new season's first match, heads the points with last season's ('Pts 25/26'), a newcomer's '—' saying why (#956)", async () => {

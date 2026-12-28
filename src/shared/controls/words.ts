@@ -1,5 +1,7 @@
 // What every screen's controls say alike: the buttons, glyphs and table heads many screens share.
 
+/** The note once a change is saved: League settings' draft date, the admin's site settings. */
+export const savedNoteWords = "Saved.";
 /** Closes what was opened to change something, changing nothing. */
 export const cancelWords = "Cancel";
 /** The two answers to "Delete this?": deleting a league and the admin's feedback both ask it. */

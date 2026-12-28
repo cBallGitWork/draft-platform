@@ -128,18 +128,18 @@ export const STAT_POINTS_WORDS = "Stat points";
 export const ROLE_POINTS_WORDS = "Role points";
 export const TOTAL_WORDS = "Total";
 export const SEASON_POINTS_WORDS = "Season points";
-/** Why a player's season points are "—". */
+/** Why a player's season points are "—": none of his matches is priced, or, before the first
+ *  match, he wasn't in last season's data. */
 export const noPointsWords = "No points yet.";
+/** While a club's squad, or a team's, is on its way. */
+export const loadingSquadWords = "Loading the squad…";
 /** A player's season points as a column, on My team's squad table and a trade's new offer. */
 export const seasonPointsHead = { short: "Pts", long: "Points this season" };
 /** A breakdown's role line, on the player card and the matchup: "Role points, Attacking full-back". */
 export const roleLineLabel = (name: string) => `${ROLE_POINTS_WORDS}, ${name}`;
-/** Why a figure isn't there yet: none of his matches is priced, or, before the first match, he
- *  wasn't in last season's data (Scouting and a club's Squad tab). */
-export const noPointsYetWords = "No points yet.";
 export const notLastSeasonWords = "No points. He isn't in last season's data.";
 /** Why a player's season points are "—": none priced yet, or not in last season's data. */
-export const noSeasonPointsWords = (pointsSeason: number | null) => (pointsSeason === null ? noPointsYetWords : notLastSeasonWords);
+export const noSeasonPointsWords = (pointsSeason: number | null) => (pointsSeason === null ? noPointsWords : notLastSeasonWords);
 /** The stat box's groups (src/ui/StatBox.tsx; spec/19, `S19.5`): first the stats the site's set
  *  scores, then any own stat it doesn't (spec/14, Own stats; #910), then the feeds' others by kind
  *  (src/ui/statKinds.ts), in this order. */

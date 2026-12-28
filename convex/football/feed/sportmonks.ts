@@ -14,7 +14,7 @@ import { AUGUST, JUNE, SECOND_MS } from "../../shared/time";
 import { outsideUrl } from "../../outbound/outsideWorld";
 import { smScoreRead } from "./sportmonksMatch";
 import { leagueUrl, scheduleUrl, seasonTeamsUrl, SPORTMONKS_NO_PHOTO, SPORTMONKS_TOKEN_ENV, SQUAD_INCLUDES } from "./sportmonksUrls";
-import { PREMIER_LEAGUE } from "../../shared/competitions";
+import { PREMIER_LEAGUE, SCOTTISH_PREMIERSHIP } from "../../shared/competitions";
 import { reasonHeld } from "../../shared/sidelineReason";
 import type { Availability, SidelineKind } from "../../shared/playerAvailability";
 import { PREMIER_LEAGUE_NAME, SCOTTISH_PREMIERSHIP_NAME } from "../competitionNames";
@@ -27,7 +27,7 @@ export type SportmonksCompetition = Infer<typeof sportmonksCompetition>;
  *  League, off until the paid plan covers it. A deployment holding none starts from these. The
  *  positions read reads the lineups of each while it is on (#1419, #1427). */
 export const SEEDED_COMPETITIONS: readonly SportmonksCompetition[] = [
-  { name: SCOTTISH_PREMIERSHIP_NAME, competition: 501, on: true, positionsRead: true },
+  { name: SCOTTISH_PREMIERSHIP_NAME, competition: SCOTTISH_PREMIERSHIP, on: true, positionsRead: true },
   { name: PREMIER_LEAGUE_NAME, competition: PREMIER_LEAGUE, on: false, positionsRead: true },
 ];
 

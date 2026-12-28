@@ -7,7 +7,7 @@ import { feedColumns } from "../feedsTab/words";
 // The Settings tab's words (spec/06, spec/15; docs/design/approved/admin/1440-settings.png).
 
 export { saveWords } from "../words";
-export const settingsSavedWords = "Saved.";
+export { savedNoteWords as settingsSavedWords } from "../../shared/controls/words";
 
 export const modeTitle = "Positions from starts";
 /** Craig's names for the two ways (10 Dec 2026). */

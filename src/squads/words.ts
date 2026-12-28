@@ -10,7 +10,7 @@ export { foundListLabel, freeAgentWords, noManagerWords, noneFoundWords, ofMostW
 
 export const SQUADS_TITLE = "Squads";
 export const loadingWords = "Loading the squads…";
-export const loadingTeamWords = "Loading the squad…"; // one-home-ok: the words of this kept elsewhere are another feature's, which featureImports keeps out
+export { loadingSquadWords as loadingTeamWords } from "../shared/words";
 export const onTeamWords = (teamName: string) => `On ${teamName}`;
 export const emptySquadWords = "No players yet.";
 export const noTeamsWords = "No teams yet.";
