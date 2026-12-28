@@ -108,7 +108,7 @@ export function TacticsPlayerPanel({
                   {starter === null ? (
                     <div className={PANEL_LIST_ROW}>{row}</div>
                   ) : (
-                    <button type="button" aria-pressed={role.key === playing} onClick={() => onRole(role.key)} className={`${PANEL_LIST_ROW} w-full text-left hover:bg-row-picked`}>
+                    <button type="button" aria-pressed={role.key === playing} onClick={() => role.key !== playing && onRole(role.key)} className={`${PANEL_LIST_ROW} w-full text-left hover:bg-row-picked`}>
                       {row}
                     </button>
                   )}
