@@ -3,6 +3,8 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { basePoints, cardOpensAt, pointsAtEveryLine, pointsAtEveryPosition } from "../gameweekScorer/cardPoints";
+import { findRow } from "../positions/playerPositions";
+import { mostStartedPosition, type Start } from "../positions/positions";
 import type { Position } from "../positions/positionTables";
 import { CLASSIC_SCORING } from "../scoring/classicScoring";
 import { scoreMatch } from "../scoring/scoring";
@@ -52,6 +54,21 @@ export function pricedAtOf(positions: readonly Position[], line: SeasonLine): Pr
   if (line !== undefined) return line === null ? null : { line };
   const position = cardOpensAt(positions);
   return position === null ? null : { position };
+}
+
+/** The positions his season points are priced at: his own, or with none the one his starts put
+ *  him at most (spec/19, `S19.6`), so only a player no start places reads "—". */
+export function pointsPositions(positions: Position[], starts: Start[]): Position[] {
+  if (positions.length > 0) return positions;
+  const most = mostStartedPosition(starts);
+  return most === null ? [] : [most];
+}
+
+/** `pointsPositions` for the player `code`, his starts read off his row only when he has no
+ *  position: his card, the squad pages and Player of the Season price him as Scouting does (#4144). */
+export async function pointsPositionsOf(ctx: QueryCtx, code: number, positions: Position[]): Promise<Position[]> {
+  if (positions.length > 0) return positions;
+  return pointsPositions(positions, (await findRow(ctx, code))?.starts ?? []);
 }
 
 /** A season row's sum at `at`: 0 for none there, and null for a line on a row last set before it

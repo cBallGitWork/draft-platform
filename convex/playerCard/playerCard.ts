@@ -21,8 +21,7 @@ import { clubsByCode, hasLeft, playerByCode, type Clubs } from "../football/club
 import { showPlayerPhotos } from "../admin/platformSettings";
 import { ownerOf, placeOf } from "../squads/squadPlace";
 import { FOR_BEING_ON, MINUTES_STAT, statsIfWhole, statValue } from "../stats/matchRecords";
-import { pointsPositionsOf } from "../scouting/shownSeasonPoints";
-import { lastPricedSeason, pricedAtOf, sumAt } from "../stats/seasonPoints";
+import { lastPricedSeason, pointsPositionsOf, pricedAtOf, sumAt } from "../stats/seasonPoints";
 import { seasonRowOf } from "../stats/seasonRebuilds";
 import { playsIn } from "../football/matches/fixtures";
 import { scoredMatches } from "../gameweekScorer/scoredMatches";

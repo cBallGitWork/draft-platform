@@ -15,7 +15,8 @@ import { checkScoutingPlayersHeld, currentScoutingPlayersAt, scoutingPlayerByCod
 import { periodPointsIn, periodTotals } from "./period";
 import { DEFAULT_PERIOD, period } from "./periods";
 import { listFigures, shownStat } from "./playersOrder";
-import { pointsPositions, shownSeasonPoints } from "./shownSeasonPoints";
+import { pointsPositions } from "../stats/seasonPoints";
+import { shownSeasonPoints } from "./shownSeasonPoints";
 import { withOwnStats } from "../scoring/ownStats";
 import { scoredStats } from "../scoring/scoringSet";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";

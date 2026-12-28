@@ -8,8 +8,7 @@ import { clubRecord, leaguePosition } from "../schema";
 import { memberOf, teamIn } from "../shared/leagueAccess";
 import { clubsByCode, hasLeft } from "../football/clubs/players";
 import { heldOrNot, squadOf } from "./squadPlace";
-import { pointsPositionsOf } from "../scouting/shownSeasonPoints";
-import { seasonPointsIn } from "../stats/seasonPoints";
+import { pointsPositionsOf, seasonPointsIn } from "../stats/seasonPoints";
 import { awardsOfTeam } from "../table/awards";
 import { bySquadOrder, nextFixture, nextFixturesOf } from "./teamSquad";
 

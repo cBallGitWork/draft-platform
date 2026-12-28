@@ -1,8 +1,5 @@
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { findRow } from "../positions/playerPositions";
-import { mostStartedPosition, type Start } from "../positions/positions";
-import type { Position } from "../positions/positionTables";
 import { heldFixturesSeason } from "../football/matches/fixtures";
 import { lastPricedSeason, pricedAtOf, seasonPointsIn, seasonPriced, sumAt, sumsIn, type SeasonPointsOf } from "../stats/seasonPoints";
 
@@ -18,21 +15,6 @@ interface ShownSeasonPoints {
    *  screen can say so ("Pts 25/26"); null while they are this season's. */
   lastSeason: number | null;
   pointsOf: SeasonPointsOf;
-}
-
-/** The positions Scouting prices his points at: his own, or with none the one his starts put him
- *  at most (spec/19, `S19.6`), so only a player no start places reads "—". */
-export function pointsPositions(positions: Position[], starts: Start[]): Position[] {
-  if (positions.length > 0) return positions;
-  const most = mostStartedPosition(starts);
-  return most === null ? [] : [most];
-}
-
-/** `pointsPositions` for the player `code`, his starts read off his row only when he has no
- *  position: his card, the squad pages and Player of the Season price him as Scouting does (#4144). */
-export async function pointsPositionsOf(ctx: QueryCtx, code: number, positions: Position[]): Promise<Position[]> {
-  if (positions.length > 0) return positions;
-  return pointsPositions(positions, (await findRow(ctx, code))?.starts ?? []);
 }
 
 /** Each player's shown season points in the league. `only` reads just those players' rows; without

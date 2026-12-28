@@ -11,8 +11,7 @@ import { inTenths } from "../scoring/values";
 import { gameweekFixtures, heldFixturesSeason } from "../football/matches/fixtures";
 import { playerNameOf } from "../football/clubs/players";
 import { matchRecordsOf } from "../stats/matchRecordReads";
-import { pointsPositionsOf } from "../scouting/shownSeasonPoints";
-import { matchPointsAt, pricedAtOf } from "../stats/seasonPoints";
+import { matchPointsAt, pointsPositionsOf, pricedAtOf } from "../stats/seasonPoints";
 import { playerOfTheSeasonLetter } from "./awardWords";
 
 // Player of the Season (spec/09, Awards; #2678): the player with the most points over the league's

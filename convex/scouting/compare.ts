@@ -13,7 +13,8 @@ import { COMPARED_PLAYERS } from "./comparedPlayers";
 import { per90Figure, weigher } from "./per90";
 import { DEFAULT_PERIOD, period } from "./periods";
 import { per90FiguresIn, totalOf } from "./per90Figures";
-import { pointsPositionsOf, shownSeasonPoints } from "./shownSeasonPoints";
+import { pointsPositionsOf } from "../stats/seasonPoints";
+import { shownSeasonPoints } from "./shownSeasonPoints";
 
 // Two players side by side (spec/19, The players list: "Two players side by side, to compare";
 // #373; the approved picture's compare, #1028), for anyone in the league: who each is and who owns
