@@ -8,7 +8,7 @@ import { clubRecord, leaguePosition } from "../schema";
 import { memberOf, teamIn } from "../shared/leagueAccess";
 import { clubsByCode, hasLeft } from "../football/clubs/players";
 import { heldOrNot, squadOf } from "./squadPlace";
-import { seasonPointsIn } from "../stats/seasonPoints";
+import { pointsPositionsOf, seasonPointsIn } from "../stats/seasonPoints";
 import { awardsOfTeam } from "../table/awards";
 import { bySquadOrder, nextFixture, nextFixturesOf } from "./teamSquad";
 
@@ -67,7 +67,7 @@ export const ofTeam = query({
           positions: leaguePositions(positions, line),
           club: await clubs(player.clubCode),
           gone: hasLeft(player),
-          seasonPoints: seasonPointsOf(player.code, positions, line),
+          seasonPoints: seasonPointsOf(player.code, await pointsPositionsOf(ctx, player.code, positions), line),
           ...(next === null ? {} : { nextFixtures: hasLeft(player) ? [] : (next.get(player.clubCode) ?? []) }),
         };
       }),

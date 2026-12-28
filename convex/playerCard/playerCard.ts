@@ -22,7 +22,7 @@ import { clubsByCode, hasLeft, playerByCode, type Clubs } from "../football/club
 import { showPlayerPhotos } from "../admin/platformSettings";
 import { ownerOf, placeOf } from "../squads/squadPlace";
 import { FOR_BEING_ON, MINUTES_STAT, statsIfWhole, statValue } from "../stats/matchRecords";
-import { lastPricedSeason, pricedAtOf, sumAt } from "../stats/seasonPoints";
+import { lastPricedSeason, pointsPositionsOf, pricedAtOf, sumAt } from "../stats/seasonPoints";
 import { seasonRowOf } from "../stats/seasonRebuilds";
 import { playsIn } from "../football/matches/fixtures";
 import { scoredMatches } from "../gameweekScorer/scoredMatches";
@@ -158,8 +158,10 @@ export const card = query({
     const positions = await (await positionsNow(ctx, leagueId))(playerCode);
     const clubs = clubsByCode(ctx);
     const line = await (await cardLinesIn(ctx, leagueId))(playerCode);
+    // With no position, priced where his starts put him most, as Scouting prices him (spec/19 `S19.6`).
+    const priced = await pointsPositionsOf(ctx, playerCode, positions);
     // A classic league prices him once, by his line, his position there (spec/22 `S22.19`, `S22.22`).
-    const pricedAt = line === undefined ? cardPositions(positions) : [];
+    const pricedAt = line === undefined ? cardPositions(priced) : [];
     const owner = await (await ownerOf(ctx, leagueId))(playerCode);
     const bookings = await (await bookingLinesIn(ctx))(player);
     return {
@@ -176,10 +178,10 @@ export const card = query({
       ownerTeamId: owner?._id ?? null,
       ...chipFlagFrom(await flagOf(ctx, player), player.clubCode, await clubsPlayingNext(ctx), oneBookingAwayOf(bookings)),
       bookings,
-      matches: await seasonMatches(ctx, league, player, positions, clubs, line),
+      matches: await seasonMatches(ctx, league, player, priced, clubs, line),
       postponed: await postponedFixtures(ctx, player.clubCode, clubs),
       categories: logCategories(await siteScoringAt(ctx, now), pricedAt, line),
-      lastSeason: await lastSeasonLine(ctx, playerCode, positions, line),
+      lastSeason: await lastSeasonLine(ctx, playerCode, priced, line),
       nextFixtures: await nextFixtures(ctx, player.clubCode, now, clubs),
       mode: gameModeOf((await seasonRules(ctx, leagueId)).latest),
     };

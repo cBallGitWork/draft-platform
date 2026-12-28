@@ -13,7 +13,7 @@ import { clubsByCode, hasLeft, type Clubs } from "../football/clubs/players";
 import { begunGameweeks } from "../gameweekScorer/gameweekScores";
 import { CLEAN_SHEETS, EVENT_STATS, MINUTES_STAT, SAVES } from "../stats/matchRecords";
 import { notPlayingOf } from "../scouting/notPlaying";
-import { seasonPointsIn } from "../stats/seasonPoints";
+import { pointsPositionsOf, seasonPointsIn } from "../stats/seasonPoints";
 import { newestSeasonWithTotals, playerSeasonTotals } from "../stats/seasonStats";
 import type { Stats } from "../stats/statTotals";
 import { heldOrNot, squadOf, unheldCodes } from "./squadPlace";
@@ -176,7 +176,7 @@ export const ofMyTeam = query({
         const positions = await positionsOfNow(player.code);
         const line = await lineOf(player.code);
         const stats = season === null ? null : squadStats(await playerSeasonTotals(ctx, season, player.code));
-        const seasonPoints = seasonPointsOf(player.code, positions, line);
+        const seasonPoints = seasonPointsOf(player.code, await pointsPositionsOf(ctx, player.code, positions), line);
         return { player, number: shirtNumber(row.number, player), positions: leaguePositions(positions, line), club: await clubs(player.clubCode), matches: await price(player.code, positions), stats, seasonPoints, flag: await chipFlagOf(ctx, player, chipReads) };
       }),
     );

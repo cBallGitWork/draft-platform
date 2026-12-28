@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
+import { clockHourOf } from "../../../convex/home/homeAt";
 import { findRow } from "../../../convex/positions/playerPositions";
 import type { Start } from "../../../convex/positions/positions";
 import { POSITIONS } from "../../../convex/positions/positionTables";
@@ -9,6 +10,7 @@ import { COMMISSIONER, actingAs, ANN } from "../../support/convex/leagues.harnes
 import { CENTRE_BACK, HOLDING, played } from "../../support/convex/positionStarts.harness";
 import {
   at,
+  cardTotalOf,
   GW1,
   KICKOFF,
   PALMER,
@@ -126,5 +128,23 @@ describe("a player with no position (spec/19)", () => {
     expect((await pointsListed(league)).get(RICE.code)).toBeNull();
     await noPositionAfter(played(CENTRE_BACK));
     expect((await pointsListed(league)).get(RICE.code)).toBe(at(RICE_GW1, "CB"));
+  });
+
+  test("S19.6, S12.34, S12.1: held, his card, the Squad tab and his team's page show Scouting's figure, and still no position", async () => {
+    const teamId = await league.t.run(async (ctx) => (await ctx.db.query("squadPlayers").first())!.teamId);
+    await league.t.run((ctx) => ctx.db.insert("squadPlayers", { leagueId: league.leagueId, teamId, playerCode: RICE.code }));
+    await refresh(league);
+    await noPositionAfter(played(HOLDING, CENTRE_BACK, CENTRE_BACK));
+    const ann = await actingAs(league.t, ANN);
+    const squadTab = await ann.query(api.squads.teamSquad.ofMyTeam, { leagueId: league.leagueId, hour: clockHourOf(KICKOFF) });
+    const teamPage = await ann.query(api.squads.otherSquad.ofTeam, { leagueId: league.leagueId, teamId });
+    const card = (await ann.query(api.playerCard.playerCard.card, { leagueId: league.leagueId, playerCode: RICE.code, now: KICKOFF }))!;
+    const rice = <T extends { code: number }>(players: T[]) => players.find((player) => player.code === RICE.code)!;
+
+    expect((await pointsListed(league)).get(RICE.code)).toBe(at(RICE_GW1, "CB"));
+    expect(await cardTotalOf(league, RICE.code)).toBe(at(RICE_GW1, "CB"));
+    expect(rice(squadTab.players).seasonPoints).toBe(at(RICE_GW1, "CB"));
+    expect(rice(teamPage.players).seasonPoints).toBe(at(RICE_GW1, "CB"));
+    expect([card.positions, rice(squadTab.players).positions, rice(teamPage.players).positions]).toEqual([[], [], []]);
   });
 });

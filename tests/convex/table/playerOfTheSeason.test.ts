@@ -12,6 +12,7 @@ import { GAMEWEEK, HULL_SCORER, nameOf, scoresLeague, type ScoresLeague } from "
 import { fullTimeRecords, lockMatch, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
 import { fakeClaude } from "../../support/convex/scouts.harness";
 import { HULL_EVERTON, mergedHullEverton } from "../../support/convex/matchStats.harness";
+import { CENTRE_BACK, played } from "../../support/convex/positionStarts.harness";
 import { DEWSBURY_HALL } from "../../support/convex/teamPoints.harness";
 import { everyJobRuns } from "../../support/convex/test.harness";
 
@@ -143,6 +144,19 @@ test("S09.5: an overridden player with no position counts for nothing, as his se
   await everyJobRuns(league.t);
   const [award] = await awards();
   expect("playerCode" in award && award.playerCode).not.toBe(HULL_SCORER);
+});
+
+test("S09.5, S19.6: a player with no position but starts counts, at the position they give most, as his season points do", async () => {
+  const { league, awards } = await lastGameweekLeague();
+  await league.t.run(async (ctx) => {
+    const positions = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", HULL_SCORER)).unique())!;
+    await ctx.db.patch("playerPositions", positions._id, { set: [], approved: [], starts: played(CENTRE_BACK) });
+  });
+  await overridePoints(league, HULL_SCORER, 99);
+
+  await storeLeague(league);
+  await everyJobRuns(league.t);
+  expect(await awards()).toEqual([expect.objectContaining({ playerCode: HULL_SCORER, points: 99 })]);
 });
 
 test("S22.26: in a classic league each match counts classic's points at his line", async () => {

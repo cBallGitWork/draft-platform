@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { query } from "../_generated/server";
 import { leaguePositions } from "../positions/positionTables";
 import { cardLinesIn } from "../positions/playerLines";
-import { findRow, positionsNow } from "../positions/playerPositions";
+import { positionsNow } from "../positions/playerPositions";
 import { clubRecord, leaguePosition } from "../schema";
 import { memberOf } from "../shared/leagueAccess";
 import { clubByCode, clubOf, heldPlayerByCode } from "../football/clubs/players";
@@ -13,7 +13,8 @@ import { COMPARED_PLAYERS } from "./comparedPlayers";
 import { per90Figure, weigher } from "./per90";
 import { DEFAULT_PERIOD, period } from "./periods";
 import { per90FiguresIn, totalOf } from "./per90Figures";
-import { pointsPositions, shownSeasonPoints } from "./shownSeasonPoints";
+import { pointsPositionsOf } from "../stats/seasonPoints";
+import { shownSeasonPoints } from "./shownSeasonPoints";
 
 // Two players side by side (spec/19, The players list: "Two players side by side, to compare";
 // #373; the approved picture's compare, #1028), for anyone in the league: who each is and who owns
@@ -79,7 +80,7 @@ export const players = query({
           positions: leaguePositions(positions, line),
           ownerTeamName: owner?.name ?? null,
           onWaivers: owner === null ? await onWaiversOf(code) : null,
-          seasonPoints: seasonPointsOf(code, pointsPositions(positions, (await findRow(ctx, code))?.starts ?? []), line),
+          seasonPoints: seasonPointsOf(code, await pointsPositionsOf(ctx, code, positions), line),
           minutes: totalOf(totals, MINUTES_STAT),
           figures: area === null ? [] : per90FiguresIn(area, totals, ranked, stat),
         };

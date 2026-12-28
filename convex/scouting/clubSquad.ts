@@ -16,7 +16,8 @@ import { gameweeksPointsIn } from "./period";
 import { bySquadOrder } from "./clubSquadOrder";
 import { onWaiversIn, ownerTeamsIn } from "./playersList";
 import { currentScoutingPlayersAt, type ScoutingPlayer } from "./scoutingPlayers";
-import { pointsPositions, shownSeasonPoints } from "./shownSeasonPoints";
+import { pointsPositions } from "../stats/seasonPoints";
+import { shownSeasonPoints } from "./shownSeasonPoints";
 
 // A club page's Squad tab and its header's top three scorers (#1937; spec/18, Club pages, `S18.7`,
 // `S18.8`, `S18.10`), in the league's own numbers, Scouting's reads (playersList.ts) reused: the
