@@ -139,6 +139,21 @@ describe("the report", () => {
     for (const email of [BOB, COMMISSIONER]) expect(await scoutLetters(email, subject)).toEqual([]);
   });
 
+  test("S16.10: the letter saying it is in links to the report; one saying a scout is back with none links to Scouting (#4137)", async () => {
+    const ann = await as(ANN);
+    await ann.send(SCORER.code);
+    await dayPasses();
+    const [{ writtenAt }] = (await ann.mine())!.reports;
+    expect(await scoutLetters(ANN, reportInLetter("Scorer").subject)).toEqual([expect.objectContaining({ link: { to: "report", writtenAt } })]);
+    await ann.send(STEADY.code);
+    await t.run(async (ctx) => {
+      const steady = (await ctx.db.query("players").collect()).find((player) => player.code === STEADY.code)!;
+      await ctx.db.patch("players", steady._id, { droppedAt: Date.now() });
+    });
+    await dayPasses();
+    expect(await scoutLetters(ANN, playerLeftLetter("Steady").subject)).toEqual([expect.objectContaining({ link: { to: "scouting" } })]);
+  });
+
   test("sending a scout to him again writes a new one; his card lists both, newest first", async () => {
     const ann = await as(ANN);
     await ann.send(SCORER.code);

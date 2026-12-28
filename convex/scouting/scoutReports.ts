@@ -9,6 +9,7 @@ import { lineupInGameweek } from "../lineup/lineups";
 import { slotLabelOf } from "../lineup/pitch";
 import { roleIn, roleName } from "../lineup/roles";
 import { fileLetter } from "../mail/letters";
+import type { LetterLink, Words } from "../mail/letterShape";
 import { CLAUDE_RETRY_MS, CLAUDE_TRIES_MOST, failedTry, tryWriting, writeWithClaude } from "../outbound/claude";
 import { nextFixtures, seasonMatches } from "../playerCard/playerCard";
 import { leaguePositions } from "../positions/positionTables";
@@ -137,9 +138,15 @@ export const comeBack = internalMutation({
     const scout = await ctx.db.get("scouts", scoutId);
     if (scout === null || scout.state !== "out") return null;
     const playerName = await scoutedName(ctx, scout);
-    if (text === null) await ctx.db.patch("scouts", scoutId, { state: "playerLeft" });
-    else await ctx.db.patch("scouts", scoutId, { state: "reported", report: { text, writtenAt: Date.now() } });
-    await tellManager(ctx, scout, text === null ? playerLeftLetter(playerName) : reportInLetter(playerName));
+    if (text === null) {
+      await ctx.db.patch("scouts", scoutId, { state: "playerLeft" });
+      await tellManager(ctx, scout, playerLeftLetter(playerName));
+      return null;
+    }
+    const writtenAt = Date.now();
+    await ctx.db.patch("scouts", scoutId, { state: "reported", report: { text, writtenAt } });
+    // The letter names the report by when it was written, which no other of the team's has.
+    await tellManager(ctx, scout, reportInLetter(playerName), { to: "report", writtenAt });
     return null;
   },
 });
@@ -182,11 +189,11 @@ async function scoutedName(ctx: QueryCtx, scout: Doc<"scouts">): Promise<string>
 }
 
 /** Files the letter to the team's manager alone: no other team can tell whom it scouts. A team
- *  with no manager gets none. */
-async function tellManager(ctx: MutationCtx, scout: Doc<"scouts">, letter: { subject: string; body: string }): Promise<void> {
+ *  with no manager gets none. It links to `link`, else to Scouting (`kindLink`). */
+async function tellManager(ctx: MutationCtx, scout: Doc<"scouts">, letter: Words, link?: LetterLink): Promise<void> {
   const league = await ctx.db.get("leagues", scout.leagueId);
   const team = await ctx.db.get("teams", scout.teamId);
   if (league === null || team === null) throw new Error(`Scout ${scout._id}'s league or team doesn't exist`);
   if (team.managerEmail === undefined) return;
-  await fileLetter(ctx, league, "scout", [team.managerEmail], letter);
+  await fileLetter(ctx, league, "scout", [team.managerEmail], letter, { link });
 }
