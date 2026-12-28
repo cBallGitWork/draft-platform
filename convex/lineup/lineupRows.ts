@@ -1,6 +1,7 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { stillKept } from "./lineup";
 
 // A team's lineup rows (schema/lineup.ts), read and written: one row a gameweek at most, and the
 // lineup in a gameweek is the newest row from it or before (lineups.ts).
@@ -20,8 +21,15 @@ export function rowInForce(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"t
 /** Every field of a lineup row its writer sets, each one named, so a writer says whether it
  *  keeps, sets or clears each: `undefined` clears it, since a patch removes the field. */
 export type RowFields = Pick<Doc<"lineups">, "starters" | "bench"> & {
-  [Field in "classic" | "instructions" | "keptOutOfPosition" | "firstLineup" | "managersEleven"]: Doc<"lineups">[Field] | undefined;
+  [Field in "classic" | "instructions" | "keptOutOfPosition" | "firstLineup" | "managersEleven" | "savedGaps"]: Doc<"lineups">[Field] | undefined;
 };
+
+/** Of the row's saved gaps (schema/lineup.ts `savedGaps`), those `starters` still name in their
+ *  slot: a writer that changes who starts keeps these. Undefined for none. */
+export function savedGapsIn({ savedGaps }: Pick<Doc<"lineups">, "savedGaps">, starters: readonly { playerCode: number }[]): number[] | undefined {
+  const kept = (savedGaps ?? []).filter((playerCode) => starters.some((starter) => starter.playerCode === playerCode));
+  return kept.length > 0 ? kept : undefined;
+}
 
 /** Who started when the manager last set the row's lineup (schema/lineup.ts `managersEleven`). */
 export const managersElevenOf = ({ managersEleven, starters }: Pick<Doc<"lineups">, "managersEleven" | "starters">): number[] =>
@@ -64,4 +72,27 @@ export async function writeRowFor(
   const edit = `${tab}${EDIT_JOIN}${Math.random().toString(36).slice(2)}`;
   if (inForce?.fromGameweek === fromGameweek) await ctx.db.patch("lineups", inForce._id, { ...fields(inForce), edit });
   else await ctx.db.insert("lineups", { leagueId, teamId, fromGameweek, ...fields(null), edit });
+}
+
+/** The auto team's lineup for a gameweek begun (autoTeam.ts; spec/09): a saved row from it, which
+ *  rolls over as the manager's would, replacing one from that gameweek if there is one. A gap its
+ *  manager saved stays one while the lineup still leaves it (#4203). */
+export async function storeAutoTeamLineup(
+  ctx: MutationCtx,
+  leagueId: Id<"leagues">,
+  teamId: Id<"teams">,
+  fromGameweek: number,
+  lineup: Pick<Doc<"lineups">, "starters" | "bench">,
+): Promise<void> {
+  const existing = await rowInForce(ctx, leagueId, teamId, fromGameweek);
+  const managersEleven = existing === null ? undefined : managersElevenOf(existing);
+  const savedGaps = existing === null ? undefined : savedGapsIn(existing, lineup.starters);
+  await writeRowFor(ctx, leagueId, teamId, fromGameweek, existing, (replacing) => {
+    if (replacing !== null) return { ...lineup, classic: undefined, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: undefined, managersEleven, savedGaps };
+    // A new row carries the team's instructions on: the auto team only ever touches the lineup
+    // (spec/09). Who the row in force kept out of position stays kept while he stands where he
+    // was: his one gameweek's grace is used (`S06.7`; #1789).
+    const kept = existing === null ? [] : stillKept(existing, lineup.starters);
+    return { ...lineup, classic: undefined, instructions: existing?.instructions, keptOutOfPosition: kept.length > 0 ? kept : undefined, firstLineup: undefined, managersEleven, savedGaps };
+  });
 }
