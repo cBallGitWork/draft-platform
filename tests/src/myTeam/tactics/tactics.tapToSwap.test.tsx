@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { cardTitle } from "../../../../src/myTeam/tactics/roleCard/words";
 import { closeSelectedLabel, downLabel, leaveItWords, moreAboutRolesWords, selectionTableLabel, swapLabel, upLabel } from "../../../../src/myTeam/tactics/words";
 import { TACTICS_GAMEWEEK } from "../../../support/src/tactics.harness";
-import { ARRIZABALAGA, SALIBA, SALIBAS_CELL, WHITE, allSwaps, benchOrder, blockOf, openedPitch, swapNamed } from "../../../support/src/tacticsScreen.harness";
+import { ARRIZABALAGA, SALIBA, SALIBAS_CELL, WHITE, allSwaps, benchOrder, blockOf, nothingToUndo, openedPitch, swapNamed } from "../../../support/src/tacticsScreen.harness";
 
 const panelOf = (name: string) => screen.queryByRole("region", { name });
 
@@ -65,6 +65,14 @@ describe("tap to swap (S12.44)", () => {
     expect(starters.find(({ playerCode }) => playerCode === SALIBA.playerCode)?.role).toBe("noNonsenseCentreBack");
     // He is no longer in hand, so nobody is lit to swap with.
     expect(allSwaps()).toEqual([]);
+  });
+
+  it("S05.45: the role he plays, pressed in his panel, changes nothing: no save and no Undo step", async () => {
+    const app = await openedPitch();
+    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
+    await userEvent.click(within(panelOf(SALIBA.name)!).getByRole("button", { pressed: true }));
+    expect(app.myTeam.lineupChanges.save).not.toHaveBeenCalled();
+    expect(nothingToUndo()).toBe(true);
   });
 
   it("S05.45: a bench player's roles can't be pressed, as he stands in no slot", async () => {
