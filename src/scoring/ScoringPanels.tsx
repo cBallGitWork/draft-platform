@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { scoringRows, type ScoringRow } from "./scoringRows";
+import { CLASSIC_SCORING } from "../../convex/scoring/classicScoring";
+import { scoringRows, type ScoringColumn, type ScoringRow } from "./scoringRows";
 import type { ScoringSeam, ScoringVersion } from "./seam";
 import { PATCH_NOTES_PATH } from "../patches/paths";
 import type { PatchesSeam } from "../patches/seam";
@@ -10,8 +11,9 @@ import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { MoreLink } from "../ui/MoreLink";
 import { Loading, PAGE_STACK, Panel, PanelNote } from "../ui/Panel";
 import {
-  areaShortWords,
   changedWords,
+  classicScoringColumns,
+  classicSetWords,
   leastInAMatchWords,
   loadingWords,
   minutesNeededWords,
@@ -22,6 +24,7 @@ import {
   patchNotesLinkWords,
   POSITION_WORDS,
   SCORING_TAB_TITLE,
+  scoresByLineWords,
   scoresByPositionWords,
   scoringColumns,
   scoringRowWords,
@@ -37,18 +40,22 @@ import {
 /** What the tab reads: the site's set and its versions, and what each version changed. */
 export type ScoringReads = { scoring: Pick<ScoringSeam, "useScoring">; patches: Pick<PatchesSeam, "useNotes"> };
 
-const cellClasses = (column: keyof typeof scoringColumns) => cellClassOf(column === "stat");
+const cellClasses = (column: string) => cellClassOf(column === "stat");
+/** A column's name in the picked stat's panel, as its head shows it. */
+const columnShort = (column: ScoringColumn) => ({ ...scoringColumns, ...classicScoringColumns })[column].short;
 /** One label and its figure in a side panel, ruled off from the next. */
 const FACT = "flex min-h-row items-center justify-between gap-3 border-b border-panel-rule px-3";
 /** A line of words under a side panel's facts. */
 const FOOT = "px-3 py-2 text-soft";
 
-/** Every stat by area on the left; on the right the picked one's points and the set in force. */
-export function ScoringPanels({ reads: { scoring, patches } }: { reads: ScoringReads }) {
+/** Every stat by area on the left; on the right the picked one's points and the set in force. A
+ *  `classic` league's is classic's own set by position (spec/22 `S22.13`, `S22.19`), which no site
+ *  version changes, so its This set names none. */
+export function ScoringPanels({ reads: { scoring, patches }, classic }: { reads: ScoringReads; classic: boolean }) {
   const view = scoring.useScoring();
   const [picked, pick] = useState<string | null>(null);
   if (view === undefined) return <Loading>{loadingWords}</Loading>;
-  const rows = scoringRows(view.inForce);
+  const rows = classic ? scoringRows(CLASSIC_SCORING, true) : scoringRows(view.inForce);
   const chosen = rows.find(({ key }) => key === picked) ?? rows.at(0);
   return (
     <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-table">
@@ -56,7 +63,7 @@ export function ScoringPanels({ reads: { scoring, patches } }: { reads: ScoringR
         {/* `relative` keeps the words for screen readers inside what scrolls, so the page never does. */}
         <div className="relative overflow-x-auto p-2">
           <table className="w-full border-collapse">
-            <ColumnHeads columns={scoringColumns} classOf={cellClasses} />
+            <ColumnHeads columns={classic ? classicScoringColumns : scoringColumns} classOf={cellClasses} />
             <tbody>
               {rows.map((row) => (
                 <StatRow key={row.key} row={row} isPicked={row.key === chosen?.key} onPick={() => pick(row.key)} />
@@ -66,8 +73,14 @@ export function ScoringPanels({ reads: { scoring, patches } }: { reads: ScoringR
         </div>
       </Panel>
       <div className={PAGE_STACK}>
-        {chosen !== undefined && <PickedStat row={chosen} />}
-        <ThisSet versions={view.versions} useNotes={patches.useNotes} />
+        {chosen !== undefined && <PickedStat row={chosen} classic={classic} />}
+        {classic ? (
+          <Panel title={THIS_SET_TITLE}>
+            <PanelNote>{classicSetWords}</PanelNote>
+          </Panel>
+        ) : (
+          <ThisSet versions={view.versions} useNotes={patches.useNotes} />
+        )}
       </div>
     </div>
   );
@@ -96,8 +109,8 @@ function StatRow({ row, isPicked, onPick }: { row: ScoringRow; isPicked: boolean
           {scoringRowWords(row.name, row.count)}
         </button>
       </th>
-      {row.areas.map((points) => (
-        <td key={points.area} className={`${cellClasses(points.area)} whitespace-nowrap`}>
+      {row.columns.map((points) => (
+        <td key={points.column} className={`${cellClasses(points.column)} whitespace-nowrap`}>
           {"points" in points ? <Points points={points.points} /> : <span className="font-bold text-figure">{splitPointsWords(points.positions.map((each) => each.points))}</span>}
         </td>
       ))}
@@ -118,9 +131,9 @@ function Points({ points }: { points: number }) {
 
 /** The picked stat: its points in each area, an area whose positions differ a line for each, then
  *  anything it needs and which area a player scores in. */
-function PickedStat({ row: { name, count, areas, terms } }: { row: ScoringRow }) {
-  const lines = areas.flatMap((each) =>
-    "points" in each ? [{ label: areaShortWords[each.area], points: each.points }] : each.positions.map(({ position, points }) => ({ label: POSITION_WORDS[position], points })),
+function PickedStat({ row: { name, count, columns, terms }, classic }: { row: ScoringRow; classic: boolean }) {
+  const lines = columns.flatMap((each) =>
+    "points" in each ? [{ label: columnShort(each.column), points: each.points }] : each.positions.map(({ position, points }) => ({ label: POSITION_WORDS[position], points })),
   );
   return (
     <Panel title={scoringRowWords(name, count)}>
@@ -138,7 +151,7 @@ function PickedStat({ row: { name, count, areas, terms } }: { row: ScoringRow })
         {terms.minutes.length > 0 && <p>{minutesNeededWords(terms.minutes)}</p>}
         {terms.most.length > 0 && <p>{mostInAMatchWords(terms.most)}</p>}
         {terms.least.length > 0 && <p>{leastInAMatchWords(terms.least)}</p>}
-        <p>{scoresByPositionWords}</p>
+        <p>{classic ? scoresByLineWords : scoresByPositionWords}</p>
       </div>
     </Panel>
   );

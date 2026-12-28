@@ -43,6 +43,13 @@ describe("who may read it", () => {
   });
 });
 
+test("S22.13 a classic league's table says it is classic, so its Scoring tab shows classic's set; another's says nothing", async () => {
+  await addManagers(t, leagueId, [ANN]);
+  expect(await read()).not.toHaveProperty("classic");
+  const classic = await freshLeague({ managers: [ANN], classic: true });
+  expect(await (await actingAs(classic.t, ANN)).query(api.table.leagueTable.ofLeague, { leagueId: classic.leagueId })).toMatchObject({ classic: true });
+});
+
 /** The season's gameweeks held, none begun: the fixtures are drawn over however many it has (#1618). */
 const holdSeasonToCome = () => holdGameweeks(t, { next: 1 });
 

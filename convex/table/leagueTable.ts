@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
-import { gameModeOf } from "../rules/gameMode";
+import { gameModeOf, isClassic } from "../rules/gameMode";
 import { seasonRules, type SeasonRules } from "../rules/rulesHistory";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { latestOf } from "../gameweeks/deadline";
@@ -84,6 +84,8 @@ const tableRow = v.object({
 
 export const leagueTable = v.object({
   format: leagueRulesShape.fields.format,
+  /** Only when it plays classic mode (spec/22), whose own set its Scoring tab shows (`S22.13`). */
+  classic: v.optional(v.literal(true)),
   /** The year the season the table's matches belong to starts (football/matches/fixtures.ts's heldFixturesSeason):
    *  it follows the feed's season, not the clock (Craig, 6 Nov 2026). Null while no match
    *  is held with a kickoff time. */
@@ -136,6 +138,7 @@ export const ofLeague = query({
     const deadlineIn = await leagueDeadlineOf(ctx, leagueId);
     const managers = await managerNamesOf(ctx, teams);
     const managerOf = (teamId: Id<"teams">) => managers.get(teamId) ?? null;
-    return leagueTableFrom({ format: rules.format, season: await heldFixturesSeason(ctx), schedule, results, unscored, table, deadlineOf: deadlineIn, named, managerOf, autoTeams });
+    const sent = leagueTableFrom({ format: rules.format, season: await heldFixturesSeason(ctx), schedule, results, unscored, table, deadlineOf: deadlineIn, named, managerOf, autoTeams });
+    return isClassic(rules) ? { ...sent, classic: true as const } : sent;
   },
 });
