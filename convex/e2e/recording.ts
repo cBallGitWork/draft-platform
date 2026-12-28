@@ -1,6 +1,6 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { byKickoff, gameweekFixtures, heldFixturesSeason, isPostponedFixture, seasonFixtures } from "../football/matches/fixtures";
+import { byKickoff, gameweekFixtures, heldFixturesSeason, isPostponedFixture, playsIn, seasonFixtures } from "../football/matches/fixtures";
 import { refuse } from "../shared/leagueAccess";
 import { isCurrent, playerByCode } from "../football/clubs/players";
 import { GOALS, isWhole, OWN_GOALS, type PlayerMatchRecord } from "../stats/matchRecords";
@@ -35,7 +35,7 @@ export function castRecording(recorded: readonly (readonly PlayerMatchRecord[])[
   const cast = new Map<number, PlayerMatchRecord[]>(inOrder.map(({ code }) => [code, []]));
   for (const [playerCode, { started, played, arrived, stats }] of did) {
     const clubCode = clubNow.get(playerCode);
-    const match = inOrder.find(({ homeClubCode, awayClubCode }) => clubCode === homeClubCode || clubCode === awayClubCode);
+    const match = clubCode === undefined ? undefined : inOrder.find((fixture) => playsIn(fixture, clubCode));
     if (match !== undefined) cast.get(match.code)!.push({ playerCode, fixtureCode: match.code, clubCode, started, played, arrived, stats });
   }
   return inOrder.map(({ code, homeClubCode, awayClubCode }) => {

@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { PlayerCode } from "../football/clubs/players";
+import { playsIn } from "../football/matches/fixtures";
 import { autoSubs, gameweekPlay, type AutoSubs, type GameweekPlay } from "../lineup/autoSubs";
 import { lineupModeOf, namedCodes, slotsSetIn } from "../lineup/lineup";
 import { lineupsInGameweek, type HeldLineup } from "../lineup/lineups";
@@ -21,7 +22,7 @@ import { checkedOnce } from "../scoring/scoringSet";
 import { CLASSIC_SCORING } from "../scoring/classicScoring";
 import { scoreTeam, type PlayerMatch, type SlotPoints, type TeamPoints } from "../scoring/teamPoints";
 import { MINUTES_STAT, statsIfWhole } from "../stats/matchRecords";
-import { heldMatches, isFinished, isMatchFinal, isPostponed, playsIn, teamOverridesIn, type HeldMatch } from "./heldMatches";
+import { heldMatches, isFinished, isMatchFinal, isPostponed, teamOverridesIn, type HeldMatch } from "./heldMatches";
 import { keptAtDeadline, linesAtDeadline, playerReader, type KeptAtDeadline, type LineupPlayer } from "../stars/deadlineStars";
 
 // One team's points in one gameweek (#29; spec/05, Auto-subs; spec/07): its lineup, auto-subs from

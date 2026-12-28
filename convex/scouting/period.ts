@@ -6,7 +6,7 @@ import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import { siteScoringByGameweek, siteScoringInForce } from "../scoring/siteVersions";
 import { inTenths } from "../scoring/values";
 import { startedGameweeks } from "../gameweeks/seasonGameweeks";
-import { gameweekFixtures, heldFixturesSeason, seasonFixtures } from "../football/matches/fixtures";
+import { gameweekFixtures, heldFixturesSeason, playsIn, seasonFixtures } from "../football/matches/fixtures";
 import { groupedBy } from "../shared/groupedBy";
 import { playerByCode } from "../football/clubs/players";
 import { seasonStartYear } from "../shared/time";
@@ -72,7 +72,7 @@ export async function recordsOf(ctx: QueryCtx, season: number, fixtures: readonl
   const theirs = await Promise.all(
     playerCodes.map(async (playerCode) => {
       const clubCode = (await playerByCode(ctx, playerCode))?.clubCode ?? null;
-      const clubs = fixtures.filter((fixture) => fixture.homeClubCode === clubCode || fixture.awayClubCode === clubCode);
+      const clubs = clubCode === null ? [] : fixtures.filter((fixture) => playsIn(fixture, clubCode));
       const held = (await Promise.all(clubs.map(({ code }) => matchRecordOf(ctx, code, playerCode)))).filter((record) => record !== null);
       return held.length === clubs.length && held.length > 0 ? held : playerRecords(ctx, playerCode, season, "points over the period");
     }),
