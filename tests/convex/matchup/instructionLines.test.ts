@@ -73,16 +73,16 @@ test("a step that moves both his points by the rules and an instruction shows bo
 // record as it stood when it landed, so one instruction or role point is one line, and the lines
 // add up to his points but the first minutes band, which his kick-off line says (spec/10).
 
-const SAKA = 102;
+const STEP_MAN = 102;
 const ROLES_SET = { ...SET, roles: FIRST_SCORING_WITH_ROLES.roles } as ScoringSet;
 
 /** One man priced at `cell` in `role` under `picked`, his whole record `stats`. */
-const man = (name: string, cell: Cell, role: string | undefined, stats: Record<string, number>, picked: VidiprinterTeam | undefined): Map<number, VidiprinterPlayer> =>
-  new Map([[SAKA, { name, cell, role, line: undefined, inLineup: true, team: picked, inMatch: new Map([[MATCH, { stats, played: true, points: 0 }]]) }]]);
+const stepMan =(name: string, cell: Cell, role: string | undefined, stats: Record<string, number>, picked: VidiprinterTeam | undefined): Map<number, VidiprinterPlayer> =>
+  new Map([[STEP_MAN, { name, cell, role, line: undefined, inLineup: true, team: picked, inMatch: new Map([[MATCH, { stats, played: true, points: 0 }]]) }]]);
 
 /** The steps a live read stores for him going from `before` to `after`, at the clock's `minute`. */
 const readSteps = (before: Record<string, number>, after: Record<string, number>, minute: number): StoredStep[] =>
-  thresholdSteps(before, after, SET).map((each) => ({ playerCode: SAKA, ...each, minutes: after.minutes, minute }));
+  thresholdSteps(before, after, SET).map((each) => ({ playerCode: STEP_MAN, ...each, minutes: after.minutes, minute }));
 
 const linesOf = (players: Map<number, VidiprinterPlayer>, steps: StoredStep[], set: ScoringSet = SET) => vidiprinter([{ fixtureCode: MATCH, kickoff: KICKOFF, lines: [], steps }], players, set);
 
@@ -98,7 +98,7 @@ test("S10.3 a Park the bus centre-back's read past 60', minutes 59 to 60 and a c
   expect(steps.map(({ stat }) => stat).toSorted()).toEqual(["clean_sheets", "minutes"]);
   // Stored either way round, the read is priced the same.
   for (const stored of [steps, steps.toReversed()]) {
-    const lines = linesOf(man("Saliba", centreBack, undefined, record, picked), stored);
+    const lines = linesOf(stepMan("Saliba", centreBack, undefined, record, picked), stored);
     expect(withPoints(lines).filter((line) => line.includes("Park the bus"))).toEqual(["~60' Saliba: Park the bus | +1"]);
     const points = scoreMatch(record, SET, centreBack, undefined, picked.scoring).total!;
     const firstBand = scoreMatch({ minutes: 1 }, SET, centreBack).total!;
@@ -108,16 +108,16 @@ test("S10.3 a Park the bus centre-back's read past 60', minutes 59 to 60 and a c
 
 test("S10.3 under Press high one tackle then one interception shows a single +1, at the interception", () => {
   const upFront: Cell = { area: "attack", lane: "centre" };
-  const players = man("Saka", upFront, undefined, { minutes: 90, [TACKLES_WON]: 1, [INTERCEPTIONS]: 1 }, team("getItWide", "pressHigh"));
+  const players = stepMan("Saka", upFront, undefined, { minutes: 90, [TACKLES_WON]: 1, [INTERCEPTIONS]: 1 }, team("getItWide", "pressHigh"));
   const steps = [...readSteps({ minutes: 20 }, { minutes: 20, [TACKLES_WON]: 1 }, 20), ...readSteps({ minutes: 60, [TACKLES_WON]: 1 }, { minutes: 60, [TACKLES_WON]: 1, [INTERCEPTIONS]: 1 }, 60)];
   expect(withPoints(linesOf(players, steps))).toEqual(["~60' Saka: Press high | +1"]);
 });
 
 test("S10.3 a Tracking winger's 3 tackles then 3 interceptions show a line for each of his three role points", () => {
   const winger: Cell = { area: "attackingMidfield", lane: "right" };
-  const players = man("Saka", winger, "trackingWinger", { minutes: 90, [TACKLES_WON]: 3, [INTERCEPTIONS]: 3 }, undefined);
+  const players = stepMan("Saka", winger, "trackingWinger", { minutes: 90, [TACKLES_WON]: 3, [INTERCEPTIONS]: 3 }, undefined);
   const steps: StoredStep[] = [TACKLES_WON, INTERCEPTIONS].flatMap((stat, half) =>
-    [0, 1, 2].map((from) => ({ playerCode: SAKA, stat, from, to: from + 1, minutes: 10 + half * 40 + from * 10, minute: 10 + half * 40 + from * 10 })),
+    [0, 1, 2].map((from) => ({ playerCode: STEP_MAN, stat, from, to: from + 1, minutes: 10 + half * 40 + from * 10, minute: 10 + half * 40 + from * 10 })),
   );
   const lines = linesOf(players, steps, ROLES_SET);
   expect(lines.map(({ points }) => points)).toEqual(["+1", "+1", "+1"]);
@@ -127,7 +127,7 @@ test("S10.3 a Tracking winger's 3 tackles then 3 interceptions show a line for e
 test("S10.3 a Metronome's misplaced passes, a stat of the site's own, move his role's points on their step", () => {
   const holding: Cell = { area: "defensiveMidfield", lane: "centre" };
   // 50 passes, 40 of them accurate: 10 misplaced in his whole record, his eighth among them.
-  const players = man("Rice", holding, "metronome", { minutes: 90, [PASSES]: 50, [ACCURATE_PASSES]: 40 }, undefined);
-  const lines = linesOf(players, [{ playerCode: SAKA, stat: MISPLACED_PASSES, from: 7, to: 8, minutes: 70, minute: 70 }], ROLES_SET);
+  const players = stepMan("Rice", holding, "metronome", { minutes: 90, [PASSES]: 50, [ACCURATE_PASSES]: 40 }, undefined);
+  const lines = linesOf(players, [{ playerCode: STEP_MAN, stat: MISPLACED_PASSES, from: 7, to: 8, minutes: 70, minute: 70 }], ROLES_SET);
   expect(withPoints(lines)).toEqual(["~70' Rice: 8 misplaced passes | −1"]);
 });
