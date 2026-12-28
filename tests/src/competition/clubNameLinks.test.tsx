@@ -10,11 +10,9 @@ import { matchTabsLabel, matchTabWords, playerStatsLabel, sheetLabel } from "../
 import { nextFixturesTitle } from "../../../src/playerCard/words";
 import { ARSENAL as CARD_CLUB } from "../../support/convex/footballRows.harness";
 import { ARSENAL, CHELSEA } from "../../support/src/competition.harness";
-import { man, matchOf, openMatch } from "../../support/src/matchPage.harness";
+import { MEN, matchOf, openMatch } from "../../support/src/matchPage.harness";
 import { openCard } from "../../support/src/playerCardScreen.harness";
 import { league } from "../../support/src/shell.harness";
-
-const MEN = [man(1, "Saka", "home"), man(4, "Palmer", "away")];
 
 /** The panel holding `table`, its plate's club name a link to the club's page. */
 function expectPlateLinks(table: HTMLElement, club: { code: number; name: string }) {
