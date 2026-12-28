@@ -98,7 +98,7 @@ export const letterLinkWords = {
   teamSettings: "Open your Team settings",
   patchNotes: "Read the scoring changes",
   leagues: "Open Your leagues",
-  news: "Open the league's news",
+  news: "Open League news",
   report: "Read the report",
   recap: readRecapLink,
   matchup: "Open your matchup",
