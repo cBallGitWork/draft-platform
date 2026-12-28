@@ -12,7 +12,7 @@ import { moreAboutRolesWords, ROLE_FIT_SUBJECT, roleMenuLabel } from "../words";
 const MENU_GAP = 4;
 /** How far left of the role it starts, so the names in both nearly line up. */
 const MENU_OUTDENT = 10;
-const ROW = "flex min-h-tap w-full items-center px-3 text-left font-semibold hover:bg-row-picked lg:min-h-role-menu-row";
+const ROW = "flex min-h-tap w-full items-center px-3 text-left hover:bg-row-picked lg:min-h-role-menu-row";
 
 /** A starter's role menu (spec/05 `S05.45`; the approved role menu): dropped from the role pressed,
  *  on the pitch or in his row, the roles his slot offers with his stars, the one he plays lit, and
@@ -94,7 +94,7 @@ export function RoleMenu({
       <ul>
         {rolesFor(starter, formation, player.positions).map(({ key, name }) => (
           <li key={key} aria-current={key === playing || undefined} className="aria-current:bg-row-picked aria-current:shadow-current-edge">
-            <button type="button" aria-pressed={key === playing} onClick={() => (key === playing ? onClose() : onRole(key))} className={ROW}>
+            <button type="button" aria-pressed={key === playing} onClick={() => (key === playing ? onClose() : onRole(key))} className={`${ROW} font-semibold`}>
               {name}{" "}
               <span className="ml-auto">
                 <StarRating stars={starsIn(starter, key, player.stars)} subject={ROLE_FIT_SUBJECT} />
