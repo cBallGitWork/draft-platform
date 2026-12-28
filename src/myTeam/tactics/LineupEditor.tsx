@@ -4,7 +4,7 @@ import type { LeagueSummary } from "../../../convex/leagues/myLeagues";
 import { markedBy } from "./focusMarks";
 import { FormationWindow } from "./formationWindow/FormationWindow";
 import { formationNameOf } from "./classicFormationLineup";
-import { openingLineup, placeOf, positionsIn, presetInUse, swapped, type MoveRules, type RatingsOf } from "./lineupEdits";
+import { isOut, openingLineup, placeOf, positionsIn, presetInUse, swapped, type MoveRules, type RatingsOf } from "./lineupEdits";
 import { dropOutcome, reachOf } from "./swaps";
 import { changesIn, quickPick } from "./quickPick";
 import { Pitch, type RoleMoving } from "./pitch/Pitch";
@@ -31,14 +31,21 @@ type EditorProps = { league: LeagueSummary; tactics: OpenTactics; seam: MyTeamSe
 
 export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps) {
   const opening = useMemo(() => openingLineup(tactics), [tactics]);
-  const { squad, season, pointsGameweek, lastGameweek, hand, edits, change, toBenchAt, picked, selected, nameOf } = useTacticsDesk({ league, tactics, seam, opening, opened });
+  const { squad, season, pointsGameweek, lastGameweek, leaveIt, hand, edits, change, toBenchAt, picked, selected, nameOf } = useTacticsDesk({ league, tactics, seam, opening, opened });
   const { draft } = edits;
   const { windowOpen } = hand;
   const heldDescriptions = seam.useFormationDescriptions();
   // The desk's switch for the roles' runs, on until it is turned off (spec/05 Runs).
   const [runsShown, setRunsShown] = useState(true);
   const rules: MoveRules = useMemo(
-    () => ({ areaLimits: tactics.areaLimits, positionsOf: positionsIn(squad) }),
+    () => ({
+      areaLimits: tactics.areaLimits,
+      positionsOf: positionsIn(squad),
+      isOut: (playerCode) => {
+        const member = squad.get(playerCode);
+        return member !== undefined && isOut(member);
+      },
+    }),
     [tactics.areaLimits, squad],
   );
   /** Each squad player's stars, which pick the role he starts on when dropped into a slot, and show on a lit player (#11). */
@@ -78,7 +85,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
   const roleCardFor = typeof windowOpen === "object" ? draft.starters.find(({ playerCode }) => playerCode === windowOpen?.roleCard) : undefined;
   // Benched or gone from the squad, his card closes for good, so no later move opens it again.
   if (typeof windowOpen === "object" && windowOpen !== null && roleCardFor === undefined) hand.closeWindow();
-  const { pickPreset, pickClassicFormation, pickInstruction, pickRole, remembered, plans } = useFormationPicks({
+  const { pickPreset, pickClassicFormation, pickInstruction, pickRole, lineupIn, plans } = useFormationPicks({
     leagueId: league.leagueId,
     seam,
     tactics,
@@ -162,7 +169,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
           inForce={instructions}
           inUse={inUse}
           draft={draft}
-          remembered={remembered}
+          lineupIn={lineupIn}
           rules={rules}
           ratingsOf={ratingsOf}
           onUse={(name) => {
@@ -178,6 +185,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
       )}
       <TacticsRoom
         note={edits.note}
+        leaveIt={leaveIt}
         title={pitchTitle(inUse)}
         saved={edits.saved}
         pitchAside={<RunsSwitch shown={runsShown} onChange={setRunsShown} />}
@@ -196,6 +204,10 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
             lastGameweek={lastGameweek}
             onClose={() => hand.showPanel(null)}
             onBenchAt={toBenchAt}
+            onRole={(role) => {
+              hand.putDown();
+              edits.edit(pickRole(selected.playerCode, role));
+            }}
             onRoleCard={hand.openRoleCard}
             instructions={SIDES.map((side) => ({
               name: tactics.instructions.find((each) => each.key === instructions[side])?.name ?? "",

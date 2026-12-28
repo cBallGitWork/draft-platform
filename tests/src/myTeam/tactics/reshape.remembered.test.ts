@@ -23,6 +23,24 @@ const midfielderIn = (lineup: EditedLineup) => lineup.starters.find(({ playerCod
 const BALL_WINNER: EditedLineup = { starters: [IN_GOAL, { playerCode: MIDFIELDER, ...CENTRE, role: "ballWinner" }], bench: [] };
 const REMEMBERED = new Map([[MIDFIELDER, "ballWinner"]]);
 
+describe("a change of formation with a man out", () => {
+  const INJURED = 4;
+  const FIT = 5;
+  const squad = (positions: Record<number, Position[]>) => ({ positionsOf: (playerCode: number) => positions[playerCode] ?? [], isOut: (playerCode: number) => playerCode === INJURED });
+  const benched = { starters: [IN_GOAL], bench: [INJURED, FIT] };
+  const cameOn = (lineup: EditedLineup) => lineup.starters.map(({ playerCode }) => playerCode).filter((code) => code !== IN_GOAL.playerCode);
+
+  it("S05.90 brings on the fit man behind him in the bench order, even out of his own position", () => {
+    const shaped = reshaped(benched, shapeOf(WIDE), squad({ 1: ["GK"], [INJURED]: ["WM"], [FIT]: ["CM", "WM"] }), NO_STARS);
+    expect(cameOn(shaped)).toEqual([FIT]);
+    expect(shaped.bench).toEqual([INJURED]);
+  });
+
+  it("S05.90 brings him on where no fit man can stand, so no slot is left empty", () => {
+    expect(cameOn(reshaped(benched, shapeOf(WIDE), squad({ 1: ["GK"], [INJURED]: ["WM"], [FIT]: ["ST"] }), NO_STARS))).toEqual([INJURED]);
+  });
+});
+
 describe("a change of formation and back", () => {
   it("S05.85 gives a man back the role picked for him once his slot offers it again", () => {
     const wide = reshaped(BALL_WINNER, shapeOf(WIDE), PLAYS, NO_STARS, REMEMBERED);

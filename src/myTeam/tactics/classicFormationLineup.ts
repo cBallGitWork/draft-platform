@@ -6,7 +6,7 @@
 import { standsAsClassicFormation, type ClassicFormation } from "../../../convex/lineup/classicFormations";
 import { sameCell } from "../../../convex/lineup/pitch";
 import { roleIn } from "../../../convex/lineup/roles";
-import { onSetRole, onStandingCells, presetInUse, type EditedLineup, type MoveRules, type RatingsOf } from "./lineupEdits";
+import { onSetRole, onStandingCells, presetInUse, type EditedLineup, type ReshapeRules, type RatingsOf } from "./lineupEdits";
 import { reshaped } from "./reshape";
 import { customWords } from "./words";
 
@@ -15,7 +15,7 @@ import { customWords } from "./words";
  *  every role and both instructions (Craig, 6 Nov 2026). One who can't take his slot's role
  *  (spec/05 `S05.29`), such as a number 10 on a poacher's slot, starts on his best-star role there
  *  instead, as a saved plan's does, and the formation reads custom. */
-export function onClassicFormation(draft: EditedLineup, classicFormation: ClassicFormation, rules: Pick<MoveRules, "positionsOf">, ratingsOf: RatingsOf): EditedLineup {
+export function onClassicFormation(draft: EditedLineup, classicFormation: ClassicFormation, rules: ReshapeRules, ratingsOf: RatingsOf): EditedLineup {
   const { cells } = classicFormation;
   const { starters, bench } = reshaped(draft, cells, rules, ratingsOf);
   return {

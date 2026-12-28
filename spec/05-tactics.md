@@ -154,6 +154,11 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
 - The eleven a formation leaves is the one its preview showed. Where the squad can't fill the
   shape, the preview marks each slot left empty and says how many men short before it is picked
   (Craig, 24 Dec 2026, on #3799: "file them"). `S05.81`
+- Going back to a formation gives back the team he had in it, men, roles and instructions, as long
+  as he has changed nothing else since: 4-4-2 to 4-3-3 and back is the same eleven. A formation
+  brings a man on from the bench who is out, or has no minutes in his club's last three, only where
+  no fit man can stand (Craig, 27 Dec 2026, on the playtesters' round of My team: "I'd do it all").
+  `S05.90`
 
 ## What the pitch shows
 
@@ -449,7 +454,8 @@ From Craig, 1 Nov 2026.
 - A player dropped into a slot starts on the role he has the most stars for. The manager can
   change his slot and his role; the pitch shows
   each starter's role under his name (26 Oct 2026). He changes the role on the role card, opened
-  by tapping the role on the pitch or in the squad list (Craig, 31 Oct 2026). `S05.45`
+  by tapping the role on the pitch or in the squad list (Craig, 31 Oct 2026), or with one press on
+  the role in his side panel (Craig, 27 Dec 2026: "I'd do it all"). `S05.45`
 - The role card shows every role for his slot, each with his stars, what it scores more and less
   for, its description, and what he would have scored under it in his recent matches. Each role's
   description is held with the role. Explaining the game's own mechanics is wanted; only the
@@ -521,6 +527,9 @@ From Craig, 1 Nov 2026.
   9 Nov 2026, on #1196). `S05.20`
 - A gameweek the feed (Sportmonks, from 9 Nov 2026, #1196) stops sending keeps its last deadline
   (Craig, 1 Nov 2026: "Keeps its last deadline"; #202). `S05.21`
+- Tactics says what happens if a manager does nothing: "Leave it and your XI plays GW7. Subs cover
+  anyone missing." It gives way to what a move did, and isn't said while Away mode is on
+  (Craig, 27 Dec 2026: "I'd do it all"). `S05.91`
 - Ann's laptop clock is 2 minutes slow. The deadline countdown goes by the server's time, so she
   sees the same time left as everyone else (Craig, 14 Nov 2026, grill batch 3, on #2211). `S05.50`
 - Gameweek N is Sportmonks' round N as first scheduled, a date window running from its deadline

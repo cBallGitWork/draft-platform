@@ -123,10 +123,19 @@ export function swapped(draft: EditedLineup, one: number, other: number, ratings
   };
 }
 
-/** What a move is judged by: each squad player's positions, and the league's area limits. */
+/** What a move is judged by: each squad player's positions, and the league's area limits; and who is
+ *  out, whom a change of formation brings on last (spec/05 `S05.90`), nobody where absent. */
 export interface MoveRules extends LineupRules {
   positionsOf(playerCode: number): readonly Position[];
+  isOut?(playerCode: number): boolean;
 }
+/** What reshaping the pitch reads of them. */
+export type ReshapeRules = Pick<MoveRules, "positionsOf" | "isOut">;
+
+/** Out, so the site picks him only where no fit player can stand: one the football sync doesn't
+ *  hold is too, as nothing says he can play, and one with no recent minutes (spec/05 `S05.82`). */
+export const isOut = ({ availability, unheld, notPlaying }: Pick<SquadMember, "availability" | "unheld" | "notPlaying">): boolean =>
+  unheld || notPlaying || availability === "out";
 
 /** Who comes onto the pitch in a swap, the role he lands on there and his stars for it. */
 export interface Landing {

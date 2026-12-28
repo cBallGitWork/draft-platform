@@ -9,15 +9,11 @@
 import { byPitchOrder, playsCell, playsOwnPosition, type Cell } from "../../../convex/lineup/pitch";
 import { rolesFor } from "../../../convex/lineup/roles";
 import { bestRoleIn, droppedStarter, starsIn } from "../../../convex/stars/bestRole";
-import { onStandingCells, standingIn, startersInOrder, type EditedLineup, type SquadMember, type Starter } from "./lineupEdits";
+import { isOut, onStandingCells, standingIn, startersInOrder, type EditedLineup, type SquadMember, type Starter } from "./lineupEdits";
 import { mostValue } from "../../../convex/shared/matching";
 
 /** What Quick Pick reads of each squad player. */
 export type PickedFrom = Pick<SquadMember, "playerCode" | "positions" | "stars" | "availability" | "unheld" | "notPlaying">;
-
-/** Out, so picked only where no fit player can stand: one the football sync doesn't hold is too,
- *  as nothing says he can play, and one with no recent minutes (spec/05 `S05.82`). */
-const isOut = ({ availability, unheld, notPlaying }: PickedFrom) => unheld || notPlaying || availability === "out";
 
 /** His stars in the cell, on the role he has the most for there; "?" and "—" below any star. */
 function starsThere(member: PickedFrom, cell: Cell, shape: readonly Cell[]): number {

@@ -25,7 +25,8 @@ import {
 // ("like CM's holiday"); on, it switches it off.
 
 /** The reading's value: a button opening the panel, which hangs from the reading's own cell in the
- *  band (TeamHeader.tsx's Meter) to the page's edge, as the picture draws it. Its drop-down lists the gameweeks the league
+ *  band (TeamHeader.tsx's Meter) to the page's edge, as the picture draws it; narrower than the desk,
+ *  from the band's left edge and no wider than it, so none of it is off the screen. Its drop-down lists the gameweeks the league
  *  plays, from the next not begun to its last (`endGameweeks`), so a league that ends early offers
  *  none after it (spec/13, Gameweeks); with none left, no end can be named. */
 export function AutoTeamSwitch({ league, seam }: { league: LeagueSummary; seam: MyTeamSeam }) {
@@ -39,7 +40,7 @@ export function AutoTeamSwitch({ league, seam }: { league: LeagueSummary; seam: 
         {autoTeamStateWords(autoTeam)} <span aria-hidden="true">{menuGlyph}</span>
       </button>
       {open && (
-        <div id={panelId} data-ink="light" className="absolute top-full right-0 z-10 w-auto-team-panel max-w-screen bg-panel-solid font-normal text-fact shadow-bevel-panel">
+        <div id={panelId} data-ink="light" className="absolute top-full left-0 z-10 w-auto-team-panel max-w-full lg:right-0 lg:left-auto lg:max-w-screen bg-panel-solid font-normal text-fact shadow-bevel-panel">
           <AutoTeamPanel league={league} seam={seam} autoTeam={autoTeam} close={() => setOpen(false)} />
         </div>
       )}

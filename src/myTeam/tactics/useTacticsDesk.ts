@@ -6,6 +6,7 @@ import { benchedAt, type EditedLineup } from "./lineupEdits";
 import type { OpenTactics } from "./seam";
 import { useLineupEdits } from "./useLineupEdits";
 import { useTacticsHand } from "./useTacticsHand";
+import { leaveItWords } from "./words";
 
 /** What both game modes' editors work with (./LineupEditor.tsx, classic/ClassicEditor.tsx): the
  *  squad and its matches and points, who is in hand, the lineup as each move leaves it, and the
@@ -36,6 +37,7 @@ export function useTacticsDesk({ league, tactics, seam, opening, opened }: { lea
     const focus = pressed && [markedBy(`bench-${pressed}`, playerCode), markedBy(`bench-${other}`, playerCode), markedBy("player", playerCode)];
     change(benchedAt(edits.draft, playerCode, index), playerCode, focus || undefined);
   };
+  const awayMode = seam.useMyAutoTeam(league.leagueId);
   return {
     squad,
     season,
@@ -43,6 +45,9 @@ export function useTacticsDesk({ league, tactics, seam, opening, opened }: { lea
     pointsGameweek: teamSquad?.lastGameweek,
     /** The selected player's last gameweek. */
     lastGameweek,
+    /** What happens if he does nothing before the deadline (spec/05 `S05.91`); null while Away mode is
+     *  on, which picks the team itself, or loads. */
+    leaveIt: awayMode?.on === false ? leaveItWords(tactics.gameweek) : null,
     hand,
     edits,
     change,

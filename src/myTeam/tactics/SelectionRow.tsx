@@ -120,9 +120,9 @@ export function SelectionRow({
           {player.name}
         </button>
         {besideName}
-        {/* A phone leaves out the club and the status, for the role's room (plate.md, The phone). */}
+        {/* A phone leaves out the club, for the role's room (plate.md, The phone), never who is out. */}
         {player.clubShortName !== null && <span className="ml-1 text-muted max-sm:hidden">{player.clubShortName}</span>}
-        <StatusChip flag={player} className="ml-1 size-3 align-middle max-sm:hidden" />
+        <StatusChip flag={player} className="ml-1 size-3 align-middle" />
         <NotPlayingTag player={player} />
         {marks}
       </th>

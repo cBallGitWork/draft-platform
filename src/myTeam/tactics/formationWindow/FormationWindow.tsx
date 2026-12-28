@@ -6,8 +6,7 @@ import { keptOrSwitched, SIDES, type Instruction, type InstructionPair } from ".
 import { presetNameOf } from "../../../../convex/lineup/presets";
 import { describedWith, type HeldDescription } from "../../../../convex/guide/formationEntries";
 import { classicFormationInUse, onClassicFormation } from "../classicFormationLineup";
-import type { EditedLineup, MoveRules, PresetShape as Shape, RatingsOf } from "../lineupEdits";
-import { reshaped, type RememberedRoles } from "../reshape";
+import type { EditedLineup, ReshapeRules, PresetShape as Shape, RatingsOf } from "../lineupEdits";
 import { backGroups } from "./formationGroups";
 import { backLineOf } from "../../../../convex/lineup/presets";
 import { FormationPreview } from "./FormationPreview";
@@ -55,7 +54,7 @@ export function FormationWindow({
   classicFormations,
   inUse,
   draft,
-  remembered,
+  lineupIn,
   rules,
   ratingsOf,
   onUse,
@@ -77,9 +76,9 @@ export function FormationWindow({
    *  (classicFormationLineup.ts). */
   inUse: string | null;
   draft: EditedLineup;
-  /** The roles a formation's preview gives back, as Use this does (spec/05 `S05.85`); none where absent. */
-  remembered?: RememberedRoles;
-  rules: Pick<MoveRules, "positionsOf">;
+  /** The lineup Use this leaves on one of the league's formations, which its preview shows (spec/05 `S05.81`). */
+  lineupIn(shape: Shape): EditedLineup;
+  rules: ReshapeRules;
   ratingsOf: RatingsOf;
   onUse(name: string): void;
   onUseClassicFormation(name: string): void;
@@ -210,9 +209,9 @@ export function FormationWindow({
               draft={draft}
               rules={rules}
               ratingsOf={ratingsOf}
-              after={reshaped(draft, shape.cells, rules, ratingsOf, remembered)}
+              after={lineupIn(shape)}
               description={describe.preset(shape.name)}
-              instructions={playedOn(shape.cells)}
+              instructions={playedOn(shape.cells, lineupIn(shape).instructions)}
               backLine={backLineOf(shape.cells, presets)}
             />
           )}

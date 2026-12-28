@@ -32,7 +32,8 @@ type PanelPlace = NonNullable<ReturnType<typeof placeOf>>;
 
 /** The selected player's panel, on top of the right-hand column (plate.md, Tables and panels; the
  *  approved Tactics picture, selected): his club, his status, the roles his slot offers (a bench
- *  player's, his main position's) with what each rewards and costs and the one he plays marked, the
+ *  player's, his main position's) with what each rewards and costs and the one he plays marked, a
+ *  press on a starter's giving him it (`S05.45`), the
  *  points each team instruction gives him (`S05.84`), More about roles (his role card), his positions, the two gameweeks after this one, his Last GW
  *  block (S12.44), and what can be done to him: Up and
  *  Down on the bench, and his player card. The tap that opened it picked him up, so there is no
@@ -47,6 +48,7 @@ export function TacticsPlayerPanel({
   lastGameweek,
   onClose,
   onBenchAt,
+  onRole,
   onRoleCard,
   instructions,
 }: {
@@ -59,6 +61,8 @@ export function TacticsPlayerPanel({
   lastGameweek: LastGameweek | undefined;
   onClose(): void;
   onBenchAt(playerCode: number, index: number, pressed: "up" | "down"): void;
+  /** The starter given a role his slot offers. */
+  onRole(role: string): void;
   onRoleCard(playerCode: number): void;
   /** The two team instructions picked, and what each scores a man by his slot. */
   instructions: readonly { name: string; points: OpenTactics["instructionPoints"][number] | undefined }[];
@@ -86,18 +90,31 @@ export function TacticsPlayerPanel({
         <>
           <h3 className="bg-head px-3 font-semibold text-ground">{rolesHead(label)}</h3>
           <ul>
-            {roles.map((role) => (
-              <li key={role.key} aria-current={role.key === playing || undefined} className={`${PANEL_LIST_ROW} aria-current:bg-row-picked aria-current:shadow-current-edge`}>
-                <span className="flex items-center gap-2">
-                  <span className="text-lead font-semibold">{role.name}</span>
-                  {role.key === playing && <span className="text-soft">{nowWords}</span>}
-                  <span className="ml-auto">
-                    <StarRating stars={starsIn(slot, role.key, player.stars)} subject={role.name} />
+            {roles.map((role) => {
+              const row = (
+                <>
+                  <span className="flex items-center gap-2">
+                    <span className="text-lead font-semibold">{role.name}</span>
+                    {role.key === playing && <span className="text-soft">{nowWords}</span>}
+                    <span className="ml-auto">
+                      <StarRating stars={starsIn(slot, role.key, player.stars)} subject={role.name} />
+                    </span>
                   </span>
-                </span>
-                <span>{roleStatsWords(role)}</span>
-              </li>
-            ))}
+                  <span>{roleStatsWords(role)}</span>
+                </>
+              );
+              return (
+                <li key={role.key} aria-current={role.key === playing || undefined} className="aria-current:bg-row-picked aria-current:shadow-current-edge">
+                  {starter === null ? (
+                    <div className={PANEL_LIST_ROW}>{row}</div>
+                  ) : (
+                    <button type="button" aria-pressed={role.key === playing} onClick={() => onRole(role.key)} className={`${PANEL_LIST_ROW} w-full text-left hover:bg-row-picked`}>
+                      {row}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </>
       )}

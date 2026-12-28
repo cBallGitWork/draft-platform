@@ -7,7 +7,8 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { cardTitle } from "../../../../src/myTeam/tactics/roleCard/words";
-import { closeSelectedLabel, downLabel, moreAboutRolesWords, selectionTableLabel, swapLabel, upLabel } from "../../../../src/myTeam/tactics/words";
+import { closeSelectedLabel, downLabel, leaveItWords, moreAboutRolesWords, selectionTableLabel, swapLabel, upLabel } from "../../../../src/myTeam/tactics/words";
+import { TACTICS_GAMEWEEK } from "../../../support/src/tactics.harness";
 import { ARRIZABALAGA, SALIBA, SALIBAS_CELL, WHITE, allSwaps, benchOrder, blockOf, openedPitch, swapNamed } from "../../../support/src/tacticsScreen.harness";
 
 const panelOf = (name: string) => screen.queryByRole("region", { name });
@@ -51,6 +52,39 @@ describe("tap to swap (S12.44)", () => {
     expect(panel.getByText(/^Play out from the back: .*\+1 per 30/).textContent).not.toMatch(/ by /);
     await userEvent.click(panel.getByRole("button", { name: moreAboutRolesWords }));
     expect(screen.getByRole("region", { name: cardTitle(`${SALIBA.name} ${SALIBA.clubShortName}`) })).toBeTruthy();
+  });
+
+  it("S05.45: one press on a role in a starter's panel plays him in it, and the panel stays open", async () => {
+    const app = await openedPitch();
+    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
+    const role = () => within(panelOf(SALIBA.name)!).getByRole("button", { name: /^No-nonsense centre-back/ });
+    expect(role().getAttribute("aria-pressed")).toBe("false");
+    await userEvent.click(role());
+    expect(role().getAttribute("aria-pressed")).toBe("true");
+    const { starters } = app.myTeam.lineupChanges.save.mock.lastCall![1];
+    expect(starters.find(({ playerCode }) => playerCode === SALIBA.playerCode)?.role).toBe("noNonsenseCentreBack");
+    // He is no longer in hand, so nobody is lit to swap with.
+    expect(allSwaps()).toEqual([]);
+  });
+
+  it("S05.45: a bench player's roles can't be pressed, as he stands in no slot", async () => {
+    await openedPitch();
+    await userEvent.click(within(screen.getByRole("table", { name: selectionTableLabel })).getByRole("button", { name: WHITE.name }));
+    expect(panelOf(WHITE.name)!.querySelectorAll("[aria-pressed]")).toHaveLength(0);
+  });
+
+  it("S05.91: Tactics says what happens if he does nothing, until a move has something to say", async () => {
+    await openedPitch();
+    const said = leaveItWords(TACTICS_GAMEWEEK);
+    expect(screen.getByText(said)).toBeTruthy();
+    await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
+    await userEvent.click(screen.getAllByRole("button", { name: new RegExp(swapLabel(SALIBA.name, WHITE.name)) })[0]);
+    expect(screen.queryByText(said)).toBeNull();
+  });
+
+  it("S05.91: says nothing of it while Away mode is on, as it picks the team", async () => {
+    await openedPitch({ autoTeam: { on: true, endsAfter: null } });
+    expect(screen.queryByText(leaveItWords(TACTICS_GAMEWEEK))).toBeNull();
   });
 
   it("S12.44: a bench player's panel keeps Up and Down", async () => {
