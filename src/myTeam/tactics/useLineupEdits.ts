@@ -4,6 +4,7 @@ import { useChange } from "../../shared/useChange";
 import { isOwnEdit } from "../../../convex/lineup/lineupRows";
 import { lineupRefusals } from "../../../convex/lineup/lineupWords";
 import { sameLineup, shownLineup, type EditedLineup } from "./lineupEdits";
+import type { RememberedRoles } from "./reshape";
 import type { LineupChanges } from "./seam";
 import { serverNow } from "../../shared/serverClock";
 import { changesIn } from "./quickPick";
@@ -42,8 +43,12 @@ export function useLineupEdits({
   // The manager's last move; it stays after it is saved, so the pitch never shows the lineup held
   // before the server catches up with it.
   const [edited, setEdited] = useState<EditedLineup | null>(null);
-  // Each lineup a move left behind, newest last, since the tab was opened: what Undo goes back to.
-  const [undoable, setUndoable] = useState<readonly EditedLineup[]>([]);
+  // Each lineup a move left behind, newest last, since the tab was opened, with the roles remembered
+  // then: what Undo goes back to, so a role it takes back is forgotten too (`S05.85`; #4162).
+  const [undoable, setUndoable] = useState<readonly { lineup: EditedLineup; remembered: RememberedRoles }[]>([]);
+  // The role a manager last picked for each man while Tactics is open (`S05.85`): the formation picks
+  // write it, a change of formation gives it back, and another tab's save clears it.
+  const [remembered, remember] = useState<RememberedRoles>(new Map());
   // The preset last picked, whose empty slots the pitch marks; none until one is.
   const [shape, setShape] = useState<string>("");
   // When the last save landed, by the server's clock (TC-053), and past the deadline the gameweek
@@ -66,6 +71,7 @@ export function useLineupEdits({
     sent.current = null;
     setEdited(null);
     setUndoable([]);
+    remember(new Map());
     setShape("");
     onShown();
     setSaved(null);
@@ -129,15 +135,16 @@ export function useLineupEdits({
   /** Any move that changes the lineup, which Undo can take back. */
   const edit = (next: EditedLineup) => {
     if (sameLineup(next, draft)) return;
-    setUndoable((before) => [...before, draft]);
+    setUndoable((before) => [...before, { lineup: draft, remembered }]);
     show(next);
   };
   const undo = () => {
     const last = undoable.at(-1);
     if (last === undefined) return;
     setUndoable(undoable.slice(0, -1));
+    remember(last.remembered);
     setShape("");
-    show(last);
+    show(last.lineup);
   };
   /** The lineup reshaped to a preset, whose empty slots the pitch marks until it saves, with the
    *  words for any instruction it switched; `said`, a line under the toolbar about it, such as a
@@ -149,5 +156,5 @@ export function useLineupEdits({
     setNote(lines.length === 0 ? null : lines.join(" "));
     setRefused(said);
   };
-  return { draft, edit, undo, reshape, refuse, canUndo: undoable.length > 0, saved, note, say: setNote, problem: refused ?? problem, shape };
+  return { draft, edit, undo, reshape, remembered, remember, refuse, canUndo: undoable.length > 0, saved, note, say: setNote, problem: refused ?? problem, shape };
 }
