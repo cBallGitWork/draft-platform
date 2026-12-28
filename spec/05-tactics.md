@@ -135,6 +135,12 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
 - Best XI treats a man with no minutes in his club's last three finished gameweeks as it treats one
   who is out: picked only where nobody else can stand (Craig, 24 Dec 2026, on #3794: "Stars, but
   skip men not playing"). `S05.82`
+- A man's own position comes before his stars when the site picks a side (Craig, 27 Dec 2026, asked
+  after Van Dijk, a centre-back, stood at full-back with Kadıoğlu, a full-back, at centre-back:
+  "Yes, own position"). Best XI fields as many fit men in their own positions as it can, then goes
+  by stars. A pick in the draft goes into a slot of his own position first. A change of formation
+  leaves a starter where he stands if the new shape keeps his slot; anyone it moves, or brings on,
+  goes to his own position first. A manager can still play a centre-back at full-back. `S05.89`
 - After Best XI, a line under the toolbar lists who came in and who dropped out until the next move,
   "In: Saka, Rice. Out: Bogle, Palmer.", or says nobody did (Craig, 24 Dec 2026: "Yes, build and
   ship"). `S05.77`

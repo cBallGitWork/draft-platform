@@ -1,6 +1,7 @@
 // The one "can these fill those" matcher (#1575): the first lineup's shapes (lineup/firstLineup.ts),
 // the squad's area minimums (squads/areaMinimums.ts) and the Tactics screen's best fit and Quick
-// Pick (src/myTeam/tactics/reshape.ts, quickPick.ts). No imports: the browser loads it too.
+// Pick (src/myTeam/tactics/reshape.ts, quickPick.ts), which weighs its pairs too (`mostValue`). No
+// imports: the browser loads it too.
 
 /** How a left looks through its candidates. `inOrder` (Kuhn's): each candidate in turn, taken if
  *  open or if its holder can move elsewhere. `openFirst`: the first open candidate if any, and only
@@ -45,4 +46,44 @@ export function matched<Left, Right, Key>(
   };
   for (const left of lefts) place(left, new Set());
   return matchOf;
+}
+
+/** The most the pairs of one matching can be worth together, no left or right in two of them.
+ *  `valueOf` is a pair's worth, over 0, or null where the two can't pair. Each round adds the
+ *  pair, moving those already made where it must, that gains the most, until none gains. */
+export function mostValue<Left, Right>(lefts: readonly Left[], rights: readonly Right[], valueOf: (left: Left, right: Right) => number | null): number {
+  const values = lefts.map((left) => rights.map((right) => valueOf(left, right)));
+  const rightOf: (number | undefined)[] = lefts.map(() => undefined);
+  const leftOf: (number | undefined)[] = rights.map(() => undefined);
+  let total = 0;
+  for (;;) {
+    // What each left is worth to a chain that reaches it, and each right with the left it came from.
+    const leftGain = lefts.map((_, left) => (rightOf[left] === undefined ? 0 : -Infinity));
+    const rightGain = rights.map(() => -Infinity);
+    const cameFrom = rights.map(() => -1);
+    for (let changed = true; changed; ) {
+      changed = false;
+      values.forEach((row, left) =>
+        row.forEach((value, right) => {
+          if (value === null || rightOf[left] === right || leftGain[left] + value <= rightGain[right]) return;
+          rightGain[right] = leftGain[left] + value;
+          cameFrom[right] = left;
+          const holder = leftOf[right];
+          if (holder !== undefined) leftGain[holder] = rightGain[right] - values[holder][right]!;
+          changed = true;
+        }),
+      );
+    }
+    const gains = rightGain.map((gain, right) => (leftOf[right] === undefined ? gain : -Infinity));
+    const most = Math.max(0, ...gains);
+    if (most === 0) return total;
+    total += most;
+    for (let right: number | undefined = gains.indexOf(most); right !== undefined; ) {
+      const left: number = cameFrom[right];
+      const before: number | undefined = rightOf[left];
+      rightOf[left] = right;
+      leftOf[right] = left;
+      right = before;
+    }
+  }
 }

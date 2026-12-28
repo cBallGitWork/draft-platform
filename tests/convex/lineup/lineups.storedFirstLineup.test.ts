@@ -86,7 +86,7 @@ describe("a team's first lineup, stored as its squad is made (#637)", () => {
     // Ann has no keeper left, so her goal stands empty; Bob's new keeper goes in his.
     expect(await (await as(ANN)).mine(NEXT)).toEqual(saved({ starters: outfield, bench: FOUR_FOUR_TWO.bench }, NEXT));
     expect(await (await as(BOB)).mine(NEXT)).toEqual(
-      saved({ starters: [{ ...keeper }, { playerCode: BOBS, area: "midfield", lane: "left" }], bench: [] }, NEXT),
+      saved({ starters: [{ ...keeper }, { playerCode: BOBS, area: "midfield", lane: "leftCentre" }], bench: [] }, NEXT),
     );
   });
 
@@ -135,7 +135,7 @@ describe("a team's first lineup, stored as its squad is made (#637)", () => {
     // FREE_AGENT plays midfield as BOBS now does: he takes the slot BOBS was kept out of.
     await by.assign(FREE_AGENT, bobsTeam);
     expect(await (await as(BOB)).mine(NEXT)).toEqual(
-      saved({ starters: [{ playerCode: FREE_AGENT, area: "midfield", lane: "left" }], bench: [BOBS] }, NEXT),
+      saved({ starters: [{ playerCode: FREE_AGENT, area: "midfield", lane: "leftCentre" }], bench: [BOBS] }, NEXT),
     );
   });
 

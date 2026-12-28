@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { matched } from "../../../convex/shared/matching";
+import { matched, mostValue } from "../../../convex/shared/matching";
+import { seededRandom } from "../../support/seededDraw";
 
 /** Who can take which seat, by name. */
 const seatsOf = (seats: Record<string, string[]>) => (left: string) => seats[left] ?? [];
@@ -37,5 +38,30 @@ describe("matched", () => {
 
   test("nothing given matches nothing", () => {
     expect(matched([], seatsOf({}), bySeat).size).toBe(0);
+  });
+});
+
+describe("mostValue", () => {
+  /** The most the pairs can be worth, by trying every way to pair them. */
+  const byTryingAll = (values: readonly (readonly (number | null)[])[], taken: readonly number[] = []): number => {
+    if (values.length === 0) return 0;
+    const [row, ...rest] = values;
+    const paired = row.flatMap((value, right) => (value === null || taken.includes(right) ? [] : [value + byTryingAll(rest, [...taken, right])]));
+    return Math.max(byTryingAll(rest, taken), ...paired);
+  };
+
+  test("is the most any pairing is worth, on 300 drawn sets", () => {
+    const WORTHS = [null, 1, 100, 101, 10_000, 10_001, 10_100, 10_101];
+    for (let seed = 1; seed <= 300; seed++) {
+      const random = seededRandom(seed);
+      const rights = Array.from({ length: random.between(1, 5) }, (_, index) => index);
+      const values = Array.from({ length: random.between(1, 5) }, () => rights.map(() => random.oneOf(WORTHS)));
+      expect(mostValue(values, rights, (row, right) => row[right]), `seed ${seed}`).toBe(byTryingAll(values));
+    }
+  });
+
+  test("nothing that can pair is worth nothing", () => {
+    expect(mostValue([], [1], () => 1)).toBe(0);
+    expect(mostValue([1], [1], () => null)).toBe(0);
   });
 });

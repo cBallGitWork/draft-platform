@@ -10,7 +10,8 @@ import { KEEPER_CELL, openLimits, presetNamed } from "../../support/convex/lineu
 import { seededRandom } from "../../support/seededDraw";
 
 // A team's first lineup (spec/05, The pitch; #637, #836): each pick goes onto the pitch as it is
-// made, into the deepest open 4-4-2 slot he can play, or onto the bench in pick order; if the
+// made, into the deepest open 4-4-2 slot of his own position, else the deepest he can play
+// (S05.89), or onto the bench in pick order; if the
 // 4-4-2 leaves a slot empty, the first preset the squad fills within the league's area limits.
 
 /** Players by code, each with his positions, in the order they were picked. */
@@ -25,6 +26,8 @@ const RULES: FirstLineupRules = { ...openLimits(), presets: FIRST_PRESETS };
 const NO_FALLBACK: FirstLineupRules = { ...openLimits(), presets: [] };
 
 const BACK_FOUR = (["left", "leftCentre", "rightCentre", "right"] as const).map((lane) => ({ area: "defence", lane }) as const);
+/** The back four's two centre-back slots, left to right. */
+const CENTRE_BACKS = BACK_FOUR.slice(1, 3);
 const FLAT_FOUR = (["left", "leftCentre", "rightCentre", "right"] as const).map((lane) => ({ area: "midfield", lane }) as const);
 const STRIKE_PAIR = (["leftCentre", "rightCentre"] as const).map((lane) => ({ area: "attack", lane }) as const);
 
@@ -41,8 +44,8 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
     expect(firstLineup(order, positions, RULES)).toEqual({
       starters: [
         { playerCode: 2, ...KEEPER_CELL },
-        ...standing([3, 4, 6, 10], BACK_FOUR),
-        ...standing([5, 7, 11, 12], FLAT_FOUR),
+        ...standing([4, 3, 6, 10], BACK_FOUR),
+        ...standing([7, 5, 11, 12], FLAT_FOUR),
         ...standing([1, 8], STRIKE_PAIR),
       ],
       bench: [9, 13, 14, 15],
@@ -57,17 +60,22 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
     });
   });
 
+  test("S05.89 a pick goes into a slot of his own position first, whoever was picked before him", () => {
+    const { order, positions } = picked([1, ["CB"]], [2, ["FB"]], [3, ["CB"]], [4, ["FB"]]);
+    expect(firstLineup(order, positions, RULES).starters).toEqual(standing([2, 1, 3, 4], BACK_FOUR));
+  });
+
   test("a fifth striker goes on the bench, behind the others benched before him", () => {
     const { order, positions } = picked([1, ["ST"]], [2, ["ST"]], [3, ["ST"]], [4, ["CM"]], [5, ["ST"]], [6, ["ST"]]);
     expect(firstLineup(order, positions, RULES)).toEqual({
-      starters: [...standing([4], FLAT_FOUR), ...standing([1, 2], STRIKE_PAIR)],
+      starters: [...standing([4], FLAT_FOUR.slice(1)), ...standing([1, 2], STRIKE_PAIR)],
       bench: [3, 5, 6],
     });
   });
 
   test("a slot nobody can play stays empty, and only a keeper goes in goal", () => {
     const { order, positions } = picked([1, ["CB"]], [2, ["CB"]]);
-    expect(firstLineup(order, positions, RULES)).toEqual({ starters: standing([1, 2], BACK_FOUR), bench: [] });
+    expect(firstLineup(order, positions, RULES)).toEqual({ starters: standing([1, 2], CENTRE_BACKS), bench: [] });
   });
 
   test("a player with no positions yet, or none known, sits on the bench", () => {
@@ -109,7 +117,7 @@ describe("a squad that leaves a 4-4-2 slot empty takes the first preset it fills
     expect(firstLineup(order, positions, RULES)).toEqual({
       starters: [
         { playerCode: 1, ...KEEPER_CELL },
-        ...standing([3, 4, 5, 6], BACK_FOUR),
+        ...standing([5, 3, 4, 6], BACK_FOUR),
         ...standing([2, 7, 8, 9], FLAT_FOUR),
         ...standing([10, 11], STRIKE_PAIR),
       ],
@@ -212,7 +220,7 @@ describe("a pick benched for having no positions stays there once he has some", 
     const kept = keptOnBenchOf(held, after.order, after.positions);
     expect(kept).toEqual(new Set([2]));
     expect(firstLineup(after.order, after.positions, RULES, kept)).toEqual({
-      starters: [{ playerCode: 1, ...KEEPER_CELL }, ...standing([3, 4], BACK_FOUR)],
+      starters: [{ playerCode: 1, ...KEEPER_CELL }, ...standing([3, 4], CENTRE_BACKS)],
       bench: [2],
     });
     // Kept again on the next change, now a later pick holds a slot he could have had.

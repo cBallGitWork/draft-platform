@@ -35,7 +35,8 @@ describe("a libero when the shape changes", () => {
   });
 
   it("starts on his best centre-back role in a back four", () => {
-    const after = reshaped(BACK_THREE, presetCells("4-4-2"), PLAYS, LIBERO_BEST);
+    const withAPlace = { ...BACK_THREE, starters: BACK_THREE.starters.filter(({ playerCode }) => playerCode !== 4) };
+    const after = reshaped(withAPlace, presetCells("4-4-2"), PLAYS, LIBERO_BEST);
     const moved = after.starters.find((starter) => starter.playerCode === 3)!;
     expect(positionOfSlot(moved)).toBe("CB");
     expect(moved.role).toBe("ballPlayingDefender");

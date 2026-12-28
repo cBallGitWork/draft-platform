@@ -2,7 +2,7 @@
 // don't save to create, you save to edit". Pure functions; lineups.ts stores what they pick.
 
 import { FIRST_PRESETS, type Preset } from "./presets";
-import { byPitchOrder, cellKey, playsCell, sameCell, type Cell } from "./pitch";
+import { byPitchOrder, cellKey, playsCell, playsOwnPosition, sameCell, type Cell } from "./pitch";
 import { lineupProblems, type PlayerPositions, type RulesInMode } from "./lineup";
 import { isRole, offersRole } from "./roles";
 import { droppedStarter } from "../stars/bestRole";
@@ -31,8 +31,8 @@ export interface FirstLineupRules extends RulesInMode {
 }
 
 /** The squad's first lineup, in the order it was picked (spec/05, The pitch). Each pick goes into
- *  the deepest open 4-4-2 slot he can play, so a later pick never moves an earlier one; with none
- *  open, or no positions yet, or kept there (`keptOnBench`), he goes on the bench in pick order.
+ *  the deepest open 4-4-2 slot of his own position, else the deepest he can play (`S05.89`), so a
+ *  later pick never moves an earlier one; with none open, or no positions yet, or kept there (`keptOnBench`), he goes on the bench in pick order.
  *  If that leaves a slot empty, or the league's limits refuse it, it is the first of the league's
  *  presets the squad fills completely within them instead. If none does, the 4-4-2 stands as it is:
  *  an empty slot scores nothing. `rules` is null for a league with no rules yet, which has only the
@@ -116,8 +116,8 @@ function filledInPickOrder(
   return placedInPickOrder(cells, pickOrder, positions, keptOnBench, stillFillable);
 }
 
-/** Each pick in turn into the deepest open cell he plays, back to front then left to right, that
- *  `allows` given the cells still open after it and the picks after him; the rest on the bench in
+/** Each pick in turn into the deepest open cell of his own position, else the deepest he plays
+ *  (spec/05 `S05.89`), back to front then left to right, that `allows` given the cells still open after it and the picks after him; the rest on the bench in
  *  pick order. Starters are listed in the pitch's order. */
 function placedInPickOrder(
   cells: readonly Cell[],
@@ -132,7 +132,9 @@ function placedInPickOrder(
   pickOrder.forEach((playerCode, index) => {
     const playerPositions = keptOnBench.has(playerCode) ? [] : (positions.get(playerCode) ?? []);
     const laterPicks = pickOrder.slice(index + 1);
-    const cell = open.find((candidate) => playsCell(playerPositions, candidate) && allows(open.filter((other) => other !== candidate), laterPicks));
+    const openTo = (plays: typeof playsCell) =>
+      open.find((candidate) => plays(playerPositions, candidate) && allows(open.filter((other) => other !== candidate), laterPicks));
+    const cell = openTo(playsOwnPosition) ?? openTo(playsCell);
     if (cell === undefined) {
       bench.push(playerCode);
       return;

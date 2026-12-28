@@ -160,6 +160,13 @@ export function playsCell(positions: readonly Position[], cell: Cell): boolean {
   );
 }
 
+/** Whether this cell's slot is one of his own positions, not only one he can fill in (spec/05
+ *  `S05.89`): a centre-back's is a centre-back's slot, never a full-back's. A second striker has no
+ *  slot of his own (SLOT_POSITIONS), so each he can fill counts. */
+export function playsOwnPosition(positions: readonly Position[], cell: Cell): boolean {
+  return positions.some((position) => (position === "SS" ? playsCell([position], cell) : position === positionOfSlot(cell)));
+}
+
 /** Where a player is priced in a classic league: his line's own area, in its centre lane. */
 export const LINE_CELL: Readonly<Record<Line, Cell>> = {
   GK: { area: "goalkeeper", lane: "centre" },

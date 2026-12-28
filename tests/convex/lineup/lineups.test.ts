@@ -134,8 +134,8 @@ describe("a saved lineup", () => {
 
 test("a team holds the lineup it got with its squad, its first, picked from its squad (spec/05, #637, #1040)", async () => {
   expect(await (await as(ANN)).mine(NEXT)).toEqual(saved(FOUR_FOUR_TWO, NEXT));
-  // Bob's one player, a centre midfielder, stands in the 4-4-2's first midfield slot.
-  expect(await (await as(BOB)).mine(NEXT)).toEqual(saved({ starters: [{ playerCode: BOBS, area: "midfield", lane: "left" }], bench: [] }, NEXT));
+  // Bob's one player, a centre midfielder, stands in the 4-4-2's first central midfield slot.
+  expect(await (await as(BOB)).mine(NEXT)).toEqual(saved({ starters: [{ playerCode: BOBS, area: "midfield", lane: "leftCentre" }], bench: [] }, NEXT));
 });
 
 describe("read against the squad as it is now", () => {
