@@ -7,25 +7,14 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { FIRST_CLASSIC_FORMATIONS } from "../../../../convex/lineup/classicFormations";
 import { sameCell } from "../../../../convex/lineup/pitch";
-import { applyWords, CLASSIC_FORMATIONS, classicFormationTitleWords, inUseWords, WINDOW_TITLE } from "../../../../src/myTeam/tactics/formationWindow/words";
-import { allFormationsWords, customWords, instructionLabel, pitchTitle } from "../../../../src/myTeam/tactics/words";
+import { CLASSIC_FORMATIONS, classicFormationTitleWords, inUseWords } from "../../../../src/myTeam/tactics/formationWindow/words";
+import { customWords, pitchTitle } from "../../../../src/myTeam/tactics/words";
 import { league } from "../../../support/src/shell.harness";
-import { IN_A_442, openedPitch, pickFormation, pickRole, roleShown } from "../../../support/src/tacticsScreen.harness";
+import { IN_A_442, instructionPicker, openClassicFormations, openedPitch, pickClassicFormation, pickFormation, pickRole, roleShown } from "../../../support/src/tacticsScreen.harness";
 import { KEEGANS } from "../../../support/convex/lineup.harness";
 
 
-const openClassicFormations = async () => {
-  await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
-  await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${CLASSIC_FORMATIONS}`) }));
-  return within(screen.getByRole("region", { name: WINDOW_TITLE }));
-};
-const pickClassicFormation = async (name: string) => {
-  const window = await openClassicFormations();
-  await userEvent.click(window.getByRole("radio", { name }));
-  await userEvent.click(window.getByRole("button", { name: applyWords }));
-};
 const pitchHeading = (name: string | null) => screen.getByRole("heading", { name: pitchTitle(name) });
-const instructionPicker = (side: "attacking" | "defensive") => screen.getByRole<HTMLSelectElement>("combobox", { name: instructionLabel(side) });
 
 describe("a classic (spec/05; #991)", () => {
   it("lists the league's eight, each with its formation's tag, its season and what it did", async () => {
@@ -79,6 +68,8 @@ describe("a classic (spec/05; #991)", () => {
   it("is left by picking a formation, each starter keeping his role where the new slot offers it", async () => {
     const app = await openedPitch(IN_A_442);
     await pickClassicFormation(KEEGANS.name);
+    // A change made on it, or going back to the 4-4-2 he came from gives his old team back (S05.90).
+    await userEvent.selectOptions(instructionPicker("defensive"), "getStuckIn");
     await pickFormation("4-4-2");
     expect(pitchHeading("4-4-2")).toBeTruthy();
     const sent = app.myTeam.lineupChanges.save.mock.lastCall![1];
