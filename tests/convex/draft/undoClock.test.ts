@@ -19,7 +19,7 @@ const MIDS = [101, 102, 103].map((code) => midfielder(code));
 const [A1, A2] = MIDS.map(({ code }) => code);
 
 const { as, read, start, pick, pause, resume, pass, setSquadSize, setPickSeconds, commissionerUndo } = draftSteps(() => ({ t, leagueId }));
-const undo = async (email: string) => (await as(email)).mutation(api.draft.pickWindow.undoMyPick, { leagueId });
+const undoOwnPick = async (email: string) => (await as(email)).mutation(api.draft.pickWindow.undoMyPick, { leagueId });
 const picked = () => t.run(async (ctx) => (await ctx.db.query("draftPicks").collect()).map(({ playerCode }) => playerCode));
 /** The clock `read` shows for Ann's first pick, from `now` for `ms`. */
 const annOnTheClock = (now: number, ms: number) => ({ onTheClock: { pick: 1, teamId: teams[0] }, clock: { startsAt: now, endsAt: now + ms } });
@@ -46,7 +46,7 @@ describe("his undo inside a pause", () => {
   test("S04.43: a pick time changed in the pause before his undo gives his pick the full new time on resume", async () => {
     await pickThenPause();
     await setPickSeconds(SHORT_PICK_SECONDS);
-    await undo(ANN);
+    await undoOwnPick(ANN);
 
     await resume();
     expect(await read()).toMatchObject(annOnTheClock(Date.now(), SHORT_PICK_MS));
@@ -54,7 +54,7 @@ describe("his undo inside a pause", () => {
 
   test("S04.43: a pick time changed in the pause after his undo gives the full new time too", async () => {
     await pickThenPause();
-    await undo(ANN);
+    await undoOwnPick(ANN);
     await setPickSeconds(SHORT_PICK_SECONDS);
 
     await resume();
@@ -63,7 +63,7 @@ describe("his undo inside a pause", () => {
 
   test("S04.42: with no change of pick time, his undo in the pause still gives back the time he had left", async () => {
     await pickThenPause();
-    await undo(ANN);
+    await undoOwnPick(ANN);
 
     await resume();
     expect(await read()).toMatchObject(annOnTheClock(Date.now(), (FIRST_PICK_MS * 3) / 4));
@@ -81,7 +81,7 @@ describe("his undo on the full clock the commissioner's undo gave", () => {
     await pass(FIRST_PICK_MS / 4);
     await pick(ANN, A1);
     await pass(2 * SECOND_MS);
-    await undo(ANN);
+    await undoOwnPick(ANN);
     const now = Date.now();
 
     await pass(SECOND_MS);
@@ -97,7 +97,7 @@ describe("his undo on the full clock the commissioner's undo gave", () => {
     await commissionerUndo();
     await pass(FIRST_PICK_MS / 4);
     await pick(ANN, A2);
-    await undo(ANN);
+    await undoOwnPick(ANN);
 
     expect(await read()).toMatchObject(annOnTheClock(Date.now(), (FIRST_PICK_MS * 3) / 4));
     await pass((FIRST_PICK_MS * 3) / 4 - 1);
