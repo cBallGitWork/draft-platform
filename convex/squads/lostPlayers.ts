@@ -1,10 +1,9 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type QueryCtx } from "../_generated/server";
-import { leagueOpens } from "../leagues/leagueOpens";
 import { fileEvent } from "../mail/letters";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { teamsOf } from "../shared/leagueAccess";
+import { openLeagueOrNull, teamsOf } from "../shared/leagueAccess";
 import { lostPlayerName, playerByCode } from "../football/clubs/players";
 import { adminEmail } from "../signIn/allowedEmails";
 import { LOST_FROM_DATA, newestFirst, SQUAD_MOVES, squadRowsIn } from "./squadPlace";
@@ -51,8 +50,7 @@ export const lineLostPlayersIn = internalMutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
   handler: async (ctx, { leagueId }) => {
-    const league = await ctx.db.get("leagues", leagueId);
-    if (league === null || !leagueOpens(league)) return null;
+    if ((await openLeagueOrNull(ctx, leagueId)) === null) return null;
     const rows = await squadRowsIn(ctx, leagueId);
     const lost: Doc<"squadPlayers">[] = [];
     for (const row of rows) if ((await playerByCode(ctx, row.playerCode)) === null) lost.push(row);

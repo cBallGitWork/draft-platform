@@ -4,6 +4,7 @@ import type { Doc } from "../../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../../_generated/server";
 import { leagueOpens } from "../../leagues/leagueOpens";
 import { everyLeague, scheduleEveryLeague } from "../../shared/cappedRead";
+import { openLeagueOrNull } from "../../shared/leagueAccess";
 import { cancelOffersHoldingLeavers } from "../../trades/tradeClose";
 import { tellOfDoubts } from "../../availability/doubtLetters";
 import { settingOf } from "../../shared/playerAvailability";
@@ -67,8 +68,8 @@ export const playersLeftIn = internalMutation({
   args: { leagueId: v.id("leagues"), playerCodes: v.array(v.number()) },
   returns: v.null(),
   handler: async (ctx, { leagueId, playerCodes }) => {
-    const league = await ctx.db.get("leagues", leagueId);
-    if (league === null || !leagueOpens(league)) return null;
+    const league = await openLeagueOrNull(ctx, leagueId);
+    if (league === null) return null;
     const left = new Set(playerCodes);
     await withdrawClaimsForLeavers(ctx, league, left);
     await cancelOffersHoldingLeavers(ctx, leagueId, left);
