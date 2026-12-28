@@ -7,6 +7,7 @@ import type { GuideTerm } from "../../convex/guide/terms";
 import { rulesPath } from "../leagueSettings/paths";
 import { idOf, textOf } from "../shared/search";
 import { tableTabLink } from "../table/paths";
+
 /** The Guide, from the top bar's link (S23.3). */
 export const GUIDE_PATH = "/guide";
 
@@ -75,7 +76,7 @@ export const LEAGUE_PAGE_LINKS: Readonly<Record<string, (leagueId: string) => Pa
   Rules: rulesLink,
   "League settings": rulesLink,
   Scoring: () => tableTabLink("scoring"),
-}; // one-home-ok: the names an entry's held text brackets, matched as written there (S23.18) // one-home-ok: the name an entry's held text brackets, matched as written there (S23.18)
+}; // one-home-ok: the names an entry's held text brackets, matched as written there (S23.18)
 
 /** The search that opens `entry`. */
 export function guideSearchFor(entry: EntryKey): GuideSearch {
