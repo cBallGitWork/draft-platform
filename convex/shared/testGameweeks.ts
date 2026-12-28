@@ -52,14 +52,14 @@ export async function inTestGameweek(ctx: QueryCtx, fixtureCode: number): Promis
 }
 
 /** A sync's Premier League `rows` with those gameweeks left as they are: a match in one keeps its
- *  kickoff and gameweek, and one the feed would put into one is in no gameweek. */
-export async function leavingTestGameweeks<Row extends Pick<Doc<"fixtures">, "code" | "gameweek" | "kickoff">>(ctx: QueryCtx, rows: Row[]): Promise<Row[]> {
+ *  kickoff, gameweek and round, and one the feed would put into one is in no gameweek. */
+export async function leavingTestGameweeks<Row extends Pick<Doc<"fixtures">, "code" | "gameweek" | "kickoff" | "round">>(ctx: QueryCtx, rows: Row[]): Promise<Row[]> {
   const held = await testGameweeksHeld(ctx);
   if (held.size === 0) return rows;
   return Promise.all(
     rows.map(async (row) => {
       const match = await fixtureByCode(ctx, row.code);
-      if (match !== null && inOneOf(held, match)) return { ...row, kickoff: match.kickoff, gameweek: match.gameweek };
+      if (match !== null && inOneOf(held, match)) return { ...row, kickoff: match.kickoff, gameweek: match.gameweek, round: match.round };
       return inOneOf(held, row) ? { ...row, gameweek: null } : row;
     }),
   );
