@@ -6,8 +6,8 @@ import { assistsSent, assistsToAdd, type RuledAssist } from "../football/feed/sp
 import { ASSIST_REASON, ASSIST_RULE } from "../football/feed/sportmonksAssistRule";
 import { scoringSides } from "../football/feed/sportmonksAssistReader";
 import { eventMinute, standingOf } from "../football/feed/sportmonksCommentary";
-import { answered, goalAnswered, menToPick } from "../football/feed/sportmonksDubiousGoals";
-import { isOwnGoal, sentGoal } from "../football/feed/sportmonksEventStats";
+import { answered, besideScorer, goalAnswered, menToPick, scoredAsAnswered } from "../football/feed/sportmonksDubiousGoals";
+import { sentGoal } from "../football/feed/sportmonksEventStats";
 import { answeredScorer } from "../football/feed/sportmonksWinningGoal";
 import { competitionNamed } from "../football/feed/sportmonksSync";
 import { goalAssist } from "../match/matchScorers";
@@ -20,8 +20,8 @@ import { rescoreEveryLive } from "../shared/liveRescore";
 import { clubsByCode, lostPlayerName, playerNameOf, type Clubs } from "../football/clubs/players";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { dubiousGoalRefusals } from "./dubiousGoalWords";
-import { dubiousGoalsOf, goalsClosed, goalsCloseAt, rewriteGoals } from "./dubiousGoalRows";
-import { movedGoalsOf } from "./handSetStats";
+import { assistsTaken, dubiousGoalsOf, goalsClosed, goalsCloseAt, rewriteGoals } from "./dubiousGoalRows";
+import { goalMovesOf, movedGoalsOf, movedTo } from "./handSetStats";
 import { livePrintsOf, recordPrint } from "./livePrints";
 import { asRecord, ASSISTS, type PlayerMatchRecord } from "./matchRecords";
 import { matchRecordOf, readMatchOf, statusOf } from "./matchRecordReads";
@@ -55,9 +55,12 @@ export const settle = mutation({
     const goal = match?.events.find(({ id }) => id === eventId);
     const ruling = before.find((one) => one.eventId === eventId);
     if (match === null || goal === undefined || ruling === undefined || ruling.rule === ASSIST_RULE.statsAssist) return refuse(dubiousGoalRefusals.notDubious);
-    if (assisterId !== null && !menToPick(match, goal, pick.assisterId).some(({ man }) => man.playerId === assisterId)) refuse(dubiousGoalRefusals.notHis);
+    // His man for the goal, where he moved it, is the one man who can't have made it (#4158).
+    const scored = scoredAsAnswered(goal, await movedGoalsOf(ctx, fixtureCode));
+    const shown = besideScorer({ ...ruling, ...pick }, scored.playerId);
+    if (assisterId !== null && !menToPick(match, scored, shown.assisterId).some(({ man }) => man.playerId === assisterId)) refuse(dubiousGoalRefusals.notHis);
 
-    const after = before.map((one) => (one.eventId === eventId ? answered(eventId, assisterId, pick) : one));
+    const after = before.map((one) => (one.eventId === eventId ? answered(eventId, assisterId, shown) : one));
     await ctx.db.patch("dubiousGoals", row._id, { waiting: false, settled: { assisterId, at: now, goal: goalAnswered(goal) } });
     await ctx.db.patch("sportmonksMatches", match._id, { ruledAssists: after });
     await moveAssists(ctx, match, competition, { before, after }, now);
@@ -67,18 +70,36 @@ export const settle = mutation({
   },
 });
 
-/** The admin's answer to the goal's assist, given with another scorer in mind, taken back once he
- *  moves the goal (`S07.18`, `S24.16`): the rules' pick counts again and the goal waits for him, until
- *  the match's goals close (`S24.22`), when his answer stands. Nothing for a goal he hasn't settled. */
+/** The goal's assist brought into step with the admin's answer for its scorer once he moves the goal or
+ *  gives it back (`S07.18`, `S24.16`), until the match's goals close (`S24.22`), when his answer
+ *  stands. His answer to its assist, given with another scorer in mind, is taken back, so the rules'
+ *  pick counts again and the goal waits for him. Nobody assists his own goal (#4158): a goal given to
+ *  the rules' pick, or to the man Sportmonks sent as its assister, waits for him with no assist, and
+ *  one sent with an assister and given back to Sportmonks' scorer goes from his list. */
 export async function reopenGoal(ctx: MutationCtx, fixtureCode: number, eventId: number, now: number): Promise<void> {
   const row = (await dubiousGoalsOf(ctx, fixtureCode)).find((each) => each.eventId === eventId);
   const match = await readMatchOf(ctx, fixtureCode);
-  if (row?.settled === undefined || match === null || (await goalsClosed(ctx, await statusOf(ctx, fixtureCode), now))) return;
+  const goal = match?.events.find(({ id }) => id === eventId);
+  if (match === null || goal === undefined || (await goalsClosed(ctx, await statusOf(ctx, fixtureCode), now))) return;
   const before = match.ruledAssists ?? [];
-  const after = before.map((one) => (one.eventId === eventId ? { eventId, ...row.pick, settled: false } : one));
-  await ctx.db.patch("dubiousGoals", row._id, { waiting: true, settled: undefined });
+  const ruling = before.find((one) => one.eventId === eventId);
+  const scorer = scoredAsAnswered(goal, await movedGoalsOf(ctx, fixtureCode)).playerId;
+  const sentAssisted = goal.relatedPlayerId !== null;
+  const [taken] = sentAssisted ? assistsTaken([goal], await goalMovesOf(ctx, fixtureCode)) : [];
+  // The rules' pick: the one kept waiting, else the goal's ruling, or none for one given to its sent assister.
+  const pick = row?.pick ?? (sentAssisted ? taken : ruling);
+  const waits = pick !== undefined && (sentAssisted ? taken !== undefined : row !== undefined || besideScorer(ruling!, scorer) !== ruling);
+  if (!waits && (!sentAssisted || (row === undefined && ruling === undefined))) return;
+  // One with no record yet has its assist from the match's next read, as its goal (admin/matchStatEdits.ts).
+  const competition = row?.competition ?? (await matchRecordOf(ctx, fixtureCode, goal.playerId!))?.competition;
+  if (competition === undefined) return;
+  const next = waits ? besideScorer({ eventId, assisterId: pick.assisterId, rule: pick.rule, settled: false }, scorer) : undefined;
+  const after = ruling === undefined ? [...before, ...(next === undefined ? [] : [next])] : before.flatMap((one) => (one.eventId !== eventId ? [one] : next === undefined ? [] : [next]));
+  if (row !== undefined && next === undefined) await ctx.db.delete("dubiousGoals", row._id);
+  else if (row !== undefined) await ctx.db.patch("dubiousGoals", row._id, { waiting: true, settled: undefined });
+  else if (next !== undefined) await ctx.db.insert("dubiousGoals", { fixtureCode, competition, eventId, waiting: true, pick: { assisterId: pick!.assisterId, rule: pick!.rule }, said: [] });
   await ctx.db.patch("sportmonksMatches", match._id, { ruledAssists: after });
-  await moveAssists(ctx, match, row.competition, { before, after }, now);
+  await moveAssists(ctx, match, competition, { before, after }, now);
   await rewriteGoals(ctx, { ...match, ruledAssists: after }, [eventId]);
 }
 
@@ -96,6 +117,7 @@ async function moveAssists(
   const [was, is] = [assistsToAdd(match, before), assistsToAdd(match, after)];
   const held = new Map<number, Doc<"playerMatchStats">>();
   const records: PlayerMatchRecord[] = [];
+  const moves = await movedGoalsOf(ctx, fixtureCode);
   for (const man of match.men) {
     const [added, adds] = [was.get(man.playerId) ?? 0, is.get(man.playerId) ?? 0];
     if (added === adds) continue;
@@ -103,8 +125,10 @@ async function moveAssists(
     // One whose record isn't written yet has it from the match's next read, which has the answer.
     if (row === null) continue;
     held.set(man.playerId, row);
-    // One whose stats this read left out keeps his last (`S07.13`), so only the difference moves.
-    const assists = man.stats.length > 0 ? assistsSent(man) + adds : (row.stats[ASSISTS] ?? 0) + adds - added;
+    // One whose stats this read left out keeps his last (`S07.13`), so only the difference moves. A
+    // sent assist of a goal the admin gave him stays off (#4158).
+    const sent = Math.max(0, assistsSent(man) + (movedTo(moves, man.playerId)[ASSISTS] ?? 0));
+    const assists = man.stats.length > 0 ? sent + adds : (row.stats[ASSISTS] ?? 0) + adds - added;
     records.push({ ...asRecord(row), stats: { ...row.stats, [ASSISTS]: assists } });
   }
   const status = await statusOf(ctx, fixtureCode);
@@ -192,6 +216,10 @@ async function dubiousGoalOf(ctx: QueryCtx, clubs: Clubs, { fixtureCode, competi
   if (fixture === null || match === null || goal === undefined) throw new Error(`Dubious goal ${eventId} waits in match ${fixtureCode}, which holds no such goal`);
   const [status, score, home, away] = [await statusOf(ctx, fixtureCode), await scoreOf(ctx, fixtureCode), await clubs(fixture.homeClubCode), await clubs(fixture.awayClubCode)];
   const side = scoringSides(match.men)(goal);
+  // Scored by the man the admin gave it to, where he moved it, who is never offered its assist (#4158).
+  const answers = await movedGoalsOf(ctx, fixtureCode);
+  const scored = scoredAsAnswered(goal, answers);
+  const shown = besideScorer({ eventId, ...pick, settled: false }, scored.playerId);
   const manOf = (id: number | null) => {
     if (id === null) return null;
     const man = match.men.find(({ playerId }) => playerId === id);
@@ -206,11 +234,11 @@ async function dubiousGoalOf(ctx: QueryCtx, clubs: Clubs, { fixtureCode, competi
     away: { ...away, goals: score?.awayGoals ?? null },
     minute: goal.minute,
     extraMinute: goal.extraMinute,
-    scorer: manOf(goal.playerId),
-    ownGoal: isOwnGoal(goal),
+    scorer: manOf(scored.playerId),
+    ownGoal: answeredScorer(sentGoal(goal), answers).ownGoal,
     club: [home, away].find(({ code }) => code === side)?.name ?? null,
-    pick: { assister: manOf(pick.assisterId), reason: ASSIST_REASON[pick.rule] },
-    men: menToPick(match, goal, pick.assisterId).map(({ man, onPitch }) => ({ ...manOf(man.playerId)!, onPitch })),
+    pick: { assister: manOf(shown.assisterId), reason: ASSIST_REASON[shown.rule] },
+    men: menToPick(match, scored, shown.assisterId).map(({ man, onPitch }) => ({ ...manOf(man.playerId)!, onPitch })),
     said,
     fullTimeAt: status?.fullTimeAt ?? null,
     closesAt: status === null ? null : await goalsCloseAt(ctx, status),

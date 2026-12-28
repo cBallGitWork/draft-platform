@@ -9,6 +9,7 @@ import { scoringSides } from "./sportmonksAssistReader";
 import { isBlankGoal, type RuledAssist } from "./sportmonksAssists";
 import { SM_EVENT_TYPE } from "./sportmonksIds";
 import type { SportmonksEvent, SportmonksMan, SportmonksMatch } from "./sportmonksMatch";
+import type { GoalAnswer } from "./sportmonksWinningGoal";
 
 /** How far either side of a goal its commentary is kept for the admin (`S24.19`): Claude's choice, the
  *  approved picture's (docs/design/approved/admin-dubious-goals/). */
@@ -73,3 +74,18 @@ export function menToPick(
 }
 
 const SENT_OFF: ReadonlySet<number> = new Set([SM_EVENT_TYPE.redCard, SM_EVENT_TYPE.secondYellow]);
+
+/** The goal scored by the man the admin gave it to, where he answered it (`S07.18`), still counting for
+ *  the side Sportmonks gave it: the man its assist can never go to (`menToPick`). */
+export const scoredAsAnswered = (goal: SportmonksEvent, answers: readonly GoalAnswer[]): SportmonksEvent => ({
+  ...goal,
+  playerId: answers.find(({ eventId }) => eventId === goal.id)?.to ?? goal.playerId,
+});
+
+/** A goal's ruling beside its scorer (`scorer`, as the admin answered it): nobody assists his own goal,
+ *  so a ruling giving it him is none, waiting for the admin (#4158). One his own stats carry stands, as
+ *  they still count it (`S24.2`). */
+export const besideScorer = (ruling: RuledAssist, scorer: number | null): RuledAssist =>
+  scorer === null || ruling.assisterId !== scorer || ruling.rule === ASSIST_RULE.statsAssist
+    ? ruling
+    : { eventId: ruling.eventId, assisterId: null, rule: ASSIST_RULE.none, settled: false };

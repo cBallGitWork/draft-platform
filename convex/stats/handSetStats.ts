@@ -5,7 +5,7 @@ import { readOnce } from "../shared/readOnce";
 import { isOwnGoal } from "../football/feed/sportmonksEventStats";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
 import { goalsWithMoves, WINNING_GOAL, winningScorer } from "../football/feed/sportmonksWinningGoal";
-import { GOALS, OWN_GOALS, type PlayerMatchRecord } from "./matchRecords";
+import { ASSISTS, GOALS, OWN_GOALS, type PlayerMatchRecord } from "./matchRecords";
 import { MATCH_GOALS_MOST, readMatchOf } from "./matchRecordReads";
 
 // The figures the admin sets by hand, the goals he moves and the winning goal he ticks (`S07.11`,
@@ -48,8 +48,9 @@ export function goalMovesOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"mo
 export const sportmonksAgrees = (event: SportmonksEvent, { to, ownGoal }: Pick<Doc<"movedGoals">, "to" | "ownGoal">): boolean =>
   event.playerId === to && isOwnGoal(event) ===(ownGoal === true);
 
-/** A goal the admin gave to `to`, off the man Sportmonks' newest read names (`sent`), null with none. */
-type MovedGoal = Pick<Doc<"movedGoals">, "eventId" | "to" | "ownGoal"> & { sent: { playerCode: number; ownGoal: boolean } | null };
+/** A goal the admin gave to `to`, off the man Sportmonks' newest read names (`sent`), null with none,
+ *  and the assister that read names (`assister`), null with none. */
+type MovedGoal = Pick<Doc<"movedGoals">, "eventId" | "to" | "ownGoal"> & { sent: { playerCode: number; ownGoal: boolean } | null; assister: number | null };
 
 /** Every goal the admin gave to another man in the match that still counts (`S07.18`): never one
  *  Sportmonks has since given to his man too (`S07.21`), nor one its newest read no longer has, ruled out. */
@@ -62,16 +63,24 @@ export async function movedGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<
     if (event === undefined || sportmonksAgrees(event, move)) return [];
     const { eventId, to, ownGoal } = move;
     const sent = event.playerId === null ? null : { playerCode: event.playerId, ownGoal: isOwnGoal(event) };
-    return [{ eventId, to, ownGoal, sent }];
+    return [{ eventId, to, ownGoal, sent, assister: event.relatedPlayerId }];
   });
 }
 
-/** The goals and own goals the admin's moves give him, less than none where they take his away. */
+/** Whether the admin gave the goal to the man Sportmonks names its assister (`assister`): nobody holds
+ *  both a goal and its assist, so that assist comes off him (#4158). */
+export const assistTaken = (move: Pick<Doc<"movedGoals">, "to" | "ownGoal"> | null, assister: number | null): boolean =>
+  move !== null && move.ownGoal !== true && move.to === assister;
+
+/** The goals and own goals the admin's moves give him, less than none where they take his away, and
+ *  the assists they take off him (`assistTaken`). */
 export function movedTo(moves: readonly MovedGoal[], playerCode: number): Record<string, number> {
-  const moved = { [GOALS]: 0, [OWN_GOALS]: 0 };
-  for (const { sent, to, ownGoal } of moves) {
+  const moved = { [GOALS]: 0, [OWN_GOALS]: 0, [ASSISTS]: 0 };
+  for (const move of moves) {
+    const { sent, to, ownGoal } = move;
     if (sent?.playerCode === playerCode) moved[sent.ownGoal ? OWN_GOALS : GOALS] -= 1;
     if (to === playerCode) moved[ownGoal === true ? OWN_GOALS : GOALS] += 1;
+    if (to === playerCode && assistTaken(move, move.assister)) moved[ASSISTS] -= 1;
   }
   return moved;
 }

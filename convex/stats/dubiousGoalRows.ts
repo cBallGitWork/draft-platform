@@ -4,10 +4,13 @@ import { dubiousGoalsLockMs, statCorrectionWindowMs } from "../admin/platformSet
 import { heldChunks, linesOf, writeChunks } from "../football/matches/commentaryChunks";
 import { settledByStats, type RuledAssist } from "../football/feed/sportmonksAssists";
 import { sportmonksCommentary } from "../football/feed/sportmonksCommentary";
-import { answered, goalAnswered, type SaidOfGoal } from "../football/feed/sportmonksDubiousGoals";
+import { ASSIST_RULE } from "../football/feed/sportmonksAssistRule";
+import { answered, besideScorer, goalAnswered, scoredAsAnswered, type SaidOfGoal } from "../football/feed/sportmonksDubiousGoals";
+import { GOAL_TYPES } from "../football/feed/sportmonksEventStats";
 import type { SportmonksEvent, SportmonksMan } from "../football/feed/sportmonksMatch";
 import { sameValue } from "../scouting/scoutingPlayers";
 import { takeAllOrThrow } from "../shared/cappedRead";
+import { assistTaken, goalMovesOf, sportmonksAgrees } from "./handSetStats";
 import { MATCH_GOALS_MOST, readMatchOf, statusOf } from "./matchRecordReads";
 import { lockTime } from "./matchRecords";
 
@@ -67,10 +70,13 @@ interface GoalsRead {
  *  outlives a read that leaves the goal out, but not one that changes its scorer, side or kind. Once
  *  the goals close, each stays as last `held`, settled, whatever the rules now make of it (`S24.22`). */
 export async function ruleGoals(ctx: MutationCtx, read: GoalsRead, held: readonly RuledAssist[]): Promise<RuledAssist[]> {
-  const { fixtureCode, competition, men, events, ruledNow, commentary, said, readAt } = read;
+  const { fixtureCode, competition, men, events, commentary, said, readAt } = read;
   const rows = new Map((await dubiousGoalsOf(ctx, fixtureCode)).map((row) => [row.eventId, row]));
   const closed = await goalsClosed(ctx, await statusOf(ctx, fixtureCode), readAt);
   const eventOf = new Map(events.map((event) => [event.id, event]));
+  const answers = await answersStanding(ctx, fixtureCode, eventOf);
+  const scorerOf = (eventId: number) => scoredAsAnswered(eventOf.get(eventId)!, answers).playerId;
+  const ruledNow = [...read.ruledNow, ...assistsTaken(events, answers)];
   const goals = ruledNow.map((now) => {
     const row = rows.get(now.eventId);
     const heldOne = held.find((one) => one.eventId === now.eventId);
@@ -79,7 +85,7 @@ export async function ruleGoals(ctx: MutationCtx, read: GoalsRead, held: readonl
     if (commentary || changed) return { pick: now, row, answer: changed ? undefined : row?.settled };
     return { pick: row === undefined ? (heldOne ?? now) : { ...now, ...row.pick, settled: false }, row, answer: row?.settled };
   });
-  const laid = goals.map(({ pick, answer }) => (answer === undefined ? pick : answered(pick.eventId, answer.assisterId, pick)));
+  const laid = goals.map(({ pick, answer }) => besideScorer(answer === undefined ? pick : answered(pick.eventId, answer.assisterId, pick), scorerOf(pick.eventId)));
   const rulings = settledByStats({ events, men }, laid, held).map((ruling) => (closed ? { ...ruling, settled: true } : ruling));
 
   for (const [index, { pick, row, answer }] of goals.entries()) {
@@ -98,6 +104,23 @@ export async function ruleGoals(ctx: MutationCtx, read: GoalsRead, held: readonl
   for (const row of rows.values()) if (row.waiting) await ctx.db.delete("dubiousGoals", row._id);
   return rulings;
 }
+
+/** The admin's goal moves that still count against this read's goals (`S07.21`). */
+async function answersStanding(ctx: QueryCtx, fixtureCode: number, eventOf: ReadonlyMap<number, SportmonksEvent>): Promise<Doc<"movedGoals">[]> {
+  return (await goalMovesOf(ctx, fixtureCode)).filter((move) => {
+    const event = eventOf.get(move.eventId);
+    return event !== undefined && !sportmonksAgrees(event, move);
+  });
+}
+
+/** A ruling of no assist, waiting for the admin, for each goal sent with an assister he has since given
+ *  it to: that assist comes off him (#4158), so the goal is one the rules can't settle (`S24.14`). */
+export const assistsTaken = (events: readonly SportmonksEvent[], answers: readonly Doc<"movedGoals">[]): RuledAssist[] =>
+  events.flatMap((event) =>
+    GOAL_TYPES.has(event.typeId) && assistTaken(answers.find(({ eventId }) => eventId === event.id) ?? null, event.relatedPlayerId)
+      ? [{ eventId: event.id, assisterId: null, rule: ASSIST_RULE.none, settled: false }]
+      : [],
+  );
 
 function fieldsOf({ _id, _creationTime, ...fields }: Doc<"dubiousGoals">) {
   return fields;
