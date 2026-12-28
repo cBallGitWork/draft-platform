@@ -13,7 +13,7 @@ import { namedFixture } from "../../convex/table/roundRobin";
 import { formOf, teamsInGameweek } from "../../convex/table/standings";
 import { gameNumberAt, gameScore, lastGameLive } from "../../convex/table/teamGames";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
-import { previewLatestMail, previewMail } from "../mail/preview";
+import { previewMail, usePreviewLatestMail } from "../mail/preview";
 import { previewSquad, previewStarterCodes } from "../myTeam/tactics/preview";
 import { previewClub, previewGameweek, previewPositions, previewTeamNames } from "../shared/preview";
 import { starterOnContinueWords } from "../shared/words";
@@ -275,7 +275,7 @@ export const previewHome: HomeSeam = {
   useCalendarMonth: (_, month) => calendarMonth(month),
   useLeagueHome: () => home,
   useFlaggedStarters: () => home.yours?.lineup?.flagged,
-  useLatestMail: () => previewLatestMail,
+  useLatestMail: usePreviewLatestMail,
   useAskToRun: () => previewMail.askToBeCommissioner,
   useRecap: (_, gameweek) => (gameweek === undefined || gameweek === SCORED ? home.recap : null),
   useLeagueNews: (_, { before, teamId, kind }) => {
