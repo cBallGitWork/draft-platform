@@ -22,7 +22,8 @@ import { HOME_PATH } from "../frame/menu";
 
 // League home's weekly recap (spec/12, League home; #387): its panel on the home, a few lines and
 // Read the recap, and the page that opens, the recap whole. Under each, once a score has changed
-// since it was written, a line saying so links to that matchup (Craig, 6 Nov 2026).
+// since it was written, a line saying so links to that matchup (Craig, 6 Nov 2026); a total points
+// league has no matchups, so its line has no link (#4167).
 
 /** The line under the recap once a score has changed since it was written; nothing before. */
 function ScoreChanged({ recap }: { recap: Recap }) {
@@ -30,9 +31,11 @@ function ScoreChanged({ recap }: { recap: Recap }) {
   return (
     <p className="flex flex-wrap items-baseline gap-2 px-3 pt-2 text-muted">
       {scoreChangedWords}
-      <Link {...matchupLink(recap.changedTeamId, recap.gameweek)} className="min-h-tap text-body">
-        {changedMatchupLink}
-      </Link>
+      {recap.hasMatchups && (
+        <Link {...matchupLink(recap.changedTeamId, recap.gameweek)} className="min-h-tap text-body">
+          {changedMatchupLink}
+        </Link>
+      )}
     </p>
   );
 }
