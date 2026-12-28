@@ -33,6 +33,7 @@ export function TacticsRoom({
   pitch,
   starting,
   note,
+  leaveIt,
   selection,
   children,
 }: {
@@ -49,6 +50,8 @@ export function TacticsRoom({
   /** What the last move did, who came in and who dropped out first (./useLineupEdits.ts): on the
    *  Selection plate, so the pitch and the table never move under the next tap. */
   note: string | null;
+  /** What happens if he does nothing (spec/05 `S05.91`), there until a move has something to say. */
+  leaveIt: string | null;
   selection: ReactNode;
   children: ReactNode;
 }) {
@@ -74,6 +77,7 @@ export function TacticsRoom({
         aside={
           <span className="flex min-w-0 items-center justify-end gap-3">
             <Status words={note} className="text-soft" />
+            {note === null && leaveIt !== null && <span className="text-soft">{leaveIt}</span>}
             {starting < STARTER_COUNT && <span className="shrink-0 text-event">{startingWords(starting)}</span>}
           </span>
         }

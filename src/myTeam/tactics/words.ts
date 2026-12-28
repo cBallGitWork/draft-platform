@@ -89,6 +89,8 @@ export function inOutWords({ cameIn, droppedOut }: { cameIn: readonly string[]; 
   return lines.length === 0 ? null : lines.join(" ");
 }
 
+/** What happens to the line-up if the manager does nothing before the deadline (spec/05 `S05.91`). */
+export const leaveItWords = (gameweek: number) => `Leave it and your XI plays ${gameweekShort(gameweek)}. Subs cover anyone missing.`;
 /** Back one move, through every move since the tab was opened (spec/05, Moving players). */
 export const undoWords = "Undo";
 /** When the lineup last saved, by the server's clock (spec/05, Moving players); `forGameweek`, the

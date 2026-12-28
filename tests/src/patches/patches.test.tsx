@@ -2,14 +2,16 @@
 // from a patch's announcement until it takes effect, which each manager can dismiss and which links
 // to the patch notes; and the notes, every version's changes, for anyone signed in.
 
-import { screen, waitFor, within } from "@testing-library/react";
+import * as Sentry from "@sentry/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { DAY_MS } from "../../../convex/shared/time";
 import { TABLE_PATH } from "../../../src/frame/menu";
 import { mainMenuLabel } from "../../../src/frame/words";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
+import { PatchBanner } from "../../../src/patches/PatchBanner";
 import { PATCH_NOTES_PATH } from "../../../src/patches/paths";
 import type { VersionNotes, WaitingPatch } from "../../../src/patches/seam";
 import {
@@ -26,6 +28,7 @@ import {
 import { scoringPath } from "../../../src/scoring/paths";
 import { SCORING_TITLE } from "../../../src/scoring/words";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
+import { fakePatches } from "../../support/src/patches.harness";
 import { league, manager, newcomer, openApp, visitor } from "../../support/src/shell.harness";
 
 const TAKES_EFFECT = Date.parse("2026-11-01T12:00:00Z");
@@ -51,6 +54,20 @@ describe("the banner", () => {
   it("shows on the frame of someone in no league too", async () => {
     openApp(LEAGUES_PATH, newcomer, { patches: { banner: WAITING } });
     expect(await banner()).toBeTruthy();
+  });
+
+  it("S14.44: leaves the page up, without the banner, where its read fails, and the failure is reported", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const captureException = vi.fn();
+    Sentry.getCurrentScope().setClient({ captureException } as unknown as Sentry.BrowserClient);
+    const failure = new Error("Server Error");
+    const failing = { ...fakePatches(), useBanner: () => { throw failure; } };
+    render(<><PatchBanner seam={failing} /><p>The page</p></>);
+    expect(screen.getByText("The page")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: dismissWords })).toBeNull();
+    expect(captureException.mock.calls.map(([reported]) => reported)).toEqual([failure]);
+    Sentry.getCurrentScope().setClient(undefined);
+    logged.mockRestore();
   });
 
   it("shows nothing while no patch waits", async () => {

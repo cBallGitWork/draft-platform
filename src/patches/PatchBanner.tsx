@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { CloseButton, Problem } from "../ui/Panel";
+import { QuietBoundary } from "../shared/QuietBoundary";
 import { useChange } from "../shared/useChange";
 import { PATCH_NOTES_PATH } from "./paths";
 import type { PatchesSeam } from "./seam";
@@ -16,8 +17,17 @@ export function PatchNotesLink() {
 
 /** The banner under the top bar from a patch's announcement until it takes effect (spec/14, Changes
  *  and corrections): what and when, the patch notes, and a cross, which hides it for whoever is
- *  signed in. Nothing while no patch waits. */
+ *  signed in. Nothing while no patch waits, and nothing where its read fails: it stands on every
+ *  page, so it never takes one down. */
 export function PatchBanner({ seam }: { seam: PatchesSeam }) {
+  return (
+    <QuietBoundary>
+      <WaitingPatch seam={seam} />
+    </QuietBoundary>
+  );
+}
+
+function WaitingPatch({ seam }: { seam: PatchesSeam }) {
   const waiting = seam.useBanner();
   const { busy, problem, run } = useChange();
   if (!waiting) return null;

@@ -87,6 +87,8 @@ opponent, last gameweek, form, the table). Its organisation, never its colours.
   players). Tap a lit player to swap them, or drag him onto one. No Move button and no hint line
   (Craig, 10 Dec 2026). The cross puts him down and closes the panel.
 - Up and Down, on a bench player's panel: move him one place along the bench.
+- A role in a starter's panel: one press plays him in it, and the panel stays open (Craig, 27 Dec 2026:
+  "I'd do it all"; `spec/05` S05.45). More about roles still opens the role card.
 - The Role ▾, on the pitch or in a row: opens the role card (`spec/05`, Roles).
 - The Formation keys (4-4-2, 4-3-3 …): reshape the pitch to that formation.
 - All formations: opens the formation window (below).

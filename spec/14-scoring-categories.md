@@ -124,7 +124,9 @@ Feature 14 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill scoring 
   went final never reaches it (Craig, 10 Dec 2026: "No, keep its version"). `S14.41`
 - A patch is announced by a Mail letter to every manager (`spec/16`), and by a site banner from the
   announcement until it takes effect, which each manager can dismiss. The banner links to the patch
-  notes, a page listing every version's changes.
+  notes, a page listing every version's changes. A banner that fails to load is left off and the
+  failure reported, so it never takes the page down (Craig, 27 Dec 2026: "I'd do
+  it all"). `S14.44`
 - Player scoring shows a manager only the values in force now; a waiting patch's values stay in
   its patch notes until it takes effect: "dont confuse player, just show the values that are live"
   (Craig, 11 Nov 2026, on #1591). `S14.28`

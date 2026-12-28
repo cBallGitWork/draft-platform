@@ -3,7 +3,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { keptOrSwitched, type InstructionPair, type Side } from "../../../convex/lineup/instructions";
 import { switchedWords } from "../../../convex/lineup/instructionsWords";
 import { onClassicFormation } from "./classicFormationLineup";
-import { withInstruction, withRole, type EditedLineup, type MoveRules, type PresetShape, type RatingsOf } from "./lineupEdits";
+import { withInstruction, withRole, type EditedLineup, type MoveRules, sameLineup, type PresetShape, type RatingsOf } from "./lineupEdits";
 import { reshaped, type RememberedRoles } from "./reshape";
 import type { OpenTactics, TacticsSeam } from "./seam";
 import type { useLineupEdits } from "./useLineupEdits";
@@ -36,6 +36,11 @@ export function useFormationPicks({
   putDown(): void;
 }) {
   const { draft } = edits;
+  /** The team as it stood in each preset left, by name, and the lineup the last preset picked made of
+   *  it (spec/05 `S05.90`): going back to a preset gives its team back while nothing else has changed
+   *  since, as that lineup is still the one on the pitch. */
+  const [visited, setVisited] = useState<{ made: EditedLineup; teams: ReadonlyMap<string, EditedLineup> } | null>(null);
+  const teamsLeft = visited !== null && sameLineup(visited.made, draft) ? visited.teams : new Map<string, EditedLineup>();
   /** The role last picked for each man while Tactics is open, which a change of formation gives him
    *  back where his slot offers it again (spec/05 `S05.85`). A classic formation or a saved plan
    *  brings its own roles, so its lineup's roles replace every one. */
@@ -55,11 +60,17 @@ export function useFormationPicks({
     const { pair, switched } = keptOrSwitched(next.instructions ?? instructions, preset.cells, tactics.presets, tactics.instructions);
     const lineup = { ...next, instructions: pair };
     edits.reshape(preset.name, lineup, switchedWords(switched), said);
+    return lineup;
   };
-  /** A preset picked reshapes the pitch, keeping the players (spec/05; Craig, 26 Oct 2026). */
+  /** The lineup a preset picked leaves: the team he had in it (`S05.90`), else the pitch reshaped. */
+  const lineupIn = (preset: PresetShape) => teamsLeft.get(preset.name) ?? reshaped(draft, preset.cells, rules, ratingsOf, remembered);
+  /** A preset picked reshapes the pitch, keeping the players (spec/05; Craig, 26 Oct 2026). The one
+   *  already in use changes nothing. */
   const pickPreset = (name: string) => {
     const preset = tactics.presets.find((each) => each.name === name);
-    if (preset !== undefined) reshapeTo(preset, reshaped(draft, preset.cells, rules, ratingsOf, remembered));
+    if (preset === undefined) return;
+    const teams = inUse === null || inUse === name ? teamsLeft : new Map(teamsLeft).set(inUse, draft);
+    setVisited({ made: reshapeTo(preset, lineupIn(preset)), teams });
   };
   /** A classic formation picked sets its shape, every slot's role and its instructions (spec/05;
    *  #991). */
@@ -90,5 +101,5 @@ export function useFormationPicks({
       reshapeTo(preset, lineup, said);
     },
   });
-  return { pickPreset, pickClassicFormation, pickInstruction, pickRole, remembered, plans };
+  return { pickPreset, pickClassicFormation, pickInstruction, pickRole, lineupIn, plans };
 }

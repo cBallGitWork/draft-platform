@@ -100,6 +100,7 @@ export function ClassicEditor({
       <SquadNotices tactics={tactics} squad={squad} />
       <TacticsRoom
         note={edits.note}
+        leaveIt={desk.leaveIt}
         title={pitchTitle(null)}
         saved={edits.saved}
         hint={picked === null ? pickHintWords : classicMovingHintWords(picked.name, picked.line ?? null)}

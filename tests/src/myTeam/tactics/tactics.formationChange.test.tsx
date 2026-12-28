@@ -63,6 +63,56 @@ describe("a change of formation and back", () => {
   });
 });
 
+/** A side in a 4-4-2 with two full-backs who only play there and a striker on the bench: 4-3-3 has no
+ *  wide midfield, so its wing slots bring men on and going back by the rules alone leaves another side. */
+const LEAVES_ANOTHER_SIDE = (() => {
+  const cells = FIRST_RULES.presets.find(({ name }) => name === "4-4-2")!.cells;
+  const starters = cells.map((cell, index) => ({ playerCode: index + 1, ...cell }));
+  const playing: Record<string, Position[]> = { goalkeeper: ["GK"], defence: ["CB", "FB"], midfield: ["CM", "WM"], attack: ["ST", "W"] };
+  const squad = [
+    ...starters.map(({ playerCode, area }) => member(playerCode, `Player ${playerCode}`, playing[area])),
+    member(12, "Player 12", ["W"]),
+    member(13, "Player 13", ["W", "WM"]),
+  ];
+  return { tactics: openTactics({ squad, lineup: { ...SAVED.lineup, starters, bench: [12, 13] } }) };
+})();
+/** Who stands where in what was last saved, the bench order and the instructions. */
+const teamOf = (app: Awaited<ReturnType<typeof openedPitch>>) => {
+  const { starters, bench, instructions } = savedOf(app);
+  return { eleven: starters.map(({ playerCode, area, lane, role }: { playerCode: number; area: string; lane: string; role?: string }) => `${playerCode} ${area} ${lane} ${role ?? ""}`).toSorted(), bench, instructions };
+};
+
+describe("going back to a formation", () => {
+  it("S05.90 gives back the team he had in it: men, roles, bench and instructions", async () => {
+    const app = await openedPitch(LEAVES_ANOTHER_SIDE);
+    await pickRole("Player 7", "Ball-winner");
+    const before = teamOf(app);
+    await pickFormation("4-3-3");
+    expect(teamOf(app).eleven).not.toEqual(before.eleven);
+    await pickFormation("4-4-2");
+    expect(teamOf(app)).toEqual(before);
+  });
+
+  it("S05.90 gives it back through a third formation too", async () => {
+    const app = await openedPitch(LEAVES_ANOTHER_SIDE);
+    await pickRole("Player 7", "Ball-winner");
+    const before = teamOf(app);
+    await pickFormation("4-3-3");
+    await pickFormation("4-2-3-1");
+    await pickFormation("4-4-2");
+    expect(teamOf(app)).toEqual(before);
+  });
+
+  it("S05.90 keeps what he changed in between, never putting the old team back over it", async () => {
+    const app = await openedPitch(LEAVES_ANOTHER_SIDE);
+    await pickRole("Player 8", "Ball-winner");
+    await pickFormation("4-3-3");
+    await pickRole("Player 8", "Attacking 8");
+    await pickFormation("4-4-2");
+    expect(savedRoleOf(app, 8)).not.toBe("ballWinner");
+  });
+});
+
 describe("a change of formation", () => {
   // The 4-4-2's side has four at the back who play centre-back or full-back and four midfielders who
   // play centre or wide midfield: nobody plays wing back, so a 3-5-2's two wing back slots stay empty.

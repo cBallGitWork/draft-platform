@@ -9,7 +9,7 @@ import { SIDES, type InstructionPair } from "../../../convex/lineup/instructions
 import { slotsSetIn } from "../../../convex/lineup/lineup";
 import { sameCell, type Cell } from "../../../convex/lineup/pitch";
 import { offersRole, roleIn } from "../../../convex/lineup/roles";
-import { onSetRole, onStandingCells, presetOfCells, type EditedLineup, type MoveRules, type PresetShape as Preset, type RatingsOf } from "./lineupEdits";
+import { onSetRole, onStandingCells, presetOfCells, type EditedLineup, type ReshapeRules, type PresetShape as Preset, type RatingsOf } from "./lineupEdits";
 import { reshaped } from "./reshape";
 
 /** A saved plan: a formation, each slot's role and both team instructions (#990), by name, never
@@ -43,7 +43,7 @@ export function loadedPlan(
   draft: EditedLineup,
   plan: Plan,
   presets: readonly Preset[],
-  rules: Pick<MoveRules, "positionsOf">,
+  rules: ReshapeRules,
   ratingsOf: RatingsOf,
 ): { preset: Preset; lineup: EditedLineup; rolesLost: number } | null {
   const preset = presetOfPlan(plan, presets);
