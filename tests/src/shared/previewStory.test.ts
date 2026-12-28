@@ -19,7 +19,9 @@ const offerLetter = () => letters().find(({ link }) => link !== null && "offer" 
 const openOffers = () => trades().offers.filter(({ reviewEndsAt }) => reviewEndsAt === null);
 
 it("spec/08 Trades (an unanswered offer shuts when the next deadline comes, S20.2): closes each open offer at My team's deadline, in Mail and on Trades alike", () => {
-  const { gameweek, deadline } = renderHook(() => previewTactics.useTactics(leagueId, now)!).result.current;
+  const tactics = renderHook(() => previewTactics.useTactics(leagueId, now)!).result.current;
+  if (!("deadline" in tactics)) throw new Error("the preview's season is over");
+  const { gameweek, deadline } = tactics;
   const home = previewHome.useLeagueHome(leagueId, now)!;
 
   expect(openOffers().length).toBeGreaterThan(0);
