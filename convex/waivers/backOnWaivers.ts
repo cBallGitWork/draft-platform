@@ -3,7 +3,7 @@ import { internalMutation } from "../_generated/server";
 import { draftIsOver, undraftedDone } from "../draft/draftRow";
 import { undraftedIn } from "../draft/undrafted";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
-import { leagueOpens } from "../leagues/leagueOpens";
+import { openLeagueOrNull } from "../shared/leagueAccess";
 import { latestEnded } from "./waiverLock";
 import { waiverOrderRow } from "./orderSwitch";
 import { windowShutSince } from "./waiverOrder";
@@ -23,8 +23,7 @@ export const putBackOnWaivers = internalMutation({
   args: { leagueId: v.id("leagues"), deadline: v.number() },
   returns: v.null(),
   handler: async (ctx, { leagueId, deadline }) => {
-    const league = await ctx.db.get("leagues", leagueId);
-    if (league === null || !leagueOpens(league) || !(await draftIsOver(ctx, leagueId))) return null;
+    if ((await openLeagueOrNull(ctx, leagueId)) === null || !(await draftIsOver(ctx, leagueId))) return null;
     const now = Date.now();
     const deadlines = await leagueDeadlines(ctx, leagueId);
     const held = await waiverOrderRow(ctx, leagueId);

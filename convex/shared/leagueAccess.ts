@@ -94,6 +94,14 @@ export async function getLeague(ctx: QueryCtx, leagueId: Id<"leagues">): Promise
   return league;
 }
 
+/** `getLeague`'s quiet twin, for work no one asked for in person (a scheduled job, the frame's
+ *  reads): the league, or null when it is gone or frozen for deletion. Here, not in leagueOpens.ts,
+ *  which the browser loads. */
+export async function openLeagueOrNull(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Doc<"leagues"> | null> {
+  const league = await ctx.db.get("leagues", leagueId);
+  return league !== null && leagueOpens(league) ? league : null;
+}
+
 /** Whether this (normalised) email is the admin's. */
 export const isAdmin = (email: string) => email === adminEmail();
 
@@ -195,8 +203,8 @@ export async function ownTeam(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<D
  *  deletion, or he runs no team in it. */
 export async function ownTeamOrNone(ctx: QueryCtx, leagueId: Id<"leagues">) {
   const email = await signedInEmail(ctx);
-  const league = await ctx.db.get("leagues", leagueId);
-  if (email === null || league === null || !leagueOpens(league)) return null;
+  const league = await openLeagueOrNull(ctx, leagueId);
+  if (email === null || league === null) return null;
   const team = await teamOf(ctx, leagueId, email);
   return team === undefined ? null : { email, league, team };
 }

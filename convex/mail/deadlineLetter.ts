@@ -17,7 +17,7 @@ import { LINEUP_DUE_BEFORE_DEADLINE_MS } from "../lineup/lineupLimits";
 import { lineupInGameweek } from "../lineup/lineups";
 import { scheduleEveryLeague } from "../shared/cappedRead";
 import { logFailure } from "../shared/errors";
-import { teamsOf } from "../shared/leagueAccess";
+import { openLeagueOrNull, teamsOf } from "../shared/leagueAccess";
 import { eachTeam, emailFailures } from "../shared/leagueJobFailures";
 import { BrokenSquadHistory } from "../squads/squadPlace";
 import { deadlineLetter } from "./deadlineLetterWords";
@@ -70,8 +70,8 @@ export const fileLeague = internalMutation({
   args: { leagueId: v.id("leagues"), now: v.optional(v.number()) },
   returns: v.null(),
   handler: async (ctx, { leagueId, now = Date.now() }) => {
-    const league = await ctx.db.get("leagues", leagueId);
-    if (league === null || !leagueOpens(league)) return null;
+    const league = await openLeagueOrNull(ctx, leagueId);
+    if (league === null) return null;
     const next = nextDeadline(await leagueDeadlines(ctx, leagueId), now);
     if (next === null || now < next.at - LINEUP_DUE_BEFORE_DEADLINE_MS) return null;
     if (!isGameweekUsed(league, next.gameweek, await seasonGameweekCount(ctx))) return null;

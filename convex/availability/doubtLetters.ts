@@ -6,7 +6,7 @@ import { leagueOpens } from "../leagues/leagueOpens";
 import { fileLetter } from "../mail/letters";
 import { playerByCode } from "../football/clubs/players";
 import { everyLeague } from "../shared/cappedRead";
-import { teamsOf } from "../shared/leagueAccess";
+import { openLeagueOrNull, teamsOf } from "../shared/leagueAccess";
 import { availabilityFrom, flagFrom, settingOf } from "../shared/playerAvailability";
 import { placeOf } from "../squads/squadPlace";
 import { nextOpponents } from "../table/nextOpponents";
@@ -32,8 +32,8 @@ export const fileLeague = internalMutation({
   args: { leagueId: v.id("leagues"), playerCodes: v.array(v.number()) },
   returns: v.null(),
   handler: async (ctx, { leagueId, playerCodes }) => {
-    const league = await ctx.db.get("leagues", leagueId);
-    if (league === null || !leagueOpens(league)) return null;
+    const league = await openLeagueOrNull(ctx, leagueId);
+    if (league === null) return null;
     const owned = [];
     for (const code of playerCodes) {
       const [player, place] = [await playerByCode(ctx, code), await placeOf(ctx, leagueId, code)];

@@ -5,8 +5,7 @@ import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../
 import { fileLetter } from "../mail/letters";
 import { askDroppedLetter, askVotedDownLetter, askVoteLetter } from "../mail/letterWords";
 import { takeAllOrThrow } from "../shared/cappedRead";
-import { managerOf, refuse, teamOf, teamsOf } from "../shared/leagueAccess";
-import { leagueOpens } from "./leagueOpens";
+import { managerOf, openLeagueOrNull, refuse, teamOf, teamsOf } from "../shared/leagueAccess";
 import { REVIEW_MS } from "../trades/tradeLimits";
 import { mostAgainst } from "../trades/tradeReview";
 import { votersAmong } from "../trades/tradeReviewers";
@@ -218,8 +217,8 @@ async function refuseTheRest(ctx: MutationCtx, leagueId: Id<"leagues">) {
  *  vote ends. One whose asker no longer runs a team there, or whose league has found a
  *  commissioner since, is dropped quietly. A league frozen for deletion is left as it is. */
 export async function waitingAsksToVotes(ctx: MutationCtx, leagueId: Id<"leagues">): Promise<void> {
-  const league = await ctx.db.get("leagues", leagueId);
-  if (league === null || !leagueOpens(league)) return;
+  const league = await openLeagueOrNull(ctx, leagueId);
+  if (league === null) return;
   const waiting = await waitingAsksIn(ctx, leagueId);
   let voteOn = waiting.some((each) => each.vote !== undefined);
   for (const ask of waiting.filter((each) => each.vote === undefined)) {
