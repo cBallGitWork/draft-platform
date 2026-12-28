@@ -77,7 +77,7 @@ export type Turn = NonNullable<ReturnType<typeof pickOnTheClock<Id<"teams">>>>;
 export function turnAfter(draft: Doc<"drafts">, picksMade: number): Turn | null {
   const started = draft.started;
   if (started === undefined) return null;
-  return pickOnTheClock(started.teamIds, started.rounds, picksMade, draft.tradedPicks);
+  return pickOnTheClock(started.teamIds, started.rounds, picksMade, draft.tradedPicks ?? []);
 }
 
 /** The pick on the draft's clock now, after any trade, or null before it starts and once it is over. */
