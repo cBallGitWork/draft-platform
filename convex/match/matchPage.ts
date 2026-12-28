@@ -91,9 +91,9 @@ const matchMan = v.object({
    *  and for every man before the league's gameweek begins, as his card opens on him (basePoints).
    *  Null ("—") while his record hasn't arrived or the match can't be priced. */
   points: v.union(v.number(), v.null()),
-  /** Whether those points count: false for a bench man who didn't come on, as the matchup greys,
-   *  and for a man in no lineup, whose points count for no team, though the page shows his plainly
-   *  (Craig, 31 Oct 2026). */
+  /** Whether those points count: false for a bench man who didn't come on and for the match best
+   *  match leaves out (#4166), as the matchup greys, and for a man in no lineup, whose points count
+   *  for no team, though the page shows his plainly (Craig, 31 Oct 2026). */
   counts: v.boolean(),
 });
 export type MatchMan = Infer<typeof matchMan>;
@@ -239,9 +239,9 @@ async function priced(ctx: QueryCtx, league: Doc<"leagues">, fixture: Doc<"fixtu
       if (!inThisMatch.has(slot.playerCode)) continue;
       const inMatch = slotInMatch(scored, slot.playerCode, fixture.code)?.inMatch ?? null;
       if (inMatch === null) continue;
-      const { match, points } = inMatch;
+      const { match, points, counted } = inMatch;
       const other = otherPointsOf(points, { overridden: match.overrides.has(slot.playerCode), instructions: scored.instructions, ownStats: set.ownStats });
-      result.slots.set(slot.playerCode, { points: points.total, categories: points.categories, other, counts: slot.counts });
+      result.slots.set(slot.playerCode, { points: points.total, categories: points.categories, other, counts: slot.counts && counted });
       const name = nameOf(await playerByCode(ctx, slot.playerCode), slot.playerCode);
       result.players.set(slot.playerCode, lineupMan(name, slot, scored.matchesOf.get(slot.playerCode) ?? [], scored));
     }

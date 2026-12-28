@@ -57,7 +57,7 @@ Among them:
   gameweek under way finishes on the rules it began with, and League settings says when a change
   starts (Craig, 18 Nov 2026: "Yes, all four"; 10 Dec 2026, on #2911: "from the next deadline").
   `S03.11`
-- Double gameweeks: both matches count (the default), or best match.
+- Double gameweeks: both matches count (the default), or best match. `S03.14`
 - Waivers: when they run, set by the league; can be more than once a week, Wednesday and Thursday
   at 18:00 UK time by default. The waiver order: reverse table order (the default), or rotating,
   which never resets (`spec/08`). `S03.5`
