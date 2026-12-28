@@ -105,8 +105,15 @@ export async function winningScorerOf(ctx: QueryCtx, fixtureCode: number): Promi
  *  (`S07.17`). `fromFeed` says the records are a read's or full time's work-out: only then are the
  *  moves laid, as an admin's change starts from records holding them, and each figure's `feed` kept
  *  as the newest the read gave, moves and all; never for a man held as last read (`S07.13`), whose
- *  stats this read gave nothing new of and already hold them. */
-export async function withHandSet(ctx: MutationCtx, records: readonly PlayerMatchRecord[], fromFeed: boolean): Promise<PlayerMatchRecord[]> {
+ *  stats this read gave nothing new of and already hold them. `keepFeed: false` lays them and keeps
+ *  no `feed`: a read after the lock writes nothing, and is laid over only to be compared with the
+ *  locked records for its late corrections (`S07.2`). */
+export async function withHandSet(
+  ctx: MutationCtx,
+  records: readonly PlayerMatchRecord[],
+  fromFeed: boolean,
+  { keepFeed = true }: { keepFeed?: boolean } = {},
+): Promise<PlayerMatchRecord[]> {
   const figuresOf = readOnce((fixtureCode: number) => handSetOf(ctx, fixtureCode));
   const movesOf = readOnce((fixtureCode: number) => movedGoalsOf(ctx, fixtureCode));
   // Undefined where he has neither moved a goal nor ticked one, so the read's own stands.
@@ -131,7 +138,7 @@ export async function withHandSet(ctx: MutationCtx, records: readonly PlayerMatc
     }
     for (const figure of figures) {
       const given = record.stats[figure.stat];
-      if (fresh && given !== figure.feed) await ctx.db.patch("matchStatEdits", figure._id, { feed: given });
+      if (fresh && keepFeed && given !== figure.feed) await ctx.db.patch("matchStatEdits", figure._id, { feed: given });
     }
     laid.push({ ...record, stats: { ...record.stats, ...Object.fromEntries(figures.map(({ stat, value }) => [stat, value])) } });
   }
