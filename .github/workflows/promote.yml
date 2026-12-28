@@ -2,8 +2,8 @@
 # Every merge to main goes to staging, Vercel's preview of main on the development deployment (S20.19, S20.21).
 # At 07:00 London this moves the `release` branch, which Vercel builds as the live site, up to the commit the
 # night's full test run passed on (verify.yml on main), when staging built it and no Premier League match is on
-# or kicks off within the hour (scripts/promote.mjs says why when it doesn't). A failed night or staging build turns
-# this run red, so GitHub emails Craig; a match on, or live already there, waits quietly for the next day.
+# or kicks off within the hour (scripts/promote.mjs says why when it doesn't). A failed night or staging build, or no
+# answer from live on those matches, turns this run red, so GitHub emails Craig; a match on, or live already there, waits quietly for the next day.
 # By hand it moves at any hour, and `back_to` puts live straight back on an earlier commit. With `dry_run`, and on
 # a pull request that changes it, it only says what it would do.
 # That is how a change here is tested before it merges (CLAUDE.md).

@@ -9,7 +9,7 @@
 // still running, nor its first deadline that day (S20.33). Those holds are read from the live deployment, its
 // own fixtures included (#4172), with the CONVEX_DEPLOY_KEY promote.yml passes; unread, as with no key, they
 // hold live where it is. A day it can't, it says why and waits for
-// the next: a failed night or a failed staging build turns the run red, so GitHub emails Craig; a
+// the next: a failed night, a failed staging build or holds it couldn't read turns the run red, so GitHub emails Craig; a
 // match on, a league's draft day or first deadline, or live already there, doesn't. Live left behind for STALE_DAYS turns any timed run red,
 // whatever the reason, so the move up can't stall unseen (2 Dec 2026: it stalled 16 days, from 16 Nov,
 // on GitHub starting its runs after noon and a staging search that never found a build).
@@ -94,10 +94,10 @@ export function leaguesHold({ draftsToday, draftsRunning, firstDeadlinesToday })
 }
 
 /** What holds the move up by the live deployment's own data: a match (matchesHold), a league (leaguesHold), or the
- *  reason either couldn't be read, so not moving, to be safe; null when nothing does. `spawn` is spawnSync or a
- *  test's stand-in. */
+ *  reason either couldn't be read, so not moving, to be safe; null when nothing does. Unread is `red`, a fault to
+ *  mend rather than a day to wait out: with no key, no morning would ever move. `spawn` is spawnSync or a test's stand-in. */
 export function readLiveHold(now, env = process.env, spawn = spawnSync) {
-  const unread = (why) => `live's matches and leagues couldn't be read (${why}), so not moving, to be safe`;
+  const unread = (why) => ({ red: true, why: `live's matches and leagues couldn't be read (${why}), so not moving, to be safe` });
   if (!env[DEPLOY_KEY_SETTING]) return unread(`no ${DEPLOY_KEY_SETTING}: docs/setup.md, Staging, says how to add it`);
   const ask = (query) => {
     const run = spawn(bin(CHECKOUT, "convex"), ["run", query, JSON.stringify({ now: now.getTime() })], { encoding: "utf8", env });
@@ -107,7 +107,8 @@ export function readLiveHold(now, env = process.env, spawn = spawnSync) {
   try {
     const holds = ask(RELEASE_HOLDS);
     const matches = "matchesOn" in holds ? holds : tickMatches(ask(LIVE_TICK_READS));
-    return matchesHold(matches) ?? leaguesHold(holds);
+    const why = matchesHold(matches) ?? leaguesHold(holds);
+    return why === null ? null : { red: false, why };
   } catch (error) {
     return unread(error.message);
   }
@@ -126,7 +127,7 @@ const tickMatches = ({ matches, sheets }) => ({ matchesOn: matches.filter(inPrem
  * - `candidate`: the commit the newest full test pass on main ran on, null when none is fresh.
  * - `released`: the commit `release` is on now.
  * - `staging`: BUILT, BUILDING or BROKEN, for staging's newest build at or before `candidate`.
- * - `hold`: readLiveHold's answer: a match, a league's draft or first deadline, or why they couldn't be read.
+ * - `hold`: readLiveHold's answer: a match, a league's draft or first deadline, or, red, why they couldn't be read.
  */
 export function decide(state) {
   const decision = decideToday(state);
@@ -148,7 +149,7 @@ function decideToday({ now, scheduled, lastMoved, candidate, released, staging, 
   if (candidate === released) return { move: false, red: false, why: `live is already on ${short}, the last tested commit` };
   if (staging === BUILDING) return { move: false, red: false, why: `staging is still building ${short}` };
   if (staging !== BUILT) return { move: false, red: true, why: `staging's newest build at or before ${short} didn't succeed` };
-  if (hold) return { move: false, red: false, why: hold };
+  if (hold) return { move: false, ...hold };
   return { move: true, red: false, why: `moving live up to ${short}` };
 }
 
@@ -227,6 +228,9 @@ function main() {
     const now = new Date();
     const candidate = nightlyPass(repo, now);
     const released = branchHead(repo, RELEASE_BRANCH);
+    const hold = readLiveHold(now);
+    // Said whatever the decision, which may stop at an earlier reason: how a dry run shows the key works (docs/setup.md, Staging).
+    console.log(`Holds read from live: ${hold?.why ?? "none"}.`);
     const decision = decide({
       now,
       // The lead's morning start (TIMED) counts as timed, as GitHub's schedule does.
@@ -235,7 +239,7 @@ function main() {
       candidate,
       released,
       staging: candidate ? stagingState(repo, candidate) : BROKEN,
-      hold: readLiveHold(now),
+      hold,
     });
     console.log(`${decision.move ? "Move up" : "Not today"}: ${decision.why}.`);
     // A dry run (a pull request's, say) reports and passes: what it would do is in the log.

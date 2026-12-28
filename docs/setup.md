@@ -197,14 +197,17 @@ moves up to live. A key of the wrong kind stops the build too (`scripts/release.
 Two jobs on GitHub also read the live deployment: the morning's move, which holds while a match is on
 (S20.20) and on a league's draft day or first deadline (S20.33), and the lead, which files the site's
 feedback as issues (S15.17). Until **Craig** adds the key, live doesn't move up, as the move can't tell
-whether a match is on, and no feedback is copied:
+whether a match is on (that morning's run goes red, so GitHub emails), and no feedback is copied:
 
 1. In the Convex dashboard, the `draft-platform` project's Production deployment, Settings: generate a
    deploy key. It starts `prod:`.
 2. `gh secret set CONVEX_LIVE_DEPLOY_KEY --repo cBallGitWork/draft-platform`, pasting it when asked
    (it isn't shown).
+3. Check the move can read live: `gh workflow run promote.yml --ref main -f dry_run=true`, which moves
+   nothing, then read the log's "Holds read from live" line. A dry run is green either way, so go by the
+   line: the key works unless it says "couldn't be read".
 
-Only those two steps get it, and only on `main`.
+Only those two jobs' steps get it, and only on `main`.
 
 To move live up by hand, or see what the 07:00 run would do: the Actions tab, `promote`, Run
 workflow (tick `dry_run` to only see). To undo a bad release at once, run `promote` by hand
