@@ -9,7 +9,7 @@ import { letterAsRead, nameIn, tellIn } from "./letterMoments";
 import { deadlinesNow, type DeadlineNow } from "./deadlineLetter";
 import { deadlineLetter } from "./deadlineLetterWords";
 import { namesIn, type LetterNames } from "./namesNow";
-import { waitingOn } from "./needsYou";
+import { coloursLetterPast, waitingOn } from "./needsYou";
 import type { Doc, Id } from "../_generated/dataModel";
 import { letterKind, letterLink, runnerPart } from "./letterShape";
 import { BODY_MAX, LATEST_LETTERS, SUBJECT_MAX } from "./mailLimits";
@@ -179,13 +179,16 @@ export const latest = query({
   handler: async (ctx, { leagueId }) => {
     const email = await signedInEmail(ctx);
     if (email === null) return null;
-    const rows = await leagueLetters(ctx, email, leagueId);
+    const listed = await leagueLetters(ctx, email, leagueId);
+    // The colours letter waits however old it is (#4150), so it is read too, though Mail doesn't list it.
+    const colours = await coloursLetterPast(ctx, email, leagueId, listed);
+    const rows = colours === null ? listed : [...listed, colours];
     const zone = await zoneOf(ctx, email);
     const standings = await standingsOn(ctx, email, rows);
     const waiting = await waitingOn(ctx, email, rows, standings.deadlines);
     const names = await namesIn(ctx, rows);
     const summaries = rows.map((row) => summaryOf(row, zone, waiting, standings, names));
-    const unread = summaries.filter((letter) => !letter.read);
+    const unread = summaries.slice(0, listed.length).filter((letter) => !letter.read);
     return {
       letters: summaries.slice(0, LATEST_LETTERS),
       unread: unread.length,

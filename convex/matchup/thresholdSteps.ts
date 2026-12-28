@@ -3,6 +3,7 @@ import type { StoredStep } from "./vidiprinter";
 import type { SideMatchOutcome } from "../admin/sideRuns";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { ALL_CELLS, type Cell } from "../lineup/pitch";
+import { cardSet } from "../playerCard/cardPoints";
 import { rulePointsIn, scoredRecord } from "../scoring/scoring";
 import { ANY_BACK_LINE, rulesAt, withBackLine, type TeamScoring } from "../scoring/teamScoring";
 import { inTenths, statIn, type MatchStats } from "../scoring/values";
@@ -24,10 +25,12 @@ import { EVENT_STATS, isWhole, MINUTES_STAT, type PlayerMatchRecord } from "../s
 // taken away by the goal that ends it; and goals conceded. A goal, an assist, a card or an own goal
 // has its own line, priced there (EVENT_STATS), so never a step. Which slot he stands in, and so
 // what the step is worth, is each matchup's to work out on read (matchup/vidiprinter.ts), under
-// the site's set in force that gameweek, so the step is stored for every man, owned or not; and so
+// the site's set in force that gameweek, or classic's own in a classic league (spec/22 `S22.13`),
+// so the step is stored under both, for every man, owned or not; and so
 // is every move of a stat some role or team instruction in that set adjusts, as whether his role
-// or his team's instructions move it is the matchup's to work out too (#868, #990). A read at full time stores none: its records are the sync's
-// (matchStats.ts), and the live reads have shown the match by then.
+// or his team's instructions move it is the matchup's to work out too (#868, #990). A read from full
+// time until the lock (matchStats.ts) stores its steps too, untimed but at full time: a total that
+// first moves his points then, or in a correction, gets its line at the end of the match (#4141).
 
 
 /** One man's total of one stat moving his points under some slot's pricing, as a read showed it.
@@ -62,8 +65,8 @@ const ON_THEIR_OWN_LINES: ReadonlySet<string> = new Set(Object.values(EVENT_STAT
 const CAME_ON_MINUTES = 1;
 
 /** No minutes at all: what a step whose total didn't move is priced from, as its rule's minimum
- *  was then unmet. */
-const NO_MINUTES = 0;
+ *  was then unmet (its role and instructions too, runningRecord.ts). */
+export const NO_MINUTES = 0;
 
 /** His total of `stat` as its points are worked out from: his minutes never below his coming on. */
 const counted = (stat: string, actions: number) => (stat === MINUTES_STAT ? Math.max(actions, CAME_ON_MINUTES) : actions);
@@ -107,6 +110,16 @@ export function thresholdSteps(before: MatchStats, after: MatchStats, set: Scori
   return steps;
 }
 
+/** The steps under the site's `set` and under classic's own (spec/22 `S22.13`, `S22.14`), each stat
+ *  once: a classic league prices its steps by classic's set, whose midfield and defender stats,
+ *  and the saves it scores by twos, the site's set may never step (#4161). A step no league's set
+ *  prices is worth 0 there, so it has no line. */
+function stepsUnderEither(before: MatchStats, after: MatchStats, set: ScoringSet): ThresholdStep[] {
+  const steps = thresholdSteps(before, after, set);
+  const stepped = new Set(steps.map(({ stat }) => stat));
+  return [...steps, ...thresholdSteps(before, after, cardSet(set, true)).filter(({ stat }) => !stepped.has(stat))];
+}
+
 /** Every stat some role in the set scores, on either side, and every stat some team instruction
  *  scores (#990: an instruction's move gets its live line as a role's does). */
 function adjustedStats(set: ScoringSet): Set<string> {
@@ -130,7 +143,11 @@ export function stepPoints(
   return inTenths(statPoints(rules, cell, step.to, step.minutes) - statPoints(rules, cell, step.from, minutesBefore));
 }
 
-/** The steps a live read's `records` show over the `held` rows, stored with the clock's `minute`,
+/** Where a read's steps fall: the live clock's minute, null where it gave none, or `FULL_TIME` for a
+ *  read from full time until the lock. */
+export const FULL_TIME = "fullTime";
+
+/** The steps a read's `records` show over the `held` rows, stored where the read fell (`at`),
  *  and how it went. Never throws: a set that can't be read is logged, stores no steps and is handed
  *  back for the threshold lines feed's row (#522), so it never stops the records being written.
  *  Only a whole record counts, as only it is scored. The read's steps go in as few rows as hold
@@ -138,7 +155,7 @@ export function stepPoints(
 export async function storeThresholdSteps(
   ctx: MutationCtx,
   fixtureCode: number,
-  minute: number | null,
+  at: number | null | typeof FULL_TIME,
   records: readonly PlayerMatchRecord[],
   held: ReadonlyMap<PlayerCode, Doc<"playerMatchStats">>,
 ): Promise<SideMatchOutcome> {
@@ -152,7 +169,7 @@ export async function storeThresholdSteps(
     steps = records
       .filter((record) => isWhole(record))
       .flatMap((record) =>
-        thresholdSteps(held.get(record.playerCode)?.stats ?? {}, record.stats, set).map((step) => ({
+        stepsUnderEither(held.get(record.playerCode)?.stats ?? {}, record.stats, set).map((step) => ({
           playerCode: record.playerCode,
           ...step,
           minutes: statIn(record.stats, MINUTES_STAT),
@@ -161,8 +178,9 @@ export async function storeThresholdSteps(
   } catch (error) {
     return { fixtureCode, ok: false, error: logFailure(`match ${fixtureCode}'s threshold steps weren't stored`, error) };
   }
+  const when = at === FULL_TIME ? { minute: null, fullTime: true as const } : { minute: at };
   for (let start = 0; start < steps.length; start += THRESHOLD_STEPS_A_ROW) {
-    await ctx.db.insert("thresholdStepReads", { fixtureCode, minute, steps: steps.slice(start, start + THRESHOLD_STEPS_A_ROW) });
+    await ctx.db.insert("thresholdStepReads", { fixtureCode, ...when, steps: steps.slice(start, start + THRESHOLD_STEPS_A_ROW) });
   }
   return { fixtureCode, ok: true };
 }
@@ -178,7 +196,9 @@ function stepReadsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"threshold
 
 /** One match's stored steps, oldest first. */
 export async function thresholdStepsOf(ctx: QueryCtx, fixtureCode: number): Promise<StoredStep[]> {
-  return (await stepReadsOf(ctx, fixtureCode)).flatMap(({ minute, steps }) => steps.map((step) => ({ ...step, minute })));
+  return (await stepReadsOf(ctx, fixtureCode)).flatMap(({ minute, fullTime, steps }) =>
+    steps.map((step) => ({ ...step, minute, ...(fullTime && { fullTime }) })),
+  );
 }
 
 /** Deletes a match's stored steps: it is to be replayed, and its first game's points lines go with

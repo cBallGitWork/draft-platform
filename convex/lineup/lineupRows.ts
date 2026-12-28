@@ -33,6 +33,10 @@ const EDIT_JOIN = ":";
 /** Whether the row's `edit` mark is from a save by the Tactics tab `tab` (spec/05 `S05.55`). */
 export const isOwnEdit = (edit: string | undefined, tab: string) => tab !== "" && edit !== undefined && edit.startsWith(`${tab}${EDIT_JOIN}`);
 
+/** Whether the row's `edit` mark is from a save by any Tactics tab, not one the site made itself (a
+ *  signing, a trade, a draft pick, Away mode), whose mark has no tab's (#4170). */
+export const isTabsEdit = (edit: string | undefined) => edit !== undefined && !edit.startsWith(EDIT_JOIN);
+
 /** A Tactics tab's save, as it says what it was made from (spec/05 `S05.55`; #2350): the tab's own
  *  mark, and the row's `edit` mark it last loaded, absent for none. */
 export const basedOnShape = v.object({ tab: v.string(), seen: v.optional(v.string()) });

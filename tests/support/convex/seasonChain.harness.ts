@@ -27,7 +27,7 @@ import { draftSteps } from "./draft.harness";
 import { annsScoredGame, EVERTON_POINTS, HULL_POINTS, sideTotal, slotOf } from "./gameweekScores.harness";
 import { actingAs, addManagers, adminCreatesLeague, ADMIN, lettersTo } from "./leagues.harness";
 import { EVERTON, FULL_TIME_READ, GAMEWEEK, HULL, KICKOFF, mergedHullEverton } from "./matchStats.harness";
-import { ANN, BOB, CAT, DAN, DEADLINE, ELEVENS, seasonSyncAt, leagueWorld, liveTickAt, WEEK_BEFORE_GW6, tableOf } from "./miniBeta.harness";
+import { ANN, BOB, CAT, DAN, DEADLINE, ELEVENS, seasonSyncAt, leagueWorld, liveTickAt, standInShape, WEEK_BEFORE_GW6, tableOf } from "./miniBeta.harness";
 import { signInDeployment } from "./signIn.harness";
 import { BELLOUMI } from "./teamPoints.harness";
 import { clockRunsTo, MADE_UP_CODES, type TestConvex } from "./test.harness";
@@ -112,7 +112,10 @@ export async function chainToGameweekSeven() {
 
   // Ann, Bob and Cat save their elevens. Dan switches the auto team on and plays no more; one of
   // his midfielders is then ruled out.
-  for (const email of [ANN, BOB, CAT]) await (await actingAs(t, email)).mutation(api.lineup.lineups.save, { leagueId, lineup: { starters: ELEVENS[email], bench: [] } });
+  for (const email of [ANN, BOB, CAT]) {
+    await standInShape(t, teamIds[managers.indexOf(email)], ELEVENS[email]);
+    await (await actingAs(t, email)).mutation(api.lineup.lineups.save, { leagueId, lineup: { starters: ELEVENS[email], bench: [] } });
+  }
   await (await actingAs(t, DAN)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: dansTeam, on: true });
   const [dansFirst] = await teamLineups(t, dansTeam);
   const ruledOut = dansFirst.starters.find(({ area }) => area === "midfield")!;

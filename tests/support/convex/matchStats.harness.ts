@@ -30,6 +30,8 @@ export const HULL_CITY: Club = { code: HULL, name: "Hull City", shortName: "HUL"
 export const EVERTON_CLUB: Club = { code: EVERTON, name: "Everton", shortName: "EVE" };
 
 export const HULL_EVERTON = MATCH.hullEverton.code;
+/** Hull's second match of a double gameweek, against a club neither team fields. */
+export const SECOND_MATCH = 990001;
 /** Hull v Everton's kickoff, as recorded, and when the tests first read it at full time. */
 export const KICKOFF = Date.parse("2026-10-11T13:00:00Z");
 export const FULL_TIME_READ = KICKOFF + 2 * HOUR_MS;

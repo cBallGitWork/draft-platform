@@ -16,6 +16,7 @@ import { lineupPlayersIn } from "./lineupPlayers";
 import { gameModeOf } from "../rules/gameMode";
 import { starsLookupIn } from "../stars/playerStars";
 import { heldCell } from "./pitch";
+import { inLawfulShape } from "./presets";
 import { onCutRole, withCutRolesDropped } from "../stars/bestRole";
 import { inClassicFormationShape } from "./classicFormations";
 import { classicFormationsOf, instructionsOf } from "../rules/firstRules";
@@ -23,7 +24,7 @@ import { lineupRefusals, problemWords } from "./lineupWords";
 import { pairRefusal } from "./instructions";
 import { instructionPairShape } from "./instructionsShape";
 import { pairRefusalWords } from "./instructionsWords";
-import { basedOnShape, changedSince, managersElevenOf, rowInForce, writeRowFor } from "./lineupRows";
+import { basedOnShape, changedSince, isTabsEdit, managersElevenOf, rowInForce, writeRowFor } from "./lineupRows";
 
 // Each team's lineup, stored (spec/05, The pitch; #8). A save is a row from the next gameweek
 // whose league deadline hasn't passed, and the lineup in a gameweek is the newest row from it or
@@ -213,9 +214,11 @@ export const save = mutation({
     const { team } = await managerOf(ctx, leagueId);
     const { fromGameweek, rules } = await openSaveGameweek(ctx, leagueId, Date.now());
     const existing = await rowInForce(ctx, leagueId, team._id, fromGameweek);
-    if (basedOn !== undefined && changedSince(existing, basedOn)) refuse(lineupRefusals.changedElsewhere);
+    if (basedOn !== undefined && changedSince(existing, basedOn)) refuse(lineupRefusals[isTabsEdit(existing?.edit) ? "changedElsewhere" : "changedBySite"]);
     const nameOf = await checkedSquad(ctx, team._id, lineup);
     const { kept: keptOutOfPosition, positions } = await checkedPositions(ctx, leagueId, lineup, rules, existing, fromGameweek, nameOf);
+    // A classic league's lineup has no shape (spec/22); lineupProblems refused any cell off the pitch.
+    if (!gameModeOf(rules).classic && !inLawfulShape(lineup.starters.map(heldCell), rules.presets, existing?.starters ?? [])) refuse(lineupRefusals.notAFormation);
     checkInstructions(lineup, rules);
     const starters = await withRolesFixed(ctx, lineup.starters, positions, rules);
     checkClassic(lineup.classic, starters, rules);

@@ -1,16 +1,21 @@
 // The match page's backend tests' league (#45, #771; spec/10, The match page): Hull v Everton, Ann
 // owning Hull's men and Bob Everton's, each with a saved lineup, and how the tests read the page.
 
-import { api } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import type { Doc } from "../../../convex/_generated/dataModel";
 import { writeChunks } from "../../../convex/football/matches/commentaryChunks";
 import { STREAM_BEHIND } from "../../../convex/football/matches/matchCommentary";
 import type { MatchMan } from "../../../convex/match/matchPage";
 import { matchPageAt } from "../../../convex/matchup/commentaryAt";
-import { holdHullAndEverton, HULL_SCORER, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "./gameweekScores.harness";
+import type { DoubleGameweekRule } from "../../../convex/scoring/values";
+import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
+import { HOUR_MS } from "../../../convex/shared/time";
+import type { Stats } from "../../../convex/stats/statTotals";
+import { GAMEWEEK, holdHullAndEverton, HULL_SCORER, LEAGUE_FULL_TIME_READ, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "./gameweekScores.harness";
 import { fullTimeRecords } from "./gameweekScoresMatch.harness";
+import { rulesRevision } from "./leagueRules.harness";
 import { actingAs, ANN } from "./leagues.harness";
-import { HULL_EVERTON } from "./matchStats.harness";
+import { HULL, HULL_EVERTON, mergedHullEverton, SECOND_MATCH } from "./matchStats.harness";
 
 /** The scores league, with both clubs held, as the football sync holds them. */
 export async function matchLeague(classic = false): Promise<ScoresLeague> {
@@ -62,6 +67,31 @@ export async function scorerFreeLeague(classic = false): Promise<ScoresLeague> {
   await league.t.run(async (ctx) => {
     const owned = (await ctx.db.query("squadPlayers").collect()).find((row) => row.playerCode === HULL_SCORER)!;
     await ctx.db.delete("squadPlayers", owned._id);
+  });
+  return league;
+}
+
+/** The club Hull's second match is against, which neither team fields. */
+const SECOND_OPPONENT = 3;
+
+/** The match league in a double gameweek under `rule`: both of Hull's matches at full time, Ann's
+ *  scorer playing the second, filed after Hull v Everton, on the stats `second`. */
+export async function doubleGameweekLeague(rule: DoubleGameweekRule, second: Stats): Promise<ScoresLeague> {
+  const league = await matchLeague();
+  const rulesId = (await rulesRevision(league.t, league.leagueId))!;
+  await league.t.run(async (ctx) => {
+    const held = (await ctx.db.get("leagueRules", rulesId))!;
+    await ctx.db.patch("leagueRules", rulesId, { rules: { ...held.rules!, doubleGameweek: rule } });
+    await ctx.db.insert("clubs", { code: SECOND_OPPONENT, name: "Arsenal", shortName: "ARS" });
+    await ctx.db.insert("fixtures", { code: SECOND_MATCH, gameweek: GAMEWEEK, homeClubCode: HULL, awayClubCode: SECOND_OPPONENT, kickoff: LEAGUE_KICKOFF + HOUR_MS });
+  });
+  await fullTimeRecords(league);
+  const hisFirst = mergedHullEverton().find((record) => record.playerCode === HULL_SCORER)!;
+  await league.t.mutation(internal.stats.matchStats.upsertMatch, {
+    fixtureCode: SECOND_MATCH,
+    competition: PREMIER_LEAGUE,
+    readAt: LEAGUE_FULL_TIME_READ,
+    records: [{ ...hisFirst, fixtureCode: SECOND_MATCH, stats: second }],
   });
   return league;
 }

@@ -4202,6 +4202,13 @@
             },
             "optional": false
           },
+          "fullTime": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
+          },
           "steps": {
             "fieldType": {
               "type": "array",
@@ -8865,6 +8872,15 @@
             "to",
             "leagueId",
             "daily.day"
+          ]
+        },
+        {
+          "indexDescriptor": "by_to_and_leagueId_and_kind_and_at",
+          "fields": [
+            "to",
+            "leagueId",
+            "kind",
+            "at"
           ]
         },
         {

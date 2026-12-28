@@ -4,7 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import type { PlayerMatchRecord } from "../../../convex/stats/matchRecords";
 import { sumStats, type Stats } from "../../../convex/stats/statTotals";
 import { HOUR_MS } from "../../../convex/shared/time";
-import { HULL, HULL_EVERTON, mergedHullEverton } from "../../support/convex/matchStats.harness";
+import { HULL, HULL_EVERTON, mergedHullEverton, SECOND_MATCH } from "../../support/convex/matchStats.harness";
 import { actingAs, addManagers, CAT, COMMISSIONER } from "../../support/convex/leagues.harness";
 import { rulesRevision } from "../../support/convex/leagueRules.harness";
 import {
@@ -234,8 +234,6 @@ test("a read after the lock sending that record whole fills the gap: it is writt
 // plays in it, quietly. His goal makes Hull v Everton his best match until the commissioner sets it
 // below the other; the stat race then counts the other, as the table does, and his goal again once
 // the override is removed.
-
-const SECOND_MATCH = 990001;
 const SECOND_OPPONENT = 3;
 const QUIET: Stats = { minutes: 30 };
 

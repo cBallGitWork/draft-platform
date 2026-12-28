@@ -92,7 +92,9 @@ export function sportmonksCommentary(
       continue;
     }
     const ruled = ruledById.get(event.id);
-    const said = wording.words(named(event.playerId) ?? UNLISTED_NAME, named(event.relatedPlayerId), event);
+    // A ruled assist is told after the words, never in them: one sent with its assister is ruled only
+    // once the admin gives it to him (#4158).
+    const said = wording.words(named(event.playerId) ?? UNLISTED_NAME, ruled === undefined ? named(event.relatedPlayerId) : null, event);
     const standing = ruled === undefined ? undefined : standingOf(ruled);
     lines.push({
       sourceId: event.id,
@@ -100,7 +102,7 @@ export function sportmonksCommentary(
       minute: event.minute,
       addedMinute: event.extraMinute,
       type: wording.type,
-      playerCodes: menOf(event.playerId, event.relatedPlayerId ?? ruled?.assisterId ?? null),
+      playerCodes: menOf(event.playerId, ruled === undefined ? event.relatedPlayerId : ruled.assisterId),
       ...(standing !== undefined && { ruled: standing }),
     });
   }

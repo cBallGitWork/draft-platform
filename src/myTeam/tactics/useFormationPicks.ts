@@ -4,7 +4,7 @@ import { keptOrSwitched, type InstructionPair, type Side } from "../../../convex
 import { switchedWords } from "../../../convex/lineup/instructionsWords";
 import { onClassicFormation } from "./classicFormationLineup";
 import { withInstruction, withRole, type EditedLineup, type MoveRules, sameLineup, type PresetShape, type RatingsOf } from "./lineupEdits";
-import { reshaped, type RememberedRoles } from "./reshape";
+import { reshaped } from "./reshape";
 import type { OpenTactics, TacticsSeam } from "./seam";
 import type { useLineupEdits } from "./useLineupEdits";
 import { useSavedPlans } from "./useSavedPlans";
@@ -42,15 +42,16 @@ export function useFormationPicks({
   const [visited, setVisited] = useState<{ made: EditedLineup; teams: ReadonlyMap<string, EditedLineup> } | null>(null);
   const teamsLeft = visited !== null && sameLineup(visited.made, draft) ? visited.teams : new Map<string, EditedLineup>();
   /** The role last picked for each man while Tactics is open, which a change of formation gives him
-   *  back where his slot offers it again (spec/05 `S05.85`). A classic formation or a saved plan
-   *  brings its own roles, so its lineup's roles replace every one. */
-  const [remembered, setRemembered] = useState<RememberedRoles>(new Map());
+   *  back where his slot offers it again (spec/05 `S05.85`), kept with each move so Undo puts it back
+   *  as it stood before the move it takes back. A classic formation or a saved plan brings its own
+   *  roles, so its lineup's roles replace every one. */
+  const { remembered, remember } = edits;
   const rememberRolesOf = (lineup: EditedLineup) =>
-    setRemembered(new Map(lineup.starters.flatMap(({ playerCode, role }) => (role === undefined ? [] : [[playerCode, role] as const]))));
+    remember(new Map(lineup.starters.flatMap(({ playerCode, role }) => (role === undefined ? [] : [[playerCode, role] as const]))));
   /** The lineup with a role picked on a starter's role card, remembered for him until another
    *  replaces it. */
   const pickRole = (playerCode: number, role: string) => {
-    setRemembered(new Map(remembered).set(playerCode, role));
+    remember(new Map(remembered).set(playerCode, role));
     return withRole(draft, playerCode, role);
   };
   /** The pitch reshaped to a preset, or a plan loaded on its own pair (spec/05; #990): an instruction

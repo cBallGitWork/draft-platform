@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { starterLabelOf } from "../../../convex/lineup/roles";
 import { playerCardPath } from "../../playerCard/paths";
-import { useChange } from "../../shared/useChange";
 import { useEscapeCloses } from "../../shared/useEscapeCloses";
 import { FormPoints } from "../../ui/FormPoints";
 import { MoreLink } from "../../ui/MoreLink";
@@ -17,7 +16,7 @@ import { benchBestRole, placeOf } from "../tactics/lineupEdits";
 import { ROLE_FIT_SUBJECT } from "../tactics/words";
 import { tacticsLink } from "../tactics/paths";
 import type { Tactics } from "../tactics/seam";
-import { SquadNumberBox } from "./SquadNumberBox";
+import { SquadNumberBox, type Numbering } from "./SquadNumberBox";
 import { PositionChipRow } from "../../ui/PositionChip";
 import { Figure, NextMatches, StatusLine } from "../SquadCells";
 import type { Row } from "./SquadTable";
@@ -61,6 +60,7 @@ export function SquadPlayerPanel({
   scoresRoles,
   tactics,
   numbers,
+  numbering,
   lastGameweek,
   dropAction,
   onClose,
@@ -71,11 +71,13 @@ export function SquadPlayerPanel({
   scoresRoles: boolean;
   tactics: Tactics | undefined;
   numbers: SquadNumberChanges;
+  /** The tab's own, so a refusal outlives this panel (#4169). */
+  numbering: Numbering;
   lastGameweek: LastGameweek | undefined;
   dropAction: DropAction;
   onClose(): void;
 }) {
-  const change = useChange();
+  const { change, problemOf } = numbering;
   useEscapeCloses(onClose);
   return (
     <Panel
@@ -87,10 +89,10 @@ export function SquadPlayerPanel({
     >
       <StatusLine player={player} />
       <h3 className="bg-head px-3 font-bold text-ground">{THIS_SEASON}</h3>
-      <Problem problem={change.problem} />
+      <Problem problem={problemOf(player.code)} />
       <dl className="grid grid-cols-facts items-center gap-x-4 gap-y-1 px-3 py-2">
         <Fact term={panelRows.number}>
-          <SquadNumberBox player={player} change={change} save={(number) => numbers.set(leagueId, player.code, number)} />
+          <SquadNumberBox player={player} change={change} save={(number) => numbering.send(player, () => numbers.set(leagueId, player.code, number))} />
         </Fact>
         <Fact term={panelRows.points}>
           <span className="text-muted">{seasonWords}</span> <Figure points={player.seasonPoints} /> {scoresRoles && <span className="text-muted">{seasonNoteWords} </span>}

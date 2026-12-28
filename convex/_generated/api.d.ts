@@ -274,6 +274,7 @@ import type * as matchup_matchup from "../matchup/matchup.js";
 import type * as matchup_matchupGameweek from "../matchup/matchupGameweek.js";
 import type * as matchup_matchupShape from "../matchup/matchupShape.js";
 import type * as matchup_readCommentary from "../matchup/readCommentary.js";
+import type * as matchup_runningRecord from "../matchup/runningRecord.js";
 import type * as matchup_slotParts from "../matchup/slotParts.js";
 import type * as matchup_thresholdSteps from "../matchup/thresholdSteps.js";
 import type * as matchup_vidiprinter from "../matchup/vidiprinter.js";
@@ -848,6 +849,7 @@ declare const fullApi: ApiFromModules<{
   "matchup/matchupGameweek": typeof matchup_matchupGameweek;
   "matchup/matchupShape": typeof matchup_matchupShape;
   "matchup/readCommentary": typeof matchup_readCommentary;
+  "matchup/runningRecord": typeof matchup_runningRecord;
   "matchup/slotParts": typeof matchup_slotParts;
   "matchup/thresholdSteps": typeof matchup_thresholdSteps;
   "matchup/vidiprinter": typeof matchup_vidiprinter;

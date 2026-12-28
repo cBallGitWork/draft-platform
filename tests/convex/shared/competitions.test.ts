@@ -93,7 +93,7 @@ const READS: [string, Reads, unknown][] = [
   ["how many gameweeks the season has", (ctx) => seasonGameweekCount(ctx), THIS_GAMEWEEK + 1],
   ["the matches whose team sheets are due", async (ctx) => (await dueSheetsAt(ctx, NOW)).map(({ fixtureCode }) => fixtureCode), [UP_NEXT]],
   ["Scouting's last gameweeks", async (ctx) => (await lastGameweeksTotals(ctx, 1)).matches.map(({ fixture }) => fixture.code), [PLAYED]],
-  ["when the recap goes for the next matchday", async (ctx, leagueId) => (await homeRecap(ctx, leagueId, new Map()))!.until! > NOW + 5 * DAY_MS, true],
+  ["when the recap goes for the next matchday", async (ctx, leagueId) => (await homeRecap(ctx, leagueId, new Map(), true))!.until! > NOW + 5 * DAY_MS, true],
 ];
 
 test.each(READS)("S20.39: %s are the Premier League's alone, another competition's rows beside them", async (_name, read, found) => {

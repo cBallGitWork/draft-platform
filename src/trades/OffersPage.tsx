@@ -137,13 +137,14 @@ function OffersBody({
           <Panel
             title={OFFERS_TITLE}
             aside={
-              <span className="text-soft">{openCountWords(rows.length)}</span>
+              <span className="text-soft">{openCountWords(rows.length + reviews.length)}</span>
             }
           >
             {rows.length === 0 && reviews.length === 0 ? (
               <PanelNote>{noOffersWords}</PanelNote>
             ) : (
               <OffersTable
+                leagueId={leagueId}
                 reviews={reviews}
                 rows={ordered}
                 selected={review?.offerId ?? selected?.offer.offerId ?? null}
@@ -153,8 +154,8 @@ function OffersBody({
           </Panel>
           {view !== null && (
             <>
-              <ClosedOffers closed={view.closed} myTeamId={view.myTeamId} />
-              <FinishedTrades finished={view.finished} myTeamId={view.myTeamId} />
+              <ClosedOffers leagueId={leagueId} closed={view.closed} myTeamId={view.myTeamId} />
+              <FinishedTrades leagueId={leagueId} finished={view.finished} myTeamId={view.myTeamId} />
             </>
           )}
         </div>

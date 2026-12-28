@@ -12,7 +12,7 @@ import { signedWords } from "../shared/numberWords";
 import type { PlayerCode } from "../football/clubs/players";
 import { MINUTES_STAT } from "../stats/matchRecords";
 import type { TeamInGameweek } from "../gameweekScorer/teamGameweek";
-import type { PricedLine, StoredStep, VidiprinterPlayer, VidiprinterTeam } from "./vidiprinter";
+import type { PricedLine, VidiprinterPlayer, VidiprinterTeam } from "./vidiprinter";
 
 
 /** A lineup's instructions as its men's lines price them: undefined for a team with none. */
@@ -28,24 +28,23 @@ interface MovedBy {
   playerCode: PlayerCode;
 }
 
-/** Each of his team's instructions a threshold step moved, as its own line: his record with the
- *  step's stat at its before and after, at his minutes then, as thresholdSteps.ts's `stepPoints`
- *  prices a rule's (a step whose count didn't move is from no minutes). Nothing while his record
- *  isn't whole. */
-export function instructionStep(step: StoredStep, line: MovedBy, player: VidiprinterPlayer, set: ScoringSet): PricedLine[] {
-  const stats = player.inMatch.get(line.fixtureCode)?.stats ?? null;
-  if (stats === null) return [];
-  const minutesBefore = step.from === step.to ? 0 : step.minutes;
-  const before = { ...stats, [MINUTES_STAT]: minutesBefore, [step.stat]: step.from };
-  const after = { ...stats, [MINUTES_STAT]: step.minutes, [step.stat]: step.to };
-  return instructionLines({ before, after }, line, player, set);
+/** His record before and after a line's move. */
+export interface Moved {
+  before: MatchStats;
+  after: MatchStats;
 }
 
 /** What moving his record from `before` to `after` moves each of his team's instructions by, in
  *  the team's order: one line each that moved, worded with its name. `key` is the line's that moved
  *  it, which each of these extends; `when` is how the line says the minute ("~71' ", or none). */
-export function instructionLines(
-  { before, after }: { before: MatchStats; after: MatchStats },
+export function instructionLines({ before, after }: Moved, line: MovedBy, player: Pick<VidiprinterPlayer, "name" | "cell" | "team">, set: ScoringSet): PricedLine[] {
+  return instructionStep({ before: scoredRecord(before, set), after: scoredRecord(after, set) }, line, player, set);
+}
+
+/** `instructionLines` for records already worked out as a set scores them: a threshold step's, his
+ *  running record before and after it, whose own stats move by their own steps (vidiprinter.ts). */
+export function instructionStep(
+  { before, after }: Moved,
   { key, when, fixtureCode, playerCode }: MovedBy,
   player: Pick<VidiprinterPlayer, "name" | "cell" | "team">,
   set: ScoringSet,
@@ -53,10 +52,7 @@ export function instructionLines(
   const { team } = player;
   if (team === undefined) return [];
   const position = positionOfSlot(player.cell);
-  const pointsOf = (stats: MatchStats, instruction: string) => {
-    const record = scoredRecord(stats, set);
-    return instructionPoints(record, set, instruction, position, statIn(record, MINUTES_STAT))?.points ?? 0;
-  };
+  const pointsOf = (record: MatchStats, instruction: string) => instructionPoints(record, set, instruction, position, statIn(record, MINUTES_STAT))?.points ?? 0;
   return team.scoring.instructions.flatMap((instruction) => {
     const points = inTenths(pointsOf(after, instruction) - pointsOf(before, instruction));
     if (points === 0) return [];

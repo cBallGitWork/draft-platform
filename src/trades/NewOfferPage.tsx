@@ -35,6 +35,7 @@ import {
   clearWords,
   noPartnerWords,
   onePickEachWords,
+  tickSomeoneWords,
   partnerCantTradeWords,
   youAreAwayWords,
   pickPartnerWords,
@@ -44,6 +45,7 @@ import {
   squadAfterWords,
   squadCountWords,
   theirSquadWords,
+  tickToOfferWords,
   toTeamWords,
   TRADES_TITLE,
   tradesLoadingWords,
@@ -177,6 +179,8 @@ function NewOffer({
   const picked = (team: ScreenTeam | null, codes: readonly number[]) =>
     (team?.players ?? []).filter((player) => codes.includes(player.code));
   const { gives, gets, ready: ticked } = ticks;
+  // Nothing ticked: a line says the box picks a man, not his name (Craig on #4163).
+  const nothingTicked = gives.length === 0 && gets.length === 0 && ticks.givePick === null && ticks.getPick === null;
   const canSend =
     ticked && partner !== null && !shutTo(view.shut, ticks.terms.picks !== undefined) && !mine.onAutoTeam;
   return (
@@ -192,7 +196,7 @@ function NewOffer({
             </span>
           }
         >
-          <SquadTable team={mine} figures={myFigures} ticked={gives} tick={ticks.tickGives} />
+          <SquadTable leagueId={leagueId} team={mine} figures={myFigures} ticked={gives} tick={ticks.tickGives} />
           <PicksTable
             team={mine}
             ticked={ticks.givePick}
@@ -219,7 +223,7 @@ function NewOffer({
             <PanelNote>{whyNoPartner}</PanelNote>
           ) : (
             <>
-              <SquadTable team={partner} figures={theirFigures} ticked={gets} tick={ticks.tickGets} />
+              <SquadTable leagueId={leagueId} team={partner} figures={theirFigures} ticked={gets} tick={ticks.tickGets} />
               <PicksTable
                 team={partner}
                 ticked={ticks.getPick}
@@ -239,11 +243,13 @@ function NewOffer({
           <OfferSide
             label={youGetWords}
             players={picked(partner, gets)}
+            leagueId={leagueId}
             pick={pickNamed(partner, ticks.getPick)}
           />
           <OfferSide
             label={youGiveWords}
             players={picked(mine, gives)}
+            leagueId={leagueId}
             pick={pickNamed(mine, ticks.givePick)}
           />
           <NoteBox note={note} setNote={setNote} />
@@ -265,9 +271,12 @@ function NewOffer({
           </dl>
           <div className={PANEL_BODY}>
             <Problem problem={change.problem} />
-            {!ticked && ticks.onePickOnly && (
-              <p className="text-muted">{onePickEachWords}</p>
+            {!ticked && partner !== null && (
+              <p className="text-muted">
+                {ticks.onePickOnly ? onePickEachWords : tickSomeoneWords}
+              </p>
             )}
+            {nothingTicked && <p className="text-muted">{tickToOfferWords}</p>}
             <span className="flex flex-wrap gap-2">
               <button
                 type="button"

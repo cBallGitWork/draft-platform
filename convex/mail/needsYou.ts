@@ -39,3 +39,22 @@ export async function waitingOn(
   }
   return waiting;
 }
+
+/** The newest letter asking `email` to pick their team's colours in `leagueId`, looked up by
+ *  itself while they haven't saved them and `rows` doesn't hold one, so it stays in Needs you
+ *  however many letters came after it (S12.33); otherwise null. */
+export async function coloursLetterPast(
+  ctx: QueryCtx,
+  email: string,
+  leagueId: Id<"leagues">,
+  rows: readonly Doc<"letters">[],
+): Promise<Doc<"letters"> | null> {
+  if (rows.some((row) => row.kind === "colours" && row.leagueId === leagueId)) return null;
+  const team = await teamOf(ctx, leagueId, email);
+  if (team === undefined || team.coloursChosen === true) return null;
+  return await ctx.db
+    .query("letters")
+    .withIndex("by_to_and_leagueId_and_kind_and_at", (q) => q.eq("to", email).eq("leagueId", leagueId).eq("kind", "colours"))
+    .order("desc")
+    .first();
+}

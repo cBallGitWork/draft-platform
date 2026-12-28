@@ -62,6 +62,17 @@ describe("a change of formation and back", () => {
     await pickFormation("4-3-3");
     expect(savedRoleOf(app, 8)).toBe("attackingEight");
   });
+
+  it("S05.85 forgets a role picked once Undo takes the pick back", async () => {
+    const app = await openedPitch(IN_A_433);
+    await pickFormation("4-4-2");
+    const before = savedRoleOf(app, 8);
+    await userEvent.click(undo());
+    await pickRole("Player 8", "Ball-winner");
+    await userEvent.click(undo());
+    await pickFormation("4-4-2");
+    expect(savedRoleOf(app, 8)).toBe(before);
+  });
 });
 
 /** A side in a 4-4-2 with two full-backs who only play there and a striker on the bench: 4-3-3 has no
@@ -132,6 +143,17 @@ describe("going back to a formation", () => {
     await userEvent.selectOptions(instructionPicker("defensive"), "clearIt");
     await pickFormation("4-4-2");
     expect(savedOf(app).instructions?.defensive).toBe("clearIt");
+  });
+
+  it("S05.85 forgets a classic formation's roles once Undo takes it back", async () => {
+    const app = await openedPitch(LEAVES_ANOTHER_SIDE);
+    await pickFormation("4-3-3");
+    const before = teamOf(app).eleven;
+    await userEvent.click(undo());
+    await pickClassicFormation(KEEGANS.name);
+    await userEvent.click(undo());
+    await pickFormation("4-3-3");
+    expect(teamOf(app).eleven).toEqual(before);
   });
 });
 

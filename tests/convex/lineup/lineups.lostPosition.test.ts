@@ -48,6 +48,12 @@ const outOfPosition = (lineup: Lineup) => {
   const { area, lane } = lineup.starters.find(({ playerCode }) => playerCode === STRIKER)!;
   return problemWords({ kind: "outsideHisAreas", playerCode: STRIKER, area: area as Area, lane: lane as Lane, positions: [BENCH_POSITION] }, nameOf);
 };
+/** A 4-5-1 from the 4-4-2: `into` stands in centre midfield for the first striker, and the other
+ *  striker leads the line alone, as the preset has him (spec/05 `S05.38`). */
+const fourFiveOne = (into: number): Lineup["starters"] =>
+  FOUR_FOUR_TWO.starters.map((starter) =>
+    starter.playerCode === STRIKER ? { playerCode: into, area: "midfield", lane: "centre" } : starter.playerCode === OTHER_STRIKER ? { ...starter, lane: "centre" } : starter,
+  );
 /** Runs the jobs due now, the auto team's among them. */
 const runDue = async () => {
   vi.advanceTimersByTime(0);
@@ -84,10 +90,7 @@ describe("a starter who lost a position, left where he stands", () => {
 
     await expectRefused(save(FOUR_FOUR_TWO), outOfPosition(FOUR_FOUR_TWO));
     // A 4-5-1, the striker dropped into centre midfield, which his CM plays.
-    const dropped: Lineup = {
-      ...FOUR_FOUR_TWO,
-      starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerCode === STRIKER ? { playerCode: STRIKER, area: "midfield", lane: "centre" } : starter)),
-    };
+    const dropped: Lineup = { ...FOUR_FOUR_TWO, starters: fourFiveOne(STRIKER) };
     expect(await save(dropped)).toBe(NEXT + 1);
     expect((await rowFor(NEXT + 1))?.keptOutOfPosition).toBeUndefined();
   });
@@ -128,10 +131,7 @@ describe("a starter who lost a position, left where he stands", () => {
 
     // Benched for the first bench player, a CM, who stands in centre midfield's free cell: a 4-5-1.
     const [sub, ...rest] = FOUR_FOUR_TWO.bench;
-    const benched: Lineup = {
-      starters: FOUR_FOUR_TWO.starters.map((starter) => (starter.playerCode === STRIKER ? { playerCode: sub, area: "midfield", lane: "centre" } : starter)),
-      bench: [STRIKER, ...rest],
-    };
+    const benched: Lineup = { starters: fourFiveOne(sub), bench: [STRIKER, ...rest] };
     expect(await save(benched)).toBe(NEXT);
   });
 });

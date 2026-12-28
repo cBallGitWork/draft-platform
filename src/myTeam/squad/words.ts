@@ -120,7 +120,10 @@ export const benchedInWords = (place: number) => `Bench, ${benchShort(place)}`;
 
 /** The squad number box's name, for one player (#13). */
 export const numberLabel = (name: string) => `${name}'s squad number`;
-export const numberFailedWords = failedWords("the squad number wasn't changed");
+/** Said after numberRefusedWords names him and that his number wasn't changed. */
+export const numberFailedWords = failedWords("it didn't reach us");
+/** Why his number wasn't changed, naming him, as it may be said after his panel has closed (#4169). */
+export const numberRefusedWords = (name: string, problem: string) => `${name}'s number wasn't changed. ${problem}`;
 
 /** Your XI: the lineup being set, with each player's season points. */
 export const YOUR_ELEVEN_TITLE = "Your XI";

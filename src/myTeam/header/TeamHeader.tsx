@@ -133,7 +133,7 @@ function TeamMeters({ league, teamName, seam }: { league: LeagueSummary; teamNam
       {standing !== null && mode !== null && <LastMeter standing={standing} mode={mode} />}
       {standing !== null && headToHead && (
         <Meter head={formHead}>
-          <FormChips form={standing.form} />
+          <FormChips form={standing.form} live={standing.formLive} />
         </Meter>
       )}
       {standing !== null && (
@@ -175,7 +175,7 @@ function OpponentMeter({ games, teamId, table }: { games: readonly TeamGame[]; t
             <span>
               {placeWords(opponent.place)}, <span className="text-figure one-ink:text-inherit">{pointsShort(opponent.points)}</span>
             </span>
-            <FormChips form={opponent.form} />
+            <FormChips form={opponent.form} live={opponent.formLive} />
           </>
         )}
       </span>

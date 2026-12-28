@@ -22,9 +22,12 @@ export const lineupRefusals = {
   leftOut: (names: readonly string[]) =>
     `${andListWords(names)} ${isNot(names)} in the line-up. Every squad player starts or sits on the bench.`,
   noSuchClassicFormation: (name: string) => `This league no longer has the ${name} classic formation. Pick another formation to save your line-up.`,
+  notAFormation: "That line-up isn't in one of the league's formations. Pick a formation to save it.",
   notInClassicFormationShape: (name: string) => `${name}'s formation is fixed. Pick another formation to change it.`,
   /** Another Tactics tab saved since this one loaded (spec/05 `S05.55`): the tab reloads on it. */
   changedElsewhere: "Line-up changed in another tab and reloaded here. Make your move again.",
+  /** The site changed it since this tab loaded it, by a signing, a trade or a draft pick (#4170). */
+  changedBySite: "Line-up changed by a squad move and reloaded here. Make your move again.",
 };
 
 /** How many plans a manager keeps, and how long a plan's name may be (spec/05, Saved plans;

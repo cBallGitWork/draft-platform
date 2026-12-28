@@ -5,7 +5,7 @@ import type { EntryKey, GuideEdits, GuideSeam, GuideSection } from "../../guide/
 import { useChange } from "../../shared/useChange";
 import { ConfirmButton } from "../../ui/ConfirmButton";
 import { Loading, MOVE_ACTION, PAGE_STACK, Panel, PanelNote, Problem } from "../../ui/Panel";
-import { EntryForm } from "./EntryForm";
+import { EntryForm, type EntryDraft } from "./EntryForm";
 import { Fold, NewSection, ROW, SectionRow, UpDown, type Editing } from "./SectionRows";
 import { guideEditWords as words } from "./words";
 
@@ -19,6 +19,13 @@ type Entry = GuideSection["entries"][number];
 type Place = { section: GuideSection; entry: Entry };
 
 const placesIn = (sections: readonly GuideSection[]): Place[] => sections.flatMap((section) => section.entries.map((entry) => ({ section, entry })));
+
+/** Which form a draft is typed in: an entry's own, or a section's new entry. */
+const openForm = ({ entry }: Place) => JSON.stringify(keyOf(entry));
+const newForm = (section: GuideSection) => `new:${section.sectionId}`;
+/** Keeps a form's draft, or drops it with null. */
+type Keep = (form: string, draft: EntryDraft | null) => void;
+type Kept = { draft: EntryDraft | undefined; keep: Keep };
 
 /** The Guide tab: a new entry being written, else the entry picked, else the first, open on the
  *  right. */
@@ -36,6 +43,16 @@ export function GuideTab({ seam }: { seam: GuideSeam }) {
     setAdding(null);
     setPicked(entry);
   };
+  // What is typed in each form, kept here so opening another entry loses nothing (#4168, as Mail's
+  // letter, #4147); a form's goes once it saves.
+  const [drafts, setDrafts] = useState<ReadonlyMap<string, EntryDraft>>(new Map());
+  const keep: Keep = (form, draft) =>
+    setDrafts((was) => {
+      const next = new Map(was);
+      if (draft === null) next.delete(form);
+      else next.set(form, draft);
+      return next;
+    });
   return (
     <div className={PAGE_STACK}>
       {sections === undefined ? (
@@ -51,8 +68,10 @@ export function GuideTab({ seam }: { seam: GuideSeam }) {
             )}
             <NewSection edits={edits} />
           </Panel>
-          {addingTo !== undefined && <NewEntry key={addingTo.sectionId} section={addingTo} edits={edits} done={() => setAdding(null)} />}
-          {open !== undefined && <OpenEntry key={JSON.stringify(keyOf(open.entry))} place={open} seam={seam} edits={edits} />}
+          {addingTo !== undefined && (
+            <NewEntry key={addingTo.sectionId} section={addingTo} edits={edits} done={() => setAdding(null)} draft={drafts.get(newForm(addingTo))} keep={keep} />
+          )}
+          {open !== undefined && <OpenEntry key={openForm(open)} place={open} seam={seam} edits={edits} draft={drafts.get(openForm(open))} keep={keep} />}
         </div>
       )}
     </div>
@@ -187,26 +206,29 @@ function SectionList({
   );
 }
 
-type OpenProps = { place: Place; seam: GuideSeam; edits: GuideEdits };
+type OpenProps = { place: Place; seam: GuideSeam; edits: GuideEdits } & Kept;
 
 /** The open entry, once its text has loaded (the list carries titles alone, #2779). A formation's or
  *  classic side's entry is titled by its name, so only its text is edited, and it can't be removed
  *  (S23.16). */
-function OpenEntry({ place: { section, entry }, seam, edits }: OpenProps) {
+function OpenEntry({ place, seam, edits, draft, keep }: OpenProps) {
+  const { section, entry } = place;
   const change = useChange();
   const text = seam.useEntryText(keyOf(entry));
   if (text === undefined) return <Loading>{words.loading}</Loading>;
   // Null: the entry has just gone, and the list follows.
   if (text === null) return null;
-  const save = (title: string, newText: string) =>
-    change.run(() => ("entryId" in entry ? edits.editEntry(entry.entryId, title, newText) : edits.editFormationEntry(entry.formation, newText)));
+  const form = openForm(place);
+  async function save(title: string, newText: string) {
+    if (await change.run(() => ("entryId" in entry ? edits.editEntry(entry.entryId, title, newText) : edits.editFormationEntry(entry.formation, newText)))) keep(form, null);
+  }
   return (
     <EntryForm
       heading={entry.title}
       section={section}
-      heldTitle={entry.title}
+      draft={draft ?? { title: entry.title, text }}
+      setDraft={(typed) => keep(form, typed)}
       titleFixed={"formation" in entry}
-      heldText={text}
       save={save}
       change={change}
       remove={
@@ -225,10 +247,23 @@ function OpenEntry({ place: { section, entry }, seam, edits }: OpenProps) {
 }
 
 /** A new entry for the section, written on the right and added at its foot (S23.13). */
-function NewEntry({ section, edits, done }: { section: GuideSection; edits: GuideEdits; done: () => void }) {
+function NewEntry({ section, edits, done, draft, keep }: { section: GuideSection; edits: GuideEdits; done: () => void } & Kept) {
   const change = useChange();
+  const form = newForm(section);
   async function save(title: string, text: string) {
-    if (await change.run(() => edits.addEntry(section.sectionId, title, text))) done();
+    if (!(await change.run(() => edits.addEntry(section.sectionId, title, text)))) return;
+    keep(form, null);
+    done();
   }
-  return <EntryForm heading={words.newEntry} section={section} heldTitle="" titleFixed={false} heldText="" save={save} change={change} />;
+  return (
+    <EntryForm
+      heading={words.newEntry}
+      section={section}
+      draft={draft ?? { title: "", text: "" }}
+      setDraft={(typed) => keep(form, typed)}
+      titleFixed={false}
+      save={save}
+      change={change}
+    />
+  );
 }

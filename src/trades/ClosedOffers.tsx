@@ -45,6 +45,7 @@ function PastTrades<Trade extends PastTrade>({
   trades,
   keyOf,
   cellsOf,
+  leagueId,
   myTeamId,
 }: {
   title: string;
@@ -54,6 +55,7 @@ function PastTrades<Trade extends PastTrade>({
   trades: readonly Trade[];
   keyOf: (trade: Trade) => string;
   cellsOf: (trade: Trade) => readonly string[];
+  leagueId: Id<"leagues">;
   myTeamId: Id<"teams">;
 }) {
   const [older, showOlder] = useState(false);
@@ -75,10 +77,10 @@ function PastTrades<Trade extends PastTrade>({
                       {sides.otherTeamName}
                     </th>
                     <td className={CELL}>
-                      <TradedSide players={sides.youGet} pick={sides.pickYouGet} />
+                      <TradedSide players={sides.youGet} pick={sides.pickYouGet} leagueId={leagueId} />
                     </td>
                     <td className={CELL}>
-                      <TradedSide players={sides.youGive} pick={sides.pickYouGive} />
+                      <TradedSide players={sides.youGive} pick={sides.pickYouGive} leagueId={leagueId} />
                     </td>
                     {cellsOf(trade).map((cell, index) => (
                       <td key={index} className={CELL}>
@@ -107,8 +109,10 @@ function PastTrades<Trade extends PastTrade>({
 
 export function ClosedOffers({
   closed,
+  leagueId,
   myTeamId,
 }: {
+  leagueId: Id<"leagues">;
   closed: readonly ClosedOffer[];
   myTeamId: Id<"teams">;
 }) {
@@ -121,6 +125,7 @@ export function ClosedOffers({
       trades={closed}
       keyOf={(offer) => offer.closedId}
       cellsOf={(offer) => [closedWhyWords(offer.why, youActed(offer, myTeamId)), dateWords(offer.closedAt)]}
+      leagueId={leagueId}
       myTeamId={myTeamId}
     />
   );
@@ -129,8 +134,10 @@ export function ClosedOffers({
 /** The trades that went through this season, newest first (`S08.43`). */
 export function FinishedTrades({
   finished,
+  leagueId,
   myTeamId,
 }: {
+  leagueId: Id<"leagues">;
   finished: readonly FinishedTrade[];
   myTeamId: Id<"teams">;
 }) {
@@ -143,6 +150,7 @@ export function FinishedTrades({
       trades={finished}
       keyOf={(trade) => trade.eventId}
       cellsOf={(trade) => [dateWords(trade.at)]}
+      leagueId={leagueId}
       myTeamId={myTeamId}
     />
   );

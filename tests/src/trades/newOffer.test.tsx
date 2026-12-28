@@ -26,6 +26,7 @@ import {
   youAreAwayWords,
   squadTableLabel,
   tickLabel,
+  tickSomeoneWords,
   YOUR_OFFER_TITLE,
 } from "../../../src/trades/words";
 import { league, manager, openApp } from "../../support/src/shell.harness";
@@ -102,6 +103,15 @@ describe("a new offer", () => {
       note: "Fancy it?",
     });
     expect(app.path()).toBe(TRADES_PATH);
+  });
+
+  it("S08.21: says by Send offer to tick a player while nobody is ticked, and not once one is (#4180)", async () => {
+    openNewOffer();
+    await userEvent.type(await screen.findByRole("textbox", { name: noteLabel }), "Fancy it?");
+    expect(screen.getByText(tickSomeoneWords)).toBeTruthy();
+    await tick("Team 2", PALMER.name);
+    expect(screen.queryByText(tickSomeoneWords)).toBeNull();
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: sendOfferWords }).disabled).toBe(false);
   });
 
   it("can't be sent with nobody ticked, and stays put when refused", async () => {

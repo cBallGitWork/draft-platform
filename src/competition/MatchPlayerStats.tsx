@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { MatchStat } from "../../convex/match/matchStatLine";
 import { inTenths } from "../../convex/scoring/values";
 import { ClubMark } from "../ui/ClubName";
+import { ClubLink } from "./ClubLink";
 import { ColumnHeads } from "../ui/ColumnHeads";
 import { Panel, PanelNote } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
@@ -142,13 +143,16 @@ export function StatPointsCell({ points, cell = STAT_CELL }: { points: number | 
   return <td className={`${cell} ${earned ? "font-bold text-figure" : "text-muted"}`}>{statPointsWords(points)}</td>;
 }
 
-/** A club's mark and name on a panel's plate; or, for `club` null, that its men are at neither now. */
+/** A club's mark and name on a panel's plate, the name a link to its page and the mark outside it
+ *  (`S18.6`); or, for `club` null, that its men are at neither now. */
 export function ClubPlateWords({ club }: { club: MatchPageData["home"] | null }) {
   if (club === null) return MOVED_TITLE;
   return (
     <>
       <ClubMark code={club.code} />
-      {club.name}
+      <ClubLink club={club} className="text-inherit">
+        {club.name}
+      </ClubLink>
     </>
   );
 }

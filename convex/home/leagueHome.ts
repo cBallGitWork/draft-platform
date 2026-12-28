@@ -13,7 +13,7 @@ import { scoredFixture, standingsOf } from "../table/leagueTable";
 import { gameweekVidiprinter, matchdayOfLines } from "../table/liveScores";
 import { scoredFixtures } from "../table/sentTables";
 import { formOf, RESULTS } from "../table/standings";
-import { gamesOf } from "../table/teamGames";
+import { gamesOf, lastGameLive } from "../table/teamGames";
 import { draftOf } from "../draft/draftRow";
 import { askStanding, askStandingShape } from "../leagues/commissionerAsks";
 import { deadlineOf, leagueDeadlines } from "../gameweeks/leagueDeadlines";
@@ -49,6 +49,9 @@ const homeRow = v.object({
   points: v.number(),
   /** Its latest results, oldest first: none in total points, which has no matchups. */
   form: v.array(v.union(...RESULTS.map((result) => v.literal(result)))),
+  /** Whether the last of its form may still move, its gameweek not final (teamGames.ts's
+   *  `lastGameLive`), as the Table page outlines it. */
+  formLive: v.boolean(),
   /** Whether it is the team of the person reading. */
   mine: v.boolean(),
 });
@@ -187,12 +190,13 @@ export const ofLeague = query({
         lost: row.lost,
         points: row.points,
         form: form.get(row.teamId)!,
+        formLive: lastGameLive(schedule, results, row.teamId),
         mine: row.teamId === mine,
       })),
       teams: teamIds.length,
       squadMoves: await latestSquadMoves(ctx, leagueId, moveGameweekOf(league, deadlines)),
       pinnedLetter: league.pinnedLetter ?? null,
-      recap: await homeRecap(ctx, leagueId, results),
+      recap: await homeRecap(ctx, leagueId, results, gameModeOf(rules).hasMatchups),
       // Total points draws no head-to-heads, so his team meets no one in its gameweek (S12.39).
       yours: team ? await yourGameweekOf(ctx, leagueId, team, gameweek === null ? undefined : { gameweek, opponents: current ? opponentsIn(current, team._id) : [] }, season, deadlines) : null,
       askToRun: await askStanding(ctx, league, email),
