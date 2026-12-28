@@ -78,8 +78,10 @@ describe("the version it was scored under", () => {
     expect(scoredUnderWords("26_27.3")).toBe("Scored under version 26_27.3");
   });
 
-  it("names the first scoring set before any version", async () => {
-    expect((await linesOf(cardWith([category("goals_scored", "Goals scored", 5)], null))).at(-1)).toBe("Scored under the first scoring set");
+  it("S14.45 says the site's scoring in plain words before the scoring's first change", async () => {
+    const last = (await linesOf(cardWith([category("goals_scored", "Goals scored", 5)], null))).at(-1);
+    expect(last).toBe("Scored under the site's scoring");
+    expect(last).not.toMatch(/first scoring set/);
   });
 
   it("S22.13 in a classic league names classic's own set, never a site version", async () => {
