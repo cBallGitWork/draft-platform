@@ -5,7 +5,7 @@
 
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { CLASSIC_SET_NAME } from "../../../convex/scoring/classicScoring";
+import { CLASSIC_SET_NAME } from "../../../convex/scoring/scoredUnder";
 import type { PlayedMatch, PlayerCard } from "../../../src/playerCard/seam";
 import { breakdownLabel, RULED_GOALS_LABEL } from "../../../src/playerCard/words";
 import { scoredUnderWords } from "../../../src/shared/match/words";
@@ -84,7 +84,7 @@ describe("the version it was scored under", () => {
 
   it("S22.13 in a classic league names classic's own set, never a site version", async () => {
     const lines = await linesOf(cardWith([category("goals_scored", "Goals scored", 5)], CLASSIC_SET_NAME));
-    expect(lines.at(-1)).toBe("Scored under classic scoring");
+    expect(lines.at(-1)).toBe(scoredUnderWords(CLASSIC_SET_NAME));
     expect(lines.join(" ")).not.toMatch(/version|first scoring set/);
   });
 });

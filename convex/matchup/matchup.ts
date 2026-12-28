@@ -15,7 +15,7 @@ import { LEAGUE_AVERAGE, type GameweekFixtures } from "../table/roundRobin";
 import { teamsInGameweek } from "../table/standings";
 import { averageScore, BYE, FIRST_GAME, gamesOf, type Against } from "../table/teamGames";
 import type { SlotPoints } from "../scoring/teamPoints";
-import { scoredUnderName } from "../scoring/classicScoring";
+import { scoredUnderName } from "../scoring/scoredUnder";
 import { siteVersionByGameweek } from "../scoring/siteVersions";
 import { statColumnOf } from "../scoring/categories";
 import { MINUTES_STAT } from "../stats/matchRecords";

@@ -72,11 +72,3 @@ export const CLASSIC_SCORING: StoredScoringSet = {
   ],
   wholePointsOnly: false,
 };
-
-/** What a classic league's breakdown says scored it, in place of a site version's name: classic's
- *  own set, which no site version changes (spec/14, On screen; `S22.13`). */
-export const CLASSIC_SET_NAME = "classic";
-
-/** The name of the set a breakdown was scored under: the site's version `siteVersion` (null for
- *  the first set), or classic's own in a classic league. */
-export const scoredUnderName = (classic: boolean, siteVersion: string | null): string | null => (classic ? CLASSIC_SET_NAME : siteVersion);

@@ -3,7 +3,7 @@ import { annsScoredGame, GAMEWEEK, HULL_SCORER, HULL_STARTERS, keepDeadline, lin
 import { setLines } from "../../support/convex/footballRows.harness";
 import { actingAs, ANN } from "../../support/convex/leagues.harness";
 import { api } from "../../../convex/_generated/api";
-import { CLASSIC_SET_NAME } from "../../../convex/scoring/classicScoring";
+import { CLASSIC_SET_NAME } from "../../../convex/scoring/scoredUnder";
 
 // A classic league's matchup (spec/22 S22.8, S22.22): each man at the line he held at the league's
 // deadline, with no role, and no formation for either side.

@@ -4,7 +4,7 @@
 import type { PlayingState } from "../../../convex/football/matches/matchScores";
 import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
 import { shownPosition } from "../../../convex/positions/positionTables";
-import { CLASSIC_SET_NAME } from "../../../convex/scoring/classicScoring";
+import { CLASSIC_SET_NAME } from "../../../convex/scoring/scoredUnder";
 import type { CategoryWhy, Cut, PricedBy, SlotValue } from "../../../convex/scoring/scoring";
 import { figureWords } from "../../../convex/shared/numberWords";
 import { STARS_WINDOW } from "../../../convex/stars/stars";

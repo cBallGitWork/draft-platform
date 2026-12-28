@@ -5,7 +5,7 @@ import { begunGameweeks, tableGameweek } from "../gameweekScorer/gameweekScores"
 import { leagueReads } from "../gameweekScorer/teamGameweek";
 import { seasonRules } from "../rules/rulesHistory";
 import { isClassic } from "../rules/gameMode";
-import { scoredUnderName } from "../scoring/classicScoring";
+import { scoredUnderName } from "../scoring/scoredUnder";
 import { siteVersionByGameweek } from "../scoring/siteVersions";
 import { leagueLabel, logFailure } from "../shared/errors";
 import { managerOf } from "../shared/leagueAccess";
