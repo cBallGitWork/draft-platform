@@ -11,6 +11,7 @@ import { inTenths } from "../scoring/values";
 import { gameweekFixtures, heldFixturesSeason } from "../football/matches/fixtures";
 import { playerNameOf } from "../football/clubs/players";
 import { matchRecordsOf } from "../stats/matchRecordReads";
+import { pointsPositionsOf } from "../scouting/shownSeasonPoints";
 import { matchPointsAt, pricedAtOf } from "../stats/seasonPoints";
 import { playerOfTheSeasonLetter } from "./awardWords";
 
@@ -71,9 +72,10 @@ async function tallyGameweek(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek
     const overrides = await overridesIn(ctx, leagueId, fixture.code);
     for (const record of await matchRecordsOf(ctx, fixture.code, why)) {
       if (record.played === false) continue;
-      const at = pricedAtOf(await lookup.positionsOf(record.playerCode), await lineOf(record.playerCode));
-      // With no position, or no line in a classic league, his season points show "—"
-      // (seasonPoints.ts), overridden or not.
+      const positions = await pointsPositionsOf(ctx, record.playerCode, await lookup.positionsOf(record.playerCode));
+      const at = pricedAtOf(positions, await lineOf(record.playerCode));
+      // With no position his starts give, or no line in a classic league, his season points show
+      // "—" (seasonPoints.ts, spec/19 `S19.6`), overridden or not.
       if (at === null) continue;
       const points = overrides.get(record.playerCode) ?? matchPointsAt(record, set, at);
       if (points === null) continue;
