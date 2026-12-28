@@ -37,6 +37,7 @@ describe("a trade offer letter shows the offer while it is open (S16.2, S16.5)",
       closes: onTrades.closes,
       reviewer: "commissioner",
       toYou: true,
+      leagueId: w.leagueId,
     });
     expect((await offerLetterOf(ANN, offerId)).offer).toMatchObject({ youGet: onTrades.gets, youGive: onTrades.gives, toYou: false });
   });
