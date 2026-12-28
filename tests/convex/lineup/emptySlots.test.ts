@@ -19,7 +19,7 @@ const benchPlaying = (positions: readonly ("GK" | "CM" | "ST")[]) =>
   positions.reduce<PlayerPositions>((held, position, index) => withPositions(held, FIRST_SUB + index, [position]), startersPositions);
 
 describe("an empty slot", () => {
-  test("S05.49 stands when nobody on the bench plays it", () => {
+  test("S05.49 stands when no sub plays it", () => {
     expect(judged(without(KEEPER, [FIRST_SUB, FIRST_SUB + 1]), benchPlaying(["CM", "ST"]), IN_GOAL)).toEqual([]);
   });
 
@@ -54,7 +54,7 @@ describe("in a classic league", () => {
     expect(judged(without(KEEPER, [FIRST_SUB]), new Map(), classic(line))).toEqual([]);
   });
 
-  test("S05.49 is refused with a keeper on the bench", () => {
+  test("S05.49 is refused with a keeper among the subs", () => {
     expect(judged(without(KEEPER, [FIRST_SUB]), new Map(), classic("GK")).map(({ kind }) => kind)).toEqual(["wrongStarterCount", "lineBelowMinimum"]);
   });
 });

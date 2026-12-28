@@ -66,7 +66,7 @@ describe("with the only keeper released", () => {
     expect((await annsLineup(NEXT)).starters).toEqual(swapped.starters);
   });
 
-  test("S05.49 is refused with a spare keeper on the bench, who could fill the slot", async () => {
+  test("S05.49 is refused with a spare keeper among the subs, who could fill the slot", async () => {
     await keeperReleased();
     const SPARE_KEEPER = 500;
     await holdPlayers(t, [SPARE_KEEPER]);
@@ -79,7 +79,7 @@ describe("with the only keeper released", () => {
     await expectRefused(annSaves({ ...NO_KEEPER, bench: [...NO_KEEPER.bench, SPARE_KEEPER] }), refusedWords(STARTER_COUNT - 1));
   });
 
-  test("S05.49 a man a spare could replace left on the bench is refused", async () => {
+  test("S05.49 a man benched beside the gap, who could fill it, is refused", async () => {
     await keeperReleased();
     const benched: Lineup = { starters: NO_KEEPER.starters.filter(({ playerCode }) => playerCode !== MIDFIELDER), bench: [...NO_KEEPER.bench, MIDFIELDER] };
     await expectRefused(annSaves(benched), refusedWords(STARTER_COUNT - 2));
