@@ -40,6 +40,24 @@ describe("writing to the league", () => {
     expect(screen.queryByRole("region", { name: WRITE_TITLE })).toBeNull();
   });
 
+  it("keeps a half-written letter while another is opened, and clears it once sent (#4147)", async () => {
+    openApp(MAIL_PATH, managingCommissioner, { topBar: twoUnread, letters: mailLetters });
+    await startWriting();
+    await userEvent.type(await screen.findByRole("textbox", { name: writeLabels.subject }), "Christmas fixtures");
+    await userEvent.type(screen.getByRole("textbox", { name: writeLabels.body }), "Boxing Day locks early.");
+    await userEvent.click(letterButton("Letter 2"));
+    await startWriting();
+    expect((screen.getByRole("textbox", { name: writeLabels.subject }) as HTMLInputElement).value).toBe("Christmas fixtures");
+    expect((screen.getByRole("textbox", { name: writeLabels.body }) as HTMLTextAreaElement).value).toBe("Boxing Day locks early.");
+
+    await userEvent.click(screen.getByRole("button", { name: `Send to ${league.name}` }));
+    await screen.findByText(sentWords(league.name));
+    await userEvent.click(letterButton("Letter 2"));
+    await startWriting();
+    expect((screen.getByRole("textbox", { name: writeLabels.subject }) as HTMLInputElement).value).toBe("");
+    expect((screen.getByRole("textbox", { name: writeLabels.body }) as HTMLTextAreaElement).value).toBe("");
+  });
+
   it("says a league they run may be missing when their leagues stop short (#297), and not otherwise", async () => {
     openApp(MAIL_PATH, { ...managingCommissioner, leaguesCut: true }, { topBar: twoUnread, letters: mailLetters });
     await startWriting();
