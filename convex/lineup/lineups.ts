@@ -16,6 +16,7 @@ import { lineupPlayersIn } from "./lineupPlayers";
 import { gameModeOf } from "../rules/gameMode";
 import { starsLookupIn } from "../stars/playerStars";
 import { heldCell } from "./pitch";
+import { inLawfulShape } from "./presets";
 import { onCutRole, withCutRolesDropped } from "../stars/bestRole";
 import { inClassicFormationShape } from "./classicFormations";
 import { classicFormationsOf, instructionsOf } from "../rules/firstRules";
@@ -216,6 +217,8 @@ export const save = mutation({
     if (basedOn !== undefined && changedSince(existing, basedOn)) refuse(lineupRefusals.changedElsewhere);
     const nameOf = await checkedSquad(ctx, team._id, lineup);
     const { kept: keptOutOfPosition, positions } = await checkedPositions(ctx, leagueId, lineup, rules, existing, fromGameweek, nameOf);
+    // A classic league's lineup has no shape (spec/22); lineupProblems refused any cell off the pitch.
+    if (!gameModeOf(rules).classic && !inLawfulShape(lineup.starters.map(heldCell), rules.presets, existing?.starters ?? [])) refuse(lineupRefusals.notAFormation);
     checkInstructions(lineup, rules);
     const starters = await withRolesFixed(ctx, lineup.starters, positions, rules);
     checkClassic(lineup.classic, starters, rules);

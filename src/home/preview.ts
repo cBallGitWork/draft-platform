@@ -182,6 +182,7 @@ const home: LeagueHome = {
     gameweek: SCORED,
     writtenAt: Date.now() - 2 * DAY_MS,
     changedTeamId: null,
+    hasMatchups: mode.hasMatchups,
     text: recapText(),
   },
   // The Pro League has a commissioner, so no one asks to be it.

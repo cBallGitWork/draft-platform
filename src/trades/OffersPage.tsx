@@ -106,6 +106,12 @@ function OffersBody({
   asked?: Id<"tradeOffers">;
 }) {
   const [chosen, choose] = useState<Id<"tradeOffers"> | null>(asked ?? null);
+  // The page stays up as the address names another offer (Continue), so each newly named one is selected.
+  const [followed, follow] = useState(asked);
+  if (followed !== asked) {
+    follow(asked);
+    if (asked !== undefined) choose(asked);
+  }
   const rows =
     view === null
       ? []

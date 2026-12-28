@@ -1,6 +1,24 @@
 import { expect, test } from "vitest";
-import { annsScoredGame, GAMEWEEK, HULL_SCORER, HULL_STARTERS, keepDeadline, lineupOf, scoresLeague, slotOf } from "../../support/convex/gameweekScores.harness";
+import {
+  annsScoredGame,
+  GAMEWEEK,
+  HULL_KEEPER,
+  HULL_SCORER,
+  HULL_STARTERS,
+  keepDeadline,
+  lineupOf,
+  nameOf,
+  scoresLeague,
+  slotOf,
+  type ScoresLeague,
+} from "../../support/convex/gameweekScores.harness";
+import { liveRecords } from "../../support/convex/gameweekScoresMatch.harness";
+import { holdLines, storedLine } from "../../support/convex/matchPage.harness";
+import { mergedHullEverton } from "../../support/convex/matchStats.harness";
 import { setLines } from "../../support/convex/footballRows.harness";
+import { categoryName, countedName } from "../../../convex/scoring/categories";
+import { CLASSIC_SCORING, MIDFIELD_STAT } from "../../../convex/scoring/classicScoring";
+import { BLOCKS, INTERCEPTIONS, RECOVERIES, SAVES, TACKLES } from "../../../convex/scoring/statKeys";
 import { actingAs, ANN } from "../../support/convex/leagues.harness";
 import { api } from "../../../convex/_generated/api";
 import { CLASSIC_SET_NAME } from "../../../convex/scoring/scoredUnder";
@@ -30,6 +48,46 @@ test("S22.13 the matchup and the Last GW block say classic's own set scored the 
   expect((await annsScoredGame(league, GAMEWEEK)).version).toBe(CLASSIC_SET_NAME);
   const last = await (await actingAs(league.t, ANN)).query(api.matchup.lastGameweek.ofPlayer, { leagueId: league.leagueId, playerCode: HULL_SCORER });
   expect(last).toMatchObject({ kind: "scored", version: CLASSIC_SET_NAME });
+});
+
+/** Hull v Everton's records, Hull's scorer with `tackles` and nothing else his midfield stat
+ *  counts, and Hull's keeper with `saves`. */
+const live = (tackles: number, saves: number) =>
+  mergedHullEverton().map((record) => {
+    if (record.playerCode === HULL_SCORER) return { ...record, stats: { ...record.stats, [TACKLES]: tackles, [INTERCEPTIONS]: 0, [BLOCKS]: 0, [RECOVERIES]: 0 } };
+    if (record.playerCode === HULL_KEEPER) return { ...record, stats: { ...record.stats, [SAVES]: saves } };
+    return record;
+  });
+
+/** The league's matchup's commentary after two live reads: 3 tackles and 1 save, then at 58
+ *  minutes 4 tackles and 2 saves. */
+async function linesAfterTwoReads(league: ScoresLeague) {
+  await holdLines(league, [storedLine(1, "KO HUL v EVE", 0, "start")]); // one-home-ok: the feed's event type, not words on screen
+  await liveRecords(league, live(3, 1), 50);
+  await liveRecords(league, live(4, 2), 58);
+  const { commentary } = await annsScoredGame(league, GAMEWEEK);
+  if (commentary.kind !== "read") throw new Error(`the commentary wasn't read: ${commentary.reason}`);
+  return commentary.lines.map(({ text, columns }) => ({ text, columns }));
+}
+
+test("S22.14 a CM's midfield stat going from 3 to 4 has its +1 line in a classic league, and none in a normal one", async () => {
+  const classic = await scoresLeague({ classic: true });
+  await classic.t.run((ctx) => setLines(ctx, new Map([[HULL_SCORER, "CM"]])));
+  await keepDeadline(classic);
+  const scorer = await nameOf(classic, HULL_SCORER);
+  const midfieldStat = countedName(categoryName(MIDFIELD_STAT, CLASSIC_SCORING.ownStats), 4).toLowerCase();
+  expect(await linesAfterTwoReads(classic)).toContainEqual({ text: `~58' ${scorer}: 4 ${midfieldStat}`, columns: ["+1", null] });
+
+  const normal = await scoresLeague();
+  expect((await linesAfterTwoReads(normal)).filter(({ text }) => text.includes(midfieldStat) || text.startsWith(`~58' ${scorer}`))).toEqual([]);
+});
+
+test("S22.13 a keeper's 2nd save has its +1 line in a classic league though the site's set, with no role, scores saves by threes", async () => {
+  const league = await scoresLeague({ classic: true });
+  await league.t.run((ctx) => setLines(ctx));
+  await keepDeadline(league);
+  const keeper = await nameOf(league, HULL_KEEPER);
+  expect(await linesAfterTwoReads(league)).toContainEqual({ text: `~58' ${keeper}: 2 ${countedName(categoryName(SAVES), 2).toLowerCase()}`, columns: ["+1", null] });
 });
 
 test("a league that isn't classic sends no line", async () => {

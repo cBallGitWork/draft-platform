@@ -69,7 +69,9 @@ export function OfferPanel({
   changes: TradeChanges;
 }) {
   const { busy, problem, run } = useChange();
-  const [asking, ask] = useState<"accept" | "reject" | null>(null);
+  const [question, ask] = useState<"accept" | "reject" | null>(null);
+  // Accepted into review, the offer keeps its id and so this panel: the question goes once it isn't to him.
+  const asking = sides.group === "toYou" ? question : null;
   const after = squadCount - sides.youGive.length + sides.youGet.length;
   const closes = closesOf(offer);
   return (

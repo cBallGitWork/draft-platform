@@ -5,6 +5,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { LetterLink, LetterPlace } from "../../convex/mail/letterShape";
 import {
   DRAFT_PATH,
+  HOME_NEWS_PATH,
   MY_TEAM_PATH,
   MY_TEAM_SETTINGS_PATH,
   MY_TEAM_SQUAD_PATH,
@@ -18,6 +19,7 @@ import { LEAGUES_PATH } from "../leagues/paths";
 import { rulesPath } from "../leagueSettings/paths";
 import { matchupLink } from "../matchup/paths";
 import { PATCH_NOTES_PATH } from "../patches/paths";
+import { reportLink } from "../scouting/paths";
 import { offerLink } from "../trades/paths";
 import { letterLinkWords, openOfferWords } from "./words";
 
@@ -32,6 +34,7 @@ const placePaths = {
   teamSettings: MY_TEAM_SETTINGS_PATH,
   patchNotes: PATCH_NOTES_PATH,
   leagues: LEAGUES_PATH,
+  news: HOME_NEWS_PATH,
 } as const satisfies Record<LetterPlace, string>;
 
 /** Where the letter's link goes (a link's `to`, `search` and `hash`, the settings tab it opens on)
@@ -45,6 +48,8 @@ export function letterLinkTarget(
   if ("offer" in link) return { target: offerLink(link.offer), words: openOfferWords };
   const words = letterLinkWords[link.to];
   switch (link.to) {
+    case "report":
+      return { target: reportLink(link.writtenAt), words };
     case "recap":
       return { target: recapLink(link.gameweek), words };
     case "matchup":

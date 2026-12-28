@@ -10,7 +10,7 @@ import { BELLOUMI } from "../../support/convex/teamPoints.harness";
 import { rulesRevision } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN } from "../../support/convex/leagues.harness";
 import { teamSquadOf } from "../../support/convex/screenReads.harness";
-import { HULL, HULL_EVERTON, mergedHullEverton } from "../../support/convex/matchStats.harness";
+import { HULL, HULL_EVERTON, mergedHullEverton, SECOND_MATCH } from "../../support/convex/matchStats.harness";
 import {
   annsScoredGame,
   lineupOf,
@@ -195,9 +195,6 @@ test("a team on the lineup it got after the draft scores its men from it (#637, 
 
 // A double gameweek (spec/03, Double gameweeks; spec/12, The player card): Hull play a second match
 // that gameweek, filed after Hull v Everton, and Ann's goalscorer plays in it too.
-
-/** Hull's second match of the gameweek, against a club neither team fields. */
-const SECOND_MATCH = 990001;
 const SECOND_OPPONENT = 3;
 
 /** How his team scored the scorer's two matches: Hull v Everton's, then the second's. */

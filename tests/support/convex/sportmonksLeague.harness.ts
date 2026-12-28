@@ -7,6 +7,7 @@ import { internal } from "../../../convex/_generated/api";
 import { CRON_TRIGGER } from "../../../convex/heartbeats/heartbeat";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import type { RawFixture } from "../../../convex/football/feed/sportmonksRaw";
+import { SPORTMONKS_STAT_IDS } from "../../../convex/football/feed/sportmonksStats";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { SM, sportmonksLiveRead } from "../recorded/sportmonks.payloads";
 import { holdHullAndEverton, HULL_SCORER, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "./gameweekScores.harness";
@@ -43,6 +44,16 @@ export function liveRead(change: (raw: RawFixture) => void = () => {}): { data: 
 /** Hull's scorer given `goals` where the recording has two. */
 export const scorerWith = (goals: number) => (raw: RawFixture) =>
   void (raw.lineups!.find((man) => man.player_id === SM.kyogo)!.details!.find((detail) => detail.type_id === 52)!.data!.value = goals);
+
+/** The goal (`eventId`) sent with `assister` (a recorded man's id) as its assister, in its event and
+ *  in his own stats, one assist more. */
+export const assistedBy = (eventId: number, assister: number) => (raw: RawFixture) => {
+  raw.events!.find(({ id }) => id === eventId)!.related_player_id = assister;
+  const details = raw.lineups!.find((man) => man.player_id === assister)!.details!;
+  const assists = details.find((detail) => detail.type_id === SPORTMONKS_STAT_IDS.assists);
+  if (assists === undefined) details.push({ type_id: SPORTMONKS_STAT_IDS.assists, data: { value: 1 } });
+  else assists.data!.value = Number(assists.data!.value ?? 0) + 1;
+};
 
 /** The scores league, both clubs held, its match one Sportmonks reads. */
 export async function readLeague(): Promise<ScoresLeague> {

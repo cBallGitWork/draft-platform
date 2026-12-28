@@ -4,11 +4,14 @@
 
 import { v, type Infer } from "convex/values";
 import { saidLine } from "../../schema";
+import { halfOf } from "../../shared/time";
 import { ASSIST_RULE } from "./sportmonksAssistRule";
 import { scoringSides } from "./sportmonksAssistReader";
-import { isBlankGoal, type RuledAssist } from "./sportmonksAssists";
+import type { RuledAssist } from "./sportmonksAssists";
+import { GOAL_TYPES } from "./sportmonksEventStats";
 import { SM_EVENT_TYPE } from "./sportmonksIds";
 import type { SportmonksEvent, SportmonksMan, SportmonksMatch } from "./sportmonksMatch";
+import type { GoalAnswer } from "./sportmonksWinningGoal";
 
 /** How far either side of a goal its commentary is kept for the admin (`S24.19`): Claude's choice, the
  *  approved picture's (docs/design/approved/admin-dubious-goals/). */
@@ -23,14 +26,16 @@ export type SaidOfGoal = Infer<typeof saidOfGoal>;
 type Timed = { minute: number | null; extraMinute: number | null };
 const clockOf = ({ minute, extraMinute }: Timed) => (minute ?? 0) + (extraMinute ?? 0);
 
-/** What a read's commentary says around each goal sent with no assister. */
+/** What a read's commentary says around each goal: one sent with its assister comes to the admin too,
+ *  once he gives it to that man (#4158). */
 export function saidAroundGoals({ events, comments }: Pick<SportmonksMatch, "events" | "comments">): SaidOfGoal[] {
   const inOrder = comments.toSorted((one, other) => (one.order ?? 0) - (other.order ?? 0));
-  return events.filter(isBlankGoal).map((goal) => {
+  return events.filter(({ typeId }) => GOAL_TYPES.has(typeId)).map((goal) => {
     const from = clockOf(goal) - (goal.typeId === SM_EVENT_TYPE.penaltyGoal ? SAID_BEFORE_PENALTY_MINUTES : SAID_MINUTES);
     const to = clockOf(goal) + SAID_MINUTES;
     const lines = inOrder.flatMap(({ minute, extraMinute, comment, isGoal }) => {
-      if (minute === null) return [];
+      // Only the goal's own half: 45+2' and 47' share a clock.
+      if (minute === null || halfOf(minute) !== halfOf(goal.minute ?? 0)) return [];
       const clock = clockOf({ minute, extraMinute });
       return clock < from || clock > to ? [] : [{ minute, extraMinute, text: comment, isGoal }];
     });
@@ -73,3 +78,18 @@ export function menToPick(
 }
 
 const SENT_OFF: ReadonlySet<number> = new Set([SM_EVENT_TYPE.redCard, SM_EVENT_TYPE.secondYellow]);
+
+/** The goal scored by the man the admin gave it to, where he answered it (`S07.18`), still counting for
+ *  the side Sportmonks gave it: the man its assist can never go to (`menToPick`). */
+export const scoredAsAnswered = (goal: SportmonksEvent, answers: readonly GoalAnswer[]): SportmonksEvent => ({
+  ...goal,
+  playerId: answers.find(({ eventId }) => eventId === goal.id)?.to ?? goal.playerId,
+});
+
+/** A goal's ruling beside its scorer (`scorer`, as the admin answered it): nobody assists his own goal,
+ *  so a ruling giving it him is none, waiting for the admin (#4158). One his own stats carry stands, as
+ *  they still count it (`S24.2`). */
+export const besideScorer = (ruling: RuledAssist, scorer: number | null): RuledAssist =>
+  scorer === null || ruling.assisterId !== scorer || ruling.rule === ASSIST_RULE.statsAssist
+    ? ruling
+    : { eventId: ruling.eventId, assisterId: null, rule: ASSIST_RULE.none, settled: false };

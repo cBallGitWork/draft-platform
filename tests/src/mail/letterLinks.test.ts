@@ -7,6 +7,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { LETTER_PLACES } from "../../../convex/mail/letterShape";
 import {
   DRAFT_PATH,
+  HOME_NEWS_PATH,
   MY_TEAM_PATH,
   MY_TEAM_SETTINGS_PATH,
   MY_TEAM_SQUAD_PATH,
@@ -41,6 +42,7 @@ describe("letterLinkTarget", () => {
       teamSettings: MY_TEAM_SETTINGS_PATH,
       patchNotes: PATCH_NOTES_PATH,
       leagues: LEAGUES_PATH,
+      news: HOME_NEWS_PATH,
     };
     for (const place of LETTER_PLACES) {
       expect(letterLinkTarget({ to: place }, inNone)).toEqual({ target: { to: paths[place] }, words: letterLinkWords[place] });
@@ -56,6 +58,10 @@ describe("letterLinkTarget", () => {
       target: { to: RECAP_PATH, search: { gameweek: 7 } },
       words: letterLinkWords.recap,
     });
+  });
+
+  it("S16.10: opens a scout's report on Scouting, by when it was written (#4137)", () => {
+    expect(letterLinkTarget({ to: "report", writtenAt: 7 }, inNone)).toEqual({ target: { to: SCOUTING_PATH, search: { report: 7 } }, words: letterLinkWords.report });
   });
 
   it("S16.5: opens a result at the team's matchup in that gameweek", () => {

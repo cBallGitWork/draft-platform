@@ -63,6 +63,14 @@ export function changesFromAt({ inForce, own, waiting }: ChangesFromTimes, now: 
   return Math.max(nextGameweekAt(inForce, now), nextGameweekAt(own, now), waiting);
 }
 
+/** Whether a rule change made at `now` has a deadline already passed for every gameweek left while
+ *  the rules it replaces still leave one to begin: it would take effect from no gameweek of the
+ *  season, and every change after it would wait behind it (#4151). */
+export function leavesNoGameweek({ inForce, own }: ChangesFromTimes, now: number): boolean {
+  const next = (inOrder: readonly GameweekDeadline[]) => nextByDeadlines(inOrder, ({ deadline }) => deadline, now);
+  return next(own) === undefined && next(inForce) !== undefined;
+}
+
 /**
  * The one after the last begun of `inOrder` (in gameweek order), by each one's deadline: one with
  * no deadline behind a begun one is passed over (#413). Undefined once the last has begun. The

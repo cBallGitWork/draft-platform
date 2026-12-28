@@ -17,7 +17,6 @@ convex/football/clubs/clubFixtures.ts: ClubFixture
 convex/football/clubs/clubFixtures.ts: clubFormOf
 convex/football/clubs/clubFixtures.ts: nextFixtureOf
 convex/football/competitionTable/standings.ts: ScoredFixture
-convex/football/competitionTable/standings.ts: liveGameweekOf
 convex/football/feed/feedSchedule.ts: FAILURE_EMAIL_NAMES
 convex/football/feed/feedSchedule.ts: FeedSchedule
 convex/football/feed/feedSchedule.ts: LEAGUE_JOBS

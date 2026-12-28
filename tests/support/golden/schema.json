@@ -8855,6 +8855,15 @@
           ]
         },
         {
+          "indexDescriptor": "by_to_and_leagueId_and_kind_and_at",
+          "fields": [
+            "to",
+            "leagueId",
+            "kind",
+            "at"
+          ]
+        },
+        {
           "indexDescriptor": "by_leagueId",
           "fields": [
             "leagueId"
@@ -9122,8 +9131,30 @@
                           {
                             "type": "literal",
                             "value": "leagues"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "news"
                           }
                         ]
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "to": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": "report"
+                      },
+                      "optional": false
+                    },
+                    "writtenAt": {
+                      "fieldType": {
+                        "type": "number"
                       },
                       "optional": false
                     }

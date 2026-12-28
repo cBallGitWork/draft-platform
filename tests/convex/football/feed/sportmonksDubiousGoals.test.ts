@@ -28,7 +28,21 @@ test("S24.19: the lines kept are those within 2 minutes of the goal, and from 5 
   const linesOf = (typeId: number) => saidAroundGoals({ events: [event(1, typeId, 34, SCORER)], comments })[0]!.lines.map(({ minute }) => minute);
   expect(linesOf(SM_EVENT_TYPE.goal)).toEqual([32, 34, 36]);
   expect(linesOf(SM_EVENT_TYPE.penaltyGoal)).toEqual([29, 31, 32, 34, 36]);
-  expect(saidAroundGoals({ events: [event(1, SM_EVENT_TYPE.goal, 34, SCORER, { relatedPlayerId: SUB })], comments })).toEqual([]);
+});
+
+test("S24.19, S07.18: a goal sent with its assister keeps its lines too, for when the admin gives it to that man and it comes to him (#4158)", () => {
+  const comments: SportmonksComment[] = [{ id: 1, comment: "Goal!", minute: 34, extraMinute: null, isGoal: true, order: 1 }];
+  const [kept] = saidAroundGoals({ events: [event(1, SM_EVENT_TYPE.goal, 34, SCORER, { relatedPlayerId: SUB })], comments });
+  expect(kept!.lines.map(({ text }) => text)).toEqual(["Goal!"]);
+});
+
+test("S24.19: the lines kept are the goal's own half's: 45+1' and 47' share a clock (#4159)", () => {
+  const said = (minute: number, extraMinute: number | null, order: number): SportmonksComment => ({ id: order, comment: "", minute, extraMinute, isGoal: false, order });
+  const comments = [said(45, 1, 0), said(45, 3, 1), said(46, null, 2), said(47, null, 3)];
+  const keptFor = (minute: number, extraMinute: number | null) =>
+    saidAroundGoals({ events: [event(1, SM_EVENT_TYPE.goal, minute, SCORER, { extraMinute })], comments })[0]!.lines.map((line) => [line.minute, line.extraMinute]);
+  expect(keptFor(45, 2)).toEqual([[45, 1], [45, 3]]);
+  expect(keptFor(47, null)).toEqual([[46, null], [47, null]]);
 });
 
 test("S24.18: the rules' pick confirmed keeps the rules' reason; any other is the admin's own", () => {

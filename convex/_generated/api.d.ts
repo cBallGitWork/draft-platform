@@ -77,9 +77,6 @@ import type * as e2e_testLeague from "../e2e/testLeague.js";
 import type * as e2e_testLeagueLimits from "../e2e/testLeagueLimits.js";
 import type * as feedback_feedback from "../feedback/feedback.js";
 import type * as feedback_feedbackLimits from "../feedback/feedbackLimits.js";
-import type * as football_afterFootballSync from "../football/afterFootballSync.js";
-import type * as football_clubKits from "../football/clubKits.js";
-import type * as football_clubPage from "../football/clubPage.js";
 import type * as football_clubs_clubColours from "../football/clubs/clubColours.js";
 import type * as football_clubs_clubFixtures from "../football/clubs/clubFixtures.js";
 import type * as football_clubs_clubKits from "../football/clubs/clubKits.js";
@@ -121,7 +118,6 @@ import type * as football_feed_sportmonksTeamSheets from "../football/feed/sport
 import type * as football_feed_sportmonksTeamStats from "../football/feed/sportmonksTeamStats.js";
 import type * as football_feed_sportmonksUrls from "../football/feed/sportmonksUrls.js";
 import type * as football_feed_sportmonksWinningGoal from "../football/feed/sportmonksWinningGoal.js";
-import type * as football_matchScores from "../football/matchScores.js";
 import type * as football_matches_afterFootballSync from "../football/matches/afterFootballSync.js";
 import type * as football_matches_commentary from "../football/matches/commentary.js";
 import type * as football_matches_commentaryChunks from "../football/matches/commentaryChunks.js";
@@ -134,9 +130,6 @@ import type * as football_matches_matchTeamSheets from "../football/matches/matc
 import type * as football_matches_matchTeamStats from "../football/matches/matchTeamStats.js";
 import type * as football_matches_movedGoalLines from "../football/matches/movedGoalLines.js";
 import type * as football_matches_scoreReads from "../football/matches/scoreReads.js";
-import type * as football_sportmonks_sportmonksLive from "../football/sportmonks/sportmonksLive.js";
-import type * as football_sportmonks_sportmonksPositionsSync from "../football/sportmonks/sportmonksPositionsSync.js";
-import type * as football_sportmonks_sportmonksReload from "../football/sportmonks/sportmonksReload.js";
 import type * as gameweekScorer_cardPoints from "../gameweekScorer/cardPoints.js";
 import type * as gameweekScorer_gameweekScores from "../gameweekScorer/gameweekScores.js";
 import type * as gameweekScorer_heldMatches from "../gameweekScorer/heldMatches.js";
@@ -657,9 +650,6 @@ declare const fullApi: ApiFromModules<{
   "e2e/testLeagueLimits": typeof e2e_testLeagueLimits;
   "feedback/feedback": typeof feedback_feedback;
   "feedback/feedbackLimits": typeof feedback_feedbackLimits;
-  "football/afterFootballSync": typeof football_afterFootballSync;
-  "football/clubKits": typeof football_clubKits;
-  "football/clubPage": typeof football_clubPage;
   "football/clubs/clubColours": typeof football_clubs_clubColours;
   "football/clubs/clubFixtures": typeof football_clubs_clubFixtures;
   "football/clubs/clubKits": typeof football_clubs_clubKits;
@@ -701,7 +691,6 @@ declare const fullApi: ApiFromModules<{
   "football/feed/sportmonksTeamStats": typeof football_feed_sportmonksTeamStats;
   "football/feed/sportmonksUrls": typeof football_feed_sportmonksUrls;
   "football/feed/sportmonksWinningGoal": typeof football_feed_sportmonksWinningGoal;
-  "football/matchScores": typeof football_matchScores;
   "football/matches/afterFootballSync": typeof football_matches_afterFootballSync;
   "football/matches/commentary": typeof football_matches_commentary;
   "football/matches/commentaryChunks": typeof football_matches_commentaryChunks;
@@ -714,9 +703,6 @@ declare const fullApi: ApiFromModules<{
   "football/matches/matchTeamStats": typeof football_matches_matchTeamStats;
   "football/matches/movedGoalLines": typeof football_matches_movedGoalLines;
   "football/matches/scoreReads": typeof football_matches_scoreReads;
-  "football/sportmonks/sportmonksLive": typeof football_sportmonks_sportmonksLive;
-  "football/sportmonks/sportmonksPositionsSync": typeof football_sportmonks_sportmonksPositionsSync;
-  "football/sportmonks/sportmonksReload": typeof football_sportmonks_sportmonksReload;
   "gameweekScorer/cardPoints": typeof gameweekScorer_cardPoints;
   "gameweekScorer/gameweekScores": typeof gameweekScorer_gameweekScores;
   "gameweekScorer/heldMatches": typeof gameweekScorer_heldMatches;

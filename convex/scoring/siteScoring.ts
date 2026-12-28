@@ -8,6 +8,7 @@ import { adminOf, callerEmail, isAdmin, refuse } from "../shared/leagueAccess";
 import { momentIn } from "../shared/moments";
 import { zoneOf } from "../signIn/timeZone";
 import { sortedJson } from "../shared/sortedJson";
+import { keyedByCount } from "../shared/groupedBy";
 import { DAY_MS, seasonStartYear } from "../shared/time";
 import { fileSiteLetter } from "../mail/letters";
 import { rescoreEveryLive } from "../shared/liveRescore";
@@ -40,7 +41,6 @@ import { UnsoundScoring } from "./values";
 /** The least notice a patch is announced with (spec/14: "week notice for updates"). */
 export const PATCH_NOTICE_DAYS = 7;
 const PATCH_NOTICE_MS = PATCH_NOTICE_DAYS * DAY_MS;
-
 /** Why a change to the site's scoring is refused, in the words the admin is shown. */
 export const siteScoringRefusals = {
   /** A save made in one tab after another's (spec/03: a second save never silently replaces the
@@ -81,11 +81,11 @@ export function checkScoringSet(scoring: StoredScoringSet, refusal = siteScoring
   }
 }
 
-/** Refuses a fix that takes away a category the latest set scores: a category goes only by a
- *  patch, with its week's notice (spec/14 `S14.34`; Craig, 30 Nov 2026: "Patch only"). */
+/** Refuses a fix that takes away a category the latest set scores, one of a pair for a stat too (by
+ *  its count, as carryFix.ts; #1616): only a patch removes one (spec/14 `S14.34`; Craig, 30 Nov 2026: "Patch only"). */
 function checkNoneRemoved(latest: StoredScoringSet, fixed: StoredScoringSet): void {
-  const kept = new Set(fixed.rules.map((rule) => rule.stat));
-  const removed = latest.rules.find((rule) => !kept.has(rule.stat));
+  const kept = keyedByCount(fixed.rules, (rule) => rule.stat);
+  const removed = [...keyedByCount(latest.rules, (rule) => rule.stat)].find(([key]) => !kept.has(key))?.[1];
   if (removed) refuse(siteScoringRefusals.removedByFix(categoryName(removed.stat, latest.ownStats)));
 }
 
