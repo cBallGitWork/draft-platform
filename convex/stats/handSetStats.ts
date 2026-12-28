@@ -2,7 +2,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { readOnce } from "../shared/readOnce";
-import { SM_EVENT_TYPE } from "../football/feed/sportmonksIds";
+import { isOwnGoal } from "../football/feed/sportmonksEventStats";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
 import { goalsWithMoves, WINNING_GOAL, winningScorer } from "../football/feed/sportmonksWinningGoal";
 import { GOALS, OWN_GOALS, type PlayerMatchRecord } from "./matchRecords";
@@ -50,7 +50,7 @@ export function goalMovesOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"mo
 /** Whether Sportmonks' newest read gives the goal (`event`) to the man the admin moved it to, the same
  *  way: his move then drops away (`S07.21`). */
 export const sportmonksAgrees = (event: SportmonksEvent, { to, ownGoal }: Pick<Doc<"movedGoals">, "to" | "ownGoal">): boolean =>
-  event.playerId === to && (event.typeId === SM_EVENT_TYPE.ownGoal) === (ownGoal === true);
+  event.playerId === to && isOwnGoal(event) ===(ownGoal === true);
 
 /** A goal the admin gave to `to`, off the man Sportmonks' newest read names (`sent`), null with none. */
 type MovedGoal = Pick<Doc<"movedGoals">, "eventId" | "to" | "ownGoal"> & { sent: { playerCode: number; ownGoal: boolean } | null };
@@ -65,7 +65,7 @@ export async function movedGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<
     const event = events.find(({ id }) => id === move.eventId);
     if (event === undefined || sportmonksAgrees(event, move)) return [];
     const { eventId, to, ownGoal } = move;
-    const sent = event.playerId === null ? null : { playerCode: event.playerId, ownGoal: event.typeId === SM_EVENT_TYPE.ownGoal };
+    const sent = event.playerId === null ? null : { playerCode: event.playerId, ownGoal: isOwnGoal(event) };
     return [{ eventId, to, ownGoal, sent }];
   });
 }

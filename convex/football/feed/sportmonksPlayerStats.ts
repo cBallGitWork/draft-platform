@@ -15,7 +15,7 @@ import { groupedBy } from "../../shared/groupedBy";
 import { seasonStartYear } from "../../shared/time";
 import { ASSISTS, CLEAN_SHEETS, FOR_BEING_ON, MINUTES_STAT, type PlayerMatchRecord } from "../../stats/matchRecords";
 import { assistsToAdd, type RuledAssist } from "./sportmonksAssists";
-import { cardsOf, GOAL_TYPES, SENT_OFF_TYPES, toldByEvents, unnamedMen, type UnnamedMan } from "./sportmonksEventStats";
+import { cardsOf, GOAL_TYPES, sentGoal, SENT_OFF_TYPES, toldByEvents, unnamedMen, type UnnamedMan } from "./sportmonksEventStats";
 import { SECOND_HALF, SM_EVENT_TYPE, SM_STATE } from "./sportmonksIds";
 import { fieldPlace } from "./sportmonksPositions";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
@@ -122,7 +122,7 @@ export function goalsOf(match: Pick<SportmonksMatchRead, "score" | "events">): G
     if (side === null) {
       throw new Error(`${SPORTMONKS} sent goal ${event.id} in match ${fixtureCode} as ${event.result} after ${home}-${away}`);
     }
-    goals.push({ eventId: event.id, side, playerId: event.playerId, ownGoal: event.typeId === SM_EVENT_TYPE.ownGoal, minute: event.minute });
+    goals.push({ ...sentGoal(event), side, minute: event.minute });
     [home, away] = [nextHome, nextAway];
   }
   const { state, homeGoals, awayGoals } = match.score;

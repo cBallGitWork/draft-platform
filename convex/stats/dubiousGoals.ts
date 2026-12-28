@@ -7,7 +7,7 @@ import { ASSIST_REASON, ASSIST_RULE } from "../football/feed/sportmonksAssistRul
 import { scoringSides } from "../football/feed/sportmonksAssistReader";
 import { eventMinute, standingOf } from "../football/feed/sportmonksCommentary";
 import { answered, goalAnswered, menToPick } from "../football/feed/sportmonksDubiousGoals";
-import { SM_EVENT_TYPE } from "../football/feed/sportmonksIds";
+import { isOwnGoal, sentGoal } from "../football/feed/sportmonksEventStats";
 import { answeredScorer } from "../football/feed/sportmonksWinningGoal";
 import { competitionNamed } from "../football/feed/sportmonksSync";
 import { goalAssist } from "../match/matchScorers";
@@ -207,7 +207,7 @@ async function dubiousGoalOf(ctx: QueryCtx, clubs: Clubs, { fixtureCode, competi
     minute: goal.minute,
     extraMinute: goal.extraMinute,
     scorer: manOf(goal.playerId),
-    ownGoal: goal.typeId === SM_EVENT_TYPE.ownGoal,
+    ownGoal: isOwnGoal(goal),
     club: [home, away].find(({ code }) => code === side)?.name ?? null,
     pick: { assister: manOf(pick.assisterId), reason: ASSIST_REASON[pick.rule] },
     men: menToPick(match, goal, pick.assisterId).map(({ man, onPitch }) => ({ ...manOf(man.playerId)!, onPitch })),
@@ -236,7 +236,7 @@ export const ruledGoalsOf = query({
       const ruled = match?.ruledAssists?.find(({ eventId }) => eventId === event.id);
       const minute = eventMinute(event);
       // Scored as the admin's answer says, where he gave one (`S07.18`).
-      const scored = answeredScorer({ eventId: event.id, playerId: event.playerId, ownGoal: event.typeId === SM_EVENT_TYPE.ownGoal }, answers);
+      const scored = answeredScorer(sentGoal(event), answers);
       if (scored.playerId !== playerCode || scored.ownGoal || minute === null || ruled === undefined) continue;
       const assister = ruled.settled && ruled.assisterId !== null ? await playerNameOf(ctx, ruled.assisterId) : null;
       goals.push({ minute, assist: { ...standingOf(ruled), assister } });

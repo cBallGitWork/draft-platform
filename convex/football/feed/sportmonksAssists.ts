@@ -8,6 +8,7 @@ import type { Infer } from "convex/values";
 import type { ruledAssist } from "../../schema";
 import { commentaryReader, scoringSides, type AssistMatchRead, type CommentaryReader, type Line, type Shot } from "./sportmonksAssistReader";
 import { ASSIST_RULE, type AssistRule } from "./sportmonksAssistRule";
+import { GOAL_TYPES, isOwnGoal } from "./sportmonksEventStats";
 import { SM_EVENT_TYPE } from "./sportmonksIds";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
 import type { SportmonksEvent, SportmonksMan } from "./sportmonksMatch";
@@ -18,7 +19,6 @@ export type RuledAssist = Infer<typeof ruledAssist>;
 const DIRECT_FREE_KICK = /\bdirect free[- ]kick\b/i;
 /** What a goal event's own words say of a free kick scored directly. */
 const FREE_KICK_INFO = "Free Kick";
-const GOAL_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.goal, SM_EVENT_TYPE.penaltyGoal, SM_EVENT_TYPE.ownGoal]);
 
 /** Whether an event is a goal Sportmonks sent with no assister. */
 export const isBlankGoal = ({ typeId, relatedPlayerId }: SportmonksEvent): boolean => GOAL_TYPES.has(typeId) && relatedPlayerId === null;
@@ -31,7 +31,7 @@ export function blankGoalAssists(match: AssistMatchRead): RuledAssist[] {
     const side = read.scoringSide(goal);
     const line = read.goalLine(goal);
     if (goal.typeId === SM_EVENT_TYPE.penaltyGoal) return penalty(goal, side, line ?? read.placeOf(goal), read);
-    if (goal.typeId === SM_EVENT_TYPE.ownGoal) return ownGoal(goal, side, line, read);
+    if (isOwnGoal(goal)) return ownGoal(goal, side, line, read);
     return openPlay(goal, side, line, read);
   });
   return settledByStats(match, rulings, []);
