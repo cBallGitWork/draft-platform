@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ESCAPE_KEY, KEY_DOWN } from "../../shared/browserEvents";
 import { markedBy } from "./focusMarks";
 
 /** The key that puts a picked-up player back. */
 const PUT_BACK_KEY = ESCAPE_KEY;
+
+/** The focus to the button a role belongs to: his Role ▾, or his block on the pitch. */
+export const focusRole = (role: HTMLElement) => role.closest("button")?.focus({ preventScroll: true });
 
 /** What the manager has in hand on the Tactics tab and what is open over it: the player picked up,
  *  the player whose panel is open, the window under the toolbar, and the control the focus goes to
@@ -17,6 +20,10 @@ export function useTacticsHand(opened: number | null) {
   // open; or a starter's role card, by his code (#848). One at a time, in the same place.
   const [windowOpen, setWindowOpen] = useState<"formations" | "saving" | { roleCard: number } | null>(null);
 
+  // The starter whose role menu is open, and the role it dropped from, on the pitch or in his row.
+  const [roleMenu, setRoleMenu] = useState<{ playerCode: number; anchor: HTMLElement } | null>(null);
+  const closeRoleMenu = useCallback(() => setRoleMenu(null), []);
+
   // After a move, the moved player keeps the focus, wherever he now stands.
   const root = useRef<HTMLDivElement>(null);
   // Up and Down keep it on the button pressed, or its partner once that one stops at an end.
@@ -28,12 +35,17 @@ export function useTacticsHand(opened: number | null) {
     setFocusOn(null);
   }, [focusOn]);
 
-  // Escape puts back the player in hand; with none, it closes the window open, a role card's Role ▾
+  // Escape closes a role menu first, the focus back on its role; else it puts back the player in
+  // hand; with none, it closes the window open, a role card's Role ▾
   // taking the focus, and with none open the selected player's panel, each as its cross does (UI-165).
   useEffect(() => {
-    if (pickedCode === null && windowOpen === null && selectedCode === null) return;
+    if (roleMenu === null && pickedCode === null && windowOpen === null && selectedCode === null) return;
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== PUT_BACK_KEY) return;
+      if (roleMenu !== null) {
+        setRoleMenu(null);
+        return focusRole(roleMenu.anchor);
+      }
       if (pickedCode !== null) return setPickedCode(null);
       if (windowOpen === null) return setSelectedCode(null);
       setWindowOpen(null);
@@ -41,7 +53,7 @@ export function useTacticsHand(opened: number | null) {
     };
     document.addEventListener(KEY_DOWN, onEscape);
     return () => document.removeEventListener(KEY_DOWN, onEscape);
-  }, [pickedCode, windowOpen, selectedCode]);
+  }, [roleMenu, pickedCode, windowOpen, selectedCode]);
 
   const putDown = () => setPickedCode(null);
   /** A player's panel opened, or with null closed, with nobody left in hand. */
@@ -55,6 +67,7 @@ export function useTacticsHand(opened: number | null) {
     pickedCode,
     selectedCode,
     windowOpen,
+    roleMenu,
     pickUp: (playerCode: number) => setPickedCode(playerCode),
     putDown,
     /** A tap opens his panel and picks him up at once (spec/05, Moving players; S12.44); a tap on
@@ -66,8 +79,15 @@ export function useTacticsHand(opened: number | null) {
     },
     showPanel,
     openWindow: (which: "formations" | "saving") => setWindowOpen(which),
+    /** A press on a starter's role: its menu under it, or closed by a second press. */
+    toggleRoleMenu: (playerCode: number, anchor: HTMLElement) => {
+      putDown();
+      setRoleMenu(roleMenu?.anchor === anchor ? null : { playerCode, anchor });
+    },
+    closeRoleMenu,
     openRoleCard: (playerCode: number) => {
       putDown();
+      setRoleMenu(null);
       setWindowOpen({ roleCard: playerCode });
     },
     closeWindow: () => setWindowOpen(null),

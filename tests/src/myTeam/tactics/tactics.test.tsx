@@ -43,6 +43,7 @@ import {
   openPanel,
   openTacticsTab,
   openedPitch,
+  openRoleCard,
   pickUp,
   roleButton,
   squadRows,
@@ -123,7 +124,7 @@ describe("reaching it", () => {
 
   it("Escape closes a role card, as its cross does, his Role button taking the focus", async () => {
     await openedPitch({ tactics: SAVED });
-    await userEvent.click(roleButton(RAYA.name));
+    await openRoleCard(RAYA.name);
     await userEvent.keyboard("{Escape}");
     expect(anyRoleCard()).toBeNull();
     expect(document.activeElement).toBe(roleButton(RAYA.name));
@@ -131,7 +132,7 @@ describe("reaching it", () => {
 
   it("a starter benched with his role card open closes it: Escape reaches the panel, and Undo doesn't open it again", async () => {
     await openedPitch({ tactics: SAVED });
-    await userEvent.click(roleButton(RAYA.name));
+    await openRoleCard(RAYA.name);
     await swap(ARRIZABALAGA, RAYA);
     expect(anyRoleCard()).toBeNull();
     await userEvent.keyboard("{Escape}");

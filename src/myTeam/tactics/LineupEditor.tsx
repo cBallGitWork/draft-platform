@@ -13,9 +13,11 @@ import { SelectionTable } from "./SelectionTable";
 import { refusalBesides, standingIssue } from "./standing";
 import { SquadNotices, TacticsRoom } from "./TacticsRoom";
 import { useTacticsDesk } from "./useTacticsDesk";
+import { focusRole } from "./useTacticsHand";
 import { RunsSwitch, TacticsToolbar } from "./TacticsControls";
 import { TacticsPlayerPanel } from "./widgets/PlayerPanel";
 import { RoleCardWindow } from "./roleCard/RoleCard";
+import { RoleMenu } from "./roleCard/RoleMenu";
 import { SIDES } from "../../../convex/lineup/instructions";
 import { InstructionsWidget } from "./widgets/InstructionsWidget";
 import type { MyTeamSeam } from "../seam";
@@ -25,7 +27,7 @@ import { bestXiWords, movingHintWords, pickHintWords, pitchTitle, refusalWords }
 // The Tactics tab's lineup, once it has loaded (TacticsPage.tsx): the toolbar, then the pitch, the
 // Selection table beside it with the bench in order, and down the right the selected player's panel
 // and the two team instructions picked. Under the toolbar opens the formation window or a starter's
-// role card (#848), one at a time.
+// role card (#848), one at a time; a starter's role drops his role menu (`S05.45`).
 
 type EditorProps = { league: LeagueSummary; tactics: OpenTactics; seam: MyTeamSeam; opened: number | undefined; now: number };
 
@@ -79,12 +81,16 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
       else edits.refuse(refusalWords(outcome.refusal, nameOf));
     },
     onDragEnd: hand.putDown,
-    onRoleCard: hand.openRoleCard,
+    roleMenu: hand.roleMenu?.playerCode ?? null,
+    onRoleMenu: hand.toggleRoleMenu,
   };
   const formationsOpen = windowOpen === "formations" || windowOpen === "saving";
   const roleCardFor = typeof windowOpen === "object" ? draft.starters.find(({ playerCode }) => playerCode === windowOpen?.roleCard) : undefined;
   // Benched or gone from the squad, his card closes for good, so no later move opens it again.
   if (typeof windowOpen === "object" && windowOpen !== null && roleCardFor === undefined) hand.closeWindow();
+  const { roleMenu } = hand;
+  const roleMenuFor = roleMenu === null ? undefined : draft.starters.find(({ playerCode }) => playerCode === roleMenu.playerCode);
+  if (roleMenu !== null && roleMenuFor === undefined) hand.closeRoleMenu();
   const { pickPreset, pickClassicFormation, pickInstruction, pickRole, lineupIn, plans } = useFormationPicks({
     leagueId: league.leagueId,
     seam,
@@ -104,6 +110,12 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
     else change(pickRole(playerCode, role), playerCode, [markedBy("role", playerCode)]);
   };
 
+  /** A role given with one press, from his role menu or his panel (`S05.45`). */
+  const giveRole = (playerCode: number, role: string) => {
+    hand.putDown();
+    edits.edit(pickRole(playerCode, role));
+  };
+
   /** Best XI, then who came in and who dropped out (`S05.77`). */
   const bestXi = () => {
     const best = quickPick(draft, shape, tactics.squad);
@@ -114,7 +126,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
 
   const selectedPlace = selected === undefined ? null : placeOf(draft, selected.playerCode);
   return (
-    <div ref={hand.root} className="mt-2 flex flex-col gap-2">
+    <div ref={hand.root} className="relative mt-2 flex flex-col gap-2">
       <TacticsToolbar
         presets={tactics.presets}
         inUse={presetKey}
@@ -204,10 +216,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
             lastGameweek={lastGameweek}
             onClose={() => hand.showPanel(null)}
             onBenchAt={toBenchAt}
-            onRole={(role) => {
-              hand.putDown();
-              edits.edit(pickRole(selected.playerCode, role));
-            }}
+            onRole={(role) => giveRole(selected.playerCode, role)}
             onRoleCard={hand.openRoleCard}
             instructions={SIDES.map((side) => ({
               name: tactics.instructions.find((each) => each.key === instructions[side])?.name ?? "",
@@ -217,6 +226,26 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
         )}
         <InstructionsWidget instructions={tactics.instructions} picked={instructions} points={tactics.instructionPoints} />
       </TacticsRoom>
+      {roleMenu !== null && roleMenuFor !== undefined && (
+        <RoleMenu
+          key={`role-menu-${roleMenuFor.playerCode}`}
+          player={squad.get(roleMenuFor.playerCode)!}
+          starter={roleMenuFor}
+          formation={slotsSetIn(draft)}
+          anchor={roleMenu.anchor}
+          within={hand.root}
+          onRole={(role) => {
+            giveRole(roleMenuFor.playerCode, role);
+            hand.closeRoleMenu();
+            focusRole(roleMenu.anchor);
+          }}
+          onMore={() => {
+            focusRole(roleMenu.anchor);
+            hand.openRoleCard(roleMenuFor.playerCode);
+          }}
+          onClose={hand.closeRoleMenu}
+        />
+      )}
     </div>
   );
 }

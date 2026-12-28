@@ -12,9 +12,8 @@ import { STARTER_COUNT } from "../../convex/lineup/lineup";
 import { convex, draftedLeague } from "../../scripts/e2e.mjs";
 import { MINUTE_MS } from "../../convex/shared/time";
 import { autoTeamStateWords, deadlineHead } from "../../src/myTeam/header/words";
-import { playAsWords } from "../../src/myTeam/tactics/roleCard/words";
 import { planNameLabel, saveWords } from "../../src/myTeam/tactics/formationWindow/words";
-import { gameweekPointsColumn, presetLabel, presetsWords, savePresetWords, savedWords, whoseRoleWords } from "../../src/myTeam/tactics/words";
+import { roleMenuLabel, gameweekPointsColumn, presetLabel, presetsWords, savePresetWords, savedWords, whoseRoleWords } from "../../src/myTeam/tactics/words";
 import { newVersionWords, reloadWords } from "../../src/shared/words";
 import { timeOfDayWords } from "../../src/shared/when/words";
 import { fakeRelease } from "../support/e2eRelease";
@@ -65,14 +64,13 @@ test("S05.36 S05.12 S05.45 S05.25 S12.13: Bob's formation, preset and role hold 
   await page.getByRole("button", { name: saveWords, exact: true }).click();
   await expect(presetKeys(page).getByRole("radio", { name: plan, exact: true })).toBeAttached({ timeout: WAIT_MS });
 
-  // The first starter's role, changed on his role card to the first it offers that he isn't playing.
+  // The first starter's role, changed in his role menu to the first it offers that he isn't playing.
   const roleButton = squadTable(page).getByRole("button", { name: ROLE_BUTTON }).first();
   const whose = (await roleButton.getAttribute("aria-label"))!.replace(/^[^,]+, /, "");
   await roleButton.click();
-  const card = page.getByRole("region", { name: /'s role$/ });
-  const role = (await card.locator('button[aria-pressed="false"]').first().textContent())!.trim();
-  await card.getByRole("button", { name: role, exact: true }).click();
-  await card.getByRole("button", { name: playAsWords(role) }).click();
+  const other = page.getByRole("group", { name: roleMenuLabel("") }).locator('button[aria-pressed="false"]').first();
+  const role = (await other.evaluate((button) => button.firstChild!.textContent))!.trim();
+  await other.click();
   const hisRole = page.getByRole("button", { name: `${role}, ${whose}`, exact: true });
   await expect(hisRole).toBeVisible({ timeout: WAIT_MS });
   // A move clears the saved line, and its save brings it back.

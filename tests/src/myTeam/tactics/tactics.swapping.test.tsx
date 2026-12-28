@@ -26,10 +26,10 @@ import {
   drag,
   member,
   openedPitch,
+  openRoleCard,
   pickRole,
   pickUp,
   pitch,
-  roleButton,
   rolesOnCard,
   roleShown,
   rowOf,
@@ -134,7 +134,7 @@ describe("a back five's centre-backs (Craig, 1 Nov 2026: \"make sure we allow th
   it("the one moved into the middle can take a sweeper role, a centre-back role in a back three or more", async () => {
     await openedPitch({ tactics: FIVE });
     await swap(SALIBA, GABRIEL);
-    await userEvent.click(roleButton(SALIBA.name));
+    await openRoleCard(SALIBA.name);
     expect(rolesOnCard(SALIBA.name)).toEqual(expect.arrayContaining(["Sweeper", "Libero"]));
     await pickRole(SALIBA.name, "Sweeper");
     expect(roleShown(SALIBA.name)).toBe("Sweeper");

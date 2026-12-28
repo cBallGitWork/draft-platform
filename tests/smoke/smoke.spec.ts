@@ -14,7 +14,7 @@ import { PITCH_ASPECT } from "../../src/ui/pitch/pitchMarkings";
 import { RUN_MARK } from "../../src/ui/pitch/runs";
 import { ROLE_CHIP_MARK } from "../../src/myTeam/tactics/pitch/Pitch";
 import { ROLES_TITLE } from "../../src/myTeam/tactics/roleCard/words";
-import { allFormationsWords, pitchLabel, runsWords } from "../../src/myTeam/tactics/words";
+import { moreAboutRolesWords, allFormationsWords, pitchLabel, runsWords } from "../../src/myTeam/tactics/words";
 import { applyWords, backGroupPattern, cancelWords, WINDOW_TITLE } from "../../src/myTeam/tactics/formationWindow/words";
 import { SIGN_IN_PATH } from "../../src/signIn/paths";
 import { signInWords } from "../../src/signIn/words";
@@ -184,6 +184,8 @@ test.describe("dev server, signed out of Convex", { tag: "@dev" }, () => {
       test("S05.45: a starter's role card, opened from his role on the pitch, keeps the page inside the window", async ({ page }) => {
         await page.goto(previewUrl(MY_TEAM_PATH, "manager"));
         await page.getByRole("group", { name: pitchLabel }).locator(`[${ROLE_CHIP_MARK}]`).first().click();
+        await expectPageSound(page);
+        await page.getByRole("button", { name: moreAboutRolesWords }).click();
         await expect(page.getByText(ROLES_TITLE, { exact: true })).toBeVisible();
         await expectPageSound(page);
       });

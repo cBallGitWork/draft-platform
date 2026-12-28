@@ -106,7 +106,7 @@ export function SelectionTable({
           <RoleFit player={player} place={place} />
         </td>
         <td className={cellClasses("role")}>
-          {starter !== null ? <RoleButton player={player} starter={starter} onRoleCard={moving.onRoleCard} /> : <span className="text-muted">{benchBestRole(player)?.role.name}</span>}
+          {starter !== null ? <RoleButton player={player} starter={starter} moving={moving} /> : <span className="text-muted">{benchBestRole(player)?.role.name}</span>}
         </td>
       </SelectionRow>
     );
@@ -157,11 +157,11 @@ function SlotChip({ player, starter }: { player: SquadMember; starter: Starter |
   return label === undefined ? null : <PositionChip label={label} />;
 }
 
-/** A starter's Role ▾: his role, which opens his role card, where another his slot offers is picked
- *  (spec/05 Roles; #848). */
-function RoleButton({ player, starter, onRoleCard }: { player: SquadMember; starter: Starter; onRoleCard(playerCode: number): void }) {
+/** A starter's Role ▾: his role, which drops his role menu, where another his slot offers is picked
+ *  (spec/05 `S05.45`). */
+function RoleButton({ player, starter, moving }: { player: SquadMember; starter: Starter; moving: RoleMoving }) {
   const role = roleIn(starter, starter.role).name;
-  // A button opening the role card, so the Roles Guide entry is its hover alone (#3196).
+  // A button opening the role menu, so the Roles Guide entry is its hover alone (#3196).
   const hover = useTermHover(TERM_ENTRIES.roles);
   return (
     <button
@@ -169,7 +169,8 @@ function RoleButton({ player, starter, onRoleCard }: { player: SquadMember; star
       aria-label={roleLabel(player.name, role)}
       title={hover}
       {...markOf("role", player.playerCode)}
-      onClick={() => onRoleCard(player.playerCode)}
+      aria-expanded={moving.roleMenu === player.playerCode}
+      onClick={(event) => moving.onRoleMenu(player.playerCode, event.currentTarget)}
       className="flex min-h-tap max-w-full items-center gap-1.5 text-left text-lead lg:min-h-0 xl:whitespace-nowrap"
     >
       {role}

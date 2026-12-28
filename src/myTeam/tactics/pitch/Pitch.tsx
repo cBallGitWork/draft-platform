@@ -25,9 +25,9 @@ import { emptySlotLabel, landingSubject, pitchLabel, playerOnPitchLabel } from "
  *  (src/ui/pitch/rowLayout.ts). Its shape is the CSS `pitch`'s. */
 export const CELL_GRID: CSSProperties = cellGridOf(EVEN_ROWS);
 
-/** The pitch's moves, and a starter's role, on the pitch or in his row, opening his role card
- *  (spec/05 Roles; #848). */
-export type RoleMoving = Moving & { onRoleCard(playerCode: number): void };
+/** The pitch's moves, and a starter's role, on the pitch or in his row, opening his role menu
+ *  under it (spec/05 `S05.45`); `roleMenu` is the player whose menu is open, null for none. */
+export type RoleMoving = Moving & { roleMenu: number | null; onRoleMenu(playerCode: number, role: HTMLElement): void };
 
 /** `slots` are the cells of the preset last picked, if any: those still empty are marked, the
  *  shape's slots nobody fills (spec/05). `runs` are the roles' runs in the site's scoring set, and
@@ -140,9 +140,10 @@ function StarterBlock({
       lit={swapsWith}
       moving={moving}
       onTap={(event) => {
-        // His role's chip opens his role card; the rest of him, his panel. A keyboard reaches the
-        // card by his Role ▾ in the Selection table, as a block holds one button.
-        if (event.target instanceof Element && event.target.closest(`[${ROLE_CHIP_MARK}]`) !== null) moving.onRoleCard(player.playerCode);
+        // His role's chip opens his role menu; the rest of him, his panel. A keyboard reaches the
+        // menu by his Role ▾ in the Selection table, as a block holds one button.
+        const role = event.target instanceof Element ? event.target.closest<HTMLElement>(`[${ROLE_CHIP_MARK}]`) : null;
+        if (role !== null) moving.onRoleMenu(player.playerCode, role);
         else moving.onSelect(player.playerCode);
       }}
     >
@@ -158,7 +159,7 @@ function StarterBlock({
   );
 }
 
-/** The attribute marking a starter's role chip on the pitch, which opens his role card (#848). */
+/** The attribute marking a starter's role chip on the pitch, which opens his role menu (`S05.45`). */
 export const ROLE_CHIP_MARK = "data-role-chip";
 
 /** The role's short name on his area's colour, over two lines where it needs them, and only past

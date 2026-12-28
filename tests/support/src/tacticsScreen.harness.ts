@@ -8,9 +8,8 @@ import { ROWS_DRAWN } from "../../../src/ui/pitch/rowLayout";
 import type { Position } from "../../../convex/positions/positionTables";
 import { MY_TEAM_PATH } from "../../../src/frame/menu";
 import type { OpenTactics } from "../../../src/myTeam/tactics/seam";
-import { allFormationsWords, BENCH_TITLE, onPitchWords, pitchLabel, selectionTableLabel, swapLabel, undoWords, whoseRoleWords } from "../../../src/myTeam/tactics/words";
+import { allFormationsWords, BENCH_TITLE, moreAboutRolesWords, onPitchWords, pitchLabel, roleMenuLabel, selectionTableLabel, swapLabel, undoWords, whoseRoleWords } from "../../../src/myTeam/tactics/words";
 import { applyWords, backGroupPattern } from "../../../src/myTeam/tactics/formationWindow/words";
-import { playAsWords } from "../../../src/myTeam/tactics/roleCard/words";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { problemWords } from "../../../convex/lineup/lineupWords";
 import { ARSENAL } from "../convex/footballRows.harness";
@@ -145,12 +144,21 @@ export function drag(from: Element, onto: Element) {
 export const undo = () => screen.getByRole("button", { name: undoWords }) as HTMLButtonElement;
 /** Undo greyed, no move left to take back; it still takes the focus. */
 export const nothingToUndo = () => undo().getAttribute("aria-disabled") === "true";
-/** A starter's Role ▾ in the Selection table, which opens his role card (#848). */
+/** A starter's Role ▾ in the Selection table, which drops his role menu (`S05.45`). */
 export const roleButton = (name: string) => screen.getByRole("button", { name: whoseRole(name) });
 /** A Role ▾'s name ends with whose role it is, after the role it shows (`roleLabel`). */
 export const whoseRole = (name: string) => (label: string) => label.endsWith(`, ${whoseRoleWords(name)}`);
 /** The role a starter plays, by name, as his Role ▾ shows it; null for one with none (the bench). */
 export const roleShown = (name: string) => screen.queryByRole("button", { name: whoseRole(name) })?.firstChild?.textContent ?? null;
+/** A starter's open role menu, or null. */
+export const roleMenu = (name: string) => screen.queryByRole("group", { name: roleMenuLabel(name) });
+/** His role card, opened by More about roles in his open role menu. */
+export const moreAboutRoles = (name: string) => userEvent.click(within(roleMenu(name)!).getByRole("button", { name: moreAboutRolesWords }));
+/** His role card, opened by his Role ▾. */
+export async function openRoleCard(name: string) {
+  await userEvent.click(roleButton(name));
+  await moreAboutRoles(name);
+}
 /** A starter's open role card. */
 export const roleCard = (name: string) => screen.getByRole("region", { name: new RegExp(`^${name}\\b.*'s role$`) });
 /** The roles his open card lists, by name, in its order. */
@@ -159,11 +167,10 @@ export const rolesOnCard = (name: string) =>
     .getAllByRole("button")
     .filter((button) => button.hasAttribute("aria-pressed"))
     .map((button) => button.textContent);
-/** His role card opened by his Role ▾, `role` (its name) previewed, and played. */
+/** `role` (its name) picked for him in the menu his Role ▾ drops. */
 export async function pickRole(name: string, role: string) {
   await userEvent.click(roleButton(name));
-  await userEvent.click(within(roleCard(name)).getByRole("button", { name: role, pressed: false }));
-  await userEvent.click(within(roleCard(name)).getByRole("button", { name: playAsWords(role) }));
+  await userEvent.click(within(roleMenu(name)!).getByRole("button", { name: new RegExp(`^${role}\\b`), pressed: false }));
 }
 /** The server's refusal of a lineup starting five, in its own words: what a save answers in a
  *  refused-save test. */

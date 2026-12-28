@@ -170,6 +170,8 @@ export const nowWords = "now";
  *  passes +1 per 30". */
 export const instructionForHimWords = (name: string, lines: readonly string[]) => `${name}: ${pointsLine(lines)}`;
 export const moreAboutRolesWords = "More about roles";
+/** Names a starter's role menu, dropped from his role. */
+export const roleMenuLabel = (name: string) => `Roles for ${name}`;
 export const playsHead = "Can play";
 /** His points, in the selected player's panel on a phone and on the role card. */
 export const pointsHead = "Points";

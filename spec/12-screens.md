@@ -161,8 +161,8 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
 - **My team** shows the tactics pitch, the squad and Mail side by side.
   - The Tactics tab's squad list, beside the pitch as on FM's tactics screen: each row opens
     with the slot's position label (`spec/06`) in its area's colour, then the role's full name, the player,
-    his stars for the role and his next fixture. Tapping the role opens the role card
-    (`spec/05`). The Squad tab stays its own tab: the season there, this gameweek here (Craig,
+    his stars for the role and his next fixture. Tapping the role drops its
+    role menu (`spec/05` S05.45). The Squad tab stays its own tab: the season there, this gameweek here (Craig,
     31 Oct 2026, `/grill the Tactics pitch`).
   - A player's panel, opened from the Tactics pitch or list or a Squad row, has a Last GW block:
     his last gameweek's match and total, then each line as the matchup's breakdown has it, the rule
