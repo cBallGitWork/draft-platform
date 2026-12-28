@@ -1,6 +1,6 @@
 // The mini beta's end-to-end setup (#36): a league of four, its players assigned rather than
 // drafted, playing gameweek 6 as recorded, every step through the entry points the app and the
-// crons call. Nothing here writes a table by hand.
+// crons call. Nothing here writes a table by hand but each eleven's shape (`standInShape`).
 //
 // The world it plays in is the recorded gameweek 6, cut so it can finish: the only match recorded
 // whole is Hull v Everton, and a gameweek is final only once every match held in it has locked, so the
@@ -80,6 +80,18 @@ export const ELEVENS: Record<string, Starter[]> = {
   ],
 };
 
+/** The team's lineup rows stood in the eleven's shape, its men in their cells and nobody benched.
+ *  The elevens stand as real sides lined up, in shapes no preset has, and a save keeps a shape
+ *  only when it is a preset's or the one the lineup already stands in, as a man coming on for one
+ *  who left can leave it (spec/05 `S05.38`, `S05.76`): what is scored is these tests', not how the
+ *  shape came about. Its manager's save follows. */
+export const standInShape = (t: TestConvex, teamId: Id<"teams">, starters: readonly Starter[]) =>
+  t.run(async (ctx) => {
+    for (const row of await ctx.db.query("lineups").collect()) {
+      if (row.teamId === teamId) await ctx.db.patch("lineups", row._id, { starters: [...starters], bench: [] });
+    }
+  });
+
 /** `payloads` as the league's world: the season's matches cut to Hull v Everton, its score there as its
  *  own read has it, and, `beforeKickoff`, that match as one not yet started. */
 export function leagueWorld(payloads: Gw6Payloads, { beforeKickoff = false } = {}): Gw6Payloads {
@@ -153,6 +165,7 @@ export async function miniBetaLeague(payloads: Gw6Payloads): Promise<MiniBeta> {
   }
   const savedFrom = [];
   for (const [email, starters] of Object.entries(ELEVENS)) {
+    await standInShape(t, teams.get(email)!, starters);
     savedFrom.push(await (await actingAs(t, email)).mutation(api.lineup.lineups.save, { leagueId, lineup: { starters, bench: [] } }));
   }
   return { t, leagueId, teams, savedFrom };
