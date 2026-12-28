@@ -5,7 +5,8 @@ import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated
 import { longestLockWaitMs } from "../admin/platformSettings";
 import { scoreOf, writeScore } from "../football/matches/matchScores";
 import { matchOver } from "../gameweeks/gameweekEnd";
-import { clearMark, isCurrent, lockUnplayed } from "../match/abandonedMatches";
+import { clearMark, isCurrent } from "../match/abandonedMatches";
+import { lockUnplayed } from "../match/firstGame";
 import { playerMatchRecord } from "../schema";
 import { MATCH_MINUTES } from "../scouting/per90Figures";
 import { PREMIER_LEAGUE } from "../shared/competitions";
