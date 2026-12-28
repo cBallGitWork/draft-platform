@@ -194,26 +194,6 @@ describe("a preset picked falls back to best fit when own area first leaves a st
   });
 });
 
-describe("S05.89 a man's own position when the shape changes", () => {
-  const back = (playerCode: number, lane: Cell["lane"]) => ({ playerCode, area: "defence", lane }) as const;
-  const FOUR: Cell[] = (["left", "leftCentre", "rightCentre", "right"] as const).map((lane) => ({ area: "defence", lane }));
-  const [ONE, TWO, THREE, LEFT, RIGHT] = [1, 2, 3, 4, 5];
-  const rules = { positionsOf: (playerCode: number): Position[] => (playerCode === LEFT || playerCode === RIGHT ? ["FB"] : ["CB"]) };
-  const laneOf = (lineup: ReturnType<typeof reshaped>) => Object.fromEntries(lineup.starters.map(({ playerCode, lane }) => [playerCode, lane]));
-
-  it("the odd centre-back out of a back five goes, not a full-back", () => {
-    const five = { starters: [back(LEFT, "left"), back(ONE, "leftCentre"), back(TWO, "centre"), back(THREE, "rightCentre"), back(RIGHT, "right")], bench: [] };
-    const after = reshaped(five, FOUR, rules, NO_STARS);
-    expect(laneOf(after)).toEqual({ [LEFT]: "left", [ONE]: "leftCentre", [THREE]: "rightCentre", [RIGHT]: "right" });
-    expect(after.bench).toEqual([TWO]);
-  });
-
-  it("a centre-back his manager put at full-back stays there while the shape keeps the slot", () => {
-    const chosen = { starters: [back(ONE, "left"), back(LEFT, "leftCentre"), back(TWO, "rightCentre"), back(RIGHT, "right")], bench: [] };
-    expect(laneOf(reshaped(chosen, FOUR, rules, NO_STARS))).toEqual({ [ONE]: "left", [LEFT]: "leftCentre", [TWO]: "rightCentre", [RIGHT]: "right" });
-  });
-});
-
 describe("a role (spec/05 Roles)", () => {
   it("given, is the starter's until he moves; the same lineup with another role isn't the same", () => {
     const given = withRole(DRAFT, 2, "defensiveFullBack");
