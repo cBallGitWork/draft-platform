@@ -8,15 +8,17 @@ import { TradedPlayer } from "./TradedPlayer";
 // The parts an offer's panel and the New offer tab's summing-up share (docs/design/approved/trades).
 
 /** One side of the trade: its label, then each player on his own line with his club's mark, or
- *  its pick, or nobody. */
+ *  its pick, or nobody; given `leagueId`, each name opens his card. */
 export function OfferSide({
   label,
   players,
   pick = null,
+  leagueId,
 }: {
   label: string;
   players: readonly Player[];
   pick?: string | null;
+  leagueId?: string;
 }) {
   return (
     <div className={PANEL_LIST_ROW}>
@@ -27,7 +29,7 @@ export function OfferSide({
         <span className="text-muted">{nobodyWords}</span>
       ) : (
         players.map((player) => (
-          <TradedPlayer key={player.code} player={player} withMark />
+          <TradedPlayer key={player.code} player={player} withMark leagueId={leagueId} />
         ))
       )}
     </div>

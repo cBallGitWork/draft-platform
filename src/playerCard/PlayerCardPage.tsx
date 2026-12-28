@@ -5,6 +5,7 @@ import { DIFFICULTY_CELL } from "../ui/difficultyCell";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
 import { gameweekShort, whenWords } from "../shared/when/words";
+import { ClubLink } from "../competition/ClubLink";
 import { CardHead } from "./CardHead";
 import { opponentWords } from "./gameLog";
 import { MatchBreakdown } from "./MatchBreakdown";
@@ -19,7 +20,7 @@ import {
   loadingWords,
   flagWords,
   NEWS_TITLE,
-  nextFixturesTitle,
+  nextFixturesAfterWords,
   noFigureWords,
   noFixturesWords,
   noNewsWords,
@@ -62,7 +63,7 @@ function Card({ league, runs, card, opensOn, seam }: { league: LeagueSummary; ru
         </div>
         <div className="flex min-w-0 flex-col gap-2">
           <Season card={card} pricedAt={pricedAt} selected={selected?.fixtureCode ?? null} select={pick} />
-          <NextFixtures card={card} />
+          <NextFixtures card={card} leagueId={league.leagueId} />
         </div>
         <div className="flex flex-col gap-2">
           {selected !== undefined && (
@@ -86,10 +87,19 @@ function News({ card }: { card: PlayerCard }) {
 }
 
 /** His club's next fixtures in a single row (Craig, 7 Nov 2026), each cell filled for how
- *  hard it is (spec/12, Fixture difficulty). */
-function NextFixtures({ card }: { card: PlayerCard }) {
+ *  hard it is (spec/12, Fixture difficulty). The club's name in its title opens its page (`S18.6`). */
+function NextFixtures({ card, leagueId }: { card: PlayerCard; leagueId: LeagueSummary["leagueId"] }) {
   return (
-    <Panel title={nextFixturesTitle(card.club.name)}>
+    <Panel
+      title={
+        <>
+          <ClubLink club={card.club} leagueId={leagueId} className="text-inherit">
+            {card.club.name}
+          </ClubLink>
+          {nextFixturesAfterWords}
+        </>
+      }
+    >
       {card.nextFixtures.length === 0 ? (
         <PanelNote>{noFixturesWords}</PanelNote>
       ) : (

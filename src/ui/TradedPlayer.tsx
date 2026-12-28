@@ -1,4 +1,5 @@
 import type { TradedPlayer as Player } from "../../convex/trades/tradedPlayers";
+import { PlayerCardLink } from "../playerCard/PlayerCardLink";
 import { nobodyWords } from "../shared/trade/words";
 import { ClubMark, ClubShort } from "./ClubName";
 import { PositionChip } from "./PositionChip";
@@ -7,20 +8,27 @@ import { PositionChip } from "./PositionChip";
 // picture's "1 pos club").
 
 /** His position's chip, his name and his club. `withMark` adds the club's mark, as a panel and a
- *  squad list draw it; a table's row keeps to the three letters. */
+ *  squad list draw it; a table's row keeps to the three letters. Given `leagueId`, his name opens
+ *  his card there (#4163). */
 export function TradedPlayer({
   player,
   withMark = false,
+  leagueId,
 }: {
   player: Player;
   withMark?: boolean;
+  leagueId?: string;
 }) {
   return (
     <span className="inline-flex items-center gap-2">
       {player.position === null ? null : (
         <PositionChip label={player.position} />
       )}
-      <span className="font-semibold">{player.name}</span>
+      {leagueId === undefined ? (
+        <span className="font-semibold">{player.name}</span>
+      ) : (
+        <PlayerCardLink leagueId={leagueId} playerCode={player.code}>{player.name}</PlayerCardLink>
+      )}
       <span className="inline-flex items-center text-soft">
         {withMark && <ClubMark code={player.club.code} />}
         <ClubShort club={player.club} />
@@ -29,13 +37,16 @@ export function TradedPlayer({
   );
 }
 
-/** One side of a trade in a row: its players one after another, or its pick, or nobody. */
+/** One side of a trade in a row: its players one after another, or its pick, or nobody; given
+ *  `leagueId`, each name opens his card. */
 export function TradedSide({
   players,
   pick,
+  leagueId,
 }: {
   players: readonly Player[];
   pick: string | null;
+  leagueId?: string;
 }) {
   if (pick !== null) return <>{pick}</>;
   if (players.length === 0)
@@ -43,7 +54,7 @@ export function TradedSide({
   return (
     <span className="inline-flex flex-wrap gap-x-3">
       {players.map((player) => (
-        <TradedPlayer key={player.code} player={player} />
+        <TradedPlayer key={player.code} player={player} leagueId={leagueId} />
       ))}
     </span>
   );

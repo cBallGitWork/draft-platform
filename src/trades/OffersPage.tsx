@@ -144,6 +144,7 @@ function OffersBody({
               <PanelNote>{noOffersWords}</PanelNote>
             ) : (
               <OffersTable
+                leagueId={leagueId}
                 reviews={reviews}
                 rows={ordered}
                 selected={review?.offerId ?? selected?.offer.offerId ?? null}
@@ -153,8 +154,8 @@ function OffersBody({
           </Panel>
           {view !== null && (
             <>
-              <ClosedOffers closed={view.closed} myTeamId={view.myTeamId} />
-              <FinishedTrades finished={view.finished} myTeamId={view.myTeamId} />
+              <ClosedOffers leagueId={leagueId} closed={view.closed} myTeamId={view.myTeamId} />
+              <FinishedTrades leagueId={leagueId} finished={view.finished} myTeamId={view.myTeamId} />
             </>
           )}
         </div>
