@@ -2,9 +2,10 @@ import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
 import { managerOf, refuse } from "../shared/leagueAccess";
-import { rescheduleIfOnTheClock } from "./draftClock";
+import { clockedOf, picksAtClockStart, rescheduleIfOnTheClock } from "./draftClock";
+import { tellUpNext } from "./draftLetters";
 import { pickRefusals } from "./draftPicks";
-import { draftOf, isOver } from "./draftRow";
+import { draftOf, isOver, liveClockOf, turnNow } from "./draftRow";
 import { afterChoosing, afterTakeBack, isOnAutoPick } from "./draftTimeouts";
 
 // A manager's own auto-pick switch (spec/04, Auto-pick): he turns it on himself (#1100), or takes
@@ -43,15 +44,28 @@ export async function putOnAutoPick(ctx: MutationCtx, leagueId: Id<"leagues">, d
 
 /** A manager on auto-pick takes control back (spec/04, Auto-pick; #1094): his team is off it and
  *  his timeout count is 0 again. A pick of his already on the clock then runs to the clock's end,
- *  not made at once (draftPicks.ts `autoPick`). Refused to anyone not on auto-pick. */
+ *  not made at once (draftPicks.ts `autoPick`), and he is told he is up next if he wasn't, as the
+ *  draft was to pick for him (#4126). Refused to anyone not on auto-pick. */
 export const takeControlBack = mutation({
   args: { leagueId: v.id("leagues") },
   returns: v.null(),
   handler: async (ctx, { leagueId }) => {
-    const { team } = await managerOf(ctx, leagueId);
+    const { league, team } = await managerOf(ctx, leagueId);
     const draft = await draftOf(ctx, leagueId);
     if (draft === null || !isOnAutoPick(draft.timeouts, team._id)) refuse(pickRefusals.notOnAutoPick);
-    await ctx.db.patch("drafts", draft._id, { timeouts: afterTakeBack(draft.timeouts, team._id) });
+    const after = { ...draft, timeouts: afterTakeBack(draft.timeouts, team._id) };
+    await ctx.db.patch("drafts", draft._id, { timeouts: after.timeouts });
+    if (await upNextUntold(ctx, draft, team)) await tellUpNext(ctx, league, await clockedOf(ctx, after, liveClockOf(after)));
     return null;
   },
 });
+
+/** Whether `team`'s pick is on `draft`'s clock with its manager not told he is up next: the draft
+ *  was to pick for it as the clock starts, so `tellUpNext` skipped him. A clock that tells him only
+ *  as it starts (pickWindow.ts `clockStarts`) hasn't told him yet, and will. */
+async function upNextUntold(ctx: MutationCtx, draft: Doc<"drafts">, team: Doc<"teams">): Promise<boolean> {
+  const clock = draft.clock;
+  if (clock === undefined || clock.closing === true || clock.upNext !== undefined || !picksAtClockStart(draft, clock, team)) return false;
+  const turn = await turnNow(ctx, draft);
+  return turn?.pick === clock.pick && turn.team === team._id;
+}
