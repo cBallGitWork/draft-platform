@@ -21,7 +21,7 @@ const DIRECT_FREE_KICK = /\bdirect free[- ]kick\b/i;
 const FREE_KICK_INFO = "Free Kick";
 
 /** Whether an event is a goal Sportmonks sent with no assister. */
-export const isBlankGoal = ({ typeId, relatedPlayerId }: SportmonksEvent): boolean => GOAL_TYPES.has(typeId) && relatedPlayerId === null;
+const isBlankGoal = ({ typeId, relatedPlayerId }: SportmonksEvent): boolean => GOAL_TYPES.has(typeId) && relatedPlayerId === null;
 
 /** Each goal Sportmonks sent with no assister, ruled. A goal with one keeps it, and isn't listed. */
 export function blankGoalAssists(match: AssistMatchRead): RuledAssist[] {

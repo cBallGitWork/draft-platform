@@ -18,7 +18,8 @@ type Line = StoredCommentary["lines"][number];
 const ANSWERABLE = new Set<string>([FEED_TYPE.goal, FEED_TYPE.penaltyGoal]);
 
 /** The lines, each goal line the admin answered scored by the man he gave it to, an own goal by him
- *  where he made it one, and worded afresh with `nameOf`'s names; its assister stays. */
+ *  where he made it one, and worded afresh with `nameOf`'s names; its assister stays, unless he is the
+ *  man given it. */
 export function withGoalAnswers(lines: readonly Line[], answers: readonly GoalAnswer[], nameOf: (playerCode: number) => string): Line[] {
   return lines.map((line) => {
     if (line.type === undefined || !ANSWERABLE.has(line.type) || !answers.some(({ eventId }) => eventId === line.sourceId)) return line;
@@ -26,7 +27,9 @@ export function withGoalAnswers(lines: readonly Line[], answers: readonly GoalAn
     const scored = answeredScorer({ eventId: line.sourceId, playerId: scorerCode, ownGoal: false }, answers);
     const scorer = scored.playerId!;
     const type = scored.ownGoal ? FEED_TYPE.ownGoal : (line.type as typeof FEED_TYPE.goal | typeof FEED_TYPE.penaltyGoal);
-    const assisterCode = line.playerCodes?.[1] ?? null;
+    // Nobody assists his own goal (#4158).
+    const sentAssister = line.playerCodes?.[1] ?? null;
+    const assisterCode = sentAssister === scorer && !scored.ownGoal ? null : sentAssister;
     const assister = assisterCode === null ? null : nameOf(assisterCode);
     const minute = line.minute === undefined || line.minute === null ? null : minuteOf(line.minute, line.addedMinute ?? null);
     // A ruled assist is told after the words, never in them (sportmonksCommentary.ts).
