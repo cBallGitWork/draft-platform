@@ -4,7 +4,7 @@ import { personMark } from "../../../convex/shared/siteMark";
 import { displayNameRowOf, nameOf } from "../../../convex/shared/displayNames";
 import { displayNameRefusals } from "../../../convex/signIn/displayNameWords";
 import { moveEmail } from "../../../convex/signIn/emailMove";
-import { ANN, BOB, COMMISSIONER, TEAM_1, accountOf, actingAs,addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { ADMIN, ANN, BOB, COMMISSIONER, TEAM_1, accountOf, actingAs,addManager, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { ARSENAL, SAKA, insertClubs, insertPlayerRows } from "../../support/convex/footballRows.harness";
 import { everyJobRuns, expectRefused } from "../../support/convex/test.harness";
 
@@ -106,6 +106,16 @@ describe("S25.3: 1 to 30 characters, an emoji one, unique in each of his leagues
     const commissioner = await actingAs(t, COMMISSIONER);
     for (const email of ["craig@one.example", "craig@two.example"]) await commissioner.mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email });
     expect(await nameHeld(t, "craig@two.example")).toBe("craig");
+  });
+
+  test("S25.3 S25.16 S01.1: a set-up manager with no team counts when names are compared, both ways", async () => {
+    const { t } = await freshLeague();
+    const leagueId = await (await actingAs(t, ADMIN)).mutation(api.leagues.leagues.create, { name: "Sunday League", maxTeams: 4, commissionerEmail: "craig@home.example", noCommissioner: true });
+    await addManager(t, leagueId, "craig@work.example");
+    expect(await nameHeld(t, "craig@home.example")).toBe("craig");
+    expect(await nameHeld(t, "craig@work.example")).toBe("craig2");
+    await expectRefused(changes(t, "craig@work.example", "craig"), displayNameRefusals.taken("craig"));
+    await expectRefused(changes(t, "craig@home.example", "craig2"), displayNameRefusals.taken("craig2"));
   });
 
   test("a numbered name stays within 30 characters", async () => {
