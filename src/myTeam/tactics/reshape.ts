@@ -77,7 +77,8 @@ const byChoice = (starter: Starter, positionsOf: PositionsOf) => (one: Cell, oth
 };
 
 /** The lineup on a preset's cells by best fit (Craig, 10 Nov 2026; #1025): the most cells filled,
- *  the starters, back to front, surest of a place, each the cell he'd rather have (`byChoice`),
+ *  the starters whose cell the shape keeps and then the rest, each back to front, surest of a
+ *  place, each the cell he'd rather have (`byChoice`), the fewest moved where some must,
  *  then the bench in bench order, the fit first, each the first free cell he plays, back to front. Anyone left
  *  over goes to the bench, starters first, back to front, then the bench as it was. */
 function bestFit(draft: EditedLineup, cells: readonly Cell[], { positionsOf, isOut = nobody }: ReshapeRules, ratingsOf: RatingsOf): EditedLineup {
@@ -86,8 +87,11 @@ function bestFit(draft: EditedLineup, cells: readonly Cell[], { positionsOf, isO
     ...startersInOrder(draft).map((starter) => ({ playerCode: starter.playerCode, starter })),
     ...draft.bench.map((playerCode) => ({ playerCode })),
   ];
-  // The bench's men who are out come last, so one comes on only where no fit one can.
-  const byFitness = players.toSorted((one, other) => Number(one.starter === undefined && isOut(one.playerCode)) - Number(other.starter === undefined && isOut(other.playerCode)));
+  // A starter whose cell the shape keeps goes first, so he holds it unless moving him starts more
+  // (`S05.89`; #4204); the bench's men who are out come last, so one comes on only where no fit one can.
+  const last = ({ playerCode, starter }: (typeof players)[number]) =>
+    starter === undefined ? 1 + Number(isOut(playerCode)) : Number(!cells.some((cell) => sameCell(cell, starter)));
+  const byFitness = players.toSorted((one, other) => last(one) - last(other));
   const cellOf = matchedCells(byFitness, ({ playerCode, starter }) => plays(playerCode).toSorted(starter === undefined ? byPitchOrder : byChoice(starter, positionsOf)));
   const starters = players.flatMap((player) => {
     const cell = cellOf.get(player);
