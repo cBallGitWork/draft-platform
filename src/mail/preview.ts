@@ -13,7 +13,7 @@ import { screenMoment } from "../../convex/shared/moments";
 import { HOUR_MS } from "../../convex/shared/time";
 import type { LetterOffer } from "../../convex/trades/letterOffer";
 import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
-import { manager, previewChristmasBreak, previewAtLimits, previewGameweek, previewManagerNames, previewSays, previewTeamNames, proLeague } from "../shared/preview";
+import { manager, previewChristmasBreak, previewAtLimits, previewGameweek, previewManagerNames, previewSays, previewTeamNames, proCommissioner, proLeague } from "../shared/preview";
 import { previewIdOf, previewOpponent } from "../shared/previewDraw";
 import { previewOfferToYou } from "../trades/preview";
 import type { MailSeam } from "./seam";
@@ -21,9 +21,9 @@ import type { MailSeam } from "./seam";
 /** The newest letter came an hour ago, so the unread ones are this week's whenever the preview opens (#2450). */
 const NEWEST = Date.now() - HOUR_MS;
 /** The commissioner, as letters name him: by his display name (S16.11). */
-const commissioner = proLeague.commissionerEmail && startingName(proLeague.commissionerEmail);
+const commissioner = startingName(proCommissioner);
 /** A letter he sent, or about what he did, is from him (#2969). */
-const fromCommissioner: LetterSummary["sender"] = { by: "person", name: commissioner ?? "", part: "commissioner" };
+const fromCommissioner: LetterSummary["sender"] = { by: "person", name: commissioner, part: "commissioner" };
 
 type Made = Pick<LetterSummary, "subject" | "body" | "read"> & Partial<Pick<LetterSummary, "sender" | "kind" | "link" | "needsYou">>;
 const letter = (number: number, hoursAgo: number, { sender = fromCommissioner, kind = "commissioner", link = null, needsYou = false, ...made }: Made): LetterSummary => ({

@@ -25,7 +25,6 @@ const sundayLeague: LeagueSummary = {
   ...miniBeta,
   leagueId: "preview-sunday-league" as Id<"leagues">,
   name: "Sunday League",
-  commissionerEmail: "manager@example.com",
   roles: ["commissioner"],
   powers: commissionerPowers,
   teams: 6,
@@ -40,7 +39,7 @@ const commissioner: Session = {
   ...manager,
   leagues: [
     { ...proLeague, roles: ["co-commissioner", "manager"], powers: coCommissionerPowers },
-    { ...manager.leagues[1], commissionerEmail: manager.email, roles: ["commissioner", "manager"], powers: commissionerPowers },
+    { ...manager.leagues[1], roles: ["commissioner", "manager"], powers: commissionerPowers },
     sundayLeague,
   ],
 };

@@ -294,7 +294,7 @@ describe("S25.10: a manager who runs a league is told why he can't delete before
   });
 
   it("S25.10 S01.1 the manager running a league with no commissioner yet is told to hand it on", async () => {
-    expect(await reasonGreyed(managerIn({ ...league, commissionerEmail: null, settingUp: true }))).toBe(deleteAccountRefusals.stillRunning({ handOn: [league.name] }));
+    expect(await reasonGreyed(managerIn({ ...league, settingUp: true }))).toBe(deleteAccountRefusals.stillRunning({ handOn: [league.name] }));
   });
 
   it("S25.10 with a league of each kind, he is told once, naming them all", async () => {
