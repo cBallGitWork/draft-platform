@@ -98,7 +98,7 @@ const nextDeadline = following === undefined ? null : { gameweek: following.game
 /** The reader's own panels (#1976): Tactics' squad, who of it is flagged and its lineup, made-up claims, and
  *  Football's matches this gameweek with one of his players or his opponent's, Scouting's, by the
  *  server's rule (yourGameweek.ts; #2450, #2455). */
-const newsLines = previewSquad.map(({ playerCode, name, availability, availabilityReason, noGame, oneBookingAway }) => ({ playerCode, name, availability, availabilityReason, noGame, oneBookingAway }));
+const newsLines = previewSquad.map(({ playerCode, name, availability, availabilityReason, sidelineKind, noGame, oneBookingAway }) => ({ playerCode, name, availability, availabilityReason, sidelineKind, noGame, oneBookingAway }));
 const squadNews = inNewsOrder(newsLines);
 const startersOf = new Set(previewStarterCodes);
 /** Its flagged starters, each with his club's Football match this gameweek, which leaves him out of

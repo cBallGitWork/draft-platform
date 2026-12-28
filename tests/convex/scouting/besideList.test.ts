@@ -65,7 +65,7 @@ describe("who is out or doubtful", () => {
   test("only they are sent, with why", async () => {
     expect(await flagged()).toEqual([]);
     await availabilityIs(t, SAKA.code, "out", "Hamstring");
-    expect(await flagged()).toEqual([{ playerCode: SAKA.code, availability: "out", availabilityReason: "Hamstring", noGame: false, oneBookingAway: null }]);
+    expect(await flagged()).toEqual([{ playerCode: SAKA.code, availability: "out", availabilityReason: "Hamstring", sidelineKind: "injury", noGame: false, oneBookingAway: null }]);
   });
 
   test("the admin's setting beats the feed's, either way", async () => {
@@ -87,7 +87,7 @@ test("S05.60: a man who can play and has a game is sent one booking from a ban, 
   });
   await keepEveryScoutingPlayer(t);
   expect(await flagged()).toEqual([
-    { playerCode: SAKA.code, availability: "available", availabilityReason: null, noGame: false, oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: null } },
+    { playerCode: SAKA.code, availability: "available", availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: null } },
   ]);
 });
 
@@ -110,8 +110,8 @@ describe("who has no game", () => {
   });
 
   test("S05.57: out or doubtful beats no game", async () => {
-    await availabilityIs(t, PALMER.code, "out", "Red Card Suspension");
-    expect(await flagged()).toEqual([{ playerCode: PALMER.code, availability: "out", availabilityReason: "Red Card Suspension", noGame: false, oneBookingAway: null }]);
+    await availabilityIs(t, PALMER.code, "out", "Red Card Suspension", "suspension");
+    expect(await flagged()).toEqual([{ playerCode: PALMER.code, availability: "out", availabilityReason: "Red Card Suspension", sidelineKind: "suspension", noGame: false, oneBookingAway: null }]);
   });
 
   test("S05.57: a match called off turns its clubs to no game at once", async () => {

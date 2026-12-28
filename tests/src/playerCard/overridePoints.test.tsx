@@ -67,6 +67,7 @@ const SAKA: PlayerCard = {
   ownerTeamId: SAKA_POTATOES,
   availability: "available",
   availabilityReason: null,
+  sidelineKind: null,
   noGame: false,
   oneBookingAway: null,
   matches: [MATCH, EARLIER],

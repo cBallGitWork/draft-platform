@@ -55,7 +55,7 @@ test("S12.8, S12.9: lists his squad's players out or doubtful, with the feed's r
   const benchMan = HULL_BENCH.find((code) => code !== HULL_KEEPER)!;
   const [, firstStarter] = HULL_STARTERS;
   await availabilityIs(league.t, benchMan, "out", HAMSTRING);
-  await availabilityIs(league.t, firstStarter.playerCode, "out", SUSPENDED);
+  await availabilityIs(league.t, firstStarter.playerCode, "out", SUSPENDED, "suspension");
   // Only the admin says doubtful (#1420), of a man the feed has nothing on.
   await setByHand(league, HULL_SCORER, "doubtful");
   const yours = (await homeAt(league, BEFORE_KICKOFF))!.yours!;
@@ -65,9 +65,9 @@ test("S12.8, S12.9: lists his squad's players out or doubtful, with the feed's r
   const byCode = <Man extends { playerCode: number }>(men: readonly Man[]) => men.toSorted((one, other) => one.playerCode - other.playerCode);
   expect(byCode(yours.squadNews)).toEqual(
     byCode([
-      { ...suspended, availabilityReason: SUSPENDED, noGame: false, oneBookingAway: null },
-      { ...doubtful, availabilityReason: null, noGame: false, oneBookingAway: null },
-      { playerCode: benchMan, name: await nameOf(league, benchMan), availability: "out", availabilityReason: HAMSTRING, noGame: false, oneBookingAway: null },
+      { ...suspended, availabilityReason: SUSPENDED, sidelineKind: "suspension", noGame: false, oneBookingAway: null },
+      { ...doubtful, availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null },
+      { playerCode: benchMan, name: await nameOf(league, benchMan), availability: "out", availabilityReason: HAMSTRING, sidelineKind: "injury", noGame: false, oneBookingAway: null },
     ]),
   );
   // The bench man is no starter; the back line stands before the midfield.
@@ -111,7 +111,7 @@ test("S12.16: leaves a flagged starter out of Your lineup from his match's kicko
 
   const yours = (await homeAt(league, LEAGUE_KICKOFF))!.yours!;
   expect(yours.lineup).toEqual({ set: true, flagged: [] });
-  expect(yours.squadNews).toContainEqual({ ...scorer, availability: "doubtful", availabilityReason: null, noGame: false, oneBookingAway: null });
+  expect(yours.squadNews).toContainEqual({ ...scorer, availability: "doubtful", availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null });
 });
 
 test("S12.61: lists a fit man whose club has no match in the gameweek still to play as no game, below the out and doubtful", async () => {

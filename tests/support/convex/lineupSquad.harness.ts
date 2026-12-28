@@ -4,7 +4,7 @@
 import { vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { Availability } from "../../../convex/shared/playerAvailability";
+import type { Availability, SidelineKind } from "../../../convex/shared/playerAvailability";
 import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import type { Lineup } from "../../../convex/lineup/lineup";
@@ -109,11 +109,12 @@ export const lineupsLeague = async ({ withoutLineup = false } = {}) => {
 };
 export type LineupsLeague = Awaited<ReturnType<typeof lineupsLeague>>;
 
-/** The player's availability as the feed sends it, with its reason where it gives one. */
-export const availabilityIs = (t: TestConvex, code: number, availability: Availability, availabilityReason = "") =>
+/** The player's availability as the feed sends it, with its reason where it gives one, and what
+ *  keeps him out where it says (S06.16). */
+export const availabilityIs = (t: TestConvex, code: number, availability: Availability, availabilityReason = "", sidelineKind?: SidelineKind) =>
   t.run(async (ctx) => {
     const player = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
-    await ctx.db.patch("players", player._id, { availability, availabilityReason });
+    await ctx.db.patch("players", player._id, { availability, availabilityReason, sidelineKind });
   });
 
 /** The team's squad history broken: a move onto it filed now, of a player who isn't in its squad, so

@@ -97,6 +97,21 @@ test("S18.11: a row says whether he can play and why not, the admin's setting ov
   expect(await squadRowOf(SAKA.code)).toMatchObject({ availability: "doubtful", availabilityReason: null });
 });
 
+test("S06.16, S05.59: a row says what keeps him out, the admin's pick over the feed's, injury for an out saved before he could pick", async () => {
+  await league.t.run(async (ctx) => {
+    const keeper = (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", ARSENAL_KEEPER.code)).unique())!;
+    await ctx.db.patch("players", keeper._id, { availability: "out", availabilityReason: "Red Card Suspension", sidelineKind: "suspension" });
+    await ctx.db.insert("availabilitySettings", { code: SAKA.code, availability: "out", sidelineKind: "suspension" });
+    await ctx.db.insert("availabilitySettings", { code: ARSENAL_KEEPER.code, availability: "out", sidelineKind: "injury" });
+    await ctx.db.insert("availabilitySettings", { code: RICE.code, availability: "out" });
+  });
+
+  // Saka is fit by the feed and the keeper banned by it: each reads the admin's pick.
+  expect(await squadRowOf(SAKA.code)).toMatchObject({ availability: "out", availabilityReason: null, sidelineKind: "suspension" });
+  expect(await squadRowOf(ARSENAL_KEEPER.code)).toMatchObject({ availability: "out", availabilityReason: null, sidelineKind: "injury" });
+  expect(await squadRowOf(RICE.code)).toMatchObject({ availability: "out", sidelineKind: "injury" });
+});
+
 test("the top scorers are the club's most season points, a player with none left out", async () => {
   const saka = await cardTotalOf(league, SAKA.code);
   expect((await clubSquadOf())!.topScorers).toEqual(

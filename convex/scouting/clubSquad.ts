@@ -117,7 +117,7 @@ export const ofClub = query({
         lastGameweeks: pointsIn.map((of) => of(player.code, pricedAt, line)),
         starts: totals[STARTS_STAT] ?? 0,
         minutes: totals[MINUTES_STAT] ?? 0,
-        ...(flags.get(player.code) ?? chipFlagFrom({ availability: UNFLAGGED, availabilityReason: null }, clubCode, chipReads.clubsPlaying, null)),
+        ...(flags.get(player.code) ?? chipFlagFrom({ availability: UNFLAGGED, availabilityReason: null, sidelineKind: null }, clubCode, chipReads.clubsPlaying, null)),
       };
     };
     const appearancesOf = new Map(players.map((player) => [player.code, player.totals?.season === season ? (player.totals.stats.appearances ?? 0) : 0]));

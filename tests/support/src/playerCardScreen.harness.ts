@@ -93,6 +93,7 @@ export const SAKA: PlayerCard = {
   ownerTeamId: SAKA_POTATOES,
   availability: "out",
   availabilityReason: "Hamstring Injury - Expected back 22 Nov",
+  sidelineKind: "injury",
   noGame: false,
   oneBookingAway: null,
   matches: [NOT_ARRIVED, PRICED],
@@ -105,7 +106,7 @@ export const SAKA: PlayerCard = {
 };
 /** Saka priced at one position, so with no switch. */
 export const AT_ONE: PlayerCard = { ...SAKA, pricedAt: ["W"] };
-export const RICE: PlayerCard = { ...SAKA, code: 1002, name: "Rice", fullName: "Declan Rice", ownerTeamName: null, ownerTeamId: null, availability: "available", availabilityReason: null, matches: [], nextFixtures: [] };
+export const RICE: PlayerCard = { ...SAKA, code: 1002, name: "Rice", fullName: "Declan Rice", ownerTeamName: null, ownerTeamId: null, availability: "available", availabilityReason: null, sidelineKind: null, matches: [], nextFixtures: [] };
 export const HELD: PlayerCardData = { cards: [SAKA, RICE] };
 
 /** His card, opened on the match `match` names, as a league home name opens it (S12.37); on his

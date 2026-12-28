@@ -2,7 +2,7 @@
 // neighbours hold the rest by job: when things happen (when/words.ts), a match and its points
 // (match/words.ts), and the controls' buttons, glyphs and heads (controls/words.ts).
 
-import type { Availability } from "../../convex/shared/playerAvailability";
+import type { Availability, SidelineKind } from "../../convex/shared/playerAvailability";
 import type { FlaggedStarter } from "../../convex/home/yourGameweek";
 import { DRAFT_LIST_MOST } from "../../convex/draft/draftLimits";
 import { AREA_PLAYER_WORDS, AREA_WORDS } from "../../convex/lineup/pitchWords";
@@ -309,6 +309,9 @@ export const AVAILABILITY_WORDS: Record<Availability, string> = { out: "Out", do
 export type HisFlag = {
   availability: Availability | null;
   availabilityReason: string | null;
+  /** What keeps him out, injury or suspension (S06.16), null unless he is out; absent where a read
+   *  doesn't send it, which shows the cross. */
+  sidelineKind?: SidelineKind | null;
   /** His club has no match in the gameweek still to play, and he can play (S05.57); absent where a
    *  read sends only men out or doubtful. */
   noGame?: boolean;

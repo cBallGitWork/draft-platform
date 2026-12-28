@@ -7,7 +7,7 @@ import { bookingsWords, chipWords, doubtKindWords, flagWords, noGameWords, type 
 import { StatusChip } from "../../../src/ui/StatusChip";
 
 const SIZE = "size-3";
-const out = (availabilityReason: string | null): HisFlag => ({ availability: "out", availabilityReason });
+const out = (availabilityReason: string | null, sidelineKind: HisFlag["sidelineKind"] = "injury"): HisFlag => ({ availability: "out", availabilityReason, sidelineKind });
 const doubtful = (availabilityReason: string | null): HisFlag => ({ availability: "doubtful", availabilityReason });
 const NO_GAME: HisFlag = { availability: "available", availabilityReason: null, noGame: true };
 
@@ -31,12 +31,17 @@ describe("a man's status chip", () => {
     expect(shapesOf(chipFor(out(reason)))).toEqual([CROSS]);
   });
 
-  it("is the red cross for a man the admin has out, with no reason sent", () => {
+  it("S06.16: is the red cross for a man the admin has out injured, though the feed's reason names a ban", () => {
     expect(shapesOf(chipFor(out(null)))).toEqual([CROSS]);
+    expect(shapesOf(chipFor(out("Red Card Suspension")))).toEqual([CROSS]);
   });
 
-  it.each(["Red Card Suspension", "Suspended", "Red Card Suspension - Expected back 22 Nov"])("S05.59: is a red card for a man out with %s", (reason) => {
-    expect(shapesOf(chipFor(out(reason)))).toEqual([RED_CARD]);
+  it("S06.16: is the red cross for an out that says nothing of what keeps him out", () => {
+    expect(shapesOf(chipFor({ availability: "out", availabilityReason: "Suspended" }))).toEqual([CROSS]);
+  });
+
+  it.each([null, "Red Card Suspension", "Hamstring Injury"])("S05.59, S06.16: is a red card for a man out suspended, with the reason %s", (reason) => {
+    expect(shapesOf(chipFor(out(reason, "suspension")))).toEqual([RED_CARD]);
   });
 
   it("S05.59: is an orange knock for a doubt, whatever the reason, with its word for where there is room", () => {

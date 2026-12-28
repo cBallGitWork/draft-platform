@@ -109,7 +109,7 @@ export const flagged = query({
     const oneAway = await Promise.all(
       inReach.map(async (player) => ({
         playerCode: player.code,
-        ...chipFlagFrom({ availability: UNFLAGGED, availabilityReason: null }, player.clubCode, clubsPlaying, oneBookingAwayOf(await bookingLinesOf(player))),
+        ...chipFlagFrom({ availability: UNFLAGGED, availabilityReason: null, sidelineKind: null }, player.clubCode, clubsPlaying, oneBookingAwayOf(await bookingLinesOf(player))),
       })),
     );
     return [...withChips, ...oneAway].filter((flag) => flag.availability !== UNFLAGGED || flag.noGame || flag.oneBookingAway !== null);

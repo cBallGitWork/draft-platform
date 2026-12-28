@@ -64,7 +64,7 @@ test("S06.16: the admin's pick gives his mark whatever the feed says, and the fe
   expect(await markIn(t, SESSEGNON)).toEqual({ mark: "injured", reason: null });
   expect(await markIn(t, HAALAND)).toEqual({ mark: "suspended", reason: null });
   expect(await markIn(t, SAKA)).toEqual({ mark: "injured", reason: null });
-  expect(await t.run(async (ctx) => flagOf(ctx, await heldPlayerByCode(ctx, SALIBA, "no Saliba")))).toEqual({ availability: "out", availabilityReason: null });
+  expect(await t.run(async (ctx) => flagOf(ctx, await heldPlayerByCode(ctx, SALIBA, "no Saliba")))).toEqual({ availability: "out", availabilityReason: null, sidelineKind: "suspension" });
 
   await admin.mutation(api.availability.availability.set, { code: SESSEGNON, availability: "out", sidelineKind: "suspension" });
   expect(await markIn(t, SESSEGNON)).toEqual({ mark: "suspended", reason: "Suspended - Expected back 7 Nov" });
