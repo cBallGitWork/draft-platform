@@ -21,7 +21,7 @@ import { samePick } from "../draft/snakeOrder";
 import { checkPicks, checkPicksFree, type TradePicks } from "./tradePicks";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
 import { offerCloses, tradeDeadlineInForce, tradesShut } from "./tradeShut";
-import { shutWords } from "./tradeShutWords";
+import { shutTo, shutWords } from "./tradeShutWords";
 
 // A trade's offer (spec/08 Trades; #383): a manager offers another any mix of players on either
 // side, in any numbers, with a one-line note. The other manager accepts, rejects or counters with
@@ -69,10 +69,11 @@ function keptNote(note: string | null): string | undefined {
   return trimmed === "" ? undefined : trimmed;
 }
 
-/** Refuses a trade while trades are shut, or between teams that can't trade. */
-async function checkOpen(ctx: QueryCtx, league: Doc<"leagues">, teams: readonly Doc<"teams">[], deadlines: LeagueDeadlines, now: number) {
+/** Refuses a trade while trades are shut to it, one of `picks` or of players, or between teams that
+ *  can't trade. */
+async function checkOpen(ctx: QueryCtx, league: Doc<"leagues">, teams: readonly Doc<"teams">[], picks: TradePicks | undefined, deadlines: LeagueDeadlines, now: number) {
   const shut = await tradesShut(ctx, league, deadlines, now);
-  if (shut !== null) refuse(offerRefusals[shut]);
+  if (shutTo(shut, picks !== undefined)) refuse(offerRefusals[shut]);
   for (const team of teams) if (onAutoTeam(team)) refuse(offerRefusals.autoTeam(team.name));
 }
 
@@ -127,7 +128,7 @@ async function makeOffer(
   if (from._id === to._id) refuse(offerRefusals.sameTeam);
   const now = Date.now();
   const deadlines = await leagueDeadlines(ctx, league._id);
-  await checkOpen(ctx, league, [from, to], deadlines, now);
+  await checkOpen(ctx, league, [from, to], picks, deadlines, now);
   await checkSides(ctx, league._id, from, to, { gives, gets, picks });
   // An offer a deadline has passed is closed, though the cron may not have cleared it yet.
   const standing = (await leagueOffers(ctx, league._id)).filter((offer) => offer.review !== undefined || !deadlinePassed(offer, deadlines, now));
@@ -199,7 +200,7 @@ export const accept = mutation({
   handler: async (ctx, { leagueId, offerId }) => {
     const { email, league, team, offer, deadlines } = await offerToMe(ctx, leagueId, offerId);
     const from = await teamIn(ctx, leagueId, offer.fromTeamId);
-    await checkOpen(ctx, league, [from, team], deadlines, Date.now());
+    await checkOpen(ctx, league, [from, team], offer.picks, deadlines, Date.now());
     await checkSides(ctx, leagueId, from, team, offer);
     await checkPicksFree(ctx, offer);
     const held = await heldInReview(ctx, leagueId);

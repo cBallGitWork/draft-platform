@@ -258,4 +258,19 @@ describe("when trades are shut", () => {
     expect(screen.queryByRole("link", { name: counterWords })).toBeNull();
     expect(screen.getByRole("button", { name: rejectWords })).toBeTruthy();
   });
+
+  it("S08.7: before the draft, says so, and offers no Accept for players but Accept for a pick swap", async () => {
+    const pickSwap = screenOffer({
+      gives: [],
+      gets: [],
+      picks: { gives: "Team 2's round 2 pick", gets: "Team 1's round 3 pick" },
+      pickTerms: { gives: { round: 2, teamId: THEIR_TEAM }, gets: { round: 3, teamId: MY_TEAM } },
+    });
+    openOffers({ view: { ...quietTrades, shut: "beforeDraft", offers: [screenOffer()] } });
+    expect(await screen.findByText(shutWords.beforeDraft)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: acceptWords })).toBeNull();
+
+    openOffers({ view: { ...quietTrades, shut: "beforeDraft", offers: [pickSwap] } });
+    expect(await screen.findByRole("button", { name: acceptWords })).toBeTruthy();
+  });
 });

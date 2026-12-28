@@ -27,6 +27,7 @@ import {
   type Start,
 } from "./offerStart";
 import { pickNamed, useOfferTicks } from "./offerTicks";
+import { shutTo } from "../../convex/trades/tradeShutWords";
 import { PicksTable } from "./PicksTable";
 import type { ScreenTeam, TradeChanges, TradesSeam, TradesView } from "./seam";
 import { SquadTable } from "./SquadTable";
@@ -176,7 +177,8 @@ function NewOffer({
   const picked = (team: ScreenTeam | null, codes: readonly number[]) =>
     (team?.players ?? []).filter((player) => codes.includes(player.code));
   const { gives, gets, ready: ticked } = ticks;
-  const canSend = ticked && partner !== null && view.shut === null && !mine.onAutoTeam;
+  const canSend =
+    ticked && partner !== null && !shutTo(view.shut, ticks.terms.picks !== undefined) && !mine.onAutoTeam;
   return (
     <PageSection title={TRADES_TITLE} className={PAGE_STACK}>
       {view.shut !== null && <Notice>{shutWords[view.shut]}</Notice>}

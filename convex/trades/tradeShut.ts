@@ -1,6 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { draftIsLive } from "../draft/draftRow";
+import { draftOf, isLive, isOver } from "../draft/draftRow";
 import { latestBegun, nextDeadline, type LeagueDeadlines } from "../gameweeks/deadline";
 import { gameweekUnderWay } from "../gameweeks/gameweekEnd";
 import { tradeRulesOf } from "../rules/firstRules";
@@ -9,7 +9,8 @@ import { rulesSinceBegun } from "../rules/rulesHistory";
 import type { TradesShut } from "./tradeShutWords";
 
 // When no trade is offered or accepted (spec/08 Trades; #383): while the league's draft is live,
-// when only its picks change squads (S08.7, Craig, 11 Nov 2026, #1482); once its trade deadline,
+// when only its picks change squads (S08.7, Craig, 11 Nov 2026, #1482); before it starts, any with
+// a player in it, a pick trade the only trade then (S08.7, Craig, 28 Dec 2026; spec/04); once its trade deadline,
 // a league setting off by default, has passed, which is when that gameweek's last match is over
 // (Craig, 6 Nov 2026). A gameweek the league skips shuts nothing (S13.16). And no offer goes to or from a team on
 // the auto team (spec/09). The deadline is the one in force in the gameweek begun, never a change
@@ -25,7 +26,9 @@ export async function tradesShut(ctx: QueryCtx, league: Doc<"leagues">, deadline
 /** Why the league's trades are shut while `begun` is the latest gameweek begun (null before any),
  *  with `tradeDeadline` the trade deadline then in force. */
 export async function tradesShutOnceBegun(ctx: QueryCtx, league: Doc<"leagues">, begun: number | null, tradeDeadline: number | null): Promise<TradesShut> {
-  if (await draftIsLive(ctx, league._id)) return "draftLive";
+  const draft = await draftOf(ctx, league._id);
+  if (await isLive(ctx, draft)) return "draftLive";
+  if (!(await isOver(ctx, draft))) return "beforeDraft";
   if (begun === null) return null;
   if (tradeDeadline !== null && begun >= tradeDeadline) {
     if (begun > tradeDeadline || !(await gameweekUnderWay(ctx, begun))) return "tradeDeadline";

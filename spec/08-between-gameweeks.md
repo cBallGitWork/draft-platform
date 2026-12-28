@@ -172,9 +172,10 @@ From `/grill trades` (25 Oct 2026).
   over, when trades stop (Craig, 6 Nov 2026, #383). That time isn't known ahead, so the screen and
   the offer's letter say it in words, such as "After GW20's last match" (Craig, 11 Nov 2026,
   #1492). `S08.9`
-- No player trades until the draft is over: while it is live, mid-season drafts included, no offer
-  is made or accepted, as free agency and the commissioner's moves wait for it (Craig, 11 Nov
-  2026, #1482). `S08.7`
+- No player trades until the draft is over: before it starts and while it is live, mid-season
+  drafts included, no offer with a player in it is made or accepted, as free agency and the
+  commissioner's moves wait for it (Craig, 11 Nov 2026, #1482); a trade of picks only is open
+  before it starts (`spec/04`; Craig, 28 Dec 2026: "Yes, file them"). `S08.7`
 - Trades come after the mini beta, by August, with the veto and the league vote (`spec/15`;
   the vote, Craig, 31 Oct 2026). Replaced: trades are in the beta (Craig, 2 Nov 2026; docs/PLAN.md,
   The beta), and are built (#383). `S08.17 withdrawn`
