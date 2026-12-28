@@ -49,7 +49,7 @@ export function letterLinkTarget(
   const words = letterLinkWords[link.to];
   switch (link.to) {
     case "report":
-      return { target: reportLink(link.playerCode), words };
+      return { target: reportLink(link.writtenAt), words };
     case "recap":
       return { target: recapLink(link.gameweek), words };
     case "matchup":

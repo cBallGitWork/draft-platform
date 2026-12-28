@@ -110,7 +110,7 @@ describe("the Scouts panel", () => {
   });
 
   it("S16.10: a report letter's link opens Scouting on that report (#4137)", async () => {
-    openApp(`${SCOUTING_PATH}?report=${SAKA}`, manager, { scouting: { scouts: { mine: MINE } } });
+    openApp(`${SCOUTING_PATH}?report=${SAKA_REPORT.writtenAt}`, manager, { scouting: { scouts: { mine: MINE } } });
     const report = await screen.findByRole("region", { name: reportTitle("Saka") });
     expect(report.textContent).toContain(SAKA_REPORT.text);
   });

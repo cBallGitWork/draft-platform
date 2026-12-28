@@ -60,8 +60,8 @@ describe("letterLinkTarget", () => {
     });
   });
 
-  it("S16.10: opens a scout's report on Scouting, open on that player's report (#4137)", () => {
-    expect(letterLinkTarget({ to: "report", playerCode: 7 }, inNone)).toEqual({ target: { to: SCOUTING_PATH, search: { report: 7 } }, words: letterLinkWords.report });
+  it("S16.10: opens a scout's report on Scouting, by when it was written (#4137)", () => {
+    expect(letterLinkTarget({ to: "report", writtenAt: 7 }, inNone)).toEqual({ target: { to: SCOUTING_PATH, search: { report: 7 } }, words: letterLinkWords.report });
   });
 
   it("S16.5: opens a result at the team's matchup in that gameweek", () => {

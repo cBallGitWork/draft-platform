@@ -138,10 +138,15 @@ export const comeBack = internalMutation({
     const scout = await ctx.db.get("scouts", scoutId);
     if (scout === null || scout.state !== "out") return null;
     const playerName = await scoutedName(ctx, scout);
-    if (text === null) await ctx.db.patch("scouts", scoutId, { state: "playerLeft" });
-    else await ctx.db.patch("scouts", scoutId, { state: "reported", report: { text, writtenAt: Date.now() } });
-    if (text === null) await tellManager(ctx, scout, playerLeftLetter(playerName));
-    else await tellManager(ctx, scout, reportInLetter(playerName), { to: "report", playerCode: scout.playerCode });
+    if (text === null) {
+      await ctx.db.patch("scouts", scoutId, { state: "playerLeft" });
+      await tellManager(ctx, scout, playerLeftLetter(playerName));
+      return null;
+    }
+    const writtenAt = Date.now();
+    await ctx.db.patch("scouts", scoutId, { state: "reported", report: { text, writtenAt } });
+    // The letter names the report by when it was written, which no other of the team's has.
+    await tellManager(ctx, scout, reportInLetter(playerName), { to: "report", writtenAt });
     return null;
   },
 });

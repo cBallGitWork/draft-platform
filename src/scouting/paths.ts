@@ -6,11 +6,11 @@ import { SCOUTING_PATH } from "../frame/menu";
 import { textOf, wholeNumber } from "../shared/search";
 
 /** The address's search: the manager's own man being replaced, and the position the list opens on;
- *  or the player whose scout's report opens, from its letter (#4137). */
+ *  or the scout's report that opens, by when it was written, from its letter (#4137). */
 export type ReplacingSearch = { replacing?: number; position?: LeaguePosition; report?: number };
 
-/** A link's `to` and `search` for Scouting open on the team's scout's report on a player. */
-export const reportLink = (playerCode: number) => ({ to: SCOUTING_PATH, search: { report: playerCode } satisfies ReplacingSearch });
+/** A link's `to` and `search` for Scouting open on the team's scout's report written at `writtenAt`. */
+export const reportLink = (writtenAt: number) => ({ to: SCOUTING_PATH, search: { report: writtenAt } satisfies ReplacingSearch });
 
 /** A link's `to` and `search` for Scouting open on `position`, with the player who goes named. */
 export const replaceLink = (playerCode: number, position: LeaguePosition | undefined) => ({

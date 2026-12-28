@@ -73,7 +73,7 @@ export function ScoutingPage({ league, seam, replacing = {} }: { league: LeagueS
   const [linkedReport, linkedReportOpened] = useState(replacing.report);
   if (linkedReport !== undefined && mine !== undefined) {
     linkedReportOpened(undefined);
-    setReading(mine?.reports.find(({ playerCode }) => playerCode === linkedReport) ?? null);
+    setReading(mine?.reports.find(({ writtenAt }) => writtenAt === linkedReport) ?? null);
   }
   const readFromLeaders = (report: TeamReport) => {
     setReading(report);

@@ -22,13 +22,13 @@ export const SETTINGS_LETTER_TABS = ["fixtures", "squad", "draft", "waivers", "t
 export type SettingsLetterTab = (typeof SETTINGS_LETTER_TABS)[number];
 
 /** Where a letter's one link goes (S16.2; approved/mail, The one link): the trade offer it is
- *  about, opened on Trades; a screen; the team's scout's report on a player, opened on Scouting; a gameweek's recap; a team's matchup in a gameweek; or a
+ *  about, opened on Trades; a screen; a scout's report, by when it was written, opened on Scouting; a gameweek's recap; a team's matchup in a gameweek; or a
  *  league's settings, which only whoever runs the league opens (S16.10: a rule change links to
  *  League rules), on the tab `tab` names, else its first. */
 export const letterLink = v.union(
   v.object({ offer: v.id("tradeOffers") }),
   v.object({ to: v.union(...LETTER_PLACES.map((place) => v.literal(place))) }),
-  v.object({ to: v.literal("report"), playerCode: v.number() }),
+  v.object({ to: v.literal("report"), writtenAt: v.number() }),
   v.object({ to: v.literal("recap"), gameweek: v.number() }),
   v.object({ to: v.literal("matchup"), teamId: v.id("teams"), gameweek: v.number() }),
   v.object({ to: v.literal("settings"), leagueId: v.id("leagues"), tab: v.optional(v.union(...SETTINGS_LETTER_TABS.map((tab) => v.literal(tab)))) }),

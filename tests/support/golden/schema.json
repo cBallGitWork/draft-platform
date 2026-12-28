@@ -9122,8 +9122,30 @@
                           {
                             "type": "literal",
                             "value": "leagues"
+                          },
+                          {
+                            "type": "literal",
+                            "value": "news"
                           }
                         ]
+                      },
+                      "optional": false
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "value": {
+                    "to": {
+                      "fieldType": {
+                        "type": "literal",
+                        "value": "report"
+                      },
+                      "optional": false
+                    },
+                    "writtenAt": {
+                      "fieldType": {
+                        "type": "number"
                       },
                       "optional": false
                     }
