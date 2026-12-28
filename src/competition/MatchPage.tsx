@@ -16,7 +16,7 @@ import { ClubPlateWords, isUnused, MatchPlayerStats, PointsCell, StatViewSwitch,
 import { anyPlaced, MatchPitch, offPitch } from "./MatchPitch";
 import { MatchManPanel } from "./MatchManPanel";
 import { TeamStats } from "./MatchTeamStats";
-import { PageTabs } from "./PageTabs";
+import { CompetitionTabs } from "./CompetitionTabs";
 import { TALL_PLATE } from "./tallPlate";
 import { AbandonedMark } from "./AbandonedMark";
 import { Scoreboard } from "./Scoreboard";
@@ -97,12 +97,12 @@ function HeldMatch({ match, picking, mark }: { match: MatchPageData; picking: Pi
       <BackRow gameweek={gameweek} />
       <Scoreboard match={match}>{mark}</Scoreboard>
       {/* Overview | Player stats | Highlights under the scoreboard (S10.8, S10.11); Highlights greyed until it is built. */}
-      <PageTabs label={matchTabsLabel} tabs={MATCH_TABS} words={matchTabWords} chosen={tab} choose={choose} greyed={{ highlights: highlightsNotHeldLabel }}>
+      <CompetitionTabs label={matchTabsLabel} tabs={MATCH_TABS} words={matchTabWords} chosen={tab} choose={choose} greyed={{ highlights: highlightsNotHeldLabel }}>
         {tab === "playerStats" && <StatViewSwitch view={view} choose={chooseView} />}
         {tab === "overview" && pitchHeld && (
           <ViewSwitch label={lineupViewLabel} name="match-lineup-view" views={LINEUP_VIEWS} words={lineupViewWords} view={lineupView} choose={chooseLineupView} />
         )}
-      </PageTabs>
+      </CompetitionTabs>
       {pointsProblem !== null && <Notice>{pointsProblemWords(pointsProblem)}</Notice>}
       {tab === "playerStats" ? <MatchPlayerStats match={match} aside={prov} view={view} /> : <Overview match={match} prov={prov} view={pitchHeld ? lineupView : "list"} picking={picking} />}
     </>

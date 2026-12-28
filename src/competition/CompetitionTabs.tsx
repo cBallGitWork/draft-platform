@@ -6,7 +6,7 @@ const TAB = "text-soft hover:text-fact disabled:text-muted aria-pressed:text-fac
  *  them: butted on a panel's ground, or `onPlate` on the title plate's, the chosen one with the cyan
  *  underline. `greyed` holds, by its tab, what a tab not built yet will show, on its hover.
  *  `children` sits at the row's right end. */
-export function PageTabs<Tab extends string>({
+export function CompetitionTabs<Tab extends string>({
   label,
   tabs,
   words,
