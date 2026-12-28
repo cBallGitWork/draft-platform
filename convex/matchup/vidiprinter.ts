@@ -22,8 +22,9 @@ import { FEED_TYPE, isKickOff, withFullTimePoints, withKickOffMen } from "../foo
 import type { InMatch } from "../gameweekScorer/teamGameweek";
 import type { Instruction } from "../lineup/instructions";
 import type { Cell } from "../lineup/pitch";
-import { pricedCell, roleTotal, scoreMatch, type TeamScoring } from "../scoring/scoring";
+import { pricedCell, scoreMatch, type TeamScoring } from "../scoring/scoring";
 import { instructionLines, instructionStep } from "./instructionLines";
+import { inPricingOrder, roleStep, runningRecords } from "./runningRecord";
 import type { ScoringSet } from "../scoring/scoringSet";
 import { inTenths, type MatchStats } from "../scoring/values";
 import { categoryName, countedName } from "../scoring/categories";
@@ -250,15 +251,17 @@ function fullTimePoints(fixtureCode: number, players: ReadonlyMap<PlayerCode, Vi
  *  steps were) is not shown twice. */
 function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode, VidiprinterPlayer>, set: ScoringSet) {
   const lastShown = new Map<string, StoredStep>();
-  return match.steps.flatMap((step, index) => {
+  const running = runningRecords(match.steps, set);
+  return inPricingOrder(match.steps).flatMap(({ step, index }) => {
     const player = players.get(step.playerCode);
     const key = tallyKey(step.playerCode, step.stat);
     const last = lastShown.get(key);
     if (player === undefined || (last !== undefined && last.from === step.from && last.to === step.to)) return [];
-    const points = inTenths(stepPoints(step, set, pricedCell(pricedAt(player)), player.team?.scoring) + roleStep(step, match.fixtureCode, player, set));
+    const moved = running.step(step, player.inMatch.get(match.fixtureCode)?.stats ?? null);
+    const points = inTenths(stepPoints(step, set, pricedCell(pricedAt(player)), player.team?.scoring) + roleStep(moved, player.role, set));
     const when = step.minute === null ? "" : `~${step.minute}' `;
     const lineKey = `${match.fixtureCode}:step:${index}`;
-    const instructed = instructionStep(step, { key: lineKey, when, fixtureCode: match.fixtureCode, playerCode: step.playerCode }, player, set);
+    const instructed = moved === null ? [] : instructionStep(moved, { key: lineKey, when, fixtureCode: match.fixtureCode, playerCode: step.playerCode }, player, set);
     if (points === 0 && instructed.length === 0) return [];
     lastShown.set(key, step);
     const text = `${when}${player.name}: ${step.to} ${statWords(step.stat, step.to, set)}`;
@@ -272,15 +275,6 @@ function thresholdLines(match: VidiprinterMatch, players: ReadonlyMap<PlayerCode
     // moved just above it, as a goal's or a card's are.
     return [...instructed, ...(points === 0 ? [] : [line])].map((each) => ({ line: each, minute: step.minute }));
   });
-}
-
-/** What a step moves his role's points by (spec/05 Roles: whole points by bars): his role's points
- *  with the step's stat at its after, less at its before, the rest of his record as it stands, as
- *  a goal's line is priced. Nothing while his record isn't whole. */
-function roleStep(step: StoredStep, fixtureCode: number, player: VidiprinterPlayer, set: ScoringSet): number {
-  const stats = player.inMatch.get(fixtureCode)?.stats ?? null;
-  if (stats === null) return 0;
-  return roleTotal({ ...stats, [step.stat]: step.to }, set, player.role) - roleTotal({ ...stats, [step.stat]: step.from }, set, player.role);
 }
 
 /** "+4" for a line naming one man; "Saka +4, Ødegaard +3" for one naming more. */

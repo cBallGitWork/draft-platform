@@ -103,6 +103,31 @@ test("spec/10:94 a line naming a man on a lineup's bench shows his points in his
   expect(slotOf(team, benchMan).counts).toBe(false);
 });
 
+// spec/05, Team instructions: they score every starter and every bench man who comes on, so a bench
+// man not on is priced without them in the commentary, as his greyed slot is (S10.3).
+test("S10.3 a booked bench man who hasn't come on shows no team instruction line, and one who came on does, on the matchup and the match page", async () => {
+  const league = await matchLeague();
+  // Ann picked none, so her lineup plays its formation's default pair, this one among them.
+  const bookingCostsTwo = { instruction: "playOutFromTheBack", lines: [{ stats: [{ stat: "yellow_cards", weight: 1 }], every: 1, points: -2 }] };
+  await league.t.run((ctx) => holdSiteScoring(ctx, { scoring: { ...FIRST_SCORING, instructions: [bookingCostsTwo] }, kind: "fix" }));
+  await fullTimeRecords(league);
+  // Phillips didn't play, so Hull's keeper came on for him; Belloumi stays on the bench.
+  const benchMan = HULL_BENCH.find((code) => code !== HULL_KEEPER)!;
+  await holdLines(league, [storedLine(2, "80' YELLOW Keeper", 80, "yellow card", [HULL_KEEPER]), storedLine(1, "70' YELLOW Bench", 70, "yellow card", [benchMan])]); // one-home-ok: the feed's event type, not words on screen
+  const screens = [(await annsScoredGame(league, GAMEWEEK)).commentary, (await matchAs(league, ANN))!.commentary].map((commentary) => {
+    if (commentary.kind !== "read") throw new Error(`the commentary wasn't read: ${commentary.reason}`);
+    return commentary.lines.map(({ text, points }) => [text, points]);
+  });
+  const lines = [
+    [`80' ${await nameOf(league, HULL_KEEPER)}: Play out from the back`, "−2"],
+    ["80' YELLOW Keeper", "−1"],
+    ["70' YELLOW Bench", "−1"],
+  ];
+  expect(screens).toEqual([lines, lines]);
+  const { team } = await annsScoredGame(league, GAMEWEEK);
+  expect([slotOf(team, benchMan).counts, slotOf(team, HULL_KEEPER).counts]).toEqual([false, true]);
+});
+
 /** Hull's scorer's goal, as the live tick stores its line. */
 const SCORERS_GOAL = "64' GOAL Scorer";
 
