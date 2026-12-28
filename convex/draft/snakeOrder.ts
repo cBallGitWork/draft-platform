@@ -35,7 +35,7 @@ export function pickOnTheClock<Team>(
   teams: readonly Team[],
   rounds: number,
   picksMade: number,
-  traded: readonly TradedPick<Team>[] = [],
+  traded: readonly TradedPick<Team>[],
 ): { pick: number; round: number; team: Team; via: Team | null } | null {
   const picks = snakeOrder(teams, rounds);
   if (picksMade < 0 || picksMade >= picks.length) return null;

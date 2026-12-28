@@ -38,16 +38,16 @@ describe("the snake order", () => {
 
 describe("the pick on the clock (#1089)", () => {
   test("is the first team's first pick before any is made", () => {
-    expect(pickOnTheClock(["A", "B", "C"], 2, 0)).toEqual({ pick: 1, round: 1, team: "A", via: null });
+    expect(pickOnTheClock(["A", "B", "C"], 2, 0, [])).toEqual({ pick: 1, round: 1, team: "A", via: null });
   });
 
   test("turns at the end of a round: the last team picks again, in round 2", () => {
-    expect(pickOnTheClock(["A", "B", "C"], 2, 3)).toEqual({ pick: 4, round: 2, team: "C", via: null });
-    expect(pickOnTheClock(["A", "B", "C"], 2, 5)).toEqual({ pick: 6, round: 2, team: "A", via: null });
+    expect(pickOnTheClock(["A", "B", "C"], 2, 3, [])).toEqual({ pick: 4, round: 2, team: "C", via: null });
+    expect(pickOnTheClock(["A", "B", "C"], 2, 5, [])).toEqual({ pick: 6, round: 2, team: "A", via: null });
   });
 
   test("is none once every pick is made", () => {
-    expect(pickOnTheClock(["A", "B", "C"], 2, 6)).toBeNull();
+    expect(pickOnTheClock(["A", "B", "C"], 2, 6, [])).toBeNull();
   });
 });
 
