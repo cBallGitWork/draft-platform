@@ -138,8 +138,13 @@ export function scoredRecord(record: MatchStats, set: ScoringSet): MatchStats {
 /** What `role` gives a man with this record under `set`, own stats worked out: 0 for no role, or
  *  one the set doesn't score. What a threshold line adds for his role (vidiprinter.ts). */
 export function roleTotal(record: MatchStats, set: ScoringSet, role: string | undefined): number {
+  return scoredRoleTotal(scoredRecord(record, set), set, role);
+}
+
+/** `roleTotal` of a record already `scoredRecord`'s, its own stats kept (vidiprinter.ts's steps). */
+export function scoredRoleTotal(scored: MatchStats, set: ScoringSet, role: string | undefined): number {
   if (role === undefined) return 0;
-  return rolePoints(scoredRecord(record, set), set, role)?.points ?? 0;
+  return rolePoints(scored, set, role)?.points ?? 0;
 }
 
 /** What team instruction `key` gives a man with this record at a slot standing for `position`
