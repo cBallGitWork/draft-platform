@@ -18,11 +18,14 @@ import { leagueTableOf } from "../../../src/table/drawnTable";
 import { tableTabLink } from "../../../src/table/paths";
 import {
   changedWords,
+  classicScoringColumns,
+  classicSetWords,
   loadingWords,
   minutesNeededWords,
   noVersionsWords,
   patchNotesLinkWords,
   SCORING_TAB_TITLE,
+  scoresByLineWords,
   scoresByPositionWords,
   scoringColumns,
   scoringRowWords,
@@ -130,6 +133,22 @@ describe("S12.19 the Scoring tab", () => {
     // Its stored name stays off a manager's screen (Craig, 18 Nov 2026).
     expect(screen.queryByText(new RegExp(FIX.name))).toBeNull();
     expect(region(THIS_SET_TITLE).getByRole("link", { name: patchNotesLinkWords }).getAttribute("href")).toBe(PATCH_NOTES_PATH);
+  });
+
+  it("S22.13 S22.19 in a classic league lists classic's own set by its five positions, defcon too, and names no site version", async () => {
+    const classic = { ...leagueTableOf(["Ann's", "Bob's"]), classic: true as const };
+    openApp(SCORING_ADDRESS, manager, { table: { leagueTable: classic }, scoring: { view: { ...ADMINS_VIEW, versions: setVersions } }, patches: { notes: notesOf([CHANGE]) } });
+    const table = within(await screen.findByRole("region", { name: SCORING_TAB_TITLE })).getByRole("table");
+    expectColumnHeads(table, Object.values(classicScoringColumns));
+    const cellsOf = (name: string) => within(within(table).getByRole("button", { name }).closest("tr")!).getAllByRole("cell").map((cell) => cell.textContent);
+    // GK, DEF, CM, AM, FWD.
+    expect(cellsOf("Goals")).toEqual(["5", "5", "5", "5", "4"]);
+    expect(cellsOf(scoringRowWords("Defender stat", { kind: "every", every: 4 }))[1]).toBe("1");
+    expect(cellsOf(scoringRowWords("Saves", { kind: "every", every: 2 }))[0]).toBe("1");
+    expect(region("Goals").getByText(scoresByLineWords)).toBeTruthy();
+    expect(region(THIS_SET_TITLE).getByText(classicSetWords)).toBeTruthy();
+    expect(region(THIS_SET_TITLE).queryByText(changedWords(CHANGE, 0))).toBeNull();
+    expect(region(THIS_SET_TITLE).queryAllByRole("term")).toEqual([]);
   });
 
   it("says there have been no changes before the first", async () => {

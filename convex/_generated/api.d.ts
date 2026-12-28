@@ -376,6 +376,7 @@ import type * as scoring_patchKickoffs from "../scoring/patchKickoffs.js";
 import type * as scoring_patchNotes from "../scoring/patchNotes.js";
 import type * as scoring_priced from "../scoring/priced.js";
 import type * as scoring_ruleChecks from "../scoring/ruleChecks.js";
+import type * as scoring_scoredUnder from "../scoring/scoredUnder.js";
 import type * as scoring_scoring from "../scoring/scoring.js";
 import type * as scoring_scoringSet from "../scoring/scoringSet.js";
 import type * as scoring_scoringSetShape from "../scoring/scoringSetShape.js";
@@ -955,6 +956,7 @@ declare const fullApi: ApiFromModules<{
   "scoring/patchNotes": typeof scoring_patchNotes;
   "scoring/priced": typeof scoring_priced;
   "scoring/ruleChecks": typeof scoring_ruleChecks;
+  "scoring/scoredUnder": typeof scoring_scoredUnder;
   "scoring/scoring": typeof scoring_scoring;
   "scoring/scoringSet": typeof scoring_scoringSet;
   "scoring/scoringSetShape": typeof scoring_scoringSetShape;

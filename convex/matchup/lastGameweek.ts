@@ -4,6 +4,8 @@ import { scoreOf } from "../football/matches/matchScores";
 import { begunGameweeks, tableGameweek } from "../gameweekScorer/gameweekScores";
 import { leagueReads } from "../gameweekScorer/teamGameweek";
 import { seasonRules } from "../rules/rulesHistory";
+import { isClassic } from "../rules/gameMode";
+import { scoredUnderName } from "../scoring/scoredUnder";
 import { siteVersionByGameweek } from "../scoring/siteVersions";
 import { leagueLabel, logFailure } from "../shared/errors";
 import { managerOf } from "../shared/leagueAccess";
@@ -43,7 +45,7 @@ export const ofPlayer = query({
       if (slot === undefined) return { kind: "notInLineup", gameweek };
       const reads = { club: readOnce((code: number) => findClubByCode(ctx, code)), score: readOnce((fixtureCode: number) => scoreOf(ctx, fixtureCode)) };
       const breakdown = await breakdownOf(ctx, leagueId, inGameweek.set, reads, slot, scored.matchesOf.get(playerCode) ?? [], scored.instructions);
-      return { kind: "scored", gameweek, version: versionIn(gameweek).name, breakdown };
+      return { kind: "scored", gameweek, version: scoredUnderName(isClassic(season.inGameweek(gameweek)), versionIn(gameweek).name), breakdown };
     } catch (error) {
       return { kind: "unscored", gameweek, reason: logFailure(`${leagueLabel(league)} can't score ${team.name}'s player ${playerCode} in gameweek ${gameweek}`, error) };
     }

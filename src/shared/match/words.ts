@@ -4,6 +4,7 @@
 import type { PlayingState } from "../../../convex/football/matches/matchScores";
 import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
 import { shownPosition } from "../../../convex/positions/positionTables";
+import { CLASSIC_SET_NAME } from "../../../convex/scoring/scoredUnder";
 import type { CategoryWhy, Cut, PricedBy, SlotValue } from "../../../convex/scoring/scoring";
 import { figureWords } from "../../../convex/shared/numberWords";
 import { STARS_WINDOW } from "../../../convex/stars/stars";
@@ -166,8 +167,12 @@ const cutWords = (cut: Cut | null) => {
       return `, right on its limit of ${figureWords(cut.limit)}`;
   }
 };
-/** The breakdown's last line: the version of the site's scoring the match was scored under. */
-export const scoredUnderWords = (version: string | null) => `Scored under ${version === null ? "the first scoring set" : `version ${version}`}`;
+/** The breakdown's last line: the version of the site's scoring the match was scored under, or, in
+ *  a classic league, classic's own set (spec/22 `S22.13`). */
+export function scoredUnderWords(version: string | null): string {
+  if (version === CLASSIC_SET_NAME) return "Scored under classic scoring";
+  return `Scored under ${version === null ? "the first scoring set" : `version ${version}`}`;
+}
 /** A role's points, signed: "+2", "−1", "0". */
 export const adjustmentWords = signedWords;
 /** What made his role's points, each side that moved him with its stats (Craig, 5 Nov 2026): "+2:

@@ -8,6 +8,7 @@ import { cardLinesIn } from "../positions/playerLines";
 import { clubRecord, leaguePosition } from "../schema";
 import { scoreOf } from "../football/matches/matchScores";
 import { namedCategories, namedCategoriesOf, roleLine, roleLineOf } from "../scoring/breakdownShape";
+import { scoredUnderName } from "../scoring/scoredUnder";
 import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { siteScoringAt, siteVersionByGameweek } from "../scoring/siteVersions";
@@ -219,7 +220,7 @@ export async function seasonMatches(ctx: QueryCtx, league: Doc<"leagues">, playe
         score: score === null || score.homeGoals === null || score.awayGoals === null ? null : { home: score.homeGoals, away: score.awayGoals },
         stats: statsIfWhole(record),
         points,
-        version,
+        version: scoredUnderName(line !== undefined, version),
         ...(role === undefined ? {} : { role: roleLineOf(role, set.ownStats) }),
         override: override === null ? null : { points: override.points, reason: override.reason },
         provisional,
