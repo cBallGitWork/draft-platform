@@ -118,6 +118,21 @@ describe("S25.3: 1 to 30 characters, an emoji one, unique in each of his leagues
     await expectRefused(changes(t, "craig@home.example", "craig2"), displayNameRefusals.taken("craig2"));
   });
 
+  test("S25.3 S25.14 S01.11: a set-up manager with no team who hands it on frees his name for the one he hands to", async () => {
+    const { t } = await freshLeague();
+    const leagueId = await (await actingAs(t, ADMIN)).mutation(api.leagues.leagues.create, { name: "Sunday League", maxTeams: 4, commissionerEmail: "craig@home.example", noCommissioner: true });
+    await (await actingAs(t, "craig@home.example")).mutation(api.leagues.leagues.handOnSetUp, { leagueId, email: "craig@work.example" });
+    expect(await nameHeld(t, "craig@work.example")).toBe("craig");
+  });
+
+  test("S25.3 S01.11: a set-up manager who also runs a team stays in the league when he hands it on, so the one he hands to gets a number", async () => {
+    const { t } = await freshLeague();
+    const leagueId = await (await actingAs(t, ADMIN)).mutation(api.leagues.leagues.create, { name: "Sunday League", maxTeams: 4, commissionerEmail: "craig@home.example", noCommissioner: true });
+    await addManager(t, leagueId, "craig@home.example");
+    await (await actingAs(t, "craig@home.example")).mutation(api.leagues.leagues.handOnSetUp, { leagueId, email: "craig@work.example" });
+    expect(await nameHeld(t, "craig@work.example")).toBe("craig2");
+  });
+
   test("a numbered name stays within 30 characters", async () => {
     const long = "b".repeat(30);
     const { t, leagueId } = await freshLeague({ managers: [`${long}@one.example`] });
