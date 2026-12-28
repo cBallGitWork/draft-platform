@@ -127,6 +127,21 @@ describe("the League tab (#1975)", () => {
     expect(refusal.closest("div")!.contains(picker())).toBe(true);
   });
 
+  it("S01.10: unsaved most teams and co-commissioner stay as the tabs switch, and Save sends them (#4168)", async () => {
+    const app = await openedOnLeague();
+    await fill(maxTeamsLabel, "12");
+    await userEvent.selectOptions(picker(), nobodyWords);
+    await openTab("squad");
+    await openTab("league");
+
+    expect(box(maxTeamsLabel).value).toBe("12");
+    expect(picker().selectedOptions[0].textContent).toBe(nobodyWords);
+    expect(screen.getByText(notSavedWords)).toBeTruthy();
+    await save();
+    expect(app.leagueSettings.setMaxTeams).toHaveBeenCalledExactlyOnceWith(league.leagueId, 12);
+    expect(app.leagueSettings.nameCoCommissioner).toHaveBeenCalledExactlyOnceWith(league.leagueId, null);
+  });
+
   it("S01.10: the co-commissioner sees who runs it, and can't change who", async () => {
     await openedOnLeague({}, managerIn(coCommissioned));
     expect(screen.queryByRole("combobox", { name: coCommissionerLabel })).toBeNull();
