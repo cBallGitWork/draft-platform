@@ -12,7 +12,7 @@ import { Placeholder } from "../ui/Placeholder";
 import { ClubLink } from "./ClubLink";
 import { SquadTab, TopScorers } from "./ClubSquad";
 import { MatchState } from "./MatchState";
-import { PageTabs } from "./PageTabs";
+import { CompetitionTabs } from "./CompetitionTabs";
 import { footballLink, matchPath } from "./paths";
 import type { ClubPageData, ClubPageFixture, CompetitionSeam } from "./seam";
 import {
@@ -71,7 +71,7 @@ export function ClubPage({ league, seam, clubCode }: { league: LeagueSummary; se
   return (
     <section aria-labelledby={nameId} className={PAGE_STACK}>
       <ClubPlate nameId={nameId} page={page}>
-        <PageTabs label={clubTabsLabel} tabs={CLUB_TABS} words={clubTabWords} chosen={tab} choose={choose} onPlate />
+        <CompetitionTabs label={clubTabsLabel} tabs={CLUB_TABS} words={clubTabWords} chosen={tab} choose={choose} onPlate />
       </ClubPlate>
       <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-club">
         {tab === "squad" ? <SquadTab leagueId={league.leagueId} squad={squad} /> : <ClubFixtures leagueId={league.leagueId} club={page.club} next={page.next} fixtures={page.fixtures} />}
