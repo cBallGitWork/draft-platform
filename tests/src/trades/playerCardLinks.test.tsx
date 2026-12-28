@@ -1,13 +1,14 @@
 // A player's name in Trades opens his card (#4163; spec/12, The player card: "opened from any
 // player's name anywhere"): in an offer's row and its panel, and in New offer's two squads and its
-// summing-up, while a row's first cell still selects its offer and the box alone ticks him.
+// summing-up, and in a trade offer's letter on Mail (#4233), while a row's first cell still selects its offer and the box alone ticks him.
 
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { TRADES_NEW_PATH, TRADES_PATH } from "../../../src/frame/menu";
+import { MAIL_PATH, TRADES_NEW_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import { playerCardPath } from "../../../src/playerCard/paths";
 import { offersTableLabel, offerToYouTitle, squadTableLabel, tickLabel, tickToOfferWords, YOUR_OFFER_TITLE } from "../../../src/trades/words";
+import { mailLetter } from "../../support/src/mailScreen.harness";
 import { league, manager, openApp, panel } from "../../support/src/shell.harness";
 import { PALMER, quietTrades, SAKA, screenOffer } from "../../support/src/trades.harness";
 
@@ -35,5 +36,14 @@ describe("spec/12 the player card, opened from any player's name", () => {
     }
     expect(within(summary).getByRole("link", { name: PALMER.name }).getAttribute("href")).toBe(cardOf(PALMER.code));
     expect(summary.textContent).not.toContain(tickToOfferWords);
+  });
+
+  it("each name in a trade offer's letter on Mail links to his card in the offer's league", async () => {
+    const letter = mailLetter(2, true, null, "trade", { offer: screenOffer().offerId });
+    const offer = { youGet: [PALMER], youGive: [SAKA], pickYouGet: null, pickYouGive: null, note: null, closes: null, reviewer: null, toYou: true, leagueId: league.leagueId };
+    openApp(`${MAIL_PATH}?letter=${letter.letterId}`, manager, { letters: [letter], offer });
+    const opened = await screen.findByRole("article");
+    expect(within(opened).getByRole("link", { name: PALMER.name }).getAttribute("href")).toBe(cardOf(PALMER.code));
+    expect(within(opened).getByRole("link", { name: SAKA.name }).getAttribute("href")).toBe(cardOf(SAKA.code));
   });
 });

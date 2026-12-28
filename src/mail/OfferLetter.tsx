@@ -9,7 +9,7 @@ import type { MailSeam } from "./seam";
 export const LetterText = ({ body }: { body: string }) => <p className="whitespace-pre-line wrap-anywhere">{body}</p>;
 
 /** A trade offer letter's text (docs/design/approved/mail, The open letter; #2970): while the offer
- *  is open, laid out as Trades lays it out, You get and You give, the one-line note, when it closes
+ *  is open, laid out as Trades lays it out, You get and You give, each name opening his card, the one-line note, when it closes
  *  with its countdown, and how it is reviewed, that row only when the league reviews trades; once it
  *  is answered, closed or in review, or while it loads, the letter's own `body`. */
 export function OfferLetter({ letterId, body, useOffer }: { letterId: Id<"letters">; body: string; useOffer: MailSeam["useOffer"] }) {
@@ -20,8 +20,8 @@ export function OfferLetter({ letterId, body, useOffer }: { letterId: Id<"letter
   const closesAt = offer.closes?.at ?? null;
   return (
     <div className="-mx-3">
-      <OfferSide label={youGetWords} players={offer.youGet} pick={offer.pickYouGet} />
-      <OfferSide label={youGiveWords} players={offer.youGive} pick={offer.pickYouGive} />
+      <OfferSide label={youGetWords} players={offer.youGet} pick={offer.pickYouGet} leagueId={offer.leagueId} />
+      <OfferSide label={youGiveWords} players={offer.youGive} pick={offer.pickYouGive} leagueId={offer.leagueId} />
       {offer.note !== null && <OfferNote note={offer.note} />}
       <dl className="grid grid-cols-facts">
         <Fact label={closesWords}>
