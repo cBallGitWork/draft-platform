@@ -68,6 +68,13 @@ export function ScoutingPage({ league, seam, replacing = {} }: { league: LeagueS
   // The scout's report opened from the Scouts panel, on either tab, read at the top of the Players
   // tab's right column.
   const [reading, setReading] = useState<TeamReport | null>(null);
+  // The report a letter's link names (#4137) opens once the team's reports load, then never again.
+  const mine = seam.useMyScouts(league.leagueId);
+  const [linkedReport, linkedReportOpened] = useState(replacing.report);
+  if (linkedReport !== undefined && mine !== undefined) {
+    linkedReportOpened(undefined);
+    setReading(mine?.reports.find(({ playerCode }) => playerCode === linkedReport) ?? null);
+  }
   const readFromLeaders = (report: TeamReport) => {
     setReading(report);
     choose("players");

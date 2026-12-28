@@ -13,7 +13,7 @@ export const letterKind = v.union(...LETTER_KINDS.map((kind) => v.literal(kind))
 
 /** The screens a letter's one link goes to with nothing more to name (S16.2, S16.10), each where
  *  what the letter reports shows or is acted on; their words and paths in src/mail/letterLinks.ts. */
-export const LETTER_PLACES = ["trades", "transactions", "tactics", "squad", "scouting", "table", "draft", "teamSettings", "patchNotes", "leagues"] as const;
+export const LETTER_PLACES = ["trades", "transactions", "tactics", "squad", "scouting", "table", "draft", "teamSettings", "patchNotes", "leagues", "news"] as const;
 export type LetterPlace = (typeof LETTER_PLACES)[number];
 
 /** League settings' tabs a letter's link opens on (#3798), as src/leagueSettings/words.ts's
@@ -22,12 +22,13 @@ export const SETTINGS_LETTER_TABS = ["fixtures", "squad", "draft", "waivers", "t
 export type SettingsLetterTab = (typeof SETTINGS_LETTER_TABS)[number];
 
 /** Where a letter's one link goes (S16.2; approved/mail, The one link): the trade offer it is
- *  about, opened on Trades; a screen; a gameweek's recap; a team's matchup in a gameweek; or a
+ *  about, opened on Trades; a screen; the team's scout's report on a player, opened on Scouting; a gameweek's recap; a team's matchup in a gameweek; or a
  *  league's settings, which only whoever runs the league opens (S16.10: a rule change links to
  *  League rules), on the tab `tab` names, else its first. */
 export const letterLink = v.union(
   v.object({ offer: v.id("tradeOffers") }),
   v.object({ to: v.union(...LETTER_PLACES.map((place) => v.literal(place))) }),
+  v.object({ to: v.literal("report"), playerCode: v.number() }),
   v.object({ to: v.literal("recap"), gameweek: v.number() }),
   v.object({ to: v.literal("matchup"), teamId: v.id("teams"), gameweek: v.number() }),
   v.object({ to: v.literal("settings"), leagueId: v.id("leagues"), tab: v.optional(v.union(...SETTINGS_LETTER_TABS.map((tab) => v.literal(tab)))) }),
