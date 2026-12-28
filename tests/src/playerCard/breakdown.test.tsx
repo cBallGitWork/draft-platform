@@ -9,6 +9,7 @@ import { CLASSIC_SET_NAME } from "../../../convex/scoring/scoredUnder";
 import type { PlayedMatch, PlayerCard } from "../../../src/playerCard/seam";
 import { breakdownLabel, RULED_GOALS_LABEL } from "../../../src/playerCard/words";
 import { scoredUnderWords } from "../../../src/shared/match/words";
+import { underSiteScoringWords } from "../../../src/shared/words";
 import { AT_ONE, AT_W, breakdownLines, category, openCard, perAction, type Category, type Why } from "../../support/src/playerCardScreen.harness";
 
 /** The card priced at one position, holding one match with these categories and version. */
@@ -80,7 +81,7 @@ describe("the version it was scored under", () => {
 
   it("S14.45 says the site's scoring in plain words before the scoring's first change", async () => {
     const last = (await linesOf(cardWith([category("goals_scored", "Goals scored", 5)], null))).at(-1);
-    expect(last).toBe("Scored under the site's scoring");
+    expect(last).toBe(`Scored ${underSiteScoringWords}`);
     expect(last).not.toMatch(/first scoring set/);
   });
 
