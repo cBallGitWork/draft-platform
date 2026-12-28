@@ -43,6 +43,10 @@ export const lineupTables = {
      *  the auto team has changed who starts, until he saves again: what Tactics says came in and
      *  dropped out (spec/05 `S05.88`). */
     managersEleven: v.optional(v.array(v.number())),
+    /** Starters gone from the squad whom the manager's save kept in the slot each left, as nobody
+     *  left could play it (lineup/lineups.ts `save`; spec/05 `S05.49`, #4203): the slot stays in
+     *  the shape, and never switches the auto team on while nobody fits it. Absent when none. */
+    savedGaps: v.optional(v.array(v.number())),
     /** Marks the write that left the row as it is, a new one each write (lineup/lineupRows.ts
      *  `writeRowFor`), with the saving tab's own mark first, so a Tactics tab can tell another
      *  tab's save from its own (spec/05 `S05.55`; #2350). Absent from a row not written since. */

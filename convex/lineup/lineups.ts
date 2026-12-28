@@ -9,8 +9,8 @@ import { GAMEWEEKS_MOST } from "../gameweeks/usedGameweeks";
 import { squadAt, squadCodes, squadMovesSince, type MovesSinceOf, type SquadMovesSince } from "../squads/squadPlace";
 import { lostPlayerName, playerNameOf } from "../football/clubs/players";
 import { placementShape } from "../schema";
-import { namedCodes, reconciled, stillKept, withUnmovedSetAside, type PlayerPositions } from "./lineup";
-import { saveProblems } from "./emptySlots";
+import { namedCodes, reconciled, withUnmovedSetAside, type PlayerPositions } from "./lineup";
+import { gapsKept, saveProblems } from "./emptySlots";
 import { firstLineup, keptOnBenchOf, withDroppedRoles } from "./firstLineup";
 import { lineupPlayersIn } from "./lineupPlayers";
 import { gameModeOf } from "../rules/gameMode";
@@ -24,7 +24,7 @@ import { lineupRefusals, problemWords } from "./lineupWords";
 import { pairRefusal } from "./instructions";
 import { instructionPairShape } from "./instructionsShape";
 import { pairRefusalWords } from "./instructionsWords";
-import { basedOnShape, changedSince, isTabsEdit, managersElevenOf, rowInForce, writeRowFor } from "./lineupRows";
+import { basedOnShape, changedSince, isTabsEdit, rowInForce, writeRowFor } from "./lineupRows";
 
 // Each team's lineup, stored (spec/05, The pitch; #8). A save is a row from the next gameweek
 // whose league deadline hasn't passed, and the lineup in a gameweek is the newest row from it or
@@ -72,6 +72,8 @@ export const heldLineupShape = v.object({
   /** The row's team instructions as its manager picked them (#990); absent until he does. What
    *  stands in force is instructions.ts's `keptOrSwitched`, under the league's rules. */
   instructions: v.optional(instructionPairShape),
+  /** Of `vacated`, those its manager saved the slot empty for, nobody left fitting it (#4203). */
+  savedGaps: v.optional(v.array(v.number())),
 });
 export type HeldLineup = Infer<typeof heldLineupShape>;
 
@@ -108,8 +110,9 @@ export async function lineupsInGameweek(
       continue;
     }
     const { lineup, ...changes } = reconciled(row, squad);
-    const { classic, instructions } = row;
-    lineups.set(teamId, { fromGameweek: row.fromGameweek, ...lineup, ...changes, ...(classic !== undefined && { classic }), ...(instructions !== undefined && { instructions }) });
+    const { classic, instructions, savedGaps } = row;
+    const kept = { ...(classic !== undefined && { classic }), ...(instructions !== undefined && { instructions }), ...(savedGaps !== undefined && { savedGaps }) };
+    lineups.set(teamId, { fromGameweek: row.fromGameweek, ...lineup, ...changes, ...kept });
   }
   return lineups;
 }
@@ -219,18 +222,21 @@ export const save = mutation({
     const { kept: keptOutOfPosition, positions } = await checkedPositions(ctx, leagueId, lineup, rules, existing, fromGameweek, nameOf);
     // A classic league's lineup has no shape (spec/22); lineupProblems refused any cell off the pitch.
     if (!gameModeOf(rules).classic && !inLawfulShape(lineup.starters.map(heldCell), rules.presets, existing?.starters ?? [])) refuse(lineupRefusals.notAFormation);
+    // checkedSquad saw the lineup name the whole squad, so a starter of the row it doesn't is gone.
+    const gaps = gapsKept(lineup.starters.map(heldCell), namedCodes(lineup), existing?.starters ?? [], { presets: rules.presets, classic: gameModeOf(rules).classic });
     checkInstructions(lineup, rules);
     const starters = await withRolesFixed(ctx, lineup.starters, positions, rules);
     checkClassic(lineup.classic, starters, rules);
     // The manager's own from here: no squad change picks it again.
     await writeRowFor(ctx, leagueId, team._id, fromGameweek, existing, () => ({
-      starters,
+      starters: [...starters, ...gaps],
       bench: lineup.bench,
       classic: lineup.classic,
       instructions: lineup.instructions,
       keptOutOfPosition: keptOutOfPosition.length > 0 ? keptOutOfPosition : undefined,
       firstLineup: undefined,
       managersEleven: undefined,
+      savedGaps: gaps.length > 0 ? gaps.map(({ playerCode }) => playerCode) : undefined,
     }), basedOn?.tab);
     return fromGameweek;
   },
@@ -257,30 +263,9 @@ export async function pickFirstLineupAgain(ctx: MutationCtx, leagueId: Id<"leagu
   // Replacing its own row, it picks only the players: the rest of that row is left as it was.
   await writeRowFor(ctx, leagueId, teamId, fromGameweek, row, (replacing) =>
     replacing === null
-      ? { ...picked, classic: undefined, instructions: undefined, keptOutOfPosition: undefined, firstLineup: true, managersEleven: undefined }
-      : { ...picked, classic: replacing.classic, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: replacing.firstLineup, managersEleven: undefined },
+      ? { ...picked, classic: undefined, instructions: undefined, keptOutOfPosition: undefined, firstLineup: true, managersEleven: undefined, savedGaps: undefined }
+      : { ...picked, classic: replacing.classic, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: replacing.firstLineup, managersEleven: undefined, savedGaps: undefined },
   );
-}
-
-/** The auto team's lineup for a gameweek begun (autoTeam.ts; spec/09): a saved row from it, which
- *  rolls over as the manager's would, replacing one from that gameweek if there is one. */
-export async function storeAutoTeamLineup(
-  ctx: MutationCtx,
-  leagueId: Id<"leagues">,
-  teamId: Id<"teams">,
-  fromGameweek: number,
-  lineup: Pick<Doc<"lineups">, "starters" | "bench">,
-): Promise<void> {
-  const existing = await rowInForce(ctx, leagueId, teamId, fromGameweek);
-  const managersEleven = existing === null ? undefined : managersElevenOf(existing);
-  await writeRowFor(ctx, leagueId, teamId, fromGameweek, existing, (replacing) => {
-    if (replacing !== null) return { ...lineup, classic: undefined, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: undefined, managersEleven };
-    // A new row carries the team's instructions on: the auto team only ever touches the lineup
-    // (spec/09). Who the row in force kept out of position stays kept while he stands where he
-    // was: his one gameweek's grace is used (`S06.7`; #1789).
-    const kept = existing === null ? [] : stillKept(existing, lineup.starters);
-    return { ...lineup, classic: undefined, instructions: existing?.instructions, keptOutOfPosition: kept.length > 0 ? kept : undefined, firstLineup: undefined, managersEleven };
-  });
 }
 
 /** When the draft ends (#1040): the team's first lineup, as its picks left it, becomes its saved
