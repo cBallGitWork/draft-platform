@@ -182,6 +182,19 @@ test("the table has every team on nothing, in the order they were made, until ma
   ]);
 });
 
+test("S08.18: teams level stand in the draft order, not the order they joined, so each team's place in the Table is its place in the bid order (#4145)", async () => {
+  await holdSeasonToCome();
+  const joined = await addManagers(t, leagueId, [ANN, BOB, CAT, DAN]);
+  const drafted = [joined[3], joined[1], joined[0], joined[2]];
+  await t.run((ctx) => ctx.db.patch("leagues", leagueId, { draftOrder: drafted }));
+
+  const table = (await read())!.table.map((row) => row.teamId);
+  expect(table).toEqual(drafted);
+  const waivers = await (await actingAs(t, ANN)).query(api.waivers.waiverOrder.ofLeague, { leagueId, hour: Date.now() });
+  const [bids] = waivers.orders;
+  for (const { teamId, tablePlace } of bids.teams) expect(tablePlace).toBe(table.indexOf(teamId) + 1);
+});
+
 test("S25.12: each row carries its manager's display name as he last set it, and none for a team with no manager", async () => {
   const [annTeam, bobTeam] = await addManagers(t, leagueId, [ANN, BOB]);
   await (await actingAs(t, ANN)).mutation(api.signIn.displayName.change, { name: "Gaffer" });
