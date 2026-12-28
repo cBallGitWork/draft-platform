@@ -5,6 +5,7 @@ import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, changeRules, HELD_FIRST_RULES, holdGameweeks, holdGameweeksPastTheSeason, latestRules, moveFplDeadline, rulesIn, rulesRevision, rulesWith, TOTAL_POINTS } from "../../support/convex/leagueRules.harness";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { changesFromAt } from "../../../convex/gameweeks/nextGameweek";
+import { rulesRefusals } from "../../../convex/rules/leagueRules";
 import { actingAs, adminCreatesLeague, ANN, COMMISSIONER, type TestConvex } from "../../support/convex/leagues.harness";
 import { fakeResend, signInDeployment } from "../../support/convex/signIn.harness";
 import { leagueHomeOf, leagueSettingsOf, teamSquadOf, tradesOf } from "../../support/convex/screenReads.harness";
@@ -82,6 +83,23 @@ describe("a commissioner's change of deadline", () => {
     expect(await rulesIn(t, leagueId, 9)).toEqual(HELD_FIRST_RULES);
     expect(await rulesIn(t, leagueId, 10)).toEqual(HELD_FIRST_RULES);
     expect(await latestRules(t, leagueId)).toEqual({ fromGameweek: 10, rules: HELD_FIRST_RULES, revision: await rulesRevision(t, leagueId) });
+  });
+
+  test("S03.11 to one already passed for every gameweek left is refused, so a corrected one still counts from the next deadline (#4151)", async () => {
+    await holdGameweeks(t, { next: 9 });
+    const leagueId = await adminCreatesLeague(t);
+    const before = await latestRules(t, leagueId);
+
+    await expectRefused(change(leagueId, rulesWith({ deadline: { minutesBeforeFirstKickoff: 500_000 } })), rulesRefusals.deadlineTooEarly(500_000));
+    expect(await latestRules(t, leagueId)).toEqual(before);
+    expect(await change(leagueId, rulesWith({ deadline: { minutesBeforeFirstKickoff: 30 } }))).toBe(9);
+  });
+
+  test("S03.11 once the last gameweek has begun, a change isn't refused: it waits for next season", async () => {
+    await holdGameweeks(t, { next: PL_GAMEWEEKS + 1 });
+    const leagueId = await adminCreatesLeague(t);
+
+    expect(await change(leagueId, rulesWith({ deadline: { minutesBeforeFirstKickoff: 30 } }))).toBe(PL_GAMEWEEKS + 1);
   });
 });
 
