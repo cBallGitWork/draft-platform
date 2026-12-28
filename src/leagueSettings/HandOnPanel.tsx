@@ -1,8 +1,7 @@
 import { useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
-import { cancelWords } from "../shared/controls/words";
 import { useChange } from "../shared/useChange";
-import { Confirm } from "../ui/Confirm";
+import { ConfirmButton } from "../ui/ConfirmButton";
 import { PANEL_BODY, Panel, Problem } from "../ui/Panel";
 import { emailOf, NO_ONE_PICKED, PersonPicker, type PersonPick } from "./PersonPicker";
 import type { LeagueSettingsSeam, Runners } from "./seam";
@@ -26,7 +25,6 @@ import {
  *  first, and waits while the tab has a change not saved. */
 export function HandOnPanel({ league, seam, runners, unsaved }: { league: LeagueSummary; seam: LeagueSettingsSeam; runners: Runners; unsaved: boolean }) {
   const [to, setTo] = useState<PersonPick>(NO_ONE_PICKED);
-  const [confirming, setConfirming] = useState(false);
   const { busy, problem, run, clear } = useChange();
   const setUp = league.settingUp === true;
   if (!league.powers.names && !setUp) return null;
@@ -42,11 +40,9 @@ export function HandOnPanel({ league, seam, runners, unsaved }: { league: League
 
   function pick(value: PersonPick) {
     setTo(value);
-    setConfirming(false);
     clear();
   }
   async function handOn(email: string) {
-    setConfirming(false);
     if (await run(() => (setUp ? seam.handOnSetUp : seam.nameCommissioner)(league.leagueId, email))) setTo(NO_ONE_PICKED);
   }
 
@@ -63,19 +59,26 @@ export function HandOnPanel({ league, seam, runners, unsaved }: { league: League
           onChange={pick}
           className="flex flex-col gap-2"
         />
-        {confirming && email ? (
-          <Confirm question={confirmHandOn(league.name, nameOf(email), runsIt)} note={keepTeam} yes={handItOnWords} no={cancelWords} busy={busy} onYes={() => void handOn(email)} onNo={() => setConfirming(false)} />
-        ) : (
-          <>
-            {keepTeam}
-            <span className="flex flex-wrap items-center gap-4">
-              <button type="button" disabled={greyed} onClick={() => setConfirming(true)} className={greyed ? "action-idle" : "secondary-action"}>
-                {handItOnWords}
-              </button>
-              {unsaved && <span className="text-event">{saveFirstWords}</span>}
-            </span>
-          </>
-        )}
+        {/* Keyed on whom it goes to, so a new pick puts the question away. */}
+        <ConfirmButton
+          key={email ?? ""}
+          label={handItOnWords}
+          asked={{ question: confirmHandOn(league.name, email ? nameOf(email) : "", runsIt), note: keepTeam, yes: handItOnWords }}
+          disabled={greyed}
+          onYes={() => {
+            if (email) void handOn(email);
+          }}
+          className={greyed ? "action-idle" : "secondary-action"}
+          around={(button) => (
+            <>
+              {keepTeam}
+              <span className="flex flex-wrap items-center gap-4">
+                {button}
+                {unsaved && <span className="text-event">{saveFirstWords}</span>}
+              </span>
+            </>
+          )}
+        />
         <Problem problem={problem} />
       </div>
     </Panel>

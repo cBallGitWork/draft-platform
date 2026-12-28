@@ -1,8 +1,8 @@
-import { useId, useState } from "react";
+import { useId } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { useChange } from "../shared/useChange";
 import { Choice } from "../ui/Choice";
-import { Confirm } from "../ui/Confirm";
+import { ConfirmButton } from "../ui/ConfirmButton";
 import { MoreLink } from "../ui/MoreLink";
 import { PANEL_BODY, Panel, Problem } from "../ui/Panel";
 import { PanelFacts } from "../ui/PanelFacts";
@@ -34,7 +34,6 @@ export function ManagerPanel({
   invite: { to: string; search: Record<string, unknown> };
 }) {
   const { busy, problem, run } = useChange();
-  const [confirming, setConfirming] = useState(false);
   const { teamId, teamName, managerName, managerEmail } = squad;
   const who = managerName ?? managerEmail;
   return (
@@ -52,19 +51,14 @@ export function ManagerPanel({
           <MoreLink {...invite} className="self-start lg:min-h-row">
             {inviteManagerWords}
           </MoreLink>
-        ) : confirming ? (
-          <Confirm
-            question={removeWords.confirm(who, teamName)}
-            yes={removeWords.yes}
-            no={removeWords.no}
-            busy={busy}
-            onYes={() => void run(() => seam.removeManager(leagueId, teamId, managerEmail))}
-            onNo={() => setConfirming(false)}
-          />
         ) : (
-          <button type="button" disabled={busy} onClick={() => setConfirming(true)} className="danger-action self-start lg:min-h-row lg:px-3">
-            {removeWords.button(who)}
-          </button>
+          <ConfirmButton
+            label={removeWords.button(who)}
+            asked={{ question: removeWords.confirm(who, teamName), yes: removeWords.yes, no: removeWords.no }}
+            disabled={busy}
+            onYes={() => void run(() => seam.removeManager(leagueId, teamId, managerEmail))}
+            className="danger-action self-start lg:min-h-row lg:px-3"
+          />
         )}
       </div>
     </Panel>
