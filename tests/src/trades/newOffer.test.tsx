@@ -107,8 +107,7 @@ describe("a new offer", () => {
 
   it("S08.21: says by Send offer to tick a player while nobody is ticked, and not once one is (#4180)", async () => {
     openNewOffer();
-    await screen.findByRole("textbox", { name: noteLabel });
-    await userEvent.type(screen.getByRole("textbox", { name: noteLabel }), "Fancy it?");
+    await userEvent.type(await screen.findByRole("textbox", { name: noteLabel }), "Fancy it?");
     expect(screen.getByText(tickSomeoneWords)).toBeTruthy();
     await tick("Team 2", PALMER.name);
     expect(screen.queryByText(tickSomeoneWords)).toBeNull();
