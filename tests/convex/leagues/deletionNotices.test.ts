@@ -79,10 +79,15 @@ describe("once it is gone for good, it emails", () => {
     expect(sent.some((email) => email.text.includes("@"))).toBe(false);
   });
 
-  test("S16.11: the commissioner too, when the admin deleted it, naming the admin as the admin", async () => {
+  test("the commissioner too, when the admin deleted it", async () => {
     await deletes(t, ADMIN, leagueId);
     await goneForGood();
     expect(sent.map((email) => email.to)).toEqual([COMMISSIONER, CO_COMMISSIONER, ANN, BOB]);
+  });
+
+  test("S16.11: naming the admin who deleted it as the admin, never by email", async () => {
+    await deletes(t, ADMIN, leagueId);
+    await goneForGood();
     expect(sent[0].text).toContain(`${adminByline} deleted ${LEAGUE_NAME}.`);
     expect(sent.some((email) => email.text.includes("@"))).toBe(false);
   });

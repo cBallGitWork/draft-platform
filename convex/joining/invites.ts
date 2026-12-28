@@ -9,7 +9,7 @@ import { waitForTomorrow } from "../outbound/emailLimit";
 import { inviteEmail } from "./joiningEmails";
 import { getLeague, namedEmail, refuse, refusals, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
-import { bylineNow } from "../mail/namesNow";
+import { bylineNow } from "../shared/displayNames";
 import { askForLink } from "../signIn/signInLinks";
 import { signInReply } from "../signIn/signInReplies";
 import { leagueOpens } from "../leagues/leagueOpens";
