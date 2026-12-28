@@ -10,7 +10,7 @@ import { elapse } from "./test.harness";
 // gameweek 6 final and its recap written. Ann's Team 1 plays Bob's Team 2 in its one match.
 
 /** The scores league, gameweek 6 locked and stored final, with Claude faked. */
-export async function finalLeague() {
+export async function recappedLeague() {
   const league = await scoresLeague();
   await fullTimeRecords(league);
   await lockMatch(league);

@@ -7,7 +7,7 @@ import { HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { EVERTON_POINTS, GAMEWEEK, homeAt, HULL_POINTS, LEAGUE_FULL_TIME_READ, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { fullTimeRecords, lockMatch, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
 import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
-import { AFTER, finalLeague, recapOf } from "../../support/convex/recaps.harness";
+import { AFTER, recappedLeague, recapOf } from "../../support/convex/recaps.harness";
 import { actingAs, COMMISSIONER, lettersTo, ANN, BOB, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { fakeClaude, fakeReport } from "../../support/convex/scouts.harness";
 import { elapse, pendingJobs, silenceConsoleError } from "../../support/convex/test.harness";
@@ -28,7 +28,7 @@ vi.mock("../../../convex/outbound/claude", async (actual) => {
 const recapLettersTo = async ({ t }: ScoresLeague, email: string) => (await lettersTo(t, email)).filter(({ subject }) => subject === recapUpLetter(GAMEWEEK).subject);
 
 test("once the gameweek is final, Claude writes the recap from its facts, and Mail tells the whole league it is up", async () => {
-  const { league, claude } = await finalLeague();
+  const { league, claude } = await recappedLeague();
 
   expect(claude.asked).toHaveLength(1);
   const [{ model, system, messages }] = claude.asked;
@@ -52,7 +52,7 @@ test("once the gameweek is final, Claude writes the recap from its facts, and Ma
 });
 
 test("it is written once: the gameweek stored again writes no second recap", async () => {
-  const { league, claude } = await finalLeague();
+  const { league, claude } = await recappedLeague();
   await league.t.mutation(internal.table.finalScores.rescore, { leagueId: league.leagueId, gameweek: GAMEWEEK });
   await elapse(league.t, 0);
 
@@ -78,7 +78,7 @@ test("a gameweek stored final after a newer one gets no recap: only the newest i
 });
 
 test("League home shows it until the next gameweek's first matchday mode begins, 3 hours before its first kickoff", async () => {
-  const { league } = await finalLeague();
+  const { league } = await recappedLeague();
   const nextKickoff = LEAGUE_FULL_TIME_READ + WEEK_MS;
   await league.t.run((ctx) => ctx.db.insert("fixtures", { code: 900_001, gameweek: GAMEWEEK + 1, homeClubCode: 1, awayClubCode: 2, kickoff: nextKickoff }));
 
@@ -92,7 +92,7 @@ test("League home shows it until the next gameweek's first matchday mode begins,
 const latestRecapOf = async ({ t, leagueId }: ScoresLeague) => (await actingAs(t, BOB)).query(api.home.recaps.ofGameweek, { leagueId });
 
 test("with no gameweek named, the recap page opens the latest written, even once League home no longer shows it", async () => {
-  const { league } = await finalLeague();
+  const { league } = await recappedLeague();
   const nextKickoff = LEAGUE_FULL_TIME_READ + WEEK_MS;
   await league.t.run((ctx) => ctx.db.insert("fixtures", { code: 900_001, gameweek: GAMEWEEK + 1, homeClubCode: 1, awayClubCode: 2, kickoff: nextKickoff }));
 
@@ -106,13 +106,13 @@ test.each([
   ["a gameweek past the season's end", 99],
   ["gameweek 0", 0],
 ])("UI-061 (spec/12 League home: the weekly recap): %s in the address opens the latest written", async (_, asked) => {
-  const { league } = await finalLeague();
+  const { league } = await recappedLeague();
   expect(await recapOf(league, asked)).toEqual(await latestRecapOf(league));
   expect((await recapOf(league, asked))?.gameweek).toBe(GAMEWEEK);
 });
 
 test("UI-061: a played gameweek before the latest, with no recap of its own, still has none to show", async () => {
-  const { league } = await finalLeague();
+  const { league } = await recappedLeague();
   expect(await recapOf(league, GAMEWEEK - 1)).toBeNull();
 });
 
@@ -213,7 +213,7 @@ describe("in a league being deleted", () => {
   });
 
   test("one Claude is writing as the league is deleted isn't told, and is written again once the deletion is undone", async () => {
-    const { league } = await finalLeague();
+    const { league } = await recappedLeague();
     const [recap] = await league.t.run(async (ctx) => {
       const rows = await ctx.db.query("recaps").collect();
       for (const { _id } of rows) await ctx.db.patch("recaps", _id, { state: "writing", text: undefined, writtenAt: undefined });
