@@ -36,12 +36,12 @@ export async function wholeLeague(ctx: QueryCtx, league: Doc<"leagues">): Promis
   return [league.commissionerEmail, league.coCommissionerEmail, ...managers].filter((email) => email !== undefined);
 }
 
-/** Who gets the commissioner's letters: him, or in a league with none, everyone in it and its
- *  set-up manager, team or not (spec/01 S01.2). */
-export async function commissionerOrAll(ctx: QueryCtx, league: Doc<"leagues">): Promise<string[]> {
-  if (league.commissionerEmail !== undefined) return [league.commissionerEmail];
-  return [...(await wholeLeague(ctx, league)), ...(league.setUpBy === undefined ? [] : [league.setUpBy])];
-}
+/** `wholeLeague` and its set-up manager, team or not (S01.1), as names are compared (S25.3). */
+export const everyoneIn = async (ctx: QueryCtx, league: Doc<"leagues">): Promise<string[]> => [...(await wholeLeague(ctx, league)), ...(league.setUpBy === undefined ? [] : [league.setUpBy])];
+
+/** Who gets the commissioner's letters: him, or in a league with none, `everyoneIn` it (spec/01 S01.2). */
+export const commissionerOrAll = async (ctx: QueryCtx, league: Doc<"leagues">): Promise<string[]> =>
+  league.commissionerEmail === undefined ? everyoneIn(ctx, league) : [league.commissionerEmail];
 
 /** Files the commissioner's `letter` to `commissionerOrAll`; with no commissioner, each copy
  *  offers to ask to be one (S01.2, S01.3). */

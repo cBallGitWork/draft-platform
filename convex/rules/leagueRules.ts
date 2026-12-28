@@ -5,13 +5,14 @@ import type { DeadlineRule } from "../gameweeks/deadline";
 import { areaMinimumsOf, classicFormationsOf, draftRulesOf, FIRST_RULES, instructionsOf, lineLimitsOf, tieBreaksOf, tradeRulesOf } from "./firstRules";
 import { getLeague, memberOf, refuse, runnerOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
-import { bylineNow } from "../mail/namesNow";
+import { bylineNow } from "../shared/displayNames";
 import { checkSoon } from "../leagues/leagueChecks";
+import { deadlineAlarmBy } from "../gameweeks/deadlineAlarm";
 import { checkGamesFor, checkLeagueRules, gamesWords, UnsoundRules, whyMostGames } from "./leagueRulesCheck";
 import { roundsInARoundRobin } from "../table/roundRobin";
 import { heldRules, leagueRulesShape, type LeagueRules } from "./leagueRulesShape";
 import { sortedJson } from "../shared/sortedJson";
-import { changesFromAt, changesFromTimes, deadlinesOf, type ChangesFromTimes } from "../gameweeks/nextGameweek";
+import { changesFromAt, changesFromTimes, deadlinesOf, leavesNoGameweek, type ChangesFromTimes } from "../gameweeks/nextGameweek";
 import { fixedDeadlinesOf } from "../gameweeks/passedDeadlines";
 import { FIRST_GAMEWEEK, seasonGameweeks } from "../gameweeks/usedGameweeks";
 import { refuseClassicChange, refuseFormatChange } from "./formatLock";
@@ -48,6 +49,11 @@ export const rulesRefusals = {
    *  names them. */
   changedSince: (who: string | null, at: number, zone: string | undefined) =>
     `${who ?? "Someone"} saved the league's rules on ${momentIn(at, zone)}, after you opened them, so yours weren't saved.`,
+  /** A deadline so long before kickoff it has passed for every gameweek left, while the old one
+   *  still leaves one: saved, it would start from no gameweek and hold up every change after it
+   *  (#4151). */
+  deadlineTooEarly: (minutes: number) =>
+    `A deadline ${minutes} minutes before kickoff has already gone for every gameweek left this season, so the change wasn't saved. Try a shorter one.`,
   /** A new league too small for the admin's default games a gameweek: the defaults are the cause. */
   defaultGamesTooMany: (games: number, maxTeams: number) =>
     `The admin's default rules play ${gamesWords(games)} a gameweek, but with ${maxTeams} teams a team can play at most ` +
@@ -195,7 +201,10 @@ async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: str
   const league = await getLeague(ctx, leagueId);
   const rules = savedWithoutCommissioner(league, asked);
   await refuseUnsound(ctx, rules, league.maxTeams);
-  const fromGameweek = changesFromAt(await changesFromTimesOf(ctx, leagueId, history, rules), Date.now());
+  const times = await changesFromTimesOf(ctx, leagueId, history, rules);
+  const now = Date.now();
+  if (leavesNoGameweek(times, now)) refuse(rulesRefusals.deadlineTooEarly(rules.deadline.minutesBeforeFirstKickoff));
+  const fromGameweek = changesFromAt(times, now);
   if (latestRow !== undefined) refuseClassicChange(latestRow.rules, rules);
   if (latestRow !== undefined) await refuseFormatChange(ctx, league, latestRow.rules, rules, fromGameweek);
   const changed = changedParts(latestRow?.rules, rules);
@@ -207,6 +216,8 @@ async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: str
   await ctx.db.insert("leagueRules", { leagueId, fromGameweek, ...savedForm(rules, latestRow === undefined ? undefined : changed) });
   // New run times or deadlines can bring the league's next waiver or offer check sooner (#1998).
   await checkSoon(ctx, leagueId);
+  // An earlier deadline brings forward the alarm that runs the auto team at it (#4143).
+  if (changed.includes("deadline")) await deadlineAlarmBy(ctx, leagueId);
   const told = latestRow === undefined ? {} : settingsChanged(latestRow.rules, rules);
   await recordEvent(ctx, leagueId, email, { kind: "rulesChanged", fromGameweek, changed, ...told });
   return fromGameweek;

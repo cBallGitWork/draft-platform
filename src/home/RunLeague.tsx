@@ -37,13 +37,13 @@ function jobsOf(jobs: RunLeagueJobs): Job[] {
 /** Run the league, on top of the right-hand column (docs/design/approved/home/1440-commissioner.png;
  *  S12.17): for whoever runs the league, what needs him now, each line but the line-ups' opening
  *  where it is done, the panel with no link of its own; and in a league with no commissioner, for every manager in it, the
- *  ask to be commissioner (spec/01 S01.2). */
+ *  same jobs as plain lines and the ask to be commissioner (spec/01 S01.2). */
 export function RunLeague({ league, seam, now, askToRun }: { league: LeagueSummary; seam: HomeSeam; now: number; askToRun: LeagueHome["askToRun"] }) {
   const ask = seam.useAskToRun();
   if (!league.powers.runs && askToRun === null) return null;
   return (
     <Panel title={RUN_LEAGUE_TITLE}>
-      {league.powers.runs && <Jobs league={league} seam={seam} now={now} />}
+      <Jobs league={league} seam={seam} now={now} />
       {askToRun !== null && (
         <div className="flex flex-col gap-2 px-3 py-2">
           <AskToRun leagueId={league.leagueId} {...askToRun} ask={ask} />
@@ -59,7 +59,8 @@ const Figure = ({ children }: { children: string }) => <span className="font-bol
 function Jobs({ league, seam, now }: { league: LeagueSummary; seam: HomeSeam; now: number }) {
   const held = seam.useRunLeagueJobs(league.leagueId, now);
   if (held === undefined) return <Loading className="px-3 py-2">{runLeagueLoadingWords}</Loading>;
-  const jobs = jobsOf(held);
+  // A manager who doesn't run it reads the jobs, never a way into the pages he can't open (S01.2).
+  const jobs = jobsOf(held).map((job) => (league.powers.runs ? job : { label: job.label, figure: job.figure }));
   if (jobs.length === 0) return <PanelNote>{nothingNeedsYouWords}</PanelNote>;
   return (
     <ul aria-label={runLeagueJobsLabel}>

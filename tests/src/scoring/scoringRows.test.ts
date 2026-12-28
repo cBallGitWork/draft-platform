@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { AREA_OF_POSITION, AREAS, SLOT_POSITIONS } from "../../../convex/lineup/pitch";
+import { CLASSIC_SCORING } from "../../../convex/scoring/classicScoring";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
 import { ASSISTS, GOALS, SAVES } from "../../../convex/scoring/statKeys";
 import type { Rule, Scoring } from "../../../src/scoring/editing";
@@ -12,7 +13,7 @@ import { LIMITED_BANDS } from "../../support/src/scoring.harness";
 
 const rowsOf = (...rules: Rule[]) => scoringRows({ ...FIRST_SCORING, rules } as Scoring);
 /** What a row is worth in each area, back to front: a list where its positions differ. */
-const worth = (row: ScoringRow) => row.areas.map((area) => ("points" in area ? area.points : area.positions.map(({ points }) => points)));
+const worth = (row: ScoringRow) => row.columns.map((column) => ("points" in column ? column.points : column.positions.map(({ points }) => points)));
 const byPosition = <Value,>(of: (position: (typeof SLOT_POSITIONS)[number]) => Value) => ({
   byPosition: Object.fromEntries(SLOT_POSITIONS.map((position) => [position, of(position)])) as Record<(typeof SLOT_POSITIONS)[number], Value>,
 });
@@ -60,11 +61,22 @@ describe("the rows", () => {
 
   it("keep an area's positions apart where the set prices them apart", () => {
     const [goals] = rowsOf({ shape: "perAction", stat: GOALS, values: byPosition((position) => (position === "WB" ? 6 : 5)) });
-    expect(goals.areas[AREAS.indexOf("defensiveMidfield")]).toEqual({
-      area: "defensiveMidfield",
+    expect(goals.columns[AREAS.indexOf("defensiveMidfield")]).toEqual({
+      column: "defensiveMidfield",
       positions: SLOT_POSITIONS.filter((position) => AREA_OF_POSITION[position] === "defensiveMidfield").map((position) => ({ position, points: position === "WB" ? 6 : 5 })),
     });
-    expect(goals.areas[AREAS.indexOf("midfield")]).toEqual({ area: "midfield", points: 5 });
+    expect(goals.columns[AREAS.indexOf("midfield")]).toEqual({ column: "midfield", points: 5 });
+  });
+
+  it("S22.13 S22.19 list classic's set by its five positions, each at its own row, defcon among them", () => {
+    const rows = scoringRows(CLASSIC_SCORING, true);
+    const row = (name: string, every?: number) => rows.find((each) => each.name === name && (every === undefined || (each.count.kind === "every" && each.count.every === every)))!;
+    expect(rows[0].columns.map(({ column }) => column)).toEqual(["GK", "DEF", "CM", "AM", "FWD"]);
+    expect(worth(row("Goals"))).toEqual([5, 5, 5, 5, 4]);
+    expect(worth(row("Saves"))).toEqual([1, 0, 0, 0, 0]);
+    expect(worth(row("Midfield stat", 4))).toEqual([0, 0, 1, 0, 0]);
+    expect(worth(row("Midfield stat", 5))).toEqual([0, 0, 0, 1, 0]);
+    expect(worth(row("Defender stat", 4))).toEqual([0, 1, 0, 0, 0]);
   });
 
   it("have a row for each count a stat is priced at, leaving out one that scores nothing", () => {

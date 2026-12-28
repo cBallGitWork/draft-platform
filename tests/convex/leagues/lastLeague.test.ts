@@ -30,6 +30,14 @@ async function annInTwoLeagues() {
   return { first, second, annsSecondTeam };
 }
 
+test("S01.1: whoever sets up a league with no commissioner, with no team, is in it from his first sign-in, as running it", async () => {
+  const leagueId = await (await actingAs(t, ADMIN)).mutation(api.leagues.leagues.create, { name: "Sunday League", maxTeams: 4, commissionerEmail: BOB, noCommissioner: true });
+  const account = await accountOf(t, BOB);
+  expect(account.currentLeagueId).toBe(leagueId);
+  expect(account.inLeague).toBe(true);
+  expect(account.leagues.find((league) => league.leagueId === leagueId)?.roles).toEqual(["setting-up"]);
+});
+
 test("a manager in two leagues is in the first by name until they switch", async () => {
   const { first } = await annInTwoLeagues();
   expect(await currentLeagueOf(ANN)).toBe(first);

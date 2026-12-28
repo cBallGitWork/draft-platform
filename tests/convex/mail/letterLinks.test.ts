@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import type { Doc } from "../../../convex/_generated/dataModel";
+import type { Doc, Id } from "../../../convex/_generated/dataModel";
 import { eventLink, kindLink } from "../../../convex/mail/letterLinks";
 
 // Where each kind of letter links when its filer names nowhere of its own (S16.12).
@@ -34,4 +34,29 @@ test("S16.10: a rule change links to League settings on the first tab holding a 
 test("S12.33: a letter asking for a team's colours links to Team settings, and a result to the table when it names no matchup", () => {
   expect(kindLink("colours")).toEqual({ to: "teamSettings" });
   expect(kindLink("result")).toEqual({ to: "table" });
+});
+
+test("S16.10: a squad move the commissioner made links to Home's News, which lists every team's moves (#4137)", () => {
+  expect(kindLink("assigned")).toEqual({ to: "news" });
+});
+
+test("S16.10: a gameweek used or not, and the scoring start, link to League rules' Fixtures tab (#4137)", () => {
+  const league = { _id: "league-1" } as Doc<"leagues">;
+  expect(eventLink({ kind: "gameweekUsed", gameweek: 9, used: false }, league)).toEqual({ to: "settings", leagueId: league._id, tab: "fixtures" });
+  expect(eventLink({ kind: "scoringStartSet", from: null, to: 3 }, league)).toEqual({ to: "settings", leagueId: league._id, tab: "fixtures" });
+});
+
+test("S16.10: a points change links to the table its points count in, as a moved match does (#4137)", () => {
+  const league = { _id: "league-1" } as Doc<"leagues">;
+  const match = { playerCode: 7, playerName: "Saka", fixtureCode: 70, matchName: "Arsenal v Spurs", gameweek: 9 };
+  expect(eventLink({ kind: "pointsOverridden", ...match, from: 2, to: 5, reason: "Assist missed", teams: [] }, league)).toEqual({ to: "table" });
+  expect(eventLink({ kind: "pointsOverrideRemoved", ...match, from: 5, to: 2, teams: [] }, league)).toEqual({ to: "table" });
+  const team = { kind: "teamPointsOverridden", teamId: "team-1" as Id<"teams">, teamName: "Rovers", gameweek: 9, from: 40, to: 44, reason: "Late sub" } as const;
+  expect(eventLink(team, league)).toEqual({ to: "table" });
+  expect(eventLink({ kind: "matchAbandoned", fixtureCode: 70, matchName: "Arsenal v Spurs", gameweek: 9, abandoned: true, overridesRemoved: [] }, league)).toEqual({ to: "table" });
+});
+
+test("S16.10: a scout back with no report links to Scouting, where the Scouts panel shows him free, and a commissioner's own message has no link (#4137)", () => {
+  expect(kindLink("scout")).toEqual({ to: "scouting" });
+  expect(kindLink("commissioner")).toBeUndefined();
 });

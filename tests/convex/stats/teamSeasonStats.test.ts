@@ -1,13 +1,18 @@
 import { expect, test } from "vitest";
-import { internal } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { PlayerMatchRecord } from "../../../convex/stats/matchRecords";
 import { sumStats, type Stats } from "../../../convex/stats/statTotals";
-import { HULL_EVERTON, mergedHullEverton } from "../../support/convex/matchStats.harness";
-import { addManagers, CAT } from "../../support/convex/leagues.harness";
+import { HOUR_MS } from "../../../convex/shared/time";
+import { HULL, HULL_EVERTON, mergedHullEverton, SECOND_MATCH } from "../../support/convex/matchStats.harness";
+import { actingAs, addManagers, CAT, COMMISSIONER } from "../../support/convex/leagues.harness";
+import { rulesRevision } from "../../support/convex/leagueRules.harness";
 import {
   EVERTON_STARTERS,
   GAMEWEEK,
+  holdHullAndEverton,
+  LEAGUE_FULL_TIME_READ,
+  LEAGUE_KICKOFF,
   HULL_AFTER_SUB,
   HULL_KEEPER,
   HULL_STARTERS,
@@ -222,4 +227,54 @@ test("a read after the lock sending that record whole fills the gap: it is writt
   expect(await totalsOf(league, league.annsTeam)).toEqual(statsOf(RECORDS, codesOf(HULL_AFTER_SUB)));
   const stored = await league.t.run((ctx) => ctx.db.query("finalScores").collect());
   expect(new Set(stored.map((row) => row.teamId))).toEqual(new Set([league.annsTeam, league.bobsTeam]));
+});
+
+// An override after the gameweek is final, under best match (#4146; spec/03, Double gameweeks;
+// spec/19, it counts only what counted): Hull play a second match that gameweek and Ann's scorer
+// plays in it, quietly. His goal makes Hull v Everton his best match until the commissioner sets it
+// below the other; the stat race then counts the other, as the table does, and his goal again once
+// the override is removed.
+const SECOND_OPPONENT = 3;
+const QUIET: Stats = { minutes: 30 };
+
+/** The scores league under best match, both of Hull's matches final and the stat race stored. */
+async function bestMatchFinal(): Promise<ScoresLeague> {
+  const league = await scoresLeague();
+  await holdHullAndEverton(league);
+  const rulesId = (await rulesRevision(league.t, league.leagueId))!;
+  await league.t.run(async (ctx) => {
+    const held = (await ctx.db.get("leagueRules", rulesId))!;
+    await ctx.db.patch("leagueRules", rulesId, { rules: { ...held.rules!, doubleGameweek: "bestMatch" } });
+    await ctx.db.insert("clubs", { code: SECOND_OPPONENT, name: "Arsenal", shortName: "ARS" });
+    await ctx.db.insert("fixtures", { code: SECOND_MATCH, gameweek: GAMEWEEK, homeClubCode: HULL, awayClubCode: SECOND_OPPONENT, kickoff: LEAGUE_KICKOFF + HOUR_MS });
+  });
+  await fullTimeRecords(league);
+  const hisFirst = RECORDS.find((record) => record.playerCode === HULL_SCORER)!;
+  await league.t.mutation(internal.stats.matchStats.upsertMatch, {
+    fixtureCode: SECOND_MATCH,
+    competition: PREMIER_LEAGUE,
+    readAt: LEAGUE_FULL_TIME_READ,
+    records: [{ ...hisFirst, fixtureCode: SECOND_MATCH, stats: QUIET }],
+  });
+  await lockMatch(league);
+  expect(await storeStats(league)).toEqual([GAMEWEEK]);
+  return league;
+}
+
+test("S14.2 S14.5 best match: an override after the gameweek is final that swaps his best match swaps the stat race to the other, and removing it swaps back", async () => {
+  const league = await bestMatchFinal();
+  const withHisGoal = statsOf(RECORDS, codesOf(HULL_AFTER_SUB));
+  const others = codesOf(HULL_AFTER_SUB).filter((code) => code !== HULL_SCORER);
+  const withHisSecond = sumStats([statsOf(RECORDS, others), QUIET]);
+  expect(await totalsOf(league, league.annsTeam)).toEqual(withHisGoal);
+
+  const commissioner = await actingAs(league.t, COMMISSIONER);
+  const match = { leagueId: league.leagueId, fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER };
+  await commissioner.mutation(api.table.pointsOverrides.override, { ...match, points: -3, reason: "The goal was his teammate's" });
+  await storeStats(league);
+  expect(await totalsOf(league, league.annsTeam)).toEqual(withHisSecond);
+
+  await commissioner.mutation(api.table.pointsOverrides.removeOverride, match);
+  await storeStats(league);
+  expect(await totalsOf(league, league.annsTeam)).toEqual(withHisGoal);
 });

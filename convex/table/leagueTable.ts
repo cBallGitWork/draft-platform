@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { memberOf, teamsOf } from "../shared/leagueAccess";
-import { gameModeOf } from "../rules/gameMode";
+import { gameModeOf, isClassic } from "../rules/gameMode";
 import { seasonRules, type SeasonRules } from "../rules/rulesHistory";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { latestOf } from "../gameweeks/deadline";
@@ -14,6 +14,7 @@ import { shownDeadline } from "../gameweeks/usedGameweeks";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
 import { heldFixturesSeason } from "../football/matches/fixtures";
 import { managerNamesOf } from "../shared/displayNames";
+import { draftOrderOf } from "../draft/draftOrder";
 
 // The league's fixtures and table (#33; spec/09, spec/12 "table and fixtures"), for anyone with a
 // part in it. Each gameweek the league has begun has its fixtures as stored once it began, none in
@@ -84,6 +85,8 @@ const tableRow = v.object({
 
 export const leagueTable = v.object({
   format: leagueRulesShape.fields.format,
+  /** Only when it plays classic mode (spec/22), whose own set its Scoring tab shows (`S22.13`). */
+  classic: v.optional(v.literal(true)),
   /** The year the season the table's matches belong to starts (football/matches/fixtures.ts's heldFixturesSeason):
    *  it follows the feed's season, not the clock (Craig, 6 Nov 2026). Null while no match
    *  is held with a kickoff time. */
@@ -102,7 +105,8 @@ export type LeagueTable = Infer<typeof leagueTable>;
 /** What a league's table and fixtures are drawn from, as `ofLeague` and league home read them:
  *  the latest rules, the teams, the head-to-head schedule (none in total points), each team's points
  *  in each gameweek begun and those that couldn't be scored (gameweekScores.ts), the tie-breaks the
- *  table ranks by, and the table they make. */
+ *  table ranks by, and the table they make: teams level after every tie-break stand in the draft
+ *  order, as in the waiver order's table (S08.18), so the Table and the bid order agree. */
 export async function standingsOf(ctx: QueryCtx, league: Doc<"leagues">, season: SeasonRules, read: Parameters<typeof leagueScores>[4] = {}) {
   // The format is the latest rules' (locked once the first gameweek begins, S03.1); the draw is each
   // gameweek's own.
@@ -120,7 +124,8 @@ export async function standingsOf(ctx: QueryCtx, league: Doc<"leagues">, season:
   // gameweek, shows once that gameweek begins, so a table already played doesn't change (S03.9).
   const begun = [...results.keys(), ...unscored.map(({ gameweek }) => gameweek)];
   const { tieBreaks } = season.sinceBegun(latestOf(begun));
-  const table = tableOf(rules.format, teamIds, schedule, scores, tieBreaks);
+  const draftOrder = draftOrderOf(teams, league.draftOrder).map(({ _id }) => _id);
+  const table = tableOf(rules.format, draftOrder, schedule, scores, tieBreaks);
   const autoTeams = new Set(teams.filter(onAutoTeam).map((team) => team._id));
   return { rules, teams, teamIds, schedule, results, unscored, scores, tieBreaks, table, named, autoTeams };
 }
@@ -136,6 +141,7 @@ export const ofLeague = query({
     const deadlineIn = await leagueDeadlineOf(ctx, leagueId);
     const managers = await managerNamesOf(ctx, teams);
     const managerOf = (teamId: Id<"teams">) => managers.get(teamId) ?? null;
-    return leagueTableFrom({ format: rules.format, season: await heldFixturesSeason(ctx), schedule, results, unscored, table, deadlineOf: deadlineIn, named, managerOf, autoTeams });
+    const sent = leagueTableFrom({ format: rules.format, season: await heldFixturesSeason(ctx), schedule, results, unscored, table, deadlineOf: deadlineIn, named, managerOf, autoTeams });
+    return isClassic(rules) ? { ...sent, classic: true as const } : sent;
   },
 });

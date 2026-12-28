@@ -9,6 +9,7 @@
 // words first, then in Sportmonks' loose ones (sportmonksLooseLines.ts).
 
 import { nameWords } from "../../shared/foldedLetters";
+import { halfOf } from "../../shared/time";
 import { FEED_TYPE } from "../matches/commentary";
 import { ASSIST_RULE, type AssistRule } from "./sportmonksAssistRule";
 import { FREE_KICK_WON_LINE, MISS_LINE, WOODWORK_LINE } from "./sportmonksCommentLines";
@@ -64,12 +65,14 @@ export function scoringSides(men: readonly SportmonksMan[]): (goal: SportmonksEv
   };
 }
 
-/** One commentary line, its clock a single number (45+2' is 47). */
+/** One commentary line, its clock a single number (45+2' is 47), and its half, as a clock alone can't
+ *  tell 45+2' from 47'. */
 export interface Line {
   /** Sportmonks' own number for it, counted up as lines are posted. */
   id: number;
   order: number;
   clock: number;
+  half: 1 | 2;
   text: string;
 }
 
@@ -82,12 +85,13 @@ export interface Shot {
 export type CommentaryReader = ReturnType<typeof commentaryReader>;
 
 const clockOf = ({ minute, extraMinute }: SportmonksEvent): number => (minute ?? 0) + (extraMinute ?? 0);
+const halfOfEvent = ({ minute }: SportmonksEvent) => halfOf(minute ?? 0);
 
 /** The match's commentary, read for one goal at a time, each name matched to a man in its lineups. */
 export function commentaryReader(match: AssistMatchRead) {
   const lines: Line[] = match.comments
     .filter((comment) => comment.minute !== null && comment.order !== null)
-    .map((comment) => ({ id: comment.id, order: comment.order!, clock: comment.minute! + (comment.extraMinute ?? 0), text: comment.comment }))
+    .map((comment) => ({ id: comment.id, order: comment.order!, clock: comment.minute! + (comment.extraMinute ?? 0), half: halfOf(comment.minute!), text: comment.comment }))
     .sort((a, b) => a.order - b.order);
   const goalLines = new Set(match.comments.filter((comment) => comment.isGoal).map((comment) => comment.order));
   const sides = [...new Set(match.men.map((man) => man.teamId))];
@@ -127,7 +131,10 @@ export function commentaryReader(match: AssistMatchRead) {
   };
   const shotOf = (line: Line) => SHOT_LINE.map((pattern) => manOf(pattern.exec(line.text))).find((found) => found !== null) ?? looseMan(line, (type) => LOOSE_SHOTS.has(type));
   const isCorner = (line: Line) => CORNER_LINE.test(line.text) || loose(line.text)?.type === FEED_TYPE.corner;
-  const within = (line: Line, from: Line, minutes: number) => line.clock >= from.clock - minutes && line.clock <= from.clock;
+  /** A line in `from`'s half at its clock: a shot on 45+1' never leads to a goal on 47', nor one on 47'
+   *  to a goal on 45+2'. */
+  const at = (line: Line, from: Line) => line.half === from.half && line.clock === from.clock;
+  const within = (line: Line, from: Line, minutes: number) => line.half === from.half && line.clock >= from.clock - minutes && line.clock <= from.clock;
 
   const shotsIn = (some: readonly Line[], side: number): Shot[] =>
     some.flatMap((line) => {
@@ -139,7 +146,7 @@ export function commentaryReader(match: AssistMatchRead) {
    *  posted nearer the next line than the shot before it came after the goal (Mainoo's, Manchester
    *  United v Ipswich Town, gameweek 2). */
   const scrambleUnder = (goal: Line, side: number): Shot[] => {
-    const under = lines.filter((line) => line.order > goal.order && line.clock === goal.clock);
+    const under = lines.filter((line) => line.order > goal.order && at(line, goal));
     const scored = under.findIndex((line) => goalLines.has(line.order) || saysGoal(line.text));
     const shots = shotsIn(scored === -1 ? under : under.slice(0, scored), side);
     const later = shots.findIndex(({ line }, at) => {
@@ -159,7 +166,7 @@ export function commentaryReader(match: AssistMatchRead) {
      *  Sportmonks marks, or one that says a goal, as it marks not every one. */
     goalLine(goal: SportmonksEvent): Line | undefined {
       const clock = clockOf(goal);
-      const near = lines.filter((line) => Math.abs(line.clock - clock) <= GOAL_LINE_MINUTES && (goalLines.has(line.order) || saysGoal(line.text)));
+      const near = lines.filter((line) => line.half === halfOfEvent(goal) && Math.abs(line.clock - clock) <= GOAL_LINE_MINUTES && (goalLines.has(line.order) || saysGoal(line.text)));
       const there = near.filter((line) => line.clock === clock);
       const scorerIn = (some: readonly Line[]) =>
         some.find((line) => manOf(GOAL_LINE.exec(line.text) ?? OWN_GOAL_LINE.exec(line.text))?.man === goal.playerId) ?? some.find((line) => firstNamed(line.text, match.nameById) === goal.playerId);
@@ -168,8 +175,9 @@ export function commentaryReader(match: AssistMatchRead) {
     /** Where a goal with no line of its own falls: after its minute's last line. Near enough for a
      *  penalty, whose award is minutes before; never for a shot, which hangs on the order in the minute. */
     placeOf(goal: SportmonksEvent): Line | undefined {
-      const last = lines.findLast((line) => line.clock <= clockOf(goal));
-      return last && { id: last.id, order: last.order + 1, clock: clockOf(goal), text: "" };
+      const half = halfOfEvent(goal);
+      const last = lines.findLast((line) => line.half === half && line.clock <= clockOf(goal));
+      return last && { id: last.id, order: last.order + 1, clock: clockOf(goal), half, text: "" };
     },
     /** The team-mate a line says set it up, never the scorer himself. */
     assistedBy(line: Line, side: number, scorer: number | null): number | null {
@@ -191,13 +199,13 @@ export function commentaryReader(match: AssistMatchRead) {
       const scramble = scrambleUnder(goal, side);
       const first = scramble.at(-1);
       if (nearest === undefined || first === undefined) return nearest === undefined ? scramble : [nearest];
-      const nearer = nearest.line.clock === goal.clock && goal.order - nearest.line.order <= first.line.order - goal.order;
+      const nearer = at(nearest.line, goal) &&goal.order - nearest.line.order <= first.line.order - goal.order;
       return nearer ? [nearest] : scramble;
     },
     /** A team-mate's miss posted straight after the goal line, in its minute. */
     missStraightAfter(goal: Line, side: number): number | null {
       const next = lines.find((line) => line.order > goal.order);
-      const miss = next !== undefined && next.clock === goal.clock ? (manOf(MISS_LINE.exec(next.text)) ?? looseMan(next, (type) => type === FEED_TYPE.miss)) : null;
+      const miss = next !== undefined && at(next, goal) ?(manOf(MISS_LINE.exec(next.text)) ?? looseMan(next, (type) => type === FEED_TYPE.miss)) : null;
       return miss !== null && miss.side === side ? miss.man : null;
     },
     /** The penalty's award before the goal line: the fouled man, or the shooter whose shot hit the
@@ -222,7 +230,7 @@ export function commentaryReader(match: AssistMatchRead) {
     varPenalty(goal: SportmonksEvent, side: number): number | null {
       const since = (event: SportmonksEvent) => clockOf(goal) - clockOf(event);
       const given = match.events.findLast(
-        (event) => event.typeId === SM_EVENT_TYPE.var && event.addition === VAR_PENALTY_GIVEN && event.playerId !== null && sideOfMan.get(event.playerId) === side && since(event) >= 0 && since(event) <= PENALTY_LOOKBACK_MINUTES,
+        (event) => event.typeId === SM_EVENT_TYPE.var && event.addition === VAR_PENALTY_GIVEN && event.playerId !== null && sideOfMan.get(event.playerId) === side && halfOfEvent(event) === halfOfEvent(goal) && since(event) >= 0 && since(event) <= PENALTY_LOOKBACK_MINUTES,
       );
       return given?.playerId ?? null;
     },

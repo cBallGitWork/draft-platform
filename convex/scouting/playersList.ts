@@ -15,7 +15,8 @@ import { checkScoutingPlayersHeld, currentScoutingPlayersAt, scoutingPlayerByCod
 import { periodPointsIn, periodTotals } from "./period";
 import { DEFAULT_PERIOD, period } from "./periods";
 import { listFigures, shownStat } from "./playersOrder";
-import { pointsPositions, shownSeasonPoints } from "./shownSeasonPoints";
+import { pointsPositions } from "../stats/seasonPoints";
+import { shownSeasonPoints } from "./shownSeasonPoints";
 import { withOwnStats } from "../scoring/ownStats";
 import { scoredStats } from "../scoring/scoringSet";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
@@ -107,7 +108,7 @@ export type ListedRow = Infer<typeof listedPlayer>;
 export type ListedPlayer = WithFirstRun<ListedRow>;
 
 /** One of the site set's own stats (spec/14, Own stats), as the stat box offers it. */
-const offeredOwnStat = v.object({ stat: v.string(), name: v.string(), shortCode: v.string() });
+export const offeredOwnStat = v.object({ stat: v.string(), name: v.string(), shortCode: v.string() });
 
 const playersList = v.object({
   /** Every club now, by name, for the club filter. */

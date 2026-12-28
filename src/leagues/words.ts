@@ -18,6 +18,7 @@ const roleWords: Record<LeagueSummary["roles"][number], string> = {
   commissioner: "commissioner",
   "co-commissioner": "co-commissioner",
   manager: "manager",
+  "setting-up": "in charge until the draft",
 };
 
 /** A person's parts in a league, as a phrase: "Commissioner and manager", as the approved picture

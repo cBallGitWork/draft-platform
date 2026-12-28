@@ -207,8 +207,9 @@ export function totalPointsTable<Team>(mode: Winner, teams: readonly Team[], sco
 }
 
 /** Teams level on points, ordered by the first tie-break, those still level by the next, and so
- *  on; any still level after the last stay in the order they were made. The tie-breaks' points for
- *  and against rank as they do whichever score wins: the modes' grill settles those. */
+ *  on; any still level after the last stay in the order given, the draft order (S08.18). The
+ *  tie-breaks' points for and against rank as they do whichever score wins: the modes' grill
+ *  settles those. */
 function brokenTies<Team>(
   mode: Winner,
   level: TableRow<Team>[],

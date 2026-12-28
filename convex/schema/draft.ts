@@ -128,7 +128,8 @@ export const draftTables = {
    *  player's when he was drafted, which the rest of the draft counts him at, a change since showing
    *  only after it (Craig, 11 Nov 2026, on #1484). `own` marks a pick its manager made himself, which he can undo for 10 seconds, with the
    *  time his clock had left when he made it, which his undo gives back (Craig, 11 Nov 2026, on
-   *  #1458). */
+   *  #1458), and `fullClock` when the commissioner's undo had given that pick its full clock, which
+   *  his undo keeps (#4125). */
   draftPicks: defineTable({
     leagueId: v.id("leagues"),
     pick: v.number(),
@@ -138,6 +139,6 @@ export const draftTables = {
     timeout: v.optional(v.object({ putOnAutoPick: v.boolean(), movedToAtOnce: v.optional(v.literal(true)) })),
     auto: v.optional(v.literal(true)),
     positions: v.array(position),
-    own: v.optional(v.object({ leftMs: v.number() })),
+    own: v.optional(v.object({ leftMs: v.number(), fullClock: v.optional(v.literal(true)) })),
   }).index("by_leagueId_and_pick", ["leagueId", "pick"]),
 };

@@ -57,8 +57,8 @@ const cellClasses = (column: Column) => cellClassOf(column === "team" || column 
  *  it, `asked` the tab its address names. The picture's Cup tab is hidden until cups are built
  *  (S12.64), so its old address opens League. Head-to-head: the competition on the left and the fixtures of one gameweek at a time on the right, kept on theirs
  *  as the tabs switch. Total points: the table alone, titled Table. In both, the Scoring tab (S12.19)
- *  shows `scoring`, the scoring feature's own panels, which read nothing until it is open. */
-export function TablePage({ league, seam, scoring, asked = FIRST_TAB }: { league: LeagueSummary; seam: TableScreenSeam; scoring: ReactNode; asked?: TableTab }) {
+ *  shows `scoring`, the scoring feature's own panels for a classic league or not, which read nothing until it is open. */
+export function TablePage({ league, seam, scoring, asked = FIRST_TAB }: { league: LeagueSummary; seam: TableScreenSeam; scoring: (classic: boolean) => ReactNode; asked?: TableTab }) {
   const leagueTable = seam.useLeagueTable(league.leagueId);
   const navigate = useNavigate();
   const totalPoints = leagueTable !== undefined && !gameModeOf(leagueTable).hasMatchups;
@@ -78,7 +78,7 @@ export function TablePage({ league, seam, scoring, asked = FIRST_TAB }: { league
         <Loading>{loadingWords}</Loading>
       ) : (
         <>
-          {onScoring && scoring}
+          {onScoring && scoring(leagueTable.classic === true)}
           {/* Hidden, not gone, under Scoring, so the fixtures stay on their gameweek. */}
           <div hidden={onScoring} className={totalPoints ? PANEL_COLUMNS : "grid items-start gap-2 lg:grid-cols-table"}>
             <StandingsPanel leagueTable={leagueTable} mine={league.teamName} />

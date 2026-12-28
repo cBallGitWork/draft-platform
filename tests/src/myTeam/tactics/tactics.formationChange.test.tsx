@@ -8,8 +8,9 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { applyWords, backGroupPattern, emptyInPreviewWords, shortInPreviewWords, WINDOW_TITLE } from "../../../../src/myTeam/tactics/formationWindow/words";
 import { allFormationsWords, inOutWords } from "../../../../src/myTeam/tactics/words";
-import { IN_A_442, member, openedPitch, pickFormation, pickRole, SAVED, undo } from "../../../support/src/tacticsScreen.harness";
+import { IN_A_442, instructionPicker, member, openedPitch, pickClassicFormation, pickFormation, pickRole, SAVED, undo } from "../../../support/src/tacticsScreen.harness";
 import { openTactics } from "../../../support/src/tactics.harness";
+import { KEEGANS } from "../../../support/convex/lineup.harness";
 import { FIRST_RULES } from "../../../../convex/rules/firstRules";
 import type { Position } from "../../../../convex/positions/positionTables";
 
@@ -61,6 +62,17 @@ describe("a change of formation and back", () => {
     await pickFormation("4-3-3");
     expect(savedRoleOf(app, 8)).toBe("attackingEight");
   });
+
+  it("S05.85 forgets a role picked once Undo takes the pick back", async () => {
+    const app = await openedPitch(IN_A_433);
+    await pickFormation("4-4-2");
+    const before = savedRoleOf(app, 8);
+    await userEvent.click(undo());
+    await pickRole("Player 8", "Ball-winner");
+    await userEvent.click(undo());
+    await pickFormation("4-4-2");
+    expect(savedRoleOf(app, 8)).toBe(before);
+  });
 });
 
 /** A side in a 4-4-2 with two full-backs who only play there and a striker on the bench: 4-3-3 has no
@@ -110,6 +122,38 @@ describe("going back to a formation", () => {
     await pickRole("Player 8", "Attacking 8");
     await pickFormation("4-4-2");
     expect(savedRoleOf(app, 8)).not.toBe("ballWinner");
+  });
+
+  // Keegan's Newcastle stands in a 4-4-2 with its own roles and Get it wide, Keep it tight early.
+  it("S05.90 gives it back after a classic formation: men, roles, bench and instructions", async () => {
+    const app = await openedPitch(LEAVES_ANOTHER_SIDE);
+    await pickRole("Player 7", "Ball-winner");
+    await userEvent.selectOptions(instructionPicker("defensive"), "getStuckIn");
+    const before = teamOf(app);
+    await pickClassicFormation(KEEGANS.name);
+    expect(teamOf(app)).not.toEqual(before);
+    await pickFormation("4-4-2");
+    expect(teamOf(app)).toEqual(before);
+  });
+
+  it("S05.90 keeps what he changed on a classic formation, never putting the old team back over it", async () => {
+    const app = await openedPitch(LEAVES_ANOTHER_SIDE);
+    await userEvent.selectOptions(instructionPicker("defensive"), "getStuckIn");
+    await pickClassicFormation(KEEGANS.name);
+    await userEvent.selectOptions(instructionPicker("defensive"), "clearIt");
+    await pickFormation("4-4-2");
+    expect(savedOf(app).instructions?.defensive).toBe("clearIt");
+  });
+
+  it("S05.85 forgets a classic formation's roles once Undo takes it back", async () => {
+    const app = await openedPitch(LEAVES_ANOTHER_SIDE);
+    await pickFormation("4-3-3");
+    const before = teamOf(app).eleven;
+    await userEvent.click(undo());
+    await pickClassicFormation(KEEGANS.name);
+    await userEvent.click(undo());
+    await pickFormation("4-3-3");
+    expect(teamOf(app).eleven).toEqual(before);
   });
 });
 

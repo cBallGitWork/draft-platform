@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { internalAction, internalMutation } from "../_generated/server";
+import { internalAction, internalMutation, internalQuery } from "../_generated/server";
+import { bylineNow } from "../shared/displayNames";
 import { sendEmail } from "../outbound/email";
 import { takeTodaysEmail as takeOne, waitForTomorrow } from "../outbound/emailLimit";
 import { errorMessage } from "../shared/errors";
@@ -17,11 +18,12 @@ import { DAY_MS } from "../shared/time";
 // admin, and each goes after UNEMAILED_KEPT_MS, so no one's address is held for good (Claude's call
 // on #897, Craig's "your call").
 
-/** Wording for Craig to change in the pull request. */
-function deletionEmail(leagueName: string, by: string) {
+/** Wording for Craig to change in the pull request: `byline` names whoever deleted it as Mail does,
+ *  never by email (S16.11). */
+function deletionEmail(leagueName: string, byline: string) {
   return {
     subject: `${leagueName} has been deleted`,
-    text: `${by} deleted ${leagueName}. It is gone for good, with its teams, Mail and history.`,
+    text: `${byline} deleted ${leagueName}. It is gone for good, with its teams, Mail and history.`,
   };
 }
 
@@ -36,7 +38,7 @@ export const send = internalAction({
   args: { leagueName: v.string(), by: v.string(), emails: v.array(v.string()) },
   returns: v.null(),
   handler: async (ctx, { leagueName, by, emails }) => {
-    const email = deletionEmail(leagueName, by);
+    const email = deletionEmail(leagueName, await ctx.runQuery(internal.leagues.deletionNotices.bylineOf, { email: by }));
     for (const [index, to] of emails.entries()) {
       if (!(await ctx.runMutation(internal.leagues.deletionNotices.takeTodaysEmail, {}))) {
         const waiting = emails.slice(index);
@@ -49,6 +51,13 @@ export const send = internalAction({
     }
     return null;
   },
+});
+
+/** How the email names `email`, who deleted the league: an action's way to `bylineNow`. */
+export const bylineOf = internalQuery({
+  args: { email: v.string() },
+  returns: v.string(),
+  handler: (ctx, { email }) => bylineNow(ctx, email),
 });
 
 /** Sends one email, already counted: null once the email service took it, or, with the refusal

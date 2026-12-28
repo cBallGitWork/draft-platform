@@ -14,7 +14,7 @@ import { gameweekEnd } from "../../../../convex/gameweeks/gameweekEnd";
 import { matchWords, unabandonedSubject } from "../../../../convex/mail/letterWords";
 import { LIVE_WINDOW_MS } from "../../../../convex/football/feed/dueMatches";
 import { DAY_MS, HOUR_MS, MINUTE_MS, SECOND_MS } from "../../../../convex/shared/time";
-import { HULL_SCORER, LEAGUE_KICKOFF, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
+import { annsScoredGame, HULL_SCORER, LEAGUE_KICKOFF, slotOf, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
 import { actingAs, ADMIN, COMMISSIONER } from "../../../support/convex/leagues.harness";
 import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../../support/convex/matchStats.harness";
 import { fullTimeRead, LIVE_NOW, PL_SHIFT, premierLeagueOn, stubSportmonks, sync, syncs, ticks, TOKEN, useSportmonks } from "../../../support/convex/sportmonks.harness";
@@ -234,21 +234,70 @@ describe("a match read as it is played", () => {
     expect(await storedScores()).toEqual([]);
   });
 
-  test("the admin's own mark stays on through a new date, and his undo doesn't stop the replay being marked", async () => {
+  test("S05.7 S24.22: a new date takes the admin's own mark off as it takes the feed's, and the replay is read live, its unclear assists waiting for him", async () => {
     await runAt("tick", LEAGUE_LIVE_READ, liveRead());
-    const admin = await actingAs(t, ADMIN);
-    await admin.mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
-    const replay = await replayedIn(3);
+    vi.setSystemTime(next);
+    await (await actingAs(t, ADMIN)).mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
     expect(await marksOf(t)).toMatchObject([{ by: ADMIN }]);
 
-    vi.setSystemTime(replay - DAY_MS);
+    const replay = await replayedIn(3);
+    expect(await marksOf(t)).toEqual([]);
+    expect(await statusOfMatch(t)).toBeNull();
+    expect(await runAt("tick", replay + HOUR_MS, liveRead())).toBe(true);
+    expect(await recordsOf(t)).not.toEqual([]);
+    expect((await t.run((ctx) => ctx.db.query("dubiousGoals").collect())).some(({ waiting }) => waiting)).toBe(true);
+  });
+
+  test("S05.46: a mark taken off a match still being played has its next live tick write its men's stats, none of them auto-subbed, and its full time is the read that sees it", async () => {
+    await runAt("tick", LEAGUE_LIVE_READ - 10 * MINUTE_MS, liveRead());
+    vi.setSystemTime(LEAGUE_LIVE_READ - 5 * MINUTE_MS);
+    const admin = await actingAs(t, ADMIN);
+    await admin.mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+    await admin.mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
+    expect(await statusOfMatch(t)).toBeNull();
+
+    await runAt("tick", LEAGUE_LIVE_READ, liveRead());
+    expect(await recordsOf(t)).not.toEqual([]);
+    const { team } = await annsScoredGame(league);
+    const scorer = slotOf(team, HULL_SCORER);
+    expect([scorer.counts, scorer.autoSub]).toEqual([true, null]);
+    expect(scorer.points).not.toBeNull();
+
+    const fullTime = LEAGUE_LIVE_READ + HOUR_MS;
+    await runAt("tick", fullTime, fullTimeRead());
+    expect(await t.run((ctx) => ctx.db.query("matchStatsStatus").unique())).toMatchObject({ state: "complete", fullTimeAt: fullTime });
+  });
+
+  test("S05.7: a match to be replayed loses its first game's points lines, commentary, team stats and the figures the admin set by hand in it", async () => {
+    await runAt("tick", LEAGUE_LIVE_READ, liveRead());
+    await runAt("tick", next, liveRead(abandoned));
+    const HAND_SET_ASSISTS = 5;
+    // The read gives no team stats, so these stand in for one that did.
+    const side = { shots: 9, shotsOnTarget: 4, possession: 50, corners: 3, yellowCards: 1, redCards: 0 };
     await t.run(async (ctx) => {
-      await ctx.db.delete("abandonedMatches", (await ctx.db.query("abandonedMatches").unique())!._id);
-      await ctx.db.insert("abandonedMarksTakenBack", { fixtureCode: HULL_EVERTON, at: Date.now() });
+      await ctx.db.insert("matchTeamStats", { fixtureCode: HULL_EVERTON, home: side, away: side });
+      await ctx.db.insert("thresholdStepReads", { fixtureCode: HULL_EVERTON, minute: 58, steps: [{ playerCode: HULL_SCORER, stat: "key_passes", from: 2, to: 3, minutes: 58 }] });
+      await ctx.db.insert("matchStatEdits", { fixtureCode: HULL_EVERTON, playerCode: HULL_SCORER, stat: "assists", value: HAND_SET_ASSISTS, by: ADMIN, at: next });
     });
+    const tables = ["thresholdStepReads", "matchCommentary", "commentaryChunks", "matchTeamStats", "matchStatEdits"] as const;
+    const leftOf = (table: (typeof tables)[number]) => t.run((ctx) => ctx.db.query(table).collect());
+    for (const table of tables) expect(await leftOf(table), table).not.toEqual([]);
+
+    const replay = await replayedIn(3);
+    for (const table of tables) expect(await leftOf(table), table).toEqual([]);
+    await runAt("tick", replay + HOUR_MS, liveRead());
+    expect((await recordsOf(t)).find(({ playerCode }) => playerCode === HULL_SCORER)?.stats.assists).not.toBe(HAND_SET_ASSISTS);
+  });
+
+  test("S05.46: the admin's undo in the first game doesn't stop the replay being marked, and his undo of that one holds in its turn", async () => {
+    await runAt("tick", LEAGUE_LIVE_READ, liveRead());
+    vi.setSystemTime(next);
+    const admin = await actingAs(t, ADMIN);
+    await admin.mutation(api.match.abandonedMatches.mark, { fixtureCode: HULL_EVERTON });
+    await admin.mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
+    const replay = await replayedIn(3);
     vi.setSystemTime(replay + HOUR_MS);
     expect(await t.mutation(calledByFeed, { fixtureCode: HULL_EVERTON, called: "abandoned" })).toBe("marked");
-    // And his undo of that one holds in its turn.
     await admin.mutation(api.match.abandonedMatches.unmark, { fixtureCode: HULL_EVERTON });
     expect(await t.mutation(calledByFeed, { fixtureCode: HULL_EVERTON, called: "abandoned" })).toBe("kept");
   });

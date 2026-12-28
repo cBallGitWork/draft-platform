@@ -1,9 +1,10 @@
 // The presets every league starts with (spec/05, The pitch; #8). A league's presets are
-// its own rules, which it can edit (spec/03), so this is only the set it is given: nothing checks
-// a lineup against it. A league's copy is held with its rules (#25, leagueRules.ts).
+// its own rules, which it can edit (spec/03), so this is only the set it is given: a lineup is
+// saved only in one of the league's copy (`inLawfulShape`). A league's copy is held with its
+// rules (#25, leagueRules.ts).
 
 import { firstPairFor, type InstructionPair } from "./instructions";
-import { backOf, cellsOf, LANES, sameShape, TWO_AT_THE_BACK_COUNT, type Area, type Cell, type Lane } from "./pitch";
+import { backOf, cellsOf, LANES, sameShape, TWO_AT_THE_BACK_COUNT, withinShape, type Area, type Cell, type Lane } from "./pitch";
 
 export interface Preset {
   /** As managers say it, such as "4-2-3-1". */
@@ -151,6 +152,13 @@ export const presetDescriptionOf = (name: string): string | undefined => PRESET_
 export function presetNameOf(cells: readonly Cell[], presets: readonly Preset[]): string | null {
   return presetOf(cells, presets)?.name ?? null;
 }
+
+/** Whether a side's cells stand in one of `presets`, the league's in force, or in `held`, the shape
+ *  its lineup already stands in, which a man coming on for one who left can change: a shape always
+ *  comes from a formation (spec/05 `S05.38`, `S05.76`; #4152). A classic formation's shape is always
+ *  one of the presets (leagueRulesCheck.ts), and a slot left empty keeps its shape (`S05.49`). */
+export const inLawfulShape = (cells: readonly Cell[], presets: readonly Preset[], held: readonly { area: string; lane: string }[]): boolean =>
+  [...presets.map((each) => each.cells), held].some((shape) => withinShape(cells, shape));
 
 /** The first of `presets` whose cells are exactly these, in any order. */
 function presetOf(cells: readonly Cell[], presets: readonly Preset[]): Preset | undefined {

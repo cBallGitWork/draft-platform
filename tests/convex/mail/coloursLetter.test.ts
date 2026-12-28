@@ -2,6 +2,7 @@ import { beforeEach, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { pickColoursLetter } from "../../../convex/mail/letterWords";
+import { LETTERS_SHOWN } from "../../../convex/mail/mailLimits";
 import { actingAs, addManager, ANN, BOB, COMMISSIONER, freshLeague, TEAM_1, type TestConvex } from "../../support/convex/leagues.harness";
 
 // "Pick your team's colours" (S12.33): in a manager's Needs you from the day he gets the team until
@@ -57,4 +58,17 @@ test("S12.33: a manager who left and came back has one waiting, not two", async 
   await addManager(t, leagueId, ANN, annsTeam);
 
   expect((await colourLetters(ANN)).map(({ needsYou }) => needsYou)).toEqual([true, false]);
+});
+
+test(`S12.33 S16.8: it stays in Home's Needs you under ${LETTERS_SHOWN + 1} newer letters, and goes once she saves`, async () => {
+  const commissioner = await actingAs(t, COMMISSIONER);
+  for (let each = 0; each <= LETTERS_SHOWN; each += 1) {
+    await commissioner.mutation(api.mail.mail.writeToLeague, { leagueId, subject: `Letter ${each}`, body: "Hello" });
+  }
+  const ann = await actingAs(t, ANN);
+  const waiting = async () => (await ann.query(api.mail.mail.latest, { leagueId }))!.needsYou.map(({ kind }) => kind);
+
+  expect(await waiting()).toEqual(["colours"]);
+  await savesColours(ANN, annsTeam);
+  expect(await waiting()).toEqual([]);
 });

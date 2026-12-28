@@ -109,6 +109,12 @@ describe("the Scouts panel", () => {
     expect(screen.queryByRole("region", { name: reportTitle("Wood") })).toBeNull();
   });
 
+  it("S16.10: a report letter's link opens Scouting on that report (#4137)", async () => {
+    openApp(`${SCOUTING_PATH}?report=${SAKA_REPORT.writtenAt}`, manager, { scouting: { scouts: { mine: MINE } } });
+    const report = await screen.findByRole("region", { name: reportTitle("Saka") });
+    expect(report.textContent).toContain(SAKA_REPORT.text);
+  });
+
   it("Read › on the Leaders tab opens the report on Players, and Escape closes it", async () => {
     openScouting({ mine: MINE });
     await userEvent.click(await screen.findByRole("button", { name: scoutingTabWords.statRace }));

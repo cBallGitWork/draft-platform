@@ -145,6 +145,33 @@ test("S07.17: clearing a figure for a stat the feed never sent him takes it away
   await expectRefused(admin.mutation(clearStat, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, stat: "assists" }), matchStatEditRefusals.notSet);
 });
 
+test("S07.2 S07.17: after the lock a read that still differs from the admin's figure is no late correction, and a real change by Sportmonks still is", async () => {
+  await (await actingAs(t, ADMIN)).mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "goals_scored", value: 2 });
+  await t.run((ctx) => insertLockedStatus(ctx, GW1.code, NOW));
+  /** A locked-match read `after` the lock, sending Saka's line as `stats` and Havertz's as held. */
+  const lockedRead = (after: number, stats: Record<string, number>) =>
+    t.mutation(internal.stats.matchStats.upsertMatch, {
+      fixtureCode: GW1.code,
+      competition: PREMIER_LEAGUE,
+      readAt: NOW + after,
+      records: [
+        { playerCode: SAKA.code, stats },
+        { playerCode: HAVERTZ_PLAYER.code, stats: { minutes: 90, goals_scored: 1, winning_goal: 0 } },
+      ].map(({ playerCode, stats: sent }) => ({ playerCode, fixtureCode: GW1.code, started: true, played: true, arrived: true, stats: sent })),
+    });
+  const corrections = () => t.run((ctx) => ctx.db.query("lateStatCorrections").collect());
+
+  // The feed still says one goal where the admin set two: his figure stands, nothing to list.
+  expect(await lockedRead(1, { minutes: 90, goals_scored: 1, winning_goal: 1 })).toMatchObject({ lateCorrections: 0 });
+  expect(await corrections()).toEqual([]);
+
+  // Sportmonks then cuts his minutes: that alone is listed.
+  expect(await lockedRead(2, { minutes: 80, goals_scored: 1, winning_goal: 1 })).toMatchObject({ lateCorrections: 1 });
+  expect((await corrections()).map(({ playerCode, changes }) => ({ playerCode, changes }))).toEqual([
+    { playerCode: SAKA.code, changes: [{ stat: "minutes", locked: 90, sent: 80 }] },
+  ]);
+});
+
 test("S07.19: once the match has locked nobody can set or clear a stat by hand, and his points stand", async () => {
   const admin = await actingAs(t, ADMIN);
   await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "goals_scored", value: 2 });

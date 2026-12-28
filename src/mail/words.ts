@@ -98,10 +98,12 @@ export const letterLinkWords = {
   teamSettings: "Open your Team settings",
   patchNotes: "Read the scoring changes",
   leagues: "Open Your leagues",
+  news: "Open League news",
+  report: "Read the report",
   recap: readRecapLink,
   matchup: "Open your matchup",
   settings: "Open League settings",
-} as const satisfies Record<LetterPlace | "recap" | "matchup" | "settings", string>;
+} as const satisfies Record<LetterPlace | "report" | "recap" | "matchup" | "settings", string>;
 /** Under a deadline letter's subject while the deadline is to come (S16.4): "Deadline in 1d 2h".
  *  The Glossary says "deadline", never "locks", for the moment itself. */
 export const deadlineInWords =(left: number) => `Deadline ${countdownWords(left)}`;

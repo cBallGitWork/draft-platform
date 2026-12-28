@@ -9,13 +9,14 @@ import { api } from "../../../../convex/_generated/api";
 import { SPORTMONKS_TOKEN_ENV } from "../../../../convex/football/feed/sportmonksUrls";
 import { FEED_TYPE } from "../../../../convex/football/matches/commentary";
 import { withGoalAnswers } from "../../../../convex/football/matches/movedGoalLines";
-import { HOUR_MS } from "../../../../convex/shared/time";
+import { HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
 import { HULL_KEEPER, HULL_SCORER, LEAGUE_KICKOFF, type ScoresLeague } from "../../../support/convex/gameweekScores.harness";
 import { asAdmin } from "../../../support/convex/feeds.harness";
 import { actingAs, ANN } from "../../../support/convex/leagues.harness";
 import { HULL_EVERTON } from "../../../support/convex/matchStats.harness";
 import { fullTimeRead, TOKEN } from "../../../support/convex/sportmonks.harness";
-import { readLeague, tickReads } from "../../../support/convex/sportmonksLeague.harness";
+import { assistedBy, lateRunReads, readLeague, tickReads } from "../../../support/convex/sportmonksLeague.harness";
+import { SM } from "../../../support/recorded/sportmonks.payloads";
 import { DEWSBURY_HALL } from "../../../support/convex/teamPoints.harness";
 import { silenceConsoleError, type TestConvex } from "../../../support/convex/test.harness";
 
@@ -87,6 +88,34 @@ test("S07.18: the vidiprinter's goal lines name and price the man the admin gave
     { text: "60' GOAL Nine, assist Five", type: FEED_TYPE.goal, playerCodes: [9, 5] },
     { text: "60' GOAL Seven", type: FEED_TYPE.goal, playerCodes: [7] },
   ]);
+});
+
+test("S07.18: a goal line the admin gave to its own assister names nobody as the assister", () => {
+  const sent = [{ sourceId: 2, text: "60' GOAL Seven, assist Five", minute: 60, addedMinute: null, type: FEED_TYPE.goal, playerCodes: [7, 5] }];
+  const [line] = withGoalAnswers(sent, [{ eventId: 2, to: 5 }], (code) => (code === 5 ? "Five" : "Seven"));
+  expect([line!.text, line!.playerCodes]).toEqual(["60' GOAL Five", [5]]);
+});
+
+test("S07.18, S24.18: a goal Sportmonks sent with the keeper as its assister, given to him, reads as his with its assist under review, and the man the admin then picks as its assister", async () => {
+  const fortyFifth = async () => {
+    const { commentary } = await page();
+    return commentary.kind === "read" ? commentary.lines.find(({ text }) => text.startsWith("45+1'"))?.text : null;
+  };
+  const SECOND = { fixtureCode: HULL_EVERTON, eventId: 506 };
+  const [scorer, keeper] = [await namesOf(HULL_SCORER), await namesOf(HULL_KEEPER)];
+  await lateRunReads(t, FULL_TIME + 10 * MINUTE_MS, fullTimeRead(assistedBy(SECOND.eventId, SM.schmeichel)));
+  expect(await fortyFifth()).toBe(`45+1' GOAL ${scorer.sheet}, assist ${keeper.sheet}`);
+
+  await (await asAdmin(t)).mutation(moveGoal, { ...SECOND, playerCode: HULL_KEEPER });
+  expect(await fortyFifth()).toBe(`45+1' GOAL ${keeper.sheet}, assist under review`);
+  await lateRunReads(t, FULL_TIME + 20 * MINUTE_MS, fullTimeRead(assistedBy(SECOND.eventId, SM.schmeichel)));
+  expect(await fortyFifth()).toBe(`45+1' GOAL ${keeper.sheet}, assist under review`);
+
+  await (await asAdmin(t)).mutation(api.stats.dubiousGoals.settle, { ...SECOND, assisterId: HULL_SCORER });
+  expect(await fortyFifth()).toMatch(new RegExp(`^45\\+1' GOAL ${keeper.sheet}, .*${scorer.sheet}`));
+
+  await (await asAdmin(t)).mutation(giveGoalBack, SECOND);
+  expect(await fortyFifth()).toBe(`45+1' GOAL ${scorer.sheet}, assist ${keeper.sheet}`);
 });
 
 test("S07.18: the player card lists a moved goal among the goals of the man the admin gave it, and an own goal among nobody's", async () => {

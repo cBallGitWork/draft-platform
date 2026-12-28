@@ -10,7 +10,7 @@ import { Panel } from "../ui/Panel";
 import { PositionChip } from "../ui/PositionChip";
 import { TickBox } from "../ui/TickBox";
 import { FILLS_COLUMN, FILLS_PANEL } from "./Vidiprinter";
-import { chipPositionOf, type Picking, type TileMan } from "./PlayerTile";
+import { chipPositionOf, figureInk, type Picking, type TileMan } from "./PlayerTile";
 import { offPitch, onPitch } from "./SidePitch";
 import {
   badgeText,
@@ -19,6 +19,7 @@ import {
   howHeScoredWords,
   noFigureWords,
   openBreakdownLabel,
+  overriddenLabel,
   statsBenchWords,
   statsColumnWords,
   statsTableLabel,
@@ -176,7 +177,7 @@ const blankAtNothing = (value: number, words: (value: number) => string) => (val
 /** A man's row: the full table's stat columns, the instructions' only where any man has points from
  *  them (`instructed`), or with `stats` null the lean view's How he scored. */
 function ManRow({ man, stats, scoresRoles, instructed, picking }: { man: TileMan; stats: readonly StatColumn[] | null; scoresRoles: boolean; instructed: boolean; picking: Picking }) {
-  const { playerCode, name, club, points, counts, status } = man;
+  const { playerCode, name, club, points, counts, overridden, status } = man;
   const position = chipPositionOf(man);
   const picked = picking.picked === playerCode;
   const minutes = minutesOf(man);
@@ -224,7 +225,10 @@ function ManRow({ man, stats, scoresRoles, instructed, picking }: { man: TileMan
           ))}
         </td>
       )}
-      <td className={`${cellClassOf(false)} ${LAST_CELL} ${PINNED} bg-panel font-bold ${figure}`}>{points === null ? noFigureWords : figureWords(points)}</td>
+      <td className={`${cellClassOf(false)} ${LAST_CELL} ${PINNED} bg-panel font-bold ${figureInk(!greyed, overridden)}`}>
+        {points === null ? noFigureWords : figureWords(points)}
+        {overridden && <span className="sr-only">, {overriddenLabel}</span>}
+      </td>
     </tr>
   );
 }

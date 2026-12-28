@@ -13,7 +13,7 @@ import { runs } from "../leagues/access";
 import type { MailSeam } from "./seam";
 import { foldedGlyph } from "../shared/controls/words";
 import { letterLinkTarget } from "./letterLinks";
-import { WriteToLeague } from "./WriteToLeague";
+import { EMPTY_DRAFT, WriteToLeague, type Draft } from "./WriteToLeague";
 import { ManagerName } from "../ui/ManagerName";
 import { LetterText, OfferLetter } from "./OfferLetter";
 import { AskToRun } from "../ui/AskToRun";
@@ -85,6 +85,8 @@ export function MailPage({
 }) {
   const [tab, choose] = useState<MailTab>("all");
   const [reading, read] = useState<Reading>(opened === undefined ? null : { letter: opened });
+  // Kept here, not in the form, so a letter opened part-way through loses nothing (#4147).
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   // The page stays up as the address changes letter, so each newly named one is opened as it comes.
   const [followed, follow] = useState(opened);
   if (followed !== opened) {
@@ -137,7 +139,7 @@ export function MailPage({
           )}
         </Panel>
         {reading === "writing" ? (
-          <WriteToLeague leagues={writableLeagues} picked={leagueId} cut={leaguesCut} writeToLeague={mail.writeToLeague} />
+          <WriteToLeague leagues={writableLeagues} picked={leagueId} cut={leaguesCut} draft={draft} setDraft={setDraft} writeToLeague={mail.writeToLeague} />
         ) : openLetter ? (
           <OpenLetter letter={openLetter} inLeague={inLeague} mail={mail} />
         ) : (

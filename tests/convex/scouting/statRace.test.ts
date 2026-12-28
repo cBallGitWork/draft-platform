@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
+import { CLASSIC_SCORING, DEFENDER_STAT, MIDFIELD_STAT } from "../../../convex/scoring/classicScoring";
 import { FIRST_SCORING } from "../../../convex/scoring/firstScoring";
+import { BLOCKS, CLEARANCES, INTERCEPTIONS, RECOVERIES, TACKLES } from "../../../convex/scoring/statKeys";
 import { mostFirst } from "../../../convex/scouting/raceOrder";
 import { rankAmong } from "../../../convex/shared/ranks";
 import { refusals } from "../../../convex/shared/leagueAccess";
@@ -75,6 +77,42 @@ test("the categories are the stats the site's scoring scores, in its order, minu
   const scored = [...new Set(FIRST_SCORING.rules.map((rule) => rule.stat))].filter((stat) => stat !== "minutes");
   expect(categories).toEqual(scored);
   expect(categories).toContain("clean_sheets");
+});
+
+test("a classic league races in classic's own set, its midfield and defender stats added up from the season totals (S22.13, S22.14)", async () => {
+  const league = await scoresLeague({ classic: true });
+  await league.t.run(async (ctx) => {
+    const { leagueId, annsTeam, bobsTeam } = league;
+    await ctx.db.insert("teamSeasonStats", { leagueId, teamId: annsTeam, stats: { [TACKLES]: 10, [INTERCEPTIONS]: 4, [BLOCKS]: 2, [RECOVERIES]: 8, [CLEARANCES]: 20 } });
+    await ctx.db.insert("teamSeasonStats", { leagueId, teamId: bobsTeam, stats: { [TACKLES]: 12, [RECOVERIES]: 4, [CLEARANCES]: 4 } });
+  });
+
+  const midfield = await raceOf(league, MIDFIELD_STAT);
+  const classicScored = [...new Set(CLASSIC_SCORING.rules.map((rule) => rule.stat))].filter((stat) => stat !== "minutes");
+  expect(midfield.categories).toEqual(classicScored);
+  expect(midfield.categories).toEqual(expect.arrayContaining([MIDFIELD_STAT, DEFENDER_STAT]));
+  expect(midfield.ownStats).toEqual([
+    { stat: MIDFIELD_STAT, name: "Midfield stat", shortCode: "MIDS" },
+    { stat: DEFENDER_STAT, name: "Defender stat", shortCode: "DEFS" },
+  ]);
+  // Ann: 10 + 4 + 2 + ¼ of 8 = 18; Bob: 12 + ¼ of 4 = 13.
+  expect(midfield.teams.map(({ name, stat }) => [name, stat])).toEqual([
+    [ANNS_TEAM, 18],
+    [BOBS_TEAM, 13],
+  ]);
+  // Ann: 16 + ¼ of 20 = 21; Bob: 12 + ¼ of 4 = 13.
+  expect((await race(league, DEFENDER_STAT)).map(({ name, stat }) => [name, stat])).toEqual([
+    [ANNS_TEAM, 21],
+    [BOBS_TEAM, 13],
+  ]);
+});
+
+test("a normal league's categories leave classic's own stats out, and refuse racing in one (S22.13)", async () => {
+  const league = await scoresLeague();
+  const { categories, ownStats } = await raceOf(league, "goals_scored");
+  expect(categories).not.toContain(MIDFIELD_STAT);
+  expect(ownStats).toEqual([]);
+  await expect(race(league, MIDFIELD_STAT)).rejects.toThrow();
 });
 
 test("a league whose first begun gameweek is after FPL's first says where its totals start", async () => {

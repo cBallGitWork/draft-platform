@@ -8,7 +8,8 @@ import { shownPosition } from "../../convex/positions/positionTables";
 import { screenMoment } from "../../convex/shared/moments";
 import { gameweekShort, timeOfDayWords, whenWords } from "../shared/when/words";
 import { gameweekWords, noNumberWords, savedFromWords } from "../rules/words";
-import { AREA_WORDS, atMostWords, failedWords, figureWords, POSITION_NAMES, STAT_WORD } from "../shared/words";
+import { LINE_NAMES, type Line } from "../../convex/shared/lineNames";
+import { AREA_WORDS, atMostWords, failedWords, figureWords, LINE_WORDS, POSITION_NAMES, STAT_WORD } from "../shared/words";
 import type { PerCount, Pricing, Shape } from "./editing";
 import type { RowCount } from "./scoringRows";
 
@@ -185,11 +186,16 @@ export const withdrawFailedWords = failedWords("the scoring changes weren't with
  *  for every manager. */
 export const SCORING_TAB_TITLE = "Scoring";
 /** The areas as the picture heads them, the two long ones cut short. */
-export const areaShortWords: Record<Area, string> = { ...AREA_WORDS, defensiveMidfield: "Defensive mid", attackingMidfield: "Attacking mid" };
+const areaShortWords: Record<Area, string> = { ...AREA_WORDS, defensiveMidfield: "Defensive mid", attackingMidfield: "Attacking mid" };
 /** Its columns: the stat, then each area. */
 export const scoringColumns = {
   stat: { short: STAT_WORD, long: STAT_WORD },
   ...(Object.fromEntries(AREAS.map((area) => [area, { short: areaShortWords[area], long: AREA_WORDS[area] }])) as Record<Area, { short: string; long: string }>),
+};
+/** A classic league's columns: the stat, then each of its positions, back to front (spec/22 `S22.13`, `S22.22`). */
+export const classicScoringColumns = {
+  stat: scoringColumns.stat,
+  ...(Object.fromEntries(LINE_NAMES.map((line) => [line, { short: line, long: LINE_WORDS[line] }])) as Record<Line, { short: string; long: string }>),
 };
 /** A row's name: "Assists", "Saves, every 3", "Minutes, 60 or more", "Minutes, 1 to 59". */
 export function scoringRowWords(name: string, count: RowCount): string {
@@ -215,6 +221,10 @@ export const mostInAMatchWords = (points: readonly number[]) => `At most ${orFig
 export const leastInAMatchWords = (points: readonly number[]) => `Never below ${orFigures(points)} points a match.`;
 /** Which area a player scores in (spec/14, How a rule scores), under the picked row's points. */
 export const scoresByPositionWords = "A player scores by the position he starts in: a centre-back at full-back scores as defence.";
+/** In a classic league a man scores by his own position, whatever slot he fills (spec/22 `S22.19`). */
+export const scoresByLineWords = "A player scores by his own position, wherever he starts.";
+/** In a classic league, where This set would name the site's changes: classic's set is its own. */
+export const classicSetWords = "Classic scoring. The site's scoring changes don't apply to it.";
 
 /** The set in force: when it was announced (its stored name stays off a manager's screen; Craig,
  *  18 Nov 2026), its first gameweek, and what it changed, the rest on the scoring changes page. */

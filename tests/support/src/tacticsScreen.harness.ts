@@ -8,8 +8,8 @@ import { ROWS_DRAWN } from "../../../src/ui/pitch/rowLayout";
 import type { Position } from "../../../convex/positions/positionTables";
 import { MY_TEAM_PATH } from "../../../src/frame/menu";
 import type { OpenTactics } from "../../../src/myTeam/tactics/seam";
-import { allFormationsWords, BENCH_TITLE, moreAboutRolesWords, onPitchWords, pitchLabel, roleMenuLabel, selectionTableLabel, swapLabel, undoWords, whoseRoleWords } from "../../../src/myTeam/tactics/words";
-import { applyWords, backGroupPattern } from "../../../src/myTeam/tactics/formationWindow/words";
+import { allFormationsWords, BENCH_TITLE, instructionLabel, moreAboutRolesWords, onPitchWords, pitchLabel, roleMenuLabel, selectionTableLabel, swapLabel, undoWords, whoseRoleWords } from "../../../src/myTeam/tactics/words";
+import { applyWords, backGroupPattern, CLASSIC_FORMATIONS, WINDOW_TITLE } from "../../../src/myTeam/tactics/formationWindow/words";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { problemWords } from "../../../convex/lineup/lineupWords";
 import { ARSENAL } from "../convex/footballRows.harness";
@@ -31,6 +31,7 @@ export const member = (playerCode: number, name: string, positions: Position[], 
   stars: [],
   availability: "available",
   availabilityReason: null,
+  sidelineKind: null,
   noGame: false,
   oneBookingAway: null,
   notPlaying: false,
@@ -100,6 +101,20 @@ export async function pickFormation(name: string) {
     return userEvent.click(screen.getByRole("button", { name: applyWords }));
   }
   throw new Error(`No formation called ${name}`);
+}
+/** The formation window opened from All formations on its classic formations. */
+export async function openClassicFormations() {
+  await userEvent.click(screen.getByRole("button", { name: allFormationsWords }));
+  await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${CLASSIC_FORMATIONS}`) }));
+  return within(screen.getByRole("region", { name: WINDOW_TITLE }));
+}
+/** One side's team instruction picker. */
+export const instructionPicker = (side: "attacking" | "defensive") => screen.getByRole<HTMLSelectElement>("combobox", { name: instructionLabel(side) });
+/** A classic formation picked from the formation window. */
+export async function pickClassicFormation(name: string) {
+  const window = await openClassicFormations();
+  await userEvent.click(window.getByRole("radio", { name }));
+  await userEvent.click(window.getByRole("button", { name: applyWords }));
 }
 /** A player's block on the pitch: its name opens with the words it shows, his name among them, and
  *  ends with his positions and cell (`playerOnPitchLabel`). */

@@ -5,7 +5,7 @@ import { readOnce } from "../shared/readOnce";
 import { isOwnGoal } from "../football/feed/sportmonksEventStats";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
 import { goalsWithMoves, WINNING_GOAL, winningScorer } from "../football/feed/sportmonksWinningGoal";
-import { GOALS, OWN_GOALS, type PlayerMatchRecord } from "./matchRecords";
+import { ASSISTS, GOALS, OWN_GOALS, type PlayerMatchRecord } from "./matchRecords";
 import { MATCH_GOALS_MOST, readMatchOf } from "./matchRecordReads";
 
 // The figures the admin sets by hand, the goals he moves and the winning goal he ticks (`S07.11`,
@@ -48,8 +48,9 @@ export function goalMovesOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"mo
 export const sportmonksAgrees = (event: SportmonksEvent, { to, ownGoal }: Pick<Doc<"movedGoals">, "to" | "ownGoal">): boolean =>
   event.playerId === to && isOwnGoal(event) ===(ownGoal === true);
 
-/** A goal the admin gave to `to`, off the man Sportmonks' newest read names (`sent`), null with none. */
-type MovedGoal = Pick<Doc<"movedGoals">, "eventId" | "to" | "ownGoal"> & { sent: { playerCode: number; ownGoal: boolean } | null };
+/** A goal the admin gave to `to`, off the man Sportmonks' newest read names (`sent`), null with none,
+ *  and the assister that read names (`assister`), null with none. */
+type MovedGoal = Pick<Doc<"movedGoals">, "eventId" | "to" | "ownGoal"> & { sent: { playerCode: number; ownGoal: boolean } | null; assister: number | null };
 
 /** Every goal the admin gave to another man in the match that still counts (`S07.18`): never one
  *  Sportmonks has since given to his man too (`S07.21`), nor one its newest read no longer has, ruled out. */
@@ -62,16 +63,24 @@ export async function movedGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<
     if (event === undefined || sportmonksAgrees(event, move)) return [];
     const { eventId, to, ownGoal } = move;
     const sent = event.playerId === null ? null : { playerCode: event.playerId, ownGoal: isOwnGoal(event) };
-    return [{ eventId, to, ownGoal, sent }];
+    return [{ eventId, to, ownGoal, sent, assister: event.relatedPlayerId }];
   });
 }
 
-/** The goals and own goals the admin's moves give him, less than none where they take his away. */
+/** Whether the admin gave the goal to the man Sportmonks names its assister (`assister`): nobody holds
+ *  both a goal and its assist, so that assist comes off him (#4158). */
+export const assistTaken = (move: Pick<Doc<"movedGoals">, "to" | "ownGoal"> | null, assister: number | null): boolean =>
+  move !== null && move.ownGoal !== true && move.to === assister;
+
+/** The goals and own goals the admin's moves give him, less than none where they take his away, and
+ *  the assists they take off him (`assistTaken`). */
 export function movedTo(moves: readonly MovedGoal[], playerCode: number): Record<string, number> {
-  const moved = { [GOALS]: 0, [OWN_GOALS]: 0 };
-  for (const { sent, to, ownGoal } of moves) {
+  const moved = { [GOALS]: 0, [OWN_GOALS]: 0, [ASSISTS]: 0 };
+  for (const move of moves) {
+    const { sent, to, ownGoal } = move;
     if (sent?.playerCode === playerCode) moved[sent.ownGoal ? OWN_GOALS : GOALS] -= 1;
     if (to === playerCode) moved[ownGoal === true ? OWN_GOALS : GOALS] += 1;
+    if (to === playerCode && assistTaken(move, move.assister)) moved[ASSISTS] -= 1;
   }
   return moved;
 }
@@ -105,8 +114,15 @@ export async function winningScorerOf(ctx: QueryCtx, fixtureCode: number): Promi
  *  (`S07.17`). `fromFeed` says the records are a read's or full time's work-out: only then are the
  *  moves laid, as an admin's change starts from records holding them, and each figure's `feed` kept
  *  as the newest the read gave, moves and all; never for a man held as last read (`S07.13`), whose
- *  stats this read gave nothing new of and already hold them. */
-export async function withHandSet(ctx: MutationCtx, records: readonly PlayerMatchRecord[], fromFeed: boolean): Promise<PlayerMatchRecord[]> {
+ *  stats this read gave nothing new of and already hold them. `keepFeed: false` lays them and keeps
+ *  no `feed`: a read after the lock writes nothing, and is laid over only to be compared with the
+ *  locked records for its late corrections (`S07.2`). */
+export async function withHandSet(
+  ctx: MutationCtx,
+  records: readonly PlayerMatchRecord[],
+  fromFeed: boolean,
+  { keepFeed = true }: { keepFeed?: boolean } = {},
+): Promise<PlayerMatchRecord[]> {
   const figuresOf = readOnce((fixtureCode: number) => handSetOf(ctx, fixtureCode));
   const movesOf = readOnce((fixtureCode: number) => movedGoalsOf(ctx, fixtureCode));
   // Undefined where he has neither moved a goal nor ticked one, so the read's own stands.
@@ -131,7 +147,7 @@ export async function withHandSet(ctx: MutationCtx, records: readonly PlayerMatc
     }
     for (const figure of figures) {
       const given = record.stats[figure.stat];
-      if (fresh && given !== figure.feed) await ctx.db.patch("matchStatEdits", figure._id, { feed: given });
+      if (fresh && keepFeed && given !== figure.feed) await ctx.db.patch("matchStatEdits", figure._id, { feed: given });
     }
     laid.push({ ...record, stats: { ...record.stats, ...Object.fromEntries(figures.map(({ stat, value }) => [stat, value])) } });
   }

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { playerCardPath } from "../../playerCard/paths";
 import { useMinute } from "../../shared/useMinute";
@@ -34,8 +35,27 @@ const ROW = "flex min-h-tap items-center gap-2 border-t border-panel-rule px-3 l
  *  in or from a player who left the Premier League, or free, then the team's other reports, newest
  *  first. **Read ›** opens one (`read`). Nothing
  *  for someone who runs no team. */
-export function ScoutsPanel({ leagueId, seam, read }: { leagueId: Id<"leagues">; seam: ScoutsSeam; read: (report: TeamReport) => void }) {
+export function ScoutsPanel({
+  leagueId,
+  seam,
+  read,
+  linked,
+  linkedOpened,
+}: {
+  leagueId: Id<"leagues">;
+  seam: ScoutsSeam;
+  read: (report: TeamReport) => void;
+  /** When the report a letter's link names was written (#4137): opened once the reports load. */
+  linked?: number;
+  linkedOpened?: () => void;
+}) {
   const mine = seam.useMyScouts(leagueId);
+  useEffect(() => {
+    if (linked === undefined || mine === undefined) return;
+    linkedOpened?.();
+    const report = mine?.reports.find(({ writtenAt }) => writtenAt === linked);
+    if (report !== undefined) read(report);
+  }, [linked, mine, linkedOpened, read]);
   // Read each minute, so a scout's time left counts down (#1567).
   const now = useMinute();
   if (mine === null) return null;

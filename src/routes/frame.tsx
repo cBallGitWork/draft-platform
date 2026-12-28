@@ -84,7 +84,7 @@ const tableRoute = createRoute({
   component: function Table() {
     const { session, table, scoring, patches } = tableRoute.useRouteContext();
     const { tab } = tableRoute.useSearch();
-    return <CurrentLeague session={session} page={(league) => <TablePage league={league} seam={table} scoring={<ScoringPanels reads={{ scoring, patches }} />} asked={tab} />} />;
+    return <CurrentLeague session={session} page={(league) => <TablePage league={league} seam={table} scoring={(classic) => <ScoringPanels reads={{ scoring, patches }} classic={classic} />} asked={tab} />} />;
   },
 });
 const homeRoute = leaguePage(HOME_PATH, menuWords.home, "home", HomePage); // League home (#387)

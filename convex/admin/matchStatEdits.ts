@@ -11,8 +11,9 @@ import { rescoreLiveHolding } from "../shared/liveRescore";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { reopenGoal } from "../stats/dubiousGoals";
 import { goalsWithMoves, WINNING_GOAL, winnerOf } from "../football/feed/sportmonksWinningGoal";
-import { goalMovesOf, handSetFigureOf, movedGoalsOf, sportmonksAgrees, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
-import { asRecord, GOALS, OWN_GOALS } from "../stats/matchRecords";
+import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
+import { assistTaken, goalMovesOf, handSetFigureOf, handSetOf, movedGoalsOf, sportmonksAgrees, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
+import { asRecord, ASSISTS, GOALS, OWN_GOALS } from "../stats/matchRecords";
 import { isLocked, matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { writeRecords, writeRows } from "../stats/matchRecordWrites";
 import { matchStatEditRefusals } from "./matchStatEditWords";
@@ -63,6 +64,12 @@ export const clearStat = mutation({
   },
 });
 
+/** Deletes every figure the admin set by hand in the match: it is to be replayed, and none of his
+ *  figures from its first game is laid over the replay's reads (match/firstGame.ts, spec/05 S05.7). */
+export async function dropHandSet(ctx: MutationCtx, fixtureCode: number): Promise<void> {
+  for (const figure of await handSetOf(ctx, fixtureCode)) await ctx.db.delete("matchStatEdits", figure._id);
+}
+
 const goalArgs = { fixtureCode: v.number(), eventId: v.number() };
 
 /** The admin gives the goal to `playerCode`, on its scorer's side and on by then, so a goal moves
@@ -108,6 +115,7 @@ export const giveGoalBack = mutation({
     if (moved === null) return refuse(matchStatEditRefusals.notMoved);
     await ctx.db.delete("movedGoals", moved._id);
     await moveAGoal(ctx, fixtureCode, { playerCode: moved.to, stat: statOf(moved) }, { playerCode: goal.playerId!, stat: GOALS });
+    await moveSentAssist(ctx, fixtureCode, goal, moved, null);
     await reopenGoal(ctx, fixtureCode, eventId, Date.now());
     await giveWinningGoal(ctx, fixtureCode);
     return null;
@@ -158,9 +166,19 @@ async function answerGoal(
   else await ctx.db.patch("movedGoals", moved._id, answer);
   const from = moved === null ? { playerCode: goal.playerId!, stat: GOALS } : { playerCode: moved.to, stat: statOf(moved) };
   await moveAGoal(ctx, fixtureCode, from, { playerCode: to, stat: statOf({ ownGoal }) });
+  await moveSentAssist(ctx, fixtureCode, goal, moved, answer);
   await reopenGoal(ctx, fixtureCode, eventId, at);
   await giveWinningGoal(ctx, fixtureCode);
 }
+
+/** The assist Sportmonks sent with the goal off its assister once the admin gives him the goal, and
+ *  back on once he gives it to another or back: nobody has both (#4158). */
+async function moveSentAssist(ctx: MutationCtx, fixtureCode: number, { relatedPlayerId }: SportmonksEvent, was: Answer | null, is: Answer | null): Promise<void> {
+  const [had, has] = [assistTaken(was, relatedPlayerId), assistTaken(is, relatedPlayerId)];
+  if (had !== has) await moveStat(ctx, fixtureCode, { playerCode: relatedPlayerId!, stat: ASSISTS }, has ? -1 : 1);
+}
+
+type Answer = Pick<Doc<"movedGoals">, "to" | "ownGoal">;
 
 /** Each record of the match holding a winning goal, from full time, written with it as the admin's
  *  answers give it, so it moves from the man who had it to the one who has it now (`S07.11`). */
@@ -210,13 +228,17 @@ type Scored = { playerCode: number; stat: string };
  *  later gives the feed's figure with the move (`S07.17`). One with no record yet has the move from the
  *  match's next read. */
 async function moveAGoal(ctx: MutationCtx, fixtureCode: number, from: Scored, to: Scored): Promise<void> {
-  for (const [{ playerCode, stat }, by] of [[from, -1], [to, 1]] as const) {
-    const row = await matchRecordOf(ctx, fixtureCode, playerCode);
-    if (row === null) continue;
-    const figure = await handSetFigureOf(ctx, fixtureCode, playerCode, stat);
-    if (figure !== null) await ctx.db.patch("matchStatEdits", figure._id, { feed: withGoalsMoved({ [stat]: figure.feed ?? 0 }, { [stat]: by })[stat] });
-    await writeHisStats(ctx, row, withGoalsMoved(row.stats, { [stat]: by }));
-  }
+  await moveStat(ctx, fixtureCode, from, -1);
+  await moveStat(ctx, fixtureCode, to, 1);
+}
+
+/** His `stat` moved `by` one, as `moveAGoal` moves each man's. */
+async function moveStat(ctx: MutationCtx, fixtureCode: number, { playerCode, stat }: Scored, by: -1 | 1): Promise<void> {
+  const row = await matchRecordOf(ctx, fixtureCode, playerCode);
+  if (row === null) return;
+  const figure = await handSetFigureOf(ctx, fixtureCode, playerCode, stat);
+  if (figure !== null) await ctx.db.patch("matchStatEdits", figure._id, { feed: withGoalsMoved({ [stat]: figure.feed ?? 0 }, { [stat]: by })[stat] });
+  await writeHisStats(ctx, row, withGoalsMoved(row.stats, { [stat]: by }));
 }
 
 /** His record written with `stats`, his season rows moved where the match is past full time, and the

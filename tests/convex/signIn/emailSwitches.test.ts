@@ -65,6 +65,7 @@ describe("S25.4: a switch each for on the clock and waiver results", () => {
     const cat = "cat@example.com";
     await switchBothOff(cat);
     await invite(t, leagueId, cat);
-    expect(lastEmailTo(sent, cat).text).toContain(COMMISSIONER);
+    expect(emailsTo(sent, cat)).toHaveLength(1);
+    expect(lastEmailTo(sent, cat).text).toContain("invited you");
   });
 });

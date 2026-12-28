@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { MARKS } from "../availability/availabilities";
-import { availability, type sidelineKind } from "../schema";
+import { availability, sidelineKind } from "../schema";
 import { playerByCode } from "../football/clubs/players";
 import { clubsPlayingIn } from "../football/matches/fixtures";
 import { gameweekStillToPlay } from "../gameweeks/seasonGameweeks";
@@ -70,6 +70,9 @@ export const playerFlagShape = v.object({
    *  available, by the feed or by the admin over it, and for one the admin has out for the other
    *  thing (S06.16). */
   availabilityReason: v.union(v.string(), v.null()),
+  /** What keeps him out, the admin's pick over the feed's (S06.16), which his chip reads (S05.59):
+   *  injury where neither says; null unless he is out. */
+  sidelineKind: v.union(sidelineKind, v.null()),
 });
 export type PlayerFlag = Infer<typeof playerFlagShape>;
 
@@ -109,7 +112,11 @@ export const chipFlagFrom = (flag: PlayerFlag, clubCode: number, clubsPlaying: R
  *  Injury" (S06.16). */
 export function flagFrom(player: Pick<Doc<"players">, "availabilityReason" | "sidelineKind">, { availability, setKind }: Counting): PlayerFlag {
   const forOther = setKind !== null && setKind !== feedKindOf(player);
-  return { availability, availabilityReason: availability === UNFLAGGED || forOther ? null : player.availabilityReason || null };
+  return {
+    availability,
+    availabilityReason: availability === UNFLAGGED || forOther ? null : player.availabilityReason || null,
+    sidelineKind: availability === "out" ? (setKind ?? feedKindOf(player)) : null,
+  };
 }
 
 /** The one mark he carries (S05.57, S05.59), null for none, with the feed's reason where he is out
@@ -129,9 +136,9 @@ export function markFrom(
   counting: Counting,
   clubsPlaying: ReadonlySet<number>,
 ): PlayerMark {
-  const { availability, setKind } = counting;
-  const { availabilityReason: reason } = flagFrom(player, counting);
-  if (availability === "out") return { mark: (setKind ?? feedKindOf(player)) === "suspension" ? "suspended" : "injured", reason };
+  const { availability } = counting;
+  const { availabilityReason: reason, sidelineKind: kind } = flagFrom(player, counting);
+  if (availability === "out") return { mark: kind === "suspension" ? "suspended" : "injured", reason };
   if (availability === "doubtful") return { mark: "doubtful", reason };
   return { mark: noGameOf(counting, player.clubCode, clubsPlaying) ? "noGame" : null, reason: null };
 }

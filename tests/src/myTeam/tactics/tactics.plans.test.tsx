@@ -28,7 +28,7 @@ import { sameCell } from "../../../../convex/lineup/pitch";
 import { presetCells } from "../../../support/convex/lineup.harness";
 import { league } from "../../../support/src/shell.harness";
 import { OPEN_PICKED, openTactics } from "../../../support/src/tactics.harness";
-import { IN_A_442, openedPitch } from "../../../support/src/tacticsScreen.harness";
+import { IN_A_442, instructionPicker, openedPitch, pickRole } from "../../../support/src/tacticsScreen.harness";
 
 /** A plan on the preset, each slot on the last role it offers there, or `role` where given. */
 const planOn = (name: string, preset: string, role?: (cell: (typeof FIRST_RULES.presets)[number]["cells"][number]) => string | undefined): Plan => ({
@@ -112,6 +112,21 @@ describe("loading a plan", () => {
     // A move after loading changes only this week's lineup: the plan isn't saved again.
     await userEvent.click(within(screen.getByRole("radiogroup", { name: presetLabel })).getByRole("radio", { name: "4-4-2" }));
     expect(app.myTeam.planChanges.save).not.toHaveBeenCalled();
+  });
+
+  it("S05.90 going back to the formation he loaded it over gives back his team, roles and instructions", async () => {
+    const app = await openedPitch({ ...IN_A_442, plans: [{ ...PRESS, instructions: WIDE_PRESS }] });
+    await pickRole("Player 7", "Ball-winner");
+    await userEvent.selectOptions(instructionPicker("defensive"), "getStuckIn");
+    const teamNow = () => {
+      const { starters, bench, instructions } = app.myTeam.lineupChanges.save.mock.lastCall![1];
+      return { starters: starters.toSorted((one, other) => one.playerCode - other.playerCode), bench, instructions };
+    };
+    const before = teamNow();
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: presetsWords })).getByRole("radio", { name: "Press" }));
+    expect(teamNow()).not.toEqual(before);
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: presetLabel })).getByRole("radio", { name: "4-4-2" }));
+    expect(teamNow()).toEqual(before);
   });
 
   it("sets both of the plan's instructions (#990)", async () => {

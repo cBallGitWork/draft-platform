@@ -62,6 +62,7 @@ const squadMember = v.object({
    *  Lineup check flags him by; null for one the football sync doesn't hold. */
   availability: v.union(playerFlagShape.fields.availability, v.null()),
   availabilityReason: playerFlagShape.fields.availabilityReason,
+  sidelineKind: playerFlagShape.fields.sidelineKind,
   /** His club has no match in the gameweek still to play, and he can play (`noGameOf`); false for
    *  one the football sync doesn't hold. */
   noGame: chipFlagShape.fields.noGame,
@@ -173,7 +174,7 @@ async function openTactics(
         flagged: positions.flatMap(({ position, flaggedElsewhere }) => (flaggedElsewhere === null ? [] : [{ position, startsElsewhere: flaggedElsewhere }])),
         number: shirtNumber(member.number, player),
         stars: starsOf(playerCode),
-        ...(player === null ? { availability: null, availabilityReason: null, noGame: false, oneBookingAway: null } : await chipFlagOf(ctx, player, chipReads)),
+        ...(player === null ? { availability: null, availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null } : await chipFlagOf(ctx, player, chipReads)),
         notPlaying: notPlaying.has(playerCode),
       };
     }),

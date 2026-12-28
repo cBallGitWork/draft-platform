@@ -96,13 +96,13 @@ function previewStars(playerCode: number, positions: readonly Position[]): RoleS
   }));
 }
 
-const AVAILABLE: ChipFlag = { availability: "available", availabilityReason: null, noGame: false, oneBookingAway: null };
+const AVAILABLE: ChipFlag = { availability: "available", availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null };
 /** Four of them with a chip, made up: Saka, a starter the admin has doubtful and one booking from a ban
  *  (S05.60), Watkins, on the bench, out as Sportmonks says it, Mbeumo, on the bench, with no game
  *  (S05.57), and Guimarães, fit but one booking from a ban (S12.63). */
 const FLAGS = new Map<number, ChipFlag>([
-  [1, { availability: "doubtful", availabilityReason: "Hamstring Injury", noGame: false, oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 19 } }],
-  [PREVIEW_UNPLAYED, { ...AVAILABLE, availability: "out", availabilityReason: "Knee Injury - Expected back 22 Nov" }],
+  [1, { ...AVAILABLE, availability: "doubtful", availabilityReason: "Hamstring Injury", oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 19 } }],
+  [PREVIEW_UNPLAYED, { ...AVAILABLE, availability: "out", availabilityReason: "Knee Injury - Expected back 22 Nov", sidelineKind: "injury" }],
   [17, { ...AVAILABLE, noGame: true }],
   [12, { ...AVAILABLE, oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 19 } }],
 ]);

@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { COMMISSIONER_INVITES_PATH, COMMISSIONER_SETTINGS_PATH, HOME_PATH, TRADES_PATH } from "../../../src/frame/menu";
 import type { RunLeagueJobs } from "../../../src/home/seam";
-import { draftOrderWords, joinRequestsWords, lineupNotSetWords, noLineupWords, nothingNeedsYouWords, premierLeagueTitle, RUN_LEAGUE_TITLE, teamNoManagerWords, teamsNoManagerWords, tradesToVetoWords } from "../../../src/home/words";
+import { draftOrderWords, joinRequestsWords, lineupNotSetWords, noLineupWords, nothingNeedsYouWords, premierLeagueTitle, RUN_LEAGUE_TITLE, runLeagueJobsLabel, teamNoManagerWords, teamsNoManagerWords, tradesToVetoWords } from "../../../src/home/words";
 import { SETTINGS_DRAFT_HASH } from "../../../src/leagueSettings/paths";
 import { askedToRunWords, askToRunWords } from "../../../src/shared/words";
 import { quietJobs } from "../../support/src/home.harness";
@@ -63,6 +63,15 @@ describe(`${RUN_LEAGUE_TITLE} in a league with no commissioner`, () => {
   it("S01.2 a job only a commissioner can do waits for one: no way into the commissioner's pages", async () => {
     withHome({ askToRun: { asked: false, voteRunning: false } });
     expect(within(await panel(RUN_LEAGUE_TITLE)).queryByRole("link")).toBeNull();
+  });
+
+  it("S01.2 lists the jobs to every manager, as plain lines above the ask to be commissioner", async () => {
+    withHome({ askToRun: { asked: false, voteRunning: false } }, { jobs: { ...quietJobs, joinRequests: 2, draftOrderNotSet: true, noManager: ["Rovers"] } });
+    const run = await panel(RUN_LEAGUE_TITLE);
+    const list = within(run).getByRole("list", { name: runLeagueJobsLabel });
+    expect(within(list).getAllByRole("listitem").map((row) => row.textContent)).toEqual([`${joinRequestsWords} 2`, `${draftOrderWords} ${lineupNotSetWords}`, `${teamNoManagerWords} Rovers`]);
+    expect(within(run).queryByRole("link")).toBeNull();
+    expect(follows(list, within(run).getByRole("button", { name: askToRunWords }))).toBe(true);
   });
 
   it("S01.3 once asked, says so in place of the button", async () => {

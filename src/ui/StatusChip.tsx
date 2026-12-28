@@ -3,16 +3,13 @@ import { bookingsWords, chipWords, doubtKindWords, type HisFlag } from "../share
 
 type Chip = "injured" | "suspended" | "doubt" | "noGame" | "oneBookingAway";
 
-/** Every ban in our recorded Sportmonks payloads has one of these words in its name ("Red Card
- *  Suspension", "Suspended"). The flag holds that name, not whether it is an injury or a ban. */
-const BAN = /\bsuspen(sion|ded)\b/i;
-
-/** A man out with no ban named wears the cross, whatever keeps him out: his words say what. Out or
- *  doubtful beats no game (S05.57); the server sends no game only for a man who can play. */
-function chipOf({ availability, availabilityReason }: HisFlag): Chip {
+/** A man out wears the red card for a ban and the cross for anything else, by what the server says
+ *  keeps him out, the admin's pick over the feed's (S06.16). Out or doubtful beats no game (S05.57);
+ *  the server sends no game only for a man who can play. */
+function chipOf({ availability, sidelineKind }: HisFlag): Chip {
   if (availability === "doubtful") return "doubt";
   if (availability !== "out") return "noGame";
-  return availabilityReason !== null && BAN.test(availabilityReason) ? "suspended" : "injured";
+  return sidelineKind === "suspension" ? "suspended" : "injured";
 }
 
 /** Each chip as plate.md draws it: a red cross on white, a red card, a yellow card, an orange square
