@@ -170,7 +170,7 @@ const cutWords = (cut: Cut | null) => {
 /** The breakdown's last line: the version of the site's scoring the match was scored under, or, in
  *  a classic league, classic's own set (spec/22 `S22.13`). */
 export function scoredUnderWords(version: string | null): string {
-  if (version === CLASSIC_SET_NAME) return "Scored on classic scoring";
+  if (version === CLASSIC_SET_NAME) return "Scored under classic scoring";
   return `Scored under ${version === null ? "the first scoring set" : `version ${version}`}`;
 }
 /** A role's points, signed: "+2", "−1", "0". */

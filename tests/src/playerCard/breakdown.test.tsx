@@ -84,7 +84,7 @@ describe("the version it was scored under", () => {
 
   it("S22.13 in a classic league names classic's own set, never a site version", async () => {
     const lines = await linesOf(cardWith([category("goals_scored", "Goals scored", 5)], CLASSIC_SET_NAME));
-    expect(lines.at(-1)).toBe("Scored on classic scoring");
+    expect(lines.at(-1)).toBe("Scored under classic scoring");
     expect(lines.join(" ")).not.toMatch(/version|first scoring set/);
   });
 });

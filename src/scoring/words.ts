@@ -224,7 +224,7 @@ export const scoresByPositionWords = "A player scores by the position he starts 
 /** In a classic league a man scores by his own position, whatever slot he fills (spec/22 `S22.19`). */
 export const scoresByLineWords = "A player scores by his own position, wherever he starts.";
 /** In a classic league, where This set would name the site's changes: classic's set is its own. */
-export const classicSetWords = "Classic scoring. The site's scoring changes don't touch it.";
+export const classicSetWords = "Classic scoring. The site's scoring changes don't apply to it.";
 
 /** The set in force: when it was announced (its stored name stays off a manager's screen; Craig,
  *  18 Nov 2026), its first gameweek, and what it changed, the rest on the scoring changes page. */
