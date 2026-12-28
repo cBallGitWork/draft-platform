@@ -70,9 +70,9 @@ export function ScoutingPage({ league, seam, replacing = {} }: { league: LeagueS
   const [reading, setReading] = useState<TeamReport | null>(null);
   // The report a letter's link names (#4137) opens once the team's reports load, then never again.
   const mine = seam.useMyScouts(league.leagueId);
-  const [linkedReport, linkedReportOpened] = useState(replacing.report);
+  const [linkedReport, setLinkedReport] = useState(replacing.report);
   if (linkedReport !== undefined && mine !== undefined) {
-    linkedReportOpened(undefined);
+    setLinkedReport(undefined);
     setReading(mine?.reports.find(({ writtenAt }) => writtenAt === linkedReport) ?? null);
   }
   const readFromLeaders = (report: TeamReport) => {
