@@ -15,6 +15,7 @@ import { inTestGameweek } from "../shared/testGameweeks";
 import { inPremierLeague, PREMIER_LEAGUE } from "../shared/competitions";
 import { longOverBy } from "../football/matches/matchScores";
 import { delayPoints, livePrintsOf, undelayPoints } from "./livePrints";
+import { FULL_TIME, storeThresholdSteps } from "../matchup/thresholdSteps";
 
 // Issue #27: the stored side of match stats. Sportmonks' live tick and late stats
 // (football/feed/) hand each match's records to `upsertMatch`; `lock` closes the window; each late-stats run is a row in matchStatsSyncs.
@@ -112,6 +113,11 @@ export const upsertMatch = internalMutation({
       if (!scheduled || overdue) await ctx.scheduler.runAt(lockAt, internal.stats.matchStats.lock, { fixtureCode });
     }
     const gone = leftOut.filter((row) => row.played !== true);
+    // A total first moving his points now, at full time or in a correction, gets its line (#4141):
+    // only a man an earlier read held, whose move is from what it showed. How it went is logged
+    // where it failed, as the records are still written.
+    const moved = records.filter(({ playerCode }) => held.has(playerCode));
+    if (!loading && inPremierLeague({ competition })) await storeThresholdSteps(ctx, fixtureCode, FULL_TIME, moved, held);
     const writes = await writeRecords(ctx, { competition, records, held, state, counted, gone, loading });
     if (loading) return { state, ...writes, lateCorrections: 0 };
     // A correction or full time between live ticks moves the live scores (table/liveScores.ts).

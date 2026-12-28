@@ -18,11 +18,11 @@ import {
   slotOf,
   type ScoresLeague,
 } from "../../support/convex/gameweekScores.harness";
-import { fullTimeRecords, scoreRead } from "../../support/convex/gameweekScoresMatch.harness";
+import { fullTimeRecords, liveRecords, scoreRead } from "../../support/convex/gameweekScoresMatch.harness";
 import { MIDFIELD_GOAL } from "../../support/convex/gameweekScoresFixes.harness";
 import { ANN } from "../../support/convex/leagues.harness";
 import { holdLines, matchAs, matchLeague, storedLine, STREAM_BEHIND_SINCE_KICKOFF } from "../../support/convex/matchPage.harness";
-import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
+import { HULL_EVERTON, mergedHullEverton } from "../../support/convex/matchStats.harness";
 import { holdSiteScoring } from "../../support/convex/siteScoring.harness";
 
 // The matchup's commentary (#434; spec/10, The matchup): Hull v Everton's stored lines as Ann's
@@ -136,4 +136,43 @@ test("S22.19 in a classic league a goal is priced by the scorer's line, not the 
   // A goal is 4 to a forward in classic's set (`S22.13`).
   const lines = [[SCORERS_GOAL, "+4"]];
   expect(await goalOnBothScreens(league)).toEqual([lines, lines]);
+});
+
+/** Hull v Everton's merged records, Hull's scorer having played `minutes`. */
+const scorerAt = (minutes: number) =>
+  mergedHullEverton().map((record) => (record.playerCode === HULL_SCORER ? { ...record, stats: { ...record.stats, minutes } } : record));
+
+/** The matchup's commentary lines, each with its points where it has any. */
+async function commentaryLines(league: ScoresLeague) {
+  const { commentary } = await annsScoredGame(league, GAMEWEEK);
+  if (commentary.kind !== "read") throw new Error(`the commentary wasn't read: ${commentary.reason}`);
+  return commentary.lines.map(({ text, points }) => (points === null ? text : `${text} | ${points}`));
+}
+
+// The issue's case (#4141): the live reads last showed him on 59 minutes and only the full-time
+// read takes him past 60, so the step is the full-time read's, at the end of the match.
+test("S10.24 a total that first moves his points in the full-time read gets its line, at the end of the match", async () => {
+  const league = await scoresLeague();
+  await liveRecords(league, scorerAt(59), 59);
+  await fullTimeRecords(league, scorerAt(61));
+  await holdLines(league, [storedLine(2, "FT HUL 1–2 EVE", 1, "end 14"), storedLine(1, "KO HUL v EVE", 0, "start")]);
+
+  const lines = await commentaryLines(league);
+  const scorer = await nameOf(league, HULL_SCORER);
+  // Untimed, as the clock had stopped, and the match's newest line, above even the live reads' steps.
+  expect(lines[0]).toBe(`${scorer}: 61 minutes | +1`);
+  expect(lines.filter((line) => line.startsWith(`${scorer}:`) || line.startsWith(`~59' ${scorer}:`))).toEqual([lines[0]]);
+});
+
+test("S10.24 a correction before the lock that moves his points is a step; a full-time read moving nothing stores none", async () => {
+  const league = await scoresLeague();
+  await liveRecords(league, scorerAt(61), 61);
+  const live = await league.t.run((ctx) => ctx.db.query("thresholdStepReads").collect());
+  await fullTimeRecords(league, scorerAt(61));
+  expect(await league.t.run((ctx) => ctx.db.query("thresholdStepReads").collect())).toEqual(live);
+
+  await fullTimeRecords(league, scorerAt(59));
+  const rows = await league.t.run((ctx) => ctx.db.query("thresholdStepReads").collect());
+  expect(rows.at(-1)).toMatchObject({ minute: null, fullTime: true });
+  expect(rows.at(-1)?.steps).toContainEqual({ playerCode: HULL_SCORER, stat: "minutes", from: 61, to: 59, minutes: 59 });
 });

@@ -26,8 +26,9 @@ import { EVENT_STATS, isWhole, MINUTES_STAT, type PlayerMatchRecord } from "../s
 // what the step is worth, is each matchup's to work out on read (matchup/vidiprinter.ts), under
 // the site's set in force that gameweek, so the step is stored for every man, owned or not; and so
 // is every move of a stat some role or team instruction in that set adjusts, as whether his role
-// or his team's instructions move it is the matchup's to work out too (#868, #990). A read at full time stores none: its records are the sync's
-// (matchStats.ts), and the live reads have shown the match by then.
+// or his team's instructions move it is the matchup's to work out too (#868, #990). A read from full
+// time until the lock (matchStats.ts) stores its steps too, untimed but at full time: a total that
+// first moves his points then, or in a correction, gets its line at the end of the match (#4141).
 
 
 /** One man's total of one stat moving his points under some slot's pricing, as a read showed it.
@@ -130,7 +131,11 @@ export function stepPoints(
   return inTenths(statPoints(rules, cell, step.to, step.minutes) - statPoints(rules, cell, step.from, minutesBefore));
 }
 
-/** The steps a live read's `records` show over the `held` rows, stored with the clock's `minute`,
+/** Where a read's steps fall: the live clock's minute, null where it gave none, or `FULL_TIME` for a
+ *  read from full time until the lock. */
+export const FULL_TIME = "fullTime";
+
+/** The steps a read's `records` show over the `held` rows, stored where the read fell (`at`),
  *  and how it went. Never throws: a set that can't be read is logged, stores no steps and is handed
  *  back for the threshold lines feed's row (#522), so it never stops the records being written.
  *  Only a whole record counts, as only it is scored. The read's steps go in as few rows as hold
@@ -138,7 +143,7 @@ export function stepPoints(
 export async function storeThresholdSteps(
   ctx: MutationCtx,
   fixtureCode: number,
-  minute: number | null,
+  at: number | null | typeof FULL_TIME,
   records: readonly PlayerMatchRecord[],
   held: ReadonlyMap<PlayerCode, Doc<"playerMatchStats">>,
 ): Promise<SideMatchOutcome> {
@@ -161,8 +166,9 @@ export async function storeThresholdSteps(
   } catch (error) {
     return { fixtureCode, ok: false, error: logFailure(`match ${fixtureCode}'s threshold steps weren't stored`, error) };
   }
+  const when = at === FULL_TIME ? { minute: null, fullTime: true as const } : { minute: at };
   for (let start = 0; start < steps.length; start += THRESHOLD_STEPS_A_ROW) {
-    await ctx.db.insert("thresholdStepReads", { fixtureCode, minute, steps: steps.slice(start, start + THRESHOLD_STEPS_A_ROW) });
+    await ctx.db.insert("thresholdStepReads", { fixtureCode, ...when, steps: steps.slice(start, start + THRESHOLD_STEPS_A_ROW) });
   }
   return { fixtureCode, ok: true };
 }
@@ -174,5 +180,5 @@ export async function thresholdStepsOf(ctx: QueryCtx, fixtureCode: number): Prom
     THRESHOLD_STEP_READS_MOST,
     `Match ${fixtureCode} holds more than ${THRESHOLD_STEP_READS_MOST} reads' threshold steps, so some would be left out`,
   );
-  return reads.flatMap(({ minute, steps }) => steps.map((step) => ({ ...step, minute })));
+  return reads.flatMap(({ minute, fullTime, steps }) => steps.map((step) => ({ ...step, minute, ...(fullTime && { fullTime }) })));
 }

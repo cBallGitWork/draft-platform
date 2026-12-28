@@ -4189,6 +4189,13 @@
             },
             "optional": false
           },
+          "fullTime": {
+            "fieldType": {
+              "type": "literal",
+              "value": true
+            },
+            "optional": true
+          },
           "steps": {
             "fieldType": {
               "type": "array",
