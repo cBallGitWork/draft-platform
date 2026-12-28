@@ -11,8 +11,8 @@ import { roleSeasonOf } from "../../../convex/lineup/roleSeasonFigures";
 import { sumStats } from "../../../convex/stats/statTotals";
 import { FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
 import { FIRST_RUNS } from "../../../convex/scoring/draftedRoleRuns";
-import { lineupModeOf, lineupProblems } from "../../../convex/lineup/lineup";
-import { withGapsNobodyFills } from "../../../convex/lineup/emptySlots";
+import { lineupModeOf } from "../../../convex/lineup/lineup";
+import { saveProblems } from "../../../convex/lineup/emptySlots";
 import { PLANS_KEPT, planRefusals, problemWords } from "../../../convex/lineup/lineupWords";
 import { CLUB_COLOURS } from "../../../convex/football/clubs/clubColours";
 import { areasOf, cellsOf, LANES, type Cell } from "../../../convex/lineup/pitch";
@@ -181,8 +181,7 @@ const subscribe = (listener: () => void) => {
 
 const changes = {
   save: previewSaves(async (_leagueId: unknown, lineup: EditedLineup) => {
-    const rules = { areaLimits: FIRST_RULES.areaLimits, mode: lineupModeOf(previewRules, linesOf) };
-    const problems = withGapsNobodyFills(lineupProblems(lineup, positionsOf, rules), lineup, positionsOf, rules);
+    const problems = saveProblems(lineup, positionsOf, { areaLimits: FIRST_RULES.areaLimits, mode: lineupModeOf(previewRules, linesOf) });
     if (problems.length > 0) return problems.map((problem) => problemWords(problem, nameOf)).join(" ");
     tactics = tacticsWith(lineup);
     for (const listener of listeners) listener();

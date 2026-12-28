@@ -25,14 +25,15 @@ const countProblems = (problems: readonly LineupProblem[]) => problems.filter(({
 /** What empty slots alone give a lineup: too few men, and an area or line short for them. */
 const EMPTY_SLOT_KINDS: ReadonlySet<LineupProblem["kind"]> = new Set(["wrongStarterCount", "belowMinimum", "lineBelowMinimum"]);
 
-/** `problems` (lineupProblems' for `lineup`) less its empty slots, when nobody on the bench can
- *  fill one: such a slot stays empty and never makes the lineup illegal. A bench man fills one
- *  when he plays a free cell (in classic mode, has a line) and, put there, the lineup's counts
- *  still stand but for the slots left empty. */
-export function withGapsNobodyFills(problems: readonly LineupProblem[], lineup: Lineup, positions: PlayerPositions, rules: RulesInMode): LineupProblem[] {
+/** Every reason a manager can't save the lineup (lineup.ts's `lineupProblems`), less its empty
+ *  slots when nobody on the bench can fill one: such a slot stays empty and never makes the lineup
+ *  illegal. A bench man fills one when he plays a free cell (in classic mode, has a line) and, put
+ *  there, the lineup's counts still stand but for the slots left empty. */
+export function saveProblems(lineup: Lineup, positions: PlayerPositions, rules: RulesInMode): LineupProblem[] {
+  const problems = lineupProblems(lineup, positions, rules);
   const counts = countProblems(problems);
   const short = lineup.starters.length < STARTER_COUNT;
-  if (!short || !onlyEmptySlots(counts) || lineup.bench.some((playerCode) => fills(playerCode, lineup, positions, rules))) return [...problems];
+  if (!short || !onlyEmptySlots(counts) || lineup.bench.some((playerCode) => fills(playerCode, lineup, positions, rules))) return problems;
   return problems.filter(({ kind }) => !EMPTY_SLOT_KINDS.has(kind));
 }
 

@@ -1,6 +1,6 @@
-import { lineupProblems, NOT_CLASSIC, STARTER_COUNT, type LineupProblem, type LineupRules } from "../../../convex/lineup/lineup";
+import { NOT_CLASSIC, STARTER_COUNT, type LineupProblem, type LineupRules } from "../../../convex/lineup/lineup";
 import { problemWords } from "../../../convex/lineup/lineupWords";
-import { withGapsNobodyFills } from "../../../convex/lineup/emptySlots";
+import { saveProblems } from "../../../convex/lineup/emptySlots";
 import { GOALKEEPER_AREA } from "../../../convex/lineup/pitch";
 import type { EditedLineup, SquadMember } from "./lineupEdits";
 import { areaLimitLineWords, standingLineWords } from "./words";
@@ -9,11 +9,8 @@ type Limits = LineupRules["areaLimits"];
 
 /** The save's own check (convex/lineup/lineup.ts), a slot nobody on the bench can fill set aside as
  *  the save sets it aside (emptySlots.ts, spec/05 `S05.49`). */
-const problemsIn = (draft: EditedLineup, squad: ReadonlyMap<number, SquadMember>, areaLimits: Limits): LineupProblem[] => {
-  const positions = new Map([...squad].map(([playerCode, member]) => [playerCode, member.positions]));
-  const rules = { areaLimits, mode: NOT_CLASSIC };
-  return withGapsNobodyFills(lineupProblems(draft, positions, rules), draft, positions, rules);
-};
+const problemsIn = (draft: EditedLineup, squad: ReadonlyMap<number, SquadMember>, areaLimits: Limits): LineupProblem[] =>
+  saveProblems(draft, new Map([...squad].map(([playerCode, member]) => [playerCode, member.positions])), { areaLimits, mode: NOT_CLASSIC });
 
 /** What stops the eleven on the pitch standing before the deadline, in words, from the check the
  *  save makes: short of men or a keeper, and each area a changed league limit leaves it outside

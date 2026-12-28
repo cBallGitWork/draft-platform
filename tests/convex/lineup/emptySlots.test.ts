@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { withGapsNobodyFills } from "../../../convex/lineup/emptySlots";
-import { lineupProblems, type Lineup, type PlayerPositions, type RulesInMode } from "../../../convex/lineup/lineup";
+import { saveProblems } from "../../../convex/lineup/emptySlots";
+import type { Lineup, PlayerPositions, RulesInMode } from "../../../convex/lineup/lineup";
 import type { Line } from "../../../convex/shared/lineNames";
 import { LINE_OF_AREA, type Area } from "../../../convex/lineup/pitch";
 import { lineLimitsOf } from "../../../convex/rules/firstRules";
@@ -13,7 +13,7 @@ import { FIRST_SUB, openLimits, withPositions } from "../../support/convex/lineu
 const IN_GOAL = openLimits({ goalkeeper: { minimum: 1, maximum: 1 } });
 /** The 4-4-2 without `gone`, its bench as given. */
 const without = (gone: number, bench: number[]): Lineup => ({ starters: fourFourTwo.starters.filter(({ playerCode }) => playerCode !== gone), bench });
-const judged = (lineup: Lineup, positions: PlayerPositions, rules: RulesInMode) => withGapsNobodyFills(lineupProblems(lineup, positions, rules), lineup, positions, rules);
+const judged = saveProblems;
 /** Each bench man plays these positions. */
 const benchPlaying = (positions: readonly ("GK" | "CM" | "ST")[]) =>
   positions.reduce<PlayerPositions>((held, position, index) => withPositions(held, FIRST_SUB + index, [position]), startersPositions);
