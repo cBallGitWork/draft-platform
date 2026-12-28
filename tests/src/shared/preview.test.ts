@@ -132,7 +132,7 @@ it("plays My team's lineup in the matchup, his squad his own on Scouting, the pl
   const game = openedHeadToHead();
   const squad = previewSquad.map(({ playerCode }) => playerCode).toSorted();
   const owners = new Map(previewPlayers.map(({ code, ownerTeamName }) => [code, ownerTeamName]));
-  const traded = previewTrades.useTrades(leagueId)!.teams.find(({ teamName }) => teamName === proLeague.teamName)!;
+  const traded = renderHook(() => previewTrades.useTrades(leagueId)!).result.current.teams.find(({ teamName }) => teamName === proLeague.teamName)!;
 
   expect(game.team.lineup.starters.map(({ playerCode }) => playerCode)).toEqual(previewFirstLineup.starters.map(({ playerCode }) => playerCode));
   expect(game.team.lineup.bench.map(({ playerCode }) => playerCode)).toEqual(previewFirstLineup.bench);
@@ -155,7 +155,7 @@ it("opens each Premier League match pressed on its own clubs, gameweek and score
 });
 
 it("dates Mail's unread letters this week (#2450)", () => {
-  const unread = previewMail.useLetters(leagueId)!.letters.filter(({ read }) => !read);
+  const unread = renderHook(() => previewMail.useLetters(leagueId)!).result.current.letters.filter(({ read }) => !read);
   expect(unread.length).toBeGreaterThan(0);
   for (const { at } of unread) expect(now - at).toBeLessThan(WEEK_MS);
 });

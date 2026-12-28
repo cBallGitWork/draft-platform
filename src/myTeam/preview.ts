@@ -14,7 +14,7 @@ import { previewSeasonOf } from "../playerCard/preview";
 import type { PlayedMatch } from "../playerCard/seam";
 import { NEXT_MATCHES_SHOWN, SCHEDULE_GAMEWEEKS } from "../../convex/squads/squadLimits";
 import { squadLimits } from "../../convex/squads/squadRulesView";
-import { previewLatestMail } from "../mail/preview";
+import { usePreviewLatestMail } from "../mail/preview";
 import { MOST_IN_SQUAD } from "../../convex/leagues/leagueLimits";
 import { previewAtLimits, previewClub, previewDone, previewGameMode, previewGameweek, previewPositions, previewSeasonGameweeks, previewTeamColours, previewTeamNames } from "../shared/preview";
 import { teamFixturesOf } from "../table/drawnTable";
@@ -191,7 +191,7 @@ export const previewMyTeam: MyTeamSeam = {
   }),
   useLastGameweek: (_leagueId, playerCode) => (playerCode === null ? undefined : previewLastGameweek(playerCode)),
   useSquadNumbers: () => previewNumbers,
-  useLatestMail: () => previewLatestMail,
+  useLatestMail: usePreviewLatestMail,
   // Off, as the approved picture draws it; the preview holds no server, so a switch goes nowhere.
   useMyAwards: () => [],
   useMyAutoTeam: () => previewAutoTeam,
