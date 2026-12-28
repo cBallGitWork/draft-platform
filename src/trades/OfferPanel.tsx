@@ -80,11 +80,13 @@ export function OfferPanel({
       <OfferSide
         label={youGetWords}
         players={sides.youGet}
+        leagueId={leagueId}
         pick={sides.pickYouGet}
       />
       <OfferSide
         label={youGiveWords}
         players={sides.youGive}
+        leagueId={leagueId}
         pick={sides.pickYouGive}
       />
       {offer.note !== null && <OfferNote note={offer.note} />}

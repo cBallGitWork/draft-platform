@@ -42,11 +42,13 @@ export function ReviewPanel({
       <OfferSide
         label={teamGetsWords(from)}
         players={trade.gets}
+        leagueId={leagueId}
         pick={trade.picks?.gets ?? null}
       />
       <OfferSide
         label={teamGetsWords(to)}
         players={trade.gives}
+        leagueId={leagueId}
         pick={trade.picks?.gives ?? null}
       />
       {trade.note !== null && <OfferNote note={trade.note} />}

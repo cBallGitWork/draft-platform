@@ -32,11 +32,13 @@ export type Row = { offer: ScreenOffer; sides: OfferSides };
 type Select = (offerId: Id<"tradeOffers">) => void;
 
 export function OffersTable({
+  leagueId,
   reviews,
   rows,
   selected,
   select,
 }: {
+  leagueId: Id<"leagues">;
   reviews: readonly TradeToReview[];
   rows: readonly Row[];
   selected: Id<"tradeOffers"> | null;
@@ -57,6 +59,7 @@ export function OffersTable({
               {reviews.map((trade) => (
                 <ReviewRow
                   key={trade.offerId}
+                  leagueId={leagueId}
                   trade={trade}
                   selected={trade.offerId === selected}
                   select={select}
@@ -81,6 +84,7 @@ export function OffersTable({
                 {inGroup.map((row) => (
                   <OfferRow
                     key={row.offer.offerId}
+                    leagueId={leagueId}
                     row={row}
                     selected={row.offer.offerId === selected}
                     select={select}
@@ -145,10 +149,12 @@ function OffersRow({
 /** A trade the manager reviews: the two teams, each side read as what that team gets, waiting on
  *  him until the review ends. */
 function ReviewRow({
+  leagueId,
   trade,
   selected,
   select,
 }: {
+  leagueId: Id<"leagues">;
   trade: TradeToReview;
   selected: boolean;
   select: Select;
@@ -163,13 +169,13 @@ function ReviewRow({
       <td className={CELL}>
         <span className="inline-flex items-center gap-2">
           <span className="text-soft">{teamGetsWords(trade.fromTeamName)}</span>
-          <TradedSide players={trade.gets} pick={trade.picks?.gets ?? null} />
+          <TradedSide players={trade.gets} pick={trade.picks?.gets ?? null} leagueId={leagueId} />
         </span>
       </td>
       <td className={CELL}>
         <span className="inline-flex items-center gap-2">
           <span className="text-soft">{teamGetsWords(trade.toTeamName)}</span>
-          <TradedSide players={trade.gives} pick={trade.picks?.gives ?? null} />
+          <TradedSide players={trade.gives} pick={trade.picks?.gives ?? null} leagueId={leagueId} />
         </span>
       </td>
       <td className={CELL}>{youWords}</td>
@@ -181,10 +187,12 @@ function ReviewRow({
 }
 
 function OfferRow({
+  leagueId,
   row: { offer, sides },
   selected,
   select,
 }: {
+  leagueId: Id<"leagues">;
   row: Row;
   selected: boolean;
   select: Select;
@@ -206,10 +214,10 @@ function OfferRow({
       select={select}
     >
       <td className={CELL}>
-        <TradedSide players={sides.youGet} pick={sides.pickYouGet} />
+        <TradedSide players={sides.youGet} pick={sides.pickYouGet} leagueId={leagueId} />
       </td>
       <td className={CELL}>
-        <TradedSide players={sides.youGive} pick={sides.pickYouGive} />
+        <TradedSide players={sides.youGive} pick={sides.pickYouGive} leagueId={leagueId} />
       </td>
       <td className={CELL}>{waitingOn}</td>
       <td className={`${CELL} text-derived`}>

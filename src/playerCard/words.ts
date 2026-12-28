@@ -93,7 +93,9 @@ export const notInLastSeasonWords = "Not in the Premier League last season.";
 export const lastSeasonNotHeldWords = "No stats from last season yet.";
 
 /** His club's next fixtures, in a single row (Craig, 7 Nov 2026). */
-export const nextFixturesTitle = (club: string) => `${club}'s next fixtures`;
+export const nextFixturesTitle = (club: string) => `${club}${nextFixturesAfterWords}`;
+/** The title's words after the club's name, which is a link to its page (`S18.6`). */
+export const nextFixturesAfterWords = "'s next fixtures";
 export { difficultyNotRatedWords } from "../shared/match/words";
 export const noFixturesWords = "No dated fixtures ahead.";
 
