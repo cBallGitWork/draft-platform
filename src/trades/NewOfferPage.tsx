@@ -195,7 +195,7 @@ function NewOffer({
             </span>
           }
         >
-          <SquadTable leagueId={leagueId} team={mine}figures={myFigures} ticked={gives} tick={ticks.tickGives} />
+          <SquadTable leagueId={leagueId} team={mine} figures={myFigures} ticked={gives} tick={ticks.tickGives} />
           <PicksTable
             team={mine}
             ticked={ticks.givePick}
@@ -222,7 +222,7 @@ function NewOffer({
             <PanelNote>{whyNoPartner}</PanelNote>
           ) : (
             <>
-              <SquadTable leagueId={leagueId} team={partner}figures={theirFigures} ticked={gets} tick={ticks.tickGets} />
+              <SquadTable leagueId={leagueId} team={partner} figures={theirFigures} ticked={gets} tick={ticks.tickGets} />
               <PicksTable
                 team={partner}
                 ticked={ticks.getPick}
