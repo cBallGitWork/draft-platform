@@ -281,10 +281,10 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 ## The commissioner
 
 - The commissioner can pause the draft, undo a pick, and pick for a manager.
-- Pausing and resuming are by hand; a pause keeps the time left on the clock.
+- Pausing and resuming are by hand; a pause keeps the time left on the clock. `S04.42`
 - While the draft is paused, he can change the pick time; the new time applies when it resumes.
   The pick on the clock restarts on the full new time (Craig, 4 Nov 2026, on #1135: "90s with 30s
-  left, changed to 60s: it resumes on 60s").
+  left, changed to 60s: it resumes on 60s"). `S04.43`
 - A draft starts on the newest pick time, timeout limit and undrafted-players setting, those last
   typed in League settings, even a change waiting for the next gameweek: "Last typed" (Craig, 10
   Nov 2026, on #1439). `S04.30`
@@ -311,6 +311,7 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
   settings' pick time too; League settings' pick time can't be changed while the draft is running
   unpaused. The commissioner can mark and unmark "I'll pick for this one" until the start; a
   manager joining the team takes the mark off (Craig, 5 Nov 2026, on #1095, "all recommendations").
+  `S04.44`
 
 ## After the draft
 
