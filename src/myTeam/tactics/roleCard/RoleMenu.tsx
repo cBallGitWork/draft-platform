@@ -1,15 +1,18 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react";
 import { rolesFor, roleIn, type Formation } from "../../../../convex/lineup/roles";
 import { starsIn } from "../../../../convex/stars/bestRole";
-import { POINTER_DOWN, RESIZE } from "../../../shared/browserEvents";
+import { POINTER_DOWN, RESIZE, TAB_KEY } from "../../../shared/browserEvents";
 import { NextGlyph } from "../../../ui/MoreLink";
 import { StarRating } from "../../../ui/StarRating";
 import type { SquadMember, Starter } from "../lineupEdits";
+import { focusRole } from "../useTacticsHand";
 import { moreAboutRolesWords, ROLE_FIT_SUBJECT, roleMenuLabel } from "../words";
 
 /** The space between the role pressed and its menu, in pixels. */
 const MENU_GAP = 4;
-const ROW = "flex min-h-tap w-full items-center px-3 text-left font-semibold hover:bg-row-picked lg:min-h-row";
+/** How far left of the role it starts, so the names in both nearly line up. */
+const MENU_OUTDENT = 10;
+const ROW = "flex min-h-tap w-full items-center px-3 text-left font-semibold hover:bg-row-picked lg:min-h-role-menu-row";
 
 /** A starter's role menu (spec/05 `S05.45`; the approved role menu): dropped from the role pressed,
  *  on the pitch or in his row, the roles his slot offers with his stars, the one he plays lit, and
@@ -49,7 +52,7 @@ export function RoleMenu({
       const under = role.bottom + MENU_GAP;
       const over = role.top - MENU_GAP - offsetHeight;
       const top = under + offsetHeight > window.innerHeight && over >= 0 ? over : under;
-      setAt({ left: Math.max(0, Math.min(role.left - tab.left, tab.width - offsetWidth)), top: top - tab.top });
+      setAt({ left: Math.max(0, Math.min(role.left - MENU_OUTDENT - tab.left, tab.width - offsetWidth)), top: top - tab.top });
     };
     place();
     window.addEventListener(RESIZE, place);
@@ -72,8 +75,19 @@ export function RoleMenu({
     if (relatedTarget !== null && !currentTarget.contains(relatedTarget) && !relatedTarget.contains(anchor)) onClose();
   };
 
+  /** Tab past either end goes on from the role it dropped from, as the menu itself stands last on the
+   *  tab: back is the role, and forward is what follows it. */
+  const tabPastEnd = (event: KeyboardEvent) => {
+    if (event.key !== TAB_KEY) return;
+    const buttons = [...menu.current!.querySelectorAll("button")];
+    if (document.activeElement !== buttons.at(event.shiftKey ? 0 : -1)) return;
+    if (event.shiftKey) event.preventDefault();
+    focusRole(anchor);
+    onClose();
+  };
+
   return (
-    <div ref={menu} role="group" aria-labelledby={labelId} onBlur={closeOnLeaving} style={at} className="absolute z-10 w-role-menu border border-muted bg-panel-solid text-fact">
+    <div ref={menu} role="group" aria-labelledby={labelId} onBlur={closeOnLeaving} onKeyDown={tabPastEnd} style={at} className="absolute z-10 w-role-menu border border-fact/35 bg-panel-solid text-fact shadow-bevel-panel">
       <h3 id={labelId} className="sr-only">
         {roleMenuLabel(player.name)}
       </h3>

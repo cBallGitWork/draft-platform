@@ -7,8 +7,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { rolesOfSlot } from "../../../../../convex/lineup/roles";
 import { ROLE_CHIP_MARK } from "../../../../../src/myTeam/tactics/pitch/Pitch";
-import { selectionTableLabel } from "../../../../../src/myTeam/tactics/words";
-import { RAYA, SALIBA, SALIBAS_CELL, STARTERS, WHITE, allSwaps, blockOf, openedPitch, roleButton, roleMenu, roleShown } from "../../../../support/src/tacticsScreen.harness";
+import { moreAboutRolesWords, selectionTableLabel } from "../../../../../src/myTeam/tactics/words";
+import { RAYA, SALIBA, SALIBAS_CELL, STARTERS, WHITE, allSwaps, blockOf, openedPitch, openRoleCard, roleButton, roleCard, roleMenu, roleShown } from "../../../../support/src/tacticsScreen.harness";
 
 const OTHER_ROLE = /^Ball-playing centre-back/;
 const roleOnPitch = () => blockOf(SALIBA, SALIBAS_CELL).querySelector(`[${ROLE_CHIP_MARK}]`)!;
@@ -76,7 +76,7 @@ describe("the role menu (S05.45)", () => {
     expect(roleMenu(RAYA.name)).toBeTruthy();
   });
 
-  it("S05.45: it puts down the man in hand, and tabbing out of it closes it", async () => {
+  it("S05.45: it puts down the man in hand, and tabbing past either end closes it, back to the role or on to what follows", async () => {
     await openedPitch();
     await userEvent.click(blockOf(SALIBA, SALIBAS_CELL));
     expect(allSwaps()).not.toEqual([]);
@@ -84,6 +84,25 @@ describe("the role menu (S05.45)", () => {
     expect(allSwaps()).toEqual([]);
     await userEvent.tab({ shift: true });
     expect(roleMenu(SALIBA.name)).toBeNull();
+    expect(document.activeElement).toBe(roleButton(SALIBA.name));
+
+    await userEvent.click(roleButton(SALIBA.name));
+    await userEvent.tab();
+    expect(roleMenu(SALIBA.name)).toBeTruthy();
+    within(roleMenu(SALIBA.name)!).getByRole("button", { name: moreAboutRolesWords }).focus();
+    await userEvent.tab();
+    expect(roleMenu(SALIBA.name)).toBeNull();
+    const after = roleButton(SALIBA.name).compareDocumentPosition(document.activeElement!);
+    expect(after & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(document.activeElement?.closest("table")).toBeTruthy();
+  });
+
+  it("S05.45: More about roles opens his role card, the focus on his role under it", async () => {
+    await openedPitch();
+    await openRoleCard(SALIBA.name);
+    expect(roleMenu(SALIBA.name)).toBeNull();
+    expect(roleCard(SALIBA.name)).toBeTruthy();
+    expect(document.activeElement).toBe(roleButton(SALIBA.name));
   });
 
   it("S05.45: a bench player has no role to press", async () => {

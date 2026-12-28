@@ -239,7 +239,10 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
             hand.closeRoleMenu();
             focusRole(roleMenu.anchor);
           }}
-          onMore={() => hand.openRoleCard(roleMenuFor.playerCode)}
+          onMore={() => {
+            focusRole(roleMenu.anchor);
+            hand.openRoleCard(roleMenuFor.playerCode);
+          }}
           onClose={hand.closeRoleMenu}
         />
       )}
