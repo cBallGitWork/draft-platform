@@ -71,6 +71,8 @@ export { notArrivedWords } from "../shared/match/words";
  *  "Postponed: Newcastle". No reason, as no feed gives one (Craig, 12 Nov 2026, on #1496). */
 export const postponedWords = "Postponed";
 export const postponedRowWords = (opponent: string | null) => (opponent === null ? postponedWords : `${postponedWords}: ${opponent}`);
+/** A gameweek his club had no match in, kept as its row. */
+export const noMatchRowWords = "No match";
 /** Before a match's points, the league's override, its reason on hover. */
 export const overriddenWasWords = (was: number | null) => (was === null ? "Overridden" : `Overridden, was ${figureWords(was)}`);
 /** The selected match's breakdown, at the top of the right column: "GW8, LIV (A) 2–1". */

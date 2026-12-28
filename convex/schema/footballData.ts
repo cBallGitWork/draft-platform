@@ -182,12 +182,23 @@ export const footballTables = {
     .index("by_droppedAt_and_availability", ["droppedAt", "availability"])
     .index("by_competition", ["competition"])
     .searchIndex("search_fullName", { searchField: "fullName", filterFields: ["droppedAt"] }),
-  fixtures: defineTable(fixtureRecord.extend({ droppedAt, competition }))
+  fixtures: defineTable(
+    fixtureRecord.extend({
+      droppedAt,
+      competition,
+      /** The feed's round for a Premier League match, kept while its kickoff or the admin puts it
+       *  in another gameweek or none, so the game log keeps its row in that round (spec/12, The
+       *  player card; #4164). Absent on a row no sync has written since, and where no feed gave one. */
+      round: v.optional(v.number()),
+    }),
+  )
     .index("by_code", ["code"])
     .index("by_kickoff", ["kickoff"])
     .index("by_droppedAt_and_kickoff", ["droppedAt", "kickoff"])
     // A gameweek's matches, for the Premier League's fixtures and results (#49).
     .index("by_gameweek_and_droppedAt", ["gameweek", "droppedAt"])
+    // A round's matches wherever they are now, for the game log's postponed rows (#4164).
+    .index("by_round_and_droppedAt", ["round", "droppedAt"])
     .index("by_competition", ["competition"]),
   /** Every competition's rounds, each season's kept: two competitions both have a round 1 (S20.39).
    *  New with #3468, in place of `gameweeks` and `sportmonksRounds`, so no row was held before it

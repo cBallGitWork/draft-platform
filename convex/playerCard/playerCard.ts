@@ -12,7 +12,6 @@ import { scoredUnderName } from "../scoring/scoredUnder";
 import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
 import { siteScoringAt, siteVersionByGameweek } from "../scoring/siteVersions";
-import { takeAllOrThrow } from "../shared/cappedRead";
 import { bookingLine, oneBookingAwayOf } from "../shared/bookingLine";
 import { bookingLinesIn } from "../shared/bookings";
 import { premierLeagueOnly } from "../shared/competitions";
@@ -27,6 +26,7 @@ import { seasonRowOf } from "../stats/seasonRebuilds";
 import { playsIn } from "../football/matches/fixtures";
 import { scoredMatches } from "../gameweekScorer/scoredMatches";
 import { NEXT_FIXTURES_SHOWN } from "./cardLimits";
+import { gapsOf } from "./clubGaps";
 import { basePoints, cardPositions, cardSet, logCategories, type CardLine } from "./cardPoints";
 
 // A player's card (spec/12, The player card; #381), for anyone in the league: who he is and who
@@ -130,9 +130,13 @@ const playerCard = v.object({
   bookings: v.union(bookingLine, v.null()),
   /** This season's matches he was in, newest first. */
   matches: v.array(playedMatch),
-  /** His club's matches postponed and waiting for a new date, each keeping its row in the game log
-   *  (Claude's call, 7 Nov 2026, spec/12). */
+  /** His club's matches postponed, each keeping its row in the game log in the gameweek it was
+   *  postponed from (Claude's call, 7 Nov 2026, spec/12; #4164): `gameweek` is that one, or the
+   *  match's own, or null, where no feed gave its round. */
   postponed: v.array(match),
+  /** Each gameweek under way or over in which his club had no match, newest first, each keeping
+   *  its row in the game log (spec/12; #4164). */
+  noMatch: v.array(v.number()),
   /** The game log's scoring columns (spec/12): each of the site's categories as it stands, but
    *  minutes, which has its own, in its order, by short code and full name, and whether it scores at
    *  each of the card's positions, in the order of each match's points. */
@@ -164,6 +168,7 @@ export const card = query({
     const pricedAt = line === undefined ? cardPositions(priced) : [];
     const owner = await (await ownerOf(ctx, leagueId))(playerCode);
     const bookings = await (await bookingLinesIn(ctx))(player);
+    const matches = await seasonMatches(ctx, league, player, priced, clubs, line);
     return {
       code: player.code,
       name: player.name,
@@ -178,8 +183,8 @@ export const card = query({
       ownerTeamId: owner?._id ?? null,
       ...chipFlagFrom(await flagOf(ctx, player), player.clubCode, await clubsPlayingNext(ctx), oneBookingAwayOf(bookings)),
       bookings,
-      matches: await seasonMatches(ctx, league, player, priced, clubs, line),
-      postponed: await postponedFixtures(ctx, player.clubCode, clubs),
+      matches,
+      ...(await clubGaps(ctx, player.clubCode, clubs, matches)),
       categories: logCategories(await siteScoringAt(ctx, now), pricedAt, line),
       lastSeason: await lastSeasonLine(ctx, playerCode, priced, line),
       nextFixtures: await nextFixtures(ctx, player.clubCode, now, clubs),
@@ -247,19 +252,11 @@ async function lastSeasonLine(ctx: QueryCtx, playerCode: number, positions: read
   return { season, played: { appearances: totals[FOR_BEING_ON.appearances] ?? 0, minutes: totals[MINUTES_STAT] ?? 0, points } };
 }
 
-/** The most postponed matches waiting for a date the card reads: a season has a handful. More
- *  throws, never a silent cut. Claude's choice, not yet Craig's. */
-const POSTPONED_MOST = 100;
-
-/** His club's matches postponed and not yet given a new date: held, with no kickoff time
- *  (heldMatches.ts's isPostponed). */
-async function postponedFixtures(ctx: QueryCtx, clubCode: number, clubs: Clubs) {
-  const waiting = await takeAllOrThrow(
-    ctx.db.query("fixtures").withIndex("by_droppedAt_and_kickoff", (q) => q.eq("droppedAt", undefined).eq("kickoff", null)).filter(premierLeagueOnly),
-    POSTPONED_MOST,
-    `More than ${POSTPONED_MOST} matches wait for a new date, so a player card's postponed matches would be cut short`,
-  );
-  return Promise.all(waiting.filter((fixture) => playsIn(fixture, clubCode)).map((fixture) => asMatch(fixture, clubs)));
+/** His club's gameweeks with no match of its own (clubGaps.ts), each postponed match placed at the
+ *  gameweek its row stands in. */
+async function clubGaps(ctx: QueryCtx, clubCode: number, clubs: Clubs, matches: readonly PlayedMatch[]) {
+  const { postponed, noMatch } = await gapsOf(ctx, clubCode, new Set(matches.map(({ gameweek }) => gameweek)));
+  return { postponed: await Promise.all(postponed.map(async ({ fixture, gameweek }) => ({ ...(await asMatch(fixture, clubs)), gameweek }))), noMatch };
 }
 
 /** His club's next matches after `now`, soonest first. A match with no kickoff time is left out. */

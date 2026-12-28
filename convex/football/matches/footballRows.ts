@@ -120,7 +120,10 @@ export const upsertFixtures = internalMutation({
     const season = await heldFixturesSeason(ctx);
     // Each match is held in the gameweek its kickoff falls in, never the feed's round (#1416).
     // One in a gameweek test mode has finished stays as it is (S20.47).
-    const rows = await leavingTestGameweeks(ctx, await placeInWindows(ctx, sent, Date.now()));
+    // Each keeps the feed's round, the held one while the feed gives none, as for a postponed
+    // match waiting for a new date (#4164).
+    const rounded = await Promise.all(sent.map(async (row) => ({ ...row, round: row.gameweek ?? (await heldByCode(ctx, "fixtures", row.code))?.round })));
+    const rows = await leavingTestGameweeks(ctx, await placeInWindows(ctx, rounded, Date.now()));
     const moved: WithoutSystemFields<Doc<"fixtures">>[] = [];
     let kickoffsChanged = false;
     const touched: (number | null)[] = [];

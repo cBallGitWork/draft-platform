@@ -14,6 +14,7 @@ import {
   logViews,
   noFigureWords,
   noMatchesWords,
+  noMatchRowWords,
   overriddenWasWords,
   postponedWords,
   pricedAtLabel,
@@ -238,6 +239,16 @@ describe("the game log (#1027)", () => {
     const rows = season.getAllByRole("rowheader").map((head) => head.closest("tr")!.textContent);
     expect(rows[1]).toBe(`3${CHELSEA.shortName} (A)${postponedWords}: ${CHELSEA.name}`);
     expect(rows).toHaveLength(3);
+  });
+
+  it("a gameweek his club had no match in keeps its row in its place, saying so (spec/12; #4164)", async () => {
+    const later = { ...PRICED, fixtureCode: 8, gameweek: 4 };
+    openCard(AT_ONE, { cards: [{ ...AT_ONE, matches: [later, { ...AT_W, gameweek: 2 }], noMatch: [3] }] });
+    const { season } = await seasonOf();
+
+    const rows = season.getAllByRole("rowheader").map((head) => head.closest("tr")!.textContent);
+    expect(rows.map((row) => row!.slice(0, 1))).toEqual(["4", "3", "2"]);
+    expect(rows[1]).toBe(`3${noFigureWords}${noMatchRowWords}`);
   });
 
   it("a postponed match from before he moved, his club on neither side, says only that it was postponed (#1496)", async () => {

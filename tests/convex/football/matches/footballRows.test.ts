@@ -111,6 +111,15 @@ test("S20.39: another competition's match keeps its own round and starts no Prem
   expect(await roundsStarted()).toEqual([match.gameweek]);
 });
 
+test("a Premier League match keeps the feed's round, and keeps it once postponed with none, for the game log's row (spec/12, The player card; #4164)", async () => {
+  const match = { code: SM.oldFirm + PL_SHIFT, gameweek: 29, homeClubCode: ARSENAL.code, awayClubCode: ARSENAL.code + 1, kickoff: Date.now() };
+  const round = async () => (await held(t)).fixtures.find(({ code }) => code === match.code)?.round;
+  await t.mutation(upsertFixtures, { competition: PREMIER_LEAGUE, rows: [match] });
+  expect(await round()).toBe(29);
+  await t.mutation(upsertFixtures, { competition: PREMIER_LEAGUE, rows: [{ ...match, gameweek: null, kickoff: null }] });
+  expect(await round()).toBe(29);
+});
+
 test("S20.39: a club gets its first colours by its short name, never by FPL's code for another club", async () => {
   // Sportmonks' id for Liverpool is FPL's code for Chelsea.
   const liverpool = { code: 8, name: "Liverpool", shortName: "LIV" };
