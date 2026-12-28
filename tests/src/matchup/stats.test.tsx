@@ -11,7 +11,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { MatchBreakdown } from "../../../convex/matchup/matchupShape";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
-import { closeBreakdownLabel, everyStatWords, statsBenchWords, statsColumnWords, statsTableLabel, STATS_TITLE, VIDIPRINTER_TITLE } from "../../../src/matchup/words";
+import { closeBreakdownLabel, everyStatWords, figureWords, overriddenLabel, statsBenchWords, statsColumnWords, statsTableLabel, STATS_TITLE, VIDIPRINTER_TITLE } from "../../../src/matchup/words";
 import { finished, headToHead, slot, teamSide } from "../../support/src/matchup.harness";
 import { openMatchup } from "../../support/src/matchupScreen.harness";
 
@@ -82,6 +82,16 @@ describe("the matchup's Stats view", () => {
     expect(rowOf("Kroos Control").className).toContain("text-muted");
     expect(rowOf("Kroos Control").querySelector(".text-figure")).toBeNull();
     expect(rowOf("Saka Potatoes").className).not.toContain("text-muted");
+  });
+
+  it("S14.31 a man whose points the league overrode shows them in a colour of their own, and is read out as overridden", async () => {
+    openMatchup({ matchup: scored({ starters: [{ ...HAALAND, points: 9, overridden: true }] }) });
+    await screen.findByRole("table", { name: statsTableLabel("Saka Potatoes") });
+    const pointsOf = (teamName: string) => within(screen.getByRole("table", { name: statsTableLabel(teamName) })).getAllByRole("row")[1].querySelector("td:last-child");
+    expect(pointsOf("Saka Potatoes")?.className).toContain("text-overridden");
+    expect(pointsOf("Saka Potatoes")?.textContent).toBe(`${figureWords(9)}, ${overriddenLabel}`);
+    expect(pointsOf("Kroos Control")?.className).toContain("text-figure");
+    expect(pointsOf("Kroos Control")?.textContent).toBe(figureWords(3));
   });
 
   it("S10.14: a sub who came on is listed with the men who count, and the man he replaced is not", async () => {

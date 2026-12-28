@@ -43,7 +43,7 @@ function tileLabel(man: TileMan): string {
 
 /** The figure's ink: muted while his points don't count or haven't arrived, a colour of its own once
  *  the league overrode them (spec/14 S14.31), else the figure yellow. */
-const figureInk = (counting: boolean, overridden: boolean) => (!counting ? "text-muted" : overridden ? "text-overridden" : "text-figure");
+export const figureInk = (counting: boolean, overridden: boolean) => (!counting ? "text-muted" : overridden ? "text-overridden" : "text-figure");
 
 /** `strip` is the pitch's: the bench's tiles have none, and are greyed. `plateName` is his name as
  *  the tile shows it (SidePitch.tsx), wrapped rather than ever cut. `className` is the tile's place
