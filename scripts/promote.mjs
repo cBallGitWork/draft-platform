@@ -6,8 +6,9 @@
 // deployment, S20.19, read from the "Vercel" status Vercel posts on each commit; a merge that ships
 // nothing skips its build, so the newest real build at or before it holds the same code) and no
 // Premier League match is on or kicks off within the hour, and no league's draft is set for the day or
-// still running, nor its first deadline that day (S20.33; read from the live deployment with the
-// CONVEX_DEPLOY_KEY promote.yml passes, and skipped with a warning while it passes none). A day it can't, it says why and waits for
+// still running, nor its first deadline that day (S20.33). Those holds are read from the live deployment, its
+// own fixtures included (#4172), with the CONVEX_DEPLOY_KEY promote.yml passes; unread, as with no key, they
+// hold live where it is. A day it can't, it says why and waits for
 // the next: a failed night or a failed staging build turns the run red, so GitHub emails Craig; a
 // match on, a league's draft day or first deadline, or live already there, doesn't. Live left behind for STALE_DAYS turns any timed run red,
 // whatever the reason, so the move up can't stall unseen (2 Dec 2026: it stalled 16 days, from 16 Nov,
@@ -24,15 +25,13 @@
 // way to undo a bad release at once, since a revert merged to `main` waits for the night's run.
 
 import { spawnSync } from "node:child_process";
+import { inPremierLeague } from "../convex/shared/competitions.ts";
 import { londonDay, londonHour } from "../convex/shared/moments.ts";
-import { DAY_MS, HOUR_MS, MINUTE_MS } from "../convex/shared/time.ts";
+import { DAY_MS, HOUR_MS } from "../convex/shared/time.ts";
 import { bin } from "./live-setup/tools.mjs";
 import { DEPLOY_KEY_SETTING, STAGING_BRANCH } from "./release.mjs";
 import { CHECKOUT, ranDirectly } from "./thisScript.mjs";
 
-/** FPL's fixture list, which says whether a match is on. The site itself reads Sportmonks alone; this
- *  moves to the live site's own fixtures once live holds them (#3445). */
-const FPL_FIXTURES_URL = "https://fantasy.premierleague.com/api/fixtures/";
 /** The branch Vercel builds as the live site (spec/20). Staging builds from STAGING_BRANCH. */
 export const RELEASE_BRANCH = "release";
 /** Held on the last commit the full run passed on (verify.yml), so its workflow files can go to `release`. */
@@ -44,11 +43,6 @@ export const BEFORE_BRANCH = "release-before";
  *  hour, starts the timed run in these hours too (lead.yml, "The morning move to live"). */
 export const PROMOTE_HOUR = 7;
 export const PROMOTE_UNTIL_HOUR = 12;
-/** How long before a kick-off the move up holds off. */
-export const KICKOFF_GAP_MINUTES = 60;
-/** How long past its kick-off a match FPL hasn't marked started still counts as on, since FPL can mark it late. As long
- *  as a match is read live (LIVE_WINDOW_MS, convex/football/feed/dueMatches.ts, which plain node can't load; the test holds them equal). */
-export const LATE_START_HOURS = 4;
 /** The commit status Vercel posts on each commit of `main`, for staging's build of it. */
 const VERCEL_STATUS = "Vercel";
 /** Vercel's words on a commit whose build its ignore step skipped (vercel.json's ignoreCommand): it shipped nothing. */
@@ -73,27 +67,21 @@ export const hourInLondon = (now) => londonHour(now);
 /** Whether two moments fall on the same London day. */
 export const sameLondonDay = (a, b) => londonDay(a) === londonDay(b);
 
-/** A match on (or past its kick-off and not marked started yet), or one kicking off within the gap, from FPL's fixtures;
- *  null when none is. */
-export function matchOn(fixtures, now) {
-  const lateSince = now.getTime() - LATE_START_HOURS * HOUR_MS;
-  const soon = now.getTime() + KICKOFF_GAP_MINUTES * MINUTE_MS;
-  for (const fixture of fixtures) {
-    const over = fixture.finished_provisional || fixture.finished;
-    if (fixture.started && !over) return `a match is on (fixture ${fixture.id})`;
-    const kickoff = fixture.kickoff_time ? Date.parse(fixture.kickoff_time) : NaN;
-    if (!fixture.started && !over && kickoff >= lateSince && kickoff < now.getTime()) {
-      return `a match's kick-off has passed, though FPL doesn't say it started (fixture ${fixture.id})`;
-    }
-    if (!fixture.started && kickoff >= now.getTime() && kickoff <= soon) {
-      return `a match kicks off within ${KICKOFF_GAP_MINUTES} minutes (fixture ${fixture.id})`;
-    }
-  }
-  return null;
-}
-
-/** The live deployment's count of the day's drafts and first deadlines (convex/release/releaseHolds.ts, S20.33). */
+/** The live deployment's count of the matches on, and of the day's drafts and first deadlines
+ *  (convex/release/releaseHolds.ts, S20.20, S20.33). */
 export const RELEASE_HOLDS = "release/releaseHolds:today";
+/** What the live tick reads (convex/football/feed/sportmonksLive.ts): the matches being played, and those kicking off
+ *  within the hour, whose team sheets are due. Asked only of a live deployment whose RELEASE_HOLDS is from before #4172
+ *  and counts no matches: live gets that count only by moving up, so holding on its lack would hold live for good. */
+export const LIVE_TICK_READS = "football/feed/sportmonksLive:live";
+
+/** Why a match holds the move up (S20.20), from releaseHolds' counts; null when none does. Throws on an answer
+ *  without them, which must never read as no match on. */
+export function matchesHold({ matchesOn, matchesSoon }) {
+  if (!Number.isInteger(matchesOn) || !Number.isInteger(matchesSoon)) throw new Error("no count of the matches on");
+  const reasons = [matchesOn > 0 && `${matchesOn} match(es) on`, matchesSoon > 0 && `${matchesSoon} match(es) kicking off within the hour`].filter(Boolean);
+  return reasons.length === 0 ? null : reasons.join(", ");
+}
 
 /** Why the leagues hold the move up today (S20.33), from releaseHolds' counts; null when nothing does. */
 export function leaguesHold({ draftsToday, draftsRunning, firstDeadlinesToday }) {
@@ -105,22 +93,28 @@ export function leaguesHold({ draftsToday, draftsRunning, firstDeadlinesToday })
   return reasons.length === 0 ? null : `${reasons.join(", ")}: live waits for tomorrow morning`;
 }
 
-/** leaguesHold's answer read from the live deployment, the reason it couldn't be read (so not
- *  moving, to be safe), or null with a warning while promote.yml passes no deploy key. `spawn` is
- *  spawnSync or a test's stand-in. */
-export function readLeaguesHold(now, env = process.env, spawn = spawnSync) {
-  if (!env[DEPLOY_KEY_SETTING]) {
-    console.log(`::warning::No ${DEPLOY_KEY_SETTING}, so the leagues' drafts and first deadlines weren't checked (S20.33).`);
-    return null;
-  }
-  const run = spawn(bin(CHECKOUT, "convex"), ["run", RELEASE_HOLDS, JSON.stringify({ now: now.getTime() })], { encoding: "utf8", env });
-  if (run.status !== 0) return `the leagues' drafts and first deadlines couldn't be read (${run.stderr?.trim() || `exit ${run.status}`}), so not moving, to be safe`;
+/** What holds the move up by the live deployment's own data: a match (matchesHold), a league (leaguesHold), or the
+ *  reason either couldn't be read, so not moving, to be safe; null when nothing does. `spawn` is spawnSync or a
+ *  test's stand-in. */
+export function readLiveHold(now, env = process.env, spawn = spawnSync) {
+  const unread = (why) => `live's matches and leagues couldn't be read (${why}), so not moving, to be safe`;
+  if (!env[DEPLOY_KEY_SETTING]) return unread(`no ${DEPLOY_KEY_SETTING}: docs/setup.md, Staging, says how to add it`);
+  const ask = (query) => {
+    const run = spawn(bin(CHECKOUT, "convex"), ["run", query, JSON.stringify({ now: now.getTime() })], { encoding: "utf8", env });
+    if (run.status !== 0) throw new Error(run.stderr?.trim() || `exit ${run.status}`);
+    return JSON.parse(run.stdout);
+  };
   try {
-    return leaguesHold(JSON.parse(run.stdout));
-  } catch {
-    return "the leagues' drafts and first deadlines came back unreadable, so not moving, to be safe";
+    const holds = ask(RELEASE_HOLDS);
+    const matches = "matchesOn" in holds ? holds : tickMatches(ask(LIVE_TICK_READS));
+    return matchesHold(matches) ?? leaguesHold(holds);
+  } catch (error) {
+    return unread(error.message);
   }
 }
+
+/** LIVE_TICK_READS' answer as releaseHolds counts matches: the Premier League's alone, as its `sheets` already are. */
+const tickMatches = ({ matches, sheets }) => ({ matchesOn: matches.filter(inPremierLeague).length, matchesSoon: sheets.length });
 
 /**
  * Whether to move `release` up to `candidate`, and why not when it mustn't. Every input is read
@@ -132,8 +126,7 @@ export function readLeaguesHold(now, env = process.env, spawn = spawnSync) {
  * - `candidate`: the commit the newest full test pass on main ran on, null when none is fresh.
  * - `released`: the commit `release` is on now.
  * - `staging`: BUILT, BUILDING or BROKEN, for staging's newest build at or before `candidate`.
- * - `match`: matchOn's answer, or the reason the fixtures couldn't be read.
- * - `leagues`: readLeaguesHold's answer: a league's draft or first deadline today, or why they couldn't be read.
+ * - `hold`: readLiveHold's answer: a match, a league's draft or first deadline, or why they couldn't be read.
  */
 export function decide(state) {
   const decision = decideToday(state);
@@ -144,7 +137,7 @@ export function decide(state) {
   return stale ? { ...decision, red: true, why: `${decision.why}; live hasn't moved in ${STALE_DAYS} days` } : decision;
 }
 
-function decideToday({ now, scheduled, lastMoved, candidate, released, staging, match, leagues }) {
+function decideToday({ now, scheduled, lastMoved, candidate, released, staging, hold }) {
   if (scheduled) {
     const hour = hourInLondon(now);
     if (hour < PROMOTE_HOUR || hour >= PROMOTE_UNTIL_HOUR) return { move: false, red: false, why: `it's ${hour}:00 in London, outside ${PROMOTE_HOUR}:00 to ${PROMOTE_UNTIL_HOUR}:00` };
@@ -155,8 +148,7 @@ function decideToday({ now, scheduled, lastMoved, candidate, released, staging, 
   if (candidate === released) return { move: false, red: false, why: `live is already on ${short}, the last tested commit` };
   if (staging === BUILDING) return { move: false, red: false, why: `staging is still building ${short}` };
   if (staging !== BUILT) return { move: false, red: true, why: `staging's newest build at or before ${short} didn't succeed` };
-  if (match) return { move: false, red: false, why: match };
-  if (leagues) return { move: false, red: false, why: leagues };
+  if (hold) return { move: false, red: false, why: hold };
   return { move: true, red: false, why: `moving live up to ${short}` };
 }
 
@@ -205,16 +197,6 @@ export function stagingState(repo, sha, gh = ghApi) {
   return BROKEN;
 }
 
-async function readMatch(now) {
-  try {
-    const response = await fetch(FPL_FIXTURES_URL);
-    if (!response.ok) return `FPL's fixtures couldn't be read (HTTP ${response.status}), so not moving, to be safe`;
-    return matchOn(await response.json(), now);
-  } catch (error) {
-    return `FPL's fixtures couldn't be read (${error.message}), so not moving, to be safe`;
-  }
-}
-
 /** Moves `release` up from `released` to `candidate`, first leaving BEFORE_BRANCH where live was. Failing at
  *  that only warns: it is for undoing this move, not for making it. `spawn` is spawnSync or a test's stand-in. */
 export function moveUp(candidate, released, spawn = spawnSync) {
@@ -237,7 +219,7 @@ function backTo(repo, sha, dryRun) {
   return push.status ?? 1;
 }
 
-async function main() {
+function main() {
   const repo = process.env.GITHUB_REPOSITORY;
   const dryRun = process.argv.includes("--dry-run");
   try {
@@ -253,8 +235,7 @@ async function main() {
       candidate,
       released,
       staging: candidate ? stagingState(repo, candidate) : BROKEN,
-      match: await readMatch(now),
-      leagues: readLeaguesHold(now),
+      hold: readLiveHold(now),
     });
     console.log(`${decision.move ? "Move up" : "Not today"}: ${decision.why}.`);
     // A dry run (a pull request's, say) reports and passes: what it would do is in the log.
@@ -267,4 +248,4 @@ async function main() {
   }
 }
 
-if (ranDirectly(import.meta.url)) process.exit(await main());
+if (ranDirectly(import.meta.url)) process.exit(main());

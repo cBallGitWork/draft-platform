@@ -4,9 +4,9 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { BEFORE_BRANCH, BROKEN, BUILDING, BUILT, COMMITS_SEARCHED, KICKOFF_GAP_MINUTES, LATE_START_HOURS, PROMOTE_HOUR, PROMOTE_UNTIL_HOUR, RELEASE_BRANCH, RELEASE_HOLDS, STALE_DAYS, TESTED_BRANCH, decide, ghApi, hourInLondon, leaguesHold, matchOn, moveUp, nightlyPass, readLeaguesHold, sameLondonDay, stagingState } from "../../scripts/promote.mjs";
+import { BEFORE_BRANCH, BROKEN, BUILDING, BUILT, COMMITS_SEARCHED, LIVE_TICK_READS, PROMOTE_HOUR, PROMOTE_UNTIL_HOUR, RELEASE_BRANCH, RELEASE_HOLDS, STALE_DAYS, TESTED_BRANCH, decide, ghApi, hourInLondon, leaguesHold, matchesHold, moveUp, nightlyPass, readLiveHold, sameLondonDay, stagingState } from "../../scripts/promote.mjs";
 import { DEPLOY_KEY_SETTING } from "../../scripts/release.mjs";
-import { LIVE_WINDOW_MS } from "../../convex/football/feed/dueMatches.ts";
+import { PREMIER_LEAGUE, SCOTTISH_PREMIERSHIP } from "../../convex/shared/competitions.ts";
 import { REPO_ROOT } from "../support/scripts/repoRoot.mjs";
 
 const workflow = readFileSync(join(REPO_ROOT, ".github/workflows/promote.yml"), "utf8");
@@ -16,7 +16,7 @@ const SEVEN_SUMMER = new Date("2026-08-17T06:00:00Z"); // 07:00 BST
 const TESTED = "a".repeat(40);
 const OLD = "b".repeat(40);
 const YESTERDAY = new Date("2026-11-16T07:00:00Z");
-const ready = { now: SEVEN_WINTER, scheduled: true, lastMoved: YESTERDAY, candidate: TESTED, released: OLD, staging: BUILT, match: null };
+const ready = { now: SEVEN_WINTER, scheduled: true, lastMoved: YESTERDAY, candidate: TESTED, released: OLD, staging: BUILT, hold: null };
 
 /** moveUp's pushes, each as its arguments, with the exit codes git gives them in turn. */
 function pushesOf(...statuses) {
@@ -91,7 +91,7 @@ test("a staging build still running waits quietly", () => {
 
 test("live already on the tested commit, or a match on, waits quietly", () => {
   expect(decide({ ...ready, released: TESTED })).toMatchObject({ move: false, red: false });
-  expect(decide({ ...ready, match: "a match is on" })).toMatchObject({ move: false, red: false, why: "a match is on" });
+  expect(decide({ ...ready, hold: "1 match(es) on" })).toMatchObject({ move: false, red: false, why: "1 match(es) on" });
 });
 
 test("a league's draft day or first deadline waits quietly, as a match does (S20.33)", () => {
@@ -99,44 +99,66 @@ test("a league's draft day or first deadline waits quietly, as a match does (S20
   expect(held).toBe("1 league draft(s) set for today, 2 league(s) with their first deadline today: live waits for tomorrow morning");
   expect(leaguesHold({ draftsToday: 0, draftsRunning: 1, firstDeadlinesToday: 0 })).toContain("1 league draft(s) still running");
   expect(leaguesHold({ draftsToday: 0, draftsRunning: 0, firstDeadlinesToday: 0 })).toBeNull();
-  expect(decide({ ...ready, leagues: held })).toEqual({ move: false, red: false, why: held });
-  expect(decide({ ...ready, leagues: null }).move).toBe(true);
+  expect(decide({ ...ready, hold: held })).toEqual({ move: false, red: false, why: held });
 });
 
-test("the leagues are read from the live deployment with its key; unreadable holds, no key warns and checks nothing (S20.33)", () => {
-  const key = { [DEPLOY_KEY_SETTING]: "prod:secret" };
-  const answering = (status, stdout, stderr = "") => (command, args, options) => {
-    expect(args.slice(0, 2)).toEqual(["run", RELEASE_HOLDS]);
-    expect(JSON.parse(args[2])).toEqual({ now: SEVEN_WINTER.getTime() });
-    expect(options.env).toBe(key);
-    return { status, stdout, stderr };
-  };
-  expect(readLeaguesHold(SEVEN_WINTER, key, answering(0, '{"draftsToday":0,"draftsRunning":1,"firstDeadlinesToday":0}'))).toContain("still running");
-  expect(readLeaguesHold(SEVEN_WINTER, key, answering(0, '{"draftsToday":0,"draftsRunning":0,"firstDeadlinesToday":0}'))).toBeNull();
-  expect(readLeaguesHold(SEVEN_WINTER, key, answering(1, "", "Unauthorized"))).toContain("couldn't be read (Unauthorized), so not moving");
-  expect(readLeaguesHold(SEVEN_WINTER, key, answering(0, "not json"))).toContain("so not moving");
+const CLEAR = { matchesOn: 0, matchesSoon: 0, draftsToday: 0, draftsRunning: 0, firstDeadlinesToday: 0 };
+const { matchesOn: _on, matchesSoon: _soon, ...CLEAR_BEFORE_MATCHES } = CLEAR;
+const QUIET_TICK = { matches: [], sheets: [], liveScoresHeld: false };
+const KEY = { [DEPLOY_KEY_SETTING]: "prod:secret" };
+
+/** readLiveHold's answer from a live deployment that gives each query `answers` holds, an object as JSON and a string
+ *  as it is, and refuses any it holds none for, as an unknown function. */
+function holdFrom(answers) {
+  return readLiveHold(SEVEN_WINTER, KEY, (command, [run, query, args], options) => {
+    expect(command).toMatch(/convex$/);
+    expect(run).toBe("run");
+    expect(JSON.parse(args)).toEqual({ now: SEVEN_WINTER.getTime() });
+    expect(options.env).toBe(KEY);
+    if (!(query in answers)) return { status: 1, stdout: "", stderr: `Could not find function for '${query}'` };
+    const answer = answers[query];
+    return { status: 0, stdout: typeof answer === "string" ? answer : JSON.stringify(answer), stderr: "" };
+  });
+}
+
+test("a match on in the live site's own fixtures holds the move, and with none on it goes ahead (S20.20)", () => {
+  const holdWith = (holds) => holdFrom({ [RELEASE_HOLDS]: { ...CLEAR, ...holds } });
+  expect(holdWith({ matchesOn: 1 })).toBe("1 match(es) on");
+  expect(holdWith({ matchesSoon: 2 })).toBe("2 match(es) kicking off within the hour");
+  expect(decide({ ...ready, hold: holdWith({ matchesOn: 1 }) })).toMatchObject({ move: false, red: false });
+  expect(holdWith({ draftsRunning: 1 })).toContain("still running");
+  expect(holdWith({})).toBeNull();
+  expect(decide({ ...ready, hold: holdWith({}) }).move).toBe(true);
+});
+
+test("the holds are read from the live deployment with its key; unreadable, or no key, holds live and says why (S20.20, S20.33)", () => {
+  expect(holdFrom({})).toContain(`couldn't be read (Could not find function for '${RELEASE_HOLDS}'), so not moving`);
+  for (const answer of ["not json", "null", ""]) expect(holdFrom({ [RELEASE_HOLDS]: answer })).toContain("so not moving");
   const never = () => { throw new Error("ran convex with no key"); };
-  expect(readLeaguesHold(SEVEN_WINTER, {}, never)).toBeNull();
+  expect(readLiveHold(SEVEN_WINTER, {}, never)).toContain(`couldn't be read (no ${DEPLOY_KEY_SETTING}`);
 });
 
-test("a match is on while started and not finished, or kicking off within the gap", () => {
-  const now = SEVEN_WINTER;
-  const at = (minutes) => new Date(now.getTime() + minutes * 60_000).toISOString();
-  expect(matchOn([{ id: 1, started: true, finished_provisional: false, finished: false, kickoff_time: at(-30) }], now)).toContain("fixture 1");
-  expect(matchOn([{ id: 2, started: true, finished_provisional: true, finished: false, kickoff_time: at(-120) }], now)).toBeNull();
-  expect(matchOn([{ id: 3, started: false, kickoff_time: at(KICKOFF_GAP_MINUTES - 1) }], now)).toContain("fixture 3");
-  expect(matchOn([{ id: 4, started: false, kickoff_time: at(KICKOFF_GAP_MINUTES + 1) }], now)).toBeNull();
-  expect(matchOn([{ id: 5, started: false, kickoff_time: null }], now)).toBeNull();
+test("live's answer from before it counted matches never reads as none on: the live tick's own read says, or live holds (#4172)", () => {
+  const before = (tick) => holdFrom({ [RELEASE_HOLDS]: CLEAR_BEFORE_MATCHES, ...(tick && { [LIVE_TICK_READS]: tick }) });
+  const match = (competition) => ({ fixtureCode: 1, kickoff: SEVEN_WINTER.getTime(), competition, gameweek: 8 });
+  expect(before({ ...QUIET_TICK, matches: [match(PREMIER_LEAGUE)] })).toBe("1 match(es) on");
+  expect(before({ ...QUIET_TICK, sheets: [1] })).toBe("1 match(es) kicking off within the hour");
+  expect(before({ ...QUIET_TICK, matches: [match(SCOTTISH_PREMIERSHIP)] })).toBeNull();
+  expect(before(QUIET_TICK)).toBeNull();
+  // the tick's read missing too, or without its matches
+  expect(before(null)).toContain("so not moving");
+  expect(before({})).toContain("so not moving");
+  expect(before({ matches: [] })).toContain("so not moving");
+  // the leagues' part of the old answer still counts
+  expect(holdFrom({ [RELEASE_HOLDS]: { ...CLEAR_BEFORE_MATCHES, draftsToday: 1 }, [LIVE_TICK_READS]: QUIET_TICK })).toContain("set for today");
+  // half an answer is no answer
+  expect(() => matchesHold(CLEAR_BEFORE_MATCHES)).toThrow("no count of the matches on");
+  expect(holdFrom({ [RELEASE_HOLDS]: { ...CLEAR_BEFORE_MATCHES, matchesOn: 0 } })).toContain("so not moving");
 });
 
-test("a match past its kickoff that FPL hasn't marked started is on, for as long as a match is read live (S20.20)", () => {
-  const kickedOff = (minutesAgo, rest) => [{ id: 6, started: false, finished_provisional: false, finished: false, kickoff_time: new Date(SEVEN_WINTER.getTime() - minutesAgo * 60_000).toISOString(), ...rest }];
-  expect(matchOn(kickedOff(1), SEVEN_WINTER)).toContain("fixture 6");
-  expect(LATE_START_HOURS * 3_600_000).toBe(LIVE_WINDOW_MS);
-  expect(matchOn(kickedOff(LATE_START_HOURS * 60), SEVEN_WINTER)).toContain("fixture 6");
-  // called off with its old kickoff still listed: it holds that long and no longer
-  expect(matchOn(kickedOff(LATE_START_HOURS * 60 + 1), SEVEN_WINTER)).toBeNull();
-  expect(matchOn(kickedOff(120, { finished: true }), SEVEN_WINTER)).toBeNull();
+test("the move asks nothing of FPL's site (#4172)", () => {
+  const script = readFileSync(join(REPO_ROOT, "scripts/promote.mjs"), "utf8");
+  expect(script).not.toMatch(/premierleague\.com|\bfetch\(/);
 });
 
 test("live left behind for two days turns a timed run red, whatever kept it back; one by hand doesn't", () => {
@@ -145,7 +167,7 @@ test("live left behind for two days turns a timed run red, whatever kept it back
   const afternoon = new Date("2026-11-17T15:00:00Z");
   expect(decide({ ...ready, now: afternoon, lastMoved: longAgo })).toMatchObject({ move: false, red: true });
   expect(decide({ ...ready, now: afternoon, lastMoved: YESTERDAY })).toMatchObject({ move: false, red: false });
-  expect(decide({ ...ready, lastMoved: longAgo, match: "a match is on" })).toMatchObject({ move: false, red: true });
+  expect(decide({ ...ready, lastMoved: longAgo, hold: "1 match(es) on" })).toMatchObject({ move: false, red: true });
   expect(decide({ ...ready, now: afternoon, lastMoved: longAgo, scheduled: false }).move).toBe(true);
   // the early run before 07:00 London (3 Dec 2026's 06:00 winter run) waits for the 07:00 one, never red
   expect(decide({ ...ready, now: new Date("2026-11-17T06:54:00Z"), lastMoved: longAgo })).toMatchObject({ move: false, red: false });

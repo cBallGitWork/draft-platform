@@ -1,3 +1,4 @@
+// scripts/promote.mjs loads this under plain node: import only types, or other files by explicit `.ts` path.
 import type { FilterBuilder, GenericTableInfo } from "convex/server";
 
 /** Sportmonks' id for the Premier League: the competition every football row and league is for
