@@ -71,7 +71,8 @@ export const draftTables = {
      *  schedules the pick the draft makes. `closing` marks the 10 seconds after the last pick: its
      *  `pick` is one past the last, it starts and runs out as the draft ends, and its job ends it.
      *  `afterBreak` marks a pick whose clock ran out while the site was down, put back on its full
-     *  clock as the site came back, with no pick made and no timeout counted (S04.22; #2204). */
+     *  clock as the site came back, with no pick made and no timeout counted (S04.22; #2204).
+     *  `told` marks a clock whose manager has had his "you're up next", so he gets one a pick (#4209). */
     clock: v.optional(
       v.object({
         pick: v.number(),
@@ -83,6 +84,7 @@ export const draftTables = {
         upNext: v.optional(v.literal(true)),
         closing: v.optional(v.literal(true)),
         afterBreak: v.optional(v.literal(true)),
+        told: v.optional(v.literal(true)),
       }),
     ),
     /** The pick time this draft runs on, in seconds: the league's latest when it started (#1439), or

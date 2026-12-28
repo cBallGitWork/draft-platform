@@ -136,8 +136,9 @@ export const resume = mutation({
     const moved = now - clock.paused.at;
     const startsAt = clock.startsAt + moved;
     // A pick the commissioner's undo put back still runs its full clock (draftCommissioner.ts), and
-    // a manager's own pick still holds his "you're up next" for the clock's start (#1458).
-    const how = { fullClock: clock.fullClock, upNext: clock.upNext };
+    // a manager's own pick still holds his "you're up next" for the clock's start (#1458), and one
+    // told he is up next isn't told again (#4209).
+    const how = { fullClock: clock.fullClock, upNext: clock.upNext, told: clock.told };
     if (pickSeconds === clock.paused.pickSeconds) {
       await startClock(ctx, leagueId, clock.pick - 1, startsAt, (clock.endsAt - clock.startsAt) / SECOND_MS, how);
     } else {
