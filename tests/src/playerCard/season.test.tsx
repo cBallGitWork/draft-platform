@@ -22,6 +22,7 @@ import {
   roleLineLabel,
   SEASON_TITLE,
 } from "../../../src/playerCard/words";
+import { logRowKey, logRowsOf } from "../../../src/playerCard/gameLog";
 import { nothingEarnedWords, scoredUnderWords } from "../../../src/shared/match/words";
 import { ARSENAL, CHELSEA, COVENTRY } from "../../support/convex/footballRows.harness";
 import { STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
@@ -249,6 +250,20 @@ describe("the game log (#1027)", () => {
     const rows = season.getAllByRole("rowheader").map((head) => head.closest("tr")!.textContent);
     expect(rows.map((row) => row!.slice(0, 1))).toEqual(["4", "3", "2"]);
     expect(rows[1]).toBe(`3${noFigureWords}${noMatchRowWords}`);
+  });
+
+  it("a match moved to a later gameweek he played it in keeps its postponed row in its own, each row keyed apart (spec/12; #4164)", async () => {
+    const replayed = { ...PRICED, fixtureCode: 8, gameweek: 4 };
+    const postponed = { fixtureCode: 8, gameweek: 3, kickoff: Date.parse("2026-09-12T14:00:00Z"), home: CHELSEA, away: ARSENAL };
+    const card = { ...AT_ONE, matches: [replayed, AT_W], postponed: [postponed] };
+    openCard(AT_ONE, { cards: [card] });
+    const { season } = await seasonOf();
+
+    const rows = season.getAllByRole("rowheader").map((head) => head.closest("tr")!.textContent);
+    expect(rows[1]).toBe(`3${CHELSEA.shortName} (A)${postponedWords}: ${CHELSEA.name}`);
+    expect(rows).toHaveLength(3);
+    const keys = logRowsOf(card).map(logRowKey);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it("a postponed match from before he moved, his club on neither side, says only that it was postponed (#1496)", async () => {

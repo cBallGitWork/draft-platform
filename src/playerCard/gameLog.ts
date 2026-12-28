@@ -30,8 +30,12 @@ export function logRowsOf(card: Pick<PlayerCard, "matches" | "postponed" | "noMa
   return rows;
 }
 
-/** The row's key in the game log: its match's code, or its gameweek for one with no match. */
-export const logRowKey = (row: LogRow) => (row.kind === "noMatch" ? `gw${row.gameweek}` : String(row.fixtureCode));
+/** The row's key in the game log: its match's code, apart for a postponed one, as a match moved to
+ *  a later gameweek has a row there too once he plays it; its gameweek for one with no match. */
+export function logRowKey(row: LogRow) {
+  if (row.kind === "noMatch") return `gw${row.gameweek}`;
+  return row.kind === "postponed" ? `postponed${row.fixtureCode}` : String(row.fixtureCode);
+}
 
 /** The match from his club's side: "LIV (A)"; null when neither side is his club now, as for a
  *  match from before he moved, which then names both. */

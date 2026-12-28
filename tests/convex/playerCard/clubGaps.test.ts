@@ -55,3 +55,19 @@ test("a gameweek under way or over in which his club had no match keeps a row sa
   // Gameweek 4 holds Arsenal's match moved into it, which he has no record in.
   expect((await card()).noMatch).toEqual([3]);
 });
+
+test("a match moved to a later gameweek he played in keeps its postponed row in its own and is his match in the new one (spec/12; #4164)", async () => {
+  await t.run(async (ctx) => {
+    await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, MOVED.code, GOAL_AND_ASSIST));
+  });
+  const { postponed, matches, noMatch } = await card();
+  expect(postponed.map(({ fixtureCode, gameweek }) => ({ fixtureCode, gameweek }))).toEqual([
+    { fixtureCode: WAITING.code, gameweek: 5 },
+    { fixtureCode: MOVED.code, gameweek: 2 },
+  ]);
+  expect(matches.map(({ fixtureCode, gameweek }) => ({ fixtureCode, gameweek }))).toEqual([
+    { fixtureCode: MOVED.code, gameweek: 4 },
+    { fixtureCode: ARS_COV.code, gameweek: 1 },
+  ]);
+  expect(noMatch).toEqual([3]);
+});

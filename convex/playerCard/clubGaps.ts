@@ -17,7 +17,7 @@ const WHY = "a player card's game log would miss a row";
 
 /** A postponed match of his club and the gameweek its row stands in, null where no feed gave its
  *  round and it has no gameweek. */
-export type PostponedRow = { fixture: Doc<"fixtures">; gameweek: number | null };
+type PostponedRow = { fixture: Doc<"fixtures">; gameweek: number | null };
 
 /** His club's postponed matches and the gameweeks it had no match in, newest first. Each gameweek
  *  under way or over that `played` (the gameweeks of his matches) leaves out is read: the club's
