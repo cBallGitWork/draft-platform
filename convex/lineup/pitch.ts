@@ -52,6 +52,11 @@ export const sameCell = (one: { area: string; lane: string }, other: { area: str
 export const sameShape = (one: readonly Cell[], other: readonly Cell[]): boolean =>
   one.length === other.length && one.every((cell) => other.some((each) => sameCell(each, cell)));
 
+/** Whether every one of these cells is one of the shape's: the shape itself, or it with a slot left
+ *  empty (spec/05 `S05.49`). */
+export const withinShape = (cells: readonly Cell[], shape: readonly { area: string; lane: string }[]): boolean =>
+  cells.length <= shape.length && cells.every((cell) => shape.some((each) => sameCell(each, cell)));
+
 /** The pitch's order for a sort, ALL_CELLS's: back to front, then left to right. */
 export const byPitchOrder = (one: Cell, other: Cell): number =>
   AREAS.indexOf(one.area) - AREAS.indexOf(other.area) || LANES.indexOf(one.lane) - LANES.indexOf(other.lane);

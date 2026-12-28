@@ -22,6 +22,7 @@ export const lineupRefusals = {
   leftOut: (names: readonly string[]) =>
     `${andListWords(names)} ${isNot(names)} in the line-up. Every squad player starts or sits on the bench.`,
   noSuchClassicFormation: (name: string) => `This league no longer has the ${name} classic formation. Pick another formation to save your line-up.`,
+  notAFormation: "That isn't one of the league's formations. Pick a formation to save your line-up.",
   notInClassicFormationShape: (name: string) => `${name}'s formation is fixed. Pick another formation to change it.`,
   /** Another Tactics tab saved since this one loaded (spec/05 `S05.55`): the tab reloads on it. */
   changedElsewhere: "Line-up changed in another tab and reloaded here. Make your move again.",
