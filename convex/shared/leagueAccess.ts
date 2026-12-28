@@ -127,8 +127,9 @@ export function powersIn(league: Doc<"leagues">, email: string): LeaguePowers {
 }
 
 /** A person's part in a league, which the admin's override alone isn't. Not "role": in the
- *  glossary that is a player's job in a slot. */
-export const leaguePart = v.union(v.literal("commissioner"), v.literal("co-commissioner"), v.literal("manager"));
+ *  glossary that is a player's job in a slot. "setting-up" is running a league with no
+ *  commissioner until its draft starts (spec/01 S01.1). */
+export const leaguePart = v.union(v.literal("commissioner"), v.literal("co-commissioner"), v.literal("manager"), v.literal("setting-up"));
 export type LeaguePart = Infer<typeof leaguePart>;
 
 /** This email's parts in the league, given the team it manages there, if any. */
@@ -137,6 +138,8 @@ export function partsIn(league: Doc<"leagues">, email: string, team: Doc<"teams"
   if (email === league.commissionerEmail) parts.push("commissioner");
   if (email === league.coCommissionerEmail) parts.push("co-commissioner");
   if (team) parts.push("manager");
+  // Team or not, whoever sets up a league with no commissioner is in it until its draft (S01.1).
+  if (email === league.setUpBy) parts.push("setting-up");
   return parts;
 }
 

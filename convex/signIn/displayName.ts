@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { DISPLAY_NAME_MAX } from "../leagues/leagueLimits";
 import { leaguesOf } from "../leagues/myLeagues";
-import { wholeLeague } from "../mail/letters";
+import { everyoneIn } from "../mail/letters";
 import { displayNameRowOf, nameOf } from "../shared/displayNames";
 import { callerEmail, refuse } from "../shared/leagueAccess";
 import { firstCharacters, nameKey, typedName } from "../shared/typedText";
@@ -21,9 +21,7 @@ async function keep(ctx: MutationCtx, email: string, name: string): Promise<void
 
 /** The names, as `nameKey` compares them, of everyone but `email` in `leagues`. */
 async function namesBeside(ctx: QueryCtx, email: string, leagues: Doc<"leagues">[]): Promise<Set<string>> {
-  const others = new Set(
-    (await Promise.all(leagues.map((league) => wholeLeague(ctx, league)))).flat().filter((other) => other !== email),
-  );
+  const others = new Set((await Promise.all(leagues.map((league) => everyoneIn(ctx, league)))).flat().filter((other) => other !== email));
   return new Set(await Promise.all([...others].map(async (other) => nameKey(await nameOf(ctx, other)))));
 }
 
