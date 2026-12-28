@@ -297,6 +297,7 @@ import type * as outbound_sender from "../outbound/sender.js";
 import type * as outbound_timeouts from "../outbound/timeouts.js";
 import type * as playerCard_cardLimits from "../playerCard/cardLimits.js";
 import type * as playerCard_cardPoints from "../playerCard/cardPoints.js";
+import type * as playerCard_clubGaps from "../playerCard/clubGaps.js";
 import type * as playerCard_playerCard from "../playerCard/playerCard.js";
 import type * as playerCard_positionRank from "../playerCard/positionRank.js";
 import type * as positions_lines from "../positions/lines.js";
@@ -870,6 +871,7 @@ declare const fullApi: ApiFromModules<{
   "outbound/timeouts": typeof outbound_timeouts;
   "playerCard/cardLimits": typeof playerCard_cardLimits;
   "playerCard/cardPoints": typeof playerCard_cardPoints;
+  "playerCard/clubGaps": typeof playerCard_clubGaps;
   "playerCard/playerCard": typeof playerCard_playerCard;
   "playerCard/positionRank": typeof playerCard_positionRank;
   "positions/lines": typeof positions_lines;

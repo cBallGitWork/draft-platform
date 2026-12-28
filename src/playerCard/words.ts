@@ -4,6 +4,7 @@ import { assistWords } from "../../convex/football/matches/commentary";
 import type { WaiverOrderType } from "../../convex/rules/leagueRulesShape";
 import { shownPosition } from "../../convex/positions/positionTables";
 import type { FirstRun } from "../myTeam/claims/words";
+import { statusWords } from "../matchup/words";
 import { bottomBidsFirstWords, figureWords, placeWords, SEASON_POINTS_WORDS, statNames, thousandsWords, underSiteScoringWords } from "../shared/words";
 import { versusWords } from "../shared/match/words";
 import { afterLastMatchWords, gameweekColumn, gameweekShort, gameweekWords, whenWords } from "../shared/when/words";
@@ -72,7 +73,7 @@ export { notArrivedWords } from "../shared/match/words";
 export const postponedWords = "Postponed";
 export const postponedRowWords = (opponent: string | null) => (opponent === null ? postponedWords : `${postponedWords}: ${opponent}`);
 /** A gameweek his club had no match in, kept as its row. */
-export const noMatchRowWords = "No match";
+export const noMatchRowWords = statusWords.noMatch;
 /** Before a match's points, the league's override, its reason on hover. */
 export const overriddenWasWords = (was: number | null) => (was === null ? "Overridden" : `Overridden, was ${figureWords(was)}`);
 /** The selected match's breakdown, at the top of the right column: "GW8, LIV (A) 2–1". */

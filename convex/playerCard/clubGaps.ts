@@ -1,8 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { gameweekFixtures, playsIn, roundFixtures } from "../football/matches/fixtures";
-import { heldKickoffs } from "../gameweeks/gameweekKickoffs";
-import { recordedGameweeksOf } from "../gameweeks/gameweekStarts";
+import { kickedOffGameweeks } from "../gameweeks/leagueDeadlines";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { premierLeagueOnly } from "../shared/competitions";
 
@@ -27,7 +26,7 @@ export type PostponedRow = { fixture: Doc<"fixtures">; gameweek: number | null }
  *  its round as no match. Every other match waiting for a new date (no kickoff time) is postponed
  *  from its round, or its own gameweek, as it stands. */
 export async function gapsOf(ctx: QueryCtx, clubCode: number, played: ReadonlySet<number | null>): Promise<{ postponed: PostponedRow[]; noMatch: number[] }> {
-  const begun = [...(await recordedGameweeksOf(ctx, await heldKickoffs(ctx))).keys()].filter((gameweek) => !played.has(gameweek)).toSorted((one, other) => other - one);
+  const begun = (await kickedOffGameweeks(ctx)).filter((gameweek) => !played.has(gameweek)).toSorted((one, other) => other - one);
   const read = await Promise.all(
     begun.map(async (gameweek): Promise<PostponedRow | number | null> => {
       const own = (await roundFixtures(ctx, gameweek, WHY)).find((fixture) => playsIn(fixture, clubCode));

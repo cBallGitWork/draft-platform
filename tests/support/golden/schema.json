@@ -966,6 +966,13 @@
           ]
         },
         {
+          "indexDescriptor": "by_round_and_droppedAt",
+          "fields": [
+            "round",
+            "droppedAt"
+          ]
+        },
+        {
           "indexDescriptor": "by_competition",
           "fields": [
             "competition"
@@ -1033,6 +1040,12 @@
             "optional": true
           },
           "competition": {
+            "fieldType": {
+              "type": "number"
+            },
+            "optional": true
+          },
+          "round": {
             "fieldType": {
               "type": "number"
             },
