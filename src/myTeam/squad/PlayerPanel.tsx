@@ -122,7 +122,7 @@ export function SquadPlayerPanel({
         <GameweekPlace tactics={tactics} code={player.code} />
       </dl>
       <LastGameweekBlock lastGameweek={lastGameweek} />
-      <div className="flex flex-wrap items-start gap-2 px-3 pb-2">
+      <div className="flex flex-wrap items-center gap-2 px-3 pb-2">
         {/* Set his role opens Tactics with him selected (the README, Answered; #1008). */}
         {dropAction(
           player,

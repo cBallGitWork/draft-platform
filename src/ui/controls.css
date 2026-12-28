@@ -289,7 +289,7 @@
    full tap size. */
 @utility desk-controls-* {
   @media (width >= 64rem) {
-    & :is(.key, .text-box, .action, .action-idle, .secondary-action) {
+    & :is(.key, .text-box, .action, .action-idle, .secondary-action, .danger-action) {
       min-height: --value(--spacing-*);
       padding-inline: calc(var(--spacing) * 2.5);
       font-size: var(--text-data);
