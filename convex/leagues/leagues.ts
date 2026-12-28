@@ -178,8 +178,9 @@ export const stepDownAsCoCommissioner = mutation({
 /** Makes `email` the one who runs a league with no commissioner until its draft starts, in place of
  *  `replaced` (spec/01 S01.13), tells the league and lets them in. */
 async function passSetUpRole(ctx: MutationCtx, league: Doc<"leagues">, by: string, replaced: string, email: string): Promise<void> {
-  await ctx.db.patch("leagues", league._id, { setUpBy: email, commissionerLink: undefined });
-  await nameOnJoining(ctx, league, email);
+  const change = { setUpBy: email, commissionerLink: undefined };
+  await ctx.db.patch("leagues", league._id, change);
+  await nameOnJoining(ctx, { ...league, ...change }, email);
   await recordEvent(ctx, league._id, by, { kind: "setUpRolePassed", email, replaced });
   await admitCommissioner(ctx, email, league._id);
 }
