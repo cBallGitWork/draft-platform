@@ -164,7 +164,7 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
       )}
       {formationsOpen && (
         <FormationWindow
-          key={windowOpen}
+          key={hand.windowOpenings}
           saving={windowOpen === "saving"}
           plans={plans.read}
           planInUse={plans.inUse}

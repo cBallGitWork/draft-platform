@@ -4,7 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import type { Lineup } from "../../../convex/lineup/lineup";
 import { lineupRefusals } from "../../../convex/lineup/lineupWords";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
-import { rowInForce } from "../../../convex/lineup/lineupRows";
+import { rowInForce, writeRowFor } from "../../../convex/lineup/lineupRows";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { actingAs, ANN, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
@@ -89,4 +89,25 @@ test("S05.55: a tab's own saves one after another all land, before its read catc
   expect(await tab.save(SWAPPED)).toBe(NEXT);
   expect(await tab.save(REVERSED_BENCH)).toBe(NEXT);
   expect(await annsLineup()).toEqual(saved(REVERSED_BENCH, NEXT));
+});
+
+test("S05.55, S05.88: a save from a tab loaded before the site changed the lineup is refused in words that blame no tab (#4170)", async () => {
+  await (await actingAs(t, ANN)).mutation(api.lineup.lineups.save, { leagueId, lineup: sent(FOUR_FOUR_TWO) });
+  const tab = await tabOf("A");
+  // The site's own write, as a signing or a draft pick makes it: no tab's mark.
+  await t.run(async (ctx) => {
+    const inForce = await rowInForce(ctx, leagueId, annsTeam, NEXT);
+    await writeRowFor(ctx, leagueId, annsTeam, NEXT, inForce, (row) => ({
+      starters: row!.starters,
+      bench: row!.bench.toReversed(),
+      classic: row!.classic,
+      instructions: row!.instructions,
+      keptOutOfPosition: row!.keptOutOfPosition,
+      firstLineup: row!.firstLineup,
+      managersEleven: row!.managersEleven,
+    }));
+  });
+
+  await expectRefused(tab.save(SWAPPED), lineupRefusals.changedBySite);
+  expect(lineupRefusals.changedBySite).not.toMatch(/tab/);
 });
