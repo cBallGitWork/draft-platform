@@ -114,6 +114,18 @@ describe("handing the league on (#1975)", () => {
     expect(box(maxTeamsLabel).value).toBe("6");
   });
 
+  it("S01.5: a change made while the question is up greys its yes and says to save or discard first (#4213)", async () => {
+    const app = await openedOnLeague();
+    await userEvent.selectOptions(to(), managerChoiceWords(JAMIE.name, JAMIE.teamName));
+    await userEvent.click(handItOn());
+    await fill(maxTeamsLabel, "6");
+
+    expect(handItOn().matches(":disabled")).toBe(true);
+    expect(handOn().getByText(saveFirstWords)).toBeTruthy();
+    await userEvent.click(handItOn());
+    expect(app.leagueSettings.nameCommissioner).not.toHaveBeenCalled();
+  });
+
   it("S01.5: a refusal shows in the panel", async () => {
     const app = await openedOnLeague();
     app.leagueSettings.nameCommissioner.mockResolvedValueOnce(refusals.alreadyCommissioner(JAMIE.email));
