@@ -35,13 +35,15 @@ export type Clocked = { pick: number; round: number; team: Doc<"teams">; startsA
 
 /** How a clock starts besides its time: `fullClock` for a pick the commissioner's undo put back,
  *  which the draft makes only when its clock runs out; `pausedAt` for one put on the clock while
- *  the draft is paused, which schedules nothing until he resumes (draftPause.ts; #1095); `upNext`
+ *  the draft is paused, which schedules nothing until he resumes (draftPause.ts; #1095), and
+ *  `pausedOn` for the pick time that pause began on, when an undo puts a pick back in it, so a
+ *  change of pick time in the pause still gives the full new time on resume (#4125); `upNext`
  *  for one after a manager's own pick, whose manager is told he is up next only as it starts, once
  *  the 10 seconds to undo are up; and `leftMs` for a pick a manager's own undo put back, which runs
  *  for the time his clock had left, not the pick time (Craig, 11 Nov 2026, on #1458); `afterBreak`
  *  for one whose clock ran out while the site was down, which everyone is told resumed after a
  *  break (`restartAfterBreak`; S04.22). */
-export type ClockStart = { fullClock?: true; pausedAt?: number; upNext?: true; leftMs?: number; afterBreak?: true };
+export type ClockStart = { fullClock?: true; pausedAt?: number; pausedOn?: number; upNext?: true; leftMs?: number; afterBreak?: true };
 
 /** Puts the pick after the league's first `picksMade` on the clock, from `startsAt` for
  *  `pickSeconds`, scheduling the pick the draft makes for its team, and returns it; once every pick
@@ -55,11 +57,11 @@ export async function startClock(
   picksMade: number,
   startsAt: number,
   pickSeconds: number,
-  { fullClock, pausedAt, upNext, leftMs, afterBreak }: ClockStart = {},
+  { fullClock, pausedAt, pausedOn, upNext, leftMs, afterBreak }: ClockStart = {},
 ): Promise<Clocked | null> {
   const draft = await draftOf(ctx, leagueId);
   if (draft?.started === undefined) throw new Error(`League ${leagueId}'s draft hasn't started, so no pick can be put on the clock`);
-  const paused = pausedAt === undefined ? undefined : { at: pausedAt, pickSeconds };
+  const paused = pausedAt === undefined ? undefined : { at: pausedAt, pickSeconds: pausedOn ?? pickSeconds };
   const turn = turnAfter(draft, picksMade);
   if (turn === null) {
     const closing = { pick: picksMade + 1, startsAt, endsAt: startsAt, closing: true as const };

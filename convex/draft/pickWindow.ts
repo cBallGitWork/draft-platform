@@ -41,25 +41,28 @@ export async function takeBackPick(ctx: MutationCtx, leagueId: Id<"leagues">, la
 
 /** An undone `last` pick back on the clock from `now`, for the draft's pick time now or as `how`
  *  says: the job waiting on the draft's `clock` cancelled, and, while the draft is paused, the
- *  clock paused too, starting when the commissioner resumes. Both undos run it, the commissioner's
- *  (draftCommissioner.ts) and the manager's own; returns the pick back on the clock. */
+ *  clock paused too, starting when the commissioner resumes, the pause still on the pick time it
+ *  began on, so a change of it in the pause gives the full new time then (#4125). Both undos run
+ *  it, the commissioner's (draftCommissioner.ts) and the manager's own; returns the pick back on
+ *  the clock. */
 export async function putBackOnClock(
   ctx: MutationCtx,
   leagueId: Id<"leagues">,
   clock: Doc<"drafts">["clock"],
   last: Doc<"draftPicks">,
   now: number,
-  how: Omit<ClockStart, "pausedAt">,
+  how: Omit<ClockStart, "pausedAt" | "pausedOn">,
 ): Promise<Clocked> {
   await cancelClockJob(ctx, clock);
-  const pausedAt = clock?.paused === undefined ? undefined : now;
-  const clocked = await startClock(ctx, leagueId, last.pick - 1, now, await pickSecondsNow(ctx, leagueId), { ...how, pausedAt });
+  const paused = clock?.paused === undefined ? {} : { pausedAt: now, pausedOn: clock.paused.pickSeconds };
+  const clocked = await startClock(ctx, leagueId, last.pick - 1, now, await pickSecondsNow(ctx, leagueId), { ...how, ...paused });
   if (clocked === null) throw new Error(`League ${leagueId}'s pick ${last.pick} was undone, but it can't be put back on the clock`);
   return clocked;
 }
 
 /** The manager undoes his own pick in its 10 seconds: its player leaves his squad, and his pick is
- *  back on the clock at once with the time it had left when he made it, telling no one. While the
+ *  back on the clock at once with the time it had left when he made it, telling no one, still the
+ *  full clock auto-pick waits out if the commissioner's undo had given it one (#4125). While the
  *  draft is paused it stays paused, his clock starting when the commissioner resumes. Refused
  *  before the draft starts, when the last pick isn't one he made himself, an auto-pick or the
  *  commissioner's among them, and once its 10 seconds are up. */
@@ -75,7 +78,7 @@ export const undoMyPick = mutation({
     const now = Date.now();
     if (!undoWindowOpen(draft, last, now)) refuse(pickRefusals.undoOver);
     await takeBackPick(ctx, leagueId, last, email);
-    await putBackOnClock(ctx, leagueId, draft.clock, last, now, { leftMs: last.own.leftMs });
+    await putBackOnClock(ctx, leagueId, draft.clock, last, now, { leftMs: last.own.leftMs, fullClock: last.own.fullClock });
     return null;
   },
 });

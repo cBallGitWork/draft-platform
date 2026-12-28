@@ -83,7 +83,7 @@ async function pickable(ctx: QueryCtx, leagueId: Id<"leagues">, playerCode: numb
 /** How a pick was made, besides who by: `auto` for one the draft made, `timeout` for one it made
  *  when a managed team's clock ran out, `pausedAt` for one the commissioner made while the draft was
  *  paused, whose next clock waits for him to resume, and `own` for one its manager made himself,
- *  with the time his clock had left. */
+ *  with the time his clock had left and whether it was a full clock. */
 type Placed = { auto?: true; timeout?: Doc<"draftPicks">["timeout"]; pausedAt?: number; own?: Doc<"draftPicks">["own"] };
 
 /** `player` joins the squad of `team`, on the clock, as its pick, filed as `by`'s, and the next
@@ -147,7 +147,7 @@ export const makePick = mutation({
     const now = Date.now();
     if (undoWindowOpen(draft, await lastPickIn(ctx, leagueId), now)) refuse(pickRefusals.undoing);
     const player = await legalPick(ctx, leagueId, draft, started, turn, playerCode);
-    const own = { leftMs: leftOnTheClock(draft, now) };
+    const own = { leftMs: leftOnTheClock(draft, now), ...(draft.clock?.fullClock && { fullClock: true as const }) };
     await cancelClockJob(ctx, draft.clock);
     await placePick(ctx, league, turn, team, player, email, { own });
     return null;
