@@ -124,7 +124,7 @@ export const isKickOff = ({ type, minute }: { type?: string; minute?: number | n
 export const withKickOffMen = (match: string, names: readonly string[]): string => (names.length === 0 ? match : `${match}: ${names.join(", ")}`);
 
 /** "ARS 2–1 CHE": the match and its score, as the full-time line and the half-time ones name it. */
-export const matchScoreWords = (header: MatchHeader): string => `${header.home} ${header.homeGoals}${SCORE_DASH}${header.awayGoals} ${header.away}`;
+const matchScoreWords = (header: MatchHeader): string => `${header.home} ${header.homeGoals}${SCORE_DASH}${header.awayGoals} ${header.away}`;
 
 /** "FT ARS 2–1 CHE": the score alone. Each league scores its own way (#421), so the points are the
  *  matchup's to add (withFullTimePoints). */
