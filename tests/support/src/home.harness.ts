@@ -66,7 +66,7 @@ export const quietHome: LeagueHome = {
 };
 
 /** Gameweek 1's recap, written, no score changed since. */
-export const gameweekOneRecap: Recap = { gameweek: 1, text: `${MY_TEAM_NAME} beat ${THEIR_TEAM_NAME}.\nSaka scored 15.`, writtenAt: Date.parse("2026-10-27T09:00:00Z"), changedTeamId: null };
+export const gameweekOneRecap: Recap = { gameweek: 1, text: `${MY_TEAM_NAME} beat ${THEIR_TEAM_NAME}.\nSaka scored 15.`, writtenAt: Date.parse("2026-10-27T09:00:00Z"), changedTeamId: null, hasMatchups: true };
 
 /** A man in a move on the News tab, whose position and club the football data has lost unless `rest`
  *  says. */

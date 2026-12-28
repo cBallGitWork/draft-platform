@@ -187,6 +187,9 @@ export const shownRecap = v.object({
   /** A team whose score has changed since the recap was written, for the line under it linking to
    *  its matchup; null while none has. */
   changedTeamId: v.union(v.id("teams"), v.null()),
+  /** Whether the league plays head-to-heads, so there is a matchup for that line to link to: a
+   *  total points league's line has no link (#4167). */
+  hasMatchups: v.boolean(),
 });
 
 /** The first team whose points now differ from those the recap was written from, or null. */
@@ -198,8 +201,8 @@ async function changedTeam(recap: Doc<"recaps">, pointsOf: (teamId: TeamId) => P
   return null;
 }
 
-function shown(recap: Doc<"recaps">, changedTeamId: TeamId | null) {
-  return { gameweek: recap.gameweek, text: recap.text!, writtenAt: recap.writtenAt!, changedTeamId };
+function shown(recap: Doc<"recaps">, changedTeamId: TeamId | null, hasMatchups: boolean) {
+  return { gameweek: recap.gameweek, text: recap.text!, writtenAt: recap.writtenAt!, changedTeamId, hasMatchups };
 }
 
 /** League home's recap as `ofLeague` sends it, which reads no clock (#1550): with the moment it
@@ -215,16 +218,18 @@ async function latestWritten(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Do
 }
 
 /** The recap League home shows: the league's latest written, until the next gameweek's first
- *  matchday mode begins; null with none. `results` are the league's scores, the table's. */
+ *  matchday mode begins; null with none. `results` are the league's scores, the table's, and
+ *  `hasMatchups` whether its latest rules play head-to-heads. */
 export async function homeRecap(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   results: ReadonlyMap<number, ReadonlyMap<TeamId, TeamGameweekTotal>>,
+  hasMatchups: boolean,
 ): Promise<Infer<typeof heldRecap> | null> {
   const latest = await latestWritten(ctx, leagueId);
   if (latest === null) return null;
   const until = await nextMatchdayStart(ctx, latest.gameweek);
-  const recap = shown(latest, await changedTeam(latest, async (teamId) => results.get(latest.gameweek)?.get(teamId)));
+  const recap = shown(latest, await changedTeam(latest, async (teamId) => results.get(latest.gameweek)?.get(teamId)), hasMatchups);
   return { ...recap, until: until === Infinity ? null : until };
 }
 
@@ -263,7 +268,9 @@ export const ofGameweek = query({
     const teamIds = (await teamsOf(ctx, leagueId)).map((team) => team._id);
     const held = new Set(teamIds);
     const pointsOf = await pointsInGameweek(ctx, league, recap.gameweek, teamIds);
-    return shown(recap, await changedTeam(recap, async (teamId) => (held.has(teamId) ? pointsOf(teamId) : undefined)));
+    // The matchup page reads the latest rules' format (matchup/matchupGameweek.ts), so the link does.
+    const { hasMatchups } = gameModeOf((await seasonRules(ctx, leagueId)).latest);
+    return shown(recap, await changedTeam(recap, async (teamId) => (held.has(teamId) ? pointsOf(teamId) : undefined)), hasMatchups);
   },
 });
 
