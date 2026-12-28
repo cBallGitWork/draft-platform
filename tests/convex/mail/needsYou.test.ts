@@ -4,8 +4,8 @@ import { pickColoursLetter } from "../../../convex/mail/letterWords";
 import { LATEST_LETTERS } from "../../../convex/mail/mailLimits";
 import { MINUTE_MS } from "../../../convex/shared/time";
 import { actingAs, addManagers, adminCreatesLeague, ANN, BOB, CAT, COMMISSIONER, LEAGUE_NAME, TEAM_1, TEST_LEAGUE_TEAMS } from "../../support/convex/leagues.harness";
-import { holdPlayers, STARTERS } from "../../support/convex/lineupSquad.harness";
-import { ANNS_FIRST_DROP, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
+import { holdPlayers, passNextDeadline, STARTERS } from "../../support/convex/lineupSquad.harness";
+import { ANNS_FIRST_DROP, RICE, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 
 // Regression BG-205 to BG-211 (#2300): each letter's one link (S16.2), the Needs you and Unread
 // views (S16.3) and the deadline letter's words (S16.4), with Craig's answers on #1030 (14 Nov
@@ -93,6 +93,20 @@ describe("Needs you and Unread (S16.3)", () => {
     await w.accept(BOB, offerId);
     expect(await needsYouOf(BOB)).not.toContain(offer.subject);
     expect((await mailOf(BOB)).map(({ subject }) => subject)).toContain(offer.subject);
+  });
+
+  test("S16.3 S16.8: an offer left unanswered leaves Needs you once the deadline passes, before the timed job clears it, and a trade in review stays (#4197)", async () => {
+    await w.accept(BOB, await annOffersForSaka());
+    const { offerId } = await w.offer(ANN, w.catsTeam, [], [RICE]);
+    const offer = await letterAbout(CAT, /offered .* a trade$/);
+    const review = await letterAbout(COMMISSIONER, /^Stop the trade/);
+    expect(await needsYouOf(CAT)).toContain(offer.subject);
+
+    await passNextDeadline(w.t, { firingTimers: false });
+
+    expect((await w.offers()).map(({ _id }) => _id)).toContain(offerId);
+    expect(await needsYouOf(CAT)).not.toContain(offer.subject);
+    expect(await needsYouOf(COMMISSIONER)).toContain(review.subject);
   });
 
   test(`S16.3 S12.15: a Mail widget holds the letters in Needs you, past its newest ${LATEST_LETTERS}`, async () => {
