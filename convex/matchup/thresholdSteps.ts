@@ -62,8 +62,8 @@ const ON_THEIR_OWN_LINES: ReadonlySet<string> = new Set(Object.values(EVENT_STAT
 const CAME_ON_MINUTES = 1;
 
 /** No minutes at all: what a step whose total didn't move is priced from, as its rule's minimum
- *  was then unmet. */
-const NO_MINUTES = 0;
+ *  was then unmet (its role and instructions too, runningRecord.ts). */
+export const NO_MINUTES = 0;
 
 /** His total of `stat` as its points are worked out from: his minutes never below his coming on. */
 const counted = (stat: string, actions: number) => (stat === MINUTES_STAT ? Math.max(actions, CAME_ON_MINUTES) : actions);

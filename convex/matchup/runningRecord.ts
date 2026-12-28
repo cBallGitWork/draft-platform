@@ -9,14 +9,11 @@ import type { MatchStats } from "../scoring/values";
 import type { PlayerCode } from "../football/clubs/players";
 import { MINUTES_STAT } from "../stats/matchRecords";
 import type { Moved } from "./instructionLines";
+import { NO_MINUTES } from "./thresholdSteps";
 import type { StoredStep } from "./vidiprinter";
 
-/** No minutes at all: what a step whose total didn't move is priced from, as its rule's minimum
- *  was then unmet (thresholdSteps.ts's `stepPoints` prices its rules the same way). */
-const NO_MINUTES = 0;
-
 /** A step in the order it is priced, with its place as stored. */
-export interface OrderedStep {
+interface OrderedStep {
   step: StoredStep;
   index: number;
 }
