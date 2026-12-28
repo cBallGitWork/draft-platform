@@ -10,6 +10,7 @@ import { closeWaiting, lockAtOf, windowEndsAt } from "./dubiousGoalRows";
 import { askToStoreFinal } from "./gameweekFinals";
 import { isAbandoned, matchRecordsOf, statusOf } from "./matchRecordReads";
 import { writeRecords } from "./matchRecordWrites";
+import { withHandSet } from "./handSetStats";
 import { rescoreEveryLive } from "../shared/liveRescore";
 import { inTestGameweek } from "../shared/testGameweeks";
 import { inPremierLeague, PREMIER_LEAGUE } from "../shared/competitions";
@@ -70,7 +71,9 @@ export const upsertMatch = internalMutation({
         return row !== undefined && !hasArrived(row) && hasArrived(record);
       };
       const filled = sent.filter(fillsGap);
-      const lateCorrections = await recordLateCorrections(ctx, sent.filter((record) => !fillsGap(record)), held, readAt);
+      // Compared with the admin's answers laid over, as the locked records hold them, so his own figure is never listed (S07.17).
+      const read = await withHandSet(ctx, sent.filter((record) => !fillsGap(record)), true, { keepFeed: false });
+      const lateCorrections = await recordLateCorrections(ctx, read, held, readAt);
       if (filled.length === 0) return { state: status.state, inserted: 0, updated: 0, changed: [], lateCorrections };
       const writes = await writeRecords(ctx, { competition, records: filled, held, state: status.state });
       if (inPremierLeague({ competition })) await askToStoreFinal(ctx, fixtureCode, { onlyIfGameweekFinal: false });
