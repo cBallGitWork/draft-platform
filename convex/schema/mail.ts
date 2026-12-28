@@ -57,6 +57,8 @@ export const mailTables = {
     .index("by_to_and_leagueId_and_at", ["to", "leagueId", "at"])
     // Someone's letter for the day in a league (S16.18).
     .index("by_to_and_leagueId_and_day", ["to", "leagueId", "daily.day"])
+    // Someone's newest letter of one kind in a league, such as the colours one still waiting (S12.33).
+    .index("by_to_and_leagueId_and_kind_and_at", ["to", "leagueId", "kind", "at"])
     .index("by_leagueId", ["leagueId"])
     // A team's deadline letter for a gameweek (mail/deadlineLetter.ts, S16.15).
     .index("by_teamId_and_gameweek", ["deadline.teamId", "deadline.gameweek"]),
