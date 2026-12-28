@@ -76,4 +76,17 @@ describe("the picked team's manager", () => {
 
     expect((await (await managerPanel()).findByRole("alert")).textContent).toBe(refusal);
   });
+
+  it("spec/13 Leaving: a refused removal brings Remove back beside the problem, with no question still up", async () => {
+    const app = openPage();
+    app.squads.removeManager.mockResolvedValue(refusals.otherManager);
+    await askToRemoveDan();
+    await userEvent.click(screen.getByRole("button", { name: removeWords.yes }));
+
+    const panel = await managerPanel();
+    expect((await panel.findByRole("alert")).textContent).toBe(refusals.otherManager);
+    expect(panel.getByRole("button", { name: removeWords.button("Dan") })).toBeTruthy();
+    expect(panel.queryByText(removeWords.confirm("Dan", "Team 1"))).toBeNull();
+    expect(panel.queryByRole("button", { name: removeWords.yes })).toBeNull();
+  });
 });
