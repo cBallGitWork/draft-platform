@@ -30524,6 +30524,13 @@
                     "value": true
                   },
                   "optional": true
+                },
+                "told": {
+                  "fieldType": {
+                    "type": "literal",
+                    "value": true
+                  },
+                  "optional": true
                 }
               }
             },
