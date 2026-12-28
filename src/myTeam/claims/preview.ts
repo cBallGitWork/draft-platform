@@ -17,8 +17,8 @@ import type { ClaimsSeam, PendingClaim, WaiversView } from "./seam";
 
 const unsavedWords = "claims aren't saved";
 
-/** The gameweek My team sets and its deadline, from the one preview season (#2697), about a day
- *  ahead; both runs fall on the hour between now and it, so the window they open shuts after
+/** The gameweek My team sets and its deadline, from the one preview season (#2697), after the
+ *  week's matches; both runs fall on the hour between now and it, so the window they open shuts after
  *  them (#2733). */
 const deadline = previewSeason.deadlineOf(PREVIEW_GAMEWEEK);
 const firstRun = clockHourOf(deadline - 18 * HOUR_MS);

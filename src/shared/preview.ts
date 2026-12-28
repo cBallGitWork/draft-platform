@@ -189,6 +189,9 @@ export const previewSeasonGameweeks = 38;
 /** The gameweeks the preview's league leaves unticked: a Christmas break. */
 export const previewChristmasBreak: readonly number[] = [17, 18, 19];
 
+/** The gameweek the preview's league scores from: the first, as its table is scored from it. */
+export const previewScoringStart = 1;
+
 /** What the preview says of a change it doesn't make: what that left. */
 export const previewSaid = (outcome: string) => `This is a preview: ${outcome}.`;
 

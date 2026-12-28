@@ -5,8 +5,8 @@
 
 import { seasonGameweeks } from "../../convex/gameweeks/usedGameweeks";
 import { previewClubs, previewDone, previewGameweek, previewSeasonGameweeks, proLeague } from "../shared/preview";
-import { previewIdOf } from "../shared/previewDraw";
-import { DAY_MS, HOUR_MS, WEEK_MS } from "../../convex/shared/time";
+import { previewFirstKickoffOf, previewIdOf } from "../shared/previewDraw";
+import { HOUR_MS } from "../../convex/shared/time";
 import { previewMatch, previewMatchBeforeKickoff } from "./matchPreview";
 import type { FirstKickoff } from "../shared/openingGameweek";
 import type { ClubPageData, ClubSquad, GameweekMatch, MatchPageData, CompetitionSeam, SquadPlayer } from "./seam";
@@ -19,13 +19,7 @@ import { clubPageOf, type HeldMatch } from "../../convex/football/clubs/clubFixt
 const CLUBS = previewClubs;
 
 const CURRENT = previewGameweek;
-/** The current gameweek's first kickoff: 12:30 today, or yesterday before 14:30, so its first
- *  match is always under way or over; each gameweek a week apart. */
-const today = new Date();
-today.setHours(12, 30, 0, 0);
-const currentStart = today.getTime() - (Date.now() < today.getTime() + 2 * HOUR_MS ? DAY_MS : 0);
-const startOf = (gameweek: number) => currentStart + (gameweek - CURRENT) * WEEK_MS;
-/** How many hours after its 12:30 start each of a gameweek's ten matches kicks off, a Saturday's
+/** How many hours after its 12:30 start (the preview calendar's, src/shared/previewDraw.ts) each of a gameweek's ten matches kicks off, a Saturday's
  *  12:30, 15:00 and 17:30, then the next day's 14:00 and 16:30, and Monday's 20:00. */
 const KICKOFF_OFFSETS = [0, 2.5, 2.5, 2.5, 2.5, 5, 25.5, 25.5, 28, 55.5].map((hours) => hours * HOUR_MS);
 
@@ -55,7 +49,7 @@ function matchesOf(gameweek: number): GameweekMatch[] {
     const [home, away] = gameweek % 2 === 0 ? pair.toReversed() : pair;
     const fixtureCode = previewFixtureCode(gameweek, index);
     if (gameweek === POSTPONED.gameweek && index === POSTPONED.index) return { fixtureCode, kickoff: null, home, away, score: null };
-    const kickoff = startOf(gameweek) + offset;
+    const kickoff = previewFirstKickoffOf(gameweek) + offset;
     const finished = gameweek < CURRENT;
     const current = gameweek === CURRENT ? CURRENT_STATES[index] : undefined;
     const score =
@@ -74,7 +68,7 @@ function matchesOf(gameweek: number): GameweekMatch[] {
 const SEASON = seasonGameweeks(previewSeasonGameweeks);
 const firstKickoffs: FirstKickoff[] = SEASON.map((gameweek) => ({
   gameweek,
-  firstKickoff: startOf(gameweek),
+  firstKickoff: previewFirstKickoffOf(gameweek),
 }));
 const matches = new Map(SEASON.map((gameweek) => [gameweek, matchesOf(gameweek)]));
 

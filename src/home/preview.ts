@@ -19,9 +19,8 @@ import { previewTransactions } from "../myTeam/preview";
 import { previewGameweek, previewTeamNames } from "../shared/preview";
 import { starterOnContinueWords } from "../shared/words";
 import { previewLeagueTable, previewScored } from "../table/preview";
-import { previewIdOf, previewOpponent, previewOpponentOf, previewSchedule, previewSeason } from "../shared/previewDraw";
+import { previewIdOf, previewLeagueDraftAt, previewOpponent, previewOpponentOf, previewSchedule, previewSeason } from "../shared/previewDraw";
 import { previewMatchdayLines } from "../matchup/preview";
-import { previewDraftStartedAt } from "../draft/preview";
 import { previewSeasonOf } from "../playerCard/preview";
 import { RECAP_PLAYERS } from "../../convex/home/recapWords";
 import { inNewsOrder } from "../../convex/home/squadNewsOrder";
@@ -261,12 +260,12 @@ const news = (before: NewsAsked["before"]): LeagueNews => {
   };
 };
 
-/** The Calendar's month: each used gameweek's deadline, the draft room preview's live draft (#2993)
- *  and the first rules' waiver runs. */
+/** The Calendar's month: each used gameweek's deadline, the league's draft before its season
+ *  (#2993) and the first rules' waiver runs. */
 function calendarMonth({ year, month }: CalendarMonth): CalendarEvent[] {
   const [from, to] = [ukMonthStart(year, month), ukMonthStart(year, month + 1)];
   const deadlines = previewSeason.gameweeks.map((gameweek) => ({ kind: "deadline" as const, at: previewSeason.deadlineOf(gameweek), gameweek }));
-  const draft = { kind: "draft" as const, at: previewDraftStartedAt };
+  const draft = { kind: "draft" as const, at: previewLeagueDraftAt };
   const runs: CalendarEvent[] = [];
   for (let at = firstRunFrom(previewWaiverRuns, from); at !== null && at < to; at = firstRunFrom(previewWaiverRuns, at + 1)) runs.push({ kind: "waiverRun", at });
   return [...[...deadlines, draft].filter(({ at }) => at >= from && at < to), ...runs].sort((one, other) => one.at - other.at);

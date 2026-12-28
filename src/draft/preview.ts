@@ -38,9 +38,9 @@ const picks: BoardPick[] = TAKEN.map(([name, clubShortName, position], index) =>
   player: { code: 9000 + index, name, clubShortName, position: previewPositions([position])[0]! },
 }));
 
-/** When the preview's live draft started: League home's Calendar shows the draft then (#2993). */
-export const previewDraftStartedAt = Date.now();
-const startedAt = previewDraftStartedAt;
+/** When the room's live draft started: now, so its clock runs. It is its own league's, never the
+ *  Pro League's, which drafted before its season (src/shared/previewDraw.ts). */
+const startedAt = Date.now();
 const live: Extract<DraftState, { status: "live" }> = {
   status: "live",
   startedAt,
