@@ -146,6 +146,7 @@ import type * as gameweekScorer_storedScores from "../gameweekScorer/storedScore
 import type * as gameweekScorer_teamGameweek from "../gameweekScorer/teamGameweek.js";
 import type * as gameweeks_beginNow from "../gameweeks/beginNow.js";
 import type * as gameweeks_deadline from "../gameweeks/deadline.js";
+import type * as gameweeks_deadlineAlarm from "../gameweeks/deadlineAlarm.js";
 import type * as gameweeks_deadlineRecorder from "../gameweeks/deadlineRecorder.js";
 import type * as gameweeks_gameweekEnd from "../gameweeks/gameweekEnd.js";
 import type * as gameweeks_gameweekKickoffs from "../gameweeks/gameweekKickoffs.js";
@@ -723,6 +724,7 @@ declare const fullApi: ApiFromModules<{
   "gameweekScorer/teamGameweek": typeof gameweekScorer_teamGameweek;
   "gameweeks/beginNow": typeof gameweeks_beginNow;
   "gameweeks/deadline": typeof gameweeks_deadline;
+  "gameweeks/deadlineAlarm": typeof gameweeks_deadlineAlarm;
   "gameweeks/deadlineRecorder": typeof gameweeks_deadlineRecorder;
   "gameweeks/gameweekEnd": typeof gameweeks_gameweekEnd;
   "gameweeks/gameweekKickoffs": typeof gameweeks_gameweekKickoffs;

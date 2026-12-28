@@ -7,7 +7,7 @@ import { getLeague, memberOf, refuse, runnerOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
 import { bylineNow } from "../mail/namesNow";
 import { checkSoon } from "../leagues/leagueChecks";
-import { deadlineAlarmBy } from "../gameweeks/deadlineRecorder";
+import { deadlineAlarmBy } from "../gameweeks/deadlineAlarm";
 import { checkGamesFor, checkLeagueRules, gamesWords, UnsoundRules, whyMostGames } from "./leagueRulesCheck";
 import { roundsInARoundRobin } from "../table/roundRobin";
 import { heldRules, leagueRulesShape, type LeagueRules } from "./leagueRulesShape";
