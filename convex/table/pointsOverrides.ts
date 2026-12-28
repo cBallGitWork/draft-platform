@@ -4,7 +4,7 @@ import { mutation, type MutationCtx } from "../_generated/server";
 import { recordEvent } from "../mail/letters";
 import { seasonRules } from "../rules/rulesHistory";
 import { inTenths } from "../scoring/values";
-import { fixtureByCode, matchName } from "../football/matches/fixtures";
+import { fixtureByCode, matchName, playsIn } from "../football/matches/fixtures";
 import { refuse, refusals, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { clubsByCode, lostPlayerName, playerByCode } from "../football/clubs/players";
 import { figureWords } from "../shared/numberWords";
@@ -13,7 +13,7 @@ import { matchRecordOf } from "../stats/matchRecordReads";
 import { rescoreGameweek } from "./finalScores";
 import { hasBegun, workedOutGameweek } from "../gameweekScorer/gameweekScores";
 import { OVERRIDE_POINTS_MOST, OVERRIDE_REASON_MAX } from "./overrideLimits";
-import { overrideOf, playsIn } from "../gameweekScorer/heldMatches";
+import { overrideOf } from "../gameweekScorer/heldMatches";
 import { leagueReads, pointsInMatch, type LeagueReads } from "../gameweekScorer/teamGameweek";
 
 // A commissioner overrides one player's points for one match, with a reason (spec/14, Changes and

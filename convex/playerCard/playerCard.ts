@@ -23,7 +23,7 @@ import { ownerOf, placeOf } from "../squads/squadPlace";
 import { FOR_BEING_ON, MINUTES_STAT, statsIfWhole, statValue } from "../stats/matchRecords";
 import { lastPricedSeason, pricedAtOf, sumAt } from "../stats/seasonPoints";
 import { seasonRowOf } from "../stats/seasonRebuilds";
-import { playsIn } from "../gameweekScorer/heldMatches";
+import { playsIn } from "../football/matches/fixtures";
 import { scoredMatches } from "../gameweekScorer/scoredMatches";
 import { NEXT_FIXTURES_SHOWN } from "./cardLimits";
 import { basePoints, cardPositions, cardSet, logCategories, type CardLine } from "./cardPoints";

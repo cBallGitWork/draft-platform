@@ -47,6 +47,10 @@ export const isPostponedFixture = (fixture: KicksOff) => fixture.kickoff === nul
 export const datedCodes = (fixtures: readonly (KicksOff & { code: number })[]): number[] =>
   fixtures.flatMap((fixture) => (isPostponedFixture(fixture) ? [] : [fixture.code]));
 
+/** Whether the club with `clubCode` is the match's home or away side. */
+export const playsIn = (fixture: Pick<Doc<"fixtures">, "homeClubCode" | "awayClubCode">, clubCode: number) =>
+  fixture.homeClubCode === clubCode || fixture.awayClubCode === clubCode;
+
 /** Whether two lists hold the same match codes (or teams), in any order. */
 export function sameCodes<Code>(one: readonly Code[], other: readonly Code[]): boolean {
   const others = new Set(other);
