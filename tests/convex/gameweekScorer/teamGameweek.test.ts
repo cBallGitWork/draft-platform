@@ -47,6 +47,7 @@ const scored: TeamInGameweek = {
     [SINGLE_MAN, [held(SECOND_FIXTURE)]],
     [BENCH_MAN, [held(OTHER_FIXTURE)]],
   ]),
+  clubOf: new Map(),
 };
 
 test("a man with two matches has each match's own points, by its order in his matches", () => {

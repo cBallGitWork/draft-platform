@@ -15,7 +15,8 @@ import {
   scoresLeague,
   slotOf,
 } from "../../support/convex/gameweekScores.harness";
-import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
+import { HULL_CITY, HULL_EVERTON } from "../../support/convex/matchStats.harness";
+import { insertClubs } from "../../support/convex/footballRows.harness";
 import { PHILLIPS } from "../../support/convex/teamPoints.harness";
 
 // A begun gameweek reads each man its lineup named as he stood at the league's deadline (#1540;
@@ -87,14 +88,26 @@ test("a man who joins another club after the deadline never gains that club's ma
 test("with nothing kept at the deadline, a man who has since joined another club scores the match he played then, not his new club's (#2039)", async () => {
   const league = await scoresLeague();
   await fullTimeRecords(league);
-  const scored = async () => {
-    // His shirt's club is his club now; what he scored in the gameweek is all else.
-    const { breakdown, points, provisional, counts, status, autoSub } = slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_STRIKER);
-    return { breakdown, points, provisional, counts, status, autoSub };
-  };
+  const scored = async () => slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_STRIKER);
   const before = await scored();
   await joinsNewClub(league, HULL_STRIKER);
 
   expect(await scored()).toEqual(before);
   expect(await matchCodesOf(league, HULL_STRIKER)).toEqual([HULL_EVERTON]);
+});
+
+test.each([
+  ["kept at the deadline", true],
+  ["on his match record, with nothing kept", false],
+])("S10.17, S14.20: a man who has since joined another club wears the club %s in that gameweek's matchup (#4165)", async (_, kept) => {
+  const league = await scoresLeague();
+  if (kept) await keepDeadline(league);
+  await fullTimeRecords(league);
+  await league.t.run((ctx) => insertClubs(ctx, [HULL_CITY, { code: NEW_CLUB, name: "Manchester City", shortName: "MCI" }]));
+  await joinsNewClub(league, HULL_STRIKER);
+
+  expect(slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_STRIKER)).toMatchObject({
+    clubCode: HULL_CITY.code,
+    club: { name: HULL_CITY.name, shortName: HULL_CITY.shortName },
+  });
 });

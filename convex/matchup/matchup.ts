@@ -249,7 +249,7 @@ class SideScorer {
   }
 
   /** `teamId` is the side's, whose squad number he wears while it still holds him. */
-  private async slot(slotPoints: SlotPoints, { autoSubs, matchesOf, instructions }: TeamInGameweek, teamId: TeamId): Promise<MatchupSlot> {
+  private async slot(slotPoints: SlotPoints, { autoSubs, matchesOf, clubOf, instructions }: TeamInGameweek, teamId: TeamId): Promise<MatchupSlot> {
     const { playerCode, cell, line, points, counts, provisional } = slotPoints;
     const wentOff = autoSubs.substitutions.find((each) => each.off === playerCode);
     const cameOn = autoSubs.substitutions.find((each) => each.on === playerCode);
@@ -267,7 +267,7 @@ class SideScorer {
       name: await this.name(playerCode),
       area: line === undefined ? cell.area : LINE_CELL[line].area,
       ...(this.mode.classic && { line: line ?? null }),
-      ...(await shirtOf(this.ctx, this.leagueId, playerCode, await this.reads.player(playerCode), teamId, this.club)),
+      ...(await shirtOf(this.ctx, this.leagueId, playerCode, clubOf.get(playerCode) ?? null, await this.reads.player(playerCode), teamId, this.club)),
       points,
       counts,
       provisional,
