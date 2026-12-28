@@ -1,11 +1,11 @@
 // League settings in the preview (src/app/preview.ts): the first rules' settings, a change saved now
-// taking effect from gameweek 9, and the preview league's teams in the order they joined.
+// taking effect from gameweek 10, and the preview league's teams in the order they joined.
 
 import type { Id } from "../../convex/_generated/dataModel";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { HOUR_MS } from "../../convex/shared/time";
 import { leagueSettingsOf } from "../../convex/rules/leagueSettingsPart";
-import { previewChristmasBreak, previewManagerNames, previewRules, previewSays, previewSeasonGameweeks, previewTeamNames } from "../shared/preview";
+import { previewManagerNames, previewRules, previewSays, previewScoringStart, previewSeasonGameweeks, previewTeamNames } from "../shared/preview";
 import { previewSeason } from "../gameweeks/preview";
 import { PREVIEW_CHANGES_FROM, PREVIEW_REVISION } from "../rules/preview";
 import { previewIdOf } from "../shared/previewDraw";
@@ -35,11 +35,11 @@ const teamOrder = {
   teams: previewTeamNames.map((name, place) => ({ teamId: previewIdOf(name), name, commissionerPicks: place === PREVIEW_PICKED_FOR })),
   started: false,
 };
-/** The gameweeks screen's made-up season, scoring from just after its Christmas break. */
+/** The gameweeks screen's made-up season, begun, scoring from the start the gameweeks screen shows. */
 const scoringStart = {
-  start: Math.max(...previewChristmasBreak) + 1,
+  start: previewScoringStart,
   ticked: previewSeason.filter(({ used }) => used).map(({ gameweek, deadline }) => ({ gameweek, deadline })),
-  seasonBegun: false,
+  seasonBegun: true,
 };
 
 /** The draft waiting for the commissioner, with no date set, its rounds the first rules' squad. */

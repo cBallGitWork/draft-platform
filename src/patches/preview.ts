@@ -1,13 +1,15 @@
-// The site's scoring patches in the preview (src/app/preview.ts): a patch announced yesterday and
-// waiting, whose banner shows, and the notes of it and of the fix before it, which is in force.
-// Dismissing says it's a preview.
+// The site's scoring patches in the preview (src/app/preview.ts): a patch announced at the preview
+// gameweek's deadline and waiting for the next one's, whose banner shows, and the notes of it and of
+// the fix before it, which is in force. Dismissing says it's a preview.
 
 import type { Id } from "../../convex/_generated/dataModel";
 import { DAY_MS, WEEK_MS } from "../../convex/shared/time";
-import { previewSays } from "../shared/preview";
+import { previewGameweek, previewSays } from "../shared/preview";
+import { previewSeason } from "../shared/previewDraw";
 import type { PatchesSeam, VersionNotes } from "./seam";
 
-const ANNOUNCED = Date.now() - DAY_MS;
+// From the one calendar, so the banner's time stays put between visits (#4243).
+const ANNOUNCED = previewSeason.deadlineOf(previewGameweek);
 const TAKES_EFFECT = ANNOUNCED + WEEK_MS;
 
 /** The notes, newest first: Player scoring's preview lists the same versions (src/scoring/preview.ts). */
