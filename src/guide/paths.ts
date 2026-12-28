@@ -6,6 +6,8 @@ import type { GuideSection } from "../../convex/guide/guide";
 import type { GuideTerm } from "../../convex/guide/terms";
 import { rulesPath } from "../leagueSettings/paths";
 import { idOf, textOf } from "../shared/search";
+import { tableTabLink } from "../table/paths";
+import { tableTabWords } from "../table/words";
 
 /** The Guide, from the top bar's link (S23.3). */
 export const GUIDE_PATH = "/guide";
@@ -63,10 +65,19 @@ export type TermEntry = GuideTerm;
 export const termEntryIn = (sections: readonly GuideSection[], term: TermEntry) =>
   sections.flatMap((section) => section.entries).find((entry) => "term" in entry && entry.term === term);
 
+/** A link's `to` and `search`. */
+export type PageLink = { to: string; search?: Record<string, string | undefined> };
+
+const rulesLink = (leagueId: string): PageLink => ({ to: rulesPath(leagueId) });
+
 /** The league pages an entry links by name in square brackets ("Whether your league plays roles is
  *  in its [Rules]."), each opening the reader's current league's (S23.8, S23.18). Rules is League
- *  settings, read-only for every manager (S03.12). */
-export const LEAGUE_PAGE_LINKS: Readonly<Record<string, (leagueId: string) => string>> = { Rules: rulesPath, "League settings": rulesPath }; // one-home-ok: the name an entry's held text brackets, matched as written there (S23.18)
+ *  settings, read-only for every manager (S03.12); Scoring is the Table page's Scoring tab (S12.19). */
+export const LEAGUE_PAGE_LINKS: Readonly<Record<string, (leagueId: string) => PageLink>> = {
+  Rules: rulesLink,
+  "League settings": rulesLink,
+  [tableTabWords.scoring]: () => tableTabLink("scoring"),
+}; // one-home-ok: the name an entry's held text brackets, matched as written there (S23.18)
 
 /** The search that opens `entry`. */
 export function guideSearchFor(entry: EntryKey): GuideSearch {
