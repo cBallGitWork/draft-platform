@@ -97,7 +97,7 @@ describe("the role menu (S05.45)", () => {
     expect(document.activeElement?.closest("table")).toBeTruthy();
   });
 
-  it("S05.45: More about roles opens his role card, the focus on his role under it", async () => {
+  it("S05.45: the last line of the menu opens his role card, the focus on his role under it", async () => {
     await openedPitch();
     await openRoleCard(SALIBA.name);
     expect(roleMenu(SALIBA.name)).toBeNull();
