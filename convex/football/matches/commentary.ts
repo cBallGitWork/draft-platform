@@ -123,10 +123,23 @@ export const isKickOff = ({ type, minute }: { type?: string; minute?: number | n
  *  Palmer". The matchup adds its own lineups' men to it, as to the full-time line's. */
 export const withKickOffMen = (match: string, names: readonly string[]): string => (names.length === 0 ? match : `${match}: ${names.join(", ")}`);
 
+/** "ARS 2–1 CHE": the match and its score, as the full-time line and the half-time ones name it. */
+const matchScoreWords = (header: MatchHeader): string => `${header.home} ${header.homeGoals}${SCORE_DASH}${header.awayGoals} ${header.away}`;
+
 /** "FT ARS 2–1 CHE": the score alone. Each league scores its own way (#421), so the points are the
  *  matchup's to add (withFullTimePoints). */
 export function fullTimeWords(header: MatchHeader): string {
-  return `FT ${header.home} ${header.homeGoals}${SCORE_DASH}${header.awayGoals} ${header.away}`;
+  return `FT ${matchScoreWords(header)}`;
+}
+
+/** Whether a line is half-time's or the second half's restart: the lines that name their match and
+ *  its half-time score, as kick-off and full time do, so two matches' in one feed are told apart (#4182). */
+export const isHalfTimeLine = ({ type, minute }: { type: string; minute: number | null }) => type === FEED_TYPE.end1 || (type === FEED_TYPE.start && !isKickOff({ type, minute }));
+
+/** "45+3' HT ARS 1–1 WOL", "46' Second half ARS 1–1 WOL": a half-time line's words with its match
+ *  and the score at half-time after them. */
+export function halfTimeWords(line: LineSaid, header: MatchHeader): string {
+  return `${lineWords(line, () => UNLISTED_NAME)} ${matchScoreWords(header)}`;
 }
 
 /** The stored full-time line's score with each man's points after it, in the order given: the
