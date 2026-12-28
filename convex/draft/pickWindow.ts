@@ -118,8 +118,9 @@ export const makeClockStart = internalMutation({
       await tellUpNext(ctx, league, await restartAfterBreak(ctx, leagueId, started));
       return null;
     }
-    await tellUpNext(ctx, league, clocked);
+    // The clock is saved before he is told, so it keeps the mark that he was (#4209).
     await scheduleAutoPick(ctx, draft, started, clocked.team);
+    await tellUpNext(ctx, league, clocked);
     return null;
   },
 });

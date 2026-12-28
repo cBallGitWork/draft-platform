@@ -61,11 +61,12 @@ export const takeControlBack = mutation({
 });
 
 /** Whether `team`'s pick is on `draft`'s clock with its manager not told he is up next: the draft
- *  was to pick for it as the clock starts, so `tellUpNext` skipped him. A clock that tells him only
- *  as it starts (pickWindow.ts `clockStarts`) hasn't told him yet, and will. */
+ *  was to pick for it as the clock starts, so `tellUpNext` skipped him. One told already, before he
+ *  went on auto-pick, isn't told again (#4209). A clock that tells him only as it starts
+ *  (pickWindow.ts `clockStarts`) hasn't told him yet, and will. */
 async function upNextUntold(ctx: MutationCtx, draft: Doc<"drafts">, team: Doc<"teams">): Promise<boolean> {
   const clock = draft.clock;
-  if (clock === undefined || clock.closing === true || clock.upNext !== undefined || !picksAtClockStart(draft, clock, team)) return false;
+  if (clock === undefined || clock.closing === true || clock.told === true || clock.upNext !== undefined || !picksAtClockStart(draft, clock, team)) return false;
   const turn = await turnNow(ctx, draft);
   return turn?.pick === clock.pick && turn.team === team._id;
 }

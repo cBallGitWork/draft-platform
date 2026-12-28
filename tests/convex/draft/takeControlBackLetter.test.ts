@@ -2,10 +2,13 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
+import { UP_NEXT_EMAIL_OVER_MS } from "../../../convex/draft/draftLetters";
 import { UP_NEXT_SUBJECT as UP_NEXT } from "../../../convex/mail/draftLetterWords";
 import { momentIn } from "../../../convex/shared/moments";
+import { SECOND_MS } from "../../../convex/shared/time";
 import { draftSteps, FIRST_PICK_MS, midfielder } from "../../support/convex/draft.harness";
 import { ARSENAL, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
+import type { SentEmail } from "../../support/convex/signIn.harness";
 import { type TestConvex, ANN, BOB, TEAM_2, freshLeague, lettersAsRead } from "../../support/convex/leagues.harness";
 
 // "You're up next" for a manager on auto-pick who takes control back with his pick next (spec/04,
@@ -15,16 +18,17 @@ import { type TestConvex, ANN, BOB, TEAM_2, freshLeague, lettersAsRead } from ".
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
+let sent: SentEmail[];
 
 const MIDS = [101, 102, 103, 104].map((code) => midfielder(code));
 const [A1] = MIDS.map(({ code }) => code);
 
-const { as, start, pick, pass, setSquadSize } = draftSteps(() => ({ t, leagueId }));
+const { as, start, pick, pass, pause, setPickSeconds, setSquadSize } = draftSteps(() => ({ t, leagueId }));
 const takeBack = async (email: string) => (await as(email)).mutation(api.draft.autoPickSwitch.takeControlBack, { leagueId });
 const upNextTo = async (email: string) => (await lettersAsRead(t)).filter(({ to, subject }) => to === email && subject === UP_NEXT);
 
 beforeEach(async () => {
-  ({ t, leagueId } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5 }));
+  ({ t, leagueId, sent } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5 }));
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);
     await insertPlayers(ctx, MIDS);
@@ -64,5 +68,22 @@ describe("taking control back (S04.29) sends you're up next", () => {
     await start();
     await takeBack(BOB);
     expect(await upNextTo(BOB)).toEqual([]);
+  });
+
+  test("S04.29: told as his clock starts, then paused, auto-pick on and control back: still one letter and one email (#4209)", async () => {
+    await setPickSeconds(UP_NEXT_EMAIL_OVER_MS / SECOND_MS + 1);
+    await start();
+    await takeBack(BOB);
+    await pick(ANN, A1);
+    await pass(PICK_GAP_MS);
+    const emailsTo = (email: string) => sent.filter(({ to, subject }) => to === email && subject === UP_NEXT);
+    expect(await upNextTo(BOB)).toHaveLength(1);
+    expect(emailsTo(BOB)).toHaveLength(1);
+
+    await pause();
+    await (await as(BOB)).mutation(api.draft.autoPickSwitch.turnOn, { leagueId });
+    await takeBack(BOB);
+    expect(await upNextTo(BOB)).toHaveLength(1);
+    expect(emailsTo(BOB)).toHaveLength(1);
   });
 });

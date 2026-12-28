@@ -24,6 +24,7 @@ import { MINUTE_MS } from "../shared/time";
 import { takeSwitchedEmail } from "../signIn/emailSwitches";
 import { zoneOf } from "../signIn/timeZone";
 import type { Clocked } from "./draftClock";
+import { draftOf } from "./draftRow";
 
 // The draft's letters (spec/04, Mail; #1102), Craig's "Up next + draft over" (4 Nov 2026): the
 // manager whose pick's clock starts gets "you're up next", with no letter to everyone for every
@@ -44,16 +45,27 @@ export const UP_NEXT_EMAIL_OVER_MS = 10 * MINUTE_MS;
 /** Tells the manager of the team on `clocked`'s clock that he is up next, unless the draft picks for
  *  him as it starts: then there is nothing for him to do, so no letter and no email (Craig, 11 Nov
  *  2026, on #1485). While the draft is paused he is told at once with no deadline, as his clock
- *  starts only when the commissioner resumes, and resuming tells no one (Craig, 11 Nov 2026, on #1461). */
+ *  starts only when the commissioner resumes, and resuming tells no one (Craig, 11 Nov 2026, on #1461).
+ *  Once told, the clock is marked `told`, so taking control back from auto-pick tells him only if
+ *  he wasn't (autoPickSwitch.ts; #4209); the caller has saved the clock first. */
 export async function tellUpNext(ctx: MutationCtx, league: Doc<"leagues">, clocked: Clocked): Promise<void> {
   const to = clocked.team.managerEmail;
   if (to === undefined || clocked.atOnce) return;
   const news = { round: clocked.round, pick: clocked.pick, teamName: clocked.team.name, endsAt: clocked.paused ? null : clocked.endsAt };
   await fileLetter(ctx, league, "draft", [to], (tell) => upNextLetter(news, tell));
+  await markTold(ctx, league, clocked.pick);
   if (clocked.endsAt - clocked.startsAt <= UP_NEXT_EMAIL_OVER_MS) return;
   if (!(await takeSwitchedEmail(ctx, to, "onTheClock", `that they're up next in ${league.name}'s draft`))) return;
   const { subject, body } = upNextLetter(news, tellIn(await zoneOf(ctx, to)));
   await ctx.scheduler.runAfter(0, internal.draft.draftLetters.sendUpNext, { to, subject, text: body });
+}
+
+/** Marks `league`'s clock, holding `pick`, as told its manager he is up next. */
+async function markTold(ctx: MutationCtx, league: Doc<"leagues">, pick: number): Promise<void> {
+  const draft = await draftOf(ctx, league._id);
+  const clock = draft?.clock;
+  if (draft === null || clock?.pick !== pick) throw new Error(`League ${league._id}'s clock doesn't hold pick ${pick}, whose manager was just told he is up next`);
+  await ctx.db.patch("drafts", draft._id, { clock: { ...clock, told: true } });
 }
 
 /** Tells the whole league the draft is over, after its `picks` picks. */
