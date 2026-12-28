@@ -128,7 +128,7 @@ const myTeamSquadRoute = createRoute({
     return (
       <CurrentLeague
         session={session}
-        page={(league) => <SquadPage league={league} seam={myTeam} dropAction={(player, beside) => <WaiverAction leagueId={league.leagueId} card={player} seam={playerCard} beside={beside} />} />}
+        page={(league) => <SquadPage league={league} seam={myTeam} dropAction={(player, before, beside) => <WaiverAction leagueId={league.leagueId} card={player} seam={playerCard} before={before} beside={beside} />} />}
       />
     );
   },

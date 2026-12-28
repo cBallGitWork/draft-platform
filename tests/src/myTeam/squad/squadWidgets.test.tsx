@@ -200,6 +200,7 @@ describe("his season panel", () => {
     const panel = within(panelOf("Saka"));
     await userEvent.click(panel.getByRole("button", { name: dropWords }));
     expect(panel.getByText(confirmDropWords("Saka"))).toBeTruthy();
+    expect(panel.queryByRole("link", { name: setRoleWords })).toBeNull(); // the question has the row to itself
     expect(app.playerCard.waiverChanges.drop).not.toHaveBeenCalled();
     await userEvent.click(panel.getByRole("button", { name: keepWords }));
     await userEvent.click(panel.getByRole("button", { name: dropWords }));

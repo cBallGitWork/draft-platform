@@ -51,9 +51,9 @@ import {
 /** A placeholder in a panel row: the size of a short box. */
 const ROW_PLACEHOLDER = "h-5 w-24";
 
-/** His Drop, asked once more, with `beside` it on its row: the player card's own, which the route
+/** His Drop, asked once more, with a button `before` it and one `beside` it on its row: the player card's own, which the route
  *  hands the tab (`S08.45`). */
-export type DropAction = (player: Pick<Row, "code" | "name">, beside: ReactNode) => ReactNode;
+export type DropAction = (player: Pick<Row, "code" | "name">, before: ReactNode, beside: ReactNode) => ReactNode;
 
 export function SquadPlayerPanel({
   leagueId,
@@ -124,14 +124,14 @@ export function SquadPlayerPanel({
       <LastGameweekBlock lastGameweek={lastGameweek} />
       <div className="flex flex-wrap items-start gap-2 px-3 pb-2">
         {/* Set his role opens Tactics with him selected (the README, Answered; #1008). */}
-        {scoresRoles && (
-          <Link {...tacticsLink(player.code)} className="secondary-action lg:min-h-0 lg:py-1">
-            {setRoleWords}
-          </Link>
-        )}
         {dropAction(
           player,
-          <Link {...replaceLink(player.code, player.positions[0])} className="secondary-action lg:min-h-0 lg:py-1">
+          scoresRoles && (
+            <Link {...tacticsLink(player.code)} className="secondary-action">
+              {setRoleWords}
+            </Link>
+          ),
+          <Link {...replaceLink(player.code, player.positions[0])} className="secondary-action">
             {replaceWords}
           </Link>,
         )}
