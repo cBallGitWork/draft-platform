@@ -8,7 +8,7 @@ import {
 import { countedName } from "../../convex/scoring/categories";
 import { signedWords } from "../../convex/shared/numberWords";
 import { fewestTeamsWords, leagueAverageWords, listSeparator, noHeadToHeadsTotalPointsWords } from "../shared/words";
-import { clockWords, fullTime, halfTime, noMatchThisWeekWords, overrideLabels, removeOverrideWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
+import { clockWords, fullTime, halfTime, noMatchThisWeekWords, noMatchWords, overrideLabels, removeOverrideWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 import { gameweekWords, weekdayTimeWords, weekdayWords, whenWords } from "../shared/when/words";
 
 export { figureWords, noFigureWords } from "../shared/words";
@@ -78,7 +78,7 @@ export const statusWords = {
    *  "Live" before it has a minute. */
   playing: clockWords,
   finished: fullTime.short,
-  noMatch: "No match",
+  noMatch: noMatchWords,
 } as const;
 /** His match's state, short, as the status column and his tile on the pitch say it. */
 export function statusText(status: SlotStatus): string {
