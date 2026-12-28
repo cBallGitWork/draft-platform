@@ -36,9 +36,9 @@ export function useFormationPicks({
   putDown(): void;
 }) {
   const { draft } = edits;
-  /** The team as it stood in each preset left, by name, and the lineup the last preset picked made of
-   *  it (spec/05 `S05.90`): going back to a preset gives its team back while nothing else has changed
-   *  since, as that lineup is still the one on the pitch. */
+  /** The team as it stood in each preset left, by name, and the lineup the last formation or saved
+   *  plan picked made (spec/05 `S05.90`): going back to a preset gives its team back while nothing
+   *  else has changed since, as that lineup is still the one on the pitch. */
   const [visited, setVisited] = useState<{ made: EditedLineup; teams: ReadonlyMap<string, EditedLineup> } | null>(null);
   const teamsLeft = visited !== null && sameLineup(visited.made, draft) ? visited.teams : new Map<string, EditedLineup>();
   /** The role last picked for each man while Tactics is open, which a change of formation gives him
@@ -62,6 +62,9 @@ export function useFormationPicks({
     edits.reshape(preset.name, lineup, switchedWords(switched), said);
     return lineup;
   };
+  /** The teams left so far, and the one on the pitch as its preset's when another formation is
+   *  picked over it (`S05.90`): a preset, a classic formation or a saved plan. */
+  const withTeamLeft = (into: string) => (inUse === null || inUse === into ? teamsLeft : new Map(teamsLeft).set(inUse, draft));
   /** The lineup a preset picked leaves: the team he had in it (`S05.90`), else the pitch reshaped. */
   const lineupIn = (preset: PresetShape) => teamsLeft.get(preset.name) ?? reshaped(draft, preset.cells, rules, ratingsOf, remembered);
   /** A preset picked reshapes the pitch, keeping the players (spec/05; Craig, 26 Oct 2026). The one
@@ -69,8 +72,7 @@ export function useFormationPicks({
   const pickPreset = (name: string) => {
     const preset = tactics.presets.find((each) => each.name === name);
     if (preset === undefined) return;
-    const teams = inUse === null || inUse === name ? teamsLeft : new Map(teamsLeft).set(inUse, draft);
-    setVisited({ made: reshapeTo(preset, lineupIn(preset)), teams });
+    setVisited({ made: reshapeTo(preset, lineupIn(preset)), teams: withTeamLeft(name) });
   };
   /** A classic formation picked sets its shape, every slot's role and its instructions (spec/05;
    *  #991). */
@@ -81,6 +83,7 @@ export function useFormationPicks({
     const lineup = onClassicFormation(draft, classicFormation, rules, ratingsOf);
     rememberRolesOf(lineup);
     edits.reshape(name, lineup, null);
+    setVisited({ made: lineup, teams: withTeamLeft(name) });
   };
   /** One side's team instruction picked (spec/05, Team instructions). */
   const pickInstruction = (side: Side, key: string) => {
@@ -98,7 +101,10 @@ export function useFormationPicks({
     ratingsOf,
     onLoad: (preset, lineup, said) => {
       rememberRolesOf(lineup);
-      reshapeTo(preset, lineup, said);
+      // The plan's team replaces any remembered for its preset.
+      const teams = new Map(withTeamLeft(preset.name));
+      teams.delete(preset.name);
+      setVisited({ made: reshapeTo(preset, lineup, said), teams });
     },
   });
   return { pickPreset, pickClassicFormation, pickInstruction, pickRole, lineupIn, plans };
