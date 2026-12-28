@@ -183,7 +183,7 @@ function NewOffer({
   return (
     <PageSection title={TRADES_TITLE} className={PAGE_STACK}>
       {view.shut !== null && <Notice>{shutWords[view.shut]}</Notice>}
-      {view.shut === null && mine.onAutoTeam && <Notice>{youAreAwayWords}</Notice>}
+      {!shutTo(view.shut, true) && mine.onAutoTeam &&<Notice>{youAreAwayWords}</Notice>}
       <div className="grid items-start gap-2 lg:grid-cols-new-offer">
         <Panel
           title={yourSquadWords}

@@ -284,6 +284,7 @@ describe("a pick offer (#1096)", () => {
   };
   const beforeDraft = {
     ...quietTrades,
+    shut: "beforeDraft" as const,
     teams: [
       screenTeam(MY_TEAM, "Team 1", [SAKA, RICE], { picks: [ONE, VIA] }),
       screenTeam(THEIR_TEAM, "Team 2", [PALMER, JAMES], { picks: [THEIRS] }),
@@ -371,6 +372,12 @@ describe("a pick offer (#1096)", () => {
         name: pickTickLabel(1, "Team 1"),
       }).checked,
     ).toBe(false);
+  });
+
+  it("S08.7: says he can't trade while his own team is on the auto team, before the draft too (#4208)", async () => {
+    const [mine, theirs] = beforeDraft.teams;
+    openNewOffer({ view: { ...beforeDraft, teams: [{ ...mine, onAutoTeam: true }, theirs] } });
+    expect(await screen.findByText(youAreAwayWords)).toBeTruthy();
   });
 
   it("shows no Picks block once the draft has started", async () => {
