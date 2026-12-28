@@ -1,5 +1,6 @@
-import { lineupProblems, STARTER_COUNT, type LineupProblem } from "../../../../convex/lineup/lineup";
+import { STARTER_COUNT, type LineupProblem } from "../../../../convex/lineup/lineup";
 import { problemWords } from "../../../../convex/lineup/lineupWords";
+import { saveProblems } from "../../../../convex/lineup/emptySlots";
 import type { EditedLineup, SquadMember } from "../lineupEdits";
 import type { OpenTactics } from "../seam";
 import { refusalWithout } from "../standing";
@@ -18,9 +19,10 @@ export function classicAlerts(
   refusal: string | null,
 ): { standing: string | null; problem: string | null } {
   const lines = new Map([...squad].map(([playerCode, { line }]) => [playerCode, line ?? null]));
-  const problems = lineupProblems(draft, new Map(), { areaLimits, mode: { classic: true, lines, lineLimits } });
+  // A slot nobody on the bench can fill stands, as the save lets it (spec/05 `S05.49`).
+  const problems = saveProblems(draft, new Map(), { areaLimits, mode: { classic: true, lines, lineLimits } });
   const nameOf = (playerCode: number) => squad.get(playerCode)!.name;
-  const short = Math.max(0, STARTER_COUNT - draft.starters.length);
+  const short = problems.some(({ kind }) => kind === "wrongStarterCount") ? Math.max(0, STARTER_COUNT - draft.starters.length) : 0;
   const isShort = (problem: LineupProblem) => problem.kind === "wrongStarterCount" && short > 0;
   const lineWords = problems.filter((problem) => !isShort(problem)).map((problem) => problemWords(problem, nameOf));
   return {

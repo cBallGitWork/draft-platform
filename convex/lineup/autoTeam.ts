@@ -20,7 +20,8 @@ import type { RoleStars } from "../stars/starsShape";
 import { autoSubs, type GameweekPlay } from "./autoSubs";
 import { standingProblems } from "./standing";
 import { firstLineup, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "./firstLineup";
-import { namedCodes, STARTER_COUNT, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
+import { namedCodes, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
+import { onlyEmptySlots } from "./emptySlots";
 import { lineupsInGameweek, storeAutoTeamLineup, type HeldLineup } from "./lineups";
 import { lineupPlayersIn } from "./lineupPlayers";
 import type { LeagueRules } from "../rules/leagueRulesShape";
@@ -78,19 +79,6 @@ function autoTeamLineup(
   // With only a slot already empty against it, it stood: picked again only to field more men.
   if (onlyEmptySlots(saved) && picked.starters.length <= kept.starters.length) return kept;
   return { ...withDroppedRoles(picked, ratingsOf, positions, held.starters), vacated: [] };
-}
-
-/** Whether empty slots are all `problems` holds: fewer than eleven, and no more men short of the
- *  minimums than there are empty slots. True of none. */
-function onlyEmptySlots(problems: readonly LineupProblem[]): boolean {
-  let empty = 0;
-  let short = 0;
-  for (const problem of problems) {
-    if (problem.kind === "wrongStarterCount") empty = STARTER_COUNT - problem.starterCount;
-    else if (problem.kind === "belowMinimum" || problem.kind === "lineBelowMinimum") short += problem.minimum - problem.starterCount;
-    else return false;
-  }
-  return short <= empty;
 }
 
 /** What keeps the lineup as saved from standing, each who left the squad back in the slot he left,

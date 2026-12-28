@@ -1,22 +1,25 @@
-import { lineupProblems, NOT_CLASSIC, STARTER_COUNT, type LineupProblem, type LineupRules } from "../../../convex/lineup/lineup";
+import { NOT_CLASSIC, STARTER_COUNT, type LineupProblem, type LineupRules } from "../../../convex/lineup/lineup";
 import { problemWords } from "../../../convex/lineup/lineupWords";
+import { saveProblems } from "../../../convex/lineup/emptySlots";
 import { GOALKEEPER_AREA } from "../../../convex/lineup/pitch";
 import type { EditedLineup, SquadMember } from "./lineupEdits";
 import { areaLimitLineWords, standingLineWords } from "./words";
 
 type Limits = LineupRules["areaLimits"];
 
+/** The save's own check (convex/lineup/lineup.ts), a slot nobody on the bench can fill set aside as
+ *  the save sets it aside (emptySlots.ts, spec/05 `S05.49`). */
 const problemsIn = (draft: EditedLineup, squad: ReadonlyMap<number, SquadMember>, areaLimits: Limits): LineupProblem[] =>
-  lineupProblems(draft, new Map([...squad].map(([playerCode, member]) => [playerCode, member.positions])), { areaLimits, mode: NOT_CLASSIC });
+  saveProblems(draft, new Map([...squad].map(([playerCode, member]) => [playerCode, member.positions])), { areaLimits, mode: NOT_CLASSIC });
 
 /** What stops the eleven on the pitch standing before the deadline, in words, from the check the
- *  save makes (convex/lineup/lineup.ts): short of men or a keeper, and each area a changed league
- *  limit leaves it outside (`S03.11`; Craig, 2 Dec 2026, on #2788). Null while it stands. A man out
- *  of position isn't said here: his name carries the mark (positionMarks.tsx). */
+ *  save makes: short of men or a keeper, and each area a changed league limit leaves it outside
+ *  (`S03.11`; Craig, 2 Dec 2026, on #2788). Null while it stands, as with a slot nobody can fill.
+ *  A man out of position isn't said here: his name carries the mark (positionMarks.tsx). */
 export function standingIssue(draft: EditedLineup, squad: ReadonlyMap<number, SquadMember>, areaLimits: Limits): string | null {
   const problems = problemsIn(draft, squad, areaLimits);
-  const short = STARTER_COUNT - draft.starters.length;
-  const noKeeper = areaLimits[GOALKEEPER_AREA].minimum > 0 && draft.starters.every(({ area }) => area !== GOALKEEPER_AREA);
+  const short = problems.some(({ kind }) => kind === "wrongStarterCount") ? STARTER_COUNT - draft.starters.length : 0;
+  const noKeeper = problems.some((problem) => problem.kind === "belowMinimum" && problem.area === GOALKEEPER_AREA && problem.starterCount === 0);
   const areas = problems.flatMap((problem) =>
     (problem.kind === "aboveMaximum" || problem.kind === "belowMinimum") && !(noKeeper && problem.area === GOALKEEPER_AREA)
       ? [areaLimitLineWords(problem.area, problem.starterCount, areaLimits[problem.area])]

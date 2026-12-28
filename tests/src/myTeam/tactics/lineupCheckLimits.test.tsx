@@ -14,13 +14,19 @@ import { IN_A_442, openTacticsTab, swap } from "../../../support/src/tacticsScre
 
 const { squad, lineup } = IN_A_442.tactics;
 const limited = (areaLimits: typeof FIRST_RULES.areaLimits) => ({ tactics: { ...IN_A_442.tactics, areaLimits } });
-const starting = (starters: typeof lineup.starters) => ({ tactics: { ...IN_A_442.tactics, lineup: { ...lineup, starters } } });
+/** The 4-4-2 with only `starters` on the pitch, the rest moved to the bench. */
+const benchedBut = (starters: typeof lineup.starters) => ({
+  ...lineup,
+  starters,
+  bench: lineup.starters.filter((starter) => !starters.includes(starter)).map(({ playerCode }) => playerCode),
+});
+const starting = (starters: typeof lineup.starters) => ({ tactics: { ...IN_A_442.tactics, lineup: benchedBut(starters) } });
 const outfielders = lineup.starters.filter(({ area }) => area !== GOALKEEPER_AREA);
 const opened = () => screen.findByRole("table", { name: selectionTableLabel });
 const SHORT = "A man short, no keeper";
 /** The save's own refusal of these starters, as the server words it (convex/lineup/lineups.ts). */
 const refusedAs = (starters: typeof lineup.starters) =>
-  lineupProblems({ ...lineup, starters }, new Map(squad.map(({ playerCode, positions }) => [playerCode, positions])), { areaLimits: FIRST_RULES.areaLimits, mode: NOT_CLASSIC })
+  lineupProblems(benchedBut(starters), new Map(squad.map(({ playerCode, positions }) => [playerCode, positions])), { areaLimits: FIRST_RULES.areaLimits, mode: NOT_CLASSIC })
     .map((problem) => problemWords(problem, String))
     .join(" ");
 /** What the toolbar's alert says: it is read out as it changes. */
@@ -67,7 +73,7 @@ describe("the toolbar's alert, under the gameweek's fewest and most starting", (
 
 describe("what stops an eleven standing", () => {
   const members = new Map(squad.map((member) => [member.playerCode, member]));
-  const issueOf = (starters: typeof lineup.starters) => standingIssue({ ...lineup, starters }, members, FIRST_RULES.areaLimits);
+  const issueOf = (starters: typeof lineup.starters) => standingIssue(benchedBut(starters), members, FIRST_RULES.areaLimits);
 
   it("is nothing for eleven inside the league's limits", () => {
     expect(issueOf(lineup.starters)).toBeNull();
@@ -83,13 +89,18 @@ describe("what stops an eleven standing", () => {
     expect(issueOf(outfielders)).toBe("A man short, no keeper");
   });
 
+  it("S05.49 is nothing for a keeper's slot nobody left in the squad can fill", () => {
+    const noKeeper = new Map([...members].filter(([, { positions }]) => !positions.includes("GK")));
+    expect(standingIssue({ ...lineup, starters: outfielders, bench: [] }, noKeeper, FIRST_RULES.areaLimits)).toBeNull();
+  });
+
   it("ends the men's line before an area's", () => {
     const line = areaLimitLineWords("attack", 2, { minimum: 0, maximum: 1 });
     expect(standingLineWords({ short: 0, noKeeper: true, areas: [line] })).toBe(`No keeper. ${line}`);
   });
 
   it("leaves out of a refusal what it says itself, and keeps the rest", () => {
-    const short = { ...lineup, starters: outfielders };
+    const short = benchedBut(outfielders);
     const besides = (refusal: string | null) => refusalBesides(refusal, short, members, FIRST_RULES.areaLimits);
     const other = "Player 2 isn't in your squad.";
     expect(refusedAs(outfielders)).toContain("This one starts 10.");
