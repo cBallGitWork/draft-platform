@@ -59,6 +59,7 @@ const previewLetterOffer: LetterOffer = {
   closes: previewOfferToYou.closes,
   reviewer: previewOfferToYou.reviewer,
   toYou: true,
+  leagueId: proLeague.leagueId,
 };
 
 const previewLetters: LetterSummary[] = [

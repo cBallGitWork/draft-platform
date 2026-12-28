@@ -166,7 +166,7 @@ export const FIRST_GUIDE: readonly { section: string; entries: readonly DraftEnt
     entries: [
       {
         title: "Stat points",
-        term: "statPoints",        text: "Stat points are what a player earns under the site's scoring for what he does: so many for a goal, an assist or a clean sheet, as in Fantasy Premier League. Add his role points for his total in the match.\n\nWhich stats count in your league, and for how many, is on [Rules].",
+        term: "statPoints",        text: "Stat points are what a player earns under the site's scoring for what he does: so many for a goal, an assist or a clean sheet, as in Fantasy Premier League. Add his role points for his total in the match.\n\nThe Table page's [Scoring] tab shows which stats count in your league and what each is worth.",
       },
       {
         title: "Scoring changes",        text: "Any change to the site's scoring is announced seven days before it starts, saying what changes and why.\n\nThe Rule balance lab, in each change's notes, tests every role on real past matches. It shows whether any role scores too much or too little.",

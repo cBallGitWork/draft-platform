@@ -30,6 +30,8 @@ const letterOffer = v.object({
   reviewer: v.union(screenReviewer, v.null()),
   /** The offer is to the reader's team, so they are the one to accept it. */
   toYou: v.boolean(),
+  /** The offer's league, where each name opens his card (spec/12, The player card). */
+  leagueId: v.id("leagues"),
 });
 export type LetterOffer = Infer<typeof letterOffer>;
 
@@ -67,6 +69,7 @@ export const offer = query({
       closes: offerCloses(deadlines, offer.madeAt, deadline),
       reviewer: reviewWords === null ? null : namedReviewer(league, reviewWords),
       toYou,
+      leagueId: offer.leagueId,
     };
   },
 });

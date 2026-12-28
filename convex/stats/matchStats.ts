@@ -10,7 +10,7 @@ import { closeWaiting, lockAtOf, windowEndsAt } from "./dubiousGoalRows";
 import { askToStoreFinal } from "./gameweekFinals";
 import { isAbandoned, matchRecordsOf, statusOf } from "./matchRecordReads";
 import { writeRecords } from "./matchRecordWrites";
-import { withHandSet } from "./handSetStats";
+import { handSetOf, lockedAsSent, withHandSet } from "./handSetStats";
 import { rescoreEveryLive } from "../shared/liveRescore";
 import { inTestGameweek } from "../shared/testGameweeks";
 import { inPremierLeague, PREMIER_LEAGUE } from "../shared/competitions";
@@ -72,9 +72,10 @@ export const upsertMatch = internalMutation({
         return row !== undefined && !hasArrived(row) && hasArrived(record);
       };
       const filled = sent.filter(fillsGap);
-      // Compared with the admin's answers laid over, as the locked records hold them, so his own figure is never listed (S07.17).
-      const read = await withHandSet(ctx, sent.filter((record) => !fillsGap(record)), true, { keepFeed: false });
-      const lateCorrections = await recordLateCorrections(ctx, read, held, readAt);
+      // A stat the admin set is compared with Sportmonks' figure held at the lock, never his own, so
+      // Sportmonks changing its mind is listed and his figure never is (S07.2, S07.17, #4212).
+      const read = await withHandSet(ctx, sent.filter((record) => !fillsGap(record)), true, { afterLock: true });
+      const lateCorrections = await recordLateCorrections(ctx, read, held, await handSetOf(ctx, fixtureCode), readAt);
       if (filled.length === 0) return { state: status.state, inserted: 0, updated: 0, changed: [], lateCorrections };
       const writes = await writeRecords(ctx, { competition, records: filled, held, state: status.state });
       if (inPremierLeague({ competition })) await askToStoreFinal(ctx, fixtureCode, { onlyIfGameweekFinal: false });
@@ -248,18 +249,21 @@ export function triedOf(ctx: QueryCtx, fixtureCode: number) {
     .unique();
 }
 
-/** A row for each whole record that differs from the locked one, unless the last row for him
- *  already says the same. A record not whole after the lock is a feed's gap, not a correction. */
+/** A row for each whole record that differs from the locked one, each stat the admin set (`figures`)
+ *  as Sportmonks held it at the lock (`lockedAsSent`), unless the last row for him already says the
+ *  same. A record not whole after the lock is a feed's gap, not a correction. */
 async function recordLateCorrections(
   ctx: MutationCtx,
   records: PlayerMatchRecord[],
   held: Map<number, Doc<"playerMatchStats">>,
+  figures: readonly Doc<"matchStatEdits">[],
   seenAt: number,
 ): Promise<number> {
   let recorded = 0;
   for (const record of records) {
     if (!hasArrived(record)) continue;
-    const changes = statChanges(held.get(record.playerCode)?.stats ?? {}, record.stats);
+    const his = figures.filter(({ playerCode }) => playerCode === record.playerCode);
+    const changes = statChanges(lockedAsSent(held.get(record.playerCode)?.stats ?? {}, his), record.stats);
     if (changes.length === 0) continue;
     const { fixtureCode, playerCode } = record;
     const last = await ctx.db

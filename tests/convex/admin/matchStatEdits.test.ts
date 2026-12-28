@@ -170,6 +170,15 @@ test("S07.2 S07.17: after the lock a read that still differs from the admin's fi
   expect((await corrections()).map(({ playerCode, changes }) => ({ playerCode, changes }))).toEqual([
     { playerCode: SAKA.code, changes: [{ stat: "minutes", locked: 90, sent: 80 }] },
   ]);
+
+  // Sportmonks then gives him three goals where it held one at the lock: listed from its own figure, never the admin's.
+  expect(await lockedRead(3, { minutes: 80, goals_scored: 3, winning_goal: 1 })).toMatchObject({ lateCorrections: 1 });
+  expect((await corrections()).at(-1)?.changes).toEqual([
+    { stat: "goals_scored", locked: 1, sent: 3 },
+    { stat: "minutes", locked: 90, sent: 80 },
+  ]);
+  // The same read again lists nothing new.
+  expect(await lockedRead(4, { minutes: 80, goals_scored: 3, winning_goal: 1 })).toMatchObject({ lateCorrections: 0 });
 });
 
 test("S07.19: once the match has locked nobody can set or clear a stat by hand, and his points stand", async () => {

@@ -9,7 +9,7 @@ import type { LetterOffer } from "../../../convex/trades/letterOffer";
 import { MAIL_PATH } from "../../../src/frame/menu";
 import { closesWords, reviewRuleWords, reviewWords, youGetWords, youGiveWords } from "../../../src/shared/trade/words";
 import { mailLetter } from "../../support/src/mailScreen.harness";
-import { manager, openApp } from "../../support/src/shell.harness";
+import { league, manager, openApp } from "../../support/src/shell.harness";
 import { PALMER, SAKA, screenOffer } from "../../support/src/trades.harness";
 
 const offerLetter = mailLetter(2, true, null, "trade", { offer: screenOffer().offerId });
@@ -23,6 +23,7 @@ const offer = (rest: Partial<LetterOffer> = {}): LetterOffer => ({
   closes: { gameweek: 10, at: Date.now() + 4 * DAY_MS + 2 * HOUR_MS + 30 * MINUTE_MS },
   reviewer: "commissioner",
   toYou: true,
+  leagueId: league.leagueId,
   ...rest,
 });
 const openLetter = (rest: Partial<LetterOffer> | null) => {

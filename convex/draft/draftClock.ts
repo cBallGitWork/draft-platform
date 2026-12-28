@@ -42,8 +42,9 @@ export type Clocked = { pick: number; round: number; team: Doc<"teams">; startsA
  *  the 10 seconds to undo are up; and `leftMs` for a pick a manager's own undo put back, which runs
  *  for the time his clock had left, not the pick time (Craig, 11 Nov 2026, on #1458); `afterBreak`
  *  for one whose clock ran out while the site was down, which everyone is told resumed after a
- *  break (`restartAfterBreak`; S04.22). */
-export type ClockStart = { fullClock?: true; pausedAt?: number; pausedOn?: number; upNext?: true; leftMs?: number; afterBreak?: true };
+ *  break (`restartAfterBreak`; S04.22); `told` for one whose manager has had his "you're up
+ *  next", kept as a resume puts the same pick back on the clock (#4209). */
+export type ClockStart = { fullClock?: true; pausedAt?: number; pausedOn?: number; upNext?: true; leftMs?: number; afterBreak?: true; told?: true };
 
 /** Puts the pick after the league's first `picksMade` on the clock, from `startsAt` for
  *  `pickSeconds`, scheduling the pick the draft makes for its team, and returns it; once every pick
@@ -57,7 +58,7 @@ export async function startClock(
   picksMade: number,
   startsAt: number,
   pickSeconds: number,
-  { fullClock, pausedAt, pausedOn, upNext, leftMs, afterBreak }: ClockStart = {},
+  { fullClock, pausedAt, pausedOn, upNext, leftMs, afterBreak, told }: ClockStart = {},
 ): Promise<Clocked | null> {
   const draft = await draftOf(ctx, leagueId);
   if (draft?.started === undefined) throw new Error(`League ${leagueId}'s draft hasn't started, so no pick can be put on the clock`);
@@ -72,7 +73,7 @@ export async function startClock(
   const team = await ctx.db.get("teams", turn.team);
   if (team === null) throw new Error(`League ${leagueId}'s draft names team ${turn.team}, which doesn't exist`);
   const endsAt = startsAt + (leftMs ?? pickSeconds * SECOND_MS);
-  const clock = { pick: turn.pick, startsAt, endsAt, ...(fullClock && { fullClock }), ...(upNext && { upNext }), ...(afterBreak && { afterBreak }) };
+  const clock = { pick: turn.pick, startsAt, endsAt, ...(fullClock && { fullClock }), ...(upNext && { upNext }), ...(afterBreak && { afterBreak }), ...(told && { told }) };
   if (paused !== undefined) {
     await ctx.db.patch("drafts", draft._id, { clock: { ...clock, paused } });
   } else {

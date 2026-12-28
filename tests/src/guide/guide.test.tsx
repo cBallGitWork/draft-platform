@@ -6,6 +6,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { FIRST_GUIDE } from "../../../convex/guide/firstEntries";
 import { LISTED_FORMATIONS } from "../../../convex/guide/formationEntries";
 import { DEFAULT_ROLES } from "../../../convex/lineup/roles";
 import { TABLE_PATH } from "../../../src/frame/menu";
@@ -17,6 +18,7 @@ import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { rulesPath } from "../../../src/leagueSettings/paths";
 import { SETTINGS_TITLE } from "../../../src/leagueSettings/words";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
+import { tableTabWords } from "../../../src/table/words";
 import { league, manager, newcomer, openApp, visitor } from "../../support/src/shell.harness";
 
 const entryId = (title: string) => `entry-${title}` as Id<"guideEntries">;
@@ -221,6 +223,13 @@ describe("links to the reader's league", () => {
       "Whether your league plays roles is in its Rules.",
       `The draft order is in ${SETTINGS_TITLE}. See [Tactics] too.`,
     ]);
+  });
+
+  it("S23.18, S12.19: the Stat points entry links the Table page with its Scoring tab open", async () => {
+    const statPoints = FIRST_GUIDE.flatMap((each) => each.entries).find((entry) => entry.term === "statPoints")!;
+    openApp(GUIDE_PATH, manager, { guide: { ...guide, texts: { ...guide.texts, "The table": statPoints.text } } });
+    await userEvent.click(within(await opened()).getByRole("link", { name: tableTabWords.scoring }));
+    expect((await screen.findByRole("button", { name: tableTabWords.scoring })).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("S23.18: a manager in no league sees the word with no link", async () => {

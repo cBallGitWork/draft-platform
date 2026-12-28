@@ -70,12 +70,14 @@ export async function takeBackFromAutoPick(ctx: MutationCtx, league: Doc<"league
 }
 
 /** Whether `team`'s pick is on `draft`'s clock with no manager told he is up next: the draft was to
- *  pick for it as the clock starts, or it had no manager, so `tellUpNext` skipped it. A clock that
- *  tells him only as it starts (pickWindow.ts `clockStarts`) hasn't told him yet, and will. */
+ *  pick for it as the clock starts, or it had no manager, so `tellUpNext` skipped it. Its manager
+ *  told already, before he went on auto-pick, isn't told again (#4209); a clock marked `told` for
+ *  the manager who left a team now taken over still tells the new one (#4210). A clock that tells
+ *  him only as it starts (pickWindow.ts `clockStarts`) hasn't told him yet, and will. */
 async function upNextUntold(ctx: MutationCtx, draft: Doc<"drafts">, team: Doc<"teams">): Promise<boolean> {
   const clock = draft.clock;
   if (clock === undefined || clock.closing === true || clock.upNext !== undefined) return false;
-  if (team.managerEmail !== undefined && !picksAtClockStart(draft, clock, team)) return false;
+  if (team.managerEmail !== undefined && (clock.told === true || !picksAtClockStart(draft, clock, team))) return false;
   const turn = await turnNow(ctx, draft);
   return turn?.pick === clock.pick && turn.team === team._id;
 }

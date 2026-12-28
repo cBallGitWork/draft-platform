@@ -11,9 +11,10 @@ import type { ruledLine } from "../../schema";
 import { FULL_MINUTES, HALF_MINUTES } from "../../shared/time";
 import type { ScoreRead } from "../matches/scoreReads";
 import { byEventMinute, type SportmonksEvent } from "./sportmonksMatch";
-import { assistWords, FEED_TYPE, fullTimeWords, kickOffWords, minuteOf, UNLISTED_NAME, type WrittenLine } from "../matches/commentary";
+import { assistWords, FEED_TYPE, fullTimeWords, halfTimeWords, isHalfTimeLine, kickOffWords, minuteOf, UNLISTED_NAME, type WrittenLine } from "../matches/commentary";
 import { behind, joinedReasons, type CommentaryRead, type MatchClubs } from "../matches/matchCommentary";
 import { ASSIST_REASON } from "./sportmonksAssistRule";
+import { GOAL_TYPES } from "./sportmonksEventStats";
 import type { RuledAssist } from "./sportmonksAssists";
 import { SM_EVENT_TYPE } from "./sportmonksIds";
 
@@ -169,12 +170,28 @@ export function sportmonksCommentaryRead({ events, comments, score, clubs, nameB
   const { lines: eventLines, unworded } = sportmonksCommentary(events, nameById, ruledAssists);
   const untimed = { addedMinute: null, playerCodes: [] };
   const kickOff: WrittenLine = { sourceId: KICK_OFF_LINE_ID, text: kickOffWords(clubs), minute: 0, type: FEED_TYPE.start, ...untimed };
-  const lines = inOrder(kickOff, comments, eventLines);
+  const atHalfTime = { ...clubs, ...halfTimeScore(events) };
+  const named = comments.map((line) => (isHalfTimeLine(line) ? { ...line, text: halfTimeWords(line, atHalfTime) } : line));
+  const lines = inOrder(kickOff, named, eventLines);
   if (score.state === "fullTime") {
     const header = { ...clubs, homeGoals: score.homeGoals ?? 0, awayGoals: score.awayGoals ?? 0 };
     lines.unshift({ sourceId: FULL_TIME_LINE_ID, text: fullTimeWords(header), minute: FULL_MINUTES, type: FEED_TYPE.matchEnds, ...untimed });
   }
   return { lines, delayed: joinedReasons([behind(lines, score), unwordedReason(unworded)]) };
+}
+
+/** The score at half-time: the first half's last goal's `result` ("1-0", home first), so an own
+ *  goal counts for the side it went to. A goal sent with no score yet (while VAR checks it) is left
+ *  out until a read brings it. */
+function halfTimeScore(events: readonly SportmonksEvent[]): { homeGoals: number; awayGoals: number } {
+  let score = { homeGoals: 0, awayGoals: 0 };
+  for (const event of events) {
+    const found = /^(\d+)-(\d+)$/.exec(event.result ?? "");
+    if (!GOAL_TYPES.has(event.typeId) || event.minute === null || event.minute > HALF_MINUTES || found === null) continue;
+    const [homeGoals, awayGoals] = [Number(found[1]), Number(found[2])];
+    if (homeGoals + awayGoals > score.homeGoals + score.awayGoals) score = { homeGoals, awayGoals };
+  }
+  return score;
 }
 
 /** "VAR Baur, goal disallowed": the call as Sportmonks words it, when it does. A real read sends it
