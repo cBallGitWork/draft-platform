@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
@@ -22,10 +22,12 @@ import {
   counterOf,
   myTeamOf,
   partnersOf,
+  whyNoPartnerWords,
   type Asked,
   type Countered,
   type Start,
 } from "./offerStart";
+import { useKeptOffer } from "./keptOffer";
 import { pickNamed, useOfferTicks } from "./offerTicks";
 import { shutTo } from "../../convex/trades/tradeShutWords";
 import { PicksTable } from "./PicksTable";
@@ -33,11 +35,8 @@ import type { ScreenTeam, TradeChanges, TradesSeam, TradesView } from "./seam";
 import { SquadTable } from "./SquadTable";
 import {
   clearWords,
-  noPartnerWords,
   onePickEachWords,
-  partnerCantTradeWords,
   youAreAwayWords,
-  pickPartnerWords,
   sendCounterWords,
   sendOfferWords,
   shutWords,
@@ -98,9 +97,11 @@ function Loaded({
     );
   }
   const countered = counterOf(view, counter);
+  const way = counter ?? `${asked.team ?? "new"} ${asked.player ?? ""}`;
   return (
     <NewOffer
-      key={counter ?? `${asked.team ?? "new"} ${asked.player ?? ""}`}
+      key={way}
+      keptAs={`${leagueId} ${way}`}
       leagueId={leagueId}
       view={view}
       seam={seam}
@@ -118,6 +119,7 @@ function NewOffer({
   changes,
   counter: counterNow,
   start,
+  keptAs,
 }: {
   leagueId: Id<"leagues">;
   view: TradesView;
@@ -125,7 +127,10 @@ function NewOffer({
   changes: TradeChanges;
   counter: Countered | null;
   start: Start | null;
+  /** Where the half-made offer is kept while the manager is on another page (#4178). */
+  keptAs: string;
 }) {
+  const { kept, keep, drop } = useKeptOffer(keptAs);
   // A counter stays one once its offer closes on screen, so the server refuses it rather than it
   // going as a new offer (#1437).
   const [counter] = useState(counterNow);
@@ -133,23 +138,16 @@ function NewOffer({
   const mine = myTeamOf(view);
   const partners = partnersOf(view);
   const [partnerId, setPartnerId] = useState<Id<"teams"> | null>(
-    start?.teamId ?? partners[0]?.teamId ?? null,
+    kept !== undefined ? kept.partnerId : (start?.teamId ?? partners[0]?.teamId ?? null),
   );
   const partner = partners.find((team) => team.teamId === partnerId) ?? null;
   const myFigures = seam.useSquadFigures(leagueId, mine.teamId);
   const theirFigures = seam.useSquadFigures(leagueId, partner?.teamId ?? null);
-  // Why no squad of theirs shows: the counter's team, or the one chosen, went on the auto team, or
-  // every other team is on it.
-  const counterTeam = view.teams.find((team) => team.teamId === counter?.teamId);
-  const whyNoPartner =
-    counterTeam !== undefined
-      ? partnerCantTradeWords(counterTeam.teamName)
-      : partners.length === 0
-        ? noPartnerWords
-        : pickPartnerWords;
-  const ticks = useOfferTicks(start ?? { gives: [], gets: [] }, { mine, theirs: partner });
-  const [note, setNote] = useState("");
+  const ticks = useOfferTicks(kept ?? start ?? { gives: [], gets: [] }, { mine, theirs: partner });
+  const [note, setNote] = useState(kept?.note ?? "");
   const change = useChange();
+  const { gives, gets, givePick, getPick, ready: ticked } = ticks;
+  useEffect(() => keep({ partnerId, gives, gets, givePick, getPick, note }));
 
   const choosePartner = (teamId: Id<"teams">) => {
     setPartnerId(teamId);
@@ -171,12 +169,14 @@ function NewOffer({
         ? changes.offer(leagueId, partner.teamId, terms)
         : changes.counter(leagueId, counter.offerId, terms),
     );
-    if (sent) void navigate({ to: TRADES_PATH });
+    if (sent) {
+      drop();
+      void navigate({ to: TRADES_PATH });
+    }
   };
 
   const picked = (team: ScreenTeam | null, codes: readonly number[]) =>
     (team?.players ?? []).filter((player) => codes.includes(player.code));
-  const { gives, gets, ready: ticked } = ticks;
   const canSend =
     ticked && partner !== null && !shutTo(view.shut, ticks.terms.picks !== undefined) && !mine.onAutoTeam;
   return (
@@ -216,7 +216,7 @@ function NewOffer({
           }
         >
           {partner === null ? (
-            <PanelNote>{whyNoPartner}</PanelNote>
+            <PanelNote>{whyNoPartnerWords(view, counter)}</PanelNote>
           ) : (
             <>
               <SquadTable team={partner} figures={theirFigures} ticked={gets} tick={ticks.tickGets} />

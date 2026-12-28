@@ -1,0 +1,59 @@
+// A half-made offer on Trades' New offer tab is kept while the manager looks at another page
+// (#4178): its ticks, team and note come back as they were, till Clear or Send empties it.
+
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { TRADES_NEW_PATH } from "../../../src/frame/menu";
+import { menuWords } from "../../../src/shared/words";
+import {
+  clearWords,
+  noteLabel,
+  OFFERS_TITLE,
+  sendOfferWords,
+  squadTableLabel,
+  tickLabel,
+  YOUR_OFFER_TITLE,
+} from "../../../src/trades/words";
+import { manager, openApp } from "../../support/src/shell.harness";
+import { PALMER, SAKA } from "../../support/src/trades.harness";
+
+const tickOf = async (team: string, name: string) =>
+  within(await screen.findByRole("table", { name: squadTableLabel(team) })).getByRole<HTMLInputElement>(
+    "checkbox",
+    { name: tickLabel(name) },
+  );
+const noteBox = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: noteLabel });
+const leaveAndReturn = async () => {
+  await userEvent.click(await screen.findByRole("link", { name: menuWords.offers }));
+  await screen.findByRole("region", { name: OFFERS_TITLE });
+  await userEvent.click(screen.getByRole("link", { name: menuWords.newOffer }));
+};
+
+describe("a half-made offer", () => {
+  it("keeps its ticks, team and note while the manager looks at Offers, till Clear or Send empties it (S08.21, #4178)", async () => {
+    const app = openApp(TRADES_NEW_PATH, manager, { trades: {} });
+    await userEvent.click(await tickOf("Team 1", SAKA.name));
+    await userEvent.click(await tickOf("Team 2", PALMER.name));
+    await userEvent.type(noteBox(), "Fancy it?");
+
+    await leaveAndReturn();
+    expect((await tickOf("Team 1", SAKA.name)).checked).toBe(true);
+    expect((await tickOf("Team 2", PALMER.name)).checked).toBe(true);
+    expect(noteBox().value).toBe("Fancy it?");
+    expect(screen.getByRole("region", { name: YOUR_OFFER_TITLE }).textContent).toContain(PALMER.name);
+
+    await userEvent.click(screen.getByRole("button", { name: clearWords }));
+    await leaveAndReturn();
+    expect((await tickOf("Team 1", SAKA.name)).checked).toBe(false);
+    expect(noteBox().value).toBe("");
+
+    await userEvent.click(await tickOf("Team 1", SAKA.name));
+    await userEvent.type(noteBox(), "Go on");
+    await userEvent.click(screen.getByRole("button", { name: sendOfferWords }));
+    expect(app.trades.offer).toHaveBeenCalledTimes(1);
+    await userEvent.click(await screen.findByRole("link", { name: menuWords.newOffer }));
+    expect((await tickOf("Team 1", SAKA.name)).checked).toBe(false);
+    expect(noteBox().value).toBe("");
+  });
+});

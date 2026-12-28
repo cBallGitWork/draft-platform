@@ -5,12 +5,21 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { samePick } from "../../convex/draft/snakeOrder";
 import { sidesOf } from "./offerSides";
 import type { TradePick, TradesView } from "./seam";
+import { noPartnerWords, partnerCantTradeWords, pickPartnerWords } from "./words";
 
 /** The manager's own team: the read puts it first (convex/trades/tradeScreen.ts). */
 export const myTeamOf = (view: TradesView) => view.teams[0];
 
 /** The teams he can trade with: every other team, but the one on the auto team. */
 export const partnersOf = (view: TradesView) => view.teams.slice(1).filter((team) => !team.onAutoTeam);
+
+/** Why no squad of theirs shows: the counter's team, or the one chosen, went on the auto team, or
+ *  every other team is on it. */
+export function whyNoPartnerWords(view: TradesView, counter: { teamId: Id<"teams"> } | null) {
+  const counterTeam = view.teams.find((team) => team.teamId === counter?.teamId);
+  if (counterTeam !== undefined) return partnerCantTradeWords(counterTeam.teamName);
+  return partnersOf(view).length === 0 ? noPartnerWords : pickPartnerWords;
+}
 
 /** From a player card: the team to trade with, and their player asked for. */
 export type Asked = { team?: Id<"teams">; player?: number };

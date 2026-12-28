@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { TopBarProvider } from "../frame/topBar/heldTopBar";
 import type { TopBarState } from "../frame/topBar/topBarState";
 import { createShellRouter, type ShellContext } from "../routes/router";
+import { KeptOffersProvider } from "../trades/keptOffer";
 
 /** The app's screens for a session. When the session changes (signed in, or out), the routes'
  *  guards run again, so a signed-out visitor is sent to the sign-in page from wherever they were.
@@ -15,7 +16,9 @@ export function ShellApp({ history, topBar, ...context }: ShellContext & { topBa
   }, [router, session]);
   return (
     <TopBarProvider held={topBar}>
-      <RouterProvider router={router} context={context} />
+      <KeptOffersProvider>
+        <RouterProvider router={router} context={context} />
+      </KeptOffersProvider>
     </TopBarProvider>
   );
 }
