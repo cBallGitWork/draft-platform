@@ -14,8 +14,10 @@ import {
   blockWords,
   blockYesWords,
   groupWords,
+  OFFERS_TITLE,
   offersTableLabel,
   offerToYouTitle,
+  openCountWords,
   takeBackWords,
   toReviewWords,
   tradeBetweenTitle,
@@ -45,6 +47,12 @@ describe("the To review group", () => {
     expect(rows[1]).toContain(whenWords(ENDS));
     expect(rows[2]).toBe(groupWords.toYou);
     expect(await panel(tradeBetweenTitle("Team 3", "Team 4"))).toBeTruthy();
+  });
+
+  it("S08.2: counts its trades in the Offers bar's open figure with his own offers (#4180)", async () => {
+    const offers = ["offer-1", "offer-2", "offer-3"].map((offerId) => screenOffer({ offerId: offerId as never }));
+    openOffers({ view: { ...quietTrades, offers }, reviews: [tradeToReview()] });
+    expect((await panel(OFFERS_TITLE)).textContent).toContain(openCountWords(4));
   });
 
   it("gives way to one of his own offers when he picks it", async () => {
