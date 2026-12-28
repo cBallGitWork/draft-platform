@@ -11,7 +11,7 @@ import { gameModeOf } from "../../convex/rules/gameMode";
 import { DAY_MS, HOUR_MS } from "../../convex/shared/time";
 import { namedFixture } from "../../convex/table/roundRobin";
 import { formOf, teamsInGameweek } from "../../convex/table/standings";
-import { gameNumberAt, gameScore } from "../../convex/table/teamGames";
+import { gameNumberAt, gameScore, lastGameLive } from "../../convex/table/teamGames";
 import { FIRST_RULES } from "../../convex/rules/firstRules";
 import { previewLatestMail, previewMail } from "../mail/preview";
 import { previewSquad, previewStarterCodes } from "../myTeam/tactics/preview";
@@ -163,6 +163,7 @@ const home: LeagueHome = {
     lost,
     points,
     form: form.get(teamId)!,
+    formLive: lastGameLive(schedule, sides, teamId),
     mine: teamId === MINE,
   })),
   teams: previewTeamNames.length,

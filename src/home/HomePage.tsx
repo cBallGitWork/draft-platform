@@ -184,7 +184,7 @@ function TableCell({ column, row }: { column: Column; row: Row }) {
     case "form":
       return (
         <td className={className}>
-          <FormChips form={row.form} />
+          <FormChips form={row.form} live={row.formLive} />
         </td>
       );
     case "played":

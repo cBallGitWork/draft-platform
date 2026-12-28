@@ -5,13 +5,13 @@ import { formLabel, liveFormLabel, liveResultWords, resultWords } from "../share
 const CHIP = "inline-block min-w-chip-tight text-center font-bold no-underline";
 /** A result locked, solid in its own colour, green, grey or red (spec/12 S12.28); one still live, a
  *  1px muted outline until it locks (the approved table's live picture). Whole class strings, so
- *  Tailwind finds them. */
+ *  Tailwind finds them. On a team's header in one ink, the live outline and its letter take that ink. */
 const LOCKED: Record<Result, string> = {
   won: "bg-form-won text-ground",
   drawn: "bg-form-drawn text-ground",
   lost: "bg-form-lost text-ground",
 };
-const LIVE = "text-fact outline -outline-offset-1 outline-muted";
+const LIVE = "text-fact outline -outline-offset-1 outline-muted one-ink:text-inherit one-ink:outline-current";
 
 /** A team's form (plate.md, Marks: form): its last results, oldest first, each a square chip in its
  *  result's colour, the whole set named for screen readers; a dash before any result. `live` draws the

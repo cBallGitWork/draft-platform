@@ -20,6 +20,7 @@ export const homeRow = (position: number, teamName: string, rest: Partial<Row> =
   lost: 0,
   points: 0,
   form: [],
+  formLive: false,
   mine: false,
   ...rest,
 });

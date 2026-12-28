@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { LEAGUE_AVERAGE, type GameweekFixtures } from "../../../convex/table/roundRobin";
-import { gameNumberAt, gameScore, gamesOf } from "../../../convex/table/teamGames";
+import { gameNumberAt, gameScore, gamesOf, lastGameLive } from "../../../convex/table/teamGames";
 
 // A fixture's score from a gameweek's team scores (#436), as the table's fixtures and My team's
 // Fixtures tab both show it: pure.
@@ -69,5 +69,28 @@ describe("a team's game numbers in a gameweek", () => {
     expect(numbered("Bob")).toEqual(["1 Ann", `2 ${LEAGUE_AVERAGE}`]);
     expect(numbered("Cat")).toEqual(["1 Ann", "2 Dan"]);
     expect(numbered("Dan")).toEqual(["1 Cat", "2 bye"]);
+  });
+});
+
+// Whether a team's last result, the last of its form, may still move (#4179): Home's table outlines
+// it while it may, as the Table page does.
+describe("S12.28 a team's last result live", () => {
+  const schedule = [
+    { gameweek: 1, fixtures: [{ team: "Ann", opponent: "Bob" }, { team: "Cat", opponent: LEAGUE_AVERAGE }], byes: [] },
+    { gameweek: 2, fixtures: [{ team: "Ann", opponent: "Cat" }], byes: ["Bob"] },
+  ] satisfies GameweekFixtures<string>[];
+  const results = (live: readonly string[]) => new Map([[1, scored()], [2, scored(live)]]);
+
+  test("is live while its latest game's gameweek isn't final, and not once it is", () => {
+    expect(lastGameLive(schedule, results(["Cat"]), "Ann")).toBe(true);
+    expect(lastGameLive(schedule, results([]), "Ann")).toBe(false);
+  });
+
+  test("skips a bye: the last result is the game before it, final", () => {
+    expect(lastGameLive(schedule, results(["Bob"]), "Bob")).toBe(false);
+  });
+
+  test("is not live before any game is scored", () => {
+    expect(lastGameLive(schedule, new Map(), "Ann")).toBe(false);
   });
 });
