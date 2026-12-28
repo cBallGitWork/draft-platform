@@ -51,7 +51,7 @@ it("S08.29: never shows a man the rival offers the manager in another trade unde
 it("S12.5: keeps one squad on My team's Squad tab, Tactics and Squads, holding every man Signings has him take on and none he let go (#4242)", () => {
   const signings = previewMyTeam.useTeamTransactions(leagueId)!.transactions;
   const taken = signings.flatMap((move) => (move.kind === "traded" ? move.in.players : move.kind === "movedOut" || move.kind === "dropped" ? [] : [move])).map(({ playerCode }) => playerCode);
-  const letGo =signings.flatMap((move) => (move.kind === "traded" ? move.out.players : move.kind === "movedOut" || move.kind === "dropped" ? [move] : "dropped" in move && move.dropped !== null ? [move.dropped] : [])).map(({ playerCode }) => playerCode);
+  const letGo = signings.flatMap((move) => (move.kind === "traded" ? move.out.players : move.kind === "movedOut" || move.kind === "dropped" ? [move] : "dropped" in move && move.dropped !== null ? [move.dropped] : [])).map(({ playerCode }) => playerCode);
   const squadTab = previewMyTeam.useTeamSquad(leagueId)!.players.map(({ code }) => code).toSorted();
   const tactics = renderHook(() => previewTactics.useTactics(leagueId, now)!).result.current;
   if (!("squad" in tactics)) throw new Error("the preview's season is over");
