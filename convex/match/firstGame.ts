@@ -1,11 +1,11 @@
 import type { MutationCtx } from "../_generated/server";
+import { dropHandSet } from "../admin/matchStatEdits";
 import { dropCommentary } from "../football/matches/matchCommentary";
 import { resetScore } from "../football/matches/matchScores";
 import { heldTeamStatsOf } from "../football/matches/matchTeamStats";
 import { dropThresholdSteps } from "../matchup/thresholdSteps";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { dropDubiousGoals, dropWaiting } from "../stats/dubiousGoalRows";
-import { handSetOf } from "../stats/handSetStats";
 import { statusOf } from "../stats/matchRecordReads";
 
 // An abandoned match's first game, as the match's own rows hold it (match/abandonedMatches.ts): a
@@ -37,5 +37,5 @@ export async function dropFirstGame(ctx: MutationCtx, fixtureCode: number): Prom
   await dropCommentary(ctx, fixtureCode);
   const teamStats = await heldTeamStatsOf(ctx, fixtureCode);
   if (teamStats !== null) await ctx.db.delete("matchTeamStats", teamStats._id);
-  for (const figure of await handSetOf(ctx, fixtureCode)) await ctx.db.delete("matchStatEdits", figure._id);
+  await dropHandSet(ctx, fixtureCode);
 }

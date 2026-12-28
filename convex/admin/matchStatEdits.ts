@@ -11,7 +11,7 @@ import { rescoreLiveHolding } from "../shared/liveRescore";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { reopenGoal } from "../stats/dubiousGoals";
 import { goalsWithMoves, WINNING_GOAL, winnerOf } from "../football/feed/sportmonksWinningGoal";
-import { goalMovesOf, handSetFigureOf, movedGoalsOf, sportmonksAgrees, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
+import { goalMovesOf, handSetFigureOf, handSetOf, movedGoalsOf, sportmonksAgrees, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
 import { asRecord, GOALS, OWN_GOALS } from "../stats/matchRecords";
 import { isLocked, matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { writeRecords, writeRows } from "../stats/matchRecordWrites";
@@ -62,6 +62,12 @@ export const clearStat = mutation({
     return null;
   },
 });
+
+/** Deletes every figure the admin set by hand in the match: it is to be replayed, and none of his
+ *  figures from its first game is laid over the replay's reads (match/firstGame.ts, spec/05 S05.7). */
+export async function dropHandSet(ctx: MutationCtx, fixtureCode: number): Promise<void> {
+  for (const figure of await handSetOf(ctx, fixtureCode)) await ctx.db.delete("matchStatEdits", figure._id);
+}
 
 const goalArgs = { fixtureCode: v.number(), eventId: v.number() };
 
