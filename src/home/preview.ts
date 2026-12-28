@@ -203,11 +203,17 @@ const newsMove = (at: number, kind: PlayerNewsMove["kind"], team: string, joined
   const player = (name: string | null) => (name === null ? null : moved(name));
   return { at, gameweek: gameweekAt(at), filed: at, kind, teamId: previewIdOf(team), teamName: team, joined: player(joined), left: player(left), toWaivers: null, fromTeamId: null, fromTeamName: null, ...rest };
 };
-/** His own team's moves, Signings' (../myTeam/preview.ts), so the two tell one story (#4242); its
- *  trades are left to Signings. */
+/** His own team's moves, Signings' (../myTeam/preview.ts), so the two tell one story (#4242); a
+ *  trade of picks alone is older than News' pages. */
 const signingsNews = previewTransactions.flatMap((move): NewsMove[] => {
   const dropped = "dropped" in move ? (move.dropped?.playerName ?? null) : null;
+  const side = (players: readonly { playerName: string }[]) => ({ players: players.map(({ playerName }) => moved(playerName)), picks: [] });
   switch (move.kind) {
+    case "traded": {
+      const [at, other] = [move.at, move.otherTeamName!];
+      const trade = { at, gameweek: gameweekAt(at), filed: at, kind: "tradeMade" as const, gives: side(move.out.players), gets: side(move.in.players), teamName: MINE, otherTeamName: other };
+      return move.out.players.length === 0 ? [] : [{ ...trade, teamId: previewIdOf(MINE), otherTeamId: previewIdOf(other) }];
+    }
     case "claimed":
       return [newsMove(move.at, "playerClaimed", MINE, move.playerName, dropped, { toWaivers: true })];
     case "pickedUp":

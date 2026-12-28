@@ -23,14 +23,14 @@ const SHORT_SQUAD = SIZE.minimum - 1;
 
 /** The men who fill the other teams, each "name club", by position. */
 const FILL_MEN: Partial<Record<Position, string>> = {
-  GK: "Pickford EVE,Henderson CRY,Leno FUL,Donnarumma MCI,Steele BHA,Kelleher BRE,Petrovic BOU,Sels NFO,Areola WHU,Johnstone WOL,Lammens MUN,Perri LEE,Palmer IPS,Rushworth COV",
-  CB: "Gabriel ARS,Guéhi CRY,Tarkowski EVE,Murillo NFO,Romero TOT,Senesi BOU,Collins BRE,Burn NEW,De Ligt MUN,Konsa AVL,Dias MCI,Lacroix CRY,Milenkovic NFO,Van Hecke BHA,Chalobah CHE,Schär NEW,Toti WOL,Rodon LEE,Bassey FUL,O'Shea IPS,Thomas COV",
-  FB: "Gvardiol MCI,Aina NFO,Robinson FUL,Digne AVL,Truffert BOU,Dalot MUN,Udogie TOT,Hall NEW,Calafiori ARS,Muñoz CRY,Mykolenko EVE,Lewis-Potter BRE,Davis IPS,Bogle LEE",
+  GK: "Ramsdale NEW,Turner NFO,Leno FUL,Donnarumma MCI,Steele BHA,Kelleher BRE,Petrovic BOU,Sels NFO,Areola WHU,Johnstone WOL,Lammens MUN,Perri LEE,Palmer IPS,Rushworth COV",
+  CB: "Mings AVL,Guéhi CRY,Tarkowski EVE,Aké MCI,Romero TOT,Senesi BOU,Collins BRE,Burn NEW,De Ligt MUN,Konsa AVL,Dias MCI,Lacroix CRY,Milenkovic NFO,Van Hecke BHA,Chalobah CHE,Schär NEW,Toti WOL,Rodon LEE,Bassey FUL,O'Shea IPS,Thomas COV",
+  FB: "Lewis MCI,Aina NFO,Robinson FUL,Digne AVL,Truffert BOU,Dalot MUN,Udogie TOT,Hall NEW,Calafiori ARS,Mitchell CRY,Mykolenko EVE,Lewis-Potter BRE,Davis IPS,Bogle LEE",
   CDM: "Caicedo CHE,Garner EVE,Anderson NFO,João Gomes WOL,Wharton CRY,Berge FUL,Ampadu LEE",
   CM: "Gravenberch LIV,Tielemans AVL,McGinn AVL,Mainoo MUN,Scott BOU,Janelt BRE,Baleba BHA,Joelinton NEW,Bentancur TOT,Dewsbury-Hall EVE,Souček WHU,Stach LEE,Morsy IPS,Sheaf COV",
-  CAM: "Gibbs-White NFO,Rogers AVL,Smith Rowe FUL,Maddison TOT,Paquetá WHU,Cherki MCI,Damsgaard BRE",
+  CAM: "Gibbs-White NFO,Elliott AVL,Smith Rowe FUL,Maddison TOT,Paquetá WHU,Cherki MCI,Damsgaard BRE",
   W: "Semenyo BOU,Kudus TOT,Ndiaye EVE,Iwobi FUL,Neto CHE,Madueke ARS,Barnes NEW,Minteh BHA,Schade BRE,Hudson-Odoi NFO,Summerville WHU,Gnonto LEE,Clarke IPS,Sakamoto COV",
-  ST: "Isak LIV,Wood NFO,João Pedro CHE,Evanilson BOU,Beto EVE,Wissa NEW,Solanke TOT,Raúl Jiménez FUL,Strand Larsen WOL,Šeško MUN,Füllkrug WHU,Calvert-Lewin LEE,Hirst IPS,Wright COV",
+  ST: "Isak LIV,Wood NFO,João Pedro CHE,Evanilson BOU,Beto EVE,Wissa NEW,Solanke TOT,Raúl Jiménez FUL,Strand Larsen WOL,Šeško MUN,Füllkrug WHU,Piroe LEE,Hirst IPS,Wright COV",
 };
 const FIRST_FILL_CODE = 200;
 

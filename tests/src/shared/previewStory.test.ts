@@ -65,6 +65,8 @@ it("S12.5: keeps one squad on My team's Squad tab, Tactics and Squads, holding e
   // No other team on Squads holds one of his men.
   const others = previewSquads.useSquads(leagueId)!.filter(({ teamName }) => teamName !== MINE);
   for (const { players } of others) for (const { code } of players) expect(squadTab).not.toContain(code);
+  // And none with a manager is left short for it.
+  for (const { teamName, managerName, warnings } of others) if (managerName !== null) expect(warnings, teamName).toEqual([]);
 });
 
 it("S12.5: names each man Signings moves as Scouting and News do, one Martínez, and News tells his team's moves as Signings does (#4242)", () => {
@@ -76,8 +78,15 @@ it("S12.5: names each man Signings moves as Scouting and News do, one Martínez,
 
   const news = previewHome.useLeagueNews(leagueId, { before: null, teamId: previewIdOf(MINE), kind: null })!.moves;
   for (const move of signings.transactions) {
-    if (move.kind === "traded") continue;
     const told = news.find((each) => each.at === move.at);
+    if (move.kind === "traded") {
+      // A trade of picks alone is older than News' pages.
+      if (move.out.players.length === 0) continue;
+      if (told?.kind !== "tradeMade") throw new Error("News leaves out a trade Signings lists");
+      expect(told.gives.players.map(({ playerCode }) => playerCode)).toEqual(move.out.players.map(({ playerCode }) => playerCode));
+      expect(told.gets.players.map(({ playerCode }) => playerCode)).toEqual(move.in.players.map(({ playerCode }) => playerCode));
+      continue;
+    }
     expect(told, `${move.kind} ${move.playerName}`).toBeDefined();
     if (told?.kind === "tradeMade") throw new Error("a signing is told as a trade");
     expect([told?.joined?.playerCode, told?.left?.playerCode]).toContain(move.playerCode);
