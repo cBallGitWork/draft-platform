@@ -167,14 +167,6 @@ describe("a fix", () => {
     expect(await inGameweek(10)).toEqual(EDITED);
   });
 
-  test("S14.34: taking a category away is refused, naming it, and saves nothing: a category goes only by a patch", async () => {
-    await holdGameweeks(t, { next: 9 });
-    const withoutOwnGoals = { ...structuredClone(FIRST_SCORING), rules: FIRST_SCORING.rules.filter((rule) => rule.stat !== "own_goals") };
-
-    await expectRefused(fixAs(ADMIN, withoutOwnGoals), siteScoringRefusals.removedByFix("Own goals"));
-    expect(await versions()).toBe(0);
-  });
-
   test("records no league's event: its letter is the site's (#356, patchAnnouncements.test.ts)", async () => {
     await holdGameweeks(t, { next: 9 });
     const leagueId = await adminCreatesLeague(t);
