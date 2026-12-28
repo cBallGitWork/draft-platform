@@ -53,20 +53,31 @@ export const takeControlBack = mutation({
     const { league, team } = await managerOf(ctx, leagueId);
     const draft = await draftOf(ctx, leagueId);
     if (draft === null || !isOnAutoPick(draft.timeouts, team._id)) refuse(pickRefusals.notOnAutoPick);
-    const after = { ...draft, timeouts: afterTakeBack(draft.timeouts, team._id) };
-    await ctx.db.patch("drafts", draft._id, { timeouts: after.timeouts });
-    if (await upNextUntold(ctx, draft, team)) await tellUpNext(ctx, league, await clockedOf(ctx, after, liveClockOf(after)));
+    await takeBackFromAutoPick(ctx, league, draft, team);
     return null;
   },
 });
 
-/** Whether `team`'s pick is on `draft`'s clock with its manager not told he is up next: the draft
- *  was to pick for it as the clock starts, so `tellUpNext` skipped him. One told already, before he
- *  went on auto-pick, isn't told again (#4209). A clock that tells him only as it starts
- *  (pickWindow.ts `clockStarts`) hasn't told him yet, and will. */
+/** `team` comes off auto-pick in `draft` with its timeout count at 0: its manager takes control back,
+ *  or a new manager takes it over (leagues/teams.ts `putOnTeam`; spec/04, Auto-pick). `team` is the
+ *  row as it was, without the new manager on a team taken over. Its manager is then told he is up
+ *  next if its pick is on the clock and nobody was: the draft was to pick for it at once, or it had
+ *  no manager (#4126, #4210). While paused he is told with no deadline (`tellUpNext`). */
+export async function takeBackFromAutoPick(ctx: MutationCtx, league: Doc<"leagues">, draft: Doc<"drafts">, team: Doc<"teams">): Promise<void> {
+  const after = { ...draft, timeouts: afterTakeBack(draft.timeouts, team._id) };
+  await ctx.db.patch("drafts", draft._id, { timeouts: after.timeouts });
+  if (await upNextUntold(ctx, draft, team)) await tellUpNext(ctx, league, await clockedOf(ctx, after, liveClockOf(after)));
+}
+
+/** Whether `team`'s pick is on `draft`'s clock with no manager told he is up next: the draft was to
+ *  pick for it as the clock starts, or it had no manager, so `tellUpNext` skipped it. Its manager
+ *  told already, before he went on auto-pick, isn't told again (#4209); a clock marked `told` for
+ *  the manager who left a team now taken over still tells the new one (#4210). A clock that tells
+ *  him only as it starts (pickWindow.ts `clockStarts`) hasn't told him yet, and will. */
 async function upNextUntold(ctx: MutationCtx, draft: Doc<"drafts">, team: Doc<"teams">): Promise<boolean> {
   const clock = draft.clock;
-  if (clock === undefined || clock.closing === true || clock.told === true || clock.upNext !== undefined || !picksAtClockStart(draft, clock, team)) return false;
+  if (clock === undefined || clock.closing === true || clock.upNext !== undefined) return false;
+  if (team.managerEmail !== undefined && (clock.told === true || !picksAtClockStart(draft, clock, team))) return false;
   const turn = await turnNow(ctx, draft);
   return turn?.pick === clock.pick && turn.team === team._id;
 }
