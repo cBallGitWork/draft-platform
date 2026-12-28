@@ -12,6 +12,13 @@ import type { SportmonksEvent, SportmonksMan } from "./sportmonksMatch";
 /** The goal events: a goal, an own goal and a scored penalty. */
 export const GOAL_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.goal, SM_EVENT_TYPE.ownGoal, SM_EVENT_TYPE.penaltyGoal]);
 
+/** Whether Sportmonks sent the event as an own goal. */
+export const isOwnGoal = (event: Pick<SportmonksEvent, "typeId">): boolean => event.typeId === SM_EVENT_TYPE.ownGoal;
+
+/** A goal event as Sportmonks sent it: its event, its scorer and whether it was an own goal, the shape
+ *  sportmonksWinningGoal.ts's `answeredScorer` lays the admin's answer over. */
+export const sentGoal = (event: Pick<SportmonksEvent, "id" | "playerId" | "typeId">) => ({ eventId: event.id, playerId: event.playerId, ownGoal: isOwnGoal(event) });
+
 /** The sendings-off: a straight red and a second yellow. */
 export const SENT_OFF_TYPES: ReadonlySet<number> = new Set([SM_EVENT_TYPE.redCard, SM_EVENT_TYPE.secondYellow]);
 

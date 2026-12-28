@@ -2,9 +2,8 @@ import { v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
 import { STAT_CATALOGUE } from "../scoring/statCatalogueList";
-import { GOAL_TYPES } from "../football/feed/sportmonksEventStats";
+import { GOAL_TYPES, isOwnGoal } from "../football/feed/sportmonksEventStats";
 import { menToPick } from "../football/feed/sportmonksDubiousGoals";
-import { SM_EVENT_TYPE } from "../football/feed/sportmonksIds";
 import { fixtureByCode } from "../football/matches/fixtures";
 import { inPremierLeague } from "../shared/competitions";
 import { adminOf, refuse } from "../shared/leagueAccess";
@@ -194,7 +193,7 @@ async function editableGoal(ctx: MutationCtx, fixtureCode: number, eventId: numb
   await refuseUneditable(ctx, fixtureCode);
   const match = await readMatchOf(ctx, fixtureCode);
   const goal = match?.events.find(({ id }) => id === eventId);
-  if (match === null || goal === undefined || !GOAL_TYPES.has(goal.typeId) || goal.typeId === SM_EVENT_TYPE.ownGoal || goal.playerId === null) {
+  if (match === null || goal === undefined || !GOAL_TYPES.has(goal.typeId) || isOwnGoal(goal) || goal.playerId === null) {
     return refuse(matchStatEditRefusals.notAGoal);
   }
   const moved = (await goalMovesOf(ctx, fixtureCode)).find((each) => each.eventId === eventId) ?? null;

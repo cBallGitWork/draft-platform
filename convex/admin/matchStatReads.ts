@@ -6,8 +6,7 @@ import { scoringSides } from "../football/feed/sportmonksAssistReader";
 import { menToPick } from "../football/feed/sportmonksDubiousGoals";
 import { answeredScorer, goalsWithMoves, winnerOf, winningGoalOf } from "../football/feed/sportmonksWinningGoal";
 import { eventMinute } from "../football/feed/sportmonksCommentary";
-import { GOAL_TYPES } from "../football/feed/sportmonksEventStats";
-import { SM_EVENT_TYPE } from "../football/feed/sportmonksIds";
+import { GOAL_TYPES, sentGoal } from "../football/feed/sportmonksEventStats";
 import { fixtureByCode } from "../football/matches/fixtures";
 import { positionsNow, type PositionsNow } from "../positions/playerPositions";
 import { EVERY_LEAGUE } from "../positions/positionSettings";
@@ -229,10 +228,10 @@ async function goalsOf(ctx: QueryCtx, fixtureCode: number, fullTime: boolean, po
   const pickOf = async ({ playerId }: { playerId: number }) => ({ playerCode: playerId, name: await playerNameOf(ctx, playerId), position: (await positionsOf(playerId))[0] ?? null });
   const goals = [];
   for (const event of match.events.filter(({ typeId }) => GOAL_TYPES.has(typeId))) {
-    const sentOwnGoal = event.typeId === SM_EVENT_TYPE.ownGoal;
-    const laid = answeredScorer({ eventId: event.id, playerId: event.playerId, ownGoal: sentOwnGoal }, answers);
+    const sent = sentGoal(event);
+    const laid = answeredScorer(sent, answers);
     let answer = null;
-    if (!sentOwnGoal && event.playerId !== null) {
+    if (!sent.ownGoal&& event.playerId !== null) {
       // Sportmonks' scorer among the men he can give it to, in the team sheet's order, so he can be picked back.
       const onBy = new Set(menToPick(match, event, null).map(({ man }) => man.playerId));
       const men = match.men.filter(({ playerId }) => onBy.has(playerId) || playerId === event.playerId);
