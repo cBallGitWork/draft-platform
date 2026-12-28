@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { getFunctionName } from "convex/server";
-import { internal } from "../../../convex/_generated/api";
+import { api, internal } from "../../../convex/_generated/api";
+import { adminByline } from "../../../convex/mail/letterWords";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { deletes, leagueWithPeople, moreEventsThanOneRun, undoes } from "../../support/convex/leagueDeletion.harness";
 import { UNEMAILED_KEPT_MS, notEmailedLog, waitingLog } from "../../../convex/leagues/deletionNotices";
 import { PRUNE_ORDER } from "../../../convex/admin/runLogs";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
-import { ADMIN, COMMISSIONER, CO_COMMISSIONER, LEAGUE_NAME, type TestConvex, ANN, BOB } from "../../support/convex/leagues.harness";
+import { ADMIN, COMMISSIONER, CO_COMMISSIONER, LEAGUE_NAME, type TestConvex, ANN, BOB, actingAs } from "../../support/convex/leagues.harness";
 import { OTHER_MAIL_PER_DAY, startOfNextDay } from "../../../convex/outbound/emailLimit";
 import { finishWhatIsDueNow } from "../../support/convex/joining.harness";
 import { fakeResend, sentToday, setSentToday, signInDeployment, type SentEmail } from "../../support/convex/signIn.harness";
@@ -67,13 +68,23 @@ describe("once it is gone for good, it emails", () => {
 
     expect(sent.map((email) => email.to)).toEqual([CO_COMMISSIONER, ANN, BOB]);
     expect(sent[0].subject).toBe(`${LEAGUE_NAME} has been deleted`);
-    expect(sent[0].text).toContain(`${COMMISSIONER} deleted ${LEAGUE_NAME}. It is gone for good`);
+    expect(sent[0].text).toContain(`deleted ${LEAGUE_NAME}. It is gone for good`);
   });
 
-  test("the commissioner too, when the admin deleted it", async () => {
+  test("S16.11: naming a commissioner who deleted it by display name, never by email", async () => {
+    await (await actingAs(t, COMMISSIONER)).mutation(api.signIn.displayName.change, { name: "Gaffer" });
+    await deletes(t, COMMISSIONER, leagueId);
+    await goneForGood();
+    expect(sent[0].text).toContain(`Gaffer deleted ${LEAGUE_NAME}.`);
+    expect(sent.some((email) => email.text.includes("@"))).toBe(false);
+  });
+
+  test("S16.11: the commissioner too, when the admin deleted it, naming the admin as the admin", async () => {
     await deletes(t, ADMIN, leagueId);
     await goneForGood();
     expect(sent.map((email) => email.to)).toEqual([COMMISSIONER, CO_COMMISSIONER, ANN, BOB]);
+    expect(sent[0].text).toContain(`${adminByline} deleted ${LEAGUE_NAME}.`);
+    expect(sent.some((email) => email.text.includes("@"))).toBe(false);
   });
 
   test("the same people once each, when the league takes more than one run to delete", async () => {

@@ -9,6 +9,7 @@ import { waitForTomorrow } from "../outbound/emailLimit";
 import { inviteEmail } from "./joiningEmails";
 import { getLeague, namedEmail, refuse, refusals, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
+import { bylineNow } from "../mail/namesNow";
 import { askForLink } from "../signIn/signInLinks";
 import { signInReply } from "../signIn/signInReplies";
 import { leagueOpens } from "../leagues/leagueOpens";
@@ -173,7 +174,9 @@ export const emailWords = internalQuery({
     if (!invite) throw new Error(`Invite ${inviteId} doesn't exist, so its email can't say what it's for`);
     const league = await ctx.db.get("leagues", invite.leagueId);
     if (!league) throw new Error(`Invite ${inviteId} is to league ${invite.leagueId}, which doesn't exist`);
-    return inviteEmail(url, { leagueName: league.name, invitedBy: invite.invitedBy, teamName: await teamNameOf(ctx, invite) }, sentAt);
+    // Named as Mail names them, never by email: the person invited isn't in the league (S16.11).
+    const invitedBy = await bylineNow(ctx, invite.invitedBy);
+    return inviteEmail(url, { leagueName: league.name, invitedBy, teamName: await teamNameOf(ctx, invite) }, sentAt);
   },
 });
 
