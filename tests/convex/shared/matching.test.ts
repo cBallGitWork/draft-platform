@@ -36,6 +36,32 @@ describe("matched", () => {
     );
   });
 
+  test("S05.89 fewest moves takes the shortest chain, where open first takes a longer one", () => {
+    // dan wants a (ann's) or b (bob's). Freeing a moves ann and cat; freeing b moves bob alone.
+    const seats = seatsOf({ ann: ["a", "c"], bob: ["b", "e"], cat: ["c", "d"], dan: ["a", "b"] });
+    const lefts = ["ann", "bob", "cat", "dan"];
+    expect(matched(lefts, seats, bySeat, "fewestMoves")).toEqual(
+      new Map([
+        ["ann", "a"],
+        ["bob", "e"],
+        ["cat", "c"],
+        ["dan", "b"],
+      ]),
+    );
+    expect(matched(lefts, seats, bySeat, "openFirst")).toEqual(
+      new Map([
+        ["ann", "c"],
+        ["bob", "b"],
+        ["cat", "d"],
+        ["dan", "a"],
+      ]),
+    );
+  });
+
+  test("S05.89 fewest moves leaves out one with no chain, never one placed earlier", () => {
+    expect([...matched(["ann", "bob"], seatsOf({ ann: ["a"], bob: ["a"] }), bySeat, "fewestMoves")]).toEqual([["ann", "a"]]);
+  });
+
   test("nothing given matches nothing", () => {
     expect(matched([], seatsOf({}), bySeat).size).toBe(0);
   });
