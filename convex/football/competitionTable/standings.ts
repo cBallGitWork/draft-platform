@@ -81,7 +81,7 @@ async function liveGameweekOf(ctx: QueryCtx, scored: readonly ScoredFixture[]): 
 
 /** What a table shows live: the gameweek that is live, and whether one of its competition's
  *  matches is being played, without which a provisional mark is stale (#4142). */
-export type TableLive = { gameweek: number | null; playing: boolean };
+type TableLive = { gameweek: number | null; playing: boolean };
 
 /** No live gameweek and no match on: for a read of the table's places alone (clubPage.ts). */
 export const NOT_LIVE: TableLive = { gameweek: null, playing: false };
