@@ -10,6 +10,7 @@ import { squadAt, squadCodes, squadMovesSince, type MovesSinceOf, type SquadMove
 import { lostPlayerName, playerNameOf } from "../football/clubs/players";
 import { placementShape } from "../schema";
 import { lineupProblems, namedCodes, reconciled, stillKept, withUnmovedSetAside, type PlayerPositions } from "./lineup";
+import { withGapsNobodyFills } from "./emptySlots";
 import { firstLineup, keptOnBenchOf, withDroppedRoles } from "./firstLineup";
 import { lineupPlayersIn } from "./lineupPlayers";
 import { gameModeOf } from "../rules/gameMode";
@@ -164,7 +165,10 @@ async function checkedPositions(
   nameOf: NameOf,
 ): Promise<{ kept: number[]; positions: PlayerPositions }> {
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, namedCodes(lineup));
-  const { problems, kept } = withUnmovedSetAside(lineupProblems(lineup, positions, { ...rules, mode }), lineup.starters, existing, fromGameweek);
+  const inMode = { ...rules, mode };
+  // A slot nobody on the bench can fill stays empty and saves (spec/05 `S05.49`; #4114).
+  const asSent = withGapsNobodyFills(lineupProblems(lineup, positions, inMode), lineup, positions, inMode);
+  const { problems, kept } = withUnmovedSetAside(asSent, lineup.starters, existing, fromGameweek);
   if (problems.length > 0) refuse(problems.map((problem) => problemWords(problem, nameOf)).join(" "));
   return { kept, positions };
 }
