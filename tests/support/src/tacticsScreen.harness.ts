@@ -10,7 +10,6 @@ import { MY_TEAM_PATH } from "../../../src/frame/menu";
 import type { OpenTactics } from "../../../src/myTeam/tactics/seam";
 import { allFormationsWords, BENCH_TITLE, moreAboutRolesWords, onPitchWords, pitchLabel, roleMenuLabel, selectionTableLabel, swapLabel, undoWords, whoseRoleWords } from "../../../src/myTeam/tactics/words";
 import { applyWords, backGroupPattern } from "../../../src/myTeam/tactics/formationWindow/words";
-import { playAsWords } from "../../../src/myTeam/tactics/roleCard/words";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { problemWords } from "../../../convex/lineup/lineupWords";
 import { ARSENAL } from "../convex/footballRows.harness";
@@ -168,11 +167,10 @@ export const rolesOnCard = (name: string) =>
     .getAllByRole("button")
     .filter((button) => button.hasAttribute("aria-pressed"))
     .map((button) => button.textContent);
-/** His role card opened by his Role ▾, `role` (its name) previewed, and played. */
+/** `role` (its name) picked for him in the menu his Role ▾ drops. */
 export async function pickRole(name: string, role: string) {
-  await openRoleCard(name);
-  await userEvent.click(within(roleCard(name)).getByRole("button", { name: role, pressed: false }));
-  await userEvent.click(within(roleCard(name)).getByRole("button", { name: playAsWords(role) }));
+  await userEvent.click(roleButton(name));
+  await userEvent.click(within(roleMenu(name)!).getByRole("button", { name: new RegExp(`^${role}\\b`), pressed: false }));
 }
 /** The server's refusal of a lineup starting five, in its own words: what a save answers in a
  *  refused-save test. */

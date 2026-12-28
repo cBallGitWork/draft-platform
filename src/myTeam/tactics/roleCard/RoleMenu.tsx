@@ -5,7 +5,7 @@ import { POINTER_DOWN, RESIZE } from "../../../shared/browserEvents";
 import { NextGlyph } from "../../../ui/MoreLink";
 import { StarRating } from "../../../ui/StarRating";
 import type { SquadMember, Starter } from "../lineupEdits";
-import { moreAboutRolesWords, roleMenuLabel } from "../words";
+import { moreAboutRolesWords, ROLE_FIT_SUBJECT, roleMenuLabel } from "../words";
 
 /** The space between the role pressed and its menu, in pixels. */
 const MENU_GAP = 4;
@@ -81,9 +81,9 @@ export function RoleMenu({
         {rolesFor(starter, formation, player.positions).map(({ key, name }) => (
           <li key={key} aria-current={key === playing || undefined} className="aria-current:bg-row-picked aria-current:shadow-current-edge">
             <button type="button" aria-pressed={key === playing} onClick={() => (key === playing ? onClose() : onRole(key))} className={ROW}>
-              {name}
+              {name}{" "}
               <span className="ml-auto">
-                <StarRating stars={starsIn(starter, key, player.stars)} subject={name} />
+                <StarRating stars={starsIn(starter, key, player.stars)} subject={ROLE_FIT_SUBJECT} />
               </span>
             </button>
           </li>
