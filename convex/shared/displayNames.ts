@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { caretakerName, startingName } from "../mail/letterWords";
+import { adminByline, caretakerName, startingName } from "../mail/letterWords";
+import { isAdmin } from "./leagueAccess";
 import { ERASED_EMAIL } from "./siteMark";
 
 // Reading each person's one display name (spec/25 S25.2), which ../signIn/displayName.ts keeps,
@@ -18,6 +19,12 @@ export const displayNameRowOf = (ctx: QueryCtx, email: string) =>
 export async function nameOf(ctx: QueryCtx, email: string): Promise<string> {
   if (email === ERASED_EMAIL) return caretakerName;
   return (await displayNameRowOf(ctx, email))?.name ?? startingName(email);
+}
+
+/** How a screen or an email names whoever did something, as they are called now: the admin by
+ *  `adminByline`, anyone else by their display name (S16.11, S25.13). */
+export async function bylineNow(ctx: QueryCtx, email: string): Promise<string> {
+  return isAdmin(email) ? adminByline : nameOf(ctx, email);
 }
 
 /** The display name shown under `team`'s name wherever a team appears (S25.12): its manager's,
