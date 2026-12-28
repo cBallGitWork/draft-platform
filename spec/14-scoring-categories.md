@@ -259,7 +259,7 @@ change is good".
   points limit or minutes rule that cut it; the breakdown names the version of the set the match
   was scored under (Craig, 31 Oct 2026). A player who lands exactly on a points limit gets a note
   saying he reached it, though it cost him nothing (Craig, 1 Nov 2026: "yes"; #863). The site writes it from the scoring rows, not AI. The player card's lines
-  are his base points; the matchup's carry his role's line too (`spec/10`).
+  are his base points; the matchup's carry his role's line too (`spec/10`). `S14.45`
 - Bench players' points show greyed on the matchup, and count only if the player is subbed on
   (`spec/05`). The player card shows every match at his base points, the bench's included
   (`spec/12`; Craig, 31 Oct 2026).
