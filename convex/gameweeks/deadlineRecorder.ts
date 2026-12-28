@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalMutation, type MutationCtx } from "../_generated/server";
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { emailIfFailed } from "../admin/feedFailureEmails";
 import { leagueLabel, logFailure } from "../shared/errors";
 import { everyLeague } from "../shared/cappedRead";
@@ -160,6 +160,18 @@ export const recordDueDeadlines = internalMutation({
     return null;
   },
 });
+
+/** Brings the deadline alarm forward to the league's next deadline when that comes before the
+ *  alarm pending: a commissioner's change of deadline moves it with no kickoff moving (#4143). The
+ *  alarm, firing, records every league and sets the next, so one set early does no harm. */
+export async function deadlineAlarmBy(ctx: MutationCtx, leagueId: Id<"leagues">, now = Date.now()): Promise<void> {
+  const next = nextDeadline(await leagueDeadlinesIn(ctx, leagueId, await scheduledMatches(ctx)), now);
+  if (next === null) return;
+  const row = await ctx.db.query("deadlineAlarms").first();
+  const job = row === null ? null : await ctx.db.system.get("_scheduled_functions", row.scheduledId);
+  if (row !== null && job?.state.kind === "pending" && row.at <= next.at) return;
+  await setDeadlineAlarm(ctx, next.at);
+}
 
 /** Leaves exactly one alarm pending, at `at`, or none when no deadline is to come. Every sync and
  *  every alarm records, so without this each would start a chain of its own. The pending alarm's
