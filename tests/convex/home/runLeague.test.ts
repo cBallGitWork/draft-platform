@@ -4,12 +4,13 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { draftStarted } from "../../support/convex/draft.harness";
 import { askToJoin, makeLink } from "../../support/convex/joining.harness";
-import { ADMIN, actingAs, ANN, BOB, CO_COMMISSIONER, COMMISSIONER, freshLeague, managerGoes, OUTSIDER, teamName, type TestConvex } from "../../support/convex/leagues.harness";
+import { ADMIN, actingAs, ANN, BOB, CO_COMMISSIONER, COMMISSIONER, freshLeague, managerGoes, MANAGERS, noCommissionerLeague, OUTSIDER, teamName, type TestConvex } from "../../support/convex/leagues.harness";
 import { NEXT } from "../../support/convex/leagueRules.harness";
 import { expectRefused } from "../../support/convex/test.harness";
 import { tradeLeague } from "../../support/convex/trades.harness";
 
-// League home's Run the league (spec/12 S12.17): what needs whoever runs the league, for them alone.
+// League home's Run the league (spec/12 S12.17): what needs whoever runs the league, for them alone; in
+// a league with no commissioner, for every manager in it (spec/01 S01.2).
 
 type League = { t: TestConvex; leagueId: Id<"leagues"> };
 const jobsOf = async ({ t, leagueId }: League, email = COMMISSIONER, gameweek: number | null = NEXT) =>
@@ -25,6 +26,12 @@ describe("who may read it", () => {
   test("a manager who doesn't run it, and anyone outside it, are refused", async () => {
     const league = await freshLeague({ managers: [ANN] });
     await expectRefused(jobsOf(league, ANN), refusals.notRunner);
+    await expectRefused(jobsOf(league, OUTSIDER), refusals.notRunner);
+  });
+
+  test("S01.2 in a league with no commissioner, any manager in it, and still no one outside it", async () => {
+    const league = await noCommissionerLeague();
+    expect(await jobsOf(league, MANAGERS[1])).toMatchObject({ joinRequests: 0, noManager: [] });
     await expectRefused(jobsOf(league, OUTSIDER), refusals.notRunner);
   });
 });
