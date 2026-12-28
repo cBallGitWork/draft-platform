@@ -30,20 +30,23 @@ export const placeOf = ({ cell, role }: SlotPoints): MatchupPlace => ({ lane: ce
 
 /** His shirt on the matchup's pitch (#1026): his club, whose colours it wears and whose names the
  *  Stats view writes after his (spec/10 `S10.14`), and the number his manager gave him while the
- *  side's team still holds him, else his club's (squadNumbers.ts). `player` is his row as the
- *  matchup already read it, null for one the football sync doesn't hold; `club` reads a club once. */
+ *  side's team still holds him, else his club's (squadNumbers.ts). `clubCode` is the club the
+ *  scorer scored him at in the gameweek (TeamInGameweek's `clubOf`), so a man who has moved since
+ *  wears his old club's shirt there (#4165). `player` is his row as the matchup already read it,
+ *  null for one the football sync doesn't hold; `club` reads a club once. */
 export async function shirtOf(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   playerCode: number,
-  player: Pick<Doc<"players">, "clubCode" | "clubNumber"> | null,
+  clubCode: number | null,
+  player: Pick<Doc<"players">, "clubNumber"> | null,
   teamId: Id<"teams">,
   club: (code: number) => Promise<Doc<"clubs"> | null>,
 ): Promise<Pick<MatchupSlot, "clubCode" | "club" | "number">> {
   const place = await squadPlaceOf(ctx, leagueId, playerCode);
-  const held = player === null ? null : await club(player.clubCode);
+  const held = clubCode === null ? null : await club(clubCode);
   return {
-    clubCode: player?.clubCode ?? null,
+    clubCode,
     club: held === null ? null : { name: held.name, shortName: held.shortName },
     number: shirtNumber(place?.teamId === teamId ? place.number : undefined, player),
   };

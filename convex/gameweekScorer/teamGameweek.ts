@@ -109,6 +109,8 @@ export interface TeamInGameweek {
   autoSubs: AutoSubs;
   /** Each player's matches in the gameweek: his club's, and any other he has a record in. */
   matchesOf: Map<PlayerCode, HeldMatch[]>;
+  /** The club each player is scored at, as below, so a past matchup never shows a later one (#4165). */
+  clubOf: Map<PlayerCode, LineupPlayer["clubCode"]>;
   /** The preset its lineup stands in, named as the league's presets in force in the gameweek name
    *  it; null once its manager has edited the shape off every preset (presets.ts `presetNameOf`).
    *  Read from the lineup as it locked, a slot left empty by a man gone from the squad included:
@@ -134,6 +136,7 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
   const playerMatches = new Map<PlayerCode, PlayerMatch[]>();
   const plays = new Map<PlayerCode, GameweekPlay>();
   const matchesOf = new Map<PlayerCode, HeldMatch[]>();
+  const clubOf = new Map<PlayerCode, LineupPlayer["clubCode"]>();
   const kept = inputs.kept.get(teamId);
   for (const code of codes) {
     // He is read as he stood at the deadline (spec/06, When positions change; #1540), so a position
@@ -151,6 +154,7 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
       clubCode === null ? match.overrides.has(code) : match.records.has(code) || playsIn(match.fixture, clubCode),
     );
     positions.set(code, hisPositions);
+    clubOf.set(code, clubCode);
     matchesOf.set(code, hisMatches);
     playerMatches.set(code, hisMatches.map((match) => forPoints(match, code)));
     plays.set(code, gameweekPlay(hisMatches.map((match) => forPlay(match, code))));
@@ -181,7 +185,7 @@ export async function teamInGameweek(reads: LeagueReads, inputs: GameweekInputs,
     team: scoring,
     ...(mode.classic && { lines }),
   });
-  return { team, autoSubs: subs, matchesOf, formation, instructions: instructionsOf(rules), scoring };
+  return { team, autoSubs: subs, matchesOf, clubOf, formation, instructions: instructionsOf(rules), scoring };
 }
 
 /** Him as he is now, with the club a record of his in the gameweek's matches says he played for,
@@ -245,13 +249,11 @@ export function pointsInMatch(scored: TeamInGameweek, playerCode: PlayerCode, fi
   return { slot: found.slot, points: found.inMatch.points.total, categories: found.inMatch.points.categories };
 }
 
-/** A man's part in each match he has a record in, by match code: his record once whole, whether he
- *  played, and his points there. The commentary (vidiprinter.ts) prices from it. */
+/** A man's part in each match he has a record in, by match code. */
 export type InMatch = ReadonlyMap<number, { stats: MatchStats | null; played: boolean; points: number | null }>;
 
-/** His part in each of his matches he has a record in, as the commentary prices it (vidiprinter.ts):
- *  the record once whole, whether he played, and his points there. The matchup and the match page
- *  both read it. */
+/** His record once whole, whether he played and his points there, as the commentary prices it
+ *  (vidiprinter.ts) on the matchup and the match page. */
 export function inMatchOf(slot: SlotPoints, matches: readonly HeldMatch[]): InMatch {
   return new Map(
     pointsByMatch(slot, matches).flatMap(({ match, points }) => {
