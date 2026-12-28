@@ -204,7 +204,7 @@ const newsMove = (at: number, kind: PlayerNewsMove["kind"], team: string, joined
   return { at, gameweek: gameweekAt(at), filed: at, kind, teamId: previewIdOf(team), teamName: team, joined: player(joined), left: player(left), toWaivers: null, fromTeamId: null, fromTeamName: null, ...rest };
 };
 /** His own team's moves, Signings' (../myTeam/preview.ts), so the two tell one story (#4242); its
- *  trade is a commissioner's, which News leaves to Signings. */
+ *  trades are left to Signings. */
 const signingsNews = previewTransactions.flatMap((move): NewsMove[] => {
   const dropped = "dropped" in move ? (move.dropped?.playerName ?? null) : null;
   switch (move.kind) {
