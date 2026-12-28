@@ -68,13 +68,9 @@ export function ScoutingPage({ league, seam, replacing = {} }: { league: LeagueS
   // The scout's report opened from the Scouts panel, on either tab, read at the top of the Players
   // tab's right column.
   const [reading, setReading] = useState<TeamReport | null>(null);
-  // The report a letter's link names (#4137) opens once the team's reports load, then never again.
-  const mine = seam.useMyScouts(league.leagueId);
+  // The report a letter's link names (#4137): the Scouts panel opens it once the team's reports
+  // load, then never again, however often the Players tab draws afresh.
   const [linkedReport, setLinkedReport] = useState(replacing.report);
-  if (linkedReport !== undefined && mine !== undefined) {
-    setLinkedReport(undefined);
-    setReading(mine?.reports.find(({ writtenAt }) => writtenAt === linkedReport) ?? null);
-  }
   const readFromLeaders = (report: TeamReport) => {
     setReading(report);
     choose("players");
@@ -87,7 +83,7 @@ export function ScoutingPage({ league, seam, replacing = {} }: { league: LeagueS
   );
   return (
     <PageSection title={SCOUTING_TITLE} aside={aside} className={PAGE_STACK}>
-      {tab === "players" ? <PlayersTab league={league} seam={seam} replacing={replacing} beside={beside} reading={reading} read={setReading} /> : <StatRaceTab league={league} seam={seam} read={readFromLeaders} />}
+      {tab === "players" ? <PlayersTab league={league} seam={seam} replacing={replacing} beside={beside} reading={reading} read={setReading} linked={linkedReport} linkedOpened={() => setLinkedReport(undefined)} /> : <StatRaceTab league={league} seam={seam} read={readFromLeaders} />}
     </PageSection>
   );
 }
@@ -106,6 +102,8 @@ function PlayersTab({
   beside,
   reading,
   read,
+  linked,
+  linkedOpened,
 }: {
   league: LeagueSummary;
   seam: ScoutingSeam;
@@ -115,6 +113,9 @@ function PlayersTab({
   reading: TeamReport | null;
   /** Opens a scout's report in place of the selected player's panel, or closes it (null). */
   read: (report: TeamReport | null) => void;
+  /** When the report a letter's link names was written, until it has opened (#4137). */
+  linked: number | undefined;
+  linkedOpened: () => void;
 }) {
   const [opening] = useState<PlayersFilters>({ ...OPENING_FILTERS, position: replacing.position ?? null });
   const [filters, setFilters] = useState(opening);
@@ -259,7 +260,7 @@ function PlayersTab({
           />
         )}
         <ShortlistPanel leagueId={league.leagueId} ownTeamName={league.teamName} seam={seam} />
-        <ScoutsPanel leagueId={league.leagueId} seam={seam} read={openReport} />
+        <ScoutsPanel leagueId={league.leagueId} seam={seam} read={openReport} linked={linked} linkedOpened={linkedOpened} />
       </div>
     </div>
   );
