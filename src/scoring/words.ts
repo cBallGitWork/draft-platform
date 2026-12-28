@@ -186,7 +186,7 @@ export const withdrawFailedWords = failedWords("the scoring changes weren't with
  *  for every manager. */
 export const SCORING_TAB_TITLE = "Scoring";
 /** The areas as the picture heads them, the two long ones cut short. */
-export const areaShortWords: Record<Area, string> = { ...AREA_WORDS, defensiveMidfield: "Defensive mid", attackingMidfield: "Attacking mid" };
+const areaShortWords: Record<Area, string> = { ...AREA_WORDS, defensiveMidfield: "Defensive mid", attackingMidfield: "Attacking mid" };
 /** Its columns: the stat, then each area. */
 export const scoringColumns = {
   stat: { short: STAT_WORD, long: STAT_WORD },
