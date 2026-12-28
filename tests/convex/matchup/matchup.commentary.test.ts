@@ -176,3 +176,16 @@ test("S10.24 a correction before the lock that moves his points is a step; a ful
   expect(rows.at(-1)).toMatchObject({ minute: null, fullTime: true });
   expect(rows.at(-1)?.steps).toContainEqual({ playerCode: HULL_SCORER, stat: "minutes", from: 61, to: 59, minutes: 59 });
 });
+
+// A full-time read cut off for him, or leaving him out, keeps his last read (S10.12), so it moves
+// nothing and stores no step: never a false "59 minutes, −1".
+test("S10.12 a full-time read cut off for him, or leaving him out, stores no threshold step", async () => {
+  const league = await scoresLeague();
+  await liveRecords(league, scorerAt(61), 61);
+  const stepReads = () => league.t.run((ctx) => ctx.db.query("thresholdStepReads").collect());
+  const live = await stepReads();
+  const cutOff = scorerAt(61).map((record) => (record.playerCode === HULL_SCORER ? { ...record, arrived: false, stats: {} } : record));
+  await fullTimeRecords(league, cutOff);
+  await fullTimeRecords(league, scorerAt(61).filter(({ playerCode }) => playerCode !== HULL_SCORER));
+  expect(await stepReads()).toEqual(live);
+});

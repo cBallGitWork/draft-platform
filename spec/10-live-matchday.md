@@ -112,7 +112,10 @@ commentary` (16 Oct 2026).
   movement"): a minutes band (for example "~60' Saka: 60 minutes, +1"), except the first, which his kick-off
   or coming-on line already says; a clean sheet added and taken away ("same for when CS is added
   and removed for defedners"), added once he has the minutes for it with nothing conceded, taken
-  away by the goal that ends it (31 Oct 2026); goals conceded (for example "71' Saliba: 2 conceded, −1"). `S10.24`
+  away by the goal that ends it (31 Oct 2026); goals conceded (for example "71' Saliba: 2 conceded, −1").
+- A movement first shown in a read from full time until the lock, a correction included, gets its
+  line too, placed at the end of the match (Craig, 28 Dec 2026, on #4141: "Reads from full time
+  until the lock store their steps too, placed at the end of the match"). `S10.24`
 - The first minutes band starts at 1 minute, as FPL's does (Craig, 7 Nov 2026, on #889: keep it). `S10.1`
 - A team instruction's move gets a live line like a role's, worded with the instruction's name
   ("~71' Rice: Get stuck in, +1") (Craig, 9 Nov 2026, on #990). `S10.3`
