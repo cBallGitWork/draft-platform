@@ -29625,6 +29625,15 @@
             },
             "optional": true
           },
+          "savedGaps": {
+            "fieldType": {
+              "type": "array",
+              "value": {
+                "type": "number"
+              }
+            },
+            "optional": true
+          },
           "edit": {
             "fieldType": {
               "type": "string"
