@@ -7,6 +7,7 @@ import { getLeague, memberOf, refuse, runnerOf } from "../shared/leagueAccess";
 import { recordEvent } from "../mail/letters";
 import { bylineNow } from "../mail/namesNow";
 import { checkSoon } from "../leagues/leagueChecks";
+import { deadlineAlarmBy } from "../gameweeks/deadlineAlarm";
 import { checkGamesFor, checkLeagueRules, gamesWords, UnsoundRules, whyMostGames } from "./leagueRulesCheck";
 import { roundsInARoundRobin } from "../table/roundRobin";
 import { heldRules, leagueRulesShape, type LeagueRules } from "./leagueRulesShape";
@@ -207,6 +208,8 @@ async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: str
   await ctx.db.insert("leagueRules", { leagueId, fromGameweek, ...savedForm(rules, latestRow === undefined ? undefined : changed) });
   // New run times or deadlines can bring the league's next waiver or offer check sooner (#1998).
   await checkSoon(ctx, leagueId);
+  // An earlier deadline brings forward the alarm that runs the auto team at it (#4143).
+  if (changed.includes("deadline")) await deadlineAlarmBy(ctx, leagueId);
   const told = latestRow === undefined ? {} : settingsChanged(latestRow.rules, rules);
   await recordEvent(ctx, leagueId, email, { kind: "rulesChanged", fromGameweek, changed, ...told });
   return fromGameweek;
