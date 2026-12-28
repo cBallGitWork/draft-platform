@@ -31,7 +31,7 @@ const leaveAndReturn = async () => {
 };
 
 describe("a half-made offer", () => {
-  it("keeps its ticks, team and note while the manager looks at Offers, till Clear or Send empties it (S08.21, #4178)", async () => {
+  it("keeps its ticks, team and note while the manager looks at Offers, till Clear or Send empties it (S08.21: the offer it holds; kept as #4178 asks)", async () => {
     const app = openApp(TRADES_NEW_PATH, manager, { trades: {} });
     await userEvent.click(await tickOf("Team 1", SAKA.name));
     await userEvent.click(await tickOf("Team 2", PALMER.name));
