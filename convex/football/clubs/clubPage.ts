@@ -8,7 +8,7 @@ import { inPremierLeague, PREMIER_LEAGUE } from "../../shared/competitions";
 import { clubOf, currentClubs, findClubByCode, type Club } from "./players";
 import { RESULTS } from "../../table/standings";
 import { clubPageOf, type HeldMatch } from "./clubFixtures";
-import { scoredFixtures, standingsOf } from "../competitionTable/standings";
+import { NOT_LIVE, scoredFixtures, standingsOf } from "../competitionTable/standings";
 import { scoreOnly } from "../matches/matchScores";
 
 // A real club's page under Football (#1936; spec/18, Club pages): its header (`S18.7`: its table
@@ -54,7 +54,7 @@ export const ofClub = query({
     const held = await findClubByCode(ctx, clubCode);
     if (held === null || !inPremierLeague(held)) return null;
     const scored = await scoredFixtures(ctx);
-    const { rows } = await standingsOf(ctx, PREMIER_LEAGUE, null);
+    const { rows } = await standingsOf(ctx, PREMIER_LEAGUE, NOT_LIVE);
     const tableClubs = new Map(rows.map(({ club, position, points }) => [club.code, { club, position, points }]));
     const current = new Map((await currentClubs(ctx)).map((each) => [each.code, clubOf(each)]));
     const clubIn = (code: number): Club => {
