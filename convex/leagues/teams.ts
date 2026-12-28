@@ -32,7 +32,7 @@ import { startingColours, teamColours } from "../shared/teamColours";
 import { cancelLiveInvites, waitingRequestOf } from "../joining/liveInvites";
 import { draftHasStarted, draftOf } from "../draft/draftRow";
 import { rescheduleIfOnTheClock } from "../draft/draftClock";
-import { afterTakeBack } from "../draft/draftTimeouts";
+import { takeBackFromAutoPick } from "../draft/autoPickSwitch";
 import { clearDraftLists } from "../draft/draftLists";
 import { clearShortlist } from "../scouting/shortlist";
 
@@ -108,9 +108,9 @@ export async function putOnTeam(
       // He keeps its colours but is asked to choose them himself (S12.33; Craig, 10 Dec 2026, on #2795).
       coloursChosen: undefined,
     });
-    // And he starts off auto-pick, whatever the manager before him ran up or chose (spec/04, Auto-pick).
+    // And he starts off auto-pick, whatever the manager before him ran up or chose (spec/04, Auto-pick); told if he is up next (#4210).
     const draft = await draftOf(ctx, league._id);
-    if (draft?.timeouts !== undefined) await ctx.db.patch("drafts", draft._id, { timeouts: afterTakeBack(draft.timeouts, vacated._id) });
+    if (draft !== null) await takeBackFromAutoPick(ctx, league, draft, vacated);
     // And with empty lists: auto-pick used the old manager's while the team had none, and he never sees them (S04.15).
     await clearDraftLists(ctx, vacated._id);
     // And an empty shortlist; the team's scout reports and saved tactics stay with it (S19.7).
