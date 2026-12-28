@@ -7,7 +7,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { INVITE_LIFETIME_MS } from "../../convex/joining/joiningShared";
 import { startingName } from "../../convex/mail/letterWords";
 import { DAY_MS } from "../../convex/shared/time";
-import { miniBeta, previewManagerNames, previewSays, previewTeamNames, proLeague } from "../shared/preview";
+import { miniBeta, previewManagerNames, previewSays, previewTeamNames, proLeague, unreachedCommissioner } from "../shared/preview";
 import { previewIdOf } from "../shared/previewDraw";
 import { replyWords } from "../signIn/words";
 import { previewAutoTeam } from "../table/preview";
@@ -89,7 +89,7 @@ export const previewJoining: JoiningSeam = {
   useWaitingRequests: () => [{ requestId: id("request-2"), leagueName: "Sunday Funday" }],
   useJoinPage: (token) => {
     if (token === "gone") return null;
-    const league = { leagueName: miniBeta.name, commissionerName: miniBeta.commissionerEmail && startingName(miniBeta.commissionerEmail), teams: miniBetaInvites.teams.length, maxTeams: miniBeta.maxTeams };
+    const league = { leagueName: miniBeta.name, commissionerName: startingName(unreachedCommissioner), teams: miniBetaInvites.teams.length, maxTeams: miniBeta.maxTeams };
     return { ...league, standing: token === "waiting" ? "waiting" : "mayAsk" };
   },
   invite: nothingChanged,

@@ -137,11 +137,13 @@ export const previewLineOf = (positions: readonly Position[]): Line | null | und
 export const previewPositions = (positions: readonly Position[]): LeaguePosition[] => leaguePositions(positions, previewLineOf(positions));
 
 /** Made-up leagues, in the shape signIn/account:signedInAs sends. */
-const unreachedCommissioner = "first.commissioner@example.com";
+/** Mini beta's commissioner, whose sign-in link didn't go. */
+export const unreachedCommissioner = "first.commissioner@example.com";
+/** The Pro League's commissioner. */
+export const proCommissioner = "commish@example.com";
 export const proLeague: LeagueSummary = {
   leagueId: "preview-pro-league" as Id<"leagues">,
   name: previewAtLimits ? limitsLeagueName : "Tim Hortons Pro League",
-  commissionerEmail: "commish@example.com",
   roles: ["manager"],
   powers: managerPowers,
   teamName: previewTeamNames[0],
@@ -153,7 +155,6 @@ export const proLeague: LeagueSummary = {
 export const miniBeta: LeagueSummary = {
   leagueId: "preview-mini-beta" as Id<"leagues">,
   name: "Mini beta",
-  commissionerEmail: unreachedCommissioner,
   roles: [],
   // Only the admin sees a league he has no part in.
   powers: adminPowers,

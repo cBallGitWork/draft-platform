@@ -55,7 +55,6 @@ const withPowers = (leagues: readonly LeagueSummary[], admin: boolean) =>
 export const league: LeagueSummary = {
   leagueId: A_LEAGUE_ID,
   name: LEAGUE_NAME,
-  commissionerEmail: "commish@example.com",
   roles: ["manager"],
   powers: powersOf(["manager"], false),
   teamName: MY_TEAM_NAME,

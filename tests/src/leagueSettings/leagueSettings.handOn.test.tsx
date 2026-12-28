@@ -30,7 +30,7 @@ type Session = Parameters<typeof openApp>[1];
 const JAMIE = { email: "jamie@example.com", name: "Jamie Carr", teamId: TEAMS_IN_ORDER[2].teamId, teamName: "Carr Park Rangers" };
 const THREE_MANAGERS = { ...RUNNERS, managers: [...MANAGERS, JAMIE] };
 /** `league` with no commissioner, run until its draft by the manager signed in. */
-const settingUp = { ...league, commissionerEmail: null, settingUp: true as const };
+const settingUp = { ...league, settingUp: true as const };
 const NO_COMMISSIONER = { ...RUNNERS, commissioner: null, coCommissioner: null, setUpBy: MANAGERS[0] };
 
 /** The admin in `summary`'s league, with no part in it. */

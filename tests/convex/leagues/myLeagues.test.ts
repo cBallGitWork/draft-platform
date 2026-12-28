@@ -36,6 +36,21 @@ beforeEach(async () => {
 const accountOf = (email: string) => accountIn(t, email);
 
 describe("a person's leagues", () => {
+  test("S16.11 a plain manager is sent no address but his own; the commissioner is still told he runs it", async () => {
+    const leagueId = await adminCreatesLeague(t);
+    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.leagues.nameCoCommissioner, { leagueId, email: ANN });
+    await addManagers(t, leagueId, [BOB, CAT]);
+
+    const bobs = JSON.stringify(await accountOf(BOB));
+    expect(bobs).toContain(BOB);
+    for (const other of [COMMISSIONER, ANN, CAT, ADMIN]) expect(bobs).not.toContain(other);
+
+    const commissioners = await accountOf(COMMISSIONER);
+    expect(commissioners.email).toBe(COMMISSIONER);
+    expect(commissioners.leagues).toMatchObject([{ leagueId, roles: ["commissioner"] }]);
+    expect(JSON.stringify(commissioners)).not.toContain(BOB);
+  });
+
   test("lists each league they have a part in, with their roles and team, and says they're in a league", async () => {
     const leagueId = await adminCreatesLeague(t);
     await addManagers(t, leagueId, [ANN, COMMISSIONER]);

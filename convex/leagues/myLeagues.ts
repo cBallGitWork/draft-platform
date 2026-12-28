@@ -15,9 +15,8 @@ import { noLinkReply } from "../signIn/signInReplies";
 export const leagueSummary = v.object({
   leagueId: v.id("leagues"),
   name: v.string(),
-  /** Null in a league with no commissioner (spec/01 S01.1). */
-  commissionerEmail: v.union(v.string(), v.null()),
-  /** The person's parts in it; none for the admin in a league he has no part in. */
+  /** The person's parts in it; none for the admin in a league he has no part in. Whether he is the
+   *  commissioner is said here, never by sending the commissioner's address (#4116). */
   roles: v.array(leaguePart),
   /** What the person may do in it, as the server judges every change (powersIn), so a screen
    *  offers a way in only to who may use it. */
@@ -83,7 +82,6 @@ export async function leaguesOf(ctx: QueryCtx, email: string): Promise<LeagueLis
     summaries.push({
       leagueId: league._id,
       name: league.name,
-      commissionerEmail: league.commissionerEmail ?? null,
       roles: partsIn(league, email, team),
       powers: powersIn(league, email),
       ...(league.setUpBy === email && { settingUp: true as const }),
