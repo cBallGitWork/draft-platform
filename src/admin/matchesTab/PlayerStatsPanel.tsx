@@ -4,7 +4,7 @@ import { GOALS, OWN_GOALS } from "../../../convex/stats/matchRecords";
 import { WORKED_OUT } from "../../../convex/football/feed/sportmonksPlayerStats";
 import { useChange } from "../../shared/useChange";
 import { cellClassOf, ColumnHeads } from "../../ui/ColumnHeads";
-import { OFFERED_STATS } from "../../ui/offeredStats";
+import { OFFERED_STATS } from "../../shared/offeredStats";
 import { Loading, Panel, Problem } from "../../ui/Panel";
 import type { AdminSeam, PlayerMatchStats } from "../seam";
 import { loadingWords } from "../words";

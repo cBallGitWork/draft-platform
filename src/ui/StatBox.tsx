@@ -1,7 +1,7 @@
 import { STAT_CATALOGUE, type CatalogueStat } from "../../convex/scoring/statCatalogueList";
 import { ownStatsGroupWords, scoredGroupWords } from "../shared/words";
 import { menuGlyph } from "../shared/controls/words";
-import { OFFERED_STATS } from "./offeredStats";
+import { OFFERED_STATS } from "../shared/offeredStats";
 import { byKind } from "./statKinds";
 
 /** The select's value for no stat. */

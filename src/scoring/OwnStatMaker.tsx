@@ -4,7 +4,7 @@ import { ownStatParts } from "../../convex/scoring/patchChanges";
 import { NumberBox } from "../rules/NumberBox";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { CloseButton, Panel, Problem } from "../ui/Panel";
-import { OFFERED_STATS } from "../ui/offeredStats";
+import { OFFERED_STATS } from "../shared/offeredStats";
 import { StatOptions } from "../ui/StatBox";
 import type { OwnStatMade } from "./editing";
 import {

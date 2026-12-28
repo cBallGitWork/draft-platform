@@ -10,7 +10,7 @@ import { categoryName } from "../../../convex/scoring/categories";
 import { LIST_FIGURES } from "../../../convex/scouting/playersOrder";
 import { columns, noFigureWords, noStatWords, statLabel } from "../../../src/scouting/words";
 import { ownStatsGroupWords, scoredGroupWords, statKindWords } from "../../../src/shared/words";
-import { OFFERED_STATS } from "../../../src/ui/offeredStats";
+import { OFFERED_STATS } from "../../../src/shared/offeredStats";
 import { columnHeadIn, sortLabelOf } from "../../support/src/columnHeads";
 import { HELD, lastAsk, namesShown, openOnAll, PALMER, RICE, rowOf, SAKA, table } from "../../support/src/scoutingScreen.harness";
 

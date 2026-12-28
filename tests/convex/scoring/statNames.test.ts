@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { HELD_STATS } from "../../../convex/football/feed/sportmonksPlayerStats";
 import { DOUBLED_STATS, STAT_CATALOGUE } from "../../../convex/scoring/statCatalogueList";
-import { OFFERED_STATS } from "../../../src/ui/offeredStats";
+import { OFFERED_STATS } from "../../../src/shared/offeredStats";
 
 // The names and short codes Craig approved (25 Dec 2026, #265; spec/14 `S14.43`), in the order he
 // saw them: one changes only when he says so.
