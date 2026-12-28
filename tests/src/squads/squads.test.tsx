@@ -148,6 +148,17 @@ describe("the player picked", () => {
     expect(screen.queryByRole("region", { name: "Saka" })).toBeNull();
   });
 
+  it("S15.20: a refused release brings Release back beside the problem, with no question still up", async () => {
+    const app = openSquads();
+    app.squads.release.mockResolvedValueOnce("Squads can't be changed while the draft is live.");
+    await pickPlayer("Saka ARS");
+    await userEvent.click(inPanel("Saka").getByRole("button", { name: releaseWords.button }));
+    await userEvent.click(inPanel("Saka").getByRole("button", { name: releaseWords.yes }));
+    expect((await inPanel("Saka").findByRole("alert")).textContent).toBe("Squads can't be changed while the draft is live.");
+    expect(inPanel("Saka").getByRole("button", { name: releaseWords.button })).toBeTruthy();
+    expect(inPanel("Saka").queryByText(releaseWords.confirm("Saka", "Team 1"))).toBeNull();
+  });
+
   it("is kept when the answer is no", async () => {
     const app = openSquads();
     await pickPlayer("Saka ARS");
