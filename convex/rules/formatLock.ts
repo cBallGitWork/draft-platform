@@ -1,5 +1,6 @@
 import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
+import { isLocked } from "../gameweeks/deadline";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { seasonGameweeks } from "../gameweeks/usedGameweeks";
@@ -20,30 +21,32 @@ export const formatLocked = (format: LeagueRules["format"]) =>
   `The league's first gameweek has begun, so its format is locked for the season and stays ${formatWords[format]}: ` +
   "one table with one meaning all season.";
 
-/** Whether the league's season has begun by the time a change takes effect from `fromGameweek`: a
- *  gameweek before that one passes scoring's own test (../gameweekScorer/gameweekScores.ts's
- *  `scoredSinceMade`). So a league made mid-season, or scoring from a later start, begins at its
- *  own first gameweek, not FPL's. It reads every deadline, not only the recorded passed ones
- *  scoring reads, so no format change slips through between a deadline passing and its record. */
-async function seasonBegun(ctx: QueryCtx, league: Doc<"leagues">, fromGameweek: number): Promise<boolean> {
+/** Whether the league's season has begun by `now`: a gameweek whose deadline has passed passes
+ *  scoring's own test (../gameweekScorer/gameweekScores.ts's `scoredSinceMade`). So a league made
+ *  mid-season, or scoring from a later start, begins at its own first gameweek, not FPL's. It reads
+ *  every deadline under the rules in force in its gameweek, not only the recorded passed ones
+ *  scoring reads, so no format change slips through between a deadline passing and its record. It
+ *  never asks which gameweek the change takes effect from: one saved with an earlier deadline counts
+ *  from a later gameweek while the first one's deadline is still to come (#4434). */
+async function seasonBegun(ctx: QueryCtx, league: Doc<"leagues">, now: number): Promise<boolean> {
   const deadlineIn = await leagueDeadlineOf(ctx, league._id);
   const count = await seasonGameweekCount(ctx);
   return seasonGameweeks(count).some((gameweek) => {
     const deadline = deadlineIn(gameweek);
-    return gameweek < fromGameweek && deadline !== null && scoredSinceMade(league, gameweek, deadline, count);
+    return deadline !== null && isLocked(deadline, now) && scoredSinceMade(league, gameweek, deadline, count);
   });
 }
 
-/** Refuses rules changing the league's format from `latest`'s, taking effect from `fromGameweek`,
- *  once its season has begun. */
+/** Refuses rules changing the league's format from `latest`'s, saved at `now`, once its season has
+ *  begun. */
 export async function refuseFormatChange(
   ctx: QueryCtx,
   league: Doc<"leagues">,
   latest: LeagueRules,
   rules: LeagueRules,
-  fromGameweek: number,
+  now: number,
 ): Promise<void> {
-  if (rules.format !== latest.format && (await seasonBegun(ctx, league, fromGameweek))) refuse(formatLocked(latest.format));
+  if (rules.format !== latest.format && (await seasonBegun(ctx, league, now))) refuse(formatLocked(latest.format));
 }
 
 /** Why a change of classic mode is refused: it is picked when the league is made, never switched
