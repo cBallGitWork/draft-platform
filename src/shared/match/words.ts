@@ -58,7 +58,7 @@ export const resultWords: Record<Result, { short: string; long: string }> = {
 };
 /** A live result's chip, on hover: "won, Not final". */
 export const liveResultWords = (result: Result) => `${resultWords[result].long}${listSeparator}${provisionalWords}`;
-/** Form, each result `live` still may move said so after it: "Form: won, Not final, lost". */
+/** Form, with "Not final" after each result that can still change (`live`): "Form: won, Not final, lost". */
 export const formLabel = (results: readonly Result[], live: readonly boolean[] = []) =>
   results.length === 0
     ? "No results yet"
