@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PICK_GAP_MS } from "../../../convex/draft/draftClock";
-import { pickFirstLineupAgain } from "../../../convex/lineup/lineups";
+import { placeDraftPick } from "../../../convex/lineup/draftPickLineup";
 import { autoPickFailedLetter } from "../../../convex/mail/draftLetterWords";
 import { LEAGUE_JOB_FAILED } from "../../../convex/football/feed/feedSchedule";
 import { SECOND_MS } from "../../../convex/shared/time";
@@ -15,13 +15,13 @@ import { silenceConsoleError } from "../../support/convex/test.harness";
 // (Craig, 22 Dec 2026). None of the failed pick is kept, the draft pauses on it, the commissioner
 // gets a letter and the admin an email (S15.15), and the commissioner picks for the team or resumes.
 
-vi.mock("../../../convex/lineup/lineups", async (actual) => {
-  const lineups = await actual<typeof import("../../../convex/lineup/lineups")>();
-  return { ...lineups, pickFirstLineupAgain: vi.fn(lineups.pickFirstLineupAgain) };
+vi.mock("../../../convex/lineup/draftPickLineup", async (actual) => {
+  const lineups = await actual<typeof import("../../../convex/lineup/draftPickLineup")>();
+  return { ...lineups, placeDraftPick: vi.fn(lineups.placeDraftPick) };
 });
 const FAULT = "the line-up couldn't be picked";
 /** The next pick made throws once its player is already on the team. */
-const nextPickFails = () => vi.mocked(pickFirstLineupAgain).mockRejectedValueOnce(new Error(FAULT));
+const nextPickFails = () => vi.mocked(placeDraftPick).mockRejectedValueOnce(new Error(FAULT));
 
 let t: TestConvex;
 let leagueId: Id<"leagues">;
@@ -37,7 +37,7 @@ const failureLetters = async (email: string) => {
 };
 
 beforeEach(async () => {
-  vi.mocked(pickFirstLineupAgain).mockClear();
+  vi.mocked(placeDraftPick).mockClear();
   ({ t, leagueId, teams, sent } = await freshLeague({ managers: [ANN, BOB], maxTeams: 5 }));
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL]);

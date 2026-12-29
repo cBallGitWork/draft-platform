@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { pickFirstLineupAgain } from "../lineup/lineups";
+import { placeDraftPick } from "../lineup/draftPickLineup";
 import { adminEmail } from "../signIn/allowedEmails";
 import { fileEvent } from "../mail/letters";
 import { cardLinesIn, positionedIn } from "../positions/playerLines";
@@ -100,7 +100,7 @@ async function placePick(ctx: MutationCtx, league: Doc<"leagues">, turn: Turn, t
   await knownOnJoining(ctx, leagueId, team._id, player.code);
   await offWaivers(ctx, leagueId, player.code);
   await fileEvent(ctx, leagueId, by, { kind: "playerDrafted", playerCode: player.code, playerName: player.name, teamId: team._id, teamName: team.name });
-  await pickFirstLineupAgain(ctx, leagueId, team._id);
+  await placeDraftPick(ctx, leagueId, team._id, player.code);
   const gap = auto && isTestManager(team.managerEmail) ? 0 : PICK_GAP_MS;
   const next = await startClock(ctx, leagueId, turn.pick, now + gap, await pickSecondsNow(ctx, leagueId), { pausedAt, ...(own && { upNext: true as const }) });
   if (next !== null && own === undefined) await tellUpNext(ctx, league, next);
