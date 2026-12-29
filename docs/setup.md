@@ -66,7 +66,7 @@ let sign in, and sent a link if they have no account. A commissioner adds manage
 maximum and the co-commissioner have no screen yet, so they are run from the CLI as the person
 allowed to, by their `_id` in the `users` table (without `--identity` the server refuses), as
 removing a manager still can be:
-`npx convex run leagues/teams:removeManager '{"leagueId":"…","teamId":"…"}' --identity '{"subject":"<their _id>|cli"}'`.
+`npx convex run leagues/teamLeaving:removeManager '{"leagueId":"…","teamId":"…"}' --identity '{"subject":"<their _id>|cli"}'`.
 The admin alone names a team's manager directly, the same way with the admin's `_id`:
 `npx convex run leagues/teams:addManager '{"leagueId":"…","email":"someone@example.com"}' --identity '{"subject":"<admin's _id>|cli"}'`
 (add `"teamId"` to hand them a vacated team).

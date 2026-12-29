@@ -21,7 +21,7 @@ const colourLetters = async (email: string) =>
     .map(({ subject, body, link, needsYou, read }) => ({ subject, body, link, needsYou, read }));
 const coloursOf = (teamId: Id<"teams">) => t.run(async (ctx) => (await ctx.db.get("teams", teamId))!.colours!);
 const savesColours = async (email: string, teamId: Id<"teams">) =>
-  (await actingAs(t, email)).mutation(api.leagues.teams.setColours, { teamId, colours: await coloursOf(teamId) });
+  (await actingAs(t, email)).mutation(api.leagues.teamSettings.setColours, { teamId, colours: await coloursOf(teamId) });
 const letter = (handedOn: boolean) => ({ ...pickColoursLetter(TEAM_1, handedOn), link: { to: "teamSettings" }, read: false });
 
 test("S12.33: a new team's manager gets it alone, and it leaves Needs you once he saves, even the random ones", async () => {
@@ -46,7 +46,7 @@ test("S12.33: opening it doesn't clear it, and League home's Needs you holds it 
 
 test("S12.33: a team handed on asks its new manager, and not the one who left", async () => {
   await savesColours(ANN, annsTeam);
-  await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+  await (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId });
   await addManager(t, leagueId, BOB, annsTeam);
 
   expect(await colourLetters(BOB)).toEqual([{ ...letter(true), needsYou: true }]);
@@ -54,7 +54,7 @@ test("S12.33: a team handed on asks its new manager, and not the one who left", 
 });
 
 test("S12.33: a manager who left and came back has one waiting, not two", async () => {
-  await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+  await (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId });
   await addManager(t, leagueId, ANN, annsTeam);
 
   expect((await colourLetters(ANN)).map(({ needsYou }) => needsYou)).toEqual([true, false]);

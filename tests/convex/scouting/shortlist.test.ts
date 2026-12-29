@@ -139,7 +139,7 @@ describe("private to the team", () => {
   test("a new manager taking the team starts with it empty, and never sees the old one (S19.7)", async () => {
     await (await as(ANN)).add(SAKA.code);
     await (await as(BOB)).add(SAKA.code);
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId });
     await addManager(t, leagueId, MANAGERS[3], teams[0]);
 
     expect(await namesOn(MANAGERS[3])).toEqual([]);

@@ -21,6 +21,7 @@ import { actingAs, ADMIN, COMMISSIONER, teamName, ANN } from "../../support/conv
 import { displayNameOf } from "../../../convex/mail/letterWords";
 import { HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { expectRefused } from "../../support/convex/test.harness";
+import { changeEveryRules } from "../../support/convex/leagueRules.harness";
 
 // A commissioner sets a team's total in a gameweek, with a reason (#903; spec/14 S14.2-S14.5):
 // the head-to-head and the table follow it, it stands over the gameweek's player overrides and a
@@ -92,6 +93,30 @@ test("the matchup says which side's total is overridden, so its control removes 
   expect(await overriddenSides()).toEqual([true, false]);
   await removesTeam(league, COMMISSIONER);
   expect(await overriddenSides()).toEqual([false, false]);
+});
+
+test("S14.46: in a total points league the Table tells whoever runs it which totals are overridden, the table follows, and a manager is told nothing", async () => {
+  const league = await storedLeague();
+  await changeEveryRules(league.t, league.leagueId, (rules) => ({ ...rules, format: "totalPoints" }));
+  const readAs = async (email: string) => (await actingAs(league.t, email)).query(api.table.leagueTable.ofLeague, { leagueId: league.leagueId });
+  expect((await readAs(COMMISSIONER))!.overridden).toEqual([]);
+
+  await overridesTeam(league, COMMISSIONER);
+  const read = (await readAs(COMMISSIONER))!;
+  expect(read.overridden).toEqual([{ gameweek: GAMEWEEK, teamId: league.annsTeam }]);
+  expect(read.results.find((each) => each.gameweek === GAMEWEEK)!.teams.map(({ points }) => points)).toEqual([SET, EVERTON_POINTS]);
+  expect(read.table.find((row) => row.teamId === league.annsTeam)!.points).toBe(SET);
+  expect((await readAs(ANN))!.overridden).toBeUndefined();
+
+  await removesTeam(league, COMMISSIONER);
+  expect((await readAs(COMMISSIONER))!.overridden).toEqual([]);
+});
+
+test("S14.46: a head-to-head league's Table tells nobody, its overrides being the matchup's", async () => {
+  const league = await storedLeague();
+  await overridesTeam(league, COMMISSIONER);
+  const read = await (await actingAs(league.t, COMMISSIONER)).query(api.table.leagueTable.ofLeague, { leagueId: league.leagueId });
+  expect(read!.overridden).toBeUndefined();
 });
 
 test("a gameweek still open can be overridden, and the override stands over its corrections (S14.2, S14.4)", async () => {

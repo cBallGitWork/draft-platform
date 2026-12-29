@@ -178,10 +178,10 @@ test("#24 Done: a league of four fills, renames, refuses a duplicate, keeps a le
   const co = await actingAs(t, ANN);
 
   const [annsTeam, bobsTeam] = await addManagers(t, leagueId, [ANN, BOB, CAT, DAN]);
-  await co.mutation(api.leagues.teams.rename, { teamId: annsTeam, name: "Red Army" });
+  await co.mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: "Red Army" });
   const bob = await actingAs(t, BOB);
-  await expectRefused(bob.mutation(api.leagues.teams.rename, { teamId: bobsTeam, name: "RED ARMY" }), refusals.teamNameTaken("RED ARMY"));
-  await bob.mutation(api.leagues.teams.leave, { leagueId });
+  await expectRefused(bob.mutation(api.leagues.teamSettings.rename, { teamId: bobsTeam, name: "RED ARMY" }), refusals.teamNameTaken("RED ARMY"));
+  await bob.mutation(api.leagues.teamLeaving.leave, { leagueId });
   await expectRefused(co.mutation(api.leagues.leagues.nameCommissioner, { leagueId, email: ANN }), refusals.notNamer);
 
   expect((await teamsIn(t, leagueId)).map(({ name, managerEmail }) => [name, managerEmail])).toEqual([

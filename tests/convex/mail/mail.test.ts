@@ -120,7 +120,7 @@ describe("letters about the league's events", () => {
   test("a manager who is removed is told, and gets nothing after", async () => {
     const [annTeam] = await addManagers(t, leagueId, [ANN, BOB]);
     const commissioner = await actingAs(t, COMMISSIONER);
-    await commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annTeam });
+    await commissioner.mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annTeam });
     await addManagers(t, leagueId, [CAT]);
 
     const joinedLetter = async (email: string) => (await (await mailOf(email)).letters()).find(({ subject }) => subject.endsWith("managers joined"))!.body;
@@ -143,7 +143,7 @@ describe("letters about the league's events", () => {
 
   test("a manager who leaves gets the letter saying so, already read", async () => {
     await addManagers(t, leagueId, [ANN]);
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId });
 
     const [left] = await (await mailOf(ANN)).letters();
     expect(left).toMatchObject({ subject: `${startingName(ANN)} left ${TEAM_1}`, read: true });
@@ -151,7 +151,7 @@ describe("letters about the league's events", () => {
 
   test("each carries its kind: the commissioner's doing, or a manager's own; one filed before letters held a kind carries none (#1030)", async () => {
     await addManagers(t, leagueId, [ANN, BOB]);
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId });
     vi.advanceTimersByTime(MINUTE_MS);
     await t.run((ctx) => ctx.db.insert("letters", { to: BOB, leagueId, leagueName: LEAGUE_NAME, at: Date.now(), subject: "Old", body: "Filed before kinds." }));
 
@@ -167,7 +167,7 @@ describe("letters about the league's events", () => {
   test("each carries its one link to where what it reports shows: a join or a leaving to the table, a rule change to League settings; one about nothing shown has none (S16.2, S16.10)", async () => {
     await addManagers(t, leagueId, [ANN, BOB]);
     vi.advanceTimersByTime(MINUTE_MS);
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId });
     vi.advanceTimersByTime(MINUTE_MS);
     await changeRulesTo(t, leagueId, { gamesPerGameweek: 2 });
     vi.advanceTimersByTime(MINUTE_MS);

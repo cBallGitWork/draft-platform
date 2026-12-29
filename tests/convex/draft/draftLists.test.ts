@@ -188,7 +188,7 @@ describe("private to the team", () => {
   test("a manager who leaves keeps them for auto-pick while the team is vacated; whoever takes it next starts empty (S04.15)", async () => {
     await (await as(ANN)).queue(SAKA.code);
     await (await as(ANN)).rule(PALMER.code);
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId });
     const vacatedLists = await t.run((ctx) => listsOf(ctx, teams[0]));
     expect(vacatedLists).toMatchObject({ queue: [SAKA.code], doNotDraft: [PALMER.code] });
     await addManager(t, leagueId, MANAGERS[2], teams[0]);

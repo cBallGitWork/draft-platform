@@ -32,7 +32,7 @@ describe("who runs a league, and its managers", () => {
     await (await actingAs(t, BOB)).mutation(api.signIn.displayName.change, { name: "Bobby" });
     vi.advanceTimersByTime(1000);
     // Ann leaves and Cat takes her team: Cat joined last, though her team was made first.
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId });
     await addManager(t, leagueId, CAT, teams[0]);
     const third = await addManager(t, leagueId, ANN);
 

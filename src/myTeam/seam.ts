@@ -8,7 +8,7 @@ import type { OtherSquad } from "../../convex/squads/otherSquad";
 import type { TeamSquad } from "../../convex/squads/teamSquad";
 import type { TeamTransactions } from "../../convex/squads/teamTransactions";
 import type { TeamFixtures } from "../../convex/table/teamFixtures";
-import type { TeamSettings } from "../../convex/leagues/teams";
+import type { TeamSettings } from "../../convex/leagues/teamSettings";
 import type { TeamColour } from "../../convex/shared/teamColours";
 import type { TacticsSeam } from "./tactics/seam";
 import type { SquadSeam } from "./squad/seam";

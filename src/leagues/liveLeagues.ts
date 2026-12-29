@@ -12,7 +12,7 @@ export function useLiveLeagues(): LeaguesSeam {
   const deleteLeague = useMutation(api.leagues.leagueDeletion.deleteLeague);
   const undo = useMutation(api.leagues.leagueDeletion.undo);
   const switchTo = useMutation(api.leagues.lastLeague.switchTo);
-  const leave = useMutation(api.leagues.teams.leave);
+  const leave = useMutation(api.leagues.teamLeaving.leave);
   return useMemo(
     () => ({
       createLeague: (league) => refusalOf(() => create(league), "Creating a league", createFailedWords),

@@ -63,9 +63,15 @@ export const switchTo = mutation({
       refuse(league && mayBeIn(league) && !leagueOpens(league) ? refusals.beingDeleted : refusals.notInLeague);
     }
 
-    const remembered = await rememberedRow(ctx, email);
-    if (!remembered) await ctx.db.insert("lastLeagues", { email, leagueId });
-    else if (remembered.leagueId !== leagueId) await ctx.db.patch("lastLeagues", remembered._id, { leagueId });
+    await makeCurrent(ctx, email, leagueId);
     return null;
   },
 });
+
+/** Makes `leagueId` the league the app opens for `email` until they switch again: `switchTo`'s
+ *  write, and taking up an invite's (S13.20). */
+export async function makeCurrent(ctx: MutationCtx, email: string, leagueId: Id<"leagues">): Promise<void> {
+  const remembered = await rememberedRow(ctx, email);
+  if (!remembered) await ctx.db.insert("lastLeagues", { email, leagueId });
+  else if (remembered.leagueId !== leagueId) await ctx.db.patch("lastLeagues", remembered._id, { leagueId });
+}

@@ -329,7 +329,7 @@ describe("an illegal lineup", () => {
 describe("a team with no manager", () => {
   test("is on it until handed on, and handing it on switches it off", async () => {
     await switches(ANN, true);
-    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam });
     await expectRefused(switches(COMMISSIONER, false), autoTeamRefusals.noManager);
     await setAvailability(OUT_MIDFIELDER, "out");
     await passDeadline();
@@ -340,7 +340,7 @@ describe("a team with no manager", () => {
   });
 
   test("never switched on, it is still on", async () => {
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId });
     await setAvailability(OUT_MIDFIELDER, "out");
     await passDeadline();
     expect(await startersIn(NEXT)).not.toContain(OUT_MIDFIELDER);
