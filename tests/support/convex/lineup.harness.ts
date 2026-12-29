@@ -13,7 +13,7 @@ export function openLimits(overrides: Partial<Record<Area, AreaLimit>> = {}): Ru
 }
 
 /** Players by code, each with his positions, in the order they were picked: a first lineup's input. */
-export const picked = (...players: [number, Position[]][]) => ({
+export const pickedInOrder =(...players: [number, Position[]][]) => ({
   order: players.map(([code]) => code),
   positions: new Map(players),
 });

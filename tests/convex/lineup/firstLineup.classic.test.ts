@@ -6,7 +6,7 @@ import { lineOfPosition } from "../../../convex/positions/lines";
 import type { Position } from "../../../convex/positions/positionTables";
 import { lineLimitsOf } from "../../../convex/rules/firstRules";
 import { LINE_NAMES, type Line } from "../../../convex/shared/lineNames";
-import { openLimits, picked } from "../../support/convex/lineup.harness";
+import { openLimits, pickedInOrder } from "../../support/convex/lineup.harness";
 import { seededRandom } from "../../support/seededDraw";
 
 // A classic league's first lineup (spec/22, The lineup): any eleven inside the line limits stands
@@ -37,7 +37,7 @@ const canFieldEleven = (lines: readonly Line[], limits: ReturnType<typeof lineLi
 
 describe("a classic league's first eleven", () => {
   test("S22.9, S22.8 in a classic league, inside its line limits: wing backs on both flanks of a back four would make six DEF, so one sits out, presets or none", () => {
-    const { order, positions } = picked(
+    const { order, positions } = pickedInOrder(
       [1, ["GK"]], [2, ["CB"]], [3, ["CB"]], [4, ["FB"]], [5, ["FB"]], [6, ["WB"]], [7, ["WB"]], [8, ["CM"]], [9, ["CM"]], [10, ["ST"]], [11, ["ST"]], [12, ["CM"]], [13, ["CM"]], [14, ["CAM"]],
     );
     const mode = classicMode(
@@ -47,8 +47,8 @@ describe("a classic league's first eleven", () => {
     expect(lineupProblems(firstLineup(order, positions, { ...RULES, mode }), positions, { ...RULES, mode })).toEqual([]);
   });
 
-  test("S22.21 in a classic league, a player with a position but no line stays on the bench, his line read as none, as lineupPlayersIn gives it", () => {
-    const { order, positions } = picked(
+  test("S22.21 in a classic league, a player with a position but no line is benched, his line read as none, as lineupPlayersIn gives it", () => {
+    const { order, positions } = pickedInOrder(
       [1, ["GK"]], [2, ["FB"]], [3, ["CB"]], [4, ["CB"]], [5, ["FB"]], [6, ["WM"]], [7, ["CM"]], [8, ["CM"]], [9, ["WM"]], [10, ["ST"]], [11, ["ST"]], [12, ["ST"]],
     );
     const mode = classicMode([1, "GK"], [2, "DEF"], [3, "DEF"], [4, "DEF"], [5, "DEF"], [6, "CM"], [7, "CM"], [8, "CM"], [9, "CM"], [10, "FWD"], [11, null], [12, "FWD"]);
@@ -57,8 +57,8 @@ describe("a classic league's first eleven", () => {
     expect(lineupProblems(first, positions, { ...RULES, mode })).toEqual([]);
   });
 
-  test("S22.21, S05.49 a squad a man short of eleven with lines leaves a slot empty rather than start the man with none", () => {
-    const { order, positions } = picked(
+  test("S22.21, S05.49 a squad with only ten men with lines leaves a slot empty rather than start the man with none", () => {
+    const { order, positions } = pickedInOrder(
       [1, ["GK"]], [2, ["FB"]], [3, ["CB"]], [4, ["CB"]], [5, ["FB"]], [6, ["WM"]], [7, ["CM"]], [8, ["CM"]], [9, ["WM"]], [10, ["ST"]], [11, ["ST"]],
     );
     const mode = classicMode([1, "GK"], [2, "DEF"], [3, "DEF"], [4, "DEF"], [5, "DEF"], [6, "CM"], [7, "CM"], [8, "CM"], [9, "CM"], [10, "FWD"], [11, null]);
@@ -68,7 +68,7 @@ describe("a classic league's first eleven", () => {
   });
 
   test("S22.8, S05.49 a squad no formation fits still starts eleven inside the line limits: Ann's three wingers all start", () => {
-    const { order, positions } = picked(
+    const { order, positions } = pickedInOrder(
       [1, ["GK"]], [2, ["GK"]], [3, ["CB"]], [4, ["CB"]], [5, ["FB"]], [6, ["FB"]], [7, ["CB"]], [8, ["CM"]], [9, ["W"]], [10, ["W"]], [11, ["W"]], [12, ["ST"]], [13, ["ST"]], [14, ["ST"]],
     );
     const rules = { ...RULES, mode: linesOf(positions) };
@@ -82,7 +82,7 @@ describe("a classic league's first eleven", () => {
     for (let seed = 1; seed <= 300; seed++) {
       const random = seededRandom(seed);
       const players = Array.from({ length: random.between(11, 18) }, (_, index) => [index + 1, random.oneOf(drawn)] as [number, Position[]]);
-      const { order, positions } = picked(...players);
+      const { order, positions } = pickedInOrder(...players);
       if (!canFieldEleven(players.map(([, held]) => lineOfPosition(held[0])), lineLimitsOf({}))) continue;
       const rules = { ...RULES, mode: linesOf(positions) };
       expect(lineupProblems(firstLineup(order, positions, rules), positions, rules), `seed ${seed}`).toEqual([]);

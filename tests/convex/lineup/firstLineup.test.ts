@@ -4,7 +4,7 @@ import { lineupProblems } from "../../../convex/lineup/lineup";
 import type { RoleStars } from "../../../convex/shared/starsShape";
 import { FIRST_PRESETS } from "../../../convex/lineup/presets";
 import type { Position } from "../../../convex/positions/positionTables";
-import { KEEPER_CELL, openLimits, picked, presetNamed } from "../../support/convex/lineup.harness";
+import { KEEPER_CELL, openLimits, pickedInOrder, presetNamed } from "../../support/convex/lineup.harness";
 import { seededRandom } from "../../support/seededDraw";
 
 // A team's first lineup (spec/05, The pitch; #637, #836): each pick goes onto the pitch as it is
@@ -30,7 +30,7 @@ const standing = (codes: number[], cells: readonly { area: string; lane: string 
 
 describe("each pick goes onto the 4-4-2 as it is made", () => {
   test("a full squad fills the 4-4-2 in the order it was picked, the rest on the bench in that order", () => {
-    const { order, positions } = picked(
+    const { order, positions } = pickedInOrder(
       [1, ["ST"]], [2, ["GK"]], [3, ["CB"]], [4, ["FB"]], [5, ["CM"]], [6, ["CB"]], [7, ["WM"]], [8, ["ST"]],
       [9, ["GK"]], [10, ["CB"]], [11, ["CM"]], [12, ["CM"]], [13, ["FB"]], [14, ["ST"]], [15, ["CM"]],
     );
@@ -46,7 +46,7 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
   });
 
   test("a player who plays two areas goes into the deepest he can: a wing back the back four", () => {
-    const { order, positions } = picked([1, ["WB"]], [2, ["WM"]]);
+    const { order, positions } = pickedInOrder([1, ["WB"]], [2, ["WM"]]);
     expect(firstLineup(order, positions, RULES)).toEqual({
       starters: [{ playerCode: 1, ...BACK_FOUR[0] }, { playerCode: 2, ...FLAT_FOUR[0] }],
       bench: [],
@@ -54,12 +54,12 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
   });
 
   test("S05.89 a pick goes into a slot of his own position first, whoever was picked before him", () => {
-    const { order, positions } = picked([1, ["CB"]], [2, ["FB"]], [3, ["CB"]], [4, ["FB"]]);
+    const { order, positions } = pickedInOrder([1, ["CB"]], [2, ["FB"]], [3, ["CB"]], [4, ["FB"]]);
     expect(firstLineup(order, positions, RULES).starters).toEqual(standing([2, 1, 3, 4], BACK_FOUR));
   });
 
   test("a fifth striker goes on the bench, behind the others benched before him", () => {
-    const { order, positions } = picked([1, ["ST"]], [2, ["ST"]], [3, ["ST"]], [4, ["CM"]], [5, ["ST"]], [6, ["ST"]]);
+    const { order, positions } = pickedInOrder([1, ["ST"]], [2, ["ST"]], [3, ["ST"]], [4, ["CM"]], [5, ["ST"]], [6, ["ST"]]);
     expect(firstLineup(order, positions, RULES)).toEqual({
       starters: [...standing([4], FLAT_FOUR.slice(1)), ...standing([1, 2], STRIKE_PAIR)],
       bench: [3, 5, 6],
@@ -67,7 +67,7 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
   });
 
   test("a slot nobody can play stays empty, and only a keeper goes in goal", () => {
-    const { order, positions } = picked([1, ["CB"]], [2, ["CB"]]);
+    const { order, positions } = pickedInOrder([1, ["CB"]], [2, ["CB"]]);
     expect(firstLineup(order, positions, RULES)).toEqual({ starters: standing([1, 2], CENTRE_BACKS), bench: [] });
   });
 
@@ -87,7 +87,7 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
     for (let seed = 1; seed <= SQUADS; seed++) {
       const random = seededRandom(seed);
       const players = Array.from({ length: SQUAD_SIZE }, (_, index) => [index + 1, random.oneOf(DRAWN_POSITIONS)] as [number, Position[]]);
-      const { order, positions } = picked(...players);
+      const { order, positions } = pickedInOrder(...players);
       let before: FirstLineup = { starters: [], bench: [] };
       order.forEach((playerCode, index) => {
         const after = firstLineup(order.slice(0, index + 1), positions, NO_FALLBACK);
@@ -103,7 +103,7 @@ describe("each pick goes onto the 4-4-2 as it is made", () => {
 
 describe("a squad that leaves a 4-4-2 slot empty takes the first preset it fills", () => {
   test("a wing back who would leave the midfield a man short fills it, in the league's 4-4-2", () => { // one-home-ok: a test's name, not the screen's words
-    const { order, positions } = picked(
+    const { order, positions } = pickedInOrder(
       [1, ["GK"]], [2, ["WB"]], [3, ["CB"]], [4, ["CB"]], [5, ["CB"]], [6, ["CB"]], [7, ["CM"]], [8, ["CM"]], [9, ["CM"]], [10, ["ST"]], [11, ["ST"]],
     );
     expect(firstLineup(order, positions, NO_FALLBACK).starters).toHaveLength(10);
@@ -119,7 +119,7 @@ describe("a squad that leaves a 4-4-2 slot empty takes the first preset it fills
   });
 
   /** Three centre backs and two holding men: no 4-4-2, but a 3-5-2. */
-  const BACK_THREE_SQUAD = picked(
+  const BACK_THREE_SQUAD = pickedInOrder(
     [1, ["GK"]], [2, ["CB"]], [3, ["CB"]], [4, ["CB"]], [5, ["CDM"]], [6, ["CDM"]], [7, ["CM"]], [8, ["CM"]], [9, ["CM"]], [10, ["ST"]], [11, ["ST"]], [12, ["ST"]],
   );
 
@@ -149,7 +149,7 @@ describe("a squad that leaves a 4-4-2 slot empty takes the first preset it fills
 
 describe("a full 4-4-2 the league's rules refuse gives way to the first preset they allow (S05.49)", () => {
   /** A full 4-4-2, two holding men, two wingers and a number ten. */
-  const FULL = picked(
+  const FULL = pickedInOrder(
     [1, ["GK"]], [2, ["FB"]], [3, ["CB"]], [4, ["CB"]], [5, ["FB"]], [6, ["WM"]], [7, ["CM"]], [8, ["CM"]], [9, ["WM"]], [10, ["ST"]], [11, ["ST"]],
     [12, ["CDM"]], [13, ["CDM"]], [14, ["W"]], [15, ["W"]], [16, ["CAM"]],
   );
@@ -169,7 +169,7 @@ describe("a full 4-4-2 the league's rules refuse gives way to the first preset t
   });
 
   test("a number ten up front stands: his role there is given after (S05.29), so the 4-4-2 he fills is kept", () => {
-    const { order, positions } = picked(
+    const { order, positions } = pickedInOrder(
       [1, ["GK"]], [2, ["FB"]], [3, ["CB"]], [4, ["CB"]], [5, ["FB"]], [6, ["WM"]], [7, ["CM"]], [8, ["CM"]], [9, ["WM"]], [10, ["ST"]], [11, ["CAM"]], [12, ["CDM"]], [13, ["CDM"]], [14, ["CB"]],
     );
     expect(firstLineup(order, positions, RULES)).toEqual(firstLineup(order, positions, NO_FALLBACK));
@@ -179,11 +179,11 @@ describe("a full 4-4-2 the league's rules refuse gives way to the first preset t
 
 describe("a pick benched for having no positions stays there once he has some", () => {
   test("he is kept on the bench, and the 4-4-2 slot he could fill stays for a later pick", () => {
-    const before = picked([1, ["GK"]], [2, []], [3, ["CB"]]);
+    const before = pickedInOrder([1, ["GK"]], [2, []], [3, ["CB"]]);
     const held = firstLineup(before.order, before.positions, RULES);
     expect(held.bench).toEqual([2]);
 
-    const after = picked([1, ["GK"]], [2, ["CB"]], [3, ["CB"]], [4, ["CB"]]);
+    const after = pickedInOrder([1, ["GK"]], [2, ["CB"]], [3, ["CB"]], [4, ["CB"]]);
     const kept = keptOnBenchOf(held, after.order, after.positions);
     expect(kept).toEqual(new Set([2]));
     expect(firstLineup(after.order, after.positions, RULES, kept)).toEqual({
@@ -196,7 +196,7 @@ describe("a pick benched for having no positions stays there once he has some", 
   });
 
   test("a pick benched for want of an open slot is not kept: he steps in when a slot opens", () => {
-    const { order, positions } = picked([1, ["ST"]], [2, ["ST"]], [3, ["ST"]]);
+    const { order, positions } = pickedInOrder([1, ["ST"]], [2, ["ST"]], [3, ["ST"]]);
     const held = firstLineup(order, positions, RULES);
     expect(keptOnBenchOf(held, order, positions)).toEqual(new Set());
     // The first striker leaves: the slot he held counts for nobody.
@@ -205,12 +205,12 @@ describe("a pick benched for having no positions stays there once he has some", 
   });
 
   test("a holding man the 4-4-2 has no slot for is not kept, so a preset can use him", () => {
-    const { order, positions } = picked([1, ["CDM"]], [2, ["GK"]]);
+    const { order, positions } = pickedInOrder([1, ["CDM"]], [2, ["GK"]]);
     expect(keptOnBenchOf(firstLineup(order, positions, RULES), order, positions)).toEqual(new Set());
   });
 
   test("a player kept on the bench fills no preset either", () => {
-    const { order, positions } = picked(
+    const { order, positions } = pickedInOrder(
       [1, ["GK"]], [2, ["CB"]], [3, ["CB"]], [4, ["CB"]], [5, ["CDM"]], [6, ["CDM"]], [7, ["CM"]], [8, ["CM"]], [9, ["CM"]], [10, ["ST"]], [11, ["ST"]],
     );
     expect(firstLineup(order, positions, RULES).starters).toHaveLength(11);

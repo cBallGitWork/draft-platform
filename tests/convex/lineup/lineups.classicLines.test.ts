@@ -61,7 +61,7 @@ test("S22.9, S22.21 the Tactics tab is sent each player's line, none for one wit
   expect(lineOf.get(striker.playerCode)).toBeNull();
 });
 
-test("S22.21 a new signing the admin set at ST by hand, with no starts or label, is assigned onto the bench of a first lineup a man short, not into the striker's place free", async () => {
+test("S22.21 a new signing the admin set at ST by hand, with no starts or label, is benched when assigned to a first lineup of ten men with lines, not put into the striker's place free", async () => {
   const signing = { code: 500, name: "Signing", fullName: "New Signing", clubCode: SQUAD_CLUB.code };
   await t.run(async (ctx) => {
     // The striker and the bench gone: ten men with lines, so no eleven stands without the signing.
