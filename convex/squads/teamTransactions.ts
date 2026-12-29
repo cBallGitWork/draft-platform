@@ -77,6 +77,8 @@ const playerTransaction = v.object({
   /** A release only: whether it put him out for bids, as one does once the draft is over (S15.21);
    *  one before it, or filed before 24 Dec 2026, sent him to free agency. */
   toWaivers: v.optional(v.boolean()),
+  /** A release only: whether he had left the Premier League then, so nobody can bid for him (S15.3). */
+  gone: v.optional(v.boolean()),
   by,
   yours,
 });
@@ -126,7 +128,7 @@ function transactionOf({ at, by, event }: Doc<"leagueEvents">, teamId: Id<"teams
     const { dropped } = event;
     return { ...player, kind: kindOf[event.kind], otherTeamName: null, dropped: dropped && { playerCode: dropped.playerCode, playerName: dropped.playerName } };
   }
-  if (event.kind === "playerReleased") return { ...player, kind: "released", otherTeamName: null, toWaivers: event.toWaivers ?? false };
+  if (event.kind === "playerReleased") return { ...player, kind: "released", otherTeamName: null, toWaivers: event.toWaivers ?? false, gone: event.gone ?? false };
   return { ...player, kind: kindOf[event.kind], otherTeamName: null };
 }
 
