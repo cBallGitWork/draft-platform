@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalAction, internalMutation } from "../_generated/server";
 import { sendEmail } from "../outbound/email";
-import { takeTodaysEmail, waitForTomorrow } from "../outbound/emailLimit";
+import { addressNow, heldEmail, holdEmail, takeTodaysEmail, waitForTomorrow } from "../outbound/emailLimit";
 import { emailOn } from "../signIn/emailSwitches";
 import { waiverResultsEmail } from "./waiverEmailWords";
 
@@ -20,18 +20,20 @@ export const waitingLog = (leagueName: string, count: number) =>
 /** Counts and sends each manager's, `lines` saying how each of his bids went. Its path is saved with
  *  each run waiting for tomorrow: renaming it is its own PR (docs/REFACTORING.md). */
 export const emailResults = internalMutation({
-  args: { leagueName: v.string(), managers: v.array(v.object({ to: v.string(), lines: v.array(v.string()) })) },
+  args: { leagueName: v.string(), managers: v.array(heldEmail.extend({ lines: v.array(v.string()) })) },
   returns: v.null(),
   handler: async (ctx, { leagueName, managers }) => {
-    for (const [index, { to, lines }] of managers.entries()) {
-      if (!(await emailOn(ctx, to, "waiverResults"))) continue;
+    for (const [index, manager] of managers.entries()) {
+      // One held for tomorrow goes where his account is now: none once it's deleted (#4148).
+      const to = await addressNow(ctx, manager);
+      if (to === null || !(await emailOn(ctx, to, "waiverResults"))) continue;
       if (!(await takeTodaysEmail(ctx))) {
-        const waiting = managers.slice(index);
+        const waiting = await Promise.all(managers.slice(index).map((held) => holdEmail(ctx, held)));
         console.log(waitingLog(leagueName, waiting.length));
         await waitForTomorrow(ctx.scheduler, internal.waivers.waiverEmails.emailResults, { leagueName, managers: waiting });
         return null;
       }
-      await ctx.scheduler.runAfter(0, internal.waivers.waiverEmails.sendResults, { to, leagueName, lines });
+      await ctx.scheduler.runAfter(0, internal.waivers.waiverEmails.sendResults, { to, leagueName, lines: manager.lines });
     }
     return null;
   },

@@ -1,9 +1,9 @@
-import { v } from "convex/values";
+import { type Infer, v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalAction, internalMutation, internalQuery } from "../_generated/server";
 import { bylineNow } from "../shared/displayNames";
 import { sendEmail } from "../outbound/email";
-import { takeTodaysEmail as takeOne, waitForTomorrow } from "../outbound/emailLimit";
+import { addressNow, heldEmail, type HeldEmail, holdEmail, takeTodaysEmail as takeOne, waitForTomorrow } from "../outbound/emailLimit";
 import { errorMessage } from "../shared/errors";
 import { BATCH_SIZE } from "../shared/syncRuns";
 import { DAY_MS } from "../shared/time";
@@ -33,22 +33,47 @@ export const notEmailedLog = (to: string) => `The email saying a league has been
 export const waitingLog = (count: number) =>
   `${count} of the emails saying a league has been deleted wait for tomorrow: today's have all been sent`;
 
+/** Whom one goes to: an address on the first run, held with its account's id once it waits
+ *  (`holdEmail`, #4148). */
+const noticeTo = v.union(v.string(), heldEmail);
+const heldOf = (email: Infer<typeof noticeTo>): HeldEmail => (typeof email === "string" ? { to: email } : email);
+
 // Its path is saved with each run waiting for tomorrow: renaming it is its own PR (docs/REFACTORING.md).
 export const send = internalAction({
-  args: { leagueName: v.string(), by: v.string(), emails: v.array(v.string()) },
+  args: { leagueName: v.string(), by: v.string(), emails: v.array(noticeTo) },
   returns: v.null(),
   handler: async (ctx, { leagueName, by, emails }) => {
     const email = deletionEmail(leagueName, await ctx.runQuery(internal.leagues.deletionNotices.bylineOf, { email: by }));
-    for (const [index, to] of emails.entries()) {
+    for (const [index, held] of emails.entries()) {
+      // One held for tomorrow goes where the account is now: none once it's deleted (#4148).
+      const to = await ctx.runQuery(internal.leagues.deletionNotices.addressOf, { email: held });
+      if (to === null) continue;
       if (!(await ctx.runMutation(internal.leagues.deletionNotices.takeTodaysEmail, {}))) {
-        const waiting = emails.slice(index);
-        console.log(waitingLog(waiting.length));
-        await waitForTomorrow(ctx.scheduler, internal.leagues.deletionNotices.send, { leagueName, by, emails: waiting });
+        await ctx.runMutation(internal.leagues.deletionNotices.holdForTomorrow, { leagueName, by, emails: emails.slice(index) });
         return null;
       }
       const sendError = await sendOne(to, email);
       if (sendError !== null) await ctx.runMutation(internal.leagues.deletionNotices.recordUnemailed, { leagueName, by, email: to, sendError });
     }
+    return null;
+  },
+});
+
+/** Where one goes now, or null once its account is deleted: an action's way to `addressNow`. */
+export const addressOf = internalQuery({
+  args: { email: noticeTo },
+  returns: v.union(v.string(), v.null()),
+  handler: (ctx, { email }) => addressNow(ctx, heldOf(email)),
+});
+
+/** Holds those not yet emailed for tomorrow, each with its account's id (`holdEmail`). */
+export const holdForTomorrow = internalMutation({
+  args: { leagueName: v.string(), by: v.string(), emails: v.array(noticeTo) },
+  returns: v.null(),
+  handler: async (ctx, { leagueName, by, emails }) => {
+    const waiting = await Promise.all(emails.map((email) => holdEmail(ctx, heldOf(email))));
+    console.log(waitingLog(waiting.length));
+    await waitForTomorrow(ctx.scheduler, internal.leagues.deletionNotices.send, { leagueName, by, emails: waiting });
     return null;
   },
 });

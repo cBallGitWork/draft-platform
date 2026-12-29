@@ -32,7 +32,6 @@ import {
   notCountingLabel,
   noTeamWords,
   previousLabel,
-  provisionalWords,
   SCORE_LABEL,
   scoreWords,
   statusLabels,
@@ -41,6 +40,7 @@ import {
   unscoredWords,
   versusWords,
 } from "../../../src/matchup/words";
+import { provisionalWords } from "../../../src/shared/match/words";
 import { leagueTableOf } from "../../../src/table/drawnTable";
 import { homeFixture, quietHome } from "../../support/src/home.harness";
 import { headToHead, lineupRows, liveMatchup, playing, roleOf, slot, SLOT_MATCH, subbed, teamSide, type MatchupData } from "../../support/src/matchup.harness";

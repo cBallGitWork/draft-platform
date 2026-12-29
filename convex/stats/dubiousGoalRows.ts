@@ -2,31 +2,20 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { dubiousGoalsLockMs, statCorrectionWindowMs } from "../admin/platformSettings";
 import { heldChunks, linesOf, writeChunks } from "../football/matches/commentaryChunks";
-import { settledByStats, type RuledAssist } from "../football/feed/sportmonksAssists";
+import { settledByStats, statsAssisterOf, type RuledAssist } from "../football/feed/sportmonksAssists";
 import { sportmonksCommentary } from "../football/feed/sportmonksCommentary";
 import { ASSIST_RULE } from "../football/feed/sportmonksAssistRule";
 import { answered, besideScorer, goalAnswered, scoredAsAnswered, type SaidOfGoal } from "../football/feed/sportmonksDubiousGoals";
 import { GOAL_TYPES } from "../football/feed/sportmonksEventStats";
 import type { SportmonksEvent, SportmonksMan } from "../football/feed/sportmonksMatch";
 import { sameValue } from "../scouting/scoutingPlayers";
-import { takeAllOrThrow } from "../shared/cappedRead";
-import { assistTaken, goalMovesOf, sportmonksAgrees } from "./handSetStats";
-import { MATCH_GOALS_MOST, readMatchOf, statusOf } from "./matchRecordReads";
+import { assistTaken, goalMovesOf, sportmonksAgrees, statsPicksOf } from "./handSetStats";
+import { dubiousGoalsOf, readMatchOf, statusOf } from "./matchRecordReads";
 import { lockTime } from "./matchRecords";
 
 // The dubious goals waiting for the admin, and his answers (spec/24, #2812): kept in step with each
 // read of the match, and closed when its time comes. dubiousGoals.ts lists and settles them. Plain
 // helpers: no Convex function lives here.
-
-/** The match's goals waiting for the admin, and those he has settled. */
-export function dubiousGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"dubiousGoals">[]> {
-  return takeAllOrThrow(
-    ctx.db.query("dubiousGoals").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode)),
-    MATCH_GOALS_MOST,
-    `Match ${fixtureCode} holds more than ${MATCH_GOALS_MOST} dubious goals, so its lock can't be told`,
-  );
-}
-
 
 /** When a match over at `fullTimeAt` closes its dubious goals, settled or not (`S24.22`). */
 export const goalsCloseAt = async (ctx: QueryCtx, { fullTimeAt }: Pick<Doc<"matchStatsStatus">, "fullTimeAt">): Promise<number> => fullTimeAt + (await dubiousGoalsLockMs(ctx));
@@ -78,11 +67,17 @@ export async function ruleGoals(ctx: MutationCtx, read: GoalsRead, held: readonl
   // The rules never pick Sportmonks' scorer, so only the admin's man for a goal is laid over its pick.
   const scorerOf = (eventId: number) => answers.find((answer) => answer.eventId === eventId)?.to ?? null;
   const ruledNow = [...read.ruledNow, ...assistsTaken(events, answers)];
+  // A goal given to the man whose own stats carry its assist keeps him as its pick while they still do (#4293).
+  const keepsStatsPick = (row: Doc<"dubiousGoals">) => {
+    const [pick] = statsPicksOf([row]);
+    return pick !== undefined && scorerOf(row.eventId) === pick.assisterId && statsAssisterOf({ events, men }, [...held, pick], row.eventId) === pick.assisterId;
+  };
   const goals = ruledNow.map((now) => {
     const row = rows.get(now.eventId);
     const heldOne = held.find((one) => one.eventId === now.eventId);
     if (closed) return { pick: heldOne ?? now, row };
     const changed = row?.settled !== undefined && !sameValue(row.settled.goal, goalAnswered(eventOf.get(now.eventId)!));
+    if (row !== undefined && keepsStatsPick(row)) return { pick: { ...now, ...row.pick, settled: false }, row, answer: changed ? undefined : row.settled };
     if (commentary || changed) return { pick: now, row, answer: changed ? undefined : row?.settled };
     return { pick: row === undefined ? (heldOne ?? now) : { ...now, ...row.pick, settled: false }, row, answer: row?.settled };
   });

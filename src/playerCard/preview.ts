@@ -14,7 +14,7 @@ import { NEXT_FIXTURES_SHOWN } from "../../convex/playerCard/cardLimits";
 import { roleStatCounted } from "../../convex/lineup/roleStatWords";
 import { categoryName } from "../../convex/scoring/categories";
 import { FIRST_SCORING } from "../../convex/scoring/firstScoring";
-import { BIG_CHANCES_CREATED } from "../../convex/scoring/statKeys";
+import { BIG_CHANCES_CREATED, SHOTS_ON_TARGET } from "../../convex/scoring/statKeys";
 import type { MatchStats } from "../../convex/scoring/values";
 import { ASSISTS, CLEAN_SHEETS, GOALS, GOALS_CONCEDED, MINUTES_STAT, SAVES, YELLOW_CARDS } from "../../convex/stats/matchRecords";
 import { previewPlayers, previewScouts, previewShortlist, type PreviewPlayer } from "../scouting/preview";
@@ -63,6 +63,9 @@ function recordIn(player: PreviewPlayer, gameweek: number, match: GameweekMatch)
   const goals = dueAGoal(player, gameweek) && dueBefore < scored ? 1 : 0;
   const record: Record<string, number> = { [MINUTES_STAT]: minutes };
   if (goals > 0) record[GOALS] = goals;
+  // Every goal was on target, and an outfield man has some saved or blocked too.
+  const onTarget = goals + (keeper ? 0 : seed % 3);
+  if (onTarget > 0) record[SHOTS_ON_TARGET] = onTarget;
   if (!keeper && scored > goals && seed % 4 === 1) record[ASSISTS] = 1;
   if (!keeper && seed % 7 === 2) record.big_chance_created = 1;
   if (seed % 9 === 4) record[YELLOW_CARDS] = 1;
@@ -249,18 +252,9 @@ function rankOf(playerCode: number, position: SlotPosition | Line): PositionRank
 /** The preview saves nothing: an override is taken and forgotten, and a drop, a claim or a pickup
  *  says so. */
 const overrideNothing = previewDone;
-export const previewWaiverOutcomes = {
-  drop: "nobody was dropped",
-  claim: "no claim was put in",
-  withdraw: "no claim was withdrawn",
-  pickUp: "nobody was picked up",
-} as const;
-const waiverChanges: WaiverChanges = {
-  drop: previewSays(previewWaiverOutcomes.drop),
-  claim: previewSays(previewWaiverOutcomes.claim),
-  withdraw: previewSays(previewWaiverOutcomes.withdraw),
-  pickUp: previewSays(previewWaiverOutcomes.pickUp),
-};
+export const previewWaiverOutcomes = { drop: "nobody was dropped", claim: "no claim was put in", withdraw: "no claim was withdrawn", pickUp: "nobody was picked up" } as const;
+const { drop, claim, withdraw, pickUp } = previewWaiverOutcomes;
+const waiverChanges: WaiverChanges = { drop: previewSays(drop), claim: previewSays(claim), withdraw: previewSays(withdraw), pickUp: previewSays(pickUp) };
 
 /** The preview manager's own team, which holds Saka. */
 const OWN_TEAM = proLeague.teamName;

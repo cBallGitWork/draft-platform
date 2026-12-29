@@ -20,11 +20,11 @@ import { rescoreEveryLive } from "../shared/liveRescore";
 import { clubsByCode, lostPlayerName, playerNameOf, type Clubs } from "../football/clubs/players";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { dubiousGoalRefusals } from "./dubiousGoalWords";
-import { assistsTaken, dubiousGoalsOf, goalsClosed, goalsCloseAt, rewriteGoals } from "./dubiousGoalRows";
+import { assistsTaken, goalsClosed, goalsCloseAt, rewriteGoals } from "./dubiousGoalRows";
 import { goalMovesOf, movedGoalsOf, movedTo } from "./handSetStats";
 import { livePrintsOf, recordPrint } from "./livePrints";
 import { asRecord, ASSISTS, type PlayerMatchRecord } from "./matchRecords";
-import { matchRecordOf, readMatchOf, statusOf } from "./matchRecordReads";
+import { dubiousGoalsOf, matchRecordOf, readMatchOf, statusOf } from "./matchRecordReads";
 import { lockIfDue } from "./matchStats";
 import { writeRecords, writeRows } from "./matchRecordWrites";
 

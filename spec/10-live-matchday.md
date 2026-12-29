@@ -77,6 +77,8 @@ commentary` (16 Oct 2026).
   17 Nov 2026, on #2529). `S10.13`
 - Live points carry a small "not final" tag until the gameweek's points are final (Craig, 10 Nov 2026,
   on #1032). `S10.10`
+- League home's scores this gameweek carry the same "Not final" tag until the gameweek's points are
+  final, then none (Craig, 29 Dec 2026, on #4290: "Yes"). `S10.25`
 - A Highlights tab with the match's YouTube highlights: "Oh highlights tab too for YouTube
   connection?" (Craig, 10 Nov 2026, on #1032). The video comes from YouTube, from the competition's
   own English-language coverage: "YouTube, each league has English language coverage" (Craig,

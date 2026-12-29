@@ -6,7 +6,7 @@
 // none. A role card prices made-up last matches as the server does (roleCardShape.ts).
 
 import { useMemo, useSyncExternalStore } from "react";
-import { cardRolesOf, pricedMatch } from "../../../convex/lineup/roleCardShape";
+import { cardRolesOf, pricedMatch, ROLE_CARD_MATCHES, type MatchToPrice } from "../../../convex/lineup/roleCardShape";
 import { roleSeasonOf } from "../../../convex/lineup/roleSeasonFigures";
 import { sumStats } from "../../../convex/stats/statTotals";
 import { FIRST_SCORING_WITH_ROLES } from "../../../convex/scoring/draftedRoleAdjustments";
@@ -19,6 +19,8 @@ import { areasOf, cellsOf, LANES, type Cell } from "../../../convex/lineup/pitch
 import { everyRoleOf } from "../../../convex/lineup/roles";
 import { NO_DATA, UNSURE, type RoleStars } from "../../../convex/stars/starsShape";
 import type { ChipFlag } from "../../../convex/shared/playerAvailability";
+import { reasonHeld } from "../../../convex/shared/sidelineReason";
+import { LOCALE, LONDON_ZONE } from "../../../convex/shared/moments";
 import type { Position } from "../../../convex/positions/positionTables";
 import { lineOfPosition } from "../../../convex/positions/lines";
 import { classicFormationsOf, FIRST_RULES, instructionsOf, lineLimitsOf } from "../../../convex/rules/firstRules";
@@ -27,7 +29,7 @@ import { instructionPointsOf } from "../../../convex/lineup/instructionsWords";
 import { FIRST_INSTRUCTION_SCORING } from "../../../convex/scoring/draftedInstructionScoring";
 import { nextByDeadlines } from "../../../convex/gameweeks/nextGameweek";
 import { previewAtLimits, previewGameMode, previewGameweek, previewRules, previewSaves } from "../../shared/preview";
-import { previewSeason } from "../../shared/previewDraw";
+import { previewFirstKickoffOf, previewSeason } from "../../shared/previewDraw";
 import type { EditedLineup } from "./lineupEdits";
 import type { Plan, PlanChanges, Tactics, TacticsSeam } from "./seam";
 
@@ -98,14 +100,20 @@ function previewStars(playerCode: number, positions: readonly Position[]): RoleS
 }
 
 const AVAILABLE: ChipFlag = { availability: "available", availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null };
+/** Saka's one injury, the same on his chip and in Mail's doubt letter (#4244). */
+export const PREVIEW_SAKA_DOUBT = "Hamstring Injury";
+/** Saliba, his opponent's centre-back: doubtful, so Mail's letter says it, and he still plays. */
+export const PREVIEW_SALIBA = { playerCode: 33, reason: "Back Injury" };
+/** When Watkins is due back: two gameweeks on, never a date gone by (#4244). */
+const WATKINS_BACK = new Date(previewFirstKickoffOf(previewGameweek + 2)).toLocaleDateString(LOCALE, { day: "numeric", month: "short", timeZone: LONDON_ZONE });
 /** Four of them with a chip, made up: Saka, a starter the admin has doubtful and one booking from a ban
- *  (S05.60), Watkins, on the bench, out as Sportmonks says it, Mbeumo, on the bench, with no game
- *  (S05.57), and Guimarães, fit but one booking from a ban (S12.63). */
+ *  (S05.60), Watkins, on the bench, out as Sportmonks says it, Guimarães, fit but one booking from a
+ *  ban (S12.63), and Saliba. Every club plays every gameweek of the preview, so nobody has No game. */
 const FLAGS = new Map<number, ChipFlag>([
-  [1, { ...AVAILABLE, availability: "doubtful", availabilityReason: "Hamstring Injury", oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 19 } }],
-  [PREVIEW_UNPLAYED, { ...AVAILABLE, availability: "out", availabilityReason: "Knee Injury - Expected back 22 Nov", sidelineKind: "injury" }],
-  [17, { ...AVAILABLE, noGame: true }],
+  [1, { ...AVAILABLE, availability: "doubtful", availabilityReason: PREVIEW_SAKA_DOUBT, oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 19 } }],
+  [PREVIEW_UNPLAYED, { ...AVAILABLE, availability: "out", availabilityReason: reasonHeld("Knee Injury", WATKINS_BACK), sidelineKind: "injury" }],
   [12, { ...AVAILABLE, oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 19 } }],
+  [PREVIEW_SALIBA.playerCode, { ...AVAILABLE, availability: "doubtful", availabilityReason: PREVIEW_SALIBA.reason }],
 ]);
 /** The first lineup's starters, in the pitch's order, for League home's preview. */
 export const previewStarterCodes = PLAYERS.flatMap(([playerCode, , , , cell]) => (cell === null ? [] : [playerCode]));
@@ -208,40 +216,43 @@ const planChanges: PlanChanges = {
   }),
 };
 
-/** The role card prices the preview's made-up matches under the roles' first values. */
+/** The role card prices the preview's matches under the roles' first values. */
 const ROLE_SET = FIRST_SCORING_WITH_ROLES;
-/** Clubs CLUB_COLOURS holds, for their shirts, and none of the squad's own. */
-const OPPONENTS = ["BOU", "SUN", "BHA", "FUL", "BRE"];
 
-/** Made-up last 5 matches for each player, from his code, as the preview's stars are; Watkins has
- *  none yet, so his card says so. */
-function previewMatches(playerCode: number) {
-  if (playerCode === PREVIEW_UNPLAYED) return [];
-  return OPPONENTS.map((shortName, index) => {
-    const step = (playerCode * 5 + index * 3) % 7;
-    const stats = { minutes: index === 4 ? 23 : 90, goals_scored: step === 6 ? 1 : 0, assists: step === 5 ? 1 : 0, accurate_pass: 20 + step * 6, fwd_pass: 8 + step * 2, ball_recovery: step, interception: step % 3, aerial_won: step % 4, won_tackle: step % 3 };
-    const club = { code: clubCodeOf(shortName), name: shortName, shortName };
-    return { stats, set: ROLE_SET, gameweek: previewGameweek - 1 - index - (index >= 2 ? 1 : 0), pastSeason: null, opponent: { club, home: index % 2 === 0 } };
-  });
+/** One of his matches as the role card takes it, newest first: his player card's (#4244). */
+export type PreviewRoleMatch = Pick<MatchToPrice, "opponent" | "stats"> & { gameweek: number };
+/** His card's record, with made-up passes, recoveries and duels from his code and the gameweek
+ *  beside it for the roles to read: none of those scores a base point, so his base is his card's. */
+const withRoleStats = (playerCode: number, { gameweek, stats }: PreviewRoleMatch) => {
+  const step = (playerCode * 5 + gameweek * 3) % 7;
+  return { accurate_pass: 20 + step * 6, fwd_pass: 8 + step * 2, ball_recovery: step, interception: step % 3, aerial_won: step % 4, won_tackle: step % 3, ...stats };
+};
+
+/** The role card and the role season on `matchesOf`, his card's matches (src/myTeam/preview.ts
+ *  hands them in, as the card's preview reads this file). */
+export function previewRoleReadsOf(matchesOf: (playerCode: number) => readonly PreviewRoleMatch[]): Pick<TacticsSeam, "useRoleCard" | "useRoleSeason"> {
+  const toPrice = (playerCode: number): MatchToPrice[] => matchesOf(playerCode).map((match) => ({ ...match, stats: withRoleStats(playerCode, match), set: ROLE_SET, pastSeason: null }));
+  return {
+    useRoleCard: (_leagueId, playerCode, cell, formation) =>
+      useMemo(() => {
+        const positions = squad.find((member) => member.playerCode === playerCode)?.positions ?? [];
+        const roles = cardRolesOf(cell, formation, positions, ROLE_SET);
+        return { roles, matches: toPrice(playerCode).slice(0, ROLE_CARD_MATCHES).map((match) => pricedMatch(match, cell, roles.map(({ key }) => key))) };
+        // A cell and a formation are new objects each render: their contents say whether the card changes.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+      }, [playerCode, JSON.stringify(cell), JSON.stringify(formation)]),
+    // Everyone in the squad who plays the area, on his matches added up.
+    useRoleSeason: (_leagueId, playerCode, area) =>
+      useMemo(() => {
+        const totalsOf = (code: number) => sumStats(toPrice(code).map(({ stats }) => stats));
+        const peers = squad.filter((member) => areasOf(member.positions).includes(area)).map((member) => totalsOf(member.playerCode));
+        return roleSeasonOf({ totals: totalsOf(playerCode), ranked: true }, peers, (ROLE_SET.roles ?? []).map(({ role }) => role), ROLE_SET);
+      }, [playerCode, area]),
+  };
 }
 
-export const previewTactics: TacticsSeam = {
+export const previewTactics: Omit<TacticsSeam, "useRoleCard" | "useRoleSeason"> = {
   useTactics: () => useSyncExternalStore(subscribe, () => tactics),
-  useRoleCard: (_leagueId, playerCode, cell, formation) =>
-    useMemo(() => {
-      const positions = squad.find((member) => member.playerCode === playerCode)?.positions ?? [];
-      const roles = cardRolesOf(cell, formation, positions, ROLE_SET);
-      return { roles, matches: previewMatches(playerCode).map((match) => pricedMatch(match, cell, roles.map(({ key }) => key))) };
-      // A cell and a formation are new objects each render: their contents say whether the card changes.
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [playerCode, JSON.stringify(cell), JSON.stringify(formation)]),
-  // Everyone in the squad who plays the area, on his made-up matches added up.
-  useRoleSeason: (_leagueId, playerCode, area) =>
-    useMemo(() => {
-      const totalsOf = (code: number) => sumStats(previewMatches(code).map(({ stats }) => stats));
-      const peers = squad.filter((member) => areasOf(member.positions).includes(area)).map((member) => totalsOf(member.playerCode));
-      return roleSeasonOf({ totals: totalsOf(playerCode), ranked: true }, peers, (ROLE_SET.roles ?? []).map(({ role }) => role), ROLE_SET);
-    }, [playerCode, area]),
   useLineupChanges: () => changes,
   usePlans: () => useSyncExternalStore(subscribe, () => plans),
   usePlanChanges: () => planChanges,

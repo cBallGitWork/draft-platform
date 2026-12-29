@@ -16,6 +16,7 @@ import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
 import { manager, previewChristmasBreak, previewAtLimits, previewGameweek, previewManagerNames, previewSays, previewTeamNames, proCommissioner, proLeague } from "../shared/preview";
 import { previewIdOf, previewOpponent } from "../shared/previewDraw";
 import { previewOfferToYou, usePreviewOfferToYouWaits } from "../trades/preview";
+import { PREVIEW_SAKA_DOUBT, PREVIEW_SALIBA } from "../myTeam/tactics/preview";
 import type { MailSeam } from "./seam";
 
 /** The newest letter is the trade offer, made an hour ago, so the unread ones are this week's
@@ -88,14 +89,14 @@ const previewLetters: LetterSummary[] = [
   }),
   // One of his own, then one of his next opponent's (S16.5), as on the approved picture.
   letter(9, 27, {
-    ...doubtLetter({ playerName: "Saka", availability: "doubtful", reason: "Knock", setKind: null }, previewGameweek, null),
+    ...doubtLetter({ playerName: "Saka", availability: "doubtful", reason: PREVIEW_SAKA_DOUBT, setKind: null }, previewGameweek, null),
     kind: "doubt",
     sender: { by: "league" },
     link: { to: "tactics" },
     read: true,
   }),
   letter(10, 28, {
-    ...doubtLetter({ playerName: "Saliba", availability: "out", reason: "Back Injury", setKind: null }, previewGameweek, { teamName: previewOpponent, gameweek: previewGameweek }),
+    ...doubtLetter({ playerName: "Saliba", availability: "doubtful", reason: PREVIEW_SALIBA.reason, setKind: null }, previewGameweek, { teamName: previewOpponent, gameweek: previewGameweek }),
     kind: "doubt",
     sender: { by: "league" },
     link: { to: "matchup", teamId: previewIdOf(previewTeamNames[0]), gameweek: previewGameweek },

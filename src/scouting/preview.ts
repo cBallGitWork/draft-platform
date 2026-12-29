@@ -23,7 +23,7 @@ import { addPreviewShortlist, listedFromScouting, listInPreview, setPreviewPlaye
 import { previewScoutsOf } from "./scouts/preview";
 import { previewShortlistOf } from "./shortlist/preview";
 import { previewIdOf, previewOpponent } from "../shared/previewDraw";
-import type { Period, ScoutingSeam, StatRace, WaiverActionSeam } from "./seam";
+import type { Period, ScoutingSeam, WaiverActionSeam } from "./seam";
 
 export const ARSENAL = previewClub("ARS");
 export const CHELSEA = previewClub("CHE");
@@ -157,53 +157,21 @@ export const previewPlayers: readonly PreviewPlayer[] = [
   ...FREE_MEN.map(([code, name, club, positions]) => player(code, name, name, clubOf(club), positions)),
 ];
 
-/** A few of each player's season totals, by his code; a stat left out is 0. One not here has
- *  totals made up from his code (madeUpTotals). */
-const previewTotals: Record<number, Stats> = {
-  1: { goals_scored: 4, assists: 3, minutes: 720, expected_goals: 3.41 },
-  2: { goals_scored: 1, assists: 2, minutes: 810, expected_goals: 0.92 },
-  3: { saves: 21, clean_sheets: 4, minutes: 810 },
-  4: { goals_scored: 6, assists: 2, minutes: 765, expected_goals: 4.87 },
-  5: { assists: 1, minutes: 430, expected_goals: 0.3 },
-  6: { goals_scored: 7, assists: 4, minutes: 800, expected_goals: 6.12 },
-  7: { goals_scored: 1, clean_sheets: 4, minutes: 810, expected_goals: 0.65 },
-};
-/** A player's made-up totals over `weeks` of the season's 9 gameweeks, from his code: a keeper
- *  saves, the rest score and set up by their code. */
-function madeUpTotals(code: number, keeper: boolean, weeks: number): Stats {
-  const share = (value: number) => Math.round((value * weeks) / 9);
-  const minutes = share(500 + ((code * 37) % 310));
-  if (keeper) return { saves: share(12 + (code % 11)), clean_sheets: share(code % 4), minutes };
-  const goals = share((code * 3) % 7);
-  return { goals_scored: goals, assists: share((code * 2) % 5), minutes, expected_goals: Math.round(goals * 90 + (code % 9) * 10) / 100 };
-}
-/** Their totals over the last 6 and the last 4 gameweeks, for the Period picker; Raya missed two. */
-const previewRecentTotals: Record<Exclude<Period, "season">, Record<number, Stats>> = {
-  last6: {
-    1: { goals_scored: 2, assists: 1, minutes: 480 },
-    2: { assists: 1, minutes: 540 },
-    3: { saves: 11, clean_sheets: 2, minutes: 360 },
-    4: { goals_scored: 3, assists: 1, minutes: 495 },
-    5: { minutes: 210 },
-    6: { goals_scored: 4, assists: 2, minutes: 520 },
-    7: { clean_sheets: 2, minutes: 540 },
-  },
-  last4: {
-    1: { goals_scored: 1, assists: 1, minutes: 300 },
-    2: { minutes: 360 },
-    3: { saves: 9, clean_sheets: 1, minutes: 180 },
-    4: { goals_scored: 2, minutes: 335 },
-    5: { minutes: 120 },
-    6: { goals_scored: 3, assists: 1, minutes: 350 },
-    7: { clean_sheets: 1, minutes: 360 },
-  },
-};
+/** A player's totals over a period, as the list, the comparison and the per-90 panel add them up. */
+export type PreviewTotalsOf = (period: Period, player: Pick<ListedPlayer, "code" | "positions">) => Stats;
 /** How many gameweeks each period adds up. */
 const PERIOD_WEEKS: Record<Period, number> = { season: 9, last6: 6, last4: 4 };
-/** A player's totals over `period` in the preview: his own above, else made up. */
-const totalsOf = (period: Period, { code, positions }: Pick<ListedPlayer, "code" | "positions">): Stats =>
-  (period === "season" ? previewTotals : previewRecentTotals[period])[code] ?? madeUpTotals(code, positions.includes("GK"), PERIOD_WEEKS[period]);
-/** The gameweeks each period counts in the preview: 9 have finished. */
+/** The draft room's made-up totals over a period, from his code: a keeper saves, the rest score and
+ *  set up by their code. Scouting's own men add up their cards' matches instead (#4244,
+ *  src/app/previewScoutingBeside.ts). */
+const madeUpTotals: PreviewTotalsOf = (period, { code, positions }): Stats => {
+  const share = (value: number) => Math.round((value * PERIOD_WEEKS[period]) / 9);
+  const minutes = share(500 + ((code * 37) % 310));
+  if (positions.includes("GK")) return { saves: share(12 + (code % 11)), clean_sheets: share(code % 4), minutes };
+  const goals = share((code * 3) % 7);
+  return { goals_scored: goals, assists: share((code * 2) % 5), minutes, expected_goals: Math.round(goals * 90 + (code % 9) * 10) / 100 };
+};
+/** The gameweeks each period counts in the preview, the one under way the last; the season all. */
 export const PREVIEW_PERIOD_GAMEWEEKS: Record<Period, number[]> = { season: [], last4: [6, 7, 8, 9], last6: [4, 5, 6, 7, 8, 9] };
 
 /** The site's set in the preview, for its one own stat: goals and assists added up (#910). */
@@ -214,7 +182,7 @@ const PREVIEW_SET = {
 };
 const previewPlayer = (playerCode: number) => previewPlayers.find(({ code }) => code === playerCode)!;
 /** A preview player as the per-90 figures weigh him over `period` (per90Figures.ts). */
-const weigher = (period: Period) => (player: ListedPlayer) => ({ area: mainArea(player.positions), totals: withOwnStats(totalsOf(period, player), PREVIEW_SET) });
+const weigher = (period: Period, totalsOf: PreviewTotalsOf) => (player: ListedPlayer) => ({ area: mainArea(player.positions), totals: withOwnStats(totalsOf(period, player), PREVIEW_SET) });
 
 /** Raya and Salah, free agents, are on the preview manager's shortlist to begin with, and feed his
  *  draft queue. */
@@ -230,29 +198,30 @@ const addToQueue = previewSaves(async (_leagueId: unknown, playerCode: number) =
   return null;
 });
 
-/** The stat race's teams (#800): the preview league's, each with made-up season totals in the first
- *  set's categories, a league that began at gameweek 1. */
+/** The stat race (#800) over the preview league's teams, each with the season totals `teamTotalsOf`
+ *  gives in the first set's categories (src/app/previewScoutingBeside.ts), a league that began at
+ *  gameweek 1. */
 const RACE_CATEGORIES = ["goals_scored", "assists", "clean_sheets", "goals_conceded", "saves", "penalties_saved", "penalties_missed", "yellow_cards", "red_cards", "own_goals"];
-const raceTotals = (teamIndex: number): Stats =>
-  Object.fromEntries(RACE_CATEGORIES.map((stat, index) => [stat, (teamIndex * 7 + index * 5) % 23]));
-const previewRace = (stat: string): StatRace => ({
-  categories: RACE_CATEGORIES,
-  ownStats: [],
-  since: null,
-  teams: raceOrder(
-    previewTeamNames.map((name, index) => {
-      const stats = raceTotals(index);
-      return { teamId: previewIdOf(name), name, stats, stat: stats[stat] ?? 0 };
-    }),
-    mostFirst(stat),
-  ),
-});
+export const previewStatRaceOf =
+  (teamTotalsOf: (teamName: string, teamIndex: number) => Stats): ScoutingSeam["useStatRace"] =>
+  (_leagueId, stat) => ({
+    categories: RACE_CATEGORIES,
+    ownStats: [],
+    since: null,
+    teams: raceOrder(
+      previewTeamNames.map((name, index) => {
+        const stats = Object.fromEntries(RACE_CATEGORIES.map((each) => [each, teamTotalsOf(name, index)[each] ?? 0]));
+        return { teamId: previewIdOf(name), name, stats, stat: stats[stat] ?? 0 };
+      }),
+      mostFirst(stat),
+    ),
+  });
 
 /** The players list over `players`, filtered and sorted by the server's own rule, their clubs in
- *  the filter: Scouting's preview players, each with the points `pointsOf` gives (src/app/previewScoutingBeside.ts),
- *  and the draft room's, which adds its lists' (#1969). */
+ *  the filter: Scouting's preview players, each with the points `pointsOf` and the totals `totalsOf`
+ *  give (src/app/previewScoutingBeside.ts), and the draft room's, which adds its lists' (#1969). */
 export const previewPlayersListOf =
-  (players: readonly ListedPlayer[], pointsOf: (code: number, period: Period) => number | null = () => null): ScoutingSeam["usePlayersList"] =>
+  (players: readonly ListedPlayer[], pointsOf: (code: number, period: Period) => number | null = () => null, totalsOf: PreviewTotalsOf = madeUpTotals): ScoutingSeam["usePlayersList"] =>
   (_leagueId, filters, sort, stat, period = DEFAULT_PERIOD, keep) => {
     const rows = players.map((player) => {
       const totals = totalsOf(period, player);
@@ -270,27 +239,31 @@ export const previewPlayersListOf =
     };
   };
 
-/** Scouting's own part of the preview; the app adds the player card's pickup and claim, whose
- *  preview reads these players, and the pending claims, whose waiver order reads the table, which
- *  the matchup scores from these players' cards (src/app/previewApp.tsx; #2478), and the list
- *  itself with what stands beside it, whose points are theirs too (src/app/previewScoutingBeside.ts). */
-export const previewScouting: Omit<ScoutingSeam, keyof WaiverActionSeam | "usePendingClaims" | "useWaivers" | "useBesideList" | "usePlayersList"> = {
-  ...previewShortlist,
-  ...previewScouts,
-  useAddToQueue: () => addToQueue,
-  useAddShortlistToQueue: () => addPreviewShortlist,
-  useDraftNotOver: () => true,
+/** The comparison and the per-90 panel over the totals `totalsOf` gives (src/app/previewScoutingBeside.ts). */
+export const previewFiguresOf = (totalsOf: PreviewTotalsOf): Pick<ScoutingSeam, "useComparison" | "usePer90"> => ({
   useComparison: (_leagueId, codes, stat, period) => {
     if (codes === null) return undefined;
     const area = mainArea(previewPlayer(codes[0]).positions);
-    const weighed = weigher(period);
+    const weighed = weigher(period, totalsOf);
     return codes.map((code) => {
       const totals = weighed(previewPlayer(code)).totals;
       const figures = area === null ? [] : per90FiguresIn(area, totals, previewPlayers.map(weighed), stat);
       return { ...previewPlayer(code), minutes: totalOf(totals, MINUTES_STAT), figures };
     });
   },
-  usePer90: (_leagueId, playerCode, stat, period) => per90PanelOf(weigher(period)(previewPlayer(playerCode)), previewPlayers.map(weigher(period)), stat),
+  usePer90: (_leagueId, playerCode, stat, period) => per90PanelOf(weigher(period, totalsOf)(previewPlayer(playerCode)), previewPlayers.map(weigher(period, totalsOf)), stat),
+});
+
+/** Scouting's own part of the preview; the app adds the player card's pickup and claim, whose
+ *  preview reads these players, and the pending claims, whose waiver order reads the table, which
+ *  the matchup scores from these players' cards (src/app/previewApp.tsx; #2478), and the list
+ *  itself with what stands beside it, whose figures are theirs too (src/app/previewScoutingBeside.ts). */
+export const previewScouting: Omit<ScoutingSeam, keyof WaiverActionSeam | "usePendingClaims" | "useWaivers" | "useBesideList" | "usePlayersList" | "useComparison" | "usePer90" | "useStatRace"> = {
+  ...previewShortlist,
+  ...previewScouts,
+  useAddToQueue: () => addToQueue,
+  useAddShortlistToQueue: () => addPreviewShortlist,
+  useDraftNotOver: () => true,
   useKeepPer90: () => {},
   // The preview manager's player at the same main position, as the server picks him with no lineup to read.
   useYourPlayer: (_leagueId, playerCode) => {
@@ -298,5 +271,4 @@ export const previewScouting: Omit<ScoutingSeam, keyof WaiverActionSeam | "usePe
     const yours = previewPlayers.find((each) => each.ownerTeamName === proLeague.teamName && each.code !== playerCode && main !== null && cardOpensAt(each.positions) === main);
     return { player: yours === undefined || main === null ? null : { position: main, code: yours.code, name: yours.name }, squadFull: false };
   },
-  useStatRace: (_leagueId, stat) => previewRace(stat),
 };

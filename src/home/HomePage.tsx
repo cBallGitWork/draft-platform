@@ -4,6 +4,7 @@ import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
 import { TABLE_PATH } from "../frame/menu";
 import { MatchupLink } from "../matchup/MatchupLink";
+import { NotFinal } from "../ui/match/NotFinal";
 import { Vidiprinter } from "../matchup/Vidiprinter";
 import { TERM_ENTRIES } from "../guide/paths";
 import { FormChips } from "../ui/FormChips";
@@ -118,8 +119,10 @@ function HeadToHeads({ home }: { home: LeagueHome }) {
   const own = ownMatchupOf(home)?.fixture;
   const others = thisGameweek.fixtures.filter((fixture) => fixture !== own);
   if (others.length === 0 && thisGameweek.byes.length === 0) return null;
+  // One tag for the panel: its scores are one gameweek's, final together (S10.25).
+  const live = others.some(({ points }) => points?.provisional === true);
   return (
-    <Panel title={THIS_GAMEWEEK_TITLE}>
+    <Panel title={THIS_GAMEWEEK_TITLE} aside={live ? <NotFinal className="text-soft" /> : undefined}>
       <ul aria-label={headToHeadsLabel(gameweekShort(thisGameweek.gameweek))}>
         {others.map(({ teamId, game, team, opponent, points }) => (
           <li key={`${team} v ${opponent ?? leagueAverageWords}`} className="grid grid-cols-sides items-center gap-3 border-b border-panel-rule px-3 py-1 lg:min-h-8 lg:py-0.5">

@@ -3,7 +3,7 @@
 // top and the reader's row), and while a matchday is open, the Vidiprinter. The rest of the board,
 // as its approved picture lays it out, is board.test.tsx's.
 
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { TOP_ROWS } from "../../../convex/home/glance";
@@ -28,7 +28,7 @@ import {
 } from "../../../src/home/words";
 import { scoreWords } from "../../../src/matchup/words";
 import { menuWords } from "../../../src/shared/words";
-import { formLabel, liveFormLabel } from "../../../src/shared/match/words";
+import { formLabel, liveFormLabel, provisionalWords } from "../../../src/shared/match/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";
 import { homeFixture, homeRow, man } from "../../support/src/home.harness";
 import { openHome, withHome } from "../../support/src/homeScreen.harness";
@@ -67,6 +67,27 @@ describe("this gameweek's head-to-heads", () => {
     withHome({ thisGameweek: { gameweek: 9, fixtures: [homeFixture("Ann's", "Bob's", { team: 41, opponent: 22 }), homeFixture("Cat's", null)], byes: [] } });
     const gameweek = await panel(THIS_GAMEWEEK_TITLE);
     expect(within(gameweek).getAllByRole("listitem").map((item) => item.textContent)).toEqual([`Ann's${scoreWords(41, 22)}Bob's`, "Cat'svLeague average"]);
+  });
+
+  it("S10.25: carries Matchup's Not final tag while a score may move, and none once final", async () => {
+    const scored = (provisional: boolean) => ({ gameweek: 9, fixtures: [homeFixture("Ann's", "Bob's", { team: 41, opponent: 22, provisional }), homeFixture("Cat's", null)], byes: [] });
+    withHome({ thisGameweek: scored(true) });
+    expect(within(await panel(THIS_GAMEWEEK_TITLE)).getByText(provisionalWords)).toBeTruthy();
+    cleanup();
+    withHome({ thisGameweek: scored(false) });
+    expect(within(await panel(THIS_GAMEWEEK_TITLE)).queryByText(provisionalWords)).toBeNull();
+  });
+
+  it("S10.25: Your matchup carries the tag under a score that may move, home or away, and none once final", async () => {
+    const table = [homeRow(1, "Ann's"), homeRow(2, "Bob's", { mine: true })];
+    const yourMatchup = () => panel(/^Your matchup/);
+    for (const [team, opponent] of [["Ann's", "Bob's"], ["Bob's", "Ann's"]]) {
+      withHome({ table, thisGameweek: { gameweek: 4, fixtures: [homeFixture(team, opponent, { team: 41, opponent: 22, provisional: true })], byes: [] } });
+      expect(within(await yourMatchup()).getByText(provisionalWords)).toBeTruthy();
+      cleanup();
+    }
+    withHome({ table, thisGameweek: { gameweek: 4, fixtures: [homeFixture("Ann's", "Bob's", { team: 41, opponent: 22 })], byes: [] } });
+    expect(within(await yourMatchup()).queryByText(provisionalWords)).toBeNull();
   });
 
   it.each([
