@@ -183,7 +183,7 @@ test("S24.22: settling the last goal waiting after the first hour locks the matc
 
 test("S07.2, S07.17: settling the last goal to a man whose assists the admin set lists no late correction at the next read (#4307)", async () => {
   await atFullTime();
-  await (await actingAs(t, ADMIN)).mutation(api.admin.matchStatEdits.setStat, { fixtureCode: HULL_EVERTON, playerCode: TZOLAKIS, stat: "assists", value: 0 });
+  await (await actingAs(t, ADMIN)).mutation(api.admin.matchStatEdits.saveStats, { fixtureCode: HULL_EVERTON, playerCode: TZOLAKIS, figures: [{ stat: "assists", value: 0 }] });
   await clockRunsTo(t, FULL_TIME + 2 * HOUR_MS);
   await settles(REBOUND, BELLOUMI);
   await settles(HEADER, TZOLAKIS);

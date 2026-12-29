@@ -79,8 +79,7 @@ export function useLiveAdmin(): AdminSeam {
   const savePlatformSettings = useMutation(api.admin.platformSettings.save);
   const saveBookingLimits = useMutation(api.admin.bookingLimits.save);
   const moveMatch = useMutation(api.gameweeks.matchMoves.move);
-  const setMatchStat = useMutation(api.admin.matchStatEdits.setStat);
-  const clearMatchStat = useMutation(api.admin.matchStatEdits.clearStat);
+  const saveMatchStats = useMutation(api.admin.matchStatEdits.saveStats);
   const moveGoal = useMutation(api.admin.matchStatEdits.moveGoal);
   const makeOwnGoal = useMutation(api.admin.matchStatEdits.makeOwnGoal);
   const giveGoalBack = useMutation(api.admin.matchStatEdits.giveGoalBack);
@@ -126,9 +125,8 @@ export function useLiveAdmin(): AdminSeam {
       useBookingLimits,
       saveBookingLimits: (competition, limits) => refusalOf(() => saveBookingLimits({ competition, limits: [...limits] }), "Saving the booking limits", changeFailedWords),
       moveMatch: (fixtureCode, gameweek) => answerOf(() => moveMatch({ fixtureCode, gameweek }), "Moving a match", changeFailedWords),
+      saveMatchStats: (fixtureCode, playerCode, figures) => refusalOf(() => saveMatchStats({ fixtureCode, playerCode, figures }), "Saving a man's match stats", changeFailedWords),
       moveLocks: (fixtureCode, gameweek) => answerOf(() => convex.query(api.gameweeks.matchMoves.moveLocks, { fixtureCode, gameweek }), "Reading what a move locks", changeFailedWords),
-      setMatchStat: (fixtureCode, playerCode, stat, value) => refusalOf(() => setMatchStat({ fixtureCode, playerCode, stat, value }), "Setting a match stat", changeFailedWords),
-      clearMatchStat: (fixtureCode, playerCode, stat) => refusalOf(() => clearMatchStat({ fixtureCode, playerCode, stat }), "Clearing a match stat", changeFailedWords),
       moveGoal: (fixtureCode, eventId, playerCode) => refusalOf(() => moveGoal({ fixtureCode, eventId, playerCode }), "Giving a goal to another man", changeFailedWords),
       makeOwnGoal: (fixtureCode, eventId, playerCode) => refusalOf(() => makeOwnGoal({ fixtureCode, eventId, playerCode }), "Making a goal an own goal", changeFailedWords),
       giveGoalBack: (fixtureCode, eventId) => refusalOf(() => giveGoalBack({ fixtureCode, eventId }), "Giving a goal back", changeFailedWords),
@@ -167,8 +165,7 @@ export function useLiveAdmin(): AdminSeam {
       savePlatformSettings,
       saveBookingLimits,
       moveMatch,
-      setMatchStat,
-      clearMatchStat,
+      saveMatchStats,
       moveGoal,
       makeOwnGoal,
       giveGoalBack,

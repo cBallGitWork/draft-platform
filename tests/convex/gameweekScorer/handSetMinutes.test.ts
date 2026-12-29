@@ -17,7 +17,7 @@ test("S07.17: a starter marked as played whose minutes the admin sets to 0 is re
   await fullTimeRecords(league);
   expect(slotOf((await annsScoredGame(league, GAMEWEEK)).team, HULL_STRIKER).autoSub?.kind).not.toBe("off");
 
-  await (await actingAs(league.t, ADMIN)).mutation(api.admin.matchStatEdits.setStat, { fixtureCode: HULL_EVERTON, playerCode: HULL_STRIKER, stat: MINUTES_STAT, value: 0 });
+  await (await actingAs(league.t, ADMIN)).mutation(api.admin.matchStatEdits.saveStats, { fixtureCode: HULL_EVERTON, playerCode: HULL_STRIKER, figures: [{ stat: MINUTES_STAT, value: 0 }] });
 
   const game = await annsScoredGame(league, GAMEWEEK);
   expect(slotOf(game.team, HULL_STRIKER)).toMatchObject({ autoSub: { kind: "off" } });

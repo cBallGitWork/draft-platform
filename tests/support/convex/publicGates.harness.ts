@@ -57,11 +57,10 @@ export const GATE_REFUSALS = new Set<string>(
 export const gates: Record<string, Gate> = {
   "admin/feeds:feeds": "admin",
   "admin/feeds:owed": "admin",
-  "admin/matchStatEdits:clearStat": "admin",
   "admin/matchStatEdits:giveGoalBack": "admin",
   "admin/matchStatEdits:makeOwnGoal": "admin",
   "admin/matchStatEdits:moveGoal": "admin",
-  "admin/matchStatEdits:setStat": "admin",
+  "admin/matchStatEdits:saveStats": "admin",
   "admin/matchStatEdits:tickWinningGoal": "admin",
   "admin/matchStatReads:matchOf": "admin",
   "admin/matchStatReads:playerStatsOf": "admin",

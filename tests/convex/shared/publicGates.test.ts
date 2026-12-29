@@ -60,15 +60,13 @@ beforeEach(async () => {
       ...changesTo({ admin: caller, ann: caller, commissioner: caller }, rows),
       "admin/feeds:feeds": () => caller.query(api.admin.feeds.feeds, {}),
       "admin/feeds:owed": () => caller.query(api.admin.feeds.owed, { now }),
-      "admin/matchStatEdits:clearStat": () =>
-        caller.mutation(api.admin.matchStatEdits.clearStat, { fixtureCode: SOME_CODE, playerCode: SOME_CODE, stat: "minutes" }),
       "admin/matchStatEdits:giveGoalBack": () => caller.mutation(api.admin.matchStatEdits.giveGoalBack, { fixtureCode: SOME_CODE, eventId: SOME_CODE }),
       "admin/matchStatEdits:makeOwnGoal": () =>
         caller.mutation(api.admin.matchStatEdits.makeOwnGoal, { fixtureCode: SOME_CODE, eventId: SOME_CODE, playerCode: SOME_CODE }),
       "admin/matchStatEdits:moveGoal": () =>
         caller.mutation(api.admin.matchStatEdits.moveGoal, { fixtureCode: SOME_CODE, eventId: SOME_CODE, playerCode: SOME_CODE }),
-      "admin/matchStatEdits:setStat": () =>
-        caller.mutation(api.admin.matchStatEdits.setStat, { fixtureCode: SOME_CODE, playerCode: SOME_CODE, stat: "minutes", value: 90 }),
+      "admin/matchStatEdits:saveStats": () =>
+        caller.mutation(api.admin.matchStatEdits.saveStats, { fixtureCode: SOME_CODE, playerCode: SOME_CODE, figures: [{ stat: "minutes", value: 90 }] }),
       "admin/matchStatEdits:tickWinningGoal": () => caller.mutation(api.admin.matchStatEdits.tickWinningGoal, { fixtureCode: SOME_CODE, eventId: SOME_CODE }),
       "admin/matchStatReads:matchOf": () => caller.query(api.admin.matchStatReads.matchOf, { fixtureCode: SOME_CODE }),
       "admin/matchStatReads:playerStatsOf": () =>

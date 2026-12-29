@@ -20,7 +20,7 @@ import { expectRefused } from "../../support/convex/test.harness";
 // figure standing over every later read until he clears it (S07.17), and never once the match has
 // locked (S07.19).
 
-const { setStat, clearStat } = api.admin.matchStatEdits;
+const { saveStats } = api.admin.matchStatEdits;
 
 /** An Arsenal striker who played beside Saka in gameweek 1. */
 const HAVERTZ_PLAYER: HeldPlayer = { code: 1010, name: "Havertz", fullName: "Kai Havertz", clubCode: ARSENAL.code, positions: ["ST"] };
@@ -97,7 +97,7 @@ test("SC-094 S07.13: the stats the admin sets by hand for a man missing at full 
     await ctx.db.patch("playerMatchStats", havertz!._id, { stats: {} });
   });
 
-  await (await actingAs(t, ADMIN)).mutation(setStat, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, stat: "minutes", value: 90 });
+  await (await actingAs(t, ADMIN)).mutation(saveStats, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, figures: [{ stat: "minutes", value: 90 }] });
 
   // As a striker in attack, 90 minutes is EXAMPLE_SET's 2.
   expect(await gameweek1Of(HAVERTZ_PLAYER.code)).toMatchObject({ stats: { minutes: 90 }, points: 2 });
@@ -107,7 +107,7 @@ test("SC-095 S07.13: a commissioner trying to set a man's stats is refused, as t
   const before = await gameweek1Of(SAKA.code);
 
   await expectRefused(
-    (await actingAs(t, COMMISSIONER)).mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "winning_goal", value: 0 }),
+    (await actingAs(t, COMMISSIONER)).mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures: [{ stat: "winning_goal", value: 0 }] }),
     refusals.notAdmin,
   );
 
@@ -128,25 +128,38 @@ const sakaRead = (stats: Record<string, number>) =>
 
 test("S07.17: a figure the admin sets stands over a later read, and clearing it gives back the read's newer one", async () => {
   const admin = await actingAs(t, ADMIN);
-  await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "goals_scored", value: 2 });
+  await admin.mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures: [{ stat: "goals_scored", value: 2 }] });
   await sakaRead({ minutes: 90, goals_scored: 3, winning_goal: 1 });
   // As a winger in attacking midfield: a goal 5, minutes 2, winning goal 3.
   expect(await gameweek1Of(SAKA.code)).toMatchObject({ stats: { goals_scored: 2 }, points: 2 * 5 + 2 + WINNING_GOAL_POINTS });
 
-  await admin.mutation(clearStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "goals_scored" });
+  await admin.mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures: [{ stat: "goals_scored", value: null }] });
   expect(await gameweek1Of(SAKA.code)).toMatchObject({ stats: { goals_scored: 3 }, points: 3 * 5 + 2 + WINNING_GOAL_POINTS });
 });
 
 test("S07.17: clearing a figure for a stat the feed never sent him takes it away again", async () => {
   const admin = await actingAs(t, ADMIN);
-  await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, stat: "assists", value: 1 });
-  await admin.mutation(clearStat, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, stat: "assists" });
+  await admin.mutation(saveStats, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, figures: [{ stat: "assists", value: 1 }] });
+  await admin.mutation(saveStats, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, figures: [{ stat: "assists", value: null }] });
   expect((await gameweek1Of(HAVERTZ_PLAYER.code)).stats).not.toHaveProperty("assists");
-  await expectRefused(admin.mutation(clearStat, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, stat: "assists" }), matchStatEditRefusals.notSet);
+  await expectRefused(admin.mutation(saveStats, { fixtureCode: GW1.code, playerCode: HAVERTZ_PLAYER.code, figures: [{ stat: "assists", value: null }] }), matchStatEditRefusals.notSet);
+});
+
+test("S07.17: several of his figures saved at once each stand, set or cleared, and one refused saves none of them", async () => {
+  const admin = await actingAs(t, ADMIN);
+  const save = (figures: { stat: string; value: number | null }[]) => admin.mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures });
+  await save([{ stat: "goals_scored", value: 2 }, { stat: "assists", value: 1 }]);
+  await save([{ stat: "goals_scored", value: null }, { stat: "assists", value: 3 }, { stat: "saves", value: 4 }]);
+  const saved = await gameweek1Of(SAKA.code);
+  expect(saved.stats).toMatchObject({ goals_scored: 1, assists: 3, saves: 4 });
+
+  await expectRefused(save([{ stat: "saves", value: 9 }, { stat: "assists", value: -1 }]), matchStatEditRefusals.notAFigure);
+  await expectRefused(save([{ stat: "saves", value: 9 }, { stat: "minutes", value: null }]), matchStatEditRefusals.notSet);
+  expect(await gameweek1Of(SAKA.code)).toEqual(saved);
 });
 
 test("S07.2 S07.17: after the lock a read that still differs from the admin's figure is no late correction, and a real change by Sportmonks still is", async () => {
-  await (await actingAs(t, ADMIN)).mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "goals_scored", value: 2 });
+  await (await actingAs(t, ADMIN)).mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures: [{ stat: "goals_scored", value: 2 }] });
   await t.run((ctx) => insertLockedStatus(ctx, GW1.code, NOW));
   /** A locked-match read `after` the lock, sending Saka's line as `stats` and Havertz's as held. */
   const lockedRead = (after: number, stats: Record<string, number>) =>
@@ -183,12 +196,12 @@ test("S07.2 S07.17: after the lock a read that still differs from the admin's fi
 
 test("S07.19: once the match has locked nobody can set or clear a stat by hand, and his points stand", async () => {
   const admin = await actingAs(t, ADMIN);
-  await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "goals_scored", value: 2 });
+  await admin.mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures: [{ stat: "goals_scored", value: 2 }] });
   await t.run((ctx) => insertLockedStatus(ctx, GW1.code, NOW));
   const before = await gameweek1Of(SAKA.code);
 
-  await expectRefused(admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "goals_scored", value: 0 }), matchStatEditRefusals.locked);
-  await expectRefused(admin.mutation(clearStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "goals_scored" }), matchStatEditRefusals.locked);
+  await expectRefused(admin.mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures: [{ stat: "goals_scored", value: 0 }] }), matchStatEditRefusals.locked);
+  await expectRefused(admin.mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures: [{ stat: "goals_scored", value: null }] }), matchStatEditRefusals.locked);
   expect(await gameweek1Of(SAKA.code)).toEqual(before);
 });
 
@@ -201,7 +214,7 @@ const sakaSavesSteps = () =>
 test("S07.17: after the admin sets his saves from 2 to 3, the same full-time read again stores no step back to 2, and his 3 stand", async () => {
   const sent = { minutes: 90, goals_scored: 1, winning_goal: 1, saves: 2 };
   await sakaRead(sent);
-  await (await actingAs(t, ADMIN)).mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "saves", value: 3 });
+  await (await actingAs(t, ADMIN)).mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures: [{ stat: "saves", value: 3 }] });
   const before = await sakaSavesSteps();
 
   await sakaRead(sent);
@@ -212,7 +225,7 @@ test("S07.17: after the admin sets his saves from 2 to 3, the same full-time rea
 });
 
 test("S07.17: a figure the admin sets during the match stores no step back to Sportmonks' at the next live read", async () => {
-  await (await actingAs(t, ADMIN)).mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "saves", value: 3 });
+  await (await actingAs(t, ADMIN)).mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures: [{ stat: "saves", value: 3 }] });
   const before = await sakaSavesSteps();
 
   await t.mutation(internal.stats.liveStats.upsertLive, {
@@ -249,7 +262,7 @@ const READS_TWO_SAVES = { minute: null, fullTime: true, from: 0, to: 2 };
 test("S10.24: the admin setting his saves from 2 to 3 after full time stores one step at the end of the match, and the same read again adds none", async () => {
   await sakaRead(SENT_WITH_TWO_SAVES);
 
-  await (await actingAs(t, ADMIN)).mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "saves", value: 3 });
+  await (await actingAs(t, ADMIN)).mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures: [{ stat: "saves", value: 3 }] });
   await sakaRead(SENT_WITH_TWO_SAVES);
 
   expect(await sakaSavesReads()).toEqual([READS_TWO_SAVES, { ...READS_TWO_SAVES, from: 2, to: 3 }]);
@@ -258,9 +271,9 @@ test("S10.24: the admin setting his saves from 2 to 3 after full time stores one
 test("S10.24: the admin clearing his saves after full time stores the step back to Sportmonks' figure", async () => {
   await sakaRead(SENT_WITH_TWO_SAVES);
   const admin = await actingAs(t, ADMIN);
-  await admin.mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "saves", value: 3 });
+  await admin.mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures: [{ stat: "saves", value: 3 }] });
 
-  await admin.mutation(clearStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "saves" });
+  await admin.mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures: [{ stat: "saves", value: null }] });
 
   expect(await sakaSavesReads()).toEqual([READS_TWO_SAVES, { ...READS_TWO_SAVES, from: 2, to: 3 }, { ...READS_TWO_SAVES, from: 3, to: 2 }]);
 });
@@ -271,7 +284,7 @@ test("S10.24: the admin setting his saves while the match is played stores the s
     ctx.db.insert("matchScores", { fixtureCode: GW1.code, state: "live", homeGoals: 1, awayGoals: 0, minutes: minute, readBy: "live", readAt: NOW, competition: PREMIER_LEAGUE }),
   );
 
-  await (await actingAs(t, ADMIN)).mutation(setStat, { fixtureCode: GW1.code, playerCode: SAKA.code, stat: "saves", value: 3 });
+  await (await actingAs(t, ADMIN)).mutation(saveStats, { fixtureCode: GW1.code, playerCode: SAKA.code, figures: [{ stat: "saves", value: 3 }] });
 
   expect(await sakaSavesReads()).toEqual([{ minute, fullTime: undefined, from: 0, to: 3 }]);
 });
