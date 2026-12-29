@@ -8,15 +8,15 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import type { LetterSummary } from "../../../../convex/mail/mail";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "../../../../convex/shared/time";
-import { MAIL_PATH, MY_TEAM_PATH, TRADES_PATH } from "../../../../src/frame/menu";
+import { DRAFT_PATH, MAIL_PATH, MY_TEAM_PATH, TRADES_PATH } from "../../../../src/frame/menu";
 import { useLiveTopBar } from "../../../../src/frame/topBar/liveTopBar";
 import type { TopBarState } from "../../../../src/frame/topBar/topBarState";
 import { menuWords } from "../../../../src/shared/words";
 import { unreadCount } from "../../../../src/mail/words";
-import { answerOfferJob, setLineupJob } from "../../../../src/frame/words";
+import { answerOfferJob, makePickJob, setLineupJob } from "../../../../src/frame/words";
 import { A_LEAGUE_ID } from "../../../support/src/convexReact.harness";
 
-const convex = vi.hoisted(() => ({ isDue: vi.fn(), countMine: vi.fn(), latest: vi.fn(), clockOf: vi.fn(), flaggedStarters: vi.fn() }));
+const convex = vi.hoisted(() => ({ isDue: vi.fn(), countMine: vi.fn(), latest: vi.fn(), clockOf: vi.fn(), flaggedStarters: vi.fn(), yourPickNow: vi.fn() }));
 vi.mock("convex/react", async () =>
   (await import("../../../support/src/convexReact.harness")).fakeConvexReact({
     queries: {
@@ -25,6 +25,7 @@ vi.mock("convex/react", async () =>
       "mail/mail:latest": convex.latest,
       "home/homeClock:clockOf": convex.clockOf,
       "home/leagueHome:flaggedStarters": convex.flaggedStarters,
+      "draft/draftBoard:yourPickNow": convex.yourPickNow,
     },
   }),
 );
@@ -35,6 +36,7 @@ beforeEach(() => {
   convex.latest.mockReturnValue(null);
   convex.clockOf.mockReturnValue({ gameweeks: [{ gameweek: 1, deadline: Date.now() + DAY_MS }], margins: { beforeMs: 0, afterMs: 0 }, matches: [] });
   convex.flaggedStarters.mockReturnValue([]);
+  convex.yourPickNow.mockReturnValue(false);
 });
 
 /** A manager of a team whose lineup isn't due: its one deadline is days off. */
@@ -220,6 +222,41 @@ test("S12.21 switching league, Continue doesn't carry the last league's doubtful
   const { seen, switchTo } = switchingShell(A_LEAGUE_ID);
   expect(seen.next?.job).toBe("Saka doubtful");
   convex.flaggedStarters.mockReturnValue(undefined);
+  switchTo(OTHER_LEAGUE_ID);
+  expect(seen.next).toBeNull();
+});
+
+const TO_DRAFT = { path: DRAFT_PATH, job: makePickJob, place: menuWords.draft };
+
+test("S12.67 his pick on the clock is Continue's, to the draft room, ahead of a lineup due, an offer, a doubtful starter and an unread letter", () => {
+  convex.yourPickNow.mockReturnValue(true);
+  expect(live(UNREAD)?.next).toEqual(TO_DRAFT);
+  expect(convex.yourPickNow).toHaveBeenCalledWith({ leagueId: A_LEAGUE_ID });
+  convex.isDue.mockReturnValue(dueNow());
+  expect(live(UNREAD)?.next).toEqual(TO_DRAFT);
+  convex.isDue.mockReturnValue(notDue());
+  convex.flaggedStarters.mockReturnValue([doubt(1, "Saka")]);
+  convex.latest.mockReturnValue(needsYou(AN_OFFER));
+  expect(live(UNREAD)?.next).toEqual(TO_DRAFT);
+  convex.latest.mockReturnValue(needsYou());
+  expect(live(UNREAD)?.next).toEqual(TO_DRAFT);
+});
+
+test("S12.67 once he has picked, Continue goes back to what it said before", () => {
+  convex.latest.mockReturnValue(needsYou(AN_OFFER));
+  convex.yourPickNow.mockReturnValue(true);
+  const { seen, switchTo } = switchingShell(A_LEAGUE_ID);
+  expect(seen.next).toEqual(TO_DRAFT);
+  convex.yourPickNow.mockReturnValue(false);
+  switchTo(A_LEAGUE_ID);
+  expect(seen.next).toEqual(TO_OFFER);
+});
+
+test("S12.67 switching league, Continue doesn't carry the last league's pick over before the new one answers", () => {
+  convex.yourPickNow.mockReturnValue(true);
+  const { seen, switchTo } = switchingShell(A_LEAGUE_ID);
+  expect(seen.next).toEqual(TO_DRAFT);
+  convex.yourPickNow.mockReturnValue(undefined);
   switchTo(OTHER_LEAGUE_ID);
   expect(seen.next).toBeNull();
 });
