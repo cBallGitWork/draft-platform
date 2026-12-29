@@ -14,6 +14,10 @@ export function folded(words: string): string {
     .replace(/\P{ASCII}/gu, (letter) => LETTERS[letter] ?? letter);
 }
 
+/** Whether a player's short or full name holds `typed`, folded already: "odeg" is in Ødegaard's. */
+export const namesHold = ({ name, fullName }: { name: string; fullName: string }, typed: string): boolean =>
+  [name, fullName].some((each) => folded(each).includes(typed));
+
 /** A name's words, lower case and unaccented: "Martin Ødegaard" is ["martin", "odegaard"]. */
 export function nameWords(name: string): string[] {
   return folded(name)
