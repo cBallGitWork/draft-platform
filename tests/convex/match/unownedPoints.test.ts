@@ -1,13 +1,14 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import { ANNS_TEAM, annsScoredGame, GAMEWEEK, HULL_KEEPER, HULL_SCORER, lineupOf, readTable, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { MIDFIELD_GOAL } from "../../support/convex/gameweekScoresFixes.harness";
 import { ADMIN, actingAs, ANN } from "../../support/convex/leagues.harness";
-import { holdLines, manOf, matchAs, notYetBegun, pointsOnCard, scorerFreeLeague, storedLine } from "../../support/convex/matchPage.harness";
+import { holdLines, manOf, matchAs, notYetBegun, pointsOnCard, scorerFreeLeague, scorerWithNoPosition, storedLine } from "../../support/convex/matchPage.harness";
 import { HULL_EVERTON, mergedHullEverton } from "../../support/convex/matchStats.harness";
 import { setLines } from "../../support/convex/footballRows.harness";
 import { CLASSIC_SCORING } from "../../../convex/scoring/classicScoring";
 import { scoreMatch } from "../../../convex/scoring/scoring";
+import { CENTRE_BACK, played } from "../../support/convex/positionStarts.harness";
 
 // The match page's men in no lineup at the deadline (#771; spec/10, The match page): a free agent,
 // or one picked up after it, shows no team and the points his player card opens on (spec/12), his
@@ -103,4 +104,25 @@ test("before the league's gameweek begins, a free agent shows the points his car
   const { total } = await pointsOnCard(league, HULL_SCORER);
   expect(total).toEqual(expect.any(Number));
   expect(manOf((await matchAs(league, ANN))!.men, HULL_SCORER)).toMatchObject({ ownerTeamName: null, points: total, counts: false });
+});
+
+// #4306: a man with no position is priced where his starts put him most, as his card prices him
+// (spec/19 `S19.6`), so the two agree (spec/10 `S10.22`), while his Position still reads as none.
+describe("a free agent with no position", () => {
+  test("S10.22, S19.6: two starts at centre back price him there on the match page, as on his card", async () => {
+    const league = await scorerFreeLeague();
+    await scorerWithNoPosition(league, played(CENTRE_BACK, CENTRE_BACK));
+    const card = await pointsOnCard(league, HULL_SCORER);
+    expect(card.position).toBe("CB");
+    expect(card.total).toEqual(expect.any(Number));
+    expect(manOf((await matchAs(league, ANN))!.men, HULL_SCORER)).toMatchObject({ ownerTeamName: null, position: null, points: card.total, counts: false });
+  });
+
+  test("S10.22, S19.6: with no start to place him, the match page and his card both read a dash", async () => {
+    const league = await scorerFreeLeague();
+    await scorerWithNoPosition(league, []);
+    const card = (await (await actingAs(league.t, ANN)).query(api.playerCard.playerCard.card, { leagueId: league.leagueId, playerCode: HULL_SCORER, now: Date.now() }))!;
+    expect(card.matches.find(({ fixtureCode }) => fixtureCode === HULL_EVERTON)!.points.every(({ total }) => total === null)).toBe(true);
+    expect(manOf((await matchAs(league, ANN))!.men, HULL_SCORER)).toMatchObject({ points: null });
+  });
 });

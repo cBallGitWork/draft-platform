@@ -20,6 +20,7 @@ import { seasonRules } from "../rules/rulesHistory";
 import { flagOf } from "../shared/playerAvailability";
 import { clubsByCode, hasLeft, playerByCode } from "../football/clubs/players";
 import { starsLookupIn } from "../stars/playerStars";
+import { pointsPositionsOf } from "../stats/seasonPoints";
 import { notFiledLetter, playerLeftLetter, REPORT_MAX_TOKENS, REPORT_SYSTEM, reportInLetter, reportPrompt, type ScoutBrief } from "./scoutWords";
 
 // A scout's report (spec/19, The report; #375), written when his 24 hours are up: a few plain
@@ -73,7 +74,8 @@ export const brief = internalQuery({
           return { position: (await lineOf(starter.playerCode)) ?? slotLabelOf(starter, played.key), role: played.name };
         }),
       ),
-      matches: (await seasonMatches(ctx, league, player, positions, clubs, line)).map((match) => ({
+      // With no position, priced where his starts put him most, as his card is (spec/19 `S19.6`).
+      matches: (await seasonMatches(ctx, league, player, await pointsPositionsOf(ctx, player.code, positions), clubs, line)).map((match) => ({
         ...opponentOf(match),
         minutes: match.minutes,
         points: match.points.map(({ position, total }) => ({ position, total })),
