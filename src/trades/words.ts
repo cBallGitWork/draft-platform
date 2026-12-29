@@ -205,10 +205,9 @@ export const pickTickLabel = (round: number, teamName: string) =>
   `Trade ${pickWords(round, teamName)}`;
 /** Nothing ticked yet: the box puts a man in the offer, his name opens his card (#4163). */
 export const tickToOfferWords = "Tick a player's box to put him in the offer. His name opens his card.";
-/** One pick ticked, and none on the other side yet: a pick trade is one pick each way. */
-export const onePickEachWords = "Tick a pick on the other side too.";
-/** Nothing ticked yet, so Send offer is off (#4180). */
-export const tickSomeoneWords = "Tick a player to trade.";
+/** Before the draft with nothing ticked, or one pick ticked and none on the other side: a pick
+ *  trade is one pick each way, the only trade open then (S08.7). */
+export const pickEachWords = "Tick a pick on each side.";
 /** The picture says "Note, one line"; the Glossary avoids "line" (it means an area of the pitch),
  *  so the label takes spec/08's own "one-line note". */
 export const noteLabel = "One-line note";
