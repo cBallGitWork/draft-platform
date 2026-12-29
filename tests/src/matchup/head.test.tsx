@@ -20,7 +20,7 @@ describe("the matchup's heads", () => {
     expect(head.textContent).toContain(`${standingWords.played(0)}, ${standingWords.live(0)}, ${standingWords.toPlay(0)}`);
   });
 
-  it("S05.49: leaves out of the played count a finished starter nobody on the bench could replace", async () => {
+  it("S05.49: leaves out of the played count a finished starter no sub could replace", async () => {
     const finished = { kind: "finished" as const, fixtureCode: SLOT_MATCH };
     const team = teamSide("Team 1", [slot("Raya", { area: "goalkeeper", status: finished }), slot("Jaouen", { status: finished, points: 0, autoSub: { kind: "unreplaced" } })], []);
     openApp(MATCHUP_PATH, manager, { matchup: { matchup: headToHead({ kind: "scored", team, opponent: teamSide("Team 2", [], []) }) } });
