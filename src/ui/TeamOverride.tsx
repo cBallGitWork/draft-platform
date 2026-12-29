@@ -1,12 +1,12 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { TEAM_OVERRIDE_POINTS_MOST } from "../../convex/table/overrideLimits";
-import { OverrideFields } from "../ui/OverrideFields";
-import { PANEL_BODY, Problem, Status } from "../ui/Panel";
+import { OverrideFields } from "./OverrideFields";
+import { PANEL_BODY, Problem, Status } from "./Panel";
 import { useChange } from "../shared/useChange";
-import type { MatchupSeam } from "./seam";
+import type { Change } from "../shared/refusal";
+import { cancelWords as cancelOverrideWords } from "../shared/controls/words";
 import {
-  cancelOverrideWords,
   OVERRIDE_TOTAL_TITLE,
   overriddenDoneWords,
   overrideHint,
@@ -16,7 +16,7 @@ import {
   removeOverrideWords,
   removeTotalOverrideLabel,
   totalOverrideRemovedWords,
-} from "./words";
+} from "../shared/match/words";
 
 /** The form's boxes are `team-override-points` and `team-override-reason`. */
 const ID_PREFIX = "team-override";
@@ -26,8 +26,18 @@ const HINT_ID = `${ID_PREFIX}-hint`;
 /** A team whose total in the gameweek may be overridden, and whether it is. */
 export type OverridableTeam = { teamId: Id<"teams">; teamName: string; overridden: boolean };
 
-/** What the override calls: the matchup's own, which the Table's seam hands it too (S14.46). */
-export type TeamOverrideSeam = Pick<MatchupSeam, "useOverrideTeam" | "useRemoveTeamOverride">;
+/** A team's gameweek, whose total an override sets or removes (spec/14 S14.3; #903). */
+type OverriddenTeam = { gameweek: number; teamId: Id<"teams"> };
+/** A team's total in a gameweek, set by whoever runs the league, and why. */
+type TeamOverride = OverriddenTeam & { points: number; reason: string };
+
+/** What the override calls, which the matchup's seam and the Table's both hold (S14.6, S14.46). */
+export type TeamOverrideSeam = {
+  /** Setting a team's total for a gameweek (a hook; spec/14 S14.3). */
+  useOverrideTeam(): (leagueId: Id<"leagues">, override: TeamOverride) => Change;
+  /** Removing it, so the team scores its worked-out total again (a hook; S14.5). */
+  useRemoveTeamOverride(): (leagueId: Id<"leagues">, overridden: OverriddenTeam) => Change;
+};
 
 /** Each side's control, under its name: slim on the desk (the approved 1440-states picture). */
 const CONTROL = "secondary-action lg:mt-1 lg:min-h-filter lg:px-3 lg:text-data";

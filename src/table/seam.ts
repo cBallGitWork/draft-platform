@@ -5,7 +5,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueTable } from "../../convex/table/leagueTable";
 import type { LEAGUE_AVERAGE } from "../../convex/table/roundRobin";
 import type { Change } from "../shared/refusal";
-import type { TeamOverrideSeam } from "../matchup/TeamOverride";
+import type { TeamOverrideSeam } from "../ui/TeamOverride";
 
 export type { LeagueTable };
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
-import { TeamOverrides } from "../matchup/TeamOverride";
-import { OVERRIDE_TOTAL_TITLE } from "../matchup/words";
+import { TeamOverrides } from "../ui/TeamOverride";
+import { OVERRIDE_TOTAL_TITLE } from "../shared/match/words";
 import { tenthsFigure } from "../shared/figures";
 import { GameweekStepper } from "../ui/GameweekStepper";
 import { Panel } from "../ui/Panel";

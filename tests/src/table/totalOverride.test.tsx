@@ -11,7 +11,7 @@ import { nextGameweekLabel, previousGameweekLabel } from "../../../src/shared/co
 import { idOf, leagueTableOf } from "../../../src/table/drawnTable";
 import type { LeagueTable } from "../../../src/table/seam";
 import { overrideTeamsLabel } from "../../../src/table/words";
-import { OVERRIDE_TOTAL_TITLE, overriddenDoneWords, overrideTotalLabel, overrideTotalLabels, overrideWords, removeTotalOverrideLabel, totalOverrideRemovedWords } from "../../../src/matchup/words";
+import { OVERRIDE_TOTAL_TITLE, overriddenDoneWords, overrideTotalLabel, overrideTotalLabels, overrideWords, removeTotalOverrideLabel, totalOverrideRemovedWords } from "../../../src/shared/match/words";
 import type { Session } from "../../../src/signIn/seam";
 import { coCommissioned, commissioned, league, manager, managerIn, openApp } from "../../support/src/shell.harness";
 

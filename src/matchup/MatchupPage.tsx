@@ -4,7 +4,7 @@ import type { MatchupSide } from "../../convex/matchup/matchupShape";
 import { BYE } from "../../convex/table/teamGames";
 import { runs } from "../leagues/access";
 import { PlayerBreakdown } from "./PlayerBreakdown";
-import { TeamOverrides } from "./TeamOverride";
+import { TeamOverrides } from "../ui/TeamOverride";
 import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";

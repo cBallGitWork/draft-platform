@@ -5,7 +5,7 @@
 import { previewGamePoints, previewMatchup } from "../matchup/preview";
 import { previewGameMode, previewGameweek, previewManagerNames, previewSays, previewTeamNames } from "../shared/preview";
 import { previewSeason, type Drawn } from "../shared/previewDraw";
-import type { TableScreenSeam } from "./seam";
+import type { LeagueTable, TableScreenSeam } from "./seam";
 import { leagueTableOf } from "./drawnTable";
 import { swapUnsavedOutcome } from "./words";
 
@@ -26,7 +26,8 @@ const scores = new Map(Array.from({ length: BEGUN }, (_, index) => [index + 1, s
 export const previewScored = { ...previewSeason, scores, provisional: previewTeamNames } satisfies Drawn;
 /** The preview league's table: League home's table card and the waiver order read it too, so every
  *  screen tells the same story (#1969). */
-export const previewLeagueTable = leagueTableOf(previewTeamNames, { ...previewScored, autoTeams: [previewAutoTeam], managers: previewManagerNames });
+const previewDrawn = { ...previewScored, autoTeams: [previewAutoTeam], managers: previewManagerNames } satisfies Drawn;
+export const previewLeagueTable = leagueTableOf(previewTeamNames, previewDrawn);
 
 const previewSwap = { swap: previewSays(swapUnsavedOutcome) };
 /** Classic where the address asks (`&classic`), so its Scoring tab shows classic's set (spec/22 `S22.13`). */
@@ -35,8 +36,8 @@ const classicOrNot = previewGameMode.classic ? { ...previewLeagueTable, classic:
 /** The address's key for the Table alone in total points (`&totalPoints`), with the first team's
  *  latest total overridden, so the override from the Table shows (spec/14 S14.46). */
 export const PREVIEW_TOTAL_POINTS_KEY = "totalPoints";
-const totalPointsTable = (): typeof classicOrNot => {
-  const drawn = leagueTableOf(previewTeamNames, { ...previewScored, format: "totalPoints", autoTeams: [previewAutoTeam], managers: previewManagerNames });
+const totalPointsTable = (): LeagueTable => {
+  const drawn = leagueTableOf(previewTeamNames, { ...previewDrawn, format: "totalPoints" });
   const latest = drawn.results.at(-1);
   return { ...drawn, overridden: latest === undefined ? [] : [{ gameweek: latest.gameweek, teamId: drawn.table[0].teamId }] };
 };
