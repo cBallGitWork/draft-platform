@@ -7,7 +7,6 @@ import { PANEL_LIST_ROW } from "../../../ui/Panel";
 import { PositionChips } from "../../../ui/PositionChip";
 import { StarRating } from "../../../ui/StarRating";
 import { starsIn } from "../../../../convex/stars/bestRole";
-import type { OpenTactics } from "../seam";
 import { benchBestRole, placeOf, type SquadMember } from "../lineupEdits";
 import type { SeasonOf } from "../SelectionRow";
 import { Figure, StatusLine } from "../../SquadCells";
@@ -22,7 +21,6 @@ import {
   pointsHead,
   rolesHead,
   seasonShort,
-  instructionForHimWords,
   moreAboutRolesWords,
 } from "../words";
 
@@ -33,8 +31,8 @@ type PanelPlace = NonNullable<ReturnType<typeof placeOf>>;
 /** The selected player's panel, on top of the right-hand column (plate.md, Tables and panels; the
  *  approved Tactics picture, selected): his club, his status, the roles his slot offers (a bench
  *  player's, his main position's) with what each rewards and costs and the one he plays marked, a
- *  press on a starter's giving him it (`S05.45`), the
- *  points each team instruction gives him (`S05.84`), More about roles (his role card), his positions, the two gameweeks after this one, his Last GW
+ *  press on a starter's giving him it (`S05.45`), but
+ *  not what the team instructions score him, which the Instructions panel holds (`S05.92`), More about roles (his role card), his positions, the two gameweeks after this one, his Last GW
  *  block (S12.44), and what can be done to him: Up and
  *  Down on the bench, and his player card. The tap that opened it picked him up, so there is no
  *  Move (S12.44); the cross puts him down and closes it. Data not held yet is its
@@ -50,7 +48,6 @@ export function TacticsPlayerPanel({
   onBenchAt,
   onRole,
   onRoleCard,
-  instructions,
 }: {
   leagueId: Id<"leagues">;
   player: SquadMember;
@@ -64,8 +61,6 @@ export function TacticsPlayerPanel({
   /** The starter given a role his slot offers. */
   onRole(role: string): void;
   onRoleCard(playerCode: number): void;
-  /** The two team instructions picked, and what each scores a man by his slot. */
-  instructions: readonly { name: string; points: OpenTactics["instructionPoints"][number] | undefined }[];
 }) {
   const titleId = useId();
   const starter = "starter" in place ? place.starter : null;
@@ -75,11 +70,6 @@ export function TacticsPlayerPanel({
   const roles =
     slot === null ? [] : "starter" in place ? rolesFor(slot, place.formation, player.positions) : everyRoleOf(slot).filter(({ key }) => takesRole(player.positions, key));
   const playing = starter === null ? null : roleIn(starter, starter.role).key;
-  const position = slot === null ? null : positionOfSlot(slot);
-  const forHim = instructions.flatMap(({ name, points }) => {
-    const lines = points?.bySlot.find((each) => each.position === position)?.lines;
-    return lines === undefined ? [] : [instructionForHimWords(name, lines)];
-  });
   const row = season?.get(player.playerCode);
   const where = "starter" in place ? player.clubShortName : benchWhereWords(player.clubShortName, place.benchIndex);
   return (
@@ -118,11 +108,6 @@ export function TacticsPlayerPanel({
           </ul>
         </>
       )}
-      {forHim.map((words) => (
-        <p key={words} className="border-b border-panel-rule px-3 py-2">
-          {words}
-        </p>
-      ))}
       {starter !== null && (
         <button type="button" aria-haspopup="dialog" onClick={() => onRoleCard(player.playerCode)} className="flex min-h-tap w-full items-center border-b border-panel-rule px-3 text-left font-semibold lg:min-h-row">
           {moreAboutRolesWords}
