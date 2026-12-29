@@ -112,7 +112,7 @@ export const OVERRIDE_TITLE = "Override points";
 export const overrideWholeWords = "Type his whole score for the match. It replaces his role and team instruction points too, so count them in.";
 export const forTeamWords = (team: string, points: number, parts: readonly { name: string; points: number }[]) =>
   `${team} get ${figureWords(points)} from him now` +
-  (parts.length === 0 ? "." : `, with ${parts.map(({ name, points: moved }) => `${name} ${signedWords(moved)}`).join(" and ")} in that.`);
+  (parts.length === 0 ? "." : `, including ${parts.map(({ name, points: moved }) => `${name} ${signedWords(moved)}`).join(" and ")}.`);
 export const overrideMatchWords = (gameweek: number | null, home: string, away: string) =>
   `${gameweek === null ? "" : `${gameweekWords(gameweek)}: `}${home} ${versusWords} ${away}`;
 /** Taking the override off the match picked (#903, spec/14 S14.5). */

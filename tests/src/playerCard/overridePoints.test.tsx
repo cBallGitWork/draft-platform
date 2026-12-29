@@ -188,7 +188,7 @@ describe("overriding", () => {
     await userEvent.click(await screen.findByRole("button", { name: OVERRIDE_TITLE }));
 
     const forTeam = forTeamWords(SAKA.ownerTeamName!, 10, [role, instruction]);
-    expect(forTeam).toBe("Saka Potatoes get 10 from him now, with Inside forward +2 and Gung-ho +1 in that.");
+    expect(forTeam).toBe("Saka Potatoes get 10 from him now, including Inside forward +2 and Gung-ho +1.");
     expect(descriptionOf(screen.getByLabelText(overrideLabels.points))).toBe(`${overrideWholeWords} ${forTeam} ${overrideHint}`);
     expect(app.playerCard.override).not.toHaveBeenCalled();
 
