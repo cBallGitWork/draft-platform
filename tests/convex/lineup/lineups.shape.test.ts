@@ -51,6 +51,15 @@ beforeEach(async () => {
   ({ t, annsTeam, as } = await lineupsLeague());
 });
 
+/** Ann's row as a man signed for a dropped starter might leave it, in SHIFTED: stored straight, as
+ *  signedIn.ts writes it. */
+async function leftShiftedBySite(): Promise<void> {
+  await t.run(async (ctx) => {
+    const row = (await ctx.db.query("lineups").collect()).find((each) => each.teamId === annsTeam)!;
+    await ctx.db.patch("lineups", row._id, { starters: SHIFTED.starters.map(({ playerCode, ...cell }) => ({ playerCode, ...heldCell(cell) })) });
+  });
+}
+
 describe("a lineup saved (S05.38)", () => {
   test("S05.38: is refused in a shape no preset or classic formation has", async () => {
     const ann = await as(ANN);
@@ -62,13 +71,27 @@ describe("a lineup saved (S05.38)", () => {
   test("S05.76: saves a bench change in the shape a sub left it in, though no preset has it", async () => {
     const ann = await as(ANN);
     await ann.save(FOUR_FOUR_TWO);
-    // As a man signed for a dropped starter might leave it: stored straight, as signedIn.ts writes it.
-    await t.run(async (ctx) => {
-      const row = (await ctx.db.query("lineups").collect()).find((each) => each.teamId === annsTeam)!;
-      await ctx.db.patch("lineups", row._id, { starters: SHIFTED.starters.map(({ playerCode, ...cell }) => ({ playerCode, ...heldCell(cell) })) });
-    });
+    await leftShiftedBySite();
     const benchChanged: Lineup = { ...SHIFTED, bench: REVERSED_BENCH.bench };
     expect(await ann.save(benchChanged)).toBe(NEXT);
     expect(await ann.mine(NEXT)).toEqual(saved(benchChanged, NEXT));
+  });
+
+  test("S05.76: Undo back to the shape a sub left it in saves after a preset was saved over it (#4296)", async () => {
+    const ann = await as(ANN);
+    await ann.save(FOUR_FOUR_TWO);
+    await leftShiftedBySite();
+    expect(await ann.save(FOUR_FOUR_TWO)).toBe(NEXT);
+    expect(await ann.save(SHIFTED)).toBe(NEXT);
+    expect(await ann.mine(NEXT)).toEqual(saved(SHIFTED, NEXT));
+  });
+
+  test("S05.38: a made-up shape the lineup never stood in is still refused after Undo's saves", async () => {
+    const ann = await as(ANN);
+    await ann.save(FOUR_FOUR_TWO);
+    await leftShiftedBySite();
+    await ann.save(FOUR_FOUR_TWO);
+    const otherWay: Lineup = { ...FOUR_FOUR_TWO, starters: FOUR_FOUR_TWO.starters.map((starter) => (starter === rightStriker ? { ...starter, lane: "centre" } : starter)) };
+    await expectRefused(ann.save(otherWay), lineupRefusals.notAFormation);
   });
 });

@@ -24,7 +24,7 @@ import { lineupRefusals, problemWords } from "./lineupWords";
 import { pairRefusal } from "./instructions";
 import { instructionPairShape } from "./instructionsShape";
 import { pairRefusalWords } from "./instructionsWords";
-import { basedOnShape, changedSince, isTabsEdit, rowInForce, writeRowFor } from "./lineupRows";
+import { basedOnShape, changedSince, heldShapesOf, isTabsEdit, rowInForce, subsShapeAfter, writeRowFor } from "./lineupRows";
 
 // Each team's lineup, stored (spec/05, The pitch; #8). A save is a row from the next gameweek
 // whose league deadline hasn't passed, and the lineup in a gameweek is the newest row from it or
@@ -221,9 +221,10 @@ export const save = mutation({
     const nameOf = await checkedSquad(ctx, team._id, lineup);
     const { kept: keptOutOfPosition, positions } = await checkedPositions(ctx, leagueId, lineup, rules, existing, fromGameweek, nameOf);
     // A classic league's lineup has no shape (spec/22); lineupProblems refused any cell off the pitch.
-    if (!gameModeOf(rules).classic && !inLawfulShape(lineup.starters.map(heldCell), rules.presets, existing?.starters ?? [])) refuse(lineupRefusals.notAFormation);
+    const { classic } = gameModeOf(rules);
+    if (!classic && !heldShapesOf(existing).some((held) => inLawfulShape(lineup.starters.map(heldCell), rules.presets, held))) refuse(lineupRefusals.notAFormation);
     // checkedSquad saw the lineup name the whole squad, so a starter of the row it doesn't is gone.
-    const gaps = gapsKept(lineup.starters.map(heldCell), namedCodes(lineup), existing?.starters ?? [], { presets: rules.presets, classic: gameModeOf(rules).classic });
+    const gaps = gapsKept(lineup.starters.map(heldCell), namedCodes(lineup), existing?.starters ?? [], { presets: rules.presets, classic });
     checkInstructions(lineup, rules);
     const starters = await withRolesFixed(ctx, lineup.starters, positions, rules);
     checkClassic(lineup.classic, starters, rules);
@@ -237,6 +238,7 @@ export const save = mutation({
       firstLineup: undefined,
       managersEleven: undefined,
       savedGaps: gaps.length > 0 ? gaps.map(({ playerCode }) => playerCode) : undefined,
+      subsShape: classic ? undefined : subsShapeAfter(existing, rules.presets),
     }), basedOn?.tab);
     return fromGameweek;
   },
@@ -263,8 +265,8 @@ export async function pickFirstLineupAgain(ctx: MutationCtx, leagueId: Id<"leagu
   // Replacing its own row, it picks only the players: the rest of that row is left as it was.
   await writeRowFor(ctx, leagueId, teamId, fromGameweek, row, (replacing) =>
     replacing === null
-      ? { ...picked, classic: undefined, instructions: undefined, keptOutOfPosition: undefined, firstLineup: true, managersEleven: undefined, savedGaps: undefined }
-      : { ...picked, classic: replacing.classic, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: replacing.firstLineup, managersEleven: undefined, savedGaps: undefined },
+      ? { ...picked, classic: undefined, instructions: undefined, keptOutOfPosition: undefined, firstLineup: true, managersEleven: undefined, savedGaps: undefined, subsShape: undefined }
+      : { ...picked, classic: replacing.classic, instructions: replacing.instructions, keptOutOfPosition: replacing.keptOutOfPosition, firstLineup: replacing.firstLineup, managersEleven: undefined, savedGaps: undefined, subsShape: replacing.subsShape },
   );
 }
 
