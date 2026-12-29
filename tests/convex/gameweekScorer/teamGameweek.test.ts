@@ -19,6 +19,7 @@ const NOT_IN_LINEUP = 99;
 const held = (code: number): HeldMatch => ({
   fixture: { code } as Doc<"fixtures">,
   status: null,
+  abandoned: false,
   records: new Map(),
   overrides: new Map(),
 });
