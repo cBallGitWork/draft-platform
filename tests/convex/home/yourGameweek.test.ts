@@ -21,7 +21,8 @@ import {
 import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { scoreRead } from "../../support/convex/gameweekScoresMatch.harness";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
-import { ARSENAL, CHELSEA, completeRecord, insertClubs } from "../../support/convex/footballRows.harness";
+import { ARSENAL, CHELSEA, completeRecord, insertClubs, TESTS_SEASON } from "../../support/convex/footballRows.harness";
+import { holdSeasonTotals } from "../../support/convex/scouting.harness";
 import { MADE_UP_CODES } from "../../support/convex/test.harness";
 import { ADMIN, actingAs, ANN, COMMISSIONER } from "../../support/convex/leagues.harness";
 import { flaggedStartersOf } from "../../support/convex/screenReads.harness";
@@ -190,6 +191,7 @@ test("S12.63: lists a fit man one booking from a ban last, below a man with no g
       await ctx.db.insert("fixtures", { code, gameweek, homeClubCode: HULL_CITY.code, awayClubCode: EVERTON_CLUB.code, kickoff: LEAGUE_KICKOFF - (GAMEWEEK - gameweek) * WEEK_MS });
       await ctx.db.insert("playerMatchStats", completeRecord(HULL_SCORER, code, { yellow_cards: 1 }));
     }
+    await holdSeasonTotals(ctx, HULL_SCORER, { yellow_cards: 4 }, TESTS_SEASON);
   });
   const { squadNews } = (await homeAt(league, BEFORE_KICKOFF))!.yours!;
 

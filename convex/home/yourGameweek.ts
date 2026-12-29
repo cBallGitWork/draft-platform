@@ -1,7 +1,6 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { oneBookingAwayOf } from "../shared/bookingLine";
 import { chipReadsNow } from "../shared/bookings";
 import { chipFlagFrom, chipFlagShape, flagOf, playerFlagShape, type ChipReads, type PlayerFlag } from "../shared/playerAvailability";
 import { lineupInGameweek } from "../lineup/lineups";
@@ -105,13 +104,13 @@ const flaggedOf = ({ player, flag: { availability, availabilityReason } }: Squad
 const starterFlaggedOf = (man: SquadMan): FlaggedPlayer[] =>
   hasLeft(man.player) ? [{ playerCode: man.player.code, name: man.player.name, availability: "out", availabilityReason: null }] : flaggedOf(man);
 /** His squad's news, in its order, each with his yellow card chip where he is one booking away
- *  (S05.60); `clubsPlaying` and `bookingLinesOf` come from `chipReadsNow`. */
-async function squadNewsOf(squad: readonly SquadMan[], { clubsPlaying, bookingLinesOf }: ChipReads): Promise<NewsLine[]> {
+ *  (S05.60); `clubsPlaying` and `oneBookingAwayOf` come from `chipReadsNow`. */
+async function squadNewsOf(squad: readonly SquadMan[], { clubsPlaying, oneBookingAwayOf }: ChipReads): Promise<NewsLine[]> {
   const lines = await Promise.all(
     squad.map(async ({ player, flag }) => ({
       playerCode: player.code,
       name: player.name,
-      ...chipFlagFrom(flag, player.clubCode, clubsPlaying, oneBookingAwayOf(await bookingLinesOf(player))),
+      ...chipFlagFrom(flag, player.clubCode, clubsPlaying, await oneBookingAwayOf(player)),
     })),
   );
   return inNewsOrder(lines);
