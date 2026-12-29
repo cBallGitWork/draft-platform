@@ -10,25 +10,12 @@ import { goalsWithMoves, WINNING_GOAL, winningScorer } from "../football/feed/sp
 import { scoreOf } from "../football/matches/matchScores";
 import { FULL_TIME, storeThresholdSteps } from "../matchup/thresholdSteps";
 import { ASSISTS, GOALS, OWN_GOALS, type PlayerMatchRecord } from "./matchRecords";
-import { dubiousGoalsOf, MATCH_GOALS_MOST, readMatchOf } from "./matchRecordReads";
+import { dubiousGoalsOf, handSetOf, MATCH_GOALS_MOST, readMatchOf } from "./matchRecordReads";
 
 // The figures the admin sets by hand, the goals he moves and the winning goal he ticks (`S07.11`,
 // `S07.13`, `S07.17`, `S07.18`, `S07.21`;
 // admin/matchStatEdits.ts), laid over a match's records wherever they are written, so a read never
 // writes over one. Plain helpers: no Convex function lives here.
-
-/** The most hand-set figures one match holds: a handful of stats for each of its eighty men, with
- *  room. More throws, never a silent cut. */
-export const HAND_SET_MOST = 400;
-
-/** Every figure the admin set by hand in the match. */
-export function handSetOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchStatEdits">[]> {
-  return takeAllOrThrow(
-    ctx.db.query("matchStatEdits").withIndex("by_fixtureCode_and_playerCode_and_stat", (q) => q.eq("fixtureCode", fixtureCode)),
-    HAND_SET_MOST,
-    `Match ${fixtureCode} holds more than ${HAND_SET_MOST} hand-set figures, so some would be written over`,
-  );
-}
 
 /** The figure the admin set for his stat in the match, or null with none. */
 export function handSetFigureOf(ctx: QueryCtx, fixtureCode: number, playerCode: number, stat: string): Promise<Doc<"matchStatEdits"> | null> {

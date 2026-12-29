@@ -6,7 +6,9 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { HOUR_MS } from "../../../convex/shared/time";
 import { TRADES_PATH } from "../../../src/frame/menu";
+import { reviewClosesWords } from "../../../src/shared/trade/words";
 import { noTeamWords } from "../../../src/shared/words";
 import {
   againstWords,
@@ -84,6 +86,31 @@ describe("under a veto", () => {
     await userEvent.click(await screen.findByRole("button", { name: blockWords }));
     await userEvent.click(screen.getByRole("button", { name: blockYesWords }));
     expect((await screen.findByRole("alert")).textContent).toBe("That trade isn't in review.");
+  });
+});
+
+describe("a pick trade (#4506)", () => {
+  const STARTS = ENDS - HOUR_MS;
+  const rowOf = async () => within(await screen.findByRole("table", { name: offersTableLabel })).getAllByRole("row")[2].textContent ?? "";
+
+  it("S04.4: with the draft dated before the review's end, the row and the panel give the draft's start", async () => {
+    const draft = { startsAt: STARTS };
+    openOffers({ reviews: [tradeToReview({ draft })] });
+    const row = await rowOf();
+    expect(row).toContain(whenWords(STARTS));
+    expect(row).not.toContain(whenWords(ENDS));
+    const text = (await panel(tradeBetweenTitle("Team 3", "Team 4"))).textContent ?? "";
+    expect(text).toContain(reviewClosesWords(ENDS, draft).panel);
+    expect(text).not.toContain(whenWords(ENDS));
+  });
+
+  it("S04.4: with no date set, the row and the panel add that the draft's start may close it", async () => {
+    const draft = { startsAt: null };
+    openOffers({ reviews: [tradeToReview({ draft })] });
+    const { row, panel: long } = reviewClosesWords(ENDS, draft);
+    expect(row).not.toBe(whenWords(ENDS));
+    expect(await rowOf()).toContain(row);
+    expect((await panel(tradeBetweenTitle("Team 3", "Team 4"))).textContent).toContain(long);
   });
 });
 

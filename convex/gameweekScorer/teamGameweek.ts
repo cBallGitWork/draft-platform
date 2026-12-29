@@ -280,14 +280,14 @@ function forPoints(match: HeldMatch, code: PlayerCode): PlayerMatch {
  *  above none tells auto-subs he played. */
 const PLAYED_MINUTES_UNKNOWN = 1;
 
-/** His match for auto-subs: whether it is over, and his minutes. The sheets saying he came on
- *  count before the feed has sent his minutes, so he is never subbed off for a feed's delay. */
+/** His match for auto-subs: whether it is over, and his minutes. The sheets saying he came on count before
+ *  the feed sends his minutes, so a feed's delay never subs him off; the admin's 0 by hand does (S07.17). */
 function forPlay(match: HeldMatch, code: PlayerCode) {
   const record = match.records.get(code);
   const minutes = record?.stats[MINUTES_STAT] ?? 0;
   return {
     finished: isFinished(match),
-    minutes: record?.played === true ? Math.max(minutes, PLAYED_MINUTES_UNKNOWN) : minutes,
+    minutes: record?.played === true && !match.noMinutesByHand.has(code) ? Math.max(minutes, PLAYED_MINUTES_UNKNOWN) : minutes,
     postponed: isPostponed(match),
   };
 }

@@ -22,6 +22,7 @@ import {
   noScoresWords,
   notUsedWords,
   presetsWidgetTitle,
+  reviewEndsAtWords,
   roundTwoWidgetTitle,
   scoringStartsWords,
   RULES_TITLE,
@@ -29,6 +30,9 @@ import {
   tradesLinkWords,
 } from "../../../src/leagueSettings/words";
 import { TEAMS_IN_ORDER } from "../../support/src/leagueSettings.harness";
+import type { DraftCloses } from "../../../convex/trades/draftCloses";
+import { reviewClosesWords } from "../../../src/shared/trade/words";
+import { whenWords } from "../../../src/shared/when/words";
 import { notSetWords } from "../../../src/shared/words";
 import { openedOn, openedSettings, openTab, RULES_PAGE } from "../../support/src/leagueSettingsScreen.harness";
 import { adminSeeing, commissioned, league, managerIn, openApp } from "../../support/src/shell.harness";
@@ -106,11 +110,12 @@ describe("The draft widget (#2503)", () => {
   });
 });
 
-const inReview = (offerId: string, opens: boolean) => ({
+const inReview = (offerId: string, opens: boolean, draft: DraftCloses = null) => ({
   offerId: offerId as Id<"tradeOffers">,
   fromTeamName: "Kroos Control",
   toTeamName: "Rovers XI",
   reviewEndsAt: Date.now() + HOUR_MS,
+  draft,
   opens,
 });
 
@@ -126,6 +131,22 @@ describe("the In review widget (#2504)", () => {
     expect(within(rows[0]).getByRole("link").getAttribute("href")).toBe(`${TRADES_PATH}?offer=offer-1`);
     expect(within(rows[1]).queryByRole("link")).toBeNull();
     expect(within(widget(inReviewWidgetTitle)).getByRole("link", { name: tradesLinkWords }).getAttribute("href")).toBe(TRADES_PATH);
+  });
+
+  it("S04.4: a pick trade ends at the draft's start when that comes first, and may with no date set (#4506)", async () => {
+    const shown = [inReview("offer-1", true), inReview("offer-2", true, { startsAt: null }), inReview("offer-3", true)];
+    const endsAt = shown[0].reviewEndsAt;
+    const startsAt = endsAt - HOUR_MS / 2;
+    shown[0].draft = { startsAt };
+    await openedOn("trades", { tradesInReview: shown });
+
+    const [dated, unset, players] = within(widget(inReviewWidgetTitle)).getAllByRole("listitem").map((row) => row.textContent ?? "");
+    const endsWords = reviewEndsAtWords(whenWords(endsAt));
+    expect(dated).toContain(reviewEndsAtWords(whenWords(startsAt)));
+    expect(dated).not.toContain(endsWords);
+    expect(unset).toContain(reviewEndsAtWords(reviewClosesWords(endsAt, { startsAt: null }).row));
+    expect(unset.endsWith(endsWords)).toBe(false);
+    expect(players.endsWith(endsWords)).toBe(true);
   });
 
   it("S08.30: with none in review, says so and still links to Trades", async () => {

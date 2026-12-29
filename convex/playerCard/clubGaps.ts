@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { hasLeft } from "../football/clubs/players";
 import { fixtureByCode, gameweekFixtures, heldFixturesSeason, playsIn, roundFixtures, seasonFixtures } from "../football/matches/fixtures";
-import { kickedOffGameweeks } from "../gameweeks/leagueDeadlines";
+import { kickedOffStarts } from "../gameweeks/leagueDeadlines";
 import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { premierLeagueOnly } from "../shared/competitions";
@@ -29,10 +29,11 @@ type PostponedRow = { fixture: Doc<"fixtures">; gameweek: number | null };
  *  record says he was at. */
 type ClubRecord = { gameweek: number | null; clubCode?: number };
 
-/** The league's season as the card reads it: its gameweeks under way or over, a round's matches, a
- *  gameweek's, a club's still waiting for a date, and a player's records in it. */
+/** The league's season as the card reads it: its gameweeks under way or over, each with its first
+ *  kickoff, a round's matches, a gameweek's, a club's still waiting for a date, and a player's
+ *  records in it. */
 type SeasonReads = {
-  begun: number[];
+  begun: Map<number, number>;
   round: (round: number) => Promise<Doc<"fixtures">[]>;
   gameweek: (gameweek: number) => Promise<Doc<"fixtures">[]>;
   waiting: (clubCode: number) => Promise<Doc<"fixtures">[]>;
@@ -47,7 +48,7 @@ async function seasonReadsOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Se
   if (finished === null) {
     const held = await heldFixturesSeason(ctx);
     return {
-      begun: await kickedOffGameweeks(ctx),
+      begun: await kickedOffStarts(ctx),
       round: (round) => roundFixtures(ctx, round, WHY),
       gameweek: (gameweek) => gameweekFixtures(ctx, gameweek, WHY),
       waiting: (clubCode) => waitingFixtures(ctx, clubCode),
@@ -58,7 +59,7 @@ async function seasonReadsOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Se
   const season = await seasonFixtures(ctx, finished, WHY);
   const gameweekOf = new Map(season.map((fixture) => [fixture.code, fixture.gameweek]));
   return {
-    begun: await kickedOffGameweeks(ctx, finished),
+    begun: await kickedOffStarts(ctx, finished),
     round: async (round) => season.filter((fixture) => fixture.round === round),
     gameweek: async (gameweek) => season.filter((fixture) => fixture.gameweek === gameweek),
     waiting: async () => [],
@@ -75,19 +76,28 @@ const clubRecords = (records: readonly Doc<"playerMatchStats">[], gameweekOf: (f
 type ClubAt = (gameweek: number) => number | null;
 const LATEST = Number.POSITIVE_INFINITY;
 
+/** Whether a gameweek began after the sync first held him at his club now (`clubSince`), each
+ *  gameweek not yet begun after it; null where it never saw him arrive. */
+type MovedIn = (gameweek: number) => boolean;
+const movedInOf = (clubSince: number | undefined, begun: ReadonlyMap<number, number>): MovedIn | null =>
+  clubSince === undefined ? null : (gameweek) => (begun.get(gameweek) ?? LATEST) >= clubSince;
+
 /** The club he was at in each gameweek, off the clubs on his match records this season (spec/14
  *  `S14.20`: each past match holds the club he was at that day; #4407): a week between two of his
  *  records is the earlier one's club, so a man who moves is his old club's until he plays for the
- *  new one. None before his first record, as he wasn't in the league yet, nor after his last once
- *  he has left it (`stillHere` false). A record kept before its club was (#502) counts for
- *  `clubCode`, his club now. */
-function clubsByGameweek(records: readonly ClubRecord[], clubCode: number, stillHere: boolean): ClubAt {
+ *  new one, or until the sync first held him there (`movedIn`, #4503): from then on, his club now.
+ *  None before his first record, as he wasn't in the league yet, nor after his last once he has
+ *  left it (`stillHere` false); but a man with no record yet whom the sync never saw arrive has been
+ *  at his club now all along. A record kept before its club was (#502) counts for `clubCode`, his
+ *  club now. */
+function clubsByGameweek(records: readonly ClubRecord[], clubCode: number, stillHere: boolean, movedIn: MovedIn | null): ClubAt {
   const held = records
     .flatMap(({ gameweek, clubCode: at }) => (gameweek === null ? [] : [{ gameweek, clubCode: at ?? clubCode }]))
     .toSorted((one, other) => one.gameweek - other.gameweek);
   const first = held.at(0);
   const last = held.at(-1);
   return (gameweek) => {
+    if (stillHere && (movedIn === null ? first === undefined : movedIn(gameweek))) return clubCode;
     if (first === undefined || last === undefined || gameweek < first.gameweek) return null;
     if (gameweek > last.gameweek && !stillHere) return null;
     return held.findLast((record) => record.gameweek <= gameweek)?.clubCode ?? null;
@@ -109,8 +119,8 @@ export async function gapsOf(
   played: ReadonlySet<number | null>,
 ): Promise<{ postponed: PostponedRow[]; noMatch: number[] }> {
   const reads = await seasonReadsOf(ctx, leagueId);
-  const clubAt = clubsByGameweek(await reads.records(player.code), player.clubCode, !hasLeft(player));
-  const begun = reads.begun.filter((gameweek) => !played.has(gameweek)).toSorted((one, other) => other - one);
+  const clubAt = clubsByGameweek(await reads.records(player.code), player.clubCode, !hasLeft(player), movedInOf(player.clubSince, reads.begun));
+  const begun = [...reads.begun.keys()].filter((gameweek) => !played.has(gameweek)).toSorted((one, other) => other - one);
   const read = await Promise.all(
     begun.map(async (gameweek): Promise<PostponedRow | number | null> => {
       const clubCode = clubAt(gameweek);
@@ -123,7 +133,7 @@ export async function gapsOf(
   );
   const postponed = read.filter((each): each is PostponedRow => each !== null && typeof each === "object");
   const placed = new Set(postponed.map(({ fixture }) => fixture.code));
-  const clubs = new Set([...reads.begun, LATEST].map(clubAt).filter((each) => each !== null));
+  const clubs = new Set([...reads.begun.keys(), LATEST].map(clubAt).filter((each) => each !== null));
   const waitingAt = async (clubCode: number) =>
     (await reads.waiting(clubCode)).filter((fixture) => !placed.has(fixture.code) && clubAt(fixture.round ?? fixture.gameweek ?? LATEST) === clubCode);
   const waiting = (await Promise.all([...clubs].map(waitingAt))).flat();

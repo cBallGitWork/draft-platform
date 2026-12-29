@@ -41,12 +41,11 @@ export async function currentLeagueOf(ctx: QueryCtx, email: string, leagues: rea
 }
 
 /** Called before the person gains a part in another league (a team, or running or helping run
- *  it): with no league saved yet, saves the one the app is in now, so the new league doesn't take
- *  over by sorting first by name (#4349). */
+ *  it): saves the one the app is in now, so the new league doesn't take over by sorting first by
+ *  name (#4349), nor a league saved before they left it come back (S13.20, #4509). */
 export async function keepCurrentLeague(ctx: MutationCtx, email: string): Promise<void> {
-  if (await rememberedRow(ctx, email)) return;
   const current = await currentLeagueOf(ctx, email, (await leaguesOf(ctx, email)).leagues);
-  if (current !== null) await ctx.db.insert("lastLeagues", { email, leagueId: current });
+  if (current !== null) await makeCurrent(ctx, email, current);
 }
 
 /** The person switches to one of the leagues their switcher lists, their `switchableLeagues`, which
@@ -70,7 +69,7 @@ export const switchTo = mutation({
 });
 
 /** Makes `leagueId` the league the app opens for `email` until they switch again: `switchTo`'s
- *  write, and taking up an invite's (S13.20). */
+ *  write, taking up an invite's (S13.20) and `keepCurrentLeague`'s. */
 export async function makeCurrent(ctx: MutationCtx, email: string, leagueId: Id<"leagues">): Promise<void> {
   const remembered = await rememberedRow(ctx, email);
   if (!remembered) await ctx.db.insert("lastLeagues", { email, leagueId });

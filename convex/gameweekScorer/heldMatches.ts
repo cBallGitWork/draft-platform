@@ -6,7 +6,8 @@ import { gameweekFixtures, isPostponedFixture, seasonFixtures } from "../footbal
 import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { readOnce } from "../shared/readOnce";
 import type { PlayerCode } from "../football/clubs/players";
-import { isAbandoned, MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
+import { handSetOf, isAbandoned, MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
+import { MINUTES_STAT } from "../stats/matchRecords";
 
 // The gameweek's matches as held, for the scorer (teamGameweek.ts) and the screens that read them:
 // each match's state, its records and the league's overrides in it, and the predicates on them.
@@ -21,6 +22,9 @@ export interface HeldMatch {
   abandoned: boolean;
   records: Map<PlayerCode, Doc<"playerMatchStats">>;
   overrides: Map<PlayerCode, number>;
+  /** The men whose minutes the admin set to 0 by hand: they never came on, so auto-subs cover them
+   *  in every league (spec/05 Auto-subs, spec/07 S07.17; #4460). */
+  noMinutesByHand: ReadonlySet<PlayerCode>;
 }
 
 /** The gameweek's fixtures the feed still sends. */
@@ -52,9 +56,16 @@ export async function heldMatches(ctx: QueryCtx, leagueId: Id<"leagues">, fixtur
         abandoned: await isAbandoned(ctx, fixture.code),
         records: new Map(rows.map((row) => [row.playerCode, row])),
         overrides: await overridesIn(ctx, leagueId, fixture.code),
+        noMinutesByHand: await noMinutesByHandIn(ctx, fixture.code),
       };
     }),
   );
+}
+
+/** The men in the match whose minutes the admin set to 0 by hand (`S07.17`). */
+export async function noMinutesByHandIn(ctx: QueryCtx, fixtureCode: number): Promise<Set<PlayerCode>> {
+  const figures = await handSetOf(ctx, fixtureCode);
+  return new Set(figures.filter((figure) => figure.stat === MINUTES_STAT && figure.value === 0).map((figure) => figure.playerCode));
 }
 
 /** The most overrides a league holds in one match: one a man, as many as the records allow. More

@@ -54,7 +54,6 @@ convex/gameweekScorer/cardPoints.ts: pointsAt
 convex/gameweekScorer/cardPoints.ts: scoresAt
 convex/gameweeks/matchMoves.ts: MATCH_MOVE_LOG_SHOWN
 convex/gameweeks/nextGameweek.ts: GameweekDeadline
-convex/gameweeks/nextGameweek.ts: nextGameweekAt
 convex/gameweeks/roundStarts.ts: MATCH_MOVES_READ_MOST
 convex/gameweeks/roundStarts.ts: recordRoundStarts
 convex/guide/firstEntries.ts: DraftEntry
@@ -143,7 +142,6 @@ convex/squads/teamSquad.ts: teamSquad
 convex/squads/teamTransactions.ts: teamTransactions
 convex/stars/starsRefresh.ts: PricedRow
 convex/stats/dubiousGoals.ts: DUBIOUS_GOALS_SHOWN
-convex/stats/handSetStats.ts: HAND_SET_MOST
 convex/stats/seasonPoints.ts: PricedAt
 convex/table/awards.ts: AwardMonth
 convex/table/leagueTable.ts: fixture

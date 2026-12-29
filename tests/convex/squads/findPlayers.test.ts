@@ -46,6 +46,17 @@ describe("finding a player", () => {
     }
   });
 
+  test("S15.20 by the start of each word typed, whatever the hyphen or apostrophe: 'Dewsbury Hall' and O’Brien are found (#4508)", async () => {
+    await t.run(async (ctx) => {
+      await ctx.db.insert("players", { code: 5101, name: "Dewsbury-Hall", fullName: "Kiernan Dewsbury-Hall", clubCode: ARSENAL.code });
+      await ctx.db.insert("players", { code: 5102, name: "O'Brien", fullName: "Jake O'Brien", clubCode: ARSENAL.code });
+    });
+    const commissioner = await searcher();
+    const found = async (text: string) => (await commissioner.find(text)).map((player) => player.code);
+    for (const text of ["Dewsbury Hall", "Dewsbury-Hall", "Kiernan Hall"]) expect(await found(text)).toEqual([5101]);
+    for (const text of ["O'Brien", "O’Brien"]) expect(await found(text)).toEqual([5102]);
+  });
+
   test("S15.20 the best 20 matches, a whole name first, then a name starting so: 'Son' finds Son behind 21 Jasons", async () => {
     await t.run(async (ctx) => {
       for (let n = 0; n < 21; n += 1) await ctx.db.insert("players", { code: 5200 + n, name: "Jason", fullName: `Jason Number${n}`, clubCode: ARSENAL.code });

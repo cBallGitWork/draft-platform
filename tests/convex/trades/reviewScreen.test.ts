@@ -33,6 +33,7 @@ describe("under a commissioner veto", () => {
         picks: null,
         note: "Fancy it?",
         reviewEndsAt: Date.now() + REVIEW_MS,
+        draft: null,
         yours: "block",
       }),
     ]);
@@ -74,7 +75,7 @@ describe("every trade in review, for League settings (S08.30)", () => {
     const offerId = await annTradesForSaka();
 
     expect(await w.inReview(COMMISSIONER)).toEqual([
-      { offerId, fromTeamName: teamNumbered(1), toTeamName: teamNumbered(2), reviewEndsAt: Date.now() + REVIEW_MS, opens: true },
+      { offerId, fromTeamName: teamNumbered(1), toTeamName: teamNumbered(2), reviewEndsAt: Date.now() + REVIEW_MS, draft: null, opens: true },
     ]);
   });
 

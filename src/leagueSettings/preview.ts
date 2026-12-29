@@ -54,6 +54,7 @@ const tradesInReview = [
     fromTeamName: previewTeamNames[1],
     toTeamName: previewTeamNames[4],
     reviewEndsAt: Date.now() + 20 * HOUR_MS,
+    draft: null,
     opens: true,
   },
 ];

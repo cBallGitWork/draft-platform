@@ -144,6 +144,38 @@ describe("S12.22 the stage league home reads", () => {
     expect(after.nextDeadline).toEqual({ gameweek: played, deadline: deadlineIn(played) });
   });
 
+  // Gameweek 6 has begun and scoring starts in 8: 7 and 8 each kick off a week after the one before.
+  async function scoringFromEight({ untickSeven = false, totalPoints = false } = {}) {
+    const league = await scoresLeague();
+    await draftStarted(league.t, league.leagueId, [league.annsTeam, league.bobsTeam]);
+    const [skipped, first] = [GAMEWEEK + 1, GAMEWEEK + 2];
+    await league.t.run(async (ctx) => {
+      await ctx.db.patch("leagues", league.leagueId, { scoringStart: first, ...(untickSeven ? { unusedGameweeks: [skipped] } : {}) });
+      for (const gameweek of [skipped, first]) {
+        await ctx.db.insert("fixtures", { code: MADE_UP_CODES + gameweek, gameweek, homeClubCode: HULL_CITY.code, awayClubCode: EVERTON_CLUB.code, kickoff: LEAGUE_KICKOFF + (gameweek - GAMEWEEK) * WEEK_MS });
+      }
+    });
+    if (totalPoints) await changeEveryRules(league.t, league.leagueId, (rules) => ({ ...rules, format: "totalPoints" }));
+    return { league, skipped, first };
+  }
+  const deadlineIn = (gameweek: number) => DEADLINE + (gameweek - GAMEWEEK) * WEEK_MS;
+
+  test.each([
+    { case: "", options: {} },
+    { case: " with that gameweek unticked", options: { untickSeven: true } },
+    { case: " in total points", options: { totalPoints: true } },
+  ])("S12.22 S13.16 before the first scored gameweek has begun, the deadline of the one before it to come first$case, then the first scored one's", async ({ options }) => {
+    const { league, skipped, first } = await scoringFromEight(options);
+    const caller = await actingAs(league.t, COMMISSIONER);
+    const before = await leagueHomeOf(caller, league.leagueId, DEADLINE + DAY_MS);
+    expect(before.stage).toEqual({ kind: "season", gameweek: first });
+    expect(before.nextDeadline).toEqual({ gameweek: skipped, deadline: deadlineIn(skipped) });
+    const after = await leagueHomeOf(caller, league.leagueId, deadlineIn(skipped) + DAY_MS);
+    expect(after.stage).toEqual({ kind: "season", gameweek: first });
+    expect(after.deadline).toBe(deadlineIn(first));
+    expect(after.nextDeadline?.gameweek).toBeGreaterThan(first);
+  });
+
   test("in the last gameweek the league plays, no next deadline", async () => {
     const league = await scoresLeague();
     await draftStarted(league.t, league.leagueId, [league.annsTeam, league.bobsTeam]);

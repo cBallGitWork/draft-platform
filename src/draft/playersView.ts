@@ -6,7 +6,7 @@
 import type { LeaguePosition } from "../../convex/positions/positionTables";
 import { byName, compareFigures } from "../../convex/scouting/playersOrder";
 import type { OverviewStat } from "../../convex/draft/draftPlayers";
-import { folded } from "../../convex/shared/foldedLetters";
+import { folded, namesHold } from "../../convex/shared/foldedLetters";
 import type { ListedPlayer } from "../scouting/seam";
 import type { RoomFigure } from "./seam";
 
@@ -48,7 +48,7 @@ export function withFigures(players: readonly ListedPlayer[], figures: readonly 
 
 /** Whether Find's `text` names the player, in his short or full name, or his club's name or code. */
 const found = (player: ListedPlayer, text: string) =>
-  [player.name, player.fullName, player.club.name, player.club.shortName].some((each) => folded(each).includes(text));
+  namesHold(player, text) || [player.club.name, player.club.shortName].some((each) => folded(each).includes(text));
 
 /** The players the position tab (null for All) and Find keep. */
 export function keptPlayers<Player extends ListedPlayer>(players: readonly Player[], position: LeaguePosition | null, find: string): Player[] {

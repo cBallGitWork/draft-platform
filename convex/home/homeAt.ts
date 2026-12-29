@@ -90,12 +90,26 @@ export function leagueHomeAt(held: HeldLeagueHome, matchday: HeldMatchday, now: 
   const { recap, yours, nextDeadlines, ...home } = held;
   return {
     ...home,
-    // The first still to come, ticked or not (S12.22, S13.16, #4427); the next played once all have passed.
-    nextDeadline: nextByDeadlines(nextDeadlines, ({ deadline }) => deadline, now) ?? nextDeadlines.at(-1) ?? null,
+    nextDeadline: nextDeadlineAt(nextDeadlines, home.stage, now),
     yours: yours === null ? null : yoursAt(yours, held.deadline, now),
     matchday: matchday === null ? null : { gameweek: matchday.gameweek, commentary: commentaryAt(matchday.commentary, now) },
     recap: recap === null ? null : recapAt(recap, now),
   };
+}
+
+/** The strip's next deadline at `now`, from `ofLeague`'s: one before the gameweek shown still to come,
+ *  as before the league's first has begun (#4504); else the first after it still to come, ticked or
+ *  not (S12.22, S13.16, #4427), or the next played once all have passed. */
+function nextDeadlineAt(deadlines: HeldLeagueHome["nextDeadlines"], stage: HeldLeagueHome["stage"], now: number): LeagueHome["nextDeadline"] {
+  const shown = stage.kind === "season" ? stage.gameweek : null;
+  const isEarlier = ({ gameweek }: { gameweek: number }) => shown !== null && gameweek < shown;
+  const later = deadlines.filter((each) => !isEarlier(each));
+  return (
+    deadlines.find((each) => isEarlier(each) && each.deadline !== null && !isLocked(each.deadline, now)) ??
+    nextByDeadlines(later, ({ deadline }) => deadline, now) ??
+    later.at(-1) ??
+    null
+  );
 }
 
 /** His panels at `now`, the strip's Your lineup this gameweek's (S12.16) until its `deadline` has

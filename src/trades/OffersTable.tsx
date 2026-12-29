@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { TERM_ENTRIES } from "../guide/paths";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
+import { reviewClosesWords } from "../shared/trade/words";
 import { GuideTerm } from "../ui/GuideTerm";
 import { noTimeYet } from "../ui/OfferParts";
 import { TradedSide } from "../ui/TradedPlayer";
@@ -16,7 +17,6 @@ import {
   reviewerWords,
   teamGetsWords,
   toReviewWords,
-  whenWords,
   youWords,
 } from "./words";
 
@@ -180,7 +180,7 @@ function ReviewRow({
       </td>
       <td className={CELL}>{youWords}</td>
       <td className={`${CELL} text-derived`}>
-        {whenWords(trade.reviewEndsAt)}
+        {reviewClosesWords(trade.reviewEndsAt, trade.draft).row}
       </td>
     </OffersRow>
   );

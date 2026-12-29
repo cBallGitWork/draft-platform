@@ -143,11 +143,15 @@ export function commentaryReader(match: AssistMatchRead) {
   };
   const missOf = (line: Line) => manOf(MISS_LINE.exec(line.text)) ?? looseMan(line, (type) => type === FEED_TYPE.miss);
   const isGoalLine = (line: Line) => goalLines.has(line.order) || saysGoal(line.text);
+  const optaScorer = (line: Line) => manOf(GOAL_LINE.exec(line.text) ?? OWN_GOAL_LINE.exec(line.text))?.man;
+  const scorerOf = (line: Line): number | null => optaScorer(line) ?? firstNamed(line.text, match.nameById);
+  /** A goal line for another goal, never a second line for `goal`'s naming no one or its scorer (#4501). */
+  const isAnotherGoal = (line: Line, goal: Line | undefined) => isGoalLine(line) && (goal === undefined || ![null, scorerOf(goal)].includes(scorerOf(line)));
   /** Whether play stopped and restarted at a line, so a shot before it never led to the side's goal
    *  after it (`S24.4`, "then scored on the rebound"): a corner, an offside, a foul or handball, a free
-   *  kick, the other side's shot, or another goal. */
-  const stopsPlay = (line: Line, side: number): boolean => {
-    if (isCorner(line) || isGoalLine(line)) return true;
+   *  kick, the other side's shot, or another goal than `goal`. */
+  const stopsPlay = (line: Line, side: number, goal?: Line): boolean => {
+    if (isCorner(line) || isAnotherGoal(line, goal)) return true;
     const opta = commentKind(line.text);
     const type = opta !== null && opta !== "told" ? opta.type : loose(line.text)?.type;
     if (type !== undefined && RESTARTS.has(type)) return true;
@@ -155,8 +159,8 @@ export function commentaryReader(match: AssistMatchRead) {
     return attempt?.side !== undefined && attempt.side !== side;
   };
   /** Lines latest first, back to the last time play stopped (`stopsPlay`): a shot before it led to nothing after it. */
-  const sincePlayStopped = (latestFirst: readonly Line[], side: number): readonly Line[] => {
-    const stop = latestFirst.findIndex((line) => stopsPlay(line, side));
+  const sincePlayStopped = (latestFirst: readonly Line[], side: number, goal?: Line): readonly Line[] => {
+    const stop = latestFirst.findIndex((line) => stopsPlay(line, side, goal));
     return stop === -1 ? latestFirst : latestFirst.slice(0, stop);
   };
   /** A line in `from`'s half at its clock: a shot on 45+1' never leads to a goal on 47', nor one on 47'
@@ -170,9 +174,9 @@ export function commentaryReader(match: AssistMatchRead) {
       return shot === null || shot.side !== side || shot.man === null ? [] : [{ man: shot.man, line }];
     });
   /** The side's shots posted under a goal line in its minute that came before the goal, latest first,
-   *  back to a corner between them. The goal's own shot, where it is posted too, ends them; else a shot
-   *  posted nearer the next line than the shot before it came after the goal (Mainoo's, Manchester
-   *  United v Ipswich Town, gameweek 2). */
+   *  back to the last stop before the goal (`stopsPlay`). The goal's own shot, where it is posted too,
+   *  ends them; else a shot posted nearer the next line than the shot before it came after the goal
+   *  (Mainoo's, Manchester United v Ipswich Town, gameweek 2). */
   const scrambleUnder = (goal: Line, side: number): Shot[] => {
     const under = lines.filter((line) => line.order > goal.order && at(line, goal));
     const scored = under.findIndex(isGoalLine);
@@ -183,8 +187,10 @@ export function commentaryReader(match: AssistMatchRead) {
     });
     const led = later === -1 ? shots : shots.slice(0, later);
     const last = led.at(-1);
-    const corner = last && under.findLast((line) => line.order < last.line.order && isCorner(line));
-    return led.filter(({ line }) => corner === undefined || line.order > corner.order).reverse();
+    if (last === undefined) return [];
+    const scoredAt = scored === -1 ? last.line.order : under[scored]!.order;
+    const stop = under.findLast((line) => line.order < scoredAt && stopsPlay(line, side));
+    return led.filter(({ line }) => stop === undefined || line.order > stop.order).reverse();
   };
 
   return {
@@ -196,8 +202,7 @@ export function commentaryReader(match: AssistMatchRead) {
       const clock = clockOf(goal);
       const near = lines.filter((line) => line.half === halfOfEvent(goal) && Math.abs(line.clock - clock) <= GOAL_LINE_MINUTES && isGoalLine(line));
       const there = near.filter((line) => line.clock === clock);
-      const scorerIn = (some: readonly Line[]) =>
-        some.find((line) => manOf(GOAL_LINE.exec(line.text) ?? OWN_GOAL_LINE.exec(line.text))?.man === goal.playerId) ?? some.find((line) => firstNamed(line.text, match.nameById) === goal.playerId);
+      const scorerIn = (some: readonly Line[]) => some.find((line) => optaScorer(line) === goal.playerId) ?? some.find((line) => firstNamed(line.text, match.nameById) === goal.playerId);
       return scorerIn(there) ?? (there.length === 1 || oneGoal ? there[0] : undefined) ?? scorerIn(near);
     },
     /** Where a goal with no line of its own falls: after its minute's last line. Near enough for a
@@ -223,7 +228,7 @@ export function commentaryReader(match: AssistMatchRead) {
      *  back to the last time play stopped (`sincePlayStopped`), so `S24.8` can walk back to the first chance. */
     shotsLeadingTo(goal: Line, side: number): Shot[] {
       const before = lines.filter((line) => line.order < goal.order && within(line, goal, SHOT_LOOKBACK_MINUTES)).reverse();
-      const leading = shotsIn(sincePlayStopped(before, side), side);
+      const leading = shotsIn(sincePlayStopped(before, side, goal), side);
       const nearest = leading[0];
       const scramble = scrambleUnder(goal, side);
       const first = scramble.at(-1);

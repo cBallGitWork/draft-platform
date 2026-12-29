@@ -4,19 +4,19 @@ import type { LeagueDeadlines } from "../gameweeks/deadline";
 import { query } from "../_generated/server";
 import { draftOf } from "../draft/draftRow";
 import { leagueDeadlinesIn, scheduledMatches } from "../gameweeks/leagueDeadlines";
-import { playedGameweekTimes, type PlayedGameweekTimes } from "../gameweeks/playedGameweekTimes";
 import { historyOf, type RulesRow } from "../rules/rulesHistory";
 import { memberOf } from "../shared/leagueAccess";
 import { firstRunFrom, ukMonthStart, wasRunTime } from "../waivers/waiverTimes";
 
-// Home's Calendar tab (spec/12, S12.24): a month's league events, for FM's month grid. Each gameweek
-// the league plays, only as its deadline (Craig, 18 Nov 2026: "Deadlines only"); the draft; and the
+// Home's Calendar tab (spec/12, S12.24): a month's league events, for FM's month grid. Each gameweek,
+// ticked or not, only as its deadline (Craig, 18 Nov 2026: "Deadlines only"), as an unticked one's
+// still shuts free agency (S13.16, #4504); the draft; and the
 // waiver runs, each under the rules in force then (waiverTimes.ts's `wasRunTime`), a waiting
 // change's from its deadline.
 // A month is the UK's, as the runs' times are. Takes no clock, so the same month is read once and cached.
 
 export const calendarEvent = v.union(
-  /** The league's own deadline for a gameweek it plays, when that gameweek begins (spec/13). */
+  /** The league's own deadline for a gameweek, ticked or not, when that gameweek begins (spec/13). */
   v.object({ kind: v.literal("deadline"), at: v.number(), gameweek: v.number() }),
   /** The draft: when it started, else when the commissioner set it to start. */
   v.object({ kind: v.literal("draft"), at: v.number() }),
@@ -30,23 +30,18 @@ export const ofMonth = query({
   returns: v.array(calendarEvent),
   handler: async (ctx, { leagueId, year, month }) => {
     if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) throw new Error(`There's no month ${month} of ${year}`);
-    const { league } = await memberOf(ctx, leagueId);
+    await memberOf(ctx, leagueId);
     const [from, to] = [ukMonthStart(year, month), ukMonthStart(year, month + 1)];
     const matches = await scheduledMatches(ctx);
     const deadlines = await leagueDeadlinesIn(ctx, leagueId, matches);
-    const gameweeks = await playedGameweekTimes(ctx, league, deadlines);
     const events: CalendarEvent[] = [
-      ...gameweeks.flatMap(deadlineEvent),
+      ...[...deadlines].flatMap(([gameweek, at]) => (at === null ? [] : [{ kind: "deadline" as const, at, gameweek }])),
       ...draftEvent(await draftOf(ctx, leagueId)),
       ...runsBetween(await historyOf(ctx, leagueId), leagueId, deadlines, from, to).map((at) => ({ kind: "waiverRun" as const, at })),
     ];
     return events.filter(({ at }) => at >= from && at < to).sort((one, other) => one.at - other.at);
   },
 });
-
-function deadlineEvent({ gameweek, deadline }: PlayedGameweekTimes): CalendarEvent[] {
-  return deadline === null ? [] : [{ kind: "deadline", at: deadline, gameweek }];
-}
 
 function draftEvent(draft: Doc<"drafts"> | null): CalendarEvent[] {
   const at = draft?.started?.at ?? draft?.startsAt;

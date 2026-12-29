@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import type { Id } from "../../convex/_generated/dataModel";
 import { FIRST_GAMEWEEK } from "../../convex/gameweeks/usedGameweeks";
 import { GameweekStepper } from "../ui/GameweekStepper";
 import { Loading, PAGE_STACK, PageSection, Panel, PanelNote } from "../ui/Panel";
@@ -35,9 +36,11 @@ import {
  *  title plate, which is the tabs only, then the competition's fixtures and results, a gameweek at
  *  a time, beside its table (docs/design/approved/premier-league/). No fixture difficulty and no
  *  count of owned players here (spec/18). Its fixtures open on the gameweek the address `asked` for,
- *  as the match page's Back does, while the season has it. */
-export function CompetitionPage({ seam, asked }: { seam: CompetitionSeam; asked?: number }) {
+ *  as the match page's Back does, while the season has it; else on the current one by the deadlines
+ *  of the league the app is in, `leagueId`, or the default rule's with none. */
+export function CompetitionPage({ seam, asked, leagueId }: { seam: CompetitionSeam; asked?: number; leagueId: Id<"leagues"> | null }) {
   const gameweeks = seam.useGameweeks();
+  const deadlines = seam.useLeagueDeadlines(leagueId);
   const [competition, choose] = useState<Competition>(COMPETITIONS[0]);
   return (
     <PageSection title={FOOTBALL_TITLE} plate={false} className={PAGE_STACK}>
@@ -45,14 +48,14 @@ export function CompetitionPage({ seam, asked }: { seam: CompetitionSeam; asked?
         <PlateTabs label={competitionsLabel} tabs={COMPETITIONS} words={competitionWords} chosen={competition} choose={choose} alone />
       </div>
       <div className="grid grid-cols-1 items-start gap-2 lg:grid-cols-football">
-        {gameweeks === undefined ? (
+        {gameweeks === undefined || deadlines === undefined ? (
           <Panel title={FIXTURES_TITLE}>
             <Loading className="px-3 py-2">{loadingWords}</Loading>
           </Panel>
         ) : (
           <GameweekMatches
             seam={seam}
-            opening={asked !== undefined && asked >= FIRST_GAMEWEEK && asked <= gameweeks.seasonGameweeks ? asked : openingGameweek(gameweeks.firstKickoffs, Date.now())}
+            opening={asked !== undefined && asked >= FIRST_GAMEWEEK && asked <= gameweeks.seasonGameweeks ? asked : openingGameweek(gameweeks.firstKickoffs, Date.now(), deadlines)}
             last={gameweeks.seasonGameweeks}
           />
         )}

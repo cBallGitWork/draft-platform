@@ -24,6 +24,7 @@ import { TeamSettingsPage } from "../myTeam/SettingsPage";
 import { MatchPage } from "../competition/MatchPage";
 import { footballSearchOf, MATCH_ROUTE, matchSearchOf } from "../competition/paths";
 import { CompetitionPage } from "../competition/CompetitionPage";
+import { currentLeagueOf } from "../leagues/access";
 import { replacingSearchOf } from "../scouting/paths";
 import { WaiverAction } from "../playerCard/WaiverAction";
 import { ScoutingPage } from "../scouting/ScoutingPage";
@@ -184,7 +185,8 @@ const competitionRoute = createRoute({
   validateSearch: footballSearchOf,
   component: function Competition() {
     const { gameweek } = competitionRoute.useSearch();
-    return <CompetitionPage seam={competitionRoute.useRouteContext({ select: (context) => context.competition })} asked={gameweek} />;
+    const { session, competition } = competitionRoute.useRouteContext();
+    return <CompetitionPage seam={competition} asked={gameweek} leagueId={currentLeagueOf(session)?.leagueId ?? null} />;
   },
 });
 

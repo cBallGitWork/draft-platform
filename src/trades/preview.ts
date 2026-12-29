@@ -173,6 +173,7 @@ const toReview: TradeToReview[] = [
     picks: null,
     note: "Need a left-back.",
     reviewEndsAt: now + 15 * HOUR_MS,
+    draft: null,
     yours: "block",
   },
 ];
