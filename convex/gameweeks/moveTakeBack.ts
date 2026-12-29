@@ -1,6 +1,7 @@
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { seasonOfMatches } from "../football/matches/fixtures";
+import { dropUnwrittenRecap } from "../home/recaps";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
 import { unlockDeadlineLetters } from "../mail/deadlineLetter";
 import { historyOf, inForce } from "../rules/rulesHistory";
@@ -18,8 +19,8 @@ import { scheduledMatches } from "./leagueDeadlines";
 /** Takes back, in `gameweek`, the one a moved match has just left, what passed only because the
  *  match was in it: its first kickoff, recorded `since` the move, where none of its matches has now
  *  kicked off; and in each league a deadline recorded since the move that its own matches now put
- *  still to come, with its benches' stars, its stored fixtures and "locked" on its deadline
- *  letters, so it opens again until its own deadline and is recorded again as that passes. */
+ *  still to come, with its benches' stars, its stored fixtures, "locked" on its deadline letters and
+ *  a recap still being written, so it opens again until its own deadline and is recorded again as that passes. */
 export async function takeBackPassed(ctx: MutationCtx, gameweek: number, since: number, now: number): Promise<void> {
   const matches = await scheduledMatches(ctx);
   const firstKickoff = firstKickoffs(matches).get(gameweek);
@@ -69,4 +70,5 @@ async function takeBackDeadline(
     .unique();
   if (stored !== null) await ctx.db.delete("playedFixtures", stored._id);
   await unlockDeadlineLetters(ctx, leagueId, gameweek);
+  await dropUnwrittenRecap(ctx, leagueId, gameweek);
 }
