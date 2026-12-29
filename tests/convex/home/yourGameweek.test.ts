@@ -244,7 +244,7 @@ test("names this gameweek's match with his players and his opponent's", async ()
   expect(match.them).toHaveLength(20);
 });
 
-test("S12.12 S08 S10: after the deadline, a man traded or released stays under his old team's side for both managers, and a man signed since isn't listed", async () => {
+test("S12.12: after the deadline, a man traded or released stays under his old team's side for both managers, and a man signed since isn't listed", async () => {
   const league = await homeLeague();
   const [[, released], signed] = [HULL_STARTERS, MADE_UP_CODES + 1];
   await league.t.run((ctx) => insertPlayers(ctx, [{ code: signed, name: "Signed Since", fullName: "Signed Since", clubCode: HULL_CITY.code, positions: ["CM"] }]));
