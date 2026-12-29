@@ -9,6 +9,8 @@ import { callerEmail, refuse, teamsOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../football/clubs/players";
 import { termsShown, tradedPlayer } from "./tradedPlayers";
 import { managersAmong, namedReviewer, reviewUnder, screenReviewer } from "./tradeReviewers";
+import { passedDeadlinesOf } from "../gameweeks/passedDeadlines";
+import { deadlinePassedAsRecorded } from "./tradeClose";
 import { offerCloses, tradeRulesOnceBegun } from "./tradeShut";
 
 // A trade offer letter's offer, laid out as Mail's approved picture has it (docs/design/approved/mail,
@@ -28,11 +30,14 @@ const letterOffer = v.object({
   reviewer: v.union(screenReviewer, v.null()),
   /** The offer is to the reader's team, so they are the one to accept it. */
   toYou: v.boolean(),
+  /** The offer's league, where each name opens his card (spec/12, The player card). */
+  leagueId: v.id("leagues"),
 });
 export type LetterOffer = Infer<typeof letterOffer>;
 
 /** The offer the signed-in person's letter links to, while it is still open and they manage a team
- *  in it; null once it is answered, closed or in review, when the letter's own words stand. Its
+ *  in it; null once it is answered, closed (a deadline passed, though the cron may not have cleared
+ *  it yet) or in review, when the letter's own words stand. Its
  *  close and review are judged by the rules in force when it was made: it closes by the next
  *  deadline, before a new gameweek can bring in another rule. */
 export const offer = query({
@@ -49,6 +54,7 @@ export const offer = query({
     const teams = await teamsOf(ctx, offer.leagueId);
     const mine = teams.find((team) => (team._id === offer.fromTeamId || team._id === offer.toTeamId) && team.managerEmail === email);
     if (league === null || mine === undefined) return null;
+    if (deadlinePassedAsRecorded(offer, await passedDeadlinesOf(ctx, offer.leagueId))) return null;
     const deadlines = await leagueDeadlines(ctx, offer.leagueId);
     const { deadline, review } = await tradeRulesOnceBegun(ctx, offer.leagueId, latestBegun(deadlines, offer.madeAt));
     const reviewWords = reviewUnder(review, league, managersAmong(teams, offer));
@@ -63,6 +69,7 @@ export const offer = query({
       closes: offerCloses(deadlines, offer.madeAt, deadline),
       reviewer: reviewWords === null ? null : namedReviewer(league, reviewWords),
       toYou,
+      leagueId: offer.leagueId,
     };
   },
 });

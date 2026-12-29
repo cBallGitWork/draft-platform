@@ -9,7 +9,7 @@ import type { CategoryWhy, Cut, PricedBy, SlotValue } from "../../../convex/scor
 import { figureWords } from "../../../convex/shared/numberWords";
 import { STARS_WINDOW } from "../../../convex/stars/stars";
 import type { Result } from "../../../convex/table/standings";
-import { AREA_PLAYER_WORDS, listSeparator, notYetWords, signedWords } from "../words";
+import { AREA_PLAYER_WORDS, listSeparator, notYetWords, signedWords, underSiteScoringWords } from "../words";
 import { weekdayTimeWords } from "../when/words";
 
 /** Between the two sides of a match or a fixture: "Hull City v Everton". */
@@ -169,11 +169,12 @@ const cutWords = (cut: Cut | null) => {
       return `, right on its limit of ${figureWords(cut.limit)}`;
   }
 };
-/** The breakdown's last line: the version of the site's scoring the match was scored under, or, in
- *  a classic league, classic's own set (spec/22 `S22.13`). */
+/** The breakdown's last line: the version of the site's scoring the match was scored under, plain
+ *  "the site's scoring" before its first change (`S14.45`, the matchup's approved picture), or, in a
+ *  classic league, classic's own set (spec/22 `S22.13`). */
 export function scoredUnderWords(version: string | null): string {
   if (version === CLASSIC_SET_NAME) return "Scored under classic scoring";
-  return `Scored under ${version === null ? "the first scoring set" : `version ${version}`}`;
+  return version === null ? `Scored ${underSiteScoringWords}` : `Scored under version ${version}`;
 }
 /** A role's points, signed: "+2", "−1", "0". */
 export const adjustmentWords = signedWords;

@@ -10,7 +10,7 @@ import type { RoleStars } from "../stars/starsShape";
 import { firstSubFor, holdsPositionIn } from "./autoSubs";
 import { namedCodes, stillKept, type Lineup, type PlayerPositions, type RulesInMode } from "./lineup";
 import { lineupPlayersIn } from "./lineupPlayers";
-import { managersElevenOf, rowInForce, writeRowFor } from "./lineupRows";
+import { managersElevenOf, rowInForce, savedGapsIn, writeRowFor } from "./lineupRows";
 import { pickFirstLineupAgain } from "./lineups";
 import { heldCell, playsCell } from "./pitch";
 
@@ -145,5 +145,6 @@ async function lineupAfterArrivals(
     keptOutOfPosition: kept.length > 0 ? kept : undefined,
     firstLineup: undefined,
     managersEleven: managersElevenOf(row),
+    savedGaps: savedGapsIn(row, lineup.starters),
   }));
 }

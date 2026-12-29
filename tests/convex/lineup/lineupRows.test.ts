@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
-import { pickFirstLineupAgain, storeAutoTeamLineup } from "../../../convex/lineup/lineups";
+import { pickFirstLineupAgain } from "../../../convex/lineup/lineups";
+import { storeAutoTeamLineup } from "../../../convex/lineup/lineupRows";
 import type { Area, Lane } from "../../../convex/lineup/pitch";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { ANN, actingAs, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";

@@ -41,10 +41,11 @@ export async function takeBackPick(ctx: MutationCtx, leagueId: Id<"leagues">, la
 
 /** An undone `last` pick back on the clock from `now`, for the draft's pick time now or as `how`
  *  says: the job waiting on the draft's `clock` cancelled, and, while the draft is paused, the
- *  clock paused too, starting when the commissioner resumes, the pause still on the pick time it
- *  began on, so a change of it in the pause gives the full new time then (#4125). Both undos run
- *  it, the commissioner's (draftCommissioner.ts) and the manager's own; returns the pick back on
- *  the clock. */
+ *  clock paused too, starting when the commissioner resumes. A manager's own undo, giving back
+ *  `leftMs`, keeps the pause on the pick time it began on, so a change of it in the pause gives the
+ *  full new time then (#4125); any other saves the pick time its clock was built on, so it resumes
+ *  on the pick time in force then (S04.43; #4206). Both undos run it, the commissioner's
+ *  (draftCommissioner.ts) and the manager's own; returns the pick back on the clock. */
 export async function putBackOnClock(
   ctx: MutationCtx,
   leagueId: Id<"leagues">,
@@ -54,7 +55,7 @@ export async function putBackOnClock(
   how: Omit<ClockStart, "pausedAt" | "pausedOn">,
 ): Promise<Clocked> {
   await cancelClockJob(ctx, clock);
-  const paused = clock?.paused === undefined ? {} : { pausedAt: now, pausedOn: clock.paused.pickSeconds };
+  const paused = clock?.paused === undefined ? {} : { pausedAt: now, ...(how.leftMs !== undefined && { pausedOn: clock.paused.pickSeconds }) };
   const clocked = await startClock(ctx, leagueId, last.pick - 1, now, await pickSecondsNow(ctx, leagueId), { ...how, ...paused });
   if (clocked === null) throw new Error(`League ${leagueId}'s pick ${last.pick} was undone, but it can't be put back on the clock`);
   return clocked;
@@ -117,8 +118,9 @@ export const makeClockStart = internalMutation({
       await tellUpNext(ctx, league, await restartAfterBreak(ctx, leagueId, started));
       return null;
     }
-    await tellUpNext(ctx, league, clocked);
+    // The clock is saved before he is told, so it keeps the mark that he was (#4209).
     await scheduleAutoPick(ctx, draft, started, clocked.team);
+    await tellUpNext(ctx, league, clocked);
     return null;
   },
 });

@@ -3,7 +3,6 @@
 // scores, the approved picture's history on its Transactions tab, and on its Squad tab
 // the Tactics tab's squad, each player's season his card's, and Mail's preview letters.
 
-import type { Position } from "../../convex/positions/positionTables";
 import { seasonGameweeks } from "../../convex/gameweeks/usedGameweeks";
 import { adminByline } from "../../convex/mail/letterWords";
 import { DAY_MS, HOUR_MS } from "../../convex/shared/time";
@@ -14,9 +13,10 @@ import { previewSeasonOf } from "../playerCard/preview";
 import type { PlayedMatch } from "../playerCard/seam";
 import { NEXT_MATCHES_SHOWN, SCHEDULE_GAMEWEEKS } from "../../convex/squads/squadLimits";
 import { squadLimits } from "../../convex/squads/squadRulesView";
-import { previewLatestMail } from "../mail/preview";
+import { usePreviewLatestMail } from "../mail/preview";
 import { MOST_IN_SQUAD } from "../../convex/leagues/leagueLimits";
-import { previewAtLimits, previewClub, previewDone, previewGameMode, previewGameweek, previewPositions, previewSeasonGameweeks, previewTeamColours, previewTeamNames } from "../shared/preview";
+import { previewManOf } from "../scouting/movedMen/preview";
+import { previewAtLimits, previewDone, previewGameMode, previewGameweek, previewPositions, previewSeasonGameweeks, previewTeamColours, previewTeamNames } from "../shared/preview";
 import { teamFixturesOf } from "../table/drawnTable";
 import { previewScored, previewTable } from "../table/preview";
 import { previewIdOf } from "../shared/previewDraw";
@@ -29,35 +29,29 @@ const [previewTeam, otherTeam] = previewTeamNames;
 const fixtures = teamFixturesOf(previewTeamNames, previewTeam, previewScored);
 
 const commissioner = "commish";
-/** The men in the transactions below, each at his own position whatever his league shows. */
-const MOVED: readonly { code: number; name: string; position: Position; club: ReturnType<typeof previewClub> }[] = [
-  { code: 4, name: "Palmer", position: "CAM", club: previewClub("CHE") },
-  { code: 48, name: "Kerkez", position: "FB", club: previewClub("LIV") },
-  { code: 49, name: "Martínez", position: "CB", club: previewClub("MUN") },
-  { code: 47, name: "Wan-Bissaka", position: "FB", club: previewClub("WHU") },
-  { code: 17, name: "Mbeumo", position: "W", club: previewClub("MUN") },
-  { code: 9, name: "Livramento", position: "FB", club: previewClub("NEW") },
-  { code: 10, name: "Konsa", position: "CB", club: previewClub("AVL") },
-  { code: 50, name: "Calvert-Lewin", position: "ST", club: previewClub("LEE") },
-  { code: 11, name: "Kamara", position: "CDM", club: previewClub("AVL") },
-  { code: 3, name: "Martinelli", position: "W", club: previewClub("ARS") },
-];
+/** The men in the transactions below, each the one man by his name on every preview screen (#4242):
+ *  the ones he takes on are in his squad, the ones he let go aren't. */
+const MOVED = ["Palmer", "Kerkez", "Martínez", "Wan-Bissaka", "Mbeumo", "Livramento", "Konsa", "Calvert-Lewin", "Kamara", "Elanga"].map(previewManOf);
+const man = (name: string) => {
+  const { code } = MOVED.find((moved) => moved.name === name)!;
+  return { playerCode: code, playerName: name };
+};
 const transactions: TeamTransactions = {
   transactions: [
     {
       at: Date.now() - 2 * HOUR_MS,
       kind: "traded",
-      in: { players: [{ playerCode: 4, playerName: "Palmer" }], picks: [] },
-      out: { players: [{ playerCode: 48, playerName: "Kerkez" }, { playerCode: 49, playerName: "Martínez" }], picks: [] },
+      in: { players: [man("Palmer")], picks: [] },
+      out: { players: [man("Kerkez"), man("Martínez")], picks: [] },
       otherTeamName: otherTeam,
       by: commissioner,
       yours: false,
     },
-    { at: Date.now() - 26 * HOUR_MS, kind: "movedOut", playerCode: 47, playerName: "Wan-Bissaka", otherTeamName: otherTeam, dropped: null, by: commissioner, yours: false },
-    { at: Date.now() - 50 * HOUR_MS, kind: "claimed", playerCode: 17, playerName: "Mbeumo", otherTeamName: null, dropped: { playerCode: 9, playerName: "Livramento" }, by: commissioner, yours: true },
-    { at: Date.now() - 4 * DAY_MS, kind: "dropped", playerCode: 10, playerName: "Konsa", otherTeamName: null, dropped: null, by: commissioner, yours: true },
-    { at: Date.now() - 6 * DAY_MS, kind: "pickedUp", playerCode: 50, playerName: "Calvert-Lewin", otherTeamName: null, dropped: { playerCode: 11, playerName: "Kamara" }, by: commissioner, yours: true },
-    { at: Date.now() - 8 * DAY_MS, kind: "assigned", playerCode: 3, playerName: "Martinelli", otherTeamName: null, dropped: null, by: adminByline, yours: false },
+    { at: Date.now() - 26 * HOUR_MS, kind: "movedOut", ...man("Wan-Bissaka"), otherTeamName: otherTeam, dropped: null, by: commissioner, yours: false },
+    { at: Date.now() - 50 * HOUR_MS, kind: "claimed", ...man("Mbeumo"), otherTeamName: null, dropped: man("Livramento"), by: commissioner, yours: true },
+    { at: Date.now() - 4 * DAY_MS, kind: "dropped", ...man("Konsa"), otherTeamName: null, dropped: null, by: commissioner, yours: true },
+    { at: Date.now() - 6 * DAY_MS, kind: "pickedUp", ...man("Calvert-Lewin"), otherTeamName: null, dropped: man("Kamara"), by: commissioner, yours: true },
+    { at: Date.now() - 8 * DAY_MS, kind: "assigned", ...man("Elanga"), otherTeamName: null, dropped: null, by: adminByline, yours: false },
     {
       at: Date.now() - 10 * DAY_MS,
       kind: "traded",
@@ -68,9 +62,11 @@ const transactions: TeamTransactions = {
       yours: false,
     },
   ],
-  players: MOVED.map((player) => ({ ...player, position: previewPositions([player.position])[0]! })),
+  players: MOVED.map(({ code, name, positions, club }) => ({ code, name, position: positions[0]!, club })),
   cut: false,
 };
+/** His team's signings, Signings' own, which League home's News tells too. */
+export const previewTransactions = transactions.transactions;
 
 /** A match of his club's in Football's preview as a squad row reads it: its opponent and whether
  *  at home. */
@@ -191,7 +187,7 @@ export const previewMyTeam: MyTeamSeam = {
   }),
   useLastGameweek: (_leagueId, playerCode) => (playerCode === null ? undefined : previewLastGameweek(playerCode)),
   useSquadNumbers: () => previewNumbers,
-  useLatestMail: () => previewLatestMail,
+  useLatestMail: usePreviewLatestMail,
   // Off, as the approved picture draws it; the preview holds no server, so a switch goes nowhere.
   useMyAwards: () => [],
   useMyAutoTeam: () => previewAutoTeam,

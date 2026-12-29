@@ -217,8 +217,8 @@ test("the text commentary's lines fall among the events by half and minute, what
     "55' GOAL Tavernier, penalty",
     "55' VAR Tavernier, penalty confirmed",
     "46' Foul Luke McCowan",
-    "46' Second half",
-    "45+4' HT",
+    "46' Second half CEL 2–0 RAN",
+    "45+4' HT CEL 2–0 RAN",
     "45+2' YELLOW Tavernier",
     "45+1' GOAL Kyogo",
     "45+1' Added time",
@@ -227,6 +227,20 @@ test("the text commentary's lines fall among the events by half and minute, what
     "KO CEL v RAN",
     "Line-ups out",
   ]);
+});
+
+test("S10.4: two matches at half-time give two half-time lines, each naming its clubs and its half-time score (#4182)", () => {
+  const halfTime = [comment(1, 45, "First Half ends, Arsenal 1, Wolves 1.", 3), comment(2, 46, "Second Half begins Arsenal 1, Wolves 1.")];
+  const goals = [
+    event({ id: 1, typeId: SM_EVENT_TYPE.goal, minute: 10, result: "1-0" }),
+    event({ id: 2, typeId: SM_EVENT_TYPE.ownGoal, minute: 45, extraMinute: 2, result: "1-1" }),
+    event({ id: 3, typeId: SM_EVENT_TYPE.goal, minute: 60, result: "2-1" }),
+  ];
+  const comments = commentLines(halfTime, NAMES).lines;
+  const read = (clubs: { home: string; away: string }, events: SportmonksEvent[]) =>
+    lineTexts(readOf(oldFirm(), { events, comments, clubs })).filter((text) => /HT|Second half/.test(text));
+  expect(read({ home: "ARS", away: "WOL" }, goals)).toEqual(["46' Second half ARS 1–1 WOL", "45+3' HT ARS 1–1 WOL"]);
+  expect(read({ home: "CHE", away: "EVE" }, [])).toEqual(["46' Second half CHE 0–0 EVE", "45+3' HT CHE 0–0 EVE"]);
 });
 
 test("S24.15: a goal's line names the ruled assister as its second man, so his points show on it", () => {

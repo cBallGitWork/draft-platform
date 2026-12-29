@@ -21,8 +21,9 @@ import { autoSubs, type GameweekPlay } from "./autoSubs";
 import { standingProblems } from "./standing";
 import { firstLineup, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "./firstLineup";
 import { namedCodes, type LineupProblem, type Placement, type PlayerPositions, type RulesInMode } from "./lineup";
-import { onlyEmptySlots } from "./emptySlots";
-import { lineupsInGameweek, storeAutoTeamLineup, type HeldLineup } from "./lineups";
+import { gapFillable, onlyEmptySlots } from "./emptySlots";
+import { lineupsInGameweek, type HeldLineup } from "./lineups";
+import { storeAutoTeamLineup } from "./lineupRows";
 import { lineupPlayersIn } from "./lineupPlayers";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
@@ -174,8 +175,11 @@ async function runTeam(
   const { positions, mode: lineupMode } = await lineupPlayersIn(ctx, league._id, rules, [...squad, ...held.vacated.map(({ playerCode }) => playerCode)]);
   const rulesInMode = { ...rules, mode: lineupMode };
   const problems = standingProblems(held, positions, rulesInMode);
-  // With nobody gone from the lineup, an empty slot is one the first lineup left: never illegal (`S05.49`).
-  const illegal = held.vacated.length > 0 ? problems.length > 0 : !onlyEmptySlots(problems);
+  // An empty slot the first lineup left is never illegal (`S05.49`); one its manager saved empty, as
+  // nobody fitted it, is until a man on the bench can fill it (#4203). One left since it was saved is.
+  const gapsSaved = held.vacated.every(({ playerCode }) => held.savedGaps?.includes(playerCode) === true);
+  const gapsIllegal = held.vacated.length > 0 && (!gapsSaved || gapFillable(held, positions, rulesInMode));
+  const illegal = gapsIllegal ? problems.length > 0 : !onlyEmptySlots(problems);
 
   let lineup: AutoTeamLineup | null = null;
   if (played && (byPerson || noManager || illegal)) {

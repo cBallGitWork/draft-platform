@@ -2,15 +2,17 @@ import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
-import { STARTER_COUNT, type Lineup } from "../../../convex/lineup/lineup";
+import { slotsSetIn, STARTER_COUNT, type Lineup } from "../../../convex/lineup/lineup";
 import { lineupInGameweek, saveFirstLineup } from "../../../convex/lineup/lineups";
 import { problemWords } from "../../../convex/lineup/lineupWords";
-import { GOALKEEPER_AREA } from "../../../convex/lineup/pitch";
+import { GOALKEEPER_AREA, sameCell } from "../../../convex/lineup/pitch";
+import { backLineOf, presetNameOf } from "../../../convex/lineup/presets";
+import type { Position } from "../../../convex/positions/positionTables";
 import { FIRST_RULES } from "../../../convex/rules/firstRules";
 import { KEEPER } from "../../support/convex/autoSubs.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN, COMMISSIONER, freshLeague, lettersTo, type TestConvex } from "../../support/convex/leagues.harness";
-import { FIRST_SUB } from "../../support/convex/lineup.harness";
+import { FIRST_SUB, KEEPER_CELL, presetCells, presetNamed } from "../../support/convex/lineup.harness";
 import { availabilityIs, FOUR_FOUR_TWO, holdPlayers, holdSquad, NEXT, passNextDeadline, sent, SQUAD, squadMoves } from "../../support/convex/lineupSquad.harness";
 import { elapse, expectRefused } from "../../support/convex/test.harness";
 
@@ -45,6 +47,21 @@ const keeperReleased = async () => {
   await annSaves(FOUR_FOUR_TWO);
   await (await squadMoves(t, leagueId, COMMISSIONER)).release(KEEPER);
 };
+/** Each of `codes` given only `positions`. */
+const playOnly = (codes: readonly number[], positions: Position[]) =>
+  t.run(async (ctx) => {
+    for (const code of codes) {
+      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", code)).unique())!;
+      await ctx.db.patch("playerPositions", row._id, { set: positions });
+    }
+  });
+const SPARE_KEEPER = 500;
+/** A keeper signed by Ann, who joins the end of her bench. */
+const spareKeeperSigned = async () => {
+  await holdPlayers(t, [SPARE_KEEPER]);
+  await playOnly([SPARE_KEEPER], ["GK"]);
+  await (await squadMoves(t, leagueId, COMMISSIONER)).assign(SPARE_KEEPER, annsTeam);
+};
 
 describe("with the only keeper released", () => {
   test("S05.49 a new bench order saves, the keeper's slot left empty", async () => {
@@ -68,13 +85,7 @@ describe("with the only keeper released", () => {
 
   test("S05.49 is refused with a spare keeper among the subs, who could fill the slot", async () => {
     await keeperReleased();
-    const SPARE_KEEPER = 500;
-    await holdPlayers(t, [SPARE_KEEPER]);
-    await t.run(async (ctx) => {
-      const row = (await ctx.db.query("playerPositions").withIndex("by_code", (q) => q.eq("code", SPARE_KEEPER)).unique())!;
-      await ctx.db.patch("playerPositions", row._id, { set: ["GK"] });
-    });
-    await (await squadMoves(t, leagueId, COMMISSIONER)).assign(SPARE_KEEPER, annsTeam);
+    await spareKeeperSigned();
 
     await expectRefused(annSaves({ ...NO_KEEPER, bench: [...NO_KEEPER.bench, SPARE_KEEPER] }), refusedWords(STARTER_COUNT - 1));
   });
@@ -95,6 +106,37 @@ describe("with the only keeper released", () => {
     const { starters } = await annsLineup(NEXT);
     expect(starters).toEqual(NO_KEEPER.starters);
     expect((await lettersTo(t, ANN)).map(({ subject }) => subject).filter((subject) => subject.startsWith("Away mode set"))).toEqual([]);
+  });
+
+  test("S05.49 the slot saved empty stays in the lineup, for Tactics to mark and Best XI to fill", async () => {
+    await keeperReleased();
+    await annSaves({ ...NO_KEEPER, bench: NO_KEEPER.bench.toReversed() });
+
+    const { vacated } = await annsLineup(NEXT);
+    expect(vacated.map(({ area, lane }) => ({ area, lane }))).toEqual([KEEPER_CELL]);
+  });
+
+  test("S05.49 a keeper signed after the slot was saved empty goes in at the deadline", async () => {
+    await keeperReleased();
+    await annSaves({ ...NO_KEEPER, bench: NO_KEEPER.bench.toReversed() });
+    await spareKeeperSigned();
+    await passNextDeadline(t);
+    await elapse(t, 0);
+
+    const { starters } = await annsLineup(NEXT);
+    expect(starters.find((starter) => sameCell(starter, KEEPER_CELL))?.playerCode).toBe(SPARE_KEEPER);
+  });
+
+  test("S05.49 a 2-3-5 saved with nobody in goal still stands in the 2-3-5, so its back line's points count", async () => {
+    await keeperReleased();
+    const outfield = NO_KEEPER.starters.map(({ playerCode }) => playerCode);
+    await playOnly(outfield, ["CB", "CM", "ST", "W"]);
+    const cells = presetCells("2-3-5").filter(({ area }) => area !== GOALKEEPER_AREA);
+    await annSaves({ starters: cells.map((cell, index) => ({ playerCode: outfield[index], ...cell })), bench: NO_KEEPER.bench });
+
+    const slots = slotsSetIn(await annsLineup(NEXT));
+    expect(presetNameOf(slots, FIRST_RULES.presets)).toBe("2-3-5");
+    expect(backLineOf(slots, FIRST_RULES.presets)).toEqual(presetNamed("2-3-5").backLine);
   });
 });
 

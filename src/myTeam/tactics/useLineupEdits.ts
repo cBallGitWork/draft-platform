@@ -3,6 +3,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { useChange } from "../../shared/useChange";
 import { isOwnEdit, isTabsEdit } from "../../../convex/lineup/lineupRows";
 import { lineupRefusals } from "../../../convex/lineup/lineupWords";
+import { STARTER_COUNT } from "../../../convex/lineup/lineup";
 import { sameLineup, shownLineup, type EditedLineup } from "./lineupEdits";
 import type { RememberedRoles } from "./reshape";
 import type { LineupChanges } from "./seam";
@@ -106,8 +107,9 @@ export function useLineupEdits({
     // A refusal leaves no saved line; a save says when it landed ("Line-up saved 2.02pm"; spec/05),
     // and, landing past the deadline, the next gameweek it is saved for (TC-065).
     setSaved(made ? savedWords(serverNow(), savedFor === gameweek ? undefined : savedFor) : null);
-    // Saved, the lineup stands as it is: the shape's slots are no longer asked for.
-    if (made) setShape("");
+    // Saved with all eleven, the lineup stands as it is: the shape's slots are no longer asked for.
+    // One saved with a slot nobody fits keeps it marked, as the server keeps it (`S05.49`; #4203).
+    if (made && lineup.starters.length === STARTER_COUNT) setShape("");
   };
   /** Who a move from the lineup shown brings in and drops out, in words: null for nobody. */
   const inOut = (next: EditedLineup) => {

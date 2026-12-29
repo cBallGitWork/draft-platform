@@ -70,6 +70,20 @@ describe("his undo inside a pause", () => {
   });
 });
 
+describe("the commissioner's undo inside a pause", () => {
+  test("S04.43: a pick time changed and changed back in the pause, his undo between, resumes on the pick time in force", async () => {
+    await start();
+    await pick(ANN, A1);
+    await pause();
+    await setPickSeconds(SHORT_PICK_SECONDS);
+    await commissionerUndo();
+    await setPickSeconds(FIRST_PICK_MS / SECOND_MS);
+
+    await resume();
+    expect(await read()).toMatchObject(annOnTheClock(Date.now(), FIRST_PICK_MS));
+  });
+});
+
 describe("his undo on the full clock the commissioner's undo gave", () => {
   test("S04.44: on auto-pick, it keeps that clock: nothing is picked for him at once, only once it runs out", async () => {
     await (await as(ANN)).mutation(api.draft.autoPickSwitch.turnOn, { leagueId });

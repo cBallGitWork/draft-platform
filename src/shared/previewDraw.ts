@@ -5,7 +5,8 @@
 import type { Id } from "../../convex/_generated/dataModel";
 import type { DeadlineOf } from "../../convex/gameweeks/deadline";
 import { seasonGameweeks, usedGameweeksOf } from "../../convex/gameweeks/usedGameweeks";
-import { DAY_MS, seasonStartYear, WEEK_MS } from "../../convex/shared/time";
+import { DEFAULT_DEADLINE_RULE } from "../../convex/gameweeks/deadline";
+import { DAY_MS, HOUR_MS, MINUTE_MS, seasonStartYear, WEEK_MS } from "../../convex/shared/time";
 import type { LeagueTable } from "../../convex/table/leagueTable";
 import { drawFixtures, type DrawRules, type GameweekFixtures } from "../../convex/table/roundRobin";
 import type { GameweekScores, TieBreak } from "../../convex/table/standings";
@@ -47,16 +48,28 @@ export function drawnSchedule<Team>(teams: readonly Team[], drawn: Drawn = {}): 
   return gameModeOf({ format: drawn.format ?? "headToHead" }).hasMatchups ? drawFixtures(teams, gameweeks, () => ({ gamesPerGameweek }), seed) : [];
 }
 
-const firstDeadline = Date.now() - previewGameweek * WEEK_MS + DAY_MS;
+/** The preview's gameweek's first kickoff: 12:30 today, or yesterday before 14:30, so its first
+ *  match is always under way or over. Set to the day, so a time worked out from it stays put
+ *  between visits. */
+const today = new Date();
+today.setHours(12, 30, 0, 0);
+const currentStart = today.getTime() - (Date.now() < today.getTime() + 2 * HOUR_MS ? DAY_MS : 0);
+/** Each gameweek's first kickoff, a week apart: the one calendar (#4243). Football's preview kicks
+ *  its matches off from it, and each deadline is the first rules' minutes before it, so a
+ *  gameweek's deadline comes after the last one's matches. */
+export const previewFirstKickoffOf = (gameweek: number) => currentStart + (gameweek - previewGameweek) * WEEK_MS;
+const deadlineOf = (gameweek: number) => previewFirstKickoffOf(gameweek) - DEFAULT_DEADLINE_RULE.minutesBeforeFirstKickoff * MINUTE_MS;
 /** A preview team's made-up id, from its name: League home's and the matchup's previews use it. */
 export const previewIdOf = (team: string) => `preview-${team}` as Id<"teams">;
 /** How the preview league's season is drawn: My team's preview (src/myTeam/preview.ts) draws its
- *  fixtures alike. */
+ *  fixtures alike, and every preview dates its gameweeks and deadlines from it. */
 export const previewSeason = {
-  season: seasonStartYear(firstDeadline),
+  season: seasonStartYear(deadlineOf(1)),
   gameweeks: usedGameweeksOf({ unusedGameweeks: previewChristmasBreak }, previewSeasonGameweeks),
-  deadlineOf: (gameweek: number) => firstDeadline + (gameweek - 1) * WEEK_MS,
+  deadlineOf,
 } satisfies Drawn;
+/** When the Pro League drafted: four days before its season's first kickoff. */
+export const previewLeagueDraftAt = previewFirstKickoffOf(1) - 4 * DAY_MS;
 /** The same draw as the table's, by team name: League home plays its fixtures. Scores never move
  *  the draw, so it is drawn from the season alone. */
 export const previewSchedule = drawnSchedule(previewTeamNames, previewSeason);

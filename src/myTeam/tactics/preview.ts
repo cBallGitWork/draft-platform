@@ -1,5 +1,5 @@
 // The Tactics tab in the preview (src/app/preview.ts): a squad of real players in a 4-2-3-1 with
-// four on the bench (fourteen at the league limits, a full 25), under the first rules, set for the
+// six on the bench (fourteen at the league limits, a full 25), under the first rules, set for the
 // first gameweek the preview league's season (previewDraw.ts) hasn't locked, at its deadline, so
 // My team and League home's strip read one season (#2652). A save is judged by the server's own
 // check (lineup.ts) and said in its words, so a refusal shows as it would live. Saved plans start
@@ -42,7 +42,7 @@ const clubCodeOf = (shortName: string) => Number(Object.entries(CLUB_COLOURS).fi
 
 type PreviewPlayer = readonly [number, string, string, Position[], Cell | null];
 
-/** At the league limits (#2136), ten more on the bench, so the squad holds a Premier League
+/** At the league limits (#2136), eight more on the bench, so the squad holds a Premier League
  *  squad's most; still no more than three from a club. */
 const LIMITS_BENCH: readonly PreviewPlayer[] = [
   [19, "Verbruggen", "BHA", ["GK"], null],
@@ -53,8 +53,6 @@ const LIMITS_BENCH: readonly PreviewPlayer[] = [
   [24, "Gibbs-White", "NFO", ["CAM", "CM"], null],
   [25, "Kudus", "TOT", ["W"], null],
   [26, "Semenyo", "BOU", ["W", "ST"], null],
-  [27, "Isak", "LIV", ["ST"], null],
-  [28, "Wood", "NFO", ["ST"], null],
 ];
 
 /** The player with no match yet, so his role card and his season say so: Watkins. */
@@ -81,6 +79,9 @@ const PLAYERS: readonly PreviewPlayer[] = [
   [PREVIEW_UNRATED, "Murillo", "NFO", ["CB"], null],
   [17, "Mbeumo", "MUN", ["W", "ST"], null],
   [PREVIEW_UNPLAYED, "Watkins", "AVL", ["ST"], null],
+  // The two men Signings has him take on (../preview.ts), so the squad holds every man signed (#4242).
+  [29, "Calvert-Lewin", "LEE", ["ST"], null],
+  [53, "Elanga", "NEW", ["W"], null],
   ...(previewAtLimits ? LIMITS_BENCH : []),
 ];
 

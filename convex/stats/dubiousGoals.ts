@@ -74,8 +74,9 @@ export const settle = mutation({
  *  gives it back (`S07.18`, `S24.16`), until the match's goals close (`S24.22`), when his answer
  *  stands. His answer to its assist, given with another scorer in mind, is taken back, so the rules'
  *  pick counts again and the goal waits for him. Nobody assists his own goal (#4158): a goal given to
- *  the rules' pick, or to the man Sportmonks sent as its assister, waits for him with no assist, and
- *  one sent with an assister and given back to Sportmonks' scorer goes from his list. */
+ *  the rules' pick, the man Sportmonks sent as its assister or the man whose own stats carry it, waits
+ *  for him with no assist, and one sent with an assister, or carried so, and given back to Sportmonks'
+ *  scorer goes from his list. */
 export async function reopenGoal(ctx: MutationCtx, fixtureCode: number, eventId: number, now: number): Promise<void> {
   const row = (await dubiousGoalsOf(ctx, fixtureCode)).find((each) => each.eventId === eventId);
   const match = await readMatchOf(ctx, fixtureCode);
@@ -93,11 +94,13 @@ export async function reopenGoal(ctx: MutationCtx, fixtureCode: number, eventId:
   // One with no record yet has its assist from the match's next read, as its goal (admin/matchStatEdits.ts).
   const competition = row?.competition ?? (await matchRecordOf(ctx, fixtureCode, goal.playerId!))?.competition;
   if (competition === undefined) return;
-  const next = waits ? besideScorer({ eventId, assisterId: pick.assisterId, rule: pick.rule, settled: false }, scorer) : undefined;
+  // One a man's own stats carry is settled by them again once the admin gives the goal off him (`S24.2`).
+  const byStats = pick?.rule === ASSIST_RULE.statsAssist;
+  const next = waits ? besideScorer({ eventId, assisterId: pick.assisterId, rule: pick.rule, settled: byStats }, scorer) : undefined;
   const after = ruling === undefined ? [...before, ...(next === undefined ? [] : [next])] : before.flatMap((one) => (one.eventId !== eventId ? [one] : next === undefined ? [] : [next]));
-  if (row !== undefined && next === undefined) await ctx.db.delete("dubiousGoals", row._id);
+  if (row !== undefined && (next === undefined || next.settled)) await ctx.db.delete("dubiousGoals", row._id);
   else if (row !== undefined) await ctx.db.patch("dubiousGoals", row._id, { waiting: true, settled: undefined });
-  else if (next !== undefined) await ctx.db.insert("dubiousGoals", { fixtureCode, competition, eventId, waiting: true, pick: { assisterId: pick!.assisterId, rule: pick!.rule }, said: [] });
+  else if (next?.settled === false) await ctx.db.insert("dubiousGoals", { fixtureCode, competition, eventId, waiting: true, pick: { assisterId: pick!.assisterId, rule: pick!.rule }, said: [] });
   await ctx.db.patch("sportmonksMatches", match._id, { ruledAssists: after });
   await moveAssists(ctx, match, competition, { before, after }, now);
   await rewriteGoals(ctx, { ...match, ruledAssists: after }, [eventId]);

@@ -34,6 +34,7 @@ export function HandOnPanel({ league, seam, runners, unsaved }: { league: League
   // The admin, handing on a league he doesn't run, neither stops running it nor keeps a team by it.
   const runsIt = setUp || league.roles.includes("commissioner");
   const keepTeam = runsIt && league.teamName !== null && <p>{keepTeamWords}</p>;
+  const saveFirst = unsaved && <span className="text-event">{saveFirstWords}</span>;
   // Greyed as Save is with nothing to save (the approved pictures).
   const greyed = !email || unsaved || busy;
   const nameOf =(email: string) => people.find((person) => person.email === email)?.name ?? email;
@@ -63,7 +64,17 @@ export function HandOnPanel({ league, seam, runners, unsaved }: { league: League
         <ConfirmButton
           key={email ?? ""}
           label={handItOnWords}
-          asked={{ question: confirmHandOn(league.name, email ? nameOf(email) : "", runsIt), note: keepTeam, yes: handItOnWords }}
+          // A change made while it asks greys yes too, so the question says why (#4213).
+          asked={{
+            question: confirmHandOn(league.name, email ? nameOf(email) : "", runsIt),
+            note: (
+              <>
+                {keepTeam}
+                {saveFirst}
+              </>
+            ),
+            yes: handItOnWords,
+          }}
           disabled={greyed}
           onYes={() => {
             if (email) void handOn(email);
@@ -74,7 +85,7 @@ export function HandOnPanel({ league, seam, runners, unsaved }: { league: League
               {keepTeam}
               <span className="flex flex-wrap items-center gap-4">
                 {button}
-                {unsaved && <span className="text-event">{saveFirstWords}</span>}
+                {saveFirst}
               </span>
             </>
           )}

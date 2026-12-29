@@ -15,11 +15,12 @@ import type { LetterOffer } from "../../convex/trades/letterOffer";
 import { nextStep, type TopBarState } from "../frame/topBar/topBarState";
 import { manager, previewChristmasBreak, previewAtLimits, previewGameweek, previewManagerNames, previewSays, previewTeamNames, proCommissioner, proLeague } from "../shared/preview";
 import { previewIdOf, previewOpponent } from "../shared/previewDraw";
-import { previewOfferToYou } from "../trades/preview";
+import { previewOfferToYou, usePreviewOfferToYouWaits } from "../trades/preview";
 import type { MailSeam } from "./seam";
 
-/** The newest letter came an hour ago, so the unread ones are this week's whenever the preview opens (#2450). */
-const NEWEST = Date.now() - HOUR_MS;
+/** The newest letter is the trade offer, made an hour ago, so the unread ones are this week's
+ *  whenever the preview opens (#2450) and the offer has one date in Mail and on Trades (#4241). */
+const NEWEST = previewOfferToYou.madeAt;
 /** The commissioner, as letters name him: by his display name (S16.11). */
 const commissioner = startingName(proCommissioner);
 /** A letter he sent, or about what he did, is from him (#2969). */
@@ -40,7 +41,8 @@ const letter = (number: number, hoursAgo: number, { sender = fromCommissioner, k
   askVote: null,
 });
 
-/** The offer to him from Trades' preview, its letter open on the approved picture (#2970). */
+/** The offer to him from Trades' preview, its letter open on the approved picture (#2970), waiting
+ *  on him till he answers it there (S16.3; #4241). */
 const offerLetter = letter(0, 0, {
   subject: `Trade offer: ${previewOfferToYou.gives.map(({ name }) => name).join(" and ")} for ${previewOfferToYou.gets.map(({ name }) => name).join(" and ")}`,
   body: `${previewOfferToYou.fromTeamName} offered you a trade.`,
@@ -48,6 +50,7 @@ const offerLetter = letter(0, 0, {
   sender: { by: "team", name: previewOfferToYou.fromTeamName, manager: previewManagerNames[previewOfferToYou.fromTeamName] ?? null },
   link: { offer: previewOfferToYou.offerId },
   read: false,
+  needsYou: true,
 });
 
 const previewLetterOffer: LetterOffer = {
@@ -59,6 +62,7 @@ const previewLetterOffer: LetterOffer = {
   closes: previewOfferToYou.closes,
   reviewer: previewOfferToYou.reviewer,
   toYou: true,
+  leagueId: proLeague.leagueId,
 };
 
 const previewLetters: LetterSummary[] = [
@@ -135,9 +139,14 @@ const previewLetters: LetterSummary[] = [
   }),
 ];
 
+/** The letters once he has answered the offer on Trades: its letter waits on him no more (S16.3). */
+const answeredLetters = previewLetters.map((each) => (each === offerLetter ? { ...each, needsYou: false } : each));
+/** The letters as they stand, the offer still waiting on him or answered (trades/preview.ts). */
+const useLettersNow = () => (usePreviewOfferToYouWaits() ? previewLetters : answeredLetters);
+
 export const previewMail: MailSeam = {
   // Older shows as on the picture, though the preview holds no page under these.
-  useLetters: () => ({ letters: previewLetters, older: () => {} }),
+  useLetters: () => ({ letters: useLettersNow(), older: () => {} }),
   useOffer: (letterId) => (letterId === offerLetter.letterId ? previewLetterOffer : null),
   open: async () => {},
   writeToLeague: previewSays("no letter was sent"),
@@ -152,6 +161,14 @@ const unreadMail = previewAtLimits ? UNREAD_COUNTED + 1 : unreadLetters.length;
 // Continue leads to the unread letters, as the approved pictures show it, not the one waiting.
 export const previewTopBarWith = (starter: string | null): TopBarState => ({ unreadMail, next: nextStep({ unreadMail, lineupDue: false, waiting: null, starter }) });
 
-/** The newest letters a screen's Mail panel shows (My team's Squad tab, League home), how many are
- *  unread, the newest of those, and those waiting on him. */
-export const previewLatestMail = { letters: previewLetters.slice(0, LATEST_LETTERS), unread: unreadMail, unreadLetters: unreadLetters.slice(0, LATEST_LETTERS), needsYou: previewLetters.filter((each) => each.needsYou) };
+/** The newest of `letters` a screen's Mail panel shows (My team's Squad tab, League home), how many
+ *  are unread, the newest of those, and those waiting on him. */
+const latestOf = (letters: readonly LetterSummary[]) => ({
+  letters: letters.slice(0, LATEST_LETTERS),
+  unread: unreadMail,
+  unreadLetters: letters.filter((each) => !each.read).slice(0, LATEST_LETTERS),
+  needsYou: letters.filter((each) => each.needsYou),
+});
+const [latestWaiting, latestAnswered] = [latestOf(previewLetters), latestOf(answeredLetters)];
+/** The Mail panel's letters as they stand (a hook), the offer to him in Needs you till he answers it. */
+export const usePreviewLatestMail = () => (usePreviewOfferToYouWaits() ? latestWaiting : latestAnswered);

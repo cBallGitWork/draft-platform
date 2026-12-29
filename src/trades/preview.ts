@@ -3,20 +3,24 @@
 // veto, closed offers below, and the squads to make one from, a player held in the trade under
 // review; and a trade between two other teams for the manager to review, which the pictures don't
 // draw (Craig's words, 10 Nov 2026, on #383). The teams and their men are the Pro League's, as
-// Scouting's preview holds them (#2450). Made up.
+// Scouting's preview holds them (#2450). An open offer closes at My team's next deadline, and the
+// buttons change the offers for the visit, as Mail's offer letter reads them (#4241). Made up.
 
+import { useSyncExternalStore } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { DAY_MS, HOUR_MS } from "../../convex/shared/time";
 import type { ListedPlayer } from "../../convex/scouting/playersList";
+import { PREVIEW_GAMEWEEK } from "../myTeam/tactics/preview";
 import { previewSeasonOf } from "../playerCard/preview";
 import { previewPlayers, previewRivals } from "../scouting/preview";
-import { previewDone, proLeague } from "../shared/preview";
-import { previewIdOf } from "../shared/previewDraw";
+import { previewDone, previewSaves, proLeague } from "../shared/preview";
+import { previewIdOf, previewSeason } from "../shared/previewDraw";
 import type {
   ClosedOffer,
   FinishedTrade,
   ScreenOffer,
   ScreenTeam,
+  TradeChanges,
   TradedPlayer,
   TradesSeam,
   TradesView,
@@ -44,8 +48,10 @@ const MUNOZ = named(mine, "Muñoz");
 const ROGERS = named(mine, "Rogers");
 const MURILLO = named(mine, "Murillo");
 const GYOKERES = named(rivals, "Gyökeres");
+const KERKEZ = named(rivals, "Kerkez");
 const DOKU = named(thirds, "Doku");
 const TONALI = named(thirds, "Tonali");
+const MITOMA = named(thirds, "Mitoma");
 const WELBECK = named(fourths, "Welbeck");
 
 const team = (
@@ -62,6 +68,8 @@ const team = (
 });
 
 const now = Date.now();
+/** When an open offer closes unanswered: the next deadline (spec/08), the one My team sets for. */
+const CLOSES = { gameweek: PREVIEW_GAMEWEEK, at: previewSeason.deadlineOf(PREVIEW_GAMEWEEK) };
 const offer = (
   offerId: string,
   from: string,
@@ -81,7 +89,7 @@ const offer = (
   pickTerms: null,
   note: null,
   madeAt: now - DAY_MS,
-  closes: { gameweek: 10, at: now + 5 * DAY_MS },
+  closes: CLOSES,
   reviewer: "commissioner",
   reviewEndsAt: null,
   warnings: [],
@@ -90,24 +98,23 @@ const offer = (
 
 const closedOffer = (
   closedId: string,
-  from: string,
-  to: string,
-  gives: TradedPlayer[],
-  gets: TradedPlayer[],
+  { fromTeamId, fromTeamName, toTeamId, toTeamName, gives, gets }: Pick<ScreenOffer, "fromTeamId" | "fromTeamName" | "toTeamId" | "toTeamName" | "gives" | "gets">,
   why: ClosedOffer["why"],
-  daysAgo: number,
+  closedAt: number,
 ): ClosedOffer => ({
   closedId: closedId as Id<"closedTradeOffers">,
-  fromTeamId: previewIdOf(from),
-  fromTeamName: from,
-  toTeamId: previewIdOf(to),
-  toTeamName: to,
+  fromTeamId,
+  fromTeamName,
+  toTeamId,
+  toTeamName,
   gives,
   gets,
   picks: null,
-  closedAt: now - daysAgo * DAY_MS,
+  closedAt,
   why,
 });
+const closedBefore = (closedId: string, from: string, to: string, gives: TradedPlayer[], gets: TradedPlayer[], why: ClosedOffer["why"], daysAgo: number) =>
+  closedOffer(closedId, offer(closedId, from, to, gives, gets), why, now - daysAgo * DAY_MS);
 
 /** The manager's one trade done this season: Murillo in from the fourth team, one of theirs out. */
 const finishedTrade: FinishedTrade = {
@@ -122,13 +129,15 @@ const finishedTrade: FinishedTrade = {
   at: now - 9 * DAY_MS,
 };
 
-const view: TradesView = {
+// A new object only when it changes, as useSyncExternalStore needs.
+let view: TradesView = {
   myTeamId: previewIdOf(ME),
   shut: null,
   squadMaximum: 20,
   teams: [team(ME, mine, [MURILLO]), team(RIVAL, rivals), team(THIRD, thirds), team(FOURTH, fourths)],
   offers: [
     offer("preview-offer-1", RIVAL, ME, [GYOKERES], [PALMER, MUNOZ], {
+      madeAt: now - HOUR_MS,
       note: "Gyökeres for your two. Palmer's flying, I need a 10.",
     }),
     offer("preview-offer-2", ME, THIRD, [ROGERS], [DOKU], {
@@ -139,24 +148,26 @@ const view: TradesView = {
       reviewEndsAt: now + 20 * HOUR_MS,
     }),
   ],
+  // None the same deal as one still open or in review (#4241).
   closed: [
-    closedOffer("preview-closed-1", ME, THIRD, [ROGERS], [DOKU], "rejected", 2),
-    closedOffer("preview-closed-2", FOURTH, ME, [WELBECK], [MURILLO], "rejected", 4),
-    closedOffer("preview-closed-3", ME, RIVAL, [ROGERS], [GYOKERES], "withdrawn", 5),
+    closedBefore("preview-closed-1", ME, THIRD, [ROGERS], [MITOMA], "rejected", 2),
+    closedBefore("preview-closed-2", FOURTH, ME, [WELBECK], [PALMER], "rejected", 4),
+    closedBefore("preview-closed-3", ME, RIVAL, [ROGERS], [GYOKERES], "withdrawn", 5),
   ],
   finished: [finishedTrade],
 };
 
-/** A trade between two other teams, in review under a commissioner veto: the manager's to block. */
+/** A trade between two other teams, in review under a commissioner veto: the manager's to block.
+ *  Never a man the rival offers the manager too (#4241). */
 const toReview: TradeToReview[] = [
   {
     offerId: "preview-review-1" as Id<"tradeOffers">,
     fromTeamName: THIRD,
     toTeamName: RIVAL,
     gives: [TONALI],
-    gets: [GYOKERES],
+    gets: [KERKEZ],
     picks: null,
-    note: "Need a 9.",
+    note: "Need a left-back.",
     reviewEndsAt: now + 15 * HOUR_MS,
     yours: "block",
   },
@@ -165,21 +176,61 @@ const toReview: TradeToReview[] = [
 /** The offer to the manager, as Mail's trade offer letter lays it out too (mail/preview.ts). */
 export const previewOfferToYou = view.offers[0]!;
 
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+const changed = (next: Partial<TradesView>) => {
+  view = { ...view, ...next };
+  for (const listener of listeners) listener();
+  return null;
+};
+/** Whether the offer to the manager still waits on him, open and unanswered: Mail's Needs you counts
+ *  its letter till then (S16.3, as convex/mail/needsYou.ts). */
+export const usePreviewOfferToYouWaits = () =>
+  useSyncExternalStore(subscribe, () => view.offers.some(({ offerId, reviewEndsAt }) => offerId === previewOfferToYou.offerId && reviewEndsAt === null));
+
+/** The men `codes` names from `teamName`'s squad. */
+const menOf = (teamName: string, codes: readonly number[]) => {
+  const { players } = view.teams.find((each) => each.teamName === teamName)!;
+  return codes.map((code) => players.find((each) => each.code === code)!).map(({ held: _, ...man }) => man);
+};
+/** A new offer from the manager to `toTeamName`, open till the next deadline, under Sent. */
+const sent = (toTeamName: string, { gives, gets, note }: Parameters<TradeChanges["offer"]>[2]) =>
+  offer(`preview-sent-${Date.now()}`, ME, toTeamName, menOf(ME, gives), menOf(toTeamName, gets), { madeAt: Date.now(), note });
+/** The offers with `offerId` off the open ones and onto Closed offers, closed now as `why`. */
+const closing = (offerId: Id<"tradeOffers">, why: ClosedOffer["why"]) => {
+  const shut = view.offers.find((each) => each.offerId === offerId)!;
+  return { offers: view.offers.filter((each) => each !== shut), closed: [closedOffer(`closed-${offerId}`, shut, why, Date.now()), ...view.closed] };
+};
+const teamNameOf = (teamId: Id<"teams">) => view.teams.find((each) => each.teamId === teamId)!.teamName;
+
+/** The changes, kept for the visit as the server would make them (spec/08 Trades). */
+const changes: TradeChanges = {
+  offer: previewSaves(async (_leagueId, toTeamId, terms) => changed({ offers: [...view.offers, sent(teamNameOf(toTeamId), terms)] })),
+  counter: previewSaves(async (_leagueId, offerId, terms) => {
+    const { fromTeamName } = view.offers.find((each) => each.offerId === offerId)!;
+    const answered = closing(offerId, "countered");
+    return changed({ ...answered, offers: [...answered.offers, sent(fromTeamName, terms)] });
+  }),
+  // Accepted, it goes to the commissioner, who has 24 hours to block it (spec/08).
+  accept: previewSaves(async (_leagueId, offerId) =>
+    changed({ offers: view.offers.map((each) => (each.offerId === offerId ? { ...each, closes: null, reviewEndsAt: Date.now() + DAY_MS } : each)) }),
+  ),
+  reject: previewSaves(async (_leagueId, offerId) => changed(closing(offerId, "rejected"))),
+  withdraw: previewSaves(async (_leagueId, offerId) => changed(closing(offerId, "withdrawn"))),
+  block: previewDone,
+  against: previewDone,
+  takeBack: previewDone,
+};
+
 export const previewTrades: TradesSeam = {
-  useTrades: () => view,
+  useTrades: () => useSyncExternalStore(subscribe, () => view),
   useSquadFigures: (_, teamId) => view.teams.find((each) => each.teamId === teamId)?.players.map(({ code }) => {
     const { seasonPoints, form } = previewSeasonOf(code);
     return { code, seasonPoints, form };
   }),
   useReviews: () => toReview,
-  useTradeChanges: () => ({
-    offer: previewDone,
-    counter: previewDone,
-    accept: previewDone,
-    reject: previewDone,
-    withdraw: previewDone,
-    block: previewDone,
-    against: previewDone,
-    takeBack: previewDone,
-  }),
+  useTradeChanges: () => changes,
 };

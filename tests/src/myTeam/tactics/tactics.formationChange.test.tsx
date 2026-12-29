@@ -7,7 +7,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { applyWords, backGroupPattern, emptyInPreviewWords, shortInPreviewWords, WINDOW_TITLE } from "../../../../src/myTeam/tactics/formationWindow/words";
-import { allFormationsWords, inOutWords } from "../../../../src/myTeam/tactics/words";
+import { allFormationsWords, inOutWords, selectionTableLabel } from "../../../../src/myTeam/tactics/words";
 import { IN_A_442, instructionPicker, member, openedPitch, pickClassicFormation, pickFormation, pickRole, SAVED, undo } from "../../../support/src/tacticsScreen.harness";
 import { openTactics } from "../../../support/src/tactics.harness";
 import { KEEGANS } from "../../../support/convex/lineup.harness";
@@ -75,15 +75,16 @@ describe("a change of formation and back", () => {
   });
 });
 
-/** A side in a 4-4-2 with two full-backs who only play there and a striker on the bench: 4-3-3 has no
- *  wide midfield, so its wing slots bring men on and going back by the rules alone leaves another side. */
+/** A side in a 4-4-2 whose strikers play only up front, with a winger who also plays striker first on
+ *  the bench: 4-3-3's one striker slot and two wings bring Player 12 on for Player 11, and going back by
+ *  the rules alone keeps Player 12 up front, as he is now on the pitch, so it leaves another side. */
 const LEAVES_ANOTHER_SIDE = (() => {
   const cells = FIRST_RULES.presets.find(({ name }) => name === "4-4-2")!.cells;
   const starters = cells.map((cell, index) => ({ playerCode: index + 1, ...cell }));
-  const playing: Record<string, Position[]> = { goalkeeper: ["GK"], defence: ["CB", "FB"], midfield: ["CM", "WM"], attack: ["ST", "W"] };
+  const playing: Record<string, Position[]> = { goalkeeper: ["GK"], defence: ["CB", "FB"], midfield: ["CM", "WM"], attack: ["ST"] };
   const squad = [
     ...starters.map(({ playerCode, area }) => member(playerCode, `Player ${playerCode}`, playing[area])),
-    member(12, "Player 12", ["W"]),
+    member(12, "Player 12", ["W", "ST"]),
     member(13, "Player 13", ["W", "WM"]),
   ];
   return { tactics: openTactics({ squad, lineup: { ...SAVED.lineup, starters, bench: [12, 13] } }) };
@@ -101,6 +102,7 @@ describe("going back to a formation", () => {
     const before = teamOf(app);
     await pickFormation("4-3-3");
     expect(teamOf(app).eleven).not.toEqual(before.eleven);
+    expect(teamOf(app).bench).not.toEqual(before.bench);
     await pickFormation("4-4-2");
     expect(teamOf(app)).toEqual(before);
   });
@@ -111,6 +113,19 @@ describe("going back to a formation", () => {
     const before = teamOf(app);
     await pickFormation("4-3-3");
     await pickFormation("4-2-3-1");
+    await pickFormation("4-4-2");
+    expect(teamOf(app)).toEqual(before);
+  });
+
+  it("S05.90 gives it back when the role he already plays was pressed in his panel in between", async () => {
+    const app = await openedPitch(LEAVES_ANOTHER_SIDE);
+    await pickRole("Player 7", "Ball-winner");
+    const before = teamOf(app);
+    await pickFormation("4-3-3");
+    await userEvent.click(within(screen.getByRole("table", { name: selectionTableLabel })).getByRole("button", { name: "Player 2" }));
+    const saves = app.myTeam.lineupChanges.save.mock.calls.length;
+    await userEvent.click(within(screen.getByRole("region", { name: "Player 2" })).getByRole("button", { pressed: true }));
+    expect(app.myTeam.lineupChanges.save.mock.calls.length).toBe(saves);
     await pickFormation("4-4-2");
     expect(teamOf(app)).toEqual(before);
   });

@@ -5,7 +5,7 @@ import { heldChunks, linesOf, writeChunks } from "../football/matches/commentary
 import { settledByStats, type RuledAssist } from "../football/feed/sportmonksAssists";
 import { sportmonksCommentary } from "../football/feed/sportmonksCommentary";
 import { ASSIST_RULE } from "../football/feed/sportmonksAssistRule";
-import { answered, besideScorer, goalAnswered, type SaidOfGoal } from "../football/feed/sportmonksDubiousGoals";
+import { answered, besideScorer, goalAnswered, scoredAsAnswered, type SaidOfGoal } from "../football/feed/sportmonksDubiousGoals";
 import { GOAL_TYPES } from "../football/feed/sportmonksEventStats";
 import type { SportmonksEvent, SportmonksMan } from "../football/feed/sportmonksMatch";
 import { sameValue } from "../scouting/scoutingPlayers";
@@ -87,7 +87,10 @@ export async function ruleGoals(ctx: MutationCtx, read: GoalsRead, held: readonl
     return { pick: row === undefined ? (heldOne ?? now) : { ...now, ...row.pick, settled: false }, row, answer: row?.settled };
   });
   const laid = goals.map(({ pick, answer }) => besideScorer(answer === undefined ? pick : answered(pick.eventId, answer.assisterId, pick), scorerOf(pick.eventId)));
-  const rulings = settledByStats({ events, men }, laid, held).map((ruling) => (closed ? { ...ruling, settled: true } : ruling));
+  // His own stats never give a man the assist of a goal the admin gave him (#4218).
+  const goalsGiven = answers.filter(({ ownGoal }) => ownGoal !== true);
+  const answeredEvents = events.map((event) => scoredAsAnswered(event, goalsGiven));
+  const rulings = settledByStats({ events: answeredEvents, men }, laid, held).map((ruling) => (closed ? { ...ruling, settled: true } : ruling));
 
   for (const [index, { pick, row, answer }] of goals.entries()) {
     rows.delete(pick.eventId);
