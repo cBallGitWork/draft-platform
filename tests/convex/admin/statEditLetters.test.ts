@@ -8,7 +8,7 @@ import { api } from "../../../convex/_generated/api";
 import { SPORTMONKS_TOKEN_ENV } from "../../../convex/football/feed/sportmonksUrls";
 import { adminByline, matchWords } from "../../../convex/mail/letterWords";
 import { HOUR_MS } from "../../../convex/shared/time";
-import { GAMEWEEK, HULL_KEEPER, HULL_SCORER, LEAGUE_KICKOFF, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
+import { GAMEWEEK, HULL_KEEPER, HULL_SCORER, LEAGUE_KICKOFF, nameOf, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { asAdmin } from "../../support/convex/feeds.harness";
 import { ANN, BOB, lettersTo } from "../../support/convex/leagues.harness";
 import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../support/convex/matchStats.harness";
@@ -35,7 +35,6 @@ beforeEach(async () => {
 });
 
 const told = async (email: string) => (await lettersTo(t, email)).filter(({ subject }) => subject.startsWith(PLAYED));
-const nameOf = (playerCode: number) => t.run(async (ctx) => (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", playerCode)).unique())!.name);
 const moveToKeeper = async () => {
   await (await asAdmin(t)).mutation(api.admin.matchStatEdits.moveGoal, { ...GOAL, playerCode: HULL_KEEPER });
   await elapse(t, 0);
@@ -46,12 +45,12 @@ test("S16.5: the admin giving a goal to another man files one letter in a league
   // Giving it him again changes nothing, so tells no one.
   await moveToKeeper();
 
-  const [scorer, keeper] = [await nameOf(HULL_SCORER), await nameOf(HULL_KEEPER)];
+  const [scorer, keeper] = [await nameOf(league, HULL_SCORER), await nameOf(league, HULL_KEEPER)];
   for (const email of [ANN, BOB]) {
     const letters = await told(email);
     expect(letters).toHaveLength(1);
     expect(letters[0].subject).toBe(`${PLAYED}: a goal changed scorer`); // one-home-ok: pins the exact words a manager reads
-    expect(letters[0].body).toMatch(new RegExp(`^${adminByline} gave a goal to a different scorer in ${PLAYED}, gameweek ${GAMEWEEK}\\.`));
+    expect(letters[0].body).toMatch(new RegExp(`^${adminByline} gave a goal to a different scorer in ${PLAYED}, gameweek ${GAMEWEEK}\\.`)); // one-home-ok: pins the exact words a manager reads
     expect(letters[0].body).toContain(scorer);
     expect(letters[0].body).toContain(keeper);
   }
