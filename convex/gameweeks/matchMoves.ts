@@ -18,6 +18,7 @@ import { matchRecordsOf } from "../stats/matchRecordReads";
 import { repriceMatches } from "../stats/seasonPointsMoves";
 import { followKickoffs } from "../scoring/patchKickoffs";
 import { recordPassedDeadlines } from "./deadlineRecorder";
+import { takeBackPassed } from "./moveTakeBack";
 import type { ScheduledMatch } from "./deadline";
 import { keepGameweekKickoffs } from "./gameweekKickoffs";
 import { leagueDeadlinesIn, scheduledMatches } from "./leagueDeadlines";
@@ -87,6 +88,8 @@ export const move = mutation({
     await repriceMatches(ctx, [match]);
     // A waiting patch follows its gameweek's first kickoff (patchKickoffs.ts, #901).
     await followKickoffs(ctx, now);
+    // His move taken back takes back what only it made pass in the gameweek the match leaves (#4441).
+    if (held !== null && match.gameweek !== null) await takeBackPassed(ctx, match.gameweek, held.movedAt, now);
     // Before a deadline the move puts in the past is recorded, when it would no longer read as moved.
     const warnings = to === null ? [] : await deadlineWarnings(ctx, to, before, now);
     // Recorded again, so the deadline alarm is set for the deadline moved, or it is recorded now

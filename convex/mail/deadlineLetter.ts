@@ -141,7 +141,19 @@ export const keepStood = internalMutation({
   },
 });
 
-/** A deadline letter as it reads now: its deadline, whether that has passed, and how the lineup
+/** Takes "locked" off each of the league's `gameweek` deadline letters, its deadline taken back
+ *  (gameweeks/matchMoves.ts, #4441): they read as to come again, and are kept again as it passes. */
+export async function unlockDeadlineLetters(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<void> {
+  for (const { _id: teamId } of await teamsOf(ctx, leagueId)) {
+    for (const { _id, deadline } of await deadlineLettersOf(ctx, teamId, gameweek)) {
+      if (deadline?.stood === undefined) continue;
+      const { stood: _stood, ...open } = deadline;
+      await ctx.db.patch("letters", _id, { deadline: open });
+    }
+  }
+}
+
+/** A deadline letter as it reads now:its deadline, whether that has passed, and how the lineup
  *  stands, or stood as it locked, null where the team's broken squad history hides it. */
 export type DeadlineNow = { gameweek: number; at: number; locked: boolean; standing: LineupStanding | null };
 
