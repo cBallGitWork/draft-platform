@@ -55,7 +55,7 @@ export const askDroppedLetter: Words = {
 export const commissionerSubject = (email: string) => `${displayNameOf(email)} is the commissioner`;
 /** A letter's subject as Mail draws it in another league than `leagueName`, the one it came from (S16.21). */
 export const fromLeagueSubject = (leagueName: string, subject: string) => `${leagueName}: ${subject}`;
-const joinedSubject =({ email, teamName }: { email: string; teamName: string }) => `${displayNameOf(email)} joined as manager of ${teamName}`;
+const joinedSubject = ({ email, teamName }: { email: string; teamName: string }) => `${displayNameOf(email)} joined as manager of ${teamName}`;
 
 /** The letter reporting `event`, done by `who`, telling any time with `tell`, in the reader's zone. */
 export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): Words {
