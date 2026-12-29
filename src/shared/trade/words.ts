@@ -3,7 +3,9 @@
 
 import { capitalised } from "../../../convex/shared/moments";
 import { hoursWords } from "../../../convex/shared/time";
+import { draftFirst, type DraftCloses } from "../../../convex/trades/draftCloses";
 import { REVIEW_MS } from "../../../convex/trades/tradeLimits";
+import type { OfferClose } from "../../../convex/trades/tradeShut";
 import type { Reviewer } from "../../../convex/trades/tradeReviewers";
 import { afterLastMatchWords, gameweekShort, whenWords } from "../when/words";
 import { commissionerVetoWords, leagueVoteWords } from "../words";
@@ -36,15 +38,42 @@ export const closesAfterLastMatchWords = (gameweek: number) => capitalised(after
  *  alone. */
 const closesAtWords = (gameweek: number, when: string) => `${gameweekShort(gameweek)} deadline, ${when}`;
 
+/** A pick trade closes when the draft starts (S04.4, #4451): at a time, or with no date set. */
+const draftStartsWords = "When the draft starts";
+const draftStartsAtWords = (when: string) => `${draftStartsWords}, ${when}`;
+const orDraftStartsWords = (words: string) => `${words}, or when the draft starts`;
+
+/** When a pick trade in review closes: when its review ends at `endsAt`, unless its draft's start
+ *  comes first, or may, with no date set (S04.4, #4451). */
+export function reviewClosesWords(endsAt: number, draft: DraftCloses): { row: string; panel: string } {
+  const first = draftFirst(draft, endsAt);
+  if (first === null) {
+    const when = whenWords(endsAt);
+    return { row: when, panel: when };
+  }
+  if (first === "unset") {
+    const words = orDraftStartsWords(whenWords(endsAt));
+    return { row: words, panel: words };
+  }
+  return { row: whenWords(first), panel: draftStartsAtWords(whenWords(first)) };
+}
+
 /** When an open offer closes unanswered, in its row's short form and its panel's long one: at the
- *  next deadline, or once the trade deadline's gameweek's last match is over; null when no deadline
- *  is left, shown as a greyed dash (#1788). */
-export function offerClosesWords(closes: { gameweek: number; at: number | null } | null): { row: string; panel: string } | null {
+ *  next deadline, or once the trade deadline's gameweek's last match is over; a pick trade when the
+ *  draft starts, if that comes first or may (S04.4); null when no deadline is left, shown as a
+ *  greyed dash (#1788). */
+export function offerClosesWords(closes: OfferClose): { row: string; panel: string } | null {
   if (closes === null) return null;
+  if ("draftStartsAt" in closes) {
+    if (closes.draftStartsAt === null) return { row: draftStartsWords, panel: draftStartsWords };
+    const when = whenWords(closes.draftStartsAt);
+    return { row: when, panel: draftStartsAtWords(when) };
+  }
+  const or = (words: string) => (closes.orDraftStart === true ? orDraftStartsWords(words) : words);
   if (closes.at === null) {
-    const words = closesAfterLastMatchWords(closes.gameweek);
+    const words = or(closesAfterLastMatchWords(closes.gameweek));
     return { row: words, panel: words };
   }
   const when = whenWords(closes.at);
-  return { row: when, panel: closesAtWords(closes.gameweek, when) };
+  return { row: or(when), panel: or(closesAtWords(closes.gameweek, when)) };
 }

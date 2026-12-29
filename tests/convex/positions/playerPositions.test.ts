@@ -265,6 +265,16 @@ describe("finding a player to correct (#87)", () => {
     expect(await admin.query(api.positions.playerPositions.find, { text: "Kelleher" })).toEqual([]);
   });
 
+  test("S15.20 by his name folded to plain letters, short or full: Ødegaard is found by 'Odegaard', 'odeg' and 'Ødegaard'", async () => {
+    const t = await synced();
+    const admin = await asAdmin(t);
+    const club = await t.run(async (ctx) => (await ctx.db.query("players").withIndex("by_code", (q) => q.eq("code", PLAYER.kelleher)).unique())!.clubCode);
+    await t.run((ctx) => ctx.db.insert("players", { code: 5100, name: "Ødegaard", fullName: "Martin Ødegaard", clubCode: club, competition: PREMIER_LEAGUE }));
+    for (const text of ["Odegaard", "odeg", "Ødegaard"]) {
+      expect((await admin.query(api.positions.playerPositions.find, { text })).map(({ code }) => code)).toEqual([5100]);
+    }
+  });
+
   test("the queue carries the clubs, by name, and how starts count", async () => {
     const t = await synced();
     await t.run(async (ctx) => {

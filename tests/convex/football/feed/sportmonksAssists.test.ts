@@ -189,6 +189,30 @@ describe("spec/24's assist rules, one example each", () => {
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 21, rule: ASSIST_RULE.freeKickWon, settled: true });
   });
 
+  const HANDBALL_PENALTY: [number, string, boolean?][] = [
+    [31, "Penalty conceded by James Garner (Everton) with a hand ball in the penalty area."],
+    [33, "Goal! Arsenal 1, Everton 0. Bukayo Saka (Arsenal) converts the penalty with a left footed shot.", true],
+  ];
+  const penaltyAfter = (between: [number, string][]) =>
+    assistMatch([[10, "Bukayo Saka", HOME], [11, "Kai Havertz", HOME], [20, "James Garner", AWAY]], ["Arsenal", "Everton"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 33, playerId: 10 }, [
+      [30, "Attempt saved. Kai Havertz (Arsenal) left footed shot from the centre of the box is saved."],
+      ...between,
+      ...HANDBALL_PENALTY,
+    ]);
+
+  test.each([
+    ["an offside", "Offside, Arsenal. Kai Havertz is caught offside."],
+    ["a foul", "Foul by James Garner (Everton)."],
+    ["a free kick", "Kai Havertz (Arsenal) wins a free kick in the attacking half."],
+    ["the other side's shot", "Attempt missed. James Garner (Everton) right footed shot from outside the box misses to the left."],
+  ])("S24.6, S24.14: a handball penalty never gives a shot from before %s; dubious (#4497)", (_stop, line) => {
+    expect(only(penaltyAfter([[31, line]]))).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
+  });
+
+  test("S24.6: the penalty's own handball, posted beside it, is no stop: the shot that hit the hand still gives it (#4497)", () => {
+    expect(only(penaltyAfter([[31, "Hand ball by James Garner (Everton)."]]))).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.handball, settled: true });
+  });
+
   test("S24.25, S24.14: a direct free kick for a handball never goes to the man fouled for an earlier one; dubious", () => {
     const read = assistMatch([[10, "Bukayo Saka", HOME], [11, "Kai Havertz", HOME], [20, "James Garner", AWAY]], ["Arsenal", "Everton"], { minute: 59, playerId: 10, info: "Free Kick" }, [
       [56, "Kai Havertz (Arsenal) wins a free kick in the attacking half."],

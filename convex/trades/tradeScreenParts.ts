@@ -15,6 +15,7 @@ import { managersAmong, namedReviewer, reviewUnder, type Reviewer } from "./trad
 import type { HeldTrades } from "./tradeScreen";
 import { offerCloses, tradeRulesOnceBegun, tradesShutOnceBegun } from "./tradeShut";
 import { begunInHour } from "./tradesAt";
+import { draftClosesOf } from "./draftCloses";
 
 // The parts of the Trades screen's read (tradeScreen.ts), each worked out from what its handler has
 // already read: every team with its squad, the manager's offers, and what moves with the clock.
@@ -79,6 +80,8 @@ interface MySquadNow extends NamesPlayers {
   myCodes: readonly number[];
   myLimitsNow: readonly SquadWarning[];
   limitsBroken: LimitsBroken;
+  /** The league's draft, whose start closes a pick trade (S04.4). */
+  draft: Doc<"drafts"> | null;
 }
 
 /** The manager's offers, `mine` his team, each with the squad limits it would break for him. */
@@ -87,7 +90,7 @@ export function offersShown(
   mine: Doc<"teams">,
   teams: readonly Doc<"teams">[],
   myOffers: readonly Doc<"tradeOffers">[],
-  { myCodes, myLimitsNow, limitsBroken, positionsOf, clubOf }: MySquadNow,
+  { myCodes, myLimitsNow, limitsBroken, positionsOf, clubOf, draft }: MySquadNow,
 ): Promise<HeldTrades["offers"]> {
   return Promise.all(
     myOffers.map(async (offer) => {
@@ -106,6 +109,7 @@ export function offersShown(
         note: offer.note ?? null,
         madeAt: offer.madeAt,
         reviewEndsAt: offer.review?.endsAt ?? null,
+        draft: draftClosesOf(offer, draft),
         warnings: newlyBroken(myLimitsNow, await limitsBroken(after)),
       };
     }),
@@ -126,6 +130,7 @@ export function phasesShown(
   myOffers: readonly Doc<"tradeOffers">[],
   deadlines: LeagueDeadlines,
   hour: number,
+  draft: Doc<"drafts"> | null,
 ): Promise<HeldTrades["phases"]> {
   return Promise.all(
     begunInHour(deadlines, hour).map(async (begun) => {
@@ -134,7 +139,7 @@ export function phasesShown(
         begun,
         shut: await tradesShutOnceBegun(ctx, league, begun, deadline),
         offers: myOffers.map((offer) => ({
-          closes: offer.review === undefined ? offerCloses(deadlines, offer.madeAt, deadline) : null,
+          closes: offer.review === undefined ? offerCloses(deadlines, offer.madeAt, deadline, draftClosesOf(offer, draft)) : null,
           reviewer: reviewerNamed(
             league,
             offer.review === undefined ? reviewUnder(review, league, managersAmong(teams, offer)) : offer.review.reviewer,

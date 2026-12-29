@@ -20,7 +20,7 @@ import { NOTE_MOST, OFFERS_PER_TEAM_MOST } from "./tradeLimits";
 import { samePick } from "../draft/snakeOrder";
 import { checkPicks, checkPicksFree, type TradePicks } from "./tradePicks";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
-import { offerCloses, tradeDeadlineInForce, tradesShut } from "./tradeShut";
+import { draftClosesFor, offerCloses, tradeDeadlineInForce, tradesShut } from "./tradeShut";
 import { shutTo, shutWords } from "./tradeShutWords";
 
 // A trade's offer (spec/08 Trades; #383): a manager offers another any mix of players on either
@@ -152,9 +152,8 @@ async function makeOffer(
   // The trade cron looks at the league's offers again, so this one closes at its time (#1998).
   await checkSoon(ctx, league._id, ["offers"]);
   const words = await tradeWordsOf(ctx, offer);
-  const closes = offerCloses(deadlines, now, await tradeDeadlineInForce(ctx, league._id, deadlines, now));
-  const lastMatchOf = closes !== null && closes.at === null ? closes.gameweek : null;
-  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), offerLetter(words, bylineOf(by), countered, lastMatchOf), {
+  const closes = offerCloses(deadlines, now, await tradeDeadlineInForce(ctx, league._id, deadlines, now), await draftClosesFor(ctx, offer));
+  await fileLetter(ctx, league, "trade", await managersOf(ctx, offer), (tell) => offerLetter(words, bylineOf(by), countered, closes, tell), {
     readBy: by,
     link: { offer: offerId },
     sender: await tradeSenderOf(ctx, league, offer, by),

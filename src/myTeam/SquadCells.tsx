@@ -1,4 +1,4 @@
-import type { HisFlag } from "../shared/words";
+import { leftLeagueWords, type HisFlag } from "../shared/words";
 import { DIFFICULTY_CELL } from "../ui/difficultyCell";
 import { StatusChip } from "../ui/StatusChip";
 import type { TeamSquad } from "./seam";
@@ -46,6 +46,13 @@ export function NotPlayingTag({ player }: { player: { notPlaying: boolean } }) {
       <span className="sr-only">{notPlayingLabel}</span>
     </span>
   );
+}
+
+/** The words on a man who has left the Premier League (spec/12 `S12.4`), in the Squad and Tactics
+ *  tabs alike (#4402); none for one who hasn't. */
+export function GoneWords({ player, className }: { player: { gone: boolean }; className: string }) {
+  if (!player.gone) return null;
+  return <span className={`font-normal text-event ${className}`}>{leftLeagueWords}</span>;
 }
 
 /** A figure in bold, a muted "—" while there is none, and nothing while it loads; `words` writes

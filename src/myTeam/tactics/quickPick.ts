@@ -13,7 +13,7 @@ import { isOut, onStandingCells, standingIn, startersInOrder, type EditedLineup,
 import { mostValue } from "../../../convex/shared/matching";
 
 /** What Quick Pick reads of each squad player. */
-export type PickedFrom = Pick<SquadMember, "playerCode" | "positions" | "stars" | "availability" | "unheld" | "notPlaying">;
+export type PickedFrom = Pick<SquadMember, "playerCode" | "positions" | "stars" | "availability" | "unheld" | "gone" | "notPlaying">;
 
 /** His stars in the cell, on the role he has the most for there; "?" and "—" below any star. */
 function starsThere(member: PickedFrom, cell: Cell, shape: readonly Cell[]): number {

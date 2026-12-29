@@ -82,6 +82,7 @@ export const screenOffer = (rest: Partial<ScreenOffer> = {}): ScreenOffer => ({
   closes: { gameweek: 10, at: DEADLINE },
   reviewer: "commissioner",
   reviewEndsAt: null,
+  draft: null,
   warnings: [],
   ...rest,
 });

@@ -3,7 +3,7 @@ import { internal } from "../../../convex/_generated/api";
 import { DAY_MS } from "../../../convex/shared/time";
 import { annsSquadAndEvery, GAMEWEEK, LEAGUE_KICKOFF, matchupAs, readTable, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
 import { ANN } from "../../support/convex/leagues.harness";
-import { storedLeague, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
+import { finalRows, storedLeague, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
 import { insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { EVERTON, HULL, HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { pendingJobs } from "../../support/convex/test.harness";
@@ -25,7 +25,6 @@ const nextSeasonLoads = ({ t }: ScoresLeague) =>
     await ctx.db.patch("fixtures", old._id, { droppedAt: NEXT_KICKOFF - 30 * DAY_MS });
   });
 
-const finalRows = ({ t }: ScoresLeague) => t.run((ctx) => ctx.db.query("finalScores").collect());
 
 test("S07.2: next season's matches under the same gameweek number leave a finished league's table and stored scores as they were", async () => {
   const league = await storedLeague();
