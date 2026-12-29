@@ -579,6 +579,7 @@ import type * as waivers_waiverEmailWords from "../waivers/waiverEmailWords.js";
 import type * as waivers_waiverEmails from "../waivers/waiverEmails.js";
 import type * as waivers_waiverLimits from "../waivers/waiverLimits.js";
 import type * as waivers_waiverLock from "../waivers/waiverLock.js";
+import type * as waivers_waiverLockWords from "../waivers/waiverLockWords.js";
 import type * as waivers_waiverOrder from "../waivers/waiverOrder.js";
 import type * as waivers_waiverPlayers from "../waivers/waiverPlayers.js";
 import type * as waivers_waiverRun from "../waivers/waiverRun.js";
@@ -1165,6 +1166,7 @@ declare const fullApi: ApiFromModules<{
   "waivers/waiverEmails": typeof waivers_waiverEmails;
   "waivers/waiverLimits": typeof waivers_waiverLimits;
   "waivers/waiverLock": typeof waivers_waiverLock;
+  "waivers/waiverLockWords": typeof waivers_waiverLockWords;
   "waivers/waiverOrder": typeof waivers_waiverOrder;
   "waivers/waiverPlayers": typeof waivers_waiverPlayers;
   "waivers/waiverRun": typeof waivers_waiverRun;

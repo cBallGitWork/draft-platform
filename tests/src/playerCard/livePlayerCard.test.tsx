@@ -80,12 +80,17 @@ test("any other failure is logged and said plainly", async () => {
   await failsPlainly({ fake: convex.override, change: () => overrideOf()(A_LEAGUE_ID, CHANGE), doing: "Overriding a player's points", words: overrideFailedWords });
 });
 
-test("S08.14: the waiver action is read from waivers/waivers:cardActionOn with the league and the player, no minute, and a drop waits for the clock to say whether the lock shuts it", () => {
+test("the waiver action is read from waivers/waivers:cardActionOn with the league and the player, no minute", () => {
+  convex.action.mockReturnValue({ kind: "none" });
+  renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE));
+  expect(convex.action).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerCode: PLAYER_CODE });
+});
+
+test("S08.14: a drop waits for the clock to say whether the lock shuts it, and nothing to do is shown at once", () => {
   vi.useFakeTimers({ now: WEDNESDAY_NOON });
   convex.action.mockReturnValue({ kind: "drop" });
   convex.clock.mockReturnValue(undefined);
   expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toBeUndefined();
-  expect(convex.action).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, playerCode: PLAYER_CODE });
   convex.clock.mockReturnValue(GAMEWEEK_12_CLOCK);
   expect(renderHook(() => livePlayerCard.useCardAction(A_LEAGUE_ID, PLAYER_CODE)).result.current).toEqual({ kind: "drop", shut: false });
   convex.action.mockReturnValue({ kind: "none" });
