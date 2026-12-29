@@ -3,6 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { matchdayMargins } from "../admin/platformSettings";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
+import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { scoredGameweeksOf } from "../gameweeks/usedGameweeks";
 import { gameModeOf } from "../rules/gameMode";
@@ -40,7 +41,8 @@ export const clockOf = query({
     return {
       gameweeks: gameweeks.map((gameweek) => ({ gameweek, deadline: deadlineOf(gameweek) })),
       margins,
-      matches: await nearMatches(ctx, hour, margins),
+      // Once the league's season is over the matches near are a later season's, none its own (#4499).
+      matches: (await finishedSeasonOf(ctx, leagueId)) === null ? await nearMatches(ctx, hour, margins) : [],
     };
   },
 });

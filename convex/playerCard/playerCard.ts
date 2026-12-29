@@ -11,7 +11,7 @@ import { instructionLines, instructionLinesOf, namedCategories, namedCategoriesO
 import { scoredUnderName } from "../scoring/scoredUnder";
 import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
-import { siteScoringAt, siteVersionByGameweek } from "../scoring/siteVersions";
+import { leagueVersionByGameweek, siteScoringAt } from "../scoring/siteVersions";
 import { bookingLine, oneBookingAwayOf } from "../shared/bookingLine";
 import { bookingLinesIn } from "../shared/bookings";
 import { premierLeagueOnly } from "../shared/competitions";
@@ -216,7 +216,7 @@ export async function seasonMatches(ctx: QueryCtx, league: Doc<"leagues">, playe
   const owner = await placeOf(ctx, league._id, player.code);
   const { of } = await scoredMatches(ctx, league, owner?.teamId ?? null);
   // Read beside scoredMatches' own, for the version's name: the same versions, so the same set.
-  const versionIn = await siteVersionByGameweek(ctx);
+  const versionIn = await leagueVersionByGameweek(ctx, league._id);
   const scored = await of({ code: player.code, positions });
   const played = await Promise.all(
     scored.map(async ({ record, fixture, gameweek, points: { role, instructions, total }, counted, leagueInstructions, override, provisional }) => {
