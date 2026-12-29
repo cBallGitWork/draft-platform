@@ -16,11 +16,13 @@ import { matchedCells } from "./matching";
  *  that leaves a starter out or a slot empty does it place everyone by best fit instead, taken
  *  where it starts more of the eleven or fills more of the shape (`bestFit`; Craig, 10 Nov 2026,
  *  on #1025). One whose new slot doesn't offer his role starts on his best-star role there (Craig,
- *  1 Nov 2026), unless his slot offers again the role remembered for him (`remembered`, `S05.85`). */
+ *  1 Nov 2026), unless his slot offers again the role remembered for him (`remembered`, `S05.85`).
+ *  A cell nobody fits stays in the shape, empty (`vacated`), as the server keeps it (`S05.49`). */
 export function reshaped(draft: EditedLineup, cells: readonly Cell[], rules: ReshapeRules, ratingsOf: RatingsOf, remembered: RememberedRoles = new Map()): EditedLineup {
   const shaped = placedOn(draft, cells, rules, ratingsOf);
   const starters = onStandingCells(shaped.starters, ratingsOf, rules.positionsOf);
-  return { ...shaped, starters: starters.map((starter) => givenBack(starter, starters, remembered, rules.positionsOf)) };
+  const vacated = cells.filter((cell) => !starters.some((starter) => sameCell(starter, cell))).map(({ area, lane }) => ({ area, lane }));
+  return { ...shaped, starters: starters.map((starter) => givenBack(starter, starters, remembered, rules.positionsOf)), ...(vacated.length > 0 && { vacated }) };
 }
 
 /** The role a manager last picked for each man while Tactics is open, by player (spec/05 `S05.85`). */

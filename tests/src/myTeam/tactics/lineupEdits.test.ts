@@ -99,6 +99,8 @@ describe("a preset picked (spec/05; Craig, 26 Oct 2026)", () => {
     expect(reshaped(draft, FOUR_BACK, PLAYS, NO_STARS)).toEqual({
       starters: [KEEPER, { playerCode: 2, area: "defence", lane: "leftCentre" }],
       bench: [3],
+      // A cell nobody fits stays in the shape, empty (S05.49; #4299).
+      vacated: [cell("defence", "left"), cell("defence", "rightCentre"), cell("defence", "right")],
     });
   });
 
@@ -107,7 +109,7 @@ describe("a preset picked (spec/05; Craig, 26 Oct 2026)", () => {
       starters: [KEEPER, { playerCode: 5, area: "attack", lane: "centre" } as const, { playerCode: 6, area: "midfield", lane: "left" } as const],
       bench: [3],
     };
-    expect(reshaped(draft, FOUR_BACK, PLAYS, NO_STARS)).toEqual({ starters: [KEEPER], bench: [6, 5, 3] });
+    expect(reshaped(draft, FOUR_BACK, PLAYS, NO_STARS)).toEqual({ starters: [KEEPER], bench: [6, 5, 3], vacated: FOUR_BACK.slice(1) });
   });
 
   it("two starters in an area take its cells in turn, never the same one", () => {
@@ -121,6 +123,7 @@ describe("a preset picked (spec/05; Craig, 26 Oct 2026)", () => {
     expect(reshaped(draft, [KEEPER, cell("defensiveMidfield", "leftCentre"), cell("defensiveMidfield", "rightCentre")], PLAYS, NO_STARS)).toEqual({
       starters: [KEEPER, { playerCode: 8, area: "defensiveMidfield", lane: "leftCentre" }],
       bench: [3],
+      vacated: [cell("defensiveMidfield", "rightCentre")],
     });
   });
 
@@ -142,7 +145,7 @@ describe("a preset picked (spec/05; Craig, 26 Oct 2026)", () => {
   it("never puts a starter in a cell of his own area he doesn't play", () => {
     const wingBack = { positionsOf: () => ["WB"] as Position[] };
     const draft = { starters: [{ playerCode: 4, area: "midfield", lane: "left" } as const], bench: [] };
-    expect(reshaped(draft, [cell("midfield", "centre")], wingBack, NO_STARS)).toEqual({ starters: [], bench: [4] });
+    expect(reshaped(draft, [cell("midfield", "centre")], wingBack, NO_STARS)).toEqual({ starters: [], bench: [4], vacated: [cell("midfield", "centre")] });
   });
 });
 

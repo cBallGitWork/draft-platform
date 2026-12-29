@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { allFormationsWords, emptySlotLabel, instructionLabel, quickPickWords, savePresetWords } from "../../../../src/myTeam/tactics/words";
 import { applyWords, planNameLabel, saveWords } from "../../../../src/myTeam/tactics/formationWindow/words";
 import { openTactics } from "../../../support/src/tactics.harness";
-import { IN_A_442, member, openedPitch, pitch, swap, undo } from "../../../support/src/tacticsScreen.harness";
+import { IN_A_442, member, openedPitch, pickFormation, pitch, swap, undo } from "../../../support/src/tacticsScreen.harness";
 
 const { squad, lineup } = IN_A_442.tactics;
 /** The 4-4-2's left back, gone, and the free agent who came in for him, on the bench. */
@@ -94,6 +94,31 @@ describe("a starter gone from the squad", () => {
     act(() => app.myTeam.serverHolds(ONE_LEFT));
     expect(formationKey().checked).toBe(true);
     expect(emptySlot()).toBeTruthy();
+  });
+
+  it("S05.90 with the keeper gone, a change of formation keeps the empty goal in the shape, through Undo and back", async () => {
+    const keeper = lineup.starters.find(({ area }) => area === "goalkeeper")!;
+    await openedPitch({
+      tactics: openTactics({
+        squad: squad.filter(({ playerCode }) => playerCode !== keeper.playerCode),
+        lineup: { ...lineup, starters: lineup.starters.filter((each) => each !== keeper), leftSquad: [keeper.playerCode], vacated: [keeper] },
+      }),
+    });
+    const emptyGoal = () => within(pitch()).queryByRole("img", { name: emptySlotLabel("goalkeeper", "centre") });
+    const key = (name: string) => screen.getByRole<HTMLInputElement>("radio", { name });
+    const team = () => within(pitch()).getAllByRole("button", { name: /, / }).map((block) => block.getAttribute("aria-label"));
+    await pickFormation("4-3-3");
+    expect(key("4-3-3").checked).toBe(true);
+    expect(emptyGoal()).toBeTruthy();
+    const in433 = team();
+    await swap(ONE_MIDFIELDER, OTHER_MIDFIELDER);
+    await userEvent.click(undo());
+    expect(emptyGoal()).toBeTruthy();
+    expect(key("4-3-3").checked).toBe(true);
+    await pickFormation("4-2-3-1");
+    await pickFormation("4-3-3");
+    expect(team()).toEqual(in433);
+    expect(emptyGoal()).toBeTruthy();
   });
 
   it("Save preset… saves the whole formation, his slot on its role", async () => {
