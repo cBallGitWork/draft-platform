@@ -67,7 +67,7 @@ export async function startReview(ctx: MutationCtx, offer: Doc<"tradeOffers">, d
   }
   const endsAt = Date.now() + REVIEW_MS;
   const scheduledId = await ctx.scheduler.runAt(endsAt, internal.trades.tradeReview.finish, { offerId: offer._id });
-  await ctx.db.patch("tradeOffers", offer._id, { review: { acceptedBy, endsAt, scheduledId, reviewer: storedReviewer(review) } });
+  await ctx.db.patch("tradeOffers", offer._id, { review: { acceptedBy, endsAt, scheduledId, reviewer: storedReviewer(review, reviewers) } });
   const words = await tradeWordsOf(ctx, offer);
   const link = { offer: offer._id };
   const draft = await draftClosesFor(ctx, offer);

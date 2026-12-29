@@ -13,6 +13,7 @@ import {
   WORKED_OUT,
   type SportmonksMatchRead,
 } from "../../../../convex/football/feed/sportmonksPlayerStats";
+import { goalsRead } from "../../../../convex/football/feed/sportmonksGoals";
 import type { RawFixture } from "../../../../convex/football/feed/sportmonksRaw";
 import { SM_EVENT_TYPE, SM_STATE } from "../../../../convex/football/feed/sportmonksIds";
 import { isMatchComplete } from "../../../../convex/stats/matchRecords";
@@ -195,11 +196,34 @@ test("a man sent twice in one match is one man, the later row winning (S07.13)",
   expect(recordOf(records, SM.kyogo).minutes).toBe(70);
 });
 
-test("goals that don't come to the final score throw, naming the match", () => {
-  const short = oldFirm(SM_STATE.fullTime, (raw) => {
-    raw.events = raw.events!.filter((event) => event.id !== 504);
+/** The Old Firm at full time without Tavernier's penalty: two goals sent for its 2-1. */
+const penaltyUnsent = () => oldFirm(SM_STATE.fullTime, (raw) => {
+  raw.events = raw.events!.filter((event) => event.id !== 504);
+});
+
+test("S07.10, S07.11: goals short of the final score still give each man his stats and the result, but no winning goal, the read naming the match", () => {
+  const records = sportmonksPlayerStats(penaltyUnsent());
+  expect(goalsRead(penaltyUnsent()).short).toBe(`Sportmonks sent 2 goals for match ${SM.oldFirm}, its score 2-1`);
+  expect(recordOf(records, SM.kyogo)).toMatchObject({ goals_scored: 2, [WORKED_OUT.wins]: 1, [WORKED_OUT.winningGoal]: 0 });
+  expect(recordOf(records, SM.tavernier)).toMatchObject({ [WORKED_OUT.losses]: 1 });
+  // The goal Celtic let in is missing from the events, so Schmeichel's own goals conceded tell it.
+  expect(recordOf(records, SM.schmeichel)).toMatchObject({ goals_conceded: 1, [WORKED_OUT.cleanSheet]: 0 });
+  expect(goalsRead(oldFirm()).short).toBeNull();
+});
+
+test("S07.10: a goal missing from between two sent is short too, the sent goal whose side can't be told left out", () => {
+  const gap = oldFirm(SM_STATE.fullTime, (raw) => {
+    raw.events = raw.events!.filter((event) => event.id !== 506);
   });
-  expect(() => sportmonksPlayerStats(short)).toThrow(`The goals Sportmonks sent for match ${SM.oldFirm} come to 2-0, its score to 2-1`);
+  expect(goalsRead(gap)).toMatchObject({ goals: [{ eventId: 502 }], short: expect.stringContaining("its score 2-1") });
+  expect(recordOf(sportmonksPlayerStats(gap), SM.kyogo)).toMatchObject({ [WORKED_OUT.winningGoal]: 0 });
+});
+
+test("goals past the final score still throw, naming the match", () => {
+  const over = oldFirm(SM_STATE.fullTime, (raw) => {
+    raw.events!.push({ ...raw.events!.find((event) => event.id === 502)!, id: 508, result: "3-1", minute: 80 });
+  });
+  expect(() => sportmonksPlayerStats(over)).toThrow(`The goals Sportmonks sent for match ${SM.oldFirm} come to 3-1, its score to 2-1`);
 });
 
 test("the live tick stores each man's stats, and a match whose stats can't be worked out still has its score, failing on the row", async () => {
