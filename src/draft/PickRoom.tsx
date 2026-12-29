@@ -2,6 +2,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import { cardOpensAt } from "../../convex/playerCard/cardPoints";
 import type { ListedPlayer } from "../scouting/seam";
+import { useKeptView } from "../shared/keptView";
 import { AutoPickPanel } from "./AutoPickPanel";
 import { pickInRoundOf } from "./board";
 import { pausedAtOf, type OnTheClock, type UndoWindow } from "./ClockLeft";
@@ -89,7 +90,11 @@ export function PickRoom({
   const lists = seam.useLists(leagueId);
   const changes = seam.useDraftChanges();
   const listChanges = seam.useListChanges();
-  const [chosen, setSelected] = useState<ListedPlayer | null>(null);
+  // The man he had selected when he left for a player's card, when he comes Back (#4462): his row
+  // as it read then, so one drafted since says "On <team>" (`selectedNow`).
+  const { kept, keep } = useKeptView<ListedPlayer | null>("draftSelected");
+  const [chosen, setSelected] = useState<ListedPlayer | null>(kept ?? null);
+  keep(chosen);
   const selected = chosen === null ? null : selectedNow(chosen, draft, board);
   const whyNot: WhyNot = useMemo(() => new Map((greyed ?? []).map(({ code, reason }) => [code, reason])), [greyed]);
   const queue = useMemo(() => (lists?.queue ?? []).map(({ code }) => code), [lists]);
