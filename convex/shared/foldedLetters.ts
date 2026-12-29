@@ -14,9 +14,15 @@ export function folded(words: string): string {
     .replace(/\P{ASCII}/gu, (letter) => LETTERS[letter] ?? letter);
 }
 
-/** Whether a player's short or full name holds `typed`, folded already: "odeg" is in Ødegaard's. */
-export const namesHold = ({ name, fullName }: { name: string; fullName: string }, typed: string): boolean =>
-  [name, fullName].some((each) => folded(each).includes(typed));
+/** Whether a player's short or full name holds `typed`, folded already: "odeg" is in Ødegaard's.
+ *  Or each word typed starts one of his, whatever the hyphens and apostrophes and in any order:
+ *  "Dewsbury Hall" and "Kiernan Hall" are Kiernan Dewsbury-Hall, "O’Brien" is O'Brien (#4508). */
+export function namesHold({ name, fullName }: { name: string; fullName: string }, typed: string): boolean {
+  if ([name, fullName].some((each) => folded(each).includes(typed))) return true;
+  const hisWords = [...nameWords(name), ...nameWords(fullName)];
+  const typedWords = nameWords(typed);
+  return typedWords.length > 0 && typedWords.every((word) => hisWords.some((his) => his.startsWith(word)));
+}
 
 /** A name's words, lower case and unaccented: "Martin Ødegaard" is ["martin", "odegaard"]. */
 export function nameWords(name: string): string[] {
