@@ -181,6 +181,20 @@ test("S24.22: settling the last goal waiting after the first hour locks the matc
   expect(await lockedAt()).toBe(FULL_TIME + 2 * HOUR_MS);
 });
 
+test("S07.2, S07.17: settling the last goal to a man whose assists the admin set lists no late correction at the next read (#4307)", async () => {
+  await atFullTime();
+  await (await actingAs(t, ADMIN)).mutation(api.admin.matchStatEdits.setStat, { fixtureCode: HULL_EVERTON, playerCode: TZOLAKIS, stat: "assists", value: 0 });
+  await clockRunsTo(t, FULL_TIME + 2 * HOUR_MS);
+  await settles(REBOUND, BELLOUMI);
+  await settles(HEADER, TZOLAKIS);
+  expect(await statusOfMatch(t)).toBe("locked");
+  await lateRunReads(t, FULL_TIME + 3 * HOUR_MS, fullTimeRead());
+  expect(await rowsOf("lateStatCorrections")).toEqual([]);
+  // A real change by Sportmonks after the lock is still listed: it names another man as the header's assister.
+  await lateRunReads(t, FULL_TIME + 4 * HOUR_MS, fullTimeRead((raw) => void (eventOf(raw, HEADER).related_player_id = BELLOUMI)));
+  expect((await rowsOf("lateStatCorrections")).find(({ playerCode }) => playerCode === TZOLAKIS)?.changes).toEqual([{ stat: "assists", locked: 1, sent: 0 }]);
+});
+
 test("S07.2: a match whose goals are settled inside the hour still waits the hour for corrections", async () => {
   await atFullTime();
   await settles(REBOUND, BELLOUMI);

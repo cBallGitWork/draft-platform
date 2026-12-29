@@ -112,6 +112,13 @@ export function withGoalsMoved(stats: Record<string, number>, moved: Record<stri
   return next;
 }
 
+/** The feed's figure kept beside his hand-set `stat` in the match moved `by`, never below none, where he
+ *  set one: his own figure stands, and a read after the lock is compared with this (`lockedAsSent`). */
+export async function moveKeptFeed(ctx: MutationCtx, fixtureCode: number, playerCode: number, stat: string, by: number): Promise<void> {
+  const figure = await handSetFigureOf(ctx, fixtureCode, playerCode, stat);
+  if (figure !== null && by !== 0) await ctx.db.patch("matchStatEdits", figure._id, { feed: withGoalsMoved({ [stat]: figure.feed ?? 0 }, { [stat]: by })[stat] });
+}
+
 /** The goal the admin ticked as the match's winning goal (`S07.11`), or null with none. */
 export function winningGoalTickOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"winningGoalTicks"> | null> {
   return ctx.db
