@@ -2,7 +2,9 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { MOST_TEAMS } from "../leagues/leagueLimits";
-import { gameweekFixtures, isPostponedFixture } from "../football/matches/fixtures";
+import { gameweekFixtures, isPostponedFixture, seasonFixtures } from "../football/matches/fixtures";
+import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
+import { readOnce } from "../shared/readOnce";
 import type { PlayerCode } from "../football/clubs/players";
 import { MATCH_RECORDS_MOST, matchRecordsOf, statusOf } from "../stats/matchRecordReads";
 
@@ -22,6 +24,19 @@ export interface HeldMatch {
 /** The gameweek's fixtures the feed still sends. */
 export function heldFixtures(ctx: QueryCtx, gameweek: number): Promise<Doc<"fixtures">[]> {
   return gameweekFixtures(ctx, gameweek, "its points would be cut short");
+}
+
+/** A gameweek's matches as the league plays it, by gameweek: those the feed still sends (`heldFixtures`),
+ *  or once its season is over its own season's, all dropped since, never a later season's of the
+ *  same number (`finishedSeasonOf`, #4348, #4365). */
+export type LeagueFixtures = (gameweek: number) => Promise<Doc<"fixtures">[]>;
+
+/** The league's `LeagueFixtures`: a finished season's matches are read once, however many gameweeks ask. */
+export async function leagueFixtures(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<LeagueFixtures> {
+  const finished = await finishedSeasonOf(ctx, leagueId);
+  if (finished === null) return (gameweek) => heldFixtures(ctx, gameweek);
+  const season = readOnce(() => seasonFixtures(ctx, finished, "its points would be cut short"));
+  return async (gameweek) => (await season(null)).filter((fixture) => fixture.gameweek === gameweek);
 }
 
 /** The fixtures' matches, each with its state, its records and the league's overrides in it. */
