@@ -27,6 +27,7 @@ import { latestRules, rulesInForceNow } from "../rules/rulesHistory";
 import { askForLink, hasOpenedALink } from "../signIn/signInLinks";
 import { signInReply } from "../signIn/signInReplies";
 import { passReviews } from "../trades/tradeReviewers";
+import { keepCurrentLeague } from "./lastLeague";
 
 // A league, and who runs it (#24, spec/13). Each change files an event for Mail (#26).
 
@@ -55,6 +56,7 @@ export async function createLeague(
   const name = typedName(args.name, LEAGUE_NAME_MAX, { blank: refusals.blankName, tooLong: refusals.leagueNameTooLong });
   checkMaxTeams(args.maxTeams);
   const email = namedEmail(args.commissionerEmail);
+  await keepCurrentLeague(ctx, email);
 
   const leagueId = await ctx.db.insert("leagues", { name, maxTeams: args.maxTeams, competition: PREMIER_LEAGUE, ...(args.noCommissioner ? { setUpBy: email } : { commissionerEmail: email }) });
   await recordEvent(ctx, leagueId, by, { kind: "created", name, maxTeams: args.maxTeams });
@@ -120,6 +122,7 @@ export async function handOver(
     setUpBy: undefined,
     ...(email === league.coCommissionerEmail ? { coCommissionerEmail: undefined } : {}),
   };
+  await keepCurrentLeague(ctx, email);
   await ctx.db.patch("leagues", league._id, change);
   await nameOnJoining(ctx, { ...league, ...change }, email);
   // Nobody watched a vote's result happen, so its letter is unread for everyone (spec/01 S01.9).
@@ -222,6 +225,7 @@ export const nameCoCommissioner = mutation({
     const replaced = league.coCommissionerEmail ?? null;
     if (email === replaced) return null;
     const change = { coCommissionerEmail: email ?? undefined };
+    if (email !== null) await keepCurrentLeague(ctx, email);
     await ctx.db.patch("leagues", league._id, change);
     if (email !== null) {
       await nameOnJoining(ctx, { ...league, ...change }, email);

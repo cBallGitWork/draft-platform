@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
-import { mutation, type QueryCtx } from "../_generated/server";
+import { mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { callerEmail, refuse, refusals } from "../shared/leagueAccess";
 import { leagueOpens } from "./leagueOpens";
 import { leaguesOf, type LeagueSummary } from "./myLeagues";
@@ -37,6 +37,15 @@ export async function currentLeagueOf(ctx: QueryCtx, email: string, leagues: rea
   const remembered = await rememberedRow(ctx, email);
   const current = theirs.find((league) => league.leagueId === remembered?.leagueId) ?? theirs.find(hasPart);
   return current?.leagueId ?? null;
+}
+
+/** Called before the person gains a part in another league (a team, or running or helping run
+ *  it): with no league saved yet, saves the one the app is in now, so the new league doesn't take
+ *  over by sorting first by name (#4349). */
+export async function keepCurrentLeague(ctx: MutationCtx, email: string): Promise<void> {
+  if (await rememberedRow(ctx, email)) return;
+  const current = await currentLeagueOf(ctx, email, (await leaguesOf(ctx, email)).leagues);
+  if (current !== null) await ctx.db.insert("lastLeagues", { email, leagueId: current });
 }
 
 /** The person switches to one of the leagues their switcher lists, their `switchableLeagues`, which
