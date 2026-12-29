@@ -262,7 +262,7 @@ export function churnedAt(deadlines: LeagueDeadlines, pickedUpAt: number | null 
 
 /** Where a drop at `now` sends him (#4516): onto waivers, back to the free agents (`churnedAt`) or,
  *  once he has left the Premier League, to nobody. Pure. */
-export function dropGoesAt({ pickedUpAt, gone }: Extract<HeldCardAction, { kind: "drop" }>, deadlines: LeagueDeadlines, now: number): DropGoes {
+function dropGoesAt({ pickedUpAt, gone }: Extract<HeldCardAction, { kind: "drop" }>, deadlines: LeagueDeadlines, now: number): DropGoes {
   if (gone) return "gone";
   return churnedAt(deadlines, pickedUpAt, now) ? "freeAgent" : "waivers";
 }

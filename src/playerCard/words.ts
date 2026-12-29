@@ -128,7 +128,7 @@ export const confirmDropWords = (name: string) => `Drop ${name}?`;
  *  or, signed and dropped with no deadline in between, straight back to the free agents. One who has
  *  left the Premier League goes to nobody, so gets no line. */
 export const dropGoesWords = {
-  waivers: `He'll be released, open to bids for at least ${hoursWords(WAIVER_MS)}.`,
+  waivers: `He'll be released and open to bids for at least ${hoursWords(WAIVER_MS)}.`,
   freeAgent: "He goes straight back to the free agents.",
 } as const;
 export const keepWords = "Keep him";
