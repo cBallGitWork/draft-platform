@@ -206,7 +206,7 @@ async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: str
   if (leavesNoGameweek(times, now)) refuse(rulesRefusals.deadlineTooEarly(rules.deadline.minutesBeforeFirstKickoff));
   const fromGameweek = changesFromAt(times, now);
   if (latestRow !== undefined) refuseClassicChange(latestRow.rules, rules);
-  if (latestRow !== undefined) await refuseFormatChange(ctx, league, latestRow.rules, rules, fromGameweek);
+  if (latestRow !== undefined) await refuseFormatChange(ctx, league, latestRow.rules, rules, now);
   const changed = changedParts(latestRow?.rules, rules);
   if (latestRow !== undefined && changed.length === 0) return latestRow.fromGameweek;
   if (history.length >= RULES_CHANGES_MOST) refuse(rulesRefusals.tooManyChanges);
