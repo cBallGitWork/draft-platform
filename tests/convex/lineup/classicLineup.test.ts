@@ -172,7 +172,7 @@ describe("a classic league's auto-subs", () => {
     expect(subbedIn(classic(["CM", "DEF"], backThree), []).substitutions.map(({ off, on }) => [off, on])).toEqual([[LEFT_BACK, SECOND]]);
   });
 
-  test("S22.12 a defender who lost his line in a back three, with only a midfielder on the bench, leaves his slot empty", () => {
+  test("S22.12 a defender who lost his line in a back three, with a bench of only a midfielder, leaves his slot empty", () => {
     const result = subbedIn(classic(["CM"], [[5, "FWD"], [LEFT_BACK, null]]), []);
     expect(result.substitutions).toEqual([]);
     expect(result.unfilled).toEqual([LEFT_BACK]);
