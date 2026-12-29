@@ -39,7 +39,7 @@ function stringPaths(validator: any, path: string, found: Set<string>): Set<stri
 }
 
 /** A field named as if it holds a person's email. */
-const NAMED_LIKE_EMAIL = /email|By$|^(by|from|to|replaced|people|for|against|runner)$/i;
+const NAMED_LIKE_EMAIL = /email|By$|^(by|from|to|replaced|people|for|against|asked|runner)$/i;
 
 describe("the places a person's email is saved", () => {
   const listed = (places: Record<string, readonly string[]>) => Object.entries(places).flatMap(([table, paths]) => paths.map((path) => `${table}.${path}`));

@@ -5,9 +5,13 @@ import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
 import { recordPassedDeadlines } from "../../../convex/gameweeks/deadlineRecorder";
 import { askVoteLetter } from "../../../convex/mail/letterWords";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { moveEmail } from "../../../convex/signIn/emailMove";
 import { holdGameweeks, KICKS_OFF_IN } from "../../support/convex/leagueRules.harness";
 import { actingAs, addManager, ANN, BOB, CAT, DAN, freshLeague, lettersTo, noCommissionerLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { NEXT } from "../../support/convex/lineupSquad.harness";
+import { clockRunsTo } from "../../support/convex/test.harness";
+
+const CAT_MOVED = "cat.new@example.com";
 
 // A manager who becomes a voter while a commissioner vote runs, by switching Away mode off or
 // taking a team, counts towards its majority (spec/01 S01.6), so he gets the letter asking for his
@@ -62,6 +66,24 @@ describe("a manager who becomes a voter while the vote runs", () => {
     await t.run((ctx) => recordPassedDeadlines(ctx));
     vi.advanceTimersByTime(0);
     await t.finishInProgressScheduledFunctions();
+    expect(await asksTo(t, DAN)).toBe(1);
+  });
+});
+
+describe("a voter who changes address while the vote runs", () => {
+  test("S25.6 S01.8 when someone else then switches Away mode off, he gets no second letter at his new address", async () => {
+    const { t, leagueId } = await noCommissionerLeague();
+    const teamId = await addManager(t, leagueId, DAN);
+    const away = async (on: boolean) => (await actingAs(t, DAN)).mutation(api.lineup.autoTeam.set, { leagueId, teamId, on });
+    await away(true);
+    await askToRun(t, leagueId, BOB);
+    expect(await asksTo(t, CAT)).toBe(1);
+
+    await actingAs(t, CAT);
+    await t.run((ctx) => moveEmail(ctx, CAT, CAT_MOVED));
+    await clockRunsTo(t, Date.now());
+    await away(false);
+    expect(await asksTo(t, CAT_MOVED)).toBe(1);
     expect(await asksTo(t, DAN)).toBe(1);
   });
 });
