@@ -11,8 +11,8 @@ import { quietYours } from "../../support/src/home.harness";
 import { openHome, withHome } from "../../support/src/homeScreen.harness";
 import { league, panel } from "../../support/src/shell.harness";
 
-describe("Your squad news", () => {
-  it("S12.8: lists Your squad news, who is out or doubtful and the feed's reason, each name opening his card (#1976)", async () => {
+describe(SQUAD_NEWS_TITLE, () => {
+  it("S12.8: lists who is out or doubtful and the feed's reason, each name opening his card (#1976)", async () => {
     withHome({ yours: { ...quietYours, squadNews: [
           { playerCode: 10, name: "Saka", gone: false, availability: "out", availabilityReason: "Red Card Suspension", sidelineKind: "suspension", noGame: false, oneBookingAway: null },
           { playerCode: 11, name: "Rice", gone: false, availability: "doubtful", availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null },
