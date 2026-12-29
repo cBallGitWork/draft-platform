@@ -11,13 +11,14 @@ import {
   counterWords,
   noteLabel,
   OFFERS_TITLE,
+  partnerLabel,
   sendOfferWords,
   squadTableLabel,
   tickLabel,
   YOUR_OFFER_TITLE,
 } from "../../../src/trades/words";
 import { manager, openApp } from "../../support/src/shell.harness";
-import { PALMER, quietTrades, SAKA, screenOffer, THEIR_TEAM } from "../../support/src/trades.harness";
+import { PALMER, quietTrades, RICE, SAKA, screenOffer, screenTeam, THEIR_TEAM } from "../../support/src/trades.harness";
 
 const tickOf = async (team: string, name: string) =>
   within(await screen.findByRole("table", { name: squadTableLabel(team) })).getByRole<HTMLInputElement>(
@@ -59,6 +60,15 @@ describe("a half-made offer", () => {
     await userEvent.click(await screen.findByRole("link", { name: menuWords.newOffer }));
     expect((await tickOf("Team 1", SAKA.name)).checked).toBe(false);
     expect(noteBox().value).toBe("");
+  });
+
+  it("keeps the team chosen with nobody ticked while the manager looks elsewhere (S08.21: the offer it holds; the team comes back as #4178 asks, #4405)", async () => {
+    const third = screenTeam("team-3" as never, "Team 3", [RICE]);
+    openApp(TRADES_NEW_PATH, manager, { trades: { view: { ...quietTrades, teams: [...quietTrades.teams, third] } } });
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: partnerLabel }), "Team 3");
+
+    await leaveAndReturn();
+    expect(await screen.findByRole("table", { name: squadTableLabel("Team 3") })).toBeTruthy();
   });
 
   it("from a player card's trade link: cleared, it starts with him asked for again; half-made, it comes back (S08.21; Craig, 9 Nov 2026, #4302)", async () => {
