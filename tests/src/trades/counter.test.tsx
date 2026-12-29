@@ -2,7 +2,7 @@
 // counter; a player held in another trade under review is left out of it, greyed and unticked, as
 // from a player card (#1483). The plain new offer is in newOffer.test.tsx.
 
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { TRADES_NEW_PATH } from "../../../src/frame/menu";
@@ -67,6 +67,24 @@ describe("a counter", () => {
     expect(app.trades.counter).toHaveBeenCalledWith(league.leagueId, "offer-1", {
       gives: [SAKA.code],
       gets: [PALMER.code],
+      note: null,
+    });
+    expect(app.trades.offer).not.toHaveBeenCalled();
+  });
+
+  it("kept while a player's card is open, stays a counter when its offer closes meanwhile (S08.21: the offer it holds; #1437, #4303)", async () => {
+    const app = openCounter({ view: { ...quietTrades, offers: [screenOffer()] } });
+    await userEvent.click(await box("Team 2", JAMES.name));
+    await userEvent.click(screen.getAllByRole("link", { name: PALMER.name })[0]);
+    await waitFor(() => expect(app.path()).toBe(`/leagues/${league.leagueId}/players/${PALMER.code}`));
+    app.trades.showView({ ...quietTrades, offers: [] });
+    app.back();
+    expect((await box("Team 2", JAMES.name)).checked).toBe(true);
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: partnerLabel }).disabled).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: sendCounterWords }));
+    expect(app.trades.counter).toHaveBeenCalledWith(league.leagueId, "offer-1", {
+      gives: [SAKA.code],
+      gets: [PALMER.code, JAMES.code],
       note: null,
     });
     expect(app.trades.offer).not.toHaveBeenCalled();

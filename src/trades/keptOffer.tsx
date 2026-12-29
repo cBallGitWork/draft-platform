@@ -1,5 +1,6 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
+import type { Countered } from "./offerStart";
 import type { TradePick } from "./seam";
 
 // A half-made offer on Trades' New offer tab is kept while the manager looks at another page
@@ -14,6 +15,8 @@ export type KeptOffer = {
   givePick: TradePick | null;
   getPick: TradePick | null;
   note: string;
+  /** The offer it answers, if a counter: it stays one should that offer close meanwhile (#4303). */
+  counter: Countered | null;
 };
 
 const KeptOffers = createContext<Map<string, KeptOffer> | null>(null);

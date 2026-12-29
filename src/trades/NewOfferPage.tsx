@@ -134,8 +134,8 @@ function NewOffer({
 }) {
   const { kept, keep, drop } = useKeptOffer(keptAs);
   // A counter stays one once its offer closes on screen, so the server refuses it rather than it
-  // going as a new offer (#1437).
-  const [counter] = useState(counterNow);
+  // going as a new offer (#1437), and once it closes while the manager is on another page (#4303).
+  const [counter] = useState(kept !== undefined ? kept.counter : counterNow);
   const navigate = useNavigate();
   const mine = myTeamOf(view);
   const partners = partnersOf(view);
@@ -149,7 +149,7 @@ function NewOffer({
   const [note, setNote] = useState(kept?.note ?? "");
   const change = useChange();
   const { gives, gets, givePick, getPick, ready: ticked } = ticks;
-  useEffect(() => keep({ partnerId, gives, gets, givePick, getPick, note }));
+  useEffect(() => keep({ partnerId, gives, gets, givePick, getPick, note, counter }));
 
   const choosePartner = (teamId: Id<"teams">) => {
     setPartnerId(teamId);
