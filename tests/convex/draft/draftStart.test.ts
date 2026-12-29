@@ -302,18 +302,18 @@ describe("once it has started", () => {
   });
 
   test("a vacated team can still be handed on", async () => {
-    await (await as()).mutation(api.leagues.teams.removeManager, { leagueId, teamId: teams[0] });
+    await (await as()).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: teams[0] });
     expect(await addManager(t, leagueId, MANAGERS[3], teams[0])).toBe(teams[0]);
   });
 
   test("shows a team renamed since under its new name", async () => {
-    await (await as(MANAGERS[1])).mutation(api.leagues.teams.rename, { teamId: teams[1], name: "Kroos Control" });
+    await (await as(MANAGERS[1])).mutation(api.leagues.teamSettings.rename, { teamId: teams[1], name: "Kroos Control" });
     expect((await read()).order[1]).toEqual({ teamId: teams[1], name: "Kroos Control", managerName: startingName(MANAGERS[1]) });
   });
 
   test("S25.12: names each team's manager by his display name as he last set it, and none for a team with no manager", async () => {
     await (await as(MANAGERS[1])).mutation(api.signIn.displayName.change, { name: "Gaffer" });
-    await (await as()).mutation(api.leagues.teams.removeManager, { leagueId, teamId: teams[2] });
+    await (await as()).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: teams[2] });
     expect((await read()).order.map(({ managerName }) => managerName)).toEqual([startingName(MANAGERS[0]), "Gaffer", null]);
   });
 });

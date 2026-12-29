@@ -83,7 +83,7 @@ describe("a join request", () => {
 
   test("approved to a vacated team hands them that team", async () => {
     const [annsTeam] = await addManagers(t, leagueId, [ANN, BOB]);
-    await (await asCommissioner(t)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
+    await (await asCommissioner(t)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam });
     const requestId = await askToJoin(t, leagueId, token, CAT);
     await (await asCommissioner(t)).mutation(api.joining.joinRequests.approve, { requestId, teamId: annsTeam });
 
@@ -193,7 +193,7 @@ describe("a waiting request, once the person is in another way, is settled", () 
 describe("the commissioner's page", () => {
   test("shows the teams, whether there's room, the link and the waiting requests", async () => {
     const [annsTeam] = await addManagers(t, leagueId, [ANN, BOB]);
-    await (await asCommissioner(t)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
+    await (await asCommissioner(t)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam });
     await askToJoin(t, leagueId, token, CAT);
 
     expect(await invitesPage(t, leagueId)).toMatchObject({

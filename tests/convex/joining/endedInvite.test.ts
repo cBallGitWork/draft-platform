@@ -74,7 +74,7 @@ describe("nothing to tell", () => {
     await invite(t, leagueId, ANN);
     await openLastLinkTo(t, sent, ANN);
     const [annsTeam] = await teamsIn(t, leagueId);
-    await (await asCommissioner(t)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam._id });
+    await (await asCommissioner(t)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam._id });
 
     expect(await endedInviteOf(ANN)).toBeNull();
   });

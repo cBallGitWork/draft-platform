@@ -100,10 +100,10 @@ test("a manager removed from the league they used last is in another of theirs, 
   const { first, second, annsSecondTeam } = await annInTwoLeagues();
   await switchTo(ANN, second);
   const commissioner = await actingAs(t, COMMISSIONER);
-  await commissioner.mutation(api.leagues.teams.removeManager, { leagueId: second, teamId: annsSecondTeam });
+  await commissioner.mutation(api.leagues.teamLeaving.removeManager, { leagueId: second, teamId: annsSecondTeam });
   expect(await currentLeagueOf(ANN)).toBe(first);
 
-  await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId: first });
+  await (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId: first });
   expect(await currentLeagueOf(ANN)).toBeNull();
 });
 
@@ -112,7 +112,7 @@ test("S01.2 the admin, removed as a manager from the league he used last, stays 
   const [adminsTeam] = await addManagers(t, second, [ADMIN]);
   await addManagers(t, first, [ADMIN]);
   await switchTo(ADMIN, second);
-  await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId: second, teamId: adminsTeam });
+  await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId: second, teamId: adminsTeam });
 
   expect(await currentLeagueOf(ADMIN)).toBe(second);
 });

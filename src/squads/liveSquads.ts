@@ -37,7 +37,7 @@ export function useLiveSquads(): SquadsSeam {
   const assign = useMutation(api.squads.squads.assign);
   const move = useMutation(api.squads.squads.move);
   const release = useMutation(api.squads.squads.release);
-  const removeManager = useMutation(api.leagues.teams.removeManager);
+  const removeManager = useMutation(api.leagues.teamLeaving.removeManager);
   const autoTeams = useLiveAutoTeamChanges();
   return useMemo(
     () => ({

@@ -4,7 +4,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { takeAllOrThrow, takeShown } from "../shared/cappedRead";
 import { callerEmail, refuse } from "../shared/leagueAccess";
-import { leaveTeam } from "../leagues/teams";
+import { leaveTeam } from "../leagues/teamLeaving";
 import { deleteRefusalOf } from "./accountWords";
 import { eraseEmail } from "./emailErase";
 

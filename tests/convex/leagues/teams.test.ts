@@ -78,7 +78,7 @@ describe("adding managers", () => {
 
   test("a new team skips a Team N that another team took as its name", async () => {
     const [annsTeam] = await addManagers(t, leagueId, [ANN]);
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: annsTeam, name: TEAM_2 });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: TEAM_2 });
     await addManagers(t, leagueId, [BOB]);
     expect((await teamNames()).map((team) => team.name)).toEqual([TEAM_2, TEAM_3]);
   });
@@ -102,7 +102,7 @@ describe("renaming a team", () => {
   });
 
   test("its manager renames it, trimmed, and it's filed", async () => {
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: annsTeam, name: "  Red Army  " });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: "  Red Army  " });
 
     expect((await teamNames())[0].name).toBe("Red Army");
     expect((await eventsIn(t, leagueId)).at(-1)).toEqual({ by: ANN, kind: "teamRenamed", teamId: annsTeam, from: TEAM_1, to: "Red Army" });
@@ -110,23 +110,23 @@ describe("renaming a team", () => {
 
   test(`a name of ${TEAM_NAME_MAX} characters is kept, and one longer is refused`, async () => {
     const ann = await actingAs(t, ANN);
-    await ann.mutation(api.leagues.teams.rename, { teamId: annsTeam, name: "x".repeat(TEAM_NAME_MAX) });
-    await expectRefused(ann.mutation(api.leagues.teams.rename, { teamId: annsTeam, name: "x".repeat(TEAM_NAME_MAX + 1) }), refusals.teamNameTooLong);
+    await ann.mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: "x".repeat(TEAM_NAME_MAX) });
+    await expectRefused(ann.mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: "x".repeat(TEAM_NAME_MAX + 1) }), refusals.teamNameTooLong);
     expect((await teamNames())[0].name).toBe("x".repeat(TEAM_NAME_MAX));
   });
 
   test(`S13.2: an emoji counts as one character as it looks, and "rovers " clashes with "Rovers"`, async () => {
     const ann = await actingAs(t, ANN);
     const flags = "\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}".repeat(TEAM_NAME_MAX);
-    await ann.mutation(api.leagues.teams.rename, { teamId: annsTeam, name: flags });
+    await ann.mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: flags });
     expect((await teamNames())[0].name).toBe(flags);
 
-    await (await actingAs(t, BOB)).mutation(api.leagues.teams.rename, { teamId: (await teamsIn(t, leagueId))[1]._id, name: "Rovers" });
-    await expectRefused(ann.mutation(api.leagues.teams.rename, { teamId: annsTeam, name: "rovers " }), refusals.teamNameTaken("rovers"));
+    await (await actingAs(t, BOB)).mutation(api.leagues.teamSettings.rename, { teamId: (await teamsIn(t, leagueId))[1]._id, name: "Rovers" });
+    await expectRefused(ann.mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: "rovers " }), refusals.teamNameTaken("rovers"));
   });
 
   test("its manager changes only its capitals, and it's filed", async () => {
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: annsTeam, name: "TEAM 1" });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: "TEAM 1" });
 
     expect((await teamNames())[0].name).toBe("TEAM 1");
     expect((await eventsIn(t, leagueId)).at(-1)).toEqual({ by: ANN, kind: "teamRenamed", teamId: annsTeam, from: TEAM_1, to: "TEAM 1" });
@@ -134,13 +134,13 @@ describe("renaming a team", () => {
 
   test("renaming it to the name it has, give or take spaces, files nothing", async () => {
     const before = await eventsIn(t, leagueId);
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: annsTeam, name: ` ${TEAM_1} ` });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: ` ${TEAM_1} ` });
     expect(await eventsIn(t, leagueId)).toEqual(before);
   });
 
   test("a name another team in the league has is refused, whatever its capitals", async () => {
     const ann = await actingAs(t, ANN);
-    await expectRefused(ann.mutation(api.leagues.teams.rename, { teamId: annsTeam, name: "team 2" }), refusals.teamNameTaken("team 2"));
+    await expectRefused(ann.mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: "team 2" }), refusals.teamNameTaken("team 2"));
   });
 
   test(`LG-074 S13.2: Bob and Cat both rename to "Rovers" at once: one is saved, the other refused as taken`, async () => {
@@ -148,8 +148,8 @@ describe("renaming a team", () => {
     const bobsTeam = (await teamsIn(t, leagueId))[1]._id;
     const [bob, cat] = [await actingAs(t, BOB), await actingAs(t, CAT)];
     const results = await Promise.allSettled([
-      bob.mutation(api.leagues.teams.rename, { teamId: bobsTeam, name: "Rovers" }),
-      cat.mutation(api.leagues.teams.rename, { teamId: catsTeam, name: "Rovers" }),
+      bob.mutation(api.leagues.teamSettings.rename, { teamId: bobsTeam, name: "Rovers" }),
+      cat.mutation(api.leagues.teamSettings.rename, { teamId: catsTeam, name: "Rovers" }),
     ]);
 
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
@@ -161,21 +161,21 @@ describe("renaming a team", () => {
   test("a name a team in another league has is fine", async () => {
     const otherLeague = await adminCreatesLeague(t, 2, "Other league");
     const [catsTeam] = await addManagers(t, otherLeague, [CAT]);
-    await (await actingAs(t, CAT)).mutation(api.leagues.teams.rename, { teamId: catsTeam, name: "Red Army" });
+    await (await actingAs(t, CAT)).mutation(api.leagues.teamSettings.rename, { teamId: catsTeam, name: "Red Army" });
 
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: annsTeam, name: "Red Army" });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: "Red Army" });
     expect((await teamNames())[0].name).toBe("Red Army");
   });
 
   test("a blank name is refused", async () => {
-    await expectRefused((await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: annsTeam, name: "   " }), refusals.blankName);
+    await expectRefused((await actingAs(t, ANN)).mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: "   " }), refusals.blankName);
   });
 
   test("another manager, or the commissioner, can't rename it; the admin can", async () => {
     for (const email of [BOB, COMMISSIONER]) {
-      await expectRefused((await actingAs(t, email)).mutation(api.leagues.teams.rename, { teamId: annsTeam, name: "Mine" }), refusals.notManager);
+      await expectRefused((await actingAs(t, email)).mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: "Mine" }), refusals.notManager);
     }
-    await (await actingAs(t, ADMIN)).mutation(api.leagues.teams.rename, { teamId: annsTeam, name: "Admin's pick" });
+    await (await actingAs(t, ADMIN)).mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: "Admin's pick" });
     expect((await teamNames())[0].name).toBe("Admin's pick");
   });
 });
@@ -184,13 +184,13 @@ describe("removing and leaving", () => {
   let annsTeam: Id<"teams">;
   beforeEach(async () => {
     [annsTeam] = await addManagers(t, leagueId, [ANN, BOB]);
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: annsTeam, name: "Red Army" });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: "Red Army" });
   });
 
   const annsLeagues = async () => (await (await actingAs(t, ANN)).query(api.signIn.account.signedInAs, {}))?.leagues;
 
   test.each([COMMISSIONER, ADMIN])("%s removes a manager: they lose the league at once, and the team stays with its name", async (remover) => {
-    await (await actingAs(t, remover)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
+    await (await actingAs(t, remover)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam });
 
     expect(await annsLeagues()).toEqual([]);
     expect((await teamNames())[0]).toEqual({ name: "Red Army", managerEmail: undefined });
@@ -201,11 +201,11 @@ describe("removing and leaving", () => {
       teamId: annsTeam,
       teamName: "Red Army",
     });
-    await expectRefused((await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: annsTeam, name: "Back" }), refusals.notManager);
+    await expectRefused((await actingAs(t, ANN)).mutation(api.leagues.teamSettings.rename, { teamId: annsTeam, name: "Back" }), refusals.notManager);
   });
 
   test("a manager leaves: it works like a removal, and is filed", async () => {
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId });
 
     expect(await annsLeagues()).toEqual([]);
     expect((await teamNames())[0]).toEqual({ name: "Red Army", managerEmail: undefined });
@@ -223,8 +223,8 @@ describe("removing and leaving", () => {
     beforeEach(() => nameCoCommissioner(ANN));
 
     test.each([
-      ["removed", async () => (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam })],
-      ["leaving", async () => (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId })],
+      ["removed", async () => (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam })],
+      ["leaving", async () => (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId })],
     ])("%s: the league is gone for them, its invites page and settings too, until they're named again", async (_, goes) => {
       await goes();
 
@@ -237,22 +237,22 @@ describe("removing and leaving", () => {
     });
 
     test("another manager going leaves the co-commissioner as they were", async () => {
-      await (await actingAs(t, BOB)).mutation(api.leagues.teams.leave, { leagueId });
+      await (await actingAs(t, BOB)).mutation(api.leagues.teamLeaving.leave, { leagueId });
       expect((await annsLeagues())?.map(({ roles }) => roles)).toEqual([["co-commissioner", "manager"]]);
     });
   });
 
   test("someone with no team in the league can't leave it", async () => {
-    await expectRefused((await actingAs(t, CAT)).mutation(api.leagues.teams.leave, { leagueId }), refusals.runsNoTeam);
+    await expectRefused((await actingAs(t, CAT)).mutation(api.leagues.teamLeaving.leave, { leagueId }), refusals.runsNoTeam);
   });
 
   test("a manager can't remove another", async () => {
-    await expectRefused((await actingAs(t, BOB)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam }), refusals.notRunner);
+    await expectRefused((await actingAs(t, BOB)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam }), refusals.notRunner);
   });
 
   test("a vacated team counts toward the maximum, and can be handed to someone new", async () => {
     const commissioner = await actingAs(t, COMMISSIONER);
-    await commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
+    await commissioner.mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam });
     await addManagers(t, leagueId, [CAT, DAN]);
     await expectRefused(addManagers(t, leagueId, [EVE]), refusals.full(4));
 
@@ -261,7 +261,7 @@ describe("removing and leaving", () => {
   });
 
   test("a removed manager can be added back", async () => {
-    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam });
     await addManager(t, leagueId, ANN, annsTeam);
 
     expect((await annsLeagues())?.map((league) => league.teamName)).toEqual(["Red Army"]);
@@ -270,23 +270,23 @@ describe("removing and leaving", () => {
   test("a team in another league can't be handed on here", async () => {
     const otherLeague = await adminCreatesLeague(t, 2, "Other league");
     const [catsTeam] = await addManagers(t, otherLeague, [CAT]);
-    await (await actingAs(t, CAT)).mutation(api.leagues.teams.leave, { leagueId: otherLeague });
+    await (await actingAs(t, CAT)).mutation(api.leagues.teamLeaving.leave, { leagueId: otherLeague });
 
     await expectRefused(addManager(t, leagueId, DAN, catsTeam), refusals.noTeam);
   });
 
   test("removing the manager of a vacated team is refused", async () => {
     const commissioner = await actingAs(t, COMMISSIONER);
-    await commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
-    await expectRefused(commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam }), refusals.noManager);
+    await commissioner.mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam });
+    await expectRefused(commissioner.mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam }), refusals.noManager);
   });
 
   test("a removal asked about one manager is refused once the team has another, who stays", async () => {
     const commissioner = await actingAs(t, COMMISSIONER);
-    await commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam, email: ANN });
+    await commissioner.mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam, email: ANN });
     await addManager(t, leagueId, CAT, annsTeam);
 
-    await expectRefused(commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam, email: ANN }), refusals.otherManager);
+    await expectRefused(commissioner.mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam, email: ANN }), refusals.otherManager);
     expect((await teamNames())[0]).toMatchObject({ managerEmail: CAT });
   });
 

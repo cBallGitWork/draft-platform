@@ -19,7 +19,7 @@ beforeEach(async () => {
 describe("a manager who is removed or leaves (#133)", () => {
   const inviteOf = (inviteId: Id<"invites">) => t.run((ctx) => ctx.db.get("invites", inviteId));
   const commissionerRemoves = async (teamId: Id<"teams">) =>
-    (await asCommissioner(t)).mutation(api.leagues.teams.removeManager, { leagueId, teamId });
+    (await asCommissioner(t)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId });
 
   test("removed while an older invite is live: it is cancelled, so signing in doesn't bring them back", async () => {
     const inviteId = await invite(t, leagueId, ANN);
@@ -35,7 +35,7 @@ describe("a manager who is removed or leaves (#133)", () => {
   test("leaving while an older invite is live: it is cancelled the same way", async () => {
     const inviteId = await invite(t, leagueId, ANN);
     await addManager(t, leagueId, ANN);
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.leave, { leagueId });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId });
     await ask(t, ANN);
     await openLastLinkTo(t, sent, ANN);
 
