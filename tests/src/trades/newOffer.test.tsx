@@ -14,8 +14,8 @@ import {
   noPartnerWords,
   noPointsWords,
   noteLabel,
-  onePickEachWords,
   partnerLabel,
+  pickEachWords,
   pickPartnerWords,
   pickRoundWords,
   picksTableLabel,
@@ -26,7 +26,7 @@ import {
   youAreAwayWords,
   squadTableLabel,
   tickLabel,
-  tickSomeoneWords,
+  tickToOfferWords,
   YOUR_OFFER_TITLE,
 } from "../../../src/trades/words";
 import { league, manager, openApp } from "../../support/src/shell.harness";
@@ -105,12 +105,13 @@ describe("a new offer", () => {
     expect(app.path()).toBe(TRADES_PATH);
   });
 
-  it("S08.21: says by Send offer to tick a player while nobody is ticked, and not once one is (#4180)", async () => {
+  it("S08.21: says by Send offer, in one line, to tick a player while nobody is ticked, and not once one is (#4180, #4305)", async () => {
     openNewOffer();
     await userEvent.type(await screen.findByRole("textbox", { name: noteLabel }), "Fancy it?");
-    expect(screen.getByText(tickSomeoneWords)).toBeTruthy();
+    const summary = await screen.findByRole("region", { name: YOUR_OFFER_TITLE });
+    expect(within(summary).getAllByText(/^Tick /).map((line) => line.textContent)).toEqual([tickToOfferWords]);
     await tick("Team 2", PALMER.name);
-    expect(screen.queryByText(tickSomeoneWords)).toBeNull();
+    expect(within(summary).queryByText(/^Tick /)).toBeNull();
     expect(screen.getByRole<HTMLButtonElement>("button", { name: sendOfferWords }).disabled).toBe(false);
   });
 
@@ -327,7 +328,7 @@ describe("a pick offer (#1096)", () => {
       }).checked,
     ).toBe(false);
     expect(send().disabled).toBe(true);
-    expect(screen.getByText(onePickEachWords)).toBeTruthy();
+    expect(screen.getByText(pickEachWords)).toBeTruthy();
     await tickPick("Team 2", 1, "Team 2");
     const summary = screen.getByRole("region", { name: YOUR_OFFER_TITLE });
     expect(summary.textContent).toContain(pickWords(1, "Team 2"));
@@ -355,7 +356,13 @@ describe("a pick offer (#1096)", () => {
     const [mine, theirs] = beforeDraft.teams;
     app.trades.showView({ ...beforeDraft, teams: [mine, { ...theirs, picks }] });
     expect(send().disabled).toBe(true);
-    expect(screen.getByText(onePickEachWords)).toBeTruthy();
+    expect(screen.getByText(pickEachWords)).toBeTruthy();
+  });
+
+  it("S08.7: with nothing ticked before the draft, asks only for a pick each side, never a player (#4305)", async () => {
+    openNewOffer({ view: beforeDraft });
+    const summary = await screen.findByRole("region", { name: YOUR_OFFER_TITLE });
+    expect(within(summary).getAllByText(/^Tick /).map((line) => line.textContent)).toEqual([pickEachWords]);
   });
 
   it("drops its picks once a player is ticked", async () => {
