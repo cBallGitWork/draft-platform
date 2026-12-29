@@ -26,6 +26,7 @@ import {
   queueAside,
   queueListLabel,
   shortlistAddedWords,
+  takenWords,
   takeOffLabel,
 } from "./words";
 
@@ -38,6 +39,9 @@ import {
 // someone who runs no team.
 
 type Listed = DraftLists["queue"][number];
+
+/** A listed player auto-pick can't take: gone from the Premier League, or drafted onto a team. */
+const outOfReach = (player: Listed) => player.gone || player.ownerTeamName !== null;
 
 /** A row's handle and its cross: the tap size on a phone, a table row's height on the desk. */
 const ROW_CONTROL = "min-h-tap min-w-tap lg:min-h-row lg:min-w-row";
@@ -65,7 +69,7 @@ export function QueuePanel({ leagueId, seam }: { leagueId: Id<"leagues">; seam: 
   };
 
   return (
-    <Panel title={QUEUE_TITLE} aside={lists && <span className="text-soft">{queueAside(lists.queue.length)}</span>}>
+    <Panel title={QUEUE_TITLE} aside={lists && <span className="text-soft">{queueAside(lists.queue.filter((player) => !outOfReach(player)).length)}</span>}>
       <Problem problem={change.problem} />
       {lists === undefined ? (
         <Loading className="px-3 py-2">{loadingListsWords}</Loading>
@@ -155,7 +159,7 @@ function QueueRow({
       onDragEnd={onDragEnd}
       onDragOver={allowDrop}
       onDrop={drop}
-      className={`flex items-center gap-2 border-t border-panel-rule pr-1${player.gone ? " text-muted" : ""}`}
+      className={`flex items-center gap-2 border-t border-panel-rule pr-1${outOfReach(player) ? " text-muted" : ""}`}
     >
       <button type="button" disabled={busy} onKeyDown={keyMove} aria-label={moveLabel(player.name, place)} className={`${ROW_CONTROL} cursor-grab text-muted`}>
         {dragGlyph}
@@ -167,17 +171,20 @@ function QueueRow({
   );
 }
 
-/** A listed player's position chip, name and club; one who has left the Premier League dimmed and
- *  saying so, as auto-pick skips him (S04.25). `quiet` mutes the name, on the do-not-draft list. */
+/** A listed player's position chip, name and club; one who has left the Premier League (S04.25) or
+ *  been drafted (#4448) dimmed and saying so, as auto-pick skips him. `quiet` mutes the name, on
+ *  the do-not-draft list. */
 function ListedName({ player, quiet = false }: { player: Listed; quiet?: boolean }) {
+  const dimmed = outOfReach(player);
   return (
     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
-      {player.position !== null && <PositionChip label={player.position} dimmed={player.gone} />}
-      <span className={`truncate ${quiet ? "text-muted" : "font-semibold"}`} title={player.fullName}>
+      {player.position !== null && <PositionChip label={player.position} dimmed={dimmed} />}
+      <span className={`truncate ${quiet || dimmed ? "text-muted" : "font-semibold"}`} title={player.fullName}>
         {player.name}
       </span>
       <ClubShort club={player.club} className="text-muted" />
       {player.gone && <span className="basis-full">{goneWords}</span>}
+      {!player.gone && player.ownerTeamName !== null && <span className="basis-full">{takenWords(player.ownerTeamName)}</span>}
     </span>
   );
 }
