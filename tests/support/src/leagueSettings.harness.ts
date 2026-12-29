@@ -40,6 +40,8 @@ export type LeagueSettingsData = {
   loading?: boolean;
   teamOrder?: TeamInOrder[];
   draftStarted?: boolean;
+  /** Every pick made, so the draft is over (and so started): not unless a test says. */
+  draftOver?: boolean;
   waivers?: WaiversView;
   /** Every team's pending claims, which a commissioner with no team sees: none by default. */
   claims?: PendingClaim[];
@@ -47,7 +49,7 @@ export type LeagueSettingsData = {
   claimsLoading?: boolean;
   /** The scoring start and the ticked gameweeks: none set and none ticked unless a test says. */
   scoringStart?: ScoringStartView;
-  /** The draft's start: no date, not started and no rounds (no squad size), with TEAMS_IN_ORDER's teams, unless a test says. */
+  /** The draft's start: no date, not started, not over and no rounds (no squad size), with TEAMS_IN_ORDER's teams, unless a test says. */
   draftStart?: Partial<DraftStart>;
   /** The league's gameweeks, for the Gameweeks widget: none unless a test says. */
   gameweeks?: LeagueGameweek[];
@@ -69,6 +71,7 @@ export function fakeLeagueSettings({
   loading = false,
   teamOrder = TEAMS_IN_ORDER,
   draftStarted = false,
+  draftOver = false,
   waivers = NO_WAIVERS,
   claims = [],
   claimsLoading = false,
@@ -80,11 +83,11 @@ export function fakeLeagueSettings({
   tradesInReview = [],
   runners = RUNNERS,
 }: LeagueSettingsData = {}) {
-  const draft = serverStore<DraftStart>({ startsAt: null, started: false, rounds: null, teams: TEAMS_IN_ORDER.length, ...draftStart });
+  const draft = serverStore<DraftStart>({ startsAt: null, started: false, over: false, rounds: null, teams: TEAMS_IN_ORDER.length, ...draftStart });
   return {
     useSettings: vi.fn<LeagueSettingsSeam["useSettings"]>(() => (loading ? undefined : { ...view, seasonGameweeks: PL_GAMEWEEKS, presetNames, draftParts })),
     save: vi.fn<LeagueSettingsSeam["save"]>(async () => CHANGES_FROM),
-    useTeamOrder: vi.fn<LeagueSettingsSeam["useTeamOrder"]>(() => ({ teams: teamOrder, started: draftStarted })),
+    useTeamOrder: vi.fn<LeagueSettingsSeam["useTeamOrder"]>(() => ({ teams: teamOrder, started: draftStarted || draftOver, over: draftOver })),
     saveTeamOrder: vi.fn<LeagueSettingsSeam["saveTeamOrder"]>(async () => null),
     drawTeamOrder: vi.fn<LeagueSettingsSeam["drawTeamOrder"]>(async () => null),
     markForCommissioner: vi.fn<LeagueSettingsSeam["markForCommissioner"]>(async () => null),

@@ -14,6 +14,7 @@ import type { LeagueSettingsSeam } from "./seam";
 import {
   draftBegunWords,
   draftOrderLinkWords,
+  draftOverWords,
   draftPicksLabel,
   draftRoomWords,
   draftRoundsLabel,
@@ -108,7 +109,7 @@ export function DraftWidget({
 }) {
   const draft = seam.useDraftStart(leagueId);
   if (draft === undefined) return <Loading>{draftStartLoadingWords}</Loading>;
-  const starts = draft.started ? draftBegunWords : draft.startsAt === null ? notSetWords : whenWords(draft.startsAt);
+  const starts = draft.over ? draftOverWords : draft.started ? draftBegunWords : draft.startsAt === null ? notSetWords : whenWords(draft.startsAt);
   const facts = [
     [draftStartLabel, starts],
     [draftRoundsLabel, draft.rounds ?? noFigureWords],

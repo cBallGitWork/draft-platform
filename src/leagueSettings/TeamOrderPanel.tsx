@@ -6,6 +6,7 @@ import { Loading, MOVE_ACTION, PANEL_BODY, Panel, Problem, Status } from "../ui/
 import { TickBox } from "../ui/TickBox";
 import type { LeagueSettingsSeam, TeamInOrder } from "./seam";
 import {
+  draftOverOrderWords,
   draftStartedWords,
   drawOrderWords,
   iPickLabel,
@@ -39,7 +40,7 @@ export function TeamOrderPanel({ leagueId, seam }: { leagueId: Id<"leagues">; se
       </Panel>
     );
   }
-  const { teams, started } = order;
+  const { teams, started, over } = order;
   function move(from: number, to: number) {
     const teamIds = swapped(teams, from, to).map((team) => team.teamId);
     void saving.run(() => seam.saveTeamOrder(leagueId, teamIds));
@@ -54,7 +55,7 @@ export function TeamOrderPanel({ leagueId, seam }: { leagueId: Id<"leagues">; se
       )}
       <div className={PANEL_BODY}>
         <div className="flex items-center gap-3">
-          <p className="grow text-muted">{started ? draftStartedWords : teamOrderHint}</p>
+          <p className="grow text-muted">{over ?draftOverOrderWords : started ? draftStartedWords : teamOrderHint}</p>
           {!started && <Status words={saving.busy || saving.problem !== null ? null : orderSavedWords} className="text-soft" />}
           {!started && teams.length > 1 && (
             <button type="button" disabled={saving.busy} onClick={() => void saving.run(() => seam.drawTeamOrder(leagueId))} className={MOVE_ACTION}>

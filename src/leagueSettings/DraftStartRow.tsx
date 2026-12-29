@@ -4,7 +4,7 @@ import { useChange } from "../shared/useChange";
 import { Loading, Problem } from "../ui/Panel";
 import type { LeagueSettingsSeam } from "./seam";
 import { SETTING_LINE, SettingRow } from "../ui/SettingRow";
-import { clearDraftStartWords, draftStartChangedWords, draftStartedFixedWords, draftStartHint, draftStartLabel, draftStartLoadingWords } from "./words";
+import { clearDraftStartWords, draftOverFixedWords, draftStartChangedWords, draftStartedFixedWords, draftStartHint, draftStartLabel, draftStartLoadingWords } from "./words";
 
 const HINT_ID = "settings-draft-start-hint";
 /** The date box's value with no date in it. */
@@ -92,7 +92,7 @@ function DraftStart({ start, view }: { start: DraftStartEdit; view: NonNullable<
     <>
       <div className={SETTING_LINE}>
         {view.started ? (
-          <span>{draftStartedFixedWords}</span>
+          <span>{view.over ? draftOverFixedWords : draftStartedFixedWords}</span>
         ) : (
           <>
             <input

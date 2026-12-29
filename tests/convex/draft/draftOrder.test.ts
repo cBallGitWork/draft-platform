@@ -4,6 +4,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { draftOrderRefusals } from "../../../convex/draft/draftOrder";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { expectRefused } from "../../support/convex/test.harness";
+import { draftStarted, LIVE_DRAFT_ROUNDS } from "../../support/convex/draft.harness";
 import { actingAs, addManagers, COMMISSIONER, MANAGERS, type TestConvex, freshLeague } from "../../support/convex/leagues.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
 
@@ -72,6 +73,17 @@ describe("the commissioner's draft order", () => {
     expect((await readWhole()).started).toBe(false);
     await (await actingAs(t, COMMISSIONER)).mutation(api.draft.draftStart.start, { leagueId });
     expect((await readWhole()).started).toBe(true);
+  });
+
+  test("S04.18: says the draft is over only once no pick is left, and not while one is still on the clock (#4537)", async () => {
+    expect((await readWhole()).over).toBe(false);
+    await draftStarted(t, leagueId, teams, LIVE_DRAFT_ROUNDS);
+    expect(await readWhole()).toMatchObject({ started: true, over: false });
+    await t.run(async (ctx) => {
+      const draft = (await ctx.db.query("drafts").collect())[0];
+      await ctx.db.patch("drafts", draft._id, { started: { ...draft.started!, rounds: 0 } });
+    });
+    expect(await readWhole()).toMatchObject({ started: true, over: true });
   });
 
   test("S03.12: is read by any manager in the league, and set only by whoever runs it", async () => {

@@ -4,7 +4,7 @@ import { mutation, query, type MutationCtx } from "../_generated/server";
 import { memberOf, refuse, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { shuffle } from "../shared/shuffle";
 import { tellDraftOrder } from "./draftLetters";
-import { draftHasStarted } from "./draftRow";
+import { draftHasStarted, draftStageOf } from "./draftRow";
 
 // The draft order (spec/04, Starting it; #1087, #1089). It starts as the order the teams joined
 // in; the commissioner reorders it himself, which covers an order drawn offline, or draws it at
@@ -43,11 +43,11 @@ export const teamOrderOf = (teams: Doc<"teams">[], league: Doc<"leagues">, manag
  *  ("I'll pick for this one", spec/04), or null for a team with a manager, which he can't mark. */
 const settingsTeam = v.object({ teamId: v.id("teams"), name: v.string(), commissionerPicks: v.union(v.boolean(), v.null()) });
 
-/** The draft order as League settings shows it, first pick first, and whether the draft has
- *  started, which fixes it. For anyone in the league, who reads League settings (S03.12). */
+/** The draft order as League settings shows it, first pick first, whether the draft has started,
+ *  which fixes it, and whether it is over (`isOver`: not in its last 10 seconds). For anyone in the league, who reads League settings (S03.12). */
 export const teamOrder = query({
   args: { leagueId: v.id("leagues") },
-  returns: v.object({ teams: v.array(settingsTeam), started: v.boolean() }),
+  returns: v.object({ teams: v.array(settingsTeam), started: v.boolean(), over: v.boolean() }),
   handler: async (ctx, { leagueId }) => {
     const { league } = await memberOf(ctx, leagueId);
     const teams = draftOrderOf(await teamsOf(ctx, leagueId), league.draftOrder).map(({ _id, name, managerEmail, commissionerPicks }) => ({
@@ -55,7 +55,8 @@ export const teamOrder = query({
       name,
       commissionerPicks: managerEmail === undefined ? commissionerPicks === true : null,
     }));
-    return { teams, started: await draftHasStarted(ctx, leagueId) };
+    const stage = await draftStageOf(ctx, leagueId);
+    return { teams, started: stage !== "toCome", over: stage === "over" };
   },
 });
 

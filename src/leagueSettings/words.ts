@@ -3,6 +3,7 @@
 // reaches the screen as is.
 
 import { DRAFT_FEWEST_TEAMS, PICK_SECONDS_FEWEST, PICK_SECONDS_MOST } from "../../convex/draft/draftLimits";
+import { DRAFT_OVER_SUBJECT } from "../../convex/mail/draftLetterWords";
 import type { UndraftedGoTo } from "../../convex/draft/draftRules";
 import { MOST_IN_SQUAD } from "../../convex/leagues/leagueLimits";
 import type { Area } from "../../convex/lineup/pitch";
@@ -17,7 +18,7 @@ import { REVIEW_MS } from "../../convex/trades/tradeLimits";
 import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 import { noNumberWords, savedFromWords } from "../rules/words";
 import { afterLastMatchWords } from "../shared/when/words";
-import { AREA_WORDS, atMostWords, BID_ORDER_TITLE, commissionerVetoWords, failedWords, inReviewWords, leagueVoteWords, menuWords, notSetWords, pointsAgainstWords, pointsForWords } from "../shared/words";
+import { AREA_WORDS, atMostWords, BID_ORDER_TITLE, commissionerVetoWords, failedWords, inReviewWords, leagueVoteWords, menuWords, notSetWords, pointsAgainstWords, pointsForWords, stateWords } from "../shared/words";
 import { inUnit, type PickClockUnit } from "./pickClock";
 
 export const SETTINGS_TITLE = "League settings";
@@ -92,6 +93,7 @@ export const draftStartLabel = "Starts";
 export const clearDraftStartWords = "Clear";
 export const draftStartHint = `The draft starts itself at this time. With no date, you start it from the draft room. The date must be in the future, and the league needs at least ${DRAFT_FEWEST_TEAMS} teams.`;
 export const draftStartedFixedWords = "The draft has started.";
+export const draftOverFixedWords = `${DRAFT_OVER_SUBJECT}.`;
 /** Someone set the date to `setNow`, or cleared it (null), while this one was being typed. */
 export const draftStartChangedWords = (setNow: number | null) =>
   `The start date was ${setNow === null ? "cleared" : `set to ${screenMoment(setNow)}`} while you were editing, so your change wasn't saved. Save again to use yours.`;
@@ -194,6 +196,7 @@ export const iPickLabel = (team: string) => `I'll pick for ${team}`; // one-home
 export const orderSavedWords = "Saved";
 export const drawOrderWords = "Draw at random";
 export const draftStartedWords = "The draft has started, so this order is fixed.";
+export const draftOverOrderWords = `${DRAFT_OVER_SUBJECT}, so this order is fixed.`;
 export const teamOrderLoadingWords = "Loading the draft order…";
 export const noTeamsWords = "No teams have joined yet.";
 export const moveUpWords = "Up";
@@ -284,6 +287,7 @@ export const draftPicksLabel = "Picks";
 export const draftTeamsLabel = "Teams";
 /** The draft's start once it has begun. */
 export const draftBegunWords = "Started";
+export const draftOverWords = stateWords.over;
 export const draftRoomWords = "Draft room ›";
 export const draftOrderLinkWords = "Draft order ›";
 /** The Trades tab's widget (S08.30). */
