@@ -3,6 +3,7 @@ import { getFunctionName } from "convex/server";
 import { api, internal } from "../../../convex/_generated/api";
 import { anEmailLeftToday, OTHER_MAIL_PER_DAY, startOfNextDay } from "../../../convex/outbound/emailLimit";
 import { HOUR_MS } from "../../../convex/shared/time";
+import { moveEmail } from "../../../convex/signIn/emailMove";
 import { waitingLog } from "../../../convex/waivers/waiverEmails";
 import { ANN, actingAs, BOB, CAT, LEAGUE_NAME } from "../../support/convex/leagues.harness";
 import { nameOf } from "../../support/convex/lineupSquad.harness";
@@ -121,6 +122,35 @@ describe("S11.2: past the day's limit partway through a league's run", () => {
     expect(await w.t.run((ctx) => anEmailLeftToday(ctx, "signInLink"))).toBe(true);
   });
 });
+
+describe("S11.2: one waiting for tomorrow goes where his account is when it is sent (#4148)", () => {
+  /** Bob and Cat each have a bid, and the run finds the day's emails gone, so both wait. */
+  async function runWithTheDayUsedUp() {
+    await w.claim(BOB, SAKA);
+    await w.claim(CAT, PALMER);
+    await spendTodaysEmails(w.t);
+    expect(await runAndSend()).toEqual([]);
+  }
+
+  test("S25.11: Bob deletes his account before it goes: he is emailed nothing, Cat still is", async () => {
+    await runWithTheDayUsedUp();
+    await (await actingAs(w.t, BOB)).mutation(api.signIn.deleteAccount.deleteAccount, {});
+    const tomorrow = fakeResend();
+    await everyJobRuns(w.t);
+    expect(tomorrow.map(({ to }) => to)).toEqual([CAT]);
+  });
+
+  test("S25.6: Bob moves to a new address before it goes: his goes there, never to the old one", async () => {
+    await runWithTheDayUsedUp();
+    await w.t.run((ctx) => moveEmail(ctx, BOB, BOBS_NEW_ADDRESS));
+    const tomorrow = fakeResend();
+    await everyJobRuns(w.t);
+    expect(tomorrow.map(({ to }) => to).sort()).toEqual([BOBS_NEW_ADDRESS, CAT].sort());
+    expect(tomorrow.find(({ to }) => to === BOBS_NEW_ADDRESS)?.text).toContain(`You won ${nameOf(SAKA)}.`);
+  });
+});
+
+const BOBS_NEW_ADDRESS = "bob.new@example.com";
 
 test("S11.1: one the email provider refuses is logged and not sent again; the run stands", async () => {
   await w.claim(BOB, SAKA);

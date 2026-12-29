@@ -1,5 +1,7 @@
 import type { OptionalRestArgs, SchedulableFunctionReference, Scheduler } from "convex/server";
+import { type Infer, v } from "convex/values";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { userByEmail } from "../signIn/allowedEmails";
 import { DAY_MS } from "../shared/time";
 
 // The day's email limit. Every email the app sends counts against it: sign-in links
@@ -42,6 +44,26 @@ export function startOfNextDay(time: number): number {
  *  pull request (docs/REFACTORING.md, Function paths). */
 export function waitForTomorrow<Fn extends SchedulableFunctionReference>(scheduler: Scheduler, fn: Fn, ...args: OptionalRestArgs<Fn>) {
   return scheduler.runAt(startOfNextDay(Date.now()), fn, ...args);
+}
+
+/** One email a job may hold for tomorrow: its address, and, once held, the account's id, so it goes
+ *  where the account is when it is sent, never to an address moved or erased meanwhile (#4148).
+ *  `userId` is optional, so jobs already waiting from before still run. */
+export const heldEmail = v.object({ to: v.string(), userId: v.optional(v.id("users")) });
+export type HeldEmail = Infer<typeof heldEmail>;
+
+/** `email` ready to wait for tomorrow: with its account's id, when it has one. */
+export async function holdEmail<E extends HeldEmail>(ctx: QueryCtx, email: E): Promise<E> {
+  if (email.userId !== undefined) return email;
+  const user = await userByEmail(ctx, email.to);
+  return user === null ? email : { ...email, userId: user._id };
+}
+
+/** Where a held email goes now: its account's address, or null once the account is deleted. One
+ *  held with no account goes where it was meant to. */
+export async function addressNow(ctx: QueryCtx, { to, userId }: HeldEmail): Promise<string | null> {
+  if (userId === undefined) return to;
+  return (await ctx.db.get("users", userId))?.email ?? null;
 }
 
 function sentToday(ctx: QueryCtx) {

@@ -9,6 +9,7 @@ import { PRUNE_ORDER } from "../../../convex/admin/runLogs";
 import { BATCH_SIZE } from "../../../convex/shared/syncRuns";
 import { ADMIN, COMMISSIONER, CO_COMMISSIONER, LEAGUE_NAME, type TestConvex, ANN, BOB, actingAs } from "../../support/convex/leagues.harness";
 import { OTHER_MAIL_PER_DAY, startOfNextDay } from "../../../convex/outbound/emailLimit";
+import { moveEmail } from "../../../convex/signIn/emailMove";
 import { finishWhatIsDueNow } from "../../support/convex/joining.harness";
 import { fakeResend, sentToday, setSentToday, signInDeployment, type SentEmail } from "../../support/convex/signIn.harness";
 import { elapse, pendingJobs, silenceConsoleError, everyJobRuns } from "../../support/convex/test.harness";
@@ -119,7 +120,7 @@ describe("past the day's emails (spec/13, #837)", () => {
 
   /** The runs still to come, with when each is due. */
   const runsToCome = async () =>
-    (await pendingJobs(t)).map(({ name, args, scheduledTime }) => ({ name, emails: (args[0] as { emails: string[] }).emails, scheduledTime }));
+    (await pendingJobs(t)).map(({ name, args, scheduledTime }) => ({ name, emails: (args[0] as { emails: { to: string }[] }).emails.map(({ to }) => to), scheduledTime }));
 
   test("with the day's used up, none is sent; they wait for the next UTC day and go then by themselves", async () => {
     await goesWithEmailsLeft(0);
@@ -149,7 +150,32 @@ describe("past the day's emails (spec/13, #837)", () => {
     await everyJobRuns(t);
     expect(sent.map((email) => email.to)).toEqual([CO_COMMISSIONER, ANN, BOB]);
   });
+
+  describe("one waiting for tomorrow goes where the account is when it is sent (#4148)", () => {
+    /** Ann and Bob have accounts, and the league goes for good with none of the day's emails left. */
+    async function goesWithTheDayUsedUp() {
+      await actingAs(t, ANN);
+      await actingAs(t, BOB);
+      await goesWithEmailsLeft(0);
+    }
+
+    test("S25.11: Ann deletes her account before it goes: she is emailed nothing, the rest still are", async () => {
+      await goesWithTheDayUsedUp();
+      await (await actingAs(t, ANN)).mutation(api.signIn.deleteAccount.deleteAccount, {});
+      await everyJobRuns(t);
+      expect(sent.map((email) => email.to)).toEqual([CO_COMMISSIONER, BOB]);
+    });
+
+    test("S25.6: Ann moves to a new address before it goes: hers goes there, never to the old one", async () => {
+      await goesWithTheDayUsedUp();
+      await t.run((ctx) => moveEmail(ctx, ANN, ANNS_NEW_ADDRESS));
+      await everyJobRuns(t);
+      expect(sent.map((email) => email.to)).toEqual([CO_COMMISSIONER, ANNS_NEW_ADDRESS, BOB]);
+    });
+  });
 });
+
+const ANNS_NEW_ADDRESS = "ann.new@example.com";
 
 describe("someone the email service refuses", () => {
   test("when the email service refuses it, is kept as not sent with what it said, and the failure logged", async () => {
