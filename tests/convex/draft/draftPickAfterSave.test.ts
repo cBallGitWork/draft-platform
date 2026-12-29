@@ -36,14 +36,14 @@ const ANNS = {
 };
 const A = Object.fromEntries(Object.entries(ANNS).map(([name, { code }]) => [name, code])) as Record<keyof typeof ANNS, number>;
 /** Bob's picks, all central midfielders at Chelsea, taken in turn when the snake reaches him. */
-const BOBS = Array.from({ length: 20 }, (_, index) => player(100 + index, ["CM"], CHELSEA));
+const BOBS_PICKS = Array.from({ length: 20 }, (_, index) => player(100 + index, ["CM"], CHELSEA));
 
 async function leagueWithAnn({ classic = false } = {}) {
   const made = await freshLeague({ managers: [ANN, BOB], maxTeams: 2, classic });
   const { t, leagueId, teams } = made;
   await t.run(async (ctx) => {
     await insertClubs(ctx, [ARSENAL, CHELSEA]);
-    await insertPlayers(ctx, [...Object.values(ANNS), ...BOBS]);
+    await insertPlayers(ctx, [...Object.values(ANNS), ...BOBS_PICKS]);
     if (classic) await setLines(ctx);
   });
   await changeEveryRules(t, leagueId, (rules) => ({ ...rules, squad: { size: { minimum: 1, maximum: 18 }, minimumByArea: null, maxPerClub: null } }));
@@ -55,7 +55,7 @@ async function leagueWithAnn({ classic = false } = {}) {
   /** Bob picks while the snake (Ann, Bob, Bob, Ann, Ann…) has him on the clock. */
   const bobsTurns = async () => {
     // Two teams: picks 2 and 3 of every four are Bob's.
-    while ([1, 2].includes((await pickCount()) % 4)) await steps.pickAndWait(BOB, BOBS[bobsNext++].code);
+    while ([1, 2].includes((await pickCount()) % 4)) await steps.pickAndWait(BOB, BOBS_PICKS[bobsNext++].code);
   };
   /** Ann drafts each in turn, Bob picking when it is his go. */
   const annDrafts = async (...codes: number[]) => {
@@ -143,7 +143,7 @@ describe("a classic pick after a man is brought on into an empty place (S22.8, S
     expect(bench).toEqual([]);
   });
 
-  test("S22.9 a fourth striker goes on the bench, his line at its maximum", async () => {
+  test("S22.9 a fourth striker is benched, his line at its maximum", async () => {
     const league = await thirdStrikerBroughtOn();
     await league.annDrafts(A.calvert);
 
