@@ -5,7 +5,7 @@ import { fixedDeadlinesOf } from "./passedDeadlines";
 import { seasonGameweeks } from "./usedGameweeks";
 import { seasonGameweekCount } from "./seasonGameweeks";
 import { heldKickoffs } from "./gameweekKickoffs";
-import { gameweekStartsOf } from "./gameweekStarts";
+import { gameweekStartsOf, startRowsOf } from "./gameweekStarts";
 import { historyOf, inForce } from "../rules/rulesHistory";
 
 // The season's schedule as held, and each league's deadlines over it under its rules in force.
@@ -21,8 +21,10 @@ export function scheduledMatches(ctx: QueryCtx): Promise<ScheduledMatch[]> {
  *  begun in a league whose own passed deadlines aren't recorded yet, as one made mid-season. */
 export const latestKickedOff = async (ctx: QueryCtx): Promise<number | null> => latestOf(await kickedOffGameweeks(ctx));
 
-/** Every gameweek of the season recorded as kicked off, in no order. */
-export const kickedOffGameweeks = async (ctx: QueryCtx): Promise<number[]> => [...(await gameweekStartsOf(ctx, await scheduledMatches(ctx))).keys()];
+/** Every gameweek of the season recorded as kicked off, in no order: the season held, or `season`
+ *  when given, by the year it starts, as a finished league's is (#4393). */
+export const kickedOffGameweeks = async (ctx: QueryCtx, season?: number): Promise<number[]> =>
+  season === undefined ? [...(await gameweekStartsOf(ctx, await scheduledMatches(ctx))).keys()] : (await startRowsOf(ctx, season)).map(({ gameweek }) => gameweek);
 
 /** The league's own deadline for each of the season's gameweeks: the one recorded once it passed
  *  (#150), else the one kept when FPL stopped sending the gameweek (#202), else the one under the rule in force in it. When each begins, for its screens, refusals
