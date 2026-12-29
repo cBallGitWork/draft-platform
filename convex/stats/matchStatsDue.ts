@@ -12,6 +12,7 @@ import { rescoreEveryLive } from "../shared/liveRescore";
 import { inOneOf, testGameweeksHeld } from "../shared/testGameweeks";
 import { triedOf, unseenFromOf } from "./matchStats";
 import { isAbandoned, statusOf } from "./matchRecordReads";
+import { dropThresholdSteps } from "../matchup/thresholdSteps";
 
 // Issue #27, split from matchStats.ts: which held matches a late-stats run reads now (#199), a
 // competition at a time (S20.39; football/feed/sportmonksLateStats.ts).
@@ -135,10 +136,14 @@ async function storedUnseenFrom(ctx: QueryCtx, competition: number): Promise<num
 /** A match whose abandoned mark is taken back (match/abandonedMatches.ts, #904): provisional and
  *  never read, so the next run reads it whatever its last read was, and the live scores move with it.
  *  One still being played has no status, as before the mark, so each live tick writes its men's stats
- *  and its full time is the read that sees it (S05.46, #4134). */
+ *  and its full time is the read that sees it (S05.46, #4134). The mark took its records, so its
+ *  points steps go too: each man's next step is measured from nothing, and one kept would give the
+ *  same movement a second line (#4308). */
 export async function reopenForRead(ctx: MutationCtx, fixtureCode: number): Promise<void> {
   const status = await statusOf(ctx, fixtureCode);
-  if (status !== null && (await stillPlaying(ctx, fixtureCode))) await ctx.db.delete("matchStatsStatus", status._id);
-  else if (status !== null) await ctx.db.patch("matchStatsStatus", status._id, { state: "provisional", completeAt: undefined, lockedAt: undefined, lastReadAt: 0 });
+  if (status !== null && (await stillPlaying(ctx, fixtureCode))) {
+    await ctx.db.delete("matchStatsStatus", status._id);
+    await dropThresholdSteps(ctx, fixtureCode);
+  } else if (status !== null) await ctx.db.patch("matchStatsStatus", status._id, { state: "provisional", completeAt: undefined, lockedAt: undefined, lastReadAt: 0 });
   await rescoreEveryLive(ctx);
 }
