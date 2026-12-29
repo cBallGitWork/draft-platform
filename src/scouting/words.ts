@@ -93,7 +93,7 @@ export const noneMatchWords = "No player matches these filters.";
  *  goes on waivers, and a free agent nobody picks up goes back on them at the deadline, S08.13). */
 export const emptyListWords = {
   onWaivers: "Nobody's up for bids. A dropped player shows here.",
-  freeAgents: `No free agents right now. Unsigned players are up for bids under ${availabilityWords.onWaivers}.`,
+  freeAgents: `No free agents right now. Players nobody owns are up for bids under ${availabilityWords.onWaivers}.`,
 } as const satisfies Partial<Record<HeldByFilter, string>>;
 
 /** In the owner column, a player on waivers and when bids on him first settle, in the viewer's
