@@ -8,6 +8,7 @@ import { fileLetter, runnerSender, wholeLeague } from "./letters";
 import { letterAsRead, nameIn, tellIn } from "./letterMoments";
 import { deadlinesNow, type DeadlineNow } from "./deadlineLetter";
 import { deadlineLetter } from "./deadlineLetterWords";
+import { fromLeagueSubject } from "./letterWords";
 import { namesIn, type LetterNames } from "./namesNow";
 import { coloursLetterPast, waitingOn } from "./needsYou";
 import type { Doc, Id } from "../_generated/dataModel";
@@ -92,7 +93,7 @@ export const letters = query({
     const standings = await standingsOn(ctx, email, rows);
     const waiting = await waitingOn(ctx, email, rows, standings.deadlines);
     const names = await namesIn(ctx, rows);
-    return rows.map((row) => summaryOf(row, zone, waiting, standings, names));
+    return rows.map((row) => summaryOf(row, zone, waiting, standings, names, leagueId));
   },
 });
 
@@ -150,22 +151,28 @@ function senderOf(row: Doc<"letters">, names: LetterNames): LetterSummary["sende
 /** A letter as the screens list it, its times told in `zone`, the reader's as they read it (#912),
  *  its people as `names` calls them, whether it is among those `waiting` on them, where they stand
  *  on asking to be commissioner and on a vote it asks them for, and a deadline letter's words as
- *  it reads now (`standingsOn`). */
+ *  it reads now (`standingsOn`). Listed in `picked`, the league in the top bar, a letter from
+ *  another league, telling them they were taken out of it, names that league (S16.21). */
 const summaryOf = (
   row: Doc<"letters">,
   zone: string | undefined,
   waiting: ReadonlySet<Id<"letters">>,
   { asks, votes, deadlines }: Standings,
   names: LetterNames,
+  picked: Id<"leagues"> | undefined,
 ): LetterSummary => {
   const deadline = deadlines.get(row._id);
+  const asRead = letterAsRead(row, zone, names.named);
+  // A site letter, to everyone, has no league to name.
+  const elsewhere = picked !== undefined && row.leagueId !== picked ? row.leagueName : undefined;
   return {
     letterId: row._id,
     leagueName: row.leagueName ?? PRODUCT_NAME,
     at: row.at,
     kind: row.kind ?? null,
     sender: senderOf(row, names),
-    ...letterAsRead(row, zone, names.named),
+    ...asRead,
+    ...(elsewhere !== undefined && { subject: fromLeagueSubject(elsewhere, asRead.subject) }),
     ...(deadline && deadlineLetter(deadline.gameweek, deadline.at, deadline.locked, deadline.standing, tellIn(zone))),
     read: row.readAt !== undefined,
     link: row.link ?? null,
@@ -195,7 +202,7 @@ export const latest = query({
     const standings = await standingsOn(ctx, email, rows);
     const waiting = await waitingOn(ctx, email, rows, standings.deadlines);
     const names = await namesIn(ctx, rows);
-    const summaries = rows.map((row) => summaryOf(row, zone, waiting, standings, names));
+    const summaries = rows.map((row) => summaryOf(row, zone, waiting, standings, names, leagueId));
     const unread = summaries.slice(0, listed.length).filter((letter) => !letter.read);
     return {
       letters: summaries.slice(0, LATEST_LETTERS),

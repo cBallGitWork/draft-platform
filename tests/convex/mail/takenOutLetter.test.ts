@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { ANN, BOB, CAT, COMMISSIONER, LEAGUE_NAME, TEAM_1, TEAM_2, TEST_LEAGUE_TEAMS, actingAs, addManagers, adminCreatesLeague, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
-import { startingName } from "../../../convex/mail/letterWords";
+import { ANN, BOB, CAT, COMMISSIONER, LEAGUE_NAME, OUTSIDER, TEAM_1, TEAM_2, TEST_LEAGUE_TEAMS, actingAs, addManagers, adminCreatesLeague, freshLeague, noCommissionerLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { fromLeagueSubject, startingName } from "../../../convex/mail/letterWords";
 import { MINUTE_MS } from "../../../convex/shared/time";
 
 // The letter telling someone they were taken out of a league shows in the Mail of whichever league
@@ -26,10 +26,10 @@ describe("S16.21: the letter saying you were taken out of a league", () => {
 
     const listed = await bob.query(api.mail.mail.letters, { leagueId: otherLeague });
     const [first] = listed;
-    expect({ subject: first?.subject, leagueName: first?.leagueName, read: first?.read, link: first?.link }).toEqual({ subject: removed, leagueName: LEAGUE_NAME, read: false, link: null });
+    expect({ subject: first?.subject, leagueName: first?.leagueName, read: first?.read, link: first?.link }).toEqual({ subject: fromLeagueSubject(LEAGUE_NAME, removed), leagueName: LEAGUE_NAME, read: false, link: null });
     expect(listed.filter((letter) => letter.leagueName === LEAGUE_NAME)).toHaveLength(1);
     const latest = await bob.query(api.mail.mail.latest, { leagueId: otherLeague });
-    expect(latest?.unreadLetters[0]?.subject).toBe(removed);
+    expect(latest?.unreadLetters[0]?.subject).toBe(fromLeagueSubject(LEAGUE_NAME, removed));
     const unreadBefore = await bob.query(api.mail.mail.unreadCount, { leagueId: otherLeague });
     expect(unreadBefore).toBe(latest?.unread);
     await bob.mutation(api.mail.mail.open, { letterId: first!.letterId });
@@ -53,5 +53,23 @@ describe("S16.21: the letter saying you were taken out of a league", () => {
 
     const ann = await actingAs(t, ANN);
     expect((await ann.query(api.mail.mail.letters, {}))[0]?.subject).toBe(`${startingName(ANN)} was removed from ${TEAM_1}`);
+  });
+
+  test("S16.21: drawn in another league's Mail, it names the league it came from", async () => {
+    const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Other");
+    const [, bobTeam] = await addManagers(t, leagueId, [ANN, BOB]);
+    await addManagers(t, otherLeague, [BOB]);
+    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: bobTeam });
+
+    const [first] = await (await actingAs(t, BOB)).query(api.mail.mail.letters, { leagueId: otherLeague });
+    expect(first?.subject).toContain(LEAGUE_NAME);
+  });
+
+  test("S16.21: someone handed the running of a league is told there, not as taken out of it", async () => {
+    const { t: run, leagueId: runLeague } = await noCommissionerLeague();
+    await (await actingAs(run, ANN)).mutation(api.leagues.leagues.handOnSetUp, { leagueId: runLeague, email: OUTSIDER });
+
+    const told = await run.run((ctx) => ctx.db.query("letters").withIndex("by_to_and_at", (q) => q.eq("to", OUTSIDER)).collect());
+    expect(told.map(({ leagueId, takenOut }) => ({ leagueId, takenOut }))).toEqual([{ leagueId: runLeague, takenOut: undefined }]);
   });
 });
