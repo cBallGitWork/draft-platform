@@ -12,7 +12,7 @@ import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { reopenGoal } from "../stats/dubiousGoals";
 import { goalsWithMoves, WINNING_GOAL, winnerOf } from "../football/feed/sportmonksWinningGoal";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
-import { assistTaken, goalMovesOf, handSetFigureOf, handSetOf, heldAssistsOf, movedGoalsOf, sentAssisterOf, sportmonksAgrees, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
+import { assistTaken, goalMovesOf, handSetFigureOf, handSetOf, heldAssistsOf, movedGoalsOf, moveKeptFeed, sentAssisterOf, sportmonksAgrees, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
 import { asRecord, ASSISTS, GOALS, OWN_GOALS } from "../stats/matchRecords";
 import { isLocked, matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { writeRecords, writeRows } from "../stats/matchRecordWrites";
@@ -239,8 +239,7 @@ async function moveAGoal(ctx: MutationCtx, fixtureCode: number, from: Scored, to
 async function moveStat(ctx: MutationCtx, fixtureCode: number, { playerCode, stat }: Scored, by: -1 | 1): Promise<void> {
   const row = await matchRecordOf(ctx, fixtureCode, playerCode);
   if (row === null) return;
-  const figure = await handSetFigureOf(ctx, fixtureCode, playerCode, stat);
-  if (figure !== null) await ctx.db.patch("matchStatEdits", figure._id, { feed: withGoalsMoved({ [stat]: figure.feed ?? 0 }, { [stat]: by })[stat] });
+  await moveKeptFeed(ctx, fixtureCode, playerCode, stat, by);
   await writeHisStats(ctx, row, withGoalsMoved(row.stats, { [stat]: by }));
 }
 
