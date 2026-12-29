@@ -1,7 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { gameweekFixtures, playsIn, roundFixtures, seasonFixtures } from "../football/matches/fixtures";
-import { startRowsOf } from "../gameweeks/gameweekStarts";
 import { kickedOffGameweeks } from "../gameweeks/leagueDeadlines";
 import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { takeAllOrThrow } from "../shared/cappedRead";
@@ -45,7 +44,7 @@ async function seasonReadsOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<Se
   }
   const season = await seasonFixtures(ctx, finished, WHY);
   return {
-    begun: (await startRowsOf(ctx, finished)).map(({ gameweek }) => gameweek),
+    begun: await kickedOffGameweeks(ctx, finished),
     round: async (round) => season.filter((fixture) => fixture.round === round),
     gameweek: async (gameweek) => season.filter((fixture) => fixture.gameweek === gameweek),
     waiting: async () => [],
