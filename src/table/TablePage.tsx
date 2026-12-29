@@ -12,7 +12,9 @@ import { ManagerName } from "../ui/ManagerName";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, PAGE_STACK, PageSection, Panel, PANEL_COLUMNS, PanelNote } from "../ui/Panel";
 import { PlateTabs } from "../ui/PlateTabs";
+import { runs } from "../leagues/access";
 import { FixturesPanel } from "./FixturesPanel";
+import { TotalOverridePanel } from "./TotalOverridePanel";
 import { FIRST_TAB, tableTabLink } from "./paths";
 import type { LeagueTable, TableScreenSeam } from "./seam";
 import {
@@ -81,6 +83,8 @@ export function TablePage({ league, seam, scoring, asked = FIRST_TAB }: { league
           <div hidden={onScoring} className={totalPoints ? PANEL_COLUMNS : "grid items-start gap-2 lg:grid-cols-table"}>
             <StandingsPanel leagueTable={leagueTable} mine={league.teamName} />
             {!totalPoints && <FixturesPanel league={league} seam={seam} leagueTable={leagueTable} />}
+            {/* With no matchups to override a team on, whoever runs the league does it here (S14.46). */}
+            {totalPoints && runs(league) && <TotalOverridePanel league={league} seam={seam} leagueTable={leagueTable} />}
           </div>
         </>
       )}

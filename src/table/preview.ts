@@ -2,7 +2,7 @@
 // one plays the league's average each gameweek, over a season of Saturdays with a Christmas break
 // unticked, up to the preview's gameweek.
 
-import { previewGamePoints } from "../matchup/preview";
+import { previewGamePoints, previewMatchup } from "../matchup/preview";
 import { previewGameMode, previewGameweek, previewManagerNames, previewSays, previewTeamNames } from "../shared/preview";
 import { previewSeason, type Drawn } from "../shared/previewDraw";
 import type { TableScreenSeam } from "./seam";
@@ -32,4 +32,9 @@ const previewSwap = { swap: previewSays(swapUnsavedOutcome) };
 /** Classic where the address asks (`&classic`), so its Scoring tab shows classic's set (spec/22 `S22.13`). */
 const shownTable = previewGameMode.classic ? { ...previewLeagueTable, classic: true as const } : previewLeagueTable;
 
-export const previewTable: TableScreenSeam = { useLeagueTable: () => shownTable, useFixtureSwap: () => previewSwap };
+export const previewTable: TableScreenSeam = {
+  useLeagueTable: () => shownTable,
+  useFixtureSwap: () => previewSwap,
+  useOverrideTeam: previewMatchup.useOverrideTeam,
+  useRemoveTeamOverride: previewMatchup.useRemoveTeamOverride,
+};
