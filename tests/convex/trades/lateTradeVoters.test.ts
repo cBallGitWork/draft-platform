@@ -4,11 +4,13 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
 import { reviewLetter } from "../../../convex/mail/tradeLetterWords";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { moveEmail } from "../../../convex/signIn/emailMove";
 import { draftStarted } from "../../support/convex/draft.harness";
 import { KICKS_OFF_IN } from "../../support/convex/leagueRules.harness";
 import { actingAs, addManager, MANAGERS, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
 import { NEXT } from "../../support/convex/lineupSquad.harness";
 import { tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
+import { clockRunsTo } from "../../support/convex/test.harness";
 import { noDraft } from "../../support/convex/waivers.harness";
 
 // spec/08 Trades: under a vote, each other manager gets a letter with Against in it, and "most of
@@ -17,6 +19,7 @@ import { noDraft } from "../../support/convex/waivers.harness";
 // team, gets that trade's vote letter too, once, with the time left and a link to it (#4449).
 
 const DAN = MANAGERS[3];
+const CAT_MOVED = "cat.new@example.com";
 const VOTE_LETTER = reviewLetter({ fromTeamName: TEAM_1, toTeamName: TEAM_2, gives: [], gets: [], note: null }, { kind: "vote" }, 0, null, String).subject;
 
 let w: TradeLeague;
@@ -80,5 +83,17 @@ describe("a manager who becomes a voter while a trade vote runs", () => {
     await w.annTradesForSaka();
     await danJoins();
     expect(await voteLettersTo(MANAGERS[2])).toHaveLength(1);
+  });
+
+  test("S25.6 one asked who changes address, when someone else then switches Away mode off, gets no second letter", async () => {
+    const teamId = await danJoins();
+    await away(teamId, true);
+    await w.annTradesForSaka();
+    await w.t.run((ctx) => moveEmail(ctx, MANAGERS[2], CAT_MOVED));
+    await clockRunsTo(w.t, Date.now());
+
+    await away(teamId, false);
+    expect(await voteLettersTo(CAT_MOVED)).toHaveLength(1);
+    expect(await voteLettersTo(DAN)).toHaveLength(1);
   });
 });

@@ -22,6 +22,13 @@ describe("a row with his email erased", () => {
     });
   });
 
+  test("S25.11 a vote that asked him, for a trade or to be commissioner, holds the marker in his place", () => {
+    const offer = { by: BOB, review: { reviewer: { kind: "vote", against: [], asked: [ANN, BOB] } } };
+    expect(erasedRow("tradeOffers", offer, ANN)).toEqual({ by: BOB, review: { reviewer: { kind: "vote", against: [], asked: [ERASED_EMAIL, BOB] } } });
+    const ask = { email: BOB, vote: { for: [BOB], against: [], asked: [ANN] } };
+    expect(erasedRow("commissionerAsks", ask, ANN)).toEqual({ email: BOB, vote: { for: [BOB], against: [], asked: [ERASED_EMAIL] } });
+  });
+
   test("S25.11 a letter to someone else that named him names the marker, and his own copy is deleted", () => {
     const letter = { to: BOB, from: ANN, people: [ANN], subject: `${personMark(ANN)} offered a trade`, body: `{person:${ANN}} wants a word` };
     expect(erasedRow("letters", letter, ANN)).toEqual({
