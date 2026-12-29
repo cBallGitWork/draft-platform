@@ -6,13 +6,13 @@ import { useSyncExternalStore } from "react";
 import { vi } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { HeldTrades } from "../../../convex/trades/tradeScreen";
+import type { TeamWarnings } from "../../../convex/trades/tradeSquads";
 import type {
   PlayerFigures,
   ClosedOffer,
   FinishedTrade,
   ScreenOffer,
   ScreenTeam,
-  TeamWarnings,
   TradedPlayer,
   TradeChanges,
   TradesSeam,

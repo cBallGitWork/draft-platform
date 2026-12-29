@@ -16,7 +16,7 @@ import type { TradeToReview } from "../../convex/trades/reviewScreen";
 import type { TeamWarnings } from "../../convex/trades/tradeSquads";
 import type { Change } from "../shared/refusal";
 
-export type { ClosedOffer, FinishedTrade, PlayerFigures, Reviewer, ScreenOffer, ScreenTeam, TeamWarnings, TradedPlayer, TradesView, TradeToReview };
+export type { ClosedOffer, FinishedTrade, PlayerFigures, Reviewer, ScreenOffer, ScreenTeam, TradedPlayer, TradesView, TradeToReview };
 
 /** A draft pick in an offer (#1096): `teamId`'s pick in `round`, whoever holds it now. */
 export type TradePick = { round: number; teamId: Id<"teams"> };

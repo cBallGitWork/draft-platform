@@ -147,7 +147,8 @@ function NewOffer({
   const ticks = useOfferTicks(kept ?? start ?? { gives: [], gets: [] }, { mine, theirs: partner });
   const [note, setNote] = useState(kept?.note ?? "");
   const change = useChange();
-  const { gives, gets, givePick, getPick, ready: ticked } = ticks;  useEffect(() => keep({ partnerId, gives, gets, givePick, getPick, note, counter }));
+  const { gives, gets, givePick, getPick, ready: ticked } = ticks;
+  useEffect(() => keep({ partnerId, gives, gets, givePick, getPick, note, counter }));
 
   const choosePartner = (teamId: Id<"teams">) => {
     setPartnerId(teamId);

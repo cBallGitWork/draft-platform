@@ -33,7 +33,7 @@ describe("an offer's ticks", () => {
     );
   });
 
-  test(`S15.8: a ${MOST_IN_SQUAD + 1}th man ticked is warned of, not refused, though the offer is`, async () => {
+  test(`S15.8, S15.9: a ${MOST_IN_SQUAD + 1}th man ticked is warned of, not refused, though the offer is`, async () => {
     const { t, leagueId } = w;
     const annHas = await t.run(async (ctx) => (await ctx.db.query("squadPlayers").collect()).filter(({ teamId }) => teamId === w.annsTeam).length);
     await t.run(async (ctx) => {
