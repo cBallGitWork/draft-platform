@@ -183,9 +183,10 @@ function takenOut(event: LeagueEvent): string[] {
       return event.replaced === null ? [] : [event.replaced];
     case "commissionerSteppedDown":
       return [event.replaced];
-    // Whoever runs a league with no commissioner may have no team in it (S01.2).
+    // Whoever runs a league with no commissioner may have no team in it (S01.2); the one handed it
+    // is told too (`alsoTold`), but isn't taken out.
     case "setUpRolePassed":
-      return [event.replaced, event.email];
+      return [event.replaced];
     case "coCommissionerRemoved":
     case "managerRemoved":
     case "managerLeft":
@@ -338,7 +339,8 @@ async function fileEventLetter(
   if (!league) throw new Error(`League ${leagueId} doesn't exist, so its ${event.kind} letter can't be filed`);
   const whole = await wholeLeague(ctx, league);
   const out = takenOut(event).filter((email) => !whole.includes(email));
-  const to = only ?? [...whole, ...out];
+  const alsoTold = event.kind === "setUpRolePassed" ? [event.email] : [];
+  const to = only ?? [...whole, ...out, ...alsoTold];
   const who = bylineOf(by);
   const sender = await eventSender(ctx, league, by, event);
   const letter = (tell: TellMoment) => eventLetter(event, who, tell);
