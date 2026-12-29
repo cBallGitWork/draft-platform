@@ -18,7 +18,7 @@ import { matchRecordsOf } from "../stats/matchRecordReads";
 // spec/16 S16.5; #4445), as it is of a match moved (gameweeks/matchMoves.ts).
 
 /** Each man's stats in the match as they stand, to tell after the admin's action whose changed. */
-export type MatchStatsHeld = Map<number, string>;
+type MatchStatsHeld = Map<number, string>;
 
 /** The match's stats as they stand, before the admin's action. */
 export async function statsHeld(ctx: QueryCtx, fixtureCode: number): Promise<MatchStatsHeld> {
