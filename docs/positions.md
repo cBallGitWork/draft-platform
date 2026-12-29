@@ -45,8 +45,9 @@ The Premier League's, which built the table; Sportmonks' lineups are read throug
 follow is the comment above it. Where the rule left a choice, the labels of the men who started
 there decided:
 
-- A 3-4-2-1's two behind the striker are W: more wingers than anything else, 115 of 240 men
-  (Pino 27 starts there, Sarr 22, Mbeumo 16), with 50 attacking midfielders and 38 strikers.
+- A 3-4-2-1's two behind the striker are AM: the formation names the spot (`S06.17`), as Tactics'
+  own 3-4-2-1 draws them inside. By label more were wingers, 115 of 240 men, but Sportmonks sends
+  Attacking Midfield for every one. A winger who also plays a 4-3-3 or a 4-2-3-1 gets W from those.
 - A 4-5-1's two wide men are W: of the six sheets' twelve men, six wingers and four forwards (Bowen twice,
   Bakwa, Hutchinson); one sheet put a full back and an attacking midfielder there (Bogle,
   Aaronson).

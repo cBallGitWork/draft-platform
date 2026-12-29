@@ -60,8 +60,8 @@ export const FORMATION_PLACES: Readonly<Record<string, readonly (readonly Positi
   "4-1-3-2": [["FB", "CB", "CB", "FB"], ["CDM"], ["W", "CAM", "W"], ["ST", "ST"]],
   "4-3-1-2": [["FB", "CB", "CB", "FB"], ["CM", "CM", "CM"], ["CAM"], ["ST", "ST"]],
   "4-1-2-1-2": [["FB", "CB", "CB", "FB"], ["CDM"], ["CM", "CM"], ["CAM"], ["ST", "ST"]],
-  // The two behind the striker were more often wingers than anything else, so W rather than CAM.
-  "3-4-2-1": [["CB", "CB", "CB"], ["WB", "CM", "CM", "WB"], ["W", "W"], ["ST"]],
+  // The formation names the spot, whoever fills it: the two inside behind the striker are CAM (Craig, 29 Dec 2026, #1419).
+  "3-4-2-1": [["CB", "CB", "CB"], ["WB", "CM", "CM", "WB"], ["CAM", "CAM"], ["ST"]],
   "3-4-3": [["CB", "CB", "CB"], ["WB", "CM", "CM", "WB"], ["W", "ST", "W"]],
   "3-4-1-2": [["CB", "CB", "CB"], ["WB", "CM", "CM", "WB"], ["CAM"], ["ST", "ST"]],
   "3-5-2": [["CB", "CB", "CB"], ["WB", "CM", "CDM", "CM", "WB"], ["ST", "ST"]],

@@ -69,7 +69,6 @@ test("by the rule, midfield's deepest line is CDM for one or two men and CM for 
 
 // docs/positions.md: where the rule left a choice, the labels of the men who started there decided.
 test.each<[string, Position[], string, number]>([
-  ["a 3-4-2-1's two behind the striker", ["W", "W"], "3-4-2-1", 2],
   ["a 4-5-1's midfield five", ["W", "CM", "CM", "CM", "W"], "4-5-1", 1],
   ["a 4-3-2-1's two behind the striker", ["CAM", "CAM"], "4-3-2-1", 2],
   ["a 4-2-2-2's two behind the strikers", ["CAM", "CAM"], "4-2-2-2", 2],
@@ -79,6 +78,11 @@ test.each<[string, Position[], string, number]>([
   ["a 5-4-1's midfield four", ["WM", "CM", "CM", "WM"], "5-4-1", 1],
 ])("the data decided %s: %j", (_what, positions, formation, line) => {
   expect(FORMATION_PLACES[formation][line]).toEqual(positions);
+});
+
+test("S06.17: the formation names the spot: the two behind a 3-4-2-1's striker are AM, a 4-3-3's wide men W", () => {
+  expect(FORMATION_PLACES["3-4-2-1"][2]).toEqual(["CAM", "CAM"]);
+  expect(FORMATION_PLACES["4-3-3"][2]).toEqual(["W", "ST", "W"]);
 });
 
 test.each([

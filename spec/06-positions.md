@@ -38,6 +38,10 @@ Feature 6 of [SPEC.md](../SPEC.md). Only Craig's answers: the first `/grill` and
   position, detailed position): in a 4-2-3-1 the two deepest midfielders are DM; in a 4-3-3 the
   three are CM. Craig checks the result on a list of last season's regulars before it is used.
   `S06.3`
+- The formation names the spot, whoever fills it, so a player's positions change with the formations
+  he starts in: a 4-3-3's front three are two wingers and a forward ("we call a 433 2 wingers and a
+  forward ... it can change", Craig, 29 Dec 2026, on #1419), and the two behind the striker in a
+  3-4-2-1 are AM ("Yes" to Claude's recommendation, the same day). `S06.17`
 - The rules follow Craig's depth chart work (starts only, 3 to get a position, a run elsewhere
   flags a change, his overrides win), not its engine.
 
