@@ -102,24 +102,35 @@ describe("Mail's flagged starters (S16.7)", () => {
   const saka: FlaggedStarter = { playerCode: 1, name: "Saka", availability: "doubtful", kickoff: now + 1 };
   const flaggedFrom = () => renderHook(({ minute }) => liveHome.useFlaggedStarters(A_LEAGUE_ID, minute), { initialProps: { minute: now } });
 
-  test("asks home/leagueHome:flaggedStarters alone, with the clock's gameweek, and drops each at his kickoff with nothing new asked", () => {
-    convex.clockOf.mockReturnValue(timesAt(1));
+  /** The clock's times with gameweek 1 locked and gameweek 2 locking at `deadline`. */
+  const twoGameweeks = (deadline: number) => ({ ...timesAt(1), gameweeks: [{ gameweek: 1, deadline: 0 }, { gameweek: 2, deadline }] });
+
+  test("asks home/leagueHome:flaggedStarters alone, with the next gameweek still to lock, and drops each at his kickoff with nothing new asked", () => {
+    convex.clockOf.mockReturnValue(twoGameweeks(now + 10));
     convex.flaggedStarters.mockReturnValue([saka]);
     convex.ofLeague.mockClear();
     const { result, rerender } = flaggedFrom();
     expect(result.current).toEqual([saka]);
     rerender({ minute: now + 1 });
     expect(result.current).toEqual([]);
-    expect(convex.flaggedStarters).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, gameweek: 1 });
+    expect(convex.flaggedStarters).toHaveBeenLastCalledWith({ leagueId: A_LEAGUE_ID, gameweek: 2 });
     expect(convex.ofLeague).not.toHaveBeenCalled();
   });
 
+  test("S16.8: lists no one once every gameweek has locked, as a locked lineup waits on no one (#4347)", () => {
+    convex.clockOf.mockReturnValue(twoGameweeks(now - 1));
+    convex.flaggedStarters.mockReturnValue([saka]);
+    const { result } = flaggedFrom();
+    expect(convex.flaggedStarters).toHaveBeenLastCalledWith("skip");
+    expect(result.current).toEqual([]);
+  });
+
   test("keeps the last list while a new gameweek's loads, and lists no one with no gameweek", () => {
-    convex.clockOf.mockReturnValue(timesAt(1));
+    convex.clockOf.mockReturnValue(twoGameweeks(now + 10));
     convex.flaggedStarters.mockReturnValue([saka]);
     const { result, rerender } = flaggedFrom();
 
-    convex.clockOf.mockReturnValue(timesAt(2));
+    convex.clockOf.mockReturnValue({ ...timesAt(1), gameweeks: [{ gameweek: 1, deadline: 0 }, { gameweek: 3, deadline: now + 10 }] });
     convex.flaggedStarters.mockReturnValue(undefined);
     rerender({ minute: now });
     expect(result.current).toEqual([saka]);

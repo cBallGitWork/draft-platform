@@ -19,10 +19,10 @@ type Caller = Awaited<ReturnType<typeof actingAs>>;
 const homeClockOf = async (caller: Caller, leagueId: Id<"leagues">, now: number) =>
   clockAt(await caller.query(api.home.homeClock.clockOf, { leagueId, hour: clockHourOf(now) }), now);
 
-/** The flagged starters Mail lists at `now`, as `caller` reads them. */
+/** The flagged starters Mail lists at `now`, as `caller` reads them: the next gameweek to lock's. */
 export async function flaggedStartersOf(caller: Caller, leagueId: Id<"leagues">, now: number) {
-  const { gameweek } = await homeClockOf(caller, leagueId, now);
-  return gameweek === null ? [] : flaggedStartersAt(await caller.query(api.home.leagueHome.flaggedStarters, { leagueId, gameweek }), now);
+  const { lineupGameweek } = await homeClockOf(caller, leagueId, now);
+  return lineupGameweek === null ? [] : flaggedStartersAt(await caller.query(api.home.leagueHome.flaggedStarters, { leagueId, gameweek: lineupGameweek }), now);
 }
 
 /** League home at `now`, as `caller` reads it. */

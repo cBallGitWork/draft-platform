@@ -29,7 +29,7 @@ describe("the title plate and the deadline strip", () => {
       ...inNine,
       deadline,
       table: [homeRow(1, "Kroos Control", { points: 19 }), homeRow(2, "Saka Potatoes", { points: 18, mine: true })],
-      yours: { ...quietYours, lineup: { set: true, flagged: [flagged("Saka", "doubtful"), flagged("Watkins", "out")] }, waiverRuns: [...MONDAY_EIGHT], claims: 2 },
+      yours: { ...quietYours, lineup: { set: true, flagged: [flagged("Saka", "doubtful"), flagged("Watkins", "out")], lastKickoff: null }, waiverRuns: [...MONDAY_EIGHT], claims: 2 },
     });
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(`${league.name}GW9`);
     const [locks, lineup, claims, table] = stripBoxes(locksLabel(9));
@@ -46,10 +46,10 @@ describe("the title plate and the deadline strip", () => {
   });
 
   it.each([
-    ["his name and out", { set: true, flagged: [flagged("Watkins", "out")] }, "Watkins out"],
-    ["his name and doubtful", { set: true, flagged: [flagged("Tonali", "doubtful")] }, "Tonali doubtful"],
-    ["Set with nobody flagged", { set: true, flagged: [] }, lineupSetWords],
-    ["Not set with no lineup saved", { set: false, flagged: [] }, lineupNotSetWords],
+    ["his name and out", { set: true, flagged: [flagged("Watkins", "out")], lastKickoff: null }, "Watkins out"],
+    ["his name and doubtful", { set: true, flagged: [flagged("Tonali", "doubtful")], lastKickoff: null }, "Tonali doubtful"],
+    ["Set with nobody flagged", { set: true, flagged: [], lastKickoff: null }, lineupSetWords],
+    ["Not set with no lineup saved", { set: false, flagged: [], lastKickoff: null }, lineupNotSetWords],
   ])("Your line-up says %s", async (_, lineup, words) => {
     withHome({ ...inNine, yours: { ...quietYours, lineup } });
     expect((await boxes())[1]).toBe(`${stripBoxes(locksLabel(9))[1]}${words}`);

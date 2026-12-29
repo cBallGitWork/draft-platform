@@ -1,5 +1,6 @@
 import { v, type Infer } from "convex/values";
-import { gameweekDeadline, thisGameweekAt } from "../gameweeks/nextGameweek";
+import { isLocked } from "../gameweeks/deadline";
+import { gameweekDeadline, nextByDeadlines, thisGameweekAt } from "../gameweeks/nextGameweek";
 import { commentaryAt } from "../matchup/commentaryAt";
 import type { HeldHomeCommentary } from "../matchup/matchupShape";
 import { LIVE_WINDOW_MS } from "../football/feed/dueMatches";
@@ -7,7 +8,7 @@ import { groupedBy } from "../shared/groupedBy";
 import { DAY_MS, HOUR_MS } from "../shared/time";
 import type { HeldLeagueHome, LeagueHome } from "./leagueHome";
 import { matchdayAt } from "./matchday";
-import type { FlaggedStarter } from "./yourGameweek";
+import type { FlaggedStarter, HeldYourGameweek, YourGameweek } from "./yourGameweek";
 
 // League home as the screen shows it at its minute (#1550). A query taking the minute runs again,
 // uncached, every minute for every open screen, so league home is read in three, none taking it
@@ -32,6 +33,10 @@ export type HomeClock = {
   /** This gameweek (nextGameweek.ts's `thisGameweekOf`) among the league's head-to-heads, or in
    *  total points among the gameweeks it scores; null with none, as with fewer than two teams. */
   gameweek: number | null;
+  /** The next gameweek still to lock among the same, whose lineup Needs you and Continue read the
+   *  flagged starters of: past its deadline a lineup waits on no one (S16.7, S16.8). Null once all
+   *  have locked (#4347). */
+  lineupGameweek: number | null;
   /** The matchday open, by its gameweek and its matches' codes, smallest first; null while the
    *  home is quiet. */
   matchday: { gameweek: number; fixtureCodes: number[] } | null;
@@ -49,6 +54,7 @@ export const clockHourOf = (now: number): number => now - (now % HOUR_MS);
 export function clockAt({ gameweeks, margins, matches }: HeldClock, now: number): HomeClock {
   return {
     gameweek: thisGameweekAt(gameweeks, now),
+    lineupGameweek: nextByDeadlines(gameweeks, ({ deadline }) => deadline, now)?.gameweek ?? null,
     matchday: matchdayOpen(matches, margins, now),
   };
 }
@@ -75,10 +81,20 @@ export function leagueHomeAt(held: HeldLeagueHome, matchday: HeldMatchday, now: 
   const { recap, yours, ...home } = held;
   return {
     ...home,
-    yours: yours?.lineup ? { ...yours, lineup: { ...yours.lineup, flagged: flaggedStartersAt(yours.lineup.flagged, now) } } : yours,
+    yours: yours === null ? null : yoursAt(yours, held.deadline, now),
     matchday: matchday === null ? null : { gameweek: matchday.gameweek, commentary: commentaryAt(matchday.commentary, now) },
     recap: recap === null ? null : recapAt(recap, now),
   };
+}
+
+/** His panels at `now`, the strip's Your lineup this gameweek's (S12.16) until its `deadline` has
+ *  passed and none of its starters is left to kick off, then the next gameweek's, whose deadline the
+ *  first box counts down to (S12.22, #4347). */
+function yoursAt({ nextLineup, ...yours }: HeldYourGameweek, deadline: number | null, now: number): YourGameweek {
+  const { lineup } = yours;
+  const played = lineup !== null && isLocked(deadline, now) && (lineup.lastKickoff === null || lineup.lastKickoff <= now);
+  const shown = played && nextLineup !== null ? nextLineup : lineup;
+  return { ...yours, lineup: shown === null ? null : { ...shown, flagged: flaggedStartersAt(shown.flagged, now) } };
 }
 
 /** The flagged starters still in doubt at `now`: those whose club has yet to kick off this gameweek,
