@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from "react";
 import type { LeagueSummary } from "../../convex/leagues/myLeagues";
 import { unheldNoticeWords } from "../shared/words";
 import { useMinute } from "../shared/useMinute";
+import { useRevealOnPhone } from "../shared/useRevealOnPhone";
 import { Choice } from "../ui/Choice";
 import { NoTeam } from "../ui/NoTeam";
 import { Loading, Notice, PanelNote, Problem } from "../ui/Panel";
@@ -50,6 +51,12 @@ function SquadBody({ league, seam, dropAction }: { league: LeagueSummary; seam: 
   const numbering = useNumbering();
   const [selected, setSelected] = useState<number | null>(null);
   const lastGameweek = seam.useLastGameweek(league.leagueId, selected);
+  // On a phone his panel sits under the table, so a tap scrolls to it.
+  const [column, reveal] = useRevealOnPhone<HTMLDivElement>();
+  const select = (code: number) => {
+    setSelected(code);
+    reveal();
+  };
   if (squad === undefined) {
     return (
       <div className="bg-panel">
@@ -70,10 +77,10 @@ function SquadBody({ league, seam, dropAction }: { league: LeagueSummary; seam: 
   return (
     <div className="mt-2 flex flex-wrap items-start gap-2">
       <div className="flex min-w-0 grow-3 basis-squad-table flex-col gap-2">
-        <SquadPanel squad={squad} tactics={tactics} selected={picked?.code ?? null} onSelect={setSelected} />
+        <SquadPanel squad={squad} tactics={tactics} selected={picked?.code ?? null} onSelect={select} />
         {picked !== null && mailWidget}
       </div>
-      <div className="flex min-w-0 grow basis-widgets flex-col gap-2 lg:grow-0">
+      <div ref={column} className="flex min-w-0 grow basis-widgets flex-col gap-2 lg:grow-0">
         {/* A number refused as his panel closed (#4169); his own panel says it while open. */}
         <Problem problem={numbering.problemBesides(picked?.code ?? null)} />
         {picked !== null && <SquadPlayerPanel key={picked.code} leagueId={league.leagueId} player={picked} scoresRoles={squad.mode.scoresRoles} tactics={tactics} numbers={numbers} numbering={numbering} lastGameweek={lastGameweek} dropAction={dropAction} onClose={() => setSelected(null)} />}
