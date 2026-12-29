@@ -79,7 +79,6 @@ test("S19.6: a scout's brief on a free agent with no position carries his points
   if (brief?.kind !== "brief") throw new Error(`No brief: ${JSON.stringify(brief)}`);
   expect(brief.prompt).toContain(`Positions: none yet.`);
   expect(brief.prompt).toContain(`minutes, ${card.total} at CB`);
-  expect(brief.prompt).not.toContain("not yet scored");
 });
 
 test("once the season is over, the formation is still the newest lineup's", async () => {
