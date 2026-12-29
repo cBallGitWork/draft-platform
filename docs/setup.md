@@ -357,6 +357,7 @@ scoring ones refuse while one is):
 | Run | What it does | Staging |
 |---|---|---|
 | `migrations/deadlineDefaultBackfill:moveDeadlinesToDefault` | deadlines on FPL's 90 minutes move to our 15 | none to move |
+| `migrations/defaultsUpToDate:bringDefaultsUpToDate` | the defaults a new league copies move off Tuesday 23:00 waivers and get every formation | not run |
 | `migrations/everyTieBreak:addEveryTieBreak` | every league, and the defaults, get all three tie-breaks | run 24 Dec 2026 |
 | `migrations/teamColoursBackfill:giveTeamsColours` | a team with no colours gets a pair | run 24 Dec 2026 |
 | `migrations/letterNameMarks:markOldLetterNames` | names in old letters follow a changed name | none to mark |
