@@ -16,7 +16,7 @@ import {
   Problem,
 } from "../ui/Panel";
 import { NoteBox, PartnerPicker } from "./OfferControls";
-import { Fact, OfferSide } from "../ui/OfferParts";
+import { OfferSide } from "../ui/OfferParts";
 import {
   askedOf,
   counterOf,
@@ -33,6 +33,7 @@ import { shutTo } from "../../convex/trades/tradeShutWords";
 import { PicksTable } from "./PicksTable";
 import type { ScreenTeam, TradeChanges, TradesSeam, TradesView } from "./seam";
 import { SquadTable } from "./SquadTable";
+import { SquadsAfter } from "./SquadsAfter";
 import {
   clearWords,
   pickEachWords,
@@ -40,7 +41,6 @@ import {
   sendCounterWords,
   sendOfferWords,
   shutWords,
-  squadAfterWords,
   squadCountWords,
   theirSquadWords,
   tickToOfferWords,
@@ -147,8 +147,7 @@ function NewOffer({
   const ticks = useOfferTicks(kept ?? start ?? { gives: [], gets: [] }, { mine, theirs: partner });
   const [note, setNote] = useState(kept?.note ?? "");
   const change = useChange();
-  const { gives, gets, givePick, getPick, ready: ticked } = ticks;
-  useEffect(() => keep({ partnerId, gives, gets, givePick, getPick, note, counter }));
+  const { gives, gets, givePick, getPick, ready: ticked } = ticks;  useEffect(() => keep({ partnerId, gives, gets, givePick, getPick, note, counter }));
 
   const choosePartner = (teamId: Id<"teams">) => {
     setPartnerId(teamId);
@@ -254,22 +253,16 @@ function NewOffer({
             pick={pickNamed(mine, ticks.givePick)}
           />
           <NoteBox note={note} setNote={setNote} />
-          <dl className="grid grid-cols-facts">
-            <Fact label={yourSquadWords}>
-              {squadAfterWords(
-                mine.players.length - gives.length + gets.length,
-                view.squadMaximum,
-              )}
-            </Fact>
-            {partner !== null && (
-              <Fact label={theirSquadWords}>
-                {squadAfterWords(
-                  partner.players.length - gets.length + gives.length,
-                  view.squadMaximum,
-                )}
-              </Fact>
-            )}
-          </dl>
+          <SquadsAfter
+            leagueId={leagueId}
+            seam={seam}
+            mine={mine}
+            partner={partner}
+            squadMaximum={view.squadMaximum}
+            gives={gives}
+            gets={gets}
+            picksTicked={givePick !== null || getPick !== null}
+          />
           <div className={PANEL_BODY}>
             <Problem problem={change.problem} />
             {tickLine !== null && <p className="text-muted">{tickLine}</p>}

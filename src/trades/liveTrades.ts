@@ -26,6 +26,8 @@ export const liveTrades: TradesSeam = {
     return useLastLoaded(shown, leagueId);
   },
   useSquadFigures: (leagueId, teamId) => useQuery(api.trades.squadFigures.ofTeam, teamId === null ? "skip" : { leagueId, teamId }),
+  useTickWarnings: (leagueId, toTeamId, { gives, gets }) =>
+    useQuery(api.trades.tradeSquads.ofTicks, toTeamId === null ? "skip" : { leagueId, toTeamId, gives: [...gives], gets: [...gets] }),
   useReviews: (leagueId) =>
     useQuery(api.trades.reviewScreen.toReview, { leagueId }),
   useTradeChanges: function useTradeChanges() {

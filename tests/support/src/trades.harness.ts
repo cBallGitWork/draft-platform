@@ -12,6 +12,7 @@ import type {
   FinishedTrade,
   ScreenOffer,
   ScreenTeam,
+  TeamWarnings,
   TradedPlayer,
   TradeChanges,
   TradesSeam,
@@ -170,6 +171,8 @@ export type TradesData = {
   reviews?: TradeToReview[];
   /** What the men on both squads have scored; undefined while it loads. */
   figures?: PlayerFigures[];
+  /** The squad limits each side would break with these ticks; none unless a test says. */
+  tickWarnings?: (toTeamId: Id<"teams">, ticks: { gives: readonly number[]; gets: readonly number[] }) => TeamWarnings;
   loading?: boolean;
   refusal?: string | null;
 };
@@ -178,6 +181,7 @@ export function fakeTrades({
   view = quietTrades,
   reviews = [],
   figures,
+  tickWarnings = () => [],
   loading = false,
   refusal = null,
 }: TradesData = {}) {
@@ -209,6 +213,9 @@ export function fakeTrades({
       act(() => listeners.forEach((listener) => listener()));
     },
     useSquadFigures: vi.fn<TradesSeam["useSquadFigures"]>(() => (loading ? undefined : figures)),
+    useTickWarnings: vi.fn<TradesSeam["useTickWarnings"]>((_, toTeamId, ticks) =>
+      loading || toTeamId === null ? undefined : tickWarnings(toTeamId, ticks),
+    ),
     useReviews: vi.fn<TradesSeam["useReviews"]>(() =>
       loading ? undefined : reviews,
     ),
