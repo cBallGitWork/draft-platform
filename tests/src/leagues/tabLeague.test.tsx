@@ -53,19 +53,6 @@ test("S16.1 #4456: a tab still loading takes the saved league once the answer la
   expect(tab.result.current.account?.currentLeagueId).toBe(leagueB);
 });
 
-test("S13.20 #4578: opened from an invite's link, the tab takes nothing while the link is checked, then the league the invite saved", () => {
-  const leagues = seam();
-  const tab = renderHook(({ account, waiting }) => useTabLeague(account, leagues, waiting), {
-    initialProps: { account: savedOn(leagueA, [leagueA]), waiting: true },
-  });
-
-  tab.rerender({ account: savedOn(leagueB), waiting: false });
-
-  expect(tab.result.current.account?.currentLeagueId).toBe(leagueB);
-  tab.rerender({ account: savedOn(leagueA), waiting: false });
-  expect(tab.result.current.account?.currentLeagueId).toBe(leagueB);
-});
-
 test("S13.10 #4456: switching in this tab moves this tab, once the switch is made", async () => {
   const leagues = seam();
   const tab = tabOpenedOn(savedOn(leagueA), leagues);

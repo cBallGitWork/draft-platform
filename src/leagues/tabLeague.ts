@@ -14,19 +14,16 @@ type Held = { email: string; leagueId: Id<"leagues"> };
 
 /** `account` with this tab's league as its current one, and `leagues` whose switch moves this tab.
  *  The tab takes the saved league as it opens, and again only when its own is no longer one the
- *  person can be in (they left it, were taken out, it is being deleted). While `waiting` (a sign-in
- *  link still being checked) it takes nothing, as taking up an invite saves its league only then
- *  (S13.20, #4578). */
+ *  person can be in (they left it, were taken out, it is being deleted). */
 export function useTabLeague<A extends Account>(
   account: A | null | undefined,
   leagues: LeaguesSeam,
-  waiting = false,
 ): { account: A | null | undefined; leagues: LeaguesSeam } {
   const [held, setHeld] = useState<Held | null>(null);
   const kept = account && held?.email === account.email && account.switchableLeagueIds.includes(held.leagueId) ? held.leagueId : null;
   const saved = account?.currentLeagueId ?? null;
   // Taken up during the render, React's pattern for state that follows a prop.
-  if (!waiting && account && kept === null && saved !== null && account.switchableLeagueIds.includes(saved)) setHeld({ email: account.email, leagueId: saved });
+  if (account && kept === null && saved !== null && account.switchableLeagueIds.includes(saved)) setHeld({ email: account.email, leagueId: saved });
 
   const email = account?.email;
   const switchLeague = leagues.switchLeague;

@@ -23,7 +23,7 @@ const convex = vi.hoisted(() => ({
     | { email: string; isAdmin: boolean; inLeague: boolean; leagues: []; switchableLeagueIds: []; currentLeagueId: null }
     | null
     | undefined,
-  signIn: vi.fn(),
+  redeem: vi.fn(),
   signOut: vi.fn(async () => {}),
   ask: vi.fn(),
   recordZone: vi.fn(async () => null),
@@ -62,14 +62,32 @@ vi.mock("convex/react", async () => {
         "signIn/signInLinks:ask": convex.ask,
       },
     }),
-    ConvexReactClient: class {},
+    ConvexReactClient: class {
+      url: string;
+      constructor(url: string) {
+        this.url = url;
+      }
+    },
     useConvexAuth: () => convex.auth,
   };
 });
 vi.mock("@convex-dev/auth/react", () => ({
   ConvexAuthProvider: ({ children }: { children: React.ReactNode }) => children,
-  useAuthActions: () => ({ signIn: convex.signIn, signOut: convex.signOut }),
+  useAuthActions: () => ({ signOut: convex.signOut }),
 }));
+// A link's code is redeemed over HTTP, signed in as nobody, before the session is read (#4628).
+vi.mock("convex/browser", async (original) => ({
+  ...(await original<typeof import("convex/browser")>()),
+  ConvexHttpClient: class {
+    action(_redeem: unknown, args: unknown) {
+      return convex.redeem(args);
+    }
+  },
+}));
+
+/** What redeeming a link answers when it signs in, and when its code is used or expired. */
+const signsIn = { tokens: { token: "new-token", refreshToken: "new-refresh" } };
+const noSession = { tokens: null };
 
 /** A signed-in manager's account before joining any league. */
 const inNoLeague: NonNullable<typeof convex.account> = {
@@ -107,32 +125,31 @@ test("a link's code is taken out of the address, leaving the rest of it", () => 
 });
 
 test("opened from a link, the app redeems its code once, though React runs a first effect twice", async () => {
-  convex.signIn.mockResolvedValue({ signingIn: true });
+  convex.redeem.mockResolvedValue(signsIn);
 
   await act(async () => openAt("/?code=link-code"));
 
-  expect(convex.signIn).toHaveBeenCalledOnce();
-  expect(convex.signIn).toHaveBeenCalledWith(undefined, { code: "link-code" });
+  expect(convex.redeem).toHaveBeenCalledOnce();
+  expect(convex.redeem).toHaveBeenCalledWith({ params: { code: "link-code" } });
 });
 
-test("S13.20 #4578: a link that signs in is still being checked until a mutation asked after it answers, so the queries show the invite's join", async () => {
+test("S13.20 #4578 #4628: a link is checked before the session is read, so the queries are first asked after the invite's join", async () => {
   convex.auth = { isLoading: false, isAuthenticated: true };
   convex.account = inNoLeague;
-  convex.signIn.mockResolvedValue({ signingIn: true });
-  let caughtUp = () => {};
-  convex.serverNow.mockImplementation(() =>
-    convex.signIn.mock.calls.length === 0 ? Promise.resolve(Date.now()) : new Promise((resolve) => (caughtUp = () => resolve(Date.now()))),
-  );
+  let redeemed = (_: unknown) => {};
+  convex.redeem.mockImplementation(() => new Promise((resolve) => (redeemed = resolve)));
 
   await act(async () => openAt("/?code=link-code"));
 
   expect(screen.getByRole("status").textContent).toBe(waitingWords.checkingLink);
-  await act(async () => caughtUp());
+  expect(convex.recordZone).not.toHaveBeenCalled();
+  await act(async () => redeemed(signsIn));
   expect(screen.queryByText(waitingWords.checkingLink)).toBeNull();
+  expect(convex.recordZone).toHaveBeenCalled();
 });
 
 test("opened from a used or expired link, the app shows the sign-in page saying it has expired", async () => {
-  convex.signIn.mockResolvedValue({ signingIn: false });
+  convex.redeem.mockResolvedValue(noSession);
 
   openAt("/?code=used-code");
 
@@ -141,7 +158,7 @@ test("opened from a used or expired link, the app shows the sign-in page saying 
 });
 
 test("an expired link that led to a league's invite link keeps the way back to it (#73)", async () => {
-  convex.signIn.mockResolvedValue({ signingIn: false });
+  convex.redeem.mockResolvedValue(noSession);
 
   openAt("/join/the-token?code=used-code");
 
@@ -152,7 +169,7 @@ test("an expired link that led to a league's invite link keeps the way back to i
 });
 
 test("a link that can't be checked says so, and the error is logged", async () => {
-  convex.signIn.mockRejectedValue(new Error("network down"));
+  convex.redeem.mockRejectedValue(new Error("network down"));
   const logged = silenceConsoleError();
 
   openAt("/?code=some-code");
@@ -162,7 +179,7 @@ test("a link that can't be checked says so, and the error is logged", async () =
 });
 
 test("LG-023 S02.2: a link opened while the server can't be reached says so, and opened again once it can, it still signs in", async () => {
-  convex.signIn.mockRejectedValueOnce(new Error("network down")).mockResolvedValueOnce({ signingIn: true });
+  convex.redeem.mockRejectedValueOnce(new Error("network down")).mockResolvedValueOnce(signsIn);
   silenceConsoleError();
   openAt("/?code=fresh-code");
   expect((await screen.findByRole("alert")).textContent).toBe(linkProblemWords.unchecked);
@@ -170,7 +187,7 @@ test("LG-023 S02.2: a link opened while the server can't be reached says so, and
 
   await act(async () => openAt("/?code=fresh-code"));
 
-  expect(convex.signIn).toHaveBeenNthCalledWith(2, undefined, { code: "fresh-code" });
+  expect(convex.redeem).toHaveBeenNthCalledWith(2, { params: { code: "fresh-code" } });
   expect(screen.queryByText(linkProblemWords.unchecked)).toBeNull();
 });
 

@@ -5,15 +5,14 @@
 import { expect, test } from "@playwright/test";
 import { signOutWords } from "../../src/frame/words";
 import { linkProblemWords, replyWords, signInWords } from "../../src/signIn/words";
-import { SYNC_SOCKET } from "../support/e2eRelease";
 import { askForLink, caughtLink, freshPage, newSeed, showsSignedIn, signInByCaughtEmail, WAIT_MS } from "../support/e2eSignIn";
 
-/** Whether a message the app sends on its socket redeems a link's code (`auth:signIn`; a refresh
- *  goes over HTTP instead). */
-function redeemsCode(message: unknown): boolean {
-  if (typeof message !== "string") return false;
-  const { type, udfPath, args } = JSON.parse(message);
-  return type === "Action" && udfPath === "auth:signIn" && args?.[0]?.params?.code !== undefined;
+/** Whether a request the app sends to the server's actions redeems a link's code (`auth:signIn`
+ *  with a code; a session's renewal names a refresh token instead). */
+function redeemsCode(body: string | null): boolean {
+  if (body === null) return false;
+  const { path, args } = JSON.parse(body);
+  return path === "auth:signIn" && args?.[0]?.params?.code !== undefined;
 }
 
 test("LG-016 S02.2: a link asked for on the laptop and opened on the phone signs the phone in, and the laptop stays signed out", async ({ page, browser, request, baseURL }) => {
@@ -55,13 +54,13 @@ test("LG-023 S02.2: a link opened while the server can't be reached says it coul
   const since = await askForLink(page, ann);
   const link = await caughtLink(request, ann, since, baseURL!);
 
-  // Convex Auth's client redeems the code over the app's socket. The server goes as it is sent: the socket closes before it arrives, which fails the
-  // redeem as a server that can't be reached does, and never reaches the server to spend the link.
+  // The tab redeems the code over HTTP before its session starts (#4628). The request is dropped
+  // before it leaves, which fails the redeem as a server that can't be reached does, and never
+  // reaches the server to spend the link.
   let serverDown = true;
-  await page.routeWebSocket(SYNC_SOCKET, (socket) => {
-    const server = socket.connectToServer();
-    socket.onMessage((message) => (serverDown && redeemsCode(message) ? socket.close() : server.send(message)));
-  });
+  await page.route("**/api/action", (route) =>
+    serverDown && redeemsCode(route.request().postData()) ? route.abort("internetdisconnected") : route.continue(),
+  );
   await page.goto(link);
   await expect(page.getByText(linkProblemWords.unchecked)).toBeVisible({ timeout: WAIT_MS });
   await expect(page.getByRole("button", { name: signOutWords })).toHaveCount(0);
