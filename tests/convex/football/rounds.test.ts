@@ -12,7 +12,7 @@ import { leagueDeadlines } from "../../../convex/gameweeks/leagueDeadlines";
 import { heldGameweeksSeason, seasonGameweekCount } from "../../../convex/gameweeks/seasonGameweeks";
 import schema from "../../../convex/schema";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
-import { JULY, SECOND_MS, WEEK_MS } from "../../../convex/shared/time";
+import { HOUR_MS, JULY, SECOND_MS, WEEK_MS } from "../../../convex/shared/time";
 import { insertSeasonGameweeks, PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
 import { held } from "../../support/convex/seasonSync.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
@@ -129,6 +129,45 @@ test("S20.39: a Premier League round Sportmonks stops sending keeps each league'
 
   await sync(t, { premierLeague: toCome({ without: "12" }) });
   expect((await kept()).map(({ gameweek, deadline }) => ({ gameweek, deadline }))).toEqual([{ gameweek: 12, deadline: before }]);
+  expect(await deadlineOf(leagueId, 12)).toBe(before);
+});
+
+/** `toCome()` with round 12's matches `hours` earlier, as when its first match is moved for TV. */
+function round12Earlier(hours: number) {
+  const season = toCome();
+  for (const match of season.schedule.flatMap((stage) => stage.rounds ?? []).filter(({ name }) => name === "12").flatMap((round) => round.fixtures ?? [])) {
+    match.starting_at_timestamp! -= (hours * HOUR_MS) / SECOND_MS;
+  }
+  return season;
+}
+
+test("S05.20 S05.21: a round left out of one read and sent again lets go of its kept deadline, so its moved first kickoff decides it (#4426)", async () => {
+  const { t: withLeague, leagueId } = await freshLeague({});
+  t = withLeague;
+  await premierLeagueOn(t);
+  await sync(t, { premierLeague: toCome() });
+  const before = await deadlineOf(leagueId, 12);
+  await sync(t, { premierLeague: toCome({ without: "12" }) });
+  expect(await kept()).toHaveLength(1);
+
+  await sync(t, { premierLeague: round12Earlier(4) });
+
+  expect(await kept()).toEqual([]);
+  expect(await deadlineOf(leagueId, 12)).toBe(before! - 4 * HOUR_MS);
+});
+
+test("S05.25 S05.21: a round sent again after its kept deadline passed keeps that deadline", async () => {
+  const { t: withLeague, leagueId } = await freshLeague({});
+  t = withLeague;
+  await premierLeagueOn(t);
+  await sync(t, { premierLeague: toCome() });
+  const before = await deadlineOf(leagueId, 12);
+  await sync(t, { premierLeague: toCome({ without: "12" }) });
+  vi.setSystemTime(before! + HOUR_MS);
+
+  await sync(t, { premierLeague: round12Earlier(4) });
+
+  vi.setSystemTime(LIVE_NOW);
   expect(await deadlineOf(leagueId, 12)).toBe(before);
 });
 
