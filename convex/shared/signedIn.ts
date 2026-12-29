@@ -36,8 +36,9 @@ type Handover = { dropped: PlayerCode; arriving: readonly PlayerCode[]; keptIfSt
 type Eleven = Pick<Doc<"lineups">, "starters" | "bench">;
 
 /** What a signing is judged by: everyone the lineup names and every man signed, with their
- *  positions (in classic mode their lines, in `rules.mode`) and stars, and who is in the squad now,
- *  so a man the saved bench still names after he left never comes on. */
+ *  positions (in classic mode their lines, in `rules.mode`) and stars, and who is in the squad now
+ *  in the order they joined, so a man the saved bench still names after he left never comes on and
+ *  one it doesn't name yet can. */
 export interface SigningPlayers {
   positions: PlayerPositions;
   rules: RulesInMode;
@@ -79,7 +80,7 @@ function withHandoversIn(lineup: Eleven, handovers: readonly Handover[], players
     // One back since the lineup was saved may still be named in it: his old slot is his.
     const free = arriving.filter((code) => !starters.some(({ playerCode }) => playerCode === code));
     if (keptIfStarting && free.length === 0) continue;
-    const before: Lineup = { starters, bench: bench.filter((playerCode) => !free.includes(playerCode)) };
+    const before: Lineup = { starters, bench: withJoiners(starters, bench, inSquad).filter((playerCode) => !free.includes(playerCode)) };
     const canComeOn = (playerCode: PlayerCode) => inSquad.has(playerCode) && holdsPositionIn(rules.mode, positions, playerCode);
     const subs = before.bench.filter(canComeOn);
     const comers = free.filter(canComeOn);
@@ -93,7 +94,15 @@ function withHandoversIn(lineup: Eleven, handovers: readonly Handover[], players
     bench = after.bench.filter((playerCode) => playerCode !== dropped);
     anyIn = true;
   }
-  return anyIn ? { starters, bench } : null;
+  return anyIn ? { starters, bench: withJoiners(starters, bench, inSquad) } : null;
+}
+
+/** The bench with every man in the squad the lineup doesn't name added at its end, in the order he
+ *  joined (`inSquad`'s order), as Tactics shows him: one signed since the lineup was saved, or
+ *  earlier in the same run, can come on (spec/05 `S05.76`, `S05.79`). */
+function withJoiners(starters: Eleven["starters"], bench: readonly PlayerCode[], inSquad: ReadonlySet<PlayerCode>): PlayerCode[] {
+  const named = new Set([...starters.map(({ playerCode }) => playerCode), ...bench]);
+  return [...bench, ...[...inSquad].filter((playerCode) => !named.has(playerCode))];
 }
 
 /** After a team's signings, in the order they were made: its first lineup is picked again if it
@@ -129,13 +138,14 @@ async function lineupAfterArrivals(
   const row = await rowInForce(ctx, leagueId, teamId, fromGameweek);
   if (row === null || row.firstLineup === true) return;
   const rules = season.inGameweek(fromGameweek);
-  const codes = [...new Set([...namedCodes(row), ...arrivals.arriving])];
+  const squad = await squadCodes(ctx, teamId);
+  const codes = [...new Set([...namedCodes(row), ...arrivals.arriving, ...squad])];
   const { positions, mode } = await lineupPlayersIn(ctx, leagueId, rules, codes);
   const lineup = arrivals.inLineup(row, {
     positions,
     rules: { areaLimits: rules.areaLimits, mode },
     ratingsOf: await starsLookupIn(ctx, codes, gameModeOf(rules)),
-    inSquad: new Set(await squadCodes(ctx, teamId)),
+    inSquad: new Set(squad),
   });
   if (lineup === null) return;
   const kept = stillKept(row, lineup.starters);

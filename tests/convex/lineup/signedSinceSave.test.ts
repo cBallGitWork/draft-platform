@@ -1,0 +1,56 @@
+import { describe, expect, test } from "vitest";
+import { api } from "../../../convex/_generated/api";
+import { lineupInGameweek } from "../../../convex/lineup/lineups";
+import { insertPlayers, setLines } from "../../support/convex/footballRows.harness";
+import { changeEveryRules } from "../../support/convex/leagueRules.harness";
+import { actingAs, ANN } from "../../support/convex/leagues.harness";
+import { FOUR_FOUR_TWO, nameOf, sent, SQUAD_CLUB } from "../../support/convex/lineupSquad.harness";
+import { ANNS_FIRST_DROP, NEXT, SAKA, waiverLeague } from "../../support/convex/waivers.harness";
+
+// #4430: a man signed since Ann last saved her lineup isn't on its saved bench, though Tactics shows
+// him at its end (spec/05, "A player who joins the squad goes to the end of the bench"). He is a sub
+// all the same: drop a starter he can stand in for, or sign one for him who can't, and he comes in
+// at once (S05.79, S05.76), in a normal league and a classic one.
+
+/** A free agent who keeps goal. */
+const KEEPER = 996;
+const keeperSlot = FOUR_FOUR_TWO.starters.find(({ area }) => area === "goalkeeper")!;
+
+/** Ann's lineup saved, a free agent keeper held, and her keeper read in the next gameweek. */
+async function annSavesWithAKeeperFree(classic: boolean) {
+  const w = await waiverLeague(false, classic);
+  await w.t.run(async (ctx) => {
+    await insertPlayers(ctx, [{ code: KEEPER, name: nameOf(KEEPER), fullName: nameOf(KEEPER), clubCode: SQUAD_CLUB.code, positions: ["GK"] }]);
+    if (classic) await setLines(ctx);
+  });
+  await (await actingAs(w.t, ANN)).mutation(api.lineup.lineups.save, { leagueId: w.leagueId, lineup: sent(FOUR_FOUR_TWO) });
+  const inGoal = async () => {
+    const { starters, vacated } = await w.t.run((ctx) => lineupInGameweek(ctx, w.leagueId, w.annsTeam, NEXT));
+    return { inGoal: starters.find(({ area }) => area === "goalkeeper")?.playerCode, vacated };
+  };
+  return { w, inGoal };
+}
+
+describe.each([false, true])("classic %s", (classic) => {
+  test("S05.79 a keeper signed for a sub since the save goes in goal at once when the starting keeper is dropped", async () => {
+    const { w, inGoal } = await annSavesWithAKeeperFree(classic);
+    await w.runWaivers();
+    await w.pickUp(ANN, KEEPER, ANNS_FIRST_DROP);
+    await w.drop(ANN, keeperSlot.playerCode);
+
+    expect(await inGoal()).toEqual({ inGoal: KEEPER, vacated: [] });
+  });
+
+  test("S05.76 two bids won in one run: a keeper for a sub, then a midfielder for the keeper, and the new keeper is in goal", async () => {
+    const { w, inGoal } = await annSavesWithAKeeperFree(classic);
+    // Without area minimums, so the second bid can't fail on Ann's squad limits.
+    await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null } }));
+    await w.onWaivers([KEEPER, SAKA]);
+    await w.claim(ANN, KEEPER, ANNS_FIRST_DROP);
+    await w.claim(ANN, SAKA, keeperSlot.playerCode);
+    await w.runWaivers();
+
+    expect(await w.squadCodes(w.annsTeam)).toEqual(expect.arrayContaining([KEEPER, SAKA]));
+    expect(await inGoal()).toEqual({ inGoal: KEEPER, vacated: [] });
+  });
+});
