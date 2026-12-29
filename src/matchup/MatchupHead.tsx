@@ -8,7 +8,7 @@ import { onPitch } from "./SidePitch";
 import { matchupColours, sidePaintOf, type TeamColour } from "../../convex/shared/teamColours";
 import { Status, TEXT_INKS } from "../ui/Panel";
 import { ManagerName } from "../ui/ManagerName";
-import { NotFinal } from "./NotFinal";
+import { NotFinal } from "../ui/match/NotFinal";
 import {
   figureWords,
   finalWords,

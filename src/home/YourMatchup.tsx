@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { MY_TEAM_PATH } from "../frame/menu";
 import { matchupLink } from "../matchup/paths";
-import { NotFinal } from "../matchup/NotFinal";
+import { NotFinal } from "../ui/match/NotFinal";
 import { matchupLinkLabel } from "../matchup/words";
 import { Panel } from "../ui/Panel";
 import { Placeholder } from "../ui/Placeholder";

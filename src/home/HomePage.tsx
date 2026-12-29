@@ -4,7 +4,7 @@ import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, Panel, PanelNote } from "../ui/Panel";
 import { TABLE_PATH } from "../frame/menu";
 import { MatchupLink } from "../matchup/MatchupLink";
-import { NotFinal } from "../matchup/NotFinal";
+import { NotFinal } from "../ui/match/NotFinal";
 import { Vidiprinter } from "../matchup/Vidiprinter";
 import { TERM_ENTRIES } from "../guide/paths";
 import { FormChips } from "../ui/FormChips";

@@ -36,8 +36,7 @@ export const averageWords = "Every team counted once.";
 export const sideName = (side: { kind: "team"; teamName: string } | { kind: Exclude<MatchupSide["kind"], "team"> }) =>
   side.kind === "team" ? side.teamName : leagueAverageWords;
 
-/** Under the score: live and moving, or settled. */
-export { provisionalWords } from "../shared/match/words";
+/** Under the score once settled; while live, ui/match/NotFinal's tag. */
 export const finalWords = "Final";
 
 /** A fixture's link to its matchup, from the table's fixtures and league home's head-to-heads: what
