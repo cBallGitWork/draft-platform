@@ -60,11 +60,11 @@ export async function storedLeague(): Promise<ScoresLeague> {
 /** The league's stored final rows. */
 export const finalRows = ({ t }: ScoresLeague) => t.run((ctx) => ctx.db.query("finalScores").collect());
 /** Each stored row's team and points, in team order. */
-export const stored = async (league: ScoresLeague) => (await finalRows(league)).map(({ gameweek, teamId, points }) => ({ gameweek, teamId, points }));
+export const storedTotals = async (league: ScoresLeague) => (await finalRows(league)).map(({ gameweek, teamId, points }) => ({ gameweek, teamId, points }));
 /** Each stored row's match codes, sorted. */
 export const storedCodes = async (league: ScoresLeague) => (await finalRows(league)).map((row) => row.fixtureCodes.toSorted());
-/** Ann's points in gameweek 6 as the table reads them. */
-export const annsPoints = async (league: ScoresLeague) =>
+/** Ann's row in gameweek 6 as the table reads it. */
+export const annsTableRow = async (league: ScoresLeague) =>
   (await readTable(league))!.results.find((each) => each.gameweek === GAMEWEEK)!.teams.find((team) => team.teamId === league.annsTeam);
 
 /** Ann's stored row says WRITTEN_OVER. */

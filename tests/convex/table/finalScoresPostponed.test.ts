@@ -4,7 +4,7 @@ import { fakeClaude } from "../../support/convex/scouts.harness";
 import { HULL, HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { EVERTON_POINTS, GAMEWEEK, HULL_POINTS, scoresLeague } from "../../support/convex/gameweekScores.harness";
 import {
-  annsPoints,
+  annsTableRow,
   fullTimeRecords,
   holdMovedIn,
   lockMatch,
@@ -12,8 +12,8 @@ import {
   MOVED_IN,
   MOVED_IN_CLUBS,
   rearrangeMovedIn,
-  stored,
   storedCodes,
+  storedTotals,
   storeLeague,
   writeOverAnns,
   WRITTEN_OVER,
@@ -28,14 +28,14 @@ test("a postponed match with no new date never holds its gameweek open: final on
   await fullTimeRecords(league);
   await lockMatch(league);
 
-  expect(await annsPoints(league)).toMatchObject({ points: HULL_POINTS, provisional: false });
+  expect(await annsTableRow(league)).toMatchObject({ points: HULL_POINTS, provisional: false });
   expect(await storeLeague(league)).toEqual([GAMEWEEK]);
   expect(await storedCodes(league)).toEqual([[HULL_EVERTON], [HULL_EVERTON]]);
 
   // Given a date inside the gameweek, it counts: not final, so worked out live, until it locks.
   await writeOverAnns(league);
   await rearrangeMovedIn(league);
-  expect(await annsPoints(league)).toMatchObject({ points: HULL_POINTS });
+  expect(await annsTableRow(league)).toMatchObject({ points: HULL_POINTS });
   expect(await storeLeague(league)).toEqual([]);
   await lockMovedIn(league);
   expect(await storeLeague(league)).toEqual([GAMEWEEK]);
@@ -48,13 +48,13 @@ test("S05.54: Hull's later match, moved into the gameweek and postponed with no 
   await fullTimeRecords(league);
   await lockMatch(league);
 
-  expect(await annsPoints(league)).toMatchObject({ points: HULL_POINTS, provisional: false });
+  expect(await annsTableRow(league)).toMatchObject({ points: HULL_POINTS, provisional: false });
   expect(await storeLeague(league)).toEqual([GAMEWEEK]);
   expect(await storedCodes(league)).toEqual([[HULL_EVERTON], [HULL_EVERTON]]);
 
   // Given a date inside the gameweek, Ann's Hull men wait on it: worked out live until it locks.
   await rearrangeMovedIn(league);
-  expect(await annsPoints(league)).toMatchObject({ provisional: true });
+  expect(await annsTableRow(league)).toMatchObject({ provisional: true });
   expect(await storeLeague(league)).toEqual([]);
   await lockMovedIn(league);
   expect(await storeLeague(league)).toEqual([GAMEWEEK]);
@@ -69,13 +69,13 @@ test("S07.14: a reopened gameweek's saved total is replaced, and the table shows
   await storeLeague(league);
   // The saved total differs from what the matches now work out to.
   await writeOverAnns(league);
-  expect(await annsPoints(league)).toMatchObject({ points: WRITTEN_OVER, provisional: false });
+  expect(await annsTableRow(league)).toMatchObject({ points: WRITTEN_OVER, provisional: false });
 
   await rearrangeMovedIn(league);
   await lockMovedIn(league);
   expect(await storeLeague(league)).toEqual([GAMEWEEK]);
-  expect((await stored(league)).map(({ points }) => points)).toEqual([HULL_POINTS, EVERTON_POINTS]);
-  expect(await annsPoints(league)).toMatchObject({ points: HULL_POINTS, provisional: false });
+  expect((await storedTotals(league)).map(({ points }) => points)).toEqual([HULL_POINTS, EVERTON_POINTS]);
+  expect(await annsTableRow(league)).toMatchObject({ points: HULL_POINTS, provisional: false });
 });
 
 test("the last dated match's lock asks every league to store, a postponed one left out (#2040)", async () => {
@@ -86,5 +86,5 @@ test("the last dated match's lock asks every league to store, a postponed one le
   await lockMatch(league);
   await everyJobRuns(league.t);
 
-  expect((await stored(league)).map(({ points }) => points)).toEqual([HULL_POINTS, EVERTON_POINTS]);
+  expect((await storedTotals(league)).map(({ points }) => points)).toEqual([HULL_POINTS, EVERTON_POINTS]);
 });
