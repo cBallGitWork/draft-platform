@@ -81,6 +81,18 @@ describe("a new league", () => {
   ])("S03.13 starts on %s when the defaults hold them", async (_, minimums) => {
     expect(await startsOn(minimums)).toEqual(minimums);
   });
+
+  test("S22.10 a classic league is saved with no area minimums, and one made with them reads as having none; a normal league still starts on 2/4/3/2", async () => {
+    const classic = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Classic", true);
+    const savedRow = () => t.run(async (ctx) => (await ctx.db.query("leagueRules").withIndex("by_leagueId_and_fromGameweek", (q) => q.eq("leagueId", classic)).unique())!);
+    expect((await savedRow()).rules?.squad.minimumByArea).toBeNull();
+    expect((await latestRules(t, await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Normal")))?.rules.squad.minimumByArea).toEqual(NEW_LEAGUE);
+
+    // A classic league made before #4420 was saved with the normal minimums.
+    const row = await savedRow();
+    await t.run((ctx) => ctx.db.patch("leagueRules", row._id, { rules: { ...row.rules!, squad: { ...row.rules!.squad, minimumByArea: NEW_LEAGUE } } }));
+    expect((await latestRules(t, classic))?.rules.squad.minimumByArea).toBeNull();
+  });
 });
 
 test("two leagues hold different rules side by side, and neither holds a scoring set, so a match is priced by the site's (#354; their tables: twoLeagues.test.ts)", async () => {
