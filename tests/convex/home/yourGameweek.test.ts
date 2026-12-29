@@ -7,6 +7,7 @@ import {
   DEADLINE,
   earlierGameweeksFinal,
   GAMEWEEK,
+  holdHullAndEverton,
   homeAt,
   HULL_BENCH,
   HULL_KEEPER,
@@ -21,10 +22,10 @@ import {
 import { EVERTON_CLUB, HULL_CITY, HULL_EVERTON } from "../../support/convex/matchStats.harness";
 import { scoreRead } from "../../support/convex/gameweekScoresMatch.harness";
 import { changeEveryRules } from "../../support/convex/leagueRules.harness";
-import { ARSENAL, CHELSEA, completeRecord, insertClubs } from "../../support/convex/footballRows.harness";
+import { ARSENAL, CHELSEA, completeRecord, insertClubs, insertPlayers } from "../../support/convex/footballRows.harness";
 import { MADE_UP_CODES } from "../../support/convex/test.harness";
-import { ADMIN, actingAs, ANN, COMMISSIONER } from "../../support/convex/leagues.harness";
-import { flaggedStartersOf } from "../../support/convex/screenReads.harness";
+import { ADMIN, actingAs, ANN, BOB, COMMISSIONER } from "../../support/convex/leagues.harness";
+import { flaggedStartersOf, leagueHomeOf } from "../../support/convex/screenReads.harness";
 import { availabilityIs, leavesLeague, squadMoves } from "../../support/convex/lineupSquad.harness";
 
 // League home's panels on the reader's own team (#1976; Craig, 13 Nov 2026, on #1976): his squad's
@@ -248,6 +249,31 @@ test("names this gameweek's match with his players and his opponent's", async ()
   expect({ fixtureCode: match.fixtureCode, home: match.home, away: match.away }).toEqual({ fixtureCode: HULL_EVERTON, home: HULL_CITY, away: EVERTON_CLUB });
   expect(match.you).toContainEqual({ playerCode: HULL_SCORER, name: await nameOf(league, HULL_SCORER) });
   expect(match.them).toHaveLength(20);
+});
+
+test("S12.12: after the deadline, a man traded or released stays under his old team's side for both managers, and a man signed since isn't listed", async () => {
+  const league = await homeLeague();
+  const [[, released], signed] = [HULL_STARTERS, MADE_UP_CODES + 1];
+  await league.t.run((ctx) => insertPlayers(ctx, [{ code: signed, name: "Signed Since", fullName: "Signed Since", clubCode: HULL_CITY.code, positions: ["CM"] }]));
+  vi.setSystemTime(BEFORE_KICKOFF);
+  const moves = await squadMoves(league.t, league.leagueId, COMMISSIONER);
+  await moves.move(HULL_SCORER, league.bobsTeam);
+  await moves.release(released.playerCode);
+  await moves.assign(signed, league.bobsTeam);
+  await holdHullAndEverton(league);
+  const sidesAs = async (email: string) => {
+    const [match] = (await leagueHomeOf(await actingAs(league.t, email), league.leagueId, BEFORE_KICKOFF))!.yours!.premierLeague;
+    return { you: match.you.map(({ playerCode }) => playerCode), them: match.them.map(({ playerCode }) => playerCode) };
+  };
+
+  const anns = await sidesAs(ANN);
+  expect(anns.you).toEqual(expect.arrayContaining([HULL_SCORER, released.playerCode]));
+  expect(anns.them).not.toContain(HULL_SCORER);
+  expect([...anns.you, ...anns.them]).not.toContain(signed);
+  const bobs = await sidesAs(BOB);
+  expect(bobs.them).toEqual(expect.arrayContaining([HULL_SCORER, released.playerCode]));
+  expect(bobs.you).not.toContain(HULL_SCORER);
+  expect([...bobs.you, ...bobs.them]).not.toContain(signed);
 });
 
 test("S12.39: in total points, with no opponent, Your lineup still names his flagged starter and the panel lists his players' matches", async () => {
