@@ -114,7 +114,7 @@ async function tidyUp(ctx: MutationCtx, run: Run, queues: Queues, order: readonl
 
 /** Runs the league's waivers for its run time `at`, once: skipped in the lock or until the draft
  *  is over (#1326). Run waivers now makes one with `at` its moment (waiverRunNow.ts, `S08.31`).
- *  Returns how many claims it had in, none when skipped. */
+ *  Returns how many claims were due, none when skipped. */
 export async function runWaivers(ctx: MutationCtx, leagueId: Id<"leagues">, at: number): Promise<number> {
   const league = await ctx.db.get("leagues", leagueId);
   const held = await waiverOrderRow(ctx, leagueId);
