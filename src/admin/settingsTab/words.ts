@@ -98,6 +98,8 @@ export const bookingLimitColumns = {
   remove: { short: "", long: "Remove the limit" },
 } as const;
 export const noBookingLimitsWords = "No limits set";
+/** Why a competition's limits aren't saved: they were changed elsewhere after he started editing (#4356). */
+export const bookingLimitsOvertakenWords = "These limits were changed elsewhere, so yours weren't saved. Reload and make your change again.";
 /** In a limit's match box left empty: it holds at any time in the season. */
 export const anyMatchWords = "Any";
 export const addBookingLimitWords = "Add a limit";
