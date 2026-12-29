@@ -93,6 +93,7 @@ export function DraftPlayers({
   queue,
   selected,
   select,
+  picksMade,
 }: {
   leagueId: Id<"leagues">;
   usePlayersList: DraftSeam["usePlayersList"];
@@ -106,11 +107,18 @@ export function DraftPlayers({
   queue: readonly number[];
   selected: ListedPlayer | null;
   select: (player: RoomPlayer) => void;
+  /** How many picks the room has made; each one empties Find, leaving the tab, sort and stat (#4526). */
+  picksMade: number;
 }) {
   // As he left it for a player's card, when he comes Back (#4462).
   const { kept: left, keep } = useKeptView<KeptList>("draftPlayers");
   const [position, setPosition] = useState<LeaguePosition | null>(left?.position ?? null);
   const [find, setFind] = useState(left?.find ?? "");
+  const [picksSeen, setPicksSeen] = useState(picksMade);
+  if (picksSeen !== picksMade) {
+    setPicksSeen(picksMade);
+    setFind("");
+  }
   const { sort, sortBy, stat, show } = useListSort<RoomSortColumn>(OPENING_SORT, FIRST_DESCENDING, left);
   keep({ position, find, sort, stat });
   // While a changed stat loads, the last list stays up.

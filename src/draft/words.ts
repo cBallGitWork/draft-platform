@@ -225,6 +225,8 @@ export const stopPickingForWords = (team: string) => `Stop picking for ${team}`;
 export const pickForWords = (team: string) => `Pick for ${team}`;
 /** Why the team on the clock can't take the selected player: "Rice for Saka Potatoes: Club full". */
 export const pickForWhyNotWords = (player: string, team: string, why: string) => `${player} for ${team}: ${why}`;
+/** In the same place, with no player selected for Pick for to take. */
+export const pickForNobodyWords = "Pick a player from the list first";
 export const unmanagedWords = (team: string) => `${team} has no manager. It's on auto-pick unless you pick for it`;
 export const youPickForWords = (team: string) => `You pick for ${team}. If its clock runs out, auto-pick takes over`;
 /** With when it was made in a slow draft, null in a quick one: "…took Gordon NEW, 4.02, at 9.14am". */

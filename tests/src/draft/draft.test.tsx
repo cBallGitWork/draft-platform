@@ -167,6 +167,24 @@ describe("while it runs", () => {
     expect(fact(yourNextHead(false))).toBe("Round 1, pick 2 in 1 pick");
   });
 
+  it("S04.42 while paused, the board's pick on the clock says Paused, and its clock and the header's are muted, standing still", async () => {
+    openDraft({ draft: liveDraft({ picksMade: 0, paused: true }), board: emptyBoard });
+    const [first] = await boardRows();
+    const onClock = within(first).getAllByRole("cell")[0];
+    expect(onClock.textContent).toBe(`${stateWords.paused}1.01, 0:48`);
+    expect(within(onClock).getByText(stateWords.paused).className).toContain("text-muted");
+    const clock = screen.getByText(clockAPickHead(90), { selector: "dt" }).nextElementSibling!.firstElementChild!;
+    expect(clock.className).toContain("text-muted");
+    expect(clock.className).not.toContain("text-derived");
+  });
+
+  it("S04.42 while running, the board's pick on the clock says On the clock, its header clock bright", async () => {
+    openDraft({ draft: liveDraft({ picksMade: 0 }), board: emptyBoard });
+    const [first] = await boardRows();
+    expect(within(first).getAllByRole("cell")[0].textContent).toBe(`${onTheClockHead}1.01, 0:48`);
+    expect(screen.getByText(clockAPickHead(90), { selector: "dt" }).nextElementSibling!.firstElementChild!.className).toContain("text-derived");
+  });
+
   it("S04.22 says the draft resumed after a break while the pick is back on its full clock after the site was down, and not otherwise", async () => {
     openDraft({ draft: liveDraft({ picksMade: 0, afterBreak: true }), board: emptyBoard });
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toContain(afterBreakWords);
