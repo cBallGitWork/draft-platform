@@ -2,7 +2,8 @@
 // `S07.20`; #3965): a goal he gave to another man, or made an own goal by the other side, and the goal
 // he ticked as the winner. Pure; stats/handSetStats.ts and admin/matchStatEdits.ts read and write them.
 
-import { goalsOf, winningGoal, WORKED_OUT } from "./sportmonksPlayerStats";
+import { goalsOf, winningGoal } from "./sportmonksGoals";
+import { WORKED_OUT } from "./sportmonksPlayerStats";
 import type { SportmonksEvent } from "./sportmonksMatch";
 
 /** The stat the winning goal is kept under. */

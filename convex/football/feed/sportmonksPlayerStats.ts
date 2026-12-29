@@ -13,9 +13,10 @@ import type { ScoreRead } from "../matches/scoreReads";
 import { CLEAN_SHEET_MINUTES, HALF_TIME_STATS } from "../../scoring/statKeys";
 import { groupedBy } from "../../shared/groupedBy";
 import { seasonStartYear } from "../../shared/time";
-import { ASSISTS, CLEAN_SHEETS, FOR_BEING_ON, MINUTES_STAT, type PlayerMatchRecord } from "../../stats/matchRecords";
+import { ASSISTS, CLEAN_SHEETS, FOR_BEING_ON, GOALS_CONCEDED, MINUTES_STAT, type PlayerMatchRecord } from "../../stats/matchRecords";
 import { assistsToAdd, type RuledAssist } from "./sportmonksAssists";
-import { cardsOf, GOAL_TYPES, sentGoal, SENT_OFF_TYPES, toldByEvents, unnamedMen, type UnnamedMan } from "./sportmonksEventStats";
+import { cardsOf, SENT_OFF_TYPES, toldByEvents, unnamedMen, type UnnamedMan } from "./sportmonksEventStats";
+import { goalsRead, winningGoal, type Goal } from "./sportmonksGoals";
 import { SECOND_HALF, SM_EVENT_TYPE, SM_STATE } from "./sportmonksIds";
 import { fieldPlace } from "./sportmonksPositions";
 import { SPORTMONKS_STAT_IDS } from "./sportmonksStats";
@@ -85,68 +86,6 @@ export interface SportmonksMatchRead {
 
 type FormationPlace = NonNullable<PlayerMatchRecord["formationPlace"]>;
 
-/** One goal: its event, the side that scored it, its scorer, whether it was an own goal, and its minute. */
-interface Goal {
-  eventId: number;
-  side: "home" | "away";
-  playerId: number | null;
-  ownGoal: boolean;
-  minute: number | null;
-}
-
-/** A goal Sportmonks sent without the score it made, as it does for a minute while VAR checks one
- *  (Mason-Clark's for Coventry v Chelsea, 27 Dec 2026): the next reads bring it. */
-export class GoalWithoutScore extends Error {}
-
-/** The match's goals in the order the score went, each side's read off its `result` ("2-1", home
- *  first), so an own goal counts for the side it went to whichever team Sportmonks files it under.
- *  A goal with no result, a result that isn't one goal on from the last, or, at full time, goals
- *  that don't add up to the final score, throws rather than give anyone the wrong result. */
-export function goalsOf(match: Pick<SportmonksMatchRead, "score" | "events">): Goal[] {
-  const { fixtureCode } = match.score;
-  const scored = match.events.filter((event) => GOAL_TYPES.has(event.typeId));
-  const parsed = scored.map((event) => {
-    const found = /^(\d+)-(\d+)$/.exec(event.result ?? "");
-    if (found === null) {
-      const Failure = event.result === null ? GoalWithoutScore : Error;
-      throw new Failure(`${SPORTMONKS} sent goal ${event.id} in match ${fixtureCode} with result ${JSON.stringify(event.result)}`);
-    }
-    return { event, home: Number(found[1]), away: Number(found[2]) };
-  });
-  // By the score itself: two goals in one minute can come in either order.
-  parsed.sort((a, b) => a.home + a.away - (b.home + b.away));
-  const goals: Goal[] = [];
-  let [home, away] = [0, 0];
-  for (const { event, home: nextHome, away: nextAway } of parsed) {
-    const side = nextHome === home + 1 && nextAway === away ? "home" : nextAway === away + 1 && nextHome === home ? "away" : null;
-    if (side === null) {
-      throw new Error(`${SPORTMONKS} sent goal ${event.id} in match ${fixtureCode} as ${event.result} after ${home}-${away}`);
-    }
-    goals.push({ ...sentGoal(event), side, minute: event.minute });
-    [home, away] = [nextHome, nextAway];
-  }
-  const { state, homeGoals, awayGoals } = match.score;
-  if (state === "fullTime" && (home !== homeGoals || away !== awayGoals)) {
-    throw new Error(`The goals ${SPORTMONKS} sent for match ${fixtureCode} come to ${home}-${away}, its score to ${homeGoals}-${awayGoals}`);
-  }
-  return goals;
-}
-
-/** The winning goal: the one that put the winners in front for good, so in a 3-1 that went 1-0,
- *  2-0, 2-1, 3-1 it is the 1-0. Null for a draw, and for an own goal (spec/07 `S07.11`). */
-export function winningGoal(goals: readonly Goal[], winner: "home" | "away"): Goal | null {
-  let ahead: Goal | null = null;
-  let [home, away] = [0, 0];
-  for (const goal of goals) {
-    const wasAhead = winner === "home" ? home > away : away > home;
-    if (goal.side === "home") home += 1;
-    else away += 1;
-    const isAhead = winner === "home" ? home > away : away > home;
-    if (isAhead && !wasAhead) ahead = goal;
-  }
-  return ahead === null || ahead.ownGoal ? null : ahead;
-}
-
 /** The first season whose men's own stats carry their cards: 2021/22 to 2023/24 have them in the
  *  events alone (read across those seasons, 22 Dec 2026, #3446). */
 const CARDS_SENT_FROM = 2024;
@@ -191,12 +130,15 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
   const subs = match.events.filter((event) => event.typeId === SM_EVENT_TYPE.substitution);
   const cameOn = new Set(subs.map((event) => event.playerId));
   const wentOff = new Set(subs.map((event) => event.relatedPlayerId));
-  const goals = goalsOf(match);
+  const { goals, short } = goalsRead(match);
   const fullTime = score.state === "fullTime";
   const men = [...match.men, ...(fullTime ? unnamedMen(match.unnamed ?? [], [homeTeamId, awayTeamId], cameOn) : [])];
   const heldPlaceOf = new Map((match.unnamed ?? []).map((man) => [man.playerCode, man.formationPlace]));
   const winner = !fullTime || score.homeGoals === score.awayGoals ? null : score.homeGoals! > score.awayGoals! ? "home" : "away";
-  const winnersGoal = winner === null ? null : winningGoal(goals, winner);
+  // With a goal missing, which one put the winners in front for good can't be told (#4446).
+  const winnersGoal = winner === null || short !== null ? null : winningGoal(goals, winner);
+  const letInShort = (side: Goal["side"]) =>
+    short !== null && goals.filter((goal) => goal.side !== side).length < (side === "home" ? score.awayGoals! : score.homeGoals!);
   const conceded = (side: "home" | "away") =>
     goals.filter((goal) => goal.side !== side && goal.minute !== null && goal.minute <= HALF_TIME_MINUTE).length;
   const sideOf = new Map(
@@ -226,7 +168,8 @@ export function sportmonksPlayerStats(match: SportmonksMatchRead): PlayerMatchRe
       if (workedOut !== null) Object.assign(stats, workedOut);
       // With no stats sent before full time his minutes aren't known, so only a goal let in settles
       // it: a man whose last read is kept (S07.13) keeps the clean sheet it gave him.
-      const letIn = concededOn.get(man.playerId) !== 0;
+      // A goal his side let in missing from the events, his own goals conceded as sent tell it (#4446).
+      const letIn = concededOn.get(man.playerId) !== 0 || (letInShort(side) && (stats[GOALS_CONCEDED] ?? 0) > 0);
       if (man.stats.length > 0 || letIn || workedOut !== null) stats[WORKED_OUT.cleanSheet] = (stats[MINUTES_STAT] ?? 0) >= CLEAN_SHEET_MINUTES && !letIn ? 1 : 0;
       // With no stats sent his own count isn't known, so his last read's assists stand (S10.12).
       const ruled = ruledAssists.get(man.playerId);

@@ -97,7 +97,7 @@ async function readMatches(ctx: ActionCtx, token: string, competition: number, c
   const { data } = await getData<RawFixture[]>(liveFixturesUrl(codes), token);
   for (const fixtureCode of codes) {
     try {
-      const { score, records, teamStats: teamStatsRead } = await storeMatch(ctx, competition, fixtureCode, data, readAt);
+      const { score, records, goalsShort, teamStats: teamStatsRead } = await storeMatch(ctx, competition, fixtureCode, data, readAt);
       if (teamStatsRead !== null) teamStats.push(teamStatsRead);
       if (records === null || score.state !== "fullTime") {
         waiting.push(fixtureCode);
@@ -105,7 +105,11 @@ async function readMatches(ctx: ActionCtx, token: string, competition: number, c
       }
       const written = await onPlayerStats(async () => {
         const read = records();
-        return { players: read.length, ...(await ctx.runMutation(internal.stats.matchStats.upsertMatch, { fixtureCode, competition, readAt, records: read })) };
+        const short = goalsShort();
+        const upserted = await ctx.runMutation(internal.stats.matchStats.upsertMatch, { fixtureCode, competition, readAt, records: read, goalsShort: short !== null });
+        // Stored, to lock when the dubious goals close, and till then the run's failure, so the admin is emailed (#4446).
+        if (short !== null && upserted.state !== "locked") throw new Error(short);
+        return { players: read.length, ...upserted };
       });
       matches.push({ fixtureCode, ok: true, ...written });
     } catch (error: unknown) {

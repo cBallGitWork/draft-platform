@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "../_generated/server";
-import { asHeld, hasArrived, isMatchComplete, isWorkedOut, statChanges, withCutOffHeld, type PlayerMatchRecord, type StatChange } from "./matchRecords";
+import { asHeld, hasArrived, isMatchComplete, locksOnGoalsClose, statChanges, withCutOffHeld, type PlayerMatchRecord, type StatChange } from "./matchRecords";
 import { formationPlace, matchStatsState, matchStatsSyncFields, playerMatchRecord } from "../schema";
 import { latestRuns } from "../shared/syncRuns";
 import { afterRunLogged } from "../admin/feedStatuses";
@@ -37,7 +37,7 @@ export const matchWrites = v.object({
  *  is written but the changes, for the feeds page, and a whole record filling a held one's gap.
  *  A man who played whom the read has no stats for, or no longer names, keeps his last read, held,
  *  and the match stays provisional with its points delayed (`S07.13`, `S10.12`); one it no longer
- *  names who never played loses his record.
+ *  names who never played loses his record. A read whose goals fall short of its score (`goalsShort`) is never complete (#4446).
  *  A read older than the last one written writes nothing, as matchScores.ts's `wins` refuses an
  *  older score: a slow read never undoes a newer one, a live one included (#2042, spec/10 `S10.12`).
  *  A match first read long after it was played had its window then, not from this read, so one whose
@@ -53,9 +53,9 @@ export const matchWrites = v.object({
  *  nothing follows from it, no total of a man held moved, no league, star or live score asked for: the
  *  load's end puts the season right in one go. */
 export const upsertMatch = internalMutation({
-  args: { fixtureCode: v.number(), competition: v.number(), readAt: v.number(), records: v.array(playerMatchRecord), loading: v.optional(v.boolean()), inTestMode: v.optional(v.boolean()) },
+  args: { fixtureCode: v.number(), competition: v.number(), readAt: v.number(), records: v.array(playerMatchRecord), goalsShort: v.optional(v.boolean()), loading: v.optional(v.boolean()), inTestMode: v.optional(v.boolean()) },
   returns: matchWrites,
-  handler: async (ctx, { fixtureCode, competition, readAt, records: sent, loading = false, inTestMode = false }) => {
+  handler: async (ctx, { fixtureCode, competition, readAt, records: sent, goalsShort = false, loading = false, inTestMode = false }) => {
     const status = await statusOf(ctx, fixtureCode);
     const prints = await livePrintsOf(ctx, fixtureCode);
     const older = status === null ? prints?.readAt !== undefined && readAt < prints.readAt : readAt < status.lastReadAt;
@@ -91,10 +91,11 @@ export const upsertMatch = internalMutation({
     const missing = leftOut.filter((row) => row.played === true);
     const records = [...read.records, ...missing.map(asHeld)];
     const cutOff = read.cutOff || missing.length > 0;
-    const complete = !cutOff && isMatchComplete(records);
-    // Short only of men whose stats were worked out, it stays provisional and locks when the dubious
-    // goals close; Sportmonks' own figures coming first make it complete, to lock as S07.2 says (S07.16).
-    const workedOut = !complete && missing.length === 0 && isWorkedOut(records);
+    const complete = !cutOff && !goalsShort && isMatchComplete(records);
+    // Short only of men whose stats were worked out, of a goal or of its line-ups, it stays provisional
+    // and locks when the dubious goals close; Sportmonks' own figures coming first make it complete, to
+    // lock as S07.2 says (S07.16, #4446).
+    const workedOut = !complete && missing.length === 0 && locksOnGoalsClose(records, goalsShort);
     if (cutOff && !workedOut) await delayPoints(ctx, fixtureCode, readAt);
     else await undelayPoints(ctx, fixtureCode);
     const firstFound = status === null || loading ? ((await longOverBy(ctx, fixtureCode, readAt)) ?? readAt) : readAt;
