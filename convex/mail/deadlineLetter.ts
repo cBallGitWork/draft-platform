@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, type QueryCtx } from "../_generated/server";
+import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { availabilityOf } from "../shared/playerAvailability";
 import { draftIsLive } from "../draft/draftRow";
 import { nextDeadline } from "../gameweeks/deadline";
@@ -15,7 +15,7 @@ import { leagueOpens } from "../leagues/leagueOpens";
 import { STARTER_COUNT } from "../lineup/lineup";
 import { LINEUP_DUE_BEFORE_DEADLINE_MS } from "../lineup/lineupLimits";
 import { lineupInGameweek } from "../lineup/lineups";
-import { scheduleEveryLeague } from "../shared/cappedRead";
+import { scheduleEveryLeague, takeAllOrThrow } from "../shared/cappedRead";
 import { logFailure } from "../shared/errors";
 import { openLeagueOrNull, teamsOf } from "../shared/leagueAccess";
 import { eachTeam, emailFailures } from "../shared/leagueJobFailures";
@@ -91,6 +91,31 @@ export const fileLeague = internalMutation({
   },
 });
 
+/** The most deadline letters one team has for one gameweek: one to each manager who ran it before
+ *  the deadline. Claude's sizing; past it the read throws rather than leave one unkept. */
+const DEADLINE_LETTERS_PER_TEAM_MOST = 20;
+
+/** Every deadline letter to the team for `gameweek`, one to each manager it had once they went. */
+const deadlineLettersOf = (ctx: QueryCtx, teamId: Id<"teams">, gameweek: number) =>
+  takeAllOrThrow(
+    ctx.db.query("letters").withIndex("by_teamId_and_gameweek", (q) => q.eq("deadline.teamId", teamId).eq("deadline.gameweek", gameweek)),
+    DEADLINE_LETTERS_PER_TEAM_MOST,
+    `Team ${teamId} has more than ${DEADLINE_LETTERS_PER_TEAM_MOST} deadline letters for gameweek ${gameweek}`,
+  );
+
+/** Files the team's deadline letter to `to`, who has just taken it over, where the league's went
+ *  before he had it and its deadline is still to come: every manager with a team gets one (S16.14),
+ *  and only it can put an empty slot in Needs you (S16.9; #4355). Before they go, the cron files his
+ *  with the rest; one he already has is never filed again. */
+export async function fileToNewManager(ctx: MutationCtx, league: Doc<"leagues">, teamId: Id<"teams">, to: string): Promise<void> {
+  const next = nextDeadline(await leagueDeadlines(ctx, league._id), Date.now());
+  if (next === null || !(await deadlineLetterIsFiled(ctx, league._id, next.gameweek))) return;
+  const { gameweek, at } = next;
+  const standing = await lineupStandingOf(ctx, league._id, teamId, gameweek);
+  if (standing === null || (await deadlineLettersOf(ctx, teamId, gameweek)).some((letter) => letter.to === to)) return;
+  await fileLetter(ctx, league, "deadline", [to], (tell) => deadlineLetter(gameweek, at, false, standing, tell), { deadline: { gameweek, at, teamId } });
+}
+
 /** Keeps on each of the league's `gameweek` deadline letters its deadline as it passed and how the
  *  lineup stood then (Craig, 10 Dec 2026, on #2971: "the lineup line as it locked"). Away mode's
  *  step at the deadline asks for it once done (../lineup/autoTeam.ts `atDeadline`), so it reads
@@ -105,13 +130,11 @@ export const keepStood = internalMutation({
     if (league === null || passed === null) return null;
     const notKept = (team: Doc<"teams">) => `How ${team.name}'s lineup (team ${team._id}) locked in gameweek ${gameweek} couldn't be kept on its deadline letter`;
     const failures = await eachTeam(gameweek, await teamsOf(ctx, leagueId), notKept, async ({ _id: teamId }) => {
-      const letter = await ctx.db
-        .query("letters")
-        .withIndex("by_teamId_and_gameweek", (q) => q.eq("deadline.teamId", teamId).eq("deadline.gameweek", gameweek))
-        .first();
-      if (letter?.deadline === undefined || letter.deadline.stood !== undefined) return;
+      const unkept = (await deadlineLettersOf(ctx, teamId, gameweek)).flatMap(({ _id, deadline }) => (deadline !== undefined && deadline.stood === undefined ? [{ _id, deadline }] : []));
+      if (unkept.length === 0) return;
       const stood = await lineupStandingOf(ctx, leagueId, teamId, gameweek);
-      if (stood !== null) await ctx.db.patch("letters", letter._id, { deadline: { ...letter.deadline, at: passed, stood } });
+      if (stood === null) return;
+      for (const { _id, deadline } of unkept) await ctx.db.patch("letters", _id, { deadline: { ...deadline, at: passed, stood } });
     });
     await emailFailures(ctx, "deadlineLetters", league, failures);
     return null;
