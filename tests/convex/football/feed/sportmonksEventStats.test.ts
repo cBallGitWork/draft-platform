@@ -5,12 +5,11 @@
 import { expect, test } from "vitest";
 import { SM_EVENT_TYPE } from "../../../../convex/football/feed/sportmonksIds";
 import { gameweekPlay } from "../../../../convex/lineup/autoSubs";
-import type { Cell } from "../../../../convex/lineup/pitch";
 import { CLASSIC_SCORING } from "../../../../convex/scoring/classicScoring";
 import { scoreMatch } from "../../../../convex/scoring/scoring";
 import { isWhole, statsIfWhole, statValue } from "../../../../convex/stats/matchRecords";
 import { mergedHullEverton, withHullEvertonLive, withNoStatsOf } from "../../../support/convex/matchStats.harness";
-import { BELLOUMI, DEWSBURY_HALL, GELHARDT, TZOLAKIS } from "../../../support/convex/teamPoints.harness";
+import { BELLOUMI, DEWSBURY_HALL, GELHARDT, MIDFIELD, TZOLAKIS } from "../../../support/convex/teamPoints.harness";
 import { recordedGw6, type Gw6Payloads } from "../../../support/recorded/gw6.payloads";
 
 // Gelhardt started and scored at 48', off at 64'; Belloumi came on for him and scored at 74';
@@ -18,7 +17,6 @@ import { recordedGw6, type Gw6Payloads } from "../../../support/recorded/gw6.pay
 const CROOKS = 101282; // Hull, started, booked at 13', off at 65'
 const STROUD = 608227; // Hull, on at 64', set up Belloumi's goal
 const LATE_SUB = 631000; // Hull, on at 86'
-const MIDFIELD: Cell = { area: "midfield", lane: "centre" };
 
 /** `players` with none of their stats sent, mapped as the match stands at full time. */
 function workedOutOf(players: readonly number[], payloads: Gw6Payloads = recordedGw6()) {
