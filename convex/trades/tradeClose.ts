@@ -128,6 +128,8 @@ export async function cancelOffersHoldingGone(ctx: MutationCtx, leagueId: Id<"le
   const left = new Set<number>();
   for (const code of new Set((await leagueOffers(ctx, leagueId)).flatMap(playersIn))) {
     const player = await playerByCode(ctx, code);
+    // No row means no departure to act on: the player table holds every squad's codes, and a
+    // missing one already shows as the "data gone wrong" row on the screen.
     if (player !== null && hasLeft(player)) left.add(code);
   }
   if (left.size > 0) await cancelOffersHoldingLeavers(ctx, leagueId, left);
