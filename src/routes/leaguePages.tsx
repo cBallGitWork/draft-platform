@@ -248,7 +248,7 @@ const scoringRoute = createRoute({
   component: function Scoring() {
     const context = scoringRoute.useRouteContext();
     const league = leagueIn(context.session, scoringRoute.useParams().leagueId);
-    return league ? <ScoringPage league={league} seam={context.scoring} /> : null;
+    return league ? <ScoringPage league={league} seam={context.scoring} table={context.table} patches={context.patches} /> : null;
   },
 });
 
