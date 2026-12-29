@@ -6,6 +6,7 @@ import { ANN } from "../../support/convex/leagues.harness";
 import { storedLeague, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
 import { insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { EVERTON, HULL, HULL_EVERTON } from "../../support/convex/matchStats.harness";
+import { pendingJobs } from "../../support/convex/test.harness";
 
 // A league is one season's (Craig, 12 Nov 2026, on #1437: "a hard cut off when the season ends"):
 // once the feed sends next season's matches under the same gameweek numbers, the finished league's
@@ -72,4 +73,18 @@ test("S07.2: a deadline passed in next season begins none of a finished league's
   await league.t.run((ctx) => ctx.db.insert("passedDeadlines", { leagueId: league.leagueId, gameweek: GAMEWEEK + 1, deadline: NEXT_KICKOFF, recordedAt: NEXT_KICKOFF }));
 
   expect((await readTable(league)).results.map(({ gameweek }) => gameweek)).toEqual([GAMEWEEK]);
+});
+
+test("S05.66: a finished league's missing stars are worked out again from its own locked gameweek, never kept as they are now because next season's match of that number hasn't locked (#4385)", async () => {
+  const league = await storedLeague();
+  await nextSeasonLoads(league);
+  await league.t.run(async (ctx) => {
+    for (const row of await ctx.db.query("deadlineStars").collect()) await ctx.db.delete("deadlineStars", row._id);
+  });
+
+  await league.t.mutation(internal.stars.deadlineStars.keepMissing, { recordedBefore: Date.now() + 1 });
+
+  const asked = { leagueId: league.leagueId, gameweek: GAMEWEEK };
+  expect((await pendingJobs(league.t, internal.stars.deadlineStars.rebuildLeague)).map((job) => job.args[0])).toContainEqual({ ...asked, cursor: null, priced: [] });
+  expect((await pendingJobs(league.t, internal.stars.deadlineStars.storeLeague)).map((job) => job.args[0])).not.toContainEqual(asked);
 });
