@@ -86,7 +86,13 @@ describe("the commissioner's undo", () => {
 
     expect(await picked()).toEqual([]);
     expect(await read()).toMatchObject({ onTheClock: { pick: 1, teamId: teams[0] } });
-    expect(await eventsIn(t, leagueId)).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "playerReleased", playerCode: P2, by: COMMISSIONER })]));
+    // Each filed as an undone pick, never a release (S12.5; #4518).
+    const events = await eventsIn(t, leagueId);
+    expect(events.filter(({ kind }) => kind === "pickUndone")).toMatchObject([
+      { playerCode: P2, by: COMMISSIONER },
+      { playerCode: P1, by: COMMISSIONER },
+    ]);
+    expect(events.filter(({ kind }) => kind === "playerReleased")).toEqual([]);
   });
 
   test("gives the pick put back the pick time now, the new one if he changed it", async () => {

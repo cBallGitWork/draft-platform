@@ -77,6 +77,19 @@ describe("a begun gameweek keeps the squad as it stood at its deadline (#415)", 
     expect(await lineupOf(annsTeam, NEXT)).toEqual(saved(FOUR_FOUR_TWO, NEXT));
   });
 
+  test("S05.92: a player whose draft pick was undone after it counts as leaving, so it still holds him (#4518)", async () => {
+    await (await as(ANN)).save(FOUR_FOUR_TWO);
+    await passNextDeadline(t);
+    // As takeBackPick leaves it: his squad row gone and his undone pick filed.
+    await t.run(async (ctx) => {
+      const place = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", FIRST_SUB)).unique();
+      await ctx.db.delete("squadPlayers", place!._id);
+      await ctx.db.insert("leagueEvents", { leagueId, at: Date.now(), by: ANN, event: { kind: "pickUndone", playerCode: FIRST_SUB, playerName: nameOf(FIRST_SUB), teamId: annsTeam, teamName: "Ann's" } });
+    });
+
+    expect(await lineupOf(annsTeam, NEXT)).toEqual(saved(FOUR_FOUR_TWO, NEXT));
+  });
+
   test("a player who left before it stays out of it, though he is back since", async () => {
     await (await as(ANN)).save(FOUR_FOUR_TWO);
     const by = await commissioner();

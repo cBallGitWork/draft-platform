@@ -137,6 +137,20 @@ describe("the transactions", () => {
     ]);
   });
 
+  test("S12.5: list an undone draft pick as undone, never released, by whoever undid it (#4518)", async () => {
+    await t.run(async (ctx) => {
+      const onTeam = { teamId: annTeam, teamName: teamNumbered(1) };
+      const filed = (at: number, by: string, event: Doc<"leagueEvents">["event"]) => ctx.db.insert("leagueEvents", { leagueId, at, by, event });
+      const at = Date.now();
+      await filed(at, ANN, { kind: "pickUndone", playerCode: SAKA, playerName: "Saka", ...onTeam });
+      await filed(at + MINUTE_MS, COMMISSIONER, { kind: "pickUndone", playerCode: RICE, playerName: "Rice", ...onTeam });
+    });
+    expect((await read()).transactions.map((move) => move.kind !== "traded" && [move.kind, move.playerName, move.by, move.yours])).toEqual([
+      ["undone", "Rice", startingName(COMMISSIONER), false],
+      ["undone", "Saka", startingName(ANN), true],
+    ]);
+  });
+
   test("name each player once, with his main position and club now, whoever went for whom, leaving out one the data has lost", async () => {
     const LOST = 987_654;
     await t.run(async (ctx) => {

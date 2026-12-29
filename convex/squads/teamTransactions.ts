@@ -39,6 +39,8 @@ const TEAM_FIELDS = [
 const transactionKind = v.union(
   v.literal("assigned"),
   v.literal("drafted"),
+  /** A draft pick of his undone, by his manager or the commissioner. */
+  v.literal("undone"),
   v.literal("movedIn"),
   v.literal("movedOut"),
   v.literal("released"),
@@ -52,6 +54,7 @@ const transactionKind = v.union(
 const kindOf = {
   playerAssigned: "assigned",
   playerDrafted: "drafted",
+  pickUndone: "undone",
   playerReleased: "released",
   playerDropped: "dropped",
   playerClaimed: "claimed",

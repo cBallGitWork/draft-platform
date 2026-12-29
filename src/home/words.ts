@@ -5,7 +5,7 @@ import type { FlaggedStarter } from "../../convex/home/yourGameweek";
 import { YOUR_LINEUP } from "../../convex/lineup/instructionsWords";
 import { andListWords, LOCALE } from "../../convex/shared/moments";
 import { wonBidWords } from "../../convex/mail/waiverLetterWords";
-import { BIDS_SETTLE_TITLE, DRAFT_TITLE, fewestTeamsWords, lostKindWords, noHeadToHeadsTotalPointsWords, notSetWords, TABLE_TITLE, tradedNames } from "../shared/words";
+import { BIDS_SETTLE_TITLE, DRAFT_TITLE, fewestTeamsWords, lostKindWords, noHeadToHeadsTotalPointsWords, notSetWords, pickUndoneWords, TABLE_TITLE, tradedNames } from "../shared/words";
 import { dateWords, gameweekShort, lastSeenWords, weekdayTimeWords, whenWords } from "../shared/when/words";
 import { columns as tableColumns } from "../table/words";
 import type { LeagueHome, NewsMove, RunLeagueJobs } from "./seam";
@@ -150,6 +150,7 @@ export const newsTableLabel = "Every team's moves";
 /** Each kind of move, in the Kind column and filter. */
 export const newsKindWords = {
   playerDrafted: "Drafted",
+  pickUndone: pickUndoneWords,
   playerAssigned: "Given by commissioner",
   playerMoved: "Moved",
   playerReleased: "Removed by commissioner",
@@ -216,6 +217,8 @@ export function moveWords(move: SquadMove): string {
       return `${playerName} joined ${teamName}`;
     case "playerDrafted":
       return `${teamName} drafted ${playerName}`;
+    case "pickUndone":
+      return `${teamName}'s pick of ${playerName} was undone`;
     case "playerMoved":
       return `${playerName} moved from ${fromTeamName} to ${teamName}`;
     case "playerReleased":
