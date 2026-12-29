@@ -43,6 +43,14 @@ export async function startRecap(ctx: MutationCtx, leagueId: Id<"leagues">, game
   await ctx.scheduler.runAfter(0, internal.home.recaps.write, { recapId });
 }
 
+/** Drops the league's recap of the gameweek while it is still being written, the gameweek open again
+ *  (gameweeks/moveTakeBack.ts, #4441): it is started again once the gameweek is final. One written
+ *  stays, as it is written once. */
+export async function dropUnwrittenRecap(ctx: MutationCtx, leagueId: Id<"leagues">, gameweek: number): Promise<void> {
+  const held = await recapOf(ctx, leagueId, gameweek);
+  if (held !== null && held.state === "writing") await ctx.db.delete("recaps", held._id);
+}
+
 const recapOf = (ctx: QueryCtx, leagueId: Id<"leagues">, gameweek: number) =>
   ctx.db
     .query("recaps")

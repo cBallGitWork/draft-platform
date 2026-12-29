@@ -249,6 +249,7 @@ export const previewAdmin: AdminSeam = {
   giveGoalBack: previewSays("no goal was given back"),
   tickWinningGoal: previewSays("no winning goal was ticked"),
   moveMatch: previewSays("no match moved"),
+  moveLocks: async () => ({ leagues: [] }),
   useTestModeOn: () => true,
   setDeadline: previewSays("no deadline was set"),
   nextDeadline: previewSays("no gameweek was moved on"),

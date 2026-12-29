@@ -103,6 +103,9 @@ export type AdminSeam = {
   /** Moves the match to `gameweek`, or with null clears his move (spec/07 `S07.9`): resolves with
    *  the warnings about the deadline it moved, or with the words saying why it was refused. */
   moveMatch(fixtureCode: number, gameweek: number | null): Promise<{ warnings: string[] } | string>;
+  /** The leagues where that move would pass the deadline of the gameweek it goes to at once, asked
+   *  before it is made (#4441), or the words saying why they can't be read. */
+  moveLocks(fixtureCode: number, gameweek: number | null): Promise<{ leagues: string[] } | string>;
   /** Whether this deployment has test mode on, live (a hook): undefined while it loads (spec/20
    *  S20.25). */
   useTestModeOn(): boolean | undefined;

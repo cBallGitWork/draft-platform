@@ -126,6 +126,7 @@ export function useLiveAdmin(): AdminSeam {
       useBookingLimits,
       saveBookingLimits: (competition, limits) => refusalOf(() => saveBookingLimits({ competition, limits: [...limits] }), "Saving the booking limits", changeFailedWords),
       moveMatch: (fixtureCode, gameweek) => answerOf(() => moveMatch({ fixtureCode, gameweek }), "Moving a match", changeFailedWords),
+      moveLocks: (fixtureCode, gameweek) => answerOf(() => convex.query(api.gameweeks.matchMoves.moveLocks, { fixtureCode, gameweek }), "Reading what a move locks", changeFailedWords),
       setMatchStat: (fixtureCode, playerCode, stat, value) => refusalOf(() => setMatchStat({ fixtureCode, playerCode, stat, value }), "Setting a match stat", changeFailedWords),
       clearMatchStat: (fixtureCode, playerCode, stat) => refusalOf(() => clearMatchStat({ fixtureCode, playerCode, stat }), "Clearing a match stat", changeFailedWords),
       moveGoal: (fixtureCode, eventId, playerCode) => refusalOf(() => moveGoal({ fixtureCode, eventId, playerCode }), "Giving a goal to another man", changeFailedWords),

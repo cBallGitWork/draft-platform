@@ -148,6 +148,7 @@ import type * as gameweeks_hourAnswers from "../gameweeks/hourAnswers.js";
 import type * as gameweeks_leagueDeadlines from "../gameweeks/leagueDeadlines.js";
 import type * as gameweeks_leagueGameweeks from "../gameweeks/leagueGameweeks.js";
 import type * as gameweeks_matchMoves from "../gameweeks/matchMoves.js";
+import type * as gameweeks_moveTakeBack from "../gameweeks/moveTakeBack.js";
 import type * as gameweeks_nextGameweek from "../gameweeks/nextGameweek.js";
 import type * as gameweeks_passedDeadlines from "../gameweeks/passedDeadlines.js";
 import type * as gameweeks_playedGameweekTimes from "../gameweeks/playedGameweekTimes.js";
@@ -729,6 +730,7 @@ declare const fullApi: ApiFromModules<{
   "gameweeks/leagueDeadlines": typeof gameweeks_leagueDeadlines;
   "gameweeks/leagueGameweeks": typeof gameweeks_leagueGameweeks;
   "gameweeks/matchMoves": typeof gameweeks_matchMoves;
+  "gameweeks/moveTakeBack": typeof gameweeks_moveTakeBack;
   "gameweeks/nextGameweek": typeof gameweeks_nextGameweek;
   "gameweeks/passedDeadlines": typeof gameweeks_passedDeadlines;
   "gameweeks/playedGameweekTimes": typeof gameweeks_playedGameweekTimes;
