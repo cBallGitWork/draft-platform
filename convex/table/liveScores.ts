@@ -5,6 +5,7 @@ import { internalMutation, type MutationCtx, type QueryCtx } from "../_generated
 import { emailLeagueJobFailed } from "../shared/leagueJobFailures";
 import { begunGameweeks, cantScoreGameweek, tableGameweek, type GameweekTeams } from "../gameweekScorer/gameweekScores";
 import { heldFixtures } from "../gameweekScorer/heldMatches";
+import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { heldLiveScores } from "../shared/liveScoreRows";
 import { leagueReads, type LeagueReads } from "../gameweekScorer/teamGameweek";
 import { earliestDelay } from "../football/matches/matchCommentary";
@@ -56,7 +57,8 @@ export const scoreLeague = internalMutation({
   handler: async (ctx, { leagueId, gameweeks }) => {
     const held = await heldLiveScores(ctx, leagueId);
     const league = await ctx.db.get("leagues", leagueId);
-    const begun = league === null ? [] : await begunGameweeks(ctx, league);
+    // A league whose season is over has no live gameweek: the live matches are a later season's (#4348).
+    const begun = league === null || (await finishedSeasonOf(ctx, leagueId)) !== null ? [] : await begunGameweeks(ctx, league);
     const teamIds = (await teamsOf(ctx, leagueId)).map((team) => team._id);
     for (const [gameweek, row] of held) if (!gameweeks.includes(gameweek)) await ctx.db.delete("liveScores", row._id);
     for (const gameweek of gameweeks) {
