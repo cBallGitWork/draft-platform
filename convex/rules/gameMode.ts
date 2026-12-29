@@ -29,6 +29,12 @@ export type GameMode = Infer<typeof gameModeShape>;
 /** Whether a league with these rules plays classic mode: only one made so (`S22.2`). */
 export const isClassic = (rules: Pick<LeagueRules, "classic">): boolean => rules.classic === true;
 
+/** `squad` as a league with these rules plays it: a classic league's with no minimums by area, as
+ *  classic has no squad limits by line (spec/22 `S22.10`), even one saved with them before #4420. */
+export function squadAsPlayed<Squad extends Pick<LeagueRules["squad"], "minimumByArea">>(rules: Pick<LeagueRules, "classic">, squad: Squad): Squad {
+  return isClassic(rules) && squad.minimumByArea !== null ? { ...squad, minimumByArea: null } : squad;
+}
+
 /** What a league with these rules plays. */
 export function gameModeOf(rules: Pick<LeagueRules, "format" | "classic">): GameMode {
   const classic = isClassic(rules);

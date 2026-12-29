@@ -70,12 +70,12 @@ describe("a format change", () => {
 });
 
 describe("S22.2 classic mode", () => {
-  test("S22.1 S22.2 is picked when the league is made, and no other league's rules carry it", async () => {
+  test("S22.1 S22.2 is picked when the league is made, and no other league's rules carry it, nor its having no area minimums (S22.10)", async () => {
     await holdGameweeks(t, { next: 1, kicksOffIn: KICKS_OFF_IN });
     const classic = await adminCreatesLeague(t, undefined, "Classic League", true);
     const other = await adminCreatesLeague(t, undefined, "Other League");
 
-    expect((await latestRules(t, classic))?.rules).toEqual({ ...HELD_FIRST_RULES, classic: true });
+    expect((await latestRules(t, classic))?.rules).toEqual({ ...HELD_FIRST_RULES, classic: true, squad: { ...HELD_FIRST_RULES.squad, minimumByArea: null } });
     expect((await latestRules(t, other))?.rules).toEqual(HELD_FIRST_RULES);
   });
 

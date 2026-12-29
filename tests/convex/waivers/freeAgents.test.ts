@@ -6,6 +6,7 @@ import { undraftedHeldWords } from "../../../convex/waivers/undraftedWords";
 import { WAIVER_MS } from "../../../convex/waivers/waiverLimits";
 import { dropRefusals } from "../../../convex/waivers/waivers";
 import { playerLeaves } from "../../support/convex/draftLists.harness";
+import { setLines } from "../../support/convex/footballRows.harness";
 import { changeEveryRules, NO_AREA_MINIMUMS, setUsed } from "../../support/convex/leagueRules.harness";
 import { withSquadMaximum } from "../../../convex/rules/squadMaximums";
 import { actingAs, eventsIn, ANN, BOB, CAT, TEAM_1, TEAM_2 } from "../../support/convex/leagues.harness";
@@ -164,6 +165,15 @@ describe("in the window", () => {
     const fromOneClub = SQUAD.length;
     await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, squad: { ...rules.squad, minimumByArea: null, maxPerClub: fromOneClub } }));
     await expectRefused(pickUp(ANN, SAKA), `Signing ${nameOf(SAKA)} would give you ${fromOneClub + 1} from ${SQUAD_CLUB.shortName}. The league allows ${fromOneClub} from one club.`);
+  });
+
+  test("S22.10 a classic league's pickup that drops its only keeper isn't refused for a minimum, even one saved with them before #4420", async () => {
+    const keeper = FOUR_FOUR_TWO.starters.find(({ area }) => area === "goalkeeper")!.playerCode;
+    await changeEveryRules(w.t, w.leagueId, (rules) => ({ ...rules, classic: true, squad: { ...rules.squad, minimumByArea: { ...NO_AREA_MINIMUMS, goalkeeper: 1 } } }));
+    await w.t.run((ctx) => setLines(ctx));
+    await pickUp(ANN, SAKA, keeper);
+    expect(await w.squadCodes(w.annsTeam)).toContain(SAKA);
+    expect(await w.squadCodes(w.annsTeam)).not.toContain(keeper);
   });
 
   test("a free agent picked up and dropped before the next deadline is a free agent again (the churn rule)", async () => {

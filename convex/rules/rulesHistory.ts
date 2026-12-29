@@ -3,6 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { latestBegun, latestOf, type LeagueDeadlines } from "../gameweeks/deadline";
 import { passedDeadlinesOf } from "../gameweeks/passedDeadlines";
+import { squadAsPlayed } from "./gameMode";
 import { heldChanges, heldRules, type LeagueRules, type RulesChanges } from "./leagueRulesShape";
 
 // A league's rules history (spec/03; #25), read: its rows, and the rules in force in a gameweek.
@@ -33,7 +34,7 @@ export async function historyOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise
   let before: LeagueRules | undefined;
   return rows.map(({ rules: whole, changes, ...row }) => {
     before = rulesOfRow(before, whole, changes, row._id);
-    return { ...row, rules: before };
+    return { ...row, rules: { ...before, squad: squadAsPlayed(before, before.squad) } };
   });
 }
 
