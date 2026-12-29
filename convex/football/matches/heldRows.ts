@@ -1,0 +1,117 @@
+import {
+  type GenericTableInfo,
+  type FilterBuilder,
+  type PaginationOptions,
+  type PaginationResult,
+  type WithoutSystemFields,
+} from "convex/server";
+import { v, type Infer, type Value } from "convex/values";
+import type { Doc } from "../../_generated/dataModel";
+import type { MutationCtx } from "../../_generated/server";
+import { inPremierLeague, PREMIER_LEAGUE, premierLeagueOnly } from "../../shared/competitions";
+
+// How footballRows.ts finds, writes and pages the held clubs, players, fixtures and rounds: each row
+// matched on its stable key, upserted only where it changed, and the unmarked rows read a page at a time.
+
+export const upserted = v.object({ inserted: v.number(), updated: v.number(), unmarked: v.number() });
+export type Upserted = Infer<typeof upserted>;
+
+export const footballTable = v.union(v.literal("clubs"), v.literal("players"), v.literal("fixtures"), v.literal("rounds"));
+export type FootballTable = Infer<typeof footballTable>;
+type CodedTable = Exclude<FootballTable, "rounds">;
+/** A record or a held row, by the key it is matched on within its competition. */
+export type Keyed = { code: number } | { season: number; number: number };
+/** A round's key's step a season: past any round number. */
+const SEASON_KEY_STEP = 100;
+
+/** A row's stable key within its competition: a club's, player's or match's season-stable code, or
+ *  a round's season and number, 202605 for 2026/27's round 5, so last season's is never taken for
+ *  this one's (#66). */
+export const keyOf = (row: Keyed): number => ("code" in row ? row.code : row.season * SEASON_KEY_STEP + row.number);
+
+/** One page of the competition's rows in `table` not yet marked dropped, so a row marked by an
+ *  earlier sync is never read again; a row naming none is the Premier League's, from before rows
+ *  named one. Paging an index on `droppedAt` while marking is safe: a row this page marks leaves
+ *  the range at or before the cursor, so no later page skips or repeats a row; and this run's
+ *  upserts all finish before its first mark page (syncTable), so no kickoff moves a fixture past
+ *  the cursor. Rounds, a few dozen a season, are paged on their key, which no mark moves. */
+export function unmarkedPage(
+  ctx: MutationCtx,
+  table: FootballTable,
+  competition: number,
+  paginationOpts: PaginationOptions,
+): Promise<PaginationResult<Doc<FootballTable>>> {
+  const itsOwn = (q: FilterBuilder<GenericTableInfo>) => (competition === PREMIER_LEAGUE ? premierLeagueOnly(q) : q.eq(q.field("competition"), competition));
+  switch (table) {
+    case "clubs":
+      return ctx.db.query("clubs").withIndex("by_droppedAt", (q) => q.eq("droppedAt", undefined)).filter(itsOwn).paginate(paginationOpts);
+    case "players":
+      return ctx.db.query("players").withIndex("by_droppedAt", (q) => q.eq("droppedAt", undefined)).filter(itsOwn).paginate(paginationOpts);
+    case "fixtures":
+      return ctx.db
+        .query("fixtures")
+        .withIndex("by_droppedAt_and_kickoff", (q) => q.eq("droppedAt", undefined))
+        .filter(itsOwn)
+        .paginate(paginationOpts);
+    case "rounds":
+      return ctx.db
+        .query("rounds")
+        .withIndex("by_competition_and_season_and_number", (q) => q.eq("competition", competition))
+        .filter((q) => q.eq(q.field("droppedAt"), undefined))
+        .paginate(paginationOpts);
+  }
+}
+
+/** The club, player or match held under `code`, dropped or not and in any competition: Sportmonks'
+ *  ids are one across its leagues. */
+export async function heldByCode<Table extends CodedTable>(ctx: MutationCtx, table: Table, code: number): Promise<Doc<Table> | null> {
+  const held = await ctx.db
+    .query(table as CodedTable)
+    .withIndex("by_code", (q) => q.eq("code", code))
+    .unique();
+  return held as Doc<Table> | null;
+}
+
+/** Inserts each row new to its table and patches each that changed or was marked dropped, found
+ *  by its stable key with `find`, handing each patched one to `patching` first; a row already held
+ *  as sent is not written. A row held for another competition moves to this one, a man transferred
+ *  say, unless it is the Premier League's and still sent there: a man on loan is in both clubs'
+ *  squads, and the league he is drafted from keeps him. */
+export async function upsertEach<Table extends FootballTable>(
+  ctx: MutationCtx,
+  table: Table,
+  rows: WithoutSystemFields<Doc<Table>>[],
+  competition: number,
+  find: (row: WithoutSystemFields<Doc<Table>>) => Promise<Doc<Table> | null>,
+  patching?: (held: Doc<Table>, row: WithoutSystemFields<Doc<Table>>) => void,
+): Promise<Upserted> {
+  const upserted: Upserted = { inserted: 0, updated: 0, unmarked: 0 };
+  await Promise.all(
+    rows.map(async (sent) => {
+      const row = { ...sent, competition }; // every row names its competition (S20.39)
+      const held = await find(row);
+      if (held === null) {
+        await ctx.db.insert(table, row);
+        upserted.inserted += 1;
+        return;
+      }
+      const sentAgain = held.droppedAt !== undefined;
+      if (competition !== PREMIER_LEAGUE && inPremierLeague({ competition: held.competition }) && !sentAgain) return;
+      const changed = !sameFields(row, held);
+      if (changed) upserted.updated += 1;
+      if (sentAgain) upserted.unmarked += 1;
+      if (!changed && !sentAgain) return;
+      patching?.(held, row);
+      // A record holds every field but `droppedAt`, so the patch rewrites the rest of the row, and
+      // `droppedAt: undefined` removes the mark (Convex drops a field patched to undefined).
+      await ctx.db.patch(table, held._id, sentAgain ? { ...row, droppedAt: undefined } : row);
+    }),
+  );
+  return upserted;
+}
+
+/** Every field the feed sent equals the held one. The records are flat, so `===` compares them;
+ *  `droppedAt` is the platform's, never sent, so it is not compared. */
+function sameFields(row: Record<string, Value | undefined>, held: Record<string, Value | undefined>): boolean {
+  return Object.keys(row).every((field) => row[field] === held[field]);
+}
