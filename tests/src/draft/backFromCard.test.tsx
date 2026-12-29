@@ -30,37 +30,38 @@ const listed = (code: number, name: string, club: ListedPlayer["club"], position
   figures: NO_FIGURES,
   stat: null,
 });
-const SAKA = listed(1, "Saka", ARSENAL, ["W"]);
-const SAKIRI = listed(2, "Sakiri", CHELSEA, ["W"]);
-const RICE = listed(3, "Rice", ARSENAL, ["CDM"]);
+/** The man selected, a winger the Find keeps with him, and one neither keeps. */
+const CHOSEN = listed(1, "Saka", ARSENAL, ["W"]);
+const ALSO_FOUND = listed(2, "Sakiri", CHELSEA, ["W"]);
+const LEFT_OUT = listed(3, "Rice", ARSENAL, ["CDM"]);
 const GOALS = STAT_CATALOGUE.find((each) => each.stat === "goals_scored")!;
 
-const list = () => screen.findByRole("region", { name: PLAYERS_TITLE });
-const wingers = async () => within(within(await list()).getByRole("group", { name: positionTabsLabel })).getByRole("button", { name: "W" });
-const nameHead = async () => within(within(await list()).getByRole("table")).getByRole("columnheader", { name: columnHeadName(columns.name) });
+const playersPanel = () => screen.findByRole("region", { name: PLAYERS_TITLE });
+const wingers = async () => within(within(await playersPanel()).getByRole("group", { name: positionTabsLabel })).getByRole("button", { name: "W" });
+const nameHead = async () => within(within(await playersPanel()).getByRole("table")).getByRole("columnheader", { name: columnHeadName(columns.name) });
 
 describe("Back from a player's card", () => {
   it("S12.66: brings the draft room back with its tab, Find, sort, stat and selected man, one drafted since on his team (#4462, #1560)", async () => {
     // The reader's Team 2 is on the clock.
-    const app = openApp(DRAFT_PATH, manager, { draft: { draft: liveDraft({ picksMade: 1 }), players: [SAKA, SAKIRI, RICE] } });
+    const app = openApp(DRAFT_PATH, manager, { draft: { draft: liveDraft({ picksMade: 1 }), players: [CHOSEN, ALSO_FOUND, LEFT_OUT] } });
     await userEvent.click(await wingers());
-    await userEvent.type(within(await list()).getByLabelText(findLabel), "Sak");
-    await userEvent.selectOptions(within(await list()).getByLabelText(statsLabel), GOALS.stat);
+    await userEvent.type(within(await playersPanel()).getByLabelText(findLabel), "Sak");
+    await userEvent.selectOptions(within(await playersPanel()).getByLabelText(statsLabel), GOALS.stat);
     await userEvent.click(within(await nameHead()).getByRole("button"));
-    await userEvent.click(within(await list()).getByRole("button", { name: selectLabel(SAKA.name) }));
-    expect(screen.getByRole("button", { name: draftPlayerWords(SAKA.name) })).toHaveProperty("disabled", false);
+    await userEvent.click(within(await playersPanel()).getByRole("button", { name: selectLabel(CHOSEN.name) }));
+    expect(screen.getByRole("button", { name: draftPlayerWords(CHOSEN.name) })).toHaveProperty("disabled", false);
 
     await userEvent.click(screen.getByRole("link", { name: new RegExp(`^${playerCardWords}`) }));
     await waitFor(() => expect(screen.queryByRole("region", { name: PLAYERS_TITLE })).toBeNull());
     // Team 1 takes Saka while the card is open.
-    app.draft.useBoard.mockReturnValue({ ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: SAKA.code, name: SAKA.name, clubShortName: "ARS", position: "W" } }] });
+    app.draft.useBoard.mockReturnValue({ ...emptyBoard, picks: [{ pick: 1, teamId: draftOrder[0].teamId, auto: false, player: { code: CHOSEN.code, name: CHOSEN.name, clubShortName: "ARS", position: "W" } }] });
     app.back();
 
     expect((await wingers()).getAttribute("aria-pressed")).toBe("true");
-    expect(within(await list()).getByLabelText<HTMLInputElement>(findLabel).value).toBe("Sak");
-    expect(within(await list()).getByLabelText<HTMLSelectElement>(statsLabel).value).toBe(GOALS.stat);
+    expect(within(await playersPanel()).getByLabelText<HTMLInputElement>(findLabel).value).toBe("Sak");
+    expect(within(await playersPanel()).getByLabelText<HTMLSelectElement>(statsLabel).value).toBe(GOALS.stat);
     expect((await nameHead()).getAttribute("aria-sort")).toBe("ascending");
-    const draft = await screen.findByRole("button", { name: draftPlayerWords(SAKA.name) });
+    const draft = await screen.findByRole("button", { name: draftPlayerWords(CHOSEN.name) });
     expect(draft).toHaveProperty("disabled", true);
     expect(within(draft).getByText(takenWords(draftOrder[0].name))).toBeTruthy();
   });
