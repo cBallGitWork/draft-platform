@@ -4,7 +4,7 @@
 import { act, render, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
-import { LiveApp, takeLinkCode } from "../../../src/app/liveApp";
+import { convexAuthKey, LiveApp, takeLinkCode } from "../../../src/app/liveApp";
 
 const CONVEX_URL = "https://happy-otter-123.convex.cloud";
 
@@ -63,7 +63,7 @@ test("opened from a link, with Convex Auth's real provider, the code is redeemed
 });
 
 /** Where Convex Auth keeps a session's `part` for CONVEX_URL. */
-const authKey = (part: "JWT" | "RefreshToken") => `__convexAuth${part}_${CONVEX_URL.replace(/[^a-zA-Z0-9]/g, "")}`;
+const authKey = (part: "JWT" | "RefreshToken") => convexAuthKey(CONVEX_URL, part);
 /** How long the made-up server takes to say an old session has ended. */
 const RENEWAL_MS = 100;
 const NEW_SESSION = { token: "new-token", refreshToken: "new-refresh" };

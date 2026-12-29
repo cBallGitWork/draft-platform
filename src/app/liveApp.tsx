@@ -250,11 +250,17 @@ async function redeemLink(url: string, code: string): Promise<LinkProblem | null
   }
 }
 
-/** Keeps a session where Convex Auth (0.0.96, react/client.tsx) reads it for the deployment at
- *  `url`: the tab's own store in a bot's tab (testSignIn.tsx), else the browser's. */
+/** Where Convex Auth (0.0.96, react/client.tsx) keeps a session's `part` for the deployment at
+ *  `url`. liveApp.provider.test.tsx seeds sessions here for the library's real provider to read, so
+ *  a library that moves them fails it. */
+export function convexAuthKey(url: string, part: "JWT" | "RefreshToken"): string {
+  return `__convexAuth${part}_${url.replace(/[^a-zA-Z0-9]/g, "")}`;
+}
+
+/** Keeps a session where Convex Auth reads it: the tab's own store in a bot's tab (testSignIn.tsx),
+ *  else the browser's. */
 function keepSession(url: string, tokens: { token: string; refreshToken: string }) {
   const store = window.sessionStorage.getItem(TEST_MANAGER_TAB) === null ? window.localStorage : window.sessionStorage;
-  const namespace = url.replace(/[^a-zA-Z0-9]/g, "");
-  store.setItem(`__convexAuthJWT_${namespace}`, tokens.token);
-  store.setItem(`__convexAuthRefreshToken_${namespace}`, tokens.refreshToken);
+  store.setItem(convexAuthKey(url, "JWT"), tokens.token);
+  store.setItem(convexAuthKey(url, "RefreshToken"), tokens.refreshToken);
 }
