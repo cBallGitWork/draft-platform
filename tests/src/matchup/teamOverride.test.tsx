@@ -9,17 +9,17 @@ import { describe, expect, it } from "vitest";
 import { MATCHUP_PATH } from "../../../src/frame/menu";
 import type { MatchupSide } from "../../../convex/matchup/matchupShape";
 import type { Matchup } from "../../../src/matchup/seam";
+import { SCORE_LABEL } from "../../../src/matchup/words";
+import { cancelWords as cancelOverrideWords } from "../../../src/shared/controls/words";
 import {
-  cancelOverrideWords,
   overriddenDoneWords,
   overrideHint,
   overrideTotalLabel,
   overrideTotalLabels,
   overrideWords,
   removeTotalOverrideLabel,
-  SCORE_LABEL,
   totalOverrideRemovedWords,
-} from "../../../src/matchup/words";
+} from "../../../src/shared/match/words";
 import { descriptionOf } from "../../support/src/describedBy";
 import { headToHead, liveMatchup, teamSide, type MatchupData } from "../../support/src/matchup.harness";
 import { coCommissioned, commissioned, league, manager, managerIn, openApp } from "../../support/src/shell.harness";

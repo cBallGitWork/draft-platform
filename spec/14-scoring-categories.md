@@ -153,6 +153,10 @@ Feature 14 of [SPEC.md](../SPEC.md). Only Craig's answers, from `/grill scoring 
   row: "we can always admin update later" (Craig, 31 Oct 2026, #810). `S14.5`
 - The team override is on the matchup, for the commissioner, the co-commissioner and the admin;
   the player override stays on the player card: "matchup" (Craig, 7 Nov 2026, on #903). `S14.6`
+- A total points league has no matchups, so there the same three override a team's total from the
+  Table: they pick the team and the gameweek, and set or remove its total there. A head-to-head
+  league's Table has no override: "Yes, build them all", to "I'd put it on the Table" (Craig,
+  29 Dec 2026, on #4390). `S14.46`
 - The player override is made only on his card. His row on the matchup shows the overridden
   points in a colour of their own: "card only, 'marked' could be just a colour change" (Craig,
   18 Nov 2026). `S14.31`
