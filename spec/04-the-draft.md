@@ -145,6 +145,8 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - Auto-pick is a pick made for a manager by the draft, not by him (Craig, 2 Nov 2026).
 - It takes the best player left in his queue; when the queue is out, the best in the admin's
   ranking. It skips anyone greyed out or on his do-not-draft list.
+- It also skips an injured man, unless he is in the queue (Craig, 29 Dec 2026: "Yes, build them",
+  to "Should auto-pick skip injured men unless they're in your queue?"). `S04.46`
 - The draft room calls a timeout, a pick whose clock ran out, a missed pick: its Auto-pick panel
   reads "Missed picks 1 of 2", never "Timeouts" (Craig, 24 Dec 2026, on #3344: "Missed picks").
   `S04.37`
@@ -304,6 +306,10 @@ Feature 4 of [SPEC.md](../SPEC.md). Only Craig's answers.
 - "comish can also make any pick for any team (incase a manger hops on a flight or something)":
   whenever a team is on the clock, managed or not, the commissioner can make its pick, filed as
   his (Craig, 5 Nov 2026, on #1095).
+- The commissioner can put one absent manager's team on auto-pick while the draft runs, without
+  changing the league's setting. The manager takes control back himself, as from any auto-pick
+  (Craig, 29 Dec 2026: "Yes, build them", to "Can the commissioner put one no-show on auto-pick?").
+  `S04.45`
 - Undo and pick-for both work while paused; the draft stays paused and the next clock starts on
   resume. The pick an undo puts back gets its full clock, starting at once, and auto-pick waits
   until it runs out, even for a team that would be picked for at once. The draft room has its own

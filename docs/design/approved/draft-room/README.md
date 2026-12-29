@@ -30,6 +30,8 @@ FPL Draft: a column a team, a row a round. Their organisation, never their colou
 
 ## Interaction notes
 
+- The top bar's button says "Make your pick" while you are on the clock (`S12.67`; Craig, 29 Dec
+  2026). The picture draws it as Continue; only the words differ.
 - Board: six rounds show, the pick on the clock outlined in cyan; Whole board shows all the rounds.
   A traded pick sits in the column of the team it came from, where that team's turn comes, named
   for the team that owns it now "via" that team (`S04.33`). The picture still draws it under its
@@ -50,6 +52,9 @@ FPL Draft: a column a team, a row a round. Their organisation, never their colou
 - Commissioner (only the commissioner sees it): Pause the draft, Undo last pick and Pick for <team>
   while live; Start the draft now, Change the start and I'll pick for <team> before it. Pick time
   can be changed only while paused, or before the start.
+- Put <team> on auto-pick, after Pick for <team> in the same row, while live: puts the team on the
+  clock on auto-pick, when it has a manager and isn't on it already (`S04.45`; Craig, 29 Dec 2026).
+  Not drawn.
 
 ## Placeholders
 

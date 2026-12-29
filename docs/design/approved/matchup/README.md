@@ -54,6 +54,8 @@ and are still to play. Their organisation, never their colours.
 
 - ◄ GW9 ►: the gameweek before or after. The game switch under the score picks the game, in a league
   with more than one a gameweek; opened without one, the first game drawn (`spec/10`, S10.2).
+- A team's name, at the top or in the Stats view: opens that team's page (`spec/12`, S12.68; Craig,
+  29 Dec 2026). League average opens nothing.
 - A player's tile, on the pitch or the bench: selects him, and his breakdown for this match shows at
   the top of the centre column, his role's line included (`spec/10`; `spec/14`, On screen). A white
   box marks him on the pitch, and a cyan bar marks his lines in the vidiprinter. The cross closes it,
