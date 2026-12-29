@@ -18,7 +18,7 @@ import {
   type TestConvex,
 } from "../../support/convex/leagues.harness";
 import { deletes } from "../../support/convex/leagueDeletion.harness";
-import { expectRefused } from "../../support/convex/test.harness";
+import { everyJobRuns, expectRefused } from "../../support/convex/test.harness";
 
 // Deleting an account (spec/25, Deleting the account): refused while he runs a league (S25.10),
 // otherwise it works as leaving each of his leagues (S25.9), and his sign-in ends at once (S25.8).
@@ -97,6 +97,24 @@ describe("deleting an account", () => {
     expect(await signInRows(t, ANN)).toEqual({ user: false, sessions: 0 });
     expect(await onTheList(t, ANN)).toBe(false);
     expect(await ann.query(api.signIn.account.signedInAs, {})).toBeNull();
+  });
+
+  test("works however many refresh tokens a long sign-in holds, and every one goes (S25.8)", async () => {
+    const ann = await actingAs(t, ANN);
+    const sessionId = await t.run(async (ctx) => {
+      const user = (await ctx.db.query("users").withIndex("email", (q) => q.eq("email", ANN)).unique())!;
+      const sessionId = await ctx.db.insert("authSessions", { userId: user._id, expirationTime: Date.now() + 60_000 });
+      for (let i = 0; i < 450; i++) await ctx.db.insert("authRefreshTokens", { sessionId, expirationTime: Date.now() + 60_000 });
+      return sessionId;
+    });
+
+    await ann.mutation(api.signIn.deleteAccount.deleteAccount, {});
+
+    expect(await signInRows(t, ANN)).toEqual({ user: false, sessions: 0 });
+    expect(await ann.query(api.signIn.account.signedInAs, {})).toBeNull();
+    await everyJobRuns(t);
+    const tokensLeft = await t.run(async (ctx) => (await ctx.db.query("authRefreshTokens").withIndex("sessionId", (q) => q.eq("sessionId", sessionId)).collect()).length);
+    expect(tokensLeft).toBe(0);
   });
 
   test("clears the failed sign-ins counted against him and his sessions' verifiers, and nobody else's (S25.8)", async () => {

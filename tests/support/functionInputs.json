@@ -361,6 +361,7 @@
   "signIn/account:signedInAs": {"type":"object","value":{},"public":true},
   "signIn/adminLink:make": {"type":"object","value":{}},
   "signIn/allowedEmails:add": {"type":"object","value":{"email":{"fieldType":{"type":"string"},"optional":false}}},
+  "signIn/deleteAccount:clearRefreshTokenBatch": {"type":"object","value":{"sessionId":{"fieldType":{"type":"id","tableName":"authSessions"},"optional":false}}},
   "signIn/deleteAccount:deleteAccount": {"type":"object","value":{},"public":true},
   "signIn/displayName:change": {"type":"object","value":{"name":{"fieldType":{"type":"string"},"optional":false}},"public":true},
   "signIn/emailChange:ask": {"type":"object","value":{"email":{"fieldType":{"type":"string"},"optional":false}},"public":true},
