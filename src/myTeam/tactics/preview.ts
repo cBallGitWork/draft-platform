@@ -19,6 +19,8 @@ import { areasOf, cellsOf, LANES, type Cell } from "../../../convex/lineup/pitch
 import { everyRoleOf } from "../../../convex/lineup/roles";
 import { NO_DATA, UNSURE, type RoleStars } from "../../../convex/stars/starsShape";
 import type { ChipFlag } from "../../../convex/shared/playerAvailability";
+import { reasonHeld } from "../../../convex/shared/sidelineReason";
+import { LOCALE, LONDON_ZONE } from "../../../convex/shared/moments";
 import type { Position } from "../../../convex/positions/positionTables";
 import { lineOfPosition } from "../../../convex/positions/lines";
 import { classicFormationsOf, FIRST_RULES, instructionsOf, lineLimitsOf } from "../../../convex/rules/firstRules";
@@ -103,13 +105,13 @@ export const PREVIEW_SAKA_DOUBT = "Hamstring Injury";
 /** Saliba, his opponent's centre-back: doubtful, so Mail's letter says it, and he still plays. */
 export const PREVIEW_SALIBA = { playerCode: 33, reason: "Back Injury" };
 /** When Watkins is due back: two gameweeks on, never a date gone by (#4244). */
-const WATKINS_BACK = new Date(previewFirstKickoffOf(previewGameweek + 2)).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/London" });
+const WATKINS_BACK = new Date(previewFirstKickoffOf(previewGameweek + 2)).toLocaleDateString(LOCALE, { day: "numeric", month: "short", timeZone: LONDON_ZONE });
 /** Four of them with a chip, made up: Saka, a starter the admin has doubtful and one booking from a ban
  *  (S05.60), Watkins, on the bench, out as Sportmonks says it, Guimarães, fit but one booking from a
  *  ban (S12.63), and Saliba. Every club plays every gameweek of the preview, so nobody has No game. */
 const FLAGS = new Map<number, ChipFlag>([
   [1, { ...AVAILABLE, availability: "doubtful", availabilityReason: PREVIEW_SAKA_DOUBT, oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 19 } }],
-  [PREVIEW_UNPLAYED, { ...AVAILABLE, availability: "out", availabilityReason: `Knee Injury - Expected back ${WATKINS_BACK}`, sidelineKind: "injury" }],
+  [PREVIEW_UNPLAYED, { ...AVAILABLE, availability: "out", availabilityReason: reasonHeld("Knee Injury", WATKINS_BACK), sidelineKind: "injury" }],
   [12, { ...AVAILABLE, oneBookingAway: { bookings: 4, banAt: 5, byClubMatch: 19, gameweek: 19 } }],
   [PREVIEW_SALIBA.playerCode, { ...AVAILABLE, availability: "doubtful", availabilityReason: PREVIEW_SALIBA.reason }],
 ]);

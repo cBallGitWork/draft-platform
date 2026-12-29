@@ -5,6 +5,7 @@ import { previewMail } from "../../../src/mail/preview";
 import { previewMyTeam } from "../../../src/myTeam/preview";
 import { previewFirstLineup, previewFlagOf, previewStarterCodes, previewTactics } from "../../../src/myTeam/tactics/preview";
 import { firstRunsAt } from "../../../convex/waivers/runsAhead";
+import { DAY_MS } from "../../../convex/shared/time";
 import { previewBeside, previewClubSquad } from "../../../src/app/previewScoutingBeside";
 import { previewClubMatch, previewCompetition } from "../../../src/competition/preview";
 import { previewSeasonOf } from "../../../src/playerCard/preview";
@@ -173,7 +174,11 @@ it("S12.2, S05.57: never has a man out and playing, No game with a match, due ba
     const club = previewClubs.find(({ shortName }) => shortName === man.clubShortName)!;
     if (man.noGame) expect(previewClubMatch(tactics.gameweek, club.code), man.name).toBeUndefined();
     const back = /Expected back (\d+ \w+)/.exec(man.availabilityReason ?? "")?.[1];
-    if (back !== undefined) expect(Date.parse(`${back} ${new Date(now).getUTCFullYear() + (new Date(`${back} 2000`).getUTCMonth() < new Date(now).getUTCMonth() ? 1 : 0)}`), man.name).toBeGreaterThan(now);
+    if (back === undefined) continue;
+    // "Expected back 22 Nov" names no year: the next 22 Nov to come, which is never more than a season off.
+    const thisYear = Date.parse(`${back} ${new Date(now).getUTCFullYear()}`);
+    const nextOne = thisYear > now - DAY_MS ? thisYear : Date.parse(`${back} ${new Date(now).getUTCFullYear() + 1}`);
+    expect(nextOne - now, man.name).toBeLessThan(60 * DAY_MS);
   }
   for (const man of previewPlayers) if (previewFlagOf(man.code).availability === "out") expect(previewSeasonOf(man.code).matches, man.name).toEqual([]);
   // Mail's doubt letters give the reason his chip does.
@@ -195,7 +200,7 @@ it("spec/19 The stat race (it counts only what counted, a team's starters): adds
 });
 
 it("S18.2: plays the Premier League table to the preview's results: each club's wins, draws and losses its games played, its goals its matches'", () => {
-  const { rows } = previewCompetition.useStandings(leagueId)!;
+  const { rows } = previewCompetition.useStandings()!;
   for (const row of rows) {
     const scored = Array.from({ length: previewGameweek }, (_, index) => previewClubMatch(index + 1, row.club.code)).filter((match) => match?.score != null && match.score.homeGoals !== null);
     expect(row.won + row.drawn + row.lost, row.club.name).toBe(row.played);

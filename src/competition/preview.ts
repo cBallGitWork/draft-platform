@@ -1,7 +1,7 @@
 // The Premier League section in the preview (src/app/preview.ts): twenty clubs over a made-up season,
 // the current gameweek kicked off today, with a match at full time, one live, one at half-time and
 // the rest to come; earlier gameweeks finished but one match postponed, later ones to come; a
-// made-up table. Made-up scores.
+// table played to them. Made-up scores.
 
 import { seasonGameweeks } from "../../convex/gameweeks/usedGameweeks";
 import { previewClubs, previewDone, previewGameweek, previewSeasonGameweeks, proLeague } from "../shared/preview";
