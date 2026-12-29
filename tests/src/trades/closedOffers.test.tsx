@@ -62,9 +62,9 @@ describe("closed offers", () => {
     const cells = within(rejected).getAllByRole("cell").map((cell) => cell.textContent);
     expect(cells[0]).toContain("Palmer");
     expect(cells[1]).toContain("Saka");
-    expect(cells[2]).toBe(closedWhyWords(closedOffer()));
+    expect(cells[2]).toBe(`${MY_TEAM_NAME} rejected it`);
     expect(cells[3]).toBe(dateWords(closedOffer().closedAt));
-    expect(withdrawn.textContent).toContain(closedWhyWords({ ...closedOffer(), fromTeamName: "Team 1", why: "withdrawn" }));
+    expect(withdrawn.textContent).toContain(`${MY_TEAM_NAME} withdrew it`);
     expect(within(withdrawn).getAllByRole("cell")[0].textContent).toContain("Saka");
     expect(blocked.textContent).toContain(closedWhyWords(closedOffer({ why: "blocked" })));
   });
