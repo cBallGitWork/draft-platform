@@ -88,6 +88,15 @@ describe("loading a plan", () => {
     expect(roleAt(loaded.lineup, keeper)).toBe(DEFAULT_ROLES.GK[0].key);
   });
 
+  it("S05.49 a slot nobody fits stays in the shape, empty, on the plan's role: a side with no keeper loads a plan with its goal empty", () => {
+    const keeper = FOUR_FOUR_TWO.cells[0];
+    const noKeeper: EditedLineup = { ...IN_A_442, starters: IN_A_442.starters.filter((starter) => !sameCell(starter, keeper)) };
+    const loaded = loadedPlan(noKeeper, PRESS, FIRST_PRESETS, rules, noStars)!;
+    expect(loaded.lineup.vacated).toEqual([{ area: keeper.area, lane: keeper.lane, role: PRESS.slots.find((slot) => sameCell(slot, keeper))!.role }]);
+    expect(planSlotsOf(loaded.lineup)).toHaveLength(11);
+    expect(planOnPitch([PRESS], loaded.lineup, { attacking: "playOutFromTheBack", defensive: "keepItTightEarly" })).toBe(PRESS);
+  });
+
   it("a plan whose formation the league no longer has can't be loaded", () => {
     const without433 = FIRST_PRESETS.filter(({ name }) => name !== FOUR_THREE_THREE.name);
     expect(presetOfPlan(PRESS, without433)).toBeUndefined();
