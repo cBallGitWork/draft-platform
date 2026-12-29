@@ -30,7 +30,7 @@ export const seasonOfDeadlines = (passed: ReadonlyMap<number, number>): number |
 export async function finishedSeasonOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<number | null> {
   const season = seasonOfDeadlines(await passedDeadlinesOf(ctx, leagueId));
   const held = await heldFixturesSeason(ctx);
-  return season !== null && held !== null && held > season ?season : null;
+  return season !== null && held !== null && held > season ? season : null;
 }
 
 /** The league's passed deadline for the gameweek, or null while none is recorded. */
