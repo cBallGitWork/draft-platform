@@ -4,7 +4,7 @@ import type { MatchupSide } from "../../convex/matchup/matchupShape";
 import { BYE } from "../../convex/table/teamGames";
 import { runs } from "../leagues/access";
 import { PlayerBreakdown } from "./PlayerBreakdown";
-import { TeamOverrides } from "./TeamOverride";
+import { TeamOverrides } from "../ui/TeamOverride";
 import { Loading, PAGE_STACK, PageSection, PanelNote } from "../ui/Panel";
 import { useLastLoaded } from "../shared/useLastLoaded";
 import { useMinute } from "../shared/useMinute";
@@ -72,7 +72,13 @@ function HeadToHeadMatchup({ league, seam, matchup }: { league: LeagueSummary; s
     // by the gameweek, so a deadline passing shuts a form opened on the one before.
     const overrides = runs(league)
       ? (layout: (controlOf: (side: MatchupSide) => ReactNode) => ReactNode) => (
-          <TeamOverrides key={gameweek} leagueId={league.leagueId} gameweek={gameweek} seam={seam} layout={layout} />
+          <TeamOverrides
+            key={gameweek}
+            leagueId={league.leagueId}
+            gameweek={gameweek}
+            seam={seam}
+            layout={(controlOf) => layout((side) => controlOf(side.kind === "team" ? side : null))}
+          />
         )
       : null;
     return <ScoredMatchup leagueId={league.leagueId} mode={matchup.mode} game={game} stepper={stepper} gameSwitch={gameSwitch} overrides={overrides} />;

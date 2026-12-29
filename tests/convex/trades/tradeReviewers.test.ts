@@ -72,7 +72,7 @@ describe("when the league is handed to a new commissioner during a review", () =
 
 describe("when the commissioner is handed a team in a trade during its review, the trade is now his own, so", () => {
   const handedAnnsTeam = async () => {
-    await (await actingAs(w.t, ANN)).mutation(api.leagues.teams.leave, { leagueId: w.leagueId });
+    await (await actingAs(w.t, ANN)).mutation(api.leagues.teamLeaving.leave, { leagueId: w.leagueId });
     await addManager(w.t, w.leagueId, COMMISSIONER, w.annsTeam);
   };
 
@@ -130,7 +130,7 @@ describe("a trade the commissioner is in, reviewed by the co-commissioner,", () 
 
   test("goes to a league vote when he runs a team and leaves the league, as his role ends with it (S13.14)", async () => {
     await nameCoCommissioner(CAT, ANN);
-    await (await actingAs(w.t, CAT)).mutation(api.leagues.teams.leave, { leagueId: w.leagueId });
+    await (await actingAs(w.t, CAT)).mutation(api.leagues.teamLeaving.leave, { leagueId: w.leagueId });
 
     expect((await offersTab(BOB))[0]).toMatchObject({ reviewer: "vote" });
     await expectRefused(w.block(CAT, offerId), refusals.notInLeague);

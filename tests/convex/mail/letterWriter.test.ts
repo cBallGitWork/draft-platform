@@ -7,7 +7,7 @@ import { ANN, BOB, actingAs, freshLeague } from "../../support/convex/leagues.ha
 
 test("S25.12: a team's letter carries its manager's display name as it is now", async () => {
   const { t, teams } = await freshLeague({ managers: [ANN, BOB] });
-  await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: teams[0], name: "Kroos Control" });
+  await (await actingAs(t, ANN)).mutation(api.leagues.teamSettings.rename, { teamId: teams[0], name: "Kroos Control" });
   await (await actingAs(t, ANN)).mutation(api.signIn.displayName.change, { name: "Gaffer" });
   const [newest] = await (await actingAs(t, BOB)).query(api.mail.mail.letters, {});
   expect(newest.sender).toEqual({ by: "team", name: "Kroos Control", manager: "Gaffer" });

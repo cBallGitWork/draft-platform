@@ -291,7 +291,7 @@ describe("a team with no manager", () => {
     await (await as(BOB)).mutation(api.draft.autoPickSwitch.turnOn, { leagueId });
     expect(await timeouts()).toEqual([{ teamId: teams[1], count: 0, autoPick: "chosen" }]);
 
-    await (await as(BOB)).mutation(api.leagues.teams.leave, { leagueId });
+    await (await as(BOB)).mutation(api.leagues.teamLeaving.leave, { leagueId });
     await addManager(t, leagueId, OUTSIDER, teams[1]);
 
     expect(await timeouts()).toEqual([{ teamId: teams[1], count: 0 }]);

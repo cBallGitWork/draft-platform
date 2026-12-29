@@ -131,7 +131,7 @@ function NewOffer({
   /** Where the half-made offer is kept while the manager is on another page (#4178). */
   keptAs: string;
 }) {
-  const { kept, keep, drop } = useKeptOffer(keptAs);
+  const { kept, keep, drop } = useKeptOffer(keptAs, start !== null);
   // A counter stays one once its offer closes on screen, so the server refuses it rather than it
   // going as a new offer (#1437), and once it closes while the manager is on another page (#4303).
   const [counter] = useState(kept !== undefined ? kept.counter : counterNow);

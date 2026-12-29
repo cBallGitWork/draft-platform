@@ -175,8 +175,8 @@ export const MANAGER_GOES = ["is removed", "leaves", "deletes his account"] as c
 
 /** `email`, manager of `teamId`, goes from the league as `how` says. */
 export async function managerGoes(t: TestConvex, how: (typeof MANAGER_GOES)[number], leagueId: Id<"leagues">, teamId: Id<"teams">, email: string) {
-  if (how === "is removed") await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId });
-  else if (how === "leaves") await (await actingAs(t, email)).mutation(api.leagues.teams.leave, { leagueId });
+  if (how === "is removed") await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId });
+  else if (how === "leaves") await (await actingAs(t, email)).mutation(api.leagues.teamLeaving.leave, { leagueId });
   else await (await actingAs(t, email)).mutation(api.signIn.deleteAccount.deleteAccount, {});
 }
 

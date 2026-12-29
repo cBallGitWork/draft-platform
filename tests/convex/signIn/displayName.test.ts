@@ -164,7 +164,7 @@ describe("S25.13: a changed name shows everywhere, old letters included", () => 
     const { t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB] });
     const typed = `{person:${BOB}}`;
     await (await actingAs(t, COMMISSIONER)).mutation(api.mail.mail.writeToLeague, { leagueId, subject: typed, body: `Ask ${typed}.` });
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: teams[0]!, name: typed });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamSettings.rename, { teamId: teams[0]!, name: typed });
     await changes(t, BOB, "Bobby Moore");
     const letters = await mailOf(t, ANN);
     expect(letters.find(({ subject }) => subject === typed)?.body).toBe(`Ask ${typed}.`);
@@ -175,7 +175,7 @@ describe("S25.13: a changed name shows everywhere, old letters included", () => 
     const { t, leagueId, teams } = await freshLeague({ managers: [ANN, BOB] });
     const pasted = personMark(BOB);
     await (await actingAs(t, COMMISSIONER)).mutation(api.mail.mail.writeToLeague, { leagueId, subject: `${pasted} rules`, body: `Ask ${pasted}.` });
-    await (await actingAs(t, ANN)).mutation(api.leagues.teams.rename, { teamId: teams[0]!, name: `${pasted} FC` });
+    await (await actingAs(t, ANN)).mutation(api.leagues.teamSettings.rename, { teamId: teams[0]!, name: `${pasted} FC` });
     await changes(t, BOB, "Bobby Moore");
     const told = (await mailOf(t, ANN)).flatMap(({ subject, body }) => [subject, body]);
     expect(told).toEqual(expect.arrayContaining([`${BOB} rules`, `Ask ${BOB}.`, `${TEAM_1} is now ${BOB} FC`]));

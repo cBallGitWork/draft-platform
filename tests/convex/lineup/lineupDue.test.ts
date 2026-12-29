@@ -115,7 +115,7 @@ describe("whether his lineup is due", () => {
   test("afresh for a new manager of a vacated team, who has opened nothing", async () => {
     clockTo(nextDeadline() - LINEUP_DUE_BEFORE_DEADLINE_MS);
     await opensTactics(ANN);
-    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam });
     await addManager(t, leagueId, BOB, annsTeam);
     expect(await isDue(BOB)).toBe(true);
   });

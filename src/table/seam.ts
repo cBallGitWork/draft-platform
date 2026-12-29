@@ -5,6 +5,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import type { LeagueTable } from "../../convex/table/leagueTable";
 import type { LEAGUE_AVERAGE } from "../../convex/table/roundRobin";
 import type { Change } from "../shared/refusal";
+import type { TeamOverrideSeam } from "../ui/TeamOverride";
 
 export type { LeagueTable };
 
@@ -24,5 +25,6 @@ export type FixtureSwap = {
   swap(leagueId: Id<"leagues">, gameweek: number, one: PickedSide, other: PickedSide): Change;
 };
 
-/** The table and fixtures screen's: the table, and the commissioner's fixture swap (a hook). */
-export type TableScreenSeam = TableSeam & { useFixtureSwap(): FixtureSwap };
+/** The table and fixtures screen's: the table, the commissioner's fixture swap (a hook), and in a
+ *  total points league the matchup's team override (S14.46). */
+export type TableScreenSeam = TableSeam & TeamOverrideSeam & { useFixtureSwap(): FixtureSwap };

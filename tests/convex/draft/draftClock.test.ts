@@ -252,7 +252,7 @@ describe("after the site was down", () => {
 // spec/04, Auto-pick, S04.5 (Craig, 8 Nov 2026, on #1334: "Auto-pick at once"): nobody can pick for
 // a team whose manager has gone, so the draft does, without waiting for the clock.
 describe("a manager who goes while his pick is on the clock", () => {
-  const leave = async (email: string) => (await as(email)).mutation(api.leagues.teams.leave, { leagueId });
+  const leave = async (email: string) => (await as(email)).mutation(api.leagues.teamLeaving.leave, { leagueId });
   const pickedCodes = async () => (await picks()).map(({ playerCode }) => playerCode);
 
   test("leaves: the draft picks for his team at once", async () => {
@@ -280,7 +280,7 @@ describe("a manager who goes while his pick is on the clock", () => {
 
   test("is removed by the commissioner: the draft picks for his team at once", async () => {
     await start();
-    await (await as(COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: teams[0] });
+    await (await as(COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: teams[0] });
     await pass(0);
     expect(await pickedCodes()).toEqual([A1]);
   });

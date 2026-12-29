@@ -1,46 +1,29 @@
-import { v, type Infer } from "convex/values";
+import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { mutation, type MutationCtx } from "../_generated/server";
 import { admitEmail } from "../signIn/allowedEmails";
-import {
-  adminOf,
-  callerEmail,
-  getLeague,
-  isAdmin,
-  managerOf,
-  namedEmail,
-  refuse,
-  refusals,
-  runnerOf,
-  teamIn,
-  teamsOf,
-} from "../shared/leagueAccess";
-import { nameKey, typedName } from "../shared/typedText";
+import { adminOf, getLeague, namedEmail, refuse, refusals, teamsOf } from "../shared/leagueAccess";
+import { nameKey } from "../shared/typedText";
 import { nameOnJoining } from "../signIn/displayName";
 import { fileLetter, recordEvent } from "../mail/letters";
 import { pickColoursLetter } from "../mail/letterWords";
 import { fileToNewManager } from "../mail/deadlineLetter";
-import { closeOffersOfTeam } from "../trades/tradeClose";
 import { passReviews } from "../trades/tradeReviewers";
-import { withdrawClaimsOfTeam } from "../waivers/waiverClaims";
 import { seasonRules } from "../rules/rulesHistory";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { storeBegunFixtures } from "../table/playedFixtures";
 import { askLateVoters } from "./askVoters";
-import { endAskOf } from "./commissionerAsks";
-import { passSetUpRoleOn } from "./leagues";
 import { keepCurrentLeague } from "./lastLeague";
-import { TEAM_COLOURS_MOST, TEAM_NAME_MAX } from "./leagueLimits";
-import { startingColours, teamColours } from "../shared/teamColours";
-import { cancelLiveInvites, waitingRequestOf } from "../joining/liveInvites";
+import { startingColours } from "../shared/teamColours";
+import { waitingRequestOf } from "../joining/liveInvites";
 import { draftHasStarted, draftOf } from "../draft/draftRow";
-import { rescheduleIfOnTheClock } from "../draft/draftClock";
 import { takeBackFromAutoPick } from "../draft/autoPickSwitch";
 import { clearDraftLists } from "../draft/draftLists";
 import { clearShortlist } from "../scouting/shortlist";
 
-// A league's teams and their managers (#24, spec/13, Teams and Leaving). Each change files an
-// event for Mail (#26). One manager runs one team; a team whose manager goes stays, vacated.
+// A league's teams and the managers joining them (#24, spec/13, Teams). Each change files an
+// event for Mail (#26). One manager runs one team; a team whose manager goes stays, vacated
+// (teamLeaving.ts). Its name and colours are changed in teamSettings.ts.
 
 /** A new team's name until its manager renames it: "Team 3". */
 export const teamNumbered = (number: number) => `Team ${number}`;
@@ -157,161 +140,3 @@ export const addManager = mutation({
     return teamId;
   },
 });
-
-/** spec/13, Leaving: the admin, the commissioner or the co-commissioner removes a team's manager.
- *  They lose the league at once, and any live invite of theirs to it is cancelled (#133); the team
- *  stays, keeps its name, and can be handed on. `email` is the manager the person was asked about:
- *  refused once the team has another. A page opened before pages sent it leaves it out, and removes
- *  whoever runs the team. */
-export const removeManager = mutation({
-  args: { leagueId: v.id("leagues"), teamId: v.id("teams"), email: v.optional(v.string()) },
-  returns: v.null(),
-  handler: async (ctx, { leagueId, teamId, email }) => {
-    const { email: by } = await runnerOf(ctx, leagueId);
-    const team = await teamIn(ctx, leagueId, teamId);
-    if (team.managerEmail === undefined) refuse(refusals.noManager);
-    if (email !== undefined && email !== team.managerEmail) refuse(refusals.otherManager);
-    await vacateTeam(ctx, team, team.managerEmail, by, "managerRemoved");
-    return null;
-  },
-});
-
-/** spec/13, Leaving: a manager leaves, which works like a removal, their live invites included. */
-export const leave = mutation({
-  args: { leagueId: v.id("leagues") },
-  returns: v.null(),
-  handler: async (ctx, { leagueId }) => {
-    const { email, team } = await managerOf(ctx, leagueId);
-    await leaveTeam(ctx, team, email);
-    return null;
-  },
-});
-
-/** Its manager, `email`, leaves the team and the league files it: `leave`, and deleting an account
- *  in each of his leagues (spec/25 S25.9). */
-export async function leaveTeam(ctx: MutationCtx, team: Doc<"teams">, email: string): Promise<void> {
-  await vacateTeam(ctx, team, email, email, "managerLeft");
-}
-
-/** The team loses its manager, `email`, by removal or leaving alike (spec/13, Leaving): a pick of
- *  its on the clock is made at once, their live invites to the league are cancelled (#133), and
- *  their ask to be its commissioner ends, so another manager can ask (S01.7). A co-commissioner's
- *  role ends too (S13.14), and a trade waiting on their review goes to whoever reviews it now.
- *  With no manager it is on the auto team (spec/09), so its open trade offers close (spec/08) and
- *  its pending waiver claims are withdrawn (#1464). `by` did it, filed as `kind`; then running a
- *  league with no commissioner, if it was theirs, passes on (S01.11, S01.12). */
-async function vacateTeam(ctx: MutationCtx, team: Doc<"teams">, email: string, by: string, kind: "managerRemoved" | "managerLeft"): Promise<void> {
-  await ctx.db.patch("teams", team._id, { managerEmail: undefined });
-  await pickAtOnceIfOnTheClock(ctx, { ...team, managerEmail: undefined });
-  await closeOffersOfTeam(ctx, team);
-  await withdrawClaimsOfTeam(ctx, team);
-  await cancelLiveInvites(ctx, team.leagueId, email);
-  await endAskOf(ctx, team.leagueId, email);
-  // Not getLeague, which refuses a league being deleted: a manager can still delete his account then.
-  const league = await ctx.db.get("leagues", team.leagueId);
-  if (email === league?.coCommissionerEmail) {
-    await ctx.db.patch("leagues", league._id, { coCommissionerEmail: undefined });
-    await passReviews(ctx, league._id);
-  }
-  await recordEvent(ctx, team.leagueId, by, { kind, email, teamId: team._id, teamName: team.name });
-  if (league !== null && email === league.setUpBy) await passSetUpRoleOn(ctx, league, by, email);
-}
-
-/** spec/04, Auto-pick (S04.5): a team that has just lost its manager while its pick is on the clock is
- *  picked for at once, not at the clock's end, as nobody can pick for it (Craig, 8 Nov 2026:
- *  "Auto-pick at once"; #1334). */
-async function pickAtOnceIfOnTheClock(ctx: MutationCtx, team: Doc<"teams">): Promise<void> {
-  const draft = await draftOf(ctx, team.leagueId);
-  if (draft !== null) await rescheduleIfOnTheClock(ctx, draft, team);
-}
-
-/** The team `teamId` and who asks to change it, refused unless they are its manager or the admin
- *  and its league can change: its name (rename) and colours (setColours) alike, and reading them to change (ofTeam). */
-async function teamToChange(ctx: QueryCtx, teamId: Id<"teams">): Promise<{ by: string; team: Doc<"teams"> }> {
-  const by = await callerEmail(ctx);
-  const team = (await ctx.db.get("teams", teamId)) ?? refuse(refusals.noTeam);
-  if (by !== team.managerEmail && !isAdmin(by)) refuse(refusals.notManager);
-  await getLeague(ctx, team.leagueId);
-  return { by, team };
-}
-
-/** spec/13, Teams: a team's manager (or the admin) renames it, unique in the league and up to
- *  TEAM_NAME_MAX characters. */
-export const rename = mutation({
-  args: { teamId: v.id("teams"), name: v.string() },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const { by, team } = await teamToChange(ctx, args.teamId);
-    const name = typedName(args.name, TEAM_NAME_MAX, { blank: refusals.blankName, tooLong: refusals.teamNameTooLong });
-    if (name === team.name) return null;
-    const teams = await teamsOf(ctx, team.leagueId);
-    if (teams.some((other) => other._id !== team._id && nameKey(other.name) === nameKey(name))) {
-      refuse(refusals.teamNameTaken(name));
-    }
-    await ctx.db.patch("teams", team._id, { name });
-    await recordEvent(ctx, team.leagueId, by, { kind: "teamRenamed", teamId: team._id, from: team.name, to: name });
-    return null;
-  },
-});
-
-/** spec/12, Team colours: a team's manager (or the admin) sets its one to three colours from the
- *  palette, first to third (S12.26, S12.32; Craig, 19 Nov 2026, on #2684: "Its manager or the admin"). */
-export const setColours = mutation({
-  args: { teamId: v.id("teams"), colours: teamColours },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const { by, team } = await teamToChange(ctx, args.teamId);
-    if (args.colours.length === 0 || args.colours.length > TEAM_COLOURS_MOST) refuse(refusals.colourCount);
-    // Its manager saving them counts as choosing, the random ones included; the admin's doesn't, so
-    // the manager is still asked to pick (S12.33).
-    await ctx.db.patch("teams", team._id, { colours: args.colours, ...(by === team.managerEmail && { coloursChosen: true as const }) });
-    return null;
-  },
-});
-
-export const teamSettings = v.object({
-  teamId: v.id("teams"),
-  name: v.string(),
-  colours: teamColours,
-  /** Whether its manager has saved its colours yet (S12.33). */
-  coloursChosen: v.boolean(),
-  /** The league's other teams: their names, so a taken one is said before Save (spec/13, Teams),
-   *  and their colours, for the Preview's matchup (S12.27). */
-  others: v.array(v.object({ name: v.string(), colours: teamColours })),
-});
-export type TeamSettings = Infer<typeof teamSettings>;
-
-/** The caller's team's name and colours, for My team's Settings tab (S12.32, S12.33). Refused for
- *  anyone who runs no team in the league. */
-export const ofMyTeam = query({
-  args: { leagueId: v.id("leagues") },
-  returns: teamSettings,
-  handler: async (ctx, { leagueId }) => {
-    const { team } = await managerOf(ctx, leagueId);
-    return settingsOf(ctx, team);
-  },
-});
-
-/** Any one team's, for the admin to edit (spec/15, The admin), or its own manager: refused for
- *  anyone else, as its changes are. */
-export const ofTeam = query({
-  args: { leagueId: v.id("leagues"), teamId: v.id("teams") },
-  returns: teamSettings,
-  handler: async (ctx, { leagueId, teamId }) => {
-    const { team } = await teamToChange(ctx, teamId);
-    if (team.leagueId !== leagueId) refuse(refusals.noTeam);
-    return settingsOf(ctx, team);
-  },
-});
-
-/** The team's settings, read with its league's teams: MOST_TEAMS rows at most. */
-async function settingsOf(ctx: QueryCtx, team: Doc<"teams">): Promise<TeamSettings> {
-  const teams = await teamsOf(ctx, team.leagueId);
-  return {
-    teamId: team._id,
-    name: team.name,
-    colours: team.colours ?? [],
-    coloursChosen: team.coloursChosen === true,
-    others: teams.filter((other) => other._id !== team._id).map(({ name, colours }) => ({ name, colours: colours ?? [] })),
-  };
-}

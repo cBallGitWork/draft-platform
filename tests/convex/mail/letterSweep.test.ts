@@ -114,7 +114,7 @@ const SWEPT: Record<string, Sweep<World>> = {
   "leagues/leagues:stepDown": sweep({ world: joiningLeague, onlyBy: COMMISSIONER, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.stepDown, { leagueId }) }),
   "leagues/leagues:handOnSetUp": sweep({ world: setUpLeague, onlyBy: COMMISSIONER, change: ({ leagueId }, by) => by.mutation(api.leagues.leagues.handOnSetUp, { leagueId, email: NEWCOMER }) }),
   "leagues/teams:addManager": sweep({ world: joiningLeague, onlyBy: ADMIN, change: ({ leagueId }, by) => by.mutation(api.leagues.teams.addManager, { leagueId, email: NEWCOMER }) }),
-  "leagues/teams:removeManager": sweep({ world: joiningLeague, change: ({ leagueId, annsTeam }, by) => by.mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam }) }),
+  "leagues/teamLeaving:removeManager": sweep({ world: joiningLeague, change: ({ leagueId, annsTeam }, by) => by.mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam }) }),
   // A league being deleted is hidden from its managers, so only its commissioner hears (spec/13, Deleting).
   "leagues/leagueDeletion:deleteLeague": sweep({ world: joiningLeague, told: [COMMISSIONER], change: ({ leagueId }, by) => by.mutation(api.leagues.leagueDeletion.deleteLeague, { leagueId }) }),
   "joining/invites:send": sweep({ world: joiningLeague, change: ({ leagueId }, by) => by.mutation(api.joining.invites.send, { leagueId, email: NEWCOMER }) }),

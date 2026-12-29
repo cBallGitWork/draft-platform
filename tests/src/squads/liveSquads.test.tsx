@@ -30,7 +30,7 @@ vi.mock("convex/react", async () =>
       "squads/squads:move": convex.move,
       "squads/squads:release": convex.release,
       "lineup/autoTeam:set": convex.switchAutoTeam,
-      "leagues/teams:removeManager": convex.removeManager,
+      "leagues/teamLeaving:removeManager": convex.removeManager,
     },
   }),
 );
@@ -88,7 +88,7 @@ test("switching a team's auto team calls lineup/autoTeam:set with no end gamewee
   expect(convex.switchAutoTeam).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, teamId, on: true });
 });
 
-test("removing a manager asks leagues/teams:removeManager for the league and team, and resolves with no problem", async () => {
+test("removing a manager asks leagues/teamLeaving:removeManager for the league and team, and resolves with no problem", async () => {
   convex.removeManager.mockResolvedValue(null);
   expect(await seam().removeManager(A_LEAGUE_ID, teamId, "dan@example.com")).toBeNull();
   expect(convex.removeManager).toHaveBeenCalledExactlyOnceWith({ leagueId: A_LEAGUE_ID, teamId, email: "dan@example.com" });

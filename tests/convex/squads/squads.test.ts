@@ -78,7 +78,7 @@ test("#31 Done: four teams of 15 can be filled, and each squad says it's over th
 test("each squad names its manager and its auto team, and whether its manager switched it on (spec/09)", async () => {
   await (await actingAs(t, ANN)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: teams[0], on: true });
   await (await actingAs(t, COMMISSIONER)).mutation(api.lineup.autoTeam.set, { leagueId, teamId: teams[1], on: true });
-  await (await actingAs(t, CAT)).mutation(api.leagues.teams.leave, { leagueId });
+  await (await actingAs(t, CAT)).mutation(api.leagues.teamLeaving.leave, { leagueId });
   const squads = await (await as(COMMISSIONER)).squads();
   expect(squads.map(({ managerEmail, autoTeam }) => [managerEmail, autoTeam])).toEqual([
     [ANN, { on: true, endsAfter: null, byManager: true }],
@@ -91,7 +91,7 @@ test("each squad names its manager and its auto team, and whether its manager sw
 test("each squad gives its manager's display name, to anyone in the league, and the most players the rules let it hold (S25.12)", async () => {
   await setSquadRules({ size: { minimum: 11, maximum: 14 }, minimumByArea: null, maxPerClub: null });
   await (await actingAs(t, ANN)).mutation(api.signIn.displayName.change, { name: "Annie" });
-  await (await actingAs(t, CAT)).mutation(api.leagues.teams.leave, { leagueId });
+  await (await actingAs(t, CAT)).mutation(api.leagues.teamLeaving.leave, { leagueId });
   const squads = await (await as(BOB)).squads();
   expect(squads.map(({ managerName, squadMaximum }) => [managerName, squadMaximum])).toEqual([
     ["Annie", 14],

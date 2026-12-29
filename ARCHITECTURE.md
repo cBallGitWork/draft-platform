@@ -438,7 +438,7 @@ Tactics pitch are built with no package, and components, motion, forms and chart
   player's number at his club (#13) is on his `players` row, from Sportmonks' squads (#1427).
 - Team colours (#2797): a team's one to three colours, from the palette of 16 in
   `convex/shared/teamColours.ts`, are a field on its `teams` row, a new team starting on two at
-  random and its manager or the admin setting them (`setColours`, `convex/leagues/teams.ts`).
+  random and its manager or the admin setting them (`setColours`, `convex/leagues/teamSettings.ts`).
 - Feedback (#357): each message to the admin is a row in `feedback`, kept for him to read on his
   dashboard (`convex/feedback/feedback.ts`).
 - Each person's time zone, as their browser last named it, is a row in `timeZones` by email, so

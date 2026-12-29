@@ -57,6 +57,8 @@ export const leagueGamesHead = tableTabWords.league;
 /** The teams with a bye in a gameweek: one a game, so several when a league plays more than one. */
 export const byeWords = (teamNames: readonly string[]) => `${andListWords(teamNames)} ${teamNames.length === 1 ? "has" : "have"} a bye.`;
 export const fixturesListLabel = (gameweek: number) => `${gameweekWords(gameweek)}'s matchups`;
+/** The Table's team override's list, in a total points league (spec/14 S14.46). */
+export const overrideTeamsLabel = (gameweek: number) => `${gameweekWords(gameweek)}'s totals`;
 
 export const tooFewTeamsWords = `No matchups until the league has ${fewestTeamsWords}.`;
 export const noGameweeksWords = "No matchups. The league plays no gameweeks.";
