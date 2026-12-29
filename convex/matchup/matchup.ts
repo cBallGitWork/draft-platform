@@ -16,7 +16,7 @@ import { teamsInGameweek } from "../table/standings";
 import { averageScore, BYE, FIRST_GAME, gamesOf, type Against } from "../table/teamGames";
 import type { SlotPoints } from "../scoring/teamPoints";
 import { scoredUnderName } from "../scoring/scoredUnder";
-import { siteVersionByGameweek } from "../scoring/siteVersions";
+import { leagueVersionByGameweek } from "../scoring/siteVersions";
 import { statColumnOf } from "../scoring/categories";
 import { MINUTES_STAT } from "../stats/matchRecords";
 import { matchupTeam } from "./matchupGameweek";
@@ -114,7 +114,7 @@ async function gameOf(
   if (!(await hasBegun(ctx, league, gameweek))) return { kind: "notBegun", opponent };
   try {
     const teamIds = teams.map((each) => each._id);
-    const versionIn = await siteVersionByGameweek(ctx);
+    const versionIn = await leagueVersionByGameweek(ctx, league._id);
     const sides = against.kind === "team" ? [team._id, against.team] : [team._id];
     // While a match is on, the average is the live row's, so only the sides are worked out (#2007).
     const live = await liveScoresIn(ctx, league._id, gameweek, teamIds);
