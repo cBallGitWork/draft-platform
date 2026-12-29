@@ -12,6 +12,7 @@ import {
   draftStartDateLetter,
   draftUndoneLetter,
   scoringStartMovedLetter,
+  upNextEmail,
   upNextLetter,
   type PickNews,
 } from "../mail/draftLetterWords";
@@ -56,8 +57,8 @@ export async function tellUpNext(ctx: MutationCtx, league: Doc<"leagues">, clock
   await markTold(ctx, league, clocked.pick);
   if (clocked.endsAt - clocked.startsAt <= UP_NEXT_EMAIL_OVER_MS) return;
   if (!(await takeSwitchedEmail(ctx, to, "onTheClock", `that they're up next in ${league.name}'s draft`))) return;
-  const { subject, body } = upNextLetter(news, tellIn(await zoneOf(ctx, to)));
-  await ctx.scheduler.runAfter(0, internal.draft.draftLetters.sendUpNext, { to, subject, text: body });
+  const { body } = upNextLetter(news, tellIn(await zoneOf(ctx, to)));
+  await ctx.scheduler.runAfter(0, internal.draft.draftLetters.sendUpNext, { to, leagueName: league.name, body });
 }
 
 /** Marks `league`'s clock, holding `pick`, as told its manager he is up next. */
@@ -127,13 +128,14 @@ export async function tellNotStarted(ctx: MutationCtx, league: Doc<"leagues">, s
   await fileCommissionerLetter(ctx, league, "draft", (tell) => draftNotStartedLetter(startsAt, refusal, tell), settingsLink(league));
 }
 
-/** Sends the "you're up next" email, already counted; a refusal is logged. */
+/** Sends the "you're up next" email in `leagueName`, already counted, with the letter's `body`; a
+ *  refusal, or no site address to end it with, is logged. */
 export const sendUpNext = internalAction({
-  args: { to: v.string(), subject: v.string(), text: v.string() },
+  args: { to: v.string(), leagueName: v.string(), body: v.string() },
   returns: v.null(),
-  handler: async (_ctx, { to, ...words }) => {
+  handler: async (_ctx, { to, leagueName, body }) => {
     try {
-      await sendEmail(to, words);
+      await sendEmail(to, upNextEmail(leagueName, body, Date.now()));
     } catch (error) {
       console.error(`The email saying ${to} is up next in the draft wasn't sent:`, error);
     }
