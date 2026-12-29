@@ -28,6 +28,7 @@ import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { storeBegunFixtures } from "../table/playedFixtures";
 import { endAskOf } from "./commissionerAsks";
 import { passSetUpRoleOn } from "./leagues";
+import { keepCurrentLeague } from "./lastLeague";
 import { TEAM_COLOURS_MOST, TEAM_NAME_MAX } from "./leagueLimits";
 import { startingColours, teamColours } from "../shared/teamColours";
 import { cancelLiveInvites, waitingRequestOf } from "../joining/liveInvites";
@@ -95,6 +96,7 @@ export async function putOnTeam(
 ): Promise<{ teamId: Id<"teams">; teamName: string }> {
   const teams = await teamsOf(ctx, league._id);
   const vacated = checkCanJoin(teams, league, email, vacatedTeamId, await draftHasStarted(ctx, league._id));
+  await keepCurrentLeague(ctx, email);
 
   let teamId: Id<"teams">;
   let teamName: string;
