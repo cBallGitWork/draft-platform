@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { matchdayAt, matchdays, type MatchdayMatch } from "../../../convex/home/matchday";
 import { LIVE_WINDOW_MS } from "../../../convex/football/feed/dueMatches";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
+import { clockAt, type HeldClock } from "../../../convex/home/homeAt";
 
 // League home's matchday mode (spec/12, League home): from 3 hours before a matchday's first
 // kickoff to 2 after its last final whistle; a matchday is one UK calendar day with matches, and
@@ -68,5 +69,16 @@ describe("the matchday open now", () => {
     expect(matchdayAt(gameweek, MARGINS, close - 1)).not.toBeNull();
     expect(matchdayAt(gameweek, MARGINS, close)).toBeNull();
     expect(matchdayAt(gameweek, MARGINS, at("2026-11-08T12:00:00Z"))?.fixtureCodes).toEqual([3]);
+  });
+});
+
+describe("league home's clock (homeAt.ts's clockAt)", () => {
+  // A day left with a 12:30 match, over at 14:25, and a 20:00 one, the matches between called off.
+  const early = { gameweek: 12, fixtureCode: 11, kickoff: at("2026-11-07T12:30:00Z"), fullTimeAt: at("2026-11-07T12:30:00Z") + FULL_TIME_AFTER };
+  const late = { gameweek: 12, fixtureCode: 12, kickoff: at("2026-11-07T20:00:00Z"), fullTimeAt: null };
+  const clock: HeldClock = { gameweeks: [], margins: MARGINS, matches: [early, late] };
+
+  test("spec/12 matchday mode: a day stays one window, however long the gap between its early match and its late one (#4436)", () => {
+    expect(clockAt(clock, at("2026-11-07T16:40:00Z")).matchday).toEqual({ gameweek: 12, fixtureCodes: [11, 12] });
   });
 });
