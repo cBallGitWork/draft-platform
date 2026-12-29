@@ -195,8 +195,8 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
 
 /** What the admin did to the match's stats, as a letter's subject and its opening say it (#4445). */
 const STAT_EDITS: Record<StatEdit, { subject: string; did: string }> = {
-  statSet: { subject: "a stat changed", did: "changed a stat in" },
-  statCleared: { subject: "a stat changed back", did: "put a stat back to the official figure in" },
+  statSet: { subject: "a player's stats changed", did: "changed a player's stats in" },
+  statCleared: { subject: "a player's stats changed back", did: "put a player's stats back to the official figures in" },
   goalMoved: { subject: "a goal changed scorer", did: "gave a goal to a different scorer in" },
   ownGoalMade: { subject: "a goal is now an own goal", did: "changed a goal to an own goal in" },
   goalGivenBack: { subject: "a goal went back to its scorer", did: "gave a goal back to its original scorer in" },

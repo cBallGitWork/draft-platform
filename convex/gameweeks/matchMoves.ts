@@ -4,7 +4,7 @@ import type { Doc } from "../_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { hasBegun } from "../gameweekScorer/gameweekScores";
 import { checkEveryLeagueSoon } from "../leagues/leagueChecks";
-import { fieldedIn } from "../admin/statEditLetters";
+import { deadlineLineupsOf, matchOwnersOf } from "../match/matchOwners";
 import { recordEvent } from "../mail/letters";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague, takeShown } from "../shared/cappedRead";
@@ -135,7 +135,7 @@ export const tellLeague = internalMutation({
     if (league === null) return null;
     for (const gameweek of [from, to]) {
       if (gameweek === null || !(await hasBegun(ctx, league, gameweek))) continue;
-      if ((await fieldedIn(ctx, leagueId, gameweek, playerCodes)).length === 0) continue;
+      if ((await matchOwnersOf(ctx, leagueId, await deadlineLineupsOf(ctx, leagueId, gameweek), playerCodes)).size === 0) continue;
       await recordEvent(ctx, leagueId, by, { kind: "matchMoved", fixtureCode, matchName, from, to });
       break;
     }

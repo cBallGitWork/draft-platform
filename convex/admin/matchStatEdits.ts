@@ -28,43 +28,39 @@ import { statsHeld, tellStatEdit } from "./statEditLetters";
 // admin can, never a commissioner, and nobody once the match has locked: a man's points then change
 // by the override (spec/14 S14.2).
 
-const statArgs = { fixtureCode: v.number(), playerCode: v.number(), stat: v.string() };
-
-/** The admin sets his `stat` in the match to `value`, standing over every later read (`S07.17`). */
-export const setStat = mutation({
-  args: { ...statArgs, value: v.number() },
+/** The admin saves his figures for the man in the match, all of them or, one refused, none: each
+ *  `value` standing over every later read, or, null, his figure for that stat cleared, so the feed's,
+ *  or full time's worked-out one, counts again (`S07.17`). However many he saves, a league is told
+ *  once (#4445). */
+export const saveStats = mutation({
+  args: { fixtureCode: v.number(), playerCode: v.number(), figures: v.array(v.object({ stat: v.string(), value: v.union(v.number(), v.null()) })) },
   returns: v.null(),
-  handler: async (ctx, { fixtureCode, playerCode, stat, value }) => {
+  handler: async (ctx, { fixtureCode, playerCode, figures }) => {
     const by = await adminOf(ctx);
-    const before = await statsHeld(ctx, fixtureCode);
-    if (!STAT_CATALOGUE.some((entry) => entry.stat === stat)) refuse(matchStatEditRefusals.notAStat);
-    if (!Number.isInteger(value) || value < 0) refuse(matchStatEditRefusals.notAFigure);
-    const row = await editableRecord(ctx, fixtureCode, playerCode);
-    const figure = await handSetFigureOf(ctx, fixtureCode, playerCode, stat);
-    const at = Date.now();
-    if (figure === null) await ctx.db.insert("matchStatEdits", { fixtureCode, playerCode, stat, value, feed: row.stats[stat], by, at });
-    else await ctx.db.patch("matchStatEdits", figure._id, { value, by, at });
-    await writeHisStats(ctx, row, { ...row.stats, [stat]: value });
-    await tellStatEdit(ctx, fixtureCode, before, by, "statSet");
-    return null;
-  },
-});
-
-/** The admin clears his figure: the feed's, or full time's worked-out one, counts again (`S07.17`). */
-export const clearStat = mutation({
-  args: statArgs,
-  returns: v.null(),
-  handler: async (ctx, { fixtureCode, playerCode, stat }) => {
-    const by = await adminOf(ctx);
+    for (const { stat, value } of figures) {
+      if (value === null) continue;
+      if (!STAT_CATALOGUE.some((entry) => entry.stat === stat)) refuse(matchStatEditRefusals.notAStat);
+      if (!Number.isInteger(value) || value < 0) refuse(matchStatEditRefusals.notAFigure);
+    }
     const before = await statsHeld(ctx, fixtureCode);
     const row = await editableRecord(ctx, fixtureCode, playerCode);
-    const figure = (await handSetFigureOf(ctx, fixtureCode, playerCode, stat)) ?? refuse(matchStatEditRefusals.notSet);
-    await ctx.db.delete("matchStatEdits", figure._id);
     const stats = { ...row.stats };
-    if (figure.feed === undefined) delete stats[stat];
-    else stats[stat] = figure.feed;
+    for (const { stat, value } of figures) {
+      const figure = await handSetFigureOf(ctx, fixtureCode, playerCode, stat);
+      if (value === null) {
+        if (figure === null) return refuse(matchStatEditRefusals.notSet);
+        await ctx.db.delete("matchStatEdits", figure._id);
+        if (figure.feed === undefined) delete stats[stat];
+        else stats[stat] = figure.feed;
+        continue;
+      }
+      const at = Date.now();
+      if (figure === null) await ctx.db.insert("matchStatEdits", { fixtureCode, playerCode, stat, value, feed: stats[stat], by, at });
+      else await ctx.db.patch("matchStatEdits", figure._id, { value, by, at });
+      stats[stat] = value;
+    }
     await writeHisStats(ctx, row, stats);
-    await tellStatEdit(ctx, fixtureCode, before, by, "statCleared");
+    await tellStatEdit(ctx, fixtureCode, before, by, figures.every(({ value }) => value === null) ? "statCleared" : "statSet");
     return null;
   },
 });

@@ -11,9 +11,9 @@ import { formationPlace } from "./live";
 export const feedCalled = v.union(v.literal("abandoned"), v.literal("awarded"));
 export type FeedCalled = Infer<typeof feedCalled>;
 
-/** The admin's hand on a match's stats (spec/07 S07.11, S07.17, S07.18; spec/24 S24.16): a figure set
- *  or cleared, a goal given to another man, made an own goal or given back, the winning goal ticked,
- *  or a dubious goal's assist settled. */
+/** The admin's hand on a match's stats (spec/07 S07.11, S07.17, S07.18; spec/24 S24.16): a man's
+ *  figures set, or only cleared, a goal given to another man, made an own goal or given back, the
+ *  winning goal ticked, or a dubious goal's assist settled. */
 export const statEdit = v.union(
   v.literal("statSet"),
   v.literal("statCleared"),

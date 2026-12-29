@@ -63,9 +63,16 @@ describe("a man's stats on the Matches tab", () => {
     await userEvent.type(panel.getByRole("spinbutton", { name: yoursLabel("Assists") }), "2");
     await userEvent.clear(panel.getByRole("spinbutton", { name: yoursLabel(YELLOWS) }));
     await userEvent.click(panel.getByRole("button", { name: saveStatsWords }));
-    expect(seam.setMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureCode, FOSTER, ASSISTS, 2);
-    expect(seam.clearMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureCode, FOSTER, YELLOW_CARDS);
-    expect(seam.setMatchStat).toHaveBeenCalledTimes(1);
+    expect(seam.saveMatchStats.mock.calls).toEqual([
+      [
+        FULHAM_BURNLEY.fixtureCode,
+        FOSTER,
+        [
+          { stat: ASSISTS, value: 2 },
+          { stat: YELLOW_CARDS, value: null },
+        ],
+      ],
+    ]);
   });
 
   it("S07.17: Take 79 takes Sportmonks' figure in one press, clearing his", async () => {
@@ -73,8 +80,7 @@ describe("a man's stats on the Matches tab", () => {
     const panel = await statsPanel();
     expect(panel.getByRole("columnheader", { name: new RegExp(`^${statColumns(false).figure.short}`) })).toBeTruthy();
     await userEvent.click(panel.getByRole("button", { name: takeLabel(79, "Minutes") }));
-    expect(seam.clearMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureCode, FOSTER, MINUTES_STAT);
-    expect(seam.setMatchStat).not.toHaveBeenCalled();
+    expect(seam.saveMatchStats.mock.calls).toEqual([[FULHAM_BURNLEY.fixtureCode, FOSTER, [{ stat: MINUTES_STAT, value: null }]]]);
   });
 
   it("S07.13: Another stat adds a row for him to type, and never offers a stat set on the goal", async () => {
@@ -85,7 +91,7 @@ describe("a man's stats on the Matches tab", () => {
     await userEvent.selectOptions(another, REDS);
     await userEvent.type(panel.getByRole("spinbutton", { name: yoursLabel(REDS) }), "1");
     await userEvent.click(panel.getByRole("button", { name: saveStatsWords }));
-    expect(seam.setMatchStat).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureCode, FOSTER, RED_CARDS, 1);
+    expect(seam.saveMatchStats).toHaveBeenCalledWith(FULHAM_BURNLEY.fixtureCode, FOSTER, [{ stat: RED_CARDS, value: 1 }]);
   });
 
   it("S07.19: once the match locks the panel only shows his figures", async () => {
