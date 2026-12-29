@@ -10,13 +10,13 @@ import { freshConvex, type TestConvex } from "../../support/convex/test.harness"
 // one match, coded with its number, between clubs 1 and 2; gameweeks 1 to 10 are played and final.
 
 const POSTPONED = 9;
-const NEXT = 11;
+const STILL_TO_PLAY = 11;
 const PLAYING_CLUBS = [1, 2];
 
 /** Gameweeks 1 to 10 played and final, then `gameweek`'s one match called off before it began. */
 async function calledOff(gameweek: number): Promise<TestConvex> {
   const t = freshConvex();
-  await holdGameweeks(t, { next: NEXT });
+  await holdGameweeks(t, { next: STILL_TO_PLAY });
   await t.run(async (ctx) => {
     const match = await ctx.db
       .query("fixtures")
@@ -36,14 +36,14 @@ async function calledOff(gameweek: number): Promise<TestConvex> {
 test("S05.57: a gameweek called off whole behind a played one is passed over, so the marks are for the next to play", async () => {
   const t = await calledOff(POSTPONED);
 
-  expect(await t.run((ctx) => gameweekStillToPlay(ctx))).toBe(NEXT);
+  expect(await t.run((ctx) => gameweekStillToPlay(ctx))).toBe(STILL_TO_PLAY);
   // The men of the clubs playing in gameweek 11 read no game no longer; a club with a blank there still does.
   expect(await t.run(async (ctx) => [...(await clubsPlayingNext(ctx))!].toSorted())).toEqual(PLAYING_CLUBS);
 });
 
 test("S05.57: a gameweek called off whole with none begun after it is still the one to play", async () => {
-  const t = await calledOff(NEXT);
+  const t = await calledOff(STILL_TO_PLAY);
 
-  expect(await t.run((ctx) => gameweekStillToPlay(ctx))).toBe(NEXT);
+  expect(await t.run((ctx) => gameweekStillToPlay(ctx))).toBe(STILL_TO_PLAY);
   expect(await t.run(async (ctx) => [...(await clubsPlayingNext(ctx))!])).toEqual([]);
 });
