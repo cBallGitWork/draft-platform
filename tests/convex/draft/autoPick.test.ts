@@ -146,6 +146,62 @@ describe("auto-pick takes", () => {
   });
 });
 
+describe("auto-pick and injured men (S04.46)", () => {
+  /** The feed's flag on `code`. */
+  const feedFlag = (code: number, availability: "out" | "doubtful", sidelineKind?: "injury" | "suspension") =>
+    t.run(async (ctx) => {
+      const row = (await ctx.db.query("players").collect()).find((each) => each.code === code)!;
+      await ctx.db.patch("players", row._id, { availability, sidelineKind });
+    });
+  /** The admin's setting for `code`. */
+  const adminSets = (code: number, availability: "available" | "out", sidelineKind?: "injury" | "suspension") =>
+    t.run((ctx) => ctx.db.insert("availabilitySettings", { code, availability, sidelineKind }));
+
+  test("S04.46: passes over a man the feed has injured", async () => {
+    await feedFlag(TOP, "out", "injury");
+    await start();
+    await pass(FIRST_PICK_MS);
+
+    expect(await picked()).toEqual([SECOND]);
+  });
+
+  test("S04.46: takes a man the feed has injured whom the admin has marked fit", async () => {
+    await feedFlag(TOP, "out", "injury");
+    await adminSets(TOP, "available");
+    await start();
+    await pass(FIRST_PICK_MS);
+
+    expect(await picked()).toEqual([TOP]);
+  });
+
+  test("S04.46: passes over a man the admin has marked injured", async () => {
+    await adminSets(TOP, "out", "injury");
+    await start();
+    await pass(FIRST_PICK_MS);
+
+    expect(await picked()).toEqual([SECOND]);
+  });
+
+  test("S04.46: still takes a suspended man and a doubtful one", async () => {
+    await feedFlag(TOP, "out", "suspension");
+    await feedFlag(SECOND, "doubtful");
+    await start();
+    await pass(FIRST_PICK_MS);
+    await pass(PICK_GAP_MS + FIRST_PICK_MS);
+
+    expect(await picked()).toEqual([TOP, SECOND]);
+  });
+
+  test("S04.46: takes an injured man in the queue", async () => {
+    await feedFlag(ZOLA, "out", "injury");
+    await lists(teams[0], [ZOLA]);
+    await start();
+    await pass(FIRST_PICK_MS);
+
+    expect(await picked()).toEqual([ZOLA]);
+  });
+});
+
 describe("taking control back", () => {
   test("takes the team off auto-pick and its timeouts back to 0", async () => {
     await setRules({}, 1);

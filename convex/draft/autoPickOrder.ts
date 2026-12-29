@@ -5,7 +5,10 @@
 // last season's data, after them all, A to Z (Craig, 2 and 4 Nov 2026; 5 Nov 2026 in chat). It
 // never takes from the do-not-draft list, unless every player it may legally take is on it: then
 // it ignores the list for that pick only and takes the best of them by the same order (Craig,
-// 5 Nov 2026 in chat). Pure: no I/O. Which players are free and legal is the caller's to check,
+// 5 Nov 2026 in chat). An injured man, the red cross, goes after every fit one unless he is in the
+// queue (S04.46): the queue first, injured or not, then the fit, then the injured, so a team whose
+// only legal picks are injured still gets one, and likewise inside the do-not-draft list. Pure: no
+// I/O. Which players are free and legal is the caller's to check,
 // walking this order (draftPicks.ts `autoPick`).
 
 /** A player auto-pick may take: his FPL code and the name the site shows. */
@@ -23,12 +26,14 @@ export interface AutoPickLists {
 
 /** `players` in the order auto-pick tries them for a team: everyone off its do-not-draft list,
  *  then everyone on it, each part queue first, then the admin's `rankedCodes` (best first, or empty
- *  while none is uploaded), then by `points` last season and newcomers by name. */
+ *  while none is uploaded), then by `points` last season and newcomers by name, with the `injured`
+ *  outside the queue after the rest of their part, in that same order (S04.46). */
 export function autoPickOrder(
   players: readonly AutoPickPlayer[],
   { queue, doNotDraft }: AutoPickLists,
   rankedCodes: readonly number[],
   points: ReadonlyMap<number, number>,
+  injured: readonly number[] = [],
 ): number[] {
   const byCode = new Map(players.map((player) => [player.code, player]));
   const ordered: number[] = [];
@@ -43,7 +48,10 @@ export function autoPickOrder(
   rankedCodes.forEach(place);
   fallbackRanking(players, points).forEach(place);
   const shunned = new Set(doNotDraft);
-  return [...ordered.filter((code) => !shunned.has(code)), ...ordered.filter((code) => shunned.has(code))];
+  const queued = new Set(queue);
+  const passedOver = new Set(injured.filter((code) => !queued.has(code)));
+  const part = (inList: boolean, hurt: boolean) => ordered.filter((code) => shunned.has(code) === inList && passedOver.has(code) === hurt);
+  return [...part(false, false), ...part(false, true), ...part(true, false), ...part(true, true)];
 }
 
 /** The ranking auto-pick falls back on, by FPL code: `players` by last season's points

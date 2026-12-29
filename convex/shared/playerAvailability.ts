@@ -122,6 +122,10 @@ export function flagFrom(player: Pick<Doc<"players">, "availabilityReason" | "si
   };
 }
 
+/** Whether his flag is the red cross (S05.59): out with an injury, the admin's say over the feed's
+ *  (S06.16). A doubtful or suspended man isn't. Pure. */
+export const isInjured = ({ availability, sidelineKind }: Pick<PlayerFlag, "availability" | "sidelineKind">): boolean => availability === "out" && sidelineKind === "injury";
+
 /** The one mark he carries (S05.57, S05.59), null for none, with the feed's reason where he is out
  *  or doubtful. */
 export const playerMarkShape = v.object({
