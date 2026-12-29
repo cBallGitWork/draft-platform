@@ -111,9 +111,12 @@ type ForThisDraft ="all" | "some" | "none";
 /** A change's parts that count for this draft, and how much of it they are. */
 export type DraftShare = { which: ForThisDraft; parts: readonly string[] };
 
-/** What of League settings' edits, from `before` to `after`, counts for this draft. */
-export function draftShareOf(before: LeagueSettings, after: LeagueSettings, draftParts: readonly string[]): DraftShare {
-  const changed = [...new Set(changedSettings(before, after).map((setting) => PART_OF_SETTING[setting]))];
+/** What of League settings' edits, from `before` to `after`, counts for this draft. Its start date
+ *  is kept apart from the rules, but `startChanged` counts as one of the draft's settings. */
+export function draftShareOf(before: LeagueSettings, after: LeagueSettings, startChanged: boolean, draftParts: readonly string[]): DraftShare {
+  const settings = changedSettings(before, after);
+  if (startChanged) settings.push("draft");
+  const changed = [...new Set(settings.map((setting) => PART_OF_SETTING[setting]))];
   return { which: forThisDraft(changed, draftParts), parts: changed.filter((part) => draftParts.includes(part)) };
 }
 
