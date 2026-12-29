@@ -158,6 +158,7 @@ export const tradeToReview = (rest: Partial<TradeToReview> = {}): TradeToReview 
   picks: null,
   note: null,
   reviewEndsAt: Date.parse("2026-11-11T09:40:00Z"),
+  draft: null,
   yours: "block",
   ...rest,
 });
