@@ -15,8 +15,8 @@ export const DRAFT_OVER_SUBJECT = "The draft is over";
 export const DRAFT_PAUSED_SUBJECT = "The draft is paused";
 
 /** "You're up next" to the manager whose pick's clock starts, its deadline told with `tell`, in the
- *  reader's zone; its body is also the email's when the clock is long (upNextEmailText). `endsAt` is null while the draft is
- *  paused: his clock starts when it resumes (#1461). */
+ *  reader's zone; its body is also the email's when the clock is long (upNextEmailText). `endsAt`
+ *  is null while the draft is paused: his clock starts when it resumes (#1461). */
 export function upNextLetter({ round, pick, teamName, endsAt }: { round: number; pick: number; teamName: string; endsAt: number | null }, tell: TellMoment): Words {
   const subject = UP_NEXT_SUBJECT;
   if (endsAt === null) {
