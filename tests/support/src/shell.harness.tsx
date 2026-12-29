@@ -3,7 +3,7 @@
 // asked of them.
 
 import { createMemoryHistory } from "@tanstack/react-router";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { expect, vi } from "vitest";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
 import { LEAGUES_TITLE } from "../../../src/leagues/words";
@@ -234,6 +234,8 @@ export function openApp(path: string, session: Session, setUp: AppSetUp = {}) {
     ...seams,
     path: () => history.location.pathname,
     search: () => history.location.search,
+    /** The browser's Back. */
+    back: () => act(() => history.back()),
     becomes: (next: Session) => view.rerender(app(next)),
     topBarBecomes: (bar: TopBarState) => view.rerender(app(session, bar)),
   };
