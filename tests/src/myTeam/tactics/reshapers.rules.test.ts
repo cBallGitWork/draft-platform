@@ -6,7 +6,7 @@ import { everyRoleOf } from "../../../../convex/lineup/roles";
 import { FIRST_PRESETS, type Preset } from "../../../../convex/lineup/presets";
 import { FIRST_CLASSIC_FORMATIONS, inClassicFormationShape } from "../../../../convex/lineup/classicFormations";
 import { POSITIONS, type Position } from "../../../../convex/positions/positionTables";
-import { NO_DATA, UNSURE, type RoleStars } from "../../../../convex/stars/starsShape";
+import { NO_DATA, UNSURE, type RoleStars } from "../../../../convex/shared/starsShape";
 import { AVAILABILITIES } from "../../../../convex/availability/availabilities";
 import { benchedAt, startersInOrder, swapped, type EditedLineup } from "../../../../src/myTeam/tactics/lineupEdits";
 import { reshaped } from "../../../../src/myTeam/tactics/reshape";

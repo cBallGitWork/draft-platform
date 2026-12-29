@@ -16,7 +16,7 @@ import { squadMovesFrom } from "../squads/squadPlace";
 import { starsLookupIn } from "../stars/playerStars";
 import { closeOffersOfTeam } from "../trades/tradeClose";
 import { draftIsLive } from "../draft/draftRow";
-import type { RoleStars } from "../stars/starsShape";
+import type { RoleStars } from "../shared/starsShape";
 import { autoSubs, type GameweekPlay } from "./autoSubs";
 import { standingProblems } from "./standing";
 import { firstLineup, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "./firstLineup";
@@ -24,7 +24,7 @@ import { namedCodes, type LineupProblem, type Placement, type PlayerPositions, t
 import { gapFillable, onlyEmptySlots } from "./emptySlots";
 import { lineupsInGameweek, type HeldLineup } from "./lineups";
 import { storeAutoTeamLineup } from "./lineupRows";
-import { lineupPlayersIn } from "./lineupPlayers";
+import { lineupPlayersIn } from "../shared/lineupPlayers";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { heldCell } from "./pitch";

@@ -1,5 +1,5 @@
 import { roleName } from "../../convex/lineup/roles";
-import type { RoleStars } from "../../convex/stars/starsShape";
+import type { RoleStars } from "../../convex/shared/starsShape";
 import { StarRating } from "../ui/StarRating";
 import { bestFirst } from "../shared/suits";
 import { noFigureWords, suitsHiddenWords } from "./words";

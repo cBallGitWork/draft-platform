@@ -15,7 +15,7 @@ import {
   type RatingsOf,
 } from "../../../../src/myTeam/tactics/lineupEdits";
 import { reshaped } from "../../../../src/myTeam/tactics/reshape";
-import type { RoleStars } from "../../../../convex/stars/starsShape";
+import type { RoleStars } from "../../../../convex/shared/starsShape";
 import { KEEPER_CELL } from "../../../support/convex/lineup.harness";
 
 const KEEPER = { playerCode: 1, ...KEEPER_CELL } as const;

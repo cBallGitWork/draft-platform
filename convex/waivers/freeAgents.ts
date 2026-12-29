@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation } from "../_generated/server";
 import { undraftedDueIn } from "../draft/draftRow";
-import { lineupAfterSigning } from "../lineup/signedIn";
+import { lineupAfterSigning } from "../shared/signedIn";
 import { positionedIn } from "../positions/playerLines";
 import { recordEvent } from "../mail/letters";
 import { AREA_IN_WORDS } from "../lineup/pitchWords";

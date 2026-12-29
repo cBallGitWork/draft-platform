@@ -2,7 +2,7 @@ import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, query, type QueryCtx } from "../_generated/server";
 import { undraftedDueIn } from "../draft/draftRow";
-import { lineupAfterDrop } from "../lineup/signedIn";
+import { lineupAfterDrop } from "../shared/signedIn";
 import { managerOf, memberOf, playerOrRefuse, refuse, refusals, teamIn } from "../shared/leagueAccess";
 import { squadIsFull } from "../leagues/leagueLimits";
 import type { WaiverOrderType } from "../rules/leagueRulesShape";

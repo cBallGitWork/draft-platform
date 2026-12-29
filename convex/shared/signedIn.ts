@@ -4,15 +4,15 @@ import { saveGameweekOf } from "../gameweeks/saveGameweek";
 import { gameModeOf } from "../rules/gameMode";
 import type { PlayerCode } from "../football/clubs/players";
 import { squadCodes } from "../squads/squadPlace";
-import { droppedStarter } from "../stars/bestRole";
+import { droppedStarter } from "./bestRole";
 import { starsLookupIn } from "../stars/playerStars";
-import type { RoleStars } from "../stars/starsShape";
-import { firstSubFor, holdsPositionIn } from "./autoSubs";
-import { namedCodes, stillKept, type Lineup, type PlayerPositions, type RulesInMode } from "./lineup";
+import type { RoleStars } from "./starsShape";
+import { firstSubFor, holdsPositionIn } from "../lineup/autoSubs";
+import { namedCodes, stillKept, type Lineup, type PlayerPositions, type RulesInMode } from "../lineup/lineup";
 import { lineupPlayersIn } from "./lineupPlayers";
-import { managersElevenOf, rowInForce, savedGapsIn, writeRowFor } from "./lineupRows";
-import { pickFirstLineupAgain } from "./lineups";
-import { heldCell, playsCell } from "./pitch";
+import { managersElevenOf, rowInForce, savedGapsIn, writeRowFor } from "../lineup/lineupRows";
+import { pickFirstLineupAgain } from "../lineup/lineups";
+import { heldCell, playsCell } from "../lineup/pitch";
 
 // A man signed for a starter goes straight into his slot (spec/05 `S05.76`): a free agent pickup
 // (../waivers/freeAgents.ts) or a bid won (../waivers/waiverRun.ts) that names a starter to drop.
@@ -20,7 +20,7 @@ import { heldCell, playsCell } from "./pitch";
 // ../trades/tradeReview.ts). A starter dropped with nobody signed for him hands his slot to the first
 // sub (`S05.79`, ../waivers/waivers.ts `drop`), as does one the commissioner releases or moves to
 // another team (`S05.92`, ../squads/squads.ts). Every other way into a squad leaves him at the end of the bench
-// (lineup.ts `reconciled`).
+// (../lineup/lineup.ts `reconciled`).
 
 /** A signing and the man dropped for him. */
 export type Swap = { signed: PlayerCode; dropped: PlayerCode };

@@ -7,7 +7,7 @@ import { latestBegun } from "../gameweeks/deadline";
 import { leagueDeadlines } from "../gameweeks/leagueDeadlines";
 import { scheduleHeartbeat, timedJobsOn } from "../heartbeats/heartbeat";
 import { leagueOpens } from "../leagues/leagueOpens";
-import { lineupAfterSigning, type Swap } from "../lineup/signedIn";
+import { lineupAfterSigning, type Swap } from "../shared/signedIn";
 import { positionedIn } from "../positions/playerLines";
 import { seasonRules } from "../rules/rulesHistory";
 import { checkAgainAt, forgetChecks, leaguesDue, NEVER_DUE } from "../leagues/leagueChecks";

@@ -5,7 +5,7 @@ import { playerNameOf } from "../../../convex/football/clubs/players";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
 import type { TacticsInHour } from "../../../convex/lineup/tactics";
 import { heldCell } from "../../../convex/lineup/pitch";
-import { withDropIn, withSigningsIn, withTradeIn, type SigningPlayers } from "../../../convex/lineup/signedIn";
+import { withDropIn, withSigningsIn, withTradeIn, type SigningPlayers } from "../../../convex/shared/signedIn";
 import type { Position } from "../../../convex/positions/positionTables";
 import type { Line } from "../../../convex/shared/lineNames";
 import { lineLimitsOf } from "../../../convex/rules/firstRules";
