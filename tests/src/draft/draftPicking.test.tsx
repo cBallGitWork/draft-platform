@@ -111,6 +111,16 @@ describe("the players list", () => {
     expect(within(await list()).getByText(listedCountWords(2, true))).toBeTruthy();
   });
 
+  it("still lists and counts every man no team holds once the draft is over, those on waivers too, but neither a drafted man nor one with no position (S04.34, #4512)", async () => {
+    const waiving = { onWaivers: { firstRun: null } };
+    const unplaced = { ...listed(6, "Nobody"), ...waiving, positioned: false };
+    const after = [SAKA, RICE, PALMER].map((player) => ({ ...player, ...waiving }));
+    const figures = { ...FIGURES, players: [...FIGURES.players, figure(unplaced.code, 5, null)] };
+    openApp(DRAFT_PATH, manager, { draft: { players: [...after, ODEGAARD, unplaced], draft: { status: "over", startedAt: 0, rounds: 2, order: draftOrder, picksMade: 6 }, figures } });
+    expect(await rowNames()).toEqual([PALMER.name, SAKA.name, RICE.name]);
+    expect(within(await list()).getByText(listedCountWords(3, true))).toBeTruthy();
+  });
+
   it("keeps a player the team can't take in his place, saying why, his position chip greyed too", async () => {
     openDraft({ draft: draftAt(true), greyed: [{ code: RICE.code, reason: "clubFull" }] });
     const rows = within(await list()).getAllByRole("row").slice(1);

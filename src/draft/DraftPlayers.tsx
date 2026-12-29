@@ -53,9 +53,10 @@ import {
 // (Craig, 4 Nov 2026); one in the reader's queue says where. A row opens his panel beside the list
 // (PickPanel.tsx).
 
-/** The list asks Scouting for every player nobody has drafted, by name; the tab, Find and the
- *  column heads work on them here, as the figures they sort by are the draft room's own. */
-const UNDRAFTED: PlayersFilters = { availability: "freeAgents", position: null, clubCode: null };
+/** The list asks Scouting for every player, by name, and keeps those nobody has drafted, free
+ *  agents or, once the draft is over, on waivers (#4512); the tab, Find and the column heads work
+ *  on them here, as the figures they sort by are the draft room's own. */
+const EVERYONE: PlayersFilters = { availability: "all", position: null, clubCode: null };
 const BY_NAME: PlayersSort = { by: "name", descending: false };
 
 type Column = "positions" | RoomSortColumn;
@@ -113,11 +114,11 @@ export function DraftPlayers({
   const { sort, sortBy, stat, show } = useListSort<RoomSortColumn>(OPENING_SORT, FIRST_DESCENDING, left);
   keep({ position, find, sort, stat });
   // While a changed stat loads, the last list stays up.
-  const list = useLastLoaded(usePlayersList(leagueId, UNDRAFTED, BY_NAME, stat?.stat ?? null));
+  const list = useLastLoaded(usePlayersList(leagueId, EVERYONE, BY_NAME, stat?.stat ?? null));
   const shown: readonly Column[] = ["positions", "name", "rank", "lastSeasonPoints", ...(stat === null ? OVERVIEW_COLUMNS : (["stat"] as const))];
   const sortable = shown.filter((column): column is RoomSortColumn => column !== "positions");
   const queuePlace = new Map(queue.map((code, index) => [code, index + 1]));
-  const listed = list && figures && withFigures(list.players, figures.players);
+  const listed = list && figures && withFigures(list.players.filter(undrafted), figures.players);
   const players = listed && sortedPlayers(keptPlayers(listed, position, find), sort);
   const titleBar = (
     <span className="ml-3 flex grow flex-wrap items-center gap-x-3 lg:flex-nowrap">
@@ -176,6 +177,9 @@ const headsOf = (stat: CatalogueStat | null, lastSeason: number | null): Record<
   lastSeasonPoints: lastSeasonPointsColumn(lastSeason),
   stat: stat === null ? { short: statLabel, long: statLabel } : { short: stat.shortCode, long: stat.name },
 });
+
+/** Whether nobody has drafted the player and he has a position, so the list keeps him (S04.34). */
+const undrafted = ({ ownerTeamName, positioned }: ListedPlayer) => ownerTeamName === null && positioned;
 
 /** Why the reader's team can't take a player: the team that already has him, or the squad rule his
  *  pick would break; null when it can. */
