@@ -65,7 +65,60 @@ export type SettingsChange = Infer<typeof settingsChangeShape>;
 
 export function settingsChanged(from: LeagueRules, to: LeagueRules): { was: SettingsChange; now: SettingsChange } {
   const [before, after] = [leagueSettingsOf(from), leagueSettingsOf(to)];
-  const keys = (Object.keys(after) as (keyof LeagueSettings)[]).filter((key) => sortedJson(before[key]) !== sortedJson(after[key]));
+  const keys = changedSettings(before, after);
   const pick = (settings: LeagueSettings): SettingsChange => Object.fromEntries(keys.map((key) => [key, settings[key]]));
   return { was: pick(before), now: pick(after) };
+}
+
+/** The settings that differ between `before` and `after`. */
+export const changedSettings = (before: LeagueSettings, after: LeagueSettings): (keyof LeagueSettings)[] =>
+  (Object.keys(after) as (keyof LeagueSettings)[]).filter((key) => sortedJson(before[key]) !== sortedJson(after[key]));
+
+/** Where the league's draft stands: not started, under way (running or paused), or over. */
+export type DraftStage = "toCome" | "underWay" | "over";
+
+/** The parts of the rules a change counts for this draft as soon as it is saved, not from the next
+ *  gameweek: until the draft is over, its own settings, which it reads as last typed (S04.30) and
+ *  takes while paused (S04.43); and until it starts, the squad rules, whose maximum is its rounds
+ *  (S04.1). Picks follow the squad rules the draft started under, so once it has started a squad
+ *  change waits for its gameweek. */
+export function draftPartsAt(stage: DraftStage): (keyof LeagueRules)[] {
+  if (stage === "over") return [];
+  return stage === "toCome" ? ["draft", "squad"] : ["draft"];
+}
+
+/** The part of the rules each setting is. */
+export const PART_OF_SETTING: Record<keyof LeagueSettings, keyof LeagueRules> = {
+  format: "format",
+  deadline: "deadline",
+  doubleGameweek: "doubleGameweek",
+  tieBreaks: "tieBreaks",
+  gamesPerGameweek: "gamesPerGameweek",
+  squadMaximum: "squad",
+  minimumByArea: "squad",
+  maxPerClub: "squad",
+  areaLimits: "areaLimits",
+  lineLimits: "lineLimits",
+  draft: "draft",
+  trades: "trades",
+  waivers: "waivers",
+};
+
+/** How much of a change counts for this draft (`draftPartsAt`): all of it, some, or none, which
+ *  counts from its gameweek alone. */
+export type ForThisDraft = "all" | "some" | "none";
+
+/** A change's parts that count for this draft, and how much of it they are. */
+export type DraftShare = { which: ForThisDraft; parts: readonly string[] };
+
+/** What of League settings' edits, from `before` to `after`, counts for this draft. */
+export function draftShareOf(before: LeagueSettings, after: LeagueSettings, draftParts: readonly string[]): DraftShare {
+  const changed = [...new Set(changedSettings(before, after).map((setting) => PART_OF_SETTING[setting]))];
+  return { which: forThisDraft(changed, draftParts), parts: changed.filter((part) => draftParts.includes(part)) };
+}
+
+export function forThisDraft(changed: readonly string[], draftParts: readonly string[]): ForThisDraft {
+  const forDraft = changed.filter((part) => draftParts.includes(part)).length;
+  if (forDraft === 0) return "none";
+  return forDraft === changed.length ? "all" : "some";
 }

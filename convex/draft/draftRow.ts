@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Position } from "../positions/positionTables";
+import type { DraftStage } from "../rules/leagueSettingsPart";
 import { pickOnTheClock, picksLeftFor } from "./snakeOrder";
 
 // A league's draft row (../schema/draft.ts's `drafts`; spec/04, Starting it; #1089), read: by the
@@ -121,6 +122,14 @@ export async function isOver(ctx: QueryCtx, draft: Doc<"drafts"> | null): Promis
 /** Whether the league's draft is live (`isLive`). */
 export async function draftIsLive(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<boolean> {
   return isLive(ctx, await draftOf(ctx, leagueId));
+}
+
+/** Where the league's draft stands: to come until it starts, then under way until it is over
+ *  (`isOver`). */
+export async function draftStageOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<DraftStage> {
+  const draft = await draftOf(ctx, leagueId);
+  if (draft?.started === undefined) return "toCome";
+  return (await isOver(ctx, draft)) ? "over" : "underWay";
 }
 
 /** Whether the league's draft is over (`isOver`). */
