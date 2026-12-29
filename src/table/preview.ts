@@ -30,7 +30,17 @@ export const previewLeagueTable = leagueTableOf(previewTeamNames, { ...previewSc
 
 const previewSwap = { swap: previewSays(swapUnsavedOutcome) };
 /** Classic where the address asks (`&classic`), so its Scoring tab shows classic's set (spec/22 `S22.13`). */
-const shownTable = previewGameMode.classic ? { ...previewLeagueTable, classic: true as const } : previewLeagueTable;
+const classicOrNot = previewGameMode.classic ? { ...previewLeagueTable, classic: true as const } : previewLeagueTable;
+
+/** The address's key for the Table alone in total points (`&totalPoints`), with the first team's
+ *  latest total overridden, so the override from the Table shows (spec/14 S14.46). */
+export const PREVIEW_TOTAL_POINTS_KEY = "totalPoints";
+const totalPointsTable = (): typeof classicOrNot => {
+  const drawn = leagueTableOf(previewTeamNames, { ...previewScored, format: "totalPoints", autoTeams: [previewAutoTeam], managers: previewManagerNames });
+  const latest = drawn.results.at(-1);
+  return { ...drawn, overridden: latest === undefined ? [] : [{ gameweek: latest.gameweek, teamId: drawn.table[0].teamId }] };
+};
+const shownTable = new URLSearchParams(globalThis.location?.search ?? "").has(PREVIEW_TOTAL_POINTS_KEY) ? totalPointsTable() : classicOrNot;
 
 export const previewTable: TableScreenSeam = {
   useLeagueTable: () => shownTable,
