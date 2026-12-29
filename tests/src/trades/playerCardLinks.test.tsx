@@ -1,4 +1,4 @@
-// A player's name in Trades opens his card (#4163; spec/12, The player card: "opened from any
+// A player's name in Trades opens his card (#4163; S12.66: "opened from any
 // player's name anywhere"): in an offer's row and its panel, and in New offer's two squads and its
 // summing-up, and in a trade offer's letter on Mail (#4233), while a row's first cell still selects its offer and the box alone ticks him.
 
