@@ -32,7 +32,7 @@ type OfferTerms = {
 
 /** An offer sent: the new offer's id once made (an object, as `useChange` reads words as a
  *  refusal), or the words saying why not (#4515). It never rejects. */
-export type Sent = Promise<{ offerId: Id<"tradeOffers"> } | string>;
+type Sent =Promise<{ offerId: Id<"tradeOffers"> } | string>;
 
 export type TradeChanges = {
   /** Offers the team a trade. */
