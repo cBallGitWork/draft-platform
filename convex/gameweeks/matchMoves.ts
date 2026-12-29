@@ -4,12 +4,12 @@ import type { Doc } from "../_generated/dataModel";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { hasBegun } from "../gameweekScorer/gameweekScores";
 import { checkEveryLeagueSoon } from "../leagues/leagueChecks";
-import { lineupsInGameweek } from "../lineup/lineups";
+import { fieldedIn } from "../admin/statEditLetters";
 import { recordEvent } from "../mail/letters";
 import { PREMIER_LEAGUE } from "../shared/competitions";
 import { everyLeague, takeShown } from "../shared/cappedRead";
 import { byKickoff, fixtureByCode, gameweekFixtures, matchName } from "../football/matches/fixtures";
-import { adminOf, refuse, teamsOf } from "../shared/leagueAccess";
+import { adminOf, refuse } from "../shared/leagueAccess";
 import { clubsByCode, type Clubs } from "../football/clubs/players";
 import { scoreOf } from "../football/matches/matchScores";
 import { refuseTestGameweeks } from "../shared/testGameweeks";
@@ -130,12 +130,9 @@ export const tellLeague = internalMutation({
   handler: async (ctx, { leagueId, fixtureCode, matchName, from, to, by, playerCodes }) => {
     const league = await ctx.db.get("leagues", leagueId);
     if (league === null) return null;
-    const played = new Set(playerCodes);
-    const teamIds = (await teamsOf(ctx, leagueId)).map(({ _id }) => _id);
     for (const gameweek of [from, to]) {
       if (gameweek === null || !(await hasBegun(ctx, league, gameweek))) continue;
-      const lineups = [...(await lineupsInGameweek(ctx, leagueId, teamIds, gameweek)).values()];
-      if (!lineups.some(({ starters, bench }) => bench.some((code) => played.has(code)) || starters.some(({ playerCode }) => played.has(playerCode)))) continue;
+      if ((await fieldedIn(ctx, leagueId, gameweek, playerCodes)).length === 0) continue;
       await recordEvent(ctx, leagueId, by, { kind: "matchMoved", fixtureCode, matchName, from, to });
       break;
     }

@@ -1,7 +1,7 @@
 import { aNewTeamWords } from "../joining/joiningShared";
 import { andListWords } from "../shared/moments";
 import { autoTeamSwitchedWords } from "../lineup/autoTeamWords";
-import type { LeagueEvent } from "../schema";
+import type { LeagueEvent, StatEdit } from "../schema";
 import { overrideLetterWords } from "./overrideLetterWords";
 import { rulesChangedBody } from "../rules/rulesLetterWords";
 import { afterDropWords, claimedBody, letGoBody, pickedUpBody, wonBidWords } from "./waiverLetterWords";
@@ -188,7 +188,27 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
       return abandonedWords(event, who);
     case "matchMoved":
       return movedWords(event, who);
+    case "matchStatsEdited":
+      return statsEditedWords(event, who);
   }
+}
+
+/** What the admin did to the match's stats, as a letter's subject and its opening say it (#4445). */
+const STAT_EDITS: Record<StatEdit, { subject: string; did: string }> = {
+  statSet: { subject: "a stat changed", did: "changed a stat in" },
+  statCleared: { subject: "a stat changed back", did: "put a stat back to the feed's figure in" },
+  goalMoved: { subject: "a goal changed scorer", did: "gave a goal to a different scorer in" },
+  ownGoalMade: { subject: "a goal is now an own goal", did: "changed a goal to an own goal in" },
+  goalGivenBack: { subject: "a goal went back to its scorer", did: "gave a goal back to its original scorer in" },
+  winningGoalTicked: { subject: "the winning goal changed", did: "changed the winning goal in" },
+  assistSettled: { subject: "an assist was settled", did: "settled who got the assist for a goal in" },
+};
+
+/** "The admin gave a goal to a different scorer in Arsenal v Hull, gameweek 6. Points change for
+ *  Saka and Havertz." (spec/15, The admin; #4445). */
+function statsEditedWords({ matchName, gameweek, edit, players }: Extract<LeagueEvent, { kind: "matchStatsEdited" }>, who: string): Words {
+  const { subject, did } = STAT_EDITS[edit];
+  return { subject: `${matchName}: ${subject}`, body: `${who} ${did} ${matchName}, gameweek ${gameweek}. Points change for ${andListWords(players)}.` };
 }
 
 /** "The admin marked Arsenal v Coventry, gameweek 6, abandoned. ...", or that it was abandoned or
