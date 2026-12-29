@@ -5,7 +5,7 @@ import { memberOf, powersIn, teamsOf } from "../shared/leagueAccess";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { FINAL_SCORES_MOST } from "../gameweekScorer/storedScores";
 import { gameModeOf, isClassic } from "../rules/gameMode";
-import { seasonRules, type SeasonRules } from "../rules/rulesHistory";
+import { begunNow, seasonRules, type SeasonRules } from "../rules/rulesHistory";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
 import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { latestOf } from "../gameweeks/deadline";
@@ -126,9 +126,11 @@ export async function standingsOf(ctx: QueryCtx, league: Doc<"leagues">, season:
   const schedule = headToHead ? await scheduleOf(ctx, league, season) : [];
   const { scores: results, unscored } = await leagueScores(ctx, league, season, teamIds, read);
   const scores = pointsOf(results);
-  // The tie-breaks in force in the latest gameweek begun: a change of them, saved from the next
-  // gameweek, shows once that gameweek begins, so a table already played doesn't change (S03.9).
-  const begun = [...results.keys(), ...unscored.map(({ gameweek }) => gameweek)];
+  // The tie-breaks in force since the latest league deadline passed, ticked or not: a change of
+  // them, saved from the next gameweek, shows from its deadline, so a table already played doesn't
+  // change (S03.9), and an unticked gameweek holds back only its scores (S13.16, #4433).
+  const passed = await begunNow(ctx, league._id);
+  const begun = [...results.keys(), ...unscored.map(({ gameweek }) => gameweek), ...(passed === null ? [] : [passed])];
   const { tieBreaks } = season.sinceBegun(latestOf(begun));
   const draftOrder = draftOrderOf(teams, league.draftOrder).map(({ _id }) => _id);
   const table = tableOf(rules.format, draftOrder, schedule, scores, tieBreaks);
