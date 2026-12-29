@@ -119,8 +119,8 @@ export const upsertMatch = internalMutation({
     const gone = leftOut.filter((row) => row.played !== true);
     // A total first moving his points now, at full time or in a correction, gets its line (#4141):
     // only a man an earlier read held, whose move is from what it showed. How it went is logged
-    // where it failed, as the records are still written.
-    // Worked out from his records as written: the admin's figures laid over the read, as over the held (S07.17, #4309).
+    // where it failed, as the records are still written. It is worked out from his records as written,
+    // the admin's figures laid over the read as over the held (S07.17, #4309).
     const laid = await withHandSet(ctx, records, true);
     const moved = laid.filter(({ playerCode }) => held.has(playerCode));
     if (!loading && inPremierLeague({ competition })) await storeThresholdSteps(ctx, fixtureCode, FULL_TIME, moved, held);
