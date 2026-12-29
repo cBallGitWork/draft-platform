@@ -22,6 +22,7 @@ import { pickFirstLineupAgain } from "../lineup/lineups";
 import { lineupAfterDrop } from "../shared/signedIn";
 import { offWaivers, putOnWaivers } from "../waivers/waiverPlayers";
 import { WAIVER_MS } from "../waivers/waiverLimits";
+import { unownedOnWaivers } from "../waivers/onWaivers";
 import { closeOffersHolding } from "../trades/tradeClose";
 import { switchOf } from "../lineup/autoTeam";
 
@@ -268,11 +269,12 @@ function squadWarnings(
   return warnings;
 }
 
-const foundPlayer = v.object({ code: v.number(), name: v.string(), fullName: v.string(), teamName: v.union(v.string(), v.null()) });
+/** `released` while no team holds him and he is up for bids (S15.21, S08.38); a free agent isn't. */
+const foundPlayer = v.object({ code: v.number(), name: v.string(), fullName: v.string(), teamName: v.union(v.string(), v.null()), released: v.boolean() });
 export type FoundPlayer = Infer<typeof foundPlayer>;
 
 /** Players whose name matches, for picking one to assign: each with his team in this league, if
- *  any. For the league's commissioners and the admin. */
+ *  any, or whether he is up for bids. For the league's commissioners and the admin. */
 export const findPlayers = query({
   args: { leagueId: v.id("leagues"), text: v.string() },
   returns: v.array(foundPlayer),
@@ -281,13 +283,16 @@ export const findPlayers = query({
     if (!text.trim()) return [];
     const found = await playersNamed(ctx, text);
     const owner = await ownerOf(ctx, leagueId);
+    const onWaivers = unownedOnWaivers(ctx, leagueId);
     return Promise.all(
       found.map(async (player) => {
+        const teamName = (await owner(player.code))?.name ?? null;
         return {
           code: player.code,
           name: player.name,
           fullName: player.fullName,
-          teamName: (await owner(player.code))?.name ?? null,
+          teamName,
+          released: teamName === null && (await onWaivers(player.code)) !== null,
         };
       }),
     );

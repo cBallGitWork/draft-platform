@@ -21,19 +21,26 @@ import {
 } from "./words";
 
 /** The picked team's manager: Away mode, and removing them, after a confirm (spec/13, Leaving); the
- *  team stays. With none, the way to `invite` one instead. */
+ *  team stays. With none, the way to `invite` one instead. `onChanging` as a change starts. */
 export function ManagerPanel({
   leagueId,
   seam,
   squad,
   invite,
+  onChanging,
 }: {
   leagueId: Id<"leagues">;
   seam: SquadsSeam;
   squad: SquadWithWarnings;
   invite: { to: string; search: Record<string, unknown> };
+  onChanging: () => void;
 }) {
-  const { busy, problem, run } = useChange();
+  const changing = useChange();
+  const { busy, problem } = changing;
+  function run(change: () => ReturnType<SquadsSeam["removeManager"]>) {
+    onChanging();
+    return changing.run(change);
+  }
   const { teamId, teamName, managerName, managerEmail } = squad;
   const who = managerName ?? managerEmail;
   return (

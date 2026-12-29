@@ -150,6 +150,8 @@ export const STILL_USED_BY_THREE: string[] = [
   "convex/table/playedFixtures",
   "convex/table/standings",
   "convex/trades/tradeClose",
+  // Squads' search took a third use in #4513; its move is #4656.
+  "convex/waivers/onWaivers",
   "convex/waivers/waiverPlayers",
   "src/myTeam/claims/words",
 ];

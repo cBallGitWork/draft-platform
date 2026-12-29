@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, test } from "vitest";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { COMMISSIONER, actingAs, addManager, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, freshLeague } from "../../support/convex/leagues.harness";
+import { COMMISSIONER, actingAs, addManager, adminCreatesLeague, TEST_LEAGUE_TEAMS, type TestConvex, ANN, freshLeague, TEAM_1 } from "../../support/convex/leagues.harness";
 import { ARSENAL, GONE, ODEGAARD, SAKA, insertClubs, insertDroppedPlayer, insertPlayerRows } from "../../support/convex/footballRows.harness";
-import { squadMoves } from "../../support/convex/lineupSquad.harness";
+import { nameOf, squadMoves } from "../../support/convex/lineupSquad.harness";
 import { teamNumbered } from "../../../convex/leagues/teams";
+import { ANNS_FIRST_DROP, noDraft, waiverLeague, type WaiverLeague } from "../../support/convex/waivers.harness";
 
 // The commissioner's player search on the squads screen (spec/15 Assigning players, S15.20):
 // squads.findPlayers, by short or full name, folded to plain letters, best match first.
@@ -34,7 +35,7 @@ describe("finding a player", () => {
   test("by name, with his team in this league, never one who has left", async () => {
     const commissioner = await searcher();
     await commissioner.assign(SAKA.code, teams[0]);
-    expect(await commissioner.find("Saka")).toEqual([{ code: SAKA.code, name: "Saka", fullName: "Bukayo Saka", teamName: teamNumbered(1) }]);
+    expect(await commissioner.find("Saka")).toEqual([{ code: SAKA.code, name: "Saka", fullName: "Bukayo Saka", teamName: teamNumbered(1), released: false }]);
     expect(await commissioner.find("Gone")).toEqual([]);
     expect(await commissioner.find("  ")).toEqual([]);
   });
@@ -85,5 +86,31 @@ describe("finding a player", () => {
       await ctx.db.insert("players", { code: 4000, name: "Smith", fullName: "Here Smith", clubCode: ARSENAL.code });
     });
     expect((await (await searcher()).find("Smith")).map((player) => player.code)).toEqual([4000]);
+  });
+});
+
+describe("S15.21: a man the commissioner releases", () => {
+  const RELEASED = ANNS_FIRST_DROP;
+  let w: WaiverLeague;
+  beforeEach(async () => {
+    w = await waiverLeague();
+  });
+  const commissioner = () => actingAs(w.t, COMMISSIONER);
+  const release = async () => (await commissioner()).mutation(api.squads.squads.release, { leagueId: w.leagueId, playerCode: RELEASED });
+  const found = async () => (await (await commissioner()).query(api.squads.squads.findPlayers, { leagueId: w.leagueId, text: nameOf(RELEASED) })).find(({ code }) => code === RELEASED);
+
+  test("S15.20 on a team reads as on that team, never released", async () => {
+    expect(await found()).toMatchObject({ teamName: TEAM_1, released: false });
+  });
+
+  test("released after the draft comes back as up for bids, never a free agent", async () => {
+    await release();
+    expect(await found()).toMatchObject({ teamName: null, released: true });
+  });
+
+  test("S15.19 released before the draft comes back free, not up for bids", async () => {
+    await noDraft(w.t, w.leagueId);
+    await release();
+    expect(await found()).toMatchObject({ teamName: null, released: false });
   });
 });
