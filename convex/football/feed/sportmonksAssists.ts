@@ -49,9 +49,9 @@ export function settledByStats(match: Pick<AssistMatchRead, "events" | "men">, r
 }
 
 /** The man whose own stats carry the goal's (`eventId`) assist, as `settledByStats` gives it on
- *  Sportmonks' scorers and the match's stored rulings, or null. */
-export const statsAssisterOf = (match: Pick<AssistMatchRead, "events" | "men"> & { ruledAssists?: readonly RuledAssist[] }, eventId: number): number | null =>
-  statsAssisters(match, match.ruledAssists ?? []).get(eventId) ?? null;
+ *  Sportmonks' scorers and the rulings `held`, or null. */
+export const statsAssisterOf = (match: Pick<AssistMatchRead, "events" | "men">, held: readonly RuledAssist[], eventId: number): number | null =>
+  statsAssisters(match, held).get(eventId) ?? null;
 
 /** How many assists the rules add to each man's own count from Sportmonks, by his id (`S24.15`): one
  *  for each goal ruled his, less any his count already holds that no goal event names, which are

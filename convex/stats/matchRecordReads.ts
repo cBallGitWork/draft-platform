@@ -15,6 +15,15 @@ export const MATCH_RECORDS_MOST = 80;
  *  match's. More throws, never a silent cut. */
 export const MATCH_GOALS_MOST = 40;
 
+/** The match's goals waiting for the admin, and those he has settled (stats/dubiousGoalRows.ts). */
+export function dubiousGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"dubiousGoals">[]> {
+  return takeAllOrThrow(
+    ctx.db.query("dubiousGoals").withIndex("by_fixtureCode", (q) => q.eq("fixtureCode", fixtureCode)),
+    MATCH_GOALS_MOST,
+    `Match ${fixtureCode} holds more than ${MATCH_GOALS_MOST} dubious goals, so its lock can't be told`,
+  );
+}
+
 /** The abandoned mark on the match, the admin's or the feed's, or null with none (#904; match/abandonedMatches.ts). */
 export function abandonedOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"abandonedMatches"> | null> {
   return ctx.db
