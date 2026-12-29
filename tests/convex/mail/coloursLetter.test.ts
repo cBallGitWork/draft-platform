@@ -72,3 +72,22 @@ test(`S12.33 S16.8: it stays in Home's Needs you under ${LETTERS_SHOWN + 1} newe
   await savesColours(ANN, annsTeam);
   expect(await waiting()).toEqual([]);
 });
+
+test(`S12.33 S12.21: under ${LETTERS_SHOWN + 1} newer letters, the one Home and Continue name is on Mail's newest page too, after its own, and opens there`, async () => {
+  const commissioner = await actingAs(t, COMMISSIONER);
+  for (let each = 0; each <= LETTERS_SHOWN; each += 1) {
+    await commissioner.mutation(api.mail.mail.writeToLeague, { leagueId, subject: `Letter ${each}`, body: "Hello" });
+  }
+  const ann = await actingAs(t, ANN);
+  const [named] = (await ann.query(api.mail.mail.latest, { leagueId }))!.needsYou;
+  const newest = await ann.query(api.mail.mail.letters, { leagueId });
+
+  expect(newest.slice(LETTERS_SHOWN)).toEqual([named]);
+  expect(named).toMatchObject({ ...letter(false), needsYou: true });
+  // The page Older opens, under the newest page's own last letter, holds it in its place, once.
+  const older = await ann.query(api.mail.mail.letters, { leagueId, before: newest[LETTERS_SHOWN - 1].letterId });
+  expect(older.filter(({ letterId }) => letterId === named.letterId)).toHaveLength(1);
+
+  await savesColours(ANN, annsTeam);
+  expect(await ann.query(api.mail.mail.letters, { leagueId })).toHaveLength(LETTERS_SHOWN);
+});

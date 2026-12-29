@@ -112,6 +112,16 @@ test("S16.1: a new letter pushing the newest page down reads the page under its 
   expect(result.current!.letters).toEqual([...fullPage(0), ...lettersNamed(`letter-${LETTERS_SHOWN}`, "oldest")]);
 });
 
+test("S12.33 S16.1: a letter the newest page carries past its own is listed last, Older reads under the page's own last, and once Older reaches it it shows once, in its place", () => {
+  convex.pages.newest = [...fullPage(0), ...lettersNamed("colours")];
+  convex.pages[`letter-${LETTERS_SHOWN - 1}`] = lettersNamed("older", "colours", "oldest");
+  const { result } = mailHook();
+  expect(result.current!.letters).toEqual([...fullPage(0), ...lettersNamed("colours")]);
+
+  act(() => result.current!.older!());
+  expect(result.current!.letters).toEqual([...fullPage(0), ...lettersNamed("older", "colours", "oldest")]);
+});
+
 test("S16.1: the newest page failing fails Mail, so its error screen offers Retry", () => {
   convex.pages.newest = new Error("offline");
   silenceConsoleError();

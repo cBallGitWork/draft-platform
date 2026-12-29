@@ -14,7 +14,8 @@ const NONE_OPENED: Id<"letters">[] = [];
 
 /** Mail's letters a page at a time: the newest page, and under it each page Older opened, each read
  *  under the last letter of the page above as that page stands now, so a new letter pushing the
- *  pages down leaves none out and none twice. A page whose letter to read under has moved waits,
+ *  pages down leaves none out and none twice. A page holds LETTERS_SHOWN; past them the newest may
+ *  carry a letter from further down, which no page is read under. A page whose letter to read under has moved waits,
  *  unshown, until it is read under the new one. The newest page failing fails Mail; an older one
  *  failing keeps the letters above it and offers `tryAgain`, which drops that page and, once its
  *  query is let go, asks for it afresh (Convex keeps a failed read's error while it is watched). */
@@ -51,11 +52,11 @@ const useLetters: MailSeam["useLetters"] = (leagueId) => {
       ready = false;
       break;
     }
-    letters.push(...read);
+    letters.push(...read.slice(0, LETTERS_SHOWN));
   }
   const lastOf = (page: number) => {
     const read = pages[page];
-    return Array.isArray(read) ? read.at(-1)?.letterId : undefined;
+    return Array.isArray(read) ? read.slice(0, LETTERS_SHOWN).at(-1)?.letterId : undefined;
   };
   // A page whose letter above has moved is asked again under the one there now (React's state
   // set while rendering, which renders again before the screen draws).
@@ -69,7 +70,12 @@ const useLetters: MailSeam["useLetters"] = (leagueId) => {
   if (pages[0] === undefined) return undefined;
   const last = pages[under.length];
   const more = ready && Array.isArray(last) && last.length >= LETTERS_SHOWN;
-  const older = more ? () => open({ leagueId, under: [...under, letters.at(-1)!.letterId] }) : null;
+  const lastListed = letters.at(-1)?.letterId;
+  const older = more && lastListed !== undefined ? () => open({ leagueId, under: [...under, lastListed] }) : null;
+  // The newest page's letter from beyond it (the waiting colours letter, convex/mail/mail.ts) is
+  // listed last until Older reaches its own page, and then only there.
+  const beyond = (pages[0] as LetterSummary[]).slice(LETTERS_SHOWN);
+  letters.push(...beyond.filter((carried) => !letters.some((letter) => letter.letterId === carried.letterId)));
   if (failed === undefined) return { letters, older };
   const page = failed;
   return { letters, older, tryAgain: () => open({ leagueId, under: under.slice(0, page - 1), again: under[page - 1] }) };
