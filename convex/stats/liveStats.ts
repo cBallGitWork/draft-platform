@@ -4,6 +4,7 @@ import { internalMutation, type MutationCtx } from "../_generated/server";
 import { inPremierLeague } from "../shared/competitions";
 import { matchWrites } from "./matchStats";
 import { writeRows } from "./matchRecordWrites";
+import { withHandSet } from "./handSetStats";
 import { matchRecordOf, matchRecordsOf, statusOf } from "./matchRecordReads";
 import { delayPoints, livePrintsOf, recordPrint, undelayPoints } from "./livePrints";
 import { withCutOffHeld, type PlayerMatchRecord } from "./matchRecords";
@@ -64,8 +65,10 @@ export const upsertLive = internalMutation({
     const read = withCutOffHeld(changed, held);
     // A man held as he was last tick has moved nothing, though his read never matches his print.
     const moved = read.records.filter(isMoved);
-    const thresholdSteps = inPremierLeague({ competition }) ? await storeThresholdSteps(ctx, fixtureCode, minute, moved, held) : null;
-    const written = await writeRows(ctx, { competition, records: moved, held, state });
+    // Its steps from his records as written: the admin's figures laid over the read, as over the held (S07.17, #4309).
+    const laid = await withHandSet(ctx, moved, true);
+    const thresholdSteps = inPremierLeague({ competition }) ? await storeThresholdSteps(ctx, fixtureCode, minute, laid, held) : null;
+    const written = await writeRows(ctx, { competition, records: laid, laid: true, held, state });
     for (const record of moved) printed.set(record.playerCode, recordPrint(record));
     let missing = false;
     for (const playerCode of [...printed.keys()].filter((code) => !sentCodes.has(code))) {
