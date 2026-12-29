@@ -4,6 +4,7 @@
 
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { liveResultWords } from "../../../src/shared/match/words";
 import { POSITION_NAMES } from "../../../src/shared/words";
 import { FormChips } from "../../../src/ui/FormChips";
 import { PositionCodes } from "../../../src/ui/PositionCodes";
@@ -23,11 +24,30 @@ describe("a form row", () => {
   });
 
   it("S12.28: keeps a live last result as an outline, uncoloured, until it locks", () => {
-    render(<FormChips form={["won", "lost"]} live />);
+    render(<FormChips form={["won", "lost"]} live={[false, true]} />);
 
     const last = resultChips()[1];
     expect(last).toContain("outline-muted");
     expect(last).not.toContain("bg-form-lost");
+  });
+
+  // Two games in a gameweek (#4435): each result still able to move is outlined and read as not final.
+  it("S12.28: outlines both results of two live games, and reads each as not final", () => {
+    render(<FormChips form={["drawn", "won", "won"]} live={[false, true, true]} />);
+
+    const [locked, ...live] = resultChips();
+    expect(locked).toContain("bg-form-drawn");
+    for (const chip of live) expect(chip).toContain("outline-muted");
+    expect(screen.getByRole("img").getAttribute("aria-label")).toBe(`Form: drawn, ${liveResultWords("won")}, ${liveResultWords("won")}`);
+  });
+
+  it("S12.28: with one game locked and one live, outlines only the live one", () => {
+    render(<FormChips form={["won", "won"]} live={[true, false]} />);
+
+    const [live, locked] = resultChips();
+    expect(live).toContain("outline-muted");
+    expect(locked).toContain("bg-form-won");
+    expect(locked).not.toContain("outline-muted");
   });
 });
 

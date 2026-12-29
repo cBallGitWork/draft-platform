@@ -28,7 +28,7 @@ import {
 } from "../../../src/home/words";
 import { scoreWords } from "../../../src/matchup/words";
 import { menuWords } from "../../../src/shared/words";
-import { formLabel, liveFormLabel, provisionalWords } from "../../../src/shared/match/words";
+import { formLabel, provisionalWords } from "../../../src/shared/match/words";
 import { expectColumnHeads } from "../../support/src/columnHeads";
 import { homeFixture, homeRow, man } from "../../support/src/home.harness";
 import { openHome, withHome } from "../../support/src/homeScreen.harness";
@@ -113,9 +113,9 @@ describe("the table", () => {
   });
 
   it("S12.28: reads a last result Not final while its gameweek may move, as the Table page does, and final once it can't", async () => {
-    withHome({ table: [homeRow(1, "Ann's", { form: ["won", "drawn"], formLive: true }), homeRow(2, "Bob's", { form: ["drawn", "lost"] })] });
+    withHome({ table: [homeRow(1, "Ann's", { form: ["won", "drawn"], formLive: [false, true] }), homeRow(2, "Bob's", { form: ["drawn", "lost"] })] });
     const [first, second] = await tableRows();
-    expect(within(first).getByLabelText(liveFormLabel(["won", "drawn"]))).toBeTruthy();
+    expect(within(first).getByLabelText(formLabel(["won", "drawn"], [false, true]))).toBeTruthy();
     expect(within(second).getByLabelText(formLabel(["drawn", "lost"]))).toBeTruthy();
   });
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { LEAGUE_AVERAGE, type GameweekFixtures } from "../../../convex/table/roundRobin";
-import { gameNumberAt, gameScore, gamesOf, lastGameLive } from "../../../convex/table/teamGames";
+import { FORM_RESULTS } from "../../../convex/table/standings";
+import { formLiveOf, gameNumberAt, gameScore, gamesOf } from "../../../convex/table/teamGames";
 
 // A fixture's score from a gameweek's team scores (#436), as the table's fixtures and My team's
 // Fixtures tab both show it: pure.
@@ -72,25 +73,46 @@ describe("a team's game numbers in a gameweek", () => {
   });
 });
 
-// Whether a team's last result, the last of its form, may still move (#4179): Home's table outlines
-// it while it may, as the Table page does.
-describe("S12.28 a team's last result live", () => {
+// Whether each result of a team's form may still move (#4179, #4435): Home's table outlines each
+// one while it may, as the Table page does.
+describe("S12.28 a team's live results", () => {
   const schedule = [
     { gameweek: 1, fixtures: [{ team: "Ann", opponent: "Bob" }, { team: "Cat", opponent: LEAGUE_AVERAGE }], byes: [] },
     { gameweek: 2, fixtures: [{ team: "Ann", opponent: "Cat" }], byes: ["Bob"] },
   ] satisfies GameweekFixtures<string>[];
   const results = (live: readonly string[]) => new Map([[1, scored()], [2, scored(live)]]);
 
-  test("is live while its latest game's gameweek isn't final, and not once it is", () => {
-    expect(lastGameLive(schedule, results(["Cat"]), "Ann")).toBe(true);
-    expect(lastGameLive(schedule, results([]), "Ann")).toBe(false);
+  test("is live while its game's gameweek isn't final, and not once it is", () => {
+    expect(formLiveOf(schedule, results(["Cat"]), "Ann")).toEqual([false, true]);
+    expect(formLiveOf(schedule, results([]), "Ann")).toEqual([false, false]);
   });
 
-  test("skips a bye: the last result is the game before it, final", () => {
-    expect(lastGameLive(schedule, results(["Bob"]), "Bob")).toBe(false);
+  test("skips a bye: it gives no result", () => {
+    expect(formLiveOf(schedule, results(["Bob"]), "Bob")).toEqual([false]);
   });
 
-  test("is not live before any game is scored", () => {
-    expect(lastGameLive(schedule, new Map(), "Ann")).toBe(false);
+  test("is none before any game is scored", () => {
+    expect(formLiveOf(schedule, new Map(), "Ann")).toEqual([]);
+  });
+
+  // Three teams, two games each in gameweek 1 (#4435): Cat meets Ann, then Bob.
+  const twice = [
+    { gameweek: 1, fixtures: [{ team: "Ann", opponent: "Bob" }, { team: "Cat", opponent: "Ann" }, { team: "Bob", opponent: "Cat" }], byes: [] },
+  ] satisfies GameweekFixtures<string>[];
+
+  test("with two games in a live gameweek, both are live", () => {
+    expect(formLiveOf(twice, new Map([[1, scored(["Ann", "Bob"])]]), "Cat")).toEqual([true, true]);
+  });
+
+  test("with two games in a gameweek, only the one still moving is live", () => {
+    expect(formLiveOf(twice, new Map([[1, scored(["Ann"])]]), "Cat")).toEqual([true, false]);
+    expect(formLiveOf(twice, new Map([[1, scored(["Bob"])]]), "Cat")).toEqual([false, true]);
+  });
+
+  test("keeps only the last FORM_RESULTS, as the form does", () => {
+    const weeks = Array.from({ length: 4 }, (_, index) => ({ ...twice[0], gameweek: index + 1 }));
+    const live = formLiveOf(weeks, new Map(weeks.map(({ gameweek }) => [gameweek, scored(gameweek === 4 ? ["Ann", "Bob"] : [])])), "Cat");
+    expect(live).toEqual([false, false, false, true, true]);
+    expect(live).toHaveLength(FORM_RESULTS);
   });
 });

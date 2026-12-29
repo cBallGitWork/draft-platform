@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { AWARDS_SHOWN } from "../../../../src/myTeam/header/TeamHeader";
 import { awardsHead, awardWords, moreAwardsWords, deadlineHead, meterListLabel, formHead, gameweekShort, liveWords, autoTeamWhatWords, cancelWords, placeWords, pointsShort, tableHead, versusWords, opponentOfWords, pickOpponentLabel } from "../../../../src/myTeam/header/words";
 import { allFormationsWords } from "../../../../src/myTeam/tactics/words";
-import { formLabel, liveFormLabel } from "../../../../src/shared/match/words";
+import { formLabel } from "../../../../src/shared/match/words";
 import { byeWords, leagueAverageWords, noFigureWords } from "../../../../src/myTeam/words";
 import { gamesIn, standingOf } from "../../../../src/myTeam/header/teamStanding";
 import { MATCHUP_PATH } from "../../../../src/frame/menu";
@@ -60,8 +60,9 @@ describe("My team's header band", () => {
     await screen.findByRole("group", { name: meterListLabel });
     const { against } = gamesIn(live, ME, TACTICS_GAMEWEEK)[0];
     const his = standingOf(live, against.kind === "team" ? against.team : "")!;
-    expect(within(meter(formHead) as HTMLElement).getByRole("img").getAttribute("aria-label")).toBe(liveFormLabel(["won", "won", "won", "won", "won"]));
-    expect(within(meter(versusWords) as HTMLElement).getByRole("img").getAttribute("aria-label")).toBe(liveFormLabel(his.form));
+    const lastLive = (results: number) => Array.from({ length: results }, (_, index) => index === results - 1);
+    expect(within(meter(formHead) as HTMLElement).getByRole("img").getAttribute("aria-label")).toBe(formLabel(["won", "won", "won", "won", "won"], lastLive(5)));
+    expect(within(meter(versusWords) as HTMLElement).getByRole("img").getAttribute("aria-label")).toBe(formLabel(his.form, lastLive(his.form.length)));
   });
 
   it("in total points, shows the deadline and the last gameweek's points, with no opponent or form", async () => {
