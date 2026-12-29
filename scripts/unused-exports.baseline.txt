@@ -142,7 +142,6 @@ convex/squads/teamSquad.ts: teamSquad
 convex/squads/teamTransactions.ts: teamTransactions
 convex/stars/starsRefresh.ts: PricedRow
 convex/stats/dubiousGoals.ts: DUBIOUS_GOALS_SHOWN
-convex/stats/handSetStats.ts: HAND_SET_MOST
 convex/stats/seasonPoints.ts: PricedAt
 convex/table/awards.ts: AwardMonth
 convex/table/leagueTable.ts: fixture

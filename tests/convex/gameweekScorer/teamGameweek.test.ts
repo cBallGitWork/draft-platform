@@ -22,6 +22,7 @@ const held = (code: number): HeldMatch => ({
   abandoned: false,
   records: new Map(),
   overrides: new Map(),
+  noMinutesByHand: new Set(),
 });
 
 const slot = (playerCode: number, totals: (number | null)[], counts = true): SlotPoints => ({

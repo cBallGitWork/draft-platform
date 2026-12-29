@@ -15,9 +15,9 @@ import { DOUBLED_STATS, STAT_CATALOGUE } from "../scoring/statCatalogueList";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { inPremierLeague } from "../shared/competitions";
 import { adminOf } from "../shared/leagueAccess";
-import { handSetOf, movedGoalsOf, movedTo, winningGoalTickOf } from "../stats/handSetStats";
+import { movedGoalsOf, movedTo, winningGoalTickOf } from "../stats/handSetStats";
 import { ASSISTS, GOALS, MINUTES_STAT } from "../stats/matchRecords";
-import { isLocked, matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
+import { handSetOf, isLocked, matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { lockAtNow } from "../stats/matchStats";
 
 // What the admin's Matches tab reads of a played match (spec/07 S07.13, S07.16, S07.17, S07.19; #3878,
