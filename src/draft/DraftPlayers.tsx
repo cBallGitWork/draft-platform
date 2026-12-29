@@ -120,7 +120,7 @@ export function DraftPlayers({
       </BesideLabel>
       <span className="ml-auto flex items-center gap-3">
         {listed && <span className="text-soft">{listedCountWords(listed.length, started)}</span>}
-        <StatBox id={STATS_ID} label={statsLabel} noneWords={overviewWords} stat={stat} show={show} look="button" />
+        <StatBox id={STATS_ID} label={statsLabel} noneWords={overviewWords} ownStats={list?.ownStats} scored={list?.scored} stat={stat} show={show} look="button" />
       </span>
     </span>
   );
