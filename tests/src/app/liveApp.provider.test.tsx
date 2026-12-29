@@ -124,8 +124,8 @@ test("a link opened over a session that has ended signs in, and the old one endi
 });
 
 /** Bob signed in at work, and the session a link sent to his home email signs in. */
-const WORK = { token: "work-token", refreshToken: "work-refresh", email: "bob@work.example.com" };
-const HOME = { token: "home-token", refreshToken: "home-refresh", email: "bob@home.example.com" };
+const WORK_SESSION = { token: "work-token", refreshToken: "work-refresh", email: "bob@work.example.com" };
+const HOME_SESSION = { token: "home-token", refreshToken: "home-refresh", email: "bob@home.example.com" };
 /** Long enough after the link is redeemed for the work session's renewal, out as it was, to land. */
 const LATE_RENEWAL_MS = 150;
 
@@ -140,7 +140,7 @@ type ClientMessage = Sent & { value?: string; baseVersion?: number; newVersion?:
 
 /** A Convex that holds both of Bob's sessions: its socket takes either token and answers
  *  signIn/account:signedInAs for whoever it last took, and over HTTP it signs the link's code in as
- *  HOME, and renews WORK late, as a renewal already out when the link was redeemed would. */
+ *  HOME_SESSION, and renews WORK_SESSION late, as a renewal already out when the link was redeemed would. */
 function convexWithBothSessions(): { authenticated: string[] } {
   const authenticated: string[] = [];
   class FakeWebSocket {
@@ -167,7 +167,7 @@ function convexWithBothSessions(): { authenticated: string[] } {
       const message = JSON.parse(data) as ClientMessage;
       if (message.type === "Authenticate" && message.value !== undefined) {
         authenticated.push(message.value);
-        this.email = [WORK, HOME].find((session) => session.token === message.value)?.email ?? null;
+        this.email = [WORK_SESSION, HOME_SESSION].find((session) => session.token === message.value)?.email ?? null;
         this.move({ identity: message.baseVersion! + 1 }, this.signedInAs);
       }
       if (message.type === "ModifyQuerySet") {
@@ -183,10 +183,10 @@ function convexWithBothSessions(): { authenticated: string[] } {
     "fetch",
     vi.fn(async (_url: string, init?: RequestInit) => {
       const args = signInArgsOf(init);
-      if (args.params) return actionAnswer({ tokens: HOME });
-      const work = args.refreshToken === WORK.refreshToken;
+      if (args.params) return actionAnswer({ tokens: HOME_SESSION });
+      const work = args.refreshToken === WORK_SESSION.refreshToken;
       if (work) await new Promise((resolve) => setTimeout(resolve, LATE_RENEWAL_MS));
-      return actionAnswer({ tokens: work ? WORK : HOME });
+      return actionAnswer({ tokens: work ? WORK_SESSION : HOME_SESSION });
     }),
   );
   return { authenticated };
@@ -194,8 +194,8 @@ function convexWithBothSessions(): { authenticated: string[] } {
 
 test("S13.20 #4628: a link sent to another email, opened while signed in, signs the whole tab in as the link's person, and the old session's renewal never takes it back", async () => {
   const { authenticated } = convexWithBothSessions();
-  window.localStorage.setItem(authKey("JWT"), WORK.token);
-  window.localStorage.setItem(authKey("RefreshToken"), WORK.refreshToken);
+  window.localStorage.setItem(authKey("JWT"), WORK_SESSION.token);
+  window.localStorage.setItem(authKey("RefreshToken"), WORK_SESSION.refreshToken);
   window.history.replaceState(null, "", "/?code=link-code");
 
   render(
@@ -203,11 +203,11 @@ test("S13.20 #4628: a link sent to another email, opened while signed in, signs 
       <LiveApp linkCode={takeLinkCode()} />
     </StrictMode>,
   );
-  await waitFor(() => expect(document.body.textContent).toContain(HOME.email));
+  await waitFor(() => expect(document.body.textContent).toContain(HOME_SESSION.email));
   await act(() => new Promise((resolve) => setTimeout(resolve, 2 * LATE_RENEWAL_MS)));
 
   expect(authenticated.length).toBeGreaterThan(0);
-  expect(new Set(authenticated)).toEqual(new Set([HOME.token]));
-  expect(document.body.textContent).not.toContain(WORK.email);
-  expect([window.localStorage.getItem(authKey("JWT")), window.localStorage.getItem(authKey("RefreshToken"))]).toEqual([HOME.token, HOME.refreshToken]);
+  expect(new Set(authenticated)).toEqual(new Set([HOME_SESSION.token]));
+  expect(document.body.textContent).not.toContain(WORK_SESSION.email);
+  expect([window.localStorage.getItem(authKey("JWT")), window.localStorage.getItem(authKey("RefreshToken"))]).toEqual([HOME_SESSION.token, HOME_SESSION.refreshToken]);
 });
