@@ -138,6 +138,15 @@ export function isWorkedOut(records: readonly PlayerMatchRecord[]): boolean {
   return others.length < records.length && others.every((record) => hasArrived(record) && record.held !== true);
 }
 
+/** Short only of what full time can't tell, so it locks when the dubious goals close: men whose stats
+ *  were worked out (`S07.16`, `isWorkedOut`), goals Sportmonks sent short of the score with every other
+ *  man's record arrived and none held, or no line-ups at all (#4446). */
+export function locksOnGoalsClose(records: readonly PlayerMatchRecord[], goalsShort: boolean): boolean {
+  if (records.length === 0) return true;
+  if (!goalsShort) return isWorkedOut(records);
+  return records.every((record) => record.workedOut !== undefined || (hasArrived(record) && record.held !== true));
+}
+
 /** When a complete match locks: the window after full time, or, for a match whose last record
  *  arrived after that, the window after it arrived (spec/07). */
 export function lockTime(fullTimeAt: number, completeAt: number, windowMs: number): number {
