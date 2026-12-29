@@ -59,7 +59,7 @@ describe("you're up next", () => {
         to: ANN,
         // Written out here, as in the draft-over letter below, so the subject's wording stays pinned.
         subject: "You're up next in the draft",
-        body: `You're on the clock for ${TEAM_1}: round 1, pick 1. Make your pick by ${momentIn(now + FIRST_PICK_MS, undefined)}, or the draft picks for you.`,
+        body: `You're on the clock for ${TEAM_1}: round 1, pick 1. Make your pick by ${momentIn(now + FIRST_PICK_MS, undefined)}, or the draft picks for you.`, // one-home-ok: the letter's sentence, not the top button's words
         read: false,
       },
     ]);
@@ -79,7 +79,7 @@ describe("you're up next", () => {
       {
         to: BOB,
         subject: UP_NEXT,
-        body: `You're on the clock for ${TEAM_2}: round 1, pick 2. Make your pick by ${momentIn(at + PICK_GAP_MS + FIRST_PICK_MS, undefined)}, or the draft picks for you.`,
+        body: `You're on the clock for ${TEAM_2}: round 1, pick 2. Make your pick by ${momentIn(at + PICK_GAP_MS + FIRST_PICK_MS, undefined)}, or the draft picks for you.`, // one-home-ok: the letter's sentence, not the top button's words
         read: false,
       },
     ]);
@@ -145,7 +145,7 @@ describe("the email", () => {
       {
         to: ANN,
         subject: `${UP_NEXT_EMAIL}, ${momentIn(now, undefined)}`,
-        text: `You're on the clock for ${TEAM_1}: round 1, pick 1. Make your pick by ${momentIn(now + pickSeconds * SECOND_MS, undefined)}, or the draft picks for you.\n\n${SITE_URL}`,
+        text: `You're on the clock for ${TEAM_1}: round 1, pick 1. Make your pick by ${momentIn(now + pickSeconds * SECOND_MS, undefined)}, or the draft picks for you.\n\n${SITE_URL}`, // one-home-ok: the letter's sentence, not the top button's words
       },
     ]);
   });
