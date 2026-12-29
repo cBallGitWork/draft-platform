@@ -22,6 +22,7 @@ import { hasBegun, workedOutGameweek } from "../gameweekScorer/gameweekScores";
 import { isAbandoned, matchRecordsOf } from "../stats/matchRecordReads";
 import { livePointsDelayOf } from "../stats/livePrints";
 import { isGameweekFinal } from "../stats/gameweekFinals";
+import { pointsPositionsOf } from "../stats/seasonPoints";
 import { leagueReads, slotInMatch } from "../gameweekScorer/teamGameweek";
 import { unownedOnWaivers } from "../waivers/onWaivers";
 import { deadlineLineupsOf, matchOwnersOf, type DeadlineLineups } from "./matchOwners";
@@ -278,7 +279,7 @@ async function menOf(
       const name = nameOf(player, playerCode);
       const positions = await lookup.positionsOf(playerCode);
       const inLineup = lineupOwners.has(playerCode);
-      const unownedMan = inLineup ? null : await unownedPoints(playerCode, positions);
+      const unownedMan = inLineup ? null : await unownedPoints(playerCode, await pointsPositionsOf(ctx, playerCode, positions));
       if (unownedMan?.lines) unowned.set(playerCode, { name, role: undefined, inLineup: false, team: undefined, ...unownedMan.lines });
       const slot = unownedMan === null ? slots.get(playerCode) : { points: unownedMan.points, categories: unownedMan.categories, other: unownedMan.other, counts: false };
       const playedFor = clubCode ?? player?.clubCode;

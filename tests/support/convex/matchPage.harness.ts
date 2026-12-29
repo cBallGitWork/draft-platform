@@ -7,6 +7,8 @@ import { writeChunks } from "../../../convex/football/matches/commentaryChunks";
 import { STREAM_BEHIND } from "../../../convex/football/matches/matchCommentary";
 import type { MatchMan } from "../../../convex/match/matchPage";
 import { matchPageAt } from "../../../convex/matchup/commentaryAt";
+import { findRow } from "../../../convex/positions/playerPositions";
+import type { Start } from "../../../convex/positions/positions";
 import type { DoubleGameweekRule } from "../../../convex/scoring/values";
 import { PREMIER_LEAGUE } from "../../../convex/shared/competitions";
 import { HOUR_MS } from "../../../convex/shared/time";
@@ -70,6 +72,14 @@ export async function scorerFreeLeague(classic = false): Promise<ScoresLeague> {
   });
   return league;
 }
+
+/** Takes Hull's scorer's positions away and gives him `starts`, too few anywhere to give one
+ *  (#4306): a man whose label is missing, or whose label position the admin took away. */
+export const scorerWithNoPosition = ({ t }: ScoresLeague, starts: Start[]) =>
+  t.run(async (ctx) => {
+    const row = (await findRow(ctx, HULL_SCORER))!;
+    await ctx.db.patch("playerPositions", row._id, { set: [], approved: [], starts });
+  });
 
 /** The club Hull's second match is against, which neither team fields. */
 const SECOND_OPPONENT = 3;
