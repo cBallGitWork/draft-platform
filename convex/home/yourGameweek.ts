@@ -46,6 +46,11 @@ export const flaggedStarter = flaggedPlayer.omit("availabilityReason").extend({
 });
 export type FlaggedStarter = Infer<typeof flaggedStarter>;
 
+/** A lineup in a gameweek: `set` false while he has none saved, else its flagged starters in the
+ *  pitch's order, and the latest of its starters' clubs' first kickoffs in it, null where none has a
+ *  match dated. */
+const gameweekLineup = v.object({ set: v.boolean(), flagged: v.array(flaggedStarter), lastKickoff: v.union(v.number(), v.null()) });
+
 const premierLeagueMatch = v.object({
   fixtureCode: v.number(),
   kickoff: v.union(v.number(), v.null()),
@@ -65,7 +70,7 @@ export const yourGameweek = v.object({
   squadNews: v.array(newsLine),
   /** His lineup in this gameweek: null with no gameweek; `set` false while he has none saved, else
    *  its flagged starters in the pitch's order. */
-  lineup: v.union(v.null(), v.object({ set: v.boolean(), flagged: v.array(flaggedStarter) })),
+  lineup: v.union(v.null(), gameweekLineup),
   /** The league's waiver run times in force, those a change brings in later, the deadlines that
    *  bring them in, and what else the screen judges the next run by at its minute (runsAhead.ts's
    *  `firstRunsAt`). */
@@ -80,6 +85,12 @@ export const yourGameweek = v.object({
   premierLeague: v.array(premierLeagueMatch),
 });
 export type YourGameweek = Infer<typeof yourGameweek>;
+
+/** League home's panels as `ofLeague` sends them: with his lineup in the gameweek after this one,
+ *  which the strip turns to once none of this one's starters is left to kick off (homeAt.ts,
+ *  #4347), null with none after it. */
+export const heldYourGameweek = yourGameweek.extend({ nextLineup: v.union(v.null(), gameweekLineup) });
+export type HeldYourGameweek = Infer<typeof heldYourGameweek>;
 
 type HeldPlayer = Doc<"players">;
 /** A squad player with whether he can play. */
@@ -107,21 +118,23 @@ async function heldSquad(ctx: QueryCtx, teamId: Id<"teams">): Promise<HeldPlayer
   return (await heldOrNot(ctx, await squadOf(ctx, teamId))).held.map(({ player }) => player);
 }
 
-/** League home's panels on `team`, in `current`, this gameweek, when there is one, with the league's
- *  `season` rules and `deadlines` read. */
+/** League home's panels on `team`, in `current`, this gameweek, when there is one, and the gameweek
+ *  `following` it, with the league's `season` rules and `deadlines` read. */
 export async function yourGameweekOf(
   ctx: QueryCtx,
   leagueId: Id<"leagues">,
   team: Doc<"teams">,
   current: ThisGameweek | undefined,
+  following: number | undefined,
   season: SeasonRules,
   deadlines: LeagueDeadlines,
-): Promise<YourGameweek> {
+): Promise<HeldYourGameweek> {
   const squad = await Promise.all((await heldSquad(ctx, team._id)).map((player) => withFlag(ctx, player)));
   const { runs, laterRuns, gameweeks, ...state } = await homeRunTimesOf(ctx, leagueId, season, deadlines);
   return {
     squadNews: await squadNewsOf(squad, await chipReadsNow(ctx)),
     lineup: current === undefined ? null : await lineupOf(ctx, leagueId, team._id, current.gameweek, squad),
+    nextLineup: following === undefined ? null : await lineupOf(ctx, leagueId, team._id, following, squad),
     waiverRuns: runs,
     laterWaiverRuns: laterRuns,
     deadlines: gameweeks,
@@ -135,7 +148,7 @@ export async function yourGameweekOf(
  *  already read: a starter not among them is read here. */
 export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: Id<"teams">, gameweek: number, squad: readonly SquadMan[] = []) {
   const lineup = await lineupInGameweek(ctx, leagueId, teamId, gameweek);
-  if (lineup.fromGameweek === null) return { set: false, flagged: [] };
+  if (lineup.fromGameweek === null) return { set: false, flagged: [], lastKickoff: null };
   const byCode = new Map(squad.map((man) => [man.player.code, man]));
   const starters = lineup.starters.toSorted((one, other) => byPitchOrder(heldCell(one), heldCell(other)));
   // A begun gameweek's lineup is its squad at the deadline, so a starter who has left since still
@@ -152,7 +165,8 @@ export async function lineupOf(ctx: QueryCtx, leagueId: Id<"leagues">, teamId: I
   const flagged = men
     .flat()
     .flatMap((man) => flaggedOf(man).map(({ playerCode, name, availability }): FlaggedStarter => ({ playerCode, name, availability, kickoff: kickoffs.get(man.player.clubCode) ?? null })));
-  return { set: true, flagged };
+  const starterKickoffs = men.flat().flatMap(({ player }) => kickoffs.get(player.clubCode) ?? []);
+  return { set: true, flagged, lastKickoff: starterKickoffs.length === 0 ? null : Math.max(...starterKickoffs) };
 }
 
 async function premierLeagueOf(ctx: QueryCtx, current: ThisGameweek, squad: readonly HeldPlayer[]) {

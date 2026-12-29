@@ -5,20 +5,18 @@ import type { LatestMail } from "../myTeam/squad/seam";
 import { MAIL_TABS, mailTabWords, noUnreadWords, nothingNeedsYouWords, startersNeedingYou, type MailTab } from "../shared/words";
 import { Choice } from "../ui/Choice";
 import { PanelNote } from "../ui/Panel";
-import type { LeagueHome } from "./seam";
+import type { FlaggedStarter } from "../../convex/home/yourGameweek";
 import { MAIL_TITLE, mailViewLabel } from "./words";
-
-type LineupNow = NonNullable<LeagueHome["yours"]>["lineup"];
 
 /** Overview's Mail, top of the left column, split All | Needs you | Unread as Mail is (S16.3) and
  *  open on Needs you (S12.15): what waits on the manager, his doubtful or out starters first, each
  *  opening Tactics (S16.7), then the letters waiting on him, each opening in Mail; All is the
  *  newest letters, Unread the newest unread. While the letters load, Needs you lists only his
  *  starters, and with none the widget says Mail is loading. */
-export function HomeMail({ mail, lineup }: { mail: LatestMail | null | undefined; lineup: LineupNow }) {
+export function HomeMail({ mail, flagged }: { mail: LatestMail | null | undefined; flagged: readonly FlaggedStarter[] }) {
   const [view, setView] = useState<MailTab>("needsYou");
   const name = useId();
-  const starters = startersNeedingYou(lineup?.flagged ?? []);
+  const starters = startersNeedingYou(flagged);
   const letters = mail?.needsYou ?? [];
   const waiting = starters.length + letters.length;
   const controls = (

@@ -30,8 +30,9 @@ export type HomeSeam = Pick<SquadSeam, "useLatestMail"> & {
   /** What needs whoever runs the league at the minute `now` (S12.17), asked only for them, live (a
    *  hook): undefined while it loads. */
   useRunLeagueJobs(leagueId: Id<"leagues">, now: number): RunLeagueJobs | undefined;
-  /** The reader's doubtful or out starters at the minute `now`, those League home's Your lineup
-   *  names (S16.7), read on their own for Mail, live (a hook): undefined while they load. */
+  /** The reader's doubtful or out starters at the minute `now`, in the lineup of the next gameweek
+   *  still to lock, for Home's and Mail's Needs you and Continue (S16.7, S16.8, #4347), live (a
+   *  hook): undefined while they load. */
   useFlaggedStarters(leagueId: Id<"leagues">, now: number): readonly FlaggedStarter[] | undefined;
   /** The league's recap of the gameweek, whole, or its latest written with no gameweek (#1967),
    *  live (a hook): undefined while it loads, null while there is none. */

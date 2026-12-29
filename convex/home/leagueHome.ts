@@ -23,7 +23,7 @@ import { lastPlayedGameweek, scoredGameweeksOf } from "../gameweeks/usedGameweek
 import { moveGameweekOf, shownRows, TICKER_MOST } from "./glance";
 import { heldRecap, homeRecap, shownRecap } from "./recaps";
 import { draftToCome } from "./runLeague";
-import { flaggedStarter, lineupOf, yourGameweek, yourGameweekOf } from "./yourGameweek";
+import { flaggedStarter, heldYourGameweek, lineupOf, yourGameweek, yourGameweekOf } from "./yourGameweek";
 
 // League home (spec/12, League home; #387): the glance (this gameweek's head-to-heads, scored once
 // begun, the table and each team's form), the league's latest squad moves from its events (Mail's,
@@ -154,9 +154,10 @@ async function latestSquadMoves(ctx: QueryCtx, leagueId: Id<"leagues">, gameweek
     });
 }
 
-/** League home as `ofLeague` sends it: no matchday, which `matchdayOf` reads, and the recap with the
- *  moment it leaves (homeAt.ts puts them together at the screen's minute). */
-export const heldLeagueHome = leagueHome.omit("matchday", "recap").extend({ recap: v.union(v.null(), heldRecap) });
+/** League home as `ofLeague` sends it: no matchday, which `matchdayOf` reads, the recap with the
+ *  moment it leaves, and his next gameweek's lineup beside this one's (homeAt.ts puts them together
+ *  at the screen's minute). */
+export const heldLeagueHome = leagueHome.omit("matchday", "recap", "yours").extend({ recap: v.union(v.null(), heldRecap), yours: v.union(v.null(), heldYourGameweek) });
 export type HeldLeagueHome = Infer<typeof heldLeagueHome>;
 
 /** League home's first slice, its head-to-heads `gameweek`'s: homeAt.ts's `clockAt` says which. */
@@ -198,7 +199,7 @@ export const ofLeague = query({
       pinnedLetter: league.pinnedLetter ?? null,
       recap: await homeRecap(ctx, leagueId, results, gameModeOf(rules).hasMatchups),
       // Total points draws no head-to-heads, so his team meets no one in its gameweek (S12.39).
-      yours: team ? await yourGameweekOf(ctx, leagueId, team, gameweek === null ? undefined : { gameweek, opponents: current ? opponentsIn(current, team._id) : [] }, season, deadlines) : null,
+      yours: team ? await yourGameweekOf(ctx, leagueId, team, gameweek === null ? undefined : { gameweek, opponents: current ? opponentsIn(current, team._id) : [] }, following, season, deadlines) : null,
       askToRun: await askStanding(ctx, league, email),
     };
   },
