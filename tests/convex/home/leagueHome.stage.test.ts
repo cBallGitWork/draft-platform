@@ -1,6 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { leagueDeadlineOf } from "../../../convex/gameweeks/leagueDeadlines";
-import { DAY_MS } from "../../../convex/shared/time";
+import { DAY_MS, WEEK_MS } from "../../../convex/shared/time";
+import { EVERTON_CLUB, HULL_CITY } from "../../support/convex/matchStats.harness";
+import { MADE_UP_CODES } from "../../support/convex/test.harness";
 import { draftStarted } from "../../support/convex/draft.harness";
 import { fullTimeRecords, lockMatch } from "../../support/convex/gameweekScoresMatch.harness";
 import { DEADLINE, GAMEWEEK, LEAGUE_KICKOFF, scoresLeague, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
@@ -119,6 +121,27 @@ describe("S12.22 the stage league home reads", () => {
     const following = home.stage.gameweek + 1;
     const deadline = await league.t.run(async (ctx) => (await leagueDeadlineOf(ctx, league.leagueId))(following));
     expect(home.nextDeadline).toEqual({ gameweek: following, deadline });
+  });
+
+  test("S12.22 S13.16 with the following gameweek unticked, its deadline, then the next played one's once it passes", async () => {
+    const league = await scoresLeague();
+    await draftStarted(league.t, league.leagueId, [league.annsTeam, league.bobsTeam]);
+    // Gameweek 6 has begun; 7, a week on, is unticked; 8 is a week after that.
+    const [unticked, played] = [GAMEWEEK + 1, GAMEWEEK + 2];
+    const deadlineIn = (gameweek: number) => DEADLINE + (gameweek - GAMEWEEK) * WEEK_MS;
+    await league.t.run(async (ctx) => {
+      await ctx.db.patch("leagues", league.leagueId, { unusedGameweeks: [unticked] });
+      for (const gameweek of [unticked, played]) {
+        await ctx.db.insert("fixtures", { code: MADE_UP_CODES + gameweek, gameweek, homeClubCode: HULL_CITY.code, awayClubCode: EVERTON_CLUB.code, kickoff: LEAGUE_KICKOFF + (gameweek - GAMEWEEK) * WEEK_MS });
+      }
+    });
+    const caller = await actingAs(league.t, COMMISSIONER);
+    const before = await leagueHomeOf(caller, league.leagueId, DEADLINE + DAY_MS);
+    expect(before.thisGameweek?.gameweek).toBe(GAMEWEEK);
+    expect(before.nextDeadline).toEqual({ gameweek: unticked, deadline: deadlineIn(unticked) });
+    const after = await leagueHomeOf(caller, league.leagueId, deadlineIn(unticked) + DAY_MS);
+    expect(after.thisGameweek?.gameweek).toBe(GAMEWEEK);
+    expect(after.nextDeadline).toEqual({ gameweek: played, deadline: deadlineIn(played) });
   });
 
   test("in the last gameweek the league plays, no next deadline", async () => {

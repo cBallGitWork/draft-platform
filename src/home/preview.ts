@@ -49,7 +49,7 @@ export const PREVIEW_RECAP_GAMEWEEK = SCORED;
 const schedule = previewSchedule;
 const { scores, provisional, deadlineOf } = previewScored;
 /** A move made `ago`, with the gameweek it was for, by the server's rule. */
-const gameweekAt = moveGameweekOf({}, new Map(schedule.map(({ gameweek }) => [gameweek, deadlineOf(gameweek)])));
+const gameweekAt = moveGameweekOf(new Map(schedule.map(({ gameweek }) => [gameweek, deadlineOf(gameweek)])));
 function madeAgo(ago: number) {
   const at = Date.now() - ago;
   return { at, gameweek: gameweekAt(at) };
