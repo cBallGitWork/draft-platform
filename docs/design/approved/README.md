@@ -56,8 +56,8 @@ Named after its route: `team` for `/team`, `team-squad` for `/team/squad`.
 - [`leagues`](leagues/README.md): Your leagues, and the page for someone in none (1 Nov 2026).
 - [`leagues-new`](leagues-new/README.md): Create a league, the admin's, in three tabs (25 Dec 2026).
 - [`join`](join/README.md): Join, a league's invite link (1 Nov 2026).
-- [`draft-room`](draft-room/README.md): The draft room, live, before the start and a slow draft
-  (4 Nov 2026).
+- [`draft-room`](draft-room/README.md): The draft room before the start (4 Nov 2026); live,
+  scrolled, put on auto-pick, and a slow draft (29 Dec 2026).
 - [`player-card`](player-card/README.md): The player card, for now: it has yet to scale to other
   leagues (7 Nov 2026).
 - [`matchup`](matchup/README.md): The matchup, live, its Stats view (lean, and with Every stat; Craig, 10 Dec 2026), and the commissioner's view with two games a
