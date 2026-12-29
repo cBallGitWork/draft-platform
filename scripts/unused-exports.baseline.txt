@@ -54,7 +54,6 @@ convex/gameweekScorer/cardPoints.ts: pointsAt
 convex/gameweekScorer/cardPoints.ts: scoresAt
 convex/gameweeks/matchMoves.ts: MATCH_MOVE_LOG_SHOWN
 convex/gameweeks/nextGameweek.ts: GameweekDeadline
-convex/gameweeks/nextGameweek.ts: nextGameweekAt
 convex/gameweeks/roundStarts.ts: MATCH_MOVES_READ_MOST
 convex/gameweeks/roundStarts.ts: recordRoundStarts
 convex/guide/firstEntries.ts: DraftEntry
