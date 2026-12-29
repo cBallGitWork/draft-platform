@@ -14,7 +14,7 @@ import { dropRefusals } from "./waivers";
 // runs the league's waiver claims at once, on Commissioner › Gameweeks, instead of waiting for the
 // next run time. It counts as the first run after the gameweek: the claims whose 24 hours are up
 // are decided, and free agency opens. The run times still run for players still on waivers. The
-// claims' own letters tell managers; a press with no claims in sends the whole league one letter
+// claims' own letters tell managers; a press with no claim decided sends the whole league one letter
 // of its own (S08.40; Craig, 24 Dec 2026, on #3410: "Send one letter").
 
 /** Why Run waivers now was refused. */
