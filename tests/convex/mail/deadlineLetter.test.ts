@@ -5,7 +5,7 @@ import { LEAGUE_JOB_FAILED } from "../../../convex/football/feed/feedSchedule";
 import { DAY_MS, HOUR_MS } from "../../../convex/shared/time";
 import { draftStarted, LIVE_DRAFT_ROUNDS } from "../../support/convex/draft.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { actingAs, ANN, BOB, CAT, COMMISSIONER, freshLeague, teamName } from "../../support/convex/leagues.harness";
+import { actingAs, addManager, ANN, BOB, CAT, COMMISSIONER, DAN, freshLeague, teamName } from "../../support/convex/leagues.harness";
 import { breakHistory, FOUR_FOUR_TWO, holdSquad, passNextDeadline, STARTERS } from "../../support/convex/lineupSquad.harness";
 import { NEXT } from "../../support/convex/waivers.harness";
 import { tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
@@ -200,4 +200,47 @@ test("S16.14: a league that drafts inside the 24 hours before a deadline gets it
   await due();
   await due();
   expect(await letters()).toHaveLength(1);
+});
+
+const bobsTeamTakenOver = async () => {
+  await (await actingAs(w.t, BOB)).mutation(api.leagues.teams.leave, { leagueId: w.leagueId });
+  await addManager(w.t, w.leagueId, DAN, w.bobsTeam);
+};
+
+test("S16.14 S16.9: a manager who takes a team over after the league's letters have gone, before the deadline, gets one, in Needs you for its empty slot (#4355)", async () => {
+  await w.deadlineLettersDue();
+  await bobsTeamTakenOver();
+  await fileLeague();
+
+  const letters = await deadlineLettersOf(DAN);
+  expect(letters).toEqual([expect.objectContaining({ needsYou: true, locks: expect.any(Number) })]);
+  expect(letters[0].subject).toMatch(new RegExp(`^GW${NEXT} locks `));
+});
+
+test("S16.14: a manager who takes a team over before the letters go gets one, not two (#4355)", async () => {
+  await bobsTeamTakenOver();
+  await w.deadlineLettersDue();
+  await fileLeague();
+
+  expect(await deadlineLettersOf(DAN)).toHaveLength(1);
+});
+
+test("S16.14: a manager who takes a team over after its deadline has passed gets no letter for it (#4355)", async () => {
+  await w.deadlineLettersDue();
+  await passNextDeadline(w.t);
+  await bobsTeamTakenOver();
+
+  expect(await deadlineLettersOf(DAN)).toEqual([]);
+});
+
+test("S16.15: a team whose manager changed after its letter went has the new manager's letter read locked once the deadline passes (#4355)", async () => {
+  await w.deadlineLettersDue();
+  await bobsTeamTakenOver();
+  await passNextDeadline(w.t);
+  await w.t.mutation(internal.mail.deadlineLetter.keepStood, { leagueId: w.leagueId, gameweek: NEXT });
+
+  const [letter] = await deadlineLettersOf(DAN);
+  expect(letter.subject).toMatch(new RegExp(`^GW${NEXT} locked `));
+  expect(letter.locks).toBeNull();
+  expect(letter.needsYou).toBe(false);
 });
