@@ -6,7 +6,7 @@ import { gameweekShort } from "../shared/when/words";
 import { hoursWords } from "../../convex/shared/time";
 import { WAIVER_MS } from "../../convex/waivers/waiverLimits";
 
-export { foundListLabel, freeAgentWords, noManagerWords, noneFoundWords, ofMostWords, playerCardWords, playersCount, searchingWords, squadTableLabel } from "../shared/words";
+export { foundListLabel, freeAgentWords, waiversWords as releasedWords, noManagerWords, noneFoundWords, ofMostWords, playerCardWords, playersCount, searchingWords, squadTableLabel } from "../shared/words";
 
 export const SQUADS_TITLE = "Squads";
 export const loadingWords = "Loading the squads…";
@@ -53,6 +53,14 @@ export const releaseWords = {
   confirm: (name: string, teamName: string) => `Release ${name} from ${teamName}?`,
   yes: "Release him",
   no: "Keep him", // one-home-ok: the words of this kept elsewhere are another feature's, which featureImports keeps out
+} as const;
+
+/** The line over the squad saying what the commissioner just did, until he picks again or makes
+ *  another change. */
+export const doneWords = {
+  added: (name: string, teamName: string) => `${name} added to ${teamName}.`,
+  moved: (name: string, from: string, to: string) => `${name} moved from ${from} to ${to}.`,
+  released: (name: string, teamName: string) => `${name} released from ${teamName}.`,
 } as const;
 
 /** The picked team's manager: who, Away mode, and removing them (spec/13, Leaving) or finding one. */

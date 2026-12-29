@@ -6,7 +6,7 @@ import { inviteToTeam, invitesPath } from "../joining/paths";
 import { LeagueHeading } from "../leagues/LeagueLinks";
 import { useChoiceAmong } from "../shared/useChoiceAmong";
 import { unheldNoticeWords } from "../shared/words";
-import { Loading, Notice, PAGE_STACK, PageSection, Panel } from "../ui/Panel";
+import { Loading, Notice, PAGE_STACK, PageSection, Panel, Status } from "../ui/Panel";
 import { AddPlayer } from "./AddPlayer";
 import { ManagerPanel } from "./ManagerPanel";
 import { PlayerPanel } from "./PlayerPanel";
@@ -43,8 +43,14 @@ export function SquadsPage({ league, seam, inSection = false }: { league: League
 
 function Squads({ leagueId, seam, squads, invitesAt }: { leagueId: Id<"leagues">; seam: SquadsSeam; squads: readonly SquadWithWarnings[]; invitesAt: string }) {
   const [teamId, pickTeam] = useChoiceAmong(squads.map((squad) => squad.teamId));
-  const [playerCode, pickPlayer] = useState<number | null>(null);
+  const [playerCode, setPlayer] = useState<number | null>(null);
+  /** What the commissioner just did, until he picks a team or player or makes another change. */
+  const [done, say] = useState<string | null>(null);
   const squad = squads.find((each) => each.teamId === teamId);
+  function pickPlayer(code: number | null) {
+    say(null);
+    setPlayer(code);
+  }
   function open(team: Id<"teams">, code: number | null) {
     pickTeam(team);
     pickPlayer(code);
@@ -53,7 +59,18 @@ function Squads({ leagueId, seam, squads, invitesAt }: { leagueId: Id<"leagues">
     <div className="grid items-start gap-2 lg:grid-cols-commissioner-squads">
       <TeamsPanel squads={squads} picked={teamId} onPick={(team) => open(team, null)} />
       {squad !== undefined && (
-        <PickedTeam leagueId={leagueId} seam={seam} squads={squads} squad={squad} playerCode={playerCode} pickPlayer={pickPlayer} open={open} invitesAt={invitesAt} />
+        <PickedTeam
+          leagueId={leagueId}
+          seam={seam}
+          squads={squads}
+          squad={squad}
+          playerCode={playerCode}
+          pickPlayer={pickPlayer}
+          open={open}
+          invitesAt={invitesAt}
+          done={done}
+          say={say}
+        />
       )}
     </div>
   );
@@ -70,6 +87,8 @@ function PickedTeam({
   pickPlayer,
   open,
   invitesAt,
+  done,
+  say,
 }: {
   leagueId: Id<"leagues">;
   seam: SquadsSeam;
@@ -80,13 +99,18 @@ function PickedTeam({
   /** Opens a player on another team. */
   open: (team: Id<"teams">, code: number) => void;
   invitesAt: string;
+  /** What was just done, said over the squad, or null. */
+  done: string | null;
+  say: (words: string | null) => void;
 }) {
   const players = seam.useTeamPlayers(leagueId, squad.teamId);
   const player = players?.find(({ code }) => code === playerCode);
   const table = useRef<HTMLDivElement>(null);
-  /** A player moved or released takes his panel with him, so the focus goes back to the squad. */
-  function gone() {
+  /** A player moved or released takes his panel with him, so the focus goes back to the squad, over
+   *  which what was done is said. */
+  function gone(words: string) {
     pickPlayer(null);
+    say(words);
     table.current?.focus();
   }
   /** Opening a found player on his own team takes the pressed row with it, so the focus goes to that squad. */
@@ -98,6 +122,8 @@ function PickedTeam({
     <>
       <div className="flex min-w-0 flex-col gap-2">
         <div ref={table} tabIndex={-1}>
+          {/* In the squad's block, never the column's gap, so with nothing done it takes no room. */}
+          <Status words={done} className="mb-2 text-derived" />
           {players === undefined ? (
             <Panel title={squad.teamName}>
               <Loading className="px-3 py-2">{loadingTeamWords}</Loading>
@@ -107,12 +133,12 @@ function PickedTeam({
           )}
         </div>
         {/* Keyed on the team, so a refusal or a player picked for one is never read as another's. */}
-        <AddPlayer key={squad.teamId} leagueId={leagueId} seam={seam} squad={squad} squads={squads} open={openFound} />
+        <AddPlayer key={squad.teamId} leagueId={leagueId} seam={seam} squad={squad} squads={squads} open={openFound} say={say} />
       </div>
       <div className="flex min-w-0 flex-col gap-2">
         {player !== undefined && <PlayerPanel key={player.code} leagueId={leagueId} seam={seam} player={player} squad={squad} squads={squads} onGone={gone} />}
         {/* Keyed on its manager too, so a question asked about one closes once the team has another. */}
-        <ManagerPanel key={`${squad.teamId} ${squad.managerEmail}`} leagueId={leagueId} seam={seam} squad={squad} invite={inviteToTeam(invitesAt, squad.teamId)} />
+        <ManagerPanel key={`${squad.teamId} ${squad.managerEmail}`} leagueId={leagueId} seam={seam} squad={squad} invite={inviteToTeam(invitesAt, squad.teamId)} onChanging={() => say(null)} />
       </div>
     </>
   );

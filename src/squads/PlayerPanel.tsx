@@ -12,10 +12,10 @@ import { PanelFacts } from "../ui/PanelFacts";
 import { PointsFigure } from "../ui/PointsFigure";
 import { PositionCodes } from "../ui/PositionCodes";
 import type { SquadsSeam, SquadWithWarnings, TeamPlayer } from "./seam";
-import { goneWords, moveToLabel, moveWords, noOtherTeamWords, playerFactLabels, releaseWords } from "./words";
+import { doneWords, goneWords, moveToLabel, moveWords, noOtherTeamWords, playerFactLabels, releaseWords } from "./words";
 
 /** The picked player: his facts, a team to move him to, and releasing him, after a confirm. His name
- *  opens his card. `onGone` once he is off the team. */
+ *  opens his card. `onGone` with what was done, once he is off the team. */
 export function PlayerPanel({
   leagueId,
   seam,
@@ -29,15 +29,16 @@ export function PlayerPanel({
   player: TeamPlayer;
   squad: SquadWithWarnings;
   squads: readonly SquadWithWarnings[];
-  onGone: () => void;
+  onGone: (done: string) => void;
 }) {
   const { busy, problem, run } = useChange();
   const others = squads.filter(({ teamId }) => teamId !== squad.teamId);
   const [teamId, choose] = useChoiceAmong(others.map((other) => other.teamId));
   const selectId = useId();
-  async function leave(change: () => ReturnType<SquadsSeam["release"]>) {
-    if (await run(change)) onGone();
+  async function leave(change: () => ReturnType<SquadsSeam["release"]>, done: string) {
+    if (await run(change)) onGone(done);
   }
+  const moveTo = others.find((other) => other.teamId === teamId);
   return (
     <Panel
       title={
@@ -56,7 +57,7 @@ export function PlayerPanel({
       />
       <Problem problem={problem} />
       <div className={PANEL_BODY}>
-        {teamId === undefined ? (
+        {moveTo === undefined ? (
           <p className="text-muted">{noOtherTeamWords}</p>
         ) : (
           <>
@@ -64,14 +65,14 @@ export function PlayerPanel({
               {moveToLabel}
             </label>
             <span className="flex flex-wrap items-center gap-2">
-              <select id={selectId} value={teamId} onChange={(event) => choose(event.target.value as Id<"teams">)} className="text-box w-55 lg:min-h-8">
+              <select id={selectId} value={moveTo.teamId} onChange={(event) => choose(event.target.value as Id<"teams">)} className="text-box w-55 lg:min-h-8">
                 {others.map((other) => (
                   <option key={other.teamId} value={other.teamId}>
                     {other.teamName}
                   </option>
                 ))}
               </select>
-              <button type="button" disabled={busy} onClick={() => void leave(() => seam.move(leagueId, player.code, teamId))} className="secondary-action lg:min-h-row lg:px-3">
+              <button type="button" disabled={busy} onClick={() => void leave(() => seam.move(leagueId, player.code, moveTo.teamId), doneWords.moved(player.name, squad.teamName, moveTo.teamName))} className="secondary-action lg:min-h-row lg:px-3">
                 {moveWords}
               </button>
             </span>
@@ -81,7 +82,7 @@ export function PlayerPanel({
           label={releaseWords.button}
           asked={{ question: releaseWords.confirm(player.name, squad.teamName), yes: releaseWords.yes, no: releaseWords.no }}
           disabled={busy}
-          onYes={() => void leave(() => seam.release(leagueId, player.code))}
+          onYes={() => void leave(() => seam.release(leagueId, player.code), doneWords.released(player.name, squad.teamName))}
           className="danger-action lg:min-h-row lg:px-3"
           around={(button) => (
             <span className="mt-1 flex items-center gap-2">

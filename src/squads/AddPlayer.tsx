@@ -5,22 +5,25 @@ import { playerCardPath } from "../playerCard/paths";
 import { useChange } from "../shared/useChange";
 import { Loading, PANEL_BODY, Panel, PanelNote, Problem } from "../ui/Panel";
 import type { FoundPlayer, SquadsSeam, SquadWithWarnings } from "./seam";
-import { addPlayerWords, foundListLabel, freeAgentWords, noneFoundWords, onTeamWords, playerCardWords, searchingWords } from "./words";
+import { addPlayerWords, doneWords, foundListLabel, freeAgentWords, noneFoundWords, onTeamWords, playerCardWords, releasedWords, searchingWords } from "./words";
 
-/** Finds a free agent by name and adds him to the picked team. A player found on a team opens there
- *  instead, where he can be moved or released. */
+/** Finds a free agent, or one up for bids, by name and adds him to the picked team, `say`ing so. A
+ *  player found on a team opens there instead, where he can be moved or released. */
 export function AddPlayer({
   leagueId,
   seam,
   squad,
   squads,
   open,
+  say,
 }: {
   leagueId: Id<"leagues">;
   seam: SquadsSeam;
   squad: SquadWithWarnings;
   squads: readonly SquadWithWarnings[];
   open: (team: Id<"teams">, code: number) => void;
+  /** What was just done, or null to clear it. */
+  say: (words: string | null) => void;
 }) {
   const [text, setText] = useState("");
   const [picked, pick] = useState<number | null>(null);
@@ -32,6 +35,7 @@ export function AddPlayer({
 
   function press(player: FoundPlayer) {
     const team = squads.find(({ teamName }) => teamName === player.teamName);
+    say(null);
     if (team === undefined) pick(player.code);
     else open(team.teamId, player.code);
   }
@@ -39,7 +43,9 @@ export function AddPlayer({
   async function add(event: FormEvent) {
     event.preventDefault();
     if (free === undefined) return box.current?.focus();
+    say(null);
     if (!(await run(() => seam.assign(leagueId, free.code, squad.teamId)))) return;
+    say(doneWords.added(free.name, squad.teamName));
     setText("");
     pick(null);
   }
@@ -82,13 +88,13 @@ export function AddPlayer({
   );
 }
 
-/** One player found: his team, or that he's free, and his card. */
+/** One player found: his team, or that he's up for bids or free, and his card. */
 function FoundRow({ leagueId, player, picked, onPress }: { leagueId: Id<"leagues">; player: FoundPlayer; picked: boolean; onPress: () => void }) {
   const free = player.teamName === null;
   return (
     <li className={`relative flex min-h-row items-center gap-3 border-b border-panel-rule px-3${picked ? " bg-row-picked shadow-current-edge" : ""}`}>
       <button type="button" aria-pressed={free ? picked : undefined} onClick={onPress} className="min-h-tap text-left font-semibold after:absolute after:inset-0 lg:min-h-0">
-        {player.fullName} <span className="ml-1 font-normal text-soft">{free ? freeAgentWords : onTeamWords(player.teamName!)}</span>
+        {player.fullName} <span className="ml-1 font-normal text-soft">{free ? (player.released ? releasedWords : freeAgentWords) : onTeamWords(player.teamName!)}</span>
       </button>
       <Link to={playerCardPath(leagueId, player.code)} aria-label={`${playerCardWords}, ${player.fullName}`} className="relative ml-auto flex min-h-tap items-center lg:min-h-0">
         {playerCardWords}

@@ -38,9 +38,8 @@ const saka = { code: 1001, name: "Saka", clubShortName: "ARS", gone: false };
 const TWO_TEAMS: SquadsData = {
   squads: [squadWithWarnings("team-1", "Team 1", [saka]), squadWithWarnings("team-2", "Team 2", [], [{ kind: "underMinimum", players: 0, minimum: 11 }])],
   found: [
-    { code: 1001, name: "Saka", fullName: "Bukayo Saka", teamName: "Team 1" },
-    { code: 2002, name: "Isak", fullName: "Alexander Isak", teamName: null },
-  ],
+    { code: 1001, name: "Saka", fullName: "Bukayo Saka", teamName: "Team 1", released: false },
+    { code: 2002, name: "Isak", fullName: "Alexander Isak", teamName: null, released: false },  ],
 };
 const openSquads = (data: SquadsData = TWO_TEAMS) => openApp(PAGE, commissioner, { squads: data });
 const teams = async () => within(await screen.findByRole("table", { name: TEAMS_TITLE }));
@@ -257,7 +256,7 @@ describe("finding a player", () => {
   it("a second, impatient press on Add adds nobody else and moves nobody", async () => {
     const app = openSquads();
     app.squads.assign.mockImplementation(async () => {
-      app.squads.nowFinds([{ code: 2002, name: "Isak", fullName: "Alexander Isak", teamName: "Team 1" }]);
+      app.squads.nowFinds([{ code: 2002, name: "Isak", fullName: "Alexander Isak", teamName: "Team 1", released: false }]);
       return null;
     });
     await search("Isak");
