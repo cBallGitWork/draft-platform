@@ -1,24 +1,17 @@
 import { describe, expect, test } from "vitest";
 import { firstLineup, keptOnBenchOf, withDroppedRoles, type FirstLineup, type FirstLineupRules } from "../../../convex/lineup/firstLineup";
-import { lineupProblems, type LineupMode } from "../../../convex/lineup/lineup";
-import { lineLimitsOf } from "../../../convex/rules/firstRules";
-import type { Line } from "../../../convex/shared/lineNames";
+import { lineupProblems } from "../../../convex/lineup/lineup";
 import type { RoleStars } from "../../../convex/shared/starsShape";
 import { FIRST_PRESETS } from "../../../convex/lineup/presets";
 import type { Position } from "../../../convex/positions/positionTables";
-import { KEEPER_CELL, openLimits, presetNamed } from "../../support/convex/lineup.harness";
+import { KEEPER_CELL, openLimits, picked, presetNamed } from "../../support/convex/lineup.harness";
 import { seededRandom } from "../../support/seededDraw";
 
 // A team's first lineup (spec/05, The pitch; #637, #836): each pick goes onto the pitch as it is
 // made, into the deepest open 4-4-2 slot of his own position, else the deepest he can play
 // (S05.89), or onto the bench in pick order; if the
 // 4-4-2 leaves a slot empty, the first preset the squad fills within the league's area limits.
-
-/** Players by code, each with his positions, in the order they were picked. */
-const picked = (...players: [number, Position[]][]) => ({
-  order: players.map(([code]) => code),
-  positions: new Map(players),
-});
+// A classic league's is firstLineup.classic.test.ts.
 
 /** The league's presets in spec/05's order, under limits that refuse nothing. */
 const RULES: FirstLineupRules = { ...openLimits(), presets: FIRST_PRESETS };
@@ -181,32 +174,6 @@ describe("a full 4-4-2 the league's rules refuse gives way to the first preset t
     );
     expect(firstLineup(order, positions, RULES)).toEqual(firstLineup(order, positions, NO_FALLBACK));
     expect(firstLineup(order, positions, RULES).bench).toEqual([12, 13, 14]);
-  });
-
-  /** A classic league's mode under the first line limits, with each player's line. */
-  const classicMode = (...lines: [number, Line][]): LineupMode => ({ classic: true, lines: new Map(lines), lineLimits: lineLimitsOf({}) });
-
-  test("S22.9 in a classic league, outside its line limits: wing backs on both flanks of a back four make six DEF", () => {
-    const { order, positions } = picked(
-      [1, ["GK"]], [2, ["CB"]], [3, ["CB"]], [4, ["FB"]], [5, ["FB"]], [6, ["WB"]], [7, ["WB"]], [8, ["CM"]], [9, ["CM"]], [10, ["ST"]], [11, ["ST"]], [12, ["CM"]], [13, ["CM"]], [14, ["CAM"]],
-    );
-    const mode = classicMode(
-      [1, "GK"], [2, "DEF"], [3, "DEF"], [4, "DEF"], [5, "DEF"], [6, "DEF"], [7, "DEF"], [8, "CM"], [9, "CM"], [10, "FWD"], [11, "FWD"], [12, "CM"], [13, "CM"], [14, "AM"],
-    );
-    expect(lineupProblems(firstLineup(order, positions, { ...NO_FALLBACK, mode }), positions, { ...NO_FALLBACK, mode })).toEqual([
-      { kind: "lineAboveMaximum", line: "DEF", starterCount: 6, maximum: 5 },
-    ]);
-    expect(lineupProblems(firstLineup(order, positions, { ...RULES, mode }), positions, { ...RULES, mode })).toEqual([]);
-  });
-
-  test("S22.21 in a classic league, a player with a position but no line stays on the bench", () => {
-    const { order, positions } = picked(
-      [1, ["GK"]], [2, ["FB"]], [3, ["CB"]], [4, ["CB"]], [5, ["FB"]], [6, ["WM"]], [7, ["CM"]], [8, ["CM"]], [9, ["WM"]], [10, ["ST"]], [11, ["ST"]], [12, ["ST"]],
-    );
-    const mode = classicMode([1, "GK"], [2, "DEF"], [3, "DEF"], [4, "DEF"], [5, "DEF"], [6, "CM"], [7, "CM"], [8, "CM"], [9, "CM"], [10, "FWD"], [12, "FWD"]);
-    const first = firstLineup(order, positions, { ...RULES, mode });
-    expect(first.bench).toEqual([11]);
-    expect(lineupProblems(first, positions, { ...RULES, mode })).toEqual([]);
   });
 });
 

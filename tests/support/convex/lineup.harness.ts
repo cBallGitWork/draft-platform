@@ -12,6 +12,12 @@ export function openLimits(overrides: Partial<Record<Area, AreaLimit>> = {}): Ru
   return { areaLimits: { ...(open as Record<Area, AreaLimit>), ...overrides }, mode: NOT_CLASSIC };
 }
 
+/** Players by code, each with his positions, in the order they were picked: a first lineup's input. */
+export const picked = (...players: [number, Position[]][]) => ({
+  order: players.map(([code]) => code),
+  positions: new Map(players),
+});
+
 /** The most usual position for each area, so a filled preset needs no utility men. */
 const USUAL_POSITION: Record<Area, Position> = {
   goalkeeper: "GK",

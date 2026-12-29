@@ -3,14 +3,15 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { Lineup } from "../../../convex/lineup/lineup";
 import { problemWords } from "../../../convex/lineup/lineupWords";
-import { lineupInGameweek } from "../../../convex/lineup/lineups";
+import { lineupInGameweek, pickFirstLineupAgain } from "../../../convex/lineup/lineups";
 import { setLines } from "../../support/convex/footballRows.harness";
 import { lineLimitsOf } from "../../../convex/rules/firstRules";
 import { tacticsOf } from "../../support/convex/screenReads.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";
-import { actingAs, ANN, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { actingAs, ANN, COMMISSIONER, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
+import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { FOUR_FOUR_TWO, holdSquad, nameOf, NEXT, saved, sent } from "../../support/convex/lineupSquad.harness";
+import { FOUR_FOUR_TWO, holdSquad, nameOf, NEXT, saved, sent, SQUAD_CLUB } from "../../support/convex/lineupSquad.harness";
 
 // Saving a classic league's lineup (spec/22, The lineup): it stands on each starter's line inside
 // the league's line limits alone, whatever cell he is put in (`S22.8`, `S22.9`).
@@ -58,6 +59,26 @@ test("S22.9, S22.21 the Tactics tab is sent each player's line, none for one wit
   const lineOf = new Map(tactics.squad.map(({ playerCode, line }) => [playerCode, line]));
   expect(lineOf.get(defender.playerCode)).toBe("DEF");
   expect(lineOf.get(striker.playerCode)).toBeNull();
+});
+
+test("S22.21 a new signing the admin set at ST by hand, with no starts or label, is assigned onto the bench of a first lineup a man short, not into the striker's place free", async () => {
+  const signing = { code: 500, name: "Signing", fullName: "New Signing", clubCode: SQUAD_CLUB.code };
+  await t.run(async (ctx) => {
+    // The striker and the bench gone: ten men with lines, so no eleven stands without the signing.
+    for (const playerCode of [striker.playerCode, ...FOUR_FOUR_TWO.bench]) {
+      const row = await ctx.db.query("squadPlayers").withIndex("by_leagueId_and_playerCode", (q) => q.eq("leagueId", leagueId).eq("playerCode", playerCode)).unique();
+      await ctx.db.delete("squadPlayers", row!._id);
+    }
+    await ctx.db.insert("clubs", SQUAD_CLUB);
+    await ctx.db.insert("players", signing);
+    // Its first lineup picked afresh with every line now set: the one holdSquad picked had none, so benched everyone.
+    for (const row of await ctx.db.query("lineups").collect()) await ctx.db.delete("lineups", row._id);
+    await pickFirstLineupAgain(ctx, leagueId, annsTeam);
+  });
+  await (await asAdmin(t)).mutation(api.positions.playerPositions.setPosition, { code: signing.code, position: "ST" });
+  await (await actingAs(t, COMMISSIONER)).mutation(api.squads.squads.assign, { leagueId, playerCode: signing.code, teamId: annsTeam });
+  const lineup = (await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT)))!;  expect(lineup.starters.map(({ playerCode }) => playerCode)).not.toContain(signing.code);
+  expect(lineup.bench).toContain(signing.code);
 });
 
 test("S22.9 a lineup starting more of a line than its limit is refused: two midfielders moved to FWD make four up front, past the first limit of three", async () => {
