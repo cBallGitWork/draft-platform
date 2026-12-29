@@ -1,9 +1,11 @@
 import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
+import { draftOf } from "../draft/draftRow";
 import { leaguePositionsNow } from "../positions/playerLines";
 import { memberOf, runnerOf, teamsOf } from "../shared/leagueAccess";
 import { clubsByCode } from "../football/clubs/players";
+import { draftCloses, draftClosesOf } from "./draftCloses";
 import { leagueOffers } from "./tradeClose";
 import { namedPicks, teamNameIn, termsShown, tradedPlayer } from "./tradedPlayers";
 import { mayBlock, votersAmong } from "./tradeReviewers";
@@ -34,6 +36,8 @@ const tradeToReview = v.object({
   picks: namedPicks,
   note: v.union(v.string(), v.null()),
   reviewEndsAt: v.number(),
+  /** A pick trade's draft, whose start closes it, as the Trades screen has it (S04.4); null for players. */
+  draft: draftCloses,
   yours: yourReview,
 });
 export type TradeToReview = Infer<typeof tradeToReview>;
@@ -68,6 +72,7 @@ export const toReview = query({
     const nameOf = (teamId: Id<"teams">) => teamNameIn(teams, teamId, "A trade in review");
     const positionsOf = await leaguePositionsNow(ctx, leagueId);
     const clubOf = clubsByCode(ctx);
+    const draft = await draftOf(ctx, leagueId);
     const shown: TradeToReview[] = [];
     for (const offer of await leagueOffers(ctx, leagueId)) {
       const yours = yoursOn(teams, offer, email);
@@ -79,6 +84,7 @@ export const toReview = query({
         ...(await termsShown(ctx, offer, positionsOf, clubOf)),
         note: offer.note ?? null,
         reviewEndsAt: offer.review.endsAt,
+        draft: draftClosesOf(offer, draft),
         yours,
       });
     }
@@ -91,6 +97,8 @@ const tradeInReview = v.object({
   fromTeamName: v.string(),
   toTeamName: v.string(),
   reviewEndsAt: v.number(),
+  /** A pick trade's draft, whose start closes it (S04.4); null for players. */
+  draft: draftCloses,
   /** Whether Offers shows it to the caller, who reviews it or whose team is in it, so it opens. */
   opens: v.boolean(),
 });
@@ -107,6 +115,7 @@ export const inLeague = query({
     const teams = await teamsOf(ctx, leagueId);
     const nameOf = (teamId: Id<"teams">) => teamNameIn(teams, teamId, "A trade in review");
     const ownTeamId = teams.find((team) => team.managerEmail === email)?._id;
+    const draft = await draftOf(ctx, leagueId);
     const shown: TradeInReview[] = [];
     for (const offer of await leagueOffers(ctx, leagueId)) {
       if (offer.review === undefined) continue;
@@ -115,6 +124,7 @@ export const inLeague = query({
         fromTeamName: nameOf(offer.fromTeamId),
         toTeamName: nameOf(offer.toTeamId),
         reviewEndsAt: offer.review.endsAt,
+        draft: draftClosesOf(offer, draft),
         opens: isInTrade(offer, ownTeamId) || yoursOn(teams, offer, email) !== null,
       });
     }

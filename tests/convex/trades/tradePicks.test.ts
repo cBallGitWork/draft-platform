@@ -262,6 +262,28 @@ describe("closing pick offers", () => {
     expect(bodies.some((body) => body.includes("the players move"))).toBe(false); // one-home-ok: pins the exact words a manager reads
   });
 
+  test("S04.4: the reviewer's To review and League settings' In review carry the pick trade's draft, as its managers' own read does (#4506)", async () => {
+    await tradesAre({ review: "veto", deadline: null });
+    const startsAt = Date.now() + HOUR_MS;
+    await (await as(COMMISSIONER)).mutation(api.draft.draftStart.setStart, { leagueId, startsAt });
+    const inReview = await offerPicks(CAT, ann, pickOf(cat, 2), pickOf(ann, 2));
+    await accept(ANN, inReview.offerId);
+
+    const commissioner = await as(COMMISSIONER);
+    expect(await commissioner.query(api.trades.reviewScreen.toReview, { leagueId })).toEqual([expect.objectContaining({ offerId: inReview.offerId, draft: { startsAt } })]);
+    expect(await commissioner.query(api.trades.reviewScreen.inLeague, { leagueId })).toEqual([expect.objectContaining({ offerId: inReview.offerId, draft: { startsAt } })]);
+  });
+
+  test("S04.4: with no date set, To review and In review carry a draft with none set (#4506)", async () => {
+    await tradesAre({ review: "veto", deadline: null });
+    const inReview = await offerPicks(ANN, bob, pickOf(ann, 1), pickOf(bob, 1));
+    await accept(BOB, inReview.offerId);
+
+    const commissioner = await as(COMMISSIONER);
+    expect((await commissioner.query(api.trades.reviewScreen.toReview, { leagueId }))[0].draft).toEqual({ startsAt: null });
+    expect((await commissioner.query(api.trades.reviewScreen.inLeague, { leagueId }))[0].draft).toEqual({ startsAt: null });
+  });
+
   test("with no date set, the review letters say the draft's start closes it if that comes first (S04.4)", async () => {
     await tradesAre({ review: "veto", deadline: null });
     const inReview = await offerPicks(ANN, bob, pickOf(ann, 1), pickOf(bob, 1));

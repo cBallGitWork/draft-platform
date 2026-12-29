@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
+import { reviewClosesWords } from "../shared/trade/words";
 import { useChange } from "../shared/useChange";
 import { Confirm } from "../ui/Confirm";
 import { Panel, PANEL_BODY, Problem } from "../ui/Panel";
@@ -18,7 +19,6 @@ import {
   teamGetsWords,
   tradeBetweenTitle,
   votedAgainstWords,
-  whenWords,
   yourReviewWords,
 } from "./words";
 
@@ -55,7 +55,7 @@ export function ReviewPanel({
       <dl className="grid grid-cols-facts">
         <Fact label={reviewWords}>{yourReviewWords[trade.yours]}</Fact>
         <Fact label={reviewEndsWords} derived>
-          {whenWords(trade.reviewEndsAt)}
+          {reviewClosesWords(trade.reviewEndsAt, trade.draft).panel}
         </Fact>
       </dl>
       <div className={PANEL_BODY}>
