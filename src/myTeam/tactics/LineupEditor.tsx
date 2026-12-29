@@ -143,7 +143,6 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
         cells={shape}
         instructions={tactics.instructions}
         picked={instructions}
-        points={tactics.instructionPoints}
         onInstruction={pickInstruction}
       />
       <SquadNotices tactics={tactics} squad={squad} />

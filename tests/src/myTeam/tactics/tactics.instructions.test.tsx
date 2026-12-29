@@ -72,10 +72,9 @@ describe("team instructions", () => {
     expect(box.queryByText(/Boot it/)).toBeNull();
   });
 
-  it("S05.84 shows each offered instruction's gains and costs in its menu, before it is picked", async () => {
+  it("S05.92 names each offered instruction in its menu, leaving its points to the Instructions panel", async () => {
     await openedPitch();
-    const { gains, costs } = pointsOf("shootOnSight");
-    expect(options("attacking").find(({ value }) => value === "shootOnSight")!.textContent).toBe(`Shoot on sight (${[...gains, ...costs].join("; ")})`);
+    expect(options("attacking").find(({ value }) => value === "shootOnSight")!.textContent).toBe("Shoot on sight");
   });
 
   it("S05.84 shows the picked instruction's gains on one line and its costs on the next, after the words", async () => {

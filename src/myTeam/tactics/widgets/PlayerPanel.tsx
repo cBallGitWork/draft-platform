@@ -31,10 +31,10 @@ type PanelPlace = NonNullable<ReturnType<typeof placeOf>>;
 /** The selected player's panel, on top of the right-hand column (plate.md, Tables and panels; the
  *  approved Tactics picture, selected): his club, his status, the roles his slot offers (a bench
  *  player's, his main position's) with what each rewards and costs and the one he plays marked, a
- *  press on a starter's giving him it (`S05.45`), but
- *  not what the team instructions score him, which the Instructions panel holds (`S05.92`), More about roles (his role card), his positions, the two gameweeks after this one, his Last GW
- *  block (S12.44), and what can be done to him: Up and
- *  Down on the bench, and his player card. The tap that opened it picked him up, so there is no
+ *  press on a starter's giving him it (`S05.45`), More about roles (his role card), his positions,
+ *  the two gameweeks after this one, his Last GW block (S12.44), and what can be done to him: Up and
+ *  Down on the bench, and his player card. What the team instructions score is the Instructions
+ *  panel's alone (`S05.92`). The tap that opened it picked him up, so there is no
  *  Move (S12.44); the cross puts him down and closes it. Data not held yet is its
  *  placeholder (plate.md, Marks). */
 export function TacticsPlayerPanel({
