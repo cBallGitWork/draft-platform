@@ -2,12 +2,13 @@ import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
 import { readOnce } from "../shared/readOnce";
-import { statsAssisterOf } from "../football/feed/sportmonksAssists";
+import { statsAssisterOf, type RuledAssist } from "../football/feed/sportmonksAssists";
+import { ASSIST_RULE } from "../football/feed/sportmonksAssistRule";
 import { isOwnGoal } from "../football/feed/sportmonksEventStats";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
 import { goalsWithMoves, WINNING_GOAL, winningScorer } from "../football/feed/sportmonksWinningGoal";
 import { ASSISTS, GOALS, OWN_GOALS, type PlayerMatchRecord } from "./matchRecords";
-import { MATCH_GOALS_MOST, readMatchOf } from "./matchRecordReads";
+import { dubiousGoalsOf, MATCH_GOALS_MOST, readMatchOf } from "./matchRecordReads";
 
 // The figures the admin sets by hand, the goals he moves and the winning goal he ticks (`S07.11`,
 // `S07.13`, `S07.17`, `S07.18`, `S07.21`;
@@ -49,9 +50,22 @@ export function goalMovesOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"mo
 export const sportmonksAgrees = (event: SportmonksEvent, { to, ownGoal }: Pick<Doc<"movedGoals">, "to" | "ownGoal">): boolean =>
   event.playerId === to && isOwnGoal(event) ===(ownGoal === true);
 
+/** Each dubious goal's pick a man's own stats carry, as a ruling (`S24.2`): a goal the admin gives
+ *  that man has its ruling cleared, and its row keeps him as the pick while the move stands, so a
+ *  second goal for his side sent with no assister can't put his assist in doubt (#4293). */
+export const statsPicksOf = (rows: readonly Pick<Doc<"dubiousGoals">, "eventId" | "pick">[]): RuledAssist[] =>
+  rows.flatMap(({ eventId, pick }) => (pick.rule === ASSIST_RULE.statsAssist ? [{ eventId, ...pick, settled: true }] : []));
+
+/** The match's stored rulings, with the stats assists its dubious goals keep (`statsPicksOf`). */
+export const heldAssistsOf = async (ctx: QueryCtx, match: Doc<"sportmonksMatches">): Promise<RuledAssist[]> => [
+  ...(match.ruledAssists ?? []),
+  ...statsPicksOf(await dubiousGoalsOf(ctx, match.fixtureCode)),
+];
+
 /** The man Sportmonks' newest read has setting the goal (`event`) up: its named assister, else the man
- *  whose own stats carry its assist (`S24.2`), null with neither. */
-export const sentAssisterOf = (match: Doc<"sportmonksMatches">, event: SportmonksEvent): number | null => event.relatedPlayerId ?? statsAssisterOf(match, event.id);
+ *  whose own stats carry its assist (`S24.2`) by the rulings `held` (`heldAssistsOf`), null with neither. */
+export const sentAssisterOf = (match: Doc<"sportmonksMatches">, held: readonly RuledAssist[], event: SportmonksEvent): number | null =>
+  event.relatedPlayerId ?? statsAssisterOf(match, held, event.id);
 
 /** A goal the admin gave to `to`, off the man Sportmonks' newest read names (`sent`), null with none,
  *  and the man that read has setting it up (`assister`, `sentAssisterOf`), null with none. */
@@ -63,12 +77,13 @@ export async function movedGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<
   const moves = await goalMovesOf(ctx, fixtureCode);
   if (moves.length === 0) return [];
   const match = await readMatchOf(ctx, fixtureCode);
+  const held = match === null ? [] : await heldAssistsOf(ctx, match);
   return moves.flatMap((move) => {
     const event = match?.events.find(({ id }) => id === move.eventId);
     if (event === undefined || sportmonksAgrees(event, move)) return [];
     const { eventId, to, ownGoal } = move;
     const sent = event.playerId === null ? null : { playerCode: event.playerId, ownGoal: isOwnGoal(event) };
-    return [{ eventId, to, ownGoal, sent, assister: sentAssisterOf(match!, event) }];
+    return [{ eventId, to, ownGoal, sent, assister: sentAssisterOf(match!, held, event) }];
   });
 }
 

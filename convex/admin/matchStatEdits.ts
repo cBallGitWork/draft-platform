@@ -12,7 +12,7 @@ import { refuseTestGameweeks } from "../shared/testGameweeks";
 import { reopenGoal } from "../stats/dubiousGoals";
 import { goalsWithMoves, WINNING_GOAL, winnerOf } from "../football/feed/sportmonksWinningGoal";
 import type { SportmonksEvent } from "../football/feed/sportmonksMatch";
-import { assistTaken, goalMovesOf, handSetFigureOf, handSetOf, movedGoalsOf, sentAssisterOf, sportmonksAgrees, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
+import { assistTaken, goalMovesOf, handSetFigureOf, handSetOf, heldAssistsOf, movedGoalsOf, sentAssisterOf, sportmonksAgrees, winningGoalTickOf, winningScorerOf, withGoalsMoved } from "../stats/handSetStats";
 import { asRecord, ASSISTS, GOALS, OWN_GOALS } from "../stats/matchRecords";
 import { isLocked, matchRecordOf, matchRecordsOf, readMatchOf, statusOf } from "../stats/matchRecordReads";
 import { writeRecords, writeRows } from "../stats/matchRecordWrites";
@@ -176,7 +176,7 @@ async function answerGoal(
  *  that man once the admin gives him the goal, and back on once he gives it to another or back: nobody
  *  has both (#4158, #4218). */
 async function moveSentAssist(ctx: MutationCtx, match: Doc<"sportmonksMatches">, goal: SportmonksEvent, was: Answer | null, is: Answer | null): Promise<void> {
-  const assister = sentAssisterOf(match, goal);
+  const assister = sentAssisterOf(match, await heldAssistsOf(ctx, match), goal);
   const [had, has] = [assistTaken(was, assister), assistTaken(is, assister)];
   if (had !== has) await moveStat(ctx, match.fixtureCode, { playerCode: assister!, stat: ASSISTS }, has ? -1 : 1);
 }

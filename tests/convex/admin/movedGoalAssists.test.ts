@@ -119,10 +119,12 @@ test("S24.3, S24.15, S07.18: the admin gives a goal to the rules' pick for its a
 
 // The second sent with its assister, so the 12th-minute goal is Hull's one goal with no assister, and
 // the keeper's own stats carry an assist no goal names him for: the rules give it him (`S24.2`, Gvardiol).
+const keeperStatsAssist = (raw: Parameters<NonNullable<Parameters<typeof fullTimeRead>[0]>>[0]) =>
+  raw.lineups!.find((man) => man.player_id === SM.schmeichel)!.details!.push({ type_id: SPORTMONKS_STAT_IDS.assists, data: { value: 1 } });
 const keeperStatsAssistFirst = () =>
   fullTimeRead((raw) => {
     assistedBy(SECOND.eventId, SM.mcCowan)(raw);
-    raw.lineups!.find((man) => man.player_id === SM.schmeichel)!.details!.push({ type_id: SPORTMONKS_STAT_IDS.assists, data: { value: 1 } });
+    keeperStatsAssist(raw);
   });
 
 test("S24.2, S24.3, S07.18: the admin gives a goal to the man whose own stats carry its assist; that assist comes off, the goal waits with no assist through a later read, another man can be given it, and it is the keeper's again once the goal is given back", async () => {
@@ -150,6 +152,26 @@ test("S24.2, S24.3, S07.18: the admin gives a goal to the man whose own stats ca
   expect([await assistsOf(HULL_SCORER), await assistsOf(HULL_KEEPER), await onPanel(REBOUND.eventId)]).toEqual([scorers, 1, undefined]);
   await lateRunReads(t, FULL_TIME + 40 * MINUTE_MS, keeperStatsAssistFirst());
   expect([await assistsOf(HULL_SCORER), await assistsOf(HULL_KEEPER), await onPanel(REBOUND.eventId)]).toEqual([scorers, 1, undefined]);
+});
+
+// The second sent with no assister again, so Hull have two goals with none: his stats alone no longer
+// tell which of them his assist is for.
+test("S24.2, S24.3, S07.18: a goal given to the man whose own stats carry its assist keeps that assist off him when a later read sends a second goal for his side with no assister, and gives it back once the goal is", async () => {
+  await lateRunReads(t, FULL_TIME + 10 * MINUTE_MS, keeperStatsAssistFirst());
+  await (await asAdmin(t)).mutation(moveGoal, { ...REBOUND, playerCode: HULL_KEEPER });
+  await elapse(t, 0);
+  expect(await assistsOf(HULL_KEEPER)).toBe(0);
+
+  await lateRunReads(t, FULL_TIME + 20 * MINUTE_MS, fullTimeRead(keeperStatsAssist));
+  expect([await assistsOf(HULL_KEEPER), (await onPanel(REBOUND.eventId))?.pick.assister]).toEqual([0, null]);
+  await lateRunReads(t, FULL_TIME + 30 * MINUTE_MS, fullTimeRead(keeperStatsAssist));
+  expect(await assistsOf(HULL_KEEPER)).toBe(0);
+
+  await (await asAdmin(t)).mutation(giveGoalBack, REBOUND);
+  await elapse(t, 0);
+  expect([await assistsOf(HULL_KEEPER), await onPanel(REBOUND.eventId)]).toEqual([1, undefined]);
+  await lateRunReads(t, FULL_TIME + 40 * MINUTE_MS, fullTimeRead(keeperStatsAssist));
+  expect([await assistsOf(HULL_KEEPER), await onPanel(REBOUND.eventId)]).toEqual([1, undefined]);
 });
 
 test("S24.11, S07.18: a goal the admin makes an own goal by the other side can have its assist given to the man Sportmonks named its scorer", async () => {
