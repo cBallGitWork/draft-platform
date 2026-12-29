@@ -1,5 +1,5 @@
 import { v, type Infer } from "convex/values";
-import type { Doc } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { query, type QueryCtx } from "../_generated/server";
 import { slotPosition } from "../lineup/pitchShape";
 import { positionsNow } from "../positions/playerPositions";
@@ -184,7 +184,7 @@ export const card = query({
       ...chipFlagFrom(await flagOf(ctx, player), player.clubCode, await clubsPlayingNext(ctx), oneBookingAwayOf(bookings)),
       bookings,
       matches,
-      ...(await clubGaps(ctx, player.clubCode, clubs, matches)),
+      ...(await clubGaps(ctx, leagueId, player.clubCode, clubs, matches)),
       categories: logCategories(await siteScoringAt(ctx, now), pricedAt, line),
       lastSeason: await lastSeasonLine(ctx, playerCode, priced, line),
       nextFixtures: await nextFixtures(ctx, player.clubCode, now, clubs),
@@ -254,8 +254,8 @@ async function lastSeasonLine(ctx: QueryCtx, playerCode: number, positions: read
 
 /** His club's gameweeks with no match of its own (clubGaps.ts), each postponed match placed at the
  *  gameweek its row stands in. */
-async function clubGaps(ctx: QueryCtx, clubCode: number, clubs: Clubs, matches: readonly PlayedMatch[]) {
-  const { postponed, noMatch } = await gapsOf(ctx, clubCode, new Set(matches.map(({ gameweek }) => gameweek)));
+async function clubGaps(ctx: QueryCtx, leagueId: Id<"leagues">, clubCode: number, clubs: Clubs, matches: readonly PlayedMatch[]) {
+  const { postponed, noMatch } = await gapsOf(ctx, leagueId, clubCode, new Set(matches.map(({ gameweek }) => gameweek)));
   return { postponed: await Promise.all(postponed.map(async ({ fixture, gameweek }) => ({ ...(await asMatch(fixture, clubs)), gameweek }))), noMatch };
 }
 
