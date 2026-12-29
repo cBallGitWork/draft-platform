@@ -2,6 +2,9 @@
 // pull request.
 
 import { gameweekWords } from "../shared/when/words";
+import type { DraftShare } from "../../convex/rules/leagueSettingsPart";
+import { partWords } from "../../convex/rules/rulesLetterWords";
+import { andListWords, capitalised } from "../../convex/shared/moments";
 
 export { gameweekWords };
 
@@ -12,13 +15,26 @@ export const loadLatestWords = "Drop your changes and load the latest";
 
 /** The save bar. */
 export const appliesFromWords = "Changes apply from";
+/** A change that counts for the league's draft at once, not from the next gameweek (#4450):
+ *  "Changes apply to this draft", or with others that wait, "Draft settings apply to this draft,
+ *  the rest from Gameweek 22". */
+export const appliesToWords = "Changes apply to";
+export const thisDraftWords = "this draft";
+export const partsApplyToWords = (parts: readonly string[]) => `${capitalised(andListWords(parts.map(partWords)))} apply to`;
+export const restFromWords = ", the rest from";
 export const saveWords = "Save";
 export const discardWords = "Discard";
 export const unchangedWords = "No changes yet.";
 /** League settings' bar while a change waits to be saved (docs/design/approved/settings/1440.png). */
 export const notSavedWords = "Not saved";
 /** A save went through: "Saved. The new settings apply from Gameweek 9", then anything else the
- *  save did (Craig, 1 Nov 2026, on #351: "Word them alike"). */
-export const savedFromWords = (applies: string, gameweek: number, also = "") => `Saved. ${applies} from ${gameweekWords(gameweek)}${also}.`;
+ *  save did (Craig, 1 Nov 2026, on #351: "Word them alike"). What of it `forDraft` names counts for
+ *  this draft (#4450): "Saved. The new settings apply to this draft", or "Saved. The draft settings
+ *  apply to this draft, the rest from Gameweek 9". */
+export function savedFromWords(applies: string, gameweek: number, also = "", forDraft?: DraftShare): string {
+  if (forDraft === undefined || forDraft.which === "none") return `Saved. ${applies} from ${gameweekWords(gameweek)}${also}.`;
+  if (forDraft.which === "all") return `Saved. ${applies} to ${thisDraftWords}${also}.`;
+  return `Saved. The ${andListWords(forDraft.parts.map(partWords))} apply to ${thisDraftWords}${restFromWords} ${gameweekWords(gameweek)}${also}.`;
+}
 /** A box left empty stops the save: "Squad has no number. Fill it in, or put 0, then save." */
 export const noNumberWords = (box: string, orElse?: string) => `${box} has no number. Fill it in${orElse === undefined ? "" : `, or ${orElse}`}, then save.`;

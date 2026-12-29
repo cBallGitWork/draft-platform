@@ -3,7 +3,7 @@ import { andListWords } from "../shared/moments";
 import { autoTeamSwitchedWords } from "../lineup/autoTeamWords";
 import type { LeagueEvent, StatEdit } from "../schema";
 import { overrideLetterWords } from "./overrideLetterWords";
-import { rulesChangedBody } from "../rules/rulesLetterWords";
+import { rulesChangedBody, rulesChangedSubject } from "../rules/rulesLetterWords";
 import { afterDropWords, claimedBody, letGoBody, pickedUpBody, wonBidWords } from "./waiverLetterWords";
 import { personMark } from "../shared/siteMark";
 import type { TellMoment } from "./letterMoments";
@@ -173,7 +173,7 @@ export function eventLetter(event: LeagueEvent, who: string, tell: TellMoment): 
       throw new Error(`A ${event.kind} event files no letter: the trade letter says it`);
     case "rulesChanged":
       return {
-        subject: `The league's rules change from gameweek ${event.fromGameweek}`,
+        subject: rulesChangedSubject(event),
         body: rulesChangedBody(event, who),
       };
     case "pointsOverridden":

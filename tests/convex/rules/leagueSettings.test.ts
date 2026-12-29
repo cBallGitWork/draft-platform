@@ -59,6 +59,7 @@ describe("reading them", () => {
       changesFrom: NEXT,
       seasonGameweeks: 38,
       presetNames: HELD_FIRST_RULES.presets.map(({ name }) => name),
+      draftParts: ["draft", "squad"],
     });
   });
 

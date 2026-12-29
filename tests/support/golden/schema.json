@@ -6037,6 +6037,15 @@
                       },
                       "optional": false
                     },
+                    "forDraft": {
+                      "fieldType": {
+                        "type": "array",
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "optional": true
+                    },
                     "categories": {
                       "fieldType": {
                         "type": "array",
