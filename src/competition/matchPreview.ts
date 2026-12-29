@@ -46,7 +46,7 @@ function otherPointsOf(line: MatchStatLine, points: number | null): OtherPoints 
 
 /** Each starter's line and place along it, from his side's right, for Overview's Pitch: made up, as
  *  the positions are, both sides in one formation. */
-const FORMATION = "4-2-3-1";
+export const FORMATION = "4-2-3-1";
 const PLACES: Record<string, [number, number]> = {
   Walton: [0, 0],
   Palacios: [1, 0],

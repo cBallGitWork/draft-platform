@@ -7,9 +7,11 @@ import { previewFirstLineup, previewFlagOf, previewStarterCodes, previewTactics 
 import { firstRunsAt } from "../../../convex/waivers/runsAhead";
 import { DAY_MS } from "../../../convex/shared/time";
 import { previewBeside, previewClubSquad } from "../../../src/app/previewScoutingBeside";
+import { previewMatchPage } from "../../../src/app/previewFinishedMatch";
+import { previewPatches } from "../../../src/patches/preview";
 import { previewClubMatch, previewCompetition } from "../../../src/competition/preview";
 import { previewSeasonOf } from "../../../src/playerCard/preview";
-import { previewPlayers } from "../../../src/scouting/preview";
+import { previewPlayers, previewScouting } from "../../../src/scouting/preview";
 import { previewTable } from "../../../src/table/preview";
 import { previewClubs, previewGameweek, previewTeamNames, proLeague } from "../../../src/shared/preview";
 import { previewIdOf } from "../../../src/shared/previewDraw";
@@ -211,6 +213,63 @@ it("S18.2: plays the Premier League table to the preview's results: each club's 
   expect(rows.reduce((sum, { goalsFor }) => sum + goalsFor, 0)).toBe(rows.reduce((sum, { goalsAgainst }) => sum + goalsAgainst, 0));
   // And the league's own table: each team's wins, draws and losses its games played.
   for (const row of previewTable.useLeagueTable(leagueId)!.table) expect(row.won + row.drawn + row.lost, row.teamName).toBe(row.played);
+});
+
+// One finished match in full, and only what a manager sees (#4245).
+const atFullTime = previewCompetition.useGameweekMatches(previewGameweek)!.find(({ score }) => score?.state === "fullTime")!;
+const finishedPage = () => previewMatchPage(leagueId, now, atFullTime.fixtureCode)!;
+
+it("S10.6, S10.7, S10.9: tells the gameweek's finished match in full, both sheets, its scorers and marks its men's cards' goals, its team stats its men's", () => {
+  const page = finishedPage();
+  const sides = [["home", atFullTime.home,atFullTime.score!.homeGoals!], ["away", atFullTime.away,atFullTime.score!.awayGoals!]] as const;
+  for (const [side, club, goals] of sides) {
+    const men = page.men.filter((man) => man.side === side);
+    expect(men.filter(({ started }) => started).length, club.name).toBe(11);
+    for (const man of men) if (man.started) expect(man.formationPlace, man.name).not.toBeNull();
+    expect(page.scorers[side].length, club.name).toBe(goals);
+    expect(men.reduce((sum, { marks }) => sum + marks.goals, 0), club.name).toBe(goals);
+    for (const man of men) expect(page.scorers[side].filter(({ name }) => name === man.name).length, man.name).toBe(man.marks.goals);
+    const stats = page.teamStats![side];
+    expect(stats.yellowCards).toBe(men.reduce((sum, { marks }) => sum + marks.yellowCards, 0));
+    expect(stats.shotsOnTarget!).toBeGreaterThanOrEqual(goals);
+  }
+  // Each of Scouting's men at the two clubs who played is on its sheet as his card has him.
+  const carded = previewPlayers.filter(({ club }) => [atFullTime.home.code, atFullTime.away.code].includes(club.code));
+  expect(carded.some(({ code }) => previewSeasonOf(code).pointsIn(previewGameweek) !== null)).toBe(true);
+  for (const { code, name } of carded) {
+    const card = previewSeasonOf(code).matches.find(({ gameweek }) => gameweek === previewGameweek);
+    const man = page.men.find(({ playerCode }) => playerCode === code);
+    if (card === undefined) {
+      expect(man?.played ?? false, name).toBe(false);
+      continue;
+    }
+    expect(man, name).toBeDefined();
+    expect({ played: man!.played, points: man!.points, goals: man!.marks.goals, assists: man!.marks.assists }, name).toEqual({ played: true, points: previewSeasonOf(code).pointsIn(previewGameweek), goals: card.stats?.goals_scored ?? 0, assists: card.stats?.assists ?? 0 });
+    if ((card.minutes ?? 90) < 90) expect(man!.sub.wentOff?.minute, name).toBe(`${card.minutes}'`);
+  }
+  // Its commentary tells each goal, half-time and full time.
+  const texts = page.commentary.kind === "read" ? page.commentary.lines.map(({ text }) => text) : [];
+  expect(texts.filter((text) => text.includes(" GOAL ")).length).toBe(atFullTime.score!.homeGoals! + atFullTime.score!.awayGoals!);
+  expect(texts[0]).toMatch(/^FT /);
+  expect(texts.some((text) => text.includes(" HT "))).toBe(true);
+});
+
+it("spec/12 League home (a Vidiprinter of the goals, cards and subs that move a head-to-head): drops every line that moves no points, and each goal names its scorer", () => {
+  const { matchday } = previewHome.useLeagueHome(leagueId, now)!;
+  if (matchday?.commentary.kind !== "read") throw new Error("the preview's matchday is shut");
+  expect(matchday.commentary.lines.length).toBeGreaterThan(0);
+  for (const { text, points } of matchday.commentary.lines) {
+    expect(points, text).not.toBeNull();
+    expect(text).not.toMatch(/GOAL [A-Z]{3}$|\bHT\b/);
+  }
+});
+
+it("S14.32: gives the manager's Scoring changes no lab report, which only the admin gets", () => {
+  for (const { name, lab } of previewPatches.useNotes()!) expect(lab, name).toBeUndefined();
+});
+
+it("S04.32: has the draft over in mid-season, so the shortlist puts no one in the draft queue", () => {
+  expect(previewScouting.useDraftNotOver(leagueId)).toBe(false);
 });
 
 it("spec/08 Trades (accept, reject or counter): shows a sent offer under Sent, and Reject takes the offer down, its letter out of Needs you (S16.8)", async () => {

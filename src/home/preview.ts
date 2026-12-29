@@ -21,6 +21,7 @@ import { starterOnContinueWords } from "../shared/words";
 import { previewLeagueTable, previewScored } from "../table/preview";
 import { previewIdOf, previewLeagueDraftAt, previewOpponent, previewOpponentOf, previewSchedule, previewSeason } from "../shared/previewDraw";
 import { previewMatchdayLines } from "../matchup/preview";
+import type { HomeCommentary } from "../../convex/matchup/matchupShape";
 import { previewSeasonOf } from "../playerCard/preview";
 import { RECAP_PLAYERS } from "../../convex/home/recapWords";
 import { inNewsOrder } from "../../convex/home/squadNewsOrder";
@@ -116,6 +117,8 @@ const yours: LeagueHome["yours"] = {
   premierLeague,
 };
 
+const movingPoints = (commentary: HomeCommentary): HomeCommentary => (commentary.kind === "read" ? { ...commentary, lines: commentary.lines.filter(({ points }) => points !== null) } : commentary);
+
 const home: LeagueHome = {
   format: "headToHead",
   stage: { kind: "season", gameweek: current.gameweek },
@@ -131,8 +134,9 @@ const home: LeagueHome = {
   deadline,
   nextDeadline,
   yours,
-  // A matchday open, its lines the matchup's as Football's gameweek stands (#2466).
-  matchday: { gameweek: current.gameweek, commentary: previewMatchdayLines(current.gameweek) },
+  // A matchday open, its lines the matchup's as Football's gameweek stands (#2466), only those that
+  // move a man's points, as the server's (table/liveScores.ts): its goals, each naming his scorer (#4245).
+  matchday: { gameweek: current.gameweek, commentary: movingPoints(previewMatchdayLines(current.gameweek)) },
   table: shownRows(
     previewLeagueTable.table.map(({ teamName, ...row }) => ({ ...row, teamId: teamName })),
     MINE,

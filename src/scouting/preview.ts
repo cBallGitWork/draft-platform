@@ -263,7 +263,8 @@ export const previewScouting: Omit<ScoutingSeam, keyof WaiverActionSeam | "usePe
   ...previewScouts,
   useAddToQueue: () => addToQueue,
   useAddShortlistToQueue: () => addPreviewShortlist,
-  useDraftNotOver: () => true,
+  // The preview's season is under way, so its draft is over and the shortlist has no Add to queue (S04.32).
+  useDraftNotOver: () => false,
   useKeepPer90: () => {},
   // The preview manager's player at the same main position, as the server picks him with no lineup to read.
   useYourPlayer: (_leagueId, playerCode) => {

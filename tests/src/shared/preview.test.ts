@@ -185,8 +185,8 @@ it("plays Football's gameweek matches on League home's Premier League panel and 
 it("reads League home's matchday Vidiprinter from the matchup's lines as Football's gameweek stands (#2466)", () => {
   const home = previewHome.useLeagueHome(leagueId, now)!.matchday!.commentary;
   if (home.kind !== "read") throw new Error("League home reads its commentary");
-
-  expect(home.lines.map(({ key, text }) => ({ key, text }))).toEqual(openedHeadToHead().lines.map(({ key, text }) => ({ key, text })));
+  const moving = openedHeadToHead().lines.filter(({ columns }) => columns.some((column) => column !== null)).map(({ key, text }) => ({ key, text })); // as the server's (#4245)
+  expect(home.lines.map(({ key, text }) => ({ key, text }))).toEqual(moving);
 });
 
 it("prices each matchup goal line by a counting man in his own side's column (#2466)", () => {
