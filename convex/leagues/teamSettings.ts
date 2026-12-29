@@ -54,7 +54,7 @@ export const setColours = mutation({
   },
 });
 
-export const teamSettings = v.object({
+const teamSettings = v.object({
   teamId: v.id("teams"),
   name: v.string(),
   colours: teamColours,
