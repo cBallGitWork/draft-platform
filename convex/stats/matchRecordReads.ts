@@ -26,7 +26,7 @@ export function dubiousGoalsOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<
 
 /** The most hand-set figures one match holds: a handful of stats for each of its eighty men, with
  *  room. More throws, never a silent cut. */
-export const HAND_SET_MOST = 400;
+const HAND_SET_MOST = 400;
 
 /** Every figure the admin set by hand in the match (stats/handSetStats.ts lays them over its reads). */
 export function handSetOf(ctx: QueryCtx, fixtureCode: number): Promise<Doc<"matchStatEdits">[]> {
