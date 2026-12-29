@@ -178,7 +178,7 @@ describe("while it runs", () => {
     expect(clock.className).not.toContain("text-derived");
   });
 
-  it("S04.42 while running, the board's pick on the clock says On the clock, its header clock bright", async () => {
+  it("S04.42 while running, the board's pick on the clock says so, its header clock bright", async () => {
     openDraft({ draft: liveDraft({ picksMade: 0 }), board: emptyBoard });
     const [first] = await boardRows();
     expect(within(first).getAllByRole("cell")[0].textContent).toBe(`${onTheClockHead}1.01, 0:48`);
