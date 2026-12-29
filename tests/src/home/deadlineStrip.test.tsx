@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import type { FlaggedStarter } from "../../../convex/home/yourGameweek";
 import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { firstRunFrom, latestRunAt } from "../../../convex/waivers/waiverTimes";
-import { draftBoxLabel, lineupNotSetWords, lineupSetWords, locksLabel, noFigureWords, seasonBoxLabel, seasonOverWords, stripBoxes, stripLabel, weekdayTimeWords } from "../../../src/home/words";
+import { draftBoxLabel, draftStateWords, lineupNotSetWords, lineupSetWords, locksLabel, noFigureWords, seasonBoxLabel, seasonOverWords, stripBoxes, stripLabel, weekdayTimeWords } from "../../../src/home/words";
 import { homeFixture, homeRow, quietYours } from "../../support/src/home.harness";
 import { withHome } from "../../support/src/homeScreen.harness";
 import { league } from "../../support/src/shell.harness";
@@ -130,6 +130,11 @@ describe("the title plate and the deadline strip", () => {
   it("S12.22 before the draft with no start set, the first box reads —", async () => {
     withHome({ stage: { kind: "draft", startsAt: null }, thisGameweek: gameweekNine });
     expect((await boxes())[0]).toBe(`${draftBoxLabel}${noFigureWords}`);
+  });
+
+  it.each(["live", "paused", "ending"] as const)("S12.22 once the draft has started, the first box says it is %s as the draft room does, with no time", async (state) => {
+    withHome({ stage: { kind: "drafting", state }, thisGameweek: null, yours: null, table: [] });
+    expect((await boxes())[0]).toBe(`${draftBoxLabel}${draftStateWords[state]}`);
   });
 
   it("S12.22 in a gameweek, the first box says when it locks", async () => {

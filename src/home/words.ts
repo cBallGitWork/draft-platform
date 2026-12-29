@@ -10,7 +10,7 @@ import { dateWords, gameweekShort, lastSeenWords, weekdayTimeWords, whenWords } 
 import { columns as tableColumns } from "../table/words";
 import type { LeagueHome, NewsMove, RunLeagueJobs } from "./seam";
 
-export { draftOrderWords, figureWords, joinRequestsWords, nothingNeedsYouWords, tradedNames } from "../shared/words";
+export { draftOrderWords, figureWords, joinRequestsWords, nothingNeedsYouWords, stateWords as draftStateWords, tradedNames } from "../shared/words";
 export { foldedGlyph, openGlyph } from "../shared/controls/words";
 export { scoreWords } from "../shared/match/words";
 export { dateWords, gameweekShort, whenWords } from "../shared/when/words";
@@ -26,7 +26,8 @@ export const toComeLabel = (what: string) => `${what}: still to come`;
 export const stripLabel = "This gameweek at a glance";
 export const stripBoxes = (first: string) => [first, YOUR_LINEUP, BIDS_SETTLE_TITLE, TABLE_TITLE] as const;
 /** The first box's label all season (S12.22): this gameweek's deadline; before the draft is over,
- *  when it starts ("Draft Sat 19:00"); once the season is over, "Season over". */
+ *  when it starts ("Draft Sat 19:00"), and once it has started how it stands ("Draft Live"); once
+ *  the season is over, "Season over". */
 export const locksLabel = (gameweek: number) => `${gameweekShort(gameweek)} deadline`;
 export const draftBoxLabel = "Draft";
 export const seasonBoxLabel = "Season";
