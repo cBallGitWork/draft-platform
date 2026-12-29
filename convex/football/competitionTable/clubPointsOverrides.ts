@@ -7,8 +7,8 @@ import { CURRENT_CLUBS_MOST, findClubByCode, isCurrent } from "../clubs/players"
 
 // A club's points deduction: the admin sets its total points in the Premier League table, in place
 // of what its results earn (spec/18, The table: "you hard override the total points", Craig, 1 Nov
-// 2026; #898). Held for the season the feed's matches are for, so a new season starts clean. No
-// screen yet: the admin runs it from the CLI (docs/setup.md).
+// 2026; #898). Held for the season the feed's matches are for, so a new season starts clean. The
+// admin sets it on the Clubs tab's League points panel (spec/18 S18.12, #4016).
 
 /** Why a total is refused, as the admin is told it. */
 export const pointsOverrideRefusals = {
