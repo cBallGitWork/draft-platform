@@ -285,6 +285,7 @@ import type * as matchup_slotParts from "../matchup/slotParts.js";
 import type * as matchup_thresholdSteps from "../matchup/thresholdSteps.js";
 import type * as matchup_vidiprinter from "../matchup/vidiprinter.js";
 import type * as migrations_deadlineDefaultBackfill from "../migrations/deadlineDefaultBackfill.js";
+import type * as migrations_defaultsUpToDate from "../migrations/defaultsUpToDate.js";
 import type * as migrations_everyTieBreak from "../migrations/everyTieBreak.js";
 import type * as migrations_firstInstructionsVersion from "../migrations/firstInstructionsVersion.js";
 import type * as migrations_firstRolesVersion from "../migrations/firstRolesVersion.js";
@@ -870,6 +871,7 @@ declare const fullApi: ApiFromModules<{
   "matchup/thresholdSteps": typeof matchup_thresholdSteps;
   "matchup/vidiprinter": typeof matchup_vidiprinter;
   "migrations/deadlineDefaultBackfill": typeof migrations_deadlineDefaultBackfill;
+  "migrations/defaultsUpToDate": typeof migrations_defaultsUpToDate;
   "migrations/everyTieBreak": typeof migrations_everyTieBreak;
   "migrations/firstInstructionsVersion": typeof migrations_firstInstructionsVersion;
   "migrations/firstRolesVersion": typeof migrations_firstRolesVersion;
