@@ -30,6 +30,7 @@ import {
   runDayLabel,
   runTimeLabel,
   runTwiceWords,
+  waiverOrderHint,
 } from "../../../src/leagueSettings/words";
 import { commissionerMenuWords } from "../../../src/frame/words";
 import { ARSENAL } from "../../support/convex/footballRows.harness";
@@ -124,6 +125,14 @@ describe("the waiver settings (#1200)", () => {
     expect(
       within(order()).getByText(waiverOrderNote("rotating", null)),
     ).toBeTruthy();
+  });
+
+  // Only a won bid moves a team to the back; signing a free agent never does (#4452).
+  it("S08.18: says rolling sends the team that wins a bid to the back, not one that signs a player", () => {
+    for (const words of [waiverOrderNote("rotating", null), waiverOrderHint]) {
+      expect(words).toContain("wins a bid");
+      expect(words).not.toContain("signs a player");
+    }
   });
 
   // Craig, 2 Dec 2026, on #2770: "until the deadline the waiver order panel shows the type in
