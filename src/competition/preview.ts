@@ -139,6 +139,8 @@ const standings = {
 /** Football's preview; the app adds the club's Squad tab (previewClubSquadOf). */
 export const previewCompetition: Omit<CompetitionSeam, "useClubSquad"> = {
   useGameweeks: () => ({ seasonGameweeks: previewSeasonGameweeks, firstKickoffs }),
+  // The preview league keeps the default deadline, so the default rule's go.
+  useLeagueDeadlines: () => null,
   useGameweekMatches: (gameweek) => matches.get(gameweek) ?? [],
   // Each fixture opens its own page; the recorded match (matchPreview.ts) opens by its own code.
   useMatch: (_leagueId, _now, fixtureCode) => pages.get(fixtureCode) ?? (fixtureCode === previewMatch.fixtureCode ? previewMatch : null),

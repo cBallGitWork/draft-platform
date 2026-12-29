@@ -11,6 +11,10 @@ import type { CompetitionSeam } from "./seam";
  *  minute (#1550; commentaryAt.ts). */
 export const liveCompetition: CompetitionSeam = {
   useGameweeks: () => useQuery(api.football.competitionTable.rounds.firstKickoffs, {}),
+  useLeagueDeadlines: (leagueId) => {
+    const held = useQuery(api.gameweeks.leagueGameweeks.ofLeague, leagueId === null ? "skip" : { leagueId });
+    return leagueId === null ? null : held;
+  },
   useGameweekMatches: (gameweek) => useQuery(api.football.matches.matchScores.ofGameweek, { gameweek }),
   useMatch: (leagueId, now, fixtureCode) => {
     const held = useQuery(api.match.matchPage.ofMatch, { leagueId, fixtureCode });

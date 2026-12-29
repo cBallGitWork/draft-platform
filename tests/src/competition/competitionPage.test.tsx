@@ -6,7 +6,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { PL_GAMEWEEKS } from "../../support/convex/footballRows.harness";
-import { DAY_MS, HOUR_MS, WEEK_MS } from "../../../convex/shared/time";
+import { DAY_MS, HOUR_MS, MINUTE_MS, WEEK_MS } from "../../../convex/shared/time";
 import { MY_TEAM_PATH, PREMIER_LEAGUE_PATH } from "../../../src/frame/menu";
 import type { GameweekMatch } from "../../../src/competition/seam";
 import {
@@ -31,7 +31,7 @@ import { nextGameweekLabel, previousGameweekLabel } from "../../../src/shared/co
 import { gameweekShort } from "../../../src/shared/when/words";
 import { ARSENAL, CHELSEA, FOREST, plMatch, SPURS } from "../../support/src/competition.harness";
 import { openSection } from "../../support/src/competitionScreen.harness";
-import { manager, openApp } from "../../support/src/shell.harness";
+import { league, manager, openApp } from "../../support/src/shell.harness";
 
 /** Gameweeks 8 and 9 kicked off (9 an hour ago); 10 kicks off in a week. */
 const begun = Date.now() - HOUR_MS;
@@ -97,6 +97,35 @@ describe("which gameweek it opens on", () => {
   it("once the last gameweek has kicked off, stays on it", async () => {
     openSection({ firstKickoffs: [{ gameweek: PL_GAMEWEEKS, firstKickoff: begun }] });
     expect((await stepperHeading()).textContent).toBe(gameweekShort(PL_GAMEWEEKS));
+  });
+
+  // Gameweek 19 kicks off in 10 minutes (19:50 before a 20:00 kickoff) or in 20 (19:40).
+  const kickoffsTo19 = (minutesToKickoff: number) => [
+    { gameweek: 18, firstKickoff: Date.now() - WEEK_MS },
+    { gameweek: 19, firstKickoff: Date.now() + minutesToKickoff * MINUTE_MS },
+  ];
+
+  it("S07.9: opens on the gameweek whose deadline has passed, before its first match kicks off, by the default 15 minutes with no league's own", async () => {
+    openSection({ firstKickoffs: kickoffsTo19(10) });
+    expect((await stepperHeading()).textContent).toBe(gameweekShort(19));
+  });
+
+  it("S07.9: stays on the last gameweek until the next one's deadline", async () => {
+    openSection({ firstKickoffs: kickoffsTo19(20) });
+    expect((await stepperHeading()).textContent).toBe(gameweekShort(18));
+  });
+
+  it("S07.9: goes by the league's own deadline, an hour before the kickoff in a league whose rule says so", async () => {
+    const app = openSection({
+      firstKickoffs: kickoffsTo19(40),
+      leagueDeadlines: [
+        { gameweek: 18, deadline: Date.now() - WEEK_MS - HOUR_MS },
+        { gameweek: 19, deadline: Date.now() - 20 * MINUTE_MS },
+        { gameweek: 20, deadline: null },
+      ],
+    });
+    expect((await stepperHeading()).textContent).toBe(gameweekShort(19));
+    expect(app.competition.useLeagueDeadlines).toHaveBeenCalledWith(league.leagueId);
   });
 });
 
