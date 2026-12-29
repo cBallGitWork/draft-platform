@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { MAIL_PATH, MY_TEAM_PATH, SCOUTING_PATH } from "../../../../src/frame/menu";
 import { MAIL_TITLE, unreadCount } from "../../../../src/mail/words";
-import { confirmDropWords, dropWords, keepWords } from "../../../../src/playerCard/words";
+import { confirmDropWords, dropGoesWords, dropWords, keepWords } from "../../../../src/playerCard/words";
 import { playerCardPath } from "../../../../src/playerCard/paths";
 import {
   allMailWords,
@@ -194,12 +194,13 @@ describe("his season panel", () => {
   });
 
   it("S08.45 drops him from his panel, asked once more first", async () => {
-    const app = openSquad({ squad: squadOf(players), tactics: lineup }, undefined, new Map([[SAKA.code, { kind: "drop" }]]));
+    const app = openSquad({ squad: squadOf(players), tactics: lineup }, undefined, new Map([[SAKA.code, { kind: "drop", goes: "waivers" }]]));
     await screen.findByRole("table");
     await openPanel("Saka");
     const panel = within(panelOf("Saka"));
     await userEvent.click(panel.getByRole("button", { name: dropWords }));
     expect(panel.getByText(confirmDropWords("Saka"))).toBeTruthy();
+    expect(panel.getByText(dropGoesWords.waivers)).toBeTruthy(); // where he goes (#4516)
     expect(panel.queryByRole("link", { name: setRoleWords })).toBeNull(); // the question has the row to itself
     expect(app.playerCard.waiverChanges.drop).not.toHaveBeenCalled();
     await userEvent.click(panel.getByRole("button", { name: keepWords }));

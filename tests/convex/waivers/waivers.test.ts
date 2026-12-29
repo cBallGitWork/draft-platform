@@ -104,6 +104,37 @@ describe("the churn rule", () => {
 
     expect(await w.stateOf(FREE_AGENT)).toEqual({ kind: "onWaivers", claimableFrom: Date.now() + WAIVER_MS });
   });
+
+  describe("S08.45: Drop's question says where the drop sends him (#4516)", () => {
+    const cardOn = async (email: string, playerCode: number) => cardActionOf(await actingAs(t, email), leagueId, playerCode, Date.now());
+
+    test("back to the free agents for a man signed since the last deadline, as the drop does", async () => {
+      await pickedUp();
+      expect(await cardOn(BOB, FREE_AGENT)).toMatchObject({ kind: "drop", goes: "freeAgent" });
+      await w.drop(BOB, FREE_AGENT);
+      expect(await w.stateOf(FREE_AGENT)).toEqual({ kind: "freeAgent" });
+    });
+
+    test("onto waivers for a man held over a deadline, as the drop does", async () => {
+      await pickedUp();
+      await passNextDeadline(t);
+      await w.matchIs(NEXT, "fullTime");
+      expect(await cardOn(BOB, FREE_AGENT)).toMatchObject({ kind: "drop", goes: "waivers" });
+      await w.drop(BOB, FREE_AGENT);
+      expect(await w.stateOf(FREE_AGENT)).toMatchObject({ kind: "onWaivers" });
+    });
+
+    test("onto waivers for a man moved in by the commissioner, as the drop does (S08.6)", async () => {
+      await pickedUp();
+      await (await squadMoves(t, leagueId, COMMISSIONER)).move(FREE_AGENT, annsTeam);
+      expect(await cardOn(ANN, FREE_AGENT)).toMatchObject({ kind: "drop", goes: "waivers" });
+    });
+
+    test("S15.3: to nobody for a man who has left the Premier League", async () => {
+      await playerLeaves(t, DROPPED);
+      expect(await cardOn(ANN, DROPPED)).toMatchObject({ kind: "drop", goes: "gone" });
+    });
+  });
 });
 
 describe("the lock", () => {
@@ -191,7 +222,7 @@ describe("the player card's action (#1200)", () => {
   const annsSquad = () => [...SQUAD].map((playerCode) => ({ playerCode, playerName: nameOf(playerCode) })).sort((one, other) => one.playerName.localeCompare(other.playerName));
 
   test("is a drop for the manager's own player, and nothing for another team's", async () => {
-    expect(await actionOn(ANN, DROPPED)).toEqual({ kind: "drop", shut: false });
+    expect(await actionOn(ANN, DROPPED)).toEqual({ kind: "drop", shut: false, goes: "waivers" });
     expect(await actionOn(BOB, DROPPED)).toEqual({ kind: "none" });
   });
 

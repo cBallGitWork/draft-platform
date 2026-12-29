@@ -268,7 +268,7 @@ const PREVIEW_SQUAD = previewPlayers.filter((player) => player.ownerTeamName ===
 function cardActionOf(playerCode: number): CardAction {
   const player = playerOf(playerCode);
   if (player === undefined) return { kind: "none" };
-  if (player.ownerTeamName !== null) return { kind: player.ownerTeamName === OWN_TEAM ? "drop" : "none" };
+  if (player.ownerTeamName !== null) return player.ownerTeamName === OWN_TEAM ? { kind: "drop", goes: "waivers" } : { kind: "none" };
   return player.onWaivers === null ? { kind: "pickUp", squad: PREVIEW_SQUAD, full: false } : { kind: "claim", firstRun: player.onWaivers.firstRun, squad: PREVIEW_SQUAD, full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [{ claimId: "preview-card-claim" as Id<"waiverClaims">, dropName: null }] };
 }
 
