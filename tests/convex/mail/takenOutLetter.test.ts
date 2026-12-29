@@ -20,7 +20,7 @@ describe("S16.21: the letter saying you were taken out of a league", () => {
     const [, bobTeam] = await addManagers(t, leagueId, [ANN, BOB]);
     await addManagers(t, otherLeague, [BOB, CAT]);
     vi.advanceTimersByTime(MINUTE_MS);
-    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: bobTeam });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: bobTeam });
     const removed = `${startingName(BOB)} was removed from ${TEAM_2}`;
     const bob = await actingAs(t, BOB);
 
@@ -40,7 +40,7 @@ describe("S16.21: the letter saying you were taken out of a league", () => {
     const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Other");
     const [, bobTeam] = await addManagers(t, leagueId, [ANN, BOB]);
     await addManagers(t, otherLeague, [BOB, ANN]);
-    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: bobTeam });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: bobTeam });
 
     // Ann is still in the league Bob left, so its letters show only where she picks it.
     const ann = await actingAs(t, ANN);
@@ -49,7 +49,7 @@ describe("S16.21: the letter saying you were taken out of a league", () => {
 
   test("a manager removed from his only league still sees it in his Mail", async () => {
     const [annTeam] = await addManagers(t, leagueId, [ANN]);
-    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annTeam });
+    await (await actingAs(t, COMMISSIONER)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annTeam });
 
     const ann = await actingAs(t, ANN);
     expect((await ann.query(api.mail.mail.letters, {}))[0]?.subject).toBe(`${startingName(ANN)} was removed from ${TEAM_1}`);
