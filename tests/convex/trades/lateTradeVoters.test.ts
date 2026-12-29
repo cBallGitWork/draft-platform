@@ -89,6 +89,7 @@ describe("a manager who becomes a voter while a trade vote runs", () => {
     const teamId = await danJoins();
     await away(teamId, true);
     await w.annTradesForSaka();
+    await actingAs(w.t, MANAGERS[2]);
     await w.t.run((ctx) => moveEmail(ctx, MANAGERS[2], CAT_MOVED));
     await clockRunsTo(w.t, Date.now());
 

@@ -79,6 +79,7 @@ describe("a voter who changes address while the vote runs", () => {
     await askToRun(t, leagueId, BOB);
     expect(await asksTo(t, CAT)).toBe(1);
 
+    await actingAs(t, CAT);
     await t.run((ctx) => moveEmail(ctx, CAT, CAT_MOVED));
     await clockRunsTo(t, Date.now());
     await away(false);
