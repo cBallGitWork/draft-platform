@@ -21,12 +21,12 @@ export const appliesFromWords = "Changes apply from";
 export const appliesToWords = "Changes apply to";
 export const thisDraftWords = "this draft";
 export const partsApplyToWords = (parts: readonly string[]) => `${capitalised(andListWords(parts.map(partWords)))} apply to`;
-export const restFromWords = ", the rest from";
+const restFromWords = ", the rest from";
 /** Where signings take a squad change only from its gameweek (#4646): "Changes apply to this
  *  draft, signings from Gameweek 22", or with others that wait, "Draft settings and squad limits
  *  apply to this draft, the rest and signings from Gameweek 22". */
-export const signingsFromWords = ", signings from";
-export const restAndSigningsFromWords = ", the rest and signings from";
+const signingsFromWords = ", signings from";
+const restAndSigningsFromWords =", the rest and signings from";
 /** What comes before the gameweek after "this draft", for a change that counts for it in part. */
 export const laterFromWords = ({ which, signingsWait }: DraftShare) =>
   which === "all" ? signingsFromWords : signingsWait ? restAndSigningsFromWords : restFromWords;

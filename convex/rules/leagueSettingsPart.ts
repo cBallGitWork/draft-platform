@@ -117,7 +117,7 @@ export type DraftShare = { which: ForThisDraft; parts: readonly string[]; signin
  *  on the old squad rules until then: bids, pickups and the waiver run read the rules in force since
  *  the latest gameweek begun (rulesHistory.ts's `rulesSince`), which take the change at once only
  *  when it is from the gameweek the league's first rules are from, `firstFrom` (#4646). */
-export const signingsWaitFor = (forDraft: readonly string[], fromGameweek: number, firstFrom: number): boolean =>
+const signingsWaitFor =(forDraft: readonly string[], fromGameweek: number, firstFrom: number): boolean =>
   forDraft.includes("squad") && fromGameweek !== firstFrom;
 
 /** A rule change's letter's fields for this draft (schema/leagues.ts's `rulesChanged`): those of
@@ -142,9 +142,8 @@ export function draftShareOf(
   const settings = changedSettings(before, after);
   if (startChanged) settings.push("draft");
   const changed = [...new Set(settings.map((setting) => PART_OF_SETTING[setting]))];
-  const parts = changed.filter((part) => draftParts.includes(part));
-  const which = forThisDraft(changed, draftParts);
-  return signingsWaitFor(parts, fromGameweek, firstFrom) ? { which, parts, signingsWait: true } : { which, parts };
+  const { forDraft: parts = [], signingsWait } = forDraftOf(changed, draftParts, fromGameweek, firstFrom);
+  return { which: forThisDraft(changed, draftParts), parts, ...(signingsWait && { signingsWait }) };
 }
 
 export function forThisDraft(changed: readonly string[], draftParts: readonly string[]): ForThisDraft {
