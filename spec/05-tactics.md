@@ -149,6 +149,10 @@ From `/grill the Tactics pitch` (Craig, 31 Oct 2026), unless dated otherwise.
 - After Best XI, a line under the toolbar lists who came in and who dropped out until the next move,
   "In: Saka, Rice. Out: Bogle, Palmer.", or says nobody did (Craig, 24 Dec 2026: "Yes, build and
   ship"). `S05.77`
+- Best XI pressed again straight after Best XI, when nothing changes, leaves that line as it was,
+  still saying who came in and who dropped out (Craig, 29 Dec 2026: "Yes file all", to "the second
+  press wipes the line saying who came in and who went out, and just says 'No changes'. I'd keep the
+  line up."). `S05.96`
 - After a change of formation, the same line says who came in and who dropped out, in Best XI's
   words, beside anything it says about instructions: a 4-2-3-1 that benches Gross says "Out:
   Gross." (Craig, 24 Dec 2026, on #3799: "file them"). `S05.80`
@@ -575,7 +579,7 @@ From Craig, 1 Nov 2026.
   24 Dec 2026, on #3784: "just get a sub to take his spot"). `S05.79`
 - A starter the commissioner releases, or moves to another team, is handled as a drop: the first
   sub comes in at once, picked as auto-subs pick but a fit man before an injured one (`S05.95`); if
-  no sub fits, the slot stays empty. A man on the
+  no sub fits, the slot stays empty. The team's manager is told who came in (`S16.22`). A man on the
   bench leaving changes nothing in the eleven, and a gameweek already begun keeps the eleven it
   locked. The same in a classic league, by its own rule for a valid eleven (Craig, 29 Dec 2026, on
   #4294: "Yes" to "The commissioner releases one of your starters. Does your first sub come in, as
