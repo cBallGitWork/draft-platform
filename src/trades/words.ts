@@ -74,6 +74,8 @@ export const closedColumns = {
 } as const;
 export const noClosedWords = "No closed offers this season.";
 export const olderWords = "Older ›";
+/** Under a list the read cut short this season (#4352). */
+export const olderLeftOutWords = "Older ones aren't shown.";
 
 // The Finished trades panel: those that went through this season, newest first (`S08.43`).
 export const FINISHED_TITLE = "Finished trades";

@@ -94,8 +94,12 @@ const heldTrades = v.object({
   offers: v.array(heldOffer),
   /** Those that ended this season without going through, newest first (closedOffers.ts). */
   closed: v.array(closedOffer),
+  /** Whether older closed offers this season were left out of `closed` (#4352). */
+  closedMore: v.boolean(),
   /** Those that went through this season, newest first (finishedTrades.ts, `S08.43`). */
   finished: v.array(finishedTrade),
+  /** Whether older finished trades this season were left out of `finished`. */
+  finishedMore: v.boolean(),
   /** The league's deadlines (null where none is known), to tell the latest gameweek begun at a minute. */
   gameweeks: v.array(gameweekDeadline),
   /** For each latest gameweek begun a minute of the hour can see (tradesAt.ts's `begunInHour`): why
@@ -148,15 +152,19 @@ export const ofMyTeam = query({
     const shownOffers = await offersShown(ctx, mine, teams, myOffers, { myCodes, myLimitsNow, limitsBroken, positionsOf, clubOf });
     const phases = await phasesShown(ctx, league, teams, myOffers, deadlines, hour);
     const shown = (code: number) => tradedShown(ctx, code, positionsOf, clubOf);
+    // A season begins on an hour's start (time.ts's `seasonStartAt`), so the hour's is its minutes'.
+    const closed = await closedOffersOf(ctx, mine._id, teams, hour, shown);
+    const finished = await finishedTradesOf(ctx, mine._id, hour, shown);
 
     return {
       myTeamId: mine._id,
       squadMaximum: squadMaximumOf(rules),
       teams: shownTeams,
       offers: shownOffers,
-      // A season begins on an hour's start (time.ts's `seasonStartAt`), so the hour's is its minutes'.
-      closed: await closedOffersOf(ctx, mine._id, teams, hour, shown),
-      finished: await finishedTradesOf(ctx, mine._id, hour, shown),
+      closed: closed.rows,
+      closedMore: closed.more,
+      finished: finished.rows,
+      finishedMore: finished.more,
       gameweeks: [...deadlines].map(([gameweek, deadline]) => ({ gameweek, deadline })),
       phases,
     };

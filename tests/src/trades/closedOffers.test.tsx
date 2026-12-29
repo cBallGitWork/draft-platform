@@ -18,6 +18,7 @@ import {
   finishedTableLabel,
   noClosedWords,
   noFinishedWords,
+  olderLeftOutWords,
   olderWords,
   thisSeasonWords,
 } from "../../../src/trades/words";
@@ -82,6 +83,18 @@ describe("closed offers", () => {
     await userEvent.click(screen.getByRole("button", { name: olderWords }));
     expect(within(table).getAllByRole("row")).toHaveLength(many.length + 1);
     expect(screen.queryByRole("button", { name: olderWords })).toBeNull();
+    expect(screen.queryByText(olderLeftOutWords)).toBeNull();
+  });
+
+  it("says older ones aren't shown once Older reaches the last the read sent (#4352)", async () => {
+    const many = Array.from({ length: CLOSED_FIRST + 2 }, (_, each) =>
+      closedOffer({ closedId: `closed-${each}` as Id<"closedTradeOffers"> }),
+    );
+    openApp(TRADES_PATH, manager, { trades: { view: { ...quietTrades, closed: many, closedMore: true } } });
+    await screen.findByRole("table", { name: closedTableLabel });
+    expect(screen.queryByText(olderLeftOutWords)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: olderWords }));
+    expect(screen.getByText(olderLeftOutWords)).toBeTruthy();
   });
 });
 
@@ -118,5 +131,15 @@ describe("finished trades", () => {
     expect(cells[0]).toContain("Palmer");
     expect(cells[1]).toContain("Saka");
     expect(cells[2]).toBe(dateWords(finishedTrade().at));
+  });
+
+  it("says older ones aren't shown when the read left some out (S08.43)", async () => {
+    const many = Array.from({ length: CLOSED_FIRST + 1 }, (_, each) =>
+      finishedTrade({ eventId: `event-${each}` as Id<"leagueEvents"> }),
+    );
+    openApp(TRADES_PATH, manager, { trades: { view: { ...quietTrades, finished: many, finishedMore: true } } });
+    await screen.findByRole("table", { name: finishedTableLabel });
+    await userEvent.click(screen.getByRole("button", { name: olderWords }));
+    expect(screen.getByText(olderLeftOutWords)).toBeTruthy();
   });
 });

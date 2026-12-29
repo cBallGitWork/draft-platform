@@ -163,8 +163,8 @@ function OffersBody({
           </Panel>
           {view !== null && (
             <>
-              <ClosedOffers leagueId={leagueId} closed={view.closed} myTeamId={view.myTeamId} />
-              <FinishedTrades leagueId={leagueId} finished={view.finished} myTeamId={view.myTeamId} />
+              <ClosedOffers leagueId={leagueId} closed={view.closed} more={view.closedMore} myTeamId={view.myTeamId} />
+              <FinishedTrades leagueId={leagueId} finished={view.finished} more={view.finishedMore} myTeamId={view.myTeamId} />
             </>
           )}
         </div>
