@@ -153,9 +153,11 @@ describe("the swap alone", () => {
     ratingsOf: noStars,
     inSquad: new Set(inSquad),
   });
+  /** The squad once `departed` have left and `arrived` joined, in that order. */
+  const squadAfter = (departed: readonly number[], arrived: readonly number[] = []) => [...SQUAD.filter((code) => !departed.includes(code)), ...arrived];
   const LINES: Record<string, Line> = { goalkeeper: "GK", defence: "DEF", midfield: "CM", attack: "FWD" };
   /** A classic league's: each starter on his area's line, the bench and SAKA as given. */
-  const classic = (signedLine: Line | null, benchLines: Line[]): SigningPlayers => {
+  const classic = (signedLine: Line | null, benchLines: Line[], inSquad?: readonly number[]): SigningPlayers => {
     const lines = new Map<number, Line | null>([
       ...FOUR_FOUR_TWO.starters.map(({ playerCode, area }): [number, Line] => [playerCode, LINES[area]]),
       ...FOUR_FOUR_TWO.bench.map((code, index): [number, Line] => [code, benchLines[index] ?? "CM"]),
@@ -163,7 +165,7 @@ describe("the swap alone", () => {
       [RICE, "CM"],
     ]);
     const mode: LineupMode = { classic: true, lines, lineLimits: lineLimitsOf({}) };
-    return { ...normal(new Map()), rules: { ...openLimits(), mode } };
+    return { ...normal(new Map(), inSquad), rules: { ...openLimits(), mode } };
   };
 
   test("S05.76 swaps are taken in order: a man signed then dropped for another hands the slot on", () => {
@@ -179,9 +181,10 @@ describe("the swap alone", () => {
   });
 
   test("S05.76 in a normal league one who can't play the slot leaves it to the first sub in bench order who can", () => {
-    const lineup = withSigningsIn(ELEVEN, [{ signed: SAKA, dropped: striker.playerCode }], normal(positionsWith([[secondSub, ["ST"]]])));
+    const players = normal(positionsWith([[secondSub, ["ST"]]]), squadAfter([striker.playerCode], [SAKA]));
+    const lineup = withSigningsIn(ELEVEN, [{ signed: SAKA, dropped: striker.playerCode }], players);
     expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(secondSub, striker.playerCode));
-    expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub));
+    expect(lineup!.bench).toEqual([...FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub), SAKA]);
   });
 
   test("S05.76 a bench man the saved lineup still names after he left the squad never comes in", () => {
@@ -199,7 +202,7 @@ describe("the swap alone", () => {
     // The striker leaves first in the trade but stands later in the lineup: the centre mid's slot is
     // handed on first, to RICE, as SAKA plays only up front; then SAKA takes the striker's.
     const sides = { arriving: [RICE, SAKA], departed: [striker.playerCode, centreMid.playerCode] };
-    const lineup = withTradeIn(ELEVEN, sides, normal(positionsWith([[SAKA, ["ST"]]])));
+    const lineup = withTradeIn(ELEVEN, sides, normal(positionsWith([[SAKA, ["ST"]]]), squadAfter(sides.departed, sides.arriving)));
     expect(withoutRoles(lineup!.starters)).toEqual(
       swappedIn(RICE, centreMid.playerCode).map((starter) => (starter.playerCode === striker.playerCode ? { ...starter, playerCode: SAKA } : starter)),
     );
@@ -209,15 +212,15 @@ describe("the swap alone", () => {
   test("S05.78 two starters traded for one man who fits neither: the first two subs who can come in take the slots", () => {
     const sides = { arriving: [SAKA], departed: [striker.playerCode, leftBack.playerCode] };
     const positions = positionsWith([[firstSub, ["FB"]], [secondSub, ["ST"]]]);
-    const lineup = withTradeIn(ELEVEN, sides, normal(positions));
+    const lineup = withTradeIn(ELEVEN, sides, normal(positions, squadAfter(sides.departed, sides.arriving)));
     const expected = swappedIn(firstSub, leftBack.playerCode).map((starter) => (starter.playerCode === striker.playerCode ? { ...starter, playerCode: secondSub } : starter));
     expect(withoutRoles(lineup!.starters)).toEqual(expected);
-    expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.slice(2));
+    expect(lineup!.bench).toEqual([...FOUR_FOUR_TWO.bench.slice(2), SAKA]);
   });
 
   test("S05.78 two starters traded for one man who fits the first: he takes it and the first sub who can come in takes the other", () => {
     const sides = { arriving: [SAKA], departed: [centreMid.playerCode, striker.playerCode] };
-    const lineup = withTradeIn(ELEVEN, sides, normal(positionsWith([[firstSub, ["ST"]]])));
+    const lineup = withTradeIn(ELEVEN, sides, normal(positionsWith([[firstSub, ["ST"]]]), squadAfter(sides.departed, sides.arriving)));
     const expected = swappedIn(SAKA, centreMid.playerCode).map((starter) => (starter.playerCode === striker.playerCode ? { ...starter, playerCode: firstSub } : starter));
     expect(withoutRoles(lineup!.starters)).toEqual(expected);
     expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.slice(1));
@@ -241,15 +244,15 @@ describe("the swap alone", () => {
   test("S05.76 in a classic league one who'd break the limits leaves the slot to the first sub in bench order who keeps them", () => {
     // A second keeper breaks GK's limit, and so would the first sub, another keeper.
     for (const signedLine of ["GK", null] as const) {
-      const lineup = withSigningsIn(ELEVEN, [{ signed: SAKA, dropped: striker.playerCode }], classic(signedLine, ["GK", "CM"]));
+      const lineup = withSigningsIn(ELEVEN, [{ signed: SAKA, dropped: striker.playerCode }], classic(signedLine, ["GK", "CM"], squadAfter([striker.playerCode], [SAKA])));
       expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(secondSub, striker.playerCode));
-      expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub));
+      expect(lineup!.bench).toEqual([...FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub), SAKA]);
     }
   });
 
   test("S05.79 in a classic league a starter dropped hands his slot to the first sub in bench order who keeps the limits", () => {
     // The first sub is a second keeper, over GK's limit.
-    const lineup = withDropIn(ELEVEN, striker.playerCode, classic(null, ["GK", "CM"]));
+    const lineup = withDropIn(ELEVEN, striker.playerCode, classic(null, ["GK", "CM"], squadAfter([striker.playerCode])));
     expect(withoutRoles(lineup!.starters)).toEqual(swappedIn(secondSub, striker.playerCode));
     expect(lineup!.bench).toEqual(FOUR_FOUR_TWO.bench.filter((code) => code !== secondSub));
   });
