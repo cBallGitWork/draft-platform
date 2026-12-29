@@ -9,7 +9,7 @@ import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN, freshLeague, lettersTo, type TestConvex } from "../../support/convex/leagues.harness";
 import { CENTRE_BACK, HOLDING, played, times } from "../../support/convex/positionStarts.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { availabilityIs, FOUR_FOUR_TWO, holdSquad, nameOf, NEXT, passNextDeadline, REVERSED_BENCH, saved, sent } from "../../support/convex/lineupSquad.harness";
+import { availabilityIs, FOUR_FOUR_TWO, holdSquad, lineInFourFourTwo, nameOf, NEXT, passNextDeadline, REVERSED_BENCH, saved, sent, setOnLines } from "../../support/convex/lineupSquad.harness";
 
 // A classic league's starter whose line changes (spec/22 `S22.6`) works as a position change does
 // (spec/06, When positions change, `S06.7`): he stays where he stands, a line count out only because
@@ -61,7 +61,8 @@ describe("S22.6 S06.7 a starter moved to another line, left where he stands", ()
     await passNextDeadline(t);
     vi.advanceTimersByTime(0);
     await t.finishInProgressScheduledFunctions();
-    expect(await heldFor(NEXT)).toEqual(saved(FOUR_FOUR_TWO, NEXT));
+    // He is still set on CM, the line he stood on as she saved it (#4496).
+    expect(await heldFor(NEXT)).toEqual(saved(setOnLines(FOUR_FOUR_TWO, (code) => (code === MADE_DEFENDER ? "DEF" : lineInFourFourTwo(code))), NEXT));
     expect(await lettersTo(t, ANN)).toEqual(lettersBefore);
   });
 

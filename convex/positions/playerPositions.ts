@@ -287,7 +287,7 @@ export async function positionsNow(ctx: QueryCtx, positionsFor: PositionsFor): P
  *  a draft pick asks after the same players several times over, near Convex's read limit. A caller
  *  that writes a player's positions takes a new lookup to read them again. His line in a classic
  *  league (spec/22, Lines) is read from the same row. */
-export async function playerPositionsNow(ctx: QueryCtx, positionsFor: PositionsFor): Promise<{ positionsOf: PositionsNow; minimumAreasOf: MinimumAreasNow; lineOf: LineNow; movedFromOf: LineNow }> {
+export async function playerPositionsNow(ctx: QueryCtx, positionsFor: PositionsFor): Promise<{ positionsOf: PositionsNow; minimumAreasOf: MinimumAreasNow; lineOf: LineNow }> {
   const how = await howPositionsCount(ctx, positionsFor);
   const rows = new Map<number, Promise<RowFields>>();
   const rowOf = (code: number): Promise<RowFields> => {
@@ -301,9 +301,7 @@ export async function playerPositionsNow(ctx: QueryCtx, positionsFor: PositionsF
   const minimumAreasOf: MinimumAreasNow = async (code, positionsThen) =>
     minimumAreas(positionsThen?.length ? positionsThen : await positionsOf(code), (await rowOf(code)).unplacedArea ?? null);
   const lineOf: LineNow = async (code) => lineFrom(await rowOf(code), how).line;
-  // The line a run of starts last moved him from, null for none (lines.ts `PlayerLine`).
-  const movedFromOf: LineNow = async (code) => lineFrom(await rowOf(code), how).movedFrom;
-  return { positionsOf, minimumAreasOf, lineOf, movedFromOf };
+  return { positionsOf, minimumAreasOf, lineOf };
 }
 
 /** Everything `positionsOf` works out for him now, flags and removals with his positions. */

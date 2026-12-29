@@ -8,6 +8,7 @@ import { classicFormationsOf } from "../rules/firstRules";
 import { starsLookupIn } from "../stars/playerStars";
 import { droppedStarter } from "../shared/bestRole";
 import { STARTER_COUNT, stillKept, type ClassicLineup } from "./lineup";
+import { withLinesSet } from "./standing";
 import { ALL_CELLS, heldCell, LINE_CELL, sameCell, type Cell } from "./pitch";
 import { openSlotFor } from "./firstLineup";
 import { pickFirstLineupAgain } from "./lineups";
@@ -42,7 +43,7 @@ export async function placeDraftPick(ctx: MutationCtx, leagueId: Id<"leagues">, 
   const cell = mode.classic ? classicPlaceFor(playerCode, inSquad, mode, slot) : slot();
   if (cell === null) return;
   const starsOf = await starsLookupIn(ctx, [playerCode], gameModeOf(rules));
-  const starters = [...inSquad, droppedStarter(playerCode, cell, [...placed, cell], starsOf(playerCode), ownPositions)];
+  const starters = withLinesSet([...inSquad, droppedStarter(playerCode, cell, [...placed, cell], starsOf(playerCode), ownPositions)], mode);
   await writeSavedRow(ctx, leagueId, teamId, next.gameweek, row, starters, row.bench.filter((code) => code !== playerCode && squad.includes(code)));
 }
 

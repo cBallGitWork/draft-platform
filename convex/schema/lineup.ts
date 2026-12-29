@@ -2,6 +2,7 @@ import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import { instructionPairShape } from "../lineup/instructionsShape";
 import { cellShape } from "../lineup/pitchShape";
+import { line } from "./positions";
 
 // Each team's lineup (#8, spec/05): one row for each gameweek it was saved from, its first
 // lineup's included, which lineup/lineups.ts picks again on each squad change until the manager
@@ -12,6 +13,9 @@ export const placementShape = cellShape.extend({
   playerCode: v.number(),
   /** The role he plays (lineup/roles.ts), absent until given: the slot's first (#10). */
   role: v.optional(v.string()),
+  /** In a classic league, his line as the lineup was set, kept while he starts in it
+   *  (lineup/standing.ts `withLinesSet`; spec/22 `S22.6`, #4496). Absent from a row before it. */
+  line: v.optional(line),
 });
 
 /** A slot of a saved plan: its cell and the role it plays. */

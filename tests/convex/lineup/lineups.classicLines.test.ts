@@ -11,7 +11,7 @@ import { holdGameweeks } from "../../support/convex/leagueRules.harness";
 import { actingAs, ANN, COMMISSIONER, freshLeague, type TestConvex } from "../../support/convex/leagues.harness";
 import { asAdmin } from "../../support/convex/positionsSync.harness";
 import { expectRefused } from "../../support/convex/test.harness";
-import { FOUR_FOUR_TWO, holdSquad, nameOf, NEXT, saved, sent, SQUAD_CLUB } from "../../support/convex/lineupSquad.harness";
+import { FOUR_FOUR_TWO, holdSquad, nameOf, NEXT, saved, sent, setOnLines, SQUAD_CLUB } from "../../support/convex/lineupSquad.harness";
 
 // Saving a classic league's lineup (spec/22, The lineup): it stands on each starter's line inside
 // the league's line limits alone, whatever cell he is put in (`S22.8`, `S22.9`).
@@ -43,7 +43,7 @@ test("S22.8 any eleven whose lines sit inside the limits stand: a defender and a
     }),
   };
   expect(await annSaves(swapped)).toBe(NEXT);
-  expect(await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT))).toEqual(saved(swapped, NEXT));
+  expect(await t.run((ctx) => lineupInGameweek(ctx, leagueId, annsTeam, NEXT))).toEqual(saved(setOnLines(swapped), NEXT));
 });
 
 test("S22.9, S22.21 the Tactics tab is sent each player's line, none for one without it, and the league's limits on each", async () => {

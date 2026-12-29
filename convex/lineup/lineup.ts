@@ -31,6 +31,9 @@ export interface Placement {
   /** The role he plays there (roles.ts), or none yet: the slot's first, as for a role removed
    *  from the set. */
   role?: string;
+  /** In a classic league, his line as his lineup was set, kept while he starts in it (standing.ts
+   *  `withLinesSet`; spec/22 `S22.6`): absent from one no lineup has set yet. */
+  line?: Line;
 }
 
 export interface Lineup {
@@ -55,9 +58,6 @@ export type LineupMode = { classic: false } | ({ classic: true } & ClassicLineup
 export interface ClassicLineup {
   lines: ReadonlyMap<PlayerCode, Line | null>;
   lineLimits: Record<Line, AreaLimit>;
-  /** The line a run of starts last moved each player from (spec/22 `S22.6`; lines.ts `movedFrom`):
-   *  none for one never moved, or a caller that never read it. */
-  movedFrom?: ReadonlyMap<PlayerCode, Line>;
 }
 
 /** What a lineup is judged by: the league's limits and the game mode it plays, held together so no
@@ -72,10 +72,9 @@ export const NOT_CLASSIC: LineupMode = { classic: false };
 export function lineupModeOf(
   rules: Pick<LeagueRules, "format" | "classic" | "lineLimits">,
   lines: ReadonlyMap<PlayerCode, Line | null>,
-  movedFrom?: ReadonlyMap<PlayerCode, Line>,
 ): LineupMode {
   if (!gameModeOf(rules).classic) return NOT_CLASSIC;
-  return { classic: true, lines, lineLimits: lineLimitsOf(rules), ...(movedFrom !== undefined && { movedFrom }) };
+  return { classic: true, lines, lineLimits: lineLimitsOf(rules) };
 }
 
 /** Each starter's positions. An unconfirmed position is passed like any other: it counts
