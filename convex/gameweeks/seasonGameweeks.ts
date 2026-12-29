@@ -45,13 +45,18 @@ export async function startedGameweeks(ctx: QueryCtx, season: number): Promise<n
 
 /** The first gameweek of the newest season held that hasn't gone final (S14.41): the one under way,
  *  or the next to start. A man's no game mark is for it (Craig, 24 Dec 2026, on #2669: always for the
- *  next gameweek still to play). Null once every gameweek has gone final, or while none is held. */
+ *  next gameweek still to play). One never begun behind a begun one, its every match called off, is
+ *  passed over, as nextGameweek.ts's `nextByDeadlines` passes it (#413, #4425). Null once every
+ *  gameweek has gone final, or while none is held. */
 export async function gameweekStillToPlay(ctx: QueryCtx): Promise<number | null> {
   const season = await heldGameweeksSeason(ctx);
   if (season === undefined) return null;
-  const final = new Set((await startRowsOf(ctx, season)).flatMap(({ gameweek, finalAt }) => (finalAt === undefined ? [] : [gameweek])));
+  // Each begun gameweek's final moment, absent while it is under way.
+  const begun = new Map((await startRowsOf(ctx, season)).map(({ gameweek, finalAt }) => [gameweek, finalAt]));
+  const lastBegun = Math.max(0, ...begun.keys());
+  const stillToPlay = (gameweek: number) => (begun.has(gameweek) ? begun.get(gameweek) === undefined : gameweek > lastBegun);
   const count = await seasonGameweekCount(ctx);
-  for (let gameweek = 1; gameweek <= count; gameweek++) if (!final.has(gameweek)) return gameweek;
+  for (let gameweek = 1; gameweek <= count; gameweek++) if (stillToPlay(gameweek)) return gameweek;
   return null;
 }
 
