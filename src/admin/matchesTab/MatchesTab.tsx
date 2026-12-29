@@ -202,7 +202,7 @@ function MovePanel({
           </span>
         ) : (
           <Confirm
-            question={moveLocksQuestion(asking.to ?? match.move?.unmoved ?? null, asking.leagues)}
+            question={moveLocksQuestion(asking.to ?? match.move?.unmoved ?? gameweek, asking.leagues)}
             yes={moveLocksYes}
             no={moveLocksNo}
             busy={change.busy}
