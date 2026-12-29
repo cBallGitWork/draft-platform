@@ -184,7 +184,7 @@ export const card = query({
       ...chipFlagFrom(await flagOf(ctx, player), player.clubCode, await clubsPlayingNext(ctx), oneBookingAwayOf(bookings)),
       bookings,
       matches,
-      ...(await clubGaps(ctx, leagueId, player.clubCode, clubs, matches)),
+      ...(await clubGaps(ctx, leagueId, player, clubs, matches)),
       categories: logCategories(await siteScoringAt(ctx, now), pricedAt, line),
       lastSeason: await lastSeasonLine(ctx, playerCode, priced, line),
       nextFixtures: await nextFixtures(ctx, player.clubCode, now, clubs),
@@ -252,10 +252,10 @@ async function lastSeasonLine(ctx: QueryCtx, playerCode: number, positions: read
   return { season, played: { appearances: totals[FOR_BEING_ON.appearances] ?? 0, minutes: totals[MINUTES_STAT] ?? 0, points } };
 }
 
-/** His club's gameweeks with no match of its own (clubGaps.ts), each postponed match placed at the
- *  gameweek its row stands in. */
-async function clubGaps(ctx: QueryCtx, leagueId: Id<"leagues">, clubCode: number, clubs: Clubs, matches: readonly PlayedMatch[]) {
-  const { postponed, noMatch } = await gapsOf(ctx, leagueId, clubCode, new Set(matches.map(({ gameweek }) => gameweek)));
+/** The gameweeks the club he was at then had no match of its own in (clubGaps.ts), each postponed
+ *  match placed at the gameweek its row stands in. */
+async function clubGaps(ctx: QueryCtx, leagueId: Id<"leagues">, player: Doc<"players">, clubs: Clubs, matches: readonly PlayedMatch[]) {
+  const { postponed, noMatch } = await gapsOf(ctx, leagueId, player, new Set(matches.map(({ gameweek }) => gameweek)));
   return { postponed: await Promise.all(postponed.map(async ({ fixture, gameweek }) => ({ ...(await asMatch(fixture, clubs)), gameweek }))), noMatch };
 }
 
