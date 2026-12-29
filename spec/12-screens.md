@@ -30,8 +30,12 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
   Continue takes him to his Tactics tab, whether or not anything is wrong with his lineup, until
   he opens Tactics that gameweek. A manager with no team in the league has no lineup step (Craig,
   1 Nov 2026).
-- Continue walks the same list as Mail's Needs you (`spec/16`), then unread letters, then "nothing
-  to do": one to-do list (Craig, 18 Nov 2026: "Yes, all four"). `S12.21`
+- After a pick on the clock (`S12.67`, 29 Dec 2026), Continue walks the same list as Mail's Needs
+  you (`spec/16`), then unread letters, then "nothing to do": one to-do list (Craig, 18 Nov 2026:
+  "Yes, all four"). `S12.21`
+- While a manager is on the clock in the draft, the top bar's button says "Make your pick" on every
+  page, ahead of anything else, and opens the draft room (Craig, 29 Dec 2026: "Yes, build them", to
+  "When you're on the clock, should the top button on every page say 'Make your pick'?"). `S12.67`
 - Logged out, in the closed beta: a sign-in page only (the name, "invite only", an email box for
   the sign-in link). No league is visible without signing in.
 - Table stays in the top menu, though League home shows the table too (Craig, 1 Nov 2026: "yes
@@ -50,6 +54,9 @@ The look's exact values are in [docs/design/plate.md](../docs/design/plate.md).
   (`spec/13`, Who runs it; Craig, 16 Nov 2026, #2267). `S12.18`
 - Player scoring becomes a Scoring tab on the Table page, for every manager (Craig, 16 Nov 2026,
   #2267). `S12.19`
+- Tapping a team's name on Table or Matchup opens that team's page (`S12.35`) (Craig, 29 Dec 2026:
+  "Yes, build them", to "Should tapping a team's name on Table or Matchup open that team?").
+  `S12.68`
 - The screens: sign in, your leagues, league home, my team (squad and tactics pitch), matchup (live
   head-to-head; live matchday is folded in here), match (one real match, live: `spec/10`), table and
   fixtures (the draft league's), Premier League (`spec/18`), Scouting (`spec/19`: the players list,
