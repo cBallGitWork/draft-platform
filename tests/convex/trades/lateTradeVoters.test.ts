@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { DEFAULT_DEADLINE_RULE } from "../../../convex/gameweeks/deadline";
+import { reviewLetter } from "../../../convex/mail/tradeLetterWords";
 import { HOUR_MS, MINUTE_MS } from "../../../convex/shared/time";
 import { draftStarted } from "../../support/convex/draft.harness";
 import { KICKS_OFF_IN } from "../../support/convex/leagueRules.harness";
@@ -16,7 +17,7 @@ import { noDraft } from "../../support/convex/waivers.harness";
 // team, gets that trade's vote letter too, once, with the time left and a link to it (#4449).
 
 const DAN = MANAGERS[3];
-const VOTE_LETTER = `Vote on the trade between ${TEAM_1} and ${TEAM_2}`;
+const VOTE_LETTER = reviewLetter({ fromTeamName: TEAM_1, toTeamName: TEAM_2, gives: [], gets: [], note: null }, { kind: "vote" }, 0, null, String).subject;
 
 let w: TradeLeague;
 beforeEach(async () => {
