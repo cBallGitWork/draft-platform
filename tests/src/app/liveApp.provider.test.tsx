@@ -1,10 +1,13 @@
 // The live app with Convex Auth's real provider and Convex's real client, only the socket faked,
 // so a second redeem of a link's code by the provider itself would show (liveApp.tsx says why).
 
-import { act, render, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { beforeEach, expect, test, vi } from "vitest";
+import { silenceConsoleError } from "../../support/console.setup";
 import { convexAuthKey, LiveApp, takeLinkCode } from "../../../src/app/liveApp";
+import { SIGN_IN_PATH } from "../../../src/signIn/paths";
+import { linkProblemWords, signInWords } from "../../../src/signIn/words";
 
 const CONVEX_URL = "https://happy-otter-123.convex.cloud";
 
@@ -210,4 +213,28 @@ test("S13.20 #4628: a link sent to another email, opened while signed in, signs 
   expect(new Set(authenticated)).toEqual(new Set([HOME_SESSION.token]));
   expect(document.body.textContent).not.toContain(WORK_SESSION.email);
   expect([window.localStorage.getItem(authKey("JWT")), window.localStorage.getItem(authKey("RefreshToken"))]).toEqual([HOME_SESSION.token, HOME_SESSION.refreshToken]);
+});
+
+test.each([
+  ["is used or expired", async () => actionAnswer({ tokens: null }), "expired" as const],
+  ["can't be checked", async () => Promise.reject(new Error("network down")), "unchecked" as const],
+])("S02.7 #4682: with the real provider, an invite's link that %s, opened while signed in, shows the sign-in page saying so, to send a new one", async (_, redeem, problem) => {
+  convexWithBothSessions();
+  // The work session is live and renews; only the link's code fails.
+  vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => (signInArgsOf(init).params ? redeem() : actionAnswer({ tokens: WORK_SESSION }))));
+  silenceConsoleError();
+  window.localStorage.setItem(authKey("JWT"), WORK_SESSION.token);
+  window.localStorage.setItem(authKey("RefreshToken"), WORK_SESSION.refreshToken);
+  window.history.replaceState(null, "", "/invited/the-invite?code=dead");
+
+  render(
+    <StrictMode>
+      <LiveApp linkCode={takeLinkCode()} />
+    </StrictMode>,
+  );
+
+  expect((await screen.findByRole("alert")).textContent).toBe(linkProblemWords[problem]);
+  expect(window.location.pathname).toBe(SIGN_IN_PATH);
+  expect(screen.getByRole("button", { name: signInWords.send })).toBeTruthy();
+  expect(document.body.textContent).not.toContain(WORK_SESSION.email);
 });

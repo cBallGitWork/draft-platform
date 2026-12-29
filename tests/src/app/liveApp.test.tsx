@@ -12,13 +12,15 @@ import { signInToJoinWords } from "../../../src/joining/words";
 import { ERROR_PAGE_TITLE, readFailedWords, retryWords, signOutWords } from "../../../src/frame/words";
 import { READ_FAILED_LOG } from "../../../src/frame/ReadFailed";
 import { LEAGUES_PATH } from "../../../src/leagues/paths";
-import { LINK_CHECK_FAILED_LOG, LiveApp, takeLinkCode } from "../../../src/app/liveApp";
+import { convexAuthKey, LINK_CHECK_FAILED_LOG, LiveApp, takeLinkCode } from "../../../src/app/liveApp";
 import { NO_CONVEX_URL } from "../../../src/shared/words";
 import { SIGN_IN_PATH } from "../../../src/signIn/paths";
 import { askFailedWords, linkProblemWords, replyWords, signInWords, waitingWords } from "../../../src/signIn/words";
 
 const convex = vi.hoisted(() => ({
   auth: { isLoading: false, isAuthenticated: false },
+  /** Set, Convex Auth's session is read from where the browser keeps it, as the real provider does. */
+  authFromStore: null as (() => { isLoading: boolean; isAuthenticated: boolean }) | null,
   account: undefined as
     | { email: string; isAdmin: boolean; inLeague: boolean; leagues: []; switchableLeagueIds: []; currentLeagueId: null }
     | null
@@ -68,7 +70,7 @@ vi.mock("convex/react", async () => {
         this.url = url;
       }
     },
-    useConvexAuth: () => convex.auth,
+    useConvexAuth: () => convex.authFromStore?.() ?? convex.auth,
   };
 });
 vi.mock("@convex-dev/auth/react", () => ({
@@ -99,11 +101,15 @@ const inNoLeague: NonNullable<typeof convex.account> = {
   currentLeagueId: null,
 };
 
+const CONVEX_URL = "https://deployment.example.com";
+
 beforeEach(() => {
-  vi.stubEnv("VITE_CONVEX_URL", "https://deployment.example.com");
+  vi.stubEnv("VITE_CONVEX_URL", CONVEX_URL);
   convex.auth = { isLoading: false, isAuthenticated: false };
+  convex.authFromStore = null;
   convex.account = undefined;
   convex.unreadFails = null;
+  window.localStorage.clear();
   convex.serverNow.mockImplementation(async () => Date.now());
 });
 /** Opens the app at `address`, as main.tsx does, in React's development checks. */
@@ -189,6 +195,24 @@ test("LG-023 S02.2: a link opened while the server can't be reached says so, and
 
   expect(convex.redeem).toHaveBeenNthCalledWith(2, { params: { code: "fresh-code" } });
   expect(screen.queryByText(linkProblemWords.unchecked)).toBeNull();
+});
+
+test.each([
+  ["is used or expired", async () => noSession, linkProblemWords.expired],
+  ["can't be checked", async () => Promise.reject(new Error("network down")), linkProblemWords.unchecked],
+])("S02.7 #4682: an invite's link that %s, opened while signed in, shows the sign-in page saying so, to send a new one", async (_, redeem, words) => {
+  const held = convexAuthKey(CONVEX_URL, "JWT");
+  window.localStorage.setItem(held, "ann-token");
+  convex.authFromStore = () => ({ isLoading: false, isAuthenticated: window.localStorage.getItem(held) !== null });
+  convex.account = inNoLeague;
+  convex.redeem.mockImplementation(redeem);
+  silenceConsoleError();
+
+  openAt("/invited/the-invite?code=dead");
+
+  expect((await screen.findByRole("alert")).textContent).toBe(words);
+  expect(window.location.pathname).toBe(SIGN_IN_PATH);
+  expect(screen.getByRole("button", { name: signInWords.send })).toBeTruthy();
 });
 
 test("signed in, in no league, the app opens on the leagues page", async () => {
