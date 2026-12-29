@@ -35,8 +35,9 @@ const flaggedPlayer = v.object({
 type FlaggedPlayer = Infer<typeof flaggedPlayer>;
 
 /** A line of Your squad news: a player out or doubtful, or one who can play with no game in the
- *  gameweek still to play (S12.61). */
-const newsLine = v.object({ playerCode: v.number(), name: v.string(), ...chipFlagShape.fields });
+ *  gameweek still to play (S12.61). `gone` for one who has left the Premier League (S12.4, #4502):
+ *  out, with none of his old flag's reason, no game or bookings. */
+const newsLine = v.object({ playerCode: v.number(), name: v.string(), gone: v.boolean(), ...chipFlagShape.fields });
 type NewsLine = Infer<typeof newsLine>;
 
 /** A starter who is out or doubtful (S12.9), which Mail's Needs you lists too (S16.7). */
@@ -111,7 +112,9 @@ async function squadNewsOf(squad: readonly SquadMan[], { clubsPlaying, oneBookin
     squad.map(async ({ player, flag }) => ({
       playerCode: player.code,
       name: player.name,
-      ...chipFlagFrom(flag, player.clubCode, clubsPlaying, await oneBookingAwayOf(player)),
+      ...(hasLeft(player)
+        ? { gone: true, availability: "out" as const, availabilityReason: null, sidelineKind: null, noGame: false, oneBookingAway: null }
+        : { gone: false, ...chipFlagFrom(flag, player.clubCode, clubsPlaying, await oneBookingAwayOf(player)) }),
     })),
   );
   return inNewsOrder(lines);

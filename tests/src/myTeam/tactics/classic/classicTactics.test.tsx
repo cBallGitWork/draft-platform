@@ -13,7 +13,7 @@ import type { Position } from "../../../../../convex/positions/positionTables";
 import type { OpenTactics } from "../../../../../src/myTeam/tactics/seam";
 import { classicRefusalWords, limitWords, positionsStripLabel, bringOnLabel, scoresAsHead } from "../../../../../src/myTeam/tactics/classic/words";
 import { allFormationsWords, downLabel, inOutWords, quickPickWords, swapInTableLabel, swapLabel, undoWords } from "../../../../../src/myTeam/tactics/words";
-import { noPositionWords } from "../../../../../src/shared/words";
+import { leftLeagueWords, noPositionWords } from "../../../../../src/shared/words";
 import { A_LEAGUE_ID } from "../../../../support/src/convexReact.harness";
 import { openTactics, TACTICS_GAMEWEEK } from "../../../../support/src/tactics.harness";
 import { benchOrder, drag, member, openTacticsTab, pitch, rowOf, type Member } from "../../../../support/src/tacticsScreen.harness";
@@ -141,6 +141,13 @@ describe("a classic league's Tactics tab", () => {
     const panel = screen.getByRole("region", { name: MADUEKE.name });
     expect(within(panel).getByText(scoresAsHead("AM"))).toBeTruthy();
     expect(within(panel).queryByText(/Clean sheet/)).toBeNull();
+  });
+
+  it("S12.4: his panel says he has left the Premier League, as a normal league's does (#4502)", async () => {
+    const gone = { ...MADUEKE, gone: true };
+    await opened(openTactics({ ...CLASSIC, squad: [...CLASSIC_ELEVEN, gone, WHITE_DEF, NEWBOY] }));
+    await tapRow(gone);
+    expect(within(screen.getByRole("region", { name: gone.name })).getByText(leftLeagueWords)).toBeTruthy();
   });
 
   it("S22.11: Down moves a bench player one place along the auto-sub order", async () => {

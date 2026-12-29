@@ -51,7 +51,7 @@ export const mailViewLabel = "Show";
 /** Your matchup: the reader's head-to-head this gameweek. */
 export const MATCHUP_PANEL_TITLE = "Your matchup";
 export const openMatchupLink = "Open the matchup";
-export { setLineupLink, statusLineWords } from "../shared/words";
+export { leftLeagueWords, setLineupLink, statusLineWords } from "../shared/words";
 /** When his matchup starts: the first kickoff with a player of either side. */
 export const startsWords = (kickoff: number) => `starts ${weekdayTimeWords(kickoff)}`;
 export const scoreToComeLabel = toComeLabel("The score");
