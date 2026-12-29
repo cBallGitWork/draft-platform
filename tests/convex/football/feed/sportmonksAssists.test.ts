@@ -124,6 +124,16 @@ describe("spec/24's assist rules, one example each", () => {
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.handball, settled: true });
   });
 
+  test("S24.6, S24.14: a handball at a corner never gives the shot the corner came from it; dubious", () => {
+    const read = assistMatch([[10, "Bukayo Saka", HOME], [11, "Kai Havertz", HOME], [20, "James Garner", AWAY]], ["Arsenal", "Everton"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 33, playerId: 10 }, [
+      [30, "Attempt blocked. Kai Havertz (Arsenal) left footed shot from the centre of the box is blocked."],
+      [30, "Corner, Arsenal. Conceded by James Garner."],
+      [31, "Penalty conceded by James Garner (Everton) with a hand ball in the penalty area."],
+      [33, "Goal! Arsenal 1, Everton 0. Bukayo Saka (Arsenal) converts the penalty with a left footed shot.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
+  });
+
   test("S24.10: a man who wins a penalty and takes it himself gets no assist, settled", () => {
     const read = assistMatch([[10, "Mohamed Salah", HOME]], ["Liverpool", "Everton"], { typeId: SM_EVENT_TYPE.penaltyGoal, minute: 50, playerId: 10 }, [
       [49, "Penalty Liverpool. Mohamed Salah draws a foul in the penalty area."],
@@ -177,6 +187,15 @@ describe("spec/24's assist rules, one example each", () => {
       [12, "Goal! Kilmarnock 0, Aberdeen 1. Kevin Nisbet (Aberdeen) right footed shot from outside the box to the top left corner from a direct free kick.", true],
     ]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 21, rule: ASSIST_RULE.freeKickWon, settled: true });
+  });
+
+  test("S24.25, S24.14: a direct free kick for a handball never goes to the man fouled for an earlier one; dubious", () => {
+    const read = assistMatch([[10, "Bukayo Saka", HOME], [11, "Kai Havertz", HOME], [20, "James Garner", AWAY]], ["Arsenal", "Everton"], { minute: 59, playerId: 10, info: "Free Kick" }, [
+      [56, "Kai Havertz (Arsenal) wins a free kick in the attacking half."],
+      [58, "Hand ball by James Garner (Everton)."],
+      [59, "Goal! Arsenal 1, Everton 0. Bukayo Saka (Arsenal) left footed shot from outside the box to the top left corner from a direct free kick.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
   });
 
   test("S24.3, S24.25: a free kick played short before the goal still follows the last pass", () => {

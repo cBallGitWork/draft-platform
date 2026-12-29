@@ -38,6 +38,16 @@ describe("the same rules read in Sportmonks' loose words", () => {
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.handball, settled: true });
   });
 
+  test("S24.6, S24.14: a handball at a corner never gives the shot the corner came from it", () => {
+    const read = assistMatch([[10, "Cole Palmer", HOME], [11, "Pep Chavarría", HOME], [20, "Kenny Tete", AWAY]], ["Chelsea", "Fulham"], PENALTY, [
+      [67, "Pep Chavarría's right-footed shot from outside the box is blocked."],
+      [67, "Chelsea win a corner after Kenny Tete concedes."],
+      [68, "Kenny Tete of Fulham concedes a penalty for a handball in the penalty area."],
+      [70, "Cole Palmer scores from the penalty spot for Chelsea.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
+  });
+
   test("S24.5: the other side's penalty is never this goal's", () => {
     const read = assistMatch([[10, "Igor Thiago", HOME], [20, "Jacob Murphy", AWAY]], ["Brentford", "Newcastle United"], PENALTY, [
       [68, "Penalty awarded to Newcastle United as Jacob Murphy is fouled in the penalty area."],
@@ -52,6 +62,15 @@ describe("the same rules read in Sportmonks' loose words", () => {
       [30, "Declan Rice scores for Arsenal.", true],
     ]);
     expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: 11, rule: ASSIST_RULE.freeKickWon, settled: true });
+  });
+
+  test("S24.25, S24.14: a free kick for a handball never goes to the man fouled for an earlier one", () => {
+    const read = assistMatch([[10, "Declan Rice", HOME], [11, "Christos Tzolis", HOME], [20, "Moisés Caicedo", AWAY]], ["Arsenal", "Chelsea"], { minute: 30, playerId: 10, info: "Free Kick" }, [
+      [28, "Christos Tzolis from Arsenal wins a free kick in the attacking half."],
+      [29, "Handball by Moisés Caicedo (Chelsea)."],
+      [30, "Declan Rice scores for Arsenal.", true],
+    ]);
+    expect(only(read)).toEqual({ eventId: GOAL_ID, assisterId: null, rule: ASSIST_RULE.none, settled: false });
   });
 
   const MEN: Man[] = [[10, "Viktor Gyökeres", HOME], [11, "Kai Havertz", HOME], [12, "Noni Madueke", HOME], [20, "Bart Verbruggen", AWAY]];
