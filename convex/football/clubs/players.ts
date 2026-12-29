@@ -4,6 +4,7 @@ import type { QueryCtx } from "../../_generated/server";
 import type { clubRecord } from "../../schema";
 import { takeAllOrThrow } from "../../shared/cappedRead";
 import { inPremierLeague, premierLeagueOnly } from "../../shared/competitions";
+import { folded } from "../../shared/foldedLetters";
 import { readOnce } from "../../shared/readOnce";
 
 // The Premier League's clubs and players as the football sync holds them (#21): the reads that
@@ -115,11 +116,14 @@ export function currentPlayersAt(ctx: QueryCtx, clubCode: number): Promise<Doc<"
   );
 }
 
-/** Players still in the Premier League whose full name matches `text`, best first. */
-export function playersNamed(ctx: QueryCtx, text: string): Promise<Doc<"players">[]> {
-  return ctx.db
-    .query("players")
-    .withSearchIndex("search_fullName", (q) => q.search("fullName", text).eq("droppedAt", undefined))
-    .filter(premierLeagueOnly)
-    .take(FOUND_MOST);
+/** Every Premier League player now. */
+export async function everyPlayerNow(ctx: QueryCtx): Promise<Doc<"players">[]> {
+  return (await Promise.all((await currentClubs(ctx)).map(({ code }) => currentPlayersAt(ctx, code)))).flat();
+}
+
+/** Players still in the Premier League whose short or full name holds `text`, both folded to plain
+ *  letters as Scouting's and the draft room's boxes fold them, so "Odegaard" finds Ødegaard (#4408). */
+export async function playersNamed(ctx: QueryCtx, text: string): Promise<Doc<"players">[]> {
+  const typed = folded(text.trim());
+  return (await everyPlayerNow(ctx)).filter(({ name, fullName }) => [name, fullName].some((each) => folded(each).includes(typed))).slice(0, FOUND_MOST);
 }

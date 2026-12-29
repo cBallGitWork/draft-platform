@@ -265,6 +265,14 @@ describe("finding a player", () => {
     expect(await commissioner.find("  ")).toEqual([]);
   });
 
+  test("S15.20 by his name folded to plain letters, short or full: Ødegaard is found by 'Odegaard', 'odeg' and 'Ødegaard'", async () => {
+    await t.run((ctx) => ctx.db.insert("players", { code: 5100, name: "Ødegaard", fullName: "Martin Ødegaard", clubCode: ARSENAL.code }));
+    const commissioner = await as(COMMISSIONER);
+    for (const text of ["Odegaard", "odeg", "Ødegaard", "Martin Odegaard"]) {
+      expect((await commissioner.find(text)).map((player) => player.code)).toEqual([5100]);
+    }
+  });
+
   test("a squad row naming a team outside the league is an error, never a free agent", async () => {
     const otherLeague = await adminCreatesLeague(t, TEST_LEAGUE_TEAMS, "Another league");
     const outsider = await addManager(t, otherLeague, ANN);
