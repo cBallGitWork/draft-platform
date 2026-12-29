@@ -17,7 +17,7 @@ export function OfferLetter({ letterId, body, useOffer }: { letterId: Id<"letter
   const now = useNowEachMinute();
   if (offer === undefined || offer === null) return <LetterText body={body} />;
   const closes = offerClosesWords(offer.closes);
-  const closesAt = offer.closes?.at ?? null;
+  const closesAt = offer.closes === null ? null : "draftStartsAt" in offer.closes ? offer.closes.draftStartsAt : offer.closes.at;
   return (
     <div className="-mx-3">
       <OfferSide label={youGetWords} players={offer.youGet} pick={offer.pickYouGet} leagueId={offer.leagueId} />

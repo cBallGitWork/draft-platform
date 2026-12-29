@@ -535,6 +535,7 @@ import type * as table_teamFixtures from "../table/teamFixtures.js";
 import type * as table_teamGames from "../table/teamGames.js";
 import type * as table_teamOverrides from "../table/teamOverrides.js";
 import type * as trades_closedOffers from "../trades/closedOffers.js";
+import type * as trades_draftCloses from "../trades/draftCloses.js";
 import type * as trades_finishedTrades from "../trades/finishedTrades.js";
 import type * as trades_letterOffer from "../trades/letterOffer.js";
 import type * as trades_reviewPause from "../trades/reviewPause.js";
@@ -1114,6 +1115,7 @@ declare const fullApi: ApiFromModules<{
   "table/teamGames": typeof table_teamGames;
   "table/teamOverrides": typeof table_teamOverrides;
   "trades/closedOffers": typeof trades_closedOffers;
+  "trades/draftCloses": typeof trades_draftCloses;
   "trades/finishedTrades": typeof trades_finishedTrades;
   "trades/letterOffer": typeof trades_letterOffer;
   "trades/reviewPause": typeof trades_reviewPause;
