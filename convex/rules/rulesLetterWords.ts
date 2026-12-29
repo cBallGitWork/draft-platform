@@ -139,12 +139,12 @@ export function rulesChangedSubject({ changed, forDraft = [], fromGameweek }: Ru
 }
 
 /** Who changed what, and from when: "Ann changed the league's draft settings, for this draft, and
- *  format, from gameweek 9.", the parts that count for this draft first (#4450). */
+ *  its format, from gameweek 9.", the parts that count for this draft first (#4450). */
 function changedWords({ changed, forDraft = [], fromGameweek }: RulesChanged, who: string): string {
   const later = changed.filter((part) => !forDraft.includes(part));
   const now = forDraft.length === 0 ? [] : [`${andListWords(forDraft.map(partWords))}, for this draft`];
   const then = later.length === 0 ? [] : [`${andListWords(later.map(partWords))}, from gameweek ${fromGameweek}`];
-  return `${who} changed the league's ${[...now, ...then].join(", and ")}.`;
+  return `${who} changed the league's ${[...now, ...then].join(", and its ")}.`;
 }
 
 /** "Ann changed the league's scoring and deadline, from gameweek 9. The scoring changed for Goals

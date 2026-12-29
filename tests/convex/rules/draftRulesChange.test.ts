@@ -42,7 +42,7 @@ describe("S04.30: before the draft starts", () => {
     expect(await lastChange()).toMatchObject({ fromGameweek: NEXT, changed: ["format", "draft"], forDraft: ["draft"] });
     const letter = await lastLetter();
     expect(letter.subject).toBe(`The league's rules change for this draft and from gameweek ${NEXT}`);
-    expect(letter.body.split("\n")[0]).toMatch(new RegExp(`changed the league's draft settings, for this draft, and format, from gameweek ${NEXT}\\.$`));
+    expect(letter.body.split("\n")[0]).toMatch(new RegExp(`changed the league's draft settings, for this draft, and its format, from gameweek ${NEXT}\\.$`));
   });
 
   test("S04.1: a squad change alone is told for this draft", async () => {
@@ -68,7 +68,7 @@ describe("S04.43: while the draft is paused", () => {
     await change((settings) => ({ ...settings, squadMaximum: settings.squadMaximum! - 1, draft: { ...settings.draft, pickSeconds: 60 } }));
 
     expect(await lastChange()).toMatchObject({ changed: ["squad", "draft"], forDraft: ["draft"] });
-    expect((await lastLetter()).body.split("\n")[0]).toMatch(new RegExp(`draft settings, for this draft, and squad limits, from gameweek ${NEXT}\\.$`));
+    expect((await lastLetter()).body.split("\n")[0]).toMatch(new RegExp(`draft settings, for this draft, and its squad limits, from gameweek ${NEXT}\\.$`));
   });
 
   test("S04.30: missed picks changed during the pause are told for this draft", async () => {
