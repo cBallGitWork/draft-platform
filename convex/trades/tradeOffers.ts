@@ -15,7 +15,7 @@ import { closeOffer, deadlinePassed, endOffer, heldInReview, leagueOffers } from
 import { managersOf, playersIn, tradedName, tradeSenderOf, tradeWordsOf } from "./tradeWords";
 import { startReview } from "./tradeReview";
 import { teamWarnings, tradeWarnings } from "./tradeSquads";
-import { NOTE_MOST, OFFERS_PER_TEAM_MOST } from "./tradeLimits";
+import { NOTE_MOST, noteTooLongWords, OFFERS_PER_TEAM_MOST } from "./tradeLimits";
 import { samePick } from "../draft/snakeOrder";
 import { checkPicks, checkPicksFree, type TradePicks } from "./tradePicks";
 import { onAutoTeam } from "../lineup/autoTeamSwitch";
@@ -36,7 +36,7 @@ export const offerRefusals = {
   noPlayers: "Put at least one player in the trade.",
   twice: "A player is in the trade twice.",
   notOnTeam: (playerName: string, teamName: string) => `${playerName} isn't in ${teamName}'s squad.`,
-  noteTooLong: `A note is up to ${NOTE_MOST} characters.`,
+  noteTooLong: noteTooLongWords,
   noteOneLine: "A note is one line.",
   notYours: "That offer isn't to you.",
   notYoursToWithdraw: "That offer isn't one you made.",

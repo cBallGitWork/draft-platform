@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { Id } from "../../convex/_generated/dataModel";
 import type { ScreenTeam } from "./seam";
 import { PANEL_LIST_ROW } from "../ui/Panel";
-import { noteLabel, NOTE_MOST, partnerLabel } from "./words";
+import { noteLabel, NOTE_MOST, noteTooLongWords, partnerLabel } from "./words";
 
 // The New offer tab's two controls besides its ticks (docs/design/approved/trades/1440-new.png):
 // the team to trade with, in Their squad's plate, and the offer's one-line note.
@@ -51,7 +51,11 @@ export function PartnerPicker({
   );
 }
 
-/** The offer's one-line note. */
+/** Whether the note is short enough to send, measured trimmed, as the server measures it. */
+export const noteFits = (note: string) => note.trim().length <= NOTE_MOST;
+
+/** The offer's one-line note. It keeps all that is typed or pasted, and says so by the box once it
+ *  is too long to send, rather than cutting it without a word (#4515). */
 export function NoteBox({
   note,
   setNote,
@@ -60,6 +64,8 @@ export function NoteBox({
   setNote: (note: string) => void;
 }) {
   const id = useId();
+  const tooLongId = useId();
+  const fits = noteFits(note);
   return (
     <div className={PANEL_LIST_ROW}>
       <label htmlFor={id} className="text-soft">
@@ -69,10 +75,15 @@ export function NoteBox({
         id={id}
         type="text"
         value={note}
-        maxLength={NOTE_MOST}
+        aria-describedby={fits ? undefined : tooLongId}
         onChange={(event) => setNote(event.target.value)}
         className="text-box"
       />
+      {!fits && (
+        <p id={tooLongId} className="text-muted">
+          {noteTooLongWords}
+        </p>
+      )}
     </div>
   );
 }

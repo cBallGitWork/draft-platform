@@ -10,6 +10,9 @@ export const REVIEW_MS = DAY_MS;
 /** The longest note an offer carries: Claude's sizing for "a one-line note". */
 export const NOTE_MOST = 140;
 
+/** What a note over `NOTE_MOST` hears: the server's refusal, and the line by New offer's box (#4515). */
+export const noteTooLongWords = `A note is up to ${NOTE_MOST} characters.`;
+
 /** The most open offers one team has made at once, so no team can pile up enough to stop the
  *  league's trades and waivers (Craig, 11 Nov 2026, #1609: "50 open offers"). Craig's answer, so a
  *  constant. */

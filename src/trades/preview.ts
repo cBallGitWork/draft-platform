@@ -213,11 +213,17 @@ const teamNameOf = (teamId: Id<"teams">) => view.teams.find((each) => each.teamI
 
 /** The changes, kept for the visit as the server would make them (spec/08 Trades). */
 const changes: TradeChanges = {
-  offer: previewSaves(async (_leagueId, toTeamId, terms) => changed({ offers: [...view.offers, sent(teamNameOf(toTeamId), terms)] })),
+  offer: previewSaves(async (_leagueId, toTeamId, terms) => {
+    const made = sent(teamNameOf(toTeamId), terms);
+    changed({ offers: [...view.offers, made] });
+    return { offerId: made.offerId };
+  }),
   counter: previewSaves(async (_leagueId, offerId, terms) => {
     const { fromTeamName } = view.offers.find((each) => each.offerId === offerId)!;
     const answered = closing(offerId, "countered");
-    return changed({ ...answered, offers: [...answered.offers, sent(fromTeamName, terms)] });
+    const made = sent(fromTeamName, terms);
+    changed({ ...answered, offers: [...answered.offers, made] });
+    return { offerId: made.offerId };
   }),
   // Accepted, it goes to the commissioner, who has 24 hours to block it (spec/08).
   accept: previewSaves(async (_leagueId, offerId) =>

@@ -2,14 +2,14 @@
 // pull request.
 
 import { pickWords } from "../../convex/mail/tradeLetterWords";
-import { NOTE_MOST } from "../../convex/trades/tradeLimits";
+import { NOTE_MOST, noteTooLongWords } from "../../convex/trades/tradeLimits";
 import { changeFailedWords, leagueVoteWords, seasonPointsHead } from "../shared/words";
 import { youGetWords, youGiveWords, closesWords, nobodyWords } from "../shared/trade/words";
 import type { ClosedOffer, Reviewer } from "./seam";
 
 export { dateWords, whenWords } from "../shared/when/words";
 export { warningWords } from "../shared/words";
-export { NOTE_MOST, pickWords };
+export { NOTE_MOST, noteTooLongWords, pickWords };
 export { viaWords } from "../shared/words";
 /** An offer's sides and facts, which Mail's trade offer letter says too (#2970). */
 export {

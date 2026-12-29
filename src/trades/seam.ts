@@ -30,19 +30,23 @@ type OfferTerms = {
   note: string | null;
 };
 
+/** An offer sent: the new offer's id once made (an object, as `useChange` reads words as a
+ *  refusal), or the words saying why not (#4515). It never rejects. */
+export type Sent = Promise<{ offerId: Id<"tradeOffers"> } | string>;
+
 export type TradeChanges = {
   /** Offers the team a trade. */
   offer(
     leagueId: Id<"leagues">,
     toTeamId: Id<"teams">,
     terms: OfferTerms,
-  ): Change;
+  ): Sent;
   /** Counters the offer to him with these terms, which closes it. */
   counter(
     leagueId: Id<"leagues">,
     offerId: Id<"tradeOffers">,
     terms: OfferTerms,
-  ): Change;
+  ): Sent;
   accept(leagueId: Id<"leagues">, offerId: Id<"tradeOffers">): Change;
   reject(leagueId: Id<"leagues">, offerId: Id<"tradeOffers">): Change;
   withdraw(leagueId: Id<"leagues">, offerId: Id<"tradeOffers">): Change;
