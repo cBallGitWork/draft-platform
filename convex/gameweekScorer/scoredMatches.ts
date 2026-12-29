@@ -1,5 +1,6 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
+import type { Instruction } from "../lineup/instructions";
 import { positionOfSlot } from "../lineup/pitch";
 import { cardPoints, type CardPoints } from "./cardPoints";
 import type { Position } from "../positions/positionTables";
@@ -54,6 +55,9 @@ interface ScoredMatch extends SeasonRecord {
    *  other match there too, though its points aren't counted. */
   inEleven: boolean;
   override: Doc<"pointsOverrides"> | null;
+  /** The league's team instructions that gameweek, which name his points' instruction lines;
+   *  absent where no lineup of this team counts him. */
+  leagueInstructions?: readonly Instruction[];
   /** Until the match is locked and his record whole, and, from a lineup, until every man in it
    *  is final, as auto-subs can still change. */
   provisional: boolean;
@@ -82,7 +86,10 @@ export async function scoredMatches(ctx: QueryCtx, league: Doc<"leagues">, teamI
         const override = overrides.get(held.fixture.code) ?? null;
         const team = teamGameweekOf === null ? null : await teamGameweekOf(held.gameweek);
         const fromTeam = team === null ? null : asScored(team, code, held.fixture.code);
-        if (fromTeam?.counts) return { ...held, points: fromTeam.points, counted: fromTeam.counted, inGameweek: fromTeam.inGameweek, inEleven: true, override, provisional: fromTeam.provisional };
+        if (fromTeam?.counts) {
+          const { points, counted, inGameweek, provisional } = fromTeam;
+          return { ...held, points, counted, inGameweek, inEleven: true, override, leagueInstructions: team?.instructions, provisional };
+        }
         const best = cardPoints(statsIfWhole(held.record), setIn(held.gameweek), positions, line);
         const points = { ...best, total: override?.points ?? best.total, ...(fromTeam === null ? {} : { scoredAs: "notCounted" as const }) };
         const provisional = fromTeam?.provisional ?? (!isWhole(held.record) || !isMatchFinal({ status: await statusOf(ctx, held.fixture.code) }));

@@ -7,7 +7,7 @@ import { leaguePositions, type Position } from "../positions/positionTables";
 import { cardLinesIn } from "../positions/playerLines";
 import { clubRecord, leaguePosition } from "../schema";
 import { scoreOf } from "../football/matches/matchScores";
-import { namedCategories, namedCategoriesOf, roleLine, roleLineOf } from "../scoring/breakdownShape";
+import { instructionLines, instructionLinesOf, namedCategories, namedCategoriesOf, roleLine, roleLineOf } from "../scoring/breakdownShape";
 import { scoredUnderName } from "../scoring/scoredUnder";
 import { gameModeOf, gameModeShape } from "../rules/gameMode";
 import { seasonRules } from "../rules/rulesHistory";
@@ -75,6 +75,13 @@ const playedMatch = v.object({
    *  missed)"): its name, its net, and each side that moved him with each of its stats he made.
    *  Shown beside his base points, never in them. */
   role: v.optional(roleLine),
+  /** His team's instructions' lines (spec/05, Team instructions), when they moved his points there;
+   *  shown only in the override's form, as they aren't his base points either. */
+  instructions: v.optional(instructionLines),
+  /** What his team gets from him in the match: his base points, his role's and instructions' in,
+   *  or the league's override; absent where no team of this league counted him there. The override's
+   *  form shows it, as the points typed replace it whole (#4443). */
+  forTeam: v.optional(v.number()),
   /** The league's override of his points in the match (#32), or null with none. */
   override: v.union(v.object({ points: v.number(), reason: v.string() }), v.null()),
   /** His points may still move: the match isn't final, or, from his team's lineup, auto-subs aren't. */
@@ -212,7 +219,7 @@ export async function seasonMatches(ctx: QueryCtx, league: Doc<"leagues">, playe
   const versionIn = await siteVersionByGameweek(ctx);
   const scored = await of({ code: player.code, positions });
   const played = await Promise.all(
-    scored.map(async ({ record, fixture, gameweek, points: { role }, override, provisional }) => {
+    scored.map(async ({ record, fixture, gameweek, points: { role, instructions, total }, counted, leagueInstructions, override, provisional }) => {
       const { set: siteSet, name: version } = versionIn(gameweek);
       const set = cardSet(siteSet, line !== undefined);
       const points = basePoints(statsIfWhole(record), set, positions, line).map(({ position, total, categories }) => ({
@@ -229,6 +236,8 @@ export async function seasonMatches(ctx: QueryCtx, league: Doc<"leagues">, playe
         points,
         version: scoredUnderName(line !== undefined, version),
         ...(role === undefined ? {} : { role: roleLineOf(role, set.ownStats) }),
+        ...(instructions === undefined ? {} : { instructions: instructionLinesOf(instructions, leagueInstructions ?? [], set.ownStats) }),
+        ...(counted && total !== null && { forTeam: total }),
         override: override === null ? null : { points: override.points, reason: override.reason },
         provisional,
       };
