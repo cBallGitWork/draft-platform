@@ -57,6 +57,12 @@ export function loadedPlan(
     return onSetRole(starter, keeps(slot) ? slot.role : undefined, formation, ratingsOf, rules.positionsOf);
   });
   const starters = onStandingCells(onPlan, ratingsOf, rules.positionsOf);
+  // A slot nobody fits stays in the shape, empty, on the plan's role (spec/05 `S05.49`).
+  const vacated = shaped.vacated?.map((cell) => {
+    const slot = plan.slots.find((each) => sameCell(each, cell))!;
+    return keeps(slot) ? { ...cell, role: slot.role } : cell;
+  });
   const { instructions } = plan;
-  return { preset, lineup: { starters, bench: shaped.bench, ...(instructions !== undefined && { instructions }) }, rolesLost: plan.slots.filter((slot) => !keeps(slot)).length };
+  const lineup = { starters, bench: shaped.bench, ...(vacated !== undefined && { vacated }), ...(instructions !== undefined && { instructions }) };
+  return { preset, lineup, rolesLost: plan.slots.filter((slot) => !keeps(slot)).length };
 }
