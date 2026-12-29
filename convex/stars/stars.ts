@@ -12,7 +12,7 @@ import type { ScoringSet } from "../scoring/scoringSet";
 import { statIn, type MatchStats } from "../scoring/values";
 import type { Doc } from "../_generated/dataModel";
 import { isWhole, MINUTES_STAT } from "../stats/matchRecords";
-import { LEAST_MATCHES_RATED, MOST_STARS, NO_DATA, UNSURE, type Stars } from "./starsShape";
+import { LEAST_MATCHES_RATED, MOST_STARS, NO_DATA, UNSURE, type Stars } from "../shared/starsShape";
 
 /** How many of his newest matches he is rated on (spec/05: "the last 38 matches he played"). */
 export const STARS_WINDOW = 38;

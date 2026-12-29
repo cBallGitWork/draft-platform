@@ -18,7 +18,7 @@ import { PLAYERS_PAGE, SEASON_PLAYERS_MOST } from "../stats/matchRecords";
 import { playerRecords } from "../stats/seasonRecords";
 import { starsRow } from "./playerStars";
 import { perMatchUnder, ratedMatches, ratedRoles, starsFor, STARS_WINDOW, type RatedRecord } from "./stars";
-import { LEAST_MATCHES_RATED, UNSURE, type Stars } from "./starsShape";
+import { LEAST_MATCHES_RATED, UNSURE, type Stars } from "../shared/starsShape";
 import type { Area } from "../lineup/pitch";
 import type { Position } from "../positions/positionTables";
 import type { ScoringSet } from "../scoring/scoringSet";

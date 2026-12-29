@@ -24,7 +24,7 @@ import { keptOrSwitched } from "./instructions";
 import { slotsSetIn } from "./lineup";
 import { instructionPairShape, instructionPointsShape, instructionShape } from "./instructionsShape";
 import { instructionPointsOf } from "./instructionsWords";
-import { roleStarsShape } from "../stars/starsShape";
+import { roleStarsShape } from "../shared/starsShape";
 import { roleRunShape } from "../scoring/scoringSetShape";
 import { siteScoringInGameweek } from "../scoring/siteVersions";
 import { notPlayingOf } from "../scouting/notPlaying";

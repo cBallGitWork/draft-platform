@@ -5,7 +5,7 @@ import { siteScoringInForce } from "../scoring/siteVersions";
 import { managerOf } from "../shared/leagueAccess";
 import { newestSeasonWithTotals, playerSeasonTotals } from "../stats/seasonStats";
 import { starsRows } from "../stars/starsRefresh";
-import { LEAST_MATCHES_RATED } from "../stars/starsShape";
+import { LEAST_MATCHES_RATED } from "../shared/starsShape";
 import { areaShape } from "./pitchShape";
 import { roleSeasonOf, roleSeasonShape } from "./roleSeasonFigures";
 

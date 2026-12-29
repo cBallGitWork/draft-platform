@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { cellKey, type Cell } from "../../../../convex/lineup/pitch";
 import type { Position } from "../../../../convex/positions/positionTables";
-import { NO_DATA, UNSURE, type Stars } from "../../../../convex/stars/starsShape";
+import { NO_DATA, UNSURE, type Stars } from "../../../../convex/shared/starsShape";
 import { changesIn, quickPick, type PickedFrom } from "../../../../src/myTeam/tactics/quickPick";
 import type { EditedLineup } from "../../../../src/myTeam/tactics/lineupEdits";
 

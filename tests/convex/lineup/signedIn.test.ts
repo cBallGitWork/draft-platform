@@ -3,7 +3,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Lineup, LineupMode, PlayerPositions } from "../../../convex/lineup/lineup";
 import { lineupInGameweek } from "../../../convex/lineup/lineups";
 import { heldCell } from "../../../convex/lineup/pitch";
-import { withDropIn, withSigningsIn, withTradeIn, type SigningPlayers } from "../../../convex/lineup/signedIn";
+import { withDropIn, withSigningsIn, withTradeIn, type SigningPlayers } from "../../../convex/shared/signedIn";
 import type { Position } from "../../../convex/positions/positionTables";
 import type { Line } from "../../../convex/shared/lineNames";
 import { lineLimitsOf } from "../../../convex/rules/firstRules";

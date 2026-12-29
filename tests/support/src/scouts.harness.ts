@@ -3,7 +3,7 @@
 
 import { vi } from "vitest";
 import { DAY_MS } from "../../../convex/shared/time";
-import type { RoleStars } from "../../../convex/stars/starsShape";
+import type { RoleStars } from "../../../convex/shared/starsShape";
 import type { MyScouts, ScoutsSeam, ScoutTrip } from "../../../src/scouting/scouts/seam";
 
 /** What the fake server holds: the team's scouts and its scouts' trips (null for someone running no

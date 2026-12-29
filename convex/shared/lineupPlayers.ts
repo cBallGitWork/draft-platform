@@ -3,7 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import { playerPositionsNow } from "../positions/playerPositions";
 import type { LeagueRules } from "../rules/leagueRulesShape";
 import type { PlayerCode } from "../football/clubs/players";
-import { lineupModeOf, type LineupMode, type PlayerPositions } from "./lineup";
+import { lineupModeOf, type LineupMode, type PlayerPositions } from "../lineup/lineup";
 
 // What checking a lineup reads of its players now: saving it, the first lineup, the auto team and
 // the live check. Their positions, and the game mode it is judged in (lineup.ts `LineupMode`): a

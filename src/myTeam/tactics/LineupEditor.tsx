@@ -18,7 +18,6 @@ import { RunsSwitch, TacticsToolbar } from "./TacticsControls";
 import { TacticsPlayerPanel } from "./widgets/PlayerPanel";
 import { RoleCardWindow } from "./roleCard/RoleCard";
 import { RoleMenu } from "./roleCard/RoleMenu";
-import { SIDES } from "../../../convex/lineup/instructions";
 import { InstructionsWidget } from "./widgets/InstructionsWidget";
 import type { MyTeamSeam } from "../seam";
 import type { OpenTactics } from "./seam";
@@ -144,7 +143,6 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
         cells={shape}
         instructions={tactics.instructions}
         picked={instructions}
-        points={tactics.instructionPoints}
         onInstruction={pickInstruction}
       />
       <SquadNotices tactics={tactics} squad={squad} />
@@ -218,10 +216,6 @@ export function LineupEditor({ league, tactics, seam, opened, now }: EditorProps
             onBenchAt={toBenchAt}
             onRole={(role) => giveRole(selected.playerCode, role)}
             onRoleCard={hand.openRoleCard}
-            instructions={SIDES.map((side) => ({
-              name: tactics.instructions.find((each) => each.key === instructions[side])?.name ?? "",
-              points: tactics.instructionPoints.find((each) => each.instruction === instructions[side]),
-            }))}
           />
         )}
         <InstructionsWidget instructions={tactics.instructions} picked={instructions} points={tactics.instructionPoints} />

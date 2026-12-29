@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { namedCodes, reconciled } from "../../../convex/lineup/lineup";
-import { lineupPlayersIn } from "../../../convex/lineup/lineupPlayers";
+import { lineupPlayersIn } from "../../../convex/shared/lineupPlayers";
 import { latestRules } from "../../../convex/rules/rulesHistory";
 import { setLines } from "../../support/convex/footballRows.harness";
 import { holdGameweeks } from "../../support/convex/leagueRules.harness";

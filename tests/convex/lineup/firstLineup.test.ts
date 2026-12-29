@@ -3,7 +3,7 @@ import { firstLineup, keptOnBenchOf, withDroppedRoles, type FirstLineup, type Fi
 import { lineupProblems, type LineupMode } from "../../../convex/lineup/lineup";
 import { lineLimitsOf } from "../../../convex/rules/firstRules";
 import type { Line } from "../../../convex/shared/lineNames";
-import type { RoleStars } from "../../../convex/stars/starsShape";
+import type { RoleStars } from "../../../convex/shared/starsShape";
 import { FIRST_PRESETS } from "../../../convex/lineup/presets";
 import type { Position } from "../../../convex/positions/positionTables";
 import { KEEPER_CELL, openLimits, presetNamed } from "../../support/convex/lineup.harness";

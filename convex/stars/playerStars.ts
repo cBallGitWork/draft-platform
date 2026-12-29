@@ -10,7 +10,7 @@ import { heldGameweeksSeason } from "../gameweeks/seasonGameweeks";
 import { seasonStartOf } from "../shared/time";
 import { isSquadMove, movedOff, squadMovesSince, squadOf } from "../squads/squadPlace";
 import { ratedRoles } from "./stars";
-import { NO_DATA, roleStarsShape, type RoleStars } from "./starsShape";
+import { NO_DATA, roleStarsShape, type RoleStars } from "../shared/starsShape";
 
 // Players' stars as screens read them (#11; spec/05 Roles), from the stored rows starsRefresh.ts
 // keeps: each role in each area he plays, with his stars. Now scouts exist (#375), a manager is

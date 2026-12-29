@@ -12,9 +12,9 @@ import type { Position } from "../../../convex/positions/positionTables";
 import type { OpenTactics } from "../../../convex/lineup/tactics";
 import type { Preset } from "../../../convex/lineup/presets";
 import { everyRoleOf, offersRole, roleIn, takesRole, type Formation, type Role } from "../../../convex/lineup/roles";
-import { bestRoleIn, droppedStarter, starsIn } from "../../../convex/stars/bestRole";
+import { bestRoleIn, droppedStarter, starsIn } from "../../../convex/shared/bestRole";
 import type { InstructionPair, Side } from "../../../convex/lineup/instructions";
-import type { RoleStars, Stars } from "../../../convex/stars/starsShape";
+import type { RoleStars, Stars } from "../../../convex/shared/starsShape";
 
 export type SquadMember = OpenTactics["squad"][number];
 /** A starter, his cell and the role he plays there (roles.ts), none given meaning the slot's first. */
