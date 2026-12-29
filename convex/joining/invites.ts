@@ -132,7 +132,7 @@ export const deliver = internalAction({
   args: { inviteId: v.id("invites") },
   returns: v.null(),
   handler: async (ctx, { inviteId }) => {
-    const to: { email: string; frozen: boolean } | null = await ctx.runQuery(internal.joining.invites.emailToDeliver, { inviteId });
+    const to: { email: string; frozen: boolean } | null = await ctx.runMutation(internal.joining.invites.emailToDeliver, { inviteId });
     if (to === null) return null;
     const reply = to.frozen ? "paused" : await askForLink(ctx, to.email, invitedPath(inviteId), "otherMail");
     await ctx.runMutation(internal.joining.invites.recordDelivery, { inviteId, reply });
@@ -141,14 +141,27 @@ export const deliver = internalAction({
 });
 
 /** Whom the invite goes to, and whether its league is frozen as it is being deleted; null once it
- *  was cancelled, the person signed in, or it went with its deleted league. */
-export const emailToDeliver = internalQuery({
+ *  was cancelled, the person signed in, or it went with its deleted league. One held for tomorrow
+ *  is checked again as `send` checks, and ends with the refusal instead of going, such as for a
+ *  team someone else took meanwhile (#4351). */
+export const emailToDeliver = internalMutation({
   args: { inviteId: v.id("invites") },
   returns: v.union(v.object({ email: v.string(), frozen: v.boolean() }), v.null()),
   handler: async (ctx, { inviteId }) => {
     const invite = await ctx.db.get("invites", inviteId);
     const league = invite && (await ctx.db.get("leagues", invite.leagueId));
-    return invite && league && !hasEnded(invite) ? { email: invite.email, frozen: !leagueOpens(league) } : null;
+    if (!invite || !league || hasEnded(invite)) return null;
+    if (!leagueOpens(league)) return { email: invite.email, frozen: true };
+    if (invite.delivery === "waiting") {
+      try {
+        checkCanJoin(await teamsOf(ctx, league._id), league, invite.email, invite.teamId, await draftHasStarted(ctx, league._id));
+      } catch (error) {
+        if (!(error instanceof ConvexError)) throw error;
+        await ctx.db.patch("invites", inviteId, { heldBack: String(error.data), delivery: "notSent" });
+        return null;
+      }
+    }
+    return { email: invite.email, frozen: false };
   },
 });
 

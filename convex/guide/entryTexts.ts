@@ -22,6 +22,12 @@ function textRowOf(ctx: QueryCtx, entryId: Id<"guideEntries">) {
     .unique();
 }
 
+/** The admin's entry's text as held, or null once the entry has gone. */
+export async function heldText(ctx: QueryCtx, entryId: Id<"guideEntries">) {
+  // An entry the one-off (migrations/guideEntryTexts) hasn't reached yet still holds its own text.
+  return (await textRowOf(ctx, entryId))?.text ?? (await ctx.db.get("guideEntries", entryId))?.text ?? null;
+}
+
 /** Holds `text` as the entry's, over its row or in a new one. */
 export async function holdText(ctx: MutationCtx, entryId: Id<"guideEntries">, text: string) {
   const row = await textRowOf(ctx, entryId);
@@ -50,8 +56,7 @@ export const entryText = query({
   returns: v.union(v.string(), v.null()),
   handler: async (ctx, { entry }) => {
     await callerEmail(ctx);
-    // An entry the one-off (migrations/guideEntryTexts) hasn't reached yet still holds its own text.
-    if ("entryId" in entry) return (await textRowOf(ctx, entry.entryId))?.text ?? (await ctx.db.get("guideEntries", entry.entryId))?.text ?? null;
+    if ("entryId" in entry) return heldText(ctx, entry.entryId);
     const { kind, name } = entry.formation;
     const listed = LISTED_FORMATIONS.find((each) => each.kind === kind && each.name === name);
     if (listed === undefined) return null;

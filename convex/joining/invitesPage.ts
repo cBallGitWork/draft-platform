@@ -42,6 +42,8 @@ const invitesPageData = v.union(
         /** The team they joined on signing in, or why they couldn't, once they did. */
         joinedTeamName: v.union(v.string(), v.null()),
         couldNotJoin: v.union(v.string(), v.null()),
+        /** Why its email, held for tomorrow, never went, which ended it (#4351). */
+        heldBack: v.union(v.string(), v.null()),
       }),
     ),
     /** Whether more live invites exist than `invites` holds (ROWS_SHOWN). */
@@ -109,6 +111,7 @@ export const page = query({
         expiresAt: invite.expiresAt,
         joinedTeamName: invite.joined?.teamName ?? null,
         couldNotJoin: invite.couldNotJoin ?? null,
+        heldBack: invite.heldBack ?? null,
       })),
       invitesCut,
       requests: await Promise.all(

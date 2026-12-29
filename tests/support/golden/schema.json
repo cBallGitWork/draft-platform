@@ -8702,6 +8702,12 @@
             },
             "optional": true
           },
+          "heldBack": {
+            "fieldType": {
+              "type": "string"
+            },
+            "optional": true
+          },
           "joinFailedAt": {
             "fieldType": {
               "type": "number"

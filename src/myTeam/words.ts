@@ -82,7 +82,6 @@ export const SEASON_TITLE = "Season";
 export const tableMoreWords = "Table";
 export const byeWords = "Bye";
 export { leagueAverageWords, unscoredWords } from "../shared/words";
-export { provisionalWords } from "../shared/match/words";
 export const totalPointsWords = "This league plays total points, so there are no matchups.";
 export const noFixturesWords = `No matchups yet. They're drawn once the league has ${fewestTeamsWords} and a gameweek to play.`;
 

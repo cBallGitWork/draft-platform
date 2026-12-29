@@ -5,6 +5,7 @@ import { memberOf, teamsOf } from "../shared/leagueAccess";
 import { gameModeOf, isClassic } from "../rules/gameMode";
 import { seasonRules, type SeasonRules } from "../rules/rulesHistory";
 import { leagueDeadlineOf } from "../gameweeks/leagueDeadlines";
+import { finishedSeasonOf } from "../gameweeks/passedDeadlines";
 import { latestOf } from "../gameweeks/deadline";
 import { leagueRulesShape } from "../rules/leagueRulesShape";
 import { scheduleOf } from "./playedFixtures";
@@ -141,7 +142,9 @@ export const ofLeague = query({
     const deadlineIn = await leagueDeadlineOf(ctx, leagueId);
     const managers = await managerNamesOf(ctx, teams);
     const managerOf = (teamId: Id<"teams">) => managers.get(teamId) ?? null;
-    const sent = leagueTableFrom({ format: rules.format, season: await heldFixturesSeason(ctx), schedule, results, unscored, table, deadlineOf: deadlineIn, named, managerOf, autoTeams });
+    // A league whose season is over keeps its own, not the feed's next (#4348).
+    const tableSeason = (await finishedSeasonOf(ctx, leagueId)) ?? (await heldFixturesSeason(ctx));
+    const sent = leagueTableFrom({ format: rules.format, season: tableSeason, schedule, results, unscored, table, deadlineOf: deadlineIn, named, managerOf, autoTeams });
     return isClassic(rules) ? { ...sent, classic: true as const } : sent;
   },
 });

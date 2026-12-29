@@ -73,7 +73,6 @@ convex/home/matchday.ts: Matchday
 convex/home/recapWords.ts: RecapBrief
 convex/home/runLeague.ts: runLeagueJobs
 convex/home/yourGameweek.ts: ThisGameweek
-convex/home/yourGameweek.ts: YourGameweek
 convex/joining/endedInvite.ts: endedInvite
 convex/joining/inviteLink.ts: SignInToJoinReply
 convex/joining/joiningEmails.ts: InviteFacts

@@ -1,6 +1,8 @@
 import type { Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { takeAllOrThrow } from "../shared/cappedRead";
+import { heldFixturesSeason } from "../football/matches/fixtures";
+import { seasonStartYear } from "../shared/time";
 import { GAMEWEEKS_MOST } from "./usedGameweeks";
 
 // A league's passed deadlines as recorded (#150; deadline.ts says why, deadlineRecorder.ts writes
@@ -14,6 +16,21 @@ export async function passedDeadlinesOf(ctx: QueryCtx, leagueId: Id<"leagues">):
     `More than ${GAMEWEEKS_MOST} passed deadlines are held for one league, so its latest gameweeks would read as not begun`,
   );
   return new Map(rows.map((row) => [row.gameweek, row.deadline]));
+}
+
+/** The season a league plays, by the year it starts: the one its first passed deadline fell in. Null
+ *  while none has passed. A league is one season's (Craig, 12 Nov 2026, on #1437: "a hard cut off
+ *  when the season ends"), so a later season's gameweek of the same number is never one of its own (#4348). */
+export const seasonOfDeadlines = (passed: ReadonlyMap<number, number>): number | null =>
+  passed.size === 0 ? null : seasonStartYear(Math.min(...passed.values()));
+
+/** The league's season once it is over: the matches the feed sends are a later season's, so its own
+ *  are all marked dropped and its gameweeks' numbers hold another season's matches (#4348). Null
+ *  while it plays the season held, or has begun no gameweek. */
+export async function finishedSeasonOf(ctx: QueryCtx, leagueId: Id<"leagues">): Promise<number | null> {
+  const season = seasonOfDeadlines(await passedDeadlinesOf(ctx, leagueId));
+  const held = await heldFixturesSeason(ctx);
+  return season !== null && held !== null && held > season ? season : null;
 }
 
 /** The league's passed deadline for the gameweek, or null while none is recorded. */

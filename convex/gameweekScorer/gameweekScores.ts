@@ -1,12 +1,13 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
-import { passedDeadlinesOf } from "../gameweeks/passedDeadlines";
+import { finishedSeasonOf, passedDeadlinesOf, seasonOfDeadlines } from "../gameweeks/passedDeadlines";
+import { seasonStartYear } from "../shared/time";
 import { seasonGameweekCount } from "../gameweeks/seasonGameweeks";
 import { isGameweekScored, type WithUnusedGameweeks } from "../gameweeks/usedGameweeks";
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import type { SeasonRules } from "../rules/rulesHistory";
 import { leagueLabel, logFailure } from "../shared/errors";
-import { datedCodes, sameCodes } from "../football/matches/fixtures";
+import { datedCodes, sameCodes, seasonFixtures } from "../football/matches/fixtures";
 import { heldLiveScores } from "../shared/liveScoreRows";
 import { readOnce } from "../shared/readOnce";
 import type { MovesSinceOf } from "../squads/squadPlace";
@@ -84,12 +85,13 @@ export const scoredSinceMade = (
 ) => deadline >= league._creationTime && isGameweekScored(league, gameweek, count);
 
 /** The gameweeks the league plays that have begun since it was made, by its recorded deadlines,
- *  from its scoring start on: the gameweeks it scores. */
+ *  from its scoring start on: the gameweeks it scores, all of its own season (`seasonOfDeadlines`). */
 export async function begunGameweeks(ctx: QueryCtx, league: Doc<"leagues">): Promise<number[]> {
   const passed = await passedDeadlinesOf(ctx, league._id);
+  const season = seasonOfDeadlines(passed);
   const count = await seasonGameweekCount(ctx);
   return [...passed]
-    .filter(([gameweek, deadline]) => scoredSinceMade(league, gameweek, deadline, count))
+    .filter(([gameweek, deadline]) => seasonStartYear(deadline) === season && scoredSinceMade(league, gameweek, deadline, count))
     .map(([gameweek]) => gameweek)
     .sort((one, other) => one - other);
 }
@@ -175,19 +177,23 @@ type GameweekScorer = (gameweek: number, teamIds: readonly TeamId[]) => Promise<
 /** The league's scorer: what any gameweek's scoring reads (the site's sets, the players, the
  *  stored final scores) is read once, however many gameweeks it scores. A gameweek's stored
  *  scores are read while it holds the same matches they were stored from; a team without one (added
- *  since the rest were stored, say) is worked out alone. */
+ *  since the rest were stored, say) is worked out alone. Once its season is over, its stored scores
+ *  stand and nothing is stored: never from a later season's matches of the same number (#4348). */
 export async function gameweekScorer(ctx: QueryCtx, league: Doc<"leagues">, season: SeasonRules): Promise<GameweekScorer> {
   const stored = await storedFinalScores(ctx, league._id);
   const reads = await leagueReads(ctx, league, season);
+  const finished = await finishedSeasonOf(ctx, league._id);
+  const finishedMatches = finished === null ? null : seasonFixtures(ctx, finished, "its points would be cut short");
   return async (gameweek, teamIds) => {
-    const fixtures = await heldFixtures(ctx, gameweek);
+    const fixtures = finishedMatches === null ? await heldFixtures(ctx, gameweek) : (await finishedMatches).filter((fixture) => fixture.gameweek === gameweek);
     const fixtureCodes = datedCodes(fixtures);
     const held = stored.get(gameweek);
-    const storedScores = held !== undefined && sameCodes(held.fixtureCodes, fixtureCodes) ? held.scores : new Map<TeamId, TeamGameweekTotal>();
+    const stands = held !== undefined && (finishedMatches !== null || sameCodes(held.fixtureCodes, fixtureCodes));
+    const storedScores = stands ? held.scores : new Map<TeamId, TeamGameweekTotal>();
     const unstored = teamIds.filter((teamId) => !storedScores.has(teamId));
     const worked = unstored.length === 0 ? null : await gameweekScores(ctx, reads, gameweek, fixtures, unstored);
     const scores = new Map(teamIds.map((teamId) => [teamId, storedScores.get(teamId) ?? worked!.scores.get(teamId)!]));
-    const toStore = worked?.final ? { teamIds: unstored, fixtureCodes, replace: storedScores.size === 0 } : null;
+    const toStore = worked?.final && finishedMatches === null ? { teamIds: unstored, fixtureCodes, replace: storedScores.size === 0 } : null;
     return { scores, toStore };
   };
 }

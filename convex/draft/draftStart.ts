@@ -88,6 +88,10 @@ export async function begin(ctx: MutationCtx, league: Doc<"leagues">, draft: Doc
   else await ctx.db.patch("drafts", draft._id, { started, pickSeconds, startsAt: undefined, startJob: undefined });
   // A league with no commissioner: its set-up manager's role ends, and its settings lock (spec/01 S01.1).
   if (league.setUpBy !== undefined) await ctx.db.patch("leagues", league._id, { setUpBy: undefined });
+  // With nobody left to pick for them, its "I'll pick for this one" teams are auto-picked at once (spec/04; #4346).
+  if (league.commissionerEmail === undefined) {
+    for (const team of can.teams) if (team.commissionerPicks) await ctx.db.patch("teams", team._id, { commissionerPicks: undefined });
+  }
   // Free agents waiting on the draft go back on waivers once it is over: the waiver cron looks (#1998).
   await checkSoon(ctx, league._id, ["waivers"]);
   await closePickTrades(ctx, league._id);

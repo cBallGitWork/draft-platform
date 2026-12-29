@@ -315,6 +315,19 @@ describe("I'll pick for this one", () => {
     expect(await timeouts()).toBeNull();
   });
 
+  test("S01.1: comes off at the start in a league with no commissioner, so the team is picked for at once (#4346)", async () => {
+    await t.run((ctx) => ctx.db.patch("leagues", leagueId, { commissionerEmail: undefined, setUpBy: COMMISSIONER }));
+    await leaveTeam(teams[1]);
+    await mark(teams[1]);
+    await start();
+    expect(await isMarked(teams[1])).toBe(false);
+
+    await pick(ANN, P1);
+    await pass(PICK_GAP_MS);
+    expect((await picked()).map(({ teamId }) => teamId)).toEqual([teams[0], teams[1]]);
+    expect(await timeouts()).toBeNull();
+  });
+
   test("can be taken back before the start, and comes off when a manager joins", async () => {
     await leaveTeam(teams[1]);
     await mark(teams[1]);

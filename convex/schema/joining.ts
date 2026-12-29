@@ -30,6 +30,9 @@ const inviteFields = {
   cancelledAt: v.optional(v.number()),
   joined: v.optional(v.object({ teamId: v.id("teams"), teamName: v.string() })),
   couldNotJoin: v.optional(v.string()),
+  /** Why its email, held for tomorrow, never went: sending it then was refused, such as for a team
+   *  someone else took meanwhile (#4351). It ends the invite. */
+  heldBack: v.optional(v.string()),
   /** When a sign-in last failed to take it up for an unexpected fault: it stays live, to be taken
    *  up at the next (Craig, 12 Nov 2026, on #1437: "Signed in, invite kept"). */
   joinFailedAt: v.optional(v.number()),

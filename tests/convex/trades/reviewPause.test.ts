@@ -3,8 +3,11 @@ import { internal } from "../../../convex/_generated/api";
 import { REVIEW_MS } from "../../../convex/trades/tradeLimits";
 import { refusals } from "../../../convex/shared/leagueAccess";
 import { deletes, undoes } from "../../support/convex/leagueDeletion.harness";
-import { COMMISSIONER, ANN, BOB, CAT } from "../../support/convex/leagues.harness";
-import { elapse, expectRefused } from "../../support/convex/test.harness";
+import { COMMISSIONER, ANN, BOB, CAT, TEAM_1, TEAM_2, TEAM_3 } from "../../support/convex/leagues.harness";
+import { elapse, expectRefused, pendingJobs } from "../../support/convex/test.harness";
+import { offerClosedLetter } from "../../../convex/mail/tradeLetterWords";
+import { playerSoldAbroad } from "../../support/convex/draftLists.harness";
+import { nameOf } from "../../support/convex/lineupSquad.harness";
 import { HOUR_MS } from "../../../convex/shared/time";
 import { ANNS_FIRST_DROP, RICE, SAKA, tradeLeague, type TradeLeague } from "../../support/convex/trades.harness";
 
@@ -78,6 +81,35 @@ describe("a trade in review while its league is frozen (#1493)", () => {
     await w.t.mutation(internal.trades.tradeReview.finish, { offerId });
     expect(await w.offers()).toEqual([]);
     expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadCodes(w.catsTeam)).toContain(RICE);
+  });
+});
+
+describe("a player who leaves the Premier League while his league is frozen (#4350)", () => {
+  test("on undo, his trade in review and his open offer are cancelled, both managers told, before the clock restarts (S08.25)", async () => {
+    await w.offer(CAT, w.bobsTeam, [RICE], [SAKA]);
+    await w.annTradesForSaka();
+    await deletes(w.t, COMMISSIONER, w.leagueId);
+    await playerSoldAbroad(w.t, SAKA);
+    // The sync leaves a frozen league alone, so both still stand.
+    expect(await w.offers()).toHaveLength(2);
+
+    await undo();
+
+    expect(await w.offers()).toEqual([]);
+    expect(await pendingJobs(w.t, internal.trades.tradeReview.finish)).toEqual([]);
+    for (const [from, to, fromTeamName, gives] of [
+      [ANN, BOB, TEAM_1, ANNS_FIRST_DROP],
+      [CAT, BOB, TEAM_3, RICE],
+    ] as const) {
+      const cancelled = offerClosedLetter(
+        { fromTeamName, toTeamName: TEAM_2, gives: [nameOf(gives)], gets: [nameOf(SAKA)], note: null },
+        { why: "leftPremierLeague", playerName: nameOf(SAKA) },
+      );
+      for (const email of [from, to]) expect(await w.lettersTo(email)).toContainEqual(cancelled);
+    }
+    expect(await w.squadCodes(w.bobsTeam)).toContain(SAKA);
+    expect(await w.squadCodes(w.annsTeam)).toContain(ANNS_FIRST_DROP);
     expect(await w.squadCodes(w.catsTeam)).toContain(RICE);
   });
 });

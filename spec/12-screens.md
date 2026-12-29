@@ -198,7 +198,8 @@ homage, simple, in CM's blue, with a top menu. The canvas with every round is
     commissioner's hand moves (Craig, 8 Dec 2026, review-gaps grill: "yes" to Claude's
     recommendation). `S12.5`
 - **The player card** is its own page, with Back, opened from any player's name anywhere (25 Oct
-  2026). It holds:
+  2026). `S12.66`
+  It holds:
   - his portrait: Sportmonks' photo of him, and his club's shirt as the site draws it where
     Sportmonks has none (their stand-in counts as none): "Use them now" (Craig, 10 Dec 2026, over
     "never a photo" from the portraits grill of 8 Dec, #3048); `S12.7`

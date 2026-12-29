@@ -41,8 +41,9 @@ export const liveHome: HomeSeam = {
     const gameweek = useClock(leagueId, now)?.gameweek;
     return useLastLoaded(useQuery(api.home.runLeague.jobs, gameweek === undefined ? "skip" : { leagueId, gameweek }), leagueId);
   },
+  // The lineup of the next gameweek still to lock: a locked one's waits on no one (S16.8, #4347).
   useFlaggedStarters: (leagueId, now) => {
-    const gameweek = useClock(leagueId, now)?.gameweek;
+    const gameweek = useClock(leagueId, now)?.lineupGameweek;
     const held = useLastLoaded(
       useQuery(api.home.leagueHome.flaggedStarters, gameweek === undefined || gameweek === null ? "skip" : { leagueId, gameweek }),
       leagueId,
