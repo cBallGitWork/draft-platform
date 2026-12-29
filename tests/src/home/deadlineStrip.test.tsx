@@ -162,6 +162,12 @@ describe("the title plate and the deadline strip", () => {
     expect((await boxes())[0]).toBe(`${locksLabel(10)}${weekdayTimeWords(next)} in 1d 0h`);
   });
 
+  it("S12.22 S13.16 before the league's first gameweek has begun, the first box counts down to an earlier gameweek's deadline still to come", async () => {
+    const [earlier, first] = [Date.now() + DAY_MS + 30 * MINUTE_MS, Date.now() + 8 * DAY_MS];
+    withHome({ stage: { kind: "season", gameweek: 9 }, thisGameweek: gameweekNine, deadline: first, nextDeadline: { gameweek: 8, deadline: earlier } });
+    expect((await boxes())[0]).toBe(`${locksLabel(8)}${weekdayTimeWords(earlier)} in 1d 0h`);
+  });
+
   it("S12.38 once this gameweek's deadline has passed and the next has no kickoff time yet, the first box names the next with a dash", async () => {
     withHome({ stage: { kind: "season", gameweek: 9 }, thisGameweek: gameweekNine, deadline: Date.now() - DAY_MS, nextDeadline: { gameweek: 10, deadline: null } });
     expect((await boxes())[0]).toBe(`${locksLabel(10)}${noFigureWords}`);
