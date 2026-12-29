@@ -190,11 +190,11 @@ export async function changesFromTimesOf(ctx: QueryCtx, leagueId: Id<"leagues">,
   };
 }
 
-/** Saves `rules` as the league's from the gameweek they can take effect (a new format first from earlier
- *  ones, `formatChangeFrom`), and files the letter saying what changed and from when. The same rules again change nothing and file nothing.
- *  Returns that gameweek. Refused, with the reason, if someone saved the rules since `loaded` was
- *  the latest, if unsound, or if it changes the format once the season has begun. A league with no
- *  commissioner saves a veto as a vote (`savedWithoutCommissioner`). */
+/** Saves `rules` as the league's from the gameweek they can take effect, a new format first from earlier ones
+ *  (`formatChangeFrom`); a second change from one gameweek is a newer row, which wins. Files the letter saying
+ *  what changed and from when; the same rules again change nothing and file nothing. Returns that gameweek.
+ *  Refused, with the reason, if someone saved the rules since `loaded` was the latest, if unsound, or if it
+ *  changes the format once the season has begun. A league with no commissioner saves a veto as a vote (`savedWithoutCommissioner`). */
 async function changeRules(ctx: MutationCtx, leagueId: Id<"leagues">, email: string, asked: LeagueRules, loaded: Revision): Promise<number> {
   const history = await historyOf(ctx, leagueId);
   const latestRow = history.at(-1);
