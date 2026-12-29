@@ -7,15 +7,15 @@
 // in src/competition/, as it reads the card's preview, which reads Football's (as
 // previewScoutingBeside.ts does), and added to Football's by the app (previewApp.tsx).
 
-import { eventLineText, GOAL_WORDS } from "../../convex/football/feed/sportmonksCommentary";
 import { FEED_TYPE, fullTimeWords, halfTimeWords, kickOffWords, minuteOf } from "../../convex/football/matches/commentary";
 import type { StoredCommentary } from "../../convex/football/matches/matchCommentary";
 import { areasOf } from "../../convex/lineup/pitch";
 import { marksOf } from "../../convex/match/matchMarks";
 import { scorersOf } from "../../convex/match/matchScorers";
-import { statLineOf, statPointsOf } from "../../convex/match/matchStatLine";
+import { MATCH_STAT_KEYS, statLineOf, statPointsOf } from "../../convex/match/matchStatLine";
 import { NO_SUB, subsOf } from "../../convex/match/matchSubs";
-import { otherPointsOf } from "../../convex/match/otherPoints";
+import type { OtherPoints } from "../../convex/match/otherPoints";
+import { categoryName } from "../../convex/scoring/categories";
 import { bySheetOrder } from "../../convex/match/sheetOrder";
 import { basePoints, cardSet } from "../../convex/playerCard/cardPoints";
 import type { Position } from "../../convex/positions/positionTables";
@@ -90,6 +90,16 @@ function madeUpRecord(position: Position, minutes: number, events: { goals: numb
 /** A man's match as the page prices it: his record, points and categories, and whether overridden. */
 type Priced = { record: MatchStats; points: number | null; categories: readonly CategoryPoints[]; overridden: boolean };
 
+/** The rest of his points, a line each, as the server's otherPoints.ts gives them (which reads the
+ *  schema, so not in the browser's preview): each category his stat line leaves out, and an
+ *  override's difference. */
+const LINE_STATS: ReadonlySet<string> = new Set(Object.values(MATCH_STAT_KEYS));
+function otherPointsOf({ points, categories, overridden }: Priced): OtherPoints {
+  const fromStats = categories.reduce((sum, each) => sum + (each.points ?? 0), 0);
+  const others = categories.flatMap(({ stat, points: earned }) => (LINE_STATS.has(stat) ? [] : [{ from: "stat" as const, name: categoryName(stat), points: earned ?? 0 }]));
+  return [...others, ...(overridden ? [{ from: "override" as const, name: "", points: (points ?? 0) - fromStats }] : [])].filter((each) => each.points !== 0);
+}
+
 function finishedMatch(match: GameweekMatch, gameweek: number): MatchPageData {
   const { fixtureCode, home, away, score } = match;
   const [homeGoals, awayGoals] = [score?.homeGoals ?? 0, score?.awayGoals ?? 0];
@@ -156,7 +166,7 @@ function finishedMatch(match: GameweekMatch, gameweek: number): MatchPageData {
       marks: marksOf(priced?.record),
       statLine: statLineOf(priced?.record),
       statPoints: priced === null ? null : statPointsOf(priced.categories),
-      otherPoints: priced === null ? [] : otherPointsOf({ total: priced.points, categories: [...priced.categories] }, { overridden: priced.overridden, instructions: [], ownStats: undefined }),
+      otherPoints: priced === null ? [] : otherPointsOf(priced),
       points: priced?.points ?? null,
       counts: owner !== null,
     };
@@ -168,7 +178,7 @@ function finishedMatch(match: GameweekMatch, gameweek: number): MatchPageData {
   const said: Omit<StoredCommentary["lines"][number], "sourceId">[] = [
     { text: kickOffWords(header), minute: 0, type: FEED_TYPE.start, playerCodes: [] },
     ...goals.map(({ minute, name, assister }) => ({
-      text: eventLineText(minuteOf(minute, null), GOAL_WORDS[FEED_TYPE.goal](name, assister), undefined, null),
+      text: `${minuteOf(minute, null)} GOAL ${name}${assister === null ? "" : `, assist ${assister}`}`,
       minute,
       type: FEED_TYPE.goal,
       playerCodes: [codeOf(name), ...(assister === null ? [] : [codeOf(assister)])],
