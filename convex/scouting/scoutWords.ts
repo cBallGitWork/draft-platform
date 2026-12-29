@@ -91,8 +91,9 @@ const starsWords = (stars: Stars) => (stars === NO_DATA ? "no matches yet" : sta
 const venue = (home: boolean) => (home ? "home" : "away");
 const gameweekWords = (gameweek: number | null) => (gameweek === null ? "unscheduled" : `GW${gameweek}`);
 const startWords = (started: boolean | null) => (started === null ? "" : started ? "started, " : "came on, ");
-const missedWords = (missed: number) =>
-  missed === 0 ? "He had minutes in his club's last finished match." : missed === 1 ? "No minutes in his club's last finished match." : `No minutes in his club's last ${missed} finished matches.`;
+/** The brief's line on how many of his club's finished matches in a row he has had no minutes in. */
+export const missedWords = (missed: number) =>
+  missed === 0 ? "He played in his club's last finished match." : missed === 1 ? "He didn't play in his club's last finished match." : `He hasn't played in his club's last ${missed} finished matches.`;
 
 /** The facts a report is written from, as plain lines for Claude, in a league that plays `mode`:
  *  its role stars only where the league shows stars, and its slots' roles only where it scores them
@@ -105,7 +106,7 @@ export function reportPrompt(brief: ScoutBrief, mode: Pick<GameMode, "classic" |
     `Next match: ${brief.availability}${brief.availabilityReason === null ? "" : ` (${brief.availabilityReason})`}.`,
     ...(mode.showsStars ? ["Role stars: " + (brief.stars.map((each) => `${each.role} (${each.area}) ${starsWords(each.stars)}`).join("; ") || "none") + "."] : []),
     (mode.classic ? "Manager's starters by position: " : "Manager's formation: ") + (brief.shape.length === 0 ? "no lineup set yet" : brief.shape.map(slotWords).join(", ")) + ".",
-    "This season's matches he played in, newest first (one he was left out of or an unused sub in isn't listed):",
+    "Matches he was left out of or an unused sub in aren't listed. This season's matches he played in, newest first:",
     ...(brief.matches.length === 0
       ? ["none"]
       : brief.matches.map((match) => {

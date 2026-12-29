@@ -27,20 +27,20 @@ export async function scoutingLeague(
 export const holdSeasonTotals = (ctx: MutationCtx, playerCode: number, stats: Record<string, number>, season = RECORDED_SEASON) =>
   ctx.db.insert("playerSeasonStats", { competition: PREMIER_LEAGUE, season, playerCode, stats });
 
-/** The kickoff of the first gameweek `playedTo` holds. */
-export const FIRST_KICKOFF = Date.parse("2026-08-15T14:00:00Z");
+/** The kickoff of the first gameweek `playGameweeks` holds. */
+export const PLAYED_FROM = Date.parse("2026-08-15T14:00:00Z");
 
 /** Gameweeks 1 to `last` played and read at full time, each with one match, its code the
  *  gameweek's, between the gameweek's `sides`, home and away; each man started and played 90
  *  minutes in the gameweeks `minutesIn` gives him. */
-export const playedTo = (t: TestConvex, sides: Record<number, [number, number]>, last: number, minutesIn: Record<number, number[]>) =>
+export const playGameweeks = (t: TestConvex, sides: Record<number, [number, number]>, last: number, minutesIn: Record<number, number[]>) =>
   t.run(async (ctx: MutationCtx) => {
     for (let gameweek = 1; gameweek <= last; gameweek++) {
       const [homeClubCode, awayClubCode] = sides[gameweek];
-      await ctx.db.insert("fixtures", { code: gameweek, gameweek, homeClubCode, awayClubCode, kickoff: FIRST_KICKOFF + (gameweek - 1) * WEEK_MS });
-      await insertLockedStatus(ctx, gameweek, FIRST_KICKOFF);
+      await ctx.db.insert("fixtures", { code: gameweek, gameweek, homeClubCode, awayClubCode, kickoff: PLAYED_FROM + (gameweek - 1) * WEEK_MS });
+      await insertLockedStatus(ctx, gameweek, PLAYED_FROM);
     }
-    await insertGameweekStarts(ctx, FIRST_KICKOFF + (last - 1) * WEEK_MS);
+    await insertGameweekStarts(ctx, PLAYED_FROM + (last - 1) * WEEK_MS);
     for (const [code, gameweeks] of Object.entries(minutesIn)) {
       for (const gameweek of gameweeks) await ctx.db.insert("playerMatchStats", completeRecord(Number(code), gameweek, { [MINUTES_STAT]: 90, [STARTS_STAT]: 1 }));
     }

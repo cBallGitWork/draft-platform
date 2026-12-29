@@ -12,7 +12,8 @@ import { HULL_SCORER } from "../../support/convex/gameweekScores.harness";
 import { pointsOnCard, scorerFreeLeague, scorerWithNoPosition } from "../../support/convex/matchPage.harness";
 import { CENTRE_BACK, played } from "../../support/convex/positionStarts.harness";
 import { ARSENAL, CHELSEA, SAKA, completeRecord } from "../../support/convex/footballRows.harness";
-import { FIRST_KICKOFF, playedTo, scoutingLeague } from "../../support/convex/scouting.harness";
+import { PLAYED_FROM, playGameweeks, scoutingLeague } from "../../support/convex/scouting.harness";
+import { missedWords } from "../../../convex/scouting/scoutWords";
 
 // The manager's formation a scout's report is written from (spec/19, The report; #1738): the
 // lineup every other screen reads, through lineups.ts, so a slot whose starter has left the squad
@@ -96,13 +97,13 @@ test("S19.9: a scout's brief on a man unused since gameweek 2 says he had no min
   vi.useRealTimers();
   const sides = Object.fromEntries([1, 2, 3, 4, 5].map((gameweek) => [gameweek, [ARSENAL.code, CHELSEA.code]])) as Record<number, [number, number]>;
   const league = await scoutingLeague([SAKA]);
-  await playedTo(league.t, sides, 5, { [SAKA.code]: [1, 2] });
+  await playGameweeks(league.t, sides, 5, { [SAKA.code]: [1, 2] });
   const scout = await league.t.run(async (ctx) => {
     for (const gameweek of [3, 4, 5]) await ctx.db.insert("playerMatchStats", completeRecord(SAKA.code, gameweek, {}, { started: false, played: false }));
     return ctx.db.insert("scouts", { leagueId: league.leagueId, teamId: league.teams[0], playerCode: SAKA.code, sentAt: Date.now(), dueAt: Date.now(), state: "out" });
   });
-  const brief = await league.t.query(internal.scouting.scoutReports.brief, { scoutId: scout, now: FIRST_KICKOFF + 5 * WEEK_MS });
+  const brief = await league.t.query(internal.scouting.scoutReports.brief, { scoutId: scout, now: PLAYED_FROM + 5 * WEEK_MS });
   if (brief?.kind !== "brief") throw new Error(`No brief: ${JSON.stringify(brief)}`);
   expect(brief.prompt).toContain("- GW2 v Chelsea (home): started, 90 minutes");
-  expect(brief.prompt).toContain("No minutes in his club's last 3 finished matches.");
+  expect(brief.prompt).toContain(missedWords(3));
 });
