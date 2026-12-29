@@ -4,6 +4,7 @@ import { GOALS } from "../../convex/stats/matchRecords";
 import { Panel } from "../ui/Panel";
 import { GuideTerm } from "../ui/GuideTerm";
 import { TERM_ENTRIES } from "../guide/paths";
+import { NotFinal } from "../ui/match/NotFinal";
 import { CategoryLines, RoleWords, TotalLine } from "../ui/match/Breakdown";
 import { opponentWords, pointsOf, scoreOf } from "./gameLog";
 import type { PlayedMatch, PlayerCardSeam } from "./seam";
@@ -46,9 +47,9 @@ export function MatchBreakdown({ match, shown, clubCode, children, ...whose }: W
         ) : (
           <span className="font-bold text-figure">
             {match.provisional && (
-              <GuideTerm entry={TERM_ENTRIES.notFinal} fallback={provisionalWords} className="mr-1 font-normal text-derived">
+              <NotFinal fallback={provisionalWords} className="mr-1 font-normal text-derived">
                 {liveWords}
-              </GuideTerm>
+              </NotFinal>
             )}
             {figureWords(total)}
           </span>

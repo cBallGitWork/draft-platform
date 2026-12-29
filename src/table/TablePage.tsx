@@ -7,8 +7,7 @@ import { FormChips } from "../ui/FormChips";
 import { standingOf } from "../myTeam/header/teamStanding";
 import { tenthsFigure } from "../shared/figures";
 import { AutoTeamChip } from "../ui/AutoTeamChip";
-import { GuideTerm } from "../ui/GuideTerm";
-import { TERM_ENTRIES } from "../guide/paths";
+import { NotFinal } from "../ui/match/NotFinal";
 import { ManagerName } from "../ui/ManagerName";
 import { cellClassOf, ColumnHeads } from "../ui/ColumnHeads";
 import { Loading, PAGE_STACK, PageSection, Panel, PANEL_COLUMNS, PanelNote } from "../ui/Panel";
@@ -23,7 +22,6 @@ import {
   figureWords,
   loadingWords,
   noResultsWords,
-  provisionalWords,
   TABLE_PAGE_TITLE,
   TABLE_TABS,
   TABLE_TITLE,
@@ -101,9 +99,7 @@ function TableState({ results }: { results: LeagueTable["results"] }) {
   const latest = latestOf(results);
   if (latest === undefined) return null;
   return latest.live ? (
-    <GuideTerm entry={TERM_ENTRIES.notFinal} className="text-event">
-      {provisionalWords}
-    </GuideTerm>
+    <NotFinal className="text-event" />
   ) : (
     <span className="text-soft">{afterWords(latest.gameweek)}</span>
   );
