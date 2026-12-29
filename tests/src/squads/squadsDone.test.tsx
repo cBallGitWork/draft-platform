@@ -18,7 +18,7 @@ const DATA: SquadsData = {
     { code: 3003, name: "George", fullName: "Tyrique George", teamName: null, released: true },
   ],
 };
-const REFUSED = "Squads can't be changed while the draft is live.";
+const DRAFT_LIVE = "Squads can't be changed while the draft is live.";
 const openSquads = () => openApp(COMMISSIONER_SQUADS_PATH, commissioner, { squads: DATA });
 const pickTeam = async (name: string) => userEvent.click(within(await screen.findByRole("table", { name: TEAMS_TITLE })).getByRole("button", { name }));
 const inPanel = (name: string) => within(screen.getByRole("region", { name }));
@@ -67,7 +67,7 @@ describe("S15.20: after a change, one line says what was done", () => {
     await add("Alexander Isak", freeAgentWords, "Team 2");
     expect(said(doneWords.added("Isak", "Team 2"))).toBeTruthy();
 
-    app.squads.assign.mockResolvedValueOnce(REFUSED);
+    app.squads.assign.mockResolvedValueOnce(DRAFT_LIVE);
     await add("Alexander Isak", freeAgentWords, "Team 2");
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(said(doneWords.added("Isak", "Team 2"))).toBeUndefined();
@@ -75,9 +75,9 @@ describe("S15.20: after a change, one line says what was done", () => {
 
   it("a refused release says nothing was done", async () => {
     const app = openSquads();
-    app.squads.release.mockResolvedValueOnce(REFUSED);
+    app.squads.release.mockResolvedValueOnce(DRAFT_LIVE);
     await release();
-    expect((await inPanel("Saka").findByRole("alert")).textContent).toBe(REFUSED);
+    expect((await inPanel("Saka").findByRole("alert")).textContent).toBe(DRAFT_LIVE);
     expect(said(doneWords.released("Saka", "Team 1"))).toBeUndefined();
   });
 });

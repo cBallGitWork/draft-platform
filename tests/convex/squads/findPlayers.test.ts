@@ -97,7 +97,7 @@ describe("S15.21: a man the commissioner releases", () => {
     expect(await found()).toMatchObject({ teamName: null, released: true });
   });
 
-  test("S15.19 released before the draft comes back as a free agent", async () => {
+  test("S15.19 released before the draft comes back free, not up for bids", async () => {
     await noDraft(w.t, w.leagueId);
     await release();
     expect(await found()).toMatchObject({ teamName: null, released: false });
