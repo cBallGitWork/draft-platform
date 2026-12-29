@@ -3,7 +3,7 @@ import type { Doc } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import { MARKS } from "../availability/availabilities";
 import { availability, sidelineKind } from "../schema";
-import { playerByCode } from "../football/clubs/players";
+import { hasLeft, playerByCode } from "../football/clubs/players";
 import { clubsPlayingIn } from "../football/matches/fixtures";
 import { gameweekStillToPlay } from "../gameweeks/seasonGameweeks";
 import { bookingLine, oneBookingAwayOf, type BookingLine } from "./bookingLine";
@@ -38,10 +38,13 @@ interface PlayerAvailability {
 }
 
 /** His availability now, or null for a player the football sync doesn't hold: data gone wrong, which
- *  each caller says how it takes. */
+ *  each caller says how it takes. One who has left the Premier League is out, as he scores nothing
+ *  (spec/12 `S12.4`), whatever his last flag says (#4402). */
 export async function availabilityOf(ctx: QueryCtx, code: number): Promise<PlayerAvailability | null> {
   const player = await playerByCode(ctx, code);
-  return player === null ? null : availabilityFrom(player, await settingOf(ctx, code));
+  if (player === null) return null;
+  const counting = availabilityFrom(player, await settingOf(ctx, code));
+  return hasLeft(player) ? { ...counting, availability: "out" } : counting;
 }
 
 /** His availability from his row and the admin's setting for him, null for none. */

@@ -9,10 +9,10 @@ import { PositionChipRow } from "../../ui/PositionChip";
 import { hasChips, seasonPointsHead, unheldPlayerWords } from "../../shared/words";
 import type { TeamSquad } from "../seam";
 import { StatusChip } from "../../ui/StatusChip";
-import { NextMatches, NotPlayingTag } from "../SquadCells";
+import { GoneWords, NextMatches, NotPlayingTag } from "../SquadCells";
 import { startsGroup } from "./squadOrder";
 import { PositionMarks, type PositionMark } from "../tactics/positionMarks";
-import { benchWords, figureWords, lastGameweekLong, noPointsWords, noStatsWords, openPanelLabel, squadColumns, squadTableLabel, goneWords } from "./words";
+import { benchWords, figureWords, lastGameweekLong, noPointsWords, noStatsWords, openPanelLabel, squadColumns, squadTableLabel } from "./words";
 
 export type Row = TeamSquad["players"][number];
 type Column = keyof typeof squadColumns;
@@ -162,7 +162,7 @@ export function PlayerCell({ className, player, starts, marks, isSelected, onSel
       <StatusChip flag={player} className="size-3 align-middle" />
       <NotPlayingTag player={player} />
       <PositionMarks marks={marks} />
-      {player.gone && <span className="block font-normal text-event">{goneWords}</span>}
+      <GoneWords player={player} className="block" />
     </th>
   );
 }
