@@ -120,9 +120,11 @@ export const upsertMatch = internalMutation({
     // A total first moving his points now, at full time or in a correction, gets its line (#4141):
     // only a man an earlier read held, whose move is from what it showed. How it went is logged
     // where it failed, as the records are still written.
-    const moved = records.filter(({ playerCode }) => held.has(playerCode));
+    // Worked out from his records as written: the admin's figures laid over the read, as over the held (S07.17, #4309).
+    const laid = await withHandSet(ctx, records, true);
+    const moved = laid.filter(({ playerCode }) => held.has(playerCode));
     if (!loading && inPremierLeague({ competition })) await storeThresholdSteps(ctx, fixtureCode, FULL_TIME, moved, held);
-    const writes = await writeRecords(ctx, { competition, records, held, state, counted, gone, loading });
+    const writes = await writeRecords(ctx, { competition, records: laid, laid: true, held, state, counted, gone, loading });
     if (loading) return { state, ...writes, lateCorrections: 0 };
     // A correction or full time between live ticks moves the live scores (table/liveScores.ts).
     if (inPremierLeague({ competition }) && (writes.changed.length > 0 || status?.state !== state)) await rescoreEveryLive(ctx);
