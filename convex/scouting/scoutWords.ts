@@ -64,9 +64,9 @@ export interface ScoutBrief extends PlayerFlag {
     minutes: number | null;
     points: readonly { position: string | null; total: number | null }[];
   }[];
-  /** How many of his club's finished matches in a row he has had no minutes in, null while his
-   *  club has finished none (notPlaying.ts's `clubMatchesMissed`). */
-  missedInARow: number | null;
+  /** How many of his club's finished matches in a row he has had no minutes in, NO_MINUTES with
+   *  none this season, null while his club has finished none (notPlaying.ts's `clubMatchesMissed`). */
+  missedInARow: number | typeof NO_MINUTES | null;
   /** His club's next matches, soonest first. */
   fixtures: readonly { opponent: string; home: boolean; gameweek: number | null }[];
 }
@@ -94,6 +94,11 @@ const startWords = (started: boolean | null) => (started === null ? "" : started
 /** The brief's line on how many of his club's finished matches in a row he has had no minutes in. */
 export const missedWords = (missed: number) =>
   missed === 0 ? "He played in his club's last finished match." : missed === 1 ? "He didn't play in his club's last finished match." : `He hasn't played in his club's last ${missed} finished matches.`;
+/** What a brief's `missedInARow` holds for a man with no Premier League minutes this season: his
+ *  club's matches aren't counted, as he may have joined after them (#4584). */
+export const NO_MINUTES = "no minutes";
+/** The brief's line on him, in place of `missedWords`. */
+export const NO_MINUTES_WORDS = "He hasn't played a Premier League minute this season.";
 
 /** The facts a report is written from, as plain lines for Claude, in a league that plays `mode`:
  *  its role stars only where the league shows stars, and its slots' roles only where it scores them
@@ -113,7 +118,7 @@ export function reportPrompt(brief: ScoutBrief, mode: Pick<GameMode, "classic" |
           const points = match.points.map((each) => `${each.total ?? "not yet scored"}${each.position === null ? "" : ` at ${shownPosition(each.position)}`}`).join(", ");
           return `- ${gameweekWords(match.gameweek)} v ${match.opponent} (${venue(match.home)}): ${startWords(match.started)}${match.minutes ?? "unknown"} minutes, ${points || "no points"}`;
         })),
-    ...(brief.missedInARow === null ? [] : [missedWords(brief.missedInARow)]),
+    ...(brief.missedInARow === null ? [] : [brief.missedInARow === NO_MINUTES ? NO_MINUTES_WORDS : missedWords(brief.missedInARow)]),
     "Fixtures ahead:",
     ...(brief.fixtures.length === 0
       ? ["none known"]
