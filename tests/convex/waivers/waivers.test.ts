@@ -191,14 +191,14 @@ describe("the player card's action (#1200)", () => {
   const annsSquad = () => [...SQUAD].map((playerCode) => ({ playerCode, playerName: nameOf(playerCode) })).sort((one, other) => one.playerName.localeCompare(other.playerName));
 
   test("is a drop for the manager's own player, and nothing for another team's", async () => {
-    expect(await actionOn(ANN, DROPPED)).toEqual({ kind: "drop" });
+    expect(await actionOn(ANN, DROPPED)).toEqual({ kind: "drop", shut: false });
     expect(await actionOn(BOB, DROPPED)).toEqual({ kind: "none" });
   });
 
   test("is a pickup for a free agent, with the manager's squad by name to name who goes", async () => {
     await holdPlayers(t, [FREE_AGENT]);
-    expect(await actionOn(ANN, FREE_AGENT)).toEqual({ kind: "pickUp", squad: annsSquad(), full: false });
-    expect(await actionOn(BOB, FREE_AGENT)).toEqual({ kind: "pickUp", squad: [], full: false });
+    expect(await actionOn(ANN, FREE_AGENT)).toEqual({ kind: "pickUp", squad: annsSquad(), full: false, shut: false });
+    expect(await actionOn(BOB, FREE_AGENT)).toEqual({ kind: "pickUp", squad: [], full: false, shut: false });
   });
 
   test("is nothing for an unowned player who has left the Premier League: he is no free agent (#1469)", async () => {
@@ -219,7 +219,7 @@ describe("the player card's action (#1200)", () => {
     await w.drop(ANN, DROPPED);
     const action = await actionOn(BOB, DROPPED);
     const { claimableFrom } = (await w.stateOf(DROPPED)) as { claimableFrom: number };
-    expect(action).toEqual({ kind: "claim", firstRun: expect.objectContaining({ at: expect.any(Number) }), squad: [], full: false, closed: false, order: "reverseStandings", wonBid: false, bids: [] });
+    expect(action).toEqual({ kind: "claim", firstRun: expect.objectContaining({ at: expect.any(Number) }), squad: [], full: false, shut: false, closed: false, order: "reverseStandings", wonBid: false, bids: [] });
     const firstRunAt = (action as { firstRun: { at: number } }).firstRun.at;
     expect(firstRunAt).toBeGreaterThanOrEqual(claimableFrom);
     expect(firstRunAt).toBeLessThan(claimableFrom + 7 * DAY_MS);

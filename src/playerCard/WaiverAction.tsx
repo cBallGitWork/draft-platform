@@ -8,13 +8,16 @@ import {
   bidInWords,
   bidOrderWords,
   bidsClosedWords,
+  bidsLockedWords,
   chooseDropWords,
   claimWords,
   confirmDropWords,
+  dropLockedWords,
   dropNobodyWords,
   dropWords,
   keepWords,
   pickUpWords,
+  signLockedWords,
   undraftedHeldWords,
   whoGoesLabel,
   withdrawOneWords,
@@ -28,11 +31,13 @@ const WHO_GOES_ID = "waiver-who-goes";
  *  that can first take him; Pick up for a free agent; the last two naming who goes, or nobody while the squad has room: once it is full
  *  neither can be pressed until he names someone (S08.19).
  *  One nobody drafted, still to go on waivers, says bids aren't open yet (S08.38), and one whose bids
- *  have closed but not settled says so (S08.39), unless he has one in, still his to withdraw. A bid
+ *  have closed but not settled says so (S08.39), unless he has one in, still his to withdraw. From the
+ *  deadline until the gameweek's last match is over, Drop, Bid and Sign give way to a line saying
+ *  they are shut, a bid in still his to withdraw (spec/08, `S08.14`). A bid
  *  he has in says so whenever the card is opened, with Withdraw (S08.32); more than one, each
  *  dropping someone else, has a Withdraw each.
- *  Nothing for another team's player, for someone who runs no team, nor while it loads. Whether the
- *  change is open now is the server's to say, so a refusal says why. Scouting's selected player's
+ *  Nothing for another team's player, for someone who runs no team, nor while it loads. The server
+ *  still judges each change, so a refusal says why. Scouting's selected player's
  *  panel offers it too, and Scouting's compare its claim or pickup alone, with who goes `fixed`.
  *  Both have other buttons `beside` it: they share its row, whatever it offers, its lines and who
  *  goes on lines above. */
@@ -68,7 +73,8 @@ export function WaiverAction({
   const [confirming, setConfirming] = useState(false);
   const [choice, setChoice] = useState<{ kind: CardAction["kind"]; code: number | null }>({ kind: "none", code: null });
   // Once he has gone (or left by a trade), Drop asks again the next time he is in the squad (#1437).
-  if (confirming && action?.kind !== "drop") setConfirming(false);
+  // So does it once the lock has shut Drop meanwhile.
+  if (confirming && (action?.kind !== "drop" || action.shut === true)) setConfirming(false);
   const alone = confirming && before !== undefined;
   const buttonRow = (own: ReactNode) => (
     <div className="flex flex-wrap items-center gap-2">
@@ -114,7 +120,9 @@ export function WaiverAction({
       <div className={`flex flex-col gap-1 ${className}`}>
         <Problem problem={change.problem} />
         {buttonRow(
-          !confirming ? (
+          action.shut === true ? (
+            <span className="text-soft">{dropLockedWords}</span>
+          ) : !confirming ? (
             <button type="button" onClick={() => setConfirming(true)} className="secondary-action">
               {dropWords}
             </button>
@@ -134,9 +142,12 @@ export function WaiverAction({
     );
   }
 
-  const closed = action.kind === "claim" && action.closed;
+  const shut = action.shut === true;
+  const closed = shut || (action.kind === "claim" && action.closed);
   const bids = action.kind === "claim" ? action.bids : [];
-  const terms = closed
+  const terms = shut
+    ? <span className="text-soft">{action.kind === "claim" ? bidsLockedWords : signLockedWords}</span>
+    : closed
     ? bids.length === 0 && <span className="text-soft">{bidsClosedWords(card.name)}</span>
     : fixed === undefined && (
         <>

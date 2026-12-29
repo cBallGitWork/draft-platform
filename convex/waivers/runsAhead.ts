@@ -252,15 +252,19 @@ export function claimsDueAt(held: readonly Pick<HeldPendingClaim, "claimableFrom
   return held.filter(({ claimableFrom }) => claimableFrom === null || claimableFrom <= now).length;
 }
 
-/** The player card's action as the screens show it: a claim with the run that can first take him,
+/** The player card's action as the screens show it: a drop, claim or pickup shut while a gameweek
+ *  is under way at `now`, the waiver lock (#4511); a claim with the run that can first take him,
  *  and whether a bid the caller's team won still holds it at the back at `now`, judged from
  *  `clockOf`'s times: under rotating for good, under reverse table order until a gameweek ends, as
  *  waiverOrder.ts's `winnersNow` counts winners (#2648). The bid order is that run's (`orderAt`). */
 export function cardActionAt(held: HeldCardAction, clock: HeldWaiverClock, now: number): CardAction {
-  if (held.kind !== "claim") return held;
+  if (held.kind === "none" || held.kind === "held") return held;
+  const deadlines = deadlineMapOf(clock.gameweeks);
+  const shut = underWayAt(deadlines, clock.underWay, now) !== null;
+  if (held.kind !== "claim") return { ...held, shut };
   const { claimableFrom, won, ...claim } = held;
   const firstRun = firstRunsAt(clock, now)(claimableFrom);
   const order = orderAt(clock, firstRun?.at ?? now);
-  const wonBid = won !== null && (order === "rotating" || won.gameweek === endedAt(deadlineMapOf(clock.gameweeks), clock.underWay, now));
-  return { ...claim, firstRun, closed: bidsClosedAt(firstRun, now), order, wonBid };
+  const wonBid = won !== null && (order === "rotating" || won.gameweek === endedAt(deadlines, clock.underWay, now));
+  return { ...claim, shut, firstRun, closed: bidsClosedAt(firstRun, now), order, wonBid };
 }

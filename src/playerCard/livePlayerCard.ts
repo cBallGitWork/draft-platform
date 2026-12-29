@@ -17,14 +17,15 @@ export const livePlayerCard: PlayerCardSeam = {
   ...liveScouts,
   usePlayerCard: (leagueId, playerCode, now) => useQuery(api.playerCard.playerCard.card, { leagueId, playerCode, now }),
   useRuledGoals: (leagueId, playerCode, fixtureCode) => useQuery(api.stats.dubiousGoals.ruledGoalsOf, { leagueId, playerCode, fixtureCode }),
-  // The action doesn't take the minute: the run that can first take him is worked out here at it
-  // (useFirstRuns.ts, #2008), so it is read again only when it changes.
+  // The action doesn't take the minute: the run that can first take him, and whether a gameweek
+  // under way shuts it, are worked out here at it (useFirstRuns.ts, #2008, #4511), so it is read
+  // again only when it changes.
   useCardAction: function useCardAction(leagueId, playerCode) {
     const held = useQuery(api.waivers.waivers.cardActionOn, { leagueId, playerCode });
     const at = useWaiverClock(leagueId);
-    // Anything but a claim is shown at once; a claim waits for the runs' times.
+    // Nothing to do is shown at once; a drop, claim or pickup waits for the clock.
     return useMemo(() => {
-      if (held === undefined || held.kind !== "claim") return held;
+      if (held === undefined || held.kind === "none" || held.kind === "held") return held;
       return at === undefined ? undefined : cardActionAt(held, at.clock, at.minute);
     }, [held, at]);
   },

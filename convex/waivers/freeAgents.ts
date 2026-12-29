@@ -18,6 +18,7 @@ import { dropAndTell } from "./waiverPlayers";
 import { limitsJoiningBreaks } from "./joiningLimits";
 import { claimRefusals } from "./waiverClaims";
 import { undraftedHeldWords } from "./undraftedWords";
+import { signLockedWords } from "./waiverLockWords";
 import { placeToDrop } from "./waivers";
 
 // A manager's free agent pickup (#1199, spec/08 Waivers and free agency): first come first served,
@@ -44,7 +45,7 @@ function limitWords(name: string, broken: JoinLimit): string {
 
 export const pickUpRefusals = {
   notDrafted: claimRefusals.notDrafted,
-  locked: "Free agents can't be picked up from the deadline until the gameweek's last match is over.",
+  locked: signLockedWords,
   notOpen: "Free agents can be picked up from the first waiver run after a gameweek until the next deadline.",
   notFreeAgent: (name: string) => `${name} isn't a free agent.`,
   playerGone: claimRefusals.playerGone,
