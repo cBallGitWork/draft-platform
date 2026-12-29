@@ -23,6 +23,7 @@ import {
   thisSeasonWords,
 } from "../../../src/trades/words";
 import { manager, openApp } from "../../support/src/shell.harness";
+import { MY_TEAM_NAME, THEIR_TEAM_NAME } from "../../support/src/teams.harness";
 import {
   closedOffer,
   finishedTrade,
@@ -61,16 +62,22 @@ describe("closed offers", () => {
     const cells = within(rejected).getAllByRole("cell").map((cell) => cell.textContent);
     expect(cells[0]).toContain("Palmer");
     expect(cells[1]).toContain("Saka");
-    expect(cells[2]).toBe(closedWhyWords("rejected", true));
+    expect(cells[2]).toBe(`${MY_TEAM_NAME} rejected it`);
     expect(cells[3]).toBe(dateWords(closedOffer().closedAt));
-    expect(withdrawn.textContent).toContain(closedWhyWords("withdrawn", true));
+    expect(withdrawn.textContent).toContain(`${MY_TEAM_NAME} withdrew it`);
     expect(within(withdrawn).getAllByRole("cell")[0].textContent).toContain("Saka");
-    expect(blocked.textContent).toContain(closedWhyWords("blocked", false));
+    expect(blocked.textContent).toContain(closedWhyWords(closedOffer({ why: "blocked" })));
   });
 
-  it("names the other team as the one that acted when it did", () => {
-    expect(closedWhyWords("rejected", false)).toBe("They rejected it");
-    expect(closedWhyWords("withdrawn", true)).toBe("You withdrew it");
+  it("names the team that acted, the reader's own as the other's, so it stays true after a team changes hands (#4466)", async () => {
+    openWith(
+      closedOffer({ why: "rejected" }),
+      closedOffer({ closedId: "closed-2" as Id<"closedTradeOffers">, why: "withdrawn" }),
+    );
+    const table = await screen.findByRole("table", { name: closedTableLabel });
+    const [rejected, withdrawn] = within(table).getAllByRole("row").slice(1);
+    expect(within(rejected).getAllByRole("cell")[2].textContent).toBe(`${MY_TEAM_NAME} rejected it`);
+    expect(within(withdrawn).getAllByRole("cell")[2].textContent).toBe(`${THEIR_TEAM_NAME} withdrew it`);
   });
 
   it("shows the newest first few, and Older shows the rest", async () => {
