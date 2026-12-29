@@ -16,7 +16,7 @@ import { FIRST_SUB, KEEPER_CELL, presetCells, presetNamed } from "../../support/
 import { availabilityIs, FOUR_FOUR_TWO, holdPlayers, holdSquad, NEXT, passNextDeadline, sent, SQUAD, squadMoves } from "../../support/convex/lineupSquad.harness";
 import { elapse, expectRefused } from "../../support/convex/test.harness";
 
-// Saving a lineup with a slot nobody can fill (spec/05 `S05.49`; #4114): it stays empty, scores
+// Saving a lineup with a slot nobody can fill (spec/05 `S05.49`, `S05.94`; #4114): it stays empty, scores
 // nothing and never makes the lineup illegal, so every other change still saves. One a spare man
 // on the bench could fill is refused, as ever.
 
@@ -83,7 +83,7 @@ describe("with the only keeper released", () => {
     expect((await annsLineup(NEXT)).starters).toEqual(swapped.starters);
   });
 
-  test("S05.49 is refused with a spare keeper among the subs, who could fill the slot", async () => {
+  test("S05.49 S05.94 is refused with a spare keeper among the subs, who could fill the slot", async () => {
     await keeperReleased();
     await spareKeeperSigned();
 
@@ -96,7 +96,7 @@ describe("with the only keeper released", () => {
     await expectRefused(annSaves(benched), refusedWords(STARTER_COUNT - 2));
   });
 
-  test("S05.49 a saved gap doesn't switch the auto team on at the deadline", async () => {
+  test("S05.94 a saved gap doesn't switch the auto team on at the deadline", async () => {
     await keeperReleased();
     await annSaves(NO_KEEPER);
     await availabilityIs(t, MIDFIELDER, "out");
@@ -116,7 +116,7 @@ describe("with the only keeper released", () => {
     expect(vacated.map(({ area, lane }) => ({ area, lane }))).toEqual([KEEPER_CELL]);
   });
 
-  test("S05.49 a keeper signed after the slot was saved empty goes in at the deadline", async () => {
+  test("S05.94 a keeper signed after the slot was saved empty goes in at the deadline", async () => {
     await keeperReleased();
     await annSaves({ ...NO_KEEPER, bench: NO_KEEPER.bench.toReversed() });
     await spareKeeperSigned();

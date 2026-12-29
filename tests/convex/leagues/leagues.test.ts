@@ -133,7 +133,7 @@ describe("the maximum", () => {
   test("it never goes below the teams already there, vacated ones included", async () => {
     const [, , teamId] = await addManagers(t, leagueId, MANAGERS.slice(0, 3));
     const commissioner = await actingAs(t, COMMISSIONER);
-    await commissioner.mutation(api.leagues.teams.removeManager, { leagueId, teamId });
+    await commissioner.mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId });
 
     await expectRefused(commissioner.mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 2 }), refusals.belowTeams(3));
     await commissioner.mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 3 });
@@ -210,7 +210,7 @@ describe("the co-commissioner", () => {
     const [teamId] = await addManagers(t, leagueId, [MANAGERS[0]]);
 
     await co.mutation(api.leagues.leagues.setMaxTeams, { leagueId, maxTeams: 6 });
-    await co.mutation(api.leagues.teams.removeManager, { leagueId, teamId });
+    await co.mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId });
 
     expect((await leagueRow(t, leagueId))?.maxTeams).toBe(6);
     expect((await eventsIn(t, leagueId)).slice(-2).map((event) => [event.by, event.kind])).toEqual([

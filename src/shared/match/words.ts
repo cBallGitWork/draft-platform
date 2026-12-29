@@ -89,6 +89,13 @@ export const overrideFailedWords = "The override couldn't be saved. Try again.";
 /** Taking an override off (#903, spec/14 S14.5): "remove override button". */
 export const removeOverrideWords = "Remove override";
 export const removeOverrideFailedWords = "The override couldn't be removed. Try again.";
+/** The team override, on the matchup and a total points league's Table (spec/14 S14.3 to S14.6,
+ *  S14.46; #903): "set the total". */
+export const OVERRIDE_TOTAL_TITLE = "Override total";
+export const overrideTotalLabel = (teamName: string) => `${OVERRIDE_TOTAL_TITLE}: ${teamName}`;
+export const removeTotalOverrideLabel = (teamName: string) => `${removeOverrideWords}: ${teamName}`;
+export const overrideTotalLabels = { points: "Total", reason: overrideLabels.reason } as const;
+export const totalOverrideRemovedWords = "Override removed. The scored total is back and the league got a letter.";
 /** A player's points for a match whose record hasn't fully arrived, on hover. */
 export const notArrivedWords = "His stats for this match aren't all in yet.";
 

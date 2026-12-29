@@ -4,7 +4,7 @@ import { contrast, inkOn, type Ink } from "../football/clubs/clubColours";
 
 // A team's colours (spec/12, Team colours): one, two or three from a set palette of 16, the first
 // its header's and the second and third its stripe's (S12.26, S12.32). A new team starts on two
-// at random (S12.33); its manager or the admin changes them (../leagues/teams.ts, setColours).
+// at random (S12.33); its manager or the admin changes them (../leagues/teamSettings.ts, setColours).
 
 /** The palette, by name (Craig, 19 Nov 2026, on #2684: "16, adding claret, pink, teal, grey"). */
 export const TEAM_COLOURS = [

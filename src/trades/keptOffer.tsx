@@ -5,8 +5,9 @@ import type { TradePick } from "./seam";
 
 // A half-made offer on Trades' New offer tab is kept while the manager looks at another page
 // (#4178): its team, ticks and note, until it is sent. Held beside the router (ShellApp.tsx), so it
-// lasts as long as the tab is open, and is gone on a reload. One with nothing ticked and no note
-// is not kept, so after Clear a card's or a counter's link starts filled in as it asks (#4302).
+// lasts as long as the tab is open, and is gone on a reload. Where a card's or a counter's link
+// starts it filled in, one with nothing ticked and no note is not kept, so after Clear it starts
+// filled in again (#4302); on the plain tab the chosen team is kept all the same (#4405).
 
 /** The New offer tab as the manager left it. */
 export type KeptOffer = {
@@ -35,9 +36,9 @@ const blank = (offer: KeptOffer) =>
   offer.note.trim() === "";
 
 /** The offer kept under `key` (one per league and way in: new, a counter, a card's ask), how to
- *  keep it as it stands (a blank one drops what was kept), and how to drop it once sent, after
- *  which nothing more is kept. Without the provider nothing is kept. */
-export function useKeptOffer(key: string) {
+ *  keep it as it stands (a blank one drops what was kept when the way in `startsFilled`), and how
+ *  to drop it once sent, after which nothing more is kept. Without the provider nothing is kept. */
+export function useKeptOffer(key: string, startsFilled: boolean) {
   const kept = useContext(KeptOffers);
   const sent = useRef(false);
   const [first] = useState(() => kept?.get(key));
@@ -45,7 +46,7 @@ export function useKeptOffer(key: string) {
     kept: first,
     keep: (offer: KeptOffer) => {
       if (sent.current) return;
-      if (blank(offer)) kept?.delete(key);
+      if (startsFilled && blank(offer)) kept?.delete(key);
       else kept?.set(key, offer);
     },
     drop: () => {

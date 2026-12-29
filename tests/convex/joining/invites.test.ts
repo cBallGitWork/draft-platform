@@ -74,7 +74,7 @@ describe("an invite", () => {
 
   test("to a vacated team names it, and hands them that team", async () => {
     const [annsTeam] = await addManagers(t, leagueId, [ANN, BOB]);
-    await (await asCommissioner(t)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam });
+    await (await asCommissioner(t)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam });
 
     await invite(t, leagueId, CAT, annsTeam);
     expect(lastEmailTo(sent, CAT).text).toContain(`has invited you to run ${TEAM_1} in ${LEAGUE_NAME}`);
@@ -100,7 +100,7 @@ describe("an invite", () => {
     const inviteId = await invite(t, leagueId, ANN);
     await openLastLinkTo(t, sent, ANN);
     const [annsTeam] = await teamsIn(t, leagueId);
-    await (await asCommissioner(t)).mutation(api.leagues.teams.removeManager, { leagueId, teamId: annsTeam._id });
+    await (await asCommissioner(t)).mutation(api.leagues.teamLeaving.removeManager, { leagueId, teamId: annsTeam._id });
     await ask(t, ANN);
     await openLastLinkTo(t, sent, ANN);
 
@@ -277,7 +277,7 @@ describe("who can be invited", () => {
   test("an invite refuses whoever adding them as a manager would, in the same words", async () => {
     const otherLeague = await adminCreatesLeague(t, 2, "Other league");
     const [catsTeam] = await addManagers(t, otherLeague, [CAT]);
-    await (await actingAs(t, CAT)).mutation(api.leagues.teams.leave, { leagueId: otherLeague });
+    await (await actingAs(t, CAT)).mutation(api.leagues.teamLeaving.leave, { leagueId: otherLeague });
     const [annsTeam] = await addManagers(t, leagueId, [ANN]);
     const commissioner = await asCommissioner(t);
     const refusalOf = (sending: Promise<unknown>) => sending.then(() => null, (error: { data?: unknown }) => error.data);

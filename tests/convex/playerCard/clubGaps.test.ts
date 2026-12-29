@@ -71,3 +71,35 @@ test("a match moved to a later gameweek he played in keeps its postponed row in 
   ]);
   expect(noMatch).toEqual([3]);
 });
+
+test("S12.3: next season's matches under the same gameweek numbers leave a finished league's postponed and no-match rows as they were (#4393)", async () => {
+  // Round 5's match is played before the season ends, in gameweek 6.
+  await t.run(async (ctx) => {
+    const waiting = (await ctx.db.query("fixtures").withIndex("by_code", (q) => q.eq("code", WAITING.code)).unique())!;
+    await ctx.db.patch("fixtures", waiting._id, { gameweek: 6, kickoff: kickoffIn(6) });
+    await ctx.db.insert("passedDeadlines", { leagueId, gameweek: 1, deadline: FIRST_KICKOFF - DAY_MS, recordedAt: FIRST_KICKOFF - DAY_MS });
+  });
+  const before = await card();
+  expect(before.postponed.map(({ fixtureCode, gameweek }) => ({ fixtureCode, gameweek }))).toEqual([
+    { fixtureCode: WAITING.code, gameweek: 5 },
+    { fixtureCode: MOVED.code, gameweek: 2 },
+  ]);
+
+  // The feed moves on to next season: this season's matches marked dropped, next season's held under
+  // the same numbers, Arsenal sitting out gameweek 1, round 2's match waiting for a date and
+  // Arsenal playing in gameweek 3.
+  const nextIn = (gameweek: number) => kickoffIn(gameweek) + 52 * WEEK_MS;
+  await t.run(async (ctx) => {
+    for (const fixture of await ctx.db.query("fixtures").collect()) await ctx.db.patch("fixtures", fixture._id, { droppedAt: nextIn(1) - WEEK_MS });
+    for (const each of [
+      match(101, 1, 1, COVENTRY.code, CHELSEA.code, nextIn(1)),
+      match(102, 2, null, ARSENAL.code, COVENTRY.code, null),
+      match(103, 3, 3, ARSENAL.code, CHELSEA.code, nextIn(3)),
+    ])
+      await ctx.db.insert("fixtures", each);
+    for (let gameweek = 1; gameweek <= 3; gameweek += 1)
+      await ctx.db.insert("gameweekStarts", { season: SEASON + 1, gameweek, firstKickoff: nextIn(gameweek), recordedAt: nextIn(gameweek) + DAY_MS });
+  });
+  const after = await card();
+  expect({ postponed: after.postponed, noMatch: after.noMatch }).toEqual({ postponed: before.postponed, noMatch: before.noMatch });
+});

@@ -8,7 +8,7 @@ import {
 import { countedName } from "../../convex/scoring/categories";
 import { signedWords } from "../../convex/shared/numberWords";
 import { fewestTeamsWords, leagueAverageWords, listSeparator, noHeadToHeadsTotalPointsWords } from "../shared/words";
-import { clockWords, fullTime, halfTime, noMatchThisWeekWords, noMatchWords, overrideLabels, removeOverrideWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
+import { clockWords, fullTime, halfTime, noMatchThisWeekWords, noMatchWords, versusWords, VIDIPRINTER_TITLE } from "../shared/match/words";
 import { gameweekWords, weekdayTimeWords, weekdayWords, whenWords } from "../shared/when/words";
 
 export { figureWords, noFigureWords } from "../shared/words";
@@ -132,15 +132,9 @@ export {
   adjustmentWords, breakdownMatchParts, noMatchBreakdownWords, notArrivedWords, notCountedWords, nothingEarnedWords, overriddenWords, roleMadeOfWords, scoredUnderWords, whyWords,
 } from "../shared/match/words";
 export { roleLineLabel, TOTAL_WORDS as totalWords } from "../shared/words";
-/** The team override under each team's name, for whoever runs the league (spec/14 S14.3 to S14.6;
- *  #903): "set the total". The rest of its words are the player card's override's, in shared. */
-export const OVERRIDE_TOTAL_TITLE = "Override total";
-export const overrideTotalLabel = (teamName: string) => `${OVERRIDE_TOTAL_TITLE}: ${teamName}`;
-export const removeTotalOverrideLabel = (teamName: string) => `${removeOverrideWords}: ${teamName}`;
-export const overrideTotalLabels = { points: "Total", reason: overrideLabels.reason } as const;
-export const totalOverrideRemovedWords = "Override removed. The scored total is back and the league got a letter.";
-export { cancelWords as cancelOverrideWords } from "../shared/controls/words";
-export { overriddenDoneWords, overrideFailedWords, overrideHint, overrideWords, removeOverrideFailedWords, removeOverrideWords } from "../shared/match/words";
+/** The team override's failures, said where it is made (liveMatchup.ts); its other words are
+ *  src/shared/match/words.ts's, shared with the Table's (spec/14 S14.46). */
+export { overrideFailedWords, removeOverrideFailedWords } from "../shared/match/words";
 
 /** The matchup's commentary (spec/10): every line of every match either team's men play in; when
  *  the stream falls behind or stops; points carry on (spec/10, The commentary). */

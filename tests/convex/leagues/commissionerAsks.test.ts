@@ -110,7 +110,7 @@ describe("an ask to be commissioner goes to a league vote", () => {
   test("S01.7 an asker who leaves takes their vote with them, so another manager can ask at once", async () => {
     await addManager(t, leagueId, MANAGERS[3]);
     await askToRun(ASKER);
-    await (await actingAs(t, ASKER)).mutation(api.leagues.teams.leave, { leagueId });
+    await (await actingAs(t, ASKER)).mutation(api.leagues.teamLeaving.leave, { leagueId });
     expect(await pendingJobs(t, internal.leagues.commissionerAsks.finishVote)).toEqual([]);
     expect(await lettersTo(t, ASKER)).not.toContainEqual(askVotedDownLetter);
 
@@ -240,7 +240,7 @@ describe("an ask made before the vote, once waiting for the admin, becomes a vot
     await addManager(t, leagueId, MANAGERS[3]);
     await askedBeforeTheVote(MANAGERS[3]);
     await askedBeforeTheVote(ASKER);
-    await (await actingAs(t, MANAGERS[3])).mutation(api.leagues.teams.leave, { leagueId });
+    await (await actingAs(t, MANAGERS[3])).mutation(api.leagues.teamLeaving.leave, { leagueId });
 
     await toVotes();
     expect(await decisionOf(MANAGERS[3])).toBe("refused");

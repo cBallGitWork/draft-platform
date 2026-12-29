@@ -61,7 +61,7 @@ describe("the commissioner stepping down", () => {
     await addManagers(t, leagueId, [MANAGERS[1]]);
     vi.advanceTimersByTime(1000);
     // Team 1's manager leaves and someone new takes it: he joined last, though his team was made first.
-    await (await actingAs(t, MANAGERS[0])).mutation(api.leagues.teams.leave, { leagueId });
+    await (await actingAs(t, MANAGERS[0])).mutation(api.leagues.teamLeaving.leave, { leagueId });
     await addManager(t, leagueId, MANAGERS[2], firstTeam);
     await stepDown();
 
