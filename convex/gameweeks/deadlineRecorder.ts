@@ -8,7 +8,8 @@ import { leagueLabel, logFailure } from "../shared/errors";
 import { everyLeague } from "../shared/cappedRead";
 import { isLocked, nextDeadline, type ScheduledMatch } from "./deadline";
 import { recordGameweekStarts } from "./gameweekStarts";
-import { fixedDeadlinesOf, passedDeadlinesOf } from "./passedDeadlines";
+import { fixedDeadlinesOf, passedDeadlinesOf, seasonOfDeadlines } from "./passedDeadlines";
+import { seasonStartYear } from "../shared/time";
 import { seasonRules } from "../rules/rulesHistory";
 import { leagueDeadlinesIn, scheduledMatches } from "./leagueDeadlines";
 import { storeBegunFixtures } from "../table/playedFixtures";
@@ -117,7 +118,12 @@ async function recordLeague(
   now: number,
 ): Promise<{ recorded: number; soonestToCome: number | null }> {
   const passed = await passedDeadlinesOf(ctx, league._id);
-  const deadlines = await leagueDeadlinesIn(ctx, league._id, matches);
+  // Once the league has begun its season, a later season's deadline in a gameweek number it never
+  // passed is not its own: never recorded, nor its lineups locked or letters sent by it (#4365).
+  const season = seasonOfDeadlines(passed);
+  const deadlines = new Map(
+    [...(await leagueDeadlinesIn(ctx, league._id, matches))].filter(([, deadline]) => season === null || deadline === null || seasonStartYear(deadline) === season),
+  );
   const rules = await seasonRules(ctx, league._id);
   let recorded = 0;
   for (const [gameweek, deadline] of deadlines) {

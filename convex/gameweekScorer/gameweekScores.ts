@@ -7,7 +7,7 @@ import { isGameweekScored, type WithUnusedGameweeks } from "../gameweeks/usedGam
 import type { StoredScoringSet } from "../scoring/scoringSetShape";
 import type { SeasonRules } from "../rules/rulesHistory";
 import { leagueLabel, logFailure } from "../shared/errors";
-import { datedCodes, sameCodes, seasonFixtures } from "../football/matches/fixtures";
+import { datedCodes, sameCodes } from "../football/matches/fixtures";
 import { heldLiveScores } from "../shared/liveScoreRows";
 import { readOnce } from "../shared/readOnce";
 import type { MovesSinceOf } from "../squads/squadPlace";
@@ -182,18 +182,17 @@ type GameweekScorer = (gameweek: number, teamIds: readonly TeamId[]) => Promise<
 export async function gameweekScorer(ctx: QueryCtx, league: Doc<"leagues">, season: SeasonRules): Promise<GameweekScorer> {
   const stored = await storedFinalScores(ctx, league._id);
   const reads = await leagueReads(ctx, league, season);
-  const finished = await finishedSeasonOf(ctx, league._id);
-  const finishedMatches = finished === null ? null : seasonFixtures(ctx, finished, "its points would be cut short");
+  const finished = (await finishedSeasonOf(ctx, league._id)) !== null;
   return async (gameweek, teamIds) => {
-    const fixtures = finishedMatches === null ? await heldFixtures(ctx, gameweek) : (await finishedMatches).filter((fixture) => fixture.gameweek === gameweek);
+    const fixtures = await reads.fixturesIn(gameweek);
     const fixtureCodes = datedCodes(fixtures);
     const held = stored.get(gameweek);
-    const stands = held !== undefined && (finishedMatches !== null || sameCodes(held.fixtureCodes, fixtureCodes));
+    const stands = held !== undefined && (finished || sameCodes(held.fixtureCodes, fixtureCodes));
     const storedScores = stands ? held.scores : new Map<TeamId, TeamGameweekTotal>();
     const unstored = teamIds.filter((teamId) => !storedScores.has(teamId));
     const worked = unstored.length === 0 ? null : await gameweekScores(ctx, reads, gameweek, fixtures, unstored);
     const scores = new Map(teamIds.map((teamId) => [teamId, storedScores.get(teamId) ?? worked!.scores.get(teamId)!]));
-    const toStore = worked?.final && finishedMatches === null ? { teamIds: unstored, fixtureCodes, replace: storedScores.size === 0 } : null;
+    const toStore = worked?.final && !finished ? { teamIds: unstored, fixtureCodes, replace: storedScores.size === 0 } : null;
     return { scores, toStore };
   };
 }
@@ -226,7 +225,7 @@ export async function tableGameweek(
   gameweek: number,
   teamIds: readonly TeamId[],
 ): Promise<GameweekTeams> {
-  const fixtures = await heldFixtures(ctx, gameweek);
+  const fixtures = await reads.fixturesIn(gameweek);
   const inputs = await gameweekInputs(ctx, reads, gameweek, fixtures, teamIds);
   return teamsFrom(reads, inputs, await storedScoresIn(ctx, reads.leagueId, gameweek, fixtures));
 }
@@ -241,7 +240,7 @@ export async function workedOutGameweek(
   teamIds: readonly TeamId[],
   lineups?: GameweekInputs["lineups"],
 ): Promise<GameweekTeams> {
-  const fixtures = await heldFixtures(ctx, gameweek);
+  const fixtures = await reads.fixturesIn(gameweek);
   return teamsFrom(reads, await gameweekInputs(ctx, reads, gameweek, fixtures, teamIds, lineups), new Map());
 }
 
@@ -256,7 +255,7 @@ export async function squadGameweek(
   rowsOf: (code: number) => Promise<PlayerRows>,
   movesSinceOf?: MovesSinceOf,
 ): Promise<GameweekTeams> {
-  const fixtures = await heldFixtures(ctx, gameweek);
+  const fixtures = await reads.fixturesIn(gameweek);
   return teamsFrom(reads, await squadInputs(ctx, reads, gameweek, fixtures, teamId, rowsOf, movesSinceOf), new Map());
 }
 

@@ -22,7 +22,7 @@ import { checkedOnce } from "../scoring/scoringSet";
 import { CLASSIC_SCORING } from "../scoring/classicScoring";
 import { scoreTeam, type PlayerMatch, type SlotPoints, type TeamPoints } from "../scoring/teamPoints";
 import { MINUTES_STAT, statsIfWhole } from "../stats/matchRecords";
-import { heldMatches, isFinished, isMatchFinal, isPostponed, teamOverridesIn, type HeldMatch } from "./heldMatches";
+import { heldMatches, isFinished, isMatchFinal, isPostponed, leagueFixtures, teamOverridesIn, type HeldMatch, type LeagueFixtures } from "./heldMatches";
 import { keptAtDeadline, linesAtDeadline, playerReader, type KeptAtDeadline, type LineupPlayer } from "../stars/deadlineStars";
 
 // One team's points in one gameweek (#29; spec/05, Auto-subs; spec/07): its lineup, auto-subs from
@@ -39,21 +39,18 @@ export interface LeagueReads {
   season: SeasonRules;
   setIn: (gameweek: number) => StoredScoringSet;
   player: (code: PlayerCode) => Promise<LineupPlayer>;
+  fixturesIn: LeagueFixtures;
 }
 
 /** What scoring any of the league's gameweeks reads, read once. A caller that has read the site's
  *  sets already (`siteScoringByGameweek`, in the same query) hands them in as `setIn`. */
-export async function leagueReads(
-  ctx: QueryCtx,
-  league: Doc<"leagues">,
-  season: SeasonRules,
-  setIn?: LeagueReads["setIn"],
-): Promise<LeagueReads> {
+export async function leagueReads(ctx: QueryCtx, league: Doc<"leagues">, season: SeasonRules, setIn?: LeagueReads["setIn"]): Promise<LeagueReads> {
   return {
     leagueId: league._id,
     season,
     setIn: setIn ?? (await siteScoringByGameweek(ctx)),
     player: playerReader(ctx, await playerPositionsNow(ctx, league._id)),
+    fixturesIn: await leagueFixtures(ctx, league._id),
   };
 }
 

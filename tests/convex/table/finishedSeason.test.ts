@@ -1,7 +1,8 @@
 import { expect, test, vi } from "vitest";
 import { internal } from "../../../convex/_generated/api";
 import { DAY_MS } from "../../../convex/shared/time";
-import { GAMEWEEK, LEAGUE_KICKOFF, readTable, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
+import { annsSquadAndEvery, GAMEWEEK, LEAGUE_KICKOFF, matchupAs, readTable, type ScoresLeague } from "../../support/convex/gameweekScores.harness";
+import { ANN } from "../../support/convex/leagues.harness";
 import { storedLeague, storeLeague } from "../../support/convex/gameweekScoresMatch.harness";
 import { insertLockedStatus } from "../../support/convex/footballRows.harness";
 import { EVERTON, HULL, HULL_EVERTON } from "../../support/convex/matchStats.harness";
@@ -42,6 +43,27 @@ test("S07.2: next season's matches under the same gameweek number leave a finish
   expect(await storeLeague(league)).toEqual([]);
   expect(await finalRows(league)).toEqual(rows);
   expect(await readTable(league)).toEqual(table);
+});
+
+test("S07.2: next season's matches under the same gameweek number leave a finished league's matchup and player cards on its own season's (#4365)", async () => {
+  const league = await storedLeague();
+  const matchup = await matchupAs(league, ANN, { gameweek: GAMEWEEK });
+  const cards = await annsSquadAndEvery(league);
+
+  await nextSeasonLoads(league);
+  expect(await matchupAs(league, ANN, { gameweek: GAMEWEEK })).toEqual(matchup);
+  expect(await annsSquadAndEvery(league)).toEqual(cards);
+});
+
+test("S07.2: a finished league records no deadline of next season's in a gameweek number it never passed (#4365)", async () => {
+  const league = await storedLeague();
+  await nextSeasonLoads(league);
+  await league.t.run((ctx) => ctx.db.insert("fixtures", { code: NEXT_SEASON_MATCH + 1, gameweek: GAMEWEEK + 1, homeClubCode: EVERTON, awayClubCode: HULL, kickoff: NEXT_KICKOFF + 7 * DAY_MS }));
+
+  vi.setSystemTime(NEXT_KICKOFF + 8 * DAY_MS);
+  await league.t.mutation(internal.gameweeks.deadlineRecorder.recordDueDeadlines, {});
+  const passed = await league.t.run((ctx) => ctx.db.query("passedDeadlines").collect());
+  expect(passed.map(({ gameweek }) => gameweek)).toEqual([GAMEWEEK]);
 });
 
 test("S07.2: a deadline passed in next season begins none of a finished league's gameweeks", async () => {
