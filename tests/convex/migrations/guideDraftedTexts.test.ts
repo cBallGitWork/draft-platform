@@ -63,6 +63,8 @@ test("S23.12: Roles gains its line on the league's Rules, and Stat points sends 
 /** The first paragraph of an entry, as a manager opens it. */
 const firstLine = (text: string | null | undefined) => text?.split("\n\n")[0];
 
+const SCORING_CHANGES = "Scoring changes"; // one-home-ok: the Guide entry's title, which the patch notes link only shares by chance
+
 /** The words an entry was first drafted with. */
 function firstDraftOf(title: string) {
   const was = DRAFTED_BEFORE.find((each) => each.title === title)?.was[0];
@@ -94,11 +96,11 @@ test("S23.12: a held Leaders entry, still promising a period, says it ranks the 
 
 test("S14.39: a held Scoring changes entry, still saying any change gets seven days' notice, says a fix applies at once to the gameweek under way", async () => {
   await load();
-  await write("Scoring changes", firstDraftOf("Scoring changes"));
+  await write(SCORING_CHANGES, firstDraftOf(SCORING_CHANGES));
 
   await migrate();
 
-  expect(firstLine(await read("Scoring changes"))).toBe(
+  expect(firstLine(await read(SCORING_CHANGES))).toBe(
     "A change to the site's scoring is announced seven days before it starts, saying what changes and why. A mistake in a value is fixed at once instead. The fix counts for the whole gameweek under way, including matches already played. Gameweeks already finished stay as they were.",
   );
 });
@@ -115,7 +117,7 @@ test("S23.12: the admin's own words stay, even one word off the old draft, and t
     [STAT_POINTS_WORDS]: "changed",
     "Trades and trade review": "changed",
     Leaders: "changed",
-    "Scoring changes": "changed",
+    [SCORING_CHANGES]: "changed",
   });
   expect(await read("Roles")).toBe(own);
 });
@@ -132,7 +134,7 @@ test("S23.12: a Guide loaded with today's words is left alone, and an entry it d
     [STAT_POINTS_WORDS]: "no entry with this title",
     "Trades and trade review": "up to date already",
     Leaders: "up to date already",
-    "Scoring changes": "up to date already",
+    [SCORING_CHANGES]: "up to date already",
   });
   expect(await read("Points")).toBe("Craig's words.");
 });
