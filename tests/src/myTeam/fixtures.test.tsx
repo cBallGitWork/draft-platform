@@ -16,7 +16,7 @@ import { otherTeamPath } from "../../../src/myTeam/paths";
 import type { TeamFixtures } from "../../../src/myTeam/seam";
 import { countdownWords, pointsShort } from "../../../src/myTeam/header/words";
 import { standingOf } from "../../../src/myTeam/header/teamStanding";
-import { formLabel, resultWords, scoreWords } from "../../../src/shared/match/words";
+import { formLabel, provisionalWords, resultWords, scoreWords } from "../../../src/shared/match/words";
 import { dateWords } from "../../../src/shared/when/words";
 import {
   byeWords,
@@ -32,7 +32,6 @@ import {
   noFigureWords,
   noFixturesWords,
   placeWords,
-  provisionalWords,
   resultsTableLabel,
   RESULTS_TITLE,
   SEASON_TITLE,

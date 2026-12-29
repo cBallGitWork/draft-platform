@@ -12,8 +12,6 @@ export { liveWords } from "../shared/match/words";
  *  scored (#287), the reader's own team for screen readers, and the league average:
  *  src/shared/words.ts, as other screens say them too. */
 export { leagueAverageWords, noResultsWords, TABLE_TITLE, unscoredWords, yourTeamWords } from "../shared/words";
-/** Beside points a live match still moves (spec/07). */
-export { provisionalWords } from "../shared/match/words";
 
 export const TABLE_PAGE_TITLE = "Table and matchups";
 /** The league's matchups panel, named as My team's tab is (Glossary: a fixture is a Premier League
